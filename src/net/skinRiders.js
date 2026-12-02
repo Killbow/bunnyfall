@@ -48,8 +48,10 @@ export function createSkinRiders({ renderer, rig: rigOf = () => horseRigFor(rend
       frameNo++;
       syncedAt = now();
       const rig = rigOf();
-      if (rig && !rig.ready()) rig.load?.();
-      for (const p of peers ?? []) {
+      const list = peers ? [...peers] : [];
+      // The horse model is fetched only once someone in a skin actually rides.
+      if (rig && !rig.ready() && list.some((p) => ridesSkinHorse(p?.shown))) rig.load?.();
+      for (const p of list) {
         const s = p?.shown;
         if (!rig?.ready() || !ridesSkinHorse(s)) continue;
         const f = toScene(s);

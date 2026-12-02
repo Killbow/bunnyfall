@@ -1,14 +1,14 @@
 // @ts-check
 // The paperdoll quick-pick ring: hold its key, flick toward a look, release. Same open/steer/release shape as
-// ui/modeWheel.js; its spokes are "The usual paperdoll" (the look's own rules) and each approved skin.
+// ui/modeWheel.js; its spokes are "The usual paperdoll" (the plain doll, picked by hand) and each approved skin.
 import { currentSkinLooks } from '../characters/skinLooks.js';
 import { approvedSkins } from '../characters/customSkins.js';
 import { modeWheel } from './modeWheel.js';
+import { t } from './textManager.js';
 
 export const SKIN_RING_DEAD_ZONE = 18;
 export const SKIN_RING_MAX_ARM = 60;
 export const SKIN_RING_ACTION = 'SkinRing';
-export const SKIN_RING_USUAL = 'The usual paperdoll';
 
 /** Spoke 0 straight up, clockwise; null inside the dead zone. */
 export function ringSpokeOf(dx, dy, n, deadZone = SKIN_RING_DEAD_ZONE) {
@@ -108,7 +108,7 @@ export function createSkinRing(doc = globalThis.document ?? null, blocked = () =
     if (open || e?.repeat || blocked()) return false;
     const skins = approvedSkins();
     if (!currentSkinLooks() || !skins.length) return false;
-    spokes = [{ id: null, label: SKIN_RING_USUAL }, ...skins.map((s) => ({ id: s.id, label: s.name }))];
+    spokes = [{ id: null, label: t('skins.ring.usual', 'The usual paperdoll') }, ...skins.map((s) => ({ id: s.id, label: s.name }))];
     open = true;
     code = e?.code ?? null;
     x = 0; y = 0; spoke = null;

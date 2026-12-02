@@ -114,3 +114,13 @@ test('your own horse reports the heading it was stepped with', () => {
   close(/** @type {number} */ (sr.yawOf('self')), 1.2);
   assert.equal(rig.steps[0].yaw, 1.2);
 });
+
+test('the rig is not loaded while nobody in a skin rides', () => {
+  const rig = fakeRig({ ready: false });
+  const sr = createSkinRiders({ renderer: {}, rig: () => rig });
+  sr.sync([], toScene, 0.016);
+  sr.sync([riding('a', 0, { rd: 0 }), riding('c', 0, { rd: 2 })], toScene, 0.016);
+  assert.equal(rig.loads, 0);
+  sr.sync([riding('a')], toScene, 0.016);
+  assert.equal(rig.loads, 1);
+});
