@@ -4,6 +4,7 @@ import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { isTextEntryTarget } from './input.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { DECOR_KINDS, DECOR_SIZES, decorSize, filterDecor } from '../homes/decorCatalogue.js';
+import { DECOR_GROUPS } from '../homes/decorNames.js';
 import { loadDecorFavourites, toggleDecorFavourite } from '../homes/decorFavourites.js';
 import { decorRefund, DECOR_FURNITURE_GROUP, DECOR_STATIONS, DECOR_STATION_FEES, DECOR_STATION_NAMES } from '../net/decorLaw.js';
 import { forgeOffered, PROF_STATIONS } from './profPages.js';
@@ -275,8 +276,8 @@ export const DECOR_PAINT_WORDS = Object.freeze({
   get climate() { return t('decor.panel.paint.climate', 'Climate'); }, get set() { return t('decor.panel.paint.set', 'Building style'); },
   get style() { return t('decor.panel.paint.style', 'Style'); }, get paint() { return t('decor.panel.paint.paint', 'Paint'); },
 });
-export function decorFiltersText({ kinds, size, storage, light, fav = false }) {
-  const n = (kinds?.size ?? 0) + (size != null ? 1 : 0) + (storage != null ? 1 : 0) + (light != null ? 1 : 0) + (fav ? 1 : 0);
+export function decorFiltersText({ groups, size, storage, light, fav = false }) {
+  const n = (groups?.size ?? 0) + (size != null ? 1 : 0) + (storage != null ? 1 : 0) + (light != null ? 1 : 0) + (fav ? 1 : 0);
   return n ? `${DECOR_FILTERS_WORD} (${n})` : DECOR_FILTERS_WORD;
 }
 
@@ -336,9 +337,19 @@ export const DECOR_LOOK_STYLES = 6;
 export const DECOR_RENT_ONE_ROOM = 'A one-room house has no room to rent out. Hang a door in a doorway to split it into two.';
 export const DECOR_RENT_FINDING = 'Finding the rooms of your house...';
 export const decorRentDueText = (due) => (due > 0 ? `Collect rent: ${due} gold` : t('decor.panel.rent.none', 'No rent to collect'));
-export function decorRowSub(entry, radius) {
+/** Each group's chip icon, from the icon set the kinds already draw. */
+export const DECOR_GROUP_ICON = Object.freeze({
+  seating: 'furniture', tables: 'furniture', beds: 'bed', storage: 'storage', shelves: 'shelf', hearths: 'light', lights: 'light',
+  kitchen: 'boxes', wall: 'decor', floor: 'decor', altars: 'treasure', arms: 'arms', treasure: 'treasure', clothing: 'clothing',
+  plants: 'nature', outdoor: 'outdoor', dungeon: 'dungeon', doors: 'door', stations: 'furniture', people: 'people', mods: 'mods', misc: 'misc',
+});
+const metres = (v) => String(Math.round(v * 10) / 10);
+/** A catalogue row's second line: its group, its size (in metres when measured), and what it does. */
+export function decorRowSub(entry, radius, dims = null) {
   const size = decorSize(radius);
-  return [DECOR_KINDS[entry.kind], size ? DECOR_SIZES[size] : null, entry.storage ? t('decor.panel.sub.holds', 'holds things') : null, entry.light ? t('decor.panel.sub.light', 'gives light') : null]
+  const sized = dims ? `${dims.map(metres).join(' × ')} m` : size ? DECOR_SIZES[size] : null;
+  return [DECOR_GROUPS[entry.group] ?? DECOR_KINDS[entry.kind], sized, entry.storage ? t('decor.panel.sub.holds', 'holds things') : null,
+    entry.light ? t('decor.panel.sub.light', 'gives light') : null, entry.station ? t('decor.panel.sub.station', 'crafting station') : null]
     .filter(Boolean).join(' - ');
 }
 
@@ -437,11 +448,12 @@ export function createDecorPanel({
   const searchGroup = el('div', 'dfdecor-fgroup dfdecor-fg-search');
   searchGroup.append(search, filterToggle);
   const lineOne = el('div', 'dfdecor-fline');
-  lineOne.append(searchGroup, group(t('decor.panel.filter.sort', 'Sort'), sortChips, 'dfdecor-fg-sort'));
-  const lineTwo = el('div', 'dfdecor-fline dfdecor-fline-more');
-  lineTwo.append(group(t('decor.panel.filter.type', 'Type'), kindChips, 'dfdecor-fg-kinds'));
+  lineOne.append(searchGroup);
+  // The groups lead: they are what a player looks for ("a fireplace"), so they never fold away.
+  const lineTwo = el('div', 'dfdecor-fline');
+  lineTwo.append(group(t('decor.panel.filter.group', 'Show'), kindChips, 'dfdecor-fg-kinds'));
   const lineThree = el('div', 'dfdecor-fline dfdecor-fline-more');
-  lineThree.append(group(t('decor.panel.filter.size', 'Size'), sizeChips, 'dfdecor-fg-size'), group(t('decor.panel.filter.has', 'Show only'), hasChips, 'dfdecor-fg-has'));
+  lineThree.append(group(t('decor.panel.filter.sort', 'Sort'), sortChips, 'dfdecor-fg-sort'), group(t('decor.panel.filter.size', 'Size'), sizeChips, 'dfdecor-fg-size'), group(t('decor.panel.filter.has', 'Show only'), hasChips, 'dfdecor-fg-has'));
   filters.append(lineOne, lineTwo, lineThree);
 
   const body = el('div', 'dfdecor-body');
@@ -548,7 +560,7 @@ export function createDecorPanel({
   let unregister = () => {};
   /** @type {any} */
   let view = null;
-  const f = { kinds: new Set(), text: '', size: null, storage: null, light: null, fav: false, sort: 'common' };
+  const f = { groups: new Set(), text: '', size: null, storage: null, light: null, fav: false, sort: 'common' };
   let selectedKey = null;
   let hoverKey = null;
   let layout = 'grid';
@@ -637,6 +649,7 @@ export function createDecorPanel({
     : (view?.entries ?? []).find((e) => e.key === selectedKey) ?? null);
   const priceOf = (e) => (e && view?.priceOf ? view.priceOf(e) : null);
   const radiusOf = (e) => (e && view?.radiusOf ? view.radiusOf(e) : null);
+  const sizeOf = (e) => (e && view?.sizeOf ? view.sizeOf(e) : null);
 
   function chip(label, pressed, onClick, icon = null, iconOnly = false) {
     const c = el('button', iconOnly ? 'dfdecor-chip dfdecor-kicon' : 'dfdecor-chip', iconOnly ? '' : label);
@@ -844,12 +857,13 @@ export function createDecorPanel({
     return r;
   }
   function drawChips() {
-    const present = new Set((view?.entries ?? []).map((e) => e.kind));
-    kindChips.replaceChildren(chip('All', f.kinds.size === 0, () => { f.kinds.clear(); redraw(); }, 'all', true),
-      ...Object.keys(DECOR_KINDS).filter((k) => present.has(k)).map((k) => chip(DECOR_KINDS[k], f.kinds.has(k), () => {
-        if (f.kinds.has(k)) f.kinds.delete(k); else f.kinds.add(k);
+    const counts = new Map();
+    for (const e of view?.entries ?? []) counts.set(e.group, (counts.get(e.group) ?? 0) + 1);
+    kindChips.replaceChildren(chip(t('decor.panel.filter.all', 'All'), f.groups.size === 0, () => { f.groups.clear(); redraw(); }, 'all'),
+      ...Object.keys(DECOR_GROUPS).filter((g) => counts.has(g)).map((g) => chip(`${DECOR_GROUPS[g]} ${counts.get(g)}`, f.groups.has(g), () => {
+        if (f.groups.has(g)) f.groups.delete(g); else f.groups.add(g);
         redraw();
-      }, k, true)));
+      }, DECOR_GROUP_ICON[g] ?? 'misc')));
     sizeChips.replaceChildren(chip(t('decor.panel.filter.anySize', 'Any size'), f.size === null, () => { f.size = null; redraw(); }),
       ...Object.keys(DECOR_SIZES).map((k) => chip(DECOR_SIZES[k], f.size === k, () => { f.size = f.size === k ? null : k; redraw(); }, `size-${k[0]}`)));
     hasChips.replaceChildren(
@@ -882,7 +896,7 @@ export function createDecorPanel({
       if (e.model != null) modelPicture(thumb, e, r);
     }
     const main = el('span', 'dfdecor-row-main');
-    main.append(el('div', 'dfdecor-row-name', e.name), el('div', 'dfdecor-row-sub', decorRowSub(e, radiusOf(e))),
+    main.append(el('div', 'dfdecor-row-name', e.name), el('div', 'dfdecor-row-sub', decorRowSub(e, radiusOf(e), sizeOf(e))),
       badges({ storage: !!e.storage, light: e.light != null }));
     const priceEl = el('span', 'dfdecor-row-price', price === 0 ? 'free' : decorPriceText(price));
     if (look) r.append(thumb, main, priceEl);
@@ -1021,7 +1035,7 @@ export function createDecorPanel({
       const look = mode === 'look';
       const shownEntries = look
         ? filterDecor(entries, { kinds: lookOf().looks, text: f.text, size: f.size, sort: f.sort, radiusOf })
-        : filterDecor(entries, { kinds: f.kinds, text: f.text, size: f.size, storage: f.storage, light: f.light, favourite: f.fav ? loadDecorFavourites() : null, sort: f.sort, radiusOf });
+        : filterDecor(entries, { groups: f.groups, text: f.text, size: f.size, storage: f.storage, light: f.light, favourite: f.fav ? loadDecorFavourites() : null, sort: f.sort, radiusOf });
       list.replaceChildren(...(shownEntries.length ? shownEntries.map((e) => row(e, look)) : [el('div', 'dfdecor-empty', t('decor.panel.empty.none', 'Nothing matches.'))]));
     }
     listSig = signature();
@@ -1078,7 +1092,7 @@ export function createDecorPanel({
       if (url) previewImg.setAttribute('src', url); else previewImg.removeAttribute?.('src');
     } else {
       pickName.textContent = e.name;
-      pickLine.textContent = e.kind === 'door' && mode === 'catalogue' ? `${decorRowSub(e, radiusOf(e))} - ${decorDoorLine(view?.doorways ?? null)}` : decorRowSub(e, radiusOf(e));
+      pickLine.textContent = e.kind === 'door' && mode === 'catalogue' ? `${decorRowSub(e, radiusOf(e), sizeOf(e))} - ${decorDoorLine(view?.doorways ?? null)}` : decorRowSub(e, radiusOf(e), sizeOf(e));
       pickPrice.textContent = priceOf(e) === 0 ? t('decor.panel.free', 'Free') : decorPriceText(priceOf(e));
       if (e.flat && !thumbs.has(thumbKeyOf(e))) askThumb(e);
       const url = e.flat ? thumbs.get(thumbKeyOf(e)) : null;
@@ -1086,7 +1100,7 @@ export function createDecorPanel({
     }
     if (mode === 'look') {
       pickName.textContent = lookOf()?.name ?? '';
-      pickLine.textContent = e ? `as ${e.name} - ${decorRowSub(e, radiusOf(e))}` : DECOR_LOOK_LINE;
+      pickLine.textContent = e ? `as ${e.name} - ${decorRowSub(e, radiusOf(e), sizeOf(e))}` : DECOR_LOOK_LINE;
       pickPrice.textContent = t('decor.panel.priceFree', 'Free');
     }
     const model = e && e.model != null ? '1' : '0';

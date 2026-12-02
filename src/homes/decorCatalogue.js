@@ -232,7 +232,7 @@ export function decorCatalogue(collected) {
 
 export const HALL_BOARD_ENTRY = Object.freeze({
   key: `m${BULLETIN_BOARD_MODEL_ID}`, model: BULLETIN_BOARD_MODEL_ID, flat: null, kind: 'furniture', name: 'Notice Board',
-  count: 0, storage: false, light: null, hall: true,
+  count: 0, storage: false, light: null, hall: true, group: 'wall', also: 'board quests notices',
 });
 // Mod pieces are checked against the live mods each time the offer is made, so a mod toggle applies at once.
 export function decorRoomEntries(entries, room, show = null, mods = null) {

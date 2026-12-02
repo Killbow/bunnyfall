@@ -648,7 +648,7 @@ export function createDecorTool(deps) {
       progress: s.progress(),
       ready: s.phase() === 'done',
       sized: s.lateSized(),
-      radiusOf: (e) => s.radiusOf(e),
+      radiusOf: (e) => s.radiusOf(e), sizeOf: (e) => s.sizeOf(e),
       priceOf: (e) => { if (r?.free) return 0; const rad = s.radiusOf(e); return rad ? decorPrice(rad, 1) : null; },
       gold: (deps.wallet?.().gold ?? 0) + draftGoldNow(),
       count: pool.size(),
