@@ -205,8 +205,42 @@ test('TEAM_MAX covers the longest team', async () => {
   assert.equal(P.renderer.batchesCreated - made, 4, 'a batch for each royal horse');
   flat.destroyAll();
   assert.equal(P.renderer.batchesCreated - P.renderer.batchesDestroyed, 0);
+  // A 3D team posed for a peer is released when everything goes.
+  H.anchors.set('p1', hitchOfRecord('royal'));
+  H.pool.applyOwner('p1', pulledRecord(3));
+  H.pool.frame(1 / 60, [0, 2, 0]);
+  H.pool.frame(1 / 60, [0, 2, 0]);
+  assert.equal(H.rig.live, 4, 'four 3D horses for the royal peer');
   H.pool.destroyAll();
   assert.equal(H.renderer.batchesCreated - H.renderer.batchesDestroyed, 0);
+  assert.equal(H.rig.live, 0, 'every 3D horse released');
+});
+
+test('in harness the leaders follow the pole, not the lone horse\'s heading', async () => {
+  const H = await poolHarness({ kind: 'royal', horses: 4 });
+  // The wagon points 20 degrees off the horse's heading, as a following wagon does in a turn.
+  const rotation = quatAngleAxis(20, [0, 1, 0]), pole = quatForward(rotation);
+  const lone = { position: [3, 0, 9], forward: [0, 0, 1], frame: 0, walking: false, isInteractive: true };
+  for (const [kind, hitched] of [[HCC_WIRE_KIND.Following, true], [HCC_WIRE_KIND.Deployed, true]]) {
+    const wagon = { kind, hitched, position: [0, 0, 0], rotation, tier: 0, angle: 0, model: 'royal', look: null, passengers: [], turn: { angle: 0, steer: 12 } };
+    const team = H.pool.teamOf('', { wagon, horse: lone, deployed: kind === HCC_WIRE_KIND.Deployed }, 0, {});
+    assert.equal(team.length, 4);
+    const pl = Math.hypot(pole[0], pole[2]), fw = [pole[0] / pl, 0, pole[2] / pl];
+    for (const h of team) {
+      const { x, back } = teamLayoutOf('royal')[h.slot];
+      const f = back ? fw : lone.forward;
+      near(h.position[0], lone.position[0] + f[2] * x - f[0] * back, 1e-9, `slot ${h.slot} x`);
+      near(h.position[2], lone.position[2] - f[0] * x - f[2] * back, 1e-9, `slot ${h.slot} z`);
+      if (back) assert.deepEqual(h.forward, fw);
+      else assert.deepEqual(h.forward, lone.forward, 'the rear pair stands as before');
+    }
+  }
+  // The Caravan's pair in harness stays about its lone horse, along the horse's heading.
+  H.state.kind = 'caravan';
+  const wagon = { kind: HCC_WIRE_KIND.Following, hitched: true, position: [0, 0, 0], rotation, tier: 0, angle: 0, model: 'caravan', look: null, passengers: [], turn: { angle: 0, steer: 12 } };
+  const pair = H.pool.teamOf('', { wagon, horse: lone, deployed: false }, 0, {});
+  assert.deepEqual(pair.map((h) => [h.position[0], h.position[2]]), [[3 - TEAM.side, 9], [3 + TEAM.side, 9]]);
+  H.pool.destroyAll();
 });
 
 // ---- Task 2: the rig at rest and its size ------------------------------------------------------------------------

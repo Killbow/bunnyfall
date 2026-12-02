@@ -52,7 +52,7 @@ export const CARAVAN_ENTER_ROW = 'wagon:enter';
 export const CARAVAN_VISIT_ROW = 'caravan:visit';
 export const CARAVAN_ENTRY_ROW = 'caravan:entry';
 export const KEY_WAGON = 'hccWagon', KEY_FOLLOWING_WAGON = 'hccFollowingWagon', KEY_HORSE = 'hccHorse';
-// Room for the longest team `teamOf` can return: the lone horse plus a royal team of four.
+// The longest team `teamOf` returns is four (a royal team, or its lone horse and three beside it); 5 keeps a margin.
 export const TEAM_MAX = 5;
 export { WAGON_HOVER_TEXT, HORSE_BOX_CENTER, HORSE_BOX_SIZE };
 export const peerKey = (owner, what) => `hccPeer:${owner}:${what}`;
@@ -811,11 +811,14 @@ export function createHorseCartPool({
     if (inHarness && parts) {
       // The owner short of horses shows only those he has, at least the lone one.
       const placed = mine ? layout.slice(0, Math.max(1, horses?.() ?? 1)) : layout;
+      // The rear pair stands about the lone horse, as always; the leaders stand ahead of it along the pole, which a
+      // following wagon steers away from the horse's heading in a turn.
+      const pole = f ? poleForward(f, parts, mine ? w.turn?.steer ?? 0 : p?.turn?.steer ?? 0) : null;
       placed.forEach(({ x, back }, slot) => {
-        const f0 = lone.forward;
+        const f0 = back && pole ? pole : lone.forward;
         const q = [lone.position[0] + f0[2] * x - f0[0] * back, lone.position[1], lone.position[2] - f0[0] * x - f0[2] * back];
         const gy = back ? groundYAt(q, 0) : null;
-        out.push({ ...lone, position: [q[0], Number.isFinite(gy) ? gy : q[1], q[2]], g: 1, drawn: true, hitched: true, side: x, slot });
+        out.push({ ...lone, position: [q[0], Number.isFinite(gy) ? gy : q[1], q[2]], forward: f0, g: 1, drawn: true, hitched: true, side: x, slot });
       });
       return out;
     }
