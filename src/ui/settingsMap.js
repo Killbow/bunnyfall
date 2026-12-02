@@ -63,7 +63,7 @@ export const CATEGORIES = Object.freeze([
     sec("camera", "Camera", [
       "feat:mw-shoulder-camera", "feat:mod-eye-of-the-beholder"]),
     sec("others", "Other players", [
-      "card:peerSprites"]),
+      "card:peerSprites", "feat:rp-talk-bubbles"]),
     sec("advanced", "Advanced", [
       "Enhancements/LypyL_GameConsole"]),
   ]),
@@ -77,7 +77,7 @@ export const CATEGORIES = Object.freeze([
     sec("morrowind", "With Morrowind data", [
       "feat:mod-weapon-sheathing", "feat:steel-helm", "feat:beast-footwear", "feat:beast-helmets", "feat:mw-spell-effects", "feat:mw-body-motion", "feat:mw-npc-bodies", "feat:mw-billboard-look", "feat:mw-model-detail", "feat:npc-marks"]),
     sec("aftermath", "Seeing & bleeding", [
-      "feat:enhanced-combat-visuals", "feat:blood"]),
+      "feat:enhanced-combat-visuals", "feat:ability-pixel-look", "feat:blood"]),
     sec("sea", "At sea", [
       "feat:naval-combat"]),
   ]),
@@ -98,7 +98,7 @@ export const CATEGORIES = Object.freeze([
   tab("interface", "Interface", [
     sec("language", "Language", ["port:language"]),
     sec("hud", "HUD", [
-      "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "port:foeBarStyle", "feat:quick-slots", "GUI/Crosshair",
+      "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "port:foeBarStyle", "feat:quick-slots", "feat:hotbar-modifiers", "GUI/Crosshair",
       "GUI/EnableVitalsIndicators", "GUI/InteractionModeIcon", "GUI/EnableArrowCounter", "GUI/IconsPositioningScheme", "feat:near-death-warning",
       "Enhancements/NearDeathWarning"]),
     sec("messages", "Messages & prompts", [
@@ -109,7 +109,7 @@ export const CATEGORIES = Object.freeze([
     sec("dungeons", "Dungeon help", [
       "feat:dungeon-sense", "feat:dungeon-echoes", "feat:dungeon-way-out", "feat:dungeon-route-line"]),
     sec("maps", "Maps", [
-      "port:mapScale", "feat:enhanced-map", "feat:dungeon-map-3d", "feat:tamriel-map", "GUI/TravelMapLocationsOutline", "GUI/EnableGeographicBackgrounds"]),
+      "port:mapScale", "feat:enhanced-map", "feat:world-map-3d", "feat:dungeon-map-3d", "feat:tamriel-map", "GUI/TravelMapLocationsOutline", "GUI/EnableGeographicBackgrounds"]),
     sec("townmap", "Town map", [
       "Map/ExteriorMapDefaultZoomLevel", "Map/ExteriorMapResetZoomLevelOnNewLocation", "Map/AutomapTempleColor", "Map/AutomapShopColor",
       "Map/AutomapTavernColor", "Map/AutomapHouseColor"]),
@@ -132,7 +132,7 @@ export const CATEGORIES = Object.freeze([
     sec("music", "Music", [
       "Audio/AlternateMusic", "Audio/SoundFont", "port:midiOut"]),
     sec("sounds", "Sounds", [
-      "feat:enhanced-sounds", "feat:mod-immersive-footsteps", "feat:combat-voices", "Enhancements/CombatVoices", "card:nightSounds"]),
+      "feat:enhanced-sounds", "feat:mod-immersive-footsteps", "feat:combat-voices", "Enhancements/CombatVoices", "feat:rp-talk-voices", "card:nightSounds"]),
   ]),
   tab("controls", "Controls", [
     sec("look", "Mouse & looking", [

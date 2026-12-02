@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: Some options were missing from Settings and could not be changed. "Open the 3D world map first" is now under Interface > Maps, "Hotbar sets on Shift, Ctrl, and Alt" under Interface > HUD, "Pixel ability effects" under Combat > Seeing & bleeding, "Speech bubbles" under Gameplay > Other players, and "Talking voices" under Audio > Sounds.
 - Fixed: The Overworld button (and the O key) on the 3D world map now opens the overworld view. Before, it closed the map and nothing else happened.
 - Fixed: The Orrery Heart's star shards now always show when they hit you, with the hit sound and the red flash, even when a shield takes the whole blow. Before, a shielded hit showed nothing at all, so it was hard to tell you were being hit.
 - Fixed: In the Grimoire look, the chat tabs now highlight the tab you are on. Letters always looked selected, whichever tab was open.
