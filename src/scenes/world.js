@@ -181,6 +181,7 @@ import { createGateOmen, fellLine, courtFellLine, OMEN_SETTLE_MS, GATE_STORM_RIN
 import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createStarfallHost } from '../systems/starfall/starfallHost.js';
+import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell } from '../systems/engineFall/engineFallHost.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
 import { arcOn, loadArc } from '../systems/offArcs.js';
 import { SD_CAST_OUT_LINE } from '../net/sdLaw.js';
@@ -3735,7 +3736,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     companionBodies: () => [...crewAshore.bodies(), ...revenantAshore.bodies(), ...necro.bodies(), ...thralls.bodies()],
     duelMark: () => { if (!duelMgr.fighting) return siegeSpellMarks(); const b = duelBody(duelMgr.opponent); return b ? { ...b, name: peerName(b.id) ?? 'your opponent' } : null; },
     castAtDuel: (id, sp) => duelSpellOut(id, sp),
-    boxMarks: () => serpentHost?.handBoxes?.() ?? null,
+    boxMarks: () => serpentHost?.handBoxes?.() ?? null, bossMark: engineBossMark, castAtBoss: engineBossSpell,   // the Orrery Heart (Engine Fall): only while its relay takes blows
     castAtBox: (sp, q, caster) => serpentSpell.cast(sp, q, caster),
     castRefusal: () => modes?.castRefusal?.() ?? null,
     spellRefusal: (sp) => battleSpellRefusal(sp),
@@ -4888,6 +4889,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         serpent: { place: serpentOmen?.current?.()?.site?.near ?? null, site: serpentOmen?.current?.()?.site ?? null, fellAt: (day) => { const site = serpentOmen?.current?.()?.site; return site && site.day === day ? serpentLink?.fellAt?.(day, site) ?? null : null; } },
         sd: sdHost ? { rec: sdHost.record(), name: sdHost.hollow()?.loc?.name ?? null, site: sdHost.hollow()?.site ?? null } : null,
         stars: starfall?.timerRows() ?? null,
+        engine: engineBoardRows(),
         elite: egClient?.timers() ?? null,
         doors: egClient ? { board: () => egBoardDoor() } : null,
         seatsOpen: seatBook?.open === true,
@@ -6817,8 +6819,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       try { site = findGateSite(day, _gateScan); } catch (e) { console.warn('[gate] no clearing', e?.message ?? e); }
       _gateClearOf = { day, site, clear: gateClearFor(site) };
     }
-    return _gateClearSetOf(_gateClearOf.clear, egClient?.archClears() ?? null, starfall?.starClears() ?? null);
+    return _gateClearSetOf(_gateClearOf.clear, egClient?.archClears() ?? null, engineStarClears(starfall?.starClears() ?? null));
   };
+  else _gateClearNow = () => _gateClearSetOf(null, null, engineStarClears(null));   // BUNNYFALL (2026-12-02): the engine's crater clears its rocks with the breach off
   let _spentResendAt = -Infinity;
   let _serpentClockAt = null;
   const serpentLink = params.has('online') ? createSerpentLink({
@@ -7101,6 +7104,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     teleporting: () => _teleporting, modes: () => modes, mode: _mode, teleportToPixel: _teleportToPixel, beacons: () => reachEvents.beacons(),
   });
   worldAddons.register(sealHost);
+  if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, starfall, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
     ready: () => CROMWARK_ON && !params.has('nofoes') && walkMode && playerSpawned && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && _mode() === 'exterior' && !gamePaused() && wildZoneKind() === 'wroth',
@@ -8871,7 +8875,7 @@ const _pixelOrder = [];
     riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
     snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
-    walkMode, warmGateVeil, waterOn, wod, worldLightAnimator, yardCull, yardFigureCtx, yards,
+    walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
     get _dwFogP() { return _dwFogP; },
     get _dwFrame() { return _dwFrame; },
     get _dwNowMs() { return _dwNowMs; }, set _dwNowMs(v) { _dwNowMs = v; },

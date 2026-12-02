@@ -12,12 +12,12 @@ import { ketchVoyageAt } from '../net/ketch/ketchLaw.js';
 import { t } from '../ui/textManager.js';
 import { contentOn } from '../mods/contentOff.js';
 
-const OFF_KINDS = Object.freeze({ gate: 'dagonBreaches', serpent: 'seaSerpent', super: 'abyssDungeons', ketch: 'skyKetch', star: 'witchesFestival', eg: 'eliteBreach' });
+const OFF_KINDS = Object.freeze({ gate: 'dagonBreaches', serpent: 'seaSerpent', super: 'abyssDungeons', ketch: 'skyKetch', star: 'witchesFestival', eg: 'eliteBreach', engine: 'engineFall' });
 
 const DAY_MS = 86_400_000;
 
 export const TIMER_GROUPS = Object.freeze([
-  Object.freeze({ id: 'world', kinds: Object.freeze(['gate', 'serpent', 'super', 'star', 'ketch']) }),
+  Object.freeze({ id: 'world', kinds: Object.freeze(['gate', 'serpent', 'super', 'star', 'engine', 'ketch']) }),
   Object.freeze({ id: 'spire', kinds: Object.freeze(['elite']) }),
   Object.freeze({ id: 'raids', kinds: Object.freeze(['raid']) }),
   Object.freeze({ id: 'seats', kinds: Object.freeze(['seat', 'battle']) }),
@@ -48,7 +48,7 @@ function ketchRows(now, coming, live) {
   else live(`ketch:${kv.n}`, 'ketch', t('ketch.timers.departing', 'The Sky-Ketch weighs anchor'), kv.endAt, kWhere, t('ketch.timers.departingSub', 'The crews aboard have until the timer runs out'));
 }
 
-/** @param {{ now: number, gate?: { place?: string|null, fellAt?: (day: number) => (number|null) } | null, serpent?: { place?: string|null, fellAt?: (day: number) => (number|null) } | null, sd?: { rec: any, name?: string|null, place?: string|null, site?: { cityName?: string, px?: number, py?: number } | null } | null, stars?: Array<{ id: string, kind: string, title: string, where: string|null, detail: string|null, live: boolean, at: number, until: number|null }> | null, elite?: { op: number, rh?: number, h?: number, until?: number|null, end?: string|null } | null, doors?: { board?: () => any } | null, seatsOpen?: boolean, seats?: Array<any> | null, zero?: number | null, region?: string | null, raids?: Array<{ name: string, region?: string, type?: string, startMs: number, endMs: number, done?: boolean }> | null }} src */
+/** @param {{ now: number, gate?: { place?: string|null, fellAt?: (day: number) => (number|null) } | null, serpent?: { place?: string|null, fellAt?: (day: number) => (number|null) } | null, sd?: { rec: any, name?: string|null, place?: string|null, site?: { cityName?: string, px?: number, py?: number } | null } | null, stars?: Array<{ id: string, kind: string, title: string, where: string|null, detail: string|null, live: boolean, at: number, until: number|null }> | null, engine?: Array<{ id: string, kind: string, title: string, where: string|null, detail: string|null, live: boolean, at: number, until: number|null }> | null, elite?: { op: number, rh?: number, h?: number, until?: number|null, end?: string|null } | null, doors?: { board?: () => any } | null, seatsOpen?: boolean, seats?: Array<any> | null, zero?: number | null, region?: string | null, raids?: Array<{ name: string, region?: string, type?: string, startMs: number, endMs: number, done?: boolean }> | null }} src */
 export function eventTimerRows(src) {
   const now = Number(src?.now);
   if (!Number.isFinite(now)) return [];
@@ -91,6 +91,8 @@ export function eventTimerRows(src) {
   else if (sdNow === 'gone' && Number.isFinite(sdRec?.next) && sdRec.next > now) coming(`sd:${(sdRec.s ?? 0) + 1}`, 'super', 'An Abyss Dungeon rises', sdRec.next, null, 'Not before this. Watch the Bay for its brass omen');
 
   for (const r of src?.stars ?? []) if (r?.kind === 'star' && !switchedOff('star') && typeof r.id === 'string' && Number.isFinite(r.at)) rows.push(r);
+  // BUNNYFALL (2026-12-02, engine fall): the host's rows (systems/engineFall/engineFallClient.js engineTimerRows)
+  for (const r of src?.engine ?? []) if (r?.kind === 'engine' && !switchedOff('engine') && typeof r.id === 'string' && Number.isFinite(r.at)) rows.push(r);
 
   ketchRows(now, coming, live);
 

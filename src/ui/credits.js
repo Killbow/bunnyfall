@@ -64,9 +64,15 @@ export const CREDITS = Object.freeze({
     Object.freeze({
       title: 'pixelfx',
       author: 'Patch and Hugo Duprez',
-      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One (shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies), the melee hit sparks, and the effect library and tools used to make the combat abilities’ pixel effects.'); },
-      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx, public/art/bunnyfall-hits and public/art/bunnyfall-abilities.'); },
+      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One (shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies), the Engine Fall’s shards, slams and cinders, the melee hit sparks, and the effect library and tools used to make the combat abilities’ pixel effects.'); },
+      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx, public/art/bunnyfall-engine/fx, public/art/bunnyfall-hits and public/art/bunnyfall-abilities.'); },
       link: 'https://github.com/patch-gg/pixelfx',
+    }),
+    Object.freeze({
+      title: 'Phunky Boss Fight',
+      author: 'bielbeats (Pixabay)',
+      get what() { return t('credits.engineTheme.what', 'The Orrery Heart’s fight music in the Engine Fall.'); },
+      get terms() { return t('credits.engineTheme.terms', 'Pixabay Content License, confirmed by the owner. Included as public/sfx/engine-fall/theme.mp3.'); },
     }),
     Object.freeze({
       get title() { return t('credits.vorbis.title', 'Vorbis setup headers for FSB5'); },

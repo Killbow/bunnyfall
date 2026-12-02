@@ -107,6 +107,7 @@ authors to `src/ui/credits.js`.
 | Feature | Files |
 |---|---|
 | Overland trade: land goods bought at a Wagon Yard, hauled by wagon, sold in a city; linked regions, cargo lock, hold-ups, rumors | `src/trade/overland/`, `src/ui/tradeWindow.js`, card `overland-trade-overview` |
+| Engine Fall: a red star every two hours, a gathering vote for the site, four waves in a 20 m circle, then the Orrery Heart (switched off in `contentOff.js`; Star and Heart Cinders through signed `n1` receipts) | `src/net/engineFall/` (laws, receipt, patterns), `server/src/world/engineFall.js` (relay part), `server-account/src/engineFall.js` (migration 0231), `src/systems/engineFall/` (host, waves, Heart, shards, rewards), `src/ui/engineFall/engineTracker.js`, `src/audio/engineAudio.js`; cards `engine-fall-*` |
 | Camps: a camping kit's tent kept as a camp and decorated (100 pieces, free, until packed) | `src/net/campLaw.js`, `server-account/src/camps.js` (migration 0207), stood and furnished through `src/homes/homeYards.js` |
 | Seven new guilds and their halls (online only) | `src/net/bunnyGuildLaw.js`, `src/systems/guild/bunny*.js`, `src/guilds/bunnyHallBanners.js`, `src/ui/hallAutomap.js` |
 | Guild hall interiors (house stripped, each guild's trade furnished about the clerk) | `src/guilds/bunnyHallFurnish.js`, wired in `src/scenes/interiorContext.js` |

@@ -754,6 +754,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // version says so on the console.
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
+// An `ef` frame (Engine Fall) is said only to a relay at ENGINE_RELAY_MIN.
 export const RELAY_VERSION = 'world282';   // world282: RP-ROLLS' rpr frame
 
 function nearSplit(list, from, poseOf, max) {
@@ -1200,6 +1201,11 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'star before hello' };
     const r = validStarIn(m);
     return r ? { t: 'star', ...r } : { error: 'bad star' };
+  }
+  if (m.t === 'ef') {
+    if (!hasHello) return { error: 'ef before hello' };
+    const r = validEngineIn(m);
+    return r ? { t: 'ef', ...r } : { error: 'bad ef' };
   }
   if (m.t === 'mn') {
     if (!hasHello) return { error: 'mn before hello' };
@@ -3233,6 +3239,74 @@ export const STAR_RC_PREFIX = 'starrc:';
 export const starReceiptKeyOf = (acct) => `${STAR_RC_PREFIX}${acct}`;
 export const STAR_RC_KEEP = 9;
 export const STAR_RC_KEEP_MS = 24 * 60 * 60 * 1000;
+
+// BUNNYFALL (2026-12-01, engine fall): the `ef` frame. In the social room a client proposes the fall's site (`call`)
+// and asks for it (`site?`); in the cell room it says its words to the fall's ledger and strikes the boss (`hit`).
+// The relay sends `site`, `st`, `cast` and `rc`, and only to a socket that has said an `ef` frame itself.
+// This module imports no law, so these bounds are written again and held equal to net/engineFall/.
+export const ENGINE_RELAY_MIN = 282;
+export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_RELAY_MIN; };
+export const ENGINE_HZ_MAX = 8;
+export const ENGINE_RELAY_BURST = 16;
+export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);
+export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit']);
+export const ENGINE_OUT_KINDS = Object.freeze(['site', 'st', 'cast', 'rc']);
+// EF_WAVES and EF_LEVEL_MAX in engineFallLaw.js.
+export const ENGINE_WAVES_WIRE_MAX = 4;
+export const ENGINE_LEVEL_WIRE_MAX = 60;
+export const ENGINE_HIT_WIRE_MAX = 100_000;
+export const ENGINE_COUNT_MAX = 64;
+export const ENGINE_KILLS_MAX = 9999;
+export const ENGINE_HP_MAX = 1e9;
+export const ENGINE_CASTS_MAX = 64;
+// ENGINE_PATTERNS keys in enginePatterns.js; EF_NODES nodes; an aim lies within the circle's shard range.
+export const ENGINE_CAST_KEYS = Object.freeze(['ring', 'spiral', 'lanes', 'aimed', 'slam']);
+export const ENGINE_NODES = 8;
+export const ENGINE_AIM_MAX_M = 64;
+// EF_PHASES (8) and EF_BOSS_PHASES (5) in the ledger and boss laws.
+export const ENGINE_PHASE_MAX = 7;
+export const ENGINE_BOSS_PHASE_MAX = 4;
+// ENGINE_RECEIPT_MAX and ENGINE_RECEIPT_V in engineFall/engineReceipt.js.
+export const ENGINE_RECEIPT_WIRE_MAX = 512;
+const ENGINE_RECEIPT_RE = /^n1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
+const engineN = (n) => Number.isSafeInteger(n) && n >= 0 && n < 2 ** 31;
+const engineWhere = (m) => engineN(m.n) && intIn(m.px, 0, 999) && intIn(m.py, 0, 499);
+const engineMs = (v) => Number.isSafeInteger(v) && v >= 0;
+export function validEngineIn(m) {
+  if (!m || typeof m !== 'object' || !ENGINE_IN_KINDS.includes(m.k)) return null;
+  if (m.k === 'site?') return engineN(m.n) ? { k: 'site?', n: m.n } : null;
+  if (!engineWhere(m)) return null;
+  const at = { k: m.k, n: m.n, px: m.px, py: m.py };
+  if (m.k === 'in') return intIn(m.lv, 1, ENGINE_LEVEL_WIRE_MAX) ? { ...at, lv: m.lv } : null;
+  if (m.k === 'kill' || m.k === 'clear') return intIn(m.w, 1, ENGINE_WAVES_WIRE_MAX) ? { ...at, w: m.w } : null;
+  if (m.k === 'hit') return intIn(m.d, 1, ENGINE_HIT_WIRE_MAX) ? { ...at, d: m.d } : null;
+  return at;
+}
+const engineAim = (a) => a === null || (!!a && typeof a === 'object' && finite(a.x) && finite(a.z) && Math.abs(a.x) <= ENGINE_AIM_MAX_M && Math.abs(a.z) <= ENGINE_AIM_MAX_M);
+function engineCastOut(c) {
+  if (!c || typeof c !== 'object' || !ENGINE_CAST_KEYS.includes(c.key) || !engineMs(c.at) || !intIn(c.seed, 0, 2 ** 32 - 1) || !intIn(c.node, 0, ENGINE_NODES - 1)) return null;
+  if (c.aim !== undefined && !engineAim(c.aim)) return null;
+  const out = { key: c.key, at: c.at, seed: c.seed, node: c.node };
+  return c.aim === undefined ? out : { ...out, aim: c.aim && { x: c.aim.x, z: c.aim.z } };
+}
+export function validEngineOut(m) {
+  if (!m || typeof m !== 'object' || !ENGINE_OUT_KINDS.includes(m.k)) return null;
+  if (m.k === 'rc') return typeof m.r === 'string' && m.r.length <= ENGINE_RECEIPT_WIRE_MAX && ENGINE_RECEIPT_RE.test(m.r) ? { k: 'rc', r: m.r } : null;
+  if (!engineWhere(m)) return null;
+  const at = { n: m.n, px: m.px, py: m.py };
+  if (m.k === 'site') return { k: 'site', ...at };
+  if (m.k === 'cast') {
+    if (!Array.isArray(m.casts) || m.casts.length > ENGINE_CASTS_MAX) return null;
+    const casts = m.casts.map(engineCastOut);
+    return casts.every(Boolean) ? { k: 'cast', ...at, casts } : null;
+  }
+  if (!intIn(m.p, 0, ENGINE_PHASE_MAX) || !engineMs(m.at) || !intIn(m.w, 0, ENGINE_WAVES_WIRE_MAX) || !intIn(m.wz, 0, ENGINE_COUNT_MAX)) return null;
+  if (!intIn(m.lv, 1, ENGINE_LEVEL_WIRE_MAX) || !intIn(m.kn, 0, ENGINE_KILLS_MAX) || !intIn(m.nf, 0, ENGINE_COUNT_MAX) || (m.me !== 0 && m.me !== 1) || (m.ow !== 0 && m.ow !== 1)) return null;
+  const st = { k: 'st', ...at, p: m.p, at: m.at, w: m.w, wz: m.wz, lv: m.lv, kn: m.kn, nf: m.nf, me: m.me, ow: m.ow };
+  if (m.bp === undefined) return st;
+  if (!intIn(m.bp, 0, ENGINE_BOSS_PHASE_MAX) || !engineMs(m.ba) || !intIn(m.mx, 1, ENGINE_HP_MAX) || !intIn(m.hp, 0, m.mx) || !intIn(m.sky, 0, 99) || !intIn(m.sp, 0, 3) || !engineMs(m.ha)) return null;
+  return { ...st, bp: m.bp, ba: m.ba, hp: m.hp, mx: m.mx, sky: m.sky, sp: m.sp, ha: m.ha };
+}
 
 export const OW_KINDS = Object.freeze(['sp', 'dg', 'gr']);
 export const OW_WORD_IDS_MAX = 8;

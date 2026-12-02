@@ -265,12 +265,12 @@ export class StarfallPassRenderer {
       const U = this.ur;
       gl.useProgram(this.ring);
       gl.uniformMatrix4fv(U.uVP, false, this._vp);
-      gl.uniform1f(U.uWidth, STAR_RING_WIDTH_M);
       this._fog(U, fog, E);
       gl.bindVertexArray(this.ringVao);
       for (const r of rings) {
         gl.uniform3f(U.uAt, r.at[0], r.at[1], r.at[2]);
         gl.uniform1f(U.uR, r.r); gl.uniform1f(U.uFade, Math.min(1, r.fade));
+        gl.uniform1f(U.uWidth, r.width > 0 ? r.width : STAR_RING_WIDTH_M);   // BUNNYFALL (2026-12-02, engine fall): a ring may be thinner; Starfall's rings set none
         gl.uniform1fv(U.uGround, r.ground?.length === STAR_RING_SEGS * 2 ? r.ground : FLAT_RING);
         gl.uniform3fv(U.uColor, r.color ?? STAR_FALL_COLOR);
         gl.drawArrays(gl.TRIANGLES, 0, this.ringCount);

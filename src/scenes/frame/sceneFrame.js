@@ -61,7 +61,7 @@ export function createSceneFrame(shared) {
     riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
     snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
-    walkMode, warmGateVeil, waterOn, wod, worldLightAnimator, yardCull, yardFigureCtx, yards,
+    walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
   } = shared;
   function framePoolsPhase(now, dt) {
     const { minute } = _fr;
@@ -78,6 +78,7 @@ export function createSceneFrame(shared) {
     reachEvents.frame();
     // Stars, deck camps, shipyards, and Hearth Offerings are posed before the lights, which read their lamps.
     if (_mode() === 'exterior') starfall?.frame();
+    if (_mode() === 'exterior') worldAddons.run('exteriorSim', now, dt);
     try { if (_mode() === 'exterior' && !shared._loading) harbourBook.step(now / 1000); } catch (e) { console.warn('[harbours] book', e?.message ?? e); }
     if (_mode() === 'exterior') camps.ride(dt);
     try { shared.quays?.frame(); } catch (e) { console.warn('[quays] pool', e?.message ?? e); }
@@ -153,6 +154,7 @@ export function createSceneFrame(shared) {
     shared.mines?.draw(renderer);
     getBazaarGothwayHost(shared)?.drawOpaque(now);
     starfall?.draw(renderer);
+    worldAddons.run('exteriorDraw', renderer);
     gatePool?.draw(renderer);
     ketch?.drawSky(renderer);
     camps.draw(renderer, null, yardCull);

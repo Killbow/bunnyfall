@@ -16,6 +16,7 @@ import { privateInteriorOf } from '../../../src/net/privateInterior.js';
 import { isGateRoom } from '../../../src/net/gateLaw.js';
 import { hiddenSeats, hiddenAsked, seatsTaken } from '../staffHidden.js';
 import { nodeHeard } from '../cellNodes.js';
+import { EF_INTERNAL_SITE, EF_INTERNAL_RC } from '../world/engineFall.js';   // BUNNYFALL (2026-12-01, engine fall)
 
 export class DoorsPart {
   async fetch(request) {
@@ -32,6 +33,8 @@ export class DoorsPart {
     if (path === SEV_INTERNAL_TELL) return staffTellInternal(this, request);
     if (path === SEV_INTERNAL_CALL) return staffCallInternal(this, request);
     if (path === STAR_INTERNAL_HELD) return this._starHeldInternal(request);
+    if (path === EF_INTERNAL_SITE) return this._efSiteInternal(request);   // BUNNYFALL (2026-12-01, engine fall)
+    if (path === EF_INTERNAL_RC) return this._efRcInternal(request);   // BUNNYFALL (2026-12-02, engine fall): the receipts kept at the hub
     if (path === STATUS_INTERNAL) return json(this._statusRead());
     if (path === RELAY_INTERNAL_CFG) return json(await this._relayCfgOf());
     if (path === HUB_INTERNAL_UP) return this._hubUpInternal(request);

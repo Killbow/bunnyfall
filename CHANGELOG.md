@@ -42,6 +42,7 @@ the last release (scripts/changelogNotes.mjs).
 - New: Anyone can mark an open scene on everyone's held map with /beacon <words>: a red pennant that stands 4 hours or until /beacon close. /beacon list shows the open ones, /beacon hide <id> hides one from your map.
 - New: A Roleplay tab in the Escape menu (or type /roleplay) gathers every social and roleplay feature in one place, with buttons instead of commands: your story and RP status, voice and language, gestures, checks, dice and fortunes, notes and books, scene beacons, friends, party, letters and the mailbox, and the storyteller's tools.
 - New: A 3D world map. The travel key now opens the whole Iliac Bay as a small copy of the world you walk in (its real ground, trees, relief and towns), which you can tilt and turn or see flat. Switch layers on and off (roads, towns, trade links, rumours, dangerous roads, company lands, raids, festivals, the blight, your party and quests), see what is happening across the Bay in one list, and pick any place to see the road there, the days on foot, horse or ship, and the trouble on the way. Set out opens the parchment map on that place to travel; Settings > Features > 3D world map turns it off.
+- New: A new world event, Engine Fall, is built (a red star falls every two hours and the players who gather can fight its waves and a boss for Star Cinders), but it is switched off until it has been played, so you will not see it yet.
 
 ## 2026-12-01
 

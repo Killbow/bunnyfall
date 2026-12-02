@@ -291,6 +291,8 @@ export const ROUTES = new Set([
   '/v1/raid/claim',
   '/v1/serpent/claim',
   '/v1/star/claim',
+  '/v1/engine/claim',
+  '/v1/engine/cinders',
   '/v1/event/claim',
   '/v1/sd/claim',
   '/v1/ketch/claim',
