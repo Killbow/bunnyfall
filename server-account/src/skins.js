@@ -3,11 +3,12 @@
 // The pictures live in the saves bucket under `skins/<id>/front|back`.
 import { accountKind } from './accounts.js';
 import { findAccount } from './sanctions.js';
+import { CHAR_ID_RE } from './service.js';
 import {
-  skinName, skinHeight, skinNote, skinPngSize, skinIdOk, SKIN_MAX_PER_ACCOUNT, SKIN_MAX_PENDING, SKIN_PNG_MAX_BYTES,
+  skinName, skinHeight, skinRules, skinNote, skinPngSize, skinIdOk, SKIN_MAX_PER_ACCOUNT, SKIN_MAX_PENDING, SKIN_PNG_MAX_BYTES,
 } from '../../src/net/skinLaw.js';
 
-export const SKIN_ROUTES = Object.freeze(['/v1/skins/upload', '/v1/skins/mine', '/v1/skins/delete', '/v1/skins/wear', '/v1/skins/get']);
+export const SKIN_ROUTES = Object.freeze(['/v1/skins/upload', '/v1/skins/mine', '/v1/skins/delete', '/v1/skins/wear', '/v1/skins/get', '/v1/skins/looks/get', '/v1/skins/looks/set']);
 export const STAFF_SKIN_ROUTES = Object.freeze(['/v1/staff/skins/queue', '/v1/staff/skins/review', '/v1/staff/skins/ban', '/v1/staff/skins/banned']);
 const disabledNote = async (/** @type {any} */ db, /** @type {string} */ player) => (await db.prepare('SELECT note FROM skin_ban WHERE player = ?').bind(player).first()) ?? null;
 
@@ -94,6 +95,35 @@ export async function skinsGet({ db, bucket }, /** @type {any} */ player, /** @t
   return { id: s.id, owner: s.player, name: s.name, height: s.height, w: s.w, h: s.h, front: toB64(front), back: toB64(back) };
 }
 
+const noLooks = { default: null, rules: {} };
+const charOk = (/** @type {any} */ body) => typeof body?.character === 'string' && CHAR_ID_RE.test(body.character);
+
+export async function skinLooksGet({ db }, /** @type {any} */ player, /** @type {any} */ body) {
+  if (accountKind(player) !== 'linked') return { error: 'skin-need-account' };
+  if (!charOk(body)) return { error: 'skin-bad' };
+  if (await disabledNote(db, player.id)) return { ...noLooks };
+  const r = await db.prepare('SELECT default_skin, rules FROM skin_looks WHERE player = ? AND char_id = ?').bind(player.id, body.character).first();
+  if (!r) return { ...noLooks };
+  let rules = {};
+  try { rules = skinRules(JSON.parse(r.rules)); } catch {  }
+  return { default: skinIdOk(r.default_skin) ? r.default_skin : null, rules };
+}
+
+export async function skinLooksSet({ db, nowS }, /** @type {any} */ player, /** @type {any} */ body) {
+  if (accountKind(player) !== 'linked') return { error: 'skin-need-account' };
+  if (await disabledNote(db, player.id)) return { error: 'skin-disabled' };
+  if (!charOk(body)) return { error: 'skin-bad' };
+  const def = skinIdOk(body.default) ? body.default : null, rules = skinRules(body.rules);
+  const ids = new Set([...(def ? [def] : []), ...Object.values(rules)]);
+  if (ids.size) {
+    const mine = new Set(((await db.prepare("SELECT id FROM skins WHERE player = ? AND status = 'approved'").bind(player.id).all())?.results ?? []).map((/** @type {any} */ r) => r.id));
+    for (const id of ids) if (!mine.has(id)) return { error: 'skin-not-approved' };
+  }
+  await db.prepare('INSERT INTO skin_looks (player, char_id, default_skin, rules, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(player, char_id) DO UPDATE SET default_skin = excluded.default_skin, rules = excluded.rules, updated_at = excluded.updated_at')
+    .bind(player.id, body.character, def, JSON.stringify(rules), nowS).run();
+  return { ok: true, default: def, rules };
+}
+
 export async function staffSkins(/** @type {any} */ ctx, /** @type {any} */ env, /** @type {string} */ path, /** @type {any} */ body, /** @type {any} */ who, /** @type {Function} */ audit) {
   const { db, nowS } = ctx;
   const bucket = ctx.bucket ?? env?.SAVES ?? null;
@@ -124,6 +154,7 @@ export async function staffSkins(/** @type {any} */ ctx, /** @type {any} */ env,
     await db.batch([
       db.prepare('INSERT INTO skin_ban (player, note, by, at) VALUES (?, ?, ?, ?) ON CONFLICT(player) DO UPDATE SET note = excluded.note, by = excluded.by, at = excluded.at').bind(acct.id, note, who?.player?.id ?? null, nowS),
       db.prepare('DELETE FROM skin_worn WHERE player = ?').bind(acct.id),
+      db.prepare('DELETE FROM skin_looks WHERE player = ?').bind(acct.id),
     ]);
     await audit('skin-disable', acct.id, { note }).run();
     return { ok: true, disabled: true };

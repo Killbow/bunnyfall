@@ -21,6 +21,7 @@ import { frameCapSkip } from '../platform/frameCap.js';   // FPS-CAP1: DFU's Tar
 import { INTERIOR_CLEAR } from '../render/renderer.js';
 import { getInteractionMode, setInteractionMode, MODE_ACTIONS, interactionModeText, askInteractionMode } from '../player/interactionMode.js';   // R1: the global PlayerActivate mode; AUDIT 58: its four ACTIONS
 import { modeWheel, MODE_WHEEL_ACTION } from '../ui/modeWheel.js';   // MODE-WHEEL: the held key's wheel
+import { skinRing, SKIN_RING_ACTION } from '../ui/skinRing.js';
 import { setMidScreenText } from '../ui/midScreenText.js';   // AUDIT 64 F34: DaggerfallHUD's centred label
 import { FootstepMachine, pickFootstepSet } from '../audio/footsteps.js';   // FS-slice
 import { immersiveFootsteps } from '../audio/immersiveFootsteps.js';
@@ -388,9 +389,13 @@ export async function bootDungeon(canvas, renderer, params, status) {
     if (!ctx.uiOverlayActive && acts.some(quickLootArm)) { _tapArmed = 2; e.preventDefault(); return; }   // UXB1-S: every action a shared key carries
     // MODE-WHEEL: the held key opens the wheel, under this host's overlay gate; its release picks through the same
     // ChangeInteractionMode as the four keys below, which asks the gate again at the release (ui/modeWheel.js)
-    if (!ctx.uiOverlayActive && acts.includes(MODE_WHEEL_ACTION)) {
+    if (!ctx.uiOverlayActive && !skinRing.isOpen() && acts.includes(MODE_WHEEL_ACTION)) {
       e.preventDefault();
       modeWheel.press(e, pickMode);
+    }
+    if (!ctx.uiOverlayActive && acts.includes(SKIN_RING_ACTION)) {
+      e.preventDefault();
+      skinRing.press(e);
     }
     const im = acts.map((a) => MODE_ACTIONS[a]).find(Boolean);
     if (im) {
@@ -604,7 +609,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
     // nothing. Same law as routeMouseDrag (scenes/shared.js, MAC-O4).
     if (document.pointerLockElement === canvas && swingHeld(e.buttons, keys) && getInt('Controls', 'WeaponSwingMode', 0, 2) === 0) { ctx.playerAttackInput(e.movementX, e.movementY, true); return; }   // FIX-F: the registry's button
     if (document.pointerLockElement !== canvas) return;
-    if (modeWheel.isOpen()) return;   // MODE-WHEEL: while it is open the mouse steers it (its own listener), not the view
+    if (modeWheel.isOpen() || skinRing.isOpen()) return;   // MODE-WHEEL: while it is open the mouse steers it (its own listener), not the view
     // AUDIT 28 W7: the delta goes to the look filter's target, not the
     // camera - PlayerMouseLook.ApplyLook (:126); the frame pays it out
     // at MouseLookSmoothingFactor. HANDEDNESS (mat4's law): mouse-right

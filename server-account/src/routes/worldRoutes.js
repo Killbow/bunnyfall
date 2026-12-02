@@ -19,7 +19,7 @@ import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore } from '../farms.j
 import { farmGarden } from '../farmGardens.js';
 import { farmMarket } from '../farmMarkets.js';
 import { vanishSet, greedGive, greedMine, greedClaim } from '../staffCommands.js';
-import { skinsUpload, skinsMine, skinsDelete, skinsWear, skinsGet, SKIN_ROUTES } from '../skins.js';
+import { skinsUpload, skinsMine, skinsDelete, skinsWear, skinsGet, skinLooksGet, skinLooksSet, SKIN_ROUTES } from '../skins.js';
 import { hopersHold } from '../hopersHold.js';
 import { cannonStatus, cannonGive } from '../cannon.js';
 import { sentinelStatus, sentinelGive, sentinelBuy } from '../sentinel.js';   // BUNNYFALL: the Sentinel garrison event
@@ -114,7 +114,8 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
   if (SKIN_ROUTES.includes(path)) {
     if (request.method !== 'POST') return no('method', 405, origin);
     const sctx = { ...ctx, bucket: env.SAVES };
-    const r = path.endsWith('/upload') ? await skinsUpload(sctx, who.player, body) : path.endsWith('/mine') ? await skinsMine(sctx, who.player)
+    const r = path.endsWith('/looks/get') ? await skinLooksGet(sctx, who.player, body) : path.endsWith('/looks/set') ? await skinLooksSet(sctx, who.player, body)
+      : path.endsWith('/upload') ? await skinsUpload(sctx, who.player, body) : path.endsWith('/mine') ? await skinsMine(sctx, who.player)
       : path.endsWith('/delete') ? await skinsDelete(sctx, who.player, body) : path.endsWith('/wear') ? await skinsWear(sctx, who.player, body) : await skinsGet(sctx, who.player, body);
     return 'error' in r ? no(r.error, r.error === 'no-storage' ? 503 : r.error === 'skin-gone' ? 404 : r.error === 'skin-disabled' ? 403 : 400, origin) : json(r, 200, origin);
   }

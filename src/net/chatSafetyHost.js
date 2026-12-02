@@ -1,5 +1,7 @@
 // @ts-check
-import { parseSkinCommand } from './skinCommands.js';
+import { parseSkinCommand, pickSkinByName } from './skinCommands.js';
+import { currentSkinLooks } from '../characters/skinLooks.js';
+import { approvedSkins } from '../characters/customSkins.js';
 import { hiddenSkins, skinHiddenFor, setSkinHidden } from '../characters/skinHide.js';
 import { parseSafetyCommand, reportReasonLabel, orderKindOf, REPORT_REASONS, REPORT_LINES_MAX, untilText, modHelpLines } from './safety/safetyLaw.js';
 import { CONDUCT_VERSION } from './safety/conduct.js';
@@ -166,10 +168,34 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
     return { error: NAMED[op].none(name), why: 'none' };
   };
 
+  /** /skin: pick a paperdoll look by hand, hand it back to the rules, or list approved skins.
+   * @param {string} tabId
+   * @param {any} cmd */
+  const wearCommand = (tabId, cmd) => {
+    const looks = currentSkinLooks();
+    if (!looks) { say(tabId, t('net.skin.needWorld', 'Sign in and enter the world to change your paperdoll.')); return; }
+    const approved = approvedSkins();
+    if (cmd.op === 'mine') {
+      say(tabId, approved.length ? t('net.skin.mine', 'Your skins: {names}.', { names: approved.map((k) => k.name).join(', ') }) : t('net.skin.mineNone', 'You have no approved skins yet.'));
+    } else if (cmd.op === 'off') {
+      looks.pickByHand(null);
+      say(tabId, t('net.skin.off', 'Back to the usual paperdoll.'));
+    } else if (cmd.op === 'auto') {
+      looks.followRules();
+      say(tabId, t('net.skin.auto', 'Your paperdoll follows your rules again.'));
+    } else {
+      const hit = pickSkinByName(cmd.name, approved);
+      if ('error' in hit) { say(tabId, hit.error === 'many' ? t('net.skin.many', 'More than one skin starts with "{name}". Type more of the name.', { name: cmd.name }) : t('net.skin.none', 'No skin of yours is called "{name}".', { name: cmd.name })); return; }
+      looks.pickByHand(hit.id);
+      say(tabId, t('net.skin.wear', 'You wear {name}.', { name: approved.find((k) => k.id === hit.id)?.name ?? cmd.name }));
+    }
+  };
+
   /** @param {string} tabId
    * @param {any} cmd */
   const skinCommand = (tabId, cmd) => {
     if ('error' in cmd) { say(tabId, cmd.error); return; }
+    if (cmd.op === 'wear' || cmd.op === 'off' || cmd.op === 'auto' || cmd.op === 'mine') { wearCommand(tabId, cmd); return; }
     if (cmd.op === 'list') {
       const names = hiddenSkins().map(([sub, n]) => n || sub);
       say(tabId, names.length ? t('net.safety.skinList', 'Skins hidden: {names}', { names: names.join(', ') }) : t('net.safety.skinNone', 'You have not hidden anyone\'s skin.'));

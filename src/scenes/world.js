@@ -313,6 +313,7 @@ import { setWalletSilver } from '../items/walletItem.js';
 import { mobilePersonName } from '../ui/worldTooltips.js';
 import { mwViewFirstPerson, mwViewWheel, mwViewNewGame, mwViewAttachWagon, setEotbCartYields, mwViewHoldThird, mwViewTogglePerspective, mwViewCanTogglePerspective } from '../player/mwView.js';
 import { mwViewAttachHorse, mwViewSaddle } from '../player/mwView.js';
+import { skinRidersFor } from '../net/skinRiders.js';   // a world boot lets go of the last world's skinned riders' horses
 import { tooFarAwayText } from '../player/activate.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
@@ -331,6 +332,7 @@ import { trackHudPointer } from '../ui/hudActiveSpells.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { createVampireBeds } from './vampire/vampireFeed.js';
 import { modeWheel } from '../ui/modeWheel.js';
+import { skinRing } from '../ui/skinRing.js';
 import { ImgFile } from '../formats/imgFile.js';
 import { preloadInventoryArt } from '../ui/nativeInventory.js';
 import { inventoryDoorReady } from '../ui/inventoryDoor.js';
@@ -487,7 +489,10 @@ import { reclaimFromDevice, reclaimLines, crossLeveling, LEVELING_CROSS_LINE } f
 import { appStorage } from '../platform/appStorage.js';
 import { skyClassicMinutes, wallMsForSkyMinutes } from '../net/skyLaw.js';
 import { isWorldRoom, sharedClassicMinutes, wallMsForClassicMinutes } from '../net/wire.js';
-import { connectSkins, onSkinsChange } from '../characters/customSkins.js';
+import { connectSkins, onSkinsChange, setLookSkin } from '../characters/customSkins.js';
+import { createSkinLooks, setCurrentSkinLooks, currentSkinLooks } from '../characters/skinLooks.js';
+import { closeSkinLooks } from '../ui/skinLooksPanel.js';
+import { readSkinSituation } from '../characters/skinSituation.js';
 import { RemotePlayers, composeLook, createSightCache, PEER_ARCHIVE } from '../net/remotePlayers.js';
 import { eotbBody } from '../player/eotbBody.js';
 import { setHudSetChips } from '../ui/enhancedHud.js';
@@ -1667,7 +1672,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const snowCover = createSnowCoverHost({ renderer, climateAt, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, owns: precipLawOn, markReskin: (key) => _reskin.skin(key), markRebuild: (key) => _reskin.mark(key), now: () => (_snowArrival !== null && worldMinutes() < _snowArrival ? _snowArrival : ((_snowArrival = null), worldMinutes())), place: () => ({ px: state.current.x, py: state.current.y }), arriving: () => !playerSpawned });
   const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards });
   const { lowPolyTrees, lptSway: _lptSway, lptWindfall: _lptWindfall } = trees;
-  mwViewAttachHorse(renderer);
+  mwViewAttachHorse(renderer); skinRidersFor(renderer).destroy();
   mwViewAttachWagon({ getGpuMesh, cpuModels }); const EOTB_WAGON_PACK = Object.freeze({ dungeon: Object.freeze({ wagonPrompt: true }) });
   let _surfPath = false;
   let millParts = null;
@@ -5007,7 +5012,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     trackLargeHudPointer(canvas, e);
     if (townTalk.hover(e) || modes?.hover?.(e)) return;
     if (document.pointerLockElement !== canvas) return;
-    if (modeWheel.isOpen()) return;
+    if (modeWheel.isOpen() || skinRing.isOpen()) return;
     if (disciplineWheelOpen()) return;
     const routed = routeMouseDrag({ walkMode, buttons: e.buttons, keys, mode: modeNow() });
     const drag = routed === 'swing' && naval?.atGuns ? 'look' : routed;
@@ -7051,6 +7056,15 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _insignia = { loaded: false, busy: false, held: [], title: null, aura: null };
   const _eventClaimed = new Set();
   connectSkins(insigniaIo); onSkinsChange(() => { try { refreshPaperDoll(playerEntity); } catch { } });
+  const skinLooks = createSkinLooks({
+    io: insigniaIo, character: () => characterIdOf(playerEntity), now: () => performance.now(), storage: appStorage(),
+    situation: () => readSkinSituation({
+      beast: !!liveLycanthropy(playerEntity)?.isTransformed, swim: !!player.isPlayerSwimming, riding: player.riding, transport: player.transportMode,
+      drawn: !weaponRig.playerWeapon.sheathed, rest: !!playerEntity.isResting, mode: _mode(), town: _isPlayerInTownStrict(), night: isNight(minuteNow()),
+    }),
+  });
+  setCurrentSkinLooks(skinLooks);
+  let _skinLooksAt = 0;
   const brokerOwed = brokerOwedDoor(playerEntity, saveSoon, panoplyPieceById, insigniaIo, settleBrokerSale);
   const sigilBroker = gateOmen ? (await loadArc('dagonBreaches')).createSigilBroker({
     renderer, getTexture, uploadRecordFrame, collider: () => collider,
@@ -8961,7 +8975,7 @@ const _pixelOrder = [];
     get tvHeldWhy() { return tvHeldWhy; },
   });
   function frame(now) {
-    if (!frameAlive(_frameToken)) { farmingMode?.dispose(); destroyWorldPlaque(); worldAddons.dispose(); return; }
+    if (!frameAlive(_frameToken)) { if (currentSkinLooks() === skinLooks) { setCurrentSkinLooks(null); setLookSkin(undefined); closeSkinLooks(); } farmingMode?.dispose(); destroyWorldPlaque(); worldAddons.dispose(); return; }
     if (frameCapSkip(now)) { requestAnimationFrame(frame); return; }
     frameBegin(now); _canvasSize();
     beginInputFrame(latch.edge); csaInputFrame();
@@ -8992,6 +9006,7 @@ const _pixelOrder = [];
     frameRigPhase(now, dt);
     frameHudPhase(now, dt);
     frameUiPhase(now, dt);
+    if (now - _skinLooksAt >= 250) { _skinLooksAt = now; skinLooks.tick(); }
   }
   requestAnimationFrame(frame); warmDungeonModulesWhenIdle();
 }

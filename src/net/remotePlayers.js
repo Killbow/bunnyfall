@@ -1,7 +1,7 @@
 // @ts-check
 import { composePaperDollPixels } from '../ui/paperDoll.js';
 import { skinShownFor } from '../characters/skinHide.js';
-import { skinArtOf, wornSkinId } from '../characters/customSkins.js';
+import { skinArtOf, skinArtState, lookSkinId } from '../characters/customSkins.js';
 import { equipTableOf } from '../characters/equip.js';
 import { createEquipTable } from '../characters/equipTable.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
@@ -46,6 +46,7 @@ import { RACES, artRaceOf } from '../characters/races.js'; import { PeerClimbSou
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { peerHeard } from './peerFx.js';
 import { PeerGatherSounds, peerGatherSwing, peerKneeling } from './peerGather.js';
+import { skinSeatOrigin } from './skinRiders.js';
 
 export const CORPSE_MS = 60_000;
 export const CORPSES_MAX = 32;
@@ -196,7 +197,7 @@ export function ownLayeredGear(entity = null) {
   } catch { return null; }
 }
 
-export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayeredGear(entity), skin = wornSkinId() } = {}) {
+export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayeredGear(entity), skin = lookSkinId() } = {}) {
   const items = [];
   const table = entity ? shownEquipTable(equipTableOf(entity)) : [];
   for (let slot = 0; slot < table.length; slot++) {
@@ -228,19 +229,37 @@ export const lookKey = (look) => {
 
 const uint = (v, max = 1e6) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : null);
 
+export const SKIN_HOLD_MS = 8000;
 export function peerLook(peer) {
   const look = peer?.look;
-  if (!look?.sk) return look;
+  const c = peer?._skinLook;
+  if (!look?.sk) {
+    // The plain look is remembered too, so a later skin never falls back to one worn before it.
+    if (!look || c?.from === look) return look;
+    if (c?.out?.sk) peer._skinSwapAt = Date.now();
+    peer._skinLook = { from: look, mode: 0, out: look, pending: false, heldSince: 0 };
+    return look;
+  }
   const art = skinArtOf(look.sk);
-  const ok = !!art && !!peer.sub && art.owner === peer.sub && skinShownFor(peer.sub);
-  const c = peer._skinLook;
-  if (c && c.from === look && c.ok === ok) return c.out;
+  const shown = !!peer.sub && skinShownFor(peer.sub);
+  const ok = !!art && shown && art.owner === peer.sub;
+  // While new art loads the peer keeps the skin it already wore, so a swap never shows the plain body.
+  const now = Date.now();
+  const since = c?.mode === 2 && c.from.sk === look.sk ? c.heldSince : now;
+  const held = !ok && shown && !art && skinArtState(look.sk) === 'loading' && now - since < SKIN_HOLD_MS && !!c?.out?.sk && skinArtState(c.out.sk) === 'ready';
+  const mode = ok ? 1 : held ? 2 : 0;
+  if (c && c.from === look && c.mode === mode) return c.out;
   let out = look;
-  if (!ok) { const { sk, ...rest } = look; out = rest; }  
-  peer._skinLook = { from: look, ok, out };
+  if (held) out = { ...look, sk: c.out.sk };
+  else if (!ok) { const { sk, ...rest } = look; out = rest; }
+  const pending = !!c && (c.pending || c.from.sk !== look.sk);
+  let swapped = false;
+  if (c && pending && c.out?.sk !== out.sk) { peer._skinSwapAt = Date.now(); swapped = true; }
+  peer._skinLook = { from: look, mode, out, pending: pending && !swapped, heldSince: held ? since : 0 };
   return out;
 }
 export const peerWearsSkin = (peer) => !!peerLook(peer)?.sk;
+const dollReady = (d) => !!d && typeof d.rec === 'string';
 
 export function peerStubEntity(look) {
   const entity = { race: typeof look?.race === 'string' ? look.race.slice(0, 16) : 'Breton', gender: look?.gender === 'female' ? 'female' : 'male', faceIndex: uint(look?.faceIndex, 9) ?? 0, class: typeof look?.class === 'string' ? look.class.slice(0, 20) : null, items: [], activeEffects: [], equip: createEquipTable() };
@@ -329,6 +348,7 @@ export class RemotePlayers {
     this._told = new Map();
     this._lastEye = null;
     this._lastToScene = null;
+    /** @type {((id: any) => number[]|null)|null} */ this._seatOf = null;
   }
 
   addCorpse(peer, pose, room = null, { until = null, quiet = false } = {}) {
@@ -565,11 +585,12 @@ export class RemotePlayers {
 
   /** @param {Iterable<any>} peers
    * @param {(p: any) => number[]} [toScene]
-   * @param {{bodyHeight?: (id: any) => number, dt?: number, eye?: number[]|null, poseAgeMs?: ((peer: any) => number)|null, conceal?: (id: any) => object|null, hidden?: (id: any) => boolean, grow?: ((feet: number[]) => number)|null, room?: Iterable<any>|null}} [opts] */
-  sync(peers, toScene = (p) => [p.x, p.y, p.z], { bodyHeight = () => 0, dt = 0, eye = null, poseAgeMs = null, conceal = () => null, hidden = () => false, grow = null, room = null } = {}) {
+   * @param {{bodyHeight?: (id: any) => number, dt?: number, eye?: number[]|null, poseAgeMs?: ((peer: any) => number)|null, conceal?: (id: any) => object|null, hidden?: (id: any) => boolean, grow?: ((feet: number[]) => number)|null, room?: Iterable<any>|null, seat?: ((id: any) => number[]|null)|null}} [opts] */
+  sync(peers, toScene = (p) => [p.x, p.y, p.z], { bodyHeight = () => 0, dt = 0, eye = null, poseAgeMs = null, conceal = () => null, hidden = () => false, grow = null, room = null, seat = null } = {}) {
     const live = this._live;
     live.clear();
     this._grow = grow;
+    this._seatOf = seat;
     if (eye && eye.length === 3) this._lastEye = [eye[0], eye[1], eye[2]];
     this._lastToScene = toScene;
     this._syncCorpses(toScene);
@@ -740,9 +761,13 @@ export class RemotePlayers {
   }
 
   _syncDollPeer(peer, toScene, veil = null, eye = null) {
-    const key = lookKey(peerLook(peer));
-    this._wanted.add(key); this._touch(key);
+    const look = peerLook(peer);
+    const want = lookKey(look);
+    let key = want;
     let entry = this._batches.get(peer.id);
+    // While the new look's doll composes, the peer keeps wearing its old one, so it is never drawn by nothing.
+    if (entry?.kind === 'doll' && entry.key !== want && !dollReady(this._dolls.get(want)) && dollReady(this._dolls.get(entry.key))) { this.dollFor(look); this._wanted.add(want); key = entry.key; }
+    this._wanted.add(key); this._touch(key);
     const f = this._feet(peer, toScene);
     const doll0 = this._dolls.get(key);
     const was = entry?.kind === 'doll' && entry.key === key ? !!entry.backSide : false;
@@ -750,19 +775,21 @@ export class RemotePlayers {
     if (entry && (entry.kind === 'mobile' || entry.key !== key || !!entry.backSide !== backSide)) { this.renderer.destroyBillboardBatch?.(entry.batch); this._batches.delete(peer.id); entry = null; }
     if (!entry) {
       const doll = this._dolls.get(key);
-      if (!doll || typeof doll.rec !== 'string') { this.dollFor(peerLook(peer)); return; }
+      if (!dollReady(doll)) { this.dollFor(look); return; }
       const batch = this.renderer.createBillboardBatch(PEER_ARCHIVE, backSide ? doll.backRec : doll.rec, { w: doll.w, h: doll.h }, [[0, 0, 0]]);
       batch.origin = [0, 0, 0];
       entry = { kind: 'doll', batch, key, doll, peer, backSide };
       this._batches.set(peer.id, entry);
     }
-    const sink = seatedSink(peer.shown);
-    entry.batch.origin[0] = f[0]; entry.batch.origin[1] = f[1] - sink; entry.batch.origin[2] = f[2];
+    const g = this._growAt(f);
+    // A skinned rider's doll is lifted onto its horse's seat (src/net/skinRiders.js).
+    const seat = this._seatOf?.(peer.id) ?? null;
+    const at = seat ? skinSeatOrigin(seat, entry.doll.h, g) : [f[0], f[1] - seatedSink(peer.shown), f[2]];
+    entry.batch.origin[0] = at[0]; entry.batch.origin[1] = at[1]; entry.batch.origin[2] = at[2];
     entry.batch.conceal = veil;
     entry.peer = peer;
-    const g = this._growAt(f);
     if (entry.g !== g) { entry.g = g; this._sizeBatch(entry.batch, { w: entry.doll.w * g, h: entry.doll.h * g }, g); }
-    if (!veil || veil.named) this._shown.push({ peer, height: entry.doll.h * g - sink });
+    if (!veil || veil.named) this._shown.push({ peer, height: entry.doll.h * g + at[1] - f[1] });
   }
 
   _syncMobilePeer(peer, bundle, toScene, dt, eye, veil = null) {

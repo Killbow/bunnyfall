@@ -1,6 +1,6 @@
 // The live Eye of the Beholder body drawn behind the camera in third person.
 import { eotbCamera } from './eotbCamera.js';
-import { setEotbBodyReady, setEotbDrawBody, setEotbPlayerState } from './mwView.js';
+import { setEotbBodyReady, setEotbDrawBody, setEotbPlayerState, mwViewHorseRig, mwViewSaddle } from './mwView.js';
 import { modSettingIfDeclared, modSettingsOf, modSettingsGeneration } from '../mods/modSettings.js';
 import {
   chooseTable, deathTable, ORIENTATIONS, orientationFor, facingFor, boatForwardOf, frameTime, speedMod, frameCount, isFootstepFrame,
@@ -16,6 +16,7 @@ import { equipTableOf } from '../characters/equip.js';
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { horseLookCode, horseLookOfCode, lookSuffix } from '../travel/horseCoats.js';
 import { createOwnDoll } from './eotbDoll.js';
+import { createSkinRiders, ownSkinSeat, skinSeatOrigin, SELF_RIDER } from '../net/skinRiders.js';
 import { getMeleeWeaponAnimTime } from '../characters/weaponStates.js';
 import { setPlayerTorchOffsetOverride, setPlayerWaistLightOverride } from './playerTorch.js';
 import {
@@ -133,6 +134,8 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
   let last = bodyState();
   let cam = { pos: [0, 0, 0], forward: [0, 0, 1], yaw: 0, feet: [0, 0, 0] };
   let face = null;
+  // Riding a horse in a skin: the doll sits on a 3D horse of your own (src/net/skinRiders.js).
+  let rideHorse = null, ownRiders = null, tickDt = 0;
 
   let activeFlag = false;
   let FP = false;
@@ -569,6 +572,7 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
       if (r && r === renderer && playerState === attachedState) return this;
       attachedState = playerState ?? null;
       clipSwing = null;
+      if ((r || null) !== renderer) { ownRiders?.destroy(); ownRiders = null; }
       renderer = r || null;
       reload();
       if (renderer) {
@@ -584,7 +588,7 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
     toggle(active, fp = false) {
       FP = !!fp;
       activeFlag = !!active;
-      if (!activeFlag) { torchDefault(); pending.length = 0; dropLantern(); }
+      if (!activeFlag) { torchDefault(); pending.length = 0; dropLantern(); ownRiders?.destroy(); }
       if (activeFlag) initialize();
       return activeFlag;
     },
@@ -605,6 +609,7 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
 
     tick(dt, state = {}) {
       last = bodyState(state);
+      rideHorse = state.horse ?? null; tickDt = dt > 0 ? dt : 0;
       if (renderer && last.lycanthropyType !== preloadedForm) preload(true);
       if (renderer && last.horseLook !== preloadedLook) preloadHorse();
       stepHorseQueue();
@@ -625,7 +630,7 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
       return { table: stateCurrent, frame: frameCurrent, clip: isAnimating ? { table: isAnimating.table, i: isAnimating.i, phase: isAnimating.phase } : null };
     },
 
-    draw(canvas, { eye, feet, yaw, face: faceNow = null } = {}) {
+    draw(canvas, { eye, feet, yaw, face: faceNow = null, proj = null, view = null } = {}) {
       face = faceNow && Number.isFinite(faceNow.yaw) ? faceNow : null;
       figure = null; facingDrawn = null;
       if (!renderer || !activeFlag || !shown) return false;
@@ -635,9 +640,17 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
       if (eye && !FP) cam.pos = eye;
       const flipView = FP && cfg.visibility === 2;
       const lk = lookNow();
-      const doll = cfg.paperdoll && !FP && !last.riding && !last.transformed && !last.died ? ownDoll.pick(shown.orientation, Date.now()) : null;
-      const s = doll ?? spriteFor(shown.table, shown.orientation, shown.frame, lk, { flip: shown.flip !== flipView });
       const grow = face && face.grow > 1 ? face.grow : 1;
+      const onHorse = last.riding && !!rideHorse && grow === 1 && !!proj && !!view;
+      const pick = cfg.paperdoll && !FP && (!last.riding || onHorse) && !last.transformed && !last.died ? ownDoll.pick(shown.orientation, Date.now()) : null;
+      const mwSeat = pick?.skin && onHorse && mwViewHorseRig() ? mwViewSaddle()?.seat ?? null : null;
+      // The horse heads with the body's facing, and the picture's front or back is picked from the horse's own yaw.
+      const seat = pick?.skin && onHorse ? mwSeat ?? ownSkinSeat(ownRiders ??= createSkinRiders({ renderer }), { feet: cam.feet, yaw: turnYaw() ?? cam.yaw, horse: rideHorse, dt: tickDt }) : null;
+      if (!seat || mwSeat) ownRiders?.destroy();
+      const rideYaw = seat ? (mwSeat ? mwViewSaddle()?.yaw : ownRiders?.yawOf(SELF_RIDER)) : null;
+      const seated = Number.isFinite(rideYaw) ? ownDoll.pick(orientationFor([Math.sin(rideYaw), 0, Math.cos(rideYaw)], norm2([cam.pos[0] - cam.feet[0], 0, cam.pos[2] - cam.feet[2]])), Date.now()) : pick;
+      const doll = seated && (!last.riding || seat) ? seated : null;
+      const s = doll ?? spriteFor(shown.table, shown.orientation, shown.frame, lk, { flip: shown.flip !== flipView });
       const up = doll ? { w: doll.w, h: doll.h } : ensure(s);
       if (up) {
         if (!doll) releaseOutfits(s, lk);
@@ -656,7 +669,7 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
         batchSize = size; batchPx = up.h;
       }
       if (!batch) return false;
-      const c = place();
+      const c = seat && doll ? skinSeatOrigin(seat, batchSize.h, grow) : place();
       if (!c) return false;
       batch.origin[0] = c[0]; batch.origin[1] = c[1]; batch.origin[2] = c[2];
       figure = last.riding || FP || doll ? null : { base: c[1] - cam.feet[1], mpp: batchPx > 0 ? batchSize.h * grow / batchPx : 0, beast: !!last.transformed };
@@ -666,6 +679,7 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
       const by = face ? face.yaw : cam.yaw;
       const camRight = [Math.cos(by), 0, -Math.sin(by)];
       const bbUp = face?.up ?? [0, 1, 0];
+      if (seat && !mwSeat) ownRiders?.draw(canvas, { proj, view, eye: cam.pos, up: face?.up ?? null });
       if (!FP || cfg.visibility === 2) renderer.drawBillboards([batch], camRight, bbUp);
       else if (cfg.visibility === 1) renderer.recordShadowBillboards?.([batch], camRight, bbUp);
       if (grow === 1) drawLantern();

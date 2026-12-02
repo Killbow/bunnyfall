@@ -83,7 +83,7 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
     msg.textContent = t('skins.panel.saving', 'Saving...'); msg.className = 'dim';
     const r = await skinsWear(door(), id).catch(() => null);
     if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
-    state.worn = id; msg.textContent = id ? t('skins.panel.worn', 'Done. Others see it the next time they meet you; you see it in your inventory.') : t('skins.panel.backUsual', 'Back to the usual paperdoll.'); msg.className = 'ok';
+    state.worn = id; msg.textContent = id ? t('skins.panel.worn', 'Done. Players near you see it in a moment.') : t('skins.panel.backUsual', 'Back to the usual paperdoll.'); msg.className = 'ok';
     onWorn(id); draw();
   }
   async function del(/** @type {any} */ s) {
