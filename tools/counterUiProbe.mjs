@@ -1,8 +1,9 @@
-// Browser check of the Merchant's Counter at the owner's trader: the trader's choice rows, opening the shop against a
-// scripted shift, the customer walking in, the haggle window's dial in the Enhanced Plus and Classic skins at desktop and
-// phone width with the shop's level line, an ask that sells, and the window closing. Then (Phase B) the League clerk's
-// window over a scripted clerk at desktop and phone width in both skins, a purchase through it, and the decorator's
-// League pieces tab. No ARENA2 and no servers: the shift's and the clerk's answers are scripted.
+// Browser check of the Merchant's Counter's interface on the unified themes (docs/UI.md): the trader's choice rows,
+// opening the shop against a scripted shift, the haggle window's dial with the shop's level line, an ask that sells, and
+// stepping away with Esc and the close-window key. Then (Phase B) the League clerk's window over a scripted clerk, a
+// purchase through it, and the decorator's League pieces tab. Each window is looked at in the four themes at desktop
+// and phone width: inside the page, no sideways scroll, and the same place and size in every theme (a theme paints and
+// never moves a piece). Reduced motion stills the windows' opening. No ARENA2 and no servers: every answer is scripted.
 // Run: node tools/counterUiProbe.mjs [--shots <dir>]   (screenshots only when a directory is given)
 
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { COUNTER_LEVEL_XP, counterLevelOf, counterNextLevel, counterFlexOf } from '../src/net/counterShopLaw.js';
+import { THEME_IDS } from '../src/ui/theme/themeIds.js';
 
 // The fixtures' shops and prices come from the shop law, so the asserted text follows it.
 const shopAt = (/** @type {number} */ xp) => ({ level: counterLevelOf(xp), xp, next: counterNextLevel(xp) });
@@ -22,6 +24,8 @@ const SMALL = shopAt(300);                                                // lev
 const STRONGBOX = /** @type {any} */ (counterFlexOf('strongbox')).gold, SCALES = /** @type {any} */ (counterFlexOf('scales')).gold;
 const PURSE = 90_000;
 assert.ok(HAGGLE_SHOP.level === 2 && GOAT.level === 3 && SMALL.level === 1 && PURSE >= STRONGBOX);
+const WIDTHS = [1100, 390];
+assert.equal(THEME_IDS.length, 4, 'the four themes');
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const shotsAt = process.argv.indexOf('--shots');
@@ -37,16 +41,18 @@ try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/__counter_ui_probe*', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main></main>' }));
+  // A plain dark floor stands in for the game behind the windows.
+  await page.route('**/__counter_ui_probe*', (route) => route.fulfill({ contentType: 'text/html',
+    body: '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;min-height:100vh;background:#3a3f36"><main></main></body></html>' }));
   await page.goto(server.resolvedUrls.local[0] + '__counter_ui_probe?nofonts');
   await page.setViewportSize({ width: 1100, height: 760 });
   await page.evaluate(async (haggleShop) => {
+    const { injectEnhancedStyle } = await import('/src/ui/enhancedStyle.js');
+    const { applyTheme, setTheme } = await import('/src/ui/theme/themeManager.js');
+    injectEnhancedStyle(); applyTheme();
     const { createCounterRoom } = await import('/src/trade/counter/counterRoom.js');
-    const { setUiSkin } = await import('/src/ui/uiSkin.js');
     const customer = { index: 0, kind: 'noble', want: 'L1', worth: 200, offer: 70, read: { lo: 90, hi: 130 }, res: 4242 };
     const bodies = [], said = [], shown = [];
-    let skin = 'enhanced';
-    setUiSkin(skin);
     const reply = (data) => ({ ok: true, data });
     const room = createCounterRoom({
       // The shift's service, scripted: open, then the first customer walks in; an ask at 100% or more sells.
@@ -55,7 +61,7 @@ try {
         let r;
         if (body.op === 'read') r = reply({ version: 0, view: null });
         else if (body.op === 'open') r = reply({ version: 1, view: { phase: 'idle', index: 0, streak: 0, earned: 0, sold: 0, customer: null, dayLeft: 50000 } });
-        else if (body.op === 'next') r = reply({ version: 2, view: { phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer, dayLeft: 50000, shop: haggleShop } });
+        else if (body.op === 'next') r = reply({ version: 2, view: { phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer, dayLeft: 50000, shop: haggleShop, ledger: 182400 } });
         else if (body.op === 'ask') r = reply({ version: 3, outcome: 'sale', gold: Math.round(customer.worth * body.pct / 100), rep: 1, view: { phase: 'idle', index: 1, streak: 1, earned: 210, sold: 1, customer: null, dayLeft: 49790 } });
         else r = reply({ version: 4, view: { phase: 'done', index: 1, streak: 1, earned: 210, sold: 1, customer: null, dayLeft: 49790 } });
         apply?.(r);
@@ -69,8 +75,39 @@ try {
       nameOf: (item) => item.shortName,
       renderer: null, getTexture: async () => null, uploadRecordFrame: () => {},
     });
-    window.counterProbe = { room, bodies, said, shown, setUiSkin, get skin() { return skin; } };
+    window.counterProbe = { room, bodies, said, shown, setTheme };
   }, HAGGLE_SHOP);
+  const wear = (/** @type {string} */ id) => page.evaluate((th) => { window.counterProbe.setTheme(th); return document.documentElement.dataset.uiTheme; }, id);
+
+  // Where a window and its buttons stand, and whether it fits the page.
+  // Measured once the opening movement has played (a window mid-pop stands smaller), with the pointer off the window
+  // so no row shows its hover.
+  const measure = async (/** @type {string} */ sel) => { await page.mouse.move(1, 1); return page.evaluate(async (s) => {
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
+    const n = document.querySelector(s), box = n.getBoundingClientRect();
+    const r = (/** @type {Element} */ e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
+    const body = n.querySelector('.ui-body');
+    return { text: n.textContent, left: box.left, right: box.right, top: box.top, bottom: box.bottom, win: r(n), width: document.documentElement.clientWidth, height: innerHeight,
+      scroll: document.documentElement.scrollWidth, bodyScrollX: body ? body.scrollWidth - body.clientWidth : 0,
+      wide: body ? [...body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > body.getBoundingClientRect().right + 1).map((e) => `${e.tagName}.${e.className}`).slice(0, 6) : [],
+      buttons: [...n.querySelectorAll('button')].map((b) => [b.textContent.trim(), ...r(b)]),
+      cut: [...n.querySelectorAll('.ui-btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()) };
+  }, sel); };
+  const fits = (/** @type {any} */ r, /** @type {string} */ label) => {
+    assert.ok(r.left >= 0 && r.right <= r.width + 0.5 && r.top >= 0 && r.bottom <= r.height + 0.5, `${label}: inside the page ${JSON.stringify({ ...r, text: '' })}`);
+    assert.ok(r.scroll <= r.width, `${label}: no sideways scroll`);
+    assert.ok(r.bodyScrollX <= 1, `${label}: nothing runs off the window's side (${r.wide})`);
+    assert.deepEqual(r.cut, [], `${label}: no button's words are cut`);
+  };
+  // A theme paints and never moves or resizes a piece: the window's place and width, and each button's order, are the
+  // same in every theme (heights may differ by a theme's lettering).
+  const sameLayout = (/** @type {Record<string, any>} */ byTheme, /** @type {string} */ label) => {
+    const [first, ...rest] = Object.entries(byTheme);
+    for (const [id, r] of rest) {
+      assert.ok(Math.abs(r.win[0] - first[1].win[0]) <= 1 && Math.abs(r.win[2] - first[1].win[2]) <= 1, `${label}: ${id} places the window as ${first[0]} does (${r.win} vs ${first[1].win})`);
+      assert.deepEqual(r.buttons.map((/** @type {any[]} */ b) => b[0]), first[1].buttons.map((/** @type {any[]} */ b) => b[0]), `${label}: ${id} keeps the buttons' order`);
+    }
+  };
 
   // The owner's trader offers its shelf and the shop.
   const rows = await page.evaluate(() => {
@@ -87,57 +124,64 @@ try {
 
   // O: open the shop. The shelf is read first, then open, then the first customer is called in.
   await page.evaluate(() => window.counterProbe.choice.options[1].action());
-  await page.waitForSelector('.cw-shop');
+  await page.waitForSelector('#counter-haggle');
   const opened = await page.evaluate(() => ({ ops: window.counterProbe.bodies.map((b) => b.op), said: [...window.counterProbe.said], shown: window.counterProbe.shown.length }));
   assert.deepEqual(opened.ops, ['read', 'open', 'next']);
   assert.equal(opened.shown, 1);
   assert.ok(opened.said.some((l) => /Silver Longsword/.test(l)), `greeting names the piece: ${opened.said}`);
   const walked = await page.evaluate(() => { const p = window.counterProbe; for (let i = 0; i < 60; i++) p.room.frame(0.1); return p.room.batches().length; });
   assert.equal(walked, 0, 'no renderer, no billboards (the walk itself is in tools/counterCustomers.test.mjs)');
-
-  const dial = async (label) => {
-    const r = await page.evaluate(() => {
-      const n = document.querySelector('.cw-shop'), box = n.getBoundingClientRect();
-      return { text: n.innerText, cls: n.className, left: box.left, right: box.right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
-    });
-    assert.ok(r.left >= 0 && r.right <= r.width + 0.5, `${label}: inside the page ${JSON.stringify(r)}`);
-    assert.ok(r.scroll <= r.width, `${label}: no sideways scroll`);
-    assert.match(r.text, /Silver Longsword/);
-    assert.match(r.text, /worth 200 gold/);
-    assert.ok(r.text.includes(lineOf(HAGGLE_SHOP)), `${label}: the shop line ${lineOf(HAGGLE_SHOP)}`);
-    if (shots) await page.screenshot({ path: `${shots}/counter-${label}.png` });
-    return r;
-  };
-  const enhanced = await dial('enhanced-1100');
-  assert.match(enhanced.cls, /cw-enhanced/);
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
-  assert.match(await page.locator('.cw-ask').innerText(), /110%[\s\S]*220 gold/);
-  await page.setViewportSize({ width: 390, height: 760 });
-  await dial('enhanced-390');
+  assert.match(await page.locator('#counter-haggle .cw-ask').innerText(), /110%[\s\S]*220 gold/);
 
-  // The Classic skin dresses a window opened under it: dismiss with Tab, switch, and come back to the counter.
+  // The haggle window in each theme, worn live while it stands, at desktop and phone width.
+  for (const w of WIDTHS) {
+    await page.setViewportSize({ width: w, height: 760 });
+    /** @type {Record<string, any>} */ const byTheme = {};
+    for (const id of THEME_IDS) {
+      assert.equal(await wear(id), id);
+      const r = await measure('#counter-haggle');
+      const label = `haggle ${id} ${w}px`;
+      if (shots) await page.screenshot({ path: `${shots}/theme-haggle-${id}-${w}.png` });
+      fits(r, label);
+      assert.match(r.text, /Silver Longsword/);
+      assert.match(r.text, /worth 200 gold/);
+      assert.match(r.text, /110%/);
+      assert.ok(r.text.includes(lineOf(HAGGLE_SHOP)), `${label}: the shop line ${lineOf(HAGGLE_SHOP)}`);
+      assert.match(r.text, /182,400/, `${label}: the League ledger`);
+      byTheme[id] = r;
+    }
+    sameLayout(byTheme, `haggle ${w}px`);
+  }
+  // The keys still answer after a press on the window's paper.
   await page.setViewportSize({ width: 1100, height: 760 });
-  await page.keyboard.press('Tab');
-  await page.waitForSelector('.cw-shop', { state: 'detached' });
-  const back = await page.evaluate(() => {
-    const p = window.counterProbe;
-    p.setUiSkin('classic');
-    const c = p.room.choice('trader01', () => {});
+  await page.locator('#counter-haggle .ui-body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('ArrowLeft');
+  assert.match(await page.locator('#counter-haggle .cw-ask').innerText(), /105%/);
+  await page.keyboard.press('ArrowRight');
+
+  // Esc steps away from the counter and the shop stays open; the trader brings it back.
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#counter-haggle', { state: 'detached' });
+  const reopen = () => page.evaluate(() => {
+    const c = window.counterProbe.room.choice('trader01', () => {});
     c.options.find((o) => o.code === 'KeyO').action();
     return c.options.map((o) => o.label);
   });
-  assert.deepEqual(back, ["T: the trader's shelf", 'O: back to the counter']);
-  await page.waitForSelector('.cw-shop');
-  const classic = await dial('classic-1100');
-  assert.match(classic.cls, /cw-classic/);
-  await page.setViewportSize({ width: 390, height: 760 });
-  await dial('classic-390');
+  assert.deepEqual(await reopen(), ["T: the trader's shelf", 'O: back to the counter']);
+  await page.waitForSelector('#counter-haggle');
+  assert.ok(!(await page.evaluate(() => window.counterProbe.bodies.some((b) => b.op === 'close'))), 'Esc does not close the shop');
+  // So does the game's close-the-window key (Tab).
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('#counter-haggle', { state: 'detached' });
+  assert.deepEqual(await reopen(), ["T: the trader's shelf", 'O: back to the counter']);
+  await page.waitForSelector('#counter-haggle');
 
   // Ask 110%: the scripted customer buys, the window closes and the sale is said.
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await page.waitForSelector('.cw-shop', { state: 'detached' });
-  const sold = await page.evaluate(() => ({ ops: window.counterProbe.bodies.map((b) => b.op), ask: window.counterProbe.bodies.at(-1), said: [...window.counterProbe.said] }));
+  await page.waitForSelector('#counter-haggle', { state: 'detached' });
+  const sold = await page.evaluate(() => ({ ask: window.counterProbe.bodies.at(-1), said: [...window.counterProbe.said] }));
   assert.equal(sold.ask.op, 'ask'); assert.equal(sold.ask.pct, 110);
   assert.deepEqual(sold.ask.vendor, { map: 1234, id: 'trader01' });
   assert.ok(sold.said.some((l) => /220/.test(l)), `sale line: ${sold.said}`);
@@ -146,7 +190,6 @@ try {
   assert.deepEqual(between, ["T: the trader's shelf", 'O: close the shop']);
 
   // --- Phase B: the League clerk's window, over the real clerk host and a scripted clerk service. ---
-  await page.setViewportSize({ width: 1100, height: 760 });
   await page.evaluate(async ({ goat, small, purse }) => {
     const { createCounterClerk } = await import('/src/trade/counter/counterClerk.js');
     const { createCounterClerkWindow } = await import('/src/ui/counterClerkWindow.js');
@@ -169,47 +212,68 @@ try {
     });
     window.clerkProbe = { clerk, bodies, said, open: () => createCounterClerkWindow({ clerk, houseName: clerk.houseName }), get gold() { return gold; } };
   }, { goat: GOAT, small: SMALL, purse: PURSE });
-  const clerkView = async (label, skin) => {
-    await page.evaluate((s) => { window.counterProbe.setUiSkin(s); window.clerkProbe.open(); }, skin);
-    await page.waitForFunction(() => document.querySelector('.cc-clerk')?.innerText.includes('Your shops'));
-    const r = await page.evaluate(() => {
-      const n = document.querySelector('.cc-clerk'), box = n.getBoundingClientRect();
-      return { text: n.innerText, cls: n.className, left: box.left, right: box.right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-        buys: [...n.querySelectorAll('.cc-row .ts-button')].map((b) => b.getAttribute('aria-label')) };
-    });
-    assert.ok(r.left >= 0 && r.right <= r.width + 0.5, `${label}: inside the page ${JSON.stringify({ ...r, text: '' })}`);
-    assert.ok(r.scroll <= r.width, `${label}: no sideways scroll`);
-    assert.match(r.cls, skin === 'classic' ? /cc-classic/ : /cc-enhanced/);
-    assert.match(r.text, /182,400/);
-    assert.match(r.text, /The Gilded Goat, Daggerfall/);
-    assert.ok(r.text.includes(lineOf(GOAT)) && r.text.includes(lineOf(SMALL)), `${label}: the shop lines ${lineOf(GOAT)} / ${lineOf(SMALL)}`);
-    assert.match(r.text, /Pieces for your homes/);
-    assert.ok(r.buys.includes(`Buy Merchant's scales for ${goldOf(SCALES)} gold`), `the scales to buy: ${r.buys}`);
-    if (shots) await page.screenshot({ path: `${shots}/clerk-${label}.png`, fullPage: true });
-    return r;
+  const buysOf = () => page.evaluate(() => [...document.querySelectorAll('#counter-clerk .cc-row .ui-btn')].map((b) => b.getAttribute('aria-label')));
+  const openClerk = async () => {
+    await page.evaluate(() => window.clerkProbe.open());
+    await page.waitForFunction(() => document.querySelector('#counter-clerk')?.textContent.includes('Your shops'));
   };
-  assert.ok((await clerkView('enhanced-1100', 'enhanced')).buys.includes(`Buy Strongbox for ${goldOf(STRONGBOX)} gold`), 'a strongbox to buy at its price');
-  // Buy the strongbox: one flex txn, the purse held, the piece then shown as yours.
+
+  // Opening plays the kit's movement; a buy through it takes one flex txn, the purse held, and the piece is then yours.
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await wear('bunnyfall-grimoire');
+  await openClerk();
+  const moving = await page.evaluate(() => ({ anim: document.querySelector('#counter-clerk').dataset.uiAnim ?? null, reduced: document.documentElement.dataset.uiMotion ?? null }));
+  assert.equal(moving.reduced, null);
+  const before = await buysOf();
+  assert.ok(before.includes(`Buy Strongbox for ${goldOf(STRONGBOX)} gold`), `a strongbox to buy at its price: ${before}`);
+  assert.ok(before.includes(`Buy Merchant's scales for ${goldOf(SCALES)} gold`), `the scales to buy: ${before}`);
   await page.getByRole('button', { name: /^Buy Strongbox for/ }).click();
-  await page.waitForFunction(() => window.clerkProbe.bodies.some((b) => b.op === 'flex') && !/writes it/.test(document.querySelector('.cc-clerk .ts-status').textContent));
+  await page.waitForFunction(() => window.clerkProbe.bodies.some((b) => b.op === 'flex') && !/writes it/.test(document.querySelector('#counter-clerk .cc-status').textContent));
   const bought = await page.evaluate(() => ({ flex: window.clerkProbe.bodies.filter((b) => b.op === 'flex'), gold: window.clerkProbe.gold,
-    status: document.querySelector('.cc-clerk .ts-status').textContent, buys: [...document.querySelectorAll('.cc-row .ts-button')].map((b) => b.getAttribute('aria-label')) }));
+    status: document.querySelector('#counter-clerk .cc-status').textContent }));
   assert.equal(bought.flex.length, 1); assert.equal(bought.flex[0].id, 'strongbox'); assert.ok(bought.flex[0].txn);
   assert.equal(bought.gold, PURSE - STRONGBOX, 'the purse paid the strongbox\'s price');
   assert.ok(bought.status.length > 0, 'the answer is said');
-  assert.ok(!bought.buys.some((b) => /Strongbox/.test(b)), 'the strongbox is yours now');
+  assert.ok(!(await buysOf()).some((b) => /Strongbox/.test(b)), 'the strongbox is yours now');
   await page.keyboard.press('Escape');
-  await page.waitForSelector('.cc-clerk', { state: 'detached' });
-  await page.setViewportSize({ width: 390, height: 760 });
-  await clerkView('enhanced-390', 'enhanced');
+  await page.waitForSelector('#counter-clerk', { state: 'detached' });
+
+  // The clerk's window in each theme at desktop and phone width.
+  for (const w of WIDTHS) {
+    await page.setViewportSize({ width: w, height: 760 });
+    await openClerk();
+    /** @type {Record<string, any>} */ const byTheme = {};
+    for (const id of THEME_IDS) {
+      await wear(id);
+      const r = await measure('#counter-clerk');
+      const label = `clerk ${id} ${w}px`;
+      if (shots) await page.screenshot({ path: `${shots}/theme-clerk-${id}-${w}.png` });
+      fits(r, label);
+      assert.match(r.text, /182,400/);
+      assert.match(r.text, /The Gilded Goat, Daggerfall/);
+      assert.ok(r.text.includes(lineOf(GOAT)) && r.text.includes(lineOf(SMALL)), `${label}: the shop lines ${lineOf(GOAT)} / ${lineOf(SMALL)}`);
+      assert.match(r.text, /Pieces for your homes/);
+      byTheme[id] = r;
+    }
+    sameLayout(byTheme, `clerk ${w}px`);
+    if (w === 390 && shots) {
+      // The foot of the books at phone width, scrolled to.
+      await page.evaluate(() => { const b = document.querySelector('#counter-clerk .ui-body'); b.scrollTop = b.scrollHeight; });
+      await page.screenshot({ path: `${shots}/theme-clerk-${THEME_IDS.at(-1)}-${w}-end.png` });
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#counter-clerk', { state: 'detached' });
+  }
+
+  // Reduced motion (the system's setting): the window opens with no movement.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openClerk();
+  const still = await page.evaluate(() => ({ reduced: document.documentElement.dataset.uiMotion ?? null,
+    running: document.getAnimations().filter((a) => a.playState === 'running').length }));
+  assert.equal(still.reduced, 'reduced');
+  assert.equal(still.running, 0, 'nothing moves under reduced motion');
   await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: 1100, height: 760 });
-  await clerkView('classic-1100', 'classic');
-  await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: 390, height: 760 });
-  await clerkView('classic-390', 'classic');
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.cc-clerk', { state: 'detached' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   // The decorator's League pieces tab: what the clerk's books unlock in this house (the sign: it has the Shop sign upgrade).
   await page.setViewportSize({ width: 1100, height: 760 });
@@ -228,9 +292,24 @@ try {
   await page.getByRole('button', { name: 'League pieces' }).click();
   const listed = await page.evaluate(() => [...document.querySelectorAll('.dfdecor-row .dfdecor-row-name')].map((n) => n.textContent));
   assert.deepEqual(listed, ['Coin piles', 'Strongbox', 'Shop sign']);
-  if (shots) await page.screenshot({ path: `${shots}/decor-flex-1100.png` });
+  for (const w of WIDTHS) {
+    await page.setViewportSize({ width: w, height: 760 });
+    for (const id of THEME_IDS) {
+      await wear(id);
+      await page.mouse.move(1, 1);
+      const r = await page.evaluate(() => {
+        const card = document.querySelector('.dfdecor-card'), box = card.getBoundingClientRect();
+        return { left: box.left, right: box.right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+          rows: [...document.querySelectorAll('.dfdecor-row')].map((n) => { const b = n.getBoundingClientRect(); return b.right <= box.right + 1 && b.left >= box.left - 1; }) };
+      });
+      assert.ok(r.left >= 0 && r.right <= r.width + 0.5, `decor ${id} ${w}px: inside the page ${JSON.stringify(r)}`);
+      assert.ok(r.rows.length === 3 && r.rows.every(Boolean), `decor ${id} ${w}px: every row inside the card`);
+      if (shots) await page.screenshot({ path: `${shots}/theme-decor-flex-${id}-${w}.png` });
+    }
+  }
+  await page.setViewportSize({ width: 1100, height: 760 });
   await page.locator('.dfdecor-row').filter({ hasText: 'Strongbox' }).getByRole('button', { name: 'Place' }).click();
   assert.deepEqual(await page.evaluate(() => window.decorProbe.placed), ['strongbox']);
   assert.deepEqual(errors, []);
-  console.log(`PASS: trader rows; open reads the shelf, opens and calls the customer in; the dial with the shop line in Enhanced Plus and Classic at 1100/390px; ask 110% sells 220 gold; close row between customers; the League clerk window in both skins at 1100/390px buys a strongbox; the decorator's League pieces tab places one.${shots ? ` Screenshots in ${shots}.` : ''}`);
+  console.log(`PASS: trader rows; open reads the shelf, opens and calls the customer in; the haggle window with the shop line in ${THEME_IDS.length} themes at ${WIDTHS.join('/')}px, same place and size in each; Esc and Tab step away and the shop stays open; ask 110% sells 220 gold; close row between customers; the League clerk window in every theme at ${WIDTHS.join('/')}px buys a strongbox; reduced motion stills it; the decorator's League pieces tab in every theme places one.${shots ? ` Screenshots in ${shots}.` : ''}`);
 } finally { await browser?.close(); await server.close(); }
