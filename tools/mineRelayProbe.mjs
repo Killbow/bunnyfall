@@ -27,6 +27,7 @@ import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_SEAL_S } from '../src/net/mine/mineBrain.js';
 import { mineFirstReset } from '../src/net/mine/mineResets.js';
 import { contentOn } from '../src/mods/contentOff.js';
+import { MINE_CAVERN_PLAN } from '../src/net/mine/mineWire.js';
 import { ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
 import { MINE_DRILL } from '../src/net/mine/mineDrill.js';
 import { readMineReceipt } from '../src/net/mine/mineReceipt.js';
@@ -62,7 +63,7 @@ try {
   await sleep(500);   // the welcome before the first word
 
   // 1. hi
-  A.s.sendMine('hi', { r: 0 }); B.s.sendMine('hi', { r: 0 });
+  A.s.sendMine('hi', { r: 0, cv: MINE_CAVERN_PLAN }); B.s.sendMine('hi', { r: 0, cv: MINE_CAVERN_PLAN });
   const stA = await until(() => A.heard.find((w) => w.k === 'st')), stB = await until(() => B.heard.find((w) => w.k === 'st'));
   check(stA && stB && stA.st.reset === stB.st.reset && stA.st.stab.length === layout.sections.length, `both hear the mine: reset ${stA?.st.reset}, ${stA?.st.stab.length} sections`);
 
@@ -190,7 +191,7 @@ try {
   C.s.onMine = (x) => C.heard.push(x);
   C.s.join(room, poseAt(cbot, 0));
   await until(() => C.s.status === 'open'); await sleep(500);
-  C.s.sendMine('hi', { r: 0 });
+  C.s.sendMine('hi', { r: 0, cv: MINE_CAVERN_PLAN });
   const cst = await until(() => C.heard.find((x) => x.k === 'st'));
   check(!!cst && cst.st.sealedUntil > Date.now() / 1000, 'a newcomer saying hi hears the seal');
   for (const p of [...players, C]) p.s.leave?.();

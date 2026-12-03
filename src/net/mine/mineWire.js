@@ -13,10 +13,16 @@ export const MINE_DRILL_RELAY_MIN = 279;
 export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_DRILL_RELAY_MIN; };
 
 // BUNNYFALL (2026-12-03, deep caverns): rock walls (`smash`) and reached halls (`reach`), and the state's `rocks` and
-// `reached`, from world285. BUNNYFALL (2026-12-03, cavern shapes): from world286, whose relay builds the hall kit's plan.
-export const MINE_CAVERN_RELAY_MIN = 286;
+// `reached`, from world285. BUNNYFALL (2026-12-03, cavern shapes): from world286, whose relay builds the hall kit's plan;
+// from world287, whose plan is engine-independent with walkable ramps (review I1/I2) and which checks MINE_CAVERN_PLAN.
+export const MINE_CAVERN_RELAY_MIN = 287;
 export const relaySupportsCaverns = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_CAVERN_RELAY_MIN; };
 export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials: 10, hp: 1000 });
+// BUNNYFALL (2026-12-03, cavern shapes; review I5): the cavern plan this page builds (src/net/mine/cavernLayout.js), said in
+// its hello (`cv`). A page left open from before builds another plan, whose numbers name other holes, walls, rocks and
+// halls, so the relay works a cavern mine's words only from a page whose plan is its own (server/src/world/mine.js).
+// Bump it with every change to the plan's output.
+export const MINE_CAVERN_PLAN = 1;
 
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const ROOM_RE = /^dungeon:m([1-9]\d{0,9})(?:\.[ms])?$/;
@@ -37,7 +43,7 @@ export function mineRoomOf(key) {
 /** @param {any} m */
 export function validMineIn(m) {
   if (!m || typeof m !== 'object' || m.t !== 'mn') return null;
-  if (m.k === 'hi') return int(m.r, 0, MINE_WIRE_MAX.reset) ? { k: 'hi', r: m.r } : null;
+  if (m.k === 'hi') return int(m.r, 0, MINE_WIRE_MAX.reset) && (m.cv === undefined || int(m.cv, 0, 999)) ? { k: 'hi', r: m.r, cv: m.cv ?? 0 } : null;
   if (m.k === 'smash') return int(m.r, 0, MINE_WIRE_CAVERN.rocks - 1) && int(m.m, 0, MINE_WIRE_CAVERN.materials - 1) ? { k: 'smash', r: m.r, m: m.m } : null;
   if (m.k === 'reach') return int(m.h, 0, MINE_WIRE_CAVERN.halls - 1) ? { k: 'reach', h: m.h } : null;
   if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;

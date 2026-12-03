@@ -4,11 +4,11 @@
 // told to its sender alone. The room's alarm ticks the mine once a minute while it is held (mineTick), so a sealed mine
 // reopens as a new one with nobody in it, and a week-old mine turns over at its next word.
 import { tokenGate } from '../../../src/net/wire.js';
-import { validMineIn, mineRoomOf, MINE_HZ } from '../../../src/net/mine/mineWire.js';
+import { validMineIn, mineRoomOf, MINE_HZ, MINE_CAVERN_PLAN } from '../../../src/net/mine/mineWire.js';
 import { createMineState, stepMine } from '../../../src/net/mine/mineBrain.js';
 import { mintMineReceipt } from '../../../src/net/mine/mineReceipt.js';
 import { mineLayout } from '../../../src/net/mine/mineLayout.js';
-import { mineFirstReset } from '../../../src/net/mine/mineResets.js';
+import { mineFirstReset, mineIsCavern } from '../../../src/net/mine/mineResets.js';
 import { contentOn } from '../../../src/mods/contentOff.js';
 import { ROCK_SWING_MS } from '../../../src/net/mine/mineRocks.js';
 
@@ -54,10 +54,19 @@ export class MinePart {
       let st = await this._mnOf(a.key, nowS);
       if (!st) { this._junk(ws); return; }
       st = await this._mnTicked(st, nowS);
-      if (w.k === 'hi') { this._send(ws, JSON.stringify({ t: 'mn', k: 'st', st })); await this._mnArm(now); return; }
+      // BUNNYFALL (2026-12-03, cavern shapes; review I5): a cavern mine's words only from a page that builds this plan
+      // (MINE_CAVERN_PLAN, said in its hello); any other still sees the mine and is told to update the game
+      const meter = this._meterOf(ws), stale = mineIsCavern(st.reset) && meter.mnCv !== MINE_CAVERN_PLAN;
+      if (w.k === 'hi') {
+        meter.mnCv = w.cv;
+        this._send(ws, JSON.stringify({ t: 'mn', k: 'st', st }));
+        if (mineIsCavern(st.reset) && w.cv !== MINE_CAVERN_PLAN) this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'update' }));
+        await this._mnArm(now);
+        return;
+      }
+      if (stale) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'update' })); return; }
       // BUNNYFALL (2026-12-03, deep caverns): a melee swing at a rock wall, one per ROCK_SWING_MS from each socket
       if (w.k === 'smash') {
-        const meter = this._meterOf(ws);
         if (now - (meter.smashMs ?? -Infinity) < ROCK_SWING_MS) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'slow' })); return; }
         meter.smashMs = now;
       }

@@ -9,6 +9,7 @@ import { transformPoint, trs } from '../../world/mat4.js';
 import { mineWayOutModel, mineWayOutPicture, MINE_WAY_OUT_RECORD } from '../../world/mine/mineWayOut.js';
 import { identity } from '../../world/mat4.js';
 import { mineLayout } from '../../net/mine/mineLayout.js';
+import { MINE_CAVERN_PLAN } from '../../net/mine/mineWire.js';
 import { buildMineModel } from '../../world/mine/mineModel.js';
 import { buildCavern } from '../../world/mine/cavernBuild.js';
 import { createMineRocksHost } from './mineRocksHost.js';
@@ -327,7 +328,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       leashAt = t;
       if (feet) leash?.frame([feet[0], feet[1], feet[2]], dt);
       const now = performance.now();
-      if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset }); }
+      if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset, cv: MINE_CAVERN_PLAN }); }
       client.frame();
       const nowS = Date.now() / 1000;
       const running = [];

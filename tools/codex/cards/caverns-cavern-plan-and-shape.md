@@ -27,7 +27,7 @@ invariants:
   - "Each chamber carries a hall kit: `shape` (bubble, terrace, chimney, ravine, sinkhole), `rooms`, `ramps`, `shafts`, `slabs`, `lips`, `drips`, `floors` (`climb` marks climb-only ones), `climbs`, `spawn`/`spawnR` and `lamp`; `tools/lib/cavernPlanChecks.mjs` holds its rules (walkable route, jumps <= 8 m, climbs rested every <= 8 m, lips only on fair drops, wall slots kept)."
   - "The page stands things at the kit's heights: lamp at `ch.lamp`, foes about `ch.spawn`, wall markers at `w.at[1] - 1`, rope reach on any floor, a torch per started 12 m of a hall's rim (<= 6) plus one per walkable upper floor."
   - "The shape (`cavernField`, negative is open) and its mesh (`meshCavern`, surface nets in 32 m chunks) exist only on the client, built in a module worker (`buildCavern`); `mineHost.stand` returns a promise for a cavern."
-  - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world286, the hall kit; world285 brought rocks and reached); a turnover resets both."
+  - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world287: the engine-independent plan and `MINE_CAVERN_PLAN`; world286 the hall kit; world285 rocks and reached); a turnover resets both."
   - "A smash costs `ROCK_STAB_COST` stability and `ROCK_NOISE` alarm; the relay allows one per socket each `ROCK_SWING_MS`."
 traps:
   - "Climb faces stay |n.y| <= 0.64 and never overhang (the field calms the noise there); climb-only holes are the richest ore (`h.rich = 3`). A change to the noise is checked by `tools/cavernShapesField.test.mjs` and the fold count in `cavernMesh.test.mjs`."

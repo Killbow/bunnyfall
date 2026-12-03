@@ -58,6 +58,8 @@ export const MINE_CLIENT_TEXT = Object.freeze({
     guest: t('mine.drillGuest', 'Only a registered account can run a drill.'),
     depleted: t('mine.oreDepleted', 'This ore deposit is depleted.'),
     full: t('mine.drillsFull', 'There is no room for another drill in this mine.'),
+    // BUNNYFALL (2026-12-03, cavern shapes; review I5): this page builds an older plan of the cavern than the relay's
+    update: t('mine.update', 'This mine has changed since the game was loaded. Reload the page to work it.'),
   })[e] ?? null,
 });
 

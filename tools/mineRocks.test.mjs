@@ -6,7 +6,7 @@ import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { createMineState, stepMine } from '../src/net/mine/mineBrain.js';
 import { ROCK_DAMAGE, rockDamage, ROCK_STAB_COST, ROCK_NOISE, ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
-import { validMineIn, validMineOut, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns } from '../src/net/mine/mineWire.js';
+import { validMineIn, validMineOut, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns, MINE_CAVERN_PLAN } from '../src/net/mine/mineWire.js';
 
 const NOW = 1_800_000_000;
 const cavern = () => { for (let id = 101; ; id += 7) { const L = mineLayout(id, MINE_CAVERN_FROM); if (L.rocks.length >= 2 && L.halls.length >= 2) return L; } };
@@ -127,6 +127,8 @@ test('the relay routes smash and reach, one swing per socket each ROCK_SWING_MS'
   const id = mineRoomOf(a.key).id, Lc = mineLayout(id, MINE_CAVERN_FROM);
   store.set('mine', createMineState(Lc, Math.floor(Date.now() / 1000)));
   if (!Lc.rocks.length) return;   // a cavern without rocks has nothing to smash
+  // each page says hello with the cavern plan it builds first (review I5, tools/mineOldTab.test.mjs)
+  for (const [ws, id] of [['ws1', 'p1'], ['ws2', 'p2'], ['ws3', 'p3']]) await room._mnFrameIn(ws, { ...a, id }, { t: 'mn', k: 'hi', r: MINE_CAVERN_FROM, cv: MINE_CAVERN_PLAN });
   await room._mnFrameIn('ws1', a, { t: 'mn', k: 'smash', r: 0, m: 3 });
   assert.equal(fanned.at(-1).st.rocks[0], Lc.rocks[0].hp - rockDamage(3));
   await room._mnFrameIn('ws1', a, { t: 'mn', k: 'smash', r: 0, m: 3 });
