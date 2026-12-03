@@ -77,6 +77,11 @@ const SINK_BELOW_R = Object.freeze([6, 8.5]);
 const SINK_BELOW_H = 7;
 const REST_R = 2;
 const REST_T = 2;
+// Stalactites: how long, how high their tips stay over a floor, how deep their roots sit in the roof, and their own keys.
+export const CAVERN_DRIP_LEN = Object.freeze([1.2, 3.5]);
+export const CAVERN_DRIP_CLEAR_M = 3;
+const DRIP_ROOT_M = 0.4;
+const DRIP_KEY = 1 << 22;
 // The mine aims for its den this deep; a zone's drop shares out what is left, and the den's tunnel makes up the rest.
 export const CAVERN_DEPTH_M = Object.freeze([135, 185]);
 // A ramp cut down from its floor is a trench this deep at most (src/world/mine/cavernField.js), then a roofed tunnel.
@@ -827,6 +832,8 @@ export function cavernLayout(mineId, reset) {
       h.rich = c.side ? 3 : count([1, 3]);
     }
     if (signature && i >= 2 && !(rich && i === regionCount - 1)) for (const h of holes) if (h.k % 3 === 0) h.ore = signature;
+    // What you climb for: a hole on a climb-only floor is rich, with the best ore of the zone's band.
+    for (const h of holes) if (floors[h.f].climb) { h.ore = ores[ores.length - 1]; h.rich = 3; }
     /** @type {number[]|null} */
     let landing = null;
     if (c.kind === 'hall') {
@@ -864,10 +871,44 @@ export function cavernLayout(mineId, reset) {
       const spot = spots.find(([x, z]) => Math.hypot(x - spawn[0], z - spawn[2]) >= 2.5 && holes.every((h) => Math.hypot(h.at[0] - x, h.at[2] - z) >= 2.5));
       lamp = spot ? [spot[0], c.y, spot[1]] : [spawn[0] + 1.2, c.y, spawn[2]];
     }
+    // Stalactites: 2-6 hung from a hall's roof, each tip CAVERN_DRIP_CLEAR_M over the floor beneath, none over a ramp,
+    // ledge, shaft or climb line. Rolled from their own keys, so they move nothing else in the plan.
+    /** @type {Array<{ at: number[], len: number, r: number }>} */
+    const drips = [];
+    if (c.kind === 'hall') {
+      const ci = regionAreas[i].indexOf(c), key = (/** @type {number} */ j) => gateHash(mineId, reset, DRIP_KEY + (i * 32 + ci) * 256 + j) / 4294967296;
+      const want = 2 + Math.floor(key(0) * 5);
+      /** The roof over (x, z): the highest of the rooms covering it, as the field carves them (src/world/mine/cavernField.js). */
+      const roof = (/** @type {number} */ x, /** @type {number} */ z) => {
+        let top = -Infinity;
+        for (const r of rooms) {
+          const q = Math.hypot((x - r.c[0]) / r.rx, (z - r.c[2]) / r.rz);
+          if (q >= 0.95) continue;
+          const y = r.wallH > 0
+            ? (r.h - r.wallH < 2 ? r.c[1] + r.h : r.c[1] + r.wallH + Math.max(0.5, r.h - r.wallH) * Math.sqrt(1 - q * q))
+            : r.c[1] + 1 + Math.max(1.5, r.h - 1) * Math.sqrt(1 - q * q);
+          top = Math.max(top, y);
+        }
+        return top;
+      };
+      for (let j = 1; j < 48 && drips.length < want; j++) {
+        const t = key(j * 3) * TAU, f = 0.15 + 0.5 * key(j * 3 + 1), x = c.x + Math.cos(t) * f * c.rx, z = c.z + Math.sin(t) * f * c.rz;
+        if (!ramps.every((r) => r.every((q) => Math.hypot(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5))) continue;
+        if (!slabs.every((sl) => Math.hypot(sl.c[0] - x, sl.c[2] - z) >= sl.r + 1.5)) continue;
+        if (!shafts.every((q) => Math.hypot(q.a[0] - x, q.a[2] - z) >= q.r + 1.5)) continue;
+        if (!climbs.every((q) => segmentDistance(x, z, q.a[0], q.a[2], q.b[0], q.b[2]) >= 2.5)) continue;
+        if (!drips.every((d) => Math.hypot(d.at[0] - x, d.at[2] - z) >= 3)) continue;
+        let under = c.y;
+        for (const fl of floors) if (fl.at[1] > under && Math.hypot(fl.at[0] - x, fl.at[2] - z) <= fl.r + 0.5) under = fl.at[1];
+        const top = roof(x, z), len = Math.min(CAVERN_DRIP_LEN[0] + (CAVERN_DRIP_LEN[1] - CAVERN_DRIP_LEN[0]) * key(j * 3 + 2), top - under - CAVERN_DRIP_CLEAR_M - 0.05);
+        if (len < CAVERN_DRIP_LEN[0]) continue;
+        drips.push({ at: [x, top + DRIP_ROOT_M, z], len: len + DRIP_ROOT_M, r: 0.35 + 0.25 * len / CAVERN_DRIP_LEN[1] });
+      }
+    }
     const chamber = {
       id: c.id, kind: c.kind, c: cmAll([c.x, c.y, c.z]), rx: cm(c.rx), rz: cm(c.rz), h: cm(rooms[0].h), holes, walls, lobes, pillars: [],
       shape, rooms: rooms.map((r) => ({ c: cmAll(r.c), rx: cm(r.rx), rz: cm(r.rz), h: cm(r.h), wallH: cm(r.wallH) })), ramps: ramps.map((r) => r.map(cmAll)),
-      shafts: shafts.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), r: cm(q.r) })), slabs: slabs.map((sl) => ({ c: cmAll(sl.c), r: cm(sl.r), t: cm(sl.t) })), lips: lips.map((l) => ({ a: cmAll(l.a), b: cmAll(l.b) })), drips: [],
+      shafts: shafts.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), r: cm(q.r) })), slabs: slabs.map((sl) => ({ c: cmAll(sl.c), r: cm(sl.r), t: cm(sl.t) })), lips: lips.map((l) => ({ a: cmAll(l.a), b: cmAll(l.b) })), drips: drips.map((d) => ({ at: cmAll(d.at), len: cm(d.len), r: cm(d.r) })),
       floors: floors.map((f) => ({ at: cmAll(f.at), r: cm(f.r), climb: f.climb })), climbs: climbs.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), n: cmAll(q.n) })), spawn: cmAll(spawn), spawnR: cm(spawnR), lamp: cmAll(lamp),
     };
     return { chamber, landing };

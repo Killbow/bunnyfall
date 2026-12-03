@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cavernLayout, CAVERN_JUMP_M, CAVERN_REST_M } from '../src/net/mine/cavernLayout.js';
 import { routeWalkable, dropsFair, climbsRested, veinsKept } from './lib/cavernPlanChecks.mjs';
+import { MINE_RICH_ORES, mineOresAt, mineIsRich } from '../src/net/mine/mineDepthOres.js';
 
 const IDS = Array.from({ length: 60 }, (_, i) => (i * 104729 + 7) % 1000000);
 const layouts = IDS.map((id) => cavernLayout(id, 1000));
@@ -124,4 +125,69 @@ test('sinkholes drop a climbable, lipped shaft to a lower floor of their own, a 
     const reach = Math.max(ch.rx, ch.rz) + 1;
     for (const p of [sh.a, ...helix]) assert.ok(h2(p, ch.c) <= reach, 'leaves the hall');
   }
+});
+
+// Task 4: the whole-plan invariants over 200 mines.
+const WIDE = Array.from({ length: 200 }, (_, i) => (i * 7919 + 13) % 1000000).map((id) => cavernLayout(id, 1000));
+const h2 = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const each = (/** @type {(L: any, ch: any, si: number) => void} */ fn) => { for (const L of WIDE) L.sections.forEach((/** @type {any} */ s, /** @type {number} */ si) => s.chambers.forEach((/** @type {any} */ ch) => fn(L, ch, si))); };
+/** Whether `p` lies over floor `f` of `ch` (the main floor reads the chamber's ellipse). */
+const over = (/** @type {any} */ ch, /** @type {number} */ f, /** @type {number[]} */ p) => f === 0
+  ? ((p[0] - ch.c[0]) / ch.rx) ** 2 + ((p[2] - ch.c[2]) / ch.rz) ** 2 <= 1
+  : h2(p, ch.floors[f].at) <= ch.floors[f].r;
+
+test('200 mines keep the route, drop, rest and vein rules', () => {
+  for (const L of WIDE) {
+    const problems = [...routeWalkable(L), ...dropsFair(L), ...climbsRested(L), ...veinsKept(L)];
+    assert.deepEqual(problems, [], `${L.mineId}: ${problems.slice(0, 4).join('; ')}`);
+  }
+});
+
+test('holes on climb-only floors are rich, with the top ore of their zone', () => {
+  let n = 0;
+  each((L, ch, si) => {
+    const last = si === L.sections.length - 1 && mineIsRich(L.mineId, L.reset);
+    for (const h of ch.holes) if (ch.floors[h.f].climb) {
+      n++;
+      assert.equal(h.rich, 3, `${ch.id} hole ${h.k}`);
+      if (last) assert.ok(MINE_RICH_ORES.includes(h.ore), h.ore);
+      else assert.equal(h.ore, mineOresAt(si).at(-1), `${L.mineId} ${ch.id} hole ${h.k}`);
+    }
+  });
+  assert.ok(n >= 20, `${n} climb-only holes`);
+});
+
+test('every climb line runs within its own hall, between its floors and rests', () => {
+  each((L, ch) => {
+    const reach = Math.max(ch.rx, ch.rz) + 1;
+    const rests = [...ch.floors.map((/** @type {any} */ f) => f.at[1]), ...ch.slabs.map((/** @type {any} */ s) => s.c[1])];
+    for (const c of ch.climbs) for (const p of [c.a, c.b]) {
+      assert.ok(h2(p, ch.c) <= reach, `${L.mineId} ${ch.id}: a climb leaves its hall`);
+      assert.ok(rests.some((y) => Math.abs(y - p[1]) <= 1), `${L.mineId} ${ch.id}: a climb ends on no floor or ledge`);
+    }
+  });
+});
+
+test('halls hang 2-6 stalactites, their tips 3 m over any floor beneath, none over a ramp, ledge or climb', () => {
+  each((L, ch) => {
+    if (ch.kind !== 'hall') { assert.equal(ch.drips.length, 0); return; }
+    assert.ok(ch.drips.length >= 2 && ch.drips.length <= 6, `${L.mineId} ${ch.id}: ${ch.drips.length} drips`);
+    for (const d of ch.drips) {
+      const tip = d.at[1] - d.len;
+      ch.floors.forEach((/** @type {any} */ fl, /** @type {number} */ f) => { if (fl.at[1] < tip + 1 && over(ch, f, d.at)) assert.ok(tip - fl.at[1] >= 3 - 0.01, `${L.mineId} ${ch.id}: tip ${(tip - fl.at[1]).toFixed(2)} m over floor ${f}`); });
+      for (const r of ch.ramps) for (const q of r) assert.ok(h2(q, d.at) >= 3.4, `${ch.id}: a drip over a ramp`);
+      for (const s of ch.slabs) assert.ok(h2(s.c, d.at) >= s.r + 1, `${ch.id}: a drip over a ledge`);
+      for (const s of ch.shafts) assert.ok(h2(s.a, d.at) >= s.r + 1, `${ch.id}: a drip over a shaft`);
+      for (const c of ch.climbs) assert.ok(h2(c.a, d.at) >= 2 && h2(c.b, d.at) >= 2, `${ch.id}: a drip over a climb`);
+    }
+  });
+});
+
+test('no stalagmites: no rock rises from a floor', () => {
+  each((L, ch) => {
+    assert.equal(ch.pillars.length, 0);
+    for (const s of ch.slabs) ch.floors.forEach((/** @type {any} */ fl, /** @type {number} */ f) => {
+      if (s.c[1] > fl.at[1] && s.c[1] - s.t <= fl.at[1] + 0.5 && over(ch, f, s.c)) assert.fail(`${L.mineId} ${ch.id}: a slab rises from floor ${f}`);
+    });
+  });
 });
