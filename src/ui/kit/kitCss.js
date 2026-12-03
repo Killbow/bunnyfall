@@ -12,6 +12,9 @@ ${Z_CSS}
 
 .ui-layer { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; box-sizing: border-box;
   z-index: var(--ui-z-window); pointer-events: none; }
+/* One row the layer's own height: a window's max-height (a share of that row) then holds while the row is sized, and a
+   window taller than its content box scrolls in its body, centred, instead of the row growing past the screen. */
+.ui-layer { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 .ui-layer > * { pointer-events: auto; }
 .ui-layer[aria-modal="true"] { background: var(--ui-overlay); pointer-events: auto; }
 
