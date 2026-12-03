@@ -5,7 +5,7 @@ domain: ui
 kind: overview
 parent: null
 files:
-  - src/ui/uiSkin.js
+  - src/ui/hotbarStyle.js
   - src/ui/uiPrefs.js
   - src/ui/nativePanel.js
   - src/ui/pauseDoor.js
@@ -59,6 +59,6 @@ tags:
 
 Bunnyfall pairs classic 320x200 native canvas windows with an enhanced DOM skin while sharing a single construction door per window across all four hosts.
 
-- **Skin Selection and Native Panel Primitives:** `isEnhanced` in `src/ui/uiSkin.js` selects the enhanced skin by default, while `?skin=classic` overrides per page load. Classic windows draw on a 320x200 virtual canvas via `loadImg`, `drawImg`, `drawImgSub`, `drawRect`, `shadowText`, and `pointToNative` in `src/ui/nativePanel.js`.
+- **Skin Selection and Native Panel Primitives:** `isEnhanced` in `src/ui/hotbarStyle.js` selects the enhanced skin by default, while `?skin=classic` overrides per page load. Classic windows draw on a 320x200 virtual canvas via `loadImg`, `drawImg`, `drawImgSub`, `drawRect`, `shadowText`, and `pointToNative` in `src/ui/nativePanel.js`.
 - **Shared Window Doors:** All four hosts open windows through shared seam modules: `pauseDoorReady`, `openPauseFlow`, and `openClassicPauseFlow` in `src/ui/pauseDoor.js`, `charSheetDoorReady` and `createCharSheetWindow` in `src/ui/charSheetDoor.js`, `inventoryDoorReady` in `src/ui/inventoryDoor.js`, and `travelMapDoorReady` in `src/ui/travelMapDoor.js`.
 - **Settings Categories and Frame Tokens:** `CATEGORIES` in `src/ui/settingsMap.js` defines 9 tabs: Graphics, Gameplay, Combat, World, Interface, Audio, Controls, Accessibility, and Mods & files. In `src/scenes/shared.js`, `claimFrame` increments `_frameGeneration` and returns a token verified at the start of every host animation frame and claimed before `endRunToTitleMenu` unwinds.

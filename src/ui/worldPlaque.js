@@ -154,7 +154,7 @@ export const worldPlaqueOn = () => {
   // whole resolve, and `showWorldPlaque` gates ABOVE `ensure()`
   // because a classic page must never reach `injectEnhancedStyle()`
   // (AUDIT 39) - so what changes is how often the two TERMS are
-  // computed. `isEnhanced()` parses a URLSearchParams and
+  // computed. Reading the look parses a URLSearchParams and
   // `isTouchDevice()` runs up to three matchMedia queries, and every
   // frame ran both twice.
   //

@@ -698,7 +698,7 @@ export function createOnlineWorld(shared) {
       shared.chatLog.push(tab.id, { text: went ? socialActText(act.k, who) : (hub?.status === 'open' ? TRY_AGAIN_TEXT : NOT_CONNECTED_TEXT), system: true });
     };
     shared.touchFx ??= createTouchFx({
-      doc: document, enhanced: () => true,
+      doc: document,
       play: (verb, involvesMe) => {
         const warm = ['hug', 'embrace', 'cuddle', 'hold', 'nuzzle', 'comfort', 'kiss', 'handkiss'], brisk = ['highfive', 'handshake', 'fistbump', 'bump', 'pat', 'headpat', 'poke', 'tickle', 'clap'];
         const v = involvesMe ? 0.5 : 0.22;

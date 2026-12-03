@@ -29,7 +29,7 @@ try {
     const { DFPalette } = await import('/src/formats/dfPalette.js');
     const { TextureFile } = await import('/src/formats/textureFile.js');
     const { hotbarHeld } = await import('/src/ui/enhancedHotbar.js');
-    const { setUiSkin } = await import('/src/ui/uiSkin.js');
+    const { setTheme: setUiSkin } = await import('/src/ui/theme/themeManager.js');
     const { setPlusTheme } = await import('/src/ui/enhancedPlusStyle.js');
     registerFlatField(999102, { rangeX: 35, rangeZ: 35, spacing: 4, noise: 0 });
     const canvas = document.querySelector('canvas'), renderer = new Renderer(canvas);
@@ -112,10 +112,7 @@ try {
   for (const theme of ['slate','ember','forest']) {
     palettes.add(await page.evaluate(theme => { window.probe.setPlusTheme(theme); window.probe.render(); return getComputedStyle(document.querySelector('.farm-info')).backgroundColor; },theme));
   }
-  assert.ok(palettes.size >= 3, 'Farming panels must inherit the active Enhanced Plus theme');
-  await page.evaluate(() => { window.probe.setUiSkin('classic'); window.probe.render(); });
-  assert.equal(await page.locator('.farming-hud').getAttribute('data-skin'),'classic');
-  await page.evaluate(() => { window.probe.setUiSkin('enhanced'); window.probe.render(); });
+  assert.ok(palettes.size >= 3, 'Farming panels must inherit the active Enhanced Plus theme');
   const before = await page.evaluate(() => window.probe.requests.length);
   await page.keyboard.press('1'); await clickBed(15);
   assert.equal(await page.evaluate(() => window.probe.requests.length), before, 'Distant bed must not send an action');

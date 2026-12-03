@@ -63,7 +63,7 @@ export const FRAME_ROLES = withKitRoles({
     '.px-sys .coll-whole',
     '.px-sys .codex-whole'],
   panelAccent: ['body .rvncard', '.notice', '.inputbox', 'body .dfsocial-toast', 'body .dfdecor-bar'],
-  button: ['.farming-hud[data-skin="enhanced"] .farm-tool', '.port-host .port-btn', '.pack-shell .statflip-btn', '.inv-info .act', '.pbind .act', '.px-sys .act', '.shell .act', '.px-win .card .act', '.pack-shell .act', '.px-setwrap .act',
+  button: ['.farming-hud .farm-tool', '.port-host .port-btn', '.pack-shell .statflip-btn', '.inv-info .act', '.pbind .act', '.px-sys .act', '.shell .act', '.px-win .card .act', '.pack-shell .act', '.px-setwrap .act',
     '.px-setwrap .step', '.shell .step', '.wizard .bigbtn', '.wizard .reflexbtn', '.lv-pick .lv-arrow',
     '.lv-pick .lv-press', '.shell .look-arrow', '.cr-shell .cr-rm', '.px-winclose', '.talk-head .act', '.talk-say .act',
     '.px-qwhere .act', '.px-qentry-where .act', '.cr-shell .cr-where .act',

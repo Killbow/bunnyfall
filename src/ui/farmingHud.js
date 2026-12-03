@@ -25,9 +25,7 @@ export function createFarmingHud({ tool, leave, careful }) {
 .farming-hud .farm-message{font-size:13px}.farming-hud .farm-target{position:absolute;min-width:0;transform:translate(-50%,-110%);text-align:center;max-width:280px;padding:7px 10px;font-size:14px;box-sizing:border-box}
 .farming-hud .farm-seed{align-self:center;padding:0 8px;font-size:14px}
 .farming-hud .farm-help{position:absolute;left:auto;right:20px;top:70px;transform:none;font-size:12px;text-align:right;min-width:0;max-width:40vw}.farming-hud .farm-help button{margin-top:6px}
-.farming-hud[data-skin=classic] .wplaque{font-family:${PIXEL_STACK};color:#f3ef2c;background:#28251c;border-color:#92866c #443d30 #302c24 #766d59;text-shadow:1px 1px #5d4d0c}
-.farming-hud[data-skin=classic] button{background:#3b3528;border-color:#a3997c #4b4434 #29251c #867b61}.farming-hud[data-skin=classic] button.on{background:#5b4d2b;border-color:#f3ef2c}
-:root[data-plus-dress=grimoire] .farming-hud[data-skin=enhanced]{font-family:'DFO Alagard',Georgia,serif}
+:root[data-plus-dress=grimoire] .farming-hud{font-family:'DFO Alagard',Georgia,serif}
 @media(max-width:600px){.farming-hud .farm-info{left:12px;top:55px;max-width:65vw;min-width:0}.farming-hud h2{font-size:18px}.farming-hud .farm-message{font-size:12px}.farming-hud .farm-help{top:auto;bottom:165px;right:12px;max-width:65vw}.farming-hud .farm-belt{bottom:18px;gap:4px;width:95vw}.farming-hud button{padding:9px 10px;font-size:13px}}
 </style>`;
   const head = document.createElement('header'); head.className = 'wplaque on farm-info';
@@ -55,9 +53,7 @@ export function createFarmingHud({ tool, leave, careful }) {
     update(farm, selected, crop, status, blocked, carefulOn = false) {
       if (shownCareful !== carefulOn) { shownCareful = carefulOn; care.setAttribute('aria-pressed', String(carefulOn)); care.classList.toggle('on', carefulOn); }
       if (root.hidden !== !!blocked) root.hidden = !!blocked;
-      put(name, farm.name); put(message, status);
-      const skin = 'enhanced';
-      if (root.dataset.skin !== skin) root.dataset.skin = skin;
+      put(name, farm.name); put(message, status);
       if (shownTool !== selected) { shownTool = selected; buttons.forEach((b, i) => { const on = ['hoe', 'plant', 'water', 'harvest'][i] === selected; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); }
       put(seeds, t('farm.mode.seedHeld', 'Seed: {crop}', { crop: farmCropName(crop) ?? crop }));
     },

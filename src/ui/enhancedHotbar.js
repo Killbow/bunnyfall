@@ -2,7 +2,7 @@ import { abilityIcon, abilityIconsPixel } from './abilityIcon.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { getPref } from './uiPrefs.js';
-import { HOTBAR_STYLES } from './uiSkin.js';
+import { HOTBAR_STYLES } from './hotbarStyle.js';
 import { isTextEntryTarget, bindings, eventActions, mouseCode, hostPaused } from './input.js';
 import { HOTBAR_SLOT_ACTIONS } from './inputActions.js';
 import { quickslotTag } from './quickslotTags.js';

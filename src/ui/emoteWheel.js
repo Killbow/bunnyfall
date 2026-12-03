@@ -18,12 +18,6 @@ const CSS = `
 .dfwheel-slot b { font-size: 22px; font-weight: 400; line-height: 1; filter: sepia(.55) saturate(.8) brightness(.95); }
 .dfwheel-slot:hover b, .dfwheel-slot:focus b { filter: none; }
 .dfwheel-slot i { position: absolute; top: 3px; right: 6px; font-style: normal; font-size: 9px; color: var(--ui-text-dim); }
-.dfwheel[data-skin="classic"] { font-family: ${PIXEL_STACK}; color: #f0d27a; }
-.dfwheel[data-skin="classic"] .dfwheel-ring { background: radial-gradient(circle, #1d140d 0 24%, transparent 24.5%), repeating-conic-gradient(#2a1d14 0 10deg, #2f2117 10deg 20deg); border: 3px solid #5b4630; box-shadow: 0 0 0 2px #0e0905, inset 0 0 30px #000; }
-.dfwheel[data-skin="classic"] .dfwheel-name { font-family: ${PIXEL_STACK}; font-size: 14px; color: #f0d27a; }
-.dfwheel[data-skin="classic"] .dfwheel-name small { font-family: ${PIXEL_STACK}; color: #b8a070; }
-.dfwheel[data-skin="classic"] .dfwheel-slot { border-color: #5b4630; background: rgba(0,0,0,.5); }
-.dfwheel[data-skin="classic"] .dfwheel-slot:hover, .dfwheel[data-skin="classic"] .dfwheel-slot:focus { border-color: #f0d27a; box-shadow: 0 0 12px #c8943a; }
 `;
 
 /**
@@ -86,8 +80,7 @@ export function createEmoteWheel({ onPick, canOpen = () => true, onOpen, onClose
       nameNode.textContent = name || t('emote.someone', 'Someone');
       const sub = doc.createElement('small');
       sub.textContent = t('emote.choose', 'Choose a gesture');
-      nameNode.append(sub);
-      root.dataset.skin = 'enhanced';
+      nameNode.append(sub);
       const was = open;
       open = true;
       root.dataset.state = 'open';

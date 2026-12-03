@@ -24,7 +24,6 @@ function mixInk(mix) {
 
 /** @param {any} [options] */
 export function createTavernServiceHud(options = {}) {
-  const enhanced = options.enhanced ?? (() => true);
   const doc = options.document ?? globalThis.document;
   const clock = options.now ?? (() => (globalThis.performance?.now?.() ?? Date.now()) / 1000);
   let node = null, sig = '', visible = false, state = null, lines = [];
@@ -38,7 +37,7 @@ export function createTavernServiceHud(options = {}) {
     doc.body.append(node); sig = '';
   }
   function paintEnhanced() {
-    if (!enhanced() || !visible) { node?.classList.remove('on'); if (node) node.hidden = true; return; }
+    if (!visible) { node?.classList.remove('on'); if (node) node.hidden = true; return; }
     ensure(); if (!node) return;
     node.hidden = false; node.classList.add('on');
     const next = JSON.stringify(lines);
@@ -108,12 +107,9 @@ export function createTavernServiceHud(options = {}) {
     if (!reward) return;
     const k = (clock() - reward.at) / REWARD_S;
     if (k >= 1) { reward = null; return; }
-    if (enhanced() || !font?.fnt) return;
-    const alpha = k < .15 ? k / .15 : 1 - Math.max(0, k - .6) / .4;
-    shadowText(renderer, font, reward.text, m, 110, 92 - 22 * ease(k), { color: [1, .87, .5, alpha], shadow: [0, 0, 0, alpha * .8], align: 'center', w: 100 });
   }
   function showRewardNode(text) {
-    if (!enhanced() || !doc?.body) return;
+    if (!doc?.body) return;
     rewardNode?.remove();
     const n = doc.createElement('div');
     n.className = 'wplaque on tavern-service-reward';
@@ -162,12 +158,6 @@ export function createTavernServiceHud(options = {}) {
       drawReward(renderer, m, font);
       if (!visible) return;
       paintEnhanced();
-      if (!enhanced() && font?.fnt) {
-        let y = 24;
-        for (const text of lines) for (const line of wrapText(font.fnt, text, 112)) {
-          shadowText(renderer, font, line, m, 6, y); y += 9;
-        }
-      }
       if (state.phase === 'served') return;
       drawCup(renderer, m);
     },

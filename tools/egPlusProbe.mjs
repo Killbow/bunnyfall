@@ -91,7 +91,7 @@ async function warm() {
     const ok = await page.evaluate(async () => {
       try {
         await Promise.all(['/src/ui/enhancedStyle.js', '/src/ui/grimoireDress.js', '/src/ui/eliteGates/egHud.js', '/src/ui/eliteGates/egBeats.js',
-          '/src/ui/eliteGates/egBoardWindow.js', '/src/ui/eliteGates/egStartPanel.js', '/src/ui/uiSkin.js'].map((m) => import(m)));
+          '/src/ui/eliteGates/egBoardWindow.js', '/src/ui/eliteGates/egStartPanel.js', '/src/ui/theme/themeManager.js'].map((m) => import(m)));
         return true;
       } catch { return false; }
     });
