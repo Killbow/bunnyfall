@@ -106,3 +106,11 @@ export function counterFlexRefusal(acct, id) {
   if (!(acct?.titles ?? []).includes(f.title)) return 'counter-title';
   return null;
 }
+
+/** Ledger auras and the lifetime ledger total that earns each. @type {ReadonlyArray<readonly [string, number]>} */
+export const COUNTER_AURAS = Object.freeze([
+  /** @type {readonly [string, number]} */ (Object.freeze(['gildedledger', 2_000_000])),
+  /** @type {readonly [string, number]} */ (Object.freeze(['goldenscales', 10_000_000])),
+]);
+/** @param {number} total @returns {string[]} */
+export const counterAurasFor = (total) => COUNTER_AURAS.filter(([, n]) => Number(total) >= n).map(([a]) => a);

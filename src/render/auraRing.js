@@ -477,6 +477,9 @@ export const AURA_LOOK = Object.freeze({
   nyxveil: Object.freeze({ kind: 16, ringR: NYX_VEIL_R, flameH: NYX_VEIL_H, glyphs: 0 }),
   sentinelbanner: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0 }),   // BUNNYFALL (the Sentinel event): Dagon's Fire's own ring and wall, tinted crimson and gold (bannerTint)
   hearthfire: Object.freeze({ kind: 17, ringR: 0.45, flameH: 0.11, glyphs: 0 }),
+  // Merchant's Counter: the Beacon's gold-white motes, the Scales a little wider
+  gildedledger: Object.freeze({ kind: 9, ringR: BEACONLIGHT_R, flameH: BEACON_H, glyphs: 0 }),
+  goldenscales: Object.freeze({ kind: 9, ringR: BEACONLIGHT_R * 1.15, flameH: BEACON_H, glyphs: 0 }),
   sagesmoke: Object.freeze({ kind: 14, ringR: SAGE_RUNE_R, flameH: SAGE_WALL_H, glyphs: SAGE_CARDS, shade: true }),
 });
 export const SERAPH_WINGS_LOOK = Object.freeze({ kind: 4, ringR: WING_POOL_R, flameH: WING_REACH[1], glyphs: WING_CARDS, mesh: 'wings' });

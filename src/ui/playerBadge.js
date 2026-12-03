@@ -125,6 +125,8 @@ export const AURA_TEXT = Object.freeze({
   hearthfire: 'Hearthfire',
   sentinelbanner: "Sentinel's Banner",   // BUNNYFALL (the Sentinel event): Dagon's Fire reworked in the garrison's crimson and gold
   sagesmoke: "Sage's Smoke",
+  gildedledger: 'Gilded Ledger',
+  goldenscales: 'Golden Scales',
 });
 
 const SHADOW_BLACK = Object.freeze([0.051, 0.027, 0.035, 1]);
