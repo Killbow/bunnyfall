@@ -27,7 +27,8 @@ import {
 } from '../../src/net/marketLaw.js';
 import { takeTradeGoods, giveTradeGoods, recordCount } from '../../src/net/realmTradeLaw.js';
 import { prepareCraftedPiece, pieceComingBack } from './craftedPiece.js';
-import { vendorOf, VENDOR_STATION, VENDOR_LISTING_S, VENDOR_STOCK_MAX } from '../../src/net/vendorLaw.js';
+import { vendorOf, VENDOR_STATION, VENDOR_LISTING_S } from '../../src/net/vendorLaw.js';
+import { vendorStockMaxOf } from './counterShelf.js';
 import { tradeActStatements } from './townEcon.js';
 import {
        asks, shut, VENDOR_STANDS_SQL, idOk,
@@ -217,8 +218,8 @@ async function listGood(ctx, player, env, { character, region, item, pick, price
   await settle(ctx, player);
   const salesSql = vend ? stallSalesSql() : openSalesSql('?2');
   const open = await db.prepare(`SELECT ${salesSql} AS n`).bind(...(vend ? [me] : [me, nowS])).first();
-  const listingsMax = vend ? VENDOR_STOCK_MAX : await listingsCapAt(db, nowS, boardOf(board));
-  if (Number(open?.n ?? 0) >= listingsMax) return { error: vend ? 'vendor-full' : 'market-listings-max' };
+  const listingsMax = vend ? await vendorStockMaxOf(db, me, ctx.runs) : await listingsCapAt(db, nowS, boardOf(board));
+  if (Number(open?.n ?? 0) >= listingsMax) return vend ? { error: 'vendor-full', max: listingsMax } : { error: 'market-listings-max' };
   let moved = null;
   const prep = await prepareRealmRecord(ctx, me, side.at, (save) => {
     if (goodRefusal(Array.isArray(save.items) ? save.items[pick] : null)) return 'market-not-good';

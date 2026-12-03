@@ -74,6 +74,13 @@ function fixture({ building = 42 } = {}) {
 }
 const down5 = (n) => Math.max(10, Math.floor(n / 5) * 5);
 const SECRET = /"(budget|patience|mood|cap|readPick|secret|seed)"/;
+// The view's shop says the house's day cap in the open (Phase B); every other `cap` is a customer's and stays secret.
+const SHOP_KEYS = ['cap', 'level', 'next', 'xp'];
+const bare = (r) => JSON.stringify(r, (k, v) => {
+  if (k !== 'shop' || v == null) return v;
+  assert.deepEqual(Object.keys(v).sort(), SHOP_KEYS);
+  return undefined;
+});
 
 test('open then next deals a customer whose budget, patience, mood and cap never leave the service', async () => {
   const f = fixture();
@@ -84,7 +91,7 @@ test('open then next deals a customer whose budget, patience, mood and cap never
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.view.phase, 'haggle'); assert.equal(r.view.index, 1);
   assert.ok(r.view.customer && STOCK.some(([lid]) => lid === r.view.customer.want), JSON.stringify(r.view));
-  assert.doesNotMatch(JSON.stringify(r), SECRET);
+  assert.doesNotMatch(bare(r), SECRET);
   const kept = f.state();
   const secret = kept.customer;
   assert.equal(typeof secret.budget, 'number', 'the service keeps the customer whole');
@@ -93,10 +100,10 @@ test('open then next deals a customer whose budget, patience, mood and cap never
   assert.equal('seed' in kept, false);
   assert.equal(secret.res, 0x07070707, 'res is the service\'s own fresh draw');
   assert.equal(r.view.customer.res, secret.res);
-  for (const row of f.sql.prepare('SELECT result FROM counter_txns').all()) assert.doesNotMatch(row.result, SECRET);
+  for (const row of f.sql.prepare('SELECT result FROM counter_txns').all()) assert.doesNotMatch(bare(JSON.parse(row.result)), SECRET);
   const read = await f.call('read');
   assert.equal(read.r.ok, true); assert.deepEqual(read.r.view.customer, r.view.customer);
-  assert.doesNotMatch(JSON.stringify(read.r), SECRET);
+  assert.doesNotMatch(bare(read.r), SECRET);
 });
 
 test('each customer is drawn from fresh random bytes, and a replayed next returns the stored customer without a new draw', async () => {
@@ -166,7 +173,7 @@ test('the shift says which trader it is kept at, on read and on every answer', a
   const read = await f.call('read');
   assert.equal(read.r.view.phase, 'haggle');
   assert.deepEqual(read.r.view.vendor, { map: MAP, id: 'stall1' }, 'a client entering a home can tell whether this is the shift\'s shop');
-  assert.doesNotMatch(JSON.stringify(read.r), SECRET);
+  assert.doesNotMatch(bare(read.r), SECRET);
 });
 
 test('the next customer comes no sooner than 15 seconds after the last walked in', async () => {
@@ -190,7 +197,7 @@ test('an offer within the secret budget sells, pays the seller once, and a repla
   const gold = counterGold(c.cap, c.worth, pct);
   const { gets } = goldSaleOf(0, gold);
   assert.equal(r.gold, gold);
-  assert.doesNotMatch(JSON.stringify(r), SECRET);
+  assert.doesNotMatch(bare(r), SECRET);
   assert.equal(f.sql.prepare('SELECT state FROM market_listings WHERE id = ?').get(c.want).state, 'sold');
   assert.equal(f.shelfGold(), gets);
   const faucet = f.sql.prepare("SELECT gold, n FROM realm_faucets WHERE kind = 'counter'").get();
@@ -275,6 +282,8 @@ test('the lease, the revision and the hour of the shift are enforced', async () 
   assert.equal((await counterShiftAct(f.ctx, f.player, { ...body, txn: 'another_one', op: 'next', version: 0 }, f.env)).error, 'counter-version');
   f.ctx.nowS += 3601;
   assert.equal((await f.call('next')).r.error, 'counter-expired');
+  // Phase B: the account reopens 600 seconds after the shift ran out its hour.
+  f.ctx.nowS += 599;
   const again = await f.call('open');
   assert.equal(again.r.ok, true, JSON.stringify(again.r)); assert.equal(again.r.view.index, 0);
 });
@@ -299,15 +308,15 @@ test('two offers sent at once with different request ids sell the piece once', a
   assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM counter_sales').get().n, 1);
 });
 
-test('closing and reopening the shop keeps the walk-in gap', async () => {
+test('a closed shop reopens fresh once the cooldown has run (Phase B: 600 s, longer than the walk-in gap)', async () => {
   const f = fixture();
   await f.call('open');
   assert.equal((await f.call('next')).r.ok, true);
   assert.equal((await f.call('close')).r.ok, true);
+  assert.equal((await f.call('open')).r.error, 'counter-cooldown');
+  f.ctx.nowS += 600;
   const reopened = await f.call('open');
   assert.equal(reopened.r.ok, true, JSON.stringify(reopened.r)); assert.equal(reopened.r.view.index, 0);
-  assert.equal((await f.call('next')).r.error, 'counter-too-soon');
-  f.ctx.nowS += 15;
   const { r } = await f.call('next');
   assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.view.phase, 'haggle');
 });

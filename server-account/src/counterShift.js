@@ -4,10 +4,18 @@
 // both ends read (src/net/counterLaw.js) and pays each sale in one batch. A customer's budget, patience and mood stay
 // in counter_shifts; every answer shows the customer through counterView alone. Receipts, the version CAS, the lease
 // and the failure path mirror tavernService.js; the sale's statements mirror a patron sale (marketVendors.js).
+// Phase B (docs/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md): the shift's house is a shop with a
+// level (counter_shops): its level sets the day's cap, its upgrades as they were at open set the customers and the draw,
+// each sale adds experience in its own batch, the streak bonus is paid by the request that ends the shift, and an
+// account keeps one shift at a time with a cooldown after the last.
 import {
   dealCustomer, askCustomer, counterView, counterSkills, counterTakes, counterPriceCap, counterGold, counterRep, counterRuns,
-  counterTitleCrossed, COUNTER_CUSTOMERS, COUNTER_SHIFT_MAX_S, COUNTER_NEXT_MIN_S, COUNTER_DAY_GOLD, COUNTER_OFFERS_MAX, COUNTER_LEAGUE_FACTION,
+  counterTitleCrossed, COUNTER_CUSTOMERS, COUNTER_SHIFT_MAX_S, COUNTER_NEXT_MIN_S, COUNTER_OFFERS_MAX, COUNTER_LEAGUE_FACTION,
 } from '../../src/net/counterLaw.js';
+import {
+  counterLevelOf, counterNextLevel, counterDayCap, counterSaleXp, counterStreakXp, counterStreakRep, counterXpAdd,
+  counterCustomersFor, counterShopDraw, COUNTER_XP_DAY, COUNTER_REOPEN_S,
+} from '../../src/net/counterShopLaw.js';
 import { realmAtOf, recordMovedOf, prepareRealmRecord, dropIfUnnamed, dropObjects, realmSaveTextOf, mustChange } from './realm.js';
 import { marketOpenFor, goodOf, asks, VENDOR_STANDS_SQL } from './marketShared.js';
 import { goldSaleOf, MARKET_GOLD_HELD_MAX, goodRefusal } from '../../src/net/marketLaw.js';
@@ -36,6 +44,50 @@ const STANDS = (/** @type {string} */ map, /** @type {string} */ vendor, /** @ty
 const SHELF_SQL = `SELECT l.id, l.price, l.item FROM market_listings l WHERE ${STANDS('?1', '?2', '?3', '?4')}`;
 const WANT_SQL = `SELECT l.seller, l.char_id, l.item FROM market_listings l WHERE l.id = ?5 AND l.price = ?6 AND ${STANDS('?1', '?2', '?3', '?4')}`;
 
+// The account and every shift it keeps, in one lookup: this character's own, and the others' for one shift an account.
+const ACCOUNT_SQL = `SELECT p.counter_ledger, p.counter_day, p.counter_today, p.counter_closed_at, s.character, s.version, s.state
+  FROM players p LEFT JOIN counter_shifts s ON s.player = p.id WHERE p.id = ?`;
+// Inside the open's batch: no other character of the account has a live shift, and the cooldown after the last has run.
+const OPEN_GUARD_SQL = `INSERT INTO realm_tx_guard (moved, expected) SELECT 0, 1 WHERE EXISTS (SELECT 1 FROM counter_shifts
+  WHERE player = ?1 AND character != ?2 AND json_extract(state, '$.phase') != 'done' AND ?3 - json_extract(state, '$.started') <= ${COUNTER_SHIFT_MAX_S})
+  OR (SELECT counter_closed_at FROM players WHERE id = ?1) + ${COUNTER_REOPEN_S} > ?3`;
+// The house's experience, within the day's limit (a new UTC day starts the count over). Only a house the account still
+// owns earns: one that changed hands mid-shift keeps its new owner's shop as it was.
+const USED_SQL = `CASE WHEN xp_day = ?4 THEN xp_today ELSE 0 END`;
+const ADD_SQL = `MAX(0, MIN(?3, ${COUNTER_XP_DAY} - ${USED_SQL}))`;
+const XP_SQL = `INSERT INTO counter_shops (map_id, building_key, xp, xp_day, xp_today)
+  SELECT ?1, ?2, MIN(?3, ${COUNTER_XP_DAY}), ?4, MIN(?3, ${COUNTER_XP_DAY}) WHERE EXISTS (SELECT 1 FROM homes WHERE map_id = ?1 AND building_key = ?2 AND player = ?5)
+  ON CONFLICT (map_id, building_key) DO UPDATE SET xp = xp + ${ADD_SQL}, xp_today = ${USED_SQL} + ${ADD_SQL}, xp_day = ?4`;
+
+/** A house's shop as counter_shops keeps it; a house that never ran a shop is a plain one. @param {any} db @param {number} map @param {number} building
+ *  @returns {Promise<{ xp: number, xpDay: number, xpToday: number, upgrades: string[] }>} */
+export async function counterShopOf(db, map, building) {
+  const row = await db.prepare('SELECT xp, xp_day, xp_today, upgrades FROM counter_shops WHERE map_id = ? AND building_key = ?').bind(map, building).first();
+  return { xp: Number(row?.xp) || 0, xpDay: row ? Number(row.xp_day) : -1, xpToday: Number(row?.xp_today) || 0, upgrades: String(row?.upgrades ?? '').split(' ').filter(Boolean) };
+}
+/** @param {{ xp: number }} shop @param {number} [xp] */
+const withLevel = (shop, xp = shop.xp) => { const level = counterLevelOf(xp); return { ...shop, xp, level, cap: counterDayCap(level) }; };
+const shopAt = async (/** @type {any} */ db, /** @type {any} */ map, /** @type {any} */ building) => withLevel(await counterShopOf(db, Number(map), Number(building)));
+const shopView = (/** @type {any} */ shop) => ({ level: shop.level, xp: shop.xp, next: counterNextLevel(shop.xp), cap: shop.cap });
+const sameHouse = (/** @type {any} */ a, /** @type {any} */ b) => Number(a.map) === Number(b.map) && Number(a.building) === Number(b.building);
+// A shift opened before Phase B kept no shop: it runs as a plain one.
+const PLAIN_DRAW = Object.freeze({ clientele: 0, sign: false });
+const customersOf = (/** @type {any} */ s) => Number(s?.customers) || COUNTER_CUSTOMERS;
+const drawOf = (/** @type {any} */ s) => s?.draw ?? PLAIN_DRAW;
+/** What keeps the account from opening a shop now: another character's live shift, or the cooldown after the last one
+ *  closed or ran out its hour. @param {any[]} rows ACCOUNT_SQL's @param {string} me the asking character @param {number} nowS */
+function gateOf(rows, me, nowS) {
+  let busy = false, end = Number(rows[0]?.counter_closed_at) || 0;
+  for (const r of rows) {
+    const s = r.character ? parse(r.state) : null;
+    if (!s || s.phase === 'done') continue;
+    if (live(s, nowS)) busy ||= r.character !== me;
+    else end = Math.max(end, Number(s.started) + COUNTER_SHIFT_MAX_S);
+  }
+  const until = end + COUNTER_REOPEN_S;
+  return { ...(busy ? { busy } : {}), ...(until > nowS ? { until } : {}) };
+}
+
 /** @param {any[]} rows */
 function shelfOf(rows) {
   const out = [];
@@ -49,17 +101,19 @@ function shelfOf(rows) {
   }
   return out;
 }
-/** @param {any} s @param {any} skills @param {number} dayLeft @param {number} nowS @param {number} ledger */
-const viewOf = (s, skills, dayLeft, nowS, ledger) => (s ? {
+/** @param {any} s @param {any} skills @param {number} dayLeft @param {number} nowS @param {number} ledger @param {any} shop */
+const viewOf = (s, skills, dayLeft, nowS, ledger, shop) => (s ? {
   phase: live(s, nowS) ? s.phase : 'done', index: s.index, streak: s.streak, earned: s.earned, sold: s.sold,
   customer: s.phase === 'haggle' && s.customer && live(s, nowS) ? counterView(s.customer, skills) : null, dayLeft,
   // The trader the shift is kept at is no secret: a client entering a home shows the shift only at its own trader.
   vendor: { map: Number(s.map), id: s.vendor },
   // The account's League ledger (lifetime counter takings): the window shows it beside the next title.
   ledger,
+  // The shift's house: its level, experience, the next level and the day's cap its level gives.
+  shop: shop ? shopView(shop) : null,
 } : null);
 // The customer has left: the shift waits for the next one, or ends after the last.
-const leave = (/** @type {any} */ s) => ({ ...s, phase: s.index >= COUNTER_CUSTOMERS ? 'done' : 'idle', customer: null });
+const leave = (/** @type {any} */ s) => ({ ...s, phase: s.index >= customersOf(s) ? 'done' : 'idle', customer: null });
 
 /** @param {any} ctx @param {any} player who.player @param {any} body @param {any} env */
 export async function counterShiftAct(ctx, player, body, env) {
@@ -77,19 +131,25 @@ export async function counterShiftAct(ctx, player, body, env) {
   }
   const moved = await recordMovedOf(db, me, at);
   if (moved) return moved;
-  const row = await db.prepare('SELECT version, state FROM counter_shifts WHERE character = ? AND player = ?').bind(at.id, me).first();
-  // No shift was ever kept: answer before reading the account or fetching the save, so a home entry costs one lookup.
-  if (body.op === 'read' && !row) return { ok: true, version: 0, view: null };
+  const { results: rows = [] } = await db.prepare(ACCOUNT_SQL).bind(me).all();
+  const acct = rows[0];
+  const row = rows.find((/** @type {any} */ r) => r.character === at.id);
+  // Whether the account may open now: a read says so (`busy`, `until`) for the trader menu; an open refuses on it.
+  const gate = gateOf(rows, at.id, nowS);
+  // No shift was ever kept: answer before fetching the save, so a home entry costs one lookup.
+  if (body.op === 'read' && !row) return { ok: true, version: 0, view: null, ...gate };
   const previous = parse(row?.state ?? 'null');
   const version = row?.version ?? 0;
   const day = utcDay(nowS);
-  const acct = await db.prepare('SELECT counter_ledger, counter_day, counter_today FROM players WHERE id = ?').bind(me).first();
-  const left = Math.max(0, COUNTER_DAY_GOLD - todayOf(acct, day));
+  const today = todayOf(acct, day);
+  // The day's cap is the shift's house's, from its level as it stands now: a level gained mid-shift raises it at once.
+  let shop = previous ? await shopAt(db, previous.map, previous.building) : null;
+  let left = shop ? Math.max(0, shop.cap - today) : 0;
   const ledger = Number(acct?.counter_ledger) || 0;
   const char = await db.prepare('SELECT obj FROM realm_characters WHERE id = ? AND player = ?').bind(at.id, me).first();
   const save = parse(await realmSaveTextOf(await bucket?.get(char?.obj)));
   const skills = counterSkills(save);
-  if (body.op === 'read') return { ok: true, version, view: viewOf(previous, skills, left, nowS, ledger) };
+  if (body.op === 'read') return { ok: true, version, view: viewOf(previous, skills, left, nowS, ledger, shop), ...gate };
   if (body.version !== version) return { error: 'counter-version' };
   const vend = vendorOf(body.vendor);
   if (!vend || !['open', 'next', 'ask', 'refuse', 'close'].includes(body.op)) return { error: 'counter-bad' };
@@ -105,36 +165,48 @@ export async function counterShiftAct(ctx, player, body, env) {
   /** @type {any} */ let state;
   /** @type {any} */ let extra = {};
   /** @type {any[]} */ let sale = [];
-  let gold = 0, rep = 0;
+  let gold = 0, rep = 0, saleXp = 0;
+  // The shift this request ends and when, for its streak bonus and the account's cooldown.
+  /** @type {{ shift: any, at: number } | null} */ let ends = null;
   if (body.op === 'open') {
     if (s && s.phase !== 'done' && live(s, nowS)) {
       if (s.map !== vend.map || s.vendor !== vend.id) return { error: 'counter-other-shift' };
-      return { ok: true, version, view: viewOf(s, skills, left, nowS, ledger) };
+      return { ok: true, version, view: viewOf(s, skills, left, nowS, ledger, shop) };
     }
+    if (gate.busy) return { error: 'counter-account-busy' };
+    if (gate.until) return { error: 'counter-cooldown', until: gate.until };
     const home = await db.prepare(`SELECT h.building_key, h.region, h.player, h.guild_id, h.deed, h.char_id FROM home_decor d
       JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
     if (!home) return { error: 'counter-place' };
     // decor.js OWNS for a home of one's own: the owner's, no guild's, and the deed holder's when it has one.
     if (home.player !== me || home.guild_id != null || !(Number(home.deed) === 0 || home.char_id === at.id)) return { error: 'counter-not-yours' };
     if (!standsIn(home.building_key)) return { error: 'counter-place' };
-    // The League's ledger is full for today: the shop does not open.
-    if (left <= 0) return { ok: true, ended: 'cap', version, view: viewOf(s, skills, left, nowS, ledger) };
+    shop = await shopAt(db, vend.map, home.building_key);
+    left = Math.max(0, shop.cap - today);
+    // The League's ledger is full for today at this shop's level: the shop does not open.
+    if (left <= 0) return { ok: true, ended: 'cap', version, view: viewOf(s, skills, left, nowS, ledger, shop) };
     // Hours before the shift are the patrons' to reckon; from now on the counter has the shelf.
     await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
     const { results = [] } = await db.prepare(SHELF_SQL).bind(vend.map, vend.id, me, nowS).all();
     if (!shelfOf(results).length) return { error: 'counter-empty' };
     state = { shift: hexOf(rand(new Uint8Array(4))), map: vend.map, vendor: vend.id,
       building: Number(home.building_key), region: Number(home.region),
-      started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, sold: 0, earned: 0, offers: 0,
+      started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, streakGold: 0, sold: 0, earned: 0, offers: 0,
+      // The house's upgrades as they are now: a purchase during the shift applies from the next one.
+      customers: counterCustomersFor(shop.upgrades), draw: counterShopDraw(shop.upgrades), level: shop.level,
       // Closing and reopening keeps the walk-in gap: the next customer still waits on the last one dealt.
       dealtAt: Number(s?.dealtAt) || 0 };
+    // A shift that ran out its hour unsettled is ended by the open that replaces it, from its expiry.
+    if (s && s.phase !== 'done') ends = { shift: s, at: Number(s.started) + COUNTER_SHIFT_MAX_S };
   } else {
     if (!s) return { error: 'counter-bad' };
-    if (!live(s, nowS)) return { error: 'counter-expired' };
+    const expired = !live(s, nowS);
+    // Closing a shift that ran out its hour ends it from its expiry; nothing else is taken on it.
+    if (expired && (body.op !== 'close' || s.phase === 'done')) return { error: 'counter-expired' };
     if (s.map !== vend.map || s.vendor !== vend.id) return { error: 'counter-other-shift' };
     if (paying && !standsIn(s.building)) return { error: 'counter-place' };
     if (body.op === 'next') {
-      if (s.phase !== 'idle' || s.index >= COUNTER_CUSTOMERS) return { error: 'counter-bad' };
+      if (s.phase !== 'idle' || s.index >= customersOf(s)) return { error: 'counter-bad' };
       if (nowS - s.dealtAt < COUNTER_NEXT_MIN_S) return { error: 'counter-too-soon' };
       const { results = [] } = await db.prepare(SHELF_SQL).bind(s.map, s.vendor, me, nowS).all();
       const shelf = shelfOf(results);
@@ -142,7 +214,7 @@ export async function counterShiftAct(ctx, player, body, env) {
       // customer, or the next, from what it is shown. A replayed `next` answers from counter_txns above, never draws again.
       const bytes = rand(new Uint8Array(16));
       const res = u32Of(rand(new Uint8Array(4)));
-      const c = dealCustomer({ bytes, index: s.index, res, region: s.region, shelf, headroom: left, skills });
+      const c = dealCustomer({ bytes, index: s.index, res, region: s.region, shelf, headroom: left, skills, shop: drawOf(s) });
       if (!c) {
         state = { ...s, phase: 'done', customer: null };
         extra = { ended: shelf.length ? 'cap' : 'empty' };
@@ -164,7 +236,7 @@ export async function counterShiftAct(ctx, player, body, env) {
       } else if (ruled.outcome === 'counter') {
         state = { ...offered, customer: ruled.customer }; extra = { outcome: 'counter', offer: ruled.offer };
       } else if (ruled.outcome === 'walk') {
-        state = { ...leave(offered), streak: 0 }; extra = { outcome: 'walk' };
+        state = { ...leave(offered), streak: 0, streakGold: 0 }; extra = { outcome: 'walk' };
       } else {
         gold = counterGold(c.cap, c.worth, ruled.pct);
         if (gold > left) {
@@ -174,9 +246,11 @@ export async function counterShiftAct(ctx, player, body, env) {
           const { tax, fee, gets } = goldSaleOf(0, gold);
           const held = await db.prepare('SELECT gold FROM market_gold WHERE player = ? AND char_id = ?').bind(want.seller, want.char_id).first();
           if (Number(held?.gold ?? 0) + gets > MARKET_GOLD_HELD_MAX) return { error: 'market-gold-full' };
-          const streak = ruled.pct >= 100 ? s.streak + 1 : 0;
+          const good = ruled.pct >= 100;
+          const streak = good ? s.streak + 1 : 0;
           rep = counterRep(ruled.pct, streak, skills.member);
-          state = { ...leave(offered), streak, sold: s.sold + 1, earned: s.earned + gold };
+          saleXp = counterSaleXp(gold, ruled.pct);
+          state = { ...leave(offered), streak, streakGold: good ? (Number(s.streakGold) || 0) + gold : 0, sold: s.sold + 1, earned: s.earned + gold };
           extra = { outcome: 'sale', pct: ruled.pct, gold, title: counterTitleCrossed(ledger, ledger + gold) };
           let key = null;
           try { key = ledgerKeyOf(goodOf(want.item)); } catch { key = null; }
@@ -187,9 +261,9 @@ export async function counterShiftAct(ctx, player, body, env) {
             db.prepare(`INSERT INTO counter_sales (listing, player, char_id, seller, map, kind, pct, price, tax, fee, gets, at, day)
               SELECT l.id, ?3, ?7, l.seller, ?1, ?8, ?9, ?10, ?11, ?12, ?13, ?4, ?14 FROM market_listings l
               WHERE l.id = ?5 AND l.price = ?6 AND ${STANDS('?1', '?2', '?3', '?4')}
-                AND (SELECT CASE WHEN counter_day = ?14 THEN counter_today ELSE 0 END FROM players WHERE id = ?3) + ?10 <= ${COUNTER_DAY_GOLD}
+                AND (SELECT CASE WHEN counter_day = ?14 THEN counter_today ELSE 0 END FROM players WHERE id = ?3) + ?10 <= ?16
                 AND COALESCE((SELECT gold FROM market_gold WHERE player = l.seller AND char_id = l.char_id), 0) + ?13 <= ?15`)
-              .bind(s.map, s.vendor, me, nowS, c.want, c.listed, at.id, c.kind, ruled.pct, gold, tax, fee, gets, day, MARKET_GOLD_HELD_MAX),
+              .bind(s.map, s.vendor, me, nowS, c.want, c.listed, at.id, c.kind, ruled.pct, gold, tax, fee, gets, day, MARKET_GOLD_HELD_MAX, shop.cap),
             mustChange(db),
             db.prepare(`UPDATE market_listings SET own = 0, bought = 0, state = 'sold', closed_at = ?2 WHERE id = ?1`).bind(c.want, nowS),
             db.prepare(`INSERT INTO market_gold (player, char_id, gold) VALUES (?1, ?2, ?3)
@@ -208,8 +282,22 @@ export async function counterShiftAct(ctx, player, body, env) {
     } else {
       if (s.phase === 'done') return { error: 'counter-bad' };
       state = { ...s, phase: 'done', customer: null };
+      ends = { shift: state, at: expired ? Number(s.started) + COUNTER_SHIFT_MAX_S : nowS };
     }
+    // The last customer's settlement, or the day's cap, ended the shift.
+    if (!ends && state.phase === 'done' && s.phase !== 'done') ends = { shift: state, at: nowS };
   }
+  // A live streak of good sales at the shift's end adds experience (within the day's limit) and League reputation.
+  const bonus = ends && Number(ends.shift.streak) >= 2
+    ? { xp: counterStreakXp(ends.shift.streakGold), rep: counterStreakRep(Number(ends.shift.streak)) } : null;
+  rep += bonus?.rep ?? 0;
+  // The sale's and the bonus's experience go to the house of the shift that earned them, in this request's batch.
+  const earner = ends?.shift ?? state;
+  const xpWant = saleXp + (bonus?.xp ?? 0);
+  let xpAdd = 0;
+  if (xpWant > 0) xpAdd = counterXpAdd(sameHouse(earner, state) ? shop : await counterShopOf(db, earner.map, earner.building), day, xpWant).add;
+  if (bonus) extra = { ...extra, bonus: { xp: Math.max(0, xpAdd - saleXp), rep: bonus.rep } };
+  const shown = xpAdd > 0 && sameHouse(earner, state) ? withLevel(shop, shop.xp + xpAdd) : shop;
   let prep = null;
   if (rep > 0) {
     prep = await prepareRealmRecord(ctx, me, at, (record) => {
@@ -220,17 +308,21 @@ export async function counterShiftAct(ctx, player, body, env) {
     });
     if ('error' in prep) return prep;
   }
-  const answer = { ok: true, ...extra, version: version + 1, view: viewOf(state, skills, left - gold, nowS, ledger + gold), ...(prep ? { rep, realm: { seq: prep.seq } } : {}) };
+  const answer = { ok: true, ...extra, version: version + 1, view: viewOf(state, skills, Math.max(0, shown.cap - today - gold), nowS, ledger + gold, shown),
+    ...(prep ? { rep, realm: { seq: prep.seq } } : {}) };
   const stateText = JSON.stringify(state);
   const hour = Math.floor(nowS / PATRON_HOUR_S);
   try {
     await db.batch([
       ...(prep?.steps ?? []),
+      ...(body.op === 'open' ? [db.prepare(OPEN_GUARD_SQL).bind(me, at.id, nowS)] : []),
       ...(row ? [db.prepare('UPDATE counter_shifts SET version = ?, state = ?, updated_at = ? WHERE character = ? AND player = ? AND version = ?')
         .bind(version + 1, stateText, nowS, at.id, me, version)] : [db.prepare('INSERT INTO counter_shifts (character, player, version, state, updated_at) VALUES (?, ?, ?, ?, ?)')
         .bind(at.id, me, 1, stateText, nowS)]),
       mustChange(db),
       ...sale,
+      ...(xpWant > 0 ? [db.prepare(XP_SQL).bind(Number(earner.map), Number(earner.building), xpWant, day, me)] : []),
+      ...(ends ? [db.prepare('UPDATE players SET counter_closed_at = MAX(counter_closed_at, ?2) WHERE id = ?1').bind(me, ends.at)] : []),
       // While the shift runs the counter has the shelf: patron reckoning skips its hours.
       ...(paying ? [db.prepare(`UPDATE market_listings SET patron_hour = ?3 WHERE vendor_map = ?1 AND vendor_id = ?2 AND state = 'open'
         AND (patron_hour IS NULL OR patron_hour < ?3)`).bind(state.map, state.vendor, hour)] : []),
@@ -243,6 +335,13 @@ export async function counterShiftAct(ctx, player, body, env) {
     if (again) return { ...parse(again.result), replayed: true };
     const changed = await recordMovedOf(db, me, at);
     if (changed) return changed;
+    if (body.op === 'open') {
+      // Another character of the account opened, or a shift of it closed, after this one read the account.
+      const { results: now = [] } = await db.prepare(ACCOUNT_SQL).bind(me).all();
+      const after = gateOf(now, at.id, nowS);
+      if (after.busy) return { error: 'counter-account-busy' };
+      if (after.until) return { error: 'counter-cooldown', until: after.until };
+    }
     const latest = await db.prepare('SELECT version FROM counter_shifts WHERE character = ?').bind(at.id).first();
     if ((latest?.version ?? 0) !== version) return { error: 'counter-version' };
     throw error;

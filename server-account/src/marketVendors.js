@@ -14,6 +14,7 @@ import { vendorOf, VENDOR_STATION, VENDOR_STOCK_SHOWN, VENDOR_BOARD_SHOWN } from
 import { patronActStatements } from './townEcon.js';
 import { shapeOf, keptFits } from './keptBoard.js';
 import { marketOpenFor, asks, shut, VENDOR_STANDS_SQL, goodOf, listingView } from './marketShared.js';
+import { vendorStockMaxOf } from './counterShelf.js';
 
 export const vendorView = (v, me) => ({ map: Number(v.map_id), id: v.id, buildingKey: Number(v.building_key), region: Number(v.region), owner: v.owner_name, mine: v.player === me });
 
@@ -29,8 +30,10 @@ export async function marketVendor(ctx, player, env, { vendor = null } = {}) {
     JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
   if (!v) return { error: 'vendor-gone' };
   await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
+  // A trader shows what it holds up to its owner's limit, which the counter's More shelf raises.
+  const shown = await vendorStockMaxOf(db, v.player, ctx.runs);
   const { results = [] } = await db.prepare(`SELECT * FROM market_listings WHERE vendor_map = ?1 AND vendor_id = ?2 AND state = 'open'
-    AND expires_at > ?3 AND seller = ?4 ORDER BY at DESC LIMIT ${VENDOR_STOCK_SHOWN}`).bind(vend.map, vend.id, nowS, v.player).all();
+    AND expires_at > ?3 AND seller = ?4 ORDER BY at DESC LIMIT ?5`).bind(vend.map, vend.id, nowS, v.player, shown).all();
   const patrons = (await patronsTold(db, [vend.map], nowS).catch(() => [])).filter((p) => p.vendor === vend.id && p.buildingKey === Number(v.building_key));
   return { ok: true, vendor: vendorView(v, player.id), rows: results.map((l) => listingView(l, player.id)), patrons };
 }
@@ -128,7 +131,7 @@ export async function marketMyVendors(ctx, player, env, { character } = {}) {
     WHERE h.player = ?1 AND h.guild_id IS NULL AND (h.deed = 0 OR h.char_id = ?2) AND d.yard = 0 AND json_extract(d.place, '$.station') = '${VENDOR_STATION}' ORDER BY h.map_id, d.id`).bind(me, character).all();
   await reckonPatrons(ctx, { maps: [...new Set(traders.map((v) => Number(v.map_id)))] }, env).catch(() => null);
   const { results: stock = [] } = await db.prepare(`SELECT * FROM market_listings WHERE seller = ?1 AND char_id = ?2 AND vendor_id IS NOT NULL AND state = 'open'
-    AND expires_at > ?3 ORDER BY at DESC LIMIT ${VENDOR_STOCK_SHOWN * 2}`).bind(me, character, nowS).all();
+    AND expires_at > ?3 ORDER BY at DESC LIMIT ?4`).bind(me, character, nowS, 2 * await vendorStockMaxOf(db, me, ctx.runs)).all();
   const { results: sold = [] } = await db.prepare(`SELECT s.listing, s.price, s.total, s.tax, s.tithe, s.fee, s.at, l.item, l.vendor_map, l.vendor_id
     FROM market_sales s JOIN market_listings l ON l.id = s.listing
     WHERE s.seller = ?1 AND l.char_id = ?2 AND l.vendor_id IS NOT NULL ORDER BY s.at DESC LIMIT ${VENDOR_STOCK_SHOWN}`).bind(me, character).all();
