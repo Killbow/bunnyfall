@@ -45,6 +45,14 @@ test('ledger auras are registered, with a name and their own look', () => {
     assert.ok(AURA_TEXT[a], `AURA_TEXT has ${a}`);
     assert.notEqual(auraLookOf(a), AURA_LOOK.dagonfire, `${a} look`);
   }
+  // each new look differs from every other entry in kind or tint
+  for (const [a] of COUNTER_AURAS) {
+    const mine = AURA_LOOK[a];
+    for (const [other, look] of Object.entries(AURA_LOOK)) {
+      if (other === a) continue;
+      assert.ok(look.kind !== mine.kind || (look.tint ?? 0) !== (mine.tint ?? 0), `${a} differs from ${other}`);
+    }
+  }
   assert.deepEqual(AURAS.slice(0, 19), ['dagonfire', 'oblivionward', 'radiance', 'shadowcloak', 'seraphwings', 'resonance', 'turninghour', 'firsthour', 'maelstrom', 'beaconlight', 'burningstair', 'firstlight', 'lilacwarren', 'witchfire', 'sagesmoke', 'nyxveil', 'islandhero', 'sentinelbanner', 'hearthfire']);
   assert.deepEqual(AURAS.slice(19), ['gildedledger', 'goldenscales']);
 });
