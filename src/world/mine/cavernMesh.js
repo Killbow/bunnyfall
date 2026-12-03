@@ -76,14 +76,19 @@ function meshChunk(field, o, cell, start, end, skip) {
   let neg = 0;
   const bi = S.map((n, a) => Int32Array.from({ length: n }, (_, p) => Math.floor((start[a] - 1 + p) / BLOCK) - b0[a]));
   let n = 0;
+  // Each row of points along x: 1 all open, 2 all rock, 3 both. Cells and edges between rows of one kind are skipped.
+  const rows = new Uint8Array(S[1] * S[2]);
   for (let z = 0; z < S[2]; z++) for (let y = 0; y < S[1]; y++) {
     const row = (bi[2][z] * B[1] + bi[1][y]) * B[0];
+    let kind = 0;
     for (let x = 0; x < S[0]; x++, n++) {
       const v = block[row + bi[0][x]] || field.sample(o[0] + (start[0] - 1 + x) * cell, o[1] + (start[1] - 1 + y) * cell, o[2] + (start[2] - 1 + z) * cell);
       vals[n] = v;
-      if (v < 0) neg++;
+      if (v < 0) { neg++; kind |= 1; } else kind |= 2;
     }
+    rows[z * S[1] + y] = kind;
   }
+  const same = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c, /** @type {number} */ d) => a !== 3 && a === b && a === c && a === d;
   if (neg === 0 || neg === vals.length) return null;
 
   // One vertex in each cell the surface crosses: the mean of its edges' crossings, with the field's normal there.
@@ -93,30 +98,34 @@ function meshChunk(field, o, cell, start, end, skip) {
   const vp = [], vn = [];
   const corner = [0, 0, 0, 0, 0, 0, 0, 0];
   const off = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => (c & 1) + ((c >> 1) & 1) * S[0] + ((c >> 2) & 1) * S[0] * S[1]);
-  for (let z = 0; z < S[2] - 1; z++) for (let y = 0; y < S[1] - 1; y++) for (let x = 0; x < S[0] - 1; x++) {
-    const base = at(x, y, z);
-    let mask = 0;
-    for (let c = 0; c < 8; c++) { const v = vals[base + off[c]]; corner[c] = v; if (v < 0) mask |= 1 << c; }
-    if (mask === 0 || mask === 255) continue;
-    let sx = 0, sy = 0, sz = 0, n = 0;
-    for (const [a, b] of EDGES) {
-      const va = corner[a], vb = corner[b];
-      if ((va < 0) === (vb < 0)) continue;
-      const t = va / (va - vb);
-      sx += (a & 1) + (((b & 1) - (a & 1)) * t);
-      sy += ((a >> 1) & 1) + ((((b >> 1) & 1) - ((a >> 1) & 1)) * t);
-      sz += ((a >> 2) & 1) + ((((b >> 2) & 1) - ((a >> 2) & 1)) * t);
-      n++;
+  for (let z = 0; z < S[2] - 1; z++) for (let y = 0; y < S[1] - 1; y++) {
+    const r = z * S[1] + y;
+    if (same(rows[r], rows[r + 1], rows[r + S[1]], rows[r + S[1] + 1])) continue;
+    for (let x = 0; x < S[0] - 1; x++) {
+      const base = at(x, y, z);
+      let mask = 0;
+      for (let c = 0; c < 8; c++) { const v = vals[base + off[c]]; corner[c] = v; if (v < 0) mask |= 1 << c; }
+      if (mask === 0 || mask === 255) continue;
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (const [a, b] of EDGES) {
+        const va = corner[a], vb = corner[b];
+        if ((va < 0) === (vb < 0)) continue;
+        const t = va / (va - vb);
+        sx += (a & 1) + (((b & 1) - (a & 1)) * t);
+        sy += ((a >> 1) & 1) + ((((b >> 1) & 1) - ((a >> 1) & 1)) * t);
+        sz += ((a >> 2) & 1) + ((((b >> 2) & 1) - ((a >> 2) & 1)) * t);
+        n++;
+      }
+      const px = o[0] + (start[0] - 1 + x + sx / n) * cell, py = o[1] + (start[1] - 1 + y + sy / n) * cell, pz = o[2] + (start[2] - 1 + z + sz / n) * cell;
+      // The field's slope across the cell, from its corners.
+      const gx = corner[1] + corner[3] + corner[5] + corner[7] - corner[0] - corner[2] - corner[4] - corner[6];
+      const gy = corner[2] + corner[3] + corner[6] + corner[7] - corner[0] - corner[1] - corner[4] - corner[5];
+      const gz = corner[4] + corner[5] + corner[6] + corner[7] - corner[0] - corner[1] - corner[2] - corner[3];
+      const gl = Math.hypot(gx, gy, gz) || 1;
+      vert[cellAt(x, y, z)] = vp.length / 3;
+      vp.push(px, py, pz);
+      vn.push(-gx / gl, -gy / gl, -gz / gl);
     }
-    const px = o[0] + (start[0] - 1 + x + sx / n) * cell, py = o[1] + (start[1] - 1 + y + sy / n) * cell, pz = o[2] + (start[2] - 1 + z + sz / n) * cell;
-    // The field's slope across the cell, from its corners.
-    const gx = corner[1] + corner[3] + corner[5] + corner[7] - corner[0] - corner[2] - corner[4] - corner[6];
-    const gy = corner[2] + corner[3] + corner[6] + corner[7] - corner[0] - corner[1] - corner[4] - corner[5];
-    const gz = corner[4] + corner[5] + corner[6] + corner[7] - corner[0] - corner[1] - corner[2] - corner[3];
-    const gl = Math.hypot(gx, gy, gz) || 1;
-    vert[cellAt(x, y, z)] = vp.length / 3;
-    vp.push(px, py, pz);
-    vn.push(-gx / gl, -gy / gl, -gz / gl);
   }
 
   /** @type {number[][]} */
@@ -143,22 +152,26 @@ function meshChunk(field, o, cell, start, end, skip) {
   // Each owned grid edge the surface crosses joins the four cells around it.
   const step = [1, S[0], S[0] * S[1]], cstep = [1, S[0] - 1, (S[0] - 1) * (S[1] - 1)];
   const dir = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], back = [[-1, 0, 0], [0, -1, 0], [0, 0, -1]];
-  for (let z = 1; z < S[2] - 1; z++) for (let y = 1; y < S[1] - 1; y++) for (let x = 1; x < S[0] - 1; x++) {
-    const p = at(x, y, z), v0 = vals[p], cp = cellAt(x, y, z);
-    for (let a = 0; a < 3; a++) {
-      if ((v0 < 0) === (vals[p + step[a]] < 0)) continue;
-      // The open side is the one with the negative sample; the face looks toward it.
-      const toward = v0 < 0 ? back[a] : dir[a];
-      const du = cstep[(a + 1) % 3], dw = cstep[(a + 2) % 3];
-      const q00 = vert[cp - du - dw], q10 = vert[cp - dw], q11 = vert[cp], q01 = vert[cp - du];
-      if (q00 < 0 || q10 < 0 || q11 < 0 || q01 < 0) continue;
-      // Split the quad along the diagonal whose two halves both face the open side (a fold shows as one that doesn't).
-      if (folds(q00, q10, q11, toward) + folds(q00, q11, q01, toward) <= folds(q10, q11, q01, toward) + folds(q10, q01, q00, toward)) {
-        emit(q00, q10, q11, toward);
-        emit(q00, q11, q01, toward);
-      } else {
-        emit(q10, q11, q01, toward);
-        emit(q10, q01, q00, toward);
+  for (let z = 1; z < S[2] - 1; z++) for (let y = 1; y < S[1] - 1; y++) {
+    const r = z * S[1] + y;
+    if (same(rows[r], rows[r], rows[r + 1], rows[r + S[1]])) continue;
+    for (let x = 1; x < S[0] - 1; x++) {
+      const p = at(x, y, z), v0 = vals[p], cp = cellAt(x, y, z);
+      for (let a = 0; a < 3; a++) {
+        if ((v0 < 0) === (vals[p + step[a]] < 0)) continue;
+        // The open side is the one with the negative sample; the face looks toward it.
+        const toward = v0 < 0 ? back[a] : dir[a];
+        const du = cstep[(a + 1) % 3], dw = cstep[(a + 2) % 3];
+        const q00 = vert[cp - du - dw], q10 = vert[cp - dw], q11 = vert[cp], q01 = vert[cp - du];
+        if (q00 < 0 || q10 < 0 || q11 < 0 || q01 < 0) continue;
+        // Split the quad along the diagonal whose two halves both face the open side (a fold shows as one that doesn't).
+        if (folds(q00, q10, q11, toward) + folds(q00, q11, q01, toward) <= folds(q10, q11, q01, toward) + folds(q10, q01, q00, toward)) {
+          emit(q00, q10, q11, toward);
+          emit(q00, q11, q01, toward);
+        } else {
+          emit(q10, q11, q01, toward);
+          emit(q10, q01, q00, toward);
+        }
       }
     }
   }

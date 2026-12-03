@@ -40,6 +40,10 @@ export const CAVERN_FAR = 8;
 const FLOOR_RISE_M = 0.6;
 const BIN_M = 8;
 const PAD_M = CAVERN_ROUGH_M + CAVERN_BLEND_M + 1;
+// BUNNYFALL (2026-12-03, cavern shapes): a piece is not asked about a point farther than this outside its box: there its
+// answer is far past the blend from any value a surface's grid edge reads, so it changes no vertex (the build is
+// byte-identical with and without, tools/cavernBudget.test.mjs).
+const SKIP_M = PAD_M + 2;
 const TUBE_WOBBLE = 0.5;
 // BUNNYFALL (2026-12-03, cavern shapes): a run's floor under a point blends the floors of the legs within this much of the
 // nearest one, so the floor inside a ramp's turn has no step where the nearest leg changes.
@@ -53,9 +57,15 @@ const RAMP_SLOT_M = 0.5;
  * far the point stands from it across the ground, and the walk's height there), and its part takes the nearest walk's
  * floor, so a run's capsules never open the rock under each other's floors.
  * Each takes the point, the noise there in [0, 1) and the calm there (1, or down to CALM_K by a climb line).
- * @typedef {{ box: number[], d?: (x: number, y: number, z: number, n: number, k: number) => number, cap?: (x: number, y: number, z: number, n: number, k: number) => number, walk?: (x: number, z: number) => number[], rock?: boolean, part?: number }} Prim
+ * `walk` returns the distance and leaves the walk's height in `walkFy` (no array a call: it runs millions of times a build).
+ * @typedef {{ box: number[], d?: (x: number, y: number, z: number, n: number, k: number) => number, cap?: (x: number, y: number, z: number, n: number, k: number) => number, walk?: (x: number, z: number) => number, rock?: boolean, part?: number, reach?: Float64Array }} Prim
  */
 
+// Math.hypot without its overflow guard (the field's lengths are metres): several times faster in the sample loop.
+const hyp2 = (/** @type {number} */ a, /** @type {number} */ b) => Math.sqrt(a * a + b * b);
+const hyp3 = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => Math.sqrt(a * a + b * b + c * c);
+/** The height of the walk `walk` last measured (see Prim). */
+let walkFy = 0;
 const smoothstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function smin(/** @type {number} */ a, /** @type {number} */ b) {
   const h = Math.max(CAVERN_BLEND_M - Math.abs(a - b), 0) / CAVERN_BLEND_M;
@@ -119,9 +129,9 @@ function room(c, rx, rz, h, ups = []) {
     box: [cx - rx, fy - 1, cz - rz, cx + rx, fy + h, cz + rz],
     d(x, y, z, n, k) {
       const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz;
-      const k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / rx, py / ry, pz / rz);
+      const k0 = hyp3(px, py, pz), k1 = hyp3(px / rx, py / ry, pz / rz);
       const ell = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
-      const q = Math.hypot(px, pz);
+      const q = hyp2(px, pz);
       const floor = fy + FLOOR_RISE_M * smoothstep(CAVERN_FLOOR_FLAT + 0.05, 1, q) - y;
       return Math.max(ell - roughAt(y - fy) * edgeAt(ups, y) * k * n, floor);
     },
@@ -149,11 +159,11 @@ function well(c, rx, rz, h, wallH, ups = []) {
       let d;
       // the wall: the ellipse's distance estimate, the dome's own at y = top, so the two meet without a step
       if (y <= top || flat) {
-        const k0 = Math.hypot(px, pz), k1 = Math.hypot(px / rx, pz / rz);
+        const k0 = hyp2(px, pz), k1 = hyp2(px / rx, pz / rz);
         d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -m;
         if (flat) d = Math.max(d, y - fy - h);
       } else {
-        const py = (y - top) / ry, k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / rx, py / ry, pz / rz);
+        const py = (y - top) / ry, k0 = hyp3(px, py, pz), k1 = hyp3(px / rx, py / ry, pz / rz);
         d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
       }
       return Math.max(d - roughAt(y - fy) * edgeAt(ups, y) * k * n, fy - y);
@@ -180,11 +190,12 @@ function tube(a, b, r, top = -Infinity) {
       const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / len2));
       let ey = y - ay - dy * t;
       if (ey > 0) ey = Math.max(0, ey - Math.max(0, top - ay - dy * t));
-      return Math.hypot(x - ax - dx * t, ey, z - az - dz * t) - r - TUBE_WOBBLE * CAVERN_NOISE_M * k * n;
+      return hyp3(x - ax - dx * t, ey, z - az - dz * t) - r - TUBE_WOBBLE * CAVERN_NOISE_M * k * n;
     },
     walk(x, z) {
       const tf = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / flat2));
-      return [Math.hypot(x - ax - dx * tf, z - az - dz * tf), a[1] + dy * tf];
+      walkFy = a[1] + dy * tf;
+      return hyp2(x - ax - dx * tf, z - az - dz * tf);
     },
   };
 }
@@ -201,7 +212,7 @@ function pillar({ a, b, r }) {
     box: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r],
     d(x, y, z) {
       const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / len2));
-      return r - Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t);
+      return r - hyp3(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t);
     },
   };
 }
@@ -218,7 +229,7 @@ function shaft({ a, b, r }) {
     box: [cx - r, lo - 0.5, cz - r, cx + r, hi + 0.5, cz + r],
     // as rough as the lower room it rises from (so the climb face runs on without a step), calming to nothing at its
     // rim, where its lip stands
-    d: (x, y, z, n, k) => Math.max(Math.hypot(x - cx, z - cz) - r - Math.min(roughAt(y - lo), rimAt(b[1] - y)) * k * n, lo - y, y - hi),
+    d: (x, y, z, n, k) => Math.max(hyp2(x - cx, z - cz) - r - Math.min(roughAt(y - lo), rimAt(b[1] - y)) * k * n, lo - y, y - hi),
   };
 }
 
@@ -232,7 +243,7 @@ function slab({ c, r, t }) {
   return {
     rock: true,
     box: [cx - r, top - t, cz - r, cx + r, top, cz + r],
-    d: (x, y, z) => Math.min(r - Math.hypot(x - cx, z - cz), top - y, y - top + t),
+    d: (x, y, z) => Math.min(r - hyp2(x - cx, z - cz), top - y, y - top + t),
   };
 }
 
@@ -248,7 +259,7 @@ function lip({ a, b }) {
     box: [Math.min(a[0], b[0]) - w, Math.min(a[1], b[1]) - LIP_DOWN_M, Math.min(a[2], b[2]) - w, Math.max(a[0], b[0]) + w, Math.max(a[1], b[1]) + LIP_TOP_M, Math.max(a[2], b[2]) + w],
     d(x, y, z) {
       const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[2]) * dz) / len2)), fy = a[1] + dy * t;
-      const hd = Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t);
+      const hd = hyp2(x - a[0] - dx * t, z - a[2] - dz * t);
       return Math.min(w - hd, fy + LIP_TOP_M * (1 - smoothstep(LIP_FLAT_M, LIP_FOOT_M, hd)) - y, y - fy + LIP_DOWN_M);
     },
   };
@@ -265,7 +276,7 @@ function drip({ at, len, r }) {
   return {
     rock: true,
     box: [cx - R, tip, cz - R, cx + R, top, cz + R],
-    d: (x, y, z) => Math.min((DRIP_TIP_R + slope * (y - tip) - Math.hypot(x - cx, z - cz)) / Math.hypot(1, slope), y - tip, top - y),
+    d: (x, y, z) => Math.min((DRIP_TIP_R + slope * (y - tip) - hyp2(x - cx, z - cz)) / hyp2(1, slope), y - tip, top - y),
   };
 }
 
@@ -305,7 +316,7 @@ export function cavernField(layout) {
         const [a, b] = [ramp[i - 1], ramp[i]];
         for (let j = from; j < i - 1; j++) {
           const q = ramp[j];
-          if (Math.hypot(q[0] - b[0], q[2] - b[2]) < 2 * CAVERN_RAMP_R + 2 && Math.abs(q[1] - b[1]) > 3) { part++; from = i - 1; break; }
+          if (hyp2(q[0] - b[0], q[2] - b[2]) < 2 * CAVERN_RAMP_R + 2 && Math.abs(q[1] - b[1]) > 3) { part++; from = i - 1; break; }
         }
         add(tube(a, b, CAVERN_RAMP_R, top - Math.max(a[1], b[1]) <= CAVERN_TRENCH_M ? top + RAMP_SLOT_M : -Infinity));
       }
@@ -344,28 +355,35 @@ export function cavernField(layout) {
   }
   // BUNNYFALL (2026-12-03, cavern shapes): the climb lines, lips and ramps near each bin, for the calm by them: each entry is a
   // segment, the calm right by it, and the distances over which the noise comes back.
-  /** @type {Array<number[][]|undefined>} */
-  const calmBins = new Array(nx * ny * nz);
+  /** @type {Array<number[]|undefined>} */
+  const calmLists = new Array(nx * ny * nz);
   const calmOf = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ k0, /** @type {number} */ r0, /** @type {number} */ r1) => {
     const x0 = cell(Math.min(a[0], b[0]) - r1, min[0], nx), x1 = cell(Math.max(a[0], b[0]) + r1, min[0], nx);
     const y0 = cell(Math.min(a[1], b[1]) - r1, min[1], ny), y1 = cell(Math.max(a[1], b[1]) + r1, min[1], ny);
     const z0 = cell(Math.min(a[2], b[2]) - r1, min[2], nz), z1 = cell(Math.max(a[2], b[2]) + r1, min[2], nz);
-    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) (calmBins[(j * nz + k) * nx + i] ??= []).push([...a, ...b, k0, r0, r1]);
+    // each entry: the segment, its calm and distances, and its box grown by r1 (a point outside it is out of reach)
+    const box = [Math.min(a[0], b[0]) - r1, Math.min(a[1], b[1]) - r1, Math.min(a[2], b[2]) - r1, Math.max(a[0], b[0]) + r1, Math.max(a[1], b[1]) + r1, Math.max(a[2], b[2]) + r1];
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) (calmLists[(j * nz + k) * nx + i] ??= []).push(...a, ...b, k0, r0, r1, ...box);
   };
   for (const s of layout.sections) for (const ch of s.chambers) {
     for (const c of ch.climbs ?? []) calmOf(c.a, c.b, CALM_K, CAVERN_CALM_M, CAVERN_CALM_M + CALM_FADE_M);
     for (const l of ch.lips ?? []) calmOf(l.a, l.b, 0, LIP_CALM_M[0], LIP_CALM_M[1]);
     for (const r of ch.ramps ?? []) for (let i = 1; i < r.length; i++) calmOf(r[i - 1], r[i], RAMP_CALM_K, RAMP_CALM_M[0], RAMP_CALM_M[1]);
   }
-  const calmAt = (/** @type {number[][]} */ list, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+  const CALM_STRIDE = 15;
+  const calmBins = calmLists.map((l) => (l ? Float64Array.from(l) : undefined));
+  const calmAt = (/** @type {Float64Array} */ e, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     let k = 1;
-    for (const [ax, ay, az, bx, by, bz, k0, r0, r1] of list) {
-      const dx = bx - ax, dy = by - ay, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz || 1e-9)));
-      const d = Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t);
-      if (d < r1) k = Math.min(k, k0 + (1 - k0) * smoothstep(r0, r1, d));
+    for (let q = 0; q < e.length; q += CALM_STRIDE) {
+      if (x < e[q + 9] || y < e[q + 10] || z < e[q + 11] || x > e[q + 12] || y > e[q + 13] || z > e[q + 14]) continue;
+      const ax = e[q], ay = e[q + 1], az = e[q + 2], dx = e[q + 3] - ax, dy = e[q + 4] - ay, dz = e[q + 5] - az, r1 = e[q + 8];
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz || 1e-9)));
+      const d = hyp3(x - ax - dx * t, y - ay - dy * t, z - az - dz * t);
+      if (d < r1) k = Math.min(k, e[q + 6] + (1 - e[q + 6]) * smoothstep(e[q + 7], r1, d));
     }
     return k;
   };
+  for (const p of prims) { const b = p.box; p.reach = Float64Array.of(b[0] - SKIP_M, b[1] - SKIP_M, b[2] - SKIP_M, b[3] + SKIP_M, b[4] + SKIP_M, b[5] + SKIP_M); }
   for (const list of bins) if (list) list.sort((a, b) => Number(!!a.rock) - Number(!!b.rock) || /** @type {number} */ (a.part) - /** @type {number} */ (b.part));
 
   const walkD = new Float64Array(WALK_MAX), walkY = new Float64Array(WALK_MAX);
@@ -383,33 +401,50 @@ export function cavernField(layout) {
       const bin = (Math.floor((y - min[1]) / BIN_M) * nz + Math.floor((z - min[2]) / BIN_M)) * nx + Math.floor((x - min[0]) / BIN_M);
       const list = bins[bin];
       if (!list) return CAVERN_FAR;
-      const n = noise(x, y, z), calm = calmBins[bin], k = calm ? calmAt(calm, x, y, z) : 1;
+      // the noise and the calm only once an open piece asks (rock pieces never do)
+      let n = -1, k = 1;
       let v = CAVERN_FAR, own = CAVERN_FAR, at = -1, cap = CAVERN_FAR, near = Infinity, legs = 0;
-      const close = () => {
-        if (at < 0) return;
-        let floor = 0;
-        if (near < Infinity) {
-          let sw = 0, sf = 0;
-          for (let q = 0; q < legs; q++) {
-            const k = 1 - (walkD[q] - near) / WALK_BLEND_M;
-            if (k > 0) { sw += k * k; sf += k * k * walkY[q]; }
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i], e = /** @type {Float64Array} */ (p.reach);
+        if (x < e[0] || y < e[1] || z < e[2] || x > e[3] || y > e[4] || z > e[5]) continue;
+        if (p.rock || p.part !== at) {
+          // close the part being read: its pieces' minimum, or its run's walls cut by the blended floor of its nearest legs
+          if (at >= 0) {
+            let part = own;
+            if (near < Infinity) {
+              let sw = 0, sf = 0;
+              for (let q = 0; q < legs; q++) {
+                const w = 1 - (walkD[q] - near) / WALK_BLEND_M;
+                if (w > 0) { sw += w * w; sf += w * w * walkY[q]; }
+              }
+              part = Math.max(cap, sf / sw - y);
+            }
+            v = smin(v, part);
+            at = -1;
           }
-          floor = sf / sw;
+          if (p.rock) { v = Math.max(v, /** @type {any} */ (p.d)(x, y, z, 0, 1)); continue; }
+          own = CAVERN_FAR; cap = CAVERN_FAR; near = Infinity; legs = 0; at = /** @type {number} */ (p.part);
         }
-        v = smin(v, near < Infinity ? Math.max(cap, floor - y) : own);
-        at = -1;
-      };
-      for (const p of list) {
-        if (p.rock) { close(); v = Math.max(v, /** @type {any} */ (p.d)(x, y, z, n, k)); continue; }
-        if (p.part !== at) { close(); own = CAVERN_FAR; cap = CAVERN_FAR; near = Infinity; legs = 0; at = /** @type {number} */ (p.part); }
+        if (n < 0) { n = noise(x, y, z); const calm = calmBins[bin]; if (calm) k = calmAt(calm, x, y, z); }
         if (p.cap) {
           cap = Math.min(cap, p.cap(x, y, z, n, k));
-          const [hd, fy] = /** @type {any} */ (p.walk)(x, z);
-          if (legs < WALK_MAX) { walkD[legs] = hd; walkY[legs] = fy; legs++; }
+          const hd = /** @type {any} */ (p.walk)(x, z);
+          if (legs < WALK_MAX) { walkD[legs] = hd; walkY[legs] = walkFy; legs++; }
           if (hd < near) near = hd;
         } else own = Math.min(own, /** @type {any} */ (p.d)(x, y, z, n, k));
       }
-      close();
+      if (at >= 0) {
+        let part = own;
+        if (near < Infinity) {
+          let sw = 0, sf = 0;
+          for (let q = 0; q < legs; q++) {
+            const w = 1 - (walkD[q] - near) / WALK_BLEND_M;
+            if (w > 0) { sw += w * w; sf += w * w * walkY[q]; }
+          }
+          part = Math.max(cap, sf / sw - y);
+        }
+        v = smin(v, part);
+      }
       return v;
     },
   };

@@ -158,7 +158,7 @@ The owner handed over the how; approach 1 is the call.
 ### Size and cost
 
 - About 120-200 m from the mouth to the den; zones fall further, and sinkholes and shafts make the drop visible.
-- **At most about 250k triangles per mine** and a build under about 2 s on a mid-low PC; roughness gives way before the
+- **At most 300k triangles per mine** (the owner's call, 2026-12-03: 300k are fine) and a build under about 2 s on a mid-low PC; roughness gives way before the
   budget does.
 - **Torches scale with hall size**: today's 3 m torch lights a bubble room but is lost in a 40 m hall (seen in
   the browser check). Bigger halls get more torches along their walkable route. This is a builder call, written here

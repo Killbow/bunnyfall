@@ -93,24 +93,35 @@ export function unpackColliders({ box, noNavTop }) {
   return out;
 }
 
-function clipRangeY(a, b, c, x0, x1, z0, z1) {
-  let poly = [a, b, c];
-  const clip = (inside, cut) => {
-    const out = [];
-    for (let i = 0; i < poly.length; i++) {
-      const p = poly[i], q = poly[(i + 1) % poly.length];
-      const pin = inside(p), qin = inside(q);
-      if (pin) out.push(p);
-      if (pin !== qin) out.push(cut(p, q));
+// BUNNYFALL (2026-12-03, cavern shapes): the triangle clipped to the cell in two fixed buffers (a polygon cut by four
+// lines has at most 7 corners) instead of new arrays and closures per cut - the same sums in the same order, so the same
+// ranges, without the garbage a big cavern's 800k box cuts made.
+const CLIP_A = new Float64Array(8 * 3), CLIP_B = new Float64Array(8 * 3);
+
+// Keeps the side of the line `axis` (0 x, 2 z) = `at` that `keepHi` says (>= at when true, <= at when false).
+function clipBy(src, n, dst, axis, at, keepHi) {
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const p = i * 3, q = ((i + 1) % n) * 3;
+    const pin = keepHi ? src[p + axis] >= at : src[p + axis] <= at, qin = keepHi ? src[q + axis] >= at : src[q + axis] <= at;
+    if (pin) { dst[m * 3] = src[p]; dst[m * 3 + 1] = src[p + 1]; dst[m * 3 + 2] = src[p + 2]; m++; }
+    if (pin !== qin) {
+      const t = (at - src[p + axis]) / (src[q + axis] - src[p + axis]);
+      dst[m * 3] = src[p] + (src[q] - src[p]) * t; dst[m * 3 + 1] = src[p + 1] + (src[q + 1] - src[p + 1]) * t; dst[m * 3 + 2] = src[p + 2] + (src[q + 2] - src[p + 2]) * t;
+      m++;
     }
-    poly = out;
-  };
-  const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-  clip((p) => p[0] >= x0, (p, q) => lerp(p, q, (x0 - p[0]) / (q[0] - p[0]))); if (!poly.length) return null;
-  clip((p) => p[0] <= x1, (p, q) => lerp(p, q, (x1 - p[0]) / (q[0] - p[0]))); if (!poly.length) return null;
-  clip((p) => p[2] >= z0, (p, q) => lerp(p, q, (z0 - p[2]) / (q[2] - p[2]))); if (!poly.length) return null;
-  clip((p) => p[2] <= z1, (p, q) => lerp(p, q, (z1 - p[2]) / (q[2] - p[2]))); if (!poly.length) return null;
+  }
+  return m;
+}
+
+function clipRangeY(a, b, c, x0, x1, z0, z1) {
+  const A = CLIP_A, B = CLIP_B;
+  A[0] = a[0]; A[1] = a[1]; A[2] = a[2]; A[3] = b[0]; A[4] = b[1]; A[5] = b[2]; A[6] = c[0]; A[7] = c[1]; A[8] = c[2];
+  let n = clipBy(A, 3, B, 0, x0, true); if (!n) return null;
+  n = clipBy(B, n, A, 0, x1, false); if (!n) return null;
+  n = clipBy(A, n, B, 2, z0, true); if (!n) return null;
+  n = clipBy(B, n, A, 2, z1, false); if (!n) return null;
   let lo = Infinity, hi = -Infinity;
-  for (const p of poly) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+  for (let i = 0; i < n; i++) { const y = A[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
   return [lo, hi];
 }
