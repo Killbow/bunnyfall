@@ -14,6 +14,7 @@ files:
   - src/trade/counter/counterRoom.js
   - src/ui/counterWindow.js
   - src/ui/counterShell.js
+  - src/ui/counterClerkWindow.js
   - src/mods/contentOff.js
 routes:
   - /v1/counter/shift

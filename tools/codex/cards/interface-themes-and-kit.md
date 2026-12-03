@@ -11,6 +11,7 @@ files:
   - src/ui/theme/themeManager.js
   - src/ui/theme/themePicker.js
   - src/ui/kit/kit.js
+  - src/ui/kit/kitCss.js
   - src/ui/kit/roles.js
   - src/ui/kit/layers.js
   - src/ui/kit/layerStack.js
