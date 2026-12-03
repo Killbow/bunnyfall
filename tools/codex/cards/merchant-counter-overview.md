@@ -25,13 +25,15 @@ related:
   - living-world-ii-patrons-and-player-traders
   - market-vendors-and-professions
 invariants:
-  - "A shift (`counter_shifts`) serves `COUNTER_CUSTOMERS` (`6`) customers within `COUNTER_SHIFT_MAX_S` (`3600`); budgets, patience, mood, cap, `readPick` and the 128-bit shift secret never leave the service, and `counterView` is the only client view of a customer."
-  - "Each sale settles in one D1 batch with its guards re-checked inside it; gold lands in the listing's `market_gold`, logged under faucet kind `counter`, and the ledger (`players.counter_ledger`) earns the five League titles."
+  - "A shift (`counter_shifts`) serves `COUNTER_CUSTOMERS` (`6`) customers within `COUNTER_SHIFT_MAX_S` (`3600`); each customer is drawn (`dealCustomer`, sfc32 over 128 bits) from 16 fresh random bytes at `next`, never kept or sent; budgets, patience, mood, cap and `readPick` never leave the service, and `counterView` is the only client view of a customer."
+  - "Each sale settles in one D1 batch with its guards re-checked inside it; gold lands in the listing's `market_gold`, logged under faucet kind `counter`, and the ledger (`players.counter_ledger`, shown in the view as `ledger` beside `counterNextTitle`) earns the five League titles. League members (faction `2004`) earn `COUNTER_MEMBER_REP_SHARE` (half) again the reputation, rounded up."
   - "`COUNTER_DAY_GOLD` (`50,000`) counter gold per account per UTC day, checked per sale, separate from `PATRON_SELLER_DAY_GOLD`."
   - "Patron hours (`patron_hour`) are advanced on the trader during a shift so reopening never back-pays."
 traps:
   - "`next` waits `COUNTER_NEXT_MIN_S` (`15`) s after the last walk-in, and reopening keeps that gap."
   - "A shift shows only at its own trader: the view carries the public `vendor`; `counterHost.read()` is called only on entering the owned home."
+  - "Switched off (`counterRuns()`) or offline, `counterRoom` reads no shelf and sends nothing; `read` with no `counter_shifts` row answers before fetching the save."
+  - "Esc (or Tab) only dismisses the haggle window; only the Close-the-shop button sends `op: 'close'`. A lost ask is retried at its own % (`retryPct`)."
 dfu: []
 tags:
   - counter

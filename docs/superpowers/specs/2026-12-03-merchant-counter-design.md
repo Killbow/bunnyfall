@@ -188,6 +188,7 @@ Art: procedural or vendored, left to the builder, following the other Bunnyfall 
 - **A** — Counter shift at the home trader: law, host, HUD, service route and migration, caps, faucet kind, League
   reputation and ledger, titles (auras can ship in A or B). Switch `merchantCounter`.
 - **B** — Shop level, upgrades, flex furniture, auras.
+  Moved here from Phase A: the streak end bonus on close (Design 7), and the per-hour offer bound / reopen cooldown (Design 9).
 - **C** — Market stalls.
 
 Each phase gets a changelog line, a codex card (`merchant-counter-*`), and `npm run check`.
