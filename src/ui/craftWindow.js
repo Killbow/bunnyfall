@@ -47,97 +47,82 @@ const _cw = { station: null, form: null, focusAsk: null, cwAsk: null, look: null
 export function resetCraftWindow() { Object.assign(_cw, { station: null, tab: 'craft', family: null, pick: null, variant: null, picks: {}, act: null, busy: false, word: null, count: 1, query: '' }); }
 
 const STYLE_ID = 'bf-craft-window-style';
+// The window's own build. Its buttons, tabs, rows, fields and cards wear the kit's roles (see dress below), so the theme
+// the player wears paints them and each kind has one size. Only the minigame drawings keep tones of their own.
 const CSS = `
-.cw { display: flex; flex-direction: column; gap: 12px; color: var(--ui-text); font-size: 14px; }
+.cw { display: flex; flex-direction: column; gap: 12px; color: var(--ui-text); font-size: var(--ui-fs-md); }
 .cw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cw-title { font-size: 18px; font-weight: 600; color: #f0d58a; }
-.cw-sub { color: #b8b09a; font-size: 13px; }
-.cw-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.cw-tab, .cw-btn, .cw-chip { background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid); color: var(--ui-text); padding: 6px 14px; font: inherit; cursor: pointer; }
-.cw-tab:hover, .cw-btn:hover:not([disabled]), .cw-chip:hover { border-color: #d9b45a; }
-.cw-tab.cw-on, .cw-chip.cw-on { border-color: #d9b45a; background: rgba(217,180,90,0.16); color: #f0d58a; }
-.cw-btn[disabled] { opacity: 0.45; cursor: default; }
-.cw-primary { border-color: #d9b45a; background: rgba(217,180,90,0.18); font-weight: 600; }
-.cw-chip { padding: 3px 10px; font-size: 13px; }
-.cw-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.cw-title { font-family: var(--ui-font-title); font-size: var(--ui-fs-lg); color: var(--ui-title); }
+.cw-sub { color: var(--ui-text-dim); font-size: var(--ui-fs-sm); }
+.cw-tabs, .cw-chips, .cw-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.cw-actions { gap: 8px; }
+.cw-chip.cw-on { border-color: var(--ui-accent); color: var(--ui-mark); }
+.cw-chip.cw-asked { border-color: var(--ui-warn); }
+.cw-btn[disabled] { cursor: default; }
 .cw-body { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .cw-body > .cw-list { flex: 1 1 200px; min-width: 0; }
 .cw-body > .cw-card { flex: 999 1 460px; min-width: 0; }
 .cw-list { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
-.cw-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: rgba(10,12,17,0.45); border: 2px solid #3d3a30; color: var(--ui-text); padding: 8px 12px; font: inherit; cursor: pointer; }
-.cw-row:hover { border-color: var(--ui-edge-mid); }
-.cw-row.cw-on { border-color: #d9b45a; }
+.cw-row { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 12px; font: inherit;
+  border: 2px solid var(--ui-line-soft); cursor: pointer; }
+.cw-row.cw-on { border-color: var(--ui-accent); }
 .cw-row b { font-weight: 600; }
-.cw-state { font-size: 12.5px; color: #b8b09a; }
-.cw-ready .cw-state { color: #9cc98a; }
-.cw-missing .cw-state { color: #e0b050; }
+.cw-state { font-size: var(--ui-fs-sm); color: var(--ui-text-dim); }
+.cw-ready .cw-state { color: var(--ui-ok); }
+.cw-missing .cw-state { color: var(--ui-warn); }
 .cw-locked { opacity: 0.6; }
-.cw-card { background: rgba(10,12,17,0.6); border: 2px solid var(--ui-edge-mid); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.cw-card h3 { margin: 0; font-size: 17px; color: #f0d58a; }
-.cw-label { font-size: 12.5px; color: #b8b09a; text-transform: uppercase; letter-spacing: 0.06em; }
+.cw-card { gap: 10px; }
+.cw-card h3 { margin: 0; font-size: var(--ui-fs-lg); color: var(--ui-title); }
 .cw-inputs { display: flex; flex-direction: column; gap: 4px; }
 .cw-input { display: flex; justify-content: space-between; gap: 10px; }
-.cw-input .cw-have { color: #9cc98a; }
-.cw-input.cw-short .cw-have { color: #e0b050; }
-.cw-odds { display: flex; height: 16px; border: 1px solid var(--ui-edge-mid); }
+.cw-input .cw-have { color: var(--ui-ok); }
+.cw-input.cw-short .cw-have { color: var(--ui-warn); }
+.cw-odds { display: flex; height: 16px; border: 1px solid var(--ui-line); }
 .cw-odds span { display: block; height: 100%; }
-.cw-odds-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: #b8b09a; }
-.cw-q0 { background: #6b5d4a; } .cw-q1 { background: #8a8a80; } .cw-q2 { background: #6aa0c8; } .cw-q3 { background: #9b7ad0; } .cw-q4 { background: #e0b050; }
+.cw-odds-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--ui-fs-sm); color: var(--ui-text-dim); }
+.cw-q0 { background: var(--ui-rarity-common); } .cw-q1 { background: var(--ui-rarity-magic); } .cw-q2 { background: var(--ui-rarity-rare); }
+.cw-q3 { background: var(--ui-rarity-artifact); } .cw-q4 { background: var(--ui-rarity-legendary); }
 .cw-sw { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
-.cw-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cw-help-btn { margin-bottom: 8px; }
 .cw-help { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.cw-help .cw-help-p { font-size: 14px; color: #d8d0bc; margin: 0 0 4px; }
-.cw-word { padding: 8px 12px; border-left: 3px solid #d9b45a; background: rgba(217,180,90,0.08); }
-.cw-note { color: #b8b09a; font-size: 13px; margin: 0; }
-.cw-stats { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 8px; }
-.cw-stats th { text-align: left; color: #d9b45a; font-weight: 600; border-bottom: 1px solid #6b5228; padding: 3px 6px; }
-.cw-stats td { padding: 3px 6px; border-bottom: 1px solid rgba(107,82,40,.35); color: var(--ui-text); }
-.cw-card.cw-ws { display: flex; flex-flow: row wrap; align-items: flex-start; gap: 12px 16px; background: #1c150e; border: 2px solid #6b5228; box-shadow: inset 0 0 0 1px #2a1f14; }
-.cw-ws-piece { flex: 3 1 460px; min-width: 0; overflow-wrap: break-word; display: flex; flex-direction: column; gap: 8px; background: #e6d6b0; color: #2b2116; border: 2px solid #8a6a32; box-shadow: inset 0 0 0 3px #e6d6b0, inset 0 0 0 4px #a8844a; padding: 14px 16px; min-width: 0; }
-.cw-ws-piece h3 { color: #6a4e26; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; }
-.cw-ws-piece .cw-make { color: #2b2116; font-size: 1.2em; line-height: 1.2; }
+.cw-help .cw-help-p { font-size: var(--ui-fs-md); color: var(--ui-text); margin: 0 0 4px; }
+.cw-word { padding: 8px 12px; border-left: 3px solid var(--ui-accent); background: var(--ui-surface-selected); }
+.cw-note { margin: 0; }
+.cw-stats { width: 100%; border-collapse: collapse; font-size: var(--ui-fs-sm); margin: 4px 0 8px; }
+.cw-stats th { text-align: left; color: var(--ui-heading); font-weight: 600; border-bottom: 1px solid var(--ui-line); padding: 3px 6px; }
+.cw-stats td { padding: 3px 6px; border-bottom: 1px solid var(--ui-line-soft); color: var(--ui-text); }
+.cw-card.cw-ws { flex-flow: row wrap; align-items: flex-start; gap: 12px 16px; }
+.cw-ws-piece { flex: 3 1 460px; min-width: 0; overflow-wrap: break-word; display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+.cw-ws-piece .cw-make { font-size: 1.2em; line-height: 1.2; }
 .cw-ws-piece .cw-stats { display: block; overflow-x: auto; }
 .cw-stats th, .cw-stats td { white-space: nowrap; }
 .cw-stats td:last-child { white-space: normal; min-width: 90px; }   /* a narrow book scrolls the table, never breaks a word in it */
-.cw-effects { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .cw-effect > * { overflow-wrap: normal; }
-.cw-ws-piece .cw-note, .cw-ws-piece .cw-label { color: #4a3a26; }
-.cw-ws-piece .cw-stats th { color: #6a4e26; border-bottom-color: #a8844a; }
-.cw-ws-piece .cw-stats td { color: #2b2116; border-bottom-color: rgba(168,132,74,.4); }
-.cw-ws-piece .cw-look { background: rgba(60,40,20,.1); border-color: #a8844a; color: #4a3a26; }
-.cw-ws-piece .cw-look.cw-on { border-color: #6a4e26; background: rgba(106,78,38,.18); color: #2b2116; }
-.cw-ws-piece .cw-act { background: #1c150e; padding: 8px; border: 1px solid #6b5228; color: var(--ui-text); }
 .cw-ws-mats { flex: 2 1 220px; overflow-wrap: break-word; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.cw-ws-title { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #d9b45a; border-bottom: 1px solid #6b5228; padding-bottom: 3px; }
-.cw-ws-sum { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; border-top: 2px solid #6b5228; padding-top: 10px; background: rgba(0,0,0,.25); padding: 10px 12px; }
+.cw-ws-sum { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; border-top: 2px solid var(--ui-line); padding: 10px 12px; }
 .cw-ws-sum .cw-actions { justify-content: flex-end; }
 .cw, .cw *, .cw-focus, .cw-focus *, .pv, .pv * { font-family: inherit; }
-.cw-ws-piece, .cw-ws-piece *, .pv-parch, .pv-parch * { text-shadow: none !important; }
-.cw-ws-piece .cw-make { font-weight: 700; letter-spacing: 0; }
 .cw-ws-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .cw-ws-head > div:last-child { flex: 1 1 140px; min-width: 0; }
-.cw-ws-pic { width: 96px; height: 96px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid #a8844a; background: rgba(60,40,20,.12); }
+.cw-ws-pic { width: 96px; height: 96px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ui-line); }
 .cw-ws-pic img { max-width: 88px; max-height: 88px; image-rendering: pixelated; }
-.cw-cwask { border: 2px solid #c0503a; background: rgba(60,20,10,.35); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.cw-cwask p { margin: 0; font-size: 14px; line-height: 1.4; }
-.cw-effects { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 2px 0 6px; }
-.cw-effect { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; border-bottom: 1px dotted #a8844a; padding: 2px 0; }
-.cw-effect.cw-good b { color: #2f6a2a; }
-.cw-effect.cw-bad b { color: #8a2a1a; }
+.cw-cwask { border: 2px solid var(--ui-danger); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.cw-cwask p { margin: 0; font-size: var(--ui-fs-md); line-height: 1.4; }
+.cw-effects { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 14px; margin: 2px 0 6px; }
+.cw-effect { display: flex; justify-content: space-between; gap: 8px; font-size: var(--ui-fs-sm); border-bottom: 1px dotted var(--ui-line); padding: 2px 0; }
+.cw-effect.cw-good b { color: var(--ui-ok); }
+.cw-effect.cw-bad b { color: var(--ui-danger); }
 .cw-looks { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
-.cw-look { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; min-height: 84px; padding: 4px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: #b8b09a; cursor: pointer; transition: border-color .15s, transform .15s; }
+.cw-look { min-width: 64px; min-height: 84px; padding: 4px; gap: 2px; border: 2px solid var(--ui-line-soft); font-size: 11px; }
 .cw-look img { max-width: 72px; max-height: 72px; image-rendering: pixelated; }
-.cw-look:hover { border-color: #b08a3e; transform: translateY(-1px); }
-.cw-look.cw-on { border: 2px solid #d9b45a; color: #f0d58a; background: rgba(217,180,90,.12); }
-.cw-make { color: #f0d58a; font-size: 17px; font-weight: 700; margin: 2px 0 4px; }
-.cw-empty { color: #b8b09a; padding: 12px 0; }
-.cw-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(10,12,17,0.45); border: 2px solid #3d3a30; padding: 8px 12px; flex-wrap: wrap; }
+.cw-look.cw-on { border-color: var(--ui-accent); }
+.cw-make { color: var(--ui-title); font-size: var(--ui-fs-lg); font-weight: 700; margin: 2px 0 4px; }
+.cw-empty { color: var(--ui-text-dim); padding: 12px 0; }
+.cw-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 2px solid var(--ui-line-soft); padding: 8px 12px; flex-wrap: wrap; }
 .cw-line-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cw-search { background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid); color: var(--ui-text); padding: 6px 10px; font: inherit; min-width: 180px; }
+.cw-search { width: auto; min-width: 180px; }
 .cw-foot { display: flex; justify-content: flex-end; }
-.cw-link { background: none; border: 0; color: #b8b09a; text-decoration: underline; cursor: pointer; font: inherit; font-size: 12.5px; }
-.cw-act { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid #d9b45a; background: rgba(10,12,17,0.7); color: var(--ui-text); }
+.cw-act { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid var(--ui-accent); background: var(--ui-surface-sunk); color: var(--ui-text); }
 .cw-act-head { font-weight: 600; }
 .cw-act-row { display: flex; gap: 8px; }
 .cw-meter { position: relative; height: 26px; border: 2px solid var(--ui-edge-mid); background: linear-gradient(90deg, #2a1a10, #c0501c, #f0d070); }
@@ -206,9 +191,17 @@ export function ensureStyle() {
   s.textContent = CSS;
   doc.head.append(s);
 }
+// Each of the window's own classes wears the kit role of its kind, so every theme paints it and sizes it the same.
+const ROLE = Object.freeze({
+  'cw-tab': 'ui-tab', 'cw-btn': 'ui-btn', 'cw-primary': 'ui-btn--primary', 'cw-chip': 'ui-btn ui-btn--quiet', 'cw-link': 'ui-btn ui-btn--quiet',
+  'cw-row': 'ui-row', 'cw-look': 'ui-tile', 'cw-search': 'ui-input', 'cw-card': 'ui-panel', 'cw-ws-piece': 'ui-well', 'cw-note': 'ui-note',
+  'cw-label': 'ui-heading', 'cw-ws-title': 'ui-heading', 'cw-on': 'on',
+});
+export const dress = (cls, tag = 'div') => [...new Set(String(cls).split(/\s+/).filter(Boolean)
+  .flatMap((c) => [c, ...(ROLE[c] ?? '').split(' ')]).concat(tag === 'select' ? ['ui-select'] : []).filter(Boolean))].join(' ');
 const h = (tag, cls = null, text = null) => {
   const e = globalThis.document.createElement(tag);
-  if (cls) e.className = cls;
+  if (cls) e.className = dress(cls, tag);
   if (text != null) e.textContent = String(text);
   return e;
 };

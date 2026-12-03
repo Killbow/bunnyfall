@@ -54,6 +54,7 @@ ${Z_CSS}
   font-family: var(--ui-font-title); font-size: var(--ui-fs-md); line-height: 1; color: var(--ui-btn-text);
   text-transform: var(--ui-title-case); letter-spacing: var(--ui-title-track); cursor: pointer; user-select: none;
   white-space: nowrap; }
+a.ui-btn { text-decoration: none; }
 .ui-btn.ui-btn--primary { color: var(--ui-btn-primary-text); }
 .ui-btn.ui-btn--danger { color: var(--ui-btn-danger-text); }
 .ui-btn.ui-btn--quiet { min-height: calc(var(--ui-control) - 8px); padding: 0 10px; font-size: var(--ui-fs-sm); }

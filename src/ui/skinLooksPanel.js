@@ -4,23 +4,28 @@ import { currentSkinLooks } from '../characters/skinLooks.js';
 import { approvedSkins, refreshSkins } from '../characters/customSkins.js';
 import { SKIN_SITUATIONS } from '../net/skinLaw.js';
 import { accountRefusalText } from '../net/accountClient.js';
-import { selfSiteUrl } from '../net/selfHost.js';
 import { t } from './textManager.js';
-import { skinWindowStyle } from './skinsMenu.js';
+import { skinWindowStyle, skinWindowFrame } from './skinsMenu.js';
 
 const STYLE_ID = 'bf-skinlooks-style';
 const WIN_ID = 'bf-skinlooks-win';
 /** Closes the open Looks window, if any. @type {(() => void)|null} */
 let _shut = null;
+// Build only: the rows, selects and buttons wear the kit's role classes, so the theme paints them.
 const CSS = `
-.bf-looks { color: var(--ui-text); font: 14px/1.45 system-ui, sans-serif; }
-.bf-looks h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #d9b45a; }
-.bf-looks .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 6px 0; }
-.bf-looks .dim { color: #9a9482; } .bf-looks .bad { color: #d4614f; } .bf-looks .ok { color: #6fae6a; }
+.bf-looks .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.bf-looks .row .ui-input { width: auto; min-width: min(12em, 100%); }
 .bf-looks .grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.bf-looks button, .bf-looks select { font: inherit; color: var(--ui-text); background: #0a0d11; border: 2px solid #5a5444; padding: 5px 10px; }
-.bf-looks button { cursor: pointer; } .bf-looks button:hover { border-color: #d9b45a; } .bf-looks button.worn { border-color: #d9b45a; }
 `;
+// A line of words in the kit's note role: kind is ok, danger, or none for dim.
+const NOTE_KIND = { dim: null, bad: 'danger', ok: 'ok' };
+/** @param {any} e @param {'dim'|'bad'|'ok'} kind */
+function asNote(e, kind) {
+  e.className = 'ui-note';
+  const k = NOTE_KIND[kind];
+  if (k) e.setAttribute?.('data-kind', k); else e.removeAttribute?.('data-kind');
+  return e;
+}
 
 /** @param {string} why @returns {string} */
 export function reasonLabel(why) {
@@ -99,14 +104,10 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
   const open = doc.getElementById(WIN_ID);
   if (open) { open.focus?.(); return open; }
   const el = (/** @type {string} */ tag, /** @type {string} */ text = '', /** @type {string} */ cls = '') => { const e = doc.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-  const win = el('div', '', 'bf-skinwin');
+  const { win, body: frameBody, close } = skinWindowFrame(doc, t('skins.looks.title', 'Looks'));
   win.id = WIN_ID; win.tabIndex = -1;
-  const card = el('div');
-  const body = el('div', '', 'bf-looks');
-  const foot = el('div', '', 'foot');
-  const up = /** @type {HTMLAnchorElement} */ (el('a', t('skins.looks.manage', 'Upload or manage skins')));
-  up.href = selfSiteUrl('skins.html'); up.target = '_blank'; up.rel = 'noopener';
-  const close = /** @type {HTMLButtonElement} */ (el('button', t('skins.menu.close', 'Close'))); close.type = 'button';
+  const body = el('div', '', 'bf-looks ui-stack');
+  frameBody.append(body);
   const view = doc.defaultView;
   // Escape closes this window only: heard first on the window, it goes no further (the pack checks skinLooksOpen).
   const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.key !== 'Escape') return; e.stopPropagation(); e.preventDefault(); shut(); };
@@ -115,21 +116,18 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
   _shut = shut;
   close.onclick = shut;
   win.addEventListener('click', (e) => { if (e.target === win) shut(); });
-  foot.append(up, close);
-  card.append(el('h2', t('skins.looks.title', 'Looks')), body, foot);
-  win.append(card);
   doc.body.append(win);
 
   if (!looks) {
-    body.append(el('div', t('skins.panel.signIn', 'Sign in to the game first, then come back.'), 'bad'));
+    body.append(asNote(el('div', t('skins.panel.signIn', 'Sign in to the game first, then come back.')), 'bad'));
     return win;
   }
   const live = looks;
-  const msg = el('div', '', 'dim');
+  const msg = asNote(el('div'), 'dim');
 
   /** @param {string|null} value @param {string} noneText */
   function select(value, noneText) {
-    const sel = /** @type {HTMLSelectElement} */ (el('select'));
+    const sel = /** @type {HTMLSelectElement} */ (el('select', '', 'ui-input ui-select'));
     const none = /** @type {HTMLOptionElement} */ (el('option', noneText)); none.value = '';
     sel.append(none);
     for (const k of approvedSkins()) { const o = /** @type {HTMLOptionElement} */ (el('option', k.name)); o.value = k.id; sel.append(o); }
@@ -150,20 +148,20 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     if (!nowRow) return;
     const st = live.state();
     const skinName = approvedSkins().find((k) => k.id === st.id)?.name ?? reasonLabel('usual');
-    nowRow.replaceChildren(el('b', `${t('skins.looks.now', 'Now')}: ${skinName}`), el('span', reasonLabel(st.why), 'dim'));
+    nowRow.replaceChildren(el('b', `${t('skins.looks.now', 'Now')}: ${skinName}`), asNote(el('span', reasonLabel(st.why)), 'dim'));
   }
 
   async function save() {
-    msg.className = 'dim'; msg.textContent = '';
+    asNote(msg, 'dim'); msg.textContent = '';
     const r = /** @type {any} */ (await queue.push(pruneLooks(work, known())));
     if (!r?.ok) {
       const st = live.state();
       work = pruneLooks({ defaultSkin: st.defaultSkin, rules: st.rules }, known());
       draw();
-      msg.className = 'bad'; msg.textContent = accountRefusalText(r?.error ?? 'server');
+      asNote(msg, 'bad'); msg.textContent = accountRefusalText(r?.error ?? 'server');
       return;
     }
-    msg.className = 'ok'; msg.textContent = t('skins.looks.saved', 'Saved.');
+    asNote(msg, 'ok'); msg.textContent = t('skins.looks.saved', 'Saved.');
     drawNow();
   }
 
@@ -175,17 +173,17 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     body.append(nowRow);
     drawNow();
     if (st.why === 'hand') {
-      const f = /** @type {HTMLButtonElement} */ (el('button', t('skins.looks.follow', 'Follow my rules again'))); f.type = 'button';
+      const f = /** @type {HTMLButtonElement} */ (el('button', t('skins.looks.follow', 'Follow my rules again'), 'ui-btn')); f.type = 'button';
       f.onclick = () => { live.followRules(); draw(); };
       body.append(f);
     }
-    body.append(el('h3', t('skins.looks.defaultHead', 'This character')));
+    body.append(el('h3', t('skins.looks.defaultHead', 'This character'), 'ui-heading'));
     const drow = el('div', '', 'row');
     const dsel = select(work.defaultSkin, reasonLabel('usual'));
     dsel.onchange = () => { work.defaultSkin = dsel.value || null; void save(); };
     drow.append(el('span', reasonLabel('default')), dsel);
     body.append(drow);
-    body.append(el('h3', t('skins.looks.rulesHead', 'By situation')));
+    body.append(el('h3', t('skins.looks.rulesHead', 'By situation'), 'ui-heading'));
     for (const sit of SKIN_SITUATIONS) {
       const row = el('div', '', 'row');
       const sel = select(work.rules[sit] ?? null, t('skins.looks.none', 'None'));
@@ -196,10 +194,10 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
       row.append(el('span', reasonLabel(sit)), sel);
       body.append(row);
     }
-    body.append(el('h3', t('skins.looks.handHead', 'Pick by hand')));
+    body.append(el('h3', t('skins.looks.handHead', 'Pick by hand'), 'ui-heading'));
     const grid = el('div', '', 'grid');
     const mk = (/** @type {string|null} */ id, /** @type {string} */ name) => {
-      const b = /** @type {HTMLButtonElement} */ (el('button', name, st.id === id ? 'worn' : '')); b.type = 'button';
+      const b = /** @type {HTMLButtonElement} */ (el('button', name, st.id === id ? 'ui-btn ui-btn--primary' : 'ui-btn')); b.type = 'button';
       b.onclick = () => { live.pickByHand(id); draw(); };
       grid.append(b);
     };
@@ -207,8 +205,8 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     for (const k of approvedSkins()) mk(k.id, k.name);
     msg.textContent = keep;
     body.append(grid, msg);
-    if (guest) body.append(el('div', accountRefusalText('skin-need-account'), 'bad'));
-    else if (settled && !approvedSkins().length) body.append(el('div', t('skins.panel.noApproved', 'You have no approved skins yet. Upload one on the skins page and wait for staff.'), 'dim'));
+    if (guest) body.append(asNote(el('div', accountRefusalText('skin-need-account')), 'bad'));
+    else if (settled && !approvedSkins().length) body.append(asNote(el('div', t('skins.panel.noApproved', 'You have no approved skins yet. Upload one on the skins page and wait for staff.')), 'dim'));
   }
 
   draw();

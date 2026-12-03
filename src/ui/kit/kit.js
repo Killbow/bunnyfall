@@ -90,7 +90,8 @@ export function uiWindow({ title = '', sub = null, body = null, foot = null, siz
 
 /**
  * Builds a window and stands it over the game. Closing it (the close button, Escape, the controller's back, or
- * close()) removes it, gives focus back and calls onClose once.
+ * close()) removes it, gives focus back and calls onClose once. It takes uiWindow's options as well as its own.
+ * @param {Record<string, any>} [opts]
  */
 export function openWindow({ modal = false, outside = false, onClose = null, motion = 'pop', focus = null, rung, host = null, doc = null, ...win } = {}) {
   const d = doc ?? globalThis.document;

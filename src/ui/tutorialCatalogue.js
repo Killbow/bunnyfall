@@ -109,6 +109,7 @@ export const ALL_TUTORIALS = Object.freeze([
       return [
         t('tutorials.interface.colors', 'Item rarity, health, Magicka, fatigue, and warning colors mean the same thing in every theme.'),
         t('tutorials.interface.escape', 'Escape, or the back button on a controller, closes the window on top.'),
+        t('tutorials.interface.layout', 'Buttons and panels stand in the same place in every theme. Under Overhauls, Inventory layout sets your pack centered or side by side, whatever theme you wear.'),
       ];
     },
   }),

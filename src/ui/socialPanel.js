@@ -357,7 +357,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
   left: calc((100vw - var(--dfguild-w)) / 2); width: var(--dfguild-w);
   top: calc((100vh - min(740px, calc(100vh - 56px))) / 2); top: calc((100dvh - min(740px, calc(100dvh - 56px))) / 2);
   height: min(740px, calc(100vh - 56px)); height: min(740px, calc(100dvh - 56px)); max-height: none;
-  background: rgba(14, 16, 19, .97); border-color: #4a3b26; box-shadow: 0 12px 48px rgba(0, 0, 0, .6); }
+  box-shadow: 0 12px 48px var(--ui-shadow); }
 /* AUDIT GUILD-WINDOW W7: BESIDE THE CHAT where the screen holds the chat and a window 760 wide - the chat stays read and
    typed into while the company is run (AUDIT SOC C13's law, the panel's own); a chat dragged too wide for both leaves the
    window 760 wide over its edge. */
@@ -376,7 +376,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial-back:hover, .dfsocial-back:focus-visible { color: var(--bone, var(--ui-text)); border-color: var(--brass, var(--ui-accent)); outline: none; }
 .dfsocial[data-mode="guild"] .dfsocial-back { display: block; }
 .dfsocial.touch .dfsocial-back { min-height: 44px; padding: 4px 12px; }   /* AUDIT SOC C8's finger, as Close has it */
-.dfguild-backbadge { margin-left: 6px; background: #c8503c; color: #f6efe2; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.dfguild-backbadge { margin-left: 6px; background: var(--ui-danger); color: var(--ui-on-accent); border-radius: 8px; padding: 0 6px; font-size: 11px; }
 .dfguild-backbadge:empty { display: none; }
 .dfsocial[data-mode="guild"] .dfsocial-head { padding: 8px 12px; }
 .dfsocial[data-mode="guild"] .dfsocial-title { font-size: 15px; color: var(--brass, var(--ui-accent)); }
@@ -385,17 +385,17 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial[data-mode="guild"] .dfsocial-guildhead { gap: 16px; padding: 12px 18px; background: linear-gradient(color-mix(in srgb, var(--ui-accent) 8%, transparent), color-mix(in srgb, var(--ui-accent) 0%, transparent)); }
 .dfsocial[data-mode="guild"] .dfsocial-guildhead .dfsocial-subject { font-size: 22px; letter-spacing: .03em; }
 .dfguild-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.dfguild-stat { flex: none; min-width: 84px; padding: 5px 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--iron, var(--ui-line)); border-radius: 4px; }
+.dfguild-stat { flex: none; min-width: 84px; padding: 5px 10px; background: var(--ui-surface-sunk); border: 1px solid var(--iron, var(--ui-line)); border-radius: 4px; }
 .dfguild-statlabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
 .dfguild-statvalue { font-size: 15px; color: var(--bone, var(--ui-text)); overflow-wrap: anywhere; }
-.dfguild-statsub { font-size: 11px; color: ${PARTY_GREEN_CSS}; }
+.dfguild-statsub { font-size: 11px; color: var(--ui-ok); }
 /* the pages beside the page */
 .dfguild-layout { flex: 1; min-height: 0; display: flex; }
 .dfsocial[data-mode="guild"] .dfguild-nav { width: 232px; flex-direction: column; flex-wrap: nowrap; gap: 2px; padding: 10px 8px; overflow-y: auto;
   border-bottom: 0; border-right: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left;
   border: 0; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; padding: 8px 10px; color: var(--bone, var(--ui-text)); text-transform: none; letter-spacing: 0; }
-.dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:hover, .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:focus-visible { background: rgba(125, 116, 96, .16); outline: none; }
+.dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:hover, .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:focus-visible { background: var(--ui-surface-hover); outline: none; }
 .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab.active { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); border-left-color: var(--brass, var(--ui-accent)); }
 .dfguild-navtop { display: flex; align-items: baseline; gap: 8px; }
 .dfguild-navlabel { flex: 1; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; }
@@ -403,9 +403,9 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfguild-navsub { font-size: 11px; line-height: 1.35; color: var(--dim, var(--ui-text-dim)); }
 /* the page: its column, its cards, and a reading size for everything in them */
 .dfguild-main { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
-.dfguild-keepbar { flex: none; height: 6px; margin: 2px 0 6px; background: rgba(0, 0, 0, .35); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow: hidden; }
+.dfguild-keepbar { flex: none; height: 6px; margin: 2px 0 6px; background: var(--ui-track); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow: hidden; }
 .dfguild-keepbar > div { height: 100%; background: var(--brass, var(--ui-accent)); }
-.dfguild-card { flex: none; display: flex; flex-direction: column; padding: 6px 14px 12px; background: rgba(255, 255, 255, .025);
+.dfguild-card { flex: none; display: flex; flex-direction: column; padding: 6px 14px 12px; background: var(--ui-surface-raised);
   border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; }
 .dfguild-alone { align-items: center; }
 .dfguild-alone > * { box-sizing: border-box; width: 100%; max-width: 640px; }
@@ -413,12 +413,12 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfguild-foot { flex: none; box-sizing: border-box; min-height: 34px; display: flex; align-items: center; padding: 6px 18px;
   border-top: 1px solid var(--iron, var(--ui-line)); background: rgba(0, 0, 0, .3); }
 .dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said { padding: 0; font-size: 13px; line-height: 1.4; color: var(--bone, var(--ui-text)); overflow-wrap: anywhere; }
-.dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said.dfsocial-err { color: #e0704a; }
+.dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said.dfsocial-err { color: var(--ui-danger); }
 .dfsocial[data-mode="guild"] .dfguild-card > .dfsocial-sec { font-size: 12px; color: var(--brass, var(--ui-accent)); padding: 6px 0; margin-bottom: 4px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
-.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-note { font-size: 13px; line-height: 1.5; color: #e6d3ad; padding: 3px 0; }
+.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-note { font-size: 13px; line-height: 1.5; color: var(--ui-text); padding: 3px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-empty { font-size: 13px; line-height: 1.5; padding: 4px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-err { font-size: 13px; padding: 4px 0; }
-.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-row { padding: 6px 2px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-row { padding: 6px 2px; border-bottom: 1px solid var(--ui-line-soft); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-row:last-child { border-bottom: 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-name { font-size: 15px; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-sub { font-size: 12px; }
@@ -468,7 +468,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
   .dfsocial[data-mode="guild"] .dfguild-layout { flex: none; }
   .dfsocial[data-mode="guild"] .dfguild-main { flex: none; overflow: visible; }
   .dfsocial[data-mode="guild"] .dfguild-nav { position: sticky; top: 0; z-index: 1; }
-  .dfsocial[data-mode="guild"] .dfguild-foot { position: sticky; bottom: 0; background: rgba(14, 16, 19, .97); }
+  .dfsocial[data-mode="guild"] .dfguild-foot { position: sticky; bottom: 0; background: var(--ui-surface); }
 }
 /* AUDIT GUILD-WINDOW W1: THE TOASTS' STRIP IS THEIRS. Where the window takes a narrow screen, an invitation's toast (z 7,
    this panel's) or a duel's (z 8, ui/duelPrompt.js) at the top centre stood over its head - a press on Close landed on

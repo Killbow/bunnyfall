@@ -16,7 +16,11 @@ const refusal = (/** @type {any} */ r, /** @type {string} */ fallback) => r?.tex
 const _pv = { kind: /** @type {'pot'|'cauldron'} */ ('pot'), keys: /** @type {string[]} */ ([]), base: /** @type {string|null} */ (null), q: '', qFocus: false, word: '', busy: false, act: /** @type {any} */ (null), asked: false, available: true, followed: /** @type {string|null} */ (null) };
 
 const doc = () => globalThis.document;
-function h(tag, cls = null, text = null) { const e = doc().createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
+// Each of the page's own classes wears the kit role of its kind, so every theme paints it and sizes it the same.
+const ROLE = Object.freeze({ 'pv-btn': 'ui-btn', primary: 'ui-btn--primary', 'pv-chip': 'ui-btn ui-btn--quiet', 'pv-row': 'ui-row', 'pv-ing': 'ui-row',
+  'pv-parch': 'ui-well', 'pv-title': 'ui-heading', 'pv-sim': 'ui-panel' });
+const dress = (cls) => [...new Set(String(cls).split(/\s+/).filter(Boolean).flatMap((c) => [c, ...(ROLE[c] ?? '').split(' ')]).filter(Boolean))].join(' ');
+function h(tag, cls = null, text = null) { const e = doc().createElement(tag); if (cls) e.className = dress(cls); if (text != null) e.textContent = String(text); return e; }
 function button(cls, text, on, disabled = false) { const b = h('button', cls, text); b.type = 'button'; b.disabled = !!disabled; b.onclick = (ev) => { ev?.preventDefault?.(); if (!b.disabled) on(); }; return b; }
 
 let _styled = false;
@@ -27,46 +31,38 @@ function ensureStyle() {
   st.textContent = `
 .pv, .pv * { font-family: inherit; box-sizing: border-box; }
 .pv { display: flex; flex-direction: column; gap: 12px; color: var(--ui-text); }
-.pv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid #6b5228; padding-bottom: 6px; }
-.pv-head b { color: #f0d58a; }
+.pv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--ui-line); padding-bottom: 6px; }
+.pv-head b { color: var(--ui-title); }
 .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pv-chip { font: inherit; padding: 4px 10px; color: var(--ui-text); background: rgba(10,12,17,.5); border: 1px solid #6b5228; cursor: pointer; }
-.pv-chip.on { color: #1c140c; background: #d9b45a; border-color: #f0d58a; }
-.pv-chip:disabled { opacity: .5; cursor: default; }
+.pv-chip.on { border-color: var(--ui-accent); color: var(--ui-mark); }
 .pv-body { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .pv-book { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow-y: auto; }
 .pv-mid { flex: 3 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pv-ings { flex: 2 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow-y: auto; }
-.pv-title { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #d9b45a; border-bottom: 1px solid #6b5228; padding-bottom: 3px; }
-.pv-row { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: var(--ui-text); cursor: pointer; }
-.pv-row:hover { border-color: #b08a3e; }
-.pv-row small { color: #b8b09a; }
-.pv-row.pv-classic small { color: #9cc98a; }
-.pv-parch { background: #e6d6b0; color: #2b2116; border: 2px solid #8a6a32; box-shadow: inset 0 0 0 3px #e6d6b0, inset 0 0 0 4px #a8844a; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
-.pv-parch, .pv-parch * { text-shadow: none !important; }
-.pv-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid #a8844a; background: rgba(60,40,20,.08); }
+.pv-row { font: inherit; text-align: left; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 10px; border: 2px solid var(--ui-line-soft); cursor: pointer; }
+.pv-row small { color: var(--ui-text-dim); }
+.pv-row.pv-classic small { color: var(--ui-ok); }
+.pv-parch { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+.pv-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid var(--ui-line); }
 .pv-slot b { min-width: 120px; }
-.pv-slot.pv-empty { border-style: dashed; color: #6a4e26; }
-.pv-tr { font-size: 13px; padding: 1px 7px; border: 1px solid #a8844a; color: #4a3a26; }
-.pv-tr.shared { background: #6a4e26; color: #f0e6cc; border-color: #2b2116; }
-.pv-tr.unknown { border-style: dashed; color: #8a7a5a; }
-.pv-x { font: inherit; margin-left: auto; padding: 0 8px; background: none; border: 1px solid #a8844a; color: #6a4e26; cursor: pointer; }
-.pv-ing { font: inherit; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 6px 9px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: var(--ui-text); cursor: pointer; font-size: 14px; }
-.pv-ing.in { border: 2px solid #d9b45a; color: #f0d58a; }
-.pv-ing small { color: #b8b09a; grid-column: 1 / -1; font-size: 12px; }
-.pv-ing .short { color: #e0a070; }
-.pv-sum { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; border-top: 2px solid #6b5228; padding: 10px 12px; background: rgba(0,0,0,.3); }
+.pv-slot.pv-empty { border-style: dashed; color: var(--ui-text-dim); }
+.pv-tr { font-size: var(--ui-fs-sm); padding: 1px 7px; border: 1px solid var(--ui-line); color: var(--ui-text-dim); }
+.pv-tr.shared { background: var(--ui-accent); color: var(--ui-on-accent); border-color: var(--ui-accent); }
+.pv-tr.unknown { border-style: dashed; color: var(--ui-text-mute); }
+.pv-x { font: inherit; margin-left: auto; padding: 0 8px; background: none; border: 1px solid var(--ui-line); color: var(--ui-text-dim); cursor: pointer; }
+.pv-ing { font: inherit; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 6px 9px; border: 2px solid var(--ui-line-soft); cursor: pointer; font-size: var(--ui-fs-md); }
+.pv-ing.in { border-color: var(--ui-accent); color: var(--ui-mark); }
+.pv-ing small { color: var(--ui-text-dim); grid-column: 1 / -1; font-size: var(--ui-fs-sm); }
+.pv-ing .short { color: var(--ui-warn); }
+.pv-sum { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; border-top: 2px solid var(--ui-line); padding: 10px 12px; }
 .pv-sum > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.pv-name { font-size: 1.25em; color: #f0d58a; font-weight: 700; }
-.pv-lab { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #b8b09a; }
-.pv-does { display: flex; gap: 8px; font-size: 14px; }
-.pv-does b { color: #f0d58a; min-width: 90px; }
+.pv-name { font-size: 1.25em; color: var(--ui-title); font-weight: 700; }
+.pv-lab { font-size: var(--ui-fs-sm); color: var(--ui-text-dim); }
+.pv-does { display: flex; gap: 8px; font-size: var(--ui-fs-md); }
+.pv-does b { color: var(--ui-heading); min-width: 90px; }
 .pv-go { margin-left: auto; display: flex; flex-direction: column; gap: 6px; }
-.pv-btn { font: inherit; padding: 8px 14px; color: var(--ui-text); background: transparent; border: 1px solid #6b5228; cursor: pointer; }
-.pv-btn.primary { color: #1c140c; background: #d9b45a; border: 2px solid #f0d58a; font-weight: 700; }
-.pv-btn:disabled { opacity: .5; cursor: default; }
-.pv-word { padding: 6px 10px; border-left: 3px solid #d9b45a; background: rgba(217,180,90,.1); }
-.pv-sim { background: #1c150e; border: 2px solid #6b5228; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ui-text); user-select: none; }
+.pv-word { padding: 6px 10px; border-left: 3px solid var(--ui-accent); background: var(--ui-surface-selected); }
+.pv-sim { gap: 8px; user-select: none; }
 .pv-gauge { position: relative; height: 34px; background: linear-gradient(90deg, #2a3a5a, #6a5a3a, #a84020); border: 1px solid #6b5228; }
 .pv-band { position: absolute; top: 0; bottom: 0; background: rgba(240,213,138,.3); border-left: 2px solid #f0d58a; border-right: 2px solid #f0d58a; transition: background .2s; }
 .pv-band.hot { background: rgba(156,201,138,.45); }

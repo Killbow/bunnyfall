@@ -2528,10 +2528,21 @@ ${SUPPORT_MARKS_CSS}
    it is standing in for. */
 .px-acctstage { position: absolute; inset: 0; z-index: 5;
   display: grid; grid-template-rows: auto 1fr; justify-items: center;
-  padding: clamp(270px, 33vh, 400px) 16px 24px;
-  background: rgba(8,10,15,0.6); }
-.px-win.px-acctwin { height: auto; max-height: min(580px, 58dvh); width: min(500px, 92vw);
-  background: #0a0c11; align-self: start; }
+  padding: clamp(84px, 13vh, 130px) 16px 24px;
+  background: var(--ui-overlay); }
+/* ACCT-TIDY (2026-12-03, the owner: "the account screen is really bad"). The window stood 270px down, for a logo the
+   menu no longer draws there, so it was a short box that scrolled; its three presses were two huge ones and Close alone
+   on a row under them; and its ground was a fixed near-black in every theme. It stands under the menu's head now and
+   takes the height, on the theme's own surface, and its presses stand two to a row at a button's ordinary size. */
+.px-win.px-acctwin { height: auto; max-height: min(760px, calc(100dvh - clamp(84px, 13vh, 130px) - 32px)); width: min(520px, 92vw);
+  background: var(--ui-surface); align-self: start; }
+.px-win.px-acctwin .card.acct .acts.acts { display: flex !important; flex-wrap: wrap; gap: 8px !important; margin-top: 16px; }
+.px-win.px-acctwin .card.acct .acts.acts > .act { flex: 1 1 40%; min-width: 0 !important; min-height: 42px; padding: 8px 12px;
+  font-size: var(--ui-fs-md); letter-spacing: 0.08em; line-height: 1.15; }
+/* an odd press out (Close under Create account and Sign in) stands centered at a press's own width, not a bar across */
+.px-win.px-acctwin .card.acct .acts.acts > .act:last-child:nth-child(odd) { flex: 0 1 calc(50% - 4px); margin: 0 auto !important; }
+.px-win.px-acctwin .card.acct > h3 { margin-bottom: 6px; }
+.px-win.px-acctwin .card.acct > .meta { max-width: 44ch; margin-left: auto; margin-right: auto; }
 /* SHORT-TOUCH: the sign-in window on a short screen. The stage's top padding holds the logo clear above it - 270 px
    down a 411 px screen, which left the window 140 px of itself over the menu, its Close off the bottom and every
    menu button under it dead to a tap. Where the screen is short the window takes the height instead. */
@@ -2565,7 +2576,7 @@ ${SUPPORT_MARKS_CSS}
 .px-win.px-acctwin .card.acct { border: 0; background: none; padding: 0; margin: 0; }
 /* PROFILE-MENU: signed in, the window widens for the profile's two columns, and the sections read as ledgers - a
    key left and its value right - under the plate that keeps the window's one axis. */
-.px-win.px-acctwin:has(.card.acct.acctin) { max-height: min(720px, calc(100dvh - clamp(270px, 33vh, 400px) - 84px)); }
+.px-win.px-acctwin:has(.card.acct.acctin) { max-height: min(760px, calc(100dvh - clamp(84px, 13vh, 130px) - 32px)); }
 /* AUDIT PROFILE-MENU P2: wide only for two columns - a profile with one has nothing to stand beside it */
 .px-win.px-acctwin:has(.acctgrid2) { width: min(820px, 94vw); }
 /* AUDIT PROFILE-MENU P1: A SHORT SCREEN GIVES IT THE HEIGHT, as SHORT-TOUCH gives the sign-in window - the stage drops its
@@ -2588,7 +2599,7 @@ ${SUPPORT_MARKS_CSS}
 /* a phone: the window is the screen's, the door shut behind it - over the corner marks and the menu, which read through
    a 0.6 scrim under a window too short to cover them */
 @media (max-width: 480px) {
-  .px-stage.px-acctstage { padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); background: rgba(8,10,15,0.88); }
+  .px-stage.px-acctstage { padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); background: var(--ui-rail); }
   .px-win.px-acctwin, .px-win.px-acctwin:has(.card.acct.acctin) { width: 100%; max-height: calc(100dvh - 20px); }
   .px-win.px-acctwin .px-body { padding: 18px 16px 20px; }
 }
