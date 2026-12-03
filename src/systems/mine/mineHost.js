@@ -13,6 +13,7 @@ import { buildMineModel } from '../../world/mine/mineModel.js';
 import { buildCavern } from '../../world/mine/cavernBuild.js';
 import { createMineRocksHost } from './mineRocksHost.js';
 import { mineRockCentre } from '../../world/mine/mineRockModel.js';
+import { createMineLeash } from './mineLeash.js';
 import { createMineRopes, MINE_ROPE_TEXT } from './mineRopes.js';
 import { mineRopeModel, mineRopePicture, MINE_ROPE_RECORD } from '../../world/mine/mineRopeModel.js';
 import { mineSurfacePictures, mineTextures } from '../../world/mine/mineSurfaces.js';
@@ -70,11 +71,12 @@ function fadeSheet() {
 }
 
 /**
- * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null }} deps
- *   build: how a cavern is built (cavernBuild.js; a test hands in its own); moveTo: stand the body at feet in the mine
+ * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null, clock?: () => number }} deps
+ *   build: how a cavern is built (cavernBuild.js; a test hands in its own); moveTo: stand the body at feet in the mine;
+ *   clock: milliseconds, for the leash's frame seconds (a test hands in its own)
  *   (a rope shortcut)
  */
-export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null }) {
+export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null, clock = () => performance.now() }) {
   const sounds = createMineSounds({ audio });
   /** @type {any} */
   const rigs = new Map();
@@ -90,6 +92,9 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   let rocksHost = /** @type {ReturnType<typeof createMineRocksHost>|null} */ (null);
   let ropes = /** @type {ReturnType<typeof createMineRopes>|null} */ (null);
   let ropeMesh = /** @type {any} */ (null);
+  // BUNNYFALL (2026-12-03, cavern shapes): the stood mine's foes, backing off from a player they cannot reach (mineLeash.js)
+  let leash = /** @type {ReturnType<typeof createMineLeash>|null} */ (null);
+  let leashAt = -1;
   /** @type {any[]} */
   let ropeDraws = [];
   /** The ropes' draws, again, after the reached halls changed. */
@@ -208,6 +213,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     } catch (e) { console.warn('[mine] the way out', /** @type {any} */ (e)?.message ?? e); wayOut = null; }
     ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: MINE_TEXT.wayOut() } : null));
     mine = { ...loc.mine }; heard = false; hiAt = -Infinity; lampLights.clear(); kitHeld = null;
+    leash?.dispose(); leash = createMineLeash(); leashAt = -1;
     void Promise.resolve(link?.()?.kit?.()).then((k) => { if (standCtx === ctx || standCtx === null) kitHeld = k ?? null; }, () => {});
     const doors = link?.() ?? null;
     if (doors?.surveyor?.() === SURVEYOR) { const line = mineSurveyLine(layout); if (line) say?.(line); }
@@ -220,7 +226,10 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       useKit: async (id) => { const ok = (await doors?.useKit?.(id)) === true; if (ok && kitHeld) kitHeld[id] = Math.max(0, (kitHeld[id] ?? 0) - 1); return ok; },
       crew: () => doors?.crew?.() ?? [],
       sound: (n) => { sounds.say(n); },
-      foes: (kind, s, c, n) => standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => ctx.spawnFoeNear?.(t, feet, lo, hi)),
+      foes: (kind, s, c, n) => standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => {
+        const own = leash;
+        return Promise.resolve(ctx.spawnFoeNear?.(t, feet, lo, hi)).then((f) => { if (f && own === leash) own?.track(f); return f; }, () => null);
+      }),
     });
     const targets = [];
     const floorMarker = (/** @type {number} */ record, /** @type {number[]} */ color) => {
@@ -265,6 +274,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       sounds.stop();
       rocksHost?.dispose(); rocksHost = null;
       ropes?.dispose(); ropes = null; ropeDraws = [];
+      leash?.dispose(); leash = null;
       try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); } catch { }
       ropeMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
@@ -307,6 +317,9 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     frame(/** @type {number[]|Float32Array|null} */ feet = null) {
       if (!client) return;
       if (feet && ropes) ropes.frame([feet[0], feet[1], feet[2]]);
+      const t = clock(), dt = leashAt < 0 ? 0 : Math.min(0.25, Math.max(0, (t - leashAt) / 1000));
+      leashAt = t;
+      if (feet) leash?.frame([feet[0], feet[1], feet[2]], dt);
       const now = performance.now();
       if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset }); }
       client.frame();

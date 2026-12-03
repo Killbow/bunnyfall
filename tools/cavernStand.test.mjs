@@ -150,3 +150,29 @@ test('cavern shapes: the lamp stands at the hall\'s lamp spot and wall markers a
   }
   teardown.forEach((fn) => fn());
 });
+
+test('cavern shapes: a wave\'s foe that cannot reach the player backs off; the left mine touches it no more', async () => {
+  const { createMineState } = await import('../src/net/mine/mineBrain.js');
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  let clock = 0;
+  /** @type {any[]} */
+  const foes = [];
+  ctx.spawnFoeNear = (t, feet) => {
+    const f = { dead: false, fled: 0, ai: { feet: [feet[0] + 8, feet[1] - 6, feet[2]], flies: false, fleeLeft: 0, flee() { f.fled++; f.ai.fleeLeft = 7; } } };
+    foes.push(f);
+    return Promise.resolve(f);
+  };
+  const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }), clock: () => clock });
+  await host.stand(ctx, loc());
+  const L = host.layout(), ch = L.sections[0].chambers[0];
+  host.heard({ t: 'mn', k: 'st', st: createMineState(L, 1_800_000_000), ev: ['wave:0:0:1'] });
+  await new Promise((ok) => setTimeout(ok, 0));
+  assert.equal(foes.length, 1);
+  const feet = [ch.spawn[0], ch.spawn[1], ch.spawn[2]];
+  for (let i = 0; i < 50; i++) { clock += 100; host.frame(feet); }
+  assert.equal(foes[0].fled, 1);
+  foes[0].ai.fleeLeft = 0;
+  teardown.forEach((fn) => fn());
+  for (let i = 0; i < 100; i++) { clock += 100; host.frame(feet); }
+  assert.equal(foes[0].fled, 1);
+});
