@@ -6,6 +6,7 @@ import { insigniaHeld, insigniaKeys } from '../../src/net/insignia.js';
 import { patreonTitlesOf } from './patreon.js';
 import { SD_HONOUR_TITLE, SD_HONOUR_AURA } from './sds.js';
 import { SERPENT_HONOUR_TITLE, SERPENT_HONOUR_AURA } from './serpents.js';
+import { counterTitlesFor } from '../../src/net/counterLaw.js';
 import { farmTitlesFor, FARM_TITLE_AURA } from '../../src/net/farm/farmWorkLaw.js';
 import { EG_HONOUR, EG_HONOUR_TITLES, EG_HONOUR_AURA, EG_CHAMPION_TITLE, EG_FIRST_TITLE, EG_FIRST_AURA } from './egHonours.js';
 import { LAMP_TITLE } from './lamp.js';
@@ -134,6 +135,7 @@ export function titlesHeld(player, env) {
     if (Number(player?.sentinel_given) >= SENTINEL_DONOR_PIECES) held.push(SENTINEL_DONOR_TITLE);
     if (Array.isArray(player?.masteryMarks)) for (const t of MASTERY_MARKS) if (player.masteryMarks.includes(t) && !held.includes(t)) held.push(t);
     for (const t of farmTitlesFor(player?.farm_work)) if (!held.includes(t)) held.push(t);
+    for (const t of counterTitlesFor(player?.counter_ledger)) if (!held.includes(t)) held.push(t);
     for (const t of societyKeys(player, 'title')) if (!held.includes(t)) held.push(t);
   }
   return held;

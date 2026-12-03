@@ -98,6 +98,11 @@ export const TITLE_TEXT = Object.freeze({
   furrowhand: 'Furrowhand',
   harvestwarden: 'Harvestwarden',
   sheafsovereign: 'Sovereign of the Sheaf',
+  peddler: 'Peddler',
+  shopkeeper: 'Shopkeeper',
+  tradesmerchant: 'Merchant of the League',
+  merchantprince: 'Merchant Prince',
+  coinsovereign: 'Coin Sovereign',
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -261,6 +266,11 @@ export const TITLE_RGBA = Object.freeze({
   furrowhand: Object.freeze([0.376, 0.353, 0.188, 1]),
   harvestwarden: Object.freeze([0.871, 0.8, 0.165, 1]),
   sheafsovereign: Object.freeze([0.918, 0.918, 0.4, 1]),
+  peddler: Object.freeze([0.55, 0.45, 0.30, 1]),
+  shopkeeper: Object.freeze([0.72, 0.58, 0.30, 1]),
+  tradesmerchant: Object.freeze([0.85, 0.68, 0.25, 1]),
+  merchantprince: Object.freeze([0.95, 0.78, 0.20, 1]),
+  coinsovereign: Object.freeze([1, 0.86, 0.10, 1]),
 });
 
 export const TITLE_GRADIENT = Object.freeze({
