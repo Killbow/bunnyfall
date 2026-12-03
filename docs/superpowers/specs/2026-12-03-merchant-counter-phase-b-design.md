@@ -111,6 +111,10 @@ reopen cooldown).
 | Better clientele II | 4 | 200,000 | a further upward shift (needs I) |
 | More shelf II | 5 | 450,000 | +20 more (needs I) |
 
+- **The clerk serves League members only** (owner's choice): the buying character must be a member of the Merchants'
+  League (faction 2004, any rank), read by the service from the checkpointed save the way Phase A reads League
+  membership. Non-members see the clerk's entry say the League sells only to its own. Running a shift, the ledger,
+  titles and auras still need no membership.
 - Bought by a character who owns the house (main owner or co-owner), from that character's purse, at the Merchants'
   League clerk in any League hall. The clerk lists the account's houses, each with its level, experience and the
   upgrades it can buy now (and what the rest need).
@@ -139,7 +143,7 @@ reopen cooldown).
 | League charter frame | Merchant of the League (500k) | 150,000 |
 | Gilded counter | Merchant Prince (2M) | 250,000 |
 
-- Each piece is an **account unlock**: bought once, then shown in the decorator (as Honor Shop pieces are) and placed
+- Bought by a League member of the account (as for upgrades). Each piece is an **account unlock**: bought once, then shown in the decorator (as Honor Shop pieces are) and placed
   free, as many times as decor limits allow, in any home of the account. The service checks a placed flex piece
   against the account's unlocks, as `honorDecorAllowed` does; a piece placed before is kept (`existing`).
 - The **shop sign** piece comes with the Shop sign upgrade and is placeable only in that house.
