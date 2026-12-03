@@ -10,6 +10,11 @@ caverns that feel like Deep Rock Galactic caves: different kinds of hall, real h
 irregular rock. Success is a mine that, rendered from outside (`node tools/cavernRender.mjs <dir>`), no longer looks
 like a string of beads, and that, walked through, has places you climb, places you drop, and places you look down into.
 
+## Words
+
+- A **zone** is a region of the plan (a `section`): its halls and grottos, entered past the breakable rock wall that
+  gates it (Phase 1 puts one in the tunnel into every region after the first).
+
 ## Goals
 
 - Four new hall kinds beside today's bubble hall (which becomes the rarer kind):
@@ -21,7 +26,7 @@ like a string of beads, and that, walked through, has places you climb, places y
   - The **main route is always walkable**: every zone down to the bottom room can be reached on foot, with ramps and
     switchbacks, so a character with poor climbing never gets stuck.
   - **Cliffs** you climb with the climbing skill or jump down from (fall damage).
-  - **Shafts** that drop straight from one zone to a lower one: optional shortcuts you climb.
+  - **Shafts** that drop straight down inside a zone: optional shortcuts you climb.
   - **Climbing pays**: ledges and climb-only pockets hold the richest ore.
 - Rougher rock everywhere: overhangs, lumpy walls, stalactites from ceilings.
 - About **120-200 m** from the mouth to the bottom room (today about 66 m).
@@ -105,14 +110,20 @@ The owner handed over the how; approach 1 is the call.
   lower. Dropping in is a choice; the far end of the crack climbs out or ramps up.
 - **Terraced**: wide, 2-3 tiers stepping down. The main route ramps between tiers; the tier edges are cliffs you may
   jump or climb.
-- **Sinkhole**: a hall with an opening in its floor over a lower hall (the next zone's hall, or its own lower floor). The
-  walkable route goes round and down by tunnel; the hole is the shortcut.
+- **Sinkhole**: a hall with an opening in its floor, carried down as a shaft to a lower floor of its own in the same
+  zone (never through another hall's ceiling: a ceiling is an overhang nobody can climb). The walkable route goes round
+  and down by tunnel; the hole is the shortcut, climbed down its wall like any shaft.
 
 ### Heights
 
 - **Jump-down cliffs are at most about 8 m** (about 15 damage, survivable at level 1). This lowers the 4-12 m first
   proposed to the owner, because 11-16 m kills a level-1 character. Anything taller is a climb-only cliff, with a lip.
-- **Shafts are 15-40 m**, link a zone to a lower zone, are optional, and are climbed. Their top edge has a lip.
+- **Shafts are 15-40 m**, stay inside one zone (owner's choice: no shortcut skips a rock wall, so every rock wall
+  still has to be broken to go deeper, and the relay needs no new rule), are optional, and are climbed. Zones are made
+  tall enough to hold them. Their top edge has a lip.
+- **Rest ledges about every 8 m** on every climb-only face (shafts, chimney walls, tall cliffs; owner's choice): a slip
+  or an empty grip drops a climber at most about 8 m, which a level-1 character survives, and the enhanced climb's grip
+  recovers on them. No climb-only face runs taller than about 8 m without one.
 - **Lips**: a low rock rim (higher than the 0.4 m an enemy steps, low enough to hop) along drop edges. They also keep
   walking enemies from wandering off.
 - **Climbable faces**: cliff and shaft walls stay within 50 degrees of vertical with no overhang, so both climbing
@@ -122,7 +133,11 @@ The owner handed over the how; approach 1 is the call.
 
 - Holes, walls, lamp hooks and spawn points carry the y of the floor they sit on; the page stands everything at its own
   y (no more `ch.c[1]`).
-- **Ledges and climb-only pockets get the richest ore**: the top tier of the zone's ores and the highest `rich`.
+- **Ledges and climb-only pockets get the richest ore**: the top tier of the zone's ores and the highest `rich`. This
+  is the drill holes only (rolled in the plan). Wall veins stay as they are: their materials are rolled in
+  `src/net/mine/mineVeins.js`, which the account service runs, and stay section-based.
+- `mineVeins` drops a wall slot with a hole within 2 m in x and z, whatever the heights, so floors stacked over each
+  other keep their walls and holes apart in xz, or slots vanish on the other floor.
 - Wave foes spawn on the chamber's main floor (a plan spawn point on the walkable route), not around its centre.
 - A hall counts as reached (for the ropes) from any of its floors.
 - Rock walls (the breakable ones) and rope shortcuts work as now.
