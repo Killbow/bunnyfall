@@ -757,8 +757,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // An `ef` frame (Engine Fall) is said only to a relay at ENGINE_RELAY_MIN.
 // A parked royal wagon (kind code 3) and a sixth rider travel only to a relay at ROYAL_WAGON_RELAY_MIN.
 // world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
-// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none.
-export const RELAY_VERSION = 'world284';
+// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none. world285: a cavern mine's
+// rock walls and reached halls (MINE_CAVERN_RELAY_MIN, src/net/mine/mineWire.js).
+export const RELAY_VERSION = 'world285';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

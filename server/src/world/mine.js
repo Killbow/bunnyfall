@@ -10,6 +10,7 @@ import { mintMineReceipt } from '../../../src/net/mine/mineReceipt.js';
 import { mineLayout } from '../../../src/net/mine/mineLayout.js';
 import { mineFirstReset } from '../../../src/net/mine/mineResets.js';
 import { contentOn } from '../../../src/mods/contentOff.js';
+import { ROCK_SWING_MS } from '../../../src/net/mine/mineRocks.js';
 
 /** The room storage key the mine is kept under. */
 export const MINE_KEY = 'mine';
@@ -54,9 +55,17 @@ export class MinePart {
       if (!st) { this._junk(ws); return; }
       st = await this._mnTicked(st, nowS);
       if (w.k === 'hi') { this._send(ws, JSON.stringify({ t: 'mn', k: 'st', st })); await this._mnArm(now); return; }
+      // BUNNYFALL (2026-12-03, deep caverns): a melee swing at a rock wall, one per ROCK_SWING_MS from each socket
+      if (w.k === 'smash') {
+        const meter = this._meterOf(ws);
+        if (now - (meter.smashMs ?? -Infinity) < ROCK_SWING_MS) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'slow' })); return; }
+        meter.smashMs = now;
+      }
       const drilling = w.k === 'drill' || w.k === 'take' || w.k === 'lamp';
       if (drilling && !a.sub) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'guest' })); return; }   // a drill's ore is an account's: no account, no drill
-      const op = w.k === 'strike' ? { op: 'strike', s: w.s, c: w.c }
+      const op = w.k === 'smash' ? { op: 'smash', r: w.r, m: w.m, by: String(a.sub ?? a.id) }
+        : w.k === 'reach' ? { op: 'reach', h: w.h }
+        : w.k === 'strike' ? { op: 'strike', s: w.s, c: w.c }
         : w.k === 'lamp' ? { op: 'lamp', s: w.s, c: w.c }
           : drilling ? { op: w.k, s: w.s, c: w.c, k: w.h, by: String(a.sub), crew: w.crew ?? [] }
           : { op: 'prop', s: w.s, c: w.c, w: w.w, wood: w.wood, by: String(a.sub ?? a.id) };

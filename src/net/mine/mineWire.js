@@ -1,5 +1,6 @@
 // @ts-check
-// Frames are `{ t: 'mn', k }` in a mine's dungeon room. Client to relay: hi, strike, take, drill, lamp, prop.
+// Frames are `{ t: 'mn', k }` in a mine's dungeon room. Client to relay: hi, strike, take, drill, lamp, prop, smash,
+// reach.
 // Relay to clients: st, rc, no. This file imports no law, so tools/mineWire.test.mjs checks its salt and bounds.
 
 export const MINE_WIRE_SALT = 7;
@@ -10,6 +11,12 @@ export const relaySupportsMine = (/** @type {any} */ v) => { const m = /^world(\
 export const MINE_HZ = 6;
 export const MINE_DRILL_RELAY_MIN = 279;
 export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_DRILL_RELAY_MIN; };
+
+// BUNNYFALL (2026-12-03, deep caverns): rock walls (`smash`) and reached halls (`reach`), and the state's `rocks` and
+// `reached`, from world285.
+export const MINE_CAVERN_RELAY_MIN = 285;
+export const relaySupportsCaverns = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_CAVERN_RELAY_MIN; };
+export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials: 10, hp: 1000 });
 
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const ROOM_RE = /^dungeon:m([1-9]\d{0,9})(?:\.[ms])?$/;
@@ -31,6 +38,8 @@ export function mineRoomOf(key) {
 export function validMineIn(m) {
   if (!m || typeof m !== 'object' || m.t !== 'mn') return null;
   if (m.k === 'hi') return int(m.r, 0, MINE_WIRE_MAX.reset) ? { k: 'hi', r: m.r } : null;
+  if (m.k === 'smash') return int(m.r, 0, MINE_WIRE_CAVERN.rocks - 1) && int(m.m, 0, MINE_WIRE_CAVERN.materials - 1) ? { k: 'smash', r: m.r, m: m.m } : null;
+  if (m.k === 'reach') return int(m.h, 0, MINE_WIRE_CAVERN.halls - 1) ? { k: 'reach', h: m.h } : null;
   if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;
   if (m.k === 'strike') return { k: 'strike', s: m.s, c: m.c };
   if (m.k === 'take') return int(m.h, 0, 9) ? { k: 'take', s: m.s, c: m.c, h: m.h } : null;
@@ -63,6 +72,8 @@ export function validMineOut(m) {
   if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6)
     && (d.crew === undefined || (Array.isArray(d.crew) && d.crew.length <= 7 && d.crew.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64)))))) return null;
   if (st.lamps !== undefined && !(Array.isArray(st.lamps) && st.lamps.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.lamps.every((/** @type {any} */ l) => l && int(l.s, 0, n - 1) && int(l.c, 0, MINE_WIRE_MAX.c - 1)))) return null;
+  if (st.rocks !== undefined && !(Array.isArray(st.rocks) && st.rocks.length <= MINE_WIRE_CAVERN.rocks && st.rocks.every((/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= MINE_WIRE_CAVERN.hp))) return null;
+  if (st.reached !== undefined && !(Array.isArray(st.reached) && st.reached.length <= MINE_WIRE_CAVERN.halls && st.reached.every((/** @type {any} */ h) => int(h, 0, MINE_WIRE_CAVERN.halls - 1)))) return null;
   if (st.oreWork !== undefined) {
     if (!st.oreWork || typeof st.oreWork !== 'object' || Array.isArray(st.oreWork)) return null;
     const work = Object.entries(st.oreWork);
