@@ -1,9 +1,10 @@
 const STORAGE_KEY = 'dagger.ui.v1';
 const SHELF_STAMP = '_rev';
-const SHELF_REV = 2;
+const SHELF_REV = 3;
 const PREF1_ADOPT_NEW_DEFAULT = Object.freeze(['lootRarity', 'enhancedAI']);
 
 import { appStorage } from '../platform/appStorage.js';
+import { THEME_PREF, DEFAULT_THEME, LEGACY_LOOK_KEYS, cleanThemeId, themeFromLegacyLook } from './theme/themeIds.js';
 import { onlineForcedPref } from '../platform/onlineLane.js';
 import { FEATURE_PREF_DEFAULTS } from '../mods/features.js';
 import { isStoredTier } from '../systems/survival/difficulty.js';
@@ -20,15 +21,14 @@ export const PREF_DEFAULTS = Object.freeze({
   hudBarsSplit: false,
   hudSnap: true,
   foeBarStyle: 'bar',
-  skin: 'enhanced',
-  uiPack: 'none',
+  // The one look pref (ui/theme/themeManager.js). The old skin, uiPack and plusDress are moved to it once, below.
+  [THEME_PREF]: DEFAULT_THEME,
   plusTheme: 'slate',  plusCursor: true,
   plusItemHover: true,
-  plusDress: 'grimoire',
   grimoirePages: 'cream', grimoireBackdrop: 'desk', grimoireVitals: 'upright', grimoireSpellbook: 'book',
   grimoireText: 'plus', grimoireCompass: 'pack',
   grimoireDial: 'classic',
-  textFont: 'book', textFontSystem: '',
+  textFont: 'theme', textFontSystem: '',
   chatLang: '', chatChannelColours: true, chatPingSound: true, chatChimeSound: true,
   chatTrade: false, chatLfg: false,
   chatAs: 'me',
@@ -116,6 +116,10 @@ export function loadPrefs() {
         if (p.enhancedEnvironments === undefined && p.proceduralSky !== undefined) {
           _prefs.enhancedEnvironments = !!p.proceduralSky;
         }
+        // Rev 3: one interface, four themes. The three old look prefs name the theme once and are then dropped.
+        if ((p[SHELF_STAMP] ?? 0) < 3 && cleanThemeId(p[THEME_PREF]) === null) _prefs[THEME_PREF] = themeFromLegacyLook(p);
+        for (const k of LEGACY_LOOK_KEYS) delete _prefs[k];
+        if (cleanThemeId(_prefs[THEME_PREF]) === null) _prefs[THEME_PREF] = DEFAULT_THEME;
         if (p.survival !== undefined && !isStoredTier(p.survival)) _prefs.survival = PREF_DEFAULTS.survival;
         if (p.horseCare !== undefined && !isStoredHorseCare(p.horseCare)) _prefs.horseCare = p.horseCare === HORSE_CARE_OLD_ON ? HORSE_CARE_OLD_ON_TIER : PREF_DEFAULTS.horseCare;
         if (p.wagonUpkeep !== undefined && !isStoredWagonUpkeep(p.wagonUpkeep)) _prefs.wagonUpkeep = p.wagonUpkeep === WAGON_UPKEEP_OLD_ON ? WAGON_UPKEEP_OLD_ON_TIER : PREF_DEFAULTS.wagonUpkeep;

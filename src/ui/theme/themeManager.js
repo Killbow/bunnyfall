@@ -1,0 +1,150 @@
+// The theme manager: the one place that knows which interface theme is worn. It reads the choice (a page address
+// first, then the player's pref, then the default), writes it to the page as html[data-ui-theme] with every token's
+// value, mounts the theme's decoration and tells whoever asked to hear of a change. Nothing else decides a look.
+
+import { getPref, setPref } from '../uiPrefs.js';
+import { THEME_PREF, DEFAULT_THEME, THEME_IDS, cleanThemeId, themeFromSearch } from './themeIds.js';
+import { THEMES, PALETTES, DEFAULT_PALETTE } from './themes.js';
+import { LEGACY_ALIASES } from './tokens.js';
+
+export const THEME_STYLE_ID = 'ui-theme-tokens';
+export const PALETTE_PREF = 'plusTheme';
+
+let _params = null, _paramsOf = null;
+const paramsOf = (search) => {
+  if (_paramsOf !== search) { _params = new URLSearchParams(search); _paramsOf = search; }
+  return _params;
+};
+
+export function themeOverride(search = globalThis.location?.search ?? '') {
+  return themeFromSearch(paramsOf(search));
+}
+export function activeThemeId(search) {
+  return themeOverride(search) ?? cleanThemeId(getPref(THEME_PREF)) ?? DEFAULT_THEME;
+}
+export const activeTheme = (search) => THEMES[activeThemeId(search)];
+export const themeFamily = (search) => activeTheme(search).family;
+
+export const cleanPalette = (id) => (Object.hasOwn(PALETTES, id) ? id : null);
+// A theme with a fixed palette wears it; one without wears the player's.
+export function activePalette(search) {
+  const th = activeTheme(search);
+  if (th.family !== 'stone') return DEFAULT_PALETTE;
+  return th.palette ?? cleanPalette(getPref(PALETTE_PREF)) ?? DEFAULT_PALETTE;
+}
+
+// The Grimoire's choices: a theme that fixes one answers for it, otherwise the player's pref does.
+export const dressOption = (key, prefValue, search) => activeTheme(search).dressOptions?.[key] ?? prefValue;
+export const dressOptionFixed = (key, search) => activeTheme(search).dressOptions?.[key] !== undefined;
+
+// A decoration is the part of a theme family that is more than tokens: the Grimoire's book art and page turns.
+// Each registers itself here, so this module stays below them.
+const _decorations = new Map();
+export function registerDecoration(family, { mount, unmount }) { _decorations.set(family, { mount, unmount }); }
+
+const _listeners = new Set();
+export function onThemeChange(fn) { _listeners.add(fn); return () => _listeners.delete(fn); }
+export const themeListenerCount = () => _listeners.size;
+
+// The controls whose lettering stands on the control's own ground, and the pages that set it back.
+export const CONTROL_CONTEXT = Object.freeze(['.ui-btn', '.ui-tab', '.ui-chip', '.ui-tile', '.ui-head', '.ui-foot', '.ui-slot', '[data-grim="wood"]']);
+export const PAGE_CONTEXT = Object.freeze(['.ui-window', '.ui-panel', '.ui-menu', '[data-grim="ink"]']);
+
+const block = (sel, tokens) => `${sel} {\n${Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`;
+
+export function themeTokensCss(themes = THEMES) {
+  const out = ['/* The design tokens, one block a theme (ui/theme/themeManager.js). Generated: edit ui/theme/themes.js. */'];
+  for (const id of THEME_IDS) {
+    const th = themes[id];
+    const root = `:root[data-ui-theme="${id}"]`;
+    // The older names follow the tokens on stone. On parchment they keep their dark values, which the Grimoire's
+    // own sheet repaints for the windows not yet moved to the tokens.
+    out.push(block(root, th.family === 'stone' ? { ...th.tokens, ...LEGACY_ALIASES } : th.tokens));
+    if (th.onControl) {
+      const page = Object.fromEntries(Object.keys(th.onControl).map((k) => [k, th.tokens[k]]));
+      out.push(block(`${root} :is(${CONTROL_CONTEXT.join(', ')})`, th.onControl));
+      out.push(block(`${root} :is(${CONTROL_CONTEXT.join(', ')}) :is(${PAGE_CONTEXT.join(', ')})`, page));
+    }
+    if (th.family === 'stone' && th.palette === null) {
+      for (const [pid, p] of Object.entries(PALETTES)) {
+        if (Object.keys(p.tokens).length) out.push(block(`${root}[data-ui-palette="${pid}"]`, p.tokens));
+      }
+    } else if (th.palette && Object.keys(PALETTES[th.palette]?.tokens ?? {}).length) {
+      // A fixed palette's values are already the theme's own tokens; nothing more to say.
+    }
+  }
+  out.push(block(':root:not([data-ui-theme])', themes[DEFAULT_THEME].tokens));
+  return out.join('\n');
+}
+
+let _applied = new WeakMap();
+
+// Writes the active theme to a document. Safe to call again and again: it adds nothing twice, and a call that
+// changes nothing touches nothing.
+export function applyTheme(doc = globalThis.document, search) {
+  const root = doc?.documentElement;
+  if (!root?.dataset || !doc.head) return null;
+  const th = activeTheme(search);
+  const palette = activePalette(search);
+  if (!doc.getElementById(THEME_STYLE_ID)) {
+    const st = doc.createElement('style');
+    st.id = THEME_STYLE_ID;
+    st.textContent = themeTokensCss();
+    // First in the head: every other sheet reads these, none of them outranks a later one by order.
+    doc.head.prepend(st);
+  }
+  const was = _applied.get(doc);
+  if (root.dataset.uiTheme !== th.id) root.dataset.uiTheme = th.id;
+  if (root.dataset.uiFamily !== th.family) root.dataset.uiFamily = th.family;
+  if (root.dataset.uiPalette !== palette) root.dataset.uiPalette = palette;
+  // The older sheets' colour rules are keyed on this name.
+  if (root.dataset.plusTheme !== palette) root.dataset.plusTheme = palette;
+  if (was && was.family !== th.family) _decorations.get(was.family)?.unmount?.(doc);
+  // Mounted on every apply: a decoration's own options (the Grimoire's pages, lettering) may have changed with the theme.
+  _decorations.get(th.family)?.mount?.(doc, th);
+  _applied.set(doc, { id: th.id, family: th.family, palette });
+  return th;
+}
+
+function announce(doc, before) {
+  const now = activeThemeId();
+  for (const fn of [..._listeners]) {
+    try { fn(now, before, doc); } catch (e) { console.warn('[theme] a listener threw', e); }
+  }
+}
+
+// Wears a theme now, with no reload. An unknown id wears nothing new and returns null.
+export function setTheme(id, doc = globalThis.document) {
+  const want = cleanThemeId(id);
+  if (!want) return null;
+  const before = activeThemeId();
+  const saved = setPref(THEME_PREF, want);
+  applyTheme(doc);
+  if (before !== activeThemeId()) announce(doc, before);
+  return saved === false ? null : want;
+}
+export const resetTheme = (doc) => setTheme(DEFAULT_THEME, doc);
+
+export function setPalette(id, doc = globalThis.document) {
+  const want = cleanPalette(id);
+  if (!want) return false;
+  setPref(PALETTE_PREF, want);
+  applyTheme(doc);
+  announce(doc, activeThemeId());
+  return true;
+}
+
+// For another document of the game's (the staff page in its frame, the chat's own window): wear what the game wears
+// and keep wearing it. Returns the function that stops following.
+export function followTheme(doc = globalThis.document, win = doc?.defaultView) {
+  applyTheme(doc);
+  const again = () => { loadAgain(); applyTheme(doc); };
+  win?.addEventListener?.('storage', again);
+  const onMsg = (e) => { if (e?.data && e.data.uiTheme === 'changed' && e.origin === win.location?.origin) again(); };
+  win?.addEventListener?.('message', onMsg);
+  return () => { win?.removeEventListener?.('storage', again); win?.removeEventListener?.('message', onMsg); };
+}
+let loadAgain = () => {};
+export function _setPrefsReload(fn) { loadAgain = fn; }
+
+export function _resetThemeForTests() { _applied = new WeakMap(); _listeners.clear(); _params = null; _paramsOf = null; }

@@ -5,7 +5,6 @@ import { STONE_WORD, PLUS_CSS, PLUS_STYLE_ID, applyPlusTheme } from './enhancedP
 import { installPlusCursor } from './plusCursor.js';
 import { injectUiCalmStyle } from './uiCalmStyle.js';
 import { installWindowMotion } from './windowMotion.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { paceControlsCss } from './travelPaceControls.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
@@ -7007,7 +7006,7 @@ export function injectEnhancedStyle(doc = document) {
   el.id = STYLE_ID;
   el.textContent = ENHANCED_CSS;
   doc.head.append(el);
-  if (isEnhancedPlus() && !doc.getElementById(PLUS_STYLE_ID)) {
+  if (!doc.getElementById(PLUS_STYLE_ID)) {
     const plus = doc.createElement('style');
     plus.id = PLUS_STYLE_ID;
     plus.textContent = PLUS_CSS;

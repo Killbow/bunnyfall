@@ -1,5 +1,4 @@
-import { FRAME_CSS, LAYOUT_CSS, PLUS_THEMES, DEFAULT_PLUS_THEME, FRAME_TONES } from './enhancedFrame.js';
-import { getPref, setPref } from './uiPrefs.js';
+import { FRAME_CSS, LAYOUT_CSS, FRAME_TONES } from './enhancedFrame.js';
 import { PIXEL_STACK, PIXEL_FONT_CSS, PIXEL_FACE_CSS } from './pixelifyFive.js';
 import { DIALOG_CSS } from './enhancedDialogStyle.js';
 import { PORT_CSS } from './enhancedPortStyle.js';
@@ -9,25 +8,20 @@ import { CURSOR_CSS } from './plusCursor.js';
 import { SIGIL_RUNE_TILE_URL } from './sigilRune.js';
 import { PROF_ACT_CSS } from './profActStyle.js';
 import { PROF_STATION_CSS } from './profStationStyle.js';
-import { plusDress, GRIMOIRE_DRESS, mountGrimoireDress } from './grimoireDress.js';
+import './grimoireDress.js';   // registers the parchment themes' decoration with the theme manager
 import { mountTextFont } from './textFont.js';
+import { applyTheme, activePalette, setPalette } from './theme/themeManager.js';
 
 export const PLUS_STYLE_ID = 'enhanced-plus-style';
 
-export const plusTheme = () => (Object.hasOwn(PLUS_THEMES, getPref('plusTheme')) ? getPref('plusTheme') : DEFAULT_PLUS_THEME);
+// The colour palette Enhanced Plus wears. Kept under its old names for the menu; the theme manager owns it.
+export const plusTheme = () => activePalette();
 export function applyPlusTheme(doc = globalThis.document) {
-  const root = doc?.documentElement;
-  if (!root?.dataset) return;
+  if (!doc?.documentElement?.dataset) return;
+  applyTheme(doc);
   mountTextFont(doc);
-  if (plusDress() === GRIMOIRE_DRESS) { root.dataset.plusTheme = DEFAULT_PLUS_THEME; mountGrimoireDress(doc); return; }
-  root.dataset.plusTheme = plusTheme();
 }
-export function setPlusTheme(id, doc = globalThis.document) {
-  if (!Object.hasOwn(PLUS_THEMES, id)) return false;
-  setPref('plusTheme', id);
-  applyPlusTheme(doc);
-  return true;
-}
+export const setPlusTheme = (id, doc = globalThis.document) => setPalette(id, doc);
 
 export const VITALS_CSS = `
 /* ── VB2: THE VITALS, DRESSED (Enhanced Plus) ── */

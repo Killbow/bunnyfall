@@ -136,7 +136,7 @@ import { PLUS_THEMES } from './enhancedFrame.js';
 import { plusTheme, setPlusTheme } from './enhancedPlusStyle.js';
 import { plusCursorOn, setPlusCursor } from './plusCursor.js';
 import { CHAT_LANGS } from '../net/wire.js';
-import { TEXT_FONTS, textFont, textFontSystem, setTextFont, setTextFontSystem, cleanFamily, canListFonts, installedFamilies, fontMatches } from './textFont.js';
+import { TEXT_FONTS, textFont, textFontChoice, textFontSystem, setTextFont, setTextFontSystem, cleanFamily, canListFonts, installedFamilies, fontMatches } from './textFont.js';
 import { CHAT_FONT_SAME, CHAT_TEXT_SIZES, chatFont, chatTextSize } from './chatLook.js';
 import { CHAT_BOX_CUSTOM, chatBoxPreset, setChatBoxPreset, resetChatBox } from './chatPlace.js';
 import { GRIMOIRE_PAGES, GRIMOIRE_BACKDROPS, GRIMOIRE_VITALS, GRIMOIRE_SPELLBOOKS, GRIMOIRE_DIALS, GRIMOIRE_TEXTS, GRIMOIRE_COMPASSES, grimoireText, grimoireCompass, setGrimoireText, setGrimoireCompass, grimoirePages, grimoireBackdrop, grimoireVitals, grimoireSpellbook, grimoireDial, setGrimoirePages, setGrimoireBackdrop, setGrimoireVitals, setGrimoireSpellbook, setGrimoireDial, isDressMark } from './grimoireDress.js';
@@ -2927,8 +2927,8 @@ const ovhAt = {};
 function overhaulPicture(p, o, inUse) {
   const pic = el('div', 'look-pic');
   pic.dataset.look = o.id;
-  const grim = p.id === 'ui' && o.dress === 'grimoire';
-  const pack = p.id === 'ui' ? UI_PACKS[o.pack] ?? (grim ? UI_PACKS.grimoire : null) : null;
+  const grim = p.id === 'ui' && o.theme?.family === 'parchment' && !o.theme.canvasPack;
+  const pack = p.id === 'ui' && o.theme?.family === 'parchment' ? UI_PACKS.grimoire : null;
   if (pack) {
     const img = el('img');
     img.alt = grim ? t('menu.ovh.packAltDesk', '{look} desk screen', { look: o.name }) : t('menu.ovh.packAlt', '{look} inventory screen', { look: o.name });
@@ -3078,7 +3078,7 @@ function overhaulPanel(p) {
   mid.append(dots);
   nav.append(arrow(-1, '‹', (panel) => t('menu.ovh.previous', 'Previous {panel} look', { panel })), mid, arrow(1, '›', (panel) => t('menu.ovh.next', 'Next {panel} look', { panel })));
   card.append(nav, el('p', 'look-blurb', o.blurb));
-  if (p.id === 'ui' && (o.id === 'enhanced-plus' || o.id === 'dfo-grimoire') && o === cur) {
+  if (p.id === 'ui' && o === cur) {
     const choiceRow = (label, options, now, wear) => {
       const row = el('div', 'look-colours');
       row.setAttribute('role', 'group');
@@ -3093,7 +3093,7 @@ function overhaulPanel(p) {
       }
       return row;
     };
-    if (o.id === 'dfo-grimoire') {
+    if (o.id === 'bunnyfall-grimoire') {
       card.append(choiceRow('Pages', GRIMOIRE_PAGES, grimoirePages(), (id) => setGrimoirePages(id)));
       card.append(choiceRow('Backdrop', GRIMOIRE_BACKDROPS, grimoireBackdrop(), (id) => setGrimoireBackdrop(id)));
       card.append(choiceRow('Vitals', GRIMOIRE_VITALS, grimoireVitals(), (id) => setGrimoireVitals(id)));
@@ -3101,7 +3101,7 @@ function overhaulPanel(p) {
       card.append(choiceRow('Tab dial', GRIMOIRE_DIALS, grimoireDial(), (id) => setGrimoireDial(id)));
       card.append(choiceRow('Text', GRIMOIRE_TEXTS, grimoireText(), (id) => setGrimoireText(id)));
       card.append(choiceRow('Compass', GRIMOIRE_COMPASSES, grimoireCompass(), (id) => setGrimoireCompass(id)));
-    } else {
+    } else if (o.id === 'enhanced') {
     const row = el('div', 'look-colours');
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', t('menu.ovh.plusColour', 'Enhanced Plus color'));
@@ -3144,7 +3144,7 @@ function overhaulPanel(p) {
       hrow.append(b);
     }
     card.append(hrow);
-    card.append(choiceRow('Text font', TEXT_FONTS, textFont(), (id) => setTextFont(id)));
+    card.append(choiceRow('Text font', TEXT_FONTS, textFontChoice(), (id) => setTextFont(id)));
     if (textFont() === 'system') card.append(systemFontRow(render));
     card.append(plusControllerRows());
   }
@@ -3282,7 +3282,7 @@ function paneAbout(body) {
   c.append(stats([
     [t('menu.about.update', 'Update'), UPDATE ?? t('menu.about.devBuild', 'a development build')],
     [t('menu.about.build', 'Build'), BUILD_TAG],
-    [t('menu.about.interface', 'Interface'), currentOption(OVERHAUL_PANELS.find((p) => p.id === 'ui'))?.name ?? SKIN_NAMES[uiSkin()]],
+    [t('menu.about.interface', 'Interface'), activeTheme().name],
     [t('menu.about.settings', 'Settings'), t('menu.about.keys', '{n, plural, other {# keys}}', { n: Object.values(DEFAULTS).reduce((n, s2) => n + Object.keys(s2).length, 0) })],
   ]));
   body.append(c);

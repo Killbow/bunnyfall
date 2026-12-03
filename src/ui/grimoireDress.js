@@ -4,7 +4,7 @@ import { tierMarkCss } from './lootTierMarks.js';
 import { buildGrimoireArt, grimoireFontUrl, grimoireImg, artVar, FRAME_ART, nativeSize, BOOK_SLICE, PLATE_SLICE,
   VIAL_CUT, DIAL_ICONS, dialIconSize, dialArtName, grimoireDeskUrl } from './grimoireArt.js';
 import { getPref, setPref } from './uiPrefs.js';
-import { pageParam } from '../platform/pageQuery.js';
+import { themeFamily, dressOption, registerDecoration } from './theme/themeManager.js';
 
 export const GRIMOIRE_DRESS = 'grimoire';
 export const G = ':root[data-plus-dress="grimoire"]';
@@ -14,11 +14,8 @@ const GC = `${G}:not([data-grim-compass="plus"])`;
 export const GRIMOIRE_FAMILY = 'DFO Alagard';
 export const GRIMOIRE_STACK = `'${GRIMOIRE_FAMILY}', 'Alagard', Georgia, serif`;
 
-export const plusDress = (search) => {
-  const url = pageParam('dress', search ?? globalThis.location?.search ?? '');
-  const id = url === GRIMOIRE_DRESS || url === 'none' ? url : getPref('plusDress');
-  return id === GRIMOIRE_DRESS ? GRIMOIRE_DRESS : 'none';
-};
+// The Grimoire is the decoration of the parchment themes (ui/theme/themes.js).
+export const plusDress = (search) => (themeFamily(search) === 'parchment' ? GRIMOIRE_DRESS : 'none');
 export const GRIMOIRE_PAGES = Object.freeze({ cream: 'Cream page', scroll: 'Tan scroll' });
 export const GRIMOIRE_BACKDROPS = Object.freeze({ desk: 'The desk', map: 'The map' });
 export const GRIMOIRE_VITALS = Object.freeze({ upright: 'Upright vials', row: 'Vials in a row' });
@@ -26,13 +23,18 @@ export const GRIMOIRE_SPELLBOOKS = Object.freeze({ book: 'DFO book', pack: 'Grim
 export const GRIMOIRE_DIALS = Object.freeze({ classic: 'Daggerfall icons', pack: 'Grimoire paintings' });
 export const GRIMOIRE_TEXTS = Object.freeze({ plus: 'Readable', pack: 'Grimoire lettering' });
 export const GRIMOIRE_COMPASSES = Object.freeze({ pack: 'Grimoire', plus: 'Enhanced Plus' });
-export const grimoireText = () => (Object.hasOwn(GRIMOIRE_TEXTS, getPref('grimoireText')) ? getPref('grimoireText') : 'plus');
-export const grimoireCompass = () => (Object.hasOwn(GRIMOIRE_COMPASSES, getPref('grimoireCompass')) ? getPref('grimoireCompass') : 'pack');
-export const grimoireDial = () => (Object.hasOwn(GRIMOIRE_DIALS, getPref('grimoireDial')) ? getPref('grimoireDial') : 'classic');
-export const grimoireSpellbook = () => (Object.hasOwn(GRIMOIRE_SPELLBOOKS, getPref('grimoireSpellbook')) ? getPref('grimoireSpellbook') : 'book');
-export const grimoireVitals = () => (Object.hasOwn(GRIMOIRE_VITALS, getPref('grimoireVitals')) ? getPref('grimoireVitals') : 'upright');
-export const grimoirePages = () => (Object.hasOwn(GRIMOIRE_PAGES, getPref('grimoirePages')) ? getPref('grimoirePages') : 'cream');
-export const grimoireBackdrop = () => (Object.hasOwn(GRIMOIRE_BACKDROPS, getPref('grimoireBackdrop')) ? getPref('grimoireBackdrop') : 'desk');
+// Each choice is the player's own, unless the theme fixes it (GrimoireUI wears the pack's own everywhere).
+const choice = (key, table, pref, fallback) => () => {
+  const v = dressOption(key, getPref(pref));
+  return Object.hasOwn(table, v) ? v : fallback;
+};
+export const grimoireText = choice('text', GRIMOIRE_TEXTS, 'grimoireText', 'plus');
+export const grimoireCompass = choice('compass', GRIMOIRE_COMPASSES, 'grimoireCompass', 'pack');
+export const grimoireDial = choice('dial', GRIMOIRE_DIALS, 'grimoireDial', 'classic');
+export const grimoireSpellbook = choice('spellbook', GRIMOIRE_SPELLBOOKS, 'grimoireSpellbook', 'book');
+export const grimoireVitals = choice('vitals', GRIMOIRE_VITALS, 'grimoireVitals', 'upright');
+export const grimoirePages = choice('pages', GRIMOIRE_PAGES, 'grimoirePages', 'cream');
+export const grimoireBackdrop = choice('backdrop', GRIMOIRE_BACKDROPS, 'grimoireBackdrop', 'desk');
 
 export const RARITY_INK = Object.freeze({ magic: '#1f4f9e', rare: '#5c4600', legendary: '#9a4210', aetheric: '#1d6a86', artifact: '#5e2a96', gilded: '#a3122e' });
 export const SET_INK = 'color-mix(in srgb, var(--set, #4fb8a8) 40%, #120a04)';
@@ -2423,17 +2425,15 @@ export function mountGrimoireDress(doc = globalThis.document) {
 }
 export function unmountGrimoireDress(doc = globalThis.document) {
   const root = doc?.documentElement;
-  if (root?.dataset) { delete root.dataset.plusDress; delete root.dataset.grimPages; delete root.dataset.grimBackdrop; delete root.dataset.grimVitals; delete root.dataset.grimSpellbook; }
+  if (root?.dataset) for (const k of Object.keys(root.dataset)) if (k === 'plusDress' || k.startsWith('grim')) delete root.dataset[k];
   _observer?.disconnect(); _observer = null;
   if (_poll) clearInterval(_poll); _poll = null;
   doc?.getElementById?.(GRIM_KIT_ID)?.remove(); doc?.getElementById?.(GRIM_INK_ID)?.remove();
+  // What the dress hung on the page while it was worn: scroll rods, roll-up ghosts, the spellbook's arrows.
+  for (const n of doc?.querySelectorAll?.('.grim-rod, .grim-sbarrow, [data-grim-ghost]') ?? []) n.remove();
+  for (const n of doc?.querySelectorAll?.('[data-grim-unroll]') ?? []) delete n.dataset.grimUnroll;
 }
-export function setPlusDress(id, doc = globalThis.document) {
-  const want = id === GRIMOIRE_DRESS ? GRIMOIRE_DRESS : 'none';
-  setPref('plusDress', want);
-  if (doc?.documentElement) { if (want === GRIMOIRE_DRESS) mountGrimoireDress(doc); else unmountGrimoireDress(doc); }
-  return want;
-}
+registerDecoration('parchment', { mount: mountGrimoireDress, unmount: unmountGrimoireDress });
 export function setGrimoirePages(id, doc = globalThis.document) {
   if (!Object.hasOwn(GRIMOIRE_PAGES, id)) return false;
   setPref('grimoirePages', id);

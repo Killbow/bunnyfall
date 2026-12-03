@@ -1,8 +1,6 @@
 import manifest from '../../vendor/grimoire-ui/grimoire-ui.files.json' with { type: 'json' };
-import { getPref, setPref } from './uiPrefs.js';
-import { uiSkin, skinOverride } from './uiSkin.js';
+import { activeTheme } from './theme/themeManager.js';
 import { APP_ROOT } from '../platform/appRoot.js';
-import { pageParam } from '../platform/pageQuery.js';
 
 export const UI_PACK_NONE = 'none';
 export const UI_PACKS = Object.freeze({
@@ -11,20 +9,12 @@ export const UI_PACKS = Object.freeze({
     dir: 'art/grimoire-ui', vendor: 'grimoire-ui', files: Object.freeze([...manifest.Files]),
   }),
 });
-const clean = (v) => (v === UI_PACK_NONE || Object.hasOwn(UI_PACKS, v) ? v : null);
 
-export function uiPackOverride(search = globalThis.location?.search ?? '') {
-  return clean(pageParam('uipack', search));
-}
-
+// The art pack the canvas-drawn windows load (the court, the prison, the travel pop-ups): the active theme names it.
 export function activeUiPack(search) {
-  if (uiSkin(search) !== 'classic') return null;
-  const url = uiPackOverride(search);
-  // A URL skin override with no uipack wears no pack, so a probe keeps the classic art it pins.
-  const id = url ?? (skinOverride(search) ? UI_PACK_NONE : clean(getPref('uiPack')) ?? UI_PACK_NONE);
-  return id === UI_PACK_NONE ? null : UI_PACKS[id];
+  const id = activeTheme(search).canvasPack;
+  return id ? UI_PACKS[id] ?? null : null;
 }
-export function setUiPack(id) { return clean(id) ? setPref('uiPack', id) : false; }
 
 const servedPath = (file) => file.replace(/^StreamingAssets\/Textures\//, '').replace(/^StreamingAssets\//, '');
 const _indexes = new WeakMap();
