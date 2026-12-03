@@ -4692,6 +4692,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     }
     // combat-14: the no-entity fallback - only a swing that connected
     // with NO foe may bash the environment.
+    if (!hitEnemy && !abilityBlow && lookDir && opts.rockStrike?.(eye, lookDir, playerWeapon.strikingWeapon)) return false;   // BUNNYFALL (2026-12-03, deep caverns): a cavern's rock wall takes a swing that met no foe (systems/mine/mineHost.js smash) - no foe was hit, so no weapon skill is raised and nothing else is bashed
     if (!hitEnemy && !abilityBlow && lookDir) envAttack(actions, collider, eye, lookDir, Math.random);
     return hitEnemy;
   }

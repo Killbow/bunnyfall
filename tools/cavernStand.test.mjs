@@ -28,7 +28,7 @@ test('a cavern stands once its build lands: a draw per chunk and the collider', 
   const chunks = r.made.filter((m) => m.subMeshes?.every((s) => Number.isInteger(s.textureArchive)) && m.positions.length > 3000);
   assert.ok(chunks.length > 10);
   assert.ok(chunks.every((m) => ctx.dynamicDraws.some((d) => d.gpu === m)));
-  assert.equal(meshes.length, 1);
+  assert.equal(meshes.filter((a) => a[0] === 'mine:cave').length, 1);
   assert.equal(ctx.exitDoors.length, 1);
   teardown.forEach((fn) => fn());
   for (const m of chunks) assert.ok(r.gone.includes(m));
@@ -55,4 +55,33 @@ test('a dome mine still stands at once', () => {
   const host = createMineHost({ renderer: r });
   assert.equal(host.stand(ctx, mineLocation({ px: 100, py: 100, reset: 3 })), undefined);
   assert.ok(ctx.dynamicDraws.length > 0);
+});
+
+test('a swing at a stood rock wall sends a smash with the weapon\'s material; the relay\'s word breaks it', async () => {
+  const { mineRockCentre } = await import('../src/world/mine/mineRockModel.js');
+  const { createMineState } = await import('../src/net/mine/mineBrain.js');
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  const buckets = new Set();
+  ctx.collider.removeBucket = (k) => buckets.delete(k);
+  const add = ctx.collider.addMesh;
+  ctx.collider.addMesh = (k, ...a) => { buckets.add(k); return add(k, ...a); };
+  const sent = [];
+  const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }), link: () => ({ send: (k, f) => { sent.push({ k, ...f }); return true; } }) });
+  await host.stand(ctx, loc());
+  const L = host.layout();
+  if (!L.rocks.length) return;
+  const rock = L.rocks[0], c = mineRockCentre(rock), eye = c.map((v, j) => v - rock.dir[j] * 1.5);
+  assert.equal(host.smash(eye, rock.dir, { material: 4 }), true);
+  assert.deepEqual(sent.filter((x) => x.k === 'smash'), [{ k: 'smash', r: 0, m: 4 }]);
+  assert.equal(host.smash(eye, rock.dir.map((v) => -v), { material: 4 }), false);
+  assert.equal(host.smash(eye, rock.dir, null), true);
+  assert.deepEqual(sent.filter((x) => x.k === 'smash').at(-1), { k: 'smash', r: 0, m: 0 });
+  assert.ok(buckets.has('mine:rock:0'));
+  const st = createMineState(L, 1_800_000_000);
+  st.rocks[0] = 0;
+  host.heard({ t: 'mn', k: 'st', st });
+  assert.ok(!buckets.has('mine:rock:0'));
+  assert.equal(host.smash(eye, rock.dir, { material: 4 }), false);
+  teardown.forEach((fn) => fn());
+  assert.equal(host.smash(eye, rock.dir, { material: 4 }), false);
 });

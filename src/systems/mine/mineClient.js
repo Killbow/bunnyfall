@@ -47,6 +47,8 @@ export const MINE_CLIENT_TEXT = Object.freeze({
   haulClaimed: () => t('mine.haulClaimed', 'That haul is already in your Stores.'),
   haulSlip: (/** @type {string} */ why) => t('mine.haulSlip', 'The haul slip could not be checked ({why}), so its ore was not banked.', { why }),
   haulRefused: (/** @type {string} */ words) => t('mine.haulRefused', 'The haul was not banked. {words}', { words }),
+  // BUNNYFALL (2026-12-03, deep caverns): a rock wall broken through
+  rockBroke: () => t('mine.rockBroke', 'The rock gives way. The tunnel is open.'),
   refused: (/** @type {string} */ e) => ({
     'one-each': t('mine.oneEach', 'You already have a drill running in this mine.'),
     taken: t('mine.drillTaken', 'A drill already stands on this seam.'),
@@ -117,6 +119,7 @@ export function createMineClient(deps) {
         if (e === 'collapse') { deps.sound?.('collapse'); collapse(); continue; }
         if (e.startsWith('drill:')) { deps.sound?.('drillStart'); continue; }
         if (e.startsWith('lamp:')) { deps.sound?.('lamp'); continue; }
+        if (e.startsWith('rock:')) { deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
         const call = /^(wave|stray):(\d):(\d):(\d)$/.exec(e);
         if (call) { if (call[1] === 'wave') { deps.say(MINE_CLIENT_TEXT.wave()); deps.sound?.('wave'); } if (fall === null) deps.foes?.(/** @type {any} */ (call[1]), Number(call[2]), Number(call[3]), Number(call[4])); continue; }
         const shake = MINE_SHAKE[/** @type {keyof typeof MINE_SHAKE} */ (e)];
@@ -132,6 +135,8 @@ export function createMineClient(deps) {
       if (s >= MINE_COLLAPSE_S) { left = true; deps.leave(); deps.say(MINE_CLIENT_TEXT.collapsed()); }
     },
     struck(/** @type {{ s: number, c: number }} */ node) { if (node && fall === null) deps.send('strike', { s: node.s, c: node.c }); },
+    /** BUNNYFALL (2026-12-03, deep caverns): a melee swing at rock wall `r` with a weapon of material `m`. */
+    smash: (/** @type {number} */ r, /** @type {number} */ m) => fall === null && deps.send('smash', { r, m }),
     name(/** @type {string} */ key) {
       const p = parseKey(key);
       if (!p) return null;

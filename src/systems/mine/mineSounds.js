@@ -12,6 +12,9 @@ export const MINE_SOUND = Object.freeze({
   'warn:rumble': Object.freeze({ clip: 66, volume: 1, pitch: 0.6, under: Object.freeze({ clip: SOUND.FallHard, volume: 0.8, pitch: 0.7 }) }),
   collapse: Object.freeze({ clip: 66, volume: 1, pitch: 0.5, run: Object.freeze([SOUND.FallHard, SOUND.BodyFall, SOUND.FallHard, SOUND.BodyFall, SOUND.FallHard]), runGapMs: 260 }),
   wave: Object.freeze({ clip: 73, volume: 0.85, pitch: 0.9 }),
+  // BUNNYFALL (2026-12-03, deep caverns): a swing on a rock wall, and the wall coming down
+  'rock-hit': Object.freeze({ clip: SOUND.PlayerDoorBash, volume: 0.9, pitch: 0.65 }),
+  'rock-break': Object.freeze({ clip: SOUND.FallHard, volume: 1, pitch: 0.7, run: Object.freeze([SOUND.BodyFall, SOUND.FallHard, SOUND.BodyFall]), runGapMs: 180 }),
 });
 
 /** @param {{ audio?: any, setTimeout?: (fn: () => void, ms: number) => any }} [deps] */

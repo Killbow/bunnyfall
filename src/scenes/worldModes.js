@@ -10118,6 +10118,7 @@ export function createWorldModes(host) {
           // reads this object with the COMMENTS STRIPPED, because a text
           // match over the raw line is exactly what failed to catch it.
           onFoeHit: (hit) => host.onFoeHit?.(hit),   // WORLD2: a puppet's blow goes to the host
+          rockStrike: (eye, dir, weapon) => mode === 'dungeon' && isMine(dungeonLoc) && mineHost.smash(eye, dir, weapon),   // BUNNYFALL (2026-12-03, deep caverns): a swing at a cavern's rock wall
           // the POI editor's Test: the dungeon writes no save while one runs
           savesHeld: () => host.savesHeld?.() ?? false,
           questShare: () => host.foesQuestShare?.() ?? null,   // QUEST-PARTY phase 3c: the party's law for the dungeon's shared quest foes
