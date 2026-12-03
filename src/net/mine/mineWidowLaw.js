@@ -101,8 +101,8 @@ function heal(/** @type {WidowState} */ w, /** @type {number} */ ms) {
   for (const p of WIDOW_PARTS) if (w.hp[p.id] > 0 && w.hp[p.id] < p.hp) w.hp[p.id] = Math.min(p.hp, w.hp[p.id] + WIDOW.healPerS * ms / 1000);
 }
 
-/** Starts phase `ph` at `a` for `ms`. */
-function begin(/** @type {WidowState} */ w, /** @type {WidowPhase} */ ph, /** @type {number} */ a, /** @type {number} */ ms) { w.ph = ph; w.a = a; w.u = a + ms; }
+/** Starts phase `ph` at `a` for `ms`, rounded to whole milliseconds (the wire's). */
+function begin(/** @type {WidowState} */ w, /** @type {WidowPhase} */ ph, /** @type {number} */ a, /** @type {number} */ ms) { w.ph = ph; w.a = a; w.u = a + Math.round(ms); }
 
 /** A roam to a spot in the inner part of the den (or in place with nobody to hunt). */
 function roam(/** @type {WidowState} */ w, /** @type {WidowDen} */ den, /** @type {number} */ a, /** @type {() => number} */ roll, move = true) {

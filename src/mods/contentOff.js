@@ -69,6 +69,9 @@ export const CONTENT = Object.freeze({
   // Off: a mine that is opened or turns over gets the old dome layout; on, a deep cavern (net/mine/mineResets.js). A mine
   // already open keeps its layout until its own next reset either way.
   deepCaverns: true,
+  // Off: no Vaskarra in a cavern's den, which then stays empty (net/mine/mineWidowOps.js mineWidowFor). The relay reads it
+  // too. On since 2026-12-03 (the cavern boss).
+  cavernBoss: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
