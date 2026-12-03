@@ -44,6 +44,13 @@ const _heard = new Map();
 export function noteMineState(/** @type {number} */ px, /** @type {number} */ py, /** @type {any} */ st) {
   if (st && Number.isSafeInteger(st.reset)) _heard.set(`${px},${py}`, { reset: st.reset, sealedUntil: Number(st.sealedUntil) || 0 });
 }
+/**
+ * BUNNYFALL (2026-12-03, deep caverns): whether a mouth may open through this session's relay - one that keeps mines,
+ * and with caverns switched on one that keeps caverns too (an older relay opens the dome mine the page would not expect).
+ * Offline (no session) every mouth opens.
+ * @param {{ mnOk?: boolean, cavernOk?: boolean } | null | undefined} online
+ */
+export const mineRelayFits = (online) => !online || (online.mnOk === true && (!contentOn('deepCaverns') || online.cavernOk === true));
 export const mineHeardReset = (/** @type {number} */ px, /** @type {number} */ py) => _heard.get(`${px},${py}`)?.reset ?? mineFirstReset(contentOn('deepCaverns'));
 export const mineSealLeft = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ nowS) => Math.max(0, (_heard.get(`${px},${py}`)?.sealedUntil ?? 0) - nowS);
 export const mouthLocal = (/** @type {any} */ entry) => {

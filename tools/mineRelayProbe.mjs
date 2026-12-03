@@ -10,6 +10,8 @@
 //   3. both strike one section; the dust, creak and rumble come in order, to both, and the noise calls the same waves
 //   4. the section gives: both hear the collapse, the mine reads sealed for an hour, and a strike after it is refused
 //   5. a newcomer saying `hi` hears the seal (the client puts them out at once)
+//   BUNNYFALL (2026-12-03, deep caverns) 2d. a cavern's rock wall: both swing at it, both hear it break; A reaches a hall
+//   and B hears it reached (the rope's word)
 //
 // The seal's hour and the reset it ends in are the brain's clock (net/mine/mineBrain.js, tools/mineBrain.test.mjs);
 // nothing here waits an hour.
@@ -23,6 +25,9 @@ import { OnlineSession } from '../src/net/online.js';
 import { mineRoomKey } from '../src/net/mine/mineSites.js';
 import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_SEAL_S } from '../src/net/mine/mineBrain.js';
+import { mineFirstReset } from '../src/net/mine/mineResets.js';
+import { contentOn } from '../src/mods/contentOff.js';
+import { ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
 import { MINE_DRILL } from '../src/net/mine/mineDrill.js';
 import { readMineReceipt } from '../src/net/mine/mineReceipt.js';
 
@@ -41,7 +46,7 @@ try {
   const o = { cells: 1, edge: 0, registered: 1, fighters: 0, movers: 0, gatherers: 0 };   // registered: a drill's ore is an account's
   const WS = localWebSocket({ port: svc.relayPort, tally: relayTally() });
   const room = mineRoomKey(PX, PY);
-  const layout = mineLayout(PY * 1000 + PX, 0);
+  const layout = mineLayout(PY * 1000 + PX, mineFirstReset(contentOn('deepCaverns')));   // the room's first mine: a cavern with the switch on
   console.log(`== two players into ${room}`);
   const players = [];
   for (const n of [0, 1]) {
@@ -126,6 +131,28 @@ try {
   check(short.body.error === 'short' && after.body.contract?.ore === took.body.contract?.ore, `turned in short, it stands (${short.body.held} of ${short.body.n})`);
   const dear = await desk('/v1/society/buy', { ware: 'title:prospector' });
   check(dear.status === 400 && dear.body.error === 'seals-short', `a title with no Seals is refused: ${dear.body.error}`);
+
+  // 2d. A CAVERN'S ROCK WALL, broken by both; a hall reached
+  if (layout.rocks?.length) {
+    check(A.s.cavernOk && B.s.cavernOk, 'both sessions know the relay keeps caverns');
+    A.heard.length = 0; B.heard.length = 0;
+    const rock = layout.rocks[0];
+    const broken = (h) => h.some((x) => x.k === 'st' && (x.ev ?? []).includes('rock:0'));
+    for (let i = 0; i < 80 && !broken(A.heard); i++) {
+      (i % 2 ? B : A).s.sendMine('smash', { r: 0, m: 9 });
+      await sleep(ROCK_SWING_MS / 2 + 30);   // each socket swings every ROCK_SWING_MS + 60
+    }
+    await sleep(500);
+    const lastA = [...A.heard].reverse().find((x) => x.k === 'st'), lastB = [...B.heard].reverse().find((x) => x.k === 'st');
+    check(broken(A.heard) && broken(B.heard) && lastA?.st.rocks?.[0] === 0 && lastB?.st.rocks?.[0] === 0, `rock 0 (${rock.hp} hp) breaks under both, and both hear it`);
+    A.s.sendMine('smash', { r: 0, m: 9 });
+    check(!!(await until(() => A.heard.find((x) => x.k === 'no' && x.e === 'broken'))), 'a swing at the broken rock is refused: broken');
+    A.s.sendMine('smash', { r: 0, m: 9 }); A.s.sendMine('smash', { r: 0, m: 9 });
+    check(!!(await until(() => A.heard.find((x) => x.k === 'no' && x.e === 'slow'))), 'two swings at once: the second is refused, slow');
+    B.heard.length = 0;
+    A.s.sendMine('reach', { h: 0 });
+    check(!!(await until(() => B.heard.find((x) => x.k === 'st' && x.st.reached?.includes(0) && (x.ev ?? []).includes('hall:0')))), 'A reaches hall 0, and B hears it reached');
+  } else console.log('(this mine has no rock walls: 2d skipped)');
 
   // 3 and 4. strikes from both, warnings in order, the collapse
   A.heard.length = 0; B.heard.length = 0;

@@ -139,3 +139,19 @@ test('the relay routes smash and reach, one swing per socket each ROCK_SWING_MS'
   await room._mnFrameIn('ws3', { ...a, id: 'p3' }, { t: 'mn', k: 'smash', r: 31, m: 3 });
   assert.deepEqual(sent.at(-1), { t: 'mn', k: 'no', e: 'no-rock' });
 });
+
+test('a page sends smash and reach only to a relay that keeps caverns', async () => {
+  const { OnlineSession } = await import('../src/net/online.js');
+  const { mineRoomKey } = await import('../src/net/mine/mineSites.js');
+  const s = new OnlineSession({ url: 'ws://127.0.0.1:1', name: 'a', look: { race: 'Nord', gender: 'male', faceIndex: 0, items: [] }, WebSocketImpl: class { } });
+  const out = [], ws = { send: (f) => out.push(JSON.parse(f)) };
+  Object.assign(s, { status: 'open', _ws: ws, room: mineRoomKey(120, 140), mnOk: true, cavernOk: false });
+  s._welcomed.add(ws);
+  assert.equal(s.sendMine('smash', { r: 0, m: 1 }), false);
+  assert.equal(s.sendMine('reach', { h: 0 }), false);
+  assert.equal(s.sendMine('strike', { s: 0, c: 0 }), true);
+  s.cavernOk = true;
+  assert.equal(s.sendMine('smash', { r: 0, m: 1 }), true);
+  assert.equal(s.sendMine('reach', { h: 0 }), true);
+  assert.deepEqual(out.map((f) => f.k), ['strike', 'smash', 'reach']);
+});

@@ -68,7 +68,7 @@ export const CONTENT = Object.freeze({
   royalWagon: true,
   // Off: a mine that is opened or turns over gets the old dome layout; on, a deep cavern (net/mine/mineResets.js). A mine
   // already open keeps its layout until its own next reset either way.
-  deepCaverns: false,
+  deepCaverns: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

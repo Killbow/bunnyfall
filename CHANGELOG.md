@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-03
 
+- Changed: Mines are now deep, winding caverns: big halls with side bays and rock pillars, ledges and ramps, and long tunnels that wind down from one cavern to the next, different every time a mine resets. A mine already open keeps its old layout until its next reset.
+- Added: Loose rock blocks some cavern tunnels. Break it with any melee weapon (better metal breaks it faster); everyone in the mine sees it crack and fall, but smashing rock shakes the roof and draws attention like mining does.
+- Added: Reach a cavern once and a rope at the mine's mouth takes everyone straight back down to it, and a rope in the cavern brings you back up, until the mine resets.
 - Changed: The four interface looks (Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire) are now four themes of one interface. Pick one in the menu under Overhauls > Interface Theme. Each tile shows a live preview, and the whole game changes at once: nothing reloads and no window closes. The look you already used carries over.
 - Changed: Every window now follows the theme you picked, the newer ones and the staff panel included. Before, Classic and GrimoireUI drew some windows their own way and left others half dressed.
 - Changed: Features that used to depend on the look you played (weather events, parkour, town layouts, horse care, and the rest) now follow their own switches under Features alone. If you played alone in the Classic look, they start at their usual defaults, and you can turn any of them off there.

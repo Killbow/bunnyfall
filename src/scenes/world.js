@@ -193,7 +193,7 @@ import { registerSpirePotionLaw, registerSpireFooting, registerSpireWake, regist
 import { accountEg } from '../net/accountClient.js';
 import { accountKetch, accountMine } from '../net/accountClient.js';
 import { createKetchClient } from '../systems/ketch/ketchClient.js';
-import { createMineMouths, mineHeardReset, mineSealLeft, MOUTH_TEXT } from '../systems/mine/mineMouths.js';
+import { createMineMouths, mineHeardReset, mineSealLeft, mineRelayFits, MOUTH_TEXT } from '../systems/mine/mineMouths.js';
 import { loadMineArt } from '../world/mine/mineArt.js';
 import { registerPlayerDeathSave } from '../characters/playerEntity.js';
 import { registerMadeLevelHere, madeRuleHere, madeSaysHere } from '../characters/madeLevel.js';
@@ -6792,7 +6792,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     occupiedAt: (x, y) => locationIndex.has(`${x},${y}`), pixelTranslation: (x, y, out) => state.pixelTranslation(x, y, out),
     feet: () => player.feetAt?.() ?? null, outside: () => (modes?.mode ?? 'exterior') === 'exterior' && !gamePaused(),
     art: () => _mineArtNow, collider: () => collider, riding: (px, py) => mineRide(px, py), storage: appStorage(),
-    enter: (px, py) => { if (online && !online.mnOk) { chatNotice(MOUTH_TEXT.relayOld()); return; } void modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }); }, sealedFor: (px, py) => mineSealLeft(px, py, Math.floor(Date.now() / 1000)), say: (text) => chatNotice(text),
+    enter: (px, py) => { if (!mineRelayFits(online)) { chatNotice(MOUTH_TEXT.relayOld()); return; } void modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }); }, sealedFor: (px, py) => mineSealLeft(px, py, Math.floor(Date.now() / 1000)), say: (text) => chatNotice(text),
   }) : null;
   const mineMapMarks = mines ? createMineMapMarks(maps, locationIndex) : null;
   const _mineAccount = accountMine({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() });
