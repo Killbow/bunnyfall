@@ -112,17 +112,20 @@ const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === 
 // keeps the customer it dealt, so nothing needs to replay the draw. The law stays deterministic over the bytes it is
 // given, so tests pass fixed ones. `res` is the service's own fresh draw, only echoed: it ties a look to nothing secret.
 // `shop` is the house's draw input (counterShopLaw.js counterShopDraw): clientele shifts every budget range up 8 points a
-// step and brings more nobles; the sign doubles the creature kinds' weight, half again for kinds from outside the region.
-/** @param {{ bytes: ArrayLike<number>, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any, shop?: { clientele: number, sign: boolean } }} o */
+// step and brings more nobles; `budget` (0..10) and `noble` (x0.25..2) are the market stall's place and market-day inputs
+// (counterStallLaw.js stallDrawOf), neutral at home; the sign doubles the creature kinds' weight, half again for kinds from outside the region.
+/** @param {{ bytes: ArrayLike<number>, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any, shop?: { clientele: number, sign: boolean, budget?: number, noble?: number } }} o */
 export function dealCustomer({ bytes, index, res, region, shelf, headroom, skills, shop = { clientele: 0, sign: false } }) {
   const fit = (shelf ?? []).filter((r) => r.cap <= headroom);
   if (!fit.length) return null;
   const draw = counterStream(bytes);
   const clientele = clamp(Math.trunc(Number(shop?.clientele)) || 0, 0, 2);
+  const extra = clamp(Math.trunc(Number(shop?.budget)) || 0, 0, 10);
+  const nobleW = Number.isFinite(Number(shop?.noble)) && shop?.noble !== undefined ? clamp(Number(shop.noble), 0.25, 2) : 1;
   const weights = COUNTER_KINDS.map((k) => {
     const home = k.homes.includes(region);
     let w = k.weight * (home ? HOME_WEIGHT : 1);
-    if (k.id === 'noble') w *= 1 + 0.5 * clientele;
+    if (k.id === 'noble') w *= (1 + 0.5 * clientele) * nobleW;
     if (shop?.sign && isCreature(k)) w *= home ? 2 : 3;
     return w;
   });
@@ -134,7 +137,7 @@ export function dealCustomer({ bytes, index, res, region, shelf, headroom, skill
   const merc = clamp(Number(skills?.merc) || 0, 0, 100);
   const personality = Number.isFinite(Number(skills?.personality)) ? Number(skills.personality) : 50;
   const sway = Math.floor(merc / 5) + (Number(skills?.rank) || 0) + Math.floor((personality - 50) / 10);
-  const budget = clamp(k.lo + CLIENTELE_SHIFT * clientele + draw(k.hi - k.lo + 1) + sway, COUNTER_PCT_MIN, COUNTER_PCT_MAX);
+  const budget = clamp(k.lo + CLIENTELE_SHIFT * clientele + extra + draw(k.hi - k.lo + 1) + sway, COUNTER_PCT_MIN, COUNTER_PCT_MAX);
   const mood = draw(21);
   const own = socialOf(k, skills);
   const patience = Math.max(1, k.patience + (own >= 50 ? 1 : 0) - (isCreature(k) && own < COUNTER_READ_BLIND ? 1 : 0));

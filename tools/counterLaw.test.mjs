@@ -198,3 +198,15 @@ test('dealCustomer shop inputs', () => {
   assert.ok(share(c0, noble) < share(c1, noble) && share(c1, noble) < share(c2, noble), 'nobles come more often');
   for (const c of [...base, ...signed, ...c1, ...c2]) assert.ok(c.budget >= COUNTER_PCT_MIN && c.budget <= COUNTER_PCT_MAX);
 });
+
+test('stall inputs change nothing at home', () => {
+  for (let s = 0; s < 200; s++) {
+    const home = deal(s, { shop: { clientele: 0, sign: false } });
+    assert.deepEqual(deal(s, { shop: { clientele: 0, sign: false, budget: 0, noble: 1 } }), home, `seed ${s}`);
+    const rich = deal(s, { shop: { clientele: 0, sign: false, budget: 5 } });
+    assert.equal(rich.kind, home.kind);
+    if (home.budget + 5 < COUNTER_PCT_MAX) assert.equal(rich.budget, home.budget + 5, `seed ${s}`);
+  }
+  const nobles = (noble) => Array.from({ length: 2000 }, (_, s) => deal(s, { shop: { clientele: 0, sign: false, noble } })).filter((c) => c.kind === 'noble').length;
+  assert.ok(nobles(1.5) > nobles(0.5), 'a noble crowd brings more nobles');
+});
