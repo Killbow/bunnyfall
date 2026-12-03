@@ -1,0 +1,120 @@
+# Checks the codex reference cards on every pull request to main and reports which cards the change touches.
+# Runs only local scripts: no model calls, no secrets.
+name: Codex check
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: codex-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The check clones the Daggerfall Unity scripts when this folder is missing, which adds a few seconds.
+      - name: Restore the Daggerfall Unity scripts
+        uses: actions/cache@v6
+        with:
+          path: .cache/dfu-scripts
+          key: dfu-scripts-v1
+
+      - name: Check codex cards, routes, and schema
+        run: npm run codex:check -- --no-cache
+
+      - name: Build the codex diff
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Unexpected commit ids"; exit 1; }
+          node --disable-warning=ExperimentalWarning tools/codex/cli.mjs diff "$BASE_SHA" "$HEAD_SHA" --json > "$RUNNER_TEMP/codex-diff.json"
+
+      - name: Write the impact report
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const r = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/codex-diff.json`, 'utf8'));
+            // Cards tied to a file few other cards cover come first; a large shared host file matches many cards.
+            const shared = {};
+            for (const c of r.impactedCards) if (c.direct) for (const f of c.matchedFiles) shared[f] = (shared[f] ?? 0) + 1;
+            const weight = (c) => c.matchedFiles.reduce((sum, f) => sum + 1 / shared[f], 0);
+            const cards = r.impactedCards.filter((c) => c.direct)
+              .sort((a, b) => weight(b) - weight(a) || a.slug.localeCompare(b.slug));
+            const clip = (s, n = 220) => (String(s).length > n ? `${String(s).slice(0, n - 3)}...` : String(s));
+            const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+            const lines = ['<!-- codex-diff-summary -->', '## Codex impact report', ''];
+            lines.push(`${count(r.changedCount, 'changed file', 'changed files')}, ${count(cards.length, 'directly impacted card', 'directly impacted cards')}, ${count(r.changedMigrations.length, 'changed migration', 'changed migrations')}, and ${count(r.uncoveredFiles.length, 'code file', 'code files')} no card covers.`, '');
+            if (cards.length) {
+              lines.push('### Most specific impacted cards', '');
+              for (const c of cards.slice(0, 10)) {
+                lines.push(`- **${c.slug}** (${c.matchedFiles.slice(0, 3).join(', ')})`);
+                for (const i of c.invariants.slice(0, 2)) lines.push(`  - Invariant: ${clip(i)}`);
+                for (const t of c.traps.slice(0, 2)) lines.push(`  - Trap: ${clip(t)}`);
+              }
+              if (cards.length > 10) lines.push(`- ...and ${cards.length - 10} more.`);
+              lines.push('');
+            }
+            if (r.changedMigrations.length) {
+              lines.push('### Changed migrations', '');
+              for (const m of r.changedMigrations) lines.push(`- ${typeof m === 'string' ? m : m.file ?? JSON.stringify(m)}`);
+              lines.push('');
+            }
+            if (r.uncoveredFiles.length) {
+              lines.push('### Code files no card covers', '');
+              for (const f of r.uncoveredFiles.slice(0, 25)) lines.push(`- ${f}`);
+              if (r.uncoveredFiles.length > 25) lines.push(`- ...and ${r.uncoveredFiles.length - 25} more.`);
+              lines.push('');
+            }
+            lines.push('A new subsystem or a changed rule needs a card update of 250 words or fewer. A bug fix or UI polish with no rule change does not.');
+            const body = lines.join('\n');
+            fs.writeFileSync(`${process.env.RUNNER_TEMP}/codex-comment.md`, body);
+            await core.summary.addRaw(body).write();
+
+      # Pull requests from forks get a read-only token, so a refused comment only logs a warning.
+      - name: Post the report as a pull request comment
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const body = fs.readFileSync(`${process.env.RUNNER_TEMP}/codex-comment.md`, 'utf8');
+            const marker = '<!-- codex-diff-summary -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            try {
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+              const mine = comments.find((c) => c.body?.startsWith(marker));
+              if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+              else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            } catch (err) {
+              if (err.status === 403) core.warning('The token cannot comment on this pull request. The report is in the job summary.');
+              else throw err;
+            }

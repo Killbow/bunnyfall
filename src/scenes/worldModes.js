@@ -1925,6 +1925,7 @@ export function createWorldModes(host) {
     thumbHold: () => placeHoldOf('decor-thumbs', 'interior'),   // AUDIT MENU-ORDER R4: the tiles' models, the panel's while it stands
     mwPicture: decorMwPicture,   // MW-MOUNT: the ghost hangs as the room will
     collider: () => interiorCtx?.collider ?? null, origin: () => buildingOrigin(), eye: () => cam.pos,
+    view: () => ({ w: canvas.clientWidth, h: canvas.clientHeight, rect: worldViewportRect(canvas.clientWidth, canvas.clientHeight), canvasRect: canvas.getBoundingClientRect() }), cursor: { hold: () => holdCursor(), look: () => host.relock?.() },   // BUILD-GIZMO: the hold's rays, and its cursor
     stick: () => host.stickAxes?.() ?? null,   // DECOR1e: the finger's or the pad's stick, analog - it flies the eye
     actionOf: (e) => actionOf(e, keys),
     locked: () => typeof document !== 'undefined' && document.pointerLockElement === canvas, cursorOff: () => host.grabLook?.(),
@@ -11728,6 +11729,7 @@ export function createWorldModes(host) {
     interiorGuards?.drawVeiledBodies();   // MWNPC6: and the watch's
     host.drawLootLines?.({ proj, view, eye: mwv.eye, finds: () => [...interiorDropped.lootFinds(), ...(interiorFoes?.lootFinds?.() ?? [])] });   // LOOT11: the lines of light over a building's finds - additive, after the veiled bodies
     if (npcMarks.draw(proj, view, mwv.eye, peopleBodies, performance.now() / 1000)) renderer.markForeignPass();   // NPC-MARKS: the marks over the people, after the veiled bodies
+    if (decorTool.drawGizmo(proj, view)) renderer.markForeignPass();   // BUILD-GIZMO: the held piece's gizmo (homes/decorHold.js)
     // C9: the interior FP weapon - gesture/swing/sounds through the
     // rig; the strike frame runs the WeaponEnvDamage ray against the
     // interior's action objects (swing doors bash, verbatim). Bows

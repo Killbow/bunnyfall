@@ -88,6 +88,7 @@ import { music } from '../audio/music.js';
 import { setMusicReplacements } from '../audio/musicReplacement.js';
 import { setSoundReplacements } from '../audio/soundReplacer.js';
 import { registerHonorShopArt } from '../homes/honorShopArt.js';
+import { registerBuiltDecor } from '../world/homeDecorModels.js';
 import { installEmperorMemorial } from '../world/emperorMemorial.js';
 import { installBunnyNpcArt } from '../characters/bunnyNpcArt.js';
 import { installDiverseWeaponsIcons } from '../combat/diverseWeaponsIcons.js';
@@ -729,6 +730,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installWarmAshesShips();
   installEmperorMemorial();
   registerHonorShopArt();
+  registerBuiltDecor();   // the royal and home pieces, so a placed one draws before any decorator scan
   installBunnyNpcArt();
   installDiverseWeaponsIcons();
   installRoleplayRealismItems();

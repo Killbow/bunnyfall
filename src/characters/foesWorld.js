@@ -51,7 +51,8 @@ import { realmGoldAct } from '../saves/realmSaves.js';
 import { remapSubMeshes } from '../world/texRemap.js';
 import { renownFoeCarry } from '../net/renownTracker.js';
 import { revenantSpawnOptions } from '../revenants/revenant.js';
-import { setCursorActive } from '../player/pointerLock.js';
+import { setCursorActive, holdCursor, requestLook } from '../player/pointerLock.js';
+import { worldViewportRect } from '../ui/hudLarge.js';
 import { sifritBarModel } from '../ui/sifritBar.js';
 import { sifritBarOf } from '../systems/sifrit/sifritFight.js';
 import { SIGHT_RADIUS } from './enemyMotor.js';
@@ -330,6 +331,8 @@ export function createFoesWorld(shared) {
     doc: typeof document !== 'undefined' ? document : null, win: typeof window !== 'undefined' ? window : null, canvas, touch: isTouchDevice(),
     actionOf: (e) => actionOf(e, shared.keys), locked: () => typeof document !== 'undefined' && document.pointerLockElement === canvas,
     cursorOff: () => setCursorActive(false), stick: () => shared.touch?.axes() ?? shared.gamepad?.axes() ?? null,
+    view: () => ({ w: canvas.clientWidth, h: canvas.clientHeight, rect: worldViewportRect(canvas.clientWidth, canvas.clientHeight), canvasRect: canvas.getBoundingClientRect() }),
+    cursor: { hold: () => holdCursor(), look: () => requestLook(canvas) },   // BUILD-GIZMO: the hold's rays and cursor
     say: (l) => townTalk.say(l), refusal: (w) => accountRefusalText(w), openSlot: (o) => townTalk.showOverlay(o),
     look: { preview: (mapId, bk, look) => previewHomeLook(mapId, bk, look), season: () => shared.season },
     heard: () => !homeLayoutsOnline || (shared._homeLayoutsApplied && !worldDataPacksMissing().length),
