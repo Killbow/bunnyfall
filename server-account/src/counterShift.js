@@ -1,0 +1,239 @@
+// @ts-check
+// The Merchant's Counter (docs/superpowers/specs/2026-12-03-merchant-counter-design.md): a character works their own
+// home trader as a shop. The service deals each customer from the shelf as it stands, rules every offer with the law
+// both ends read (src/net/counterLaw.js) and pays each sale in one batch. A customer's budget, patience and mood stay
+// in counter_shifts; every answer shows the customer through counterView alone. Receipts, the version CAS, the lease
+// and the failure path mirror tavernService.js; the sale's statements mirror a patron sale (marketVendors.js).
+import {
+  dealCustomer, askCustomer, counterView, counterSkills, counterTakes, counterPriceCap, counterGold, counterRep, counterRuns,
+  counterTitleCrossed, COUNTER_CUSTOMERS, COUNTER_SHIFT_MAX_S, COUNTER_NEXT_MIN_S, COUNTER_DAY_GOLD, COUNTER_OFFERS_MAX, COUNTER_LEAGUE_FACTION,
+} from '../../src/net/counterLaw.js';
+import { realmAtOf, recordMovedOf, prepareRealmRecord, dropIfUnnamed, dropObjects, realmSaveTextOf, mustChange } from './realm.js';
+import { marketOpenFor, goodOf, asks, VENDOR_STANDS_SQL } from './marketShared.js';
+import { goldSaleOf, MARKET_GOLD_HELD_MAX, goodRefusal } from '../../src/net/marketLaw.js';
+import { faucetStatement } from './budget.js';
+import { escrowSpentSteps } from './ledger.js';
+import { ledgerKeyOf } from './judge.js';
+import { patronActStatements } from './townEcon.js';
+import { patronWorth, PATRON_HOUR_S } from '../../src/net/patronLaw.js';
+import { itemWorth, lawfulItem } from '../../src/items/itemLaw.js';
+import { utcDay } from '../../src/net/marksLaw.js';
+import { vendorOf } from '../../src/net/vendorLaw.js';
+import { reckonPatrons, PATRON_HELD_SQL } from './marketVendors.js';
+
+const TXN_RE = /^[A-Za-z0-9_-]{8,80}$/;
+const parse = (/** @type {any} */ text) => { try { return JSON.parse(text); } catch { return null; } };
+// Overland land goods are never stock (they cannot be listed today either).
+const landGood = (/** @type {any} */ item) => item.templateIndex >= 2200 && item.templateIndex <= 2216;
+const live = (/** @type {any} */ s, /** @type {number} */ nowS) => nowS - Number(s.started) <= COUNTER_SHIFT_MAX_S;
+const todayOf = (/** @type {any} */ acct, /** @type {number} */ day) => (Number(acct?.counter_day) === day ? Number(acct?.counter_today) || 0 : 0);
+// A listing the counter may sell: on this trader, the owner's, open, a single gold-priced item, unexpired, its stocker not held.
+const STANDS = (/** @type {string} */ map, /** @type {string} */ vendor, /** @type {string} */ seller, /** @type {string} */ now) => `l.vendor_map = ${map}
+  AND l.vendor_id = ${vendor} AND l.seller = ${seller} AND l.state = 'open' AND l.currency = 'gold' AND l.kind = 'item'
+  AND l.own + l.bought <= 1 AND l.expires_at > ${now} AND NOT ${PATRON_HELD_SQL}`;
+const SHELF_SQL = `SELECT l.id, l.price, l.item FROM market_listings l WHERE ${STANDS('?1', '?2', '?3', '?4')}`;
+const WANT_SQL = `SELECT l.seller, l.char_id, l.item FROM market_listings l WHERE l.id = ?5 AND l.price = ?6 AND ${STANDS('?1', '?2', '?3', '?4')}`;
+
+/** @param {any[]} rows */
+function shelfOf(rows) {
+  const out = [];
+  for (const r of rows) {
+    const item = goodOf(r.item);
+    try {
+      if (!item || !counterTakes(item) || !lawfulItem(item) || goodRefusal(item) || landGood(item)) continue;
+      const worth = patronWorth(item, itemWorth);
+      if (worth > 0) out.push({ id: r.id, worth, cap: counterPriceCap(item, worth), price: Number(r.price) });
+    } catch { /* an item the law cannot read is never stock */ }
+  }
+  return out;
+}
+/** @param {any} s @param {any} skills @param {number} dayLeft @param {number} nowS */
+const viewOf = (s, skills, dayLeft, nowS) => (s ? {
+  phase: live(s, nowS) ? s.phase : 'done', index: s.index, streak: s.streak, earned: s.earned, sold: s.sold,
+  customer: s.phase === 'haggle' && s.customer && live(s, nowS) ? counterView(s.customer, skills) : null, dayLeft,
+} : null);
+// The customer has left: the shift waits for the next one, or ends after the last.
+const leave = (/** @type {any} */ s) => ({ ...s, phase: s.index >= COUNTER_CUSTOMERS ? 'done' : 'idle', customer: null });
+
+/** @param {any} ctx @param {any} player who.player @param {any} body @param {any} env */
+export async function counterShiftAct(ctx, player, body, env) {
+  const { db, bucket, nowS, rand } = ctx;
+  const me = player?.id;
+  const at = realmAtOf(body);
+  if (typeof me !== 'string' || !at || typeof body.txn !== 'string' || !TXN_RE.test(body.txn)) return { error: 'counter-bad' };
+  // A replayed txn returns its stored result before the sequence check, so a lost acknowledgement is not applied twice.
+  const replay = await db.prepare('SELECT t.result, c.seq, c.lease FROM counter_txns t JOIN realm_characters c ON c.id = t.character WHERE t.character = ? AND t.txn = ? AND c.player = ?')
+    .bind(at.id, body.txn, me).first();
+  if (replay) {
+    if (replay.lease !== at.lease) return { error: 'lease' };
+    const result = parse(replay.result);
+    return { ...result, ...(result.realm ? { realm: { seq: replay.seq } } : {}), replayed: true };
+  }
+  const moved = await recordMovedOf(db, me, at);
+  if (moved) return moved;
+  const row = await db.prepare('SELECT version, state FROM counter_shifts WHERE character = ? AND player = ?').bind(at.id, me).first();
+  const previous = parse(row?.state ?? 'null');
+  const version = row?.version ?? 0;
+  const day = utcDay(nowS);
+  const acct = await db.prepare('SELECT counter_ledger, counter_day, counter_today FROM players WHERE id = ?').bind(me).first();
+  const left = Math.max(0, COUNTER_DAY_GOLD - todayOf(acct, day));
+  const char = await db.prepare('SELECT obj FROM realm_characters WHERE id = ? AND player = ?').bind(at.id, me).first();
+  const save = parse(await realmSaveTextOf(await bucket?.get(char?.obj)));
+  const skills = counterSkills(save);
+  if (body.op === 'read') return { ok: true, version, view: viewOf(previous, skills, left, nowS) };
+  if (body.version !== version) return { error: 'counter-version' };
+  const vend = vendorOf(body.vendor);
+  if (!vend || !['open', 'next', 'ask', 'refuse', 'close'].includes(body.op)) return { error: 'counter-bad' };
+  const paying = body.op === 'open' || body.op === 'next' || body.op === 'ask';
+  if (paying && !(ctx.runs ?? counterRuns)()) return { error: 'counter-off' };
+  if (paying && !marketOpenFor(player, env)) return { error: 'market-closed' };
+  const refused = paying ? asks(player, { character: null, rid: null, needRid: false, needChar: false }) : null;
+  if (refused) return refused;
+  if (!save) return { error: 'no-data' };
+  const b = save.interior?.building;
+  const standsIn = (/** @type {any} */ key) => !!b && String(b.buildingKey) === String(key) && Number(b.townMapId) === vend.map;
+  const s = previous;
+  /** @type {any} */ let state;
+  /** @type {any} */ let extra = {};
+  /** @type {any[]} */ let sale = [];
+  let gold = 0, rep = 0;
+  if (body.op === 'open') {
+    if (s && s.phase !== 'done' && live(s, nowS)) {
+      if (s.map !== vend.map || s.vendor !== vend.id) return { error: 'counter-other-shift' };
+      return { ok: true, version, view: viewOf(s, skills, left, nowS) };
+    }
+    const home = await db.prepare(`SELECT h.building_key, h.region, h.player, h.guild_id, h.deed, h.char_id FROM home_decor d
+      JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
+    if (!home) return { error: 'counter-place' };
+    // decor.js OWNS for a home of one's own: the owner's, no guild's, and the deed holder's when it has one.
+    if (home.player !== me || home.guild_id != null || !(Number(home.deed) === 0 || home.char_id === at.id)) return { error: 'counter-not-yours' };
+    if (!standsIn(home.building_key)) return { error: 'counter-place' };
+    // The League's ledger is full for today: the shop does not open.
+    if (left <= 0) return { ok: true, ended: 'cap', version, view: viewOf(s, skills, left, nowS) };
+    // Hours before the shift are the patrons' to reckon; from now on the counter has the shelf.
+    await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
+    const { results = [] } = await db.prepare(SHELF_SQL).bind(vend.map, vend.id, me, nowS).all();
+    if (!shelfOf(results).length) return { error: 'counter-empty' };
+    const word = rand(new Uint8Array(8));
+    state = { shift: Array.from(word.subarray(0, 4), (x) => x.toString(16).padStart(2, '0')).join(''), map: vend.map, vendor: vend.id,
+      building: Number(home.building_key), region: Number(home.region), seed: new DataView(word.buffer, word.byteOffset + 4, 4).getUint32(0),
+      started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, sold: 0, earned: 0, offers: 0, dealtAt: 0 };
+  } else {
+    if (!s) return { error: 'counter-bad' };
+    if (!live(s, nowS)) return { error: 'counter-expired' };
+    if (s.map !== vend.map || s.vendor !== vend.id) return { error: 'counter-other-shift' };
+    if (paying && !standsIn(s.building)) return { error: 'counter-place' };
+    if (body.op === 'next') {
+      if (s.phase !== 'idle' || s.index >= COUNTER_CUSTOMERS) return { error: 'counter-bad' };
+      if (nowS - s.dealtAt < COUNTER_NEXT_MIN_S) return { error: 'counter-too-soon' };
+      const { results = [] } = await db.prepare(SHELF_SQL).bind(s.map, s.vendor, me, nowS).all();
+      const shelf = shelfOf(results);
+      const c = dealCustomer({ seed: s.seed, index: s.index, region: s.region, shelf, headroom: left, skills });
+      if (!c) {
+        state = { ...s, phase: 'done', customer: null };
+        extra = { ended: shelf.length ? 'cap' : 'empty' };
+      } else {
+        const listed = shelf.find((r) => r.id === c.want)?.price;
+        state = { ...s, phase: 'haggle', customer: { ...c, listed }, index: s.index + 1, dealtAt: nowS };
+      }
+    } else if (body.op === 'ask') {
+      if (s.phase !== 'haggle' || !s.customer) return { error: 'counter-bad' };
+      const ruled = askCustomer(s.customer, body.pct);
+      if ('error' in ruled) return ruled;
+      if (s.offers >= COUNTER_OFFERS_MAX) return { error: 'counter-rate' };
+      const c = s.customer;
+      const offered = { ...s, offers: s.offers + 1 };
+      const want = await db.prepare(WANT_SQL).bind(s.map, s.vendor, me, nowS, c.want, c.listed).first();
+      if (!want) {
+        // Sold to someone else or taken back mid-haggle: the customer leaves, no penalty, the streak holds.
+        state = leave(offered); extra = { outcome: 'gone' };
+      } else if (ruled.outcome === 'counter') {
+        state = { ...offered, customer: ruled.customer }; extra = { outcome: 'counter', offer: ruled.offer };
+      } else if (ruled.outcome === 'walk') {
+        state = { ...leave(offered), streak: 0 }; extra = { outcome: 'walk' };
+      } else {
+        gold = counterGold(c.cap, c.worth, ruled.pct);
+        if (gold > left) {
+          // Another of the account's shifts used the day's headroom since this customer was dealt.
+          state = { ...offered, phase: 'done', customer: null }; extra = { outcome: 'gone', ended: 'cap' }; gold = 0;
+        } else {
+          const { tax, fee, gets } = goldSaleOf(0, gold);
+          const held = await db.prepare('SELECT gold FROM market_gold WHERE player = ? AND char_id = ?').bind(want.seller, want.char_id).first();
+          if (Number(held?.gold ?? 0) + gets > MARKET_GOLD_HELD_MAX) return { error: 'market-gold-full' };
+          const streak = ruled.pct >= 100 ? s.streak + 1 : 0;
+          rep = counterRep(ruled.pct, streak);
+          const ledger = Number(acct?.counter_ledger) || 0;
+          state = { ...leave(offered), streak, sold: s.sold + 1, earned: s.earned + gold };
+          extra = { outcome: 'sale', pct: ruled.pct, gold, title: counterTitleCrossed(ledger, ledger + gold) };
+          let key = null;
+          try { key = ledgerKeyOf(goodOf(want.item)); } catch { key = null; }
+          const claim = key ? ((await db.prepare("SELECT claim_char FROM item_uids WHERE uid = ?1 AND state = 'escrow'").bind(key).first())?.claim_char ?? null) : null;
+          sale = [
+            // Keyed by the listing, with the listing, the day's cap and the seller's held gold checked inside the INSERT
+            // as they stand when it lands, so a piece sells once and the cap holds across the account's shifts.
+            db.prepare(`INSERT INTO counter_sales (listing, player, char_id, seller, map, kind, pct, price, tax, fee, gets, at, day)
+              SELECT l.id, ?3, ?7, l.seller, ?1, ?8, ?9, ?10, ?11, ?12, ?13, ?4, ?14 FROM market_listings l
+              WHERE l.id = ?5 AND l.price = ?6 AND ${STANDS('?1', '?2', '?3', '?4')}
+                AND (SELECT CASE WHEN counter_day = ?14 THEN counter_today ELSE 0 END FROM players WHERE id = ?3) + ?10 <= ${COUNTER_DAY_GOLD}
+                AND COALESCE((SELECT gold FROM market_gold WHERE player = l.seller AND char_id = l.char_id), 0) + ?13 <= ?15`)
+              .bind(s.map, s.vendor, me, nowS, c.want, c.listed, at.id, c.kind, ruled.pct, gold, tax, fee, gets, day, MARKET_GOLD_HELD_MAX),
+            mustChange(db),
+            db.prepare(`UPDATE market_listings SET own = 0, bought = 0, state = 'sold', closed_at = ?2 WHERE id = ?1`).bind(c.want, nowS),
+            db.prepare(`INSERT INTO market_gold (player, char_id, gold) VALUES (?1, ?2, ?3)
+              ON CONFLICT (player, char_id) DO UPDATE SET gold = market_gold.gold + excluded.gold`).bind(want.seller, want.char_id, gets),
+            faucetStatement(db, 'counter', Math.floor(nowS / PATRON_HOUR_S), gets),
+            ...(key ? escrowSpentSteps(db, key, claim, nowS) : []),
+            ...patronActStatements(db, want.seller, s.map, day),
+            db.prepare(`UPDATE players SET counter_ledger = counter_ledger + ?1, counter_today = CASE WHEN counter_day = ?2 THEN counter_today + ?1 ELSE ?1 END,
+              counter_day = ?2 WHERE id = ?3`).bind(gold, day, me),
+          ];
+        }
+      }
+    } else if (body.op === 'refuse') {
+      if (s.phase !== 'haggle') return { error: 'counter-bad' };
+      state = leave(s);
+    } else {
+      if (s.phase === 'done') return { error: 'counter-bad' };
+      state = { ...s, phase: 'done', customer: null };
+    }
+  }
+  let prep = null;
+  if (rep > 0) {
+    prep = await prepareRealmRecord(ctx, me, at, (record) => {
+      const reps = record.factionRep;
+      const i = reps?.ids?.indexOf(COUNTER_LEAGUE_FACTION) ?? -1;
+      if (i >= 0) reps.rep[i] = Math.min(100, (Number(reps.rep[i]) || 0) + rep);
+      return null;
+    });
+    if ('error' in prep) return prep;
+  }
+  const answer = { ok: true, ...extra, version: version + 1, view: viewOf(state, skills, left - gold, nowS), ...(prep ? { rep, realm: { seq: prep.seq } } : {}) };
+  const stateText = JSON.stringify(state);
+  const hour = Math.floor(nowS / PATRON_HOUR_S);
+  try {
+    await db.batch([
+      ...(prep?.steps ?? []),
+      ...(row ? [db.prepare('UPDATE counter_shifts SET version = ?, state = ?, updated_at = ? WHERE character = ? AND player = ? AND version = ?')
+        .bind(version + 1, stateText, nowS, at.id, me, version)] : [db.prepare('INSERT INTO counter_shifts (character, player, version, state, updated_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(at.id, me, 1, stateText, nowS)]),
+      mustChange(db),
+      ...sale,
+      // While the shift runs the counter has the shelf: patron reckoning skips its hours.
+      ...(paying ? [db.prepare(`UPDATE market_listings SET patron_hour = ?3 WHERE vendor_map = ?1 AND vendor_id = ?2 AND state = 'open'
+        AND (patron_hour IS NULL OR patron_hour < ?3)`).bind(state.map, state.vendor, hour)] : []),
+      db.prepare('INSERT INTO counter_txns (character, txn, result, at) VALUES (?, ?, ?, ?)').bind(at.id, body.txn, JSON.stringify(answer), nowS),
+      db.prepare('DELETE FROM counter_txns WHERE character = ? AND at < ?').bind(at.id, nowS - 30 * 86400),
+    ]);
+  } catch (error) {
+    if (prep) await dropIfUnnamed(db, bucket, me, at.id, prep.key);
+    const again = await db.prepare('SELECT result FROM counter_txns WHERE character = ? AND txn = ?').bind(at.id, body.txn).first();
+    if (again) return { ...parse(again.result), replayed: true };
+    const changed = await recordMovedOf(db, me, at);
+    if (changed) return changed;
+    const latest = await db.prepare('SELECT version FROM counter_shifts WHERE character = ?').bind(at.id).first();
+    if ((latest?.version ?? 0) !== version) return { error: 'counter-version' };
+    throw error;
+  }
+  if (prep) await dropObjects(bucket, [prep.prev]);
+  return answer;
+}
