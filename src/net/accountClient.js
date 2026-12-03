@@ -929,6 +929,8 @@ export async function call({ fetch, base = DEFAULT_ACCOUNT_SERVICE, secret = nul
       ...(Number.isSafeInteger(data?.cakes) ? { cakes: data.cakes } : {}), ...(Number.isSafeInteger(data?.bowls) ? { bowls: data.bowls } : {}),
       ...(Array.isArray(data?.matches) ? { matches: data.matches.slice(0, 9), ...(data.more === true ? { more: true } : {}) } : {}),
       ...(Number.isSafeInteger(data?.balance) ? { balance: data.balance } : {}),
+      ...(Number.isSafeInteger(data?.max) ? { max: data.max } : {}),
+      ...(data?.error === 'counter-cooldown' && Number.isSafeInteger(data?.until) ? { until: data.until } : {}),
       ...(data?.error === 'banned' ? heardBan(data) : {}),
       status: res.status };
   }

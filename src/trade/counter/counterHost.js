@@ -5,6 +5,7 @@
 // League reputation). Budgets never reach the client; it only ever holds counterView. Requests and their retries
 // mirror scenes/tavernServiceHost.js: a fresh txn per request, an unanswered request keeps its txn until it is answered.
 import { counterRuns, counterGold, counterPriceCap, COUNTER_KINDS, COUNTER_NEXT_MIN_S, COUNTER_LEAGUE_FACTION } from '../../net/counterLaw.js';
+import { COUNTER_REOPEN_S } from '../../net/counterShopLaw.js';
 import { PATRON_OPEN_H } from '../../systems/livingWorld/patrons.js';
 import { VENDOR_COLD_LINE, sameVendor } from '../../net/vendorLaw.js';
 import { tallySkill, SKILLS } from '../../characters/skills.js';
@@ -12,10 +13,12 @@ import { changeReputation } from '../../guilds/factionRep.js';
 import { t } from '../../ui/textManager.js';
 import {
   counterGreeting, counterCounterLine, counterSaleLine, counterWalkLine, counterGoneLine, counterSummaryLine, counterTitleLine, counterRefusalText,
-  counterElsewhereLine,
+  counterElsewhereLine, counterShopLine, counterWaitLine, counterBusyLine,
 } from './counterWords.js';
 
 // After a refused or lost `next`, the host asks again this many seconds later.
+// Another character's shift, as last heard, keeps the row shut this long; then the service is asked again on open.
+const BUSY_HELD_S = 60;
 const TOO_SOON_RETRY_S = 3;
 const LOST_RETRY_S = 5;
 
@@ -41,6 +44,9 @@ export function createCounterHost(deps) {
   /** @type {any} */ let pending = null;
   let busy = false, waiting = false, waitNext = false, nextAt = 0, retryAt = 0, lastArrive = 0;
   /** @type {string | null} */ let settled = null;
+  // What keeps the account from opening a shop, as the service last said it (a read's `busy` and `until`, a refused open)
+  // or as this host saw a shift end: another character's live shift (heard at `busy`), or the reopen cooldown until `until`.
+  let gate = { busy: 0, until: 0 };
   // The customer an ask was made to, kept beside the request rather than sent.
   const askedOf = new WeakMap();
 
@@ -56,6 +62,9 @@ export function createCounterHost(deps) {
   const elsewhere = () => live() && !atShop();
   const inHours = () => { const h = Number(deps.hour()); return h >= PATRON_OPEN_H[0] && h < PATRON_OPEN_H[1]; };
   const closedHours = () => t('counter.closedHours', 'Customers only come by between 9 and 17.');
+  // The cooldown never runs longer than its ten minutes, whatever the clocks say.
+  const waitLeft = () => Math.min(COUNTER_REOPEN_S, gate.until - now());
+  const gateLine = () => (gate.busy && now() - gate.busy < BUSY_HELD_S ? counterBusyLine() : waitLeft() > 0 ? counterWaitLine(waitLeft()) : null);
   const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === id) ?? null;
   // What a sale at `pct` pays, as the service rules it: a counter-bought piece is capped at what was paid for it. The
   // cap never travels in counterView, so it is worked out from the listing's item where the client has it.
@@ -73,6 +82,7 @@ export function createCounterHost(deps) {
     // An ask whose answer was lost is sent again as it was: the window shows its percentage, not the dial's last spot.
     const retryPct = pending?.op === 'ask' ? pending.pct : null;
     deps.showWindow({ view, worthGold: c.worth, goldFor: (/** @type {number} */ pct) => goldAt(c, pct), wantName: deps.nameOfWant(c.want), waiting, retryPct,
+      shopLine: counterShopLine(view.shop),
       onAsk: (/** @type {number} */ pct) => { void ask(pct); }, onRefuse: () => { void refuse(); }, onClose: () => { void close(); } });
   }
   // The customer who has walked in, so a re-read of the same haggle only refreshes the window.
@@ -91,6 +101,8 @@ export function createCounterHost(deps) {
   }
   function finish(summary = true) {
     if (summary && view) deps.say(counterSummaryLine(view));
+    // A shift that ran and ended starts the account's reopen cooldown now.
+    if (summary) gate = { busy: 0, until: now() + COUNTER_REOPEN_S };
     deps.closeWindow(); deps.customers?.clear(); arrived = null;
     if (view) view = { ...view, phase: 'done', customer: null };
     waitNext = false; shopVendor = null;
@@ -154,9 +166,11 @@ export function createCounterHost(deps) {
     return null;
   }
 
-  function refused(/** @type {any} */ request, /** @type {string} */ error) {
+  function refused(/** @type {any} */ request, /** @type {string} */ error, /** @type {any} */ reply) {
     if (request.op === 'next' && error === 'counter-too-soon') { retryAt = now() + TOO_SOON_RETRY_S; return; }
-    deps.say(counterRefusalText(error));
+    if (error === 'counter-cooldown' && Number(reply?.until) > 0) gate = { busy: 0, until: Number(reply.until) };
+    if (error === 'counter-account-busy') gate = { ...gate, busy: now() };
+    deps.say(counterRefusalText(error, { left: waitLeft() }));
     if (error === 'counter-expired') { view = null; finish(false); return; }
     if (error === 'counter-version') { version = null; return; }
     // The shift stays on the service; opening the shop again picks it back up.
@@ -180,7 +194,7 @@ export function createCounterHost(deps) {
         retryAt = now() + LOST_RETRY_S;
         if (request.op !== 'next') deps.say(counterRefusalText(reply.error ?? 'offline'));
       } else if (!reply?.ok) {
-        pending = null; refused(request, reply?.error); resync = reply?.error === 'counter-version';
+        pending = null; refused(request, reply?.error, reply); resync = reply?.error === 'counter-version';
       } else {
         pending = null; answered = true;
         record(request, reply.data);
@@ -214,6 +228,7 @@ export function createCounterHost(deps) {
       if (reply?.ok) data = reply.data;
     } catch { data = null; } finally { busy = false; }
     if (!data || pending) return;
+    gate = { busy: data.busy === true ? now() : 0, until: Number(data.until) || 0 };
     if (Number.isFinite(data.version)) version = data.version;
     view = data.view ?? null;
     if (!live()) return;
@@ -238,6 +253,8 @@ export function createCounterHost(deps) {
       if (elsewhere()) { deps.say(counterElsewhereLine()); return; }
       if (view?.phase === 'haggle' || waitNext) return;
     }
+    const why = live() ? null : gateLine();
+    if (why) { deps.say(why); return; }
     shopVendor = null;
     await run('open');
   }
@@ -262,6 +279,8 @@ export function createCounterHost(deps) {
     if (elsewhere()) return { label: counterElsewhereLine(), action: () => deps.say(counterElsewhereLine()), disabled: true };
     if (view?.phase === 'haggle') return { label: t('counter.back', 'O: back to the counter'), action: () => { void open(); } };
     if (live() && waitNext) return { label: t('counter.close', 'O: close the shop'), action: () => { void close(); } };
+    const why = live() ? null : gateLine();
+    if (why) return { label: why, action: () => deps.say(why), disabled: true };
     if (!live() && !inHours()) return { label: closedHours(), action: () => deps.say(closedHours()), disabled: true };
     return { label: t('counter.open', 'O: open the shop'), action: () => { void open(); } };
   }
@@ -275,6 +294,8 @@ export function createCounterHost(deps) {
 
   /** The trader a live shift is kept at, or null. */
   const shop = () => (live() ? shiftAt() : null);
+  /** The level of the shop the last shift was kept in, while the player stands in it; '' otherwise. */
+  const shopLine = () => (view?.shop && atShop() ? counterShopLine(view.shop) : '');
 
-  return { offerRow, open, read, frame, live, close, ask, refuse, shop };
+  return { offerRow, open, read, frame, live, close, ask, refuse, shop, shopLine };
 }

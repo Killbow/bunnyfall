@@ -78,9 +78,45 @@ export const counterRetryLine = (pct) => t('counter.retryAsk', 'Retrying your as
 /** The owner's trader in a home other than the shift's: the shop is kept elsewhere, so this one does not open. */
 export const counterElsewhereLine = () => t('counter.elsewhere', 'Your shop is open at another of your traders. Close it there first.');
 
-/** Refusals of /v1/counter/shift, plus `counter-cap` (the League's ledger is full for today), which the client says. @param {string} error */
-export function counterRefusalText(error) {
+const num = (/** @type {number} */ n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US');
+
+/** The shop's level and its way to the next, from the shift's `view.shop`; '' with no shop.
+ *  @param {{ level: number, xp: number, next: { level: number, xp: number } | null } | null | undefined} shop */
+export function counterShopLine(shop) {
+  if (!shop || !(Number(shop.level) >= 1)) return '';
+  return shop.next
+    ? t('counter.shopLine', 'Shop level {level}: {xp} of {at} experience toward level {next}.', { level: shop.level, xp: num(shop.xp), at: num(shop.next.xp), next: shop.next.level })
+    : t('counter.shopLineTop', 'Shop level {level}: {xp} experience, the highest level.', { level: shop.level, xp: num(shop.xp) });
+}
+
+/** The reopen cooldown: how long until the account may open a shop again. @param {number} seconds */
+export function counterWaitLine(seconds) {
+  const minutes = Math.max(1, Math.ceil(Number(seconds) / 60) || 1);
+  return minutes === 1 ? t('counter.waitOne', 'Your shop can open again in 1 minute.') : t('counter.wait', 'Your shop can open again in {n} minutes.', { n: minutes });
+}
+/** Another character of the account keeps shop now. */
+export const counterBusyLine = () => t('counter.busy', 'Another of your characters is keeping shop. Close that shop first.');
+/** The League clerk serves its members alone. */
+export const counterMembersLine = () => t('counter.membersOnly', 'The League sells only to its own.');
+
+/**
+ * Refusals of /v1/counter/shift and /v1/counter/clerk, plus `counter-cap` (the League's ledger is full for today), which
+ * the client says. `left`: for `counter-cooldown`, the seconds until the shop may open again, when known.
+ * @param {string} error @param {{ left?: number }} [o]
+ */
+export function counterRefusalText(error, { left } = {}) {
+  if (error === 'counter-cooldown' && Number(left) > 0) return counterWaitLine(Number(left));
   const words = {
+    'counter-account-busy': counterBusyLine,
+    'counter-cooldown': () => t('counter.refusal.cooldown', 'Your shop has only just closed. Give it a few minutes before you open again.'),
+    'counter-member': counterMembersLine,
+    'counter-not-owner': () => t('counter.refusal.notOwner', 'Only an owner of that house can buy its upgrades.'),
+    'counter-level': () => t('counter.refusal.level', "That house's shop has not reached the level that upgrade needs."),
+    'counter-requires': () => t('counter.refusal.requires', 'That upgrade needs the one before it first.'),
+    'counter-owned': () => t('counter.refusal.owned', 'That is already yours.'),
+    'counter-title': () => t('counter.refusal.title', 'The League sells that piece only to merchants of a higher title.'),
+    'counter-no-upgrade': () => t('counter.refusal.noUpgrade', 'The League clerk has no such upgrade to sell.'),
+    'counter-no-flex': () => t('counter.refusal.noFlex', 'The League clerk has no such piece to sell.'),
     'counter-bad': () => t('counter.refusal.bad', 'The counter could not take that. Try again.'),
     'counter-cap': () => t('counter.refusal.cap', "The League's ledger is full for today. Open the shop again tomorrow."),
     'counter-empty': () => t('counter.refusal.empty', 'Your trader has nothing on its shelf a customer could buy.'),

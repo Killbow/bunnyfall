@@ -124,7 +124,8 @@ export function createCounterRoom(deps) {
       const row = host.offerRow();
       if (!row) return null;
       const shop = row.disabled ? [] : [{ code: 'KeyO', label: row.label, action: () => { void readShelf().then(() => row.action()); } }];
-      return { lines: [t('counter.trader', 'Your trader'), ...(row.disabled ? [row.label] : [])],
+      const level = host.shopLine();
+      return { lines: [t('counter.trader', 'Your trader'), ...(level ? [level] : []), ...(row.disabled ? [row.label] : [])],
         options: [{ code: 'KeyT', label: t('counter.shelf', "T: the trader's shelf"), action: openShelf }, ...shop] };
     },
     /** Entering an owned home: once its trader stands, the shift is read and a customer at the counter walks back in. */

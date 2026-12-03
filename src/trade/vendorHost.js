@@ -1,4 +1,5 @@
 import { accountRefusalText } from '../net/accountClient.js';
+import { vendorFullText } from '../net/vendorLaw.js';
 import { clearVendorWaypoint, isVendorWaypoint, setVendorWaypoint, vendorWaypointKey } from '../maps/vendorWaypoint.js';
 import { itemPicture } from '../ui/menuPicture.js';
 import { itemLookRows } from '../items/itemLook.js';
@@ -23,7 +24,7 @@ export function createVendorHost(host) {
   const vendorTownOf = (map) => _townOfMapId.get(Number(map) >>> 0)?.name || 'a town';
   const vendorNameOf = (it) => { try { return marketGoods.goodName(it); } catch { return 'a piece'; } };
   const vendorItemStats = itemLookRows;
-  const vendorSaid = (r, ok) => (r?.ok ? { ok: true, text: ok } : { ok: false, text: accountRefusalText(r?.error) });
+  const vendorSaid = (r, ok) => (r?.ok ? { ok: true, text: ok } : { ok: false, text: r?.error === 'vendor-full' ? vendorFullText(r.max) : accountRefusalText(r?.error) });
   const collectedAtPress = async (delivery) => {
     const c = await marketBook.collectGood(delivery);
     if (c?.ok || c?.error === 'market-gone') return true;

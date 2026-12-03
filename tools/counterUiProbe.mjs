@@ -1,6 +1,8 @@
 // Browser check of the Merchant's Counter at the owner's trader: the trader's choice rows, opening the shop against a
 // scripted shift, the customer walking in, the haggle window's dial in the Enhanced Plus and Classic skins at desktop and
-// phone width, an ask that sells, and the window closing. No ARENA2 and no servers: the shift's answers are scripted.
+// phone width with the shop's level line, an ask that sells, and the window closing. Then (Phase B) the League clerk's
+// window over a scripted clerk at desktop and phone width in both skins, a purchase through it, and the decorator's
+// League pieces tab. No ARENA2 and no servers: the shift's and the clerk's answers are scripted.
 // Run: node tools/counterUiProbe.mjs [--shots <dir>]   (screenshots only when a directory is given)
 
 import assert from 'node:assert/strict';
@@ -41,7 +43,7 @@ try {
         let r;
         if (body.op === 'read') r = reply({ version: 0, view: null });
         else if (body.op === 'open') r = reply({ version: 1, view: { phase: 'idle', index: 0, streak: 0, earned: 0, sold: 0, customer: null, dayLeft: 50000 } });
-        else if (body.op === 'next') r = reply({ version: 2, view: { phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer, dayLeft: 50000 } });
+        else if (body.op === 'next') r = reply({ version: 2, view: { phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer, dayLeft: 50000, shop: { level: 2, xp: 2000, next: { level: 3, xp: 5250 }, cap: 8 } } });
         else if (body.op === 'ask') r = reply({ version: 3, outcome: 'sale', gold: Math.round(customer.worth * body.pct / 100), rep: 1, view: { phase: 'idle', index: 1, streak: 1, earned: 210, sold: 1, customer: null, dayLeft: 49790 } });
         else r = reply({ version: 4, view: { phase: 'done', index: 1, streak: 1, earned: 210, sold: 1, customer: null, dayLeft: 49790 } });
         apply?.(r);
@@ -90,6 +92,7 @@ try {
     assert.ok(r.scroll <= r.width, `${label}: no sideways scroll`);
     assert.match(r.text, /Silver Longsword/);
     assert.match(r.text, /worth 200 gold/);
+    assert.match(r.text, /Shop level 2: 2,000 of 5,250 experience toward level 3\./);
     if (shots) await page.screenshot({ path: `${shots}/counter-${label}.png` });
     return r;
   };
@@ -129,6 +132,93 @@ try {
   // Between customers the trader offers to close the shop.
   const between = await page.evaluate(() => window.counterProbe.room.choice('trader01', () => {}).options.map((o) => o.label));
   assert.deepEqual(between, ["T: the trader's shelf", 'O: close the shop']);
+
+  // --- Phase B: the League clerk's window, over the real clerk host and a scripted clerk service. ---
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await page.evaluate(async () => {
+    const { createCounterClerk } = await import('/src/trade/counter/counterClerk.js');
+    const { createCounterClerkWindow } = await import('/src/ui/counterClerkWindow.js');
+    const books = { ok: true, member: true, ledger: 182_400, titles: ['peddler', 'shopkeeper'], flex: ['coinpiles'],
+      houses: [{ map: 1234, building: 7, level: 3, xp: 6100, next: { level: 4, xp: 11000 }, upgrades: ['customers1', 'sign'] },
+        { map: 1234, building: 9, level: 1, xp: 300, next: { level: 2, xp: 1750 }, upgrades: [] }] };
+    const bodies = [], said = [];
+    let gold = 90_000;
+    const clerk = createCounterClerk({
+      runs: () => true, say: (s) => said.push(s), region: () => 17,
+      wallet: () => ({ get gold() { return gold; }, pay: (n) => { gold -= n; return () => { gold += n; }; }, credit: (n) => { gold += n; } }),
+      homes: async () => [{ mapId: 1234, buildingKey: 7, title: 'The Gilded Goat', town: 'Daggerfall', region: 17 }, { mapId: 1234, buildingKey: 9, town: 'Daggerfall', region: 17 }],
+      act: async (body, o) => {
+        bodies.push(body);
+        o?.reserve?.();
+        if (body.op === 'read') return { ok: true, data: structuredClone(books) };
+        if (body.op === 'flex') { books.flex.push(body.id); return { ok: true, data: { ok: true, gold: 15000, flex: [...books.flex] } }; }
+        return { ok: false, error: 'counter-level' };
+      },
+    });
+    window.clerkProbe = { clerk, bodies, said, open: () => createCounterClerkWindow({ clerk, houseName: clerk.houseName }), get gold() { return gold; } };
+  });
+  const clerkView = async (label, skin) => {
+    await page.evaluate((s) => { window.counterProbe.setUiSkin(s); window.clerkProbe.open(); }, skin);
+    await page.waitForFunction(() => document.querySelector('.cc-clerk')?.innerText.includes('Your shops'));
+    const r = await page.evaluate(() => {
+      const n = document.querySelector('.cc-clerk'), box = n.getBoundingClientRect();
+      return { text: n.innerText, cls: n.className, left: box.left, right: box.right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+        buys: [...n.querySelectorAll('.cc-row .ts-button')].map((b) => b.getAttribute('aria-label')) };
+    });
+    assert.ok(r.left >= 0 && r.right <= r.width + 0.5, `${label}: inside the page ${JSON.stringify({ ...r, text: '' })}`);
+    assert.ok(r.scroll <= r.width, `${label}: no sideways scroll`);
+    assert.match(r.cls, skin === 'classic' ? /cc-classic/ : /cc-enhanced/);
+    assert.match(r.text, /182,400/);
+    assert.match(r.text, /The Gilded Goat, Daggerfall/);
+    assert.match(r.text, /Shop level 3: 6,100 of 11,000 experience toward level 4\./);
+    assert.match(r.text, /Pieces for your homes/);
+    assert.ok(r.buys.some((b) => /^Buy Merchant's scales for 25,000 gold$/.test(b)), `the scales to buy: ${r.buys}`);
+    if (shots) await page.screenshot({ path: `${shots}/clerk-${label}.png`, fullPage: true });
+    return r;
+  };
+  assert.ok((await clerkView('enhanced-1100', 'enhanced')).buys.some((b) => /^Buy Strongbox for/.test(b)), 'a strongbox to buy');
+  // Buy the strongbox: one flex txn, the purse held, the piece then shown as yours.
+  await page.getByRole('button', { name: /^Buy Strongbox for/ }).click();
+  await page.waitForFunction(() => window.clerkProbe.bodies.some((b) => b.op === 'flex') && !/writes it/.test(document.querySelector('.cc-clerk .ts-status').textContent));
+  const bought = await page.evaluate(() => ({ flex: window.clerkProbe.bodies.filter((b) => b.op === 'flex'), gold: window.clerkProbe.gold,
+    status: document.querySelector('.cc-clerk .ts-status').textContent, buys: [...document.querySelectorAll('.cc-row .ts-button')].map((b) => b.getAttribute('aria-label')) }));
+  assert.equal(bought.flex.length, 1); assert.equal(bought.flex[0].id, 'strongbox'); assert.ok(bought.flex[0].txn);
+  assert.ok(bought.gold < 90_000, 'the purse paid');
+  assert.ok(bought.status.length > 0, 'the answer is said');
+  assert.ok(!bought.buys.some((b) => /Strongbox/.test(b)), 'the strongbox is yours now');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.cc-clerk', { state: 'detached' });
+  await page.setViewportSize({ width: 390, height: 760 });
+  await clerkView('enhanced-390', 'enhanced');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await clerkView('classic-1100', 'classic');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 760 });
+  await clerkView('classic-390', 'classic');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.cc-clerk', { state: 'detached' });
+
+  // The decorator's League pieces tab: what the clerk's books unlock in this house (the sign: it has the Shop sign upgrade).
+  await page.setViewportSize({ width: 1100, height: 760 });
+  const tab = await page.evaluate(async () => {
+    const { createDecorPanel } = await import('/src/ui/decorPanel.js');
+    const here = window.clerkProbe.clerk.flexHere(1234, 7);
+    const placed = [];
+    const panel = createDecorPanel({ onPlace: () => {}, onFlex: (offer) => placed.push(offer.id) });
+    document.body.append(panel.root);
+    const offers = [...here.pieces, ...(here.sign ? [here.sign] : [])].map((f) => ({ ...f, key: `m${f.model}`, kind: 'decor', group: 'misc', price: 0 }));
+    panel.open({ entries: [], placed: [], own: [], base: [], flex: { pieces: offers }, gold: 0, count: 0, cap: 100 });
+    window.decorProbe = { panel, placed };
+    return offers.map((o) => o.id);
+  });
+  assert.deepEqual(tab, ['coinpiles', 'strongbox', 'sign']);
+  await page.getByRole('button', { name: 'League pieces' }).click();
+  const listed = await page.evaluate(() => [...document.querySelectorAll('.dfdecor-row .dfdecor-row-name')].map((n) => n.textContent));
+  assert.deepEqual(listed, ['Coin piles', 'Strongbox', 'Shop sign']);
+  if (shots) await page.screenshot({ path: `${shots}/decor-flex-1100.png` });
+  await page.locator('.dfdecor-row').filter({ hasText: 'Strongbox' }).getByRole('button', { name: 'Place' }).click();
+  assert.deepEqual(await page.evaluate(() => window.decorProbe.placed), ['strongbox']);
   assert.deepEqual(errors, []);
-  console.log(`PASS: trader rows; open reads the shelf, opens and calls the customer in; the dial in Enhanced Plus and Classic at 1100/390px; ask 110% sells 220 gold; close row between customers.${shots ? ` Screenshots in ${shots}.` : ''}`);
+  console.log(`PASS: trader rows; open reads the shelf, opens and calls the customer in; the dial with the shop line in Enhanced Plus and Classic at 1100/390px; ask 110% sells 220 gold; close row between customers; the League clerk window in both skins at 1100/390px buys a strongbox; the decorator's League pieces tab places one.${shots ? ` Screenshots in ${shots}.` : ''}`);
 } finally { await browser?.close(); await server.close(); }

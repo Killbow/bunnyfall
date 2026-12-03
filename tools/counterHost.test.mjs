@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCounterHost } from '../src/trade/counter/counterHost.js';
 import {
   counterKindName, counterGreeting, counterSummaryLine, counterTitleLine, counterRefusalText, counterElsewhereLine,
-  counterLedgerLine, counterRetryLine,
+  counterLedgerLine, counterRetryLine, counterShopLine, counterWaitLine, counterBusyLine,
 } from '../src/trade/counter/counterWords.js';
 import { SKILLS } from '../src/characters/skills.js';
 import { COUNTER_NEXT_MIN_S } from '../src/net/counterLaw.js';
@@ -28,7 +28,7 @@ function rig(script, o = {}) {
       bodies.push(body);
       const data = script(body);
       if (data instanceof Error) throw data;
-      if (data?.error) return { ok: false, error: data.error };
+      if (data?.error) return { ok: false, ...data };
       const reply = { ok: true, data };
       apply?.(reply);
       return reply;
@@ -390,4 +390,64 @@ test('words: names, gestures and refusals', () => {
     assert.notEqual(counterRefusalText(code), accountRefusalText('server'), code);
   }
   for (const code of ['market-closed', 'market-gold-full', 'lease', 'seq']) assert.equal(counterRefusalText(code), accountRefusalText(code));
+});
+
+const shop = { level: 2, xp: 2100, next: { level: 3, xp: 5250 }, cap: 62_500 };
+
+test('the haggle window carries the shop line: its level, experience and the next threshold', async () => {
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 1, view: view({ shop }) } : null));
+  await r.host.read();
+  assert.equal(r.shown.at(-1).shopLine, 'Shop level 2: 2,100 of 5,250 experience toward level 3.');
+  assert.equal(r.host.shopLine(), counterShopLine(shop));
+  assert.equal(counterShopLine({ level: 5, xp: 14_200, next: null }), 'Shop level 5: 14,200 experience, the highest level.');
+  assert.equal(counterShopLine(null), '');
+});
+
+test('a counter-cooldown refusal says how long until the shop can open, and the row waits', async () => {
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: 0, view: null };
+    if (b.op === 'open') return { error: 'counter-cooldown', until: 1000 + 401 };
+    throw new Error(b.op);
+  });
+  await r.host.open();
+  assert.equal(r.said.at(-1), counterWaitLine(401));
+  assert.equal(counterWaitLine(401), 'Your shop can open again in 7 minutes.');
+  assert.equal(counterWaitLine(30), 'Your shop can open again in 1 minute.');
+  const row = r.host.offerRow();
+  assert.ok(row.disabled);
+  assert.equal(row.label, counterWaitLine(401));
+  r.tick(402);
+  assert.match(r.host.offerRow().label, /open the shop/);
+});
+
+test('a read that says the account is busy or cooling down shows why on the trader row', async () => {
+  let gate = { busy: true };
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 0, view: null, ...gate } : null));
+  await r.host.read();
+  assert.deepEqual([r.host.offerRow().label, r.host.offerRow().disabled], [counterBusyLine(), true]);
+  gate = { until: 1000 + 120 };
+  await r.host.read();
+  assert.deepEqual([r.host.offerRow().label, r.host.offerRow().disabled], [counterWaitLine(120), true]);
+  assert.equal(r.bodies.filter((b) => b.op === 'open').length, 0);
+});
+
+test('closing the shop starts the cooldown on the trader row', async () => {
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: 3, view: view() };
+    if (b.op === 'close') return { ok: true, version: 4, view: view({ phase: 'done', customer: null }) };
+    throw new Error(b.op);
+  });
+  await r.host.read();
+  await r.host.close();
+  assert.equal(r.host.offerRow().disabled, true);
+  assert.equal(r.host.offerRow().label, counterWaitLine(600));
+});
+
+test('words: the Phase B refusals', () => {
+  for (const code of ['counter-account-busy', 'counter-cooldown', 'counter-member', 'counter-not-owner', 'counter-level', 'counter-requires',
+    'counter-owned', 'counter-title', 'counter-no-upgrade', 'counter-no-flex']) {
+    assert.notEqual(counterRefusalText(code), accountRefusalText('server'), code);
+  }
+  assert.equal(counterRefusalText('counter-member'), 'The League sells only to its own.');
+  assert.equal(counterRefusalText('counter-cooldown', { left: 61 }), counterWaitLine(61));
 });

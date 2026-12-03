@@ -175,6 +175,7 @@ import {
 import { createBardServices } from './bardServicesShop.js';   // BARDS' GUILD services paid in Favor
 import { createTavernServiceHost } from './tavernServiceHost.js';
 import { createCounterRoom } from '../trade/counter/counterRoom.js';   // COUNTER: the owner's shop, its customers and its haggle
+import { createCounterClerk } from '../trade/counter/counterClerk.js'; import { createCounterClerkWindow } from '../ui/counterClerkWindow.js';   // COUNTER B: the League clerk
 import { createExteriorFoes } from '../characters/exteriorFoes.js'; import { INTERIOR_CLEAR } from '../render/renderer.js';   // IF: the ONE foe-pool factory - see interiorFoes below; REVIEW 2026-09-05: the mode frames clear BLACK (CameraClearManager.cs:23-25)
 import { createCityGuards } from '../characters/cityGuards.js';   // ROAD-B: SpawnCityGuards' INDOOR arm needs a watch pool in the building
 import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/droppedLoot.js';
@@ -1942,6 +1943,7 @@ export function createWorldModes(host) {
     say, refusal: (w) => accountRefusalText(w),
     doorsHere: () => decorBuiltInDoors(), walls: { only: [INTERIOR_SHELL_BUCKET] },   // HOME-DOORS: the room's own doors, and its walls alone
     rent: () => decorRentDoor(),   // HOME-RENT: an online home's rooms, offered to rent, priced and collected
+    counterFlex: (r) => counterClerk.flexHere(r.mapId, r.buildingKey),   // COUNTER B: the League pieces this home may hold
   });
   const interiorHitEffects = createHitEffects({ renderer, getTexture, uploadRecordFrame, marks: interiorBloodMarks });
   /** PlayerMotor.FindGroundPosition, on the interior's own collider -
@@ -2684,6 +2686,9 @@ export function createWorldModes(host) {
     talk: (pn) => openStaticNpc(pn), say: (line) => say(line), saveSoon: () => host.saveSoon?.(),
     renderer, getTexture, uploadRecordFrame, collider: () => (mode === 'interior' ? interiorCtx?.collider ?? null : null),   // BUNNYFALL: the chores left in the room
   });
+  // COUNTER B (trade/counter/counterClerk.js): the Merchants' League clerk - a house's shop upgrades, the account's flex pieces
+  const counterClerk = createCounterClerk({ act: host.counterClerkAct ?? null, say: (line) => say(line), wallet: (r) => homeWallet(r), homes: host.bardHomes ?? null,
+    region: () => interiorBuilding?.regionIndex ?? host.currentRegionIndex?.() ?? 0 });
   // COUNTER (trade/counter/counterRoom.js): the Merchant's Counter at the owner's own trader, in an online home of their own
   const counterRoom = createCounterRoom({
     act: host.counterAct ?? null, entity: () => playerEntity, hour: () => Math.floor(skyMinutes() / 60) % 24, say: (line) => say(line),
@@ -4531,6 +4536,7 @@ export function createWorldModes(host) {
     if (!info && pn?.bunnyClerk) {   // BUNNY-GUILDS: the hall's clerk, and the guild's services (systems/guild/bunnyServices.js)
       const services = bunnyHallServices({
         entity: playerEntity, openFavor: () => favorShop.open(), openCompany: host.openCompany ?? null, openBoard: host.openHallBoard ?? null, openBounties: host.openBounties ?? null,
+        openClerk: host.counterClerkAct ? () => { const w = createCounterClerkWindow({ clerk: counterClerk, houseName: counterClerk.houseName }); if (w) townTalk?.showOverlay?.(w); } : null,   // COUNTER B
         revealLocation: host.revealLocation ? () => host.revealLocation('readMap') : null,
       });
       if (pn.bunnyClerk === 'cartographers') {
@@ -8201,7 +8207,7 @@ export function createWorldModes(host) {
             if (verb === HOME_VERB.sell && door === 'own') { openHomeSale(bd); return true; }
             if (verb === HOME_VERB.decorators && door === 'own') { decorators.openPanel({ mapId: homeTownOf(bd), buildingKey: bd.buildingKey, inside: false, show: (w) => townTalk?.showOverlay?.(w) }); return true; }
             if (verb === HOME_VERB.owners && door === 'own') { void openHomeOwners(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, (w) => townTalk?.showOverlay?.(w)); return true; }
-            if (verb === HOME_VERB.give && door === 'own' && home?.isMain !== false) { openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w)); return true; }
+            if (verb === HOME_VERB.give && door === 'own' && home?.isMain !== false) { openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w), counterClerk.shopNote(Number(homeTownOf(bd)) >>> 0, bd.buildingKey)); return true; }
             if (verb === HALL_VERB.buy && price) { pressHallBuy(bd, price); return true; }   // GUILD1d: the house bought as the guild's hall
             if (verb === HALL_VERB.entry && hallEntryTurnable(home)) { turnHallEntry(bd, home); return true; }   // GUILD1d: who may walk into the hall; AUDIT PROF-541 G2: as the service lets set it (R2-H1: the row's own gate)
             if (verb === HALL_VERB.sell && hallSellable(home)) { openHallSale(bd, home); return true; }   // GUILD-HALL-SALE: sold at its door, as the service lets sell it
@@ -8539,7 +8545,7 @@ export function createWorldModes(host) {
         { code: 'KeyG', label: 'G: go in', action: homeOnward(hit, entries) },
         { code: 'KeyW', label: 'W: who may enter', action: () => openHomeEntryMenu(bd, home.entry) },
         { code: 'KeyS', label: 'S: sell it', action: () => openHomeSale(bd) },
-        ...(homeMayTransfer(home) ? [{ code: 'KeyT', label: t('housing.transfer.transferIt', 'T: transfer it'), action: () => openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w)) }] : []),
+        ...(homeMayTransfer(home) ? [{ code: 'KeyT', label: t('housing.transfer.transferIt', 'T: transfer it'), action: () => openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w), counterClerk.shopNote(Number(homeTownOf(bd)) >>> 0, bd.buildingKey)) }] : []),
         ...(home?.own && !home.deed && !home.hall ? [{ code: 'KeyC', label: t('housing.owners.coOwnersKey', 'C: co-owners'), action: () => { void openHomeOwners(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, (w) => townTalk?.showOverlay?.(w)); } }] : []),
         { code: 'Escape', label: 'Esc: close', action: () => {} },
       ],
@@ -8597,13 +8603,14 @@ export function createWorldModes(host) {
     // HOME-PRICE: what the sale will pay - the service's own sum (its deed share of what was PAID), never this client's
     // share of the house's price now, which a home bought before HOME-PRICE was never bought at
     const refund = homeSaleOffer(home, homeListPrice(bd));
-    townTalk?.showOverlay?.(new ChoiceWindow({
-      lines: homeSaleLines(refund, home?.rentDue ?? 0),   // AUDIT HOME-PRICE C3: and the rent held on it
+    // COUNTER B: and a shop grown in it, which goes with the house (trade/counter/counterClerk.js shopNote)
+    void counterClerk.shopNote(Number(homeTownOf(bd)) >>> 0, bd.buildingKey).catch(() => null).then((shop) => townTalk?.showOverlay?.(new ChoiceWindow({
+      lines: [...homeSaleLines(refund, home?.rentDue ?? 0), ...(shop ? [shop] : [])],   // AUDIT HOME-PRICE C3: and the rent held on it
       options: [
         { code: 'KeyY', label: 'Y: yes', action: () => { sellHomeAt(bd).catch((e) => console.error(e)); } },
         { code: 'KeyN', label: 'N: no', action: () => {} },
       ],
-    }));
+    })));
   }
   /** The sale (sellOnlineHome: released first, credited once the service agrees, at its own record of the price),
    *  paid into the Empire's account as Daggerfall pays a deed into a bank, and the home's scene no longer kept - what was
