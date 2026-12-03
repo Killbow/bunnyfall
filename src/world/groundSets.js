@@ -1,13 +1,14 @@
 // @ts-check
-import { dfmodGroundLayers } from '../mods/dfmodTextures.js';
+import { dfmodGroundLayers, groundSource } from '../mods/dfmodTextures.js';
 import { grassRecordsOf, floorRecordsOf, tileMeanColour } from '../render/labGrass.js';
 import { markPuddleWaterSteps, carryPuddleMaskSteps, stepsBreathing } from './puddleMask.js';
 import { twinKey, twinLayers } from '../weather/snowCoverHost.js';
 
 /** @param {{ renderer: any, getTexture: (archive: number) => Promise<any>, labGrass: any, breathe: () => Promise<void>, grassRecords: Map<number, any>, floorRecords: Map<number, any>, groundPuddles: Map<number, any>, groundMeanColour: Map<number, any>, groundDrawnMeans: Map<number, any> }} deps */
 export function createGroundSets({ renderer, getTexture, labGrass, breathe, grassRecords, floorRecords, groundPuddles, groundMeanColour, groundDrawnMeans }) {
-  const groundLayersOf = async (archive, tex) => {
-    const modLayers = await dfmodGroundLayers(archive, tex), classic = [];
+  /** `pairedWith` is the summer archive when this set is the snow lane twin's winter half (dfmodTextures.js twinWinterArray). */
+  const groundLayersOf = async (archive, tex, pairedWith = null) => {
+    const modLayers = await dfmodGroundLayers(archive, tex, { pairedWith }), classic = [];
     for (let r = 0; r < tex.recordCount; r++) classic.push(tex.getColor32(tex.getDFBitmap(r, 0), 0));
     const marked = await stepsBreathing(markPuddleWaterSteps(classic), breathe);
     if (!groundPuddles.has(archive)) groundPuddles.set(archive, marked);
@@ -15,10 +16,20 @@ export function createGroundSets({ renderer, getTexture, labGrass, breathe, gras
   };
   const _loading = new Map();
   const makeSet = async (key, groundArchive, groundTex, winter) => {
-    const twin = winter == null ? null : getTexture(winter).then((tex) => groundLayersOf(winter, tex));
+    // The winter half is made beside the summer one, so their downloads overlap. It takes the summer pack's winter
+    // tiles only when the summer half is that pack's array as it is looked up now, so both halves share one grain. A
+    // summer half looked up before the texture packs are ready is Daggerfall's own records, and its winter half keeps
+    // DFU's lookup.
+    const pairedWith = winter != null && groundSource(groundArchive)?.kind === 'array' ? groundArchive : null;
+    const winterTex = winter == null ? null : getTexture(winter);
+    const twin = winterTex?.then((tex) => groundLayersOf(winter, tex, pairedWith));
     twin?.catch(() => {});
     const own = await groundLayersOf(groundArchive, groundTex);
-    const layers = twin == null ? own.layers : twinLayers(own.layers, (await twin).layers);
+    // The pack's summer set can still fail to load, which leaves Daggerfall's own records: the winter half then goes
+    // back to DFU's lookup too.
+    const unpaired = pairedWith != null && !own.modLayers;
+    const winterSet = twin == null ? null : unpaired ? await groundLayersOf(winter, await winterTex) : await twin;
+    const layers = winterSet == null ? own.layers : twinLayers(own.layers, winterSet.layers);
     await stepsBreathing(renderer.uploadTileArraySteps(key, layers), breathe);
     // Take the means from these drawn layers; a second mod lookup can decode different tiles when a mod is indexed
     // mid-session.
