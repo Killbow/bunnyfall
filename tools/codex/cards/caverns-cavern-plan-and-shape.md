@@ -7,6 +7,7 @@ parent: caverns-mines-overview
 files:
   - src/net/mine/mineResets.js
   - src/net/mine/cavernLayout.js
+  - src/net/mine/mineMath.js
   - src/net/mine/mineDepthOres.js
   - src/net/mine/mineRocks.js
   - src/world/mine/cavernField.js
@@ -28,12 +29,15 @@ invariants:
   - "The page stands things at the kit's heights: lamp at `ch.lamp`, foes about `ch.spawn`, wall markers at `w.at[1] - 1`, rope reach on any floor, a torch per started 12 m of a hall's rim (<= 6) plus one per walkable upper floor."
   - "The shape (`cavernField`, negative is open) and its mesh (`meshCavern`, surface nets in 32 m chunks) exist only on the client, built in a module worker (`buildCavern`); `mineHost.stand` returns a promise for a cavern."
   - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world287: the engine-independent plan and `MINE_CAVERN_PLAN`; world286 the hall kit; world285 rocks and reached); a turnover resets both."
+  - "The cavern plan uses only + - * / and sqrt: its sines, angles and hypots come from `mineMath.js` (`mSin`, `mCos`, `mAtan2`, `mAcos`, `mHyp`), so every browser and the relay build the very same plan (`tools/cavernDeterminism.test.mjs`)."
+  - "The page's hello carries `cv: MINE_CAVERN_PLAN`; in a cavern the relay answers any other with `no update` and works no word from that socket."
   - "A smash costs `ROCK_STAB_COST` stability and `ROCK_NOISE` alarm; the relay allows one per socket each `ROCK_SWING_MS`."
 traps:
   - "Climb faces stay |n.y| <= 0.64 and never overhang (the field calms the noise there); climb-only holes are the richest ore (`h.rich = 3`). A change to the noise is checked by `tools/cavernShapesField.test.mjs` and the fold count in `cavernMesh.test.mjs`."
   - "`cavernField.sample` runs millions of times a build: keep it allocation-free (`walk` leaves its height in `walkFy`) and check meshes stay byte-identical; `tools/cavernBudget.test.mjs` holds 300k triangles, a 1.5 s median build and the walking-map bake."
   - "Tunnel points sit on the field's floor; the mesh floor wanders about 0.15 m, so stand or cast rays from 0.5 m up."
   - "Cavern torches, ropes and vein glints are placed on the real rock (`cavernFloorAt`, the collider), not on the plan's ellipses."
+  - "A sloped ramp leg carries a keel: rock under its walk floor (`KEEL_R_M`, `KEEL_D_M`, `KEEL_FADE`), so a ramp passing over another stays a floor; the plan keeps the next ramp's trench and a sinkhole's helix clear of earlier ones (`rampsWhole`, `walkClear`). Checked by `tools/cavernRampFloor.test.mjs` and `tools/cavernWalk.test.mjs`."
   - "Mine art records: drill 300-302, markers 303-304, rock cracks 305-307, rope 308."
   - "A rock swing returns false from `resolvePlayerHit`, so it never trains weapon skills."
 tags:
@@ -47,4 +51,4 @@ tags:
 
 Rock walls (`layout.rocks`) plug tunnels; a melee swing asks `mineHost.smash` and the relay wears the rock by weapon material. Standing on a hall's floor sends `reach`; each reached hall hangs a rope at the mouth and one back up (`mineRopes`).
 
-`mineLeash` makes a walking foe 2.5 m or more above or below the player, with no xz headway for 4 s, flee for 7 s (`ai.flee`), then try again.
+`mineLeash` watches a walking foe after a player (its target, or the local player): one 2.5 m or more above or below, with no xz headway for 4 s, flees for 7 s (`ai.flee`), then gets its target back. With the walking map baked (`mineNavReach`), a foe on the player's island is never sent away. The mine adds nav hints (`ctx.addNavHints`) so the bake leaves out rock walls and anchors every hall.

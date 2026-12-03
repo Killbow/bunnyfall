@@ -11,6 +11,10 @@ the last release (scripts/changelogNotes.mjs).
 - Added: Caverns come in five shapes: round bubble halls, terraced halls stepping down in tiers, tall chimneys with shelves up the walls, long ravines with a walkway along a crack, and sinkholes you can drop into or climb out of. The rock is rough, with overhangs and stalactites, and a mine now runs 120 to 200 m down.
 - Added: Cavern walls you can climb have resting ledges every few metres, and the deep shafts have them too. The best ore of the mine waits on ledges you can only climb to; the way to every other floor is a walk or a short jump.
 - Changed: Big cavern halls get more torches, and the upper floors of a hall get their own.
+- Changed: The ramps that wind down a cavern hall are smooth to walk all the way, with no step or ledge where a ramp passes over another.
+- Fixed: A creature on your floor of a cavern keeps after you, even round a pillar or a bend; only one on a floor it cannot walk to backs off.
+- Fixed: Every player now gets the very same cavern, whatever their browser.
+- Fixed: A game left open from before an update is told to reload the page instead of working a cavern it would see differently.
 - Changed: In a mine, a creature that cannot reach you where you stand (a ledge above it, or a floor below) gives up for a few seconds and backs off instead of pushing at the rock forever.
 - Changed: The four interface looks (Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire) are now four themes of one interface. Pick one in the menu under Overhauls > Interface Theme. Each tile shows a live preview, and the whole game changes at once: nothing reloads and no window closes. The look you already used carries over.
 - Changed: Every window now follows the theme you picked, the newer ones and the staff panel included. Before, Classic and GrimoireUI drew some windows their own way and left others half dressed.
