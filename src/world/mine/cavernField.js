@@ -17,6 +17,10 @@ const FLOOR_RISE_M = 0.6;
 const BIN_M = 8;
 const PAD_M = CAVERN_NOISE_M + CAVERN_BLEND_M + 1;
 const TUBE_WOBBLE = 0.5;
+// BUNNYFALL (2026-12-03, cavern shapes): a run's floor under a point blends the floors of the legs within this much of the
+// nearest one, so the floor inside a ramp's turn has no step where the nearest leg changes.
+const WALK_BLEND_M = 1;
+const WALK_MAX = 512;
 
 /**
  * A piece of the cave. A room or a pillar answers `d`; a run's capsule answers `cap` (its round wall) and `walk` (how
@@ -75,6 +79,33 @@ function room(c, rx, rz, h) {
 }
 
 /**
+ * BUNNYFALL (2026-12-03, cavern shapes): a room with a vertical elliptic wall from its floor to `wallH`, then an
+ * ellipsoid dome to `h`, cut by its floor - a terrace's tier, a chimney, a ravine's crack. Open inside.
+ * @param {number[]} c the floor's middle
+ * @param {number} rx
+ * @param {number} rz
+ * @param {number} h
+ * @param {number} wallH
+ * @returns {Prim}
+ */
+function well(c, rx, rz, h, wallH) {
+  const [cx, fy, cz] = c, top = fy + wallH, ry = Math.max(0.5, h - wallH), m = Math.min(rx, rz);
+  return {
+    box: [cx - rx, fy - 1, cz - rz, cx + rx, fy + h, cz + rz],
+    d(x, y, z, n) {
+      const px = (x - cx) / rx, pz = (z - cz) / rz;
+      let d;
+      if (y <= top) d = (Math.hypot(px, pz) - 1) * m;
+      else {
+        const py = (y - top) / ry, k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / rx, py / ry, pz / rz);
+        d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
+      }
+      return Math.max(d - CAVERN_NOISE_M * n, fy - y);
+    },
+  };
+}
+
+/**
  * One capsule of a tunnel or ramp from floor point a to floor point b: open inside, cut by the floor between them.
  * @param {number[]} a
  * @param {number[]} b
@@ -127,14 +158,11 @@ export function cavernField(layout) {
   const prims = [];
   let part = 0;
   const add = (/** @type {Prim} */ p) => { p.part = part; prims.push(p); };
+  // BUNNYFALL (2026-12-03, cavern shapes): a chamber is its kit - its rooms (the main room first, then lobes and tiers)
+  // and its ramps (src/net/mine/cavernLayout.js).
   for (const s of layout.sections) for (const ch of s.chambers) {
-    add(room(ch.c, ch.rx, ch.rz, ch.h)); part++;
-    for (const l of ch.lobes ?? []) {
-      add(room(l.c, l.rx, l.rz, l.h)); part++;
-      const ramp = l.ramp ?? [];
-      for (let i = 1; i < ramp.length; i++) add(tube(ramp[i - 1], ramp[i], CAVERN_RAMP_R));
-      part++;
-    }
+    for (const r of ch.rooms) { add(r.wallH > 0 ? well(r.c, r.rx, r.rz, r.h, r.wallH) : room(r.c, r.rx, r.rz, r.h)); part++; }
+    for (const ramp of ch.ramps) { for (let i = 1; i < ramp.length; i++) add(tube(ramp[i - 1], ramp[i], CAVERN_RAMP_R)); part++; }
     for (const p of ch.pillars ?? []) { add(pillar(p)); part++; }
   }
   for (const t of layout.tunnels) { for (let i = 1; i < t.pts.length; i++) add(tube(t.pts[i - 1], t.pts[i], t.r)); part++; }
@@ -156,6 +184,7 @@ export function cavernField(layout) {
   }
   for (const list of bins) if (list) list.sort((a, b) => Number(!!a.rock) - Number(!!b.rock) || /** @type {number} */ (a.part) - /** @type {number} */ (b.part));
 
+  const walkD = new Float64Array(WALK_MAX), walkY = new Float64Array(WALK_MAX);
   return {
     bounds: { min: [...min], max: [...max] },
     /** Whether any piece of the cave may reach into the box [lo, hi]: a box no bin holds is solid rock. */
@@ -170,19 +199,29 @@ export function cavernField(layout) {
       const list = bins[(Math.floor((y - min[1]) / BIN_M) * nz + Math.floor((z - min[2]) / BIN_M)) * nx + Math.floor((x - min[0]) / BIN_M)];
       if (!list) return CAVERN_FAR;
       const n = noise(x, y, z);
-      let v = CAVERN_FAR, own = CAVERN_FAR, at = -1, cap = CAVERN_FAR, near = Infinity, floor = 0;
+      let v = CAVERN_FAR, own = CAVERN_FAR, at = -1, cap = CAVERN_FAR, near = Infinity, legs = 0;
       const close = () => {
         if (at < 0) return;
+        let floor = 0;
+        if (near < Infinity) {
+          let sw = 0, sf = 0;
+          for (let q = 0; q < legs; q++) {
+            const k = 1 - (walkD[q] - near) / WALK_BLEND_M;
+            if (k > 0) { sw += k * k; sf += k * k * walkY[q]; }
+          }
+          floor = sf / sw;
+        }
         v = smin(v, near < Infinity ? Math.max(cap, floor - y) : own);
         at = -1;
       };
       for (const p of list) {
         if (p.rock) { close(); v = Math.max(v, /** @type {any} */ (p.d)(x, y, z, n)); continue; }
-        if (p.part !== at) { close(); own = CAVERN_FAR; cap = CAVERN_FAR; near = Infinity; at = /** @type {number} */ (p.part); }
+        if (p.part !== at) { close(); own = CAVERN_FAR; cap = CAVERN_FAR; near = Infinity; legs = 0; at = /** @type {number} */ (p.part); }
         if (p.cap) {
           cap = Math.min(cap, p.cap(x, y, z, n));
           const [hd, fy] = /** @type {any} */ (p.walk)(x, z);
-          if (hd < near) { near = hd; floor = fy; }
+          if (legs < WALK_MAX) { walkD[legs] = hd; walkY[legs] = fy; legs++; }
+          if (hd < near) near = hd;
         } else own = Math.min(own, /** @type {any} */ (p.d)(x, y, z, n));
       }
       close();

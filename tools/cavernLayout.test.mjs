@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cavernLayout, CAVERN_REGIONS, CAVERN_ROCKS_MAX, CAVERN_MAX_GRADE, CAVERN_ROCK_HP, CAVERN_HOLES,
+  cavernLayout, CAVERN_REGIONS, CAVERN_ROCKS_MAX, CAVERN_MAX_GRADE, CAVERN_ROCK_HP, CAVERN_HOLES_MAX,
 } from '../src/net/mine/cavernLayout.js';
 import { mineLayout, mineIsRich, mineOresAt, MINE_RICH_ORES } from '../src/net/mine/mineLayout.js';
 import { mineVeins, MINE_VEINS_MAX } from '../src/net/mine/mineVeins.js';
@@ -42,7 +42,7 @@ test('counts fit the wire', () => {
       assert.ok(s.chambers.length >= 2 && s.chambers.length <= 5 && s.chambers.length <= MINE_WIRE_MAX.c);
       for (const c of s.chambers) {
         assert.ok(c.walls.length >= 6 && c.walls.length <= 12 && c.walls.length <= MINE_WIRE_MAX.w, `${c.walls.length}`);
-        assert.ok(c.holes.length <= CAVERN_HOLES[1] && c.holes.length <= 10);
+        assert.ok(c.holes.length <= CAVERN_HOLES_MAX && c.holes.length <= 10);   // cavern shapes: one more on each lower floor
         assert.ok(['hall', 'grotto', 'den'].includes(c.kind));
       }
     }
@@ -79,6 +79,13 @@ test('the caves are at least twice the size of the dome mines', () => {
   const caverns = layouts.reduce((n, L) => n + measure(L), 0) / layouts.length;
   const domes = IDS.reduce((n, id) => n + measure(mineLayout(id, 0)), 0) / IDS.length;
   assert.ok(caverns >= 2 * domes, `${caverns} vs ${domes}`);
+});
+
+test('the den and grottos keep one plain room', () => {
+  for (const L of layouts) for (const c of areasOf(L)) if (c.kind !== 'hall') {
+    assert.equal(c.shape, 'bubble');
+    assert.deepEqual(c.rooms[0], { c: c.c, rx: c.rx, rz: c.rz, h: c.h, wallH: 0 });
+  }
 });
 
 test('the den is the last region\'s last main area and holds no holes; halls list every hall', () => {
@@ -119,7 +126,7 @@ test('holes and hall landings stand clear of pillars, walls and each other', () 
       for (const p of spots) {
         for (const w of c.walls) assert.ok(h2(p, w.at) >= 2);
         for (const pl of c.pillars) assert.ok(h2(p, pl.a) - pl.r >= 2);
-        assert.ok(Math.abs(p[1] - c.c[1]) < 1e-6);
+        assert.ok(Math.abs(p[1] - c.floors[c.holes.find((h) => h.at === p).f].at[1]) < 1e-6);   // cavern shapes: on its own floor
       }
       for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) assert.ok(h2(spots[i], spots[j]) >= 1);
     }

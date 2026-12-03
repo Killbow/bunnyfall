@@ -10,7 +10,11 @@ import { mineRockModel, mineRubbleModel, mineRockPictures, MINE_ROCK_CRACK_RECOR
 export const mineRockStage = (hp, full) => { const f = full > 0 ? hp / full : 0; return f <= 0 ? 3 : f > 2 / 3 ? 0 : f > 1 / 3 ? 1 : 2; };
 export const mineRockBucket = (/** @type {number} */ i) => `mine:rock:${i}`;
 
-/** Möller-Trumbore: the distance along `d` from `o` to the triangle at `p[i..i+8]`, else Infinity. */
+/**
+ * Möller-Trumbore: the distance along `d` from `o` to the triangle at `p[i..i+8]`, else Infinity. A hair of slack on the
+ * edges, so a swing straight down a shared edge or vertex (a plug's pole) meets the triangles around it.
+ */
+const EDGE_SLACK = 1e-6;
 function hitTri(/** @type {number[]} */ o, /** @type {number[]} */ d, /** @type {Float32Array} */ p, /** @type {number} */ i) {
   const ax = p[i], ay = p[i + 1], az = p[i + 2];
   const e1x = p[i + 3] - ax, e1y = p[i + 4] - ay, e1z = p[i + 5] - az, e2x = p[i + 6] - ax, e2y = p[i + 7] - ay, e2z = p[i + 8] - az;
@@ -19,10 +23,10 @@ function hitTri(/** @type {number[]} */ o, /** @type {number[]} */ d, /** @type 
   if (Math.abs(det) < 1e-12) return Infinity;
   const inv = 1 / det, tx = o[0] - ax, ty = o[1] - ay, tz = o[2] - az;
   const u = (tx * px + ty * py + tz * pz) * inv;
-  if (u < 0 || u > 1) return Infinity;
+  if (u < -EDGE_SLACK || u > 1 + EDGE_SLACK) return Infinity;
   const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
   const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv;
-  if (v < 0 || u + v > 1) return Infinity;
+  if (v < -EDGE_SLACK || u + v > 1 + EDGE_SLACK) return Infinity;
   const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
   return t >= 0 ? t : Infinity;
 }
