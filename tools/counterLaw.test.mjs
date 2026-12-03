@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   counterTakes, counterPriceCap, dealCustomer, askCustomer, counterView, counterRead, counterGold,
-  counterTitlesFor, counterTitleCrossed, counterRep, counterSkills, counterRuns, COUNTER_KINDS,
+  counterTitlesFor, counterTitleCrossed, counterRep, counterSkills, counterRuns, COUNTER_KINDS, COUNTER_SKILL,
 } from '../src/net/counterLaw.js';
 import { SKILLS } from '../src/characters/skills.js';
 
@@ -96,4 +96,8 @@ test('counterSkills and the switch', () => {
   assert.equal(counterSkills({}).member, false);
   assert.equal(typeof counterRuns(), 'boolean');
   assert.equal(COUNTER_KINDS.length, 12);
+});
+
+test('COUNTER_SKILL ids match the game skills', () => {
+  for (const [name, id] of Object.entries(COUNTER_SKILL)) assert.equal(id, SKILLS[name], name);
 });

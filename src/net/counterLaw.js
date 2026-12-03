@@ -1,9 +1,14 @@
 // @ts-check
-import { SKILLS } from '../characters/skills.js';
 import { PATRON_KEEPSAKE_TEMPLATE } from './patronLaw.js';
 import { contentOn } from '../mods/contentOff.js';
 // Merchant's Counter: the client and the account service run these same rules. A customer's budget, patience and mood
 // stay on the service; the client only ever sees counterView.
+// The skill ids this law reads (characters/skills.js SKILLS; the tests keep the two in step), so the service need not load the UI.
+export const COUNTER_SKILL = Object.freeze({
+  Etiquette: 1, Streetwise: 2, Orcish: 4, Harpy: 5, Giantish: 6, Dragonish: 7, Nymph: 8, Daedric: 9,
+  Spriggan: 10, Centaurian: 11, Impish: 12, Mercantile: 14,
+});
+const SKILLS = COUNTER_SKILL;
 export const COUNTER_CUSTOMERS = 6;
 export const COUNTER_SHIFT_MAX_S = 3600;
 export const COUNTER_NEXT_MIN_S = 15;
@@ -76,7 +81,7 @@ export function counterSkills(save) {
   const p = Number(save?.stats?.personality);
   const g = save?.modData?.BunnyGuilds?.merchants;
   return {
-    merc: skills[SKILLS.Mercantile], personality: Number.isFinite(p) ? p : 50, skills,
+    merc: skills[COUNTER_SKILL.Mercantile], personality: Number.isFinite(p) ? p : 50, skills,
     rank: g ? clamp(Math.trunc(Number(g.rank)) || 0, 0, 9) : 0, member: !!g,
   };
 }
