@@ -13,7 +13,7 @@ export const WIDOW_MINING_TEXT = Object.freeze({
 });
 
 /**
- * @param {{ host: { part: (eye: number[], dir: number[]) => number|null, pose: () => ({ ph: string }|null) },
+ * @param {{ host: { part: (eye: number[], dir: number[]) => number|null, parts?: () => Array<{ id: number }>, pose: () => ({ ph: string }|null) },
  *   send: (k: string, f: any) => boolean, say: (s: string) => void, hud: { setMeter: (act: any, label?: string) => void },
  *   pickHeld: () => boolean, band?: number | (() => number), rng?: () => number }} o
  */
@@ -21,17 +21,24 @@ export function createWidowMining({ host, send, say, hud, pickHeld, band = 1, rn
   /** @type {ReturnType<typeof createMineAct> | null} */ let act = null;
   let part = -1;
   const stop = () => { act = null; part = -1; hud.setMeter(null); };
+  const start = (/** @type {number} */ p) => {
+    if (!pickHeld()) { say(WIDOW_MINING_TEXT.needPick()); return false; }
+    act = createMineAct({ tier: WIDOW_MINING_TIER, band: typeof band === 'function' ? band() : band, rng });
+    part = p;
+    hud.setMeter(act, WIDOW_MINING_TEXT.meter());
+    return true;
+  };
   return {
     /** A press at her (eye, dir): true when it starts (or is) an act. */
     press(/** @type {number[]} */ eye, /** @type {number[]} */ dir) {
       if (act) return true;
       const p = host.part(eye, dir);
-      if (p == null) return false;
-      if (!pickHeld()) { say(WIDOW_MINING_TEXT.needPick()); return false; }
-      act = createMineAct({ tier: WIDOW_MINING_TIER, band: typeof band === 'function' ? band() : band, rng });
-      part = p;
-      hud.setMeter(act, WIDOW_MINING_TEXT.meter());
-      return true;
+      return p == null ? false : start(p);
+    },
+    /** A press at part `p` (an activation target's): true when it starts (or is) an act. */
+    pressPart(/** @type {number} */ p) {
+      if (act) return true;
+      return host.parts?.().some((q) => q.id === p) ? start(p) : false;
     },
     /** @param {number} dt @param {{ attack?: boolean, aim?: { yaw: number, pitch: number } | null }} input */
     frame(dt, input) {

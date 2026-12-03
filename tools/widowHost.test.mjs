@@ -155,8 +155,12 @@ test('the bar shows her five parts from the state', () => {
   assert.ok(doc.body.children.includes(bar.node));
   bar.set(null, false);
   assert.equal(bar.node.hidden, true);
+  assert.equal(bar.node.style.display, 'none', 'hidden even under a sheet that sets display');
+  bar.set(boss({ ph: 'sleep' }), true);
+  assert.equal(bar.node.style.display, 'none', 'asleep, no bar');
   bar.set(boss({ ph: 'roam', hp: [75, 150, 0, 120, 185] }), true);
   assert.equal(bar.node.hidden, false);
+  assert.equal(bar.node.style.display, '');
   assert.match(text(bar.node), /Vaskarra/);
   const meters = all(bar.node).filter((k) => k.getAttribute?.('role') === 'progressbar');
   assert.equal(meters.length, 5);
@@ -165,4 +169,23 @@ test('the bar shows her five parts from the state', () => {
   assert.equal(bar.node.hidden, true, 'out of the den');
   bar.dispose();
   assert.equal(bar.node.removed, true);
+});
+
+test('her top is a billboard handed to the draw at her waist, and gone when she is dead', async () => {
+  const made = /** @type {any[]} */ ([]);
+  const renderer = { createMesh: (/** @type {any} */ m) => m, uploadTexture() {}, createBillboardBatch: (/** @type {any[]} */ ...a) => { const b = { a }; made.push(b); return b; } };
+  const ctx = { dynamicDraws: [], addTeardown() {} };
+  const host = createWidowHost({ renderer, ctx, layout, say() {}, hurt() {}, audio: { start() {}, stop() {}, playing: () => false }, clock: () => 0, deps: {},
+    dollTexture: async () => ({ archive: 900000, rec: 'widow_doll', w: 0.8, h: 1.1 }) });
+  host.state(boss({ ph: 'sleep', now: 0 }));
+  host.frame(at(0, 9), 0);
+  await new Promise((r) => setTimeout(r, 0));
+  host.frame(at(0, 9), 0);
+  assert.equal(made.length, 1);
+  assert.equal(host.batches().length, 1);
+  const o = host.batches()[0].origin;
+  assert.ok(o[1] > FLOOR + 1.5 && o[1] < FLOOR + 2.5 && Math.hypot(o[0], o[2]) < 1.5, `waist at ${o}`);
+  host.state(boss({ ph: 'dead', now: 0 }));
+  host.frame(at(0, 9), 0);
+  assert.equal(host.batches().length, 0);
 });

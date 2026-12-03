@@ -134,7 +134,8 @@ import { egRoomKey } from '../net/eliteGates/egLaw.js';   // EG-PLAY: its room, 
 import { createEgCircleHost } from '../systems/eliteGates/egCircleHost.js';   // HOST-SPLIT (EG-LOOK): an Elite Breach's circle on this screen, moved out of this host
 import { createKetchDeckHost, ketchShipHit } from '../systems/ketch/ketchDeckHost.js';   // KETCH (HOST-SPLIT): the sky-ketch on this screen's dungeon host - its set, its seams, its look, its door
 import { isKetchShip } from '../world/ketch/ketchShip.js';
-import { createMineHost } from '../systems/mine/mineHost.js';   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
+import { createMineHost } from '../systems/mine/mineHost.js';
+import { foragingToolIn } from '../professions/foragingInstall.js'; import { FT } from '../professions/foragingLaw.js';   // BUNNYFALL (2026-12-03, cavern boss): a pick in hand, to mine Vaskarra   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
 import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
 import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
@@ -182,7 +183,7 @@ import { sparedByPlayer } from '../combat/friendlyFire.js';   // AUDIT CC-B6: th
 import { createHitEffects } from '../combat/hitEffects.js';   // HE1: EnemyBlood.ShowBloodSplash, the fourth host
 import { hitSoundFor, ENEMY_HIT_VOLUME, PLAYER_HIT_VOLUME } from '../audio/soundClips.js';   // IF: the blow that lands on the player indoors   // AUDIT 58: DFU's two hit volumes
 import { entityIsParalyzed } from '../magic/effects.js';   // AUDIT 39r: the S19 gate is host-agnostic in DFU - the interior arm owes it too
-import { knockedDown } from '../combat/blowEffects.js';   // TELL6e: knocked down, no swing
+import { knockedDown, queueBlowEffect, blowEffectOf } from '../combat/blowEffects.js';   // TELL6e: knocked down, no swing
 import { flashPlayerDamage } from '../ui/damageFlash.js';   // AUDIT 39r: ShowPlayerDamage - an arrow indoors comes through the same door as a blow
 import { sensesContext, subscribeFoePools } from './shared.js';   // IF: the one senses builder every pool is handed; AUDIT 58: and the magic-round fan-out both of them owe
 import { makeInView } from '../player/cameraView.js';   // IF: the swing's in-view test, the guards' own
@@ -9838,7 +9839,9 @@ export function createWorldModes(host) {
     if (ok) { cam.yaw = Math.PI; cam.pitch = 0; }   // facing her, as the crack's view showed
     return ok;
   }
-  const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; } });   // BUNNYFALL (2026-11-25, caverns) - BUNNYFALL (2026-12-03, deep caverns): moveTo, a rope shortcut's way (the action teleport's settle, as egPlace)
+  const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
+    widow: { hurt: (share, dir, kind) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); if (kind === 'charge') queueBlowEffect(blowEffectOf('charge', true), dmg, dir, null); }, pickHeld: () => !!foragingToolIn(playerEntity, FT.PickAxe),
+      input: () => ({ attack: pressed(latch.edge, keys, 'SwingWeapon') || pressed(latch.edge, keys, 'ActivateCenterObject'), eye: cam.pos, view: { yaw: (cam.yaw * 180) / Math.PI, pitch: (cam.pitch * 180) / Math.PI } }), dollDeps: { fetchBytes, palette: pipeline.palette, getTexture: pipeline.getTexture, uploadRecordFrame: pipeline.uploadRecordFrame } } });   // BUNNYFALL (2026-12-03, cavern boss): what Vaskarra's fight needs of the world (systems/mine/widowStand.js)   // BUNNYFALL (2026-11-25, caverns) - BUNNYFALL (2026-12-03, deep caverns): moveTo, a rope shortcut's way (the action teleport's settle, as egPlace)
   /** EG-ZN (2026-10-12, Elite-Gates.md section 11.8): THE OCCLUDERS DITHERED, this frame - after its beginFrame (the shadow
    *  record open) and before the dynamic draws: the circle's rock a ray from the third-person eye to my body (its pivot and
    *  its chest) crosses dithered out, the rest of the circle drawn whole (scenes/eliteGates/egOcclude.js). First person, a witness's
@@ -9875,7 +9878,7 @@ export function createWorldModes(host) {
     const own = host[gate];
     host[gate] = (...a) => (mode === 'dungeon' && isEgHall(dungeonLoc) ? host[eg]?.(...a) ?? null : own?.(...a) ?? null);
   }
-  { const own = host.extraBillboards; host.extraBillboards = () => { const b = own?.() ?? []; return mode === 'dungeon' && isEgHall(dungeonLoc) ? [...b, ...(host.egBatches?.() ?? [])] : b; }; }
+  { const own = host.extraBillboards; host.extraBillboards = () => { const b = own?.() ?? []; return mode === 'dungeon' && isEgHall(dungeonLoc) ? [...b, ...(host.egBatches?.() ?? [])] : mode === 'dungeon' && isMine(dungeonLoc) ? [...b, ...mineHost.batches()] : b; }; }   // BUNNYFALL (2026-12-03, cavern boss): and Vaskarra's top in a mine
   /** OH-E: SuppressAbyssLights' candle - the Light spell's light at half its intensity (the colour channel's white) and
    *  half its range while the abyss's presentation holds. */
   const abyssCandle = (l, abyss) => (l && abyss ? adoptLight({ ...l, range: l.range * abyss.magicLightScale, color: (l.color ?? [1, 1, 1]).map((c) => c * abyss.magicLightScale) }, l) : l);   // LIGHT-ID: the candle's copy is the candle's light

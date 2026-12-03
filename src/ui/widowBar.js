@@ -25,7 +25,9 @@ export function createWidowBar({ doc = globalThis.document } = {}) {
   });
   const node = uiPanel({ heading: WIDOW_BAR_TEXT.name(), doc, className: 'widow-bar' }, meters.map((m) => m.row));
   Object.assign(node.style, { position: 'fixed', top: '58px', left: '50%', transform: 'translateX(-50%)', width: 'min(420px, 88vw)', pointerEvents: 'none', zIndex: 'var(--ui-z-hud)' });
-  node.hidden = true;
+  // the panel's sheet sets its display, which outweighs `hidden`: both are set
+  const reveal = (/** @type {boolean} */ on) => { node.hidden = !on; node.style.display = on ? '' : 'none'; };
+  reveal(false);
   doc.body?.append(node);
   let key = '';
   return {
@@ -33,7 +35,7 @@ export function createWidowBar({ doc = globalThis.document } = {}) {
     /** @param {any} boss @param {boolean} show */
     set(boss, show) {
       const on = !!boss && show && boss.ph !== 'sleep' && boss.ph !== 'dead';
-      node.hidden = !on;
+      reveal(on);
       if (!on) return;
       const open = widowCoreOpen(boss), k = `${boss.hp.map((v) => Math.round(v)).join(',')}|${open}`;
       if (k === key) return;

@@ -36,6 +36,7 @@ tables:
 related:
   - professions-gathering-nodes-and-motherlodes
   - caverns-cavern-plan-and-shape
+  - caverns-vaskarra-the-ore-widow
 invariants:
   - "A mine is one relay room (`dungeon:m<mapId>`) over the `mn` frame; `MINE_RELAY_MIN` (278) gates the client."
   - "Cave veins (`cvein:`) are server-checked harvests with no ground test, capped at `MINE_VEINS_PER_DAY` (150)."
@@ -56,4 +57,4 @@ Mouths stand in the wilds on pixels `mineAt` rolls (`MINE_CHANCE` by climate, ne
 
 Inside, `mineLayout(mineId, reset)` is the plan every side shares (client, relay, account service). With `deepCaverns` on (`contentOff.js`) a new or turned-over mine is a cavern (`mineIsCavern`: reset `>= 1000` and even); older resets keep the dome plan. The cavern's plan, its hall kinds, shape, rocks, ropes and foe leash are `caverns-cavern-plan-and-shape`. Holes name their ore and seam; walls are sound or weak.
 
-The relay's `MinePart` runs `stepMine`: strikes (and rock smashes) wear a section's stability (`MINE_COST`, weak walls 1.5x), a Stores plank shores it, and falling stability says dust, creak, rumble, then collapse, which puts everyone out. Noise fills an alarm (`MINE_ALARM`) that calls `wave:s:c:n`; the minute tick may send a `stray`. A drill runs a shift into a hopper its setter or crew empties; the relay signs each haul (`mineReceipt.js`) and `/v1/mine/haul` pays it once. A deposit holds 15 runs, then depletes for the reset. A Surveyor is told the mine's ores on entry; a lamp keeps strays from a chamber.
+The relay's `MinePart` runs `stepMine`: strikes (and rock smashes) wear a section's stability (`MINE_COST`, weak walls 1.5x), a Stores plank shores it, and falling stability says dust, creak, rumble, then collapse, which puts everyone out. Noise fills an alarm (`MINE_ALARM`) that calls `wave:s:c:n`; the minute tick may send a `stray`. A drill runs a shift into a hopper its setter or crew empties; the relay signs each haul (`mineReceipt.js`) and `/v1/mine/haul` pays it once. A deposit holds 15 runs, then depletes for the reset. A Surveyor is told the mine's ores on entry; a lamp keeps strays from a chamber. A cavern's last hall is Vaskarra's den (`caverns-vaskarra-the-ore-widow`).

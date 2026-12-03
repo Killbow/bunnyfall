@@ -15,7 +15,9 @@ import { MOBILE_TYPES } from '../../characters/mobileTypes.js';
 import { trs, transformPoint as tp } from '../../world/mat4.js';
 import { t } from '../../ui/textManager.js';
 
-export const WIDOW_HURT = Object.freeze({ charge: 45, spit: 18 });
+// her blows as shares of the player's health (the world turns a share into damage, as Sifrit's): a charge takes near half,
+// so two in a row put a careless player down whatever their level
+export const WIDOW_HURT = Object.freeze({ charge: 0.45, spit: 0.15 });
 export const WIDOW_HOST = Object.freeze({
   // her charge catches a player this close to her middle
   catchM: WIDOW.bodyR + 0.6,
@@ -58,11 +60,11 @@ function raySphere(/** @type {number[]} */ eye, /** @type {number[]} */ dir, /**
 const unit = (/** @type {number[]} */ d) => { const l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
 
 /**
- * @param {{ renderer: any, ctx: any, layout: any, say: (s: string) => void, hurt: (dmg: number, dir: number[], kind: 'charge'|'spit') => void,
+ * @param {{ renderer: any, ctx: any, layout: any, say: (s: string) => void, hurt: (share: number, dir: number[], kind: 'charge'|'spit') => void,
  *   audio: { start: () => void, stop: () => void, playing: () => boolean }, clock?: () => number, bar?: { set: (boss: any, show: boolean) => void, dispose: () => void } | null,
- *   deps?: any }} o
+ *   deps?: any, dollTexture?: typeof widowDollTexture }} o
  */
-export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock = () => Date.now(), bar = null, deps = null }) {
+export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock = () => Date.now(), bar = null, deps = null, dollTexture = widowDollTexture }) {
   const den = widowDen(layout), floorY = den ? den.c[1] : 0;
   /** @type {any} */ let boss = null;
   let offset = 0, chargeHit = -1, glancedAt = -Infinity, themeOn = false, gone = false;
@@ -86,7 +88,7 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
       const mk = (/** @type {any} */ gpu) => ({ gpu, object: { matrix: trs(0, 0, 0, 0, 0, 0) }, hidden: true, noShadow: false, texRemap: null });
       draws.push(mk(meshes.body), ...Array.from({ length: 16 }, () => mk(meshes.leg)), ...meshes.parts.map(mk));
       ctx?.dynamicDraws?.push(...draws);
-      if (deps && renderer.createBillboardBatch) void widowDollTexture(deps, renderer).then((d) => {
+      if (deps && renderer.createBillboardBatch) void dollTexture(deps, renderer).then((d) => {
         if (!d || gone) return;
         const batch = renderer.createBillboardBatch(d.archive, d.rec, { w: d.w, h: d.h }, [[0, 0, 0]]);
         batch.origin = [0, 0, 0];
@@ -97,7 +99,7 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
 
   function draw(/** @type {any} */ p) {
     if (!meshes) return;
-    if (!p) { for (const d of draws) d.hidden = true; if (doll) doll.batch.conceal = { hidden: true }; return; }
+    if (!p) { for (const d of draws) d.hidden = true; return; }
     const dead = p.ph === 'dead';
     // dead, she lies on her back
     const body = dead ? trs(p.x, floorY + 2.6, p.z, 180, p.yaw * RAD2DEG, 0) : trs(p.x, floorY, p.z, 0, p.yaw * RAD2DEG, 0);
@@ -117,7 +119,6 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
     if (doll) {
       const w = tp3(body, [...WIDOW_BODY.waist]);
       doll.batch.origin[0] = w[0]; doll.batch.origin[1] = dead ? floorY + 0.2 : w[1]; doll.batch.origin[2] = w[2];
-      doll.batch.conceal = dead ? { hidden: true } : null;
     }
   }
 
@@ -186,21 +187,27 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
     },
     /** The whole part a pick's ray points at while she is stuck, else null. */
     part(/** @type {number[]} */ eye, /** @type {number[]} */ dir) {
-      const p = boss ? widowPose(boss, relayNow(clock())) : null;
-      if (!p || p.ph !== 'stuck') return null;
-      const u = unit(dir), open = widowCoreOpen(boss);
+      const u = unit(dir);
       let best = null, bestS = Infinity;
-      for (const part of WIDOW_PARTS) {
-        if (!(boss.hp[part.id] > 0) || (part.kind === 'core' && !open)) continue;
-        const s = raySphere(eye, u, toWorld(p, widowPartAt(part.id, p.ph, p.t)), WIDOW_HOST.partR);
-        if (s != null && s <= WIDOW_HOST.partReachM && s < bestS) { best = part.id; bestS = s; }
+      for (const q of host.parts()) {
+        const s = raySphere(eye, u, q.at, WIDOW_HOST.partR);
+        if (s != null && s <= WIDOW_HOST.partReachM && s < bestS) { best = q.id; bestS = s; }
       }
       return best;
+    },
+    /** Her parts a pick can bite now (whole, she stuck, the core once open), where they stand in the world. */
+    parts() {
+      const p = boss ? widowPose(boss, relayNow(clock())) : null;
+      if (!p || p.ph !== 'stuck') return [];
+      const open = widowCoreOpen(boss);
+      return WIDOW_PARTS.filter((part) => boss.hp[part.id] > 0 && (part.kind !== 'core' || open)).map((part) => ({ id: part.id, at: toWorld(p, widowPartAt(part.id, p.ph, p.t)) }));
     },
     /** Whether `feet` stand in her den. */
     inDen(/** @type {number[]} */ feet) {
       return !!den && Math.hypot(feet[0] - den.c[0], feet[2] - den.c[2]) < den.r && feet[1] > floorY - 1.5 && feet[1] < floorY + WIDOW_HOST.denUpM;
     },
+    /** Her top's billboard, for the dungeon's billboard pass (none while she lies dead). */
+    batches: () => (doll && pose && pose.ph !== 'dead' ? [doll.batch] : []),
     /** Her pose now (relay time), or null. */
     pose: () => (boss ? widowPose(boss, relayNow(clock())) : null),
     dispose() {

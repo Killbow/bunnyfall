@@ -23,6 +23,7 @@ files:
   - tools/lib/cavernPlanChecks.mjs
 related:
   - caverns-mines-overview
+  - caverns-vaskarra-the-ore-widow
 invariants:
   - "The plan (`cavernLayout`) is pure and keeps the dome layout's shape (sections, chambers, holes, walls, tunnels) plus `gen: 'cavern'`, `rocks` and `halls`; the relay and the account service read only the plan."
   - "Each chamber carries a hall kit: `shape` (bubble, terrace, chimney, ravine, sinkhole), `rooms`, `ramps`, `shafts`, `slabs`, `lips`, `drips`, `floors` (`climb` marks climb-only ones), `climbs`, `spawn`/`spawnR` and `lamp`; `tools/lib/cavernPlanChecks.mjs` holds its rules (walkable route, jumps <= 8 m, climbs rested every <= 8 m, lips only on fair drops, wall slots kept)."
@@ -31,6 +32,7 @@ invariants:
   - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world287: the engine-independent plan and `MINE_CAVERN_PLAN`; world286 the hall kit; world285 rocks and reached); a turnover resets both."
   - "The cavern plan uses only + - * / and sqrt: its sines, angles and hypots come from `mineMath.js` (`mSin`, `mCos`, `mAtan2`, `mAcos`, `mHyp`), so every browser and the relay build the very same plan (`tools/cavernDeterminism.test.mjs`)."
   - "The page's hello carries `cv: MINE_CAVERN_PLAN`; in a cavern the relay answers any other with `no update` and works no word from that socket."
+  - "The den (`layout.den`, the last section's last hall) is a calm-floored well with a 4 m wall (`CAVERN_DEN_WALL_M`) and the last `halls` entry (`den: true`), its rope 4 m in from the tunnel; `MINE_CAVERN_PLAN` 2."
   - "A smash costs `ROCK_STAB_COST` stability and `ROCK_NOISE` alarm; the relay allows one per socket each `ROCK_SWING_MS`."
 traps:
   - "Climb faces stay |n.y| <= 0.64 and never overhang (the field calms the noise there); climb-only holes are the richest ore (`h.rich = 3`). A change to the noise is checked by `tools/cavernShapesField.test.mjs` and the fold count in `cavernMesh.test.mjs`."

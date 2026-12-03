@@ -61,6 +61,8 @@ test('her feet keep to the floor while she roams and inside her body in every ph
   // left legs on her left (+x), right on her right; she walks: a foot moves through the roam
   for (let i = 0; i < 4; i++) assert.ok(widowLegPose('roam', 0, i, 0).foot[0] > 0 && widowLegPose('roam', 0, i + 4, 0).foot[0] < 0);
   assert.ok(d3(widowLegPose('roam', 0, 0, 9).foot, widowLegPose('roam', 0.25, 0, 9).foot) > 0.05);
+  // dead, her legs curl over her: drawn on her back, her feet point at the roof
+  for (let i = 0; i < 8; i++) { const L = widowLegPose('dead', 0.5, i, 0); assert.ok(L.foot[1] < L.hip[1] - 0.5, `dead leg ${i}`); }
   // she rears in her wind-up: her front feet leave the floor
   assert.ok(widowLegPose('windup', 0.8, 0, 0).foot[1] > 0.5);
 });

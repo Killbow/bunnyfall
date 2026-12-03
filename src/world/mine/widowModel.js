@@ -111,7 +111,8 @@ export function widowLegPose(ph, t, legIndex, speed) {
   } else if (ph === 'sleep') foot = at(WIDOW_LEG.tucked, FOOT_ANG[k], 0);
   else if (ph === 'windup' && k <= 1) foot = at(1.6, FOOT_ANG[k] + 0.2, 1.6 * smooth(0, 0.5, t));
   else if (ph === 'stuck') foot = at(WIDOW.bodyR - 0.02, FOOT_ANG[k] * 0.8, k <= 1 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 60 + i * 1.7)) : 0);
-  else if (ph === 'dead') foot = [s * 0.9, 2.3, HIP_Z[k] * 0.6];
+  // dead she lies on her back (her host turns her over): her feet below her hips here point at the roof there
+  else if (ph === 'dead') foot = [s * 1.1, 0.4, WIDOW_BODY.thorax.c[2] + HIP_Z[k] * 0.8];
   else foot = at(WIDOW_LEG.reach, FOOT_ANG[k], 0);
   const r = Math.hypot(foot[0], foot[2]);
   if (r > WIDOW.bodyR) foot = [foot[0] * WIDOW.bodyR / r, foot[1], foot[2] * WIDOW.bodyR / r];

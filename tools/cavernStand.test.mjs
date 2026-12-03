@@ -195,3 +195,48 @@ test('review C1: a stood cavern tells the enhanced-AI bake to leave its rock wal
   teardown.forEach((fn) => fn());
   assert.equal(hint(), null);
 });
+
+test('cavern boss: a state with her stands her in the den, the den word goes while the player stands there, a swing glances off her', async () => {
+  const { createMineState } = await import('../src/net/mine/mineBrain.js');
+  const { WIDOW_RECORDS } = await import('../src/world/mine/widowModel.js');
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  let targets = () => [];
+  ctx.addActivationTargets = (fn) => { targets = fn; };
+  const sent = [], said = [];
+  let now = 5000;
+  const host = createMineHost({
+    renderer: r, build: (L) => buildCavern(L, { worker: false }), say: (x) => said.push(x), clock: () => now,
+    link: () => ({ send: (k, f) => { sent.push({ k, ...f }); return true; } }), widow: { hurt() {}, pickHeld: () => true, input: () => null },
+  });
+  await host.stand(ctx, loc());
+  const L = host.layout(), den = L.sections[L.den.s].chambers[L.den.c];
+  const st = createMineState(L, 1_800_000_000);
+  assert.equal(st.boss?.ph, 'sleep');
+  host.heard({ t: 'mn', k: 'st', st: { ...st, boss: { ...st.boss, now: 1_800_000_000_000 } }, ev: [] });
+  host.frame([den.c[0], den.c[1], den.c[2] + 6]);
+  assert.ok(ctx.dynamicDraws.some((d) => d.gpu?.subMeshes?.[0]?.textureRecord === WIDOW_RECORDS.body && !d.hidden), 'her body draws');
+  assert.deepEqual(sent.filter((x) => x.k === 'den'), [{ k: 'den', x: den.c[0], z: den.c[2] + 6 }]);
+  now += 300; host.frame([den.c[0], den.c[1], den.c[2] + 6]);
+  assert.equal(sent.filter((x) => x.k === 'den').length, 1, 'about once a second');
+  now += 1000; host.frame([den.c[0], den.c[1], den.c[2] + 6]);
+  assert.equal(sent.filter((x) => x.k === 'den').length, 2);
+  // she sleeps at the den's middle: a swing at her from in front glances off, and no rock is smashed
+  const eye = [den.c[0], den.c[1] + 1.6, den.c[2] - 3.5];
+  assert.equal(host.smash(eye, [0, 0, 1], { material: 4 }), true);
+  assert.ok(said.some((s) => /pick/i.test(s)));
+  assert.equal(sent.filter((x) => x.k === 'smash').length, 0);
+  // her parts are no targets while she sleeps
+  assert.equal(targets().filter((t) => t.key.startsWith('mine:widow:')).length, 0);
+  // stuck, her whole parts are activation targets, boxes the activation ray reads
+  host.heard({ t: 'mn', k: 'st', st: { ...st, boss: { ...st.boss, ph: 'stuck', a: 1_800_000_000_000, u: 1_800_000_007_000, now: 1_800_000_001_000 } }, ev: ['w:stuck'] });
+  const parts = targets().filter((t) => t.key.startsWith('mine:widow:'));
+  assert.deepEqual(parts.map((t) => t.key), ['mine:widow:0', 'mine:widow:1', 'mine:widow:2', 'mine:widow:3']);
+  const { rayAabb } = await import('../src/player/activate.js');
+  for (const t of parts) {
+    assert.ok(t.aabb.min.every(Number.isFinite) && t.aabb.max.every((v, i) => v > t.aabb.min[i]));
+    const mid = t.aabb.min.map((v, i) => (v + t.aabb.max[i]) / 2);
+    assert.ok(rayAabb([mid[0], mid[1], mid[2] - 2], [0, 0, 1], t.aabb) != null);
+  }
+  teardown.forEach((fn) => fn());
+  assert.ok(!ctx.dynamicDraws.some((d) => d.gpu?.subMeshes?.[0]?.textureRecord === WIDOW_RECORDS.body), 'gone with the mine');
+});

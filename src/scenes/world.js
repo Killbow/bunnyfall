@@ -6801,6 +6801,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     spend: async (m) => { try { return (await profBook?.withdraw?.(m, 1, () => {}))?.ok === true; } catch { return false; } },
     drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(),
     claim: async (r) => { const a = await _mineAccount.claim(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },
+    claimWidow: async (r) => { const a = await _mineAccount.claimWidow(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-03, cavern boss): her kill's receipt
     kit: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? r.data.kit : null; },
     useKit: async (kit) => { if (!realmSession) return false; const r = await accountCall(realmIoNow(), '/v1/society/use', { character: characterIdOf(playerEntity), kit }); return r?.ok === true; },
     surveyor: () => profBook?.track?.('mining')?.specs?.[100] ?? null,

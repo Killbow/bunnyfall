@@ -77,7 +77,7 @@ export const CREDITS = Object.freeze({
     Object.freeze({
       title: 'Battle Rage',
       author: 'DesiFreeMusic (Pixabay)',
-      get what() { return t('credits.cavernBossTheme.what', 'The cavern boss’s fight music at the bottom of the deep caverns.'); },
+      get what() { return t('credits.cavernBossTheme.what', 'Vaskarra, the Ore-Widow’s fight music at the bottom of the deep caverns.'); },
       get terms() { return t('credits.cavernBossTheme.terms', 'Pixabay Content License (track 411016), supplied by the owner. Included as public/sfx/caverns/boss-theme.mp3.'); },
     }),
     Object.freeze({
