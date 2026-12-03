@@ -1,0 +1,55 @@
+---
+slug: interface-themes-and-kit
+title: "Interface Themes, Tokens, and the Kit"
+domain: ui
+kind: overview
+parent: null
+files:
+  - src/ui/theme/themeIds.js
+  - src/ui/theme/tokens.js
+  - src/ui/theme/themes.js
+  - src/ui/theme/themeManager.js
+  - src/ui/theme/themePicker.js
+  - src/ui/kit/kit.js
+  - src/ui/kit/roles.js
+  - src/ui/kit/layers.js
+  - src/ui/kit/layerStack.js
+  - src/ui/kit/motion.js
+  - src/ui/kit/page.js
+  - src/ui/enhancedFrame.js
+  - src/tools/staff/theme.js
+  - tools/uiCheck.mjs
+  - tools/uiTokenize.mjs
+  - docs/UI.md
+routes: []
+tables: []
+related:
+  - ui-arc-overview
+  - ui-overlays-and-localization
+  - staff-panel-client-pages
+invariants:
+  - "One implementation per window. A theme is data (src/ui/theme/themes.js): no handler, game rule, or window logic reads its id."
+  - "The look is the pref interfaceTheme in dagger.ui.v1; setTheme applies it live, with no reload and no window rebuilt. An unknown id falls back to bunnyfall-grimoire."
+  - "The old prefs skin, uiPack, and plusDress are moved once (prefs shelf revision 3) and deleted; running the move again changes nothing."
+  - "New CSS reads var(--ui-*) tokens and ui- role classes; tools/uiCheck.mjs fails when a count of literal colours, hand-made style elements, raw z-index, or rounded corners rises."
+  - "A promise returned by a kit button's onPress holds it busy, so one press sends one request, and success shows only after the answer."
+traps:
+  - "A custom property that reads a token is resolved where it is declared: a page with names of its own re-declares them per context (contextCss)."
+  - "Older cards that say a behavior is gated on isEnhanced() or the classic skin are out of date: the feature's own switch decides."
+  - "The Grimoire re-inker repaints literal colours only; a declaration that reads a token is left alone."
+tags:
+  - ui
+  - themes
+  - tokens
+  - kit
+---
+
+# Interface Themes, Tokens, and the Kit
+
+Bunnyfall has one interface and four themes for it: `classic`, `enhanced`, `grimoire`, and `bunnyfall-grimoire` (the default). `docs/UI.md` is the guide.
+
+- **Theme manager:** `src/ui/theme/themeManager.js` is the one keeper. `applyTheme` writes the token sheet and sets `data-ui-theme`, `data-ui-family`, and `data-ui-palette` on the root. `setTheme` saves and applies. `followTheme` keeps another document (the staff page, a popped-out window) in step.
+- **Tokens and contexts:** `tokens.js` names each meaning. A parchment theme has three contexts: over the world, on a page, and on a control. Game colours (rarity, health, danger) keep their meaning in every theme.
+- **Kit:** `src/ui/kit/kit.js` builds windows, buttons, dialogs, lists, tabs, menus, tips, and toasts from role classes (`roles.js`) that the frame sheet (`enhancedFrame.js`) paints. `layerStack.js` owns order, focus, Escape, and the controller's back. `motion.js` owns movement and honors reduced motion.
+- **Other pages:** the staff panel calls `wearTheme`; a small page calls `wearKit` (`kit/page.js`).
+- **Checks:** `tools/uiCheck.mjs` (in `npm run check`), `tools/uiTheme.test.mjs`, and `tools/uiKit.test.mjs`. `tools/uiTokenize.mjs` moves a tone that has a token onto it.

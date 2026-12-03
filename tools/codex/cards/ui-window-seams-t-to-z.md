@@ -149,7 +149,7 @@ invariants:
   - "selId, query, armedReset, and railScroll live at module level, so they survive repaints within a visit. src/ui/enhancedMenu.js calls releaseTutorialsPane on teardown, so the next visit opens on the first page."
   - "wakeUiClickSound takes its data reader from src/main.js and imports no data module. It boots audio only when the DAGGER.SND bank exists, since audio.ensure keeps its first answer."
   - "initLocale in src/ui/localeData.js reads the language pref once at boot; ?lang= overrides it for that visit only and skips the browser-language offer."
-  - "Read the skin through uiSkin() in src/ui/hotbarStyle.js, not getPref('skin'), because the ?skin override is resolved there."
+  - "Read the look through activeTheme() in src/ui/theme/themeManager.js, never a pref, because the ?theme override is resolved there."
   - "Read the UI pack through activeUiPack in src/ui/uiPack.js, not getPref('uiPack'), because the URL override and the classic-skin condition are resolved there."
   - "While the Grimoire dress is worn, applyPlusTheme in src/ui/enhancedPlusStyle.js sets the root's data-plus-theme to the default and leaves the stored plusTheme pref unchanged."
   - "toUiPoint maps with the rect stored by the latest uiCanvas call on a canvas without uiRect, so a click or hover maps against that frame's pillarbox, and passes through unchanged when retro mode has no pillarbox."

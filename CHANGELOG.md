@@ -5,6 +5,12 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-03
 
+- Changed: The four interface looks (Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire) are now four themes of one interface. Pick one in the menu under Overhauls > Interface Theme. Each tile shows a live preview, and the whole game changes at once: nothing reloads and no window closes. The look you already used carries over.
+- Changed: Every window now follows the theme you picked, the newer ones and the staff panel included. Before, Classic and GrimoireUI drew some windows their own way and left others half dressed.
+- Changed: Features that used to depend on the look you played (weather events, parkour, town layouts, horse care, and the rest) now follow their own switches under Features alone. If you played alone in the Classic look, they start at their usual defaults, and you can turn any of them off there.
+- Changed: Yes-or-no questions, such as deleting a paperdoll or binding a book, now ask in a window of the game's own instead of the browser's box.
+- Changed: Reduced motion now stills windows and menus as well as the HUD, and still follows your system's setting.
+- Changed: Tutorials no longer list content that is switched off, and the loot page names all seven item rarities. New pages cover interface themes, motion and danger colors, camps, elite dungeons, Engine Fall, the sea serpent, Company lands, and roleplay rolls.
 - Changed: Characters seen from behind (other players, and your own body in third person) now show real painted backs: hair, the back of a cloak, a plate backplate, chainmail, robes and boots, in the colours of what they wear, instead of flat shaded shapes.
 - Added: Imperials, Lilmothit, Lungaris and Orcs now have their own paperdolls, ten faces and a matching body for each sex, instead of borrowing a Breton's, Khajiit's or Redguard's. Lilmothit are red foxes with bushy tails, Lungaris are slender rabbit-eared folk in pale or wild-hare colours, Orcs are tusked and grey-green, and Imperials have a Roman look. Armour and clothes fit them as before, other players see them too, and the faces show in character creation and on the large HUD.
 - Changed: Sifrit the Forbidden One now turns as you walk round her: you see her front, her side and her back. When you see her back you are behind her, where a backstab can land. Before, she looked the same from every side.

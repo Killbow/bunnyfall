@@ -20,9 +20,11 @@ Live at https://dagg.campfirerp.com, served from the owner's Linux box with Dock
   `buildDungeonContext`, `bootExterior`, or `Room`, and check `node tools/worldBudgetCheck.mjs`.
 - **New account-service route**: add it to `ROUTES` in `server-account/src/service.js` as well as the handler in
   `index.js`, or the service answers `not-found`. Check with `node tools/routesCheck.mjs` (see `docs/GUIDE.md`).
+- **Interface**: one implementation per window, dressed by one of four themes (`docs/UI.md`). Build from the kit
+  (`src/ui/kit/kit.js`), read `var(--ui-*)` tokens, never branch on the theme, and check `node tools/uiCheck.mjs`.
 - **Changelog**: a change players will notice gets a plain-words line in `CHANGELOG.md` (newest day first). Each desktop
   release's patch notes are the lines added since the previous release (`scripts/changelogNotes.mjs`).
-- **Before a push**: run `npm run check` (lint, `worldBudgetCheck.mjs`, `routesCheck.mjs`, `codex:check`, type checks,
+- **Before a push**: run `npm run check` (lint, `worldBudgetCheck.mjs`, `routesCheck.mjs`, `uiCheck.mjs`, `codex:check`, type checks,
   and `vite build`), and test gameplay changes in the browser.
 - **Content switched off** (Phase 2) lives in `src/mods/contentOff.js`: one list the client and the relay both read.
   Flip a flag to bring a piece back.

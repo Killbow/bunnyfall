@@ -10,6 +10,7 @@ files:
   - src/tools/staff/core.js
   - src/tools/staff/fmt.js
   - src/tools/staff/ui.js
+  - src/tools/staff/theme.js
   - src/tools/staff/readable.js
   - src/tools/staff/store.js
   - src/tools/staff/nav.js
