@@ -29,8 +29,7 @@ const check = (ok, what) => { checks++; if (!ok) { failed++; console.log(`FAIL $
 async function mount(page, scene, look) {
   return page.evaluate(async ({ scene, look }) => {
     const { injectEnhancedStyle, injectEnhancedFonts } = await import('/src/ui/enhancedStyle.js');
-    const { isEnhancedPlus } = await import('/src/ui/uiSkin.js');
-    if (isEnhancedPlus()) injectEnhancedStyle(document);
+    injectEnhancedStyle(document);
     injectEnhancedFonts(document);
     if (look === 'stone') document.documentElement.setAttribute('data-plus-theme', 'stone');
     if (look === 'grimoire') { const g = await import('/src/ui/grimoireDress.js'); g.mountGrimoireDress(document); }

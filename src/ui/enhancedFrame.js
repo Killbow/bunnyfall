@@ -461,7 +461,6 @@ export function scopeRules(css, keep) {
 
 // The palettes Enhanced Plus may wear, under their old name for the menu. Their colours are tokens (themes.js).
 export const PLUS_THEMES = PALETTES;
-export const DEFAULT_PLUS_THEME = DEFAULT_PALETTE;
 
 // What a palette adds that a token cannot say: Stone's marble and grit, laid over every surface, and how much of
 // the starfield shows behind the menu. Keyed on the page's palette, so Classic (which wears Stone) has them too.

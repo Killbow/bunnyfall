@@ -9,7 +9,6 @@ import { PIXEL_FONT_CSS } from '../pixelifyFive.js';
 import { ENGINE_RED_CSS } from './engineMapMark.js';
 
 export const ENGINE_TRACKER_STYLE_ID = 'dagger-engine-tracker-style';
-export const ENGINE_TRACKER_KIT_ID = 'dagger-engine-tracker-kit';
 export const ENGINE_TRACKER_KEYS = Object.freeze(['title', 'near', 'phase', 'wave', 'fighters', 'you', 'left', 'cinders']);
 export { ENGINE_RED_CSS } from './engineMapMark.js';
 const PARTY_TOP = 92, PARTY_TOUCH_TOP = 76;
@@ -35,7 +34,6 @@ export const ENGINE_TRACKER_CSS = `
   .ef-hud-near { font-size: 15px; }
 }
 `;
-export const isEngineTrackerSelector = (/** @type {string} */ sel) => /\.ef-hud(?![\w-])/.test(sel);
 
 let root = null, parts = null, touch = false;
 /** @type {Record<string, string>} */

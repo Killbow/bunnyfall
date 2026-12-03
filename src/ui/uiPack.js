@@ -2,7 +2,6 @@ import manifest from '../../vendor/grimoire-ui/grimoire-ui.files.json' with { ty
 import { activeTheme } from './theme/themeManager.js';
 import { APP_ROOT } from '../platform/appRoot.js';
 
-export const UI_PACK_NONE = 'none';
 export const UI_PACKS = Object.freeze({
   grimoire: Object.freeze({
     id: 'grimoire', title: 'GrimoireUI', version: manifest.ModVersion, author: manifest.ModAuthor, source: manifest.Source,

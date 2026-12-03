@@ -12,7 +12,6 @@ import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
 import { SD_RING_MAP_CSS } from './sdMapMark.js';
 
 export const EVENT_BOARD_STYLE_ID = 'dagger-event-board-style';
-export const EVENT_BOARD_KIT_ID = 'dagger-event-board-kit';
 export const EVENT_BOARD_LIVE_ID = 'dagger-event-board-live';
 export const EVENT_READ_MS = 500;
 export const EVENT_LAYOUT_MS = 250;
@@ -75,7 +74,6 @@ export const EVENT_BOARD_CSS = `
 .evboard-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 ${kindRules}
 `;
-export const isEventBoardSelector = (/** @type {string} */ sel) => /\.evboard(?![\w-])/.test(sel);
 
 let root = null, board = null, newsBox = null, list = null, more = null, live = null, readAt = -Infinity, layoutAt = -Infinity;
 let model = { rows: [], more: 0, all: [], every: [], now: NaN };

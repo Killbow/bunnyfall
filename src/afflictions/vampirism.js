@@ -46,7 +46,6 @@ export const NOT_SATED_TEXT_ID = 36;
 export const SUNLIGHT_TRAVEL_TEXT = 'You cannot initiate fast travel during the day.';
 export const sunlightTravelText = () => localizedText('sunlightDamageFastTravelDay', SUNLIGHT_TRAVEL_TEXT);
 export const VAMPIRE_HOOD_TEXT = 'Raise the hood of a cloak or robe to travel by day. Use Raise hood on its card in your pack.';
-export const VAMPIRE_HOOD_TEXT_CLASSIC = 'Use a cloak or robe on your doll until its hood is up.';
 
 // Declared in racialLive.js to avoid an import cycle with combat/formulas.js; re-exported for existing callers.
 import { liveVampirism } from './racialLive.js';

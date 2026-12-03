@@ -7,7 +7,6 @@ import { STAR_CARD_TEXT } from '../../systems/starfall/starWords.js';
 import { STAR_VIOLET_CSS, STAR_GOLD_CSS } from './starMapMark.js';
 
 export const STAR_TRACKER_STYLE_ID = 'dagger-star-tracker-style';
-export const STAR_TRACKER_KIT_ID = 'dagger-star-tracker-kit';
 export const STAR_TRACKER_KEYS = Object.freeze(['title', 'near', 'coven', 'phase', 'left']);
 export const STAR_TRACKER_HEIGHT_VAR = '--dfstar-h';
 export const STAR_TRACKER_GAP = 8;
@@ -70,7 +69,6 @@ ${partyUnder()}
   .star-hud-near { font-size: 15px; }
 }
 `;
-export const isStarTrackerSelector = (/** @type {string} */ sel) => /\.star-hud(?![\w-])/.test(sel);
 
 let root = null, parts = null, fill = null, touch = false, ro = null;
 const shown = { vis: '', cls: '', light: -1, at: '' };

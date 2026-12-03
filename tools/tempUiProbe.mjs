@@ -22,7 +22,7 @@ import { survivalOf } from '/src/systems/survival/needs.js';
 import { worldMinutes } from '/src/world/worldTick.js';
 const q = new URLSearchParams(location.search);
 setPref('survival', 'casual');
-if (q.get('dress') === 'grimoire') { setPref('plusDress', 'grimoire'); document.documentElement.dataset.plusDress = 'grimoire'; }
+if (q.get('dress') === 'grimoire') setPref('interfaceTheme', 'bunnyfall-grimoire');
 const e = { isPlayer: true, name: 'Aelwyn', level: 12, stats: { strength: 50, endurance: 48, willpower: 50, intelligence: 50, agility: 50, speed: 50, personality: 50, luck: 50 },
   health: 70, maxHealth: 100, fatigue: 150, maxFatigue: 200, magicka: 14, maxMagicka: 20, items: [], spells: [], activeEffects: [] };
 const now = Math.floor(worldMinutes());

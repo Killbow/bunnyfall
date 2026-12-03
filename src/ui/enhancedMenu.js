@@ -165,8 +165,6 @@ import { liveBundles, canEndBundle, endBundle } from '../magic/mysticism.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 
 const SECTIONS_BOOT = ['Online', 'Continue', 'New Game', 'Load Game', 'Test Room', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About'];
-const SECTIONS_CLASSIC = ['Begin', 'Online', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About'];
-
 const SECTIONS_PAUSE = ['Resume', 'Save Game', 'Load Game', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About', 'Exit'];
 
 const idOf = (label) => label.toLowerCase().split(' ')[0];

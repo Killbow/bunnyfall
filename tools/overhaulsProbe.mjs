@@ -100,30 +100,25 @@ const spills = (page) => page.evaluate(() => {
   check('one row turned back on in Settings: the Sound card reads Custom', cs.find((c) => c.panel === 'sound').state === 'custom' && (await page.locator('.look-panel[data-panel="sound"] .look-note', { hasText: 'Custom' }).count()) === 1);
   await page.evaluate(async () => { (await import('/src/ui/uiPrefs.js')).setPref('soundEnhancements', true); (await import('/src/mods/modSettings.js')).setModSetting('immersive-footsteps', 'Enabled', true); });
 
-  await page.locator('.look-panel[data-panel="ui"] .look-arrow').last().click(); await page.waitForTimeout(300);
-  const g = await page.$eval('.look-panel[data-panel="ui"]', (c) => ({ name: c.querySelector('.look-name').textContent, by: c.querySelector('.look-by').textContent, img: c.querySelector('.look-pic img')?.naturalWidth ?? 0 }));
-  check('the UI card browses to GrimoireUI with its author', g.name === 'GrimoireUI' && /LordSquacquerone/.test(g.by), JSON.stringify(g));
-  check('...and shows the pack\'s own inventory, 960 wide', g.img === 960, `${g.img}`);
-  await page.screenshot({ path: `${OUT}/look-desktop-grimoire.png` });
+  const tiles = await page.$$eval('.look-panel[data-panel="ui"] .theme-tile', (ts) => ts.map((t) => ({ id: t.dataset.theme, name: t.querySelector('.theme-name').textContent, by: t.querySelector('.theme-by').textContent, live: !!t.querySelector('.theme-pv')?.shadowRoot?.querySelector('.pv-win') })));
+  check('the theme picker shows four themes, each with a live preview', tiles.length === 4 && tiles.every((t) => t.live), JSON.stringify(tiles));
+  check('...GrimoireUI among them, with its author', tiles.some((t) => t.id === 'grimoire' && /GrimoireUI/.test(t.by)), JSON.stringify(tiles));
+  await page.screenshot({ path: `${OUT}/look-desktop-themes.png` });
   const was = (await cards(page)).find((c) => c.panel === 'sound').name;
   await page.locator('.look-panel[data-panel="sound"]').focus();
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(80);
   const now = (await cards(page)).find((c) => c.panel === 'sound').name;
   check('ArrowRight on a focused card browses it', now !== was && ['Classic', 'Enhanced'].includes(now), `${was} -> ${now}`);
 
-  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle' }), page.locator('.look-panel[data-panel="ui"] .look-use').click()]);
-  const worn = await page.evaluate(async () => ({ skin: (await import('/src/ui/uiSkin.js')).uiSkin(), pack: (await import('/src/ui/uiPack.js')).activeUiPack()?.id ?? null, url: location.search }));
-  check('Use GrimoireUI reloads onto the classic skin wearing the pack', worn.skin === 'classic' && worn.pack === 'grimoire' && !/skin|uipack/.test(worn.url), JSON.stringify(worn));
-  await page.waitForSelector('.px-menu button', { timeout: 20000 });
-  await closeAccount(page);
-  check('...the classic rail carries Overhauls too', (await page.locator('.px-menu .door-overhauls').count()) === 1);
-  await page.locator('.px-menu .door-overhauls').click();
-  await page.waitForSelector('#enhanced-menu .look-panel');
-  cs = await cards(page);
-  check('...and the UI card reads GrimoireUI in use', cs.find((c) => c.panel === 'ui').state === 'on' && cs.find((c) => c.panel === 'ui').name === 'GrimoireUI', JSON.stringify(cs.find((c) => c.panel === 'ui')));
-  await page.locator('.look-panel[data-panel="ui"] .look-arrow').first().click(); await page.waitForTimeout(80);
-  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle' }), page.locator('.look-panel[data-panel="ui"] .look-use').click()]);
-  check('Use Enhanced reloads onto the enhanced skin', (await page.evaluate(async () => (await import('/src/ui/uiSkin.js')).uiSkin())) === 'enhanced');
+  const url0 = page.url();
+  await page.locator('.theme-tile[data-theme="grimoire"]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.uiTheme === 'grimoire', null, { timeout: 5000 });
+  const worn = await page.evaluate(async () => ({ theme: (await import('/src/ui/theme/themeManager.js')).activeThemeId(), pack: (await import('/src/ui/uiPack.js')).activeUiPack()?.id ?? null, family: document.documentElement.dataset.uiFamily }));
+  check('picking GrimoireUI wears it at once, with its art pack and no reload', worn.theme === 'grimoire' && worn.pack === 'grimoire' && worn.family === 'parchment' && page.url() === url0, JSON.stringify(worn));
+  check('...and the picker marks GrimoireUI in use', (await page.locator('.theme-tile.on[data-theme="grimoire"]').count()) === 1);
+  await page.locator('.theme-tile[data-theme="enhanced"]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.uiTheme === 'enhanced', null, { timeout: 5000 });
+  check('picking Enhanced Plus takes the Grimoire dress off', await page.evaluate(() => !document.documentElement.dataset.plusDress && !document.getElementById('dfo-grimoire-kit')));
   await ctx.close();
 }
 
