@@ -1,6 +1,6 @@
 # Deep Caverns: winding caves, rock walls, the cavern boss, the kit ladder and the mech companion
 
-Date: 2026-12-03. Status: design, awaiting the owner's approval.
+Date: 2026-12-03. Status: design, builder-checked, awaiting the owner's approval.
 
 ## Intent
 
@@ -38,7 +38,9 @@ The owner wants mining to be **fun to explore** and to give **an endgame for peo
 
 ## Anti-goals (would make this a failure even if it works)
 
-- Entering a mine freezes the page or makes the game unplayable on the group's ordinary machines.
+- Entering a mine freezes the page or makes the game unplayable on **mid- to low-range PCs** (the owner's target:
+  think an older desktop or a laptop on integrated graphics). Cave size, grid resolution and draw distance are set
+  for those machines, not for the best one in the group.
 - The cave is different for two players in it, or for the relay (veins, walls or boss parts disagree).
 - The mech trivialises combat: a fully upgraded mech should be clearly stronger than a top thrall, not stronger than
   the player.
@@ -122,17 +124,42 @@ own.
 - The wall model is procedural: a lumpy rock plug fitted to the passage's cross-section, with cracks that grow as HP
   drops (visual stages).
 
+**Shortcuts (the owner's call).** A long trip must not be wiped by one death or reload:
+
+- Broken rock walls stay broken until the mine resets, whoever leaves or dies.
+- The first time any player reaches each large cavern, a **rope or lift** to it appears at the mouth (a row in the
+  mouth's menu, or a rope fixture just inside). Anyone can then go straight down to any reached cavern. The reached
+  set lives in the relay's mine state and resets with the mine.
+- Death, disconnect and saves still put the player out at the mouth (save rule unchanged); the shortcuts make the way
+  back quick.
+- A collapse still seals the whole mine and reshapes it at the next opening: it remains the real danger, and it wipes
+  the shortcuts.
+
 **Carried over:** shoring with planks, warnings and collapse, the alarm and waves, strays, lamps, the drill and its
 hopper, hauls and receipts, Surveyor's ore list, signature regions, the V map and Travel marks for mouths.
 
 ### Phase 2: The cavern boss
 
-- One boss per cavern, in the den at the bottom; it wakes when a player enters the den and fights once per reset.
-  Placeholder name: **the Lode Warden** (owner to name).
-- **It is fought by mining.** Its body carries several ore parts (e.g. 4-6: shoulders, back crystals, arms, core).
-  Each part is a target for the existing hand-mining act (`src/professions/mineAct.js`): aim at the glints, strike on
-  the beat. A part's strike count comes from its ore tier as for veins. A finished act breaks that part off.
-- Each part broken weakens it (removes an attack, or armour, or slows it) and drops ore. The core opens only when the
+- One boss per cavern, in the den at the bottom; it wakes when a player enters the den. **One kill per mine per
+  reset, shared** (the owner's call): once beaten, the den stays empty until the mine resets, and the mouth's menu
+  says so, so nobody walks down for nothing. Everyone who broke a part or was in the den at the kill is paid.
+- **She is a drider** (the owner's idea): a woman's upper half on a large bug body. Placeholder name: **the Lode
+  Matron** (owner to name).
+- **How she is drawn.** The top half is a **paperdoll**: a flat figure composed the way other players are drawn
+  (`composePaperDollPixels` in `src/ui/paperDoll.js`, as `src/net/remotePlayers.js` uses it), with her own fixed
+  body, outfit and gear, always facing the camera like every Daggerfall figure. The bottom half is a **procedural 3D
+  bug body**: a big abdomen, eight jointed legs, mandibles at the waist, built from meshKit primitives and animated in
+  code (leg cycle, rear-up, lunge). The paperdoll rides on top, anchored at the waist. If the flat top reads badly
+  from the side, the fallback is the 3D body rig other players can use (`src/net/peerBodies.js`).
+- **She is fought by mining.** Her bug half carries ore growths (e.g. 4-6: crystal clusters on the abdomen,
+  armoured plates on the legs, and a glowing core under the abdomen). Each part is a target for the existing
+  hand-mining act (`src/professions/mineAct.js`): aim at the glints, strike on the beat. One act alone breaks a vein in
+  1-3 s (`strikesFor(tier)` 4-7 points), far too fast for a boss, so **a part needs several acts and slowly heals
+  while nobody mines it**. Target: about 3-5 minutes for a group, longer alone, so covering the miner matters.
+- **Rank:** anyone can mine a boss part, whatever their mining rank (boss parts skip the `tierOpen` rank gate), so
+  low-rank friends are not shut out. The ore each player is paid follows their own rank.
+- Each part broken weakens her and drops ore: leg plates make her limp, abdomen crystals stop a spit attack, and so
+  on. The core opens only when the
   other parts are gone; breaking the core kills it.
 - It attacks while you mine, so friends protect the miner or each take a part. Weapons do not hurt it (or only stagger
   it); mining does.
@@ -142,8 +169,8 @@ hopper, hauls and receipts, Surveyor's ore list, signature regions, the V map an
 - **Rewards.** Every kill: ore from each part (by depth table, more for rich mines), and Society Survey Seals or XP
   as the builder sees fit. **Low chance**: a rare **mech part** item (needed for the mech's top steps). Rewards are
   paid through a relay-signed receipt, the way hauls are, so the account service pays each once per player per kill.
-- **Model:** procedural, a hulking rock-and-ore golem built from meshKit primitives with the ore parts as separate
-  pieces (tinted with `MINE_ORE_TINT`) so each can be removed when broken. It should look a bit comic.
+- **Model:** the ore growths are separate pieces on the bug body (tinted with `MINE_ORE_TINT`), removed when broken.
+  She should be a bit comic, in keeping with "killing a boss with a pickaxe".
 
 ### Phase 3: The kit ladder
 
@@ -160,8 +187,13 @@ hopper, hauls and receipts, Surveyor's ore list, signature regions, the V map an
 
 - **Takes one of the 3 companion slots** (registers with `companionSlots.js` like thralls do) and follows via the shared
   follower placement (`crewAshore.js`).
-- **Strength:** base mech is about a mid-to-high thrall; each upgrade step adds health/damage/rate of fire; the final
-  one or two steps push it clearly past a rank V thrall, never past the player.
+- **Strength:** stats are set per upgrade step (thralls have no fixed strength, being captured foes scaled by
+  quality, so the steps are tuned against typical rank III and rank V thralls). Base mech is about a mid-to-high
+  thrall; each step adds health/damage/rate of fire; the final one or two steps push it clearly past a rank V thrall.
+  Its stats are **capped by the owner's character level**, so a low-level character with a maxed mech does not
+  outclass themselves.
+- **Per character**, like `mine_kit`. Boss mech parts are **bound** (cannot be traded, sold or put on the market), so the
+  top steps cannot be bought.
 - **Shoots** enemies at range alongside the player (a ranged ally). It does not mine.
 - **Upgrade ladder: ~8 steps.** Early steps cost hundreds of common ore (iron, copper, silver); later steps thousands
   plus rich ores (mithril, ebony, adamantium); the top steps also need boss **mech parts**. Paid from the Stores.
@@ -175,9 +207,12 @@ hopper, hauls and receipts, Surveyor's ore list, signature regions, the V map an
 
 ## Rollout
 
-- A `deepCaverns` switch in `src/mods/contentOff.js` picks the new generator; off falls back to the dome generator.
-  Once the group has played the new caverns, the dome generator is deleted. The mine's `reset` decides which layout a
-  mine has, so a mine changes shape at its next reset, never under someone's feet.
+- A `deepCaverns` switch in `src/mods/contentOff.js` picks the generator for **new** layouts; off falls back to the
+  dome generator. Once the group has played the new caverns, the dome generator is deleted.
+- **A flip never changes an open mine.** The generator a layout uses is carried by its `reset` number (for example,
+  resets from a fixed offset upward are caverns; the builder picks the encoding inside `MINE_RESET_MAX`), so the relay
+  and the account service rebuild the right layout from `(mine, reset, slot)` alone, whatever the switch says now. The
+  relay reads the switch only when it turns a mine over.
 - Each phase gets its `CHANGELOG.md` line(s) and codex card updates (update `caverns-mines-overview`; new cards for
   the cavern plan/shape, the boss, the kit ladder, the mech).
 
@@ -186,7 +221,10 @@ hopper, hauls and receipts, Surveyor's ore list, signature regions, the V map an
 - Caves in the style of Deep Rock Galactic; they **replace** the dome mines.
 - Shape approach **A** (carved rock volume).
 - Order: caverns + walls, boss, kit ladder, mech.
-- Boss in **every cavern, at the bottom**, with a **low chance** for its rare drops.
+- Boss in **every cavern, at the bottom**, with a **low chance** for its rare drops; **one kill per mine per reset**.
+- The boss is a **drider**: a paperdoll upper half on a procedurally generated bug body.
+- **Shortcuts** after deaths and reloads: walls stay broken, ropes/lifts to reached caverns.
+- Target machines: **mid- to low-range PCs**.
 - The mech **takes a companion slot**; base strength like a thrall; fully upgraded, stronger.
 - Ore upgrades: **the mech plus a small kit ladder**.
 
@@ -194,7 +232,10 @@ hopper, hauls and receipts, Surveyor's ore list, signature regions, the V map an
 
 - Plan/shape split; region index keeps today's stability and alarm rules.
 - Walls broken by any melee weapon, damage judged by the relay from a weapon-tier table; hits cost stability.
-- Boss is immune (or nearly) to weapons; mining is the way to hurt it.
+- Boss is immune (or nearly) to weapons; mining is the way to hurt her.
+- Boss parts take several acts and heal when left; 3-5 minute group fight. Boss parts skip the mining-rank gate.
+- Mech stats per step, capped by character level; mech per character; mech parts bound.
+- The generator is carried by the reset number, so a switch flip only affects mines at their next reset.
 - Mech never dies permanently; it rebuilds.
 - Kit ladder contents above.
 - Other players see the mech.
