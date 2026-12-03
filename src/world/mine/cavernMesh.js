@@ -10,6 +10,7 @@
 export const CAVERN_CELL_M = 1;
 export const CAVERN_CHUNK_M = 32;
 export const CAVERN_TRI_BUDGET = 300000;
+const GRID_SHIFT_M = 0.005;
 const UV = 0.5;
 const WALL = 0, FLOOR = 1, CEILING = 2;
 const FLOOR_Y = 0.6, CEILING_Y = -0.5;
@@ -34,7 +35,10 @@ const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [
  */
 export function meshCavern(field, { cell = CAVERN_CELL_M, chunk = CAVERN_CHUNK_M, skip = true } = {}) {
   const { min, max } = field.bounds;
-  const o = min.map((v) => Math.floor(v / cell) * cell);
+  // BUNNYFALL (2026-12-03, cavern shapes): the grid's planes sit half a centimetre off the whole centimetres the plan's
+  // floors stand at: a floor lying on a plane of samples reads zero there, and the faint dips where parts join tip some of
+  // those samples open, folding slivers into the floor.
+  const o = min.map((v, a) => Math.floor(v / cell) * cell + (a === 1 ? GRID_SHIFT_M : 0));
   const N = [0, 1, 2].map((i) => Math.max(1, Math.ceil((max[i] - o[i]) / cell)));
   const cs = Math.max(1, Math.round(chunk / cell));
   const C = N.map((n) => Math.ceil(n / cs));

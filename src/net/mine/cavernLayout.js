@@ -47,19 +47,21 @@ const TIER_AT = 0.75;
 const TIER_NEXT = 0.55;
 const TIER_R = 0.5;
 const EDGE_M = 2.5;
-const LIP_IN_M = 0.4;
+// a lip's middle stands this far back from its edge: its rail (1 m wide, src/world/mine/cavernField.js) starts just behind it
+const LIP_IN_M = 1.1;
+// and a spot to stand (a hole, a landing, a lamp, a wall slot) keeps this clear of a lip's line
+const LIP_CLEAR_M = 1.8;
 const TIER_RAMP_GAP_M = 3.5;
 // A chimney: a narrow, tall vertical-walled hall; shelves (rock slabs) spiral up its wall, the lowest reached by a ramp
 // cut into the wall, the others climbed between.
 export const CAVERN_CHIMNEY_R = Object.freeze([8, 10.5]);
 export const CAVERN_CHIMNEY_H = Object.freeze([28, 36]);
 const SHELF_R = 3;
-const SHELF_OUT = 0.3;
+const SHELF_OUT = -0.5;
 const SHELF_T = 1.2;
 const SHELF_FIRST_M = Object.freeze([3.5, 5.5]);
 const SHELF_STEP_M = Object.freeze([5, 7]);
 const GROOVE_IN = 1.6;
-const GROOVE_LIP = 1.3;
 // A ravine: a long vertical-walled hall with a crack along one long wall, `tiers[0]` deeper; the walkway beside it is the
 // main floor, and a ramp cut round the crack's far tip goes down into it.
 export const CAVERN_RAVINE_LONG = Object.freeze([32, 42]);
@@ -77,6 +79,9 @@ const SINK_BELOW_R = Object.freeze([6, 8.5]);
 const SINK_BELOW_H = 7;
 const REST_R = 2;
 const REST_T = 2;
+// A rest ledge's middle stands this far into the shaft (its back in the wall), and a climb face keeps this clear of doors.
+const REST_IN_M = 0.5;
+const FACE_CLEAR_M = 2.5;
 // Stalactites: how long, how high their tips stay over a floor, how deep their roots sit in the roof, and their own keys.
 export const CAVERN_DRIP_LEN = Object.freeze([1.2, 3.5]);
 export const CAVERN_DRIP_CLEAR_M = 3;
@@ -100,6 +105,8 @@ const LEVEL_M = 3;
 const WALL_Y = 1;
 const HOLE_WALL_M = 3;
 export const CAVERN_RAMP_R = 2.4;
+// a trench's lips stand back from its line past the widest its walls wobble (src/world/mine/cavernField.js)
+export const TRENCH_LIP_OFF_M = CAVERN_RAMP_R + 1.7;
 const MOUTH = Object.freeze({ id: 'mouth', x: 0, y: 0, z: 0, rx: 0, rz: 0, h: 5, reach: 4, lo: 0, wallH: 0 });
 const REACH = Object.freeze({ hall: 1.6, grotto: 1.1, den: 1.1 });
 
@@ -257,7 +264,7 @@ function lipRing(/** @type {any[]} */ lips, /** @type {number} */ cx, /** @type 
  * trench up to its first point's floor), where the cut is at least TRENCH_LIP_M deep and `keep(x, z)` holds.
  */
 function trenchLips(/** @type {any[]} */ lips, /** @type {number[][]} */ line, /** @type {(x: number, z: number) => boolean} */ keep) {
-  const top = line[0][1], off = CAVERN_RAMP_R + 0.2;
+  const top = line[0][1], off = TRENCH_LIP_OFF_M;
   for (const sideOf of [1, -1]) {
     let prev = null;
     for (let q = 0; q < line.length; q++) {
@@ -326,13 +333,9 @@ function chimneyOf(c, doors, kit, roll) {
   for (let q = 0; q < nl; q++) { const a = thS - side * lead * (1 - q / nl); line.push([c.x + Math.cos(a) * s, c.y, c.z + Math.sin(a) * s]); }
   const n1 = Math.max(2, Math.ceil(dphi * s / PT_STEP_M));
   for (let q = 0; q <= n1; q++) { const f = q / n1, a = thS + side * dphi * f; line.push([c.x + Math.cos(a) * s, c.y + H0 * f, c.z + Math.sin(a) * s]); }
+  // No lips on the groove: a lip's rail would fill its walkway, and a fall from it is no more than the lowest shelf's
+  // height, a jump (CAVERN_JUMP_M).
   kit.ramps.push(line);
-  for (let q = 1; q < line.length; q++) {
-    const p = line[q - 1], n = line[q];
-    if (p[1] - c.y < 2 || n[1] - c.y < 2) continue;
-    const lift = (/** @type {number[]} */ v) => { const a = Math.atan2(v[2] - c.z, v[0] - c.x); return [c.x + Math.cos(a) * (R + GROOVE_LIP), v[1], c.z + Math.sin(a) * (R + GROOVE_LIP)]; };
-    kit.lips.push({ a: lift(p), b: lift(n) });
-  }
   let y = c.y + H0, th = th0;
   for (let k = 0; y <= c.y + c.wallH - 3; k++) {
     kit.slabs.push({ c: [c.x + Math.cos(th) * ds, y, c.z + Math.sin(th) * ds], r: SHELF_R, t: SHELF_T });
@@ -417,7 +420,14 @@ function ravineOf(c, own, kit, roll) {
  */
 function sinkholeOf(c, own, kit, roll) {
   const D = c.tiers[0], yl = c.y - D, rl = c.out.r, rs = SINK_SHAFT_R[0] + (SINK_SHAFT_R[1] - SINK_SHAFT_R[0]) * roll();
-  const psi = roll() * TAU, ux = Math.cos(psi), uz = Math.sin(psi);
+  // The climb face (the lower room's wall on the shaft's far side) stands clear of every door on the lower floor.
+  const psi0 = roll() * TAU;
+  let psi = psi0;
+  for (let q = 0; q < 24; q++) {
+    const a = psi0 + q * TAU / 24, x = c.x - Math.cos(a) * rl, z = c.z - Math.sin(a) * rl;
+    if (own.every((t) => t.pts.every((p) => Math.abs(p[1] - yl) > 4 || Math.hypot(p[0] - x, p[2] - z) >= t.r + FACE_CLEAR_M))) { psi = a; break; }
+  }
+  const ux = Math.cos(psi), uz = Math.sin(psi);
   const sx = c.x - ux * (rl - rs), sz = c.z - uz * (rl - rs);
   kit.rooms.push({ c: [c.x, yl, c.z], rx: rl, rz: rl, h: SINK_BELOW_H, wallH: SINK_BELOW_H - 1 });
   kit.shafts.push({ a: [sx, yl, sz], b: [sx, c.y, sz], r: rs });
@@ -427,7 +437,7 @@ function sinkholeOf(c, own, kit, roll) {
   const rests = Math.ceil(D / (CAVERN_REST_M - 1));
   for (let k = 1; k < rests; k++) {
     const a = psi + Math.PI + (k & 1 ? 1 : -1) * (REST_R + 0.6) / rs;
-    kit.slabs.push({ c: [sx + Math.cos(a) * (rs + 0.3), yl + D * k / rests, sz + Math.sin(a) * (rs + 0.3)], r: REST_R, t: REST_T });
+    kit.slabs.push({ c: [sx + Math.cos(a) * (rs - REST_IN_M), yl + D * k / rests, sz + Math.sin(a) * (rs - REST_IN_M)], r: REST_R, t: REST_T });
   }
   lipRing(kit.lips, sx, sz, rs, rs, c.y, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1);
   const s = rl + CAVERN_RAMP_R + TIER_RAMP_GAP_M, dphi = D / RAMP_GRADE / s, flat = (CAVERN_RAMP_R + 1.5) / s;
@@ -445,7 +455,10 @@ function sinkholeOf(c, own, kit, roll) {
   const first = roll() * TAU, side0 = roll() < 0.5 ? 1 : -1;
   /** @type {number[][]|null} */
   let line = null;
-  for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (trenchClear(l, own)) line = l; }
+  // and comes into the lower room away from the climb face
+  const face = (/** @type {number[][]} */ l) => l.every((p) => Math.abs(p[1] - yl) > 4 || Math.hypot(p[0] - (c.x - ux * rl), p[2] - (c.z - uz * rl)) >= CAVERN_RAMP_R + FACE_CLEAR_M);
+  for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (trenchClear(l, own) && face(l)) line = l; }
+  for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (face(l)) line = l; }
   if (!line) line = helix(first, side0);
   kit.ramps.push(line);
   const done = /** @type {number[][]} */ (line);
@@ -707,6 +720,15 @@ export function cavernLayout(mineId, reset) {
     if (shape === 'chimney') chimneyOf(c, doors, kit, roll);
     if (shape === 'ravine') ravineOf(c, own, kit, roll);
     if (shape === 'sinkhole') sinkholeOf(c, own, kit, roll);
+    // A lip stands on rock: none whose rail (LIP_IN_M either side of its line) would hang over a lower room open up to it
+    // past the rim it rings, a trench ramp's lower legs (inside a ramp's turn) or a shaft.
+    const onRock = (/** @type {number[]} */ p) => rooms.every((r) => r.c[1] >= p[1] - 0.5 || r.c[1] + r.h < p[1] - 1 || ((p[0] - r.c[0]) / (r.rx + LIP_IN_M - 0.05)) ** 2 + ((p[2] - r.c[2]) / (r.rz + LIP_IN_M - 0.05)) ** 2 >= 1)
+      && ramps.every((r) => r[0][1] <= r[r.length - 1][1] || r.every((q, i) => i === 0 || Math.min(q[1], r[i - 1][1]) >= p[1] - 1 || segmentDistance(p[0], p[2], r[i - 1][0], r[i - 1][2], q[0], q[2]) >= TRENCH_LIP_OFF_M - 0.05))
+      && shafts.every((q) => Math.hypot(p[0] - q.a[0], p[2] - q.a[2]) >= q.r + LIP_IN_M - 0.05);
+    for (let q = lips.length - 1; q >= 0; q--) {
+      const { a, b } = lips[q];
+      if (![a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b].every(onRock)) lips.splice(q, 1);
+    }
     // A kind that found no room for its pieces stands as a bubble, no taller than a bubble hall (a chimney's room would
     // be a spire).
     if (shape !== 'bubble' && rooms.length === 1 && !slabs.length) { shape = 'bubble'; rooms[0].wallH = 0; rooms[0].h = Math.min(c.h, CAVERN_HALL_H[1]); }
@@ -761,7 +783,9 @@ export function cavernLayout(mineId, reset) {
     const dropGap = (/** @type {{ cx: number, cz: number, rx: number, rz: number }} */ t, /** @type {number} */ x, /** @type {number} */ z) => (Math.hypot((x - t.cx) / t.rx, (z - t.cz) / t.rz) - 1) * Math.min(t.rx, t.rz) - EDGE_M;
     // where a ramp is cut as a trench (listed from its high end, src/world/mine/cavernField.js)
     const trenches = ramps.filter((r) => r[0][1] > r[r.length - 1][1]).flatMap((r) => r.filter((q) => r[0][1] - q[1] <= CAVERN_TRENCH_M + 1));
-    const onMain = (/** @type {number} */ x, /** @type {number} */ z) => tiers.every((t) => dropGap(t, x, z) >= 0)
+    // off the lips' rails (src/world/mine/cavernField.js), with room to stand beside them
+    const offLips = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lips.every((l) => Math.abs(l.a[1] - y) > 1.5 || segmentDistance(x, z, l.a[0], l.a[2], l.b[0], l.b[2]) >= LIP_CLEAR_M);
+    const onMain = (/** @type {number} */ x, /** @type {number} */ z) => tiers.every((t) => dropGap(t, x, z) >= 0) && offLips(x, c.y, z)
       && trenches.every((q) => Math.hypot(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5)
       && ramps.every((r) => r.every((q) => Math.abs(q[1] - c.y) > 2.6 || Math.hypot(q[0] - x, q[2] - z) >= 3));
     const open = [];
@@ -818,7 +842,7 @@ export function cavernLayout(mineId, reset) {
       for (let s = 0; s < 64; s++) {
         const t = ((first + s) % 16) * TAU / 16, rr = [0.2, 0.35, 0.5, 0.6][s >> 4] * fl.r;
         const x = fl.at[0] + Math.cos(t) * rr, z = fl.at[2] + Math.sin(t) * rr;
-        if (!(onSlab(x, fl.at[1], z) || (inRoom(x, fl.at[1], z) && solidUnder(x, fl.at[1], z)))) continue;
+        if (!(onSlab(x, fl.at[1], z) || (inRoom(x, fl.at[1], z) && solidUnder(x, fl.at[1], z))) || !offLips(x, fl.at[1], z)) continue;
         if (!ramps.every((r) => r.every((q) => Math.abs(q[1] - fl.at[1]) > 2.6 || Math.hypot(q[0] - x, q[2] - z) >= 3))) continue;
         if (!holes.every((h) => Math.hypot(h.at[0] - x, h.at[2] - z) >= 3)) continue;
         if (!walls.every((w) => Math.hypot(w.at[0] - x, w.at[2] - z) >= VEIN_CLEAR_M)) continue;
@@ -902,7 +926,7 @@ export function cavernLayout(mineId, reset) {
         for (const fl of floors) if (fl.at[1] > under && Math.hypot(fl.at[0] - x, fl.at[2] - z) <= fl.r + 0.5) under = fl.at[1];
         const top = roof(x, z), len = Math.min(CAVERN_DRIP_LEN[0] + (CAVERN_DRIP_LEN[1] - CAVERN_DRIP_LEN[0]) * key(j * 3 + 2), top - under - CAVERN_DRIP_CLEAR_M - 0.05);
         if (len < CAVERN_DRIP_LEN[0]) continue;
-        drips.push({ at: [x, top + DRIP_ROOT_M, z], len: len + DRIP_ROOT_M, r: 0.35 + 0.25 * len / CAVERN_DRIP_LEN[1] });
+        drips.push({ at: [x, top + DRIP_ROOT_M, z], len: len + DRIP_ROOT_M, r: 1.4 + 0.4 * len / CAVERN_DRIP_LEN[1] });
       }
     }
     const chamber = {

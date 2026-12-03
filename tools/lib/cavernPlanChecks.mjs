@@ -1,7 +1,7 @@
 // @ts-check
 // BUNNYFALL (2026-12-03, cavern shapes): the whole-plan rules a cavern's hall kit must keep (docs/superpowers/specs/
 // 2026-12-03-cavern-shapes-design.md). Each check returns a list of problems, empty when the plan is fine.
-import { CAVERN_MAX_GRADE, CAVERN_JUMP_M, CAVERN_REST_M, CAVERN_RAMP_R } from '../../src/net/mine/cavernLayout.js';
+import { CAVERN_MAX_GRADE, CAVERN_JUMP_M, CAVERN_REST_M, TRENCH_LIP_OFF_M } from '../../src/net/mine/cavernLayout.js';
 import { VEIN_HOLE_M } from '../../src/net/mine/mineVeins.js';
 
 const h2 = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -86,7 +86,7 @@ export function dropsFair(L) {
     let below = -Infinity;
     for (const fl of ch.floors) if (fl.at[1] < m[1] - 1 && h2(m, fl.at) <= fl.r + 4) below = Math.max(below, fl.at[1]);
     // a lip along a ramp's trench guards the drop into the trench
-    for (const r of ch.ramps ?? []) for (const q of r) if (q[1] < m[1] - 1 && h2(m, q) <= CAVERN_RAMP_R + 1) below = Math.max(below, q[1]);
+    for (const r of ch.ramps ?? []) for (const q of r) if (q[1] < m[1] - 1 && h2(m, q) <= TRENCH_LIP_OFF_M + 0.3) below = Math.max(below, q[1]);
     if (below === -Infinity) continue;
     const drop = m[1] - below;
     // beside a climb, or on the rim of a shaft a climb line runs up (the way out of it is on its far side)
