@@ -1,0 +1,145 @@
+// @ts-check
+import { SKILLS } from '../characters/skills.js';
+import { PATRON_KEEPSAKE_TEMPLATE } from './patronLaw.js';
+import { contentOn } from '../mods/contentOff.js';
+// Merchant's Counter: the client and the account service run these same rules. A customer's budget, patience and mood
+// stay on the service; the client only ever sees counterView.
+export const COUNTER_CUSTOMERS = 6;
+export const COUNTER_SHIFT_MAX_S = 3600;
+export const COUNTER_NEXT_MIN_S = 15;
+export const COUNTER_PCT_MIN = 10;
+export const COUNTER_PCT_MAX = 200;
+export const COUNTER_PCT_STEP = 5;
+export const COUNTER_DAY_GOLD = 50_000;
+export const COUNTER_OFFERS_MAX = 60;
+export const COUNTER_LEAGUE_FACTION = 2004;
+export const COUNTER_READ_BLIND = 30;
+
+/** @type {(id: string, skill: number | null, lo: number, hi: number, patience: number, weight: number, homes: number[]) => Readonly<{ id: string, skill: number | null, lo: number, hi: number, patience: number, weight: number, homes: readonly number[] }>} */
+const kind = (id, skill, lo, hi, patience, weight, homes) => Object.freeze({ id, skill, lo, hi, patience, weight, homes: Object.freeze(homes) });
+export const COUNTER_KINDS = Object.freeze([
+  kind('commoner', null, 70, 120, 3, 50, []),
+  kind('noble', SKILLS.Etiquette, 100, 160, 2, 20, []),
+  kind('rogue', SKILLS.Streetwise, 60, 130, 4, 18, []),
+  kind('orc', SKILLS.Orcish, 120, 180, 2, 2, [16, 26]),
+  kind('giant', SKILLS.Giantish, 120, 180, 2, 1, [1, 16]),
+  kind('centaur', SKILLS.Centaurian, 120, 180, 2, 2, [6, 8, 27]),
+  kind('imp', SKILLS.Impish, 120, 180, 2, 1, [7, 57]),
+  kind('nymph', SKILLS.Nymph, 120, 180, 2, 1, [9, 12]),
+  kind('spriggan', SKILLS.Spriggan, 120, 180, 2, 2, [4, 59]),
+  kind('harpy', SKILLS.Harpy, 120, 180, 2, 1, [13, 14]),
+  kind('dragonkin', SKILLS.Dragonish, 120, 180, 2, 1, [0, 1]),
+  kind('daedra', SKILLS.Daedric, 120, 180, 2, 1, [7, 52]),
+]);
+const HOME_WEIGHT = 4;
+const PLAIN_SKILL = new Set([SKILLS.Etiquette, SKILLS.Streetwise]);
+/** A creature kind speaks a tongue skill; commoners, nobles and rogues do not. @param {{ skill: number | null }} k */
+const isCreature = (k) => k.skill !== null && !PLAIN_SKILL.has(k.skill);
+
+export const COUNTER_TITLES = /** @type {ReadonlyArray<readonly [string, number]>} */ (Object.freeze([
+  Object.freeze(['peddler', 10_000]),
+  Object.freeze(['shopkeeper', 100_000]),
+  Object.freeze(['tradesmerchant', 500_000]),
+  Object.freeze(['merchantprince', 2_000_000]),
+  Object.freeze(['coinsovereign', 10_000_000]),
+]));
+/** @param {number} total */
+export const counterTitlesFor = (total) => COUNTER_TITLES.filter(([, n]) => Number(total) >= n).map(([t]) => t);
+/** @param {number} before @param {number} after */
+export const counterTitleCrossed = (before, after) => COUNTER_TITLES.find(([, n]) => Number(before) < n && Number(after) >= n)?.[0] ?? null;
+
+export const counterRuns = () => contentOn('merchantCounter');
+
+/** @param {string} s */
+function fnv(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return h >>> 0;
+}
+const clamp = (/** @type {number} */ n, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, n));
+const down5 = (/** @type {number} */ n) => Math.floor(n / COUNTER_PCT_STEP) * COUNTER_PCT_STEP;
+
+/** @param {any} item */
+export const counterTakes = (item) => !!item && typeof item === 'object' && !item.questItem && !item.livingKeepsake
+  && item.templateIndex !== PATRON_KEEPSAKE_TEMPLATE && item.stolen !== true
+  && !(Array.isArray(item.socketBought) ? item.socketBought.length : item.socketBought)
+  && (item.counterBought !== true || (typeof item.counterPaid === 'number' && Number.isFinite(item.counterPaid)));
+/** @param {any} item @param {number} worth */
+export const counterPriceCap = (item, worth) => item?.counterBought === true && Number.isFinite(item.counterPaid)
+  ? Math.min(2 * worth, item.counterPaid) : 2 * worth;
+
+/** @param {any} save */
+export function counterSkills(save) {
+  const raw = Array.isArray(save?.skills) ? save.skills : [];
+  const skills = Array.from({ length: 35 }, (_, i) => clamp(Math.trunc(Number(raw[i])) || 0, 0, 100));
+  const p = Number(save?.stats?.personality);
+  const g = save?.modData?.BunnyGuilds?.merchants;
+  return {
+    merc: skills[SKILLS.Mercantile], personality: Number.isFinite(p) ? p : 50, skills,
+    rank: g ? clamp(Math.trunc(Number(g.rank)) || 0, 0, 9) : 0, member: !!g,
+  };
+}
+/** @param {any} skills @param {number | null} id */
+const skillOf = (skills, id) => (id === null ? 0 : clamp(Math.trunc(Number(skills?.skills?.[id])) || 0, 0, 100));
+/** The skill that reads and sways this kind: its own, or Mercantile for commoners. @param {any} k @param {any} skills */
+const socialOf = (k, skills) => (k.skill === null ? clamp(Number(skills?.merc) || 0, 0, 100) : skillOf(skills, k.skill));
+const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === id) ?? COUNTER_KINDS[0];
+
+/** @param {{ seed: number, index: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any }} o */
+export function dealCustomer({ seed, index, region, shelf, headroom, skills }) {
+  const fit = (shelf ?? []).filter((r) => r.cap <= headroom);
+  if (!fit.length) return null;
+  let s = fnv(`${seed >>> 0}:${index}:deal`);
+  const draw = (/** @type {number} */ n) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % n; };
+  const weights = COUNTER_KINDS.map((k) => k.weight * (k.homes.includes(region) ? HOME_WEIGHT : 1));
+  let pick = draw(weights.reduce((a, b) => a + b, 0));
+  let ki = 0;
+  while (pick >= weights[ki]) pick -= weights[ki++];
+  const k = COUNTER_KINDS[ki];
+  const row = fit[draw(fit.length)];
+  const merc = clamp(Number(skills?.merc) || 0, 0, 100);
+  const personality = Number.isFinite(Number(skills?.personality)) ? Number(skills.personality) : 50;
+  const sway = Math.floor(merc / 5) + (Number(skills?.rank) || 0) + Math.floor((personality - 50) / 10);
+  const budget = clamp(k.lo + draw(k.hi - k.lo + 1) + sway, COUNTER_PCT_MIN, COUNTER_PCT_MAX);
+  const mood = draw(21);
+  const own = socialOf(k, skills);
+  const patience = Math.max(1, k.patience + (own >= 50 ? 1 : 0) - (isCreature(k) && own < COUNTER_READ_BLIND ? 1 : 0));
+  const offer = Math.max(COUNTER_PCT_MIN, down5(budget * 0.7));
+  return { index, kind: k.id, want: row.id, worth: row.worth, cap: row.cap, budget, patience, mood, offer, res: fnv(`${seed >>> 0}:${index}:res`) };
+}
+
+/** @param {any} c @param {any} pct */
+export function askCustomer(c, pct) {
+  if (!Number.isInteger(pct) || pct < COUNTER_PCT_MIN || pct > COUNTER_PCT_MAX || pct % COUNTER_PCT_STEP) return { error: 'counter-bad' };
+  if (pct <= c.budget) return { outcome: 'sale', pct };
+  if (pct <= c.budget + c.mood && c.patience > 1) {
+    const offer = down5(c.offer + (c.budget - c.offer) / 2);
+    return { outcome: 'counter', offer, customer: { ...c, patience: c.patience - 1, offer } };
+  }
+  return { outcome: 'walk' };
+}
+
+/** @param {number} cap @param {number} worth @param {number} pct */
+export const counterGold = (cap, worth, pct) => Math.min(cap, Math.round(worth * pct / 100));
+
+/** @param {any} c @param {any} skills @returns {{ lo: number, hi: number } | null} */
+export function counterRead(c, skills) {
+  const k = kindOf(c.kind);
+  if (isCreature(k) && skillOf(skills, k.skill) < COUNTER_READ_BLIND) return null;
+  const merc = clamp(Number(skills?.merc) || 0, 0, 100);
+  const raw = Math.max(10, 60 - Math.floor((merc + socialOf(k, skills)) / 4));
+  const w = Math.ceil(raw / COUNTER_PCT_STEP) * COUNTER_PCT_STEP;
+  const top = down5(c.budget);
+  const bottom = Math.ceil((c.budget - w) / COUNTER_PCT_STEP) * COUNTER_PCT_STEP;
+  const steps = (top - bottom) / COUNTER_PCT_STEP + 1;
+  let lo = bottom + (fnv(`${c.res}:${c.budget}:read`) % steps) * COUNTER_PCT_STEP;
+  lo = clamp(lo, COUNTER_PCT_MIN, COUNTER_PCT_MAX - w);
+  return { lo, hi: lo + w };
+}
+
+/** @param {any} c @param {any} skills */
+export const counterView = (c, skills) => ({ index: c.index, kind: c.kind, want: c.want, worth: c.worth, offer: c.offer, read: counterRead(c, skills), res: c.res });
+
+/** @param {number} pct @param {number} streak */
+export const counterRep = (pct, streak) => (pct >= 100 ? (streak >= 3 ? 2 : 1) : 0);
