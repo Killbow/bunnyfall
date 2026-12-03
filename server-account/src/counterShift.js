@@ -23,6 +23,8 @@ import { reckonPatrons, PATRON_HELD_SQL } from './marketVendors.js';
 
 const TXN_RE = /^[A-Za-z0-9_-]{8,80}$/;
 const parse = (/** @type {any} */ text) => { try { return JSON.parse(text); } catch { return null; } };
+const hexOf = (/** @type {Uint8Array} */ bytes) => Array.from(bytes, (x) => x.toString(16).padStart(2, '0')).join('');
+const u32Of = (/** @type {Uint8Array} */ bytes) => new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0);
 // Overland land goods are never stock (they cannot be listed today either).
 const landGood = (/** @type {any} */ item) => item.templateIndex >= 2200 && item.templateIndex <= 2216;
 const live = (/** @type {any} */ s, /** @type {number} */ nowS) => nowS - Number(s.started) <= COUNTER_SHIFT_MAX_S;
@@ -114,9 +116,9 @@ export async function counterShiftAct(ctx, player, body, env) {
     await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
     const { results = [] } = await db.prepare(SHELF_SQL).bind(vend.map, vend.id, me, nowS).all();
     if (!shelfOf(results).length) return { error: 'counter-empty' };
-    const word = rand(new Uint8Array(8));
-    state = { shift: Array.from(word.subarray(0, 4), (x) => x.toString(16).padStart(2, '0')).join(''), map: vend.map, vendor: vend.id,
-      building: Number(home.building_key), region: Number(home.region), seed: new DataView(word.buffer, word.byteOffset + 4, 4).getUint32(0),
+    // The shift's secret keys every customer's draw: 128 bits, never sent, so no client can work a customer out.
+    state = { shift: hexOf(rand(new Uint8Array(4))), map: vend.map, vendor: vend.id,
+      building: Number(home.building_key), region: Number(home.region), secret: hexOf(rand(new Uint8Array(16))),
       started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, sold: 0, earned: 0, offers: 0, dealtAt: 0 };
   } else {
     if (!s) return { error: 'counter-bad' };
@@ -128,7 +130,8 @@ export async function counterShiftAct(ctx, player, body, env) {
       if (nowS - s.dealtAt < COUNTER_NEXT_MIN_S) return { error: 'counter-too-soon' };
       const { results = [] } = await db.prepare(SHELF_SQL).bind(s.map, s.vendor, me, nowS).all();
       const shelf = shelfOf(results);
-      const c = dealCustomer({ seed: s.seed, index: s.index, region: s.region, shelf, headroom: left, skills });
+      const res = u32Of(rand(new Uint8Array(4)));
+      const c = dealCustomer({ secret: s.secret, index: s.index, res, region: s.region, shelf, headroom: left, skills });
       if (!c) {
         state = { ...s, phase: 'done', customer: null };
         extra = { ended: shelf.length ? 'cap' : 'empty' };

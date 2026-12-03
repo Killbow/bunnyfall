@@ -8,7 +8,7 @@ import { SKILLS } from '../src/characters/skills.js';
 
 const shelf = [{ id: 'a', worth: 100, cap: 200 }];
 const sk = (o = {}) => ({ merc: 0, personality: 50, rank: 0, member: false, skills: new Array(35).fill(0), ...o });
-const deal = (seed, o = {}) => dealCustomer({ seed, index: 0, region: 17, shelf, headroom: 1e6, skills: sk(), ...o });
+const deal = (secret, o = {}) => dealCustomer({ secret: `secret-${secret}`, index: 0, res: 5, region: 17, shelf, headroom: 1e6, skills: sk(), ...o });
 
 test('counterTakes refuses what patrons refuse plus unpriced counter stock', () => {
   for (const it of [{ questItem: true }, { stolen: true }, { socketBought: [[0, 5]] }, { counterBought: true }]) assert.equal(counterTakes(it), false);
@@ -23,7 +23,11 @@ test('counterPriceCap', () => {
 
 test('dealCustomer is deterministic and fits the headroom', () => {
   assert.deepEqual(deal(7), deal(7));
-  assert.notEqual(deal(7, { index: 0 }).res, deal(7, { index: 1 }).res);
+  assert.deepEqual(deal(7, { index: 3, res: 11 }), deal(7, { index: 3, res: 11 }));
+  assert.equal(deal(7, { res: 123456789 }).res, 123456789, 'res is the service\'s own draw, echoed');
+  const sameButRes = { ...deal(7, { res: 1 }), res: 0 };
+  assert.deepEqual(sameButRes, { ...deal(7, { res: 2 }), res: 0 }, 'res changes nothing else');
+  assert.ok(Array.from({ length: 20 }, (_, index) => JSON.stringify({ ...deal(7, { index }), index: 0 })).some((c, _, all) => c !== all[0]), 'each index is its own customer');
   assert.equal(deal(7, { headroom: 199 }), null);
   assert.equal(deal(7, { headroom: 200 }).want, 'a');
 });
@@ -46,6 +50,17 @@ test('home region favours its creatures', () => {
   assert.ok(share(26) > share(17));
 });
 
+test('the opening offer is 55%-80% of the budget, a multiple of 5, never under the minimum', () => {
+  const f = new Set();
+  for (let s = 0; s < 2000; s++) {
+    const c = deal(s);
+    const at = (pct) => Math.max(10, Math.floor(Math.floor(c.budget * pct / 100) / 5) * 5);
+    assert.ok(c.offer % 5 === 0 && c.offer >= at(55) && c.offer <= at(80), `${c.offer} of ${c.budget}`);
+    if (c.budget === 100) f.add(c.offer);
+  }
+  assert.ok(f.size >= 4, `offers for a budget of 100 vary: ${[...f]}`);
+});
+
 test('askCustomer', () => {
   const c = { budget: 120, mood: 10, patience: 2, offer: 80 };
   assert.deepEqual(askCustomer(c, 120), { outcome: 'sale', pct: 120 });
@@ -61,8 +76,10 @@ test('askCustomer', () => {
 
 test('counterView never leaks the secret', () => {
   for (let s = 0; s < 200; s++) {
-    const v = counterView(deal(s), sk());
-    for (const k of ['budget', 'patience', 'mood', 'cap']) assert.ok(!(k in v));
+    const c = deal(s);
+    assert.ok(c.readPick >= 0 && c.readPick < 1);
+    const v = counterView(c, sk());
+    for (const k of ['budget', 'patience', 'mood', 'cap', 'readPick']) assert.ok(!(k in v));
     assert.deepEqual(Object.keys(v).sort(), ['index', 'kind', 'offer', 'read', 'res', 'want', 'worth']);
   }
 });
@@ -72,11 +89,24 @@ test('counterRead', () => {
   const s = sk(); s.skills[SKILLS.Orcish] = 10;
   assert.equal(counterRead(orc, s), null);
   const m = sk({ merc: 100 });
-  for (let b = 70; b <= 120; b++) {
-    const r = counterRead({ kind: 'commoner', budget: b, res: b * 7919 }, m);
+  for (let b = 70; b <= 120; b++) for (const readPick of [0, 0.25, 0.5, 0.999]) {
+    const r = counterRead({ kind: 'commoner', budget: b, readPick, res: b * 7919 }, m);
     assert.equal(r.hi - r.lo, 10);
-    assert.ok(r.lo <= b && b <= r.hi && r.lo % 5 === 0 && r.hi % 5 === 0);
+    assert.ok(r.lo <= b && b <= r.hi && r.lo % 5 === 0 && r.hi % 5 === 0, `${b} ${readPick} ${JSON.stringify(r)}`);
   }
+});
+
+test('a customer\'s read window does not move when only res changes', () => {
+  const m = sk({ merc: 40 });
+  const spots = new Set();
+  for (let s = 0; s < 200; s++) {
+    const a = deal(s, { res: 1 }), b = deal(s, { res: 987654321 });
+    assert.deepEqual(counterRead(a, m), counterRead(b, m));
+    assert.deepEqual(counterRead(a, m), counterRead({ ...a, res: 42 }, m));
+    if (a.kind === 'commoner' && a.budget === 100) spots.add(counterRead(a, m)?.lo);
+  }
+  for (let s = 0; s < 4000; s++) { const a = deal(s); if (a.kind === 'commoner' && a.budget === 100) spots.add(counterRead(a, m)?.lo); }
+  assert.ok(spots.size > 1, 'the window sits by the secret stream, not by the budget alone');
 });
 
 test('counterGold, reputation, titles', () => {

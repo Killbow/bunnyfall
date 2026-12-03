@@ -37,7 +37,8 @@ export const COUNTER_KINDS = Object.freeze([
   kind('daedra', SKILLS.Daedric, 120, 180, 2, 1, [7, 52]),
 ]);
 const HOME_WEIGHT = 4;
-const PLAIN_SKILL = new Set([SKILLS.Etiquette, SKILLS.Streetwise]);
+const READ_PICKS = 4096;
+const PLAIN_SKILL = new Set(/** @type {number[]} */ ([SKILLS.Etiquette, SKILLS.Streetwise]));
 /** A creature kind speaks a tongue skill; commoners, nobles and rogues do not. @param {{ skill: number | null }} k */
 const isCreature = (k) => k.skill !== null && !PLAIN_SKILL.has(k.skill);
 
@@ -91,11 +92,13 @@ const skillOf = (skills, id) => (id === null ? 0 : clamp(Math.trunc(Number(skill
 const socialOf = (k, skills) => (k.skill === null ? clamp(Number(skills?.merc) || 0, 0, 100) : skillOf(skills, k.skill));
 const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === id) ?? COUNTER_KINDS[0];
 
-/** @param {{ seed: number, index: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any }} o */
-export function dealCustomer({ seed, index, region, shelf, headroom, skills }) {
+// The draw is keyed on the shift's secret (128 bits the service keeps), so no client can work a customer out from what
+// it is shown. `res` is the service's own fresh draw, only echoed: it ties a customer's look to nothing secret.
+/** @param {{ secret: string, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any }} o */
+export function dealCustomer({ secret, index, res, region, shelf, headroom, skills }) {
   const fit = (shelf ?? []).filter((r) => r.cap <= headroom);
   if (!fit.length) return null;
-  let s = fnv(`${seed >>> 0}:${index}:deal`);
+  let s = fnv(`${secret}:${index}`);
   const draw = (/** @type {number} */ n) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % n; };
   const weights = COUNTER_KINDS.map((k) => k.weight * (k.homes.includes(region) ? HOME_WEIGHT : 1));
   let pick = draw(weights.reduce((a, b) => a + b, 0));
@@ -110,8 +113,11 @@ export function dealCustomer({ seed, index, region, shelf, headroom, skills }) {
   const mood = draw(21);
   const own = socialOf(k, skills);
   const patience = Math.max(1, k.patience + (own >= 50 ? 1 : 0) - (isCreature(k) && own < COUNTER_READ_BLIND ? 1 : 0));
-  const offer = Math.max(COUNTER_PCT_MIN, down5(budget * 0.7));
-  return { index, kind: k.id, want: row.id, worth: row.worth, cap: row.cap, budget, patience, mood, offer, res: fnv(`${seed >>> 0}:${index}:res`) };
+  // The opening offer is 55%-80% of the budget, so it tells the player little about where the budget lies.
+  const offer = Math.max(COUNTER_PCT_MIN, down5(Math.floor(budget * (55 + draw(26)) / 100)));
+  // Where the read's window sits around the budget: hidden, never in counterView.
+  const readPick = draw(READ_PICKS) / READ_PICKS;
+  return { index, kind: k.id, want: row.id, worth: row.worth, cap: row.cap, budget, patience, mood, offer, readPick, res: res >>> 0 };
 }
 
 /** @param {any} c @param {any} pct */
@@ -138,7 +144,7 @@ export function counterRead(c, skills) {
   const top = down5(c.budget);
   const bottom = Math.ceil((c.budget - w) / COUNTER_PCT_STEP) * COUNTER_PCT_STEP;
   const steps = (top - bottom) / COUNTER_PCT_STEP + 1;
-  let lo = bottom + (fnv(`${c.res}:${c.budget}:read`) % steps) * COUNTER_PCT_STEP;
+  let lo = bottom + Math.min(steps - 1, Math.floor(clamp(Number(c.readPick) || 0, 0, 1) * steps)) * COUNTER_PCT_STEP;
   lo = clamp(lo, COUNTER_PCT_MIN, COUNTER_PCT_MAX - w);
   return { lo, hi: lo + w };
 }

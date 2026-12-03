@@ -65,7 +65,7 @@ function fixture({ building = 42 } = {}) {
   return { ctx, sql, env, player, id, lease, blobs, call, state, setState, shelfGold, storedVersion };
 }
 const down5 = (n) => Math.max(10, Math.floor(n / 5) * 5);
-const SECRET = /"(budget|patience|mood|cap)"/;
+const SECRET = /"(budget|patience|mood|cap|readPick|secret|seed)"/;
 
 test('open then next deals a customer whose budget, patience, mood and cap never leave the service', async () => {
   const f = fixture();
@@ -77,9 +77,17 @@ test('open then next deals a customer whose budget, patience, mood and cap never
   assert.equal(r.view.phase, 'haggle'); assert.equal(r.view.index, 1);
   assert.ok(r.view.customer && STOCK.some(([lid]) => lid === r.view.customer.want), JSON.stringify(r.view));
   assert.doesNotMatch(JSON.stringify(r), SECRET);
-  const secret = f.state().customer;
+  const kept = f.state();
+  const secret = kept.customer;
   assert.equal(typeof secret.budget, 'number', 'the service keeps the customer whole');
-  for (const row of f.sql.prepare('SELECT result FROM counter_txns').all()) assert.doesNotMatch(row.result, SECRET);
+  assert.equal(typeof secret.readPick, 'number');
+  assert.match(kept.secret, /^[0-9a-f]{32}$/, 'a 128-bit shift secret'); assert.equal('seed' in kept, false);
+  assert.equal(secret.res, 0x07070707, 'res is the service\'s own fresh draw');
+  assert.equal(r.view.customer.res, secret.res);
+  assert.ok(!JSON.stringify(r).includes(kept.secret));
+  for (const row of f.sql.prepare('SELECT result FROM counter_txns').all()) {
+    assert.doesNotMatch(row.result, SECRET); assert.ok(!row.result.includes(kept.secret));
+  }
   const read = await f.call('read');
   assert.equal(read.r.ok, true); assert.deepEqual(read.r.view.customer, r.view.customer);
   assert.doesNotMatch(JSON.stringify(read.r), SECRET);
