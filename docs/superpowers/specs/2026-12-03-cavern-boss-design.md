@@ -117,6 +117,9 @@ If caverns are already live when this ships, the new den comes with a new cavern
 - CLAUDE.md: new subsystems in their own modules wired by the hosts (`worldBudgetCheck.mjs`), `npm run check` before
   a push, a changelog line, codex cards (a new card for the boss; update `caverns-mines-overview` and
   `caverns-cavern-plan-and-shape`), comment blocks within the plain-text limits.
+- Her on-screen pieces (the part bars, the den's line on the mouth menu, her lines) follow the one interface: built
+  from the kit (`src/ui/kit/kit.js`), read `var(--ui-*)` tokens, never branch on the theme (`docs/UI.md`,
+  `node tools/uiCheck.mjs`).
 - A content switch in `src/mods/contentOff.js` to turn the boss off (the den then stays empty).
 - The relay's per-socket facts that must outlive hibernation go in the socket's attachment, not its meters.
 - Determinism: anything both relay and client derive from the plan uses the engine-independent maths (`mineMath.js`).
