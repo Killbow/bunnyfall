@@ -13,8 +13,8 @@ export const MINE_DRILL_RELAY_MIN = 279;
 export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_DRILL_RELAY_MIN; };
 
 // BUNNYFALL (2026-12-03, deep caverns): rock walls (`smash`) and reached halls (`reach`), and the state's `rocks` and
-// `reached`, from world285.
-export const MINE_CAVERN_RELAY_MIN = 285;
+// `reached`, from world285. BUNNYFALL (2026-12-03, cavern shapes): from world286, whose relay builds the hall kit's plan.
+export const MINE_CAVERN_RELAY_MIN = 286;
 export const relaySupportsCaverns = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_CAVERN_RELAY_MIN; };
 export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials: 10, hp: 1000 });
 

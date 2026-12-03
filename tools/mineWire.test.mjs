@@ -13,12 +13,20 @@ test('the wire pins the laws it does not import', () => {
   assert.ok(MINE_WIRE_MAX.s >= MINE_SECTIONS[1] && MINE_WIRE_MAX.c >= MINE_CHAMBERS[1] && MINE_WIRE_MAX.w >= MINE_WALLS[1]);
   assert.equal(MINE_WIRE_MAX.reset, MINE_RESET_MAX);
   assert.equal(MINE_WIRE_MAX.props, MINE_PROPS_MAX);
-  // the relay keeps mines from world278, drills from world279 and caverns (rocks, reached) from world285: today's is
+  // the relay keeps mines from world278, drills from world279 and caverns (rocks, reached, the hall kit) from world286: today's is
   // the caverns'
   assert.equal(RELAY_VERSION, `world${MINE_CAVERN_RELAY_MIN}`);
   assert.ok(MINE_CAVERN_RELAY_MIN > MINE_DRILL_RELAY_MIN && relaySupportsCaverns(RELAY_VERSION) && !relaySupportsCaverns(`world${MINE_DRILL_RELAY_MIN}`));
   assert.ok(MINE_DRILL_RELAY_MIN > MINE_RELAY_MIN && relaySupportsDrill(RELAY_VERSION) && !relaySupportsDrill(`world${MINE_RELAY_MIN}`));
   assert.ok(relaySupportsMine(RELAY_VERSION) && !relaySupportsMine('world277') && !relaySupportsMine(null));
+});
+
+// BUNNYFALL (2026-12-03, cavern shapes): the hall kit changes what a cavern's plan holds (its holes, walls and halls), and
+// the relay builds the same plan, so a page with the kit meets only a relay with it.
+test('cavern shapes: caverns need world286', () => {
+  assert.equal(relaySupportsCaverns('world285'), false);
+  assert.equal(relaySupportsCaverns('world286'), true);
+  assert.equal(RELAY_VERSION, 'world286');
 });
 
 test('a mine room reads back its pixel, with or without its size tag; another room reads as none', () => {

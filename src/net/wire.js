@@ -758,8 +758,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // A parked royal wagon (kind code 3) and a sixth rider travel only to a relay at ROYAL_WAGON_RELAY_MIN.
 // world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
 // (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none. world285: a cavern mine's
-// rock walls and reached halls (MINE_CAVERN_RELAY_MIN, src/net/mine/mineWire.js).
-export const RELAY_VERSION = 'world285';
+// rock walls and reached halls (MINE_CAVERN_RELAY_MIN, src/net/mine/mineWire.js). world286: a cavern's hall kit (hall
+// kinds, holes and wall slots at their floors' heights), which the relay builds the same plan from.
+export const RELAY_VERSION = 'world286';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

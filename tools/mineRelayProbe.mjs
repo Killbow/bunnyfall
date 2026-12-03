@@ -154,17 +154,25 @@ try {
     check(!!(await until(() => B.heard.find((x) => x.k === 'st' && x.st.reached?.includes(0) && (x.ev ?? []).includes('hall:0')))), 'A reaches hall 0, and B hears it reached');
   } else console.log('(this mine has no rock walls: 2d skipped)');
 
-  // 3 and 4. strikes from both, warnings in order, the collapse
+  // 3 and 4. strikes from both, warnings in order, the collapse. BUNNYFALL (2026-12-03, cavern shapes): in a section the
+  // steps above left whole (they drill in section 0 and break rock 0), at its chamber with the fewest weak walls - each
+  // unpropped weak wall makes a strike cost half again, and a chamber that rolled many gives way before the noise has
+  // called three waves.
+  const hit = layout.sections.flatMap((sec, s) => sec.chambers.map((ch, c) => ({ s, c, weak: ch.walls.filter((w) => w.weak).length })))
+    .filter((t) => t.s !== 0 && t.s !== layout.rocks?.[0]?.s).sort((a, b) => a.weak - b.weak || a.s - b.s || a.c - b.c)[0] ?? { s: 0, c: 0, weak: 0 };
+  console.log(`(the collapse is struck at section ${hit.s}, chamber ${hit.c}: ${hit.weak} weak walls)`);
   A.heard.length = 0; B.heard.length = 0;
   const events = (h) => h.filter((x) => x.k === 'st').flatMap((x) => x.ev ?? []);
   for (let i = 0; i < 600 && !events(A.heard).includes('collapse'); i++) {
-    (i % 2 ? B : A).s.sendMine('strike', { s: 0, c: 0 });
+    (i % 2 ? B : A).s.sendMine('strike', { s: hit.s, c: hit.c });
     await sleep(90);   // two players at about 5.5 a second each: under the relay's gate (MINE_HZ)
   }
   await sleep(500);
   const evA = events(A.heard), evB = events(B.heard);
   const order = ['warn:dust', 'warn:creak', 'warn:rumble', 'collapse'];
-  check(order.every((e) => evA.includes(e)) && order.every((e, i) => i === 0 || evA.indexOf(order[i - 1]) < evA.indexOf(e)), `A hears ${evA.filter((e) => !e.startsWith('wave:')).join(', ')}`);
+  // in order as a run within what A hears (the drill left running in section 0 may warn of its own section in between)
+  const inOrder = order.reduce((at, e) => (at < 0 ? -1 : evA.indexOf(e, at) < 0 ? -1 : evA.indexOf(e, at) + 1), 0) > 0;
+  check(inOrder, `A hears ${evA.filter((e) => !e.startsWith('wave:')).join(', ')}`);
   check(order.every((e) => evB.includes(e)), `B hears the same: ${evB.filter((e) => !e.startsWith('wave:')).join(', ')}`);
   const wavesA = evA.filter((e) => e.startsWith('wave:')), wavesB = evB.filter((e) => e.startsWith('wave:'));
   check(wavesA.length >= 3 && wavesA.join() === wavesB.join(), `the noise called the same waves to both: ${wavesA.join(', ')}`);
