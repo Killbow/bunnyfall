@@ -11,6 +11,8 @@ import { landingsOf, strayOf } from '../../travel/wagonWarden.js';
 import { mapPixelOfWire, cellRoomOfWire } from '../../net/wire.js';
 import { TRANSPORT, WAGON_MODE } from '../../travel/horseCartLaw.js';
 import { NAV_CELL } from '../../world/cityNavigation.js';
+import { createRoyalRide } from '../../travel/royalRide.js';
+import { homingLanding } from './homingStar.js';
 
 /**
  * The deps `createRoyalWagonHost` takes, from `w`: the world's values, and getters for those set later or changed.
@@ -94,6 +96,16 @@ export function royalWagonDeps(w) {
  */
 export function wireRoyalWagon(w, worldAddons) {
   const host = createRoyalWagonHost(/** @type {any} */ (royalWagonDeps(w)));
-  worldAddons.register({ exteriorSim: host.roadTick, dispose: host.dispose });
+  // ROYAL RIDE: a guest riding inside a royal asks where it stands while in its room, and its door uses the answer.
+  const ride = createRoyalRide({
+    session: () => w.online ?? null,
+    visit: () => w.modes?.caravanVisit ?? null,
+    say: (s) => w.townTalk.say(s),
+    go: async (door, name) => !!(await w.teleportTo({ pixel: door.pixel, name },
+      { resolveArrival: (/** @type {number[]} */ fallback) => homingLanding(door, fallback, { localOf: (x, z) => w.state.localFromWorld(x, z), collider: w.collider }) })),
+    exit: () => { w.modes?.leaveCaravanVisit?.(); },
+  });
+  w.caravanRooms?.setRideDoor?.(ride.door);
+  worldAddons.register({ exteriorSim: host.roadTick, indoorFrame: ride.tick, dispose: () => { w.caravanRooms?.setRideDoor?.(null); host.dispose?.(); } });
   return host;
 }

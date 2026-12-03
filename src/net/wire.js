@@ -757,8 +757,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // An `ef` frame (Engine Fall) is said only to a relay at ENGINE_RELAY_MIN.
 // A parked royal wagon (kind code 3) and a sixth rider travel only to a relay at ROYAL_WAGON_RELAY_MIN.
 // world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
-// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none.
-export const RELAY_VERSION = 'world284';
+// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none. world285: the royal ride,
+// the `cw` frame (a guest asks where the royal caravan stands) and guests let back into a royal on the road.
+export const RELAY_VERSION = 'world285';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1166,6 +1167,10 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'caravan before hello' };
     const data = validCaravanData(m.data);
     return data ? { t: 'caravan', data } : { error: 'bad caravan' };
+  }
+  if (m.t === 'cw') {
+    if (!hasHello) return { error: 'cw before hello' };
+    return { t: 'cw' };
   }
   if (m.t === 'gate') {
     if (!hasHello) return { error: 'gate before hello' };
@@ -3257,6 +3262,12 @@ export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof
 // ROYAL_RELAY_MIN already names the Royal Tourney's floor (148), so the wagon's floor carries the word wagon.
 export const ROYAL_WAGON_RELAY_MIN = 283;
 export const relaySupportsRoyal = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ROYAL_WAGON_RELAY_MIN; };
+// ROYAL RIDE: a guest in a royal caravan's room asks where it stands (`cw`) only of a relay at this version, at most
+// CARAVAN_WHERE_HZ a second after CARAVAN_WHERE_BURST.
+export const CARAVAN_WHERE_RELAY_MIN = 285;
+export const relaySupportsCaravanWhere = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= CARAVAN_WHERE_RELAY_MIN; };
+export const CARAVAN_WHERE_HZ = 0.5;
+export const CARAVAN_WHERE_BURST = 3;
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);

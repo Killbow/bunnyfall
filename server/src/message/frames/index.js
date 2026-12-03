@@ -12,6 +12,7 @@ import { wildFrame } from './wild.js';
 import { pageFrame } from './page.js';
 import { parkFrame } from './park.js';
 import { caravanFrame } from './caravan.js';
+import { cwFrame } from './cw.js';   // BUNNYFALL (2026-12-03, royal ride)
 import { gateFrame } from './gate.js';
 import { siegeFrame } from './siege.js';
 import { arenaFrame } from './arena.js';
@@ -72,6 +73,7 @@ export const FRAMES = new Map([
   ['page', pageFrame],
   ['park', parkFrame],
   ['caravan', caravanFrame],
+  ['cw', cwFrame],
   ['gate', gateFrame],
   ['siege', siegeFrame],
   ['arena', arenaFrame],

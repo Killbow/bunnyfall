@@ -13,7 +13,7 @@ export const WAGON_KINDS = Object.freeze({
   // Bound to its owner: it is never sold, traded or dropped. `hitch` is its rear pair's: the reference sheet stands
   // their rumps 11 m from the cabin's rear (z 9.2), and a horse's rump is 0.91 m behind where it stands. The leaders
   // stand 5 m further on (wagonModels.js teamLayoutOf), their noses near the sheet's 18.5 m.
-  royal: Object.freeze({ key: 'royal', name: 'Royal Caravan', kg: 2500, value: 100000, floor: 100000, hitch: 10.1, seats: 6, enterable: true, icon: 112493, rank: 3, horses: 4 }),
+  royal: Object.freeze({ key: 'royal', name: 'Royal Caravan', kg: 2500, value: 100000, floor: 100000, hitch: 10.1, seats: 0, enterable: true, icon: 112493, rank: 3, horses: 4 }),
 });
 export const WAGON_KIND_ORDER = Object.freeze(['cart', 'openWagon', 'caravan', 'royal']);
 export const validWagonKind = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(WAGON_KINDS, k) ? k : null);
