@@ -1,7 +1,7 @@
 // @ts-check
 import { gateHash } from '../gateLaw.js';
 import { mineSignatureOre } from './mineRegions.js';
-import { MINE_RICH_ORES, mineOresAt, mineIsRich } from './mineDepthOres.js';
+import { mineOresAt, mineIsRich, mineRichOre } from './mineDepthOres.js';
 import { mineIsCavern } from './mineResets.js';
 import { cavernLayout } from './cavernLayout.js';
 
@@ -17,7 +17,7 @@ export const MINE_WALLS = Object.freeze([6, 10]);
 export const MINE_STEP_M = Object.freeze([18, 30]);
 export const MINE_TURN = 70 * Math.PI / 180;
 
-export { MINE_ORES_BY_DEPTH, MINE_RICH_ORES, mineOresAt, mineIsRich } from './mineDepthOres.js';
+export { MINE_ORES_BY_DEPTH, MINE_RICH_ORES, mineOresAt, mineIsRich, mineRichOre } from './mineDepthOres.js';
 
 const SIGNATURE_FROM = 2;
 const TAU = Math.PI * 2;
@@ -257,7 +257,7 @@ function domeLayout(mineId, reset) {
   const floors = new Map(bores.map((bore) => [bore, boreFloor(bore)]));
 
   const rich = mineIsRich(mineId, reset), signature = mineSignatureOre(mineId);
-  const richOre = MINE_RICH_ORES[gateHash(mineId, reset, 10) % MINE_RICH_ORES.length];
+  const richOre = mineRichOre(mineId, reset);
   /**
    * @param {Cell} c
    * @param {number} i

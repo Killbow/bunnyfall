@@ -11,3 +11,5 @@ export const MINE_RICH_ORES = Object.freeze(['ore:mithril', 'ore:ebony', 'ore:or
 
 export const mineOresAt = (/** @type {number} */ i) => MINE_ORES_BY_DEPTH[Math.min(Math.max(0, i), MINE_ORES_BY_DEPTH.length - 1)];
 export const mineIsRich = (/** @type {number} */ mineId, /** @type {number} */ reset) => gateHash(mineId, reset, 9) % 8 === 0;
+/** A rich mine's own rich ore (its deepest region's holes; Vaskarra's best in a rich mine). */
+export const mineRichOre = (/** @type {number} */ mineId, /** @type {number} */ reset) => MINE_RICH_ORES[gateHash(mineId, reset, 10) % MINE_RICH_ORES.length];

@@ -47,6 +47,9 @@ export const MINE_CLIENT_TEXT = Object.freeze({
   haulClaimed: () => t('mine.haulClaimed', 'That haul is already in your Stores.'),
   haulSlip: (/** @type {string} */ why) => t('mine.haulSlip', 'The haul slip could not be checked ({why}), so its ore was not banked.', { why }),
   haulRefused: (/** @type {string} */ words) => t('mine.haulRefused', 'The haul was not banked. {words}', { words }),
+  // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's hoard, paid at her kill
+  widowHoard: (/** @type {number} */ n, /** @type {string} */ ore, /** @type {number} */ xp) => t('mine.widowHoard', "Vaskarra's hoard: you haul {n} {ore} into your Stores and learn {xp} Mining XP.", { n, ore, xp }),
+  widowMech: () => t('mine.widowMech', 'Under the ore of her core you find a strange mechanism, and keep it.'),
   // BUNNYFALL (2026-12-03, deep caverns): a rock wall broken through
   rockBroke: () => t('mine.rockBroke', 'The rock gives way. The tunnel is open.'),
   refused: (/** @type {string} */ e) => ({
@@ -67,7 +70,7 @@ const WARN_WORDS = Object.freeze({ 'warn:dust': MINE_CLIENT_TEXT.dust, 'warn:cre
 const woodOf = (/** @type {string} */ key) => key.slice('plank:'.length);
 const WOODS = Object.freeze(Object.keys(MINE_WOOD_STRENGTH).sort((a, b) => MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (b)] - MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (a)]));
 
-/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null }} deps */
+/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null }} deps */
 export function createMineClient(deps) {
   const nowMs = deps.nowMs ?? (() => performance.now());
   const L = deps.layout;
@@ -90,14 +93,20 @@ export function createMineClient(deps) {
   // retry never double-pays.
   const TRANSIENT = new Set(['offline', 'server', 'busy', 'maintenance', 'no-gate-key', 'seq', 'lease']);
   async function haul(/** @type {string} */ r) {
+    // BUNNYFALL (2026-12-03, cavern boss): a receipt of Vaskarra's (b1.) is paid at her route, said as her hoard
+    const widow = r.startsWith('b1.'), claim = widow ? deps.claimWidow : deps.claim;
     try {
-      let a = await deps.claim?.(r);
+      let a = await claim?.(r);
       for (let i = 0; i < HAUL_RETRY_MS.length && a && !a.ok && TRANSIENT.has(String(a.error)); i++) {
         await new Promise((go) => setTimeout(go, HAUL_RETRY_MS[i]));
-        a = await deps.claim?.(r);
+        a = await claim?.(r);
       }
       const paid = a?.data?.paid ?? 0;
-      if (a?.ok && paid > 0) { deps.say(MINE_CLIENT_TEXT.hauled(paid, oreName(a.data.ore))); deps.sound?.('haul'); }
+      if (a?.ok && paid > 0 && widow) {
+        deps.say(MINE_CLIENT_TEXT.widowHoard(paid, oreName(a.data.ore), Number(a.data.xp ?? 0)));
+        if (a.data.mech > 0) deps.say(MINE_CLIENT_TEXT.widowMech());
+        deps.sound?.('haul');
+      } else if (a?.ok && paid > 0) { deps.say(MINE_CLIENT_TEXT.hauled(paid, oreName(a.data.ore))); deps.sound?.('haul'); }
       else if (a?.ok) deps.say(MINE_CLIENT_TEXT.haulClaimed());
       else if (!a) deps.say(MINE_CLIENT_TEXT.haulFailed());
       else if (a.error === 'receipt') deps.say(MINE_CLIENT_TEXT.haulSlip(String(a.why ?? 'unknown')));

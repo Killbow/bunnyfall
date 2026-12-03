@@ -8,7 +8,7 @@
 // account service draw its rolls in the same order. The rock's shape is the page's alone (src/world/mine/cavernField.js).
 import { gateHash } from '../gateLaw.js';
 import { mineSignatureOre } from './mineRegions.js';
-import { MINE_RICH_ORES, mineOresAt, mineIsRich } from './mineDepthOres.js';
+import { mineOresAt, mineIsRich, mineRichOre } from './mineDepthOres.js';
 import { mSin, mCos, mAtan2, mAcos, mHyp } from './mineMath.js';
 
 export const CAVERN_REGIONS = Object.freeze([4, 6]);
@@ -692,7 +692,7 @@ export function cavernLayout(mineId, reset) {
   }
 
   const rich = mineIsRich(mineId, reset), signature = mineSignatureOre(mineId);
-  const richOre = MINE_RICH_ORES[gateHash(mineId, reset, 10) % MINE_RICH_ORES.length];
+  const richOre = mineRichOre(mineId, reset);
   const at = (/** @type {Area} */ c, /** @type {number} */ ang, /** @type {number} */ f, /** @type {number} */ y) => [c.x + mCos(ang) * c.rx * f, y, c.z + mSin(ang) * c.rz * f];
   const halfOf = (/** @type {Area} */ c, /** @type {number} */ ang, /** @type {number} */ r) => mAtan2(r + 2, rim(c.rx, c.rz, mCos(ang), mSin(ang)));
 

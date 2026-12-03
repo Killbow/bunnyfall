@@ -165,3 +165,19 @@ test('a smash sends its word; a broken rock says a line and sounds once', () => 
   client.heard({ k: 'no', e: 'broken' });
   assert.equal(log.said.length, said);
 });
+
+// BUNNYFALL (2026-12-03, cavern boss): Vaskarra's receipts (b1.) go to her route; a haul's to the haul's.
+test('the page claims a b1 receipt at the widow route and a haul at the haul route', async () => {
+  const claimed = /** @type {string[]} */ ([]), said = /** @type {string[]} */ ([]);
+  const client = createMineClient({
+    layout: L, say: (x) => said.push(x), send: () => true, planks: () => 0, spend: async () => true, shake: () => {}, fade: () => {}, closeWindows: () => {}, leave: () => {},
+    claim: async (r) => { claimed.push(`haul ${r}`); return { ok: true, data: { paid: 3, ore: 'metal:iron' } }; },
+    claimWidow: async (r) => { claimed.push(`widow ${r}`); return { ok: true, data: { paid: 12, ore: 'metal:silver', xp: 300, mech: 1 } }; },
+  });
+  client.heard({ k: 'rc', r: 'b1.abc.def' });
+  client.heard({ k: 'rc', r: 'm1.abc.def' });
+  await new Promise((go) => setTimeout(go, 0));
+  assert.deepEqual(claimed, ['widow b1.abc.def', 'haul m1.abc.def']);
+  assert.ok(said.some((x) => x.includes('12') && x.includes('Vaskarra')), said.join(' | '));
+  assert.ok(said.some((x) => /mechanism/i.test(x)), said.join(' | '));
+});
