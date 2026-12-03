@@ -6,7 +6,7 @@ import {
 } from '../characters/chargenSession.js';
 import { takeHallBorn } from '../characters/hallBorn.js';   // BUNNYFALL: the character Nyx's hall made
 import { applyTestCharacter, seedTestLoot, seedTestMount } from '../characters/testRoom.js';
-import { artRaceOf } from '../characters/races.js';
+import { dollRaceOf } from '../characters/raceDolls.js';
 import { autoBuildArms, buildArmsFor } from '../combat/weaponRig.js';
 import { enumerateSaves } from '../saves/saveSlots.js';
 import { exitToTitleMenu, fetchBytes } from '../scenes/shared.js';
@@ -34,7 +34,7 @@ export function createTestPresetWorld(shared) {
       shared.spellsByIndex = sbi;
       const { added } = await applyTestCharacter(playerEntity, preset, { fetchBytes, spellsByIndex: sbi });
       preloadPaperDollArt({ renderer, fetchBytes, palette, getTexture },
-        { race: artRaceOf(playerEntity), gender: playerEntity.gender, faceIndex: playerEntity.faceIndex });
+        { race: dollRaceOf(playerEntity), gender: playerEntity.gender, faceIndex: playerEntity.faceIndex });
       surfacePlayer();
       questInitAtGameStart();
       console.log(`[testroom] ${preset.label}: ${added} armory items in the pack`);
@@ -54,7 +54,7 @@ export function createTestPresetWorld(shared) {
       if (!r) { legacyBirthFailed('no birth waits for this address'); return; }
       finishChargen(playerEntity, r, sbi);
       if (sharedClockOn()) playerEntity.lastSkillCheckTime = Math.floor(ownMinutes());
-      preloadPaperDollArt({ renderer, fetchBytes, palette, getTexture }, { race: artRaceOf(r), gender: r.gender, faceIndex: r.faceIndex });
+      preloadPaperDollArt({ renderer, fetchBytes, palette, getTexture }, { race: dollRaceOf(r), gender: r.gender, faceIndex: r.faceIndex });
       surfacePlayer();
       questInitAtGameStart();
       autoBuildArms(playerEntity);
@@ -67,7 +67,7 @@ export function createTestPresetWorld(shared) {
     loadSpellIndex(fetchBytes).then((sbi) => { shared.spellsByIndex = sbi; return applyHeadlessChargen(playerEntity, Number(params.get('class')), { fetchBytes, spellsByIndex: sbi }); })
       .then(() => {
         preloadPaperDollArt({ renderer, fetchBytes, palette, getTexture },
-          { race: artRaceOf(playerEntity), gender: playerEntity.gender, faceIndex: playerEntity.faceIndex });
+          { race: dollRaceOf(playerEntity), gender: playerEntity.gender, faceIndex: playerEntity.faceIndex });
         surfacePlayer();
         questInitAtGameStart();
         shared.legacyHost?.onCharacterMade();
@@ -85,7 +85,7 @@ export function createTestPresetWorld(shared) {
       // Online, the skill check stamp follows the shared world clock, or the six-hour gate is open at birth.
       if (sharedClockOn()) playerEntity.lastSkillCheckTime = Math.floor(ownMinutes());
       preloadPaperDollArt({ renderer, fetchBytes, palette, getTexture },
-        { race: artRaceOf(r), gender: r.gender, faceIndex: r.faceIndex });
+        { race: dollRaceOf(r), gender: r.gender, faceIndex: r.faceIndex });
       surfacePlayer();
       questInitAtGameStart();
       autoBuildArms(playerEntity);
