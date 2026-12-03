@@ -1,5 +1,6 @@
 // @ts-check
 import { EQUIP_SLOTS } from '../characters/equip.js';
+import { backPieceShade, smoothEdges } from './dollBackPieces.js';
 
 export const DOLL_BACK_DARK = 0.62;
 export const DOLL_BACK_TOP_LIGHT = 0.16;
@@ -13,6 +14,12 @@ export const DOLL_BACK_HAND_REACH = 16;
 export const DOLL_BACK_HAND_WIDTH = 14;
 export const DOLL_BACK_SKIN_NEAR = 0.12;
 export const DOLL_BACK_WELD_CLOTH = 0.1;
+// With a grey back piece: how much of the procedural depth shading stays, and how strongly the piece's own shading shows.
+export const DOLL_BACK_PIECE_DEPTH = 0.35;
+export const DOLL_BACK_PIECE_GRAIN = 0.9;
+// Rows either side averaged into a layer's edges before a piece is fitted, so a sleeve or a hand jutting out on one
+// row doesn't bend the piece's folds.
+export const DOLL_BACK_EDGE_SMOOTH = 10;
 const LAID = 254;
 
 export function dollPieceKind(/** @type {number} */ slot) {
@@ -31,15 +38,24 @@ export function createDollTracker(out, w, h) {
   const beneath = new Int16Array(w * h).fill(-1);
   /** @type {string[]} */
   const kinds = [];
+  /** @type {(string | null)[]} */
+  const pieces = [];
+  // Each layer's own outline (the pixels its blit wrote, covered later or not): left and right edge on every row.
+  /** @type {Int16Array[]} */
+  const spans = [];
   // Between layers a written pixel's alpha is LAID, since a blit writes 255 and 255 then means not written.
   const settle = () => { for (let i = 3; i < out.length; i += 4) if (out[i] === 255) out[i] = LAID; };
   settle();
   return {
-    owner, beneath, kinds, w, h,
-    mark(/** @type {string} */ kind) {
+    owner, beneath, kinds, pieces, spans, w, h,
+    mark(/** @type {string} */ kind, /** @type {string | null} */ piece = null) {
       const k = kinds.length;
       kinds.push(kind);
+      pieces.push(piece);
+      const span = new Int16Array(h * 2).fill(-1);
+      spans.push(span);
       for (let p = 0, i = 3; p < owner.length; p++, i += 4) {
+        if (out[i] === 255) { const y = (p / w) | 0, x = p - y * w; if (span[y * 2] < 0) span[y * 2] = x; span[y * 2 + 1] = x; }
         // A layer is the pixels its blit wrote, not those whose color changed, or armor over skin speckles.
         if (out[i] === 255) { if (kind === 'weapon' && owner[p] >= 0 && kinds[owner[p]] !== 'weapon') beneath[p] = owner[p]; owner[p] = k; }
         else if (out[i] === 0) owner[p] = -1;
@@ -53,9 +69,10 @@ export function createDollTracker(out, w, h) {
 /**
  * @param {Uint8Array} out
  * @param {ReturnType<typeof createDollTracker>} track
+ * @param {Map<string, import('./dollBackPieces.js').BackPiece>} [art]  grey back pieces by key (see dollBackPieces.js)
  */
-export function dollBackPixels(out, track) {
-  const { owner, kinds, w, h } = track;
+export function dollBackPixels(out, track, art = new Map()) {
+  const { owner, kinds, pieces, spans, w, h } = track;
   const n = kinds.length;
   const skin = (/** @type {number} */ k) => kinds[k] === 'body' || kinds[k] === 'weld' || kinds[k] === 'head';
   const at = (/** @type {number} */ x, /** @type {number} */ y) => (x < 0 || y < 0 || x >= w || y >= h || !out[(y * w + x) * 4 + 3] ? -2 : owner[y * w + x]);
@@ -218,6 +235,41 @@ export function dollBackPixels(out, track) {
     }
     return d;
   };
+  // A grey piece is fitted to its layer's own outline: rows top to bottom, and on each row its left to right edge,
+  // read mirrored, since the back is the front seen from behind.
+  // The outline is the layer's own pixels joined with every pixel painted as it (a cloak's lining, a helm's cover of
+  // the head), so no painted row is left without an edge to fit to.
+  const fit = spans.map((s) => Int16Array.from(s));
+  for (let p = 0; p < from.length; p++) {
+    const k = from[p];
+    if (k < 0 || !shown(p)) continue;
+    const y = (p / w) | 0, x = p - y * w, f = fit[k];
+    if (f[y * 2] < 0 || x < f[y * 2]) f[y * 2] = x;
+    if (x > f[y * 2 + 1]) f[y * 2 + 1] = x;
+  }
+  for (const f of fit) smoothEdges(f, h, DOLL_BACK_EDGE_SMOOTH);
+  const rowTop = new Int32Array(n).fill(-1), rowBottom = new Int32Array(n).fill(-1);
+  for (let k = 0; k < n; k++) {
+    const s = fit[k];
+    for (let y = 0; y < h; y++) if (s[y * 2] >= 0) { if (rowTop[k] < 0) rowTop[k] = y; rowBottom[k] = y; }
+  }
+  const pieceShade = (/** @type {import('./dollBackPieces.js').BackPiece} */ pc, /** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y) => {
+    const s = fit[k];
+    const t = rowTop[k], b = rowBottom[k];
+    let l = s[y * 2], r = s[y * 2 + 1];
+    if (l < 0) { l = x; r = x; }
+    if (pc.split) {
+      // A pair drawn as one layer (both gloves): each run of the layer on the row gets the whole piece.
+      l = x; r = x;
+      while (l > 0 && from[y * w + l - 1] === k) l--;
+      while (r < w - 1 && from[y * w + r + 1] === k) r++;
+    }
+    const u = r > l ? (r - x) / (r - l) : 0.5;
+    const v = b > t ? (y - t) / (b - t) : 0.5;
+    const reach = Math.max(0, Math.round((pc.bottom - pc.top) / Math.max(1, b - t) / 2));
+    const g = backPieceShade(pc, u, v, reach);
+    return Math.min(1.8, Math.max(0.25, 1 + DOLL_BACK_PIECE_GRAIN * (g - 1)));
+  };
   const inFigure = inside((p, q) => shown(q));
   const inPiece = inside((p, q) => shown(q) && from[q] === from[p]);
   const ease = (/** @type {number} */ t) => { const u = Math.min(1, Math.max(0, t)); return 1 - (1 - u) * (1 - u); };
@@ -233,6 +285,8 @@ export function dollBackPixels(out, track) {
       const above = bottom[k] > top[k] ? (y - top[k]) / (bottom[k] - top[k]) : 0.5;
       let light = DOLL_BACK_DARK + (1 - DOLL_BACK_DARK) * (0.55 * body + 0.45 * piece);
       light *= 1 + DOLL_BACK_TOP_LIGHT * (0.5 - above);
+      const pc = pieces[k] ? art.get(/** @type {string} */ (pieces[k])) : undefined;
+      if (pc) light = (1 - DOLL_BACK_PIECE_DEPTH + DOLL_BACK_PIECE_DEPTH * light) * pieceShade(pc, k, x, y);
       if (inFigure[q] <= 3) light *= DOLL_BACK_OUTLINE;
       else if ((y > 0 && from[q - w] !== k) || (x > 0 && from[q - 1] !== k)) light *= DOLL_BACK_SEAM;
       back[o] = Math.min(255, avg[k * 4] * light); back[o + 1] = Math.min(255, avg[k * 4 + 1] * light); back[o + 2] = Math.min(255, avg[k * 4 + 2] * light);

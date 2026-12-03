@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-03
 
+- Changed: Characters seen from behind (other players, and your own body in third person) now show real painted backs: hair, the back of a cloak, a plate backplate, chainmail, robes and boots, in the colours of what they wear, instead of flat shaded shapes.
 - Added: Red Lantern pieces: a jade iron lantern glowing red through its glass (a tall one and a table one), melted pillar candles, a candle shelf, a bed heaped with white linen you can sleep in, and a pink potion flask. Search "red lantern" to find them all.
 - Added: Twenty-four more pieces to build with: a tall bookshelf, a kitchen dresser of blue and white plates, a bread and cheese board, a wine rack, a washstand, a dining bench, a long trestle table, a side table with an oil lamp, a lantern on a crook, an iron chandelier, a tree of life hanging, a standing mirror, a weapon rack, an armor stand, a banded treasure chest you can store things in, an orange tree, a vase of flowers, a copper bathtub, a household shrine, a globe, a dress form with a gown, grain sacks, a bearskin rug and a painted folding screen.
 
