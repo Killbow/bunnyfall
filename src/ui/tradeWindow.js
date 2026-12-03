@@ -34,6 +34,12 @@ export const pointsText = (n) => (n === 1 ? t('trade.regions.costOne', '1 point'
 /** Why a crate sold where it was bought pays no more than it cost. */
 export const localSaleText = () => t('trade.sell.local', 'Sold too close to where it was bought: no profit');
 
+/** A trading level reached, and the tier of goods it opened if any. @param {number} level @param {number|null} tier */
+export const levelUpText = (level, tier) => {
+  const up = t('trade.levelUp', 'Trading level {n}!', { n: level });
+  return tier ? `${up} ${t('trade.tierOpen', 'Tier {n} goods are now for sale.', { n: tier })}` : up;
+};
+
 const TRADE_CSS = `
 #trade-desk .broker-body { display: block !important; overflow-y: auto !important; overflow-x: hidden !important; max-height: 64vh; padding: 0 16px 16px; }
 #trade-desk .trade-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px 0; border-bottom: 2px solid rgba(5,6,8,0.6); }
@@ -50,6 +56,11 @@ const TRADE_CSS = `
 #trade-desk .broker-price { white-space: nowrap; }
 #trade-desk .broker-buy { min-width: 100px; }
 #trade-desk .trade-locked { opacity: 0.55; }
+#trade-desk .trade-rank { display: flex; flex-direction: column; gap: 4px; min-width: 150px; margin-right: 12px; align-self: center; }
+#trade-desk .trade-rank-name { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+#trade-desk .trade-rank-track { height: 6px; border-radius: 3px; background: rgba(5,6,8,0.55); overflow: hidden; }
+#trade-desk .trade-rank-fill { height: 100%; width: 0; background: var(--brass-hi); transition: width 0.4s ease; }
+#trade-desk .trade-levelup { margin: 4px 0 0; color: var(--brass-hi); font-weight: bold; letter-spacing: 0.04em; }
 `;
 
 const TABS = /** @type {const} */ (['buy', 'sell', 'rumors', 'regions']);
@@ -75,7 +86,7 @@ const badAmount = () => t('trade.amount.bad', 'Type a whole number of 1 or more.
  *   title: string, sub: string,
  *   view: () => TradeViewModel, purse: () => number,
  *   buy: (goodId: string, n: number) => ({ ok: true, bought: number, cost: number } | { ok: false, reason: string }),
- *   sell: (item: any, n: number) => ({ ok: true, sold: number, gold: number } | { ok: false, reason: string }),
+ *   sell: (item: any, n: number) => ({ ok: true, sold: number, gold: number, xp?: number, levelUp?: number|null, unlocked?: number|null } | { ok: false, reason: string }),
  *   invest: (region: number) => ({ ok: boolean, reason?: string }),
  *   withdraw: (region: number) => ({ ok: boolean }),
  *   onClose?: (() => void) | null,
@@ -89,7 +100,7 @@ export function createTradeWindow(deps) {
   /** @type {TradeTab} */
   let tab = 'buy';
   const qty = { text: '' };
-  /** @type {{ ok: boolean, text: string } | null} */
+  /** @type {{ ok: boolean, text: string, up?: string } | null} */
   let note = null;
 
   const host = el('div');
@@ -105,11 +116,21 @@ export function createTradeWindow(deps) {
   const title = el('div', 'broker-title');
   const noteLine = el('p', 'broker-note');
   noteLine.setAttribute('aria-live', 'polite');
-  title.append(el('h2', null, deps.title), el('p', 'broker-sub', deps.sub), noteLine);
+  // BUNNYFALL (2026-12-03, the owner: "I want the level up message"): a level reached by a sale, said under the note.
+  const upLine = el('p', 'trade-levelup');
+  upLine.setAttribute('aria-live', 'polite');
+  title.append(el('h2', null, deps.title), el('p', 'broker-sub', deps.sub), noteLine, upLine);
+  // BUNNYFALL (2026-12-03, the owner: "Where do i see thr current level", "Yes add it"): the trading level and its xp bar.
+  const rank = el('div', 'trade-rank');
+  const rankName = el('span', 'trade-rank-name');
+  const rankTrack = el('div', 'trade-rank-track');
+  const rankFill = el('div', 'trade-rank-fill');
+  rankTrack.append(rankFill);
+  rank.append(rankName, rankTrack);
   const purse = el('span', 'broker-purse');
   const closeBtn = el('button', 'act broker-close', t('trade.close', 'Close'));
   closeBtn.setAttribute('type', 'button');
-  head.append(title, purse, closeBtn);
+  head.append(title, rank, purse, closeBtn);
   const tabs = el('nav', 'trade-tabs');
   tabs.setAttribute('role', 'tablist');
   /** @type {Record<string, HTMLElement>} */
@@ -201,8 +222,11 @@ export function createTradeWindow(deps) {
         const n = amountOf(qty.text, r.n, r.n);
         if (n === null) { say(false, badAmount()); return; }
         const res = deps.sell(r.item, n);
-        if (res.ok) say(true, t('trade.sold', 'Sold {n} {units} of {name} for {gold} gold.', { n: res.sold, units: unitsOf(r, res.sold), name: r.name, gold: res.gold }));
-        else say(false, refusalText('reason' in res ? res.reason : null));
+        if (!res.ok) { say(false, refusalText('reason' in res ? res.reason : null)); return; }
+        const sold = t('trade.sold', 'Sold {n} {units} of {name} for {gold} gold.', { n: res.sold, units: unitsOf(r, res.sold), name: r.name, gold: res.gold });
+        const xp = res.xp ? ` ${t('trade.xpGain', '(+{n} trade XP)', { n: res.xp })}` : '';
+        note = { ok: true, text: sold + xp, up: res.levelUp ? levelUpText(res.levelUp, res.unlocked ?? null) : undefined };
+        render();
       };
       list.append(row(t('trade.sell.name', '{n} × {name}', { n: r.n, name: r.name }), priceWhy(r), t('trade.each', '{n} gold each', { n: r.each }), t('trade.sell', 'Sell'), act, !!v.notes.sell));
     }
@@ -243,9 +267,18 @@ export function createTradeWindow(deps) {
     body.append(list);
   }
 
+  /** @param {TradeViewModel['rank']} r */
+  function drawRank(r) {
+    const top = r.to === null;
+    rankName.textContent = top ? t('trade.levelMax', 'Trading level {n} (max)', { n: r.level }) : t('trade.level', 'Trading level {n}', { n: r.level });
+    const share = top ? 1 : Math.max(0, Math.min(1, (r.xp - r.from) / Math.max(1, /** @type {number} */ (r.to) - r.from)));
+    rankFill.style.width = `${Math.round(share * 100)}%`;
+    rank.title = top ? rankName.textContent : t('trade.xpToNext', '{have} / {need} XP to level {n}', { have: r.xp - r.from, need: /** @type {number} */ (r.to) - r.from, n: r.level + 1 });
+  }
+
   /** What the open tab depends on that can change while the window stays open (the wagon coming in reach). */
   let drawn = '';
-  const stateKey = (/** @type {TradeViewModel} */ v) => `${v.notes.buy}|${v.notes.sell}|${deps.purse()}`;
+  const stateKey = (/** @type {TradeViewModel} */ v) => `${v.notes.buy}|${v.notes.sell}|${deps.purse()}|${v.rank.level}|${v.rank.xp}`;
   /** @param {TradeViewModel} [given] */
   function render(given) {
     if (fired) return;
@@ -254,9 +287,12 @@ export function createTradeWindow(deps) {
     noteLine.className = `broker-note${note?.ok ? ' ok' : ''}`;
     if (!note?.text) noteLine.setAttribute('hidden', ''); else noteLine.removeAttribute('hidden');
     for (const k of TABS) { tabOf[k].classList.toggle('on', k === tab); tabOf[k].setAttribute('aria-selected', String(k === tab)); }
+    upLine.textContent = note?.up ?? '';
+    if (!note?.up) upLine.setAttribute('hidden', ''); else upLine.removeAttribute('hidden');
     for (const c of [...body.children]) c.remove();
     const v = given ?? deps.view();
     drawn = stateKey(v);
+    drawRank(v.rank);
     if (tab === 'buy') drawBuy(v);
     else if (tab === 'sell') drawSell(v);
     else if (tab === 'rumors') drawRumors(v);
