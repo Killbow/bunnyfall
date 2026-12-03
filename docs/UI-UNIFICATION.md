@@ -135,6 +135,10 @@ checks only.
 | In-game staff dock, writing-desk dialogs | Tokens | Not seen |
 | Bank, housing, dialogue, guild halls, spell and item makers | One implementation, tokens | Not seen one by one in this pass |
 | Canvas-only windows (bard, court, prison, travel pop-ups, video) | Unchanged; read the theme through `activeUiPack()` | Not seen |
+| Merchant's Counter haggle window (`ui/counterWindow.js`) | Kit window through `ui/counterShell.js`; tokens, layout written on the pieces | Harness (`tools/counterUiProbe.mjs`), four themes, 1100 and 390 px |
+| Merchants' League clerk (`ui/counterClerkWindow.js`) | Kit window through `ui/counterShell.js`; kit rows and buttons | Harness, four themes, 1100 and 390 px |
+| Decorator's League pieces tab | The decorator's own sheet, laid out as the Honor Shop tab | Harness, four themes, 1100 and 390 px |
+| Counter rows elsewhere (the trader's shop choice, the League hall's C, the sale and transfer warnings) | The game's own choice window (`ChoiceWindow`) | Through the probe's rows only |
 
 Screenshots are in `docs/ui-unification/shots/` (`before-*` are the baseline).
 

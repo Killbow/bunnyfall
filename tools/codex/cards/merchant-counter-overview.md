@@ -13,6 +13,7 @@ files:
   - src/trade/counter/counterCustomers.js
   - src/trade/counter/counterRoom.js
   - src/ui/counterWindow.js
+  - src/ui/counterShell.js
   - src/mods/contentOff.js
 routes:
   - /v1/counter/shift
@@ -34,6 +35,7 @@ traps:
   - "A shift shows only at its own trader: the view carries the public `vendor`; `counterHost.read()` is called only on entering the owned home."
   - "Switched off (`counterRuns()`) or offline, `counterRoom` reads no shelf and sends nothing; `read` with no `counter_shifts` row answers before fetching the save."
   - "Esc (or Tab) only dismisses the haggle window; only the Close-the-shop button sends `op: 'close'`. A lost ask is retried at its own % (`retryPct`)."
+  - "The haggle and League clerk windows are kit windows (`ui/counterShell.js` over `openWindow`): no sheet and no theme branch; tokens paint them and `tools/counterUiProbe.mjs` holds their place in all four themes."
 dfu: []
 tags:
   - counter
