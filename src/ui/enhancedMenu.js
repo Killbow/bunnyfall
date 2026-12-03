@@ -10,6 +10,7 @@ import { entryTarget, targetWords, WHERE_TEXT } from './questLens.js';
 import { questTracker, followOn, trackButton } from './questTracker.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { drawTutorialsPane, releaseTutorialsPane } from './tutorialsPane.js';
+import { noteFirstUse } from './tutorials.js';
 import { drawRoleplayPane } from './rp/roleplayPane.js';   // BUNNYFALL RP tab
 import { drawShotsPane, releaseShotsPane } from './shotsPane.js';
 import { COMBAT_PREVIEW_PRESET } from '../combat/abilities/progress.js';
@@ -2153,7 +2154,7 @@ function portRowsInterface({ pause = false } = {}) {
 }
 
 function spireAccessRows() {
-  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note', 'Nothing on the HUD pulses, flies, or rises. Your system’s reduced-motion setting does the same.'));
+  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking. Your system’s reduced-motion setting does the same.'));
   const palette = choiceRow('dangerPalette', t('menu.spire.palette.name', 'Danger colors'), t('menu.spire.palette.note', 'Colors used for incoming attack outlines, safe ground, and hazards.'),
     EG_DANGER_PALETTE_KEYS.map((k) => [k, EG_DANGER_PALETTES[k].name]));
   const fill = choiceRow('telegraphFill', t('menu.spire.fill.name', 'Danger fill'), t('menu.spire.fill.note', 'How strongly incoming attack areas are filled in. The outline always stays visible.'),
@@ -3115,7 +3116,7 @@ function themePanel(p) {
   card.setAttribute('aria-label', p.title);
   card.append(el('h2', 'look-title', p.title));
   card.append(el('p', 'look-blurb', t('menu.theme.lead', 'One interface, four looks. Pick one and every window wears it at once: nothing reloads and nothing you have open is lost.')));
-  card.append(themePicker({ onPick: () => { render(); toast(t('menu.theme.now', 'Now wearing {name}.', { name: activeTheme().name }), { kind: 'ok' }); } }));
+  card.append(themePicker({ onPick: () => { render(); toast(t('menu.theme.now', 'Now wearing {name}.', { name: activeTheme().name }), { kind: 'ok' }); noteFirstUse('interface'); } }));
   if (cur) {
     const custom = el('div', 'theme-custom');
     custom.append(el('h3', 'look-title', t('menu.theme.custom', '{name}: make it yours', { name: cur.name })));

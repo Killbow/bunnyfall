@@ -6,12 +6,7 @@ import { UI } from './roles.js';
 import { openLayer } from './layerStack.js';
 import { play, mountMotion } from './motion.js';
 import { mountKitStyle } from './kitCss.js';
-
-// The kit's few words of its own go through the game's translator when one is given (setKitWords); the staff page
-// and the tests run without it.
-let _words = null;
-export function setKitWords(fn) { _words = typeof fn === 'function' ? fn : null; }
-const t = (key, words) => (_words ? _words(key, words) : words);
+import { t } from '../textManager.js';
 
 // A small element builder: h('button', { class: 'ui-btn', onclick }, 'Words', child).
 export function h(tag, props = null, ...kids) {
@@ -42,15 +37,10 @@ function add(n, kids) {
 export function mountKit(doc = globalThis.document) { mountKitStyle(doc); mountMotion(doc); }
 
 // ── Buttons ──────────────────────────────────────────────────────────────────────────────────────────────────────
-/**
- * @param {object} o
- * @param {string} o.label
- * @param {'primary' | 'danger' | 'quiet' | null} [o.kind]  One primary a window; danger for a press that costs.
- * @param {(e: Event, btn: HTMLButtonElement) => (void | Promise<any>)} [o.onPress]  A returned promise holds the
- *   button busy until it settles, so one press sends one request.
- * @param {string} [o.hint]   A key or pad hint shown before the label.
- * @param {string} [o.title]  Why it does what it does, or why it cannot be pressed.
- */
+// A button. One primary a window; danger for a press that costs. A promise returned by onPress holds the button
+// busy until it settles, so one press sends one request. `hint` is a key or pad hint shown before the label;
+// `title` says why it does what it does, or why it cannot be pressed.
+/** @param {{ label: string, kind?: 'primary' | 'danger' | 'quiet' | null, onPress?: (e: Event, btn: HTMLButtonElement) => (void | Promise<any>), hint?: string | null, title?: string | null, disabled?: boolean, doc?: Document | null, className?: string }} o */
 export function uiButton({ label, kind = null, onPress = null, hint = null, title = null, disabled = false, doc = null, className = '' } = {}) {
   const d = doc ?? globalThis.document;
   const btn = h('button', { doc: d, type: 'button', class: [UI.btn, kind ? `ui-btn--${kind}` : '', className], title, disabled },
@@ -248,16 +238,10 @@ export function uiRow({ label, note = null, value = null, onPress = null, select
   return n;
 }
 
+// A list that can be searched, sorted and filtered, and that says so when it is empty. Giving `text` (what a
+// search reads of an item) shows the search field; `empty` is said when there is nothing at all.
 /**
- * A list that can be searched, sorted and filtered, and that says so when it is empty.
- * @param {object} o
- * @param {any[]} o.items
- * @param {(item: any) => HTMLElement} o.render
- * @param {(item: any) => string} [o.text]    What a search reads of an item. Giving it shows the search field.
- * @param {{ id: string, label: string, by: (a: any, b: any) => number }[]} [o.sorts]
- * @param {{ id: string, label: string, test: (item: any) => boolean }[]} [o.filters]
- * @param {string} [o.empty]      Said when there is nothing at all.
- * @param {string} [o.emptyHint]
+ * @param {{ items?: any[], render: (item: any) => HTMLElement, text?: ((item: any) => string) | null, sorts?: { id: string, label: string, by: (a: any, b: any) => number }[] | null, filters?: { id: string, label: string, test: (item: any) => boolean }[] | null, empty?: string | null, emptyHint?: string | null, placeholder?: string | null, doc?: Document | null }} o
  * @returns {{ node: HTMLElement, list: HTMLElement, set: (items: any[]) => void, refresh: () => void, shown: () => any[] }}
  */
 export function uiList({ items = [], render, text = null, sorts = null, filters = null, empty = null, emptyHint = null, placeholder = null, doc = null } = {}) {

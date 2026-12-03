@@ -1,6 +1,7 @@
 {
   "counts": ["literalColours","styleSites","legacyNames","rawZIndex","roundCorners"],
   "total": [4174,155,1109,286,409],
+  "frameSelectors": 465,
   "files": {
     "src/guilds/societyDesk.js": [19,0,0,1,3],
     "src/render/partyPingLabels.js": [1,0,0,0,0],

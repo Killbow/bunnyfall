@@ -10,7 +10,8 @@
 //   - no sheet still writes a tone tools/uiTokenize.mjs can move onto a token;
 //   - every var(--ui-*) names something that exists; every kit role is in the frame's role table.
 // Counts, which may fall and may not rise (tools/uiCheck.baseline.json): literal colours in the old sheets, style
-// elements made by hand, the pre-token colour names, z-index written as a number, and rounded corners.
+// elements made by hand, the pre-token colour names, z-index written as a number, rounded corners, and the
+// selectors listed by hand in the frame's role table.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -124,11 +125,15 @@ for (const { f, text } of SRC) {
   if (row.some(Boolean)) now[f] = row;
 }
 const names = Object.keys(COUNTS);
+// The frame's hand-kept selector lists (ui/enhancedFrame.js FRAME_ROLES): a new window wears a ui- role class
+// instead of being added there.
+const kitSels = new Set(Object.values(KIT_ROLES).flat());
+const frameSelectors = Object.values(FRAME_ROLES).flat().filter((sel) => !kitSels.has(sel)).length;
 const total = (table) => names.map((_, i) => Object.values(table).reduce((a, r) => a + (r[i] ?? 0), 0));
 
 if (UPDATE) {
   const lines = Object.keys(now).sort().map((f) => `    ${JSON.stringify(f)}: ${JSON.stringify(now[f])}`);
-  fs.writeFileSync(BASELINE, `{\n  "counts": ${JSON.stringify(names)},\n  "total": ${JSON.stringify(total(now))},\n  "files": {\n${lines.join(',\n')}\n  }\n}\n`);
+  fs.writeFileSync(BASELINE, `{\n  "counts": ${JSON.stringify(names)},\n  "total": ${JSON.stringify(total(now))},\n  "frameSelectors": ${frameSelectors},\n  "files": {\n${lines.join(',\n')}\n  }\n}\n`);
   console.log(`uiCheck: baseline written (${names.map((n, i) => `${n} ${total(now)[i]}`).join(', ')})`);
 }
 const base = fs.existsSync(BASELINE) ? JSON.parse(read(BASELINE)) : null;
@@ -136,6 +141,10 @@ rule(!!base, 'tools/uiCheck.baseline.json is missing; run node tools/uiCheck.mjs
 
 const risen = [], fallen = [];
 if (base) {
+  const was = base.frameSelectors ?? 0;
+  if (frameSelectors > was) risen.push(`selectors listed by hand in FRAME_ROLES: ${was} -> ${frameSelectors}
+    give the new piece a ui- role class (src/ui/kit/roles.js) instead`);
+  else if (frameSelectors < was) fallen.push(`selectors listed by hand in FRAME_ROLES: ${was} -> ${frameSelectors}`);
   const sum = total(now);
   names.forEach((name, i) => {
     const at = base.counts.indexOf(name);
@@ -152,4 +161,4 @@ if (broken.length) console.log(`uiCheck: ${broken.length} rule(s) broken:\n  ${b
 if (risen.length) console.log(`uiCheck: a count has risen (use a token, the kit, or the ladder; see docs/UI.md):\n  ${risen.join('\n  ')}`);
 if (fallen.length && !UPDATE) console.log(`uiCheck: lower than the baseline, well done. Keep it with node tools/uiCheck.mjs --update:\n  ${fallen.join('\n  ')}`);
 if (broken.length || risen.length) process.exit(1);
-if (!UPDATE) console.log(`uiCheck: ok (${names.map((n, i) => `${n} ${total(now)[i]}`).join(', ')}; ${movable} movable)`);
+if (!UPDATE) console.log(`uiCheck: ok (${names.map((n, i) => `${n} ${total(now)[i]}`).join(', ')}, frameSelectors ${frameSelectors}; ${movable} movable)`);

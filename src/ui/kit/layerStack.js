@@ -65,19 +65,12 @@ function trapTab(e, node, doc) {
   else if (!e.shiftKey && (at === last || !node.contains(at))) { e.preventDefault(); first.focus(); }
 }
 
+// Stands a node over the game and keeps it until closed. `modal` holds focus inside and keeps keys from what is
+// under it; `escape` (on by default) lets Escape and the controller's back close it; `outside` lets a press outside
+// close it, `anchor` aside (a menu's own button). `rung` names its place on the ladder (ui/kit/layers.js). onClose
+// is called once as it closes, and returning false keeps it open. `focus` takes focus as it opens.
 /**
- * Stands a node over the game and keeps it until closed.
- * @param {object} o
- * @param {HTMLElement} o.node        What to show. Appended to host unless it is already in the page.
- * @param {HTMLElement} [o.host]      Where to append it (the page's body by default).
- * @param {boolean} [o.modal]         Holds focus inside and keeps keys from what is under it.
- * @param {boolean} [o.escape]        Escape and the controller's back close it (true by default).
- * @param {boolean} [o.outside]       A press outside closes it.
- * @param {HTMLElement} [o.anchor]    A press on this does not count as outside (a menu's own button).
- * @param {keyof typeof Z} [o.rung]   Where it stands on the ladder (ui/kit/layers.js).
- * @param {(why: string) => (void | false)} [o.onClose]  Called once as it closes; returning false keeps it open.
- * @param {HTMLElement | string} [o.focus]  What takes focus when it opens.
- * @param {string} [o.motion]         The movement it arrives with (ui/kit/motion.js).
+ * @param {{ node: HTMLElement, host?: HTMLElement | null, modal?: boolean, escape?: boolean, outside?: boolean, anchor?: HTMLElement | null, rung?: keyof typeof Z, onClose?: ((why: string) => (void | false)) | null, focus?: HTMLElement | string | null, motion?: string | null }} o
  * @returns {{ node: HTMLElement, close: (why?: string) => boolean, isOpen: () => boolean, toFront: () => void }}
  */
 export function openLayer({ node, host = null, modal = false, escape = true, outside = false, anchor = null,

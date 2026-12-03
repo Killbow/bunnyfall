@@ -2,8 +2,17 @@
 import { t } from './textManager.js';
 import { ROLL_GAIN_DAY_MAX, ROLL_BOOK_RANK_MAX, SEAT_RANK } from '../net/npcChapterLaw.js';
 import { ETHER_WORD } from '../world/ethericSea.js';
+import { contentOn } from '../mods/contentOff.js';
+import { CAMPS_MAX } from '../net/campLaw.js';
+import { ED_REWARD_ARGENTS, ED_BATCH_S } from '../net/eliteDungeonLaw.js';
+import { EF_EVERY_MS, EF_OMEN_MS, EF_OPEN_MS, EF_WAVES, EF_CINDERS_WAVE, EF_CINDERS_BOSS } from '../net/engineFall/engineFallLaw.js';
+import { SERPENT_EVERY_DAYS, SERPENT_OMEN_MINUTE, SERPENT_RISE_MINUTE, SERPENT_SOUND_MINUTE } from '../net/serpentLaw.js';
+import { TERRITORY_YIELD_PCT } from '../net/territoryLaw.js';
+import { CHARTER_COMPANIES_MAX } from '../net/charterLaw.js';
 
-/** @typedef {{ id: string, group: string, title: string, trigger: string, body: ReadonlyArray<string>, points?: ReadonlyArray<string> }} Tutorial */
+// `content` names a switch in mods/contentOff.js: while it is off the page is left out, and flipping it brings the
+// page back. Numbers a page states are read from the rule modules, so a page cannot drift from the game.
+/** @typedef {{ id: string, group: string, title: string, trigger: string, body: ReadonlyArray<string>, points?: ReadonlyArray<string>, content?: string }} Tutorial */
 
 export const TUTORIAL_GROUPS = Object.freeze([
   Object.freeze({ id: 'basics', title: 'Getting Started' }),
@@ -35,8 +44,10 @@ const page = (p) => {
   return /** @type {Readonly<Tutorial>} */ (Object.freeze(Object.defineProperties({}, { ...d, body: list('body'), points: list('points') })));
 };
 
+const hour = (/** @type {number} */ minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+
 /** @type {ReadonlyArray<Readonly<Tutorial>>} */
-export const TUTORIALS = Object.freeze([
+export const ALL_TUTORIALS = Object.freeze([
   page({
     id: 'welcome', group: 'basics', title: 'Welcome to Bunnyfall', trigger: TOUR,
     body: [
@@ -82,6 +93,34 @@ export const TUTORIALS = Object.freeze([
       'Every feature Bunnyfall adds can be turned off under Settings > Features.',
       'Online, the world goes on while the menu is open.',
     ],
+  }),
+
+  page({
+    id: 'interface', group: 'basics',
+    get trigger() { return t('tutorials.interface.trigger', 'When you first change the interface theme.'); },
+    get title() { return t('tutorials.interface.title', 'Interface Themes'); },
+    get body() {
+      return [
+        t('tutorials.interface.body1', 'The game has one interface and four looks for it: Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire. Open the menu, choose Overhauls, and pick one under Interface Theme.'),
+        t('tutorials.interface.body2', 'The whole game changes at once. Nothing reloads, and any window you have open stays open. A theme changes only how things look, never what they do.'),
+      ];
+    },
+    get points() {
+      return [
+        t('tutorials.interface.colors', 'Item rarity, health, Magicka, fatigue, and warning colors mean the same thing in every theme.'),
+        t('tutorials.interface.escape', 'Escape, or the back button on a controller, closes the window on top.'),
+      ];
+    },
+  }),
+  page({
+    id: 'accessibility', group: 'basics', trigger: MENU_ONLY,
+    get title() { return t('tutorials.access.title', 'Motion and Danger Colors'); },
+    get body() {
+      return [
+        t('tutorials.access.body1', 'Settings has a Reduced motion switch. With it on, windows, menus, and the HUD stop sliding, pulsing, and shaking. The game also follows your system’s reduced-motion setting.'),
+        t('tutorials.access.body2', 'Danger colors changes the colors of incoming attack outlines, safe ground, and hazards. Danger fill sets how strongly attack areas are filled in. The outline always stays visible.'),
+      ];
+    },
   }),
 
   page({
@@ -213,6 +252,17 @@ export const TUTORIALS = Object.freeze([
       'Carry a torch or lantern in your off hand to see in the dark. {TorchToggleLight} lights it or puts it out, {TorchDrop} drops it and {TorchThrow} throws a torch.',
       'Drawing a two-handed weapon puts out your torch.',
     ],
+  }),
+  page({
+    id: 'camps', group: 'world',
+    get title() { return t('tutorials.camps.title', 'Camps'); },
+    trigger: MENU_ONLY,
+    get body() {
+      return [
+        t('tutorials.camps.body1', 'Online, a tent pitched outdoors with the camping kit stays as a camp until you pack it up. You can have up to {max} camps at once.', { max: CAMPS_MAX }),
+        t('tutorials.camps.body2', 'Under Holdings > Camps you can mark a camp on your map or pack it up.'),
+      ];
+    },
   }),
   page({
     id: 'crime', group: 'world', title: 'Crime', trigger: 'When the law first catches up with you.',
@@ -375,7 +425,7 @@ export const TUTORIALS = Object.freeze([
     id: 'loot', group: 'loot', title: 'Loot', trigger: 'When you first loot something.',
     body: [
       '{QuickLootAll} takes everything from a body or pile. {QuickLootOpen} opens the full window.',
-      'The color of an item\'s name shows its rarity: Common, Magic, Rare or Legendary. Rarer items have more powers, and better ones.',
+      'The color of an item\'s name shows its rarity. From lowest to highest: Common, Magic, Rare, Legendary, Aetheric, Artifact, and Gilded. Rarer items have more powers, and better ones.',
     ],
   }),
   page({
@@ -466,6 +516,17 @@ export const TUTORIALS = Object.freeze([
       'Piracy is a crime.',
     ],
   }),
+  page({
+    id: 'sea-serpent', group: 'sea', content: 'seaSerpent',
+    get title() { return t('tutorials.serpent.title', 'The Sea Serpent'); },
+    trigger: MENU_ONLY,
+    get body() {
+      return [
+        t('tutorials.serpent.body1', 'Online, a sea serpent comes every {days} days. The weather turns at {omen}, it rises at {rise}, and it dives again at {dive}, by the game’s clock.', { days: SERPENT_EVERY_DAYS, omen: hour(SERPENT_OMEN_MINUTE), rise: hour(SERPENT_RISE_MINUTE), dive: hour(SERPENT_SOUND_MINUTE) }),
+        t('tutorials.serpent.body2', 'A teal ring on the map marks its waters, out on a shipping lane. Sail there with others. Everyone who fights it earns their own share.'),
+      ];
+    },
+  }),
 
   page({
     id: 'arena', group: 'challenges', title: 'The Arena', trigger: 'When you first visit the arena.',
@@ -475,21 +536,21 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
   page({
-    id: 'oblivion-gate', group: 'challenges', title: 'Dagon\'s Breach', trigger: 'When you first go through Dagon\'s Breach.',
+    id: 'oblivion-gate', group: 'challenges', content: 'dagonBreaches', title: 'Dagon\'s Breach', trigger: 'When you first go through Dagon\'s Breach.',
     body: [
       'Online, Dagon\'s Breach opens every two hours for ten minutes. About fifteen minutes before, the sky turns red and the map marks the place. Go through to face its master alongside everyone else.',
       'Each fighter wins their own spoils: gold, gear, a Deadlands Ember and perhaps a piece of Ruhn\'s Regalia.',
     ],
   }),
   page({
-    id: 'abyss', group: 'challenges', title: 'The Abyss Dungeon', trigger: 'When you first enter the Abyss Dungeon.',
+    id: 'abyss', group: 'challenges', content: 'abyssDungeons', title: 'The Abyss Dungeon', trigger: 'When you first enter the Abyss Dungeon.',
     body: [
       'Online, there is one Abyss Dungeon at a time, near a city in the busiest region. Look for the pillar of light, or listen to the talk in that city\'s taverns.',
       'The Rift at its end leads to the Shattered Hour and the Brass Remnant. You have only one life in there.',
     ],
   }),
   page({
-    id: 'sky-ketch', group: 'challenges',
+    id: 'sky-ketch', group: 'challenges', content: 'skyKetch',
     get title() { return t('tutorials.skyKetch.title', 'The Sky-Ketch'); },
     get trigger() { return t('tutorials.skyKetch.trigger', 'When you first ride the anchor-lift up to the Sky-Ketch.'); },
     get body() {
@@ -504,6 +565,34 @@ export const TUTORIALS = Object.freeze([
     body: [
       'Black holes in the seabed under purple mist lead down to flooded dungeons. Watch your breath.',
     ],
+  }),
+  page({
+    id: 'elite-dungeons', group: 'challenges', content: 'eliteDungeons',
+    get title() { return t('tutorials.elite.title', 'Elite Dungeons'); },
+    trigger: MENU_ONLY,
+    get body() {
+      return [
+        t('tutorials.elite.body1', 'Online, a few dungeons at a time are held by Cromwark’s creatures, and then by Sifrit. New ones are chosen every {hours} hours, and your map marks them.', { hours: ED_BATCH_S / 3600 }),
+        t('tutorials.elite.body2', 'Clear out the guardians, then defeat Sifrit to cleanse the dungeon. A cleanse pays {argents} Imperial Argents.', { argents: ED_REWARD_ARGENTS }),
+      ];
+    },
+  }),
+  page({
+    id: 'engine-fall', group: 'challenges', content: 'engineFall',
+    get title() { return t('tutorials.engineFall.title', 'Engine Fall'); },
+    trigger: MENU_ONLY,
+    get body() {
+      return [
+        t('tutorials.engineFall.body1', 'Online, an engine falls from the sky every {hours} hours. A red star crosses the sky {omen} minutes before, and the map marks where it lands.', { hours: EF_EVERY_MS / 3_600_000, omen: EF_OMEN_MS / 60_000 }),
+        t('tutorials.engineFall.body2', 'Step into its red circle to fight. {waves} waves come, then the Orrery Heart. The circle goes cold {open} minutes after the fall.', { waves: EF_WAVES, open: EF_OPEN_MS / 60_000 }),
+      ];
+    },
+    get points() {
+      return [
+        t('tutorials.engineFall.cinders', 'Each wave pays {wave} Star Cinders and the Heart pays {boss}. The Heart sometimes leaves a Heart Cinder.', { wave: EF_CINDERS_WAVE, boss: EF_CINDERS_BOSS }),
+        t('tutorials.engineFall.guest', 'A guest keeps Cinders only by adding a username within a week.'),
+      ];
+    },
   }),
 
   page({
@@ -647,11 +736,42 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
   page({
+    id: 'company-lands', group: 'online',
+    get title() { return t('tutorials.company.title', 'Company Lands'); },
+    trigger: MENU_ONLY,
+    get body() {
+      return [
+        t('tutorials.company.body1', 'A player guild is a Company. Its territory spreads around its hall and grows with its members’ Renown in that region. The held map draws it, and gathering inside your own territory yields {pct}% more.', { pct: TERRITORY_YIELD_PCT }),
+        t('tutorials.company.body2', 'Up to {n} Companies can hold a regional capital together under a City Charter. The Company page has a Charter section for it.', { n: CHARTER_COMPANIES_MAX }),
+      ];
+    },
+    get points() {
+      return [
+        t('tutorials.company.garrison', 'Garrisons and patrols guard a territory. Their daily upkeep comes out of the Company Stores.'),
+        t('tutorials.company.farms', 'A Company can buy farms inside its territory. Each day’s harvest goes into the Company Stores, and members can do chores at the farmhouse door.'),
+      ];
+    },
+  }),
+  page({
+    id: 'roleplay', group: 'online', content: 'rpRolls',
+    get title() { return t('tutorials.roleplay.title', 'Roleplay Rolls'); },
+    trigger: MENU_ONLY,
+    get body() {
+      return [
+        t('tutorials.roleplay.body1', 'Type /check and a skill or attribute to roll d100 against your own value. Those nearby see the result. A roll of 1 to 5 always succeeds, and 96 to 100 always fails.'),
+        t('tutorials.roleplay.body2', 'Type /contest, a player’s name, and a skill for an opposed roll with someone nearby, if they accept. /fortune shows today’s cards from a temple priest or tavern keeper. None of these change the game’s rules.'),
+      ];
+    },
+  }),
+  page({
     id: 'world-events', group: 'online', title: 'Raids and Caravans', trigger: MENU_ONLY,
     body: [
       'Every day, raiders attack a town somewhere. Drive them off to raise your standing. Caravans travel the roads, and you can attack them, guard them or trade with them.',
     ],
   }),
 ]);
+
+/** The pages of content that is switched on (mods/contentOff.js). */
+export const TUTORIALS = Object.freeze(ALL_TUTORIALS.filter((p) => !p.content || contentOn(/** @type {any} */ (p.content))));
 
 export const TUTORIAL_TOUR = Object.freeze(['welcome', 'movement', 'interacting', 'hud', 'menu']);
