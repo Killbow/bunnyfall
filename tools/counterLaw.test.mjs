@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   counterTakes, counterPriceCap, dealCustomer, askCustomer, counterView, counterRead, counterGold,
-  counterTitlesFor, counterTitleCrossed, counterRep, counterSkills, counterRuns, COUNTER_KINDS, COUNTER_SKILL,
+  counterTitlesFor, counterTitleCrossed, counterNextTitle, counterRep, counterSkills, counterRuns, COUNTER_KINDS, COUNTER_SKILL,
 } from '../src/net/counterLaw.js';
 import { SKILLS } from '../src/characters/skills.js';
 
@@ -148,6 +148,22 @@ test('counterGold, reputation, titles', () => {
   assert.equal(counterRep(95, 5), 0);
   assert.equal(counterRep(100, 0), 1);
   assert.equal(counterRep(150, 3), 2);
+});
+
+test('League members earn half again the reputation, rounded up', () => {
+  assert.equal(counterRep(95, 5, true), 0, 'no reputation below worth, member or not');
+  assert.equal(counterRep(100, 0, true), 2);
+  assert.equal(counterRep(150, 3, true), 3);
+  assert.equal(counterRep(150, 3, false), 2);
+});
+
+test('counterNextTitle: the next title and its threshold, null once all are earned', () => {
+  assert.deepEqual(counterNextTitle(0), { title: 'peddler', at: 10_000 });
+  assert.deepEqual(counterNextTitle(9_999), { title: 'peddler', at: 10_000 });
+  assert.deepEqual(counterNextTitle(10_000), { title: 'shopkeeper', at: 100_000 });
+  assert.deepEqual(counterNextTitle(2_000_000), { title: 'coinsovereign', at: 10_000_000 });
+  assert.equal(counterNextTitle(10_000_000), null);
+  assert.deepEqual(counterNextTitle(NaN), { title: 'peddler', at: 10_000 });
 });
 
 test('counterSkills and the switch', () => {

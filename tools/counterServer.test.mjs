@@ -122,17 +122,37 @@ test('each customer is drawn from fresh random bytes, and a replayed next return
   assert.notDeepEqual(two, one, 'the next customer is a fresh draw');
 });
 
-test('a read with no shift answers before the save is fetched', async () => {
+test('a read with no shift answers before the save is fetched; the view carries the account ledger', async () => {
   const f = fixture();
+  f.sql.prepare("UPDATE players SET counter_ledger = 12345 WHERE id = 'player'").run();
   const get = f.ctx.bucket.get;
   let fetched = 0;
   f.ctx.bucket = { ...f.ctx.bucket, get: (key) => { fetched++; return get(key); } };
   const none = await f.call('read');
   assert.deepEqual(none.r, { ok: true, version: 0, view: null });
   assert.equal(fetched, 0, 'no save fetched to say there is no shift');
-  await f.call('open');
-  assert.equal((await f.call('read')).r.view.phase, 'idle');
-  assert.ok(fetched > 0, 'a kept shift reads the save as before');
+  const open = await f.call('open');
+  assert.equal(open.r.view.ledger, 12345);
+  await f.call('next');
+  const c = f.state().customer;
+  const pct = down5(c.budget);
+  const { r } = await f.call('ask', { pct });
+  assert.equal(r.outcome, 'sale');
+  assert.equal(r.view.ledger, 12345 + r.gold, 'the sale is in the ledger the answer shows');
+  assert.equal((await f.call('read')).r.view.ledger, 12345 + r.gold);
+});
+
+test('a Merchants\' League member earns more reputation from a sale', async () => {
+  const f = fixture();
+  const save = JSON.parse(f.blobs.get('save'));
+  save.modData = { BunnyGuilds: { merchants: { rank: 0, joinedAt: 1 } } };
+  f.blobs.set('save', JSON.stringify(save));
+  await f.call('open'); await f.call('next');
+  const s = f.state(); s.customer.budget = 150; f.setState(s);
+  const { r } = await f.call('ask', { pct: 150 });
+  assert.equal(r.outcome, 'sale', JSON.stringify(r)); assert.equal(r.rep, 2, 'a member\'s good sale gives 2, not 1');
+  const row = f.sql.prepare('SELECT obj FROM realm_characters WHERE id = ?').get(f.id);
+  assert.equal(JSON.parse(f.blobs.get(row.obj)).factionRep.rep[0], 2);
 });
 
 test('the shift says which trader it is kept at, on read and on every answer', async () => {

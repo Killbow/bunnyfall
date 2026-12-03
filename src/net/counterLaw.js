@@ -53,6 +53,11 @@ export const COUNTER_TITLES = /** @type {ReadonlyArray<readonly [string, number]
 export const counterTitlesFor = (total) => COUNTER_TITLES.filter(([, n]) => Number(total) >= n).map(([t]) => t);
 /** @param {number} before @param {number} after */
 export const counterTitleCrossed = (before, after) => COUNTER_TITLES.find(([, n]) => Number(before) < n && Number(after) >= n)?.[0] ?? null;
+/** The next ledger title and its threshold, or null once every title is earned. @param {number} total */
+export function counterNextTitle(total) {
+  const next = COUNTER_TITLES.find(([, n]) => !(Number(total) >= n));
+  return next ? { title: next[0], at: next[1] } : null;
+}
 
 export const counterRuns = () => contentOn('merchantCounter');
 
@@ -162,5 +167,11 @@ export function counterRead(c, skills) {
 /** @param {any} c @param {any} skills */
 export const counterView = (c, skills) => ({ index: c.index, kind: c.kind, want: c.want, worth: c.worth, offer: c.offer, read: counterRead(c, skills), res: c.res });
 
-/** @param {number} pct @param {number} streak */
-export const counterRep = (pct, streak) => (pct >= 100 ? (streak >= 3 ? 2 : 1) : 0);
+// Merchants' League members earn half again as much reputation from a counter sale, rounded up (as Bards earn more at the
+// tavern): a good sale gives 2 instead of 1, a streak's sale 3 instead of 2.
+export const COUNTER_MEMBER_REP_SHARE = 0.5;
+/** @param {number} pct @param {number} streak @param {boolean} [member] */
+export function counterRep(pct, streak, member = false) {
+  const base = pct >= 100 ? (streak >= 3 ? 2 : 1) : 0;
+  return member ? Math.ceil(base * (1 + COUNTER_MEMBER_REP_SHARE)) : base;
+}

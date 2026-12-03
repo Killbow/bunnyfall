@@ -1,9 +1,9 @@
 // BUNNYFALL: the Merchant's Counter haggle window. The customer, the piece they want, their offer, what the player can
 // read of them, and a dial of the asking price as a percentage of worth. Keyboard: Left/Right +-5, Up/Down +-25,
 // Enter asks, R refuses, Esc (or Tab) steps away and leaves the shop open; only the "Close the shop" button closes it.
-// While an ask is out the customer weighs it.
+// While an ask is out the customer weighs it. Below, the account's League ledger and the next title it reaches.
 import { COUNTER_PCT_MIN, COUNTER_PCT_MAX, COUNTER_PCT_STEP } from '../net/counterLaw.js';
-import { counterKindName, counterRetryLine } from '../trade/counter/counterWords.js';
+import { counterKindName, counterLedgerLine, counterRetryLine } from '../trade/counter/counterWords.js';
 import { t } from './textManager.js';
 import { el, windowShell } from './tavernServiceWindow.js';
 import { isEnhanced } from './uiSkin.js';
@@ -15,6 +15,7 @@ const STYLE = `
 .cw-shop .ts-kicker{margin-bottom:6px}.cw-shop h1{line-height:1.15}
 .cw-want{font-size:15px;margin-top:6px!important}.cw-offer{font-size:15px;margin-top:10px!important}
 .cw-read{font-size:14px;font-style:italic;margin-top:4px!important;min-height:1.4em}
+.cw-ledger{font-size:13px;opacity:.85;margin:6px 0 0!important}
 .cw-dial{position:relative;height:16px;margin:22px 4px 8px;border-radius:8px}
 .cw-dial i{position:absolute;top:0;bottom:0;border-radius:8px}
 .cw-dial b{position:absolute;top:-6px;width:4px;height:28px;margin-left:-2px;border-radius:2px}
@@ -76,6 +77,7 @@ export function createCounterWindow(props) {
   const askButton = w.button(foot, t('counter.ask', 'Ask this price (Enter)'), () => submit(), 'ts-primary');
   const refuseButton = w.button(foot, t('counter.refuse', 'Refuse (R)'), () => { if (!p.waiting) p.onRefuse(); });
   w.button(foot, t('counter.closeShop', 'Close the shop'), () => shut(), 'ts-quiet');
+  const ledger = el('p', 'cw-ledger', '', w.body);
 
   let pct = 100;
   const customer = () => p.view?.customer ?? null;
@@ -104,6 +106,7 @@ export function createCounterWindow(props) {
     status.textContent = locked ? t('counter.weighs', '{name} weighs your offer…', { name })
       : retry !== null ? counterRetryLine(retry)
         : t('counter.keys', 'Left and Right move your price by 5%, Up and Down by 25%. Esc steps away; the shop stays open.');
+    ledger.textContent = Number.isFinite(p.view?.ledger) ? counterLedgerLine(p.view.ledger) : '';
   }
   function turn(/** @type {number} */ d) { if (p.waiting || Number.isFinite(p.retryPct)) return; pct = clampPct(pct + d); paint(); }
   function submit() { if (!p.waiting && pct % COUNTER_PCT_STEP === 0) p.onAsk(pct); }

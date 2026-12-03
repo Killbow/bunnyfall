@@ -2,7 +2,7 @@
 // BUNNYFALL: what the Merchant's Counter says: customers' lines, the shift's end and the service's refusals.
 import { t } from '../../ui/textManager.js';
 import { accountRefusalText } from '../../net/accountClient.js';
-import { COUNTER_KINDS, COUNTER_SKILL } from '../../net/counterLaw.js';
+import { COUNTER_KINDS, COUNTER_SKILL, counterNextTitle } from '../../net/counterLaw.js';
 
 /** @param {string} kind */
 export function counterKindName(kind) {
@@ -62,6 +62,15 @@ export function counterTitleName(title) {
 }
 /** @param {string} title */
 export const counterTitleLine = (title) => t('counter.titleLine', "The Merchants' League writes you into its ledger as {title}.", { title: counterTitleName(title) });
+
+/** The account's League ledger and the next title it reaches, or that every title is earned. @param {number} total */
+export function counterLedgerLine(total) {
+  const gold = Math.max(0, Math.floor(Number(total) || 0));
+  const next = counterNextTitle(gold);
+  return next
+    ? t('counter.ledger', "League ledger: {gold} gold. Next title: {title} at {at} gold.", { gold: gold.toLocaleString('en-US'), title: counterTitleName(next.title), at: next.at.toLocaleString('en-US') })
+    : t('counter.ledgerAll', 'League ledger: {gold} gold. Every League title is yours.', { gold: gold.toLocaleString('en-US') });
+}
 
 /** An ask whose answer was lost: it is sent again at its own percentage. @param {number} pct */
 export const counterRetryLine = (pct) => t('counter.retryAsk', 'Retrying your ask of {pct}%.', { pct });

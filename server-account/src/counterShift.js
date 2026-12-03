@@ -49,12 +49,14 @@ function shelfOf(rows) {
   }
   return out;
 }
-/** @param {any} s @param {any} skills @param {number} dayLeft @param {number} nowS */
-const viewOf = (s, skills, dayLeft, nowS) => (s ? {
+/** @param {any} s @param {any} skills @param {number} dayLeft @param {number} nowS @param {number} ledger */
+const viewOf = (s, skills, dayLeft, nowS, ledger) => (s ? {
   phase: live(s, nowS) ? s.phase : 'done', index: s.index, streak: s.streak, earned: s.earned, sold: s.sold,
   customer: s.phase === 'haggle' && s.customer && live(s, nowS) ? counterView(s.customer, skills) : null, dayLeft,
   // The trader the shift is kept at is no secret: a client entering a home shows the shift only at its own trader.
   vendor: { map: Number(s.map), id: s.vendor },
+  // The account's League ledger (lifetime counter takings): the window shows it beside the next title.
+  ledger,
 } : null);
 // The customer has left: the shift waits for the next one, or ends after the last.
 const leave = (/** @type {any} */ s) => ({ ...s, phase: s.index >= COUNTER_CUSTOMERS ? 'done' : 'idle', customer: null });
@@ -83,10 +85,11 @@ export async function counterShiftAct(ctx, player, body, env) {
   const day = utcDay(nowS);
   const acct = await db.prepare('SELECT counter_ledger, counter_day, counter_today FROM players WHERE id = ?').bind(me).first();
   const left = Math.max(0, COUNTER_DAY_GOLD - todayOf(acct, day));
+  const ledger = Number(acct?.counter_ledger) || 0;
   const char = await db.prepare('SELECT obj FROM realm_characters WHERE id = ? AND player = ?').bind(at.id, me).first();
   const save = parse(await realmSaveTextOf(await bucket?.get(char?.obj)));
   const skills = counterSkills(save);
-  if (body.op === 'read') return { ok: true, version, view: viewOf(previous, skills, left, nowS) };
+  if (body.op === 'read') return { ok: true, version, view: viewOf(previous, skills, left, nowS, ledger) };
   if (body.version !== version) return { error: 'counter-version' };
   const vend = vendorOf(body.vendor);
   if (!vend || !['open', 'next', 'ask', 'refuse', 'close'].includes(body.op)) return { error: 'counter-bad' };
@@ -106,7 +109,7 @@ export async function counterShiftAct(ctx, player, body, env) {
   if (body.op === 'open') {
     if (s && s.phase !== 'done' && live(s, nowS)) {
       if (s.map !== vend.map || s.vendor !== vend.id) return { error: 'counter-other-shift' };
-      return { ok: true, version, view: viewOf(s, skills, left, nowS) };
+      return { ok: true, version, view: viewOf(s, skills, left, nowS, ledger) };
     }
     const home = await db.prepare(`SELECT h.building_key, h.region, h.player, h.guild_id, h.deed, h.char_id FROM home_decor d
       JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
@@ -115,7 +118,7 @@ export async function counterShiftAct(ctx, player, body, env) {
     if (home.player !== me || home.guild_id != null || !(Number(home.deed) === 0 || home.char_id === at.id)) return { error: 'counter-not-yours' };
     if (!standsIn(home.building_key)) return { error: 'counter-place' };
     // The League's ledger is full for today: the shop does not open.
-    if (left <= 0) return { ok: true, ended: 'cap', version, view: viewOf(s, skills, left, nowS) };
+    if (left <= 0) return { ok: true, ended: 'cap', version, view: viewOf(s, skills, left, nowS, ledger) };
     // Hours before the shift are the patrons' to reckon; from now on the counter has the shelf.
     await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
     const { results = [] } = await db.prepare(SHELF_SQL).bind(vend.map, vend.id, me, nowS).all();
@@ -172,8 +175,7 @@ export async function counterShiftAct(ctx, player, body, env) {
           const held = await db.prepare('SELECT gold FROM market_gold WHERE player = ? AND char_id = ?').bind(want.seller, want.char_id).first();
           if (Number(held?.gold ?? 0) + gets > MARKET_GOLD_HELD_MAX) return { error: 'market-gold-full' };
           const streak = ruled.pct >= 100 ? s.streak + 1 : 0;
-          rep = counterRep(ruled.pct, streak);
-          const ledger = Number(acct?.counter_ledger) || 0;
+          rep = counterRep(ruled.pct, streak, skills.member);
           state = { ...leave(offered), streak, sold: s.sold + 1, earned: s.earned + gold };
           extra = { outcome: 'sale', pct: ruled.pct, gold, title: counterTitleCrossed(ledger, ledger + gold) };
           let key = null;
@@ -218,7 +220,7 @@ export async function counterShiftAct(ctx, player, body, env) {
     });
     if ('error' in prep) return prep;
   }
-  const answer = { ok: true, ...extra, version: version + 1, view: viewOf(state, skills, left - gold, nowS), ...(prep ? { rep, realm: { seq: prep.seq } } : {}) };
+  const answer = { ok: true, ...extra, version: version + 1, view: viewOf(state, skills, left - gold, nowS, ledger + gold), ...(prep ? { rep, realm: { seq: prep.seq } } : {}) };
   const stateText = JSON.stringify(state);
   const hour = Math.floor(nowS / PATRON_HOUR_S);
   try {

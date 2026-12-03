@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCounterHost } from '../src/trade/counter/counterHost.js';
 import {
   counterKindName, counterGreeting, counterSummaryLine, counterTitleLine, counterRefusalText, counterElsewhereLine,
-  counterRetryLine,
+  counterLedgerLine, counterRetryLine,
 } from '../src/trade/counter/counterWords.js';
 import { SKILLS } from '../src/characters/skills.js';
 import { COUNTER_NEXT_MIN_S } from '../src/net/counterLaw.js';
@@ -291,6 +291,12 @@ test('switched off, the host reads nothing and offers no row', async () => {
   await r.host.open();
   assert.equal(r.bodies.length, 0);
   assert.equal(r.said.at(-1), counterRefusalText('counter-off'));
+});
+
+test('the ledger line names the next title and its threshold, or that all are earned', () => {
+  assert.equal(counterLedgerLine(0), 'League ledger: 0 gold. Next title: Peddler at 10,000 gold.');
+  assert.equal(counterLedgerLine(12_345), 'League ledger: 12,345 gold. Next title: Shopkeeper at 100,000 gold.');
+  assert.equal(counterLedgerLine(10_000_000), 'League ledger: 10,000,000 gold. Every League title is yours.');
 });
 
 test('an unknown answer keeps the txn, a refusal does not', async () => {
