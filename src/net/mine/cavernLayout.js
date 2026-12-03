@@ -41,9 +41,10 @@ const DOOR_IN = 0.75;
 const PT_STEP_M = 2;
 const WOBBLE_M = 5;
 const PLAN_GRADE = 0.4;
+const LEVEL_M = 3;
 const WALL_Y = 1;
 const HOLE_WALL_M = 3;
-const RAMP_R = 2.4;
+export const CAVERN_RAMP_R = 2.4;
 const MOUTH = Object.freeze({ id: 'mouth', x: 0, y: 0, z: 0, rx: 0, rz: 0, h: 5, reach: 4 });
 const REACH = Object.freeze({ hall: 1.6, grotto: 1.1, den: 1.1 });
 
@@ -98,7 +99,7 @@ function curve(/** @type {number[][]} */ ctrl) {
   const along = [0];
   for (let q = 1; q < dense.length; q++) along.push(along[q - 1] + Math.hypot(dense[q][0] - dense[q - 1][0], dense[q][1] - dense[q - 1][1]));
   const total = along[along.length - 1];
-  const n = Math.max(1, Math.round(total / PT_STEP_M));
+  const n = Math.max(1, Math.ceil(total / PT_STEP_M));
   const out = [], at = [];
   let q = 1;
   for (let s = 0; s <= n; s++) {
@@ -138,8 +139,10 @@ export function cavernLayout(mineId, reset) {
     ctrl.push([b[0], b[2]]);
     const c = curve(ctrl);
     let sA = 0, sB = c.total;
-    c.pts.forEach((p, i) => { if (from && insideEllipse(from, p[0], p[1])) sA = Math.max(sA, c.at[i]); });
-    for (let i = c.pts.length - 1; i >= 0; i--) if (insideEllipse(to, c.pts[i][0], c.pts[i][1])) sB = Math.min(sB, c.at[i]);
+    // Level a few metres short of each rim, where the noisy rock and the rising floor of the room already open out.
+    const grace = (/** @type {Area} */ x) => 1 + LEVEL_M / Math.min(x.rx, x.rz);
+    c.pts.forEach((p, i) => { if (from && insideEllipse(from, p[0], p[1], grace(from))) sA = Math.max(sA, c.at[i]); });
+    for (let i = c.pts.length - 1; i >= 0; i--) if (insideEllipse(to, c.pts[i][0], c.pts[i][1], grace(to))) sB = Math.min(sB, c.at[i]);
     if (sB <= sA) { sA = 0; sB = c.total; }
     const yAt = (/** @type {number} */ s, /** @type {number} */ bump) => {
       const f = Math.min(1, Math.max(0, (s - sA) / (sB - sA)));
@@ -266,7 +269,16 @@ export function cavernLayout(mineId, reset) {
    * @param {number} i
    */
   const finish = (c, i) => {
+    // A tunnel wobbles once it is through its door, so its gap in the wall is cut where it really crosses the rim.
     const doors = c.ends.map((e) => ({ ang: e.ang, half: halfOf(c, e.ang, e.r) }));
+    for (const t of tubes) {
+      if (t.from !== c.id && t.to !== c.id) continue;
+      const pts = t.from === c.id ? t.pts : [...t.pts].reverse();
+      const q = pts.findIndex((p) => !insideEllipse(c, p[0], p[2]));
+      if (q < 0) continue;
+      const ang = Math.atan2(pts[q][2] - c.z, pts[q][0] - c.x);
+      doors.push({ ang, half: Math.atan2(t.r + 3.5, rim(c.rx, c.rz, Math.cos(ang), Math.sin(ang))) });
+    }
     const paths = c.ends.map((e) => { const ri = DOOR_IN * rim(c.rx, c.rz, Math.cos(e.ang), Math.sin(e.ang)); return [c.x + Math.cos(e.ang) * ri, c.z + Math.sin(e.ang) * ri]; });
     const minR = Math.min(c.rx, c.rz);
     /** @type {CavernLobe[]} */
@@ -282,9 +294,9 @@ export function cavernLayout(mineId, reset) {
         const ledge = roll() < 0.5 ? span(CAVERN_LEDGE_M) : 0;
         const lh = Math.max(ledge + 4, c.h * span([0.45, 0.7]));
         const side = roll() < 0.5 ? 1 : -1;
-        const sigma = 1 + (RAMP_R + 1.5) / minR;
+        const sigma = 1 + (CAVERN_RAMP_R + 1.5) / minR;
         const phi = ledge ? Math.max(0.5, ledge / (PLAN_GRADE * sigma * minR)) + rho / minR : 0;
-        const half = Math.atan2(rho + 1, minR);
+        const half = Math.atan2(1.15 * rho + 2, minR);
         let theta = null;
         for (let tries = 0; tries < 12 && theta === null; tries++) {
           const th = roll() * TAU;
@@ -306,7 +318,7 @@ export function cavernLayout(mineId, reset) {
           const n0 = Math.max(1, Math.ceil(Math.hypot(out[0] - line[0][0], out[2] - line[0][2]) / PT_STEP_M));
           for (let q = 1; q <= n0; q++) line.push([line[0][0] + (out[0] - line[0][0]) * q / n0, c.y, line[0][2] + (out[2] - line[0][2]) * q / n0]);
           const arcLen = Math.abs(phi) * sigma * (c.rx + c.rz) / 2;
-          const n1 = Math.max(2, Math.ceil(arcLen / PT_STEP_M));
+          const n1 = Math.max(2, Math.ceil(1.4 * arcLen / PT_STEP_M));
           for (let q = 1; q <= n1; q++) { const f = q / n1; line.push(at(c, a0 + (theta - a0) * f, sigma, c.y + ledge * f)); }
           const end = line[line.length - 1];
           const n2 = Math.max(1, Math.ceil(Math.hypot(lc[0] - end[0], lc[2] - end[2]) / PT_STEP_M));
@@ -349,7 +361,7 @@ export function cavernLayout(mineId, reset) {
     }
     const clearSpot = (/** @type {number} */ x, /** @type {number} */ z) => walls.every((w) => Math.hypot(w.at[0] - x, w.at[2] - z) >= HOLE_WALL_M)
       && pillars.every((p) => Math.hypot(p.a[0] - x, p.a[2] - z) - p.r >= 2.05)
-      && rampFeet.every(([ax, az, bx, bz]) => segmentDistance(x, z, ax, az, bx, bz) >= 2 + RAMP_R);
+      && rampFeet.every(([ax, az, bx, bz]) => segmentDistance(x, z, ax, az, bx, bz) >= 2 + CAVERN_RAMP_R);
     const spots = [];
     for (let s = 0; s < 24; s++) for (const f of [0.15, 0.25, 0.35, 0.45, 0.55]) {
       const t = s * TAU / 24, x = c.x + f * c.rx * Math.cos(t), z = c.z + f * c.rz * Math.sin(t);
