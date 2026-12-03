@@ -3,7 +3,7 @@
 // and climb lines, and the whole plan keeps the route, drop, rest and vein rules.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cavernLayout, CAVERN_JUMP_M } from '../src/net/mine/cavernLayout.js';
+import { cavernLayout, CAVERN_JUMP_M, CAVERN_REST_M } from '../src/net/mine/cavernLayout.js';
 import { routeWalkable, dropsFair, climbsRested, veinsKept } from './lib/cavernPlanChecks.mjs';
 
 const IDS = Array.from({ length: 60 }, (_, i) => (i * 104729 + 7) % 1000000);
@@ -57,5 +57,47 @@ test('every mine keeps the route, drop, rest and vein rules', () => {
   for (const L of layouts) {
     const problems = [...routeWalkable(L), ...dropsFair(L), ...climbsRested(L), ...veinsKept(L)];
     assert.deepEqual(problems, [], `${L.mineId}: ${problems.slice(0, 4).join('; ')}`);
+  }
+});
+
+const ang = (/** @type {number[]} */ p, /** @type {number[]} */ c) => Math.atan2(p[2] - c[2], p[0] - c[0]);
+const apart = (/** @type {number} */ a, /** @type {number} */ b) => { const d = Math.abs(a - b) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); };
+
+test('chimneys are tall wells with shelves spiralling up their walls, climbed between and reached on foot from the floor', () => {
+  const chimneys = chambers.filter((c) => c.shape === 'chimney');
+  assert.ok(chimneys.length >= 1, 'no chimney in 60 mines');
+  let high = 0;
+  for (const ch of chimneys) {
+    const well = ch.rooms.find((r) => r.wallH >= 25 && r.wallH >= 2.5 * Math.max(r.rx, r.rz));
+    assert.ok(well, 'no tall well');
+    const shelves = [...ch.slabs].sort((a, b) => a.c[1] - b.c[1]);
+    assert.ok(shelves.length >= 3, `${shelves.length} shelves`);
+    for (let k = 1; k < shelves.length; k++) {
+      const lo = shelves[k - 1], hi = shelves[k];
+      assert.ok(hi.c[1] - lo.c[1] <= CAVERN_REST_M + 0.01 && hi.c[1] > lo.c[1], `shelf rise ${hi.c[1] - lo.c[1]}`);
+      const half = (/** @type {any} */ s) => Math.asin(Math.min(1, s.r / Math.max(s.r, Math.hypot(s.c[0] - well.c[0], s.c[2] - well.c[2]))));
+      assert.ok(apart(ang(lo.c, well.c), ang(hi.c, well.c)) < half(lo) + half(hi), 'shelves do not overlap in angle');
+      assert.ok(ch.climbs.some((c) => near(c.a[1], lo.c[1]) && near(c.b[1], hi.c[1])), 'no climb between two shelves');
+    }
+    const first = shelves[0];
+    assert.ok(first.c[1] - ch.c[1] >= 3 && first.c[1] - ch.c[1] <= CAVERN_JUMP_M, `lowest shelf at ${first.c[1] - ch.c[1]}`);
+    assert.ok(ch.ramps.some((r) => near(r[0][1], ch.c[1]) && near(r[r.length - 1][1], first.c[1])), 'no ramp up to the lowest shelf');
+    assert.ok(ch.floors.some((f) => near(f.at[1], first.c[1], 0.01) && !f.climb), 'the lowest shelf is not walkable');
+    high += ch.holes.filter((h) => ch.floors[h.f].climb && h.at[1] > first.c[1]).length;
+  }
+  assert.ok(high >= 1, 'no hole on a high shelf');
+});
+
+test('ravines are long cracks with a lipped walkway over a lower floor, ramped at the far end', () => {
+  const ravines = chambers.filter((c) => c.shape === 'ravine');
+  assert.ok(ravines.length >= 1, 'no ravine in 60 mines');
+  for (const ch of ravines) {
+    const crack = ch.rooms.slice(1).find((r) => r.wallH > 0 && Math.max(r.rx, r.rz) >= 3 * Math.min(r.rx, r.rz));
+    assert.ok(crack, 'no long crack');
+    const drop = ch.c[1] - crack.c[1];
+    assert.ok(drop >= 4 - 0.01 && drop <= CAVERN_JUMP_M + 0.01, `crack drop ${drop}`);
+    assert.ok(ch.floors.some((f) => near(f.at[1], crack.c[1], 0.01) && !f.climb), 'the crack floor is not walkable');
+    assert.ok(ch.ramps.some((r) => near(r[0][1], ch.c[1]) && near(r[r.length - 1][1], crack.c[1])), 'no ramp from the walkway into the crack');
+    assert.ok(ch.lips.filter((l) => near(l.a[1], ch.c[1])).length >= 4, 'the walkway is not lipped');
   }
 });

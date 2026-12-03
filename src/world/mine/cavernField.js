@@ -21,6 +21,8 @@ const TUBE_WOBBLE = 0.5;
 // nearest one, so the floor inside a ramp's turn has no step where the nearest leg changes.
 const WALK_BLEND_M = 1;
 const WALK_MAX = 512;
+const WELL_FLAT_M = 2;
+const RAMP_SLOT_M = 0.5;
 
 /**
  * A piece of the cave. A room or a pillar answers `d`; a run's capsule answers `cap` (its round wall) and `walk` (how
@@ -89,14 +91,19 @@ function room(c, rx, rz, h) {
  * @returns {Prim}
  */
 function well(c, rx, rz, h, wallH) {
-  const [cx, fy, cz] = c, top = fy + wallH, ry = Math.max(0.5, h - wallH), m = Math.min(rx, rz);
+  // a dome under WELL_FLAT_M tall is a flat roof: so squat an ellipsoid's distance estimate flattens to nothing
+  const [cx, fy, cz] = c, top = fy + wallH, ry = Math.max(0.5, h - wallH), m = Math.min(rx, rz), flat = h - wallH < WELL_FLAT_M;
   return {
     box: [cx - rx, fy - 1, cz - rz, cx + rx, fy + h, cz + rz],
     d(x, y, z, n) {
       const px = (x - cx) / rx, pz = (z - cz) / rz;
       let d;
-      if (y <= top) d = (Math.hypot(px, pz) - 1) * m;
-      else {
+      // the wall: the ellipse's distance estimate, the dome's own at y = top, so the two meet without a step
+      if (y <= top || flat) {
+        const k0 = Math.hypot(px, pz), k1 = Math.hypot(px / rx, pz / rz);
+        d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -m;
+        if (flat) d = Math.max(d, y - fy - h);
+      } else {
         const py = (y - top) / ry, k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / rx, py / ry, pz / rz);
         d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
       }
@@ -110,17 +117,21 @@ function well(c, rx, rz, h, wallH) {
  * @param {number[]} a
  * @param {number[]} b
  * @param {number} r
+ * @param {number} [top] BUNNYFALL (2026-12-03, cavern shapes): a ramp's trench - open straight up from its middle to this
+ *   height, so a ramp under the floor it leaves is a cut in that floor, never a crust of rock over a tunnel
  * @returns {Prim}
  */
-function tube(a, b, r) {
+function tube(a, b, r, top = -Infinity) {
   const lift = 0.5 * r;
   const ax = a[0], ay = a[1] + lift, az = a[2], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const len2 = dx * dx + dy * dy + dz * dz || 1e-9, flat2 = dx * dx + dz * dz || 1e-9;
   return {
-    box: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - 0.5, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + lift + r, Math.max(a[2], b[2]) + r],
+    box: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - 0.5, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(Math.max(a[1], b[1]) + lift + r, top + r), Math.max(a[2], b[2]) + r],
     cap(x, y, z, n) {
       const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / len2));
-      return Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - r - TUBE_WOBBLE * CAVERN_NOISE_M * n;
+      let ey = y - ay - dy * t;
+      if (ey > 0) ey = Math.max(0, ey - Math.max(0, top - ay - dy * t));
+      return Math.hypot(x - ax - dx * t, ey, z - az - dz * t) - r - TUBE_WOBBLE * CAVERN_NOISE_M * n;
     },
     walk(x, z) {
       const tf = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / flat2));
@@ -147,6 +158,20 @@ function pillar({ a, b, r }) {
 }
 
 /**
+ * BUNNYFALL (2026-12-03, cavern shapes): a rock slab - a shelf or rest ledge: a disc of rock, its top at `c[1]`, `t` thick.
+ * @param {{ c: number[], r: number, t: number }} s
+ * @returns {Prim}
+ */
+function slab({ c, r, t }) {
+  const [cx, top, cz] = c;
+  return {
+    rock: true,
+    box: [cx - r, top - t, cz - r, cx + r, top, cz + r],
+    d: (x, y, z) => Math.min(r - Math.hypot(x - cx, z - cz), top - y, y - top + t),
+  };
+}
+
+/**
  * @param {any} layout a cavern layout (`gen === 'cavern'`)
  * @returns {{ bounds: { min: number[], max: number[] }, sample: (x: number, y: number, z: number) => number, occupied: (lo: number[], hi: number[]) => boolean }}
  */
@@ -162,8 +187,15 @@ export function cavernField(layout) {
   // and its ramps (src/net/mine/cavernLayout.js).
   for (const s of layout.sections) for (const ch of s.chambers) {
     for (const r of ch.rooms) { add(r.wallH > 0 ? well(r.c, r.rx, r.rz, r.h, r.wallH) : room(r.c, r.rx, r.rz, r.h)); part++; }
-    for (const ramp of ch.ramps) { for (let i = 1; i < ramp.length; i++) add(tube(ramp[i - 1], ramp[i], CAVERN_RAMP_R)); part++; }
+    // A ramp the plan lists from its high end leaves that floor going down under it (a terrace's, a ravine's): it is cut
+    // as a trench open to that floor. One listed from its low end climbs a wall (a lobe's, a chimney's): a groove.
+    for (const ramp of ch.ramps) {
+      const top = ramp[0][1] > ramp[ramp.length - 1][1] ? ramp[0][1] + RAMP_SLOT_M : -Infinity;
+      for (let i = 1; i < ramp.length; i++) add(tube(ramp[i - 1], ramp[i], CAVERN_RAMP_R, top));
+      part++;
+    }
     for (const p of ch.pillars ?? []) { add(pillar(p)); part++; }
+    for (const sl of ch.slabs ?? []) { add(slab(sl)); part++; }
   }
   for (const t of layout.tunnels) { for (let i = 1; i < t.pts.length; i++) add(tube(t.pts[i - 1], t.pts[i], t.r)); part++; }
 
