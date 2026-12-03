@@ -6,6 +6,8 @@ import { smooth01 } from '../player/travelCamera.js';
 import { groundHit } from '../player/travelPick.js';
 
 export const TV_HAZE_END = RING_RIM_END;
+/** The share of a weather's exponential fog density the travel view keeps (rain still hazes, heavy fog still hides). */
+export const TV_EXP_KEEP = 0.2;
 export const WORLD_NEAR = 0.2;
 export const WORLD_FAR = 6000;
 // FAR covers the grid corner at the widest Land View, about 8.1 km out, from a camera up to about 1.7 km back. NEAR
@@ -16,14 +18,18 @@ export const TV_LENS_FAR = 12000;
 export const viewShare = (view) => (view ? smooth01(view.blend) : 0);
 
 /**
- * @template {{ mode: string, end: number }} R
+ * @template {{ mode: string, end: number, density?: number }} R
  * @param {R} row
  * @param {{ blend: number } | null} view
  * @returns {R}
  */
 export function horizonFog(row, view) {
   const s = viewShare(view);
-  if (!(s > 0) || row?.mode !== 'linear' || !(row.end < TV_HAZE_END)) return row;
+  if (!(s > 0) || !row) return row;
+  // TV-HAZE: rain, snow, fog and sandstorm fog by density, measured from the traveller, so the view's ground a few
+  // hundred metres off read two-thirds grey in rain; up here the weather keeps TV_EXP_KEEP of its density.
+  if (row.mode === 'exp' || row.mode === 'exp2') return { ...row, density: row.density * (1 - (1 - TV_EXP_KEEP) * s) };
+  if (row.mode !== 'linear' || !(row.end < TV_HAZE_END)) return row;
   return { ...row, end: row.end + (TV_HAZE_END - row.end) * s };
 }
 

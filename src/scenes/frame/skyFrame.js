@@ -22,7 +22,8 @@ import { getFloat } from '../../platform/settings.js';
 import { glassFov } from '../../ui/spyglassView.js';
 import { gustClock, windDrive } from '../../weather/windDrive.js';
 import { holdNpcBodies } from '../../characters/npcBodies.js';
-import { horizonFog, horizonProj } from '../../travel/travelHorizon.js';
+import { horizonFog, horizonProj, viewShare } from '../../travel/travelHorizon.js';
+import { AIR_AO_STRENGTH } from '../../render/airPass.js';
 import { iilSyncLane } from '../../render/improvedInteriorLighting.js';
 import { outdoorLight, outdoorTrilight, sunTiltFor } from '../../render/outdoorLight.js';
 import { isEnhanced } from '../../ui/uiSkin.js';
@@ -264,7 +265,9 @@ export function createSkyFrame(shared) {
       etherLight(sdBrassLight(sunbabyKey(dreadLight(ol ? ol.sunColor : SUN_RIG_COLOR, skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW, ETHER_KEY_TINT),
       ol ? outdoorTrilight(ambientNow, ol) : null);
     shared._outdoorIndirect = ol ? ol.indirectGain : 1;
-    renderer.setAoReach(ol ? ol.aoReach : null, ol?.aoStrength);
+    // TV-HAZE: no contact shade under the travel view - its 4x4 pattern only cancels in the blur on a surface, and a
+    // canopy seen from hundreds of metres up breaks into depths the blur will not average, so it showed as grain
+    renderer.setAoReach(ol ? ol.aoReach : null, (ol ? ol.aoStrength : AIR_AO_STRENGTH) * (1 - viewShare(tvf)));
     };
     frameLighting();
     if (dwPlayer) {

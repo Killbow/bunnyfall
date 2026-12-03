@@ -30,6 +30,7 @@ invariants:
   - "`travelViewAllowed` requires Enhanced mode, walk mode, a spawned living player, exterior mode, unsubmerged state, and Farming Mode off."
   - "A `TV_HEARTBEAT_MS` (`600` ms) watchdog re-arms every rendered frame; the first missed period grants one grace window, and the second lowers the camera."
   - "Linear haze ends at `TV_HAZE_END = RING_RIM_END` (`(48 - 12) * 819.2 * 0.95 = 28016.64` m)."
+  - "Exponential weather fog (rain, snow, fog, sandstorm) keeps `TV_EXP_KEEP` (`0.2`) of its density in the view (`horizonFog`), and the contact shade (air pass AO) fades to nothing as the camera rises: on a canopy seen from above its 4x4 pattern would not blur away."
   - "The .tview-canvas rule in src/ui/enhancedStyle.js sets pointer-events none, so a click on a plate is found by position through travelViewHudPickAt instead of a DOM target."
 traps:
   - "Always read the haze boundary from `RING_RIM_END` (`src/render/farRing.js`) rather than hardcoding the distance."

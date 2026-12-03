@@ -4866,9 +4866,13 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform3fv(this.uLight3Color, this._c3(this._light3Color));
   }
 
-  /** LIGHT1: the ambient occlusion's reach in metres and its strength, for the next world frame only.
+  /** LIGHT1: the ambient occlusion's reach in metres and its strength, for the next world frame only; a null reach
+   *  keeps the default reach, and with the default strength the default frame.
    *  @param {number|null} metres @param {number} [strength] */
-  setAoReach(metres, strength = AIR_AO_STRENGTH) { this._aoReach = Number.isFinite(metres) ? [metres, strength] : null; }
+  setAoReach(metres, strength = AIR_AO_STRENGTH) {
+    const reach = Number.isFinite(metres) ? metres : null;
+    this._aoReach = reach == null && strength === AIR_AO_STRENGTH ? null : [reach ?? AIR_AO_RADIUS, strength];
+  }
 
   setLighting(ambient, sunScale, sunColor, trilight = null) {
     this._ambient = ambient;
