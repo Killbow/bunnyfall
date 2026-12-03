@@ -13,6 +13,7 @@ import { drawVitalsBars } from './hudVitals.js';
 import { raceArt, artRaceOf } from '../characters/races.js';
 import { wearsRox, classicFaceRecord } from '../characters/roxArgonians.js';
 import { roxRgba, roxHeadUrl } from './roxArgonianArt.js';
+import { dollRaceOf, ownDollHead } from '../characters/raceDolls.js';
 import { racialOverrideHeadArt } from '../afflictions/vampirism.js';
 import { getBool, getFloat, getInt } from '../platform/settings.js';
 import { retroRenderingMode, retroAspectCorrection, retroWorldAspect, retroAspectViewportRect } from '../render/retroMode.js';
@@ -150,10 +151,22 @@ export async function loadHudLarge({ fetchBytes, palette, renderer }, entity = n
   }
 }
 
+// A race doll's head is a whole head and neck; the HUD box wants the face, so cut a box of the HUD's shape from the
+// head's full width, its foot just above the neck's end.
+function portraitOf(img, aspect) {
+  if (!img) return null;
+  const w = img.width, h = Math.min(img.height, Math.round(w / aspect));
+  const y0 = Math.max(0, Math.round(img.height * 0.9) - h);
+  return { width: w, height: h, data: img.data.slice(y0 * w * 4, (y0 + h) * w * 4) };
+}
+
 let _mwHeadSeq = 0;
 export async function loadHudLargeHead({ fetchBytes, palette, renderer }, entity) {
   try {
     const [rw, rh] = [LARGE_HUD_RECTS.head[2], LARGE_HUD_RECTS.head[3]];
+    const own = racialOverrideHeadArt(entity) ? null : ownDollHead(dollRaceOf(entity), entity?.gender, entity?.faceIndex ?? 0);
+    const ownImg = own ? portraitOf(await roxRgba(own.url), rw / rh) : null;
+    if (ownImg) return { tex: renderer.uploadTexture('img', `racedoll#${own.url}`, toScreenOrder(ownImg)), w: ownImg.width, h: ownImg.height };
     const mw = await playerHeadImage(entity, { px: rw * 4, ph: rh * 4, renderer }).catch(() => null);
     if (mw) { const mwKey = `mwhead#hud#${++_mwHeadSeq}`; return { tex: renderer.uploadTexture('img', mwKey, toScreenOrder(mw)), w: mw.width, h: mw.height, mwKey }; }
     const ov = racialOverrideHeadArt(entity);

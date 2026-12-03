@@ -19,7 +19,8 @@ import { ownItemImage } from '../items/itemTemplates.js';
 import { clampArmorVariant, armorArchive, HUMAN_MORPHOLOGY, ARMOR_MATERIAL } from '../items/armorMaterials.js';
 import { isRoxFace, wearsRox, classicFaceRecord, ROX_HEAD_RECT } from '../characters/roxArgonians.js';
 import { roxRgba, roxHeadUrl, roxBodyUrl } from './roxArgonianArt.js';
-import { raceArt, FACES_PER_RACE, raceByKey, artRaceOf } from '../characters/races.js';
+import { raceArt, FACES_PER_RACE, raceByKey } from '../characters/races.js';
+import { dollRaceOf, ownDollHead, ownDollBody } from '../characters/raceDolls.js';
 import { drawnPiece } from '../net/appearanceLaw.js';
 import { ownSkinArt } from '../characters/customSkins.js';
 
@@ -141,7 +142,7 @@ export function paperDollIdentityDrift(entity, ident = _ident) {
   if (!ident) return null;
   const want = {
     ...ident,
-    race: artRaceOf(entity),
+    race: dollRaceOf(entity),
     gender: entity?.gender ?? 'male',
     faceIndex: entity?.faceIndex ?? 0,
   };
@@ -176,6 +177,13 @@ async function loadArtSet(deps, { race = 'Breton', gender = 'male', faceIndex = 
   if (rox) {
     const [h, n, c] = await Promise.all([roxRgba(roxHeadUrl(gender, faceIndex)), roxRgba(roxBodyUrl(gender, false)), roxRgba(roxBodyUrl(gender, true))]);
     if (h) { set.head.alt = h; set.head.rect = { ...ROX_HEAD_RECT }; }
+    if (n) set.nude.alt = n;
+    if (c) set.clothed.alt = c;
+  }
+  const own = ownDollHead(race, gender, faceIndex);
+  if (own) {
+    const [h, n, c] = await Promise.all([roxRgba(own.url), roxRgba(ownDollBody(race, gender, faceIndex, false)), roxRgba(ownDollBody(race, gender, faceIndex, true))]);
+    if (h) { set.head.alt = h; set.head.rect = { ...own.rect }; }
     if (n) set.nude.alt = n;
     if (c) set.clothed.alt = c;
   }
@@ -220,7 +228,7 @@ export async function preloadPaperDollArt(deps, ident = {}) {
 
 export const preloadPaperDollForEntity = (deps, entity, context = 'town') =>
   preloadPaperDollArt(deps, {
-    race: artRaceOf(entity), gender: entity?.gender ?? 'male',
+    race: dollRaceOf(entity), gender: entity?.gender ?? 'male',
     faceIndex: entity?.faceIndex ?? 0, context,
   });
 export const paperDollArtLoaded = () => !!_art;
@@ -582,7 +590,7 @@ export const PEER_ART_SETS_MAX = 8;
 export async function composePaperDollPixels(deps, entity, { context = 'town', background = true, back = false } = {}) {
   const skin = entity?.skinArt ?? null;
   if (skin) return { width: skin.w, height: skin.h, rgba: skin.front, back: back ? skin.back : null, skinBack: true, heightScale: skin.height };
-  const ident = { race: artRaceOf(entity), gender: entity?.gender ?? 'male', faceIndex: entity?.faceIndex ?? 0, context };
+  const ident = { race: dollRaceOf(entity), gender: entity?.gender ?? 'male', faceIndex: entity?.faceIndex ?? 0, context };
   const key = paperDollIdentityKey(ident);
   try {
     let art = _artSets.get(key);

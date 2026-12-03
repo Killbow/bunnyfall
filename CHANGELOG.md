@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-03
+
+- Added: Imperials, Lilmothit, Lungaris and Orcs now have their own paperdolls, ten faces and a matching body for each sex, instead of borrowing a Breton's, Khajiit's or Redguard's. Lilmothit are red foxes with bushy tails, Lungaris are slender rabbit-eared folk in pale or wild-hare colours, Orcs are tusked and grey-green, and Imperials have a Roman look. Armour and clothes fit them as before, other players see them too, and the faces show in character creation and on the large HUD.
+
 ## 2026-12-02
 
 - Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
