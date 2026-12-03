@@ -2,7 +2,7 @@
 // first, then the player's pref, then the default), writes it to the page as html[data-ui-theme] with every token's
 // value, mounts the theme's decoration and tells whoever asked to hear of a change. Nothing else decides a look.
 
-import { getPref, setPref } from '../uiPrefs.js';
+import { getPref, setPref, loadPrefs } from '../uiPrefs.js';
 import { THEME_PREF, DEFAULT_THEME, THEME_IDS, cleanThemeId, themeFromSearch } from './themeIds.js';
 import { THEMES, PALETTES, DEFAULT_PALETTE } from './themes.js';
 import { LEGACY_ALIASES } from './tokens.js';
@@ -156,13 +156,26 @@ export function setPalette(id, doc = globalThis.document) {
 // and keep wearing it. Returns the function that stops following.
 export function followTheme(doc = globalThis.document, win = doc?.defaultView) {
   applyTheme(doc);
-  const again = () => { loadAgain(); applyTheme(doc); };
-  win?.addEventListener?.('storage', again);
+  // The choice was stored by another document: read it again, then wear it.
+  const again = () => { loadPrefs(); applyTheme(doc); };
   const onMsg = (e) => { if (e?.data && e.data.uiTheme === 'changed' && e.origin === win.location?.origin) again(); };
+  win?.addEventListener?.('storage', again);
   win?.addEventListener?.('message', onMsg);
   return () => { win?.removeEventListener?.('storage', again); win?.removeEventListener?.('message', onMsg); };
 }
-let loadAgain = () => {};
-export function _setPrefsReload(fn) { loadAgain = fn; }
+
+// The token contexts for a page with selectors of its own (the staff panel's cards and buttons): what a page sets
+// back and what a control changes, for every theme that has such contexts.
+export function contextCss({ page = [], control = [] } = {}, themes = THEMES) {
+  const out = [];
+  for (const id of THEME_IDS) {
+    const th = themes[id];
+    const root = `:root[data-ui-theme="${id}"]`;
+    const keys = [...new Set([...Object.keys(th.overWorld ?? {}), ...Object.keys(th.onControl ?? {})])];
+    if (th.overWorld && page.length) out.push(block(`${root} :is(${page.join(', ')})`, Object.fromEntries(keys.map((k) => [k, th.tokens[k]]))));
+    if (th.onControl && control.length) out.push(block(`${root} :is(${control.join(', ')})`, th.onControl));
+  }
+  return out.join('\n');
+}
 
 export function _resetThemeForTests() { _applied = new WeakMap(); _listeners.clear(); _params = null; _paramsOf = null; }

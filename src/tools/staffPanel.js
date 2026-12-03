@@ -2,7 +2,7 @@
 // The staff panel (staff.html, and in game from the ST button): sign-in, the navigation, addresses (#page/arg), the
 // header search, keyboard shortcuts and the command palette. Every page lives in src/tools/staff/pages/ and every
 // shared piece in src/tools/staff/ (see the staff-panel-overview codex card).
-/* global btoa, confirm, crypto */
+/* global btoa, crypto */
 import { $, h, put, call, why, state, keepSession, embedded, isAdmin, isOwner } from './staff/core.js';
 import { norm } from './staff/fmt.js';
 import { PAGES, go, here, openChar } from './staff/nav.js';
@@ -13,6 +13,8 @@ import { skinsWaiting } from './staff/pages/skins.js';
 import { TOOLS } from './staff/pages/tools.js';
 import { charKeys } from './staff/pages/char.js';
 import { startEventDialog } from './staff/events.js';
+import { wearTheme } from './staff/theme.js';
+import { confirmAct } from './staff/ui.js';
 import * as D from './staff/dialogs.js';
 import './staff/pages/home.js';
 import './staff/pages/chars.js';
@@ -22,6 +24,7 @@ import './staff/pages/inbox.js';
 import './staff/pages/notices.js';
 import './staff/pages/audit.js';
 
+wearTheme(document);
 if (embedded) document.body.classList.add('embed');
 const KEY_STORE = 'bunnyfall-staff-key';
 const enc = new TextEncoder();
@@ -170,7 +173,7 @@ $('go').onclick = signIn;
 $('password').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') signIn(); });
 $('handle').addEventListener('input', showKey);
 $('copyKey').onclick = () => navigator.clipboard?.writeText($('keyLine').textContent);
-$('newKey').onclick = async () => { if (confirm('A new key has to be put into OWNER_KEYS again. Make one?')) { keyed = await makeKey(); showKey(); } };
+$('newKey').onclick = async () => { if (await confirmAct('Make a new key?', 'A new key has to be put into OWNER_KEYS again.', { label: 'Make one' })) { keyed = await makeKey(); showKey(); } };
 $('out').onclick = async () => { await call('/v1/staff/logout', {}); signedOut(); };
 $('help').onclick = shortcuts;
 searchBox($('q'), $('drop'), openChar, { extra: places });

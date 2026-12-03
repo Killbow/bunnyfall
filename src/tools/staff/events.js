@@ -1,10 +1,9 @@
 // @ts-check
 // Staff events on the panel: the Events page, the event row (Home shows live ones too) and the start-event form.
-/* global confirm */
 // Moved here unchanged from staffPanel.js; the staff events work owns this file (see the staff-events-* codex cards).
 import { h, call, why, toast, embedded } from './core.js';
 import { ago, norm } from './fmt.js';
-import { dialog, field, sel } from './ui.js';
+import { dialog, field, sel, confirmAct } from './ui.js';
 import { ask } from './game.js';
 import { go, here } from './nav.js';
 import { STAFF_ENEMY_ROSTER, STAFF_ENEMY_FAMILIES, staffEnemyName } from '../../net/staffEvent/staffEnemyRoster.js';
@@ -36,7 +35,7 @@ export function eventRow(/** @type {any} */ e) {
     h('span', { class: `chip ${live ? 'on' : ''}` }, e.state ?? (live ? 'live' : 'ended')),
     h('span', { class: 'grow' }, h('b', null, ev.nm ?? '?'), ' ', h('span', { class: 'dim' }, `${e.kills ?? 0}/${ev.n ?? '?'} kills · ${staffBossWords({ boss: e.boss ?? 'none', bossAt: e.bossAt ?? null, runner: e.runner ?? null, swapped: !!e.swapped, ev })} · ${e.fighters ?? 0} fighting · ${ago(e.at)}`)),
     live ? h('button', { onclick: () => eventOp('boss', e.id, 'Boss called.') }, 'Bring the boss') : null,
-    live ? h('button', { class: 'danger', onclick: () => { if (confirm(`End ${ev.nm}?`)) eventOp('end', e.id, 'Event ended.'); } }, 'End') : h('button', { class: 'ghost', onclick: () => eventOp('clear', e.id, 'Cleared.') }, 'Clear'));
+    live ? h('button', { class: 'danger', onclick: async () => { if (await confirmAct(`End ${ev.nm}?`, 'The event stops for everyone in it, now.', { label: 'End it' })) eventOp('end', e.id, 'Event ended.'); } }, 'End') : h('button', { class: 'ghost', onclick: () => eventOp('clear', e.id, 'Cleared.') }, 'Clear'));
 }
 async function eventOp(/** @type {string} */ op, /** @type {string} */ id, /** @type {string} */ done) {
   const j = await call('/v1/staff/event', { op, id });
