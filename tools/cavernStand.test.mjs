@@ -176,3 +176,22 @@ test('cavern shapes: a wave\'s foe that cannot reach the player backs off; the l
   for (let i = 0; i < 100; i++) { clock += 100; host.frame(feet); }
   assert.equal(foes[0].fled, 1);
 });
+
+test('review C1: a stood cavern tells the enhanced-AI bake to leave its rock walls out and to keep every hall', async () => {
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  let hint = null;
+  ctx.addNavHints = (fn) => { hint = fn; };
+  const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }) });
+  await host.stand(ctx, loc());
+  const L = host.layout();
+  assert.equal(typeof hint, 'function');
+  const h = hint();
+  assert.ok(L.rocks.length > 0);
+  for (const rock of L.rocks) assert.ok(h.skip(`mine:rock:${rock.i}`));
+  assert.ok(!h.skip('mine:cave'));
+  const rooms = L.sections.flatMap((/** @type {any} */ s) => s.chambers);
+  assert.equal(h.anchors.length, rooms.length);
+  rooms.forEach((/** @type {any} */ ch, /** @type {number} */ i) => assert.deepEqual(h.anchors[i], [...(ch.spawn ?? ch.c)]));
+  teardown.forEach((fn) => fn());
+  assert.equal(hint(), null);
+});

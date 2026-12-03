@@ -263,6 +263,12 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     ropes = layout.halls?.length ? createMineRopes({ layout, send: (k, f) => doors?.send?.(k, f) === true, moveTo: (feet) => moveTo?.(feet) === true }) : null;
     ctx.addActivationTargets?.(() => [...targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))), ...(ropes?.targets() ?? [])]);
     ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? { title: MINE_TEXT.rock(), sub: MINE_TEXT.rockHint() } : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : client?.name(key) ?? null));
+    // BUNNYFALL (2026-12-03, cavern shapes): the enhanced-AI bake leaves the breakable rock walls out of its soup (a wall
+    // would end the walking map at the first one) and keeps every hall, where this mine's own foes stand (ai/navHints.js)
+    if (layout.gen === 'cavern') {
+      const rooms = layout.sections.flatMap((/** @type {any} */ sec) => sec.chambers).map((/** @type {any} */ ch) => [...(ch.spawn ?? ch.c)]);
+      ctx.addNavHints?.(() => (standCtx === ctx ? { skip: (/** @type {string} */ key) => key.startsWith(ROCK_KEY), anchors: rooms } : null));
+    }
     standCtx = ctx;
     ctx.addTeardown?.(() => {
       if (standCtx !== ctx) return;

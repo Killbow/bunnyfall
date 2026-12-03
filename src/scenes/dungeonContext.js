@@ -324,7 +324,7 @@ import { worldHoverFrame, pickIndoorHover, destroyWorldPlaque } from '../ui/worl
 import { quickLootTake, plaqueActionFor } from '../items/quickLoot.js'; import { showPickups } from '../ui/pickupFeed.js';   // QUICK-LOOT B4: the take, through the window's own door; PICKUP-FEED: what a take moved, as cards (the take's `took`)
 import { combatVisualsOn, foeDraw, markConcealedHit } from '../combat/combatVisuals.js';   // ECV1: what the enhanced skin draws for a concealed foe
 import { UnderwaterFog } from '../render/underwaterFog.js';   // ROAD-B (b3): UnderwaterFog.cs, called from PlayerEnterExit.Update's dungeon guard
-import { NavClient } from '../ai/navClient.js';   // ENHANCED AI 3b
+import { NavClient } from '../ai/navClient.js'; import { navBakeHints } from '../ai/navHints.js';   // ENHANCED AI 3b; BUNNYFALL (2026-12-03, cavern shapes): hosts' hints to the bake
 import { reachableFrom } from '../ai/navmesh.js';   // LAIR-WALK: the floor a walk reaches from the way in (the port's own query, over the body's locate)
 import { getPref } from '../ui/uiPrefs.js';
 import { createHostNpcBodies, npcBodiesOn } from '../characters/npcBodies.js';   // MWNPC5b: the foes in their Morrowind bodies
@@ -531,7 +531,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   // EG-ZP (bible/11-Multiplayer/Elite-Gates.md section 29 - EVERY ALLOCATION HAS AN OWNER): the teardowns an owner hands
   // this context for what it stood into it and keeps itself (the mode machine's Elite circle - worldModes.js egCircleDown),
   // each run once as the context is destroyed (`addTeardown`)
-  const _teardowns = [];
+  const _teardowns = [], _navHints = [];   // BUNNYFALL (2026-12-03, cavern shapes): and the hosts' hints to the one enhanced-AI bake (`addNavHints`, ai/navHints.js)
   // STUCK-ARROWS (combat/arrowFlight.js): the stuck shafts' entries in dynamicDraws, by pile, and the 99800 mesh they wear
   const _stuckDraws = new Map();
   let _stuckGpu = null;
@@ -7601,7 +7601,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       enhancedNav.requested = true;
       enhancedNav.anchor = [playerFeet[0], playerFeet[1], playerFeet[2]];   // LAIR-WALK: the way in a walk is measured from
       enhancedNav.client = new NavClient();
-      enhancedNav.client.bake({ collider, anchor: [playerFeet[0], playerFeet[1], playerFeet[2]], anchors: enemies.map((e) => floorLanding(collider, [e.x, e.y + 0.2, e.z])), exclude: new Set([...actions.objects.values()].filter((o) => isActionDoorObject(o) && !(o.currentLockValue > 0)).map((o) => o.key)), key: _locationKey })   // 2026-09-27 (the degenerate bake of m1204685): the soup leaves out every door a foe opens - an unlocked action door, openDoorsStep's own test; a special or a locked one stays a wall - and the mesh keeps every place agents live: the player's feet and each layout foe's, floor-landed as buildFoeAt lands one (:1107). One line, so no cite into this file moves
+      enhancedNav.client.bake({ collider, anchor: [playerFeet[0], playerFeet[1], playerFeet[2]], ...navBakeHints(collider, _navHints, { anchors: enemies.map((e) => floorLanding(collider, [e.x, e.y + 0.2, e.z])), exclude: new Set([...actions.objects.values()].filter((o) => isActionDoorObject(o) && !(o.currentLockValue > 0)).map((o) => o.key)) }, (p) => floorLanding(collider, p)), key: _locationKey })   // 2026-09-27 (the degenerate bake of m1204685): the soup leaves out every door a foe opens - an unlocked action door, openDoorsStep's own test; a special or a locked one stays a wall - and the mesh keeps every place agents live: the player's feet and each layout foe's, floor-landed as buildFoeAt lands one (:1107). One line, so no cite into this file moves
         .then((bake) => { if (bake) { enhancedNav.chf = bake.chf; console.log(`[enhanced-ai] navmesh: ${bake.stats.polys} polys, cs ${bake.stats.cs}${bake.cached ? ', cached' : `, ${bake.stats.ms}ms`}`); } })
         .catch((e) => console.warn('[enhanced-ai] navmesh bake failed - classic motor stands:', e?.message ?? e))
         .finally(() => { enhancedNav.settled = true; });   // LAIR-WALK: landed or failed, the lair waits no longer
@@ -10689,6 +10689,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  draws and buckets stood into it (the mode machine's Elite circle - worldModes.js egCircleDown), let go on every
      *  way the context ends: the exit, a load or a teleport out, an abandoned build. */
     addTeardown(fn) { if (typeof fn === 'function') _teardowns.push(fn); },
+    // BUNNYFALL (2026-12-03, cavern shapes): a host's hint to the enhanced-AI bake - buckets to leave out, anchors to keep (ai/navHints.js)
+    addNavHints(fn) { if (typeof fn === 'function') _navHints.push(fn); },
     /** AUDIT SD II (L2 F10): the Shattered Hour's hall and arena posed BEFORE the world pass draws them (the mode machine's
      *  dungeon arm, with no window up, as the Steps are ridden before the motor): the Orrery's hall stood, its word heard,
      *  its hands turned (SD6c); the Brass Remnant stood, my `in`, its bodies placed (SD8c). Posed in drawFoes, after the
