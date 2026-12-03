@@ -138,7 +138,9 @@ checks only.
 | Merchant's Counter haggle window (`ui/counterWindow.js`) | Kit window through `ui/counterShell.js`; tokens, layout written on the pieces | Harness (`tools/counterUiProbe.mjs`), four themes, 1100 and 390 px |
 | Merchants' League clerk (`ui/counterClerkWindow.js`) | Kit window through `ui/counterShell.js`; kit rows and buttons | Harness, four themes, 1100 and 390 px |
 | Decorator's League pieces tab | The decorator's own sheet, laid out as the Honor Shop tab | Harness, four themes, 1100 and 390 px |
-| Counter rows elsewhere (the trader's shop choice, the League hall's C, the sale and transfer warnings) | The game's own choice window (`ChoiceWindow`) | Through the probe's rows only |
+| Counter rows elsewhere (the trader's shop choice, the League hall's C, the sale and transfer warnings) | The game's own choice window (`ChoiceWindow`) | The trader's shop rows only (probe). The League hall's C and the sale and transfer warnings were not seen |
+
+The kit's `.ui-layer` gives its one row the layer's own height, so a window taller than the screen scrolls in its body instead of running off the bottom. This touches every kit window: Notices of the Realm, the name screen, the dialogs and the counter's windows (probe: counter windows only).
 
 Screenshots are in `docs/ui-unification/shots/` (`before-*` are the baseline).
 

@@ -1,5 +1,7 @@
 # The Merchant's Counter, Phase B: a shop that grows
 
+Status: built (2026-12-03), on the same branch as Phase A.
+
 Builds on the approved Phase A design, `docs/superpowers/specs/2026-12-03-merchant-counter-design.md` (read it first:
 its intent, anti-goals, constraints and law all still bind). Phase A (the counter shift) is built on the same branch;
 Phase A and Phase B ship together in one pull request (owner's choice).
