@@ -28,6 +28,7 @@ import { blowReaches, blowMult, scaleBlowDamage, playerBody, tellTechniqueLanded
 import { HANDS_MODE, handsModeOf, strikeHandOf, twoHanded, offHandToHit, OFF_HAND_BLOW, offHandBurden, offHandHold, DUAL } from './twoHands/handsLaw.js';
 import { getItemHands } from '../characters/equip.js';
 import { readSwing } from './swingLaw.js';
+import { hitStopScale } from './hitStop.js';   // FEEL1: the swing holds with the foes on a landed blow
 import { liveStat } from '../characters/statMods.js';
 import { bowRecovery, drawPriced, noteRelease, restedDrawFull, restedDrawMs } from './bowDraw.js';
 
@@ -373,7 +374,7 @@ export class PlayerWeapon {
     this.machine.isBow = t === WEAPON_TYPES.Bow;
     this.machine.bowIdleDrawn = this.machine.isBow && !getBool('Controls', 'BowDrawback');
     this._tuneClassic(t, this.weapon);
-    const evs = machineStep(this.machine, dt, this.liveSpeed, this.animCtx?.() ?? null, this.techniqueBlow?.tempo);
+    const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.techniqueBlow?.tempo);
     if (evs.includes('done')) { this._lastHand = this.strike?.hand ?? this.leadHand; this._lastEnd = this.machine.now; this.strike = null; }
     return evs;
   }

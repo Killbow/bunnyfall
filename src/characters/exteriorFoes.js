@@ -76,6 +76,7 @@ const NO_PUPPET_BLOW = Object.freeze({ hold: false, staggered: false });
 import { CORPSE_ACTIVATION_DISTANCE, liveFoeTargets, liveFoeFor } from '../player/activate.js';
 import { WEAPON_REACH } from '../combat/playerWeapon.js';
 import { createWeapon, bowDamageArrow } from '../combat/enemyEquipment.js';
+import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';   // FEEL2: a slain foe falls over
 import { mintCorpseMarker, corpseTextureOf, tickCorpseMarkers, playBodyFall, playRareDrop, corpseLootTargets, physicalCorpseSources, corpseEntryFor, corpseContents, openCorpseLoot, pileBody, sayEnemyDied, raiseEnemyDeath, corpseEntityName } from './corpseMarker.js';
 import { createStreetCorpsePrefabs } from './corpsePrefabHost.js';
 import { rollCorpseKit, savedSummon, restoredSummon, markSummoned } from '../items/foeLootCap.js';
@@ -430,6 +431,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     rolls,
   };
 
+  const fallGround = (p) => (collider ? floorLanding(collider, [p[0], p[1] + 0.1, p[2]]) : null);   // FEEL2: falls land where the corpse does
   function mintCorpse(f) {
   const _corpsePixel = currentPixelKey();
   const _corpseGen = epoch;
@@ -448,6 +450,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     // A sweep, an ended puppet, or a prefab taking the body while the art loads drops the marker.
     if (_corpseGen !== epoch || f._gone || f.corpseDestroyed) { renderer.destroyBillboardBatch(c.batch); return; }
     f.corpseMarker = c;
+    holdCorpse(c.batch, f._fallUntil);   // FEEL2: unseen until the body has landed
     c.pixelKey = f.corpsePixelKey = _corpsePixel;
     corpseBatches.push(c);
     playBodyFall(audio, c.pos);
@@ -634,6 +637,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       renownFoeDied(f);
       f.corpse = true;
       f._diedAt = _now();
+      f._fallUntil = startDeathFall(renderer, f.batch, striker?.ai?.feet ?? (fromPlayer ? playerFeet : null), { ground: fallGround });   // FEEL2: the body falls over before its corpse shows
       releaseFoeBatch(f);
       f.killedBy = peer ? 'peer' : fromPlayer ? 'player' : 'other';
       if (isLocalPlayerTarget(f.ai?.target) && f.ai?.detected) setEnemyAlert(playerEntity, false);
@@ -1306,7 +1310,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     }
     for (const c of corpseBatches) c.batch.castOnly = false;
     if (npcLane) for (const f of foes) if (f.dead && f.corpse && !f.corpseDestroyed && isBodyFoe(f) && f.ai) { npcLane.stand('foe', foeActor(f, idOf(f), { scale: eliteSize(f.entity) * wildGiantSize(f.entity) }), null, 0, foeFx(f, f.corpseMarker?.batch)); _npcStood.push(f); }
-    return [...out, ...cromCombat.batches(), ...corpseBatches.map((c) => c.batch), ...portals.batches()];
+    return [...out, ...cromCombat.batches(), ...corpseBatches.map((c) => c.batch), ...portals.batches(), ...deathFallBatches(renderer)];   // FEEL2: the falling bodies, the city watch's too
   }
 
   // Clearing corpse is the destroy: batches() stops drawing it and update's tail splice prunes it.
@@ -1942,6 +1946,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     renownFoeDied(f);
     if (f._pupQuest) _questShare?.onPuppetDied?.(f._pupQuest, f.puppet, f.seq);
     f.corpse = true;
+    f._fallUntil = startDeathFall(renderer, f.batch, null, { ground: fallGround });   // FEEL2: a peer's kill falls over too
     releaseFoeBatch(f);
     mintCorpse(f);
   }

@@ -360,6 +360,7 @@ const GATE_STRIKE_CAST = Object.freeze({ frost: SPELL_CAST_SOUND[1], poison: SPE
 import { lootPile } from '../player/lootStack.js';   // LOOT-STACK: the pile under the reticle, as the loot window's tabs
 import { rollLootRarity, pileSource, dungeonRarityTier, dungeonFamily, stampWonWeapons, lootRarityOn } from '../items/lootRarity.js';   // LR1: the item ladder over every list this host mints (a foe's through hostCombat.spawnEnemyLoot, RF2); BAL3: its switch, the place's threat's
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';   // HITFLASH1; TELL2: a wind-up's glint
+import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';   // FEEL2: a slain foe falls over
 import { localizedText, getLocalizedLocationName, getLocalizedRegionName, t as tr } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { createCoverIndex, isCoverFlat, coverProxy } from '../ai/cover.js';   // TACT1: billboards are cover
 import { flatBodies } from '../world/propBodies.js';   // PROP-BODIES: the solid flats' bodies, beside their cover
@@ -4407,6 +4408,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     armFlatAnim(batch, t, ct.archive, ct.record, flatAnims, uploadRecordFrame);
     if (isEliteCorpse(f.entity)) markEliteCorpseBatch(batch, Math.random(), f.entity.staffBoss ? (f.entity.staffBoss.purple ? 'purple' : true) : false);   // ELITE FOES: the blue outline stays, the embers stop
     f.corpseBatch = batch;   // SL2: the rewind frees a corpse BY ITS FOE
+    holdCorpse(batch, f._fallUntil); f._fallUntil = 0;   // FEEL2: unseen until the body has landed
     batch.castOnly = !!_npcLane?.has('foe', foeId(f));   // AUDIT MW-NPC II H3: the body stands from the kill - the flat minted under it casts alone from its first frame (the level's pass draws it before drawFoes marks it)
     billboardBatches.push(batch);   // hosts draw + destroy() frees
   }
@@ -7075,6 +7077,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // PARTY-LOOT: a room's body is the room's base - its kit's ladder, its sigils and its death's subscribers are
       // rolled inside it, on the room's dice (roomBodyBase, from spawnCorpse); this copy rolls none of them on its own
       const _roomBody = roomLootOn() && roomCanonOfFoe(foe) != null;
+      foe._fallUntil = startDeathFall(renderer, foe.batch, null, { ground: (p) => floorLanding(collider, [p[0], p[1] + 0.2, p[2]]) });   // FEEL2: the body falls over before its corpse shows
       if (!_roomBody) rollCorpseKit(foe.entity, { luck: liveStat(playerEntity, 'luck') });   // KIT-ROLL: a plain foe's kit, worn by nobody now, on its ladder - before the chime and the sigils read the body (Math.random, as its spawn loot's)
       spawnCorpse(foe);
       playRareDrop(audio, foe.ai.feet, foe.entity.items);   // LR3: the chime for a Rare or better on the body
@@ -8257,6 +8260,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const _dropBatches = [...droppedLoot.batches(), ...portals.batches()];   // COMPANION-PORTAL: the portals ride the drops' pass
     if (sdEnd) _dropBatches.push(...sdEnd.batches());   // SD4b: the Rift and the Return ride it as the portals do
     const _spellBatches = magic.batches();   // M3: player spell missiles
+    _mobileBatches.push(...deathFallBatches(renderer));   // FEEL2: the falling bodies, with the foes
     // BLOOD1 AUDIT 3: the ring is NOT drawn here. It was - inside this
     // gate - and both dungeon hosts already draw the context's pool by
     // its handle beside the level's own flats (worldModes.js's dungeon

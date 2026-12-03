@@ -661,7 +661,7 @@ export function gpuNameOf(gl) {
 }
 import { multiply as mat4Multiply } from '../world/mat4.js';
 import { PerfMeter, perfOn, perfZones, perfCpu, setMeter } from './perfMeter.js';
-import { AirPass, AIR_ADAPT_UNIT as ADAPT_UNIT, AIR_CONTACT_UNIT as CONTACT_UNIT } from './airPass.js';
+import { AirPass, AIR_ADAPT_UNIT as ADAPT_UNIT, AIR_AO_RADIUS, AIR_AO_STRENGTH, AIR_CONTACT_UNIT as CONTACT_UNIT } from './airPass.js';
 import { RetroPass } from './retroPass.js';
 import { decalIndices, DECAL_FLOATS_PER_VERTEX } from '../combat/bloodDecals.js';
 import { BLOOD_ABSORB_ENCODED, INK_DEPTH } from '../combat/bloodArt.js';
@@ -1306,6 +1306,8 @@ export class Renderer {
     this._shadowPass = null;
     this._air = null;
     this._airPass = null;
+    /** LIGHT1: the lane's own outdoor daylight (render/outdoorLight.js), set by syncLightingLane. */
+    this.outdoorLight = false;
     this._sceneGrade = null;
     this._airWanted = false;
     this._frameFbo = null;
@@ -2250,6 +2252,7 @@ export class Renderer {
     });
     if (this._air) {
       const count = this._pointLights.length / 4;
+      this._air.aoParams[0] = this._aoReach?.[0] ?? AIR_AO_RADIUS; this._air.aoParams[1] = this._aoReach?.[1] ?? AIR_AO_STRENGTH; this._aoReach = null;   // LIGHT1: one frame's outdoor reach, else the default
       this._air.prepare({
         proj, view, lightDir, eye: this._camPos, sunScale: this._sunScale, sunColor: this._sunColor,
         pointLights: this._pointLights, pointColors: count > 0 ? this._pointColorData(count) : null, carried: this._pointCarried,
@@ -4863,6 +4866,10 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform3fv(this.uLight3Color, this._c3(this._light3Color));
   }
 
+  /** LIGHT1: the ambient occlusion's reach in metres and its strength, for the next world frame only.
+   *  @param {number|null} metres @param {number} [strength] */
+  setAoReach(metres, strength = AIR_AO_STRENGTH) { this._aoReach = Number.isFinite(metres) ? [metres, strength] : null; }
+
   setLighting(ambient, sunScale, sunColor, trilight = null) {
     this._ambient = ambient;
     this._sunScale = sunScale;
@@ -5834,7 +5841,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       gl.uniform1f(this.tUGroundClamped, groundClampedFlag(gl));   // the margins at a tile's edge, off where the ground clamps
       this._uploadFog(this._terrainFog);
       gl.uniform3fv(this.tULightDir, this._lightDir);
-      gl.uniform3fv(this.tUAmbient, this._c3(this._ambient));
+      gl.uniform3fv(this.tUAmbient, this._c3(this._ambientTri ? this._ambientTri.sky : this._ambient));   // LIGHT1: the ground faces the sky
       gl.uniform1f(this.tUSunScale, this._sunScale);
       gl.uniform3fv(this.tUSunColor, this._c3(this._sunColor));
       gl.uniform3fv(this.tUMoonDir, this._moonDir);
