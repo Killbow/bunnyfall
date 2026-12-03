@@ -64,9 +64,9 @@ ${DFICON_CSS}
 .dfdecor-card[data-mode="paint"] .dfdecor-rent-actions, .dfdecor-card:not([data-mode="paint"]) .dfdecor-paint-actions { display: none; }
 .dfdecor-paint-actions { display: flex; flex-direction: column; gap: 10px; }
 .dfdecor-paint-btns { display: flex; flex-wrap: wrap; gap: 4px; }   /* FB1001 LOOK-BUTTONS: the painter's own row, never the rent's */
-.dfdecor-paint-btns[hidden] { display: none; }
+.dfdecor-paint-btns[hidden] { display: none; }   /* MENU-ORDER: WAGONS2's caravan hid it by the attribute, which display: flex outweighs */
 .dfdecor-card[data-mode="flex"] .dfdecor-filters, .dfdecor-card[data-mode="flex"] .dfdecor-side { display: none; }   /* COUNTER B: a plain list */
-.dfdecor-card[data-mode="flex"] .dfdecor-body { grid-template-columns: minmax(0, 1fr); }   /* MENU-ORDER: WAGONS2's caravan hid it by the attribute, which display: flex outweighs */
+.dfdecor-card[data-mode="flex"] .dfdecor-body { grid-template-columns: minmax(0, 1fr); }
 .dfdecor-card[data-mode="look"] .dfdecor-room-actions, .dfdecor-card[data-mode="look"] .dfdecor-fg-kinds,
 .dfdecor-card[data-mode="look"] .dfdecor-fg-has { display: none; }
 .dfdecor-room-actions { display: flex; flex-direction: column; gap: 10px; }
