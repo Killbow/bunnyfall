@@ -9,10 +9,23 @@ import { OUTLAW_REACH_PX } from '../../systems/livingWorld/outlaws.js';
 import { t } from '../textManager.js';
 import { courtPosts } from '../../world/wild/cromwarkCourts.js';
 import { holdMapPost } from '../../net/hopersHold.js';
+import { eliteDungeonTipAt } from '../eliteDungeonMapInk.js';
+import { edGraceLeft } from '../../net/eliteDungeonLaw.js';
+import { readBountyMarks, BOUNTY_LEGEND_TEXT, BOUNTY_RING_CSS, REVENANT_LEGEND_TEXT, REVENANT_RING_CSS } from '../bountyMapMark.js';
+import { LODE_LEGEND_TEXT, LODE_RING_CSS } from '../lodeMapMark.js';
+import { POI_RING_CSS, POI_MARKS_MAX, poiLegendText } from '../poi/poiMapMark.js';
+import { readVendorMark, VENDOR_LEGEND_TEXT } from '../vendorMapMark.js';
+import { WILD_TEXT } from '../../world/wildZone.js';
+import { RING_KINDS } from './worldMapFx.js';
 
-/** @typedef {{ key: string, type: 'raid'|'engine'|'fest'|'gate'|'party'|'quest'|'blight'|'zone', px: number, py: number, title: string, lines: string[], hot: boolean, colour?: string }} Mark */
+/**
+ * A pin on the map. `ax`, `ay` (continuous map units) is the exact spot when it is not a pixel's centre.
+ * @typedef {{ key: string, type: string, px: number, py: number, ax?: number, ay?: number, title: string, lines: string[], hot: boolean, colour?: string, when?: string }} Mark
+ */
 
-const FEED_RANK = Object.freeze({ raid: 0, engine: 0.5, gate: 1, danger: 2, blight: 3, fest: 4, rumour: 5, quest: 6, party: 7 });
+const FEED_RANK = Object.freeze({ raid: 0, engine: 0.5, gate: 1, elite: 1.5, danger: 2, bounty: 2.5, blight: 3, wild: 3.5, fest: 4, rumour: 5, quest: 6, party: 7 });
+/** Pins that stand on the map but are not news, so "Across the Bay" leaves them out. */
+const NOT_NEWS = new Set(['zone', 'shop', 'poi', 'lode']);
 const GATE_DEPS = Object.freeze(['gate', 'serpent', 'sd', 'arch', 'ketch']);
 
 const call = (fn) => { try { return typeof fn === 'function' ? fn() : null; } catch { return null; } };
@@ -34,11 +47,40 @@ export function collectMarks(deps, size) {
   fromList(deps.festivals, 'fest', t('worldMap.mark.fest', 'Festival'));
   fromList(deps.stars, 'gate', t('worldMap.mark.star', 'Fallen star'));
   fromList(deps.engines, 'engine', t('worldMap.mark.engine', 'Engine Fall'), true);
+  // Each gate-like mark pins its circle's own centre, in its own ink (worldMapFx.js draws the circle).
   for (const k of GATE_DEPS) {
     const g = readGateMark(deps[k], size); if (!g) continue;
     const px = Math.floor(g.cx), py = Math.floor(g.cy); if (!inside(px, py)) continue;
     const tp = tipOf(g, t('worldMap.mark.gate', 'A gate has opened'));
-    out.push({ key: `gate:${k}`, type: 'gate', px, py, title: tp.title, lines: tp.lines, hot: true });
+    out.push({ key: `gate:${k}`, type: 'gate', px, py, ax: g.cx, ay: g.cy, title: tp.title, lines: tp.lines, hot: true, colour: RING_KINDS[k] });
+  }
+  // The Sifrit dungeons (the Held Map's elite dungeons), with the Held Map's own words for them.
+  const today = Math.floor(Date.now() / 86400000), elites = call(deps.eliteDungeons);
+  for (const e of Array.isArray(elites) ? elites : []) {
+    if (!inside(e?.px, e?.py)) continue;
+    const tp = eliteDungeonTipAt([e], e.px + 0.5, e.py + 0.5, today);
+    out.push({ key: `elite:${e.px},${e.py}`, type: 'elite', px: e.px, py: e.py, title: tp?.title ?? t('worldMap.mark.elite', 'Sifrit dungeon'), lines: tp?.lines ?? [], hot: (e.spread ?? 0) > 0,
+      when: (e.spread ?? 0) > 0 ? t('worldMap.mark.eliteSpreads', 'Spreading') : t('worldMap.mark.eliteIn', 'Spreads in {n} d', { n: Math.max(1, edGraceLeft(e.day ?? today, today)) }) });
+  }
+  const circles = (fn, type, fallback, colour, max = undefined) => {
+    for (const b of readBountyMarks(fn, size, fallback, max)) {
+      const px = Math.floor(b.cx), py = Math.floor(b.cy); if (!inside(px, py)) continue;
+      out.push({ key: `${type}:${b.cx.toFixed(2)},${b.cy.toFixed(2)}`, type, px, py, ax: b.cx, ay: b.cy, title: b.label, lines: [], hot: false, colour });
+    }
+  };
+  circles(deps.bounties, 'bounty', BOUNTY_LEGEND_TEXT, BOUNTY_RING_CSS);
+  circles(deps.revenants, 'bounty', REVENANT_LEGEND_TEXT, REVENANT_RING_CSS);
+  circles(deps.lodes, 'lode', LODE_LEGEND_TEXT, LODE_RING_CSS);
+  circles(deps.pois, 'poi', poiLegendText(), POI_RING_CSS, POI_MARKS_MAX);
+  for (const [fn, fallback] of [[deps.vendor, VENDOR_LEGEND_TEXT], [deps.honorLantern, t('worldMap.mark.lantern', 'Wayfarer Lantern')]]) {
+    const v = readVendorMark(fn, size); if (!v) continue;
+    out.push({ key: `shop:${v.key}`, type: 'shop', px: v.px, py: v.py, title: v.label || fallback, lines: [v.town].filter(Boolean), hot: false });
+  }
+  for (const r of call(deps.wildRemains) ?? []) {
+    if (!Number.isFinite(r?.x) || !Number.isFinite(r?.y) || !inside(Math.floor(r.x), Math.floor(r.y))) continue;
+    out.push({ key: `wild:remains:${r.x},${r.y}`, type: 'wild', px: Math.floor(r.x), py: Math.floor(r.y), ax: r.x, ay: r.y, title: WILD_TEXT.mine,
+      lines: r.minutes != null ? [t('worldMap.mark.remainsLeft', '{n} min left to reach them', { n: r.minutes })] : [], hot: true,
+      when: r.minutes != null ? t('worldMap.mark.remainsWhen', '{n} min', { n: r.minutes }) : '' });
   }
   for (const q of call(deps.quests) ?? []) {
     if (!q || !inside(q.px, q.py)) continue;
@@ -140,8 +182,7 @@ export function dangerMask(model, hideouts, blight) {
  */
 export function feedRows(marks, trade, hideouts = []) {
   /** @type {{ type: string, px: number, py: number, title: string, sub: string, when: string, hot: boolean, group: string }[]} */
-  // The event zones stand on the map but are not news, so the list leaves them out.
-  const rows = marks.filter((m) => m.type !== 'zone').map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.lines[m.lines.length - 1] ?? '', hot: m.hot,
+  const rows = marks.filter((m) => !NOT_NEWS.has(m.type)).map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.when ?? m.lines[m.lines.length - 1] ?? '', hot: m.hot,
     group: m.type === 'party' || m.type === 'quest' ? 'people' : m.type === 'fest' ? 'all' : 'trouble' }));
   for (const r of trade.rumours) rows.push({ type: 'rumour', px: r.place.x, py: r.place.y, title: t('worldMap.feed.rumour', '{city} wants {good}', { city: r.place.name, good: r.good }), sub: `+${r.pct}%`, when: r.heard, hot: false, group: 'trade' });
   for (const hd of hideouts) rows.push({ type: 'danger', px: hd.px, py: hd.py, title: t('worldMap.feed.hideout', 'Outlaws near the road'), sub: hd.name ?? '', when: '', hot: false, group: 'trouble' });

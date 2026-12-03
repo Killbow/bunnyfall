@@ -106,7 +106,7 @@ function reduce(state, ev) {
         u.percent = 100;
         // A version whose install already failed is not tried before play again, so a bad installer cannot loop.
         const failed = parseVersion(s.installFailedFor), v = parseVersion(u.version);
-        u.status = failed && v && cmpV(v, failed) <= 0 ? 'stuck' : 'installing';
+        u.status = failed && v && cmpV(v, failed) === 0 ? 'stuck' : 'installing';
       }
       break;
     case 'download-failed':
@@ -296,9 +296,10 @@ function newsView(s) {
 }
 
 // A saved installAttempt newer than this copy means the installer did not take, so that version is `failed`.
+// Once the app runs a version other than the one that started the install, an installer ran, so the note is done.
 function installAttemptFor(saved, current) {
-  const a = parseVersion(saved?.version), c = parseVersion(current);
-  if (!a || !c) return { failed: null, keep: false };
+  const a = parseVersion(saved?.version), c = parseVersion(current), from = parseVersion(saved?.from);
+  if (!a || !c || (from && cmpV(from, c) !== 0)) return { failed: null, keep: false };
   return cmpV(a, c) > 0 ? { failed: String(saved.version).trim(), keep: true } : { failed: null, keep: false };
 }
 

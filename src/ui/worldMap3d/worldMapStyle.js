@@ -36,6 +36,7 @@ export const WORLD_MAP_CSS = `
 .wm-stage { position: relative; overflow: hidden; background: linear-gradient(#5a87bd, #9dbad6 45%, #c7d6e3 75%); touch-action: none; min-height: 0; }
 .wm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .wm-canvas.wm-drag { cursor: grabbing; }
+.wm-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .wm-ov { position: absolute; inset: 0; pointer-events: none; }
 .wm-ov > * { position: absolute; left: 0; top: 0; }
 .wm-ov > .wm-route { width: 100%; height: 100%; overflow: visible; }
@@ -55,9 +56,17 @@ export const WORLD_MAP_CSS = `
 .wm-mk.wm-you svg { fill: #fff3c4; stroke: none; width: 19px; height: 19px; }
 .wm-mk.wm-hot::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 3px solid currentColor; animation: wm-pulse 1.6s ease-out infinite; }
 @keyframes wm-pulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
-.wm-selring { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px dashed #ffe08a; filter: drop-shadow(0 0 2px #23170c); animation: wm-spin 8s linear infinite; }
-@keyframes wm-spin { to { rotate: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .wm-mk.wm-hot::before, .wm-selring { animation: none; } }
+/* The ring sits where layout() translates it; only its dashed border turns (a rotate on the ring itself swung it round the map's corner). */
+.wm-selring { width: 40px; height: 40px; margin: -20px 0 0 -20px; filter: drop-shadow(0 0 2px #23170c); }
+.wm-selring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px dashed #ffe08a; box-shadow: 0 0 0 2px rgba(35,23,12,.75), inset 0 0 0 2px rgba(35,23,12,.75); animation: wm-spin 8s linear infinite; }
+@keyframes wm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .wm-mk.wm-hot::before, .wm-selring::before { animation: none; } }
+/* A dot on the place itself, in the gap PLACE_LABEL's dx leaves left of the name (worldMapWindow.js). */
+.wm-lbl.wm-city::before, .wm-lbl.wm-town::before, .wm-lbl.wm-village::before, .wm-lbl.wm-dungeon::before { content: ""; position: absolute; top: 50%; border: 2px solid #23170c; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.wm-lbl.wm-city::before { width: 10px; height: 10px; left: -20px; margin-top: -7px; border-radius: 50%; background: #ffe9a8; }
+.wm-lbl.wm-town::before { width: 8px; height: 8px; left: -15px; margin-top: -6px; border-radius: 50%; background: #fff6df; }
+.wm-lbl.wm-village::before { width: 5px; height: 5px; left: -11.5px; margin-top: -4px; border-radius: 50%; background: #e3c48a; border-width: 1.5px; }
+.wm-lbl.wm-dungeon::before { width: 6px; height: 6px; left: -13px; margin-top: -4.5px; background: #b7b3c9; transform: rotate(45deg); border-width: 1.5px; }
 .wm-ctrl { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 100px); }
 .wm-seg { display: flex; background: rgba(14,16,19,.88); border: 1px solid var(--iron, #2b323b); border-radius: 3px; overflow: hidden; }
 .wm-seg button { background: none; border: 0; padding: 7px 12px; cursor: pointer; font-size: 14px; }

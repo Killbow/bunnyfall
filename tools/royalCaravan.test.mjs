@@ -1044,6 +1044,8 @@ import { ROYAL_DECOR_ARCHIVE, royalDecorPictures } from '../src/world/royalDecor
 import { ROYAL_DECOR_PIECES, royalDecorModel, royalLanternModel, royalDecorEntries, registerRoyalDecor, ROYAL_LANTERN_HANG } from '../src/world/royalDecorModels.js';
 import { decorRoomEntries, decorKey, decorCatalogue, collectDecor, HALL_BOARD_ENTRY } from '../src/homes/decorCatalogue.js';
 import { createDecorScan, standInRadius } from '../src/homes/decorScan.js';
+import { createDecorPlacer } from '../src/homes/decorPlacer.js';
+import { decorPrice } from '../src/net/decorLaw.js';
 import { customModelFor } from '../src/world/customModels.js';
 import { vendorTextureCount } from '../src/render/textureReplacement.js';
 import { PROP_MODEL_TYPE } from '../src/world/interiorLayout.js';
@@ -1104,19 +1106,25 @@ test('each piece fits a zone and the room', () => {
   assert.ok(boundsOf(royalLanternModel().positions).size[1] < 0.6, 'lantern');
 });
 
-test('royal pieces are offered only in the royal room', () => {
+test('royal pieces are offered wherever furniture is, grouped, at the size price', () => {
   const list = [...decorCatalogue(collectDecor([oneBlock()])), HALL_BOARD_ENTRY, ...royalDecorEntries()];
-  const royalKeys = (room) => decorRoomEntries(list, room, true, new Set()).filter((e) => e.royal).map((e) => e.key);
-  assert.deepEqual(royalKeys({ kind: 'caravan', royal: true }), ROYAL_DECOR_PIECES.map((p) => `m${p.model}`));
-  for (const room of [{ kind: 'caravan' }, { kind: 'home' }, { kind: 'ship' }, { kind: 'home', yard: true }]) assert.deepEqual(royalKeys(room), [], JSON.stringify(room));
-  // The rest of the list is offered as before.
-  const plain = list.filter((e) => !e.royal);
-  assert.deepEqual(decorRoomEntries(list, { kind: 'caravan' }, true, new Set()), decorRoomEntries(plain, { kind: 'caravan' }, true, new Set()));
+  const keys = new Set(ROYAL_DECOR_PIECES.map((p) => `m${p.model}`));
+  const royalKeys = (room) => decorRoomEntries(list, room, true, new Set()).filter((e) => keys.has(e.key)).map((e) => e.key);
+  const chairHere = (room) => decorRoomEntries(list, room, true, new Set()).some((e) => e.key === 'm41000');
+  for (const room of [{ kind: 'caravan', royal: true }, { kind: 'caravan' }, { kind: 'home' }, { kind: 'ship' }, { kind: 'home', yard: true }]) {
+    assert.deepEqual(royalKeys(room), chairHere(room) ? [...keys] : [], JSON.stringify(room));
+  }
+  assert.ok(chairHere({ kind: 'home' }));
+  const groups = { desk: 'tables', bookcase: 'shelves', telescope: 'misc', tapestry: 'wall', chaise: 'seating' };
   for (const e of royalDecorEntries()) {
+    const id = ROYAL_DECOR_PIECES.find((p) => p.model === e.model).id;
     assert.equal(e.key, decorKey({ model: e.model }));
-    assert.deepEqual({ ...e, key: 0, model: 0, name: 0 }, { key: 0, model: 0, flat: null, kind: 'furniture', name: 0, count: 0, storage: false, light: null, from: 'room', outside: false, nude: false, royal: true });
+    assert.deepEqual({ ...e, key: 0, model: 0, name: 0, also: 0 }, { key: 0, model: 0, flat: null, kind: 'furniture', name: 0, count: 0, storage: false, light: null, from: 'room', outside: false, nude: false, group: groups[id], also: 0 });
+    assert.match(e.also, /royal/);
     assert.equal(e.name, pieceOf(e.model).name);
     assert.ok(Object.isFrozen(e));
+    const placer = createDecorPlacer(e, { radius: 0.8 });
+    assert.equal(placer.price(), decorPrice(0.8, 1), 'a royal piece costs the size price, in the royal room as in a home');
   }
   assert.ok(Object.isFrozen(royalDecorEntries()));
 });
@@ -1136,11 +1144,11 @@ test('the scan lists the royal pieces after the catalogue, sized, without renami
   const got = scan.entries(), want = [...decorCatalogue(collectDecor([oneBlock()])), HALL_BOARD_ENTRY];
   assert.deepEqual(got.slice(0, want.length).map((e) => e.name), want.map((e) => e.name));
   assert.deepEqual(got.slice(0, want.length).map((e) => e.key), want.map((e) => e.key));
-  assert.equal(got.length, want.length + 5);
-  const royal = got.slice(-5);
+  assert.equal(got.length, want.length + 5 + 13 + 24 + 6, 'then the royal five and the thirteen home pieces');
+  const royal = got.slice(want.length, want.length + 5);
   assert.deepEqual(royal.map((e) => e.model), ROYAL_DECOR_PIECES.map((p) => p.model));
   for (const e of royal) {
-    assert.equal(e.royal, true);
+    assert.ok(e.group, `${e.name} is grouped`);
     const r = scan.radiusOf(e);
     assert.ok(Number.isFinite(r) && r >= 0.2 && r <= 2, `${e.name} radius ${r}`);
   }

@@ -1021,7 +1021,9 @@ export function validLook(look) {
   const eo = uint(look.eo, FOOT_SKINS - 1);
   const lg = uint(look.lg, 2);
   const sk = skinIdOk(look.sk) ? look.sk : null;
-  return { race, gender, faceIndex, ...(klass ? { class: klass } : {}), ...(eo != null ? { eo } : {}), ...(lg ? { lg } : {}), ...(sk ? { sk } : {}), items };
+  // dr: the race the paperdoll is drawn as when it has its own art (race stays the race it borrows art from).
+  const dr = typeof look.dr === 'string' && /^[A-Za-z]{1,16}$/.test(look.dr) ? look.dr : null;
+  return { race, gender, faceIndex, ...(klass ? { class: klass } : {}), ...(eo != null ? { eo } : {}), ...(lg ? { lg } : {}), ...(sk ? { sk } : {}), ...(dr ? { dr } : {}), items };
 }
 export const FOOT_SKINS = 36;
 

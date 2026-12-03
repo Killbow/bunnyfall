@@ -52,7 +52,7 @@ import { foeHandoverFrames } from '../world/foeHandover.js';
 import { peerHanded } from '../net/peerWord.js';
 import { createBodyLoot } from '../items/bodyLootHost.js';
 import { TAKE_WINDOW_MS } from '../net/bodyLoot.js';
-import { calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemyWeapon, dropWeaponIfTargetImmune, enemyWeightClassicUnits, weaponKnockbackSpeed, weaponKnockbackApplies, enemyLanguageSkill, calculateEnemyPacification } from '../combat/formulas.js';
+import { calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemyWeapon, dropWeaponIfTargetImmune, enemyWeightClassicUnits, techniqueKnockbackSpeed, weaponKnockbackApplies, enemyLanguageSkill, calculateEnemyPacification } from '../combat/formulas.js';
 import { tallySkill, SKILLS } from './skills.js';
 import { liveStat } from './statMods.js';
 import { billboardSize, mobileBillboardSize } from '../world/rmbFlats.js';
@@ -660,7 +660,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (_tell === 'hold') return;
     if (knockDir && !f.entity?.staffBoss && weaponKnockbackApplies(f.ai.knockbackSpeed, isClass, mobileWeight)) {
       const w = enemyWeightClassicUnits(isClass, f.gender, mobileWeight, f.entity?.items);
-      f.ai.knockbackSpeed = weaponKnockbackSpeed(damage, w) * (_tell === 'stagger' ? TELL.STAGGER_KNOCK : 1) * (abilityControl?.shove ?? 1);
+      f.ai.knockbackSpeed = techniqueKnockbackSpeed(damage, w, abilityControl, _tell === 'stagger' ? TELL.STAGGER_KNOCK : 1);
       f.ai.knockbackDir = [knockDir[0], knockDir[1], knockDir[2]];
     }
   }

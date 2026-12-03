@@ -6,6 +6,7 @@ kind: overview
 files:
   - src/ui/paperDoll.js
   - src/ui/paperDollBack.js
+  - src/ui/dollBackPieces.js
   - src/characters/customSkins.js
   - src/characters/npcBodies.js
   - src/characters/foeBodies.js
@@ -19,6 +20,7 @@ invariants:
   - "loadArtSet and composeDoll read none of _art, _deps, or _live, so composePaperDollPixels composes the doll of a peer from its own art cache while the inventory keeps showing the player doll."
   - "composeDoll draws the first worn cloak lining first (Cloak2 before Cloak1), adds it to the click layout, and stops. slotAtPaperDoll walks the layout from the last layer back, so it tests the lining last."
   - "createDollTracker in src/ui/paperDollBack.js parks written pixels at alpha 254 after each mark, because a blit writes 255, so the next mark sees only its own writes; finish restores 255 before the buffer is used."
+  - "createDollTracker records each layer's own outline (left and right edge per row, of the pixels its blit wrote) and its back piece key; dollBackPixels fits a grey piece from src/ui/dollBackPieces.js to that outline, mirrored, and tints it with the layer's average colour. A layer with no piece, or a piece that failed to load, keeps the procedural shading."
   - "loadRecord in src/ui/paperDoll.js places archive 237 records 52 and 54 at offset (237, 43) instead of their stored offset; a cleanup must not remove it."
 traps:
   - "ChargenFlow sets this.isCustom = true upon opening the custom class builder and leaves it set on cancel, routing later standard class selections through custom starting gear and spells."
@@ -42,7 +44,7 @@ tags:
 
 Character visuals combine classic indexed-bitmap paperdolls, custom online skins, and budgeted 3D NIF rigs.
 
-- **Layered and custom paperdolls:** `src/ui/paperDoll.js` composites `110x184` indexed layers CPU-side in `PaperDollRenderer` order: cloak linings, nude body, nudity censor welds, head, and `paperdollOrder` equipment, retaining reverse layer hit-testing for `GetEquipIndex`. `dollBackPixels` (`src/ui/paperDollBack.js`) synthesizes rear sprites from per-pixel layer ownership, and `skinArtOf` (`src/characters/customSkins.js`) loads approved front/back RGBA custom skins.
+- **Layered and custom paperdolls:** `src/ui/paperDoll.js` composites `110x184` indexed layers CPU-side in `PaperDollRenderer` order: cloak linings, nude body, nudity censor welds, head, and `paperdollOrder` equipment, retaining reverse layer hit-testing for `GetEquipIndex`. `dollBackPixels` (`src/ui/paperDollBack.js`) synthesizes rear sprites from per-pixel layer ownership, painting each layer with a tinted grey back piece (`backPieceOf`, `loadBackPieces` in `src/ui/dollBackPieces.js`, art in `public/art/bunnyfall-doll-backs/`) where one exists, and `skinArtOf` (`src/characters/customSkins.js`) loads approved front/back RGBA custom skins.
 - **Wearer-gender artifact lookup:** `paperdollItemImage` (`src/ui/paperDoll.js`) selects `ARTIFACT_FEMALE_TEXTURE_ARCHIVE` or `ARTIFACT_MALE_TEXTURE_ARCHIVE` from the gender of the current wearer rather than the original minter so traded armor and weapon artifacts display the right silhouette.
 - **3D NIF rigs:** `src/characters/npcBodies.js` (`NPC_BODY_TIERS`, `NPC_FRAME_TIERS`, `createFrameBudget`) and `src/characters/foeBodies.js` (`foeSeed`) assemble GPU-skinned 3D NIF rigs within shared distance and per-frame skinning budgets, falling back to classic billboards outside the cut.
 - **Sticky `isCustom` wizard flag:** `ChargenFlow` (`src/ui/chargen.js`) matches `CreateCharClassSelect.cs` by setting `this.isCustom = true` when opening the custom class builder and never clearing it on cancel, routing a subsequently chosen standard class through custom starting gear and spell sets.

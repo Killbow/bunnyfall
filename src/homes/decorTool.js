@@ -7,7 +7,9 @@ import { createDecorDoorways, decorDoorwaysFree, decorDoorwayAimed, decorDoorFit
 import { writeDecalQuad, clearDecalQuad, DECAL_FLOATS } from '../combat/bloodDecals.js';
 import { rentRoomsView, rentAnchorOfRoom } from './homeRent.js';
 import { goldSum, EMPIRE_ACCOUNT_WORDS } from './homeWords.js';
-import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn, DECOR_WALL_CLIP } from './decorPlacer.js';
+import { createDecorHoldHost } from './decorHoldHost.js';
+import { decorRoomAhead } from './decorWallStop.js';
+import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn } from './decorPlacer.js';
 import { HONOR_REWARDS, honorRewardForPiece, honorShopRoom } from './honorShopLaw.js';
 import { createDecorButton, createDecorPanel, createDecorBar, createDecorHotbar, decorWhyNot } from '../ui/decorPanel.js';
 import { DecisionBoxWindow } from '../ui/decisionBox.js';
@@ -230,6 +232,10 @@ export function createDecorTool(deps) {
   let spin = 0;
   let named = false;
   let listening = false;
+  // The build gizmo's hold (decorHoldHost.js): E places at once, a left click holds the piece under the gizmo.
+  const holdHost = createDecorHoldHost({ deps, placing: () => placing, aimHit: (o, d) => eyeHit(deps.collider?.(), o, d, placing?.skip ?? null),
+    room: (p, dir, from) => roomFrom(p, dir, from), place: () => { commit(); }, back: () => { if (placing) placing.lock = null; deps.cursor?.look?.(); } });
+  const hold = holdHost.hold;
   /** @type {any} */ let rooms = null;
   /** @type {any} */ let roomsFor = null;
   /** @type {number|null} */ let roomPick = null;
@@ -426,7 +432,7 @@ export function createDecorTool(deps) {
     bar = createDecorBar({
       doc, touch,
       on: {
-        place: () => { commit(); }, back: () => back(),
+        place: () => { commit(); }, back: () => { if (!hold.key({ code: 'Escape' }, 'Escape')) back(); },
         turnLeft: () => turnPiece(-DECOR_TURN_STEP), turnRight: () => turnPiece(DECOR_TURN_STEP),
         raise: () => placing?.placer?.raise(DECOR_RAISE_STEP), lower: () => placing?.placer?.raise(-DECOR_RAISE_STEP),
         smaller: () => placing?.placer?.rescale(false), bigger: () => placing?.placer?.rescale(true),
@@ -648,7 +654,7 @@ export function createDecorTool(deps) {
       progress: s.progress(),
       ready: s.phase() === 'done',
       sized: s.lateSized(),
-      radiusOf: (e) => s.radiusOf(e),
+      radiusOf: (e) => s.radiusOf(e), sizeOf: (e) => s.sizeOf(e),
       priceOf: (e) => { if (r?.free) return 0; const rad = s.radiusOf(e); return rad ? decorPrice(rad, 1) : null; },
       gold: (deps.wallet?.().gold ?? 0) + draftGoldNow(),
       count: pool.size(),
@@ -822,7 +828,7 @@ export function createDecorTool(deps) {
       entry, radius, editing, pose: from, through: pose?.through ?? null, hotbar: !!pose?.hotbar, free: gratis, placer: null, fly: [...eye], start: [...eye], id: editing ? editing.id : mintDecorId(), piece: null,
       refused: null, busy: false, batch: null, flatSize: null, rise: 0, art: null, decal: null, inside: [], mirrors: true, release: null,
       door: entry.kind === 'door', flip: false, marks: null, markSig: '',
-      lotMarks: null, lotSig: '', lifted: !!editing,
+      lotMarks: null, lotSig: '', lifted: !!editing, wantHold: !!editing && entry.kind !== 'door',
     };
     if (editing) pool.hold?.(editing.id, true);
     deps.cursorOff?.();
@@ -998,7 +1004,8 @@ export function createDecorTool(deps) {
   function togglePreview() {
     const p = placing;
     if (!p?.piece || !p.aim) return false;
-    if (p.lock) { p.lock = null; return true; }
+    if (p.lock) { p.lock = null; hold.leave(); return true; }
+    if (deps.touch) return hold.down({ button: 0 });
     p.lock = { point: [...p.aim.point], normal: p.aim.normal ? [...p.aim.normal] : null, yaw: p.aimYaw ?? 0 };
     return true;
   }
@@ -1373,6 +1380,7 @@ export function createDecorTool(deps) {
   }
 
   function endPlacing({ keepEscape = false } = {}) {
+    hold.leave();
     if (!keepEscape) freeDecorEscape();
     const p = placing;
     if (p?.lifted && p.editing) pool.hold?.(p.editing.id, false);
@@ -1790,17 +1798,12 @@ export function createDecorTool(deps) {
     const fwd = [Math.sin(yaw), Math.cos(yaw)], right = [Math.cos(yaw), -Math.sin(yaw)];
     const raw = side === 'away' ? fwd : side === 'back' ? [-fwd[0], -fwd[1]] : side === 'right' ? right : [-right[0], -right[1]];
     const dir = Math.abs(raw[0]) >= Math.abs(raw[1]) ? [Math.sign(raw[0]) || 1, 0] : [0, Math.sign(raw[1]) || 1];
-    let room = Infinity;
-    const piece = p.piece, origin = deps.origin?.() ?? [0, 0, 0], col = deps.collider?.();
-    if (piece && col?.raycastHit) {
-      const from = [origin[0] + piece.pos[0], origin[1] + piece.pos[1] + 0.3, origin[2] + piece.pos[2]];
-      const skip = p.editing ? [decorKeyOf(p.editing.id)] : null;
-      try {
-        const hit = col.raycastHit(from, [dir[0], 0, dir[1]], 8, skip ? { skip } : null);
-        if (hit && Number.isFinite(hit.dist)) room = Math.max(0, hit.dist - p.placer.reachToward(dir) + DECOR_WALL_CLIP);
-      } catch { }
-    }
-    p.placer.nudge(dir, fine, room);
+    p.placer.nudge(dir, fine, roomFrom(p, dir));
+  }
+  // Floor free from the piece toward `dir` ([x, z]); `from` is a nudge it had (the gizmo's drag start), else now.
+  function roomFrom(p, dir, from = null) {
+    const skip = p.editing ? [decorKeyOf(p.editing.id)] : null;
+    return decorRoomAhead({ piece: p.piece, entry: p.entry, placer: p.placer, origin: deps.origin?.() ?? [0, 0, 0], collider: deps.collider?.(), dir, from, skip });
   }
   function arm(e) {
     const act = deps.actionOf?.(e) ?? null;
@@ -1861,6 +1864,7 @@ export function createDecorTool(deps) {
     if (suspended() || panel?.isOpen() || isTextEntryTarget(e.target)) return;
     e.preventDefault?.();
     e.stopImmediatePropagation?.();
+    if (!placing?.browse && !e.repeat && hold.key(e, deps.actionOf?.(e) ?? null)) return;
     arm(e);
   }
   // Releases are left to the host too, so a key held into the flight is let go there.
@@ -1870,6 +1874,13 @@ export function createDecorTool(deps) {
   }
   function onPress(e) {
     if (suspended() || panel?.isOpen() || deps.touch) return;
+    if (hold.active()) {
+      if (e.target !== deps.canvas && !deps.locked?.()) return;
+      e.preventDefault?.();
+      e.stopImmediatePropagation?.();
+      if (e.type === 'mousedown') hold.down(e);
+      return;
+    }
     // A press while the pointer is unlocked only takes the pointer back, as every host click does; it never places.
     if (!deps.locked?.()) return;
     if (e.button === 1) { e.preventDefault?.(); e.stopImmediatePropagation?.(); if (e.type === 'mousedown') togglePreview(); return; }
@@ -1877,7 +1888,7 @@ export function createDecorTool(deps) {
     e.preventDefault?.();
     e.stopImmediatePropagation?.();
     if (e.type !== 'mousedown') return;
-    if (e.button === 0) commit();
+    if (e.button === 0) { if (placing?.door) commit(); else hold.down(e); }
     else if (e.button === 2) back();
   }
   function onWheel(e) {
@@ -1894,6 +1905,11 @@ export function createDecorTool(deps) {
     turn(e, (e.deltaY ?? 0) > 0 ? 1 : -1);
   }
   const swallowRest = (e) => {
+    if (hold.active() && !suspended()) {
+      if (e.type === 'mouseup') hold.up(e);
+      if (e.target === deps.canvas || deps.locked?.()) { e.preventDefault?.(); e.stopImmediatePropagation?.(); }
+      return;
+    }
     if (suspended() || deps.touch || !deps.locked?.()) return;
     if (placing?.browse && e.type !== 'contextmenu') return;
     e.preventDefault?.();
@@ -1911,6 +1927,7 @@ export function createDecorTool(deps) {
     w[f]('click', swallowRest, true);
     w[f]('contextmenu', swallowRest, true);
     w[f]('wheel', onWheel, { capture: true, passive: false });
+    holdHost.listen(on);
   }
 
   /**
@@ -1973,6 +1990,7 @@ export function createDecorTool(deps) {
     const hit = eyeHit(deps.collider?.(), p.fly, lookDir(cam.yaw, cam.pitch), through);
     p.aim = hit;
     p.aimYaw = cam.yaw;
+    p.skip = through;
     if (p.browse) {
       const pending = draftDirty();
       const value = r.template ? templateValueText() : null;
@@ -1982,6 +2000,7 @@ export function createDecorTool(deps) {
         why: p.draftWhy ?? (!deps.touch && !deps.locked?.() ? t('decor.tool.lookAgain', 'Click to look around again.') : null) });
       return;
     }
+    holdHost.tick(p);
     if (deps.lot && !p.lock) markLot(p);
     if (p.lock) {
       if (!p.door && p.placer) p.piece = p.placer.pieceAt(p.lock.point, origin, p.id, p.lock.normal, p.lock.yaw);
@@ -2075,12 +2094,12 @@ export function createDecorTool(deps) {
       const { pay } = deps.room?.()?.free ? { pay: 0 } : decorEditPrice(p.radius, p.editing, p.door ? p.piece.scale : p.placer.state().scale);
       const gold = (deps.wallet?.().gold ?? 0) + draftGoldNow();
       if (pay > gold) return `You need ${pay - gold} more gold.`;
-      return !deps.touch && !deps.locked?.() ? 'Click to look around again.' : null;
+      return !deps.touch && !deps.locked?.() && !hold.active() ? 'Click to look around again.' : null;
     }
     if (p.entry.kind === 'own' && !deps.packHas?.(p.entry.own)) return p.entry.furnishing ? 'It is no longer among your things.' : 'It is no longer in your pack.';
     const why = decorWhyNot({ price, ready: true, gold: (deps.wallet?.().gold ?? 0) + draftGoldNow(), count: pool.size(), cap: capHere(deps.room?.()), yard: !!deps.room?.()?.yard, hall: !!deps.room?.()?.hall, camp: !!deps.room?.()?.camp });
     if (why) return why;
-    return !deps.touch && !deps.locked?.() ? 'Click to look around again.' : null;
+    return !deps.touch && !deps.locked?.() && !hold.active() ? 'Click to look around again.' : null;
   }
 
   function cameraOverride(cam) {
@@ -2243,6 +2262,7 @@ export function createDecorTool(deps) {
     panelOpen: () => !!panel?.isOpen(),
     useLabel: (id) => useWords(id),
     ghost: () => placing?.piece ?? null,
+    drawGizmo: (proj, viewM) => holdHost.draw(proj, viewM),
     placer: () => placing?.placer ?? null,
     why: () => (placing ? placingWhy(placing, placing.door && placing.piece ? placing.piece.paid : placing.placer ? placing.placer.price() : null) : null),
     destroy() {

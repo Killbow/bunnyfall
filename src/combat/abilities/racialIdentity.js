@@ -70,8 +70,14 @@ export function racialGuardDamage(damage, attacker, target, kind) {
   return keep === 1 ? damage : Math.max(1, Math.round(damage * keep));
 }
 
+/** A stance's flat weapon damage: 1 per `damagePerLevels` levels, at least `damageMin` (0 when it names none). */
+export function stanceDamage(entity, profile) {
+  if (!(profile?.damagePerLevels > 0)) return 0;
+  return Math.max(profile.damageMin ?? 0, Math.trunc((entity?.level ?? 1) / profile.damagePerLevels));
+}
+
 export function setRacialAccuracy(entity, profile) {
-  stance.set(entity, { remaining: profile.seconds, bonus: profile.bonus });
+  stance.set(entity, { remaining: profile.seconds, bonus: profile.bonus, damage: stanceDamage(entity, profile) });
 }
 
 export function stepRacialAccuracy(entity, dt) {
@@ -83,7 +89,8 @@ export function stepRacialAccuracy(entity, dt) {
 
 export const clearRacialAccuracy = entity => stance.delete(entity);
 
-export function previewRacialModifiers(entity) {
+export function previewRacialModifiers(entity, weapon = null) {
   if (!previewPhysicalActor(entity)) return null;
-  return { damageMod: 0, toHitMod: stance.get(entity)?.bonus ?? 0 };
+  const active = stance.get(entity);
+  return { damageMod: weapon ? active?.damage ?? 0 : 0, toHitMod: active?.bonus ?? 0 };
 }
