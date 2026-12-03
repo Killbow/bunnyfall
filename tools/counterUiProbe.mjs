@@ -159,6 +159,14 @@ try {
   await page.keyboard.press('ArrowLeft');
   assert.match(await page.locator('#counter-haggle .cw-ask').innerText(), /105%/);
   await page.keyboard.press('ArrowRight');
+  // ...and after a press on the dimmed backdrop around the window: focus stays in it, the window stays, the dial moves.
+  await page.mouse.click(8, 8);
+  assert.equal(await page.locator('#counter-haggle').count(), 1, 'a backdrop press does not close the haggle window');
+  assert.ok(await page.evaluate(() => document.querySelector('#counter-haggle').contains(document.activeElement)), 'focus stays in the window');
+  await page.keyboard.press('ArrowRight');
+  assert.match(await page.locator('#counter-haggle .cw-ask').innerText(), /115%/, 'Right still turns the dial after a backdrop press');
+  await page.keyboard.press('ArrowLeft');
+  assert.match(await page.locator('#counter-haggle .cw-ask').innerText(), /110%/);
 
   // Esc steps away from the counter and the shop stays open; the trader brings it back.
   await page.keyboard.press('Escape');
@@ -235,6 +243,9 @@ try {
   assert.equal(bought.gold, PURSE - STRONGBOX, 'the purse paid the strongbox\'s price');
   assert.ok(bought.status.length > 0, 'the answer is said');
   assert.ok(!(await buysOf()).some((b) => /Strongbox/.test(b)), 'the strongbox is yours now');
+  // A press on the backdrop keeps focus in the clerk's window too.
+  await page.mouse.click(8, 8);
+  assert.ok(await page.evaluate(() => document.querySelector('#counter-clerk').contains(document.activeElement)), 'focus stays in the clerk window');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#counter-clerk', { state: 'detached' });
 

@@ -21,6 +21,7 @@ export function openCounterWindow({ id, title, sub = null, size = 'md', foot = n
   if (!doc?.body) return null;
   let done = false, unregister = () => {};
   /** @type {any} */ let win = null;
+  const keepFocus = () => { if (!done && win && !win.node.contains(doc.activeElement)) win.node.focus({ preventScroll: true }); };
   const overlay = {
     isChoiceWindow: true,
     get done() { return done; },
@@ -38,6 +39,11 @@ export function openCounterWindow({ id, title, sub = null, size = 'md', foot = n
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'wheel', 'contextmenu']) {
     win.shell.addEventListener(type, (/** @type {Event} */ e) => { e.stopPropagation(); if (type === 'contextmenu') e.preventDefault(); });
   }
+  // A press on the dimmed backdrop around the window keeps focus where it was (in the window), so its keys still
+  // answer; the modal layer would otherwise drop focus on the page and keep every key from the window.
+  for (const type of ['pointerdown', 'mousedown']) {
+    win.shell.addEventListener(type, (/** @type {Event} */ e) => { if (!win.node.contains(/** @type {Node} */ (e.target))) { e.preventDefault(); keepFocus(); } });
+  }
   // A press on the window's paper keeps focus in the window, so its keys still answer.
   win.node.tabIndex = -1;
   win.node.style.outline = 'none';
@@ -50,6 +56,5 @@ export function openCounterWindow({ id, title, sub = null, size = 'md', foot = n
   });
   unregister = registerOverlay(close);
   releaseLook();
-  const keepFocus = () => { if (!done && !win.node.contains(doc.activeElement)) win.node.focus({ preventScroll: true }); };
   return { win, overlay, close, keepFocus };
 }
