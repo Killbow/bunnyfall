@@ -180,6 +180,28 @@ test('the decorator primes one read, not one per view', async () => {
   assert.ok(r.clerk.flexHere(MAP, 42));
 });
 
+test('a failed read backs off: the decorator asks again only after the delay, never once a frame', async () => {
+  for (const fail of [{ error: 'server' }, new Error('down'), { error: 'counter-member' }]) {
+    let at = 1000;
+    let down = true;
+    const r = rig((b) => (b.op === 'read' ? (down ? fail : readOf()) : null), { now: () => at });
+    const reads = () => r.bodies.filter((b) => b.op === 'read').length;
+    const settle = () => new Promise((res) => setImmediate(res));
+    assert.equal(r.clerk.flexHere(MAP, 42), null);
+    await settle();
+    assert.equal(reads(), 1);
+    // A frame's worth of views for most of the back-off: no second request.
+    for (let i = 0; i < 120; i++) { at += 0.2; assert.equal(r.clerk.flexHere(MAP, 42), null); await settle(); }
+    assert.equal(reads(), 1, `${fail.message ?? fail.error}: not re-sent within the back-off`);
+    at += 10;
+    down = false;
+    assert.equal(r.clerk.flexHere(MAP, 42), null);
+    await settle();
+    assert.equal(reads(), 2, 'asked again once the back-off has passed');
+    assert.ok(r.clerk.flexHere(MAP, 42));
+  }
+});
+
 test('the sale and transfer note: a house with a shop above level 1 or an upgrade', async () => {
   assert.equal(counterShopNote(house()), "This house's shop (level 2 and its upgrades) goes with it.");
   assert.equal(counterShopNote(house({ level: 1, upgrades: ['customers1'] })), "This house's shop (level 1 and its upgrades) goes with it.");

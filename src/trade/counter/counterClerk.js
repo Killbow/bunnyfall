@@ -17,6 +17,9 @@ import { counterRefusalText, counterShopLine, counterTitleName } from './counter
 
 // A read this young answers the decorator and the sale prompt without asking again.
 const READ_FRESH_S = 300;
+// The decorator asks for the books on its own at most this often: a service that is down or refuses is never asked once a
+// frame (each ask is a realm checkpoint).
+const READ_RETRY_S = 30;
 const goldText = (/** @type {number} */ n) => t('counter.clerk.gold', '{gold} gold', { gold: Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US') });
 
 /** @typedef {{ map: number, building: number, name?: string, level: number, xp: number, next: { level: number, xp: number } | null, upgrades: string[] }} ClerkHouse */
@@ -81,7 +84,7 @@ export function createCounterClerk(deps) {
   const now = deps.now ?? (() => Date.now() / 1000);
   const txnId = () => globalThis.crypto?.randomUUID?.() ?? `cc${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   /** @type {ClerkRead | null} */ let last = null;
-  let readAt = -Infinity, busy = false;
+  let readAt = -Infinity, askedAt = -Infinity, busy = false;
   /** @type {Promise<any> | null} */ let reading = null;
   /** @type {Map<string, { title?: string, town?: string, region?: number }>} the account's homes, by `map:building` */
   let homes = new Map();
@@ -94,6 +97,7 @@ export function createCounterClerk(deps) {
   function read() {
     if (!usable()) return Promise.resolve(null);
     reading ??= (async () => {
+      askedAt = now();
       try {
         const [r, mine] = await Promise.all([deps.act?.({ op: 'read' }), deps.homes ? deps.homes().catch(() => null) : null]);
         if (Array.isArray(mine)) homes = new Map(mine.map((h) => [`${h.mapId}:${h.buildingKey}`, h]));
@@ -168,12 +172,13 @@ export function createCounterClerk(deps) {
 
   /**
    * What the decorator may offer in the house (map, building): the account's flex pieces and, where the house has the
-   * Shop sign upgrade, the sign; null switched off or before the first read (which this asks for, once).
+   * Shop sign upgrade, the sign; null switched off or before a read has answered. It asks for one itself, one at a time
+   * and at most every READ_RETRY_S, so a read that failed is not sent again on the next frame.
    * @returns {{ pieces: ReadonlyArray<import('../../net/counterShopLaw.js').CounterFlex>, sign: { id: 'sign', name: string, model: number } | null } | null}
    */
   function flexHere(/** @type {number} */ map, /** @type {number} */ building) {
     if (!usable()) return null;
-    if (!last) { if (readAt === -Infinity && !reading) void read(); return null; }
+    if (!last) { if (!reading && now() - askedAt >= READ_RETRY_S) void read(); return null; }
     const owned = last.flex ?? [];
     const sign = houseIn(last, map, building)?.upgrades?.includes('sign') ? { id: /** @type {'sign'} */ ('sign'), name: t('counter.clerk.sign', 'Shop sign'), model: COUNTER_SIGN_MODEL } : null;
     return { pieces: COUNTER_FLEX.filter((f) => owned.includes(f.id)), sign };

@@ -10,6 +10,18 @@ import { mkdirSync, existsSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import { COUNTER_LEVEL_XP, counterLevelOf, counterNextLevel, counterFlexOf } from '../src/net/counterShopLaw.js';
+
+// The fixtures' shops and prices come from the shop law, so the asserted text follows it.
+const shopAt = (/** @type {number} */ xp) => ({ level: counterLevelOf(xp), xp, next: counterNextLevel(xp) });
+const goldOf = (/** @type {number} */ n) => n.toLocaleString('en-US');
+const lineOf = (/** @type {any} */ s) => `Shop level ${s.level}: ${goldOf(s.xp)} of ${goldOf(s.next.xp)} experience toward level ${s.next.level}.`;
+const HAGGLE_SHOP = { ...shopAt(COUNTER_LEVEL_XP[1] + 250), cap: 8 };   // level 2, toward level 3
+const GOAT = shopAt(COUNTER_LEVEL_XP[2] + 850);                         // level 3, toward level 4
+const SMALL = shopAt(300);                                                // level 1, toward level 2
+const STRONGBOX = /** @type {any} */ (counterFlexOf('strongbox')).gold, SCALES = /** @type {any} */ (counterFlexOf('scales')).gold;
+const PURSE = 90_000;
+assert.ok(HAGGLE_SHOP.level === 2 && GOAT.level === 3 && SMALL.level === 1 && PURSE >= STRONGBOX);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const shotsAt = process.argv.indexOf('--shots');
@@ -28,7 +40,7 @@ try {
   await page.route('**/__counter_ui_probe*', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main></main>' }));
   await page.goto(server.resolvedUrls.local[0] + '__counter_ui_probe?nofonts');
   await page.setViewportSize({ width: 1100, height: 760 });
-  await page.evaluate(async () => {
+  await page.evaluate(async (haggleShop) => {
     const { createCounterRoom } = await import('/src/trade/counter/counterRoom.js');
     const { setUiSkin } = await import('/src/ui/uiSkin.js');
     const customer = { index: 0, kind: 'noble', want: 'L1', worth: 200, offer: 70, read: { lo: 90, hi: 130 }, res: 4242 };
@@ -43,7 +55,7 @@ try {
         let r;
         if (body.op === 'read') r = reply({ version: 0, view: null });
         else if (body.op === 'open') r = reply({ version: 1, view: { phase: 'idle', index: 0, streak: 0, earned: 0, sold: 0, customer: null, dayLeft: 50000 } });
-        else if (body.op === 'next') r = reply({ version: 2, view: { phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer, dayLeft: 50000, shop: { level: 2, xp: 2000, next: { level: 3, xp: 5250 }, cap: 8 } } });
+        else if (body.op === 'next') r = reply({ version: 2, view: { phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer, dayLeft: 50000, shop: haggleShop } });
         else if (body.op === 'ask') r = reply({ version: 3, outcome: 'sale', gold: Math.round(customer.worth * body.pct / 100), rep: 1, view: { phase: 'idle', index: 1, streak: 1, earned: 210, sold: 1, customer: null, dayLeft: 49790 } });
         else r = reply({ version: 4, view: { phase: 'done', index: 1, streak: 1, earned: 210, sold: 1, customer: null, dayLeft: 49790 } });
         apply?.(r);
@@ -58,7 +70,7 @@ try {
       renderer: null, getTexture: async () => null, uploadRecordFrame: () => {},
     });
     window.counterProbe = { room, bodies, said, shown, setUiSkin, get skin() { return skin; } };
-  });
+  }, HAGGLE_SHOP);
 
   // The owner's trader offers its shelf and the shop.
   const rows = await page.evaluate(() => {
@@ -92,7 +104,7 @@ try {
     assert.ok(r.scroll <= r.width, `${label}: no sideways scroll`);
     assert.match(r.text, /Silver Longsword/);
     assert.match(r.text, /worth 200 gold/);
-    assert.match(r.text, /Shop level 2: 2,000 of 5,250 experience toward level 3\./);
+    assert.ok(r.text.includes(lineOf(HAGGLE_SHOP)), `${label}: the shop line ${lineOf(HAGGLE_SHOP)}`);
     if (shots) await page.screenshot({ path: `${shots}/counter-${label}.png` });
     return r;
   };
@@ -135,14 +147,14 @@ try {
 
   // --- Phase B: the League clerk's window, over the real clerk host and a scripted clerk service. ---
   await page.setViewportSize({ width: 1100, height: 760 });
-  await page.evaluate(async () => {
+  await page.evaluate(async ({ goat, small, purse }) => {
     const { createCounterClerk } = await import('/src/trade/counter/counterClerk.js');
     const { createCounterClerkWindow } = await import('/src/ui/counterClerkWindow.js');
     const books = { ok: true, member: true, ledger: 182_400, titles: ['peddler', 'shopkeeper'], flex: ['coinpiles'],
-      houses: [{ map: 1234, building: 7, level: 3, xp: 6100, next: { level: 4, xp: 11000 }, upgrades: ['customers1', 'sign'] },
-        { map: 1234, building: 9, level: 1, xp: 300, next: { level: 2, xp: 1750 }, upgrades: [] }] };
+      houses: [{ map: 1234, building: 7, ...goat, upgrades: ['customers1', 'sign'] }, { map: 1234, building: 9, ...small, upgrades: [] }] };
+    const { counterFlexOf } = await import('/src/net/counterShopLaw.js');
     const bodies = [], said = [];
-    let gold = 90_000;
+    let gold = purse;
     const clerk = createCounterClerk({
       runs: () => true, say: (s) => said.push(s), region: () => 17,
       wallet: () => ({ get gold() { return gold; }, pay: (n) => { gold -= n; return () => { gold += n; }; }, credit: (n) => { gold += n; } }),
@@ -151,12 +163,12 @@ try {
         bodies.push(body);
         o?.reserve?.();
         if (body.op === 'read') return { ok: true, data: structuredClone(books) };
-        if (body.op === 'flex') { books.flex.push(body.id); return { ok: true, data: { ok: true, gold: 15000, flex: [...books.flex] } }; }
+        if (body.op === 'flex') { books.flex.push(body.id); return { ok: true, data: { ok: true, gold: counterFlexOf(body.id).gold, flex: [...books.flex] } }; }
         return { ok: false, error: 'counter-level' };
       },
     });
     window.clerkProbe = { clerk, bodies, said, open: () => createCounterClerkWindow({ clerk, houseName: clerk.houseName }), get gold() { return gold; } };
-  });
+  }, { goat: GOAT, small: SMALL, purse: PURSE });
   const clerkView = async (label, skin) => {
     await page.evaluate((s) => { window.counterProbe.setUiSkin(s); window.clerkProbe.open(); }, skin);
     await page.waitForFunction(() => document.querySelector('.cc-clerk')?.innerText.includes('Your shops'));
@@ -170,20 +182,20 @@ try {
     assert.match(r.cls, skin === 'classic' ? /cc-classic/ : /cc-enhanced/);
     assert.match(r.text, /182,400/);
     assert.match(r.text, /The Gilded Goat, Daggerfall/);
-    assert.match(r.text, /Shop level 3: 6,100 of 11,000 experience toward level 4\./);
+    assert.ok(r.text.includes(lineOf(GOAT)) && r.text.includes(lineOf(SMALL)), `${label}: the shop lines ${lineOf(GOAT)} / ${lineOf(SMALL)}`);
     assert.match(r.text, /Pieces for your homes/);
-    assert.ok(r.buys.some((b) => /^Buy Merchant's scales for 25,000 gold$/.test(b)), `the scales to buy: ${r.buys}`);
+    assert.ok(r.buys.includes(`Buy Merchant's scales for ${goldOf(SCALES)} gold`), `the scales to buy: ${r.buys}`);
     if (shots) await page.screenshot({ path: `${shots}/clerk-${label}.png`, fullPage: true });
     return r;
   };
-  assert.ok((await clerkView('enhanced-1100', 'enhanced')).buys.some((b) => /^Buy Strongbox for/.test(b)), 'a strongbox to buy');
+  assert.ok((await clerkView('enhanced-1100', 'enhanced')).buys.includes(`Buy Strongbox for ${goldOf(STRONGBOX)} gold`), 'a strongbox to buy at its price');
   // Buy the strongbox: one flex txn, the purse held, the piece then shown as yours.
   await page.getByRole('button', { name: /^Buy Strongbox for/ }).click();
   await page.waitForFunction(() => window.clerkProbe.bodies.some((b) => b.op === 'flex') && !/writes it/.test(document.querySelector('.cc-clerk .ts-status').textContent));
   const bought = await page.evaluate(() => ({ flex: window.clerkProbe.bodies.filter((b) => b.op === 'flex'), gold: window.clerkProbe.gold,
     status: document.querySelector('.cc-clerk .ts-status').textContent, buys: [...document.querySelectorAll('.cc-row .ts-button')].map((b) => b.getAttribute('aria-label')) }));
   assert.equal(bought.flex.length, 1); assert.equal(bought.flex[0].id, 'strongbox'); assert.ok(bought.flex[0].txn);
-  assert.ok(bought.gold < 90_000, 'the purse paid');
+  assert.equal(bought.gold, PURSE - STRONGBOX, 'the purse paid the strongbox\'s price');
   assert.ok(bought.status.length > 0, 'the answer is said');
   assert.ok(!bought.buys.some((b) => /Strongbox/.test(b)), 'the strongbox is yours now');
   await page.keyboard.press('Escape');
