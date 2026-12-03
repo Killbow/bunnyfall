@@ -151,7 +151,17 @@ export function getPref(k) {
   if (_prefs === null) loadPrefs();
   return _prefs[k] ?? PREF_DEFAULTS[k];
 }
-export function setPref(k, v) { if (_prefs === null) loadPrefs(); _prefs[k] = v; return savePrefs(); }
+// Followers of a pref (the motion state, the theme's own followers) hear of a change here, after it is stored.
+const _prefListeners = new Set();
+export function onPrefChange(fn) { _prefListeners.add(fn); return () => _prefListeners.delete(fn); }
+export function setPref(k, v) {
+  if (_prefs === null) loadPrefs();
+  const was = _prefs[k];
+  _prefs[k] = v;
+  const saved = savePrefs();
+  if (was !== v) for (const fn of [..._prefListeners]) { try { fn(k, v, was); } catch (e) { console.warn('[prefs] a listener threw', e); } }
+  return saved;
+}
 export function isOpen(catId, group) { return !!getPref('open')[`${catId}:${group}`]; }
 export function setOpen(catId, group, open) {
   if (_prefs === null) loadPrefs();

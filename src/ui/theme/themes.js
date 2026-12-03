@@ -121,6 +121,9 @@ const PARCHMENT = Object.freeze({
   '--ui-tone-keep': '42%', '--ui-tone-base': '#120a04', '--ui-wash-keep': '28%',
 });
 
+// GrimoireUI as its author drew it: the darker scroll for a page, and titles in the book's own mixed case.
+const SCROLL = Object.freeze({ ...PARCHMENT, '--ui-surface': '#bd8f52', '--ui-title-case': 'none', '--ui-title-track': '0.02em' });
+
 // On wood (a button, a tab, a chip, a title bar) the lettering is gold and cream, and coloured words keep their own
 // colour again.
 const ON_WOOD = Object.freeze({
@@ -178,7 +181,7 @@ export const THEMES = Object.freeze({
   grimoire: theme({
     id: 'grimoire', name: 'GrimoireUI', by: 'After GrimoireUI',
     blurb: 'Parchment and wood with the Grimoire’s own lettering, compass and paintings, as its author drew them.',
-    family: 'parchment', textFont: 'book', tokens: PARCHMENT, onControl: ON_WOOD, canvasPack: 'grimoire',
+    family: 'parchment', textFont: 'book', tokens: SCROLL, onControl: ON_WOOD, canvasPack: 'grimoire',
     dressOptions: Object.freeze({ pages: 'scroll', backdrop: 'desk', vitals: 'row', spellbook: 'pack', dial: 'pack', text: 'pack', compass: 'pack' }),
     swatches: ['#b57e40', '#53351d', '#8e1a10', '#f4e04c'],
   }),

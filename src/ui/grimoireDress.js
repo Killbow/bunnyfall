@@ -2371,7 +2371,7 @@ export function mountGrimoireDress(doc = globalThis.document) {
     let changed = false;
     // Changed sheets' vars are learned before any sheet is inked, so cross-sheet vars resolve.
     // The token sheet is the themes' own: its colours are already this theme's and are never repainted.
-    const own = (s) => s === kit || s === ink || s.id === THEME_STYLE_ID;
+    const own = (s) => s === kit || s === ink || s.id === THEME_STYLE_ID || s.id.startsWith('ui-');
     for (const s of doc.querySelectorAll('style')) if (!own(s) && _said.get(s)?.len !== (s.textContent ?? '').length) learnSheetVars(readable(s));
     for (const s of doc.querySelectorAll('style')) {
       if (own(s)) continue;

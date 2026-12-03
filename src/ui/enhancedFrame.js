@@ -1,4 +1,5 @@
 import { FRAME_HEX, frameSvg, BAND, EDGE, OUTSET, GRAIN, MARBLE, GRIT } from './theme/frameArt.js';
+import { withKitRoles } from './kit/roles.js';
 import { PALETTES, DEFAULT_PALETTE } from './theme/themes.js';
 
 export { FRAME_HEX, frameSvg, BAND, EDGE, OUTSET };
@@ -17,7 +18,7 @@ export const FRAME_TONES = Object.freeze({
 const T = FRAME_TONES;
 export const TOAST_FADE_MS = 700;
 
-export const FRAME_ROLES = {
+export const FRAME_ROLES = withKitRoles({
   window: ['.dlg-win', '.px-win', '.pack-win', '.loot-win', '.px-about', '.px-profile', '.hmbox',
     '.px-support',
     '.travelpanel-bar',
@@ -203,7 +204,7 @@ export const FRAME_ROLES = {
     'body .dfpage-card', 'body .dfpage-leaf', 'body .dfpage-btn', 'body .dfpeer-card', 'body .dfpeer-btn',
     'body .dfduel-toast', 'body .dfduel-btn', 'body .dfdecor-card', 'body .dfdecor-open', 'body .dfdecor-search', 'body .dfdecor-chip',
     'body .dfdecor-list', 'body .dfdecor-thumb', 'body .dfdecor-preview', 'body .dfdecor-btn', 'body .dfdecor-bar'],
-};
+});
 
 const list = (sels, suffix = '') => sels.map((s) => `${s}${suffix}`).join(',\n');
 

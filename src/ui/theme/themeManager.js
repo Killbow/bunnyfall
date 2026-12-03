@@ -54,23 +54,31 @@ const block = (sel, tokens) => `${sel} {\n${Object.entries(tokens).map(([k, v]) 
 
 export function themeTokensCss(themes = THEMES) {
   const out = ['/* The design tokens, one block a theme (ui/theme/themeManager.js). Generated: edit ui/theme/themes.js. */'];
+  // The keys any theme changes on a control: a preview of a theme that changes none must set them back, because the
+  // page round it may wear a theme that does.
+  const controlKeys = [...new Set(THEME_IDS.flatMap((id) => Object.keys(themes[id].onControl ?? {})))];
   for (const id of THEME_IDS) {
     const th = themes[id];
     const root = `:root[data-ui-theme="${id}"]`;
+    // A preview of the theme (ui/theme/themePicker.js) is any element wearing data-ui-preview: the tokens inherit
+    // into it, shadow tree included.
+    const pv = `[data-ui-preview="${id}"]`;
+    out.push(block(`${root}, ${pv}`, th.tokens));
     // The older names follow the tokens on stone. On parchment they keep their dark values, which the Grimoire's
     // own sheet repaints for the windows not yet moved to the tokens.
-    out.push(block(root, th.family === 'stone' ? { ...th.tokens, ...LEGACY_ALIASES } : th.tokens));
+    if (th.family === 'stone') out.push(block(root, LEGACY_ALIASES));
+    const control = `:is(${CONTROL_CONTEXT.join(', ')})`;
     if (th.onControl) {
       const page = Object.fromEntries(Object.keys(th.onControl).map((k) => [k, th.tokens[k]]));
-      out.push(block(`${root} :is(${CONTROL_CONTEXT.join(', ')})`, th.onControl));
-      out.push(block(`${root} :is(${CONTROL_CONTEXT.join(', ')}) :is(${PAGE_CONTEXT.join(', ')})`, page));
+      out.push(block(`${root} ${control}, :root ${pv}${pv} ${control}`, th.onControl));
+      out.push(block(`${root} ${control} :is(${PAGE_CONTEXT.join(', ')})`, page));
+    } else if (controlKeys.length) {
+      out.push(block(`:root ${pv}${pv} ${control}`, Object.fromEntries(controlKeys.map((k) => [k, th.tokens[k]]))));
     }
     if (th.family === 'stone' && th.palette === null) {
       for (const [pid, p] of Object.entries(PALETTES)) {
-        if (Object.keys(p.tokens).length) out.push(block(`${root}[data-ui-palette="${pid}"]`, p.tokens));
+        if (Object.keys(p.tokens).length) out.push(block(`${root}[data-ui-palette="${pid}"], ${pv}[data-ui-palette="${pid}"]`, p.tokens));
       }
-    } else if (th.palette && Object.keys(PALETTES[th.palette]?.tokens ?? {}).length) {
-      // A fixed palette's values are already the theme's own tokens; nothing more to say.
     }
   }
   out.push(block(':root:not([data-ui-theme])', themes[DEFAULT_THEME].tokens));

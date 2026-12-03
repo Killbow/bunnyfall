@@ -15,6 +15,7 @@ import { heraldCss } from '../net/herald/heraldCard.js';
 import { TIER_MARKS, tierMarkCss } from './lootTierMarks.js';
 import { argentUrl } from '../trade/currencyUrls.js';
 import { SUPPORT_MARKS_CSS } from './supportAsks.js';
+import { mountKit } from './kit/kit.js';
 
 export const PLAQUE_MAX_W = 300;
 export const STATS_W = 190;
@@ -6340,6 +6341,8 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    brass for a mix of the player's own (Custom). Two columns, then one, as the screen narrows. */
 .look-emptyline { font-family: var(--data); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.look-grid > .theme-panel { grid-column: 1 / -1; }
+.theme-custom { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--ui-line-soft); }
 .look-panel { position: relative; background: var(--slate); border: 1px solid var(--iron); padding: 14px 14px 14px 17px;
   display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .look-panel::before { content: ''; position: absolute; left: 0; top: -1px; bottom: -1px; width: 3px; background: var(--iron); }
@@ -7012,6 +7015,7 @@ export function injectEnhancedStyle(doc = document) {
     plus.textContent = PLUS_CSS;
     doc.head.append(plus);
     installWindowMotion(doc);  installPlusCursor(doc);
+    mountKit(doc);
     applyPlusTheme(doc);
     injectUiCalmStyle(doc);
   }

@@ -20,9 +20,12 @@ import { staleChunkAction, RELOAD_KEY, STALE_CHUNK_TEXT } from './platform/stale
 import { loseGlContext, onPageGone, releaseGlContexts } from './render/glRelease.js';
 import './ui/namePicker.js';
 import { applyTheme } from './ui/theme/themeManager.js';
+import { setKitWords } from './ui/kit/kit.js';
+import { t as kitWords } from './ui/textManager.js';
 
 // The interface theme is on the page before the first window is built (docs/UI.md).
 applyTheme();
+setKitWords(kitWords);
 
 async function boot() {
   // Install the pacer first, before any loop asks for a frame.

@@ -153,12 +153,13 @@ test('applying a theme writes it to the page once, and again changes nothing', (
 test('the token sheet holds a block for each theme with every token', () => {
   const css = mgr.themeTokensCss();
   for (const id of THEME_IDS) {
-    const at = css.indexOf(`:root[data-ui-theme="${id}"] {`);
+    const at = css.indexOf(`:root[data-ui-theme="${id}"], [data-ui-preview="${id}"] {`);
     assert.ok(at >= 0, id);
     const block = css.slice(at, css.indexOf('\n}', at));
     for (const n of TOKEN_NAMES) assert.ok(block.includes(`${n}: `), `${id} block lacks ${n}`);
   }
   assert.ok(css.includes(':root[data-ui-theme="enhanced"][data-ui-palette="night"]'));
+  assert.ok(css.includes(':root [data-ui-preview="classic"][data-ui-preview="classic"] :is('), 'a stone preview sets control lettering back');
   assert.ok(!css.includes(':root[data-ui-theme="classic"][data-ui-palette='), 'Classic has one palette');
 });
 

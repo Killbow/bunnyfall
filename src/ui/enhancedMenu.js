@@ -132,7 +132,8 @@ import { OVERHAUL_PANELS, currentOption } from '../mods/overhauls.js';
 import { setVeAddon } from '../mods/vanillaEnhanced.js';
 import { installVanillaEnhancedPack } from '../mods/vanillaEnhancedPack.js';
 import { PLUS_THEMES } from './enhancedFrame.js';
-import { activeTheme } from './theme/themeManager.js';
+import { activeTheme, activeThemeId } from './theme/themeManager.js';
+import { themePicker } from './theme/themePicker.js';
 import { plusTheme, setPlusTheme } from './enhancedPlusStyle.js';
 import { plusCursorOn, setPlusCursor } from './plusCursor.js';
 import { CHAT_LANGS } from '../net/wire.js';
@@ -3035,50 +3036,9 @@ function systemFontRow(redraw) {
   row.append(pick);
   return row;
 }
-function overhaulPanel(p) {
-  if (!p.options.length) {
-    const card = el('section', 'look-panel look-empty');
-    card.dataset.panel = p.id;
-    card.dataset.state = 'empty';
-    card.setAttribute('aria-label', p.title);
-    const pic = el('div', 'look-pic');
-    pic.append(el('div', 'look-emptyline', p.empty));
-    card.append(el('h2', 'look-title', p.title), pic);
-    return unitOf(card, p.id);
-  }
-  const cur = currentOption(p);
-  const n = p.options.length;
-  const at = ((ovhAt[p.id] ?? Math.max(0, p.options.indexOf(cur))) % n + n) % n;
-  const o = p.options[at];
-  const card = el('section', 'look-panel');
-  card.dataset.panel = p.id;
-  card.dataset.state = !cur ? 'custom' : o === cur ? 'on' : 'browse';
-  card.setAttribute('aria-label', p.title);
-  card.tabIndex = 0;
-  const go = (d) => { ovhAt[p.id] = (at + d + n) % n; render(); document.querySelector(`.look-panel[data-panel="${p.id}"]`)?.focus(); };
-  card.onkeydown = (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-  };
-  card.append(el('h2', 'look-title', p.title), overhaulPicture(p, o, o === cur));
-  const nav = el('div', 'look-nav');
-  const arrow = (d, glyph, word) => {
-    const b = el('button', 'look-arrow', glyph);
-    b.type = 'button';
-    b.setAttribute('aria-label', word(p.title.toLowerCase()));
-    b.disabled = n < 2;
-    b.onclick = (e) => { e.stopPropagation(); go(d); };
-    return b;
-  };
-  const mid = el('div');
-  mid.setAttribute('aria-live', 'polite');
-  mid.append(el('div', 'look-name', o.name), el('div', 'look-by', o.by));
-  const dots = el('div', 'look-dots');
-  p.options.forEach((x, i) => dots.append(el('span', `look-dot${i === at ? ' at' : ''}${x === cur ? ' on' : ''}`)));
-  mid.append(dots);
-  nav.append(arrow(-1, '‹', (panel) => t('menu.ovh.previous', 'Previous {panel} look', { panel })), mid, arrow(1, '›', (panel) => t('menu.ovh.next', 'Next {panel} look', { panel })));
-  card.append(nav, el('p', 'look-blurb', o.blurb));
-  if (p.id === 'ui' && o === cur) {
+// What the worn theme lets the player change: the Grimoire's own choices, Enhanced Plus's colour, and the cursor,
+// hover, font and controller rows every theme shares.
+function themeCustomRows(card, o) {
     const choiceRow = (label, options, now, wear) => {
       const row = el('div', 'look-colours');
       row.setAttribute('role', 'group');
@@ -3147,7 +3107,71 @@ function overhaulPanel(p) {
     card.append(choiceRow('Text font', TEXT_FONTS, textFontChoice(), (id) => setTextFont(id)));
     if (textFont() === 'system') card.append(systemFontRow(render));
     card.append(plusControllerRows());
+}
+function themePanel(p) {
+  const cur = currentOption(p);
+  const card = el('section', 'look-panel theme-panel');
+  card.dataset.panel = p.id;
+  card.dataset.state = 'on';
+  card.setAttribute('aria-label', p.title);
+  card.append(el('h2', 'look-title', p.title));
+  card.append(el('p', 'look-blurb', t('menu.theme.lead', 'One interface, four looks. Pick one and every window wears it at once: nothing reloads and nothing you have open is lost.')));
+  card.append(themePicker({ onPick: () => render() }));
+  if (cur) {
+    const custom = el('div', 'theme-custom');
+    custom.append(el('h3', 'look-title', t('menu.theme.custom', '{name}: make it yours', { name: cur.name })));
+    themeCustomRows(custom, cur);
+    card.append(custom);
   }
+  card.append(el('p', 'look-note', p.effect));
+  const state = [activeThemeId(), plusTheme(), grimoirePages(), grimoireBackdrop(), grimoireVitals(), grimoireSpellbook(), grimoireDial(), grimoireText(),
+    grimoireCompass(), plusCursorOn(), getPref('plusItemHover'), textFontChoice(), textFontSystem(), getPref('plusCrossbar'), getPref('plusToggleRun')].join('|');
+  return unitOf(card, `ui|${state}`);
+}
+function overhaulPanel(p) {
+  if (p.id === 'ui') return themePanel(p);
+  if (!p.options.length) {
+    const card = el('section', 'look-panel look-empty');
+    card.dataset.panel = p.id;
+    card.dataset.state = 'empty';
+    card.setAttribute('aria-label', p.title);
+    const pic = el('div', 'look-pic');
+    pic.append(el('div', 'look-emptyline', p.empty));
+    card.append(el('h2', 'look-title', p.title), pic);
+    return unitOf(card, p.id);
+  }
+  const cur = currentOption(p);
+  const n = p.options.length;
+  const at = ((ovhAt[p.id] ?? Math.max(0, p.options.indexOf(cur))) % n + n) % n;
+  const o = p.options[at];
+  const card = el('section', 'look-panel');
+  card.dataset.panel = p.id;
+  card.dataset.state = !cur ? 'custom' : o === cur ? 'on' : 'browse';
+  card.setAttribute('aria-label', p.title);
+  card.tabIndex = 0;
+  const go = (d) => { ovhAt[p.id] = (at + d + n) % n; render(); document.querySelector(`.look-panel[data-panel="${p.id}"]`)?.focus(); };
+  card.onkeydown = (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+  };
+  card.append(el('h2', 'look-title', p.title), overhaulPicture(p, o, o === cur));
+  const nav = el('div', 'look-nav');
+  const arrow = (d, glyph, word) => {
+    const b = el('button', 'look-arrow', glyph);
+    b.type = 'button';
+    b.setAttribute('aria-label', word(p.title.toLowerCase()));
+    b.disabled = n < 2;
+    b.onclick = (e) => { e.stopPropagation(); go(d); };
+    return b;
+  };
+  const mid = el('div');
+  mid.setAttribute('aria-live', 'polite');
+  mid.append(el('div', 'look-name', o.name), el('div', 'look-by', o.by));
+  const dots = el('div', 'look-dots');
+  p.options.forEach((x, i) => dots.append(el('span', `look-dot${i === at ? ' at' : ''}${x === cur ? ' on' : ''}`)));
+  mid.append(dots);
+  nav.append(arrow(-1, '‹', (panel) => t('menu.ovh.previous', 'Previous {panel} look', { panel })), mid, arrow(1, '›', (panel) => t('menu.ovh.next', 'Next {panel} look', { panel })));
+  card.append(nav, el('p', 'look-blurb', o.blurb));
   const addons = o === cur ? o.addons?.() ?? [] : [];
   for (const m of addons) {
     const label = /^Vanilla Enhanced - /.test(m.title) ? String(m.title).replace(/^Vanilla Enhanced - /, '') : m.author ? t('menu.ovh.addonBy', '{title} by {author}', { title: m.title, author: m.author }) : m.title;
@@ -3241,7 +3265,8 @@ function paneOverhauls(body) {
   waitForTextureStore();
   body.classList.add('wide');
   const grid = el('div', 'look-grid');
-  for (const p of OVERHAUL_PANELS) grid.append(overhaulPanel(p));
+  // The theme comes first and takes the full width: it is the choice most players come here for.
+  for (const p of [...OVERHAUL_PANELS].sort((a, b) => (b.id === 'ui') - (a.id === 'ui'))) grid.append(overhaulPanel(p));
   body.append(grid);
 }
 
