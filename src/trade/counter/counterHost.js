@@ -1,0 +1,231 @@
+// @ts-check
+// BUNNYFALL: the Merchant's Counter on the client. It drives a shop shift at the player's own home trader against the
+// account service (/v1/counter/shift, server-account/src/counterShift.js): opens the shop, calls each customer in once
+// the walk-in gap has passed, carries the player's asks and applies what an answer gives the character (skill uses,
+// League reputation). Budgets never reach the client; it only ever holds counterView. Requests and their retries
+// mirror scenes/tavernServiceHost.js: a fresh txn per request, an unanswered request keeps its txn until it is answered.
+import { counterRuns, COUNTER_KINDS, COUNTER_NEXT_MIN_S, COUNTER_LEAGUE_FACTION } from '../../net/counterLaw.js';
+import { PATRON_OPEN_H } from '../../systems/livingWorld/patrons.js';
+import { VENDOR_COLD_LINE } from '../../net/vendorLaw.js';
+import { tallySkill, SKILLS } from '../../characters/skills.js';
+import { changeReputation } from '../../guilds/factionRep.js';
+import { t } from '../../ui/textManager.js';
+import {
+  counterGreeting, counterCounterLine, counterSaleLine, counterWalkLine, counterGoneLine, counterSummaryLine, counterTitleLine, counterRefusalText,
+} from './counterWords.js';
+
+// After a refused or lost `next`, the host asks again this many seconds later.
+const TOO_SOON_RETRY_S = 3;
+const LOST_RETRY_S = 5;
+
+/**
+ * @param {{
+ *   entity: () => any, hour: () => number, act: ((body: any, apply?: (reply: any) => void) => Promise<any>) | null,
+ *   vendor: () => ({ map: number, id: string }) | null, say: (line: string) => void,
+ *   showWindow: (props: any) => void, closeWindow: () => void, nameOfWant: (listingId: string) => string,
+ *   customers: { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void } | null,
+ *   now?: () => number,
+ * }} deps
+ */
+export function createCounterHost(deps) {
+  const now = deps.now ?? (() => Date.now() / 1000);
+  const txnId = () => globalThis.crypto?.randomUUID?.() ?? `ct${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+  /** @type {any} */ let view = null;
+  /** @type {number | null} */ let version = null;
+  /** @type {{ map: number, id: string } | null} */ let shopVendor = null;
+  /** @type {any} */ let pending = null;
+  let busy = false, waiting = false, waitNext = false, nextAt = 0, retryAt = 0, lastArrive = 0;
+  /** @type {string | null} */ let settled = null;
+  // The customer an ask was made to, kept beside the request rather than sent.
+  const askedOf = new WeakMap();
+
+  const live = () => !!view && (view.phase === 'idle' || view.phase === 'haggle');
+  const inHours = () => { const h = Number(deps.hour()); return h >= PATRON_OPEN_H[0] && h < PATRON_OPEN_H[1]; };
+  const closedHours = () => t('counter.closedHours', 'Customers only come by between 9 and 17.');
+  const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === id) ?? null;
+  const goldAt = (/** @type {any} */ c, /** @type {number} */ pct) => Math.round(Number(c?.worth) * pct / 100) || 0;
+
+  function present() {
+    const c = view?.phase === 'haggle' ? view.customer : null;
+    if (!c) return;
+    deps.showWindow({ view, worthGold: c.worth, wantName: deps.nameOfWant(c.want), waiting,
+      onAsk: (/** @type {number} */ pct) => { void ask(pct); }, onRefuse: () => { void refuse(); }, onClose: () => { void close(); } });
+  }
+  function arrive() {
+    const c = view.customer;
+    lastArrive = now(); waitNext = false;
+    deps.customers?.arrive(c.res, c.kind);
+    deps.say(counterGreeting(c.kind, deps.nameOfWant(c.want), goldAt(c, c.offer), c.read));
+    present();
+  }
+  function finish(summary = true) {
+    if (summary && view) deps.say(counterSummaryLine(view));
+    deps.closeWindow(); deps.customers?.clear();
+    if (view) view = { ...view, phase: 'done', customer: null };
+    waitNext = false; shopVendor = null;
+  }
+  // A customer has left: the next walks in once the gap since the last walk-in has passed, unless the shift is over.
+  function afterLeave(/** @type {any} */ data) {
+    deps.closeWindow();
+    if (data.ended === 'cap') { deps.say(counterRefusalText('counter-cap')); finish(); return; }
+    if (view?.phase !== 'idle') { finish(); return; }
+    waitNext = true; nextAt = lastArrive + COUNTER_NEXT_MIN_S;
+  }
+
+  // What an ask's answer gives the character, once per request: run inside `apply`, so it lands before the checkpoint.
+  function record(/** @type {any} */ request, /** @type {any} */ data) {
+    if (request.op !== 'ask' || !data?.outcome || settled === request.txn) return;
+    settled = request.txn;
+    const e = deps.entity(), kind = kindOf(askedOf.get(request));
+    if (!e) return;
+    tallySkill(e, SKILLS.Mercantile, 1);
+    if (kind?.skill != null) tallySkill(e, kind.skill, 1);
+    if (data.outcome === 'sale') tallySkill(e, SKILLS.Mercantile, 1);
+    if (data.rep > 0 && e.factionRep) changeReputation(e.factionRep, COUNTER_LEAGUE_FACTION, data.rep);
+  }
+
+  /** @returns {string | null} a follow-up op to send once this one has settled */
+  function handle(/** @type {any} */ request, /** @type {any} */ data) {
+    if (Number.isFinite(data.version)) version = data.version;
+    if (data.view !== undefined) view = data.view;
+    const op = request.op;
+    if (op === 'open') {
+      if (data.ended === 'cap') { deps.say(counterRefusalText('counter-cap')); finish(false); return null; }
+      shopVendor = request.vendor;
+      if (view?.phase === 'haggle' && view.customer) { arrive(); return null; }
+      return view?.phase === 'idle' ? 'next' : null;
+    }
+    if (op === 'next') {
+      if (data.ended) {
+        deps.say(counterRefusalText(data.ended === 'cap' ? 'counter-cap' : 'counter-empty'));
+        finish(); return null;
+      }
+      if (view?.phase === 'haggle' && view.customer) arrive();
+      else if (view?.phase !== 'idle') finish();
+      return null;
+    }
+    if (op === 'ask') {
+      const kind = askedOf.get(request) ?? view?.customer?.kind;
+      if (data.outcome === 'counter') {
+        deps.say(counterCounterLine(kind, goldAt(view?.customer, data.offer)));
+        present(); return null;
+      }
+      if (data.outcome === 'sale') {
+        deps.say(counterSaleLine(kind, data.gold ?? 0));
+        if (data.rep > 0) deps.say(t('counter.rep', "+{rep} Merchants' League reputation.", { rep: data.rep }));
+        if (data.title) deps.say(counterTitleLine(data.title));
+      } else deps.say(data.outcome === 'walk' ? counterWalkLine(kind) : counterGoneLine());
+      deps.customers?.leave(data.outcome === 'sale');
+      afterLeave(data); return null;
+    }
+    if (op === 'refuse') { deps.customers?.leave(false); afterLeave(data); return null; }
+    if (op === 'close') finish();
+    return null;
+  }
+
+  function refused(/** @type {any} */ request, /** @type {string} */ error) {
+    if (request.op === 'next' && error === 'counter-too-soon') { retryAt = now() + TOO_SOON_RETRY_S; return; }
+    deps.say(counterRefusalText(error));
+    if (error === 'counter-expired') { view = null; finish(false); return; }
+    if (error === 'counter-version') { version = null; return; }
+    // The shift stays on the service; opening the shop again picks it back up.
+    if (request.op === 'next') waitNext = false;
+  }
+
+  /** One request to the service. A request still unanswered is sent again first, with its own txn. @returns {Promise<boolean>} answered */
+  async function run(/** @type {string} */ op, extra = {}) {
+    if (busy || !deps.act) return false;
+    const vendor = shopVendor ?? deps.vendor();
+    if (!pending && !vendor) return false;
+    busy = true;
+    const request = pending ?? { op, ...extra, txn: txnId(), version: version ?? 0, vendor };
+    if (!pending && op === 'ask') askedOf.set(request, view?.customer?.kind);
+    pending = request;
+    let follow = null, resync = false, answered = false;
+    try {
+      const reply = await deps.act(request, (r) => record(request, r?.data));
+      waiting = false;
+      if (!reply?.ok) {
+        if (reply?.unknown) { retryAt = now() + LOST_RETRY_S; if (request.op !== 'next') deps.say(counterRefusalText(reply.error ?? 'offline')); return false; }
+        pending = null; refused(request, reply?.error); resync = reply?.error === 'counter-version'; return false;
+      }
+      pending = null; answered = true;
+      record(request, reply.data);
+      follow = handle(request, reply.data ?? {});
+    } catch {
+      waiting = false; retryAt = now() + LOST_RETRY_S;
+      if (request.op !== 'next') deps.say(t('counter.retry', 'That could not be confirmed. Try it again.'));
+    } finally {
+      busy = false;
+    }
+    if (resync) await read();
+    else if (follow) await run(follow);
+    return answered;
+  }
+
+  async function read() {
+    if (busy || !deps.act) return;
+    if (pending) { await run(pending.op); return; }
+    busy = true;
+    /** @type {any} */ let data = null;
+    try {
+      const reply = await deps.act({ op: 'read', txn: txnId() });
+      if (reply?.ok) data = reply.data;
+    } catch { data = null; } finally { busy = false; }
+    if (!data || pending) return;
+    if (Number.isFinite(data.version)) version = data.version;
+    view = data.view ?? null;
+    if (!live()) return;
+    shopVendor ??= deps.vendor();
+    if (view.phase === 'haggle' && view.customer) arrive();
+    // A shift waiting on its next customer carries on; the service says when the gap has not yet passed.
+    else { waitNext = true; nextAt = now(); }
+  }
+
+  async function open() {
+    if (!deps.act) { deps.say(t('counter.cold', VENDOR_COLD_LINE)); return; }
+    if (!counterRuns()) { deps.say(counterRefusalText('counter-off')); return; }
+    if (!deps.vendor()) { deps.say(counterRefusalText('counter-place')); return; }
+    if (busy) return;
+    if (view?.phase === 'haggle' && !pending) { present(); return; }
+    if (!live() && !inHours()) { deps.say(closedHours()); return; }
+    if (version === null && !pending) {
+      await read();
+      if (view?.phase === 'haggle' || waitNext) return;
+    }
+    shopVendor = null;
+    await run('open');
+  }
+
+  async function ask(/** @type {number} */ pct) {
+    if (busy || (!pending && view?.phase !== 'haggle')) return;
+    waiting = true; present();
+    let answered = false;
+    try { answered = await run('ask', { pct }); } finally { waiting = false; }
+    // An ask that was not answered leaves the customer waiting at the counter: lift the weighing.
+    if (!answered && view?.phase === 'haggle') present();
+  }
+  async function refuse() { if (!busy && (pending || view?.phase === 'haggle')) await run('refuse'); }
+  async function close() {
+    if (busy) return;
+    if (!pending && !live()) { deps.closeWindow(); return; }
+    await run('close');
+  }
+
+  function offerRow() {
+    if (!deps.act || !counterRuns() || !deps.vendor()) return null;
+    if (view?.phase === 'haggle') return { label: t('counter.back', 'O: back to the counter'), action: () => { void open(); } };
+    if (live() && waitNext) return { label: t('counter.close', 'O: close the shop'), action: () => { void close(); } };
+    if (!live() && !inHours()) return { label: closedHours(), action: () => deps.say(closedHours()), disabled: true };
+    return { label: t('counter.open', 'O: open the shop'), action: () => { void open(); } };
+  }
+
+  function frame(/** @type {number} */ _dt) {
+    if (busy || !deps.act) return;
+    const at = now();
+    if (pending) { if (pending.op === 'next' && at >= retryAt) void run('next'); return; }
+    if (waitNext && at >= nextAt && at >= retryAt && deps.vendor()) void run('next');
+  }
+
+  return { offerRow, open, read, frame, live, close, ask, refuse };
+}

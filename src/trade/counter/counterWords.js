@@ -1,0 +1,84 @@
+// @ts-check
+// BUNNYFALL: what the Merchant's Counter says: customers' lines, the shift's end and the service's refusals.
+import { t } from '../../ui/textManager.js';
+import { accountRefusalText } from '../../net/accountClient.js';
+import { COUNTER_KINDS, COUNTER_SKILL } from '../../net/counterLaw.js';
+
+/** @param {string} kind */
+export function counterKindName(kind) {
+  const names = {
+    commoner: t('counter.kind.commoner', 'Commoner'), noble: t('counter.kind.noble', 'Noble'), rogue: t('counter.kind.rogue', 'Rogue'),
+    orc: t('counter.kind.orc', 'Orc trader'), giant: t('counter.kind.giant', 'Giant'), centaur: t('counter.kind.centaur', 'Centaur'),
+    imp: t('counter.kind.imp', 'Imp'), nymph: t('counter.kind.nymph', 'Nymph'), spriggan: t('counter.kind.spriggan', 'Spriggan'),
+    harpy: t('counter.kind.harpy', 'Harpy'), dragonkin: t('counter.kind.dragonkin', 'Dragonkin'), daedra: t('counter.kind.daedra', 'Daedra'),
+  };
+  return names[kind] ?? t('counter.kind.customer', 'Customer');
+}
+
+const PLAIN = new Set(/** @type {number[]} */ ([COUNTER_SKILL.Etiquette, COUNTER_SKILL.Streetwise]));
+/** A creature trader speaks a tongue skill; commoners, nobles and rogues do not. @param {string} kind */
+const creature = (kind) => { const k = COUNTER_KINDS.find((x) => x.id === kind); return !!k && k.skill !== null && !PLAIN.has(k.skill); };
+/** @param {string} kind @param {string} line */
+const says = (kind, line) => t('counter.says', '{name}: "{line}"', { name: counterKindName(kind), line });
+
+/**
+ * The opening line. A creature whose tongue the player cannot read (`read` is null) speaks through gestures.
+ * @param {string} kind @param {string} wantName @param {number} offerGold @param {{ lo: number, hi: number } | null} [read]
+ */
+export function counterGreeting(kind, wantName, offerGold, read) {
+  const args = { name: counterKindName(kind), item: wantName, gold: offerGold };
+  if (creature(kind) && read === null) {
+    return t('counter.greet.gestures', '{name}, speaking only through gestures, points at the {item} and holds up {gold} gold.', args);
+  }
+  if (kind === 'noble') return says(kind, t('counter.greet.noble', 'The {item} will do. I shall give you {gold} gold for it.', args));
+  if (kind === 'rogue') return says(kind, t('counter.greet.rogue', 'That {item}. {gold} gold, and nobody asks where it went.', args));
+  if (creature(kind)) return says(kind, t('counter.greet.creature', 'The {item}. {gold} gold. Good gold.', args));
+  return says(kind, t('counter.greet.commoner', "Good day. I'd like the {item}. Would you take {gold} gold?", args));
+}
+
+/** @param {string} kind @param {number} offerGold */
+export const counterCounterLine = (kind, offerGold) => says(kind, t('counter.counter', 'Too rich for me. I could go to {gold} gold.', { gold: offerGold }));
+
+/** @param {string} kind @param {number} gold */
+export const counterSaleLine = (kind, gold) => t('counter.sale', "{name} pays {gold} gold. It goes to your trader's takings.", { name: counterKindName(kind), gold });
+
+/** @param {string} kind */
+export const counterWalkLine = (kind) => t('counter.walk', '{name} shakes their head and walks out.', { name: counterKindName(kind) });
+
+export const counterGoneLine = () => t('counter.gone', 'The piece is no longer on the shelf. The customer shrugs and leaves.');
+
+/** @param {{ sold: number, earned: number }} shift */
+export const counterSummaryLine = ({ sold, earned }) =>
+  t('counter.summary', "The shop closes. Pieces sold: {sold}. Earned: {earned} gold, in your trader's takings.", { sold: sold ?? 0, earned: earned ?? 0 });
+
+/** @param {string} title */
+export function counterTitleName(title) {
+  const names = {
+    peddler: t('counter.title.peddler', 'Peddler'), shopkeeper: t('counter.title.shopkeeper', 'Shopkeeper'),
+    tradesmerchant: t('counter.title.tradesmerchant', 'Merchant of the League'), merchantprince: t('counter.title.merchantprince', 'Merchant Prince'),
+    coinsovereign: t('counter.title.coinsovereign', 'Coin Sovereign'),
+  };
+  return names[title] ?? title;
+}
+/** @param {string} title */
+export const counterTitleLine = (title) => t('counter.titleLine', "The Merchants' League writes you into its ledger as {title}.", { title: counterTitleName(title) });
+
+/** Refusals of /v1/counter/shift, plus `counter-cap` (the League's ledger is full for today), which the client says. @param {string} error */
+export function counterRefusalText(error) {
+  const words = {
+    'counter-bad': () => t('counter.refusal.bad', 'The counter could not take that. Try again.'),
+    'counter-cap': () => t('counter.refusal.cap', "The League's ledger is full for today. Open the shop again tomorrow."),
+    'counter-empty': () => t('counter.refusal.empty', 'Your trader has nothing on its shelf a customer could buy.'),
+    'counter-expired': () => t('counter.refusal.expired', 'The shift has run its hour. Open the shop again.'),
+    'counter-not-yours': () => t('counter.refusal.notYours', "Only this home's owner can keep shop at its trader."),
+    'counter-off': () => t('counter.refusal.off', "The Merchant's Counter is closed for now."),
+    'counter-other-shift': () => t('counter.refusal.otherShift', 'You are still keeping shop at another trader. Close that shop first.'),
+    'counter-place': () => t('counter.refusal.place', 'Stand in your home, by its trader, to keep shop.'),
+    'counter-rate': () => t('counter.refusal.rate', 'That is enough haggling for one shift.'),
+    'counter-too-soon': () => t('counter.refusal.tooSoon', 'The next customer is still on their way.'),
+    'counter-version': () => t('counter.refusal.version', 'The shop was brought up to date. Try again.'),
+    'no-data': () => t('counter.refusal.noData', "The realm could not read this character's record. Save, then try again."),
+    'prof-need-account': () => t('counter.refusal.needAccount', 'Only registered accounts can keep shop. Add a username first.'),
+  };
+  return words[error]?.() ?? accountRefusalText(error);
+}

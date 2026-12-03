@@ -1,0 +1,263 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createCounterHost } from '../src/trade/counter/counterHost.js';
+import {
+  counterKindName, counterGreeting, counterSummaryLine, counterTitleLine, counterRefusalText,
+} from '../src/trade/counter/counterWords.js';
+import { SKILLS } from '../src/characters/skills.js';
+import { COUNTER_NEXT_MIN_S } from '../src/net/counterLaw.js';
+import { accountRefusalText } from '../src/net/accountClient.js';
+
+const flush = () => new Promise((r) => setImmediate(r));
+const customer = (o = {}) => ({ index: 0, kind: 'commoner', want: 'L1', worth: 100, offer: 60, read: { lo: 80, hi: 110 }, res: 77, ...o });
+const view = (o = {}) => ({ phase: 'haggle', index: 1, streak: 0, earned: 0, sold: 0, customer: customer(), dayLeft: 50_000, ...o });
+
+/** A host over a fake act that records every body and answers from `script(body)` (data, or an Error to throw). */
+function rig(script, o = {}) {
+  // The client's faction store (changeReputation reads store.dict), not the save record's { ids, rep } arrays.
+  const entity = { skillUses: new Array(35).fill(0), skills: new Array(35).fill(20), factionRep: { dict: new Map([[2004, { rep: 0 }]]) } };
+  const bodies = [], said = [], shown = [], arrived = [], left = [];
+  let cleared = 0, closed = 0, nowS = 1000, hour = 12;
+  const host = createCounterHost({
+    entity: () => entity, hour: () => hour, vendor: () => ({ map: 1234, id: 'v1' }), say: (s) => said.push(s),
+    showWindow: (p) => shown.push(p), closeWindow: () => { closed++; }, nameOfWant: (id) => `item ${id}`,
+    customers: { arrive: (res, kind) => arrived.push([res, kind]), leave: (happy) => left.push(happy), clear: () => { cleared++; } },
+    now: () => nowS,
+    act: async (body, apply) => {
+      bodies.push(body);
+      const data = script(body);
+      if (data instanceof Error) throw data;
+      if (data?.error) return { ok: false, error: data.error };
+      const reply = { ok: true, data };
+      apply?.(reply);
+      return reply;
+    },
+    ...o,
+  });
+  return {
+    host, entity, bodies, said, shown, arrived, left,
+    get cleared() { return cleared; }, get closed() { return closed; },
+    tick(s) { nowS += s; host.frame(s); },
+    setHour(h) { hour = h; },
+  };
+}
+
+test('open sends open then next, and the customer walks in', async () => {
+  let v = 0;
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: v, view: null };
+    if (b.op === 'open') return { ok: true, version: ++v, view: view({ phase: 'idle', index: 0, customer: null }) };
+    if (b.op === 'next') return { ok: true, version: ++v, view: view({ customer: customer({ res: 4242, kind: 'noble' }) }) };
+    throw new Error(b.op);
+  });
+  await r.host.open(); await flush();
+  const ops = r.bodies.map((b) => b.op).filter((op) => op !== 'read');
+  assert.deepEqual(ops, ['open', 'next']);
+  assert.deepEqual(r.bodies.find((b) => b.op === 'open').vendor, { map: 1234, id: 'v1' });
+  assert.deepEqual(r.arrived, [[4242, 'noble']]);
+  assert.equal(r.shown.at(-1).view.customer.res, 4242);
+  assert.equal(r.shown.at(-1).wantName, 'item L1');
+  assert.equal(r.host.live(), true);
+  const txns = r.bodies.map((b) => b.txn);
+  assert.equal(new Set(txns).size, txns.length, 'each request carries a fresh txn');
+});
+
+/** A host already haggling with `c` (opened through read). */
+async function haggling(c, answer) {
+  let v = 3;
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: v, view: view({ customer: c }) };
+    if (b.op === 'ask') { const a = answer(b); return a instanceof Error ? a : { ok: true, version: ++v, ...a }; }
+    if (b.op === 'next') return { ok: true, version: ++v, view: view({ index: 2, customer: customer({ res: 9, index: 1 }) }) };
+    throw new Error(b.op);
+  });
+  await r.host.read();
+  return r;
+}
+
+test('a sale tallies Mercantile twice and raises League rep through apply', async () => {
+  const r = await haggling(customer(), () => ({ outcome: 'sale', pct: 100, gold: 100, rep: 1, view: view({ phase: 'idle', customer: null, sold: 1, earned: 100 }) }));
+  const before = r.entity.skillUses[SKILLS.Mercantile];
+  let repInApply = null;
+  // apply must land before act resolves (the world checkpoints right after apply).
+  const actSeen = r.bodies.length;
+  await r.host.ask(100);
+  repInApply = r.entity.factionRep.dict.get(2004).rep;
+  assert.equal(r.bodies.length, actSeen + 1);
+  assert.equal(r.bodies.at(-1).pct, 100);
+  assert.equal(r.entity.skillUses[SKILLS.Mercantile] - before, 2);
+  assert.equal(repInApply, 1);
+  assert.deepEqual(r.left, [true]);
+  assert.ok(r.closed >= 1, 'the window closes when the customer leaves');
+});
+
+test('the apply callback carries the record changes', async () => {
+  let applyRan = false, repAtApply = null;
+  const entity = { skillUses: new Array(35).fill(0), skills: new Array(35).fill(20), factionRep: { dict: new Map([[2004, { rep: 0 }]]) } };
+  const host = createCounterHost({
+    entity: () => entity, hour: () => 12, vendor: () => ({ map: 1, id: 'v1' }), say: () => {}, showWindow: () => {}, closeWindow: () => {},
+    nameOfWant: () => 'x', customers: null, now: () => 0,
+    act: async (body, apply) => {
+      if (body.op === 'read') return { ok: true, data: { ok: true, version: 1, view: view() } };
+      const reply = { ok: true, data: { ok: true, version: 2, outcome: 'sale', pct: 120, gold: 120, rep: 2, view: view({ phase: 'idle', customer: null }) } };
+      apply(reply); applyRan = true; repAtApply = entity.factionRep.dict.get(2004).rep;
+      return reply;
+    },
+  });
+  await host.read();
+  await host.ask(120);
+  assert.equal(applyRan, true);
+  assert.equal(repAtApply, 2, 'rep is changed inside apply, before the checkpoint');
+  assert.equal(entity.factionRep.dict.get(2004).rep, 2, 'and not applied twice');
+  assert.equal(entity.skillUses[SKILLS.Mercantile], 2);
+});
+
+test('a noble who counters trains Etiquette once', async () => {
+  const r = await haggling(customer({ kind: 'noble' }), () => ({ outcome: 'counter', offer: 80, view: view({ customer: customer({ kind: 'noble', offer: 80 }) }) }));
+  await r.host.ask(150);
+  assert.equal(r.entity.skillUses[SKILLS.Etiquette], 1);
+  assert.equal(r.entity.skillUses[SKILLS.Mercantile], 1);
+  assert.equal(r.entity.factionRep.dict.get(2004).rep, 0);
+  assert.equal(r.left.length, 0, 'the customer stays at the counter');
+  const last = r.shown.at(-1);
+  assert.equal(last.view.customer.offer, 80);
+  assert.equal(last.waiting, false);
+  assert.ok(r.shown.some((p) => p.waiting === true), 'the window weighs the offer while the ask is out');
+});
+
+test('after a walk, the next customer waits for the walk-in gap', async () => {
+  const r = await haggling(customer(), () => ({ outcome: 'walk', view: view({ phase: 'idle', customer: null }) }));
+  await r.host.ask(200);
+  assert.deepEqual(r.left, [false]);
+  const nexts = () => r.bodies.filter((b) => b.op === 'next').length;
+  // read() saw this customer at t=1000; the gap is counted from that walk-in.
+  for (let s = 0; s < COUNTER_NEXT_MIN_S - 1; s++) { r.tick(1); await flush(); }
+  assert.equal(nexts(), 0, 'no next before the gap');
+  r.tick(1); await flush();
+  assert.equal(nexts(), 1, 'next once the gap has passed');
+  assert.deepEqual(r.arrived.at(-1), [9, 'commoner']);
+  r.tick(1); await flush();
+  assert.equal(nexts(), 1, 'only one next');
+});
+
+test('read with a live haggle rebuilds the window and the customer once', async () => {
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 5, view: view({ customer: customer({ res: 31, kind: 'orc', read: null }) }) } : new Error(b.op)));
+  await r.host.read(); await flush();
+  assert.deepEqual(r.arrived, [[31, 'orc']]);
+  assert.equal(r.shown.length, 1);
+  assert.equal(r.shown[0].view.customer.kind, 'orc');
+  assert.equal(r.host.live(), true);
+  r.tick(30); await flush();
+  assert.equal(r.bodies.filter((b) => b.op !== 'read').length, 0, 'a customer at the counter is not replaced');
+});
+
+test('a thrown act keeps the same txn on the retry', async () => {
+  let fail = true;
+  const r = await haggling(customer(), () => {
+    if (fail) { fail = false; return new Error('lost'); }
+    return { outcome: 'counter', offer: 70, view: view({ customer: customer({ offer: 70 }) }) };
+  });
+  await r.host.ask(150);
+  const first = r.bodies.at(-1);
+  assert.equal(r.entity.skillUses[SKILLS.Mercantile], 0, 'nothing tallied on a lost answer');
+  await r.host.ask(150);
+  const second = r.bodies.at(-1);
+  assert.equal(second.op, 'ask');
+  assert.equal(second.txn, first.txn, 'the unanswered request is retried with its txn');
+  assert.equal(r.entity.skillUses[SKILLS.Mercantile], 1);
+  await r.host.ask(140);
+  assert.notEqual(r.bodies.at(-1).txn, first.txn, 'an answered request frees its txn');
+});
+
+test('an unknown answer keeps the txn, a refusal does not', async () => {
+  const answers = [{ unknown: true }, { error: 'counter-rate' }];
+  const r = rig(() => null, {
+    act: async (body, apply) => {
+      if (body.op === 'read') return { ok: true, data: { ok: true, version: 1, view: view() } };
+      r.bodies.push(body);
+      const a = answers.shift();
+      if (a) return { ok: false, error: a.error ?? 'offline', unknown: a.unknown };
+      const reply = { ok: true, data: { ok: true, version: 2, outcome: 'counter', offer: 70, view: view() } };
+      apply(reply); return reply;
+    },
+  });
+  await r.host.read();
+  await r.host.ask(150); await r.host.ask(150); await r.host.ask(150);
+  const [a, b, c] = r.bodies.slice(-3);
+  assert.equal(a.txn, b.txn);
+  assert.notEqual(b.txn, c.txn);
+  assert.ok(r.said.includes(counterRefusalText('counter-rate')));
+});
+
+test('busy blocks a second request while one is out', async () => {
+  let release;
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 1, view: view() } : null), {
+    act: async (body, apply) => {
+      if (body.op === 'read') return { ok: true, data: { ok: true, version: 1, view: view() } };
+      r.bodies.push(body);
+      await new Promise((res) => { release = res; });
+      const reply = { ok: true, data: { ok: true, version: 2, outcome: 'counter', offer: 70, view: view() } };
+      apply(reply); return reply;
+    },
+  });
+  await r.host.read();
+  const p = r.host.ask(150);
+  await r.host.ask(160);
+  assert.equal(r.bodies.length, 1);
+  release(); await p;
+});
+
+test('the sixth customer leaving ends the shift with a summary', async () => {
+  const r = await haggling(customer({ index: 5 }), () => ({ outcome: 'sale', pct: 110, gold: 110, title: 'peddler', view: view({ phase: 'done', index: 6, customer: null, sold: 4, earned: 900 }) }));
+  await r.host.ask(110); await flush();
+  assert.ok(r.said.includes(counterSummaryLine({ sold: 4, earned: 900 })));
+  assert.ok(r.said.includes(counterTitleLine('peddler')));
+  assert.ok(r.cleared >= 1);
+  assert.equal(r.host.live(), false);
+  r.tick(60); await flush();
+  assert.equal(r.bodies.filter((b) => b.op === 'next').length, 0);
+});
+
+test('a next that hits the cap ends the shift', async () => {
+  let v = 0;
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: v, view: null };
+    if (b.op === 'open') return { ok: true, version: ++v, view: view({ phase: 'idle', index: 0, customer: null }) };
+    if (b.op === 'next') return { ok: true, ended: 'cap', version: ++v, view: view({ phase: 'done', index: 0, customer: null }) };
+    throw new Error(b.op);
+  });
+  await r.host.open(); await flush();
+  assert.ok(r.said.includes(counterSummaryLine({ sold: 0, earned: 0 })));
+  assert.equal(r.host.live(), false);
+  assert.equal(r.arrived.length, 0);
+});
+
+test('offerRow follows the business hours', () => {
+  const r = rig(() => null);
+  const row = r.host.offerRow();
+  assert.ok(row && typeof row.action === 'function');
+  assert.match(row.label, /open the shop/);
+  r.setHour(20);
+  const closed = r.host.offerRow();
+  assert.ok(closed?.disabled);
+  closed.action();
+  assert.ok(r.said.at(-1).includes('between 9 and 17'));
+  const offline = createCounterHost({ entity: () => ({}), hour: () => 12, act: null, vendor: () => ({ map: 1, id: 'v' }), say: () => {},
+    showWindow: () => {}, closeWindow: () => {}, nameOfWant: () => '', customers: null });
+  assert.equal(offline.offerRow(), null);
+  const away = createCounterHost({ entity: () => ({}), hour: () => 12, act: async () => null, vendor: () => null, say: () => {},
+    showWindow: () => {}, closeWindow: () => {}, nameOfWant: () => '', customers: null });
+  assert.equal(away.offerRow(), null);
+});
+
+test('words: names, gestures and refusals', () => {
+  assert.equal(counterKindName('noble'), 'Noble');
+  assert.match(counterGreeting('orc', 'Axe', 50, null), /gestures/);
+  assert.doesNotMatch(counterGreeting('orc', 'Axe', 50, { lo: 1, hi: 2 }), /gestures/);
+  assert.doesNotMatch(counterGreeting('noble', 'Axe', 50, null), /gestures/, 'only creatures gesture');
+  for (const code of ['counter-bad', 'counter-empty', 'counter-expired', 'counter-not-yours', 'counter-off', 'counter-other-shift',
+    'counter-place', 'counter-rate', 'counter-too-soon', 'counter-version', 'no-data', 'prof-need-account']) {
+    assert.notEqual(counterRefusalText(code), accountRefusalText('server'), code);
+  }
+  for (const code of ['market-closed', 'market-gold-full', 'lease', 'seq']) assert.equal(counterRefusalText(code), accountRefusalText(code));
+});
