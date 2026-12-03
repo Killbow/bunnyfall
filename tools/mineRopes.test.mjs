@@ -93,3 +93,27 @@ test('a rope\'s model: a coil on the floor and a line up, on its own record', as
   const p = mineRopePicture();
   assert.equal(p.colors.length, p.width * p.height * 4);
 });
+
+test('cavern shapes: feet on a hall\'s high shelf reach it; feet 5 m over a floor do not', () => {
+  const h = L.halls.findIndex((x) => L.sections[x.s].chambers[x.c].floors.some((f, k) => k && f.at[1] - L.sections[x.s].chambers[x.c].c[1] > 8));
+  assert.ok(h >= 0, 'a hall with a shelf over 8 m up');
+  const ch = L.sections[L.halls[h].s].chambers[L.halls[h].c];
+  const shelf = ch.floors.find((f, k) => k && f.at[1] - ch.c[1] > 8);
+  const { ropes, sent } = rig();
+  ropes.frame(shelf.at);
+  assert.deepEqual(sent, [{ k: 'reach', h }]);
+  // 5 m over the main floor of another hall, clear of its other floors
+  const o = L.halls.findIndex((x, i) => i !== h && L.sections[x.s].chambers[x.c].floors.every((f, k) => !k || Math.abs(f.at[1] - L.sections[x.s].chambers[x.c].c[1] - 5) > 3.5));
+  const oc = L.sections[L.halls[o].s].chambers[L.halls[o].c];
+  ropes.frame([oc.c[0], oc.c[1] + 5, oc.c[2]]);
+  assert.equal(sent.length, 1);
+  ropes.frame(oc.c);
+  assert.deepEqual(sent.at(-1), { k: 'reach', h: o });
+});
+
+test('cavern shapes: a disposed rope set sends nothing', () => {
+  const { ropes, sent } = rig();
+  ropes.dispose();
+  ropes.frame(hallFeet(0));
+  assert.equal(sent.length, 0);
+});

@@ -81,6 +81,14 @@ export function mineBlock(/** @type {{ id: number, reset: number }} */ { id, res
 // walls wander off the plan's ellipses: one at a wall of every chamber, one more at the far wall of each lobe, and one
 // every CAVERN_TORCH_EVERY_M down each tunnel, at the side, never within CAVERN_TORCH_ROCK_M of a rock wall.
 export const CAVERN_TORCH_EVERY_M = 25;
+// BUNNYFALL (2026-12-03, cavern shapes): a hall's torches scale with it - one per started CAVERN_HALL_TORCH_M of its main
+// floor's rim, at most CAVERN_HALL_TORCHES, spread round it, and one on each of its other walkable floors (a terrace's
+// tier, a ravine's walkway, a ramped lobe). A grotto keeps its one.
+export const CAVERN_HALL_TORCH_M = 12;
+export const CAVERN_HALL_TORCHES = 6;
+// A torch counts as on its floor within this much of it (not on a lip's rail, not down a ramp's trench).
+const TORCH_ON_FLOOR_M = 0.5;
+const TORCH_APART_M = 4;
 const CAVERN_TORCH_ROCK_M = 3.2;
 const TORCH_OFF_WALL_M = 0.8;
 
@@ -88,7 +96,8 @@ const TORCH_OFF_WALL_M = 0.8;
  * @param {any} L a cavern layout
  * @param {number[]} entryAt the mouth tunnel's third point
  * @param {number[]} side a sideways unit across the mouth
- * @returns {{ entry: number[]|null, torches: number[][] }}
+ * @returns {{ entry: number[]|null, torches: number[][], tags: Array<{ id: string, f: number }> }} tags: each torch's
+ *   chamber and floor (-1 off the chamber's floors: a lobe's, a tunnel's)
  */
 export function cavernTorches(L, entryAt, side) {
   const field = cavernField(L);
@@ -110,15 +119,54 @@ export function cavernTorches(L, entryAt, side) {
     }
     return null;
   };
+  /** @type {number[][]} */
   const torches = [];
+  /** @type {Array<{ id: string, f: number }>} */
+  const tags = [];
+  const put = (/** @type {number[]} */ p, /** @type {string} */ id, /** @type {number} */ f) => { torches.push(p); tags.push({ id, f }); };
+  // A torch at the wall round `c` toward `a`, on the floor at `y`: tried a little either side, then nearer the middle.
+  const onFloor = (/** @type {number[]} */ c, /** @type {number} */ reach, /** @type {number} */ a, /** @type {number} */ spread, /** @type {number} */ y) => {
+    const ok = (/** @type {number[]|null} */ p) => (p && Math.abs(p[1] - y) <= TORCH_ON_FLOOR_M ? p : null);
+    for (let k = 0; k <= 8; k++) {
+      const p = ok(wallFoot([c[0], y, c[2]], reach, a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * spread / 8));
+      if (p) return p;
+    }
+    for (const f of [0.7, 0.45, 0.2]) {
+      const p = ok(stand(c[0] + Math.cos(a) * reach * f, y + 1.2, c[2] + Math.sin(a) * reach * f));
+      if (p) return p;
+    }
+    return null;
+  };
   for (const s of L.sections) for (const ch of s.chambers) {
     const w = ch.walls.find((/** @type {any} */ q) => !q.weak) ?? ch.walls[0];
     const a0 = w ? Math.atan2(w.at[2] - ch.c[2], w.at[0] - ch.c[0]) : 0;
     const reach = Math.max(ch.rx, ch.rz) + 4;
-    for (let k = 0; k < 8; k++) { const p = wallFoot(ch.c, reach, a0 + k * 0.7); if (p) { torches.push(p); break; } }
+    if (ch.kind === 'hall' && ch.floors) {
+      const rim = Math.PI * (3 * (ch.rx + ch.rz) - Math.sqrt((3 * ch.rx + ch.rz) * (ch.rx + 3 * ch.rz)));
+      const n = Math.min(CAVERN_HALL_TORCHES, Math.ceil(rim / CAVERN_HALL_TORCH_M));
+      /** @type {number[][]} */
+      const lit = [];
+      for (let i = 0; i < n; i++) { const p = onFloor(ch.c, reach, a0 + i * 2 * Math.PI / n, Math.min(1.2, Math.PI / n), ch.c[1]); if (p) lit.push(p); }
+      // a direction with no main floor (a ravine's crack, a sinkhole's mouth): the next free spot round the rim
+      for (let i = 0; i < 72 && lit.length < n; i++) {
+        const p = onFloor(ch.c, reach, a0 + (i + 0.5) * Math.PI / 36, 0, ch.c[1]);
+        if (p && lit.every((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) >= TORCH_APART_M)) lit.push(p);
+      }
+      for (const p of lit) put(p, ch.id, 0);
+      ch.floors.forEach((/** @type {any} */ f, /** @type {number} */ k) => {
+        if (!k || f.climb) return;
+        const a = Math.atan2(f.at[2] - ch.c[2], f.at[0] - ch.c[0]);
+        const p = onFloor(f.at, f.r + 4, a, Math.PI, f.at[1]) ?? onFloor(f.at, f.r + 4, a + Math.PI, Math.PI, f.at[1]);
+        if (p) put(p, ch.id, k);
+      });
+    } else {
+      for (let k = 0; k < 8; k++) { const p = wallFoot(ch.c, reach, a0 + k * 0.7); if (p) { put(p, ch.id, 0); break; } }
+    }
     for (const lobe of ch.lobes) {
+      // a ramped lobe is one of the hall's floors, lit as one
+      if (ch.kind === 'hall' && ch.floors?.some((/** @type {any} */ f) => f.at[0] === lobe.c[0] && f.at[1] === lobe.c[1] && f.at[2] === lobe.c[2])) continue;
       const a1 = Math.atan2(lobe.c[2] - ch.c[2], lobe.c[0] - ch.c[0]);
-      for (let k = 0; k < 8; k++) { const p = wallFoot(lobe.c, Math.max(lobe.rx, lobe.rz) + 4, a1 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5); if (p) { torches.push(p); break; } }
+      for (let k = 0; k < 8; k++) { const p = wallFoot(lobe.c, Math.max(lobe.rx, lobe.rz) + 4, a1 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5); if (p) { put(p, ch.id, -1); break; } }
     }
   }
   for (const t of L.tunnels) {
@@ -131,14 +179,14 @@ export function cavernTorches(L, entryAt, side) {
       const sx = -hz / hl, sz = hx / hl, off = t.r * 0.55 * (n % 2 ? -1 : 1);
       const p = stand(b[0] + sx * off, b[1] + 1.5, b[2] + sz * off) ?? stand(b[0] - sx * off, b[1] + 1.5, b[2] - sz * off) ?? stand(b[0], b[1] + 1.5, b[2]);
       if (!p) continue;
-      torches.push(p);
+      put(p, `${t.from}->${t.to}`, -1);
       n++;
       next = run + CAVERN_TORCH_EVERY_M;
     }
   }
   const e = entryAt;
   const entry = stand(e[0] + side[0] * 1.2, e[1] + 1.5, e[2] + side[2] * 1.2) ?? stand(e[0], e[1] + 1.5, e[2]);
-  return { entry, torches };
+  return { entry, torches, tags };
 }
 
 export function mineBlocks(/** @type {any} */ real, /** @type {{ id: number, reset: number }} */ mine) {

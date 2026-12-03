@@ -1,6 +1,7 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, deep caverns): ROPE SHORTCUTS. Whoever first stands in a cavern hall (inside its ellipse,
-// within MINE_ROPE_IN_M of its floor) tells the relay (`reach`); from then until the mine turns over (a week, or a
+// BUNNYFALL (2026-12-03, deep caverns): ROPE SHORTCUTS. Whoever first stands in a cavern hall (on any of its floors:
+// within MINE_ROPE_IN_M of one in height, inside the hall's ellipse for its main floor or the floor's disc for the
+// others - a terrace's tier, a chimney's shelf) tells the relay (`reach`); from then until the mine turns over (a week, or a
 // collapse) a rope hangs at the mouth for that hall - a row along the mouth tunnel's first metres, pairs on either side
 // - and one in the hall, at its landing, that goes back up. Pressing a rope moves the body (`moveTo`, the host's
 // action teleport). Rope spots stand on the rock field's floor (cavernField.js).
@@ -47,7 +48,15 @@ export function createMineRopes({ layout, send, moveTo }) {
   const chamberOf = (/** @type {{ s: number, c: number }} */ h) => layout.sections[h.s]?.chambers[h.c] ?? null;
   const hallSpots = halls.map((h) => settle(h.at) ?? h.at);
 
+  /** Whether feet stand on one of the hall's floors (see the head). */
+  const onFloors = (/** @type {any} */ ch, /** @type {number[]} */ feet) => (ch.floors ?? [{ at: ch.c }]).some((/** @type {any} */ f, /** @type {number} */ k) => {
+    if (Math.abs(feet[1] - f.at[1]) > MINE_ROPE_IN_M) return false;
+    if (k === 0) return ((feet[0] - ch.c[0]) / ch.rx) ** 2 + ((feet[2] - ch.c[2]) / ch.rz) ** 2 <= 1;
+    return Math.hypot(feet[0] - f.at[0], feet[2] - f.at[2]) <= f.r;
+  });
+
   let reached = /** @type {number[]} */ ([]);
+  let gone = false;
   const sent = new Set();
   /** @type {Array<{ key: string, kind: 'down'|'up', h: number, at: number[] }>} */
   let shown = [];
@@ -64,15 +73,16 @@ export function createMineRopes({ layout, send, moveTo }) {
   return {
     /** Each frame, the body's feet: a hall stood in for the first time is told to the relay. */
     frame(/** @type {number[]} */ feet) {
-      if (!Array.isArray(feet)) return;
+      if (gone || !Array.isArray(feet)) return;
       halls.forEach((h, i) => {
         if (sent.has(i) || reached.includes(i)) return;
         const ch = chamberOf(h);
-        if (!ch || Math.abs(feet[1] - ch.c[1]) > MINE_ROPE_IN_M) return;
-        if (((feet[0] - ch.c[0]) / ch.rx) ** 2 + ((feet[2] - ch.c[2]) / ch.rz) ** 2 > 1) return;
+        if (!ch || !onFloors(ch, feet)) return;
         if (send('reach', { h: i })) sent.add(i);
       });
     },
+    /** The mine is left: nothing more is sent from this set. */
+    dispose() { gone = true; shown = []; },
     /** The relay's reached halls. */
     state(/** @type {number[]|undefined} */ r) {
       const next = Array.isArray(r) ? r.filter((h) => Number.isInteger(h) && h >= 0 && h < halls.length) : [];

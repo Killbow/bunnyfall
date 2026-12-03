@@ -107,3 +107,41 @@ test('a cavern\'s block: the start, a torch per chamber and lobe, and torches do
     for (const r of L.rocks) assert.equal(torches.filter((p) => Math.hypot(p[0] - r.at[0], p[1] - r.at[1], p[2] - r.at[2]) < 3).length, 0, `${id} a torch inside rock ${r.i}'s 3 m`);
   }
 });
+
+// BUNNYFALL (2026-12-03, cavern shapes): torches scale with a hall - one per started 12 m of its main floor's rim, at
+// most 6, and one on each of its other walkable floors - each on the floor it lights.
+test('cavern shapes: a hall\'s torches scale with its main floor, one more per walkable floor, each on its floor', async () => {
+  const { cavernTorches, CAVERN_HALL_TORCH_M, CAVERN_HALL_TORCHES } = await import('../src/world/mine/mineLocation.js');
+  const { cavernLayout } = await import('../src/net/mine/cavernLayout.js');
+  const { cavernField, cavernFloorAt } = await import('../src/world/mine/cavernField.js');
+  assert.equal(CAVERN_HALL_TORCH_M, 12);
+  assert.equal(CAVERN_HALL_TORCHES, 6);
+  let halls = 0, upper = 0;
+  for (const id of [101, 4242, 617757, 777777]) {
+    const L = cavernLayout(id, 1000), field = cavernField(L);
+    const way = L.tunnels.find((/** @type {any} */ t) => t.from === 'mouth').pts;
+    const { torches, tags } = cavernTorches(L, way[2], [1, 0, 0]);
+    assert.equal(tags.length, torches.length);
+    torches.forEach((p, i) => {
+      const y = cavernFloorAt(field, p[0], p[1] + 0.5, p[2]);
+      assert.ok(y !== null && Math.abs(y - p[1]) <= 0.3, `${id} torch ${i} (${tags[i].id} floor ${tags[i].f}) is not on a floor`);
+    });
+    for (const s of L.sections) for (const ch of s.chambers) {
+      if (ch.kind !== 'hall') continue;
+      halls++;
+      const a = ch.rx, b = ch.rz, rim = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+      const want = Math.min(CAVERN_HALL_TORCHES, Math.ceil(rim / CAVERN_HALL_TORCH_M));
+      const main = torches.filter((_, i) => tags[i].id === ch.id && tags[i].f === 0);
+      assert.equal(main.length, want, `${id} ${ch.id} (${ch.shape}, ${rim.toFixed(0)} m rim): ${main.length} main-floor torches`);
+      for (const p of main) assert.ok(Math.abs(p[1] - ch.c[1]) <= 0.5, `${id} ${ch.id}: a main-floor torch ${(p[1] - ch.c[1]).toFixed(2)} m off its floor`);
+      ch.floors.forEach((/** @type {any} */ f, /** @type {number} */ k) => {
+        if (!k || f.climb) return;
+        const on = torches.filter((_, i) => tags[i].id === ch.id && tags[i].f === k);
+        assert.equal(on.length, 1, `${id} ${ch.id} floor ${k}: ${on.length} torches`);
+        assert.ok(Math.abs(on[0][1] - f.at[1]) <= 0.5, `${id} ${ch.id} floor ${k}: its torch ${(on[0][1] - f.at[1]).toFixed(2)} m off it`);
+        upper++;
+      });
+    }
+  }
+  assert.ok(halls >= 8 && upper >= 3, `${halls} halls, ${upper} upper floors`);
+});

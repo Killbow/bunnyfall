@@ -116,3 +116,37 @@ test('ropes: a hall stood in is told; reached halls hang ropes that move the bod
   assert.equal(ctx.dynamicDraws.filter((d) => d.gpu?.subMeshes?.[0]?.textureRecord === MINE_ROPE_RECORD).length, 0);
   teardown.forEach((fn) => fn());
 });
+
+test('cavern shapes: the lamp stands at the hall\'s lamp spot and wall markers at their own floor', async () => {
+  const { createMineState } = await import('../src/net/mine/mineBrain.js');
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  let targets = () => [];
+  ctx.addActivationTargets = (fn) => { targets = fn; };
+  const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }) });
+  await host.stand(ctx, loc());
+  const L = host.layout();
+  const all = targets();
+  let lamps = 0, walls = 0;
+  L.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
+    const t = all.find((x) => x.key === `mine:lamp:${s}:${c}:0`);
+    const mid = [(t.aabb.min[0] + t.aabb.max[0]) / 2, t.aabb.min[1], (t.aabb.min[2] + t.aabb.max[2]) / 2];
+    mid.forEach((v, a) => assert.ok(Math.abs(v - ch.lamp[a]) < 1e-6, `${ch.id}: lamp target at ${mid} not ${ch.lamp}`));
+    lamps++;
+    ch.walls.forEach((/** @type {any} */ w, /** @type {number} */ k) => {
+      const wt = all.find((x) => x.key === `mine:wall:${s}:${c}:${k}`);
+      assert.ok(Math.abs(wt.aabb.min[1] - (w.at[1] - 1 + 0.1)) < 1e-6, `${ch.id} wall ${k}: target foot ${wt.aabb.min[1]} for a slot at ${w.at[1]}`);
+      walls++;
+    });
+  }));
+  assert.ok(lamps > 3 && walls > 10);
+  // the light and the post, once the hall's lamp is lit
+  const st = createMineState(L, 1_800_000_000);
+  const lit = L.sections.flatMap((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.map((/** @type {any} */ ch, /** @type {number} */ c) => ({ s, c, ch })));
+  st.lamps = lit.map(({ s, c }) => ({ s, c }));
+  host.heard({ t: 'mn', k: 'st', st });
+  for (const { ch } of lit) {
+    const near = host.lampLights(ch.lamp);
+    assert.ok(near.some((l) => Math.hypot(l.x - ch.lamp[0], l.z - ch.lamp[2]) < 0.6 && Math.abs(l.y - ch.lamp[1] - 1.59) < 0.05), `${ch.id}: no lamp light over ${ch.lamp}`);
+  }
+  teardown.forEach((fn) => fn());
+});

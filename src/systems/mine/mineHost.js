@@ -53,6 +53,9 @@ export function mineExitDoor(mouth) {
 
 const RIG_SHAFT_UP_M = 0.35;
 const LAMP_OFF_M = 1.2;
+// BUNNYFALL (2026-12-03, cavern shapes): a cavern hall's lamp stands where its kit puts it (the main floor, clear of its
+// holes and ramps); a dome room's beside its middle.
+const lampSpot = (/** @type {any} */ ch) => ch.lamp ?? [ch.c[0] + LAMP_OFF_M, ch.c[1], ch.c[2]];
 const LAMP_COLOR = Object.freeze([1, 0.76, 0.47]);
 const HI_RETRY_MS = 1000;
 const boxAt = (/** @type {number[]} */ p, /** @type {number} */ w, /** @type {number} */ y0, /** @type {number} */ h) => ({ min: [p[0] - w / 2, p[1] + y0, p[2] - w / 2], max: [p[0] + w / 2, p[1] + y0 + h, p[2] + w / 2] });
@@ -157,7 +160,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     for (const l of lamps) {
       const key = `${l.s}:${l.c}`, ch = layout.sections[l.s]?.chambers[l.c];
       if (!ch || lampLights.has(key)) continue;
-      const m = trs(ch.c[0] + LAMP_OFF_M, ch.c[1], ch.c[2], 0, (l.c * 71) % 360, 0);
+      const at = lampSpot(ch), m = trs(at[0], at[1], at[2], 0, (l.c * 71) % 360, 0);
       const [x, y, z] = transformPoint(m, 0.36, 1.59, 0);
       lampLights.set(key, { x, y, z, range: MINE_LAMP_M, color: LAMP_COLOR });
       const marker = lampMarkers.get(key);
@@ -230,7 +233,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     const wallMarkerMesh = floorMarker(MINE_WALL_MARK_RECORD, [115, 200, 240, 255]);
     layout.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
       ch.holes.forEach((/** @type {any} */ h, /** @type {number} */ k) => targets.push({ key: mineKey('hole', s, c, k), hole: [s, c, k], aabb: boxAt(h.at, 1.4, 0, 1.65), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }));
-      const lampAt = [ch.c[0] + LAMP_OFF_M, ch.c[1], ch.c[2]];
+      const lampAt = lampSpot(ch);
       targets.push({ key: mineKey('lamp', s, c, 0), aabb: boxAt(lampAt, 1, 0, 2), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
       if (markerMesh) {
         const marker = { gpu: markerMesh, object: { matrix: trs(lampAt[0], lampAt[1], lampAt[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null };
@@ -238,7 +241,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
         lampMarkers.set(`${s}:${c}`, marker);
       }
       ch.walls.forEach((/** @type {any} */ w, /** @type {number} */ k) => {
-        const at = [w.at[0] + w.n[0] * 0.45, ch.c[1], w.at[2] + w.n[2] * 0.45];
+        // a slot stands a metre over its own floor (a terrace's tier, a chimney's shelf), not always the main one
+        const at = [w.at[0] + w.n[0] * 0.45, w.at[1] - 1, w.at[2] + w.n[2] * 0.45];
         targets.push({ key: mineKey('wall', s, c, k), aabb: boxAt(at, 0.9, 0.1, 1.5), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
         if (wallMarkerMesh) ctx.dynamicDraws?.push({ gpu: wallMarkerMesh, object: { matrix: trs(at[0], at[1], at[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null });
       });
@@ -260,7 +264,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       oreDraws = [];
       sounds.stop();
       rocksHost?.dispose(); rocksHost = null;
-      ropes = null; ropeDraws = [];
+      ropes?.dispose(); ropes = null; ropeDraws = [];
       try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); } catch { }
       ropeMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
