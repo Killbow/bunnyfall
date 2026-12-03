@@ -1,15 +1,10 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern shapes): THE MINE'S LEASH (docs/superpowers/specs/2026-12-03-cavern-shapes-design.md,
-// "Enemies"). A cavern's player can stand where a walking foe cannot follow - a ledge up a climb, a shelf in a chimney -
-// and the motors never give up on their own (they push at the player forever). So a tracked foe that walks after a
-// player who stands at least MINE_LEASH_GAP_M under or over it, and has not come a metre nearer in xz over
-// MINE_LEASH_WAIT_S, flees for MINE_LEASH_FLEE_S at a walk (`ai.flee`, enemyMotor.js), then is handed its target back
-// and tries again: its clock starts afresh when the flee ends.
-// Review I3/I4: the player is the foe's own target - a peer it hunts, or the local player when it hunts with no target
-// object; a foe after another foe or an ally, or after nobody, is left alone. When the enemies' walking map is baked
-// (`reach`, the mine host's question to it), the map decides: a foe on the player's island is never sent away, and one
-// on another island gets no credit for walking nearer.
-// The clock runs on the frames' own seconds, so a paused game pauses it.
+// BUNNYFALL (2026-12-03, cavern shapes): THE MINE'S LEASH (spec 2026-12-03-cavern-shapes-design.md, "Enemies"). A player
+// can stand where a walking foe cannot follow (a ledge up a climb, a chimney shelf), and the motors push at them forever.
+// So a tracked foe after a player (its target, or the local player when it has no target object) who stands at least
+// MINE_LEASH_GAP_M under or over it, with no metre of xz headway over MINE_LEASH_WAIT_S, flees for MINE_LEASH_FLEE_S at a
+// walk (`ai.flee`), then gets its target back and tries again. With the walking map baked (`reach`, review I3/I4), a foe
+// on the player's island is never sent away, and one on another gets no credit for walking nearer. Frames' seconds.
 
 import { sameIsland } from '../../ai/interiorNav.js';
 
@@ -26,8 +21,7 @@ const LEASH_PACE = 0.8;
 
 /**
  * The feet of the player `ai` is after, or null when it is after no player.
- * @param {NonNullable<LeashFoe['ai']>} ai
- * @param {number[]} feet the local player's
+ * @param {NonNullable<LeashFoe['ai']>} ai @param {number[]} feet the local player's
  */
 function aimOf(ai, feet) {
   const t = ai.target;

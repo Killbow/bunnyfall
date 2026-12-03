@@ -186,15 +186,12 @@ const VEIN_CLEAR_M = 2.5;
 const SOLID_M = 2.5;
 
 /**
- * BUNNYFALL (2026-12-03, cavern shapes): A TERRACED HALL - its tiers step down away from its doors, each a vertical-
- * walled room overlapping the floor above (whose edge becomes a cliff, lipped), each reached by a ramp that leaves the
- * floor above and winds round the tier's wall through the rock. A tier past the first stays clear under the main floor.
- * @param {any} c the hall (an Area with `tiers`, the drops)
- * @param {number} minR
+ * BUNNYFALL (2026-12-03, cavern shapes): A TERRACED HALL - tiers step down away from its doors, each a vertical-walled room
+ * over the floor above's edge (a lipped cliff), reached by a ramp wound round its wall; past the first, clear under the floor.
+ * @param {any} c the hall (an Area with `tiers`, the drops) @param {number} minR @param {() => number} roll
  * @param {Array<{ ang: number, half: number }>} doors
  * @param {Array<{ pts: number[][], r: number }>} own the tunnels into and out of the hall (no ramp's trench crosses one)
  * @param {{ rooms: any[], ramps: number[][][], lips: any[], floors: any[], tiers: any[] }} kit
- * @param {() => number} roll
  */
 function terraceOf(c, minR, doors, own, kit, roll) {
   const first = roll() * TAU;
@@ -304,8 +301,7 @@ function trenchClear(/** @type {number[][]} */ line, /** @type {Array<{ pts: num
  * higher than its floor runs within two ramp widths - not even the last one's level end on the floor it leaves (a
  * terrace that finds no such side stops a tier short). A terrace's next ramp used to cut straight across the last one's
  * run into its tier.
- * @param {number[][]} line
- * @param {number[][][]} ramps
+ * @param {number[][]} line @param {number[][][]} ramps
  */
 function rampsWhole(line, ramps) {
   const top = line[0][1];
@@ -343,10 +339,8 @@ const clearOfDoors = (/** @type {Array<{ ang: number, half: number }>} */ doors,
  * the wall climbs from the floor to the lowest shelf; the shelves above, rock slabs jutting from the wall, spiral up
  * the other way, each overlapping the one below in angle and at most CAVERN_REST_M over it, with a climb line up the
  * wall from each shelf to the next where the shelf above does not hang over it. The higher shelves are climb-only.
- * @param {any} c the hall (an Area)
- * @param {Array<{ ang: number, half: number }>} doors
+ * @param {any} c the hall (an Area) @param {Array<{ ang: number, half: number }>} doors @param {() => number} roll
  * @param {{ rooms: any[], ramps: number[][][], lips: any[], floors: any[], slabs: any[], climbs: any[], keepOff: number[][] }} kit
- * @param {() => number} roll
  */
 function chimneyOf(c, doors, kit, roll) {
   const span = (/** @type {readonly number[]} */ [a, b]) => a + (b - a) * roll();
@@ -393,14 +387,12 @@ function chimneyOf(c, doors, kit, roll) {
 }
 
 /**
- * BUNNYFALL (2026-12-03, cavern shapes): A RAVINE - a long vertical-walled hall with a crack (a lower, vertical-walled
- * room `tiers[0]` deep) along the far part of one long wall. The main floor beside it is the walkway, lipped along the
- * crack's edge; a ramp leaves the walkway beside the crack's far part and is cut round its far tip, down into it. The
- * crack keeps off the hall's own tunnels; a hall where no end and side does stays a bubble.
- * @param {any} c the hall (an Area with `tiers[0]`, the crack's depth)
+ * BUNNYFALL (2026-12-03, cavern shapes): A RAVINE - a long vertical-walled hall with a crack (a lower room `tiers[0]`
+ * deep) along the far part of one long wall; the main floor beside it is the walkway, lipped along the edge, and a ramp
+ * cut round the crack's far tip goes down into it. The crack keeps off the hall's tunnels (where none fits: a bubble).
+ * @param {any} c the hall (an Area with `tiers[0]`, the crack's depth) @param {() => number} roll
  * @param {Array<{ pts: number[][], r: number }>} own the tunnels into and out of the hall
  * @param {{ rooms: any[], ramps: number[][][], lips: any[], floors: any[], tiers: any[] }} kit
- * @param {() => number} roll
  */
 function ravineOf(c, own, kit, roll) {
   const alongX = c.rx >= c.rz, L = Math.max(c.rx, c.rz), W = Math.min(c.rx, c.rz), d = c.tiers[0];
@@ -449,15 +441,12 @@ function ravineOf(c, own, kit, roll) {
 }
 
 /**
- * BUNNYFALL (2026-12-03, cavern shapes): A SINKHOLE - see CAVERN_SINK_M. The lower room stands under the hall's middle;
- * the shaft is flush with its wall on one side, so one climb line runs straight from the lower floor to the main floor,
- * rested by small slabs beside it; the shaft's top is lipped all round. The helix winds round the lower room outside
- * the ramp-and-rock gap, from the main floor down, then turns in to the lower floor; of 48 starts the first that keeps
- * clear of the hall's own tunnels (the farthest-clear one if none).
- * @param {any} c the hall (an Area with `tiers[0]`, the drop, and `out`, the lower room)
+ * BUNNYFALL (2026-12-03, cavern shapes): A SINKHOLE (see CAVERN_SINK_M) - a lower room under the hall's middle, its shaft
+ * flush with its wall on one side for one climb line (rested by small slabs), lipped all round. The helix winds round the
+ * lower room outside the ramp-and-rock gap and turns in to its floor: the first of 48 starts clear of the hall's tunnels.
+ * @param {any} c the hall (an Area: `tiers[0]` the drop, `out` the lower room) @param {() => number} roll
  * @param {Array<{ pts: number[][], r: number }>} own
  * @param {{ rooms: any[], ramps: number[][][], lips: any[], floors: any[], slabs: any[], climbs: any[], shafts: any[] }} kit
- * @param {() => number} roll
  */
 function sinkholeOf(c, own, kit, roll) {
   const D = c.tiers[0], yl = c.y - D, rl = c.out.r, rs = SINK_SHAFT_R[0] + (SINK_SHAFT_R[1] - SINK_SHAFT_R[0]) * roll();

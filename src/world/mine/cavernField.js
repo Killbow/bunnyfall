@@ -62,14 +62,10 @@ const KEEL_D_M = 1;
 const KEEL_FADE = 3;
 
 /**
- * A piece of the cave. A room or a pillar answers `d`; a run's capsule answers `cap` (its round wall) and `walk` (how
- * far the point stands from it across the ground, and the walk's height there), and its part takes the nearest walk's
- * floor, so a run's capsules never open the rock under each other's floors.
- * Each takes the point, the noise there in [0, 1) and the calm there (1, or down to CALM_K by a climb line).
- * `walk` returns the distance and leaves the walk's height in `walkFy` (no array a call: it runs millions of times a build).
- * A hall ramp's sloped leg is `keel`ed (review I1): rock stands under its walk, KEEL_R_M either side and KEEL_D_M down, whatever
- * else is open there, so the room it runs beside or lands in (a ravine's crack, a sinkhole's foot, a chimney's well) and
- * that room's rough wall never open a pocket under its floor or swallow its last legs before they reach the floor below.
+ * A piece of the cave, given the point, the noise there in [0, 1) and the calm (1, or down to CALM_K by a climb). A room or
+ * pillar answers `d`; a run's capsule `cap` (its round wall) and `walk` (its distance across the ground, the walk's height
+ * left in `walkFy`), and its part takes the nearest walk's floor, so capsules never open the rock under each other's
+ * floors. A hall ramp's sloped leg is `keel`ed (review I1): rock under its walk, KEEL_R_M wide and KEEL_D_M down.
  * @typedef {{ box: number[], d?: (x: number, y: number, z: number, n: number, k: number) => number, cap?: (x: number, y: number, z: number, n: number, k: number) => number, walk?: (x: number, z: number) => number, rock?: boolean, keel?: boolean, part?: number, reach?: Float64Array }} Prim
  */
 
@@ -129,8 +125,7 @@ const edgeAt = (/** @type {number[]} */ ups, /** @type {number} */ y) => {
 /**
  * An ellipsoid room cut by its floor: open (negative) inside.
  * @param {number[]} c the floor's middle
- * @param {number} rx
- * @param {number} rz
+ * @param {number} rx @param {number} rz
  * @param {number} h the peak's height over the floor
  * @param {number[]} [ups] the heights of higher floors whose drop edge this room's wall is (see edgeAt)
  * @returns {Prim}
@@ -154,10 +149,7 @@ function room(c, rx, rz, h, ups = []) {
  * BUNNYFALL (2026-12-03, cavern shapes): a room with a vertical elliptic wall from its floor to `wallH`, then an
  * ellipsoid dome to `h`, cut by its floor - a terrace's tier, a chimney, a ravine's crack. Open inside.
  * @param {number[]} c the floor's middle
- * @param {number} rx
- * @param {number} rz
- * @param {number} h
- * @param {number} wallH
+ * @param {number} rx @param {number} rz @param {number} h @param {number} wallH
  * @param {number[]} [ups] the heights of higher floors whose drop edge this room's wall is (see edgeAt)
  * @returns {Prim}
  */
@@ -185,14 +177,10 @@ function well(c, rx, rz, h, wallH, ups = []) {
 
 /**
  * One capsule of a tunnel or ramp from floor point a to floor point b: open inside, cut by the floor between them.
- * @param {number[]} a
- * @param {number[]} b
- * @param {number} r
- * @param {number} [top] BUNNYFALL (2026-12-03, cavern shapes): a ramp's trench - open straight up from its middle to this
- *   height, so a ramp under the floor it leaves is a cut in that floor, never a crust of rock over a tunnel
- * @param {number} [ends] BUNNYFALL (2026-12-03, cavern shapes; review I1): 1 for a leg whose start, 2 whose end (3 both)
- *   joins the next part of the same run (a sinkhole helix's next turn): its walk's floor runs on along its slope there
- *   instead of standing level, so the two parts' floors meet in one line and not a metre's step
+ * @param {number[]} a @param {number[]} b @param {number} r
+ * @param {number} [top] a ramp's trench: open straight up from its middle to this height (a cut, never a crust of rock)
+ * @param {number} [ends] (review I1) 1 for a leg whose start, 2 whose end (3 both) joins the next part of its run (a
+ *   sinkhole helix's next turn): its walk's floor runs on along its slope there, so the parts' floors meet in one line
  * @returns {Prim}
  */
 function tube(a, b, r, top = -Infinity, ends = 0) {
