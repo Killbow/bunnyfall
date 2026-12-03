@@ -56,12 +56,22 @@ export const counterTitleCrossed = (before, after) => COUNTER_TITLES.find(([, n]
 
 export const counterRuns = () => contentOn('merchantCounter');
 
-/** @param {string} s */
-function fnv(s) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
-  return h >>> 0;
+/** Draws to 0..n-1 from sfc32 over 128 bits of state seeded by `bytes` (16 bytes or more): no 32-bit value is ever the
+ *  whole state, so seeing a customer leaves nothing small to search. @param {ArrayLike<number>} bytes */
+function counterStream(bytes) {
+  if (!bytes || bytes.length < 16) throw new Error('counter draw needs 16 bytes');
+  const word = (/** @type {number} */ i) => ((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]) >>> 0;
+  let a = word(0), b = word(4), c = word(8), d = word(12);
+  const next = () => {
+    const out = (((a + b) >>> 0) + d) >>> 0;
+    d = (d + 1) >>> 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) >>> 0;
+    c = (((c << 21) | (c >>> 11)) + out) >>> 0;
+    return out;
+  };
+  for (let i = 0; i < 16; i++) next();
+  return (/** @type {number} */ n) => next() % n;
 }
 const clamp = (/** @type {number} */ n, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, n));
 const down5 = (/** @type {number} */ n) => Math.floor(n / COUNTER_PCT_STEP) * COUNTER_PCT_STEP;
@@ -92,14 +102,14 @@ const skillOf = (skills, id) => (id === null ? 0 : clamp(Math.trunc(Number(skill
 const socialOf = (k, skills) => (k.skill === null ? clamp(Number(skills?.merc) || 0, 0, 100) : skillOf(skills, k.skill));
 const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === id) ?? COUNTER_KINDS[0];
 
-// The draw is keyed on the shift's secret (128 bits the service keeps), so no client can work a customer out from what
-// it is shown. `res` is the service's own fresh draw, only echoed: it ties a customer's look to nothing secret.
-/** @param {{ secret: string, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any }} o */
-export function dealCustomer({ secret, index, res, region, shelf, headroom, skills }) {
+// Each customer is drawn from `bytes`, 16 fresh random bytes the service draws when it deals them and never sends; it
+// keeps the customer it dealt, so nothing needs to replay the draw. The law stays deterministic over the bytes it is
+// given, so tests pass fixed ones. `res` is the service's own fresh draw, only echoed: it ties a look to nothing secret.
+/** @param {{ bytes: ArrayLike<number>, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any }} o */
+export function dealCustomer({ bytes, index, res, region, shelf, headroom, skills }) {
   const fit = (shelf ?? []).filter((r) => r.cap <= headroom);
   if (!fit.length) return null;
-  let s = fnv(`${secret}:${index}`);
-  const draw = (/** @type {number} */ n) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % n; };
+  const draw = counterStream(bytes);
   const weights = COUNTER_KINDS.map((k) => k.weight * (k.homes.includes(region) ? HOME_WEIGHT : 1));
   let pick = draw(weights.reduce((a, b) => a + b, 0));
   let ki = 0;

@@ -89,16 +89,37 @@ test('open then next deals a customer whose budget, patience, mood and cap never
   const secret = kept.customer;
   assert.equal(typeof secret.budget, 'number', 'the service keeps the customer whole');
   assert.equal(typeof secret.readPick, 'number');
-  assert.match(kept.secret, /^[0-9a-f]{32}$/, 'a 128-bit shift secret'); assert.equal('seed' in kept, false);
+  assert.equal('secret' in kept, false, 'each customer is drawn from fresh bytes the shift never keeps');
+  assert.equal('seed' in kept, false);
   assert.equal(secret.res, 0x07070707, 'res is the service\'s own fresh draw');
   assert.equal(r.view.customer.res, secret.res);
-  assert.ok(!JSON.stringify(r).includes(kept.secret));
-  for (const row of f.sql.prepare('SELECT result FROM counter_txns').all()) {
-    assert.doesNotMatch(row.result, SECRET); assert.ok(!row.result.includes(kept.secret));
-  }
+  for (const row of f.sql.prepare('SELECT result FROM counter_txns').all()) assert.doesNotMatch(row.result, SECRET);
   const read = await f.call('read');
   assert.equal(read.r.ok, true); assert.deepEqual(read.r.view.customer, r.view.customer);
   assert.doesNotMatch(JSON.stringify(read.r), SECRET);
+});
+
+test('each customer is drawn from fresh random bytes, and a replayed next returns the stored customer without a new draw', async () => {
+  const f = fixture();
+  let k = 0;
+  const draws = [];
+  f.ctx.rand = (a) => { draws.push(a.length); for (let i = 0; i < a.length; i++) a[i] = (k * 97 + i * 31 + 11) & 255; k++; return a; };
+  await f.call('open');
+  draws.length = 0;
+  const first = await f.call('next');
+  assert.ok(draws.includes(16), 'next draws 16 fresh bytes for the customer');
+  const dealt = f.state().customer;
+  const n = k;
+  const replay = await counterShiftAct(f.ctx, f.player, first.body, f.env);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.view.customer, first.r.view.customer, 'the stored customer, not a new one');
+  assert.equal(k, n, 'a replay draws nothing');
+  assert.deepEqual(f.state().customer, dealt);
+  await f.call('refuse'); f.ctx.nowS += 15;
+  await f.call('next');
+  const { index: _a, res: _b, listed: _c, ...one } = dealt;
+  const { index: _d, res: _e, listed: _f, ...two } = f.state().customer;
+  assert.notDeepEqual(two, one, 'the next customer is a fresh draw');
 });
 
 test('the shift says which trader it is kept at, on read and on every answer', async () => {

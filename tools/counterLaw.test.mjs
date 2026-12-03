@@ -8,7 +8,18 @@ import { SKILLS } from '../src/characters/skills.js';
 
 const shelf = [{ id: 'a', worth: 100, cap: 200 }];
 const sk = (o = {}) => ({ merc: 0, personality: 50, rank: 0, member: false, skills: new Array(35).fill(0), ...o });
-const deal = (secret, o = {}) => dealCustomer({ secret: `secret-${secret}`, index: 0, res: 5, region: 17, shelf, headroom: 1e6, skills: sk(), ...o });
+// 16 fixed bytes per test seed (splitmix32), standing in for the service's fresh random bytes.
+const bytesOf = (n) => {
+  let x = (n * 0x9e3779b9) >>> 0;
+  const out = new Uint8Array(16);
+  for (let i = 0; i < 16; i += 4) {
+    x = (x + 0x9e3779b9) >>> 0;
+    let z = x; z = Math.imul(z ^ (z >>> 16), 0x85ebca6b); z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35); z = (z ^ (z >>> 16)) >>> 0;
+    out.set([z >>> 24, (z >>> 16) & 255, (z >>> 8) & 255, z & 255], i);
+  }
+  return out;
+};
+const deal = (seed, o = {}) => dealCustomer({ bytes: bytesOf(seed), index: 0, res: 5, region: 17, shelf, headroom: 1e6, skills: sk(), ...o });
 
 test('counterTakes refuses what patrons refuse plus unpriced counter stock', () => {
   for (const it of [{ questItem: true }, { stolen: true }, { socketBought: [[0, 5]] }, { counterBought: true }]) assert.equal(counterTakes(it), false);
@@ -27,9 +38,28 @@ test('dealCustomer is deterministic and fits the headroom', () => {
   assert.equal(deal(7, { res: 123456789 }).res, 123456789, 'res is the service\'s own draw, echoed');
   const sameButRes = { ...deal(7, { res: 1 }), res: 0 };
   assert.deepEqual(sameButRes, { ...deal(7, { res: 2 }), res: 0 }, 'res changes nothing else');
-  assert.ok(Array.from({ length: 20 }, (_, index) => JSON.stringify({ ...deal(7, { index }), index: 0 })).some((c, _, all) => c !== all[0]), 'each index is its own customer');
+  assert.equal(deal(7, { index: 3 }).index, 3, 'the index is the shift\'s count, echoed');
+  assert.ok(Array.from({ length: 20 }, (_, s) => JSON.stringify(deal(s))).some((c, _, all) => c !== all[0]), 'fresh bytes, a fresh customer');
   assert.equal(deal(7, { headroom: 199 }), null);
   assert.equal(deal(7, { headroom: 200 }).want, 'a');
+});
+
+test('no 32-bit value determines a customer: inputs that share any one 32-bit word still differ', () => {
+  const wide = [{ id: 'a', worth: 100, cap: 200 }, { id: 'b', worth: 150, cap: 300 }, { id: 'c', worth: 80, cap: 160 }];
+  const see = (bytes) => JSON.stringify(dealCustomer({ bytes, index: 0, res: 5, region: 17, shelf: wide, headroom: 1e6, skills: sk() }));
+  for (let s = 0; s < 200; s++) {
+    const base = bytesOf(s);
+    for (let w = 0; w < 4; w++) {
+      // Keep word w, change the other 96 bits: the customer is not a function of that 32-bit word.
+      const other = bytesOf(s + 100_000);
+      other.set(base.subarray(w * 4, w * 4 + 4), w * 4);
+      assert.notEqual(see(other), see(base), `seed ${s}, word ${w}`);
+    }
+    // One bit flipped anywhere in the 128 changes the customer too.
+    const flipped = base.slice(); flipped[15] ^= 1;
+    assert.notEqual(see(flipped), see(base), `seed ${s}, last bit`);
+  }
+  assert.throws(() => dealCustomer({ bytes: new Uint8Array(4), index: 0, res: 0, region: 17, shelf, headroom: 1e6, skills: sk() }), /16 bytes/);
 });
 
 test('budget ranges and sway', () => {
@@ -106,7 +136,7 @@ test('a customer\'s read window does not move when only res changes', () => {
     if (a.kind === 'commoner' && a.budget === 100) spots.add(counterRead(a, m)?.lo);
   }
   for (let s = 0; s < 4000; s++) { const a = deal(s); if (a.kind === 'commoner' && a.budget === 100) spots.add(counterRead(a, m)?.lo); }
-  assert.ok(spots.size > 1, 'the window sits by the secret stream, not by the budget alone');
+  assert.ok(spots.size > 1, 'the window sits by the secret draw, not by the budget alone');
 });
 
 test('counterGold, reputation, titles', () => {

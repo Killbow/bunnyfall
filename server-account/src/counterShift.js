@@ -118,9 +118,8 @@ export async function counterShiftAct(ctx, player, body, env) {
     await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
     const { results = [] } = await db.prepare(SHELF_SQL).bind(vend.map, vend.id, me, nowS).all();
     if (!shelfOf(results).length) return { error: 'counter-empty' };
-    // The shift's secret keys every customer's draw: 128 bits, never sent, so no client can work a customer out.
     state = { shift: hexOf(rand(new Uint8Array(4))), map: vend.map, vendor: vend.id,
-      building: Number(home.building_key), region: Number(home.region), secret: hexOf(rand(new Uint8Array(16))),
+      building: Number(home.building_key), region: Number(home.region),
       started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, sold: 0, earned: 0, offers: 0,
       // Closing and reopening keeps the walk-in gap: the next customer still waits on the last one dealt.
       dealtAt: Number(s?.dealtAt) || 0 };
@@ -134,8 +133,11 @@ export async function counterShiftAct(ctx, player, body, env) {
       if (nowS - s.dealtAt < COUNTER_NEXT_MIN_S) return { error: 'counter-too-soon' };
       const { results = [] } = await db.prepare(SHELF_SQL).bind(s.map, s.vendor, me, nowS).all();
       const shelf = shelfOf(results);
+      // Every customer is drawn from 16 fresh random bytes, used once and never kept or sent: no client can work out a
+      // customer, or the next, from what it is shown. A replayed `next` answers from counter_txns above, never draws again.
+      const bytes = rand(new Uint8Array(16));
       const res = u32Of(rand(new Uint8Array(4)));
-      const c = dealCustomer({ secret: s.secret, index: s.index, res, region: s.region, shelf, headroom: left, skills });
+      const c = dealCustomer({ bytes, index: s.index, res, region: s.region, shelf, headroom: left, skills });
       if (!c) {
         state = { ...s, phase: 'done', customer: null };
         extra = { ended: shelf.length ? 'cap' : 'empty' };
