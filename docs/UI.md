@@ -11,8 +11,10 @@ nothing else.
 - **Build from the kit.** `src/ui/kit/kit.js` has the window, buttons, dialogs, lists, tabs, menus, tips, and toasts.
   A piece that wears a `ui-` role class is dressed by every theme with no further work.
 - **A theme is data.** It holds no handlers, no game rules, and no window logic.
+- **A theme paints. It never moves or resizes a piece.** Layout lives in theme-neutral sheets and in a window's own
+  CSS. A layout a player may want either way is a setting of its own (see "Layout belongs to no theme").
 - **Check before a push:** `node tools/uiCheck.mjs` (part of `npm run check`) and
-  `node --test tools/uiTheme.test.mjs tools/uiKit.test.mjs tools/guidePages.test.mjs`.
+  `node --test tools/uiTheme.test.mjs tools/uiKit.test.mjs tools/uiLayout.test.mjs tools/guidePages.test.mjs`.
 
 ## Themes
 
@@ -68,6 +70,27 @@ names of its own re-declares them in each context (`contextCss`, used by the sta
 Do not branch on a theme's id in a window. If a theme needs art or a decoration, it belongs to the theme's family
 (`registerDecoration(family, { mount, unmount })`), not to a window.
 
+### Layout belongs to no theme
+
+The owner's rule (2026-12-03): "buttons move around in different modes, this is not what I expected." A sheet keyed on
+a theme, family, or dress (`data-ui-theme`, `data-ui-family`, `data-plus-dress`) writes tones, borders, art, and fonts.
+It does not write `display`, `grid-template-*`, `order`, `width`, `flex`, or `position`.
+
+| File | Holds |
+|---|---|
+| `src/ui/actionRows.js` | A bar of two or more buttons (`.acts`, `.sb-acts`, `.px-sheetdoors`) is even columns, in every theme |
+| `src/ui/packLayout.js` | The inventory's layout, the player's choice: pref `packLayout` (`centered` or `side`), set under Overhauls, written to `data-pack-layout` on `<html>` |
+
+Both are part of `enhancedPlusStyle.js` and name no theme and no tone (`tools/uiLayout.test.mjs` holds that). To offer
+another layout choice, follow `packLayout.js`: a pref, a root attribute, and a sheet keyed on that attribute alone.
+
+Still to move: the Grimoire dress (`src/ui/grimoireDress.js`) keeps layout rules for the level-up page, the spellbook,
+the book spreads, the talk topics' order, and the rest scroll. Move one into a neutral sheet when you touch its window.
+
+An older window joins the kit without a rewrite by giving its pieces role classes where they are built. The crafting
+window does this with one table (`dress()` in `src/ui/craftWindow.js`: `cw-btn` also wears `ui-btn`, and so on), so its
+own sheet holds layout alone.
+
 ## The kit
 
 ```js
@@ -111,7 +134,8 @@ and states still come from role classes and tokens.
 
 The staff panel (`staff.html`) calls `wearTheme(document)` (`src/tools/staff/theme.js`). A small page with a few kit
 pieces, such as `skins.html`, calls `wearKit(document)` (`src/ui/kit/page.js`). Both follow the theme the player
-wears, live, through `followTheme`.
+wears, live, through `followTheme`. A screen that stands before the menu (the opening gate, `src/ui/introScreen.js`)
+calls `wearKit` too, so the first thing a player sees is in their theme.
 
 ## What is still old, and why
 
@@ -139,6 +163,7 @@ after bringing in a sheet written with the old tones. To lower a count, fix the 
 | `node tools/uiCheck.mjs` | Themes are whole; kit files hold no literal colour; nothing reads the old prefs or calls `isEnhanced()`; every `var(--ui-*)` exists; the counts above do not rise |
 | `tools/uiTheme.test.mjs` | Registration, the default, the move from old prefs (run twice, same answer), invalid ids, switching, listeners, the token sheet's contexts |
 | `tools/uiKit.test.mjs` | The role table, the ladder, reduced motion, the layer stack's Escape, modal, and cleanup rules, the busy hold, the codemod |
+| `tools/uiLayout.test.mjs` | The inventory layout's pref, default, and fallback; the layout sheets name no theme and no tone; the crafting window's role table |
 | `tools/guidePages.test.mjs` | The in-game reference: no page for switched-off content, numbers that match the rules |
 | ESLint `no-alert` | No `alert`, `confirm`, or `prompt` in `src/` |
 

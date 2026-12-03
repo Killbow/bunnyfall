@@ -82,23 +82,71 @@ into prose rather than read from the law modules.
 | D4 | Role classes (`ui-window`, `ui-panel`, `ui-btn`, ...) are the way a new window joins the look. The old selector lists become a frozen legacy list in one file; a check fails if it grows. | Removes root cause 1 without touching 500 files at once. |
 | D5 | Gameplay switches leave the theme. Every behaviour that was gated on the skin is now governed by its own Features switch alone. | A theme must never change what a player can do. Online play already forced these on. |
 | D6 | The remaining canvas-only windows (bard performance, court, prison, travel pop-ups, video) stay canvas and read the theme through one hook: Grimoire themes give them the pack's art, the others the game's own. | Documented rendering adapter; they have no DOM twin and work in every theme. |
-| D7 | The reference players read stays **Tutorials** (shown as "Guide"); the loot log keeps the name Codex. The catalogue is extended and corrected rather than a second reference built. | Respects what exists; "Codex" already means something else to players. |
+| D7 | The reference players read stays **Tutorials**, under that name; the loot log keeps the name Codex. The catalogue is extended and corrected rather than a second reference built. | Respects what exists; "Codex" already means something else to players. |
 | D8 | The staff panel stays its own page (it must also open in its own window) but loads the shared tokens and kit sheet and follows the game's active theme, live. | Same components and tokens, no second design language, no change to permissions. |
 | D9 | Theme switching is live, no reload. | Requirement; the reload existed only because sheets and cursors were decided once at boot. |
+| D10 | A theme paints and never moves or resizes a piece. Layout lives in theme-neutral sheets; a layout a player may want either way is its own setting (the inventory: Centered or Side by side). | The owner, 2026-12-03: "buttons move around in different modes, this is not what I expected." The even button bars the Grimoire had became every theme's arrangement. |
 
 ## Status
 
 Stages: A discovery, B design, C foundation, D migration and polish, E reference and docs, F legacy removal, G review.
 
 - [x] A. Audit (six parallel read-only audits) and baseline screenshots of the four looks
-- [ ] C. Foundation: theme manager, tokens, migration, kit, motion
-- [ ] Themes: four definitions, theme picker
-- [ ] Skin collapse: `isEnhanced()` gone, doors open the one window
-- [ ] Sheets onto tokens (142 injectors), staff panel
-- [ ] Priority windows: inventory, bank, crafting, staff, sheet, social, housing, HUD, dialogue
-- [ ] Reference (Tutorials) update
-- [ ] Legacy removal
-- [ ] Checks, tests, docs
-- [ ] Visual verification in four themes, PR
+- [x] C. Foundation: theme manager, tokens, the one-time move from the old prefs, kit, layer stack, motion
+- [x] Themes: four definitions, the live picker under Overhauls
+- [x] Skin collapse: `isEnhanced()` gone, every door opens the one window, gameplay switches left the theme
+- [x] Sheets onto tokens for the tones a theme owns; the staff panel wears the theme
+- [x] Reference (Tutorials) update
+- [x] Checks and tests: `tools/uiCheck.mjs`, `uiTheme`, `uiKit`, `uiLayout`, `guidePages`
+- [x] Docs: `docs/UI.md`, the card `interface-themes-and-kit`, the changelog
+- [x] Owner's first review (2026-12-03): layout out of the themes, the inventory layout choice, and the windows below
+- [ ] Legacy removal: partly. The counts in `tools/uiCheck.baseline.json` are what is left (see `docs/UI.md`)
+- [ ] The Grimoire dress still lays out the level-up page, the spellbook, the book spreads, the talk topics, and the
+      rest scroll
+- [ ] Bespoke redesigns (banking, housing, dialogue) were not done: those windows are on the tokens, not redrawn
+- [ ] About 34 reference cards still say a behavior is gated on the old skin (the card `interface-themes-and-kit`
+      flags this as a trap)
 
-(The per-interface table and test results are appended below as the work proceeds.)
+## Interfaces
+
+"Seen" means looked at in a browser on the dev server, offline. "Harness" means the real component was opened with
+sample data because the feature needs the online servers. "Not seen" means the code was changed and tested by the
+checks only.
+
+| Interface | State | Looked at |
+|---|---|---|
+| Theme picker (Overhauls) | Kit, live previews | Seen, four themes |
+| Inventory | Tokens; layout is the player's choice | Seen, four themes, both layouts |
+| Character sheet, Stats page | Tokens; even button rows in every theme | Seen, four themes |
+| HUD | Tokens | Seen, Classic, Enhanced Plus, Bunnyfall Grimoire |
+| Confirm, notice, and prompt dialogs | Kit (no browser boxes) | Seen |
+| Main menu, offline level | Tokens and kit buttons | Seen, Enhanced Plus and Bunnyfall Grimoire |
+| Opening gate (Begin, Skip intro) | Kit buttons, token background | Seen, Classic, Enhanced Plus, Bunnyfall Grimoire |
+| Notices of the Realm | Kit window | Harness, four themes |
+| Account window (signed out, create account) | Tokens; compact presses, taller window | Seen, Enhanced Plus and Bunnyfall Grimoire. The signed-in profile was not seen |
+| Name screen | Kit window | Seen, Enhanced Plus and GrimoireUI |
+| Looks window | Kit roles | Seen, Enhanced Plus, GrimoireUI, Bunnyfall Grimoire |
+| Roleplay tab | Compact layout, kit inputs | Seen, Enhanced Plus and Bunnyfall Grimoire |
+| Chat (Grimoire readability) | Dress rules | Harness, Bunnyfall Grimoire |
+| Company window | Tokens; page ink in the Grimoire | Harness, Bunnyfall Grimoire, the "no company" state only |
+| Crafting window, workshop, kitchen | Kit roles through `dress()`, tokens | Not seen (needs the online profession provider) |
+| Main-menu paperdoll panel, Paperdoll online | Kit roles | Not seen (needs a signed-in session) |
+| Staff panel | Wears the theme and the kit sheet | Sign-in page seen, three themes; signed-in pages not seen |
+| In-game staff dock, writing-desk dialogs | Tokens | Not seen |
+| Bank, housing, dialogue, guild halls, spell and item makers | One implementation, tokens | Not seen one by one in this pass |
+| Canvas-only windows (bard, court, prison, travel pop-ups, video) | Unchanged; read the theme through `activeUiPack()` | Not seen |
+
+Screenshots are in `docs/ui-unification/shots/` (`before-*` are the baseline).
+
+## Test results (2026-12-03, Windows dev PC)
+
+| Check | Result |
+|---|---|
+| `npx eslint src tools --quiet` | Pass |
+| `npm run types` | Pass |
+| `node tools/worldBudgetCheck.mjs` | Pass |
+| `node tools/routesCheck.mjs` | Pass (386 routes, 520 client paths) |
+| `node tools/uiCheck.mjs` | Pass (literal colours 3921, style sites 155, legacy names 1101, raw z-index 280, round corners 401) |
+| `node --test` on `uiLayout`, `uiTheme`, `uiKit`, `guidePages`, `tavernServiceHud`, `skinLooksPanel` | 46 pass, 0 fail |
+| `npm run build`, `npm run codex:check` | Not usable on this PC (EMFILE on the build, CRLF on every card). CI runs them |
+| Playwright probes (`tools/*Probe.mjs`) | Not run |
