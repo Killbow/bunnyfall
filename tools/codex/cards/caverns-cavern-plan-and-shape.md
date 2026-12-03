@@ -18,6 +18,7 @@ files:
   - src/systems/mine/mineRocksHost.js
   - src/systems/mine/mineRopes.js
   - src/systems/mine/mineLeash.js
+  - src/systems/mine/mineFoes.js
   - tools/lib/cavernPlanChecks.mjs
 related:
   - caverns-mines-overview
