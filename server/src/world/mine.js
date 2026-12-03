@@ -55,10 +55,11 @@ export class MinePart {
       if (!st) { this._junk(ws); return; }
       st = await this._mnTicked(st, nowS);
       // BUNNYFALL (2026-12-03, cavern shapes; review I5): a cavern mine's words only from a page that builds this plan
-      // (MINE_CAVERN_PLAN, said in its hello); any other still sees the mine and is told to update the game
-      const meter = this._meterOf(ws), stale = mineIsCavern(st.reset) && meter.mnCv !== MINE_CAVERN_PLAN;
+      // (MINE_CAVERN_PLAN, said in its hello); any other still sees the mine and is told to update the game. The plan is
+      // kept in the socket's attachment, which outlives a hibernation (the meters do not).
+      const meter = this._meterOf(ws), att = this._attach(ws), stale = mineIsCavern(st.reset) && att.mnCv !== MINE_CAVERN_PLAN;
       if (w.k === 'hi') {
-        meter.mnCv = w.cv;
+        if (att.mnCv !== w.cv) this._setAttach(ws, { ...att, mnCv: w.cv });
         this._send(ws, JSON.stringify({ t: 'mn', k: 'st', st }));
         if (mineIsCavern(st.reset) && w.cv !== MINE_CAVERN_PLAN) this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'update' }));
         await this._mnArm(now);

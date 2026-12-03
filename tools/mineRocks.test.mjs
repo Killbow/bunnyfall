@@ -114,11 +114,12 @@ test('the relay routes smash and reach, one swing per socket each ROCK_SWING_MS'
   const { mineRoomKey } = await import('../src/net/mine/mineSites.js');
   // any mine pixel will do: the room's mine is made from its key
   const px = 120, py = 140;
-  const store = new Map(), sent = [], fanned = [], meters = new Map();
+  const store = new Map(), sent = [], fanned = [], meters = new Map(), atts = new Map();
   const room = Object.assign(Object.create(MinePart.prototype), {
     state: { storage: { get: async (k) => store.get(k), put: async (k, v) => { store.set(k, v); }, getAlarm: async () => null, setAlarm: async () => {} } },
     _send: (ws, f) => sent.push(JSON.parse(f)), _junk: () => sent.push('junk'), _spend: () => true,
     _meterOf: (ws) => { let m = meters.get(ws); if (!m) meters.set(ws, m = {}); return m; },
+    _attach: (ws) => atts.get(ws) ?? {}, _setAttach: (ws, at) => { atts.set(ws, at); return true; },
     _fanFrames: (frames) => fanned.push(...frames.map((f) => JSON.parse(f))), _all: () => [],
   });
   const a = { id: 'p1', sub: 'acct1', key: mineRoomKey(px, py) };

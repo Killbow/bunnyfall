@@ -14,16 +14,17 @@ import { MINE_CLIENT_TEXT } from '../src/systems/mine/mineClient.js';
 /** A relay room with mine `L` (made from the key's mine) in its storage. */
 async function roomWith(/** @type {(id: number) => any} */ make) {
   const { MinePart } = await import('../server/src/world/mine.js');
-  const store = new Map(), sent = [], fanned = [], meters = new Map();
+  const store = new Map(), sent = [], fanned = [], meters = new Map(), atts = new Map();
   const room = Object.assign(Object.create(MinePart.prototype), {
     state: { storage: { get: async (k) => store.get(k), put: async (k, v) => { store.set(k, v); }, getAlarm: async () => null, setAlarm: async () => {} } },
     _send: (ws, f) => sent.push({ ws, f: JSON.parse(f) }), _junk: () => sent.push('junk'), _spend: () => true,
     _meterOf: (ws) => { let m = meters.get(ws); if (!m) meters.set(ws, m = {}); return m; },
+    _attach: (ws) => atts.get(ws) ?? {}, _setAttach: (ws, at) => { atts.set(ws, at); return true; },
     _fanFrames: (frames) => fanned.push(...frames.map((f) => JSON.parse(f))), _all: () => [],
   });
   const a = { id: 'p1', sub: 'acct1', key: mineRoomKey(120, 140) };
   store.set('mine', createMineState(make(mineRoomOf(a.key).id), Math.floor(Date.now() / 1000)));
-  return { room, a, sent, fanned, store };
+  return { room, a, sent, fanned, store, meters, atts };
 }
 
 test('the hello carries the page\'s cavern plan; a page from before carries none', () => {
@@ -50,6 +51,18 @@ test('in a cavern mine an old page is told to update and none of its words is wo
   await room._mnFrameIn('new', { ...a, id: 'p2' }, { t: 'mn', k: 'hi', r: MINE_CAVERN_FROM, cv: MINE_CAVERN_PLAN });
   await room._mnFrameIn('new', { ...a, id: 'p2' }, { t: 'mn', k: 'reach', h: 0 });
   assert.deepEqual(fanned.at(-1).st.reached, [0]);
+});
+
+// the relay's object hibernates between messages: its meters are lost on a wake, and the socket's attachment is not
+test('a current page\'s words are still worked after the relay wakes from hibernation', async () => {
+  const { room, a, sent, fanned, meters, atts } = await roomWith((id) => mineLayout(id, MINE_CAVERN_FROM));
+  atts.set('new', a);
+  await room._mnFrameIn('new', a, { t: 'mn', k: 'hi', r: MINE_CAVERN_FROM, cv: MINE_CAVERN_PLAN });
+  meters.clear();
+  await room._mnFrameIn('new', room._attach('new'), { t: 'mn', k: 'reach', h: 0 });
+  assert.notDeepEqual(sent.at(-1), { ws: 'new', f: { t: 'mn', k: 'no', e: 'update' } });
+  assert.deepEqual(fanned.at(-1)?.st.reached, [0]);
+  assert.equal(room._attach('new').key, a.key, 'the attachment keeps what it held');
 });
 
 test('a dome mine works an old page\'s words as before', async () => {
