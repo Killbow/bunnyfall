@@ -21,8 +21,8 @@ export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials:
 // BUNNYFALL (2026-12-03, cavern shapes; review I5): the cavern plan this page builds (src/net/mine/cavernLayout.js), said in
 // its hello (`cv`). A page left open from before builds another plan, whose numbers name other holes, walls, rocks and
 // halls, so the relay works a cavern mine's words only from a page whose plan is its own (server/src/world/mine.js).
-// Bump it with every change to the plan's output.
-export const MINE_CAVERN_PLAN = 1;
+// Bump it with every change to the plan's output. 2 (cavern boss): the den is Vaskarra's arena and the last hall.
+export const MINE_CAVERN_PLAN = 2;
 
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const ROOM_RE = /^dungeon:m([1-9]\d{0,9})(?:\.[ms])?$/;

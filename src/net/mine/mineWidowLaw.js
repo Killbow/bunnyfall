@@ -10,15 +10,15 @@ import { mSin, mCos, mAtan2 } from './mineMath.js';
 
 export const WIDOW = Object.freeze({
   bodyR: 2.2, speed: 9, slowPerLeg: 0.2, wakeMs: 3000, roamMs: Object.freeze([2500, 4500]), windupMs: 1200,
-  stuckMs: 7000, freeMs: 1200, spitRange: 12, spitMs: 1400, healPerS: 0.25, broodCdMs: 8000, broodMost: 4,
+  stuckMs: 7000, freeMs: 1200, spitRange: 12, spitMs: 1400, healPerS: 0.2, broodCdMs: 8000, broodMost: 4,
   presentMs: 3000, emptyResetMs: 300000, actMs: 1800, doorHalf: 0.45, hitMax: 20,
 });
 
 /** Her ore parts: leg plates (slow her when broken), abdomen crystals (stop her spit), the core (kills her). */
 export const WIDOW_PARTS = Object.freeze([
-  Object.freeze({ id: 0, key: 'legL', kind: 'leg', hp: 160 }), Object.freeze({ id: 1, key: 'legR', kind: 'leg', hp: 160 }),
-  Object.freeze({ id: 2, key: 'crystalA', kind: 'crystal', hp: 130 }), Object.freeze({ id: 3, key: 'crystalB', kind: 'crystal', hp: 130 }),
-  Object.freeze({ id: 4, key: 'core', kind: 'core', hp: 200 }),
+  Object.freeze({ id: 0, key: 'legL', kind: 'leg', hp: 150 }), Object.freeze({ id: 1, key: 'legR', kind: 'leg', hp: 150 }),
+  Object.freeze({ id: 2, key: 'crystalA', kind: 'crystal', hp: 120 }), Object.freeze({ id: 3, key: 'crystalB', kind: 'crystal', hp: 120 }),
+  Object.freeze({ id: 4, key: 'core', kind: 'core', hp: 185 }),
 ]);
 const CORE = 4;
 const TAU = 2 * Math.PI;

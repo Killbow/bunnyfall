@@ -16,8 +16,13 @@ export const CAVERN_AREAS = Object.freeze([2, 4]);
 export const CAVERN_HALL_R = Object.freeze([14, 26]);
 export const CAVERN_HALL_H = Object.freeze([10, 22]);
 export const CAVERN_GROTTO_R = Object.freeze([6, 10]);
-export const CAVERN_DEN_R = Object.freeze([16, 20]);
+// BUNNYFALL (2026-12-03, cavern boss): the den is Vaskarra's arena (src/net/mine/mineWidowLaw.js) - round, its wall
+// straight up and calm for CAVERN_DEN_WALL_M (src/world/mine/cavernField.js), so she stops where the plan's wall is.
+export const CAVERN_DEN_R = Object.freeze([18, 22]);
 export const CAVERN_DEN_H = 14;
+export const CAVERN_DEN_WALL_M = 4;
+// the den's rope stands this far in from where its tunnel meets its floor
+const DEN_ROPE_IN_M = 4;
 export const CAVERN_LOBES = Object.freeze([1, 3]);
 export const CAVERN_PILLARS = Object.freeze([0, 3]);
 export const CAVERN_TUNNEL_R = Object.freeze([2.4, 3.4]);
@@ -640,7 +645,7 @@ export function cavernLayout(mineId, reset) {
       }
       return { id, kind, side, y, rx, rz, h, shape, tiers, wallH: 0 };
     }
-    if (kind === 'den') { const R = span(CAVERN_DEN_R); return { id, kind, side, y, rx: R, rz: R, h: CAVERN_DEN_H, shape: 'bubble', tiers: [], wallH: 0 }; }
+    if (kind === 'den') { const R = span(CAVERN_DEN_R); return { id, kind, side, y, rx: R, rz: R, h: CAVERN_DEN_H, shape: 'bubble', tiers: [], wallH: CAVERN_DEN_WALL_M }; }
     const rx = span(CAVERN_GROTTO_R), rz = span(CAVERN_GROTTO_R);
     return { id, kind, side, y, rx, rz, h: 4 + 0.35 * Math.max(rx, rz) + 2 * roll(), shape: 'bubble', tiers: [], wallH: 0 };
   };
@@ -727,8 +732,8 @@ export function cavernLayout(mineId, reset) {
     const rampFeet = [];
     // BUNNYFALL (2026-12-03, cavern shapes): THE HALL'S KIT - its open rooms, walkable ramps and rock pieces, its floors
     // (the main floor first) and the lips along its drops (src/world/mine/cavernField.js turns it into rock).
-    /** @type {Array<{ c: number[], rx: number, rz: number, h: number, wallH: number }>} */
-    const rooms = [{ c: [c.x, c.y, c.z], rx: c.rx, rz: c.rz, h: c.h, wallH: c.wallH }];
+    /** @type {Array<{ c: number[], rx: number, rz: number, h: number, wallH: number, calm?: boolean }>} */
+    const rooms = [{ c: [c.x, c.y, c.z], rx: c.rx, rz: c.rz, h: c.h, wallH: c.wallH, ...(c.kind === 'den' ? { calm: true } : {}) }];
     /** @type {number[][][]} */
     const ramps = [];
     /** @type {Array<{ a: number[], b: number[] }>} */
@@ -964,7 +969,7 @@ export function cavernLayout(mineId, reset) {
     }
     const chamber = {
       id: c.id, kind: c.kind, c: cmAll([c.x, c.y, c.z]), rx: cm(c.rx), rz: cm(c.rz), h: cm(rooms[0].h), holes, walls, lobes, pillars: [],
-      shape, rooms: rooms.map((r) => ({ c: cmAll(r.c), rx: cm(r.rx), rz: cm(r.rz), h: cm(r.h), wallH: cm(r.wallH) })), ramps: ramps.map((r) => r.map(cmAll)),
+      shape, rooms: rooms.map((r) => ({ c: cmAll(r.c), rx: cm(r.rx), rz: cm(r.rz), h: cm(r.h), wallH: cm(r.wallH), ...(r.calm ? { calm: true } : {}) })), ramps: ramps.map((r) => r.map(cmAll)),
       shafts: shafts.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), r: cm(q.r) })), slabs: slabs.map((sl) => ({ c: cmAll(sl.c), r: cm(sl.r), t: cm(sl.t) })), lips: lips.map((l) => ({ a: cmAll(l.a), b: cmAll(l.b) })), drips: drips.map((d) => ({ at: cmAll(d.at), len: cm(d.len), r: cm(d.r) })),
       floors: floors.map((f) => ({ at: cmAll(f.at), r: cm(f.r), climb: f.climb })), climbs: climbs.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), n: cmAll(q.n) })), spawn: cmAll(spawn), spawnR: cm(spawnR), lamp: cmAll(lamp),
     };
@@ -976,6 +981,13 @@ export function cavernLayout(mineId, reset) {
   const halls = [];
   finished.forEach((here, s) => here.forEach((f, c) => { if (f.chamber.kind === 'hall') halls.push({ s, c, at: /** @type {number[]} */ (f.landing) }); }));
   const den = { s: regionCount - 1, c: regionAreas[regionCount - 1].findIndex((a) => a.kind === 'den') };
+  // BUNNYFALL (2026-12-03, cavern boss): the den is the last hall, so a rope reaches it (src/systems/mine/mineRopes.js):
+  // DEN_ROPE_IN_M on in from where its tunnel meets its floor.
+  {
+    const dc = finished[den.s][den.c].chamber, way = tubes.find((t) => t.to === dc.id), door = way ? way.pts[way.pts.length - 1] : dc.c;
+    const dx = dc.c[0] - door[0], dz = dc.c[2] - door[2], dl = mHyp(dx, dz), f = dl > DEN_ROPE_IN_M ? DEN_ROPE_IN_M / dl : 0;
+    halls.push({ s: den.s, c: den.c, at: cmAll([door[0] + dx * f, dc.c[1], door[2] + dz * f]), den: true });
+  }
 
   const tunnels = tubes.map((t) => ({ from: t.from, to: t.to, pts: t.pts, r: t.r }));
   const areaById = new Map(areas.map((a) => [a.id, a]));

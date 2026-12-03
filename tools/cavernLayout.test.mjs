@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cavernLayout, CAVERN_REGIONS, CAVERN_ROCKS_MAX, CAVERN_MAX_GRADE, CAVERN_ROCK_HP, CAVERN_HOLES_MAX,
+  cavernLayout, CAVERN_REGIONS, CAVERN_ROCKS_MAX, CAVERN_MAX_GRADE, CAVERN_ROCK_HP, CAVERN_HOLES_MAX, CAVERN_DEN_R,
 } from '../src/net/mine/cavernLayout.js';
 import { mineLayout, mineIsRich, mineOresAt, MINE_RICH_ORES } from '../src/net/mine/mineLayout.js';
 import { mineVeins, MINE_VEINS_MAX } from '../src/net/mine/mineVeins.js';
@@ -81,10 +81,37 @@ test('the caves are at least twice the size of the dome mines', () => {
   assert.ok(caverns >= 2 * domes, `${caverns} vs ${domes}`);
 });
 
-test('the den and grottos keep one plain room', () => {
-  for (const L of layouts) for (const c of areasOf(L)) if (c.kind !== 'hall') {
+test('grottos keep one plain room', () => {
+  for (const L of layouts) for (const c of areasOf(L)) if (c.kind === 'grotto') {
     assert.equal(c.shape, 'bubble');
     assert.deepEqual(c.rooms[0], { c: c.c, rx: c.rx, rz: c.rz, h: c.h, wallH: 0 });
+  }
+});
+
+// BUNNYFALL (2026-12-03, cavern boss): the den is Vaskarra's arena (docs/superpowers/specs/2026-12-03-cavern-boss-design.md).
+test('the den is a wide round arena: radius 18-22, flat, no tiers, ramps, slabs, lips or pillars', () => {
+  assert.deepEqual([...CAVERN_DEN_R], [18, 22]);
+  for (const L of layouts) {
+    const c = L.sections[L.den.s].chambers[L.den.c];
+    assert.ok(c.rx >= 18 && c.rx <= 22 && c.rx === c.rz, `${L.mineId}: ${c.rx} x ${c.rz}`);
+    assert.equal(c.shape, 'bubble');
+    assert.equal(c.rooms.length, 1);
+    assert.equal(c.rooms[0].calm, true);
+    assert.deepEqual([c.ramps.length, c.slabs.length, c.lips.length, c.pillars.length, c.lobes.length, c.shafts.length, c.climbs.length], [0, 0, 0, 0, 0, 0, 0]);
+    assert.deepEqual(c.floors, [{ at: c.c, r: c.rx, climb: false }]);
+  }
+});
+
+test('the den is the last hall: a rope reaches it, standing 4 m inside its door', () => {
+  for (const L of layouts.filter((_, i) => i % 6 === 0)) {
+    const h = L.halls.at(-1), c = L.sections[L.den.s].chambers[L.den.c];
+    assert.equal(h.den, true);
+    assert.deepEqual([h.s, h.c], [L.den.s, L.den.c]);
+    assert.equal(L.halls.filter((x) => x.den).length, 1);
+    assert.ok(Math.abs(h.at[1] - c.c[1]) < 1e-6, `${L.mineId}: on the floor`);
+    const t = L.tunnels.find((q) => q.to === c.id), door = t.pts[t.pts.length - 1];
+    assert.ok(Math.abs(h2(h.at, door) - 4) < 0.1, `${L.mineId}: ${h2(h.at, door)} m from the door`);
+    assert.ok(h2(h.at, c.c) < h2(door, c.c), `${L.mineId}: inside`);
   }
 });
 
@@ -96,7 +123,7 @@ test('the den is the last region\'s last main area and holds no holes; halls lis
     assert.equal(den.holes.length, 0);
     assert.equal(areasOf(L).filter((c) => c.kind === 'den').length, 1);
     const halls = L.sections.flatMap((s, i) => s.chambers.map((c, j) => ({ c, i, j }))).filter((x) => x.c.kind === 'hall');
-    assert.deepEqual(L.halls.map((h) => [h.s, h.c]), halls.map((x) => [x.i, x.j]));
+    assert.deepEqual(L.halls.filter((h) => !h.den).map((h) => [h.s, h.c]), halls.map((x) => [x.i, x.j]));
     assert.ok(L.halls.length >= 1);
   }
 });

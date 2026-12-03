@@ -50,6 +50,9 @@ const TUBE_WOBBLE = 0.5;
 const WALK_BLEND_M = 1;
 const WALK_MAX = 512;
 const WELL_FLAT_M = 2;
+// BUNNYFALL (2026-12-03, cavern boss): a calm room (Vaskarra's den) has no noise up to CALM_BAND_M[0] over its floor, so
+// its wall stands where the plan says and she stops against it; full roughness again by CALM_BAND_M[1].
+const CALM_BAND_M = [3, 5];
 const RAMP_SLOT_M = 0.5;
 // BUNNYFALL (2026-12-03, cavern shapes; review I1): the rock kept under a hall ramp's walk (see Prim): half a metre past
 // its floor's edge (a capsule of CAVERN_RAMP_R lifted half a radius meets its floor about 2.1 m either side - a keel
@@ -151,9 +154,10 @@ function room(c, rx, rz, h, ups = []) {
  * @param {number[]} c the floor's middle
  * @param {number} rx @param {number} rz @param {number} h @param {number} wallH
  * @param {number[]} [ups] the heights of higher floors whose drop edge this room's wall is (see edgeAt)
+ * @param {boolean} [calm] no noise low on its wall (CALM_BAND_M)
  * @returns {Prim}
  */
-function well(c, rx, rz, h, wallH, ups = []) {
+function well(c, rx, rz, h, wallH, ups = [], calm = false) {
   // a dome under WELL_FLAT_M tall is a flat roof: so squat an ellipsoid's distance estimate flattens to nothing
   const [cx, fy, cz] = c, top = fy + wallH, ry = Math.max(0.5, h - wallH), m = Math.min(rx, rz), flat = h - wallH < WELL_FLAT_M;
   return {
@@ -170,7 +174,8 @@ function well(c, rx, rz, h, wallH, ups = []) {
         const py = (y - top) / ry, k0 = hyp3(px, py, pz), k1 = hyp3(px / rx, py / ry, pz / rz);
         d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz);
       }
-      return Math.max(d - roughAt(y - fy) * edgeAt(ups, y) * k * n, fy - y);
+      const band = calm ? smoothstep(CALM_BAND_M[0], CALM_BAND_M[1], y - fy) : 1;
+      return Math.max(d - roughAt(y - fy) * edgeAt(ups, y) * band * k * n, fy - y);
     },
   };
 }
@@ -308,7 +313,7 @@ export function cavernField(layout) {
       roomPart.push(part);
       // the floors of the hall's other rooms that this one's wall drops from
       const ups = ch.rooms.map((/** @type {any} */ o) => o.c[1]).filter((/** @type {number} */ y) => y > r.c[1] + 0.5 && y < r.c[1] + r.h);
-      add(r.wallH > 0 ? well(r.c, r.rx, r.rz, r.h, r.wallH, ups) : room(r.c, r.rx, r.rz, r.h, ups));
+      add(r.wallH > 0 ? well(r.c, r.rx, r.rz, r.h, r.wallH, ups, r.calm === true) : room(r.c, r.rx, r.rz, r.h, ups));
       part++;
     }
     // A ramp the plan lists from its high end leaves that floor going down under it (a terrace's, a ravine's): it is cut

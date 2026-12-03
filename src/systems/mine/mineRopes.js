@@ -15,14 +15,18 @@ export const MINE_ROPE_ROW = Object.freeze({ from: 1.5, apart: 0.8, side: 0.5 })
 export const MINE_ROPE_TEXT = Object.freeze({
   ropeDown: (/** @type {number} */ n, /** @type {number} */ depth) => t('mine.ropeDown', 'Rope down to cavern {n} ({depth} m down)', { n, depth }),
   ropeUp: () => t('mine.ropeUp', 'Rope up to the mouth'),
+  // BUNNYFALL (2026-12-03, cavern boss): the den's rope (the plan's last hall) is named for Vaskarra
+  ropeDen: (/** @type {number} */ depth) => t('mine.ropeDen', "Rope down to Vaskarra's den ({depth} m down)", { depth }),
+  ropeDenFallen: () => t('mine.ropeDenFallen', 'Rope down to the den (Vaskarra has fallen)'),
 });
 const KEY_RE = /^mine:rope:(down|up):(\d{1,2})$/;
 
 /**
- * @param {{ layout: any, send: (k: string, f: any) => boolean, moveTo: (feet: number[]) => boolean }} deps
+ * @param {{ layout: any, send: (k: string, f: any) => boolean, moveTo: (feet: number[]) => boolean, widowDead?: () => boolean }} deps
+ *   `widowDead`: whether Vaskarra has fallen in this mine (the den rope's name says so)
  */
-export function createMineRopes({ layout, send, moveTo }) {
-  const halls = /** @type {Array<{ s: number, c: number, at: number[] }>} */ (layout?.halls ?? []);
+export function createMineRopes({ layout, send, moveTo, widowDead = () => false }) {
+  const halls = /** @type {Array<{ s: number, c: number, at: number[], den?: boolean }>} */ (layout?.halls ?? []);
   const field = halls.length ? cavernField(layout) : null;
   const mouthWay = layout?.tunnels?.find((/** @type {any} */ q) => q.from === 'mouth') ?? null;
   const way = mouthWay?.pts ?? [layout?.mouth?.at ?? [0, 0, 0]];
@@ -97,7 +101,10 @@ export function createMineRopes({ layout, send, moveTo }) {
     name(/** @type {string} */ key) {
       const p = parse(key);
       if (!p || !reached.includes(p.h)) return null;
-      return { title: p.kind === 'up' ? MINE_ROPE_TEXT.ropeUp() : MINE_ROPE_TEXT.ropeDown(p.h + 1, Math.max(0, Math.round((layout.mouth?.at?.[1] ?? 0) - halls[p.h].at[1]))) };
+      const depth = Math.max(0, Math.round((layout.mouth?.at?.[1] ?? 0) - halls[p.h].at[1]));
+      if (p.kind === 'up') return { title: MINE_ROPE_TEXT.ropeUp() };
+      if (halls[p.h].den) return { title: widowDead() ? MINE_ROPE_TEXT.ropeDenFallen() : MINE_ROPE_TEXT.ropeDen(depth) };
+      return { title: MINE_ROPE_TEXT.ropeDown(p.h + 1, depth) };
     },
     press(/** @type {string} */ key) {
       const p = parse(key);

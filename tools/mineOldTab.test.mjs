@@ -84,3 +84,8 @@ test('the page says hello with its plan and has words for the refusal', async ()
   host.frame([0, 0, 0]);
   assert.deepEqual(said.find((s) => s.k === 'hi'), { k: 'hi', r: MINE_CAVERN_FROM, cv: MINE_CAVERN_PLAN });
 });
+
+// BUNNYFALL (2026-12-03, cavern boss): the den became Vaskarra's arena, a new plan: pages from before are told to update.
+test('the den changed the plan: a page on plan 1 is told to update', () => {
+  assert.equal(MINE_CAVERN_PLAN, 2);
+});

@@ -126,3 +126,22 @@ test('the climb faces are calmer than the walls around them', () => {
     assert.ok(d - 1.5 <= 0.4 * CAVERN_ROUGH_M + 0.5, `${tag(L, ch)}: the face stands ${(d - 1.5).toFixed(2)} m behind its climb line`);
   }
 });
+
+// BUNNYFALL (2026-12-03, cavern boss): Vaskarra stops against the den's wall where the plan says it is
+// (src/net/mine/mineWidowLaw.js), so the rock must stand there too, calm from the floor to her height.
+test('the den wall stands where the plan says from the floor to 3 m up', () => {
+  for (const { L, field } of built) {
+    const ch = L.sections[L.den.s].chambers[L.den.c], doors = L.tunnels.filter((/** @type {any} */ t) => t.to === ch.id)
+      .map((/** @type {any} */ t) => { const p = t.pts[t.pts.length - 1]; return Math.atan2(p[2] - ch.c[2], p[0] - ch.c[0]); });
+    for (let a = 0; a < 36; a++) {
+      const ang = a * Math.PI / 18;
+      if (doors.some((/** @type {number} */ d) => Math.abs(Math.atan2(Math.sin(ang - d), Math.cos(ang - d))) < 0.6)) continue;
+      for (const up of [0.5, 1, 2, 3]) {
+        const y = ch.c[1] + up;
+        let r = 0;
+        while (r < ch.rx + 6 && field.sample(ch.c[0] + Math.cos(ang) * r, y, ch.c[2] + Math.sin(ang) * r) < 0) r += 0.05;
+        assert.ok(Math.abs(r - ch.rx) < 0.6, `${L.mineId} den at ${a * 10} deg, ${up} m up: wall at ${r.toFixed(2)} of ${ch.rx}`);
+      }
+    }
+  }
+});

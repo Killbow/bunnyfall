@@ -117,3 +117,17 @@ test('cavern shapes: a disposed rope set sends nothing', () => {
   ropes.frame(hallFeet(0));
   assert.equal(sent.length, 0);
 });
+
+// BUNNYFALL (2026-12-03, cavern boss): the den is the last hall, and its rope is named for Vaskarra.
+test('the den rope is named for her, and says so once she has fallen', () => {
+  let dead = false;
+  const ropes = createMineRopes({ layout: L, send: () => true, moveTo: () => true, widowDead: () => dead });
+  const d = L.halls.length - 1;
+  assert.equal(L.halls[d].den, true);
+  ropes.state([d]);
+  const depth = Math.round(L.mouth.at[1] - L.halls[d].at[1]);
+  assert.equal(ropes.name(`mine:rope:down:${d}`).title, `Rope down to Vaskarra's den (${depth} m down)`);
+  dead = true;
+  assert.equal(ropes.name(`mine:rope:down:${d}`).title, 'Rope down to the den (Vaskarra has fallen)');
+  assert.equal(ropes.name('mine:rope:up:' + d).title, 'Rope up to the mouth');
+});
