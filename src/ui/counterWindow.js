@@ -40,7 +40,7 @@ const clampPct = (/** @type {number} */ n) => Math.max(COUNTER_PCT_MIN, Math.min
 const at = (/** @type {number} */ pct) => `${((pct - COUNTER_PCT_MIN) / (COUNTER_PCT_MAX - COUNTER_PCT_MIN)) * 100}%`;
 
 /**
- * @param {{ view: any, worthGold: number, wantName?: string, name?: string, waiting?: boolean,
+ * @param {{ view: any, worthGold: number, goldFor?: (pct: number) => number, wantName?: string, name?: string, waiting?: boolean,
  *   onAsk: (pct: number) => void, onRefuse: () => void, onClose: () => void }} props
  * @returns the window's overlay, with `update(props)` to show a new view or the weighing state in place
  */
@@ -77,7 +77,8 @@ export function createCounterWindow(props) {
 
   let pct = 100;
   const customer = () => p.view?.customer ?? null;
-  const gold = (/** @type {number} */ n) => Math.round(Number(p.worthGold) * n / 100) || 0;
+  // The host says what a sale at a percentage pays (a counter-bought piece is capped at its price paid).
+  const gold = (/** @type {number} */ n) => (p.goldFor ? p.goldFor(n) : Math.round(Number(p.worthGold) * n / 100) || 0);
   function paint() {
     if (w.overlay.done) return;
     const c = customer();

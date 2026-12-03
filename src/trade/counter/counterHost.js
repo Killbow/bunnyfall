@@ -4,7 +4,7 @@
 // the walk-in gap has passed, carries the player's asks and applies what an answer gives the character (skill uses,
 // League reputation). Budgets never reach the client; it only ever holds counterView. Requests and their retries
 // mirror scenes/tavernServiceHost.js: a fresh txn per request, an unanswered request keeps its txn until it is answered.
-import { counterRuns, COUNTER_KINDS, COUNTER_NEXT_MIN_S, COUNTER_LEAGUE_FACTION } from '../../net/counterLaw.js';
+import { counterRuns, counterGold, counterPriceCap, COUNTER_KINDS, COUNTER_NEXT_MIN_S, COUNTER_LEAGUE_FACTION } from '../../net/counterLaw.js';
 import { PATRON_OPEN_H } from '../../systems/livingWorld/patrons.js';
 import { VENDOR_COLD_LINE } from '../../net/vendorLaw.js';
 import { tallySkill, SKILLS } from '../../characters/skills.js';
@@ -24,7 +24,7 @@ const LOST_RETRY_S = 5;
  *   vendor: () => ({ map: number, id: string }) | null, say: (line: string) => void,
  *   showWindow: (props: any) => void, closeWindow: () => void, nameOfWant: (listingId: string) => string,
  *   customers: { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void } | null,
- *   now?: () => number,
+ *   now?: () => number, itemOfWant?: (listingId: string) => any,
  * }} deps
  */
 export function createCounterHost(deps) {
@@ -43,12 +43,19 @@ export function createCounterHost(deps) {
   const inHours = () => { const h = Number(deps.hour()); return h >= PATRON_OPEN_H[0] && h < PATRON_OPEN_H[1]; };
   const closedHours = () => t('counter.closedHours', 'Customers only come by between 9 and 17.');
   const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === id) ?? null;
-  const goldAt = (/** @type {any} */ c, /** @type {number} */ pct) => Math.round(Number(c?.worth) * pct / 100) || 0;
+  // What a sale at `pct` pays, as the service rules it: a counter-bought piece is capped at what was paid for it. The
+  // cap never travels in counterView, so it is worked out from the listing's item where the client has it.
+  const goldAt = (/** @type {any} */ c, /** @type {number} */ pct) => {
+    const worth = Number(c?.worth) || 0;
+    let item = null;
+    try { item = c ? deps.itemOfWant?.(c.want) ?? null : null; } catch { item = null; }
+    return (item ? counterGold(counterPriceCap(item, worth), worth, pct) : Math.round(worth * pct / 100)) || 0;
+  };
 
   function present() {
     const c = view?.phase === 'haggle' ? view.customer : null;
     if (!c) return;
-    deps.showWindow({ view, worthGold: c.worth, wantName: deps.nameOfWant(c.want), waiting,
+    deps.showWindow({ view, worthGold: c.worth, goldFor: (/** @type {number} */ pct) => goldAt(c, pct), wantName: deps.nameOfWant(c.want), waiting,
       onAsk: (/** @type {number} */ pct) => { void ask(pct); }, onRefuse: () => { void refuse(); }, onClose: () => { void close(); } });
   }
   function arrive() {

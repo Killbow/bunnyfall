@@ -151,6 +151,18 @@ test('read with a live haggle rebuilds the window and the customer once', async 
   assert.equal(r.bodies.filter((b) => b.op !== 'read').length, 0, 'a customer at the counter is not replaced');
 });
 
+test('the dial shows what a sale will pay: a counter-bought piece is capped at its price paid', async () => {
+  const items = { L1: { counterBought: true, counterPaid: 40 }, L2: { templateIndex: 100 } };
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 1, view: view({ customer: customer({ worth: 100, offer: 60 }) }) } : new Error(b.op)),
+    { itemOfWant: (id) => items[id] ?? null });
+  await r.host.read();
+  const { goldFor } = r.shown.at(-1);
+  assert.equal(goldFor(150), 40);
+  assert.equal(goldFor(30), 30);
+  items.L1 = null;
+  assert.equal(goldFor(150), 150, 'an unknown item falls back to worth x pct');
+});
+
 test('a thrown act keeps the same txn on the retry', async () => {
   let fail = true;
   const r = await haggling(customer(), () => {
