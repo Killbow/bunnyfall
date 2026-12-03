@@ -51,6 +51,15 @@ const WALK_BLEND_M = 1;
 const WALK_MAX = 512;
 const WELL_FLAT_M = 2;
 const RAMP_SLOT_M = 0.5;
+// BUNNYFALL (2026-12-03, cavern shapes; review I1): the rock kept under a hall ramp's walk (see Prim): half a metre past
+// its floor's edge (a capsule of CAVERN_RAMP_R lifted half a radius meets its floor about 2.1 m either side - a keel
+// stopping just short of that leaves a knife-thin slot the mesh folds in), and deep enough to fill a rough wall's pocket
+// or the last metre and a half of a room the ramp lands in: straight down KEEL_D_M, then narrowing at 45 degrees to a
+// ridge (a flat underside over a lower floor would leave a thin flat slot the mesh folds in). It fades out KEEL_FADE
+// times as fast past a joining end.
+const KEEL_R_M = 2.6;
+const KEEL_D_M = 1;
+const KEEL_FADE = 3;
 
 /**
  * A piece of the cave. A room or a pillar answers `d`; a run's capsule answers `cap` (its round wall) and `walk` (how
@@ -58,14 +67,17 @@ const RAMP_SLOT_M = 0.5;
  * floor, so a run's capsules never open the rock under each other's floors.
  * Each takes the point, the noise there in [0, 1) and the calm there (1, or down to CALM_K by a climb line).
  * `walk` returns the distance and leaves the walk's height in `walkFy` (no array a call: it runs millions of times a build).
- * @typedef {{ box: number[], d?: (x: number, y: number, z: number, n: number, k: number) => number, cap?: (x: number, y: number, z: number, n: number, k: number) => number, walk?: (x: number, z: number) => number, rock?: boolean, part?: number, reach?: Float64Array }} Prim
+ * A hall ramp's sloped leg is `keel`ed (review I1): rock stands under its walk, KEEL_R_M either side and KEEL_D_M down, whatever
+ * else is open there, so the room it runs beside or lands in (a ravine's crack, a sinkhole's foot, a chimney's well) and
+ * that room's rough wall never open a pocket under its floor or swallow its last legs before they reach the floor below.
+ * @typedef {{ box: number[], d?: (x: number, y: number, z: number, n: number, k: number) => number, cap?: (x: number, y: number, z: number, n: number, k: number) => number, walk?: (x: number, z: number) => number, rock?: boolean, keel?: boolean, part?: number, reach?: Float64Array }} Prim
  */
 
 // Math.hypot without its overflow guard (the field's lengths are metres): several times faster in the sample loop.
 const hyp2 = (/** @type {number} */ a, /** @type {number} */ b) => Math.sqrt(a * a + b * b);
 const hyp3 = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => Math.sqrt(a * a + b * b + c * c);
-/** The height of the walk `walk` last measured (see Prim). */
-let walkFy = 0;
+/** The height of the walk `walk` last measured (see Prim), and how far it ran on past a joining end (see tube). */
+let walkFy = 0, walkOver = 0;
 const smoothstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function smin(/** @type {number} */ a, /** @type {number} */ b) {
   const h = Math.max(CAVERN_BLEND_M - Math.abs(a - b), 0) / CAVERN_BLEND_M;
@@ -178,12 +190,15 @@ function well(c, rx, rz, h, wallH, ups = []) {
  * @param {number} r
  * @param {number} [top] BUNNYFALL (2026-12-03, cavern shapes): a ramp's trench - open straight up from its middle to this
  *   height, so a ramp under the floor it leaves is a cut in that floor, never a crust of rock over a tunnel
+ * @param {number} [ends] BUNNYFALL (2026-12-03, cavern shapes; review I1): 1 for a leg whose start, 2 whose end (3 both)
+ *   joins the next part of the same run (a sinkhole helix's next turn): its walk's floor runs on along its slope there
+ *   instead of standing level, so the two parts' floors meet in one line and not a metre's step
  * @returns {Prim}
  */
-function tube(a, b, r, top = -Infinity) {
+function tube(a, b, r, top = -Infinity, ends = 0) {
   const lift = 0.5 * r;
   const ax = a[0], ay = a[1] + lift, az = a[2], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-  const len2 = dx * dx + dy * dy + dz * dz || 1e-9, flat2 = dx * dx + dz * dz || 1e-9;
+  const len2 = dx * dx + dy * dy + dz * dz || 1e-9, flat2 = dx * dx + dz * dz || 1e-9, flen = Math.sqrt(flat2);
   return {
     box: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - 0.5, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(Math.max(a[1], b[1]) + lift + r, top + r), Math.max(a[2], b[2]) + r],
     cap(x, y, z, n, k) {
@@ -193,8 +208,12 @@ function tube(a, b, r, top = -Infinity) {
       return hyp3(x - ax - dx * t, ey, z - az - dz * t) - r - TUBE_WOBBLE * CAVERN_NOISE_M * k * n;
     },
     walk(x, z) {
-      const tf = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / flat2));
-      walkFy = a[1] + dy * tf;
+      const t = ((x - ax) * dx + (z - az) * dz) / flat2, tf = Math.min(1, Math.max(0, t));
+      // a run's floor carries on along the leg's slope past an end that joins another part (see `ends`), and how far
+      // past is kept: the keel fades out there (a run's floor guessed along a sharp turn is no floor to keep)
+      const out = (ends & 1 && t < 0) || (ends & 2 && t > 1);
+      walkOver = out ? (t < 0 ? -t : t - 1) * flen : 0;
+      walkFy = a[1] + dy * (out ? t : tf);
       return hyp2(x - ax - dx * tf, z - az - dz * tf);
     },
   };
@@ -311,14 +330,20 @@ export function cavernField(layout) {
     // floor from its own capsules, not the turn above.
     for (const ramp of ch.ramps) {
       const top = ramp[0][1] > ramp[ramp.length - 1][1] ? ramp[0][1] : -Infinity;
-      let from = 0;
-      for (let i = 1; i < ramp.length; i++) {
-        const [a, b] = [ramp[i - 1], ramp[i]];
+      // where each turn starts (the leg from point `from`), first
+      const cuts = new Set();
+      for (let i = 1, from = 0; i < ramp.length; i++) {
         for (let j = from; j < i - 1; j++) {
           const q = ramp[j];
-          if (hyp2(q[0] - b[0], q[2] - b[2]) < 2 * CAVERN_RAMP_R + 2 && Math.abs(q[1] - b[1]) > 3) { part++; from = i - 1; break; }
+          if (hyp2(q[0] - ramp[i][0], q[2] - ramp[i][2]) < 2 * CAVERN_RAMP_R + 2 && Math.abs(q[1] - ramp[i][1]) > 3) { cuts.add(i - 1); from = i - 1; break; }
         }
-        add(tube(a, b, CAVERN_RAMP_R, top - Math.max(a[1], b[1]) <= CAVERN_TRENCH_M ? top + RAMP_SLOT_M : -Infinity));
+      }
+      for (let i = 1; i < ramp.length; i++) {
+        const [a, b] = [ramp[i - 1], ramp[i]];
+        if (cuts.has(i - 1)) part++;
+        const ends = (cuts.has(i - 1) ? 1 : 0) | (cuts.has(i) ? 2 : 0);
+        // a keel under its sloped legs only: a level end lies on the floor it reaches, where the next ramp may be cut
+        add({ ...tube(a, b, CAVERN_RAMP_R, top - Math.max(a[1], b[1]) <= CAVERN_TRENCH_M ? top + RAMP_SLOT_M : -Infinity, ends), keel: Math.abs(b[1] - a[1]) > 0.01 });
       }
       part++;
     }
@@ -403,7 +428,7 @@ export function cavernField(layout) {
       if (!list) return CAVERN_FAR;
       // the noise and the calm only once an open piece asks (rock pieces never do)
       let n = -1, k = 1;
-      let v = CAVERN_FAR, own = CAVERN_FAR, at = -1, cap = CAVERN_FAR, near = Infinity, legs = 0;
+      let v = CAVERN_FAR, own = CAVERN_FAR, at = -1, cap = CAVERN_FAR, near = Infinity, legs = 0, kNear = Infinity, keel = -CAVERN_FAR;
       for (let i = 0; i < list.length; i++) {
         const p = list[i], e = /** @type {Float64Array} */ (p.reach);
         if (x < e[0] || y < e[1] || z < e[2] || x > e[3] || y > e[4] || z > e[5]) continue;
@@ -418,12 +443,13 @@ export function cavernField(layout) {
                 if (w > 0) { sw += w * w; sf += w * w * walkY[q]; }
               }
               part = Math.max(cap, sf / sw - y);
+              if (kNear < Infinity) keel = Math.max(keel, Math.min(sf / sw - y, KEEL_R_M - kNear - Math.max(0, sf / sw - y - KEEL_D_M)));
             }
             v = smin(v, part);
             at = -1;
           }
           if (p.rock) { v = Math.max(v, /** @type {any} */ (p.d)(x, y, z, 0, 1)); continue; }
-          own = CAVERN_FAR; cap = CAVERN_FAR; near = Infinity; legs = 0; at = /** @type {number} */ (p.part);
+          own = CAVERN_FAR; cap = CAVERN_FAR; near = Infinity; legs = 0; at = /** @type {number} */ (p.part); kNear = Infinity;
         }
         if (n < 0) { n = noise(x, y, z); const calm = calmBins[bin]; if (calm) k = calmAt(calm, x, y, z); }
         if (p.cap) {
@@ -431,6 +457,7 @@ export function cavernField(layout) {
           const hd = /** @type {any} */ (p.walk)(x, z);
           if (legs < WALK_MAX) { walkD[legs] = hd; walkY[legs] = walkFy; legs++; }
           if (hd < near) near = hd;
+          if (p.keel && hd + KEEL_FADE * walkOver < kNear) kNear = hd + KEEL_FADE * walkOver;
         } else own = Math.min(own, /** @type {any} */ (p.d)(x, y, z, n, k));
       }
       if (at >= 0) {
@@ -442,10 +469,11 @@ export function cavernField(layout) {
             if (w > 0) { sw += w * w; sf += w * w * walkY[q]; }
           }
           part = Math.max(cap, sf / sw - y);
+          if (kNear < Infinity) keel = Math.max(keel, Math.min(sf / sw - y, KEEL_R_M - kNear - Math.max(0, sf / sw - y - KEEL_D_M)));
         }
         v = smin(v, part);
       }
-      return v;
+      return Math.max(v, keel);
     },
   };
 }

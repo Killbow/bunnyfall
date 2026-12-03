@@ -59,6 +59,8 @@ export const CAVERN_CHIMNEY_R = Object.freeze([8, 10.5]);
 export const CAVERN_CHIMNEY_H = Object.freeze([28, 36]);
 const SHELF_R = 3;
 const SHELF_OUT = -0.5;
+// BUNNYFALL (2026-12-03, cavern shapes; review I1): the level end of a chimney's ramp, under its first shelf's rim
+const SHELF_LEVEL_M = 1.5;
 const SHELF_T = 1.2;
 const SHELF_FIRST_M = Object.freeze([3.5, 5.5]);
 const SHELF_STEP_M = Object.freeze([5, 7]);
@@ -231,7 +233,7 @@ function terraceOf(c, minR, doors, own, kit, roll) {
     for (let q = 1; q <= n2; q++) line.push([end[0] + (inn[0] - end[0]) * q / n2, t.y, end[2] + (inn[2] - end[2]) * q / n2]);
     return line;
     };
-    const line = [rampOn(first), rampOn(-first)].find((l) => trenchClear(l, own));
+    const line = [rampOn(first), rampOn(-first)].find((l) => trenchClear(l, own) && rampsWhole(l, kit.ramps));
     if (!line) break;
     kit.rooms.push({ c: [t.cx, t.y, t.cz], rx: rt, rz: rt, h, wallH });
     kit.ramps.push(line);
@@ -296,6 +298,39 @@ function trenchClear(/** @type {number[][]} */ line, /** @type {Array<{ pts: num
   })));
 }
 
+/**
+ * BUNNYFALL (2026-12-03, cavern shapes; review I1): whether a ramp cut down from its first point's floor leaves the hall's
+ * earlier ramps whole: where its trench is open (cut deeper than a step, CAVERN_TRENCH_M at most), no earlier ramp's walk
+ * higher than its floor runs within two ramp widths - not even the last one's level end on the floor it leaves (a
+ * terrace that finds no such side stops a tier short). A terrace's next ramp used to cut straight across the last one's
+ * run into its tier.
+ * @param {number[][]} line
+ * @param {number[][][]} ramps
+ */
+function rampsWhole(line, ramps) {
+  const top = line[0][1];
+  return ramps.every((r) => r.every((p) => line.every((q) => {
+    const deep = top - q[1];
+    if (deep < 0.35 || deep > CAVERN_TRENCH_M + 1 || p[1] < q[1] + 0.35) return true;
+    return mHyp(p[0] - q[0], p[2] - q[2]) >= 2 * CAVERN_RAMP_R + 0.5;
+  })));
+}
+
+/**
+ * BUNNYFALL (2026-12-03, cavern shapes; review I1): whether a ramp's walk and the tunnels `own` never cross one over the
+ * other closer than the lower one's headroom: where they come within both their widths across the ground, they meet
+ * on one level (a step at most) or stand a tunnel's height and a ramp's keel apart.
+ * @param {number[][]} line
+ * @param {Array<{ pts: number[][], r: number }>} own
+ */
+function walkClear(line, own) {
+  return own.every((t) => t.pts.every((p) => line.every((q) => {
+    if (mHyp(p[0] - q[0], p[2] - q[2]) >= t.r + CAVERN_RAMP_R) return true;
+    const dy = Math.abs(q[1] - p[1]);
+    return dy <= 0.35 || dy >= 2 * Math.max(t.r, CAVERN_RAMP_R) + 2.5;
+  })));
+}
+
 /** Whether angles a0..a1 (either order) keep clear of every door by `margin` past its half-width. */
 const clearOfDoors = (/** @type {Array<{ ang: number, half: number }>} */ doors, /** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ margin) => {
   const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.05));
@@ -318,23 +353,27 @@ function chimneyOf(c, doors, kit, roll) {
   const R = c.rx, side = roll() < 0.5 ? 1 : -1, H0 = span(SHELF_FIRST_M), s = R + GROOVE_IN;
   const ds = R + SHELF_OUT, out = SHELF_R - SHELF_OUT;
   const alpha = mAcos((R * R + ds * ds - SHELF_R * SHELF_R) / (2 * R * ds));
-  const dphi = H0 / RAMP_GRADE / s, lead = 2 / s;
+  // the rise ends a level SHELF_LEVEL_M short of its end, so the shelf's rim (which reaches back over the ramp's end)
+  // lies on level ramp and not a step over its rising part (review I1)
+  const dphi = H0 / RAMP_GRADE / s, lead = 2 / s, lv = SHELF_LEVEL_M / s;
   const first = roll() * TAU;
   let th0 = null;
   for (let q = 0; q < 24 && th0 === null; q++) {
     const t = first + q * TAU / 24;
     // the ramp from its lead-in to its end half a shelf short of the shelf's middle, and past the shelf's far edge
     // (its first metre and a half is floor by a door as much as ramp)
-    if (clearOfDoors(doors, t - side * (0.5 * alpha + dphi * (1 - 1.5 / H0)), t + side * 1.5 * alpha, 0.2)) th0 = t;
+    if (clearOfDoors(doors, t - side * (0.5 * alpha + lv + dphi * (1 - 1.5 / H0)), t + side * 1.5 * alpha, 0.2)) th0 = t;
   }
   if (th0 === null) return;
   kit.rooms[0].wallH = c.wallH;
-  const thEnd = th0 - side * 0.5 * alpha, thS = thEnd - side * dphi;
+  const thEnd = th0 - side * 0.5 * alpha, thS = thEnd - side * (dphi + lv);
   const line = [];
   const nl = Math.max(1, Math.ceil(lead * s / PT_STEP_M));
   for (let q = 0; q < nl; q++) { const a = thS - side * lead * (1 - q / nl); line.push([c.x + mCos(a) * s, c.y, c.z + mSin(a) * s]); }
   const n1 = Math.max(2, Math.ceil(dphi * s / PT_STEP_M));
   for (let q = 0; q <= n1; q++) { const f = q / n1, a = thS + side * dphi * f; line.push([c.x + mCos(a) * s, c.y + H0 * f, c.z + mSin(a) * s]); }
+  const n2 = Math.max(1, Math.ceil(SHELF_LEVEL_M / PT_STEP_M));
+  for (let q = 1; q <= n2; q++) { const a = thS + side * (dphi + lv * q / n2); line.push([c.x + mCos(a) * s, c.y + H0, c.z + mSin(a) * s]); }
   // No lips on the groove: a lip's rail would fill its walkway, and a fall from it is no more than the lowest shelf's
   // height, a jump (CAVERN_JUMP_M).
   kit.ramps.push(line);
@@ -460,6 +499,9 @@ function sinkholeOf(c, own, kit, roll) {
   // and comes into the lower room away from the climb face
   const face = (/** @type {number[][]} */ l) => l.every((p) => Math.abs(p[1] - yl) > 4 || mHyp(p[0] - (c.x - ux * rl), p[2] - (c.z - uz * rl)) >= CAVERN_RAMP_R + FACE_CLEAR_M);
   for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (trenchClear(l, own) && face(l)) line = l; }
+  // review I1: else one whose walk never runs over or under a tunnel of the hall's within that tunnel's headroom (a
+  // helix low over the lower room's way out leaves a hole in one or a roof on the other)
+  for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (walkClear(l, own) && face(l)) line = l; }
   for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (face(l)) line = l; }
   if (!line) line = helix(first, side0);
   kit.ramps.push(line);
