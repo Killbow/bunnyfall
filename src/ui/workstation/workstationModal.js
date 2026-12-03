@@ -11,8 +11,8 @@ const W = 1280, H = 800;
 const CSS = `
 #${ID} { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: center; justify-content: center; background: rgba(6,7,10,.82); }
 #${ID} .wsm-stage { width: ${W}px; height: ${H}px; max-width: none; max-height: none; flex: none; transform-origin: center center; display: flex; flex-direction: column; }
-#${ID} .wsm-top { flex: none; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 2px solid #7d7460; }
-#${ID} .wsm-title { font-size: 24px; letter-spacing: .12em; text-transform: uppercase; color: rgb(243,239,44); text-shadow: 1px 1px 0 rgb(93,77,12); }
+#${ID} .wsm-top { flex: none; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 2px solid var(--ui-edge-mid); }
+#${ID} .wsm-title { font-size: 24px; letter-spacing: .12em; text-transform: uppercase; color: var(--ui-mark); text-shadow: 1px 1px 0 rgb(93,77,12); }
 #${ID} .wsm-sub { color: #b9ab93; font-size: 15px; }
 #${ID} .wsm-x { margin: 0 0 0 auto; }
 #${ID} .wsm-body { flex: 1 1 auto; min-height: 0; padding: 12px 16px 16px; display: flex; flex-direction: column; overflow: hidden; }

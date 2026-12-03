@@ -9,23 +9,23 @@ export const SOCIAL_MENU_CSS = `
 ${PIXELIFY_FIVE_FACE}
 .dfpeer { position: fixed; left: 50%; top: 52%; transform: translate(-50%, 0); z-index: 6; display: none;
   min-width: 208px; max-width: min(320px, calc(100vw - 28px)); pointer-events: none;
-  ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfpeer[data-state="open"] { display: block; }
 /* the CARD takes the pointer, not the root - ui/chatPanel.js's own split, so a gap around the box is still the world's */
-.dfpeer-card { pointer-events: auto; background: rgba(14, 16, 19, .9); border: 1px solid var(--iron, #2b323b); border-radius: 6px;
+.dfpeer-card { pointer-events: auto; background: rgba(14, 16, 19, .9); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px;
   backdrop-filter: blur(4px); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .dfpeer-card:focus { outline: none; }
 .dfpeer-name { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; padding: 0 2px 4px;
-  border-bottom: 1px solid var(--iron, #2b323b); margin-bottom: 2px; }
+  border-bottom: 1px solid var(--iron, var(--ui-line)); margin-bottom: 2px; }
 .dfpeer-btn { display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: left; min-height: 44px;
-  background: var(--iron, #2b323b); color: var(--bone, #e9e4d9); border: 0; border-radius: 3px;
+  background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px;
   font: inherit; font-size: 14px; padding: 6px 8px; cursor: pointer; }
-.dfpeer-btn:hover:not([disabled]) { background: var(--brass, #c08a3e); color: var(--ink, #0e1013); }
+.dfpeer-btn:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 /* AUDIT SOC C12: a refused row must still be READ. At opacity .5 the dim reason measured 1.84:1 at 11px against the
    card - under every threshold there is. The opacity is .75 and the reason is its own lighter bone: 4.9:1 composited
    over the card whether the relief under it is black or bright (the numbers are in test/ui/soc5_interact.test.js). */
 .dfpeer-btn[disabled] { opacity: .75; cursor: default; }
-.dfpeer-btn.cancel { background: none; color: var(--dim, #9a9486); padding-top: 2px; padding-bottom: 2px; min-height: 0; }
+.dfpeer-btn.cancel { background: none; color: var(--dim, var(--ui-text-dim)); padding-top: 2px; padding-bottom: 2px; min-height: 0; }
 .dfpeer-why { font-size: 11px; color: #c8c2b4; font-style: italic; margin-left: auto; }
 .dfpeer-btn[disabled]:hover .dfpeer-why { color: #c8c2b4; }
 `;

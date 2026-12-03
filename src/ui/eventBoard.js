@@ -42,31 +42,31 @@ export const EVENT_BOARD_CSS = `
   transform: scale(var(--hud-scale, 1)); transform-origin: left top; ${PIXEL_FONT_CSS} }
 .evhud.hidden { visibility: hidden; }
 /* the ink and its shadow on the plate itself, the surface a dress inks (the Grimoire's - AUDIT EVENTS1 B11) */
-.evboard { box-sizing: border-box; padding: 7px 10px 8px; border-width: 2px; border-style: solid; color: #e9e4d9; text-shadow: ${PIXEL_TEXT_SHADOW}; }
+.evboard { box-sizing: border-box; padding: 7px 10px 8px; border-width: 2px; border-style: solid; color: var(--ui-text); text-shadow: ${PIXEL_TEXT_SHADOW}; }
 .evboard-title { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; margin-bottom: 4px; }
 .evrow { position: relative; padding: 4px 0 4px 12px; border-top: 1px solid rgba(163,152,128,0.22); }
 .evboard-rows > .evrow:first-child { border-top: 0; }
-.evrow::before { content: '\\25c6'; position: absolute; left: 0; top: 6px; font-size: 8px; color: var(--ev-kind, #9c937d); }
+.evrow::before { content: '\\25c6'; position: absolute; left: 0; top: 6px; font-size: 8px; color: var(--ev-kind, var(--ui-text-dim)); }
 .evrow-top { display: flex; align-items: baseline; gap: 8px; }
 .evrow-title { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.25; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.evrow-clock { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; color: #f3cf86; }
+.evrow-clock { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ui-accent-hi); }
 .evrow.live .evrow-clock { color: #9fe8b4; }
 .evrow-where, .evrow-detail { font-size: 12px; line-height: 1.3; color: #b7ae97; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.evrow-detail { color: #9a9486; }
+.evrow-detail { color: var(--ui-text-dim); }
 .evrow-where:empty, .evrow-detail:empty, .evboard-more:empty, .evboard-rows:empty { display: none; }
-.evboard-more { font-size: 11px; color: #9a9486; margin-top: 3px; }
+.evboard-more { font-size: 11px; color: var(--ui-text-dim); margin-top: 3px; }
 /* THE NEWS: at the head of the plate, in its kind's colour, sliding in from the edge the plate stands at */
 .evnews { position: relative; margin: 2px 0 6px; padding: 6px 8px 7px 11px; background: rgba(255,255,255,0.05);
   box-shadow: inset 3px 0 0 var(--ev-kind, #c08a3e); transition: transform 240ms ease-out, opacity 240ms ease-out; }
 .evnews.enter { transform: translateX(-24px); opacity: 0; }
-.evnews-kind { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ev-kind, #c08a3e); }
+.evnews-kind { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ev-kind, var(--ui-accent)); }
 .evnews-top { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
 .evnews-title { flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 1.25; color: #ffffff; }
 .evnews-where { font-size: 12px; line-height: 1.3; margin-top: 2px; color: #c9c0a8; }
-.evnews-clock { flex: none; font-size: 13px; color: #f3cf86; font-variant-numeric: tabular-nums; }
+.evnews-clock { flex: none; font-size: 13px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; }
 .evnews.live .evnews-clock { color: #9fe8b4; }
-.evnews-detail { font-size: 12px; line-height: 1.3; margin-top: 2px; color: #9a9486; }
-.evnews-note { font-size: 13px; line-height: 1.35; margin-top: 4px; color: #e9e4d9; }
+.evnews-detail { font-size: 12px; line-height: 1.3; margin-top: 2px; color: var(--ui-text-dim); }
+.evnews-note { font-size: 13px; line-height: 1.35; margin-top: 4px; color: var(--ui-text); }
 .evnews-title:empty, .evnews-where:empty, .evnews-clock:empty, .evnews-detail:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .evnews, .evnews.enter { transition: none; transform: none; opacity: 1; } }
 @media (max-width: 640px) { .evhud { width: min(240px, calc((100vw - 28px) / var(--hud-scale, 1))); } .evrow-title { font-size: 13px; } }

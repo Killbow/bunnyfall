@@ -66,10 +66,10 @@ export const FIRM_CSS = `
 .fmt-root canvas.fmt-sky.drag { cursor: grabbing; }
 .fmt-root canvas.fmt-sky.over { cursor: pointer; }
 .fmt-bar { position: absolute; left: 16px; right: 16px; margin-inline: auto; width: fit-content; top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  justify-content: center; padding: 8px 14px; max-width: calc(100vw - 32px); box-sizing: border-box; font-family: var(--data); color: #e9e4d9; }
-.fmt-bar h2 { margin: 0 6px 0 0; font-family: var(--brand); font-weight: 400; font-size: 26px; letter-spacing: 0.02em; color: #f3cf86; line-height: 1; }
+  justify-content: center; padding: 8px 14px; max-width: calc(100vw - 32px); box-sizing: border-box; font-family: var(--data); color: var(--ui-text); }
+.fmt-bar h2 { margin: 0 6px 0 0; font-family: var(--brand); font-weight: 400; font-size: 26px; letter-spacing: 0.02em; color: var(--ui-accent-hi); line-height: 1; }
 .fmt-purse { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; font-size: 14px; white-space: nowrap; }
-.fmt-purse b { font-size: 18px; font-weight: 600; color: #f3cf86; }
+.fmt-purse b { font-size: 18px; font-weight: 600; color: var(--ui-accent-hi); }
 .fmt-purse.life b { color: #9fe8cc; }
 .fmt-purse .of { color: #b9b2a1; font-size: 12px; }
 .fmt-purse.owe b { color: #ff8a78; }
@@ -77,27 +77,27 @@ export const FIRM_CSS = `
   display: none; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; line-height: 1.4; }
 .fmt-owe.on { display: block; }
 @media (min-width: 761px) { .fmt-owe { max-width: calc(100vw - 680px); min-width: 280px; } }
-.fmt-btn { font: inherit; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 12px; cursor: pointer; color: #e9e4d9; }
+.fmt-btn { font: inherit; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 12px; cursor: pointer; color: var(--ui-text); }
 .fmt-btn[disabled] { opacity: 0.45; cursor: default; }
-.fmt-find { font: inherit; font-size: 13px; padding: 5px 8px; width: 180px; color: #e9e4d9; background: transparent; }
+.fmt-find { font: inherit; font-size: 13px; padding: 5px 8px; width: 180px; color: var(--ui-text); background: transparent; }
 .fmt-side { position: absolute; right: 12px; top: 74px; bottom: 54px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px 14px;
-  overflow-y: auto; font-family: var(--data); color: #e9e4d9; font-size: 13px; }
+  overflow-y: auto; font-family: var(--data); color: var(--ui-text); font-size: 13px; }
 .fmt-side.shut { display: none; }
-.fmt-side h3 { margin: 10px 0 6px; font-family: var(--display); font-size: 17px; font-weight: 600; color: #f3cf86; }
+.fmt-side h3 { margin: 10px 0 6px; font-family: var(--display); font-size: 17px; font-weight: 600; color: var(--ui-accent-hi); }
 .fmt-side h3:first-child { margin-top: 0; }
 .fmt-side .fmt-sign { font-family: var(--display); font-size: 15px; color: #c2b79a; margin: 0 0 8px; }
 .fmt-side ul { list-style: none; margin: 0; padding: 0; }
 .fmt-side li { padding: 2px 0; line-height: 1.35; }
-.fmt-side li.capped { color: #f3cf86; }
+.fmt-side li.capped { color: var(--ui-accent-hi); }
 .fmt-side li.capped::after { content: ' ' attr(data-cap); color: #b9b2a1; font-size: 12px; }   /* AUDIT UICALM-FIRM1 L5 M8: UI-CALM's type floor and quiet ink */
 .fmt-side li.neg { color: #e08a7a; }
 .fmt-side .none { color: #b9b2a1; font-style: italic; }
 .fmt-side .fmt-note { color: #b9b2a1; font-size: 12px; margin: 10px 0 0; line-height: 1.4; }
-.fmt-side .fmt-live { color: #f3cf86; font-size: 14px; margin: 0 0 8px; line-height: 1.4; }
+.fmt-side .fmt-live { color: var(--ui-accent-hi); font-size: 14px; margin: 0 0 8px; line-height: 1.4; }
 .fmt-side .fmt-live.off { color: #e08a7a; }
-.fmt-tip { position: absolute; z-index: 2; pointer-events: none; min-width: 200px; max-width: 320px; padding: 10px 12px; font-family: var(--data); color: #e9e4d9; font-size: 13px; display: none; }
+.fmt-tip { position: absolute; z-index: 2; pointer-events: none; min-width: 200px; max-width: 320px; padding: 10px 12px; font-family: var(--data); color: var(--ui-text); font-size: 13px; display: none; }
 .fmt-tip.on { display: block; }
-.fmt-tip .nm { font-family: var(--display); font-size: 18px; font-weight: 600; color: #f3cf86; line-height: 1.15; }
+.fmt-tip .nm { font-family: var(--display); font-size: 18px; font-weight: 600; color: var(--ui-accent-hi); line-height: 1.15; }
 .fmt-tip .nm.life { color: #9fe8cc; }
 .fmt-tip .kd { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #b9b2a1; margin: 2px 0 6px; }
 .fmt-tip ul { list-style: none; margin: 0; padding: 0; }
@@ -108,13 +108,13 @@ export const FIRM_CSS = `
 .fmt-tip .ft.no { color: #e08a7a; }
 .fmt-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: none; padding: 6px 14px; font-family: var(--data); font-size: 12px; color: #c2b79a;
   white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
-.fmt-say { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); pointer-events: none; padding: 7px 16px; font-family: var(--display); font-size: 16px; color: #e9e4d9; display: none; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; }
+.fmt-say { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); pointer-events: none; padding: 7px 16px; font-family: var(--display); font-size: 16px; color: var(--ui-text); display: none; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; }
 .fmt-say.on { display: block; }
 .fmt-say.no { color: #ffb4a6; }
 .fmt-confirmbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 16px 20px; min-width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box;
-  font-family: var(--data); color: #e9e4d9; display: none; z-index: 3; }
+  font-family: var(--data); color: var(--ui-text); display: none; z-index: 3; }
 .fmt-confirmbox.on { display: block; }
-.fmt-confirmbox h3 { margin: 0 0 8px; font-family: var(--display); font-size: 20px; color: #f3cf86; }
+.fmt-confirmbox h3 { margin: 0 0 8px; font-family: var(--display); font-size: 20px; color: var(--ui-accent-hi); }
 .fmt-confirmbox p { margin: 4px 0; font-size: 14px; }
 .fmt-confirmbox .fmt-code { width: 100%; box-sizing: border-box; margin: 2px 0 8px; user-select: text; -webkit-user-select: text; }
 .fmt-confirmbox .row.share { justify-content: flex-start; margin-top: 2px; }

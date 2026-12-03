@@ -26,11 +26,11 @@ function ensureStyle() {
   const st = h('style');
   st.textContent = `
 .pv, .pv * { font-family: inherit; box-sizing: border-box; }
-.pv { display: flex; flex-direction: column; gap: 12px; color: #e8e2d0; }
+.pv { display: flex; flex-direction: column; gap: 12px; color: var(--ui-text); }
 .pv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid #6b5228; padding-bottom: 6px; }
 .pv-head b { color: #f0d58a; }
 .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pv-chip { font: inherit; padding: 4px 10px; color: #e8e2d0; background: rgba(10,12,17,.5); border: 1px solid #6b5228; cursor: pointer; }
+.pv-chip { font: inherit; padding: 4px 10px; color: var(--ui-text); background: rgba(10,12,17,.5); border: 1px solid #6b5228; cursor: pointer; }
 .pv-chip.on { color: #1c140c; background: #d9b45a; border-color: #f0d58a; }
 .pv-chip:disabled { opacity: .5; cursor: default; }
 .pv-body { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
@@ -38,7 +38,7 @@ function ensureStyle() {
 .pv-mid { flex: 3 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pv-ings { flex: 2 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow-y: auto; }
 .pv-title { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #d9b45a; border-bottom: 1px solid #6b5228; padding-bottom: 3px; }
-.pv-row { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: #e8e2d0; cursor: pointer; }
+.pv-row { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: var(--ui-text); cursor: pointer; }
 .pv-row:hover { border-color: #b08a3e; }
 .pv-row small { color: #b8b09a; }
 .pv-row.pv-classic small { color: #9cc98a; }
@@ -51,7 +51,7 @@ function ensureStyle() {
 .pv-tr.shared { background: #6a4e26; color: #f0e6cc; border-color: #2b2116; }
 .pv-tr.unknown { border-style: dashed; color: #8a7a5a; }
 .pv-x { font: inherit; margin-left: auto; padding: 0 8px; background: none; border: 1px solid #a8844a; color: #6a4e26; cursor: pointer; }
-.pv-ing { font: inherit; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 6px 9px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: #e8e2d0; cursor: pointer; font-size: 14px; }
+.pv-ing { font: inherit; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 6px 9px; background: rgba(0,0,0,.25); border: 1px solid #4a3820; color: var(--ui-text); cursor: pointer; font-size: 14px; }
 .pv-ing.in { border: 2px solid #d9b45a; color: #f0d58a; }
 .pv-ing small { color: #b8b09a; grid-column: 1 / -1; font-size: 12px; }
 .pv-ing .short { color: #e0a070; }
@@ -62,11 +62,11 @@ function ensureStyle() {
 .pv-does { display: flex; gap: 8px; font-size: 14px; }
 .pv-does b { color: #f0d58a; min-width: 90px; }
 .pv-go { margin-left: auto; display: flex; flex-direction: column; gap: 6px; }
-.pv-btn { font: inherit; padding: 8px 14px; color: #e8e2d0; background: transparent; border: 1px solid #6b5228; cursor: pointer; }
+.pv-btn { font: inherit; padding: 8px 14px; color: var(--ui-text); background: transparent; border: 1px solid #6b5228; cursor: pointer; }
 .pv-btn.primary { color: #1c140c; background: #d9b45a; border: 2px solid #f0d58a; font-weight: 700; }
 .pv-btn:disabled { opacity: .5; cursor: default; }
 .pv-word { padding: 6px 10px; border-left: 3px solid #d9b45a; background: rgba(217,180,90,.1); }
-.pv-sim { background: #1c150e; border: 2px solid #6b5228; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; color: #e8e2d0; user-select: none; }
+.pv-sim { background: #1c150e; border: 2px solid #6b5228; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ui-text); user-select: none; }
 .pv-gauge { position: relative; height: 34px; background: linear-gradient(90deg, #2a3a5a, #6a5a3a, #a84020); border: 1px solid #6b5228; }
 .pv-band { position: absolute; top: 0; bottom: 0; background: rgba(240,213,138,.3); border-left: 2px solid #f0d58a; border-right: 2px solid #f0d58a; transition: background .2s; }
 .pv-band.hot { background: rgba(156,201,138,.45); }

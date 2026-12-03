@@ -58,17 +58,17 @@ const CSS = `
 .rpf-btn:active:not([disabled]) { transform: translateY(1px); }
 .rpf-btn[disabled] { cursor: not-allowed; opacity: 0.45; }
 /* Enhanced: slate and brass about the parchment */
-.rpf-enh.rpf-win { background: linear-gradient(180deg, var(--slate, #171b21), var(--ink, #0e1013)); color: var(--bone, #e9e4d9);
-  border: 2px solid var(--iron, #2b323b); box-shadow: 0 0 0 1px #000, 0 0 0 3px color-mix(in srgb, var(--brass, #c08a3e) 55%, transparent), 0 18px 48px rgba(0,0,0,0.7);
+.rpf-enh.rpf-win { background: linear-gradient(180deg, var(--slate, var(--ui-rail)), var(--ink, #0e1013)); color: var(--bone, var(--ui-text));
+  border: 2px solid var(--iron, var(--ui-line)); box-shadow: 0 0 0 1px #000, 0 0 0 3px color-mix(in srgb, var(--brass, #c08a3e) 55%, transparent), 0 18px 48px rgba(0,0,0,0.7);
   font-family: var(--data, system-ui, sans-serif); }
-.rpf-enh .rpf-head { background: linear-gradient(180deg, color-mix(in srgb, var(--brass, #c08a3e) 22%, var(--slate, #171b21)), var(--slate, #171b21)); border-bottom: 1px solid var(--iron, #2b323b); }
+.rpf-enh .rpf-head { background: linear-gradient(180deg, color-mix(in srgb, var(--brass, var(--ui-accent)) 22%, var(--slate, var(--ui-rail))), var(--slate, var(--ui-rail))); border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .rpf-enh .rpf-title { font-family: var(--display, Georgia, serif); font-size: 26px; font-weight: 500; }
-.rpf-enh .rpf-sub { color: var(--brass, #c08a3e); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
-.rpf-enh .rpf-x { color: var(--dim, #9a9486); }
+.rpf-enh .rpf-sub { color: var(--brass, var(--ui-accent)); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.rpf-enh .rpf-x { color: var(--dim, var(--ui-text-dim)); }
 .rpf-enh .rpf-name { font-family: var(--display, Georgia, serif); }
-.rpf-enh .rpf-btn { font-family: var(--data, system-ui); color: var(--bone, #e9e4d9); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, #2b323b); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 #000; }
-.rpf-enh .rpf-btn:hover:not([disabled]) { border-color: var(--brass, #c08a3e); }
-.rpf-enh .rpf-btn.primary { background: linear-gradient(180deg, #8a6a2e, #4e3a16); border-color: var(--brass, #c08a3e); }
+.rpf-enh .rpf-btn { font-family: var(--data, system-ui); color: var(--bone, var(--ui-text)); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, var(--ui-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 #000; }
+.rpf-enh .rpf-btn:hover:not([disabled]) { border-color: var(--brass, var(--ui-accent)); }
+.rpf-enh .rpf-btn.primary { background: linear-gradient(180deg, #8a6a2e, #4e3a16); border-color: var(--brass, var(--ui-accent)); }
 .rpf-enh .rpf-note.on { color: #f1c8c1; }
 /* Classic: Daggerfall's wood, iron and gold about the parchment */
 .rpf-cls.rpf-win { background: repeating-linear-gradient(90deg, #2a1d14 0 6px, #2f2117 6px 12px), #2a1d14; color: #e3d39c;

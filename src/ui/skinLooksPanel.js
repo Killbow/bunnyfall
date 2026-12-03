@@ -13,12 +13,12 @@ const WIN_ID = 'bf-skinlooks-win';
 /** Closes the open Looks window, if any. @type {(() => void)|null} */
 let _shut = null;
 const CSS = `
-.bf-looks { color: #e8e2d0; font: 14px/1.45 system-ui, sans-serif; }
+.bf-looks { color: var(--ui-text); font: 14px/1.45 system-ui, sans-serif; }
 .bf-looks h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #d9b45a; }
 .bf-looks .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 6px 0; }
 .bf-looks .dim { color: #9a9482; } .bf-looks .bad { color: #d4614f; } .bf-looks .ok { color: #6fae6a; }
 .bf-looks .grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.bf-looks button, .bf-looks select { font: inherit; color: #e8e2d0; background: #0a0d11; border: 2px solid #5a5444; padding: 5px 10px; }
+.bf-looks button, .bf-looks select { font: inherit; color: var(--ui-text); background: #0a0d11; border: 2px solid #5a5444; padding: 5px 10px; }
 .bf-looks button { cursor: pointer; } .bf-looks button:hover { border-color: #d9b45a; } .bf-looks button.worn { border-color: #d9b45a; }
 `;
 

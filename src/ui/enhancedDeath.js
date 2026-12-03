@@ -145,8 +145,8 @@ export const DEATH_CSS = `
 
 .dth-rule { display: flex; align-items: center; gap: 10px; width: min(420px, 70vw);
   animation: dth-in 900ms ease-out 1100ms both; }
-.dth-rule i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(192,138,62,0.45)); }
-.dth-rule i:last-child { background: linear-gradient(90deg, rgba(192,138,62,0.45), transparent); }
+.dth-rule i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-accent) 45%, transparent)); }
+.dth-rule i:last-child { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 45%, transparent), transparent); }
 .dth-gem { width: 7px; height: 7px; transform: rotate(45deg); background: #6b1510; box-shadow: 0 0 6px rgba(142,27,20,0.8); }
 
 .dth-line { margin: 0; font-family: ${PIXEL_STACK};   /* FONT3: upright - the face has no italic, and a slanted pixel smears */

@@ -221,8 +221,8 @@ export const SOCIAL_CSS = `
 ${PIXELIFY_FIVE_FACE}
 .dfsocial { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); top: calc(44px + env(safe-area-inset-top, 0px));
   width: min(360px, calc(100vw - 28px)); max-height: min(460px, 70vh); z-index: 6; display: none; flex-direction: column;
-  background: rgba(14, 16, 19, .92); border: 1px solid var(--iron, #2b323b); border-radius: 6px; backdrop-filter: blur(4px);
-  ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  background: rgba(14, 16, 19, .92); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; backdrop-filter: blur(4px);
+  ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfsocial[data-open="1"] { display: flex; }
 .dfsocial.touch { top: calc(72px + env(safe-area-inset-top, 0px)); }
 /* beside the chat where there is room for both (14 + 440 + 12) */
@@ -249,44 +249,44 @@ ${PIXELIFY_FIVE_FACE}
 :root[data-dfchat-fit="below"] .dfsocial, :root[data-dfchat-fit="below"] .dfsocial.touch { left: calc(14px + env(safe-area-inset-left, 0px));
   top: calc(var(--dfchat-list-h, min(220px, 34vh)) + 170px + 20px * (var(--dfchat-scale, 1) - 1) + env(safe-area-inset-top, 0px));
   max-height: min(460px, calc(100vh - var(--dfchat-list-h, min(220px, 34vh)) - 178px - 20px * (var(--dfchat-scale, 1) - 1))); }
-.dfsocial-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--iron, #2b323b); }
+.dfsocial-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial-title { flex: 1; min-width: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
-.dfsocial-close { flex: none; background: var(--iron, #2b323b); color: var(--bone, #e9e4d9); border: 0; border-radius: 3px; font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
+.dfsocial-close { flex: none; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
 .dfsocial-err { flex: none; padding: 4px 8px; font-size: 12px; color: #e0704a; overflow-wrap: anywhere; }
 .dfsocial-err:empty { display: none; }
 .dfsocial-note { flex: none; padding: 4px 8px; font-size: 12px; color: #e0b070; }
 .dfsocial-note:empty { display: none; }
 /* GUILD3c: what each rank may do, folded under its line; what still holds a company that would go, one line a thing */
-.dfsocial-ranks { flex: none; padding: 4px 0; font-size: 12px; color: var(--bone, #e9e4d9); }
-.dfsocial-ranks > summary { cursor: pointer; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, #9a9486); }
+.dfsocial-ranks { flex: none; padding: 4px 0; font-size: 12px; color: var(--bone, var(--ui-text)); }
+.dfsocial-ranks > summary { cursor: pointer; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
 .dfsocial-ranks p { margin: 4px 0; overflow-wrap: anywhere; }
 .dfsocial-keeps { flex: none; margin: 2px 0 4px; padding-left: 18px; font-size: 12px; color: #e0b070; }
 .dfsocial-banner { flex: none; display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; }
 .dfsocial-banner img { flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-.dfsocial-tabs { flex: none; display: flex; gap: 2px; padding: 4px 4px 0; border-bottom: 1px solid var(--iron, #2b323b); }
-.dfsocial-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim, #9a9486); font: inherit; font-size: 13px;
+.dfsocial-tabs { flex: none; display: flex; gap: 2px; padding: 4px 4px 0; border-bottom: 1px solid var(--iron, var(--ui-line)); }
+.dfsocial-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 13px;
   letter-spacing: .05em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; }
-.dfsocial-tab.active { color: var(--bone, #e9e4d9); border-bottom-color: var(--brass, #c08a3e); }
+.dfsocial-tab.active { color: var(--bone, var(--ui-text)); border-bottom-color: var(--brass, var(--ui-accent)); }
 .dfsocial-badge { margin-left: 6px; background: #c8503c; color: #f6efe2; border-radius: 8px; padding: 0 6px; font-size: 11px; }
 .dfsocial-badge:empty { display: none; }
 .dfsocial-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; display: flex; flex-direction: column; }
-.dfsocial-sec { flex: none; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, #9a9486); padding: 8px 0 2px; }
+.dfsocial-sec { flex: none; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); padding: 8px 0 2px; }
 .dfsocial-row { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 0; }
 .dfsocial-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5a6068; }
 .dfsocial-dot.on { background: ${PARTY_GREEN_CSS}; }
 .dfsocial-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dfsocial-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.dfsocial-sub { font-size: 11px; color: var(--dim, #9a9486); overflow-wrap: anywhere; }
-.dfsocial-lead { flex: none; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--brass, #c08a3e); }
-.dfsocial-left { flex: none; font-size: 11px; color: var(--dim, #9a9486); }
-.dfsocial-btn { flex: none; background: var(--iron, #2b323b); color: var(--bone, #e9e4d9); border: 0; border-radius: 3px; font: inherit; font-size: 12px; padding: 4px 8px; cursor: pointer; }
+.dfsocial-sub { font-size: 11px; color: var(--dim, var(--ui-text-dim)); overflow-wrap: anywhere; }
+.dfsocial-lead { flex: none; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--brass, var(--ui-accent)); }
+.dfsocial-left { flex: none; font-size: 11px; color: var(--dim, var(--ui-text-dim)); }
+.dfsocial-btn { flex: none; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: 12px; padding: 4px 8px; cursor: pointer; }
 .dfsocial-btn[disabled] { opacity: .45; cursor: default; }
 .dfsocial-btn.warn { background: #6b2f28; }
 /* AUDIT SOC C11: the reason a button is dead, BESIDE the label and not only on its title - a title needs a mouse to
    hover, and half the machines this panel runs on have none. The F-menu's own shape (ui/socialMenu.js .dfpeer-why). */
-.dfsocial-why { flex: none; font-size: 11px; font-style: italic; color: var(--dim, #9a9486); margin-left: 4px; }
+.dfsocial-why { flex: none; font-size: 11px; font-style: italic; color: var(--dim, var(--ui-text-dim)); margin-left: 4px; }
 .dfsocial-why:empty { display: none; }   /* GUILD-LIVE: a live button come alive keeps its span, empty */
-.dfsocial-empty { flex: none; font-size: 13px; color: var(--dim, #9a9486); padding: 6px 0; overflow-wrap: anywhere; }
+.dfsocial-empty { flex: none; font-size: 13px; color: var(--dim, var(--ui-text-dim)); padding: 6px 0; overflow-wrap: anywhere; }
 /* MAIL1 (tools/mailProbe.mjs photographed it): A FRIEND'S ACTS ARE ONE GROUP THAT WRAPS. Letter made them three - Invite,
    Letter, Remove - and at the touch skin's 44px buttons, each with its reason beside its label, three are wider than a
    phone's panel: the name beside them was squeezed to one letter a line. The row wraps its acts BELOW the name when it
@@ -302,21 +302,21 @@ ${PIXELIFY_FIVE_FACE}
   background: none; border: 0; border-radius: 3px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .dfsocial-letter:hover, .dfsocial-letter:focus-visible { background: rgba(125, 116, 96, .18); outline: none; }
 .dfsocial-letter .dfsocial-dot { margin-top: 5px; background: transparent; }
-.dfsocial-letter .dfsocial-dot.unread { background: var(--brass, #c08a3e); }
-.dfsocial-letter.read .dfsocial-name { font-weight: 400; color: var(--dim, #9a9486); }
+.dfsocial-letter .dfsocial-dot.unread { background: var(--brass, var(--ui-accent)); }
+.dfsocial-letter.read .dfsocial-name { font-weight: 400; color: var(--dim, var(--ui-text-dim)); }
 .dfsocial-glyph { width: 12px; height: 12px; margin-left: 4px; vertical-align: -1px; }
-.dfsocial-age { flex: none; font-size: 11px; color: var(--dim, #9a9486); padding-top: 2px; }
-.dfsocial-letterhead { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--iron, #2b323b); }
+.dfsocial-age { flex: none; font-size: 11px; color: var(--dim, var(--ui-text-dim)); padding-top: 2px; }
+.dfsocial-letterhead { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial-subject { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .dfsocial-lettertext { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; padding: 8px 0; }
 .dfsocial-acts { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
 .dfsocial-form { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
-.dfsocial-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, #9a9486); margin-top: 4px; }
-.dfsocial-field { box-sizing: border-box; width: 100%; background: rgba(0, 0, 0, .35); color: var(--bone, #e9e4d9); border: 1px solid var(--iron, #2b323b);
+.dfsocial-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); margin-top: 4px; }
+.dfsocial-field { box-sizing: border-box; width: 100%; background: rgba(0, 0, 0, .35); color: var(--bone, var(--ui-text)); border: 1px solid var(--iron, var(--ui-line));
   border-radius: 3px; font: inherit; font-size: 13px; padding: 5px 6px; }
-.dfsocial-field:focus { outline: none; border-color: var(--brass, #c08a3e); }
+.dfsocial-field:focus { outline: none; border-color: var(--brass, var(--ui-accent)); }
 textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4; }
-.dfsocial-count { font-size: 11px; color: var(--dim, #9a9486); text-align: right; }
+.dfsocial-count { font-size: 11px; color: var(--dim, var(--ui-text-dim)); text-align: right; }
 .dfsocial-count.over { color: #e0704a; }
 
 /* GUILD2 (bible/11-Multiplayer/Company-Overhaul.md): THE GUILD PAGE - its header (the banner beside the name), its page
@@ -324,10 +324,10 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
    the arms' choices drawn - colour swatches and shield tiles, the one picked ringed in brass. */
 .dfsocial-guildhead { flex-direction: row; align-items: center; gap: 10px; }
 .dfsocial-guildhead img { flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-.dfsocial-subtabs { flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 0; border-bottom: 1px solid var(--iron, #2b323b); }
-.dfsocial-subtab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim, #9a9486); font: inherit; font-size: 11px;
+.dfsocial-subtabs { flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 0; border-bottom: 1px solid var(--iron, var(--ui-line)); }
+.dfsocial-subtab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 11px;
   letter-spacing: .05em; text-transform: uppercase; padding: 4px 6px; cursor: pointer; }
-.dfsocial-subtab.active { color: var(--bone, #e9e4d9); border-bottom-color: var(--brass, #c08a3e); }
+.dfsocial-subtab.active { color: var(--bone, var(--ui-text)); border-bottom-color: var(--brass, var(--ui-accent)); }
 .dfsocial-grant { flex: none; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 0 0 6px 14px; }
 .dfsocial-grant .dfsocial-field { width: auto; flex: 1 1 120px; }
 .dfsocial-arms { flex: none; display: flex; flex-direction: column; gap: 2px; }
@@ -336,9 +336,9 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial-tagchip { font-size: 12px; font-weight: 600; padding: 1px 6px; border: 2px solid; border-radius: 3px; }
 .dfsocial-swatches, .dfsocial-tiles { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 4px; }
 .dfsocial-swatch { width: 20px; height: 20px; border: 1px solid rgba(0,0,0,.6); border-radius: 3px; padding: 0; cursor: pointer; }
-.dfsocial-swatch.on, .dfsocial-tile.on { outline: 2px solid var(--brass, #c08a3e); outline-offset: 1px; }
+.dfsocial-swatch.on, .dfsocial-tile.on { outline: 2px solid var(--brass, var(--ui-accent)); outline-offset: 1px; }
 .dfsocial-swatch[disabled] { opacity: .25; cursor: default; }
-.dfsocial-tile { background: rgba(0,0,0,.25); border: 1px solid var(--iron, #2b323b); border-radius: 3px; padding: 2px; cursor: pointer; line-height: 0; }
+.dfsocial-tile { background: rgba(0,0,0,.25); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; padding: 2px; cursor: pointer; line-height: 0; }
 .dfsocial.touch .dfsocial-subtab { min-height: 44px; padding: 8px 10px; }
 .dfsocial.touch .dfsocial-swatch { width: 44px; height: 44px; }
 .dfsocial.touch .dfsocial-tile { padding: 8px; }
@@ -371,50 +371,50 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 :root[data-dfchat-drawer] .dfsocial[data-mode="guild"][data-open], :root[data-dfchat-drawer] .dfsocial.touch[data-mode="guild"][data-open] {
   --dfguild-l: calc(var(--dfchat-right, 0px) + 12px); left: var(--dfguild-l); width: min(var(--dfguild-w), calc(100vw - 14px - var(--dfguild-l))); }
 .dfsocial[data-mode="guild"] .dfsocial-tabs { display: none; }
-.dfsocial-back { display: none; flex: none; background: none; color: var(--dim, #9a9486); border: 1px solid var(--iron, #2b323b); border-radius: 3px;
+.dfsocial-back { display: none; flex: none; background: none; color: var(--dim, var(--ui-text-dim)); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px;
   font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; }
-.dfsocial-back:hover, .dfsocial-back:focus-visible { color: var(--bone, #e9e4d9); border-color: var(--brass, #c08a3e); outline: none; }
+.dfsocial-back:hover, .dfsocial-back:focus-visible { color: var(--bone, var(--ui-text)); border-color: var(--brass, var(--ui-accent)); outline: none; }
 .dfsocial[data-mode="guild"] .dfsocial-back { display: block; }
 .dfsocial.touch .dfsocial-back { min-height: 44px; padding: 4px 12px; }   /* AUDIT SOC C8's finger, as Close has it */
 .dfguild-backbadge { margin-left: 6px; background: #c8503c; color: #f6efe2; border-radius: 8px; padding: 0 6px; font-size: 11px; }
 .dfguild-backbadge:empty { display: none; }
 .dfsocial[data-mode="guild"] .dfsocial-head { padding: 8px 12px; }
-.dfsocial[data-mode="guild"] .dfsocial-title { font-size: 15px; color: var(--brass, #c08a3e); }
+.dfsocial[data-mode="guild"] .dfsocial-title { font-size: 15px; color: var(--brass, var(--ui-accent)); }
 .dfsocial[data-mode="guild"] .dfsocial-body { overflow: hidden; padding: 0; }
 /* the header: the banner beside the name, and the tiles */
-.dfsocial[data-mode="guild"] .dfsocial-guildhead { gap: 16px; padding: 12px 18px; background: linear-gradient(rgba(192, 138, 62, .08), rgba(192, 138, 62, 0)); }
+.dfsocial[data-mode="guild"] .dfsocial-guildhead { gap: 16px; padding: 12px 18px; background: linear-gradient(color-mix(in srgb, var(--ui-accent) 8%, transparent), color-mix(in srgb, var(--ui-accent) 0%, transparent)); }
 .dfsocial[data-mode="guild"] .dfsocial-guildhead .dfsocial-subject { font-size: 22px; letter-spacing: .03em; }
 .dfguild-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.dfguild-stat { flex: none; min-width: 84px; padding: 5px 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--iron, #2b323b); border-radius: 4px; }
-.dfguild-statlabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim, #9a9486); }
-.dfguild-statvalue { font-size: 15px; color: var(--bone, #e9e4d9); overflow-wrap: anywhere; }
+.dfguild-stat { flex: none; min-width: 84px; padding: 5px 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--iron, var(--ui-line)); border-radius: 4px; }
+.dfguild-statlabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
+.dfguild-statvalue { font-size: 15px; color: var(--bone, var(--ui-text)); overflow-wrap: anywhere; }
 .dfguild-statsub { font-size: 11px; color: ${PARTY_GREEN_CSS}; }
 /* the pages beside the page */
 .dfguild-layout { flex: 1; min-height: 0; display: flex; }
 .dfsocial[data-mode="guild"] .dfguild-nav { width: 232px; flex-direction: column; flex-wrap: nowrap; gap: 2px; padding: 10px 8px; overflow-y: auto;
-  border-bottom: 0; border-right: 1px solid var(--iron, #2b323b); }
+  border-bottom: 0; border-right: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left;
-  border: 0; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; padding: 8px 10px; color: var(--bone, #e9e4d9); text-transform: none; letter-spacing: 0; }
+  border: 0; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; padding: 8px 10px; color: var(--bone, var(--ui-text)); text-transform: none; letter-spacing: 0; }
 .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:hover, .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:focus-visible { background: rgba(125, 116, 96, .16); outline: none; }
-.dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab.active { background: rgba(192, 138, 62, .16); border-left-color: var(--brass, #c08a3e); }
+.dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab.active { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); border-left-color: var(--brass, var(--ui-accent)); }
 .dfguild-navtop { display: flex; align-items: baseline; gap: 8px; }
 .dfguild-navlabel { flex: 1; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; }
-.dfguild-navcount { flex: none; font-size: 12px; color: var(--dim, #9a9486); }
-.dfguild-navsub { font-size: 11px; line-height: 1.35; color: var(--dim, #9a9486); }
+.dfguild-navcount { flex: none; font-size: 12px; color: var(--dim, var(--ui-text-dim)); }
+.dfguild-navsub { font-size: 11px; line-height: 1.35; color: var(--dim, var(--ui-text-dim)); }
 /* the page: its column, its cards, and a reading size for everything in them */
 .dfguild-main { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
-.dfguild-keepbar { flex: none; height: 6px; margin: 2px 0 6px; background: rgba(0, 0, 0, .35); border: 1px solid var(--iron, #2b323b); border-radius: 3px; overflow: hidden; }
-.dfguild-keepbar > div { height: 100%; background: var(--brass, #c08a3e); }
+.dfguild-keepbar { flex: none; height: 6px; margin: 2px 0 6px; background: rgba(0, 0, 0, .35); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow: hidden; }
+.dfguild-keepbar > div { height: 100%; background: var(--brass, var(--ui-accent)); }
 .dfguild-card { flex: none; display: flex; flex-direction: column; padding: 6px 14px 12px; background: rgba(255, 255, 255, .025);
-  border: 1px solid var(--iron, #2b323b); border-radius: 6px; }
+  border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; }
 .dfguild-alone { align-items: center; }
 .dfguild-alone > * { box-sizing: border-box; width: 100%; max-width: 640px; }
 /* AUDIT GUILD-WINDOW W13: the foot - always drawn, the last act's words in it */
 .dfguild-foot { flex: none; box-sizing: border-box; min-height: 34px; display: flex; align-items: center; padding: 6px 18px;
-  border-top: 1px solid var(--iron, #2b323b); background: rgba(0, 0, 0, .3); }
-.dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said { padding: 0; font-size: 13px; line-height: 1.4; color: var(--bone, #e9e4d9); overflow-wrap: anywhere; }
+  border-top: 1px solid var(--iron, var(--ui-line)); background: rgba(0, 0, 0, .3); }
+.dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said { padding: 0; font-size: 13px; line-height: 1.4; color: var(--bone, var(--ui-text)); overflow-wrap: anywhere; }
 .dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said.dfsocial-err { color: #e0704a; }
-.dfsocial[data-mode="guild"] .dfguild-card > .dfsocial-sec { font-size: 12px; color: var(--brass, #c08a3e); padding: 6px 0; margin-bottom: 4px; border-bottom: 1px solid var(--iron, #2b323b); }
+.dfsocial[data-mode="guild"] .dfguild-card > .dfsocial-sec { font-size: 12px; color: var(--brass, var(--ui-accent)); padding: 6px 0; margin-bottom: 4px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-note { font-size: 13px; line-height: 1.5; color: #e6d3ad; padding: 3px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-empty { font-size: 13px; line-height: 1.5; padding: 4px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-err { font-size: 13px; padding: 4px 0; }
@@ -454,9 +454,9 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
   .dfguild-statvalue { font-size: 13px; }
   .dfguild-layout { flex-direction: column; }
   .dfsocial[data-mode="guild"] .dfguild-nav { width: auto; flex: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 4px 6px;
-    border-right: 0; border-bottom: 1px solid var(--iron, #2b323b); background: rgba(14, 16, 19, .97); }
+    border-right: 0; border-bottom: 1px solid var(--iron, var(--ui-line)); background: rgba(14, 16, 19, .97); }
   .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab { flex: none; border-left: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 10px; }
-  .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab.active { border-bottom-color: var(--brass, #c08a3e); }
+  .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab.active { border-bottom-color: var(--brass, var(--ui-accent)); }
   .dfguild-navsub { display: none; }
   .dfguild-main { padding: 10px 10px 14px; }
   .dfguild-foot { padding: 6px 12px; }
@@ -509,8 +509,8 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial-toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top, 0px));
   width: min(440px, calc(100vw - 28px)); z-index: 7; display: none; align-items: center; gap: 8px; box-sizing: border-box;
   pointer-events: none;
-  background: rgba(14, 16, 19, .92); border: 1px solid var(--brass, #c08a3e); border-radius: 6px; padding: 6px 8px;
-  ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  background: rgba(14, 16, 19, .92); border: 1px solid var(--brass, var(--ui-accent)); border-radius: 6px; padding: 6px 8px;
+  ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfsocial-toast[data-up="1"] { display: flex; }
 .dfsocial-toast .dfsocial-btn { pointer-events: auto; }
 `;

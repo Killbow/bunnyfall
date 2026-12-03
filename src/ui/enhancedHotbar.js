@@ -912,7 +912,7 @@ function injectHotbarStyle(doc = document) {
 const CROSSBAR_CSS = `
 /* PAD-ARRANGE: the slot in hand */
 .hb.arranging .hb-slot { cursor: pointer; }
-.hb-slot.hb-inhand .hb-frame { border-color: #f3cf86; border-style: solid; }
+.hb-slot.hb-inhand .hb-frame { border-color: var(--ui-accent-hi); border-style: solid; }
 .hb-slot.hb-inhand { transform: translateY(-3px); }
 /* PADPLUS5: tucked under a window, up while a drag is on */
 :root[data-plus-theme] .hb-droplayer { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }   /* clear of the pad's prompt bar */
@@ -962,12 +962,12 @@ const GEM_CSS = `
   background: var(--gem-rim, rgba(125,116,96,0.6)); }
 .hb.hb-gem .hb-slot.hb-empty .hb-frame { background: var(--gem-rim-empty, rgba(125,116,96,0.3)); }
 .hb.hb-gem .hb-slot[data-rarity] .hb-frame { background: linear-gradient(135deg, var(--rar-hi) 0%, var(--rar) 45%, var(--rar-lo) 100%); }
-.hb.hb-gem .hb-slot.hb-active .hb-frame { background: var(--gem-rim-active, var(--brass, #c08a3e)); }
-.hb.hb-gem .hb-slot.hb-inhand .hb-frame { background: #f3cf86; }
+.hb.hb-gem .hb-slot.hb-active .hb-frame { background: var(--gem-rim-active, var(--brass, var(--ui-accent))); }
+.hb.hb-gem .hb-slot.hb-inhand .hb-frame { background: var(--ui-accent-hi); }
 .hb.hb-gem .hb-slot.dragover .hb-frame { background: var(--verdigris, #4e7f72); }
 .hb.hb-gem .hb-slot.hb-strike .hb-frame { background: var(--gem-rim-strike, #f1d49a); }
 .hb.hb-gem .hb-slot.hb-deny .hb-frame { background: var(--blood, #8c3a32); }
-.hb.hb-gem.editing .hb-slot:not(.hb-empty):hover .hb-frame { background: rgba(192,138,62,0.85); }
+.hb.hb-gem.editing .hb-slot:not(.hb-empty):hover .hb-frame { background: color-mix(in srgb, var(--ui-accent) 85%, transparent); }
 .hb.hb-gem .hb-slot.hb-active::after { display: none; }   /* the brass ring says it; a gem over the point would be clipped */
 .hb.hb-gem .hb-face { inset: 24%; }
 .hb.hb-gem .hb-slot.hb-spell .hb-face { inset: 26%; }
@@ -1011,7 +1011,7 @@ export const HOTBAR_CSS = `
 .hud-hotdock { display: contents; }
 .hb { --hb-cell: 50px; --hb-gap: 5px; display: none; position: relative; flex-direction: column; align-items: center;
   font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; font-variant-ligatures: none;
-  color: var(--bone, #e9e4d9); pointer-events: none; }
+  color: var(--bone, var(--ui-text)); pointer-events: none; }
 .hb.on { display: flex; }
 /* HB1b (Discord: "make only the blocks 1-0 visible, not the whole frame"):
    NO PANEL. The ten sockets stand on the world by themselves, each with
@@ -1023,15 +1023,15 @@ export const HOTBAR_CSS = `
   background-image: radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 4px 4px;
   box-shadow: 0 2px 0 rgba(0,0,0,0.6), 0 0 8px rgba(0,0,0,0.35);
   transition: transform 70ms steps(2), background-color 120ms; touch-action: none; user-select: none; -webkit-user-drag: none; }
-.hb-frame { position: absolute; inset: 0; border: 2px solid rgba(125,116,96,0.55); pointer-events: none; }
-.hb-slot.hb-empty .hb-frame { border-color: rgba(125,116,96,0.22); border-style: dashed; }
+.hb-frame { position: absolute; inset: 0; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); pointer-events: none; }
+.hb-slot.hb-empty .hb-frame { border-color: color-mix(in srgb, var(--ui-edge-mid) 22%, transparent); border-style: dashed; }
 .hb-face { position: absolute; inset: 4px; display: grid; place-items: center; overflow: hidden; }
 .hb-icon { max-width: 100%; max-height: 100%; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.8)); }
 .hb-glyph { font-size: 15px; letter-spacing: 0.04em; color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.9); line-height: 1; }
 .hb-glyph[data-len="3"] { font-size: 12px; letter-spacing: 0; }
 .hb-key { position: absolute; left: 3px; top: 1px; font-size: 11px; color: #a89f88;
   text-shadow: 1px 1px 0 #000; pointer-events: none; }
-.hb-count { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: var(--bone, #e9e4d9);
+.hb-count { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: var(--bone, var(--ui-text));
   font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 #000, -1px 0 0 #000; pointer-events: none; }
 .hb-pip { position: absolute; right: 3px; top: 1px; font-size: 11px; opacity: 0.85; pointer-events: none; }
 .hb-wear { display: none; position: absolute; left: 5px; right: 5px; bottom: 4px; height: 3px; background: rgba(0,0,0,0.65); }
@@ -1042,10 +1042,10 @@ export const HOTBAR_CSS = `
 .hb-slot.hb-gone .hb-count { color: #d98074; }
 
 /* IN HAND: the equipped weapon, the lit light, the readied spell. */
-.hb-slot.hb-active .hb-frame { border-color: var(--brass, #c08a3e);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 14px rgba(192,138,62,0.35); }
+.hb-slot.hb-active .hb-frame { border-color: var(--brass, var(--ui-accent));
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 14px color-mix(in srgb, var(--ui-accent) 35%, transparent); }
 .hb-slot.hb-active::after { content: ''; position: absolute; left: 50%; top: -4px; width: 7px; height: 7px;
-  background: var(--brass, #c08a3e); transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 #000; }
+  background: var(--brass, var(--ui-accent)); transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 #000; }
 
 /* SPELLS: the sigil on a DARK BLUE stone (HB1b, Discord: "violet isn't
    great, make them darker blueish"), every spell alike - the element is
@@ -1063,7 +1063,7 @@ export const HOTBAR_CSS = `
 
 /* THE STRIKE. */
 .hb-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle, rgba(255,236,190,0.9), rgba(192,138,62,0.45) 55%, transparent 75%); mix-blend-mode: screen; }
+  background: radial-gradient(circle, rgba(255,236,190,0.9), color-mix(in srgb, var(--ui-accent) 45%, transparent) 55%, transparent 75%); mix-blend-mode: screen; }
 .hb-slot.hb-strike { transform: translateY(2px); }
 .hb-slot.hb-strike .hb-frame { border-color: #f1d49a; }
 .hb-slot.hb-strike .hb-flash { animation: hb-flash 380ms ease-out; }
@@ -1082,7 +1082,7 @@ export const HOTBAR_CSS = `
 /* THE CAPTION: what the press did, over the bar. */
 .hb-caption { position: absolute; bottom: 100%; margin-bottom: 6px; left: 50%; transform: translateX(-50%);
   white-space: nowrap; font-size: 12px; letter-spacing: 0.08em; padding: 3px 10px;
-  background: rgba(14,16,19,0.88); border: 1px solid rgba(192,138,62,0.45); color: #e9d9b0;
+  background: rgba(14,16,19,0.88); border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); color: #e9d9b0;
   text-shadow: 1px 1px 0 #000; opacity: 0; pointer-events: none; }
 .hb-caption.bad { border-color: var(--blood, #8c3a32); color: #f0b8ae; }
 .hb-caption.${CAPTION_ON} { animation: hb-cap ${CAPTION_MS}ms linear forwards; }   /* HOTBAR-LAG: the fade's door where there is no animate() */
@@ -1106,7 +1106,7 @@ export const HOTBAR_CSS = `
 /* HB1c: MOUSE MODE - the freed cursor edits the bar where it stands. */
 .hb.editing .hb-slot { pointer-events: auto; cursor: grab; }
 .hb.editing .hb-slot.hb-empty { cursor: default; }
-.hb.editing .hb-slot:not(.hb-empty):hover .hb-frame { border-color: rgba(192,138,62,0.85); }
+.hb.editing .hb-slot:not(.hb-empty):hover .hb-frame { border-color: color-mix(in srgb, var(--ui-accent) 85%, transparent); }
 .hb.editing .hb-hint { display: block; }
 
 /* A FINGER IN PLAY: the slots are the phone's digit row. */
@@ -1116,15 +1116,15 @@ export const HOTBAR_CSS = `
 .hb-ghost { position: fixed; z-index: 16; pointer-events: none; transform: translate(-50%, -60%);
   display: grid; justify-items: center; gap: 4px; font-family: ${PIXEL_STACK};
   filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55)); }
-.hb-ghosttile { width: 46px; height: 46px; display: grid; place-items: center; border: 2px solid var(--brass, #c08a3e);
+.hb-ghosttile { width: 46px; height: 46px; display: grid; place-items: center; border: 2px solid var(--brass, var(--ui-accent));
   background: rgba(23,27,33,0.94); }
 .hb-ghost[class*="el-"] .hb-ghosttile { border-color: var(--hb-acc); background: radial-gradient(circle at 35% 30%, #2c4a72, #15253d 62%, #0c1626); }
 .hb-ghosttile img { max-width: 40px; max-height: 40px; image-rendering: pixelated; }
 .hb-ghostverb { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate, #171b21);
-  background: var(--brass, #c08a3e); padding: 2px 6px; white-space: nowrap; opacity: 0; }
+  background: var(--brass, var(--ui-accent)); padding: 2px 6px; white-space: nowrap; opacity: 0; }
 .hb-ghostverb.on { opacity: 1; }
 .hb-ghost.clearing .hb-ghosttile { border-color: var(--blood, #8c3a32); opacity: 0.7; }
-.hb-ghost.clearing .hb-ghostverb { background: var(--blood, #8c3a32); color: var(--bone, #e9e4d9); }
+.hb-ghost.clearing .hb-ghostverb { background: var(--blood, #8c3a32); color: var(--bone, var(--ui-text)); }
 
 ${CROSSBAR_CSS}
 ${GEM_CSS}
@@ -1143,8 +1143,8 @@ ${GEM_CSS}
 
 /* BUNNYFALL HOTBAR-PRESETS: the set's button at the row's end */
 .hb-set { align-self: center; min-width: 26px; height: 26px; margin-left: 4px; padding: 0 5px; border: 1px solid #8a7a52;
-  background: rgba(12,14,18,0.72); color: #f3cf86; font: inherit; font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
+  background: rgba(12,14,18,0.72); color: var(--ui-accent-hi); font: inherit; font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
   pointer-events: auto; text-shadow: 1px 1px 0 #000; }
-.hb-set:hover, .hb-set:focus-visible { border-color: #f3cf86; color: #fff3cf; }
+.hb-set:hover, .hb-set:focus-visible { border-color: var(--ui-accent-hi); color: #fff3cf; }
 .hb.xb .hb-set { display: none; }
 `;

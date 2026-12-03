@@ -38,10 +38,10 @@ const CSS = `
 .px-rp .rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
 .px-rp .rp-grid .act { padding: 4px 6px; min-height: 34px; font-size: 13px; letter-spacing: 0.08em; text-indent: 0; }
 .px-rp .rp-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.px-rp .rp-field label { color: #9c937d; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
+.px-rp .rp-field label { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-rp input, .px-rp select, .px-rp textarea { font: inherit; font-size: 15px; color: #e9e2c8; background: rgba(0,0,0,0.45);
-  border: 2px solid rgba(125,116,96,0.55); padding: 6px 8px; min-height: 36px; box-sizing: border-box; }
-.px-rp input:focus, .px-rp select:focus, .px-rp textarea:focus { outline: none; border-color: var(--brass, #c08a3e); }
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); padding: 6px 8px; min-height: 36px; box-sizing: border-box; }
+.px-rp input:focus, .px-rp select:focus, .px-rp textarea:focus { outline: none; border-color: var(--brass, var(--ui-accent)); }
 .px-rp input.rp-wide, .px-rp textarea { flex: 1 1 260px; min-width: 0; }
 .px-rp textarea { width: 100%; min-height: 70px; resize: vertical; }
 .px-rp input.rp-num { width: 72px; }

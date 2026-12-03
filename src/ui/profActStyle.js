@@ -51,7 +51,7 @@ ${R} .prof-glint::after { content: ''; position: absolute; left: 50%; top: 50%; 
   background: linear-gradient(180deg, transparent, #fff6d8 40% 60%, transparent); animation: prof-twinkle 0.5s ease-in-out infinite alternate-reverse; }
 @keyframes prof-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
 ${R} .prof-zone { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box;
-  border-radius: 50%; border: 1px dashed rgba(243,207,134,0.7); box-shadow: 0 0 0 1px rgba(5,6,8,0.35); }
+  border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--ui-accent-hi) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-outline) 35%, transparent); }
 ${R} .prof-glint > .prof-zone, ${R} .prof-point.first > .prof-zone { display: block; }
 ${R} .prof-aim { position: absolute; left: 0; top: 0; width: calc(3px * ${S}); height: calc(3px * ${S}); aspect-ratio: auto;
   margin: calc(-1.5px * ${S}) 0 0 calc(-1.5px * ${S}); border: 0; background: ${T.brassHi}; box-shadow: 0 0 0 1px ${T.outline}; }
@@ -107,7 +107,7 @@ ${R} .prof-haulweight { left: calc(-3px * ${S}); right: calc(-3px * ${S}); top: 
 /* a flash where a blow, a chop, a find or a slip lands */
 ${R} .prof-burst { position: absolute; left: 0; top: 0; width: calc(24px * ${S}); height: calc(24px * ${S}); margin: calc(-12px * ${S}) 0 0 calc(-12px * ${S});
   border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255,246,216,0.95) 0 18%, rgba(239,224,184,0.45) 36%, transparent 68%); }
-${R} .prof-burst.gold { background: radial-gradient(circle, #fff6d8 0 18%, rgba(243,207,134,0.8) 38%, transparent 70%); }
+${R} .prof-burst.gold { background: radial-gradient(circle, #fff6d8 0 18%, color-mix(in srgb, var(--ui-accent-hi) 80%, transparent) 38%, transparent 70%); }
 ${R} .prof-nick { background: radial-gradient(circle, rgba(245,189,180,0.95) 0 16%, rgba(224,135,90,0.5) 36%, transparent 66%); }
 ${R} .prof-burst.on.a { animation: prof-flash-a 0.42s ease-out forwards; }
 ${R} .prof-burst.on.b { animation: prof-flash-b 0.42s ease-out forwards; }

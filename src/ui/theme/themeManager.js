@@ -48,7 +48,7 @@ export const themeListenerCount = () => _listeners.size;
 
 // The controls whose lettering stands on the control's own ground, and the pages that set it back.
 export const CONTROL_CONTEXT = Object.freeze(['.ui-btn', '.ui-tab', '.ui-chip', '.ui-tile', '.ui-head', '.ui-foot', '.ui-slot', '[data-grim="wood"]']);
-export const PAGE_CONTEXT = Object.freeze(['.ui-window', '.ui-panel', '.ui-menu', '[data-grim="ink"]']);
+export const PAGE_CONTEXT = Object.freeze(['.ui-window', '.ui-panel', '.ui-menu', '.ui-toast', '[data-grim="ink"]']);
 
 const block = (sel, tokens) => `${sel} {\n${Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`;
 
@@ -63,15 +63,25 @@ export function themeTokensCss(themes = THEMES) {
     // A preview of the theme (ui/theme/themePicker.js) is any element wearing data-ui-preview: the tokens inherit
     // into it, shadow tree included.
     const pv = `[data-ui-preview="${id}"]`;
-    out.push(block(`${root}, ${pv}`, th.tokens));
+    const over = th.overWorld;
+    const control = `:is(${CONTROL_CONTEXT.join(', ')})`;
+    const pageSel = `:is(${PAGE_CONTEXT.join(', ')})`;
+    if (over) {
+      // The root is "over the world"; a page sets the page's values back, and so does a preview, which shows a window.
+      out.push(block(root, { ...th.tokens, ...over }));
+      out.push(block(pv, th.tokens));
+      const keys = [...new Set([...Object.keys(over), ...Object.keys(th.onControl ?? {})])];
+      out.push(block(`${root} ${pageSel}`, Object.fromEntries(keys.map((k) => [k, th.tokens[k]]))));
+    } else {
+      out.push(block(`${root}, ${pv}`, th.tokens));
+    }
     // The older names follow the tokens on stone. On parchment they keep their dark values, which the Grimoire's
     // own sheet repaints for the windows not yet moved to the tokens.
     if (th.family === 'stone') out.push(block(root, LEGACY_ALIASES));
-    const control = `:is(${CONTROL_CONTEXT.join(', ')})`;
     if (th.onControl) {
       const page = Object.fromEntries(Object.keys(th.onControl).map((k) => [k, th.tokens[k]]));
       out.push(block(`${root} ${control}, :root ${pv}${pv} ${control}`, th.onControl));
-      out.push(block(`${root} ${control} :is(${PAGE_CONTEXT.join(', ')})`, page));
+      out.push(block(`${root} ${control} ${pageSel}`, page));
     } else if (controlKeys.length) {
       out.push(block(`:root ${pv}${pv} ${control}`, Object.fromEntries(controlKeys.map((k) => [k, th.tokens[k]]))));
     }
@@ -81,7 +91,7 @@ export function themeTokensCss(themes = THEMES) {
       }
     }
   }
-  out.push(block(':root:not([data-ui-theme])', themes[DEFAULT_THEME].tokens));
+  out.push(block(':root:not([data-ui-theme])', { ...themes[DEFAULT_THEME].tokens, ...(themes[DEFAULT_THEME].overWorld ?? {}) }));
   return out.join('\n');
 }
 

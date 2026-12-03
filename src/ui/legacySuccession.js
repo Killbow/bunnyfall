@@ -9,7 +9,7 @@ export const SUCCESSION_STYLE_ID = 'legacy-succession-css';
 export const SUCCESSION_CSS = `
 .lgs-shell { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,4,6,0.72); z-index: 14; }
 .lgs-win { width: min(720px, 94vw); max-height: 90vh; overflow-y: auto; box-sizing: border-box; padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
-.lgs-win h2 { margin: 0; font-size: 22px; color: #f3cf86; overflow-wrap: anywhere; }
+.lgs-win h2 { margin: 0; font-size: 22px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .lgs-line { margin: 0; font-size: 14px; color: #e2d9c4; line-height: 1.45; }
 .lgs-line.dim { color: #b8b0a0; font-size: 13px; }
 .lgs-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
@@ -17,7 +17,7 @@ export const SUCCESSION_CSS = `
 .lgs-face { width: 52px; height: 56px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-width: 2px; border-style: solid; box-sizing: border-box; }
 .lgs-face canvas { image-rendering: pixelated; max-width: 100%; max-height: 100%; }
 .lgs-face span { font-size: 22px; color: #8b8578; }
-.lgs-name { font-size: 15px; color: #f3cf86; overflow-wrap: anywhere; }
+.lgs-name { font-size: 15px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .lgs-sub { font-size: 12px; color: #b8b0a0; }
 .lgs-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 .lgs-why { color: #e08a7a; font-size: 13px; margin: 0; }

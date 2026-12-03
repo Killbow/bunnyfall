@@ -91,11 +91,11 @@ export const WYRD_STYLE_ID = 'wyrd-style';
 const hex = (/** @type {ReadonlyArray<number>} */ c) => `#${c.slice(0, 3).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const [MOSS, FIRE, GLOW, VIOLET] = [WITCH_MOSS, WITCH_FIRE, WITCH_GLOW, WITCH_VIOLET].map(hex);
 export const WYRD_CSS = `
-.wyrd-shell .broker-title h2 { color: ${GLOW}; text-shadow: 2px 2px 0 #050608, 0 0 10px ${FIRE}55; }
+.wyrd-shell .broker-title h2 { color: ${GLOW}; text-shadow: 2px 2px 0 var(--ui-text-edge), 0 0 10px ${FIRE}55; }
 .wyrd-shell .broker-purse { color: #f6e2b8; border-color: ${MOSS}; background: rgba(28,52,22,0.55); box-shadow: 0 0 8px ${FIRE}55; }
 .wyrd-shell .broker-note.ok { color: ${GLOW}; }
 .wyrd-shell .broker-price { color: #f6e2b8; }
-.wyrd-shell .broker-insignia-title { color: ${FIRE}; text-shadow: 1px 1px 0 #050608, 0 0 8px ${FIRE}88; }
+.wyrd-shell .broker-insignia-title { color: ${FIRE}; text-shadow: 1px 1px 0 var(--ui-text-edge), 0 0 8px ${FIRE}88; }
 .wyrd-shell .broker-insig .broker-frame { border-color: ${FIRE} #10240c #10240c ${FIRE};
   background: radial-gradient(ellipse at 50% 62%, ${FIRE}55, transparent 70%), rgba(6,16,4,0.85); }
 .wyrd-shell .wyrd-night { margin: 2px 0 0; font-size: 12px; color: ${VIOLET}; }

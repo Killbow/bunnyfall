@@ -9,14 +9,14 @@ export const FATE_CSS = `
 .pack-shell .fatecol .remotewho h3 { margin: 0; text-align: center; }
 .pack-shell .fatecol .remotewho .meta { text-align: center; }
 .pack-shell .fate-mood { display: inline-block; margin-right: 6px; padding: 0 5px; border-width: 1px; border-style: solid; font-size: 9px; line-height: 1.5; letter-spacing: 0.12em; text-transform: uppercase; color: #e9c46a; vertical-align: 1px; }
-.pack-shell .fate-plea { margin: 8px 12px 4px; font-size: 13px; line-height: 1.4; font-style: italic; color: #e9e4d9; text-align: center; overflow-wrap: anywhere; }
+.pack-shell .fate-plea { margin: 8px 12px 4px; font-size: 13px; line-height: 1.4; font-style: italic; color: var(--ui-text); text-align: center; overflow-wrap: anywhere; }
 .pack-shell .fate-body { margin: 6px 12px 4px; font-size: 12px; line-height: 1.35; color: #b8b0a0; text-align: center; }
 .pack-shell .fatelist { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px; }
 .pack-shell .fate-opt { display: grid; grid-template-columns: ${FATE_FACE_BOX + 8}px 1fr auto; align-items: center; gap: 10px; text-align: left; min-height: ${FATE_FACE_BOX + 12}px; }
 .pack-shell .fate-opt .itemname > span:first-child { font-size: 14px; }
-.pack-shell .loot-win .fate-opt.itemrow .itemname > span:first-child { color: #e9e4d9; }   /* the verb's row, not the weapon's: its rarity is the trophy's own word (below) */
+.pack-shell .loot-win .fate-opt.itemrow .itemname > span:first-child { color: var(--ui-text); }   /* the verb's row, not the weapon's: its rarity is the trophy's own word (below) */
 .pack-shell .loot-win .fate-opt .itemname small:not(.fate-verb) { text-transform: none; letter-spacing: 0.02em; color: #b8b0a0; }   /* a sentence, not a tag - and legible (the loot meta's dim lost to it) */
-.pack-shell .fate-opt .fate-trophy { color: #e9e4d9; font-weight: 600; }
+.pack-shell .fate-opt .fate-trophy { color: var(--ui-text); font-weight: 600; }
 .pack-shell .fate-opt[data-rarity="magic"] .fate-trophy { color: #6f9ee8; }
 .pack-shell .fate-opt[data-rarity="rare"] .fate-trophy { color: #e4c34f; }
 .pack-shell .fate-opt[data-rarity="legendary"] .fate-trophy { color: #e07a2e; }
@@ -30,7 +30,7 @@ export const FATE_CSS = `
 .pack-shell .fate-face img.fit { image-rendering: pixelated; }
 .pack-shell .fate-face .fate-glyph { font-size: 22px; color: #8b8578; }
 .pack-shell .fate-confirm { margin: 4px 10px 6px; padding: 8px 10px; border-width: 1px; border-style: solid; text-align: center; }
-.pack-shell .fate-confirm p { margin: 0 0 8px; font-size: 12px; line-height: 1.35; color: #e9e4d9; }
+.pack-shell .fate-confirm p { margin: 0 0 8px; font-size: 12px; line-height: 1.35; color: var(--ui-text); }
 .pack-shell .fate-confirm .acts { display: flex; justify-content: center; gap: 8px; }
 .pack-shell .fate-confirm .act.warn { color: #ff8a78; }   /* the cost said in its word's colour - the kit paints the button */
 .pack-shell .fate-keys { margin: 2px 10px 8px; font-size: 10px; letter-spacing: 0.08em; color: #8b8578; text-align: center; }

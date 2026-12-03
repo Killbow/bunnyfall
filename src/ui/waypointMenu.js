@@ -13,38 +13,38 @@ const MENU_W = 248;
 const CSS = `
 :where(#${WAYPOINT_MENU_ID}) { position: fixed; z-index: 39; box-sizing: border-box; width: ${MENU_W}px;
   max-width: calc(100vw - 16px); padding: 10px 12px 12px; pointer-events: auto; user-select: none;
-  font-family: var(--data, 'Barlow Semi Condensed', system-ui, sans-serif); font-size: 12px; color: var(--bone, #e9e4d9);
+  font-family: var(--data, 'Barlow Semi Condensed', system-ui, sans-serif); font-size: 12px; color: var(--bone, var(--ui-text));
   background: linear-gradient(180deg, rgba(23,27,33,0.97), rgba(14,16,19,0.98));
-  border: 1px solid rgba(192,138,62,0.55); border-radius: 3px; box-shadow: 0 4px 20px rgba(0,0,0,0.65); }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent); border-radius: 3px; box-shadow: 0 4px 20px rgba(0,0,0,0.65); }
 :where(#${WAYPOINT_MENU_ID}) * { box-sizing: border-box; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-:where(#${WAYPOINT_MENU_ID}) .wpm-title { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--bone, #e9e4d9);
+:where(#${WAYPOINT_MENU_ID}) .wpm-title { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--bone, var(--ui-text));
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-sub { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim, #9a9384); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-x { flex: 0 0 auto; cursor: pointer; background: none; border: 0; color: var(--dim, #9a9384); font-size: 16px; line-height: 1; padding: 0 2px; }
-:where(#${WAYPOINT_MENU_ID}) .wpm-x:hover { color: var(--bone, #e9e4d9); }
+:where(#${WAYPOINT_MENU_ID}) .wpm-x:hover { color: var(--bone, var(--ui-text)); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-label { display: block; margin: 8px 0 4px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim, #9a9384); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-row { display: flex; gap: 6px; align-items: center; }
 :where(#${WAYPOINT_MENU_ID}) input.wpm-name { flex: 1 1 auto; min-width: 0; padding: 5px 7px; font: inherit; font-size: 13px;
-  color: var(--bone, #e9e4d9); background: rgba(5,6,8,0.6); border: 1px solid rgba(192,138,62,0.4); border-radius: 2px; outline: none; user-select: text; }
-:where(#${WAYPOINT_MENU_ID}) input.wpm-name:focus { border-color: var(--brass, #c08a3e); }
+  color: var(--bone, var(--ui-text)); background: rgba(5,6,8,0.6); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px; outline: none; user-select: text; }
+:where(#${WAYPOINT_MENU_ID}) input.wpm-name:focus { border-color: var(--brass, var(--ui-accent)); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-kinds { display: flex; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-kind { flex: 1 1 0; padding: 5px 4px; cursor: pointer; font: inherit; font-size: 11px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--dim, #9a9384); background: rgba(43,50,59,0.9); border: 1px solid rgba(192,138,62,0.4); }
+  text-transform: uppercase; color: var(--dim, #9a9384); background: rgba(43,50,59,0.9); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-kind + .wpm-kind { border-left: 0; }
-:where(#${WAYPOINT_MENU_ID}) .wpm-kind.on { color: var(--brass, #c08a3e); background: rgba(192,138,62,0.28); }
+:where(#${WAYPOINT_MENU_ID}) .wpm-kind.on { color: var(--brass, var(--ui-accent)); background: color-mix(in srgb, var(--ui-accent) 28%, transparent); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-kind:disabled { opacity: 0.4; cursor: default; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-swatch { height: 20px; cursor: pointer; border: 2px solid rgba(0,0,0,0.6); border-radius: 2px; padding: 0; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-swatch.on { border-color: var(--bone, #e9e4d9); box-shadow: 0 0 0 1px var(--brass, #c08a3e); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-btn { flex: 1 1 auto; padding: 6px 9px; cursor: pointer; font: inherit; font-size: 11.5px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--bone, #e9e4d9); background: rgba(43,50,59,0.9); border: 1px solid rgba(192,138,62,0.4); border-radius: 2px; }
-:where(#${WAYPOINT_MENU_ID}) .wpm-btn:hover, :where(#${WAYPOINT_MENU_ID}) .wpm-kind:not(:disabled):hover { border-color: var(--verdigris, #4e7f72); color: var(--bone, #e9e4d9); }
-:where(#${WAYPOINT_MENU_ID}) .wpm-btn.main { color: var(--brass, #c08a3e); background: rgba(192,138,62,0.22); }
+  text-transform: uppercase; color: var(--bone, var(--ui-text)); background: rgba(43,50,59,0.9); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px; }
+:where(#${WAYPOINT_MENU_ID}) .wpm-btn:hover, :where(#${WAYPOINT_MENU_ID}) .wpm-kind:not(:disabled):hover { border-color: var(--verdigris, #4e7f72); color: var(--bone, var(--ui-text)); }
+:where(#${WAYPOINT_MENU_ID}) .wpm-btn.main { color: var(--brass, var(--ui-accent)); background: color-mix(in srgb, var(--ui-accent) 22%, transparent); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-btn.danger:hover { border-color: #bf2a1f; color: #ffb3a8; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-note { margin-top: 8px; font-size: 11px; line-height: 1.35; color: var(--dim, #9a9384); }
-:where(#${WAYPOINT_MENU_ID}) .wpm-btn:focus-visible, :where(#${WAYPOINT_MENU_ID}) .wpm-kind:focus-visible, :where(#${WAYPOINT_MENU_ID}) .wpm-swatch:focus-visible { outline: 1px solid var(--brass, #c08a3e); outline-offset: 1px; }
+:where(#${WAYPOINT_MENU_ID}) .wpm-btn:focus-visible, :where(#${WAYPOINT_MENU_ID}) .wpm-kind:focus-visible, :where(#${WAYPOINT_MENU_ID}) .wpm-swatch:focus-visible { outline: 1px solid var(--brass, var(--ui-accent)); outline-offset: 1px; }
 `;
 
 let open = null;

@@ -72,13 +72,13 @@ export function paceControlsCss(cls, scope = '') {
 ${w('pace')} { display: flex; flex-direction: column; gap: 6px; padding: 9px 14px 10px; }
 ${w('pace-title')} { padding: 0; }
 ${w('pace-row')} { display: grid; grid-template-columns: 1fr 30px 66px 30px; align-items: center; gap: 0; min-width: 0; }
-${w('pace-word')} { padding-right: 8px; font-size: 12px; letter-spacing: 0.06em; color: var(--bone, #e9e4d9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${w('pace-word')} { padding-right: 8px; font-size: 12px; letter-spacing: 0.06em; color: var(--bone, var(--ui-text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${w('pace-num')} { height: 30px; box-sizing: border-box; display: grid; place-items: center; margin: 0 -2px; position: relative; z-index: 1;
-  font-size: 16px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--brass, #c08a3e);
-  background: rgba(0,0,0,0.38); border: 1px solid rgba(192,138,62,0.4); }
+  font-size: 16px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--brass, var(--ui-accent));
+  background: rgba(0,0,0,0.38); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); }
 ${w('pace-step')} { pointer-events: auto; height: 30px; padding: 0; cursor: pointer; line-height: 1; font-family: inherit; font-size: 16px;
-  color: var(--bone, #e9e4d9); background: rgba(43,50,59,0.9); border: 1px solid rgba(192,138,62,0.4); border-radius: 2px; }
-${w('pace-step')}:hover:not(:disabled) { border-color: var(--verdigris, #4e7f72); color: rgb(243,239,44); }
+  color: var(--bone, var(--ui-text)); background: rgba(43,50,59,0.9); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px; }
+${w('pace-step')}:hover:not(:disabled) { border-color: var(--verdigris, #4e7f72); color: var(--ui-mark); }
 ${w('pace-step')}:disabled { cursor: default; color: #6c6552; }
 ${w('pace-way')} { grid-column: 2 / span 3; margin: 0; pointer-events: auto; cursor: pointer; font-family: inherit; }
 `;
@@ -95,7 +95,7 @@ export function showPaceBox(doc = globalThis.document) {
     st.id = PACE_BOX_STYLE_ID;
     st.textContent = `${paceControlsCss('pbox')}
 #${PACE_BOX_ID} { position: fixed; right: 12px; top: 64px; z-index: 30; width: 190px; pointer-events: auto; box-sizing: border-box;
-  font-family: system-ui, sans-serif; background: rgba(14,16,19,0.88); border: 1px solid rgba(192,138,62,0.5); border-radius: 3px;
+  font-family: system-ui, sans-serif; background: rgba(14,16,19,0.88); border: 1px solid color-mix(in srgb, var(--ui-accent) 50%, transparent); border-radius: 3px;
   box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
 #${PACE_BOX_ID} .pbox-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #9a9384; }`;
     (doc.head ?? doc.body).append(st);

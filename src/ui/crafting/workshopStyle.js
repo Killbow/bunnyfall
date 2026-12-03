@@ -45,7 +45,7 @@ const CSS = `
 .wk-details { border-top:1px solid var(--wk-line); padding-top:8px; font-size:12px; }
 .wk-details summary { cursor:pointer; color:var(--wk-accent); padding:5px 0; }
 .wk-details[open] > :not(summary) { margin-top:8px; }
-.wk .cw-actions { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:6px; padding:8px 0; background:var(--v-ground,var(--ink,#171b21)); z-index:1; }
+.wk .cw-actions { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:6px; padding:8px 0; background:var(--v-ground,var(--ink,var(--ui-rail))); z-index:1; }
 .wk-content .cw-btn { font:inherit; }
 .wk-content .cw-ws-sum { margin-top:auto; }
 .wk-content .cw-line { border-color:var(--wk-line); }

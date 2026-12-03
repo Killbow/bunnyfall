@@ -154,13 +154,13 @@ export function profileView({ name = null, peer = null, look = null, card = null
 export const PROFILE_CSS = `
 ${PIXELIFY_FIVE_FACE}
 .dfprofile { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; display: none;
-  width: min(560px, calc(100vw - 28px)); pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  width: min(560px, calc(100vw - 28px)); pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfprofile[data-state="open"] { display: block; }
-.dfprofile-card { pointer-events: auto; background: rgba(14, 16, 19, .94); border: 1px solid var(--iron, #2b323b); border-radius: 6px;
+.dfprofile-card { pointer-events: auto; background: rgba(14, 16, 19, .94); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px;
   backdrop-filter: blur(4px); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;
   max-height: calc(100vh - 28px); overflow-y: auto; container-type: inline-size; }
 .dfprofile-card:focus { outline: none; }
-.dfprofile-head { text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--iron, #2b323b); }
+.dfprofile-head { text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfprofile-icon { display: block; margin: 0 auto 6px; width: 56px; height: 56px; }   /* WITCH1 */
 .dfprofile-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4;
   width: fit-content; max-width: 100%; margin-inline: auto; }   /* SHADOW-FANG (AUDIT A1): the word's own width - a gradient title's stops span the word, not the card */
@@ -172,8 +172,8 @@ ${PIXELIFY_FIVE_FACE}
 .dfprofile-glyphs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin: 6px auto 0; max-width: 100%; }
 /* PROFILE-UI: the record's plaques - one row that wraps, each its own words */
 .dfprofile-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
-.dfprofile-fact { font-size: 12px; line-height: 1.35; padding: 3px 8px; color: var(--bone, #e9e4d9);
-  background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, #2b323b); border-radius: 3px; }
+.dfprofile-fact { font-size: 12px; line-height: 1.35; padding: 3px 8px; color: var(--bone, var(--ui-text));
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; }
 .dfprofile-renown { flex: none; font-size: 13px; line-height: 1.3; padding: 1px 5px; border-radius: 2px; min-width: 1.4em;
   text-align: center; font-variant-numeric: tabular-nums; color: #f2c46b;
   background: rgba(242, 196, 107, .1); border: 1px solid rgba(242, 196, 107, .8); }
@@ -182,41 +182,41 @@ ${PIXELIFY_FIVE_FACE}
 .dfprofile-house { font-size: 12px; letter-spacing: .03em; color: #d8c79a; font-style: italic; margin-top: 2px; }
 /* GUILD1c: the guild's tag right of the name, before the glyphs - the name layer's own steel */
 .dfprofile-guild { flex: none; font-size: 13px; letter-spacing: .04em; color: #a9c4dd; }
-.dfprofile-line { font-size: 13px; color: var(--dim, #9a9486); line-height: 1.4; }
+.dfprofile-line { font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
 .dfprofile-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; }
-.dfprofile-h { font-size: 11px; color: var(--dim, #9a9486); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.dfprofile-h { font-size: 11px; color: var(--dim, var(--ui-text-dim)); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
 .dfprofile-attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
 .dfprofile-stat, .dfprofile-vital { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; line-height: 1.5; }
-.dfprofile-k { color: var(--dim, #9a9486); }
-.dfprofile-v { color: var(--bone, #e9e4d9); }
+.dfprofile-k { color: var(--dim, var(--ui-text-dim)); }
+.dfprofile-v { color: var(--bone, var(--ui-text)); }
 .dfprofile-vitals { margin-top: 8px; }
 .dfprofile-row { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
 /* PROFILE-UI: what they wear in its parts - a part's name over its rows; a pair's names one under the other */
-.dfprofile-sub { font-size: 11px; letter-spacing: .06em; color: var(--brass, #c08a3e); margin: 8px 0 2px; }
+.dfprofile-sub { font-size: 11px; letter-spacing: .06em; color: var(--brass, var(--ui-accent)); margin: 8px 0 2px; }
 .dfprofile-h + .dfprofile-sub { margin-top: 0; }
 .dfprofile-items { display: flex; flex-direction: column; min-width: 0; }
-.dfprofile-slot { flex: none; width: 6.5em; color: var(--dim, #9a9486); }
+.dfprofile-slot { flex: none; width: 6.5em; color: var(--dim, var(--ui-text-dim)); }
 .dfprofile-item { min-width: 0; overflow-wrap: anywhere; }
-.dfprofile-none { font-size: 13px; color: var(--dim, #9a9486); }
+.dfprofile-none { font-size: 13px; color: var(--dim, var(--ui-text-dim)); }
 .dfprofile-note { font-size: 12px; font-style: italic; color: #c8c2b4; text-align: center; }
-.dfprofile-close { align-self: center; min-width: 120px; min-height: 44px; background: var(--iron, #2b323b); color: var(--bone, #e9e4d9);
+.dfprofile-close { align-self: center; min-width: 120px; min-height: 44px; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text));
   border: 0; border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
-.dfprofile-close:hover { background: var(--brass, #c08a3e); color: var(--ink, #0e1013); }
+.dfprofile-close:hover { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfprofile-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.dfprofile-duel { min-width: 120px; min-height: 44px; background: #3a2226; color: var(--bone, #e9e4d9); border: 1px solid #7a3b3b;
+.dfprofile-duel { min-width: 120px; min-height: 44px; background: #3a2226; color: var(--bone, var(--ui-text)); border: 1px solid #7a3b3b;
   border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
 .dfprofile-duel:hover:not([disabled]) { background: #b8483f; color: var(--ink, #0e1013); }
 .dfprofile-duel[disabled] { opacity: .55; cursor: default; }
-.dfprofile-wed { min-width: 120px; min-height: 44px; background: #2e2a1e; color: var(--bone, #e9e4d9); border: 1px solid #8a7440;
+.dfprofile-wed { min-width: 120px; min-height: 44px; background: #2e2a1e; color: var(--bone, var(--ui-text)); border: 1px solid #8a7440;
   border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
-.dfprofile-wed:hover:not([disabled]) { background: var(--brass, #c08a3e); color: var(--ink, #0e1013); }
+.dfprofile-wed:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfprofile-wed[disabled] { opacity: .55; cursor: default; }
-.dfprofile-why { font-size: 12px; color: var(--dim, #9a9486); text-align: center; }
+.dfprofile-why { font-size: 12px; color: var(--dim, var(--ui-text-dim)); text-align: center; }
 .dfprofile-tabs { display: flex; justify-content: center; gap: 4px; }
-.dfprofile-tab { background: none; border: 1px solid var(--iron, #2b323b); border-radius: 3px; color: var(--dim, #9a9486); font: inherit; font-size: 12px;
+.dfprofile-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px;
   letter-spacing: .08em; text-transform: uppercase; padding: 5px 14px; cursor: pointer; min-height: 32px; }
-.dfprofile-tab:hover { color: var(--bone, #e9e4d9); }
-.dfprofile-tab.on { color: var(--bone, #e9e4d9); background: rgba(192, 138, 62, .18); border-color: var(--brass, #c08a3e); }
+.dfprofile-tab:hover { color: var(--bone, var(--ui-text)); }
+.dfprofile-tab.on { color: var(--bone, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); border-color: var(--brass, var(--ui-accent)); }
 /* a phone's width: the sheet above what they wear, not beside it - and the name a size down, so the widest a name can
    be (NAME_MAX of the face's widest letter) stands on one line with its glyphs; breaking inside it is the last resort */
 @container (max-width: 400px) { .dfprofile-body { grid-template-columns: minmax(0, 1fr); } .dfprofile-name { font-size: 16px; } }

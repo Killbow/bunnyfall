@@ -30,17 +30,17 @@ export const CHAT_DRAWER_CSS = `
 .dfchat[data-drawer="left"] .dfchat-drawer { order: -1; border-left: 0; border-right: 1px solid rgba(233, 228, 217, .08); }
 .dfchat[data-drawer="over"] .dfchat-drawer { position: absolute; inset: 0; z-index: 3; width: auto; border: 0; background: #0e1013; }
 .dfchat-dtabs { flex: none; display: flex; gap: 2px; padding: 3px 4px; border-bottom: 1px solid rgba(233, 228, 217, .08); }
-.dfchat-dtab { flex: none; position: relative; background: none; border: 0; border-radius: 4px; color: var(--dim, #9a9486); font: inherit; font-size: 11px;
+.dfchat-dtab { flex: none; position: relative; background: none; border: 0; border-radius: 4px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 11px;
   letter-spacing: .06em; text-transform: uppercase; padding: 5px 9px; cursor: pointer; white-space: nowrap; }
-.dfchat-dtab:hover { color: var(--bone, #e9e4d9); background: rgba(233, 228, 217, .05); }
-.dfchat-dtab.active { color: var(--bone, #e9e4d9); background: rgba(192, 138, 62, .18); box-shadow: inset 0 -2px 0 var(--brass, #c08a3e); }
+.dfchat-dtab:hover { color: var(--bone, var(--ui-text)); background: rgba(233, 228, 217, .05); }
+.dfchat-dtab.active { color: var(--bone, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); box-shadow: inset 0 -2px 0 var(--brass, #c08a3e); }
 .dfchat-dtab .dfchat-badge:not(:empty) { display: block; position: absolute; top: 3px; right: 2px; width: 7px; height: 7px; padding: 0; margin: 0; border-radius: 50%;
   font-size: 0; line-height: 0; vertical-align: middle; background: #c8503c; }
 .dfchat-dbody { flex: 1 1 0; min-height: 0; position: relative; }
 .dfchat-split { display: none; position: absolute; top: 0; bottom: 0; left: -4px; width: 7px; z-index: 4; cursor: ew-resize; touch-action: none; }
 .dfchat:is([data-drawer="right"], [data-drawer="left"]):not(.touch) .dfchat-split { display: block; }
 .dfchat[data-drawer="left"] .dfchat-split { left: auto; right: -4px; }
-.dfchat-split:hover, .dfchat-split:focus-visible { background: rgba(192, 138, 62, .35); outline: none; }
+.dfchat-split:hover, .dfchat-split:focus-visible { background: color-mix(in srgb, var(--ui-accent) 35%, transparent); outline: none; }
 .dfsocial-docked { display: flex; flex-direction: column; }
 .dfchat-dsocial .dfsocial-row { flex-wrap: wrap; }
 .dfchat-dsocial .dfsocial-who { flex: 1 1 120px; min-width: 0; }

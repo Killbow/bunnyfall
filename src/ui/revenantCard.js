@@ -49,12 +49,12 @@ body .rvncard-face::after {
 body .rvncard-face .rvncard-glyph { margin: auto; font-size: 28px; color: #8b8578; }
 body .rvncard-rank {
   position: absolute; right: 2px; bottom: 2px; z-index: 1; min-width: 20px; box-sizing: border-box; padding: 1px 4px;
-  border-width: 1px; border-style: solid; font-size: 11px; line-height: 1.2; text-align: center; color: #f3cf86;
+  border-width: 1px; border-style: solid; font-size: 11px; line-height: 1.2; text-align: center; color: var(--ui-accent-hi);
 }
 body .rvncard-text { min-width: 0; display: flex; flex-direction: column; }
 body .rvncard-kicker { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #d0604f; }
 body .rvncard-name {
-  font-size: 16px; line-height: 1.2; color: #f3cf86; padding-bottom: 3px; margin-bottom: 3px;
+  font-size: 16px; line-height: 1.2; color: var(--ui-accent-hi); padding-bottom: 3px; margin-bottom: 3px;
   border-bottom-width: 1px; border-bottom-style: solid; overflow-wrap: anywhere;
 }
 body .rvncard-sub { font-size: 11px; color: #8b8578; }
@@ -63,7 +63,7 @@ body .rvncard-mood {
   display: inline-block; margin-right: 6px; padding: 0 5px; border-width: 1px; border-style: solid; font-size: 9px; line-height: 1.5;
   letter-spacing: 0.12em; text-transform: uppercase; color: #e9c46a; vertical-align: 1px;
 }
-body .rvncard-say { margin-top: 6px; font-size: 13px; line-height: 1.35; color: #e9e4d9; min-height: 1.35em; overflow-wrap: anywhere; }
+body .rvncard-say { margin-top: 6px; font-size: 13px; line-height: 1.35; color: var(--ui-text); min-height: 1.35em; overflow-wrap: anywhere; }
 body .rvncard-say:empty { display: none; }
 body .rvncard-caret { display: inline-block; width: 0.5em; animation: rvncard-blink 0.8s steps(1) infinite; }
 body .rvncard-body { margin-top: 4px; font-size: 12px; line-height: 1.3; color: #b8b0a0; }
@@ -73,8 +73,8 @@ body .rvncard-body:empty { display: none; }
 body .rvncard.is-taunt, body .rvncard.is-rise, body .rvncard.is-cornered { border-left-color: #8c3a32; }
 body .rvncard.is-flee, body .rvncard.is-escape { border-left-color: #c9822e; }
 body .rvncard.is-flee .rvncard-kicker, body .rvncard.is-escape .rvncard-kicker { color: #e0a54a; }
-body .rvncard.is-slain { border-left-color: #c08a3e; }
-body .rvncard.is-slain .rvncard-kicker { color: #f3cf86; }
+body .rvncard.is-slain { border-left-color: var(--ui-accent); }
+body .rvncard.is-slain .rvncard-kicker { color: var(--ui-accent-hi); }
 body .rvncard.is-slain .rvncard-face img { filter: grayscale(1) brightness(0.65); }
 body .rvncard.is-slain .rvncard-face::before {
   content: ''; position: absolute; left: -10%; right: -10%; top: 50%; z-index: 1; border-top: 3px solid #8c3a32;
@@ -83,7 +83,7 @@ body .rvncard.is-slain .rvncard-face::before {
 /* REVENANT-FATE: beaten in gold, executed in blood, sworn in green, a slip in amber; REVENANT-COMPANION: the sworn's
    own words in the portal's violet, its leaving in ash */
 body .rvncard.is-yield { border-left-color: #c9a227; }
-body .rvncard.is-yield .rvncard-kicker { color: #f3cf86; }
+body .rvncard.is-yield .rvncard-kicker { color: var(--ui-accent-hi); }
 body .rvncard.is-executed { border-left-color: #a02a20; }
 body .rvncard.is-executed .rvncard-face img { filter: saturate(0.4) brightness(0.8) sepia(0.6) hue-rotate(-30deg); }
 body .rvncard.is-spared { border-left-color: #4f9a62; }

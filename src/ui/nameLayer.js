@@ -83,7 +83,7 @@ export const NAME_CSS = `${PIXELIFY_FIVE_FACE}
    and party panels fall back to. It read #d8cfae, which is a real colour but a different one - .hud's text - so a
    page that reached this layer before the enhanced sheet loaded drew the names in the HUD's ivory and the panels
    beside them in bone. One token, one fallback. */
-.dfname-tag { white-space: nowrap; line-height: 1; color: var(--bone, #e9e4d9);
+.dfname-tag { white-space: nowrap; line-height: 1; color: var(--bone, var(--ui-text));
   text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 3px #000;
   /* ACC3: the name and its glyphs are ONE row, centred together, so a
      badged peer's label stays centred on their own skull. */
@@ -122,8 +122,8 @@ export const NAME_CSS = `${PIXELIFY_FIVE_FACE}
 .dfname-guild.armed { padding: .06em .3em .04em 1.25em; border: 1px solid; border-radius: .12em;
   background: rgba(14, 16, 19, .78) no-repeat .22em 50% / .82em auto; }
 /* NOTICE1: a Notice Board's count - brass on a dark tab, never mistaken for a person's name */
-.dfname-board .dfname-tag { padding: 1px 6px; background: rgba(14,12,11,0.78); border: 1px solid #c08a3e; }
-.dfname-board .dfname-who { color: #f3cf86; letter-spacing: .06em; }
+.dfname-board .dfname-tag { padding: 1px 6px; background: rgba(14,12,11,0.78); border: 1px solid var(--ui-accent); }
+.dfname-board .dfname-who { color: var(--ui-accent-hi); letter-spacing: .06em; }
 /* RENOWN1 - THE RENOWN, LEFT OF THE NAME (Mac: "having their
    level appear on the left side of character name"). A small plate in
    the row the name and glyphs already are, so the whole run stays
@@ -143,13 +143,13 @@ export const NAME_CSS = `${PIXELIFY_FIVE_FACE}
 /* The bubble wraps at a bounded WIDTH (15em of its own size, so it stays a bubble at every distance) and the text
    is cut at a bounded LENGTH before it ever gets here (bubbleText). */
 .dfname-bubble { position: relative; max-width: 15em; margin-bottom: .45em; padding: .3em .55em;
-  border-radius: .4em; background: rgba(14, 16, 19, .86); border: 1px solid var(--iron, #2b323b);
-  color: var(--bone, #e9e4d9); font-size: .92em; line-height: 1.3; text-align: center;
+  border-radius: .4em; background: rgba(14, 16, 19, .86); border: 1px solid var(--iron, var(--ui-line));
+  color: var(--bone, var(--ui-text)); font-size: .92em; line-height: 1.3; text-align: center;
   white-space: pre-wrap; overflow-wrap: break-word; text-shadow: 0 1px 2px #000; }
 /* the tail, toward the head: the bubble's own corner turned forty-five degrees under its bottom edge */
 .dfname-bubble::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 7px; height: 7px;
   margin-left: -4px; background: rgba(14, 16, 19, .86);
-  border-right: 1px solid var(--iron, #2b323b); border-bottom: 1px solid var(--iron, #2b323b);
+  border-right: 1px solid var(--iron, var(--ui-line)); border-bottom: 1px solid var(--iron, var(--ui-line));
   transform: rotate(45deg); }
 .dfname-bubble.off { display: none; }
 /* SEASON1 part two (Seats-Arc 9.1) - A SEASON'S BANNER RIBBON, UNDER THE NAME: a thin band the label's own width in the

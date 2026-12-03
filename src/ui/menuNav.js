@@ -93,7 +93,7 @@ function navStyle(d) {
   if (d.getElementById?.(STYLE_ID)) return;
   const s = d.createElement('style');
   s.id = STYLE_ID;
-  s.textContent = `html.kbnav .${AT}, html.kbnav .${AT}:focus { outline: 2px solid #f3cf86 !important; outline-offset: 2px !important; box-shadow: 0 0 0 4px rgba(12,14,18,0.85) !important; }`;
+  s.textContent = `html.kbnav .${AT}, html.kbnav .${AT}:focus { outline: 2px solid var(--ui-accent-hi) !important; outline-offset: 2px !important; box-shadow: 0 0 0 4px rgba(12,14,18,0.85) !important; }`;
   d.head?.append(s);
 }
 

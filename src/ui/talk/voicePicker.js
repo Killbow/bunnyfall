@@ -10,19 +10,19 @@ const CSS = `
   background: rgba(6, 7, 10, 0.6); font-family: var(--dfo-text-font, 'Alegreya', Georgia, serif); }
 #${ID} .vp-card { width: min(440px, calc(100vw - 32px)); background: #16130e; border: 1px solid #8a7a52; padding: 20px 22px 18px;
   color: #efe4c8; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
-#${ID} h2 { margin: 0 0 6px; font-size: 22px; color: #f3cf86; font-weight: 700; }
+#${ID} h2 { margin: 0 0 6px; font-size: 22px; color: var(--ui-accent-hi); font-weight: 700; }
 #${ID} p { margin: 0 0 14px; font-size: 15px; line-height: 1.4; color: #cdbf9f; }
 #${ID} .vp-label { display: block; font-size: 13px; letter-spacing: 0.04em; color: #b9a77c; margin: 12px 0 6px; }
 #${ID} .vp-tones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #${ID} .vp-tones button { font: inherit; font-size: 14px; padding: 6px 4px; color: #efe4c8; background: #0c0b08; border: 1px solid #5d5238; cursor: pointer; }
-#${ID} .vp-tones button.on { border-color: #f3cf86; color: #f3cf86; background: #2a2316; }
+#${ID} .vp-tones button.on { border-color: var(--ui-accent-hi); color: var(--ui-accent-hi); background: #2a2316; }
 #${ID} input[type=range] { width: 100%; accent-color: #f3cf86; }
 #${ID} .vp-ends { display: flex; justify-content: space-between; font-size: 12px; color: #9d8f70; }
-#${ID} .vp-said { min-height: 1.4em; margin: 14px 0 0; padding: 6px 10px; background: rgba(14, 16, 19, .86); border: 1px solid #2b323b;
-  border-radius: 6px; font-size: 15px; color: #e9e4d9; }
+#${ID} .vp-said { min-height: 1.4em; margin: 14px 0 0; padding: 6px 10px; background: rgba(14, 16, 19, .86); border: 1px solid var(--ui-line);
+  border-radius: 6px; font-size: 15px; color: var(--ui-text); }
 #${ID} .vp-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 #${ID} .vp-row button { font: inherit; font-size: 15px; padding: 7px 14px; border: 0; cursor: pointer; color: #efe4c8; background: #3a3324; }
-#${ID} .vp-row button.vp-done { color: #16130e; background: #f3cf86; }
+#${ID} .vp-row button.vp-done { color: #16130e; background: var(--ui-accent-hi); }
 #${ID} .vp-row .vp-gap { flex: 1; }
 `;
 

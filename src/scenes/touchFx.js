@@ -23,7 +23,7 @@ export function createTouchFx({ doc = document, play, enhanced = () => true } = 
   const style = doc.createElement('style');
   style.textContent = `
 .dftfx-plate { position:absolute; left:0; top:0; max-width:260px; padding:5px 12px; border-radius:3px; text-align:center; font-size:14px; line-height:1.25; white-space:normal; will-change:transform,opacity; text-shadow:0 1px 2px #000; }
-.dftfx-plate[data-skin="enhanced"] { background:rgba(14,16,19,.9); border:1px solid #c08a3e; color:#e9e4d9; font-family:var(--display, Georgia, serif); font-size:16px; box-shadow:0 0 12px rgba(192,138,62,.35); }
+.dftfx-plate[data-skin="enhanced"] { background:rgba(14,16,19,.9); border:1px solid var(--ui-accent); color:var(--ui-text); font-family:var(--display, Georgia, serif); font-size:16px; box-shadow:0 0 12px color-mix(in srgb, var(--ui-accent) 35%, transparent); }
 .dftfx-plate[data-skin="classic"] { background:#2a1d14; border:2px solid #5b4630; color:#f0d27a; font-family:var(--pixel, monospace); box-shadow:0 0 0 1px #0e0905; }
 .dftfx-glow { position:absolute; left:0; top:0; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; will-change:transform,opacity; }
 .dftfx-edge { position:absolute; inset:0; opacity:0; will-change:opacity; }

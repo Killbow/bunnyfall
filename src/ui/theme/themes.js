@@ -41,7 +41,7 @@ const SLATE = Object.freeze({
   '--ui-surface-selected': 'rgba(192,138,62,0.22)', '--ui-chip': 'rgba(12,14,18,0.84)',
   '--ui-rail': '#171b21', '--ui-track': 'rgba(8,9,12,0.85)',
   '--ui-overlay': 'rgba(4,5,7,0.62)', '--ui-texture': GRAIN,
-  '--ui-text': '#e9e4d9', '--ui-text-dim': '#b9b2a1', '--ui-text-mute': '#8a8372', '--ui-title': '#f3cf86',
+  '--ui-text': '#e9e4d9', '--ui-text-dim': '#9a9486', '--ui-text-mute': '#8a8372', '--ui-title': '#f3cf86',
   '--ui-heading': '#d9a85a', '--ui-mark': 'rgb(243,239,44)', '--ui-text-edge': '#050608', '--ui-text-shadow': '1px 1px 0 #050608',
   '--ui-accent': '#c08a3e', '--ui-accent-hi': '#f3cf86', '--ui-accent-lo': '#7a5424', '--ui-accent-dark': '#3d2a12',
   '--ui-on-accent': '#14100a',
@@ -159,11 +159,25 @@ export const PALETTES = Object.freeze({
 });
 export const DEFAULT_PALETTE = 'slate';
 
+// Over the world, where no page lies under a piece (a HUD chip, a feed, a tracker), a parchment theme letters in
+// cream and gold on dark wood, and the colours that carry a meaning are the bright ones again.
+const pick = (from, keys) => Object.fromEntries(keys.map((k) => [k, from[k]]));
+const OVER_WORLD = Object.freeze({
+  ...ON_WOOD,
+  ...pick(SLATE, ['--ui-health', '--ui-magicka', '--ui-fatigue', '--ui-hostile', '--ui-friendly']),
+  '--ui-surface': 'rgba(28,17,8,0.93)', '--ui-surface-raised': 'rgba(38,23,11,0.92)', '--ui-surface-sunk': 'rgba(10,6,2,0.6)',
+  '--ui-surface-hover': 'rgba(244,224,76,0.12)', '--ui-surface-selected': 'rgba(244,224,76,0.2)',
+  '--ui-chip': 'rgba(28,17,8,0.86)', '--ui-rail': '#1c1108', '--ui-track': 'rgba(10,6,2,0.8)',
+  '--ui-input': 'rgba(10,6,2,0.7)', '--ui-input-line': '#53351d', '--ui-input-text': '#f3e2b0',
+  '--ui-text-shadow': '1px 1px 0 #1c1108', '--ui-line-strong': '#a87a4a',
+});
+
 // family: which decoration sheet the theme wears ('stone' the carved frame, 'parchment' the Grimoire's book).
-// palette: a fixed palette, or null where the player picks one. dressOptions: the Grimoire's choices, fixed for a
+// tokens: the values a page (a window, a panel) shows. onControl: what changes on a control. overWorld: what changes
+// where no page lies under a piece. palette: a fixed palette, or null where the player picks one. dressOptions: the Grimoire's choices, fixed for a
 // theme that is a faithful copy and null where the player sets them. canvasPack: the art pack the few canvas-drawn
 // windows load. textFont: the reading face the theme starts with (the player's own Text font choice wins).
-const theme = (def) => Object.freeze({ onControl: null, palette: null, dressOptions: null, canvasPack: null, ...def });
+const theme = (def) => Object.freeze({ onControl: null, overWorld: null, palette: null, dressOptions: null, canvasPack: null, ...def });
 
 export const THEMES = Object.freeze({
   classic: theme({
@@ -181,14 +195,14 @@ export const THEMES = Object.freeze({
   grimoire: theme({
     id: 'grimoire', name: 'GrimoireUI', by: 'After GrimoireUI',
     blurb: 'Parchment and wood with the Grimoire’s own lettering, compass and paintings, as its author drew them.',
-    family: 'parchment', textFont: 'book', tokens: SCROLL, onControl: ON_WOOD, canvasPack: 'grimoire',
+    family: 'parchment', textFont: 'book', tokens: SCROLL, onControl: ON_WOOD, overWorld: OVER_WORLD, canvasPack: 'grimoire',
     dressOptions: Object.freeze({ pages: 'scroll', backdrop: 'desk', vitals: 'row', spellbook: 'pack', dial: 'pack', text: 'pack', compass: 'pack' }),
     swatches: ['#b57e40', '#53351d', '#8e1a10', '#f4e04c'],
   }),
   'bunnyfall-grimoire': theme({
     id: 'bunnyfall-grimoire', name: 'Bunnyfall Grimoire', by: 'Bunnyfall, in GrimoireUI’s art',
     blurb: 'An open book on a desk: cream pages, readable ink and red-and-gold buttons. Your vitals show as glass vials.',
-    family: 'parchment', textFont: 'book', tokens: PARCHMENT, onControl: ON_WOOD,
+    family: 'parchment', textFont: 'book', tokens: PARCHMENT, onControl: ON_WOOD, overWorld: OVER_WORLD,
     swatches: ['#d7b47a', '#3a2414', '#8e1a10', '#f4e04c'],
   }),
 });
@@ -205,6 +219,7 @@ export function themeGaps(themes = THEMES, names = TOKEN_NAMES) {
     for (const n of names) if (th.tokens[n] === undefined || th.tokens[n] === '') gaps.push(`${id}: ${n}`);
     for (const n of Object.keys(th.tokens)) if (!names.includes(n)) gaps.push(`${id}: ${n} is not a token`);
     for (const n of Object.keys(th.onControl ?? {})) if (!names.includes(n)) gaps.push(`${id} onControl: ${n} is not a token`);
+    for (const n of Object.keys(th.overWorld ?? {})) if (!names.includes(n)) gaps.push(`${id} overWorld: ${n} is not a token`);
   }
   for (const [pid, p] of Object.entries(PALETTES)) for (const n of Object.keys(p.tokens)) if (!names.includes(n)) gaps.push(`palette ${pid}: ${n} is not a token`);
   return gaps;

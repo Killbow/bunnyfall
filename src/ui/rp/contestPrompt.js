@@ -12,10 +12,10 @@ const CSS = `
 .rpc-card p { margin: 0; font-size: 14px; line-height: 1.4; text-align: center; }
 .rpc-acts { display: flex; justify-content: center; gap: 8px; }
 .rpc-btn { cursor: pointer; padding: 5px 14px; font-size: 13px; border-radius: 2px; }
-.rpc-enh { background: linear-gradient(180deg, var(--slate, #171b21), var(--ink, #0e1013)); color: var(--bone, #e9e4d9); border: 1px solid var(--brass, #c08a3e);
+.rpc-enh { background: linear-gradient(180deg, var(--slate, var(--ui-rail)), var(--ink, #0e1013)); color: var(--bone, var(--ui-text)); border: 1px solid var(--brass, var(--ui-accent));
   box-shadow: 0 10px 28px rgba(0,0,0,0.6); font-family: var(--data, system-ui); }
-.rpc-enh .rpc-btn { font-family: var(--data, system-ui); color: var(--bone, #e9e4d9); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, #2b323b); }
-.rpc-enh .rpc-btn.primary { background: linear-gradient(180deg, #8a6a2e, #4e3a16); border-color: var(--brass, #c08a3e); }
+.rpc-enh .rpc-btn { font-family: var(--data, system-ui); color: var(--bone, var(--ui-text)); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, var(--ui-line)); }
+.rpc-enh .rpc-btn.primary { background: linear-gradient(180deg, #8a6a2e, #4e3a16); border-color: var(--brass, var(--ui-accent)); }
 .rpc-cls { background: #2a1d14; color: #f0d27a; border: 3px solid #5b4630; outline: 2px solid #0e0905; box-shadow: inset 0 0 0 2px #8a6a3a, 0 10px 28px #000c;
   font-family: ${PIXEL_STACK}; text-shadow: 1px 1px 0 #000; }
 .rpc-cls .rpc-btn { font-family: ${PIXEL_STACK}; color: #f0d27a; background: linear-gradient(180deg, #6b5233, #3d2c1c); border: 2px solid #8a6a3a; text-shadow: 1px 1px 0 #000; }

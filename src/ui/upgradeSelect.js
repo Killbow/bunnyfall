@@ -55,11 +55,11 @@ export function upgradeSelect(label, choices, describe) {
 const CHOICE_LIST_CSS = `
 .choice-list { display: block; box-sizing: border-box; width: 100%; max-width: 100%; margin-top: 4px; max-height: 220px;
   overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--brass, #846b45); background: #171b20; }
-.choice-list:focus-visible { outline: 1px solid var(--brass, #c08a3e); }
+.choice-list:focus-visible { outline: 1px solid var(--brass, var(--ui-accent)); }
 .choice-list .choice-row { display: block; width: 100%; padding: 3px 8px; text-align: left; font: inherit; font-size: 12px;
-  color: var(--bone, #e9e4d9); background: transparent; border: 0; cursor: pointer; }
-.choice-list .choice-row:hover { background: rgba(192,138,62,0.16); }
-.choice-list .choice-row.on { background: rgba(192,138,62,0.32); color: #efe0b8; }
+  color: var(--bone, var(--ui-text)); background: transparent; border: 0; cursor: pointer; }
+.choice-list .choice-row:hover { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.choice-list .choice-row.on { background: color-mix(in srgb, var(--ui-accent) 32%, transparent); color: #efe0b8; }
 .choice-list .choice-row:disabled { opacity: 0.5; cursor: default; }
 `;
 function ensureStyle() {

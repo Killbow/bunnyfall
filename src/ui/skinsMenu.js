@@ -7,10 +7,10 @@ import { t } from './textManager.js';
 const STYLE_ID = 'bf-skin-mark-style';
 const CSS = `
 .bf-skinmark { position: absolute; top: 72px; left: 18px; z-index: 5; }
-.bf-skinmark > button { cursor: pointer; background: rgba(10,12,17,0.55); border: 2px solid #7d7460; color: #d9b45a; font: 13px/1 monospace; padding: 10px 12px; }
+.bf-skinmark > button { cursor: pointer; background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid); color: #d9b45a; font: 13px/1 monospace; padding: 10px 12px; }
 .bf-skinmark > button:hover, .bf-skinmark > button:focus-visible { border-color: #d9b45a; outline: none; }
 .bf-skinwin { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
-.bf-skinwin > div { width: min(560px, 92vw); max-height: 86vh; overflow: auto; background: #12161c; border: 2px solid #7d7460; padding: 14px 16px; color: #e8e2d0; font: 14px/1.45 system-ui, sans-serif; }
+.bf-skinwin > div { width: min(560px, 92vw); max-height: 86vh; overflow: auto; background: #12161c; border: 2px solid var(--ui-edge-mid); padding: 14px 16px; color: var(--ui-text); font: 14px/1.45 system-ui, sans-serif; }
 .bf-skinwin h2 { margin: 0 0 8px; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: #d9b45a; }
 .bf-skinwin .foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
 .bf-skinwin .foot a, .bf-skinwin .foot button { color: #d9b45a; font: inherit; background: none; border: 2px solid #5a5444; padding: 5px 12px; cursor: pointer; text-decoration: none; }

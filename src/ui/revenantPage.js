@@ -26,17 +26,17 @@ export const REVENANT_PAGE_CSS = `
 .px-sys .rvn-face img.fit { image-rendering: pixelated; }
 .px-sys .rvn-face .rvn-glyph { margin: auto; font-size: 24px; color: #8b8578; }
 .px-sys .rvn-rank { position: absolute; right: 2px; bottom: 2px; z-index: 1; min-width: 18px; padding: 0 3px; box-sizing: border-box;
-  border-width: 1px; border-style: solid; font-size: 10px; line-height: 1.3; text-align: center; color: #f3cf86; }
+  border-width: 1px; border-style: solid; font-size: 10px; line-height: 1.3; text-align: center; color: var(--ui-accent-hi); }
 .px-sys .rvn-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .px-sys .rvn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.px-sys .rvn-name { font-size: 15px; color: #f3cf86; overflow-wrap: anywhere; }
+.px-sys .rvn-name { font-size: 15px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .px-sys .rvn-when { flex: none; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #d0604f; }
 .px-sys .rvn-when.is-waiting { color: #b8b0a0; }
 .px-sys .rvn-when.is-out { color: #e0a54a; }
 .px-sys .rvn-sub { font-size: 11px; color: #8b8578; }
 .px-sys .rvn-mood { display: inline-block; margin-right: 6px; padding: 0 5px; border-width: 1px; border-style: solid; font-size: 9px; line-height: 1.5; letter-spacing: 0.12em; text-transform: uppercase; color: #e9c46a; vertical-align: 1px; }
 .px-sys .rvn-blurb { font-size: 11px; font-style: italic; color: #b8b0a0; }
-.px-sys .rvn-deeds { font-size: 12px; color: #e9e4d9; }
+.px-sys .rvn-deeds { font-size: 12px; color: var(--ui-text); }
 .px-sys .rvn-come { font-size: 12px; color: #b8b0a0; }
 .px-sys .rvn-scars { font-size: 11px; color: #c9a27a; }
 .px-sys .rvn-learned { font-size: 11px; color: #e0a54a; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
@@ -48,7 +48,7 @@ export const REVENANT_PAGE_CSS = `
 .px-sys .rvn-weak { font-size: 11px; color: #9fc2d8; }
 .px-sys .rvn-will { font-size: 11px; font-style: italic; color: #d0604f; }
 .px-sys .rvn-history { margin: 3px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 10px; color: #8b8578; }
-.px-sys .rvn-history li::before { content: '\\25C6 '; color: #c08a3e; }
+.px-sys .rvn-history li::before { content: '\\25C6 '; color: var(--ui-accent); }
 .px-sys .rvn-row.is-fallen .rvn-face img { filter: grayscale(1) brightness(0.6); }
 .px-sys .rvn-row.is-fallen .rvn-face::before { content: ''; position: absolute; left: -10%; right: -10%; top: 50%; z-index: 1;
   border-top: 3px solid #8c3a32; transform: rotate(-38deg); }

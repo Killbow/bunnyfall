@@ -29,7 +29,7 @@ export const LV2_CSS = `
 /* a star: the gem, the name and its value - plain numbers, no plaque */
 .lv-star .lv-gem { display: inline-block; }
 .lv-star .lv-val { display: inline-block; }
-.lv-star.raised .lv-val { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star.raised .lv-val { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* the chosen attribute, under the figure */
 .lv-choice .lv-pickname { padding: 0 14px; background: rgba(12,14,18,0.8);
@@ -55,7 +55,7 @@ export const LV2_CSS = `
 .lv-star.fx-no .lv-val { animation: lv-shake 240ms steps(4, end); }
 .lv-pop { position: absolute; left: 50%; top: 0; pointer-events: none; font-size: 16px; line-height: 1;
   letter-spacing: 0; text-indent: 0; }
-.lv-pop.up { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); animation: lv-rise 640ms steps(8, end) forwards; }
+.lv-pop.up { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); animation: lv-rise 640ms steps(8, end) forwards; }
 .lv-pop.down { color: #e0584a; text-shadow: 2px 2px 0 #3a0f0b; top: auto; bottom: 0; animation: lv-fall 560ms steps(7, end) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .lv-star.fx-pick .lv-gem, .lv-star.fx-up .lv-gem, .lv-star.fx-down .lv-gem, .lv-star.fx-no .lv-val { animation: none; }

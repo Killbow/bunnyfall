@@ -21,8 +21,8 @@ const TUTORIALS_CSS = `
 .tut-pane .tut-list { flex: 1; overflow-y: auto; min-height: 0; padding-right: 4px; }
 .tut-pane .tut-detail { overflow-y: auto; }
 .tut-pane .tut-search { font: inherit; font-size: 15px; width: 100%; box-sizing: border-box; padding: 8px 10px;
-  background: rgba(10,12,17,0.6); color: #d8cfae; border: 2px solid rgba(125,116,96,0.45); }
-.tut-pane .tut-search:focus { outline: none; border-color: rgb(243,239,44); }
+  background: rgba(10,12,17,0.6); color: #d8cfae; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
+.tut-pane .tut-search:focus { outline: none; border-color: var(--ui-mark); }
 .tut-pane .tut-controls { margin: 0 0 14px; }
 .tut-pane .tut-controls .acts { flex-wrap: wrap; }
 .tut-pane .tut-nav { margin-top: 18px; justify-content: space-between; }

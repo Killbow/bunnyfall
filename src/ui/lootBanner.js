@@ -192,7 +192,7 @@ ${rarityVarsCss('.lootbanner-stack ')}
 .lb-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lb-kicker { font-size: 10px; line-height: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rar-hi, ${T.brassHi}); white-space: nowrap; }
 .lb-kicker::after { content: var(--rar-pips, ''); margin-left: 6px; letter-spacing: 0.05em; color: var(--rar, ${T.brass}); }
-.lb-name { font-size: 16px; line-height: 19px; color: var(--rar, #e9e4d9); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-name { font-size: 16px; line-height: 19px; color: var(--rar, var(--ui-text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-count { margin-left: 6px; font-size: 12px; color: ${T.brassHi}; }
 .lb-word { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .lb-count:empty { display: none; }

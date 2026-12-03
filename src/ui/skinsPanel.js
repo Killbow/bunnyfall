@@ -8,7 +8,7 @@ import { t } from './textManager.js';
 
 const STYLE_ID = 'bf-skins-style';
 const CSS = `
-.bf-sk { color: #e8e2d0; font: 14px/1.45 system-ui, sans-serif; }
+.bf-sk { color: var(--ui-text); font: 14px/1.45 system-ui, sans-serif; }
 .bf-sk h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #d9b45a; }
 .bf-sk .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
 .bf-sk .card { display: flex; gap: 12px; align-items: center; padding: 8px; border: 2px solid #4a4638; background: rgba(10,12,17,.7); margin: 6px 0; }
@@ -16,7 +16,7 @@ const CSS = `
 .bf-sk .card img { height: 84px; image-rendering: pixelated; background: #222; }
 .bf-sk .meta { flex: 1; min-width: 0; }
 .bf-sk .dim { color: #9a9482; } .bf-sk .bad { color: #d4614f; } .bf-sk .ok { color: #6fae6a; }
-.bf-sk button, .bf-sk input, .bf-sk select { font: inherit; color: #e8e2d0; background: #0a0d11; border: 2px solid #5a5444; padding: 5px 10px; }
+.bf-sk button, .bf-sk input, .bf-sk select { font: inherit; color: var(--ui-text); background: #0a0d11; border: 2px solid #5a5444; padding: 5px 10px; }
 .bf-sk button { cursor: pointer; } .bf-sk button:hover { border-color: #d9b45a; }
 .bf-sk input[type=range] { padding: 0; width: 180px; }
 `;

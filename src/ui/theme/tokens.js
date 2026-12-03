@@ -131,7 +131,6 @@ export const LEGACY_ALIASES = Object.freeze({
   '--bone': 'var(--ui-text)',
   '--dim': 'var(--ui-text-dim)',
   '--brass': 'var(--ui-accent)',
-  '--blood': 'var(--ui-danger)',
 });
 
 // A coloured word that reads on any theme's ground.

@@ -6,7 +6,7 @@ import { t } from './textManager.js';
 export const DECORATORS_STYLE_ID = 'dagger-decorators-style';
 const CSS = `
 .dfdeco { position: fixed; inset: 0; z-index: 14; display: none; align-items: center; justify-content: center; pointer-events: none;
-  ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfdeco[data-state="open"] { display: flex; }
 .dfdeco-card { pointer-events: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 8px; padding: 14px; background: rgba(14, 16, 19, .97); border: 1px solid #b8943f; border-radius: 6px; }
@@ -14,16 +14,16 @@ const CSS = `
 .dfdeco-head { font-size: 14px; color: #f2c46b; margin-top: 6px; }
 .dfdeco-row { display: flex; align-items: center; gap: 8px; }
 .dfdeco-row > span { flex: 1; }
-.dfdeco-empty, .dfdeco-note { color: var(--dim, #9a9486); font-size: 13px; }
-.dfdeco button, .dfdeco input { font: inherit; color: inherit; background: #1a1e24; border: 1px solid #2b323b; padding: 6px 8px; cursor: pointer; }
+.dfdeco-empty, .dfdeco-note { color: var(--dim, var(--ui-text-dim)); font-size: 13px; }
+.dfdeco button, .dfdeco input { font: inherit; color: inherit; background: #1a1e24; border: 1px solid var(--ui-line); padding: 6px 8px; cursor: pointer; }
 .dfdeco button:hover { border-color: #b8943f; color: #f2c46b; }
 .dfdeco button[disabled] { opacity: .5; cursor: default; }
 .dfdeco input { flex: 1; cursor: text; }
 .dfdeco-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 12;
   display: none; gap: 8px; align-items: center; padding: 10px 12px; background: rgba(14, 16, 19, .95); border: 1px solid #b8943f;
-  border-radius: 6px; ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); pointer-events: auto; max-width: calc(100vw - 24px); flex-wrap: wrap; }
+  border-radius: 6px; ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); pointer-events: auto; max-width: calc(100vw - 24px); flex-wrap: wrap; }
 .dfdeco-bar[data-up="1"] { display: flex; }
-.dfdeco-bar button { font: inherit; color: inherit; background: #1a1e24; border: 1px solid #2b323b; padding: 6px 10px; cursor: pointer; }
+.dfdeco-bar button { font: inherit; color: inherit; background: #1a1e24; border: 1px solid var(--ui-line); padding: 6px 10px; cursor: pointer; }
 .dfdeco-bar button:hover { border-color: #b8943f; color: #f2c46b; }
 .dfdeco-bar button[disabled] { opacity: .5; cursor: default; }
 `;

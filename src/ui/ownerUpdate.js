@@ -8,11 +8,11 @@ const CSS = `
 .bf-owner { position: absolute; top: 16px; left: 18px; z-index: 5; display: flex; align-items: flex-start; gap: 8px; }
 .bf-owner[hidden] { display: none; }
 .bf-owner-btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer;
-  background: rgba(10,12,17,0.55); border: 2px solid #7d7460; color: #d9b45a; font: 22px/1 monospace; padding: 0; }
+  background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid); color: #d9b45a; font: 22px/1 monospace; padding: 0; }
 .bf-owner-btn:hover, .bf-owner-btn:focus-visible { border-color: #d9b45a; outline: none; }
 .bf-owner-btn[disabled] { opacity: 0.6; cursor: default; }
-.bf-owner-out { max-width: min(420px, 70vw); padding: 6px 10px; background: rgba(10,12,17,0.85); border: 2px solid #7d7460;
-  color: #e8e2d0; font: 12px/1.4 monospace; white-space: pre-wrap; word-break: break-word; }
+.bf-owner-out { max-width: min(420px, 70vw); padding: 6px 10px; background: rgba(10,12,17,0.85); border: 2px solid var(--ui-edge-mid);
+  color: var(--ui-text); font: 12px/1.4 monospace; white-space: pre-wrap; word-break: break-word; }
 .bf-owner-out:empty { display: none; }
 @media (max-width: 700px) { .bf-owner { top: 10px; left: 10px; } }
 `;

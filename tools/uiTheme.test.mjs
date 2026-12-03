@@ -153,10 +153,22 @@ test('applying a theme writes it to the page once, and again changes nothing', (
 test('the token sheet holds a block for each theme with every token', () => {
   const css = mgr.themeTokensCss();
   for (const id of THEME_IDS) {
-    const at = css.indexOf(`:root[data-ui-theme="${id}"], [data-ui-preview="${id}"] {`);
-    assert.ok(at >= 0, id);
-    const block = css.slice(at, css.indexOf('\n}', at));
-    for (const n of TOKEN_NAMES) assert.ok(block.includes(`${n}: `), `${id} block lacks ${n}`);
+    // A theme with an over-the-world context writes the root and the preview apart; both hold every token.
+    const shared = css.indexOf(`:root[data-ui-theme="${id}"], [data-ui-preview="${id}"] {`);
+    const starts = shared >= 0 ? [shared] : [css.indexOf(`:root[data-ui-theme="${id}"] {`), css.indexOf(`\n[data-ui-preview="${id}"] {`)];
+    for (const at of starts) {
+      assert.ok(at >= 0, id);
+      const block = css.slice(at, css.indexOf('\n}', at + 1));
+      for (const n of TOKEN_NAMES) assert.ok(block.includes(`${n}: `), `${id} block lacks ${n}`);
+    }
+  }
+  // On parchment the root letters for the open world, and a page sets the ink back.
+  const g = THEMES['bunnyfall-grimoire'];
+  assert.ok(g.overWorld && g.overWorld['--ui-text'] !== g.tokens['--ui-text']);
+  const page = css.indexOf(':root[data-ui-theme="bunnyfall-grimoire"] :is(.ui-window');
+  assert.ok(page >= 0 && css.slice(page, css.indexOf('\n}', page)).includes(`--ui-text: ${g.tokens['--ui-text']};`), 'a page sets the page ink back');
+  for (const id of THEME_IDS) {
+    if (THEMES[id].family === 'stone') assert.equal(THEMES[id].overWorld, null, `${id} letters the same everywhere`);
   }
   assert.ok(css.includes(':root[data-ui-theme="enhanced"][data-ui-palette="night"]'));
   assert.ok(css.includes(':root [data-ui-preview="classic"][data-ui-preview="classic"] :is('), 'a stone preview sets control lettering back');

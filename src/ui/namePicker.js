@@ -10,14 +10,14 @@ const CSS = `
   background: rgba(6, 7, 10, 0.72); font-family: var(--dfo-text-font, 'Vollkorn', Georgia, serif); }
 #${ID} .np-card { width: min(420px, calc(100vw - 32px)); background: #16130e; border: 1px solid #8a7a52; padding: 22px 22px 18px;
   color: #efe4c8; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
-#${ID} h2 { margin: 0 0 6px; font-size: 22px; color: #f3cf86; font-weight: 700; }
+#${ID} h2 { margin: 0 0 6px; font-size: 22px; color: var(--ui-accent-hi); font-weight: 700; }
 #${ID} p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; color: #cdbf9f; }
 #${ID} label { display: block; font-size: 13px; letter-spacing: 0.04em; color: #b9a77c; margin: 10px 0 4px; }
 #${ID} input { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 17px; color: #fff3d6;
   background: #0c0b08; border: 1px solid #5d5238; outline: none; }
-#${ID} input:focus { border-color: #f3cf86; }
+#${ID} input:focus { border-color: var(--ui-accent-hi); }
 #${ID} .np-row { display: flex; justify-content: flex-end; margin-top: 18px; }
-#${ID} button { font: inherit; font-size: 16px; padding: 7px 18px; color: #16130e; background: #f3cf86; border: 0; cursor: pointer; }
+#${ID} button { font: inherit; font-size: 16px; padding: 7px 18px; color: #16130e; background: var(--ui-accent-hi); border: 0; cursor: pointer; }
 #${ID} button:disabled { opacity: 0.45; cursor: default; }
 #${ID} .np-hint { font-size: 13px; color: #9d8f70; margin: 12px 0 0; }
 `;
