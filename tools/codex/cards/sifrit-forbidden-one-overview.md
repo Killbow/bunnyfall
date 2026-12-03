@@ -17,6 +17,10 @@ files:
   - "src/systems/eliteDungeons/edFoes.js"
   - "src/tools/staffCommandsHost.js"
   - "public/art/bunnyfall-sifrit/sifrit.png"
+  - "public/art/bunnyfall-sifrit/sifrit-front-quarter.png"
+  - "public/art/bunnyfall-sifrit/sifrit-side.png"
+  - "public/art/bunnyfall-sifrit/sifrit-back-quarter.png"
+  - "public/art/bunnyfall-sifrit/sifrit-back.png"
 routes: []
 tables: []
 replacesBible:
@@ -33,6 +37,7 @@ invariants:
 traps:
   - "`makeSifrit` sets `SIFRIT_SIZE_PCT = 56` after `promoteStaffBoss` to bypass the `150..300` boss scale clamp, and `sifritRow` `8400` health serves only table multipliers while `promoteStaffBoss` assigns `sifritHpFor(1)`. Her capsule uses `sifritBodyScale` (`0.56`), so the hitbox follows her drawn size; without it the box would follow the `5.35` m source picture."
   - "Buffs live in `sifritLaw.js`: `SIFRIT_SPELL_TAKEN` (retired by R4.4: `1`), `SIFRIT_SPEED_X`, `SIFRIT_BLOW_CHANCE`, `SIFRIT_COOLDOWN_X`, `SIFRIT_BLOW_RANGE`, and `SIFRIT_PLAYER_PRIORITY` in `getTargets`."
+  - "Her art is one picture per facing (`SIFRIT_FACING_ART` in `sifritInstall.js`, record `r` loads facing `r % 5`: front, front three-quarter, side, back three-quarter, back, all turned to the viewer's left, 125x214 with the feet on row 206). `isBackFacing` (`src/characters/enemyMotor.js`) counts facings 3 and 4 as behind her, so her back shows exactly where a backstab can land; a redrawn facing 3 must still read as her back."
   - "`sifritFrame` lives in `src/characters/foesWorld.js` and runs from `src/scenes/frame/peopleFrame.js` prior to enemy movement rather than directly in `src/scenes/world.js`."
 dfu: []
 tags:
