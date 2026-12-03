@@ -128,7 +128,9 @@ export function dollBackPixels(out, track, art = new Map()) {
     }
     if (x1 >= 0) {
       const count = new Int32Array(n);
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = owner[y * w + x]; if (k >= 0 && kinds[k] === 'item') count[k]++; }
+      // Only a helm may cover the head: a shirt's collar inside a tall head's box (long hair, ears) is not one.
+      const helmish = (/** @type {number} */ k) => kinds[k] === 'item' && (pieces[k] == null || /** @type {string} */ (pieces[k]).startsWith('helm-'));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = owner[y * w + x]; if (k >= 0 && helmish(k)) count[k]++; }
       let helm = -1;
       for (let k = 0; k < n; k++) if (count[k] > (helm < 0 ? 0 : count[helm])) helm = k;
       const area = (x1 - x0 + 1) * (y1 - y0 + 1);

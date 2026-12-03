@@ -13,6 +13,8 @@ const OUTFITS = [
   ['DarkElf m robe', 'DarkElf', 'male', 3, [[163, 'MensClothing', 17, { dye: 3 }], [149, 'MensClothing', 26, { dye: 1 }]]],
   ['Khajiit f blouse, pants', 'Khajiit', 'female', 1, [[184, 'WomensClothing', 17, { dye: 4 }], [190, 'WomensClothing', 24, { dye: 6 }], [186, 'WomensClothing', 26, { dye: 1 }]]],
   ['Redguard m breeches', 'Redguard', 'male', 4, [[152, 'MensClothing', 24, { dye: 7 }], [149, 'MensClothing', 26, { dye: 1 }]]],
+  ['Lungaris f shirt, skirt', 'Lungaris', 'female', 0, [[204, 'WomensClothing', 17, { dye: 3 }], [212, 'WomensClothing', 24, { dye: 9 }], [186, 'WomensClothing', 26, { dye: 1 }]]],
+  ['Lilmothit m leather', 'Lilmothit', 'male', 2, [[102, 'Armor', 18, { material: 0 }], [104, 'Armor', 23, { material: 0 }], [108, 'Armor', 26, { material: 0 }], [154, 'MensClothing', 14, { dye: 4 }]]],
   ['HighElf m ebony, helm', 'HighElf', 'male', 5, [[102, 'Armor', 18, { material: 0x207 }], [104, 'Armor', 23, { material: 0x207 }], [107, 'Armor', 12, { material: 0x207 }], [105, 'Armor', 15, { material: 0x207 }], [106, 'Armor', 13, { material: 0x207 }], [108, 'Armor', 26, { material: 0x207 }]]],
 ];
 
