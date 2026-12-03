@@ -174,6 +174,7 @@ import {
 } from './bazaarBetwixtRoom.js';
 import { createBardServices } from './bardServicesShop.js';   // BARDS' GUILD services paid in Favor
 import { createTavernServiceHost } from './tavernServiceHost.js';
+import { createCounterRoom } from '../trade/counter/counterRoom.js';   // COUNTER: the owner's shop, its customers and its haggle
 import { createExteriorFoes } from '../characters/exteriorFoes.js'; import { INTERIOR_CLEAR } from '../render/renderer.js';   // IF: the ONE foe-pool factory - see interiorFoes below; REVIEW 2026-09-05: the mode frames clear BLACK (CameraClearManager.cs:23-25)
 import { createCityGuards } from '../characters/cityGuards.js';   // ROAD-B: SpawnCityGuards' INDOOR arm needs a watch pool in the building
 import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/droppedLoot.js';
@@ -2682,6 +2683,14 @@ export function createWorldModes(host) {
     plaque: worldPlaqueOn, choose: (view) => townTalk?.showOverlay?.(new ChoiceWindow(view)), showWindow: (view) => townTalk?.showOverlay?.(view),
     talk: (pn) => openStaticNpc(pn), say: (line) => say(line), saveSoon: () => host.saveSoon?.(),
     renderer, getTexture, uploadRecordFrame, collider: () => (mode === 'interior' ? interiorCtx?.collider ?? null : null),   // BUNNYFALL: the chores left in the room
+  });
+  // COUNTER (trade/counter/counterRoom.js): the Merchant's Counter at the owner's own trader, in an online home of their own
+  const counterRoom = createCounterRoom({
+    act: host.counterAct ?? null, entity: () => playerEntity, hour: () => Math.floor(skyMinutes() / 60) % 24, say: (line) => say(line),
+    showOverlay: (w) => townTalk?.showOverlay?.(w), stock: host.homeVendor?.stock ?? null, nameOf: host.homeVendor?.nameOf ?? null,
+    home: () => (mode === 'interior' && interiorHome?.own && !interiorHome.hall && interiorBuilding ? { map: Number(homeTownOf(interiorBuilding)) >>> 0, pieces: interiorDecor.list(), origin: buildingOrigin() } : null),
+    door: () => (mode === 'interior' ? interiorCtx?.landing ?? null : null), collider: () => (mode === 'interior' ? interiorCtx?.collider ?? null : null),
+    residents: (map) => host.livingResidents?.(map) ?? [], renderer, getTexture, uploadRecordFrame,
   });
   /** ARENA-FIX 2: A STOOD PERSON'S OFFICE - the arena gate's people (world/arena/arenaCity.js arenaGatePersonName: "The Herald
    *  of the Arena", "Red Banner Recruiter", ...) and the undercroft's (the Pit Master, the Keeper of the Hall), or null:
@@ -5265,7 +5274,9 @@ export function createWorldModes(host) {
   function openHomeVendor(piece, id) {
     const map = interiorHome && interiorBuilding ? Number(homeTownOf(interiorBuilding)) >>> 0 : 0;
     const pid = typeof piece?.id === 'string' ? piece.id : id;
-    if (!map || typeof pid !== 'string' || !host.homeVendor?.open?.({ vendor: { map, id: pid }, own: !!interiorHome?.own, owner: interiorHome?.owner ?? '' })) say(VENDOR_COLD_LINE);
+    const shelf = () => { if (!map || typeof pid !== 'string' || !host.homeVendor?.open?.({ vendor: { map, id: pid }, own: !!interiorHome?.own, owner: interiorHome?.owner ?? '' })) say(VENDOR_COLD_LINE); };
+    const shop = interiorHome?.own && typeof pid === 'string' ? counterRoom.choice(pid, shelf) : null;   // COUNTER: the owner's trader also opens the shop
+    if (shop) townTalk?.showOverlay?.(new ChoiceWindow(shop)); else shelf();
   }
   /** HOME-STATIONS (2026-09-27, Discord - Tabitha: "CRAFTABLE / PURCHASABLE CRAFT / GUILD STATIONS [Spellmaking,
    *  Alchemy, Enchanting] FOR HOMES / SHIPS"): A STATION PRESSED - its craft's own maker, the guild service's window
@@ -9054,6 +9065,7 @@ export function createWorldModes(host) {
       // AddQuestResourceObjects moment - the walk runs once the site's
       // buildingKey is known).
       if (!bazaarRoom && !interiorCabin) mountQuestResources();
+      if (home?.own) counterRoom.enter();   // COUNTER: a customer at the counter walks back in once the trader stands
       loadHomeDecor();   // DECOR1c: an online home's pieces, from the account service - after the restore, which kept the save's
       // Music is NOT started here any more. AUDIT 19's 1:1 pass moved it
       // to the SongManager: the host feeds a context every frame and the
@@ -10844,6 +10856,7 @@ export function createWorldModes(host) {
       (mode === 'interior' && interiorPaused()) ||
       (mode === 'dungeon' && !!dungeonCtx?.uiOverlayActive);
     tavernService.frame(mode === 'interior' && interiorBuilding?.buildingType === BUILDING_TYPES.Tavern, overlayHeld);
+    counterRoom.frame(dt);   // COUNTER: customers keep walking under the haggle window
     // QUEST-POPUP-PAUSE (2026-09-26, Mac: "Pause them offline"): the interior pools keep WINFOE1's clock under a
     // window - except, offline, under a quest box on top (the host's own read, world.js _questBoxHoldsFoes).
     const foeDt = host.questBoxHoldsFoes?.() ? 0 : dt;
@@ -11631,6 +11644,7 @@ export function createWorldModes(host) {
     peopleBodies.draw(canvas, proj, view, mwv.eye, dt);
     npcMarks.gather(npcMarkCtx, interiorCtx.people, questFlats);   // NPC-MARKS: who of them earns a mark (drawn after the billboards)
     host.drawLivingBodies?.(canvas, proj, view, mwv.eye, dt);   // MWNPC10c: the residents the day has in here, in their bodies (their batches ride livingBillboards)
+    counterRoom.draw(canvas, proj, view, mwv.eye, dt);   // COUNTER: and the shop's customer
     // BLOOD1 AUDIT (2026-09-20): THE INTERIOR'S OWN MARKS, and they
     // were missing. This host builds a pool like the other three,
     // feeds it, ticks it and clears it on the way out - and never drew
@@ -11642,7 +11656,7 @@ export function createWorldModes(host) {
     renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), player.pos), renderer));   // TACT4: a foe's wind-up on the ground
     interiorBloodMarks.draw(camRight, UP_Y);
     renderer.drawBillboards([...interiorCtx.billboardBatches, ...(host.extraBillboards?.() ?? [])], camRight, UP_Y);   // ONLINE1: the peers on the interior's own pass
-    const livingInside = host.livingBillboards?.() ?? [];   // LW8: the residents the day has in this building
+    const livingInside = [...(host.livingBillboards?.() ?? []), ...counterRoom.batches()];   // LW8: the residents the day has in this building; COUNTER: the shop's customer
     if (livingInside.length) renderer.drawBillboards(livingInside, camRight, UP_Y);
     const regularsInside = host.cardRegularBillboards?.() ?? [];   // CARDS4b: the card table's regulars as sprites (no Morrowind body)
     if (regularsInside.length) renderer.drawBillboards(regularsInside, camRight, UP_Y);
