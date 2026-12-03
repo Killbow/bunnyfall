@@ -4,7 +4,7 @@ import { goldPiecesOf, canHoldAmount, totalWeight } from '../../items/inventory.
 import { parseSplitAmount } from '../../items/itemTransfer.js';
 import { REGION_NAMES } from '../../formats/mapsTables.js';
 import { TIER_LEVEL, landGoodById, landGoodOfTemplate, unpackFrom } from './landGoods.js';
-import { goodsMadeIn, buyPrice, stockToday, tierOpen } from './tradeMarket.js';
+import { goodsMadeIn, buyPrice, stockToday, tierOpen, xpForTradeLevel, TRADE_LEVEL_MAX } from './tradeMarket.js';
 import { quoteSale } from './tradeDesk.js';
 
 /**
@@ -14,6 +14,7 @@ import { quoteSale } from './tradeDesk.js';
  * @typedef {{ city: string, good: string, pct: number, day: number }} RumorRow
  * @typedef {{ region: number, name: string, cost: number, held: boolean, canInvest: boolean, neighbours: string[] }} RegionRow
  * @typedef {'modOff'|'reach'|'persistence'|'notCity'|null} ViewNote
+ * @typedef {{ level: number, xp: number, from: number, to: number|null }} TradeRank
  */
 
 /**
@@ -93,11 +94,22 @@ function regionsOf(ctx) {
 }
 
 /**
+ * BUNNYFALL (2026-12-03, the owner: "Where do i see thr current level", "Yes add it"): the trading level and the xp
+ * between this level and the next, for the window's header. `to` is null at the top level.
+ * @param {{ level: () => number, xp: () => number }} book @returns {TradeRank}
+ */
+export function rankOf(book) {
+  const level = book.level();
+  return { level, xp: book.xp(), from: xpForTradeLevel(level), to: level >= TRADE_LEVEL_MAX ? null : xpForTradeLevel(level + 1) };
+}
+
+/**
  * @param {ViewCtx} ctx
- * @returns {{ buy: BuyRow[], sell: SellRow[], rumors: RumorRow[], regions: { earned: number, spent: number, rows: RegionRow[] }, notes: { buy: ViewNote, sell: ViewNote } }}
+ * @returns {{ buy: BuyRow[], sell: SellRow[], rumors: RumorRow[], regions: { earned: number, spent: number, rows: RegionRow[] }, notes: { buy: ViewNote, sell: ViewNote }, rank: TradeRank }}
  */
 export function tradeView(ctx) {
   return {
+    rank: rankOf(ctx.book),
     buy: buyRows(ctx),
     sell: sellRows(ctx),
     rumors: rumorRows(ctx),

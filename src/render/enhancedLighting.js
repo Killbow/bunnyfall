@@ -27,6 +27,7 @@ import { RING_SEA_GLSL } from './horizonHaze.js';
 import { RING_HAZE_GLSL } from './hazeGlsl.js';
 import { realWindowsGlsl, RW_MAIN_DERIVS, RW_MAIN_CUTOUT, RW_MAIN_GLASS, RW_MAIN_ROOM } from './realWindows.js';
 import { MESH_ALPHA_GLSL } from './meshAlpha.js';
+import { outdoorLightOn } from './outdoorLight.js';
 
 // 48 vec4 plus 48 vec3 use 96 uniform vectors; ES 3.0 guarantees 224 in a fragment shader.
 export const EL_MAX_LIGHTS = 48;
@@ -969,6 +970,7 @@ export function syncLightingLane(renderer, search = globalThis.location?.search 
   const on = enhancedLightingOn(search);
   renderer.setLightingLane(on ? EL_LANE : null);
   if (on) { renderer.setExposure(exposureFor(search)); renderer.setAir(airOn(search)); renderer.setContact?.(contactOn(search)); renderer.setClusters?.(clustersOn(search)); renderer.setShadowCache?.(shadowCacheOn(search)); renderer.setVolumetrics?.(volumetricsOn(search)); renderer.setHaze?.(hazeOn(search)); }
+  renderer.outdoorLight = on && outdoorLightOn(search);   // LIGHT1: ?outdoorLight=dfu keeps Daggerfall Unity's outdoor light
   return on;
 }
 

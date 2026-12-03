@@ -7,11 +7,11 @@ import {
   currentCloudBase, currentMapSystems, currentWeatherIntensity, currentWeatherRaw, currentWindApproach,
   sampleWeatherField, setHeardWeather, tickWeather, weatherArrivalStamp, weatherCrossingStamp, weatherJumpStamp,
 } from '../../weather/weatherSim.js';
-import { dateFromClassicMinutes, seasonValue } from '../../world/gameDate.js';
+import { dateFromClassicMinutes, dayOfYearFromMinutes, seasonValue } from '../../world/gameDate.js';
 import { daylightFactor } from '../../world/deepWaterLook.js';
 import {
   daylightScale, exteriorAmbient, INDIRECT_LIGHT_COLOR, INDIRECT_LIGHT_RANGE, indirectLightScale, isNight,
-  SUN_RIG_COLOR, sunScale, windowStyleForTime,
+  setSunTilt, SUN_RIG_COLOR, sunScale, windowStyleForTime,
 } from '../../world/worldClock.js';
 import { DeathScreen } from '../../ui/deathScreen.js';
 import { DREAD_FLASH_COLOR, DREAD_KEY_DIM, dreadCloudGlow, dreadLight } from '../../world/dreadSky.js';
@@ -24,6 +24,7 @@ import { gustClock, windDrive } from '../../weather/windDrive.js';
 import { holdNpcBodies } from '../../characters/npcBodies.js';
 import { horizonFog, horizonProj } from '../../travel/travelHorizon.js';
 import { iilSyncLane } from '../../render/improvedInteriorLighting.js';
+import { outdoorLight, outdoorTrilight, sunTiltFor } from '../../render/outdoorLight.js';
 import { largeHudWorldAspect, worldViewportRect } from '../../ui/hudLarge.js';
 import { lookAt } from '../../world/mat4.js';
 import { meterFor } from '../../render/perfMeter.js';
@@ -251,9 +252,16 @@ export function createSkyFrame(shared) {
     const etherAirW = etherPx && inEther(etherPx.x, etherPx.y) ? 1 : 0;
     renderer.setMoonlight(moonNow && etherAirW ? { scale: moonNow.scale, dir: moonNow.dir, color: etherLight(moonNow.color, etherAirW, ETHER_KEY_TINT) } : moonNow);
     const frameLighting = () => {
+    const nightScale = getFloat('Enhancements', 'NightAmbientLightScale', 0, 1);
+    const ol = renderer.lightingLane && renderer.outdoorLight ? outdoorLight(minute, nightScale, shared.wxNow.sun) : null;   // LIGHT1
+    setSunTilt(ol ? sunTiltFor(dayOfYearFromMinutes(skyMinutes())) : 0);   // LIGHT1: next frame's sun leans south by the season
+    const ambientNow = etherLight(sdBrassLight(sunbabyLight(dreadLight(withMoonAmbient(ol ? ol.ambient : exteriorAmbient(minute, nightScale, shared.wxNow.sun), moonNow), skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW);
     renderer.setLighting(
-      etherLight(sdBrassLight(sunbabyLight(dreadLight(withMoonAmbient(exteriorAmbient(minute, getFloat('Enhancements', 'NightAmbientLightScale', 0, 1), shared.wxNow.sun), moonNow), skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW), sunScale(minute) * shared.wxNow.sun * flash * sky.sunFactor() * (1 - DREAD_KEY_DIM * skyDreadW),
-      etherLight(sdBrassLight(sunbabyKey(dreadLight(SUN_RIG_COLOR, skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW, ETHER_KEY_TINT));
+      ambientNow, sunScale(minute) * shared.wxNow.sun * flash * sky.sunFactor() * (1 - DREAD_KEY_DIM * skyDreadW) * (ol ? ol.sunGain : 1),
+      etherLight(sdBrassLight(sunbabyKey(dreadLight(ol ? ol.sunColor : SUN_RIG_COLOR, skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW, ETHER_KEY_TINT),
+      ol ? outdoorTrilight(ambientNow, ol) : null);
+    shared._outdoorIndirect = ol ? ol.indirectGain : 1;
+    renderer.setAoReach(ol ? ol.aoReach : null, ol?.aoStrength);
     };
     frameLighting();
     if (dwPlayer) {
@@ -261,7 +269,7 @@ export function createSkyFrame(shared) {
       shared._dwFogP = dwPlayer.fogPresentation({ camera: cam.pos, centre: _centre, swimming: walkMode && (!!player.isPlayerSwimming || !!player.swimming || !!player.onExteriorWater), playing: dwPlaying() });
     }
     {
-      const iScale = shared._dwFogP?.under ? 0 : indirectLightScale(minute) * shared.wxNow.sun;
+      const iScale = shared._dwFogP?.under ? 0 : indirectLightScale(minute) * shared.wxNow.sun * (shared._outdoorIndirect ?? 1);
       renderer.setIndirectLight(cam.pos, INDIRECT_LIGHT_RANGE, new Float32Array([
         INDIRECT_LIGHT_COLOR[0] * iScale, INDIRECT_LIGHT_COLOR[1] * iScale, INDIRECT_LIGHT_COLOR[2] * iScale,
       ]));

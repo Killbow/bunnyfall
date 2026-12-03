@@ -34,6 +34,7 @@ import { getItem, isSummoned, ARROW_TEMPLATE } from '../items/inventory.js';
 import { EQUIP_SLOTS } from '../characters/equip.js';
 import { nativeMetrics } from './nativePanel.js';
 import { uiCanvas, onUiScreen } from './uiScreen.js';
+import { hurtEdgeFrame } from './hurtEdge.js';
 import { frameMark } from '../platform/frameClock.js';
 import { classicLootFrame } from './classicLootFrame.js';
 import { drawLootPanel } from './classicLootPanel.js';
@@ -289,6 +290,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
   const hudCovered = hudHidden || ((windowCoversHud ?? cursorActive) && !largeHud?.art);
   const hudDrawn = hudRenderEnabled() && !hudCovered;
   drawNearDeathFlicker(renderer, canvas, cur, cursorActive ? 0 : dt, hudDrawn);
+  hurtEdgeFrame(cur, cursorActive ? 0 : dt, !cursorActive && !windowCoversHud);   // FEEL1: the blow's edge and the low-health heartbeat
   const blow = playerDamageFlash.takeBlow();
   if (!_lensWarmed && bloodScreenOn()) { _lensWarmed = true; prewarmBloodAtlas(); }
   if (blow && bloodScreenOn() && lastHealthLostPercent() >= SCREEN_SPATTER_MIN) playerBloodScreen.spatter(lastHealthLostPercent(), bloodAtlas());

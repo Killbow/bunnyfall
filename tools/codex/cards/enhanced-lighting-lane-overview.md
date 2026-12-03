@@ -13,6 +13,7 @@ files:
   - src/platform/pageQuery.js
   - src/scenes/interior.js
   - src/scenes/dungeon.js
+  - src/render/outdoorLight.js
 routes: []
 tables: []
 replacesBible:
@@ -21,10 +22,11 @@ related:
   - enhanced-lighting-shadow-maps-and-casters
   - enhanced-lighting-air-pass-post-chain
   - enhanced-lighting-clusters-light-ids-and-pools
+  - enhanced-lighting-outdoor-daylight
   - sky-weather-and-lighting
   - webgl2-renderer-and-textures
 invariants:
-  - "syncLightingLane(renderer) is the only place page doors are read: it calls setLightingLane(EL_LANE or null), and when on it also calls setExposure(exposureFor), setAir, setContact, setClusters, setShadowCache, setVolumetrics and setHaze."
+  - "syncLightingLane(renderer) is the only place page doors are read: it calls setLightingLane(EL_LANE or null), and when on it also calls setExposure(exposureFor), setAir, setContact, setClusters, setShadowCache, setVolumetrics and setHaze. It also sets renderer.outdoorLight (off with ?outdoorLight=dfu)."
   - "enhancedLightingOn holds when isEnhanced() and getPref('enhancedLighting') are true and pageParam('lighting') is not 'classic'. The feature row 'enhanced-lighting' (group 'sight') has initial: true and online: 'player'."
   - "elAttenuation = EL_LIGHT_GAIN(2) / (1 + EL_LIGHT_KNEE(16) * x^2) * clamp(1 - x^4)^2 with x = d/range, so light reaches zero exactly at range."
   - "elTonemap is extended Reinhard with white point EL_WHITE = 4. EL_EXPOSURE = 1.4 unless a positive ?exposure= overrides it."
