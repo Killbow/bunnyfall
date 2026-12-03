@@ -44,11 +44,22 @@ bottom of every cavern.
    spit**, a ranged attack on whoever keeps their distance (proposed); the **core** under her belly opens only when
    every other part is gone, and breaking it kills her.
 7. **One kill per mine per reset**, shared. After the kill the den stays empty and the mouth's menu says so.
-8. **An empty den resets her**: if no player is in the den for a couple of minutes (proposed 2), her broken parts
-   grow back and she sleeps again.
-9. **Rewards**: everyone who broke a part or was in the den at the kill is paid ore from each part (by the depth
-   table; more for rich mines) and Society Seals or XP, and has a **low chance** of a **mech part**, a bound item
-   (no trade, sale or market) that does nothing until Phase 4.
+8. **An empty mine resets her** (owner's call): her broken parts grow back, and she sleeps again, only after **5
+   minutes with no player anywhere in the mine** (not just the den), so a death or a reload is not the end of a solo
+   fight. The **den gets a rope** once reached, as the halls do (`mineRopes`), so the way back is short.
+9. **Mining her is safe for the roof** (owner's call): strikes on her cost no stability and make no noise, and while
+   she is awake the ordinary alarm waves do not come into the den (the spiderlings take their place). A collapse
+   elsewhere in the mine still seals it, which ends the fight (she resets with the mine).
+10. **Rewards**: everyone who broke a part or was in the den at the kill is paid ore from each part and Society Seals
+   or XP. **The ore is the best the player's rank opens** (owner's call), capped by the den's depth table: a beginner
+   gets iron, a master adamantium in a rich mine, by the same `tierOpen` rule as everywhere else. Each also has a
+   **low chance** of a **mech part** (see below).
+
+### The mech part (owner's call)
+
+One kind of part, **counted per character on the account service** (as Engine Fall keeps Heart Cinders in
+`engine_cinders`: a migration and a table now), bound by nature (a count, never an item to trade, sell or list). It
+does nothing until Phase 4 spends it. **No cap**: one kill per mine per reset, and the walk down, are the limit.
 
 ## Goals, non-goals, anti-goals
 
@@ -81,7 +92,7 @@ bottom of every cavern.
   knows the den's ways in) and never leave the den.
 - **Who is in the den.** Each client says when its player is in the den, with its spot, about once a second while
   there; the relay counts a player present if heard lately. That drives waking, whom she charges (the target's last
-  spot), how many spiderlings come, the empty-den reset and who is paid.
+  spot), how many spiderlings come and who is paid. The reset (item 8) counts the mine's sockets instead.
 - **Mining claims.** A finished mining act on a part sends a word with the part and the act's result; the relay takes
   it only while she is stuck, at most one per act's length from each socket, and decides what lands.
 - **Hits on players** are judged by each client against its own player (her body along the charge line, the spit's
@@ -109,6 +120,14 @@ If caverns are already live when this ships, the new den comes with a new cavern
 - A content switch in `src/mods/contentOff.js` to turn the boss off (the den then stays empty).
 - The relay's per-socket facts that must outlive hibernation go in the socket's attachment, not its meters.
 - Determinism: anything both relay and client derive from the plan uses the engine-independent maths (`mineMath.js`).
+
+## Calls made in writing this up (the owner may overturn)
+
+- The doc's own proposals: a 6-8 s window, slow healing while she roams, acid spit stopped by the abdomen crystals,
+  more spiderlings for more players, a radius 18-22 m arena.
+- If caverns are live before this ships, the new den is a new cavern generation in the reset; if not, it is simply
+  the den's new shape (old pages are told to reload by `MINE_CAVERN_PLAN`).
+- The work goes on the same branch as PR #362, which then carries both phases unless #362 is merged first.
 
 ## Left to the builder
 
