@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   counterTakes, counterPriceCap, dealCustomer, askCustomer, counterView, counterRead, counterGold,
-  counterTitlesFor, counterTitleCrossed, counterNextTitle, counterRep, counterSkills, counterRuns, COUNTER_KINDS, COUNTER_SKILL,
+  counterTitlesFor, counterTitleCrossed, counterNextTitle, counterRep, counterSkills, counterRuns, COUNTER_KINDS, COUNTER_SKILL, COUNTER_PCT_MIN, COUNTER_PCT_MAX,
 } from '../src/net/counterLaw.js';
 import { SKILLS } from '../src/characters/skills.js';
 
@@ -176,4 +176,25 @@ test('counterSkills and the switch', () => {
 
 test('COUNTER_SKILL ids match the game skills', () => {
   for (const [name, id] of Object.entries(COUNTER_SKILL)) assert.equal(id, SKILLS[name], name);
+});
+
+// Phase B: the shop's inputs to the draw. Region 999 is home to no kind, so every creature is "far from home".
+test('dealCustomer shop inputs', () => {
+  const N = 4000;
+  const draws = (shop) => Array.from({ length: N }, (_, i) => dealCustomer({ bytes: bytesOf(i + 1), index: 0, res: 5, region: 999, shelf, headroom: 1e6, skills: sk(), ...(shop ? { shop } : {}) }));
+  const creature = (c) => COUNTER_KINDS.find((k) => k.id === c.kind).skill !== null && ![COUNTER_SKILL.Etiquette, COUNTER_SKILL.Streetwise].includes(COUNTER_KINDS.find((k) => k.id === c.kind).skill);
+  const share = (cs, f) => cs.filter(f).length / cs.length;
+  const mean = (cs) => cs.reduce((n, c) => n + c.budget, 0) / cs.length;
+  const base = draws();
+  assert.deepEqual(draws({ clientele: 0, sign: false }), base, 'absent shop is clientele 0, no sign, draw for draw');
+  const signed = draws({ clientele: 0, sign: true });
+  assert.ok(share(signed, creature) >= 1.5 * share(base, creature), 'the sign raises the creature share');
+  for (const k of COUNTER_KINDS.filter((k) => k.skill !== null && k.skill !== COUNTER_SKILL.Etiquette && k.skill !== COUNTER_SKILL.Streetwise)) {
+    assert.ok(base.some((c) => c.kind === k.id), `${k.id} appears without the sign`);
+  }
+  const c0 = draws({ clientele: 0, sign: false }), c1 = draws({ clientele: 1, sign: false }), c2 = draws({ clientele: 2, sign: false });
+  assert.ok(mean(c0) < mean(c1) && mean(c1) < mean(c2), 'mean budget rises with clientele');
+  const noble = (c) => c.kind === 'noble';
+  assert.ok(share(c0, noble) < share(c1, noble) && share(c1, noble) < share(c2, noble), 'nobles come more often');
+  for (const c of [...base, ...signed, ...c1, ...c2]) assert.ok(c.budget >= COUNTER_PCT_MIN && c.budget <= COUNTER_PCT_MAX);
 });

@@ -38,6 +38,7 @@ export const COUNTER_KINDS = Object.freeze([
 ]);
 const HOME_WEIGHT = 4;
 const READ_PICKS = 4096;
+const CLIENTELE_SHIFT = 8;
 const PLAIN_SKILL = new Set(/** @type {number[]} */ ([SKILLS.Etiquette, SKILLS.Streetwise]));
 /** A creature kind speaks a tongue skill; commoners, nobles and rogues do not. @param {{ skill: number | null }} k */
 const isCreature = (k) => k.skill !== null && !PLAIN_SKILL.has(k.skill);
@@ -110,12 +111,21 @@ const kindOf = (/** @type {string} */ id) => COUNTER_KINDS.find((k) => k.id === 
 // Each customer is drawn from `bytes`, 16 fresh random bytes the service draws when it deals them and never sends; it
 // keeps the customer it dealt, so nothing needs to replay the draw. The law stays deterministic over the bytes it is
 // given, so tests pass fixed ones. `res` is the service's own fresh draw, only echoed: it ties a look to nothing secret.
-/** @param {{ bytes: ArrayLike<number>, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any }} o */
-export function dealCustomer({ bytes, index, res, region, shelf, headroom, skills }) {
+// `shop` is the house's draw input (counterShopLaw.js counterShopDraw): clientele shifts every budget range up 8 points a
+// step and brings more nobles; the sign doubles the creature kinds' weight, half again for kinds from outside the region.
+/** @param {{ bytes: ArrayLike<number>, index: number, res: number, region: number, shelf: { id: string, worth: number, cap: number }[], headroom: number, skills: any, shop?: { clientele: number, sign: boolean } }} o */
+export function dealCustomer({ bytes, index, res, region, shelf, headroom, skills, shop = { clientele: 0, sign: false } }) {
   const fit = (shelf ?? []).filter((r) => r.cap <= headroom);
   if (!fit.length) return null;
   const draw = counterStream(bytes);
-  const weights = COUNTER_KINDS.map((k) => k.weight * (k.homes.includes(region) ? HOME_WEIGHT : 1));
+  const clientele = clamp(Math.trunc(Number(shop?.clientele)) || 0, 0, 2);
+  const weights = COUNTER_KINDS.map((k) => {
+    const home = k.homes.includes(region);
+    let w = k.weight * (home ? HOME_WEIGHT : 1);
+    if (k.id === 'noble') w *= 1 + 0.5 * clientele;
+    if (shop?.sign && isCreature(k)) w *= home ? 2 : 3;
+    return w;
+  });
   let pick = draw(weights.reduce((a, b) => a + b, 0));
   let ki = 0;
   while (pick >= weights[ki]) pick -= weights[ki++];
@@ -124,7 +134,7 @@ export function dealCustomer({ bytes, index, res, region, shelf, headroom, skill
   const merc = clamp(Number(skills?.merc) || 0, 0, 100);
   const personality = Number.isFinite(Number(skills?.personality)) ? Number(skills.personality) : 50;
   const sway = Math.floor(merc / 5) + (Number(skills?.rank) || 0) + Math.floor((personality - 50) / 10);
-  const budget = clamp(k.lo + draw(k.hi - k.lo + 1) + sway, COUNTER_PCT_MIN, COUNTER_PCT_MAX);
+  const budget = clamp(k.lo + CLIENTELE_SHIFT * clientele + draw(k.hi - k.lo + 1) + sway, COUNTER_PCT_MIN, COUNTER_PCT_MAX);
   const mood = draw(21);
   const own = socialOf(k, skills);
   const patience = Math.max(1, k.patience + (own >= 50 ? 1 : 0) - (isCreature(k) && own < COUNTER_READ_BLIND ? 1 : 0));
