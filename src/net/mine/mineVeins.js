@@ -1,6 +1,7 @@
 // @ts-check
 import { gateHash } from '../gateLaw.js';
 import { minedMaterial } from '../professionLaw.js';
+import { mHyp } from './mineMath.js';
 import { mineLayout, mineOresAt, mineIsRich, MINE_RICH_ORES } from './mineLayout.js';
 
 export const MINE_RESET_MAX = 99999;
@@ -35,7 +36,7 @@ export function mineVeins(layout) {
       const roll = () => gateHash(mineId, reset, VEIN_SALT, section.i, c, k++) / 4294967296;
       const [lo, hi] = MINE_VEINS_PER_CHAMBER;
       const want = lo + Math.floor(roll() * (hi - lo + 1));
-      const free = chamber.walls.filter((w) => chamber.holes.every((h) => Math.hypot(h.at[0] - w.at[0], h.at[2] - w.at[2]) >= VEIN_HOLE_M));
+      const free = chamber.walls.filter((w) => chamber.holes.every((h) => mHyp(h.at[0] - w.at[0], h.at[2] - w.at[2]) >= VEIN_HOLE_M));
       for (let v = 0; v < want && free.length && out.length < MINE_VEINS_MAX; v++) {
         const wall = free.splice(Math.floor(roll() * free.length), 1)[0];
         const material = ores[Math.floor(roll() * ores.length)];

@@ -9,6 +9,7 @@
 import { gateHash } from '../gateLaw.js';
 import { mineSignatureOre } from './mineRegions.js';
 import { MINE_RICH_ORES, mineOresAt, mineIsRich } from './mineDepthOres.js';
+import { mSin, mCos, mAtan2, mAcos, mHyp } from './mineMath.js';
 
 export const CAVERN_REGIONS = Object.freeze([4, 6]);
 export const CAVERN_AREAS = Object.freeze([2, 4]);
@@ -118,11 +119,12 @@ const REACH = Object.freeze({ hall: 1.6, grotto: 1.1, den: 1.1 });
  * @typedef {{ from: string, to: string, pts: number[][], r: number }} Tube
  */
 
+const sq = (/** @type {number} */ v) => v * v;
 const cm = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 const cmAll = (/** @type {number[]} */ p) => p.map(cm);
 const widest = (/** @type {{ rx: number, rz: number }} */ c) => Math.max(c.rx, c.rz);
-const rim = (/** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ ux, /** @type {number} */ uz) => 1 / Math.sqrt((ux / rx) ** 2 + (uz / rz) ** 2);
-const insideEllipse = (/** @type {Area} */ c, /** @type {number} */ x, /** @type {number} */ z, s = 1) => ((x - c.x) / (c.rx * s)) ** 2 + ((z - c.z) / (c.rz * s)) ** 2 < 1;
+const rim = (/** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ ux, /** @type {number} */ uz) => 1 / Math.sqrt(sq(ux / rx) + sq(uz / rz));
+const insideEllipse = (/** @type {Area} */ c, /** @type {number} */ x, /** @type {number} */ z, s = 1) => sq((x - c.x) / (c.rx * s)) + sq((z - c.z) / (c.rz * s)) < 1;
 function angleApart(/** @type {number} */ a, /** @type {number} */ b) {
   let d = (a - b) % TAU;
   if (d < 0) d += TAU;
@@ -131,7 +133,7 @@ function angleApart(/** @type {number} */ a, /** @type {number} */ b) {
 function segmentDistance(/** @type {number} */ px, /** @type {number} */ pz, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
   const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
   const t = len2 > 0 ? Math.min(1, Math.max(0, ((px - ax) * dx + (pz - az) * dz) / len2)) : 0;
-  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+  return mHyp(px - (ax + dx * t), pz - (az + dz * t));
 }
 /**
  * @template T
@@ -159,7 +161,7 @@ function curve(/** @type {number[][]} */ ctrl) {
       + (3 * p[s][i] - p[s - 1][i] - 3 * p[s + 1][i] + p[s + 2][i]) * t3)));
   }
   const along = [0];
-  for (let q = 1; q < dense.length; q++) along.push(along[q - 1] + Math.hypot(dense[q][0] - dense[q - 1][0], dense[q][1] - dense[q - 1][1]));
+  for (let q = 1; q < dense.length; q++) along.push(along[q - 1] + mHyp(dense[q][0] - dense[q - 1][0], dense[q][1] - dense[q - 1][1]));
   const total = along[along.length - 1];
   const n = Math.max(1, Math.ceil(total / PT_STEP_M));
   const out = [], at = [];
@@ -173,7 +175,7 @@ function curve(/** @type {number[][]} */ ctrl) {
   }
   return { pts: out, at, total };
 }
-const gradeOk = (/** @type {number[][]} */ pts) => pts.every((p, i) => i === 0 || Math.abs(p[1] - pts[i - 1][1]) <= CAVERN_MAX_GRADE * Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) + 0.01);
+const gradeOk = (/** @type {number[][]} */ pts) => pts.every((p, i) => i === 0 || Math.abs(p[1] - pts[i - 1][1]) <= CAVERN_MAX_GRADE * mHyp(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) + 0.01);
 
 const RAMP_GRADE = 0.45;
 const TRENCH_LIP_M = 1.5;
@@ -200,7 +202,7 @@ function terraceOf(c, minR, doors, own, kit, roll) {
     if (doors.every((d) => angleApart(d.ang, th) > d.half + 1)) theta = th;
   }
   if (theta === null) return;
-  const ux = Math.cos(theta), uz = Math.sin(theta), R = rim(c.rx, c.rz, ux, uz), rt = TIER_R * minR;
+  const ux = mCos(theta), uz = mSin(theta), R = rim(c.rx, c.rz, ux, uz), rt = TIER_R * minR;
   /** @type {{ cx: number, cz: number, r: number, y: number }|null} */
   let up = null;
   let y = c.y;
@@ -212,20 +214,20 @@ function terraceOf(c, minR, doors, own, kit, roll) {
     const h = k === 0 ? wallH + 0.5 * rt : Math.max(wallH + 0.5, Math.min(wallH + 0.5 * rt, d + c.tiers[k - 1] - 3));
     // Far enough out that rock about 1.5 m thick stands between the ramp and the tier's wall, after both are roughened.
     const s = rt + CAVERN_RAMP_R + TIER_RAMP_GAP_M;
-    const psi = Math.atan2((up ? up.cz : c.z) - t.cz, (up ? up.cx : c.x) - t.cx);
+    const psi = mAtan2((up ? up.cz : c.z) - t.cz, (up ? up.cx : c.x) - t.cx);
     const first = roll() < 0.5 ? 1 : -1;
     const dphi = d / RAMP_GRADE / s;
     const rampOn = (/** @type {number} */ side) => {
     const line = [];
     const n1 = Math.max(2, Math.ceil(dphi * s / PT_STEP_M));
-    for (let q = 0; q <= n1; q++) { const f = q / n1, a = psi + side * dphi * f; line.push([t.cx + Math.cos(a) * s, y - d * f, t.cz + Math.sin(a) * s]); }
+    for (let q = 0; q <= n1; q++) { const f = q / n1, a = psi + side * dphi * f; line.push([t.cx + mCos(a) * s, y - d * f, t.cz + mSin(a) * s]); }
     // Level for a ramp's width before turning in, so the floor inside the turn is one height (src/world/mine/cavernField.js
     // takes the nearest leg's floor).
     const flat = (CAVERN_RAMP_R + 1.5) / s, n3 = Math.max(1, Math.ceil(flat * s / PT_STEP_M));
-    for (let q = 1; q <= n3; q++) { const a = psi + side * (dphi + flat * q / n3); line.push([t.cx + Math.cos(a) * s, t.y, t.cz + Math.sin(a) * s]); }
+    for (let q = 1; q <= n3; q++) { const a = psi + side * (dphi + flat * q / n3); line.push([t.cx + mCos(a) * s, t.y, t.cz + mSin(a) * s]); }
     const end = line[line.length - 1], a1 = psi + side * (dphi + flat);
-    const inn = [t.cx + Math.cos(a1) * rt * 0.5, t.y, t.cz + Math.sin(a1) * rt * 0.5];
-    const n2 = Math.max(1, Math.ceil(Math.hypot(inn[0] - end[0], inn[2] - end[2]) / PT_STEP_M));
+    const inn = [t.cx + mCos(a1) * rt * 0.5, t.y, t.cz + mSin(a1) * rt * 0.5];
+    const n2 = Math.max(1, Math.ceil(mHyp(inn[0] - end[0], inn[2] - end[2]) / PT_STEP_M));
     for (let q = 1; q <= n2; q++) line.push([end[0] + (inn[0] - end[0]) * q / n2, t.y, end[2] + (inn[2] - end[2]) * q / n2]);
     return line;
     };
@@ -234,13 +236,13 @@ function terraceOf(c, minR, doors, own, kit, roll) {
     kit.rooms.push({ c: [t.cx, t.y, t.cz], rx: rt, rz: rt, h, wallH });
     kit.ramps.push(line);
     const upper = up;
-    const inUpper = (/** @type {number} */ x, /** @type {number} */ z) => (upper ? Math.hypot(x - upper.cx, z - upper.cz) < upper.r - 1 : ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1);
-    trenchLips(kit.lips, line, (x, z) => inUpper(x, z) && Math.hypot(x - t.cx, z - t.cz) > rt + 0.5 && kit.tiers.every((q) => Math.hypot(x - q.cx, z - q.cz) > q.r + 0.5)
+    const inUpper = (/** @type {number} */ x, /** @type {number} */ z) => (upper ? mHyp(x - upper.cx, z - upper.cz) < upper.r - 1 : sq((x - c.x) / (c.rx - 1)) + sq((z - c.z) / (c.rz - 1)) < 1);
+    trenchLips(kit.lips, line, (x, z) => inUpper(x, z) && mHyp(x - t.cx, z - t.cz) > rt + 0.5 && kit.tiers.every((q) => mHyp(x - q.cx, z - q.cz) > q.r + 0.5)
       && kit.ramps.every((r) => r.every((p, i) => i === 0 || Math.min(p[1], r[i - 1][1]) >= y - 1 || segmentDistance(x, z, r[i - 1][0], r[i - 1][2], p[0], p[2]) >= CAVERN_RAMP_R)));
     const N = 64, keep = [];
     for (let q = 0; q < N; q++) {
-      const a = q * TAU / N, x = t.cx + Math.cos(a) * (rt + LIP_IN_M), z = t.cz + Math.sin(a) * (rt + LIP_IN_M);
-      keep.push(inUpper(x, z) && Math.hypot(x - line[0][0], z - line[0][2]) >= 4 ? [x, y, z] : null);
+      const a = q * TAU / N, x = t.cx + mCos(a) * (rt + LIP_IN_M), z = t.cz + mSin(a) * (rt + LIP_IN_M);
+      keep.push(inUpper(x, z) && mHyp(x - line[0][0], z - line[0][2]) >= 4 ? [x, y, z] : null);
     }
     for (let q = 0; q < N; q++) { const a = keep[q], b = keep[(q + 1) % N]; if (a && b) kit.lips.push({ a, b }); }
     kit.floors.push({ at: [t.cx, t.y, t.cz], r: rt, climb: false });
@@ -253,7 +255,7 @@ function terraceOf(c, minR, doors, own, kit, roll) {
 function lipRing(/** @type {any[]} */ lips, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ y, /** @type {(x: number, z: number) => boolean} */ keep) {
   const N = 64, at = [];
   for (let q = 0; q < N; q++) {
-    const a = q * TAU / N, x = cx + Math.cos(a) * (rx + LIP_IN_M), z = cz + Math.sin(a) * (rz + LIP_IN_M);
+    const a = q * TAU / N, x = cx + mCos(a) * (rx + LIP_IN_M), z = cz + mSin(a) * (rz + LIP_IN_M);
     at.push(keep(x, z) ? [x, y, z] : null);
   }
   for (let q = 0; q < N; q++) { const a = at[q], b = at[(q + 1) % N]; if (a && b) lips.push({ a, b }); }
@@ -269,7 +271,7 @@ function trenchLips(/** @type {any[]} */ lips, /** @type {number[][]} */ line, /
     let prev = null;
     for (let q = 0; q < line.length; q++) {
       const a = line[Math.max(0, q - 1)], b = line[Math.min(line.length - 1, q + 1)];
-      const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1;
+      const dx = b[0] - a[0], dz = b[2] - a[2], l = mHyp(dx, dz) || 1;
       const x = line[q][0] - sideOf * dz / l * off, z = line[q][2] + sideOf * dx / l * off;
       const deep = top - line[q][1];
       const at = deep >= TRENCH_LIP_M && deep <= CAVERN_TRENCH_M && keep(x, z) ? [x, top, z] : null;
@@ -288,9 +290,9 @@ function trenchClear(/** @type {number[][]} */ line, /** @type {Array<{ pts: num
   const top = line[0][1];
   return own.every((t) => t.pts.every((p) => line.every((q) => {
     if (top - q[1] < 0.5) return true;
-    const flat = Math.hypot(p[0] - q[0], p[2] - q[2]);
+    const flat = mHyp(p[0] - q[0], p[2] - q[2]);
     const cut = top - q[1] <= CAVERN_TRENCH_M + 1 && p[1] > q[1] - 1 && p[1] < top + t.r + 2;
-    return cut ? flat >= t.r + CAVERN_RAMP_R + 1 : Math.hypot(flat, p[1] - q[1]) >= t.r + CAVERN_RAMP_R + 1.5;
+    return cut ? flat >= t.r + CAVERN_RAMP_R + 1 : mHyp(flat, p[1] - q[1]) >= t.r + CAVERN_RAMP_R + 1.5;
   })));
 }
 
@@ -315,7 +317,7 @@ function chimneyOf(c, doors, kit, roll) {
   const span = (/** @type {readonly number[]} */ [a, b]) => a + (b - a) * roll();
   const R = c.rx, side = roll() < 0.5 ? 1 : -1, H0 = span(SHELF_FIRST_M), s = R + GROOVE_IN;
   const ds = R + SHELF_OUT, out = SHELF_R - SHELF_OUT;
-  const alpha = Math.acos((R * R + ds * ds - SHELF_R * SHELF_R) / (2 * R * ds));
+  const alpha = mAcos((R * R + ds * ds - SHELF_R * SHELF_R) / (2 * R * ds));
   const dphi = H0 / RAMP_GRADE / s, lead = 2 / s;
   const first = roll() * TAU;
   let th0 = null;
@@ -330,21 +332,21 @@ function chimneyOf(c, doors, kit, roll) {
   const thEnd = th0 - side * 0.5 * alpha, thS = thEnd - side * dphi;
   const line = [];
   const nl = Math.max(1, Math.ceil(lead * s / PT_STEP_M));
-  for (let q = 0; q < nl; q++) { const a = thS - side * lead * (1 - q / nl); line.push([c.x + Math.cos(a) * s, c.y, c.z + Math.sin(a) * s]); }
+  for (let q = 0; q < nl; q++) { const a = thS - side * lead * (1 - q / nl); line.push([c.x + mCos(a) * s, c.y, c.z + mSin(a) * s]); }
   const n1 = Math.max(2, Math.ceil(dphi * s / PT_STEP_M));
-  for (let q = 0; q <= n1; q++) { const f = q / n1, a = thS + side * dphi * f; line.push([c.x + Math.cos(a) * s, c.y + H0 * f, c.z + Math.sin(a) * s]); }
+  for (let q = 0; q <= n1; q++) { const f = q / n1, a = thS + side * dphi * f; line.push([c.x + mCos(a) * s, c.y + H0 * f, c.z + mSin(a) * s]); }
   // No lips on the groove: a lip's rail would fill its walkway, and a fall from it is no more than the lowest shelf's
   // height, a jump (CAVERN_JUMP_M).
   kit.ramps.push(line);
   let y = c.y + H0, th = th0;
   for (let k = 0; y <= c.y + c.wallH - 3; k++) {
-    kit.slabs.push({ c: [c.x + Math.cos(th) * ds, y, c.z + Math.sin(th) * ds], r: SHELF_R, t: SHELF_T });
-    const mid = [c.x + Math.cos(th) * (R - out / 2), y, c.z + Math.sin(th) * (R - out / 2)];
+    kit.slabs.push({ c: [c.x + mCos(th) * ds, y, c.z + mSin(th) * ds], r: SHELF_R, t: SHELF_T });
+    const mid = [c.x + mCos(th) * (R - out / 2), y, c.z + mSin(th) * (R - out / 2)];
     kit.floors.push({ at: mid, r: out / 2, climb: k > 0 });
     if (k > 0) kit.keepOff.push([mid[0], mid[2]]);
     const next = y + span(SHELF_STEP_M);
     if (next <= c.y + c.wallH - 3) {
-      const phi = th + side * 0.6 * alpha, ux = Math.cos(phi), uz = Math.sin(phi);
+      const phi = th + side * 0.6 * alpha, ux = mCos(phi), uz = mSin(phi);
       kit.climbs.push({ a: [c.x + ux * R, y, c.z + uz * R], b: [c.x + ux * R, next, c.z + uz * R], n: [-ux, 0, -uz] });
     }
     y = next; th -= side * alpha;
@@ -367,26 +369,26 @@ function ravineOf(c, own, kit, roll) {
   const world = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ y) => (alongX ? [c.x + u, y, c.z + v] : [c.x + v, y, c.z + u]);
   const local = (/** @type {number[]} */ p) => (alongX ? [p[0] - c.x, p[2] - c.z] : [p[2] - c.z, p[0] - c.x]);
   // the crack's far end away from the way in first, either side; then the other end
-  const inAng = c.ends[0].ang, away = -Math.sign(alongX ? Math.cos(inAng) : Math.sin(inAng)) || 1, first = roll() < 0.5 ? 1 : -1;
+  const inAng = c.ends[0].ang, away = -Math.sign(alongX ? mCos(inAng) : mSin(inAng)) || 1, first = roll() < 0.5 ? 1 : -1;
   for (let k = 0; k < 4; k++) {
     const e = k < 2 ? away : -away, sg = k & 1 ? -first : first;
     const uc = e * (L - 0.9 * rx1), vc = sg * (W - rz1 - 0.5);
     // the ramp: round the crack's far tip, GROOVE_IN outside it, from the walkway side (t < 0) to the wall side
-    const gx = rx1 + GROOVE_IN, gz = rz1 + GROOVE_IN, at = (/** @type {number} */ t) => [uc + e * gx * Math.cos(t), vc + sg * gz * Math.sin(t)];
+    const gx = rx1 + GROOVE_IN, gz = rz1 + GROOVE_IN, at = (/** @type {number} */ t) => [uc + e * gx * mCos(t), vc + sg * gz * mSin(t)];
     const need = d / RAMP_GRADE, t0 = -0.4 * Math.PI;
     const line = [];
     let len = 0, prev = at(t0);
     line.push(world(prev[0], prev[1], c.y));
     for (let t = t0 + 0.01; t <= 0.5 * Math.PI && len < need + CAVERN_RAMP_R + 1.5; t += 0.01) {
-      const p = at(t), step = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      const p = at(t), step = mHyp(p[0] - prev[0], p[1] - prev[1]);
       if (step < PT_STEP_M && t + 0.01 <= 0.5 * Math.PI) continue;
       len += step; prev = p;
       line.push(world(p[0], p[1], c.y - d * Math.min(1, len / need)));
     }
     if (len < need + CAVERN_RAMP_R + 1.5) continue;
     const [su, sv] = local(line[0]);
-    if ((su / (L - 2)) ** 2 + (sv / (W - 2)) ** 2 > 1) continue;
-    const inCrack = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ m) => ((u - uc) / (rx1 + m)) ** 2 + ((v - vc) / (rz1 + m)) ** 2 < 1;
+    if (sq(su / (L - 2)) + sq(sv / (W - 2)) > 1) continue;
+    const inCrack = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ m) => sq((u - uc) / (rx1 + m)) + sq((v - vc) / (rz1 + m)) < 1;
     const clash = own.some((t) => t.pts.some((p) => {
       const [u, v] = local(p);
       if (Math.abs(p[1] - c.y) < 6 && inCrack(u, v, t.r + 1)) return true;
@@ -398,11 +400,11 @@ function ravineOf(c, own, kit, roll) {
     kit.rooms.push({ c: cc, rx: crx, rz: crz, h: d + 5, wallH: d + 3 });
     kit.ramps.push(line);
     kit.floors.push({ at: cc, r: rx1, climb: false });
-    trenchLips(kit.lips, line, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1 && ((x - cc[0]) / (crx + 0.5)) ** 2 + ((z - cc[2]) / (crz + 0.5)) ** 2 > 1
+    trenchLips(kit.lips, line, (x, z) => sq((x - c.x) / (c.rx - 1)) + sq((z - c.z) / (c.rz - 1)) < 1 && sq((x - cc[0]) / (crx + 0.5)) + sq((z - cc[2]) / (crz + 0.5)) > 1
       && line.every((p, i) => i === 0 || Math.min(p[1], line[i - 1][1]) >= c.y - 1 || segmentDistance(x, z, line[i - 1][0], line[i - 1][2], p[0], p[2]) >= CAVERN_RAMP_R));
     kit.tiers.push({ cx: cc[0], cz: cc[2], rx: crx, rz: crz, r: Math.min(crx, crz), y: cc[1] });
-    lipRing(kit.lips, cc[0], cc[2], crx, crz, c.y, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1
-      && line.every((q) => Math.hypot(q[0] - x, q[2] - z) >= 3.5));
+    lipRing(kit.lips, cc[0], cc[2], crx, crz, c.y, (x, z) => sq((x - c.x) / (c.rx - 1)) + sq((z - c.z) / (c.rz - 1)) < 1
+      && line.every((q) => mHyp(q[0] - x, q[2] - z) >= 3.5));
     return;
   }
 }
@@ -424,10 +426,10 @@ function sinkholeOf(c, own, kit, roll) {
   const psi0 = roll() * TAU;
   let psi = psi0;
   for (let q = 0; q < 24; q++) {
-    const a = psi0 + q * TAU / 24, x = c.x - Math.cos(a) * rl, z = c.z - Math.sin(a) * rl;
-    if (own.every((t) => t.pts.every((p) => Math.abs(p[1] - yl) > 4 || Math.hypot(p[0] - x, p[2] - z) >= t.r + FACE_CLEAR_M))) { psi = a; break; }
+    const a = psi0 + q * TAU / 24, x = c.x - mCos(a) * rl, z = c.z - mSin(a) * rl;
+    if (own.every((t) => t.pts.every((p) => Math.abs(p[1] - yl) > 4 || mHyp(p[0] - x, p[2] - z) >= t.r + FACE_CLEAR_M))) { psi = a; break; }
   }
-  const ux = Math.cos(psi), uz = Math.sin(psi);
+  const ux = mCos(psi), uz = mSin(psi);
   const sx = c.x - ux * (rl - rs), sz = c.z - uz * (rl - rs);
   kit.rooms.push({ c: [c.x, yl, c.z], rx: rl, rz: rl, h: SINK_BELOW_H, wallH: SINK_BELOW_H - 1 });
   kit.shafts.push({ a: [sx, yl, sz], b: [sx, c.y, sz], r: rs });
@@ -437,18 +439,18 @@ function sinkholeOf(c, own, kit, roll) {
   const rests = Math.ceil(D / (CAVERN_REST_M - 1));
   for (let k = 1; k < rests; k++) {
     const a = psi + Math.PI + (k & 1 ? 1 : -1) * (REST_R + 0.6) / rs;
-    kit.slabs.push({ c: [sx + Math.cos(a) * (rs - REST_IN_M), yl + D * k / rests, sz + Math.sin(a) * (rs - REST_IN_M)], r: REST_R, t: REST_T });
+    kit.slabs.push({ c: [sx + mCos(a) * (rs - REST_IN_M), yl + D * k / rests, sz + mSin(a) * (rs - REST_IN_M)], r: REST_R, t: REST_T });
   }
-  lipRing(kit.lips, sx, sz, rs, rs, c.y, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1);
+  lipRing(kit.lips, sx, sz, rs, rs, c.y, (x, z) => sq((x - c.x) / (c.rx - 1)) + sq((z - c.z) / (c.rz - 1)) < 1);
   const s = rl + CAVERN_RAMP_R + TIER_RAMP_GAP_M, dphi = D / RAMP_GRADE / s, flat = (CAVERN_RAMP_R + 1.5) / s;
   const helix = (/** @type {number} */ th, /** @type {number} */ side) => {
     const line = [];
     const n1 = Math.max(2, Math.ceil(dphi * s / PT_STEP_M));
-    for (let q = 0; q <= n1; q++) { const f = q / n1, a = th + side * dphi * f; line.push([c.x + Math.cos(a) * s, c.y - D * f, c.z + Math.sin(a) * s]); }
+    for (let q = 0; q <= n1; q++) { const f = q / n1, a = th + side * dphi * f; line.push([c.x + mCos(a) * s, c.y - D * f, c.z + mSin(a) * s]); }
     const n3 = Math.max(1, Math.ceil(flat * s / PT_STEP_M));
-    for (let q = 1; q <= n3; q++) { const a = th + side * (dphi + flat * q / n3); line.push([c.x + Math.cos(a) * s, yl, c.z + Math.sin(a) * s]); }
-    const a1 = th + side * (dphi + flat), end = line[line.length - 1], inn = [c.x + Math.cos(a1) * rl * 0.5, yl, c.z + Math.sin(a1) * rl * 0.5];
-    const n2 = Math.max(1, Math.ceil(Math.hypot(inn[0] - end[0], inn[2] - end[2]) / PT_STEP_M));
+    for (let q = 1; q <= n3; q++) { const a = th + side * (dphi + flat * q / n3); line.push([c.x + mCos(a) * s, yl, c.z + mSin(a) * s]); }
+    const a1 = th + side * (dphi + flat), end = line[line.length - 1], inn = [c.x + mCos(a1) * rl * 0.5, yl, c.z + mSin(a1) * rl * 0.5];
+    const n2 = Math.max(1, Math.ceil(mHyp(inn[0] - end[0], inn[2] - end[2]) / PT_STEP_M));
     for (let q = 1; q <= n2; q++) line.push([end[0] + (inn[0] - end[0]) * q / n2, yl, end[2] + (inn[2] - end[2]) * q / n2]);
     return line;
   };
@@ -456,13 +458,13 @@ function sinkholeOf(c, own, kit, roll) {
   /** @type {number[][]|null} */
   let line = null;
   // and comes into the lower room away from the climb face
-  const face = (/** @type {number[][]} */ l) => l.every((p) => Math.abs(p[1] - yl) > 4 || Math.hypot(p[0] - (c.x - ux * rl), p[2] - (c.z - uz * rl)) >= CAVERN_RAMP_R + FACE_CLEAR_M);
+  const face = (/** @type {number[][]} */ l) => l.every((p) => Math.abs(p[1] - yl) > 4 || mHyp(p[0] - (c.x - ux * rl), p[2] - (c.z - uz * rl)) >= CAVERN_RAMP_R + FACE_CLEAR_M);
   for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (trenchClear(l, own) && face(l)) line = l; }
   for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (face(l)) line = l; }
   if (!line) line = helix(first, side0);
   kit.ramps.push(line);
   const done = /** @type {number[][]} */ (line);
-  trenchLips(kit.lips, done, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1 && Math.hypot(x - sx, z - sz) > rs + 1
+  trenchLips(kit.lips, done, (x, z) => sq((x - c.x) / (c.rx - 1)) + sq((z - c.z) / (c.rz - 1)) < 1 && mHyp(x - sx, z - sz) > rs + 1
     && done.every((p, i) => i === 0 || Math.min(p[1], done[i - 1][1]) >= c.y - 1 || segmentDistance(x, z, done[i - 1][0], done[i - 1][2], p[0], p[2]) >= CAVERN_RAMP_R));
 }
 
@@ -483,7 +485,7 @@ export function cavernLayout(mineId, reset) {
 
   /** A tunnel floor from door `a` (in `from`) to door `b` (in `to`): level inside each end, climbing or not between. */
   const tubeFloor = (/** @type {Area|null} */ from, /** @type {Area} */ to, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ hump) => {
-    const dx = b[0] - a[0], dz = b[2] - a[2], chord = Math.hypot(dx, dz) || 1;
+    const dx = b[0] - a[0], dz = b[2] - a[2], chord = mHyp(dx, dz) || 1;
     const nx = -dz / chord, nz = dx / chord, m = Math.max(1, Math.floor(chord / 12));
     const ctrl = [[a[0], a[2]]];
     const offs = [];
@@ -499,7 +501,7 @@ export function cavernLayout(mineId, reset) {
     if (sB <= sA) { sA = 0; sB = c.total; }
     const yAt = (/** @type {number} */ s, /** @type {number} */ bump) => {
       const f = Math.min(1, Math.max(0, (s - sA) / (sB - sA)));
-      return a[1] + (b[1] - a[1]) * f + bump * Math.sin(Math.PI * f);
+      return a[1] + (b[1] - a[1]) * f + bump * mSin(Math.PI * f);
     };
     for (const bump of [hump, 0]) {
       const pts = c.pts.map((p, i) => [p[0], yAt(c.at[i], bump), p[1]]);
@@ -514,7 +516,7 @@ export function cavernLayout(mineId, reset) {
   const clearOfAreas = (/** @type {number[][]} */ pts, /** @type {number} */ r, /** @type {Set<string>} */ skip) => {
     for (const X of [MOUTH, ...areas]) {
       if (skip.has(X.id)) continue;
-      for (const p of pts) if (Math.hypot(p[0] - X.x, p[2] - X.z) < X.reach + r + CAVERN_CLEAR_M && p[1] > X.lo - r - CAVERN_CLEAR_M - 1 && p[1] < X.y + X.h + CAVERN_CLEAR_M) return false;
+      for (const p of pts) if (mHyp(p[0] - X.x, p[2] - X.z) < X.reach + r + CAVERN_CLEAR_M && p[1] > X.lo - r - CAVERN_CLEAR_M - 1 && p[1] < X.y + X.h + CAVERN_CLEAR_M) return false;
     }
     return true;
   };
@@ -522,13 +524,13 @@ export function cavernLayout(mineId, reset) {
     for (const t of tubes) {
       if (ends.includes(t.from) || ends.includes(t.to)) continue;
       const need = r + t.r + CAVERN_CLEAR_M;
-      for (const p of pts) for (const q of t.pts) if (Math.abs(p[0] - q[0]) < need && Math.abs(p[2] - q[2]) < need && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < need) return false;
+      for (const p of pts) for (const q of t.pts) if (Math.abs(p[0] - q[0]) < need && Math.abs(p[2] - q[2]) < need && mHyp(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < need) return false;
     }
     return true;
   };
   const areaFits = (/** @type {Area} */ n) => {
-    for (const X of [MOUTH, ...areas]) if (Math.hypot(n.x - X.x, n.z - X.z) < n.reach + X.reach + CAVERN_CLEAR_M && !verticalApart(n, X)) return false;
-    for (const t of tubes) for (const p of t.pts) if (Math.hypot(p[0] - n.x, p[2] - n.z) < n.reach + t.r + CAVERN_CLEAR_M && p[1] > n.lo - t.r - CAVERN_CLEAR_M - 1 && p[1] < n.y + n.h + CAVERN_CLEAR_M) return false;
+    for (const X of [MOUTH, ...areas]) if (mHyp(n.x - X.x, n.z - X.z) < n.reach + X.reach + CAVERN_CLEAR_M && !verticalApart(n, X)) return false;
+    for (const t of tubes) for (const p of t.pts) if (mHyp(p[0] - n.x, p[2] - n.z) < n.reach + t.r + CAVERN_CLEAR_M && p[1] > n.lo - t.r - CAVERN_CLEAR_M - 1 && p[1] < n.y + n.h + CAVERN_CLEAR_M) return false;
     return true;
   };
 
@@ -548,7 +550,7 @@ export function cavernLayout(mineId, reset) {
     for (let a = 0; a < 64 && !pick; a++) {
       const hd = a < 24 ? heading + (roll() * 2 - 1) * turn : roll() * TAU;
       if (a < 16 && avoid.some((e) => angleApart(e, hd) < Math.PI / 3)) continue;
-      const ux = Math.cos(hd), uz = Math.sin(hd);
+      const ux = mCos(hd), uz = mSin(hd);
       // BUNNYFALL (2026-12-03, cavern shapes): a ravine lies along the way in, so its way in comes in at one end
       if (shape.shape === 'ravine') {
         const long = Math.max(shape.rx, shape.rz), wide = Math.min(shape.rx, shape.rz), alongX = Math.abs(ux) >= Math.abs(uz);
@@ -655,8 +657,8 @@ export function cavernLayout(mineId, reset) {
 
   const rich = mineIsRich(mineId, reset), signature = mineSignatureOre(mineId);
   const richOre = MINE_RICH_ORES[gateHash(mineId, reset, 10) % MINE_RICH_ORES.length];
-  const at = (/** @type {Area} */ c, /** @type {number} */ ang, /** @type {number} */ f, /** @type {number} */ y) => [c.x + Math.cos(ang) * c.rx * f, y, c.z + Math.sin(ang) * c.rz * f];
-  const halfOf = (/** @type {Area} */ c, /** @type {number} */ ang, /** @type {number} */ r) => Math.atan2(r + 2, rim(c.rx, c.rz, Math.cos(ang), Math.sin(ang)));
+  const at = (/** @type {Area} */ c, /** @type {number} */ ang, /** @type {number} */ f, /** @type {number} */ y) => [c.x + mCos(ang) * c.rx * f, y, c.z + mSin(ang) * c.rz * f];
+  const halfOf = (/** @type {Area} */ c, /** @type {number} */ ang, /** @type {number} */ r) => mAtan2(r + 2, rim(c.rx, c.rz, mCos(ang), mSin(ang)));
 
   /**
    * @param {Area} c
@@ -670,21 +672,21 @@ export function cavernLayout(mineId, reset) {
       const pts = t.from === c.id ? t.pts : [...t.pts].reverse();
       const q = pts.findIndex((p) => !insideEllipse(c, p[0], p[2]));
       if (q < 0) continue;
-      const ang = Math.atan2(pts[q][2] - c.z, pts[q][0] - c.x);
-      doors.push({ ang, half: Math.atan2(t.r + 3.5, rim(c.rx, c.rz, Math.cos(ang), Math.sin(ang))) });
+      const ang = mAtan2(pts[q][2] - c.z, pts[q][0] - c.x);
+      doors.push({ ang, half: mAtan2(t.r + 3.5, rim(c.rx, c.rz, mCos(ang), mSin(ang))) });
       // BUNNYFALL (2026-12-03, cavern shapes): a long hall's tunnel may graze its rim on the way to its door; the wall
       // there is cut too (a slot would face the tunnel, not rock).
       for (const p of pts) {
-        if (Math.abs(p[1] - c.y) > t.r + WALL_Y + 2 || Math.hypot(p[0] - pts[q][0], p[2] - pts[q][2]) < t.r + 4) continue;
+        if (Math.abs(p[1] - c.y) > t.r + WALL_Y + 2 || mHyp(p[0] - pts[q][0], p[2] - pts[q][2]) < t.r + 4) continue;
         let near = Infinity, nearAng = 0;
         for (let s = 0; s < 72; s++) {
-          const u = s * TAU / 72, d = Math.hypot(c.x + c.rx * Math.cos(u) - p[0], c.z + c.rz * Math.sin(u) - p[2]);
-          if (d < near) { near = d; nearAng = Math.atan2(c.rz * Math.sin(u), c.rx * Math.cos(u)); }
+          const u = s * TAU / 72, d = mHyp(c.x + c.rx * mCos(u) - p[0], c.z + c.rz * mSin(u) - p[2]);
+          if (d < near) { near = d; nearAng = mAtan2(c.rz * mSin(u), c.rx * mCos(u)); }
         }
-        if (near < t.r + 2.5 && !insideEllipse(c, p[0], p[2])) doors.push({ ang: nearAng, half: Math.atan2(t.r + 3.5, rim(c.rx, c.rz, Math.cos(nearAng), Math.sin(nearAng))) });
+        if (near < t.r + 2.5 && !insideEllipse(c, p[0], p[2])) doors.push({ ang: nearAng, half: mAtan2(t.r + 3.5, rim(c.rx, c.rz, mCos(nearAng), mSin(nearAng))) });
       }
     }
-    const paths = c.ends.map((e) => { const ri = DOOR_IN * rim(c.rx, c.rz, Math.cos(e.ang), Math.sin(e.ang)); return [c.x + Math.cos(e.ang) * ri, c.z + Math.sin(e.ang) * ri]; });
+    const paths = c.ends.map((e) => { const ri = DOOR_IN * rim(c.rx, c.rz, mCos(e.ang), mSin(e.ang)); return [c.x + mCos(e.ang) * ri, c.z + mSin(e.ang) * ri]; });
     const minR = Math.min(c.rx, c.rz);
     /** @type {CavernLobe[]} */
     const lobes = [];
@@ -722,9 +724,9 @@ export function cavernLayout(mineId, reset) {
     if (shape === 'sinkhole') sinkholeOf(c, own, kit, roll);
     // A lip stands on rock: none whose rail (LIP_IN_M either side of its line) would hang over a lower room open up to it
     // past the rim it rings, a trench ramp's lower legs (inside a ramp's turn) or a shaft.
-    const onRock = (/** @type {number[]} */ p) => rooms.every((r) => r.c[1] >= p[1] - 0.5 || r.c[1] + r.h < p[1] - 1 || ((p[0] - r.c[0]) / (r.rx + LIP_IN_M - 0.05)) ** 2 + ((p[2] - r.c[2]) / (r.rz + LIP_IN_M - 0.05)) ** 2 >= 1)
+    const onRock = (/** @type {number[]} */ p) => rooms.every((r) => r.c[1] >= p[1] - 0.5 || r.c[1] + r.h < p[1] - 1 || sq((p[0] - r.c[0]) / (r.rx + LIP_IN_M - 0.05)) + sq((p[2] - r.c[2]) / (r.rz + LIP_IN_M - 0.05)) >= 1)
       && ramps.every((r) => r[0][1] <= r[r.length - 1][1] || r.every((q, i) => i === 0 || Math.min(q[1], r[i - 1][1]) >= p[1] - 1 || segmentDistance(p[0], p[2], r[i - 1][0], r[i - 1][2], q[0], q[2]) >= TRENCH_LIP_OFF_M - 0.05))
-      && shafts.every((q) => Math.hypot(p[0] - q.a[0], p[2] - q.a[2]) >= q.r + LIP_IN_M - 0.05);
+      && shafts.every((q) => mHyp(p[0] - q.a[0], p[2] - q.a[2]) >= q.r + LIP_IN_M - 0.05);
     for (let q = lips.length - 1; q >= 0; q--) {
       const { a, b } = lips[q];
       if (![a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b].every(onRock)) lips.splice(q, 1);
@@ -741,7 +743,7 @@ export function cavernLayout(mineId, reset) {
         const side = roll() < 0.5 ? 1 : -1;
         const sigma = 1 + (CAVERN_RAMP_R + 1.5) / minR;
         const phi = ledge ? Math.max(0.5, ledge / (PLAN_GRADE * sigma * minR)) + rho / minR : 0;
-        const half = Math.atan2(1.15 * rho + 2, minR);
+        const half = mAtan2(1.15 * rho + 2, minR);
         let theta = null;
         for (let tries = 0; tries < 12 && theta === null; tries++) {
           const th = roll() * TAU;
@@ -752,21 +754,21 @@ export function cavernLayout(mineId, reset) {
         if (theta === null) continue;
         const lo = Math.min(theta, theta + side * phi) - half, hi = Math.max(theta, theta + side * phi) + half;
         cuts.push({ ang: (lo + hi) / 2, half: (hi - lo) / 2 });
-        const rimAt = rim(c.rx, c.rz, Math.cos(theta), Math.sin(theta));
-        const lc = [c.x + Math.cos(theta) * (rimAt + 0.2 * rho), c.y + ledge, c.z + Math.sin(theta) * (rimAt + 0.2 * rho)];
+        const rimAt = rim(c.rx, c.rz, mCos(theta), mSin(theta));
+        const lc = [c.x + mCos(theta) * (rimAt + 0.2 * rho), c.y + ledge, c.z + mSin(theta) * (rimAt + 0.2 * rho)];
         /** @type {number[][]|null} */
         let ramp = null;
         if (ledge) {
           const a0 = theta + side * phi;
           const line = [at(c, a0, 0.8, c.y)];
           const out = at(c, a0, sigma, c.y);
-          const n0 = Math.max(1, Math.ceil(Math.hypot(out[0] - line[0][0], out[2] - line[0][2]) / PT_STEP_M));
+          const n0 = Math.max(1, Math.ceil(mHyp(out[0] - line[0][0], out[2] - line[0][2]) / PT_STEP_M));
           for (let q = 1; q <= n0; q++) line.push([line[0][0] + (out[0] - line[0][0]) * q / n0, c.y, line[0][2] + (out[2] - line[0][2]) * q / n0]);
           const arcLen = Math.abs(phi) * sigma * (c.rx + c.rz) / 2;
           const n1 = Math.max(2, Math.ceil(1.4 * arcLen / PT_STEP_M));
           for (let q = 1; q <= n1; q++) { const f = q / n1; line.push(at(c, a0 + (theta - a0) * f, sigma, c.y + ledge * f)); }
           const end = line[line.length - 1];
-          const n2 = Math.max(1, Math.ceil(Math.hypot(lc[0] - end[0], lc[2] - end[2]) / PT_STEP_M));
+          const n2 = Math.max(1, Math.ceil(mHyp(lc[0] - end[0], lc[2] - end[2]) / PT_STEP_M));
           for (let q = 1; q <= n2; q++) line.push([end[0] + (lc[0] - end[0]) * q / n2, lc[1], end[2] + (lc[2] - end[2]) * q / n2]);
           ramp = gradeOk(line) ? line.map(cmAll) : null;
           if (ramp) rampFeet.push([line[0][0], line[0][2], out[0], out[2]]);
@@ -780,19 +782,19 @@ export function cavernLayout(mineId, reset) {
       }
     }
     // The main floor: clear of the tiers' edges and of a ramp's trench where it leaves the floor.
-    const dropGap = (/** @type {{ cx: number, cz: number, rx: number, rz: number }} */ t, /** @type {number} */ x, /** @type {number} */ z) => (Math.hypot((x - t.cx) / t.rx, (z - t.cz) / t.rz) - 1) * Math.min(t.rx, t.rz) - EDGE_M;
+    const dropGap = (/** @type {{ cx: number, cz: number, rx: number, rz: number }} */ t, /** @type {number} */ x, /** @type {number} */ z) => (mHyp((x - t.cx) / t.rx, (z - t.cz) / t.rz) - 1) * Math.min(t.rx, t.rz) - EDGE_M;
     // where a ramp is cut as a trench (listed from its high end, src/world/mine/cavernField.js)
     const trenches = ramps.filter((r) => r[0][1] > r[r.length - 1][1]).flatMap((r) => r.filter((q) => r[0][1] - q[1] <= CAVERN_TRENCH_M + 1));
     // off the lips' rails (src/world/mine/cavernField.js), with room to stand beside them
     const offLips = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lips.every((l) => Math.abs(l.a[1] - y) > 1.5 || segmentDistance(x, z, l.a[0], l.a[2], l.b[0], l.b[2]) >= LIP_CLEAR_M);
     const onMain = (/** @type {number} */ x, /** @type {number} */ z) => tiers.every((t) => dropGap(t, x, z) >= 0) && offLips(x, c.y, z)
-      && trenches.every((q) => Math.hypot(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5)
-      && ramps.every((r) => r.every((q) => Math.abs(q[1] - c.y) > 2.6 || Math.hypot(q[0] - x, q[2] - z) >= 3));
+      && trenches.every((q) => mHyp(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5)
+      && ramps.every((r) => r.every((q) => Math.abs(q[1] - c.y) > 2.6 || mHyp(q[0] - x, q[2] - z) >= 3));
     const open = [];
     for (let s = 0; s < 72; s++) {
-      const t = s * TAU / 72, world = Math.atan2(c.rz * Math.sin(t), c.rx * Math.cos(t));
-      const x = c.x + c.rx * Math.cos(t), z = c.z + c.rz * Math.sin(t);
-      if (cuts.every((q) => angleApart(world, q.ang) > q.half) && onMain(x, z) && keepOff.every(([kx, kz]) => Math.hypot(kx - x, kz - z) >= VEIN_CLEAR_M + 1)) open.push(t);
+      const t = s * TAU / 72, world = mAtan2(c.rz * mSin(t), c.rx * mCos(t));
+      const x = c.x + c.rx * mCos(t), z = c.z + c.rz * mSin(t);
+      if (cuts.every((q) => angleApart(world, q.ang) > q.half) && onMain(x, z) && keepOff.every(([kx, kz]) => mHyp(kx - x, kz - z) >= VEIN_CLEAR_M + 1)) open.push(t);
     }
     const angles = open.length >= CAVERN_WALLS[0] ? open : Array.from({ length: 72 }, (_, s) => s * TAU / 72);
     const nWalls = Math.max(CAVERN_WALLS[0], Math.min(count(CAVERN_WALLS), Math.floor(angles.length / 3)));
@@ -800,25 +802,25 @@ export function cavernLayout(mineId, reset) {
     const walls = [];
     for (let w = 0; w < nWalls; w++) {
       const t = angles[Math.floor(from + w * angles.length / nWalls) % angles.length];
-      const ox = Math.cos(t) / c.rx, oz = Math.sin(t) / c.rz, len = Math.hypot(ox, oz);
-      walls.push({ k: w, at: cmAll([c.x + c.rx * Math.cos(t), c.y + WALL_Y, c.z + c.rz * Math.sin(t)]), n: [cm(-ox / len), 0, cm(-oz / len)], weak: roll() < WEAK_SHARE });
+      const ox = mCos(t) / c.rx, oz = mSin(t) / c.rz, len = mHyp(ox, oz);
+      walls.push({ k: w, at: cmAll([c.x + c.rx * mCos(t), c.y + WALL_Y, c.z + c.rz * mSin(t)]), n: [cm(-ox / len), 0, cm(-oz / len)], weak: roll() < WEAK_SHARE });
     }
     // On a shelf: a slab's top at y holds (x, z).
-    const onSlab = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => slabs.some((sl) => Math.abs(sl.c[1] - y) < 0.05 && Math.hypot(x - sl.c[0], z - sl.c[2]) <= sl.r - 0.8);
+    const onSlab = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => slabs.some((sl) => Math.abs(sl.c[1] - y) < 0.05 && mHyp(x - sl.c[0], z - sl.c[2]) <= sl.r - 0.8);
     // Inside a room whose floor is at y, clear of its wall.
     const inRoom = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => rooms.some((r) => Math.abs(r.c[1] - y) < 0.05
-      && (r.wallH > 0 ? ((x - r.c[0]) / (r.rx - 1.5)) ** 2 + ((z - r.c[2]) / (r.rz - 1.5)) ** 2 : ((x - r.c[0]) / (0.7 * r.rx)) ** 2 + ((z - r.c[2]) / (0.7 * r.rz)) ** 2) <= 1);
+      && (r.wallH > 0 ? sq((x - r.c[0]) / (r.rx - 1.5)) + sq((z - r.c[2]) / (r.rz - 1.5)) : sq((x - r.c[0]) / (0.7 * r.rx)) + sq((z - r.c[2]) / (0.7 * r.rz))) <= 1);
     // Rock under (x, y, z): no room, tier or ramp of this chamber opens below y within reach of it.
     const solidUnder = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => rooms.every((r) => r.c[1] >= y - 0.3
-      || ((x - r.c[0]) / (r.rx + SOLID_M)) ** 2 + ((z - r.c[2]) / (r.rz + SOLID_M)) ** 2 > 1)
+      || sq((x - r.c[0]) / (r.rx + SOLID_M)) + sq((z - r.c[2]) / (r.rz + SOLID_M)) > 1)
       && ramps.every((r) => r.every((q, k) => k === 0 || Math.min(q[1], r[k - 1][1]) >= y - 0.3 || Math.max(q[1], r[k - 1][1]) < y - 8
         || segmentDistance(x, z, r[k - 1][0], r[k - 1][2], q[0], q[2]) > CAVERN_RAMP_R + SOLID_M));
-    const clearSpot = (/** @type {number} */ x, /** @type {number} */ z) => walls.every((w) => Math.hypot(w.at[0] - x, w.at[2] - z) >= HOLE_WALL_M)
+    const clearSpot = (/** @type {number} */ x, /** @type {number} */ z) => walls.every((w) => mHyp(w.at[0] - x, w.at[2] - z) >= HOLE_WALL_M)
       && rampFeet.every(([ax, az, bx, bz]) => segmentDistance(x, z, ax, az, bx, bz) >= 2 + CAVERN_RAMP_R)
       && onMain(x, z) && solidUnder(x, c.y, z);
     const spots = [];
     for (let s = 0; s < 24; s++) for (const f of [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75]) {
-      const t = s * TAU / 24, x = c.x + f * c.rx * Math.cos(t), z = c.z + f * c.rz * Math.sin(t);
+      const t = s * TAU / 24, x = c.x + f * c.rx * mCos(t), z = c.z + f * c.rz * mSin(t);
       if (clearSpot(x, z)) spots.push([x, z]);
     }
     const want = c.kind === 'den' ? 0 : count(CAVERN_HOLES);
@@ -829,7 +831,7 @@ export function cavernLayout(mineId, reset) {
       for (let s = 0; s < spots.length && holes.length < want; s++) {
         const [x, z] = spots[(start + s) % spots.length];
         if (offPath && !paths.every(([px, pz]) => segmentDistance(x, z, c.x, c.z, px, pz) >= 2)) continue;
-        if (!holes.every((h) => Math.hypot(h.at[0] - x, h.at[2] - z) >= apart)) continue;
+        if (!holes.every((h) => mHyp(h.at[0] - x, h.at[2] - z) >= apart)) continue;
         holes.push({ k: holes.length, at: cmAll([x, c.y, z]), ore: '', rich: 0, f: 0 });
       }
     }
@@ -841,11 +843,11 @@ export function cavernLayout(mineId, reset) {
       const fl = floors[f], first = Math.floor(roll() * 16);
       for (let s = 0; s < 64; s++) {
         const t = ((first + s) % 16) * TAU / 16, rr = [0.2, 0.35, 0.5, 0.6][s >> 4] * fl.r;
-        const x = fl.at[0] + Math.cos(t) * rr, z = fl.at[2] + Math.sin(t) * rr;
+        const x = fl.at[0] + mCos(t) * rr, z = fl.at[2] + mSin(t) * rr;
         if (!(onSlab(x, fl.at[1], z) || (inRoom(x, fl.at[1], z) && solidUnder(x, fl.at[1], z))) || !offLips(x, fl.at[1], z)) continue;
-        if (!ramps.every((r) => r.every((q) => Math.abs(q[1] - fl.at[1]) > 2.6 || Math.hypot(q[0] - x, q[2] - z) >= 3))) continue;
-        if (!holes.every((h) => Math.hypot(h.at[0] - x, h.at[2] - z) >= 3)) continue;
-        if (!walls.every((w) => Math.hypot(w.at[0] - x, w.at[2] - z) >= VEIN_CLEAR_M)) continue;
+        if (!ramps.every((r) => r.every((q) => Math.abs(q[1] - fl.at[1]) > 2.6 || mHyp(q[0] - x, q[2] - z) >= 3))) continue;
+        if (!holes.every((h) => mHyp(h.at[0] - x, h.at[2] - z) >= 3)) continue;
+        if (!walls.every((w) => mHyp(w.at[0] - x, w.at[2] - z) >= VEIN_CLEAR_M)) continue;
         holes.push({ k: holes.length, at: cmAll([x, fl.at[1], z]), ore: '', rich: 0, f });
         break;
       }
@@ -863,16 +865,16 @@ export function cavernLayout(mineId, reset) {
     if (c.kind === 'hall') {
       const first = Math.floor(roll() * 24);
       for (const f of [0.2, 0.3, 0.4, 0.45]) for (let s = 0; s < 24 && !landing; s++) {
-        const t = ((first + s) % 24) * TAU / 24, x = c.x + f * c.rx * Math.cos(t), z = c.z + f * c.rz * Math.sin(t);
-        if (!clearSpot(x, z) || !holes.every((h) => Math.hypot(h.at[0] - x, h.at[2] - z) >= 2.1)) continue;
+        const t = ((first + s) % 24) * TAU / 24, x = c.x + f * c.rx * mCos(t), z = c.z + f * c.rz * mSin(t);
+        if (!clearSpot(x, z) || !holes.every((h) => mHyp(h.at[0] - x, h.at[2] - z) >= 2.1)) continue;
         landing = cmAll([x, c.y, z]);
       }
       // No clear spot (a narrow chimney's floor): the spot standing farthest from the holes and wall slots.
       if (!landing) {
         let best = -1;
         for (const f of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) for (let s = 0; s < 24; s++) {
-          const t = s * TAU / 24, x = c.x + f * c.rx * Math.cos(t), z = c.z + f * c.rz * Math.sin(t);
-          const gap = Math.min(...holes.map((h) => Math.hypot(h.at[0] - x, h.at[2] - z)), ...walls.map((w) => Math.hypot(w.at[0] - x, w.at[2] - z)));
+          const t = s * TAU / 24, x = c.x + f * c.rx * mCos(t), z = c.z + f * c.rz * mSin(t);
+          const gap = Math.min(...holes.map((h) => mHyp(h.at[0] - x, h.at[2] - z)), ...walls.map((w) => mHyp(w.at[0] - x, w.at[2] - z)));
           if (gap > best && onMain(x, z)) { best = gap; landing = cmAll([x, c.y, z]); }
         }
         if (!landing) landing = cmAll([c.x, c.y, c.z]);
@@ -885,14 +887,14 @@ export function cavernLayout(mineId, reset) {
     let spawnR = minR;
     if (!plain) {
       const [x, , z] = spawn;
-      spawnR = (1 - Math.hypot((x - c.x) / c.rx, (z - c.z) / c.rz)) * minR - 1;
+      spawnR = (1 - mHyp((x - c.x) / c.rx, (z - c.z) / c.rz)) * minR - 1;
       for (const t of tiers) spawnR = Math.min(spawnR, dropGap(t, x, z));
-      for (const r of ramps) for (const q of r) if (Math.abs(q[1] - c.y) <= 2.6) spawnR = Math.min(spawnR, Math.hypot(q[0] - x, q[2] - z) - 3);
+      for (const r of ramps) for (const q of r) if (Math.abs(q[1] - c.y) <= 2.6) spawnR = Math.min(spawnR, mHyp(q[0] - x, q[2] - z) - 3);
       spawnR = Math.min(minR, Math.max(2, spawnR));
     }
     let lamp = [c.x + 1.2, c.y, c.z];
     if (!plain) {
-      const spot = spots.find(([x, z]) => Math.hypot(x - spawn[0], z - spawn[2]) >= 2.5 && holes.every((h) => Math.hypot(h.at[0] - x, h.at[2] - z) >= 2.5));
+      const spot = spots.find(([x, z]) => mHyp(x - spawn[0], z - spawn[2]) >= 2.5 && holes.every((h) => mHyp(h.at[0] - x, h.at[2] - z) >= 2.5));
       lamp = spot ? [spot[0], c.y, spot[1]] : [spawn[0] + 1.2, c.y, spawn[2]];
     }
     // Stalactites: 2-6 hung from a hall's roof, each tip CAVERN_DRIP_CLEAR_M over the floor beneath, none over a ramp,
@@ -906,7 +908,7 @@ export function cavernLayout(mineId, reset) {
       const roof = (/** @type {number} */ x, /** @type {number} */ z) => {
         let top = -Infinity;
         for (const r of rooms) {
-          const q = Math.hypot((x - r.c[0]) / r.rx, (z - r.c[2]) / r.rz);
+          const q = mHyp((x - r.c[0]) / r.rx, (z - r.c[2]) / r.rz);
           if (q >= 0.95) continue;
           const y = r.wallH > 0
             ? (r.h - r.wallH < 2 ? r.c[1] + r.h : r.c[1] + r.wallH + Math.max(0.5, r.h - r.wallH) * Math.sqrt(1 - q * q))
@@ -916,14 +918,14 @@ export function cavernLayout(mineId, reset) {
         return top;
       };
       for (let j = 1; j < 48 && drips.length < want; j++) {
-        const t = key(j * 3) * TAU, f = 0.15 + 0.5 * key(j * 3 + 1), x = c.x + Math.cos(t) * f * c.rx, z = c.z + Math.sin(t) * f * c.rz;
-        if (!ramps.every((r) => r.every((q) => Math.hypot(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5))) continue;
-        if (!slabs.every((sl) => Math.hypot(sl.c[0] - x, sl.c[2] - z) >= sl.r + 1.5)) continue;
-        if (!shafts.every((q) => Math.hypot(q.a[0] - x, q.a[2] - z) >= q.r + 1.5)) continue;
+        const t = key(j * 3) * TAU, f = 0.15 + 0.5 * key(j * 3 + 1), x = c.x + mCos(t) * f * c.rx, z = c.z + mSin(t) * f * c.rz;
+        if (!ramps.every((r) => r.every((q) => mHyp(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5))) continue;
+        if (!slabs.every((sl) => mHyp(sl.c[0] - x, sl.c[2] - z) >= sl.r + 1.5)) continue;
+        if (!shafts.every((q) => mHyp(q.a[0] - x, q.a[2] - z) >= q.r + 1.5)) continue;
         if (!climbs.every((q) => segmentDistance(x, z, q.a[0], q.a[2], q.b[0], q.b[2]) >= 2.5)) continue;
-        if (!drips.every((d) => Math.hypot(d.at[0] - x, d.at[2] - z) >= 3)) continue;
+        if (!drips.every((d) => mHyp(d.at[0] - x, d.at[2] - z) >= 3)) continue;
         let under = c.y;
-        for (const fl of floors) if (fl.at[1] > under && Math.hypot(fl.at[0] - x, fl.at[2] - z) <= fl.r + 0.5) under = fl.at[1];
+        for (const fl of floors) if (fl.at[1] > under && mHyp(fl.at[0] - x, fl.at[2] - z) <= fl.r + 0.5) under = fl.at[1];
         const top = roof(x, z), len = Math.min(CAVERN_DRIP_LEN[0] + (CAVERN_DRIP_LEN[1] - CAVERN_DRIP_LEN[0]) * key(j * 3 + 2), top - under - CAVERN_DRIP_CLEAR_M - 0.05);
         if (len < CAVERN_DRIP_LEN[0]) continue;
         drips.push({ at: [x, top + DRIP_ROOT_M, z], len: len + DRIP_ROOT_M, r: 1.4 + 0.4 * len / CAVERN_DRIP_LEN[1] });
@@ -953,7 +955,7 @@ export function cavernLayout(mineId, reset) {
     const outside = t.pts.map((p, q) => q).filter((q) => !(from && insideEllipse(from, t.pts[q][0], t.pts[q][2], 1.05)) && !insideEllipse(to, t.pts[q][0], t.pts[q][2], 1.05));
     const firstIn = outside.length ? outside[0] : 1, lastIn = outside.length ? outside[outside.length - 1] : t.pts.length - 2;
     const q = Math.min(t.pts.length - 2, Math.max(1, Math.round((firstIn + lastIn) / 2)));
-    const a = t.pts[q - 1], b = t.pts[q + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1;
+    const a = t.pts[q - 1], b = t.pts[q + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = mHyp(...d) || 1;
     rocks.push({ i: rocks.length, s, tunnel: ti, at: t.pts[q].slice(), dir: d.map((v) => v / l), r: t.r, hp: CAVERN_ROCK_HP[Math.min(s, CAVERN_ROCK_HP.length - 1)], side });
   };
   for (let i = 1; i < regionCount; i++) rockOn(tunnels.findIndex((t) => t.to === regionAreas[i][0].id), i, false);
@@ -962,7 +964,7 @@ export function cavernLayout(mineId, reset) {
   /** @type {number[][]} */
   const rails = [];
   const line = (/** @type {number[]} */ a, /** @type {number[]} */ b) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / PT_STEP_M));
+    const n = Math.max(1, Math.ceil(mHyp(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / PT_STEP_M));
     const out = [];
     for (let q = 1; q <= n; q++) out.push(cmAll(a.map((v, i) => v + (b[i] - v) * q / n)));
     return out;
