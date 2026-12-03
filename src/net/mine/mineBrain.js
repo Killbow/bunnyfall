@@ -3,7 +3,7 @@ import { mineLayout } from './mineLayout.js';
 import { mineNextReset } from './mineResets.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
-import { mineWidowFor, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
+import { mineWidowFor, mineWidowKept, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
 /** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState }} MineState */
@@ -115,7 +115,7 @@ export function stepMine(state, op, nowS) {
     if (state.sealedUntil > 0) return { state, events: [] };
     const st = copy(state), mins = Math.max(0, nowS - (state.ticked ?? nowS)) / 60, events = [];
     st.ticked = nowS;
-    if (!st.boss) { const boss = mineWidowFor(mineLayout(st.mine, st.reset)); if (boss) st.boss = boss; }
+    { const boss = mineWidowKept(st, mineLayout(st.mine, st.reset)); if (boss) st.boss = boss; else delete st.boss; }
     st.alarm = /** @type {number[]} */ (st.alarm).map((a) => Math.max(0, a - MINE_ALARM.forgetPerMin * mins));
     const from = state.ticked ?? nowS, worn = new Set();
     const oreWork = /** @type {Record<string, number>} */ (st.oreWork);

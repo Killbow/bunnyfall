@@ -118,13 +118,16 @@ test('a strike while she roams is refused not-stuck; while stuck it lands and is
   assert.equal(r.store.get('mine').boss.hp[0], 150 - 7);
 });
 
-test('a second strike within actMs from one socket is refused slow', async () => {
-  const r = await rig(), A = await r.join('p1', 'acct1'), B = await r.join('p2', 'acct2');
+test('a second strike within gapMs from one account is refused slow, from any of its sockets', async () => {
+  const r = await rig(), A = await r.join('p1', 'acct1'), B = await r.join('p2', 'acct2'), A2 = await r.join('p4', 'acct1');
   await A.say({ k: 'den', ...spot() });
   await until(r, 'stuck', [A, B]);
   r.clock.now = r.store.get('mine').boss.a + 100;
   await A.say({ k: 'bp', p: 0, n: 7 });
-  r.clock.now += WIDOW.actMs - 1;
+  r.clock.now += 1;
+  await A2.say({ k: 'bp', p: 0, n: 7 });   // the account's second tab is the same miner
+  assert.deepEqual(r.toOf(A2.ws).at(-1), { t: 'mn', k: 'no', e: 'slow' });
+  r.clock.now += WIDOW.gapMs - 2;
   await A.say({ k: 'bp', p: 0, n: 7 });
   assert.deepEqual(r.toOf(A.ws).at(-1), { t: 'mn', k: 'no', e: 'slow' });
   await B.say({ k: 'bp', p: 0, n: 7 });   // another socket's act is its own
@@ -241,4 +244,43 @@ test('a page sends den and bp only to a relay that runs her', async () => {
   assert.equal(s.sendMine('den', { x: 1, z: 2 }), true);
   assert.equal(s.sendMine('bp', { p: 0, n: 7 }), true);
   assert.deepEqual(out, [{ t: 'mn', k: 'den', x: 1, z: 2 }, { t: 'mn', k: 'bp', p: 0, n: 7 }]);
+});
+
+// BUNNYFALL (2026-12-03, cavern boss, final review): the minute's tick keeps its own clock (a word's save writes
+// `ticked` whenever a drill runs); a den word from another hall is not presence; a receipt run out is minted afresh.
+test('a word\'s save of ticked does not hold back the minute\'s tick', async () => {
+  const r = await rig(), A = await r.join('p1', 'acct1');
+  await A.say({ k: 'den', ...spot() });
+  const st = r.store.get('mine');
+  st.ticked = Math.floor((T0 + 50_000) / 1000);   // as a word saves it while a drill runs
+  r.store.set('mine', st);
+  r.room._mn = undefined;
+  r.clock.now = T0 + 60_000;
+  await r.room._mnTick();
+  assert.equal(r.store.get('mine').ticked, Math.floor((T0 + 60_000) / 1000));
+});
+
+test('a den word from outside the den wakes nothing and is not presence', async () => {
+  const r = await rig(), A = await r.join('p1', 'acct1');
+  await A.say({ k: 'den', ...spot(den.r + 4, 0) });
+  assert.equal(r.store.get('mine').boss.ph, 'sleep');
+  assert.deepEqual(r.room._mnPresent(r.clock.now), []);
+});
+
+test('a receipt run out is minted afresh at its account\'s hello', async () => {
+  const { readWidowReceipt } = await import('../src/net/mine/mineWidowReceipt.js');
+  const r = await rig(), A = await r.join('p1', 'acct1');
+  await A.say({ k: 'den', ...spot() });
+  await lastBlow(r, [A]);
+  await A.say({ k: 'den', ...spot() });
+  await A.say({ k: 'bp', p: 4, n: 7 });
+  const first = r.store.get('mine').boss.rc.acct1;
+  r.clock.now += 2 * 24 * 3600 * 1000;
+  const A2 = await r.join('p9', 'acct1');
+  const got = r.toOf(A2.ws).filter((f) => f.k === 'rc').map((f) => f.r);
+  assert.equal(got.length, 1);
+  assert.notEqual(got[0], first);
+  const c = readWidowReceipt(got[0]);
+  assert.ok(c && c.e > Math.floor(r.clock.now / 1000) && c.u === 'acct1' && c.p === readWidowReceipt(first)?.p);
+  assert.equal(r.store.get('mine').boss.rc.acct1, got[0]);
 });

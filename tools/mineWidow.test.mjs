@@ -140,3 +140,30 @@ test('after the kill her words are refused and the den stays empty until the res
   const empty = stepMine(dead, { op: 'widow', ms: MS + 1e7, present: [], anyone: false }, NOW + 1e4);
   assert.equal(empty.state.boss?.ph, 'dead');
 });
+
+// BUNNYFALL (2026-12-03, cavern boss, final review): a den word is judged against the den - one from another hall wakes
+// nothing - and the switch turned off stops a boss already in a state, which the next tick drops.
+test('a den word from outside the den is refused and wakes nothing', () => {
+  const st = createMineState(L, NOW);
+  for (const [dx, dz] of [[den.r + 3, 0], [0, -(den.r + 3)], [40, 40]]) {
+    const r = stepMine(st, { op: 'den', by: 'A', x: den.c[0] + dx, z: den.c[2] + dz, ms: MS }, NOW);
+    assert.equal(r.error, 'away');
+    assert.equal(r.state.boss?.ph, 'sleep');
+  }
+  // the den's edge (a player against her wall) still counts
+  assert.equal(stepMine(st, { op: 'den', by: 'A', x: den.c[0] + den.r + 0.5, z: den.c[2], ms: MS }, NOW).state.boss?.ph, 'wake');
+});
+
+test('switched off, a boss already in the state is stopped, and the next tick drops her', async () => {
+  const { widowOp, mineWidowKept } = await import('../src/net/mine/mineWidowOps.js');
+  const none = (/** @type {string} */ e) => ({ state: null, events: [], error: e });
+  const st = stuck();
+  assert.equal(widowOp(st, { op: 'bp', by: 'A', p: 0, n: 7, ms: mid(st), present: ['A'] }, none, false).error, 'no-boss');
+  assert.equal(widowOp(st, { op: 'widow', ms: mid(st), present: [], anyone: true }, none, false).error, 'no-boss');
+  assert.equal(widowOp(st, { op: 'bp', by: 'A', p: 0, n: 7, ms: mid(st), present: ['A'] }, none, true).error, undefined);
+  assert.equal(mineWidowKept(st, L, false), undefined);
+  assert.equal(mineWidowKept(st, L, true), st.boss);
+  const bare = { ...st };
+  delete bare.boss;
+  assert.equal(mineWidowKept(bare, L, true)?.ph, 'sleep');
+});

@@ -240,3 +240,25 @@ test('cavern boss: a state with her stands her in the den, the den word goes whi
   teardown.forEach((fn) => fn());
   assert.ok(!ctx.dynamicDraws.some((d) => d.gpu?.subMeshes?.[0]?.textureRecord === WIDOW_RECORDS.body), 'gone with the mine');
 });
+
+// BUNNYFALL (2026-12-03, cavern boss, final review): switched off, a page leaves a state's boss alone (a relay that still
+// carries her until its next tick).
+test('cavern boss: switched off, a state with her stands nothing and sends no den word', async () => {
+  const { createMineState } = await import('../src/net/mine/mineBrain.js');
+  const { WIDOW_RECORDS } = await import('../src/world/mine/widowModel.js');
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  const sent = [];
+  const host = createMineHost({
+    renderer: r, build: (L) => buildCavern(L, { worker: false }), clock: () => 5000, bossOn: false,
+    link: () => ({ send: (k, f) => { sent.push({ k, ...f }); return true; } }), widow: { hurt() {}, pickHeld: () => true, input: () => null },
+  });
+  await host.stand(ctx, loc());
+  const L = host.layout(), den = L.sections[L.den.s].chambers[L.den.c];
+  const st = createMineState(L, 1_800_000_000);
+  host.heard({ t: 'mn', k: 'st', st: { ...st, boss: { ...st.boss, now: 1_800_000_000_000 } }, ev: [] });
+  host.frame([den.c[0], den.c[1], den.c[2] + 6]);
+  assert.ok(!ctx.dynamicDraws.some((d) => d.gpu?.subMeshes?.[0]?.textureRecord === WIDOW_RECORDS.body), 'no body');
+  assert.equal(sent.filter((x) => x.k === 'den').length, 0);
+  assert.deepEqual(host.batches(), []);
+  teardown.forEach((fn) => fn());
+});

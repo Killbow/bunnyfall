@@ -116,7 +116,11 @@ export class MinePart {
     const st = this._mn;
     if (!st) return;
     const at = this._mnNow();
-    if (st.ticked != null && at - st.ticked * 1000 < MINE_TICK_MS - MINE_TICK_SLACK_MS && !(st.sealedUntil > 0 && at >= st.sealedUntil * 1000)) { await this._mnArm(at); return; }
+    // the minute keeps its own clock: a word's save writes `ticked` too whenever a drill runs (a fresh room counts from
+    // the mine's birth, so one woken from sleep ticks at once)
+    const last = this._mnMinuteAt ?? (st.born ?? 0) * 1000;
+    if (at - last < MINE_TICK_MS - MINE_TICK_SLACK_MS && !(st.sealedUntil > 0 && at >= st.sealedUntil * 1000)) { await this._mnArm(at); return; }
+    this._mnMinuteAt = at;
     // who stands in it: anyone (a stray's chance), and the accounts (a drill whose setter has left stops)
     const here = [];
     for (const [, b] of this._all()) if (b.id && b.sub) here.push(String(b.sub));

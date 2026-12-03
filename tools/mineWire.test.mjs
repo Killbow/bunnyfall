@@ -42,8 +42,9 @@ test('cavern boss: the den and bp words, and their refusals', () => {
   assert.equal(relaySupportsWidow('world288'), true);
   assert.deepEqual(validMineIn({ t: 'mn', k: 'den', x: -12.5, z: 300 }), { k: 'den', x: -12.5, z: 300 });
   for (const bad of [{ x: NaN, z: 0 }, { x: 0 }, { x: 100001, z: 0 }, { x: 0, z: '1' }]) assert.equal(validMineIn({ t: 'mn', k: 'den', ...bad }), null);
-  assert.deepEqual(validMineIn({ t: 'mn', k: 'bp', p: 4, n: 20 }), { k: 'bp', p: 4, n: 20 });
-  for (const bad of [{ p: 5, n: 7 }, { p: -1, n: 7 }, { p: 0, n: 0 }, { p: 0, n: 21 }, { p: 0.5, n: 7 }, { p: 0 }]) assert.equal(validMineIn({ t: 'mn', k: 'bp', ...bad }), null);
+  // an honest act at tier 5 scores 7 or 8 (strikesFor(5) points, a glint's 2 overshooting by one): never more
+  assert.deepEqual(validMineIn({ t: 'mn', k: 'bp', p: 4, n: 8 }), { k: 'bp', p: 4, n: 8 });
+  for (const bad of [{ p: 5, n: 7 }, { p: -1, n: 7 }, { p: 0, n: 0 }, { p: 0, n: 9 }, { p: 0.5, n: 7 }, { p: 0 }]) assert.equal(validMineIn({ t: 'mn', k: 'bp', ...bad }), null);
 });
 
 test('cavern boss: a state with her passes the wire; a broken one does not, and her receipts never ride it', () => {

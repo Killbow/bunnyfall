@@ -12,6 +12,8 @@ import { mineLayout } from './mineLayout.js';
 
 export const MINE_WIDOW_PRESENT_MAX = 16;
 const BY_MAX = 64;
+// a den word counts within the den's floor radius and this much past it (a player against her wall)
+const DEN_SLACK_M = 1;
 
 /**
  * Her fight for a fresh mine state: a cavern's sleeping Vaskarra while `cavernBoss` is on, none otherwise.
@@ -22,6 +24,16 @@ export function mineWidowFor(layout, on = contentOn('cavernBoss')) {
   if (!on || layout?.gen !== 'cavern') return undefined;
   const den = widowDen(layout);
   return den ? newWidow(den) : undefined;
+}
+
+/**
+ * The boss a state keeps at its tick: hers while `cavernBoss` is on (a state from before her gets one), none when it is
+ * off - the switch stops her in mines already open, not only in fresh ones.
+ * @param {any} st @param {any} layout @param {boolean} [on]
+ */
+export function mineWidowKept(st, layout, on = contentOn('cavernBoss')) {
+  if (!on) return undefined;
+  return st?.boss ?? mineWidowFor(layout, on);
 }
 
 const _dens = new Map();
@@ -60,10 +72,11 @@ const names = (/** @type {any} */ list) => [...new Set((Array.isArray(list) ? li
  * @param {import('./mineBrain.js').MineState} state
  * @param {any} op
  * @param {(e: string) => any} none
+ * @param {boolean} [on] the `cavernBoss` switch: off, every word of hers is refused
  * @returns {{ state: import('./mineBrain.js').MineState, events: string[], error?: string, paid?: string[] }}
  */
-export function widowOp(state, op, none) {
-  const w = state.boss, den = w ? denOf(state) : null;
+export function widowOp(state, op, none, on = contentOn('cavernBoss')) {
+  const w = state.boss, den = w && on ? denOf(state) : null;
   if (!w || !den) return none('no-boss');
   if (state.sealedUntil > 0) return none('sealed');
   const ms = op.ms;
@@ -77,6 +90,8 @@ export function widowOp(state, op, none) {
   if (!by) return none('bad');
   if (op.op === 'den') {
     if (!Number.isFinite(op.x) || !Number.isFinite(op.z)) return none('bad');
+    const dx = op.x - den.c[0], dz = op.z - den.c[2], far = den.r + DEN_SLACK_M;
+    if (dx * dx + dz * dz > far * far) return none('away');
     if (w.ph !== 'sleep') return { state, events: [] };
     const r = widowStep(w, { nowMs: ms, den, present: [{ by, x: op.x, z: op.z }], anyone: true, roll: rollAt(state, ms) });
     return { state: { ...state, boss: r.w }, events: r.events };

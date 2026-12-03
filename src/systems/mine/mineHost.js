@@ -1,4 +1,5 @@
 // @ts-check
+import { contentOn } from '../../mods/contentOff.js';
 import { MINE_ART_ARCHIVE, loadMineArt } from '../../world/mine/mineArt.js';
 import { mineOreDraws } from '../../world/mine/mineOres.js';
 import { standMineFoes } from './mineFoes.js';
@@ -73,12 +74,12 @@ function fadeSheet() {
 }
 
 /**
- * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null, clock?: () => number, widow?: { hurt?: any, pickHeld?: any, input?: any, dollDeps?: any } | null }} deps
+ * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null, clock?: () => number, widow?: { hurt?: any, pickHeld?: any, input?: any, dollDeps?: any } | null, bossOn?: boolean }} deps
  *   build: how a cavern is built (cavernBuild.js; a test hands in its own); moveTo: stand the body at feet in the mine;
  *   clock: milliseconds, for the leash's frame seconds (a test hands in its own)
  *   (a rope shortcut); widow: what Vaskarra's fight needs of the world (widowStand.js): hurt, pickHeld, input, dollDeps
  */
-export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null, clock = () => performance.now(), widow = null }) {
+export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null, clock = () => performance.now(), widow = null, bossOn = contentOn('cavernBoss') }) {
   const sounds = createMineSounds({ audio });
   /** @type {any} */
   const rigs = new Map();
@@ -355,7 +356,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       client.heard(w);
       if (w?.k === 'st' && w.st) { rocksHost?.state(w.st.rocks); if (ropes) { const before = ropes.shown().length; ropes.state(w.st.reached); if (before || ropes.shown().length) standRopes(); } }
       if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); }
-      if (w?.k === 'st' && w.st?.boss && standCtx && layout) {
+      // `cavernBoss` off: a relay's state may still carry her until its next tick; the page leaves her alone
+      if (w?.k === 'st' && w.st?.boss && bossOn && standCtx && layout) {
         const doors = link?.() ?? null;
         widowStand ??= createWidowStand({ renderer, ctx: standCtx, layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, hurt: widow?.hurt ?? null, pickHeld: widow?.pickHeld ?? null, dollDeps: widow?.dollDeps ?? null, clock });
         bossPh = w.st.boss.ph;

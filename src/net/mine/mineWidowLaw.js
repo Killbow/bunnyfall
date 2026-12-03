@@ -8,10 +8,13 @@
 // kills her. Only + - * / and sqrt and net/mine/mineMath.js: every engine must replay the same fight.
 import { mSin, mCos, mAtan2 } from './mineMath.js';
 
+// actMs is a typical hand-mining act (the pacing is tuned on it); gapMs is the relay's least gap between one account's
+// claims, under the fastest honest act (three swings of 0.45 s); hitMax is the best an act at tier 5 scores
+// (strikesFor(5) = 7 points, a glint's 2 overshooting by one).
 export const WIDOW = Object.freeze({
   bodyR: 2.2, speed: 9, slowPerLeg: 0.2, wakeMs: 3000, roamMs: Object.freeze([2500, 4500]), windupMs: 1200,
   stuckMs: 7000, freeMs: 1200, spitRange: 12, spitMs: 1400, healPerS: 0.2, broodCdMs: 8000, broodMost: 4,
-  presentMs: 3000, emptyResetMs: 300000, actMs: 1800, doorHalf: 0.45, hitMax: 20,
+  presentMs: 3000, emptyResetMs: 300000, actMs: 1800, gapMs: 1000, doorHalf: 0.45, hitMax: 8,
 });
 
 /** Her ore parts: leg plates (slow her when broken), abdomen crystals (stop her spit), the core (kills her). */

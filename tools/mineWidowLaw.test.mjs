@@ -119,7 +119,8 @@ test('mining lands only while she is stuck; the core only after every other part
   const at = w.a + 10;
   let r = widowMine(w, { nowMs: at, part: 0, pts: 99, by: 'a', present: ['a'] });
   assert.equal(r.error, undefined);
-  assert.equal(r.w.hp[0], WIDOW_PARTS[0].hp - WIDOW.hitMax);
+  assert.equal(WIDOW.hitMax, 8);
+  assert.equal(r.w.hp[0], WIDOW_PARTS[0].hp - 8);
   assert.deepEqual(r.w.hit, ['a']);
   assert.equal(widowMine(w, { nowMs: at, part: 4, pts: 7, by: 'a', present: ['a'] }).error, 'core-shut');
   assert.equal(widowMine({ ...w, hp: [0, ...w.hp.slice(1)] }, { nowMs: at, part: 0, pts: 7, by: 'a', present: ['a'] }).error, 'broken');
@@ -287,4 +288,14 @@ test('she keeps, per miner, which parts they landed a blow on', () => {
   assert.deepEqual(w.pm, { a: 0b101, b: 0b10 });
   // a refused blow records nothing
   assert.deepEqual(widowMine(w, { nowMs: w.a + 1, part: 4, pts: 5, by: 'c', present: [] }).w.pm, { a: 0b101, b: 0b10 });
+});
+
+// BUNNYFALL (2026-12-03, cavern boss, final review): the relay's gap between one account's claims is shorter than the
+// fastest honest act (every strike on a glint: ceil(need / 2) swings, the first at once), so a quick miner is never
+// refused `slow`; `actMs` stays the typical act the pacing above is tuned on.
+test('the relay\'s gap between claims is shorter than the fastest honest act', async () => {
+  const { MINE_ACT, strikesFor } = await import('../src/net/professionLaw.js');
+  const fastest = (Math.ceil(strikesFor(5) / 2) - 1) * MINE_ACT.swingS * 1000;
+  assert.ok(Number.isSafeInteger(WIDOW.gapMs) && WIDOW.gapMs > 0 && WIDOW.gapMs < fastest - 200, `${WIDOW.gapMs} vs ${fastest}`);
+  assert.equal(WIDOW.hitMax, strikesFor(5) + 1);
 });

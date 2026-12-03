@@ -55,7 +55,8 @@ export function validMineIn(m) {
   if (m.k === 'smash') return int(m.r, 0, MINE_WIRE_CAVERN.rocks - 1) && int(m.m, 0, MINE_WIRE_CAVERN.materials - 1) ? { k: 'smash', r: m.r, m: m.m } : null;
   if (m.k === 'reach') return int(m.h, 0, MINE_WIRE_CAVERN.halls - 1) ? { k: 'reach', h: m.h } : null;
   if (m.k === 'den') return spot(m.x) && spot(m.z) ? { k: 'den', x: m.x, z: m.z } : null;
-  if (m.k === 'bp') return int(m.p, 0, 4) && int(m.n, 1, 20) ? { k: 'bp', p: m.p, n: m.n } : null;
+  // an act at tier 5 scores 7 or 8 (WIDOW.hitMax)
+  if (m.k === 'bp') return int(m.p, 0, 4) && int(m.n, 1, 8) ? { k: 'bp', p: m.p, n: m.n } : null;
   if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;
   if (m.k === 'strike') return { k: 'strike', s: m.s, c: m.c };
   if (m.k === 'take') return int(m.h, 0, 9) ? { k: 'take', s: m.s, c: m.c, h: m.h } : null;
