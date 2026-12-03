@@ -186,3 +186,13 @@ test('the mouth stands at the origin facing the first tunnel', () => {
     for (const p of L.bounds.min.map((v, i) => [v, L.bounds.max[i]])) assert.ok(p[0] < p[1]);
   }
 });
+
+test('the den lies 120-200 m down in nine mines of ten, and never under 100 or past 230', () => {
+  const depths = Array.from({ length: 200 }, (_, i) => {
+    const L = cavernLayout((i * 7919 + 13) % 1000000, 1000);
+    return -L.sections[L.den.s].chambers[L.den.c].c[1];
+  });
+  const fair = depths.filter((d) => d >= 120 && d <= 200).length;
+  assert.ok(fair >= 180, `${fair}/200 in 120-200 m (${Math.min(...depths).toFixed(0)}-${Math.max(...depths).toFixed(0)})`);
+  for (const d of depths) assert.ok(d >= 100 && d <= 230, `${d}`);
+});

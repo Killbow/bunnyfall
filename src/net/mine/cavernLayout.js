@@ -20,7 +20,7 @@ export const CAVERN_DEN_H = 14;
 export const CAVERN_LOBES = Object.freeze([1, 3]);
 export const CAVERN_PILLARS = Object.freeze([0, 3]);
 export const CAVERN_TUNNEL_R = Object.freeze([2.4, 3.4]);
-export const CAVERN_DROP_M = Object.freeze([8, 16]);
+export const CAVERN_DROP_M = Object.freeze([8, 30]);
 export const CAVERN_MAX_GRADE = 0.5;
 export const CAVERN_HOLES = Object.freeze([2, 4]);
 export const CAVERN_ROCK_HP = Object.freeze([60, 90, 120, 160, 200, 240]);
@@ -41,7 +41,7 @@ export const CAVERN_SHAPE_WEIGHTS = Object.freeze([0.2, 0.2, 0.2, 0.2, 0.2]);
 export const CAVERN_HOLES_MAX = 8;
 export const CAVERN_TIERS = Object.freeze([1, 2]);
 export const CAVERN_TIER_DROP_M = Object.freeze([4, CAVERN_JUMP_M]);
-const BUILT_SHAPES = new Set(['bubble', 'terrace', 'chimney', 'ravine']);
+const BUILT_SHAPES = new Set(['bubble', 'terrace', 'chimney', 'ravine', 'sinkhole']);
 const SHAPE_REACH = Object.freeze(/** @type {Record<string, number>} */ ({ terrace: 2.2, ravine: 1.25 }));
 const TIER_AT = 0.75;
 const TIER_NEXT = 0.55;
@@ -67,6 +67,20 @@ export const CAVERN_RAVINE_WIDE = Object.freeze([9.5, 12]);
 const RAVINE_WALL_M = Object.freeze([7, 10]);
 const CRACK_LONG = Object.freeze([0.45, 0.6]);
 const CRACK_WIDE = 0.38;
+// A sinkhole: a wide hall whose floor opens, by a shaft flush with one side of a lower room under its middle, onto that
+// room - the hall's own lower floor, `tiers[0]` down, where its tunnels onward leave. A helical ramp winds down round
+// the lower room through the rock; the shaft is climbed, its face rested every CAVERN_REST_M or less.
+export const CAVERN_SINK_M = Object.freeze([15, 40]);
+const SINK_HALL_R = Object.freeze([18, 26]);
+const SINK_SHAFT_R = Object.freeze([3.5, 5]);
+const SINK_BELOW_R = Object.freeze([6, 8.5]);
+const SINK_BELOW_H = 7;
+const REST_R = 2;
+const REST_T = 2;
+// The mine aims for its den this deep; a zone's drop shares out what is left, and the den's tunnel makes up the rest.
+export const CAVERN_DEPTH_M = Object.freeze([135, 185]);
+// A ramp cut down from its floor is a trench this deep at most (src/world/mine/cavernField.js), then a roofed tunnel.
+export const CAVERN_TRENCH_M = 5.6;
 
 const TAU = Math.PI * 2;
 const FIRST_ROLL = 16;
@@ -88,7 +102,7 @@ const REACH = Object.freeze({ hall: 1.6, grotto: 1.1, den: 1.1 });
  * @typedef {{ c: number[], rx: number, rz: number, h: number, ramp: number[][]|null }} CavernLobe
  * @typedef {{ a: number[], b: number[], r: number }} CavernPillar
  * @typedef {{ i: number, s: number, tunnel: number, at: number[], dir: number[], r: number, hp: number, side: boolean }} CavernRock
- * @typedef {{ id: string, kind: 'hall'|'grotto'|'den', side: boolean, x: number, y: number, z: number, rx: number, rz: number, h: number, reach: number, ends: Array<{ ang: number, r: number }>, lo: number, shape: string, tiers: number[], wallH: number }} Area
+ * @typedef {{ id: string, kind: 'hall'|'grotto'|'den', side: boolean, x: number, y: number, z: number, rx: number, rz: number, h: number, reach: number, ends: Array<{ ang: number, r: number }>, lo: number, shape: string, tiers: number[], wallH: number, out?: { y: number, r: number } }} Area
  * @typedef {{ from: string, to: string, pts: number[][], r: number }} Tube
  */
 
@@ -245,7 +259,8 @@ function trenchLips(/** @type {any[]} */ lips, /** @type {number[][]} */ line, /
       const a = line[Math.max(0, q - 1)], b = line[Math.min(line.length - 1, q + 1)];
       const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1;
       const x = line[q][0] - sideOf * dz / l * off, z = line[q][2] + sideOf * dx / l * off;
-      const at = top - line[q][1] >= TRENCH_LIP_M && keep(x, z) ? [x, top, z] : null;
+      const deep = top - line[q][1];
+      const at = deep >= TRENCH_LIP_M && deep <= CAVERN_TRENCH_M && keep(x, z) ? [x, top, z] : null;
       if (prev && at) lips.push({ a: prev, b: at });
       prev = at;
     }
@@ -262,7 +277,8 @@ function trenchClear(/** @type {number[][]} */ line, /** @type {Array<{ pts: num
   return own.every((t) => t.pts.every((p) => line.every((q) => {
     if (top - q[1] < 0.5) return true;
     const flat = Math.hypot(p[0] - q[0], p[2] - q[2]);
-    return p[1] > q[1] - 1 && p[1] < top + t.r + 2 ? flat >= t.r + CAVERN_RAMP_R + 1 : Math.hypot(flat, p[1] - q[1]) >= t.r + CAVERN_RAMP_R + 1.5;
+    const cut = top - q[1] <= CAVERN_TRENCH_M + 1 && p[1] > q[1] - 1 && p[1] < top + t.r + 2;
+    return cut ? flat >= t.r + CAVERN_RAMP_R + 1 : Math.hypot(flat, p[1] - q[1]) >= t.r + CAVERN_RAMP_R + 1.5;
   })));
 }
 
@@ -384,6 +400,55 @@ function ravineOf(c, own, kit, roll) {
 }
 
 /**
+ * BUNNYFALL (2026-12-03, cavern shapes): A SINKHOLE - see CAVERN_SINK_M. The lower room stands under the hall's middle;
+ * the shaft is flush with its wall on one side, so one climb line runs straight from the lower floor to the main floor,
+ * rested by small slabs beside it; the shaft's top is lipped all round. The helix winds round the lower room outside
+ * the ramp-and-rock gap, from the main floor down, then turns in to the lower floor; of 48 starts the first that keeps
+ * clear of the hall's own tunnels (the farthest-clear one if none).
+ * @param {any} c the hall (an Area with `tiers[0]`, the drop, and `out`, the lower room)
+ * @param {Array<{ pts: number[][], r: number }>} own
+ * @param {{ rooms: any[], ramps: number[][][], lips: any[], floors: any[], slabs: any[], climbs: any[], shafts: any[] }} kit
+ * @param {() => number} roll
+ */
+function sinkholeOf(c, own, kit, roll) {
+  const D = c.tiers[0], yl = c.y - D, rl = c.out.r, rs = SINK_SHAFT_R[0] + (SINK_SHAFT_R[1] - SINK_SHAFT_R[0]) * roll();
+  const psi = roll() * TAU, ux = Math.cos(psi), uz = Math.sin(psi);
+  const sx = c.x - ux * (rl - rs), sz = c.z - uz * (rl - rs);
+  kit.rooms.push({ c: [c.x, yl, c.z], rx: rl, rz: rl, h: SINK_BELOW_H, wallH: SINK_BELOW_H - 1 });
+  kit.shafts.push({ a: [sx, yl, sz], b: [sx, c.y, sz], r: rs });
+  kit.floors.push({ at: [c.x, yl, c.z], r: rl, climb: false });
+  const fx = c.x - ux * rl, fz = c.z - uz * rl;
+  kit.climbs.push({ a: [fx, yl, fz], b: [fx, c.y, fz], n: [ux, 0, uz] });
+  const rests = Math.ceil(D / (CAVERN_REST_M - 1));
+  for (let k = 1; k < rests; k++) {
+    const a = psi + Math.PI + (k & 1 ? 1 : -1) * (REST_R + 0.6) / rs;
+    kit.slabs.push({ c: [sx + Math.cos(a) * (rs + 0.3), yl + D * k / rests, sz + Math.sin(a) * (rs + 0.3)], r: REST_R, t: REST_T });
+  }
+  lipRing(kit.lips, sx, sz, rs, rs, c.y, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1);
+  const s = rl + CAVERN_RAMP_R + TIER_RAMP_GAP_M, dphi = D / RAMP_GRADE / s, flat = (CAVERN_RAMP_R + 1.5) / s;
+  const helix = (/** @type {number} */ th, /** @type {number} */ side) => {
+    const line = [];
+    const n1 = Math.max(2, Math.ceil(dphi * s / PT_STEP_M));
+    for (let q = 0; q <= n1; q++) { const f = q / n1, a = th + side * dphi * f; line.push([c.x + Math.cos(a) * s, c.y - D * f, c.z + Math.sin(a) * s]); }
+    const n3 = Math.max(1, Math.ceil(flat * s / PT_STEP_M));
+    for (let q = 1; q <= n3; q++) { const a = th + side * (dphi + flat * q / n3); line.push([c.x + Math.cos(a) * s, yl, c.z + Math.sin(a) * s]); }
+    const a1 = th + side * (dphi + flat), end = line[line.length - 1], inn = [c.x + Math.cos(a1) * rl * 0.5, yl, c.z + Math.sin(a1) * rl * 0.5];
+    const n2 = Math.max(1, Math.ceil(Math.hypot(inn[0] - end[0], inn[2] - end[2]) / PT_STEP_M));
+    for (let q = 1; q <= n2; q++) line.push([end[0] + (inn[0] - end[0]) * q / n2, yl, end[2] + (inn[2] - end[2]) * q / n2]);
+    return line;
+  };
+  const first = roll() * TAU, side0 = roll() < 0.5 ? 1 : -1;
+  /** @type {number[][]|null} */
+  let line = null;
+  for (let q = 0; q < 48 && !line; q++) { const l = helix(first + (q >> 1) * TAU / 24, q & 1 ? -side0 : side0); if (trenchClear(l, own)) line = l; }
+  if (!line) line = helix(first, side0);
+  kit.ramps.push(line);
+  const done = /** @type {number[][]} */ (line);
+  trenchLips(kit.lips, done, (x, z) => ((x - c.x) / (c.rx - 1)) ** 2 + ((z - c.z) / (c.rz - 1)) ** 2 < 1 && Math.hypot(x - sx, z - sz) > rs + 1
+    && done.every((p, i) => i === 0 || Math.min(p[1], done[i - 1][1]) >= c.y - 1 || segmentDistance(x, z, done[i - 1][0], done[i - 1][2], p[0], p[2]) >= CAVERN_RAMP_R));
+}
+
+/**
  * @param {number} mineId
  * @param {number} reset
  */
@@ -451,13 +516,13 @@ export function cavernLayout(mineId, reset) {
 
   /**
    * @param {Area|null} from
-   * @param {{ id: string, kind: 'hall'|'grotto'|'den', side: boolean, y: number, rx: number, rz: number, h: number, shape: string, tiers: number[], wallH: number }} shape
+   * @param {{ id: string, kind: 'hall'|'grotto'|'den', side: boolean, y: number, rx: number, rz: number, h: number, shape: string, tiers: number[], wallH: number, out?: { y: number, r: number } }} shape
    * @param {number} heading
    * @param {number} turn
    * @param {number[]} avoid
    */
   const place = (from, shape, heading, turn, avoid) => {
-    const fx = from ? from.x : 0, fz = from ? from.z : 0, fy = from ? from.y : 0;
+    const fx = from ? from.x : 0, fz = from ? from.z : 0, fy = from ? (from.out ? from.out.y : from.y) : 0;
     const reach = widest(shape) * (SHAPE_REACH[shape.shape] ?? REACH[shape.kind]), r = span(CAVERN_TUNNEL_R), hump = span([-2, CAVERN_CLIMB_M]);
     const lo = shape.y - shape.tiers.reduce((n, d) => n + d, 0);
     /** @type {{ area: Area, pts: number[][], hd: number }|null} */
@@ -471,13 +536,14 @@ export function cavernLayout(mineId, reset) {
         const long = Math.max(shape.rx, shape.rz), wide = Math.min(shape.rx, shape.rz), alongX = Math.abs(ux) >= Math.abs(uz);
         shape = { ...shape, rx: alongX ? long : wide, rz: alongX ? wide : long };
       }
-      const rimA = from ? rim(from.rx, from.rz, ux, uz) : 0, rimB = rim(shape.rx, shape.rz, ux, uz);
+      // (a sinkhole's tunnels onward leave its lower room)
+      const rimA = from ? (from.out ? from.out.r : rim(from.rx, from.rz, ux, uz)) : 0, rimB = rim(shape.rx, shape.rz, ux, uz);
       const drop = Math.abs(fy - shape.y);
       const gap = Math.max(span(CAVERN_GAP_M) * (1 + Math.max(0, a - 24) / 16), drop / PLAN_GRADE - (1 - DOOR_IN) * (rimA + rimB));
       const lead = from ? (from.reach - rimA) : MOUTH.reach;
       const d = rimA + Math.max(gap, lead + (reach - rimB) + CAVERN_CLEAR_M) + rimB;
       /** @type {Area} */
-      const area = { id: shape.id, kind: shape.kind, side: shape.side, x: fx + ux * d, y: shape.y, z: fz + uz * d, rx: shape.rx, rz: shape.rz, h: shape.h, reach, ends: [{ ang: hd + Math.PI, r }], lo, shape: shape.shape, tiers: shape.tiers, wallH: shape.wallH };
+      const area = { id: shape.id, kind: shape.kind, side: shape.side, x: fx + ux * d, y: shape.y, z: fz + uz * d, rx: shape.rx, rz: shape.rz, h: shape.h, reach, ends: [{ ang: hd + Math.PI, r }], lo, shape: shape.shape, tiers: shape.tiers, wallH: shape.wallH, ...(shape.out ? { out: shape.out } : {}) };
       const doorA = from ? [fx + ux * DOOR_IN * rimA, fy, fz + uz * DOOR_IN * rimA] : [0, 0, 0];
       const doorB = [area.x - ux * DOOR_IN * rimB, area.y, area.z - uz * DOOR_IN * rimB];
       const pts = tubeFloor(from, area, doorA, doorB, hump);
@@ -502,6 +568,8 @@ export function cavernLayout(mineId, reset) {
     while (k < CAVERN_SHAPES.length - 1 && v >= CAVERN_SHAPE_WEIGHTS[k]) { v -= CAVERN_SHAPE_WEIGHTS[k]; k++; }
     return BUILT_SHAPES.has(CAVERN_SHAPES[k]) ? CAVERN_SHAPES[k] : 'bubble';
   };
+  // How far down a sinkhole may still go (set before each area: what is left to the aimed depth, less a little).
+  let sinkRoom = 0;
   const shapeOf = (/** @type {string} */ id, /** @type {'hall'|'grotto'|'den'} */ kind, /** @type {number} */ y, side = false) => {
     if (kind === 'hall') {
       const rx = span(CAVERN_HALL_R), rz = span(CAVERN_HALL_R), h = span(CAVERN_HALL_H), shape = shapeRoll();
@@ -509,6 +577,11 @@ export function cavernLayout(mineId, reset) {
       if (shape === 'chimney') {
         const R = span(CAVERN_CHIMNEY_R), wallH = Math.max(span(CAVERN_CHIMNEY_H), 2.5 * R + 1);
         return { id, kind, side, y, rx: R, rz: R, h: wallH + 0.6 * R, shape, tiers, wallH };
+      }
+      if (shape === 'sinkhole') {
+        const R1 = span(SINK_HALL_R), R2 = span(SINK_HALL_R), D = sinkRoom > 0 ? Math.min(span(CAVERN_SINK_M), sinkRoom) : 0;
+        if (D >= CAVERN_SINK_M[0]) return { id, kind, side, y, rx: R1, rz: R2, h, shape, tiers: [D], wallH: 0, out: { y: y - D, r: span(SINK_BELOW_R) } };
+        return { id, kind, side, y, rx, rz, h, shape: 'bubble', tiers: [], wallH: 0 };
       }
       if (shape === 'ravine') {
         const long = span(CAVERN_RAVINE_LONG), wide = span(CAVERN_RAVINE_WIDE), alongX = roll() < 0.5, wallH = span(RAVINE_WALL_M);
@@ -531,13 +604,21 @@ export function cavernLayout(mineId, reset) {
   /** @type {Area|null} */
   let last = null;
   let heading = roll() * TAU, facing = heading;
+  // BUNNYFALL (2026-12-03, cavern shapes): the depth the den is aimed at; each zone drops its share of what is left.
+  const aim = span(CAVERN_DEPTH_M);
+  const floorOf = (/** @type {Area|null} */ a) => (a ? (a.out ? a.out.y : a.y) : 0);
   for (let i = 0; i < regionCount; i++) {
     const n = count(CAVERN_AREAS);
     /** @type {Area[]} */
     const here = [];
     for (let j = 0; j < n; j++) {
       const kind = i === regionCount - 1 && j === n - 1 ? 'den' : j === 0 || roll() < EXTRA_HALL ? 'hall' : 'grotto';
-      const y = (last ? last.y : 0) - (j === 0 ? span(CAVERN_DROP_M) : span([-2, 4]));
+      const left = aim + floorOf(last);
+      const share = left / (regionCount - i);
+      const drop = kind === 'den' ? Math.min(CAVERN_DROP_M[1], Math.max(-2, left))
+        : j === 0 ? Math.min(CAVERN_DROP_M[1], Math.max(CAVERN_DROP_M[0], share * span([0.45, 0.85]))) : span([-2, 4]);
+      const y = floorOf(last) - drop;
+      sinkRoom = aim + y - CAVERN_DROP_M[0] * (regionCount - 1 - i) - 4;
       const placed = place(last, shapeOf(`s${i}c${j}`, kind, y), heading, last ? CAVERN_TURN : 0, []);
       if (!last) facing = placed.hd;
       heading = placed.hd;
@@ -548,7 +629,7 @@ export function cavernLayout(mineId, reset) {
     }
     if (roll() < SIDE_GROTTO) {
       const parent = here[Math.floor(roll() * (n - 1))];
-      place(parent, shapeOf(`s${i}c${n}`, 'grotto', parent.y + span([-3, 3]), true), 0, Math.PI, parent.ends.map((e) => e.ang));
+      place(parent, shapeOf(`s${i}c${n}`, 'grotto', floorOf(parent) + span([-3, 3]), true), 0, Math.PI, parent.ends.map((e) => e.ang));
       here.push(areas[areas.length - 1]);
     }
     regionAreas.push(here);
@@ -605,6 +686,8 @@ export function cavernLayout(mineId, reset) {
     const floors = [{ at: [c.x, c.y, c.z], r: Math.max(c.rx, c.rz), climb: false }];
     /** @type {Array<{ c: number[], r: number, t: number }>} */
     const slabs = [];
+    /** @type {Array<{ a: number[], b: number[], r: number }>} */
+    const shafts = [];
     /** @type {Array<{ a: number[], b: number[], n: number[] }>} */
     const climbs = [];
     // The drops cut into the main floor (a terrace's tiers, a ravine's crack), and spots wall slots keep off (high holes).
@@ -612,12 +695,13 @@ export function cavernLayout(mineId, reset) {
     const tiers = [];
     /** @type {number[][]} */
     const keepOff = [];
-    const kit = { rooms, ramps, lips, floors, tiers, slabs, climbs, keepOff };
+    const kit = { rooms, ramps, lips, floors, tiers, slabs, climbs, keepOff, shafts };
     let shape = c.shape;
     const own = tubes.filter((t) => t.from === c.id || t.to === c.id);
     if (shape === 'terrace') terraceOf(c, minR, doors, own, kit, roll);
     if (shape === 'chimney') chimneyOf(c, doors, kit, roll);
     if (shape === 'ravine') ravineOf(c, own, kit, roll);
+    if (shape === 'sinkhole') sinkholeOf(c, own, kit, roll);
     // A kind that found no room for its pieces stands as a bubble, no taller than a bubble hall (a chimney's room would
     // be a spire).
     if (shape !== 'bubble' && rooms.length === 1 && !slabs.length) { shape = 'bubble'; rooms[0].wallH = 0; rooms[0].h = Math.min(c.h, CAVERN_HALL_H[1]); }
@@ -670,7 +754,10 @@ export function cavernLayout(mineId, reset) {
     }
     // The main floor: clear of the tiers' edges and of a ramp's trench where it leaves the floor.
     const dropGap = (/** @type {{ cx: number, cz: number, rx: number, rz: number }} */ t, /** @type {number} */ x, /** @type {number} */ z) => (Math.hypot((x - t.cx) / t.rx, (z - t.cz) / t.rz) - 1) * Math.min(t.rx, t.rz) - EDGE_M;
+    // where a ramp is cut as a trench (listed from its high end, src/world/mine/cavernField.js)
+    const trenches = ramps.filter((r) => r[0][1] > r[r.length - 1][1]).flatMap((r) => r.filter((q) => r[0][1] - q[1] <= CAVERN_TRENCH_M + 1));
     const onMain = (/** @type {number} */ x, /** @type {number} */ z) => tiers.every((t) => dropGap(t, x, z) >= 0)
+      && trenches.every((q) => Math.hypot(q[0] - x, q[2] - z) >= CAVERN_RAMP_R + 1.5)
       && ramps.every((r) => r.every((q) => Math.abs(q[1] - c.y) > 2.6 || Math.hypot(q[0] - x, q[2] - z) >= 3));
     const open = [];
     for (let s = 0; s < 72; s++) {
@@ -695,13 +782,13 @@ export function cavernLayout(mineId, reset) {
     // Rock under (x, y, z): no room, tier or ramp of this chamber opens below y within reach of it.
     const solidUnder = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => rooms.every((r) => r.c[1] >= y - 0.3
       || ((x - r.c[0]) / (r.rx + SOLID_M)) ** 2 + ((z - r.c[2]) / (r.rz + SOLID_M)) ** 2 > 1)
-      && ramps.every((r) => r.every((q, k) => k === 0 || Math.min(q[1], r[k - 1][1]) >= y - 0.3
+      && ramps.every((r) => r.every((q, k) => k === 0 || Math.min(q[1], r[k - 1][1]) >= y - 0.3 || Math.max(q[1], r[k - 1][1]) < y - 8
         || segmentDistance(x, z, r[k - 1][0], r[k - 1][2], q[0], q[2]) > CAVERN_RAMP_R + SOLID_M));
     const clearSpot = (/** @type {number} */ x, /** @type {number} */ z) => walls.every((w) => Math.hypot(w.at[0] - x, w.at[2] - z) >= HOLE_WALL_M)
       && rampFeet.every(([ax, az, bx, bz]) => segmentDistance(x, z, ax, az, bx, bz) >= 2 + CAVERN_RAMP_R)
       && onMain(x, z) && solidUnder(x, c.y, z);
     const spots = [];
-    for (let s = 0; s < 24; s++) for (const f of [0.15, 0.25, 0.35, 0.45, 0.55]) {
+    for (let s = 0; s < 24; s++) for (const f of [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75]) {
       const t = s * TAU / 24, x = c.x + f * c.rx * Math.cos(t), z = c.z + f * c.rz * Math.sin(t);
       if (clearSpot(x, z)) spots.push([x, z]);
     }
@@ -780,7 +867,7 @@ export function cavernLayout(mineId, reset) {
     const chamber = {
       id: c.id, kind: c.kind, c: cmAll([c.x, c.y, c.z]), rx: cm(c.rx), rz: cm(c.rz), h: cm(rooms[0].h), holes, walls, lobes, pillars: [],
       shape, rooms: rooms.map((r) => ({ c: cmAll(r.c), rx: cm(r.rx), rz: cm(r.rz), h: cm(r.h), wallH: cm(r.wallH) })), ramps: ramps.map((r) => r.map(cmAll)),
-      shafts: [], slabs: slabs.map((sl) => ({ c: cmAll(sl.c), r: cm(sl.r), t: cm(sl.t) })), lips: lips.map((l) => ({ a: cmAll(l.a), b: cmAll(l.b) })), drips: [],
+      shafts: shafts.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), r: cm(q.r) })), slabs: slabs.map((sl) => ({ c: cmAll(sl.c), r: cm(sl.r), t: cm(sl.t) })), lips: lips.map((l) => ({ a: cmAll(l.a), b: cmAll(l.b) })), drips: [],
       floors: floors.map((f) => ({ at: cmAll(f.at), r: cm(f.r), climb: f.climb })), climbs: climbs.map((q) => ({ a: cmAll(q.a), b: cmAll(q.b), n: cmAll(q.n) })), spawn: cmAll(spawn), spawnR: cm(spawnR), lamp: cmAll(lamp),
     };
     return { chamber, landing };

@@ -7,7 +7,7 @@
 // off the rock, as the dome mines' bulge did. The pieces join by a smooth minimum, so joints read as one cave. The page
 // alone builds it (the relay and the account service never need the rock): src/world/mine/cavernMesh.js meshes it.
 import { gateHash } from '../../net/gateLaw.js';
-import { CAVERN_RAMP_R } from '../../net/mine/cavernLayout.js';
+import { CAVERN_RAMP_R, CAVERN_TRENCH_M } from '../../net/mine/cavernLayout.js';
 
 export const CAVERN_NOISE_M = 1.2;
 export const CAVERN_FLOOR_FLAT = 0.7;
@@ -158,6 +158,20 @@ function pillar({ a, b, r }) {
 }
 
 /**
+ * BUNNYFALL (2026-12-03, cavern shapes): a shaft - an open upright cylinder from its foot `a` to a little over its top
+ * `b`, a part of its own so it opens the floor it starts in.
+ * @param {{ a: number[], b: number[], r: number }} s
+ * @returns {Prim}
+ */
+function shaft({ a, b, r }) {
+  const [cx, , cz] = a, lo = a[1], hi = b[1] + 1;
+  return {
+    box: [cx - r, lo - 0.5, cz - r, cx + r, hi + 0.5, cz + r],
+    d: (x, y, z, n) => Math.max(Math.hypot(x - cx, z - cz) - r - CAVERN_NOISE_M * 0.5 * n, lo - y, y - hi),
+  };
+}
+
+/**
  * BUNNYFALL (2026-12-03, cavern shapes): a rock slab - a shelf or rest ledge: a disc of rock, its top at `c[1]`, `t` thick.
  * @param {{ c: number[], r: number, t: number }} s
  * @returns {Prim}
@@ -189,11 +203,23 @@ export function cavernField(layout) {
     for (const r of ch.rooms) { add(r.wallH > 0 ? well(r.c, r.rx, r.rz, r.h, r.wallH) : room(r.c, r.rx, r.rz, r.h)); part++; }
     // A ramp the plan lists from its high end leaves that floor going down under it (a terrace's, a ravine's): it is cut
     // as a trench open to that floor. One listed from its low end climbs a wall (a lobe's, a chimney's): a groove.
+    // Only where the cut is shallow: deeper than CAVERN_TRENCH_M a ramp runs on as a tunnel, roofed by at least two metres
+    // of rock. A ramp coming back over itself (a sinkhole's helix) starts a new part for each turn, so a turn takes its
+    // floor from its own capsules, not the turn above.
     for (const ramp of ch.ramps) {
-      const top = ramp[0][1] > ramp[ramp.length - 1][1] ? ramp[0][1] + RAMP_SLOT_M : -Infinity;
-      for (let i = 1; i < ramp.length; i++) add(tube(ramp[i - 1], ramp[i], CAVERN_RAMP_R, top));
+      const top = ramp[0][1] > ramp[ramp.length - 1][1] ? ramp[0][1] : -Infinity;
+      let from = 0;
+      for (let i = 1; i < ramp.length; i++) {
+        const [a, b] = [ramp[i - 1], ramp[i]];
+        for (let j = from; j < i - 1; j++) {
+          const q = ramp[j];
+          if (Math.hypot(q[0] - b[0], q[2] - b[2]) < 2 * CAVERN_RAMP_R + 2 && Math.abs(q[1] - b[1]) > 3) { part++; from = i - 1; break; }
+        }
+        add(tube(a, b, CAVERN_RAMP_R, top - Math.max(a[1], b[1]) <= CAVERN_TRENCH_M ? top + RAMP_SLOT_M : -Infinity));
+      }
       part++;
     }
+    for (const sh of ch.shafts ?? []) { add(shaft(sh)); part++; }
     for (const p of ch.pillars ?? []) { add(pillar(p)); part++; }
     for (const sl of ch.slabs ?? []) { add(slab(sl)); part++; }
   }

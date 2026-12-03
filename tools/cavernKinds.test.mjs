@@ -101,3 +101,27 @@ test('ravines are long cracks with a lipped walkway over a lower floor, ramped a
     assert.ok(ch.lips.filter((l) => near(l.a[1], ch.c[1])).length >= 4, 'the walkway is not lipped');
   }
 });
+
+test('sinkholes drop a climbable, lipped shaft to a lower floor of their own, a helical ramp winding down beside it', () => {
+  const sinks = layouts.flatMap((L) => L.sections.flatMap((s) => s.chambers.filter((c) => c.shape === 'sinkhole').map((ch) => ({ L, ch }))));
+  assert.ok(sinks.length >= 1, 'no sinkhole in 60 mines');
+  const h2 = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  for (const { ch } of sinks) {
+    const sh = ch.shafts[0];
+    const tall = sh.b[1] - sh.a[1];
+    assert.ok(tall >= 15 - 0.01 && tall <= 40 + 0.01, `shaft ${tall} m`);
+    assert.ok(near(sh.b[1], ch.c[1]), 'the shaft opens in the main floor');
+    assert.ok(ch.floors.some((f) => near(f.at[1], sh.a[1], 0.01) && !f.climb), 'no walkable floor at the shaft foot');
+    const below = ch.rooms.find((r) => r.wallH > 0 && near(r.c[1], sh.a[1]));
+    assert.ok(below, 'no lower room');
+    const face = ch.climbs.find((c) => near(c.a[1], sh.a[1]) && near(c.b[1], sh.b[1]));
+    assert.ok(face, 'no climb line up the shaft');
+    assert.ok(Math.abs(h2(face.a, sh.a) - sh.r) <= 0.3 && Math.abs(h2(face.a, below.c) - below.rx) <= 0.3, 'the climb face is not flush with the lower room');
+    assert.ok(ch.lips.filter((l) => near(l.a[1], ch.c[1]) && Math.abs(h2(l.a, sh.b) - sh.r) <= 1.5).length >= 8, 'the shaft top is not lipped');
+    const helix = ch.ramps.find((r) => near(r[0][1], ch.c[1]) && near(r[r.length - 1][1], sh.a[1]));
+    assert.ok(helix, 'no ramp down to the lower floor');
+    for (let i = 1; i < helix.length; i++) assert.ok(Math.abs(helix[i][1] - helix[i - 1][1]) <= 0.5 * h2(helix[i], helix[i - 1]) + 0.02, 'too steep');
+    const reach = Math.max(ch.rx, ch.rz) + 1;
+    for (const p of [sh.a, ...helix]) assert.ok(h2(p, ch.c) <= reach, 'leaves the hall');
+  }
+});

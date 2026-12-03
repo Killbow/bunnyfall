@@ -1,7 +1,7 @@
 // @ts-check
 // BUNNYFALL (2026-12-03, cavern shapes): the whole-plan rules a cavern's hall kit must keep (docs/superpowers/specs/
 // 2026-12-03-cavern-shapes-design.md). Each check returns a list of problems, empty when the plan is fine.
-import { CAVERN_MAX_GRADE, CAVERN_JUMP_M, CAVERN_REST_M } from '../../src/net/mine/cavernLayout.js';
+import { CAVERN_MAX_GRADE, CAVERN_JUMP_M, CAVERN_REST_M, CAVERN_RAMP_R } from '../../src/net/mine/cavernLayout.js';
 import { VEIN_HOLE_M } from '../../src/net/mine/mineVeins.js';
 
 const h2 = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -74,7 +74,8 @@ export function routeWalkable(L) {
 }
 
 /**
- * Every lip guards a drop a player may jump (`<= CAVERN_JUMP_M`), or stands beside a climb line.
+ * Every lip guards a drop a player may jump (`<= CAVERN_JUMP_M`), or stands beside a climb line or on the rim of a
+ * shaft that has one.
  * @param {any} L
  * @returns {string[]}
  */
@@ -84,9 +85,14 @@ export function dropsFair(L) {
     const m = [(lip.a[0] + lip.b[0]) / 2, (lip.a[1] + lip.b[1]) / 2, (lip.a[2] + lip.b[2]) / 2];
     let below = -Infinity;
     for (const fl of ch.floors) if (fl.at[1] < m[1] - 1 && h2(m, fl.at) <= fl.r + 4) below = Math.max(below, fl.at[1]);
+    // a lip along a ramp's trench guards the drop into the trench
+    for (const r of ch.ramps ?? []) for (const q of r) if (q[1] < m[1] - 1 && h2(m, q) <= CAVERN_RAMP_R + 1) below = Math.max(below, q[1]);
     if (below === -Infinity) continue;
     const drop = m[1] - below;
-    const climbed = (ch.climbs ?? []).some((/** @type {any} */ c) => h2(c.b, m) <= 3);
+    // beside a climb, or on the rim of a shaft a climb line runs up (the way out of it is on its far side)
+    const climbed = (ch.climbs ?? []).some((/** @type {any} */ c) => h2(c.b, m) <= 3)
+      || (ch.shafts ?? []).some((/** @type {any} */ sh) => h2(sh.b, m) <= sh.r + 1.5 && Math.abs(sh.b[1] - m[1]) <= 1
+        && (ch.climbs ?? []).some((/** @type {any} */ c) => h2(c.a, sh.a) <= sh.r + 0.5 && Math.abs(c.b[1] - sh.b[1]) <= 1));
     if (drop > CAVERN_JUMP_M + 0.01 && !climbed) out.push(`lip in ${ch.id} guards a ${drop.toFixed(1)} m drop with no climb`);
   }
   return out;
