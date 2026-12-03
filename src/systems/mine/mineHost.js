@@ -13,6 +13,8 @@ import { buildMineModel } from '../../world/mine/mineModel.js';
 import { buildCavern } from '../../world/mine/cavernBuild.js';
 import { createMineRocksHost } from './mineRocksHost.js';
 import { mineRockCentre } from '../../world/mine/mineRockModel.js';
+import { createMineRopes, MINE_ROPE_TEXT } from './mineRopes.js';
+import { mineRopeModel, mineRopePicture, MINE_ROPE_RECORD } from '../../world/mine/mineRopeModel.js';
 import { mineSurfacePictures, mineTextures } from '../../world/mine/mineSurfaces.js';
 import { isMine, MINE_LAMP_M } from '../../world/mine/mineLocation.js';
 import { createMineDrillReadout } from '../../ui/mineDrillReadout.js';
@@ -26,13 +28,16 @@ export const MINE_BUCKET = 'mine:cave';
 export const MINE_EXIT = Object.freeze({ w: 3, h: 3 });
 // BUNNYFALL (2026-12-03, deep caverns): how far a melee swing reaches a rock wall
 export const MINE_SMASH_REACH_M = 2.6;
-const ROCK_KEY = 'mine:rock:';
+const ROCK_KEY = 'mine:rock:', ROPE_KEY = 'mine:rope:';
 export const MINE_TEXT = Object.freeze({
   wayOut: () => t('mine.wayOut', 'The way out'),
   shifted: () => t('mine.shifted', 'The mine has shifted since you last came. Walk back in to find its new ways.'),
   // BUNNYFALL (2026-12-03, deep caverns): a rock wall across a cavern tunnel
   rock: () => t('mine.rock', 'Loose rock'),
   rockHint: () => t('mine.rockHint', 'Break it with a melee weapon'),
+  // BUNNYFALL (2026-12-03, deep caverns): rope shortcuts (mineRopes.js)
+  ropeDown: MINE_ROPE_TEXT.ropeDown,
+  ropeUp: MINE_ROPE_TEXT.ropeUp,
 });
 
 /** @param {{ at: number[], facing: number }} mouth */
@@ -62,10 +67,11 @@ function fadeSheet() {
 }
 
 /**
- * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt> }} deps
- *   build: how a cavern is built (cavernBuild.js; a test hands in its own)
+ * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null }} deps
+ *   build: how a cavern is built (cavernBuild.js; a test hands in its own); moveTo: stand the body at feet in the mine
+ *   (a rope shortcut)
  */
-export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern }) {
+export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null }) {
   const sounds = createMineSounds({ audio });
   /** @type {any} */
   const rigs = new Map();
@@ -79,6 +85,26 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   // teardown is dropped.
   let building = /** @type {object|null} */ (null);
   let rocksHost = /** @type {ReturnType<typeof createMineRocksHost>|null} */ (null);
+  let ropes = /** @type {ReturnType<typeof createMineRopes>|null} */ (null);
+  let ropeMesh = /** @type {any} */ (null);
+  /** @type {any[]} */
+  let ropeDraws = [];
+  /** The ropes' draws, again, after the reached halls changed. */
+  function standRopes() {
+    const ctx = standCtx;
+    if (!ctx) return;
+    for (const d of ropeDraws) { const k = ctx.dynamicDraws?.indexOf(d) ?? -1; if (k >= 0) ctx.dynamicDraws.splice(k, 1); }
+    ropeDraws = [];
+    if (!ropes || !renderer?.createMesh) return;
+    if (!ropeMesh) {
+      try {
+        renderer.uploadTexture?.(MINE_ART_ARCHIVE, MINE_ROPE_RECORD, mineRopePicture());
+        ropeMesh = renderer.createMesh(mineRopeModel());
+      } catch (e) { console.warn('[mine] the rope', /** @type {any} */ (e)?.message ?? e); return; }
+    }
+    for (const r of ropes.shown()) ropeDraws.push({ gpu: ropeMesh, object: { matrix: trs(r.at[0], r.at[1], r.at[2], 0, (r.h * 53) % 360, 0) }, hidden: false, noShadow: true, texRemap: null });
+    ctx.dynamicDraws?.push(...ropeDraws);
+  }
   const fade = fadeSheet();
   function standRigs(/** @type {any[]} */ drills) {
     const ctx = standCtx;
@@ -220,8 +246,10 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     // BUNNYFALL (2026-12-03, deep caverns): a cavern's rock walls, named while they stand
     rocksHost = layout.rocks?.length ? createMineRocksHost({ renderer, ctx, layout }) : null;
     for (const rock of layout.rocks ?? []) targets.push({ key: `${ROCK_KEY}${rock.i}`, rock: rock.i, aabb: boxAt(mineRockCentre(rock), rock.r * 2, -rock.r, rock.r * 2), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
-    ctx.addActivationTargets?.(() => targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))));
-    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? { title: MINE_TEXT.rock(), sub: MINE_TEXT.rockHint() } : client?.name(key) ?? null));
+    // BUNNYFALL (2026-12-03, deep caverns): a cavern's rope shortcuts
+    ropes = layout.halls?.length ? createMineRopes({ layout, send: (k, f) => doors?.send?.(k, f) === true, moveTo: (feet) => moveTo?.(feet) === true }) : null;
+    ctx.addActivationTargets?.(() => [...targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))), ...(ropes?.targets() ?? [])]);
+    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? { title: MINE_TEXT.rock(), sub: MINE_TEXT.rockHint() } : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : client?.name(key) ?? null));
     standCtx = ctx;
     ctx.addTeardown?.(() => {
       if (standCtx !== ctx) return;
@@ -232,6 +260,9 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       oreDraws = [];
       sounds.stop();
       rocksHost?.dispose(); rocksHost = null;
+      ropes = null; ropeDraws = [];
+      try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); } catch { }
+      ropeMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
     });
   }
@@ -268,8 +299,10 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
         standRest(ctx, loc);
       });
     },
-    frame() {
+    // The body's feet, for the rope shortcuts' halls (mineRopes.js).
+    frame(/** @type {number[]|Float32Array|null} */ feet = null) {
       if (!client) return;
+      if (feet && ropes) ropes.frame([feet[0], feet[1], feet[2]]);
       const now = performance.now();
       if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset }); }
       client.frame();
@@ -291,7 +324,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
         }
       }
       client.heard(w);
-      if (w?.k === 'st' && w.st) rocksHost?.state(w.st.rocks);
+      if (w?.k === 'st' && w.st) { rocksHost?.state(w.st.rocks); if (ropes) { const before = ropes.shown().length; ropes.state(w.st.reached); if (before || ropes.shown().length) standRopes(); } }
       if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); }
     },
     lampLights(/** @type {number[]} */ eye) {
@@ -304,7 +337,11 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     drawDrillReadout: (/** @type {HTMLCanvasElement} */ canvas, /** @type {number[]} */ eye, covered = false) => drillReadout.draw(canvas, renderer, eye, standCtx?.collider, rigs, covered),
     rigs: () => [...rigs.keys()],
     struck: (/** @type {any} */ node) => client?.struck(node),
-    press: (/** @type {string} */ key, mode = 'grab') => { if (key.startsWith(ROCK_KEY)) { say?.(MINE_TEXT.rockHint()); return !!client; } void client?.press(key, mode); return !!client; },
+    press: (/** @type {string} */ key, mode = 'grab') => {
+      if (key.startsWith(ROCK_KEY)) { say?.(MINE_TEXT.rockHint()); return !!client; }
+      if (key.startsWith(ROPE_KEY)) { ropes?.press(key); return !!client; }
+      void client?.press(key, mode); return !!client;
+    },
     // BUNNYFALL (2026-12-03, deep caverns): a melee swing (dungeonContext.js resolvePlayerHit, when it met no foe): a rock
     // wall within reach takes it, the relay judges the damage by the weapon's material.
     smash(/** @type {number[]} */ eye, /** @type {number[]} */ dir, /** @type {any} */ weapon) {

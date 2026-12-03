@@ -3,7 +3,7 @@
 // in it shares.
 import { mineLayout } from '../../net/mine/mineLayout.js';
 import { mineMapId, mineRoomKey, mineIdOf, mineAt } from '../../net/mine/mineSites.js';
-import { cavernField } from './cavernField.js';
+import { cavernField, cavernFloorAt } from './cavernField.js';
 
 // Each must differ from the location id, block name, and block index of every other made level; ids `0x7ffff000` to
 // `0x7ffff400` are taken.
@@ -92,17 +92,7 @@ const TORCH_OFF_WALL_M = 0.8;
  */
 export function cavernTorches(L, entryAt, side) {
   const field = cavernField(L);
-  // The floor's top under (x, z), searching down from y0; null when there is none within 8 m.
-  const floorAt = (/** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ z) => {
-    if (field.sample(x, y0, z) >= 0) return null;
-    for (let y = y0 - 0.1; y > y0 - 8; y -= 0.1) {
-      if (field.sample(x, y, z) < 0) continue;
-      let lo = y, hi = y + 0.1;
-      for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (field.sample(x, m, z) >= 0) lo = m; else hi = m; }
-      return hi + 0.02;
-    }
-    return null;
-  };
+  const floorAt = (/** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ z) => cavernFloorAt(field, x, y0, z);
   const clear = (/** @type {number[]} */ p) => L.rocks.every((/** @type {any} */ r) => Math.hypot(p[0] - r.at[0], p[1] - r.at[1], p[2] - r.at[2]) >= CAVERN_TORCH_ROCK_M);
   const stand = (/** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ z) => {
     const y = floorAt(x, y0, z);

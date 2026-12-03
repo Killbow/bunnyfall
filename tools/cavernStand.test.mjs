@@ -85,3 +85,34 @@ test('a swing at a stood rock wall sends a smash with the weapon\'s material; th
   teardown.forEach((fn) => fn());
   assert.equal(host.smash(eye, rock.dir, { material: 4 }), false);
 });
+
+test('ropes: a hall stood in is told; reached halls hang ropes that move the body', async () => {
+  const { createMineState } = await import('../src/net/mine/mineBrain.js');
+  const { MINE_ROPE_RECORD } = await import('../src/world/mine/mineRopeModel.js');
+  const r = renderer(), { ctx, teardown } = fakeCtx();
+  let targets = () => [], namer = [];
+  ctx.addActivationTargets = (fn) => { targets = fn; };
+  ctx.addActivationNamer = (fn) => namer.push(fn);
+  const sent = [], moved = [];
+  const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }), link: () => ({ send: (k, f) => { sent.push({ k, ...f }); return true; } }), moveTo: (at) => { moved.push(at); return true; } });
+  await host.stand(ctx, loc());
+  const L = host.layout();
+  host.frame(L.halls[0].at);
+  assert.deepEqual(sent.filter((x) => x.k === 'reach'), [{ k: 'reach', h: 0 }]);
+  const st = createMineState(L, 1_800_000_000);
+  st.reached = [0];
+  host.heard({ t: 'mn', k: 'st', st });
+  const ropes = targets().filter((t) => t.key.startsWith('mine:rope:'));
+  assert.equal(ropes.length, 2);
+  const ropeDraws = ctx.dynamicDraws.filter((d) => d.gpu?.subMeshes?.[0]?.textureRecord === MINE_ROPE_RECORD);
+  assert.equal(ropeDraws.length, 2);
+  const name = (key) => namer.map((fn) => fn(key)).find(Boolean);
+  assert.match(name('mine:rope:down:0').title, /Rope down to cavern 1/);
+  assert.equal(host.press('mine:rope:down:0'), true);
+  assert.deepEqual(moved.at(-1), L.halls[0].at);
+  st.reached = [];
+  host.heard({ t: 'mn', k: 'st', st });
+  assert.equal(targets().filter((t) => t.key.startsWith('mine:rope:')).length, 0);
+  assert.equal(ctx.dynamicDraws.filter((d) => d.gpu?.subMeshes?.[0]?.textureRecord === MINE_ROPE_RECORD).length, 0);
+  teardown.forEach((fn) => fn());
+});

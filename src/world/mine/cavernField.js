@@ -190,3 +190,20 @@ export function cavernField(layout) {
     },
   };
 }
+
+/**
+ * BUNNYFALL (2026-12-03, deep caverns): the top of the floor under (x, z), searching down from `y0` (which must be in
+ * open air) in 0.1 m steps then halving; a hair over it, or null when there is no floor within 8 m.
+ * @param {{ sample: (x: number, y: number, z: number) => number }} field
+ * @param {number} x @param {number} y0 @param {number} z
+ */
+export function cavernFloorAt(field, x, y0, z) {
+  if (field.sample(x, y0, z) >= 0) return null;
+  for (let y = y0 - 0.1; y > y0 - 8; y -= 0.1) {
+    if (field.sample(x, y, z) < 0) continue;
+    let lo = y, hi = y + 0.1;
+    for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (field.sample(x, m, z) >= 0) lo = m; else hi = m; }
+    return hi + 0.02;
+  }
+  return null;
+}
