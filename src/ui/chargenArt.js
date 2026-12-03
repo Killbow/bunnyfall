@@ -14,6 +14,7 @@ import { FntFile } from '../formats/fntFile.js';
 import { layoutMessageBox, drawMessageBox, messageBoxHit, MB_BUTTONS } from './messageBox.js';
 import { facesFor, classicFaceRecord } from '../characters/roxArgonians.js';
 import { roxRgba, roxHeadUrl } from './roxArgonianArt.js';
+import { hasOwnDoll, ownDollHead } from '../characters/raceDolls.js';
 import { EXTRA_RACE_TEMPLATES, FACES_PER_RACE, raceById, raceArt } from '../characters/races.js';
 import { SKILL_NAMES } from '../characters/skills.js';
 import { reviseClassDescription } from '../characters/stockClasses.js';
@@ -269,7 +270,10 @@ export async function loadFaceSet(raceKey, gender) {
       const cif = new CifRciFile();
       cif.load(await _deps.fetchBytes(name), name, _deps.palette);
       const set = { key: want, tex: [], size: [] };
+      const own = hasOwnDoll(wantRace);
       for (let i = 0; i < FACES_PER_RACE; i++) {
+        const head = own ? await roxRgba(ownDollHead(wantRace, wantGender, i)?.url) : null;
+        if (head) { set.tex.push(_deps.renderer.uploadTexture('img', `face:${want}:${i}`, toScreenOrder(head))); set.size.push([head.width, head.height]); continue; }
         const bmp = cif.getDFBitmap(i, 0);
         set.tex.push(_deps.renderer.uploadTexture('img', `face:${want}:${i}`, bitmapToColor32(bmp, _deps.palette)));
         set.size.push([bmp.width, bmp.height]);
@@ -281,7 +285,7 @@ export async function loadFaceSet(raceKey, gender) {
       }
       if (_facePending !== want) continue;
       _faces = set;
-      headFaces(set, wantRace, wantGender);
+      if (!own) headFaces(set, wantRace, wantGender);
       break;
     }
   } catch (e) { console.warn('[chargen] FACE CIF unavailable; the portrait stays bare', e); }

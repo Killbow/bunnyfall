@@ -42,7 +42,7 @@ import { swingSoundFor, SOUND } from '../audio/soundClips.js';
 import { billboardSize } from '../world/rmbFlats.js';
 import { raceGenderPain3Sound, CLASSIC_PLAYER_DEATH_SOUND } from '../player/playerDeath.js';
 import { SEAT_HIP_DROP } from '../player/seatPose.js';
-import { RACES, artRaceOf } from '../characters/races.js'; import { PeerClimbSounds, peerBodyYaw, peerMoving } from './peerClimb.js';
+import { RACES, artRaceOf } from '../characters/races.js'; import { dollRaceOf } from '../characters/raceDolls.js'; import { PeerClimbSounds, peerBodyYaw, peerMoving } from './peerClimb.js';
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { peerHeard } from './peerFx.js';
 import { PeerGatherSounds, peerGatherSwing, peerKneeling } from './peerGather.js';
@@ -214,11 +214,12 @@ export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayer
   // Optional look fields (glow, ap, class, eo, lg) are omitted, never null, when absent,
   // so a look without them keeps the serialized bytes the cache key and hello already used.
   const klass = careerName(entity);
-  return { race: artRaceOf(entity), gender: entity?.gender ?? 'male', faceIndex: entity?.faceIndex ?? 0, ...(klass ? { class: klass } : {}), ...(Number.isInteger(eotbSet) ? { eo: eotbSet } : {}), ...(layered === 1 || layered === 2 ? { lg: layered } : {}), ...(skin ? { sk: skin } : {}), items };
+  const dr = dollRaceOf(entity);
+  return { race: artRaceOf(entity), gender: entity?.gender ?? 'male', faceIndex: entity?.faceIndex ?? 0, ...(dr !== artRaceOf(entity) ? { dr } : {}), ...(klass ? { class: klass } : {}), ...(Number.isInteger(eotbSet) ? { eo: eotbSet } : {}), ...(layered === 1 || layered === 2 ? { lg: layered } : {}), ...(skin ? { sk: skin } : {}), items };
 }
 
 const _keyOf = new WeakMap();
-const _computeLookKey = (look) => `${look?.sk ? `${look.sk}|` : ''}${look?.race ?? 'Breton'}|${look?.gender ?? 'male'}|${look?.faceIndex ?? 0}|${JSON.stringify((look?.items ?? []).map((it) => { const row = LOOK_ITEM_FIELDS.map((k) => it[k] ?? null); return Array.isArray(it.ap) ? [...row, it.ap] : row; }))}`;
+const _computeLookKey = (look) => `${look?.sk ? `${look.sk}|` : ''}${look?.dr ? `${look.dr}|` : ''}${look?.race ?? 'Breton'}|${look?.gender ?? 'male'}|${look?.faceIndex ?? 0}|${JSON.stringify((look?.items ?? []).map((it) => { const row = LOOK_ITEM_FIELDS.map((k) => it[k] ?? null); return Array.isArray(it.ap) ? [...row, it.ap] : row; }))}`;
 const NULL_LOOK_KEY = _computeLookKey(null);
 export const lookKey = (look) => {
   if (!look || typeof look !== 'object') return NULL_LOOK_KEY;
@@ -263,6 +264,7 @@ const dollReady = (d) => !!d && typeof d.rec === 'string';
 
 export function peerStubEntity(look) {
   const entity = { race: typeof look?.race === 'string' ? look.race.slice(0, 16) : 'Breton', gender: look?.gender === 'female' ? 'female' : 'male', faceIndex: uint(look?.faceIndex, 9) ?? 0, class: typeof look?.class === 'string' ? look.class.slice(0, 20) : null, items: [], activeEffects: [], equip: createEquipTable() };
+  if (typeof look?.dr === 'string') entity.dollRace = look.dr.slice(0, 16);
   if (look?.sk) { const a = skinArtOf(look.sk); if (a) entity.skinArt = a; }
   const slots = entity.equip.slots.length;
   for (const it of look?.items ?? []) {

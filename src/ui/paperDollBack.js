@@ -77,13 +77,16 @@ export function dollBackPixels(out, track, art = new Map()) {
   const skin = (/** @type {number} */ k) => kinds[k] === 'body' || kinds[k] === 'weld' || kinds[k] === 'head';
   const at = (/** @type {number} */ x, /** @type {number} */ y) => (x < 0 || y < 0 || x >= w || y >= h || !out[(y * w + x) * 4 + 3] ? -2 : owner[y * w + x]);
   const shown = (/** @type {number} */ p) => out[p * 4 + 3] > 0;
+  const edge = (/** @type {number} */ x, /** @type {number} */ y) => at(x, y) !== -2 && (at(x - 1, y) === -2 || at(x + 1, y) === -2 || at(x, y - 1) === -2 || at(x, y + 1) === -2);
 
   const sum = new Float64Array(n * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const p = y * w + x, k = owner[p];
       if (k < 0 || !shown(p)) continue;
-      if (kinds[k] === 'head' && at(x - 1, y) !== -2 && at(x + 1, y) !== -2 && at(x, y - 1) !== -2 && at(x, y + 1) !== -2) continue;
+      // A head is coloured by the ring just inside its edge (its hair or fur), not the edge, which on a drawn race doll
+      // is a dark outline.
+      if (kinds[k] === 'head' && (edge(x, y) || !(edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)))) continue;
       sum[k * 4] += out[p * 4]; sum[k * 4 + 1] += out[p * 4 + 1]; sum[k * 4 + 2] += out[p * 4 + 2]; sum[k * 4 + 3] += 1;
     }
   }
