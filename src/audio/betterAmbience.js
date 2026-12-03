@@ -448,6 +448,8 @@ export function createBetterAmbience({ audio = defaultAudio, settings = readBett
   function owe() { waitFrames = TRANSITION_WAIT_FRAMES; }
   function settle4() { updateDungeonFog(); updateAmbientSoundSources(); }
 
+  let kickFadeIn = null;
+  const fadeIn = () => kickFadeIn?.() ?? s.fadeInTime;
   const api = {
     frame(dt, m) {
       syncSettings();
@@ -460,13 +462,15 @@ export function createBetterAmbience({ audio = defaultAudio, settings = readBett
       if (s.footstepsEnable && clipsLoaded) footsteps.update(m);
     },
     view(view) { return s?.Enabled ? shakeView(view, shaker.posAddShake, shaker.rotAddShake) : view; },
-    removeHealth(amount, maxHealth) { syncSettings(); if (s.Enabled) damageShake(shaker, s, amount, maxHealth); },
+    removeHealth(amount, maxHealth) { syncSettings(); if (s.Enabled) damageShake(shaker, { ...s, fadeInTime: fadeIn() }, amount, maxHealth); },
     weaponKick(magnitude) {
       syncSettings();
       if (!s.Enabled) return;
       const m = Math.max(0, Math.min(s.maxShake, Number(magnitude) || 0));
-      shaker.shakeOnce(m, s.roughness, s.fadeInTime, s.fadeOutTime);
+      shaker.shakeOnce(m, s.roughness, fadeIn(), s.fadeOutTime);
     },
+    /** FEEL1: combat/combatFeel.js shortens the fade-in so a blow's shake peaks as it lands. @param {null | (() => number | null)} fn */
+    setKickFadeIn(fn) { kickFadeIn = typeof fn === 'function' ? fn : null; },
     onStartGame() { syncSettings(); owe(); },
     onLoad() { syncSettings(); owe(); },
     // The rain kind is dropped with the place, so no frame before the settle asks for the old dungeon's exit.

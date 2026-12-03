@@ -77,7 +77,7 @@ export const CATEGORIES = Object.freeze([
     sec("morrowind", "With Morrowind data", [
       "feat:mod-weapon-sheathing", "feat:steel-helm", "feat:beast-footwear", "feat:beast-helmets", "feat:mw-spell-effects", "feat:mw-body-motion", "feat:mw-npc-bodies", "feat:mw-billboard-look", "feat:mw-model-detail", "feat:npc-marks"]),
     sec("aftermath", "Seeing & bleeding", [
-      "feat:enhanced-combat-visuals", "feat:ability-pixel-look", "feat:blood"]),
+      "feat:combat-impact", "feat:enhanced-combat-visuals", "feat:ability-pixel-look", "feat:blood"]),
     sec("sea", "At sea", [
       "feat:naval-combat"]),
   ]),
@@ -85,7 +85,7 @@ export const CATEGORIES = Object.freeze([
     sec("land", "Land", [
       "feat:tamriel-land", "feat:landforms", "feat:real-forests", "feat:bantha-jungle", "feat:climate-blend", "feat:road-verges", "feat:mod-roads-hazelnut"]),
     sec("weather", "Weather & ambience", [
-      "feat:weather-events", "feat:mod-better-ambience"]),
+      "feat:weather-events", "feat:air-life", "feat:mod-better-ambience"]),
     sec("towns", "Towns & people", [
       "feat:living-world", "feat:mod-beautiful-villages", "feat:mod-beautiful-cities", "feat:mod-windmills-kamer", "feat:mod-kings-gambit", "feat:town-watch"]),
     sec("encounters", "Wilderness & encounters", [

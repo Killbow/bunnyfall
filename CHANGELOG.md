@@ -3,6 +3,13 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-03
+
+- Changed: Daylight outdoors looks real now. The sun is stronger and the sky's light softer, so houses, walls and trees cast clear shadows, sunlit walls stand out from shaded ones, and buildings sit on the ground with soft shade at their feet. The sun now crosses the southern sky: low in winter with long shadows, high in summer, and golden in the late afternoon. Only with Enhanced lighting on; night is unchanged.
+- New: Blows have weight. A hit you land freezes the fight for a split second, longer for a big hit, a critical or a kill, and gives the view a quick nod. A hit you take jolts the view and flashes red on the side of the screen it came from, so you know where to turn. Below a third of your health the screen edges pulse red and you hear your heartbeat, faster as you weaken. Camera shake from hits now lands at once instead of building up. Switch it off under Settings, Combat, Combat impact.
+- New: The air outdoors is alive: flocks of birds cross the sky, low sun falls through the air in soft shafts, blossom drifts in spring and leaves in autumn, butterflies fly on fine days and fireflies glow on warm nights. Switch it off under Settings, World, Life in the air.
+- New: Enemies fall over when they die. The body topples to the ground, away from the blow, and lands in a puff of dust before it becomes a corpse, instead of switching to the corpse at once. Part of Combat impact, so it switches off with it.
+
 ## 2026-12-02
 
 - Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.

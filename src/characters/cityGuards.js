@@ -12,7 +12,7 @@ import { entityIsParalyzed, applyEnemyMotorEffectFlags, concealmentFlags } from 
 import { hasMagickaToCast } from './enemyCasting.js';
 import { setEnemyAlert } from './encounters.js';
 import { CAPSULE_RADIUS, CAPSULE_HEIGHT } from '../player/motor.js';
-import { findLowestOuterInteriorDoor } from '../player/enterExit.js';
+import { findLowestOuterInteriorDoor, floorLanding } from '../player/enterExit.js';
 import { coverDistance } from '../ai/cover.js';
 import { blowConnects, blowScaled } from '../ai/foeBlows.js';
 import { foeGlint } from '../ai/tactics.js';
@@ -53,6 +53,7 @@ import { tallySkill, SKILLS } from './skills.js';
 import { WEAPON_REACH } from '../combat/playerWeapon.js';
 import { getBool } from '../platform/settings.js';
 import { rayPersonDistance } from '../talk/townTalk.js';
+import { startDeathFall, holdCorpse } from '../combat/deathFall.js';   // FEEL2: a slain watchman falls over
 import { mintCorpseMarker, playBodyFall, playRareDrop, corpseLootTargets, physicalCorpseSources, corpseEntryFor, corpseContents, openCorpseLoot, pileBody, sayEnemyDied, raiseEnemyDeath, corpseEntityName } from './corpseMarker.js';
 import { rollCorpseKit } from '../items/foeLootCap.js';
 import { liveFoeTargets, liveFoeFor } from '../player/activate.js';
@@ -550,6 +551,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
       g.dead = true;
       if (fromPlayer && !peer) reportPlayerKill(g.entity, { kind: 'melee' });
       g.corpse = true;
+      g._fallUntil = startDeathFall(renderer, g.batch, striker?.ai?.feet ?? (fromPlayer ? playerFeet : null), { ground: (p) => floorLanding(collider, [p[0], p[1] + 0.1, p[2]]) });   // FEEL2: the watchman falls over before his corpse shows
       releaseGuardBatch(g);
       g.killedBy = peer ? 'peer' : fromPlayer ? 'player' : 'other';
       if (isPlayerTarget(g.ai?.target) && g.ai?.detected) setEnemyAlert(playerEntity, false);
@@ -580,6 +582,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
         // A sweep that ran while the marker loaded leaves this batch with no owner, so destroy it.
         if (_corpseGen !== epoch) { renderer.destroyBillboardBatch(c.batch); return; }
         g.corpseMarker = c;
+        holdCorpse(c.batch, g._fallUntil);   // FEEL2: unseen until the body has landed
         // TrackLooseObject's stamp: the streamer's pixel at the death.
         c.pixelKey = g.corpsePixelKey = _corpsePixel;
         corpseBatches.push(c);

@@ -1293,7 +1293,7 @@ export class AirPass {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.ao.tex); gl.uniform1i(this.programs.box.uSrc, 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform2f(this.programs.box.uTexel, 1 / T.ao.w, 1 / T.ao.h);
-    gl.uniform1f(this.programs.box.uBlurRange, AIR_AO_RADIUS);
+    gl.uniform1f(this.programs.box.uBlurRange, this.aoParams[0]);   // LIGHT1: the blur's window follows the frame's reach
     gl.uniform1f(this.programs.box.uStrength, this.aoParams[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     meter?.mark('air.glow');
