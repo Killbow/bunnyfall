@@ -163,6 +163,27 @@ test('the dial shows what a sale will pay: a counter-bought piece is capped at i
   assert.equal(goldFor(150), 150, 'an unknown item falls back to worth x pct');
 });
 
+test('a counter-version resync does not walk the same customer in twice', async () => {
+  let asked = 0;
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: 7, view: view({ customer: customer({ res: 55, index: 2 }) }) };
+    if (b.op === 'ask') return asked++ ? { ok: true, version: 8, outcome: 'counter', offer: 70, view: view({ customer: customer({ res: 55, index: 2, offer: 70 }) }) } : { error: 'counter-version' };
+    return new Error(b.op);
+  });
+  await r.host.read();
+  const greeting = r.said[0];
+  await r.host.ask(150); await flush();
+  assert.equal(r.bodies.filter((b) => b.op === 'read').length, 2, 'the refusal re-read the shift');
+  assert.deepEqual(r.arrived, [[55, 'commoner']], 'customers.arrive once in total');
+  assert.equal(r.said.filter((s) => s === greeting).length, 1, 'the greeting is said once');
+  assert.equal(r.shown.at(-1).view.customer.res, 55, 'the window is refreshed');
+  await r.host.ask(150);
+  assert.equal(r.bodies.at(-1).version, 7, 'the retry carries the version the resync read');
+  assert.deepEqual(r.arrived, [[55, 'commoner']]);
+  await r.host.read();
+  assert.equal(r.arrived.length, 2, 'entering the home again (read) walks the customer back in');
+});
+
 test('a thrown act keeps the same txn on the retry', async () => {
   let fail = true;
   const r = await haggling(customer(), () => {

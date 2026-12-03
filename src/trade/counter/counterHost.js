@@ -58,22 +58,27 @@ export function createCounterHost(deps) {
     deps.showWindow({ view, worthGold: c.worth, goldFor: (/** @type {number} */ pct) => goldAt(c, pct), wantName: deps.nameOfWant(c.want), waiting,
       onAsk: (/** @type {number} */ pct) => { void ask(pct); }, onRefuse: () => { void refuse(); }, onClose: () => { void close(); } });
   }
+  // The customer who has walked in, so a re-read of the same haggle only refreshes the window.
+  /** @type {string | null} */ let arrived = null;
+  const keyOf = (/** @type {any} */ c) => `${c.index}:${c.res}`;
   function arrive() {
     const c = view.customer;
-    lastArrive = now(); waitNext = false;
+    waitNext = false;
+    if (arrived === keyOf(c)) { present(); return; }
+    arrived = keyOf(c); lastArrive = now();
     deps.customers?.arrive(c.res, c.kind);
     deps.say(counterGreeting(c.kind, deps.nameOfWant(c.want), goldAt(c, c.offer), c.read));
     present();
   }
   function finish(summary = true) {
     if (summary && view) deps.say(counterSummaryLine(view));
-    deps.closeWindow(); deps.customers?.clear();
+    deps.closeWindow(); deps.customers?.clear(); arrived = null;
     if (view) view = { ...view, phase: 'done', customer: null };
     waitNext = false; shopVendor = null;
   }
   // A customer has left: the next walks in once the gap since the last walk-in has passed, unless the shift is over.
   function afterLeave(/** @type {any} */ data) {
-    deps.closeWindow();
+    deps.closeWindow(); arrived = null;
     if (data.ended === 'cap') { deps.say(counterRefusalText('counter-cap')); finish(); return; }
     if (view?.phase !== 'idle') { finish(); return; }
     waitNext = true; nextAt = lastArrive + COUNTER_NEXT_MIN_S;
@@ -152,25 +157,35 @@ export function createCounterHost(deps) {
     try {
       const reply = await deps.act(request, (r) => record(request, r?.data));
       waiting = false;
-      if (!reply?.ok) {
-        if (reply?.unknown) { retryAt = now() + LOST_RETRY_S; if (request.op !== 'next') deps.say(counterRefusalText(reply.error ?? 'offline')); return false; }
-        pending = null; refused(request, reply?.error); resync = reply?.error === 'counter-version'; return false;
+      if (reply?.unknown) {
+        retryAt = now() + LOST_RETRY_S;
+        if (request.op !== 'next') deps.say(counterRefusalText(reply.error ?? 'offline'));
+      } else if (!reply?.ok) {
+        pending = null; refused(request, reply?.error); resync = reply?.error === 'counter-version';
+      } else {
+        pending = null; answered = true;
+        record(request, reply.data);
+        follow = handle(request, reply.data ?? {});
       }
-      pending = null; answered = true;
-      record(request, reply.data);
-      follow = handle(request, reply.data ?? {});
     } catch {
       waiting = false; retryAt = now() + LOST_RETRY_S;
       if (request.op !== 'next') deps.say(t('counter.retry', 'That could not be confirmed. Try it again.'));
     } finally {
       busy = false;
     }
-    if (resync) await read();
+    if (resync) await sync();
     else if (follow) await run(follow);
     return answered;
   }
 
+  /** Entering the home: the customers there start empty, so a customer at the counter walks in again. */
   async function read() {
+    if (busy || !deps.act) return;
+    arrived = null;
+    await sync();
+  }
+  /** Reads the shift. The customer already at the counter is only shown again, never walked in twice. */
+  async function sync() {
     if (busy || !deps.act) return;
     if (pending) { await run(pending.op); return; }
     busy = true;
@@ -197,7 +212,7 @@ export function createCounterHost(deps) {
     if (view?.phase === 'haggle' && !pending) { present(); return; }
     if (!live() && !inHours()) { deps.say(closedHours()); return; }
     if (version === null && !pending) {
-      await read();
+      await sync();
       if (view?.phase === 'haggle' || waitNext) return;
     }
     shopVendor = null;
