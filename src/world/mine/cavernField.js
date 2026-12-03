@@ -11,7 +11,7 @@ import { CAVERN_RAMP_R } from '../../net/mine/cavernLayout.js';
 
 export const CAVERN_NOISE_M = 1.2;
 export const CAVERN_FLOOR_FLAT = 0.7;
-export const CAVERN_BLEND_M = 1.5;
+export const CAVERN_BLEND_M = 0.6;
 export const CAVERN_FAR = 8;
 const FLOOR_RISE_M = 0.6;
 const BIN_M = 8;
@@ -117,7 +117,7 @@ function pillar({ a, b, r }) {
 
 /**
  * @param {any} layout a cavern layout (`gen === 'cavern'`)
- * @returns {{ bounds: { min: number[], max: number[] }, sample: (x: number, y: number, z: number) => number }}
+ * @returns {{ bounds: { min: number[], max: number[] }, sample: (x: number, y: number, z: number) => number, occupied: (lo: number[], hi: number[]) => boolean }}
  */
 export function cavernField(layout) {
   const noise = noiseOf(gateHash(layout.mineId, layout.reset, 0x5eed) | 0);
@@ -158,6 +158,13 @@ export function cavernField(layout) {
 
   return {
     bounds: { min: [...min], max: [...max] },
+    /** Whether any piece of the cave may reach into the box [lo, hi]: a box no bin holds is solid rock. */
+    occupied(lo, hi) {
+      const x0 = cell(lo[0], min[0], nx), x1 = cell(hi[0], min[0], nx), y0 = cell(lo[1], min[1], ny), y1 = cell(hi[1], min[1], ny), z0 = cell(lo[2], min[2], nz), z1 = cell(hi[2], min[2], nz);
+      if (hi[0] < min[0] || hi[1] < min[1] || hi[2] < min[2] || lo[0] >= max[0] || lo[1] >= max[1] || lo[2] >= max[2]) return false;
+      for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) if (bins[(j * nz + k) * nx + i]) return true;
+      return false;
+    },
     sample(x, y, z) {
       if (x < min[0] || y < min[1] || z < min[2] || x >= max[0] || y >= max[1] || z >= max[2]) return CAVERN_FAR;
       const list = bins[(Math.floor((y - min[1]) / BIN_M) * nz + Math.floor((z - min[2]) / BIN_M)) * nx + Math.floor((x - min[0]) / BIN_M)];
