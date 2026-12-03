@@ -780,6 +780,8 @@ export class OnlineSession {
     this.onCast = null;           // ALLY-CAST: (id, data) => void - a party mate's spell at ME, projected by the wire's validCastData; the host decides what lands
     this.caravanOk = false;       // WAGONS2-VISIT: the relay that welcomed my primary socket keeps a caravan's room (relaySupportsCaravan) - an older one closes on `caravan`
     this.onCaravan = null;        // WAGONS2-VISIT: (room, doc|null) => void - what the caravan whose room I stand in holds, from its owner
+    this.caravanWhereOk = false;  // ROYAL RIDE: the relay answers `cw` (relaySupportsCaravanWhere) - an older one closes on it
+    this.onCaravanWhere = null;   // ROYAL RIDE: (room, { w } | { u: 1 }) => void - where the royal caravan whose room I stand in stands now
     this.parkOk = false;          // HCC-PARK: the relay that welcomed my primary socket knows the `park` frame (relaySupportsPark) - an older one closes on it
     this.onPark = null;           // HCC-PARK: (room, { k, id, name, r|null, ttl }) => void - a cell's word about one owner's parked team (my cell's or a halo's)
     this.onParks = null;          // HCC-PARK: (room, [{ k, id, name, r, ttl }]) => void - a cell's whole memory, after its welcome (an empty one included)
@@ -1533,6 +1535,13 @@ export class OnlineSession {
     if (!this._send({ t: 'caravan', data: d })) return false;
     this._cvBucket = gate.bucket;
     return true;
+  }
+
+  /** ROYAL RIDE: WHERE DOES THE ROYAL CARAVAN I SIT IN STAND NOW - asked of its room on my primary socket, at a relay
+   *  that answers (`onCaravanWhere`). The relay paces it too (CARAVAN_WHERE_HZ). TRUE MEANS IT LEFT. */
+  askCaravanWhere() {
+    if (!this.caravanWhereOk || this.status !== 'open' || !caravanKeyOf(this.room)) return false;
+    return !!this._send({ t: 'cw' });
   }
 
   /** PROFILE2: MY LOOK, CHANGED MID-SESSION - a skin chosen on the pause screen, a coat put on. The look rode the hello

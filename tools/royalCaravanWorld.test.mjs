@@ -364,16 +364,11 @@ test('a parked royal draws on its leg with its pole apart and no Caravan room', 
   assert.ok(C.H.renderer.draws.some((d) => d.gpu.model.name === 'Caravan room'), 'a parked Caravan draws its room');
 });
 
-test('a seat and the driver follow the body\'s pitch', async () => {
-  const { H, position, rotation, parts } = await parkedMine('royal');
-  const seat = H.pool.seatDrawn('', 0);
-  assert.ok(seat, 'a seat');
-  const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
-  const f = parts.seats[0].feet, want = transformPoint(body.matrix, f[0], f[1], f[2]);
-  for (let k = 0; k < 3; k++) near(seat.feet[k], want[k], 1e-6, `the seat ${k}`);
-  const world = H.pool.mySeat(0);
-  for (let k = 0; k < 3; k++) near(world.feet[k], want[k], 1e-6, `my seat ${k}`);
-  assert.ok(Math.abs(placed(position, rotation, f)[1] - want[1]) > 1e-3, 'the seat moved with the rest pitch');
+test('no seat stands on the royal\'s model: its guests ride inside its room (royalRide.js)', async () => {
+  const { H } = await parkedMine('royal');
+  assert.equal(H.pool.mySeatCount(), 0);
+  assert.equal(H.pool.seatDrawn('', 0) ?? null, null);
+  assert.equal(H.pool.mySeat(0) ?? null, null);
 });
 
 // ---- Task 3: the road (the pole-held pitch, the town gates and the wiring) ----
@@ -552,8 +547,9 @@ test('the host parks the royal at the gate once', () => {
 
 test('the wiring registers the host as a world addon', () => {
   const regs = [];
+  let rideDoor = null;
   const w = {
-    onlineOn: false, realmSession: null, onlineCheckpoint: () => {}, playerEntity: { items: [] }, modes: null, caravanRooms: { fromNative: (p) => p },
+    onlineOn: false, realmSession: null, onlineCheckpoint: () => {}, playerEntity: { items: [] }, modes: null, caravanRooms: { fromNative: (p) => p, setRideDoor: (fn) => { rideDoor = fn; } },
     townTalk: { say: () => {}, showOverlay: () => {}, overlay: null }, playerTicker: { classicMinutes: 0 }, hccRuntimeOn: () => null,
     portalHoldNow: () => null, portalAfloatNow: () => null, wagonRiders: null, walkMode: true, travelView: null, player: { pos: [0, 0, 0] }, cam: { pos: [0, 0, 0] },
     state: { localFromWorld: (x, z) => [x, z], worldCoords: (p) => ({ x: p[0], z: p[2] }) }, collider: null, wildTeleportRefused: () => false, veilRefused: () => false,
@@ -569,7 +565,11 @@ test('the wiring registers the host as a world addon', () => {
   const host = wireRoyalWagon(w, { register: (a) => regs.push(a) });
   assert.equal(regs.length, 1);
   assert.equal(regs[0].exteriorSim, host.roadTick);
-  assert.equal(regs[0].dispose, host.dispose);
+  assert.equal(typeof regs[0].indoorFrame, 'function', 'the royal ride asks while a guest sits inside');
+  assert.equal(typeof rideDoor, 'function', 'the ride takes the room\'s door');
+  assert.equal(rideDoor(), null, 'no ride: the door as always');
+  regs[0].dispose();
+  assert.equal(rideDoor, null, 'freed with the world');
   // The dome's star glass is opaque and draws with each wagon's body: the addon has no translucent draw.
   assert.equal('translucentDraw' in regs[0], false);
 });

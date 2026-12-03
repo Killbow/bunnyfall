@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-03
 
+- Changed: Friends now ride inside the Royal Caravan instead of standing on its roof. Anyone in its room stays in when the owner hitches up and drives off, and when they use the door they step out wherever the caravan has stopped, even across the map. If it is still on the road, the door warns you first; use it again to jump off.
 - Changed: The four interface looks (Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire) are now four themes of one interface. Pick one in the menu under Overhauls > Interface Theme. Each tile shows a live preview, and the whole game changes at once: nothing reloads and no window closes. The look you already used carries over.
 - Changed: Every window now follows the theme you picked, the newer ones and the staff panel included. Before, Classic and GrimoireUI drew some windows their own way and left others half dressed.
 - Changed: Features that used to depend on the look you played (weather events, parkour, town layouts, horse care, and the rest) now follow their own switches under Features alone. If you played alone in the Classic look, they start at their usual defaults, and you can turn any of them off there.

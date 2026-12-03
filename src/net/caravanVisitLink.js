@@ -29,7 +29,8 @@ export function createCaravanVisitLink({ onGone, onLook = null, may = null, Sess
   }
   function judge(raw) {
     if (gone || !visit) return;
-    if (!caravanStands(raw, visit.at)) { gone = true; due = true; why = 'gone'; return; }
+    // ROYAL RIDE: a royal caravan carries its guests - hitched, driven or parked elsewhere, they stay in (travel/royalRide.js).
+    if (!caravanStands(raw, visit.at)) { if (!visit.rides) { gone = true; due = true; why = 'gone'; } return; }
     const w = validHccRecord(raw)?.w ?? null;
     if (may && w && !may(w, visit)) { gone = true; due = true; why = 'shut'; return; }
     const look = w?.look ?? null;
@@ -50,7 +51,7 @@ export function createCaravanVisitLink({ onGone, onLook = null, may = null, Sess
       if (!room || main.room === room || main.inRoom?.(room)) { close(); return; }
       if (source !== main || visit?.k !== v.k || visit?.room !== v.privateRoom) {
         close();
-        source = main; cell = room; visit = { k: v.k, at: [...v.at], room: v.privateRoom, owner: v.cabinOwner ?? null }; lookKey = JSON.stringify(v.look ?? null);
+        source = main; cell = room; visit = { k: v.k, at: [...v.at], room: v.privateRoom, owner: v.cabinOwner ?? null, rides: v.kind === 'royal' }; lookKey = JSON.stringify(v.look ?? null);
         link = new Session({ url: main.url, id: main.id, secret: main.secret, name: main.name, look: main.look, mintToken: main.mintToken, presence: false });
         link.onParks = (r, list) => { if (r === cell) judge(caravanRecordOf((Array.isArray(list) ? list : []).find((e) => e?.k === visit?.k))); };
         link.onPark = (r, e) => { if (r === cell && e?.k === visit?.k) judge(caravanRecordOf(e)); };
