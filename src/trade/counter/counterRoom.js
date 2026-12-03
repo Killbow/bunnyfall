@@ -33,16 +33,24 @@ export function createCounterRoom(deps) {
   /** @type {ReturnType<typeof trader>} the trader as this frame found it (the home's pieces are looked through once a frame) */
   let here = null;
 
-  /** The owner's trader in the home stood in, with where it stands; null anywhere else. */
+  /** The owner's trader in the home stood in (the one pressed, else the first), with where every trader there
+   *  stands; null anywhere else. */
   function trader() {
     const h = deps.home();
     if (!h || !(h.map > 0)) return null;
-    const traders = (h.pieces ?? []).filter((p) => p?.station === VENDOR_STATION && typeof p.id === 'string' && Array.isArray(p.pos));
-    const piece = traders.find((p) => p.id === pressed) ?? traders[0];
-    if (!piece) return null;
     const o = h.origin ?? [0, 0, 0];
-    return { vendor: { map: h.map >>> 0, id: piece.id }, at: [o[0] + piece.pos[0], o[1] + piece.pos[1], o[2] + piece.pos[2]] };
+    /** @type {Map<string, number[]>} */
+    const traders = new Map();
+    for (const p of h.pieces ?? []) {
+      if (p?.station === VENDOR_STATION && typeof p.id === 'string' && Array.isArray(p.pos)) traders.set(p.id, [o[0] + p.pos[0], o[1] + p.pos[1], o[2] + p.pos[2]]);
+    }
+    const id = pressed != null && traders.has(pressed) ? pressed : traders.keys().next().value;
+    if (id == null) return null;
+    const map = h.map >>> 0;
+    return { vendor: { map, id }, at: /** @type {number[]} */ (traders.get(id)), traders, map };
   }
+  /** Where a trader stands in this home, or null when it stands in another. @param {{ map: number, id: string } | null} v */
+  const traderAt = (v) => (v && here && v.map === here.map ? here.traders.get(v.id) ?? null : null);
   /** Reads the trader's shelf, so the haggle names the piece and the dial knows what a sale pays. */
   function readShelf(force = false) {
     const v = trader()?.vendor;
@@ -82,13 +90,14 @@ export function createCounterRoom(deps) {
   const customers = createCounterCustomers({
     sprites: lazySprites,
     residents: () => { const v = here?.vendor; return v ? deps.residents(v.map) ?? [] : []; },
-    door: deps.door, counter: () => here?.at ?? null, collider: deps.collider,
+    door: deps.door, counter: () => traderAt(host.shop()) ?? here?.at ?? null, collider: deps.collider,
   });
 
   /** @type {any} */ let overlay = null;
   const host = createCounterHost({
     entity: deps.entity, hour: deps.hour, act: deps.act, say: deps.say,
     vendor: () => here?.vendor ?? null,
+    standsHere: (v) => !!traderAt(v),
     nameOfWant, itemOfWant: (id) => shelf.get(id) ?? null,
     showWindow: (props) => {
       if (overlay && !overlay.done) { overlay.update(props); return; }

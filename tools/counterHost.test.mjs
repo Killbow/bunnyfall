@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCounterHost } from '../src/trade/counter/counterHost.js';
 import {
-  counterKindName, counterGreeting, counterSummaryLine, counterTitleLine, counterRefusalText,
+  counterKindName, counterGreeting, counterSummaryLine, counterTitleLine, counterRefusalText, counterElsewhereLine,
 } from '../src/trade/counter/counterWords.js';
 import { SKILLS } from '../src/characters/skills.js';
 import { COUNTER_NEXT_MIN_S } from '../src/net/counterLaw.js';
@@ -149,6 +149,44 @@ test('read with a live haggle rebuilds the window and the customer once', async 
   assert.equal(r.host.live(), true);
   r.tick(30); await flush();
   assert.equal(r.bodies.filter((b) => b.op !== 'read').length, 0, 'a customer at the counter is not replaced');
+});
+
+test('a shift kept at another trader never walks in or opens the window here', async () => {
+  const A = { map: 1234, id: 'v1' };
+  const r = rig((b) => {
+    if (b.op === 'read') return { ok: true, version: 5, view: view({ vendor: A, customer: customer({ res: 31, kind: 'orc' }) }) };
+    return new Error(b.op);
+  }, { vendor: () => ({ map: 1234, id: 'v2' }) });
+  await r.host.read(); await flush();
+  assert.deepEqual(r.arrived, [], 'no customer walks in at trader B');
+  assert.equal(r.shown.length, 0, 'no haggle window');
+  assert.equal(r.said.length, 0, 'no greeting');
+  const row = r.host.offerRow();
+  assert.ok(row?.disabled, 'no offer to open the shop here');
+  assert.equal(row.label, counterElsewhereLine());
+  row.action();
+  assert.equal(r.said.at(-1), counterElsewhereLine());
+  await r.host.open(); await flush();
+  assert.equal(r.shown.length, 0, 'open here does not show the other shop\'s customer');
+  assert.equal(r.bodies.filter((b) => b.op !== 'read').length, 0, 'nothing is sent to the other shop');
+  r.tick(60); await flush();
+  assert.equal(r.bodies.filter((b) => b.op !== 'read').length, 0, 'no automatic next from another home');
+});
+
+test('an idle shift kept at another trader calls no customer in here', async () => {
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 5, view: view({ phase: 'idle', customer: null, vendor: { map: 99, id: 'v1' } }) } : new Error(b.op)));
+  await r.host.read(); await flush();
+  r.tick(60); await flush();
+  assert.equal(r.bodies.filter((b) => b.op !== 'read').length, 0);
+  assert.equal(r.host.offerRow().label, counterElsewhereLine());
+});
+
+test('the shift at this trader walks in as before', async () => {
+  const r = rig((b) => (b.op === 'read' ? { ok: true, version: 5, view: view({ vendor: { map: 1234, id: 'v1' }, customer: customer({ res: 31, kind: 'orc' }) }) } : new Error(b.op)));
+  await r.host.read(); await flush();
+  assert.deepEqual(r.arrived, [[31, 'orc']]);
+  assert.equal(r.shown.length, 1);
+  assert.match(r.host.offerRow().label, /back to the counter/);
 });
 
 test('the dial shows what a sale will pay: a counter-bought piece is capped at its price paid', async () => {

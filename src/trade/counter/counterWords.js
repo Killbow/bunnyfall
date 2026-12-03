@@ -63,6 +63,9 @@ export function counterTitleName(title) {
 /** @param {string} title */
 export const counterTitleLine = (title) => t('counter.titleLine', "The Merchants' League writes you into its ledger as {title}.", { title: counterTitleName(title) });
 
+/** The owner's trader in a home other than the shift's: the shop is kept elsewhere, so this one does not open. */
+export const counterElsewhereLine = () => t('counter.elsewhere', 'Your shop is open at another of your traders. Close it there first.');
+
 /** Refusals of /v1/counter/shift, plus `counter-cap` (the League's ledger is full for today), which the client says. @param {string} error */
 export function counterRefusalText(error) {
   const words = {

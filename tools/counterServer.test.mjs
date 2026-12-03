@@ -101,6 +101,20 @@ test('open then next deals a customer whose budget, patience, mood and cap never
   assert.doesNotMatch(JSON.stringify(read.r), SECRET);
 });
 
+test('the shift says which trader it is kept at, on read and on every answer', async () => {
+  const f = fixture();
+  const none = await f.call('read');
+  assert.equal(none.r.ok, true); assert.equal(none.r.view, null);
+  const open = await f.call('open');
+  assert.deepEqual(open.r.view.vendor, { map: MAP, id: 'stall1' });
+  const { r } = await f.call('next');
+  assert.deepEqual(r.view.vendor, { map: MAP, id: 'stall1' });
+  const read = await f.call('read');
+  assert.equal(read.r.view.phase, 'haggle');
+  assert.deepEqual(read.r.view.vendor, { map: MAP, id: 'stall1' }, 'a client entering a home can tell whether this is the shift\'s shop');
+  assert.doesNotMatch(JSON.stringify(read.r), SECRET);
+});
+
 test('the next customer comes no sooner than 15 seconds after the last walked in', async () => {
   const f = fixture();
   await f.call('open');

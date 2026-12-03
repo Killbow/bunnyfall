@@ -53,6 +53,8 @@ function shelfOf(rows) {
 const viewOf = (s, skills, dayLeft, nowS) => (s ? {
   phase: live(s, nowS) ? s.phase : 'done', index: s.index, streak: s.streak, earned: s.earned, sold: s.sold,
   customer: s.phase === 'haggle' && s.customer && live(s, nowS) ? counterView(s.customer, skills) : null, dayLeft,
+  // The trader the shift is kept at is no secret: a client entering a home shows the shift only at its own trader.
+  vendor: { map: Number(s.map), id: s.vendor },
 } : null);
 // The customer has left: the shift waits for the next one, or ends after the last.
 const leave = (/** @type {any} */ s) => ({ ...s, phase: s.index >= COUNTER_CUSTOMERS ? 'done' : 'idle', customer: null });
