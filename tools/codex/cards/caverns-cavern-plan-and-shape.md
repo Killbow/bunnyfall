@@ -1,6 +1,6 @@
 ---
 slug: caverns-cavern-plan-and-shape
-title: "Caverns: Deep Cavern Plan, Shape, Rock Walls and Ropes"
+title: "Caverns: Deep Cavern Plan, Hall Kit, Shape, Rock Walls, Ropes and the Leash"
 domain: economy
 kind: subcard
 parent: caverns-mines-overview
@@ -17,14 +17,20 @@ files:
   - src/world/mine/mineRopeModel.js
   - src/systems/mine/mineRocksHost.js
   - src/systems/mine/mineRopes.js
+  - src/systems/mine/mineLeash.js
+  - tools/lib/cavernPlanChecks.mjs
 related:
   - caverns-mines-overview
 invariants:
   - "The plan (`cavernLayout`) is pure and keeps the dome layout's shape (sections, chambers, holes, walls, tunnels) plus `gen: 'cavern'`, `rocks` and `halls`; the relay and the account service read only the plan."
+  - "Each chamber carries a hall kit: `shape` (bubble, terrace, chimney, ravine, sinkhole), `rooms`, `ramps`, `shafts`, `slabs`, `lips`, `drips`, `floors` (`climb` marks climb-only ones), `climbs`, `spawn`/`spawnR` and `lamp`; `tools/lib/cavernPlanChecks.mjs` holds its rules (walkable route, jumps <= 8 m, climbs rested every <= 8 m, lips only on fair drops, wall slots kept)."
+  - "The page stands things at the kit's heights: lamp at `ch.lamp`, foes about `ch.spawn`, wall markers at `w.at[1] - 1`, rope reach on any floor, a torch per started 12 m of a hall's rim (<= 6) plus one per walkable upper floor."
   - "The shape (`cavernField`, negative is open) and its mesh (`meshCavern`, surface nets in 32 m chunks) exist only on the client, built in a module worker (`buildCavern`); `mineHost.stand` returns a promise for a cavern."
-  - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world285); a turnover resets both."
+  - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world286, the hall kit; world285 brought rocks and reached); a turnover resets both."
   - "A smash costs `ROCK_STAB_COST` stability and `ROCK_NOISE` alarm; the relay allows one per socket each `ROCK_SWING_MS`."
 traps:
+  - "Climb faces stay |n.y| <= 0.64 and never overhang (the field calms the noise there); climb-only holes are the richest ore (`h.rich = 3`). A change to the noise is checked by `tools/cavernShapesField.test.mjs` and the fold count in `cavernMesh.test.mjs`."
+  - "`cavernField.sample` runs millions of times a build: keep it allocation-free (`walk` leaves its height in `walkFy`) and check meshes stay byte-identical; `tools/cavernBudget.test.mjs` holds 300k triangles, a 1.5 s median build and the walking-map bake."
   - "Tunnel points sit on the field's floor; the mesh floor wanders about 0.15 m, so stand or cast rays from 0.5 m up."
   - "Cavern torches, ropes and vein glints are placed on the real rock (`cavernFloorAt`, the collider), not on the plan's ellipses."
   - "Mine art records: drill 300-302, markers 303-304, rock cracks 305-307, rope 308."
@@ -34,8 +40,10 @@ tags:
   - mining
 ---
 
-`mineResets.js` encodes the generation in the reset: a cavern is `reset >= 1000` and even, so turning the switch off or on never repeats a reset. The plan winds regions of halls (with lobes, ramps and pillars), grottos and a deep den, joined by sloped tunnels; door gaps and wall slots come from where the tunnels really cross a rim.
+`mineResets.js` encodes the generation in the reset: a cavern is `reset >= 1000` and even. The plan winds regions of halls, grottos and a deep den joined by sloped tunnels, 120-200 m down. Each hall is a recipe over the kit: a terrace steps down in tiers joined by trench ramps, a chimney stacks shelves up a shaft, a ravine runs a walkway over a crack, a sinkhole drops through a shaft with rest ledges. The route to every non-climb floor walks; climbs reach the rich ledges.
 
-Rock walls (`layout.rocks`) plug tunnels: `mineRocksHost` stands each with a collider bucket `mine:rock:<i>`, cracks it by stage and swaps a broken one for rubble. A melee swing that meets no foe asks `mineHost.smash`; the relay wears the rock by the weapon's material (`rockDamage`, iron 6 to daedric 15).
+`cavernField` turns the kit into signed distance (rooms and tunnels open, slabs, lips and stalactites rock) under warped noise, calm on floors, climb faces and lips. `meshCavern` runs surface nets in 32 m chunks inside a worker.
 
-Standing in a hall sends `reach`; each reached hall hangs a rope at the mouth and one in the hall (`mineRopes`), moving the body by the action teleport's settle.
+Rock walls (`layout.rocks`) plug tunnels; a melee swing asks `mineHost.smash` and the relay wears the rock by weapon material. Standing on a hall's floor sends `reach`; each reached hall hangs a rope at the mouth and one back up (`mineRopes`).
+
+`mineLeash` makes a walking foe 2.5 m or more above or below the player, with no xz headway for 4 s, flee for 7 s (`ai.flee`), then try again.
