@@ -18,8 +18,8 @@ street, can be browsed and bought from, and the crowd is richer on market day.
 - The stall **stays up for its 3-hour rental** even when you walk away or log out (owner's choice B): other players
   browse and buy from it, and town patrons buy from it slowly, as at a home trader. The **haggling crowd comes only
   while you stand behind it**, through the same shift as at home.
-- The crowd **follows the place**: the region's creature tongues (already in the draw), the town's prosperity band,
-  and a richer, busier crowd on **market day**.
+- The crowd **follows the place**: the region's creature tongues (already in the draw), the town's prosperity band
+  (fee and nobles), and a richer, busier crowd on **market day**.
 - The stall **counts as your best home shop** (owner's choice B): it uses that shop's daily cap and its sales feed
   that shop's experience. Upgrades (more customers, clientele, sign, shelf) and flex stay home-only; the stall is plain.
 
@@ -109,9 +109,15 @@ street, can be browsed and bought from, and the crowd is richer on market day.
 ### The crowd follows the place
 
 - **Region:** creature kinds near their homelands, as Phase A already does.
-- **Prosperity band** *(initial)*: budgets shift by Booming +10, Thriving +5, Steady 0, Struggling −5, Destitute −10
-  points of worth (clamped to the 10-200% dial), and nobles are likelier in richer towns.
-- **Market day** in that town: the shift deals **2 more customers** and every budget gets **+5** points.
+- **Who decides** (owner's choice A, after the builder check): the **service** works out market day itself; the
+  **prosperity band** comes from the player's game (the service has no copy of its inputs) and so may only change the
+  rent fee and how often nobles come, **never budgets**. A tampered client can at most pay a cheaper fee.
+- **Prosperity band** *(initial)*: the noble weight is ×1.5 in Booming and Thriving towns and ×0.5 in Struggling and
+  Destitute ones; the fee follows the band (above).
+- **Market day** in that town: the shift deals **2 more customers** and every budget gets **+5** points. The service
+  computes it as `marketDay(town, day, null)` from the shared sky clock (`skyLaw.js`) *(my call: with no band on the
+  service, the Booming extra day and the Destitute rarity are left out, so every town has its plain weekly market day
+  at the stall; the band-aware calendar elsewhere is unchanged)*.
 - These apply only at a stall (a home shop's crowd is set by its upgrades).
 - *(My call, after the builder check:)* the seat and guild-bailiwick effects the Phase A spec mentioned are left out of
   Phase C: the service has no copy of that data, and region, band and market day already make each town's crowd
