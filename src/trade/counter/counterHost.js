@@ -26,11 +26,14 @@ const LOST_RETRY_S = 5;
  *   showWindow: (props: any) => void, closeWindow: () => void, nameOfWant: (listingId: string) => string,
  *   customers: { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void } | null,
  *   now?: () => number, itemOfWant?: (listingId: string) => any, standsHere?: (vendor: { map: number, id: string }) => boolean,
+ *   runs?: () => boolean,
  * }} deps
  * `standsHere(vendor)`: whether that trader stands in the home the player is in (default: it is `vendor()`).
+ * `runs()`: whether the counter is switched on (default: counterRuns). Switched off, the host reads and sends nothing.
  */
 export function createCounterHost(deps) {
   const now = deps.now ?? (() => Date.now() / 1000);
+  const runs = deps.runs ?? counterRuns;
   const txnId = () => globalThis.crypto?.randomUUID?.() ?? `ct${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   /** @type {any} */ let view = null;
   /** @type {number | null} */ let version = null;
@@ -63,10 +66,13 @@ export function createCounterHost(deps) {
     return (item ? counterGold(counterPriceCap(item, worth), worth, pct) : Math.round(worth * pct / 100)) || 0;
   };
 
+  // The window opens only in the shift's own shop: a late answer that lands after the player has left shows nothing.
   function present() {
     const c = view?.phase === 'haggle' ? view.customer : null;
-    if (!c) return;
-    deps.showWindow({ view, worthGold: c.worth, goldFor: (/** @type {number} */ pct) => goldAt(c, pct), wantName: deps.nameOfWant(c.want), waiting,
+    if (!c || !atShop()) return;
+    // An ask whose answer was lost is sent again as it was: the window shows its percentage, not the dial's last spot.
+    const retryPct = pending?.op === 'ask' ? pending.pct : null;
+    deps.showWindow({ view, worthGold: c.worth, goldFor: (/** @type {number} */ pct) => goldAt(c, pct), wantName: deps.nameOfWant(c.want), waiting, retryPct,
       onAsk: (/** @type {number} */ pct) => { void ask(pct); }, onRefuse: () => { void refuse(); }, onClose: () => { void close(); } });
   }
   // The customer who has walked in, so a re-read of the same haggle only refreshes the window.
@@ -75,6 +81,8 @@ export function createCounterHost(deps) {
   function arrive() {
     const c = view.customer;
     waitNext = false;
+    // Walked in only where the shop is: coming back reads the shift again and the customer walks in then.
+    if (!atShop()) return;
     if (arrived === keyOf(c)) { present(); return; }
     arrived = keyOf(c); lastArrive = now();
     deps.customers?.arrive(c.res, c.kind);
@@ -191,7 +199,7 @@ export function createCounterHost(deps) {
 
   /** Entering the home: the customers there start empty, so a customer at the counter walks in again. */
   async function read() {
-    if (busy || !deps.act) return;
+    if (busy || !deps.act || !runs()) return;
     arrived = null;
     await sync();
   }
@@ -219,7 +227,7 @@ export function createCounterHost(deps) {
 
   async function open() {
     if (!deps.act) { deps.say(t('counter.cold', VENDOR_COLD_LINE)); return; }
-    if (!counterRuns()) { deps.say(counterRefusalText('counter-off')); return; }
+    if (!runs()) { deps.say(counterRefusalText('counter-off')); return; }
     if (!deps.vendor()) { deps.say(counterRefusalText('counter-place')); return; }
     if (busy) return;
     if (elsewhere()) { deps.say(counterElsewhereLine()); return; }
@@ -250,7 +258,7 @@ export function createCounterHost(deps) {
   }
 
   function offerRow() {
-    if (!deps.act || !counterRuns() || !deps.vendor()) return null;
+    if (!deps.act || !runs() || !deps.vendor()) return null;
     if (elsewhere()) return { label: counterElsewhereLine(), action: () => deps.say(counterElsewhereLine()), disabled: true };
     if (view?.phase === 'haggle') return { label: t('counter.back', 'O: back to the counter'), action: () => { void open(); } };
     if (live() && waitNext) return { label: t('counter.close', 'O: close the shop'), action: () => { void close(); } };

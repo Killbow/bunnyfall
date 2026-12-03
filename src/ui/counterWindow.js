@@ -1,8 +1,9 @@
 // BUNNYFALL: the Merchant's Counter haggle window. The customer, the piece they want, their offer, what the player can
 // read of them, and a dial of the asking price as a percentage of worth. Keyboard: Left/Right +-5, Up/Down +-25,
-// Enter asks, R refuses, Esc closes the shop; touch buttons do the same. While an ask is out the customer weighs it.
+// Enter asks, R refuses, Esc (or Tab) steps away and leaves the shop open; only the "Close the shop" button closes it.
+// While an ask is out the customer weighs it.
 import { COUNTER_PCT_MIN, COUNTER_PCT_MAX, COUNTER_PCT_STEP } from '../net/counterLaw.js';
-import { counterKindName } from '../trade/counter/counterWords.js';
+import { counterKindName, counterRetryLine } from '../trade/counter/counterWords.js';
 import { t } from './textManager.js';
 import { el, windowShell } from './tavernServiceWindow.js';
 import { isEnhanced } from './uiSkin.js';
@@ -41,7 +42,8 @@ const at = (/** @type {number} */ pct) => `${((pct - COUNTER_PCT_MIN) / (COUNTER
 
 /**
  * @param {{ view: any, worthGold: number, goldFor?: (pct: number) => number, wantName?: string, name?: string, waiting?: boolean,
- *   onAsk: (pct: number) => void, onRefuse: () => void, onClose: () => void }} props
+ *   retryPct?: number | null, onAsk: (pct: number) => void, onRefuse: () => void, onClose: () => void }} props
+ * `retryPct`: an ask whose answer was lost and is sent again as it was; the dial shows it and does not move.
  * @returns the window's overlay, with `update(props)` to show a new view or the weighing state in place
  */
 export function createCounterWindow(props) {
@@ -73,7 +75,7 @@ export function createCounterWindow(props) {
   const foot = el('footer', '', undefined, w.body);
   const askButton = w.button(foot, t('counter.ask', 'Ask this price (Enter)'), () => submit(), 'ts-primary');
   const refuseButton = w.button(foot, t('counter.refuse', 'Refuse (R)'), () => { if (!p.waiting) p.onRefuse(); });
-  w.button(foot, t('counter.closeShop', 'Close the shop (Esc)'), () => shut(), 'ts-quiet');
+  w.button(foot, t('counter.closeShop', 'Close the shop'), () => shut(), 'ts-quiet');
 
   let pct = 100;
   const customer = () => p.view?.customer ?? null;
@@ -83,6 +85,8 @@ export function createCounterWindow(props) {
     if (w.overlay.done) return;
     const c = customer();
     if (!c) { w.close(); return; }
+    const retry = Number.isFinite(p.retryPct) ? /** @type {number} */ (p.retryPct) : null;
+    if (retry !== null) pct = clampPct(retry);
     const name = p.name ?? counterKindName(c.kind);
     who.textContent = name;
     want.textContent = t('counter.wants', 'Wants: {item} (worth {gold} gold)', { item: p.wantName ?? '', gold: p.worthGold });
@@ -95,16 +99,18 @@ export function createCounterWindow(props) {
     pctText.textContent = `${pct}%`;
     goldText.textContent = t('counter.askGold', '{gold} gold', { gold: gold(pct) });
     const locked = !!p.waiting;
-    for (const b of steps) b.disabled = locked;
+    for (const b of steps) b.disabled = locked || retry !== null;
     askButton.disabled = locked; refuseButton.disabled = locked;
     status.textContent = locked ? t('counter.weighs', '{name} weighs your offer…', { name })
-      : t('counter.keys', 'Left and Right move your price by 5%, Up and Down by 25%.');
+      : retry !== null ? counterRetryLine(retry)
+        : t('counter.keys', 'Left and Right move your price by 5%, Up and Down by 25%. Esc steps away; the shop stays open.');
   }
-  function turn(/** @type {number} */ d) { if (p.waiting) return; pct = clampPct(pct + d); paint(); }
+  function turn(/** @type {number} */ d) { if (p.waiting || Number.isFinite(p.retryPct)) return; pct = clampPct(pct + d); paint(); }
   function submit() { if (!p.waiting && pct % COUNTER_PCT_STEP === 0) p.onAsk(pct); }
   function shut() { w.close(); p.onClose(); }
   w.overlay.input = (code) => {
-    if (code === 'Escape') shut();
+    // Esc steps away from the counter, as Tab does: the shop stays open and the trader's "back to the counter" returns.
+    if (code === 'Escape') w.close();
     else if (code === 'ArrowLeft') turn(-COUNTER_PCT_STEP);
     else if (code === 'ArrowRight') turn(COUNTER_PCT_STEP);
     else if (code === 'ArrowDown') turn(-5 * COUNTER_PCT_STEP);

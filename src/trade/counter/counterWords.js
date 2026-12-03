@@ -63,6 +63,9 @@ export function counterTitleName(title) {
 /** @param {string} title */
 export const counterTitleLine = (title) => t('counter.titleLine', "The Merchants' League writes you into its ledger as {title}.", { title: counterTitleName(title) });
 
+/** An ask whose answer was lost: it is sent again at its own percentage. @param {number} pct */
+export const counterRetryLine = (pct) => t('counter.retryAsk', 'Retrying your ask of {pct}%.', { pct });
+
 /** The owner's trader in a home other than the shift's: the shop is kept elsewhere, so this one does not open. */
 export const counterElsewhereLine = () => t('counter.elsewhere', 'Your shop is open at another of your traders. Close it there first.');
 

@@ -122,6 +122,19 @@ test('each customer is drawn from fresh random bytes, and a replayed next return
   assert.notDeepEqual(two, one, 'the next customer is a fresh draw');
 });
 
+test('a read with no shift answers before the save is fetched', async () => {
+  const f = fixture();
+  const get = f.ctx.bucket.get;
+  let fetched = 0;
+  f.ctx.bucket = { ...f.ctx.bucket, get: (key) => { fetched++; return get(key); } };
+  const none = await f.call('read');
+  assert.deepEqual(none.r, { ok: true, version: 0, view: null });
+  assert.equal(fetched, 0, 'no save fetched to say there is no shift');
+  await f.call('open');
+  assert.equal((await f.call('read')).r.view.phase, 'idle');
+  assert.ok(fetched > 0, 'a kept shift reads the save as before');
+});
+
 test('the shift says which trader it is kept at, on read and on every answer', async () => {
   const f = fixture();
   const none = await f.call('read');

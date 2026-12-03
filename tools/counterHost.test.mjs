@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createCounterHost } from '../src/trade/counter/counterHost.js';
 import {
   counterKindName, counterGreeting, counterSummaryLine, counterTitleLine, counterRefusalText, counterElsewhereLine,
+  counterRetryLine,
 } from '../src/trade/counter/counterWords.js';
 import { SKILLS } from '../src/characters/skills.js';
 import { COUNTER_NEXT_MIN_S } from '../src/net/counterLaw.js';
@@ -238,6 +239,58 @@ test('a thrown act keeps the same txn on the retry', async () => {
   assert.equal(r.entity.skillUses[SKILLS.Mercantile], 1);
   await r.host.ask(140);
   assert.notEqual(r.bodies.at(-1).txn, first.txn, 'an answered request frees its txn');
+});
+
+test('after a lost ask the window shows that ask\'s percentage, and any later ask re-sends it', async () => {
+  let fail = true;
+  const r = await haggling(customer(), () => {
+    if (fail) { fail = false; return new Error('lost'); }
+    return { outcome: 'counter', offer: 70, view: view({ customer: customer({ offer: 70 }) }) };
+  });
+  await r.host.ask(150);
+  assert.equal(r.shown.at(-1).retryPct, 150, 'the dial is reset to the ask being retried');
+  assert.equal(counterRetryLine(150), 'Retrying your ask of 150%.');
+  await r.host.ask(120);
+  assert.equal(r.bodies.at(-1).pct, 150, 'the retry carries the old ask, which the window showed');
+  assert.equal(r.shown.at(-1).retryPct, null, 'answered: the dial is the player\'s again');
+});
+
+test('a next answered after the player left the shop walks nobody in and opens no window', async () => {
+  let inShop = true, release, kept = view({ phase: 'idle', index: 0, customer: null, vendor: { map: 1234, id: 'v1' } });
+  const late = new Promise((res) => { release = res; });
+  const shown = [], arrived = [];
+  const host = createCounterHost({
+    entity: () => ({ skillUses: new Array(35).fill(0) }), hour: () => 12, vendor: () => (inShop ? { map: 1234, id: 'v1' } : null),
+    say: () => {}, showWindow: (p) => shown.push(p), closeWindow: () => {}, nameOfWant: (id) => id, standsHere: () => inShop,
+    customers: { arrive: (res, kind) => arrived.push([res, kind]), leave: () => {}, clear: () => {} },
+    now: () => 10_000,
+    act: async (body) => {
+      if (body.op === 'read') return { ok: true, data: { ok: true, version: 1, view: kept } };
+      await late;
+      kept = view({ vendor: { map: 1234, id: 'v1' } });
+      return { ok: true, data: { ok: true, version: 2, view: kept } };
+    },
+  });
+  await host.read();
+  host.frame(0.1);   // the walk-in gap has passed: `next` goes out
+  inShop = false;    // and the player walks out of the home before it is answered
+  release(); await flush(); await flush();
+  assert.equal(shown.length, 0, 'no window outside the shop');
+  assert.equal(arrived.length, 0, 'no customer walks in outside the shop');
+  inShop = true;
+  await host.read(); await flush();
+  assert.equal(arrived.length, 1, 'coming back in walks the customer in');
+  assert.equal(shown.length, 1);
+});
+
+test('switched off, the host reads nothing and offers no row', async () => {
+  const r = rig(() => { throw new Error('no request expected'); }, { runs: () => false });
+  await r.host.read();
+  assert.equal(r.bodies.length, 0);
+  assert.equal(r.host.offerRow(), null);
+  await r.host.open();
+  assert.equal(r.bodies.length, 0);
+  assert.equal(r.said.at(-1), counterRefusalText('counter-off'));
 });
 
 test('an unknown answer keeps the txn, a refusal does not', async () => {

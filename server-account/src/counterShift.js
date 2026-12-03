@@ -76,6 +76,8 @@ export async function counterShiftAct(ctx, player, body, env) {
   const moved = await recordMovedOf(db, me, at);
   if (moved) return moved;
   const row = await db.prepare('SELECT version, state FROM counter_shifts WHERE character = ? AND player = ?').bind(at.id, me).first();
+  // No shift was ever kept: answer before reading the account or fetching the save, so a home entry costs one lookup.
+  if (body.op === 'read' && !row) return { ok: true, version: 0, view: null };
   const previous = parse(row?.state ?? 'null');
   const version = row?.version ?? 0;
   const day = utcDay(nowS);

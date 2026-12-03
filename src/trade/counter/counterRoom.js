@@ -8,6 +8,7 @@ import { createCounterCustomers } from './counterCustomers.js';
 import { createCounterWindow } from '../../ui/counterWindow.js';
 import { createTravellerSprites } from '../../world/travellerSprites.js';
 import { VENDOR_STATION } from '../../net/vendorLaw.js';
+import { counterRuns } from '../../net/counterLaw.js';
 import { t } from '../../ui/textManager.js';
 
 /**
@@ -18,9 +19,14 @@ import { t } from '../../ui/textManager.js';
  *   door: () => number[] | null, collider: () => any, residents: (map: number) => any[],
  *   stock: ((vendor: { map: number, id: string }) => Promise<any> | null) | null, nameOf: ((item: any) => string) | null,
  *   renderer: any, getTexture: (archive: number) => Promise<any>, uploadRecordFrame: (archive: number, record: number, frame: number) => void,
+ *   runs?: () => boolean,
  * }} deps
+ * `runs()`: whether the counter is switched on (default: counterRuns). Switched off, or offline (no `act`), entering a
+ * home reads no shelf and asks the service nothing, and the trader offers no shop.
  */
 export function createCounterRoom(deps) {
+  const runs = deps.runs ?? counterRuns;
+  const usable = () => !!deps.act && runs();
   /** @type {string | null} the trader the owner last pressed, when the home stands more than one */
   let pressed = null;
   /** @type {Map<string, any>} the shelf's items by listing id */
@@ -99,7 +105,9 @@ export function createCounterRoom(deps) {
     vendor: () => here?.vendor ?? null,
     standsHere: (v) => !!traderAt(v),
     nameOfWant, itemOfWant: (id) => shelf.get(id) ?? null,
+    runs,
     showWindow: (props) => {
+      if (!here) return;   // out of the home, no haggle window opens
       if (overlay && !overlay.done) { overlay.update(props); return; }
       overlay = createCounterWindow(props);
       if (overlay) deps.showOverlay(overlay);
@@ -120,11 +128,11 @@ export function createCounterRoom(deps) {
         options: [{ code: 'KeyT', label: t('counter.shelf', "T: the trader's shelf"), action: openShelf }, ...shop] };
     },
     /** Entering an owned home: once its trader stands, the shift is read and a customer at the counter walks back in. */
-    enter() { pressed = null; readDue = true; },
+    enter() { pressed = null; readDue = usable(); },
     frame(/** @type {number} */ dt) {
       const was = !!here;
       here = trader();
-      if (here && readDue) { readDue = false; void readShelf().then(() => host.read()); }
+      if (here && readDue) { readDue = false; if (usable()) void readShelf().then(() => host.read()); }
       if (here) customers.frame(dt);
       else if (was) customers.clear();   // out of the shop, the customer is gone; coming back in walks them in again
       host.frame(dt);
