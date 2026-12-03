@@ -1,7 +1,6 @@
 // @ts-check
 import { getPref } from '../ui/uiPrefs.js';
 import { hudText } from '../ui/notify.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { EVENT_KIND_ORDER, eventKindPref } from '../mods/features.js';
 
 export const EVENT_NOTICE_KINDS = EVENT_KIND_ORDER;
@@ -22,7 +21,7 @@ let _log = null;
 export const eventBoardOn = () => {
   try {
     if (getPref(EVENT_BOARD_PREF) === false) return false;
-    return !(isEnhanced() && getPref('hudLayout')?.[EVENT_BOARD_PIECE]?.off === true);
+    return !(getPref('hudLayout')?.[EVENT_BOARD_PIECE]?.off === true);
   } catch { return true; }
 };
 

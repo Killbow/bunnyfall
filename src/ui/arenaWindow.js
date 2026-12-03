@@ -4,7 +4,6 @@ import { overlayAction, isTextEntryTarget } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { ARENA_WINDOW_CSS } from './enhancedPlusStyle.js';
 import { frameCss } from './enhancedFrame.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { scopeRules } from './brokerWindow.js';
 import { ARENA_TEXT } from '../arena/arenaText.js';
 import { ARENA_PAGES, ARENA_BOARDS } from '../arena/arenaBoard.js';
@@ -36,7 +35,7 @@ export const ARENA_SKIN_STYLE_ID = 'arena-window-skin-style';
 const KIT_SEL = /\.aw-[a-z]/;
 export const arenaSkinCss = () => [ARENA_WINDOW_CSS, scopeRules(frameCss(), (sel) => KIT_SEL.test(sel))].join('\n');
 function injectSkin(doc = document) {
-  if (isEnhancedPlus() || doc.getElementById?.(ARENA_SKIN_STYLE_ID)) return;
+  return;
   const st = doc.createElement('style');
   st.id = ARENA_SKIN_STYLE_ID;
   st.textContent = arenaSkinCss();

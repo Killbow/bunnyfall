@@ -1,6 +1,5 @@
 import { getPref, setPref } from '../ui/uiPrefs.js';
 import { getInt, setValue, saveSettings } from '../platform/settings.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { registerFeatureLane } from '../mods/features.js';
 
 export const LAND_VIEW_MIN = 1;
@@ -22,7 +21,7 @@ export function landViewDistance({ enhanced, pref, setting }) {
   return clampInt(pref, LAND_VIEW_MIN, LAND_VIEW_MAX, LAND_VIEW_DEFAULT);
 }
 
-export const enhancedOutdoors = () => isEnhanced() && !!getPref('enhancedEnvironments');
+export const enhancedOutdoors = () => !!getPref('enhancedEnvironments');
 
 export function landViewRead({ enhanced = enhancedOutdoors() } = {}) {
   return landViewDistance({ enhanced, pref: getPref('landViewDistance'), setting: getInt('Experimental', 'TerrainDistance', 1, 4) });

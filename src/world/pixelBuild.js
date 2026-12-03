@@ -50,7 +50,6 @@ import { magicOutsideRemap } from '../render/magicTavernLook.js';
 import { insideRocks, rockFootprint } from './terrainNature.js';
 import { isClimateFreeModel, NO_CLIMATE_REMAP } from './customModels.js';
 import { isDrySourceFlat, isWaterSourceFlat, WATER_SOURCE_MODELS } from '../systems/survival/items.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isHearthFlat } from '../systems/survival/hearth.js';
 import { isPortTown } from '../travel/portPlaces.js';
 import { isStandFlat, standFlatId, standFlatRecord } from './standFlats.js';
@@ -370,7 +369,7 @@ export function createPixelBuild(host) {
     const pixelDungeonDoors = [];
     if (dfLocation) {
       setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
-      const loc = layoutLocation(dfLocation, maps, blocks, { enhanced: isEnhanced(), windmills: windmillsOn() });
+      const loc = layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: windmillsOn() });
       locBlocks = loc.blocks;
       const lefayExitDoors = [];
       const yardTown = isYardTown(dfLocation), portTown = isPortTown(dfLocation, portOnSea(dfLocation));
@@ -395,7 +394,7 @@ export function createPixelBuild(host) {
         if (wod && b.blockName === PRIVATEERS_HOLD_BLOCK) holdBlocks.push(originMatrix);
         if (b.blockName === ARENA_BLOCK) arenaOrigin = [originMatrix[12], originMatrix[13], originMatrix[14]];
         const pixelFirstModel = new Set();
-        if (b.layout.windmills.length && isEnhanced()) {
+        if (b.layout.windmills.length) {
           const parts = await getWindmillMeshes(townClimateBase, pixelSeason === SEASON.Winter);
           if (!host.millParts) {
             host.millParts = parts;
@@ -413,7 +412,7 @@ export function createPixelBuild(host) {
           }
         }
         for (const placed of b.layout.models) {
-          if (placed.enhancedOnly && !isEnhanced()) continue;
+          
           if (isHouseSign(placed, b, (id) => cpuModels.get(id)?.doors)) continue;
           const gpu = await getGpuMesh(placed.modelIdNum, () => breather.breathe());
           if (!gpu) continue;
@@ -508,9 +507,9 @@ export function createPixelBuild(host) {
           }
         }
         const hillSeat = blockHillSeat(b.layout.models);
-        const hillPatch = blockHillPatch(hillSeat, b.layout.models, (m) => (m.enhancedOnly && !isEnhanced() ? null : cpuModels.get(m.modelIdNum)));
+        const hillPatch = blockHillPatch(hillSeat, b.layout.models, (m) => (cpuModels.get(m.modelIdNum)));
         if (hillPatch) { addStatic(hillPatch, originMatrix, false); collider.addMesh(key, hillPatch.positions, hillPatch.indices, originMatrix, onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]))); unionBox(transformedAabb(localAabb(hillPatch.positions), originMatrix)); }
-        const flatOpts = { extra: memorialFlatsFor(dfLocation, b), climateIndex: maps.getClimateIndex(px, py), solid: blockSolids(b.layout.models, (m) => (m.enhancedOnly && !isEnhanced() ? null : cpuModels.get(m.modelIdNum))) };
+        const flatOpts = { extra: memorialFlatsFor(dfLocation, b), climateIndex: maps.getClimateIndex(px, py), solid: blockSolids(b.layout.models, (m) => (cpuModels.get(m.modelIdNum))) };
         const blockFlats = collectBlockFlats(b.dfBlock, natureArchive, flatOpts);
         const block = skinBlocks.push({ dfBlock: b.dfBlock, opts: flatOpts }) - 1;
         const npcFlats = collectExteriorNpcs(blockFlats);

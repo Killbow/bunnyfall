@@ -323,13 +323,13 @@ export const STATS_CARD_CSS = `
 .pack-shell .statflip-btn { position: absolute; bottom: 6px; left: 0; right: 0; margin: 0 auto; width: max-content; min-width: 92px;
   z-index: 6; height: 28px; padding: 0 14px; border-width: 2px; border-style: solid; cursor: pointer; text-align: center;
   font-family: ${PIXEL_STACK}; font-size: 12px; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase;
-  -webkit-font-smoothing: none; font-variant-ligatures: none; color: var(--sf-ink); text-shadow: 1px 1px 0 #050608; }
+  -webkit-font-smoothing: none; font-variant-ligatures: none; color: var(--sf-ink); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .pack-shell .statflip-btn:hover, .pack-shell .statflip-btn:focus-visible { color: var(--sf-hi); outline: 0; }
-.pack-shell .statflip-btn:focus-visible { outline: 2px solid rgba(243,207,134,0.6); outline-offset: 2px; }
+.pack-shell .statflip-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--ui-accent-hi) 60%, transparent); outline-offset: 2px; }
 
 /* THE PAGE - the window's own pixel face (Pixelify Sans, never the plain skin's Barlow / Cormorant) */
 .statflip .sf-page { font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; font-variant-ligatures: none; color: var(--sf-ink);
-  font-size: 13px; line-height: 1.4; text-shadow: 1px 1px 0 rgba(5,6,8,0.8); max-width: 880px; margin: 0 auto; }
+  font-size: 13px; line-height: 1.4; text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 80%, transparent); max-width: 880px; margin: 0 auto; }
 .statflip .sf-head { margin: 0 0 8px; text-align: center; }
 .statflip .sf-head h3 { margin: 0; font-family: inherit; font-weight: 400; font-size: 20px; line-height: 1.15; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--sf-hi); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
@@ -337,7 +337,7 @@ export const STATS_CARD_CSS = `
 .statflip .sf-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 4px 0 10px; }
 .statflip .sf-chips-k { color: var(--sf-dim); font-size: 11px; margin-right: 2px; }
 .statflip .sf-chip { cursor: pointer; padding: 3px 10px; border-width: 2px; border-style: solid; font-family: inherit; font-size: 12px; line-height: 1.2;
-  color: var(--sf-soft); text-shadow: 1px 1px 0 rgba(5,6,8,0.8); }
+  color: var(--sf-soft); text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 80%, transparent); }
 .statflip .sf-chip:hover, .statflip .sf-chip:focus-visible { color: var(--sf-hi); outline: 0; }
 .statflip .sf-chip.on { color: var(--sf-hi); }
 .statflip .sf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 10px; }

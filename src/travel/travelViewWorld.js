@@ -51,7 +51,6 @@ import { hideTravelViewConfirm, showTravelViewConfirm, travelViewConfirmOpen } f
 import { horizonHit } from './travelHorizon.js';
 import { immersiveTravelLoaded } from './immersiveTravel.js';
 import { isBoatEffectBundle } from '../world/deepWaterSwim.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isLocalPlayerTarget } from '../characters/enemyTargets.js';
 import { isNight } from '../world/worldClock.js';
 import {
@@ -137,12 +136,12 @@ export function createTravelViewWorld(shared) {
     const line = tierPhrase(dungeonTierLabel(shared.modes?.dungeonLocation ?? null));
     if (line) shared.townTalk.say(line, 4);
   }
-  function tvOwnsJourneys() { return !!shared.travelOptions && !modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravel') && isEnhanced() && !!shared.travelView; }
-  function tvRoutesJourneys() { return tvOwnsJourneys() || (!!shared.travelOptions && !!modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravelFollowsRoads') && isEnhanced() && !!shared.travelView); }
+  function tvOwnsJourneys() { return !!shared.travelOptions && !modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravel') && !!shared.travelView; }
+  function tvRoutesJourneys() { return tvOwnsJourneys() || (!!shared.travelOptions && !!modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravelFollowsRoads') && !!shared.travelView); }
   function tvMapForcesRoads() { return !tvOwnsJourneys() && tvRoutesJourneys(); }
   function travelViewResume() {
     const r = shared.travelOptions?.route;
-    if (!r || !isEnhanced() || !shared.travelView) { shared.travelOptions?.resumeTravel(); return; }
+    if (!r || !shared.travelView) { shared.travelOptions?.resumeTravel(); return; }
     const why = travelViewAllowed();
     if (!why.ok) { if (why.why) tvSay(why.why); return; }
     if (!travelViewCanGo()) return;
@@ -153,7 +152,7 @@ export function createTravelViewWorld(shared) {
 
   const travelViewAllowed = () => {
     if (shared.farmingMode?.active) return { ok: false, why: t('farm.mode.finishFirst', 'Leave Farming Mode before opening the travel view.') };
-    if (!isEnhanced()) return { ok: false, why: TRAVEL_VIEW_TEXT.enhancedOnly };
+    
     if (params.has('fly') || !shared.walkMode || !shared.playerSpawned) return { ok: false };
     if ((shared.modes?.mode ?? 'exterior') !== 'exterior') return { ok: false, why: TRAVEL_VIEW_TEXT.indoors };
     if (!((playerEntity.health ?? 0) > 0)) return { ok: false };
@@ -805,7 +804,7 @@ export function createTravelViewWorld(shared) {
   function dungeonFindFrame(now) {
     if (now - _tvFindAt < 250) return;
     _tvFindAt = now;
-    if (!isEnhanced() || (shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned) return;
+    if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned) return;
     if (worldMoveBusy()) return;
     const n = shared.state.worldCoords(shared.player.pos);
     const g = dungeonToFind({ feet: { x: n.x, z: n.z }, list: travelViewFindList(), mid: (d) => d });
@@ -963,7 +962,7 @@ export function createTravelViewWorld(shared) {
     if (!up && !_bandChase.size) return;
     if (playerEntity.health <= 0 || shared.modes?.deathUp?.() || shared.gamePaused()) return;
     const aboard = shared.playerAfloat();
-    if (!isEnhanced() || (shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned || getPref('wildernessCamps') === false
+    if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned || getPref('wildernessCamps') === false
       || playerEntity.preventEnemySpawns || shared.player.isPlayerSwimming || aboard
       || shared._inAnyLocationRect(shared.player.feetAt())) { bandDrop(); return; }
     const ms = bandNowMs(), n = shared.state.worldCoords(shared.player.pos), feet = { x: n.x, z: n.z };
@@ -1116,7 +1115,7 @@ export function createTravelViewWorld(shared) {
   }
   function raidFrame(dt) {
     if (playerEntity.health <= 0 || shared.modes?.deathUp?.() || shared.gamePaused() || worldMoveBusy()) return;
-    const at = warmAshesOn() && isEnhanced() && shared.walkMode && shared.playerSpawned && (shared.modes?.mode ?? 'exterior') === 'exterior' && raidQuarry();
+    const at = warmAshesOn() && shared.walkMode && shared.playerSpawned && (shared.modes?.mode ?? 'exterior') === 'exterior' && raidQuarry();
     if (navalRaidersOn()) { shared.tvRaid.chase.clear(); raidShips(!!at); return; }
     if (!at) { for (const id of shared.tvRaid.chase.keys()) seaRaidSpend(id); shared.tvRaid.chase.clear(); return; }
     const scale = worldTimeScale();

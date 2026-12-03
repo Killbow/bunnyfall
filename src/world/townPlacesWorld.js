@@ -12,7 +12,6 @@ import {
 import { flatFieldFor } from './flatFields.js';
 import { hasPort } from '../travel/travelPorts.js';
 import { inEther } from './ethericSea.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isPortTown, PORT_SITE_ORDER, portKeeper, portPlaceName } from '../travel/portPlaces.js';
 import { layoutLocation } from './locationLayout.js';
 import { longitudeLatitudeToMapPixel } from '../formats/mapsFile.js';
@@ -47,7 +46,7 @@ export function createTownPlacesWorld(shared) {
   };
   function townPlacesFor(dfLocation, lefaySpot, people, loc = null) {
     try {
-      const yl = loc && isEnhanced() && windmillsOn() ? loc : layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: true });
+      const yl = loc && windmillsOn() ? loc : layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: true });
       const measures = {
         ...yardMeasuresOf(yl, {
           boxOf: (id, at) => placedModelBox(id, at, {

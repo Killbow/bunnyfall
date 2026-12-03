@@ -1,6 +1,5 @@
 import { bitmapToColor32 } from '../formats/color32Order.js';
 import { maxFatigue, maxBreath, liveStat } from '../characters/statMods.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawEnhancedHud, hideEnhancedHud } from './enhancedHud.js';
 import { drawLevelNotices } from './levelNotice.js';
 import { drawQuestHerald } from './questHerald.js';
@@ -308,7 +307,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
   drawRevenantCards({ hidden: cursorActive || !hudRenderEnabled(), dt });
   try { noteHeldLooks(vitals); } catch { }
   drawLootBanners({ entity: vitals, hidden: cursorActive || !hudRenderEnabled(), dt });
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     drawLevelNotices({ hidden: cursorActive || !hudRenderEnabled() });
     drawEnhancedHud(vitals, heading01, dt, {
       hidden: cursorActive || !hudRenderEnabled(),

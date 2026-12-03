@@ -1,16 +1,15 @@
 // @ts-check
-// COMBAT FEEL (FEEL1): the weight of an ordinary blow on the Enhanced skin. A blow the player lands holds the fight for
+// COMBAT FEEL (FEEL1): the weight of an ordinary blow. A blow the player lands holds the fight for
 // a beat (combat/hitStop.js) and nods the camera and the hands; a blow the player takes kicks the view away from the
 // attacker and lights that edge of the screen (ui/hurtEdge.js). The kicks ride the technique springs
 // (technique/techniqueFx.js kickFx), so they peak at once, settle in a quarter second and follow the Technique camera
-// motion setting. Off with the 'combat-impact' feature or ?combatfeel=off; the classic skin is untouched.
+// motion setting. Off with the 'combat-impact' feature or ?combatfeel=off, in every interface theme.
 import { registerAttackResolutionListener, registerPlayerStruckListener } from './formulas.js';
 import { kickFx, techniqueMotion } from './technique/techniqueFx.js';
 import { holdHitStop } from './hitStop.js';
 import { playerDoor } from '../player/playerDoor.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { pageParam } from '../platform/pageQuery.js';
 import { hurtEdgeFlash, setHurtEdgeGate } from '../ui/hurtEdge.js';
@@ -34,7 +33,7 @@ export const FEEL = Object.freeze({
 /** @param {string} [search] */
 export function combatFeelOn(search = globalThis.location?.search ?? '') {
   if (pageParam('combatfeel', search) === 'off') return false;
-  return isEnhanced(search) && getPref(COMBAT_FEEL_PREF) !== false;
+  return getPref(COMBAT_FEEL_PREF) !== false;
 }
 // The hurt edge asks every frame; the answer is read again at most twice a second.
 let _onAt = -Infinity, _on = false;

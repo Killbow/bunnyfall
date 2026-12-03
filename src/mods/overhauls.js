@@ -1,13 +1,13 @@
-// The overhauls: three panels (texture, sound, UI), each one choice out of a set.
+// The overhauls: three panels (texture, sound, interface theme), each one choice out of a set.
 // An option is a whole look over Features rows, so the panel and the Features home read and write the same rows.
 
 import { FEATURES, resolveControl } from './features.js';
 import { getPref, setPref } from '../ui/uiPrefs.js';
-import { pageParam } from '../platform/pageQuery.js';
 import { modSetting, setModSetting } from './modSettings.js';
 import { onlineForcedPref, onlineForcedModSetting } from '../platform/onlineLane.js';
-import { uiSkin, setUiSkin, SKIN_NAMES } from '../ui/uiSkin.js';
-import { activeUiPack, setUiPack, UI_PACKS, UI_PACK_NONE } from '../ui/uiPack.js';
+import { UI_PACKS } from '../ui/uiPack.js';
+import { THEMES } from '../ui/theme/themes.js';
+import { activeThemeId, setTheme } from '../ui/theme/themeManager.js';
 import { veBase, veAddons, veWorn, classicTexturesWorn, wearVanillaEnhanced, wearClassicTextures, classicBlocked, customTextureNote } from './vanillaEnhanced.js';
 
 const row = (id) => {
@@ -51,26 +51,12 @@ function preset(id, name, end, rows, { by, blurb }) {
 
 export const SOUND_ROWS = Object.freeze(['enhanced-sounds', 'mod-immersive-footsteps']);
 
-export function uiChoiceUrl(skin, pack, href = globalThis.location?.href ?? 'http://localhost/') {
-  const url = new URL(href);
-  url.searchParams.delete('skin'); url.searchParams.delete('uipack'); url.searchParams.delete('plus');
-  if (setUiSkin(skin) === null) url.searchParams.set('skin', skin);
-  if (skin === 'classic' && setUiPack(pack) === false) url.searchParams.set('uipack', pack);
-  return url.toString();
-}
-const dressWorn = (search = globalThis.location?.search ?? '') => {
-  const url = pageParam('dress', search);
-  return (url === 'grimoire' || url === 'none' ? url : getPref('plusDress')) === 'grimoire' ? 'grimoire' : 'none';
-};
-const uiOption = (id, name, skin, pack, { by, blurb, dress = 'none', vendor = null }) => Object.freeze({
-  id, name, by, blurb, skin, pack, dress, vendor,
-  isOn: () => uiSkin() === skin && (skin !== 'classic' ? dressWorn() === dress : (activeUiPack()?.id ?? UI_PACK_NONE) === pack),
-  apply: () => {
-    const url = new URL(uiChoiceUrl(skin, pack));
-    url.searchParams.delete('dress');
-    if (skin === 'enhanced' && setPref('plusDress', dress) === false) url.searchParams.set('dress', dress);
-    return { reload: true, url: url.toString() };
-  },
+// An interface theme as a row of the Interface Theme panel. The themes themselves are ui/theme/themes.js; wearing
+// one is the theme manager's, and it takes effect at once.
+const themeOption = (th, { by = th.by, vendor = null } = {}) => Object.freeze({
+  id: th.id, name: th.name, by, blurb: th.blurb, vendor, theme: th,
+  isOn: () => activeThemeId() === th.id,
+  apply: () => { setTheme(th.id); return { reload: false }; },
 });
 
 const textureOption = (id, name, { by, blurb, isOn, wear, addons = null, vendor = null, blocked = null }) => Object.freeze({
@@ -109,14 +95,14 @@ export const OVERHAUL_PANELS = Object.freeze([
     ]),
   }),
   Object.freeze({
-    id: 'ui', title: 'UI Overhaul',
-    effect: 'Switching reloads the game.',
-    online: 'Online, chat, friends, party and trading keep their own panels with any of these.',
+    id: 'ui', title: 'Interface Theme',
+    effect: 'Takes effect at once. Every window, the staff panel included, wears the theme you pick.',
+    online: null,
     options: Object.freeze([
-      uiOption('classic', SKIN_NAMES.classic, 'classic', UI_PACK_NONE, { by: 'The original game', blurb: 'The original game\u2019s own interface, for the classic feel.' }),
-      uiOption('enhanced-plus', SKIN_NAMES.enhanced, 'enhanced', UI_PACK_NONE, { by: 'Bunnyfall', blurb: 'A modern interface built for mouse and keyboard, controller or phone. You can adjust some settings and the controller bindings.' }),
-      uiOption(G.id, G.title, 'classic', G.id, { by: `${G.author}, version ${G.version}`, blurb: 'The classic interface with improvements: 3 times the detail, a new font, a spellbook for all your spells, and parchment and wood in place of the original stone.' }),
-      uiOption('dfo-grimoire', 'Bunnyfall Grimoire', 'enhanced', UI_PACK_NONE, { dress: 'grimoire', vendor: G.vendor, by: `Bunnyfall, in ${G.author}'s GrimoireUI ${G.version}`, blurb: 'GrimoireUI\u2019s parchment, wood and red-and-gold buttons on every window, with everything Enhanced Plus has: the hotbar, camps and tents, resting, the maps, trading and every online panel. Your vitals show as glass vials.' }),
+      themeOption(THEMES.classic),
+      themeOption(THEMES.enhanced),
+      themeOption(THEMES.grimoire, { by: `After ${G.author}’s GrimoireUI ${G.version}`, vendor: G.vendor }),
+      themeOption(THEMES['bunnyfall-grimoire'], { by: `Bunnyfall, in ${G.author}’s GrimoireUI ${G.version}`, vendor: G.vendor }),
     ]),
   }),
 ]);

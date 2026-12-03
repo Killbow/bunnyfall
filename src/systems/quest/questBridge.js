@@ -5,7 +5,6 @@ import { QuestMachine, TICKS_PER_SECOND, holdsQuestorDoor } from './machine.js';
 import { questorRegion } from './questRepute.js';
 import { PROVINCIAL_QUEST_REP, rewardProvincialReputation } from '../../guilds/provincialRepute.js';
 import { contentOn } from '../../mods/contentOff.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { clockCounts } from './clock.js';
 import { repairActiveQuests, relayOnlineDungeons, relayMovedLayouts, relayBuiltDungeon } from './questRepair.js';
 import { t, getLocalizedFactionName, textRevision } from '../../ui/textManager.js';
@@ -193,8 +192,7 @@ export function questorBusyRows(quest) {
   const name = quest?.displayName || '';
   return [{ text: name ? t('quest.offer.questorBusy', 'You have not finished the work you were given here: {quest}.', { quest: name })
     : t('quest.offer.questorBusyUnnamed', 'You have not finished the work you were given here.'), center: true },
-  { text: isEnhanced() ? t('quest.offer.questorBusyAbandon', 'If you cannot finish it, you can abandon it from the Quests tab of the pause menu.')
-    : t('quest.offer.questorBusyAbandonClassic', 'If you cannot finish it, you can abandon it: in the pause menu, press Controls, then Escape, and choose it under Quests.'), center: true }];
+  { text: t('quest.offer.questorBusyAbandon', 'If you cannot finish it, you can abandon it from the Quests tab of the pause menu.'), center: true }];
 }
 export function restartRefusalText(reason) {
   switch (reason) {

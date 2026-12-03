@@ -1,5 +1,4 @@
 // @ts-check
-import { PIXEL_STACK } from './pixelifyFive.js';
 import { BRAND_LOGO_URL, brandLogoAlt } from './brandMark.js';
 import { APP_ROOT } from '../platform/appRoot.js';
 import { t } from './textManager.js';
@@ -18,10 +17,10 @@ export const TAVERN_ART = Object.freeze({
   bunny: 'bunnyfall-decor/bunny-cheer.png',
 });
 
-const HEAD = `'Jacquard 12', ${PIXEL_STACK}`;
 const CSS = `
-.td-home { --td-ink:#2e160b; --td-soft:#43250f; --td-wax:#7a1d12; --td-ruby:#a3281c; --td-gold:#e8b030; --td-cream:#f0e0b4; --td-edge:#5a2a12;
-  position: fixed; inset: 0; overflow: hidden auto; background: #140b06 !important; color: var(--td-ink); font-family: ${PIXEL_STACK}; font-size: 17px; line-height: 1.45; }
+/* The tavern is a painting and stays one in every theme. The panel and its doors are the kit's: they wear ui-panel and
+   ui-btn, so the theme the player picked paints them. Build only below; tones come from the tokens. */
+.td-home { position: fixed; inset: 0; overflow: hidden auto; background: #140b06 !important; color: var(--ui-text); font-family: var(--ui-font); font-size: 17px; line-height: 1.45; }
 .td-home *, .td-home *::before, .td-home *::after { box-sizing: border-box; }
 .td-home img { image-rendering: pixelated; }
 .td-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; z-index: 0; pointer-events: none; }
@@ -32,7 +31,7 @@ const CSS = `
 .td-rail::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 11px; background: linear-gradient(rgba(20,10,4,0), rgba(20,10,4,.75) 66%, #1c1108 66%); }
 .td-logo { position: absolute; left: clamp(16px, 4vw, 56px); top: 8px; margin: 0; z-index: 2; }
 .td-logo img { display: block; width: 300px; max-width: 52vw; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,.6)); }
-.td-sub { position: absolute; left: clamp(20px, 4vw, 60px); top: 82px; margin: 0; z-index: 2; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--td-cream); text-shadow: 2px 2px 0 rgba(20,10,4,.8); max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-sub { position: absolute; left: clamp(20px, 4vw, 60px); top: 82px; margin: 0; z-index: 2; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ui-text); text-shadow: 2px 2px 0 var(--ui-text-edge); max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-shelf { position: absolute; left: 50%; top: 0; width: 0; height: 116px; z-index: 1; pointer-events: none; }
 .td-shelf img { position: absolute; filter: drop-shadow(2px 3px 0 rgba(20,10,4,.55)); image-rendering: auto; }
 .td-shelf .token { left: -80px; top: 50px; width: 26px; transform: rotate(-12deg); }
@@ -45,35 +44,28 @@ const CSS = `
 .td-main { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding: 36px clamp(16px, 5vw, 96px) 40px clamp(16px, 5vw, 72px); min-height: calc(100dvh - 116px); }
 .td-doll { position: relative; flex: 0 0 400px; width: 400px; min-height: 620px; display: flex; flex-direction: column; gap: 14px; }
 .td-right { margin-left: auto; width: 560px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
-.td-panel { position: relative; background: rgba(184,158,100,.95); border: 3px solid var(--td-edge); box-shadow: 0 0 0 2px rgba(200,170,110,.35), 5px 5px 0 rgba(10,4,1,.6); padding: 18px 20px 22px; }
-.td-menu { display: flex; flex-direction: column; gap: 20px; padding: 26px 26px 28px; }
+.td-home .td-panel { position: relative; padding: 18px 20px 22px; }
+.td-home .td-menu { display: flex; flex-direction: column; gap: 20px; padding: 26px 26px 28px; }
 .td-seal { position: absolute; width: 56px; height: auto; pointer-events: none; filter: drop-shadow(2px 2px 0 rgba(10,4,1,.5)); z-index: 3; image-rendering: auto; }
 .td-seal.red { right: -22px; top: -22px; transform: rotate(12deg); }
 .td-seal.green { right: -18px; bottom: -18px; transform: rotate(-8deg); }
-.td-parch { position: relative; isolation: isolate; display: flex; flex-direction: column; text-align: left; text-decoration: none; color: var(--td-ink); background: none; border: 0; cursor: pointer; font: inherit; padding: 14px 28px 16px; min-height: 44px; }
-.td-parch::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 40% 35%, #d8c28a 0%, #c8ac72 55%, #b4945a 100%);
-  box-shadow: inset 0 0 16px rgba(80,35,12,.6), inset 0 0 3px rgba(60,25,8,.7), 3px 4px 0 rgba(20,8,2,.55); filter: url(#td-rough); transition: background .15s; }
-.td-parch:hover::before, .td-parch:focus-visible::before { background: radial-gradient(ellipse at 40% 35%, #e6d3a0 0%, #d9c088 55%, #c6a66a 100%); }
-.td-parch:focus-visible { outline: 3px solid var(--td-gold); outline-offset: 4px; }
+.td-home .td-parch { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: auto; min-height: 44px;
+  padding: 14px 28px 16px; text-align: left; text-decoration: none; text-transform: none; letter-spacing: 0; white-space: normal; }
 .td-parch:active { transform: translate(2px, 2px); }
-.td-parch.gold::before { background: radial-gradient(ellipse at 40% 35%, #ecbc3c 0%, #d9a226 55%, #b9801f 100%); }
-.td-parch.gold:hover::before, .td-parch.gold:focus-visible::before { background: radial-gradient(ellipse at 40% 35%, #f6cf5a 0%, #e5ae30 55%, #c98d26 100%); }
-.td-nm { font-family: ${HEAD}; font-size: 42px; line-height: 1; color: var(--td-ink); transition: color .15s; }
-.td-parch:hover .td-nm, .td-parch:focus-visible .td-nm { color: var(--td-wax); }
-.td-parch.gold:hover .td-nm, .td-parch.gold:focus-visible .td-nm { color: var(--td-ink); }
-.td-sub2 { font-size: 15px; color: var(--td-soft); }
-.td-hero { padding: 30px 32px; }
+.td-nm { font-family: var(--ui-font-title); font-size: 42px; line-height: 1; }
+.td-sub2 { font-family: var(--ui-font); font-size: 15px; opacity: 0.85; }
+.td-home .td-hero { padding: 30px 32px; }
 .td-hero .td-nm { font-size: 76px; line-height: .95; }
-.td-hero .td-sub2 { font-size: 19px; letter-spacing: .04em; color: var(--td-ink); }
-.td-head { margin: 0; font-family: ${HEAD}; font-weight: 400; font-size: 40px; line-height: 1; color: var(--td-wax); }
-.td-note { margin: 0; font-size: 15px; color: var(--td-soft); }
-.td-minor { display: flex; flex-wrap: wrap; justify-content: space-between; border-top: 2px dashed rgba(240,224,180,.3); padding: 10px 26px 0; }
-.td-minor button { font-family: ${PIXEL_STACK}; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--td-cream); text-shadow: 2px 2px 0 rgba(10,4,1,.85); background: none; border: 0; cursor: pointer;
-  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: rgba(240,224,180,.35); padding: 12px 6px; min-height: 44px; }
-.td-minor button:hover, .td-minor button:focus-visible { color: var(--td-gold); text-decoration-color: var(--td-gold); outline: none; }
-.td-minor button:focus-visible { outline: 2px solid var(--td-gold); outline-offset: 2px; }
+.td-hero .td-sub2 { font-size: 19px; letter-spacing: .04em; opacity: 1; }
+.td-head { margin: 0; font-family: var(--ui-font-title); font-weight: 400; font-size: 40px; line-height: 1; color: var(--ui-title); }
+.td-note { margin: 0; font-size: 15px; color: var(--ui-text-dim); }
+.td-minor { display: flex; flex-wrap: wrap; justify-content: space-between; border-top: 2px dashed var(--ui-line-soft); padding: 10px 26px 0; }
+.td-minor button { font-family: var(--ui-font-title); font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--ui-text); text-shadow: 2px 2px 0 var(--ui-text-edge); background: none; border: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: var(--ui-line); padding: 12px 6px; min-height: 44px; }
+.td-minor button:hover, .td-minor button:focus-visible { color: var(--ui-accent-hi); text-decoration-color: var(--ui-accent-hi); outline: none; }
+.td-minor button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .td-bunny { position: fixed; bottom: 0; left: 43.7vw; width: clamp(150px, 15vw, 240px); height: auto; transform: translateX(-50%); z-index: 1; pointer-events: none; filter: drop-shadow(3px 4px 0 rgba(10,4,1,.55)); }
-.td-build { position: absolute; left: clamp(16px, 5vw, 72px); bottom: 20px; margin: 0; z-index: 1; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--td-cream); text-shadow: 2px 2px 0 rgba(10,4,1,.85); }
+.td-build { position: absolute; left: clamp(16px, 5vw, 72px); bottom: 20px; margin: 0; z-index: 1; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ui-text); text-shadow: 2px 2px 0 var(--ui-text-edge); }
 @media (max-width: 1000px) {
   .td-main { flex-direction: column-reverse; align-items: stretch; }
   .td-right, .td-doll { width: 100%; flex-basis: auto; margin-left: 0; }
@@ -145,7 +137,7 @@ export function buildTavernHome(doc, o) {
   const main = el(doc, 'main', 'td-main');
   if (o.paperdoll) main.append(o.paperdoll);
   const right = el(doc, 'div', 'td-right');
-  const menu = /** @type {HTMLElement} */ (el(doc, 'nav', 'td-panel td-menu'));
+  const menu = /** @type {HTMLElement} */ (el(doc, 'nav', 'td-panel td-menu ui-panel'));
   menu.setAttribute('aria-label', t('menu.home.aria', 'Main menu'));
   menu.dataset.level = o.level;
   const seal = /** @type {HTMLImageElement} */ (el(doc, 'img', 'td-seal red'));
@@ -154,7 +146,7 @@ export function buildTavernHome(doc, o) {
 
   /** @param {TavernDoor} d @param {string} [extra] */
   const door = (d, extra = '') => {
-    const b = /** @type {HTMLButtonElement} */ (el(doc, 'button', `td-parch td-door door-${d.id} ${extra}`.trim()));
+    const b = /** @type {HTMLButtonElement} */ (el(doc, 'button', `td-parch td-door ui-btn door-${d.id} ${extra}${extra.includes('gold') ? ' ui-btn--primary' : ''}`.trim()));
     b.type = 'button';
     b.append(el(doc, 'span', 'td-nm', d.label));
     if (d.sub) b.append(el(doc, 'span', 'td-sub2', d.sub));

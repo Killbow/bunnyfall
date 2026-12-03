@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { QuestJournalWindow, questJournalArtLoaded } from './questJournal.js';
@@ -7,13 +6,13 @@ import { noteFirstUse } from './tutorials.js';
 
 export { questJournalArtLoaded, playerHistoryArtLoaded };
 
-export const chronicleDoorReady = () => isEnhanced() || questJournalArtLoaded();
-export const historyDoorReady = () => isEnhanced() || playerHistoryArtLoaded();
+export const chronicleDoorReady = () => true;
+export const historyDoorReady = () => true;
 
 export function createChronicleWindow(deps = {}) {
   const section = deps.section ?? 'notes';
   noteFirstUse(section === 'notes' ? 'notebook' : 'quests');
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     if (!chronicleDoorReady()) return null;
     return enhancedChronicleOverlay(deps, section);
   }

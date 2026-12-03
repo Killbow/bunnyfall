@@ -5,7 +5,6 @@ import { affixLine } from '../../items/lootRarity.js';
 import { itemDamageLine, itemArmourLine, itemArmorTypeLine, itemHandsLine, weightString } from '../../items/itemInfo.js';
 import { getItemHands, ITEM_HANDS } from '../../characters/equipTable.js';
 import { accountRefusalText } from '../../net/accountClient.js';
-import { isEnhanced } from '../uiSkin.js';
 
 /** @param {Document} doc @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (doc, tag, cls = null, text = null) => {
@@ -31,9 +30,7 @@ export function rewardWords(tier) {
 }
 
 // The classic pause has no Quests tab, so its wording goes through Controls and then Escape.
-export const offerWaitingWords = (offer) => (isEnhanced()
-  ? t('ql.reward.waitingPause', 'A reward waits for {title}: choose it under Quests in the pause menu.', { title: offer.title })
-  : t('ql.reward.waitingClassic', 'A reward waits for {title}: in the pause menu, press Controls, then Escape, and choose it under Quests.', { title: offer.title }));
+export const offerWaitingWords = (offer) => (t('ql.reward.waitingPause', 'A reward waits for {title}: choose it under Quests in the pause menu.', { title: offer.title }));
 
 const MARK = Object.freeze({ done: '◆', failed: '✕', open: '◇' });
 

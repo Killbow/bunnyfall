@@ -8,14 +8,14 @@ import { capturePointer } from './pointerCapture.js';
 export const DECK_PLAN_STYLE_ID = 'deck-plan-style';
 export const DECK_PLAN_CSS = `
 .dpw-root { position: fixed; inset: 0; z-index: 13; display: flex; align-items: center; justify-content: center; background: rgba(4,6,10,0.72); font-family: var(--data); }
-.dpw-box { display: flex; flex-direction: column; gap: 8px; width: min(1040px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); padding: 14px 16px; box-sizing: border-box; color: #e9e4d9; }
-.dpw-box h2 { margin: 0; font-family: var(--display); font-size: 22px; color: #f3cf86; }
+.dpw-box { display: flex; flex-direction: column; gap: 8px; width: min(1040px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); padding: 14px 16px; box-sizing: border-box; color: var(--ui-text); }
+.dpw-box h2 { margin: 0; font-family: var(--display); font-size: 22px; color: var(--ui-accent-hi); }
 .dpw-body { display: flex; gap: 12px; min-height: 0; flex: 1 1 auto; }
 .dpw-plan { flex: 1 1 auto; min-width: 220px; min-height: 220px; width: 100%; height: 100%; background: #0b1622; border: 1px solid rgba(201,176,120,0.35); touch-action: none; cursor: crosshair; }
 .dpw-side { width: 230px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .dpw-list { overflow-y: auto; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
-.dpw-list button { text-align: left; font: inherit; font-size: 13px; padding: 4px 8px; color: #e9e4d9; background: rgba(255,255,255,0.04); border: 1px solid transparent; cursor: pointer; }
-.dpw-list button.on { border-color: #f3cf86; color: #f3cf86; }
+.dpw-list button { text-align: left; font: inherit; font-size: 13px; padding: 4px 8px; color: var(--ui-text); background: rgba(255,255,255,0.04); border: 1px solid transparent; cursor: pointer; }
+.dpw-list button.on { border-color: var(--ui-accent-hi); color: var(--ui-accent-hi); }
 .dpw-say { min-height: 18px; font-size: 13px; color: #c2b79a; }
 .dpw-say.no { color: #ffb4a6; }
 .dpw-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

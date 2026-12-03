@@ -1,5 +1,4 @@
 // @ts-check
-import { isEnhanced } from './uiSkin.js';
 import { getPref } from './uiPrefs.js';
 import { timeLeftWords } from './questRail.js';
 import { t } from './textManager.js';
@@ -28,7 +27,7 @@ function fitHead(head, tail, max, sep = ' - ') {
   return tail ? (h ? `${h}${sep}${tail}` : tail) : h;
 }
 
-export const marksOn = () => isEnhanced() && !!getPref(MARKS_PREF) && typeof document !== 'undefined';
+export const marksOn = () => !!getPref(MARKS_PREF) && typeof document !== 'undefined';
 
 /**
  * @param {ReadonlyArray<any>|null|undefined} views

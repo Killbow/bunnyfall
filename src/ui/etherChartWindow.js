@@ -515,7 +515,7 @@ export const ETHER_CHART_CSS = `
 .dfchart-win { width: min(96vw, 1100px); max-width: 96vw; height: min(92vh, 900px); }
 .dfchart-win .dfnaval-winbody { flex: 1 1 auto; gap: 8px; }
 .dfchart-note { min-height: 1.25em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dfchart-chart { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(5,6,8,0.85); }
+.dfchart-chart { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-outline) 85%, transparent); }
 .dfchart-ruler { display: block; width: 100%; height: ${RULER_H}px; flex: 0 0 auto; }
 .dfchart-stage { position: relative; flex: 1 1 auto; min-height: 120px; }
 .dfchart-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; background: ${DEPTH_TONES.reaches}; }

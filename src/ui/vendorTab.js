@@ -52,7 +52,7 @@ export function vendorStatsNode(stats, el = (t, c = null, x = null) => { const n
 export const VENDOR_STATS_CSS = `.vendor-stats { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; margin: 2px 0; text-align: left; }
 .vendor-statrows { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #d9cfbd; }
 .vendor-stat { white-space: nowrap; }
-.vendor-magic { margin: 0; padding: 0 0 0 14px; font-size: 12px; color: #f3cf86; }
+.vendor-magic { margin: 0; padding: 0 0 0 14px; font-size: 12px; color: var(--ui-accent-hi); }
 .vendor-magic li { margin: 1px 0; }
 .vendor-stolen { margin: 0; font-size: 12px; color: #e3a08f; }`;
 export function injectVendorStatsCss() {

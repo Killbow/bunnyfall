@@ -48,19 +48,19 @@ const agoText = (at) => {
 const VENDOR_PAGE_CSS = `/* HOME-VENDOR: the Stores' list rows (PROF_CSS .prof-smelt) - name, its line, the button; the Plus palette */
 .vendor-rows { display: flex; flex-direction: column; gap: 0; margin: 2px 0 6px; }
 .vendor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 6px 0;
-  border-bottom: 1px solid rgba(192,138,62,0.18); font-size: 14px; color: #d9cfbd; text-align: left; }
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-accent) 18%, transparent); font-size: 14px; color: #d9cfbd; text-align: left; }
 .vendor-row b { grid-column: 1; grid-row: 1; color: #efe0b8; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vendor-row .vendor-meta { grid-column: 1; grid-row: 2; font-size: 12px; color: #9d917d; }
 .vendor-row .act { grid-column: 2; grid-row: 1 / span 2; }
-.vendor-price { color: #f3cf86; }
+.vendor-price { color: var(--ui-accent-hi); }
 .vendor-pic { vertical-align: middle; margin-right: 8px; image-rendering: pixelated; }   /* MENU-ORDER: the piece's own picture */
-.vendor-word { margin: 6px 0; font-size: 12px; color: #e9e4d9; } .vendor-word.bad { color: #e59a8e; }
+.vendor-word { margin: 6px 0; font-size: 12px; color: var(--ui-text); } .vendor-word.bad { color: #e59a8e; }
 .vendor-takings, .vendor-waypoint { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .vendor-line { margin: 4px 0; font-size: 14px; color: #efe0b8; text-align: left; }
 .vendor-takings .vendor-line, .vendor-waypoint .vendor-line { flex: 1 1 0; min-width: 0; }
 .vendor-sum { margin: 6px 0 2px; font-size: 13px; color: #b9ab93; text-align: left; }
-.vendor-look { cursor: pointer; } .vendor-look:hover b { color: #f3cf86; }
-.vendor-look.on { background: rgba(192,138,62,0.10); box-shadow: inset 2px 0 0 var(--brass, #c08a3e); padding-left: 8px; }
+.vendor-look { cursor: pointer; } .vendor-look:hover b { color: var(--ui-accent-hi); }
+.vendor-look.on { background: color-mix(in srgb, var(--ui-accent) 10%, transparent); box-shadow: inset 2px 0 0 var(--brass, #c08a3e); padding-left: 8px; }
 .vendor-row .vendor-rowstats { grid-column: 1 / -1; grid-row: 3; }
 @media (pointer: coarse) { .vendor-row { min-height: 40px; } }`;
 function injectVendorCss() {

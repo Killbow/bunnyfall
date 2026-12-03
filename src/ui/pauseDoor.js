@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { growthPageAt } from './growth/growthPages.js';
 import { revenantStarsOver } from './firmamentOver.js';
@@ -18,7 +17,7 @@ import {
 export { preloadPauseFlowArt, pauseArtLoaded };
 
 export function pauseDoorReady() {
-  return isEnhanced() || pauseArtLoaded();
+  return true;
 }
 
 /**
@@ -77,7 +76,7 @@ function openPauseFlowNow(show, hooks) {
   if ((hooks.at === 'mailbox' || hooks.at === 'report' || hooks.at === 'season') && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
   if (growthPageAt(hooks.at) && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
   if ((hooks.at === 'quests' || hooks.at === 'roleplay') && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
-  if (isEnhanced() && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
+  if (typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
   return classicPauseWithSettings(show, hooks);
 }
 

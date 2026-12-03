@@ -43,7 +43,6 @@ import { createEtherChartOverlay } from '../../ui/navalPlunderDoor.js';
 import { messageBox } from '../../ui/notify.js';
 import { drawText } from '../../ui/text.js';
 import { getPref } from '../../ui/uiPrefs.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { currentWeather } from '../../weather/weatherSim.js';
 import { ETHER_HARBOUR_REACH, inEther } from '../../world/ethericSea.js';
 import { dateFromClassicMinutes } from '../../world/gameDate.js';
@@ -354,7 +353,7 @@ export function createCsaRuntimeWorld(shared) {
     const pics = draws.some((d) => d.kind === 'quad') ? csaMapPictures() : null;
     const font = townTalk.font;
     const rgba = (c) => [c.r, c.g, c.b, c.a];
-    const words = layerId && isEnhanced() && typeof document !== 'undefined' ? [] : null;
+    const words = layerId && typeof document !== 'undefined' ? [] : null;
     for (const d of draws) {
       if (d.kind === 'quad') {
         const tex = d.tex === 'map' ? pics?.map : pics?.line;

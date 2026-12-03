@@ -37,7 +37,6 @@ import { fieldOfView } from '../ui/viewSettings.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { getWorldClimateSettings } from '../formats/mapsFile.js';
 import { inBout } from './enemyTargets.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
 import { layoutLocation, RMB_SIDE } from '../world/locationLayout.js';
 import { loadIcon } from '../ui/textureCanvas.js';
@@ -244,7 +243,7 @@ export function createFoesWorld(shared) {
       const k = `${best.px},${best.py}`;
       if (!_farmBlocks.has(k)) {
         let lay = null;
-        try { lay = layoutLocation(best.loc, maps, blocks, { enhanced: isEnhanced(), windmills: false }).blocks[0]?.layout ?? null; } catch { lay = null; }
+        try { lay = layoutLocation(best.loc, maps, blocks, { enhanced: true, windmills: false }).blocks[0]?.layout ?? null; } catch { lay = null; }
         _farmBlocks.set(k, lay ? { models: lay.models, side: RMB_SIDE } : null);
       }
       return _farmBlocks.get(k);
@@ -260,7 +259,7 @@ export function createFoesWorld(shared) {
     },
     feet: () => (walkMode && shared.playerSpawned ? player.feetAt() : cam.pos),
     mode: () => _mode(),
-    enhanced: () => isEnhanced(),
+    enhanced: () => true,
   });
   shared.quays = createQuayPool({
     renderer,

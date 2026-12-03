@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { getPref } from './uiPrefs.js';
 import { registerModSaveData } from '../saves/modSaveData.js';
 import { isTouchDevice } from './touchDevice.js';
@@ -24,7 +23,7 @@ export const TRACKER_WORDS = Object.freeze({
   main: 'Main Quest',
 });
 
-export const trackerOn = () => isEnhanced() && !!getPref(TRACKER_PREF) && typeof document !== 'undefined';
+export const trackerOn = () => !!getPref(TRACKER_PREF) && typeof document !== 'undefined';
 
 export const followOn = () => trackerOn() || marksOn() || guidanceTier() !== 'journal';
 

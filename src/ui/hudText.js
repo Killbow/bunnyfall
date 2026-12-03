@@ -1,6 +1,5 @@
 import { drawText, measureText } from './text.js';
 import { nativeMetrics, NATIVE_W, DEFAULT_TEXT_COLOR } from './nativePanel.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawEnhancedToasts, releaseEnhancedToasts } from './enhancedNotice.js';
 import { processGrammar } from './textManager.js';
 import { timeScale } from '../world/timeScale.js';
@@ -65,7 +64,7 @@ export class HudText {
   }
 
   hide() {
-    if (isEnhanced() && typeof document !== 'undefined') drawEnhancedToasts({ rows: [], ids: [], slide: 0, visible: false }, undefined, this.key);
+    if (typeof document !== 'undefined') drawEnhancedToasts({ rows: [], ids: [], slide: 0, visible: false }, undefined, this.key);
   }
 
   dispose() {
@@ -75,7 +74,7 @@ export class HudText {
   observe(covered) { this.covered = !!covered; }
 
   draw(renderer, canvas, font) {
-    if (isEnhanced() && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       drawEnhancedToasts({ ...this.frame(), visible: !this.covered }, undefined, this.key);
       return;
     }

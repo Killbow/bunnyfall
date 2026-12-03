@@ -1,35 +1,28 @@
 // @ts-check
 import { storedSession, serviceBase, skinsMine, skinsGet, skinsWear, accountRefusalText } from '../net/accountClient.js';
-import { PIXEL_STACK } from './pixelifyFive.js';
 import { t } from './textManager.js';
 import { selfSiteUrl } from '../net/selfHost.js';
 import { TAVERN_ART } from './tavernFrontDoor.js';
 import { APP_ROOT } from '../platform/appRoot.js';
 
 const STYLE_ID = 'bf-tavern-doll-style';
+// Build only: the panel, the arrows and the presses wear the kit's role classes, so the theme paints them.
 const CSS = `
-.td-doll-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid rgba(90,42,18,.5); padding-bottom: 8px; }
-.td-doll-head h2 { margin: 0; font-family: 'Jacquard 12', ${PIXEL_STACK}; font-weight: 400; font-size: 40px; line-height: 1; color: var(--td-wax); }
-.td-doll-head span { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--td-soft); }
+.td-doll-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--ui-line-soft); padding-bottom: 8px; }
+.td-doll-head h2 { margin: 0; font-family: var(--ui-font-title); font-weight: 400; font-size: 40px; line-height: 1; color: var(--ui-title); }
+.td-doll-head span { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ui-text-dim); }
 .td-doll-stage { display: flex; align-items: center; gap: 8px; }
-.td-arrow { position: relative; isolation: isolate; width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; color: var(--td-ink); font: 22px/1 ${PIXEL_STACK}; }
-.td-arrow::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 40% 35%, #d8c28a, #b4945a); box-shadow: inset 0 0 8px rgba(80,35,12,.6), 2px 3px 0 rgba(20,8,2,.55); filter: url(#td-rough); }
-.td-arrow:hover::before, .td-arrow:focus-visible::before { background: radial-gradient(ellipse at 40% 35%, #e6d3a0, #c6a66a); }
-.td-arrow:focus-visible { outline: 3px solid var(--td-gold); outline-offset: 3px; }
-.td-arrow[disabled] { opacity: .45; cursor: default; }
-.td-well { flex: 1; height: 350px; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 18px; overflow: hidden;
-  background: radial-gradient(ellipse 150px 190px at 50% 75%, rgba(216,194,138,.6), rgba(216,194,138,0) 75%), rgba(70,34,14,.3);
-  border: 2px solid rgba(90,42,18,.6); box-shadow: inset 0 0 18px rgba(40,16,5,.5); }
+.td-home .td-arrow { width: 44px; height: 44px; flex: none; padding: 0; font-size: 22px; }
+.td-well { flex: 1; height: 350px; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 18px; overflow: hidden; }
 .td-well img { max-height: 300px; max-width: 100%; width: auto; height: auto; image-rendering: pixelated; }
-.td-well .td-usual { align-self: center; padding: 0 16px; text-align: center; color: var(--td-soft); font-size: 16px; }
+.td-well .td-usual { align-self: center; padding: 0 16px; text-align: center; color: var(--ui-text-dim); font-size: 16px; }
 .td-doll-name { text-align: center; display: flex; flex-direction: column; }
-.td-doll-name b { font-family: 'Jacquard 12', ${PIXEL_STACK}; font-weight: 400; font-size: 36px; line-height: 1.1; color: var(--td-ink); }
-.td-doll-name span { font-size: 14px; letter-spacing: .06em; color: var(--td-soft); }
-.td-doll-msg { min-height: 20px; margin: 0; text-align: center; font-size: 14px; color: var(--td-soft); }
-.td-doll-msg.bad { color: var(--td-ruby); }
+.td-doll-name b { font-family: var(--ui-font-title); font-weight: 400; font-size: 36px; line-height: 1.1; color: var(--ui-text); }
+.td-doll-name span { font-size: 14px; letter-spacing: .06em; color: var(--ui-text-dim); }
+.td-doll-msg { min-height: 20px; margin: 0; text-align: center; font-size: 14px; color: var(--ui-text-dim); }
+.td-doll-msg.bad { color: var(--ui-danger); }
 .td-doll-acts { display: flex; gap: 14px; margin-top: auto; }
-.td-doll-acts .td-parch { flex: 1; align-items: center; justify-content: center; padding: 8px 14px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; min-height: 44px; }
-.td-doll-acts .td-parch[disabled] { opacity: .6; cursor: default; }
+.td-home .td-doll-acts .td-parch { flex: 1; align-items: center; justify-content: center; padding: 8px 14px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; min-height: 44px; }
 `;
 
 /**
@@ -43,7 +36,7 @@ export function tavernPaperdoll({ storage, doc = globalThis.document, fetch = (.
   const io = () => ({ fetch, base: serviceBase(storage), secret: session.secret });
   const el = (/** @type {string} */ tag, /** @type {string} */ cls = '', /** @type {string} */ text = '') => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
-  const root = el('section', 'td-panel td-doll');
+  const root = el('section', 'td-panel td-doll ui-panel');
   root.setAttribute('aria-label', t('menu.tavern.dollAria', 'Your custom paperdoll'));
   const seal = /** @type {HTMLImageElement} */ (el('img', 'td-seal green'));
   seal.src = new URL(`art/${TAVERN_ART.sealGreen}`, APP_ROOT).href; seal.alt = ''; seal.setAttribute('aria-hidden', 'true');
@@ -51,15 +44,15 @@ export function tavernPaperdoll({ storage, doc = globalThis.document, fetch = (.
   head.append(el('h2', '', t('menu.tavern.doll', 'Your Paperdoll')));
   const worn = el('span');
   head.append(worn);
-  const prev = /** @type {HTMLButtonElement} */ (el('button', 'td-arrow', '‹')); prev.type = 'button'; prev.setAttribute('aria-label', t('menu.tavern.dollPrev', 'Previous paperdoll'));
-  const next = /** @type {HTMLButtonElement} */ (el('button', 'td-arrow', '›')); next.type = 'button'; next.setAttribute('aria-label', t('menu.tavern.dollNext', 'Next paperdoll'));
-  const well = el('div', 'td-well');
+  const prev = /** @type {HTMLButtonElement} */ (el('button', 'td-arrow ui-btn', '‹')); prev.type = 'button'; prev.setAttribute('aria-label', t('menu.tavern.dollPrev', 'Previous paperdoll'));
+  const next = /** @type {HTMLButtonElement} */ (el('button', 'td-arrow ui-btn', '›')); next.type = 'button'; next.setAttribute('aria-label', t('menu.tavern.dollNext', 'Next paperdoll'));
+  const well = el('div', 'td-well ui-well');
   const stage = el('div', 'td-doll-stage'); stage.append(prev, well, next);
   const nameBox = el('div', 'td-doll-name');
   const msg = el('p', 'td-doll-msg');
   msg.setAttribute('role', 'status');
-  const wear = /** @type {HTMLButtonElement} */ (el('button', 'td-parch gold', t('menu.tavern.dollWear', 'Wear this'))); wear.type = 'button';
-  const manage = /** @type {HTMLAnchorElement} */ (el('a', 'td-parch', t('menu.tavern.dollManage', 'Upload or manage')));
+  const wear = /** @type {HTMLButtonElement} */ (el('button', 'td-parch gold ui-btn ui-btn--primary', t('menu.tavern.dollWear', 'Wear this'))); wear.type = 'button';
+  const manage = /** @type {HTMLAnchorElement} */ (el('a', 'td-parch ui-btn', t('menu.tavern.dollManage', 'Upload or manage')));
   // The site's own address: from the desktop app a relative link asks dagger://game, which has none.
   manage.href = selfSiteUrl('skins.html');
   const acts = el('div', 'td-doll-acts'); acts.append(wear, manage);

@@ -15,16 +15,15 @@ const GLOW = Object.freeze({ kiss: '255,120,160', handkiss: '255,120,160', hug: 
 const GLOW_DEFAULT = '240,200,110';
 
 /**
- * @param {{ doc?: Document, play?: (verb: string, involvesMe: boolean) => void, enhanced?: () => boolean }} [deps]
+ * @param {{ doc?: Document, play?: (verb: string, involvesMe: boolean) => void }} [deps]
  */
-export function createTouchFx({ doc = document, play, enhanced = () => true } = {}) {
+export function createTouchFx({ doc = document, play } = {}) {
   const layer = doc.createElement('div');
   layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;';
   const style = doc.createElement('style');
   style.textContent = `
-.dftfx-plate { position:absolute; left:0; top:0; max-width:260px; padding:5px 12px; border-radius:3px; text-align:center; font-size:14px; line-height:1.25; white-space:normal; will-change:transform,opacity; text-shadow:0 1px 2px #000; }
-.dftfx-plate[data-skin="enhanced"] { background:rgba(14,16,19,.9); border:1px solid #c08a3e; color:#e9e4d9; font-family:var(--display, Georgia, serif); font-size:16px; box-shadow:0 0 12px rgba(192,138,62,.35); }
-.dftfx-plate[data-skin="classic"] { background:#2a1d14; border:2px solid #5b4630; color:#f0d27a; font-family:var(--pixel, monospace); box-shadow:0 0 0 1px #0e0905; }
+.dftfx-plate { position:absolute; left:0; top:0; max-width:260px; padding:5px 12px; border-radius:var(--ui-radius); text-align:center; line-height:1.25; white-space:normal; will-change:transform,opacity; text-shadow:var(--ui-text-shadow);
+  background:color-mix(in srgb, var(--ui-tip) 92%, transparent); border:1px solid var(--ui-accent); color:var(--ui-tip-text); font-family:var(--ui-font-title); font-size:16px; box-shadow:0 0 12px color-mix(in srgb, var(--ui-accent) 35%, transparent); }
 .dftfx-glow { position:absolute; left:0; top:0; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; will-change:transform,opacity; }
 .dftfx-edge { position:absolute; inset:0; opacity:0; will-change:opacity; }
 @media (prefers-reduced-motion: reduce) { .dftfx-glow, .dftfx-edge { display:none; } }
@@ -63,8 +62,7 @@ export function createTouchFx({ doc = document, play, enhanced = () => true } = 
     }
     if (plateText) {
       plate = doc.createElement('div');
-      plate.className = 'dftfx-plate';
-      plate.dataset.skin = enhanced() ? 'enhanced' : 'classic';
+      plate.className = 'dftfx-plate';
       plate.textContent = plateText;
       layer.append(plate);
     }

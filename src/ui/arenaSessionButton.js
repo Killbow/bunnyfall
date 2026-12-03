@@ -9,7 +9,7 @@ const CSS = `
   border: 1px solid #8a7444; border-radius: 4px; cursor: pointer; pointer-events: auto; }
 .arena-session-btn:hover, .arena-session-btn:focus-visible { background: rgba(58, 44, 22, 0.92); outline: 1px solid #d9b45a; }
 .arena-session-btn[hidden] { display: none; }
-.arena-session-btn .arena-session-key { font-size: 11px; padding: 0 4px; border: 1px solid #5a5446; opacity: 0.85; }
+.arena-session-btn .arena-session-key { font-size: 11px; padding: 0 4px; border: 1px solid var(--ui-edge-lo); opacity: 0.85; }
 `;
 
 /** @param {{ open: () => any, doc?: any }} deps */

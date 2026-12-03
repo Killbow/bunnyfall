@@ -13,7 +13,7 @@ files:
   - src/ui/settingsMap.js
   - tools/featuresProbe.mjs
   - tools/settingsEveryFeature.test.mjs
-  - src/ui/uiSkin.js
+  - src/ui/hotbarStyle.js
 routes: []
 tables: []
 replacesBible:

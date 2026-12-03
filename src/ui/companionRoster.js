@@ -45,10 +45,10 @@ export const COMPANION_PAGE_CSS = `
   display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
 .px-sys .cmp-face img.fit { image-rendering: pixelated; }
 .px-sys .cmp-face .cmp-glyph { margin: auto; font-size: 22px; color: #8b8578; }
-.px-sys .cmp-rank { position: absolute; right: 2px; bottom: 2px; z-index: 1; min-width: 18px; padding: 0 3px; box-sizing: border-box; border-width: 1px; border-style: solid; font-size: 10px; line-height: 1.3; text-align: center; color: #f3cf86; }
+.px-sys .cmp-rank { position: absolute; right: 2px; bottom: 2px; z-index: 1; min-width: 18px; padding: 0 3px; box-sizing: border-box; border-width: 1px; border-style: solid; font-size: 10px; line-height: 1.3; text-align: center; color: var(--ui-accent-hi); }
 .px-sys .cmp-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .px-sys .cmp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.px-sys .cmp-name { font-size: 15px; color: #f3cf86; overflow-wrap: anywhere; }
+.px-sys .cmp-name { font-size: 15px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .px-sys .cmp-state { flex: none; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #8fc7a0; }
 .px-sys .cmp-state.is-away { color: #b8b0a0; }
 .px-sys .cmp-state.is-resting { color: #e0a54a; }
@@ -64,7 +64,7 @@ export const COMPANION_PAGE_CSS = `
 .px-sys .cmp-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .px-sys .cmp-acts .act { min-width: 0; padding-left: 10px; padding-right: 10px; }
 .px-sys .cmp-acts .act.warn { color: #ff8a78; }
-.px-sys .cmp-confirm { font-size: 12px; color: #e9e4d9; margin-top: 4px; }
+.px-sys .cmp-confirm { font-size: 12px; color: var(--ui-text); margin-top: 4px; }
 .px-sys .cmp-foot { font-size: 11px; color: #8b8578; margin: 4px 0 0; }
 .px-sys .cmp-state.is-errand { color: #9fc2e8; }
 .px-sys .cmp-art { font-size: 11px; color: #c9b98f; }
@@ -93,7 +93,7 @@ export const COMPANION_PAGE_CSS = `
 :root[data-plus-theme="stone"] .px-sys .cmp-sub, :root[data-plus-theme="stone"] .px-sys .cmp-foot, :root[data-plus-theme="stone"] .px-sys .cmp-slotline, :root[data-plus-theme="stone"] .px-sys .cmp-glabel, :root[data-plus-theme="stone"] .px-sys .cmp-gname.is-none, :root[data-plus-theme="stone"] .px-sys .cmp-gcond { color: #e2d9c4; }
 :root[data-plus-theme="stone"] .px-sys .cmp-gcond.is-off { color: #ff9b84; }
 :root[data-plus-theme="stone"] .px-sys .cmp-stars { color: #e2d9c4; }
-:root[data-plus-theme="stone"] .px-sys .cmp-stars.is-left { color: #f3cf86; }
+:root[data-plus-theme="stone"] .px-sys .cmp-stars.is-left { color: var(--ui-accent-hi); }
 `;
 function ensureStyle(doc) {
   if (!doc?.getElementById || doc.getElementById(COMPANION_PAGE_STYLE_ID)) return;

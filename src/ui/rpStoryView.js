@@ -69,40 +69,40 @@ export function paintRpName(node, code) {
 export const RP_STORY_CSS = `
 .dfrp-story { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45; }
 .dfrp-tabs { display: flex; justify-content: center; gap: 4px; }
-.dfrp-tab { background: none; border: 1px solid var(--iron, #2b323b); border-radius: 3px; color: var(--dim, #9a9486); font: inherit; font-size: 12px;
+.dfrp-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px;
   letter-spacing: .08em; text-transform: uppercase; padding: 5px 14px; cursor: pointer; min-height: 32px; }
-.dfrp-tab:hover { color: var(--bone, #e9e4d9); }
-.dfrp-tab.on { color: var(--bone, #e9e4d9); background: rgba(192, 138, 62, .18); border-color: var(--brass, #c08a3e); }
+.dfrp-tab:hover { color: var(--bone, var(--ui-text)); }
+.dfrp-tab.on { color: var(--bone, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); border-color: var(--brass, var(--ui-accent)); }
 .dfrp-status { align-self: center; font-size: 12px; letter-spacing: .06em; padding: 2px 8px; border: 1px solid currentColor; border-radius: 3px; }
 .dfrp-tagline { text-align: center; font-style: italic; color: #d8c79a; overflow-wrap: anywhere; }
 .dfrp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.dfrp-fact { font-size: 12px; padding: 3px 8px; background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, #2b323b); border-radius: 3px; overflow-wrap: anywhere; }
-.dfrp-fact b { font-weight: normal; color: var(--dim, #9a9486); margin-right: 4px; }
-.dfrp-h { font-size: 11px; color: var(--dim, #9a9486); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
-.dfrp-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bone, #e9e4d9); }
-.dfrp-ooc { border: 1px dashed var(--iron, #2b323b); border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.dfrp-fact { font-size: 12px; padding: 3px 8px; background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow-wrap: anywhere; }
+.dfrp-fact b { font-weight: normal; color: var(--dim, var(--ui-text-dim)); margin-right: 4px; }
+.dfrp-h { font-size: 11px; color: var(--dim, var(--ui-text-dim)); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
+.dfrp-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bone, var(--ui-text)); }
+.dfrp-ooc { border: 1px dashed var(--iron, var(--ui-line)); border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .dfrp-ooc .dfrp-h { color: #a9c4dd; }
 .dfrp-rel { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; align-items: baseline; }
-.dfrp-rel-name { color: var(--bone, #e9e4d9); }
-.dfrp-rel-kind { color: var(--brass, #c08a3e); }
+.dfrp-rel-name { color: var(--bone, var(--ui-text)); }
+.dfrp-rel-kind { color: var(--brass, var(--ui-accent)); }
 .dfrp-rel-mutual { font-size: 11px; color: #8fd18f; }
-.dfrp-rel-private { font-size: 11px; color: var(--dim, #9a9486); }
+.dfrp-rel-private { font-size: 11px; color: var(--dim, var(--ui-text-dim)); }
 .dfrp-rel-note { flex-basis: 100%; color: #c8c2b4; font-style: italic; overflow-wrap: anywhere; }
-.dfrp-none, .dfrp-said { font-size: 13px; color: var(--dim, #9a9486); text-align: center; font-style: italic; }
+.dfrp-none, .dfrp-said { font-size: 13px; color: var(--dim, var(--ui-text-dim)); text-align: center; font-style: italic; }
 .dfrp-said.bad { color: #e0896b; }
 .dfrp-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
-.dfrp-btn { min-height: 32px; background: var(--iron, #2b323b); color: var(--bone, #e9e4d9); border: 0; border-radius: 3px; font: inherit; font-size: 13px;
+.dfrp-btn { min-height: 32px; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: 13px;
   padding: 4px 10px; cursor: pointer; }
-.dfrp-btn:hover:not([disabled]) { background: var(--brass, #c08a3e); color: var(--ink, #0e1013); }
+.dfrp-btn:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfrp-btn[disabled] { opacity: .5; cursor: default; }
-.dfrp-link { background: none; border: 0; color: var(--dim, #9a9486); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px; min-height: 28px; }
-.dfrp-link:hover { color: var(--bone, #e9e4d9); }
-.dfrp-form { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--iron, #2b323b); border-radius: 4px; }
-.dfrp-input, .dfrp-select, .dfrp-area { box-sizing: border-box; width: 100%; background: rgba(0, 0, 0, .35); color: var(--bone, #e9e4d9);
-  border: 1px solid var(--iron, #2b323b); border-radius: 3px; font: inherit; font-size: 14px; padding: 5px 7px; }
+.dfrp-link { background: none; border: 0; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px; min-height: 28px; }
+.dfrp-link:hover { color: var(--bone, var(--ui-text)); }
+.dfrp-form { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--iron, var(--ui-line)); border-radius: 4px; }
+.dfrp-input, .dfrp-select, .dfrp-area { box-sizing: border-box; width: 100%; background: rgba(0, 0, 0, .35); color: var(--bone, var(--ui-text));
+  border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; font: inherit; font-size: 14px; padding: 5px 7px; }
 .dfrp-area { resize: vertical; min-height: 4.5em; line-height: 1.4; }
-.dfrp-input:focus, .dfrp-select:focus, .dfrp-area:focus { outline: 1px solid var(--brass, #c08a3e); }
-.dfrp-check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--dim, #9a9486); }
+.dfrp-input:focus, .dfrp-select:focus, .dfrp-area:focus { outline: 1px solid var(--brass, var(--ui-accent)); }
+.dfrp-check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--dim, var(--ui-text-dim)); }
 .dfrp-you { font-size: 13px; text-align: center; color: #c8c2b4; }
 `;
 

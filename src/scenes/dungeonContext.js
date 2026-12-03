@@ -111,7 +111,6 @@ import { setInfectionHost } from '../afflictions/infection.js';   // AUDIT 39 (#
 import { partyCompassPoints } from '../ui/partyMapMarks.js';   // COMPASS-PARTY
 import { loadHud, drawHud, hudScale as hudScaleFor, hideHudTextSurfaces } from '../ui/hud.js';   // AUDIT FONT F3: the two DOM text surfaces' one hide door, for the hosts' overlay branch
 import { stealthIndicatorState } from '../ui/stealthIndicator.js';
-import { isEnhanced } from '../ui/uiSkin.js';   // FONT3: the readied-spell line is the classic skin's
 import { largeHudOptions } from '../ui/hudLarge.js';   // U45: the classic bottom bar
 import { drawText, makeFont } from '../ui/text.js';
 import { HudText } from '../ui/hudText.js';
@@ -8390,12 +8389,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // FONT3 (2026-10-02, Mac: "we need to ensure everything recieves our enhanced font"): the classic skin's line
     // alone. Under the enhanced skin the HUD's caption already says the readied spell in the pixel face ("Ready" and
     // its name, ui/enhanced/enhancedHud.js parts.readied), so this bitmap line stood under it in a second face, saying it twice.
-    if (hudFont && magic.readied() && !isEnhanced()) {
-      // U2a's first consumer: the readied spell + cost, classic text
-      // above the vitals (the spellbook window replaces this in U4).
-      const s = hudScaleFor(canvas.width, canvas.height);
-      drawText(renderer, hudFont, `${shownSpellName(magic.readied())} (${magic.readiedCost()})`, 10 * s, canvas.height - 60 * s, s, [0.9, 0.9, 0.75, 1]);   // L10N3e: the spell as the book shows it (EntityEffectBroker.cs:877)
-    }
+    
   }
 
   // Music is NOT started here any more (AUDIT 19's 1:1 pass): the
@@ -8779,7 +8773,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   let _infoAsks = interactionModeAsks('info');
   function senseLookRound(eye, t) {
     const tier = senseTier(getPref(SENSE_PREF));
-    if (!isEnhanced() || tier === 'off' || !eye) return 0;
+    if (tier === 'off' || !eye) return 0;
     // AUDIT DELVE B5: the namers include the extensions' door (addActivationNamer); one that throws costs the look
     // round, never the frame - the hover plaque's own guard (worldPlaque.js worldHoverFrame), said once
     try {
@@ -8826,7 +8820,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   let _wayAt = null, _wayT = -Infinity;
   function wayOutMark(feet, eye) {
     const sm = dungeon.startMarker;
-    if (!isEnhanced() || getPref(WAY_PREF) === false || !feet || !eye || !sm || !automapRec?.entranceDiscovered) { _wayAt = null; return null; }
+    if (getPref(WAY_PREF) === false || !feet || !eye || !sm || !automapRec?.entranceDiscovered) { _wayAt = null; return null; }
     const t = performance.now() / 1000;
     if (t - _wayT < 0.25) return _wayAt;
     _wayT = t;
@@ -8862,7 +8856,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   const echoPulse = createSensePulse();
   const _echoPlayed = [];
   let _echoLookT = -Infinity;
-  const echoesOn = () => isEnhanced() && getPref(ECHO_PREF) !== false;
+  const echoesOn = () => getPref(ECHO_PREF) !== false;
   // AUDIT DELVE B4: each play heard with what its mover was BEFORE it (Receive tells the observer before it plays), so
   // the frame can tell a mover that moved from a door a chain only unlocked
   actions.onPlayed = (o, triggerType) => { if (triggerType === 'ActionObject' && _echoPlayed.length < 64) _echoPlayed.push([o, echoState(o)]); };

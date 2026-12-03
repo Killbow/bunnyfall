@@ -1,7 +1,6 @@
 // @ts-check
 import { vampireStatus } from '../../systems/vampire/vitae.js';
 import { beastStageName } from '../../systems/vampire/bloodLaw.js';
-import { isEnhanced } from '../uiSkin.js';
 import { hudRenderEnabled } from '../hudShortcuts.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 
@@ -46,7 +45,7 @@ export function installBeastOverlay({ entity, now, doc = globalThis.document ?? 
     vig.style.setProperty('--vk-base', String(base));
     vig.style.opacity = String(base);
     if (stage !== lastStage) { lastStage = stage; vig.classList.toggle('beat', stage >= 3); }
-    const showVial = !!s && !isEnhanced();
+    const showVial = false;
     vial.style.display = showVial ? 'block' : 'none';
     if (showVial && s) {
       blood.style.height = `${Math.round((s.vitae / s.max) * 100)}%`;

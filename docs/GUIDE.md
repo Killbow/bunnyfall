@@ -27,8 +27,8 @@ The client finds the servers from the page's own address (`src/net/selfHost.js`)
 - `npm run dev` runs the game with hot reload. Run `node selfhost/start.mjs` beside it for the servers.
 - Game data: `sh tools/fetch-data.sh` puts ARENA2 at `/home/claude/dfdata/arena2`. Set `ARENA2_PATH` to it for
   anything that reads the game's files. It never goes in the repo.
-- There is no test suite and no CI gate. Check a change by reading it and, when it matters, trying it in the game.
-  `tools/*Probe.mjs` are small browser or node probes if you want one.
+- There is no CI gate. Check a change by reading it and, when it matters, trying it in the game. `tools/*.test.mjs`
+  run with `node --test`, and `tools/*Probe.mjs` are small browser or node probes if you want one.
 
 ## Using and updating codex
 
@@ -67,6 +67,8 @@ rebuilds `dist/`. Never edit files on the box itself.
   `bootExterior` and the relay's `Room` are huge knots. New behaviour goes into its own module, and the host gets a
   line or two to wire it. Do not read these files whole: grep for the name you need.
 - **Text:** write English as `t('some.key', 'English words')`, then run `node tools/l10nExtract.mjs`.
+- **Interface:** one implementation per window, in every theme. Build from the kit (`src/ui/kit/kit.js`), read
+  `var(--ui-*)` tokens, and never branch on the theme. `docs/UI.md` is the guide; `node tools/uiCheck.mjs` holds the line.
 - **Network fields:** anything new on the wire passes through the validators in `src/net/wire.js`.
 - **A new account-service route goes in two places.** The handler in `server-account/src/index.js` AND the `ROUTES`
   list in `server-account/src/service.js`. The service turns away any path not in that list as `not-found` before the
@@ -133,7 +135,7 @@ authors to `src/ui/credits.js`.
 | Vampire expansion, phase 3: the Masquerade (per-character heat by region), the nine clans' strengths and banes, the Clan Courts (strikes, tithe, Blood Hunts, penance and Court work), witch hunters and assassins | `src/systems/vampire/clanLaw.js` (territories, seats, rivals, every clan rule), `courtLeaf.js` (who hunts the player), `masquerade.js` (heat, Courts, ambush rolls, save), `courtDoor.js` (the tavern row by night), `src/ui/vampire/courtWindow.js`, `src/scenes/vampire/huntersHost.js`, quests `QLVA02` (penance) and `QLVA03` (Court work) |
 | Vampire Disciplines (3 shared + 2 per clan, Vitae and cooldown, one key: tap the last, hold the wheel) | `src/systems/vampire/disciplineLaw.js` (every power's effects and numbers), `disciplines.js` (the cast: free through `enchantments.js castFreeForPlayer`), `src/ui/vampire/disciplineWheel.js` (the `Discipline` action, Numpad0); installed in `world.js` |
 | Vampire bloodline chosen before the turn (claimed at a Court while infected; the turn waits for it; one re-pick for existing vampires) | `src/systems/vampire/bloodlineLeaf.js` (a leaf read by `infection.js`), `vampirism.js changeVampireClan`, the bitten's and the re-pick's rows in `src/ui/vampire/courtWindow.js`, `courtDoor.js courtCanSee` |
-| Vampire windows and screen effects (both skins) | `src/ui/vampire/vampKit.js` (the two dresses, the window shell, meters, buttons, the clans' crests and the bloods' and Disciplines' glyphs), `bloodSightCard.js`, `havenWindow.js`, `courtWindow.js`, `disciplineWheel.js`, `beastOverlay.js` (the vignette, Classic's vial); the Vitae bar in `src/ui/enhancedHud.js` |
+| Vampire windows and screen effects | `src/ui/vampire/vampKit.js` (the two dresses, the window shell, meters, buttons, the clans' crests and the bloods' and Disciplines' glyphs), `bloodSightCard.js`, `havenWindow.js`, `courtWindow.js`, `disciplineWheel.js`, `beastOverlay.js` (the vignette, Classic's vial); the Vitae bar in `src/ui/enhancedHud.js` |
 | Homes: buying, votes, who may enter | `src/net/homeLaw.js`, `server-account/src/homes.js`, `homeVotes.js`, `src/homes/onlineHomes.js` |
 | Decor: caps, placing, nudging, panel | `src/net/decorLaw.js`, `server-account/src/decor.js`, `src/homes/`, `src/ui/decorPanel.js` |
 | Yards and their edges | `src/homes/homeYards.js` |
@@ -160,6 +162,8 @@ authors to `src/ui/credits.js`.
 | POI trades and events in the world, paid by the server | `src/poi/poiDmRuntime.js`, `src/poi/poiHost.js`, `server-account/src/poiTrade.js` |
 | What level a fight is built at (party level, dungeon session, wilds, quests) | `src/characters/encounterLevel.js` (all the numbers), `dungeonLevel.js`, `wildLevel.js`, `mentorMode.js` `partyLevel` |
 | The air's small life: fireflies, butterflies, petals, dust, sun shafts, far birds (visual only, OFF unless `?atmo=on`) | `src/render/atmosphere.js` (sim and draw), `src/weather/atmosphereHost.js` (the host), six lines in `world.js` marked `ATMO1` |
+
+| The interface's themes, tokens, and shared kit (one interface, four themes; the picker under Overhauls) | `docs/UI.md`, `src/ui/theme/` (`themes.js` values, `themeManager.js` the keeper), `src/ui/kit/` (`kit.js` builders, `layerStack.js`, `motion.js`), `tools/uiCheck.mjs`, card `interface-themes-and-kit` |
 
 ## Folders in `src/`
 

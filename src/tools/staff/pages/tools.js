@@ -240,6 +240,7 @@ tool({ key: 'all', label: 'All staff routes', admin: true, hint: 'Every staff ac
     buildActs(sec, STAFF_TABS[t], {
       send: async (act, body, out) => { out.replaceChildren(h('div', { class: 'dim' }, 'Working...')); const j = await call(act.p, body); if (j.error) out.replaceChildren(h('div', { class: 'bad' }, why(j))); else out.replaceChildren(readable(j)); return j; },
       who: async () => cur?.account?.id ?? null, char: () => cur?.id ?? '',
+      confirm: (/** @type {string} */ text) => confirmAct('Are you sure?', text, { label: 'Do it' }),
     });
     c.append(sec);
   }

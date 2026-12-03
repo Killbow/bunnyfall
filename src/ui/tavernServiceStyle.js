@@ -52,8 +52,8 @@ export const TAVERN_SERVICE_STYLE = `
 .ts-chore .ts-kicker{color:#dfbb79}.ts-chore h1{font-size:clamp(22px,2.6vw,30px)}.ts-chore .ts-rule{margin:6px auto 0;color:#f0d8ad}
 .ts-chore-stage{position:relative;height:150px;margin:6px auto;width:min(360px,100%)}
 .ts-chore-meter{height:8px;margin:4px auto 6px;width:min(360px,100%);border:1px solid #b58a4b;border-radius:4px;background:#1c1711cc;overflow:hidden}
-.ts-chore-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c08a3e,#f3cf86);transition:width .2s ease-out}
-.ts-chore .ts-status{min-height:1.4em;font-size:14px;color:#f3cf86}
+.ts-chore-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ui-accent),var(--ui-accent-hi));transition:width .2s ease-out}
+.ts-chore .ts-status{min-height:1.4em;font-size:14px;color:var(--ui-accent-hi)}
 .ts-chore-pads .ts-button{min-width:84px}
 .ts-broom{position:absolute;left:50%;top:0;width:110px;height:120px;margin-left:-55px;transform-origin:50% 5%}
 .ts-broom.ts-left{animation:ts-swing-l .28s ease-out}.ts-broom.ts-right{animation:ts-swing-r .28s ease-out}

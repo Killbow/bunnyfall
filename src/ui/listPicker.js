@@ -2,7 +2,7 @@ import { loadImg, nativeMetrics, drawImg, shadowText, DEFAULT_TEXT_COLOR } from 
 import { drawMenuBackdrop, DOUBLE_CLICK_DELAY_MS } from './chargenArt.js';
 import { VerticalScrollBar, drawScrollThumb } from './verticalScrollBar.js';
 import { FntFile } from '../formats/fntFile.js';
-import { makeFont } from './text.js';  import { isEnhancedPlus } from './uiSkin.js';  import { drawEnhancedPicker } from './enhancedPicker.js';
+import { makeFont } from './text.js';  import { drawEnhancedPicker } from './enhancedPicker.js';
 
 export const PICKER_W = 200, PICKER_H = 128;
 export const PICKER_X = Math.round((320 - PICKER_W) / 2);
@@ -191,7 +191,7 @@ export class ListPickerWindow {
   }
 
   draw(renderer, canvas, font) {
-    if (typeof document !== 'undefined' && isEnhancedPlus() && ((this._font = this.pickerFont ?? font), this._clampScroll(), drawEnhancedPicker(this, renderer, canvas, { x: PICKER_X, y: PICKER_Y, list: PICKER_RECTS.list }))) return;
+    if (typeof document !== 'undefined' && ((this._font = this.pickerFont ?? font), this._clampScroll(), drawEnhancedPicker(this, renderer, canvas, { x: PICKER_X, y: PICKER_Y, list: PICKER_RECTS.list }))) return;
     if (!_art) { this.done = true; this.onCancel?.(); return; }
     font = this.pickerFont ?? font;
     this._font = font;

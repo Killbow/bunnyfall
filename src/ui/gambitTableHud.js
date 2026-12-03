@@ -301,7 +301,7 @@ ${cardPanelChromeCss('.dfgambit')}
 .dfgambit-list{display:flex;flex-direction:column;gap:6px}
 .dfgambit-regular{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:6px 8px;min-height:44px;border-width:2px;border-style:solid;cursor:pointer}
 .dfgambit-seat,.dfgambit-rank{padding:4px 8px;border-left:2px solid var(--cp-dim)}
-.dfgambit-seat.on,.dfgambit-rank.on{border-left-color:#f3cf86;color:#efe0b8}
+.dfgambit-seat.on,.dfgambit-rank.on{border-left-color:var(--ui-accent-hi);color:#efe0b8}
 .dfgambit-regname{font-size:15px;color:#efe0b8}
 .dfgambit-line{font-size:15px;line-height:1.55}
 .dfgambit-dim{color:var(--cp-dim)}
@@ -312,10 +312,10 @@ ${cardPanelChromeCss('.dfgambit')}
 .dfgambit-chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px}
 .dfgambit-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;font-size:12px;border-width:1px;border-style:solid}
 .dfgambit-pips{display:inline-flex;gap:3px}
-.dfgambit-pip{display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:rgba(4,5,7,.8);box-shadow:0 0 0 1px #050608,inset 0 0 0 1px #5a5446}
-.dfgambit-pip.dfgambit-lit{background:#f3cf86;box-shadow:0 0 0 1px #050608}
+.dfgambit-pip{display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:rgba(4,5,7,.8);box-shadow:0 0 0 1px var(--ui-outline),inset 0 0 0 1px #5a5446}
+.dfgambit-pip.dfgambit-lit{background:var(--ui-accent-hi);box-shadow:0 0 0 1px var(--ui-outline)}
 .dfgambit-step{display:inline-flex;gap:2px;vertical-align:middle;margin-right:4px}
-.dfgambit-step i{display:inline-block;width:6px;height:10px;background:rgba(4,5,7,.8);box-shadow:0 0 0 1px #050608,inset 0 0 0 1px #7a5424}
+.dfgambit-step i{display:inline-block;width:6px;height:10px;background:rgba(4,5,7,.8);box-shadow:0 0 0 1px var(--ui-outline),inset 0 0 0 1px #7a5424}
 .dfgambit-step i.dfgambit-lit{background:#c9a24a}
 .dfgambit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .dfgambit-unit{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;min-height:44px;border-width:2px;border-style:solid;cursor:pointer;text-align:center}
@@ -332,13 +332,13 @@ ${cardPanelChromeCss('.dfgambit')}
 .dfgambit-info{margin:8px 0 0;padding:6px 8px;border-width:2px;border-style:solid;font-size:15px;line-height:1.55}
 .dfgambit-result{margin:8px 0 0;padding:8px;border-width:2px;border-style:solid}
 .dfgambit-head{font-size:18px;line-height:1.3;margin:0 0 6px;color:#efe0b8}
-.dfgambit-head.dfgambit-won{color:#f3cf86}
+.dfgambit-head.dfgambit-won{color:var(--ui-accent-hi)}
 .dfgambit-head.dfgambit-lost{color:var(--cp-red)}
-.dfgambit-term{color:#f3cf86;font-size:15px}
+.dfgambit-term{color:var(--ui-accent-hi);font-size:15px}
 .dfgambit-para{margin:0 0 6px}
 .dfgambit button[aria-disabled="true"]{color:var(--cp-dim)}
 .dfgambit button[data-armed="true"]{outline:2px solid #e0584a;outline-offset:1px}
-.dfgambit [tabindex="0"]:focus-visible,.dfgambit button:focus-visible,.dfgambit summary:focus-visible{outline:2px solid #f3cf86;outline-offset:2px}
+.dfgambit [tabindex="0"]:focus-visible,.dfgambit button:focus-visible,.dfgambit summary:focus-visible{outline:2px solid var(--ui-accent-hi);outline-offset:2px}
 .dfgambit-chiprow{flex-wrap:wrap}
 .dfgambit .tableacts button[data-phone]{display:none}
 @media (pointer:coarse){.dfgambit-regular,.dfgambit-stake,.dfgambit-crown,.dfgambit-unit,.dfgambit-armyrow,.dfgambit-piece,.dfgambit-sec > summary,.dfgambit .tableacts button{min-height:44px}}

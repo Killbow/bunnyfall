@@ -19,6 +19,12 @@ import { publishBootParams, BOOT_DOOR_KEYS } from './platform/onlineLane.js';
 import { staleChunkAction, RELOAD_KEY, STALE_CHUNK_TEXT } from './platform/staleChunk.js';
 import { loseGlContext, onPageGone, releaseGlContexts } from './render/glRelease.js';
 import './ui/namePicker.js';
+import { applyTheme } from './ui/theme/themeManager.js';
+import { applyPackLayout } from './ui/packLayout.js';
+
+// The interface theme is on the page before the first window is built (docs/UI.md).
+applyTheme();
+applyPackLayout();
 
 async function boot() {
   // Install the pacer first, before any loop asks for a frame.
@@ -137,7 +143,7 @@ async function boot() {
     else params.delete('restore');
     // The URL carries the decided params, because the online lane reads location.search and not this copy.
     publishBootParams(params);
-    if ((choice === 'new' || (choice === 'online-new' && !legacyBirth)) && !params.has('nohall') && (await import('./ui/uiSkin.js')).isEnhanced()) {
+    if ((choice === 'new' || (choice === 'online-new' && !legacyBirth)) && !params.has('nohall')) {
       const { runChargenHall } = await import('./scenes/chargenHall.js');
       const born = await runChargenHall(canvas, renderer, (s) => { if (s) bootPlate.line?.(s); else bootPlate.end(); })
         .catch((e) => { console.warn('[chargen hall] the hall would not open - the world asks instead', e); return null; });

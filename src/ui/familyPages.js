@@ -78,19 +78,19 @@ export const FAMILY_CSS = `
 .px-sys .fam-lines path.wed { stroke: #c08a3e; stroke-dasharray: 2 4; }
 .px-sys .fam-node { position: absolute; width: ${TREE_NODE_W}px; height: ${TREE_NODE_H}px; box-sizing: border-box; padding: 4px 3px 3px;
   display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; border-width: 2px; border-style: solid; }
-.px-sys .fam-node.on { outline: 2px solid #f3cf86; outline-offset: 1px; }
+.px-sys .fam-node.on { outline: 2px solid var(--ui-accent-hi); outline-offset: 1px; }
 /* AUDIT LEGACY II U5: the keyboard's place is seen - the kit's panel rule takes every outline, and a kin link wore none */
-.px-sys .fam-node:focus-visible { outline: 2px dashed #f3cf86; outline-offset: 2px; }
-.px-sys .fam-kin button:focus-visible { outline: 1px solid #f3cf86; outline-offset: 2px; }
+.px-sys .fam-node:focus-visible { outline: 2px dashed var(--ui-accent-hi); outline-offset: 2px; }
+.px-sys .fam-kin button:focus-visible { outline: 1px solid var(--ui-accent-hi); outline-offset: 2px; }
 .px-sys .fam-node.dead { filter: grayscale(1) brightness(0.62); }
-.px-sys .fam-node.played .fam-nname { color: #f3cf86; }
+.px-sys .fam-node.played .fam-nname { color: var(--ui-accent-hi); }
 .px-sys .fam-face { width: 48px; height: 52px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .px-sys .fam-face canvas { image-rendering: pixelated; max-width: 100%; max-height: 100%; }
 .px-sys .fam-face .fam-glyph { font-size: 22px; color: #8b8578; }
 /* AUDIT PLAIN-UI U6: a long name on two lines - one line cut four names in seven at 12px */
 .px-sys .fam-nname { font-size: 12px; line-height: 1.15; color: #e2d9c4; text-align: center; max-width: 100%; overflow: hidden; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.px-sys .fam-mark { position: absolute; top: 2px; right: 3px; font-size: 13px; color: #c08a3e; }
+.px-sys .fam-mark { position: absolute; top: 2px; right: 3px; font-size: 13px; color: var(--ui-accent); }
 .px-sys .fam-mark.dead { color: #b8b0a0; }
 .px-sys .fam-tools { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; z-index: 1; }
 .px-sys .fam-tools .act { min-width: 30px; padding: 2px 6px; }
@@ -99,7 +99,7 @@ export const FAMILY_CSS = `
   display: flex; flex-direction: column; gap: 6px; text-align: left; overflow-y: auto; max-height: min(400px, 62vh); }
 .px-sys .fam-card .fam-top { display: grid; grid-template-columns: 60px 1fr; gap: 9px; align-items: center; }
 .px-sys .fam-card .fam-face { width: 60px; height: 64px; border-width: 2px; border-style: solid; box-sizing: border-box; }
-.px-sys .fam-card h3 { margin: 0; font-size: 18px; color: #f3cf86; overflow-wrap: anywhere; }
+.px-sys .fam-card h3 { margin: 0; font-size: 18px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .px-sys .fam-sub { font-size: 14px; color: #b8b0a0; }
 .px-sys .fam-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .px-sys .fam-chip { padding: 0 5px; border-width: 1px; border-style: solid; font-size: 12px; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc7a0; }
@@ -108,9 +108,9 @@ export const FAMILY_CSS = `
 .px-sys .fam-chip.blood { color: #e08a7a; }
 .px-sys .fam-grid { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 14px; }
 .px-sys .fam-grid .k { color: #b8b0a0; } .px-sys .fam-grid .v { color: #e2d9c4; text-align: right; }
-.px-sys .fam-h { margin: 4px 0 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: #c08a3e; }
+.px-sys .fam-h { margin: 4px 0 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-accent); }
 .px-sys .fam-kin { font-size: 14px; color: #e2d9c4; }
-.px-sys .fam-kin button { all: unset; cursor: pointer; color: #f3cf86; text-decoration: underline dotted; display: inline-block; padding: 5px 0; }   /* AUDIT LEGACY II U13: a finger's target */
+.px-sys .fam-kin button { all: unset; cursor: pointer; color: var(--ui-accent-hi); text-decoration: underline dotted; display: inline-block; padding: 5px 0; }   /* AUDIT LEGACY II U13: a finger's target */
 .px-sys .fam-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .px-sys .fam-said { color: #8fc7a0; font-size: 14px; } .px-sys .fam-why { color: #e08a7a; font-size: 14px; }
 .px-sys .fam-hall { display: flex; flex-direction: column; gap: 8px; }
@@ -119,7 +119,7 @@ export const FAMILY_CSS = `
 .px-sys .fam-howto { margin: 0 0 8px; }
 .px-sys .fam-guide { margin: 0; padding: 0 0 0 22px; text-align: left; }
 .px-sys .fam-guide li { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: #e2d9c4; }
-.px-sys .fam-guide b { color: #f3cf86; font-weight: normal; }
+.px-sys .fam-guide b { color: var(--ui-accent-hi); font-weight: normal; }
 @media (max-width: 720px) { .px-sys .fam-wrap { flex-direction: column; align-items: stretch; } .px-sys .fam-card { max-width: none; flex-basis: auto; max-height: none; } }
 /* AUDIT LEGACY III U3: STACKED BY THE PANE, never the viewport alone - beside the pause rail the detail pane is 380-550px
    wide from a 721px window up, and the card beside the tree left it a keyhole (74px at 721, its Zoom in clipped out of

@@ -8,7 +8,6 @@ import {
 import {
   LEVELING_CLASSIC, LEVELING_VIRTUE, levelingSettings, LEVELUP_TOTAL, ONLINE_LEVELING_SYSTEM,
 } from '../characters/oblivionLeveling.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawLevelingFace, releaseLevelingFace } from './enhancedLevelingChoice.js';
 import { ONLINE_BONUS_POOL } from '../characters/levelEven.js';
 import { t } from './textManager.js';
@@ -177,7 +176,7 @@ export class LevelingChoiceScreen {
 
   draw(renderer, canvas, font) {
     this._faced = false;
-    if (!this._fired && isEnhanced() && typeof document !== 'undefined' && drawLevelingFace(this)) { this._faced = true; return; }
+    if (!this._fired && typeof document !== 'undefined' && drawLevelingFace(this)) { this._faced = true; return; }
     const m = nativeMetrics(canvas);
     const s = m.s;
     renderer.drawScreenQuad(null, { x: 0, y: 0, w: canvas.width, h: canvas.height },

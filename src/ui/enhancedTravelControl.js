@@ -14,7 +14,7 @@ function injectPaceStyle(doc) {
   const st = doc.createElement('style');
   st.id = PACE_STYLE_ID;
   st.textContent = `${paceControlsCss('travelpanel')}
-.travelpanel-bar > .travelpanel-pace { flex: 0 0 auto; min-width: 176px; padding: 6px 12px; border-left: 1px solid rgba(192,138,62,0.2); }
+.travelpanel-bar > .travelpanel-pace { flex: 0 0 auto; min-width: 176px; padding: 6px 12px; border-left: 1px solid color-mix(in srgb, var(--ui-accent) 20%, transparent); }
 .travelpanel-pace .travelpanel-pace-title { display: none; }
 #travel-view .tview-dock .travelpanel-pace { display: none; }
 @media (max-width: 560px) { .travelpanel-bar > .travelpanel-pace { flex: 1 1 100%; border-left: 0; } }`;

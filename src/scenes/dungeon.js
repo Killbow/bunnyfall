@@ -33,7 +33,6 @@ import { playerEntity, surfacePlayer, hurtPlayer } from '../characters/playerEnt
 import { flashPlayerDamage } from '../ui/damageFlash.js';   // TELL6e: a bleed's tick flashes as a blow does
 import { attachTouch } from '../ui/touch.js';
 import { attachGamepad } from '../ui/gamepadInput.js';   // GP1: the pad speaks the same hooks
-import { isEnhanced } from '../ui/uiSkin.js';   // AUDIT 62 F10: the dial button's own skin gate
 import { BlocksFile } from '../formats/blocksFile.js';
 import { bindWorldDataBlocks } from '../formats/worldDataReplacement.js';   // RR3b
 import { loadModWorldData } from '../mods/modWorldData.js';   // RR3b
@@ -578,8 +577,8 @@ export async function bootDungeon(canvas, renderer, params, status) {
     // that opens nothing - the lie touch.js's own doc block names. The
     // skin cannot change without a reload (both switches end in
     // location.replace), so this boot-time read is exact.
-    dial: isEnhanced(),
-    enhanced: isEnhanced(),   // AUDIT FONT F5: the layer's text in the pixel face under the enhanced skin - FONT1 wired this in scenes/world.js alone, so every OTHER host's touch buttons stayed system-ui
+    dial: true,
+    enhanced: true,   // AUDIT FONT F5: the layer's text in the pixel face under the enhanced skin - FONT1 wired this in scenes/world.js alone, so every OTHER host's touch buttons stayed system-ui
     overlayActive: () => !!ctx.uiOverlayActive,
     // AUDIT 62 F7: the finger's pause gate - this host's own mouse
     // predicate (mousedown :`!ctx.uiOverlayActive`, mousemove's return).

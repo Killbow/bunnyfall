@@ -171,36 +171,36 @@ export const SADDLE_CSS = `
 .saddlepanel-bar { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: var(--sp-bottom); display: flex; flex-direction: column;
   align-items: stretch; gap: 8px; padding: 10px 12px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; border: 2px solid; border-radius: 0; }
 .saddlepanel-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
-.saddlepanel-name { font-size: 16px; letter-spacing: 0.04em; color: #efe8d6; text-shadow: 1px 1px 0 #050608; }
-.saddlepanel-gait { font-size: 14px; letter-spacing: 0.04em; color: #d9c48a; text-shadow: 1px 1px 0 #050608; font-variant-numeric: tabular-nums; }
+.saddlepanel-name { font-size: 16px; letter-spacing: 0.04em; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.saddlepanel-gait { font-size: 14px; letter-spacing: 0.04em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: tabular-nums; }
 .saddlepanel-gait:empty { display: none; }
-.saddlepanel-hint { font-size: 13px; letter-spacing: 0.03em; color: #bdb4a0; text-shadow: 1px 1px 0 #050608; }
+.saddlepanel-hint { font-size: 13px; letter-spacing: 0.03em; color: #bdb4a0; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .saddlepanel-hint:empty { display: none; }
 .saddlepanel-hint.warn { color: #e8b04a; }
 /* the block: a meter a row - its word, its bar, its reading - in one grid, so the bars stand in one column */
 .saddlepanel-meters { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; }
 .saddlepanel-meters:empty { display: none; }
-.saddlepanel-meter { display: contents; font-size: 13px; letter-spacing: 0.04em; text-shadow: 1px 1px 0 #050608; }
-.saddlepanel-meter > * { font-size: 13px; letter-spacing: 0.04em; text-shadow: 1px 1px 0 #050608; }
+.saddlepanel-meter { display: contents; font-size: 13px; letter-spacing: 0.04em; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.saddlepanel-meter > * { font-size: 13px; letter-spacing: 0.04em; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .saddlepanel-meter:not(:has(.saddlepanel-track)) .saddlepanel-mtext { grid-column: 2 / -1; }
 .saddlepanel-mlabel { color: #bdb4a0; }
 .saddlepanel-mtext { color: #e6dec6; font-variant-numeric: tabular-nums; }
-.saddlepanel-track { position: relative; width: 100%; height: 8px; background: rgba(5,6,8,0.75); border: 1px solid #5a5446; box-sizing: border-box; }
+.saddlepanel-track { position: relative; width: 100%; height: 8px; background: rgba(5,6,8,0.75); border: 1px solid var(--ui-edge-lo); box-sizing: border-box; }
 .saddlepanel-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #7fae5a; }
 .saddlepanel-meter.ok .saddlepanel-fill { background: #7fae5a; }
 .saddlepanel-meter.warn .saddlepanel-fill { background: #d9a441; }
 .saddlepanel-meter.warn .saddlepanel-mtext { color: #e8b04a; }
 .saddlepanel-meter.low .saddlepanel-fill { background: #c4523e; }
 .saddlepanel-meter.low .saddlepanel-mtext { color: #e2735e; }
-.saddlepanel-meter.bond .saddlepanel-fill { background: #c08a3e; }
-.saddlepanel-meter.bond .saddlepanel-mtext { color: #f3cf86; }
+.saddlepanel-meter.bond .saddlepanel-fill { background: var(--ui-accent); }
+.saddlepanel-meter.bond .saddlepanel-mtext { color: var(--ui-accent-hi); }
 /* the block's presses: two to a row, each a block of its own */
 .saddlepanel-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .saddlepanel-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .saddlepanel-btns:empty { display: none; }
 .saddlepanel-btn { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 4px 8px;
   border: 2px solid; border-radius: 0; font: inherit; font-size: 14px; letter-spacing: 0.04em; color: #e6dec6; cursor: pointer;
-  text-shadow: 1px 1px 0 #050608; touch-action: none; user-select: none; -webkit-user-select: none; }
+  text-shadow: 1px 1px 0 var(--ui-text-edge); touch-action: none; user-select: none; -webkit-user-select: none; }
 .saddlepanel-btn { white-space: nowrap; }
 .saddlepanel-btn[disabled] { opacity: 0.45; cursor: default; }
 .saddlepanel-key { font-size: 12px; letter-spacing: 0.04em; color: #bdb4a0; }

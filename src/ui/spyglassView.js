@@ -13,8 +13,8 @@ const CSS = `
 .dfglass-tube { position: absolute; inset: 0;
   background: radial-gradient(circle closest-side at 50% 50%, rgba(5,6,8,0) 0, rgba(5,6,8,0) ${Math.round(GLASS_FIELD * 100) - 4}%, rgba(5,6,8,0.86) ${Math.round(GLASS_FIELD * 100)}%, #050608 ${Math.round(GLASS_FIELD * 100) + 3}%); }
 .dfglass-ring { position: absolute; left: 50%; top: 50%; width: calc(${GLASS_FIELD * 100} * var(--g-m)); height: calc(${GLASS_FIELD * 100} * var(--g-m)); transform: translate(-50%, -50%);
-  border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(201,162,92,0.55), inset 0 0 calc(6 * var(--g-m)) rgba(5,6,8,0.55); }
-.dfglass-hair { position: absolute; background: rgba(230,220,184,0.7); box-shadow: 0 0 0 1px rgba(5,6,8,0.35); }
+  border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(201,162,92,0.55), inset 0 0 calc(6 * var(--g-m)) color-mix(in srgb, var(--ui-outline) 55%, transparent); }
+.dfglass-hair { position: absolute; background: rgba(230,220,184,0.7); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-outline) 35%, transparent); }
 .dfglass-hair.h { height: 1px; top: 50%; }
 .dfglass-hair.v { width: 1px; left: 50%; }
 .dfglass-hair.l { left: calc(50% - 30 * var(--g-m)); width: calc(27 * var(--g-m)); }
@@ -25,7 +25,7 @@ const CSS = `
   box-shadow: 0 0 0 1px rgba(230,220,184,0.8); }
 .dfglass.held .dfglass-pip { box-shadow: 0 0 0 2px rgba(230,220,184,0.95); }
 .dfglass-card { position: absolute; left: 50%; top: calc(50% + 8 * var(--g-m)); width: max(260px, calc(40 * var(--g-m))); transform: translateX(-50%) scale(var(--g-scale)); transform-origin: 50% 0;
-  background: rgba(10,12,16,0.72); border: 1px solid rgba(201,162,92,0.55); padding: 8px 10px 9px; text-shadow: 1px 1px 0 #050608; }
+  background: rgba(10,12,16,0.72); border: 1px solid rgba(201,162,92,0.55); padding: 8px 10px 9px; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfglass-title { display: block; font-size: 17px; line-height: 1.15; }
 .dfglass-sub { display: block; font-size: 12px; opacity: 0.8; margin-top: 2px; }
 .dfglass-study { display: block; height: 3px; margin: 6px 0 4px; background: rgba(230,220,184,0.15); }
@@ -34,7 +34,7 @@ const CSS = `
 .dfglass-rows b { font-weight: normal; opacity: 0.7; }
 .dfglass-hint { display: block; font-size: 12px; margin-top: 6px; color: #c9a25c; }
 .dfglass-foot { position: absolute; left: 50%; bottom: calc(50% - ${GLASS_FIELD * 50} * var(--g-m) + 2 * var(--g-m)); transform: translateX(-50%) scale(var(--g-scale)); transform-origin: 50% 100%;
-  font-size: 12px; text-align: center; white-space: nowrap; text-shadow: 1px 1px 0 #050608; opacity: 0.85; }
+  font-size: 12px; text-align: center; white-space: nowrap; text-shadow: 1px 1px 0 var(--ui-text-edge); opacity: 0.85; }
 .dfglass-btn { display: none; pointer-events: auto; margin-left: 10px; padding: 6px 12px; font-size: 13px; color: #e6dcb8; background: rgba(10,12,16,0.8);
   border: 1px solid rgba(201,162,92,0.7); touch-action: none; }
 .dfglass.touch .dfglass-btn { display: inline-block; }

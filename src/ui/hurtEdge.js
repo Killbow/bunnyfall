@@ -1,5 +1,5 @@
 // @ts-check
-// HURT EDGE (FEEL1): two screen layers for combat/combatFeel.js on the Enhanced skin. A blow taken lights the screen's
+// HURT EDGE (FEEL1): two screen layers for combat/combatFeel.js. A blow taken lights the screen's
 // edge on the side it came from, so the player knows where to turn. Below LOW_SHARE of full health the edges pulse with
 // a heartbeat that quickens as health drops, and a soft heartbeat plays. Both are DOM layers that ignore the pointer;
 // drawHud (ui/hud.js) steps them once a frame and hides them under any window.

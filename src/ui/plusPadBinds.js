@@ -99,20 +99,20 @@ const CSS = `
 .pbind { position: fixed; inset: 0; z-index: 39; display: flex; align-items: center; justify-content: center; padding: 12px;
   background: rgba(0,0,0,0.45); font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; color: #e6dec6; }
 .pbind > .card { width: min(640px, 96vw); max-height: 92vh; overflow: auto; margin: 0; padding: 14px 16px 12px;
-  border: 2px solid #7d7460; background: #15181e; display: flex; flex-direction: column; gap: 10px; }
-.pbind h2 { margin: 0; text-align: center; font-size: 18px; font-weight: normal; color: #efe8d6; letter-spacing: 0.06em; }
-.pbind h3 { margin: 4px 0 0; font-size: 12px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: #c08a3e; }
+  border: 2px solid var(--ui-edge-mid); background: #15181e; display: flex; flex-direction: column; gap: 10px; }
+.pbind h2 { margin: 0; text-align: center; font-size: 18px; font-weight: normal; color: var(--ui-text); letter-spacing: 0.06em; }
+.pbind h3 { margin: 4px 0 0; font-size: 12px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-accent); }
 .pbind .pb-note { margin: 0; font-size: 12px; color: #a89f88; min-height: 1.2em; text-align: center; }
-.pbind .pb-note.warn { color: #f3cf86; }
+.pbind .pb-note.warn { color: var(--ui-accent-hi); }
 .pbind .pb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
 @media (max-width: 560px) { .pbind .pb-grid { grid-template-columns: minmax(0, 1fr); } }
 .pbind .pb-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .pbind .pb-row > .pb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .pbind .act { font: inherit; font-size: 13px; padding: 4px 8px; min-height: 30px; cursor: pointer; color: #e6dec6;
-  background: #262a31; border: 2px solid #5a5446; }
+  background: #262a31; border: 2px solid var(--ui-edge-lo); }
 .pbind .pb-key { display: inline-flex; align-items: center; gap: 6px; min-width: 112px; justify-content: flex-start; }
 .pbind .pb-key img { width: 22px; height: 22px; flex: 0 0 auto; }
-.pbind .pb-key.armed { border-color: #f3cf86; color: #f3cf86; }
+.pbind .pb-key.armed { border-color: var(--ui-accent-hi); color: var(--ui-accent-hi); }
 .pbind .pb-x { min-width: 30px; padding: 4px 6px; }
 .pbind .pb-dir { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; align-items: center; }
 .pbind .pb-dir > .pb-label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -122,7 +122,7 @@ const CSS = `
 .pbind .pb-pick .act { min-width: 30px; padding: 2px 6px; }
 .pbind .pb-head { font-size: 11px; color: #a89f88; text-align: center; letter-spacing: 0.1em; text-transform: uppercase; }
 .pbind .pb-stick { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px auto; gap: 6px; align-items: center; }
-.pbind .pb-stick > .pb-val { text-align: center; font-size: 15px; color: #f3cf86; }
+.pbind .pb-stick > .pb-val { text-align: center; font-size: 15px; color: var(--ui-accent-hi); }
 .pbind .pb-stick small { display: block; font-size: 11px; color: #a89f88; }
 .pbind .pb-foot { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 `;

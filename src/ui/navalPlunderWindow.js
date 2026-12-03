@@ -16,41 +16,41 @@ export const NAVAL_PLUNDER_CSS = `
   background: rgba(4,5,7,0.42); ${PIXEL_FONT_CSS} color: #d8cfae; }
 .dfnaval-win { width: min(660px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; border: 2px solid ${T.stoneLit};
   background: ${T.ground}; }
-.dfnaval-winhead { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-bottom: 2px solid rgba(5,6,8,0.6); }
-.dfnaval-flag { flex: 0 0 auto; width: 30px; height: 20px; margin-top: 3px; box-shadow: 0 0 0 1px #050608, 2px 2px 0 1px rgba(0,0,0,0.45); }
+.dfnaval-winhead { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-bottom: 2px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); }
+.dfnaval-flag { flex: 0 0 auto; width: 30px; height: 20px; margin-top: 3px; box-shadow: 0 0 0 1px var(--ui-outline), 2px 2px 0 1px rgba(0,0,0,0.45); }
 .dfnaval-flag.pirate { background: linear-gradient(45deg, transparent 44%, #e9e4d9 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #e9e4d9 44% 56%, transparent 56%), #121010; }
 .dfnaval-flag.merchant { background: linear-gradient(180deg, #e9c860 0 35%, #2c4f8a 35% 65%, #e9c860 65%); }
-.dfnaval-flag.navy { background: linear-gradient(90deg, #9e1a16 0 38%, #f3cf86 38% 62%, #9e1a16 62%); }
+.dfnaval-flag.navy { background: linear-gradient(90deg, #9e1a16 0 38%, var(--ui-accent-hi) 38% 62%, #9e1a16 62%); }
 .dfnaval-wintitle { flex: 1 1 auto; min-width: 0; }
-.dfnaval-wintitle h2 { margin: 0; font-size: 20px; font-weight: normal; letter-spacing: 0.12em; text-transform: uppercase; color: #efe0b8; text-shadow: 2px 2px 0 #050608;
+.dfnaval-wintitle h2 { margin: 0; font-size: 20px; font-weight: normal; letter-spacing: 0.12em; text-transform: uppercase; color: #efe0b8; text-shadow: 2px 2px 0 var(--ui-text-edge);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dfnaval-winsub { margin: 2px 0 0; font-size: 12px; color: #b9ab93; }
-.dfnaval-note { margin: 5px 0 0; font-size: 12px; color: ${T.brassHi}; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-note { margin: 5px 0 0; font-size: 12px; color: ${T.brassHi}; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-note.warn { color: #e59a8e; }
 .dfnaval-note[hidden] { display: none; }
 .dfnaval-claim[hidden], .dfnaval-claimnote[hidden] { display: none; }
 .dfnaval-winbody { display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 16px; min-height: 0; overflow: auto; }
 .dfnaval-sec { display: flex; flex-direction: column; gap: 8px; }
 .dfnaval-sechead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 4px;
-  border-bottom: 2px solid rgba(5,6,8,0.6); font-size: 13px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: #efe8d6; text-shadow: 1px 1px 0 #050608; }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); font-size: 13px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-count { font-size: 11px; letter-spacing: 0.06em; color: #b3a684; text-transform: none; }
 .dfnaval-holdlist { list-style: none; margin: 0; padding: 4px 10px; max-height: 176px; overflow: auto; border: 2px solid; background: rgba(4,5,7,0.55); }
-.dfnaval-item { padding: 4px 0; font-size: 13px; color: #e6dccb; border-bottom: 1px solid; text-shadow: 1px 1px 0 #050608; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dfnaval-item { padding: 4px 0; font-size: 13px; color: #e6dccb; border-bottom: 1px solid; text-shadow: 1px 1px 0 var(--ui-text-edge); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dfnaval-item:last-child { border-bottom-color: transparent; }
 .dfnaval-item.more { color: #9a8e7c; }
 .dfnaval-lede { margin: 0; font-size: 12px; color: #b9ab93; text-align: center; }
 .dfnaval-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.dfnaval-btn { min-width: 136px; padding: 6px 14px; font: inherit; font-size: 14px; letter-spacing: 0.06em; color: #e9e4d9; border: 2px solid; cursor: pointer; text-shadow: 1px 1px 0 #050608; }
-.dfnaval-btn:disabled { cursor: default; color: #9c937d; }
+.dfnaval-btn { min-width: 136px; padding: 6px 14px; font: inherit; font-size: 14px; letter-spacing: 0.06em; color: var(--ui-text); border: 2px solid; cursor: pointer; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.dfnaval-btn:disabled { cursor: default; color: var(--ui-text-dim); }
 .dfnaval-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.dfnaval-choice { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 9px; font: inherit; text-align: center; color: #e9e4d9;
+.dfnaval-choice { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 9px; font: inherit; text-align: center; color: var(--ui-text);
   border: 2px solid; background-color: ${T.groundButton}; cursor: pointer; }
-.dfnaval-choice b { font-weight: normal; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #efe8d6; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-choice b { font-weight: normal; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-choice span { font-size: 11px; color: #b9ab93; }
 /* AUDIT NAV1 (the presentation): a refused tile says WHY - greyed by its title and edge, never by fading the whole tile
    (its reason read 2.3:1, 3.2 even on Slate) */
 .dfnaval-choice:disabled { cursor: default; background-color: rgba(8,9,12,0.6); }
-.dfnaval-choice:disabled b { color: #8f8670; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-choice:disabled b { color: #8f8670; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-choice:disabled span { color: #c9bfa4; }
 .dfnaval-choice.on { opacity: 1; }
 .dfnaval-choice.on b { color: ${T.gold}; text-shadow: 1px 1px 0 rgb(93,77,12); }

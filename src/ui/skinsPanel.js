@@ -5,23 +5,35 @@ import {
   SKIN_HEIGHT_MIN, SKIN_HEIGHT_MAX, SKIN_HEIGHT_STEP, SKIN_NAME_MAX, SKIN_MAX_PER_ACCOUNT, SKIN_PNG_MAX_BYTES, skinHeight, skinName, skinPngSize,
 } from '../net/skinLaw.js';
 import { t } from './textManager.js';
+import { confirmDialog } from './kit/kit.js';
 
 const STYLE_ID = 'bf-skins-style';
+// Build only: cards, buttons and fields wear the kit's role classes, so the theme paints them.
 const CSS = `
-.bf-sk { color: #e8e2d0; font: 14px/1.45 system-ui, sans-serif; }
-.bf-sk h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #d9b45a; }
-.bf-sk .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
-.bf-sk .card { display: flex; gap: 12px; align-items: center; padding: 8px; border: 2px solid #4a4638; background: rgba(10,12,17,.7); margin: 6px 0; }
-.bf-sk .card.worn { border-color: #d9b45a; }
-.bf-sk .card img { height: 84px; image-rendering: pixelated; background: #222; }
+.bf-sk { display: flex; flex-direction: column; gap: var(--ui-gap); }
+.bf-sk .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bf-sk .row .ui-input { width: auto; flex: 1 1 12em; }
+.bf-sk .card { flex-direction: row; align-items: center; gap: 12px; padding: 8px; margin: 6px 0; }
+.bf-sk .card.worn { box-shadow: 0 0 0 2px var(--ui-mark); }
+.bf-sk .card img { height: 84px; image-rendering: pixelated; background: var(--ui-surface-sunk); }
 .bf-sk .meta { flex: 1; min-width: 0; }
-.bf-sk .dim { color: #9a9482; } .bf-sk .bad { color: #d4614f; } .bf-sk .ok { color: #6fae6a; }
-.bf-sk button, .bf-sk input, .bf-sk select { font: inherit; color: #e8e2d0; background: #0a0d11; border: 2px solid #5a5444; padding: 5px 10px; }
-.bf-sk button { cursor: pointer; } .bf-sk button:hover { border-color: #d9b45a; }
-.bf-sk input[type=range] { padding: 0; width: 180px; }
+.bf-sk input[type=range] { width: 180px; accent-color: var(--ui-accent); }
 `;
+// The kit's roles by the names this file has always used: a line's tone, and what a tag wears.
+const NOTE_KIND = { dim: null, bad: 'danger', ok: 'ok' };
+const TAG_ROLE = { button: 'ui-btn', h3: 'ui-heading' };
+const CLS_ROLE = { card: 'card ui-panel', 'card worn': 'card worn ui-panel' };
+/** @param {HTMLElement} e @param {string} cls */
+function dress(e, cls) {
+  if (Object.hasOwn(NOTE_KIND, cls)) {
+    e.className = 'ui-note';
+    const k = NOTE_KIND[/** @type {keyof typeof NOTE_KIND} */ (cls)];
+    if (k) e.dataset.kind = k; else delete e.dataset.kind;
+  } else e.className = [/** @type {any} */ (CLS_ROLE)[cls] ?? cls, /** @type {any} */ (TAG_ROLE)[e.tagName.toLowerCase()]].filter(Boolean).join(' ');
+  return e;
+}
 const ensureStyle = (/** @type {Document} */ doc) => { if (doc.getElementById(STYLE_ID)) return; const s = doc.createElement('style'); s.id = STYLE_ID; s.textContent = CSS; doc.head.append(s); };
-const el = (/** @type {string} */ tag, /** @type {string} */ text = '', /** @type {string} */ cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const el = (/** @type {string} */ tag, /** @type {string} */ text = '', /** @type {string} */ cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return dress(e, cls); };
 const words = (/** @type {any} */ r) => accountRefusalText(r?.error ?? 'server');
 const STATUS_TEXT = { pending: 'Waiting for staff', approved: 'Approved', rejected: 'Not approved' };
 
@@ -74,29 +86,29 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
 
   async function refresh() {
     const d = door();
-    if (!d) { msg.textContent = t('skins.panel.signIn', 'Sign in to the game first, then come back.'); msg.className = 'bad'; return; }
+    if (!d) { msg.textContent = t('skins.panel.signIn', 'Sign in to the game first, then come back.'); dress(msg, 'bad'); return; }
     const r = await skinsMine(d).catch(() => null);
-    if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
-    state = r.data; msg.textContent = r.data.disabled ? `${accountRefusalText('skin-disabled')}${r.data.note ? ` (${r.data.note})` : ''}` : ''; msg.className = r.data.disabled ? 'bad' : 'dim'; if (form) form.hidden = !!r.data.disabled; draw();
+    if (!r?.ok) { msg.textContent = words(r); dress(msg, 'bad'); return; }
+    state = r.data; msg.textContent = r.data.disabled ? `${accountRefusalText('skin-disabled')}${r.data.note ? ` (${r.data.note})` : ''}` : ''; dress(msg, r.data.disabled ? 'bad' : 'dim'); if (form) form.hidden = !!r.data.disabled; draw();
   }
   async function wear(/** @type {string|null} */ id) {
-    msg.textContent = t('skins.panel.saving', 'Saving...'); msg.className = 'dim';
+    msg.textContent = t('skins.panel.saving', 'Saving...'); dress(msg, 'dim');
     const r = await skinsWear(door(), id).catch(() => null);
-    if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
-    state.worn = id; msg.textContent = id ? t('skins.panel.worn', 'Done. Players near you see it in a moment.') : t('skins.panel.backUsual', 'Back to the usual paperdoll.'); msg.className = 'ok';
+    if (!r?.ok) { msg.textContent = words(r); dress(msg, 'bad'); return; }
+    state.worn = id; msg.textContent = id ? t('skins.panel.worn', 'Done. Players near you see it in a moment.') : t('skins.panel.backUsual', 'Back to the usual paperdoll.'); dress(msg, 'ok');
     onWorn(id); draw();
   }
   async function del(/** @type {any} */ s) {
-    if (!globalThis.confirm?.(`Delete "${s.name}"?`)) return;
+    if (!(await confirmDialog({ doc, title: t('skins.panel.delTitle', 'Delete this paperdoll?'), text: t('skins.panel.delAsk', 'Delete "{name}"? It cannot be brought back.', { name: s.name }), confirm: t('skins.panel.delYes', 'Delete'), danger: true }))) return;
     const r = await skinsDelete(door(), s.id).catch(() => null);
-    if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
+    if (!r?.ok) { msg.textContent = words(r); dress(msg, 'bad'); return; }
     if (state.worn === s.id) onWorn(null);
     await refresh();
   }
 
   if (form) {
     form.append(el('h3', t('skins.panel.upload', 'Upload a paperdoll')));
-    const name = /** @type {HTMLInputElement} */ (el('input')); name.maxLength = SKIN_NAME_MAX; name.placeholder = t('skins.panel.namePlaceholder', 'Name');
+    const name = /** @type {HTMLInputElement} */ (el('input')); name.maxLength = SKIN_NAME_MAX; name.className = 'ui-input'; name.placeholder = t('skins.panel.namePlaceholder', 'Name');
     const height = /** @type {HTMLInputElement} */ (el('input')); height.type = 'range'; height.min = String(SKIN_HEIGHT_MIN); height.max = String(SKIN_HEIGHT_MAX); height.step = String(SKIN_HEIGHT_STEP); height.value = '1';
     const hl = el('span', '100%');
     height.oninput = () => { hl.textContent = `${Math.round(Number(height.value) * 100)}%`; };
@@ -109,16 +121,16 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
     go.onclick = async () => {
       const n = skinName(name.value), h = skinHeight(Number(height.value));
       const ff = front.i.files?.[0], bf = back.i.files?.[0];
-      if (!n || h == null || !ff || !bf) { msg.textContent = t('skins.panel.needAll', 'Give it a name (2 to 24 letters), a height, and both pictures.'); msg.className = 'bad'; return; }
+      if (!n || h == null || !ff || !bf) { msg.textContent = t('skins.panel.needAll', 'Give it a name (2 to 24 letters), a height, and both pictures.'); dress(msg, 'bad'); return; }
       const [fb, bb] = await Promise.all([fileBytes(ff), fileBytes(bf)]);
       const fs = skinPngSize(fb), bs = skinPngSize(bb);
-      if (!fs || !bs) { msg.textContent = accountRefusalText('skin-png'); msg.className = 'bad'; return; }
-      if (fs.w !== bs.w || fs.h !== bs.h) { msg.textContent = accountRefusalText('skin-same-size'); msg.className = 'bad'; return; }
-      go.disabled = true; msg.textContent = t('skins.panel.sending', 'Sending...'); msg.className = 'dim';
+      if (!fs || !bs) { msg.textContent = accountRefusalText('skin-png'); dress(msg, 'bad'); return; }
+      if (fs.w !== bs.w || fs.h !== bs.h) { msg.textContent = accountRefusalText('skin-same-size'); dress(msg, 'bad'); return; }
+      go.disabled = true; msg.textContent = t('skins.panel.sending', 'Sending...'); dress(msg, 'dim');
       const r = await skinsUpload(door(), { name: n, height: h, front: toB64(fb), back: toB64(bb) }).catch(() => null);
       go.disabled = false;
-      if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
-      msg.textContent = t('skins.panel.sent', 'Sent. Staff will look at it.'); msg.className = 'ok';
+      if (!r?.ok) { msg.textContent = words(r); dress(msg, 'bad'); return; }
+      msg.textContent = t('skins.panel.sent', 'Sent. Staff will look at it.'); dress(msg, 'ok');
       name.value = ''; front.i.value = ''; back.i.value = '';
       await refresh();
     };

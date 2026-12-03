@@ -1,6 +1,5 @@
 import { drawText, measureText } from './text.js';
 import { nativeMetrics, NATIVE_W, DEFAULT_TEXT_COLOR } from './nativePanel.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawEnhancedMidText, midTextTopPx } from './enhancedHudText.js';
 import { timeScale } from '../world/timeScale.js';
 
@@ -50,7 +49,7 @@ export class MidScreenText {
   }
 
   draw(renderer, canvas, font) {
-    if (isEnhanced() && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       drawEnhancedMidText({ text: this.text, visible: true, top: midTextTopPx(canvas, this.y) });
       return;
     }
@@ -61,7 +60,7 @@ export class MidScreenText {
   }
 
   hide() {
-    if (isEnhanced() && typeof document !== 'undefined') drawEnhancedMidText({ text: '', visible: false });
+    if (typeof document !== 'undefined') drawEnhancedMidText({ text: '', visible: false });
   }
 
   _reset() {

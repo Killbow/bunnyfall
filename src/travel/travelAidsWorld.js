@@ -18,7 +18,6 @@ import { GLASS_ZOOM_MAX, GLASS_ZOOM_MIN } from '../systems/naval/shipKnowledge.j
 import { glassPadWords } from '../ui/glassPad.js';
 import { hdGlyphName } from '../ui/padGlyphsHD.js';
 import { hudRenderEnabled } from '../ui/hudShortcuts.js';
-import { isEnhancedPlus } from '../ui/uiSkin.js';
 import { largeHudWorldAspect, worldViewportRect } from '../ui/hudLarge.js';
 import { mwViewHoldFirst } from '../player/mwView.js';
 import { navalTouchGlass } from '../ui/navalHud.js';
@@ -106,7 +105,7 @@ export function createTravelAidsWorld(shared) {
     drawSpyglass(null);
     spyglassTaps();
   }
-  const glassDpad = () => (isEnhancedPlus() ? Object.entries(plusDpadMap()).flatMap(([dir, m]) => ['tap', 'hold'].filter((k) => m[k] === 'Spyglass').map((kind) => ({ dir, kind }))) : []);
+  const glassDpad = () => (Object.entries(plusDpadMap()).flatMap(([dir, m]) => ['tap', 'hold'].filter((k) => m[k] === 'Spyglass').map((kind) => ({ dir, kind }))));
   function spyglassStep(dt) {
     const taps = spyglassTaps();
     const pressedNow = hccActionPressed('Spyglass') || navalTouchGlass() || shared.glassDoorPress || (taps.lower && shared.spyglass.up);
@@ -139,7 +138,7 @@ export function createTravelAidsWorld(shared) {
   const shotWheel = (deltaY) => !!shared.naval?.shotWheel?.(deltaY);
 
   function saddleDrawPanel() {
-    const show = isEnhancedPlus() && typeof document !== 'undefined' && walkMode && shared.playerSpawned && shared._mode() === 'exterior' && !(townTalk.overlay instanceof DeathScreen);
+    const show = typeof document !== 'undefined' && walkMode && shared.playerSpawned && shared._mode() === 'exterior' && !(townTalk.overlay instanceof DeathScreen);
     shared.saddleHost.frame({
       show, mode: player.transportMode,
       covered: townTalk.hudCovered || (shared.modes?.hudCovered ?? false) || gamePaused() || !hudRenderEnabled() || !!shared.travelView?.active || !!_travelUIHolder.ui?.isShowing,

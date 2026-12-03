@@ -28,7 +28,7 @@ export const EG_HUD_STYLE_ID = 'dagger-eg-hud-style';
 export const EG_HUD_CSS = `
 .eg-hud { position: fixed; right: 16px; top: 24%; width: min(320px, 72vw); box-sizing: border-box; pointer-events: none; z-index: 30;
   padding: 9px 12px 10px; border-width: 2px; border-style: solid; ${PIXEL_FONT_CSS} font-size: calc(14px * var(--hud-scale, 1)); line-height: 1.35;
-  color: #efe8d6; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); --egk-dim: #b9ab93; }
+  color: var(--ui-text); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); --egk-dim: #b9ab93; }
 .eg-hud-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
 .eg-hud-title { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #fff2cc; }
 .eg-hud-count { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; margin-top: 4px; color: #ffffff; }

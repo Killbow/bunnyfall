@@ -3,7 +3,6 @@
 // Exterior hosts request rooms after beginFrame (renderer.setWindowRooms), so other frames never draw one.
 
 import { getPref } from '../ui/uiPrefs.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { pageParam } from '../platform/pageQuery.js';
 import {
   ROOM_TEXELS_PER_M, ROOM_STYLES, ROOM_PIECES, ROOM_FABRICS, ROOM_LIT_SHARE, ROOM_CURTAIN_SHARE, ROOM_HEARTH_GLOW,
@@ -11,7 +10,7 @@ import {
 } from '../world/windowRoomArt.js';
 
 export function realWindowsMode(search = globalThis.location?.search ?? '') {
-  if (!isEnhanced(search)) return 'off';
+  
   const door = pageParam('windows', search);
   const v = door === 'full' || door === 'rooms' || door === 'off' ? door : getPref('realWindows');
   return v === 'rooms' || v === 'off' ? v : 'full';

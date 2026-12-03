@@ -20,7 +20,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 
 async function frontDoor() {
   await page.goto(`${BASE}/play/?skin=enhanced&nointro&nofonts`, { waitUntil: 'load', timeout: 180000 });
-  await page.evaluate(async () => { (await import('/src/ui/uiPrefs.js')).setPref('plusDress', 'grimoire'); });
+  await page.evaluate(async () => { (await import('/src/ui/uiPrefs.js')).setPref('interfaceTheme', 'bunnyfall-grimoire'); });
   await page.goto(`${BASE}/play/?skin=enhanced&nointro&nofonts`, { waitUntil: 'load', timeout: 180000 });
   await page.waitForSelector('#enhanced-menu .doorbtn', { timeout: 90000 });
   const close = page.locator('.px-acctstage button', { hasText: /^close$/i });

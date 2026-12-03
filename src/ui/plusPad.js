@@ -2,14 +2,13 @@ import {
   DEFAULT_SECONDARY_BINDINGS, setBinding, dropBinding, getBinding, getJoystickUIBinding, setJoystickUIBinding,
   addRemovedSecondaryAction, isPadCode, saveKeyBinds,
 } from './inputActions.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { getPref, setPref } from './uiPrefs.js';
 import { hdGlyphSvg, hdGlyphName } from './padGlyphsHD.js';
 import { t } from './textManager.js';
 
 export function plusPadActive() {
-  try { return isEnhancedPlus(); } catch { return false; }
+  try { return true; } catch { return false; }
 }
 
 export const PLUS_PAD_LAYOUT_VERSION = 2;

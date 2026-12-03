@@ -64,7 +64,7 @@ export const HOLDINGS_CSS = `
 .px-sys .hld-art .hld-glyph { font-size: 22px; color: #8b8578; }
 .px-sys .hld-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .px-sys .hld-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.px-sys .hld-name { font-size: 17px; color: #f3cf86; overflow-wrap: anywhere; }
+.px-sys .hld-name { font-size: 17px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .px-sys .hld-state { flex: none; padding: 0 6px; border-width: 1px; border-style: solid; font-size: 12px; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc7a0; }
 .px-sys .hld-state.is-away { color: #b8b0a0; }
 .px-sys .hld-state.is-hurt { color: #e0a54a; }
@@ -80,33 +80,33 @@ export const HOLDINGS_CSS = `
 .px-sys .hld-acts .act { min-width: 0; padding-left: 12px; padding-right: 12px; font-size: 14px; letter-spacing: 0.06em; }
 .px-sys .hld-acts .act[aria-disabled="true"] { opacity: 0.55; }
 .px-sys .hld-field { font: inherit; font-size: 14px; min-height: 32px; padding: 2px 8px; box-sizing: border-box; width: 100%; max-width: 260px;
-  color: #e9e4d9; background: rgba(15,17,22,0.75); border: 2px solid rgba(125,116,96,0.7); }
+  color: var(--ui-text); background: rgba(15,17,22,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 70%, transparent); }
 .px-sys .hld-foot { font-size: 13px; line-height: 1.35; color: #bdb4a0; margin: 6px 0 0; }
 /* UI-CALM: the card's sections - the care, then the stats under a small head, then the look a line and a small press */
 .px-sys .hld-stats { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
-.px-sys .hld-subhead { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #9c937d; margin-bottom: 2px; }
+.px-sys .hld-subhead { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text-dim); margin-bottom: 2px; }
 .px-sys .hld-lookline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
 .px-sys .hld-linkbtn { font: inherit; font-size: 13px; letter-spacing: 0.04em; padding: 2px 0; min-height: 0; background: none; border: 0;
-  color: #f3cf86; text-decoration: none; cursor: pointer; }
+  color: var(--ui-accent-hi); text-decoration: none; cursor: pointer; }
 .px-sys .hld-linkbtn::before { content: '\\203a  '; }
-.px-sys .hld-linkbtn:hover, .px-sys .hld-linkbtn:focus-visible { color: rgb(243,239,44); outline: none; }
+.px-sys .hld-linkbtn:hover, .px-sys .hld-linkbtn:focus-visible { color: var(--ui-mark); outline: none; }
 /* UI-CALM: a look's choice is a SELECTOR - swatches where each choice is a colour, a stepper where it is a word */
 .px-sys .hld-pick { display: grid; grid-template-columns: 96px auto 1fr; align-items: center; gap: 10px; min-height: 30px; }
 .px-sys .hld-picklabel { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #cfc7b1; }
 .px-sys .hld-pickname { font-size: 14px; color: #ddd5bd; }
 .px-sys .hld-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .px-sys .hld-swatch { width: 22px; height: 22px; padding: 0; min-height: 0; box-sizing: border-box; cursor: pointer; background: var(--sw, #555);
-  border: 2px solid #050608; box-shadow: 0 0 0 1px #5a5446; }
+  border: 2px solid var(--ui-outline); box-shadow: 0 0 0 1px #5a5446; }
 .px-sys .hld-swatch:hover, .px-sys .hld-swatch:focus-visible { outline: none; box-shadow: 0 0 0 2px #f3cf86; }
-.px-sys .hld-swatch.on { box-shadow: 0 0 0 2px rgb(243,239,44), 0 0 0 4px #050608; }
+.px-sys .hld-swatch.on { box-shadow: 0 0 0 2px rgb(243,239,44), 0 0 0 4px var(--ui-outline); }
 .px-sys .hld-step { font: inherit; font-size: 18px; line-height: 1; width: 28px; height: 28px; min-height: 0; padding: 0; cursor: pointer;
-  color: #ddd5bd; background: rgba(10,12,17,0.6); border: 2px solid #5a5446; }
-.px-sys .hld-step:hover, .px-sys .hld-step:focus-visible { outline: none; color: rgb(243,239,44); border-color: #f3cf86; }
+  color: #ddd5bd; background: rgba(10,12,17,0.6); border: 2px solid var(--ui-edge-lo); }
+.px-sys .hld-step:hover, .px-sys .hld-step:focus-visible { outline: none; color: var(--ui-mark); border-color: var(--ui-accent-hi); }
 .px-sys .hld-pick:has(.hld-step) { grid-template-columns: 96px auto minmax(7em, auto) auto 1fr; }
 .px-sys .hld-stepname { text-align: center; }
 .px-sys .hld-refit { display: flex; flex-direction: column; gap: 3px; padding: 6px 9px 7px; border-width: 2px; border-style: solid; box-sizing: border-box; margin-top: 6px; }
 /* SHIP-COLOURS: the flag she will fly, over the designer's rows (ui/fleetPage.js coloursPanel) */
-.px-sys .hld-flag { width: max-content; padding: 6px; margin: 4px 0; background: rgba(10,12,17,0.55); border: 2px solid #5a5446; }
+.px-sys .hld-flag { width: max-content; padding: 6px; margin: 4px 0; background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-lo); }
 .px-sys .hld-flag svg { display: block; }
 .px-sys .hld-swatch.hld-swatch-none { background: repeating-linear-gradient(45deg, #2a2a2a 0 4px, #555 4px 8px); }
 .px-sys .hld-log { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; align-items: baseline; gap: 8px; }

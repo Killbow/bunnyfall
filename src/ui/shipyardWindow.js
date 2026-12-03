@@ -29,7 +29,7 @@ export const SHIPYARD_CSS = `
 .dfyard-card[data-hull="3"] .dfyard-pic::before { width: 50px; height: 50px; }
 /* MENU-ORDER: and her own picture over the glyph once the host has drawn her (scenes/shipPortraits.js) - at her size
    still, a rowboat's the card's half and a galley's its width */
-.dfyard-shipimg { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; margin: 0 0 4px; border: 1px solid rgba(125,116,96,0.35); }
+.dfyard-shipimg { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; margin: 0 0 4px; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .dfyard-shipimg:not([src]) { display: none; }
 .dfyard-pic:has(> .dfyard-shipimg[src])::before { display: none; }
 .dfyard-card[data-hull="0"] .dfyard-shipimg { width: 50%; }
@@ -39,19 +39,19 @@ export const SHIPYARD_CSS = `
 .dfyard-tab[data-dficon] { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .dfyard-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
 .dfyard-tab { flex: 1 1 auto; padding: 5px 10px; font: inherit; font-size: 13px; letter-spacing: 0.06em; color: #d8cfae; border: 2px solid; cursor: pointer;
-  background: rgba(4,5,7,0.4); text-shadow: 1px 1px 0 #050608; }
+  background: rgba(4,5,7,0.4); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfyard-tab[aria-selected="true"] { color: #f3d58a; background: rgba(40,32,14,0.55); }
 .dfyard-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dfyard-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 11px; border: 2px solid; background: rgba(4,5,7,0.5); white-space: normal; }
-.dfyard-card b { font-weight: normal; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #efe8d6; text-shadow: 1px 1px 0 #050608; }
+.dfyard-card b { font-weight: normal; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfyard-card .dfyard-line { font-size: 12px; color: #c9bfa4; }
 .dfyard-card .dfyard-figs { font-size: 12px; color: #b3a684; }   /* MENU-ORDER: a step larger */
 .dfyard-card .dfyard-why { font-size: 12px; color: #e59a8e; }
 .dfyard-card .dfnaval-btn { min-width: 0; margin-top: 4px; font-size: 13px; padding: 5px 10px; }
-.dfyard-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.6fr) fit-content(40%); align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(5,6,8,0.6); white-space: normal; }
+.dfyard-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.6fr) fit-content(40%); align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); white-space: normal; }
 .dfyard-row:last-child { border-bottom-color: transparent; }
-.dfyard-acts .dfnaval-btn[aria-disabled="true"] { cursor: default; color: #9c937d; opacity: 0.55; }
-.dfyard-row b { font-weight: normal; letter-spacing: 0.06em; text-transform: uppercase; color: #efe8d6; font-size: 13px; }
+.dfyard-acts .dfnaval-btn[aria-disabled="true"] { cursor: default; color: var(--ui-text-dim); opacity: 0.55; }
+.dfyard-row b { font-weight: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-text); font-size: 13px; }
 .dfyard-row span { font-size: 12px; color: #b9ab93; }
 .dfyard-row .dfyard-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .dfyard-row .dfnaval-btn { min-width: 0; font-size: 12px; padding: 4px 9px; }
@@ -65,9 +65,9 @@ export const SHIPYARD_CSS = `
 .dfyard-choose .dfnaval-btn { min-width: 0; font-size: 12px; padding: 4px 10px; }
 .dfyard-choose .dfnaval-btn[aria-pressed="true"] { color: #f3d58a; }
 .dfyard-name { display: flex; gap: 6px; }
-.dfyard-name input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 13px; padding: 4px 6px; color: #efe8d6; background: rgba(4,5,7,0.6); border: 2px solid; }
+.dfyard-name input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 13px; padding: 4px 6px; color: var(--ui-text); background: rgba(4,5,7,0.6); border: 2px solid; }
 .dfyard-quote { font-style: italic; }
-.dfyard-post { font: inherit; font-size: 12px; color: #efe8d6; background: rgba(4,5,7,0.6); border: 2px solid; }
+.dfyard-post { font: inherit; font-size: 12px; color: var(--ui-text); background: rgba(4,5,7,0.6); border: 2px solid; }
 .dfyard-acts .dfyard-post { min-width: 0; max-width: 12em; text-overflow: ellipsis; }   /* YARD-ROWS' audit: a long hand's name in the swap picker never holds the presses' track past its fit-content cap */
 @media (max-width: 560px) {
   .dfyard-cards { grid-template-columns: 1fr; }

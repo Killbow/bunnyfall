@@ -1,17 +1,16 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { NativeTalkWindow, talkArtLoaded } from './nativeTalk.js';
 import { noteFirstUse } from './tutorials.js';
 
 export function talkDoorReady() {
-  return isEnhanced() || talkArtLoaded();
+  return true;
 }
 
 export function createTalkWindow(greeting, hooks) {
   noteFirstUse('talk');
   const model = new NativeTalkWindow(greeting, hooks);
-  if (isEnhanced() && typeof document !== 'undefined') return enhancedTalkOverlay(model, hooks);
+  if (typeof document !== 'undefined') return enhancedTalkOverlay(model, hooks);
   return model;
 }
 

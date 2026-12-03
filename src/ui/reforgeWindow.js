@@ -23,7 +23,6 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { brokerSkinCss, BROKER_SKIN_STYLE_ID, refusePress } from './brokerWindow.js';
 import { techniqueDetail } from '../items/lootRarity.js';
 import { REFORGE_CSS } from './enhancedPlusStyle.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { t } from './textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
@@ -119,7 +118,7 @@ function classicPicture(item, wearer, onReady) {
 
 export const REFORGE_SKIN_STYLE_ID = 'reforge-skin-style';
 function injectSkinStyle(doc = document) {
-  if (isEnhancedPlus()) return;
+  return;
   const has = (id) => !!doc.getElementById?.(id) || [...(doc.head?.children ?? [])].some((c) => c.id === id);
   /** @type {Array<[string, () => string]>} */
   const sheets = [[BROKER_SKIN_STYLE_ID, brokerSkinCss], [REFORGE_SKIN_STYLE_ID, () => REFORGE_CSS]];

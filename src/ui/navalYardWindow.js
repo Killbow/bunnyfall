@@ -13,17 +13,17 @@ import { CREW_TRADE_TEXT } from '../systems/naval/crewTrade.js';
 export const NAVAL_YARD_STYLE_ID = 'dagger-naval-yard-style';
 export const NAVAL_YARD_CSS = `
 .dfnaval-yardrow { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; white-space: normal; }
-.dfnaval-yardrow b { font-weight: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #efe8d6; }
+.dfnaval-yardrow b { font-weight: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-text); }
 .dfnaval-yardrow span { font-size: 12px; color: #b9ab93; }
 .dfnaval-yardrow .dfnaval-btn { min-width: 0; font-size: 13px; padding: 4px 10px; }
 @media (max-width: 560px) { .dfnaval-yardrow { grid-template-columns: 1fr; gap: 4px; } }
 .dfnaval-tabs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .dfnaval-tabs .dfnaval-btn { min-width: 0; font-size: 13px; padding: 4px 12px; }
-.dfnaval-tabs .dfnaval-btn.on { color: #f3cf86; }
+.dfnaval-tabs .dfnaval-btn.on { color: var(--ui-accent-hi); }
 .dfnaval-officerow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; white-space: normal; }
-.dfnaval-officerow b { display: block; font-weight: normal; letter-spacing: 0.04em; color: #efe8d6; }
+.dfnaval-officerow b { display: block; font-weight: normal; letter-spacing: 0.04em; color: var(--ui-text); }
 .dfnaval-officerow span { display: block; font-size: 12px; color: #b9ab93; }
-.dfnaval-officerow i { display: block; font-style: normal; font-size: 12px; color: #f3cf86; }
+.dfnaval-officerow i { display: block; font-style: normal; font-size: 12px; color: var(--ui-accent-hi); }
 .dfnaval-officerow .dfnaval-btn { min-width: 0; font-size: 13px; padding: 4px 10px; }
 .dfnaval-officerow .dfnaval-presses { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 560px) { .dfnaval-officerow { grid-template-columns: 1fr; gap: 4px; } }

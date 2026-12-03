@@ -142,15 +142,15 @@ export const STAGE_CSS = `
 .px-sys .gr-stagelead { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; color: #cfc7b1; }
 .px-sys .gr-stagebar .act { flex: none; min-height: 38px; padding: 4px 14px; font-size: 15px; }
 .px-sys .gr-frame { position: relative; display: flex; box-sizing: border-box; padding: 4px; background: #0b0c10;
-  border: 2px solid #7d7460; box-shadow: 0 0 0 1px #050608, inset 0 0 0 1px #050608, 0 6px 18px rgba(0,0,0,0.45); }
+  border: 2px solid var(--ui-edge-mid); box-shadow: 0 0 0 1px var(--ui-outline), inset 0 0 0 1px var(--ui-outline), 0 6px 18px rgba(0,0,0,0.45); }
 .px-sys .gr-frame > .px-corner { z-index: 3; }
-.px-sys .gr-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; border: 1px solid rgba(125,116,96,0.5); background: #07080b;
+.px-sys .gr-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); background: #07080b;
   box-shadow: inset 0 0 0 1px #000; }
 :root[data-plus-dress="grimoire"] .px-sys .gr-frame { padding: 5px; background: #3a2414; border: 2px solid #1c0f06;
   box-shadow: inset 0 0 0 1px #8a5a2b, inset 0 0 0 3px #4a2d16, 0 0 0 1px rgba(255,214,150,0.18), 0 4px 12px rgba(0,0,0,0.45); }
 :root[data-plus-dress="grimoire"] .px-sys .gr-stage { border: 1px solid #1c0f06; box-shadow: 0 0 0 1px rgba(255,214,150,0.25); }
 .gr-stagehost { position: absolute; inset: 0; overflow: hidden; }
-.gr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 14px; color: #9c937d; }
+.gr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 14px; color: var(--ui-text-dim); }
 .gr-fullbox { position: fixed; inset: 0; z-index: 15; background: #07080b; }
 /* AUDIT GROWTH LANE2-8 / LANE2 N3: the face stands above a strip of its own and the leave press is in it - laid over the
    face it sat on the Ascension's Ascend and on the skies' summary panel */
@@ -160,10 +160,10 @@ export const STAGE_CSS = `
 .px-sys .gr-stagecard .gr-stagelead { flex: none; max-width: 520px; font-size: 15px; line-height: 1.45; }
 .px-sys .gr-stagecard .act { min-height: 40px; min-width: 180px; padding: 6px 22px; font-size: 16px; }
 .px-sys .gr-crest { position: relative; isolation: isolate; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center;
-  font-size: 36px; line-height: 1; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  font-size: 36px; line-height: 1; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-sys .gr-crest::before { content: ''; position: absolute; inset: 16px; z-index: -1; transform: rotate(45deg);
-  border: 2px solid #7d7460; outline: 2px solid rgba(125,116,96,0.35); outline-offset: 5px; background: rgba(224,195,106,0.08); }
-.px-sys .gr-doorhead { margin: 10px 0 0; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  border: 2px solid var(--ui-edge-mid); outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); outline-offset: 5px; background: rgba(224,195,106,0.08); }
+.px-sys .gr-doorhead { margin: 10px 0 0; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 :root[data-plus-dress="grimoire"] .px-sys .gr-crest { color: #8e1a10; text-shadow: none; }
 :root[data-plus-dress="grimoire"] .px-sys .gr-crest::before { border-color: rgba(92,52,24,0.7); outline-color: rgba(92,52,24,0.3); background: rgba(142,26,16,0.06); }
 :root[data-plus-dress="grimoire"] .px-sys :is(.gr-stagecard, .gr-stage, div) > .gr-doorhead { color: #8e1a10 !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; text-transform: none; letter-spacing: 0; font-size: 22px; }

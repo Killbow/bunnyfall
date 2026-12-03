@@ -42,7 +42,7 @@ export const levelUpText = (level, tier) => {
 
 const TRADE_CSS = `
 #trade-desk .broker-body { display: block !important; overflow-y: auto !important; overflow-x: hidden !important; max-height: 64vh; padding: 0 16px 16px; }
-#trade-desk .trade-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px 0; border-bottom: 2px solid rgba(5,6,8,0.6); }
+#trade-desk .trade-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px 0; border-bottom: 2px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); }
 #trade-desk .trade-tab { padding: 6px 14px 5px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: -2px; }
 #trade-desk .trade-tab.on { color: var(--brass-hi); }
 #trade-desk .trade-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 6px; }
@@ -58,9 +58,9 @@ const TRADE_CSS = `
 #trade-desk .trade-locked { opacity: 0.55; }
 #trade-desk .trade-rank { display: flex; flex-direction: column; gap: 4px; min-width: 150px; margin-right: 12px; align-self: center; }
 #trade-desk .trade-rank-name { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-#trade-desk .trade-rank-track { height: 6px; border-radius: 3px; background: rgba(5,6,8,0.55); overflow: hidden; }
-#trade-desk .trade-rank-fill { height: 100%; width: 0; background: var(--brass-hi); transition: width 0.4s ease; }
-#trade-desk .trade-levelup { margin: 4px 0 0; color: var(--brass-hi); font-weight: bold; letter-spacing: 0.04em; }
+#trade-desk .trade-rank-track { height: 6px; background: var(--ui-track); overflow: hidden; }
+#trade-desk .trade-rank-fill { height: 100%; width: 0; background: var(--ui-accent); transition: width 0.4s ease; }
+#trade-desk .trade-levelup { margin: 4px 0 0; color: var(--ui-mark); font-weight: bold; letter-spacing: 0.04em; }
 `;
 
 const TABS = /** @type {const} */ (['buy', 'sell', 'rumors', 'regions']);

@@ -256,7 +256,6 @@ import {
 import { ROTOR_HUB, rotorPhase, advanceRotor, mountRotor, MILL_SOUND, millSoundPosition } from '../world/windmills.js';   // WM4c: and the hum
 import { BODY } from '../world/windmillMesh.js';   // WM2d: the tower, for the collider
 import { remapSubMeshes } from '../world/texRemap.js';   // WM3: the one climate/dungeon remap seam
-import { isEnhanced, isEnhancedPlus } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';   // WATER1: the water's switch
 import { monsterVolume } from '../audio/monsterVolume.js';   // MONSTER-VOL: a monster's pain cry rides the Audio tab's Monster Volume
 import { createCoverIndex, isCoverFlat, coverProxies } from '../ai/cover.js';   // TACT1: billboards are cover
@@ -417,7 +416,7 @@ export async function bootExterior(canvas, renderer, params, status) {
   // subrecord widens the block's building count and must not exist on
   // the classic one.
   setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);   // AUDIT-RR F32: WorldDataVariants' last key is this location's before its blocks are read
-  const loc = layoutLocation(dfLocation, maps, blocks, { enhanced: isEnhanced(), windmills: windmillsOn() });   // WM3: the pack's own switch
+  const loc = layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: windmillsOn() });   // WM3: the pack's own switch
 
   // Climate + season: swap every submesh archive exactly as DFU's
   // MaterialReader.ChangeClimate does - pixels from the swapped archive,
@@ -671,10 +670,10 @@ export async function bootExterior(canvas, renderer, params, status) {
   // when a block here actually stands one - a town with no farm pays
   // nothing. Enhanced skin only: the 1:1 lane sees the game's own farms.
   const millCount = loc.blocks.reduce((n, b) => n + b.layout.windmills.length, 0);
-  const millParts = (millCount && isEnhanced())
+  const millParts = (millCount)
     ? await getWindmillMeshes(climateBase, season === SEASON.Winter) : null;
   console.log(`[windmills] ${millCount} placed in ${locationName}`
-    + (millCount && !isEnhanced() ? ' - classic skin, not drawn' : '')
+    + ('')
     + (millCount ? '' : ' - no block here stands one'));
   // Player collision (P1): every placed model's triangles, world-space,
   // over the flat ground floor.
@@ -738,7 +737,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     for (const placed of b.layout.models) {
       // WM2f: the mill's companion building is part of an enhanced-skin
       // departure; the 1:1 lane must not see it.
-      if (placed.enhancedOnly && !isEnhanced()) continue;
+      
       if (isHouseSign(placed, b, (id) => cpuModels.get(id)?.doors)) continue;   // HOUSE-SIGN: a shop's sign at a house's door does not stand
       const mesh = gpuMeshes.get(placed.modelIdNum);
       if (!mesh) continue;
@@ -852,10 +851,10 @@ export async function bootExterior(canvas, renderer, params, status) {
 
     // FIELD BUGS 2026-10-04d CROPS: a crop field's batch reads the location's climate and keeps a metre off the block's
     // solids - the models this host drew and collided just above (IsOverlapping)
-    const fieldSolids = blockSolids(b.layout.models, (m) => (m.enhancedOnly && !isEnhanced()) || !gpuMeshes.get(m.modelIdNum) ? null : cpuModels.get(m.modelIdNum));
+    const fieldSolids = blockSolids(b.layout.models, (m) => !gpuMeshes.get(m.modelIdNum) ? null : cpuModels.get(m.modelIdNum));
     const blockFlats = collectBlockFlats(b.dfBlock, natureArchive, { extra: memorialFlatsFor(dfLocation, b), climateIndex: locClimateIndex, solid: fieldSolids }), hillSeat = blockHillSeat(b.layout.models);   // TREES-SEATED: the block's hills as the port draws them, null for none of ours
     // FIELD BUGS 2026-10-13e HILL-SEAT: the pads under what the author stood on those hills (laid into the seat, so the trees below stand on them too) - drawn and solid for the scene's life, as every model of this host's one location is (it never unloads it; the pipeline pins the fixed city for good)
-    const hillPatch = blockHillPatch(hillSeat, b.layout.models, (m) => ((m.enhancedOnly && !isEnhanced()) || !gpuMeshes.get(m.modelIdNum) ? null : cpuModels.get(m.modelIdNum)));
+    const hillPatch = blockHillPatch(hillSeat, b.layout.models, (m) => (!gpuMeshes.get(m.modelIdNum) ? null : cpuModels.get(m.modelIdNum)));
     if (hillPatch) { drawList.push({ mesh: renderer.createMesh(hillPatch), matrix: originMatrix, order: -2, box: transformedAabb(localAabb(hillPatch.positions), originMatrix) }); collider.addMesh('world', hillPatch.positions, hillPatch.indices, originMatrix); colliderTris += hillPatch.indices.length / 3; }
     const _people = new Set(collectExteriorNpcs(blockFlats));   // AUDIT TACT B3: the street's people are no cover (the streamed world's never are)
     for (const flat of blockFlats) {
@@ -3956,8 +3955,8 @@ export async function bootExterior(canvas, renderer, params, status) {
     // that opens nothing - the lie touch.js's own doc block names. The
     // skin cannot change without a reload (both switches end in
     // location.replace), so this boot-time read is exact.
-    dial: isEnhanced(),
-    enhanced: isEnhanced(),   // AUDIT FONT F5: the layer's text in the pixel face under the enhanced skin - FONT1 wired this in scenes/world.js alone, so every OTHER host's touch buttons stayed system-ui
+    dial: true,
+    enhanced: true,   // AUDIT FONT F5: the layer's text in the pixel face under the enhanced skin - FONT1 wired this in scenes/world.js alone, so every OTHER host's touch buttons stayed system-ui
     cycleMode: () => townTalk.nextMode(),   // T3-touch: the phone's F1-F4
     padAction: (act) => (MODE_ACTIONS[act] ? townTalk.pickMode(MODE_ACTIONS[act]) : false),   // MODE-WHEEL: PAD-BINDS' door for an action on no key - the four mode actions ship unbound, so the pad's NextMode lands here
     overlayActive: () => townTalk.overlayActive,
@@ -5240,7 +5239,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     // at the same line in scenes/world.js.
     tickAmbientText();
     {   // STEED-UI: the saddle panel (world.js saddleDrawPanel's twin) - above the modal gate, every mode, so a door takes it down
-      const show = isEnhancedPlus() && typeof document !== 'undefined' && walkMode && modeNow() === 'exterior' && !(townTalk.overlay instanceof DeathScreen);
+      const show = typeof document !== 'undefined' && walkMode && modeNow() === 'exterior' && !(townTalk.overlay instanceof DeathScreen);
       saddleHost.frame({
         show, mode: player.transportMode,
         covered: townTalk.hudCovered || (modes?.hudCovered ?? false) || gamePaused() || !hudRenderEnabled(),
@@ -5845,21 +5844,19 @@ export async function bootExterior(canvas, renderer, params, status) {
     // ambience preset; the flash now follows the same word.
     const lightningShown = !enhancedFront || fx.shown === 'storm' ? lightning : null;
     const strobe = lightningShown ? strobeNow : 1;
-    const flash = params.has('flashtest') ? 2 : (isEnhanced() && !sky.dynamic ? strobe : 1);   // DS1 (AUDIT 61): one lightning under the mod (see world.js)
+    const flash = params.has('flashtest') ? 2 : (!sky.dynamic ? strobe : 1);   // DS1 (AUDIT 61): one lightning under the mod (see world.js)
     // WEATHER3d: the storms at a distance (world.js's twin note)
     if (jump || weatherArrivalStamp() !== seenArrival) { distantStorms.reset(); stormLights.reset(); }   // AUDIT WEATHER3 R5 (world.js's twin note)
     seenArrival = weatherArrivalStamp();
     const struckFar = [];   // BOLT (world.js's twin note)
-    if (isEnhanced() && !weatherOverride) {
+    if (!weatherOverride) {
       const ds = distantStorms.tick({ systems: currentMapSystems(), at: fieldOfPixelLocal(_locPixel.x, _locPixel.y, eye[0], eye[2]), minutes: playerTicker.classicMinutes, seconds: now / 1000, ground: mapGroundHere });
       const bh = ds.bolt && pixelLocalOfField(_locPixel.x, _locPixel.y, ds.bolt.x, ds.bolt.z);
       sky.distantBolt?.(bh ? { x: bh[0], z: bh[1], r: ds.bolt.r, strength: ds.bolt.strength } : null);
       for (const s of ds.sounds) { const h = pixelLocalOfField(_locPixel.x, _locPixel.y, s.x, s.z); audio.play3d(s.clip, thunderSourceAt(eye, h[0], h[1]), s.volume, { refDistance: THUNDER_SOURCE_M, maxDistance: THUNDER_SOURCE_M * 8, far: true }); }   // DISC17-B: held at its bearing from the ear, so walking or a recentre never cuts it off
       for (const s of ds.strikes) { const h = pixelLocalOfField(_locPixel.x, _locPixel.y, s.x, s.z); struckFar.push({ x: h[0], z: h[1], seed: s.seed, kind: s.kind, strength: s.strength }); }
     }
-    boltFrame = isEnhanced()   // BOLT (world.js's twin note)
-      ? stormLights.frame({ seconds: now / 1000, eye, distant: struckFar, player: lightning, shown: !!lightningShown, test: Number(params.get('bolttest')) || 0 })
-      : { bolts: [], flash: null };
+    boltFrame = stormLights.frame({ seconds: now / 1000, eye, distant: struckFar, player: lightning, shown: !!lightningShown, test: Number(params.get('bolttest')) || 0 });   // BOLT (world.js's twin note)
     // EV5: the moons light the night - the masser as a second key, the
     // secunda folded into the ambient. null by day and under classic.
     const moonNow = sky.moonlight();

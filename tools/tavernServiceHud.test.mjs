@@ -24,9 +24,9 @@ const stateOf = () => {
   state.orders[0].recipe = 'dibella'; state.mix.cream = 1; return state;
 };
 
-test('service follows the active skin without injecting a separate palette/font or duplicating its DOM', () => {
-  const f = documentFixture(); let enhanced = true;
-  const hud = createTavernServiceHud({ document: f.document, enhanced: () => enhanced });
+test('service wears the one interface without injecting a separate palette/font or duplicating its DOM', () => {
+  const f = documentFixture();
+  const hud = createTavernServiceHud({ document: f.document });
   const state = stateOf(); hud.frame(state, () => 'Traveller', false);
   assert.equal(f.body.children.length, 1);
   const node = f.body.children[0];
@@ -36,18 +36,14 @@ test('service follows the active skin without injecting a separate palette/font 
   assert.match(text, /Dibella's Veil/); assert.match(text, /Cream 1/); assert.match(text, /Earned: 0 gold/);
   assert.equal(f.created.some((n) => n.tagName === 'style'), false);
   const count = f.created.length; hud.frame(state, () => 'Traveller', false); assert.equal(f.created.length, count);
-  enhanced = false; hud.frame(state, () => 'Traveller', false);
-  assert.equal(node.hidden, true); assert.ok(!node.className.split(' ').includes('on'));
-  let glyphs = 0, cup = 0;
-  hud.draw({ drawScreenQuad(texture) { if (texture === 'font') glyphs++; else cup++; } }, { width: 960, height: 600 },
+  let cup = 0;
+  hud.draw({ drawScreenQuad(texture) { if (texture !== 'font') cup++; } }, { width: 960, height: 600 },
     { tex: 'font', fnt: { fixedHeight: 8, fixedWidth: 5, glyphWidth: () => 4 } });
-  assert.ok(glyphs > 0, 'Classic must draw using the native bitmap-font renderer.'); assert.ok(cup > 0);
-  enhanced = true; hud.frame(state, () => 'Traveller', false);
-  assert.equal(node.hidden, false); assert.equal(f.body.children.length, 1);
+  assert.ok(cup > 0); assert.equal(node.hidden, false); assert.equal(f.body.children.length, 1);
   hud.dispose(); assert.equal(f.body.children.length, 0);
 });
 test('hidden and completed service renders neither native text nor a carried cup', () => {
-  const hud = createTavernServiceHud({ enhanced: () => false }); let draws = 0;
+  const hud = createTavernServiceHud(); let draws = 0;
   const renderer = { drawScreenQuad() { draws++; } }, canvas = { width: 320, height: 200 };
   const state = stateOf(); hud.frame(state, () => 'Traveller', false); hud.hide(); hud.draw(renderer, canvas, null);
   assert.equal(draws, 0);
@@ -56,7 +52,7 @@ test('hidden and completed service renders neither native text nor a carried cup
 });
 test('the cup animates a pour, the hand-off and a reward float from state changes, then settles', () => {
   let now = 10;
-  const hud = createTavernServiceHud({ enhanced: () => false, now: () => now });
+  const hud = createTavernServiceHud({ now: () => now });
   const quads = []; const renderer = { drawScreenQuad(texture, rect, _uv, color) { quads.push({ texture, rect, color }); } };
   const canvas = { width: 320, height: 200 }, font = { tex: 'font', fnt: { fixedHeight: 8, fixedWidth: 5, glyphWidth: () => 4 } };
   const draw = () => { quads.length = 0; hud.draw(renderer, canvas, null); return quads.slice(); };
@@ -71,7 +67,7 @@ test('the cup animates a pour, the hand-off and a reward float from state change
   now += 2; const back = draw().filter((q) => q.texture !== 'font');
   assert.ok(leaving[0].rect.x < back[0].rect.x, 'the handed-over cup moves toward the customer');
   hud.hide(); hud.reward(36, 1);
-  quads.length = 0; hud.draw(renderer, canvas, font); assert.ok(quads.some((q) => q.texture === 'font'));
+  quads.length = 0; hud.draw(renderer, canvas, font); assert.equal(quads.length, 0, 'the reward floats as a plaque, not on the canvas');
   now += 2; quads.length = 0; hud.draw(renderer, canvas, font); assert.equal(quads.length, 0);
   hud.dispose();
 });

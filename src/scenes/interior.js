@@ -9,7 +9,6 @@ import { PITCH_LIMIT } from '../player/mwCamera.js';
 import { requestLook, makeLookGate } from '../player/pointerLock.js';
 import { attachTouch } from '../ui/touch.js';
 import { attachGamepad } from '../ui/gamepadInput.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { BlocksFile } from '../formats/blocksFile.js';
 import { bindWorldDataBlocks } from '../formats/worldDataReplacement.js';
 import { loadModWorldData } from '../mods/modWorldData.js';
@@ -201,7 +200,7 @@ export async function bootInterior(canvas, renderer, params, status) {
     look: (dx, dy) => {
       lookFilter.add(dx * lookScale(), -dy * lookScale() * lookInvert());
     },
-    enhanced: isEnhanced(),
+    enhanced: true,
   };
   const touch = attachTouch(canvas, inputHooks);
   const gamepad = attachGamepad(canvas, inputHooks);

@@ -4,6 +4,7 @@
 // the player carries. A DOM window, so it reads the same in the Classic and Enhanced skins.
 import { WRITTEN_TITLE_MAX, WRITTEN_PAGE_MAX, WRITTEN_PAGES_MAX, writtenBookIdOf } from '../net/writtenLaw.js';
 import { t } from '../ui/textManager.js';
+import { confirmDialog } from '../ui/kit/kit.js';
 
 const ID = 'bf-writing-desk';
 const CSS = `
@@ -88,7 +89,7 @@ export function openWritingWindow(deps) {
   };
   const close = async () => {
     if (done) return;
-    if (dirty && !(await save())) { if (!globalThis.confirm?.(t('written.desk.unsaved', 'This page could not be saved. Close anyway?'))) return; }
+    if (dirty && !(await save())) { if (!(await confirmDialog({ title: t('written.desk.unsavedTitle', 'Close without saving?'), text: t('written.desk.unsaved', 'This page could not be saved. Close anyway?'), confirm: t('written.desk.closeYes', 'Close'), danger: true }))) return; }
     done = true; _open = false; root.remove();
   };
   const run = async (/** @type {() => Promise<void>} */ fn) => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };
@@ -102,7 +103,7 @@ export function openWritingWindow(deps) {
       dirty = true;
       if (!(await save())) return;
       if (!titleIn.value.trim()) { say(deps.refusal('written-title')); return; }
-      if (!globalThis.confirm?.(t('written.desk.bindAsk', 'Bind "{title}"? A bound book cannot be changed.', { title: titleIn.value.trim() }))) return;
+      if (!(await confirmDialog({ title: t('written.desk.bindTitle', 'Bind this book?'), text: t('written.desk.bindAsk', 'Bind "{title}"? A bound book cannot be changed.', { title: titleIn.value.trim() }), confirm: t('written.desk.bindYes', 'Bind') }))) return;
       const r = await deps.api.bind({ character: deps.character(), author: deps.author(), region: deps.region() });
       if (!r?.ok) { say(deps.refusal(r?.error)); return; }
       deps.becomeBook({ id: r.data.id, title: r.data.title, author: r.data.author });

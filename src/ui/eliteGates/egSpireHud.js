@@ -283,7 +283,7 @@ export const EG_CLASSIC_TEXT_CSS = rgbCss(DEFAULT_TEXT_COLOR);
 export const EG_CLASSIC_SHADOW_CSS = rgbCss(DEFAULT_SHADOW_COLOR);
 export const EG_SPIRE_CSS = `
 .eg-spire { position: fixed; inset: 0; pointer-events: none; z-index: 30; --s: var(--hud-scale, 1); --eg-danger: #ff5a3a; }
-.eg-spire.enhanced { ${PIXEL_FONT_CSS} color: #efe8d6; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
+.eg-spire.enhanced { ${PIXEL_FONT_CSS} color: var(--ui-text); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .eg-spire.classic { font: 600 15px 'Cormorant', Georgia, serif; color: ${EG_CLASSIC_TEXT_CSS}; text-shadow: 1px 1px 0 ${EG_CLASSIC_SHADOW_CSS}; }
 .eg-col { position: absolute; top: 18px; left: calc(50% + min(260px, 30vw) * var(--s) + 14px); transform: scale(var(--s)); transform-origin: top left;
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 300px; }
@@ -329,7 +329,7 @@ export const EG_SPIRE_CSS = `
 .eg-sigrow .eg-sig-stone b { font-size: 14px; }
 .eg-first { color: #b9d0ff; font-style: italic; }
 .eg-fold { pointer-events: auto; font: inherit; color: inherit; padding: 2px 8px; cursor: pointer; }
-.eg-spire.classic .eg-fold { background: rgba(12,14,18,0.78); border: 1px solid #5a5446; }
+.eg-spire.classic .eg-fold { background: rgba(12,14,18,0.78); border: 1px solid var(--ui-edge-lo); }
 .eg-spire.enhanced .eg-fold { border-width: 2px; border-style: solid; }   /* EG-PLUS: the kit's button */
 .eg-fold:empty { display: none; }
 .eg-lord { position: absolute; left: 50%; top: calc(18px + 28px * var(--s) + 12px); transform: translateX(-50%) scale(var(--s)); transform-origin: top center; width: 460px; max-width: 88vw; display: none; }
@@ -348,7 +348,7 @@ export const EG_SPIRE_CSS = `
 .eg-door-arrow { display: block; font-size: 22px; line-height: 22px; }
 .eg-touch { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 10px; }
 .eg-touch:empty { display: none; }
-.eg-touch button { pointer-events: auto; min-width: 88px; min-height: 44px; font: inherit; color: inherit; border: 2px solid #5a5446; }
+.eg-touch button { pointer-events: auto; min-width: 88px; min-height: 44px; font: inherit; color: inherit; border: 2px solid var(--ui-edge-lo); }
 .eg-spire.classic .eg-touch button { background: rgba(12,14,18,0.82); }   /* EG-PLUS: on Enhanced Plus the kit's button paints it */
 .eg-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .eg-spire.upright .eg-col { left: 50%; top: calc(10px + 28px * var(--s) + 8px); transform: translateX(-50%) scale(var(--s)); transform-origin: top center; align-items: center; max-width: 92vw; }

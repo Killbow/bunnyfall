@@ -60,8 +60,8 @@ for (const [W, H, label] of [[1280, 720, 'desktop'], [1024, 640, 'narrow'], [420
   await p.goto('http://probe.local/', { waitUntil: 'load' });
   const measured = await p.evaluate(async (cases) => {
     const en = await import('/src/ui/enhancedNotice.js');
-    const sk = await import('/src/ui/uiSkin.js');
-    sk.setUiSkin('enhanced');
+    const sk = await import('/src/ui/theme/themeManager.js');
+    sk.setTheme('enhanced');
     en.destroyEnhancedNotice();
     const out = [];
     for (const [name, frame] of cases) {

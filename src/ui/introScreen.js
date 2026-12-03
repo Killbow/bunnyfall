@@ -7,6 +7,7 @@ import { holdTitle } from './titleHeld.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { t } from './textManager.js';
+import { wearKit } from './kit/page.js';
 
 export const CITY_WAIT_MS = 20000;
 export const TITLE_HELD_TIME = TITLE_READY_TIME + 1;
@@ -46,15 +47,15 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
 .intro-label[data-kind=sea]{font-size:clamp(9px,.9vw,13px);letter-spacing:.24em;color:#b4cad2;opacity:.8}
 .intro-label[data-kind=capital]{font-size:clamp(9px,.95vw,13px);letter-spacing:.18em;color:#ffd98a}
 .intro-label[data-kind=capital] span:before{content:'◆';display:block;font-size:9px;margin-bottom:3px;color:#ffcf6a}
-.intro-gate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#14222dcc,#030609 75%);padding:28px;cursor:pointer}
-#intro button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit}
-.intro-begin{min-height:48px;min-width:168px;padding:13px 26px;background:#08101888;border:1px solid #8c7851;font-size:13px!important;letter-spacing:.18em;text-transform:uppercase}
-.intro-begin:hover{background:#ad8b3a20;border-color:#dec78c}
-#intro button:focus-visible{outline:2px solid #e9d397;outline-offset:6px}
-.intro-begin:disabled{opacity:.5;cursor:wait}
+.intro-gate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;text-align:center;background:radial-gradient(ellipse at 50% 42%,var(--ui-surface-raised),var(--ui-rail) 75%),var(--ui-rail);color:var(--ui-text);padding:28px;cursor:pointer}
+#intro button{cursor:pointer;touch-action:manipulation}
+/* The gate's two buttons are kit buttons, so the theme the player wears paints the first thing they see. */
+.intro-begin{min-height:48px;min-width:168px;padding:13px 26px}
+#intro button:focus-visible{outline:2px solid var(--ui-focus);outline-offset:6px}
+.intro-begin:disabled{cursor:wait}
 .intro-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.intro-skip{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:3;min-height:44px;padding:10px 16px;background:#04060899;border:1px solid #b1a17a42;font-size:11px!important;letter-spacing:.15em;text-transform:uppercase}
-.intro-footer{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:20px;right:20px;text-align:center;font-size:11px;line-height:1.5;letter-spacing:.18em;text-transform:uppercase;color:#898a82;pointer-events:none}
+.intro-skip{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:3;min-height:44px;padding:10px 16px}
+.intro-footer{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:20px;right:20px;text-align:center;font-size:11px;line-height:1.5;letter-spacing:.18em;text-transform:uppercase;color:var(--ui-text-mute);pointer-events:none}
 @media(max-width:600px){.intro-narration{bottom:18dvh;padding:10px 12px}.intro-narration p{font-size:12px;letter-spacing:.03em}.intro-label[data-kind=sea]{display:none}.intro-credit img{max-width:80vw;max-height:24dvh}.intro-credit[data-credit=nexus] img{max-width:72vw}.intro-credit p{font-size:11px;letter-spacing:.18em}.intro-title{width:68.6vw}.intro-letterbox{border-width:4dvh 0}.intro-footer{font-size:11px}}
 @media(max-height:450px){.intro-title{width:min(62vw,820px)}.intro-footer{bottom:6px}.intro-gate{gap:12px}}
 /* TITLE-DOOR: the landed title steps under the menu (#enhanced-menu stands at 12) and rises a little to make room for
@@ -93,6 +94,7 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
   host.setAttribute('aria-label', t('menu.intro.aria', 'Bunnyfall introduction'));
   const style = make(doc, 'style'); style.textContent = STYLE; host.append(style);
   injectEnhancedFonts(doc);
+  wearKit(doc);
   const film = make(doc, 'div', 'intro-film');
   const canvas = make(doc, 'canvas', 'intro-landscape'); canvas.setAttribute('aria-hidden', 'true');
   const cloud = make(doc, 'div', 'intro-cloud');
@@ -123,10 +125,10 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
   film.append(narration, title, light);
   let narrationKey = null;
   const gate = make(doc, 'div', 'intro-gate');
-  const begin = make(doc, 'button', 'intro-begin', t('menu.intro.begin', 'Begin')); begin.type = 'button'; begin.disabled = true;
+  const begin = make(doc, 'button', 'intro-begin ui-btn ui-btn--primary', t('menu.intro.begin', 'Begin')); begin.type = 'button'; begin.disabled = true;
   const status = make(doc, 'p', 'intro-status', t('menu.intro.preparing', 'Preparing…')); status.setAttribute('role', 'status');
   gate.append(begin, status);
-  const skip = make(doc, 'button', 'intro-skip', t('menu.intro.skip', 'Skip intro')); skip.type = 'button';
+  const skip = make(doc, 'button', 'intro-skip ui-btn', t('menu.intro.skip', 'Skip intro')); skip.type = 'button';
   const footer = make(doc, 'div', 'intro-footer');
   host.append(film, gate, skip, footer); doc.body.append(host);
   const decoded = Promise.all(images).catch(() => {});

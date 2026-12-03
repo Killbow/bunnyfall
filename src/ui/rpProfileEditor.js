@@ -20,20 +20,20 @@ const HINTS = Object.freeze({
 export const RP_EDITOR_CSS = `
 ${PIXELIFY_FIVE_FACE}
 .dfrp-ed { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; pointer-events: none;
-  ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfrp-ed[data-state="open"] { display: flex; }
 .dfrp-ed-card { pointer-events: auto; width: min(620px, calc(100vw - 28px)); max-height: calc(100vh - 28px); overflow-y: auto; box-sizing: border-box;
-  background: rgba(14, 16, 19, .96); border: 1px solid var(--iron, #2b323b); border-radius: 6px; padding: 12px 14px;
+  background: rgba(14, 16, 19, .96); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; padding: 12px 14px;
   display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
 .dfrp-ed-card:focus { outline: none; }
 .dfrp-ed-title { text-align: center; font-size: 18px; }
-.dfrp-ed-sub { text-align: center; font-size: 12px; color: var(--dim, #9a9486); }
+.dfrp-ed-sub { text-align: center; font-size: 12px; color: var(--dim, var(--ui-text-dim)); }
 .dfrp-ed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dfrp-ed-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.dfrp-ed-label { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--dim, #9a9486); letter-spacing: .06em; text-transform: uppercase; }
+.dfrp-ed-label { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--dim, var(--ui-text-dim)); letter-spacing: .06em; text-transform: uppercase; }
 .dfrp-ed-count { font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
 .dfrp-ed-hint { font-size: 11px; color: #8a857a; font-style: italic; }
-.dfrp-ed-part { font-size: 12px; color: var(--brass, #c08a3e); letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--iron, #2b323b); padding-bottom: 3px; margin-top: 4px; }
+.dfrp-ed-part { font-size: 12px; color: var(--brass, var(--ui-accent)); letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--iron, var(--ui-line)); padding-bottom: 3px; margin-top: 4px; }
 .dfrp-ed-rel { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid rgba(233, 228, 217, .06); }
 .dfrp-ed-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; position: sticky; bottom: -12px; padding: 8px 0 2px; background: rgba(14, 16, 19, .96); }
 .dfrp-ed-actions .dfrp-btn { min-width: 120px; min-height: 40px; font-size: 14px; }

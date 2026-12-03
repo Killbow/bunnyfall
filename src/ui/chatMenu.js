@@ -11,19 +11,19 @@ export const CHAT_MENU_CSS = `
   min-width: 172px; max-width: 250px; max-height: min(420px, 70vh); overflow-y: auto; padding: 4px; box-sizing: border-box;
   background: rgba(17, 19, 24, .98); border: 1px solid rgba(233, 228, 217, .14); border-radius: 7px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .55); scrollbar-width: thin; scrollbar-color: rgba(233, 228, 217, .25) transparent; }
-.dfchat-pmenu-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px 5px; font-size: calc(11px * var(--dfchat-scale, 1)); color: var(--brass, #c08a3e);
+.dfchat-pmenu-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px 5px; font-size: calc(11px * var(--dfchat-scale, 1)); color: var(--brass, var(--ui-accent));
   letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dfchat-pmenu-sep { height: 1px; margin: 3px 4px; background: rgba(233, 228, 217, .1); flex: none; }
 .dfchat-mi { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; background: none; border: 0;
-  border-radius: 4px; color: var(--bone, #e9e4d9); font: inherit; font-size: 12px; line-height: 1.25; text-align: left;
+  border-radius: 4px; color: var(--bone, var(--ui-text)); font: inherit; font-size: 12px; line-height: 1.25; text-align: left;
   padding: 5px 8px; cursor: pointer; flex: none; text-indent: 0; }
 .dfchat-mi:hover, .dfchat-mi:focus-visible { background: rgba(233, 228, 217, .09); outline: none; }
 .dfchat-mi[disabled] { cursor: default; opacity: .5; }
 .dfchat-mi[disabled]:hover { background: none; }
 .dfchat-mi-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-.dfchat-mi-why { font-size: 10px; font-style: italic; color: var(--dim, #9a9486); }
-.dfchat-mi-more { margin-left: auto; color: var(--dim, #9a9486); flex: none; }
-.dfchat-mi.back { color: var(--dim, #9a9486); }
+.dfchat-mi-why { font-size: 10px; font-style: italic; color: var(--dim, var(--ui-text-dim)); }
+.dfchat-mi-more { margin-left: auto; color: var(--dim, var(--ui-text-dim)); flex: none; }
+.dfchat-mi.back { color: var(--dim, var(--ui-text-dim)); }
 .dfchat-mi.group { color: #d8b77a; }
 .dfchat.touch .dfchat-mi { min-height: 40px; font-size: 13px; }
 `;
