@@ -277,3 +277,14 @@ test('pacing: three miners take 3-5 minutes, one alone under 15', () => {
     assert.ok(one < 900, `${id}: one miner ${one.toFixed(0)} s`);
   }
 });
+
+// BUNNYFALL (2026-12-03, cavern boss): her receipts pay for the parts each miner landed on (Task 5's `p`).
+test('she keeps, per miner, which parts they landed a blow on', () => {
+  const den = denOf(IDS[0]);
+  let w = until(awake(den, [{ by: 'a', x: den.c[0], z: den.c[2] }]), 'stuck', den, [{ by: 'a', x: den.c[0], z: den.c[2] }]);
+  assert.deepEqual(newWidow(den).pm, {});
+  for (const [by, part] of [['a', 0], ['a', 0], ['b', 1], ['a', 2]]) w = widowMine(w, { nowMs: w.a + 1, part: /** @type {number} */ (part), pts: 5, by: String(by), present: [] }).w;
+  assert.deepEqual(w.pm, { a: 0b101, b: 0b10 });
+  // a refused blow records nothing
+  assert.deepEqual(widowMine(w, { nowMs: w.a + 1, part: 4, pts: 5, by: 'c', present: [] }).w.pm, { a: 0b101, b: 0b10 });
+});

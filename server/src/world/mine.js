@@ -4,7 +4,7 @@
 // told to its sender alone. The room's alarm ticks the mine once a minute while it is held (mineTick), so a sealed mine
 // reopens as a new one with nobody in it, and a week-old mine turns over at its next word.
 import { tokenGate } from '../../../src/net/wire.js';
-import { validMineIn, mineRoomOf, MINE_HZ, MINE_CAVERN_PLAN } from '../../../src/net/mine/mineWire.js';
+import { validMineIn, mineRoomOf, MINE_HZ, MINE_CAVERN_PLAN, mineWireState } from '../../../src/net/mine/mineWire.js';
 import { createMineState, stepMine } from '../../../src/net/mine/mineBrain.js';
 import { mintMineReceipt } from '../../../src/net/mine/mineReceipt.js';
 import { mineLayout } from '../../../src/net/mine/mineLayout.js';
@@ -16,6 +16,8 @@ import { ROCK_SWING_MS } from '../../../src/net/mine/mineRocks.js';
 export const MINE_KEY = 'mine';
 /** How often the alarm ticks a held mine (ms). */
 export const MINE_TICK_MS = 60_000;
+// a tick this much early still counts as the minute's (an alarm rings a little early or late)
+const MINE_TICK_SLACK_MS = 2_000;
 
 const mineGate = (/** @type {any} */ bucket, /** @type {number} */ nowMs) => tokenGate(bucket, nowMs, MINE_HZ, MINE_HZ + 4);
 
@@ -29,8 +31,12 @@ export class MinePart {
     return this._mn;
   }
   async _mnSave(st) { this._mn = st; await this.state.storage.put(MINE_KEY, st); }
+  /** The relay's clock (a test sets its own). */
+  _mnNow() { return Date.now(); }
+  /** The state as it rides the wire: Vaskarra's receipts left out, the relay's clock put in (mineWireState). */
+  _mnOut(st) { return mineWireState(st, this._mnNow()); }
   _mnFan(st, ev) {
-    const out = JSON.stringify({ t: 'mn', k: 'st', st, ...(ev?.length ? { ev } : {}) });
+    const out = JSON.stringify({ t: 'mn', k: 'st', st: this._mnOut(st), ...(ev?.length ? { ev } : {}) });
     this._fanFrames([out], (b) => !!b.id);
   }
   /** The clock first: a seal run out (or a week gone) turns the mine over before any word is judged. */
@@ -46,7 +52,7 @@ export class MinePart {
     if (at == null || at > now + MINE_TICK_MS) await this.state.storage.setAlarm(now + MINE_TICK_MS);
   }
   async _mnFrameIn(ws, a, m) {
-    const now = Date.now(), nowS = Math.floor(now / 1000);
+    const now = this._mnNow(), nowS = Math.floor(now / 1000);
     const w = validMineIn(m);
     if (!w || !a.id || !mineRoomOf(a.key)) { this._junk(ws); return; }
     if (!this._spend(ws, now, mineGate, 'mnBucket', 'mnDrops', 'too many mine words')) return;
@@ -60,12 +66,20 @@ export class MinePart {
       const meter = this._meterOf(ws), att = this._attach(ws), stale = mineIsCavern(st.reset) && att.mnCv !== MINE_CAVERN_PLAN;
       if (w.k === 'hi') {
         if (att.mnCv !== w.cv) this._setAttach(ws, { ...att, mnCv: w.cv });
-        this._send(ws, JSON.stringify({ t: 'mn', k: 'st', st }));
+        this._send(ws, JSON.stringify({ t: 'mn', k: 'st', st: this._mnOut(st) }));
         if (mineIsCavern(st.reset) && w.cv !== MINE_CAVERN_PLAN) this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'update' }));
+        else await this._mnWidowHello?.(ws, a, st);   // BUNNYFALL (2026-12-03, cavern boss): her receipt, while it stands
         await this._mnArm(now);
         return;
       }
       if (stale) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'update' })); return; }
+      // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words (server/src/world/mineWidow.js)
+      if (w.k === 'den' || w.k === 'bp') {
+        if (st.sealedUntil > 0) { if (w.k === 'bp') this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'sealed' })); return; }
+        await this._mnWidowWord(ws, a, w, st, now);
+        await this._mnArm(now);
+        return;
+      }
       // BUNNYFALL (2026-12-03, deep caverns): a melee swing at a rock wall, one per ROCK_SWING_MS from each socket
       if (w.k === 'smash') {
         if (now - (meter.smashMs ?? -Infinity) < ROCK_SWING_MS) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'slow' })); return; }
@@ -94,19 +108,25 @@ export class MinePart {
     } catch (e) { console.warn('[mine] word failed', e?.message ?? e); }
   }
   /** The alarm's turn: a held mine ticked - its noise forgetting, and with anyone in it a stray on the minute's roll -
-   *  and the alarm kept while anyone stands in it or it is sealed. */
+   *  and the alarm kept while anyone stands in it or it is sealed. BUNNYFALL (2026-12-03, cavern boss): Vaskarra's
+   *  phase ends ring the alarm every few seconds, so the tick runs at most once a minute (its strays are the minute's),
+   *  and steps her too (server/src/world/mineWidow.js), keeping her `seen` fresh. */
   async _mnTick() {
     if (this._mn === undefined) this._mn = (await this.state.storage.get(MINE_KEY)) ?? null;
     const st = this._mn;
     if (!st) return;
+    const at = this._mnNow();
+    if (st.ticked != null && at - st.ticked * 1000 < MINE_TICK_MS - MINE_TICK_SLACK_MS && !(st.sealedUntil > 0 && at >= st.sealedUntil * 1000)) { await this._mnArm(at); return; }
     // who stands in it: anyone (a stray's chance), and the accounts (a drill whose setter has left stops)
     const here = [];
     for (const [, b] of this._all()) if (b.id && b.sub) here.push(String(b.sub));
     let anyone = here.length > 0;
     if (!anyone) for (const [, b] of this._all()) if (b.id) { anyone = true; break; }
-    const now = Date.now(), r = stepMine(st, { op: 'tick', present: anyone, here, roll: Math.random(), pick: Math.random() }, Math.floor(now / 1000));
+    const now = at, t = stepMine(st, { op: 'tick', present: anyone, here, roll: Math.random(), pick: Math.random() }, Math.floor(now / 1000));
+    const b = typeof this._mnWidowBeat === 'function' ? this._mnWidowBeat(t.state, now, anyone) : { state: t.state, events: [] };
+    const r = { state: b.state, events: [...t.events, ...b.events] };
     await this._mnSave(r.state);
     if (r.events.length) this._mnFan(r.state, r.events);
-    if (anyone || r.state.sealedUntil > 0) await this._mnArm(now);
+    if (anyone || r.state.sealedUntil > 0 || (r.state.boss && r.state.boss.ph !== 'sleep' && r.state.boss.ph !== 'dead')) await this._mnArm(now);
   }
 }

@@ -13,7 +13,8 @@ export class AlarmPart {
     if (isCellDirectory(this)) return cellPlanAlarm(this);
     // BUNNYFALL (2026-12-01, engine fall): the site tally and the fall's brain beat first; while the fall beats fast the
     // rest runs at most every EF_REST_MS (world/engineFall.js _efAlarm).
-    return this._efAlarm(() => this._alarmMain());
+    // BUNNYFALL (2026-12-03, cavern boss): a mine's Vaskarra steps at her phase ends (world/mineWidow.js _mnWidowAlarm).
+    return this._efAlarm(() => this._mnWidowAlarm(() => this._alarmMain()));
   }
   async _alarmMain() {
     await this._busSilentSweep(Date.now());

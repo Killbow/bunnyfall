@@ -761,8 +761,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // rock walls and reached halls (MINE_CAVERN_RELAY_MIN, src/net/mine/mineWire.js). world286: a cavern's hall kit (hall
 // kinds, holes and wall slots at their floors' heights), which the relay builds the same plan from. world287: that plan
 // from engine-independent maths, with walkable ramps, and a cavern's words worked only from a page that builds it
-// (MINE_CAVERN_PLAN in its hello).
-export const RELAY_VERSION = 'world287';
+// (MINE_CAVERN_PLAN in its hello). world288: the relay runs Vaskarra, the cavern boss, in a cavern's den (`den` and `bp`
+// words, `boss` in the state, `b1.` receipts; MINE_WIDOW_RELAY_MIN, server/src/world/mineWidow.js).
+export const RELAY_VERSION = 'world288';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

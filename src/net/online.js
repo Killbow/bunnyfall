@@ -863,6 +863,7 @@ export class OnlineSession {
     this.onSdHall = null;         // SD6b: (word, room) => void - the realm's word of its Orrery (the stones, the fray, the dial, the Concord), from my own realm alone
     this.mnOk = false;            // BUNNYFALL (2026-11-25, caverns): the relay keeps mines (relaySupportsMine) - an older one closes the socket on `mn`
     this.cavernOk = false;        // BUNNYFALL (2026-12-03, deep caverns): the relay keeps caverns' rocks and ropes (relaySupportsCaverns)
+    this.widowOk = false;         // BUNNYFALL (2026-12-03, cavern boss): the relay runs Vaskarra (relaySupportsWidow)
     this.drillOk = false;         // BUNNYFALL (2026-11-26, caverns): and drills (relaySupportsDrill)
     this.onMine = null;           // BUNNYFALL (2026-11-25, caverns): (word, room) => void - the mine I stand in's word (validMineOut)
     this.ktOk = false;            // KETCH: the relay that welcomed this socket keeps a crew's ship (relaySupportsKetch) - an older one CLOSES the socket on `kt`
@@ -2165,6 +2166,7 @@ export class OnlineSession {
     const w = validMineIn({ t: 'mn', ...fields, k });
     if (!w || !this.mnOk || !mineRoomOf(this.room) || this.status !== 'open' || !this._ws || !this._welcomed.has(this._ws)) return false;
     if ((w.k === 'smash' || w.k === 'reach') && !this.cavernOk) return false;   // BUNNYFALL (2026-12-03, deep caverns): an older relay refuses them
+    if ((w.k === 'den' || w.k === 'bp') && !this.widowOk) return false;   // BUNNYFALL (2026-12-03, cavern boss): likewise
     try { this._ws.send(JSON.stringify({ t: 'mn', ...w })); } catch { return false; }
     this.stats.sent++;
     return true;

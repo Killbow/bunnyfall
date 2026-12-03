@@ -6,7 +6,7 @@ import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { createMineState, stepMine } from '../src/net/mine/mineBrain.js';
 import { ROCK_DAMAGE, rockDamage, ROCK_STAB_COST, ROCK_NOISE, ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
-import { validMineIn, validMineOut, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns, MINE_CAVERN_PLAN } from '../src/net/mine/mineWire.js';
+import { validMineIn, validMineOut, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns, MINE_CAVERN_PLAN, mineWireState } from '../src/net/mine/mineWire.js';
 
 const NOW = 1_800_000_000;
 const cavern = () => { for (let id = 101; ; id += 7) { const L = mineLayout(id, MINE_CAVERN_FROM); if (L.rocks.length >= 2 && L.halls.length >= 2) return L; } };
@@ -98,14 +98,14 @@ test('the wire takes the new words and refuses out-of-range ones', () => {
   assert.deepEqual(validMineIn({ t: 'mn', k: 'smash', r: 31, m: 9, s: 99 }), { k: 'smash', r: 31, m: 9 });
   assert.deepEqual(validMineIn({ t: 'mn', k: 'reach', h: 29 }), { k: 'reach', h: 29 });
   for (const bad of [{ t: 'mn', k: 'smash', r: 32, m: 0 }, { t: 'mn', k: 'smash', r: 0, m: 10 }, { t: 'mn', k: 'smash', r: 0 }, { t: 'mn', k: 'reach', h: 30 }, { t: 'mn', k: 'reach', h: 1.5 }, { t: 'mn', k: 'reach' }]) assert.equal(validMineIn(bad), null);
-  const st = createMineState(L, NOW);
-  assert.ok(validMineOut({ t: 'mn', k: 'st', st }));
-  assert.ok(validMineOut({ t: 'mn', k: 'st', st: stepMine(st, { op: 'reach', h: 0 }, NOW).state, ev: ['hall:0'] }));
+  const st = createMineState(L, NOW), wire = (/** @type {any} */ s) => mineWireState(s, NOW * 1000);   // as the relay sends it
+  assert.ok(validMineOut({ t: 'mn', k: 'st', st: wire(st) }));
+  assert.ok(validMineOut({ t: 'mn', k: 'st', st: wire(stepMine(st, { op: 'reach', h: 0 }, NOW).state), ev: ['hall:0'] }));
   const dome = createMineState(mineLayout(4242, 3), NOW), bare = { ...dome };
   delete bare.rocks; delete bare.reached;
   assert.ok(validMineOut({ t: 'mn', k: 'st', st: dome }));
   assert.ok(validMineOut({ t: 'mn', k: 'st', st: bare }));
-  for (const bad of [{ rocks: Array(33).fill(1) }, { rocks: [1001] }, { rocks: [-1] }, { rocks: 'x' }, { reached: [30] }, { reached: Array(31).fill(0) }, { reached: [0.5] }]) assert.equal(validMineOut({ t: 'mn', k: 'st', st: { ...st, ...bad } }), null);
+  for (const bad of [{ rocks: Array(33).fill(1) }, { rocks: [1001] }, { rocks: [-1] }, { rocks: 'x' }, { reached: [30] }, { reached: Array(31).fill(0) }, { reached: [0.5] }]) assert.equal(validMineOut({ t: 'mn', k: 'st', st: { ...wire(st), ...bad } }), null);
   assert.ok(relaySupportsCaverns(`world${MINE_CAVERN_RELAY_MIN}`) && !relaySupportsCaverns(`world${MINE_CAVERN_RELAY_MIN - 1}`) && !relaySupportsCaverns(null));
 });
 

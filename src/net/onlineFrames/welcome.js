@@ -1,7 +1,7 @@
 // @ts-check
 // The welcome frame: the roster, the host, the relay clock, and what the relay supports.
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
-import { relaySupportsMine, relaySupportsDrill, relaySupportsCaverns } from '../mine/mineWire.js';
+import { relaySupportsMine, relaySupportsDrill, relaySupportsCaverns, relaySupportsWidow } from '../mine/mineWire.js';
 import { relaySupportsStaffEvents } from '../staffEvent/staffEventLaw.js';
 import { relaySupportsFoeInventory, isLayered, LAYERS_MAX, relaySupportsBan, relaySupportsCaravan, isCellRoom, relaySupportsDm, streamsFoes, relayVersionOf, relaySupportsCast, relaySupportsTrade, relaySupportsPark, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, relaySupportsRoll, relaySupportsEmote, relaySupportsCard, relaySupportsPage, relaySupportsBossRef, relaySupportsDuelRef, relaySupportsWed, relaySupportsRenown, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, validLiveEvent, isSocialRoom, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, relaySupportsGuild, relaySupportsRaid, isRegionRoom, validTravellerFrame, relaySupportsTravellers, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, relayFightsBattles, relayRunsRoyal, relaySupportsRite, relaySupportsStar, relaySupportsArena, relaySupportsWildRef, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, relaySupportsWildCollect, relaySupportsHome, relaySupportsSeaPvp, relaySupportsHoldem, relaySupportsIliac, relaySupportsGambit, relaySupportsSd, relaySupportsEg, relaySupportsEgLand, relaySupportsKetch, validOwOut, relaySupportsOverworld, relaySupportsOwGraves, relaySupportsSerpent, relaySupportsSerpentSite, relaySupportsEngine, relaySupportsRoyal } from '../wire.js';
 import { staffTeleportSupported } from '../staffTeleport.js';
@@ -96,7 +96,7 @@ export function welcomeFrame(m, room, now, primary) {
   if (primary) this.starOk = relaySupportsStar(relayV);   // STAR3: the cell keeps a fallen star - an older relay closes the socket on `star`
   else { const h = this._halo.get(room); if (h) h.starOk = relaySupportsStar(relayV); }
   if (primary) this.egOk = relaySupportsEg(relayV);   // EG-PLAY: a relay that opens Elite Breaches - an older one closes the socket on `eg`
-  if (primary) { this.mnOk = relaySupportsMine(relayV); this.drillOk = relaySupportsDrill(relayV); this.cavernOk = relaySupportsCaverns(relayV); }   // BUNNYFALL (2026-11-25, caverns); the drill (2026-11-26); deep caverns' rocks and ropes (2026-12-03)
+  if (primary) { this.mnOk = relaySupportsMine(relayV); this.drillOk = relaySupportsDrill(relayV); this.cavernOk = relaySupportsCaverns(relayV); this.widowOk = relaySupportsWidow(relayV); }   // BUNNYFALL (2026-11-25, caverns); the drill (2026-11-26); deep caverns' rocks and ropes (2026-12-03); Vaskarra (2026-12-03)
   if (primary) this.ktOk = relaySupportsKetch(relayV);   // KETCH: a relay that keeps a crew's ship - an older one closes the socket on `kt`
   if (primary) this.egLandOk = relaySupportsEgLand(relayV);   // FIELD BUGS 2026-10-20f LANDED-WORD: a relay that says what my blows on a breach's bodies land
   if (primary) this.sdOk = relaySupportsSd(relayV);   // SD3: the cell hears a Hollow found - an older relay closes the socket on `sd`

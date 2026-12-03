@@ -47,7 +47,8 @@ function rollAt(/** @type {any} */ st, /** @type {number} */ ms) {
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-const name = (/** @type {any} */ v) => (typeof v === 'string' && v.length > 0 && v.length <= BY_MAX ? v : null);
+// a name keys her records (`pm`, `rc`): never one an object would take for its prototype
+const name = (/** @type {any} */ v) => (typeof v === 'string' && v.length > 0 && v.length <= BY_MAX && v !== '__proto__' ? v : null);
 /** @returns {Array<{ by: string, x: number, z: number }>} */
 const spots = (/** @type {any} */ list) => (Array.isArray(list) ? list : []).slice(0, MINE_WIDOW_PRESENT_MAX)
   .filter((p) => name(p?.by) && Number.isFinite(p.x) && Number.isFinite(p.z)).map((p) => ({ by: p.by, x: p.x, z: p.z }));

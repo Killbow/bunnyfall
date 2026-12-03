@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validMineIn, validMineOut, mineRoomOf, MINE_WIRE_SALT, MINE_WIRE_WOODS, MINE_WIRE_MAX, MINE_RELAY_MIN, relaySupportsMine, MINE_DRILL_RELAY_MIN, relaySupportsDrill, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns } from '../src/net/mine/mineWire.js';
+import { validMineIn, validMineOut, mineRoomOf, MINE_WIRE_SALT, MINE_WIRE_WOODS, MINE_WIRE_MAX, MINE_RELAY_MIN, relaySupportsMine, MINE_DRILL_RELAY_MIN, relaySupportsDrill, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns, MINE_WIDOW_RELAY_MIN, relaySupportsWidow, mineWireState } from '../src/net/mine/mineWire.js';
 import { MINE_SALT, mineRoomKey, mineIdOf } from '../src/net/mine/mineSites.js';
 import { MINE_WOOD_STRENGTH, MINE_PROPS_MAX, createMineState, stepMine } from '../src/net/mine/mineBrain.js';
 import { MINE_SECTIONS, MINE_CHAMBERS, MINE_WALLS, mineLayout } from '../src/net/mine/mineLayout.js';
@@ -13,9 +13,10 @@ test('the wire pins the laws it does not import', () => {
   assert.ok(MINE_WIRE_MAX.s >= MINE_SECTIONS[1] && MINE_WIRE_MAX.c >= MINE_CHAMBERS[1] && MINE_WIRE_MAX.w >= MINE_WALLS[1]);
   assert.equal(MINE_WIRE_MAX.reset, MINE_RESET_MAX);
   assert.equal(MINE_WIRE_MAX.props, MINE_PROPS_MAX);
-  // the relay keeps mines from world278, drills from world279 and caverns (rocks, reached, the hall kit) from world287: today's is
-  // the caverns'
-  assert.equal(RELAY_VERSION, `world${MINE_CAVERN_RELAY_MIN}`);
+  // the relay keeps mines from world278, drills from world279, caverns (rocks, reached, the hall kit) from world287 and
+  // Vaskarra from world288: today's is hers
+  assert.equal(RELAY_VERSION, `world${MINE_WIDOW_RELAY_MIN}`);
+  assert.ok(MINE_WIDOW_RELAY_MIN >= MINE_CAVERN_RELAY_MIN && relaySupportsWidow(RELAY_VERSION) && !relaySupportsWidow('world287'));
   assert.ok(MINE_CAVERN_RELAY_MIN > MINE_DRILL_RELAY_MIN && relaySupportsCaverns(RELAY_VERSION) && !relaySupportsCaverns(`world${MINE_DRILL_RELAY_MIN}`));
   assert.ok(MINE_DRILL_RELAY_MIN > MINE_RELAY_MIN && relaySupportsDrill(RELAY_VERSION) && !relaySupportsDrill(`world${MINE_RELAY_MIN}`));
   assert.ok(relaySupportsMine(RELAY_VERSION) && !relaySupportsMine('world277') && !relaySupportsMine(null));
@@ -24,10 +25,38 @@ test('the wire pins the laws it does not import', () => {
 // BUNNYFALL (2026-12-03, cavern shapes): the hall kit changes what a cavern's plan holds (its holes, walls and halls), and
 // the relay builds the same plan, so a page with the kit meets only a relay with it. world287 (review I1/I2/I5): the plan
 // from engine-independent maths with walkable ramps, and the relay works only a page that builds it (MINE_CAVERN_PLAN).
-test('cavern shapes: caverns need world287', () => {
+// BUNNYFALL (2026-12-03, cavern boss): the den changed the plan (MINE_CAVERN_PLAN 2), which a world287 relay does not build:
+// a page meets caverns only at world288.
+test('cavern shapes: caverns need world288, whose relay builds the den as Vaskarra\'s arena', () => {
   assert.equal(relaySupportsCaverns('world286'), false);
-  assert.equal(relaySupportsCaverns('world287'), true);
-  assert.equal(RELAY_VERSION, 'world287');
+  assert.equal(relaySupportsCaverns('world287'), false);
+  assert.equal(relaySupportsCaverns('world288'), true);
+  assert.ok(relaySupportsCaverns(RELAY_VERSION));
+});
+
+// BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words - a player in the den says where (`den`), a finished mining
+// act on one of her parts says which and its score (`bp`) - and her fight in the state, from world288.
+test('cavern boss: the den and bp words, and their refusals', () => {
+  assert.equal(MINE_WIDOW_RELAY_MIN, 288);
+  assert.equal(relaySupportsWidow('world287'), false);
+  assert.equal(relaySupportsWidow('world288'), true);
+  assert.deepEqual(validMineIn({ t: 'mn', k: 'den', x: -12.5, z: 300 }), { k: 'den', x: -12.5, z: 300 });
+  for (const bad of [{ x: NaN, z: 0 }, { x: 0 }, { x: 100001, z: 0 }, { x: 0, z: '1' }]) assert.equal(validMineIn({ t: 'mn', k: 'den', ...bad }), null);
+  assert.deepEqual(validMineIn({ t: 'mn', k: 'bp', p: 4, n: 20 }), { k: 'bp', p: 4, n: 20 });
+  for (const bad of [{ p: 5, n: 7 }, { p: -1, n: 7 }, { p: 0, n: 0 }, { p: 0, n: 21 }, { p: 0.5, n: 7 }, { p: 0 }]) assert.equal(validMineIn({ t: 'mn', k: 'bp', ...bad }), null);
+});
+
+test('cavern boss: a state with her passes the wire; a broken one does not, and her receipts never ride it', () => {
+  const L = mineLayout(101, 1000);
+  const st = { ...createMineState(L, 1_800_000_000) };
+  const boss = /** @type {any} */ (mineWireState(st, 1_800_000_000_000)).boss;   // as the relay fans it
+  assert.equal(boss.rc, undefined);
+  assert.equal(boss.now, 1_800_000_000_000);
+  assert.ok(boss.ph === 'sleep');
+  assert.ok(validMineOut({ t: 'mn', k: 'st', st: { ...st, boss }, ev: ['w:charge', 'brood:4', 'part:4'] }));
+  for (const bad of [{ ph: 'nap' }, { hp: [1, 2, 3] }, { x: NaN }, { u: 'soon' }, { hit: Array(33).fill('a') }, { paid: [7] }, { now: null }, { rc: { a: 'b1.x.y' } }]) {
+    assert.equal(validMineOut({ t: 'mn', k: 'st', st: { ...st, boss: { ...boss, ...bad } } }), null, JSON.stringify(bad));
+  }
 });
 
 test('a mine room reads back its pixel, with or without its size tag; another room reads as none', () => {

@@ -30,8 +30,8 @@ const STEPS_MAX = 64;
  * @typedef {{ c: number[], r: number, doors: number[] }} WidowDen
  * @typedef {'sleep'|'wake'|'roam'|'windup'|'charge'|'stuck'|'free'|'spit'|'dead'} WidowPhase
  * @typedef {{ ph: WidowPhase, a: number, u: number, x: number, z: number, yaw: number, fx: number, fz: number,
- *   tx: number, tz: number, tg: string|null, hp: number[], hit: string[], brood: number, np: number, seen: number,
- *   paid: string[], rc: Record<string, string>, now?: number }} WidowState
+ *   tx: number, tz: number, tg: string|null, hp: number[], hit: string[], pm: Record<string, number>, brood: number,
+ *   np: number, seen: number, paid: string[], rc: Record<string, string>, now?: number }} WidowState
  * @typedef {{ by: string, x: number, z: number }} WidowPresent
  */
 
@@ -53,10 +53,10 @@ export function widowDen(layout) {
 /** @param {WidowDen} den @returns {WidowState} */
 export function newWidow(den) {
   const x = den.c[0], z = den.c[2];
-  return { ph: 'sleep', a: 0, u: 0, x, z, yaw: 0, fx: x, fz: z, tx: x, tz: z, tg: null, hp: WIDOW_PARTS.map((p) => p.hp), hit: [], brood: 0, np: 0, seen: 0, paid: [], rc: {} };
+  return { ph: 'sleep', a: 0, u: 0, x, z, yaw: 0, fx: x, fz: z, tx: x, tz: z, tg: null, hp: WIDOW_PARTS.map((p) => p.hp), hit: [], pm: {}, brood: 0, np: 0, seen: 0, paid: [], rc: {} };
 }
 
-const copy = (/** @type {WidowState} */ w) => ({ ...w, hp: w.hp.slice(), hit: w.hit.slice(), paid: w.paid.slice(), rc: { ...w.rc } });
+const copy = (/** @type {WidowState} */ w) => ({ ...w, hp: w.hp.slice(), hit: w.hit.slice(), pm: { ...w.pm }, paid: w.paid.slice(), rc: { ...w.rc } });
 const clamp01 = (/** @type {number} */ t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const angDiff = (/** @type {number} */ a, /** @type {number} */ b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d < 0 ? -d : d; };
 const yawTo = (/** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ was) => (dx === 0 && dz === 0 ? was : mAtan2(dx, dz));
@@ -190,6 +190,7 @@ export function widowMine(w0, { nowMs, part, pts, by, present }) {
   const w = copy(w0), events = /** @type {string[]} */ ([]);
   w.hp[part] = Math.max(0, w.hp[part] - Math.max(1, Math.min(WIDOW.hitMax, pts | 0)));
   if (!w.hit.includes(by)) w.hit.push(by);
+  w.pm[by] = (w.pm[by] ?? 0) | (1 << part);   // the parts each miner landed on: their receipt's `p`
   if (w.hp[part] <= 0) events.push(`part:${part}`);
   if (part === CORE && w.hp[part] <= 0) {
     w.paid = [...new Set([...w.hit, ...present])];
