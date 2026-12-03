@@ -23,7 +23,9 @@ invariants:
   - "Only outdoors and never in a desolate place: indoors and in dungeons every count drops to 0 and nothing draws."
   - "Season picks the drift (spring blossom, summer motes, autumn leaves, winter none); fireflies need warm nights, butterflies fine days; rain stops all three."
   - "Sun shafts lean along the sun of the clock, tilted south by sunTiltNow (worldClock.js), so they agree with the shadows of the outdoor daylight lane."
+  - "A shaft shows by how squarely the camera looks into the light through it (shaftFacing, SHAFT_SEE): full looking toward the sun, nothing with the sun behind."
 traps:
+  - "Every sun disc must ride the tilted arc: Dynamic Skies' sunLightDirection reads sunTiltNow too, or the disc and the light part ways (up to 70 degrees in winter)."
   - "?atmoSeason= pins the season of the air only; the ground and trees keep the calendar season."
   - "A frame or draw that throws stills the air for the session (broken) and logs [atmo] once, so a bug never takes the frame down."
 dfu: []

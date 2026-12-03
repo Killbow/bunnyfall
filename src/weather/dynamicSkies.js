@@ -2,7 +2,7 @@
 // Quirks of the original stay. The shader half is src/render/dynamicSkiesRenderer.js.
 
 import { LUNAR_PHASES, lunarPhase, dayOfYear, MONTHS_PER_YEAR, DAYS_PER_MONTH } from '../world/gameDate.js';
-import { SUN_RIG_COLOR, SUN_RIG_INTENSITY, evaluateCurve, DAWN_HOUR, DUSK_HOUR, MINUTES_PER_HOUR } from '../world/worldClock.js';
+import { SUN_RIG_COLOR, SUN_RIG_INTENSITY, evaluateCurve, DAWN_HOUR, DUSK_HOUR, MINUTES_PER_HOUR, sunTiltNow } from '../world/worldClock.js';
 
 export const DYNAMIC_SKIES_MOD = Object.freeze({
   title: 'Dynamic Skies',
@@ -503,8 +503,10 @@ export function sunLightDirection(minuteOfDay) {
   const dawn = DAWN_HOUR * MINUTES_PER_HOUR;
   const dayRange = DUSK_HOUR * MINUTES_PER_HOUR - dawn;
   const m = Math.floor(((minuteOfDay % 1440) + 1440) % 1440);
-  const t = (m - dawn) / dayRange;
-  return [Math.cos(Math.PI * t), Math.sin(Math.PI * t), 0];
+  const t = (m - dawn) / dayRange, up = Math.sin(Math.PI * t), tilt = sunTiltNow();
+  // LIGHT1: the disc rides the same arc, tilted south by the season, as the light, the shadows and the sun shafts
+  // (worldClock sunDirection); untilted it stood up to 70 degrees off the light in winter
+  return [Math.cos(Math.PI * t), up * Math.cos(tilt), up * Math.sin(tilt)];
 }
 
 export function sunCurveTime(minuteOfDay) {

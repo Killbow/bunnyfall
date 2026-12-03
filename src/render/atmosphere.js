@@ -105,6 +105,14 @@ function paintAtlas() {
   return c;
 }
 
+/** How much of a sun shaft the eye sees: the cosine between the eye's line to the shaft's middle and the sun, eased in
+ *  from side-on (SHAFT_SEE[0]) to looking into the light (SHAFT_SEE[1]). */
+export const SHAFT_SEE = Object.freeze([0.05, 0.7]);
+export function shaftFacing(s, sun, eye) {
+  const sl = Math.hypot(sun[0], sun[1], sun[2]) || 1, ux = sun[0] / sl, uy = sun[1] / sl, uz = sun[2] / sl, h = s.len * 0.5;
+  const dx = s.x + ux * h - eye[0], dy = s.y + uy * h - eye[1], dz = s.z + uz * h - eye[2], dl = Math.hypot(dx, dy, dz) || 1;
+  return smooth(SHAFT_SEE[0], SHAFT_SEE[1], (dx * ux + dy * uy + dz * uz) / dl);
+}
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash(i) + (hash(i + 1) - hash(i)) * u) * 2 - 1; };
@@ -294,14 +302,17 @@ export class Atmosphere {
     let n = 0;
     const warmK = Math.min(1, dusk * 1.2 + (1 - Math.min(1, f.sun[1] * 2)) * 0.5);
     const sc = [1, 0.94 - 0.2 * warmK, 0.78 - 0.34 * warmK];
-    for (const s of this.shafts) n = P(n, s.x, s.y, s.z, s.len, sc[0], sc[1], sc[2], 0.8 * s.a, 0, TILE.shaft, s.w, 0);
+    // A shaft is light scattered toward the eye, so it shows looking toward the sun and fades as the eye turns away
+    // (shaftFacing); facing away it read as a glowing post standing on the ground.
+    const v = view, cam = [-(v[0] * v[12] + v[1] * v[13] + v[2] * v[14]), -(v[4] * v[12] + v[5] * v[13] + v[6] * v[14]), -(v[8] * v[12] + v[9] * v[13] + v[10] * v[14])];   // the camera (a third-person or raised one too), not the feet
+    for (const s of this.shafts) { s.see = shaftFacing(s, f.sun, cam); if (s.see > 0.01) n = P(n, s.x, s.y, s.z, s.len, sc[0], sc[1], sc[2], 0.8 * s.a * s.see, 0, TILE.shaft, s.w, 0); }
     if (f.fx.shafts) {
-      for (const s of this.shafts) for (let k = 0; k < MOTES_PER; k++) {
+      for (const s of this.shafts) for (let k = 0; k < MOTES_PER && s.see > 0.01; k++) {
         const h = hash(s.ph + k * 7.7), u = (h * 3 + t * 0.012 * (1 + k * 0.3)) % 1, lat = (hash(h * 51.3) - 0.5) * s.w * (1.1 - 0.5 * u);
         const ax = f.sun[0], ay = f.sun[1], az = f.sun[2], al = Math.hypot(ax, az) || 1;
         const px = s.x + ax * u * s.len + (-az / al) * lat + Math.sin(t * 0.6 + h * 30) * 0.2, py = s.y + ay * u * s.len + Math.cos(t * 0.5 + h * 20) * 0.15, pz = s.z + az * u * s.len + (ax / al) * lat;
         const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.3 + h * 40));
-        n = P(n, px, py, pz, 0.09, sc[0], sc[1], sc[2], 1.0 * s.a * tw * smooth(0, 0.2, u) * (1 - smooth(0.8, 1, u)), 0, TILE.mote, 0, 0);
+        n = P(n, px, py, pz, 0.09, sc[0], sc[1], sc[2], 1.0 * s.a * s.see * tw * smooth(0, 0.2, u) * (1 - smooth(0.8, 1, u)), 0, TILE.mote, 0, 0);
       }
     }
     for (let i = 0; i < this.live.fireflies; i++) {
