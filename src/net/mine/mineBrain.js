@@ -1,5 +1,7 @@
 // @ts-check
 import { mineLayout } from './mineLayout.js';
+import { mineNextReset } from './mineResets.js';
+import { contentOn } from '../../mods/contentOff.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
 /** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }> }} MineState */
@@ -62,7 +64,7 @@ function warningsOf(/** @type {number} */ level, /** @type {number} */ to) {
   return { events, at };
 }
 
-const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => createMineState(mineLayout(st.mine, st.reset + 1), nowS);
+const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => createMineState(mineLayout(st.mine, mineNextReset(st.reset, contentOn('deepCaverns'))), nowS);
 
 /**
  * @param {MineState} state

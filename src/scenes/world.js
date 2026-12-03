@@ -5106,7 +5106,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
     window.__mineHeard = (w) => modes?.mineHeard?.(w);
-    window.__mine = (px, py) => (px === undefined ? (mines?.frame(), mines?.stood() ?? []) : modes?.enterMine?.({ px, py, reset: 0, site: egSiteNow() }));
+    window.__mine = (px, py) => (px === undefined ? (mines?.frame(), mines?.stood() ?? []) : modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }));
     window.__cromwarkEnvironment = () => [...built.values()].filter((p) => p.wasteR).map((p) => ({ px: p.px, py: p.py, damage: p.cromwarkDamage, models: p.models.length, lights: p.lights.length, animals: p.animals?.length ?? 0,
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
     window.__cromwark = () => cromwark;

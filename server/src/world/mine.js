@@ -8,6 +8,8 @@ import { validMineIn, mineRoomOf, MINE_HZ } from '../../../src/net/mine/mineWire
 import { createMineState, stepMine } from '../../../src/net/mine/mineBrain.js';
 import { mintMineReceipt } from '../../../src/net/mine/mineReceipt.js';
 import { mineLayout } from '../../../src/net/mine/mineLayout.js';
+import { mineFirstReset } from '../../../src/net/mine/mineResets.js';
+import { contentOn } from '../../../src/mods/contentOff.js';
 
 /** The room storage key the mine is kept under. */
 export const MINE_KEY = 'mine';
@@ -22,7 +24,7 @@ export class MinePart {
     const room = mineRoomOf(key);
     if (!room) return null;
     if (this._mn === undefined) this._mn = (await this.state.storage.get(MINE_KEY)) ?? null;
-    if (!this._mn || this._mn.mine !== room.id) this._mn = createMineState(mineLayout(room.id, 0), nowS);
+    if (!this._mn || this._mn.mine !== room.id) this._mn = createMineState(mineLayout(room.id, mineFirstReset(contentOn('deepCaverns'))), nowS);
     return this._mn;
   }
   async _mnSave(st) { this._mn = st; await this.state.storage.put(MINE_KEY, st); }
