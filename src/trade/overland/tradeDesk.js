@@ -4,7 +4,7 @@
 // entity.wagonItems. Unlike the sea exchange it does not call markCounterBought: land goods never leave the wagon
 // except to this desk (the cargo lock in itemTransfer.js), so there is no counter resale to cap.
 import { addGoldPieces, goldPiecesOf, canHoldAmount, totalWeight, addItem } from '../../items/inventory.js';
-import { landGoodById, landGoodOfTemplate, mintLandGood, packFrom, unpackFrom } from './landGoods.js';
+import { TIER_LEVEL, landGoodById, landGoodOfTemplate, mintLandGood, packFrom, unpackFrom } from './landGoods.js';
 import { chainLinked, chainPath } from './regionGraph.js';
 import { goodsMadeIn, buyPrice, stockToday, demandOf, salePrice, tradeXpFor, tierOpen } from './tradeMarket.js';
 
@@ -69,7 +69,10 @@ export function quoteSale(ctx, item) {
 /**
  * Sells min(n, stack) crates from this exact wagon stack; n omitted sells the whole stack.
  * @param {DeskCtx} ctx @param {any} item @param {number} [n]
- * @returns {{ ok: true, sold: number, gold: number, linked: boolean, parts: object } | { ok: false, reason: 'notCity'|'reach'|'missing' }}
+ * BUNNYFALL (2026-12-03, the owner: "its really hard to notice how much xp you get", "I want the level up message"): the
+ * answer says the trade xp the sale earned, the trading level it reached (`levelUp`, null when none; a sale that jumps
+ * several levels names only the last), and the tier of goods that level opened (`unlocked`, null when none).
+ * @returns {{ ok: true, sold: number, gold: number, linked: boolean, parts: object, xp: number, levelUp: number|null, unlocked: number|null } | { ok: false, reason: 'notCity'|'reach'|'missing' }}
  */
 export function sellGoods(ctx, item, n) {
   const { entity, book, town } = ctx;
@@ -85,6 +88,17 @@ export function sellGoods(ctx, item, n) {
   if (sold >= have) wagon.splice(wagon.indexOf(item), 1);
   else item.stackCount = have - sold;
   addGoldPieces(entity, total);
-  book.addXp(tradeXpFor({ total, linked: p.linked, tier: p.good.tier }));
-  return { ok: true, sold, gold: total, linked: p.linked, parts: p.price.parts };
+  const before = book.level();
+  const xp = tradeXpFor({ total, linked: p.linked, tier: p.good.tier });
+  book.addXp(xp);
+  const after = book.level();
+  const levelUp = after > before ? after : null;
+  return { ok: true, sold, gold: total, linked: p.linked, parts: p.price.parts, xp, levelUp, unlocked: levelUp === null ? null : tierOpenedBetween(before, after) };
+}
+
+/** The highest goods tier whose trading level lies in (before, after], else null. @param {number} before @param {number} after */
+export function tierOpenedBetween(before, after) {
+  let tier = null;
+  for (const [k, lv] of Object.entries(TIER_LEVEL)) if (lv > before && lv <= after) tier = Math.max(tier ?? 0, Number(k));
+  return tier;
 }
