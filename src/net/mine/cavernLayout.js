@@ -997,7 +997,7 @@ export function cavernLayout(mineId, reset) {
     const outside = t.pts.map((p, q) => q).filter((q) => !(from && insideEllipse(from, t.pts[q][0], t.pts[q][2], 1.05)) && !insideEllipse(to, t.pts[q][0], t.pts[q][2], 1.05));
     const firstIn = outside.length ? outside[0] : 1, lastIn = outside.length ? outside[outside.length - 1] : t.pts.length - 2;
     const q = Math.min(t.pts.length - 2, Math.max(1, Math.round((firstIn + lastIn) / 2)));
-    const a = t.pts[q - 1], b = t.pts[q + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = mHyp(...d) || 1;
+    const a = t.pts[q - 1], b = t.pts[q + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = mHyp(d[0], d[1], d[2]) || 1;
     rocks.push({ i: rocks.length, s, tunnel: ti, at: t.pts[q].slice(), dir: d.map((v) => v / l), r: t.r, hp: CAVERN_ROCK_HP[Math.min(s, CAVERN_ROCK_HP.length - 1)], side });
   };
   for (let i = 1; i < regionCount; i++) rockOn(tunnels.findIndex((t) => t.to === regionAreas[i][0].id), i, false);
