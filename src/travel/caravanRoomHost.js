@@ -147,6 +147,8 @@ export const caravanDescriptorAt = (at, toNative) => readCaravanRoom({ v: 2, kin
 
 export function createCaravanAccess(deps) {
   let entering = false;
+  // ROYAL RIDE: a guest's way out of a royal on the road or parked elsewhere (travel/royalRide.js door), set by its owner.
+  let rideDoor = /** @type {(() => (boolean | null)) | null} */ (null);
   async function go(at, visit) {
     const room = caravanDescriptorAt(at, deps.toNative);
     if (!room) return false;
@@ -171,8 +173,12 @@ export function createCaravanAccess(deps) {
     async visit(ticket, room) {
       if (entering || deps.mode() !== 'exterior' || deps.busy() || !ticket || typeof room !== 'string' || !room || typeof ticket.owner !== 'string' || !ticket.owner) return false;
       if (!deps.available()) { deps.say(wagonRoomText({ kind: ticket.kind }).unavailable); return false; }
-      return go(ticket, { privateRoom: room, cabinOwner: ticket.owner, look: ticket.look ?? null, k: ticket.k, at: Array.isArray(ticket.at) ? [...ticket.at] : null, cell: typeof ticket.cell === 'string' ? ticket.cell : null });
+      return go(ticket, { privateRoom: room, cabinOwner: ticket.owner, look: ticket.look ?? null, k: ticket.k, at: Array.isArray(ticket.at) ? [...ticket.at] : null, cell: typeof ticket.cell === 'string' ? ticket.cell : null, kind: typeof ticket.kind === 'string' ? ticket.kind : null });
     },
+    /** ROYAL RIDE: null for the door as always, else whether the ride took the guest's use of it. */
+    rideDoor: () => rideDoor?.() ?? null,
+    /** @param {(() => (boolean | null)) | null} fn */
+    setRideDoor(fn) { rideDoor = fn; },
     returnToWagon(saved) {
       const room = readCaravanRoom(saved);
       if (!room) return null;
