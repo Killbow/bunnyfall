@@ -21,6 +21,8 @@ ${Z_CSS}
 .ui-window[data-size="sm"] { width: min(420px, 100%); }
 .ui-window[data-size="md"] { width: min(640px, 100%); }
 .ui-window[data-size="lg"] { width: min(920px, 100%); }
+/* A question is read whole: a small window's title wraps instead of being cut. */
+.ui-window[data-size="sm"] .ui-title { white-space: normal; overflow: visible; font-size: var(--ui-fs-lg); }
 .ui-head { display: flex; align-items: center; gap: var(--ui-gap); padding: 8px var(--ui-pad); border-bottom: 2px solid transparent;
   flex: none; }
 .ui-title { flex: 1; min-width: 0; margin: 0; font-family: var(--ui-font-title); font-size: var(--ui-fs-xl); font-weight: 400;

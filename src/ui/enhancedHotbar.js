@@ -549,7 +549,8 @@ function paintPresetButton() {
   const title = `Hotbar set ${hotbarPreset() + 1} of ${HOTBAR_PRESETS}. Click${tag ? ` or press ${tag}` : ''} for the next set.`;
   if (setBtn.title !== title) { setBtn.title = title; setBtn.setAttribute('aria-label', title); }
 }
-const hotbarPresetKey = () => quickslotTag('HotbarPreset', { bindings: bindings() }) || '';
+// The key's name for a sentence: a tag bound only to the pad has a glyph and no words.
+const hotbarPresetKey = () => { const tag = quickslotTag('HotbarPreset', { bindings: bindings() }); return tag?.kind === 'key' ? tag.text : ''; };
 export function nextHotbarPreset() {
   if (!switchHotbarPreset()) return false;
   lastSig = null;

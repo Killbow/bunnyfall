@@ -5,8 +5,9 @@
 import { h, uiChip } from '../kit/kit.js';
 import { frameCss, FRAME_ROLES } from '../enhancedFrame.js';
 import { THEMES, themeList } from './themes.js';
-import { activeThemeId, activePalette, setTheme, themeOverride } from './themeManager.js';
+import { activeThemeId, playerPalette, setTheme, themeOverride } from './themeManager.js';
 import { t } from '../textManager.js';
+import { THEME_TEXT_FONT, TEXT_STACKS, textFontChoice, fontFaceCss } from '../textFont.js';
 
 export const THEME_PICKER_STYLE_ID = 'ui-theme-picker';
 
@@ -63,6 +64,8 @@ ${onControl}`;
  */
 export function themePreview(th, palette = null, doc = globalThis.document) {
   const host = h('div', { doc, class: 'theme-pv', 'aria-hidden': 'true', data: { uiPreview: th.id, uiPalette: th.palette === null && th.family === 'stone' ? palette : null } });
+  // A player who follows the theme's own face sees each preview in its theme's face, not in the worn theme's.
+  if (textFontChoice() === THEME_TEXT_FONT) host.style?.setProperty?.('--dfo-text-font', TEXT_STACKS[th.textFont] ?? 'initial');
   const root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
   const s = (cls, ...kids) => h('span', { doc, class: cls }, kids);
   const d = (cls, ...kids) => h('div', { doc, class: cls }, kids);
@@ -103,7 +106,8 @@ function mountStyle(doc) {
   if (!doc?.head || doc.getElementById(THEME_PICKER_STYLE_ID)) return;
   const st = doc.createElement('style');
   st.id = THEME_PICKER_STYLE_ID;
-  st.textContent = THEME_PICKER_CSS;
+  // The faces the previews letter in: a face loads only where a preview uses it.
+  st.textContent = THEME_PICKER_CSS + [...new Set(themeList().map((th) => th.textFont))].map(fontFaceCss).join('');
   doc.head.append(st);
 }
 
@@ -114,7 +118,7 @@ function mountStyle(doc) {
 export function themePicker({ onPick = null, doc = globalThis.document } = {}) {
   mountStyle(doc);
   const now = activeThemeId();
-  const palette = activePalette();
+  const palette = playerPalette();
   const grid = h('div', { doc, class: 'theme-grid', role: 'group', 'aria-label': t('menu.theme.group', 'Interface theme') });
   for (const th of themeList()) {
     const on = th.id === now;

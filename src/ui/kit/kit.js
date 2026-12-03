@@ -372,6 +372,7 @@ export function openMenu({ items = [], at = null, anchor = null, label = null, d
 
 // ── Toasts ───────────────────────────────────────────────────────────────────────────────────────────────────────
 // A passing notice. kind: ok, warn, danger or none. Say what happened, after it happened.
+export const TOAST_MAX = 4;
 export function toast(text, { kind = null, ms = 3600, title = null, doc = null } = {}) {
   const d = doc ?? globalThis.document;
   if (!d?.body) return () => {};
@@ -379,7 +380,10 @@ export function toast(text, { kind = null, ms = 3600, title = null, doc = null }
   let tray = d.querySelector('.ui-toasts');
   if (!tray) { tray = h('div', { doc: d, class: 'ui-toasts', 'aria-live': 'polite' }); d.body.append(tray); }
   const node = h('div', { doc: d, class: UI.toast, role: 'status', data: { kind } }, title ? h('strong', { doc: d }, title) : null, h('span', { doc: d }, text));
+  // The same words said again replace the last; no more than TOAST_MAX stand at once.
+  for (const old of [...tray.children]) if (old.textContent === node.textContent) old.remove();
   tray.append(node);
+  while (tray.childElementCount > TOAST_MAX) tray.firstElementChild.remove();
   play(node, 'slide-in');
   let gone = false;
   const drop = () => { if (gone) return; gone = true; play(node, 'fade-out', { keep: true }).then(() => { node.remove(); if (!tray.childElementCount) tray.remove(); }); };

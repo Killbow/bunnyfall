@@ -220,7 +220,10 @@ test('palettes belong to Enhanced Plus; the other themes wear their own', () => 
   assert.equal(mgr.activePalette(''), 'slate');
   fresh({ [THEME_PREF]: 'classic', plusTheme: 'night', _rev: 3 });
   assert.equal(mgr.activePalette(''), 'stone');
+  // The picker shows Enhanced Plus in the player's own palette, not in the one the worn theme fixes.
+  assert.equal(mgr.playerPalette(), 'night');
   fresh({ [THEME_PREF]: 'grimoire', plusTheme: 'night', _rev: 3 });
   assert.equal(mgr.activePalette(''), 'slate');
+  assert.equal(mgr.playerPalette(), 'night');
   assert.ok(Object.keys(PALETTES).length >= 6);
 });

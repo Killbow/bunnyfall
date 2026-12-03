@@ -26,11 +26,13 @@ export const activeTheme = (search) => THEMES[activeThemeId(search)];
 export const themeFamily = (search) => activeTheme(search).family;
 
 export const cleanPalette = (id) => (Object.hasOwn(PALETTES, id) ? id : null);
+// The palette the player picked for a theme that can be recoloured, whatever theme is worn now.
+export const playerPalette = () => cleanPalette(getPref(PALETTE_PREF)) ?? DEFAULT_PALETTE;
 // A theme with a fixed palette wears it; one without wears the player's.
 export function activePalette(search) {
   const th = activeTheme(search);
   if (th.family !== 'stone') return DEFAULT_PALETTE;
-  return th.palette ?? cleanPalette(getPref(PALETTE_PREF)) ?? DEFAULT_PALETTE;
+  return th.palette ?? playerPalette();
 }
 
 // The Grimoire's choices: a theme that fixes one answers for it, otherwise the player's pref does.
