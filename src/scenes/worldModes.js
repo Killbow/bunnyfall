@@ -9453,7 +9453,7 @@ export function createWorldModes(host) {
     // normal * radius*3. DFU compares transform.position - the
     // CONTROLLER standing at floor + height * 0.65 (the same
     // FixStanding constant P6 dug out for ClimbLadder), not the feet.
-    if (interiorCabin) return exitInteriorNow();
+    if (interiorCabin) return (isCaravanRoom(interiorCabin) ? host.caravanRoom?.rideDoor?.() : null) ?? exitInteriorNow();   // ROYAL RIDE: a guest's door after a ride (travel/royalRide.js)
     const arrival = exteriorArrival(
       [player.pos[0], player.pos[1] + 1.8 * 0.65, player.pos[2]],
       exitReturn.siblings.map((e) => e.door));

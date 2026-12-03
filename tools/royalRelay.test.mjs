@@ -301,8 +301,9 @@ test('the relay turns a stranger away from a private or moving Royal Caravan', a
   await w.park(parked(3, 2));
   assert.equal(await w.hello(STRANGER), null, 'parked, open to anyone');
   await w.unpark();
-  assert.equal(await w.hello(STRANGER), 'the caravan has moved on', 'the record gone');
-  assert.equal(await w.hello(STRANGER, { staff: true }), null, 'staff');
+  assert.equal(await w.hello('strngr002'), 'the caravan has moved on', 'the record gone');
+  assert.equal(await w.hello(STRANGER), null, 'ROYAL RIDE: a guest let in before is let back in while it is on the road');
+  assert.equal(await w.hello('strngr002', { staff: true }), null, 'staff');
   // The mark lasts PARK_TTL_MS.
   await w.room.state.storage.put(ROYAL_SEEN_KEY, { at: Date.now() - PARK_TTL_MS - 1 });
   assert.equal(await w.hello(STRANGER), null, 'a mark past its time is forgotten');
@@ -480,4 +481,120 @@ test('a refused visitor is told why and steps outside, once', () => {
   const src = readFileSync(new URL('../src/net/onlineSessionWorld.js', import.meta.url), 'utf8');
   assert.match(src, /why === 'refused' \? CARAVAN_VISIT_TEXT\.turnedAway\(owner\)/);
   for (const line of [CARAVAN_VISIT_TEXT.turnedAway('Owner'), CARAVAN_VISIT_TEXT.gone, CARAVAN_VISIT_TEXT.closed('Owner')]) assert.match(line, / You step outside\.$/, line);
+});
+
+// ---- ROYAL RIDE (2026-12-03): guests ride inside, the relay says where the royal stands ----------------------------
+
+const { royalWhere, ROYAL_GUESTS_KEY, ROYAL_GUESTS_MAX } = await import('../server/src/world/royalRoomGate.js');
+const { cwFrame } = await import('../server/src/message/frames/cw.js');
+const { parseClient, RELAY_VERSION: RV, relaySupportsCaravanWhere, CARAVAN_WHERE_RELAY_MIN } = await import('../src/net/wire.js');
+const { createRoyalRide, rideWhere, ridePark, RIDE_ASK_MS, RIDE_JUMP_MS, RIDE_TEXT } = await import('../src/travel/royalRide.js');
+
+test('the relay says where a royal stands: parked, on the road, or not known', async () => {
+  const w = await caravanWorld();
+  const now = Date.now();
+  await w.park(parked(3, 2));
+  assert.deepEqual(await royalWhere(w.room, w.key, now, true), { w: W(2) }, 'parked');
+  await w.park(parked(3, 2, 1));
+  assert.deepEqual(await royalWhere(w.room, w.key, now, true), { w: null }, 'trailing: on the road');
+  await w.unpark();
+  assert.deepEqual(await royalWhere(w.room, w.key, now, true), { w: null }, 'no record: on the road');
+  await w.park(parked(2));
+  assert.deepEqual(await royalWhere(w.room, w.key, now, true), { w: null }, 'a Caravan is never answered');
+  assert.deepEqual(await royalWhere(w.room, w.key, now, false), { u: 1 }, 'switch off');
+  assert.deepEqual(await royalWhere(w.room, CELL, now, true), { u: 1 }, 'not a caravan room');
+  const fetchOf = w.room.env.ROOMS.get;
+  w.room.env.ROOMS.get = () => ({ fetch: async () => new Response('no', { status: 500 }) });
+  const warn = console.warn; console.warn = () => {};
+  try { assert.deepEqual(await royalWhere(w.room, w.key, now, true), { u: 1 }, 'a failed read is not known'); } finally { console.warn = warn; w.room.env.ROOMS.get = fetchOf; }
+});
+
+test('the cw frame: asked in a caravan room on a slow gate, junk elsewhere', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3, 2));
+  const room = w.room;
+  room._meters = new Map();
+  Object.assign(room, { _spend(ws, now, gate, k) { const m = this._meters.get(ws) ?? {}; const g = gate(m[k], now); m[k] = g.bucket; this._meters.set(ws, m); return g.pass; } });
+  const ws = {};
+  await cwFrame.call(room, ws, { key: w.key });
+  assert.deepEqual(JSON.parse(room.sent.at(-1)[1]), { t: 'cw', w: W(2) });
+  for (let i = 0; i < 5; i++) await cwFrame.call(room, ws, { key: w.key });
+  assert.ok(room.sent.length < 6, `paced: ${room.sent.length} answers to 6 asks`);
+  await cwFrame.call(room, {}, { key: CELL });
+  assert.equal(room.junked, 1, 'outside a caravan room');
+  assert.deepEqual(parseClient(JSON.stringify({ t: 'cw' }), { hasHello: true }), { t: 'cw' });
+  assert.ok(parseClient(JSON.stringify({ t: 'cw' }), { hasHello: false }).error);
+  assert.equal(RV, 'world285');
+  assert.equal(CARAVAN_WHERE_RELAY_MIN, 285);
+  assert.equal(relaySupportsCaravanWhere('world284'), false);
+  assert.equal(relaySupportsCaravanWhere('world285'), true);
+});
+
+test('the room remembers at most ROYAL_GUESTS_MAX guests, newest kept', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3, 2));
+  for (let i = 0; i < ROYAL_GUESTS_MAX + 4; i++) assert.equal(await w.hello(`guest${String(i).padStart(4, '0')}`), null);
+  const kept = await w.room.state.storage.get(ROYAL_GUESTS_KEY);
+  assert.equal(Object.keys(kept).length, ROYAL_GUESTS_MAX);
+  assert.ok(kept[`guest${String(ROYAL_GUESTS_MAX + 3).padStart(4, '0')}`], 'the newest is kept');
+});
+
+test('a royal carries its guests: the visit link never puts them out when it moves; a Caravan does', () => {
+  const room = 'caravan:0123456789abcdef01234567', k = '0123456789abcdef01234567';
+  for (const kind of ['royal', 'caravan']) {
+    const heard = [];
+    let session = null;
+    class Session { constructor() { session = this; this.room = null; } join(r) { this.room = r; } tick() {} leave() {} }
+    const link = createCaravanVisitLink({ onGone: (why) => { heard.push(why); return true; }, Session });
+    const v = { k, at: [X, 0, Z], privateRoom: room, cabinOwner: 'Owner', kind };
+    const main = { terminal: false, room, url: 'wss://x', id: 'me', inRoom: () => false };
+    link.tick(main, v);
+    session.onParks(CELL, []);
+    link.tick(main, v);
+    assert.deepEqual(heard, kind === 'royal' ? [] : ['gone'], kind);
+  }
+});
+
+test('the ride: where the royal stands, the lines, and the door', async () => {
+  const at = [X, 0, Z], room = 'caravan:0123456789abcdef01234567';
+  assert.equal(rideWhere(W(2), at), 'here');
+  assert.equal(rideWhere([2, X + 5000, 0, Z, 0, 0, 0, 1, 0, 0], at), 'parked');
+  assert.equal(rideWhere(null, at), 'road');
+  assert.equal(rideWhere(W(1), at), 'road', 'trailing');
+  const p = ridePark([2, X, 0, Z, 0, Math.SQRT1_2, 0, Math.SQRT1_2, 0, 0]);
+  assert.ok(Math.abs(p.HeadingX - 1) < 1e-9 && Math.abs(p.HeadingZ) < 1e-9, 'a quarter turn faces +x');
+  let clock = 1_000_000, asks = 0;
+  const said = [], went = [];
+  let exits = 0, visit = { k: '0123456789abcdef01234567', at, privateRoom: room, cabinOwner: 'Owner', kind: 'royal' };
+  const session = { askCaravanWhere: () => { asks++; return true; }, onCaravanWhere: null };
+  const ride = createRoyalRide({ session: () => session, visit: () => visit, say: (s) => said.push(s), now: () => clock,
+    go: async (door, name) => { went.push([door, name]); return false; }, exit: () => { exits++; } });
+  ride.tick();
+  assert.equal(asks, 1);
+  assert.equal(typeof session.onCaravanWhere, 'function', 'the ride hears the answers');
+  ride.tick(); assert.equal(asks, 1, 'paced');
+  clock += RIDE_ASK_MS; ride.tick(); assert.equal(asks, 2);
+  assert.equal(ride.door(), null, 'not known yet: the door as always');
+  session.onCaravanWhere(room, { w: W(2) });
+  assert.equal(ride.where(), 'here'); assert.equal(ride.door(), null, 'parked where I got in');
+  session.onCaravanWhere(room, { w: null });
+  assert.equal(ride.where(), 'road'); assert.deepEqual(said, [RIDE_TEXT.rolls()]);
+  assert.equal(ride.door(), false, 'on the road: warned');
+  assert.equal(said.at(-1), RIDE_TEXT.road());
+  assert.equal(ride.door(), null, 'used again soon: jump off');
+  clock += RIDE_JUMP_MS; assert.equal(ride.door(), false, 'warned again later');
+  session.onCaravanWhere('caravan:other', { w: W(2) });
+  assert.equal(ride.where(), 'road', 'another room is not heard');
+  session.onCaravanWhere(room, { u: true, w: null });
+  assert.equal(ride.where(), 'road', 'not known keeps what was known');
+  session.onCaravanWhere(room, { w: [2, X + 5000, 0, Z, 0, 0, 0, 1, 0, 0] });
+  assert.equal(ride.where(), 'parked'); assert.equal(said.at(-1), RIDE_TEXT.stops());
+  assert.equal(ride.door(), true, 'out at its new door');
+  assert.equal(went.length, 1); assert.equal(went[0][1], "Owner's Royal Caravan");
+  assert.ok(went[0][0].pixel && Number.isFinite(went[0][0].x));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(exits, 1, 'a refused arrival leaves by the room\'s own door');
+  visit = { ...visit, kind: 'caravan' };
+  ride.tick();
+  assert.equal(ride.door(), null, 'a Caravan visit is no ride');
 });
