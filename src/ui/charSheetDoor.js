@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { PIXEL_FAMILIES } from './pixelifyFive.js';
 import { eventActions } from './input.js';
 import { mountEnhancedChunk, paintChunkNotice } from './enhancedChunk.js';
@@ -17,12 +16,12 @@ import { noteFirstUse } from './tutorials.js';
 export { charSheetArtLoaded };
 
 export function warmLevelUpWindow() {
-  if (!isEnhanced() || typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') return null;
   return import('./enhancedLevelUp.js').catch(() => null);
 }
 
 export function charSheetDoorReady() {
-  return isEnhanced() || charSheetArtLoaded();
+  return true;
 }
 
 const fanfared = new WeakMap();
@@ -41,12 +40,12 @@ export function createCharSheetWindow(deps = {}) {
   if (deps.entity?.readyToLevelUp) {
     const virtue = !deps.entity?.oghmaLevelUp && usesVirtueLeveling(deps.entity);
     const rollout = () => levelUpScreenFor(deps.entity, virtue);
-    if (isEnhanced() && typeof document !== 'undefined') return enhancedLevelUpOverlay(rollout(), deps.entity);
+    if (typeof document !== 'undefined') return enhancedLevelUpOverlay(rollout(), deps.entity);
     if (virtue) return new VirtueLevelUpScreen(deps.entity);
-    if (isEnhanced()) return new LevelUpScreen(deps.entity);
+    return new LevelUpScreen(deps.entity);
   }
   const hooks = charSheetHooks(deps);
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     return enhancedSheetPageOverlay(hooks, deps.entity, deps.pause ?? null);
   }
   if (typeof document !== 'undefined') hooks.growth = (at) => openPauseFlow(() => {}, { ...(deps.pause?.() ?? {}), at, onResume: () => {}, relock: () => {} });

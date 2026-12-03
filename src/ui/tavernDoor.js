@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { TavernWindow, preloadTavernArt, tavernArtLoaded } from './tavernWindow.js';
@@ -7,12 +6,12 @@ import { noteFirstUse } from './tutorials.js';
 export { preloadTavernArt };
 
 export function tavernDoorReady() {
-  return isEnhanced() || tavernArtLoaded();
+  return true;
 }
 
 export function createTavernWindow(hooks = {}) {
   noteFirstUse('tavern');
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     return enhancedTavernOverlay(hooks);
   }
   return new TavernWindow(hooks);

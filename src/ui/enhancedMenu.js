@@ -46,7 +46,6 @@ import { legacySettings } from '../systems/legacy/settings.js';
 import { mintCharacterId } from '../characters/characterId.js';
 import { exportSavesZip, collectSlots, importSlots, entriesFromFiles, slotPathOf, TRANSFER_ZIP_NAME } from '../saves/saveTransfer.js';
 import { appStorage, tabStorage, rescanSaves } from '../platform/appStorage.js';
-import { uiSkin, SKIN_NAMES, isEnhanced } from './uiSkin.js';
 import { getPref, setPref, isOpen, setOpen, PREF_DEFAULTS } from './uiPrefs.js';
 import { EG_DANGER_PALETTES, EG_DANGER_PALETTE_KEYS } from './eliteGates/egAccess.js';
 import { TOUCH_BUTTON_SLOTS, touchButtonSlots, nextTouchButton, touchButtonChoices } from './touchButtons.js';
@@ -133,6 +132,7 @@ import { OVERHAUL_PANELS, currentOption } from '../mods/overhauls.js';
 import { setVeAddon } from '../mods/vanillaEnhanced.js';
 import { installVanillaEnhancedPack } from '../mods/vanillaEnhancedPack.js';
 import { PLUS_THEMES } from './enhancedFrame.js';
+import { activeTheme } from './theme/themeManager.js';
 import { plusTheme, setPlusTheme } from './enhancedPlusStyle.js';
 import { plusCursorOn, setPlusCursor } from './plusCursor.js';
 import { CHAT_LANGS } from '../net/wire.js';
@@ -2125,7 +2125,7 @@ function portRowsInterface({ pause = false } = {}) {
   out.push(mapScaleRow());
   out.push(prefRow('standingAll', t('menu.settings.standingAll', 'Every faction\'s standing'),
     'Show your reputation with every guild, temple, knightly order, kingdom, coven, vampire clan and Daedric Prince on the character sheet\'s Standing page, including ones you don\'t belong to.'));   // EVERY-STANDING
-  if (isEnhanced()) out.push(...hudLayoutRows());
+  out.push(...hudLayoutRows());
   {
     const blade = getPref('foeBarStyle') === 'blade';
     const row = el('div', 'row');
@@ -4203,7 +4203,6 @@ function pxDivider(word) {
 }
 
 function questWhere(message, cls, { wayOnly = false, skip = null } = {}) {
-  if (!isEnhanced()) return null;
   const said = targetWords(entryTarget(message, { canFindPlace: hooks.canFindPlace, currentLocationName: hooks.currentLocationName }));
   const door = typeof hooks.showQuestPlace === 'function' ? hooks.showQuestPlace : null;
   if (!said || (wayOnly && !(said.find && door)) || (skip && said.find?.locationName === skip.locationName && said.find?.regionName === skip.regionName)) return null;
@@ -4729,7 +4728,7 @@ export function mountEnhancedMenu(host, {
   cloudWhy = null;
   realmAsked = false; realmRows = null; realmBusy = false; realmLinesAsked = false; realmLineIds = null;
   realmWords = [takeRealmNotice(globalThis.sessionStorage)].filter(Boolean);
-  sections = mode === 'pause' ? SECTIONS_PAUSE : isEnhanced() ? SECTIONS_BOOT : SECTIONS_CLASSIC;
+  sections = mode === 'pause' ? SECTIONS_PAUSE : SECTIONS_BOOT;
   section = 'home';
   homeLevel = 'top';
   pauseTab = 'system';

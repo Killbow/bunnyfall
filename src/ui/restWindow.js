@@ -15,7 +15,6 @@ import { loadImg, nativeMetrics, drawImg, shadowText, NATIVE_W } from './nativeP
 import { drawMenuBackdrop } from './chargenArt.js';
 import { layoutMessageBox, drawMessageBox, messageBoxHit, messageBoxArtLoaded, MB_BUTTONS } from './messageBox.js';
 import { noticeFrame, noticeRelease } from './enhancedNotice.js';
-import { isEnhanced } from './uiSkin.js';
 import { dateFromClassicMinutes } from '../world/gameDate.js';
 import { REST_ACT_TEXT, ambushNight, actAtChannelEnd, channelBroken, channelHealTick, campNightStep } from '../systems/survival/restAct.js';
 
@@ -386,8 +385,7 @@ export class RestWindow {
   _drawNative(renderer, canvas, font) {
     if (!_art || (this.state !== 'selection' && this.state !== 'resting')) return false;
     const m = nativeMetrics(canvas);
-    if (isEnhanced()) drawMenuBackdrop(renderer, canvas, REST_VEIL);
-    else drawMenuBackdrop(renderer, canvas);
+    drawMenuBackdrop(renderer, canvas, REST_VEIL);
     const st = this.status();
     if (st.panel === 'main') {
       drawImg(renderer, _art.base, m, restPanelX(_art.base.w), REST_PANEL_Y);

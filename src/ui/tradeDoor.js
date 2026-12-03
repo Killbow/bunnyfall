@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { NativeTradeWindow, preloadTradeArt, tradeArtLoaded } from './nativeTrade.js';
@@ -10,14 +9,14 @@ import { windowCovered } from './windowStack.js';
 export { preloadTradeArt };
 
 export function tradeDoorReady() {
-  return isEnhanced() || tradeArtLoaded();
+  return true;
 }
 
 export function createTradeWindow(hooks = {}) {
   const sup = racialSuppressInventory(hooks.entity);
   if (sup) { messageBox(sup.text); return null; }
   noteFirstUse('shops');
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     return enhancedTradeOverlay(hooks);
   }
   return new NativeTradeWindow(hooks);

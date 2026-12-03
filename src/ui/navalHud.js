@@ -1,7 +1,6 @@
 // @ts-check
-import { FRAME_TONES, frameCss, scopeRules } from './enhancedFrame.js';
+import { FRAME_TONES, FRAME_HEX, frameCss, scopeRules } from './enhancedFrame.js';
 import { PIXEL_FONT_CSS, PIXELIFY_FIVE_FACE } from './pixelifyFive.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { stepGhost, chunkFrame } from './barLoss.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { READY_FLASH_S } from '../systems/naval/navalGunnery.js';
@@ -484,7 +483,7 @@ const addSheet = (doc, id, text) => {
 };
 export const navalKitCss = () => scopeRules(frameCss(), (sel) => sel.includes('dfnaval'));
 export function injectNavalKit(doc = globalThis.document) {
-  if (!doc?.createElement || isEnhancedPlus()) return false;
+  return false;
   return addSheet(doc, NAVAL_KIT_STYLE_ID, navalKitCss());
 }
 function injectSheets(doc) {
@@ -592,7 +591,7 @@ function flash(node, frames, ms, { pseudo, fill, then, settle } = {}) {
 }
 const READY_FLASH = [{ boxShadow: '0 0 0 1px #050608, 0 0 12px 2px rgba(243,207,134,0.95)', easing: 'steps(7, end)' }, { boxShadow: '0 0 0 1px #050608, 0 0 0 0 rgba(243,207,134,0)' }];
 const BAR_HIT = [{ boxShadow: '0 0 10px rgba(255,138,118,0.85)', easing: 'steps(3, end)' }, { boxShadow: 'none' }];
-const CARD_HIT = [{ borderColor: '#fff6e4', boxShadow: '0 0 10px rgba(255,138,118,0.85)', easing: 'steps(3, end)' }, { borderColor: T.stoneLit, boxShadow: 'none' }];
+const CARD_HIT = [{ borderColor: '#fff6e4', boxShadow: '0 0 10px rgba(255,138,118,0.85)', easing: 'steps(3, end)' }, { borderColor: FRAME_HEX.stoneLit, boxShadow: 'none' }];
 const CHUNK_L = [{ opacity: 1, transform: 'translate(0, 0)', easing: 'steps(8, end)' }, { offset: 0.25, opacity: 1, transform: 'translate(-1px, 3px)', easing: 'steps(8, end)' }, { opacity: 0, transform: 'translate(-4px, 22px)' }];
 const CHUNK_R = [{ opacity: 1, transform: 'translate(0, 0)', easing: 'steps(8, end)' }, { offset: 0.35, opacity: 1, transform: 'translate(2px, 5px)', easing: 'steps(8, end)' }, { opacity: 0, transform: 'translate(5px, 28px)' }];
 function barLoss(bar, id, pct, dt, key, ghost, chunks, hit, hitFrames) {

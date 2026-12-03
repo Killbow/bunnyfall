@@ -1,7 +1,6 @@
 // @ts-check
 import { kickFx, techniqueMotion } from '../combat/technique/techniqueFx.js';
 import { prefersReducedMotion } from '../combat/hitFlash.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 
 const f = Object.freeze;
 
@@ -24,7 +23,7 @@ export const landedBlow = (st) => ({ kind: st?.kind ?? null, clean: st?.last ===
  * @param {boolean} clean
  * @param {{ enhanced?: () => boolean, motion?: () => number, reduced?: () => boolean, kick?: typeof kickFx }} [o]
  */
-export function gatherBlowFeel(kind, clean, { enhanced = () => isEnhanced(), motion = techniqueMotion, reduced = () => prefersReducedMotion(), kick = kickFx } = {}) {
+export function gatherBlowFeel(kind, clean, { enhanced = () => true, motion = techniqueMotion, reduced = () => prefersReducedMotion(), kick = kickFx } = {}) {
   const row = GATHER_BLOW_FEEL[/** @type {keyof typeof GATHER_BLOW_FEEL} */ (kind)]?.[clean ? 'clean' : 'plain'];
   if (!row || !enhanced() || reduced()) return false;
   const m = motion();

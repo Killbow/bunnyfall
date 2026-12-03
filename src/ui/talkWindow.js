@@ -3,7 +3,6 @@ import { graphemesOf } from './graphemes.js';
 import { nativeMetrics } from './nativePanel.js';
 import { layoutMessageBox, drawMessageBox, messageBoxArtLoaded } from './messageBox.js';
 import { noticeDraw, noticeRelease } from './enhancedNotice.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { t } from './textManager.js';
 import { drawEnhancedChoice, closeEnhancedChoice } from './enhancedDialog.js';
 
@@ -87,7 +86,7 @@ export class ChoiceWindow {
       if (drawMessageBox(renderer, m, font, box)) return;
     }
 
-    if (this.options.length && isEnhancedPlus() && drawEnhancedChoice(this, this.lines, this.options)) return;
+    if (this.options.length && drawEnhancedChoice(this, this.lines, this.options)) return;
     const wrapped = this.lines.flatMap((l) => (l === '' ? [''] : wrapText(font.fnt, l, 280)));
     const optLines = this.options.filter((o) => o.label);
     const bodyCount = wrapped.length + 1;

@@ -24,7 +24,6 @@ import { gustClock, windDrive } from '../../weather/windDrive.js';
 import { holdNpcBodies } from '../../characters/npcBodies.js';
 import { horizonFog, horizonProj } from '../../travel/travelHorizon.js';
 import { iilSyncLane } from '../../render/improvedInteriorLighting.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { largeHudWorldAspect, worldViewportRect } from '../../ui/hudLarge.js';
 import { lookAt } from '../../world/mat4.js';
 import { meterFor } from '../../render/perfMeter.js';
@@ -206,12 +205,12 @@ export function createSkyFrame(shared) {
     const lightningShown = !enhancedFront || fx.shown === 'storm' ? shared.lightning : null;
     const strobe = lightningShown ? strobeNow : 1;
     // Under the mod the sun strobe is off so there is one lightning; LightningPlayer still ticks for audio.
-    const flash = params.has('flashtest') ? 2 : (isEnhanced() && !sky.dynamic ? strobe : 1);
+    const flash = params.has('flashtest') ? 2 : (!sky.dynamic ? strobe : 1);
     if (jump || weatherArrivalStamp() !== shared.seenArrival) { distantStorms.reset(); stormLights.reset(); }
     shared.seenArrival = weatherArrivalStamp();
     const struckFar = [];
     const frameDistantStorm = () => {
-    if (isEnhanced() && !weatherOverride && !sunbaby.on) {
+    if (!weatherOverride && !sunbaby.on) {
       const ds = distantStorms.tick({ systems: currentMapSystems(), at: fieldXZ(), minutes: playerTicker.classicMinutes, seconds: now / 1000, ground: mapGroundHere });
       const hostOf = (x, z) => { const n = nativeFromField(x, z); return state.localFromWorld(n[0], n[1]); };
       const bh = ds.bolt && hostOf(ds.bolt.x, ds.bolt.z);
@@ -225,7 +224,7 @@ export function createSkyFrame(shared) {
     const frameDreadStorm = () => {
     {
       const ds = dreadStorm.tick({ sharedMs: Date.now() + shared._sharedOffsetMs, eye: tvStand, weight: dreadW });
-      if (isEnhanced()) for (const s of ds.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
+      for (const s of ds.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
       for (const s of ds.sounds) audio.play3d(s.clip, thunderSourceAt(cam.pos, s.x, s.z), s.volume, { refDistance: THUNDER_SOURCE_M, maxDistance: THUNDER_SOURCE_M * 8, far: true });
     }
     };
@@ -236,14 +235,12 @@ export function createSkyFrame(shared) {
     {
       if (gateSky) { _gateStormC[0] = gateSky.x; _gateStormC[2] = gateSky.z; }
       const gs = gateStorm.tick({ sharedMs: Date.now() + shared._sharedOffsetMs, eye: tvStand, weight: gateSky?.weight ?? 0, centre: gateSky ? _gateStormC : null });
-      if (isEnhanced()) for (const s of gs.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
+      for (const s of gs.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
       for (const s of gs.sounds) audio.play3d(s.clip, thunderSourceAt(cam.pos, s.x, s.z), s.volume, { refDistance: THUNDER_SOURCE_M, maxDistance: THUNDER_SOURCE_M * 8, far: true });
     }
     };
     frameGateStorm();
-    shared.boltFrame = isEnhanced()
-      ? stormLights.frame({ seconds: now / 1000, eye: tvf ? cam.pos : mwv.eye, distant: struckFar, player: shared.lightning, shown: !!lightningShown, test: Number(params.get('bolttest')) || 0 })
-      : { bolts: [], flash: null };
+    shared.boltFrame = stormLights.frame({ seconds: now / 1000, eye: tvf ? cam.pos : mwv.eye, distant: struckFar, player: shared.lightning, shown: !!lightningShown, test: Number(params.get('bolttest')) || 0 });
     sky.setSunbaby(sunbabyW, sunbaby.on);
     sky.setSunbabyFace(sunbabyFace.evil, sunbabyFace.todd);
     sky.setDread(skyDreadW, dreadCloudGlow(shared.boltFrame.bolts));

@@ -107,7 +107,6 @@ import { installNavalSounds } from './navalSounds.js';
 import { inventoryDoorReady } from '../../ui/inventoryDoor.js';
 import { isBoatEffectBundle } from '../../world/deepWaterSwim.js';
 import { isCellRoom } from '../../net/wire.js';
-import { isEnhanced, isEnhancedPlus } from '../../ui/uiSkin.js';
 import { isPortTownType } from '../../travel/portPlaces.js';
 import { isShipmate } from '../../combat/friendlyFire.js';
 import { itemLongName } from '../../items/itemInfo.js';
@@ -1363,7 +1362,7 @@ export function createSeasWorld(shared) {
       scale: enhancedHudScale(),
       under: enhancedHelmBar(),
       vitals: enhancedHudBottom(), quick: enhancedHudQuick(),
-      compass: !isEnhanced() && shared.hudArt?.compassBox ? classicCompassBox() : null,
+      compass: null,
       touch: !!shared.touch,
       glassUp: shared.spyglass.up,
     });
@@ -1401,7 +1400,7 @@ export function createSeasWorld(shared) {
   }
 
   function csaDrawHelmPanel() {
-    if (!csaRuntime || !csaOn() || !isEnhancedPlus() || typeof document === 'undefined' || !walkMode) { if (enhancedHelmMounted()) hideEnhancedHelm(); csaHelmInput.held.clear(); return; }
+    if (!csaRuntime || !csaOn() || typeof document === 'undefined' || !walkMode) { if (enhancedHelmMounted()) hideEnhancedHelm(); csaHelmInput.held.clear(); return; }
     let helm = null;
     csaCall(() => { helm = csaRuntime.helmPanelState(); });
     const card = passengerCard(csaRuntime.state?.CurrentBoat, csaJourneyHelm, helm);

@@ -27,7 +27,6 @@ import { sdBrassGrade } from '../worldEvents/sdOmen.js';
 import { SunbabySkyRenderer } from '../render/sunbabySkyRenderer.js';
 import { VolumetricClouds, QUALITY as CLOUD_QUALITY } from '../render/volumetricClouds.js';
 import { cloudsStateUnderMod, dynamicMoonState, dynamicMoonlight } from '../render/dynamicSkiesBridge.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { createSeaNightSky } from '../render/seaNight.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { pageParam } from '../platform/pageQuery.js';
@@ -482,18 +481,18 @@ export function climbingDeps(entity, say = null) {
 export function parkourSwitchOn(search) {
   if (pageParam('parkour', search) === 'off') return false;
   const row = onlineForcedPref('enhancedClimbing', search) ?? getPref('enhancedClimbing');
-  return (isOnlinePage(search) || isEnhanced(search)) && !!row;
+  return !!row;
 }
 
 export function realForestsOn(search) {
   if (pageParam('forests', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('realForests', search) ?? getPref('realForests');
-  return !!row && (isOnlinePage(search) || isEnhanced(search));
+  return !!row;
 }
 export function jungleOn(search) {
   if (pageParam('jungle', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('banthaJungle', search) ?? getPref('banthaJungle');
-  return !!row && (isOnlinePage(search) || isEnhanced(search));
+  return !!row;
 }
 export function jungleHazeOn(search) {
   return pageParam('junglehaze', search) !== 'off';
@@ -501,19 +500,19 @@ export function jungleHazeOn(search) {
 export function landformsOn(search) {
   if (pageParam('landforms', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('landforms', search) ?? getPref('landforms');
-  return !!row && (isOnlinePage(search) || isEnhanced(search));
+  return !!row;
 }
 
 export function tamrielLandOn(search) {
   if (pageParam('tamrielland', search) === 'off') return false;
-  return !!getPref('tamrielLand') && (isOnlinePage(search) || isEnhanced(search));
+  return !!getPref('tamrielLand');
 }
 
 export function etherSeaOn(search) {
   return pageParam('ether', search) !== 'off';
 }
 export function etherCrossOutOn(search) {
-  return etherSeaOn(search) && (isOnlinePage(search) || isEnhanced(search));
+  return etherSeaOn(search);
 }
 
 export function tamrielTraceOn(search) {
@@ -523,13 +522,13 @@ export function tamrielTraceOn(search) {
 export function roadVergesOn(search) {
   if (pageParam('verges', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('roadVerges', search) ?? getPref('roadVerges');
-  return !!row && (isOnlinePage(search) || isEnhanced(search));
+  return !!row;
 }
 
 export function climateBlendOn(search) {
   if (pageParam('ecotone', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('climateBlend', search) ?? getPref('climateBlend');
-  return !!row && (isOnlinePage(search) || isEnhanced(search));
+  return !!row;
 }
 export const FOREST_HIDDEN_LOCATION_TYPES = Object.freeze(new Set([4, 7, 9, 10, 12, 13]));
 
@@ -810,11 +809,11 @@ export function raisePlayerSkills(entity, { say = () => {}, onLevelUp = null, ro
     if (path) {
       entity.pathPrompted = true;
       const open = pathChoices(entity);
-      if (open.length > 1) ask(pathsOpenRows(open, { growth: isEnhanced() }), null, null, { okOnly: true });
+      if (open.length > 1) ask(pathsOpenRows(open, { growth: true }), null, null, { okOnly: true });
       else {
         ask(pathChoiceRows(entity, path.id),
           () => { const r = choosePath(entity, path.id); say(r.text); if (r.ok) { computeEntityMods(entity); audio.playOneShot(SOUND.ArenaFanfareLevelUp, 1); } },
-          () => say(isEnhanced() ? pathDeclinedGrowthText() : pathDeclinedText()));
+          () => say(pathDeclinedGrowthText()));
       }
     } else {
       // R6.2b (M15): a former martial path holder is told once that the path is retired and what came back.

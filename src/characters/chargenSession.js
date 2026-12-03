@@ -6,7 +6,6 @@ import { ChargenFlow, handHeroGenderToGrammar } from '../ui/chargen.js';
 import { applyCharacter, createCharacter, assignStartingSpells, CLASS_CAREERS } from './chargen.js';
 import { levelUpSkillSum } from './advancement.js';
 import { overlayAction } from '../ui/input.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { assignStartingEquipment } from './startingGear.js';
 import { giveBinderAtChargen } from '../cards/iliacItems.js';
 import { NUMBER_BODY_PARTS } from '../items/armorMaterials.js';
@@ -164,7 +163,7 @@ export function createChargenWindow(flow, { onDone, onCancel, hudScale = 2 } = {
 }
 
 function chargenWizard(flow, { onDone, onCancel, hudScale = 2 } = {}) {
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     return enhancedChargenOverlay(flow, { onDone, onCancel, hudScale });
   }
   return classicChargenWindow(flow, { onDone, onCancel, hudScale });

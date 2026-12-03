@@ -2,7 +2,6 @@
 // Wind wisps: faint streaks along the wind in a box that follows the eye and wraps, so moving reveals other wisps
 // and never drags the ones in view. The count and alpha follow the wind's strength, with a floor.
 
-import { isEnhanced } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { buildProgram } from './glProgram.js';
 import { pageParam } from '../platform/pageQuery.js';
@@ -85,7 +84,7 @@ export function wispCount(strength01, look = WISP_LOOK) {
 }
 
 export function wispsOn(search = globalThis.location?.search ?? '') {
-  return isEnhanced() && !!getPref('windWisps') && pageParam('wisps', search) !== 'off';
+  return !!getPref('windWisps') && pageParam('wisps', search) !== 'off';
 }
 
 function mat4Multiply(out, a, b) {

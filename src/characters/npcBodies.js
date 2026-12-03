@@ -1,7 +1,6 @@
 // @ts-check
 import { PeerBodies, BODY_BUILD_GATE } from '../net/peerBodies.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { morrowindDataCount, morrowindDataGeneration } from '../scenes/dataSource.js';
 
 export const NPC_BODY_TIERS = Object.freeze({
@@ -223,7 +222,7 @@ export function holdNpcBodies(on, now = performance.now()) { _heldUntil = on ? n
 export const npcBodiesHeld = (now = performance.now()) => now < _heldUntil;
 
 export function npcBodiesOn() {
-  return isEnhanced() && morrowindDataCount() > 0 && getPref('mwNpcBodies') !== 'off';
+  return morrowindDataCount() > 0 && getPref('mwNpcBodies') !== 'off';
 }
 
 export function createHostNpcBodies({ renderer, collider = () => null, tiers = NPC_BODY_TIERS }) {

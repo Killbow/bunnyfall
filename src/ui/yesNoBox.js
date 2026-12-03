@@ -3,7 +3,6 @@ import { layoutMessageBox, drawMessageBox, messageBoxArtLoaded, messageBoxHit, M
 import { nativeMetrics } from './nativePanel.js';
 import { t } from './textManager.js';
 import { ChoiceWindow } from './talkWindow.js';
-import { isEnhanced } from './uiSkin.js';
 import { hotkeyHit } from './dialogShortcuts.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { audio } from '../audio/audio.js';
@@ -136,7 +135,7 @@ export class YesNoBoxWindow {
   draw(renderer, canvas, font, s = null) {
     if (this.done) return;
     this._carded = false;
-    if (isEnhanced() && typeof document !== 'undefined' && drawFace(this, this.rows)) { this._carded = true; return; }
+    if (typeof document !== 'undefined' && drawFace(this, this.rows)) { this._carded = true; return; }
     if (messageBoxArtLoaded() && font) {
       const m = nativeMetrics(canvas);
       const box = layoutMessageBox(font, fitBoxRows(font, this.rows), this.okOnly ? [MB_BUTTONS.OK] : [MB_BUTTONS.Yes, MB_BUTTONS.No]);

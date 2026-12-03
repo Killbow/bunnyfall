@@ -1,10 +1,9 @@
-import { isEnhanced } from './uiSkin.js';
 import { getPref } from './uiPrefs.js';
 import { pageParam } from '../platform/pageQuery.js';
 
 export const enhancedMapOn = () => !!getPref('heldMap');
 
-export const heldMapChosen = () => isEnhanced() && enhancedMapOn();
+export const heldMapChosen = () => enhancedMapOn();
 
 export const heldMapWorn = () => heldMapChosen() && typeof document !== 'undefined';
 

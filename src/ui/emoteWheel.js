@@ -1,6 +1,5 @@
 // @ts-check
 import { WHEEL_VERBS, TOUCH_FX } from '../net/touchLaw.js';
-import { isEnhanced } from './uiSkin.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { t } from './textManager.js';
 
@@ -88,7 +87,7 @@ export function createEmoteWheel({ onPick, canOpen = () => true, onOpen, onClose
       const sub = doc.createElement('small');
       sub.textContent = t('emote.choose', 'Choose a gesture');
       nameNode.append(sub);
-      root.dataset.skin = isEnhanced() ? 'enhanced' : 'classic';
+      root.dataset.skin = 'enhanced';
       const was = open;
       open = true;
       root.dataset.state = 'open';

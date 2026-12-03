@@ -1,7 +1,6 @@
 // @ts-check
 import { FRAME_TONES, frameCss, scopeRules } from '../enhancedFrame.js';
 import { injectEnhancedFonts } from '../enhancedStyle.js';
-import { isEnhancedPlus } from '../uiSkin.js';
 import { isTouchDevice } from '../touchDevice.js';
 import { PIXEL_FONT_CSS } from '../pixelifyFive.js';
 import { STAR_CARD_TEXT } from '../../systems/starfall/starWords.js';
@@ -86,7 +85,7 @@ function ensureStyle(doc) {
   };
   lay(STAR_TRACKER_STYLE_ID, STAR_TRACKER_CSS);
   if (doc.head) injectEnhancedFonts(doc);
-  if (!isEnhancedPlus()) lay(STAR_TRACKER_KIT_ID, scopeRules(frameCss(), isStarTrackerSelector));
+  
 }
 function build(doc) {
   ensureStyle(doc);

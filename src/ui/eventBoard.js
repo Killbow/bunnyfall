@@ -6,7 +6,6 @@ import { installEventBoardKey } from './eventBoardKey.js';
 import { t } from './textManager.js';
 import { FRAME_TONES, frameCss, scopeRules } from './enhancedFrame.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { PIXEL_FONT_CSS, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
@@ -96,7 +95,7 @@ function ensureStyle(doc) {
   };
   lay(EVENT_BOARD_STYLE_ID, EVENT_BOARD_CSS);
   if (doc.head) injectEnhancedFonts(doc);
-  if (!isEnhancedPlus()) lay(EVENT_BOARD_KIT_ID, scopeRules(frameCss(), isEventBoardSelector));
+  
 }
 const part = (doc, cls, text = '') => { const n = doc.createElement('div'); n.className = cls; if (text) n.textContent = text; return n; };
 const set = (n, v) => { const s = v ?? ''; if (n.textContent !== s) n.textContent = s; };

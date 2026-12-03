@@ -2,7 +2,6 @@
 import { t } from './textManager.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { frameCss } from './enhancedFrame.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { scopeRules } from './brokerWindow.js';
 import { facePose } from '../systems/legacy/facePose.js';
 
@@ -31,7 +30,7 @@ function injectSkin(doc = document) {
   if (doc.getElementById?.(SUCCESSION_STYLE_ID)) return;
   const st = doc.createElement('style');
   st.id = SUCCESSION_STYLE_ID;
-  st.textContent = isEnhancedPlus() ? SUCCESSION_CSS : kitCss();
+  st.textContent = SUCCESSION_CSS;
   (doc.head ?? doc.body).append(st);
 }
 

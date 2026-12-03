@@ -2,7 +2,6 @@
 // BUNNYFALL RP-ROLLS: the small card that asks a player to answer a /contest (rp/rolls/rpRolls.js). Not a window:
 // it sits above the chat, takes no keys and leaves play alone, and goes by itself when the ask runs out. One at a
 // time; a newer ask replaces it. Both skins.
-import { isEnhanced } from '../uiSkin.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 import { t } from '../textManager.js';
 
@@ -44,7 +43,7 @@ export function showContestPrompt({ text, ms, accept, decline }) {
     document.head.append(st);
   }
   const card = document.createElement('div');
-  card.className = `rpc-card ${isEnhanced() ? 'rpc-enh' : 'rpc-cls'}`;
+  card.className = `rpc-card ${'rpc-enh'}`;
   card.setAttribute('role', 'alertdialog');
   const p = document.createElement('p');
   p.textContent = text;

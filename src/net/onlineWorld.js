@@ -101,7 +101,6 @@ import { horseRigFor } from '../world/horseRig.js';
 import { houseLine } from './houseLaw.js';
 import { hudScale } from '../ui/hud.js';
 import { inTradeRange, TRADE_RANGE_M, tradeDistance } from './tradeSession.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isRiding, TRANSPORT_MODES } from '../travel/transport.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
 import { itemLongName } from '../items/itemInfo.js';
@@ -699,7 +698,7 @@ export function createOnlineWorld(shared) {
       shared.chatLog.push(tab.id, { text: went ? socialActText(act.k, who) : (hub?.status === 'open' ? TRY_AGAIN_TEXT : NOT_CONNECTED_TEXT), system: true });
     };
     shared.touchFx ??= createTouchFx({
-      doc: document, enhanced: () => isEnhanced(),
+      doc: document, enhanced: () => true,
       play: (verb, involvesMe) => {
         const warm = ['hug', 'embrace', 'cuddle', 'hold', 'nuzzle', 'comfort', 'kiss', 'handkiss'], brisk = ['highfive', 'handshake', 'fistbump', 'bump', 'pat', 'headpat', 'poke', 'tickle', 'clap'];
         const v = involvesMe ? 0.5 : 0.22;
@@ -1223,7 +1222,7 @@ export function createOnlineWorld(shared) {
     if (link.room !== travellerSent.room) { travellerSent.room = link.room; travellerSent.last = null; travellerSent.at = 0; travellerBook.clear(); }
     const outdoors = (shared.modes?.mode ?? 'exterior') === 'exterior' && walkMode && shared.playerSpawned && (playerEntity.health ?? 0) > 0;
     const wildHidden = outdoors && !myGuildTag() && shared.wildAtWire(campToWire(player.feetAt()), true);
-    const shown = outdoors && isEnhanced() && getPref('showToTravellers') !== false && channelOf(link.room) === chatRegionRoom(_questRegionIndex()) && !concealBits(playerEntity);
+    const shown = outdoors && getPref('showToTravellers') !== false && channelOf(link.room) === chatRegionRoom(_questRegionIndex()) && !concealBits(playerEntity);
     shared.honorFriendsVisible = shown && !wildHidden;
     const n = shared.honorFriendsVisible ? state.worldCoords(player.pos) : null;
     const ship = n ? csaBoatUnderMe() : null;
@@ -1960,7 +1959,7 @@ export function createOnlineWorld(shared) {
     shared._auraWearers.length = 0;
   }
   const sayNetStatus = (line) => {
-    if (isEnhanced() && typeof document !== 'undefined') { drawEnhancedStatusLine(line ?? ''); return; }
+    if (typeof document !== 'undefined') { drawEnhancedStatusLine(line ?? ''); return; }
     if (!line || !townTalk.font) return;
     const scale = hudScale(canvas.width, canvas.height);
     drawText(renderer, townTalk.font, line, Math.round(8 * scale), Math.round(8 * scale), scale, [1, 0.85, 0.6, 1]);

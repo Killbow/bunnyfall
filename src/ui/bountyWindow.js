@@ -4,7 +4,6 @@ import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { BOUNTY_CSS, rarityVarsCss } from './enhancedPlusStyle.js';
 import { frameCss } from './enhancedFrame.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { scopeRules } from './brokerWindow.js';
 import { bountyTimeText, BOUNTY_ACTIVE_MAX } from '../guilds/bountyBoard.js';
 import { rankLine } from './huntRank.js';
@@ -50,7 +49,7 @@ export const BOUNTY_REPAINT_MS = 5_000;
 export const BOUNTY_SKIN_STYLE_ID = 'bounty-skin-style';
 export const bountySkinCss = () => [rarityVarsCss('.bounty-shell '), BOUNTY_CSS, scopeRules(frameCss(), (sel) => sel.includes('bounty'))].join('\n');
 function injectSkin(doc = document) {
-  if (isEnhancedPlus() || doc.getElementById?.(BOUNTY_SKIN_STYLE_ID)) return;
+  return;
   const st = doc.createElement('style');
   st.id = BOUNTY_SKIN_STYLE_ID;
   st.textContent = bountySkinCss();

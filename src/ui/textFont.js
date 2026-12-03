@@ -1,6 +1,6 @@
 import { getPref, setPref } from './uiPrefs.js';
 import { APP_ROOT } from '../platform/appRoot.js';
-import { activeTheme } from './theme/themeManager.js';
+import { activeTheme, onThemeChange } from './theme/themeManager.js';
 
 export const TEXT_FONT_STYLE_ID = 'dfo-text-font';
 // 'theme' is the face the active interface theme starts with (ui/theme/themes.js): the pixel face in Classic, the
@@ -74,8 +74,11 @@ body, body *:not(:is(${keep})) { font-family: var(--dfo-text-font) !important; -
   return css;
 }
 
+let _following = false;
 export function mountTextFont(doc = globalThis.document) {
   if (!doc?.head) return false;
+  // A theme brings its own face for a player who never chose one.
+  if (!_following) { _following = true; onThemeChange((now, was, d) => mountTextFont(d ?? doc)); }
   const root = doc.documentElement;
   if (root?.dataset) root.dataset.textFont = textFont();
   let st = doc.getElementById(TEXT_FONT_STYLE_ID);

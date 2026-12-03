@@ -1,6 +1,5 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { drawPixelGround } from './pixelGround.js';
-import { isEnhanced } from './uiSkin.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { getPref } from './uiPrefs.js';
 import { loadingShot, shotCaption, GALLERY_MAX } from './shotGallery.js';
@@ -24,7 +23,7 @@ export const LOADING_TIPS = Object.freeze([
 
 export function loadingMode(search = globalThis.location?.search ?? '') {
   if (pageHas('shot', search) || pageHas('noloading', search)) return 'off';
-  if (!isEnhanced(search)) return 'off';
+  
   const v = getPref(LOADING_PREF);
   return LOADING_MODES.includes(v) ? v : 'shots';
 }

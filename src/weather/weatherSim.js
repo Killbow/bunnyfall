@@ -9,7 +9,6 @@ import { seasonValue, dateFromClassicMinutes } from '../world/gameDate.js';
 import { skyMinuteOfEvent } from './skyCalendar.js';
 import { WEATHER_TYPES } from '../world/weather.js';
 import { seededRng } from './wind.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { groundWearsSnow, climateSeasonFromMinutes } from '../world/climateSwaps.js';
 import { fieldAt, FIELD_RANGE_M, pixelOfField } from './weatherField.js';
@@ -64,7 +63,7 @@ export function setWeatherFieldLaw(on) { _fieldOverride = on == null ? null : !!
 export function weatherFieldOn() {
   if (_fieldOverride !== null) return _fieldOverride;
   _fieldUrlDoor ??= new URLSearchParams(globalThis.location?.search ?? '').get('wxfield') !== 'off';
-  return _fieldUrlDoor && isEnhanced() && !!getPref('enhancedEnvironments') && !!getPref('weatherEvents');
+  return _fieldUrlDoor && !!getPref('enhancedEnvironments') && !!getPref('weatherEvents');
 }
 export const weatherCrossingStamp = () => _crossings;
 export const currentFieldCells = () => _fieldCells;
@@ -186,7 +185,7 @@ export function setSnowGroundLaw(on) { _snowGroundOverride = on == null ? null :
 export function snowGroundLawOn() {
   if (_snowGroundOverride !== null) return _snowGroundOverride;
   _snowGroundUrlDoor ??= new URLSearchParams(globalThis.location?.search ?? '').get('snowground') !== 'off';
-  return _snowGroundUrlDoor && isEnhanced() && !!getPref('enhancedEnvironments');
+  return _snowGroundUrlDoor && !!getPref('enhancedEnvironments');
 }
 export function overGround(word, climateIndex, nowMinutes) {
   if (!snowGroundLawOn() || (word !== WEATHER_ENUM.rain && word !== WEATHER_ENUM.thunder && word !== WEATHER_ENUM.snow)) return word;
@@ -348,7 +347,7 @@ export function setWeatherEvolution(on) { _evolveOverride = on == null ? null : 
 export function weatherEvolutionOn() {
   if (_evolveOverride !== null) return _evolveOverride;
   _evolveUrlDoor ??= new URLSearchParams(globalThis.location?.search ?? '').get('evolve') !== 'off';
-  return _evolveUrlDoor && isEnhanced() && !!getPref('enhancedEnvironments');
+  return _evolveUrlDoor && !!getPref('enhancedEnvironments');
 }
 
 export function evolveClimateWeathers(nowMinutes) {

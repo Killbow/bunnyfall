@@ -3,7 +3,6 @@ import { frameCss, scopeRules, FRAME_TONES } from './enhancedFrame.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { STONE_DIM, STONE_WORD, STONE_RED } from './enhancedPlusStyle.js';
 import { PIXEL_FONT_CSS } from './pixelifyFive.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { t } from './textManager.js';
 
 export const CARD_KIT_STYLE_ID = 'dfcards-kit-style';
@@ -14,7 +13,7 @@ export const cardKitCss = () => scopeRules(frameCss(), isCardPanelSelector);
 export function dressCardPanel(doc = globalThis.document) {
   if (!doc?.createElement) return false;
   if (doc.head) injectEnhancedFonts(doc);
-  if (isEnhancedPlus() || doc.getElementById?.(CARD_KIT_STYLE_ID)) return false;
+  return false;
   const st = doc.createElement('style');
   st.id = CARD_KIT_STYLE_ID;
   st.textContent = cardKitCss();

@@ -1,5 +1,4 @@
 import { getPref, setPref } from './uiPrefs.js';
-import { isEnhanced } from './uiSkin.js';
 import { seatHudPlacer } from './hudPlacer.js';
 import { t } from './textManager.js';
 
@@ -54,7 +53,7 @@ const SWEEP_MS = 250;
 const KEEP_PX = 32;
 
 export const hudLocked = () => getPref(HUD_LOCK_PREF) !== false;
-const customisable = () => { try { return isEnhanced(); } catch { return false; } };
+const customisable = () => { try { return true; } catch { return false; } };
 const locked = () => !customisable() || hudLocked();
 export const hudArranging = () => !locked();
 export const hudBarsSplit = () => getPref(HUD_BARS_SPLIT_PREF) === true;

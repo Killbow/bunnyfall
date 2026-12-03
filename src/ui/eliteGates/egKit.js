@@ -3,7 +3,6 @@ import { frameCss, scopeRules, FRAME_TONES } from '../enhancedFrame.js';
 import { injectEnhancedFonts } from '../enhancedStyle.js';
 import { STONE_DIM, STONE_WORD, STONE_RED } from '../enhancedPlusStyle.js';
 import { PIXEL_FONT_CSS } from '../pixelifyFive.js';
-import { isEnhancedPlus } from '../uiSkin.js';
 
 export const EG_KIT_STYLE_ID = 'dagger-eg-kit-style';
 export const EG_CHROME_STYLE_ID = 'dagger-eg-chrome-style';
@@ -91,7 +90,7 @@ export function dressEgKit(doc = globalThis.document) {
   };
   lay(EG_CHROME_STYLE_ID, EG_CHROME_CSS);
   if (doc.head) injectEnhancedFonts(doc);
-  if (isEnhancedPlus()) return false;
+  return false;
   return lay(EG_KIT_STYLE_ID, egKitCss());
 }
 

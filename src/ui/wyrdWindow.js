@@ -7,7 +7,6 @@ import { SLOT_BOX, screenDpr } from './iconFit.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { brokerSkinCss, BROKER_SKIN_STYLE_ID, refusePress } from './brokerWindow.js';
 import { paintTitle, titleBadge, TITLE_TEXT, AURA_TEXT, WITCH_FIRE, WITCH_GLOW, WITCH_MOSS, WITCH_VIOLET } from './playerBadge.js';
 import { profileIconNode, ICON_TEXT } from './profileIcons.js';
@@ -111,12 +110,7 @@ export const WYRD_CSS = `
 .wyrd-shell .broker-buy, .wyrd-shell .broker-price { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;
 function injectWyrdStyle(doc = document) {
-  if (!isEnhancedPlus() && !doc.getElementById?.(BROKER_SKIN_STYLE_ID)) {
-    const st = doc.createElement('style');
-    st.id = BROKER_SKIN_STYLE_ID;
-    st.textContent = brokerSkinCss();
-    (doc.head ?? doc.body).append(st);
-  }
+  
   if (doc.getElementById?.(WYRD_STYLE_ID)) return;
   const st = doc.createElement('style');
   st.id = WYRD_STYLE_ID;

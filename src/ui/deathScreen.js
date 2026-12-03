@@ -3,7 +3,6 @@ import { PlayerDeathSequence, DEATH_TIME_BEFORE_RESET } from '../player/playerDe
 import { playerEntity } from '../characters/playerEntity.js';
 import { audio } from '../audio/audio.js';
 import { cromwarkPeace } from '../world/wild/cromwark.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawEnhancedDeath, removeEnhancedDeath } from './enhancedDeath.js';
 import { EYE_HEIGHT } from '../player/motor.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
@@ -50,7 +49,7 @@ export class DeathScreen {
     this.holdsTop = true;
     this.loadsUnder = true;
     this.hint = hint;
-    this.fall = isEnhanced();
+    this.fall = true;
     this.online = online ?? isOnlinePage();
     this.rises = !this.online && !!rises?.();
     const respawns = this.online || this.rises;
@@ -108,7 +107,7 @@ export class DeathScreen {
   draw(renderer, canvas, font, s) {
     const fade = this.sequence.fade;
     renderer.drawScreenQuad(null, { x: 0, y: 0, w: canvas.width, h: canvas.height }, undefined, [0.05, 0.01, 0.01, 0.35 + 0.6 * fade]);
-    if (isEnhanced() && typeof document !== 'undefined') { drawEnhancedDeath(this, fade); return; }
+    if (typeof document !== 'undefined') { drawEnhancedDeath(this, fade); return; }
     const died = t('death.title', 'YOU HAVE DIED');
     drawText(renderer, font, died, (canvas.width - measureText(font.fnt, died) * s) / 2, canvas.height / 2 - 10 * s, s, [0.9, 0.2, 0.15, 1]);
     const hint = this.online ? (this.held ? t('death.risingInWild', 'RISING IN {n}', { n: this.respawnIn }) : t('death.risingIn', 'RISING IN {n}   ENTER now', { n: this.respawnIn })) : hintText(this.rises ? riseHint(this.hint) : this.hint);

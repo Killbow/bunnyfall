@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { APP_ROOT } from '../platform/appRoot.js';
 
 export const DFU_CURSOR_FILE = 'art/dfu-cursor/Cursor2.png';
@@ -24,7 +23,7 @@ export const CURSOR_SCROLLBAR_CSS = `@media (any-pointer: fine) {
 export const CLASSIC_CURSOR_STYLE_ID = 'df-classic-cursor';
 const SCROLLBAR_STYLE_ID = 'df-cursor-scrollbars';
 
-export function installCursor(doc = globalThis.document, { classic = !isEnhanced() } = {}) {
+export function installCursor(doc = globalThis.document, { classic = false } = {}) {
   if (!classic || !doc?.head || !doc.createElement) return false;
   const lay = (id, css) => {
     if (doc.getElementById?.(id)) return;

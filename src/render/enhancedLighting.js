@@ -5,7 +5,6 @@
 
 import { getPref } from '../ui/uiPrefs.js';
 import { BLOOD_ABSORB, BLOOD_F0, BLOOD_MENISCUS, WET_THICK_LO, WET_THICK_HI, INK_DEPTH, WET_DARKEN } from '../combat/bloodArt.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
 import { SHADOW_GLSL, shadowCacheOn } from './shadowPass.js';
 import { FOG_GLSL as EL_FOG_GLSL } from './fogGlsl.js';
@@ -70,7 +69,7 @@ export const EL_DUNGEON_AMBIENT_SCALE = 0.35;
 export const EL_FLAME_COLOR = Object.freeze([1.0, 0.72, 0.42]);
 
 export function enhancedLightingOn(search = globalThis.location?.search ?? '') {
-  return isEnhanced() && !!getPref('enhancedLighting') && pageParam('lighting', search) !== 'classic';
+  return !!getPref('enhancedLighting') && pageParam('lighting', search) !== 'classic';
 }
 
 export function exposureFor(search = globalThis.location?.search ?? '') {

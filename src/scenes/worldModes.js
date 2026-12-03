@@ -241,7 +241,6 @@ import { announceLevelUp, levelOwed } from '../ui/levelNotice.js';   // LV2: the
 import { createCharSheetWindow } from '../ui/charSheetDoor.js';   // AUDIT 21 hosts F3: levelling in a building; LV1: through the ONE seam, so this host wears the skin's face like the other three
 import { NativeTradeWindow, preloadTradeArt, TRADE_RECTS } from '../ui/nativeTrade.js';   // U8c
 import { createTradeWindow, tradeDoorReady } from '../ui/tradeDoor.js';   // the enhanced/native fork, same law as ui/inventoryDoor.js
-import { isEnhanced } from '../ui/uiSkin.js';
 import { guidanceTier, dungeonQuestMarks, questCompassPick } from '../systems/quest/questGuidance.js';   // GUIDE8 (the delve arc): the Exact tier, underground (AUDIT DELVE: and indoors)
 import { questTracker } from '../ui/questTracker.js';   // GUIDE8: the quest the player follows - its marks filled
 // U23: the static-NPC seam and the guild service popup.
@@ -3824,7 +3823,7 @@ export function createWorldModes(host) {
       enemiesText: host.travelEnemiesText,
       openImmersiveMap: (kind) => host.openImmersiveMap?.(kind) ?? null,
       openBuy: (items) => {
-        if (!tradeDoorReady() || (!isEnhanced() && !_shopFont)) return false;   // the one gate both skins answer to (openMerchantSell's)
+        if (!tradeDoorReady()) return false;   // the one gate both skins answer to (openMerchantSell's)
         const win = openTradeWindow({ items }, b, 'Buy');
         if (!win) return true;   // AUDIT 68 S23-custom-merchant-null-trade: DISC10-E L3 - the trade door refused the beast (and said so); handled, nothing to mount
         interiorOverlay = win;
@@ -3845,7 +3844,7 @@ export function createWorldModes(host) {
   let _yardWait = null;
   function openYardTrade(kind, regionIndex, tradeMode = 'Buy', name = '', mapId = 0) {
     if (!validYardKind(kind) || mode !== 'exterior') return false;
-    if (!tradeDoorReady() || (!isEnhanced() && !_shopFont)) {
+    if (!tradeDoorReady()) {
       const first = !_yardWait;
       _yardWait = { kind, regionIndex, tradeMode, name, mapId };
       if (first) {
@@ -3853,7 +3852,7 @@ export function createWorldModes(host) {
           const w = _yardWait;
           _yardWait = null;
           if (!w || mode !== 'exterior' || townTalk?.overlay) return;
-          if (!tradeDoorReady() || (!isEnhanced() && !_shopFont)) { setMidScreenText(YARD_TEXT.shut); return; }
+          if (!tradeDoorReady()) { setMidScreenText(YARD_TEXT.shut); return; }
           openYardCounter(w.kind, w.regionIndex, w.tradeMode, w.name, w.mapId);
         });
       }
@@ -3888,7 +3887,7 @@ export function createWorldModes(host) {
     // `.draw(renderer, canvas, font)` param, :6540) - the enhanced
     // counter draws no canvas at all, so it is a native-only condition;
     // `tradeDoorReady` is the one gate both skins answer to.
-    if (!b || !tradeDoorReady() || (!isEnhanced() && !_shopFont)) return false;
+    if (!b || !tradeDoorReady()) return false;
     const shelf = interiorCtx?.shelves?.[0] ?? null;
     const target = shelf ?? { items: null };
     // A2: the same stockedDate gate the shelf arm takes - this IS that
@@ -4670,7 +4669,7 @@ export function createWorldModes(host) {
     }
     if (!forceTalk && route.kind === 'merchant'
       && (route.service === 'banking' || route.service === 'sell')
-      && merchantServiceDoorReady() && (isEnhanced() || _shopFont || (mode !== 'interior' && getCustomMerchantService(pn.factionID)))) {   // IT1: outdoors the street's slot draws with its own face
+      && merchantServiceDoorReady()) {   // IT1: outdoors the street's slot draws with its own face
       const banking = route.service === 'banking';
       // RR3: a registered custom merchant service (DaggerfallMerchantServicePopupWindow.cs:112-115, :149-151) - its own label on the button, its own body on the click
       const custom = getCustomMerchantService(pn.factionID);
@@ -5956,7 +5955,7 @@ export function createWorldModes(host) {
    *  opened - a host with no art or no font falls through to TALK,
    *  which is the U8 idiom and keeps the NPC answering. */
   function openTavern(pn) {
-    if (!tavernDoorReady() || (!isEnhanced() && !_shopFont)) return false;
+    if (!tavernDoorReady()) return false;
     const dict = townTalk?.factionDict ?? null;
     const b = interiorBuilding;
     // GuildManager.GetGuild(KnightlyOrder).FreeTavernRooms() - the
@@ -6329,7 +6328,7 @@ export function createWorldModes(host) {
         if (!store) return null;
         const decision = joinDecision(playerEntity, guild, store);
         if (!decision) return null;
-        if (!decision.eligible) return { rows: [...rows(decision.textId), ...(isEnhanced() ? [] : wayBack() ?? [])] };   // WAY-BACK: DFU's refusal, then the way in - on the enhanced skin the hall's well says it (AUDIT WAY-BACK L2-2/4/5)
+        if (!decision.eligible) return { rows: [...rows(decision.textId), ...([])] };   // WAY-BACK: DFU's refusal, then the way in - on the enhanced skin the hall's well says it (AUDIT WAY-BACK L2-2/4/5)
         return {
           rows: rows(decision.textId),
           buttons: 'YesNo',
@@ -7165,7 +7164,7 @@ export function createWorldModes(host) {
    *  the street with no building record. */
   function openRepairService(ctx = {}) {
     const b = interiorBuilding;
-    if (b && tradeDoorReady() && (isEnhanced() || _shopFont)) {
+    if (b && tradeDoorReady()) {
       const shelf = (interiorCtx?.shelves ?? [])[0] ?? { items: [] };
       const w = openTradeWindow(shelf, b, 'Repair', { reducedRepairCost: ctx.reducedRepairCost ?? null });
       return w ? mountServiceWindow(w) : DOOR_REFUSED;   // DISC10-E L3: a refused counter already spoke

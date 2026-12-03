@@ -1,6 +1,5 @@
 // @ts-check
 import { t } from './textManager.js';
-import { isEnhanced } from './uiSkin.js';
 import { ROLL_GAIN_DAY_MAX, ROLL_BOOK_RANK_MAX, SEAT_RANK } from '../net/npcChapterLaw.js';
 import { ETHER_WORD } from '../world/ethericSea.js';
 
@@ -157,9 +156,7 @@ export const TUTORIALS = Object.freeze([
     get body() {
       return [
         t('tutorials.characterSheet.intro', 'Here are your attributes, your skills and your standing with each faction. Skills improve with use, and when your class skills have risen far enough you gain a level.'),
-        isEnhanced()
-          ? t('tutorials.characterSheet.skillRaiseStats', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours. Your Stats page shows how close each one is.')
-          : t('tutorials.characterSheet.skillRaise', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours.'),
+        t('tutorials.characterSheet.skillRaiseStats', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours. Your Stats page shows how close each one is.'),
       ];
     },
   }),

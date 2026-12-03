@@ -2,7 +2,6 @@
 import { registerOverlay, closeOnOutsideTap } from '../enhancedOverlays.js';
 import { overlayAction } from '../input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from '../enhancedStyle.js';
-import { isEnhanced } from '../uiSkin.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 import { VAMPIRE_CLANS as C } from '../../afflictions/infection.js';
 
@@ -97,7 +96,7 @@ export const disciplineGlyph = (id, colour, size = 36) => svg(`<g style="color:$
  */
 export function art(markup, cls = 'vk-art') { const s = el('span', cls); s.innerHTML = markup; return s; }
 
-export const skinClass = () => (isEnhanced() ? 'vk-enh' : 'vk-cls');
+export const skinClass = () => ('vk-enh');
 const VK_CSS = `
 .vk-layer { position: fixed; inset: 0; z-index: 13; display: flex; align-items: center; justify-content: center; pointer-events: auto;
   background: radial-gradient(ellipse at center, rgba(60,0,8,0.18) 0%, rgba(10,0,2,0.55) 100%); animation: vk-fade 220ms ease-out; }

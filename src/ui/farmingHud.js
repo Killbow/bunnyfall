@@ -1,5 +1,4 @@
 import { t } from './textManager.js';
-import { isEnhanced } from './uiSkin.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 
@@ -57,7 +56,7 @@ export function createFarmingHud({ tool, leave, careful }) {
       if (shownCareful !== carefulOn) { shownCareful = carefulOn; care.setAttribute('aria-pressed', String(carefulOn)); care.classList.toggle('on', carefulOn); }
       if (root.hidden !== !!blocked) root.hidden = !!blocked;
       put(name, farm.name); put(message, status);
-      const skin = isEnhanced() ? 'enhanced' : 'classic';
+      const skin = 'enhanced';
       if (root.dataset.skin !== skin) root.dataset.skin = skin;
       if (shownTool !== selected) { shownTool = selected; buttons.forEach((b, i) => { const on = ['hoe', 'plant', 'water', 'harvest'][i] === selected; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); }
       put(seeds, t('farm.mode.seedHeld', 'Seed: {crop}', { crop: farmCropName(crop) ?? crop }));

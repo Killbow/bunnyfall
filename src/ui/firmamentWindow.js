@@ -9,7 +9,7 @@ import { firmamentBook } from '../net/firmament/firmamentBook.js';
 import { firmamentStatus, onFirmamentChange } from '../characters/firmamentLive.js';
 import { sigilDueling } from '../items/sigil.js';
 import { accountRefusalText } from '../net/accountClient.js';
-import { FRAME_TONES } from './enhancedFrame.js';
+import { FRAME_HEX } from './enhancedFrame.js';
 import { GRIM_TONES, GRIMOIRE_STACK, px } from './grimoireDress.js';
 import { artVar } from './grimoireArt.js';
 import { wrapAngle } from '../world/mat4.js';
@@ -21,7 +21,7 @@ import { capturePointer } from './pointerCapture.js';
 
 export const FIRM_STYLE_ID = 'firmament-window-css';
 
-const F = FRAME_TONES, G = GRIM_TONES;
+const F = FRAME_HEX, G = GRIM_TONES;
 const GOLD = { gold: FIRM_RESPEC_GOLD };
 export const PLUS_SKY = Object.freeze({
   ground0: '#111827', ground1: '#04060a', haze: 'rgba(192,138,62,0.05)', star: '#d9d2c0',

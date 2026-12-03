@@ -5,6 +5,7 @@
 import { TOKEN_NAMES } from './tokens.js';
 import { THEME_IDS } from './themeIds.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
+import { FRAME_HEX, frameImage, GRAIN, MARBLE, GRIT } from './frameArt.js';
 
 const READ = `var(--dfo-text-font, ${PIXEL_STACK})`;
 
@@ -25,25 +26,33 @@ const BASE = Object.freeze({
   '--ui-tone-keep': '100%', '--ui-tone-base': '#000000', '--ui-wash-keep': '100%',
 });
 
-const GRAIN = 'repeating-conic-gradient(rgba(255,255,255,0.022) 0 25%, transparent 0 50%) 0 0 / 4px 4px';
+// Stone's ground: grit and marble under the grain.
+const STONE_TEXTURE = `${GRIT(0.55)} 0 0 / 96px 96px, ${MARBLE(1, 0.2)}, ${GRAIN}`;
+// The window frames, cut from each theme's own tones (frameArt.js).
+const CLASSIC_FRAME = Object.freeze({ outline: '#0c0c0b', stoneHi: '#d2d2c6', stoneLit: '#a8a89c', stoneMid: '#84847a', stoneLo: '#62625b',
+  stoneDim: '#3a3a36', stoneDark: '#222220', brassHi: '#f3ef2c', brass: '#c9b82e', brassLo: '#8a7d1c', brassDark: '#4a430e' });
+const WOOD_FRAME = Object.freeze({ outline: '#140b04', stoneHi: '#a87a4a', stoneLit: '#7a5230', stoneMid: '#53351d', stoneLo: '#3a2414',
+  stoneDim: '#2a1a0e', stoneDark: '#1c1108', brassHi: '#f4e04c', brass: '#c8a52a', brassLo: '#7a5a12', brassDark: '#3d2a08' });
 
 const SLATE = Object.freeze({
   ...BASE,
   '--ui-page': '#0e1013', '--ui-surface': 'rgba(12,14,18,0.93)', '--ui-surface-raised': 'rgba(15,17,22,0.92)',
   '--ui-surface-sunk': 'rgba(5,6,8,0.55)', '--ui-surface-hover': 'rgba(192,138,62,0.12)',
   '--ui-surface-selected': 'rgba(192,138,62,0.22)', '--ui-chip': 'rgba(12,14,18,0.84)',
+  '--ui-rail': '#171b21', '--ui-track': 'rgba(8,9,12,0.85)',
   '--ui-overlay': 'rgba(4,5,7,0.62)', '--ui-texture': GRAIN,
   '--ui-text': '#e9e4d9', '--ui-text-dim': '#b9b2a1', '--ui-text-mute': '#8a8372', '--ui-title': '#f3cf86',
-  '--ui-heading': '#d9a85a', '--ui-text-shadow': '1px 1px 0 #050608',
-  '--ui-accent': '#c08a3e', '--ui-accent-hi': '#f3cf86', '--ui-accent-lo': '#7a5424', '--ui-on-accent': '#14100a',
+  '--ui-heading': '#d9a85a', '--ui-mark': 'rgb(243,239,44)', '--ui-text-edge': '#050608', '--ui-text-shadow': '1px 1px 0 #050608',
+  '--ui-accent': '#c08a3e', '--ui-accent-hi': '#f3cf86', '--ui-accent-lo': '#7a5424', '--ui-accent-dark': '#3d2a12',
+  '--ui-on-accent': '#14100a',
   '--ui-line': '#2b323b', '--ui-line-soft': 'rgba(163,152,128,0.26)', '--ui-line-strong': '#7a7260',
   '--ui-outline': '#050608', '--ui-edge-hi': '#c2b79a', '--ui-edge-lit': '#9a9079', '--ui-edge-mid': '#7a7260',
-  '--ui-edge-lo': '#5a5446', '--ui-edge-dim': '#3a352a', '--ui-edge-dark': '#25221b', '--ui-frame': 'none',
+  '--ui-edge-lo': '#5a5446', '--ui-edge-dim': '#3a352a', '--ui-edge-dark': '#25221b', '--ui-frame': frameImage(FRAME_HEX),
   '--ui-btn': '#1c1f26', '--ui-btn-hi': '#262a33', '--ui-btn-text': '#e9e4d9',
   '--ui-btn-primary': '#2a2217', '--ui-btn-primary-hi': '#3a2e1c', '--ui-btn-primary-text': '#f3cf86',
   '--ui-btn-danger': '#241514', '--ui-btn-danger-hi': '#321b19', '--ui-btn-danger-text': '#f4dfd8',
   '--ui-btn-disabled': 'rgba(12,14,18,0.6)',
-  '--ui-input': 'rgba(8,10,14,0.75)', '--ui-input-line': '#3a352a', '--ui-input-text': '#e9e4d9',
+  '--ui-input': 'rgba(4,5,7,0.7)', '--ui-input-line': '#3a352a', '--ui-input-text': '#e9e4d9',
   '--ui-scroll-track': 'rgba(5,6,8,0.5)', '--ui-scroll-thumb': '#5a5446',
   '--ui-tip': 'rgba(12,14,18,0.96)', '--ui-tip-line': '#7a7260', '--ui-tip-text': '#e9e4d9',
   '--ui-focus': '#f3cf86', '--ui-shadow': '4px 4px 0 6px rgba(0,0,0,0.42)',
@@ -57,10 +66,13 @@ const STONE = Object.freeze({
   '--ui-page': '#1c1c1a', '--ui-surface': '#51514c', '--ui-surface-raised': '#5a5a54',
   '--ui-surface-sunk': '#2f2f2c', '--ui-surface-hover': 'rgba(243,239,44,0.12)',
   '--ui-surface-selected': 'rgba(243,239,44,0.24)', '--ui-chip': 'rgba(60,60,56,0.9)',
-  '--ui-overlay': 'rgba(0,0,0,0.55)',
+  '--ui-rail': '#4a4a45', '--ui-track': 'rgba(24,24,22,0.85)',
+  '--ui-overlay': 'rgba(0,0,0,0.55)', '--ui-texture': STONE_TEXTURE, '--ui-frame': frameImage(CLASSIC_FRAME),
   '--ui-text': '#f4efc8', '--ui-text-dim': '#d0caa6', '--ui-text-mute': '#a39e80', '--ui-title': '#f3ef2c',
-  '--ui-heading': '#f3ef2c', '--ui-text-shadow': '1px 1px 0 #16160e, 2px 2px 0 rgba(0,0,0,0.35)',
-  '--ui-accent': '#e6d23a', '--ui-accent-hi': '#f3ef2c', '--ui-accent-lo': '#8a7d1c', '--ui-on-accent': '#1c1a08',
+  '--ui-heading': '#f3ef2c', '--ui-mark': '#f3ef2c', '--ui-text-edge': '#16160e',
+  '--ui-text-shadow': '1px 1px 0 #16160e, 2px 2px 0 rgba(0,0,0,0.35)',
+  '--ui-accent': '#e6d23a', '--ui-accent-hi': '#f3ef2c', '--ui-accent-lo': '#8a7d1c', '--ui-accent-dark': '#4a430e',
+  '--ui-on-accent': '#1c1a08',
   '--ui-line': '#2a2a27', '--ui-line-soft': 'rgba(0,0,0,0.3)', '--ui-line-strong': '#b4b4a8',
   '--ui-outline': '#0c0c0b', '--ui-edge-hi': '#d2d2c6', '--ui-edge-lit': '#a8a89c', '--ui-edge-mid': '#84847a',
   '--ui-edge-lo': '#62625b', '--ui-edge-dim': '#3a3a36', '--ui-edge-dark': '#222220',
@@ -79,16 +91,18 @@ const STONE = Object.freeze({
 // The two Grimoire themes: ink on parchment, gold on wood.
 const PARCHMENT = Object.freeze({
   ...BASE,
-  '--ui-page': '#1c1108', '--ui-surface': '#cca568', '--ui-surface-raised': 'rgba(215,180,122,0.6)',
+  '--ui-page': '#1c1108', '--ui-surface': '#cca568', '--ui-surface-raised': 'rgba(92,56,24,0.1)',
   '--ui-surface-sunk': 'rgba(43,26,12,0.14)', '--ui-surface-hover': 'rgba(142,26,16,0.1)',
   '--ui-surface-selected': 'rgba(142,26,16,0.2)', '--ui-chip': '#53351d',
+  '--ui-rail': 'rgba(92,56,24,0.1)', '--ui-track': 'rgba(43,26,12,0.28)',
   '--ui-overlay': 'rgba(20,11,4,0.6)', '--ui-texture': 'none',
   '--ui-text': '#2b1a0c', '--ui-text-dim': '#5b3b1f', '--ui-text-mute': '#80603e', '--ui-title': '#8e1a10',
-  '--ui-heading': '#8e1a10', '--ui-text-shadow': 'none',
-  '--ui-accent': '#8e1a10', '--ui-accent-hi': '#b52418', '--ui-accent-lo': '#5a0a06', '--ui-on-accent': '#f4e04c',
+  '--ui-heading': '#8e1a10', '--ui-mark': '#8e1a10', '--ui-text-edge': 'transparent', '--ui-text-shadow': 'none',
+  '--ui-accent': '#8e1a10', '--ui-accent-hi': '#8e1a10', '--ui-accent-lo': '#5a0a06', '--ui-accent-dark': '#3a0603',
+  '--ui-on-accent': '#f4e04c',
   '--ui-line': 'rgba(43,26,12,0.45)', '--ui-line-soft': 'rgba(43,26,12,0.22)', '--ui-line-strong': '#2b1a0c',
-  '--ui-outline': '#140b04', '--ui-edge-hi': '#a87a4a', '--ui-edge-lit': '#7a5230', '--ui-edge-mid': '#53351d',
-  '--ui-edge-lo': '#3a2414', '--ui-edge-dim': '#2a1a0e', '--ui-edge-dark': '#1c1108', '--ui-frame': 'none',
+  '--ui-outline': 'rgba(65,38,22,0.45)', '--ui-edge-hi': '#a87a4a', '--ui-edge-lit': '#7a5230', '--ui-edge-mid': '#53351d',
+  '--ui-edge-lo': '#3a2414', '--ui-edge-dim': '#2a1a0e', '--ui-edge-dark': '#1c1108', '--ui-frame': frameImage(WOOD_FRAME),
   '--ui-btn': '#53351d', '--ui-btn-hi': '#7a5230', '--ui-btn-text': '#f4e04c',
   '--ui-btn-primary': '#8e1a10', '--ui-btn-primary-hi': '#b52418', '--ui-btn-primary-text': '#f4e04c',
   '--ui-btn-danger': '#5a0a06', '--ui-btn-danger-hi': '#8e1a10', '--ui-btn-danger-text': '#f4e04c',
@@ -111,7 +125,8 @@ const PARCHMENT = Object.freeze({
 // colour again.
 const ON_WOOD = Object.freeze({
   '--ui-text': '#f3e2b0', '--ui-text-dim': '#d7b47a', '--ui-text-mute': '#a88a5a', '--ui-title': '#f4e04c',
-  '--ui-heading': '#f4e04c', '--ui-accent': '#f4e04c', '--ui-accent-hi': '#fff2a0', '--ui-accent-lo': '#c8a52a',
+  '--ui-heading': '#f4e04c', '--ui-mark': '#f4e04c', '--ui-text-edge': '#1c1108', '--ui-outline': '#140b04',
+  '--ui-accent': '#d9a85a', '--ui-accent-hi': '#f3cf86', '--ui-accent-lo': '#7a5424', '--ui-accent-dark': '#3d2a12',
   '--ui-line': 'rgba(244,224,76,0.35)', '--ui-line-soft': 'rgba(244,224,76,0.18)', '--ui-focus': '#f4e04c',
   '--ui-ok': '#8fd6a0', '--ui-warn': '#f0c060', '--ui-danger': '#ff9a86', '--ui-info': '#9cc8f2',
   '--ui-rarity-common': '#f3e2b0', '--ui-rarity-magic': '#8fb6f2', '--ui-rarity-rare': '#f0d468',
@@ -124,19 +139,19 @@ const ON_WOOD = Object.freeze({
 export const PALETTES = Object.freeze({
   slate: Object.freeze({ name: 'Slate', swatch: '#171b21', tokens: Object.freeze({}) }),
   stone: Object.freeze({ name: 'Stone', swatch: '#6a6a64', tokens: Object.freeze({
-    '--ui-page': '#3c3c38', '--ui-surface': '#51514c', '--ui-surface-raised': '#5a5a54', '--ui-line': '#77776f',
+    '--ui-rail': '#4a4a45', '--ui-texture': STONE_TEXTURE, '--ui-page': '#3c3c38', '--ui-surface': '#51514c', '--ui-surface-raised': '#5a5a54', '--ui-line': '#77776f',
     '--ui-btn': '#4a4a45', '--ui-btn-hi': '#5f5f58', '--ui-chip': 'rgba(60,60,56,0.9)', '--ui-input': 'rgba(30,30,28,0.75)' }) }),
   iron: Object.freeze({ name: 'Iron', swatch: '#2f3844', tokens: Object.freeze({
-    '--ui-page': '#161b22', '--ui-surface': '#232a33', '--ui-surface-raised': '#28303a', '--ui-line': '#3a4552',
+    '--ui-rail': '#1f262f', '--ui-page': '#161b22', '--ui-surface': '#232a33', '--ui-surface-raised': '#28303a', '--ui-line': '#3a4552',
     '--ui-btn': '#2c3440', '--ui-btn-hi': '#36404d', '--ui-chip': 'rgba(28,34,42,0.9)', '--ui-input': 'rgba(8,10,14,0.75)' }) }),
   ember: Object.freeze({ name: 'Ember', swatch: '#3a1a14', tokens: Object.freeze({
-    '--ui-page': '#1a0d0a', '--ui-surface': '#2a1510', '--ui-surface-raised': '#301914', '--ui-line': '#4a2a22',
+    '--ui-rail': '#24110d', '--ui-page': '#1a0d0a', '--ui-surface': '#2a1510', '--ui-surface-raised': '#301914', '--ui-line': '#4a2a22',
     '--ui-btn': '#3a1d16', '--ui-btn-hi': '#4a261c', '--ui-chip': 'rgba(40,20,15,0.9)', '--ui-input': 'rgba(14,6,4,0.75)' }) }),
   forest: Object.freeze({ name: 'Forest', swatch: '#1c2e22', tokens: Object.freeze({
-    '--ui-page': '#0c140f', '--ui-surface': '#15231a', '--ui-surface-raised': '#1a2b20', '--ui-line': '#2c4234',
+    '--ui-rail': '#122018', '--ui-page': '#0c140f', '--ui-surface': '#15231a', '--ui-surface-raised': '#1a2b20', '--ui-line': '#2c4234',
     '--ui-btn': '#1f3226', '--ui-btn-hi': '#284030', '--ui-chip': 'rgba(20,34,25,0.9)', '--ui-input': 'rgba(5,10,7,0.75)' }) }),
   night: Object.freeze({ name: 'Night', swatch: '#18203a', tokens: Object.freeze({
-    '--ui-page': '#0b0f1c', '--ui-surface': '#131a30', '--ui-surface-raised': '#182038', '--ui-line': '#2c3656',
+    '--ui-rail': '#121831', '--ui-page': '#0b0f1c', '--ui-surface': '#131a30', '--ui-surface-raised': '#182038', '--ui-line': '#2c3656',
     '--ui-btn': '#1c2542', '--ui-btn-hi': '#263052', '--ui-chip': 'rgba(20,26,48,0.9)', '--ui-input': 'rgba(5,7,14,0.75)' }) }),
 });
 export const DEFAULT_PALETTE = 'slate';

@@ -14,6 +14,8 @@ export const TOKENS = Object.freeze({
   '--ui-surface-sunk': T('surface', 'A well: a list, a preview, an item slot.'),
   '--ui-surface-hover': T('surface', 'A row or tile under the pointer or the pad.'),
   '--ui-surface-selected': T('surface', 'The chosen row or tile.'),
+  '--ui-rail': T('surface', 'A side rail or sidebar.'),
+  '--ui-track': T('surface', 'The channel a bar or slider fills.'),
   '--ui-chip': T('surface', 'A small label or badge, also the HUD\'s tiles over the world.'),
   '--ui-overlay': T('surface', 'The dim laid over the game behind a modal window.'),
   '--ui-texture': T('surface', 'An image laid over a window\'s ground, or none.'),
@@ -23,11 +25,14 @@ export const TOKENS = Object.freeze({
   '--ui-text-mute': T('text', 'The faintest text: a placeholder, a disabled word.'),
   '--ui-title': T('text', 'A window\'s title.'),
   '--ui-heading': T('text', 'A section heading inside a window.'),
+  '--ui-mark': T('text', 'The chosen word: the option in force, the row you are on.'),
+  '--ui-text-edge': T('text', 'The dark edge under light lettering; clear where the page is light.'),
   '--ui-text-shadow': T('text', 'The shadow under titles and headings, or none.'),
 
   '--ui-accent': T('accent', 'The theme\'s mark: a chosen tab, a focus ring, a rule.'),
   '--ui-accent-hi': T('accent', 'The accent, lit.'),
   '--ui-accent-lo': T('accent', 'The accent, in shade.'),
+  '--ui-accent-dark': T('accent', 'The accent at its darkest: the pit of a fitting, a pressed edge.'),
   '--ui-on-accent': T('accent', 'Text set on the accent.'),
 
   '--ui-line': T('line', 'An ordinary border or rule.'),
@@ -121,7 +126,7 @@ export const TOKEN_NAMES = Object.freeze(Object.keys(TOKENS));
 // tools/uiCheck.mjs counts their uses and fails when the count grows.
 export const LEGACY_ALIASES = Object.freeze({
   '--ink': 'var(--ui-page)',
-  '--slate': 'var(--ui-surface-raised)',
+  '--slate': 'var(--ui-rail)',
   '--iron': 'var(--ui-line)',
   '--bone': 'var(--ui-text)',
   '--dim': 'var(--ui-text-dim)',

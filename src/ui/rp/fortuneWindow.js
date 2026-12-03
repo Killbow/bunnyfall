@@ -5,7 +5,6 @@
 import { registerOverlay, closeOnOutsideTap } from '../enhancedOverlays.js';
 import { overlayAction } from '../input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from '../enhancedStyle.js';
-import { isEnhanced } from '../uiSkin.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 import { mountWindow } from '../notify.js';
 import { t } from '../textManager.js';
@@ -118,7 +117,7 @@ export function openFortuneWindow({ where, price, spread, draw, canShare, share 
   let fired = false;
   let flipped = false;
   const layer = el('div', 'rpf-layer');
-  const win = el('div', `rpf-win ${isEnhanced() ? 'rpf-enh' : 'rpf-cls'}`);
+  const win = el('div', `rpf-win ${'rpf-enh'}`);
   win.id = 'rp-fortune';
   win.setAttribute('role', 'dialog');
   win.setAttribute('aria-label', t('rp.fortune.title', 'The Cards'));

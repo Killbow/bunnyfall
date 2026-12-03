@@ -1,6 +1,5 @@
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
-import { isEnhanced } from './uiSkin.js';
 
 export const CLICKABLE = [
   'button', 'a[href]', 'summary', 'select', 'input[type="checkbox"]', 'input[type="radio"]',
@@ -15,7 +14,7 @@ const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Da
 let installed = false;
 
 export async function wakeUiClickSound(getBytes) {
-  if (!isEnhanced() || audio.enabled || audio._booted) return false;
+  if (audio.enabled || audio._booted) return false;
   try {
     const bank = await getBytes('DAGGER.SND');
     // Boot only with the bank in hand, since audio.ensure keeps its first answer for the game that boots later.
@@ -32,7 +31,7 @@ export function installUiClickSound(doc = globalThis.document) {
   let pressAt = -Infinity;
   win.addEventListener('pointerdown', () => { pressAt = nowMs(); }, true);
   win.addEventListener('click', (e) => {
-    if (!isEnhanced()) return;
+    
     const t = e.target?.closest?.(CLICKABLE);
     if (!t || t.disabled || t.getAttribute('aria-disabled') === 'true') return;
     const now = nowMs();

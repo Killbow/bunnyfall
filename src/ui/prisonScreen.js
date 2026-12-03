@@ -1,7 +1,6 @@
 import { loadImg, nativeMetrics, drawImg, drawRect, shadowText, NATIVE_W } from './nativePanel.js';
 import { DFPalette } from '../formats/dfPalette.js';
 import { localizedText as coreText, processGrammar } from './textManager.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawEnhancedHudLabel, midTextTopPx } from './enhancedHudText.js';
 import { noteFirstUse } from './tutorials.js';
 
@@ -104,7 +103,7 @@ export class PrisonScreenWindow {
     } else {
       drawRect(renderer, m, 0, 0, NATIVE_W, 200, [0.03, 0.03, 0.04, 1]);
     }
-    if (isEnhanced() && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       const node = drawEnhancedHudLabel(ENHANCED_PRISON_DAYS_ID, { text: this.label, visible: true, top: midTextTopPx(canvas, DAYS_LABEL_POS[1]) });
       const dpr = canvas?.clientWidth > 0 ? canvas.width / canvas.clientWidth : 1;
       const px = `${Math.max(11, ((font?.fnt?.fixedHeight ?? 7) * m.s * 0.9) / dpr).toFixed(1)}px`;
@@ -123,6 +122,6 @@ export class PrisonScreenWindow {
 
   dispose() {
     // A DOM label stays painted until told, so dispose hides it.
-    if (isEnhanced() && typeof document !== 'undefined') drawEnhancedHudLabel(ENHANCED_PRISON_DAYS_ID, { text: '', visible: false });
+    if (typeof document !== 'undefined') drawEnhancedHudLabel(ENHANCED_PRISON_DAYS_ID, { text: '', visible: false });
   }
 }

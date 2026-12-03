@@ -1,5 +1,4 @@
 // @ts-check
-import { isEnhanced } from './uiSkin.js';
 import { t } from './textManager.js';
 import { setRevenantPresenter } from '../revenants/revenantVoice.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
@@ -250,7 +249,7 @@ function setPortrait(face, ev) {
 
 export function showRevenantCard(ev) {
   try {
-    if (!ev || !isEnhanced()) return false;
+    if (!ev) return false;
     noteFirstUse('revenants');
     const d = docOf();
     if (!d?.body || !d.createElement) return false;

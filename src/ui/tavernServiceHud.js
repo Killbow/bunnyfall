@@ -1,6 +1,5 @@
 // @ts-check
 import { t } from './textManager.js';
-import { isEnhanced } from './uiSkin.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { nativeMetrics, shadowText, drawRect } from './nativePanel.js';
 import { wrapText } from './talkWindow.js';
@@ -25,7 +24,7 @@ function mixInk(mix) {
 
 /** @param {any} [options] */
 export function createTavernServiceHud(options = {}) {
-  const enhanced = options.enhanced ?? isEnhanced;
+  const enhanced = options.enhanced ?? (() => true);
   const doc = options.document ?? globalThis.document;
   const clock = options.now ?? (() => (globalThis.performance?.now?.() ?? Date.now()) / 1000);
   let node = null, sig = '', visible = false, state = null, lines = [];

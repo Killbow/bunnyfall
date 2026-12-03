@@ -641,7 +641,6 @@ import { buttonText } from '../ui/controlsConfig.js';
 import { hudShortcutKey, retroToggleKey, hudRenderEnabled } from '../ui/hudShortcuts.js';
 import { createActivateGate, setClickDelay } from '../player/activateGate.js';
 import { preloadPauseFlowArt, pauseDoorReady } from '../ui/pauseDoor.js';
-import { isEnhanced, isEnhancedPlus } from '../ui/uiSkin.js';
 import { beginLoading, setLoadingPlace, bootLine, BOOT_HOLD_MAX_MS } from '../ui/loadingScreen.js';
 import { setShotPlace } from '../ui/screenshot.js';
 import { pageParam } from '../platform/pageQuery.js';
@@ -1097,7 +1096,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _gateClearNow = () => null;
   const gateClearSweep = createGateClearSweep();
   const lightingOn = syncLightingLane(renderer);
-  const farRing = (isEnhanced() && !ringDisabled()) ? new FarRingRenderer(renderer.gl, { renderer }) : null;
+  const farRing = (!ringDisabled()) ? new FarRingRenderer(renderer.gl, { renderer }) : null;
   const _ringOrigin = [0, 0, 0];
 
   status('indexing locations');
@@ -1551,7 +1550,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       });
     } catch (e) { console.warn('[sea] the ship flags could not be built', e); return null; }
   })();
-  const rainCurtains = isEnhanced() ? (() => { try { return new RainCurtainsRenderer(renderer.gl); } catch (e) { console.warn('[tv] the curtains could not be built', e); return null; } })() : null;
+  const rainCurtains = (() => { try { return new RainCurtainsRenderer(renderer.gl); } catch (e) { console.warn('[tv] the curtains could not be built', e); return null; } })();
   let boltFrame = { bolts: [], flash: null };
   const dread = createDread();
   const sunbaby = createSunbaby();
@@ -5003,7 +5002,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       (e.clientY - _r.top) * (canvas.height / _r.height),
       e.button, hudCtx, { windowUp: gamePaused(), event: e })) return;
     if (stripTakesClick({ showing: travelControlUI?.isShowing, paused: gamePaused(), locked: document.pointerLockElement === canvas,
-      button: e.button, enhancedDom: isEnhanced() && typeof document !== 'undefined' })) {
+      button: e.button, enhancedDom: typeof document !== 'undefined' })) {
       const v = pointToNative(nativeMetrics(canvas),
         (e.clientX - _r.left) * (canvas.width / _r.width),
         (e.clientY - _r.top) * (canvas.height / _r.height));
@@ -6727,7 +6726,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (_egCallPortal) portalGates.drawAlso(() => _egCallPortal.batches());
   const egCallPrompt = params.has('online') && arcOn('eliteBreach') ? (await loadArc('eliteBreach')).createEgCallPrompt({ onAnswer: () => egClient?.command(''), touch: isTouchDevice(), doc: document }) : null;
   const egBoardDoor = createEgBoardDoor({
-    open: (o) => openEgBoard({ doc: document, classic: !isEnhancedPlus(), fetchBoard: () => _accountEg.board(), listPickerReady: listPickerArtLoaded, runs: () => egRecapsKept(appStorage()), ...o }),
+    open: (o) => openEgBoard({ doc: document, classic: false, fetchBoard: () => _accountEg.board(), listPickerReady: listPickerArtLoaded, runs: () => egRecapsKept(appStorage()), ...o }),
     slot: egWindowSlot,
   });
   const egClient = params.has('online') && arcOn('eliteBreach') ? (await loadArc('eliteBreach')).createEgClient({

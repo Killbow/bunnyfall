@@ -4,7 +4,6 @@ import { appearanceSig } from '../../net/appearanceLaw.js';
 import { composeDollFor, paperDollArtLoaded } from '../paperDoll.js';
 import { createFpArm, fpArm } from '../../combat/fpArm.js';
 import { armBuildOptsOf, armRenderer } from '../../combat/weaponRig.js';
-import { isEnhancedPlus } from '../uiSkin.js';
 import { equipTableOf } from '../../characters/equip.js';
 
 export const PREVIEW_FIGURE_H = 384;
@@ -18,7 +17,7 @@ function standKey(/** @type {any} */ stand) {
 }
 
 /** @param {{ entity: any, arm?: any, renderer?: () => any, createRig?: () => any, buildOpts?: (e: any) => any, composeDoll?: (e: any) => Promise<any>, dollArt?: () => boolean, plus?: () => boolean }} deps */
-export function createWardrobePreview({ entity, arm = fpArm, renderer = armRenderer, createRig = createFpArm, buildOpts = armBuildOptsOf, composeDoll = composeDollFor, dollArt = paperDollArtLoaded, plus = isEnhancedPlus }) {
+export function createWardrobePreview({ entity, arm = fpArm, renderer = armRenderer, createRig = createFpArm, buildOpts = armBuildOptsOf, composeDoll = composeDollFor, dollArt = paperDollArtLoaded, plus = () => true }) {
   /** @type {Map<string, any>} */
   const memo = new Map();
   let alive = true;

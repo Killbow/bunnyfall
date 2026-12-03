@@ -44,7 +44,6 @@ import { bunnyMembershipOf } from '../guilds/bunnyMembership.js';
 import { storeFilterAccepts, storeRarityAccepts, storeQuery, storeFilterOptions, storeRarityOptions } from './storeFilter.js';
 import { showItemHover, hideItemHover } from './enhancedInventory.js';
 import { playerEntity } from '../characters/playerEntity.js';
-import { isEnhanced } from './uiSkin.js';
 import { itemLongName } from '../items/itemInfo.js';
 import { LOOSE_ORIGIN } from '../net/bagLaw.js';
 import { walledText } from './storesWalled.js';
@@ -53,7 +52,7 @@ import { chatDock } from './chatDrawer.js';
 const GUILD_BESIDE_MIN = 362;
 
 export const ITEM_CARD = Object.freeze({
-  show: (rec, row, { asked = false } = {}) => { if (isEnhanced()) showItemHover(rec, { entity: playerEntity }, row, 'shop', { asked }); },
+  show: (rec, row, { asked = false } = {}) => { showItemHover(rec, { entity: playerEntity }, row, 'shop', { asked }); },
   hide: () => hideItemHover(),
 });
 export const vaultRowName = (row) => String(wagonItemName(row?.rec) ?? (row?.rec?.group ? itemLongName(row.rec) : row?.name) ?? t('social.vault.anItem', 'an item'));

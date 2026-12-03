@@ -7,7 +7,6 @@ import { getBool } from '../platform/settings.js';
 import { SITE_TYPES } from '../systems/quest/place.js';
 import { isMainStoryDungeon } from './dungeonTextures.js';
 import { isArenaUndercroft } from './arenaCity.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { seededFirst } from '../weather/wind.js';
@@ -21,7 +20,7 @@ export const MEDIUM_DUNGEON_THRESHOLD = 8;
 export const MEDIUM_DUNGEONS_STATE = 3;
 export const MEDIUM_DISTINCT_STAMP = 5;
 export const MEDIUM_DUNGEONS_PREF = 'mediumDungeons';
-export const mediumDungeonsWanted = () => isEnhanced() && getPref(MEDIUM_DUNGEONS_PREF) === true;
+export const mediumDungeonsWanted = () => getPref(MEDIUM_DUNGEONS_PREF) === true;
 
 export const ONLINE_DUNGEONS_STATE = 4;
 export const ONLINE_DUNGEON_SIZES = Object.freeze([['small', 1], ['medium', 2], ['full', 1]].map((r) => Object.freeze(r)));
@@ -38,7 +37,7 @@ export function onlineDungeonSize(dfLocation) {
   return 'full';
 }
 export const WORLD_DUNGEON_SIZES_PREF = 'worldDungeonSizes';
-export const worldDungeonSizesWanted = () => isEnhanced() && getPref(WORLD_DUNGEON_SIZES_PREF) === true;
+export const worldDungeonSizesWanted = () => getPref(WORLD_DUNGEON_SIZES_PREF) === true;
 export const MEDIUM_LAYOUT = Object.freeze([
   [0, 0, false], [1, 0, false],
   [0, -1, true], [1, -1, true], [-1, 0, true], [2, 0, true], [0, 1, true], [1, 1, true],

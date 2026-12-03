@@ -2,7 +2,6 @@ import { listShots, deleteShot, setShotLoading, keepShot, onGalleryChange, shotC
 import { getPref, setPref } from './uiPrefs.js';
 import { SHOT_DOWNLOAD_PREF, REVOKE_AFTER_MS } from './screenshot.js';
 import { loadingMode } from './loadingScreen.js';
-import { isEnhanced } from './uiSkin.js';
 import { bindings } from './input.js';
 import { codeForAction } from './inputActions.js';
 import { buttonText } from './controlsConfig.js';
@@ -64,7 +63,7 @@ export const LOADING_WORDS = Object.freeze({
   off: `Loading screens are off. Turn them on in ${optionPath('feat:loading-screen')}.`,
   classic: 'Loading screens only appear with the enhanced UI. The classic UI keeps the original loading screens.',
 });
-export const loadingWordsKey = () => (isEnhanced() ? loadingMode() : 'classic');
+export const loadingWordsKey = () => (loadingMode());
 
 export function drawShotsPane(body) {
   injectShotsStyle();

@@ -24,7 +24,6 @@ import { cursorActive } from '../player/pointerLock.js';
 import { overlayOpen } from './enhancedOverlays.js';
 import { controllerLook } from '../player/lookFilter.js';
 import { HOTBAR_CAPACITY } from '../items/quickslots.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { rarityAttr } from '../items/lootRarity.js';
 import { validSigil } from '../items/sigil.js';
 import { markSetFrame } from './setCard.js';
@@ -140,11 +139,11 @@ const HINT_DROP = 'Drag any item or a spell onto a slot. Drag a slot off the bar
 const HINT_EDIT = 'Click a slot to use it. Drag to move it, drag it off the bar or right-click to clear it.';
 const HINT_XB = 'Drag onto a slot. In play, hold LB or RB and press the button the slot shows. The d-pad alone never uses a slot.';
 
-const tuckUnderWindows = () => { try { return isEnhancedPlus(); } catch { return false; } };
+const tuckUnderWindows = () => { try { return true; } catch { return false; } };
 
 export function crossbarMode() {
   try {
-    if (!isEnhancedPlus() || getPref(HOTBAR_PREF) !== 'hotbar') return false;
+    if (getPref(HOTBAR_PREF) !== 'hotbar') return false;
     const m = plusCrossbarMode();
     return m === 'on' || (m === 'auto' && padFamily() != null);
   } catch { return false; }

@@ -4,7 +4,7 @@ import { tierMarkCss } from './lootTierMarks.js';
 import { buildGrimoireArt, grimoireFontUrl, grimoireImg, artVar, FRAME_ART, nativeSize, BOOK_SLICE, PLATE_SLICE,
   VIAL_CUT, DIAL_ICONS, dialIconSize, dialArtName, grimoireDeskUrl } from './grimoireArt.js';
 import { getPref, setPref } from './uiPrefs.js';
-import { themeFamily, dressOption, registerDecoration } from './theme/themeManager.js';
+import { themeFamily, dressOption, registerDecoration, THEME_STYLE_ID } from './theme/themeManager.js';
 
 export const GRIMOIRE_DRESS = 'grimoire';
 export const G = ':root[data-plus-dress="grimoire"]';
@@ -170,7 +170,7 @@ export function learnSheetVars(css) {
     const inner = text.slice(open + 1, j - 1);
     i = j;
     if (/^@(media|supports)\b/.test(prelude)) { learnSheetVars(inner); continue; }
-    if (prelude.startsWith('@') || /data-plus-theme|data-plus-dress/.test(prelude)) continue;
+    if (prelude.startsWith('@') || /data-plus-theme|data-plus-dress|data-ui-theme|data-ui-palette/.test(prelude)) continue;
     for (const m of inner.matchAll(VAR_DEF)) {
       const name = m[1], val = m[2].toLowerCase().replace(/\s+/g, '');
       if (Object.hasOwn(ENHANCED_VARS, name)) continue;
@@ -2370,9 +2370,11 @@ export function mountGrimoireDress(doc = globalThis.document) {
   const reink = () => {
     let changed = false;
     // Changed sheets' vars are learned before any sheet is inked, so cross-sheet vars resolve.
-    for (const s of doc.querySelectorAll('style')) if (s !== kit && s !== ink && _said.get(s)?.len !== (s.textContent ?? '').length) learnSheetVars(readable(s));
+    // The token sheet is the themes' own: its colours are already this theme's and are never repainted.
+    const own = (s) => s === kit || s === ink || s.id === THEME_STYLE_ID;
+    for (const s of doc.querySelectorAll('style')) if (!own(s) && _said.get(s)?.len !== (s.textContent ?? '').length) learnSheetVars(readable(s));
     for (const s of doc.querySelectorAll('style')) {
-      if (s === kit || s === ink) continue;
+      if (own(s)) continue;
       const len = (s.textContent ?? '').length;
       const was = _said.get(s);
       if (was && was.len === len) continue;
