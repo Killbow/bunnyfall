@@ -63,32 +63,42 @@ trading**. Gold is the score, not just the point.
 
 ## Approaches considered (for who decides the haggle)
 
-1. **The server deals the shift; the game plays it** *(chosen by the owner)*. Opening a shift, the service hands out a
-   seeded deck of customers (hidden budget, patience, want). The client haggles locally with no network wait. Closing
-   the shift, it sends the log of offers; the service replays the same shared law and pays. Mirrors patrons (a seed,
-   every client deals the same resident) and the tavern shift.
-2. The server rules on every offer: hardest to cheat, but a network wait on every haggle step and many requests.
+1. The server deals the whole shift up front; the game plays it and the server replays the log at close. First
+   picked, then dropped after review: the client must hold every hidden budget, so anyone reading page memory can
+   ask the maximum every time (undetectable, since each sale is legal); shelves changing mid-shift are only found at
+   close; and reserving the daily cap for a whole deck in advance cannot fit.
+2. **The server rules on every offer** *(chosen by the owner after the review)*. Budgets never leave the service.
+   Each offer is one short request; each sale settles the moment it is made, so friends can still buy off the shelf,
+   the cap is checked exactly per sale, and a reload loses nothing. The cost is a round trip per offer to the
+   owner's own box, hidden behind a beat of the customer "thinking it over".
 3. The client settles, the server only checks caps: simplest, but anyone can edit to 200% on every sale.
 
 ## Design
 
 ### A shift at the home counter (Phase A)
 
-1. **Open the shop.** Activating your own trader station offers **Open the shop** (owner's characters only, home's
-   town, business hours of the living day, a trader with at least one item on its shelf). The client sends the shop
-   (`map`, station `id`) and the list of shelf listing ids. The service checks ownership, the open-shift lock, the
-   daily cap headroom and the shelf, then returns a **shift**: an id, a seed, a revision, and the dealt deck.
-2. **The deck.** `N` customers (initial 6, raised by upgrades). Each card: a **kind** (commoner, noble, rogue, or a
-   creature trader: orc, giant, centaur, imp, nymph, spriggan, harpy, dragonkin, daedra by tongue), a **want** (one
-   listing on your shelf, or a category resolved to a listing when the customer reaches the counter), a hidden
-   **budget** as a multiple of worth, a **patience** (haggle rounds), and a **mood**. Drawn from the shift seed, the
-   town's prosperity band, shop upgrades, and the region (creature kinds more likely near their homelands).
+1. **Open the shop.** Activating your own trader station offers **Open the shop** (characters of the home's owner,
+   business hours of the living day, a trader with at least one item on its shelf, counter gold left today). The
+   client sends the shop (`map`, station `id`). The service checks ownership and the open-shift lock and returns a
+   **shift**: an id, a seed and a revision. Nothing secret is sent.
+2. **Customers.** `N` per shift (initial 6, raised by upgrades), dealt by the service one at a time, at walk-in, from
+   the shelf **as it is at that moment**. Each has a **kind** (commoner, noble, rogue, or a creature trader: orc,
+   giant, centaur, imp, nymph, spriggan, harpy, dragonkin, daedra by tongue), a **want** (one listing on the shelf now),
+   a hidden **budget** as a multiple of worth, a **patience** (haggle rounds) and a **mood**. Drawn from the shift
+   seed and customer index (salted, as `patronDraw` is, so it cannot be worked out from public data), the town's
+   prosperity band, shop upgrades, and the region (creature kinds more likely near their homelands). The client gets
+   the kind, the want, the opening offer and **only what the player's read reveals** (see Skills); budget, patience
+   and mood stay on the service.
 3. **Walk-in.** Each customer is a real town resident chosen by `patronOf`-style deterministic pick, walking to the
    counter (creature traders are dressed residents or a dedicated flat; left to the builder). One at a time.
 4. **The haggle.** The customer names the item and an opening offer. You answer with a price as a percentage of
-   worth (a dial, Recettear-style; keyboard and touch). The customer **accepts**, **counters** (patience −1), or
-   **walks out** if the ask is past their budget by more than their mood allows or patience runs out. You may also
-   **refuse** (customer leaves, no penalty beyond the lost sale).
+   worth (a dial, Recettear-style; keyboard and touch). Each answer is one request; the service rules: the customer
+   **accepts**, **counters** (patience −1), or **walks out** if the ask is past their budget by more than their mood
+   allows or patience runs out. You may also **refuse** (customer leaves, no penalty beyond the lost sale). The wait
+   is shown as the customer weighing the offer (a short pose and line), never as a spinner.
+   **An accepted offer settles at once**, in one batch: the listing is sold at the haggled price into the stocker's
+   vendor takings, the gold is logged under faucet kind `counter`, the daily counter total, League reputation, ledger
+   and shop experience are added, and a receipt keyed by request id is written, so a retry never pays twice.
 5. **Skills.**
    - **Mercantile** widens the "read": how much of the budget range you are shown ("They'd go higher" / a band on the
      dial), and how far over budget a customer tolerates before walking. Capped at 100 like
@@ -101,28 +111,35 @@ trading**. Gold is the score, not just the point.
    - **Personality** plays its classic part in the read.
 6. **Streak.** Consecutive sales at a good price (≥ worth, no walkout) build a streak, like Recettear's combo, adding
    shop experience and League reputation. A walkout breaks it.
-7. **Close.** After the last customer, or **Close the shop** early, the client sends the action log. The service
-   replays it through the shared law (same seed, same deck, same skills read from the checkpointed save), checks each
-   sold listing still exists and is unchanged, applies caps, and in one batch: settles each sold listing at the
-   haggled price into the seller's vendor takings, logs the gold under a new faucet kind `counter`, adds League
-   reputation and ledger takings, adds shop experience, and writes a receipt. Retries cannot pay twice.
-8. **Recovery.** A shift survives reload and recovers on entering the home, like the tavern shift. Shifts expire
-   after one real hour; an expired shift pays what its log supports up to the last full sale. Customers cannot be
-   closed faster than a minimum time each (initial 15 real seconds) so the deck cannot be bot-played.
+7. **Close.** After the last customer, or **Close the shop** early. Sales are already paid; closing only ends the
+   shift, awards the streak's end bonus and releases the lock.
+8. **Recovery.** A shift survives reload and recovers on entering the home, like the tavern shift (the customer at
+   the counter is still there, with their patience as the service holds it). Shifts expire after one real hour.
+   The next customer cannot be dealt sooner than a minimum time after the last one walked in (initial 15 real
+   seconds, checked by the service) so a shift cannot be bot-played. Skills are read from the checkpointed save.
+9. **Rates.** Offers per shift and per hour are bounded like the market's `MARKET_OPS_MAX`.
 
 ### Prices, caps, and gold
 
 - Sale price ceiling **200% of worth** (owner's choice: up to ~150–200% for a skilled merchant). Budgets are drawn so an
   unskilled shopkeeper averages around worth and a master with the right tongue and a rich customer reaches the top.
-- Daily cap on counter gold **50,000 per account** (UTC day), separate from the patron cap. *(My call:)* a shift
-  reserves headroom when it opens (its deck's maximum possible take); with no headroom the shop does not open (the
-  counter says the League's ledger is full for today). A shift is never paid less than the player saw.
+- Daily cap on counter gold **50,000 per account** (UTC day), separate from the patron cap, checked **per sale**.
+  *(My call:)* a customer is only dealt a want whose 200% price fits the headroom left, and the dial's ceiling for
+  that customer is the lower of 200% and the headroom. With no headroom the shop does not open, or closes after the
+  current customer (the counter says the League's ledger is full for today). An accepted sale is never paid less than
+  the player saw.
 - **Counter-paid share** of any item is capped at its `counterPaid` value; a listing whose whole worth is
-  counter-bought is shown to customers but they offer at most what was paid.
-- Gold lands in **vendor takings**, collected at a bank as today. No purse writes from the shift.
+  counter-bought is shown to customers but they offer at most what was paid. *(My call:)* items marked counter-bought
+  with no `counterPaid` value are refused, as `patronTakes` does.
+- **Tax, listing fee and tithe** *(my call)* follow patron sales exactly.
+- Gold lands in **vendor takings** of the character who stocked the listing, collected at a bank as today. No purse
+  writes from the shift.
 - While a shift is open, **patron reckoning skips that trader** (its `patron_hour` advances as `markPatronsShut` does
   for a closed market) so a patron and a counter customer never buy the same item. Other players can still buy from
-  the shelf; a customer whose want sold mid-shift picks another listing or leaves with no penalty.
+  the shelf. If the item at the counter sells to someone else (or the owner takes it back) mid-haggle, the next
+  offer is answered "it's gone": the customer leaves with no penalty and the streak holds.
+- **Overland trade goods** *(my call)* never go on a shelf; they stay locked to the trade desk. "Wagon goods" in this
+  design means ordinary items carried in the wagon.
 
 ### Merchants' League ledger, titles and auras
 
@@ -133,7 +150,11 @@ trading**. Gold is the score, not just the point.
   10M Coin Sovereign) and **auras** at the top two tiers (names and looks left to the builder, in the gold/coin
   family: e.g. "Golden Scales", "Gilded Ledger"). Granted like existing earned titles in `server-account/src/titles.js`
   (unlocked by reaching the tier, not bought with Favor).
-- Counted per character (the deed is the character's), shown on the League clerk's ledger page.
+- *(My call:)* the ledger is **per account**, summing counter takings across its characters, because titles and
+  auras are held by the account (`titlesHeld` reads the `players` row, like the farm titles' `farm_work`). League
+  reputation stays with the character who worked the shift. Shown on the League clerk's ledger page.
+- *(My call:)* **shop level and upgrades belong to the home** (the trader's house). Selling the house loses them; the
+  sale prompt says so. Flex furniture is gated by the account's ledger tier.
 
 ### Shop upgrades (Phase B)
 
@@ -159,7 +180,7 @@ Art: procedural or vendored, left to the builder, following the other Bunnyfall 
 - Stall stock is put out from the pack (fewer slots than the home trader, initial 12) and becomes listings on that
   stall, returned to the pack (or takings) when the rent ends.
 - Its crowd follows the place: the region's creature tongues, the town's prosperity band, the seat and the guild
-  bailiwick, and a richer, busier deck on **market day** (`marketDay` in `src/systems/livingWorld/trips.js`).
+  bailiwick, and a richer, busier crowd on **market day** (`marketDay` in `src/systems/livingWorld/trips.js`).
 - Same shift, same law, same caps and ledger. Upgrades and flex stay at home; the stall is plain.
 
 ## Phasing
