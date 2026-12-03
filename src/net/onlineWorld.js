@@ -47,6 +47,7 @@ import { checkpointWhenDue } from '../saves/onlineCheckpoint.js';
 import { chooseTable, tableMoveSpeed } from '../player/eotbBillboard.js';
 import { combatVisualsOn, peerDraw } from '../combat/combatVisuals.js';
 import { composeLook, peerWearsSkin } from './remotePlayers.js';
+import { createFallenBeacon, fallenBeaconMarks } from '../party/fallenBeacon.js';
 import { skinRidersFor } from './skinRiders.js';
 import { createSkinSwapPuff, createOwnPuffGate } from '../render/skinSwapPuff.js';
 import { lookSkinId, lookSkinKnown, skinArtState } from '../characters/customSkins.js';
@@ -1916,7 +1917,9 @@ export function createOnlineWorld(shared) {
   const peerGrow = (f) => { const e = shared.travelView?.active ? shared.travelView.eye : null; return e ? tvOwnGrow(Math.hypot(e[0] - f[0], e[1] - f[1], e[2] - f[2])) : 1; };
   const drawPeerBodies = (proj, view, eye, face = null) => { if (shared.peerBodies) shared.peerBodies.draw(canvas, { proj, view, eye, flashOf: peerFlashOf, grow: face ? peerGrow : null, up: face?.up ?? null }); shared.peerWalkers?.drawLanterns(); (_mode() === 'interior' ? shared.familyRoom : _mode() === 'exterior' ? shared.familyStreet : null)?.draw(canvas, { proj, view, eye }); };
 
-  const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); };
+  const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); fallenBeacon.draw(renderer); };
+  // FALLEN BEACON: a raisable party mate's body under a golden column and a skull (src/party/fallenBeacon.js).
+  const fallenBeacon = createFallenBeacon({ marks: () => (shared.social?.party && shared.remotePlayers && !shared.travelView?.active ? fallenBeaconMarks(shared.remotePlayers.corpseMarks(shared.onlineToScene), shared.social.others(), (id) => shared.social.accountOfPeer(id)) : []) });
 
   const _auraSelf = { id: 'self', at: [0, 0, 0], aura: null, seed: 0.37, kindle: 1, since: 0, yaw: 0 };
 
