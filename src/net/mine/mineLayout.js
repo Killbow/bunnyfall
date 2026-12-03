@@ -41,7 +41,7 @@ const HOLE_WALL_M = 3;
  * @typedef {{ k: number, at: number[], n: number[], weak: boolean }} MineWall
  * @typedef {{ id: string, c: number[], rx: number, rz: number, h: number, holes: MineHole[], walls: MineWall[] }} MineChamber
  * @typedef {{ from: string, to: string, pts: number[][], r: number }} MineTunnel
- * @typedef {{ mineId: number, reset: number, mouth: { at: number[], facing: number }, sections: Array<{ i: number, depth: number, chambers: MineChamber[] }>, tunnels: MineTunnel[], rails: number[][] }} MineLayout
+ * @typedef {{ mineId: number, reset: number, mouth: { at: number[], facing: number }, sections: Array<{ i: number, depth: number, chambers: MineChamber[] }>, tunnels: MineTunnel[], rails: number[][], gen?: string, rocks?: any[] }} MineLayout
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, rz: number, h: number, ends: Array<{ ang: number, r: number }> }} Cell
  */
 

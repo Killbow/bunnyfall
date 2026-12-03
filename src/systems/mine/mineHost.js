@@ -10,6 +10,7 @@ import { mineWayOutModel, mineWayOutPicture, MINE_WAY_OUT_RECORD } from '../../w
 import { identity } from '../../world/mat4.js';
 import { mineLayout } from '../../net/mine/mineLayout.js';
 import { buildMineModel } from '../../world/mine/mineModel.js';
+import { buildCavern } from '../../world/mine/cavernBuild.js';
 import { mineSurfacePictures, mineTextures } from '../../world/mine/mineSurfaces.js';
 import { isMine, MINE_LAMP_M } from '../../world/mine/mineLocation.js';
 import { createMineDrillReadout } from '../../ui/mineDrillReadout.js';
@@ -52,15 +53,23 @@ function fadeSheet() {
   };
 }
 
-/** @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any }} deps */
-export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null }) {
+/**
+ * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt> }} deps
+ *   build: how a cavern is built (cavernBuild.js; a test hands in its own)
+ */
+export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern }) {
   const sounds = createMineSounds({ audio });
   /** @type {any} */
   const rigs = new Map();
   const drillReadout = createMineDrillReadout();
   let drillMeshes = /** @type {any} */ (null);
   let kitHeld = /** @type {any} */ (null);
-  let mesh = null, wayOut = null, standCtx = null, layout = null, client = null, mine = null, hiAt = -Infinity, heard = false;
+  /** @type {any[]} */
+  let meshes = [];
+  let wayOut = null, standCtx = null, layout = null, client = null, mine = null, hiAt = -Infinity, heard = false;
+  // BUNNYFALL (2026-12-03, deep caverns): the cavern build in flight, so a build that lands after a newer stand or a
+  // teardown is dropped.
+  let building = /** @type {object|null} */ (null);
   const fade = fadeSheet();
   function standRigs(/** @type {any[]} */ drills) {
     const ctx = standCtx;
@@ -124,86 +133,126 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     }
   }
 
+  /**
+   * The rock: one draw per model, and one collider bucket of the triangles in `tris` (non-indexed).
+   * @param {any} ctx @param {any[]} models @param {Float32Array} tris
+   */
+  function standRock(ctx, models, tris) {
+    meshes = [];
+    for (const model of models) {
+      let m = null;
+      try { m = renderer?.createMesh?.(model) ?? null; } catch (e) { console.warn('[mine] the cave would not build', /** @type {any} */ (e)?.message ?? e); }
+      if (!m) continue;
+      meshes.push(m);
+      ctx.dynamicDraws?.push({ gpu: m, object: { matrix: identity() }, hidden: false, noShadow: false, texRemap: null });
+    }
+    const idx = new Uint32Array(tris.length / 3);
+    for (let k = 0; k < idx.length; k++) idx[k] = k;
+    try { ctx.collider?.addMesh?.(MINE_BUCKET, tris, idx, identity()); } catch (e) { console.warn('[mine] the cave\'s collider', /** @type {any} */ (e)?.message ?? e); }
+  }
+
+  /** Everything else a stood mine holds: the way out, ores, markers, targets, the client and the teardown. */
+  function standRest(/** @type {any} */ ctx, /** @type {any} */ loc) {
+    ctx.exitDoors?.push(mineExitDoor(layout.mouth));
+    // The ore meshes from `loadMineArt` are shared by every mine, so teardown never destroys them.
+    const oresFor = layout;
+    void loadMineArt(renderer).then((art) => { if (art?.ores && standCtx === ctx && layout === oresFor) {
+      oreDraws = mineOreDraws(layout, art.ores, art.oreMesh);
+      hideDepletedOre();
+      ctx.dynamicDraws?.push(...oreDraws);
+    } }).catch(() => {});
+    try {
+      const pic = mineWayOutPicture();
+      renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_WAY_OUT_RECORD, pic.picture);
+      renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, MINE_WAY_OUT_RECORD, pic.glow, { white: true });
+      wayOut = renderer?.createMesh ? renderer.createMesh(mineWayOutModel(layout)) : null;
+      if (wayOut) ctx.dynamicDraws?.push({ gpu: wayOut, object: { matrix: identity() }, hidden: false, noShadow: true, texRemap: null });
+    } catch (e) { console.warn('[mine] the way out', /** @type {any} */ (e)?.message ?? e); wayOut = null; }
+    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: MINE_TEXT.wayOut() } : null));
+    mine = { ...loc.mine }; heard = false; hiAt = -Infinity; lampLights.clear(); kitHeld = null;
+    void Promise.resolve(link?.()?.kit?.()).then((k) => { if (standCtx === ctx || standCtx === null) kitHeld = k ?? null; }, () => {});
+    const doors = link?.() ?? null;
+    if (doors?.surveyor?.() === SURVEYOR) { const line = mineSurveyLine(layout); if (line) say?.(line); }
+    client = createMineClient({
+      layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, planks: (m) => doors?.planks?.(m) ?? 0,
+      spend: async (m) => (await doors?.spend?.(m)) === true, shake: (k) => shake?.(k), fade, closeWindows: () => doors?.closeWindows?.(),
+      leave: () => { leave?.(); setTimeout(() => fade(false), 1500); },
+      drillOk: () => doors?.drillOk?.() === true, me: () => doors?.me?.() ?? null, claim: (r) => doors?.claim?.(r) ?? Promise.resolve(null),
+      kit: (id) => kitHeld?.[id] ?? 0,
+      useKit: async (id) => { const ok = (await doors?.useKit?.(id)) === true; if (ok && kitHeld) kitHeld[id] = Math.max(0, (kitHeld[id] ?? 0) - 1); return ok; },
+      crew: () => doors?.crew?.() ?? [],
+      sound: (n) => { sounds.say(n); },
+      foes: (kind, s, c, n) => standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => ctx.spawnFoeNear?.(t, feet, lo, hi)),
+    });
+    const targets = [];
+    const floorMarker = (/** @type {number} */ record, /** @type {number[]} */ color) => {
+      const picture = { width: 1, height: 1, colors: new Uint8Array(color) };
+      renderer?.uploadTexture?.(MINE_ART_ARCHIVE, record, picture);
+      renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, record, picture, { white: true });
+      return renderer?.createMesh?.(mineFloorRingModel(record));
+    };
+    const markerMesh = floorMarker(MINE_LAMP_MARK_RECORD, [255, 180, 75, 255]);
+    const wallMarkerMesh = floorMarker(MINE_WALL_MARK_RECORD, [115, 200, 240, 255]);
+    layout.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
+      ch.holes.forEach((/** @type {any} */ h, /** @type {number} */ k) => targets.push({ key: mineKey('hole', s, c, k), hole: [s, c, k], aabb: boxAt(h.at, 1.4, 0, 1.65), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }));
+      const lampAt = [ch.c[0] + LAMP_OFF_M, ch.c[1], ch.c[2]];
+      targets.push({ key: mineKey('lamp', s, c, 0), aabb: boxAt(lampAt, 1, 0, 2), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
+      if (markerMesh) {
+        const marker = { gpu: markerMesh, object: { matrix: trs(lampAt[0], lampAt[1], lampAt[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null };
+        ctx.dynamicDraws?.push(marker);
+        lampMarkers.set(`${s}:${c}`, marker);
+      }
+      ch.walls.forEach((/** @type {any} */ w, /** @type {number} */ k) => {
+        const at = [w.at[0] + w.n[0] * 0.45, ch.c[1], w.at[2] + w.n[2] * 0.45];
+        targets.push({ key: mineKey('wall', s, c, k), aabb: boxAt(at, 0.9, 0.1, 1.5), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
+        if (wallMarkerMesh) ctx.dynamicDraws?.push({ gpu: wallMarkerMesh, object: { matrix: trs(at[0], at[1], at[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null });
+      });
+    }));
+    ctx.addActivationTargets?.(() => targets.filter((target) => !target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2])));
+    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('mine:') ? client?.name(key) ?? null : null));
+    standCtx = ctx;
+    ctx.addTeardown?.(() => {
+      if (standCtx !== ctx) return;
+      try { for (const m of meshes) renderer?.destroyMesh?.(m); if (wayOut) renderer?.destroyMesh?.(wayOut); if (markerMesh) renderer?.destroyMesh?.(markerMesh); if (wallMarkerMesh) renderer?.destroyMesh?.(wallMarkerMesh); } catch { }
+      try { if (drillMeshes) for (const m of Object.values(drillMeshes)) renderer?.destroyMesh?.(m); } catch { }
+      drillReadout.dispose();
+      lampMarkers.clear();
+      oreDraws = [];
+      sounds.stop();
+      meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
+    });
+  }
+
   return {
     // Call this before the built context reads its start marker.
+    // A dome mine stands at once; a cavern returns a promise that settles once its build has landed (or been dropped,
+    // when the context was torn down or another stand began meanwhile).
     stand(/** @type {any} */ ctx, /** @type {any} */ loc) {
       if (!ctx || !isMine(loc)) return;
-      layout = mineLayout(loc.mine.id, loc.mine.reset ?? 0);
+      const L = mineLayout(loc.mine.id, loc.mine.reset ?? 0);
       const tex = mineTextures(loc.climate?.worldClimate ?? 0);
       for (const picture of mineSurfacePictures(tex)) renderer?.uploadTexture?.(tex.archive, picture.record, picture);
-      const model = buildMineModel(layout, tex);
-      try { mesh = renderer?.createMesh?.(model) ?? null; } catch (e) { console.warn('[mine] the cave would not build', e?.message ?? e); mesh = null; }
-      if (mesh) ctx.dynamicDraws?.push({ gpu: mesh, object: { matrix: identity() }, hidden: false, noShadow: false, texRemap: null });
-      const tris = model.positions, idx = new Uint32Array(tris.length / 3);
-      for (let k = 0; k < idx.length; k++) idx[k] = k;
-      try { ctx.collider?.addMesh?.(MINE_BUCKET, tris, idx, identity()); } catch (e) { console.warn('[mine] the cave\'s collider', e?.message ?? e); }
-      ctx.exitDoors?.push(mineExitDoor(layout.mouth));
-      // The ore meshes from `loadMineArt` are shared by every mine, so teardown never destroys them.
-      const oresFor = layout;
-      void loadMineArt(renderer).then((art) => { if (art?.ores && standCtx === ctx && layout === oresFor) {
-        oreDraws = mineOreDraws(layout, art.ores, art.oreMesh);
-        hideDepletedOre();
-        ctx.dynamicDraws?.push(...oreDraws);
-      } }).catch(() => {});
-      try {
-        const pic = mineWayOutPicture();
-        renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_WAY_OUT_RECORD, pic.picture);
-        renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, MINE_WAY_OUT_RECORD, pic.glow, { white: true });
-        wayOut = renderer?.createMesh ? renderer.createMesh(mineWayOutModel(layout)) : null;
-        if (wayOut) ctx.dynamicDraws?.push({ gpu: wayOut, object: { matrix: identity() }, hidden: false, noShadow: true, texRemap: null });
-      } catch (e) { console.warn('[mine] the way out', /** @type {any} */ (e)?.message ?? e); wayOut = null; }
-      ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: MINE_TEXT.wayOut() } : null));
-      mine = { ...loc.mine }; heard = false; hiAt = -Infinity; lampLights.clear(); kitHeld = null;
-      void Promise.resolve(link?.()?.kit?.()).then((k) => { if (standCtx === ctx || standCtx === null) kitHeld = k ?? null; }, () => {});
-      const doors = link?.() ?? null;
-      if (doors?.surveyor?.() === SURVEYOR) { const line = mineSurveyLine(layout); if (line) say?.(line); }
-      client = createMineClient({
-        layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, planks: (m) => doors?.planks?.(m) ?? 0,
-        spend: async (m) => (await doors?.spend?.(m)) === true, shake: (k) => shake?.(k), fade, closeWindows: () => doors?.closeWindows?.(),
-        leave: () => { leave?.(); setTimeout(() => fade(false), 1500); },
-        drillOk: () => doors?.drillOk?.() === true, me: () => doors?.me?.() ?? null, claim: (r) => doors?.claim?.(r) ?? Promise.resolve(null),
-        kit: (id) => kitHeld?.[id] ?? 0,
-        useKit: async (id) => { const ok = (await doors?.useKit?.(id)) === true; if (ok && kitHeld) kitHeld[id] = Math.max(0, (kitHeld[id] ?? 0) - 1); return ok; },
-        crew: () => doors?.crew?.() ?? [],
-        sound: (n) => { sounds.say(n); },
-        foes: (kind, s, c, n) => standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => ctx.spawnFoeNear?.(t, feet, lo, hi)),
-      });
-      const targets = [];
-      const floorMarker = (/** @type {number} */ record, /** @type {number[]} */ color) => {
-        const picture = { width: 1, height: 1, colors: new Uint8Array(color) };
-        renderer?.uploadTexture?.(MINE_ART_ARCHIVE, record, picture);
-        renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, record, picture, { white: true });
-        return renderer?.createMesh?.(mineFloorRingModel(record));
-      };
-      const markerMesh = floorMarker(MINE_LAMP_MARK_RECORD, [255, 180, 75, 255]);
-      const wallMarkerMesh = floorMarker(MINE_WALL_MARK_RECORD, [115, 200, 240, 255]);
-      layout.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
-        ch.holes.forEach((/** @type {any} */ h, /** @type {number} */ k) => targets.push({ key: mineKey('hole', s, c, k), hole: [s, c, k], aabb: boxAt(h.at, 1.4, 0, 1.65), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }));
-        const lampAt = [ch.c[0] + LAMP_OFF_M, ch.c[1], ch.c[2]];
-        targets.push({ key: mineKey('lamp', s, c, 0), aabb: boxAt(lampAt, 1, 0, 2), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
-        if (markerMesh) {
-          const marker = { gpu: markerMesh, object: { matrix: trs(lampAt[0], lampAt[1], lampAt[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null };
-          ctx.dynamicDraws?.push(marker);
-          lampMarkers.set(`${s}:${c}`, marker);
-        }
-        ch.walls.forEach((/** @type {any} */ w, /** @type {number} */ k) => {
-          const at = [w.at[0] + w.n[0] * 0.45, ch.c[1], w.at[2] + w.n[2] * 0.45];
-          targets.push({ key: mineKey('wall', s, c, k), aabb: boxAt(at, 0.9, 0.1, 1.5), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
-          if (wallMarkerMesh) ctx.dynamicDraws?.push({ gpu: wallMarkerMesh, object: { matrix: trs(at[0], at[1], at[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null });
-        });
-      }));
-      ctx.addActivationTargets?.(() => targets.filter((target) => !target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2])));
-      ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('mine:') ? client?.name(key) ?? null : null));
-      standCtx = ctx;
-      ctx.addTeardown?.(() => {
-        if (standCtx !== ctx) return;
-        try { if (mesh) renderer?.destroyMesh?.(mesh); if (wayOut) renderer?.destroyMesh?.(wayOut); if (markerMesh) renderer?.destroyMesh?.(markerMesh); if (wallMarkerMesh) renderer?.destroyMesh?.(wallMarkerMesh); } catch { }
-        try { if (drillMeshes) for (const m of Object.values(drillMeshes)) renderer?.destroyMesh?.(m); } catch { }
-        drillReadout.dispose();
-        lampMarkers.clear();
-        oreDraws = [];
-        sounds.stop();
-        mesh = null; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
+      if (L.gen !== 'cavern') {
+        building = null;
+        layout = L;
+        const model = buildMineModel(L, tex);
+        standRock(ctx, [model], model.positions);
+        standRest(ctx, loc);
+        return;
+      }
+      const token = {};
+      building = token;
+      let gone = false;
+      ctx.addTeardown?.(() => { gone = true; if (building === token) building = null; });
+      // A worker that cannot build (a blocked script, an old browser) falls back to building here, slower.
+      return build(L).catch((e) => { console.warn('[mine] the cavern worker', e?.message ?? e); return buildCavern(L, { worker: false }); }).then((built) => {
+        if (gone || building !== token) return;
+        building = null;
+        layout = L;
+        const rec = [tex.wall, tex.floor, tex.ceiling];
+        const models = built.chunks.map(({ model }) => ({ ...model, subMeshes: model.subMeshes.map((s) => ({ ...s, textureArchive: tex.archive, textureRecord: rec[s.textureRecord] })) }));
+        standRock(ctx, models, built.collider);
+        standRest(ctx, loc);
       });
     },
     frame() {
@@ -242,7 +291,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     rigs: () => [...rigs.keys()],
     struck: (/** @type {any} */ node) => client?.struck(node),
     press: (/** @type {string} */ key, mode = 'grab') => { void client?.press(key, mode); return !!client; },
-    here: () => (mine ? { ...mine } : null),
+    // BUNNYFALL (2026-12-03, deep caverns): with a ray against the stood cave, for the vein glints (professions/mineHost.js).
+    here: () => (mine ? { ...mine, ray: (/** @type {number[]} */ o, /** @type {number[]} */ d, /** @type {number} */ max) => standCtx?.collider?.raycast?.(o, d, max) ?? Infinity } : null),
     layout: () => layout,
   };
 }

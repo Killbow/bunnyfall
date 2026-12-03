@@ -223,14 +223,30 @@ export function standDungeonVeins({ dungeon, day, climate, confirmed = false, wa
   }
   return out;
 }
-/** @param {{ mine: number, reset: number }} p */
-export function standCaveVeins({ mine, reset }) {
+const CAVE_VEIN_OFF_M = 1.35;
+/**
+ * BUNNYFALL (2026-12-03, deep caverns): `ray(origin, dir, max)` - the distance to the stood cave's rock (the collider's
+ * raycast), or Infinity. A cavern's walls wander off its plan, so with a ray each glint is moved onto the built rock: the
+ * wall found from 3 m inside along the vein's facing, the floor found under that; a miss keeps the plan's spot. The
+ * relay and the account service keep using the plan's `vein.at`.
+ * @param {{ mine: number, reset: number, ray?: ((o: number[], d: number[], max: number) => number) | null }} p
+ */
+export function standCaveVeins({ mine, reset, ray = null }) {
   const L = mineLayout(mine, reset);
   const where = new Map();
   L.sections.forEach((sec, s) => sec.chambers.forEach((ch, c) => where.set(ch.id, { s, c, floor: ch.c[1] })));
+  const snap = L.gen === 'cavern' && typeof ray === 'function';
   return mineVeins(L).map((v) => {
     const w = where.get(v.chamber) ?? { s: 0, c: 0, floor: v.at[1] - 1 };
-    return { key: cveinKey({ mine, reset, slot: v.slot }), what: 'cvein', slot: v.slot, tier: v.tier, material: v.material, local: [v.at[0] + v.n[0] * 1.35, w.floor, v.at[2] + v.n[2] * 1.35], lift: 0.4, reach: 2.5, s: w.s, c: w.c };
+    const local = [v.at[0] + v.n[0] * CAVE_VEIN_OFF_M, w.floor, v.at[2] + v.n[2] * CAVE_VEIN_OFF_M];
+    if (snap) {
+      const o = [v.at[0] + v.n[0] * 3, v.at[1] + 0.2, v.at[2] + v.n[2] * 3];
+      const d = ray(o, [-v.n[0], 0, -v.n[2]], 6);
+      if (Number.isFinite(d)) { local[0] = o[0] - v.n[0] * (d - CAVE_VEIN_OFF_M); local[2] = o[2] - v.n[2] * (d - CAVE_VEIN_OFF_M); }
+      const top = v.at[1] + 1, f = ray([local[0], top, local[2]], [0, -1, 0], 4);
+      if (Number.isFinite(f)) local[1] = top - f;
+    }
+    return { key: cveinKey({ mine, reset, slot: v.slot }), what: 'cvein', slot: v.slot, tier: v.tier, material: v.material, local, lift: 0.4, reach: 2.5, s: w.s, c: w.c };
   });
 }
 export function mineFlats(node) {
@@ -285,7 +301,7 @@ export const pickHandFrame = (swing) => (swing > 0 ? { state: 'StrikeDown', fram
 const CAVE_CLOSED = new Set(['no-node', 'day-full', 'node-taken', 'bad-node']);
 
 /**
- * @param {{ book: any, lodes?: any, marks?: any, cave?: (() => ({ id: number, reset: number } | null)) | null, struck?: ((node: any) => void) | null }} deps
+ * @param {{ book: any, lodes?: any, marks?: any, cave?: (() => ({ id: number, reset: number, ray?: ((o: number[], d: number[], max: number) => number) } | null)) | null, struck?: ((node: any) => void) | null }} deps
  * @returns {import('./gatherHost.js').GatherKind}
  */
 export function mineKind({ book, lodes = null, marks = null, cave = null, struck = null }) {
@@ -310,7 +326,7 @@ export function mineKind({ book, lodes = null, marks = null, cave = null, struck
     },
     dungeonNodesOf({ dungeon, day, info, confirmed, wall }) {
       const m = cave?.() ?? null;
-      if (m && m.id === dungeon) return standCaveVeins({ mine: m.id, reset: m.reset });
+      if (m && m.id === dungeon) return standCaveVeins({ mine: m.id, reset: m.reset, ray: m.ray ?? null });
       return standDungeonVeins({ dungeon, day, climate: info.climate, confirmed, wall });
     },
     flatsOf: (n) => [{ archive: ORE_FLAT_ARCHIVE, record: mineRecord(n), scale: n.what === 'boulder' ? STONE_SCALE : n.what === 'motherlode' ? MOTHERLODE_SCALE : VEIN_SCALE, centers: mineFlats(n), tint: mineWash(n), dye: mineWash(n) ? ORE_DYE : 0 }],

@@ -10238,7 +10238,7 @@ export function createWorldModes(host) {
       if (hit.egHall) standEgHall(ctx, hit.egHall);   // EG-PLAY: an Elite Breach's circle, the same
       if (hit.ketch) ketchDeck.stand(ctx);   // KETCH: a crew's ship, the same
       if (hit.sifritArena) sifritArenaHost.stand(ctx, hit.dfLocation);   // SIFRIT-ARENA: her court's floor, wall and way out, before the start marker is read
-      if (hit.mine) mineHost.stand(ctx, hit.dfLocation);   // BUNNYFALL (2026-11-25, caverns): a mine, the same
+      if (hit.mine) { const p = mineHost.stand(ctx, hit.dfLocation); if (p?.then) { await p.catch((e) => console.warn('[mine] the cavern would not build', e?.message ?? e)); if (!live()) { abandonContext(ctx); dungeonCtx = null; return false; } } }   // BUNNYFALL (2026-11-25, caverns): a mine, the same - BUNNYFALL (2026-12-03, deep caverns): a cavern waits for its build
       if (hit.arenaFloor) standArenaFloor(ctx);   // ARENA2: the floor's gates, before any namer
       // OH-D: DaggerfallDungeon.OnSetDungeon - SetDungeon raises it after LayoutDungeon, before TransitionDungeonInterior
       // reads the start marker. A listener may hand back the work it started (the port's foe rebuilds - DFU's are
