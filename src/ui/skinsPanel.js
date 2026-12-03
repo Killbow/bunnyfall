@@ -5,6 +5,7 @@ import {
   SKIN_HEIGHT_MIN, SKIN_HEIGHT_MAX, SKIN_HEIGHT_STEP, SKIN_NAME_MAX, SKIN_MAX_PER_ACCOUNT, SKIN_PNG_MAX_BYTES, skinHeight, skinName, skinPngSize,
 } from '../net/skinLaw.js';
 import { t } from './textManager.js';
+import { confirmDialog } from './kit/kit.js';
 
 const STYLE_ID = 'bf-skins-style';
 const CSS = `
@@ -87,7 +88,7 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
     onWorn(id); draw();
   }
   async function del(/** @type {any} */ s) {
-    if (!globalThis.confirm?.(`Delete "${s.name}"?`)) return;
+    if (!(await confirmDialog({ doc, title: t('skins.panel.delTitle', 'Delete this paperdoll?'), text: t('skins.panel.delAsk', 'Delete "{name}"? It cannot be brought back.', { name: s.name }), confirm: t('skins.panel.delYes', 'Delete'), danger: true }))) return;
     const r = await skinsDelete(door(), s.id).catch(() => null);
     if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
     if (state.worn === s.id) onWorn(null);

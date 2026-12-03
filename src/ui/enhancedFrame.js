@@ -427,8 +427,19 @@ ${list(r.chosenLocked)} { color: ${T.brassHi}; }
 @media (prefers-reduced-motion: reduce) {
   ${list(pressable, ':active:not(:disabled)')} { translate: none; }
 }
+:root[data-ui-motion="reduced"] :is(${list(pressable, ':active:not(:disabled)')}) { translate: none; }
 `;
 }
+
+// STATES - what every window shares whatever it is built from: one focus ring for the keyboard and the pad where a
+// sheet draws none of its own (:where keeps these under any sheet's own rule), one selection colour, one "cannot".
+export const STATES_CSS = `
+:where(.px-win, .pack-win, .loot-win, .dlg-win, .shell, .ui-window, .ui-menu, .hmbox, .talk-shell, .trade-shell, .tavern-shell, .sb-shell, .cr-shell)
+  :where(button, [role="button"], [role="tab"], [role="option"], [tabindex]:not([tabindex="-1"]), input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+::selection { background: color-mix(in srgb, var(--ui-accent) 45%, transparent); color: var(--ui-text); }
+:where(.px-win, .pack-win, .shell, .ui-window) :where(button, input, select, textarea):disabled { cursor: not-allowed; }
+`;
 
 function splitSelectors(prelude) {
   const out = [];
@@ -491,6 +502,7 @@ ${list([...FRAME_ROLES.railRight, ...FRAME_ROLES.railLeft], '')} { background-co
 export const THEME_CSS = `${TOKEN_GROUNDS_CSS}\n${Object.keys(PALETTES).map((id) => paletteCss(id)).join('\n')}`;
 
 export const FRAME_CSS = `${frameCss()}
+${STATES_CSS}
 /* ── PLUS2: WHAT A PALETTE ADDS TO ITS TOKENS (after the kit) ── */
 ${THEME_CSS}
 `;

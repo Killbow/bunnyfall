@@ -124,7 +124,7 @@ export function confirmDialog({ title = null, text = '', detail = null, confirm 
     const yes = uiButton({ doc: d, label: confirm ?? t('kit.confirm', 'Confirm'), kind: danger ? 'danger' : 'primary', onPress: () => { answer = true; win.close('answered'); } });
     const no = uiButton({ doc: d, label: cancel ?? t('kit.cancel', 'Cancel'), onPress: () => win.close('answered') });
     win = openWindow({
-      doc: d, modal: true, size: 'sm', title: title ?? t('kit.confirm.title', 'Are you sure?'),
+      doc: d, modal: true, rung: 'system', size: 'sm', title: title ?? t('kit.confirm.title', 'Are you sure?'),
       body: [h('p', { doc: d, class: 'ui-text' }, text), detail ? h('p', { doc: d, class: UI.note, data: { kind: danger ? 'danger' : null } }, detail) : null],
       foot: [no, yes], focus: danger ? no : yes, onClose: () => { resolve(answer); },
     });
@@ -132,13 +132,13 @@ export function confirmDialog({ title = null, text = '', detail = null, confirm 
   });
 }
 
-// Says one thing and waits for it to be read.
+// Says one thing and waits for it to be read. (A question stands above whatever asked it: the top rung.)
 export function alertDialog({ title = null, text = '', ok = null, doc = null } = {}) {
   const d = doc ?? globalThis.document;
   return new Promise((resolve) => {
     let win = null;
     const btn = uiButton({ doc: d, label: ok ?? t('kit.ok', 'OK'), kind: 'primary', onPress: () => win.close('answered') });
-    win = openWindow({ doc: d, modal: true, size: 'sm', title: title ?? t('kit.notice', 'Notice'), body: h('p', { doc: d }, text), foot: btn, focus: btn, onClose: () => { resolve(); } });
+    win = openWindow({ doc: d, modal: true, rung: 'system', size: 'sm', title: title ?? t('kit.notice', 'Notice'), body: h('p', { doc: d }, text), foot: btn, focus: btn, onClose: () => { resolve(); } });
   });
 }
 
@@ -152,7 +152,7 @@ export function promptDialog({ title = null, text = '', value = '', placeholder 
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
     const yes = uiButton({ doc: d, label: confirm ?? t('kit.ok', 'OK'), kind: 'primary', onPress: send });
     const no = uiButton({ doc: d, label: cancel ?? t('kit.cancel', 'Cancel'), onPress: () => win.close('answered') });
-    win = openWindow({ doc: d, modal: true, size: 'sm', title: title ?? t('kit.prompt', 'Enter a value'),
+    win = openWindow({ doc: d, modal: true, rung: 'system', size: 'sm', title: title ?? t('kit.prompt', 'Enter a value'),
       body: [text ? h('p', { doc: d }, text) : null, input], foot: [no, yes], focus: input, onClose: () => { resolve(out); } });
   });
 }

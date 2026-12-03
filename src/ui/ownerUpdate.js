@@ -1,6 +1,7 @@
 import { storedSession } from '../net/accountClient.js';
 import { selfUpdaterUrl } from '../net/selfHost.js';
 import { t } from './textManager.js';
+import { confirmDialog } from './kit/kit.js';
 
 const STYLE_ID = 'bf-owner-update-style';
 const CSS = `
@@ -62,7 +63,9 @@ export function ownerUpdateMark({ storage, fetch = (...a) => globalThis.fetch(..
   };
 
   btn.addEventListener('click', async () => {
-    if (!globalThis.confirm?.(t('owner.update.confirm', 'Pull the latest version from GitHub and restart the server? Players get a short reconnect.'))) return;
+    if (btn.disabled) return;
+    if (!(await confirmDialog({ title: t('owner.update.title', 'Update the server?'), text: t('owner.update.confirm', 'Pull the latest version from GitHub and restart the server? Players get a short reconnect.'), confirm: t('owner.update.yes', 'Update') }))) return;
+    if (btn.disabled) return;
     btn.disabled = true;
     out.textContent = t('owner.update.asking', 'Asking the server...');
     try {

@@ -24,7 +24,7 @@ page({
   draw(root) {
     const box = h('div', { class: 'card' });
     root.append(box);
-    reportsView(box, { h, call, toast, why, ago, when, rid, openAccount: (id) => openAccount(id) });
+    reportsView(box, { h, call, toast, why, ago, when, rid, openAccount: (id) => openAccount(id), confirm: confirmAct });
   },
 });
 

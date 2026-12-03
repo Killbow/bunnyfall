@@ -134,6 +134,7 @@ import { installVanillaEnhancedPack } from '../mods/vanillaEnhancedPack.js';
 import { PLUS_THEMES } from './enhancedFrame.js';
 import { activeTheme, activeThemeId } from './theme/themeManager.js';
 import { themePicker } from './theme/themePicker.js';
+import { toast } from './kit/kit.js';
 import { plusTheme, setPlusTheme } from './enhancedPlusStyle.js';
 import { plusCursorOn, setPlusCursor } from './plusCursor.js';
 import { CHAT_LANGS } from '../net/wire.js';
@@ -3114,7 +3115,7 @@ function themePanel(p) {
   card.setAttribute('aria-label', p.title);
   card.append(el('h2', 'look-title', p.title));
   card.append(el('p', 'look-blurb', t('menu.theme.lead', 'One interface, four looks. Pick one and every window wears it at once: nothing reloads and nothing you have open is lost.')));
-  card.append(themePicker({ onPick: () => render() }));
+  card.append(themePicker({ onPick: () => { render(); toast(t('menu.theme.now', 'Now wearing {name}.', { name: activeTheme().name }), { kind: 'ok' }); } }));
   if (cur) {
     const custom = el('div', 'theme-custom');
     custom.append(el('h3', 'look-title', t('menu.theme.custom', '{name}: make it yours', { name: cur.name })));

@@ -63,6 +63,9 @@ export default [
       'no-dupe-keys': 'error',
       'no-dupe-class-members': 'error',
       'no-unsafe-negation': 'error',
+      // The browser's own alert, confirm and prompt boxes wear no theme and block the page: ask with the kit's
+      // dialogs (src/ui/kit/kit.js confirmDialog, alertDialog, promptDialog), or the staff panel's own.
+      'no-alert': 'error',
     },
   },
   {
