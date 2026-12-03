@@ -19,16 +19,24 @@ const STOCK = [['L1', armour(102, 'Cuirass')], ['L2', { ...armour(123, 'Claymore
 function fixture({ building = 42 } = {}) {
   const sql = new DatabaseSync(':memory:');
   for (const f of readdirSync(MIGRATIONS).filter((n) => n.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL(f, MIGRATIONS), 'utf8'));
-  const stmt = (text, args = []) => ({
-    bind: (...values) => stmt(text, values),
-    first: async () => sql.prepare(text).get(...args) ?? null,
-    all: async () => ({ results: sql.prepare(text).all(...args) }),
-    run: async () => { const r = sql.prepare(text).run(...args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; },
-  });
-  const db = { prepare: stmt, async batch(steps) {
-    sql.exec('BEGIN'); try { const result = []; for (const s of steps) result.push(await s.run()); sql.exec('COMMIT'); return result; }
+  const stmt = (text, args = []) => {
+    const runNow = () => { const r = sql.prepare(text).run(...args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; };
+    return {
+      bind: (...values) => stmt(text, values),
+      first: async () => sql.prepare(text).get(...args) ?? null,
+      all: async () => ({ results: sql.prepare(text).all(...args) }),
+      run: async () => runNow(),
+      runNow,
+    };
+  };
+  const db = { prepare: stmt, batch: async (steps) => batchNow(steps) };
+  // A batch runs whole inside one tick, as D1 runs it as one transaction: no other request reads its rows half-written
+  // or opens a transaction inside it, so concurrent requests meet only the real guards.
+  function batchNow(steps) {
+    sql.exec('BEGIN');
+    try { const result = steps.map((s) => s.runNow()); sql.exec('COMMIT'); return result; }
     catch (e) { sql.exec('ROLLBACK'); throw e; }
-  } };
+  }
   const blobs = new Map();
   const bucket = { async get(key) { const text = blobs.get(key); return text == null ? null : { arrayBuffer: async () => new TextEncoder().encode(text).buffer, text: async () => text }; },
     async put(key, text) { blobs.set(key, text); }, async delete(keys) { for (const k of Array.isArray(keys) ? keys : [keys]) blobs.delete(k); } };
@@ -216,6 +224,55 @@ test('two offers sent at once with different request ids sell the piece once', a
   const ask = { ...body, op: 'ask', pct: down5(c.budget), version: f.storedVersion() };
   const results = await Promise.allSettled(['parallel_1', 'parallel_2'].map((txn) => counterShiftAct(f.ctx, f.player, { ...ask, txn }, f.env)));
   assert.equal(results.filter((r) => r.status === 'fulfilled' && r.value.outcome === 'sale').length, 1, JSON.stringify(results));
+  // The loser's batch ran and failed its own guards (the realm record's seq or the shift's version), then answered so.
+  const lost = results.find((r) => r.status !== 'fulfilled' || r.value.outcome !== 'sale');
+  assert.equal(lost.status, 'fulfilled', String(lost.reason)); assert.ok(['seq', 'counter-version'].includes(lost.value.error), JSON.stringify(lost.value));
   assert.equal(f.shelfGold(), goldSaleOf(0, counterGold(c.cap, c.worth, ask.pct)).gets);
   assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM counter_sales').get().n, 1);
 });
+
+test('closing and reopening the shop keeps the walk-in gap', async () => {
+  const f = fixture();
+  await f.call('open');
+  assert.equal((await f.call('next')).r.ok, true);
+  assert.equal((await f.call('close')).r.ok, true);
+  const reopened = await f.call('open');
+  assert.equal(reopened.r.ok, true, JSON.stringify(reopened.r)); assert.equal(reopened.r.view.index, 0);
+  assert.equal((await f.call('next')).r.error, 'counter-too-soon');
+  f.ctx.nowS += 15;
+  const { r } = await f.call('next');
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.view.phase, 'haggle');
+});
+
+// Runs the next batch only after `tamper` has changed the world, as another request landing between the service's
+// reads and its batch would: the guards inside the batch are all that stands in the way.
+function raceBatch(f, tamper) {
+  const real = f.ctx.db.batch;
+  f.ctx.db.batch = async (steps) => { f.ctx.db.batch = real; tamper(); return real(steps); };
+}
+for (const [what, tamper, ended] of [
+  ['the piece sells elsewhere', (f, c) => f.sql.prepare("UPDATE market_listings SET state = 'sold' WHERE id = ?").run(c.want), undefined],
+  ['the day\'s counter gold runs out', (f) => f.sql.prepare("UPDATE players SET counter_day = ?, counter_today = 49990 WHERE id = 'player'").run(utcDay(NOW)), 'cap'],
+]) {
+  test(`a sale is refused inside its batch when ${what} after the offer was read, and its retry answers gone`, async () => {
+    const f = fixture();
+    await f.call('open'); await f.call('next');
+    const s = f.state(); s.customer.budget = 150; f.setState(s);
+    const version = f.storedVersion();
+    const before = f.sql.prepare('SELECT seq, obj FROM realm_characters WHERE id = ?').get(f.id);
+    raceBatch(f, () => tamper(f, s.customer));
+    const body = { id: f.id, lease: f.lease, seq: 1, version, txn: 'raced_offer', op: 'ask', pct: 150, vendor: { map: MAP, id: 'stall1' } };
+    await assert.rejects(counterShiftAct(f.ctx, f.player, body, f.env), /CHECK constraint/);
+    assert.equal(f.shelfGold(), 0);
+    assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM counter_sales').get().n, 0);
+    assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM realm_faucets WHERE kind = 'counter'").get().n, 0);
+    assert.equal(f.sql.prepare("SELECT counter_ledger FROM players WHERE id = 'player'").get().counter_ledger, 0);
+    assert.equal(f.storedVersion(), version, 'the shift did not move');
+    assert.deepEqual(f.sql.prepare('SELECT seq, obj FROM realm_characters WHERE id = ?').get(f.id), before, 'no reputation was written');
+    assert.equal([...f.blobs.keys()].length, 1, 'the unwritten record was dropped');
+    const retry = await counterShiftAct(f.ctx, f.player, body, f.env);
+    assert.equal(retry.ok, true, JSON.stringify(retry)); assert.equal(retry.outcome, 'gone'); assert.equal(retry.ended, ended);
+    assert.equal(f.shelfGold(), 0);
+    assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM counter_sales').get().n, 0);
+  });
+}

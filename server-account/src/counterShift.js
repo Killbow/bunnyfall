@@ -119,7 +119,9 @@ export async function counterShiftAct(ctx, player, body, env) {
     // The shift's secret keys every customer's draw: 128 bits, never sent, so no client can work a customer out.
     state = { shift: hexOf(rand(new Uint8Array(4))), map: vend.map, vendor: vend.id,
       building: Number(home.building_key), region: Number(home.region), secret: hexOf(rand(new Uint8Array(16))),
-      started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, sold: 0, earned: 0, offers: 0, dealtAt: 0 };
+      started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, sold: 0, earned: 0, offers: 0,
+      // Closing and reopening keeps the walk-in gap: the next customer still waits on the last one dealt.
+      dealtAt: Number(s?.dealtAt) || 0 };
   } else {
     if (!s) return { error: 'counter-bad' };
     if (!live(s, nowS)) return { error: 'counter-expired' };
