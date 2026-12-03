@@ -5,7 +5,7 @@
 //
 // It decides nothing about the game: a layer's onClose says what closing means.
 
-import { Z } from './layers.js';
+import { Z, LAYERS_PER_RUNG } from './layers.js';
 import { play } from './motion.js';
 
 const _stacks = new WeakMap();
@@ -87,8 +87,9 @@ export function openLayer({ node, host = null, modal = false, escape = true, out
   const before = doc.activeElement;
   const layer = { node, modal, escape, outside, anchor, rung, handle: null, open: true };
   const place = () => {
+    // Four may share a rung (LAYERS_PER_RUNG) without reaching the next one.
     const order = s.layers.filter((l) => l.rung === rung).indexOf(layer);
-    node.style.zIndex = String((Z[rung] ?? Z.window) + Math.max(0, Math.min(order, 4)));
+    node.style.zIndex = String((Z[rung] ?? Z.window) + Math.max(0, Math.min(order, LAYERS_PER_RUNG - 1)));
   };
   layer.handle = {
     node,

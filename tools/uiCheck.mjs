@@ -92,7 +92,7 @@ for (const [role, sels] of Object.entries(KIT_ROLES)) {
 
 // ── Counts ──
 
-const SEALED = /url\((["']?)data:[\s\S]*?\)|<svg[\s\S]*?<\/svg>/g;
+const SEALED = /url\((["']?)data:[\s\S]*?\1\)|<svg[\s\S]*?<\/svg>/g;
 function cssOf(text) {
   let ast;
   try { ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module' }); } catch { return ''; }

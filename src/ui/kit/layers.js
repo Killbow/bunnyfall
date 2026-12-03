@@ -17,4 +17,7 @@ export const Z = Object.freeze({
   system: 100000,  // the page's own: a crash sheet, the update notice
 });
 
+// How many layers may stand on one rung, each a step above the last, before they share a step.
+export const LAYERS_PER_RUNG = 4;
+
 export const Z_CSS = `:root {\n${Object.entries(Z).map(([k, v]) => `  --ui-z-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}: ${v};`).join('\n')}\n}`;

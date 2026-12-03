@@ -64,7 +64,7 @@ export function tokenizeValue(prop, value) {
 }
 
 // An image written as markup or as a data address cannot read a variable: what lies inside one is left alone.
-const SEALED = /url\((["']?)data:[\s\S]*?\)|<svg[\s\S]*?<\/svg>|<svg[\s\S]*$/g;
+const SEALED = /url\((["']?)data:[\s\S]*?\1\)|<svg[\s\S]*?<\/svg>|<svg[\s\S]*$/g;
 
 export function tokenizeCss(css) {
   let n = 0;
