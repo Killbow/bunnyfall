@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-03
 
+- Changed: Characters seen from behind (other players, and your own body in third person) now show real painted backs: hair, the back of a cloak, a plate backplate, chainmail, robes and boots, in the colours of what they wear, instead of flat shaded shapes.
 - Added: Imperials, Lilmothit, Lungaris and Orcs now have their own paperdolls, ten faces and a matching body for each sex, instead of borrowing a Breton's, Khajiit's or Redguard's. Lilmothit are red foxes with bushy tails, Lungaris are slender rabbit-eared folk in pale or wild-hare colours, Orcs are tusked and grey-green, and Imperials have a Roman look. Armour and clothes fit them as before, other players see them too, and the faces show in character creation and on the large HUD.
 - Changed: Sifrit the Forbidden One now turns as you walk round her: you see her front, her side and her back. When you see her back you are behind her, where a backstab can land. Before, she looked the same from every side.
 - Added: Red Lantern pieces: a jade iron lantern glowing red through its glass (a tall one and a table one), melted pillar candles, a candle shelf, a bed heaped with white linen you can sleep in, and a pink potion flask. Search "red lantern" to find them all.

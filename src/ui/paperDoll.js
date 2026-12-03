@@ -1,5 +1,6 @@
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { createDollTracker, dollBackPixels, dollPieceKind } from './paperDollBack.js';
+import { backPieceOf, loadBackPieces } from './dollBackPieces.js';
 import { ImgFile } from '../formats/imgFile.js';
 import { packImgTexture } from './packArt.js';
 import { racialPaperDollBackground, racialOverrideHeadArt, racialSuppressPaperDollBodyAndItems } from '../afflictions/vampirism.js';
@@ -16,7 +17,7 @@ import { itemDyeColor, itemDyeTarget } from '../items/itemDye.js';
 import { ARTIFACT_MALE_TEXTURE_ARCHIVE, ARTIFACT_FEMALE_TEXTURE_ARCHIVE } from '../items/loot.js';
 import { customItemClass } from '../mods/rriItems.js';
 import { ownItemImage } from '../items/itemTemplates.js';
-import { clampArmorVariant, armorArchive, HUMAN_MORPHOLOGY, ARMOR_MATERIAL } from '../items/armorMaterials.js';
+import { clampArmorVariant, armorArchive, HUMAN_MORPHOLOGY, BODY_MORPHOLOGY, ARMOR_MATERIAL } from '../items/armorMaterials.js';
 import { isRoxFace, wearsRox, classicFaceRecord, ROX_HEAD_RECT } from '../characters/roxArgonians.js';
 import { roxRgba, roxHeadUrl, roxBodyUrl } from './roxArgonianArt.js';
 import { raceArt, FACES_PER_RACE, raceByKey } from '../characters/races.js';
@@ -411,13 +412,14 @@ async function composeDoll(art, deps, entity, { background = true, scale: S = 1,
       if (img.bmp?.rgba) blitRgba(out, img, { under, S });
       else blit(out, img, art.palette, { remap: (i) => applyDyeToIndex(i, it.dye ?? DYE_COLORS.Blue, DYE_TARGETS.Clothing), under, S });
       layout.push({ slot: it.equipSlot ?? slot, img });
-      track?.mark('lining');
+      track?.mark('lining', 'cloak');
     }
     break;
   }
   if (!suppress) {
     blit(out, art.nude, art.palette, { S });
-    track?.mark('body');
+    const female = deps.gender === 'female';
+    track?.mark('body', female ? 'body-f' : 'body-m');
     const split = WAIST_HEIGHT;
     // DFU hangs the censor welds off this setting, which ships false; the nude body above is drawn either way.
     if (!getBool('ChildGuard', 'PlayerNudity')) {
@@ -432,7 +434,8 @@ async function composeDoll(art, deps, entity, { background = true, scale: S = 1,
       if (v) headArt = { bmp: headArt.bmp, off: headArt.off, alt: v, rect: { ...ROX_HEAD_RECT } };
     }
     blit(out, headArt ?? art.head, art.palette, { S });
-    track?.mark('head');
+    // Argonians have no hair to show; every other head gets a hair back, tinted with its own colour.
+    track?.mark('head', raceByKey(deps.race)?.morphologyIndex === BODY_MORPHOLOGY.Argonian ? null : female ? 'hair-f' : 'hair-m');
   }
   const ordered = suppress ? [] : paperdollOrder(worn.map((w) => ({ ...w.it, drawOrder: w.t.drawOrderOrEffect })));
   for (const it of ordered) {
@@ -440,14 +443,14 @@ async function composeDoll(art, deps, entity, { background = true, scale: S = 1,
     if (!res) continue;
     const img = await loadRecord(res.archive, res.record, deps.getTexture, itemDyeColor(drawnPiece(it)), S, art.palette);
     if (!img) continue;
-    if (img.bmp?.rgba) { blitRgba(out, img, { under, S }); layout.push({ slot: it.equipSlot, img }); track?.mark(dollPieceKind(it.equipSlot)); continue; }
+    if (img.bmp?.rgba) { blitRgba(out, img, { under, S }); layout.push({ slot: it.equipSlot, img }); track?.mark(dollPieceKind(it.equipSlot), backPieceOf(it)); continue; }
     const remap = res.target == null ? null : (i) => applyDyeToIndex(i, res.dye, res.target);
     blit(out, img, art.palette, { remap, under, S });
     layout.push({ slot: it.equipSlot, img });
-    track?.mark(dollPieceKind(it.equipSlot));
+    track?.mark(dollPieceKind(it.equipSlot), backPieceOf(it));
   }
   track?.finish();
-  return { out, layout, bgSize: [bg.width, bg.height], width: OW, height: OH, back: track ? dollBackPixels(out, track) : null };
+  return { out, layout, bgSize: [bg.width, bg.height], width: OW, height: OH, back: track ? dollBackPixels(out, track, await loadBackPieces()) : null };
 }
 
 export async function refreshPaperDoll(entity) {
@@ -604,6 +607,8 @@ export async function composePaperDollPixels(deps, entity, { context = 'town', b
   } catch { return null; }
 }
 
+// Probes: the deps the boot preloaded the doll with, so a page can compose any outfit (tools/dollBackProbe.mjs).
+export const _paperDollDepsForTests = () => _deps;
 export const _debugPaperDoll = () => ({ live: !!_live, layers: _layout.map((l) => l.slot), version: _version });
 
 export function _setPaperDollPixelsForTests(rgba, w = PAPERDOLL_W, h = PAPERDOLL_H) {
