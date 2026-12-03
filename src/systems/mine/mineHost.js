@@ -13,7 +13,7 @@ import { buildMineModel } from '../../world/mine/mineModel.js';
 import { buildCavern } from '../../world/mine/cavernBuild.js';
 import { createMineRocksHost } from './mineRocksHost.js';
 import { mineRockCentre } from '../../world/mine/mineRockModel.js';
-import { createMineLeash } from './mineLeash.js';
+import { createMineLeash, mineNavReach } from './mineLeash.js';
 import { createMineRopes, MINE_ROPE_TEXT } from './mineRopes.js';
 import { mineRopeModel, mineRopePicture, MINE_ROPE_RECORD } from '../../world/mine/mineRopeModel.js';
 import { mineSurfacePictures, mineTextures } from '../../world/mine/mineSurfaces.js';
@@ -213,7 +213,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     } catch (e) { console.warn('[mine] the way out', /** @type {any} */ (e)?.message ?? e); wayOut = null; }
     ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: MINE_TEXT.wayOut() } : null));
     mine = { ...loc.mine }; heard = false; hiAt = -Infinity; lampLights.clear(); kitHeld = null;
-    leash?.dispose(); leash = createMineLeash(); leashAt = -1;
+    leash?.dispose(); leash = createMineLeash({ reach: mineNavReach(() => ctx.navMesh?.() ?? null) }); leashAt = -1;
     void Promise.resolve(link?.()?.kit?.()).then((k) => { if (standCtx === ctx || standCtx === null) kitHeld = k ?? null; }, () => {});
     const doors = link?.() ?? null;
     if (doors?.surveyor?.() === SURVEYOR) { const line = mineSurveyLine(layout); if (line) say?.(line); }
