@@ -14,6 +14,8 @@ import { counterGold, COUNTER_LEAGUE_FACTION } from '../src/net/counterLaw.js';
 import { counterSaleXp, COUNTER_REOPEN_S } from '../src/net/counterShopLaw.js';
 import { VENDOR_STOCK_MAX } from '../src/net/vendorLaw.js';
 import { utcDay } from '../src/net/marksLaw.js';
+import { arenaMoveHome } from '../server-account/src/homes.js';
+import { HOME_ARENA_MAP_ID, HOME_ARENA_CELL } from '../src/net/homeLaw.js';
 
 const MIGRATIONS = new URL('../server-account/migrations/', import.meta.url);
 const SHOP_MIGRATION = '0251';
@@ -376,4 +378,18 @@ test('migration 0251 lands on a database with Phase A rows; a shift opened befor
   const left = await f.call('refuse');
   assert.equal(left.r.view.phase, 'done', 'a Phase A shift keeps its six customers');
   assert.deepEqual(left.r.bonus, { xp: 0, rep: 2 }, 'its streak still pays reputation; its gold before Phase B is not counted');
+});
+
+test('a home moved out of the arena keeps its shop: experience, the day\'s count and upgrades', async () => {
+  const f = fixture();
+  const [cx, cy] = HOME_ARENA_CELL;
+  const from = (cx << 16) | (cy << 8) | 5, to = ((cx + 1) << 16) | (cy << 8) | 5;
+  f.sql.prepare("INSERT INTO homes (map_id, building_key, player, char_id, owner_name, region, entry, price, bought_at) VALUES (?, ?, 'player', ?, 'Shopkeep', 17, 'public', 1000, 1)")
+    .run(HOME_ARENA_MAP_ID, from, A);
+  f.sql.prepare("INSERT INTO counter_shops (map_id, building_key, xp, xp_day, xp_today, upgrades) VALUES (?, ?, 6000, ?, 120, 'customers1 shelf1')").run(HOME_ARENA_MAP_ID, from, DAY);
+  const r = await arenaMoveHome(f.ctx, f.player, { mapId: HOME_ARENA_MAP_ID, from, to, character: A });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const shops = f.sql.prepare('SELECT building_key, xp, xp_day, xp_today, upgrades FROM counter_shops WHERE map_id = ?').all(HOME_ARENA_MAP_ID).map((x) => ({ ...x }));
+  assert.deepEqual(shops, [{ building_key: to, xp: 6000, xp_day: DAY, xp_today: 120, upgrades: 'customers1 shelf1' }], 'the old key\'s row went with the old house');
+  assert.deepEqual(await counterShopOf(f.db, HOME_ARENA_MAP_ID, to), { xp: 6000, xpDay: DAY, xpToday: 120, upgrades: ['customers1', 'shelf1'] });
 });

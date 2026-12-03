@@ -437,6 +437,9 @@ export async function arenaMoveHome(ctx, player, { mapId, from, to, character, r
     mustChange(db),
     ...(gid == null ? [db.prepare(`INSERT INTO home_owners (map_id, building_key, char_id, player, added_at) SELECT map_id, ?, char_id, player, added_at
         FROM home_owners WHERE map_id = ? AND building_key = ?`).bind(to, mapId, from)] : []),
+    // The house's shop (Merchant's Counter level, experience and upgrades) is the house's: it moves with it.
+    db.prepare(`INSERT INTO counter_shops (map_id, building_key, xp, xp_day, xp_today, upgrades) SELECT map_id, ?, xp, xp_day, xp_today, upgrades
+        FROM counter_shops WHERE map_id = ? AND building_key = ?`).bind(to, mapId, from),
     db.prepare('UPDATE home_rooms SET building_key = ?, listed = 0, anchor = ? WHERE map_id = ? AND building_key = ? AND tenant IS NOT NULL AND until > ?')
       .bind(to, RENT_ANCHOR_MOVED, mapId, from, nowS),
     db.prepare(`DELETE FROM homes WHERE map_id = ?1 AND building_key = ?2
