@@ -20,9 +20,11 @@ import { staleChunkAction, RELOAD_KEY, STALE_CHUNK_TEXT } from './platform/stale
 import { loseGlContext, onPageGone, releaseGlContexts } from './render/glRelease.js';
 import './ui/namePicker.js';
 import { applyTheme } from './ui/theme/themeManager.js';
+import { applyPackLayout } from './ui/packLayout.js';
 
 // The interface theme is on the page before the first window is built (docs/UI.md).
 applyTheme();
+applyPackLayout();
 
 async function boot() {
   // Install the pacer first, before any loop asks for a frame.

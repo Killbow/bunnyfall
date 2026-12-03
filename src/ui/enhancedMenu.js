@@ -123,6 +123,7 @@ import { onlineSyncPlan, applyOnlineSync, lastOnlineSync, undoOnlineSync } from 
 import { CREDITS, translationCredits } from './credits.js';
 import { ownerUpdateMark } from './ownerUpdate.js';
 import { skinMark } from './skinsMenu.js';
+import { PACK_LAYOUTS, packLayout, setPackLayout } from './packLayout.js';
 import { buildTavernHome } from './tavernFrontDoor.js';
 import { tavernPaperdoll } from './tavernPaperdoll.js';
 import { SUPPORT_ASKS } from './supportAsks.js';
@@ -3117,6 +3118,7 @@ function themePanel(p) {
   card.append(el('h2', 'look-title', p.title));
   card.append(el('p', 'look-blurb', t('menu.theme.lead', 'One interface, four looks. Pick one and every window wears it at once: nothing reloads and nothing you have open is lost.')));
   card.append(themePicker({ onPick: () => { render(); toast(t('menu.theme.now', 'Now wearing {name}.', { name: activeTheme().name }), { kind: 'ok' }); noteFirstUse('interface'); } }));
+  card.append(packLayoutRow());
   if (cur) {
     const custom = el('div', 'theme-custom');
     custom.append(el('h3', 'look-title', t('menu.theme.custom', '{name}: make it yours', { name: cur.name })));
@@ -3124,9 +3126,27 @@ function themePanel(p) {
     card.append(custom);
   }
   card.append(el('p', 'look-note', p.effect));
-  const state = [activeThemeId(), plusTheme(), grimoirePages(), grimoireBackdrop(), grimoireVitals(), grimoireSpellbook(), grimoireDial(), grimoireText(),
+  const state = [activeThemeId(), packLayout(), plusTheme(), grimoirePages(), grimoireBackdrop(), grimoireVitals(), grimoireSpellbook(), grimoireDial(), grimoireText(),
     grimoireCompass(), plusCursorOn(), getPref('plusItemHover'), textFontChoice(), textFontSystem(), getPref('plusCrossbar'), getPref('plusToggleRun')].join('|');
   return unitOf(card, `ui|${state}`);
+}
+// Where the inventory's pieces stand is the player's choice, the same in every theme (ui/packLayout.js).
+function packLayoutRow() {
+  const label = t('menu.pack.layout', 'Inventory layout');
+  const names = { centered: t('menu.pack.centered', 'Centered'), side: t('menu.pack.side', 'Side by side') };
+  const row = el('div', 'look-colours');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', label);
+  row.title = t('menu.pack.layoutTip', 'Centered puts your character in the middle. Side by side puts your character on the left and your goods on the right.');
+  row.append(el('span', 'look-colours-label', label));
+  for (const id of PACK_LAYOUTS) {
+    const b = el('button', 'look-colour', names[id]);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(id === packLayout()));
+    b.onclick = (e) => { e.stopPropagation(); setPackLayout(id); render(); };
+    row.append(b);
+  }
+  return row;
 }
 function overhaulPanel(p) {
   if (p.id === 'ui') return themePanel(p);

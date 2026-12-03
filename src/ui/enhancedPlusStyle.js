@@ -4,6 +4,8 @@ import { DIALOG_CSS } from './enhancedDialogStyle.js';
 import { PORT_CSS } from './enhancedPortStyle.js';
 import { LV2_CSS } from './levelUpStyle.js';
 import { MOTION_CSS } from './windowMotion.js';
+import { PACK_LAYOUT_CSS } from './packLayout.js';
+import { ACTION_ROWS_CSS } from './actionRows.js';
 import { CURSOR_CSS } from './plusCursor.js';
 import { SIGIL_RUNE_TILE_URL } from './sigilRune.js';
 import { PROF_ACT_CSS } from './profActStyle.js';
@@ -2599,6 +2601,8 @@ ${DIALOG_CSS}
 ${PORT_CSS}
 ${LV2_CSS}
 ${MOTION_CSS}
+${PACK_LAYOUT_CSS}
+${ACTION_ROWS_CSS}
 ${LAYOUT_CSS}
 ${ARMOUR_CSS}
 ${MENU_CSS}

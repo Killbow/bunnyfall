@@ -727,27 +727,28 @@ ${G} [data-grim-on="page"] [class$="-why"] { color: ${T.inkSoft} !important; tex
 /* ...and its key (a press's \`*-key\`, the saddle's and the helm's): re-said for the wood it was cream on the parchment, at
    1.1:1 (AUDIT UICALM-FIRM1 L4 L5) */
 ${G} [data-grim-on="page"] [class$="-key"] { color: ${T.inkSoft} !important; text-shadow: none !important; }
+/* A kit primary (.ui-btn--primary) keeps the red plate the primaries wear below, on a page and on wood alike. */
 /* BUTTONS (2026-12-02, the owner: "adding clear defined button to the entire ui would be a priority"): a press is no
    longer a bare word. On a page it is a plate of fresher paper in an ink line, lit along its top and shaded beneath; on
    wood it is a plank of lighter wood in a black line, its word in the pack's yellow. Both use the border every press
    already has, so nothing moves. Exit keeps its red frame and Cancel its red rule. */
-${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]) {
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary) {
   background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border-color: rgba(60,34,14,0.78) !important; border-style: solid !important;
   border-radius: 2px !important; box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), inset 0 -1px 0 rgba(120,80,36,0.25), 0 1px 0 rgba(20,11,4,0.35) !important; }
 ${G} [data-grim-on="page"].primary:not([data-grim-exit]):not([data-grim-cancel]) { border-color: ${T.red} !important;
   box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), inset 0 0 0 1px rgba(142,26,16,0.25), 0 1px 0 rgba(20,11,4,0.35) !important; }
-${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):is(:hover, :focus-visible) {
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:hover, :focus-visible) {
   background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important; border-color: ${T.red} !important; text-decoration: none !important; }
-${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):focus-visible { outline: 2px solid ${T.red} !important; outline-offset: 1px; }
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):focus-visible { outline: 2px solid ${T.red} !important; outline-offset: 1px; }
 ${at(PRESS_ROOTS, '[data-grim-on="page"].on:not([data-grim-exit])')} { background: linear-gradient(180deg, #d0a869 0%, #c39855 100%) !important;
   border-color: ${T.red} !important; box-shadow: inset 0 1px 2px rgba(60,34,14,0.35) !important; }
-${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]) {
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary) {
   background: linear-gradient(180deg, #74502e 0%, #553619 100%) !important; border-color: ${T.outline} !important; border-style: solid !important;
   border-radius: 2px !important; box-shadow: inset 0 1px 0 rgba(255,214,150,0.32), inset 0 -1px 0 rgba(0,0,0,0.35), 0 1px 0 rgba(0,0,0,0.45) !important; }
 ${G} [data-grim-on="wood"].primary:not([data-grim-exit]):not([data-grim-cancel]) { border-color: ${T.goldLeaf} !important; text-decoration: none !important; }
-${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):is(:hover, :focus-visible) {
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:hover, :focus-visible) {
   background: linear-gradient(180deg, #8a6038 0%, #64411f 100%) !important; border-color: ${T.goldLeaf} !important; }
-${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):focus-visible { outline: 2px solid ${T.yellow} !important; outline-offset: 1px; }
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):focus-visible { outline: 2px solid ${T.yellow} !important; outline-offset: 1px; }
 ${at(PRESS_ROOTS, '[data-grim-on="wood"].on:not([data-grim-exit])')} { border-color: ${T.goldLeaf} !important; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5) !important; }
 ${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]) { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important;
   border-color: ${T.red} !important; border-style: solid !important; border-radius: 2px !important; color: ${T.red} !important;
@@ -757,12 +758,8 @@ ${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]):is(:hover, :focus-vi
 ${G} [data-grim-on]:not([data-grim-exit]):active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0,0,0,0.35) !important; }
 ${G} [data-grim-on]:not([data-grim-exit]):is(:disabled, [disabled]) { background: rgba(120,90,50,0.12) !important; border-color: rgba(60,34,14,0.35) !important;
   box-shadow: none !important; }
-/* EVEN BUTTONS (2026-12-02, the owner: "I don't like the vertically stacked buttons of different sizes"): buttons that
-   share a bar share a size - a row is equal columns that wrap evenly, a stack is one width. */
-${G} :is(.acts, .sb-acts, .px-sheetdoors):not([hidden]):has(> [data-grim-on] ~ [data-grim-on]) { display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr)); gap: 8px !important; align-items: stretch; justify-items: stretch; }
-${G} :is(.acts, .sb-acts, .px-sheetdoors):has(> [data-grim-on] ~ [data-grim-on]) > [data-grim-on] { width: auto !important; min-width: 0 !important; margin: 0 !important;
-  justify-content: center; text-align: center; }
+/* EVEN BUTTONS: buttons that share a bar share a size. The arrangement is every theme's (ui/actionRows.js); only the
+   rest scroll's one-choice-to-a-line is the book's own. */
 ${G} .rest-win .acts.selection-acts.selection-acts { grid-template-columns: minmax(0, 17em) !important; justify-content: center; }
 ${G} .rest-win .acts.selection-acts.selection-acts > .act:last-child:nth-child(4) { grid-column: auto; justify-self: stretch; margin-top: 6px !important; }
 /* SETTINGS (2026-12-02, the owner: "the settings menu is genuinely an unreadable mess"): the categories are the book's
@@ -792,8 +789,6 @@ ${G} .px-setwrap .ft-seg .ft-segb:is(:hover, :focus-visible) { background: rgba(
 ${G} .px-setwrap .ft-seg .ft-segb[aria-pressed="true"]:not(.off) { background: ${T.red} !important; color: #f6e4b8 !important;
   border-color: ${T.redDeep} !important; box-shadow: inset 0 1px 0 rgba(255,200,160,0.35) !important; }
 ${G} .px-setwrap .opt-body .card { background: rgba(40,22,8,0.1) !important; }
-${G} .px-setwrap .opt-tools .acts.acts { display: flex !important; flex-wrap: wrap; justify-content: flex-end; gap: 8px !important; }
-${G} .px-setwrap .opt-tools .acts.acts > [data-grim-on] { width: auto !important; }
 ${G} .px-setwrap .subrail .subbtn { white-space: nowrap; font-size: 14px !important; }
 /* EXIT - the way out of a window (its Close) and the one press a screen is for, in the pack's own red Exit frame: cut
    from its inventory's Exit press (ui/grimoireArt.js), the pack's yellow lettering set in it */
@@ -1303,13 +1298,21 @@ ${G} .dfchat-badge.ping { background: ${PING_COLOURS.bar.dark} !important; }
 ${G} .dfsocial :is(.dfsocial-name, .dfsocial-subject)[style*="color"] { filter: brightness(0.3) saturate(1.6); text-shadow: none !important; }   /* (a party's and a friend's names: their own deepened colour, NAME-INK above) */
 ${G} .dfsocial :is(.dfsocial-name, .dfsocial-subject, .dfsocial-lettertext):not([style*="color"]) { color: ${T.ink} !important; text-shadow: none !important; }
 ${G} .dfsocial .dfsocial-letter.read .dfsocial-name { color: ${T.inkSoft} !important; }
-/* The Company window keeps its dark background (socialPanel.js), so its text uses light tones here */
-${G} body .dfsocial[data-mode="guild"][data-open] :is(.dfsocial-subject, .dfsocial-name, .dfguild-statvalue, .dfguild-navlabel, .dfsocial-btn, .dfguild-said, .dfsocial-ranks) { color: ${T.cream} !important; }
-${G} body .dfsocial[data-mode="guild"][data-open] :is(.dfguild-statlabel, .dfguild-navsub, .dfguild-navcount, .dfsocial-sub, .dfsocial-empty, .dfsocial-why, .dfsocial-label, .dfsocial-back) { color: #cdb98f !important; }
-${G} body .dfsocial[data-mode="guild"][data-open] :is(.dfsocial-title, .dfsocial-sec) { color: ${T.goldLeaf} !important; }
-${G} body .dfsocial[data-mode="guild"][data-open] .dfsocial-note { color: #e6d3ad !important; }
-${G} body .dfsocial[data-mode="guild"][data-open] .dfsocial-err { color: #f08a6a !important; }
-${G} body .dfsocial[data-mode="guild"][data-open] .dfguild-statsub { color: #7fd27f !important; }
+/* The Company window is a page like the rest of the social panel: ink on the paper, its heads the book's red. */
+${G} body .dfsocial[data-mode="guild"][data-open] .dfsocial-sec { color: ${T.red} !important; text-shadow: none !important; }
+${G} body .dfsocial[data-mode="guild"][data-open] :is(.dfsocial-note, .dfguild-statvalue, .dfguild-navlabel, .dfguild-said, .dfsocial-ranks) { color: ${T.ink} !important; text-shadow: none !important; }
+${G} body .dfsocial[data-mode="guild"][data-open] :is(.dfguild-statlabel, .dfguild-navsub, .dfguild-navcount, .dfsocial-sub, .dfsocial-empty, .dfsocial-why, .dfsocial-label) { color: #4f3218 !important; opacity: 1 !important; text-shadow: none !important; }
+/* its cards are the chat's lighter wash on the page, not a darker one: the same cream under every block of words */
+${G} body .dfsocial[data-mode="guild"][data-open] :is(.dfguild-stat, .dfguild-card, .dfguild-foot) { background: rgba(255,246,222,0.4) !important; border-color: rgba(60,34,14,0.5) !important; }
+${G} body .dfsocial[data-mode="guild"][data-open] .dfsocial-title { color: ${T.goldLeaf} !important; }
+/* CHAT-READ (2026-12-03, the owner: "the chat in grimoire is hard to read"): the book face is thin at 13px on the
+   paper, so the lines stand larger on a lighter wash, a speaker's name is bold, and a line's time is not faded. */
+${G} .dfchat-box .dfchat-list { background: rgba(255,246,222,0.45); }
+${G} .dfchat-box .dfchat-list .dfchat-line { font-size: calc(15px * var(--dfchat-scale, 1)); line-height: 1.38; }
+${G} .dfchat-box .dfchat-list .dfchat-line.system { font-size: calc(14px * var(--dfchat-scale, 1)); }
+${G} .dfchat-box .dfchat-list :is(.dfchat-time, .dfchat-tag, .dfchat-chan) { opacity: 1; font-size: calc(11px * var(--dfchat-scale, 1)); }
+${G} .dfchat-box .dfchat-list .dfchat-name { font-weight: 700; }
+${G} body .dfchat-input { font-size: calc(15px * var(--dfchat-scale, 1)); }
 ${G} .dfchat-box :is(.dfchat-time, .dfchat-tag, .dfchat-whohead, .dfchat-who-more, .dfchat-who-tag) { color: ${T.inkSoft} !important; text-shadow: none !important; }
 ${G} .dfchat-box .dfchat-line.system .dfchat-text { color: #163a6a !important; text-shadow: none !important; }   /* CHAT-COLOURS: 5:1 on the cream page's darkest (the herald's #1f4f8e stood at 3.6) */
 ${G} .dfchat-box :is(.dfchat-time, .dfchat-tag) { color: #4f3218 !important; }   /* ...and a line's time and tag 5:1 too, on the mention's wash as well */
@@ -1781,44 +1784,16 @@ ${G} .px-home.px-title .px-menu { background: ${PAGE}; padding: 14px 22px; gap: 
 ${G} .px-home.px-title:not(.px-over) .px-menu:not([data-level="top"]) .doorbtn { font-size: 22px; }
 @media (max-width: 600px), (max-height: 560px) { ${G} .px-home.px-title:not(.px-over) .px-menu:not([data-level="top"]) .doorbtn { font-size: 16px; } }
 
-/* THE INVENTORY - the pack's own: its wooden tab plates in one row across the top, the jewellery down the left as
-   pairs of shelf boxes each named beneath, the body on the grey marble in the middle, the goods in shelf boxes on the
-   right. (Wide screens; a phone keeps the stacked pack.) */
+/* THE INVENTORY - the pack's own paint for the centered pack: the body on the grey marble in the middle, the goods in
+   a dark well on the right, the shelf names in gold. Where each piece stands is the player's choice in every theme
+   (ui/packLayout.js); nothing here moves one. */
 @media (min-width: 1000px) {
-  ${G} .pack-shell .pack { display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(230px, 290px);
-    grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "tabs tabs tabs" "shelf doll list"; gap: 10px 12px; padding: 8px 14px 10px; }
-  ${G} .pack-shell .pack-main, ${G} .pack-shell .charcol, ${G} .pack-shell .pack-dock { display: contents; }
-  ${G} .pack-shell .packcats { grid-area: tabs; padding: 0; border: 0; overflow: visible; }
-  ${G} .pack-shell .pack-dock .packcats .packtabs, ${G} .pack-shell .packtabs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
-  ${G} .pack-shell .pack-dock .packtab { min-height: 30px; padding: 2px 6px; justify-content: center; font-size: 13px; }
-  ${G} .pack-shell .equipped { grid-area: doll; min-height: 0; padding: 10px; background: ${v('stone')} 0 0 / 310px auto repeat, #6b6b68;
+  ${G}[data-pack-layout="centered"] .pack-shell .equipped { background: ${v('stone')} 0 0 / 310px auto repeat, #6b6b68;
     border: 2px solid; border-color: ${T.outline} ${T.woodLit} ${T.goldLeaf} ${T.woodMid};
     box-shadow: 0 0 0 3px ${T.wood}, 0 0 0 4px ${T.outline}, inset 3px 4px 10px rgba(0,0,0,0.45); }
-  /* PACK-ROOM (2026-10-10): the worn map is held to its column (STATS-OVERLAP), and there the figure - as wide as it is
-     tall allows - left each flank ~80px, a pair's names broken a letter at a time ("Mo/un/t"). The goods give 40px
-     back and the figure stands at most 210px wide: each flank about twice what it was, its names whole words. */
-  ${G} .pack-shell .wornmap-doll.hasart { max-width: 210px; }
-  ${G} .pack-shell .wornshelf { grid-area: shelf; flex-direction: column; justify-content: space-between; gap: 6px; margin: 0; padding: 4px 0; }
-  ${G} .pack-shell .shelfgrp { flex: 0 0 auto; gap: 2px; }
-  ${G} .pack-shell .shelflabel { font-size: 14px; color: #e3c27a; text-shadow: 1px 1px 0 ${T.outline}, 2px 2px 0 rgba(0,0,0,0.5); }
-  /* BELT-LANTERN: the column holds seven groups now (the Lantern's under the Crystals) - each socket is the column's height
-     shared out (--shelf-n, the groups drawn: the shelf's own count) less the names, never past the 56px box it was, so
-     the column never runs under the band at any window's height */
-  ${G} .pack-shell .wornshelf { container-type: size; gap: 2px; padding: 2px 0; }
-  ${G} .pack-shell .wornshelf { --sock: min(56px, calc((100cqh - var(--shelf-n, 6) * 19px - (var(--shelf-n, 6) - 1) * 2px) / var(--shelf-n, 6))); }
-  ${G} .pack-shell .shelfpair { width: auto; max-width: none; grid-template-columns: repeat(2, var(--sock)); justify-content: center; }
-  ${G} .pack-shell .shelfpair.shelfone { grid-template-columns: var(--sock); }
-  ${G} .pack-shell .wornsock { width: var(--sock); height: var(--sock); max-height: none; aspect-ratio: auto; }
-  ${G} .pack-shell .shelflabel { line-height: 17px; }
-  ${G} .pack-shell .packlists { grid-area: list; min-height: 0; padding: 8px; background: rgba(14,8,3,0.55);
+  ${G}[data-pack-layout="centered"] .pack-shell .shelflabel { color: #e3c27a; text-shadow: 1px 1px 0 ${T.outline}, 2px 2px 0 rgba(0,0,0,0.5); }
+  ${G}[data-pack-layout="centered"] .pack-shell .packlists { background: rgba(14,8,3,0.55);
     border: 2px solid; border-color: ${T.outline} ${T.woodLit} ${T.woodLit} ${T.woodMid}; box-shadow: inset 2px 3px 8px rgba(0,0,0,0.55); }
-  ${G} .pack-shell .charcol > :not(.equipped):not(.wornshelf), ${G} .pack-shell .pack-dock > :not(.packcats):not(.packlists) { grid-column: 2 / 4; }
-  /* SET-ROW (2026-10-11, Mac: "this shouldnt happen the inventory box next to the paperdoll shouldnt get smaller aswell"):
-     the worn sets' lines stood in a row of their own across the doll AND the goods, and the goods' box gave up their
-     height. They are the doll's: a row under the doll alone, the goods' box running down beside them to the band */
-  ${G} .pack-shell .pack:has(> .pack-main .setstrip, .setstrip) { grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "tabs tabs tabs" "shelf doll list" "shelf sets list"; }
-  ${G} .pack-shell .charcol > .setstrip { grid-area: sets !important; margin: 0 !important; min-width: 0; }
 }
 /* THE BOOKS - a window that is a list beside a page (the character and system window, the spellbook, the chronicle)
    is the pack's open book laid on its desk: the list on the left-hand page, the page it opens on the right, the spine
