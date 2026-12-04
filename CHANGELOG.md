@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-04
 
+- Fixed: Killing the Ore-Widow banks her haul again, instead of "The haul was not banked. The account service had a problem." If you killed her and were not paid, step back into that mine before it resets and the haul is paid.
 - Fixed: The world map's search finds the right place when several share a name (the three Burning Soul of Kynareth temples are listed by region), and part of a name now finds a place too.
 - Fixed: The world map's trade rumour tags are readable again: dark words on yellow instead of pale on yellow.
 - Fixed: Scrolling to zoom the world map works with the mouse over a place name, a tag or a pin.
