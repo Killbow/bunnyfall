@@ -1,6 +1,6 @@
 // @ts-check
 import { SCALED_OCEAN_ELEVATION, STREAMING_TERRAIN_SCALE, TERRAIN_SIZE } from '../world/terrainSampler.js';
-import { overworldTint, isWaterPixel, BASE_HEIGHT_SCALE } from '../ui/overworldModel.js';
+import { overworldTint, ringRockTint, isWaterPixel, BASE_HEIGHT_SCALE } from '../ui/overworldModel.js';
 import { reliefByteHeight, cliffFadeAt, CLIFF_REACH } from '../world/landforms.js';
 import { perspective, mirrorProjectionX } from '../world/mat4.js';
 import { buildProgram } from './glProgram.js';
@@ -28,10 +28,11 @@ const RING_SEA_Y = ringHeight(0);
  * @param {number} o.baseY
  * @param {number} [o.radius]
  * @param {boolean} [o.relief]
+ * @param {boolean} [o.rock]   WILD LANDS: heights and steep slopes wear their land's stone
  * @param {?((x: number, y: number) => number)} [o.byteAt]
  * @param {?((x: number, y: number) => number)} [o.climatePast]
  * @param {?((x: number, y: number) => boolean)} [o.pastOwn] */
-export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, baseX, baseY, radius = RING_RADIUS, relief = false, byteAt: byteAtPast = null, climatePast = null, pastOwn = null }) {
+export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, baseX, baseY, radius = RING_RADIUS, relief = false, rock = false, byteAt: byteAtPast = null, climatePast = null, pastOwn = null }) {
   const side = radius * 2 + 1;
   const positions = new Float32Array(side * side * 3);
   const normals = new Float32Array(side * side * 3);
@@ -71,7 +72,7 @@ export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, 
       normals[o + 1] = ny / l;
       normals[o + 2] = nz / l;
       const climate = climateOf(px, py);
-      const tint = overworldTint(climate, byte);
+      const tint = rock ? ringRockTint(overworldTint(climate, byte), climate, byte, normals[o + 1]) : overworldTint(climate, byte);   // WILD LANDS
       colors[o] = tint[0]; colors[o + 1] = tint[1]; colors[o + 2] = tint[2];
       if (isWaterPixel(climate, byte) && Math.abs(positions[o + 1] - RING_SEA_Y) < 1e-3) sea[o / 3] = 255;
       o += 3;

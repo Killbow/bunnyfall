@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ROCK_LAYERS, rockShareAt, screeShareAt, snowSlopeHold, rockLayerOfClimate, rockLayerOfArchive, rockPickOf,
+  ROCK_LAYERS, rockShareAt, screeShareAt, snowSlopeHold, rockLayerOfClimate, rockLayerOfArchive, rockPickOf, keepOffRock,
 } from '../src/world/rockPaint.js';
 import { CLIMATES } from '../src/formats/mapsTables.js';
+import { snowCoverAt } from '../src/render/snowCoverGlsl.js';
+import { overworldTint, ringRockTint } from '../src/ui/overworldModel.js';
 
 const deg = (d) => Math.cos(d * Math.PI / 180);
 
@@ -39,4 +41,31 @@ test('a winter ground set wears its summer twin\'s stone', () => {
   assert.equal(rockLayerOfArchive(103), rockLayerOfArchive(102));
   assert.equal(rockLayerOfArchive(3), rockLayerOfArchive(2));
   assert.equal(rockLayerOfArchive(403), ROCK_LAYERS.indexOf('darkWet'));
+});
+test('the CPU snow twin lets a face shed its snow', () => {
+  assert.ok(snowCoverAt(0.95, 10, 10, 0, 0) > 0.9);
+  assert.equal(snowCoverAt(0.95, 10, 10, 0, 0, Math.cos(60 * Math.PI / 180)), 0);
+  assert.equal(snowCoverAt(1, 10, 10, 0, 0, Math.cos(60 * Math.PI / 180)), 0);
+});
+test('the far ring keeps low ground and greys the heights with their stone', () => {
+  const t = overworldTint(CLIMATES.Mountain, 10);
+  assert.deepEqual(ringRockTint(t, CLIMATES.Mountain, 10, 1), t);
+  const hi = overworldTint(CLIMATES.Mountain, 90), rock = ringRockTint(hi, CLIMATES.Mountain, 90, 1);
+  const sat = (c) => Math.max(...c) - Math.min(...c);
+  assert.ok(sat(rock) < sat(hi) || Math.abs(rock[0] - hi[0]) + Math.abs(rock[1] - hi[1]) > 6, 'heights move toward their stone');
+  const desert = ringRockTint(overworldTint(CLIMATES.Mountain, 90), CLIMATES.Desert, 90, 1);
+  assert.ok(desert[0] - desert[2] > rock[0] - rock[2], 'a desert height is redder');
+});
+test('a steep far slope wears its stone even under the treeline', () => {
+  const t = overworldTint(CLIMATES.Woodlands, 50);
+  const steep = ringRockTint(t, CLIMATES.Woodlands, 50, Math.cos(50 * Math.PI / 180));
+  assert.notDeepEqual(steep, t);
+});
+test('grass keeps off bare rock and grows where it grew', () => {
+  const keep = (x, z, extra) => (extra === 'x' ? 7 : 3);
+  const up = [0, 1, 0], face = [Math.sin(50 * Math.PI / 180), Math.cos(50 * Math.PI / 180), 0];
+  assert.equal(keepOffRock(keep, () => up)(1, 2), 3);
+  assert.equal(keepOffRock(keep, () => face)(1, 2), null);
+  assert.equal(keepOffRock(keep, () => null)(1, 2), 3);
+  assert.equal(keepOffRock(keep, () => up)(1, 2, 'x'), 7);
 });

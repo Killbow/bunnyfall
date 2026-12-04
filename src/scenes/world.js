@@ -146,7 +146,8 @@ import { createTreesHost } from '../world/treesHost.js';
 import { createJungleHost } from '../world/jungle/jungleHost.js';
 import { createJungleFloorHost, floorPictures } from '../world/jungle/jungleFloorHost.js';
 import { createSnowCoverHost } from '../weather/snowCoverHost.js';
-import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn } from './shared.js';
+import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
+import { buildRockLayers } from '../render/rockPaintArt.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
@@ -1033,6 +1034,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const landformsHere = () => (landform ? createLandforms({ woods, roads: terrainGen.roads(), sites: _landformSites, climates: _landformClimates }) : null);
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
+  if (rockPaintOn()) renderer.uploadRockLayers(buildRockLayers());   // WILD LANDS: the stones the steep ground wears
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {

@@ -12,6 +12,11 @@ import { WATER_DRAW_MASK_TABLE, waterCorners } from '../../world/waterCorners.js
 import { wispsOn } from '../../render/windWisps.js';
 import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { wasteGroundCoverStands } from '../../world/wild/cromwarkWaste.js';
+import { rockPaintOn } from '../shared.js';
+import { keepOffRock } from '../../world/rockPaint.js';
+
+// Read once, at the first frame that grows grass: the switch takes effect when the world next loads.
+let _rockGrass = null;
 
 /** @param {any} shared */
 export function createAirFrame(shared) {
@@ -75,7 +80,7 @@ export function createAirFrame(shared) {
         nearPieces().map((p) => ({ p, t: state.pixelTranslation(p.px, p.py, [0, 0, 0]), grass: grassRecords.get(p.groundArchive) })),
         TERRAIN_SIZE))(x, z);
       const _bare = riteHost?.clearing() ?? starfall?.clearing() ?? null;
-      const keep = (x, z, floor = false) => {
+      const keepGround = (x, z, floor = false) => {
         const hit = pieceAt(x, z);
         if (!hit) return null;
         const { p, t, grass } = hit;
@@ -115,6 +120,7 @@ export function createAirFrame(shared) {
         const { p, t } = hit;
         return surfaceNormalAt(p.groundNormals, x - t[0], z - t[2], grassNormalScratch);
       };
+      const keep = (_rockGrass ??= rockPaintOn()) ? keepOffRock(keepGround, slope) : keepGround;   // WILD LANDS: no blade on bare rock
       if (!shared.labGrassField) shared.labGrassField = jungleFloor ? jungleFloor.pair(createGrassField(labGrass, { keep, ground, slope, density: grassDensity })) : createGrassField(labGrass, { keep, ground, slope, density: grassDensity });
       shared.labGrassField.update(ex, ez, keep, ground, slope);
       jungleFloor?.update(ex, ez, (x, z) => keep(x, z, true), ground, slope);

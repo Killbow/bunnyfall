@@ -879,6 +879,7 @@ out vec4 outColor;
 ${FOG_GLSL}
 ${ecotoneGlsl()}
 ${snowCoverGlsl()}
+${rockPaintGlsl()}
 ${SCORCH_GLSL}
 ${WATER_BED_GLSL}${tileEdgeGlsl()}
 // DFU's HLSL float2x2 initializers are row-major; GLSL mat2 is
@@ -923,7 +924,9 @@ void main() {
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
   float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
+  snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
+  tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix()}
   vec3 n = normalize(vNormal);
@@ -1231,6 +1234,7 @@ import { pageParam } from '../platform/pageQuery.js';
 import { SKIN_PAL_ROW, SKIN_PALETTE_UNIT } from './skinPalette.js';
 import { lightIdsOf, lightList, packLight } from './lightId.js';
 import { ecotoneGlsl, ECO_UNITS } from './ecotoneGlsl.js';
+import { rockPaintGlsl, ROCK_UNIT } from './rockPaintGlsl.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
 import { snowCoverGlsl, TWIN_LAYERS, SNOW_LINES_UNIT } from './snowCoverGlsl.js';
 import { SNOW_VS, snowTerrainFs, SNOW_UNITS, SNOW_LAYER, snowSurfaceRise } from './snowfallGlsl.js';
@@ -1377,6 +1381,11 @@ export class Renderer {
     /** @type {boolean|null} */
     this._tSnowOn = null;
     this._tSnowArr = [-1, -1, -1, -1];
+    /** @type {WebGLTexture|null} */
+    this._rockTex = null;
+    /** @type {number|null} */
+    this._tRockOn = null;
+    this._tRockPick = [-2, -2, -2, -2];
     this._snowFrame = null; this._snowTex = null; this._snowTexSide = 0; this._snowGen = -1;
     this._forgetTextureShadows();
     // Any texture or emission upload bumps this, so cached sub-mesh lookups re-resolve a texture that streams in later.
@@ -1802,6 +1811,8 @@ export class Renderer {
     this._tEcoOn = null;
     this.tSnow = Object.fromEntries(['Lines', 'Set', 'Win', 'Arr'].map((n) => [n, gl.getUniformLocation(this.terrainProgram, `uSnow${n}`)]));
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
+    this.tRock = { arr: gl.getUniformLocation(this.terrainProgram, 'uRockArr'), pick: gl.getUniformLocation(this.terrainProgram, 'uRockPick'), on: gl.getUniformLocation(this.terrainProgram, 'uRockOn') };
+    this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
     this.tULightDir = gl.getUniformLocation(this.terrainProgram, 'uLightDir');
     this.tUAmbient = gl.getUniformLocation(this.terrainProgram, 'uAmbient');
     this.tUSunScale = gl.getUniformLocation(this.terrainProgram, 'uSunScale');
@@ -2367,6 +2378,7 @@ export class Renderer {
     (this._tEcoTex ??= [null, null, null]).fill(null);
     this._tEcoOn = null;
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
+    this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
     // The frame blocks bind lane images on units 8 to 14 and trust them until the stamp moves, so forget them too.
     this._frameStamp++;
   }
@@ -5587,6 +5599,29 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     return tex;
   }
 
+  // WILD LANDS: the six stones (render/rockPaintArt.js) on ROCK_UNIT. REPEAT, since triplanar coordinates run past a
+  // tile; minification follows the ground's sharpness tier.
+  uploadRockLayers({ size, layers }) {
+    const gl = this.gl;
+    if (this._rockTex) gl.deleteTexture(this._rockTex);
+    const tex = gl.createTexture();
+    this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, size, size, layers.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    layers.forEach((l, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, l));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    const ext = this._anisoExtension();
+    const s = groundSamplerFor(groundSharpnessTier(), this._anisoMax);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
+    this._activeTexture(gl.TEXTURE0);
+    this._rockTex = tex;
+    this._frameStamp++;
+  }
+
   setSnowFrame(f) {
     this._snowFrame = f ?? null;
     this._frameStamp++;
@@ -5822,7 +5857,8 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._installWorldSet(this._worldSet);
   }
 
-  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null) {
+  // `rock` is the draw's Int32Array(4) of rock layers (world/rockPaint.js rockPickOf), or null for the ground as it was.
+  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null) {
     this._close2D();
     const gl = this.gl;
     if (!!clip !== this._terrainClip) this._terrainVariant(!!clip);
@@ -5864,6 +5900,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
         gl.bindTexture(gl.TEXTURE_2D, this._snowTex);
         gl.uniform3i(this.tSnow.Win, sf.origin[0], sf.origin[1], sf.side);
       }
+      gl.uniform1i(this.tRock.arr, ROCK_UNIT);
+      if (this._rockTex) {
+        this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._rockTex);
+        this._activeTexture(gl.TEXTURE0);
+      }
     }
     if (this._tArrayTex !== arrayTex) {
       this._activeTexture(gl.TEXTURE0);
@@ -5874,6 +5916,11 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, tilemapTex);
     const snowOn = !!(snow && this._snowFrame && this._snowTex);
+    { // WILD LANDS: the rock layers this draw wears, or none
+      const rk = rock && this._rockTex ? rock : null, on = rk ? 1 : 0, c = this._tRockPick;
+      if (this._tRockOn !== on) { gl.uniform1f(this.tRock.on, on); this._tRockOn = on; }
+      if (rk && (c[0] !== rk[0] || c[1] !== rk[1] || c[2] !== rk[2] || c[3] !== rk[3])) { gl.uniform4iv(this.tRock.pick, rk); c[0] = rk[0]; c[1] = rk[1]; c[2] = rk[2]; c[3] = rk[3]; }
+    }
     if (eco) {
       const shadow = (this._tEcoTex ??= [null, null, null]);
       for (let k = 0; k < ECO_UNITS.length; k++) {

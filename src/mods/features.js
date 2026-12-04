@@ -570,6 +570,16 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'climateBlend', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'rock-paint',
+    group: 'world',
+    title: 'Rocky mountains',
+    note: 'Steep ground shows bare rock with layered cliffs and loose scree below, each land with its own stone, and '
+      + 'snow slides off the faces. Off paints every slope with the ground it stands in, like the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'rockPaint', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'nearby-quests',
     group: 'world',
     title: 'Nearby quests',

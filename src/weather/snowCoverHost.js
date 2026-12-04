@@ -131,9 +131,11 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
   const _l = [0, 0, 0];
   const fieldOf = (px, py, lx, lz) => [px * PIXEL_M + lx, (mapHeight - 1 - py) * PIXEL_M + lz];
   const coverAt = (x, z, altitude, which = 'shown') => (lane() ? coverAtHeight(lineAt(x, z, _l, which), altitude) : 0);
-  const drawnCover = (px, py, lx, lz, altitude) => {
+  // `ny` (the ground normal's y) sheds a face's snow as the terrain programs do with rock paint on; callers that do not
+  // know it pass nothing and read the flat cover.
+  const drawnCover = (px, py, lx, lz, altitude, ny = 1) => {
     const [x, z] = fieldOf(px, py, lx, lz), [ox, oz] = ecoOrigin(px, py);
-    return snowCoverAt(coverAtHeight(lineAt(x, z, _l), altitude), lx, lz, ox, oz);
+    return snowCoverAt(coverAtHeight(lineAt(x, z, _l), altitude), lx, lz, ox, oz, ny);
   };
   const seasonFor = (px, py, altitude) => {
     const [x, z] = fieldOf(px, py, PIXEL_M / 2, PIXEL_M / 2);

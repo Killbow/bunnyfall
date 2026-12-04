@@ -44,6 +44,7 @@ import { withPlayerLights } from '../../magic/magicCandle.js';
 import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { worldViewportRect } from '../../ui/hudLarge.js';
 import { yardLampRows } from '../../homes/homeYards.js';
+import { rockPaintOn } from '../shared.js';
 
 /** @param {any} shared */
 export function createSceneFrame(shared) {
@@ -317,7 +318,7 @@ export function createSceneFrame(shared) {
       if (p.deepWaters?.hide) continue;
       const pixelMatrix = p._pixelMatrix;
       renderer.drawTerrain(p.dwTerrain ?? p.terrain, pixelMatrix,
-        snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p));
+        snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null);
     }
     if (deepWaters) drawDeepWatersFloors(groundQueue);
     if (shared.oceanHoles) drawOceanHolesOpaque(groundQueue);
@@ -350,7 +351,7 @@ export function createSceneFrame(shared) {
           heightBytes: shared.woods.heightMapBuffer, mapWidth: MAP_WIDTH, mapHeight: MAP_HEIGHT,
           climateAt: (x, y) => maps.getClimateIndex(x, y),
           baseX: state.current.x, baseY: state.current.y,
-          relief: !!landform,
+          relief: !!landform, rock: rockPaintOn(),   // WILD LANDS: the far ring wears the heights' stone
           byteAt: tamrielLand || etherSea ? (x, y) => shared.woods.getHeightMapValue(x, y) : null,
           pastOwn: tamrielLand ? null : inEtherLaw,
           climatePast: tamrielLand ? (x, y) => maps.getClimateIndex(x, y)

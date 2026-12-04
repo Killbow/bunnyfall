@@ -48,7 +48,9 @@ function fbm(x, y, salt) {
 }
 
 // The two nearest seed distances on the wrapped tile, and the nearest seed's index.
-function voronoi(x, y, seeds, [sx, sy]) {
+/** @param {number} x @param {number} y @param {number[][]} seeds @param {number[]} stretch */
+function voronoi(x, y, seeds, stretch) {
+  const sx = stretch[0], sy = stretch[1];
   let d1 = Infinity, d2 = Infinity, k1 = 0, k2 = 0;
   for (let k = 0; k < seeds.length; k++) {
     let dx = Math.abs(x - seeds[k][0]), dy = Math.abs(y - seeds[k][1]);

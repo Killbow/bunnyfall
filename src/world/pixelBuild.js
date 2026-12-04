@@ -33,7 +33,8 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, rockPaintOn } from '../scenes/shared.js';
+import { rockPickOf } from './rockPaint.js';
 import { getLocationTerrainTileOrigin, setLocationTiles } from './terrainTiles.js';
 import { getNameBankOfRegion } from '../characters/nameHelper.js';
 import { getStaticDoors } from './staticDoors.js';
@@ -273,6 +274,7 @@ export function createPixelBuild(host) {
         origin: Int32Array.of(ox, oz, 1),
       };
     }
+    const rock = rockPaintOn() ? rockPickOf(maps.getClimateIndex(px, py), eco?.archives ?? [null, null, null]) : null;   // WILD LANDS
     const bed = hostBed({ positions, normals }, carved);
     const terrain = renderer.createTerrainSurface(carved?.positions ?? positions, carved?.normals ?? normals,
       stride === 1 ? TERRAIN_INDICES : TERRAIN_INDICES_LOD);
@@ -968,7 +970,7 @@ export function createPixelBuild(host) {
       climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
       coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
       stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, pixelNpcs,
-      standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, groundNear,
+      standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, rock, groundNear,
       natureArchive, forestGroups, lptGroups, lptHandles, jungleSet, jungleHandles, arenaOrigin, gateClear,
       gateLedger, pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage
     });
@@ -997,7 +999,7 @@ export function createPixelBuild(host) {
     climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
     coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
     stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, pixelNpcs,
-    standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, groundNear,
+    standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, rock, groundNear,
     natureArchive, forestGroups, lptGroups, lptHandles, jungleSet, jungleHandles, arenaOrigin, gateClear, gateLedger,
     pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage
   }) {
@@ -1039,7 +1041,7 @@ export function createPixelBuild(host) {
       chapterHalls: pixelChapterHalls,
       bunnyHalls: bunnyHallsOf(dfLocation, locBlocks),
       beach: beach ?? null,
-      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length,
+      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length,
       tilemapBytes, season: pixelSeason,
       _snow: snowSeen,
       _skin: snowSeen ? { log: flatLog, blocks: skinBlocks, statics: remapAsked(texRemap) ? statics : null, batches: groupBatches, forest: groupForest, cover: coverItems.slice(groupCover), trees: pixelTrees, vergeNet, groundMid, usesSeason: models.length > 0 || dfLocation != null, climate, coverT } : null,

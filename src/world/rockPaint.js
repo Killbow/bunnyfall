@@ -31,6 +31,7 @@ export const screeShareAt = (ny) => falling(ny, ROCK_PAINT.scree) * (1 - rockSha
 /** @param {number} ny */
 export const snowSlopeHold = (ny) => 1 - falling(ny, { from: ROCK_PAINT.snowHold.full, full: ROCK_PAINT.snowHold.from });
 
+/** @type {Map<number, number>} */
 const BY_CLIMATE = new Map([
   [CLIMATES.Mountain, L('granite')],
   [CLIMATES.MountainWoods, L('mossy')],
@@ -43,6 +44,7 @@ const BY_CLIMATE = new Map([
   [CLIMATES.HauntedWoodlands, L('basalt')],
   [CLIMATES.Rainforest, L('limestone')],
 ]);
+/** @type {Map<number, number>} */
 const BY_ARCHIVE = new Map([[2, L('sandstone')], [102, L('granite')], [302, L('mossy')], [402, L('darkWet')]]);
 
 /** @param {number} climate */
@@ -61,4 +63,20 @@ export function rockPickOf(climate, archives) {
   out[0] = rockLayerOfClimate(climate);
   for (let k = 0; k < 3; k++) out[k + 1] = rockLayerOfArchive(archives[k]);
   return out;
+}
+
+/**
+ * A grass keep that also refuses bare rock: where the ground's normal (from `slope`) is more rock than not, nothing
+ * grows. Extra arguments pass through to `keep`.
+ * @template {(x: number, z: number, ...rest: any[]) => (number | null | undefined)} K
+ * @param {K} keep
+ * @param {(x: number, z: number) => ArrayLike<number> | null | undefined} slope
+ * @returns {K}
+ */
+export function keepOffRock(keep, slope) {
+  return /** @type {K} */ ((x, z, ...rest) => {
+    const n = slope(x, z);
+    if (n && rockShareAt(n[1]) >= 0.5) return null;
+    return keep(x, z, ...rest);
+  });
 }

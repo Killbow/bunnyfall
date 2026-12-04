@@ -21,6 +21,7 @@ import { HIT_FLASH_GLSL, ELITE_GLOW_GLSL, GLINT_GLSL } from '../combat/hitFlash.
 import { pageParam } from '../platform/pageQuery.js';
 import { ecotoneGlsl } from './ecotoneGlsl.js';
 import { snowCoverGlsl } from './snowCoverGlsl.js';
+import { rockPaintGlsl } from './rockPaintGlsl.js';
 import { WATER_BED_GLSL, waterBedMix } from './waterBedGlsl.js';
 import { tileEdgeGlsl } from './tileEdgeGlsl.js';
 import { RING_SEA_GLSL } from './horizonHaze.js';
@@ -776,6 +777,7 @@ ${EL_FOG_GLSL}
 ${EL_POINT_LIT_GLSL}
 ${ecotoneGlsl('elDecode')}
 ${snowCoverGlsl('elDecode')}
+${rockPaintGlsl('elDecode')}
 ${WATER_BED_GLSL}${tileEdgeGlsl()}
 out vec4 outColor;
 const mat2 ROT[4] = mat2[4](
@@ -817,7 +819,9 @@ void main() {
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
   float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
+  snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
+  tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix((t) => `elDecode(${t})`)}
   vec3 n = normalize(vNormal);

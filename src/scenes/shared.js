@@ -530,6 +530,12 @@ export function climateBlendOn(search) {
   const row = onlineForcedPref('climateBlend', search) ?? getPref('climateBlend');
   return !!row;
 }
+// WILD LANDS: rock faces, scree and strata on steep ground (render/rockPaintGlsl.js); `?rock=off` offline only.
+export function rockPaintOn(search) {
+  if (pageParam('rock', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('rockPaint', search) ?? getPref('rockPaint');
+  return !!row;
+}
 export const FOREST_HIDDEN_LOCATION_TYPES = Object.freeze(new Set([4, 7, 9, 10, 12, 13]));
 
 export function parkourDeps(entity, say = null, { hold = null } = {}) {
