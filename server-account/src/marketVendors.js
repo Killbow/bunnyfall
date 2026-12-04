@@ -209,7 +209,8 @@ export const VENDOR_HOUSES_SQL = `SELECT * FROM (SELECT ${VENDOR_COLUMNS},
       ROW_NUMBER() OVER (PARTITION BY d.map_id, d.building_key, d.id ORDER BY l.at DESC, l.id) AS v_rank
     ${PATRON_FROM} WHERE ${PATRON_SQL} AND l.expires_at > ?1 AND l.region = ?2 AND h.region = ?2) WHERE v_rank = 1
     ORDER BY at DESC LIMIT ${VENDOR_BOARD_SHOWN}`;
-export const VENDOR_PATRONS_SQL = PATRON_TOLD_SQL('s.region = ?2');
+// A stall's patron sales (building_key 0) stay off the region's board, as the stall itself does.
+export const VENDOR_PATRONS_SQL = PATRON_TOLD_SQL('s.region = ?2 AND s.building_key <> 0');
 export const VENDOR_SPAN_SQL = `SELECT (SELECT MIN(expires_at) FROM market_listings WHERE state = 'open' AND vendor_id IS NOT NULL AND region = ?1 AND expires_at > ?2) AS next,
     (SELECT MAX(expires_at) FROM market_listings WHERE state = 'open' AND vendor_id IS NOT NULL AND region = ?1 AND expires_at <= ?2) AS gone,
     (SELECT MAX(at) FROM market_patron_sales WHERE region = ?1 AND at <= ?3) AS told`;

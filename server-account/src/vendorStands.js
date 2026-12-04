@@ -41,15 +41,19 @@ export const homeVendorOf = (r) => ({
   owner: r.owner_name, until: null, spot: null, guild: r.guild_id ?? null, deed: Number(r.deed) !== 0,
 });
 
-/** The trader standing at `vend` now, or null.
- * @param {any} db @param {{ map: number, id: string }} vend @param {number} nowS @returns {Promise<Vendor | null>} */
-export async function vendorAt(db, vend, nowS) {
+/** The trader standing at `vend` now, or null. A home station's id is the client's, so two houses in a town can hold
+ * one of the same id: given `owner`, only that account's house is read (a stall's id is the service's and unique).
+ * @param {any} db @param {{ map: number, id: string }} vend @param {number} nowS @param {string} [owner]
+ * @returns {Promise<Vendor | null>} */
+export async function vendorAt(db, vend, nowS, owner) {
   if (isStallId(vend.id)) {
     const r = await db.prepare(`SELECT * FROM counter_stalls s WHERE ${STALL_STANDS_SQL}`).bind(vend.map, vend.id, nowS).first();
     return r ? stallVendorOf(r) : null;
   }
+  const mine = owner == null ? '' : ' AND h.player = ?3';
   const r = await db.prepare(`SELECT d.map_id, d.id, h.building_key, h.region, h.owner_name, h.player, h.char_id, h.guild_id, h.deed FROM home_decor d
-    JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
+    JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}${mine}`)
+    .bind(vend.map, vend.id, ...(owner == null ? [] : [owner])).first();
   return r ? homeVendorOf(r) : null;
 }
 

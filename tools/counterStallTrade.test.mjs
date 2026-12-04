@@ -107,7 +107,7 @@ function fixture({ stall = { until: NOW + STALL_RENT_S - 60, placed: NOW - 60 },
     (id, seller, char_id, region, kind, units, own, bought, price, fee, at, expires_at, state, rid, n, currency, item, vendor_map, vendor_id)
     VALUES (?, 'player', ?, ?, 'item', 1, 1, 0, ?, 5, ?, ?, 'open', ?, 1, 'gold', ?, ?, ?)`)
     .run(id, A, region, price, at, expires, `rid-${id}`, JSON.stringify(armour()), to.map, to.id);
-  return { ctx, sql, db, player, other, vendor, stock, buy, saveNow, editSave, listings, takings, listRow, rid, realmOf };
+  return { ctx, sql, db, player, other, vendor, stock, buy, saveNow, editSave, listings, takings, listRow, rid, realmOf, took };
 }
 
 test('stocking a stall', async () => {
@@ -267,4 +267,45 @@ test('home traders are unchanged by stalls', async () => {
   assert.equal(page.rows.length, 1);
   const mine = await marketMyVendors(f.ctx, f.player, ENV, { character: A });
   assert.deepEqual(mine.traders.map((t) => [t.map, t.id, t.buildingKey]), [[HOME_MAP, 'shelf1', 42]]);
+});
+
+test('two houses in a town with the same station id: each owner stocks and is bought from at their own', async () => {
+  const f = fixture({ home: true, stall: null });
+  // The other account's house next door holds a station the client named the same.
+  f.sql.prepare("INSERT INTO homes (map_id, building_key, player, char_id, owner_name, region, entry, price, bought_at) VALUES (?, 43, 'other', ?, 'Rival', ?, 'public', 1000, 1)")
+    .run(HOME_MAP, O, REGION);
+  f.sql.prepare("INSERT INTO home_decor (map_id, building_key, id, place, placed_at) VALUES (?, 43, 'shelf1', '{\"station\":\"vendor\"}', 1)").run(HOME_MAP);
+  const shelf = { map: HOME_MAP, id: 'shelf1' };
+  const list = async (who, as) => f.took(await marketList(f.ctx, as, ENV, {
+    character: who, kind: 'item', item: armour(), pick: 0, price: 500, rid: f.rid(), currency: 'gold', realm: f.realmOf(who), vendor: shelf,
+  }), who);
+  const mine = await list(A, f.player);
+  assert.equal(mine.ok, true, JSON.stringify(mine));
+  const theirs = await list(O, f.other);
+  assert.equal(theirs.ok, true, JSON.stringify(theirs));
+  assert.equal((await vendorAt(f.db, shelf, NOW, 'player')).buildingKey, 42);
+  assert.equal((await vendorAt(f.db, shelf, NOW, 'other')).buildingKey, 43);
+  const rows = f.sql.prepare("SELECT id, seller FROM market_listings WHERE vendor_map = ? AND vendor_id = 'shelf1'").all(HOME_MAP);
+  const of = (seller) => rows.find((r) => r.seller === seller).id;
+  const bought = await marketBuy(f.ctx, f.other, ENV, { character: O, region: REGION, listing: of('player'), max: 500, rid: f.rid(), realm: f.realmOf(O), vendor: shelf, landed: true });
+  assert.equal(bought.ok, true, JSON.stringify(bought));
+  const back = await marketBuy(f.ctx, f.player, ENV, { character: B, region: REGION, listing: of('other'), max: 500, rid: f.rid(), realm: f.realmOf(B), vendor: shelf, landed: true });
+  assert.equal(back.ok, true, JSON.stringify(back));
+});
+
+test('a stall\'s patron sales stay off the region\'s Traders board; a home trader\'s are on it', async () => {
+  const f = patronFixture();
+  const placed = NOW - STALL_RENT_S + 600;
+  f.sql.prepare("INSERT INTO homes (map_id, building_key, player, char_id, owner_name, region, entry, price, bought_at) VALUES (?, 42, 'player', ?, 'Shopkeep', ?, 'public', 1000, 1)")
+    .run(HOME_MAP, A, REGION);
+  f.sql.prepare("INSERT INTO home_decor (map_id, building_key, id, place, placed_at) VALUES (?, 42, 'shelf1', '{\"station\":\"vendor\"}', 1)").run(HOME_MAP);
+  for (let i = 0; i < STALL_SLOTS; i++) f.listRow(`Q${i}`, { at: placed + 60, price: 15, to: { map: HOME_MAP, id: 'shelf1' }, expires: NOW + 86_400 });
+  await reckonPatrons(f.ctx, {}, ENV);
+  const sales = f.sql.prepare('SELECT building_key FROM market_patron_sales').all();
+  assert.ok(sales.some((s) => s.building_key === 0), 'patrons bought from the stall');
+  assert.ok(sales.some((s) => s.building_key === 42), 'patrons bought from the home trader');
+  const board = await marketVendors(f.ctx, f.other, ENV, { region: REGION, character: O });
+  assert.equal(board.ok, true, JSON.stringify(board));
+  assert.ok(board.patrons.some((p) => p.vendor === 'shelf1'), 'the home trader\'s patron sale is told');
+  assert.ok(board.patrons.every((p) => p.vendor !== STALL), 'the stall\'s is not');
 });

@@ -210,7 +210,7 @@ async function listGood(ctx, player, env, { character, region, item, pick, price
   const vend = vendor == null ? null : vendorOf(vendor);
   if (vendor != null && !vend) return { error: 'bad-vendor' };
   // A home trader or a standing stall; a stall's stock is the town's region's and ends with its rental.
-  const trader = vend ? await vendorAt(db, vend, nowS) : null;
+  const trader = vend ? await vendorAt(db, vend, nowS, me) : null;
   if (vend) {
     if (!trader) return { error: isStallId(vend.id) ? 'vendor-gone' : 'vendor-not-yours' };
     if (!vendorStockedBy(trader, me, character)) return { error: 'vendor-not-yours' };
@@ -347,7 +347,7 @@ export async function marketBuy(ctx, player, env, { character, region, listing: 
   if (l.vendor_id != null || vend) {
     if (!vend) return { error: 'vendor-only' };
     if (l.vendor_id !== vend.id || Number(l.vendor_map) !== vend.map || Number(l.region) !== region) return { error: 'vendor-not-here' };
-    const stands = await vendorAt(db, vend, nowS);
+    const stands = await vendorAt(db, vend, nowS, l.seller);
     if (stands?.player !== l.seller) return { error: 'vendor-gone' };
   }
   if ((l.currency === 'gold') !== (at != null)) return { error: at ? 'market-currency' : 'market-gold-realm' };

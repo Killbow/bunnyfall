@@ -8,9 +8,9 @@
 // keyed by the request id. Placement is camp-shaped (camps.js): pixel plus a spot in the camp frame, spaced apart.
 import { counterRuns } from '../../src/net/counterLaw.js';
 import {
-  STALL_HOLD_S, STALL_RENT_S, stallFeeOf, stallSpotOf, stallTooNear, stallRenewRefusal, stallOf,
+  STALL_HOLD_S, STALL_RENT_S, stallFeeOf, stallSpotOf, stallTooNear, stallRenewRefusal, stallOf, stallBestShop, stallDrawOf, stallMarketDay,
 } from '../../src/net/counterStallLaw.js';
-import { standRefusal, stallSpotOfRow as spotOfRow } from './vendorStands.js';
+import { standRefusal, stallSpotOfRow as spotOfRow, STALL_STANDS_SQL } from './vendorStands.js';
 import { campPixelOk } from '../../src/net/campLaw.js';
 import { MARKET_ID_RE, MARKET_WORTH_MAX, priceOk, listingFee } from '../../src/net/marketLaw.js';
 import { payFromSave } from '../../src/net/realmGoldLaw.js';
@@ -252,4 +252,40 @@ async function repriceStall(/** @type {any} */ ctx, /** @type {string} */ me, /*
   // Sold or taken back since it was read.
   if (r.meta.changes !== 1) return { error: 'stall-not-yours' };
   return { ok: true, listing, price, fee };
+}
+
+// The account's houses a shift may count as its shop, with their experience: decor.js OWNS for a home of one's own (the
+// owner's, no guild's, and the deed holder's when it has one), as counterShiftAct opens a home shop.
+const HOUSES_SQL = `SELECT h.map_id AS map, h.building_key AS building, COALESCE(c.xp, 0) AS xp FROM homes h
+  LEFT JOIN counter_shops c ON c.map_id = h.map_id AND c.building_key = h.building_key
+  WHERE h.player = ?1 AND h.guild_id IS NULL AND (h.deed = 0 OR h.char_id = ?2)`;
+const STALL_ROW_SQL = `SELECT * FROM counter_stalls s WHERE ${STALL_STANDS_SQL}`;
+
+/**
+ * What a shift opened at the stall `vend` runs on: the stall's region, the account's best home shop as its house (null
+ * for none: a plain shop) and the place's crowd. Refuses unless the stall stands, is this character's, and the
+ * checkpointed `save` stands at it.
+ * @param {any} db @param {string} me @param {string} character @param {{ map: number, id: string }} vend @param {any} save @param {number} nowS
+ * @returns {Promise<{ error: string } | { region: number, house: { map: number, building: number } | null, customers: number,
+ *   draw: { clientele: 0, sign: false, budget: number, noble: number } }>}
+ */
+export async function counterStallShop(db, me, character, vend, save, nowS) {
+  const row = await db.prepare(STALL_ROW_SQL).bind(vend.map, vend.id, nowS).first();
+  if (!row) return { error: 'counter-place' };
+  if (row.player !== me || row.char_id !== character) return { error: 'counter-not-yours' };
+  if (standRefusal(save, spotOfRow(row))) return { error: 'counter-place' };
+  const { results = [] } = await db.prepare(HOUSES_SQL).bind(me, character).all();
+  const best = stallBestShop(results.map((/** @type {any} */ h) => ({ map: Number(h.map), building: Number(h.building), xp: Number(h.xp) || 0 })));
+  const { customers, budget, noble } = stallDrawOf(row.band, stallMarketDay(vend.map, nowS));
+  return {
+    region: Number(row.region), house: best ? { map: best.map, building: best.building } : null, customers,
+    draw: { clientele: 0, sign: false, budget, noble },
+  };
+}
+
+/** A paying act at the stall `vend`: the stall still stands and the checkpointed save stands at it, else 'counter-place'.
+ * @param {any} db @param {{ map: number, id: string }} vend @param {any} save @param {number} nowS @returns {Promise<null | 'counter-place'>} */
+export async function counterStallAway(db, vend, save, nowS) {
+  const row = await db.prepare(STALL_ROW_SQL).bind(vend.map, vend.id, nowS).first();
+  return row && !standRefusal(save, spotOfRow(row)) ? null : 'counter-place';
 }

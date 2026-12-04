@@ -8,6 +8,8 @@
 // level (counter_shops): its level sets the day's cap, its upgrades as they were at open set the customers and the draw,
 // each sale adds experience in its own batch, the streak bonus is paid by the request that ends the shift, and an
 // account keeps one shift at a time with a cooldown after the last.
+// Phase C (docs/superpowers/specs/2026-12-03-merchant-counter-phase-c-design.md): a shift at a market stall runs on the
+// account's best home shop (`house`, null for none) and the place's crowd; counterStall.js finds both.
 import {
   dealCustomer, askCustomer, counterView, counterSkills, counterTakes, counterPriceCap, counterGold, counterRep, counterRuns,
   counterTitleCrossed, COUNTER_CUSTOMERS, COUNTER_SHIFT_MAX_S, COUNTER_NEXT_MIN_S, COUNTER_OFFERS_MAX, COUNTER_LEAGUE_FACTION,
@@ -17,7 +19,9 @@ import {
   counterCustomersFor, counterShopDraw, COUNTER_XP_DAY, COUNTER_REOPEN_S,
 } from '../../src/net/counterShopLaw.js';
 import { realmAtOf, recordMovedOf, prepareRealmRecord, dropIfUnnamed, dropObjects, realmSaveTextOf, mustChange } from './realm.js';
-import { marketOpenFor, goodOf, asks, VENDOR_STANDS_SQL } from './marketShared.js';
+import { marketOpenFor, goodOf, asks } from './marketShared.js';
+import { vendorAt, vendorStockedBy } from './vendorStands.js';
+import { counterStallShop, counterStallAway } from './counterStall.js';
 import { goldSaleOf, MARKET_GOLD_HELD_MAX, goodRefusal } from '../../src/net/marketLaw.js';
 import { faucetStatement } from './budget.js';
 import { escrowSpentSteps } from './ledger.js';
@@ -67,9 +71,13 @@ export async function counterShopOf(db, map, building) {
 }
 /** @param {{ xp: number }} shop @param {number} [xp] */
 const withLevel = (shop, xp = shop.xp) => { const level = counterLevelOf(xp); return { ...shop, xp, level, cap: counterDayCap(level) }; };
-const shopAt = async (/** @type {any} */ db, /** @type {any} */ map, /** @type {any} */ building) => withLevel(await counterShopOf(db, Number(map), Number(building)));
+// The shift's house, whose shop sets its cap and earns its experience: a stall's is the best home shop at open (null: a
+// plain level-1 shop that earns nothing); a home shift's, or one kept before Phase C, is its own.
+const houseOf = (/** @type {any} */ s) => (s.house === undefined ? { map: s.map, building: s.building } : s.house);
+const PLAIN_SHOP = Object.freeze({ xp: 0, xpDay: -1, xpToday: 0, upgrades: [] });
+const shopAt = async (/** @type {any} */ db, /** @type {any} */ house) => withLevel(house ? await counterShopOf(db, Number(house.map), Number(house.building)) : PLAIN_SHOP);
 const shopView = (/** @type {any} */ shop) => ({ level: shop.level, xp: shop.xp, next: counterNextLevel(shop.xp), cap: shop.cap });
-const sameHouse = (/** @type {any} */ a, /** @type {any} */ b) => Number(a.map) === Number(b.map) && Number(a.building) === Number(b.building);
+const sameHouse = (/** @type {any} */ a, /** @type {any} */ b) => (a && b ? Number(a.map) === Number(b.map) && Number(a.building) === Number(b.building) : a === b);
 // A shift opened before Phase B kept no shop: it runs as a plain one.
 const PLAIN_DRAW = Object.freeze({ clientele: 0, sign: false });
 const customersOf = (/** @type {any} */ s) => Number(s?.customers) || COUNTER_CUSTOMERS;
@@ -143,7 +151,7 @@ export async function counterShiftAct(ctx, player, body, env) {
   const day = utcDay(nowS);
   const today = todayOf(acct, day);
   // The day's cap is the shift's house's, from its level as it stands now: a level gained mid-shift raises it at once.
-  let shop = previous ? await shopAt(db, previous.map, previous.building) : null;
+  let shop = previous ? await shopAt(db, houseOf(previous)) : null;
   let left = shop ? Math.max(0, shop.cap - today) : 0;
   const ledger = Number(acct?.counter_ledger) || 0;
   const char = await db.prepare('SELECT obj FROM realm_characters WHERE id = ? AND player = ?').bind(at.id, me).first();
@@ -175,13 +183,15 @@ export async function counterShiftAct(ctx, player, body, env) {
     }
     if (gate.busy) return { error: 'counter-account-busy' };
     if (gate.until) return { error: 'counter-cooldown', until: gate.until };
-    const home = await db.prepare(`SELECT h.building_key, h.region, h.player, h.guild_id, h.deed, h.char_id FROM home_decor d
-      JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
-    if (!home) return { error: 'counter-place' };
-    // decor.js OWNS for a home of one's own: the owner's, no guild's, and the deed holder's when it has one.
-    if (home.player !== me || home.guild_id != null || !(Number(home.deed) === 0 || home.char_id === at.id)) return { error: 'counter-not-yours' };
-    if (!standsIn(home.building_key)) return { error: 'counter-place' };
-    shop = await shopAt(db, vend.map, home.building_key);
+    // The account's own station first: another house in the town may hold one of the same id.
+    const trader = (await vendorAt(db, vend, nowS, me)) ?? (await vendorAt(db, vend, nowS));
+    if (!trader) return { error: 'counter-place' };
+    // decor.js OWNS for a home of one's own (the owner's, no guild's, and the deed holder's when it has one); a stall's character.
+    if (!vendorStockedBy(trader, me, at.id)) return { error: 'counter-not-yours' };
+    const stall = trader.kind === 'stall' ? await counterStallShop(db, me, at.id, vend, save, nowS) : null;
+    if (stall && 'error' in stall) return stall;
+    if (!stall && !standsIn(trader.buildingKey)) return { error: 'counter-place' };
+    shop = await shopAt(db, stall ? stall.house : { map: vend.map, building: trader.buildingKey });
     left = Math.max(0, shop.cap - today);
     // The League's ledger is full for today at this shop's level: the shop does not open.
     if (left <= 0) return { ok: true, ended: 'cap', version, view: viewOf(s, skills, left, nowS, ledger, shop) };
@@ -190,10 +200,11 @@ export async function counterShiftAct(ctx, player, body, env) {
     const { results = [] } = await db.prepare(SHELF_SQL).bind(vend.map, vend.id, me, nowS).all();
     if (!shelfOf(results).length) return { error: 'counter-empty' };
     state = { shift: hexOf(rand(new Uint8Array(4))), map: vend.map, vendor: vend.id,
-      building: Number(home.building_key), region: Number(home.region),
+      building: trader.buildingKey, region: (stall ?? trader).region, ...(stall ? { house: stall.house, stall: true } : {}),
       started: nowS, index: 0, phase: 'idle', customer: null, streak: 0, streakGold: 0, sold: 0, earned: 0, offers: 0,
       // The house's upgrades as they are now: a purchase during the shift applies from the next one.
-      customers: counterCustomersFor(shop.upgrades), draw: counterShopDraw(shop.upgrades), level: shop.level,
+      // A stall's crowd is the place's, never the house's upgrades.
+      customers: stall?.customers ?? counterCustomersFor(shop.upgrades), draw: stall?.draw ?? counterShopDraw(shop.upgrades), level: shop.level,
       // Closing and reopening keeps the walk-in gap: the next customer still waits on the last one dealt.
       dealtAt: Number(s?.dealtAt) || 0 };
     // A shift that ran out its hour unsettled is ended by the open that replaces it, from its expiry.
@@ -204,7 +215,7 @@ export async function counterShiftAct(ctx, player, body, env) {
     // Closing a shift that ran out its hour ends it from its expiry; nothing else is taken on it.
     if (expired && (body.op !== 'close' || s.phase === 'done')) return { error: 'counter-expired' };
     if (s.map !== vend.map || s.vendor !== vend.id) return { error: 'counter-other-shift' };
-    if (paying && !standsIn(s.building)) return { error: 'counter-place' };
+    if (paying && (s.stall ? await counterStallAway(db, vend, save, nowS) : !standsIn(s.building))) return { error: 'counter-place' };
     if (body.op === 'next') {
       if (s.phase !== 'idle' || s.index >= customersOf(s)) return { error: 'counter-bad' };
       if (nowS - s.dealtAt < COUNTER_NEXT_MIN_S) return { error: 'counter-too-soon' };
@@ -292,12 +303,13 @@ export async function counterShiftAct(ctx, player, body, env) {
     ? { xp: counterStreakXp(ends.shift.streakGold), rep: counterStreakRep(Number(ends.shift.streak)) } : null;
   rep += bonus?.rep ?? 0;
   // The sale's and the bonus's experience go to the house of the shift that earned them, in this request's batch.
-  const earner = ends?.shift ?? state;
-  const xpWant = saleXp + (bonus?.xp ?? 0);
+  const earner = houseOf(ends?.shift ?? state);
+  const xpWant = earner ? saleXp + (bonus?.xp ?? 0) : 0;
+  const own = sameHouse(earner, houseOf(state));
   let xpAdd = 0;
-  if (xpWant > 0) xpAdd = counterXpAdd(sameHouse(earner, state) ? shop : await counterShopOf(db, earner.map, earner.building), day, xpWant).add;
+  if (xpWant > 0 && earner) xpAdd = counterXpAdd(own ? shop : await counterShopOf(db, earner.map, earner.building), day, xpWant).add;
   if (bonus) extra = { ...extra, bonus: { xp: Math.max(0, xpAdd - saleXp), rep: bonus.rep } };
-  const shown = xpAdd > 0 && sameHouse(earner, state) ? withLevel(shop, shop.xp + xpAdd) : shop;
+  const shown = xpAdd > 0 && own ? withLevel(shop, shop.xp + xpAdd) : shop;
   let prep = null;
   if (rep > 0) {
     prep = await prepareRealmRecord(ctx, me, at, (record) => {
@@ -321,7 +333,7 @@ export async function counterShiftAct(ctx, player, body, env) {
         .bind(at.id, me, 1, stateText, nowS)]),
       mustChange(db),
       ...sale,
-      ...(xpWant > 0 ? [db.prepare(XP_SQL).bind(Number(earner.map), Number(earner.building), xpWant, day, me)] : []),
+      ...(xpWant > 0 && earner ? [db.prepare(XP_SQL).bind(Number(earner.map), Number(earner.building), xpWant, day, me)] : []),
       ...(ends ? [db.prepare('UPDATE players SET counter_closed_at = MAX(counter_closed_at, ?2) WHERE id = ?1').bind(me, ends.at)] : []),
       // While the shift runs the counter has the shelf: patron reckoning skips its hours.
       ...(paying ? [db.prepare(`UPDATE market_listings SET patron_hour = ?3 WHERE vendor_map = ?1 AND vendor_id = ?2 AND state = 'open'
