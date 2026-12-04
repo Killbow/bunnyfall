@@ -5110,6 +5110,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__heightAt = (x, z) => heightAt(x, z);
+    window.__camPos = () => [...cam.pos];
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
     window.__mineHeard = (w) => modes?.mineHeard?.(w);

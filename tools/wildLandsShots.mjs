@@ -51,7 +51,35 @@ for (const s of spots) {
     await page.keyboard.press('Escape').catch(() => {});
     await page.mouse.click(1100, 400).catch(() => {});
     await page.keyboard.press('Space').catch(() => {});
-    await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
+    if (s.aim === 'steepest') {
+      // Find the patch with the most rock-steep ground near the start, then stand in front of it, looking at it.
+      await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
+      const pose = await page.evaluate(({ R, step, dist, rise }) => {
+        const H = window.__heightAt, [cx, , cz] = window.__camPos();
+        const grad = (a, b) => [(H(a + 3.2, b) - H(a - 3.2, b)) / 6.4, (H(a, b + 3.2) - H(a, b - 3.2)) / 6.4];
+        let best = null;
+        for (let x = -R; x <= R; x += step) for (let z = -R; z <= R; z += step) {
+          let steep = 0, gx = 0, gz = 0;
+          for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+            const [dx, dz] = grad(cx + x + i * 6.4, cz + z + j * 6.4);
+            if (!Number.isFinite(dx) || !Number.isFinite(dz)) continue;
+            if (1 / Math.hypot(dx, 1, dz) < 0.82) steep++;
+            gx += dx; gz += dz;
+          }
+          if (!best || steep > best.steep) best = { steep, x: cx + x, z: cz + z, gx, gz };
+        }
+        const g = Math.hypot(best.gx, best.gz) || 1, ux = -best.gx / g, uz = -best.gz / g;   // downhill, out of the face
+        const ty = H(best.x, best.z), px = best.x + ux * dist, pz = best.z + uz * dist;
+        const py = Math.max(H(px, pz), ty) + rise;
+        const yaw = Math.atan2(best.x - px, best.z - pz), pitch = Math.atan2(ty - py, dist);
+        window.__pose(px, py, pz, yaw, pitch);
+        window.__look(yaw, pitch);
+        return { steep: best.steep, at: [Math.round(best.x), Math.round(ty), Math.round(best.z)] };
+      }, { R: s.radius ?? 1200, step: 32, dist: s.dist ?? 160, rise: s.rise ?? 30 });
+      console.log(`     ${s.name}: steepest patch ${pose.steep}/25 rock cells at ${pose.at.join(', ')}`);
+    } else {
+      await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
+    }
     await page.waitForTimeout(500);
     await page.waitForFunction(() => !window.__streamIdle || window.__streamIdle() === true, null, { timeout: TIMEOUT });
     await page.waitForTimeout(1500);
