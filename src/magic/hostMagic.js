@@ -1,5 +1,6 @@
 // The player-cast engine every host shares: readied spells, the four range arms, landings, bursts, and missiles.
 
+import { drawMechs } from '../party/mechDraw.js';
 import { combatAbilityBusy } from '../combat/abilities/rig.js';
 import { FlatAnimator, armFlatAnim, MISSILE_FPS } from '../render/flatAnimation.js';
 import { effectiveLevel } from '../characters/mentorMode.js';
@@ -1255,6 +1256,7 @@ export function createPlayerMagic({
     techniqueFx: (recipe, at, o) => fx.weaponTechnique(recipe, at, o),
     // Hosts call this right after this engine's billboards, in their world pass.
     drawFx() {
+      try { drawMechs(renderer); } catch { }   // BUNNYFALL (2026-12-04, mech companion): the mechs' models, in every place
       const intensity = spellIntensity();
       try { bunny.draw(renderer, intensity); } catch (e) { console.warn('[spells] Failed to draw conjured spell effects', e?.message ?? e); }
       const mw = intensity > 0 && mwFx.draw();
