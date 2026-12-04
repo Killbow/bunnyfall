@@ -52,3 +52,14 @@ export async function mineLadderBuy({ db }, /** @type {any} */ player, /** @type
   }
   return { ok: true, ladder: rung };
 }
+
+/**
+ * The rung for a character's identity token: `{ mk }` when it holds one (and the token names a realm character, `rc`
+ * 1, with the switch on), else nothing.
+ * @param {any} db @param {string} player @param {unknown} character @param {0|1|number} rc
+ */
+export async function mineLadderClaim(db, player, character, rc, on = contentOn('kitLadder')) {
+  if (rc !== 1 || !on || !charOk(character)) return {};
+  const mk = await mineLadderOf(db, player, /** @type {string} */ (character));
+  return mk > 0 ? { mk } : {};
+}

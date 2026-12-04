@@ -118,6 +118,8 @@ export function claimsValid(c, { maxTtlS = MAX_TTL_S } = {}) {
   if (c.ar !== undefined && !(Number.isSafeInteger(c.ar) && c.ar >= ARENA_RATING_MIN && c.ar <= ARENA_RATING_MAX)) return false;
   if (c.cl !== undefined && !characterLevelIssuable(c.cl)) return false;
   if (c.wa !== undefined && !(c.rc === 1 && armsIssuable(c.wa))) return false;
+  // BUNNYFALL (2026-12-04, kit ladder): the Mining Society's rung a realm character holds, 1..4 (absent: none)
+  if (c.mk !== undefined && !(c.rc === 1 && Number.isSafeInteger(c.mk) && c.mk >= 1 && c.mk <= 4)) return false;
   if (!houseClaimOk(c)) return false;
   if (c.hd !== undefined && c.hd !== 1) return false;
   if (c.vn !== undefined && c.vn !== 1) return false;
@@ -160,6 +162,7 @@ export async function mintToken(who, privateKey, { subtle, nowS, ttlS = MAX_TTL_
   if (who?.ar !== undefined) claims.ar = who.ar;
   if (who?.cl !== undefined) claims.cl = who.cl;
   if (who?.wa !== undefined) claims.wa = who.wa;
+  if (who?.mk !== undefined) claims.mk = who.mk;   // BUNNYFALL (2026-12-04, kit ladder)
   if (who?.hn !== undefined) { claims.hn = who.hn; for (const k of /** @type {const} */ (['hc', 'hb', 'hg'])) if (who[k] !== undefined) claims[k] = who[k]; }
   if (who?.hd !== undefined) claims.hd = who.hd;
   if (who?.vn !== undefined) claims.vn = who.vn;
