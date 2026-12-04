@@ -82,3 +82,14 @@ test('out of order and past the top are refused; a bad body is bad', async () =>
 test('the route is listed', () => {
   assert.ok(ROUTES.has('/v1/society/ladder'));
 });
+
+// the desk shows which rung the Stores can pay for: the state carries the ladder's ores, own only
+test('the desk state carries the Stores\' own ladder ores', async () => {
+  const { db, sqlite } = d1();
+  stock(sqlite, 'metal:iron', 320);
+  stock(sqlite, 'metal:copper', 50, 'bought');
+  const st = await societyState(ctx(db), P, { character: CHAR });
+  assert.equal(st.ladderOre['metal:iron'], 320);
+  assert.equal(st.ladderOre['metal:copper'], 0);
+  assert.deepEqual(Object.keys(st.ladderOre).sort(), ['metal:copper', 'metal:gold', 'metal:iron', 'metal:silver', 'metal:tin', 'ore:mithril']);
+});

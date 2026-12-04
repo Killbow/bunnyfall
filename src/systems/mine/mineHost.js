@@ -1,4 +1,5 @@
 // @ts-check
+import { ladderLampM } from '../../net/mine/mineLadder.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { MINE_ART_ARCHIVE, loadMineArt } from '../../world/mine/mineArt.js';
 import { mineOreDraws } from '../../world/mine/mineOres.js';
@@ -367,8 +368,10 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     },
     lampLights(/** @type {number[]} */ eye) {
       const near = [];
+      // BUNNYFALL (2026-12-04, kit ladder): Bright lamps (this character's rung, read with its kit) light wider
+      const range = ladderLampM(kitHeld?.ladder);
       for (const lamp of lampLights.values()) {
-        if (Math.hypot(lamp.x - eye[0], lamp.z - eye[2]) <= lamp.range * 2) near.push(lamp);
+        if (Math.hypot(lamp.x - eye[0], lamp.z - eye[2]) <= range * 2) near.push(lamp.range === range ? lamp : { ...lamp, range });
       }
       return near;
     },

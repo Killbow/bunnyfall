@@ -1,0 +1,35 @@
+// @ts-check
+// BUNNYFALL (2026-12-04, kit ladder): THE DESK'S UPGRADES TAB, as rows (src/guilds/societyDesk.js draws them). The law is
+// src/net/mine/mineLadder.js: four rungs, bought once each and in order with the Stores' own ore.
+import { MINE_LADDER, MINE_LADDER_FX } from '../net/mine/mineLadder.js';
+import { t } from '../ui/textManager.js';
+
+const oreName = (/** @type {string} */ ore) => { const id = String(ore).split(':')[1] ?? ore; return t('society.ore', '{name} Ore', { name: `${id[0].toUpperCase()}${id.slice(1)}` }); };
+
+export const MINE_LADDER_TEXT = Object.freeze({
+  braces: () => t('society.ladder.braces', 'Iron braces'),
+  bracesFx: () => t('society.ladder.bracesFx', 'Each plank you set shores half as much again.'),
+  lamps: () => t('society.ladder.lamps', 'Bright lamps'),
+  lampsFx: () => t('society.ladder.lampsFx', 'Mine lamps light {m} m around them for you, not {from} m.', { m: MINE_LADDER_FX.lampBrightM, from: MINE_LADDER_FX.lampM }),
+  rockbreaker: () => t('society.ladder.rockbreaker', 'Rockbreaker'),
+  rockbreakerFx: () => t('society.ladder.rockbreakerFx', 'Your blows on cavern rock walls do half as much again.'),
+  hopper: () => t('society.ladder.hopper', 'Deep hopper'),
+  hopperFx: () => t('society.ladder.hopperFx', 'Your drill gives one more ore each run and holds 100, not 75.'),
+});
+
+/**
+ * The four rungs as the desk shows them to a character holding `held`, with its Stores' own ore.
+ * @param {number} held @param {(ore: string) => number} stores
+ * @returns {Array<{ rung: number, id: string, name: string, effect: string, cost: string, state: 'held'|'next'|'locked', buyable: boolean }>}
+ */
+export function ladderRows(held, stores) {
+  return MINE_LADDER.map((r) => {
+    const state = r.rung <= held ? 'held' : r.rung === held + 1 ? 'next' : 'locked';
+    return {
+      rung: r.rung, id: r.id,
+      name: MINE_LADDER_TEXT[r.id](), effect: MINE_LADDER_TEXT[/** @type {'bracesFx'} */ (`${r.id}Fx`)](),
+      cost: r.cost.map((c) => t('society.ladder.cost', '{n} {ore}', { n: c.n, ore: oreName(c.ore) })).join(', '),
+      state, buyable: state === 'next' && r.cost.every((c) => (stores(c.ore) | 0) >= c.n),
+    };
+  });
+}

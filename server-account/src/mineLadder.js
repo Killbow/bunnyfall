@@ -22,6 +22,13 @@ async function ownOres(/** @type {any} */ db, /** @type {string} */ player, /** 
   return (/** @type {string} */ ore) => out.get(ore) ?? 0;
 }
 
+const LADDER_ORES = [...new Set(MINE_LADDER.flatMap((r) => r.cost.map((c) => c.ore)))];
+/** The Stores' own ore of every kind the ladder asks for, for the desk to show which rung it can pay for. */
+export async function mineLadderOres(/** @type {any} */ db, /** @type {string} */ player, /** @type {string} */ character) {
+  const own = await ownOres(db, player, character);
+  return Object.fromEntries(LADDER_ORES.map((ore) => [ore, own(ore)]));
+}
+
 /**
  * The next rung bought: `{ character, rung }` (the rung being bought).
  * @returns {Promise<{ ok: true, ladder: number } | { error: string }>}

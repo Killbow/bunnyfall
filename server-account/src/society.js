@@ -6,7 +6,7 @@ import { balanceOf, marksOpenFor } from './marks.js';
 import { charOk } from './profShared.js';
 import { realmAtOf, prepareRealmRecord, dropIfUnnamed, dropObjects, recordMovedOf, realmSaveTextOf } from './realm.js';
 import { goldOf } from './judge.js';
-import { mineLadderOf } from './mineLadder.js';
+import { mineLadderOf, mineLadderOres } from './mineLadder.js';
 /** The save's slot the Bunny guilds keep their books in (src/guilds/bunnyMembership.js BUNNY_GUILDS_VENDOR - not imported: it reads the page's save). */
 const BUNNY_GUILDS_VENDOR = 'BunnyGuilds';
 
@@ -36,6 +36,7 @@ export async function societyState({ db, nowS, env }, player, { character } = {}
     kit: await kitOf(db, player.id, character),
     // BUNNYFALL (2026-12-04, kit ladder): the Society's upgrades held (mineLadder.js)
     ladder: await mineLadderOf(db, player.id, character),
+    ladderOre: await mineLadderOres(db, player.id, character),
   };
 }
 

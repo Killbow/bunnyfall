@@ -2,6 +2,8 @@
 // The Society's hall and account services share one window.
 import { SOCIETY_ORE_PACK, SOCIETY_WARES, societyBuyRefused, SOCIETY_KIT, SOCIETY_CONTRACT_REP } from '../net/mine/societyLaw.js';
 import { t } from '../ui/textManager.js';
+import { ladderRows } from './societyLadder.js';
+import { contentOn } from '../mods/contentOff.js';
 import { registerOverlay } from '../ui/enhancedOverlays.js';
 
 export const societyOreName = (/** @type {string} */ ore) => { const id = String(ore).split(':')[1] ?? ore; return t('society.ore', '{name} Ore', { name: `${id[0].toUpperCase()}${id.slice(1)}` }); };
@@ -30,6 +32,10 @@ const REFUSED = Object.freeze({
   'gold-short': () => t('society.goldShort', 'You do not have enough gold.'),
   'marks-full': () => t('society.argentsFull', 'Your Imperial Argent balance is full.'),
   'kit-full': () => t('society.kitFull', 'You cannot carry more of that.'),
+  'ladder-order': () => t('society.ladderOrder', 'The Society sells its upgrades in order, once each.'),
+  'ladder-top': () => t('society.ladderTop', 'You hold every upgrade the Society sells.'),
+  'ore-short': () => t('society.oreShort', 'Your Stores do not hold enough of that ore. Only ore you gathered counts.'),
+  'ladder-off': () => t('society.ladderOff', 'The Society sells no upgrades just now.'),
 });
 
 const STYLE = `
@@ -60,6 +66,8 @@ const TABS = /** @type {const} */ ([
   ['hall', () => t('society.tabHall', 'Guild hall')],
   ['contracts', () => t('society.tabContracts', 'Contracts')],
   ['kit', () => t('society.tabKit', 'Mine kit')],
+  // BUNNYFALL (2026-12-04, kit ladder): the Society's four upgrades, bought once with Stores ore (societyLadder.js)
+  ['ladder', () => t('society.tabLadder', 'Upgrades')],
   ['rewards', () => t('society.tabRewards', 'Rewards')],
   ['sales', () => t('society.tabSales', 'Ore sales')],
 ]);
@@ -148,7 +156,7 @@ export function createSocietyDesk(deps) {
     const unregister = registerOverlay(close);
     active = windowOverlay;
     document.body.append(root);
-    const tabs = TABS.map(([id, label]) => {
+    const tabs = TABS.filter(([id]) => id !== 'ladder' || contentOn('kitLadder')).map(([id, label]) => {
       const node = button(label(), () => { tab = id; render(); });
       nav.append(node);
       return { id, node };
@@ -183,7 +191,7 @@ export function createSocietyDesk(deps) {
         const r = gold == null ? await deps.call(path, payload) : await deps.kit?.(payload, gold);
         if (path === '/v1/society/sell-ore' && (r?.ok || r?.data?.error)) pendingSales.delete(payload.ore);
         if (r?.ok) {
-          if (path === '/v1/society/turnin' || path === '/v1/society/sell-ore') deps.stores?.();
+          if (path === '/v1/society/turnin' || path === '/v1/society/sell-ore' || path === '/v1/society/ladder') deps.stores?.();
           if (path === '/v1/society/turnin') { deps.gainRep?.(SOCIETY_CONTRACT_REP); if (!done) readHall(); }
           status.textContent = result(r.data);
           if (!done) await load();
@@ -215,6 +223,7 @@ export function createSocietyDesk(deps) {
       } else if (!data) hint(t('society.online', 'Load an online realm character to take the Society’s contracts.'));
       else if (tab === 'contracts') renderContracts();
       else if (tab === 'kit') renderKit();
+      else if (tab === 'ladder') renderLadder();
       else if (tab === 'rewards') renderRewards();
       else renderSales();
       if (focused instanceof globalThis.HTMLElement && !focused.isConnected) tabs.find(({ id }) => id === tab)?.node.focus();
@@ -244,6 +253,17 @@ export function createSocietyDesk(deps) {
         row(kitName(kit), t('society.kitStock', '{held} held · {n} per purchase', { held, n: kit.per }), label,
           () => { void act('/v1/society/kit', { kit: kit.id, txn: globalThis.crypto.randomUUID() }, () => t('society.kitBought', 'Bought: {name}.', { name: kitName(kit) }), kit.gold); },
           owned || !deps.kit || deps.gold() < kit.gold);
+      }
+    }
+
+    function renderLadder() {
+      hint(t('society.ladderRules', 'Each upgrade is bought once, in order, with ore you gathered yourself from your Stores. It counts from the next mine you enter.'));
+      const ore = data.ladderOre ?? {};
+      for (const r of ladderRows(Number(data.ladder ?? 0), (o) => Number(ore[o] ?? 0))) {
+        const label = r.state === 'held' ? t('society.ownedButton', 'Owned') : t('society.ladderBuy', 'Buy for {cost}', { cost: r.cost });
+        row(r.name, r.state === 'held' ? r.effect : `${r.effect} ${r.cost}`, label,
+          () => { void act('/v1/society/ladder', { rung: r.rung }, () => t('society.ladderBought', 'Bought: {name}.', { name: r.name })); },
+          !r.buyable);
       }
     }
 
