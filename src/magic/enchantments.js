@@ -19,6 +19,7 @@ import { repoolWeapon } from '../items/conditionRepair.js';
 import { creditOwnMend } from '../items/foundMark.js';
 import { stampedTier } from '../items/rarityTier.js';
 import { strikeCastLevel } from '../items/strikeLevel.js';
+import { extraSpellPointsCap } from '../combat/balance/items.js';
 export { ENCHANTMENT_TYPES };
 
 export const classicEnchantmentType = (type) =>
@@ -254,7 +255,7 @@ const REGISTRY = new Map([
       if (param < 4) apply = ctx?.season?.() === param;
       else if (param <= 6) apply = ctx?.moonPhase?.(param) ?? false;
       else apply = anyNearbyOfAffinity(ctx, param - 7, EXTRA_SPELL_PTS_NEARBY_RADIUS);
-      if (apply) mods.maxMagicka += EXTRA_SPELL_PTS_MAX_INCREASE;
+      if (apply) mods.extraSpellPoints = (mods.extraSpellPoints ?? 0) + EXTRA_SPELL_PTS_MAX_INCREASE;
     },
   }],
   [T.PotentVs, {
@@ -538,10 +539,15 @@ function applyResults(r, env) {
   }
 }
 
-export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true } = {}) {
+const SELF_BUFF_EFFECT_KINDS = new Set([
+  'shield', 'regenerate', 'fortifyAttribute', 'elementalResistance',
+  'spellAbsorption', 'spellReflection', 'spellResistance',
+]);
+
+export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true, onEquipSwap = false, prevMaxMp = null } = {}) {
   ctx = mergeCtx(ctx);
   const mods = {
-    maxMagicka: 0, increasedArmorMod: 0, decreasedArmorMod: 0, chanceToHitMod: 0, absorbsSpells: false,
+    maxMagicka: 0, extraSpellPoints: 0, increasedArmorMod: 0, decreasedArmorMod: 0, chanceToHitMod: 0, absorbsSpells: false,
     weightAllowanceMult: 0, skillMods: {},
     improvedAcuteHearing: false, improvedAthleticism: false, improvedAdrenalineRush: false,
   };
@@ -553,9 +559,27 @@ export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true
       if ((row.flags & PAYLOAD.Held) && firstOfKind(seen, e)) row.constant?.({ param: e.param, entity, item, ctx, mods });
     }
   }
+  if (mods.extraSpellPoints > 0) {
+    mods.maxMagicka += Math.min(mods.extraSpellPoints, extraSpellPointsCap(entity?.level ?? 1));
+  }
   entity._enchantMods = mods;
-  entity.maxMagickaModifier = mods.maxMagicka;
+  entity.maxMagickaModifier = mods.maxMagicka + (entity._mageryModifier ?? 0);
   if (clampMagicka && (entity.magicka ?? 0) > (entity.maxMagicka ?? 0) && typeof entity.maxMagicka === 'number') entity.magicka = entity.maxMagicka;
+  const afterMax = Number(entity?.maxMagicka) || 0;
+  const mpDropped = prevMaxMp == null ? true : afterMax < prevMaxMp;
+  // Expire paid self-cast combat buffs only when an equip swap lowers maxMagicka (not after ambient drops).
+  if (onEquipSwap && mpDropped && entity?.isPlayer && entity.activeEffects?.length) {
+    const capSp = afterMax;
+    for (const a of entity.activeEffects) {
+      if (!a || a.ended || a.heldItem != null || a.abilityPool != null) continue;
+      if (!SELF_BUFF_EFFECT_KINDS.has(a.kind)) continue;
+      if (Number.isFinite(a.castPaidSp) && a.castPaidSp > capSp) {
+        a.ended = true;
+        a.roundsRemaining = 0;
+        if (a.kind === 'shield') a.shieldRemaining = 0;
+      }
+    }
+  }
   return mods;
 }
 
@@ -630,7 +654,7 @@ export const liveMaxMagicka = (entity) => {
 };
 
 setEnchantmentHooks({
-  onEquipChange: (entity) => { if (entity?._enchantMods || equippedEnchantedItems(entity).length) computeEnchantmentMods(entity); },
+  onEquipChange: (entity, opts) => { if (entity?.isPlayer || entity?._enchantMods || equippedEnchantedItems(entity).length) computeEnchantmentMods(entity, null, { onEquipSwap: true, prevMaxMp: opts?.prevMaxMp ?? null }); },
   onItemBroken: (item, owner, say) => doItemEnchantmentPayloads(PAYLOAD.Breaks, item, { entity: owner, ctx: { say } }),
   onItemEquipped: (entity, item) => {
     if (!isEnchantedItem(item)) return;

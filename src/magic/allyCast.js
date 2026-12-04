@@ -1,7 +1,7 @@
 // @ts-check
 // Beneficial spells cast on party members and, by switch, on strangers. A player's vitals belong to their own
 // client, so a cast on an ally is a `cast` frame the receiver applies itself, keeping only the effects it allows.
-import { MAX_EFFECTS_PER_SPELL, SPELL_ICON_TOTAL, spinnerRange } from './spellMaker.js';
+import { MAX_EFFECTS_PER_SPELL, SPELL_ICON_TOTAL, clampCustomEffectMethodD } from './spellMaker.js';
 import { TOUCH_RANGE, TOUCH_SPHERE_CAST_RADIUS } from './spellcast.js';
 import { CAST_LEVEL_MAX, MAX_SCALING_LEVEL_WIRE_MAX } from '../net/wire.js';
 
@@ -65,12 +65,7 @@ export const GIFT_CLAMPED_SETTINGS = Object.freeze(['durationBase', 'durationMod
   'magnitudeBaseLow', 'magnitudeBaseHigh', 'magnitudeLevelBase', 'magnitudeLevelHigh']);
 /** @param {any} e */
 export function giftEffectWithinSpellmaker(e) {
-  const out = { ...e };
-  for (const k of GIFT_CLAMPED_SETTINGS) {
-    const r = spinnerRange(k, `${e.type},${e.subType}`);
-    if (r && Number.isFinite(out[k]) && out[k] > r[1]) out[k] = r[1];
-  }
-  return out;
+  return clampCustomEffectMethodD(e, { preservePerLevel: true });
 }
 
 export function allyCastSpell(d, { stranger = false, companion = false } = {}) {

@@ -12,7 +12,10 @@ import {
   VAMPIRE_SPELL_TAG, LYCANTHROPY_SPELL_TAG, editBookSpell,
 } from './spellbookWindow.js';
 import { effectByKey, classicEffectSettings } from '../magic/spellEffects.js';
-import { canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel } from '../magic/spellMaker.js';
+import {
+  canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel,
+  MAX_SCALING_LEVEL_MIN, MAX_SCALING_LEVEL_MAX,
+} from '../magic/spellMaker.js';
 import { t } from './textManager.js';
 import { shownSpellName } from '../items/loot.js';
 import { spellQuickslot, setSpellQuickslot, clearSpellQuickslot } from '../items/quickslots.js';
@@ -268,6 +271,10 @@ function paint() {
   if (sel.canCap) {
     const capRow = el('div', 'sb-frame sb-scalecap');
     capRow.append(el('span', 'sb-renamelabel', t('spellbook.maxScalingLevel', 'Max scaling level')));
+    const curCap = sel.maxScalingLevel ?? Math.max(
+      MAX_SCALING_LEVEL_MIN,
+      Math.min(MAX_SCALING_LEVEL_MAX, Math.trunc(Number(deps.entity?.level) || MAX_SCALING_LEVEL_MAX)),
+    );
     const down = el('button', 'act sb-capbtn', '-');
     down.type = 'button';
     down.setAttribute('data-focus', 'scale-down');
@@ -277,22 +284,14 @@ function paint() {
       notice = null;
       render();
     };
-    const capLabel = sel.maxScalingLevel != null
-      ? t('spellbook.capLevel', 'Cap Lv {level}', { level: sel.maxScalingLevel })
-      : t('spellbook.uncapped', 'Uncapped');
-    const mid = sel.maxScalingLevel != null
-      ? el('button', 'act sb-capval on', capLabel)
-      : el('span', 'sb-chip sb-capval', capLabel);
-    if (mid.tagName === 'BUTTON') {
-      mid.type = 'button';
-      mid.setAttribute('data-focus', 'scale-reset');
-      mid.title = t('spellbook.uncapTitle', 'Reset to uncapped');
-      mid.onclick = () => {
-        setSpellMaxScalingLevel(sel.spell, null);
-        notice = null;
-        render();
-      };
-    }
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'sb-capslider';
+    slider.min = String(MAX_SCALING_LEVEL_MIN);
+    slider.max = String(MAX_SCALING_LEVEL_MAX);
+    slider.value = String(curCap);
+    slider.setAttribute('data-focus', 'scale-slider');
+    slider.setAttribute('aria-label', t('spellbook.maxScalingLevel', 'Max scaling level'));
     const up = el('button', 'act sb-capbtn', '+');
     up.type = 'button';
     up.setAttribute('data-focus', 'scale-up');
@@ -302,7 +301,35 @@ function paint() {
       notice = null;
       render();
     };
-    capRow.append(down, mid, up);
+    const capLabel = sel.maxScalingLevel != null
+      ? t('spellbook.capLevel', 'Cap Lv {level}', { level: sel.maxScalingLevel })
+      : t('spellbook.uncapped', 'Uncapped');
+    const preview = el('span', 'sb-chip sb-capval', `${capLabel} (${sel.cost} SP)`);
+    slider.oninput = () => {
+      setSpellMaxScalingLevel(sel.spell, Number(slider.value));
+      const nextCost = spellPointCost(sel.spell, deps.castCost);
+      preview.textContent = `${t('spellbook.capLevel', 'Cap Lv {level}', { level: sel.spell.maxScalingLevel })} (${nextCost} SP)`;
+      const rowCost = selectedRow?.querySelector('.sb-cost');
+      if (rowCost) rowCost.textContent = String(nextCost);
+      const timer = meta.querySelector('.px-qtimer');
+      if (timer) {
+        const nowShort = Number.isFinite(magicka) && nextCost > magicka;
+        timer.className = `px-qtimer${nowShort ? ' urgent' : ''}`;
+        timer.textContent = nowShort ? `${nextCost} spell points. Not enough magicka` : `${nextCost} spell points`;
+      }
+    };
+    slider.onchange = () => { notice = null; render(); };
+    const reset = el('button', `act sb-capreset${sel.maxScalingLevel == null ? ' on' : ''}`, t('spellbook.autoCap', 'Reset (Auto)'));
+    reset.type = 'button';
+    reset.setAttribute('data-focus', 'scale-reset');
+    reset.disabled = sel.maxScalingLevel == null;
+    reset.title = t('spellbook.uncapTitle', 'Reset to uncapped');
+    reset.onclick = () => {
+      setSpellMaxScalingLevel(sel.spell, null);
+      notice = null;
+      render();
+    };
+    capRow.append(down, slider, up, preview, reset);
     parameters.append(capRow);
   }
   detail.append(illustrated ? el('h3', 'sb-inline-heading', t('spellbook.effects', 'Effects')) : pxDivider(t('spellbook.effects', 'Effects')));

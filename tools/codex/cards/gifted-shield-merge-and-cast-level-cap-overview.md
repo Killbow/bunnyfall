@@ -26,8 +26,8 @@ related:
   - "revenant-lairs-thefts-and-companions"
 invariants:
   - "In `applySpell` (`src/magic/effects.js`), a cast identifies entries added during the current invocation against a `prior` Set captured before execution rather than array length."
-  - "`findInc` merges into an entry created by the current cast only when `bundleAlly` and `bundleDuel` tags match, folding multi-Shield ally gifts into one `damageShieldPool` (`src/characters/playerEntity.js`)."
-  - "Ally and gifted cast levels clamp to `CAST_LEVEL_MAX = 30` (`src/net/wire.js`) on both sender and receiver."
+  - "`findInc` merges into an entry created by the current cast only when `bundleAlly` and `bundleDuel` tags match, folding multi-Shield ally gifts into one `damageSpellShieldPool` (`src/characters/playerEntity.js`) separately from ability Shields (`abilityPool` set)."
+  - "Ally and gifted cast levels clamp to `CAST_LEVEL_MAX = 45` (`src/net/wire.js`) on both sender and receiver, and gift/wire spellmaker checks enforce Method D (`magBaseHigh + 4 * magLevelHigh <= 500`, `durBase + durMod <= 120`, `chanceBase <= 50` on `20,255`, classic `<= 100` on Drain/Fortify/Heal Attribute/Summons, `durBase <= 60` on Hard CC, Wall of Earth, and Decoy), while `MAX_SCALING_LEVEL_MAX = 100` backs spellbook scaling sliders."
   - "`questMapMarks` (`src/ui/questMarks.js`) feeds from `questTracker` views, showing dungeon quest markers only at the Exact guidance tier (`dungeonQuestMarksHere` in `src/scenes/worldModes.js`)."
 traps:
   - "A Cure effect inside a multi-effect bundle rebuilds `activeEffects` (`cureAllOfKind`), shifting array indices and breaking length-based slice tracking."

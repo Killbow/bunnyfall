@@ -542,9 +542,20 @@ export const HIT_SPELL_SETTING_TOPS = Object.freeze({
 export const MAX_SCALING_LEVEL_WIRE_MAX = 100;
 export const validMaxScalingLevel = (v) => v === undefined || v === null || v === 0
   || (Number.isInteger(v) && v >= 1 && v <= MAX_SCALING_LEVEL_WIRE_MAX);
+const DUR_BASE_CAP_WIRE_KEYS = new Set(['0,255', '19,255', '52,255', '53,255']);
+const isClassicMagWireEffect = (type, sub) => type === 7 || type === 9 || (type === 11 && sub <= 7) || (type >= 56 && type <= 63);
 export const withinSpellmaker = (spell) => !!spell && validMaxScalingLevel(spell.maxScalingLevel)
   && Array.isArray(spell.effects)
-  && spell.effects.every((e) => e && Object.entries(HIT_SPELL_SETTING_TOPS).every(([k, top]) => (e[k] ?? 0) >= 0 && (e[k] ?? 0) <= top));
+  && spell.effects.every((e) => {
+    if (!e || !Object.entries(HIT_SPELL_SETTING_TOPS).every(([k, top]) => (e[k] ?? 0) >= 0 && (e[k] ?? 0) <= top)) return false;
+    const sub = (e.subType ?? -1) & 0xff;
+    const key = `${e.type},${sub}`;
+    if ((e.durationBase ?? 0) + (e.durationMod ?? 0) > 120) return false;
+    if (DUR_BASE_CAP_WIRE_KEYS.has(key) && (e.durationBase ?? 0) > 60) return false;
+    if (key === '20,255' && (e.chanceBase ?? 0) > 50) return false;
+    if (isClassicMagWireEffect(e.type, sub)) return (e.magnitudeBaseLow ?? 0) <= 100 && (e.magnitudeBaseHigh ?? 0) <= 100;
+    return (e.magnitudeBaseHigh ?? 0) + 4 * (e.magnitudeLevelHigh ?? 0) <= 500;
+  });
 export function hitSpellOf(data) {
   if (!data || data.sp == null) return null;
   const spell = castSpellOf(data.sp, HIT_SPELL_RANGE_TYPES);
@@ -2049,7 +2060,7 @@ export const CAST_FRAME_MAX = 2 * 1024;
 export const CAST_HZ_MAX = 4;
 export const CAST_DEST_SENDERS_MAX = 8;
 export const CAST_IN_HZ_MAX = CAST_HZ_MAX * 2;
-export const CAST_LEVEL_MAX = 30;
+export const CAST_LEVEL_MAX = 45;
 export const CAST_EFFECTS_MAX = 3;
 export const CAST_SETTING_MAX = 500;
 export const CAST_ICON_MAX = 222;

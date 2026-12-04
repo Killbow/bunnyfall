@@ -23,7 +23,7 @@ import { liveVampirism } from '../afflictions/racialLive.js';
 import { breakNormalPowerConcealment } from '../magic/concealment.js';
 import { localizedText } from '../ui/textManager.js';
 import { blowTaken, blowTakenGuardScale } from './blowTaken.js';
-import { noteTailGuard } from './core/playerDoor.js';
+import { noteTailGuard, notePreShieldKeep } from './core/playerDoor.js';
 import { glanceBlow } from './glance.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
@@ -407,7 +407,12 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   damage = resolveDamage(tail);
   // R4.1: a foe blow at the player tells the player door what the tail's guards kept, for the guard floor.
   if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
-    noteTailGuard(target, damage > 0 ? blowTakenGuardScale(attacker, target, weapon, takenInfo) * racialGuardKeep(attacker, target, takenInfo.kind) : 1);
+    const racialKeep = racialGuardKeep(attacker, target, takenInfo.kind);
+    const guardScale = blowTakenGuardScale(attacker, target, weapon, takenInfo);
+    noteTailGuard(target, damage > 0 ? guardScale * racialKeep : 1);
+    const armourKeep = notes?.armourKeep > 0 && notes.armourKeep < 1 ? notes.armourKeep : 1;
+    const passiveKeep = guardScale > 0 && guardScale < 1 ? guardScale : 1;
+    notePreShieldKeep(target, damage > 0 ? armourKeep * racialKeep * passiveKeep : 1);
   }
   if (damage > 0) breakNormalPowerConcealment(attacker);
   const whole = !(blowWeight < 1) || rolls() < blowWeight;

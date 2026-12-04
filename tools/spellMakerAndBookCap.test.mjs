@@ -54,56 +54,72 @@ function makeCaster(level = 37, gold = 50000) {
   };
 }
 
-test('SPINNER_RANGES widens flat magnitude base to 500 and flat duration base to 120', () => {
+test('SPINNER_RANGES enforces Method D static and dynamic budgets across 1..500 mag and 1..120 dur', () => {
   assert.deepEqual(SPINNER_RANGES.magnitudeBaseLow, [1, 500]);
   assert.deepEqual(SPINNER_RANGES.magnitudeBaseHigh, [1, 500]);
   assert.deepEqual(SPINNER_RANGES.durationBase, [1, 120]);
-  assert.deepEqual(SPINNER_RANGES.durationMod, [1, 60]);
-  assert.deepEqual(SPINNER_RANGES.magnitudeLevelBase, [1, 100]);
-  assert.deepEqual(SPINNER_RANGES.magnitudeLevelHigh, [1, 100]);
+  assert.deepEqual(SPINNER_RANGES.durationMod, [0, 60]);
+  assert.deepEqual(SPINNER_RANGES.magnitudeLevelBase, [0, 100]);
+  assert.deepEqual(SPINNER_RANGES.magnitudeLevelHigh, [0, 100]);
 
-  let s = setSetting(blankEffectSettings(), 'magnitudeBaseLow', 500);
+  let s = setSetting(setSetting(blankEffectSettings(), 'magnitudeLevelHigh', 0), 'magnitudeBaseLow', 500);
   assert.equal(s.magnitudeBaseLow, 500);
   assert.equal(s.magnitudeBaseHigh, 500);
   s = stepSetting(s, 'magnitudeBaseHigh', 10);
   assert.equal(s.magnitudeBaseHigh, 500);
+  assert.equal(s.magnitudeLevelHigh, 0);
 
-  const d = setSetting(blankEffectSettings(), 'durationBase', 120);
+  const d = setSetting(setSetting(blankEffectSettings(), 'durationMod', 0), 'durationBase', 120);
   assert.equal(d.durationBase, 120);
-  assert.equal(setSetting(blankEffectSettings(), 'durationBase', 121).durationBase, 120);
+  assert.equal(d.durationMod, 0);
+  assert.equal(setSetting(d, 'durationBase', 121).durationBase, 120);
+  assert.equal(setSetting(blankEffectSettings(), 'durationBase', 120, '0,255').durationBase, 60);
+  assert.equal(setSetting(blankEffectSettings(), 'magnitudeBaseHigh', 500, '9,0').magnitudeBaseHigh, 100);
   assert.equal(setSetting(blankEffectSettings(), 'chanceBase', 99, '20,255').chanceBase, 50);
   assert.equal(createCustomSpell, buildCustomSpell);
 });
 
-test('withinSpellmaker and wire validators accept 500 mag, 120 duration, and maxScalingLevel, and reject out-of-range', () => {
+test('withinSpellmaker and wire validators enforce Method D bounds and CAST_LEVEL_MAX = 45', () => {
   assert.equal(CAST_SETTING_MAX, 500);
   assert.equal(HIT_SPELL_SETTING_TOPS.magnitudeBaseLow, 500);
   assert.equal(HIT_SPELL_SETTING_TOPS.magnitudeBaseHigh, 500);
   assert.equal(HIT_SPELL_SETTING_TOPS.durationBase, 120);
 
-  const validFx = {
+  const validFlatFx = {
     type: 35, subType: 255,
-    durationBase: 120, durationMod: 60, durationPerLevel: 1,
+    durationBase: 120, durationMod: 0, durationPerLevel: 1,
     chanceBase: 100, chanceMod: 100, chancePerLevel: 1,
     magnitudeBaseLow: 500, magnitudeBaseHigh: 500,
+    magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1,
+  };
+  const validScaleFx = {
+    type: 35, subType: 255,
+    durationBase: 60, durationMod: 60, durationPerLevel: 1,
+    chanceBase: 100, chanceMod: 100, chancePerLevel: 1,
+    magnitudeBaseLow: 100, magnitudeBaseHigh: 100,
     magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1,
   };
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 15 }), true);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: undefined }), true);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: null }), true);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 0 }), true);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 100 }), true);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: 15 }), true);
+  assert.equal(withinSpellmaker({ effects: [validScaleFx], maxScalingLevel: undefined }), true);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: null }), true);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: 0 }), true);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: 100 }), true);
 
-  assert.equal(withinSpellmaker({ effects: [{ ...validFx, magnitudeBaseLow: 501 }] }), false);
-  assert.equal(withinSpellmaker({ effects: [{ ...validFx, magnitudeBaseHigh: 501 }] }), false);
-  assert.equal(withinSpellmaker({ effects: [{ ...validFx, durationBase: 121 }] }), false);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: -1 }), false);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 101 }), false);
-  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 2.5 }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseLow: 501 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseHigh: 501 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseHigh: 500, magnitudeLevelHigh: 1 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, durationBase: 121 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, durationBase: 120, durationMod: 1 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, type: 0, subType: 255, durationBase: 61, magnitudeBaseLow: 0, magnitudeBaseHigh: 0 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, type: 20, subType: 255, chanceBase: 51, magnitudeBaseLow: 0, magnitudeBaseHigh: 0 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, type: 9, subType: 0, magnitudeBaseLow: 101, magnitudeBaseHigh: 101 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: -1 }), false);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: 101 }), false);
+  assert.equal(withinSpellmaker({ effects: [validFlatFx], maxScalingLevel: 2.5 }), false);
 
   const strike = buildCustomSpell({
     name: 'Heavy Bolt', element: 0, rangeType: 2, maxScalingLevel: 15,
-    slots: [{ type: 4, subType: 0, settings: { magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 10, magnitudeLevelHigh: 10, magnitudePerLevel: 1 } }],
+    slots: [{ type: 4, subType: 0, settings: { magnitudeBaseLow: 460, magnitudeBaseHigh: 460, magnitudeLevelBase: 10, magnitudeLevelHigh: 10, magnitudePerLevel: 1 } }],
   });
   const fields = hitSpellFields(strike, 28);
   assert.ok(fields);
@@ -113,7 +129,7 @@ test('withinSpellmaker and wire validators accept 500 mag, 120 duration, and max
   const parsedHit = hitSpellOf({ sp: fields.sp, lv: 28 });
   assert.ok(parsedHit);
   assert.equal(parsedHit.level, 15);
-  assert.equal(parsedHit.spell.effects[0].magnitudeBaseHigh, 500);
+  assert.equal(parsedHit.spell.effects[0].magnitudeBaseHigh, 460);
 
   assert.equal(hitSpellOf({ sp: { ...fields.sp, effects: [{ ...fields.sp.effects[0], magnitudeBaseLow: 501 }] }, lv: 10 }), null);
   assert.equal(hitSpellOf({ sp: { ...fields.sp, effects: [{ ...fields.sp.effects[0], durationBase: 121 }] }, lv: 10 }), null);
@@ -131,7 +147,9 @@ test('withinSpellmaker and wire validators accept 500 mag, 120 duration, and max
   assert.ok(landedGift);
   assert.equal(landedGift.maxScalingLevel, 2);
   assert.equal(landedGift.effects[0].magnitudeBaseHigh, 500);
+  assert.equal(landedGift.effects[0].magnitudeLevelHigh, 0);
   assert.equal(landedGift.effects[0].durationBase, 120);
+  assert.equal(landedGift.effects[0].durationMod, 0);
 });
 
 test('SpellMakerWindow and Enhanced Plus port support Max Scaling Level and update SP/gold previews live', () => {
@@ -149,8 +167,8 @@ test('SpellMakerWindow and Enhanced Plus port support Max Scaling Level and upda
   win.editor.setValue('durationBase', 1);
   win.editor.setValue('durationMod', 59);
   win.editor.setValue('durationPerLevel', 1);
-  win.editor.setValue('magnitudeBaseLow', 500);
-  win.editor.setValue('magnitudeBaseHigh', 500);
+  win.editor.setValue('magnitudeBaseLow', 496);
+  win.editor.setValue('magnitudeBaseHigh', 496);
   win.editor.setValue('magnitudeLevelBase', 1);
   win.editor.setValue('magnitudeLevelHigh', 1);
   const editorUncappedSp = win.editor.cost();
@@ -184,7 +202,7 @@ test('SpellMakerWindow and Enhanced Plus port support Max Scaling Level and upda
   win._buy();
   assert.equal(caster.spells.length, 1);
   assert.equal(caster.spells[0].maxScalingLevel, 2);
-  assert.equal(caster.spells[0].effects[0].magnitudeBaseHigh, 500);
+  assert.equal(caster.spells[0].effects[0].magnitudeBaseHigh, 496);
 
   const [rx, ry] = [MAX_SCALING_LEVEL_RECTS.reset[0] + 4, MAX_SCALING_LEVEL_RECTS.reset[1] + 2];
   win._dismissBox();
@@ -215,7 +233,7 @@ test('Classic SpellbookWindow renders free Max Scaling Level control only on sca
   const flatCustom = {
     ...buildCustomSpell({
       name: 'Flat Shield', element: 4, rangeType: 0, index: -2,
-      slots: [{ type: 35, subType: 255, settings: { durationBase: 120, durationMod: 1, durationPerLevel: 1, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 1, magnitudeLevelHigh: 1, magnitudePerLevel: 1 } }],
+      slots: [{ type: 35, subType: 255, settings: { durationBase: 120, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }],
     }),
   };
   flatCustom.effects[0].durationMod = 0;
@@ -224,9 +242,10 @@ test('Classic SpellbookWindow renders free Max Scaling Level control only on sca
 
   caster.spells = [shield, stockSleep, rriSpell, flatCustom];
   assert.equal(canCapSpellScaling(shield), true);
-  assert.equal(canCapSpellScaling({ ...shield, custom: false }), false);
-  assert.equal(canCapSpellScaling(stockSleep), false);
-  assert.equal(canCapSpellScaling(rriSpell), false);
+  assert.equal(canCapSpellScaling({ ...shield, custom: false }), true);
+  assert.equal(canCapSpellScaling(stockSleep), true);
+  assert.equal(canCapSpellScaling(rriSpell), true);
+  assert.equal(canCapSpellScaling({ ...shield, minimumCastingCost: true }), false);
   assert.equal(canCapSpellScaling(flatCustom), false);
 
   const book = new SpellbookWindow({
@@ -250,11 +269,20 @@ test('Classic SpellbookWindow renders free Max Scaling Level control only on sca
   assert.equal(book._rows[0].cost, beforeSp);
   assert.equal(caster.goldPieces, 1234);
 
+  // Clicking on the slider track jumps the cap and refreshes SP live.
+  book.click(px + SPELLBOOK_SCALE_RECTS.track[0] + 2, py + SPELLBOOK_SCALE_RECTS.track[1] + 2);
+  assert.ok(Number.isInteger(shield.maxScalingLevel) && shield.maxScalingLevel >= 1);
+  book.click(px + SPELLBOOK_SCALE_RECTS.reset[0] + 4, py + SPELLBOOK_SCALE_RECTS.reset[1] + 2);
+  assert.equal(shield.maxScalingLevel, null);
+
   book.selectNext();
   assert.equal(book.selected, stockSleep);
-  assert.equal(book.canCapSelected(), false);
+  assert.equal(book.canCapSelected(), true);
   book.selectNext();
   assert.equal(book.selected, rriSpell);
+  assert.equal(book.canCapSelected(), true);
+  book.selectNext();
+  assert.equal(book.selected, flatCustom);
   assert.equal(book.canCapSelected(), false);
 });
 
@@ -379,7 +407,7 @@ test('Enhanced Spellbook renders free Max Scaling Level control, updates SP cost
 
     const rows0 = bookModel(caster.spells, (sp) => calculateCastCost(sp, caster).sp);
     assert.equal(rows0[0].canCap, true);
-    assert.equal(rows0[1].canCap, false);
+    assert.equal(rows0[1].canCap, true);
     const uncappedCost = rows0[0].cost;
 
     const mounted = mountEnhancedSpellbook(host, {
@@ -399,9 +427,20 @@ test('Enhanced Spellbook renders free Max Scaling Level control, updates SP cost
     assert.ok(cappedCost < uncappedCost);
     assert.match(host.querySelector('.px-qtimer').textContent, new RegExp(`^${cappedCost} spell points`));
 
+    const slider = host.querySelector('[data-focus="scale-slider"]');
+    assert.ok(slider);
+    assert.equal(slider.min, '1');
+    assert.equal(slider.max, '100');
+    slider.value = '10';
+    slider.oninput();
+    assert.equal(regen.maxScalingLevel, 10);
+    const sliderCost = Number(host.querySelector('.sb-cost').textContent);
+    assert.match(host.querySelector('.sb-capval').textContent, /^Cap Lv 10 \(\d+ SP\)$/);
+    assert.match(host.querySelector('.px-qtimer').textContent, new RegExp(`^${sliderCost} spell points`));
+
     const resetBtn = host.querySelector('[data-focus="scale-reset"]');
     assert.ok(resetBtn);
-    assert.equal(resetBtn.textContent, 'Cap Lv 2');
+    assert.equal(resetBtn.textContent, 'Reset (Auto)');
     resetBtn.onclick();
     assert.equal(regen.maxScalingLevel, null);
     assert.equal(Number(host.querySelector('.sb-cost').textContent), uncappedCost);
@@ -430,7 +469,7 @@ test('editBookSpell and save round-tripping preserve renamed stock and RRI spell
   };
   const customMade = buildCustomSpell({
     name: 'Flat Ward', element: 4, rangeType: 0, index: -1, maxScalingLevel: 15,
-    slots: [{ type: 35, subType: 255, settings: { durationBase: 120, durationMod: 5, durationPerLevel: 1, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 2, magnitudeLevelHigh: 2, magnitudePerLevel: 1 } }],
+    slots: [{ type: 35, subType: 255, settings: { durationBase: 115, durationMod: 5, durationPerLevel: 1, magnitudeBaseLow: 492, magnitudeBaseHigh: 492, magnitudeLevelBase: 2, magnitudeLevelHigh: 2, magnitudePerLevel: 1 } }],
   });
 
   const stockCostBefore = calculateCastCost(stockSleep, caster).sp;
@@ -455,8 +494,8 @@ test('editBookSpell and save round-tripping preserve renamed stock and RRI spell
   assert.equal(snap.spells[1], 17);
   assert.equal(typeof snap.spells[2], 'object');
   assert.equal(snap.spells[3].maxScalingLevel, 15);
-  assert.equal(snap.spells[3].effects[0].magnitudeBaseHigh, 500);
-  assert.equal(snap.spells[3].effects[0].durationBase, 120);
+  assert.equal(snap.spells[3].effects[0].magnitudeBaseHigh, 492);
+  assert.equal(snap.spells[3].effects[0].durationBase, 115);
 
   const loaded = makeCaster(30, 0);
   const byIndex = new Map([[17, stockUnedited], [51, stockSleep]]);
@@ -472,8 +511,8 @@ test('editBookSpell and save round-tripping preserve renamed stock and RRI spell
   assert.equal(loaded.spells[2].rri, true);
   assert.equal(loaded.spells[3].name, 'Grand Ward');
   assert.equal(loaded.spells[3].maxScalingLevel, 15);
-  assert.equal(loaded.spells[3].effects[0].magnitudeBaseHigh, 500);
-  assert.equal(loaded.spells[3].effects[0].durationBase, 120);
+  assert.equal(loaded.spells[3].effects[0].magnitudeBaseHigh, 492);
+  assert.equal(loaded.spells[3].effects[0].durationBase, 115);
 
   assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true }).custom, undefined);
   assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true }).edited, true);
@@ -483,5 +522,5 @@ test('editBookSpell and save round-tripping preserve renamed stock and RRI spell
   assert.equal(stepMaxScalingLevel(null, 1, 30), 1);
   assert.equal(stepMaxScalingLevel(null, -1, 30), 30);
   assert.equal(stepMaxScalingLevel(1, -1, 30), null);
-  assert.equal(stepMaxScalingLevel(50, 1, 30), null);
+  assert.equal(stepMaxScalingLevel(100, 1, 30), null);
 });

@@ -268,18 +268,22 @@ row('NET-CAST', 'allyCastSpell keeps effects (party mate)', gift ? gift.effects.
 row('NET-CAST', 'spellmaker SPINNER_RANGES magnitude/duration', { mb: SPINNER_RANGES.magnitudeBaseHigh, mpl: SPINNER_RANGES.magnitudePerLevel, db: SPINNER_RANGES.durationBase, dpl: SPINNER_RANGES.durationPerLevel });
 row('NET-CAST', 'ally types / stranger types', { ally: [...ALLY_CAST_TYPES], stranger: [...STRANGER_CAST_TYPES] });
 expect('NET-CAST', !!cast && !!gift && gift.effects.length === 3, 'receiver stopped accepting the gift (it should clamp, not refuse)');
-{ // S2.2 (NET-05): the receiver clamps each power setting to the spellmaker's top; the per-level divisors stay as sent
+{ // S2.2 (NET-05): the receiver clamps each power setting to Method D bounds; the per-level divisors stay as sent.
   const topMag = (e, lv) => e.magnitudeBaseHigh + e.magnitudeLevelHigh * Math.floor(lv / Math.max(1, e.magnitudePerLevel));
   const per1 = validCastData({ to: 'peerB1234', level: CAST_LEVEL_MAX, spell: { element: 4, rangeType: 1, icon: 0, effects: [{ ...fx, magnitudePerLevel: 1, durationPerLevel: 1 }] } });
   const g1 = per1 && allyCastSpell(per1.spell, { stranger: false });
+  const scaleGift = allyCastSpell({ effects: [{ ...fx, magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 }] }, { stranger: false });
   const absorb = allyCastSpell({ effects: [{ ...fx, type: 20, subType: 255 }] }, { stranger: false });
   const overBase = allyCastSpell({ effects: [{ ...fx, magnitudeBaseHigh: 999 }] }, { stranger: false });
-  const within = gift && gift.effects.every((e) => ['magnitudeBaseHigh', 'magnitudeLevelHigh', 'durationBase', 'chanceBase'].every((k) => e[k] <= SPINNER_RANGES[k][1]));
-  const wantTop = SPINNER_RANGES.magnitudeBaseHigh[1] + SPINNER_RANGES.magnitudeLevelHigh[1] * CAST_LEVEL_MAX;
-  row('NET-CAST', 'gift settings after allyCastSpell: within SPINNER_RANGES tops', !!within);
-  row('NET-CAST', `Shield ${CAST_SETTING_MAX}/${CAST_SETTING_MAX} per 1 at lv 30: top magnitude landed`, g1 ? topMag(g1.effects[0], CAST_LEVEL_MAX) : null, `spellmaker top 500 + 100 x 30 = ${wantTop}`);
+  const within = gift && gift.effects.every((e) => ['magnitudeBaseHigh', 'magnitudeLevelHigh', 'durationBase', 'chanceBase'].every((k) => e[k] <= SPINNER_RANGES[k][1])
+    && (e.durationBase ?? 0) + (e.durationMod ?? 0) <= 120
+    && (e.magnitudeBaseHigh ?? 0) + 4 * (e.magnitudeLevelHigh ?? 0) <= 500);
+  const wantTop = 500;
+  const wantScaleTop = 100 + 100 * CAST_LEVEL_MAX;
+  row('NET-CAST', 'gift settings after allyCastSpell: within Method D spellmaker bounds', !!within);
+  row('NET-CAST', `Shield ${CAST_SETTING_MAX}/${CAST_SETTING_MAX} per 1 at lv ${CAST_LEVEL_MAX}: base-max clamped / 100+100/lv scaling`, [g1 ? topMag(g1.effects[0], CAST_LEVEL_MAX) : null, scaleGift ? topMag(scaleGift.effects[0], CAST_LEVEL_MAX) : null], `500 flat / 100 + 100 x ${CAST_LEVEL_MAX} = ${wantScaleTop}`);
   row('NET-CAST', 'Spell Absorption chanceBase 500 -> ', absorb?.effects[0]?.chanceBase, 'its own spinner top 50');
-  expect('NET-CAST', !!within && g1 && topMag(g1.effects[0], CAST_LEVEL_MAX) === wantTop && overBase?.effects[0]?.magnitudeBaseHigh === 500 && absorb?.effects[0]?.chanceBase === 50, 'gift clamp changed');
+  expect('NET-CAST', !!within && g1 && topMag(g1.effects[0], CAST_LEVEL_MAX) === wantTop && scaleGift && topMag(scaleGift.effects[0], CAST_LEVEL_MAX) === wantScaleTop && overBase?.effects[0]?.magnitudeBaseHigh === 500 && absorb?.effects[0]?.chanceBase === 50, 'gift clamp changed');
 }
 
 console.log('\n--- 5. party toughness and the peer-asserted whole flag ---');

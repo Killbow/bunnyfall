@@ -372,8 +372,9 @@ export function setEnchantmentHooks({ onEquipChange = null, onItemBroken = null,
 const _equipListeners = [];
 export function addEquipChangeListener(fn) { if (typeof fn === 'function' && !_equipListeners.includes(fn)) _equipListeners.push(fn); }
 function fireEquipChange(entity) {
-  _hooks.onEquipChange?.(entity);
+  const prevMaxMp = entity?.isPlayer && Number.isFinite(entity.maxMagicka) ? entity.maxMagicka : null;
   for (const fn of _equipListeners) fn(entity);
+  _hooks.onEquipChange?.(entity, { prevMaxMp });
 }
 let _heldTellings = null;
 function equipChanged(entity) {

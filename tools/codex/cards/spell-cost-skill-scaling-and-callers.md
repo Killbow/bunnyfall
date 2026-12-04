@@ -25,17 +25,18 @@ related:
   - "magic-bundles-and-reflection-quirks"
   - "enemy-expansion-encounters-spells-and-combat-hooks"
 invariants:
-  - "`pricedAtLevel` (`src/magic/spellcost.js`) applies only to player casts of custom records with `index < 0`, `Boolean(spell.rri) === false`, and `Boolean(spell.minimumCastingCost) === false`, keeping renamed stock `SPELLS.STD` and `RRI` spells on `effectCost`."
-  - "`effectiveSpellLevel(spell, level)` clamps the evaluation level to `spell.maxScalingLevel` (`>= 1`) in both `rawCastCost` and `applySpell` (`src/magic/effects.js`) as well as `hostMagic.js`."
-  - "`customEffectCost` prices per-level terms against `LEVEL_PRICE_REF = 30`, shapes weighted direct gold via `shapeDirectGold`, scales DoT (`dotRoundFactor`), Regenerate (`regenRoundFactor`), and long buffs (`buffDurationSurcharge` past 120 rounds), and prices uncapped scribe gold via `scribeGoldFromRefSp` at skill 100."
-  - "SPELLS.STD records and enemy casts keep DFU's `effectCost` (per-effect trunc), with the skill term clamped at `SPELL_COST_SKILL_REFERENCE = 100` on both lanes."
-  - "`calculateCastCost`: cost mods run first, together take at most `COST_CUT_MOST` (50) percent off, then `CAST_COST_FLOOR` (5) applies; only a free cast goes under it."
-  - "`applySpell` lands repeated effects (including Regenerate ticks) at `duplicateWeights` (`0.5^i`); `spellPowerMult` passes potency, spell power, and `castEfficiency` (`raw / paid`) through `sustainedComposite` and divides `eff` back out."
+  - "`pricedAtLevel` (`src/magic/spellcost.js`) applies uniformly to all non-starter player casts (`CAST_COST_FLOOR` starter spells excluded via `spell.minimumCastingCost`) across `SPELLS.STD`, RRI, ready-made, and custom records."
+  - "`effectiveSpellLevel(spell, level)` clamps the evaluation level to `spell.maxScalingLevel` (`>= 1`) in `rawCastCost`, `applySpell` (`src/magic/effects.js`), `hostMagic.js`, and `necroCast` (`src/magic/bunnySpellEngine.js`)."
+  - "`customEffectCost` prices directly from `EFFECT_COST_TABLE` using `LEVEL_PRICE_REF = 20` and `POST_30_TAPER = 0.35` past level 30, keeps `0` duration-times-magnitude on DoTs (`1,0..2`), weights Regenerate (`18,255`) by `pDur^REGEN_DUR_EXP` (`0.80`) up to `REGEN_MAX_ROUNDS = 60`, caps Hard CC (`0,255` and `19,255`) at `HARD_CC_MAX_ROUNDS = 24`, prices chance by landed chance (`50%` cap on `20,255`, `100%` otherwise), smooths Necromancy `57..63,255`, allows explicit `maxScalingLevel < 20` downranking below `LEVEL_PRICE_REF`, and prices unified scribe/shop gold from `SCRIBE_REF_LEVEL = 30` at skill 100 (`SCRIBE_GOLD_FLOOR = 50`)."
+  - "`duplicateWeights` uses `0.25^i` (`SHIELD_DUPLICATE_WEIGHT`) on `35,255` Shields and `0.5^i` otherwise; `rawCastCost` applies `SOUL_LANCE_TRAP_WEIGHT = 0.20` to Soul Lance's `Soul Trap` rider (`path === 'soulbinder'`)."
+  - "Shop purchases (`src/ui/spellbookWindow.js` `_updatePresentedCost`) use `rawCastCost(spell, entity).gold` alongside Witches' Festival, Mercantile, building quality, and `chapterPriced`; enemy casts keep DFU's `effectCost` (per-effect trunc)."
+  - "`calculateCastCost`: cost mods run first, together take at most `COST_CUT_MOST` (50) percent off uniformly across all pools, then `CAST_COST_FLOOR` (5) applies; only a free cast goes under it."
+  - "`applySpell` lands repeated effects (including DoT and Regenerate ticks) at `duplicateWeights` (`0.5^i`), keying `continuousDamage` and `regenerate` by `#slot` so 1-point tweaks cannot bypass `dupWeight`; `spellPowerMult` passes potency, spell power, and `castEfficiency` (`raw / paid`) through `sustainedComposite` and divides `eff` back out."
   - "`spellPierce` sums every registered pierce source and returns at most `PIERCE_MOST` (25) points."
   - "`refundRepricedSpells` (`src/magic/spellRefund.js`, called by `restorePlayer` on load) pays back `legacyScribeGold` for every scribed spell whose cast price rose, once per character (`spellRefundEpoch`)."
 traps:
   - "`classicCastingCost` (enchantment points) still uses `skillScaledCost` with the online `100 / skill` rule past 100."
-  - "`shapeDirectGold`, `dotRoundFactor`, `regenRoundFactor`, and `buffDurationSurcharge` are strictly monotone, with no hidden duration auto-clamps."
+  - "Method D in `spellMaker.js` and `wire.js` enforces `magnitudeBaseHigh + 4 * magnitudeLevelHigh <= 500`, `durationBase + durationMod <= 120`, `<= 100` classic caps on Drain/Fortify/Heal Attribute/Summons, and `durationBase <= 60` on Hard CC, Wall of Earth, and Decoy."
 dfu: []
 tags:
   - "magic"
@@ -46,10 +47,10 @@ tags:
 
 # Spell Cost: Level Pricing, Floor After Mods, and Callers
 
-Custom spells cast by players scale by output at `effectiveSpellLevel(spell, level)` using parameters in `src/combat/balance/spells.js` (`BALANCE.SPELLS`).
+Player spells and custom spells share unified Rebalance pricing in `rawCastCost` using `effectiveSpellLevel(spell, level)` and constants in `src/combat/balance/spells.js` (`SPELL_ECONOMY`).
 
-- **Made spells and scribe gold:** `rawCastCost` routes player custom records (`index < 0`, non-RRI) through `customEffectCost` (`LEVEL_PRICE_REF = 30`), shaping direct-effect gold with `shapeDirectGold`, ramping DoT, Regenerate, and long-buff durations past 120 rounds, and computing uncapped Spell Maker gold from skill-100 reference mana (`scribeGoldFromRefSp`).
-- **Standard and RRI spells:** `effectCost` keeps DFU's coefficients and truncation, with the skill term clamped at 100 on both lanes.
+- **Unified pricing and shop/scribe gold:** `pricedAtLevel` routes every non-starter player cast and shop purchase (`index >= 0`, RRI, ready-made, and custom records alike) through `customEffectCost` (`LEVEL_PRICE_REF = 20`, `POST_30_TAPER = 0.35`, `REGEN_DUR_EXP = 0.80`), with unified scribe/shop gold computed at `Lv 30 / Skill 100` (`scribeGoldFromRefSp`, `50g` floor).
+- **Enemy and starter spells:** Starter spells (`minimumCastingCost`) pay the `CAST_COST_FLOOR` (5 SP, `scribeGoldFromRefSp(5)` gold); enemy casts keep DFU's `effectCost` with the skill term clamped at 100.
 - **Order:** raw price, cost mods (combined cut at most 50%), round up, floor 5, free-cast hook.
-- **Landing parity:** `applySpell` and `hostMagic.js` evaluate duration, chance, and magnitude at `effectiveSpellLevel`, apply `duplicateWeights` across slots (including Regenerate ticks), and pass `raw` on the cast record so cost cuts join `sustainedComposite`.
-- **Callers:** `hostMagic.js`, `spellMaker.js`, `enemyCasting.js` (`portMods: false`), `absorption.js`, and `enchantments.js`.
+- **Landing parity:** `applySpell`, `hostMagic.js`, and `bunnySpellEngine.js` (`necroCast`) evaluate duration, chance, and magnitude at `effectiveSpellLevel`, apply `duplicateWeights` across slots (including DoT and Regenerate ticks), and pass `raw` on the cast record so cost cuts join `sustainedComposite`.
+- **Callers:** `hostMagic.js`, `spellMaker.js`, `spellbookWindow.js`, `bunnySpellEngine.js`, `enemyCasting.js` (`portMods: false`), `absorption.js`, and `enchantments.js`.

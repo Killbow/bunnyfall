@@ -89,14 +89,14 @@ export const SPELL_ICON_TOTAL = SPELL_ICON_COUNT + SPELL_ICON_PACK_COUNT;
 export const MAX_SPELL_NAME = 31;
 
 export const SPINNER_RANGES = Object.freeze({
-  durationBase: [1, 120], durationMod: [1, 60], durationPerLevel: [1, 20],
-  chanceBase: [1, 100], chanceMod: [1, 100], chancePerLevel: [1, 20],
+  durationBase: [1, 120], durationMod: [0, 60], durationPerLevel: [1, 20],
+  chanceBase: [1, 100], chanceMod: [0, 100], chancePerLevel: [1, 20],
   magnitudeBaseLow: [1, 500], magnitudeBaseHigh: [1, 500],
-  magnitudeLevelBase: [1, 100], magnitudeLevelHigh: [1, 100], magnitudePerLevel: [1, 20],
+  magnitudeLevelBase: [0, 100], magnitudeLevelHigh: [0, 100], magnitudePerLevel: [1, 20],
 });
 
 export const MAX_SCALING_LEVEL_MIN = 1;
-export const MAX_SCALING_LEVEL_MAX = 50;
+export const MAX_SCALING_LEVEL_MAX = 100;
 
 export function normalizeMaxScalingLevel(value, max = MAX_SCALING_LEVEL_MAX) {
   if (value === undefined || value === null || value === 0 || value === '') return null;
@@ -141,7 +141,7 @@ export function slotHasLevelScaling(slot) {
 export const slotsHaveLevelScaling = (slots) => (slots ?? []).some(slotHasLevelScaling);
 export const spellHasLevelScaling = (spell) => (spell?.effects ?? []).some(effectHasLevelScaling);
 export const isPlayerCustomSpell = (spell) => spell?.custom === true && Number.isInteger(spell.index) && spell.index < 0 && !spell.rri && !spell.minimumCastingCost;
-export const canCapSpellScaling = (spell) => isPlayerCustomSpell(spell) && spellHasLevelScaling(spell);
+export const canCapSpellScaling = (spell) => !!spell && !spell.minimumCastingCost && spellHasLevelScaling(spell);
 
 export function adjustSpellMaxScalingLevel(spell, delta, referenceLevel = MAX_SCALING_LEVEL_MAX) {
   if (!spell) return null;
@@ -166,19 +166,56 @@ export function blankEffectSettings() {
 // A made Spell Absorption caps its chanceBase at 50, the same cap absorption.js puts on the live chance.
 export const SPELL_ABSORPTION_KEY = '20,255';
 export const SPELL_ABSORPTION_CHANCE_BASE_MAX = 50;
-export function spinnerRange(field, effectKey = null) {
-  const r = SPINNER_RANGES[field];
-  if (r && field === 'chanceBase' && effectKey === SPELL_ABSORPTION_KEY) return [r[0], SPELL_ABSORPTION_CHANCE_BASE_MAX];
-  return r;
+export const METHOD_D_MAG_BUDGET = 500;
+export const METHOD_D_MAG_LEVEL_WEIGHT = 4;
+export const METHOD_D_DUR_BUDGET = 120;
+export const METHOD_D_CLASSIC_MAG_MAX = 100;
+export const METHOD_D_CAP_DUR_BASE_MAX = 60;
+const DUR_BASE_CAP_KEYS = new Set(['0,255', '19,255', '52,255', '53,255']);
+
+export function isClassicMagEffectKey(effectKey) {
+  if (typeof effectKey !== 'string') return false;
+  const parts = effectKey.split(',');
+  const type = Number(parts[0]);
+  const subRaw = Number(parts[1]);
+  if (!Number.isFinite(type) || !Number.isFinite(subRaw)) return false;
+  const sub = subRaw & 0xff;
+  return type === 7 || type === 9 || (type === 11 && sub >= 0 && sub <= 7) || (type >= 56 && type <= 63);
 }
 
-export const clampSetting = (field, v, effectKey = null) => {
-  const r = spinnerRange(field, effectKey);
+export function spinnerRange(field, effectKey = null, settings = null) {
+  const r = SPINNER_RANGES[field];
+  if (!r) return r;
+  let lo = r[0];
+  let hi = r[1];
+  if (field === 'chanceBase' && effectKey === SPELL_ABSORPTION_KEY) hi = Math.min(hi, SPELL_ABSORPTION_CHANCE_BASE_MAX);
+  if (field === 'durationBase' && DUR_BASE_CAP_KEYS.has(effectKey)) hi = Math.min(hi, METHOD_D_CAP_DUR_BASE_MAX);
+  if ((field === 'magnitudeBaseLow' || field === 'magnitudeBaseHigh') && isClassicMagEffectKey(effectKey)) {
+    hi = Math.min(hi, METHOD_D_CLASSIC_MAG_MAX);
+  }
+  if (settings) {
+    if (field === 'durationBase') {
+      hi = Math.min(hi, Math.max(lo, METHOD_D_DUR_BUDGET - Math.max(0, settings.durationMod ?? 0)));
+    } else if (field === 'durationMod') {
+      hi = Math.min(hi, Math.max(lo, METHOD_D_DUR_BUDGET - Math.max(1, settings.durationBase ?? 1)));
+    } else if (!isClassicMagEffectKey(effectKey)) {
+      if (field === 'magnitudeBaseLow' || field === 'magnitudeBaseHigh') {
+        hi = Math.min(hi, Math.max(lo, METHOD_D_MAG_BUDGET - METHOD_D_MAG_LEVEL_WEIGHT * Math.max(0, settings.magnitudeLevelHigh ?? 0)));
+      } else if (field === 'magnitudeLevelBase' || field === 'magnitudeLevelHigh') {
+        hi = Math.min(hi, Math.max(lo, Math.floor((METHOD_D_MAG_BUDGET - Math.max(1, settings.magnitudeBaseHigh ?? 1)) / METHOD_D_MAG_LEVEL_WEIGHT)));
+      }
+    }
+  }
+  return [lo, hi];
+}
+
+export const clampSetting = (field, v, effectKey = null, settings = null) => {
+  const r = spinnerRange(field, effectKey, settings);
   if (!r) return v;
   return Math.max(r[0], Math.min(r[1], Math.trunc(v)));
 };
 
-export function applyPairRules(settings, changed) {
+export function applyPairRules(settings, changed, effectKey = null) {
   if (changed === 'magnitudeBaseLow' && settings.magnitudeBaseLow > settings.magnitudeBaseHigh) {
     settings.magnitudeBaseHigh = settings.magnitudeBaseLow;
   } else if (changed === 'magnitudeBaseHigh' && settings.magnitudeBaseHigh < settings.magnitudeBaseLow) {
@@ -188,19 +225,87 @@ export function applyPairRules(settings, changed) {
   } else if (changed === 'magnitudeLevelHigh' && settings.magnitudeLevelHigh < settings.magnitudeLevelBase) {
     settings.magnitudeLevelBase = settings.magnitudeLevelHigh;
   }
+  if ((settings.durationBase ?? 1) + (settings.durationMod ?? 0) > METHOD_D_DUR_BUDGET) {
+    if (changed === 'durationMod') settings.durationBase = Math.max(1, METHOD_D_DUR_BUDGET - settings.durationMod);
+    else settings.durationMod = Math.max(0, METHOD_D_DUR_BUDGET - settings.durationBase);
+  }
+  if (!isClassicMagEffectKey(effectKey)
+    && (settings.magnitudeBaseHigh ?? 1) + METHOD_D_MAG_LEVEL_WEIGHT * (settings.magnitudeLevelHigh ?? 0) > METHOD_D_MAG_BUDGET) {
+    if (changed === 'magnitudeLevelBase' || changed === 'magnitudeLevelHigh') {
+      settings.magnitudeBaseHigh = Math.max(1, METHOD_D_MAG_BUDGET - METHOD_D_MAG_LEVEL_WEIGHT * settings.magnitudeLevelHigh);
+      settings.magnitudeBaseLow = Math.min(settings.magnitudeBaseLow, settings.magnitudeBaseHigh);
+    } else {
+      settings.magnitudeLevelHigh = Math.max(0, Math.floor((METHOD_D_MAG_BUDGET - settings.magnitudeBaseHigh) / METHOD_D_MAG_LEVEL_WEIGHT));
+      settings.magnitudeLevelBase = Math.min(settings.magnitudeLevelBase, settings.magnitudeLevelHigh);
+    }
+  }
   return settings;
 }
 
 export function stepSetting(settings, field, delta, effectKey = null) {
   const next = { ...settings };
-  next[field] = clampSetting(field, (next[field] ?? 1) + delta, effectKey);
-  return applyPairRules(next, field);
+  next[field] = clampSetting(field, (next[field] ?? 1) + delta, effectKey, next);
+  return applyPairRules(next, field, effectKey);
 }
 
 export function setSetting(settings, field, value, effectKey = null) {
   const next = { ...settings };
-  next[field] = clampSetting(field, Number(value), effectKey);
-  return applyPairRules(next, field);
+  next[field] = clampSetting(field, Number(value), effectKey, next);
+  return applyPairRules(next, field, effectKey);
+}
+
+export function clampCustomEffectMethodD(e, { preservePerLevel = false } = {}) {
+  const out = { ...e };
+  const sub = (out.subType ?? -1) & 0xff;
+  const key = `${out.type},${sub}`;
+  for (const field of Object.keys(SPINNER_RANGES)) {
+    if (preservePerLevel && field.endsWith('PerLevel')) continue;
+    const raw = out[field];
+    if (!Number.isFinite(raw)) continue;
+    const r = spinnerRange(field, key);
+    out[field] = Math.max(r[0], Math.min(r[1], Math.trunc(raw)));
+  }
+  if ((out.magnitudeBaseLow ?? 0) > (out.magnitudeBaseHigh ?? 0)) out.magnitudeBaseLow = out.magnitudeBaseHigh;
+  if ((out.magnitudeLevelBase ?? 0) > (out.magnitudeLevelHigh ?? 0)) out.magnitudeLevelBase = out.magnitudeLevelHigh;
+  const durMaxMod = Math.max(0, METHOD_D_DUR_BUDGET - (out.durationBase ?? 0));
+  if ((out.durationMod ?? 0) > durMaxMod) out.durationMod = durMaxMod;
+  if (!isClassicMagEffectKey(key)) {
+    const lvlMax = Math.max(0, Math.floor((METHOD_D_MAG_BUDGET - (out.magnitudeBaseHigh ?? 0)) / METHOD_D_MAG_LEVEL_WEIGHT));
+    if ((out.magnitudeLevelHigh ?? 0) > lvlMax) out.magnitudeLevelHigh = lvlMax;
+    if ((out.magnitudeLevelBase ?? 0) > (out.magnitudeLevelHigh ?? 0)) out.magnitudeLevelBase = out.magnitudeLevelHigh;
+  }
+  return out;
+}
+
+export function validateCustomEffectMethodD(e) {
+  if (!e || !(e.type >= 0)) return false;
+  const sub = (e.subType ?? -1) & 0xff;
+  const key = `${e.type},${sub}`;
+  const entry = EFFECT_COST_TABLE[key];
+  const checkFields = (fields) => fields.every((field) => {
+    const [lo, hi] = spinnerRange(field, key);
+    const v = e[field] ?? 0;
+    return Number.isFinite(v) && v >= lo && (field.endsWith('PerLevel') ? v <= 25 : v <= hi);
+  });
+  if (!entry || entry.duration) {
+    if (!checkFields(['durationBase', 'durationMod', 'durationPerLevel'])) return false;
+    if (e.durationBase + e.durationMod > METHOD_D_DUR_BUDGET) return false;
+  }
+  if (!entry || entry.chance) {
+    if (!checkFields(['chanceBase', 'chanceMod', 'chancePerLevel'])) return false;
+  }
+  if (!entry || entry.magnitude) {
+    if (!checkFields(['magnitudeBaseLow', 'magnitudeBaseHigh', 'magnitudeLevelBase', 'magnitudeLevelHigh', 'magnitudePerLevel'])) return false;
+    if (e.magnitudeBaseLow > e.magnitudeBaseHigh) return false;
+    if (e.magnitudeLevelBase > e.magnitudeLevelHigh) return false;
+    if (!isClassicMagEffectKey(key) && e.magnitudeBaseHigh + METHOD_D_MAG_LEVEL_WEIGHT * e.magnitudeLevelHigh > METHOD_D_MAG_BUDGET) return false;
+  }
+  return true;
+}
+
+export function validateCustomSpellMethodD(spell) {
+  const fx = (spell?.effects ?? []).filter((e) => e && e.type >= 0);
+  return fx.length > 0 && fx.every(validateCustomEffectMethodD);
 }
 
 let _nextCustomIndex = -1;
@@ -227,8 +332,7 @@ export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '',
   const effects = [];
   for (const s of slots ?? []) {
     if (!s || s.type == null || s.type < 0) continue;
-    const st = { ...blankEffectSettings(), ...(s.settings ?? {}) };
-    if (`${s.type},${s.subType ?? -1}` === SPELL_ABSORPTION_KEY && st.chanceBase > SPELL_ABSORPTION_CHANCE_BASE_MAX) st.chanceBase = SPELL_ABSORPTION_CHANCE_BASE_MAX;
+    const st = clampCustomEffectMethodD({ type: s.type, subType: s.subType ?? -1, ...blankEffectSettings(), ...(s.settings ?? {}) });
     effects.push({
       type: s.type, subType: s.subType ?? -1,
       durationBase: st.durationBase, durationMod: st.durationMod, durationPerLevel: st.durationPerLevel,
