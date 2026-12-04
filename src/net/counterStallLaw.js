@@ -48,13 +48,13 @@ export const stallDrawOf = (band, marketDay) => ({
   noble: typeof band === 'string' && Object.hasOwn(STALL_NOBLE, band) ? STALL_NOBLE[/** @type {keyof typeof STALL_NOBLE} */ (band)] : 1,
 });
 
-/** The house the stall counts as: the highest level, then the most experience.
+/** The house the stall counts as: the highest level, then the most experience, then the lowest (map, building).
  * @template {{ map: number, building: number, xp: number }} H @param {H[]} houses @returns {H | null} */
 export function stallBestShop(houses) {
   let best = null, bl = 0;
   for (const h of Array.isArray(houses) ? houses : []) {
     const l = counterLevelOf(h.xp);
-    if (!best || l > bl || (l === bl && h.xp > best.xp)) { best = h; bl = l; }
+    if (!best || l > bl || (l === bl && (h.xp > best.xp || (h.xp === best.xp && (h.map < best.map || (h.map === best.map && h.building < best.building)))))) { best = h; bl = l; }
   }
   return best;
 }

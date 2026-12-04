@@ -64,6 +64,12 @@ test('the best shop is the highest level, then the most experience', () => {
   assert.equal(stallBestShop([x, y]), y);
   assert.equal(stallBestShop([y, x]), y);
   assert.equal(stallBestShop([]), null);
+  const m2 = { map: 2, building: 1, xp: 1800 }, m1 = { map: 1, building: 2, xp: 1800 };
+  assert.equal(stallBestShop([m2, m1]), m1);
+  assert.equal(stallBestShop([m1, m2]), m1);
+  const b1 = { map: 4, building: 1, xp: 1800 }, b2 = { map: 4, building: 2, xp: 1800 };
+  assert.equal(stallBestShop([b2, b1]), b1);
+  assert.equal(stallBestShop([b1, b2]), b1);
 });
 
 test('renewing reaches at most six hours ahead', () => {
