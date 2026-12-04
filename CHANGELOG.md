@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-04
 
+- Added: The Mining Society builds you a clockwork walker. It follows you, shoots your foes and takes one companion place; when it falls apart it rebuilds itself after a while. Upgrade it eight times with ore you gathered yourself (the last two also need the mech parts Vaskarra sometimes leaves): each step makes it tougher and adds plates, barrels and more, and other players see it. Its strength grows only as far as your level allows.
 - Added: The Mining Society's desk sells four upgrades, once each and in order, for ore you gathered yourself: Iron braces (each plank shores more), Bright lamps (your mine lamps light wider), Rockbreaker (your blows break cavern rock faster) and a Deep hopper (your drill gives more ore and holds 100). They count from the next mine you enter.
 
 ## 2026-12-03
