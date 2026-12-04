@@ -39,10 +39,14 @@ for (const s of spots) {
     // The name prompt and the intro text stand over a fresh character: close both.
     // The picker polls every 2 s, so wait for it; its label is "Done" (the theme only draws it in capitals).
     const picker = page.locator('#bf-name-picker');
+    // Overlays catch pointer clicks, so fill the fields and press Enter inside the page: Enter in a field sends.
     if (await picker.waitFor({ timeout: 6000 }).then(() => true, () => false)) {
-      await picker.locator('input').nth(1).fill('Probe').catch(() => {});
-      await picker.getByRole('button', { name: /done/i }).click({ timeout: 3000 }).catch(() => {});
-      await picker.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+      await page.evaluate(() => {
+        const ins = [...document.querySelectorAll('#bf-name-picker input')];
+        ins.forEach((el, i) => { if (!el.value.trim()) { el.value = i ? 'Probe' : 'Spellsword'; el.dispatchEvent(new Event('input')); } });
+        ins.at(-1)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+      await picker.waitFor({ state: 'detached', timeout: 5000 });
     }
     await page.keyboard.press('Escape').catch(() => {});
     await page.mouse.click(1100, 400).catch(() => {});
@@ -51,6 +55,7 @@ for (const s of spots) {
     await page.waitForTimeout(500);
     await page.waitForFunction(() => !window.__streamIdle || window.__streamIdle() === true, null, { timeout: TIMEOUT });
     await page.waitForTimeout(1500);
+    if (await picker.count()) throw new Error('the name picker is still over the view');
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {
