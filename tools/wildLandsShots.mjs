@@ -91,6 +91,11 @@ for (const s of spots) {
     await page.waitForFunction(() => !window.__streamIdle || window.__streamIdle() === true, null, { timeout: TIMEOUT });
     await page.waitForTimeout(1500);
     if (await picker.count()) throw new Error('the name picker is still over the view');
+    if (process.env.ROCK_DEBUG) console.log(`     ${s.name}: ${JSON.stringify(await page.evaluate(() => {
+      const r = window.__renderer, gl = r.gl, p = r.terrainProgram;
+      const u = (n) => { const l = gl.getUniformLocation(p, n); return l ? [...[gl.getUniform(p, l)].flat()].map(Number) : 'none'; };
+      return { pixels: window.__rockOf?.(), tex: !!r._rockTex, cached: r._tRockOn, on: u('uRockOn'), pick: u('uRockPick'), arr: u('uRockArr'), lane: !!r._worldSet?.el };
+    }))}`);
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {
