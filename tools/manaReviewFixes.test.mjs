@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { calculateCastCost, rawCastCost, capPricesBelowRef, effectCost, TARGET_COST_MULT } from '../src/magic/spellcost.js';
 import { editedEffectCost, buildCustomSpell } from '../src/magic/spellMaker.js';
 import { applyPlayerDamage, notePreShieldKeep } from '../src/combat/core/playerDoor.js';
+import { hurtPlayer, registerPlayerDamageVeto, setFoeBlowProbe } from '../src/characters/playerEntity.js';
+import { applySpell, settingsKeyOf } from '../src/magic/effects.js';
 
 const caster = (level) => ({ isPlayer: true, level, skills: Array(35).fill(100), career: {}, activeEffects: [], items: [] });
 const big = { type: 4, subType: 0, settings: { magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
@@ -56,4 +58,29 @@ test('a stock chance-priced spell never casts for less than its classic price, l
       assert.ok(calculateCastCost(stock, { ...p, level: lv }, { portMods: false, online: true }).sp >= classic, `skill ${skill} Lv ${lv}`);
     }
   }
+});
+
+test('a Regenerate saved under its old settings key merges with a recast after a reload', () => {
+  const regen = { type: 18, subType: 255, settings: { durationBase: 4, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 40, magnitudeBaseHigh: 40, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } };
+  const s = spell(undefined, [regen]);
+  const p = { ...caster(30), health: 100, maxHealth: 500 };
+  applySpell(s, 30, p, {}, () => 0, { entity: p });
+  const entry = p.activeEffects.find((a) => a.kind === 'regenerate');
+  entry.settingsKey = settingsKeyOf(entry.effect);
+  applySpell(s, 30, p, {}, () => 0, { entity: p });
+  assert.equal(p.activeEffects.filter((a) => a.kind === 'regenerate').length, 1);
+});
+
+test('an armor share noted for a withheld blow does not carry to the next blow', () => {
+  const p = { ...caster(10), health: 400, maxHealth: 400,
+    activeEffects: [{ kind: 'shield', shieldRemaining: 1000, startingShield: 1000, roundsRemaining: 10 }] };
+  setFoeBlowProbe(() => true);
+  try {
+    registerPlayerDamageVeto(() => true);
+    notePreShieldKeep(p, 0.5);
+    hurtPlayer(p, 40, { kind: 'blow' });
+    registerPlayerDamageVeto(null);
+    hurtPlayer(p, 20, { kind: 'blow' });
+    assert.equal(p.activeEffects[0].shieldRemaining, 980, 'the next blow, which noted no share, drains 20, not 40');
+  } finally { registerPlayerDamageVeto(null); setFoeBlowProbe(null); }
 });

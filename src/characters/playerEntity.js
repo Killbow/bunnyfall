@@ -3,7 +3,7 @@ import { SKILL_COUNT, SKILLS_RECENTLY_RAISED_WORDS } from './skills.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
-import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot } from '../combat/core/playerDoor.js';
+import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot, forgetDoorNotes } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 
 export const playerEntity = {
@@ -254,8 +254,7 @@ const _playerDoorDeps = {
 // and the hurt listeners, and decides the hit caps and the one-shot guard.
 export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null, kind = null } = {}) {
   tellDoorOpen(entity);
-  if (playerDamageWithheld()) return false;
-  if (!(dmg > 0)) return false;
+  if (playerDamageWithheld() || !(dmg > 0)) { forgetDoorNotes(); return false; }
   const k = resolvePlayerDamageKind(kind, _foeBlow());
   const was = enterPlayerDamageKind(k);
   try { return hurtThroughDoor(entity, dmg, bypassShield, spare, k); } finally { enterPlayerDamageKind(was); }

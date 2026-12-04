@@ -70,6 +70,8 @@ let _preShield = /** @type {{ entity: any, keep: number } | null} */ (null);
 export function noteTailGuard(entity, keep) { _tail = entity && keep > 0 && keep < 1 ? { entity, keep } : null; }
 /** Records Armor x racial keep from the attack tail so spell Shield absorbs raw incoming HP. */
 export function notePreShieldKeep(entity, keep) { _preShield = entity && keep > 0 && keep < 1 ? { entity, keep } : null; }
+/** Drops both notes when a hurt never reaches the door (withheld, or no damage), so no later blow inherits them. */
+export function forgetDoorNotes() { _tail = null; _preShield = null; }
 function takeTailGuard(entity) {
   const t = _tail;
   _tail = null;

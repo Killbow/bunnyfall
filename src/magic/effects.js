@@ -684,7 +684,9 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         const w = dupW.get(e) ?? 1;
         const sKey = `regenerate#${slot}`;
         const lowCap = lowLevelMagCap(e);
-        const inc = findInc((a) => a.kind === 'regenerate' && a.settingsKey === sKey);
+        // an entry saved before slot keys holds its settings string and counts as slot 0
+        const keyOf = (a) => (String(a.settingsKey ?? '').startsWith('regenerate#') ? a.settingsKey : 'regenerate#0');
+        const inc = findInc((a) => a.kind === 'regenerate' && keyOf(a) === sKey);
         const newPower = meanMagnitude(e, casterLevel) * w;
         const oldPower = inc ? meanMagnitude(inc.effect, inc.casterLevel) * (inc.dupWeight ?? 1) : -1;
         if (inc) {
