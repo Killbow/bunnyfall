@@ -14,6 +14,7 @@ import { tavernFavorBuy } from '../tavernFavor.js';
 import { tavernServiceAct } from '../tavernService.js';
 import { counterShiftAct } from '../counterShift.js';
 import { counterClerkAct } from '../counterClerk.js';
+import { counterStallAct } from '../counterStall.js';
 import { bardServiceAct } from '../bardServices.js';
 import {
   claimHome, releaseHome, setHomeEntry, homesInTown, homesInTowns, homesOf, setHomeLook, homeLayoutsKept,
@@ -88,6 +89,12 @@ export async function townRoutes({ request, env, subtle, nowS, origin, path, ctx
   if (path === '/v1/counter/clerk') {
     if (request.method !== 'POST') return no('method', 405, origin);
     const r = await counterClerkAct({ ...ctx, bucket: env.SAVES }, who.player, body, env);
+    if (r.error === 'seq') return json(r, 409, origin);
+    return r.error ? no(r.error, 400, origin) : json(r, 200, origin);
+  }
+  if (path === '/v1/counter/stall') {
+    if (request.method !== 'POST') return no('method', 405, origin);
+    const r = await counterStallAct({ ...ctx, bucket: env.SAVES }, who.player, body, env);
     if (r.error === 'seq') return json(r, 409, origin);
     return r.error ? no(r.error, 400, origin) : json(r, 200, origin);
   }
