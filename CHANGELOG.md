@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-04
 
+- Removed: The giant dark stone pyramids in the wilderness (the World of Daggerfall rock fields) are gone; they come back with that mod's Mountains setting.
 - Added: Mountains show bare rock on their cliffs, with layered faces and loose scree below, each land with its own stone (grey granite, red sandstone in the Alik'r, black basalt in the haunted woods, pale limestone in the rainforest), snow that slides off the steep faces, and the same rock on distant peaks. Grass no longer grows on bare rock. Switch: Rocky mountains, under the world's features.
 - Fixed: The world map's search finds the right place when several share a name (the three Burning Soul of Kynareth temples are listed by region), and part of a name now finds a place too.
 - Fixed: The world map's trade rumour tags are readable again: dark words on yellow instead of pale on yellow.

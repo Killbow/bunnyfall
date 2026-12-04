@@ -88,6 +88,11 @@ const FAILED = Symbol('failed');
 
 const WOD_MAP_W = 1000, WOD_MAP_H = 500;
 export const WOD_MOUNTAIN_PREFAB = /^WOD_Mountain_/;
+// WILD LANDS: the rock fields are one pebble model (60711) scaled 170-900 times into dark pyramids; scenery only (no
+// spawners, loot or lights). They go with the spires while the Mountains setting is off. The cave site stays: it has
+// lights and flats.
+export const WOD_BOULDER_PREFAB = /^WOD_Rocks_(Large|Medium|Small)_/;
+const wodPyramid = (name) => WOD_MOUNTAIN_PREFAB.test(name ?? '') || WOD_BOULDER_PREFAB.test(name ?? '');
 
 export class WodWorld {
   /**
@@ -212,7 +217,7 @@ export class WodWorld {
    */
   picksFor(tile, pathsPoint = null, siteClear = null) {
     const session = this.session;
-    const prefabOf = this.mountains ? (name) => this.prefabs.get(name) ?? null : (name) => (WOD_MOUNTAIN_PREFAB.test(name ?? '') ? null : this.prefabs.get(name) ?? null);
+    const prefabOf = this.mountains ? (name) => this.prefabs.get(name) ?? null : (name) => (wodPyramid(name) ? null : this.prefabs.get(name) ?? null);
     return pickLocations(tile, session, prefabOf, pathsPoint, siteClear)
       .map((pick) => ({ ...pick, locationID: session.locationID[pick.index], name: session.name[pick.index], prefabName: session.prefab[pick.index] }));
   }
