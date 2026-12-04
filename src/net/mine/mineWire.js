@@ -22,6 +22,9 @@ export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials:
 // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words (`den`, `bp`) and her fight in the state (`boss`), from world288,
 // whose relay runs her (server/src/world/mineWidow.js).
 export const MINE_WIDOW_RELAY_MIN = 288;
+// BUNNYFALL (2026-12-04, kit ladder): from world289 the relay judges a socket's rung (`mk`) on props, walls and drills.
+// The page sends nothing new, so it gates nothing on it.
+export const MINE_LADDER_RELAY_MIN = 289;
 export const relaySupportsWidow = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_WIDOW_RELAY_MIN; };
 const WIDOW_PHASES = Object.freeze(['sleep', 'wake', 'roam', 'windup', 'charge', 'stuck', 'free', 'spit', 'dead']);
 const WIDOW_NAMES_MAX = 32;
@@ -86,7 +89,7 @@ export function validMineOut(m) {
   if (!nums(st.stab, MINE_WIRE_MAX.s, level) || !nums(st.cap, MINE_WIRE_MAX.s, level) || st.cap.length !== n) return null;
   if (!Array.isArray(st.props) || st.props.length > MINE_WIRE_MAX.props) return null;
   if (!st.props.every((/** @type {any} */ p) => p && int(p.s, 0, n - 1) && int(p.c, 0, MINE_WIRE_MAX.c - 1) && int(p.w, 0, MINE_WIRE_MAX.w - 1) && MINE_WIRE_WOODS.includes(p.wood))) return null;
-  if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6)
+  if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6) && (d.dh === undefined || d.dh === 1)
     && (d.crew === undefined || (Array.isArray(d.crew) && d.crew.length <= 7 && d.crew.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64)))))) return null;
   if (st.lamps !== undefined && !(Array.isArray(st.lamps) && st.lamps.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.lamps.every((/** @type {any} */ l) => l && int(l.s, 0, n - 1) && int(l.c, 0, MINE_WIRE_MAX.c - 1)))) return null;
   if (st.rocks !== undefined && !(Array.isArray(st.rocks) && st.rocks.length <= MINE_WIRE_CAVERN.rocks && st.rocks.every((/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= MINE_WIRE_CAVERN.hp))) return null;

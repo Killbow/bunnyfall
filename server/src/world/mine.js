@@ -3,6 +3,7 @@
 // it stands, a strike or a plank by stepping the brain and fanning the result to everyone in the room. A refused act is
 // told to its sender alone. The room's alarm ticks the mine once a minute while it is held (mineTick), so a sealed mine
 // reopens as a new one with nobody in it, and a week-old mine turns over at its next word.
+import { ladderRung } from '../../../src/net/mine/mineLadder.js';
 import { tokenGate } from '../../../src/net/wire.js';
 import { validMineIn, mineRoomOf, MINE_HZ, MINE_CAVERN_PLAN, mineWireState } from '../../../src/net/mine/mineWire.js';
 import { createMineState, stepMine } from '../../../src/net/mine/mineBrain.js';
@@ -87,12 +88,14 @@ export class MinePart {
       }
       const drilling = w.k === 'drill' || w.k === 'take' || w.k === 'lamp';
       if (drilling && !a.sub) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'guest' })); return; }   // a drill's ore is an account's: no account, no drill
-      const op = w.k === 'smash' ? { op: 'smash', r: w.r, m: w.m, by: String(a.sub ?? a.id) }
+      // BUNNYFALL (2026-12-04, kit ladder): the socket's rung (`mk`, from its identity token) for props, walls and drills
+      const mk = ladderRung(a.mk);
+      const op = w.k === 'smash' ? { op: 'smash', r: w.r, m: w.m, by: String(a.sub ?? a.id), mk }
         : w.k === 'reach' ? { op: 'reach', h: w.h }
         : w.k === 'strike' ? { op: 'strike', s: w.s, c: w.c }
         : w.k === 'lamp' ? { op: 'lamp', s: w.s, c: w.c }
-          : drilling ? { op: w.k, s: w.s, c: w.c, k: w.h, by: String(a.sub), crew: w.crew ?? [] }
-          : { op: 'prop', s: w.s, c: w.c, w: w.w, wood: w.wood, by: String(a.sub ?? a.id) };
+          : drilling ? { op: w.k, s: w.s, c: w.c, k: w.h, by: String(a.sub), crew: w.crew ?? [], mk }
+          : { op: 'prop', s: w.s, c: w.c, w: w.w, wood: w.wood, by: String(a.sub ?? a.id), mk };
       const r = stepMine(st, op, nowS);
       if (r.error) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: r.error })); return; }
       await this._mnSave(r.state);

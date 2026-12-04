@@ -1,4 +1,5 @@
 // @ts-check
+import { ladderPropK, ladderRockK, ladderDeep } from './mineLadder.js';
 import { mineLayout } from './mineLayout.js';
 import { mineNextReset } from './mineResets.js';
 import { contentOn } from '../../mods/contentOff.js';
@@ -172,7 +173,8 @@ export function stepMine(state, op, nowS) {
     if (!Number.isSafeInteger(op.w) || op.w < 0 || op.w >= walls) return none('bad');
     if (propped(st, s, c, op.w)) return none('taken');
     if (st.props.length >= MINE_PROPS_MAX) return none('full');
-    const k = strength * (st.weak[s][c].includes(op.w) ? 2 : 1);
+    // BUNNYFALL (2026-12-04, kit ladder): Iron braces (the setter's rung, `mk`) make a plank shore 1.5x
+    const k = strength * (st.weak[s][c].includes(op.w) ? 2 : 1) * ladderPropK(op.mk);
     st.cap[s] = Math.min(MINE_PROP.capMax, st.cap[s] + MINE_PROP.cap * k);
     st.stab[s] = Math.min(st.cap[s], st.stab[s] + MINE_PROP.fill * k);
     st.props.push({ s, c, w: op.w, wood: op.wood, by: String(op.by ?? '').slice(0, 64) });
@@ -206,7 +208,7 @@ function drillOp(state, op, nowS, none) {
     if (/** @type {any[]} */ (st.drills).some((d) => d.by === by)) return none('one-each');
     if (/** @type {any[]} */ (st.drills).length >= MINE_DRILL.most) return none('full');
     const crew = Array.isArray(op.crew) ? [...new Set(op.crew.filter((/** @type {any} */ x) => typeof x === 'string' && x && x.length <= 64 && x !== by))].slice(0, MINE_DRILL.crewMax) : [];
-    /** @type {any[]} */ (st.drills).push({ s, c, k: op.k, by, crew, from: nowS, until: nowS + remaining * MINE_DRILL.perOreS, took: 0, rich: Math.max(1, Math.min(3, hole.rich | 0)) });
+    /** @type {any[]} */ (st.drills).push({ s, c, k: op.k, by, crew, from: nowS, until: nowS + remaining * MINE_DRILL.perOreS, took: 0, rich: Math.max(1, Math.min(3, hole.rich | 0)), ...(ladderDeep(op.mk) ? { dh: 1 } : {}) });
     return { state: st, events: [`drill:${s}:${c}:${op.k}`] };
   }
   if (!here) return none('no-drill');
@@ -234,7 +236,8 @@ function smashOp(state, op, nowS, none) {
   if (!where || where.s >= state.stab.length) return none('no-rock');
   const { s, c } = where;
   const st = copy(state), waves = /** @type {string[]} */ ([]);
-  /** @type {number[]} */ (st.rocks)[r] = Math.max(0, rocks[r] - rockDamage(op.m));
+  // BUNNYFALL (2026-12-04, kit ladder): Rockbreaker (the swinger's rung, `mk`) does 1.5x
+  /** @type {number[]} */ (st.rocks)[r] = Math.max(0, rocks[r] - Math.round(rockDamage(op.m) * ladderRockK(op.mk)));
   st.stab[s] = Math.max(0, st.stab[s] - ROCK_STAB_COST * rockWear(st, s, c));
   noise(st, s, c, ROCK_NOISE, waves);
   const w = warningsOf(st.warned[s], st.stab[s]);
