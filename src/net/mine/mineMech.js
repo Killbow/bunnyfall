@@ -6,6 +6,7 @@
 // as strong as its maker's level allows; it looks as built (src/world/mine/mechModel.js), to its maker and to peers
 // (`cm` in the foes frame).
 import { COMPANION_SLOTS } from '../../characters/companionSlots.js';
+import { contentOn } from '../../mods/contentOff.js';
 
 /** @typedef {{ step: number, id: string, cost: ReadonlyArray<{ ore: string, n: number }>, parts: number, hpK: number, dmgK: number, shotK: number, level: number }} MineMechStep */
 
@@ -95,3 +96,6 @@ export function peerMechs(/** @type {unknown} */ cp, /** @type {unknown} */ cm) 
   }
   return out;
 }
+
+/** The foes frame's `cm`: each of the owner's companions' step (0 when not a mech), beside `cp`; none when off. */
+export const mechCm = (/** @type {any[]} */ mates, on = contentOn('mechCompanion')) => (on ? mates.map((f) => mechStep(f?.mech)) : []);

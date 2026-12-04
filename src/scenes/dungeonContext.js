@@ -8,6 +8,7 @@
 // original-archive sizes while pixels come from the table archive,
 // which is exactly the dungeon convention already on record.
 
+import { mechCm, peerMechs } from '../net/mine/mineMech.js';
 import { abilityArrowAllowed, abilityFlightStep, settleAbilityArrow } from '../combat/abilities/previewHits.js';
 import { subdueFoe } from './vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';   // BUNNYFALL: the purple monsters
@@ -5537,16 +5538,16 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     let whole = full || !!heirOf;
     if (out.length > CELL_FRAME_RECORDS_MAX) { for (const [f] of src.slice(CELL_FRAME_RECORDS_MAX)) { f._sentKey = null; f._heir = null; f._maxSent = undefined; f._lsSent = undefined; } out.length = src.length = CELL_FRAME_RECORDS_MAX; whole = false; }   // the relay's bound: the rest go next frame (AUDIT SETS M1: a maximum with them), and this one lists no whole
     if (!out.length && !whole) return null;
-    const qf = [], lf = [], cp = [], cn = [];
+    const qf = [], lf = [], cp = [], cn = [], cpFoes = [];
     src.forEach(([f, qt], k) => {
       const i = out[k].i;
-      if (!qt && f.companion != null && !f.dead) { cp.push(i); cn.push(f.entity?.name ?? ''); }   // AUDIT CC-E1: my companions - the room stands them as my allies; WK-U3: and their names
+      if (!qt && f.companion != null && !f.dead) { cp.push(i); cn.push(f.entity?.name ?? ''); cpFoes.push(f); }   // AUDIT CC-E1: my companions - the room stands them as my allies; WK-U3: and their names
       if (!qt) { lf.push(i); return; }   // SUMMON-SYNC: a loose stand's number
       const fl = (f._questMarker && !qt.pv ? 1 : 0) | (!f.dead && questTouched(f) ? 2 : 0) | (qt.pv ? 4 : 0);   // DESYNC-ZERO: a private quest's foe (4), never a party marker
       qf.push(fl ? [i, qt.q, qt.s, fl] : [i, qt.q, qt.s]);
     });
     const gs = grants?.()?.frameGrants(src.map(([f]) => f._grant), whole) ?? [];   // GRANT4: the grants these records name
-    const frame = { n: ++_ownFrameSeq, k: _locationKey, full: whole ? 1 : 0, f: out, ...(gs.length ? { gs } : {}), ...(qf.length ? { qf } : {}), ...(lf.length ? { lf } : {}), ...summonedWord(src, out), ...(cp.length ? { cp, cn } : {}) };
+    const frame = { n: ++_ownFrameSeq, k: _locationKey, full: whole ? 1 : 0, f: out, ...(gs.length ? { gs } : {}), ...(qf.length ? { qf } : {}), ...(lf.length ? { lf } : {}), ...summonedWord(src, out), ...(cp.length ? { cp, cn, ...((cm) => (cm.some((m) => m > 0) ? { cm } : {}))(mechCm(cpFoes)) } : {}) };
     if (full || heirOf) fitMaxima(frame, src.map(([f], k) => [out[k], f]));
     return frame;
   }
@@ -5564,6 +5565,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     o.at = performance.now();
     const tags = validQuestTags(data.qf), loose = validLooseSeqs(data.lf), comp = validLooseSeqs(data.cp), summ = validLooseSeqs(data.sm);   // AUDIT CC-E1: `cp` the owner's companions (the loose numbers' own law); RPT1026-PROGRESS: `sm` its summons (foeLootCap.js summonedWord)
     grants?.()?.heard(from, data.gs);   // GRANT4: the grants this frame carries, each checked once
+    const compMechs = peerMechs(data.cp, data.cm);   // BUNNYFALL (2026-12-04): a peer's mech is drawn as one
     const compNames = companionNames(data.cp, data.cn);   // AUDIT WK-U3: and their names
     const seen = new Set(), marks = [], named = new Set();
     for (const raw of data.f.slice(0, CELL_FRAME_RECORDS_MAX)) {
@@ -5598,10 +5600,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // same id, a tab that woke) - theirs again: mine goes, and their record stands it here as their puppet
       const took = f ? null : _ownAdopted.get(key);
       if (took) { _ownAdopted.delete(key); if (r.d !== 1 && !took.dead && !took._gone) letGoOwn(took); }
-      if (f) { applyOwnRecord(f, r, share); if ((lo && comp.has(r.i)) || f.companion != null) companionPuppet(f, lo && comp.has(r.i), compNames.get(r.i)); f._heirElse = ownHeirElse(r); if (ownHeirIsMe(r) && f.companion == null) adoptOwn(from, f, share); continue; }
+      if (f) { applyOwnRecord(f, r, share); if ((lo && comp.has(r.i)) || f.companion != null) companionPuppet(f, lo && comp.has(r.i), compNames.get(r.i), compMechs.get(r.i)); f._heirElse = ownHeirElse(r); if (ownHeirIsMe(r) && f.companion == null) adoptOwn(from, f, share); continue; }
       if (_ownPending.has(key)) { const was = _ownPending.get(key); _ownPending.set(key, { ...r, ls: r.ls ?? was.ls }); continue; }   // AUDIT MW-NPC II K3: a newer word keeps the owner's seed the first one carried
       if (r.d === 1 || r.t == null || !r.f || !canStandFoe(r.t) || ownPuppetsOf(from, lo) >= (lo ? LOOSE_PUPPETS_MAX : QUEST_PUPPETS_MAX) || grants?.()?.downed(from, r)) continue;   // AUDIT GRANT A11: one stood down is not stood again on the same grant
-      _ownPending.set(key, { ...r, _comp: lo && comp.has(r.i), _compName: compNames.get(r.i) ?? null });
+      _ownPending.set(key, { ...r, _comp: lo && comp.has(r.i), _compName: compNames.get(r.i) ?? null, _compMech: compMechs.get(r.i) ?? 0 });
       if (lo) _ownPendLoose.add(key);
       standOwnPuppet(from, r, qt, o.gen, lo, grants?.()?.check(from, null, r) ?? null).catch((e) => { _ownPending.delete(key); _ownPendLoose.delete(key); console.error('[online] another player\'s foe could not stand here:', e); });
     }
@@ -5637,7 +5639,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     _ownPups.set(key, f);
     const share = ownShare();
     applyOwnRecord(f, newest, share);
-    if (newest._comp ?? r._comp) companionPuppet(f, true, newest._compName ?? r._compName);   // AUDIT CC-E1
+    if (newest._comp ?? r._comp) companionPuppet(f, true, newest._compName ?? r._compName, newest._compMech ?? r._compMech);   // AUDIT CC-E1
     if (grantCheck && grants?.()?.enforcing()) void grantCheck.then((why) => { if (grants?.()?.standsDown(why) && _ownPups.get(key) === f) dropOwnPuppet(key, f); });   // GRANT6: while the law enforces, a forged grant or none stands down
     f._heirElse = ownHeirElse(newest);
     if (f.companion == null && (ownHeirIsMe(newest) || !!newest._orphanMine) && !adoptOwn(from, f, share) && heirOrphan) dropOwnPuppet(key, f);   // AUDIT CC-E1: a companion is never anyone's heir's
@@ -5645,7 +5647,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   }
   /** AUDIT CC-E1: another's companion stood here as the owner's word says - an ally of every player in the room (team
    *  PlayerAlly, a shipmate no blow of mine reaches, a `companion` my foes may fight), or back to what it was. */
-  function companionPuppet(f, on, name = null) {
+  function companionPuppet(f, on, name = null, mech = 0) {
+    f.mech = on && mech > 0 ? mech : undefined;   // BUNNYFALL (2026-12-04): a peer's mech companion, drawn as one (party/mechDraw.js)
     if (on) {
       f.companion = `peer:${f._ownFrom}:${f._ownI}`; f.shipmate = true; f.companionName = name ?? null;   // AUDIT WK-U3: his own name
       if (f.entity) { f.entity.team = 'PlayerAlly'; f.entity.mobileTeam = 'PlayerAlly'; }
