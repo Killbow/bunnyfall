@@ -72,6 +72,9 @@ export const CONTENT = Object.freeze({
   // Off: no Vaskarra in a cavern's den, which then stays empty (net/mine/mineWidowOps.js mineWidowFor). The relay reads it
   // too. On since 2026-12-03 (the cavern boss).
   cavernBoss: true,
+  // Off: the Mining Society sells no upgrades (net/mine/mineLadder.js) - the desk hides its Upgrades tab, the account
+  // service refuses a buy and mints no rung (`mk`), so the relay judges every miner at rung 0. On since 2026-12-04.
+  kitLadder: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
