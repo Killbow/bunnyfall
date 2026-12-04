@@ -1,8 +1,9 @@
-// Three edges of the spell-cost and Shield rules. A level cap the caster has not reached takes nothing off the price.
+// Edges of the spell-cost and Shield rules. A level cap the caster has not reached takes nothing off the price.
+// A stock spell never casts for less than its classic price.
 // The Spell Maker's label prices an effect as the cast does. An enemy blow's armor share is used by that blow alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCastCost, rawCastCost, capPricesBelowRef } from '../src/magic/spellcost.js';
+import { calculateCastCost, rawCastCost, capPricesBelowRef, effectCost, TARGET_COST_MULT } from '../src/magic/spellcost.js';
 import { editedEffectCost, buildCustomSpell } from '../src/magic/spellMaker.js';
 import { applyPlayerDamage, notePreShieldKeep } from '../src/combat/core/playerDoor.js';
 
@@ -42,4 +43,17 @@ test('an enemy blow\'s armor share reaches that blow at the Shield, not a spell 
   assert.deepEqual(seen, [20, 20], 'the spell meets the Shield at 20; the blow\'s 10 after armor is 20 before it');
   applyPlayerDamage(p, 10, { kind: 'blow' }, deps(true));
   assert.equal(seen[2], 10, 'the share is used once');
+});
+
+test('a stock chance-priced spell never casts for less than its classic price, levels 1 to 60', () => {
+  const chance = { type: 8, subType: 1, durationBase: 2, durationMod: 1, durationPerLevel: 1, chanceBase: 30, chanceMod: 5, chancePerLevel: 1,
+    magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 1, magnitudeLevelHigh: 1, magnitudePerLevel: 1 };
+  const stock = { index: 11, rangeType: 0, element: 4, effects: [chance] };
+  for (const skill of [100, 40]) {
+    const p = { ...caster(1), skills: Array(35).fill(skill) };
+    const classic = Math.max(5, Math.trunc(effectCost(chance, () => skill, { online: true }).sp * (TARGET_COST_MULT[0] ?? 1)));
+    for (let lv = 1; lv <= 60; lv++) {
+      assert.ok(calculateCastCost(stock, { ...p, level: lv }, { portMods: false, online: true }).sp >= classic, `skill ${skill} Lv ${lv}`);
+    }
+  }
 });

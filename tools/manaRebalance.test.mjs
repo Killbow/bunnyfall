@@ -17,7 +17,7 @@ import {
 } from '../src/magic/spellcost.js';
 import { schoolPotency, spellPowerMult, registerSpellPowerMod } from '../src/magic/spellPower.js';
 import { applySpell, tickActiveEffects, rollDuration, MARKED_PARALYZE_ROUNDS } from '../src/magic/effects.js';
-import { tryAbsorption, absorbRefund, SPELL_ABSORPTION } from '../src/magic/absorption.js';
+import { tryAbsorption, effectCastingCost, SPELL_ABSORPTION } from '../src/magic/absorption.js';
 import {
   buildCustomSpell, validateCustomEffectMethodD, validateCustomSpellMethodD, clampCustomEffectMethodD,
 } from '../src/magic/spellMaker.js';
@@ -424,11 +424,13 @@ test('MANA-BUG-01, 02, 03 and 1-point-tweak DoT/Regen + 3x Shield pooled fixes',
   assert.equal(spellSh.startingShield, 656);
   assert.equal(spellSh.shieldRemaining, 656);
 
-  // Absorption headroom check.
-  const bolt = buildCustomSpell({ slots: [dhSlot(40, 40, 0, 0)], rangeType: 2, element: 0, name: 'ebolt', index: 10 });
-  const hybrid = makeCaster(20, 50, { magicka: 35, maxMagicka: 60, career: { spellAbsorptionFlags: SPELL_ABSORPTION.Always } });
-  const absorbedMid = tryAbsorption(bolt.effects[0], 2, hybrid);
-  assert.ok(absorbedMid > 0 && absorbRefund(absorbedMid) <= 25);
+  // Absorption needs room for the whole cost, as in DFU: a 60 sp bolt is absorbed with 60 room and lands with 59.
+  const bolt = buildCustomSpell({ slots: [dhSlot(80, 80, 0, 0)], rangeType: 2, element: 0, name: 'ebolt', index: 10 });
+  const absorber = (magicka) => makeCaster(20, 100, { magicka, maxMagicka: 200, career: { spellAbsorptionFlags: SPELL_ABSORPTION.Always } });
+  assert.equal(effectCastingCost(bolt.effects[0], 2, absorber(140)), 60);
+  assert.equal(tryAbsorption(bolt.effects[0], 2, absorber(140)), 60);
+  assert.equal(tryAbsorption(bolt.effects[0], 2, absorber(141)), 0);
+  assert.equal(tryAbsorption(bolt.effects[0], 2, absorber(199)), 0, 'a target 1 sp below max takes the spell');
 });
 
 test('Option B Force-Field Shell Shield absorbs raw 1.0x before Armor and stays separate from ability shield', () => {
@@ -473,7 +475,7 @@ test('Option B Force-Field Shell Shield absorbs raw 1.0x before Armor and stays 
   assert.equal(finalDamage, 5);
 });
 
-test('E1 ExtraSpellPts cap and E3 swap-only buff expiration', () => {
+test('E1 ExtraSpellPts cap; a max-magicka drop keeps paid buffs and clamps magicka', () => {
   assert.equal(extraSpellPointsCap(1), 160);
   assert.equal(extraSpellPointsCap(30), 450);
   assert.equal(extraSpellPointsCap(45), 600);
@@ -494,17 +496,15 @@ test('E1 ExtraSpellPts cap and E3 swap-only buff expiration', () => {
   const shield = buildCustomSpell({ slots: [shieldSlot(10, 0, 1, 50, 50, 0, 0)], rangeType: 0, index: -90 });
   applySpell(shield, 10, player, {}, () => 0, { entity: player, cast: { cost: 200, raw: 200 } });
   const sh = player.activeEffects.find((a) => a.kind === 'shield');
-  assert.equal(sh.castPaidSp, 200);
+  const pool = sh.shieldRemaining;
 
-  // Ambient drop (onEquipSwap: false) below 200 keeps buff active.
+  // Max magicka falls below what the buff cost: the buff keeps running, magicka comes down to the new max.
   player.maxMagicka = 150;
-  computeEnchantmentMods(player, { nearbyFoes: () => [] }, { onEquipSwap: false });
+  player.magicka = 300;
+  computeEnchantmentMods(player, { nearbyFoes: () => [] });
   assert.equal(sh.ended, undefined);
-
-  // Equip swap (onEquipSwap: true) expires castPaidSp > maxMagicka buff.
-  computeEnchantmentMods(player, { nearbyFoes: () => [] }, { onEquipSwap: true });
-  assert.equal(sh.ended, true);
-  assert.equal(sh.shieldRemaining, 0);
+  assert.equal(sh.shieldRemaining, pool);
+  assert.equal(player.magicka, 150);
 });
 
 test('Method D validation, CAST_LEVEL_MAX = 45, and Firmament mpRegen bumps', () => {

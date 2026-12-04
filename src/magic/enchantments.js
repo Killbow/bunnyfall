@@ -539,12 +539,7 @@ function applyResults(r, env) {
   }
 }
 
-const SELF_BUFF_EFFECT_KINDS = new Set([
-  'shield', 'regenerate', 'fortifyAttribute', 'elementalResistance',
-  'spellAbsorption', 'spellReflection', 'spellResistance',
-]);
-
-export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true, onEquipSwap = false, prevMaxMp = null } = {}) {
+export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true } = {}) {
   ctx = mergeCtx(ctx);
   const mods = {
     maxMagicka: 0, extraSpellPoints: 0, increasedArmorMod: 0, decreasedArmorMod: 0, chanceToHitMod: 0, absorbsSpells: false,
@@ -565,21 +560,6 @@ export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true
   entity._enchantMods = mods;
   entity.maxMagickaModifier = mods.maxMagicka + (entity._mageryModifier ?? 0);
   if (clampMagicka && (entity.magicka ?? 0) > (entity.maxMagicka ?? 0) && typeof entity.maxMagicka === 'number') entity.magicka = entity.maxMagicka;
-  const afterMax = Number(entity?.maxMagicka) || 0;
-  const mpDropped = prevMaxMp == null ? true : afterMax < prevMaxMp;
-  // Expire paid self-cast combat buffs only when an equip swap lowers maxMagicka (not after ambient drops).
-  if (onEquipSwap && mpDropped && entity?.isPlayer && entity.activeEffects?.length) {
-    const capSp = afterMax;
-    for (const a of entity.activeEffects) {
-      if (!a || a.ended || a.heldItem != null || a.abilityPool != null) continue;
-      if (!SELF_BUFF_EFFECT_KINDS.has(a.kind)) continue;
-      if (Number.isFinite(a.castPaidSp) && a.castPaidSp > capSp) {
-        a.ended = true;
-        a.roundsRemaining = 0;
-        if (a.kind === 'shield') a.shieldRemaining = 0;
-      }
-    }
-  }
   return mods;
 }
 
@@ -654,7 +634,7 @@ export const liveMaxMagicka = (entity) => {
 };
 
 setEnchantmentHooks({
-  onEquipChange: (entity, opts) => { if (entity?.isPlayer || entity?._enchantMods || equippedEnchantedItems(entity).length) computeEnchantmentMods(entity, null, { onEquipSwap: true, prevMaxMp: opts?.prevMaxMp ?? null }); },
+  onEquipChange: (entity) => { if (entity?.isPlayer || entity?._enchantMods || equippedEnchantedItems(entity).length) computeEnchantmentMods(entity); },
   onItemBroken: (item, owner, say) => doItemEnchantmentPayloads(PAYLOAD.Breaks, item, { entity: owner, ctx: { say } }),
   onItemEquipped: (entity, item) => {
     if (!isEnchantedItem(item)) return;

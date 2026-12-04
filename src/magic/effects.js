@@ -430,13 +430,6 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     && (isDamageHealth(e) || isHealHealth(e) || isShieldEffect(e) || isContinuousDamage(e) || isRegenerate(e))
     ? 100 + 100 * Math.max(1, casterLevel)
     : null;
-  const selfCastBuffSp = !heldItem && caster?.entity === target && caster.entity?.isPlayer && !caster.cast?.free
-    && Number.isFinite(caster.cast?.cost) && caster.cast.cost > 0
-    ? caster.cast.cost
-    : null;
-  const stampPaidBuff = (entry) => {
-    if (selfCastBuffSp != null && entry && entry.abilityPool == null) entry.castPaidSp = Math.max(entry.castPaidSp ?? 0, selfCastBuffSp);
-  };
   const magnitude = (e) => weighed(effectMagnitude(e, casterLevel, saveScaled, saveElement(e), saveFlag(e), target, rolls, caster?.entity ?? null, isDirectDamage(e) ? (p) => { if (p <= 0) saveFeedback.saved++; } : null, lowLevelMagCap(e)), e);
   const schoolOf = (e) => castSchool(caster?.entity ?? null, spell, e);
   const castEff = castEfficiency(caster?.cast);
@@ -566,10 +559,8 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         const inc = findInc((a) => a.kind === 'fortifyAttribute' && a.stat === stat && a.settingsKey === sKey);
         if (inc) {
           renewRounds(inc, rounds - 1);
-          if (e.combatPercent == null) stampPaidBuff(inc);
         } else {
           const entry = { kind: 'fortifyAttribute', stat, settingsKey: sKey, ...(e.combatPercent == null ? { magnitude: magnitude(e) } : { combatPercent: e.combatPercent }), roundsRemaining: rounds };
-          if (e.combatPercent == null) stampPaidBuff(entry);
           pushActive(target, entry, sinks, rolls);
         }
         out.fortified = (out.fortified ?? 0) + 1;
@@ -700,15 +691,12 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
           if (newPower > oldPower) {
             Object.assign(inc, { effect: e, casterLevel, element: saveElement(e), flag: saveFlag(e), saveScaled, school: schoolOf(e), dupWeight: w !== 1 ? w : undefined, lowLevelMagCap: lowCap });
             inc.roundsRemaining = rounds;
-            stampPaidBuff(inc);
           } else if (newPower === oldPower) {
             inc.dupWeight = w !== 1 ? w : undefined;
             renewRounds(inc, rounds);
-            stampPaidBuff(inc);
           }
         } else {
           const entry = { kind: 'regenerate', effect: e, casterLevel, element: saveElement(e), flag: saveFlag(e), saveScaled, settingsKey: sKey, ...(w !== 1 ? { dupWeight: w } : {}), ...(lowCap != null ? { lowLevelMagCap: lowCap } : {}), caster: selfSchoolCaster(), school: schoolOf(e), roundsRemaining: rounds };
-          stampPaidBuff(entry);
           pushDelayedActive(target, entry);
         }
         if (slot === 0) sinks?.say?.(localizedText('youAreRegenerating', REGENERATING_TEXT));
@@ -777,7 +765,6 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
             inc.startingShield += pool;
             inc.shieldRemaining += pool;
             renewRounds(inc, rounds - 1);
-            stampPaidBuff(inc);
           } else if (inc) {
             const raised = powerMerge(inc) && castShieldPool > inc.startingShield;
             if (raised) {
@@ -787,10 +774,8 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
               renewRounds(inc, rounds - 1);
             }
             inc.shieldRemaining = Math.min(inc.startingShield, inc.shieldRemaining + pool);
-            stampPaidBuff(inc);
           } else {
             const entry = { kind: 'shield', startingShield: pool, shieldRemaining: pool, roundsRemaining: rounds };
-            stampPaidBuff(entry);
             pushActive(target, entry, sinks, rolls);
           }
         }
@@ -826,10 +811,8 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
               if (Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1) inc.maxScalingLevel = spell.maxScalingLevel;
               else delete inc.maxScalingLevel;
               inc.roundsRemaining = rounds - 1;
-              stampPaidBuff(inc);
             } else if (newChance === oldChance) {
               renewRounds(inc, rounds - 1);
-              stampPaidBuff(inc);
             }
           } else {
             const newChance = chanceOf(e, true);
@@ -837,10 +820,8 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
             if (newChance > oldChance) {
               inc.chance = newChance;
               inc.roundsRemaining = rounds - 1;
-              stampPaidBuff(inc);
             } else if (newChance === oldChance) {
               renewRounds(inc, rounds - 1);
-              stampPaidBuff(inc);
             }
           }
         }
@@ -849,7 +830,6 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
           const entry = k === 'spellAbsorption'
             ? { kind: k, chanceBase: e.chanceBase, chanceMod: e.chanceMod, chancePerLevel: e.chancePerLevel, ...(Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1 ? { maxScalingLevel: spell.maxScalingLevel } : {}), roundsRemaining: rounds }
             : { kind: k, chance: k === 'comprehendLanguages' ? chanceValue(e, casterLevel) : chanceOf(e, true), roundsRemaining: rounds };
-          if (k !== 'comprehendLanguages') stampPaidBuff(entry);
           pushActive(target, entry, sinks, rolls);
         }
         out.buffs = (out.buffs ?? 0) + 1;
@@ -870,14 +850,11 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
           if (chance > oldChance) {
             inc.chance = chance;
             inc.roundsRemaining = rounds - 1;
-            stampPaidBuff(inc);
           } else if (chance === oldChance) {
             renewRounds(inc, rounds - 1);
-            stampPaidBuff(inc);
           }
         } else {
           const entry = { kind: 'elementalResistance', element: e.subType, chance, roundsRemaining: rounds };
-          stampPaidBuff(entry);
           pushActive(target, entry, sinks, rolls);
         }
         out.buffs = (out.buffs ?? 0) + 1;

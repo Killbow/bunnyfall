@@ -262,7 +262,6 @@ export function registerSpellFreeCast(name, fn) { if (typeof fn === 'function') 
 export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {}) {
   const skillOf = (id) => skillValue(casterEntity, pathCastSchool(casterEntity, spell, id));
   const m = TARGET_COST_MULT[spell.rangeType] ?? 1.0;
-  let gold = 0, sp = 0;
   if (casterEntity?.isPlayer && spell?.minimumCastingCost) {
     return { gold: scribeGoldFromRefSp(CAST_COST_FLOOR), sp: CAST_COST_FLOOR };
   }
@@ -289,10 +288,17 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {
       totalRefSp += ref.refSp;
     });
     if (!anyActive) return { gold: 0, sp: 0 };
-    const castSp = Math.ceil(totalSp * m - 1e-9);
+    let castSp = Math.ceil(totalSp * m - 1e-9);
+    // a stock spell never casts for less than its classic price
+    if (!isCustom) castSp = Math.max(castSp, classicCastCost(spell, skillOf, m, online).sp);
     const refSp = Math.max(CAST_COST_FLOOR, Math.ceil(totalRefSp * m - 1e-9));
     return { gold: scribeGoldFromRefSp(refSp), sp: castSp };
   }
+  return classicCastCost(spell, skillOf, m, online);
+}
+
+function classicCastCost(spell, skillOf, m, online) {
+  let gold = 0, sp = 0;
   for (const e of spell.effects) {
     if (e.type <= -1) continue;
     const c = effectCost(e, skillOf, { online });

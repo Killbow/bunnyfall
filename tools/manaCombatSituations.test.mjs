@@ -484,15 +484,19 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
   const buff = shieldSpell(10, 0, 1, 50, 50, 0, 0);
   applySpell(buff, 30, eqTarget, {}, () => 0, { entity: eqTarget, cast: { cost: 100, raw: 100 } });
   const paidSh = eqTarget.activeEffects.find((a) => a.kind === 'shield');
-  assert.equal(paidSh.castPaidSp, 100);
 
   // Weapon swap with unchanged maxMagicka (120 -> 120) preserves buff even if ambient ESP had dropped earlier.
   assert.equal(swapHands(eqTarget).ok, true);
   assert.equal(paidSh.ended, undefined);
 
-  // Unequipping +INT helm lowers maxMagicka (120 -> 80 < 100) and expires the 100-SP buff cleanly.
+  // Unequipping the +INT helm lowers max magicka (120 -> 80, under the 100 sp paid): the buff keeps running, and
+  // magicka comes down to the new max.
+  eqTarget.magicka = 120;
   unequipSlot(eqTarget, EQUIP_SLOTS.Head);
-  assert.equal(paidSh.ended, true);
+  assert.equal(paidSh.ended, undefined);
+  assert.ok(paidSh.shieldRemaining > 0);
+  assert.equal(eqTarget.magicka, eqTarget.maxMagicka);
+  assert.equal(eqTarget.maxMagicka, 80);
   registerEntityFold('test-int-helm', null);
 
   // 4e: Multi-shield overflow continues past first broken spell shield into second.
