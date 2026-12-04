@@ -32,7 +32,7 @@ export const ENTRY_WORDS = Object.freeze({
   continuousDamageSpellPoints: () => t('status.tip.drainMagicka', 'Drains your magicka every round.'),
   regenerate: () => (regenHeldNow() ? t('madeRules.regenTip', 'Restores health every round. Here: half as much, and none for {s} seconds after you’re hurt.', { s: REGEN_HELD_HURT_MS / 1000 }) : t('status.tip.restoreHealth', 'Restores health every round.')),
   paralyze: () => t('status.tip.paralyzed', 'You cannot move.'),
-  // the damage it still takes, its soak mods included: the number the HUD's Shield bar shows
+  // The damage it still takes, soak mods included, as the HUD's Shield bar shows.
   shield: (a, entity) => (Number.isFinite(a.shieldRemaining)
     ? t('status.tip.absorbsMore', 'Absorbs {n} more damage.', { n: Math.max(0, Math.round(entity ? shieldAbsorbsLeft(entity, a) : a.shieldRemaining)) })
     : t('status.tip.absorbDamage', 'Absorbs damage.')),

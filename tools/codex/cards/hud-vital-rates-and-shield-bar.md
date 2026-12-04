@@ -23,12 +23,12 @@ related:
   - "ui-hud-fade-and-item-window-seams"
 invariants:
   - "`createVitalRates().update` predicts per-second change from the game's own regen, fatigue, poison, and Regenerate rules plus a measured residual; while health is refereed (`hudHealth(...).from === 'referee'`) the HUD shows no health rate and no Shield bar."
-  - "`shieldView` shows spell shields (`abilityPool == null`) as one stack, since a broken spell shield passes its overflow to the next (`drainShieldList`); an ability shield shows only when no spell shield stands, and the other tier follows as `+N`."
+  - "`shieldView` shows spell shields (`abilityPool == null`) as one stack, since a broken spell shield passes its overflow to the next (`drainShieldList`); an ability shield shows only when no spell shield is active, and the other tier follows as `+N`."
   - "Shield points are `shieldAbsorbsLeft` (points times soak mods), the same number the Shield tooltip shows."
-  - "A stack that breaks shatters; one that lapses or is Dispelled fades over `SHIELD_LAPSE_MS`; a pool breaking inside a standing stack drops a chunk only."
+  - "A stack that breaks shatters; one that lapses or is Dispelled fades over `SHIELD_LAPSE_MS`; a pool breaking inside an active stack drops a chunk only."
 traps:
   - "`vitalRates.js` keeps its own catch-up cap: importing `worldTick` from the HUD forms an import cycle."
-  - "The Shield bar sets `shielded` on the health row so the health label and percent hide under it; Calm HUD does not fade while a shield stands."
+  - "The Shield bar sets `shielded` on the health row so the health label and percent hide under it; Calm HUD does not fade while a shield is active."
 tags:
   - "hud"
   - "shield"

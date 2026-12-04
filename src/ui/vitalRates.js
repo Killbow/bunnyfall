@@ -11,7 +11,6 @@ import { REGENERATE_AMOUNT, REGENERATE_PER_ROUNDS } from '../characters/passiveS
 const VITALS = Object.freeze(['health', 'fatigue', 'magicka']);
 // worldTick.js MAX_CATCHUP_ROUNDS, copied: importing worldTick from here loops back through the HUD modules.
 const MAX_CATCHUP_ROUNDS = 2880;
-/** A rate smaller than this is floating-point dust, not a rate. */
 const RATE_EPSILON = 1e-6;
 
 /** Per active poison minute: [vital, sign, lo, hiExclusive] (Random.Range), fatigue in displayed points. */
@@ -28,18 +27,12 @@ const POISON_ROUND = Object.freeze({
 });
 
 const DEFAULTS = Object.freeze({
-  /** Residual samples kept per vital (one per round that ran). */
   ringSize: 8,
-  /** Samples needed before a residual counts. */
   minSamples: 3,
-  /** Round-clock intervals kept, and the span (ms) they may cover. */
   clockIntervals: 16,
   clockSpanMs: 20000,
-  /** An interval this many times faster or slower than the estimate is a change of time scale. */
   clockChangeRatio: 3,
-  /** With no round for this many expected intervals, the estimate is capped by the gap. */
   gapIntervals: 2.5,
-  /** With no round for this long, the round rate is unknown. */
   staleMs: 60000,
 });
 
@@ -49,8 +42,6 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const num = (v) => (isNum(v) ? v : null);
 
 /**
- * Text for a rate in points per real second, or '' when there is none. Two decimals below 0.1/s (never "+0.00/s"),
- * one decimal below 10/s, whole numbers from 10/s.
  * @param {number | null | undefined} perSecond
  */
 export function formatRate(perSecond) {
@@ -69,7 +60,6 @@ export function formatRate(perSecond) {
 }
 
 /**
- * A rate shows only when the vital can move that way.
  * @param {number | null | undefined} rate
  * @param {number | null | undefined} cur
  * @param {number | null | undefined} max
@@ -79,7 +69,6 @@ export function canMove(rate, cur, max) {
   return rate > 0 ? cur < max : cur > 0;
 }
 
-/** The three vitals as { cur, max }, fatigue in displayed points; null where the entity has no readable value. */
 function readVitals(entity) {
   const magickaMax = (() => { try { return num(entity.maxMagicka); } catch { return null; } })();
   const rawFatigue = num(entity.fatigue);
@@ -94,10 +83,8 @@ function readVitals(entity) {
   };
 }
 
-/** Variance of an integer drawn uniformly from lo..hi inclusive. */
 const uniformVar = (lo, hi) => ((hi - lo + 1) ** 2 - 1) / 12;
 
-/** Expected value and variance of spellcast.js rollMagnitude for a classic effect record, or null for another shape. */
 function magnitudeOf(effect, casterLevel) {
   if (!effect || typeof effect !== 'object') return null;
   const lo = effect.magnitudeBaseLow, hi = effect.magnitudeBaseHigh;
@@ -111,7 +98,6 @@ function magnitudeOf(effect, casterLevel) {
   };
 }
 
-/** Whether an active entry runs its round at the next pass (effects.js tickActiveEffects). */
 function actsNextRound(a) {
   if (a.ended) return false;
   if (a.heldItem) {
@@ -123,7 +109,6 @@ function actsNextRound(a) {
   return isNum(a.roundsRemaining) && a.roundsRemaining > 0;
 }
 
-/** An enemy's spell lands at its damageScale; the player's own spells land at 1. */
 function casterScale(caster) {
   if (!caster || typeof caster !== 'object' || caster.isPlayer) return 1;
   const s = caster.damageScale;
@@ -132,17 +117,12 @@ function casterScale(caster) {
 
 let identitySeq = 0;
 const identities = new WeakMap();
-/** A stable small id per entry object, for the contributors' signature. */
 function idOf(obj) {
   let id = identities.get(obj);
   if (id === undefined) { id = ++identitySeq; identities.set(obj, id); }
   return id;
 }
 
-/**
- * The expected per-round gain of each vital from the modelled entries, its variance, and the entries' signature.
- * A changed signature restarts that vital's residual.
- */
 function predict(entity, list) {
   const out = {};
   for (const v of VITALS) out[v] = { mean: 0, variance: 0, sig: /** @type {string[]} */ ([]) };
@@ -172,8 +152,6 @@ function predict(entity, list) {
     if (!m) { out[vital].sig.push(`?${idOf(a)}`); continue; }   // unknown amount: the residual measures it
     add(vital, sign * m.mean * scale, m.variance * scale * scale, `${kind[0]}${kind.length}:${idOf(a)}`);
   }
-  // A career's general Regenerate Health heals REGENERATE_AMOUNT every REGENERATE_PER_ROUNDS-th round. The other
-  // regeneration flags depend on where the player stands, so the residual measures them.
   if (entity.career && entity.career.regeneration === REGENERATION_FLAGS.general) {
     const p = 1 / REGENERATE_PER_ROUNDS;
     add('health', REGENERATE_AMOUNT * p, REGENERATE_AMOUNT * REGENERATE_AMOUNT * p * (1 - p), 'career');
@@ -192,8 +170,6 @@ const median = (xs) => {
 };
 
 /**
- * The smoothed per-round residual: the mean of the samples near the median, so a blow in one round is dropped.
- * It reads 0 while within three standard errors of the modelled rolls' own noise.
  * @param {number[]} samples
  * @param {number} variance
  * @param {number} minSamples
@@ -211,7 +187,6 @@ export function residualOf(samples, variance, minSamples) {
   return Math.abs(mean) <= noise + 1e-9 ? 0 : mean;
 }
 
-/** The round clock: rounds per ms measured from how fast the game minute advances against real time. */
 function createClock(opt) {
   /** @type {{ rounds: number, ms: number }[]} */
   let intervals = [];
@@ -239,7 +214,6 @@ function createClock(opt) {
         if (est === null) intervals.push(iv);
         else if (r > est * opt.clockChangeRatio) { intervals = [iv]; pendingSlow = null; }
         else if (r < est / opt.clockChangeRatio) {
-          // The second slow interval is the new scale's own; the first straddled the change.
           if (pendingSlow) { intervals = [iv]; pendingSlow = null; }
           else pendingSlow = iv;
         } else { intervals.push(iv); pendingSlow = null; }
@@ -247,7 +221,6 @@ function createClock(opt) {
       }
       if (!last || t >= last.t) last = { t };
     },
-    /** The estimate, capped by the gap when the next round is long overdue; null while unknown or stale. */
     perSecondAt(now) {
       const est = estimate();
       if (est === null || !last) return null;
@@ -295,7 +268,6 @@ export function createVitalRates(options = {}) {
 
   function reset() { s = undefined; clock.reset(); }
 
-  /** Passes run since the last update, from the entries' countdowns: the largest drop of roundsRemaining. */
   function countdownPasses(list) {
     let passes = null;
     const next = new Map();
@@ -329,8 +301,7 @@ export function createVitalRates(options = {}) {
     const minutes = num(entity.lastGameMinutes);
     const dtMs = s.lastNow === null ? 0 : Math.max(0, nowMs - s.lastNow);
 
-    // Rounds run since the last update, and whether the clock jumped (a load, a rest, a raise of time). A clock that
-    // stepped back or further than the game catches up in one go (MAX_CATCHUP_ROUNDS) is a load.
+    // A load, a rest, or a time jump past MAX_CATCHUP_ROUNDS restarts the measures.
     let passes = 0;
     let jumped = false;
     const cd = countdownPasses(list);
@@ -378,7 +349,6 @@ export function createVitalRates(options = {}) {
     for (const v of VITALS) {
       if (rps === null || vitals[v].cur === null) { rates[v] = null; continue; }
       const ring = s.rings[v], variance = pred[v].variance;
-      // residualOf is pure in the ring, the variance and minSamples: between pushes the last answer stands.
       let m = s.resid[v];
       if (!m || m.ring !== ring || m.pushes !== s.pushes || m.variance !== variance) {
         m = s.resid[v] = { ring, pushes: s.pushes, variance, value: residualOf(ring, variance, opt.minSamples) };

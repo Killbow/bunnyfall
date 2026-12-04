@@ -8,7 +8,7 @@ import { damageSpellShieldPool, damageAbilityShieldPool, registerShieldSoakMod, 
 const spell = (left, start = left, rounds = 10, extra = {}) => ({ kind: 'shield', shieldRemaining: left, startingShield: start, roundsRemaining: rounds, ...extra });
 const ability = (left, start = left, rounds = 10) => spell(left, start, rounds, { abilityPool: start });
 
-test('tiers: spell shields stack, ability shields stand apart, ended and spent ones count for nothing', () => {
+test('tiers: spell shields stack, ability shields are counted separately, ended and spent ones count for nothing', () => {
   const e = { activeEffects: [spell(40, 100, 5), ability(30), spell(60, 60, 2), spell(0, 50), spell(20, 20, 3, { ended: true }), { kind: 'regenerate' }] };
   const t = shieldTiers(e);
   assert.equal(t.spell.entries.length, 2);
@@ -32,7 +32,7 @@ test('Option B: one blow through two stacked spell shields reads as one stack dr
   const after = shieldView(e);
   assert.deepEqual([after.tier, after.remaining, after.extra], ['spell', 60, 40]);
   assert.equal(damageSpellShieldPool(e, 100), 40, 'the stack broke; 40 went on');
-  assert.equal(shieldView(e).tier, 'ability', 'the ability shield is shown once no spell shield stands');
+  assert.equal(shieldView(e).tier, 'ability', 'the ability shield is shown once no spell shield is active');
   assert.equal(damageAbilityShieldPool(e, 100), 60);
   assert.equal(shieldView(e), null);
 });
@@ -102,7 +102,7 @@ test('the bar: shows the stack, holds the loss strip, drops a chunk, shatters on
   assert.equal(shards(track).length, 0, 'one pool breaking inside the stack is no shatter');
   damageSpellShieldPool(e, 30);
   bar.draw(shieldView(e), e.activeEffects, 32, 0.016, 1, 0);
-  assert.equal(shards(track).length, 1, 'the spell stack broke while the ability shield stands: shards, then the ability bar');
+  assert.equal(shards(track).length, 1, 'the spell stack broke while the ability shield is active: shards, then the ability bar');
   assert.equal(num.textContent, '20');
   damageAbilityShieldPool(e, 20);
   bar.draw(shieldView(e), e.activeEffects, 48, 0.016, 1, 0);

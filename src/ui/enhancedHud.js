@@ -969,9 +969,7 @@ export const HUD_RATES_PREF = 'hudVitalRates';
 export const HUD_SHIELD_PREF = 'hudShieldBar';
 
 const vitalRates = createVitalRates();
-/** The per-second rate beside each bar's percent, and the Shield bar over the health bar. The referee's health (a duel,
- *  the arena, a siege) is not this player's own to predict: its rate and the Shield bar stay off. Answers whether the
- *  Shield bar stands (it keeps the Calm HUD awake). */
+// A duel's refereed health (duelVitality) is not predicted: its rate and the Shield bar stay off.
 function drawVitalExtras(vitals, hp, rows, dt) {
   const now = globalThis.performance?.now?.() ?? Date.now();
   const refereed = hp.from === 'referee';

@@ -1,7 +1,7 @@
 // @ts-check
 // The purple Shield bar over the health bar. Spell shields drain before armor and pass overflow on, so they show as one
-// stack; an ability shield shows only when none stands, and the other tier follows as "+N". Points are the damage a
-// shield still takes, soak mods included (shieldAbsorbsLeft).
+// stack. An ability shield shows only when no spell shield is active, and the other tier follows as "+N". Points are
+// the damage a shield still takes, soak mods included (shieldAbsorbsLeft).
 import { stepGhost, chunkFrame } from './barLoss.js';
 import { shieldAbsorbsLeft } from '../characters/playerEntity.js';
 
@@ -11,7 +11,6 @@ export const SHIELD_SHARDS = 6;
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const liveShield = (a) => !!a && typeof a === 'object' && a.kind === 'shield' && !a.ended && isNum(a.shieldRemaining) && a.shieldRemaining > 0;
-/** Passes until effects.js sweeps the entry, or null for a pinned or permanent one. */
 const passesLeft = (a) => (a.heldItem || a.permanent || !isNum(a.roundsRemaining) ? null : a.roundsRemaining + 1);
 
 function tierOf(entity, entries, absorbs) {
@@ -71,14 +70,12 @@ export function shieldTime(seconds) {
   return `${Math.ceil(seconds / 60)}m`;
 }
 
-/** The real seconds until `rounds` passes have run, at `rps` rounds a second, `sinceMs` after the last pass. */
 export const shieldSecondsLeft = (rounds, rps, sinceMs = 0) => (
   isNum(rounds) && isNum(rps) && rps > 0 ? Math.max(0, rounds / rps - Math.max(0, sinceMs) / 1000) : null);
 
 const reducedMotion = (doc) => { try { return !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; } };
 const pctCss = (p) => `${Math.max(0, Math.min(100, p)).toFixed(1)}%`;
 
-/** The bar over `track` (the health bar's .hud-track). `label` is the bar's word (shown before the time and points). */
 export function createShieldBar(doc, track, label) {
   const el = (tag, cls, text = '') => { const n = doc.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
   const root = el('div', 'hud-shield');
@@ -115,10 +112,9 @@ export function createShieldBar(doc, track, label) {
   return {
     on: () => st.mode === 'shield',
     hide,
-    /** One frame. `list` is the entity's effects, to tell how a stack ended; rps turns rounds into seconds. */
     draw(view, list, now, dt, rps = null, sinceRoundMs = 0) {
       if (view && view.remaining > 0) {
-        // a recast on a stack or a new tier: the bar's full is the most the stack has held since it stood up
+        // A recast or a new tier keeps the bar's full at the most the stack has held.
         const switched = st.prev && st.prev.tier !== view.tier;
         if (switched && shieldEnding(st.prev.entries, list) === 'break') { shatter(st.prev.pct); st.ghost = null; st.cap = 0; }
         st.cap = Math.max(st.cap, view.starting, view.remaining);
