@@ -35,7 +35,7 @@ test('its submeshes name its own records only', () => {
       assert.ok(own.has(s.textureRecord), `record ${s.textureRecord}`);
     }
   }
-  assert.deepEqual(Object.values(MECH_RECORDS), [316, 317, 318, 319, 320, 321, 322, 323]);
+  assert.deepEqual(Object.values(MECH_RECORDS), [340, 341, 342, 343, 344, 345, 346, 347]);
 });
 
 test('legs: still feet on the floor, walking feet move', () => {

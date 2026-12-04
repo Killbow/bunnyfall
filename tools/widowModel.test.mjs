@@ -17,7 +17,7 @@ const d3 = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(
 const finite = (/** @type {any} */ m) => [...m.positions, ...m.normals].every(Number.isFinite);
 
 test('her records follow the rope\'s, and every model packs on the mine\'s art with finite numbers', () => {
-  assert.deepEqual(WIDOW_RECORDS, { body: 309, legs: 310, parts: [311, 312, 313, 314, 315] });
+  assert.deepEqual(WIDOW_RECORDS, { body: 330, legs: 331, parts: [332, 333, 334, 335, 336] });
   for (const m of [widowBodyModel(), widowLegModel(), ...WIDOW_PARTS.map((p) => widowPartModel(p.id))]) {
     assert.ok(m.positions.length > 0 && m.positions.length % 9 === 0);
     assert.ok(finite(m));

@@ -71,7 +71,7 @@ visible pieces:
 - 8: orichalcum crest and barrel bands, scale 1.3: recognisable at a glance.
 
 Its legs step while it walks. Plating takes the tint of the metal paid with (`MINE_ORE_TINT`). Its pictures are
-uploaded to whichever renderer draws it (records 316 and up of `MINE_ART_ARCHIVE`, free).
+uploaded to whichever renderer draws it (records 340 to 347 of `MINE_ART_ARCHIVE`; Vaskarra's moved to 330 to 336, clear of the mine surfaces' 310-312 and 320-322).
 
 ## The record
 

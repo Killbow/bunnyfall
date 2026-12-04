@@ -10,8 +10,8 @@ import { createMeshKit } from '../eliteGates/meshKit.js';
 import { MINE_ART_ARCHIVE, MINE_ORE_TINT, tintPicture } from './mineArt.js';
 import { WIDOW } from '../../net/mine/mineWidowLaw.js';
 
-// After the rope's 308 (mineRopeModel.js).
-export const WIDOW_RECORDS = Object.freeze({ body: 309, legs: 310, parts: Object.freeze([311, 312, 313, 314, 315]) });
+// Clear of the rope's 308 (mineRopeModel.js) and the mine surfaces' 310-312 and 320-322 (mineSurfaces.js).
+export const WIDOW_RECORDS = Object.freeze({ body: 330, legs: 331, parts: Object.freeze([332, 333, 334, 335, 336]) });
 export const WIDOW_BODY = Object.freeze({
   thorax: Object.freeze({ c: Object.freeze([0, 1.25, 0.45]), r: 0.75 }),
   abdomen: Object.freeze({ c: Object.freeze([0, 1.45, -0.95]), r: 1.05 }),

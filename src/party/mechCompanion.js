@@ -9,14 +9,15 @@ import { createCrewAshore } from '../systems/naval/crewAshore.js';
 import { companionSlotFree, registerCompanionCount, registerCompanionRoster } from '../characters/companionSlots.js';
 import { registerModSaveData } from '../saves/modSaveData.js';
 import { contentOn } from '../mods/contentOff.js';
-import { MECH_MOBILE, MECH_REBUILD_MIN, mechStep, mechStrength } from '../net/mine/mineMech.js';
+import { MECH_MOBILE, MECH_REBUILD_MIN, mechStep, mechStrength, mechFights } from '../net/mine/mineMech.js';
 import { t } from '../ui/textManager.js';
 
 export const MECH_SAVE_VENDOR = 'bunnyfall-mech';
 // a failed read of its step waits this long before the next
 export const MECH_READ_RETRY_MS = 60_000;
 
-// What the save keeps (whether it went along) and what is read again after each load (its step).
+// What the save keeps (whether it went along, and when a fallen mech is rebuilt, in game minutes) and what is read
+// again after each load (its step).
 let _s = { out: false };
 /** @type {number|null} */
 let _step = null;
@@ -28,10 +29,13 @@ let _downUntil = -Infinity, _now = 0, _down = false;
 export function restoreMechSave(/** @type {any} */ r) {
   _s = { out: r?.out === true };
   _step = null; _member = null; _downUntil = -Infinity; _down = false;
+  if (Number.isFinite(r?.down)) { _downUntil = r.down; _down = true; }
 }
+/** What the save keeps. */
+export const mechSaveData = () => ({ out: _s.out, down: _down ? _downUntil : null });
 registerModSaveData(MECH_SAVE_VENDOR, {
   newSaveData: () => ({ out: false }),
-  getSaveData: () => ({ out: _s.out }),
+  getSaveData: () => mechSaveData(),
   restoreSaveData: (r) => restoreMechSave(r),
   newGame: () => restoreMechSave(null),
 });
@@ -50,8 +54,10 @@ export function mechParty({ level, on = () => contentOn('mechCompanion'), say = 
     _member.mech = _step ?? 0;
     return _member;
   };
-  registerCompanionCount('mech', () => (built() && _s.out ? 1 : 0));
-  registerCompanionRoster('mech', () => (built() && _s.out ? [{ name: t('mech.name', 'Clockwork Walker'), role: t('mech.role', 'Mech') }] : []));
+  // out holds the slot while the step is still being read after a load (null), so no fourth companion slips in
+  const holds = () => on() && _s.out && _step !== 0;
+  registerCompanionCount('mech', () => (holds() ? 1 : 0));
+  registerCompanionRoster('mech', () => (holds() ? [{ name: t('mech.name', 'Clockwork Walker'), role: t('mech.role', 'Mech') }] : []));
   return {
     get party() { return standing() ? [member()] : []; },
     wake(/** @type {number} */ now) {
@@ -85,14 +91,18 @@ export function mechParty({ level, on = () => contentOn('mechCompanion'), say = 
   };
 }
 
-/** A stood mech's strength: its step's numbers as its maker's level allows, its health kept as a share. */
+/**
+ * A stood mech's strength: its step's numbers as its maker's level allows, its health kept as a share. Worked from the
+ * body's own rolled pool (kept on it the first time), so standing it again for a new step or level never compounds.
+ */
 export function mechStood(/** @type {any} */ c, /** @type {any} */ rec, /** @type {number} */ level) {
   const { hpK, dmgK, shotK } = mechStrength(c.mech, level), e = rec.entity;
   rec.mech = mechStep(c.mech);
   if (e) {
-    e.maxHealth = Math.max(1, Math.round((Number(e.maxHealth) || 1) * hpK));
+    const base = rec.mechBase ??= { maxHealth: Number(e.maxHealth) || 1, damageScale: Number(e.damageScale) || 1 };
+    e.maxHealth = Math.max(1, Math.round(base.maxHealth * hpK));
     e.health = c.healthK != null ? Math.max(1, Math.round(e.maxHealth * c.healthK)) : e.maxHealth;
-    e.damageScale = (Number(e.damageScale) || 1) * dmgK;
+    e.damageScale = base.damageScale * dmgK;
   }
   if (rec.attack) { rec.attack.shotK = shotK; rec.attack.rangedAttack = true; }
 }
@@ -116,10 +126,22 @@ export function createMechHost(deps) {
     Promise.resolve().then(() => deps.read()).then((s) => { if (s == null) retryAt = clock() + MECH_READ_RETRY_MS; else party.setStep(s); },
       () => { retryAt = clock() + MECH_READ_RETRY_MS; }).finally(() => { reading = false; });
   }
+  // a step bought or a level gained reaches a mech already standing, in place, its share of health kept
+  let applied = '';
+  function restrength() {
+    const step = party.step() ?? 0, k = `${step}:${mechFights(step, level())}`;
+    if (k === applied) return;
+    applied = k;
+    for (const rec of ashore.bodies()) {
+      const e = rec.entity, healthK = e && e.maxHealth > 0 ? Math.min(1, Math.max(0, e.health / e.maxHealth)) : null;
+      if (rec.mechBase) mechStood({ mech: step, healthK }, rec, level());
+    }
+  }
   return {
     tick() {
       readStep();
       try { ashore.frame(); } catch (e) { console.warn('[mech] the walker', e?.message ?? e); }
+      try { restrength(); } catch (e) { console.warn('[mech] its strength', e?.message ?? e); }
     },
     clear: () => ashore.clear(),
     bodies: () => ashore.bodies(),

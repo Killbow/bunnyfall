@@ -8,8 +8,8 @@ import { createMeshKit } from '../eliteGates/meshKit.js';
 import { MINE_ART_ARCHIVE, MINE_ORE_TINT, tintPicture } from './mineArt.js';
 import { mechLooks } from '../../net/mine/mineMech.js';
 
-// After Vaskarra's 309-315 (widowModel.js).
-export const MECH_RECORDS = Object.freeze({ frame: 316, leg: 317, barrel: 318, iron: 319, silver: 320, trim: 321, heart: 322, crest: 323 });
+// After Vaskarra's 330-336 (widowModel.js); tools/mineArtRecords.test.mjs keeps the archive's records apart.
+export const MECH_RECORDS = Object.freeze({ frame: 340, leg: 341, barrel: 342, iron: 343, silver: 344, trim: 345, heart: 346, crest: 347 });
 const TAU = Math.PI * 2;
 // the body box, its hips and its feet at rest
 const BODY = Object.freeze({ lo: Object.freeze([-0.42, 0.72, -0.5]), hi: Object.freeze([0.42, 1.12, 0.5]) });

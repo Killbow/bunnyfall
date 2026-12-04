@@ -2,7 +2,7 @@
 // its strength by step and level, falling apart and rebuilding itself, and the bow rolled more often per step.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mechParty, mechStood, createMechHost, restoreMechSave } from '../src/party/mechCompanion.js';
+import { mechParty, mechStood, createMechHost, restoreMechSave, mechSaveData } from '../src/party/mechCompanion.js';
 import { MINE_MECH, MECH_MOBILE } from '../src/net/mine/mineMech.js';
 import { companionsWithYou, registerCompanionCount, _resetCompanionSlotsForTests, COMPANION_SLOTS_FULL } from '../src/characters/companionSlots.js';
 import { bowShotRolls, BOW_SHOT_CHANCE } from '../src/characters/enemyAttack.js';
@@ -96,6 +96,15 @@ test('a save says whether it went along, and a load forgets the step until read 
   assert.equal(p.party.length, 1);
 });
 
+test('after a load, out with its step not yet read, it still holds its slot', () => {
+  const p = fresh();
+  restoreMechSave({ out: true });
+  assert.equal(p.step(), null);
+  assert.equal(companionsWithYou(), 1, 'a fourth companion must not slip in before the step is read');
+  p.setStep(0);
+  assert.equal(companionsWithYou(), 0, 'read as never built, it frees the slot');
+});
+
 test('the switch off: no mech, no slot', () => {
   const p = fresh({ on: () => false });
   p.setStep(4);
@@ -122,4 +131,46 @@ test('the host reads the step once it is out and unknown', async () => {
   assert.equal(host.party.step(), 5);
   host.tick();
   assert.equal(reads, 1);
+});
+
+test('a standing mech takes a step bought, or its maker\'s new level, at once, keeping its share of health', async () => {
+  _resetCompanionSlotsForTests();
+  restoreMechSave({ out: true });
+  const pe = { level: 5 };
+  /** @type {any[]} */ const spawned = [];
+  const place = { key: 'here', spawn: async () => { const rec = { entity: { maxHealth: 200, health: 200, damageScale: 1 }, attack: {}, ai: { feet: [0, 0, 0] } }; spawned.push(rec); return rec; }, remove: () => {} };
+  const host = createMechHost({ place: () => place, leader: () => ({ feet: [0, 0, 0], yaw: 0 }), now: () => 0, say: () => {}, playerEntity: pe, read: async () => 8 });
+  const settle = async () => { for (let i = 0; i < 4; i++) { host.tick(); await new Promise((r) => setTimeout(r, 0)); } };
+  await settle();
+  assert.equal(spawned.length, 1);
+  const rec = spawned[0];
+  assert.equal(rec.entity.maxHealth, Math.round(200 * MINE_MECH[1].hpK), 'level 5 fights as step 2');
+  rec.entity.health = Math.round(rec.entity.maxHealth / 2);
+  pe.level = 30;
+  await settle();
+  assert.equal(spawned.length, 1, 'not stood again');
+  assert.equal(rec.entity.maxHealth, Math.round(200 * MINE_MECH[7].hpK), 'never compounded: from the body\'s own pool');
+  assert.equal(rec.entity.health, Math.round(rec.entity.maxHealth / 2));
+  assert.equal(rec.entity.damageScale, MINE_MECH[7].dmgK);
+  assert.equal(rec.attack.shotK, MINE_MECH[7].shotK);
+  host.party.setStep(3);
+  await settle();
+  assert.equal(rec.mech, 3);
+  assert.equal(rec.entity.maxHealth, Math.round(200 * MINE_MECH[2].hpK));
+  host.clear();
+});
+
+test('a save keeps the rebuild wait: a reload does not rebuild a fallen mech early', () => {
+  const p = fresh();
+  p.setStep(1); p.takeOut();
+  p.wake(100); p.knock('mech', 'mech', 100);
+  const saved = JSON.parse(JSON.stringify(mechSaveData()));
+  restoreMechSave(saved);
+  p.setStep(1);
+  p.wake(150);
+  assert.deepEqual(p.party, [], 'still rebuilding after the load');
+  assert.equal(companionsWithYou(), 1);
+  p.wake(280);
+  assert.equal(p.party.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(mechSaveData())), { out: true, down: null }, 'standing, no wait is kept');
 });
