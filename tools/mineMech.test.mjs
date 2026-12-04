@@ -74,3 +74,8 @@ test('the ores the next step asks for', () => {
   assert.deepEqual(mechOres(0), ['metal:iron', 'metal:copper']);
   assert.deepEqual(mechOres(8), []);
 });
+
+test('every cost fits in the Stores (STORES_MAX of one material)', async () => {
+  const { STORES_MAX } = await import('../src/net/professionLaw.js');
+  for (const s of MINE_MECH) for (const c of s.cost) assert.ok(c.n <= STORES_MAX, `step ${s.step} asks ${c.n} ${c.ore}`);
+});

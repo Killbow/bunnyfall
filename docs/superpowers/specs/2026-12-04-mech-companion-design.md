@@ -45,7 +45,7 @@ Thralls are captured foes scaled by quality: a rank III thrall has 1.22 to 1.33 
 | 5 | Triple barrels | 1.65 | 1.2 | 1.5 | 16 | 2000 iron, 800 gold, 50 mithril |
 | 6 | Silver plating | 1.8 | 1.3 | 1.5 | 20 | 3000 iron, 1000 silver, 100 ebony |
 | 7 | Ore heart | 1.95 | 1.45 | 1.75 | 24 | 4000 iron, 1500 gold, 150 adamantium, 1 mech part |
-| 8 | Masterwork | 2.15 | 1.6 | 2.0 | 28 | 6000 iron, 2000 silver, 200 orichalcum, 200 mithril, 2 mech parts |
+| 8 | Masterwork | 2.15 | 1.6 | 2.0 | 28 | 4500 iron, 2000 silver, 200 orichalcum, 200 mithril, 2 mech parts |
 
 - Health x multiplies the foe's health (as a thrall's quality does), Damage x its `damageScale`, Shots x its chance
   to loose an arrow each tick (`BOW_SHOT_CHANCE`).

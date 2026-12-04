@@ -20,7 +20,7 @@ export const MINE_MECH = Object.freeze([
   step({ step: 5, id: 'triple', hpK: 1.65, dmgK: 1.2, shotK: 1.5, level: 16, cost: [c('metal:iron', 2000), c('metal:gold', 800), c('ore:mithril', 50)] }),
   step({ step: 6, id: 'silver', hpK: 1.8, dmgK: 1.3, shotK: 1.5, level: 20, cost: [c('metal:iron', 3000), c('metal:silver', 1000), c('ore:ebony', 100)] }),
   step({ step: 7, id: 'heart', hpK: 1.95, dmgK: 1.45, shotK: 1.75, level: 24, parts: 1, cost: [c('metal:iron', 4000), c('metal:gold', 1500), c('ore:adamantium', 150)] }),
-  step({ step: 8, id: 'masterwork', hpK: 2.15, dmgK: 1.6, shotK: 2.0, level: 28, parts: 2, cost: [c('metal:iron', 6000), c('metal:silver', 2000), c('ore:orichalcum', 200), c('ore:mithril', 200)] }),
+  step({ step: 8, id: 'masterwork', hpK: 2.15, dmgK: 1.6, shotK: 2.0, level: 28, parts: 2, cost: [c('metal:iron', 4500), c('metal:silver', 2000), c('ore:orichalcum', 200), c('ore:mithril', 200)] }),
 ]);
 export const MINE_MECH_TOP = MINE_MECH.length;
 // game minutes a fallen mech takes to rebuild itself
