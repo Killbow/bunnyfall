@@ -16,7 +16,7 @@ related:
 invariants:
   - "`createEnchantCtx` `nearbyFoes(range)` lists live foes within range with `mobileType`, `team` (`PlayerEnemy` unless set) and `spared` (`sparedByPlayer`)."
   - "`anyNearbyOfAffinity` counts a foe only when its team is not `PlayerAlly` and the player has not spared it, so Extra Spell Points near an affinity (+75 max magicka within 18 m) and Bad Reactions From (within 8 m) ignore the player's own minions, summons, thralls and allies."
-  - "`computeEnchantmentMods` caps stacked `ExtraSpellPts` at `extraSpellPointsCap(level) = Math.min(600, 150 + 10 * level)` (`src/combat/balance/items.js`), preserves Darkness/Light `_mageryModifier`, runs after `computeEntityMods` on equip swaps, and expires self-cast combat buffs whose `castPaidSp > maxMagicka` only when an equip swap lowers `maxMagicka` (leaving ambient `Near X` drops and unrelated weapon swaps intact)."
+  - "`computeEnchantmentMods` caps stacked `ExtraSpellPts` at `extraSpellPointsCap(level) = Math.min(600, 150 + 10 * level)` (`src/combat/balance/items.js`), preserves Darkness/Light `_mageryModifier`, and runs after `computeEntityMods` on equip swaps. When gear lowers `maxMagicka`, paid buffs keep running and magicka clamps to the new max."
 traps:
   - "A caller of `nearbyFoes` that wants only hostiles must filter `team` itself, as `artifactEffects.js` and `anyNearbyOfAffinity` do; the list includes allies."
 dfu:
