@@ -17,6 +17,17 @@ export const MINE_LADDER_TEXT = Object.freeze({
   hopperFx: () => t('society.ladder.hopperFx', 'Your drill gives one more ore each run and holds 100, not 75.'),
 });
 
+const REFILLS = new Set(['/v1/society/turnin', '/v1/society/sell-ore', '/v1/society/ladder']);
+/**
+ * What the desk does after a write that took: the Stores refreshed when ore moved, and after a rung bought the held
+ * identity token forgotten, so the next mine's token carries the new rung (a token is reused for a minute).
+ * @param {string} path @param {{ stores?: (() => void) | null, rung?: (() => void) | null }} deps
+ */
+export function ladderBoughtAfter(path, deps) {
+  if (REFILLS.has(path)) deps.stores?.();
+  if (path === '/v1/society/ladder') deps.rung?.();
+}
+
 /**
  * The four rungs as the desk shows them to a character holding `held`, with its Stores' own ore.
  * @param {number} held @param {(ore: string) => number} stores

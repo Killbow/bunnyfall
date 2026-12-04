@@ -8122,6 +8122,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       reserve: () => { playerEntity.goldPieces = Math.max(0, (playerEntity.goldPieces ?? 0) - gold); return () => { playerEntity.goldPieces = (playerEntity.goldPieces ?? 0) + gold; }; },
       call: (at) => accountCall(realmIoNow(), '/v1/society/kit', { ...body, ...at, character: characterIdOf(playerEntity) }) }) : null,
     societyStores: () => { void profBook?.refresh?.({ force: true }); void marksBook?.refresh?.(); },
+    societyRung: () => { try { identityMinter?.forget?.(); } catch { } },   // BUNNYFALL (2026-12-04, kit ladder)
     favorBuy: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/tavern/favor', { ...body, ...at }) }) : null,
     bardAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/bards/service', { ...body, ...at }) }) : null,
     bardHomes: homesApi ? async () => { const r = await homesApi.mine(); return (r?.ok ? r.data?.homes ?? [] : []).filter((h) => !h.deed).map((h) => ({ mapId: h.mapId, buildingKey: h.buildingKey, title: h.title ?? '', town: _townOfMapId.get(h.mapId >>> 0)?.name ?? '' })); } : null,

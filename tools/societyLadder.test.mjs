@@ -32,3 +32,21 @@ test('a mine host lights lamps 22 m with Bright lamps, 14 without', async () => 
     assert.equal(host.lampLights([x, y + 1, z])[0].range, range, `ladder ${ladder}`);
   }
 });
+
+test('a rung bought forgets the held identity token, so the next mine sees it', async () => {
+  const { ladderBoughtAfter } = await import('../src/guilds/societyLadder.js');
+  const did = [];
+  ladderBoughtAfter('/v1/society/ladder', { stores: () => did.push('stores'), rung: () => did.push('rung') });
+  assert.deepEqual(did, ['stores', 'rung']);
+  did.length = 0;
+  ladderBoughtAfter('/v1/society/turnin', { stores: () => did.push('stores'), rung: () => did.push('rung') });
+  assert.deepEqual(did, ['stores']);
+  ladderBoughtAfter('/v1/society/kit', { stores: null, rung: null });
+});
+
+test('the self-hosted account service reports the version this tree builds', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { ACCOUNT_VERSION } = await import('../server-account/src/service.js');
+  const toml = readFileSync(new URL('../selfhost/accounts.toml', import.meta.url), 'utf8');
+  assert.equal(toml.match(/ACCOUNT_VERSION\s*=\s*"([^"]+)"/)?.[1], ACCOUNT_VERSION);
+});

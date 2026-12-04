@@ -2,7 +2,7 @@
 // The Society's hall and account services share one window.
 import { SOCIETY_ORE_PACK, SOCIETY_WARES, societyBuyRefused, SOCIETY_KIT, SOCIETY_CONTRACT_REP } from '../net/mine/societyLaw.js';
 import { t } from '../ui/textManager.js';
-import { ladderRows } from './societyLadder.js';
+import { ladderBoughtAfter, ladderRows } from './societyLadder.js';
 import { contentOn } from '../mods/contentOff.js';
 import { registerOverlay } from '../ui/enhancedOverlays.js';
 
@@ -75,7 +75,7 @@ const TABS = /** @type {const} */ ([
 /**
  * @param {{ call: ((path: string, body?: any) => Promise<any>) | null,
  *   kit?: ((body: any, gold: number) => Promise<any>) | null, gold: () => number, stores?: (() => void) | null,
- *   gainRep?: ((n: number) => void) | null }} deps
+ *   gainRep?: ((n: number) => void) | null, rung?: (() => void) | null }} deps
  */
 export function createSocietyDesk(deps) {
   const pendingSales = new Map();
@@ -191,7 +191,7 @@ export function createSocietyDesk(deps) {
         const r = gold == null ? await deps.call(path, payload) : await deps.kit?.(payload, gold);
         if (path === '/v1/society/sell-ore' && (r?.ok || r?.data?.error)) pendingSales.delete(payload.ore);
         if (r?.ok) {
-          if (path === '/v1/society/turnin' || path === '/v1/society/sell-ore' || path === '/v1/society/ladder') deps.stores?.();
+          ladderBoughtAfter(path, deps);
           if (path === '/v1/society/turnin') { deps.gainRep?.(SOCIETY_CONTRACT_REP); if (!done) readHall(); }
           status.textContent = result(r.data);
           if (!done) await load();
