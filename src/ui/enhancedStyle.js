@@ -3805,15 +3805,101 @@ ${paceControlsCss('tview')}
 .hud-vital .hud-track { width: min(190px, 23vw); height: 20px;
   display: flex; align-items: center; justify-content: space-between; }
 .hud-vital .hud-fill { position: absolute; inset: 0; width: 100%; }
-.hud-vlabel { position: relative; z-index: 1; padding-left: 8px;
+.hud-vlabel, .hud-shield > .hud-slabel { position: relative; z-index: 1; padding-left: 8px;
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
-.hud-num { position: relative; z-index: 1; padding-right: 8px;
+.hud-num, .hud-rate, .hud-shield > .hud-snum, .hud-shield > .hud-stime { position: relative; z-index: 1; padding-right: 8px;
   font-size: 12px; font-variant-numeric: tabular-nums;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
 .hud-health .hud-fill { background: #d98074; }
 .hud-magicka .hud-fill { background: #6f8fd9; }
 .hud-fatigue .hud-fill { background: #74d9a0; }
+/* VITAL RATES: the per-second change beside each bar's percent (ui/vitalRates.js), the middle item of the track's
+   row, in the percent's own face (.hud-num). It shrinks and clips before it would touch the label or the percent, and a
+   phone's narrow bars leave it out. */
+.hud-vital .hud-rate { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap;
+  pointer-events: none; }
+.hud-vital .hud-rate.off { display: none; }
+@media (max-width: 640px) { .hud-vital .hud-rate { display: none; } }
+/* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield stands, the HUD's five banded tones
+   in purple; the track's border (and the low-health blink on it) stays visible around it, and the health bar's own
+   words step aside under it. A held loss strip and two falling chunks as the health bar has, six shards when a blow
+   breaks the stack, and a four-step fade when it lapses. Its pieces stack in document order. */
+.hud-shield, .hud-shatter {
+  --sh-hi: #e4d4ff; --sh-lite: #b894ec; --sh-body: #8660c6; --sh-lo: #62439a; --sh-deep: #3d2666; --sh-ground: #130b20;
+  --sh-bone: #fff6e4; --sh-edge: #050608; --sh-flash: #ffffff; --sh-band: rgba(0,0,0,0.6); }
+.hud-vital.shielded .hud-track > .hud-vlabel, .hud-vital.shielded .hud-track > .hud-num { visibility: hidden; }
+.hud-vital .hud-shield { position: absolute; inset: 0; display: none; align-items: center;
+  justify-content: space-between; pointer-events: none; isolation: isolate;
+  background: linear-gradient(180deg, var(--sh-band) 0 2px, transparent 2px), var(--sh-ground); }
+.hud-vital .hud-shield.on { display: flex; }
+.hud-shield > .hud-sghost { position: absolute; left: 0; top: 0; bottom: 0; width: 0; display: block;
+  background: var(--sh-body); opacity: 0.35; }
+.hud-shield > .hud-sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: block;
+  background: linear-gradient(180deg, var(--sh-hi) 0 2px, var(--sh-lite) 2px 6px, var(--sh-body) 6px 13px,
+    var(--sh-lo) 13px 17px, var(--sh-deep) 17px 100%); }
+.hud-shield > .hud-sfill::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0;
+  width: min(2px, 100%); background: var(--sh-hi); opacity: 0.85; }
+.hud-shield > .hud-slabel, .hud-shield > .hud-snum { white-space: nowrap; }
+.hud-shield > .hud-stime { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap; }
+.hud-shield > .hud-stime.off { display: none; }
+@media (max-width: 640px) {
+  .hud-vital .hud-shield { justify-content: center; }
+  .hud-shield > .hud-slabel, .hud-shield > .hud-stime { display: none; }
+  .hud-shield > .hud-snum { padding-right: 0; }
+}
+.hud-shield > .hud-schunk { position: absolute; top: 0; bottom: 0; display: none; pointer-events: none; }
+.hud-shield > .hud-schunk.fa, .hud-shield > .hud-schunk.fb { display: block; }
+.hud-schunk::before, .hud-schunk::after { content: ''; position: absolute; top: 0; bottom: 0; opacity: 0;
+  background: linear-gradient(180deg, var(--sh-bone) 0 2px, var(--sh-lite) 2px calc(100% - 3px), var(--sh-lo) calc(100% - 3px));
+  box-shadow: 0 0 0 1px var(--sh-edge); }
+.hud-schunk::before { left: 0; width: 55%; }
+.hud-schunk::after { left: 55%; right: 0; }
+.hud-schunk.fa::before { animation: hud-schunk-l 560ms steps(8, end) forwards; }
+.hud-schunk.fa::after { animation: hud-schunk-r 640ms steps(8, end) forwards; }
+.hud-schunk.fb::before { animation: hud-schunk-l2 560ms steps(8, end) forwards; }
+.hud-schunk.fb::after { animation: hud-schunk-r2 640ms steps(8, end) forwards; }
+@keyframes hud-schunk-l { 0% { opacity: 1; transform: translate(0, 0); } 25% { opacity: 1; transform: translate(-1px, 3px); }
+  100% { opacity: 0; transform: translate(-4px, 22px); } }
+@keyframes hud-schunk-l2 { 0% { opacity: 1; transform: translate(0, 0); } 25% { opacity: 1; transform: translate(-1px, 3px); }
+  100% { opacity: 0; transform: translate(-4px, 22px); } }
+@keyframes hud-schunk-r { 0% { opacity: 1; transform: translate(0, 0); } 35% { opacity: 1; transform: translate(2px, 5px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+@keyframes hud-schunk-r2 { 0% { opacity: 1; transform: translate(0, 0); } 35% { opacity: 1; transform: translate(2px, 5px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+.hud-vital .hud-shield.lapse { animation: hud-shield-lapse 320ms steps(4, end) forwards; }
+@keyframes hud-shield-lapse { from { opacity: 1; } to { opacity: 0; } }
+.hud-vital .hud-shatter { position: absolute; inset: 0; pointer-events: none; }
+.hud-shatter::before { content: ''; position: absolute; inset: -2px; border: 2px solid var(--sh-flash); opacity: 0;
+  animation: hud-shatter-flash 560ms step-end forwards; }
+.hud-shatter > .hud-shards { position: absolute; left: 0; top: 0; bottom: 0; display: flex; gap: 2px; }
+.hud-shatter > .hud-shards > i { flex: 1 1 0; min-width: 1px; opacity: 0;
+  background: linear-gradient(180deg, var(--sh-bone) 0 1px, var(--sh-lite) 1px calc(100% - 3px), var(--sh-lo) calc(100% - 3px));
+  box-shadow: 0 0 0 1px var(--sh-edge); }
+.hud-shards > i:nth-child(1) { animation: hud-shard-1 560ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(2) { animation: hud-shard-2 592ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(3) { animation: hud-shard-3 624ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(4) { animation: hud-shard-4 656ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(5) { animation: hud-shard-5 688ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(6) { animation: hud-shard-6 720ms steps(8, end) forwards; }
+@keyframes hud-shatter-flash { 0% { opacity: 1; } 25% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hud-shard-1 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-1px, 12px); }
+  100% { opacity: 0; transform: translate(-2px, 20px); } }
+@keyframes hud-shard-2 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(2px, 14px); }
+  100% { opacity: 0; transform: translate(4px, 26px); } }
+@keyframes hud-shard-3 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-2px, 13px); }
+  100% { opacity: 0; transform: translate(-3px, 23px); } }
+@keyframes hud-shard-4 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(1px, 16px); }
+  100% { opacity: 0; transform: translate(1px, 30px); } }
+@keyframes hud-shard-5 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-3px, 13px); }
+  100% { opacity: 0; transform: translate(-5px, 22px); } }
+@keyframes hud-shard-6 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(3px, 15px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hud-vital .hud-shatter { display: none; }
+  .hud-shield > .hud-schunk { display: none !important; }
+  .hud-vital .hud-shield.lapse { animation: none; opacity: 0; }
+}
 /* RENOWN4: MY RENOWN, under the vitals and as wide as their row (three tracks and two gaps) - the box every name
    wears (ui/nameLayer.js .dfname-renown) in this HUD's square 2px frame, a thin bar in the box's own gold with what
    is earned and not yet answered faint after the fill, and the numbers. Online only: \`.on\` while the page knows my

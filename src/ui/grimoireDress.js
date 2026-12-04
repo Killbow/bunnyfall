@@ -1014,9 +1014,16 @@ ${G} .hud-magicka .hud-fill { background: ${tube('Magicka')}, var(--v-body); }
 ${G} .hud-fatigue .hud-fill { background: ${tube('Fatigue')}, var(--v-body); }
 ${G} .hud-vital .hud-fill::after { width: min(1px, 100%); opacity: 0.5; }
 ${G} .hud-vital .hud-chunk { display: none !important; }
-${G} .hud-vlabel { padding-left: ${px(VIAL_CUT.cork + 2, 'gq')}; color: #fff3cf; letter-spacing: 0; text-transform: none; font-size: 12px;
+${G} .hud-vlabel, ${G} .hud-shield > .hud-slabel { padding-left: ${px(VIAL_CUT.cork + 2, 'gq')}; color: #fff3cf; letter-spacing: 0; text-transform: none; font-size: 12px;
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
-${G} .hud-num { color: #fffbe6; font-size: 12px; text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
+${G} .hud-num, ${G} .hud-rate, ${G} .hud-shield > .hud-snum, ${G} .hud-shield > .hud-stime { color: #fffbe6; font-size: 12px; text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
+/* the Shield bar in the vials: the magicka glass turned violet, drained where the shield has gone; no falling chunks */
+${G} .hud-vital .hud-shield { background: none; }
+${G} .hud-vital .hud-shield::before { content: ''; position: absolute; inset: 0; background: ${tube('Magicka', true)}, var(--sh-ground);
+  filter: hue-rotate(40deg) saturate(1.15); }
+${G} .hud-shield > .hud-sfill { background: ${tube('Magicka')}, var(--sh-body); filter: hue-rotate(40deg) saturate(1.15); }
+${G} .hud-shield > .hud-sfill::after { width: min(1px, 100%); opacity: 0.5; }
+${G} .hud-shield > .hud-schunk { display: none !important; }
 ${G} .hud-vital.low .hud-track { animation: grim-vlow 0.9s steps(1, end) infinite; }
 @keyframes grim-vlow { 0% { filter: drop-shadow(0 0 3px #ff2a14) drop-shadow(1px 2px 0 rgba(0,0,0,0.6)); } 50% { filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.6)); } }
 @media (prefers-reduced-motion: reduce) { ${G} .hud-vital.low .hud-track { animation: none; filter: drop-shadow(0 0 3px #ff2a14); } }

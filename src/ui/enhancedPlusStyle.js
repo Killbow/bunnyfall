@@ -76,10 +76,10 @@ export const VITALS_CSS = `
     linear-gradient(90deg, #e2b064 0 2px, var(--ui-accent) 2px 4px, #7a5424 4px 6px); }
 .hud-vital::before { left: -4px; }
 .hud-vital::after { right: -4px; }
-.hud-vlabel { position: relative; z-index: 1; padding-left: 10px;
+.hud-vlabel, .hud-shield > .hud-slabel { position: relative; z-index: 1; padding-left: 10px;
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text);
   text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
-.hud-num { position: relative; z-index: 1; padding-right: 10px;
+.hud-num, .hud-rate, .hud-shield > .hud-snum, .hud-shield > .hud-stime { position: relative; z-index: 1; padding-right: 10px;
   font-size: 12px; font-variant-numeric: tabular-nums; color: #fffaf0;
   text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
 /* UI3: A PHONE'S VITALS SAY THEIR NUMBERS ALONE. A 23vw track holds "MAGICKA" or "70%" but not both - on a phone the

@@ -5,6 +5,8 @@ import { mountHitNumbers, healNumberFor, showNumber } from './hitNumbers.js';
 import { mountSpellFeedback } from './spellFeedbackIndicators.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
+import { createShieldBar, shieldView } from './hudShield.js';
+import { createVitalRates, formatRate, canMove } from './vitalRates.js';
 import { liveBundles, canEndBundle, endBundle, endedSpellText } from '../magic/mysticism.js'; import { shownSpellName } from '../items/loot.js';
 import { hudText } from './notify.js';
 import { t } from './textManager.js';
@@ -532,17 +534,19 @@ function build(doc) {
     const track = el('div', 'hud-track');
     const fill = el('i', 'hud-fill');
     const num = el('span', 'hud-num');
-    track.append(fill, el('span', 'hud-vlabel', label), num);
+    const rate = el('span', 'hud-rate off');
+    track.append(fill, el('span', 'hud-vlabel', label), rate, num);
     const ghost = el('i', 'hud-ghost');
     const chunks = [el('i', 'hud-chunk'), el('i', 'hud-chunk')];
     track.append(ghost, ...chunks); armChunks(chunks);
     wrap.append(track);
     bars.append(wrap);
-    return { fill, num, ghost, chunks, wrap };
+    return { fill, num, rate, ghost, chunks, wrap, track };
   };
   const magicka = vital('magicka', 'Magicka');
   const health = vital('health', 'Health');
   const fatigue = vital('fatigue', 'Fatigue');
+  health.shield = createShieldBar(doc, health.track, t('hud.shield', 'Shield'));
   bottom.append(bars);
   const renown = el('div', 'hud-renown');
   const renownBox = el('span', 'hud-renownbox');
@@ -840,8 +844,9 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     if (last[`${key}Low`] !== low) { last[`${key}Low`] = low; part.wrap.classList.toggle('low', low); }
   }
 
+  const shieldOn = drawVitalExtras(vitals, hp, rows, dt);
   const allFull = rows.every(([key, , now, max]) => (key === 'magicka' && !(Number(vitals.maxMagicka) > 0)) || now > max - 1);
-  const calm = getPref(HUD_CALM_PREF) !== false && !hudArranging() && allFull && !parts.foe?.classList?.contains?.('on');
+  const calm = getPref(HUD_CALM_PREF) !== false && !hudArranging() && allFull && !shieldOn && !parts.foe?.classList?.contains?.('on');
   last.calmFor = calm ? (last.calmFor ?? 0) + (dt > 0 ? dt : 0) : 0;
   const rest = calm && last.calmFor >= VITALS_REST_S;
   if (last.vitalsRest !== rest) { last.vitalsRest = rest; parts.bars?.classList?.toggle?.('rest', rest); }
@@ -960,6 +965,37 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
 }
 
 export const HUD_CALM_PREF = 'hudCalm';
+export const HUD_RATES_PREF = 'hudVitalRates';
+export const HUD_SHIELD_PREF = 'hudShieldBar';
+
+const vitalRates = createVitalRates();
+/** The per-second rate beside each bar's percent, and the Shield bar over the health bar. The referee's health (a duel,
+ *  the arena, a siege) is not this player's own to predict: its rate and the Shield bar stay off. Answers whether the
+ *  Shield bar stands (it keeps the Calm HUD awake). */
+function drawVitalExtras(vitals, hp, rows, dt) {
+  const now = globalThis.performance?.now?.() ?? Date.now();
+  const refereed = hp.from === 'referee';
+  const bar = parts.health.shield;
+  if (getPref(HUD_SHIELD_PREF) === false || refereed) { if (bar.on() || last.shieldShown) bar.hide(); last.shieldShown = false; }
+  const ratesOn = getPref(HUD_RATES_PREF) !== false;
+  const r = ratesOn || getPref(HUD_SHIELD_PREF) !== false ? vitalRates.update(vitals, now) : null;
+  if (getPref(HUD_SHIELD_PREF) !== false && !refereed) {
+    const since = r?.lastRoundAt != null ? now - r.lastRoundAt : 0;
+    bar.draw(shieldView(vitals), vitals.activeEffects, now, dt, r?.roundsPerSecond ?? null, since);
+    last.shieldShown = true;
+  }
+  const covered = bar.on();
+  if (last.shielded !== covered) { last.shielded = covered; parts.health.wrap.classList.toggle('shielded', covered); }
+  for (const [key, part, cur, max] of rows) {
+    const rate = r?.rates?.[key];
+    const show = ratesOn && r && !r.resting && !(key === 'health' && (covered || refereed)) && canMove(rate, cur, max);
+    const text = show ? formatRate(rate) : '';
+    put(part.rate, `${key}Rate`, text);
+    const cls = text ? `hud-rate ${rate > 0 ? 'gain' : 'loss'}` : 'hud-rate off';
+    if (last[`${key}RateC`] !== cls) { last[`${key}RateC`] = cls; part.rate.className = cls; }
+  }
+  return covered;
+}
 export const VITALS_REST_S = 4;
 export const TEMP_HUD_PREF = 'survivalTempHud';
 const TEMP_GLYPHS = Object.freeze({ cold: 'cold', hot: 'hot', mild: 'thermo' });

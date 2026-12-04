@@ -77,6 +77,12 @@ function shieldSoakOf(entity, a) {
   for (const fn of _shieldSoaks.values()) { try { const v = fn(entity, a); if (Number.isFinite(v) && v > 1) k *= v; } catch { } }
   return k;
 }
+/** The damage a live shield entry still takes before it breaks: its points times any soak mod on it (Shieldweaver). */
+export function shieldAbsorbsLeft(entity, a) {
+  const left = Number(a?.shieldRemaining);
+  if (!(left > 0)) return 0;
+  return _shieldSoaks.size ? left * shieldSoakOf(entity, a) : left;
+}
 function drainShieldList(entity, dmg, wantAbility) {
   for (const a of entity?.activeEffects ?? []) {
     if (a.kind !== 'shield' || a.ended) continue;
