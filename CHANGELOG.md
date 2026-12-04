@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-04
+
+- Added: The Mining Society's desk sells four upgrades, once each and in order, for ore you gathered yourself: Iron braces (each plank shores more), Bright lamps (your mine lamps light wider), Rockbreaker (your blows break cavern rock faster) and a Deep hopper (your drill gives more ore and holds 100). They count from the next mine you enter.
+
 ## 2026-12-03
 
 - Added: At the bottom of every cavern waits Vaskarra, the Ore-Widow, a spider-woman crusted with ore. Weapons glance off her: dodge her charges, and when she rams the wall and sticks, mine her apart. Her spiderlings go for whoever is mining. One kill per mine per reset; everyone who mined her or stood in the den is paid ore, and sometimes a mech part.
