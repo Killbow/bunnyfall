@@ -3,7 +3,10 @@ import { duelRecordOf, claimDuel, gateRecordOf, claimGate } from '../accounts.js
 import { mintRenownOrder, ID_RE } from '../../../src/net/identityToken.js';
 import { signingKey, gatePublicKey } from '../signing.js';
 import { claimMineHaul } from '../mineHaul.js';   // BUNNYFALL (2026-11-26, caverns)
+import { claimMineWidow } from '../mineWidow.js';   // BUNNYFALL (2026-12-03, cavern boss)
 import { societyState, societyTake, societyTurnIn, societyBuy, societyKitBuy, societyKitUse, societySellOre } from '../society.js';   // BUNNYFALL (2026-11-26, caverns)
+import { mineLadderBuy } from '../mineLadder.js';   // BUNNYFALL (2026-12-04, kit ladder)
+import { mineMechBuy } from '../mineMech.js';   // BUNNYFALL (2026-12-04, mech companion)
 import { seaWreck, seaPrizeCollect, seaPrizeReclaim } from '../seaWreck.js';
 import { claimIliac, iliacBoardOf } from '../iliac.js';
 import { claimGambit, gambitBoardOf } from '../gambit.js';
@@ -263,11 +266,20 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     return json(r, 200, origin);
   }
 
+  if (path === '/v1/mine/widow' && request.method === 'POST') {
+    // BUNNYFALL (2026-12-03, cavern boss): VASKARRA'S HOARD - the relay signed each paid account's share of her kill
+    // (src/net/mine/mineWidowReceipt.js); mineWidow.js verifies it with the gate's key, pays one character of the account
+    // once: ore by its rank, mining XP, and on its own roll a mech part. A refusal says its rung, as a haul's does.
+    const r = await claimMineWidow(ctx, who.player, env, body, await gatePublicKey(env, subtle));
+    if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
+    return json(r, 200, origin);
+  }
+
   if (path.startsWith('/v1/society') && request.method === 'POST') {
     // BUNNYFALL (2026-11-26, caverns): THE CARTOGRAPHERS' SOCIETY - its desk, a contract taken or turned in, a ware bought
     // with Survey Seals (society.js; the law is src/net/mine/societyLaw.js). A refusal says its rung.
     // the mine kit bought for gold (a realm act: the record's purse) and used; a turn-in reads the member's rank off the record
-    const act = { '/v1/society': societyState, '/v1/society/take': societyTake, '/v1/society/turnin': societyTurnIn, '/v1/society/buy': societyBuy, '/v1/society/kit': societyKitBuy, '/v1/society/use': societyKitUse, '/v1/society/sell-ore': societySellOre }[path];
+    const act = { '/v1/society': societyState, '/v1/society/take': societyTake, '/v1/society/turnin': societyTurnIn, '/v1/society/buy': societyBuy, '/v1/society/kit': societyKitBuy, '/v1/society/use': societyKitUse, '/v1/society/sell-ore': societySellOre, '/v1/society/ladder': mineLadderBuy, '/v1/society/mech': mineMechBuy }[path];
     if (act) {
       const r = await act({ ...ctx, env, bucket: env.SAVES }, who.player, body ?? {});
       if (r.error) return json(r, r.error === 'need-account' ? 403 : r.error === 'busy' || r.error === 'seq' ? 409 : 400, origin);

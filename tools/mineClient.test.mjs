@@ -145,3 +145,39 @@ test('a Surveyor’s survey names every ore the mine holds once, the rich seam l
   assert.equal(line.split(' ').filter((w) => w === 'Iron').length <= 1, true);
   assert.equal(mineSurveyLine({ sections: [] }), '');
 });
+
+// BUNNYFALL (2026-12-03, deep caverns): rock walls.
+test('a smash sends its word; a broken rock says a line and sounds once', () => {
+  const sounds = [];
+  const log = { said: [], sent: [] };
+  const client = createMineClient({
+    layout: L, say: (x) => log.said.push(x), send: (k, f) => { log.sent.push({ k, ...f }); return true; },
+    planks: () => 0, spend: async () => true, shake: () => {}, fade: () => {}, closeWindows: () => {}, leave: () => {}, sound: (n) => sounds.push(n),
+  });
+  client.heard({ k: 'st', st: fresh() });
+  assert.equal(client.smash(2, 7), true);
+  assert.deepEqual(log.sent.at(-1), { k: 'smash', r: 2, m: 7 });
+  client.heard({ k: 'st', st: fresh(), ev: ['rock:2'] });
+  assert.ok(log.said.some((x) => /rock/i.test(x)));
+  assert.deepEqual(sounds, ['rock-break']);
+  const said = log.said.length;
+  client.heard({ k: 'no', e: 'slow' });
+  client.heard({ k: 'no', e: 'broken' });
+  assert.equal(log.said.length, said);
+});
+
+// BUNNYFALL (2026-12-03, cavern boss): Vaskarra's receipts (b1.) go to her route; a haul's to the haul's.
+test('the page claims a b1 receipt at the widow route and a haul at the haul route', async () => {
+  const claimed = /** @type {string[]} */ ([]), said = /** @type {string[]} */ ([]);
+  const client = createMineClient({
+    layout: L, say: (x) => said.push(x), send: () => true, planks: () => 0, spend: async () => true, shake: () => {}, fade: () => {}, closeWindows: () => {}, leave: () => {},
+    claim: async (r) => { claimed.push(`haul ${r}`); return { ok: true, data: { paid: 3, ore: 'metal:iron' } }; },
+    claimWidow: async (r) => { claimed.push(`widow ${r}`); return { ok: true, data: { paid: 12, ore: 'metal:silver', xp: 300, mech: 1 } }; },
+  });
+  client.heard({ k: 'rc', r: 'b1.abc.def' });
+  client.heard({ k: 'rc', r: 'm1.abc.def' });
+  await new Promise((go) => setTimeout(go, 0));
+  assert.deepEqual(claimed, ['widow b1.abc.def', 'haul m1.abc.def']);
+  assert.ok(said.some((x) => x.includes('12') && x.includes('Vaskarra')), said.join(' | '));
+  assert.ok(said.some((x) => /mechanism/i.test(x)), said.join(' | '));
+});

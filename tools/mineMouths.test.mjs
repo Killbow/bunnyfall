@@ -131,3 +131,14 @@ test('a spotted mouth is remembered for the world maps, across pages', async () 
   assert.deepEqual(a.mapMarks(), [{ px: p.px, py: p.py, label: 'Mine' }]);
   assert.deepEqual(make().mapMarks(), [{ px: p.px, py: p.py, label: 'Mine' }]);   // a new page remembers it
 });
+
+// BUNNYFALL (2026-12-03, deep caverns): with caverns on, a relay older than the caverns' would open the old dome mine
+// and the page, guessing a cavern, would be put out at once - the mouth says the server needs its update instead.
+test('a mouth opens only through a relay that keeps what the switch asks for', async () => {
+  const { mineRelayFits } = await import('../src/systems/mine/mineMouths.js');
+  const { contentOn } = await import('../src/mods/contentOff.js');
+  assert.equal(mineRelayFits(null), true);
+  assert.equal(mineRelayFits({ mnOk: false, cavernOk: true }), false);
+  assert.equal(mineRelayFits({ mnOk: true, cavernOk: true }), true);
+  assert.equal(mineRelayFits({ mnOk: true, cavernOk: false }), !contentOn('deepCaverns'));
+});

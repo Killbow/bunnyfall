@@ -18,6 +18,24 @@ test('a wave stands its creatures from its sectionâ€™s band, about its chamberâ€
   assert.equal(standMineFoes(L, { s: 0, c: 99, n: 3 }, () => {}), 0);   // no such chamber
 });
 
+test('cavern shapes: a cavern hall\'s wave stands about its spawn spot on the floor there, in a ring of its own size', async () => {
+  const { cavernLayout } = await import('../src/net/mine/cavernLayout.js');
+  const { MINE_FOE_RING } = await import('../src/systems/mine/mineFoes.js');
+  const C = cavernLayout(617757, 1000);
+  let seen = 0;
+  C.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
+    const asked = [];
+    standMineFoes(C, { s, c, n: 2 }, (t, feet, lo, hi) => asked.push({ feet, lo, hi }));
+    for (const a of asked) {
+      assert.deepEqual(a.feet, ch.spawn, `${ch.id}: foes about ${a.feet}, not the spawn spot ${ch.spawn}`);
+      assert.equal(a.feet[1], ch.spawn[1]);
+      assert.ok(Math.abs(a.lo - ch.spawnR * MINE_FOE_RING[0]) < 1e-9 && Math.abs(a.hi - ch.spawnR * MINE_FOE_RING[1]) < 1e-9, `${ch.id}: ring ${a.lo}..${a.hi}`);
+    }
+    if (ch.spawn[0] !== ch.c[0] || ch.spawn[2] !== ch.c[2]) seen++;
+  }));
+  assert.ok(seen > 0, 'some hall\'s spawn spot is off its middle');
+});
+
 test('the page hears a wave (and says so) and a stray (quietly), and stands each', () => {
   const said = [], called = [];
   const c = createMineClient({ layout: L, say: (x) => said.push(x), send: () => true, planks: () => 0, spend: async () => true, shake: () => {}, fade: () => {}, closeWindows: () => {}, leave: () => {}, foes: (...a) => called.push(a) });

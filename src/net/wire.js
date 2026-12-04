@@ -759,7 +759,14 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
 // (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none. world285: the royal ride,
 // the `cw` frame (a guest asks where the royal caravan stands) and guests let back into a royal on the road.
-export const RELAY_VERSION = 'world285';
+// world286: a cavern mine's rock walls and reached halls (MINE_CAVERN_RELAY_MIN, src/net/mine/mineWire.js). world287: a
+// cavern's hall kit (hall kinds, holes and wall slots at their floors' heights), which the relay builds the same plan
+// from. world288: that plan from engine-independent maths, with walkable ramps, and a cavern's words worked only from a
+// page that builds it (MINE_CAVERN_PLAN in its hello). world289: the relay runs Vaskarra, the cavern boss, in a cavern's
+// den (`den` and `bp` words, `boss` in the state, `b1.` receipts; MINE_WIDOW_RELAY_MIN, server/src/world/mineWidow.js).
+// world290: the Mining Society's kit ladder - a hello's `mk` (the rung, from the identity token) judged on props, rock
+// walls and drills.
+export const RELAY_VERSION = 'world290';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

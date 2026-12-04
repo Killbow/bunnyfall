@@ -23,6 +23,8 @@ export const MELEE_TIMER_REFLEX_MS = 450;
 export const MELEE_TIMER_LEVEL_CAP = FOES.MELEE_TIMER_LEVEL_CAP;
 export { MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyMotor.js';
 export const BOW_SHOT_CHANCE = 1 / 32;
+// A roll that looses an arrow; `shotK` raises the chance (BUNNYFALL 2026-12-04: a mech's step, party/mechCompanion.js).
+export const bowShotRolls = (/** @type {number} */ roll, shotK = 1) => roll < BOW_SHOT_CHANCE * shotK;
 
 export function resetMeleeTimer(playerLevel = 10, reflexes = 2, roll = Math.random()) {
   let t = MELEE_TIMER_MIN_MS + Math.floor(roll * (MELEE_TIMER_MAX_MS + 1 - MELEE_TIMER_MIN_MS));
@@ -110,7 +112,7 @@ export class EnemyAttack {
       }
       if (this.rangedAttack && ai.canAct !== false && ai.inSight && ai.detected && ai.giveUpTimer > 0
           && dist > MIN_RANGED_DISTANCE && dist < MAX_RANGED_DISTANCE) {
-        if (!oneShot && withinYaw(ai.yaw, dx, dz, ATTACK_YAW_DEG) && ai._tacShoot !== false && this.rolls() < BOW_SHOT_CHANCE) {
+        if (!oneShot && withinYaw(ai.yaw, dx, dz, ATTACK_YAW_DEG) && ai._tacShoot !== false && bowShotRolls(this.rolls(), this.shotK ?? 1)) {
           if (ai._aimReady === true && this.rolls() < TELL.AIMED_SHARE) { ai._wantAimed = true; continue; }
           const strike = STRIKES[Math.floor(this.rolls() * STRIKES.length)];
           if (machineAttack(this.machine, strike)) { this.firedRanged = true; this.swingSeq++; this._held = false; ai._tacShot = (ai._tacShot ?? 0) + 1; ai._blowShot = null; }

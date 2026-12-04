@@ -66,6 +66,18 @@ export const CONTENT = Object.freeze({
   // Off: no Royal Wagon sale, Star Reader menu or wagon upgrades (net/royalWagon/royalWagonLaw.js royalRuns). The relay
   // reads it too (server/src/world/royalDeed.js royalRelayRuns). On since 2026-12-02 (the Royal Caravan, phases A to D).
   royalWagon: true,
+  // Off: a mine that is opened or turns over gets the old dome layout; on, a deep cavern (net/mine/mineResets.js). A mine
+  // already open keeps its layout until its own next reset either way.
+  deepCaverns: true,
+  // Off: no Vaskarra in a cavern's den, which then stays empty (net/mine/mineWidowOps.js mineWidowFor). The relay reads it
+  // too. On since 2026-12-03 (the cavern boss).
+  cavernBoss: true,
+  // Off: the Mining Society sells no upgrades (net/mine/mineLadder.js) - the desk hides its Upgrades tab, the account
+  // service refuses a buy and mints no rung (`mk`), so the relay judges every miner at rung 0. On since 2026-12-04.
+  kitLadder: true,
+  // Off: no mech (net/mine/mineMech.js) - the desk hides its Mech tab, the account service refuses a step, the mech is
+  // not stood with its maker and no `cm` goes to peers. On since 2026-12-04.
+  mechCompanion: true,
   // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
   merchantCounter: true,
 });

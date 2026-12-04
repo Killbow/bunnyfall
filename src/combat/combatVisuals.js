@@ -46,6 +46,7 @@ export function concealVisual(flags, { t, hitAt = -Infinity, phase = 0 }) {
  */
 export function foeDraw(foe, on, t) {
   if (crowdKinHidden(foe)) return HIDDEN;
+  if (/** @type {any} */ (foe).mech > 0) return HIDDEN;   // BUNNYFALL (2026-12-04): a mech's model is drawn instead (party/mechDraw.js)
   if (!isMagicallyConcealed(foe.entity)) return PLAIN;
   if (!on) return HIDDEN;
   const visual = concealVisual(concealmentFlags(foe.entity), { t, hitAt: foe._ecvHit ?? -Infinity, phase: foePhase(foe) });

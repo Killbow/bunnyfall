@@ -193,7 +193,7 @@ import { registerSpirePotionLaw, registerSpireFooting, registerSpireWake, regist
 import { accountEg } from '../net/accountClient.js';
 import { accountKetch, accountMine } from '../net/accountClient.js';
 import { createKetchClient } from '../systems/ketch/ketchClient.js';
-import { createMineMouths, mineHeardReset, mineSealLeft, MOUTH_TEXT } from '../systems/mine/mineMouths.js';
+import { createMineMouths, mineHeardReset, mineSealLeft, mineRelayFits, MOUTH_TEXT } from '../systems/mine/mineMouths.js';
 import { loadMineArt } from '../world/mine/mineArt.js';
 import { registerPlayerDeathSave } from '../characters/playerEntity.js';
 import { registerMadeLevelHere, madeRuleHere, madeSaysHere } from '../characters/madeLevel.js';
@@ -3312,10 +3312,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const _wildMarkAt = new WeakMap();
   const {
     clearSworn, courtSeatsHere, crewAshore, crewAshoreTick, crewCount, makePartyPanel, navalCompanions, navalCrewCard,
-    necro, openCompanionPack, openRevenantFate, revenantAshore, revenantAshoreTick, thralls,
+    mech, necro, openCompanionPack, openRevenantFate, revenantAshore, revenantAshoreTick, thralls,
   } = createRetinue({
     cam, collider, csaOpenListPicker, csaRuntime, gamePaused, hcc, navalOn, palette, player, playerTicker, townTalk,
     walkMode,
+    mechRead: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? (r.data?.mech ?? 0) : null; },   // BUNNYFALL (2026-12-04, mech companion)
     get _csaPicker() { return _csaPicker; }, set _csaPicker(v) { _csaPicker = v; },
     get _dungeonPool() { return _dungeonPool; },
     get _loading() { return _loading; },
@@ -5108,7 +5109,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
     window.__mineHeard = (w) => modes?.mineHeard?.(w);
-    window.__mine = (px, py) => (px === undefined ? (mines?.frame(), mines?.stood() ?? []) : modes?.enterMine?.({ px, py, reset: 0, site: egSiteNow() }));
+    window.__mine = (px, py) => (px === undefined ? (mines?.frame(), mines?.stood() ?? []) : modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }));
     window.__cromwarkEnvironment = () => [...built.values()].filter((p) => p.wasteR).map((p) => ({ px: p.px, py: p.py, damage: p.cromwarkDamage, models: p.models.length, lights: p.lights.length, animals: p.animals?.length ?? 0,
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
     window.__cromwark = () => cromwark;
@@ -6794,7 +6795,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     occupiedAt: (x, y) => locationIndex.has(`${x},${y}`), pixelTranslation: (x, y, out) => state.pixelTranslation(x, y, out),
     feet: () => player.feetAt?.() ?? null, outside: () => (modes?.mode ?? 'exterior') === 'exterior' && !gamePaused(),
     art: () => _mineArtNow, collider: () => collider, riding: (px, py) => mineRide(px, py), storage: appStorage(),
-    enter: (px, py) => { if (online && !online.mnOk) { chatNotice(MOUTH_TEXT.relayOld()); return; } void modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }); }, sealedFor: (px, py) => mineSealLeft(px, py, Math.floor(Date.now() / 1000)), say: (text) => chatNotice(text),
+    enter: (px, py) => { if (!mineRelayFits(online)) { chatNotice(MOUTH_TEXT.relayOld()); return; } void modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }); }, sealedFor: (px, py) => mineSealLeft(px, py, Math.floor(Date.now() / 1000)), say: (text) => chatNotice(text),
   }) : null;
   const mineMapMarks = mines ? createMineMapMarks(maps, locationIndex) : null;
   const _mineAccount = accountMine({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() });
@@ -6803,7 +6804,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     spend: async (m) => { try { return (await profBook?.withdraw?.(m, 1, () => {}))?.ok === true; } catch { return false; } },
     drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(),
     claim: async (r) => { const a = await _mineAccount.claim(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },
-    kit: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? r.data.kit : null; },
+    claimWidow: async (r) => { const a = await _mineAccount.claimWidow(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-03, cavern boss): her kill's receipt
+    kit: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? { ...r.data.kit, ladder: r.data.ladder ?? 0 } : null; },   // BUNNYFALL (2026-12-04, kit ladder): the rung rides with the kit
     useKit: async (kit) => { if (!realmSession) return false; const r = await accountCall(realmIoNow(), '/v1/society/use', { character: characterIdOf(playerEntity), kit }); return r?.ok === true; },
     surveyor: () => profBook?.track?.('mining')?.specs?.[100] ?? null,
     crew: () => (social?.party?.members ?? []).map((m) => m?.acct).filter((x) => typeof x === 'string' && x && x !== _mineAccount.me()).slice(0, 7),
@@ -8136,6 +8138,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       reserve: () => { playerEntity.goldPieces = Math.max(0, (playerEntity.goldPieces ?? 0) - gold); return () => { playerEntity.goldPieces = (playerEntity.goldPieces ?? 0) + gold; }; },
       call: (at) => accountCall(realmIoNow(), '/v1/society/kit', { ...body, ...at, character: characterIdOf(playerEntity) }) }) : null,
     societyStores: () => { void profBook?.refresh?.({ force: true }); void marksBook?.refresh?.(); },
+    societyRung: () => { try { identityMinter?.forget?.(); } catch { } },   // BUNNYFALL (2026-12-04, kit ladder)
+    societyMech: mech?.party ?? null,   // BUNNYFALL (2026-12-04, mech companion): the walker taken along or left at the desk
     favorBuy: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/tavern/favor', { ...body, ...at }) }) : null,
     bardAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/bards/service', { ...body, ...at }) }) : null,
     bardHomes: counterStall.homes,   // COUNTER B: the account's homes with their region, where the League clerk takes a house's upgrade (made beside the stall, counterStallWorld.js)

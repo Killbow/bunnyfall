@@ -8,6 +8,7 @@
 // original-archive sizes while pixels come from the table archive,
 // which is exactly the dungeon convention already on record.
 
+import { mechCm, peerMechs } from '../net/mine/mineMech.js';
 import { abilityArrowAllowed, abilityFlightStep, settleAbilityArrow } from '../combat/abilities/previewHits.js';
 import { subdueFoe } from './vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';   // BUNNYFALL: the purple monsters
@@ -324,7 +325,7 @@ import { worldHoverFrame, pickIndoorHover, destroyWorldPlaque } from '../ui/worl
 import { quickLootTake, plaqueActionFor } from '../items/quickLoot.js'; import { showPickups } from '../ui/pickupFeed.js';   // QUICK-LOOT B4: the take, through the window's own door; PICKUP-FEED: what a take moved, as cards (the take's `took`)
 import { combatVisualsOn, foeDraw, markConcealedHit } from '../combat/combatVisuals.js';   // ECV1: what the enhanced skin draws for a concealed foe
 import { UnderwaterFog } from '../render/underwaterFog.js';   // ROAD-B (b3): UnderwaterFog.cs, called from PlayerEnterExit.Update's dungeon guard
-import { NavClient } from '../ai/navClient.js';   // ENHANCED AI 3b
+import { NavClient } from '../ai/navClient.js'; import { navBakeHints } from '../ai/navHints.js';   // ENHANCED AI 3b; BUNNYFALL (2026-12-03, cavern shapes): hosts' hints to the bake
 import { reachableFrom } from '../ai/navmesh.js';   // LAIR-WALK: the floor a walk reaches from the way in (the port's own query, over the body's locate)
 import { getPref } from '../ui/uiPrefs.js';
 import { createHostNpcBodies, npcBodiesOn } from '../characters/npcBodies.js';   // MWNPC5b: the foes in their Morrowind bodies
@@ -531,7 +532,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   // EG-ZP (bible/11-Multiplayer/Elite-Gates.md section 29 - EVERY ALLOCATION HAS AN OWNER): the teardowns an owner hands
   // this context for what it stood into it and keeps itself (the mode machine's Elite circle - worldModes.js egCircleDown),
   // each run once as the context is destroyed (`addTeardown`)
-  const _teardowns = [];
+  const _teardowns = [], _navHints = [];   // BUNNYFALL (2026-12-03, cavern shapes): and the hosts' hints to the one enhanced-AI bake (`addNavHints`, ai/navHints.js)
   // STUCK-ARROWS (combat/arrowFlight.js): the stuck shafts' entries in dynamicDraws, by pile, and the 99800 mesh they wear
   const _stuckDraws = new Map();
   let _stuckGpu = null;
@@ -4692,6 +4693,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     }
     // combat-14: the no-entity fallback - only a swing that connected
     // with NO foe may bash the environment.
+    if (!hitEnemy && !abilityBlow && lookDir && opts.rockStrike?.(eye, lookDir, playerWeapon.strikingWeapon)) return false;   // BUNNYFALL (2026-12-03, deep caverns): a cavern's rock wall takes a swing that met no foe (systems/mine/mineHost.js smash) - no foe was hit, so no weapon skill is raised and nothing else is bashed
     if (!hitEnemy && !abilityBlow && lookDir) envAttack(actions, collider, eye, lookDir, Math.random);
     return hitEnemy;
   }
@@ -5536,16 +5538,16 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     let whole = full || !!heirOf;
     if (out.length > CELL_FRAME_RECORDS_MAX) { for (const [f] of src.slice(CELL_FRAME_RECORDS_MAX)) { f._sentKey = null; f._heir = null; f._maxSent = undefined; f._lsSent = undefined; } out.length = src.length = CELL_FRAME_RECORDS_MAX; whole = false; }   // the relay's bound: the rest go next frame (AUDIT SETS M1: a maximum with them), and this one lists no whole
     if (!out.length && !whole) return null;
-    const qf = [], lf = [], cp = [], cn = [];
+    const qf = [], lf = [], cp = [], cn = [], cpFoes = [];
     src.forEach(([f, qt], k) => {
       const i = out[k].i;
-      if (!qt && f.companion != null && !f.dead) { cp.push(i); cn.push(f.entity?.name ?? ''); }   // AUDIT CC-E1: my companions - the room stands them as my allies; WK-U3: and their names
+      if (!qt && f.companion != null && !f.dead) { cp.push(i); cn.push(f.entity?.name ?? ''); cpFoes.push(f); }   // AUDIT CC-E1: my companions - the room stands them as my allies; WK-U3: and their names
       if (!qt) { lf.push(i); return; }   // SUMMON-SYNC: a loose stand's number
       const fl = (f._questMarker && !qt.pv ? 1 : 0) | (!f.dead && questTouched(f) ? 2 : 0) | (qt.pv ? 4 : 0);   // DESYNC-ZERO: a private quest's foe (4), never a party marker
       qf.push(fl ? [i, qt.q, qt.s, fl] : [i, qt.q, qt.s]);
     });
     const gs = grants?.()?.frameGrants(src.map(([f]) => f._grant), whole) ?? [];   // GRANT4: the grants these records name
-    const frame = { n: ++_ownFrameSeq, k: _locationKey, full: whole ? 1 : 0, f: out, ...(gs.length ? { gs } : {}), ...(qf.length ? { qf } : {}), ...(lf.length ? { lf } : {}), ...summonedWord(src, out), ...(cp.length ? { cp, cn } : {}) };
+    const frame = { n: ++_ownFrameSeq, k: _locationKey, full: whole ? 1 : 0, f: out, ...(gs.length ? { gs } : {}), ...(qf.length ? { qf } : {}), ...(lf.length ? { lf } : {}), ...summonedWord(src, out), ...(cp.length ? { cp, cn, ...((cm) => (cm.some((m) => m > 0) ? { cm } : {}))(mechCm(cpFoes)) } : {}) };
     if (full || heirOf) fitMaxima(frame, src.map(([f], k) => [out[k], f]));
     return frame;
   }
@@ -5563,6 +5565,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     o.at = performance.now();
     const tags = validQuestTags(data.qf), loose = validLooseSeqs(data.lf), comp = validLooseSeqs(data.cp), summ = validLooseSeqs(data.sm);   // AUDIT CC-E1: `cp` the owner's companions (the loose numbers' own law); RPT1026-PROGRESS: `sm` its summons (foeLootCap.js summonedWord)
     grants?.()?.heard(from, data.gs);   // GRANT4: the grants this frame carries, each checked once
+    const compMechs = peerMechs(data.cp, data.cm);   // BUNNYFALL (2026-12-04): a peer's mech is drawn as one
     const compNames = companionNames(data.cp, data.cn);   // AUDIT WK-U3: and their names
     const seen = new Set(), marks = [], named = new Set();
     for (const raw of data.f.slice(0, CELL_FRAME_RECORDS_MAX)) {
@@ -5597,10 +5600,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // same id, a tab that woke) - theirs again: mine goes, and their record stands it here as their puppet
       const took = f ? null : _ownAdopted.get(key);
       if (took) { _ownAdopted.delete(key); if (r.d !== 1 && !took.dead && !took._gone) letGoOwn(took); }
-      if (f) { applyOwnRecord(f, r, share); if ((lo && comp.has(r.i)) || f.companion != null) companionPuppet(f, lo && comp.has(r.i), compNames.get(r.i)); f._heirElse = ownHeirElse(r); if (ownHeirIsMe(r) && f.companion == null) adoptOwn(from, f, share); continue; }
+      if (f) { applyOwnRecord(f, r, share); if ((lo && comp.has(r.i)) || f.companion != null) companionPuppet(f, lo && comp.has(r.i), compNames.get(r.i), compMechs.get(r.i)); f._heirElse = ownHeirElse(r); if (ownHeirIsMe(r) && f.companion == null) adoptOwn(from, f, share); continue; }
       if (_ownPending.has(key)) { const was = _ownPending.get(key); _ownPending.set(key, { ...r, ls: r.ls ?? was.ls }); continue; }   // AUDIT MW-NPC II K3: a newer word keeps the owner's seed the first one carried
       if (r.d === 1 || r.t == null || !r.f || !canStandFoe(r.t) || ownPuppetsOf(from, lo) >= (lo ? LOOSE_PUPPETS_MAX : QUEST_PUPPETS_MAX) || grants?.()?.downed(from, r)) continue;   // AUDIT GRANT A11: one stood down is not stood again on the same grant
-      _ownPending.set(key, { ...r, _comp: lo && comp.has(r.i), _compName: compNames.get(r.i) ?? null });
+      _ownPending.set(key, { ...r, _comp: lo && comp.has(r.i), _compName: compNames.get(r.i) ?? null, _compMech: compMechs.get(r.i) ?? 0 });
       if (lo) _ownPendLoose.add(key);
       standOwnPuppet(from, r, qt, o.gen, lo, grants?.()?.check(from, null, r) ?? null).catch((e) => { _ownPending.delete(key); _ownPendLoose.delete(key); console.error('[online] another player\'s foe could not stand here:', e); });
     }
@@ -5636,7 +5639,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     _ownPups.set(key, f);
     const share = ownShare();
     applyOwnRecord(f, newest, share);
-    if (newest._comp ?? r._comp) companionPuppet(f, true, newest._compName ?? r._compName);   // AUDIT CC-E1
+    if (newest._comp ?? r._comp) companionPuppet(f, true, newest._compName ?? r._compName, newest._compMech ?? r._compMech);   // AUDIT CC-E1
     if (grantCheck && grants?.()?.enforcing()) void grantCheck.then((why) => { if (grants?.()?.standsDown(why) && _ownPups.get(key) === f) dropOwnPuppet(key, f); });   // GRANT6: while the law enforces, a forged grant or none stands down
     f._heirElse = ownHeirElse(newest);
     if (f.companion == null && (ownHeirIsMe(newest) || !!newest._orphanMine) && !adoptOwn(from, f, share) && heirOrphan) dropOwnPuppet(key, f);   // AUDIT CC-E1: a companion is never anyone's heir's
@@ -5644,7 +5647,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   }
   /** AUDIT CC-E1: another's companion stood here as the owner's word says - an ally of every player in the room (team
    *  PlayerAlly, a shipmate no blow of mine reaches, a `companion` my foes may fight), or back to what it was. */
-  function companionPuppet(f, on, name = null) {
+  function companionPuppet(f, on, name = null, mech = 0) {
+    f.mech = on && mech > 0 ? mech : undefined;   // BUNNYFALL (2026-12-04): a peer's mech companion, drawn as one (party/mechDraw.js)
     if (on) {
       f.companion = `peer:${f._ownFrom}:${f._ownI}`; f.shipmate = true; f.companionName = name ?? null;   // AUDIT WK-U3: his own name
       if (f.entity) { f.entity.team = 'PlayerAlly'; f.entity.mobileTeam = 'PlayerAlly'; }
@@ -7600,7 +7604,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       enhancedNav.requested = true;
       enhancedNav.anchor = [playerFeet[0], playerFeet[1], playerFeet[2]];   // LAIR-WALK: the way in a walk is measured from
       enhancedNav.client = new NavClient();
-      enhancedNav.client.bake({ collider, anchor: [playerFeet[0], playerFeet[1], playerFeet[2]], anchors: enemies.map((e) => floorLanding(collider, [e.x, e.y + 0.2, e.z])), exclude: new Set([...actions.objects.values()].filter((o) => isActionDoorObject(o) && !(o.currentLockValue > 0)).map((o) => o.key)), key: _locationKey })   // 2026-09-27 (the degenerate bake of m1204685): the soup leaves out every door a foe opens - an unlocked action door, openDoorsStep's own test; a special or a locked one stays a wall - and the mesh keeps every place agents live: the player's feet and each layout foe's, floor-landed as buildFoeAt lands one (:1107). One line, so no cite into this file moves
+      enhancedNav.client.bake({ collider, anchor: [playerFeet[0], playerFeet[1], playerFeet[2]], ...navBakeHints(collider, _navHints, { anchors: enemies.map((e) => floorLanding(collider, [e.x, e.y + 0.2, e.z])), exclude: new Set([...actions.objects.values()].filter((o) => isActionDoorObject(o) && !(o.currentLockValue > 0)).map((o) => o.key)) }, (p) => floorLanding(collider, p)), key: _locationKey })   // 2026-09-27 (the degenerate bake of m1204685): the soup leaves out every door a foe opens - an unlocked action door, openDoorsStep's own test; a special or a locked one stays a wall - and the mesh keeps every place agents live: the player's feet and each layout foe's, floor-landed as buildFoeAt lands one (:1107). One line, so no cite into this file moves
         .then((bake) => { if (bake) { enhancedNav.chf = bake.chf; console.log(`[enhanced-ai] navmesh: ${bake.stats.polys} polys, cs ${bake.stats.cs}${bake.cached ? ', cached' : `, ${bake.stats.ms}ms`}`); } })
         .catch((e) => console.warn('[enhanced-ai] navmesh bake failed - classic motor stands:', e?.message ?? e))
         .finally(() => { enhancedNav.settled = true; });   // LAIR-WALK: landed or failed, the lair waits no longer
@@ -10688,6 +10692,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  draws and buckets stood into it (the mode machine's Elite circle - worldModes.js egCircleDown), let go on every
      *  way the context ends: the exit, a load or a teleport out, an abandoned build. */
     addTeardown(fn) { if (typeof fn === 'function') _teardowns.push(fn); },
+    // BUNNYFALL (2026-12-03, cavern shapes): a host's hint to the enhanced-AI bake - buckets to leave out, anchors to keep (ai/navHints.js)
+    addNavHints(fn) { if (typeof fn === 'function') _navHints.push(fn); },
     /** AUDIT SD II (L2 F10): the Shattered Hour's hall and arena posed BEFORE the world pass draws them (the mode machine's
      *  dungeon arm, with no window up, as the Steps are ridden before the motor): the Orrery's hall stood, its word heard,
      *  its hands turned (SD6c); the Brass Remnant stood, my `in`, its bodies placed (SD8c). Posed in drawFoes, after the

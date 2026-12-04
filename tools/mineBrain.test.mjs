@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mineLayout } from '../src/net/mine/mineLayout.js';
+import { mineNextReset } from '../src/net/mine/mineResets.js';
+import { contentOn } from '../src/mods/contentOff.js';
 import {
   createMineState, stepMine, MINE_ALARM, MINE_STRAY, MINE_COST, MINE_PROP, MINE_SEAL_S, MINE_WEEK_S, MINE_WOOD_STRENGTH,
 } from '../src/net/mine/mineBrain.js';
@@ -93,10 +95,12 @@ test('a sealed mine refuses every act, and a tick after the seal resets it as a 
   assert.deepEqual(stepMine(st, { op: 'tick' }, st.sealedUntil - 1).events, []);
   const r = stepMine(st, { op: 'tick' }, st.sealedUntil + 1);
   assert.deepEqual(r.events, ['reset']);
-  assert.equal(r.state.reset, st.reset + 1);
+  // BUNNYFALL (2026-12-03, deep caverns): the next reset is the switch's (a cavern's when deepCaverns is on)
+  const next = mineNextReset(st.reset, contentOn('deepCaverns'));
+  assert.equal(r.state.reset, next);
   assert.equal(r.state.sealedUntil, 0);
   assert.deepEqual(r.state.props, []);
-  assert.equal(r.state.stab.length, mineLayout(MINE, st.reset + 1).sections.length);
+  assert.equal(r.state.stab.length, mineLayout(MINE, next).sections.length);
 });
 
 test('a mine nobody collapses turns over after a week', () => {

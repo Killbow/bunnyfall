@@ -1,8 +1,13 @@
 // @ts-check
+import { ladderPropK, ladderRockK, ladderDeep } from './mineLadder.js';
 import { mineLayout } from './mineLayout.js';
+import { mineNextReset } from './mineResets.js';
+import { contentOn } from '../../mods/contentOff.js';
+import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
+import { mineWidowFor, mineWidowKept, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
-/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }> }} MineState */
+/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState }} MineState */
 
 export const MINE_COST = Object.freeze({ strike: 0.6, weakMult: 1.5 });
 export const MINE_PROP = Object.freeze({ cap: 4, fill: 6, capMax: 160 });
@@ -26,10 +31,44 @@ export function createMineState(layout, nowS) {
     weak: layout.sections.map((s) => s.chambers.map((c) => c.walls.map((w, k) => (w.weak ? k : -1)).filter((k) => k >= 0))),
     walls: layout.sections.map((s) => s.chambers.map((c) => c.walls.length)),
     props: [], alarm: layout.sections.map(() => 0), waves: 0, ticked: nowS, drills: [], hauls: 0, lamps: [], oreWork: {},
+    // BUNNYFALL (2026-12-03, deep caverns): each rock wall's hit points (none in a dome) and the halls anyone has reached
+    rocks: (layout.rocks ?? []).map((r) => r.hp), reached: [],
+    // BUNNYFALL (2026-12-03, cavern boss): Vaskarra asleep in a cavern's den (src/net/mine/mineWidowOps.js)
+    ...(() => { const boss = mineWidowFor(layout); return boss ? { boss } : {}; })(),
   };
 }
 
-const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork } });
+/**
+ * BUNNYFALL (2026-12-03, cavern boss): while Vaskarra is awake the den is hers: no stray and no alarm wave is called
+ * into it (her spiderlings take their place).
+ * @param {MineState} st @param {string[]} events
+ */
+function denCalm(st, events) {
+  if (!mineWidowAwake(st)) return events;
+  const d = mineDenAt(st);
+  return d ? events.filter((e) => !e.startsWith(`stray:${d[0]}:${d[1]}:`) && !e.startsWith(`wave:${d[0]}:${d[1]}:`)) : events;
+}
+
+const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork }, rocks: [...(st.rocks ?? [])], reached: [...(st.reached ?? [])] });
+
+// BUNNYFALL (2026-12-03, deep caverns): a cavern's rocks (with the chamber each one's tunnel opens into, for the
+// alarm's wave and the weak-wall wear) and its hall count.
+const _rocks = new Map();
+function cavernOf(/** @type {MineState} */ st) {
+  const key = `${st.mine}:${st.reset}`;
+  let r = _rocks.get(key);
+  if (!r) {
+    const L = mineLayout(st.mine, st.reset), at = new Map();
+    L.sections.forEach((s, si) => s.chambers.forEach((c, ci) => at.set(c.id, [si, ci])));
+    const rocks = (L.rocks ?? []).map((/** @type {any} */ q) => {
+      const t = L.tunnels[q.tunnel], ends = [at.get(t?.to), at.get(t?.from)].filter((e) => e && e[0] === q.s);
+      return { s: q.s, c: ends[0]?.[1] ?? 0 };
+    });
+    r = { rocks, halls: (L.halls ?? []).length };
+    _rocks.clear(); _rocks.set(key, r);
+  }
+  return r;
+}
 
 const _holes = new Map();
 function holesOf(/** @type {MineState} */ st) {
@@ -62,13 +101,13 @@ function warningsOf(/** @type {number} */ level, /** @type {number} */ to) {
   return { events, at };
 }
 
-const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => createMineState(mineLayout(st.mine, st.reset + 1), nowS);
+const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => createMineState(mineLayout(st.mine, mineNextReset(st.reset, contentOn('deepCaverns'))), nowS);
 
 /**
  * @param {MineState} state
  * @param {any} op
  * @param {number} nowS
- * @returns {{ state: MineState, events: string[], error?: string, haul?: { s: number, c: number, k: number, ore: string, n: number, by: string, seq: number } }}
+ * @returns {{ state: MineState, events: string[], error?: string, haul?: { s: number, c: number, k: number, ore: string, n: number, by: string, seq: number }, paid?: string[] }}
  */
 export function stepMine(state, op, nowS) {
   const none = (/** @type {string} */ error) => ({ state, events: [], error });
@@ -77,6 +116,7 @@ export function stepMine(state, op, nowS) {
     if (state.sealedUntil > 0) return { state, events: [] };
     const st = copy(state), mins = Math.max(0, nowS - (state.ticked ?? nowS)) / 60, events = [];
     st.ticked = nowS;
+    { const boss = mineWidowKept(st, mineLayout(st.mine, st.reset)); if (boss) st.boss = boss; else delete st.boss; }
     st.alarm = /** @type {number[]} */ (st.alarm).map((a) => Math.max(0, a - MINE_ALARM.forgetPerMin * mins));
     const from = state.ticked ?? nowS, worn = new Set();
     const oreWork = /** @type {Record<string, number>} */ (st.oreWork);
@@ -107,8 +147,10 @@ export function stepMine(state, op, nowS) {
       const [s, c] = slots[Math.min(slots.length - 1, Math.floor(Math.max(0, Number(op.pick) || 0) * slots.length))];
       if (!/** @type {any[]} */ (st.lamps).some((l) => l.s === s && l.c === c)) events.push(`stray:${s}:${c}:${Number(op.roll) < MINE_STRAY.chance * MINE_STRAY.pair ? 2 : 1}`);
     }
-    return { state: st, events };
+    return { state: st, events: denCalm(st, events) };
   }
+  if (op?.op === 'den' || op?.op === 'widow' || op?.op === 'bp') return widowOp(state, op, none);
+  if (op?.op === 'smash' || op?.op === 'reach') return state.sealedUntil > 0 ? none('sealed') : op.op === 'smash' ? smashOp(state, op, nowS, none) : reachOp(state, op, none);
   if (!['strike', 'prop', 'drill', 'take', 'lamp'].includes(op?.op)) return none('bad');
   if (state.sealedUntil > 0) return none('sealed');
   const { s, c } = op;
@@ -131,7 +173,8 @@ export function stepMine(state, op, nowS) {
     if (!Number.isSafeInteger(op.w) || op.w < 0 || op.w >= walls) return none('bad');
     if (propped(st, s, c, op.w)) return none('taken');
     if (st.props.length >= MINE_PROPS_MAX) return none('full');
-    const k = strength * (st.weak[s][c].includes(op.w) ? 2 : 1);
+    // BUNNYFALL (2026-12-04, kit ladder): Iron braces (the setter's rung, `mk`) make a plank shore 1.5x
+    const k = strength * (st.weak[s][c].includes(op.w) ? 2 : 1) * ladderPropK(op.mk);
     st.cap[s] = Math.min(MINE_PROP.capMax, st.cap[s] + MINE_PROP.cap * k);
     st.stab[s] = Math.min(st.cap[s], st.stab[s] + MINE_PROP.fill * k);
     st.props.push({ s, c, w: op.w, wood: op.wood, by: String(op.by ?? '').slice(0, 64) });
@@ -141,7 +184,7 @@ export function stepMine(state, op, nowS) {
   const events = [...w.events];
   if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
   else events.push(...waveEvents);
-  return { state: st, events };
+  return { state: st, events: denCalm(st, events) };
 }
 
 /**
@@ -165,7 +208,7 @@ function drillOp(state, op, nowS, none) {
     if (/** @type {any[]} */ (st.drills).some((d) => d.by === by)) return none('one-each');
     if (/** @type {any[]} */ (st.drills).length >= MINE_DRILL.most) return none('full');
     const crew = Array.isArray(op.crew) ? [...new Set(op.crew.filter((/** @type {any} */ x) => typeof x === 'string' && x && x.length <= 64 && x !== by))].slice(0, MINE_DRILL.crewMax) : [];
-    /** @type {any[]} */ (st.drills).push({ s, c, k: op.k, by, crew, from: nowS, until: nowS + remaining * MINE_DRILL.perOreS, took: 0, rich: Math.max(1, Math.min(3, hole.rich | 0)) });
+    /** @type {any[]} */ (st.drills).push({ s, c, k: op.k, by, crew, from: nowS, until: nowS + remaining * MINE_DRILL.perOreS, took: 0, rich: Math.max(1, Math.min(3, hole.rich | 0)), ...(ladderDeep(op.mk) ? { dh: 1 } : {}) });
     return { state: st, events: [`drill:${s}:${c}:${op.k}`] };
   }
   if (!here) return none('no-drill');
@@ -176,4 +219,47 @@ function drillOp(state, op, nowS, none) {
   st.hauls = (st.hauls ?? 0) + 1;
   if (!drillRunning(here, nowS)) st.drills = /** @type {any[]} */ (st.drills).filter((d) => d !== here);
   return { state: st, events: [], haul: { s, c, k: op.k, ore: hole.ore, n, by, seq: st.hauls } };
+}
+
+/**
+ * BUNNYFALL (2026-12-03, deep caverns): a melee hit on rock wall `op.r` with a weapon of material `op.m`.
+ * @param {MineState} state
+ * @param {any} op
+ * @param {number} nowS
+ * @param {(e: string) => any} none
+ */
+function smashOp(state, op, nowS, none) {
+  const rocks = state.rocks ?? [], r = op.r;
+  if (!Number.isSafeInteger(r) || r < 0 || r >= rocks.length) return none('no-rock');
+  if (rocks[r] <= 0) return none('broken');
+  const where = cavernOf(state).rocks[r];
+  if (!where || where.s >= state.stab.length) return none('no-rock');
+  const { s, c } = where;
+  const st = copy(state), waves = /** @type {string[]} */ ([]);
+  // BUNNYFALL (2026-12-04, kit ladder): Rockbreaker (the swinger's rung, `mk`) does 1.5x
+  /** @type {number[]} */ (st.rocks)[r] = Math.max(0, rocks[r] - Math.round(rockDamage(op.m) * ladderRockK(op.mk)));
+  st.stab[s] = Math.max(0, st.stab[s] - ROCK_STAB_COST * rockWear(st, s, c));
+  noise(st, s, c, ROCK_NOISE, waves);
+  const w = warningsOf(st.warned[s], st.stab[s]);
+  st.warned[s] = w.at;
+  const events = [...w.events];
+  if (/** @type {number[]} */ (st.rocks)[r] === 0) events.push(`rock:${r}`);
+  if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
+  else events.push(...waves);
+  return { state: st, events: denCalm(st, events) };
+}
+
+/**
+ * BUNNYFALL (2026-12-03, deep caverns): somebody reached hall `op.h` - its rope from the mouth is down for the reset.
+ * @param {MineState} state
+ * @param {any} op
+ * @param {(e: string) => any} none
+ */
+function reachOp(state, op, none) {
+  const h = op.h;
+  if (!Number.isSafeInteger(h) || h < 0 || h >= cavernOf(state).halls) return none('no-hall');
+  if ((state.reached ?? []).includes(h)) return { state, events: [] };
+  const st = copy(state);
+  st.reached = [.../** @type {number[]} */ (st.reached), h].sort((a, b) => a - b);
+  return { state: st, events: [`hall:${h}`] };
 }

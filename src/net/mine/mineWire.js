@@ -1,5 +1,6 @@
 // @ts-check
-// Frames are `{ t: 'mn', k }` in a mine's dungeon room. Client to relay: hi, strike, take, drill, lamp, prop.
+// Frames are `{ t: 'mn', k }` in a mine's dungeon room. Client to relay: hi, strike, take, drill, lamp, prop, smash,
+// reach.
 // Relay to clients: st, rc, no. This file imports no law, so tools/mineWire.test.mjs checks its salt and bounds.
 
 export const MINE_WIRE_SALT = 7;
@@ -11,7 +12,30 @@ export const MINE_HZ = 6;
 export const MINE_DRILL_RELAY_MIN = 279;
 export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_DRILL_RELAY_MIN; };
 
+// BUNNYFALL (2026-12-03, deep caverns): rock walls (`smash`) and reached halls (`reach`), and the state's `rocks` and
+// `reached`, from world286. BUNNYFALL (2026-12-03, cavern shapes): from world287, whose relay builds the hall kit's plan;
+// from world288, whose plan is engine-independent with walkable ramps (review I1/I2) and which checks MINE_CAVERN_PLAN.
+// BUNNYFALL (2026-12-03, cavern boss): from world289, whose relay builds plan 2 (the den as Vaskarra's arena).
+export const MINE_CAVERN_RELAY_MIN = 289;
+export const relaySupportsCaverns = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_CAVERN_RELAY_MIN; };
+export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials: 10, hp: 1000 });
+// BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words (`den`, `bp`) and her fight in the state (`boss`), from world289,
+// whose relay runs her (server/src/world/mineWidow.js).
+export const MINE_WIDOW_RELAY_MIN = 289;
+// BUNNYFALL (2026-12-04, kit ladder): from world290 the relay judges a socket's rung (`mk`) on props, walls and drills.
+// The page sends nothing new, so it gates nothing on it.
+export const MINE_LADDER_RELAY_MIN = 290;
+export const relaySupportsWidow = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_WIDOW_RELAY_MIN; };
+const WIDOW_PHASES = Object.freeze(['sleep', 'wake', 'roam', 'windup', 'charge', 'stuck', 'free', 'spit', 'dead']);
+const WIDOW_NAMES_MAX = 32;
+// BUNNYFALL (2026-12-03, cavern shapes; review I5): the cavern plan this page builds (src/net/mine/cavernLayout.js), said in
+// its hello (`cv`). A page left open from before builds another plan, whose numbers name other holes, walls, rocks and
+// halls, so the relay works a cavern mine's words only from a page whose plan is its own (server/src/world/mine.js).
+// Bump it with every change to the plan's output. 2 (cavern boss): the den is Vaskarra's arena and the last hall.
+export const MINE_CAVERN_PLAN = 2;
+
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
+const spot = (/** @type {any} */ v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100000;
 const ROOM_RE = /^dungeon:m([1-9]\d{0,9})(?:\.[ms])?$/;
 
 /**
@@ -30,7 +54,12 @@ export function mineRoomOf(key) {
 /** @param {any} m */
 export function validMineIn(m) {
   if (!m || typeof m !== 'object' || m.t !== 'mn') return null;
-  if (m.k === 'hi') return int(m.r, 0, MINE_WIRE_MAX.reset) ? { k: 'hi', r: m.r } : null;
+  if (m.k === 'hi') return int(m.r, 0, MINE_WIRE_MAX.reset) && (m.cv === undefined || int(m.cv, 0, 999)) ? { k: 'hi', r: m.r, cv: m.cv ?? 0 } : null;
+  if (m.k === 'smash') return int(m.r, 0, MINE_WIRE_CAVERN.rocks - 1) && int(m.m, 0, MINE_WIRE_CAVERN.materials - 1) ? { k: 'smash', r: m.r, m: m.m } : null;
+  if (m.k === 'reach') return int(m.h, 0, MINE_WIRE_CAVERN.halls - 1) ? { k: 'reach', h: m.h } : null;
+  if (m.k === 'den') return spot(m.x) && spot(m.z) ? { k: 'den', x: m.x, z: m.z } : null;
+  // an act at tier 5 scores 7 or 8 (WIDOW.hitMax)
+  if (m.k === 'bp') return int(m.p, 0, 4) && int(m.n, 1, 8) ? { k: 'bp', p: m.p, n: m.n } : null;
   if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;
   if (m.k === 'strike') return { k: 'strike', s: m.s, c: m.c };
   if (m.k === 'take') return int(m.h, 0, 9) ? { k: 'take', s: m.s, c: m.c, h: m.h } : null;
@@ -60,14 +89,40 @@ export function validMineOut(m) {
   if (!nums(st.stab, MINE_WIRE_MAX.s, level) || !nums(st.cap, MINE_WIRE_MAX.s, level) || st.cap.length !== n) return null;
   if (!Array.isArray(st.props) || st.props.length > MINE_WIRE_MAX.props) return null;
   if (!st.props.every((/** @type {any} */ p) => p && int(p.s, 0, n - 1) && int(p.c, 0, MINE_WIRE_MAX.c - 1) && int(p.w, 0, MINE_WIRE_MAX.w - 1) && MINE_WIRE_WOODS.includes(p.wood))) return null;
-  if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6)
+  if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6) && (d.dh === undefined || d.dh === 1)
     && (d.crew === undefined || (Array.isArray(d.crew) && d.crew.length <= 7 && d.crew.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64)))))) return null;
   if (st.lamps !== undefined && !(Array.isArray(st.lamps) && st.lamps.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.lamps.every((/** @type {any} */ l) => l && int(l.s, 0, n - 1) && int(l.c, 0, MINE_WIRE_MAX.c - 1)))) return null;
+  if (st.rocks !== undefined && !(Array.isArray(st.rocks) && st.rocks.length <= MINE_WIRE_CAVERN.rocks && st.rocks.every((/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= MINE_WIRE_CAVERN.hp))) return null;
+  if (st.reached !== undefined && !(Array.isArray(st.reached) && st.reached.length <= MINE_WIRE_CAVERN.halls && st.reached.every((/** @type {any} */ h) => int(h, 0, MINE_WIRE_CAVERN.halls - 1)))) return null;
   if (st.oreWork !== undefined) {
     if (!st.oreWork || typeof st.oreWork !== 'object' || Array.isArray(st.oreWork)) return null;
     const work = Object.entries(st.oreWork);
     if (work.length > MINE_WIRE_MAX.s * MINE_WIRE_MAX.c * 10 || !work.every(([key, value]) => /^[0-7]:[0-5]:[0-9]$/.test(key) && int(value, 1, 15))) return null;
   }
+  if (st.boss !== undefined && !widowOk(st.boss)) return null;
   if (m.ev !== undefined && !(Array.isArray(m.ev) && m.ev.length <= 8 && m.ev.every((/** @type {any} */ e) => typeof e === 'string' && e.length <= 16))) return null;
   return m;
+}
+
+/**
+ * BUNNYFALL (2026-12-03, cavern boss): the mine's state as the relay sends it - Vaskarra's receipts (`boss.rc`, each an
+ * account's own) left out, the relay's clock (`boss.now`) put in, so a page plays her timeline at the relay's time.
+ * @param {any} st @param {number} now
+ */
+export function mineWireState(st, now) {
+  if (!st?.boss) return st;
+  const { rc: _rc, ...boss } = st.boss;
+  return { ...st, boss: { ...boss, now } };
+}
+
+/** BUNNYFALL (2026-12-03, cavern boss): her fight as the relay fans it - never with her receipts (`rc`). */
+function widowOk(/** @type {any} */ b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b) || b.rc !== undefined || !WIDOW_PHASES.includes(b.ph)) return false;
+  if (!['a', 'u', 'x', 'z', 'yaw', 'fx', 'fz', 'tx', 'tz', 'brood', 'np', 'seen', 'now'].every((k) => typeof b[k] === 'number' && Number.isFinite(b[k]))) return false;
+  if (!(Array.isArray(b.hp) && b.hp.length === 5 && b.hp.every((/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= 1000))) return false;
+  const names = (/** @type {any} */ a) => Array.isArray(a) && a.length <= WIDOW_NAMES_MAX && a.every((x) => typeof x === 'string' && x.length >= 1 && x.length <= 64);
+  if (!names(b.hit) || !names(b.paid) || !(b.tg === null || (typeof b.tg === 'string' && b.tg.length <= 64))) return false;
+  if (!b.pm || typeof b.pm !== 'object' || Array.isArray(b.pm)) return false;
+  const pm = Object.entries(b.pm);
+  return pm.length <= WIDOW_NAMES_MAX && pm.every(([k, v]) => k.length <= 64 && int(v, 1, 31));
 }
