@@ -10,11 +10,13 @@ import { createMeshKit } from '../eliteGates/meshKit.js';
 import { MINE_ART_ARCHIVE, MINE_ORE_TINT, tintPicture } from './mineArt.js';
 import { WIDOW } from '../../net/mine/mineWidowLaw.js';
 
-// Clear of the rope's 308 (mineRopeModel.js) and the mine surfaces' 310-312 and 320-322 (mineSurfaces.js).
-export const WIDOW_RECORDS = Object.freeze({ body: 330, legs: 331, parts: Object.freeze([332, 333, 334, 335, 336]) });
+// Clear of the rope's 308 (mineRopeModel.js) and the mine surfaces' 310-312 and 320-322 (mineSurfaces.js); `mark` is
+// her red hourglass and eyes.
+export const WIDOW_RECORDS = Object.freeze({ body: 330, legs: 331, parts: Object.freeze([332, 333, 334, 335, 336]), mark: 337 });
+// thorax and abdomen: centre and half-length front to back; a narrow waist joins them
 export const WIDOW_BODY = Object.freeze({
-  thorax: Object.freeze({ c: Object.freeze([0, 1.25, 0.45]), r: 0.75 }),
-  abdomen: Object.freeze({ c: Object.freeze([0, 1.45, -0.95]), r: 1.05 }),
+  thorax: Object.freeze({ c: Object.freeze([0, 1.25, 0.55]), r: 0.62 }),
+  abdomen: Object.freeze({ c: Object.freeze([0, 1.5, -1.25]), r: 0.95 }),
   // where her paperdoll's waist stands
   waist: Object.freeze([0, 1.85, 0.85]),
 });
@@ -36,20 +38,92 @@ const cross = (/** @type {number[]} */ a, /** @type {number[]} */ b) => [a[1] * 
 const unitOf = (/** @type {number[]} */ a) => { const l = len(a) || 1; return scale(a, 1 / l); };
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/** Her body: the cephalothorax under her waist, the abdomen behind, mandibles at the waist's front. */
+/** A repeatable 0..1 hash of three integers. */
+const hash3 = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => {
+  let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/** The point on an ellipsoid of radii `R` about `c` in unit direction `d`. */
+const onEllipsoid = (/** @type {number[]} */ c, /** @type {number[]} */ R, /** @type {number[]} */ d) => {
+  const t = 1 / Math.hypot(d[0] / R[0], d[1] / R[1], d[2] / R[2]);
+  return add(c, scale(d, t));
+};
+
+/**
+ * An ellipsoid of radii `R` (x, y, z) about `c`, flat-faceted, `rings` bands top to bottom and `segs` around; `bump`
+ * roughens its surface (a rock, a nugget), `rearK` stretches its back half (an egg), `flatK` its underside.
+ */
+function ellipsoid(/** @type {any} */ kit, /** @type {number} */ rec, /** @type {number[]} */ c, /** @type {number[]} */ R,
+  { rings = 8, segs = 14, bump = 0, seed = 0, rearK = 1, flatK = 1, uvK = 1 } = {}) {
+  const P = (/** @type {number} */ i, /** @type {number} */ j) => {
+    const v = (j / rings) * Math.PI, u = ((i % segs) / segs) * TAU, sv = Math.sin(v);
+    const d = [sv * Math.cos(u), Math.cos(v), sv * Math.sin(u)];
+    const n = j === 0 || j === rings ? 1 : 1 + bump * (hash3(i % segs, j, seed) - 0.5) * 2;
+    return add(c, [R[0] * d[0] * n, R[1] * d[1] * n * (d[1] < 0 ? flatK : 1), R[2] * d[2] * n * (d[2] < 0 ? rearK : 1)]);
+  };
+  const uv = (/** @type {number} */ i, /** @type {number} */ j) => [(i / segs) * 4 * uvK, (j / rings) * 2 * uvK];
+  for (let j = 0; j < rings; j++) for (let i = 0; i < segs; i++) {
+    const a = P(i, j), b = P(i + 1, j), e = P(i + 1, j + 1), f = P(i, j + 1);
+    if (j === 0) kit.tri(rec, a, e, f, c, false, uv(i, j), uv(i + 1, j + 1), uv(i, j + 1));
+    else if (j === rings - 1) kit.tri(rec, a, b, f, c, false, uv(i, j), uv(i + 1, j), uv(i, j + 1));
+    else kit.quad(rec, a, b, e, f, c, false, [uv(i, j), uv(i + 1, j), uv(i + 1, j + 1), uv(i, j + 1)]);
+  }
+}
+
+/** A jagged ore nugget `r` across about `c`. */
+const nugget = (/** @type {any} */ kit, /** @type {number} */ rec, /** @type {number[]} */ c, /** @type {number} */ r, /** @type {number} */ seed) =>
+  ellipsoid(kit, rec, c, [r, r * 0.8, r], { rings: 3, segs: 5, bump: 0.38, seed });
+
+/** A flat red hourglass `h` tall on her abdomen's surface, facing `d` (unit, outward). */
+function hourglass(/** @type {any} */ kit, /** @type {number[]} */ at, /** @type {number[]} */ d, /** @type {number} */ h) {
+  const rec = WIDOW_RECORDS.mark, right = unitOf(cross([0, 1, 0], d)), up = unitOf(cross(d, right)), o = add(at, scale(d, 0.03));
+  const p = (/** @type {number} */ x, /** @type {number} */ y) => add(o, add(scale(right, x), scale(up, y)));
+  const w = h * 0.36, n = h * 0.06;
+  kit.quad(rec, p(-w, h / 2), p(w, h / 2), p(n, 0), p(-n, 0), d, true);
+  kit.quad(rec, p(-n, 0), p(n, 0), p(w, -h / 2), p(-w, -h / 2), d, true);
+}
+
+/**
+ * Her body: a low carapace under her waist with a seat her torso grows out of, fangs and four red eyes at its front,
+ * a narrow waist, and an egg of an abdomen behind, spined along its back and marked with a red hourglass.
+ */
 export function widowBodyModel() {
-  const kit = createMeshKit(), rec = WIDOW_RECORDS.body, { thorax, abdomen } = WIDOW_BODY;
-  kit.lathe(rec, [[0, -0.6], [0.55, -0.45], [thorax.r, 0], [0.6, 0.4], [0, 0.6]], 12, { centre: [...thorax.c] });
-  const r = abdomen.r;
-  kit.lathe(rec, [[0, -r], [0.6 * r, -0.82 * r], [0.92 * r, -0.4 * r], [r, 0], [0.92 * r, 0.4 * r], [0.6 * r, 0.82 * r], [0, r]], 14, { centre: [...abdomen.c] });
-  for (const s of [1, -1]) kit.extrude(rec, [[-0.06, -0.06], [0.06, -0.06], [0.04, 0.06], [-0.04, 0.06]], [0.18 * s, 1.0, 1.05], [0.08 * s, 0.72, 1.35]);
+  const kit = createMeshKit(), rec = WIDOW_RECORDS.body, { thorax, abdomen, waist } = WIDOW_BODY;
+  ellipsoid(kit, rec, [...thorax.c], [0.7, 0.42, thorax.r], { rings: 8, segs: 16, flatK: 0.7 });
+  // the seat: where her woman's half rises out of the carapace
+  kit.lathe(rec, [[0, 1.4], [0.32, 1.45], [0.3, 1.62], [0.22, 1.8], [0.17, waist[1] + 0.02], [0, waist[1] + 0.04]], 10, { centre: [waist[0], 0, waist[2]] });
+  // the waist
+  ellipsoid(kit, rec, [0, 1.36, (thorax.c[2] - thorax.r + abdomen.c[2] + abdomen.r) / 2], [0.2, 0.18, 0.24], { rings: 5, segs: 8 });
+  const AR = [0.92, 0.84, abdomen.r];
+  ellipsoid(kit, rec, [...abdomen.c], AR, { rings: 10, segs: 18, rearK: 1.0, bump: 0.025, seed: 7 });
+  // spines along the back of her abdomen, behind the crystals
+  [[0, 0.62, -0.78], [0, 0.32, -0.95], [0.3, 0.5, -0.81], [-0.3, 0.5, -0.81]].forEach((d, k) => {
+    const u = unitOf(d), at = onEllipsoid([...abdomen.c], AR, u);
+    spike(kit, rec, add(at, scale(u, -0.05)), 0.32 - 0.05 * k, 0.07, k);
+  });
+  // her red hourglass, on the rear slope of the abdomen
+  const back = unitOf([0, 0.05, -1]);
+  hourglass(kit, onEllipsoid([...abdomen.c], AR, back), back, 0.55);
+  // fangs: a thick base and a curved tip each side, under the carapace's front
+  const front = thorax.c[2] + thorax.r;
+  for (const s of [1, -1]) {
+    kit.extrude(rec, [[-0.09, -0.09], [0.09, -0.09], [0.08, 0.09], [-0.08, 0.09]], [0.14 * s, 1.12, front - 0.12], [0.13 * s, 0.94, front + 0.06]);
+    kit.extrude(rec, [[-0.06, -0.06], [0.06, -0.06], [0.03, 0.06], [-0.03, 0.06]], [0.13 * s, 0.94, front + 0.06], [0.05 * s, 0.8, front - 0.02]);
+  }
+  // four red eyes on the carapace's brow
+  for (const [x, y, z, r] of [[0.11, 1.5, front - 0.1, 0.075], [-0.11, 1.5, front - 0.1, 0.075], [0.26, 1.47, front - 0.17, 0.06], [-0.26, 1.47, front - 0.17, 0.06]]) {
+    ellipsoid(kit, WIDOW_RECORDS.mark, [x, y, z], [r, r, r], { rings: 3, segs: 6 });
+  }
   return kit.pack(MINE_ART_ARCHIVE);
 }
 
 /** One leg segment, tapered, from y 0 (its root) to y 1 (its tip): drawn twice a leg by widowSegMatrix. */
 export function widowLegModel() {
   const kit = createMeshKit();
-  kit.lathe(WIDOW_RECORDS.legs, [[0, 0], [0.13, 0], [0.12, 0.3], [0.1, 0.7], [0.06, 1], [0, 1]], 6);
+  // a knob at the joint, a long taper to a hooked point
+  kit.lathe(WIDOW_RECORDS.legs, [[0, -0.02], [0.12, -0.01], [0.17, 0.05], [0.13, 0.12], [0.115, 0.4], [0.09, 0.75], [0.05, 0.95], [0, 1]], 8);
   return kit.pack(MINE_ART_ARCHIVE);
 }
 
@@ -63,7 +137,12 @@ function spike(/** @type {any} */ kit, /** @type {number} */ rec, /** @type {num
 /** Part `partId`'s model about the origin: a plate (legs), a crystal cluster (crystals), a gem (the core). */
 export function widowPartModel(/** @type {number} */ partId) {
   const kit = createMeshKit(), rec = WIDOW_RECORDS.parts[partId], kind = PART_KIND[partId];
-  if (kind === 'leg') kit.box(rec, [-0.24, -0.16, -0.1], [0.24, 0.16, 0.1]);
+  // her knees crusted with iron: a big jagged nugget and smaller ones clinging round it
+  if (kind === 'leg') {
+    nugget(kit, rec, [0, 0.02, 0], 0.2, 11 + partId);
+    [[0.17, -0.04, 0.06, 0.12], [-0.15, 0.06, -0.05, 0.13], [0.04, 0.14, -0.13, 0.1], [-0.05, -0.1, 0.15, 0.11], [0.12, 0.1, 0.12, 0.08]]
+      .forEach(([x, y, z, r], k) => nugget(kit, rec, [x, y, z], r, 20 + 7 * partId + k));
+  }
   else if (kind === 'crystal') { spike(kit, rec, [0, -0.1, 0], 0.7, 0.16, partId); spike(kit, rec, [0.14, -0.1, 0.06], 0.45, 0.11, partId + 2); spike(kit, rec, [-0.12, -0.1, -0.05], 0.5, 0.12, partId + 4); }
   else {
     const r = 0.36, top = [0, r, 0], bot = [0, -r, 0], eq = Array.from({ length: 6 }, (_, k) => [r * Math.cos((k / 6) * TAU), 0, r * Math.sin((k / 6) * TAU)]);
@@ -128,22 +207,37 @@ export function widowPartAt(/** @type {number} */ partId, /** @type {string} */ 
   return add([...abdomen.c], [0, -0.75 * abdomen.r, 0.1]);
 }
 
-/** A speckled 16 px picture in `rgb`, banded every `band` rows (0: none). */
-function picture(/** @type {number[]} */ rgb, band = 0, seed = 1) {
-  const side = 16, colors = new Uint8Array(side * side * 4);
+/**
+ * A 32 px tiling picture in `rgb`: smooth mottling `amp` deep over `cell` px, a fine grain `grain` deep, and soft dark
+ * bands every `band` rows (0: none), as chitin or crusted ore.
+ */
+function picture(/** @type {number[]} */ rgb, { band = 0, seed = 1, cell = 8, amp = 12, grain = 2 } = {}) {
+  const side = 32, colors = new Uint8Array(side * side * 4), m = side / cell;
+  const at = (/** @type {number} */ gx, /** @type {number} */ gy) => hash3(((gx % m) + m) % m, ((gy % m) + m) % m, seed) * 2 - 1;
   for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-    const n = ((x * 7 + y * 13 + seed * 5) % 9) * 4 - 16 + (band && y % band === 0 ? -22 : 0), i = (y * side + x) * 4;
-    for (let c = 0; c < 3; c++) colors[i + c] = Math.max(0, Math.min(255, rgb[c] + n));
+    const fx = x / cell, fy = y / cell, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = smooth(0, 1, fx - x0), ty = smooth(0, 1, fy - y0);
+    const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
+    const b = band ? -14 * Math.pow(0.5 + 0.5 * Math.cos((y / band) * TAU), 6) : 0;
+    const n = v * amp + (hash3(x, y, seed + 99) * 2 - 1) * grain + b, i = (y * side + x) * 4;
+    for (let c = 0; c < 3; c++) colors[i + c] = Math.max(0, Math.min(255, Math.round(rgb[c] + n)));
     colors[i + 3] = 255;
   }
   return { width: side, height: side, colors };
 }
+// crusted ore: rougher than chitin, so it reads as rock; `base` sets how bright its ore comes up under the tint
+const crust = (/** @type {number} */ seed, base = 170) => picture([base, base, base], { seed, cell: 4, amp: 34, grain: 10 });
+// her iron knees are dark, rough iron (a pale tint and the ore's glow would read as snow)
+const partCrust = (/** @type {number} */ id) => crust(id + 3, PART_KIND[id] === 'leg' ? 95 : 170);
 
 /** Her pictures by record: chitin for the body and legs, ore-tinted crust for each part. */
 export function widowPictures() {
   /** @type {Record<number, { width: number, height: number, colors: Uint8Array }>} */
-  const out = { [WIDOW_RECORDS.body]: picture([46, 34, 52], 0, 1), [WIDOW_RECORDS.legs]: picture([36, 28, 40], 4, 2) };
-  WIDOW_RECORDS.parts.forEach((rec, id) => { out[rec] = tintPicture(picture([170, 170, 170], 0, id + 3), [...MINE_ORE_TINT[PART_ORE[PART_KIND[id]]]]).picture; });
+  const out = {
+    [WIDOW_RECORDS.body]: picture([44, 32, 52], { seed: 1 }),
+    [WIDOW_RECORDS.legs]: picture([34, 26, 40], { seed: 2, band: 8 }),
+    [WIDOW_RECORDS.mark]: picture([196, 24, 28], { seed: 5, amp: 10 }),
+  };
+  WIDOW_RECORDS.parts.forEach((rec, id) => { out[rec] = tintPicture(partCrust(id), [...MINE_ORE_TINT[PART_ORE[PART_KIND[id]]]]).picture; });
   return out;
 }
 
@@ -151,6 +245,8 @@ export function widowPictures() {
 export function widowPartGlows() {
   /** @type {Record<number, { width: number, height: number, colors: Uint8Array }>} */
   const out = {};
-  WIDOW_RECORDS.parts.forEach((rec, id) => { out[rec] = tintPicture(picture([170, 170, 170], 0, id + 3), [...MINE_ORE_TINT[PART_ORE[PART_KIND[id]]]]).glow; });
+  WIDOW_RECORDS.parts.forEach((rec, id) => { out[rec] = tintPicture(partCrust(id), [...MINE_ORE_TINT[PART_ORE[PART_KIND[id]]]]).glow; });
+  // her eyes and hourglass glow a dim red, so the dark shows where she is
+  out[WIDOW_RECORDS.mark] = picture([120, 10, 12], { seed: 6, amp: 6 });
   return out;
 }

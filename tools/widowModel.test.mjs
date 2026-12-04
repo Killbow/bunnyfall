@@ -17,18 +17,18 @@ const d3 = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(
 const finite = (/** @type {any} */ m) => [...m.positions, ...m.normals].every(Number.isFinite);
 
 test('her records follow the rope\'s, and every model packs on the mine\'s art with finite numbers', () => {
-  assert.deepEqual(WIDOW_RECORDS, { body: 330, legs: 331, parts: [332, 333, 334, 335, 336] });
+  assert.deepEqual(WIDOW_RECORDS, { body: 330, legs: 331, parts: [332, 333, 334, 335, 336], mark: 337 });
   for (const m of [widowBodyModel(), widowLegModel(), ...WIDOW_PARTS.map((p) => widowPartModel(p.id))]) {
     assert.ok(m.positions.length > 0 && m.positions.length % 9 === 0);
     assert.ok(finite(m));
     assert.ok(m.subMeshes.every((s) => s.textureArchive === MINE_ART_ARCHIVE));
   }
-  assert.deepEqual(widowBodyModel().subMeshes.map((s) => s.textureRecord), [WIDOW_RECORDS.body]);
+  assert.deepEqual(widowBodyModel().subMeshes.map((s) => s.textureRecord), [WIDOW_RECORDS.body, WIDOW_RECORDS.mark]);
   assert.deepEqual(widowLegModel().subMeshes.map((s) => s.textureRecord), [WIDOW_RECORDS.legs]);
   WIDOW_PARTS.forEach((p) => assert.deepEqual(widowPartModel(p.id).subMeshes.map((s) => s.textureRecord), [WIDOW_RECORDS.parts[p.id]]));
   // a picture for every record she draws with
   const pics = widowPictures();
-  for (const rec of [WIDOW_RECORDS.body, WIDOW_RECORDS.legs, ...WIDOW_RECORDS.parts]) assert.ok(pics[rec]?.colors?.length === pics[rec].width * pics[rec].height * 4, `${rec}`);
+  for (const rec of [WIDOW_RECORDS.body, WIDOW_RECORDS.legs, WIDOW_RECORDS.mark, ...WIDOW_RECORDS.parts]) assert.ok(pics[rec]?.colors?.length === pics[rec].width * pics[rec].height * 4, `${rec}`);
 });
 
 test('she stands about 4.4 m across on her legs, her body inside that', () => {
@@ -98,4 +98,70 @@ test('her top is a dark-elven woman in robes, cropped at the waist from her pape
   assert.deepEqual([px[0], px[(3 * w) * 4]], [4, 1], 'bottom-up: the waist row first, the head row last');
   assert.ok(out.h > 0.8 && out.h < 1.6 && Math.abs(out.w / out.h - 1) < 1e-9);
   assert.equal(await widowDollTexture({}, renderer, async () => null), null);
+});
+
+// BUNNYFALL (2026-12-04, her shape): a spider's waist, a seat for her torso, ore-crusted knees, a widow's hourglass,
+// and dark robes.
+const tris = (/** @type {any} */ m) => m.positions.length / 9;
+const verts = (/** @type {any} */ m) => Array.from({ length: m.positions.length / 3 }, (_, i) => [m.positions[3 * i], m.positions[3 * i + 1], m.positions[3 * i + 2]]);
+
+test('her body pinches to a narrow waist between the front and the abdomen', () => {
+  const { thorax, abdomen } = WIDOW_BODY, z = (thorax.c[2] - thorax.r + abdomen.c[2] + abdomen.r) / 2;
+  const at = verts(widowBodyModel()).filter((v) => Math.abs(v[2] - z) < 0.08);
+  assert.ok(at.length > 0, `something joins them at z ${z}`);
+  assert.ok(Math.max(...at.map((v) => Math.abs(v[0]))) < 0.4, `waist ${Math.max(...at.map((v) => Math.abs(v[0])))} m wide`);
+  assert.ok(abdomen.c[2] + abdomen.r < thorax.c[2] - thorax.r + 0.35, 'the abdomen sits behind the front');
+});
+
+test('a seat rises under her torso, so her top grows out of the body', () => {
+  const w = WIDOW_BODY.waist;
+  const seat = verts(widowBodyModel()).filter((v) => Math.hypot(v[0] - w[0], v[2] - w[2]) < 0.3);
+  assert.ok(Math.max(...seat.map((v) => v[1])) >= w[1] - 0.08, 'the body reaches her waist');
+});
+
+test('her leg plates are crusts of ore nuggets, not boxes, and stay on her knee', () => {
+  for (const id of [0, 1]) {
+    const m = widowPartModel(id), b = meshKitBounds(m.positions).box;
+    assert.ok(tris(m) >= 40, `plate ${id}: ${tris(m)} triangles`);
+    const normals = new Set(Array.from({ length: m.normals.length / 3 }, (_, i) => [0, 1, 2].map((k) => m.normals[3 * i + k].toFixed(1)).join()));
+    assert.ok(normals.size > 12, `plate ${id}: faceted every way (${normals.size} normals)`);
+    assert.ok(Math.max(...b.map(Math.abs)) <= 0.42, `plate ${id} within its knee: ${b}`);
+  }
+});
+
+test('a red hourglass on her abdomen marks her a widow', () => {
+  assert.ok(Number.isInteger(WIDOW_RECORDS.mark));
+  const m = widowBodyModel(), mark = m.subMeshes.find((s) => s.textureRecord === WIDOW_RECORDS.mark);
+  assert.ok(mark && mark.primitiveCount >= 2, 'the body draws the mark');
+  const pic = widowPictures()[WIDOW_RECORDS.mark];
+  let red = 0;
+  for (let i = 0; i < pic.colors.length; i += 4) if (pic.colors[i] > 150 && pic.colors[i + 1] < 80 && pic.colors[i + 3] > 0) red++;
+  assert.ok(red > pic.width * pic.height * 0.25, 'the mark is red');
+});
+
+test('her pictures are not a repeating checker: neighbouring texels are smooth', () => {
+  const p = widowPictures()[WIDOW_RECORDS.body];
+  let jump = 0, n = 0;
+  for (let y = 0; y < p.height; y++) for (let x = 1; x < p.width; x++) { const i = (y * p.width + x) * 4; jump += Math.abs(p.colors[i] - p.colors[i - 4]); n++; }
+  assert.ok(jump / n < 6, `mean step ${jump / n}`);
+});
+
+test('her robes are dyed dark, not the orange they were', async () => {
+  const { DYE_COLORS } = await import('../src/characters/dyes.js');
+  assert.equal(WIDOW_LOOK.items[0].dye, DYE_COLORS.Grey);
+});
+
+test('her iron knees read as dark iron, not pale lumps', () => {
+  const p = widowPictures()[WIDOW_RECORDS.parts[0]];
+  let sum = 0;
+  for (let i = 0; i < p.colors.length; i += 4) sum += (p.colors[i] + p.colors[i + 1] + p.colors[i + 2]) / 3;
+  assert.ok(sum / (p.width * p.height) < 120, `mean ${sum / (p.width * p.height)}`);
+});
+
+test('her eyes stand proud of her carapace, so they show', () => {
+  const m = widowBodyModel(), { thorax } = WIDOW_BODY, R = [0.7, 0.42, thorax.r];
+  const eyes = m.subMeshes.find((s) => s.textureRecord === WIDOW_RECORDS.mark);
+  const all = verts(m).slice(eyes.startIndex, eyes.startIndex + eyes.primitiveCount * 3).filter((v) => v[2] > thorax.c[2]);
+  const out = all.filter((v) => Math.hypot((v[0] - thorax.c[0]) / R[0], (v[1] - thorax.c[1]) / R[1], (v[2] - thorax.c[2]) / R[2]) > 1.02);
+  assert.ok(out.length > all.length * 0.25, `${out.length} of ${all.length} mark vertices outside the carapace`);
 });

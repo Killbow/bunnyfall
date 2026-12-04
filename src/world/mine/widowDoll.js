@@ -9,7 +9,8 @@ import { PEER_ARCHIVE, peerStubEntity, alphaBounds, cropRgba } from '../../net/r
 /** Her fixed look (a peer look, read by peerStubEntity). */
 export const WIDOW_LOOK = Object.freeze({
   race: 'DarkElf', gender: 'female', faceIndex: 3,
-  items: Object.freeze([Object.freeze({ templateIndex: 201, group: 'WomensClothing', equipSlot: 17, dye: 3 })]),
+  // her robes dark, to sit with her chitin (DYE_COLORS.Grey: Purple and DarkBrown come up pink and orange on this robe)
+  items: Object.freeze([Object.freeze({ templateIndex: 201, group: 'WomensClothing', equipSlot: 17, dye: 1 })]),
 });
 export const WIDOW_DOLL_RECORD = 'widow_doll';
 // her top, waist to crown, in metres (a woman's top half, a little over life)
