@@ -23,7 +23,7 @@ export const SKEW_S = 30;
 
 export const ACCOUNT_KINDS = Object.freeze(['guest', 'linked']);
 
-export const TITLES = Object.freeze(['founder', 'developer', 'dungeonmaster', 'disciple', 'apostle', 'hierophant', 'shadowfang', 'penitent', 'gatebreaker', 'herald', 'warden', 'protector', 'crowned', 'keeper', 'champion', 'grandchampion', 'arenachampion', 'aegis', 'primarch', 'crystalfist', 'hourbreaker', 'hoursfirst', 'iliacchampion', 'chaptermaster', 'chapterofficer', 'formermaster', 'highmaster', 'seasonmaster', 'ilovelamp', 'grandmaster', 'coilbreaker', 'spirewalker', 'beaconlighter', 'kynbane', 'unfallen', 'lonebeacon', 'battlemage', 'wellheadwalker', 'mastergallery', 'mastercairn', 'mastershade', 'masterwellhead', 'spirechampion', 'spirefirst', 'wikimaid', 'doorwarden', 'covenbane', 'weirwalker', 'hourwitness', 'satakalwitness', 'starwarden', 'witchwarden', 'hearthkeeper', 'skyfarer', 'nirnrootsage', 'bloodhound', 'beastbane', 'grandhuntsman', 'huntlegend', 'mastermining', 'masterlogging', 'masterherbalism', 'masterhunting', 'masterfishing', 'mastersmithing', 'masterbuilding', 'masteroutfitting', 'masterprovisioning', 'masterenchanting', 'serpenthunter', 'deepbane', 'cromwarksurvivor', 'heartwarden', 'barmaster', 'legendarybartender', 'furrowhand', 'harvestwarden', 'sheafsovereign', 'prospector', 'delver', 'deepwarden', 'masteroftheseam', 'dreamwalker', 'hoppingfantastic', 'bannerbearer']);
+export const TITLES = Object.freeze(['founder', 'developer', 'dungeonmaster', 'disciple', 'apostle', 'hierophant', 'shadowfang', 'penitent', 'gatebreaker', 'herald', 'warden', 'protector', 'crowned', 'keeper', 'champion', 'grandchampion', 'arenachampion', 'aegis', 'primarch', 'crystalfist', 'hourbreaker', 'hoursfirst', 'iliacchampion', 'chaptermaster', 'chapterofficer', 'formermaster', 'highmaster', 'seasonmaster', 'ilovelamp', 'grandmaster', 'coilbreaker', 'spirewalker', 'beaconlighter', 'kynbane', 'unfallen', 'lonebeacon', 'battlemage', 'wellheadwalker', 'mastergallery', 'mastercairn', 'mastershade', 'masterwellhead', 'spirechampion', 'spirefirst', 'wikimaid', 'doorwarden', 'covenbane', 'weirwalker', 'hourwitness', 'satakalwitness', 'starwarden', 'witchwarden', 'hearthkeeper', 'skyfarer', 'nirnrootsage', 'bloodhound', 'beastbane', 'grandhuntsman', 'huntlegend', 'mastermining', 'masterlogging', 'masterherbalism', 'masterhunting', 'masterfishing', 'mastersmithing', 'masterbuilding', 'masteroutfitting', 'masterprovisioning', 'masterenchanting', 'serpenthunter', 'deepbane', 'cromwarksurvivor', 'heartwarden', 'barmaster', 'legendarybartender', 'furrowhand', 'harvestwarden', 'sheafsovereign', 'peddler', 'shopkeeper', 'tradesmerchant', 'merchantprince', 'coinsovereign', 'prospector', 'delver', 'deepwarden', 'masteroftheseam', 'dreamwalker', 'hoppingfantastic', 'bannerbearer']);
 
 export const SEAT_TITLES = Object.freeze(['warden', 'protector', 'crowned', 'keeper', 'champion']);
 export const seatTitleClaimOk = (ts) => Array.isArray(ts) && ts.length === 2 && Number.isSafeInteger(ts[0]) && ts[0] >= 0 && ts[0] <= 0xffffffff
@@ -31,7 +31,7 @@ export const seatTitleClaimOk = (ts) => Array.isArray(ts) && ts.length === 2 && 
 export const CHAPTER_TITLES = Object.freeze(['chaptermaster', 'chapterofficer', 'formermaster', 'highmaster', 'seasonmaster']);
 export const titleClaimed = (t) => SEAT_TITLES.includes(t) || CHAPTER_TITLES.includes(t);
 
-export const AURAS = Object.freeze(['dagonfire', 'oblivionward', 'radiance', 'shadowcloak', 'seraphwings', 'resonance', 'turninghour', 'firsthour', 'maelstrom', 'beaconlight', 'burningstair', 'firstlight', 'lilacwarren', 'witchfire', 'sagesmoke', 'nyxveil', 'islandhero', 'sentinelbanner', 'hearthfire']);
+export const AURAS = Object.freeze(['dagonfire', 'oblivionward', 'radiance', 'shadowcloak', 'seraphwings', 'resonance', 'turninghour', 'firsthour', 'maelstrom', 'beaconlight', 'burningstair', 'firstlight', 'lilacwarren', 'witchfire', 'sagesmoke', 'nyxveil', 'islandhero', 'sentinelbanner', 'hearthfire', 'gildedledger', 'goldenscales']);
 
 export const GLYPHS = Object.freeze(['sprout', 'dev', 'mod', 'dm', 'disciple', 'apostle', 'hierophant', 'shadowfang', 'penitent', 'herald', 'tower', 'crownDF', 'crownWR', 'crownSN', 'laurel', 'aegis', 'primarch', 'crystalfist', 'wikimaid', 'nirnrootsage']);
 
@@ -70,7 +70,7 @@ export function nameIsIssuable(name) {
 }
 
 // Equal to ARENA_ELO_MIN, ARENA_ELO_MAX, ARENA_CL_MIN, and ARENA_CL_MAX in arenaLaw.js, which is not imported here.
-/** @typedef {{s: string, n: string, k: 'guest'|'linked', i: number, e: number, t?: string, g?: string[], mu?: number, fz?: number, lv?: number, gi?: string, gt?: string, gm?: string, rc?: 0|1, ci?: string, au?: string, ar?: number, cl?: number, wa?: [number, 0|1], hn?: string, hc?: string, hb?: 1, hg?: number, hd?: 1, sy?: number, fo?: string}} Claims */
+/** @typedef {{s: string, n: string, k: 'guest'|'linked', i: number, e: number, t?: string, g?: string[], mu?: number, fz?: number, lv?: number, gi?: string, gt?: string, gm?: string, rc?: 0|1, ci?: string, au?: string, ar?: number, cl?: number, wa?: [number, 0|1], mk?: number, hn?: string, hc?: string, hb?: 1, hg?: number, hd?: 1, sy?: number, fo?: string}} Claims */
 export const ARENA_RATING_MIN = 100;
 export const ARENA_RATING_MAX = 4000;
 export const CHARACTER_LEVEL_MIN = 1;
@@ -118,6 +118,8 @@ export function claimsValid(c, { maxTtlS = MAX_TTL_S } = {}) {
   if (c.ar !== undefined && !(Number.isSafeInteger(c.ar) && c.ar >= ARENA_RATING_MIN && c.ar <= ARENA_RATING_MAX)) return false;
   if (c.cl !== undefined && !characterLevelIssuable(c.cl)) return false;
   if (c.wa !== undefined && !(c.rc === 1 && armsIssuable(c.wa))) return false;
+  // BUNNYFALL (2026-12-04, kit ladder): the Mining Society's rung a realm character holds, 1..4 (absent: none)
+  if (c.mk !== undefined && !(c.rc === 1 && Number.isSafeInteger(c.mk) && c.mk >= 1 && c.mk <= 4)) return false;
   if (!houseClaimOk(c)) return false;
   if (c.hd !== undefined && c.hd !== 1) return false;
   if (c.vn !== undefined && c.vn !== 1) return false;
@@ -135,7 +137,7 @@ export const TOKEN_BODY_MAX = 864;
 export const tokenBodyOf = (/** @type {string} */ token) => String(token ?? '').split('.')[1] ?? '';
 
 /**
- * @param {{s:string, n:string, k:'guest'|'linked', t?:string, ts?:number[], g?:string[], mu?:number, fz?:number, lv?:number, gi?:string, gt?:string, gm?:string, rc?:0|1, ci?:string, au?:string, pi?:string, rb?:number[], gx?:string[], ar?:number, cl?:number, wa?:[number, 0|1], hn?:string, hc?:string, hb?:1, hg?:number, hd?:1, vn?:1, sy?:number, fo?:string}} who
+ * @param {{s:string, n:string, k:'guest'|'linked', t?:string, ts?:number[], g?:string[], mu?:number, fz?:number, lv?:number, gi?:string, gt?:string, gm?:string, rc?:0|1, ci?:string, au?:string, pi?:string, rb?:number[], gx?:string[], ar?:number, cl?:number, wa?:[number, 0|1], mk?:number, hn?:string, hc?:string, hb?:1, hg?:number, hd?:1, vn?:1, sy?:number, fo?:string}} who
  * @param {CryptoKey} privateKey
  * @param {{subtle: SubtleCrypto, nowS: number, ttlS?: number}} env
  * @returns {Promise<string>}
@@ -160,6 +162,7 @@ export async function mintToken(who, privateKey, { subtle, nowS, ttlS = MAX_TTL_
   if (who?.ar !== undefined) claims.ar = who.ar;
   if (who?.cl !== undefined) claims.cl = who.cl;
   if (who?.wa !== undefined) claims.wa = who.wa;
+  if (who?.mk !== undefined) claims.mk = who.mk;   // BUNNYFALL (2026-12-04, kit ladder)
   if (who?.hn !== undefined) { claims.hn = who.hn; for (const k of /** @type {const} */ (['hc', 'hb', 'hg'])) if (who[k] !== undefined) claims[k] = who[k]; }
   if (who?.hd !== undefined) claims.hd = who.hd;
   if (who?.vn !== undefined) claims.vn = who.vn;

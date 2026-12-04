@@ -231,6 +231,8 @@ export async function seatsRoutes({ request, env, subtle, nowS, origin, path, ct
     if (!act) return no('not-found', 404, origin);
     const r = await act();
     if (r.error === 'seq') return json({ error: 'seq', seq: r.seq }, 409, origin);
+    // A full trader shelf says the account's own limit, which the shop's shelf upgrades raise.
+    if (r.error === 'vendor-full') return json({ error: r.error, ...(Number.isSafeInteger(r.max) ? { max: r.max } : {}) }, MARKET_STATUS[r.error] ?? 400, origin);
     return 'error' in r ? no(r.error, MARKET_STATUS[r.error] ?? 400, origin) : json(r, 200, origin);
   }
   return NEXT;

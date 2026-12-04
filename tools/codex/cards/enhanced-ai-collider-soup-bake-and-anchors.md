@@ -11,6 +11,7 @@ files:
   - "src/ai/navClient.js"
   - "src/ai/navWorker.js"
   - "src/scenes/dungeonContext.js"
+  - "src/ai/navHints.js"
 routes: []
 tables: []
 replacesBible:
@@ -28,9 +29,11 @@ invariants:
   - "landAnchors snaps anchors to a walkable span within ANCHOR_Y_TOLERANCE = 0.6 m in their own column or one of the 8 neighbors. regionAnchor passes a full 3D anchor to buildRegions."
   - "`navCacheKey` names `NAV_BAKE_VERSION = 4` (`src/ai/navClient.js`), not the bake code. Bump it by hand whenever the bake's output for the same input changes, or an old cached bake is served."
 traps:
+  - "`buildPolyMesh` merges only polygons that share an edge (an edge index each round picks the same best pair, first in index order on a tie, as a scan over all pairs), and `clipRangeY` clips in two fixed buffers: a change there must keep the walking map identical, or bump NAV_BAKE_VERSION."
   - "The worker spelling must stay the literal new Worker(new URL('./navWorker.js', import.meta.url), { type: 'module' }) (src/ai/navClient.js:99). Any other spelling stops Vite from bundling it."
   - "If the worker dies, soups at or above DEGENERATE_MIN_TRIS = 1000 abort. They are never re-baked on the main thread."
   - "Player foot coordinates that miss walkable spans (while swimming or levitating) remain in the anchor union (`src/ai/navBake.js`) so the occupied room is never culled."
+  - "A host adds bake hints with `ctx.addNavHints(fn)`; `navBakeHints` (`src/ai/navHints.js`) turns each `{ skip(key), anchors }` into excluded collider buckets and landed anchors, and a hint that throws or returns null is skipped."
   - "The dungeon soup leaves out unlocked action doors (src/scenes/dungeonContext.js:7574). Locked and special doors stay walls."
 dfu: []
 tags:

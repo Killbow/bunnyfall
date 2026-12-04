@@ -6,6 +6,8 @@ import { balanceOf, marksOpenFor } from './marks.js';
 import { charOk } from './profShared.js';
 import { realmAtOf, prepareRealmRecord, dropIfUnnamed, dropObjects, recordMovedOf, realmSaveTextOf } from './realm.js';
 import { goldOf } from './judge.js';
+import { mineMechOf, mineMechOres, mineMechParts } from './mineMech.js';
+import { mineLadderOf, mineLadderOres } from './mineLadder.js';
 /** The save's slot the Bunny guilds keep their books in (src/guilds/bunnyMembership.js BUNNY_GUILDS_VENDOR - not imported: it reads the page's save). */
 const BUNNY_GUILDS_VENDOR = 'BunnyGuilds';
 
@@ -33,7 +35,17 @@ export async function societyState({ db, nowS, env }, player, { character } = {}
     contract: open ? { ore: open.ore, n: Number(open.n), seals: Number(open.seals), held: await ownOf(db, player.id, character, open.ore) } : null,
     offers: open ? [] : societyOffers(character, dayOf(nowS)),
     kit: await kitOf(db, player.id, character),
+    // BUNNYFALL (2026-12-04, kit ladder): the Society's upgrades held (mineLadder.js)
+    ladder: await mineLadderOf(db, player.id, character),
+    ladderOre: await mineLadderOres(db, player.id, character),
+    // BUNNYFALL (2026-12-04, mech companion): the mech's step, its parts and the next step's ores (mineMech.js)
+    ...(await mechState(db, player.id, character)),
   };
+}
+
+async function mechState(/** @type {any} */ db, /** @type {string} */ player, /** @type {string} */ character) {
+  const mech = await mineMechOf(db, player, character);
+  return { mech, mechParts: await mineMechParts(db, player, character), mechOre: await mineMechOres(db, player, character, mech) };
 }
 
 /** An offered contract taken: one of the day's offers, while the character has none open. */

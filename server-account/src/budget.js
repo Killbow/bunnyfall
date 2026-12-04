@@ -78,7 +78,7 @@ export function spoilsGrantStatement(db, playerId, pieces = 0, guard = null, ...
   ).bind(playerId, SPOILS_GRANT_BASE, SPOILS_GRANT_PER_LEVEL, SPOILS_GRANT_PIECE * Math.max(0, Math.min(3, Math.trunc(Number(pieces) || 0))), ...binds);
 }
 
-export const FAUCET_KINDS = Object.freeze(['patron', 'repair']);
+export const FAUCET_KINDS = Object.freeze(['patron', 'repair', 'counter']);
 /** @param {any} db @param {string} kind @param {number} hour @param {number} gold */
 export const faucetStatement = (db, kind, hour, gold) => db.prepare(
   'INSERT INTO realm_faucets (hour, kind, gold, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (hour, kind) DO UPDATE SET gold = realm_faucets.gold + excluded.gold, n = realm_faucets.n + 1',

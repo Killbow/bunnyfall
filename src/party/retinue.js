@@ -13,6 +13,8 @@ import { clanName, courtSeats } from '../systems/vampire/clanLaw.js';
 import { createHuntersHost } from '../scenes/vampire/huntersHost.js';
 import { createNecroHost } from '../systems/necromancy/necroHost.js';
 import { createThrallHost } from '../scenes/vampire/thrallHost.js';
+import { createMechHost } from './mechCompanion.js';
+import { setMechFoes } from './mechDraw.js';
 import { hubOfRegion } from '../world/regionHubs.js';
 import { installBeastOverlay } from '../ui/vampire/beastOverlay.js';
 import { installDisciplineKey } from '../ui/vampire/disciplineWheel.js';
@@ -168,6 +170,13 @@ export function createRetinue(shared) {
     say: (l) => townTalk.say(l),
     playerEntity,
   });
+  // BUNNYFALL (2026-12-04, mech companion): the mech its maker took from the Society's desk
+  const mech = createMechHost({
+    place: () => companionPlace({ crew: false }),
+    leader: () => (shared.playerSpawned ? { feet: [player.pos[0], player.pos[1], player.pos[2]], yaw: cam.yaw, grounded: !!player.grounded && !player.levitating && !player.swimming } : null),
+    now: () => Math.floor(playerTicker.ownMinutes), say: (l) => townTalk.say(l), playerEntity, read: () => shared.mechRead?.() ?? Promise.resolve(null),
+  });
+  setMechFoes(() => { const m = shared._mode(); const pool = m === 'exterior' ? shared.exteriorFoes : m === 'interior' ? shared.modes?.interiorPool?.() : shared._dungeonPool(); return pool?.foes ?? []; });
   const vampireHunters = createHuntersHost({ playerEntity, mode: () => shared._mode(), region: () => shared._questRegionIndex(), now: () => playerTicker.ownMinutes, stand: (mt) => shared._standLooseFoe(mt), say: (l) => townTalk.say(l) });
   /** @type {Map<number, { clan: number, name: string, regionIndex: number }>|null} */
   let _courtSeats = null;
@@ -199,7 +208,7 @@ export function createRetinue(shared) {
     _revenantArrivals.delete(r.id);
     _revenantDepartures.push({ kind, r, items: extra?.items ?? 0 });
   });
-  const clearSworn = () => { necro.clear(); thralls.clear(); revenantAshore.clear(); _revenantArrivals.clear(); _revenantDepartures.length = 0; _revenantBetrayals.length = 0; forgetSwornMember(); };
+  const clearSworn = () => { necro.clear(); thralls.clear(); mech.clear(); revenantAshore.clear(); _revenantArrivals.clear(); _revenantDepartures.length = 0; _revenantBetrayals.length = 0; forgetSwornMember(); };
   setRetinueBodies((id) => revenantAshore.bodies().find((b) => b.revenantCompanion === id && !b.dead && !b._knockedOut)?.entity ?? null);
   registerCompanionRoster('crew', () => (navalOn() ? (shared.naval?.companions?.party ?? []).map((c) => ({ name: c.name, role: c.role })) : []));
   const BARK = Object.freeze({ party: 20000, each: 60000, battle: 0.35, kill: 0.55 });
@@ -282,6 +291,7 @@ export function createRetinue(shared) {
     while (_revenantBetrayals.length) turnSworn(_revenantBetrayals.shift());
     necro.tick();
     thralls.tick();
+    mech.tick();
     vampireHunters.tick();
     try { revenantAshore.frame(); } catch (e) { console.warn('[companions] the sworn', e?.message ?? e); }
     while (_revenantDepartures.length) {
@@ -325,6 +335,6 @@ export function createRetinue(shared) {
   }
   return {
     clearSworn, courtSeatsHere, crewAshore, crewAshoreTick, crewCount, makePartyPanel, navalCompanions, navalCrewCard,
-    necro, openCompanionPack, openRevenantFate, revenantAshore, revenantAshoreTick, thralls,
+    necro, openCompanionPack, openRevenantFate, mech, revenantAshore, revenantAshoreTick, thralls,
   };
 }

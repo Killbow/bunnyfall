@@ -19,7 +19,7 @@ export function mineReceiptValid(/** @type {any} */ c) {
   for (const k of FOREIGN) if (c[k] !== undefined) return false;
   if (!int(c.m, 1, 999999) || !int(c.z, 0, 99999) || !int(c.s, 0, 7) || !int(c.c, 0, 5) || !int(c.k, 0, 9)) return false;
   if (typeof c.o !== 'string' || !MINE_HAUL_ORES.includes(c.o)) return false;
-  if (!int(c.n, 1, MINE_DRILL.hopperMax)) return false;
+  if (!int(c.n, 1, MINE_DRILL.hopperDeep)) return false;   // a Deep hopper's drill holds 100 (kit ladder)
   if (typeof c.u !== 'string' || !ID_RE.test(c.u)) return false;
   if (!int(c.q, 1, 1e9)) return false;
   if (!Number.isSafeInteger(c.i) || !Number.isSafeInteger(c.e) || c.e <= c.i || c.e - c.i > MINE_RECEIPT_TTL_S) return false;

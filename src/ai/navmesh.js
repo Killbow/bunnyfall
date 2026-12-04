@@ -579,8 +579,18 @@ export function buildPolyMesh(chf, opts = {}) {
     curReg = c.reg;
     const loop = holesByReg.has(c.reg) ? mergeHoles(c.verts, holesByReg.get(c.reg)) : c.verts;
     let rp = triangulate(loop).flatMap(sliceTri);
+    // BUNNYFALL (2026-12-03, cavern shapes): only polygons sharing an edge can merge, so each round reads the pairs an
+    // edge index finds rather than every pair (a big cavern region took 10+ s); the best pair and its tie-break (the
+    // first pair in index order) are the ones the scan over every pair chose.
     for (;;) { let bi = -1, bj = -1, bv = -1;
-      for (let i = 0; i < rp.length; i++) for (let j = i + 1; j < rp.length; j++) { const v = mergeValue(rp[i], rp[j]); if (v > bv) { bv = v; bi = i; bj = j; } }
+      /** @type {Map<number, number[]>} */
+      const byEdge = new Map();
+      for (let i = 0; i < rp.length; i++) { const p = rp[i];
+        for (let e = 0; e < p.length; e++) { const k = p[e] * 16777216 + p[(e + 1) % p.length], l = byEdge.get(k); if (l) l.push(i); else byEdge.set(k, [i]); } }
+      for (let i = 0; i < rp.length; i++) { const p = rp[i];
+        for (let e = 0; e < p.length; e++) { const l = byEdge.get(p[(e + 1) % p.length] * 16777216 + p[e]); if (!l) continue;
+          for (const j of l) { if (j <= i) continue; const v = mergeValue(rp[i], rp[j]);
+            if (v > bv || (v === bv && v >= 0 && (i < bi || (i === bi && j < bj)))) { bv = v; bi = i; bj = j; } } } }
       if (bv < 0) break;
       const m = mergePolys(rp[bi], rp[bj]); rp.splice(bj, 1); rp.splice(bi, 1); rp.push(m);
     }

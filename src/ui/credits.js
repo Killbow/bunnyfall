@@ -75,6 +75,12 @@ export const CREDITS = Object.freeze({
       get terms() { return t('credits.engineTheme.terms', 'Pixabay Content License, confirmed by the owner. Included as public/sfx/engine-fall/theme.mp3.'); },
     }),
     Object.freeze({
+      title: 'Battle Rage',
+      author: 'DesiFreeMusic (Pixabay)',
+      get what() { return t('credits.cavernBossTheme.what', 'Vaskarra, the Ore-Widow’s fight music at the bottom of the deep caverns.'); },
+      get terms() { return t('credits.cavernBossTheme.terms', 'Pixabay Content License (track 411016), supplied by the owner. Included as public/sfx/caverns/boss-theme.mp3.'); },
+    }),
+    Object.freeze({
       get title() { return t('credits.vorbis.title', 'Vorbis setup headers for FSB5'); },
       get author() { return t('credits.vorbis.author', 'The {project} authors and the {foundation} ({library})', { project: 'vgmstream', foundation: 'Xiph.org Foundation', library: 'libvorbis' }); },
       get what() { return t('credits.vorbis.what', 'Restores two Vorbis setup headers that Unity audio clips omit, so Come Sail Away’s five sounds play as the author made them.'); },

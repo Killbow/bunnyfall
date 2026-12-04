@@ -477,6 +477,9 @@ export const AURA_LOOK = Object.freeze({
   nyxveil: Object.freeze({ kind: 16, ringR: NYX_VEIL_R, flameH: NYX_VEIL_H, glyphs: 0 }),
   sentinelbanner: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0 }),   // BUNNYFALL (the Sentinel event): Dagon's Fire's own ring and wall, tinted crimson and gold (bannerTint)
   hearthfire: Object.freeze({ kind: 17, ringR: 0.45, flameH: 0.11, glyphs: 0 }),
+  // Merchant's Counter: Dagon's Fire's ring and wall (kind 17) under the coin tints of coinTint - 1 rich coin gold, 2 gold-and-white
+  gildedledger: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0, tint: 1 }),
+  goldenscales: Object.freeze({ kind: 17, ringR: AURA_RING_R * 1.15, flameH: AURA_FLAME_H, glyphs: 0, tint: 2 }),
   sagesmoke: Object.freeze({ kind: 14, ringR: SAGE_RUNE_R, flameH: SAGE_WALL_H, glyphs: SAGE_CARDS, shade: true }),
 });
 export const SERAPH_WINGS_LOOK = Object.freeze({ kind: 4, ringR: WING_POOL_R, flameH: WING_REACH[1], glyphs: WING_CARDS, mesh: 'wings' });
@@ -1972,6 +1975,7 @@ uniform int uSide;      // SHADOW-CLOAK: which side of the cloth this draw lays 
 uniform float uTorn;    // SHADOW-CLOAK: the seconds since the wearer turned beast (negative while not)
 uniform vec4 uSwing, uCapeH;   // SHADOW-CLOAK: the swing - its lag on a turn (w) turns the cloth's facing too; the head's middle (uCapeH) - the hood an eye can stand inside
 uniform float uTime, uSeed, uKindle, uRingR, uGroundR, uFlameH;
+uniform float uTint;   // kind 17 only: 0 Sentinel's Banner / Hearthfire, 1 Gilded Ledger, 2 Golden Scales (AURA_LOOK tint)
 uniform float uResLit[${RESONANCE_COLUMNS}];   // CRYSTAL-FIST AUDIT: each column's lit squares, node's count (resonanceLitInto)
 uniform vec4 uWarren[${WARREN_BUNNIES}];   // WIKIMAID: the rabbits (warrenBunniesInto) - their shadows on the ground
 uniform vec2 uWarrenPrint[${WARREN_BUNNIES * WARREN_PRINTS}];   // WIKIMAID: their tracks - each landing's angle and its age (warrenPrintsInto)
@@ -1991,6 +1995,17 @@ vec3 bannerTint(vec3 c) {
   vec3 deep = vec3(0.30, 0.04, 0.10), crim = vec3(0.78, 0.12, 0.16), gold = vec3(1.0, 0.82, 0.32), pale = vec3(1.0, 0.96, 0.82);
   vec3 r = l < 0.45 ? mix(deep, crim, l / 0.45) : (l < 0.8 ? mix(crim, gold, (l - 0.45) / 0.35) : mix(gold, pale, (l - 0.8) / 0.2));
   return r * l * 1.15;
+}
+// BUNNYFALL: the Merchant's Counter ledger auras, on the same heat reading as bannerTint. Tint 1 (Gilded Ledger): an amber
+// dark, rich coin gold through the flames, a pale gold at the hottest. Tint 2 (Golden Scales): a dim brass, bright gold and
+// then white, so the whole flame runs lighter than the Ledger's.
+vec3 coinTint(vec3 c, float tint) {
+  float l = clamp(dot(c, vec3(0.30, 0.59, 0.11)) * 1.25, 0.0, 1.0);
+  vec3 lo = tint > 1.5 ? vec3(0.55, 0.40, 0.12) : vec3(0.32, 0.15, 0.02);
+  vec3 mid = tint > 1.5 ? vec3(1.0, 0.86, 0.38) : vec3(0.85, 0.55, 0.06);
+  vec3 hi = tint > 1.5 ? vec3(1.0, 0.99, 0.90) : vec3(1.0, 0.84, 0.30);
+  vec3 r = l < 0.5 ? mix(lo, mid, l / 0.5) : mix(mid, hi, (l - 0.5) / 0.5);
+  return r * l * (tint > 1.5 ? 1.3 : 1.15);
 }
 // BUNNYFALL: THE HALO's light - a bright gold core along the ribbon's middle, a soft glow either side, a glint running
 // round it and a slow breath; nothing on the ground
@@ -2092,7 +2107,7 @@ void paintAura() {
     float fade = pow(1.0 - v, 1.3);
     col = (fireRamp(0.3 + 0.45 * core) * body * 0.8 + vec3(1.0, 0.8, 0.45) * core * 0.3) * fade;
   }
-  if (uAura == 17) col = bannerTint(col);   // BUNNYFALL: Sentinel's Banner - Dagon's Fire in the garrison's colours
+  if (uAura == 17) col = uTint > 0.5 ? coinTint(col, uTint) : bannerTint(col);   // BUNNYFALL: Sentinel's Banner - Dagon's Fire in the garrison's colours
   o = vec4(col * uKindle * fogFactorAt(vWorld), 1.0);
 }
 void main() {
@@ -2275,7 +2290,7 @@ export function auraBeastStep(w, beast, t) {
 }
 
 export const AURA_KINDS = Object.freeze([...new Set(Object.values(AURA_LOOK).map((l) => l.kind))]);
-const AURA_UNIFORMS = Object.freeze(['uVP', 'uKind', 'uAt', 'uGroundR', 'uRingR', 'uFlameH', 'uLift', 'uTime', 'uSeed', 'uKindle', 'uOpacity', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze', 'uYaw', 'uSide', 'uTorn', 'uSwing', 'uCapeS', 'uCapeH', 'uKneeL', 'uKneeR', 'uTorsoU', 'uTorsoF', 'uWingBack', 'uResLit', 'uWarren', 'uWarrenPrint', 'uSage', 'uSageLook']);
+const AURA_UNIFORMS = Object.freeze(['uVP', 'uKind', 'uAt', 'uGroundR', 'uRingR', 'uFlameH', 'uLift', 'uTime', 'uSeed', 'uKindle', 'uOpacity', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze', 'uYaw', 'uSide', 'uTorn', 'uSwing', 'uCapeS', 'uCapeH', 'uKneeL', 'uKneeR', 'uTorsoU', 'uTorsoF', 'uWingBack', 'uResLit', 'uWarren', 'uWarrenPrint', 'uSage', 'uSageLook', 'uTint']);
 const _lookPrograms = new Map();
 // Each look compiles alone with uAura made a constant, because the whole shader takes seconds to compile.
 /** @param {number} kind @returns {ReadonlyArray<readonly [string, string]>} */
@@ -2393,7 +2408,7 @@ export class AuraRingRenderer {
         gl.uniform3f(U.uAt, w.at[0], w.at[1], w.at[2]);
         gl.uniform1f(U.uSeed, Number.isFinite(w.seed) ? w.seed : 0);
         gl.uniform1f(U.uKindle, Math.max(0, Math.min(1, Number.isFinite(w.kindle) ? w.kindle : 1)));
-        gl.uniform1f(U.uRingR, look.ringR); gl.uniform1f(U.uFlameH, look.flameH);
+        gl.uniform1f(U.uRingR, look.ringR); gl.uniform1f(U.uFlameH, look.flameH); gl.uniform1f(U.uTint, look.tint ?? 0);
         gl.uniform1f(U.uYaw, Number.isFinite(w.yaw) ? w.yaw : 0);
         const torn = Number.isFinite(w.torn) ? w.torn : -1;
         gl.uniform1f(U.uTorn, torn);

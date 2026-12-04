@@ -1,3 +1,4 @@
+import { mechCm, peerMechs } from '../net/mine/mineMech.js';
 import { subdueFoe } from '../scenes/vampire/thrallCapture.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
 import { WERERAT } from './wererat.js';
@@ -1625,10 +1626,11 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const mates = out.filter((r) => r.d !== 1 && src.get(r)?.companion != null);
     const cp = mates.map((r) => r.i);
     const cn = mates.map((r) => src.get(r)?.entity?.name ?? '');
+    const cm = mechCm(mates.map((r) => src.get(r)));   // BUNNYFALL (2026-12-04): which of them are mechs, and their steps
     for (const r of out) if (r.ls !== undefined) { const f = src.get(r); if (f) f._lkSent = f._lkPend; }
     const bw = body.frameDigests(out, (r) => src.get(r));
     const gs = _net.grants ? _net.grants.frameGrants(out.filter((r) => r.gr).map((r) => src.get(r)?._grant), full) : [];
-    return { n: ++_foesSeq, k: _net.room?.() ?? null, full: full ? 1 : 0, f: out, ...(gs.length ? { gs } : {}), ...(rz.length ? { rz } : {}), ...(sb.length ? { sb } : {}), ...(cz.length ? { cz } : {}), ...(al.length ? { al } : {}), ...(cw.length ? { cw } : {}), ...(rf.length ? { rf } : {}), ...(cp.length ? { cp, cn } : {}), ...(st.length ? { st } : {}), ...(sp.length ? { sp } : {}), ...(dz.length ? { dz } : {}), ...(qf.length ? { qf } : {}), ...(bw.length ? { bw } : {}) };
+    return { n: ++_foesSeq, k: _net.room?.() ?? null, full: full ? 1 : 0, f: out, ...(gs.length ? { gs } : {}), ...(rz.length ? { rz } : {}), ...(sb.length ? { sb } : {}), ...(cz.length ? { cz } : {}), ...(al.length ? { al } : {}), ...(cw.length ? { cw } : {}), ...(rf.length ? { rf } : {}), ...(cp.length ? { cp, cn, ...(cm.some((m) => m > 0) ? { cm } : {}) } : {}), ...(st.length ? { st } : {}), ...(sp.length ? { sp } : {}), ...(dz.length ? { dz } : {}), ...(qf.length ? { qf } : {}), ...(bw.length ? { bw } : {}) };
   }
   function ownerOf(from) { let o = _owners.get(from); if (!o) { o = { n: -1, at: _now(), gen: ++_ownerGen, k: null }; _owners.set(from, o); } return o; }
   const pupKey = (from, i) => `${from}:${i}`;
@@ -1710,6 +1712,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const refugees = validAlliedIds(data.rf);
     const comp = validAlliedIds(data.cp);
     const compNames = companionNames(data.cp, data.cn);
+    const compMechs = peerMechs(data.cp, data.cm);   // BUNNYFALL (2026-12-04): a peer's mech is drawn as one
     _net.grants?.heard(from, data.gs);
     const stood = new Set(), refused = new Set();
     const liveMarks = [];
@@ -1773,7 +1776,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
           if (!nf) return;
           if (grantCheck && _net.grants?.enforcing()) void grantCheck.then((why) => { if (_net.grants?.standsDown(why)) removePuppet(nf); });
           if (shipmate) nf.shipmate = true;
-          if (comp.has(r.i)) { nf.companion = `peer:${from}:${r.i}`; nf.companionName = compNames.get(r.i) ?? null; }
+          if (comp.has(r.i)) { nf.companion = `peer:${from}:${r.i}`; nf.companionName = compNames.get(r.i) ?? null; if (compMechs.get(r.i)) nf.mech = compMechs.get(r.i); }
           const owner = _owners.get(from);
           const kept = _pupPending.get(key) ?? null;
           const heirOrphan = (!owner || owner.gen !== gen) && !!kept && heirIsMe(kept);

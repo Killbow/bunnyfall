@@ -3,9 +3,27 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-04
+
+- Added: The Mining Society builds you a clockwork walker. It follows you, shoots your foes and takes one companion place; when it falls apart it rebuilds itself after a while. Upgrade it eight times with ore you gathered yourself (the last two also need the mech parts Vaskarra sometimes leaves): each step makes it tougher and adds plates, barrels and more, and other players see it. Its strength grows only as far as your level allows.
+- Added: The Mining Society's desk sells four upgrades, once each and in order, for ore you gathered yourself: Iron braces (each plank shores more), Bright lamps (your mine lamps light wider), Rockbreaker (your blows break cavern rock faster) and a Deep hopper (your drill gives more ore and holds 100). They count from the next mine you enter.
+
 ## 2026-12-03
 
 - New: A fallen party member who can still be raised now lies under a golden pillar of light with a skull floating over the body, so you can find them from far off and bring them back. The pillar goes once they rise, or once no spell can raise them.
+- Added: At the bottom of every cavern waits Vaskarra, the Ore-Widow, a spider-woman crusted with ore. Weapons glance off her: dodge her charges, and when she rams the wall and sticks, mine her apart. Her spiderlings go for whoever is mining. One kill per mine per reset; everyone who mined her or stood in the den is paid ore, and sometimes a mech part.
+- Added: a rope down to the den once it is reached.
+- Changed: Mines are now deep, winding caverns: big halls with side bays and rock pillars, ledges and ramps, and long tunnels that wind down from one cavern to the next, different every time a mine resets. A mine already open keeps its old layout until its next reset.
+- Added: Loose rock blocks some cavern tunnels. Break it with any melee weapon (better metal breaks it faster); everyone in the mine sees it crack and fall, but smashing rock shakes the roof and draws attention like mining does.
+- Added: Reach a cavern once and a rope at the mine's mouth takes everyone straight back down to it, and a rope in the cavern brings you back up, until the mine resets.
+- Added: Caverns come in five shapes: round bubble halls, terraced halls stepping down in tiers, tall chimneys with shelves up the walls, long ravines with a walkway along a crack, and sinkholes you can drop into or climb out of. The rock is rough, with overhangs and stalactites, and a mine now runs 120 to 200 m down.
+- Added: Cavern walls you can climb have resting ledges every few metres, and the deep shafts have them too. The best ore of the mine waits on ledges you can only climb to; the way to every other floor is a walk or a short jump.
+- Changed: Big cavern halls get more torches, and the upper floors of a hall get their own.
+- Changed: The ramps that wind down a cavern hall are smooth to walk all the way, with no step or ledge where a ramp passes over another.
+- Fixed: A creature on your floor of a cavern keeps after you, even round a pillar or a bend; only one on a floor it cannot walk to backs off.
+- Fixed: Every player now gets the very same cavern, whatever their browser.
+- Fixed: A game left open from before an update is told to reload the page instead of working a cavern it would see differently.
+- Changed: In a mine, a creature that cannot reach you where you stand (a ledge above it, or a floor below) gives up for a few seconds and backs off instead of pushing at the rock forever.
 - Changed: Friends now ride inside the Royal Caravan instead of standing on its roof. Anyone in its room stays in when the owner hitches up and drives off, and when they use the door they step out wherever the caravan has stopped, even across the map. If it is still on the road, the door warns you first; use it again to jump off.
 - Changed: The four interface looks (Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire) are now four themes of one interface. Pick one in the menu under Overhauls > Interface Theme. Each tile shows a live preview, and the whole game changes at once: nothing reloads and no window closes. The look you already used carries over.
 - Changed: Every window now follows the theme you picked, the newer ones and the staff panel included. Before, Classic and GrimoireUI drew some windows their own way and left others half dressed.
@@ -23,6 +41,11 @@ the last release (scripts/changelogNotes.mjs).
 - New: Blows have weight. A hit you land freezes the fight for a split second, longer for a big hit, a critical or a kill, and gives the view a quick nod. A hit you take jolts the view and flashes red on the side of the screen it came from, so you know where to turn. Below a third of your health the screen edges pulse red and you hear your heartbeat, faster as you weaken. Camera shake from hits now lands at once instead of building up. Switch it off under Settings, Combat, Combat impact.
 - New: The air outdoors is alive: flocks of birds cross the sky, low sun falls through the air in soft shafts, blossom drifts in spring and leaves in autumn, butterflies fly on fine days and fireflies glow on warm nights. Switch it off under Settings, World, Life in the air.
 - New: Enemies fall over when they die. The body topples to the ground, away from the blow, and lands in a puff of dust before it becomes a corpse, instead of switching to the corpse at once. Part of Combat impact, so it switches off with it.
+- Added: Open your home's trader as a shop and work the counter yourself. Townsfolk, nobles, rogues and creature traders come in with an offer; haggle each sale with Mercantile, Etiquette, Streetwise and the creature tongues. Gold earned at the counter fills your Merchants' League ledger and earns five new titles, from Peddler to Coin Sovereign; the counter shows your ledger and the next title. League members earn more reputation from counter sales.
+- Added: Your shop grows. Good sales earn it experience and a level (1 to 5), and each level raises how much gold the counter may pay you in a day. Once a shift ends you wait ten minutes before reopening.
+- Added: The League clerk, in the Merchants' League hall (press C, members only), sells your shop upgrades and flex furniture for gold, and two new auras, Gilded Ledger and Golden Scales, come with gold earned at the counter.
+- Added: Rent a market stall at any town's Wagon Yard and set it down in the street for three hours: other players and townsfolk buy from it, and you can haggle behind it.
+- Fixed: Windows taller than the screen (in the unified interface) now fit and scroll instead of running off the bottom.
 - Changed: Characters seen from behind (other players, and your own body in third person) now show real painted backs: hair, the back of a cloak, a plate backplate, chainmail, robes and boots, in the colours of what they wear, instead of flat shaded shapes.
 - Added: Imperials, Lilmothit, Lungaris and Orcs now have their own paperdolls, ten faces and a matching body for each sex, instead of borrowing a Breton's, Khajiit's or Redguard's. Lilmothit are red foxes with bushy tails, Lungaris are slender rabbit-eared folk in pale or wild-hare colours, Orcs are tusked and grey-green, and Imperials have a Roman look. Armour and clothes fit them as before, other players see them too, and the faces show in character creation and on the large HUD.
 - Changed: Sifrit the Forbidden One now turns as you walk round her: you see her front, her side and her back. When you see her back you are behind her, where a backstab can land. Before, she looked the same from every side.
