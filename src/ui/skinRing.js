@@ -23,7 +23,7 @@ export function createSkinRing(doc = globalThis.document ?? null, blocked = () =
   let code = null;
   let x = 0, y = 0;
   let spoke = /** @type {number|null} */ (null);
-  /** @type {Array<{ id: string|null, label: string }>} */
+  /** @type {Array<{ id?: string|null, label: string }>} */
   let spokes = [];
   let root = null;
   let listening = false;
@@ -100,7 +100,11 @@ export function createSkinRing(doc = globalThis.document ?? null, blocked = () =
     const picked = chosen != null ? spokes[chosen] : null;
     code = null; spoke = null;
     paint();
-    if (choose && picked) currentSkinLooks()?.pickByHand(picked.id);
+    if (choose && picked) {
+      const looks = currentSkinLooks();
+      if (picked.id === undefined) looks?.followRules();
+      else looks?.pickByHand(picked.id);
+    }
   }
 
   /** Opens only when a looks runtime is live and there is a skin to pick. */
@@ -109,6 +113,7 @@ export function createSkinRing(doc = globalThis.document ?? null, blocked = () =
     const skins = approvedSkins();
     if (!currentSkinLooks() || !skins.length) return false;
     spokes = [{ id: null, label: t('skins.ring.usual', 'The usual paperdoll') }, ...skins.map((s) => ({ id: s.id, label: s.name }))];
+    spokes.push({ label: t('skins.looks.follow', 'Follow my rules again') });
     open = true;
     code = e?.code ?? null;
     x = 0; y = 0; spoke = null;

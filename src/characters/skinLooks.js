@@ -2,13 +2,13 @@
 // BUNNYFALL: the looks runtime. Each tick it works out which paperdoll skin this character wears (rules by
 // situation, or a hand pick) and hands it to the skin look once it has held for SKIN_SETTLE_MS. A hand pick and the
 // first look after a load apply at once.
-import { resolveSkin, matchedSituation } from './skinResolve.js';
+import { resolveSkin } from './skinResolve.js';
 import { setLookSkin, approvedSkins, wornSkinId, skinArtOf, skinsKnown } from './customSkins.js';
 import { skinLooksGet, skinLooksSet } from '../net/accountClient.js';
 import { skinRules, skinIdOk } from '../net/skinLaw.js';
 
 /** @typedef {import('./skinResolve.js').Situation} Situation */
-export const SKIN_SETTLE_MS = 2000;
+export const SKIN_SETTLE_MS = 150;
 const cacheKey = (/** @type {string} */ id) => `bunnyfall.skinLooks.${id}`;
 
 /**
@@ -52,44 +52,56 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
     if (charId === id) loaded = true;
   }
 
-  function resolve() {
-    const approved = new Set(approvedSkins().map((k) => k.id));
-    const sit = situation();
-    if (hand !== undefined) {
-      if (matchedSituation(sit) !== handAt || (typeof hand === 'string' && !approved.has(hand))) hand = undefined;
+  let catalog = approvedSkins();
+  let approved = new Set(catalog.map((skin) => skin.id));
+  function automatic() {
+    if (catalog !== approvedSkins()) {
+      catalog = approvedSkins();
+      approved = new Set(catalog.map((skin) => skin.id));
     }
-    return resolveSkin({ situation: sit, rules, defaultSkin, accountWorn: wornSkinId(), approved, hand });
+    return resolveSkin({ situation: situation(), rules, defaultSkin, accountWorn: wornSkinId(), approved });
+  }
+
+  function resolve() {
+    const auto = automatic();
+    if (hand !== undefined && auto.why !== 'beast' && auto.why === handAt && (hand === null || approved.has(hand))) {
+      return { id: hand, why: 'hand' };
+    }
+    hand = undefined;
+    return auto;
+  }
+
+  function tick() {
+    const id = character();
+    if (id !== charId) {
+      charId = id; defaultSkin = null; rules = {}; hand = undefined; handAt = null; applied = undefined; wanted = undefined;
+      loaded = !id || fromCache(id);
+      if (id) void load(id);
+    }
+    // Nothing is applied before the account's skins are known, or the first look would be the plain doll.
+    if (!loaded || !skinsKnown()) return;
+    const { id: want } = resolve();
+    const t = now();
+    if (want !== wanted) { wanted = want; wantSince = t; }
+    const asked = urgent; urgent = false;
+    if (want === applied) return;
+    if (applied !== undefined && !asked && t - wantSince < SKIN_SETTLE_MS) return;
+    applied = want;
+    setLookSkin(want);
   }
 
   return {
-    tick() {
-      const id = character();
-      if (id !== charId) {
-        charId = id; defaultSkin = null; rules = {}; hand = undefined; handAt = null; applied = undefined; wanted = undefined;
-        loaded = !id || fromCache(id);
-        if (id) void load(id);
-      }
-      // Nothing is applied before the account's skins are known, or the first look would be the plain doll.
-      if (!loaded || !skinsKnown()) return;
-      const { id: want } = resolve();
-      const t = now();
-      if (want !== wanted) { wanted = want; wantSince = t; }
-      const asked = urgent; urgent = false;
-      if (want === applied) return;
-      if (applied !== undefined && !asked && t - wantSince < SKIN_SETTLE_MS) return;
-      applied = want;
-      setLookSkin(want);
-    },
+    tick,
     /** @param {string|null} id */
-    pickByHand(id) { hand = id; handAt = matchedSituation(situation()); urgent = true; },
-    followRules() { hand = undefined; urgent = true; },
+    pickByHand(id) { handAt = automatic().why; hand = id; urgent = true; tick(); },
+    followRules() { hand = undefined; urgent = true; tick(); },
     /** @param {string|null} def @param {Record<string, string>} r */
     async save(def, r) {
       const id = charId;
       const door = io();
       if (!id || !door) return { ok: false, error: 'auth' };
       const res = await skinLooksSet(door, { character: id, default: def, rules: r });
-      if (res?.ok && charId === id) { take(res.data); cache(); }
+      if (res?.ok && charId === id) { take(res.data); cache(); urgent = true; tick(); }
       return res;
     },
     state() {
