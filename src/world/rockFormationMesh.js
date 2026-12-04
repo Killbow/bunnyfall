@@ -6,10 +6,12 @@
 // tapering karst pillars, granite and the mossy and wet stones break into jointed tors and jagged spires.
 // Pure and deterministic: the same box, stone and seed give the same bytes on every client.
 
-/** The texture archive of the formations' stones: record = layer * 2 for walls, layer * 2 + 1 for tops. */
+/** The texture archive of the formations' stones: record = layer * 3 for walls, + 1 for tops, + 2 for the damp foot. */
 export const FORMATION_ARCHIVE = 9302;
 /** Metres of rock one texture repeat covers. */
 export const FORMATION_TEXTURE_M = 9;
+/** A formation's facet size: its largest side over this many. */
+export const FORMATION_FACETS = 30;
 
 /** @param {number} seed */
 export function rng(seed) {
@@ -78,26 +80,119 @@ export function convexHull(pts) {
   return faces.map((f) => f.v);
 }
 
+/** @param {number} x @param {number} y @param {number} z @param {number} salt */
+function hash3(x, y, z, salt) {
+  let h = Math.imul(x | 0, 0x8da6b343) ^ Math.imul(y | 0, 0xd8163841) ^ Math.imul(z | 0, 0xcb1ab31f) ^ Math.imul(salt | 0, 0x165667b1);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/** Value noise in 3D on a unit lattice, smooth, 0..1. */
+export function noise3(x, y, z, salt) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+  const a000 = hash3(ix, iy, iz, salt), a100 = hash3(ix + 1, iy, iz, salt), a010 = hash3(ix, iy + 1, iz, salt), a110 = hash3(ix + 1, iy + 1, iz, salt);
+  const a001 = hash3(ix, iy, iz + 1, salt), a101 = hash3(ix + 1, iy, iz + 1, salt), a011 = hash3(ix, iy + 1, iz + 1, salt), a111 = hash3(ix + 1, iy + 1, iz + 1, salt);
+  const x00 = a000 + (a100 - a000) * ux, x10 = a010 + (a110 - a010) * ux;
+  const x01 = a001 + (a101 - a001) * ux, x11 = a011 + (a111 - a011) * ux;
+  const y0 = x00 + (x10 - x00) * uy, y1 = x01 + (x11 - x01) * uy;
+  return y0 + (y1 - y0) * uz;
+}
+
+/** The most times a block's faces are halved: main blocks, detail blocks. */
+export const FORMATION_LEVELS = Object.freeze({ main: 1, detail: 0 });
+
 /**
- * A mesh under construction: flat-shaded triangles, two sub-meshes (walls, tops) of one stone.
+ * A mesh under construction: flat-shaded triangles in three sub-meshes (walls, tops, the damp foot) of one stone.
+ * Every hull is subdivided and its surface pushed in and out by 3D noise (a function of position only, so faces that
+ * share an edge stay joined), which breaks the planes into fractured rock; bedded stone also steps into ledges.
  */
 class Mesher {
-  /** @param {number} layer @param {number} uOff @param {number} vOff */
-  constructor(layer, uOff, vOff) {
+  /** @param {number} layer @param {number} uOff @param {number} vOff @param {{edge: number, foot: number, bedded: boolean, salt: number}} o */
+  constructor(layer, uOff, vOff, o) {
     this.layer = layer; this.uOff = uOff; this.vOff = vOff;
-    /** @type {number[][]} */ this.p = [[], []];
-    /** @type {number[][]} */ this.n = [[], []];
-    /** @type {number[][]} */ this.uv = [[], []];
+    this.edge = o.edge; this.footY = o.foot; this.bedded = o.bedded; this.salt = o.salt;
+    /** @type {number[][]} */ this.p = [[], [], []];
+    /** @type {number[][]} */ this.n = [[], [], []];
+    /** @type {number[][]} */ this.uv = [[], [], []];
     /** @type {V3[][]} */ this.faces = [];
+    // The solid the player walks on: every hull unsplit, its corners where the drawn surface put them. A quarter of a
+    // main block's triangles, and the collider keeps a few small arrays per triangle, so this is most of its memory.
+    /** @type {number[]} */ this.sp = [];
+    /** @type {number[]} */ this.si = [];
+    /** @type {Map<V3, number>} */ this.sv = new Map();
     this.main = false;
   }
 
   /** @param {V3[]} pts @param {boolean} [main] a main block's faces are kept for the detail pass */
   hull(pts, main = false) {
-    for (const [a, b, c] of convexHull(pts)) {
-      this.tri(pts[a], pts[b], pts[c]);
+    const tris = convexHull(pts);
+    if (!tris.length) return;
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], longest = 0;
+    for (const p of pts) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    for (const [a, b, c] of tris) for (const [u, v] of [[a, b], [b, c], [c, a]]) longest = Math.max(longest, Math.hypot(pts[u][0] - pts[v][0], pts[u][1] - pts[v][1], pts[u][2] - pts[v][2]));
+    const C = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+    const E = [Math.max(0.3, (hi[0] - lo[0]) / 2), Math.max(0.3, (hi[1] - lo[1]) / 2), Math.max(0.3, (hi[2] - lo[2]) / 2)];
+    const small = Math.min(E[0], E[1], E[2]) * 2;
+    let level = 0;
+    const cap = main ? FORMATION_LEVELS.main : FORMATION_LEVELS.detail;
+    for (let e = longest; e > this.edge && level < cap; e /= 2) level++;
+    const amp = Math.min(small * 0.16, this.edge * 2.2) * (level ? 1 : 0);
+    const S = this.edge * 3, salt = this.salt, bedded = this.bedded;
+    // Out along the block's ellipsoid, so a slab's top moves up and down and its rim in and out.
+    const push = (/** @type {V3} */ p) => {
+      if (!amp) return p;
+      let dx = (p[0] - C[0]) / (E[0] * E[0]), dy = (p[1] - C[1]) / (E[1] * E[1]), dz = (p[2] - C[2]) / (E[2] * E[2]);
+      const l = Math.hypot(dx, dy, dz) || 1;
+      dx /= l; dy /= l; dz /= l;
+      const qx = p[0] / S, qy = p[1] / S, qz = p[2] / S;
+      const ridge = 1 - Math.abs(2 * noise3(qx, qy * 1.3, qz, salt) - 1);
+      let d = 0.5 * ridge + 0.3 * noise3(qx * 2.3, qy * 2.3, qz * 2.3, salt + 1) + 0.2 * noise3(qx * 5.1, qy * 5.1, qz * 5.1, salt + 2) - 0.55;
+      if (bedded) {
+        // Beds: the face steps back at each bed's base, so a wall reads as stacked ledges.
+        const t = p[1] / (this.edge * 2.2) + 0.6 * noise3(qx * 0.5, 0, qz * 0.5, salt + 3), f = t - Math.floor(t);
+        d += 0.7 * (f < 0.3 ? f / 0.3 : 1) - 0.5;
+      }
+      return [p[0] + dx * d * amp, p[1] + dy * d * amp, p[2] + dz * d * amp];
+    };
+    /** @type {Map<string, V3>} */
+    const moved = new Map();
+    const at = (/** @type {V3} */ p) => { const k = `${p[0]},${p[1]},${p[2]}`; let q = moved.get(k); if (!q) moved.set(k, q = push(p)); return q; };
+    const split = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {number} */ n) => {
+      if (n <= 0) { this.tri(at(a), at(b), at(c)); return; }
+      const ab = /** @type {V3} */ ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
+      const bc = /** @type {V3} */ ([(b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2]);
+      const ca = /** @type {V3} */ ([(c[0] + a[0]) / 2, (c[1] + a[1]) / 2, (c[2] + a[2]) / 2]);
+      split(a, ab, ca, n - 1); split(ab, b, bc, n - 1); split(ca, bc, c, n - 1); split(ab, bc, ca, n - 1);
+    };
+    const solid = (/** @type {V3} */ p) => {
+      const q = at(p);
+      let i = this.sv.get(q);
+      if (i === undefined) { i = this.sp.length / 3; this.sv.set(q, i); this.sp.push(q[0], q[1], q[2]); }
+      return i;
+    };
+    for (const [a, b, c] of tris) {
+      // A face splits only as far as its own longest edge needs, but an edge both faces share splits the same way:
+      // the level is the block's, so shared edges keep the same midpoints.
+      split(pts[a], pts[b], pts[c], level);
       if (main) this.faces.push([pts[a], pts[b], pts[c]]);
     }
+    // A main block stands as its unsplit faces; a detail block as the hull of its eight outermost corners (at most
+    // twelve triangles, just inside the drawn rock).
+    let sPts = pts, sTris = tris;
+    if (!main) {
+      const far = new Set();
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        let best = -Infinity, bi = 0;
+        pts.forEach((q, i) => { const v = sx * (q[0] - C[0]) / E[0] + sy * (q[1] - C[1]) / E[1] + sz * (q[2] - C[2]) / E[2]; if (v > best) { best = v; bi = i; } });
+        far.add(bi);
+      }
+      const few = [...far].map((i) => pts[i]), fewTris = few.length >= 4 ? convexHull(few) : [];
+      if (fewTris.length) { sPts = few; sTris = fewTris; }
+    }
+    for (const [a, b, c] of sTris) this.si.push(solid(sPts[a]), solid(sPts[b]), solid(sPts[c]));
   }
 
   /** @param {V3} a @param {V3} b @param {V3} c */
@@ -106,33 +201,35 @@ class Mesher {
     const l = Math.hypot(nn[0], nn[1], nn[2]);
     if (!(l > 1e-9)) return;
     const n = [nn[0] / l, nn[1] / l, nn[2] / l];
-    const top = n[1] > 0.72 ? 1 : 0;
+    const cy = (a[1] + b[1] + c[1]) / 3;
+    const g = n[1] > 0.72 ? 1 : cy < this.footY + this.edge * 1.5 * (noise3(a[0] / (this.edge * 4), 0, a[2] / (this.edge * 4), this.salt + 9) - 0.5) ? 2 : 0;
     const T = FORMATION_TEXTURE_M;
     // Walls take a horizontal tangent so the stone's bedding stays level; tops lie flat.
     let tx = -n[2], tz = n[0];
     const tl = Math.hypot(tx, tz);
     if (tl < 1e-6) { tx = 1; tz = 0; } else { tx /= tl; tz /= tl; }
     for (const v of [a, b, c]) {
-      this.p[top].push(v[0], v[1], v[2]);
-      this.n[top].push(n[0], n[1], n[2]);
-      if (top) this.uv[top].push(v[0] / T + this.uOff, v[2] / T + this.vOff);
-      else this.uv[top].push((v[0] * tx + v[2] * tz) / T + this.uOff, v[1] / T + this.vOff);
+      this.p[g].push(v[0], v[1], v[2]);
+      this.n[g].push(n[0], n[1], n[2]);
+      if (g === 1) this.uv[g].push(v[0] / T + this.uOff, v[2] / T + this.vOff);
+      else this.uv[g].push((v[0] * tx + v[2] * tz) / T + this.uOff, v[1] / T + this.vOff);
     }
   }
 
   build() {
-    const count = this.p[0].length + this.p[1].length;
+    const count = this.p[0].length + this.p[1].length + this.p[2].length;
     const positions = new Float32Array(count), normals = new Float32Array(count), uvs = new Float32Array((count / 3) * 2);
-    positions.set(this.p[0]); positions.set(this.p[1], this.p[0].length);
-    normals.set(this.n[0]); normals.set(this.n[1], this.n[0].length);
-    uvs.set(this.uv[0]); uvs.set(this.uv[1], this.uv[0].length);
+    const subMeshes = [];
+    let at = 0;
+    for (let g = 0; g < 3; g++) {
+      positions.set(this.p[g], at); normals.set(this.n[g], at); uvs.set(this.uv[g], (at / 3) * 2);
+      const tris = this.p[g].length / 9;
+      if (tris) subMeshes.push({ textureArchive: FORMATION_ARCHIVE, textureRecord: this.layer * 3 + g, startIndex: at / 3, primitiveCount: tris });
+      at += this.p[g].length;
+    }
     const indices = new Uint32Array(count / 3);
     for (let i = 0; i < indices.length; i++) indices[i] = i;
-    const walls = this.p[0].length / 9, tops = this.p[1].length / 9;
-    const subMeshes = [];
-    if (walls) subMeshes.push({ textureArchive: FORMATION_ARCHIVE, textureRecord: this.layer * 2, startIndex: 0, primitiveCount: walls });
-    if (tops) subMeshes.push({ textureArchive: FORMATION_ARCHIVE, textureRecord: this.layer * 2 + 1, startIndex: walls * 3, primitiveCount: tops });
-    return { positions, normals, uvs, indices, subMeshes, doors: [] };
+    return { positions, normals, uvs, indices, subMeshes, doors: [], solid: { positions: new Float32Array(this.sp), indices: new Uint32Array(this.si) } };
   }
 }
 
@@ -213,7 +310,8 @@ export function buildFormation(o) {
   const w = Math.max(2, o.w), d = Math.max(2, o.d), h = Math.max(1.5, o.h);
   const root = o.root ?? Math.max(1, h * 0.15);
   const stone = LAYERS[o.layer] ?? 'granite';
-  const m = new Mesher(o.layer, r() * 7, r() * 7);
+  const big = Math.max(w, d, h);
+  const m = new Mesher(o.layer, r() * 7, r() * 7, { edge: Math.max(2.5, big / FORMATION_FACETS), foot: Math.min(h * 0.14, 6 + big * 0.02), bedded: stone === 'sandstone' || stone === 'limestone', salt: o.seed & 0xffff });
   const span = Math.max(w, d), aspect = h / span;
   m.main = true;
   if (stone === 'basalt') columns(m, r, w, d, h, root);
@@ -318,6 +416,8 @@ function butte(m, r, w, d, h, root) {
 
 // Basalt: packed hexagonal columns, tallest in the middle, stepping down to the edges.
 function columns(m, r, w, d, h, root) {
+  m.main = false;   // many small prisms: each takes the detail blocks' finer split
+
   const cw = Math.max(1.6, Math.min(w, d) / (5 + r() * 3));
   const gap = cw * 0.98;
   for (let gx = -w / 2; gx <= w / 2; gx += gap * 0.866) {
@@ -334,7 +434,7 @@ function columns(m, r, w, d, h, root) {
 }
 
 /** The most detail blocks one formation takes. */
-export const FORMATION_DETAIL_MAX = 260;
+export const FORMATION_DETAIL_MAX = 80;
 
 // Break the main blocks' big planes: smaller blocks pushed half out of the faces, tall and narrow on walls (buttresses
 // and ribs), low and wide on tops (ledges, loose slabs, pinnacles), wide and thin on bedded stone (ledges). The count
@@ -345,7 +445,7 @@ function detail(m, r, size, bedded, ceiling) {
   const areas = faces.map(([a, b, c]) => { const n = cross(sub(b, a), sub(c, a)); return Math.hypot(n[0], n[1], n[2]) / 2; });
   const total = areas.reduce((s, a) => s + a, 0);
   const unit = Math.max(1.2, size / 12);
-  const count = Math.min(FORMATION_DETAIL_MAX, Math.max(4, Math.round(total / (unit * unit) * 0.35)));
+  const count = Math.min(Math.round(FORMATION_DETAIL_MAX * Math.max(0.2, Math.min(1, size / 400))), Math.max(4, Math.round(total / (unit * unit) * 0.35)));
   const cum = [];
   let acc = 0;
   for (const a of areas) cum.push(acc += a);

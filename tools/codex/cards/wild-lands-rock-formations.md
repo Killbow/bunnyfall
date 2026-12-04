@@ -7,6 +7,9 @@ parent: null
 files:
   - src/world/rockFormationMesh.js
   - src/world/rockFormations.js
+  - src/world/rockFormationClient.js
+  - src/world/rockFormationWorker.js
+  - src/render/reliefGlsl.js
   - src/render/rockFormationArt.js
   - src/world/pixelBuild.js
   - src/world/worldOfDaggerfall.js
@@ -22,7 +25,9 @@ invariants:
   - "Only World of Daggerfall rock pieces (`WOD_ROCK_MODELS`) at rock sites, 3 m or larger, are traded; spires (`WOD_Mountain_`) stay off."
 traps:
   - "Formations follow the `rock-paint` row: off, the rock fields are skipped again (`formations` on `openWodWorld`)."
-  - "Textures live in archive 9302 (record = stone layer * 2, + 1 for tops), uploaded at world boot beside the rock layers."
+  - "Textures live in archive 9302 (record = stone layer * 3, + 1 for tops, + 2 for the damp foot), uploaded at world boot beside the rock layers."
+  - "The albedo under parallax is read with `textureGrad(uTex, uv, _rGx, _rGy)`, the surface's own gradients: the shifted uv's derivatives jump between steps and made the stone buzz as the camera moved."
+  - "Collision and footprints use `cpu.solid` (unsplit main faces, eight-corner detail hulls), not the drawn triangles: the collider keeps small arrays per triangle."
 dfu: []
 tags:
   - wild-lands
@@ -41,5 +46,7 @@ piece's height stands above the reshaped land.
 A formation is many sharp-faced blocks, each the convex hull of jittered points. Its shape follows the box and the stone
 of the pixel (`rock[0]`): spires when tall, crags along the long axis, tors when low, buttes and hoodoos for sandstone,
 hexagonal columns for basalt, karst pillars for limestone. A detail pass breaks big faces into ribs, ledges and loose
-slabs (at most 260 blocks). `src/render/rockFormationArt.js` paints 256-px walls (bedding, joints, streaks, lichen) and
-tops (moss in hollows) from rock paint's stone colours. Meshes join the pixel's static batch and its colliders.
+slabs (at most 80 blocks). Blocks are split once and pushed by 3D noise; the finer relief is in the shader. `src/render/rockFormationArt.js` paints 256-px walls (bedding, joints, streaks, lichen) and
+tops (moss in hollows) from rock paint's stone colours, each with a relief map (RGB normal, A height) that
+`src/render/reliefGlsl.js` reads for a normal map and parallax occlusion, fading out with distance. Meshes are built in
+two workers (`rockFormationClient.js`) and join the pixel's static batch; a coarse solid joins its colliders.

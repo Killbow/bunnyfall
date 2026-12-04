@@ -24,7 +24,7 @@ await server.listen();
 const browser = await chromium.launch({
   headless: process.env.SHOT_HEADLESS === '1',
   channel: process.env.SHOT_CHANNEL || 'chrome',
-  args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist'],
+  args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--js-flags=--expose-gc'],
 });
 
 let failed = 0;

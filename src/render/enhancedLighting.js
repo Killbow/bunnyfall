@@ -3,6 +3,7 @@
 // Texels and every uploaded light color decode to linear, lights add, and the result is tonemapped and re-encoded.
 // The pure JS functions restate the shader terms so the arithmetic can be checked without a GPU.
 
+import { RELIEF_GLSL } from './reliefGlsl.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { BLOOD_ABSORB, BLOOD_F0, BLOOD_MENISCUS, WET_THICK_LO, WET_THICK_HI, INK_DEPTH, WET_DARKEN } from '../combat/bloodArt.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
@@ -411,6 +412,7 @@ ${realWindowsGlsl('elDecode(c)')}
 ${EL_POINT_LIT_GLSL}
 ${DISSOLVE_GLSL}
 ${MESH_ALPHA_GLSL}
+${RELIEF_GLSL}
 out vec4 outColor;
 void main() {
 ${RW_MAIN_DERIVS}
@@ -418,9 +420,10 @@ ${RW_MAIN_DERIVS}
   if (amMode >= 3) { if (vWorldPos.y <= uClipY) discard; }
   else if (vWorldPos.y > uClipY) discard;
   dissolveCut();   // SHIP-FADE: a ship sailing into the world or out of it, her share of her fragments (orderedDither.js)
-  vec4 tex = texture(uTex, vUV);
+  vec2 uv = reliefUv(vUV, normalize(vNormal), vWorldPos);   // WILD LANDS: parallax on relief stone (reliefGlsl.js)
+  vec4 tex = textureGrad(uTex, uv, _rGx, _rGy);   // the surface's own gradients: the parallax uv's would jump the mip
 ${RW_MAIN_CUTOUT}
-  vec3 n = normalize(vNormal);
+  vec3 n = reliefNormal(normalize(vNormal), uv);
   // PERF-SUN2 (2026-09-19, Mac: "over 1000 calls and looking up in the sky
   // restores frame rate"): THE SUN'S SHADOW IS NOT READ WHERE THE SUN
   // CANNOT REACH. This was one flat product, and GLSL evaluates every

@@ -699,7 +699,7 @@ export function createPixelBuild(host) {
         let box = transformedAabb(archAabb(m.modelId, cpu.positions), m.matrix);
         const formed = !!rock && rockPick(m.pick) && takesFormation(m.modelId, box);
         if (formed) {   // WILD LANDS: a generated formation for the pyramid
-          const f = formationAt(box, rock[0], groundAt, px, py);
+          const f = await formationAt(box, rock[0], groundAt, px, py);
           cpu = f.cpu; m.matrix = f.matrix; m.normalMatrix = f.normalMatrix; box = f.box;
         }
         if (isWodShrub(m.modelId, stood[m.pick]?.name)) {
@@ -711,11 +711,13 @@ export function createPixelBuild(host) {
         if (boxNearGate(gateClear, px, py, box[0], box[2], box[3], box[5])) { gateLedger.refused = true; _wodOffGate++; _wodCleared.push(box); continue; }
         gateLedger.reach.push(box[0], box[2], box[3], box[5], 0);
         unionBox(box);
-        if (rockPick(m.pick)) { const foot = rockFootprint(cpu.positions, cpu.indices, m.matrix, samples); if (foot) pixelRocks.push(foot); }
+        // A formation stands and collides as its coarse solid (rockFormationMesh.js), not its drawn triangles.
+        const solid = cpu.solid ?? cpu;
+        if (rockPick(m.pick)) { const foot = rockFootprint(solid.positions, solid.indices, m.matrix, samples); if (foot) pixelRocks.push(foot); }
         const entry = { gpu, local: m.matrix, _box: box, _order: m.modelId, _formation: formed };
         models.push(entry);
         if (cpu.normals && cpu.uvs) { addStatic(cpu, m.matrix, false, m.normalMatrix); entry._batched = true; }
-        late.add(key, cpu.positions, cpu.indices, m.matrix, { translation: wodBucket });
+        late.add(key, solid.positions, solid.indices, m.matrix, { translation: wodBucket });
         await breather.breathe();
       }
       for (const f of place.flats) {

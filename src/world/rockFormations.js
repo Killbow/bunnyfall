@@ -3,7 +3,7 @@
 // formation (rockFormationMesh.js) that fills the same box, wears the stone of the land under it and is seated on
 // the ground: its base reaches the lowest ground under its foot, so it never floats on a slope.
 
-import { buildFormation } from './rockFormationMesh.js';
+import { buildFormationOffThread } from './rockFormationClient.js';
 import { WOD_ROCK_MODELS } from './wodRockUv.js';
 
 /** A piece smaller than this (metres, its largest side) stays the pebble it is. */
@@ -33,7 +33,7 @@ export const takesFormation = (modelId, box) => WOD_ROCK_MODELS.has(modelId) && 
  * @param {(x: number, z: number) => number} groundAt the ground height in the pixel's metres
  * @param {number} px @param {number} py the map pixel, for the seed
  */
-export function formationAt(box, layer, groundAt, px, py) {
+export async function formationAt(box, layer, groundAt, px, py) {
   const w = box[3] - box[0], d = box[5] - box[2];
   const cx = (box[0] + box[3]) / 2, cz = (box[2] + box[5]) / 2;
   let gMin = Infinity, gMax = -Infinity;
@@ -49,7 +49,7 @@ export function formationAt(box, layer, groundAt, px, py) {
   // share of its own height above the ground it stands on, wherever that ground went.
   const h = Math.min(FORMATION_MAX_H, Math.max(2, box[4] - gC, (box[4] - box[1]) * FORMATION_MIN_SHOW));
   const root = Math.max(1.5, gC - gMin + 1.5);
-  const cpu = buildFormation({ w, d, h, layer, root, seed: seedOf(px, py, Math.round(cx * 4), Math.round(cz * 4)) });
+  const cpu = await buildFormationOffThread({ w, d, h, layer, root, seed: seedOf(px, py, Math.round(cx * 4), Math.round(cz * 4)) });
   const matrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cx, gC, cz, 1]);
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   const P = cpu.positions;

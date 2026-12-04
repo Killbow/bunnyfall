@@ -10,5 +10,7 @@
   {"name": "wroth-form2", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 0, 0], "aim": "formation", "pick": 3, "far": 2.2, "rise": 30},
   {"name": "dragon-form", "region": "Dragontail Mountains", "loc": "The Silver Huntsman Tavern", "move": [0, 0, 0], "aim": "formation", "pick": 5, "far": 1.2, "rise": 10},
   {"name": "alikr-form", "region": "Alik'r Desert", "loc": "Caarcun Manor", "move": [0, 0, 0], "aim": "formation", "pick": 2, "far": 1.0, "rise": 8},
+  {"name": "wroth-close", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 0, 0], "aim": "formation", "pick": 12, "far": 0.75, "rise": 25, "turn": 2.2},
+  {"name": "dragon-close", "region": "Dragontail Mountains", "loc": "The Silver Huntsman Tavern", "move": [0, 0, 0], "aim": "formation", "pick": 20, "far": 0.8, "rise": 20, "turn": 3.5},
   {"name": "town", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 0, "pitch": 0}
 ]

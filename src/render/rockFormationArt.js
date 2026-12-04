@@ -39,17 +39,19 @@ function rough(x, y, salt, sx, sy) {
 }
 
 /** Shade and colour a height field. @param {Float32Array} H @param {Float32Array} cut 0..1 grooves @param {Float32Array} cover 0..1 accent */
-function shade(s, H, cut, cover, relief) {
+function shade(s, H, cut, cover, relief, damp = 0) {
   const out = new Uint8Array(SIZE * SIZE * 4);
   const at = (x, y) => H[(((y % SIZE) + SIZE) % SIZE) * SIZE + (((x % SIZE) + SIZE) % SIZE)];
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       const i = y * SIZE + x, h = H[i];
       // Light from above and a little left: the face's slope toward it brightens, the far side darkens.
-      const slope = (at(x - 1, y - 1) + at(x, y - 2) - at(x + 1, y + 1) - at(x, y + 2)) * relief;
+      // The shader's relief map lights the surface now, so only a trace of the baked light stays.
+      const slope = (at(x - 1, y - 1) + at(x, y - 2) - at(x + 1, y + 1) - at(x, y + 2)) * relief * 0.3;
       const hollow = h - (at(x - 3, y) + at(x + 3, y) + at(x, y - 3) + at(x, y + 3)) / 4;
-      const grit = hash(x, y, s.salt, 81) - 0.5;
-      let lit = 0.86 + slope + 0.9 * hollow + 0.35 * (h - 0.5) + s.grit * 0.45 * grit;
+      // Grit as fine smooth noise (about 2 texels a cell), not a value per texel: lone texels sparkle in motion.
+      const grit = noise(x, y, 128, 128, s.salt + 81) - 0.5;
+      let lit = (0.86 - 0.2 * damp) + slope + 0.9 * hollow + 0.35 * (h - 0.5) + s.grit * 0.45 * grit;
       lit *= 1 - 0.6 * cut[i];
       const tint = noise(x, y, 3, 3, s.salt + 82) - 0.5;
       for (let ch = 0; ch < 3; ch++) {
@@ -61,11 +63,35 @@ function shade(s, H, cut, cover, relief) {
       out[i * 4 + 3] = 255;
     }
   }
+  return { albedo: out, relief: reliefOf(H, cut) };
+}
+
+/** The relief map of a height field: RGB the tangent-space normal, A the height (0..1, 1 = high). */
+function reliefOf(H, cut) {
+  const out = new Uint8Array(SIZE * SIZE * 4);
+  let lo = Infinity, hi = -Infinity;
+  for (const h of H) { if (h < lo) lo = h; if (h > hi) hi = h; }
+  const span = Math.max(1e-6, hi - lo);
+  const at = (x, y) => H[(((y % SIZE) + SIZE) % SIZE) * SIZE + (((x % SIZE) + SIZE) % SIZE)];
+  // How steep the normal map reads: the field's slope per texel, scaled into the 9 m tile.
+  const k = 9;
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const i = y * SIZE + x;
+      let nx = -(at(x + 1, y) - at(x - 1, y)) * k, ny = -(at(x, y + 1) - at(x, y - 1)) * k, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      nx /= l; ny /= l; nz /= l;
+      out[i * 4] = clamp((nx * 0.5 + 0.5) * 255);
+      out[i * 4 + 1] = clamp((ny * 0.5 + 0.5) * 255);
+      out[i * 4 + 2] = clamp((nz * 0.5 + 0.5) * 255);
+      out[i * 4 + 3] = clamp(((H[i] - lo) / span) * (1 - 0.35 * cut[i]) * 255);
+    }
+  }
   return out;
 }
 
-/** @param {string} name */
-function paintWall(name) {
+/** @param {string} name @param {number} [damp] 0 for the face, 1 for the foot: darker, wetter, mossier */
+function paintWall(name, damp = 0) {
   const s = STONES[name];
   const H = new Float32Array(SIZE * SIZE), cut = new Float32Array(SIZE * SIZE), cover = new Float32Array(SIZE * SIZE);
   const bedded = s.beds > 0;
@@ -97,10 +123,10 @@ function paintWall(name) {
       h -= 0.08 * noise(x, y, 40, 2, s.salt + 53) * (1 - f);
       H[i] = h;
       const lichen = fbm(x + 37, y + 11, s.salt + 60, 6);
-      cover[i] = Math.max(0, Math.min(1, (lichen - (1 - s.accentShare * 0.8)) * 6));
+      cover[i] = Math.max(0, Math.min(1, (lichen - (1 - s.accentShare * (0.8 + 1.4 * damp))) * 6));
     }
   }
-  return shade(s, H, cut, cover, 1.1);
+  return shade(s, H, cut, cover, 1.1, damp);
 }
 
 /** @param {string} name */
@@ -120,18 +146,22 @@ function paintTop(name) {
   return shade(s, H, cut, cover, 1.0);
 }
 
-/** @type {Array<{width: number, height: number, data: Uint8Array}> | null} */
+/** @type {Array<{width: number, height: number, data: Uint8Array, relief: Uint8Array}> | null} */
 let _art = null;
-/** Walls and tops in ROCK_LAYERS order: [wall0, top0, wall1, top1, ...]. */
+/** Walls, tops and feet in ROCK_LAYERS order: [wall0, top0, foot0, wall1, ...], each with its relief map. */
 export function formationArt() {
-  return (_art ??= ROCK_LAYERS.flatMap((name) => [paintWall(name), paintTop(name)].map((data) => ({ width: SIZE, height: SIZE, data }))));
+  return (_art ??= ROCK_LAYERS.flatMap((name) => [paintWall(name), paintTop(name), paintWall(name, 1)].map(({ albedo, relief }) => ({ width: SIZE, height: SIZE, data: albedo, relief }))));
 }
 
-/** Uploads the stones under FORMATION_ARCHIVE, record = layer * 2 (+1 for the top). */
+/** Parallax depth in uv units (a tile is 9 m): walls, tops, feet. */
+export const FORMATION_RELIEF_DEPTH = Object.freeze([0.05, 0.03, 0.045]);
+
+/** Uploads the stones under FORMATION_ARCHIVE, record = layer * 3 (+1 for the top, +2 for the foot). */
 export function uploadFormationArt(renderer) {
   formationArt().forEach((pic, record) => {
     // The upload takes color32 rows bottom-up; the tiles wrap, so the flip only mirrors the bedding.
     const colors = pic.data;
     renderer.uploadTexture(FORMATION_ARCHIVE, record, { width: pic.width, height: pic.height, colors });
+    renderer.uploadReliefTexture?.(FORMATION_ARCHIVE, record, { width: pic.width, height: pic.height, colors: pic.relief }, FORMATION_RELIEF_DEPTH[record % 3]);
   });
 }

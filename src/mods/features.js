@@ -361,7 +361,7 @@ export const FEATURES = Object.freeze([
     id: 'air-life',
     group: 'sight',
     get title() { return t('features.airLife.title', 'Life in the air'); },
-    get note() { return t('features.airLife.note', 'Outdoors, birds cross the sky, low sun falls through the air in shafts, blossom drifts in spring and leaves in autumn, butterflies fly on fine days and fireflies on warm nights. Off keeps the air empty.'); },
+    get note() { return t('features.airLife.note', 'Outdoors, birds cross the sky, blossom drifts in spring and leaves in autumn, butterflies fly on fine days and fireflies on warm nights. Off keeps the air empty.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'airLife', initial: true, online: 'player' }),
