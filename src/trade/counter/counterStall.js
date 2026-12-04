@@ -51,16 +51,21 @@ export function createCounterStall(deps) {
   // Bumped by every answer that changes the hold or the stall here, so a read sent before one does not undo it.
   let changed = 0;
   // Paying acts whose answer was lost, by what they pay for: the txn to resend, and the purse their first send holds.
-  /** @type {Map<string, { txn: string, back: (() => void) | null }>} */
+  // The service answers a resent txn from its receipt before it checks the hold or the stall, so a resend settles a lost
+  // answer either way: the act landed (paid once), or it is refused and the purse comes back.
+  /** @type {Map<string, { txn: string, back: (() => void) | null, body: any, region: number }>} */
   const unanswered = new Map();
+  /** @type {Map<string, Promise<any>>} */
+  const settling = new Map();
 
   /** The hold, dropped (and the ghost closed) once its ten minutes have run. */
   function holdNow() {
     if (held && now() >= held.until) {
       held = null;
-      unanswered.delete('place');
       deps.say(stallLapsedLine());
       deps.onLapse?.();
+      // A set-down whose answer was lost still holds the purse: ask once more whether it landed.
+      if (unanswered.has('place')) void settle('place');
     }
     return held;
   }
@@ -97,7 +102,7 @@ export function createCounterStall(deps) {
 
   /** The character's stall: the standing one, else the hold (`held: true`) while it runs, else null. */
   function mine() {
-    if (standing && lapsed(standing)) standing = null;
+    if (standing && lapsed(standing)) { standing = null; if (unanswered.has('renew')) void settle('renew'); }
     if (standing) return standing;
     const h = holdNow();
     return h ? { held: /** @type {true} */ (true), ...h } : null;
@@ -136,9 +141,9 @@ export function createCounterStall(deps) {
   }
 
   /** @param {string} error @returns {{ ok: false, error: string, text: string }} */
-  function refused(error) {
+  function refused(error, quiet = false) {
     const text = error === 'realm-gold' ? accountRefusalText(error) : counterRefusalText(error);
-    deps.say(text);
+    if (!quiet) deps.say(text);
     return { ok: false, error, text };
   }
 
@@ -149,6 +154,8 @@ export function createCounterStall(deps) {
     if (h && h.map === map) { deps.onHold?.(h); return { ok: true, held: h, repeat: true }; }
     const band = deps.bandOf(map);
     if (!band || stallFeeOf(band) == null) return refused('stall-market');
+    // The hold lapsing just now resends a lost set-down: its answer first.
+    await settling.get('place');
     if (busy) return { ok: false, busy: true };
     busy = true;
     /** @type {any} */ let r;
@@ -156,6 +163,8 @@ export function createCounterStall(deps) {
     if (!(r?.ok && r.data?.ok)) return refused(r?.ok ? 'stall-bad' : r?.error ?? 'server');
     const left = Number(r.data.held?.until) - now();
     changed++;
+    // A new hold proves a set-down still unanswered never landed: its purse comes back.
+    unanswered.get('place')?.back?.();
     held = { map, region, band, until: now() + (r.data.repeat && left > 0 ? Math.min(STALL_HOLD_S, left) : STALL_HOLD_S) };
     unanswered.delete('place');
     deps.say(stallRentedLine(/** @type {number} */ (stallFeeOf(band))));
@@ -166,15 +175,16 @@ export function createCounterStall(deps) {
   /**
    * One paying act. @param {'place' | 'renew'} op @param {any} body @param {number} gold @param {number} region
    * @param {(data: any) => string} done the line said once it lands
+   * @param {boolean} [quiet] a resend nobody pressed for: only a landing is spoken
    */
-  async function pay(op, body, gold, region, done) {
+  async function pay(op, body, gold, region, done, quiet = false) {
     if (busy) return { ok: false, busy: true };
     const was = unanswered.get(op) ?? null;
     const wallet = deps.wallet?.(region) ?? null;
     if (!was && wallet && !(wallet.gold >= gold)) return refused('realm-gold');
     // A resend holds nothing more: the first send's hold stands until its answer is known.
     const hold = !was && wallet ? walletReserve(wallet, gold) : null;
-    const sent = { txn: was?.txn ?? txnId(), back: was?.back ?? hold?.back ?? null };
+    const sent = { txn: was?.txn ?? txnId(), back: was?.back ?? hold?.back ?? null, body, region };
     unanswered.set(op, sent);
     busy = true;
     /** @type {any} */ let r;
@@ -189,15 +199,28 @@ export function createCounterStall(deps) {
       deps.say(text);
       return { ok: true, data: r.data, stall: s, text };
     }
-    if (r?.unknown || (r?.ok && !r.data?.ok)) { const text = stallRetryLine(); deps.say(text); return { ok: false, unknown: true, text }; }
+    if (r?.unknown || (r?.ok && !r.data?.ok)) { const text = stallRetryLine(); if (!quiet) deps.say(text); return { ok: false, unknown: true, text }; }
     unanswered.delete(op);
     const error = r?.error ?? 'server';
     // Switched off with an answer lost, whether the first send landed is unknown: the purse stays held and the stall is read.
-    if (error === 'counter-off') { const out = refused(error); await read(); return out; }
+    if (error === 'counter-off') { const out = refused(error, quiet); await read(); return out; }
     sent.back?.();
-    if (error === 'stall-unrented') { held = null; deps.onLapse?.(); }
+    if (error === 'stall-unrented' && held) { held = null; deps.onLapse?.(); }
     if (error === 'stall-gone') { standing = null; await read(); }
-    return refused(error);
+    return refused(error, quiet);
+  }
+
+  /** Resends the lost `op` as it was first sent, once at a time. @param {'place' | 'renew'} op */
+  function settle(op) {
+    const was = unanswered.get(op);
+    if (!was) return Promise.resolve(null);
+    let p = settling.get(op);
+    if (!p) {
+      const done = op === 'place' ? (/** @type {any} */ d) => stallPlacedLine(Number(d.gold) || 0) : (/** @type {any} */ d) => stallRenewedLine(Number(d.gold) || 0);
+      p = pay(op, was.body, 0, was.region, done, true).finally(() => settling.delete(op));
+      settling.set(op, p);
+    }
+    return p;
   }
 
   /** Sets the held stall down at `spot` ({ px, py, at, yaw }, the camp frame) for the band's fee. */
@@ -215,7 +238,11 @@ export function createCounterStall(deps) {
   function renew() {
     if (!usable()) return Promise.resolve(refused('counter-off'));
     const s = mine();
-    if (!s || 'held' in s) return Promise.resolve(refused('stall-gone'));
+    if (!s || 'held' in s) {
+      // The stall is gone with a renewal unanswered: ask whether it landed, and say what the service says.
+      if (unanswered.has('renew')) return settle('renew').then((r) => { if (r && !r.ok && r.text) deps.say(r.text); return r; });
+      return Promise.resolve(refused('stall-gone'));
+    }
     const band = deps.bandOf(s.map);
     const fee = band ? stallFeeOf(band) : null;
     if (!band || fee == null) return Promise.resolve(refused('stall-market'));
@@ -234,6 +261,8 @@ export function createCounterStall(deps) {
     standing = null;
     if (held) { held = null; deps.onLapse?.(); }
     nearby = nearby.filter((s) => s.id !== id && s.id !== r.data.packed);
+    // A set-down or renewal still unanswered: the service says now whether it landed before the stall was packed.
+    for (const op of /** @type {const} */ (['place', 'renew'])) if (unanswered.has(op)) void settle(op);
     const text = stallPackedLine();
     deps.say(text);
     return { ok: true, text };

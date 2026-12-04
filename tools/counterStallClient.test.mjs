@@ -243,3 +243,86 @@ test('a read sent before renting does not drop the hold', async () => {
   await later;
   assert.equal(r.host.held(), null);
 });
+
+// A paying act whose answer is lost holds the purse until the service says whether it landed. The service answers a
+// resent txn from its receipt before it checks the hold, so a resend settles it either way.
+const lostPlace = (after = () => ({ error: 'stall-unrented' })) => {
+  let placed = 0;
+  const r = rig((b) => {
+    if (b.op === 'rent') return { held: { map: b.map, until: 0 } };
+    if (b.op === 'place') return placed++ === 0 ? { unknown: true } : after(b);
+    return { stall: null, held: null };
+  });
+  return r;
+};
+const SPOT = { px: PX, py: PY, at: [12, 1, 30], yaw: 1.5 };
+
+test('a lost set-down whose hold lapses is asked again, and the purse comes back when it never landed', async () => {
+  const r = lostPlace();
+  await r.host.rent(MAP, REGION);
+  assert.equal((await r.host.place(SPOT)).unknown, true);
+  assert.equal(r.gold, 8_500, 'held while the answer is lost');
+  r.tick(STALL_HOLD_S + 1);
+  assert.equal(r.host.held(), null);
+  await settle(); await settle();
+  const sent = r.acts.filter((b) => b.op === 'place');
+  assert.equal(sent.length, 2, 'the lapse resends the lost set-down once');
+  assert.equal(sent[1].txn, sent[0].txn, 'with its own txn');
+  assert.equal(r.gold, 10_000, 'it never landed: the purse comes back');
+  // Had it landed, the receipt answers and the stall stands, paid once.
+  const landed = lostPlace((b) => ({ gold: 1500, replayed: true, stall: stallRow({ mine: true, at: b.spot.at }) }));
+  await landed.host.rent(MAP, REGION);
+  await landed.host.place(SPOT);
+  landed.tick(STALL_HOLD_S + 1);
+  landed.host.held();
+  await settle(); await settle();
+  assert.equal(landed.gold, 8_500);
+  assert.equal(landed.host.mine()?.id, 'cstall-0123456789abcdef');
+});
+
+test('renting again gives back the purse a lost set-down held', async () => {
+  // The resend on lapse is lost too; a new hold proves the old set-down never landed.
+  const r = lostPlace(() => ({ unknown: true }));
+  await r.host.rent(MAP, REGION);
+  await r.host.place(SPOT);
+  r.tick(STALL_HOLD_S + 1);
+  r.host.held();
+  await settle(); await settle();
+  assert.equal(r.gold, 8_500);
+  assert.equal((await r.host.rent(MAP, REGION)).ok, true);
+  assert.equal(r.gold, 10_000);
+  // And without a lapse: a hold in another town, rented while the set-down's answer is lost.
+  const o = lostPlace();
+  await o.host.rent(MAP, REGION);
+  await o.host.place(SPOT);
+  assert.equal((await o.host.rent(MAP + 1, REGION)).ok, true);
+  assert.equal(o.gold, 10_000);
+  // Renting the moment the hold lapses waits for the resend rather than being turned away.
+  const q = lostPlace();
+  await q.host.rent(MAP, REGION);
+  await q.host.place(SPOT);
+  q.tick(STALL_HOLD_S + 1);
+  assert.equal((await q.host.rent(MAP, REGION)).ok, true);
+  assert.equal(q.gold, 10_000);
+  assert.equal(q.host.held()?.map, MAP);
+});
+
+test('a lost renewal is asked again after its stall is gone, and the purse comes back when it never landed', async () => {
+  let renews = 0, stall = stallRow({ mine: true, until: 1_800_000_100 });
+  const r = rig((b) => {
+    if (b.op === 'read') return { stall, held: null };
+    if (b.op === 'renew') return renews++ === 0 ? { unknown: true } : { error: 'stall-gone' };
+    return {};
+  });
+  await r.host.read();
+  assert.equal((await r.host.renew()).unknown, true);
+  assert.equal(r.gold, 10_000 - STALL_FEES.Thriving);
+  r.tick(200);
+  stall = null;
+  const out = await r.host.renew();
+  assert.equal(out.error, 'stall-gone');
+  const sent = r.acts.filter((b) => b.op === 'renew');
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].txn, sent[0].txn);
+  assert.equal(r.gold, 10_000);
+});
