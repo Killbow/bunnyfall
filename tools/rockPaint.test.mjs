@@ -10,14 +10,22 @@ import { overworldTint, ringRockTint } from '../src/ui/overworldModel.js';
 
 const deg = (d) => Math.cos(d * Math.PI / 180);
 
+// The Iliac Bay is gentle (tools/slopeCensus.mjs: a Mountain pixel's steepest 1% starts near 32 degrees and
+// lowland climates rarely pass 20), so the law is set against that land, not against real mountains.
 test('flat and gentle ground keep no rock', () => {
   assert.equal(rockShareAt(1), 0);
-  assert.equal(screeShareAt(deg(20)), 0);
+  assert.equal(screeShareAt(deg(12)), 0);
+  assert.equal(rockShareAt(deg(20)), 0);
 });
 test('steep faces are rock, the band below is scree', () => {
   assert.equal(rockShareAt(deg(50)), 1);
-  assert.ok(screeShareAt(deg(30)) > 0.5);
+  assert.equal(rockShareAt(deg(31)), 1);
+  assert.ok(screeShareAt(deg(18)) > 0.5);
   assert.equal(screeShareAt(deg(50)), 0);
+});
+test('a mountain\'s steeper flanks (25 degrees) are part rock', () => {
+  assert.ok(rockShareAt(deg(25)) > 0.2);
+  assert.ok(rockShareAt(deg(25)) < 0.8);
 });
 test('rock share rises monotonically with slope', () => {
   let last = -1;
@@ -25,6 +33,8 @@ test('rock share rises monotonically with slope', () => {
 });
 test('snow holds on flats and slides off faces', () => {
   assert.equal(snowSlopeHold(1), 1);
+  assert.equal(snowSlopeHold(deg(20)), 1);
+  assert.ok(snowSlopeHold(deg(30)) < 0.5);
   assert.equal(snowSlopeHold(deg(60)), 0);
 });
 test('each climate has its rock', () => {

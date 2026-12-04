@@ -4,13 +4,15 @@
 
 import { CLIMATES } from '../formats/mapsTables.js';
 
-// Slopes are given as the normal's y (the cosine of the slope): rock blends in from 35 to 44 degrees, scree from
-// 21.5 to 33, and snow lets go between 33 and 52.
+// Slopes are given as the normal's y (the cosine of the slope): rock blends in from 22 to 30 degrees, scree from
+// 14 to 20, and snow lets go between 24 and 34. Set against the land as it is (tools/slopeCensus.mjs): the bay is
+// gentle, a Mountain pixel's steepest 1% starts near 32 degrees and lowland ground rarely passes 20, so rock lands
+// on the mountains and almost nowhere else.
 export const ROCK_PAINT = Object.freeze({
-  face: Object.freeze({ from: 0.82, full: 0.72 }),
-  scree: Object.freeze({ from: 0.93, full: 0.84 }),
+  face: Object.freeze({ from: 0.927, full: 0.866 }),
+  scree: Object.freeze({ from: 0.97, full: 0.94 }),
   strata: Object.freeze({ period: 3.2, warp: 1.1, warpCell: 24, depth: 0.22 }),
-  snowHold: Object.freeze({ from: 0.62, full: 0.84 }),
+  snowHold: Object.freeze({ from: 0.829, full: 0.913 }),
   edgeNoise: Object.freeze({ cell: 2, amp: 0.05, salt: 0x524f434b }),
 });
 

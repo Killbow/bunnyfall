@@ -2,6 +2,7 @@
 // to tools/shots/wild/<spot>-<tag>.png. Exits non-zero on a page error or a shader compile message.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/wildLandsShots.mjs <tag> [extraQuery] [spotName,...]
 
+import { ROCK_PAINT } from '../src/world/rockPaint.js';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -54,7 +55,7 @@ for (const s of spots) {
     if (s.aim === 'steepest') {
       // Find the patch with the most rock-steep ground near the start, then stand in front of it, looking at it.
       await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
-      const pose = await page.evaluate(({ R, step, dist, rise }) => {
+      const pose = await page.evaluate(({ R, step, dist, rise, rockFrom }) => {
         const H = window.__heightAt, [cx, , cz] = window.__camPos();
         const grad = (a, b) => [(H(a + 3.2, b) - H(a - 3.2, b)) / 6.4, (H(a, b + 3.2) - H(a, b - 3.2)) / 6.4];
         let best = null;
@@ -64,7 +65,7 @@ for (const s of spots) {
             const [dx, dz] = grad(cx + x + i * 6.4, cz + z + j * 6.4);
             if (!Number.isFinite(dx) || !Number.isFinite(dz)) continue;   // unbuilt ground or deep water
             dry++;
-            if (1 / Math.hypot(dx, 1, dz) < 0.82) steep++;
+            if (1 / Math.hypot(dx, 1, dz) < rockFrom) steep++;
             gx += dx; gz += dz;
           }
           if (dry === 25 && (!best || steep > best.steep)) best = { steep, x: cx + x, z: cz + z, gx, gz };
@@ -79,7 +80,7 @@ for (const s of spots) {
         const line = [];   // the ground from 40 m behind the target to 40 m past it, every 8 m, along the view
         for (let k = -5; k <= 5; k++) line.push(Math.round(H(best.x - ux * 8 * k, best.z - uz * 8 * k)));
         return { steep: best.steep, at: [Math.round(best.x), Math.round(ty), Math.round(best.z)], line, pose: [px, py, pz, yaw, pitch].map((v) => +v.toFixed(2)) };
-      }, { R: s.radius ?? 1200, step: 32, dist: s.dist ?? 160, rise: s.rise ?? 30 });
+      }, { R: s.radius ?? 1200, step: 32, dist: s.dist ?? 160, rise: s.rise ?? 30, rockFrom: ROCK_PAINT.face.from });
       if (!pose) throw new Error('no dry ground found near the start');
       console.log(`     ${s.name}: steepest patch ${pose.steep}/25 rock cells at ${pose.at.join(', ')}; ground along the view ${pose.line.join(' ')}; asked pose ${pose.pose.join(', ')}`);
       await page.waitForTimeout(3000);

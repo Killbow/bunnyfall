@@ -23,7 +23,7 @@ related:
   - landforms-terrain-shaper-overview
   - bantha-jungle-overview
 invariants:
-  - "Rock share is exactly 0 for ground flatter than the scree start (normal y 0.93, about 21.5 degrees), so towns, roads and meadows draw as before."
+  - "Rock share is exactly 0 for ground flatter than the scree start (normal y 0.97, about 14 degrees), so towns, roads and meadows draw as before."
   - "A draw with `rock` null (towns' exterior.js draws, switch off) sets uRockOn 0 and the ground is untouched, snow included."
   - "Snow's GPU slope hold and the CPU twin `snowCoverAt(..., ny)` change together."
 traps:
@@ -42,8 +42,9 @@ tags:
 # Wild Lands Rock Paint
 
 The feature row `rock-paint` (`rockPaintOn` in `src/scenes/shared.js`) paints steep ground by its real normal. The law is
-`src/world/rockPaint.js`: rock blends in from 35 to 44 degrees, scree from 21.5 to 33 degrees under it, and snow lets go
-of faces between 33 and 52 degrees. `src/render/rockPaintGlsl.js` is its GLSL twin, included in `TERRAIN_FS` and
+`src/world/rockPaint.js`: rock blends in from 22 to 30 degrees, scree from 14 to 20 degrees under it, and snow lets go
+of faces between 24 and 34 degrees. The bay is gentle, so the numbers are set against it (`tools/slopeCensus.mjs`:
+a Mountain pixel's steepest 1% starts near 32 degrees). `src/render/rockPaintGlsl.js` is its GLSL twin, included in `TERRAIN_FS` and
 `EL_TERRAIN_FS` and called after `snowGround`: triplanar stone on the pixel's own frame, thin strata keyed to height.
 
 Six generated stones (`src/render/rockPaintArt.js`: granite, mossy, sandstone, dark wet, basalt, limestone) sit in one
