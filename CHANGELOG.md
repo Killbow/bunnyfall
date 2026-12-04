@@ -10,6 +10,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-03
 
+- New: A fallen party member who can still be raised now lies under a golden pillar of light with a skull floating over the body, so you can find them from far off and bring them back. The pillar goes once they rise, or once no spell can raise them.
 - Added: At the bottom of every cavern waits Vaskarra, the Ore-Widow, a spider-woman crusted with ore. Weapons glance off her: dodge her charges, and when she rams the wall and sticks, mine her apart. Her spiderlings go for whoever is mining. One kill per mine per reset; everyone who mined her or stood in the den is paid ore, and sometimes a mech part.
 - Added: a rope down to the den once it is reached.
 - Changed: Mines are now deep, winding caverns: big halls with side bays and rock pillars, ledges and ramps, and long tunnels that wind down from one cavern to the next, different every time a mine resets. A mine already open keeps its old layout until its next reset.
