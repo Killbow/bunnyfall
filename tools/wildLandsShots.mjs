@@ -19,10 +19,12 @@ const TIMEOUT = Number(process.env.SHOT_TIMEOUT || 900000);
 // The frame probe's transforms widen the build slices, so a SwiftShader boot streams in minutes, not hours.
 const server = await createServer({ root: process.cwd(), configFile: 'vite.config.js', plugins: [probeTransforms()], logLevel: 'error', server: { port: 5251, strictPort: true, hmr: false, watch: null } });
 await server.listen();
+// The machine's own Chrome on its real GPU (SHOT_CHANNEL=chromium for Playwright's bundled one). A shown window:
+// headless Chrome on Windows falls back to SwiftShader (under 1 fps). SHOT_HEADLESS=1 for a box with no screen.
 const browser = await chromium.launch({
-  headless: true,
-  executablePath: '/opt/pw-browsers/chromium',
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+  headless: process.env.SHOT_HEADLESS === '1',
+  channel: process.env.SHOT_CHANNEL || 'chrome',
+  args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist'],
 });
 
 let failed = 0;
