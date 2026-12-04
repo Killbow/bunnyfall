@@ -3311,10 +3311,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const _wildMarkAt = new WeakMap();
   const {
     clearSworn, courtSeatsHere, crewAshore, crewAshoreTick, crewCount, makePartyPanel, navalCompanions, navalCrewCard,
-    necro, openCompanionPack, openRevenantFate, revenantAshore, revenantAshoreTick, thralls,
+    mech, necro, openCompanionPack, openRevenantFate, revenantAshore, revenantAshoreTick, thralls,
   } = createRetinue({
     cam, collider, csaOpenListPicker, csaRuntime, gamePaused, hcc, navalOn, palette, player, playerTicker, townTalk,
     walkMode,
+    mechRead: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? (r.data?.mech ?? 0) : null; },   // BUNNYFALL (2026-12-04, mech companion)
     get _csaPicker() { return _csaPicker; }, set _csaPicker(v) { _csaPicker = v; },
     get _dungeonPool() { return _dungeonPool; },
     get _loading() { return _loading; },
