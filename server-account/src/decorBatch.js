@@ -2,6 +2,7 @@
 // One Confirm writes all of a home's or guild hall's decor changes in one batch, or none of them. In a guild
 // hall the keeper pays for placed pieces, and refunds go to the guild treasury. Palaces use single-piece writes.
 import { honorDecorAllowed } from './honorDecor.js';
+import { counterFlexDecorAllowed } from './counterFlexDecor.js';
 import { accountKind, displayName } from './accounts.js';
 import { GUILD_TREASURY_MAX } from '../../src/net/guildLaw.js';
 import { CHAR_ID_RE } from './service.js';
@@ -150,6 +151,7 @@ export async function commitDecorBatch(ctx, player, body = {}) {
     const had = have.get(p.id) ?? null;
     if (had && !sameWhat(had.piece, p)) return { error: 'bad-decor' };
     if (!await honorDecorAllowed(ctx, player, p, body.honorProofs, { existing: !!had, yard })) return { error: 'bad-decor' };
+    if (!await counterFlexDecorAllowed(ctx, player, p, { existing: !!had, yard, house: { map: mapId, building: buildingKey } })) return { error: 'bad-decor' };
     if (had?.piece.station === 'vendor' && p.station !== 'vendor' && await vendorStocked(db, mapId, p.id)) return { error: 'vendor-stocked' };
     if (had && had.piece.storage && p.storage === false) {
       // Clearing the storage flag does not empty the chest, so only the drop path can lose goods.

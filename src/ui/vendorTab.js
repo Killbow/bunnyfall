@@ -225,7 +225,7 @@ export function createVendorTab(v, ui) {
     const fields = el('div', 'market-fields');
     if (have > 1) fields.append(field(t('vendor.put.qtyField', 'How many (you have {n})', { n: have }), qtyIn));
     fields.append(field(have > 1 ? t('vendor.put.priceEach', 'Price in gold, each') : t('vendor.put.price', 'Price in gold'), price), go);
-    box.append(fields, el('p', 'notice-tip', VENDOR_TEXT.stockTip));
+    box.append(fields, el('p', 'notice-tip', v.stockTip ?? VENDOR_TEXT.stockTip));
     return box;
   }
 

@@ -1054,4 +1054,13 @@ export const DECOR_NAME_ROWS = Object.freeze(/** @type {Record<string, [string, 
   m991890: ['Candle shelf', 'shelves', 'red lantern candles candlesticks'],
   m991891: ['Bed of white linen', 'beds', 'red lantern bed sheets sleep'],
   m991892: ['Pink potion flask', 'misc', 'red lantern potion flask bottle'],
+
+  // --- The Merchants' League pieces (trade/counter/counterFlexArt.js; offered only once the League clerk unlocks them)
+  m991900: ['Coin piles', 'misc', 'gold coins money heap league'],
+  m991901: ["Merchant's scales", 'misc', 'balance weigh league'],
+  m991902: ['Strongbox', 'misc', 'chest coffer gold league'],
+  m991903: ['Rich tapestry', 'wall', 'hanging cloth crimson league'],
+  m991904: ['League charter frame', 'wall', 'charter frame parchment league'],
+  m991905: ['Gilded counter', 'tables', 'counter shop gold league'],
+  m991906: ['Shop sign', 'misc', 'sign board league'],
 }));

@@ -107,7 +107,7 @@ test('the Society says the mech, its parts and the next step\'s ores', async () 
 
 test('the route and the version', () => {
   assert.ok(ROUTES.has('/v1/society/mech'));
-  assert.equal(ACCOUNT_VERSION, 'acct209');
+  assert.equal(ACCOUNT_VERSION, 'acct212');
   const toml = readFileSync(new URL('../selfhost/accounts.toml', import.meta.url), 'utf8');
-  assert.equal(toml.match(/ACCOUNT_VERSION\s*=\s*"([^"]+)"/)?.[1], 'acct209');
+  assert.equal(toml.match(/ACCOUNT_VERSION\s*=\s*"([^"]+)"/)?.[1], 'acct212');
 });

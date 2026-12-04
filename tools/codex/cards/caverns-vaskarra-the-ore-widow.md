@@ -27,7 +27,7 @@ related:
   - caverns-mines-overview
 invariants:
   - "Her fight is a pure timeline (`widowStep`, `widowMine`) in relay milliseconds, in the mine state as `boss`; her dice are seeded by the mine, reset and time (`gateHash`), so a replay gives the same beat. `cavernBoss` in `contentOff.js` switches her: off, `widowOp` refuses her words, the tick drops her (`mineWidowKept`) and pages ignore `st.boss`."
-  - "The relay runs her (world288, `MINE_WIDOW_RELAY_MIN`): the alarm rings at each phase end; the minute tick keeps `seen` fresh; five minutes with nobody in the mine puts her back to sleep, healed."
+  - "The relay runs her (world289, `MINE_WIDOW_RELAY_MIN`): the alarm rings at each phase end; the minute tick keeps `seen` fresh; five minutes with nobody in the mine puts her back to sleep, healed."
   - "A fanned state carries `boss.now` (the relay clock) and never `boss.rc`; pages pose her at relay time, so everyone sees the same charge."
   - "A den word counts only within the den's radius + 1 m; a `bp` scores at most 8 (`hitMax`, an act at tier 5) and one account claims once per `gapMs` (1 s, under the fastest honest act), whichever socket."
   - "Parts are mined only while she is `stuck`; strikes on her cost no stability and make no noise, and while she is awake no stray or wave comes into the den."

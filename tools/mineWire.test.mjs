@@ -13,34 +13,34 @@ test('the wire pins the laws it does not import', () => {
   assert.ok(MINE_WIRE_MAX.s >= MINE_SECTIONS[1] && MINE_WIRE_MAX.c >= MINE_CHAMBERS[1] && MINE_WIRE_MAX.w >= MINE_WALLS[1]);
   assert.equal(MINE_WIRE_MAX.reset, MINE_RESET_MAX);
   assert.equal(MINE_WIRE_MAX.props, MINE_PROPS_MAX);
-  // the relay keeps mines from world278, drills from world279, caverns (rocks, reached, the hall kit) from world287 and
-  // Vaskarra from world288, the kit ladder's rung from world289: today's is the ladder's
+  // the relay keeps mines from world278, drills from world279, caverns (rocks, reached, the hall kit) from world288 and
+  // Vaskarra from world289, the kit ladder's rung from world290: today's is the ladder's
   assert.equal(RELAY_VERSION, `world${MINE_LADDER_RELAY_MIN}`);
   assert.ok(MINE_LADDER_RELAY_MIN > MINE_WIDOW_RELAY_MIN);
-  assert.ok(MINE_WIDOW_RELAY_MIN >= MINE_CAVERN_RELAY_MIN && relaySupportsWidow(RELAY_VERSION) && !relaySupportsWidow('world287'));
+  assert.ok(MINE_WIDOW_RELAY_MIN >= MINE_CAVERN_RELAY_MIN && relaySupportsWidow(RELAY_VERSION) && !relaySupportsWidow('world288'));
   assert.ok(MINE_CAVERN_RELAY_MIN > MINE_DRILL_RELAY_MIN && relaySupportsCaverns(RELAY_VERSION) && !relaySupportsCaverns(`world${MINE_DRILL_RELAY_MIN}`));
   assert.ok(MINE_DRILL_RELAY_MIN > MINE_RELAY_MIN && relaySupportsDrill(RELAY_VERSION) && !relaySupportsDrill(`world${MINE_RELAY_MIN}`));
   assert.ok(relaySupportsMine(RELAY_VERSION) && !relaySupportsMine('world277') && !relaySupportsMine(null));
 });
 
 // BUNNYFALL (2026-12-03, cavern shapes): the hall kit changes what a cavern's plan holds (its holes, walls and halls), and
-// the relay builds the same plan, so a page with the kit meets only a relay with it. world287 (review I1/I2/I5): the plan
+// the relay builds the same plan, so a page with the kit meets only a relay with it. world288 (review I1/I2/I5): the plan
 // from engine-independent maths with walkable ramps, and the relay works only a page that builds it (MINE_CAVERN_PLAN).
-// BUNNYFALL (2026-12-03, cavern boss): the den changed the plan (MINE_CAVERN_PLAN 2), which a world287 relay does not build:
-// a page meets caverns only at world288.
-test('cavern shapes: caverns need world288, whose relay builds the den as Vaskarra\'s arena', () => {
-  assert.equal(relaySupportsCaverns('world286'), false);
+// BUNNYFALL (2026-12-03, cavern boss): the den changed the plan (MINE_CAVERN_PLAN 2), which a world288 relay does not build:
+// a page meets caverns only at world289.
+test('cavern shapes: caverns need world289, whose relay builds the den as Vaskarra\'s arena', () => {
   assert.equal(relaySupportsCaverns('world287'), false);
-  assert.equal(relaySupportsCaverns('world288'), true);
+  assert.equal(relaySupportsCaverns('world288'), false);
+  assert.equal(relaySupportsCaverns('world289'), true);
   assert.ok(relaySupportsCaverns(RELAY_VERSION));
 });
 
 // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words - a player in the den says where (`den`), a finished mining
-// act on one of her parts says which and its score (`bp`) - and her fight in the state, from world288.
+// act on one of her parts says which and its score (`bp`) - and her fight in the state, from world289.
 test('cavern boss: the den and bp words, and their refusals', () => {
-  assert.equal(MINE_WIDOW_RELAY_MIN, 288);
-  assert.equal(relaySupportsWidow('world287'), false);
-  assert.equal(relaySupportsWidow('world288'), true);
+  assert.equal(MINE_WIDOW_RELAY_MIN, 289);
+  assert.equal(relaySupportsWidow('world288'), false);
+  assert.equal(relaySupportsWidow('world289'), true);
   assert.deepEqual(validMineIn({ t: 'mn', k: 'den', x: -12.5, z: 300 }), { k: 'den', x: -12.5, z: 300 });
   for (const bad of [{ x: NaN, z: 0 }, { x: 0 }, { x: 100001, z: 0 }, { x: 0, z: '1' }]) assert.equal(validMineIn({ t: 'mn', k: 'den', ...bad }), null);
   // an honest act at tier 5 scores 7 or 8 (strikesFor(5) points, a glint's 2 overshooting by one): never more

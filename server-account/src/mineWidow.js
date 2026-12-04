@@ -1,7 +1,7 @@
 // BUNNYFALL (2026-12-03, cavern boss): VASKARRA'S HOARD, PAID - the account service's half of her kill
 // (docs/superpowers/specs/2026-12-03-cavern-boss-design.md, item 10 and "The mech part"). The relay signed a receipt for
 // each account it paid (src/net/mine/mineWidowReceipt.js); this verifies it with the relay's public half (the gate's
-// key, as a drill's haul), keeps it once per account per kill (`mine_widow_kills`, migration 0250) and pays the claiming
+// key, as a drill's haul), keeps it once per account per kill (`mine_widow_kills`, migration 0253) and pays the claiming
 // character: ore from her parts, the best its mining rank opens in the den's depth table (doubled in a rich mine, whose
 // own rich ore a master gets), mining XP, and on the service's own roll a mech part (`mine_mech_parts`).
 import { verifyWidowReceipt, widowReceiptId } from '../../src/net/mine/mineWidowReceipt.js';

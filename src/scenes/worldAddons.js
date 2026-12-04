@@ -2,7 +2,9 @@
 // Hooks run in registration order; a throw is logged and the next hook still runs.
 // A hook in UNWIRED throws on register until the host calls it.
 
-export const WORLD_ADDON_HOOKS = Object.freeze(['preModal', 'postMotor', 'exteriorSim', 'exteriorDraw', 'translucentDraw',
+// `exteriorPeople(batches, canvas, fr, dt)`: outdoors, on the people pass (scenes/frame/peopleFrame.js): an addon's
+// walkers draw their bodies and push their billboards into `batches`.
+export const WORLD_ADDON_HOOKS = Object.freeze(['preModal', 'postMotor', 'exteriorSim', 'exteriorDraw', 'exteriorPeople', 'translucentDraw',
   'indoorFrame', 'originRebase', 'modeChange', 'dispose']);
 
 const UNWIRED = new Set(['originRebase', 'modeChange']);

@@ -13,18 +13,18 @@ export const MINE_DRILL_RELAY_MIN = 279;
 export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_DRILL_RELAY_MIN; };
 
 // BUNNYFALL (2026-12-03, deep caverns): rock walls (`smash`) and reached halls (`reach`), and the state's `rocks` and
-// `reached`, from world285. BUNNYFALL (2026-12-03, cavern shapes): from world286, whose relay builds the hall kit's plan;
-// from world287, whose plan is engine-independent with walkable ramps (review I1/I2) and which checks MINE_CAVERN_PLAN.
-// BUNNYFALL (2026-12-03, cavern boss): from world288, whose relay builds plan 2 (the den as Vaskarra's arena).
-export const MINE_CAVERN_RELAY_MIN = 288;
+// `reached`, from world286. BUNNYFALL (2026-12-03, cavern shapes): from world287, whose relay builds the hall kit's plan;
+// from world288, whose plan is engine-independent with walkable ramps (review I1/I2) and which checks MINE_CAVERN_PLAN.
+// BUNNYFALL (2026-12-03, cavern boss): from world289, whose relay builds plan 2 (the den as Vaskarra's arena).
+export const MINE_CAVERN_RELAY_MIN = 289;
 export const relaySupportsCaverns = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_CAVERN_RELAY_MIN; };
 export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials: 10, hp: 1000 });
-// BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words (`den`, `bp`) and her fight in the state (`boss`), from world288,
+// BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words (`den`, `bp`) and her fight in the state (`boss`), from world289,
 // whose relay runs her (server/src/world/mineWidow.js).
-export const MINE_WIDOW_RELAY_MIN = 288;
-// BUNNYFALL (2026-12-04, kit ladder): from world289 the relay judges a socket's rung (`mk`) on props, walls and drills.
+export const MINE_WIDOW_RELAY_MIN = 289;
+// BUNNYFALL (2026-12-04, kit ladder): from world290 the relay judges a socket's rung (`mk`) on props, walls and drills.
 // The page sends nothing new, so it gates nothing on it.
-export const MINE_LADDER_RELAY_MIN = 289;
+export const MINE_LADDER_RELAY_MIN = 290;
 export const relaySupportsWidow = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_WIDOW_RELAY_MIN; };
 const WIDOW_PHASES = Object.freeze(['sleep', 'wake', 'roam', 'windup', 'charge', 'stuck', 'free', 'spit', 'dead']);
 const WIDOW_NAMES_MAX = 32;

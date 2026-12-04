@@ -26,7 +26,7 @@ export function createPeopleFrame(shared) {
     navalCarry, navalCrew, navalCrewFrame, navalFlames, navalHud, navalLeash, navalRender, personTex,
     personTextureKey, player, playerAfloat, portalGates, portalHoldNow, portBatchesInto, portGlows, pushSeenShipFlats,
     renderer, riteHost, runEncounterTick, serpentRenderer, sifritFrame, sigilBroker, standingWatch, state, town,
-    townTalk, tvSeaY, uploadRecordFrame, walkMode, weaponRig, wildFoesFrame,
+    townTalk, tvSeaY, uploadRecordFrame, walkMode, weaponRig, wildFoesFrame, worldAddons,
   } = shared;
   function framePeoplePhase(now, dt) {
     const { tvf, mwv, proj, view, minute, castBatches, bbUp, camRight } = _fr;
@@ -156,6 +156,7 @@ export function createPeopleFrame(shared) {
     if (shared.wardenShows && _mode() === 'exterior') livePersonBatches.push(...shared.wardenShows.batches());
     if (riteHost && _mode() === 'exterior') { riteHost.tick(dt); livePersonBatches.push(...riteHost.batches()); }
     if (hcc.enabled && _mode() === 'exterior') livePersonBatches.push(...hcc.batches());
+    if (_mode() === 'exterior') worldAddons.run('exteriorPeople', livePersonBatches, canvas, _fr, dt);
     if (csaOn() && _mode() === 'exterior') pushSeenShipFlats(csa.batches(), livePersonBatches);
     foragingWait.tick();
     if (cullOn && livePersonBatches.length) {

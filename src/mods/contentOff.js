@@ -78,6 +78,8 @@ export const CONTENT = Object.freeze({
   // Off: no mech (net/mine/mineMech.js) - the desk hides its Mech tab, the account service refuses a step, the mech is
   // not stood with its maker and no `cm` goes to peers. On since 2026-12-04.
   mechCompanion: true,
+  // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
+  merchantCounter: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

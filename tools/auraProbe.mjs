@@ -5,9 +5,7 @@ import { chromium } from 'playwright';
 import { DAWN_R, DAWN_INNER_M, DAWN_HZ, DAWN_CLIMB, DAWN_START, DAWN_SPIRE_H, dawnMarkAngle } from '../src/render/auraRing.js';
 import { SAGE_RUNE_R, SAGE_ROOTS, SAGE_ROOT_M, SAGE_ROOT_PAD, SAGE_PUFFS, SAGE_PUFF_A, sagePuff, sageRoot, sageClock } from '../src/render/auraRing.js';
 import { glyphEdges, CLOAK_GLYPH, RESONANCE_R, RESONANCE_COLUMNS, RESONANCE_CELLS, RESONANCE_PITCH_M, AURA_LIFT_M, resonanceLit, resonanceClock, MAELSTROM_R, MAELSTROM_ARMS, maelstromArmAngle, auraClock, WARREN_R, WARREN_RING_IN, WARREN_BUNNIES, WARREN_BUNNY_M, WARREN_BUNNY, WARREN_LEAN, WARREN_PRINTS, warrenBunny, warrenClock, warrenPrintsInto } from '../src/render/auraRing.js';
-import http from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
-import { join, extname, dirname } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,22 +55,20 @@ window.draw = (eye, t, kindle, pts, aura, at = [0, 0.2, 0], yaw = 0, lit = 1, to
 window.ready = true;
 </script></body></html>`;
 
-const server = http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
-  if (url === '/probe/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGE); return; }
-  const f = join(ROOT, url);
-  if (!f.startsWith(ROOT) || !existsSync(f)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'content-type': extname(f) === '.js' ? 'text/javascript' : extname(f) === '.json' ? 'application/json' : 'application/octet-stream' });
-  res.end(readFileSync(f));
+// The imports reach modules that use Vite's import.meta.glob, so the pages are served by Vite's own dev server.
+const { createServer } = await import('vite');
+const server = await createServer({
+  root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false, watch: null },
+  plugins: [{ name: 'aura-probe-page', configureServer: (s) => { s.middlewares.use((req, res, next) => { if (req.url.split('?')[0] !== '/probe/') return next(); res.setHeader('content-type', 'text/html'); res.end(PAGE); }); } }],
 });
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const port = server.address().port;
-const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+await server.listen();
+const port = server.httpServer.address().port;
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
 try {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
-  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && /shader|compile|link|GLSL/i.test(m.text())) errs.push(m.text()); });
   await page.goto(`http://127.0.0.1:${port}/probe/`);
-  await page.waitForFunction(() => window.ready === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.ready === true, null, { timeout: 300000 });
   const p = await page.evaluate(() => window.probe);
   check('the pass builds', !p.err, p.err ?? '');
   check('its program links in a real WebGL2', p.linked === true);
@@ -437,10 +433,27 @@ try {
   check('no jump where the clock wraps', sgJump <= 45, `${sgJump}`);
   const sgCold = await sg(sgEye, sgT, 0, [...glows, ...thick], sgAt), sgColdBare = await sg(sgEye, sgT, 0, [...glows, ...thick], sgAt, 1, true);
   check('unkindled, nothing stands', sgCold.px.every((c, i) => Math.abs(lum(c) - lum(sgColdBare.px[i])) < 6), `${Math.max(...sgCold.px.map((c, i) => Math.abs(lum(c) - lum(sgColdBare.px[i]))))}`);
+  // MERCHANT'S COUNTER: the ledger auras - Dagon's ring and wall under a gold tint of their own
+  const ledgerAt = (aura, eye, pts = []) => page.evaluate(([e, ps, a]) => window.draw(e, 5.3, 1, ps, a), [eye, pts, aura]);
+  const ledgerEye = [0, 0.9, 3.4], ledgerPts = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [Math.cos(a) * p.ringR, 0.05 + (i % 4) * 0.12, Math.sin(a) * p.ringR]; });
+  const tints = {};
+  for (const a of ['sentinelbanner', 'gildedledger', 'goldenscales']) {
+    const got = await ledgerAt(a, ledgerEye, ledgerPts);
+    if (shotsAt) await page.locator('#c').screenshot({ path: join(shotsAt, `aura-${a}.png`) });
+    const lit = got.px.filter((c) => lum(c) > 120);
+    tints[a] = lit.reduce((m, c) => m.map((v, i) => v + c[i] / Math.max(1, lit.length)), [0, 0, 0]);
+    check(`${a}: draws with no GL error`, got.error === 0 && got.drawn === 1, `error ${got.error}, drawn ${got.drawn}`);
+    check(`${a}: something burns`, lit.length >= 1, JSON.stringify(got.px));
+  }
+  const goldish = (c) => c[0] > c[2] * 1.5 && c[1] > c[2] * 1.2 && c[1] > c[0] * 0.45;
+  check('Gilded Ledger and Golden Scales are gold', goldish(tints.gildedledger) && goldish(tints.goldenscales), `${tints.gildedledger.map(Math.round)} / ${tints.goldenscales.map(Math.round)}`);
+  check('Sentinel\'s Banner stays crimson-led', tints.sentinelbanner[1] < tints.sentinelbanner[0] * 0.85, tints.sentinelbanner.map(Math.round).join(','));
+  const paleness = (c) => c[2] / Math.max(1, c[0]);
+  check('Golden Scales run paler (whiter) than Gilded Ledger', paleness(tints.goldenscales) > paleness(tints.gildedledger) + 0.05, `${tints.gildedledger.map(Math.round)} / ${tints.goldenscales.map(Math.round)}`);
   check('no page error', errs.length === 0, errs.join('; '));
 } finally {
   await browser.close();
-  server.close();
+  await server.close();
 }
 const failed = out.filter((o) => !o).length;
 console.log(`\n${out.length - failed}/${out.length} checks passed`);

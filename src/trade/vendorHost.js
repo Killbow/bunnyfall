@@ -1,4 +1,5 @@
 import { accountRefusalText } from '../net/accountClient.js';
+import { vendorFullText } from '../net/vendorLaw.js';
 import { clearVendorWaypoint, isVendorWaypoint, setVendorWaypoint, vendorWaypointKey } from '../maps/vendorWaypoint.js';
 import { itemPicture } from '../ui/menuPicture.js';
 import { itemLookRows } from '../items/itemLook.js';
@@ -7,6 +8,8 @@ import { homeMayEnter as vendorDoorOpen } from '../net/homeLaw.js';
 import { goldText as vendorGoldText } from '../net/marketLaw.js';
 import { createMarketArrivals } from '../net/marketArrivals.js';
 import { t } from '../ui/textManager.js';
+import { isStallId } from '../net/counterStallLaw.js';
+import { counterRefusalText, stallTitle } from './counter/counterWords.js';
 
 /** @param {any} host */
 export function createVendorHost(host) {
@@ -23,7 +26,9 @@ export function createVendorHost(host) {
   const vendorTownOf = (map) => _townOfMapId.get(Number(map) >>> 0)?.name || 'a town';
   const vendorNameOf = (it) => { try { return marketGoods.goodName(it); } catch { return 'a piece'; } };
   const vendorItemStats = itemLookRows;
-  const vendorSaid = (r, ok) => (r?.ok ? { ok: true, text: ok } : { ok: false, text: accountRefusalText(r?.error) });
+  // A market stall's refusals (stall-full, stall-place, a stall no longer standing) speak of the stall (Counter C).
+  const vendorSaid = (r, ok, vendor = null) => (r?.ok ? { ok: true, text: ok } : { ok: false, text: r?.error === 'vendor-full' ? vendorFullText(r.max)
+    : isStallId(vendor?.id) ? counterRefusalText(r?.error, { stall: true }) : accountRefusalText(r?.error) });
   const collectedAtPress = async (delivery) => {
     const c = await marketBook.collectGood(delivery);
     if (c?.ok || c?.error === 'market-gone') return true;
@@ -39,7 +44,7 @@ export function createVendorHost(host) {
     if (r?.ok && r.data?.delivery?.id && !(await collectedAtPress(r.data.delivery.id))) {
       return { ok: true, text: t('vendor.buy.onWay', 'Bought {name} for {price}. It will reach your pack on its own.', { name: what, price: vendorGoldText(total) }) };
     }
-    return vendorSaid(r, t('vendor.buy.done', 'Bought {name} for {price}.', { name: what, price: vendorGoldText(total) }));
+    return vendorSaid(r, t('vendor.buy.done', 'Bought {name} for {price}.', { name: what, price: vendorGoldText(total) }), vendor);
   };
   const vendorTake = async (row) => {
     const r = await marketBook.cancel(row.id, marketMint);
@@ -62,7 +67,7 @@ export function createVendorHost(host) {
     const units = Number(g.offered?.stackCount) > 1 ? Number(g.offered.stackCount) : 1;
     return vendorSaid(r, units > 1
       ? t('vendor.put.stackDone', '{n} × {name} is up for sale at {price} each.', { n: units, name: vendorNameOf(item), price: vendorGoldText(price) })
-      : t('vendor.put.done', '{name} is up for sale at {price}.', { name: vendorNameOf(item), price: vendorGoldText(price) }));
+      : t('vendor.put.done', '{name} is up for sale at {price}.', { name: vendorNameOf(item), price: vendorGoldText(price) }), vendor);
   };
   const vendorWaypointOn = (row) => {
     const ok = setVendorWaypoint({ map: row.map, buildingKey: row.buildingKey, owner: row.owner ?? '', town: vendorTownOf(row.map) });
@@ -85,12 +90,14 @@ export function createVendorHost(host) {
   });
   const openHomeVendorWindow = ({ vendor, own = false, owner = '' } = {}) => {
     if (!vendorMarketOpen() || !noticeBook || !vendor) return false;
-    const who = own ? 'Your trader' : `${owner || 'A'}'s trader`;
+    // A market stall (Counter C) is a trader too: its page is named for the stall, and its goods stay up while it stands.
+    const stall = isStallId(vendor.id);
+    const who = stall ? stallTitle(owner, own) : own ? 'Your trader' : `${owner || 'A'}'s trader`;
     return showNoticeWindow({
       town: { name: who, mapId: 0 },
       traderOnly: { title: who, sub: own ? 'What you have put up for sale here. Visitors buy it at this stall.' : 'Goods for sale, paid from your purse.' },
       vendors: {
-        mode: 'stall', own, owner,
+        mode: 'stall', own, owner, ...(stall ? { stockTip: t('vendor.stall.stockTip', 'Each piece stays up while your stall stands, then waits at any bank as returned goods.') } : {}),
         read: async () => {
           const r = await marketBook.vendorStock(vendor);
           const v = r?.ok ? r.data?.vendor : null;

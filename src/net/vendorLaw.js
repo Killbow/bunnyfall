@@ -53,3 +53,5 @@ export const VENDOR_REFUSAL_WORDS = Object.freeze({
   'bad-vendor': 'That is not a trader.',
   'vendor-full': `Your traders already hold ${VENDOR_STOCK_MAX} items. Take one back, or wait for one to sell.`,
 });
+/** `vendor-full` with the account's own trader limit, which the shelf upgrades raise (net/counterShopLaw.js counterShelfMax). */
+export const vendorFullText = (max) => `Your traders already hold ${Number.isSafeInteger(max) && max > 0 ? max : VENDOR_STOCK_MAX} items. Take one back, or wait for one to sell.`;
