@@ -5,6 +5,11 @@ import { t } from './textManager.js';
 import { charNameOf, resolvedOf, offerAnswerKind } from '../homes/homeOwnerLaw.js';
 
 const PRICE_MAX = 100_000_000;
+// COUNTER B: the warning for a house whose shop has grown (trade/counter/counterClerk.js shopNote), by `map:building`,
+// heard while the seller names the buyer; the confirmation says it.
+/** @type {Map<string, string | null>} */
+const shopNotes = new Map();
+const shopNoteLines = (mapId, buildingKey) => { const n = shopNotes.get(`${mapId}:${buildingKey}`); return n ? [n] : []; };
 
 /** @param {number} mapId
  * @param {number} buildingKey
@@ -12,8 +17,11 @@ const PRICE_MAX = 100_000_000;
  * @param {(text: string) => void} say
  * @param {(code: string) => string} refusal
  * @param {string | null} [giving]
- * @param {(win: object) => void} [show] */
-export function openHomeTransfer(mapId, buildingKey, host, say, refusal, giving = null, show = null) {
+ * @param {(win: object) => void} [show]
+ * @param {Promise<string | null> | null} [shopNote] the house's shop warning, said in the confirmation */
+export function openHomeTransfer(mapId, buildingKey, host, say, refusal, giving = null, show = null, shopNote = null) {
+  shopNotes.delete(`${mapId}:${buildingKey}`);
+  Promise.resolve(shopNote).then((n) => { shopNotes.set(`${mapId}:${buildingKey}`, n ?? null); }, () => {});
   const tell = typeof say === 'function' ? say : () => {};
   const word = typeof refusal === 'function' ? refusal : (c) => String(c ?? '');
   const mount = typeof show === 'function' ? show : () => {};
@@ -82,7 +90,7 @@ function chooseTarget(mapId, buildingKey, host, tell, word, mount, m) {
 
 function confirmMove(mapId, buildingKey, host, tell, word, mount, who) {
   mount(new ChoiceWindow({
-    lines: [t('housing.transfer.moveAsk', 'Make {to} the main owner of this house? You become a co-owner. Access for your other characters does not change.', { to: who.to })],
+    lines: [t('housing.transfer.moveAsk', 'Make {to} the main owner of this house? You become a co-owner. Access for your other characters does not change.', { to: who.to }), ...shopNoteLines(mapId, buildingKey)],
     options: [
       { code: 'KeyY', label: t('housing.transfer.yesMove', 'Y: make {to} the main owner', { to: who.to }), action: () => { void offer(mapId, buildingKey, host, tell, word, { ...who, price: 0, keepDecor: true, keepItems: true }); } },
       { code: 'Escape', label: t('housing.transfer.cancel', 'Esc: cancel'), action: () => {} },
@@ -128,7 +136,7 @@ function askGoods(mapId, buildingKey, host, tell, word, mount, who, price) {
 function confirm(mapId, buildingKey, host, tell, word, mount, who, price, keepDecor, keepItems) {
   const kept = `${keepDecor ? t('housing.transfer.furnishingsStayLow', 'furnishings stay') : t('housing.transfer.furnishingsReturn', 'furnishings return')}${keepItems ? t('housing.transfer.goodsAlso', ', goods stay') : ''}`;
   mount(new ChoiceWindow({
-    lines: [t('housing.transfer.confirm', 'Offer this house to {to} for {price} gold. {kept}.', { to: who.to, price, kept })],
+    lines: [t('housing.transfer.confirm', 'Offer this house to {to} for {price} gold. {kept}.', { to: who.to, price, kept }), ...shopNoteLines(mapId, buildingKey)],
     options: [
       { code: 'KeyY', label: t('housing.transfer.yesOffer', 'Y: offer it'), action: () => { void offer(mapId, buildingKey, host, tell, word, { ...who, price, keepDecor, keepItems }); } },
       { code: 'Escape', label: t('housing.transfer.cancel', 'Esc: cancel'), action: () => {} },

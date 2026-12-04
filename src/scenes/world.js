@@ -410,6 +410,7 @@ import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
+import { createCounterStallWorld } from '../trade/counter/counterStallWorld.js';   // COUNTER C: the market stall
 import { worldMapThisOpen, worldMapExtras, heldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
 import { gazeSkyMinute } from '../systems/royalWagon/royalRoomDraw.js';   // ROYAL CARAVAN: the dome's night sky while Stargazing
 import { planTake } from '../items/itemTransfer.js';
@@ -3364,6 +3365,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get gatherHost() { return gatherHost; },
     get lefay() { return lefay; },
     get merchantYards() { return merchantYards; },
+    get counterStall() { return counterStall; },   // COUNTER C
     get peerHoverName() { return peerHoverName; },
     get portHost() { return portHost; },
     get reachEvents() { return reachEvents; },
@@ -7341,8 +7343,20 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     busy: () => townTalk.overlayActive, ask: (lines, options) => townTalk.showOverlay(new ChoiceWindow({ lines, options })), say: (text) => townTalk.say(text), stopTravel: () => { if (travelOptions?.isTravelActive) travelOptions.messages.pauseTravel(); },
     living: livingWorldOn, view: () => travelView?.state ?? 'off', lowerView: () => { travelView?.exit('key'); },
   }));
+  // COUNTER C (trade/counter/counterStallWorld.js): the market stall, rented at the Wagon Yard, set down in the street, seen near
+  const counterStall = createCounterStallWorld({ renderer, getGpuMesh, getTexture, uploadRecord, api: homeDecor, wallet: (r) => homeYardWallet(playerEntity, r), bandOf: (m) => townEcon.bandOf(m),
+    act: realmSession ? (body, o = {}) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, reserve: o.reserve ?? null, call: (at) => accountCall(realmIoNow(), '/v1/counter/stall', { ...body, character: characterIdOf(playerEntity), realm: at }) }) : null,
+    character: () => characterIdOf(playerEntity), say: (l) => townTalk.say(l), hint: (l) => setMidScreenText(l), state, built, locationAt: (k) => locationIndex.get(k), doors: () => buildingDoors,
+    tileAt: (p) => groundSampleAt(p)?.tile ?? null, groundY: (x, z) => surfaceAt(x, z), outside: () => _mode() === 'exterior' && playerSpawned, facing: () => cam.yaw,
+    feet: () => (walkMode && playerSpawned ? player.feetAt() : null), doc: typeof document !== 'undefined' ? document : null, blocked: () => !!townTalk.overlayActive || !!modes?.overlayHeld,
+    // COUNTER C: the shift at the stall (the home room's door), the owner window's trader machinery, a visitor's trader page
+    shiftAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/counter/shift', { ...body, ...at }) }) : null,
+    entity: () => playerEntity, hour: () => Math.floor(skyMinutes() / 60) % 24, showOverlay: (o) => townTalk.showOverlay(o), uploadRecordFrame, residents: (map) => livingTownOfMap(map)?.residents ?? [],
+    stock: (v) => marketBook?.vendorStock?.(v) ?? null, take: (row) => vendorTake(row), nameOf: (it) => vendorNameOf(it), traderPage: (o) => openHomeVendorWindow(o),
+    homes: homesApi ? async () => { const r = await homesApi.mine(); return (r?.ok ? r.data?.homes ?? [] : []).filter((h) => !h.deed).map((h) => ({ mapId: h.mapId, buildingKey: h.buildingKey, title: h.title ?? '', town: _townOfMapId.get(h.mapId >>> 0)?.name ?? '', region: h.region })); } : null });
+  worldAddons.register(counterStall);
   createPortHostsWorld({
-    _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
+    _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, counterStall, getTexture, hcc, lightsOnAt,
     chooseWagonAtYard, mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
     tradeHost,   // BUNNYFALL: overland trade
     uploadRecordFrame, walkMode, regionHubs,
@@ -8081,7 +8095,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         return { key: seat.key, name: g.name ?? '', member: seatHallOf(seat, guildBook?.guild?.id ?? null), heraldry: seatBannerOf(seat) };
       },
     },
-    homeVendor: { open: (o) => openHomeVendorWindow(o) },
+    homeVendor: { open: (o) => openHomeVendorWindow(o), stock: (v) => marketBook?.vendorStock?.(v) ?? null, nameOf: vendorNameOf },   // COUNTER: the shelf the haggle names
+    livingResidents: (map) => livingTownOfMap(map)?.residents ?? [],   // COUNTER: the town a customer walks in from
     courtDoor: createCourtDoor({ entity: playerEntity, seats: () => courtSeatsHere(), open: (c) => mountWindow(openCourtWindow({ entity: playerEntity, clan: c.clan, seat: c.name, now: () => Math.floor(playerTicker.ownMinutes), seats: () => courtSeatsHere() })) }),
     haven: { rows: () => havenDoorRows(playerEntity), open: () => mountWindow(openHavenWindow({ entity: playerEntity, now: () => Math.floor(playerTicker.ownMinutes) })) },
     guestbookApi: homesApi,
@@ -8123,8 +8138,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     societyStores: () => { void profBook?.refresh?.({ force: true }); void marksBook?.refresh?.(); },
     favorBuy: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/tavern/favor', { ...body, ...at }) }) : null,
     bardAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/bards/service', { ...body, ...at }) }) : null,
-    bardHomes: homesApi ? async () => { const r = await homesApi.mine(); return (r?.ok ? r.data?.homes ?? [] : []).filter((h) => !h.deed).map((h) => ({ mapId: h.mapId, buildingKey: h.buildingKey, title: h.title ?? '', town: _townOfMapId.get(h.mapId >>> 0)?.name ?? '' })); } : null,
+    bardHomes: counterStall.homes,   // COUNTER B: the account's homes with their region, where the League clerk takes a house's upgrade (made beside the stall, counterStallWorld.js)
     tavernAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/tavern/service', { ...body, ...at }) }) : null,
+    counterAct: counterStall.shiftAct,   // COUNTER: the shift's door, shared with the market stall's (counterStallWorld.js)
+    counterClerkAct: realmSession ? (body, o = {}) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, reserve: o.reserve ?? null, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/counter/clerk', { ...body, character: characterIdOf(playerEntity), realm: at }) }) : null,   // COUNTER B: the League clerk (trade/counter/counterClerk.js)
     partyNames: () => (social?.others?.() ?? []).map((m) => m.name).filter((n) => typeof n === 'string' && n.length > 0),
     npcSession,
     talkSave: { mill: rumorMill, tree: topicTree, session: npcSession },
@@ -8281,8 +8298,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     lampAccount: _accountLamp ? () => _accountLamp.account() : undefined,
     monumentTargets: () => lefay?.targets() ?? [],
     activateMonument: (key, mode, verb) => lefay?.activate(key, mode, verb) ?? false,
-    yardTargets: () => merchantYards?.targets() ?? [],
-    activateYard: (key, mode, verb) => merchantYards?.activate(key, mode, verb) ?? false,
+    yardTargets: () => counterStall.withTargets(merchantYards?.targets() ?? []),   // COUNTER C: the stalls near stand beside the yards
+    activateYard: (key, mode, verb) => counterStall.activate(key, mode, verb) || (merchantYards?.activate(key, mode, verb) ?? false),
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
     witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
@@ -8941,7 +8958,7 @@ const _pixelOrder = [];
     navalCarry, navalCrew, navalCrewFrame, navalFlames, navalHud, navalLeash, navalRender, personTex,
     personTextureKey, player, playerAfloat, portalGates, portalHoldNow, portBatchesInto, portGlows, pushSeenShipFlats,
     renderer, riteHost, runEncounterTick, serpentRenderer, sifritFrame, sigilBroker, standingWatch, state, town,
-    townTalk, tvSeaY, uploadRecordFrame, walkMode, weaponRig, wildFoesFrame,
+    townTalk, tvSeaY, uploadRecordFrame, walkMode, weaponRig, wildFoesFrame, worldAddons,
     get _lastPlayerPos() { return _lastPlayerPos; }, set _lastPlayerPos(v) { _lastPlayerPos = v; },
     get _livingHideoutsHost() { return _livingHideoutsHost; },
     get _playerStill() { return _playerStill; }, set _playerStill(v) { _playerStill = v; },

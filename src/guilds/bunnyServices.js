@@ -10,6 +10,8 @@ import { discoveredLocationCount } from '../maps/discovery.js';
 import { t } from '../ui/textManager.js';
 import { tavernWords, TIP_CHOICES } from '../trade/tavern/tavernLaw.js';
 import { fortuneTavernRows } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
+import { counterRuns } from '../net/counterLaw.js';
+import { counterMembersLine } from '../trade/counter/counterWords.js';
 
 export const QUEST_REP = 2;
 export const BARD_NOTE_GOLD = 12;
@@ -47,7 +49,9 @@ export function bunnyQuestEnded(/** @type {any} */ quest, /** @type {any} */ ent
 
 /**
  * @param {{ entity: any, openCompany?: (() => boolean) | null, openBoard?: ((focus: any) => boolean) | null, openBounties?: (() => boolean) | null,
- *   revealLocation?: (() => { shown: string } | null) | null, openFavor?: (() => void) | null }} doors
+ *   revealLocation?: (() => { shown: string } | null) | null, openFavor?: (() => void) | null, openClerk?: (() => void) | null }} doors
+ * `openClerk`: the Merchants' League clerk's window (Merchant's Counter, Phase B), offered while the counter runs; it
+ * sells only to members.
  */
 export function bunnyHallServices(doors) {
   return (/** @type {string} */ key, /** @type {{ member: { rank: number } | null, again: (note?: string) => void }} */ { member, again }) => {
@@ -84,6 +88,10 @@ export function bunnyHallServices(doors) {
       out.push({ code: 'KeyM', label: t('bguild.merch.market', 'M - Market'), action: () => { doors.openBoard?.({ tab: 'market', hall: key }); } });
       out.push({ code: 'KeyT', label: t('bguild.merch.traders', 'T - Traders'), action: () => { doors.openBoard?.({ tab: 'vendors', hall: key }); } });
       out.push({ code: 'KeyW', label: t('bguild.merch.deliveries', 'W - Delivery writs'), action: () => { doors.openBoard?.({ tab: 'work', hall: key, sift: { kind: 'court' } }); } });
+    }
+    // L is the members' "Leave the guild", so the clerk answers to C.
+    if (key === 'merchants' && doors.openClerk && counterRuns()) {
+      out.push({ code: 'KeyC', label: t('bguild.merch.clerk', 'C - League clerk'), action: () => { if (member) doors.openClerk?.(); else again(counterMembersLine()); } });
     }
     if (key === 'hunters' && doors.openBounties) {
       out.push({ code: 'KeyB', label: t('bguild.hunt.bounties', 'B - Bounties'), action: () => { doors.openBounties?.(); } });
