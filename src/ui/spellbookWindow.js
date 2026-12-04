@@ -30,7 +30,7 @@ import {
   canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel,
   MAX_SCALING_LEVEL_MIN, MAX_SCALING_LEVEL_MAX,
 } from '../magic/spellMaker.js';
-import { rawCastCost } from '../magic/spellcost.js';
+import { rawCastCost, calculateCastCost, isCustomPriced } from '../magic/spellcost.js';
 import { shownSpellName } from '../items/loot.js';
 import { totalGoldAmount } from '../justice/court.js';
 import { audio } from '../audio/audio.js';
@@ -86,6 +86,14 @@ export const effectNotFoundText = () => localizedText('effectNotFoundError', EFF
 export const selectIconTip = () => localizedText('selectIcon', SELECT_ICON_TIP);
 import { VAMPIRE_SPELL_TAG, LYCANTHROPY_SPELL_TAG } from '../afflictions/lycanthropy.js';
 import { chapterPriced } from '../net/npcChapterLaw.js';
+
+const BUY_SP_GOLD = 4;
+/** A stock spell sells as before the rebalance: four times its classic cast cost, mods included. A made spell sells
+ *  for its gold at the buyer's level, never above four times what it costs this buyer to cast. */
+export function spellBuyGold(spell, entity) {
+  if (!isCustomPriced(spell)) return calculateCastCost(spell, entity, { classic: true }).sp * BUY_SP_GOLD;
+  return Math.min(rawCastCost(spell, entity).gold, calculateCastCost(spell, entity).sp * BUY_SP_GOLD);
+}
 export { VAMPIRE_SPELL_TAG, LYCANTHROPY_SPELL_TAG };
 export const DESATURATION = 0.75;
 const HIGHLIGHT_TEXT_COLOR = Object.freeze([255 / 255, 130 / 255, 40 / 255, 1]);
@@ -352,8 +360,8 @@ export class SpellbookWindow {
     const spell = this.selected;
     if (!spell) { this.presentedCost = 0; return; }
     let cost = this.deps.entity
-      ? rawCastCost(spell, this.deps.entity).gold
-      : (this.deps.castCost ? this.deps.castCost(spell) : (spell.cost ?? 0)) * 4;
+      ? spellBuyGold(spell, this.deps.entity)
+      : (this.deps.castCost ? this.deps.castCost(spell) : (spell.cost ?? 0)) * BUY_SP_GOLD;
     const minutes = this.deps.classicMinutes?.() ?? 0;
     if (getHolidayId(minutes, 0) === HOLIDAYS.Witches_Festival) {
       cost >>= 1;

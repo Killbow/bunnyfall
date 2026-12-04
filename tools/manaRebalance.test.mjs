@@ -240,7 +240,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
   assert.ok(scribeGoldFromRefSp(0) >= SPELL_ECONOMY.SCRIBE_GOLD_FLOOR);
 });
 
-test('Unified SPELLS.STD + Custom parity on Wizard Fire and Buy Spells gold with trade modifiers', () => {
+test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic floor, Buy Spells applies trade modifiers', () => {
   const wfCustom = buildCustomSpell({ slots: [dotSlot(1, 3, 1, 1, 15, 1, 5)], rangeType: 2, element: 0, name: "Wizard's Fire Custom", index: -50 });
   const wfStock = { ...wfCustom, index: 33, custom: false, name: "Wizard's Fire" };
   for (const [lv, sk, wantSp] of [[12, 65, 77], [30, 100, 20], [45, 100, 21]]) {
@@ -250,8 +250,10 @@ test('Unified SPELLS.STD + Custom parity on Wizard Fire and Buy Spells gold with
     const a = calculateCastCost(wfStock, c, { online: true });
     const b = calculateCastCost(wfCustom, c, { online: true });
     assert.equal(a.sp, wantSp);
-    assert.deepEqual(a, b);
-    assert.equal(a.gold, 330);
+    assert.equal(b.sp, wantSp);
+    assert.equal(b.gold, 330, 'a made spell keeps the rebalance gold');
+    assert.equal(a.gold, 684, 'a stock spell keeps its classic gold');
+    assert.equal(a.gold, rawCastCost(wfStock, c, { online: true, classic: true }).gold);
   }
   assert.equal(pricedAtLevel({ ...wfStock, minimumCastingCost: true }, makeCaster(30, 100)), false);
 
@@ -274,7 +276,7 @@ test('Unified SPELLS.STD + Custom parity on Wizard Fire and Buy Spells gold with
     priceFactor: () => 1.5,
   }, { buyMode: true });
   shop._updatePresentedCost();
-  assert.equal(shop.presentedCost, 330);
+  assert.equal(shop.presentedCost, 684);
   assert.ok(shop.tradePrice() > 0);
   const witchShop = new SpellbookWindow({
     entity: buyer,
@@ -285,7 +287,7 @@ test('Unified SPELLS.STD + Custom parity on Wizard Fire and Buy Spells gold with
     priceFactor: () => 1,
   }, { buyMode: true });
   witchShop._updatePresentedCost();
-  assert.ok(witchShop.presentedCost <= 330);
+  assert.ok(witchShop.presentedCost <= 684);
 });
 
 test('Zero downrank inversions across Lv 1..60 and strict scribe gold monotonicity', () => {

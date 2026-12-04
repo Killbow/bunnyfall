@@ -259,9 +259,14 @@ const _freeCasts = new Map();
 export function registerSpellFreeCast(name, fn) { if (typeof fn === 'function') _freeCasts.set(name, fn); else _freeCasts.delete(name); }
 
 /** Computes mana and unified scribe/shop gold before cost modifiers and the 5-point floor. */
-export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {}) {
+/** A made spell takes the rebalance's prices; a stock one never costs less than its classic price. */
+export const isCustomPriced = (spell) => spell?.custom === true || (Number.isInteger(spell?.index) && spell.index < 0);
+
+/** `classic`: the price the spell had before the rebalance (DFU's table), as a floor for stock spells. */
+export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), classic = false } = {}) {
   const skillOf = (id) => skillValue(casterEntity, pathCastSchool(casterEntity, spell, id));
   const m = TARGET_COST_MULT[spell.rangeType] ?? 1.0;
+  if (classic) return classicCastCost(spell, skillOf, m, online);
   if (casterEntity?.isPlayer && spell?.minimumCastingCost) {
     return { gold: scribeGoldFromRefSp(CAST_COST_FLOOR), sp: CAST_COST_FLOOR };
   }
@@ -269,7 +274,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {
     const castLevel = effectiveSpellLevel(spell, casterEntity.level ?? 1);
     const refLevel = SPELL_ECONOMY.SCRIBE_REF_LEVEL;
     const refSkillOf = () => SPELL_COST_SKILL_REFERENCE;
-    const isCustom = spell?.custom === true || (Number.isInteger(spell?.index) && spell.index < 0);
+    const isCustom = isCustomPriced(spell);
     const allowBelowRef = capPricesBelowRef(spell?.maxScalingLevel, casterEntity.level ?? 1);
     const w = duplicateWeights(spell.effects);
     const soulbinder = spell?.path === 'soulbinder';
@@ -288,11 +293,11 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {
       totalRefSp += ref.refSp;
     });
     if (!anyActive) return { gold: 0, sp: 0 };
-    let castSp = Math.ceil(totalSp * m - 1e-9);
-    // a stock spell never casts for less than its classic price
-    if (!isCustom) castSp = Math.max(castSp, classicCastCost(spell, skillOf, m, online).sp);
-    const refSp = Math.max(CAST_COST_FLOOR, Math.ceil(totalRefSp * m - 1e-9));
-    return { gold: scribeGoldFromRefSp(refSp), sp: castSp };
+    const castSp = Math.ceil(totalSp * m - 1e-9);
+    const gold = scribeGoldFromRefSp(Math.max(CAST_COST_FLOOR, Math.ceil(totalRefSp * m - 1e-9)));
+    if (isCustom) return { gold, sp: castSp };
+    const floor = classicCastCost(spell, skillOf, m, online);
+    return { gold: Math.max(gold, floor.gold), sp: Math.max(castSp, floor.sp) };
   }
   return classicCastCost(spell, skillOf, m, online);
 }
@@ -308,8 +313,8 @@ function classicCastCost(spell, skillOf, m, online) {
   return { gold: Math.trunc(gold * m), sp: Math.trunc(sp * m) };
 }
 
-export function calculateCastCost(spell, casterEntity, { portMods = true, online = isOnlinePage() } = {}) {
-  let { gold, sp } = rawCastCost(spell, casterEntity, { online });
+export function calculateCastCost(spell, casterEntity, { portMods = true, online = isOnlinePage(), classic = false } = {}) {
+  let { gold, sp } = rawCastCost(spell, casterEntity, { online, classic });
   // As in DFU, MinimumCastingCost sets the cost to exactly the floor however much the effects price.
   if (spell.minimumCastingCost) sp = CAST_COST_FLOOR;
   else if (portMods && casterEntity?.isPlayer && _costMods.size) {
