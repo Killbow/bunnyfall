@@ -50,7 +50,8 @@ rock. Forests come next, as their own design.
   poly).
 - Players seeing different land. Every shape and every placed rock is a pure function of world position and world data.
 - Towns, roads, dungeon doors, World of Daggerfall sites, saved homes and player-placed records moved, buried or blocked.
-- A frame-rate loss on the owner's friends' machines that they notice. Every heavy piece has a switch and a budget.
+- A frame-rate loss that a player on a mid-range PC notices. Every heavy piece has a switch and a budget.
+- A journey, an enemy or a raid wave stuck against new ground.
 - Grinding: landmarks give a name, a mark and a sight, not a points bar.
 
 ## Constraints (from the code)
@@ -170,10 +171,23 @@ mark list is the seed of the later exploration journal.
 - **Unlisted climates' rock**: the builder maps them to the nearest listed palette.
 - **Climbing onto formations**: allowed wherever the motor's 70-degree rule allows; no special climbing.
 
-## Open for the owner
+## Decided by the owner in review
 
-- What an automatic journey does at the new cliffs and rocks.
-- The weakest machine the frame-rate rule protects.
+- **The land always leaves a way through** (chosen over journeys riding through walls, and over full route-finding).
+  This is a rule on the shapes and the placement, not on travel:
+  - Every cliff band, escarpment, canyon wall and terrace has **passes**: gaps or ramps under the 70-degree walk limit
+    (with margin) at a guaranteed maximum spacing along the line. Sinkholes and cirques have at least one ramp out.
+    Canyons have ramps down at their ends and along their length. The spacing is the builder's to set and test;
+    it must be short enough that a local detour finds one.
+  - Passes are a pure function of world data like everything else, so every client agrees where they are.
+  - Formation placement never closes a pass, a road, a track, or a river crossing, and its density leaves open lanes.
+  - An automatic journey (and wilderness enemies and raid waves walking to a town) keeps its current pixel-level
+    route and gains **local steering**: when the ground ahead is a wall or a rock, it follows the line to the nearest
+    pass and carries on. No new global route search. Journeys must never stall or slide; a probe drives journeys
+    across the worst ground (Wrothgarian, Alik'r canyons, haunted crags) to prove it.
+  - This limits how dramatic shapes can be: walls are long but never closed. That trade is the owner's choice.
+- **Target machines: mid-range to high-range PCs.** Budgets are set for a mid-range PC (a few-years-old discrete GPU)
+  holding a smooth frame rate in the mountains with the default preset; low presets thin what is drawn, not the land.
 
 ## What is left to the builder
 
