@@ -99,13 +99,70 @@ export const counterBusyLine = () => t('counter.busy', 'Another of your characte
 /** The League clerk serves its members alone. */
 export const counterMembersLine = () => t('counter.membersOnly', 'The League sells only to its own.');
 
+// Phase C: the market stall (counterStall.js, stallPlace.js and the Wagon Yard's row).
+/** The Wagon Yard keeper's row: the town's fee today, paid when the stall is set down. @param {number} gold */
+export const stallYardLine = (gold) => t('counter.stall.yard', 'Rent a market stall: {gold} gold, pay when you set it down', { gold: num(gold) });
+/** The same row while a stall rented at this yard waits to be set down. */
+export const stallSetDownRow = () => t('counter.stall.setDownRow', 'Set down your market stall');
+/** @param {number} gold */
+export const stallRentedLine = (gold) => t('counter.stall.rented', 'The wagonwright hands you a market stall. Set it down in the street within ten minutes; you pay {gold} gold then.', { gold: num(gold) });
+/** The placement ghost's line. @param {number} gold */
+export const stallGhostLine = (gold) => t('counter.stall.ghost', 'Walk to choose a spot in the street. Enter sets the stall down for {gold} gold, R turns it, Esc puts it away.', { gold: num(gold) });
+/** @param {number} gold */
+export const stallPlacedLine = (gold) => t('counter.stall.placed', 'Your stall stands for three hours. {gold} gold paid.', { gold: num(gold) });
+/** @param {number} gold */
+export const stallRenewedLine = (gold) => t('counter.stall.renewed', 'Your stall stands three hours longer. {gold} gold paid.', { gold: num(gold) });
+export const stallPackedLine = () => t('counter.stall.packed', 'You pack up your stall. Unsold goods wait at any bank as returned goods.');
+/** @param {number} gold */
+export const stallRepricedLine = (gold) => t('counter.stall.repriced', 'The new price is {gold} gold.', { gold: num(gold) });
+export const stallLapsedLine = () => t('counter.stall.lapsed', 'Your stall went back to the Wagon Yard: it was not set down within ten minutes. Nothing was paid.');
+export const stallAwayLine = () => t('counter.stall.away', 'You put the stall away for now. Ask at the Wagon Yard to set it down.');
+export const stallRetryLine = () => t('counter.stall.retry', 'The stall keeper did not answer. Try again to finish it without paying twice.');
+/** A stall's name on its plaque. @param {string} owner @param {boolean} mine */
+export const stallTitle = (owner, mine) => (mine ? t('counter.stall.titleMine', 'Your market stall')
+  : owner ? t('counter.stall.title', "{owner}'s market stall", { owner }) : t('counter.stall.titleAnon', 'A market stall'));
+/** A stall's plaque row: the owner tends it, a visitor browses it. @param {boolean} mine */
+export const stallUseRow = (mine) => (mine ? t('counter.stall.tend', 'Tend') : t('counter.stall.browse', 'Browse'));
+/** How long a stall still stands. @param {number} seconds */
+export function stallLeftLine(seconds) {
+  const m = Math.max(1, Math.ceil(Number(seconds) / 60) || 1);
+  if (m < 60) return m === 1 ? t('counter.stall.leftOne', 'Stands 1 more minute') : t('counter.stall.leftMin', 'Stands {n} more minutes', { n: m });
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? t('counter.stall.leftHourMin', 'Stands {h} h {m} min more', { h, m: r }) : t('counter.stall.leftHour', 'Stands {h} h more', { h });
+}
+const STALL_WORDS = Object.freeze({
+  'stall-ahead': () => t('counter.stall.refusal.ahead', 'Your stall is paid for long enough. Renew it when it has less than three hours left.'),
+  'stall-bad': () => t('counter.stall.refusal.bad', 'The stall keeper could not take that. Try again.'),
+  'stall-building': () => t('counter.stall.refusal.building', 'A stall cannot stand inside a building. Find open street.'),
+  'stall-door': () => t('counter.stall.refusal.door', 'Too close to a door. Leave the way in clear.'),
+  'stall-full': () => t('counter.stall.refusal.full', 'Your stall holds twelve pieces. Take one back first.'),
+  'stall-gone': () => t('counter.stall.refusal.gone', 'Your stall is no longer standing.'),
+  'stall-have': () => t('counter.stall.refusal.have', 'You already have a market stall. Pack it up first.'),
+  'stall-market': () => t('counter.stall.refusal.market', 'This town keeps no market for stalls just now.'),
+  'stall-not-yours': () => t('counter.stall.refusal.notYours', 'That stall is not yours to keep.'),
+  'stall-place': () => t('counter.stall.refusal.place', 'Stand at your stall for that.'),
+  'stall-too-near': () => t('counter.stall.refusal.tooNear', 'Too close to another stall. Leave eight paces between them.'),
+  'stall-town': () => t('counter.stall.refusal.town', 'Set the stall down in the street of the town where you rented it.'),
+  'stall-unrented': () => t('counter.stall.refusal.unrented', 'You have no stall waiting to be set down. Rent one at a Wagon Yard.'),
+  'stall-water': () => t('counter.stall.refusal.water', 'A stall cannot stand in water.'),
+});
+// What a home's words become when the trader is a stall.
+const AT_STALL = Object.freeze({
+  'counter-place': () => t('counter.stall.refusal.counterPlace', 'Stand at your stall to sell.'),
+  'counter-not-yours': () => t('counter.stall.refusal.counterNotYours', "Only the stall's keeper can keep shop at it."),
+  'vendor-gone': () => t('counter.stall.refusal.vendorGone', 'That stall is no longer standing.'),
+});
+
 /**
- * Refusals of /v1/counter/shift and /v1/counter/clerk, plus `counter-cap` (the League's ledger is full for today), which
- * the client says. `left`: for `counter-cooldown`, the seconds until the shop may open again, when known.
- * @param {string} error @param {{ left?: number }} [o]
+ * Refusals of /v1/counter/shift, /v1/counter/clerk and /v1/counter/stall, plus `counter-cap` (the League's ledger is full
+ * for today), which the client says. `left`: for `counter-cooldown`, the seconds until the shop may open again, when
+ * known. `stall`: the trader is a market stall, so a home's words speak of the stall.
+ * @param {string} error @param {{ left?: number, stall?: boolean }} [o]
  */
-export function counterRefusalText(error, { left } = {}) {
+export function counterRefusalText(error, { left, stall = false } = {}) {
   if (error === 'counter-cooldown' && Number(left) > 0) return counterWaitLine(Number(left));
+  if (stall && Object.hasOwn(AT_STALL, error)) return AT_STALL[/** @type {keyof typeof AT_STALL} */ (error)]();
+  if (Object.hasOwn(STALL_WORDS, error)) return STALL_WORDS[/** @type {keyof typeof STALL_WORDS} */ (error)]();
   const words = {
     'counter-account-busy': counterBusyLine,
     'counter-cooldown': () => t('counter.refusal.cooldown', 'Your shop has only just closed. Give it a few minutes before you open again.'),
