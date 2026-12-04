@@ -8,9 +8,9 @@
 // keyed by the request id. Placement is camp-shaped (camps.js): pixel plus a spot in the camp frame, spaced apart.
 import { counterRuns } from '../../src/net/counterLaw.js';
 import {
-  STALL_HOLD_S, STALL_RENT_S, stallFeeOf, stallSpotOf, stallSpotOfWorld, stallReaches, stallTooNear,
-  stallRenewRefusal, stallOf,
+  STALL_HOLD_S, STALL_RENT_S, stallFeeOf, stallSpotOf, stallTooNear, stallRenewRefusal, stallOf,
 } from '../../src/net/counterStallLaw.js';
+import { standRefusal, stallSpotOfRow as spotOfRow } from './vendorStands.js';
 import { campPixelOk } from '../../src/net/campLaw.js';
 import { MARKET_ID_RE, MARKET_WORTH_MAX, priceOk, listingFee } from '../../src/net/marketLaw.js';
 import { payFromSave } from '../../src/net/realmGoldLaw.js';
@@ -35,17 +35,8 @@ const parse = (/** @type {any} */ text) => { try { return JSON.parse(text); } ca
 const hexId = (/** @type {(b: Uint8Array) => void} */ rand) => { const b = new Uint8Array(8); rand(b); return [...b].map((x) => x.toString(16).padStart(2, '0')).join(''); };
 const mapOk = (/** @type {unknown} */ m) => Number.isSafeInteger(m) && /** @type {number} */ (m) > 0 && /** @type {number} */ (m) <= 0xffffffff;
 const regionOk = (/** @type {unknown} */ r) => Number.isSafeInteger(r) && /** @type {number} */ (r) >= 0;
-/** A stall row's spot in the camp frame. @param {any} r */
-const spotOfRow = (r) => ({ px: r.px, py: r.py, at: [r.x, r.y, r.z] });
 /** A stall row as the client sees it; `mine` is the account's. @param {any} r @param {string} me */
 const viewOf = (r, me) => stallOf({ ...spotOfRow(r), id: r.id, map: r.map_id, region: r.region, owner: r.owner_name, mine: r.player === me, yaw: r.yaw, until: r.until });
-
-/** Refuses unless the checkpointed save stands outdoors within reach of `target`. @param {any} save @param {{ px: number, py: number, at: number[] }} target */
-function standRefusal(save, target) {
-  if (!save || typeof save !== 'object' || save.interior != null || save.locationKey !== 'world') return 'stall-place';
-  const here = stallSpotOfWorld(save.world);
-  return here && stallReaches(here, target) ? null : 'stall-place';
-}
 
 /** The receipt of a request already landed, with the record's position as it is now. @param {any} db @param {string} me @param {string} txn */
 async function receiptOf(db, me, txn) {

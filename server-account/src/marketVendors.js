@@ -13,10 +13,16 @@ import { goldSaleOf, MARKET_GOLD_HELD_MAX, goodRefusal } from '../../src/net/mar
 import { vendorOf, VENDOR_STATION, VENDOR_STOCK_SHOWN, VENDOR_BOARD_SHOWN } from '../../src/net/vendorLaw.js';
 import { patronActStatements } from './townEcon.js';
 import { shapeOf, keptFits } from './keptBoard.js';
-import { marketOpenFor, asks, shut, VENDOR_STANDS_SQL, goodOf, listingView } from './marketShared.js';
+import { marketOpenFor, asks, shut, goodOf, listingView } from './marketShared.js';
 import { vendorStockMaxOf } from './counterShelf.js';
+import { vendorAt, myStallAt, homeVendorOf, stallStandsSql } from './vendorStands.js';
 
-export const vendorView = (v, me) => ({ map: Number(v.map_id), id: v.id, buildingKey: Number(v.building_key), region: Number(v.region), owner: v.owner_name, mine: v.player === me });
+/** A trader as vendorAt reads it, for the client; a stall says where it stands and when its rental ends.
+ * @param {import('./vendorStands.js').Vendor} v @param {string} me */
+export const vendorView = (v, me) => ({
+  map: v.map, id: v.id, buildingKey: v.buildingKey, region: v.region, owner: v.owner, mine: v.player === me,
+  ...(v.kind === 'stall' && v.spot ? { stall: { until: v.until, px: v.spot.px, py: v.spot.py, at: v.spot.at } } : {}),
+});
 
 export async function marketVendor(ctx, player, env, { vendor = null } = {}) {
   const { db, nowS } = ctx;
@@ -26,15 +32,14 @@ export async function marketVendor(ctx, player, env, { vendor = null } = {}) {
   if (closed) return closed;
   const vend = vendorOf(vendor);
   if (!vend) return { error: 'bad-vendor' };
-  const v = await db.prepare(`SELECT d.map_id, d.id, h.building_key, h.region, h.owner_name, h.player FROM home_decor d
-    JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key WHERE ${VENDOR_STANDS_SQL}`).bind(vend.map, vend.id).first();
+  const v = await vendorAt(db, vend, nowS);
   if (!v) return { error: 'vendor-gone' };
   await reckonPatrons(ctx, { maps: [vend.map] }, env).catch(() => null);
   // A trader shows what it holds up to its owner's limit, which the counter's More shelf raises.
   const shown = await vendorStockMaxOf(db, v.player, ctx.runs);
   const { results = [] } = await db.prepare(`SELECT * FROM market_listings WHERE vendor_map = ?1 AND vendor_id = ?2 AND state = 'open'
     AND expires_at > ?3 AND seller = ?4 ORDER BY at DESC LIMIT ?5`).bind(vend.map, vend.id, nowS, v.player, shown).all();
-  const patrons = (await patronsTold(db, [vend.map], nowS).catch(() => [])).filter((p) => p.vendor === vend.id && p.buildingKey === Number(v.building_key));
+  const patrons = (await patronsTold(db, [vend.map], nowS).catch(() => [])).filter((p) => p.vendor === vend.id && p.buildingKey === v.buildingKey);
   return { ok: true, vendor: vendorView(v, player.id), rows: results.map((l) => listingView(l, player.id)), patrons };
 }
 
@@ -126,10 +131,13 @@ export async function marketMyVendors(ctx, player, env, { character } = {}) {
   const closed = shut(player, env);
   if (closed) return closed;
   const me = player.id;
-  const { results: traders = [] } = await db.prepare(`SELECT d.map_id, d.id, h.building_key, h.region, h.owner_name, h.player FROM home_decor d
+  const { results: homeTraders = [] } = await db.prepare(`SELECT d.map_id, d.id, h.building_key, h.region, h.owner_name, h.player, h.char_id, h.guild_id, h.deed FROM home_decor d
     JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
     WHERE h.player = ?1 AND h.guild_id IS NULL AND (h.deed = 0 OR h.char_id = ?2) AND d.yard = 0 AND json_extract(d.place, '$.station') = '${VENDOR_STATION}' ORDER BY h.map_id, d.id`).bind(me, character).all();
-  await reckonPatrons(ctx, { maps: [...new Set(traders.map((v) => Number(v.map_id)))] }, env).catch(() => null);
+  // The character's standing stall is one of its traders, after its houses'.
+  const stall = await myStallAt(db, me, character, nowS);
+  const traders = [...homeTraders.map(homeVendorOf), ...(stall ? [stall] : [])];
+  await reckonPatrons(ctx, { maps: [...new Set(traders.map((v) => v.map))] }, env).catch(() => null);
   const { results: stock = [] } = await db.prepare(`SELECT * FROM market_listings WHERE seller = ?1 AND char_id = ?2 AND vendor_id IS NOT NULL AND state = 'open'
     AND expires_at > ?3 ORDER BY at DESC LIMIT ?4`).bind(me, character, nowS, 2 * await vendorStockMaxOf(db, me, ctx.runs)).all();
   const { results: sold = [] } = await db.prepare(`SELECT s.listing, s.price, s.total, s.tax, s.tithe, s.fee, s.at, l.item, l.vendor_map, l.vendor_id
@@ -164,10 +172,25 @@ export const PATRON_SQL = `l.state = 'open' AND l.vendor_id IS NOT NULL AND l.cu
 export const PATRON_FROM = `FROM market_listings l JOIN home_decor d ON d.map_id = l.vendor_map AND d.id = l.vendor_id
   JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key`;
 export const PATRON_HELD_SQL = `EXISTS (SELECT 1 FROM realm_characters c WHERE c.id = l.char_id AND c.player = l.seller AND (${holdStandsSql('c', "CAST(strftime('%s', 'now') AS INTEGER)")} OR c.judged_seq IS NULL))`;
+// A standing stall over alias `s` for listing `l` (binds ?2 now): its owner's, in its own town.
+export const PATRON_STALL_SQL = `${stallStandsSql('l.vendor_map', 'l.vendor_id', '?2')} AND s.player = l.seller`;
+// A listing's building key: its house's for a home trader, 0 for a standing stall, null where no trader stands.
+// Binds ?1 map, ?2 now.
 export const PATRON_TOWN_SQL = `SELECT l.id, l.seller, l.char_id, l.kind, l.price, l.item, l.own + l.bought AS cnt, l.at, l.expires_at, l.patron_hour,
-    (SELECT h.building_key FROM home_decor d JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
-      WHERE d.map_id = l.vendor_map AND d.id = l.vendor_id AND ${PATRON_HOME_SQL} LIMIT 1) AS bkey, ${PATRON_HELD_SQL} AS held
+    COALESCE((SELECT h.building_key FROM home_decor d JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
+      WHERE d.map_id = l.vendor_map AND d.id = l.vendor_id AND ${PATRON_HOME_SQL} LIMIT 1),
+      (SELECT 0 FROM counter_stalls s WHERE ${PATRON_STALL_SQL})) AS bkey, ${PATRON_HELD_SQL} AS held
   FROM market_listings l WHERE l.vendor_map = ?1 AND l.state = 'open' AND l.vendor_id IS NOT NULL AND l.currency = 'gold'`;
+// The towns where patrons are due: home traders' and standing stalls'. Binds ?1 the hour now, ?2 now, ?3 the region (optional).
+const PATRON_DUE_SQL = `COALESCE(l.patron_hour, l.at / ${PATRON_HOUR_S}) < ?1 - 1`;
+/** @param {boolean} inRegion */
+export const PATRON_TOWNS_SQL = (inRegion) => `SELECT map FROM (
+    SELECT l.vendor_map AS map, COALESCE(l.patron_hour, l.at / ${PATRON_HOUR_S}) AS since ${PATRON_FROM} WHERE ${PATRON_SQL} AND ${PATRON_DUE_SQL}
+      ${inRegion ? 'AND h.region = ?3' : ''}
+    UNION ALL
+    SELECT l.vendor_map, COALESCE(l.patron_hour, l.at / ${PATRON_HOUR_S}) FROM market_listings l JOIN counter_stalls s ON ${PATRON_STALL_SQL}
+      WHERE l.state = 'open' AND l.vendor_id IS NOT NULL AND l.currency = 'gold' AND l.kind = 'item' AND ${PATRON_DUE_SQL} ${inRegion ? 'AND s.region = ?3' : ''}
+  ) GROUP BY map ORDER BY MIN(since), map LIMIT ${PATRON_CRON_TOWNS}`;
 export const PATRON_COUNTS_SQL = `SELECT NULL AS seller, COUNT(*) AS n, 0 AS g FROM market_patron_sales WHERE map = ?1 AND hour = ?2
   UNION ALL SELECT seller, SUM(hour = ?2), SUM(price) FROM market_patron_sales WHERE day = ?3 AND seller IN (SELECT value FROM json_each(?4)) GROUP BY seller`;
 export const PATRON_TOLD_SQL = (/** @type {string} */ where) => `SELECT s.listing, s.map, s.hour, s.minute, s.seed, s.price, s.at, s.building_key, l.item, l.vendor_id
@@ -216,16 +239,13 @@ export async function reckonPatrons(ctx, { maps = null, region = null } = {}, en
   const hourNow = Math.floor(nowS / PATRON_HOUR_S);
   let towns = Array.isArray(maps) ? maps.filter((m) => Number.isSafeInteger(m)) : null;
   if (!towns) {
-    const { results = [] } = await db.prepare(`SELECT l.vendor_map AS map ${PATRON_FROM} WHERE ${PATRON_SQL}
-      AND COALESCE(l.patron_hour, l.at / ${PATRON_HOUR_S}) < ?1 - 1 ${regionOk(region) ? 'AND h.region = ?2' : ''}
-      GROUP BY l.vendor_map ORDER BY MIN(COALESCE(l.patron_hour, l.at / ${PATRON_HOUR_S})), l.vendor_map LIMIT ${PATRON_CRON_TOWNS}`)
-      .bind(hourNow, ...(regionOk(region) ? [region] : [])).all();
+    const { results = [] } = await db.prepare(PATRON_TOWNS_SQL(regionOk(region))).bind(hourNow, nowS, ...(regionOk(region) ? [region] : [])).all();
     towns = results.map((r) => Number(r.map));
   }
   let sold = 0;
   for (const map of towns) {
     if (!budget()) break;
-    const { results: rows = [] } = await db.prepare(PATRON_TOWN_SQL).bind(map).all();
+    const { results: rows = [] } = await db.prepare(PATRON_TOWN_SQL).bind(map, nowS).all();
     const ls = [];
     for (const r of rows) {
       if (r.bkey == null || r.kind !== 'item') continue;

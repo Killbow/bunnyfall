@@ -29,9 +29,11 @@ import { takeTradeGoods, giveTradeGoods, recordCount } from '../../src/net/realm
 import { prepareCraftedPiece, pieceComingBack } from './craftedPiece.js';
 import { vendorOf, VENDOR_STATION, VENDOR_LISTING_S } from '../../src/net/vendorLaw.js';
 import { vendorStockMaxOf } from './counterShelf.js';
+import { vendorAt, vendorStockedBy, standRefusal, stallStandsSql } from './vendorStands.js';
+import { isStallId, STALL_SLOTS } from '../../src/net/counterStallLaw.js';
 import { tradeActStatements } from './townEcon.js';
 import {
-       asks, shut, VENDOR_STANDS_SQL, idOk,
+       asks, shut, idOk,
   sellerStoppedSql, hubsOf, hubsAt,    courierOf, courierSlow, spent,
   witnessStatements, pieceOf, goodOf, stackedListing,
     listingView,     boardOf, rowBoard, titheEnd,
@@ -181,6 +183,17 @@ async function pieceListRefusal(db, me, provenance, currency) {
   return null;
 }
 
+// The INSERT's trader guard (binds ?1 me, ?2 character, ?7 now, ?8 expires_at, ?13 map, ?14 id). A home trader is the
+// account's own private house's, of any character unless deeded to one. A stall still stands as it was read (the same
+// end, so a renewal that lands first refuses rather than leaving a listing to end early) and has a free slot.
+const HOME_STOCK_GUARD = `EXISTS (SELECT 1 FROM home_decor d JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
+  WHERE d.map_id = ?13 AND d.id = ?14 AND d.yard = 0 AND json_extract(d.place, '$.station') = '${VENDOR_STATION}' AND h.player = ?1 AND h.guild_id IS NULL AND (h.deed = 0 OR h.char_id = ?2))`;
+const STALL_STOCK_GUARD = `EXISTS (SELECT 1 FROM counter_stalls s WHERE ${stallStandsSql('?13', '?14', '?7')} AND s.until = ?8 AND s.player = ?1 AND s.char_id = ?2)
+  AND (SELECT COUNT(*) FROM market_listings WHERE vendor_map = ?13 AND vendor_id = ?14 AND state = 'open') < ${STALL_SLOTS}`;
+/** @param {any} db @param {{ map: number, id: string }} stall */
+const stallStockOf = async (db, stall) => Number((await db.prepare("SELECT COUNT(*) AS n FROM market_listings WHERE vendor_map = ?1 AND vendor_id = ?2 AND state = 'open'")
+  .bind(stall.map, stall.id).first())?.n ?? 0);
+
 async function listGood(ctx, player, env, { character, region, item, pick, price, hubs, rid, currency, realm, board = null, vendor = null }) {
   const { db, bucket, nowS, rand } = ctx;
   const refused = asks(player, { character, rid });
@@ -196,12 +209,14 @@ async function listGood(ctx, player, env, { character, region, item, pick, price
   if (closed) return closed;
   const vend = vendor == null ? null : vendorOf(vendor);
   if (vendor != null && !vend) return { error: 'bad-vendor' };
+  // A home trader or a standing stall; a stall's stock is the town's region's and ends with its rental.
+  const trader = vend ? await vendorAt(db, vend, nowS) : null;
   if (vend) {
-    const h = await db.prepare(`SELECT h.region FROM home_decor d JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
-      WHERE ${VENDOR_STANDS_SQL} AND h.player = ?3 AND h.guild_id IS NULL AND (h.deed = 0 OR h.char_id = ?4)`).bind(vend.map, vend.id, me, character).first();
-    if (!h) return { error: 'vendor-not-yours' };
-    region = Number(h.region);
+    if (!trader) return { error: isStallId(vend.id) ? 'vendor-gone' : 'vendor-not-yours' };
+    if (!vendorStockedBy(trader, me, character)) return { error: 'vendor-not-yours' };
+    region = trader.region;
   }
+  const stall = trader?.kind === 'stall' ? trader : null;
   if (!regionOk(region)) return { error: 'bad-region' };
   if (!priceOk(price)) return { error: 'bad-price' };
   if (currency !== 'gold') return { error: 'market-goods-gold' };
@@ -220,8 +235,12 @@ async function listGood(ctx, player, env, { character, region, item, pick, price
   const open = await db.prepare(`SELECT ${salesSql} AS n`).bind(...(vend ? [me] : [me, nowS])).first();
   const listingsMax = vend ? await vendorStockMaxOf(db, me, ctx.runs) : await listingsCapAt(db, nowS, boardOf(board));
   if (Number(open?.n ?? 0) >= listingsMax) return vend ? { error: 'vendor-full', max: listingsMax } : { error: 'market-listings-max' };
+  if (stall && (await stallStockOf(db, stall)) >= STALL_SLOTS) return { error: 'stall-full' };
   let moved = null;
   const prep = await prepareRealmRecord(ctx, me, side.at, (save) => {
+    // Stocking a stall is done standing at it: the checkpointed save, before anything leaves the pack.
+    const away = stall ? standRefusal(save, /** @type {any} */ (stall.spot)) : null;
+    if (away) return away;
     if (goodRefusal(Array.isArray(save.items) ? save.items[pick] : null)) return 'market-not-good';
     if (!lawfulItem(save.items[pick])) return 'market-not-good';
     const out = takeTradeGoods(save, { items: [item], gold: 0 }, [pick]);
@@ -237,10 +256,9 @@ async function listGood(ctx, player, env, { character, region, item, pick, price
       ...prep.steps,
       db.prepare(`INSERT OR IGNORE INTO market_listings (id, seller, char_id, region, kind, units, own, bought, price, fee, at, expires_at, rid, n, currency, item, vendor_map, vendor_id)
         SELECT ?3, ?1, ?2, ?4, 'item', 1, ?15, 0, ?5, ?6, ?7, ?8, ?9, ?10, 'gold', ?11, ?13, ?14 WHERE ${vend ? stallSalesSql() : openSalesSql('?7')} < ?12
-          AND (?14 IS NULL OR EXISTS (SELECT 1 FROM home_decor d JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
-            WHERE d.map_id = ?13 AND d.id = ?14 AND d.yard = 0 AND json_extract(d.place, '$.station') = '${VENDOR_STATION}' AND h.player = ?1 AND h.guild_id IS NULL AND (h.deed = 0 OR h.char_id = ?2)))`)
-        .bind(me, character, id, region, price, listingFee(price), nowS, nowS + (vend ? VENDOR_LISTING_S : MARKET_LISTING_S), rid, nonce, JSON.stringify(moved), listingsMax,
-          vend?.map ?? null, vend?.id ?? null, count),
+          AND ${!vend ? '?14 IS NULL' : stall ? STALL_STOCK_GUARD : HOME_STOCK_GUARD}`)
+        .bind(me, character, id, region, price, listingFee(price), nowS, stall ? stall.until : nowS + (vend ? VENDOR_LISTING_S : MARKET_LISTING_S), rid, nonce, JSON.stringify(moved),
+          listingsMax, vend?.map ?? null, vend?.id ?? null, count),
       mustChange(db),
       ...witnessStatements(db, player, nowS, [region], hubsOf(hubs), 'EXISTS (SELECT 1 FROM market_listings WHERE seller = ?6 AND rid = ?7 AND n = ?8)', [me, rid, nonce]),
     ]);
@@ -248,6 +266,12 @@ async function listGood(ctx, player, env, { character, region, item, pick, price
     await dropIfUnnamed(db, bucket, me, side.at.id, prep.key);
     const moved2 = await recordMovedOf(db, me, side.at);
     if (moved2) return moved2;
+    if (stall) {
+      const now = await vendorAt(db, stall, nowS);
+      if (!now || now.until !== stall.until) return { error: 'vendor-gone' };
+      if ((await stallStockOf(db, stall)) >= STALL_SLOTS) return { error: 'stall-full' };
+      return { error: 'vendor-full', max: listingsMax };
+    }
     return { error: 'market-listings-max' };
   }
   await dropObjects(bucket, [prep.prev]);
@@ -323,9 +347,8 @@ export async function marketBuy(ctx, player, env, { character, region, listing: 
   if (l.vendor_id != null || vend) {
     if (!vend) return { error: 'vendor-only' };
     if (l.vendor_id !== vend.id || Number(l.vendor_map) !== vend.map || Number(l.region) !== region) return { error: 'vendor-not-here' };
-    const stands = await db.prepare(`SELECT 1 AS y FROM home_decor d JOIN homes h ON h.map_id = d.map_id AND h.building_key = d.building_key
-      WHERE ${VENDOR_STANDS_SQL} AND h.player = ?3`).bind(vend.map, vend.id, l.seller).first();
-    if (!stands) return { error: 'vendor-gone' };
+    const stands = await vendorAt(db, vend, nowS);
+    if (stands?.player !== l.seller) return { error: 'vendor-gone' };
   }
   if ((l.currency === 'gold') !== (at != null)) return { error: at ? 'market-currency' : 'market-gold-realm' };
   const stacked = stackedListing(l);
