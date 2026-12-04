@@ -383,8 +383,15 @@ export function repairItemLists(repairLists) {
 
 export const SAVED_SPELL_SCALING_LEVEL_MAX = 100;
 
-/** @param {any} s */
-export function sanitizeSavedSpell(s) {
+const sameEffect = (/** @type {any} */ a, /** @type {any} */ b) => !!a && !!b
+  && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => a[k] === b[k]);
+const sameEffects = (/** @type {any} */ a, /** @type {any} */ b) => {
+  const x = Array.isArray(a) ? a : [], y = Array.isArray(b) ? b : [];
+  return x.length === y.length && x.every((e, i) => sameEffect(e, y[i]));
+};
+
+/** @param {any} s @param {Map<number, any> | null} [stockByIndex] */
+export function sanitizeSavedSpell(s, stockByIndex = null) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
   const out = { ...s };
   if (Array.isArray(s.effects)) out.effects = s.effects.map((/** @type {any} */ e) => (e && typeof e === 'object' ? { ...e } : e));
@@ -394,10 +401,12 @@ export function sanitizeSavedSpell(s) {
       delete out.maxScalingLevel;
     }
   }
-  // An edited stock spell keeps its index and becomes `edited`. A granted copy of a stock record stays custom: the
-  // vampire and werebeast spells carry a tag and a minimum cost.
-  if (((Number.isInteger(out.index) && out.index >= 0) || out.rri) && !out.tag && !out.minimumCastingCost) {
-    if (out.custom) { delete out.custom; out.edited = true; }
+  // An older save marks a renamed stock spell custom. It becomes `edited` only when its effects are the stock record's:
+  // a classic import shares the index, and vampire and werebeast spells carry a tag and a minimum cost.
+  const stock = Number.isInteger(out.index) && out.index >= 0 ? stockByIndex?.get?.(out.index) : null;
+  if (out.custom && !out.tag && !out.minimumCastingCost && (out.rri || (stock && sameEffects(out.effects, stock.effects)))) {
+    delete out.custom;
+    out.edited = true;
   }
   return out;
 }
@@ -588,7 +597,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   // An id that cannot resolve is held, not dropped, because the spell table may not be loaded yet.
   const _pending = [];
   entity.spells = (snap.spells ?? []).map((s) => {
-    if (typeof s === 'object' && s !== null) return sanitizeSavedSpell(s);
+    if (typeof s === 'object' && s !== null) return sanitizeSavedSpell(s, spellsByIndex);
     const found = spellsByIndex ? spellsByIndex.get(s) : null;
     if (!found) { _pending.push(s); return null; }
     return found;

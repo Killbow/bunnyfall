@@ -514,8 +514,9 @@ test('editBookSpell and save round-tripping preserve renamed stock and RRI spell
   assert.equal(loaded.spells[3].effects[0].magnitudeBaseHigh, 492);
   assert.equal(loaded.spells[3].effects[0].durationBase, 115);
 
-  assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true }).custom, undefined);
-  assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true }).edited, true);
+  const legacyStock = new Map([[51, { index: 51, name: 'Sleep', effects: [] }]]);
+  assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true, effects: [] }, legacyStock).custom, undefined);
+  assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true, effects: [] }, legacyStock).edited, true);
   assert.equal(sanitizeSavedSpell({ index: -1, custom: true, maxScalingLevel: 0 }).maxScalingLevel, null);
   assert.equal(sanitizeSavedSpell({ index: -1, custom: true, maxScalingLevel: 101 }).maxScalingLevel, undefined);
   assert.equal(normalizeMaxScalingLevel(0), null);
