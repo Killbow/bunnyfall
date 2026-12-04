@@ -12,6 +12,9 @@ import { VENDOR_STATION } from '../../net/vendorLaw.js';
 import { STALL_REACH_M } from '../../net/counterStallLaw.js';
 import { t } from '../../ui/textManager.js';
 
+/** A close for a shift whose stall is gone, unanswered, is sent again after this many seconds. */
+const CLOSE_RETRY_S = 5;
+
 /**
  * @param {{
  *   stall: ReturnType<typeof import('./counterStall.js').createCounterStall>,
@@ -95,6 +98,24 @@ export function createCounterStallShop(d) {
   });
 
   let at = false;
+  // The stall this character last had standing, and when a close was last sent for a shift it outlived.
+  /** @type {string | null} */ let ownId = null;
+  let closingAt = -Infinity;
+  const clock = d.now ?? (() => Date.now() / 1000);
+  /** A shift kept at the character's stall ends with the stall: packed up, or its rental run out, the shift is closed
+   *  (the service does not end it, and with no stall to stand at it could be closed nowhere else). */
+  function closeOrphan() {
+    const s = d.stall.mine();
+    const id = s && !('held' in s) ? s.id : null;
+    if (id) { ownId = id; return; }
+    const kept = room.host.shop();
+    if (!ownId || !kept || kept.id !== ownId) return;
+    // One close at a time; one whose answer was lost is sent again a few seconds later.
+    const t = clock();
+    if (t - closingAt < CLOSE_RETRY_S) return;
+    closingAt = t;
+    void room.host.close();
+  }
   return {
     room, use,
     /** The stall's shift, each exterior frame: coming up to the stall reads the shift, so a customer at the counter walks up again. */
@@ -103,6 +124,7 @@ export function createCounterStallShop(d) {
       if (here && !at) { room.enter(); readHomes(); }
       at = here;
       room.frame(dt);
+      closeOrphan();
     },
     /** The street's customers on the world's people pass: their bodies drawn, their billboards added to `batches`.
      *  @param {any[]} batches @param {any} canvas @param {{ proj: any, view: any, mwv?: { eye: number[] } }} fr @param {number} dt */

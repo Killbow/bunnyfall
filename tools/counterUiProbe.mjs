@@ -366,7 +366,7 @@ try {
       bandOf: () => 'Thriving', renderer: null, getTexture: async () => null, now: () => NOW, runs: () => true,
     });
     shop.frame(0.016);
-    window.stallProbe = { shop, stall, sent, pages, said, shift, open: () => shop.use(stall) };
+    window.stallProbe = { shop, host, stall, sent, pages, said, shift, open: () => shop.use(stall) };
   }, { goat: GOAT, fee: STALL_FEE });
   const openStall = async () => {
     await page.evaluate(() => window.stallProbe.open());
@@ -426,8 +426,15 @@ try {
     await page.setViewportSize({ width: w, height: 760 });
     for (const id of THEME_IDS) { await wear(id); fits(await measure('#counter-haggle'), `stall haggle ${id} ${w}px`); }
   }
-  await page.keyboard.press('Escape');
+  // Packing up the stall under the live shift closes the shift, to the stall, and its haggle window with it.
+  await page.evaluate(async () => {
+    const p = window.stallProbe;
+    await p.host.pack();
+    p.shop.frame(0.016);
+  });
   await page.waitForSelector('#counter-haggle', { state: 'detached' });
+  const packedShift = await page.evaluate(() => window.stallProbe.shift.filter((b) => b.op === 'close').map((b) => b.vendor));
+  assert.deepEqual(packedShift, [{ map: 1234, id: 'cstall-0123456789abcdef' }], 'the shift is closed at the packed stall');
   assert.deepEqual(errors, []);
-  console.log(`PASS: trader rows; open reads the shelf, opens and calls the customer in; the haggle window with the shop line in ${THEME_IDS.length} themes at ${WIDTHS.join('/')}px, same place and size in each; Esc and Tab step away and the shop stays open; ask 110% sells 220 gold; close row between customers; the League clerk window in every theme at ${WIDTHS.join('/')}px buys a strongbox; reduced motion stills it; the decorator's League pieces tab in every theme places one; the market stall's owner window in every theme at ${WIDTHS.join('/')}px (time left, Renew at the band's fee, the listings, Pack up asks first, Reprice, Add from pack opens the trader page for the stall) and Open shop starts the shift at the stall with its "counts as" label.${shots ? ` Screenshots in ${shots}.` : ''}`);
+  console.log(`PASS: trader rows; open reads the shelf, opens and calls the customer in; the haggle window with the shop line in ${THEME_IDS.length} themes at ${WIDTHS.join('/')}px, same place and size in each; Esc and Tab step away and the shop stays open; ask 110% sells 220 gold; close row between customers; the League clerk window in every theme at ${WIDTHS.join('/')}px buys a strongbox; reduced motion stills it; the decorator's League pieces tab in every theme places one; the market stall's owner window in every theme at ${WIDTHS.join('/')}px (time left, Renew at the band's fee, the listings, Pack up asks first, Reprice, Add from pack opens the trader page for the stall) and Open shop starts the shift at the stall with its "counts as" label; packing up the stall closes that shift and its haggle window.${shots ? ` Screenshots in ${shots}.` : ''}`);
 } finally { await browser?.close(); await server.close(); }

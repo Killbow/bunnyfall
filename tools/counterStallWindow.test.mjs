@@ -186,3 +186,79 @@ test('the shift at your stall opens with the stall as its trader, and only stand
   assert.ok(said.some((l) => /Silver Longsword/.test(l)), `the customer names the piece: ${said}`);
   shop.dispose();
 });
+
+/** A stall shift over a scripted service, open and with a customer at the counter. */
+async function liveStallShift({ answers = {} } = {}) {
+  const { createCounterStallShop } = await import('../src/trade/counter/counterStallShop.js');
+  const h = stallHost({ read: stallRow(), answers: { pack: () => ({ packed: stallRow().id }), ...answers } });
+  await h.host.read();
+  const bodies = [], said = [];
+  let clock = NOW;
+  const customer = { index: 0, kind: 'commoner', want: 'L1', worth: 100, offer: 60, read: null, res: 7 };
+  const view = (o) => ({ index: 0, streak: 0, earned: 0, sold: 0, vendor: { map: MAP, id: 'cstall-0123456789abcdef' }, stall: true, house: null, shop: { level: 1, xp: 0, next: null, cap: 50000 }, ...o });
+  const act = async (body, apply) => {
+    bodies.push(body);
+    const data = body.op === 'read' ? { version: 0, view: null } : body.op === 'open' ? { version: 1, view: view({ phase: 'idle', customer: null }) }
+      : body.op === 'next' ? { version: 2, view: view({ phase: 'haggle', customer }) } : { version: 3, view: view({ phase: 'done', customer: null }) };
+    const r = { ok: true, data };
+    apply?.(r);
+    return r;
+  };
+  let feet = [0, 0, -3];
+  const shop = createCounterStallShop({
+    stall: h.host, pose: () => ({ pos: [0, 0, 0], yaw: 0 }), feet: () => feet, groundY: () => 0,
+    act, entity: () => ({ skillUses: new Array(35).fill(0), skills: new Array(35).fill(20) }), hour: () => 12, say: (l) => said.push(l),
+    stock: async () => ({ ok: true, data: { rows: [listing('L1', 'Silver Longsword', 420)] } }), nameOf: (it) => it.shortName,
+    bandOf: () => 'Thriving', renderer: null, getTexture: async () => null, now: () => clock, runs: () => true,
+  });
+  shop.frame(0.016);
+  await flush(); await flush();
+  await shop.room.host.open();
+  assert.equal(shop.room.host.live(), true);
+  return { shop, h, bodies, said, setFeet: (f) => { feet = f; }, tick: (s) => { clock += s; h.tick(s); } };
+}
+
+test('packing up the stall under a live shift closes the shift', async () => {
+  const t = await liveStallShift();
+  assert.equal((await t.h.host.pack()).ok, true);
+  t.shop.frame(0.016);
+  await flush(); await flush();
+  const closes = t.bodies.filter((b) => b.op === 'close');
+  assert.equal(closes.length, 1, 'one close');
+  assert.deepEqual(closes[0].vendor, { map: MAP, id: 'cstall-0123456789abcdef' }, 'sent to the stall the shift was kept at');
+  assert.equal(t.shop.room.host.live(), false, 'the shift has ended (its window closes with it)');
+  assert.ok(t.said.some((l) => /The shop closes/.test(l)), `the summary is said: ${t.said}`);
+  for (let i = 0; i < 5; i++) t.shop.frame(0.016);
+  await flush();
+  assert.equal(t.bodies.filter((b) => b.op === 'close').length, 1, 'and no more closes after it');
+});
+
+test('a rental that runs out under a live shift closes the shift, even with the player away from it', async () => {
+  const t = await liveStallShift();
+  t.setFeet([0, 0, 40]);
+  t.tick(2 * 3600 + 1);
+  t.shop.frame(0.016);
+  await flush(); await flush();
+  const closes = t.bodies.filter((b) => b.op === 'close');
+  assert.equal(closes.length, 1);
+  assert.deepEqual(closes[0].vendor, { map: MAP, id: 'cstall-0123456789abcdef' });
+  assert.equal(t.shop.room.host.live(), false);
+});
+
+test('the home trader can close a shift kept at a stall', async () => {
+  const { createCounterHost } = await import('../src/trade/counter/counterHost.js');
+  const stallVendor = { map: MAP, id: 'cstall-0123456789abcdef' };
+  const bodies = [];
+  const host = createCounterHost({
+    entity: () => null, hour: () => 12, say: () => {}, showWindow: () => {}, closeWindow: () => {}, nameOfWant: () => 'a piece', customers: null, runs: () => true,
+    vendor: () => ({ map: 1234, id: 'trader01' }),
+    act: async (body) => { bodies.push(body); return { ok: true, data: body.op === 'read' ? { version: 4, view: { phase: 'idle', index: 1, customer: null, vendor: stallVendor, stall: true, house: null } } : { version: 5, view: { phase: 'done', index: 1, customer: null, vendor: stallVendor } } }; },
+  });
+  await host.read();
+  const row = host.offerRow();
+  assert.equal(row.disabled, undefined);
+  assert.match(row.label, /close the shop at your market stall/);
+  row.action(); await flush();
+  assert.deepEqual(bodies.at(-1), { ...bodies.at(-1), op: 'close', vendor: stallVendor });
+  assert.equal(host.live(), false);
+});

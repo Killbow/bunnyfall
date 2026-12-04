@@ -156,6 +156,8 @@ export const stallShopLine = (house, level) => (house
   : t('counter.stall.plainShop', 'Your stall — a plain shop'));
 /** Pressing a stall in steal mode. */
 export const stallStealLine = () => t('counter.stall.steal', 'The stall is watched. Its goods are for sale, not for the taking.');
+/** The owner's home trader's row while their shop is open at their stall: it closes the shop there. */
+export const counterStallCloseRow = () => t('counter.stall.closeThere', 'O: close the shop at your market stall');
 /** The owner's home trader while their shop is open at their stall. */
 export const counterStallElsewhereLine = () => t('counter.stall.elsewhere', 'Your shop is open at your market stall. Close it there first.');
 

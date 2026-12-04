@@ -14,7 +14,7 @@ import { changeReputation } from '../../guilds/factionRep.js';
 import { t } from '../../ui/textManager.js';
 import {
   counterGreeting, counterCounterLine, counterSaleLine, counterWalkLine, counterGoneLine, counterSummaryLine, counterTitleLine, counterRefusalText,
-  counterElsewhereLine, counterShopLine, counterWaitLine, counterBusyLine, counterStallElsewhereLine, stallShopLine,
+  counterElsewhereLine, counterShopLine, counterWaitLine, counterBusyLine, counterStallElsewhereLine, counterStallCloseRow, stallShopLine,
 } from './counterWords.js';
 
 // After a refused or lost `next`, the host asks again this many seconds later.
@@ -194,7 +194,9 @@ export function createCounterHost(deps) {
   /** One request to the service. A request still unanswered is sent again first, with its own txn. @returns {Promise<boolean>} answered */
   async function run(/** @type {string} */ op, extra = {}) {
     if (busy || !deps.act) return false;
-    const vendor = shopVendor ?? deps.vendor();
+    // A close is sent to the trader the shift is kept at, wherever the player is: the service does not ask where they
+    // stand to close, and a stall that was packed or ran out under its shift can be closed from anywhere.
+    const vendor = op === 'close' ? shiftAt() ?? deps.vendor() : shopVendor ?? deps.vendor();
     if (!pending && !vendor) return false;
     busy = true;
     const request = pending ?? { op, ...extra, txn: txnId(), version: version ?? 0, vendor };
@@ -290,6 +292,8 @@ export function createCounterHost(deps) {
 
   function offerRow() {
     if (!deps.act || !runs() || !deps.vendor()) return null;
+    // A shift kept at a market stall may outlive the stall (packed, or its rental run out): it can be closed from here.
+    if (elsewhere() && isStallId(shiftAt()?.id)) return { label: counterStallCloseRow(), action: () => { void close(); } };
     if (elsewhere()) return { label: elsewhereLine(), action: () => deps.say(elsewhereLine()), disabled: true };
     if (view?.phase === 'haggle') return { label: t('counter.back', 'O: back to the counter'), action: () => { void open(); } };
     if (live() && waitNext) return { label: t('counter.close', 'O: close the shop'), action: () => { void close(); } };
