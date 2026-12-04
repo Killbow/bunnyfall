@@ -37,9 +37,16 @@ for (const s of spots) {
     await page.goto(`http://localhost:5251/play/?${q}`);
     await page.waitForFunction(() => window.__shotReady === true, null, { timeout: TIMEOUT, polling: 1000 });
     // The name prompt and the intro text stand over a fresh character: close both.
-    await page.getByText('DONE', { exact: true }).click({ timeout: 3000 }).catch(() => {});
+    // The picker polls every 2 s, so wait for it; its label is "Done" (the theme only draws it in capitals).
+    const picker = page.locator('#bf-name-picker');
+    if (await picker.waitFor({ timeout: 6000 }).then(() => true, () => false)) {
+      await picker.locator('input').nth(1).fill('Probe').catch(() => {});
+      await picker.getByRole('button', { name: /done/i }).click({ timeout: 3000 }).catch(() => {});
+      await picker.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    }
     await page.keyboard.press('Escape').catch(() => {});
     await page.mouse.click(1100, 400).catch(() => {});
+    await page.keyboard.press('Space').catch(() => {});
     await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
     await page.waitForTimeout(500);
     await page.waitForFunction(() => !window.__streamIdle || window.__streamIdle() === true, null, { timeout: TIMEOUT });
