@@ -159,6 +159,22 @@ Land View at full range like dungeons are (`travelViewDungeonModels.js`), so at 
 Reaching it shows its name once and puts a mark on your map for that character. No reward bar, no counter. The
 mark list is the seed of the later exploration journal.
 
+## Calls made in review (the designer's, open to the owner)
+
+- **Camps and placed things on reshaped ground**: they re-stand as today (`landformLiftWorld.js`); placement never
+  reads the saved camp list, so the land stays a pure function of world data. Part 2 and Part 3 releases carry a
+  changelog line telling players to check wilderness camps. A one-time mover is not built unless the owner asks.
+- **Per-player scaling**: placement and collision are identical for everyone; what each player *draws* (formation draw
+  distance, far impostors, density of small scree and boulder scatter) scales with the graphics presets
+  (`src/platform/graphicsPresets.js`). Online forcing applies to the land and colliders, not to draw detail.
+- **Unlisted climates' rock**: the builder maps them to the nearest listed palette.
+- **Climbing onto formations**: allowed wherever the motor's 70-degree rule allows; no special climbing.
+
+## Open for the owner
+
+- What an automatic journey does at the new cliffs and rocks.
+- The weakest machine the frame-rate rule protects.
+
 ## What is left to the builder
 
 - Exact angles, band widths, noise scales and colours (tuned against the probe's screenshots, approved by the owner
