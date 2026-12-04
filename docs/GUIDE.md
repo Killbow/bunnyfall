@@ -161,6 +161,7 @@ authors to `src/ui/credits.js`.
 | World Builder live view (`/play/?live`: the open draft over the real world) | `src/poi/poiLive.js` (game half), `tools/poi-editor/src/liveLink.js` (builder half) |
 | World Builder (POIs: build, review, DM content, Sandbox) | `tools/poi-editor/` (the editor, see its README), `src/poi/` (the law, `poiLawV2.js`; the game logic, `poiDmCore.js`) |
 | POI trades and events in the world, paid by the server | `src/poi/poiDmRuntime.js`, `src/poi/poiHost.js`, `server-account/src/poiTrade.js` |
+| Rocky mountains (Wild Lands rock paint: rock faces, scree, strata, snow shedding off faces, a stone per climate, the far ring's rock; switch `rock-paint`) | `src/world/rockPaint.js` (the law), `src/render/rockPaintGlsl.js`, `src/render/rockPaintArt.js`, hooks in `renderer.js`, `enhancedLighting.js`, `snowCoverGlsl.js`, `farRing.js`, `pixelBuild.js`, `airFrame.js`; probe `tools/wildLandsShots.mjs`; card `wild-lands-rock-paint`; design `docs/superpowers/specs/2026-12-04-wild-lands-terrain-design.md` |
 | What level a fight is built at (party level, dungeon session, wilds, quests) | `src/characters/encounterLevel.js` (all the numbers), `dungeonLevel.js`, `wildLevel.js`, `mentorMode.js` `partyLevel` |
 | The air's small life: fireflies, butterflies, petals, dust, sun shafts, far birds (visual only, OFF unless `?atmo=on`) | `src/render/atmosphere.js` (sim and draw), `src/weather/atmosphereHost.js` (the host), six lines in `world.js` marked `ATMO1` |
 
