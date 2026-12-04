@@ -278,7 +278,7 @@ export function createSocietyDesk(deps) {
     }
 
     function renderMech() {
-      hint(t('society.mechRules', 'The Society builds you a clockwork walker and upgrades it one step at a time, for ore you gathered yourself and, at the last, mech parts. It takes one companion place while it follows you; when it falls it rebuilds itself after a while.'));
+      hint(t('society.mechRules', 'The Society builds you a clockwork walker and upgrades it step by step, for ore you gathered and, at the end, mech parts. It takes one companion place. When it falls, it rebuilds itself.'));
       const held = Number(data.mech ?? 0), level = deps.mech?.level() ?? 1, ore = data.mechOre ?? {};
       if (held > 0 && deps.mech) {
         const out = deps.mech.out();
