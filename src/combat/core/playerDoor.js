@@ -49,8 +49,7 @@ const kindRule = (/** @type {unknown} */ kind) => DEFENCE.KINDS[knownKind(kind) 
 /** Whether a hurt of this kind meets the full-health one-shot guard. */
 export const kindMeetsOneShot = (/** @type {unknown} */ kind) => kindRule(kind).oneShot;
 
-/**
- * @typedef {object} PlayerDoorDeps
+/** @typedef {object} PlayerDoorDeps
  * @property {() => boolean} foeBlow  whether the blow in flight is an enemy's (setFoeBlowProbe).
  * @property {(entity: any) => boolean} [gateVetoed]  system invuln gates that zero damage before Shield.
  * @property {(entity: any) => boolean} evaded  registerPlayerBlowEvasion's registrants.
@@ -59,13 +58,10 @@ export const kindMeetsOneShot = (/** @type {unknown} */ kind) => kindRule(kind).
  * @property {(entity: any, dmg: number) => number} [cap]  the hit caps after the floor (registerPlayerBlowCap).
  * @property {(entity: any, dmg: number) => number} [spellShield]  raw-HP spell Shield before Armor and DR.
  * @property {(entity: any, dmg: number) => number} [abilityShield]  post-mitigation martial ability Shield.
- * @property {(entity: any, dmg: number) => number} [shield]  legacy combined Shield fallback.
- */
+ * @property {(entity: any, dmg: number) => number} [shield]  legacy combined Shield fallback. */
 
-/** @type {{ entity: any, keep: number } | null} */
-let _tail = null;
-/** @type {{ entity: any, keep: number } | null} */
-let _preShield = null;
+let _tail = /** @type {{ entity: any, keep: number } | null} */ (null);
+let _preShield = /** @type {{ entity: any, keep: number } | null} */ (null);
 /**
  * The formula tail's guard keep on a foe blow at a player (shield-block share x racial guard), already applied to the
  * number the door receives. The next foe blow through the door takes it; a later tail replaces it.
@@ -117,7 +113,8 @@ export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = n
   const k = knownKind(kind) ? kind : resolvePlayerDamageKind(null, deps.foeBlow());
   const foe = portSays && k === 'blow' && deps.foeBlow();
   const tail = takeTailGuard(entity);
-  const preShield = takePreShieldKeep(entity);
+  // Only the marked enemy blow takes the armor keep. A spell, hazard, or fall landing first is not armored.
+  const preShield = foe ? takePreShieldKeep(entity) : 1;
   if (portSays) {
     // Only a marked foe blow is evaded or carries the formula tail's guard (a champion's thorns are `blow` unmarked).
     if (deps.gateVetoed?.(entity)) return null;

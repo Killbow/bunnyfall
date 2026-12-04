@@ -1,0 +1,45 @@
+// Three edges of the spell-cost and Shield rules. A level cap the caster has not reached takes nothing off the price.
+// The Spell Maker's label prices an effect as the cast does. An enemy blow's armor share is used by that blow alone.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateCastCost, rawCastCost, capPricesBelowRef } from '../src/magic/spellcost.js';
+import { editedEffectCost, buildCustomSpell } from '../src/magic/spellMaker.js';
+import { applyPlayerDamage, notePreShieldKeep } from '../src/combat/core/playerDoor.js';
+
+const caster = (level) => ({ isPlayer: true, level, skills: Array(35).fill(100), career: {}, activeEffects: [], items: [] });
+const big = { type: 4, subType: 0, settings: { magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
+const small = { type: 4, subType: 0, settings: { magnitudeBaseLow: 10, magnitudeBaseHigh: 20, magnitudeLevelBase: 5, magnitudeLevelHigh: 10, magnitudePerLevel: 1 } };
+const spell = (cap, slots) => buildCustomSpell({ rangeType: 0, element: 0, slots, maxScalingLevel: cap, index: -7 });
+const sp = (s, lv) => calculateCastCost(s, caster(lv), { portMods: false, online: true }).sp;
+
+test('a cap below 20 lowers the price only once it holds the spell under the caster\'s level', () => {
+  for (const lv of [5, 10, 19]) assert.equal(sp(spell(19, [big]), lv), sp(spell(undefined, [big]), lv), `Lv ${lv}`);
+  assert.ok(sp(spell(5, [big]), 10) < sp(spell(undefined, [big]), 10), 'a cap that holds the spell at 5 still costs less');
+  assert.equal(capPricesBelowRef(19, 19), false);
+  assert.equal(capPricesBelowRef(19, 20), true);
+  assert.equal(capPricesBelowRef(20, 40), false);
+  assert.equal(capPricesBelowRef(undefined, 40), false);
+});
+
+test('the Spell Maker\'s per-effect label matches the cast cost and the spell\'s gold', () => {
+  for (const cap of [5, 10, 19, 20, undefined]) {
+    const s = spell(cap, [small]);
+    const label = editedEffectCost(small, caster(40), { maxScalingLevel: cap ?? null });
+    const cast = rawCastCost(s, caster(40), { online: true });
+    assert.deepEqual([label.sp, label.gold], [cast.sp, cast.gold], `cap ${cap ?? 'none'}`);
+  }
+  assert.deepEqual(editedEffectCost({ type: 2, subType: 0, settings: {} }, caster(10)), { gold: 0, sp: 0 }, 'an effect with no price costs nothing, as in the cast');
+});
+
+test('an enemy blow\'s armor share reaches that blow at the Shield, not a spell landing first', () => {
+  const p = { isPlayer: true };
+  const seen = [];
+  const deps = (foe) => ({ foeBlow: () => foe, evaded: () => false, mods: (_e, d) => d,
+    spellShield: (_e, d) => { seen.push(d); return d; } });
+  notePreShieldKeep(p, 0.5);
+  applyPlayerDamage(p, 20, { kind: 'spell' }, deps(false));
+  applyPlayerDamage(p, 10, { kind: 'blow' }, deps(true));
+  assert.deepEqual(seen, [20, 20], 'the spell meets the Shield at 20; the blow\'s 10 after armor is 20 before it');
+  applyPlayerDamage(p, 10, { kind: 'blow' }, deps(true));
+  assert.equal(seen[2], 10, 'the share is used once');
+});

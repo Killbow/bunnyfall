@@ -154,6 +154,14 @@ export function effectiveSpellLevel(spell, level) {
   return Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1 ? Math.min(lv, spell.maxScalingLevel) : lv;
 }
 
+/** True when a cap below LEVEL_PRICE_REF holds the spell under `level`, so it may price below the classic floor.
+ *  A cap the caster has not reached takes nothing off. */
+export function capPricesBelowRef(maxScalingLevel, level) {
+  const lv = Math.max(1, Math.trunc(Number(level) || 1));
+  return Number.isInteger(maxScalingLevel) && maxScalingLevel >= 1
+    && maxScalingLevel < SPELL_ECONOMY.LEVEL_PRICE_REF && maxScalingLevel < lv;
+}
+
 const HARD_CC_SET = new Set(SPELL_ECONOMY.HARD_CC_KEYS);
 
 const pricedSteps = (level, per, atLeastOne = false) => {
@@ -263,7 +271,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {
     const refLevel = SPELL_ECONOMY.SCRIBE_REF_LEVEL;
     const refSkillOf = () => SPELL_COST_SKILL_REFERENCE;
     const isCustom = spell?.custom === true || (Number.isInteger(spell?.index) && spell.index < 0);
-    const allowBelowRef = Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1 && spell.maxScalingLevel < SPELL_ECONOMY.LEVEL_PRICE_REF;
+    const allowBelowRef = capPricesBelowRef(spell?.maxScalingLevel, casterEntity.level ?? 1);
     const w = duplicateWeights(spell.effects);
     const soulbinder = spell?.path === 'soulbinder';
     let totalSp = 0;

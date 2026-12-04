@@ -394,7 +394,9 @@ export function sanitizeSavedSpell(s) {
       delete out.maxScalingLevel;
     }
   }
-  if ((Number.isInteger(out.index) && out.index >= 0) || out.rri) {
+  // An edited stock spell keeps its index and becomes `edited`. A granted copy of a stock record stays custom: the
+  // vampire and werebeast spells carry a tag and a minimum cost.
+  if (((Number.isInteger(out.index) && out.index >= 0) || out.rri) && !out.tag && !out.minimumCastingCost) {
     if (out.custom) { delete out.custom; out.edited = true; }
   }
   return out;
