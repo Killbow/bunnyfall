@@ -59,15 +59,17 @@ for (const s of spots) {
         const grad = (a, b) => [(H(a + 3.2, b) - H(a - 3.2, b)) / 6.4, (H(a, b + 3.2) - H(a, b - 3.2)) / 6.4];
         let best = null;
         for (let x = -R; x <= R; x += step) for (let z = -R; z <= R; z += step) {
-          let steep = 0, gx = 0, gz = 0;
+          let steep = 0, gx = 0, gz = 0, dry = 0;
           for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
             const [dx, dz] = grad(cx + x + i * 6.4, cz + z + j * 6.4);
-            if (!Number.isFinite(dx) || !Number.isFinite(dz)) continue;
+            if (!Number.isFinite(dx) || !Number.isFinite(dz)) continue;   // unbuilt ground or deep water
+            dry++;
             if (1 / Math.hypot(dx, 1, dz) < 0.82) steep++;
             gx += dx; gz += dz;
           }
-          if (!best || steep > best.steep) best = { steep, x: cx + x, z: cz + z, gx, gz };
+          if (dry === 25 && (!best || steep > best.steep)) best = { steep, x: cx + x, z: cz + z, gx, gz };
         }
+        if (!best) return null;
         const g = Math.hypot(best.gx, best.gz) || 1, ux = -best.gx / g, uz = -best.gz / g;   // downhill, out of the face
         const ty = H(best.x, best.z), px = best.x + ux * dist, pz = best.z + uz * dist;
         const py = Math.max(H(px, pz), ty) + rise;
@@ -76,6 +78,7 @@ for (const s of spots) {
         window.__look(yaw, pitch);
         return { steep: best.steep, at: [Math.round(best.x), Math.round(ty), Math.round(best.z)] };
       }, { R: s.radius ?? 1200, step: 32, dist: s.dist ?? 160, rise: s.rise ?? 30 });
+      if (!pose) throw new Error('no dry ground found near the start');
       console.log(`     ${s.name}: steepest patch ${pose.steep}/25 rock cells at ${pose.at.join(', ')}`);
     } else {
       await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
