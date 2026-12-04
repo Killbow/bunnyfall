@@ -17,15 +17,18 @@ export const MINE_LADDER_TEXT = Object.freeze({
   hopperFx: () => t('society.ladder.hopperFx', 'Your drill gives one more ore each run and holds 100, not 75.'),
 });
 
-const REFILLS = new Set(['/v1/society/turnin', '/v1/society/sell-ore', '/v1/society/ladder']);
+const REFILLS = new Set(['/v1/society/turnin', '/v1/society/sell-ore', '/v1/society/ladder', '/v1/society/mech']);
 /**
  * What the desk does after a write that took: the Stores refreshed when ore moved, and after a rung bought the held
- * identity token forgotten, so the next mine's token carries the new rung (a token is reused for a minute).
- * @param {string} path @param {{ stores?: (() => void) | null, rung?: (() => void) | null }} deps
+ * identity token forgotten, so the next mine's token carries the new rung (a token is reused for a minute); after a
+ * mech step, the mech told its step.
+ * @param {string} path @param {{ stores?: (() => void) | null, rung?: (() => void) | null, mechBought?: ((step: number) => void) | null }} deps
+ * @param {any} [data] the answer
  */
-export function ladderBoughtAfter(path, deps) {
+export function ladderBoughtAfter(path, deps, data = null) {
   if (REFILLS.has(path)) deps.stores?.();
   if (path === '/v1/society/ladder') deps.rung?.();
+  if (path === '/v1/society/mech' && Number.isInteger(data?.mech)) deps.mechBought?.(data.mech);
 }
 
 /**
