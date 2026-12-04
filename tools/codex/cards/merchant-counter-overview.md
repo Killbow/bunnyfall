@@ -25,6 +25,7 @@ tables:
   - realm_faucets
 related:
   - living-world-ii-patrons-and-player-traders
+  - merchant-counter-stall
   - market-vendors-and-professions
 invariants:
   - "A shift (`counter_shifts`) serves `COUNTER_CUSTOMERS` (`6`) customers within `COUNTER_SHIFT_MAX_S` (`3600`); each customer is drawn (`dealCustomer`, sfc32 over 128 bits) from 16 fresh random bytes at `next`, never kept or sent; budgets, patience, mood, cap and `readPick` never leave the service, and `counterView` is the only client view of a customer."

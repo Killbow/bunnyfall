@@ -1,5 +1,7 @@
 # The Merchant's Counter, Phase C: the market stall
 
+Status: built (2026-12-03)
+
 Builds on the Phase A and Phase B designs (`docs/superpowers/specs/2026-12-03-merchant-counter-design.md`,
 `docs/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md`); their intent, anti-goals and law still bind.
 Phase C ships on the same branch and pull request as A and B (owner's choice).
