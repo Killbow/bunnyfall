@@ -75,6 +75,9 @@ export const CONTENT = Object.freeze({
   // Off: the Mining Society sells no upgrades (net/mine/mineLadder.js) - the desk hides its Upgrades tab, the account
   // service refuses a buy and mints no rung (`mk`), so the relay judges every miner at rung 0. On since 2026-12-04.
   kitLadder: true,
+  // Off: no mech (net/mine/mineMech.js) - the desk hides its Mech tab, the account service refuses a step, the mech is
+  // not stood with its maker and no `cm` goes to peers. On since 2026-12-04.
+  mechCompanion: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
