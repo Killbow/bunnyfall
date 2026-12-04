@@ -39,4 +39,4 @@ tags:
 
 # Custom Paperdoll Looks
 
-Each character keeps a default skin plus rules per situation. `skinSituation.js` reads the world state, `resolveSkin` picks the skin, and `skinLooks.js` applies it once settled and saves it to the account service. Players choose by hand from the Looks button (`skinLooksPanel.js`), `/skin <name>` (`skinCommands.js`, `chatSafetyHost.js`) or the ring. `setLookSkin`, `lookSkinId`, `lookSkinKnown`, `approvedSkins` and `refreshSkins` in `customSkins.js` carry the look to the doll that peers and the inventory draw.
+Each character keeps a default skin plus rules per situation. The world checks those rules before indoor and outdoor frames take separate paths. `skinSituation.js` reads the world state, `resolveSkin` picks the skin, and `skinLooks.js` applies it once settled and saves it to the account service. Players choose by hand from the Looks button (`skinLooksPanel.js`), `/skin <name>` (`skinCommands.js`, `chatSafetyHost.js`) or the ring. `setLookSkin`, `lookSkinId`, `lookSkinKnown`, `approvedSkins` and `refreshSkins` in `customSkins.js` carry the look to the doll that peers and the inventory draw.
