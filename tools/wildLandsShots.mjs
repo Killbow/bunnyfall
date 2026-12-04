@@ -76,10 +76,14 @@ for (const s of spots) {
         const yaw = Math.atan2(best.x - px, best.z - pz), pitch = Math.atan2(ty - py, dist);
         window.__pose(px, py, pz, yaw, pitch);
         window.__look(yaw, pitch);
-        return { steep: best.steep, at: [Math.round(best.x), Math.round(ty), Math.round(best.z)] };
+        const line = [];   // the ground from 40 m behind the target to 40 m past it, every 8 m, along the view
+        for (let k = -5; k <= 5; k++) line.push(Math.round(H(best.x - ux * 8 * k, best.z - uz * 8 * k)));
+        return { steep: best.steep, at: [Math.round(best.x), Math.round(ty), Math.round(best.z)], line, pose: [px, py, pz, yaw, pitch].map((v) => +v.toFixed(2)) };
       }, { R: s.radius ?? 1200, step: 32, dist: s.dist ?? 160, rise: s.rise ?? 30 });
       if (!pose) throw new Error('no dry ground found near the start');
-      console.log(`     ${s.name}: steepest patch ${pose.steep}/25 rock cells at ${pose.at.join(', ')}`);
+      console.log(`     ${s.name}: steepest patch ${pose.steep}/25 rock cells at ${pose.at.join(', ')}; ground along the view ${pose.line.join(' ')}; asked pose ${pose.pose.join(', ')}`);
+      await page.waitForTimeout(3000);
+      console.log(`     ${s.name}: camera now ${(await page.evaluate(() => window.__camPos())).map((v) => v.toFixed(1)).join(', ')}`);
     } else {
       await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
     }
