@@ -151,9 +151,12 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     nowRow.replaceChildren(el('b', `${t('skins.looks.now', 'Now')}: ${skinName}`), asNote(el('span', reasonLabel(st.why)), 'dim'));
   }
 
+  let edit = 0;
   async function save() {
+    const revision = ++edit;
     asNote(msg, 'dim'); msg.textContent = '';
     const r = /** @type {any} */ (await queue.push(pruneLooks(work, known())));
+    if (revision !== edit || !win.isConnected) return;
     if (!r?.ok) {
       const st = live.state();
       work = pruneLooks({ defaultSkin: st.defaultSkin, rules: st.rules }, known());
@@ -177,9 +180,19 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
       f.onclick = () => { live.followRules(); draw(); };
       body.append(f);
     }
+    body.append(el('h3', t('skins.looks.handHead', 'Pick by hand'), 'ui-heading'));
+    const grid = el('div', '', 'grid');
+    const mk = (/** @type {string|null} */ id, /** @type {string} */ name) => {
+      const b = /** @type {HTMLButtonElement} */ (el('button', name, st.id === id ? 'ui-btn ui-btn--primary' : 'ui-btn')); b.type = 'button';
+      b.onclick = () => { live.pickByHand(id); draw(); };
+      grid.append(b);
+    };
+    mk(null, reasonLabel('usual'));
+    for (const k of approvedSkins()) mk(k.id, k.name);
+    body.append(grid);
     body.append(el('h3', t('skins.looks.defaultHead', 'This character'), 'ui-heading'));
     const drow = el('div', '', 'row');
-    const dsel = select(work.defaultSkin, reasonLabel('usual'));
+    const dsel = select(work.defaultSkin, reasonLabel('account'));
     dsel.onchange = () => { work.defaultSkin = dsel.value || null; void save(); };
     drow.append(el('span', reasonLabel('default')), dsel);
     body.append(drow);
@@ -194,17 +207,8 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
       row.append(el('span', reasonLabel(sit)), sel);
       body.append(row);
     }
-    body.append(el('h3', t('skins.looks.handHead', 'Pick by hand'), 'ui-heading'));
-    const grid = el('div', '', 'grid');
-    const mk = (/** @type {string|null} */ id, /** @type {string} */ name) => {
-      const b = /** @type {HTMLButtonElement} */ (el('button', name, st.id === id ? 'ui-btn ui-btn--primary' : 'ui-btn')); b.type = 'button';
-      b.onclick = () => { live.pickByHand(id); draw(); };
-      grid.append(b);
-    };
-    mk(null, reasonLabel('usual'));
-    for (const k of approvedSkins()) mk(k.id, k.name);
     msg.textContent = keep;
-    body.append(grid, msg);
+    body.append(msg);
     if (guest) body.append(asNote(el('div', accountRefusalText('skin-need-account')), 'bad'));
     else if (settled && !approvedSkins().length) body.append(asNote(el('div', t('skins.panel.noApproved', 'You have no approved skins yet. Upload one on the skins page and wait for staff.')), 'dim'));
   }

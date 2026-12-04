@@ -7097,7 +7097,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     }),
   });
   setCurrentSkinLooks(skinLooks);
-  let _skinLooksAt = 0;
   const brokerOwed = brokerOwedDoor(playerEntity, saveSoon, panoplyPieceById, insigniaIo, settleBrokerSale);
   const sigilBroker = gateOmen ? (await loadArc('dagonBreaches')).createSigilBroker({
     renderer, getTexture, uploadRecordFrame, collider: () => collider,
@@ -9051,6 +9050,7 @@ const _pixelOrder = [];
     frameInputPhase(now, dt);
     frameOnlinePhase(now, dt);
     frameAbovePhase(now, dt);
+    skinLooks.tick();
     if (!frameIndoorsPhase(now, dt)) return;
     frameStreetPhase(now, dt);
     frameMotorPhase(now, dt);
@@ -9070,7 +9070,6 @@ const _pixelOrder = [];
     frameRigPhase(now, dt);
     frameHudPhase(now, dt);
     frameUiPhase(now, dt);
-    if (now - _skinLooksAt >= 250) { _skinLooksAt = now; skinLooks.tick(); }
   }
   requestAnimationFrame(frame); warmDungeonModulesWhenIdle();
 }
