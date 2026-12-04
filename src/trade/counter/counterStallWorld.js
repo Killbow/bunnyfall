@@ -52,7 +52,7 @@ export function createCounterStallWorld(w) {
     ...(w.runs ? { runs: w.runs } : {}), ...(w.now ? { now: w.now } : {}),
   });
   const place = createStallPlace({
-    stall, feet: w.feet, facing: w.facing, groundY: w.groundY, say: w.say, hint: w.hint ?? null, doc: w.doc ?? null, blocked: w.blocked,
+    stall, feet: w.feet, facing: w.facing, groundY: w.groundY, say: w.say, hint: w.hint ?? null, doc: w.doc ?? null, blocked: w.blocked, outside: w.outside,
     ground: (pos) => stallGroundAt({ pos, state: w.state, built: w.built, locationAt: w.locationAt, doors: w.doors, tileAt: w.tileAt }),
     spotOf: (pos, yaw) => {
       const { px, py } = pixelOf(pos), t = w.state.pixelTranslation(px, py);
@@ -135,6 +135,7 @@ export function createCounterStallWorld(w) {
     /** @param {any[]} batches @param {any} canvas @param {any} fr @param {number} dt */
     exteriorPeople(batches, canvas, fr, dt) { if (w.outside()) shop.people(batches, canvas, fr, Number(dt) || 0); },
     exteriorDraw(r = w.renderer) {
+      if (!stood.length && !place.ghost()) return;
       const g = mesh();
       if (!g || !r?.drawMesh) return;
       for (const e of stood) r.drawMesh(g, e.m);

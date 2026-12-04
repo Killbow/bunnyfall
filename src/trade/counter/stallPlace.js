@@ -73,7 +73,7 @@ export function stallGhostRefusal({ ground, map, spot, others }) {
  *   stall: { held: () => ({ map: number, band: string } | null), near: () => Array<{ px: number, py: number, at: number[] }>, place: (spot: any) => Promise<any> },
  *   feet: () => (number[] | null), facing: () => number, ground: (pos: number[]) => any, spotOf: (pos: number[], yaw: number) => any,
  *   groundY?: ((x: number, z: number) => number | null) | null, say: (line: string) => void, hint?: ((line: string) => void) | null,
- *   doc?: { addEventListener: Function, removeEventListener: Function } | null, blocked?: () => boolean,
+ *   doc?: { addEventListener: Function, removeEventListener: Function } | null, blocked?: () => boolean, outside?: () => boolean,
  * }} deps
  * `facing()` is the player's yaw (forward = [sin, 0, cos]); `spotOf(pos, yaw)` the camp-frame spot of a scene point.
  */
@@ -116,7 +116,8 @@ export function createStallPlace(deps) {
 
   /** @param {any} e */
   function onKey(e) {
-    if (!open || e.repeat || deps.blocked?.()) return;
+    // Indoors the keys are the building's (the hold runs on for ten minutes): the ghost answers none of them.
+    if (!open || e.repeat || deps.blocked?.() || deps.outside?.() === false) return;
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') void confirm();

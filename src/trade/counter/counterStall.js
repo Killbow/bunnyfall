@@ -145,7 +145,10 @@ export function createCounterStall(deps) {
 
   /** @param {string} error @returns {{ ok: false, error: string, text: string }} */
   function refused(error, quiet = false) {
-    const text = error === 'realm-gold' ? accountRefusalText(error) : counterRefusalText(error);
+    // This character's own standing stall can be packed here; a hold at another yard or the account's other character's cannot.
+    const own = error === 'stall-have' ? mine() : null;
+    const have = error !== 'stall-have' || (own && !('held' in own)) ? undefined : own ? 'hold' : 'other';
+    const text = error === 'realm-gold' ? accountRefusalText(error) : counterRefusalText(error, { have });
     if (!quiet) deps.say(text);
     return { ok: false, error, text };
   }

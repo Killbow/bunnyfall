@@ -187,11 +187,14 @@ const AT_STALL = Object.freeze({
 /**
  * Refusals of /v1/counter/shift, /v1/counter/clerk and /v1/counter/stall, plus `counter-cap` (the League's ledger is full
  * for today), which the client says. `left`: for `counter-cooldown`, the seconds until the shop may open again, when
- * known. `stall`: the trader is a market stall, so a home's words speak of the stall.
- * @param {string} error @param {{ left?: number, stall?: boolean }} [o]
+ * known. `stall`: the trader is a market stall, so a home's words speak of the stall. `have`: for `stall-have`, whose
+ * stall it is when this character cannot pack it (a hold at another yard, or the account's other character's).
+ * @param {string} error @param {{ left?: number, stall?: boolean, have?: 'hold' | 'other' }} [o]
  */
-export function counterRefusalText(error, { left, stall = false } = {}) {
+export function counterRefusalText(error, { left, stall = false, have } = {}) {
   if (error === 'counter-cooldown' && Number(left) > 0) return counterWaitLine(Number(left));
+  if (error === 'stall-have' && have === 'hold') return t('counter.stall.refusal.haveHold', 'Your stall from another yard goes back in a few minutes.');
+  if (error === 'stall-have' && have === 'other') return t('counter.stall.refusal.haveOther', 'Your other character already keeps a market stall. Pack it up from there.');
   if (stall && Object.hasOwn(AT_STALL, error)) return AT_STALL[/** @type {keyof typeof AT_STALL} */ (error)]();
   if (Object.hasOwn(STALL_WORDS, error)) return STALL_WORDS[/** @type {keyof typeof STALL_WORDS} */ (error)]();
   const words = {

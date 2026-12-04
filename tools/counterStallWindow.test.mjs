@@ -262,3 +262,18 @@ test('the home trader can close a shift kept at a stall', async () => {
   assert.deepEqual(bodies.at(-1), { ...bodies.at(-1), op: 'close', vendor: stallVendor });
   assert.equal(host.live(), false);
 });
+
+test('switched off, the stall draws nothing and loads nothing', async () => {
+  const { createCounterStallWorld } = await import('../src/trade/counter/counterStallWorld.js');
+  let loads = 0;
+  const world = createCounterStallWorld({
+    renderer: { drawMesh() {} }, getGpuMesh: async () => { loads++; return null; }, getTexture: async () => { loads++; return null; }, uploadRecord: () => { loads++; },
+    act: null, character: () => ME, say: () => {}, wallet: () => null, bandOf: () => 'Steady', api: { counterStall: async () => ({ ok: true, data: { ok: true, stalls: [] } }) },
+    state: { worldCoords: (p) => ({ x: 207 * 32768 + p[0] * 40, z: (499 - 213) * 32768 + p[2] * 40 }), pixelTranslation: () => [0, 0, 0] },
+    built: new Map(), locationAt: () => null, doors: () => [], tileAt: () => null, groundY: () => 0,
+    outside: () => true, feet: () => [400, 0, 398], facing: () => 0, now: () => NOW, runs: () => false,
+  });
+  world.exteriorSim(0, 0.016); world.exteriorDraw(); await flush();
+  assert.equal(loads, 0);
+  world.dispose();
+});

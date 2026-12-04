@@ -7348,7 +7348,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     act: realmSession ? (body, o = {}) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, reserve: o.reserve ?? null, call: (at) => accountCall(realmIoNow(), '/v1/counter/stall', { ...body, character: characterIdOf(playerEntity), realm: at }) }) : null,
     character: () => characterIdOf(playerEntity), say: (l) => townTalk.say(l), hint: (l) => setMidScreenText(l), state, built, locationAt: (k) => locationIndex.get(k), doors: () => buildingDoors,
     tileAt: (p) => groundSampleAt(p)?.tile ?? null, groundY: (x, z) => surfaceAt(x, z), outside: () => _mode() === 'exterior' && playerSpawned, facing: () => cam.yaw,
-    feet: () => (walkMode && playerSpawned ? player.feetAt() : null), doc: typeof document !== 'undefined' ? document : null, blocked: () => !!townTalk.overlayActive,
+    feet: () => (walkMode && playerSpawned ? player.feetAt() : null), doc: typeof document !== 'undefined' ? document : null, blocked: () => !!townTalk.overlayActive || !!modes?.overlayHeld,
     // COUNTER C: the shift at the stall (the home room's door), the owner window's trader machinery, a visitor's trader page
     shiftAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/counter/shift', { ...body, ...at }) }) : null,
     entity: () => playerEntity, hour: () => Math.floor(skyMinutes() / 60) % 24, showOverlay: (o) => townTalk.showOverlay(o), uploadRecordFrame, residents: (map) => livingTownOfMap(map)?.residents ?? [],

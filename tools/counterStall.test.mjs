@@ -165,6 +165,38 @@ test('renewing extends the stall and its stock', async () => {
   assert.equal(f.purse(), GOLD - 2100);
 });
 
+test('reprice holds a stack to the worth cap as listing does', async () => {
+  const f = fixture();
+  await f.rent();
+  const id = (await f.call('place', { spot: spot([402, 12, 400]) })).r.stall.id;
+  f.list('stall-listing-1', id);
+  f.sql.prepare("UPDATE market_listings SET own = 19, bought = 1 WHERE id = 'stall-listing-1'").run();
+  const big = await f.call('reprice', { listing: 'stall-listing-1', price: 600_000 });
+  assert.equal(big.r.error, 'stall-bad', '20 pieces at 600,000 is past the cap');
+  assert.equal(f.listing('stall-listing-1').price, 500);
+  const fine = await f.call('reprice', { listing: 'stall-listing-1', price: 500_000 });
+  assert.equal(fine.r.ok, true, JSON.stringify(fine.r));
+  assert.equal(f.listing('stall-listing-1').fee, fine.r.fee);
+});
+
+test('a renewal that lapses before its batch takes no gold', async () => {
+  const f = fixture();
+  await f.rent('Thriving');
+  await f.call('place', { spot: spot([402, 12, 400]) });
+  const before = f.purse();
+  const until = f.stalls()[0].until;
+  f.ctx.nowS = until - 3600;
+  // The stall's end passes between the read and the batch: the request's clock is read again when the batch is built.
+  let reads = 0;
+  const ctx = f.ctx;
+  const lapsing = { ...ctx, get nowS() { return reads++ < 1 ? until - 3600 : until + 1; } };
+  const body = { op: 'renew', txn: 'stall_txn_lapse', character: A, realm: { id: A, lease: LEASE, seq: 2 }, band: 'Struggling' };
+  const r = await counterStallAct(lapsing, f.player, body, {});
+  assert.equal(r.ok === true, false, JSON.stringify(r));
+  assert.equal(f.purse(), before); assert.equal(f.stalls()[0].until, until);
+  assert.equal(f.spends().filter((s) => s.item === 'renew').length, 0);
+});
+
 test('packing up ends the stall', async () => {
   const f = fixture();
   await f.rent();

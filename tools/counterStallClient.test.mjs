@@ -360,3 +360,41 @@ test('another character of the account does not take the stall as theirs', async
   assert.equal(r.host.mine(), null);
   assert.equal(r.host.isMine(r.host.near()[0]), false);
 });
+
+test('a second rent is refused in words that fit why', async () => {
+  const OTHER = 2002;
+  // A hold at another yard goes back by itself; this character cannot pack it from here.
+  const hold = rig((b) => (b.op === 'rent' ? (b.map === MAP ? { held: { map: b.map, until: 0 } } : { error: 'stall-have' }) : {}));
+  await hold.host.rent(MAP, REGION);
+  assert.equal((await hold.host.rent(OTHER, REGION)).error, 'stall-have');
+  assert.match(hold.said.at(-1), /another yard goes back in a few minutes/);
+  // Another character's stall on the account.
+  const sibling = rig((b) => (b.op === 'rent' ? { error: 'stall-have' } : { stall: null, held: null }));
+  await sibling.host.rent(MAP, REGION);
+  assert.match(sibling.said.at(-1), /other character/);
+  // This character's own standing stall: the plain line, which it can follow.
+  const own = rig((b) => (b.op === 'rent' ? { error: 'stall-have' } : { stall: stallRow({ mine: true }) }));
+  await own.host.read();
+  await own.host.rent(OTHER, REGION);
+  assert.match(own.said.at(-1), /Pack it up first/);
+});
+
+test('the ghost leaves the keys alone indoors', async () => {
+  const keys = [];
+  const doc = { addEventListener: (_t, fn) => keys.push(fn), removeEventListener: () => {} };
+  const r = rig((b) => (b.op === 'rent' ? { held: { map: b.map, until: 0 } } : {}));
+  let outside = true, placed = 0;
+  const host = { ...r.host, place: async () => { placed++; return { ok: true }; } };
+  const ghost = createStallPlace({
+    stall: host, feet: () => [10, 0, 10], facing: () => 0, ground: () => ({ inTown: true, inBuilding: false, doorM: 9, water: false, map: MAP }),
+    spotOf: (pos, yaw) => ({ px: PX, py: PY, at: pos, yaw }), say: (s) => r.said.push(s), doc, outside: () => outside,
+  });
+  await r.host.rent(MAP, REGION);
+  assert.equal(ghost.open(), true);
+  const press = (code) => { const e = { code, stopped: false, prevented: false, stopPropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } }; keys[0](e); return e; };
+  outside = false;
+  for (const code of ['Enter', 'KeyR', 'Escape']) { const e = press(code); assert.equal(e.stopped || e.prevented, false, `${code} indoors passes through`); }
+  assert.equal(placed, 0); assert.equal(ghost.isOpen(), true, 'Esc indoors does not close the ghost');
+  outside = true;
+  assert.equal(press('KeyR').stopped, true, 'outdoors it is the ghost\'s again');
+});

@@ -194,16 +194,17 @@ async function renewStall(/** @type {any} */ ctx, /** @type {string} */ me, /** 
   const until = row.until + STALL_RENT_S;
   return payStall(ctx, me, character, at, txn, {
     gold: fee, region: row.region, item: 'renew', map: row.map_id, stand: spotOfRow(row),
-    // The guard on the old end lets one of two renewals sent at once land.
+    // The guard on the old end lets one of two renewals sent at once land; the clock, read as the batch is built, keeps a
+    // stall that lapsed since it was read from being bought back.
     writes: [
-      db.prepare("UPDATE counter_stalls SET until = ?1, band = ?2 WHERE id = ?3 AND state = 'up' AND until = ?4").bind(until, band, row.id, row.until),
+      db.prepare("UPDATE counter_stalls SET until = ?1, band = ?2 WHERE id = ?3 AND state = 'up' AND until = ?4 AND until > ?5").bind(until, band, row.id, row.until, ctx.nowS),
       mustChange(db),
       db.prepare(STOCK_END_SQL).bind(until, row.map_id, row.id),
     ],
     answer: { stall: viewOf({ ...row, until }, me) },
     lost: async () => {
-      const now = await db.prepare(STANDING_SQL).bind(me, nowS).first();
-      return now?.id === row.id ? stallRenewRefusal(now.until, nowS) : 'stall-gone';
+      const now = await db.prepare(STANDING_SQL).bind(me, ctx.nowS).first();
+      return now?.id === row.id ? stallRenewRefusal(now.until, ctx.nowS) : 'stall-gone';
     },
   });
 }
@@ -238,10 +239,11 @@ async function repriceStall(/** @type {any} */ ctx, /** @type {string} */ me, /*
   const row = await db.prepare(STANDING_SQL).bind(me, nowS).first();
   if (!row) return { error: 'stall-gone' };
   if (row.char_id !== character) return { error: 'stall-not-yours' };
-  const ownSql = `SELECT units FROM market_listings WHERE id = ?1 AND state = 'open' AND seller = ?2 AND char_id = ?3 AND vendor_map = ?4 AND vendor_id = ?5`;
+  const ownSql = `SELECT own, bought FROM market_listings WHERE id = ?1 AND state = 'open' AND seller = ?2 AND char_id = ?3 AND vendor_map = ?4 AND vendor_id = ?5`;
   const l = await db.prepare(ownSql).bind(listing, me, character, row.map_id, row.id).first();
   if (!l) return { error: 'stall-not-yours' };
-  if ((Number(l.units) || 1) * price > MARKET_WORTH_MAX) return { error: 'stall-bad' };
+  // A stack is worth its count times its price (listing a stall's stock counts it the same way).
+  if (((Number(l.own) || 0) + (Number(l.bought) || 0) || 1) * price > MARKET_WORTH_MAX) return { error: 'stall-bad' };
   const char = await db.prepare('SELECT obj FROM realm_characters WHERE id = ? AND player = ?').bind(character, me).first();
   const save = parse(await realmSaveTextOf(await bucket?.get(char?.obj)));
   const refused = standRefusal(save, spotOfRow(row));
