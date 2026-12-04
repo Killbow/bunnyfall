@@ -5,6 +5,14 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-04
 
+- Fixed: The world map's search finds the right place when several share a name (the three Burning Soul of Kynareth temples are listed by region), and part of a name now finds a place too.
+- Fixed: The world map's trade rumour tags are readable again: dark words on yellow instead of pale on yellow.
+- Fixed: Scrolling to zoom the world map works with the mouse over a place name, a tag or a pin.
+- Added: The world map asks whether to resume an interrupted journey, as the parchment map does.
+- Added: Your parked wagon has a pin on the world map and the parchment map, so you can walk back to it when it carries trade goods and cannot be summoned.
+- Changed: The Company's member list shows each member's character name instead of their account name.
+- Changed: In the Roleplay menu's language buttons, a language your skill is too low to speak is greyed out.
+- Changed: The Lilmothit passive now reads "Run 15% faster while using a decoy."
 - Added: The Mining Society builds you a clockwork walker. It follows you, shoots your foes and takes one companion place; when it falls apart it rebuilds itself after a while. Upgrade it eight times with ore you gathered yourself (the last two also need the mech parts Vaskarra sometimes leaves): each step makes it tougher and adds plates, barrels and more, and other players see it. Its strength grows only as far as your level allows.
 - Added: The Mining Society's desk sells four upgrades, once each and in order, for ore you gathered yourself: Iron braces (each plank shores more), Bright lamps (your mine lamps light wider), Rockbreaker (your blows break cavern rock faster) and a Deep hopper (your drill gives more ore and holds 100). They count from the next mine you enter.
 

@@ -24,7 +24,7 @@ export const RACIAL_TRAITS = Object.freeze({
     pace: 'swim', movement: 'Swim 15% faster.' },
   Imperial: { passive: 'Resolve reduces melee damage by 15% below half health.', guard: 'melee', guardCondition: 'wounded',
     pace: 'walk', condition: 'sheathed', movement: 'Walk 15% faster with weapons sheathed.' },
-  Lilmothit: { passive: 'Misdirection reduces physical damage by 15% while blending or using a decoy.', guard: 'physical', guardCondition: 'concealed',
+  Lilmothit: { passive: 'Run 15% faster while using a decoy.', guard: 'physical', guardCondition: 'concealed',
     pace: 'run', condition: 'concealed', movement: 'Run 15% faster while blending or using a decoy.' },
   Lungaris: { passive: 'Light on Your Feet reduces melee damage by 15% while running on foot.', guard: 'melee', guardCondition: 'running',
     pace: 'run', condition: 'wounded', movement: 'Run 15% faster below half health.' },

@@ -76,8 +76,11 @@ async function actorOf(db, player, character) {
 async function viewOf(db, guildId, me, nowS, marksOpen = false, env = null) {
   const g = await db.prepare('SELECT * FROM guilds WHERE id = ?').bind(guildId).first();
   if (!g) return null;
-  const members = await db.prepare(`SELECT m.rowid AS rid, m.name, m.rank, m.joined_at, m.player, m.char_id, m.vault_level, m.vault_limit, m.vault_day, m.vault_taken, p.staff_hide_on AS hide_on,
-    COALESCE(p.played_at, p.last_seen) AS seen_at FROM guild_members m LEFT JOIN players p ON p.id = m.player WHERE m.guild_id = ? ORDER BY m.rank, m.joined_at, m.rowid`)
+  // BUNNYFALL: the roster names the member's character (a Company is joined by a character), falling back to the
+  // account name kept at joining for a character that is gone.
+  const members = await db.prepare(`SELECT m.rowid AS rid, COALESCE(NULLIF(TRIM(c.name), ''), m.name) AS name, m.rank, m.joined_at, m.player, m.char_id, m.vault_level, m.vault_limit, m.vault_day, m.vault_taken, p.staff_hide_on AS hide_on,
+    COALESCE(p.played_at, p.last_seen) AS seen_at FROM guild_members m LEFT JOIN players p ON p.id = m.player LEFT JOIN realm_characters c ON c.id = m.char_id AND c.player = m.player
+    WHERE m.guild_id = ? ORDER BY m.rank, m.joined_at, m.rowid`)
     .bind(guildId).all();
   const hidAt = new Map();
   const hiding = (members?.results ?? []).filter((m) => m.hide_on === 1 && m.player);

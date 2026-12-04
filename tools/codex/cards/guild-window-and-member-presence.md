@@ -18,6 +18,7 @@ routes:
 tables:
   - guild_members
   - players
+  - realm_characters
 replacesBible:
   - "11-Multiplayer/Guild-Overhaul.md"
 related:
@@ -27,6 +28,7 @@ related:
 invariants:
   - "Member presence reuses the play heartbeat (`src/net/playClock.js`, `src/net/heartbeat.js`): `viewOf` reads `COALESCE(players.played_at, players.last_seen)` as `seenAt`, and `guildMemberOnline` returns true while `now - seenAt <= PLAY_GRACE_S` (`2 * PLAY_BEAT_S`, where `PLAY_BEAT_S = 300`)."
   - "`guildSeenText` formats last-seen strings using `lastOnlineText` from `src/net/social.js`."
+  - "The Members page names each member's character: `viewOf` reads `realm_characters.name` for the row's `char_id` (same player), falling back to `guild_members.name`, the account name kept at joining."
   - "Staff accounts in hidden mode (`server-account/src/staffHidden.js`) report last-online as of `hiddenSince` rather than live presence, including on their own member row (`hidden` flag)."
 traps:
   - "The Company window opens only through `socialPanel.openGuild` from the Adventurers Guild hall desk (`openCompany` in `src/scenes/world.js`, which retries for up to 2 seconds while the desk collider blocks `canOpen`) or the hall chest (`openGuild('vault')`); the social panel has no Guild tab."

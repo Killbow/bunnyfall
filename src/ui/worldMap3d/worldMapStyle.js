@@ -49,7 +49,8 @@ export const WORLD_MAP_CSS = `
 .wm-lbl:hover, .wm-lbl.wm-sel { color: #ffb38a; }
 .wm-rgn { font: 500 21px var(--display, serif); letter-spacing: .18em; text-transform: uppercase; color: rgba(255,246,223,.92); white-space: nowrap;
   text-shadow: -1.5px -1.5px 0 rgba(35,23,12,.85), 1.5px -1.5px 0 rgba(35,23,12,.85), -1.5px 1.5px 0 rgba(35,23,12,.85), 1.5px 1.5px 0 rgba(35,23,12,.85); }
-.wm-chip { pointer-events: auto; cursor: pointer; font: 700 12px/1 var(--data, sans-serif); color: #3b2a0c; background: #ffd970; border: 2px solid #23170c; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+/* Under .wm, so the inherited colour and font of '.wm button' do not wash the chip's dark words out on its yellow. */
+.wm .wm-chip { pointer-events: auto; cursor: pointer; font: 700 12px/1 var(--data, sans-serif); color: #3b2a0c; background: #ffd970; border: 2px solid #23170c; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
 .wm-mk { pointer-events: auto; cursor: pointer; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid #23170c; box-shadow: 0 3px 0 rgba(0,0,0,.35); padding: 0; }
 .wm-mk svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .wm-mk.wm-you { width: 34px; height: 34px; margin: -17px 0 0 -17px; background: #c0392b; }

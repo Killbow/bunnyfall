@@ -8,10 +8,11 @@ import { overlayAction } from '../input.js';
 import { registerOverlay } from '../enhancedOverlays.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from '../enhancedStyle.js';
 import { checkLocationDiscovered } from '../travelMapWindow.js';
+import { resumePrompt } from '../travelMapOptions.js';
 import { calculateTravelTime, travelDays } from '../../travel/travel.js';
 import { landGoodById } from '../../trade/overland/landGoods.js';
 import { REGION_NAMES } from '../../formats/mapsFile.js';
-import { buildWorldModel, surfaceAt } from './worldMapData.js';
+import { buildWorldModel, surfaceAt, findPlace } from './worldMapData.js';
 import { loadMapArt } from './worldMapArt.js';
 import { paintBase, paintOverlays, surfaceLayerMask, SURFACE_SCALE } from './worldMapTexture.js';
 import { createMapRenderer, mapRenderSize } from './worldMapGl.js';
@@ -318,6 +319,20 @@ export function createWorldMapWindow(deps) {
     const holdName = (k) => territories[k]?.name ?? '';
     const intro = () => { J.innerHTML = `<div class="wm-intro"><span class="wm-eyebrow">${esc(t('worldMap.plan', 'Plan a journey'))}</span><h2>${esc(homePlace ? t('worldMap.youAreIn', 'You are in {place}', { place: homePlace.name }) : t('worldMap.youAreOut', 'You are on the road'))}</h2>
       <p>${esc(t('worldMap.introText', 'Pick a place on the map, in the search box or in the list below to see the way there by road, how long it takes, the trouble on the road, and what is waiting when you arrive.'))}</p></div>`; };
+    // An interrupted journey, as the Held Map asks on opening (heldMap.js _top 'resume'): go on, not now, or forget it.
+    const resumeCard = () => {
+      const to = deps.travelOptions?.();
+      if (!to?.destinationName || to.isTravelActive || typeof deps.onResumeTravel !== 'function') return false;
+      J.innerHTML = `<div class="wm-intro"><span class="wm-eyebrow">${esc(t('worldMap.resumeHead', 'Journey interrupted'))}</span><h2>${esc(to.destinationName)}</h2>
+        <p>${esc(resumePrompt(to.destinationName))}</p></div>
+        <div class="wm-acts"><button class="wm-act wm-primary" type="button" data-rs="go">${esc(t('heldMap.resume', 'Resume'))}</button><button class="wm-act" type="button" data-rs="no">${esc(t('heldMap.notNow', 'Not now'))}</button>${typeof deps.onForgetTravel === 'function' ? `<button class="wm-act" type="button" data-rs="forget">${esc(t('heldMap.forgetIt', 'Forget it'))}</button>` : ''}</div>`;
+      const on = (/** @type {string} */ k, /** @type {() => void} */ fn) => { const b = /** @type {HTMLElement|null} */ (J.querySelector(`[data-rs="${k}"]`)); if (b) b.onclick = fn; };
+      // once the window is gone, as the Overworld button goes (the travel view drops itself under a window)
+      on('go', () => close(() => (deps.afterClose ?? ((/** @type {() => void} */ f) => f()))(() => deps.onResumeTravel())));
+      on('no', () => intro());
+      on('forget', () => { deps.onForgetTravel(); intro(); });
+      return true;
+    };
     function renderPlace(p) {
       route = p === homePlace || !m.paths ? null : findRoadRoute(m.paths, m.w, m.h, me, p, { avoid: avoid ? danger : null }); redraw();
       const terr = territories.filter((tr) => Math.hypot(p.x + 0.5 - tr.x, p.y + 0.5 - tr.y) <= tr.r);
@@ -439,8 +454,12 @@ export function createWorldMapWindow(deps) {
     $('.wm-me').onclick = () => flyTo(me.x, me.y, 160);
     $('.wm-compass').onclick = () => anim({ yaw: Math.round(cam.yaw / (2 * Math.PI)) * 2 * Math.PI }, 400);
     const q = /** @type {HTMLInputElement} */ ($('.wm-q'));
-    $('#wm-places').innerHTML = m.places.map((p) => `<option value="${esc(p.name)}">${esc(kindWord(p.kind))}, ${esc(p.regionName)}</option>`).join('');
-    const go = () => { const v = q.value.trim().toLowerCase(); const p = m.places.find((x) => x.name.toLowerCase() === v && x.kind === 'city') ?? m.places.find((x) => x.name.toLowerCase() === v); if (p) { selectPlace(p, true); q.blur(); } };
+    // A name several places share ("Burning Soul of Kynareth" stands in three regions) is offered once per region, as
+    // "name, region", so picking it reaches that one; a typed name alone, or part of one, goes to the best match.
+    const sameName = new Map(); for (const p of m.places) { const k = p.name.toLowerCase(); sameName.set(k, (sameName.get(k) ?? 0) + 1); }
+    const entryOf = (p) => (sameName.get(p.name.toLowerCase()) > 1 ? `${p.name}, ${p.regionName}` : p.name);
+    $('#wm-places').innerHTML = m.places.map((p) => `<option value="${esc(entryOf(p))}">${esc(kindWord(p.kind))}, ${esc(p.regionName)}</option>`).join('');
+    const go = () => { const p = findPlace(m.places, q.value, entryOf, me); if (p) { selectPlace(p, true); q.blur(); } };
     q.addEventListener('change', go); q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
 
     const pickAt = (cx, cy) => {
@@ -473,7 +492,8 @@ export function createWorldMapWindow(deps) {
       if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
     };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); goal = null; const sr = stage.getBoundingClientRect(); zoomAt(cam, Math.exp(e.deltaY * 0.0013), e.clientX - sr.left, e.clientY - sr.top, viewWidth, viewHeight, DIST_MIN, maxDist); clampTarget(cam, m.w, m.h); redraw(); }, { passive: false });
+    // On the stage, not the canvas: the names, chips and pins over the map would swallow the wheel otherwise.
+    stage.addEventListener('wheel', (e) => { e.preventDefault(); goal = null; const sr = stage.getBoundingClientRect(); zoomAt(cam, Math.exp(e.deltaY * 0.0013), e.clientX - sr.left, e.clientY - sr.top, viewWidth, viewHeight, DIST_MIN, maxDist); clampTarget(cam, m.w, m.h); redraw(); }, { passive: false });
 
     const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     function frame(now) {
@@ -495,7 +515,7 @@ export function createWorldMapWindow(deps) {
       if (goal || relief !== reliefTo) redraw();
     }
     setMode(session.mode3d); goal = null; cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
-    renderLayers(); renderFeed(); intro();
+    renderLayers(); renderFeed(); if (!resumeCard()) intro();
     document.fonts?.ready.then(() => {
       if (fired) return;
       for (const it of items) {

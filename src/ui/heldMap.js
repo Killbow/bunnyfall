@@ -30,6 +30,7 @@ import { POI_RING_CSS, POI_MARKS_MAX, poiLegendText } from './poi/poiMapMark.js'
 import { readBountyMarks, bountyMarksKey, BOUNTY_RING_CSS, BOUNTY_LEGEND_TEXT, BOUNTY_LEGEND_RIM_CSS, REVENANT_RING_CSS, REVENANT_LEGEND_TEXT } from './bountyMapMark.js';
 import { BEACON_MARK_CSS, isBeaconMark, beaconLegendText } from '../rp/storyteller/storyBeacons.js';   // BUNNYFALL RP
 import { readRaidMarks, raidMarksKey, placeTip, tipKey, readTip, RAID_MARK_CSS, RAID_LEGEND_TEXT, FESTIVAL_MARK_CSS, FESTIVAL_LEGEND_TEXT, RAID_HIT_PX, SEAT_TIP_TEXT_MAX, TOWN_TIP_LINES_MAX } from './eventMapMarks.js';
+import { readWagonMark, wagonMarkKey, wagonLegendText, WAGON_MARK_CSS, WAGON_RIM_CSS } from './wagonMapMark.js';
 import { readVendorMark, vendorMarkKey, VENDOR_MARK_CSS, VENDOR_RIM_CSS, VENDOR_LEGEND_TEXT, VENDOR_MARK_LIFT, VENDOR_COIN_R } from './vendorMapMark.js';
 import { readQuestMarks, questMarksKey, QUEST_MARK_CSS, QUEST_LEGEND_TEXT, QUEST_HIT_PX, QUEST_MARK_LIFT, QUEST_RAID_LIFT, QUEST_FOLLOWED_TEXT } from './questMarks.js';
 import {
@@ -292,6 +293,7 @@ export class HeldMapWindow {
     this._quests = [];
     this._questsKey = '';
     this._vendor = null;
+    this._wagon = null;
     this._vendorKey = '';
     this._wpHover = null;
     this._stopWaypoints = onWaypoints(() => { this._dirty = true; this._keySig = ''; });
@@ -732,6 +734,7 @@ export class HeldMapWindow {
           quests: this._quests,
           vendor: this._vendor,
           honorLantern: this._honorLantern,
+          wagon: this._wagon,
           travellers: this._trav.filter((t) => playersOnMaps() && playerShown(t)).map((t) => ({ x: t.x, y: t.y, name: t.name, color: TV_KIN_COLORS[t.kin] ?? TRAVELLER_MARK_CSS, journey: t.journey, ship: t.ship })),
           pulse: env.pulse,
         });
@@ -1257,6 +1260,8 @@ export class HeldMapWindow {
     const vendor = readVendorMark(this.deps.vendor, this._size);
     const vendorKey = vendorMarkKey(vendor);
     if (vendorKey !== this._vendorKey) { this._vendorKey = vendorKey; this._vendor = vendor; gateMoved = true; this._dirty = true; }
+    const wagon = readWagonMark(this.deps.wagon, this._size);
+    if (wagonMarkKey(wagon) !== wagonMarkKey(this._wagon)) { this._wagon = wagon; gateMoved = true; this._dirty = true; }
     const hid = this.deps.travellerHidden;
     const trav = readTravellerMarks(this.deps.travellers, this._size).filter((t) => !hid?.(t));
     const travKey = travellerMarksKey(trav);
@@ -1284,7 +1289,7 @@ export class HeldMapWindow {
     if (!leg) return;
     leg.innerHTML = '';
     const trav = this._trav.filter((t) => playersOnMaps() && playerShown(t));
-    if (!this._party.length && !this._gate && !this._serpent && !this._sd && !this._arch && !this._ketch && !this._bounties.length && !this._revenants.length && !this._raids.length && !this._stars.length && !this._engines.length && !this._festivals.length && !trav.length && !this._quests.length && !this._pois.length && !this._vendor && !this._honorLantern && !this._lodes.length) { leg.classList.toggle('open', false); leg.style.display = 'none'; return; }
+    if (!this._party.length && !this._gate && !this._serpent && !this._sd && !this._arch && !this._ketch && !this._bounties.length && !this._revenants.length && !this._raids.length && !this._stars.length && !this._engines.length && !this._festivals.length && !trav.length && !this._quests.length && !this._pois.length && !this._vendor && !this._honorLantern && !this._wagon && !this._lodes.length) { leg.classList.toggle('open', false); leg.style.display = 'none'; return; }
     if (this._party.length) {
       const dot = el('span', 'hmlegdot');
       dot.style.background = this._party.some((m) => m.online) ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS;
@@ -1383,6 +1388,12 @@ export class HeldMapWindow {
       leg.append(dot, el('span', 'hmlegtext', VENDOR_LEGEND_TEXT));
     }
     if (this._honorLantern) leg.append(el('span', 'hmlegtext', t('honor.lantern.legend', 'Wayfarer Lantern')));
+    if (this._wagon) {
+      const dot = el('span', 'hmlegdot');
+      dot.style.background = WAGON_MARK_CSS;
+      dot.style.boxShadow = `0 0 0 2px ${WAGON_RIM_CSS}`;
+      leg.append(dot, el('span', 'hmlegtext', wagonLegendText()));
+    }
     leg.classList.toggle('open', true);
     leg.style.display = 'flex';
   }

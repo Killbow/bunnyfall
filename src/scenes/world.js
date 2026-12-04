@@ -364,6 +364,7 @@ import { staffMapMarks } from '../worldEvents/staffEvents.js';
 import { raidMapMarks } from '../ui/eventMapMarks.js';
 import { StreamingWorldState, TerrainSlots, worldCoordToMapPixel, locationWorldRect, mapPixelToWorldCoords, SCENE_MAP_RATIO } from '../world/streamingWorld.js';
 import { createHorseCartRuntime } from '../travel/horseCart.js';
+import { parkedWagonMark } from '../ui/wagonMapMark.js';   // BUNNYFALL: the parked wagon on both maps
 import { seatEventBoard, eventNotice } from '../worldEvents/eventNotices.js';
 import { EVENT_SOON_MS } from '../worldEvents/eventBoard.js';
 import { allyCastFrame } from '../magic/allyCast.js';
@@ -4822,6 +4823,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
       mines: () => mineMapMarks?.(),
       honorLantern: () => honorLantern.mark(),
+      wagon: () => (hccOn() ? parkedWagonMark(hccRuntime.view().state, worldCoordToMapPixel, (x, y) => locationIndex.get(`${x},${y}`)?.name) : null),   // BUNNYFALL: the parked wagon on both maps
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
       homing: () => royalWagon?.homing.view() ?? null, onHoming: () => royalWagon?.useHoming(),   // ROYAL-WAGON: the Homing star
       vendor: () => { const wp = vendorWaypoint(); const t = wp ? _townOfMapId.get(wp.map) : null; return t ? { px: t.px, py: t.py, label: `Trader: ${wp.owner || 'a'}'s house`, town: t.name } : null; },

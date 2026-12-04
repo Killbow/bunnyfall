@@ -4,7 +4,9 @@
 // (rp/rpChat.js), so the tab and the chat box can never disagree. /roleplay opens it in either skin.
 import { t } from '../textManager.js';
 import { EMOTES } from '../../net/chatCommands.js';
-import { TALK_LANGS } from '../../net/talk/talkLaw.js';
+import { TALK_LANGS, TALK_SPEAK_MIN } from '../../net/talk/talkLaw.js';
+import { playerEntity } from '../../characters/playerEntity.js';
+import { skillValue } from '../../characters/skills.js';
 import { RP_ATTRS, RP_SKILLS } from '../../rp/rolls/rollLaw.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { rpChatReady, rpRun, rpOpenChat, rpDrawer } from '../../rp/rpChat.js';
@@ -121,12 +123,14 @@ function makeUi(kit, online) {
     host.append(c);
     return c;
   };
-  const acts = (/** @type {Array<[string, () => unknown, boolean?]>} */ list, cls = 'rp-acts') => {
+  // A fourth entry, when given, greys the button out and says why on hover.
+  const acts = (/** @type {Array<[string, () => unknown, boolean?, string?]>} */ list, cls = 'rp-acts') => {
     const w = el('div', cls);
-    for (const [label, fn, primary] of list) {
+    for (const [label, fn, primary, off] of list) {
       const b = /** @type {HTMLButtonElement} */ (el('button', primary ? 'act primary' : 'act', label));
       b.type = 'button';
-      b.disabled = !online;
+      b.disabled = !online || !!off;
+      if (off) b.title = off;
       b.onclick = () => { fn(); };
       w.append(b);
     }
@@ -177,7 +181,10 @@ function drawMe(host, ui) {
   if (contentOn('rpTalk')) {
     const v = ui.card(host, t('rp.pane.voiceHead', 'Voice and language'), t('rp.pane.voice', 'Your babble when you talk on Local, and the tongue you speak. Languages come from Daggerfall\'s language skills: you need 10 in one to speak it, and each listener understands as much as their own skill.'));
     v.append(ui.acts([[t('rp.pane.voicePick', 'Choose my voice'), ui.open('/voice'), true]]));
-    v.append(ui.acts([[t('rp.pane.common', 'Common'), ui.say('/speak common')], ...TALK_LANGS.map((l) => /** @type {[string, () => unknown]} */ ([pretty(l.id), ui.say(`/speak ${l.id}`)]))]));
+    // A tongue the character's skill cannot speak yet is greyed out, with the skill it has and the skill it needs.
+    const skill = (/** @type {number} */ id) => skillValue(playerEntity, id) | 0;
+    v.append(ui.acts([[t('rp.pane.common', 'Common'), ui.say('/speak common')], ...TALK_LANGS.map((l) => /** @type {[string, () => unknown, boolean, string]} */ ([pretty(l.id), ui.say(`/speak ${l.id}`), false,
+      skill(l.skill) >= TALK_SPEAK_MIN ? '' : t('rp.pane.langLow', 'Your skill is {skill}; speaking needs {min}.', { skill: skill(l.skill), min: TALK_SPEAK_MIN })]))]));
   }
   if (contentOn('writtenWorld')) {
     const r = ui.card(host, t('rp.pane.rumourHead', 'Rumours about you'), t('rp.pane.rumour', 'Townsfolk gossip about what players do: books bound, festivals, raids, duels, weddings. Choose whether they may name you.'));
