@@ -35,6 +35,7 @@ import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, rockPaintOn } from '../scenes/shared.js';
 import { rockPickOf } from './rockPaint.js';
+import { takesFormation, formationAt } from './rockFormations.js';
 import { getLocationTerrainTileOrigin, setLocationTiles } from './terrainTiles.js';
 import { getNameBankOfRegion } from '../characters/nameHelper.js';
 import { getStaticDoors } from './staticDoors.js';
@@ -694,8 +695,13 @@ export function createPixelBuild(host) {
       for (const m of supportsFirst(place.models)) {
         const gpu = await getGpuMesh(m.modelId);
         if (!gpu) continue;
-        const cpu = wodRockUvs(wodRockFloor(cpuModels.get(m.modelId), m.modelId), m.matrix, m.modelId);
-        const box = transformedAabb(archAabb(m.modelId, cpu.positions), m.matrix);
+        let cpu = wodRockUvs(wodRockFloor(cpuModels.get(m.modelId), m.modelId), m.matrix, m.modelId);
+        let box = transformedAabb(archAabb(m.modelId, cpu.positions), m.matrix);
+        const formed = !!rock && rockPick(m.pick) && takesFormation(m.modelId, box);
+        if (formed) {   // WILD LANDS: a generated formation for the pyramid
+          const f = formationAt(box, rock[0], groundAt, px, py);
+          cpu = f.cpu; m.matrix = f.matrix; m.normalMatrix = f.normalMatrix; box = f.box;
+        }
         if (isWodShrub(m.modelId, stood[m.pick]?.name)) {
           const dy = lowestGroundUnder(samples, box) - box[1];
           m.matrix[13] += dy; box[1] += dy; box[4] += dy;
@@ -706,7 +712,7 @@ export function createPixelBuild(host) {
         gateLedger.reach.push(box[0], box[2], box[3], box[5], 0);
         unionBox(box);
         if (rockPick(m.pick)) { const foot = rockFootprint(cpu.positions, cpu.indices, m.matrix, samples); if (foot) pixelRocks.push(foot); }
-        const entry = { gpu, local: m.matrix, _box: box, _order: m.modelId };
+        const entry = { gpu, local: m.matrix, _box: box, _order: m.modelId, _formation: formed };
         models.push(entry);
         if (cpu.normals && cpu.uvs) { addStatic(cpu, m.matrix, false, m.normalMatrix); entry._batched = true; }
         late.add(key, cpu.positions, cpu.indices, m.matrix, { translation: wodBucket });

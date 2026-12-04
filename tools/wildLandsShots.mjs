@@ -55,22 +55,24 @@ for (const s of spots) {
     await page.mouse.click(1100, 400).catch(() => {});
     await page.keyboard.press('Space').catch(() => {});
     if (s.aim === 'steepest') {
-      // Find the patch with the most rock-steep ground near the start, then stand in front of it, looking at it.
+      // Find the steepest patch near the start (mean slope over 5x5 cells, so the law's numbers don't move the pick and
+      // before/after runs frame the same ground), then stand in front of it, looking at it.
       await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
       const pose = await page.evaluate(({ R, step, dist, rise, rockFrom }) => {
         const H = window.__heightAt, [cx, , cz] = window.__camPos();
         const grad = (a, b) => [(H(a + 3.2, b) - H(a - 3.2, b)) / 6.4, (H(a, b + 3.2) - H(a, b - 3.2)) / 6.4];
         let best = null;
         for (let x = -R; x <= R; x += step) for (let z = -R; z <= R; z += step) {
-          let steep = 0, gx = 0, gz = 0, dry = 0;
+          let steep = 0, slope = 0, gx = 0, gz = 0, dry = 0;
           for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
             const [dx, dz] = grad(cx + x + i * 6.4, cz + z + j * 6.4);
             if (!Number.isFinite(dx) || !Number.isFinite(dz)) continue;   // unbuilt ground or deep water
             dry++;
             if (1 / Math.hypot(dx, 1, dz) < rockFrom) steep++;
+            slope += Math.atan(Math.hypot(dx, dz));
             gx += dx; gz += dz;
           }
-          if (dry === 25 && (!best || steep > best.steep)) best = { steep, x: cx + x, z: cz + z, gx, gz };
+          if (dry === 25 && (!best || slope > best.slope)) best = { steep, slope, x: cx + x, z: cz + z, gx, gz };
         }
         if (!best) return null;
         const g = Math.hypot(best.gx, best.gz) || 1, ux = -best.gx / g, uz = -best.gz / g;   // downhill, out of the face
@@ -81,12 +83,31 @@ for (const s of spots) {
         window.__look(yaw, pitch);
         const line = [];   // the ground from 40 m behind the target to 40 m past it, every 8 m, along the view
         for (let k = -5; k <= 5; k++) line.push(Math.round(H(best.x - ux * 8 * k, best.z - uz * 8 * k)));
-        return { steep: best.steep, at: [Math.round(best.x), Math.round(ty), Math.round(best.z)], line, pose: [px, py, pz, yaw, pitch].map((v) => +v.toFixed(2)) };
+        return { steep: best.steep, deg: Math.round(best.slope / 25 * 180 / Math.PI), at: [Math.round(best.x), Math.round(ty), Math.round(best.z)], line, pose: [px, py, pz, yaw, pitch].map((v) => +v.toFixed(2)) };
       }, { R: s.radius ?? 1200, step: 32, dist: s.dist ?? 160, rise: s.rise ?? 30, rockFrom: ROCK_PAINT.face.from });
       if (!pose) throw new Error('no dry ground found near the start');
-      console.log(`     ${s.name}: steepest patch ${pose.steep}/25 rock cells at ${pose.at.join(', ')}; ground along the view ${pose.line.join(' ')}; asked pose ${pose.pose.join(', ')}`);
+      console.log(`     ${s.name}: steepest patch (mean ${pose.deg} degrees, ${pose.steep}/25 rock cells) at ${pose.at.join(', ')}; ground along the view ${pose.line.join(' ')}; asked pose ${pose.pose.join(', ')}`);
       await page.waitForTimeout(3000);
       console.log(`     ${s.name}: camera now ${(await page.evaluate(() => window.__camPos())).map((v) => v.toFixed(1)).join(', ')}`);
+    } else if (s.aim === 'formation') {
+      // Stand off a generated rock formation (the biggest near the start, or the spot's `pick`-th by size), looking at it.
+      await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
+      const pose = await page.evaluate(({ pick, far, rise, turn }) => {
+        const [cx, , cz] = window.__camPos();
+        const all = window.__formations().map((b) => ({ b, size: Math.max(b[3] - b[0], b[5] - b[2], b[4] - b[1]), x: (b[0] + b[3]) / 2, z: (b[2] + b[5]) / 2 }))
+          .filter((f) => Math.hypot(f.x - cx, f.z - cz) < 2500).sort((a, b) => b.size - a.size);
+        const f = all[Math.min(pick, all.length - 1)];
+        if (!f) return null;
+        const dist = Math.max(40, f.size * far), a = turn;
+        const px = f.x + Math.sin(a) * dist, pz = f.z + Math.cos(a) * dist, H = window.__heightAt;
+        const g = H(px, pz), ty = f.b[1] + (f.b[4] - f.b[1]) * 0.5, py = (Number.isFinite(g) ? g : ty) + rise;
+        const yaw = Math.atan2(f.x - px, f.z - pz), pitch = Math.atan2(ty - py, dist);
+        window.__pose(px, py, pz, yaw, pitch); window.__look(yaw, pitch);
+        return { count: all.length, box: f.b.map((v) => Math.round(v)) };
+      }, { pick: s.pick ?? 0, far: s.far ?? 1.4, rise: s.rise ?? 12, turn: s.turn ?? 0.8 });
+      if (!pose) throw new Error('no formation near the start');
+      console.log(`     ${s.name}: ${pose.count} formations; looking at ${pose.box.join(', ')}`);
+      await page.waitForTimeout(3000);
     } else {
       await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
     }
@@ -99,6 +120,7 @@ for (const s of spots) {
       const u = (n) => { const l = gl.getUniformLocation(p, n); return l ? [...[gl.getUniform(p, l)].flat()].map(Number) : 'none'; };
       return { pixels: window.__rockOf?.(), tex: !!r._rockTex, cached: r._tRockOn, on: u('uRockOn'), pick: u('uRockPick'), arr: u('uRockArr'), lane: !!r._worldSet?.el };
     }))}`);
+    if (process.env.PROBE_EVAL) console.log(`     ${s.name}: ${JSON.stringify(await page.evaluate(process.env.PROBE_EVAL))}`);
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {

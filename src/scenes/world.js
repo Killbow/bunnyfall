@@ -148,6 +148,7 @@ import { createJungleFloorHost, floorPictures } from '../world/jungle/jungleFloo
 import { createSnowCoverHost } from '../weather/snowCoverHost.js';
 import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
+import { uploadFormationArt } from '../render/rockFormationArt.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
@@ -1027,14 +1028,14 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     dropRoadedSpawns: () => _dropRoadedSpawns(), built: () => built, state: () => state, walkMode: () => walkMode, playerSpawned: () => playerSpawned,
     holdSeason: (key) => { _seasonHoldKey = key; }, destroyPixel, queue: () => queue, basicRoadsOn, terrainGen, maps, logRoads, roadSwitches, params,
   });
-  const wod = wodOn() ? openWodWorld({ online: params.has('online') }) : null;
+  const wod = wodOn() ? openWodWorld({ online: params.has('online'), formations: rockPaintOn() }) : null;
   const forests = realForestsOn();
   const landform = landformsOn();
   let _landformSites = null, _landformClimates = null;
   const landformsHere = () => (landform ? createLandforms({ woods, roads: terrainGen.roads(), sites: _landformSites, climates: _landformClimates }) : null);
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
-  if (rockPaintOn()) renderer.uploadRockLayers(buildRockLayers());   // WILD LANDS: the stones the steep ground wears
+  if (rockPaintOn()) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {
@@ -5121,6 +5122,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
     window.__cromwark = () => cromwark;
     window.__pixelT = (px, py) => [...state.pixelTranslation(px, py)];
+    window.__formations = () => [...built.values()].flatMap((p) => (p.models ?? []).filter((m) => m._formation).map((m) => { const t = state.pixelTranslation(p.px, p.py); return m._box.map((v, i) => v + t[i % 3]); }));
     window.__pixelBuild = async (px, py, { again = false, swap = false } = {}) => {
       await Promise.allSettled([...inFlight.values()]);
       for (const k of [...built.keys()]) { const [bx, by] = k.split(',').map(Number); destroyPixel(bx, by, { collectLoose: false }); state.release(bx, by); }

@@ -1,9 +1,14 @@
 [
   {"name": "dragontail-peak", "region": "Dragontail Mountains", "loc": "The Silver Huntsman Tavern", "move": [0, 90, -250], "yaw": 0, "pitch": -0.12, "aim": "steepest"},
   {"name": "wrothgarian", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 90, -250], "yaw": 0, "pitch": -0.12, "aim": "steepest"},
+  {"name": "wroth-wide", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 260, 0], "yaw": 0.6, "pitch": -0.3},
   {"name": "alikr", "region": "Alik'r Desert", "loc": "Caarcun Manor", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
   {"name": "haunted", "region": "Shalgora", "loc": "Ruins of Ashhart Manor", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
   {"name": "rainforest", "region": "Totambu", "loc": "Issaqajton", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
   {"name": "foothills", "region": "Orsinium Area", "loc": "Ruins of Masterston Manor", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
+  {"name": "wroth-form", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 0, 0], "aim": "formation", "pick": 8, "far": 1.1, "rise": 6},
+  {"name": "wroth-form2", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 0, 0], "aim": "formation", "pick": 3, "far": 2.2, "rise": 30},
+  {"name": "dragon-form", "region": "Dragontail Mountains", "loc": "The Silver Huntsman Tavern", "move": [0, 0, 0], "aim": "formation", "pick": 5, "far": 1.2, "rise": 10},
+  {"name": "alikr-form", "region": "Alik'r Desert", "loc": "Caarcun Manor", "move": [0, 0, 0], "aim": "formation", "pick": 2, "far": 1.0, "rise": 8},
   {"name": "town", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 0, "pitch": 0}
 ]

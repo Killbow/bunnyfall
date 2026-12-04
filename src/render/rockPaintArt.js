@@ -17,7 +17,7 @@ const ROCK_ARCHIVE = 9301;
  * is the share of block edges that are open cracks; `beds` is the count of horizontal bedding lines across the tile.
  */
 /** @type {Record<string, Stone>} */
-const STONES = {
+export const STONES = {
   granite: { base: [124, 122, 117], dark: [52, 52, 55], accent: [158, 154, 146], cells: 7, stretch: [1, 1.3], crack: 0.07, joints: 0.7, accentShare: 0.16, beds: 0, bedDepth: 0, grit: 0.22, salt: 11 },
   mossy: { base: [108, 110, 100], dark: [48, 50, 42], accent: [76, 98, 48], cells: 8, stretch: [1, 1.4], crack: 0.07, joints: 0.6, accentShare: 0.36, beds: 0, bedDepth: 0, grit: 0.2, salt: 23 },
   sandstone: { base: [172, 112, 70], dark: [96, 54, 34], accent: [204, 152, 98], cells: 6, stretch: [0.45, 2.4], crack: 0.06, joints: 0.55, accentShare: 0.22, beds: 8, bedDepth: 0.28, grit: 0.16, salt: 37 },
