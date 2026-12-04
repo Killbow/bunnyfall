@@ -7348,7 +7348,12 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     act: realmSession ? (body, o = {}) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, reserve: o.reserve ?? null, call: (at) => accountCall(realmIoNow(), '/v1/counter/stall', { ...body, character: characterIdOf(playerEntity), realm: at }) }) : null,
     character: () => characterIdOf(playerEntity), say: (l) => townTalk.say(l), hint: (l) => setMidScreenText(l), state, built, locationAt: (k) => locationIndex.get(k), doors: () => buildingDoors,
     tileAt: (p) => groundSampleAt(p)?.tile ?? null, groundY: (x, z) => surfaceAt(x, z), outside: () => _mode() === 'exterior' && playerSpawned, facing: () => cam.yaw,
-    feet: () => (walkMode && playerSpawned ? player.feetAt() : null), doc: typeof document !== 'undefined' ? document : null, blocked: () => !!townTalk.overlayActive });
+    feet: () => (walkMode && playerSpawned ? player.feetAt() : null), doc: typeof document !== 'undefined' ? document : null, blocked: () => !!townTalk.overlayActive,
+    // COUNTER C: the shift at the stall (the home room's door), the owner window's trader machinery, a visitor's trader page
+    shiftAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/counter/shift', { ...body, ...at }) }) : null,
+    entity: () => playerEntity, hour: () => Math.floor(skyMinutes() / 60) % 24, showOverlay: (o) => townTalk.showOverlay(o), uploadRecordFrame, residents: (map) => livingTownOfMap(map)?.residents ?? [],
+    stock: (v) => marketBook?.vendorStock?.(v) ?? null, take: (row) => vendorTake(row), nameOf: (it) => vendorNameOf(it), traderPage: (o) => openHomeVendorWindow(o),
+    homes: homesApi ? async () => { const r = await homesApi.mine(); return (r?.ok ? r.data?.homes ?? [] : []).filter((h) => !h.deed).map((h) => ({ mapId: h.mapId, buildingKey: h.buildingKey, title: h.title ?? '', town: _townOfMapId.get(h.mapId >>> 0)?.name ?? '', region: h.region })); } : null });
   worldAddons.register(counterStall);
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, counterStall, getTexture, hcc, lightsOnAt,
@@ -8133,9 +8138,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     societyStores: () => { void profBook?.refresh?.({ force: true }); void marksBook?.refresh?.(); },
     favorBuy: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/tavern/favor', { ...body, ...at }) }) : null,
     bardAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, call: (at) => accountCall(realmIoNow(), '/v1/bards/service', { ...body, ...at }) }) : null,
-    bardHomes: homesApi ? async () => { const r = await homesApi.mine(); return (r?.ok ? r.data?.homes ?? [] : []).filter((h) => !h.deed).map((h) => ({ mapId: h.mapId, buildingKey: h.buildingKey, title: h.title ?? '', town: _townOfMapId.get(h.mapId >>> 0)?.name ?? '', region: h.region })); } : null,   // COUNTER B: the region too, where the League clerk takes a house's upgrade
+    bardHomes: counterStall.homes,   // COUNTER B: the account's homes with their region, where the League clerk takes a house's upgrade (made beside the stall, counterStallWorld.js)
     tavernAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/tavern/service', { ...body, ...at }) }) : null,
-    counterAct: realmSession ? (body, apply) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, apply, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/counter/shift', { ...body, ...at }) }) : null,
+    counterAct: counterStall.shiftAct,   // COUNTER: the shift's door, shared with the market stall's (counterStallWorld.js)
     counterClerkAct: realmSession ? (body, o = {}) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), needsAnswer: true, reserve: o.reserve ?? null, read: body.op === 'read', call: (at) => accountCall(realmIoNow(), '/v1/counter/clerk', { ...body, character: characterIdOf(playerEntity), realm: at }) }) : null,   // COUNTER B: the League clerk (trade/counter/counterClerk.js)
     partyNames: () => (social?.others?.() ?? []).map((m) => m.name).filter((n) => typeof n === 'string' && n.length > 0),
     npcSession,
@@ -8294,7 +8299,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     monumentTargets: () => lefay?.targets() ?? [],
     activateMonument: (key, mode, verb) => lefay?.activate(key, mode, verb) ?? false,
     yardTargets: () => counterStall.withTargets(merchantYards?.targets() ?? []),   // COUNTER C: the stalls near stand beside the yards
-    activateYard: (key, mode, verb) => counterStall.activate(key, mode) || (merchantYards?.activate(key, mode, verb) ?? false),
+    activateYard: (key, mode, verb) => counterStall.activate(key, mode, verb) || (merchantYards?.activate(key, mode, verb) ?? false),
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
     witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
@@ -8953,7 +8958,7 @@ const _pixelOrder = [];
     navalCarry, navalCrew, navalCrewFrame, navalFlames, navalHud, navalLeash, navalRender, personTex,
     personTextureKey, player, playerAfloat, portalGates, portalHoldNow, portBatchesInto, portGlows, pushSeenShipFlats,
     renderer, riteHost, runEncounterTick, serpentRenderer, sifritFrame, sigilBroker, standingWatch, state, town,
-    townTalk, tvSeaY, uploadRecordFrame, walkMode, weaponRig, wildFoesFrame,
+    townTalk, tvSeaY, uploadRecordFrame, walkMode, weaponRig, wildFoesFrame, worldAddons,
     get _lastPlayerPos() { return _lastPlayerPos; }, set _lastPlayerPos(v) { _lastPlayerPos = v; },
     get _livingHideoutsHost() { return _livingHideoutsHost; },
     get _playerStill() { return _playerStill; }, set _playerStill(v) { _playerStill = v; },

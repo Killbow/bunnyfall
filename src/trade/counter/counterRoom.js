@@ -19,10 +19,15 @@ import { t } from '../../ui/textManager.js';
  *   door: () => number[] | null, collider: () => any, residents: (map: number) => any[],
  *   stock: ((vendor: { map: number, id: string }) => Promise<any> | null) | null, nameOf: ((item: any) => string) | null,
  *   renderer: any, getTexture: (archive: number) => Promise<any>, uploadRecordFrame: (archive: number, record: number, frame: number) => void,
- *   runs?: () => boolean,
+ *   runs?: () => boolean, stall?: boolean, houseName?: ((house: { map: number, building: number }) => string) | null,
+ *   customers?: ((sprites: any) => { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void,
+ *     frame(dt: number): void, draw(...a: any[]): void, batches(): any[] }) | null,
  * }} deps
  * `runs()`: whether the counter is switched on (default: counterRuns). Switched off, or offline (no `act`), entering a
  * home reads no shelf and asks the service nothing, and the trader offers no shop.
+ * A market stall (Phase C, counterStallWorld.js) is kept through the same room: `home()` is the stall as a one-trader
+ * home where the player stands at it, `stall` says so to the shift's host, and `customers(sprites)` makes the street's
+ * walk-up customers (counterStreet.js) in place of the room's, who walk in from a door.
  */
 export function createCounterRoom(deps) {
   const runs = deps.runs ?? counterRuns;
@@ -86,16 +91,16 @@ export function createCounterRoom(deps) {
   const lazySprites = {
     sync: (/** @type {any[]} */ list, /** @type {any} */ o) => {
       if (!list.length && !sprites) return;
-      sprites ??= createTravellerSprites({ renderer: deps.renderer, getTexture: deps.getTexture, uploadRecordFrame: deps.uploadRecordFrame, laneName: 'counter' });
+      sprites ??= createTravellerSprites({ renderer: deps.renderer, getTexture: deps.getTexture, uploadRecordFrame: deps.uploadRecordFrame, laneName: deps.stall ? 'counterStall' : 'counter' });
       sprites.sync(list, o);
     },
     drawBodies: (/** @type {any[]} */ ...a) => sprites?.drawBodies(...a),
     batches: () => sprites?.batches() ?? [],
     clear: () => sprites?.clear(),
   };
-  const customers = createCounterCustomers({
-    sprites: lazySprites,
-    residents: () => { const v = here?.vendor; return v ? deps.residents(v.map) ?? [] : []; },
+  const residentsHere = () => { const v = here?.vendor; return v ? deps.residents(v.map) ?? [] : []; };
+  const customers = deps.customers ? deps.customers(lazySprites) : createCounterCustomers({
+    sprites: lazySprites, residents: residentsHere,
     door: deps.door, counter: () => traderAt(host.shop()) ?? here?.at ?? null, collider: deps.collider,
   });
 
@@ -105,7 +110,7 @@ export function createCounterRoom(deps) {
     vendor: () => here?.vendor ?? null,
     standsHere: (v) => !!traderAt(v),
     nameOfWant, itemOfWant: (id) => shelf.get(id) ?? null,
-    runs,
+    runs, stall: deps.stall === true, houseName: deps.houseName ?? null,
     showWindow: (props) => {
       if (!here) return;   // out of the home, no haggle window opens
       if (overlay && !overlay.done) { overlay.update(props); return; }

@@ -47,9 +47,11 @@ export function createCounterStall(deps) {
   let nearKey = '', nearAt = -Infinity, failedAt = -Infinity, asking = false;
   /** @type {StallHold | null} */ let held = null;
   /** @type {StallView | null} */ let standing = null;
-  let readAt = -Infinity, reading = false, busy = false;
+  let readAt = -Infinity, reading = false, busy = false, known = false;
   // Bumped by every answer that changes the hold or the stall here, so a read sent before one does not undo it.
   let changed = 0;
+  // Bumped by every pack-up: a set-down or renewal sent before it that lands after it is not taken as the standing stall.
+  let packs = 0;
   // Paying acts whose answer was lost, by what they pay for: the txn to resend, and the purse their first send holds.
   // The service answers a resent txn from its receipt before it checks the hold or the stall, so a resend settles a lost
   // answer either way: the act landed (paid once), or it is refused and the purse comes back.
@@ -84,11 +86,11 @@ export function createCounterStall(deps) {
     Promise.resolve(deps.api.counterStall({ op: 'near', px: here.px, py: here.py })).then((r) => {
       const list = r?.ok ? r.data?.stalls : null;
       if (!Array.isArray(list)) { failedAt = now(); return; }
+      // A stall near marked `mine` is the account's, perhaps another character's: only this character's own read (or
+      // its set-down and renewal) makes a stall the one it stands behind.
       nearby = list.map(stallOf).filter((s) => s !== null);
-      const own = nearby.find((s) => s.mine) ?? null;
-      if (own) standing = own;
     }, () => { failedAt = now(); }).finally(() => { asking = false; });
-    if (readAt === -Infinity) void read();
+    if (!known) void read();
   }
 
   /** The standing stalls near the player whose rental still runs; asks the service as camps do. @returns {StallView[]} */
@@ -118,6 +120,7 @@ export function createCounterStall(deps) {
     try {
       const r = await deps.api.counterStall({ op: 'read', character });
       if (!r?.ok || !r.data?.ok) { failedAt = now(); return mine(); }
+      known = true;
       if (sentAt !== changed) return mine();
       standing = stallOf(r.data.stall);
       const h = r.data.held;
@@ -176,9 +179,11 @@ export function createCounterStall(deps) {
    * One paying act. @param {'place' | 'renew'} op @param {any} body @param {number} gold @param {number} region
    * @param {(data: any) => string} done the line said once it lands
    * @param {boolean} [quiet] a resend nobody pressed for: only a landing is spoken
+   * @param {boolean} [packed] a resend after a pack-up: a landing is paid for, but the stall it names is packed
    */
-  async function pay(op, body, gold, region, done, quiet = false) {
+  async function pay(op, body, gold, region, done, quiet = false, packed = false) {
     if (busy) return { ok: false, busy: true };
+    const epoch = packs;
     const was = unanswered.get(op) ?? null;
     const wallet = deps.wallet?.(region) ?? null;
     if (!was && wallet && !(wallet.gold >= gold)) return refused('realm-gold');
@@ -191,6 +196,9 @@ export function createCounterStall(deps) {
     try { r = await deps.act?.({ op, txn: sent.txn, ...body }, { reserve: hold?.reserve ?? null }); } catch { r = { ok: false, error: 'offline', unknown: true }; } finally { busy = false; }
     if (r?.ok && r.data?.ok) {
       unanswered.delete(op);
+      // Landed, but the stall was packed up since: its fee was paid and the purse stays spent, and the stall the
+      // receipt names stands no more, so it is neither taken back nor said to stand.
+      if (packed || epoch !== packs) return { ok: true, data: r.data, stall: null, text: '', packed: true };
       changed++;
       const s = stallOf(r.data.stall);
       if (s) { standing = s; nearby = [...nearby.filter((x) => x.id !== s.id), s]; }
@@ -210,14 +218,14 @@ export function createCounterStall(deps) {
     return refused(error, quiet);
   }
 
-  /** Resends the lost `op` as it was first sent, once at a time. @param {'place' | 'renew'} op */
-  function settle(op) {
+  /** Resends the lost `op` as it was first sent, once at a time. @param {'place' | 'renew'} op @param {boolean} [packed] after a pack-up */
+  function settle(op, packed = false) {
     const was = unanswered.get(op);
     if (!was) return Promise.resolve(null);
     let p = settling.get(op);
     if (!p) {
       const done = op === 'place' ? (/** @type {any} */ d) => stallPlacedLine(Number(d.gold) || 0) : (/** @type {any} */ d) => stallRenewedLine(Number(d.gold) || 0);
-      p = pay(op, was.body, 0, was.region, done, true).finally(() => settling.delete(op));
+      p = pay(op, was.body, 0, was.region, done, true, packed).finally(() => settling.delete(op));
       settling.set(op, p);
     }
     return p;
@@ -257,14 +265,16 @@ export function createCounterStall(deps) {
     try { r = await deps.api.counterStall({ op: 'pack', character }); } catch { r = { ok: false, error: 'offline' }; }
     if (!(r?.ok && r.data?.ok)) return refused(r?.error ?? 'server');
     const id = standing?.id ?? null;
-    changed++;
+    changed++; packs++;
     standing = null;
     if (held) { held = null; deps.onLapse?.(); }
     nearby = nearby.filter((s) => s.id !== id && s.id !== r.data.packed);
-    // A set-down or renewal still unanswered: the service says now whether it landed before the stall was packed.
-    for (const op of /** @type {const} */ (['place', 'renew'])) if (unanswered.has(op)) void settle(op);
     const text = stallPackedLine();
     deps.say(text);
+    // A set-down or renewal still unanswered: the service says now whether it landed before the stall was packed (its
+    // purse comes back if not), and the record is read once that is known.
+    const after = (/** @type {const} */ (['place', 'renew'])).filter((op) => unanswered.has(op)).map((op) => settle(op, true));
+    if (after.length) { await Promise.all(after); await read(); }
     return { ok: true, text };
   }
 
@@ -286,9 +296,10 @@ export function createCounterStall(deps) {
     near, mine, read, yardRow, rent, place, renew, pack, reprice, use,
     /** The hold while it runs, else null. */
     held: () => holdNow(),
-    /** Whether `stall` is this character's. */
-    isMine: (/** @type {StallView} */ stall) => !!stall && (stall.mine || stall.id === standing?.id),
+    /** Whether `stall` is this character's: the one its own read, set-down or renewal named. The service's `mine` is the
+     *  account's, so another character of the account visits the stall rather than tending it. */
+    isMine: (/** @type {StallView} */ stall) => !!stall && !!standing && stall.id === standing.id,
     get busy() { return busy; },
-    dispose() { nearby = []; held = null; standing = null; unanswered.clear(); nearKey = ''; nearAt = -Infinity; },
+    dispose() { nearby = []; held = null; standing = null; unanswered.clear(); nearKey = ''; nearAt = -Infinity; known = false; },
   };
 }

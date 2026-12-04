@@ -130,6 +130,35 @@ export function stallLeftLine(seconds) {
   const h = Math.floor(m / 60), r = m % 60;
   return r ? t('counter.stall.leftHourMin', 'Stands {h} h {m} min more', { h, m: r }) : t('counter.stall.leftHour', 'Stands {h} h more', { h });
 }
+// The owner's stall window (ui/counterStallWindow.js) and the shift at a stall.
+/** Renew's button: three more hours at the band's fee today. @param {number} gold */
+export const stallRenewRow = (gold) => t('counter.stall.renewRow', 'Renew: three more hours for {gold} gold', { gold: num(gold) });
+export const stallPackRow = () => t('counter.stall.packRow', 'Pack up');
+export const stallPackAsk = () => t('counter.stall.packAsk', 'Pack up your stall now? Unsold goods go to the bank, to collect as returned goods.');
+export const stallPackKeep = () => t('counter.stall.packKeep', 'Keep it standing');
+/** How full the stall is. @param {number} n @param {number} of */
+export const stallSlotsLine = (n, of) => t('counter.stall.slots', '{n} of {of}', { n, of });
+export const stallShelfHead = () => t('counter.stall.shelf', 'On your stall');
+export const stallShelfEmpty = () => t('counter.stall.shelfEmpty', 'Nothing is on your stall yet. Add pieces from your pack.');
+export const stallShelfCold = () => t('counter.stall.shelfCold', 'Your stall\'s goods could not be read. Try again in a moment.');
+export const stallAddRow = () => t('counter.stall.add', 'Add from pack');
+export const stallRepriceRow = () => t('counter.stall.reprice', 'Reprice');
+export const stallSetPriceRow = () => t('counter.stall.setPrice', 'Set price');
+export const stallTakeRow = () => t('counter.stall.take', 'Take back');
+export const stallOpenShopRow = () => t('counter.stall.openShop', 'Open shop');
+export const stallLeaveRow = () => t('counter.stall.leave', 'Leave the stall (Esc)');
+/** A listing's price on the owner's window. @param {number} gold @param {number} units */
+export const stallPriceLine = (gold, units) => (units > 1 ? t('counter.stall.priceEach', '{gold} gold each', { gold: num(gold) }) : t('counter.stall.price', '{gold} gold', { gold: num(gold) }));
+/** The haggle window's label at a stall: the home shop it counts as, or a plain shop.
+ *  @param {string | null} house the house's name, null for none @param {number} [level] */
+export const stallShopLine = (house, level) => (house
+  ? t('counter.stall.countsAs', 'Your stall — counts as {house} (level {level})', { house, level: Math.max(1, Math.floor(Number(level) || 1)) })
+  : t('counter.stall.plainShop', 'Your stall — a plain shop'));
+/** Pressing a stall in steal mode. */
+export const stallStealLine = () => t('counter.stall.steal', 'The stall is watched. Its goods are for sale, not for the taking.');
+/** The owner's home trader while their shop is open at their stall. */
+export const counterStallElsewhereLine = () => t('counter.stall.elsewhere', 'Your shop is open at your market stall. Close it there first.');
+
 const STALL_WORDS = Object.freeze({
   'stall-ahead': () => t('counter.stall.refusal.ahead', 'Your stall is paid for long enough. Renew it when it has less than three hours left.'),
   'stall-bad': () => t('counter.stall.refusal.bad', 'The stall keeper could not take that. Try again.'),

@@ -3,7 +3,8 @@
 // read of them, and a dial of the asking price as a percentage of worth. Keyboard: Left/Right +-5, Up/Down +-25,
 // Enter asks, R refuses, Esc (or the close-window key) steps away and leaves the shop open; only the "Close the shop"
 // button closes it. While an ask is out the customer weighs it. Below, the shop's level and its way to the next, and the
-// account's League ledger and the next title it reaches.
+// account's League ledger and the next title it reaches. At a market stall (Phase C), above the shop's level, which home
+// shop the stall counts as.
 // A kit window (ui/counterShell.js): the theme the player wears paints it, the same size and arrangement in every theme.
 import { COUNTER_PCT_MIN, COUNTER_PCT_MAX, COUNTER_PCT_STEP } from '../net/counterLaw.js';
 import { counterKindName, counterLedgerLine, counterRetryLine } from '../trade/counter/counterWords.js';
@@ -22,7 +23,7 @@ const MARK = { position: 'absolute', top: '0', bottom: '0' };
 
 /**
  * @param {{ view: any, worthGold: number, goldFor?: (pct: number) => number, wantName?: string, name?: string, waiting?: boolean,
- *   retryPct?: number | null, shopLine?: string, onAsk: (pct: number) => void, onRefuse: () => void, onClose: () => void }} props
+ *   retryPct?: number | null, shopLine?: string, placeLine?: string, onAsk: (pct: number) => void, onRefuse: () => void, onClose: () => void }} props
  * `retryPct`: an ask whose answer was lost and is sent again as it was; the dial shows it and does not move.
  * @returns the window's overlay, with `update(props)` to show a new view or the weighing state in place
  */
@@ -60,9 +61,11 @@ export function createCounterWindow(props) {
   status.classList.add('cw-status');
   status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   status.style.minHeight = '2.8em';
+  const placeLine = uiNote('');
+  placeLine.classList.add('cw-place');
   const shopLine = uiNote('');
   const ledger = uiNote('');
-  win.body.append(who, want, offer, read, dial, ask, pads, status, shopLine, ledger);
+  win.body.append(who, want, offer, read, dial, ask, pads, status, placeLine, shopLine, ledger);
 
 
   let pct = 100;
@@ -92,6 +95,8 @@ export function createCounterWindow(props) {
     status.textContent = locked ? t('counter.weighs', '{name} weighs your offer…', { name })
       : retry !== null ? counterRetryLine(retry)
         : t('counter.keys', 'Left and Right move your price by 5%, Up and Down by 25%. Esc steps away; the shop stays open.');
+    placeLine.textContent = p.placeLine ?? '';
+    placeLine.hidden = !p.placeLine;
     shopLine.textContent = p.shopLine ?? '';
     shopLine.hidden = !p.shopLine;
     ledger.textContent = Number.isFinite(p.view?.ledger) ? counterLedgerLine(p.view.ledger) : '';

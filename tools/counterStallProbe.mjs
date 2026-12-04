@@ -85,6 +85,51 @@ try {
   };
   window.__shoot = (e, at, withGhost) => ({ ...diff(draw(e, at, withGhost), null), targets: world.withTargets([]).map((t) => t.key) });
   window.__ghostDiff = (e, at) => { const off = draw(e, at, false), on = draw(e, at, true); return diff(on, off); };
+
+  // The shift at the character's own stall (Task 6): a second world whose read names the stall this character's, a
+  // scripted shift, the feet behind the counter. Opening the shop calls a customer up the street.
+  const mineStall = { ...standing, id: 'cstall-00000000000000aa', mine: true, at: [440, 0, 440], yaw: 0.5 };
+  const customer = { index: 0, kind: 'commoner', want: 'S1', worth: 100, offer: 60, read: null, res: 77 };
+  const sview = (o) => ({ index: 0, streak: 0, earned: 0, sold: 0, dayLeft: 50000, vendor: { map: MAP, id: mineStall.id }, stall: true, house: null, shop: { level: 1, xp: 0, next: null, cap: 50000 }, ledger: 0, ...o });
+  let sfeet = [440 + Math.sin(0.5) * 1.2, 0, 440 + Math.cos(0.5) * 1.2];
+  const street = createCounterStallWorld({
+    renderer: r, getGpuMesh: pipe.getGpuMesh, getTexture: pipe.getTexture, uploadRecord: pipe.uploadRecord, uploadRecordFrame: pipe.uploadRecordFrame,
+    api: { counterStall: async (b) => (b.op === 'near' ? { ok: true, data: { ok: true, stalls: [mineStall] } } : { ok: true, data: { ok: true, stall: mineStall, held: null } }) },
+    act: async () => ({ ok: false, error: 'stall-bad' }), character: () => 'r' + 'a'.repeat(20), say: (l) => said.push(l), wallet: () => null, bandOf: () => 'Thriving',
+    state, built, locationAt: (k) => (k === PX + ',' + PY ? loc : null), doors: () => [door], tileAt: () => 2, groundY: () => 0,
+    outside: () => true, feet: () => sfeet, facing: () => 0, runs: () => true, now: () => NOW, entity: () => ({ skillUses: new Array(35).fill(0), skills: new Array(35).fill(20) }), hour: () => 12,
+    shiftAct: async (body, apply) => {
+      const data = body.op === 'read' ? { version: 0, view: null } : body.op === 'open' ? { version: 1, view: sview({ phase: 'idle', customer: null }) }
+        : body.op === 'next' ? { version: 2, view: sview({ phase: 'haggle', customer }) } : { version: 3, view: sview({ phase: 'done', customer: null }) };
+      const rep = { ok: true, data }; apply?.(rep); return rep;
+    },
+    stock: async () => ({ ok: true, data: { rows: [{ id: 'S1', item: { shortName: 'Silver Longsword' }, price: 100, units: 1 }] } }), nameOf: (it) => it.shortName,
+  });
+  await street.host.read();
+  for (let i = 0; i < 4; i++) { street.exteriorSim(0, 0.016); await new Promise((res) => setTimeout(res, 20)); }
+  const fr = { proj: null, view: null, mwv: { eye: [0, 0, 0] } };
+  // One frame of the street: the customers' billboards, drawn over a cleared screen when paint is set.
+  window.__streetFrame = (dt, e, at, paint) => {
+    street.exteriorSim(0, dt);
+    const proj = mirrorProjectionX(perspective(1.0, 960 / 540, 0.1, 2000));
+    const view = lookAt(new Float32Array(e), new Float32Array(at), new Float32Array([0, 1, 0]));
+    fr.proj = proj; fr.view = view; fr.mwv.eye = e;
+    r.setClearColor([0.1, 0.1, 0.4, 1]);
+    r.beginFrame(proj, view, new Float32Array([0.3, 0.8, 0.5]), { world: true });
+    const batches = [];
+    street.exteriorPeople(batches, canvas, fr, dt);
+    if (paint) {
+      street.exteriorDraw(r);
+      if (batches.length) r.drawBillboards(batches, new Float32Array([view[0], view[4], view[8]]), new Float32Array([0, 1, 0]));
+    }
+    const feetOf = batches.map((b) => [b.origin[0], b.origin[1], b.origin[2]]);
+    let px = null;
+    if (paint) { const gl = r.gl; px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    return { feet: feetOf, px };
+  };
+  window.__streetOpen = async () => { await street.shop.room.host.open(); return street.shop.room.host.live(); };
+  window.__streetShot = (e, at) => { const on = window.__streetFrame(0, e, at, true); return { ...diff(on.px, null), feet: on.feet }; };
+  window.__streetSpot = [440 - Math.sin(0.5) * 1.5, 0, 440 - Math.cos(0.5) * 1.5];
 } catch (e) { window.__errs.push(String(e?.stack ?? e)); }
 window.__ready = true;
 </script></body></html>`;
@@ -148,6 +193,22 @@ try {
   const green = await ghostShot([418, 0, 395], 'counter-stall-ghost-green.png');
   check(green.g.ok && green.g.refusal === null, `the ghost on open street may stand (${JSON.stringify(green.g)})`);
   check(green.d.n > 1500 && green.d.mean[1] > green.d.mean[0] + 30, `the ghost draws green (${green.d.n} px, mean ${green.d.mean})`);
+
+  // The street: opening the shop at your own stall calls a townsperson up from 15 to 20 m off, who walks to the front.
+  check(await page.evaluate(() => globalThis.__streetOpen()), 'the shop opens at your own stall');
+  const spot = await page.evaluate(() => globalThis.__streetSpot);
+  const streetEye = [spot[0] - 9, 3, spot[2] - 9];
+  let first = null;
+  for (let i = 0; i < 40 && !(first?.feet?.length); i++) { first = await page.evaluate(([e, at]) => globalThis.__streetFrame(0.016, e, at, false), [streetEye, spot]); await new Promise((res) => setTimeout(res, 100)); }
+  const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  check(first.feet.length === 1 && flat(first.feet[0], [440, 0, 440]) >= 15, `a customer starts at least 15 m down the street (${JSON.stringify(first.feet)})`);
+  let walked = first;
+  for (let i = 0; i < 60; i++) walked = await page.evaluate(([e, at]) => globalThis.__streetFrame(0.5, e, at, false), [streetEye, spot]);
+  check(walked.feet.length === 1 && flat(walked.feet[0], spot) < 2, `and walks up to stand in front of the counter (${JSON.stringify(walked.feet)} by ${spot})`);
+  let shot = null;
+  for (let i = 0; i < 40; i++) { shot = await page.evaluate(([e, at]) => globalThis.__streetShot(e, at), [streetEye, spot]); if (shot.n > 4000) break; await new Promise((res) => setTimeout(res, 250)); }
+  await page.screenshot({ path: join(OUT, 'counter-stall-street.png') });
+  check(shot.n > 4000, `the stall and its customer are drawn (${shot.n} px, mean ${shot.mean})`);
 
   const said = await page.evaluate(() => globalThis.__world.said);
   check(said.some((l) => /1,500 gold/.test(l)), `the yard and the ghost speak the fee (${said.join(' / ')})`);

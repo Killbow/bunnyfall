@@ -326,3 +326,37 @@ test('a lost renewal is asked again after its stall is gone, and the purse comes
   assert.equal(sent[1].txn, sent[0].txn);
   assert.equal(r.gold, 10_000);
 });
+
+test('packing up after a lost set-down settles it without taking the packed stall back', async () => {
+  // The set-down landed but its answer was lost; packing up resends it, and its receipt answers with the stall as it
+  // stood. The stall is packed now: it is not taken back, its "stands for three hours" is not said, and the record is
+  // read again once the resend is answered.
+  let reads = 0;
+  const r = rig((b) => {
+    if (b.op === 'rent') return { held: { map: b.map, until: 0 } };
+    if (b.op === 'place') return r.acts.filter((x) => x.op === 'place').length === 1 ? { unknown: true } : { gold: 1500, replayed: true, stall: stallRow({ mine: true, at: b.spot.at }) };
+    if (b.op === 'pack') return { packed: 'cstall-0123456789abcdef' };
+    if (b.op === 'read') { reads++; return { stall: null, held: null }; }
+    return {};
+  });
+  await r.host.rent(MAP, REGION);
+  assert.equal((await r.host.place(SPOT)).unknown, true);
+  const readsBefore = reads;
+  r.said.length = 0;
+  assert.equal((await r.host.pack()).ok, true);
+  await settle(); await settle();
+  assert.equal(r.acts.filter((b) => b.op === 'place').length, 2, 'the lost set-down was asked again');
+  assert.equal(r.host.mine(), null, 'the packed stall is not taken back');
+  assert.ok(!r.said.some((l) => /stands for three hours/.test(l)), `no "stands" line after packing: ${r.said}`);
+  assert.ok(reads > readsBefore, 'the record is read again after the resend is answered');
+  assert.equal(r.gold, 8_500, 'it landed: paid once');
+  assert.ok(!r.host.near().length, 'nor drawn');
+});
+
+test('another character of the account does not take the stall as theirs', async () => {
+  // The service marks a stall `mine` for the whole account; only the character's own read makes it this character's.
+  const r = rig((b) => (b.op === 'near' ? { stalls: [stallRow({ mine: true })] } : { stall: null, held: null }));
+  r.host.near(); await settle(); await settle();
+  assert.equal(r.host.mine(), null);
+  assert.equal(r.host.isMine(r.host.near()[0]), false);
+});

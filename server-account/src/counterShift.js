@@ -119,6 +119,8 @@ const viewOf = (s, skills, dayLeft, nowS, ledger, shop) => (s ? {
   ledger,
   // The shift's house: its level, experience, the next level and the day's cap its level gives.
   shop: shop ? shopView(shop) : null,
+  // A stall's shift says so, and which house it counts as (null: a plain shop), so the window can name it.
+  ...(s.stall ? { stall: true, house: s.house ? { map: Number(s.house.map), building: Number(s.house.building) } : null } : {}),
 } : null);
 // The customer has left: the shift waits for the next one, or ends after the last.
 const leave = (/** @type {any} */ s) => ({ ...s, phase: s.index >= customersOf(s) ? 'done' : 'idle', customer: null });

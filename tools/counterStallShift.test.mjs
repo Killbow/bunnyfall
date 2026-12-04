@@ -129,6 +129,8 @@ test('a stall shift uses the best home shop', async () => {
   assert.equal(open.r.view.dayLeft, 75_000);
   assert.deepEqual(f.state().house, { map: HOME_MAP2, building: 7 });
   assert.equal(f.state().stall, true);
+  assert.equal(open.r.view.stall, true, 'the view says it is a stall\'s shift');
+  assert.deepEqual(open.r.view.house, { map: HOME_MAP2, building: 7 }, 'and which house it counts as');
   const { r, gold } = await dealSale(f, { worth: 100, pct: 150 });
   const xp = counterSaleXp(gold, 150);
   assert.ok(xp > 0);
@@ -154,6 +156,8 @@ test('no house: a plain shop', async () => {
   assert.equal(open.r.view.shop.level, 1);
   assert.equal(open.r.view.shop.cap, 50_000);
   assert.equal(f.state().house, null);
+  assert.equal(open.r.view.stall, true);
+  assert.equal(open.r.view.house, null, 'a plain shop');
   const before = f.takings();
   const { gold } = await dealSale(f, { worth: 100, pct: 150 });
   assert.equal(f.takings() - before, goldSaleOf(0, gold).gets, 'the seller is paid');

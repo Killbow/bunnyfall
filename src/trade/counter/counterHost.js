@@ -8,12 +8,13 @@ import { counterRuns, counterGold, counterPriceCap, COUNTER_KINDS, COUNTER_NEXT_
 import { COUNTER_REOPEN_S } from '../../net/counterShopLaw.js';
 import { PATRON_OPEN_H } from '../../systems/livingWorld/patrons.js';
 import { VENDOR_COLD_LINE, sameVendor } from '../../net/vendorLaw.js';
+import { isStallId } from '../../net/counterStallLaw.js';
 import { tallySkill, SKILLS } from '../../characters/skills.js';
 import { changeReputation } from '../../guilds/factionRep.js';
 import { t } from '../../ui/textManager.js';
 import {
   counterGreeting, counterCounterLine, counterSaleLine, counterWalkLine, counterGoneLine, counterSummaryLine, counterTitleLine, counterRefusalText,
-  counterElsewhereLine, counterShopLine, counterWaitLine, counterBusyLine,
+  counterElsewhereLine, counterShopLine, counterWaitLine, counterBusyLine, counterStallElsewhereLine, stallShopLine,
 } from './counterWords.js';
 
 // After a refused or lost `next`, the host asks again this many seconds later.
@@ -29,10 +30,13 @@ const LOST_RETRY_S = 5;
  *   showWindow: (props: any) => void, closeWindow: () => void, nameOfWant: (listingId: string) => string,
  *   customers: { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void } | null,
  *   now?: () => number, itemOfWant?: (listingId: string) => any, standsHere?: (vendor: { map: number, id: string }) => boolean,
- *   runs?: () => boolean,
+ *   runs?: () => boolean, stall?: boolean, houseName?: ((house: { map: number, building: number }) => string) | null,
  * }} deps
  * `standsHere(vendor)`: whether that trader stands in the home the player is in (default: it is `vendor()`).
  * `runs()`: whether the counter is switched on (default: counterRuns). Switched off, the host reads and sends nothing.
+ * `stall`: the host keeps shop at a market stall (Phase C): its vendor is the stall, its refusals speak of the stall, and
+ * the window says which home shop the stall counts as (`houseName(house)` names it). A shift whose vendor is a stall
+ * speaks of the stall wherever it is seen from.
  */
 export function createCounterHost(deps) {
   const now = deps.now ?? (() => Date.now() / 1000);
@@ -60,6 +64,16 @@ export function createCounterHost(deps) {
     return deps.standsHere ? !!deps.standsHere(v) : sameVendor(v, deps.vendor());
   };
   const elsewhere = () => live() && !atShop();
+  // A shift kept at a market stall, or a host that keeps shop at one: the service's words for a home become the stall's.
+  const atStall = () => deps.stall === true || isStallId(shiftAt()?.id);
+  const refusal = (/** @type {string} */ error, /** @type {{ left?: number }} */ o = {}) => counterRefusalText(error, { ...o, stall: atStall() });
+  const elsewhereLine = () => (isStallId(shiftAt()?.id) ? counterStallElsewhereLine() : counterElsewhereLine());
+  // Which home shop a stall's shift counts as, from the view the service sends ('' for a home's shift).
+  const placeLine = () => {
+    if (view?.stall !== true) return '';
+    const house = view.house ? (deps.houseName?.(view.house) || t('counter.clerk.house', 'Your house')) : null;
+    return stallShopLine(house, view.shop?.level);
+  };
   const inHours = () => { const h = Number(deps.hour()); return h >= PATRON_OPEN_H[0] && h < PATRON_OPEN_H[1]; };
   const closedHours = () => t('counter.closedHours', 'Customers only come by between 9 and 17.');
   // The cooldown never runs longer than its ten minutes, whatever the clocks say.
@@ -82,7 +96,7 @@ export function createCounterHost(deps) {
     // An ask whose answer was lost is sent again as it was: the window shows its percentage, not the dial's last spot.
     const retryPct = pending?.op === 'ask' ? pending.pct : null;
     deps.showWindow({ view, worthGold: c.worth, goldFor: (/** @type {number} */ pct) => goldAt(c, pct), wantName: deps.nameOfWant(c.want), waiting, retryPct,
-      shopLine: counterShopLine(view.shop),
+      shopLine: counterShopLine(view.shop), placeLine: placeLine(),
       onAsk: (/** @type {number} */ pct) => { void ask(pct); }, onRefuse: () => { void refuse(); }, onClose: () => { void close(); } });
   }
   // The customer who has walked in, so a re-read of the same haggle only refreshes the window.
@@ -110,7 +124,7 @@ export function createCounterHost(deps) {
   // A customer has left: the next walks in once the gap since the last walk-in has passed, unless the shift is over.
   function afterLeave(/** @type {any} */ data) {
     deps.closeWindow(); arrived = null;
-    if (data.ended === 'cap') { deps.say(counterRefusalText('counter-cap')); finish(); return; }
+    if (data.ended === 'cap') { deps.say(refusal('counter-cap')); finish(); return; }
     if (view?.phase !== 'idle') { finish(); return; }
     waitNext = true; nextAt = lastArrive + COUNTER_NEXT_MIN_S;
   }
@@ -133,14 +147,14 @@ export function createCounterHost(deps) {
     if (data.view !== undefined) view = data.view;
     const op = request.op;
     if (op === 'open') {
-      if (data.ended === 'cap') { deps.say(counterRefusalText('counter-cap')); finish(false); return null; }
+      if (data.ended === 'cap') { deps.say(refusal('counter-cap')); finish(false); return null; }
       shopVendor = request.vendor;
       if (view?.phase === 'haggle' && view.customer) { arrive(); return null; }
       return view?.phase === 'idle' ? 'next' : null;
     }
     if (op === 'next') {
       if (data.ended) {
-        deps.say(counterRefusalText(data.ended === 'cap' ? 'counter-cap' : 'counter-empty'));
+        deps.say(refusal(data.ended === 'cap' ? 'counter-cap' : 'counter-empty'));
         finish(); return null;
       }
       if (view?.phase === 'haggle' && view.customer) arrive();
@@ -170,7 +184,7 @@ export function createCounterHost(deps) {
     if (request.op === 'next' && error === 'counter-too-soon') { retryAt = now() + TOO_SOON_RETRY_S; return; }
     if (error === 'counter-cooldown' && Number(reply?.until) > 0) gate = { busy: 0, until: Number(reply.until) };
     if (error === 'counter-account-busy') gate = { ...gate, busy: now() };
-    deps.say(counterRefusalText(error, { left: waitLeft() }));
+    deps.say(refusal(error, { left: waitLeft() }));
     if (error === 'counter-expired') { view = null; finish(false); return; }
     if (error === 'counter-version') { version = null; return; }
     // The shift stays on the service; opening the shop again picks it back up.
@@ -192,7 +206,7 @@ export function createCounterHost(deps) {
       waiting = false;
       if (reply?.unknown) {
         retryAt = now() + LOST_RETRY_S;
-        if (request.op !== 'next') deps.say(counterRefusalText(reply.error ?? 'offline'));
+        if (request.op !== 'next') deps.say(refusal(reply.error ?? 'offline'));
       } else if (!reply?.ok) {
         pending = null; refused(request, reply?.error, reply); resync = reply?.error === 'counter-version';
       } else {
@@ -242,15 +256,15 @@ export function createCounterHost(deps) {
 
   async function open() {
     if (!deps.act) { deps.say(t('counter.cold', VENDOR_COLD_LINE)); return; }
-    if (!runs()) { deps.say(counterRefusalText('counter-off')); return; }
-    if (!deps.vendor()) { deps.say(counterRefusalText('counter-place')); return; }
+    if (!runs()) { deps.say(refusal('counter-off')); return; }
+    if (!deps.vendor()) { deps.say(refusal('counter-place')); return; }
     if (busy) return;
-    if (elsewhere()) { deps.say(counterElsewhereLine()); return; }
+    if (elsewhere()) { deps.say(elsewhereLine()); return; }
     if (view?.phase === 'haggle' && !pending) { present(); return; }
     if (!live() && !inHours()) { deps.say(closedHours()); return; }
     if (version === null && !pending) {
       await sync();
-      if (elsewhere()) { deps.say(counterElsewhereLine()); return; }
+      if (elsewhere()) { deps.say(elsewhereLine()); return; }
       if (view?.phase === 'haggle' || waitNext) return;
     }
     const why = live() ? null : gateLine();
@@ -276,7 +290,7 @@ export function createCounterHost(deps) {
 
   function offerRow() {
     if (!deps.act || !runs() || !deps.vendor()) return null;
-    if (elsewhere()) return { label: counterElsewhereLine(), action: () => deps.say(counterElsewhereLine()), disabled: true };
+    if (elsewhere()) return { label: elsewhereLine(), action: () => deps.say(elsewhereLine()), disabled: true };
     if (view?.phase === 'haggle') return { label: t('counter.back', 'O: back to the counter'), action: () => { void open(); } };
     if (live() && waitNext) return { label: t('counter.close', 'O: close the shop'), action: () => { void close(); } };
     const why = live() ? null : gateLine();

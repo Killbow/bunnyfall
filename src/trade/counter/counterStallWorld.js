@@ -3,11 +3,13 @@
 // (counterStall.js) and its placement ghost (stallPlace.js) to the world, draws the standing stalls near the player and
 // the ghost (counterStallArt.js), and stands each stall as a pressable target beside the merchant yards' (its key starts
 // `yard:` so the world's yard door routes it here first). scenes/world.js creates it once and registers it as a world
-// addon: `exteriorSim` ticks the ghost, `exteriorDraw` draws.
+// addon: `exteriorSim` ticks the ghost and the stall's shift, `exteriorDraw` draws, `exteriorPeople` puts the shift's
+// street customers on the people pass. Pressing a stall opens the owner window or the trader page (counterStallShop.js).
 import { createCounterStall } from './counterStall.js';
+import { createCounterStallShop } from './counterStallShop.js';
 import { createStallPlace, stallGroundAt } from './stallPlace.js';
 import { COUNTER_STALL_MODEL, COUNTER_STALL_ARCHIVE, STALL_GHOST_RECORDS, stallGhostRemap, counterStallModel, registerCounterStallArt } from './counterStallArt.js';
-import { stallTitle, stallLeftLine, stallUseRow } from './counterWords.js';
+import { stallTitle, stallLeftLine, stallUseRow, stallStealLine } from './counterWords.js';
 import { worldCoordToMapPixel } from '../../world/streamingWorld.js';
 import { trs } from '../../world/mat4.js';
 import { localAabb, transformedAabb } from '../../render/frustum.js';
@@ -28,7 +30,15 @@ const RAD2DEG = 180 / Math.PI;
  *   state: any, built: Map<string, any>, locationAt: (key: string) => any, doors: () => any[], tileAt: (pos: number[]) => (number | null),
  *   groundY: (x: number, z: number) => (number | null), outside: () => boolean, feet: () => (number[] | null), facing: () => number,
  *   doc?: any, blocked?: () => boolean, now?: () => number, runs?: () => boolean,
+ *   shiftAct?: ((body: any, apply?: (reply: any) => void) => Promise<any>) | null, entity?: () => any, hour?: () => number,
+ *   showOverlay?: ((overlay: any) => void) | null, stock?: ((vendor: { map: number, id: string }) => (Promise<any> | null)) | null,
+ *   take?: ((row: any) => Promise<any>) | null, nameOf?: ((item: any) => string) | null,
+ *   traderPage?: ((o: { vendor: { map: number, id: string }, own: boolean, owner: string }) => any) | null,
+ *   homes?: (() => Promise<any[]>) | null, residents?: ((map: number) => any[]) | null,
+ *   uploadRecordFrame?: ((archive: number, record: number, frame: number) => void) | null,
  * }} w
+ * `shiftAct` sends /v1/counter/shift (the home room's door); `stock`, `take` and `traderPage` are the trader machinery's
+ * (trade/vendorHost.js); `homes()` the account's homes, to name the house a stall counts as.
  */
 export function createCounterStallWorld(w) {
   registerCounterStallArt();
@@ -38,7 +48,7 @@ export function createCounterStallWorld(w) {
     api: w.api, act: w.act, character: w.character, say: w.say, wallet: w.wallet, bandOf: w.bandOf,
     pixel: () => { const f = w.feet(); return f ? pixelOf(f) : null; }, outside: w.outside,
     onHold: () => { place.open(); }, onLapse: () => { place.close(); },
-    onStallUse: (s) => { if (onUse) onUse(s); else w.say(`${stallTitle(s.owner, stall.isMine(s))}. ${stallLeftLine(s.until - (w.now?.() ?? Date.now() / 1000))}.`); },
+    onStallUse: (s) => { (onUse ?? shop.use)(s); },
     ...(w.runs ? { runs: w.runs } : {}), ...(w.now ? { now: w.now } : {}),
   });
   const place = createStallPlace({
@@ -49,6 +59,26 @@ export function createCounterStallWorld(w) {
       // The camp frame (homes/homeYards.js campPixelOf): the pixel and metres from its corner.
       return { px, py, at: [pos[0] - t[0], pos[1] - t[1], pos[2] - t[2]], yaw };
     },
+  });
+
+  // Where the character's own stall stands in the scene this frame (from the stalls stood below), for its shift.
+  const pose = { pos: [0, 0, 0], yaw: 0 };
+  function ownPose() {
+    const own = stall.mine();
+    if (!own || 'held' in own) return null;
+    for (let i = 0; i < stood.length; i++) {
+      const e = stood[i];
+      if (e.stall.id !== own.id) continue;
+      pose.pos[0] = e.m[12]; pose.pos[1] = e.m[13]; pose.pos[2] = e.m[14]; pose.yaw = e.stall.yaw;
+      return pose;
+    }
+    return null;
+  }
+  const shop = createCounterStallShop({
+    stall, pose: ownPose, feet: w.feet, outside: w.outside, groundY: w.groundY, act: w.shiftAct ?? null, entity: w.entity ?? (() => null), hour: w.hour ?? (() => 12),
+    say: w.say, showOverlay: w.showOverlay ?? null, stock: w.stock ?? null, take: w.take ?? null, nameOf: w.nameOf ?? null, traderPage: w.traderPage ?? null,
+    homes: w.homes ?? null, residents: w.residents ?? null, bandOf: w.bandOf, renderer: w.renderer, getTexture: w.getTexture ?? (async () => null),
+    uploadRecordFrame: w.uploadRecordFrame ?? null, ...(w.now ? { now: w.now } : {}), ...(w.runs ? { runs: w.runs } : {}),
   });
 
   /** @type {any} */ let gpu = null;
@@ -94,10 +124,16 @@ export function createCounterStallWorld(w) {
 
   const _targets = /** @type {any[]} */ ([]);
   return {
-    host: stall, place,
-    /** Task 6: what pressing a stall does (the owner's window, a visitor's trader page). */
+    host: stall, place, shop,
+    /** The door to /v1/counter/shift, and the account's homes: the home room and the League clerk share them. */
+    shiftAct: w.shiftAct ?? null, homes: w.homes ?? null,
+    /** Puts another press in place of the owner window and the trader page (null: back to them). */
     onStallUse(/** @type {((stall: any) => void) | null} */ fn) { onUse = fn; },
-    exteriorSim() { standAll(); place.frame(); },
+    exteriorSim(/** @type {number} */ _now, /** @type {number} */ dt) { standAll(); place.frame(); shop.frame(Number(dt) || 0); },
+    /** Indoors the player is at no stall: its customers go, and a late answer opens no haggle window in a building. */
+    indoorFrame() { shop.frame(0); },
+    /** @param {any[]} batches @param {any} canvas @param {any} fr @param {number} dt */
+    exteriorPeople(batches, canvas, fr, dt) { if (w.outside()) shop.people(batches, canvas, fr, Number(dt) || 0); },
     exteriorDraw(r = w.renderer) {
       const g = mesh();
       if (!g || !r?.drawMesh) return;
@@ -117,17 +153,19 @@ export function createCounterStallWorld(w) {
       if (!s) return null;
       return { title: stallTitle(s.owner, stall.isMine(s)), subs: [stallLeftLine(s.until - (w.now?.() ?? Date.now() / 1000))], actions: [{ id: 'stall', label: stallUseRow(stall.isMine(s)) }] };
     },
-    /** @param {string} key @param {string} mode */
-    activate(key, mode) {
+    /** @param {string} key @param {string} mode @param {string | null} [verb] the plaque's row pressed, if one was */
+    activate(key, mode, verb = null) {
       const s = stallOfKey(key);
       if (!s) return false;
-      if (mode === 'info') { w.say(presentNpcInfoText(stallTitle(s.owner, stall.isMine(s)))); return true; }
+      if (verb == null && mode === 'info') { w.say(presentNpcInfoText(stallTitle(s.owner, stall.isMine(s)))); return true; }
+      // Neither the owner's window nor the trader page opens to a thief.
+      if (verb == null && mode === 'steal') { (w.hint ?? w.say)(stallStealLine()); return true; }
       stall.use(s);
       return true;
     },
     /** The Wagon Yard keeper's stall row and its press (world/merchantYards/merchantYardsHost.js). */
     yardRow: (/** @type {any} */ site) => (Number.isFinite(site?.mapId) ? stall.yardRow(site.mapId >>> 0) : null),
     rentAt: (/** @type {any} */ site) => { if (!Number.isFinite(site?.mapId)) return false; void stall.rent(site.mapId >>> 0, site.regionIndex ?? 0); return true; },
-    dispose() { place.dispose(); stall.dispose(); stood = []; },
+    dispose() { shop.dispose(); place.dispose(); stall.dispose(); stood = []; },
   };
 }

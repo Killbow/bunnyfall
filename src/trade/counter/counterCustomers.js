@@ -23,6 +23,14 @@ function townsperson(res) {
     archive: set[variant], face: faces[variant], cls: null, job: 'commoner' };
 }
 
+/** Who a customer of the seed `res` is: the resident patronOf deals from the town, else a generic townsperson. The
+ *  street at a market stall (counterStreet.js) dresses its customers the same way. @param {number} res @param {any[]} residents */
+export function counterCustomerLook(res, residents) {
+  let resident = null;
+  try { resident = patronOf(res, residents ?? []); } catch { resident = null; }
+  return resident ?? townsperson(res);
+}
+
 /**
  * @param {{ sprites: any, residents: () => any[], door: () => number[] | null, counter: () => number[] | null, collider: () => any }} deps
  */
@@ -60,9 +68,9 @@ export function createCounterCustomers(deps) {
   return {
     /** A customer walks in: the resident the seed deals from the town, or a generic townsperson. */
     arrive(/** @type {number} */ res, /** @type {string} */ kind) {
-      let resident = null;
-      try { resident = patronOf(res, deps.residents() ?? []); } catch { resident = null; }
-      c = { res: resident ?? townsperson(res), kind, phase: 'wait', from: [0, 0, 0], to: [0, 0, 0], t: 0, dur: 0, yaw: 0, feet: [0, 0, 0], happy: false };
+      let residents = [];
+      try { residents = deps.residents() ?? []; } catch { residents = []; }
+      c = { res: counterCustomerLook(res, residents), kind, phase: 'wait', from: [0, 0, 0], to: [0, 0, 0], t: 0, dur: 0, yaw: 0, feet: [0, 0, 0], happy: false };
       begin(c);
     },
     /** The customer leaves, back to the door. */
