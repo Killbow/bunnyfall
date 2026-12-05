@@ -149,6 +149,7 @@ import { createSnowCoverHost } from '../weather/snowCoverHost.js';
 import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
+import { uploadBridgeArt } from '../render/bridgeArt.js';
 import { landformsOn, riversOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { createRiverWater } from '../render/riverWater.js';
 import { createWaterfallFx } from '../render/waterfallFx.js';
@@ -1043,6 +1044,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
   if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
+  if (riversField) uploadBridgeArt(renderer);   // WILD LANDS: the bridges' and fords' pictures
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {
