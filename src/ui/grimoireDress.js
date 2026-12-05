@@ -1019,9 +1019,8 @@ ${G} .hud-vlabel, ${G} .hud-shield > .hud-slabel { padding-left: ${px(VIAL_CUT.c
 ${G} .hud-num, ${G} .hud-rate, ${G} .hud-shield > .hud-snum, ${G} .hud-shield > .hud-stime { color: #fffbe6; font-size: 12px; text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
 /* the Shield bar in the vials: the magicka glass turned violet, drained where the shield has gone; no falling chunks */
 ${G} .hud-vital .hud-shield { background: none; }
-${G} .hud-vital .hud-shield::before { content: ''; position: absolute; inset: 0; background: ${tube('Magicka', true)}, var(--sh-ground);
-  filter: hue-rotate(40deg) saturate(1.15); }
-${G} .hud-shield > .hud-sfill { background: ${tube('Magicka')}, var(--sh-body); filter: hue-rotate(40deg) saturate(1.15); }
+${G} .hud-vital .hud-shield::before { content: ''; position: absolute; inset: 0; background: ${tube('Shield', true)}, var(--sh-ground); }
+${G} .hud-shield > .hud-sfill { background: ${tube('Shield')}, var(--sh-body); }
 ${G} .hud-shield > .hud-sfill::after { width: min(1px, 100%); opacity: 0.5; }
 ${G} .hud-shield > .hud-schunk { display: none !important; }
 ${G} .hud-vital.low .hud-track { animation: grim-vlow 0.9s steps(1, end) infinite; }
@@ -2113,6 +2112,8 @@ ${G}[data-grim-vitals="upright"] .hud-vital .hud-fill { background: ${v('vialHea
 ${G}[data-grim-vitals="upright"] .hud-magicka .hud-fill { background: ${v('vialMagickaUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
 ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-fill { background: ${v('vialFatigueUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
 ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-num { display: none; }
+${G}[data-grim-vitals="upright"] .hud-vital .hud-shield::before { background: ${v('vialShieldUpEmpty')} 0 0 / 100% 100% no-repeat, var(--sh-ground); }
+${G}[data-grim-vitals="upright"] .hud-shield > .hud-sfill { background: ${v('vialShieldUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--sh-body); }
 ${G}[data-grim-vitals="upright"] .hud-vital.low .hud-track { animation: grim-vlow-up 0.9s steps(1, end) infinite; }
 @keyframes grim-vlow-up { 0% { filter: drop-shadow(0 0 3px #ff2a14) drop-shadow(-2px 1px 0 rgba(0,0,0,0.6)); } 50% { filter: drop-shadow(-2px 1px 0 rgba(0,0,0,0.6)); } }
 /* the quick block (its caption, the mode word, and the status tiles) steps right of the vials */
@@ -2281,6 +2282,10 @@ ${['Health', 'Magicka', 'Fatigue'].map((k) => { const sel = (x) => `${G}[data-gr
     return `${sel('.hud-track')} { width: calc(${px(86, 'gq')} * var(--hml-g, 1) * var(--hml-b, 1)) !important; container-type: inline-size;
   background: ${longUp(k, true)}, #120a06; }
 ${sel('.hud-fill')} { background: ${longUp(k)}, var(--v-body); }`; }).join('\n')}
+${G}[data-grim-vitals="upright"] .hud .hud-bars[data-hm-len] .hud-health .hud-shield::before, ${G}[data-grim-vitals="upright"] .hud .hud-bars .hud-health[data-hm-len] .hud-shield::before {
+  background: ${longUp('Shield', true)}, var(--sh-ground); }
+${G}[data-grim-vitals="upright"] .hud .hud-bars[data-hm-len] .hud-health .hud-sfill, ${G}[data-grim-vitals="upright"] .hud .hud-bars .hud-health[data-hm-len] .hud-sfill {
+  background: ${longUp('Shield')}, var(--sh-body); }
 `;
 }
 

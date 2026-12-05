@@ -32,6 +32,8 @@ export const GRIMOIRE_CROPS = Object.freeze({
   vialFatigue: Object.freeze({ img: 'MAIN03I0', box: [0, 0, 32, 256], make: 'vial', crisp: false }),
   vialHealth: Object.freeze({ img: 'MAIN04I0', box: [0, 0, 32, 256], make: 'vial', crisp: false }),
   vialMagicka: Object.freeze({ img: 'MAIN05I0', box: [0, 0, 32, 256], make: 'vial', crisp: false }),
+  // The Shield bar's vial: the magicka vial with its blue glass and liquid turned violet, the cork as it is.
+  vialShield: Object.freeze({ img: 'MAIN05I0', box: [0, 0, 32, 256], make: 'vial', crisp: false, violet: true }),
 });
 export const GRIMOIRE_SIZES = Object.freeze({
   TALK01I0: [960, 600], LGBK00I0: [960, 600], INFO01I0: [960, 600], INVE00I0: [960, 600], PICK00I0: [600, 384],
@@ -455,6 +457,33 @@ function warmTone(doc, src, [kr, kg, kb] = WARM_TONE) {
   g.putImageData(d, 0, 0);
   return c;
 }
+export const SHIELD_VIOLET = Object.freeze({ fromHue: 180, toHue: 250, minSat: 0.1, turn: 50, saturate: 1.15 });
+/** Turns the blue pixels of RGBA data violet in place; the rest (the cork, any gray) is left as it is. */
+export function violetPixels(p, o = SHIELD_VIOLET) {
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, d = hi - lo;
+    if (!d) continue;
+    const sat = l > 0.5 ? d / (2 - hi - lo) : d / (hi + lo);
+    let h = hi === r ? ((g - b) / d + (g < b ? 6 : 0)) : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+    if (sat < o.minSat || h < o.fromHue || h > o.toHue) continue;
+    const s2 = Math.min(1, sat * o.saturate), h2 = ((h + o.turn) % 360) / 360;
+    const q = l < 0.5 ? l * (1 + s2) : l + s2 - l * s2, pp = 2 * l - q;
+    const ch = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
+    p[i] = Math.round(ch(h2 + 1 / 3) * 255); p[i + 1] = Math.round(ch(h2) * 255); p[i + 2] = Math.round(ch(h2 - 1 / 3) * 255);
+  }
+  return p;
+}
+function violet(doc, src) {
+  const c = canvas(doc, src.width, src.height), g = ctx(c);
+  g.drawImage(src, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  violetPixels(d.data);
+  g.putImageData(d, 0, 0);
+  return c;
+}
 const urlOf = (c) => `url("${c.toDataURL('image/png')}")`;
 
 let _built = null;
@@ -477,7 +506,7 @@ export function buildGrimoireArt(doc = globalThis.document) {
       else if (c.make === 'spbk') out[name] = wipeWith(doc, piece, SPBK_WIPES);
       else if (c.make === 'plate') { out[name] = liftLetters(doc, piece); out[`${name}On`] = litPlate(doc, out[name]); }
       else if (c.make === 'vial') {
-        const v = vial(doc, piece);
+        const v = vial(doc, c.violet ? violet(doc, piece) : piece);
         Object.assign(out, { [name]: v.full, [`${name}Empty`]: v.empty, [`${name}Up`]: v.up, [`${name}UpEmpty`]: v.upEmpty,
           [`${name}Tube`]: v.tube, [`${name}TubeEmpty`]: v.tubeEmpty,
           [`${name}Head`]: v.head, [`${name}HeadEmpty`]: v.headEmpty, [`${name}Foot`]: v.foot, [`${name}FootEmpty`]: v.footEmpty,

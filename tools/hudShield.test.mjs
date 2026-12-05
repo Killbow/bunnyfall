@@ -139,3 +139,15 @@ test('the bar: a Dispel fades, and reduced motion breaks without shards', () => 
   assert.equal(root.className, 'hud-shield');
   assert.equal(shards(track).length, 0, 'reduced motion: the reveal alone');
 });
+
+test('the Shield vial turns the magicka vial\'s blue violet and leaves the cork as it is', async () => {
+  const { violetPixels } = await import('../src/ui/grimoireArt.js');
+  const cork = [168, 140, 101, 255], blue = [66, 112, 196, 255], dark = [30, 52, 92, 255], grey = [120, 120, 120, 255], clear = [10, 200, 10, 0];
+  const p = violetPixels(new Uint8ClampedArray([...cork, ...blue, ...dark, ...grey, ...clear]));
+  assert.deepEqual([...p.slice(0, 4)], cork);
+  assert.deepEqual([...p.slice(12, 20)], [...grey, ...clear]);
+  for (const at of [4, 8]) {
+    const [r, g, b] = p.slice(at, at + 3);
+    assert.ok(b > g && r > g && r < b, `${r},${g},${b} is not violet`);
+  }
+});
