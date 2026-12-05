@@ -30,6 +30,8 @@ const browser = await chromium.launch({
 let failed = 0;
 for (const s of spots) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  // SHOT_MODS='{"snowfall":{"General.ActivationOverride":2}}': mod switches set before the page loads.
+  if (process.env.SHOT_MODS) await page.addInitScript((m) => localStorage.setItem('dfjs-mod-settings', m), process.env.SHOT_MODS);
   const errors = [];
   const logs = [];
   page.on('console', (m) => logs.push(m.text()));

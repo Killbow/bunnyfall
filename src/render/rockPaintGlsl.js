@@ -8,14 +8,20 @@ import { ROCK_PAINT } from '../world/rockPaint.js';
 export const ROCK_UNIT = 20;
 
 const f = (v) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
+// `?relief=off`: the surface relief alone switched off, for comparing (a look, not a rule, so any page may).
+const reliefOn = () => !/[?&]relief=off(&|$)/.test(globalThis.location?.search ?? '');
 
 /** @param {string} decode */
 export function rockPaintGlsl(decode = '') {
-  const { face, scree, strata, snowHold, edgeNoise } = ROCK_PAINT;
+  const { face, scree, strata, snowHold, edgeNoise, relief } = ROCK_PAINT;
   return `// WILD LANDS ROCK (render/rockPaintGlsl.js; the law is world/rockPaint.js)
 uniform sampler2DArray uRockArr;
 uniform highp ivec4 uRockPick;   // the rock layer for the pixel's own ground and uEcoArr1-3 (-1 none)
 uniform float uRockOn;           // 0: the ground as it was
+float gRockAmt = 0.0;            // how much of this fragment is stone (rockPaint sets it; landRelief reads it)
+vec3 gRockG = vec3(0.0);         // the stone's height gradient here, metres per metre (rockPaint)
+vec3 gGroundG = vec3(0.0);       // the ground tile's (groundRelief)
+float reliefLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float rockFall(float ny, float from, float full) {
   float t = clamp((from - ny) / (from - full), 0.0, 1.0);
   return t * t * (3.0 - 2.0 * t);
@@ -58,7 +64,47 @@ vec3 rockPaint(vec3 ground, vec4 ew, vec3 n, vec3 world, vec2 local) {
   float bed = 1.0 - smoothstep(0.0, 0.14, s) + smoothstep(0.86, 1.0, s) * 0.35;
   vec3 face = rock * (1.0 - ${f(strata.depth)} * bed);
   vec3 loose = mix(ground, rock, 0.55) * 0.92;
+  gRockAmt = share + sc * ${f(relief.scree / relief.rock)};
+  // the relief: the own stone's brightness one texel along the face's main plane, and the beds' slope up the face
+  if (uRockPick.x >= 0) {
+    vec3 an = abs(n);
+    vec2 uv, ux, uy; vec3 ea, eb;
+    if (an.y >= an.x && an.y >= an.z) { uv = p.xz; ux = dx.xz; uy = dy.xz; ea = vec3(1.0, 0.0, 0.0); eb = vec3(0.0, 0.0, 1.0); }
+    else if (an.x >= an.z) { uv = p.zy; ux = dx.zy; uy = dy.zy; ea = vec3(0.0, 0.0, 1.0); eb = vec3(0.0, -1.0, 0.0); }
+    else { uv = p.xy; ux = dx.xy; uy = dy.xy; ea = vec3(1.0, 0.0, 0.0); eb = vec3(0.0, -1.0, 0.0); }
+    // one texel along, or the pixel's own footprint where that is wider: far stone reads the slope of its own mip
+    float tx = max(1.0 / float(textureSize(uRockArr, 0).x), max(length(ux), length(uy))), l = float(uRockPick.x);
+    float h0 = reliefLuma(textureGrad(uRockArr, vec3(uv, l), ux, uy).rgb);
+    float ha = reliefLuma(textureGrad(uRockArr, vec3(uv + vec2(tx, 0.0), l), ux, uy).rgb);
+    float hb = reliefLuma(textureGrad(uRockArr, vec3(uv + vec2(0.0, tx), l), ux, uy).rgb);
+    gRockG = ${f(relief.rock)} / (6.4 * tx) * ((ha - h0) * ea + (hb - h0) * eb);
+  }
+  // the beds as rounded ribs (a sharp groove's slope is a pencil line), on real faces only
+  gRockG.y += ${f(relief.groove)} * share * share * 6.2831853 / ${f(strata.period)} * sin(6.2831853 * (world.y + warp) / ${f(strata.period)});
   return mix(mix(ground, loose, sc), face, share);
+}
+// WILD LANDS relief: the painted colour read as height (dark is low: cracks, seams, the shade between pebbles), its
+// slope from the next texel along, bends the lighting normal so stone and ground catch the sun in their own grain.
+// Faded by the ground one screen pixel covers so far land does not glitter. Call at the top level of main.
+// The ground tile's slope: tile frame (rot: unwrapped to tile) back to world x and z. Before ecotone and snow.
+void groundRelief(vec3 tl, vec2 gx, vec2 gy, mat2 rot) {
+  float tx = max(1.0 / float(textureSize(uTileArr, 0).x), max(length(gx), length(gy)));   // as the stone's
+  float h0 = reliefLuma(textureGrad(uTileArr, tl, gx, gy).rgb);
+  // the neighbour on the side that stays in the tile: past its edge the texture wraps to its far side, a false cliff
+  vec2 sd = vec2(tl.x + tx > 1.0 ? -1.0 : 1.0, tl.y + tx > 1.0 ? -1.0 : 1.0);
+  float ha = reliefLuma(textureGrad(uTileArr, tl + vec3(sd.x * tx, 0.0, 0.0), gx, gy).rgb);
+  float hb = reliefLuma(textureGrad(uTileArr, tl + vec3(0.0, sd.y * tx, 0.0), gx, gy).rgb);
+  vec2 g = transpose(rot) * (sd * vec2(ha - h0, hb - h0) * (${f(relief.ground)} / tx)) / uTileSize;
+  gGroundG = vec3(g.x, 0.0, g.y);
+}
+vec3 landRelief(vec3 n, vec3 p) {
+  vec3 sx = dFdx(p), sy = dFdy(p);
+  float foot = max(length(sx), length(sy));
+  float fade = uRockOn < 0.5 || ${reliefOn() ? 'false' : 'true'} ? 0.0 : 1.0 - smoothstep(${f(relief.sharp)}, ${f(relief.soft)}, foot);
+  if (fade <= 0.0) return n;
+  vec3 g = fade * mix(gGroundG, gRockG, clamp(gRockAmt, 0.0, 1.0));
+  g -= n * dot(g, n);
+  return normalize(n - g);
 }
 `;
 }

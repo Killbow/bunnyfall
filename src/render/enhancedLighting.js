@@ -819,6 +819,7 @@ void main() {
   vec2 gx = ROT[t] * dFdx(unwrapped);
   vec2 gy = ROT[t] * dFdy(unwrapped);
   vec3 tex = elDecode(textureGrad(uTileArr, vec3(tuv, float(layer)), gx, gy).rgb);
+  groundRelief(vec3(tuv, float(layer)), gx, gy, ROT[t]);   // WILD LANDS: the tile's own grain, for the light (render/rockPaintGlsl.js)
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
   float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
@@ -828,6 +829,8 @@ void main() {
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix((t) => `elDecode(${t})`)}
   vec3 n = normalize(vNormal);
+  vec3 gn = n;   // the shadow's bias keeps the true slope
+  n = landRelief(gn, vWorldPos);   // WILD LANDS: the stone's and the ground's grain catch the light (after the snow splice's end line)
   // PERF-SUN2 (2026-09-19, Mac: "over 1000 calls and looking up in the sky
   // restores frame rate"): THE SUN'S SHADOW IS NOT READ WHERE THE SUN
   // CANNOT REACH. This was one flat product, and GLSL evaluates every
@@ -841,7 +844,7 @@ void main() {
   // once, as uSunColor * (uSunScale * diff), so gating it on either is
   // output-identical rather than an approximation.
   float ndl = max(dot(n, uLightDir), 0.0);
-  float diff = (uSunScale > 0.0 && ndl > 0.0) ? ndl * cloudShadowAt(vWorldPos) * sunShadowAt(vWorldPos, n) : 0.0;   // EL2: the sun map
+  float diff = (uSunScale > 0.0 && ndl > 0.0) ? ndl * cloudShadowAt(vWorldPos) * sunShadowAt(vWorldPos, gn) : 0.0;   // EL2: the sun map
   float mdiff = max(dot(n, uMoonDir), 0.0);
   vec3 lit = tex * (uAmbient + uSunColor * (uSunScale * diff) + uMoonColor * (uMoonScale * mdiff)
     + elPointLit(vWorldPos, n) + elIndirectLit(vWorldPos, n));   // EL3: the ambient under the AO image

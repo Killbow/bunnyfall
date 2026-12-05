@@ -14,6 +14,10 @@ export const ROCK_PAINT = Object.freeze({
   strata: Object.freeze({ period: 3.2, warp: 1.1, warpCell: 24, depth: 0.22 }),
   snowHold: Object.freeze({ from: 0.829, full: 0.913 }),
   edgeNoise: Object.freeze({ cell: 2, amp: 0.05, salt: 0x524f434b }),
+  // Surface relief, light only (render/rockPaintGlsl.js): metres of height read from the stone's or the ground's own
+  // brightness, strata beds cut in as grooves, faded out by the ground one screen pixel covers (metres): full to
+  // about 180 m at 720 lines, none past about 600 m, as the formations' relief (render/reliefGlsl.js).
+  relief: Object.freeze({ rock: 0.22, scree: 0.12, ground: 0.035, groove: 0.12, sharp: 0.3, soft: 1.0 }),
 });
 
 export const ROCK_LAYERS = Object.freeze(['granite', 'mossy', 'sandstone', 'darkWet', 'basalt', 'limestone']);

@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-05
+
+- Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.
+
 ## 2026-12-04
 
 - New: Rivers have carved the whole Iliac Bay: mountains rise in sharp ridges over branching valleys, foothills and woods roll more, deserts barely change, and the far horizon shows the same land you will ride into. Towns, roads and dungeon doors keep their ground; check camps you left in the wilds.
