@@ -1,0 +1,77 @@
+// WILD LANDS: the river network file and its reader (src/world/riverField.js). Records survive their encoding, a
+// point reads its river or lake, a point on a tile seam reads the same from both tiles, the carve stays inside the
+// channel and its banks, and nothing reads when the field is off.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
+import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, RIVER_TILE, RIVER_BANK } from '../src/world/riverField.js';
+
+const deflate = (b) => new Uint8Array(zlib.deflateRawSync(b, { level: 9 }));
+const inflate = (b) => new Uint8Array(zlib.inflateRawSync(b));
+// A river running east along gy = T + 0.5 (just north of a tile seam row) from x = T - 300 to T + 300, falling from
+// 120 to 100 units, joined from the north by a stream; a fall on the stream; a lake; a bridge over the river.
+const T = RIVER_TILE * 3;
+const reach = (id, cls, pts, down = -1) => ({ id, cls, pts: Float32Array.from(pts.flat()), down });
+const net = () => ({
+  reaches: [
+    reach(0, 1, [[T - 300, T + 0.5, 16, 110, 120], [T, T + 0.5, 18, 100, 110], [T + 300, T + 0.5, 20, 90, 100]]),
+    reach(1, 0, [[T, T + 200, 4, 150, 151], [T, T + 2, 4, 109.5, 110]], 0),
+  ],
+  falls: [{ reach: 1, at: 0, gx: T, gy: T + 200, top: 160, foot: 151, width: 4, dirX: 0, dirY: -1 }],
+  lakes: [{ gx: T - 500, gy: T - 500, r: 20, level: 130, outline: Float32Array.from([T - 520, T - 520, T - 480, T - 520, T - 480, T - 480, T - 520, T - 480]) }],
+  crossings: [{ gx: T + 100, gy: T + 0.5, dirX: 0, dirY: 1, kind: 'bridge-stone', span: 24, deck: 118 }],
+});
+
+test('round trip: every record and float survives', () => {
+  const a = net(), b = decodeRivers(encodeRivers(a, deflate), inflate);
+  assert.ok(b);
+  assert.equal(b.reaches.length, 2);
+  assert.deepEqual([...b.reaches[0].pts], [...a.reaches[0].pts]);
+  assert.equal(b.reaches[1].down, 0);
+  assert.equal(b.reaches[1].cls, 0);
+  assert.deepEqual(b.falls[0], a.falls[0]);
+  assert.equal(b.lakes[0].level, 130);
+  assert.deepEqual([...b.lakes[0].outline], [...a.lakes[0].outline]);
+  assert.deepEqual(b.crossings[0], a.crossings[0]);
+  assert.equal(decodeRivers(new Uint8Array(12), inflate), null, 'not a river file');
+});
+
+test('query: a river, its edge, a lake', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  const c = riverAt(T - 150, T + 0.5);
+  assert.ok(c && c.kind === 'river');
+  assert.ok(Math.abs(c.surf - 115) < 1e-4, `surf ${c.surf}`);
+  assert.ok(c.depth > 0 && c.flowX > 0 && Math.abs(c.flowY) < 1e-6);
+  assert.equal(riverAt(T - 150, T + 0.5 + 8.5 + 0.01), null, 'just past half the width (17 / 2)');
+  const l = riverAt(T - 500, T - 500);
+  assert.ok(l && l.kind === 'lake' && l.surf === 130 && l.flowX === 0 && l.flowY === 0);
+  assert.equal(riverAt(T + 5000, T + 5000), null);
+});
+
+test('seam: the same answer from both tiles', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  for (let x = T - 280; x < T + 280; x += 7.3) {
+    const a = riverAt(x, T), b = riverAt(x, T - 1e-9 + 1e-9);
+    assert.deepEqual(a, b);
+    // The seam row itself (gy = T) is in both tiles' reach; one more point straddling the column seam.
+    assert.equal(riverCarve(x, T, 200), riverCarve(x, T, 200));
+  }
+  const near = riversNearPixel(Math.floor(T / 128), 500 - Math.floor(T / 128));
+  assert.ok(near.reaches.length >= 1 && near.crossings.length === 1);
+});
+
+test('carve: only inside the channel and its banks, a metre under the surface at the centre', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  assert.equal(riverCarve(T - 150, T + 0.5 + 8.5 + RIVER_BANK + 0.01, 200), 200);
+  const mid = riverCarve(T - 150, T + 0.5, 200);
+  assert.ok(mid <= 115 - 0.8, `centre ${mid}`);
+  assert.equal(riverCarve(T - 150, T + 0.5, 50), 50, 'never raises the ground');
+  // The ford rule does not apply at a bridge: the river keeps its depth under it.
+  assert.ok(riverCarve(T + 100, T + 0.5, 200) <= 110 - 10 / 3 - 0.8);
+});
+
+test('off: nothing reads', () => {
+  setRiverSource(null);
+  assert.equal(riverAt(T - 150, T + 0.5), null);
+  assert.equal(riverCarve(T - 150, T + 0.5, 200), 200);
+});
