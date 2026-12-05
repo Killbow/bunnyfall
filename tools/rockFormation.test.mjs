@@ -44,3 +44,11 @@ for (let layer = 0; layer < 6; layer++) {
   }
 }
 console.log('rockFormation: ok');
+
+// A formation asked for less detail is built of fewer blocks.
+for (const kind of ['crag', 'slab', 'tor']) {
+  const o = { w: 12, d: 9, h: 12, layer: 0, seed: 77, root: 2, kind };
+  const full = buildFormation(o), less = buildFormation({ ...o, detail: 0.4 });
+  // a tor is mostly its main blocks; a crag's and a slab's faces carry most of their detail
+  assert.ok(less.indices.length < full.indices.length * (kind === 'tor' ? 0.95 : 0.85), `${kind}: ${less.indices.length} against ${full.indices.length}`);
+}

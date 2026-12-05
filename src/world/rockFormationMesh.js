@@ -301,9 +301,10 @@ function talus(m, r, w, d, size, count, root) {
 const LAYERS = ['granite', 'mossy', 'sandstone', 'darkWet', 'basalt', 'limestone'];
 
 /**
- * @param {{w: number, d: number, h: number, layer: number, seed: number, root?: number, kind?: string | null}} o
+ * @param {{w: number, d: number, h: number, layer: number, seed: number, root?: number, kind?: string | null, detail?: number}} o
  *   w, d: the footprint in metres (x and z); h: the height above the ground; root: how far below it the base reaches;
- *   kind: one shape asked for (world/landRocks.js ROCK_KINDS), else the stone and the box's aspect choose.
+ *   kind: one shape asked for (world/landRocks.js ROCK_KINDS), else the stone and the box's aspect choose;
+ *   detail: the share of the detail blocks it takes (1, all of them; the land's rocks take fewer).
  */
 export function buildFormation(o) {
   const r = rng(o.seed);
@@ -329,7 +330,7 @@ export function buildFormation(o) {
   else tor(m, r, w, d, h, root);
   m.main = false;
   if (kind === 'boulders' || (!kind && stone === 'basalt')) return m.build();
-  detail(m, r, Math.max(w, d, h), stone === 'sandstone' || stone === 'limestone', h * 1.15);
+  detail(m, r, Math.max(w, d, h), stone === 'sandstone' || stone === 'limestone', h * 1.15, o.detail ?? 1);
   return m.build();
 }
 
@@ -492,13 +493,13 @@ export const FORMATION_DETAIL_MAX = 80;
 // Break the main blocks' big planes: smaller blocks pushed half out of the faces, tall and narrow on walls (buttresses
 // and ribs), low and wide on tops (ledges, loose slabs, pinnacles), wide and thin on bedded stone (ledges). The count
 // follows the face area at a block size about a twelfth of the formation, so a small tor gets a few and a mountain many.
-function detail(m, r, size, bedded, ceiling) {
+function detail(m, r, size, bedded, ceiling, share = 1) {
   const faces = m.faces;
   if (!faces.length) return;
   const areas = faces.map(([a, b, c]) => { const n = cross(sub(b, a), sub(c, a)); return Math.hypot(n[0], n[1], n[2]) / 2; });
   const total = areas.reduce((s, a) => s + a, 0);
   const unit = Math.max(1.2, size / 12);
-  const count = Math.min(Math.round(FORMATION_DETAIL_MAX * Math.max(0.2, Math.min(1, size / 400))), Math.max(4, Math.round(total / (unit * unit) * 0.35)));
+  const count = Math.round(share * Math.min(Math.round(FORMATION_DETAIL_MAX * Math.max(0.2, Math.min(1, size / 400))), Math.max(4, Math.round(total / (unit * unit) * 0.35))));
   const cum = [];
   let acc = 0;
   for (const a of areas) cum.push(acc += a);

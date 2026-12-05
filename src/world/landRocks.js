@@ -33,6 +33,13 @@ const CLIMATE_LAND = Object.freeze({ 223: 'coast', 224: 'desert', 225: 'desert',
 /** The stone (rockPaint.js ROCK_LAYERS) by land: granite, mossy, sandstone, darkWet, basalt. */
 const LAND_STONE = Object.freeze({ coast: 4, desert: 2, mountain: 0, wet: 3, mountainWoods: 1, woods: 0, haunted: 3 });
 
+/** The least gap (samples) between two of the land's rocks, edge to edge: each stands alone, never in a heap. */
+export const ROCK_GAP = 10;
+/** The most a land rock spans (metres, w or d) and stands (metres; a sea stack rises from the sea floor). */
+export const ROCK_MAX = Object.freeze({ span: 13, h: 13 });
+/** The share of a formation's detail blocks a land rock takes (rockFormationMesh.js buildFormation's `detail`). */
+export const ROCK_DETAIL = 0.4;
+
 /** The lane (samples) rocks leave down a reach of class `cls`: 1.5 beams of the widest hull that floats in it. */
 export function riverLaneOf(cls) {
   const depth = RIVER_DEPTH[cls] * UNIT;
@@ -85,7 +92,8 @@ export function landRocksIn(px, py, groundAt, climateAt, { footprints = [], road
     if (roadClear && !roadClear(lx * SAMPLE, ly * SAMPLE, (rad + 0.5) * SAMPLE)) return false;
     return true;
   };
-  const add = (r) => { if (clear(r.gx, r.gy, R(r.w, r.d), !!r.river)) out.push(r); };
+  const apart = (r) => { for (const o of out) if (!o.river && Math.hypot(o.gx - r.gx, o.gy - r.gy) < R(o.w, o.d) + R(r.w, r.d) + ROCK_GAP) return false; return true; };
+  const add = (r) => { if (clear(r.gx, r.gy, R(r.w, r.d), !!r.river) && (r.river || apart(r))) out.push(r); };
 
   for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) {
     const seed = seedOf(px, py, i, j), r = rng(seed);
@@ -100,23 +108,23 @@ export function landRocksIn(px, py, groundAt, climateAt, { footprints = [], road
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]]) rise = Math.max(rise, at(4, dx, dy) - h0);
     const roll = r(), size = r(), yaw = r() * Math.PI * 2, rock = (kind, wM, dM, hM, yw = yaw) => add({ kind, gx, gy, w: wM, d: dM, h: hM, yaw: yw, seed, stone });
     if (h0 < SEA) {
-      if (farMax > SEA + 16 && roll < 0.35) rock('stack', 6 + 6 * size, 5 + 5 * size, (SEA - h0) * UNIT + 6 + 14 * r());
+      if (farMax > SEA + 16 && roll < 0.25) rock('stack', 5 + 5 * size, 4 + 5 * size, (SEA - h0) * UNIT + 5 + 8 * r());
       continue;
     }
     const walled = land === 'mountain' || land === 'mountainWoods' || land === 'woods' || land === 'desert';
     if (slope > 3 && walled) {
       // set into the band and faced outward: its length along the wall (across the downhill direction)
-      if (roll < 0.5) rock('slab', 6 + 8 * size, 2 + 2 * r(), Math.min(14, 4 + slope * UNIT * 1.5), Math.atan2(sx, -sy));
+      if (roll < 0.2) rock('slab', 5 + 6 * size, 2 + 2 * r(), Math.min(9, 3 + slope * UNIT), Math.atan2(sx, -sy));
     } else if ((land === 'mountain' || land === 'mountainWoods') && curv < -0.8 && farCurv < -1.5) {
-      if (roll < 0.35) rock(r() < 0.3 ? 'spires' : 'crag', 8 + 10 * size, 7 + 9 * r(), 6 + 14 * r());
+      if (roll < 0.2) rock(r() < 0.25 ? 'spires' : 'crag', 6 + 7 * size, 5 + 6 * r(), 5 + 8 * r());
     } else if (land !== 'wet' && land !== 'coast' && slope < 1 && rise > 8) {
-      if (roll < 0.45) rock('boulders', 4 + 5 * size, 4 + 5 * r(), 1.5 + 1.5 * r());
+      if (roll < 0.3) rock('boulders', 3 + 3 * size, 3 + 3 * r(), 1.2 + 1.3 * r());
     } else if ((land === 'woods' || land === 'mountainWoods') && curv < -0.4 && slope < 2) {
-      if (roll < 0.2) rock('tor', 5 + 5 * size, 5 + 5 * r(), 3 + 4 * r());
+      if (roll < 0.12) rock('tor', 4 + 4 * size, 4 + 4 * r(), 2.5 + 3 * r());
     } else if (land === 'desert' && (curv > 0.5 || (far.reduce((a, b) => a + b, 0) / 8) - h0 > 10)) {
-      if (roll < 0.3) rock('stack', 3 + 3 * size, 3 + 3 * r(), 6 + 8 * r());
+      if (roll < 0.15) rock('stack', 3 + 3 * size, 3 + 3 * r(), 5 + 7 * r());
     } else if (land === 'haunted') {
-      if (roll < 0.08) rock('shard', 3 + 4 * size, 3 + 4 * r(), 4 + 6 * r());
+      if (roll < 0.05) rock('shard', 3 + 3 * size, 3 + 3 * r(), 3 + 5 * r());
     } else if (roll < (land === 'mountain' ? 0.05 : land === 'wet' ? 0.015 : 0.025)) rock('boulders', 2.5 + 3 * size, 2.5 + 3 * r(), 1 + r());
   }
 
@@ -166,7 +174,7 @@ export async function placeLandRocks({ px, py, key, samples, addStatic, late, st
       gMin = Math.min(gMin, metres(x + lx * c - lz * s, z + lx * s + lz * c));
     }
     const gC = metres(x, z);
-    const cpu = await buildFormationOffThread({ w: r.w, d: r.d, h: r.h, layer: layer ?? r.stone, root: Math.max(1.5, gC - gMin + 1.5), seed: r.seed, kind: r.kind });
+    const cpu = await buildFormationOffThread({ w: r.w, d: r.d, h: r.h, layer: layer ?? r.stone, root: Math.max(1.5, gC - gMin + 1.5), seed: r.seed, kind: r.kind, detail: ROCK_DETAIL });
     // y up; the formation's x turned to the yaw (x toward +z as yaw grows), not mirrored
     const matrix = new Float32Array([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, x, gC, z, 1]);
     const solid = cpu.solid ?? cpu;

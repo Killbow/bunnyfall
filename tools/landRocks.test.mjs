@@ -3,7 +3,7 @@
 // every time. On a made-up river: the rocks in its bed leave the widest hull that floats there a lane of 1.5 beams.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { landRocksIn, riverLaneOf, ROCK_KINDS, HULL_BEAMS } from '../src/world/landRocks.js';
+import { landRocksIn, riverLaneOf, ROCK_KINDS, HULL_BEAMS, ROCK_GAP, ROCK_MAX } from '../src/world/landRocks.js';
 import { passLane, CLIFF_DIALS } from '../src/world/cliffForms.js';
 import { setRiverSource, indexRivers, riverAt, RIVER_DEPTH } from '../src/world/riverField.js';
 import { HULL_DRAFTS } from '../src/systems/naval/comeSailAwayHulls.js';
@@ -96,5 +96,24 @@ test('every kind builds, the same bytes from the same seed', async () => {
     assert.ok(a.positions.length > 0 && a.indices.length > 0, `${kind} on ${layer} drawn`);
     assert.ok((a.solid ?? a).positions.length > 0, `${kind} solid`);
     assert.deepEqual([...a.positions], [...b.positions]);
+  }
+});
+
+test("the game's ground: rocks stand apart and keep to a modest size, not heaped into a jumble", { skip: !arena2() }, () => {
+  setRiverSource(null);
+  const world = loadWorld(), lf = landformsOf(world);
+  const climateAt = (gx, gy) => world.maps.getClimateIndex(Math.floor(gx / 128), 500 - Math.floor(gy / 128));
+  for (const c of [CLIMATES.Mountain, CLIMATES.MountainWoods, CLIMATES.Desert, CLIMATES.Woodlands]) {
+    for (const [px, py] of pixelsOfClimate(world, c, 40)) {
+      const rocks = landRocksIn(px, py, groundOf(pixelHeights(world, lf, px, py), px, py), climateAt).filter((r) => !r.river);
+      for (const r of rocks) {
+        assert.ok(Math.max(r.w, r.d) <= ROCK_MAX.span + 1e-9, `${px},${py}: a ${r.kind} ${Math.max(r.w, r.d).toFixed(1)} m across`);
+        if (r.kind !== 'stack' || r.h <= ROCK_MAX.h) assert.ok(r.h <= ROCK_MAX.h + 1e-9, `${px},${py}: a ${r.kind} ${r.h.toFixed(1)} m tall`);
+      }
+      for (let i = 0; i < rocks.length; i++) for (let j = i + 1; j < rocks.length; j++) {
+        const a = rocks[i], b = rocks[j], d = Math.hypot(a.gx - b.gx, a.gy - b.gy);
+        assert.ok(d >= radius(a) + radius(b) + ROCK_GAP, `${px},${py}: a ${a.kind} and a ${b.kind} ${d.toFixed(1)} samples apart`);
+      }
+    }
   }
 });
