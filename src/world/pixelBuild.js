@@ -789,6 +789,9 @@ export function createPixelBuild(host) {
       },
     });
     for (const b of landmarkBoxes) unionBox(b);
+    if (canopy && landmarkStood.length) {   // WILD FORESTS x LANDMARKS: no forest floor in a landmark's clearing
+      for (let k = 0; k < canopy.length; k++) if (inLandmarkClearing(landmarkStood, (k % 33) * 4 * 6.4, Math.floor(k / 33) * 4 * 6.4, 12.8)) canopy[k] = 0;
+    }
 
     const pixelTrees = [];
     const jungleGroups = new Map();
@@ -820,7 +823,7 @@ export function createPixelBuild(host) {
     if (fallen.length) {   // WILD FORESTS: fallen trees, off roads, places, gates and rocks (world/forest/deadfallPlace.js)
       const roadsNow = terrainGen.roads(), bucket = onFloatingFrame(host.state, () => host.state.pixelTranslation(px, py, [0, 0, 0]));
       const rects = [locationRect, wodSite].filter(Boolean).map((r) => ({ x0: (r.xMin - NATURE_CLEARANCE) * 6.4, z0: (r.yMin - NATURE_CLEARANCE) * 6.4, x1: (r.xMax + NATURE_CLEARANCE) * 6.4, z1: (r.yMax + NATURE_CLEARANCE) * 6.4 }));
-      const clear = (x, z, reach) => (!vergeNet || vergeClear(vergeNet, px, py, x, z, reach)) && !pointNearPath(roadsNow, px, py, x * UNITS_PER_METRE, z * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR + reach * UNITS_PER_METRE) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M + reach);
+      const clear = (x, z, reach) => (!vergeNet || vergeClear(vergeNet, px, py, x, z, reach)) && !pointNearPath(roadsNow, px, py, x * UNITS_PER_METRE, z * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR + reach * UNITS_PER_METRE) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M + reach) && !inLandmarkClearing(landmarkStood, x, z, reach);
       for (const d of placeDeadfall(fallen, { samples, clear, rects, rocks: pixelRocks })) {
         addStatic(d.cpu, d.matrix, false); late.add(key, d.cpu.solid.positions, d.cpu.solid.indices, d.matrix, { translation: bucket }); unionBox(d.box);
       }

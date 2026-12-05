@@ -30,8 +30,9 @@ export function drape(P, m, groundAt) {
 
 /** How much of the footprint is cleared of trees and flats. */
 export const CLEARING = 0.85;
-/** Whether a point (pixel metres) is in a stood landmark's clearing. @param {{site: any}[]} stood @param {number} x @param {number} z */
-export const inLandmarkClearing = (stood, x, z) => stood.some(({ site }) => Math.hypot(x - site.x, z - site.z) < site.radius * CLEARING);
+/** Whether a point (pixel metres) is in a stood landmark's clearing, widened by `reach` metres.
+ * @param {{site: any}[]} stood @param {number} x @param {number} z @param {number} [reach] */
+export const inLandmarkClearing = (stood, x, z, reach = 0) => stood.some(({ site }) => Math.hypot(x - site.x, z - site.z) < site.radius * CLEARING + reach);
 
 /** Column-major: translate (x, y, z) then turn yaw about y. @returns {Float32Array} */
 function placed(x, y, z, yaw) {

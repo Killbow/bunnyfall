@@ -38,7 +38,8 @@ const TAN_MAX_STEEP_SQ = Math.tan(50 * Math.PI / 180) ** 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smoothstep = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const pick = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
-const within = ([lo, hi], u) => lo + (hi - lo) * u;
+/** @param {readonly number[]} r a [lo, hi] range @param {number} u */
+const within = (r, u) => r[0] + (r[1] - r[0]) * u;
 
 /** @typedef {{ record: number, x: number, y: number, z: number, wood: number, ts?: number, archive?: number }} Flat */
 /** @typedef {{ kind: 'giant'|'trunk', x: number, z: number, yaw: number, len: number, r: number, seed: number }} Fall */

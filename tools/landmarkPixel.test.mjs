@@ -120,4 +120,5 @@ function run(sites, px = 10, py = 20) {
 }
 assert.equal(inLandmarkClearing([{ site }], 400 + 100, 300), true, 'trees give way inside the footprint');
 assert.equal(inLandmarkClearing([{ site }], 400 + 110, 300), false);
+assert.equal(inLandmarkClearing([{ site }], 400 + 110, 300, 12), true, 'a fallen trunk of 12 m reach keeps its whole length out');
 console.log('landmarkPixel: ok');

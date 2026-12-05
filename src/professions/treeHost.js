@@ -76,7 +76,7 @@ export function standTrees({ px, py, day, climate, confirmed = false, forest = n
 export const FOREST_STAMP = { n: 0 };
 
 /**
- * @param {{ groups: Map<string, { batch: any, centers: number[][], size: { w: number, h: number }, sunkN?: number }> }} forest
+ * @param {{ groups: Map<string, { batch: any, centers: Array<number[] & { ts?: number }>, size: { w: number, h: number }, scales?: ArrayLike<number> | null, sunkN?: number }> }} forest
  * @param {Set<string>} sunk
  * @param {{ moveBillboardBatch: (b: any, c: number[][]) => boolean }} renderer
  */
