@@ -8,10 +8,10 @@ import { STONES } from './rockPaintArt.js';
 import { ROCK_LAYERS } from '../world/rockPaint.js';
 import { FORMATION_ARCHIVE } from '../world/rockFormationMesh.js';
 
-const SIZE = 256;
+export const SIZE = 256;
 
 /** @param {...number} ns */
-function hash(...ns) {
+export function hash(...ns) {
   let h = 0x811c9dc5;
   for (const n of ns) { h ^= n >>> 0; h = Math.imul(h, 0x01000193); h ^= h >>> 13; }
   h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
@@ -19,27 +19,27 @@ function hash(...ns) {
 }
 
 // Value noise with `px` x `py` lattice cells across the tile, wrapped.
-function noise(x, y, px, py, salt) {
+export function noise(x, y, px, py, salt) {
   const qx = (x / SIZE) * px, qy = (y / SIZE) * py, ix = Math.floor(qx), iy = Math.floor(qy);
   const fx = qx - ix, fy = qy - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
   const at = (i, j) => hash(((i % px) + px) % px, ((j % py) + py) % py, salt);
   const a = at(ix, iy), b = at(ix + 1, iy), d = at(ix, iy + 1), e = at(ix + 1, iy + 1);
   return a + (b - a) * ux + (d - a) * uy + (a - b - d + e) * ux * uy;
 }
-const fbm = (x, y, salt, p = 4) => 0.5 * noise(x, y, p, p, salt) + 0.27 * noise(x, y, p * 2, p * 2, salt + 1) + 0.15 * noise(x, y, p * 4, p * 4, salt + 2) + 0.08 * noise(x, y, p * 8, p * 8, salt + 3);
+export const fbm = (x, y, salt, p = 4) => 0.5 * noise(x, y, p, p, salt) + 0.27 * noise(x, y, p * 2, p * 2, salt + 1) + 0.15 * noise(x, y, p * 4, p * 4, salt + 2) + 0.08 * noise(x, y, p * 8, p * 8, salt + 3);
 const mix = (a, b, t) => a + (b - a) * t;
 const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
 
-const ridged = (x, y, salt, px, py) => 1 - Math.abs(2 * noise(x, y, px, py, salt) - 1);
+export const ridged = (x, y, salt, px, py) => 1 - Math.abs(2 * noise(x, y, px, py, salt) - 1);
 
 // A rough surface as a height field: ridged noise at four scales (stretched by `sx`, `sy` lattice cells), then lit
 // from the upper left by its own slope, with the hollows darkened.
-function rough(x, y, salt, sx, sy) {
+export function rough(x, y, salt, sx, sy) {
   return 0.42 * ridged(x, y, salt, sx, sy) + 0.27 * ridged(x, y, salt + 1, sx * 2, sy * 2) + 0.18 * noise(x, y, sx * 4, sy * 4, salt + 2) + 0.13 * noise(x, y, sx * 8, sy * 8, salt + 3);
 }
 
 /** Shade and colour a height field. @param {Float32Array} H @param {Float32Array} cut 0..1 grooves @param {Float32Array} cover 0..1 accent */
-function shade(s, H, cut, cover, relief, damp = 0) {
+export function shade(s, H, cut, cover, relief, damp = 0) {
   const out = new Uint8Array(SIZE * SIZE * 4);
   const at = (x, y) => H[(((y % SIZE) + SIZE) % SIZE) * SIZE + (((x % SIZE) + SIZE) % SIZE)];
   for (let y = 0; y < SIZE; y++) {

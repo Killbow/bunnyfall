@@ -146,9 +146,10 @@ import { createTreesHost } from '../world/treesHost.js';
 import { createJungleHost } from '../world/jungle/jungleHost.js';
 import { createJungleFloorHost, floorPictures } from '../world/jungle/jungleFloorHost.js';
 import { createSnowCoverHost } from '../weather/snowCoverHost.js';
-import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
+import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn, landmarksOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
+import { uploadLandmarkArt } from '../render/landmarkArt.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
@@ -1037,6 +1038,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
   if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
+  const landmarks = landmarksOn();   // WILD LANDS PART 4: read once, like the rest
+  if (landmarks) { if (!rockPaint) uploadFormationArt(renderer); uploadLandmarkArt(renderer); }   // the landmarks wear the formation stones and their own
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {
