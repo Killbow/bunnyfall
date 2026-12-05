@@ -3815,12 +3815,11 @@ ${paceControlsCss('tview')}
 .hud-magicka .hud-fill { background: #6f8fd9; }
 .hud-fatigue .hud-fill { background: #74d9a0; }
 /* VITAL RATES: the per-second change beside each bar's percent (ui/vitalRates.js), the middle item of the track's
-   row, in the percent's own face (.hud-num). It shrinks and clips before it would touch the label or the percent, and a
-   phone's narrow bars leave it out. */
+   row, in the percent's own face (.hud-num). It shrinks and clips before it would touch the label or the percent; a
+   phone's narrow bars drop the label and keep the rate beside the percent. */
 .hud-vital .hud-rate { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap;
   pointer-events: none; }
 .hud-vital .hud-rate.off { display: none; }
-@media (max-width: 640px) { .hud-vital .hud-rate { display: none; } }
 /* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield stands, the HUD's five banded tones
    in purple; the track's border (and the low-health blink on it) stays visible around it, and the health bar's own
    words step aside under it. A held loss strip and two falling chunks as the health bar has, six shards when a blow
@@ -3845,7 +3844,7 @@ ${paceControlsCss('tview')}
 .hud-shield > .hud-stime.off { display: none; }
 @media (max-width: 640px) {
   .hud-vital .hud-shield { justify-content: center; }
-  .hud-shield > .hud-slabel, .hud-shield > .hud-stime { display: none; }
+  .hud-shield > .hud-slabel { display: none; }
   .hud-shield > .hud-snum { padding-right: 0; }
 }
 .hud-shield > .hud-schunk { position: absolute; top: 0; bottom: 0; display: none; pointer-events: none; }
