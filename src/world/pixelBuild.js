@@ -69,6 +69,7 @@ import { LivingTown } from '../systems/livingWorld/livingTown.js';
 import { livingWorldOn } from '../systems/livingWorld/livingSwitch.js';
 import { LPT_CROWNS, LPT_TRUNKS } from './lptCrowns.js';
 import { LPT_SCALE_MAX, lptVariety } from './lowPolyTrees.js';
+import { floorDrawOf } from '../render/forestFloorGlsl.js';
 import { JUNGLE_ARCHIVE, JUNGLE_MEASURES, JUNGLE_SPECIES, jungleCover } from './jungle/jungleModels.js';
 import { JUNGLE } from './jungleNature.js';
 import { JUNGLE_SCALE_MAX, JUNGLE_SUN_LIFT } from './jungle/jungleTreesAssets.js';
@@ -1055,7 +1056,7 @@ export function createPixelBuild(host) {
       chapterHalls: pixelChapterHalls,
       bunnyHalls: bunnyHallsOf(dfLocation, locBlocks),
       beach: beach ?? null,
-      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen,
+      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen, floor: floorDrawOf(canopy, climate.natureArchive),
       tilemapBytes, season: pixelSeason,
       _snow: snowSeen,
       _skin: snowSeen ? { log: flatLog, blocks: skinBlocks, statics: remapAsked(texRemap) ? statics : null, batches: groupBatches, forest: groupForest, cover: coverItems.slice(groupCover), trees: pixelTrees, vergeNet, groundMid, usesSeason: models.length > 0 || dfLocation != null, climate, coverT } : null,

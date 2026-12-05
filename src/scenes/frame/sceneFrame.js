@@ -318,7 +318,7 @@ export function createSceneFrame(shared) {
       if (p.deepWaters?.hide) continue;
       const pixelMatrix = p._pixelMatrix;
       renderer.drawTerrain(p.dwTerrain ?? p.terrain, pixelMatrix,
-        snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null);
+        snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null, p.floor ?? null);
     }
     if (deepWaters) drawDeepWatersFloors(groundQueue);
     if (shared.oceanHoles) drawOceanHolesOpaque(groundQueue);

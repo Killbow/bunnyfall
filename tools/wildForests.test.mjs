@@ -236,3 +236,23 @@ test('grouping flats keeps the centre arrays, so the age scale survives', async 
   assert.equal([...groups.values()][0][0], c);
   assert.equal([...groups.values()][0][0].ts, 1.7);
 });
+
+// ---- the forest floor ----
+test('canopyAt reads the packed canopy as the lattice reads it, bilinear between points', async () => {
+  const { packCanopy, canopyAt, floorDrawOf } = await import('../src/render/forestFloorGlsl.js');
+  const c = new Uint8Array(33 * 33);
+  for (let k = 0; k < c.length; k++) c[k] = (k * 37 + 11) % 256;
+  const lat = packCanopy(c);
+  assert.equal(lat.length, 276);
+  const L = 25.6;
+  for (let n = 0; n < 200; n++) {
+    const x = ((n * 7919) % 8192) / 10, z = ((n * 104729) % 8192) / 10;
+    const fx = Math.min(32, x / L), fz = Math.min(32, z / L), i = Math.min(31, Math.floor(fx)), j = Math.min(31, Math.floor(fz)), u = fx - i, v = fz - j;
+    const at = (a, b) => c[b * 33 + a];
+    const want = ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v) / 255;
+    assert.ok(Math.abs(canopyAt(lat, x, z) - want) < 1e-9, `${x},${z}`);
+  }
+  assert.equal(floorDrawOf(null, 504), null);
+  assert.equal(floorDrawOf(new Uint8Array(33 * 33), 504), null);
+  assert.ok(floorDrawOf(c, 507).litter.length === 3);
+});
