@@ -11,6 +11,28 @@ const GRID = [-1, -0.5, 0, 0.5, 1];
 const GRID_REACH = 0.8;   // the grid's corners, in footprint radii
 const BENCH_RING = 2.6;   // metres from the fire
 
+/** Kinds that stand as one rigid piece: their spans must stay level. */
+export const RIGID = new Set(['bridge', 'arch']);
+
+/**
+ * A copy of positions draped over the land: each vertex rises by the ground under it above the seat (m's y), so a
+ * landmark sprawled over a dune follows it instead of being buried on its high side. A vertical column moves whole.
+ * @param {Float32Array} P local positions @param {Float32Array} m placed() matrix @param {(x: number, z: number) => number} groundAt
+ */
+export function drape(P, m, groundAt) {
+  const out = new Float32Array(P);
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], z = P[i + 2];
+    out[i + 1] += groundAt(m[0] * x + m[8] * z + m[12], m[2] * x + m[10] * z + m[14]) - m[13];
+  }
+  return out;
+}
+
+/** How much of the footprint is cleared of trees and flats. */
+export const CLEARING = 0.85;
+/** Whether a point (pixel metres) is in a stood landmark's clearing. @param {{site: any}[]} stood @param {number} x @param {number} z */
+export const inLandmarkClearing = (stood, x, z) => stood.some(({ site }) => Math.hypot(x - site.x, z - site.z) < site.radius * CLEARING);
+
 /** Column-major: translate (x, y, z) then turn yaw about y. @returns {Float32Array} */
 function placed(x, y, z, yaw) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
@@ -60,13 +82,32 @@ export function restPieces(rest, x, z, yaw, groundAt) {
  * @returns {Promise<{ boxes: number[][], stood: { site: any, y: number, meta: Record<string, any> }[] }>} the stood landmarks'
  *   boxes (the pixel's bounds), and each one's site, seat and meta (landmarkMoods.js)
  */
+/**
+ * A draped landmark's marks (meta points with x, y, z in its own frame) lifted with the land as drape lifts its mesh.
+ * @param {Record<string, any> | undefined} meta @param {ArrayLike<number>} m @param {(x: number, z: number) => number} groundAt
+ */
+export function drapeMarks(meta, m, groundAt) {
+  if (!meta) return meta;
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [k, v] of Object.entries(meta)) {
+    const point = v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+    out[k] = point ? { ...v, y: v.y + groundAt(m[0] * v.x + m[8] * v.z + m[12], m[2] * v.x + m[10] * v.z + m[14]) - m[13] } : v;
+  }
+  return out;
+}
+
 export async function standLandmarks(o) {
   const boxes = [], stood = [];
   for (const site of sitesInPixel(o.sites, o.px, o.py)) {
     if (site.kind === 'place') continue;
-    const built = await o.models(site);
+    let built = await o.models(site);
     const y = seatOf(site, o.groundAt);
     const m = placed(site.x, y, site.z, site.yaw);
+    if (!RIGID.has(site.kind)) {
+      const n = built.near;
+      built = { ...built, meta: drapeMarks(built.meta, m, o.groundAt), near: { ...n, positions: drape(n.positions, m, o.groundAt), solid: { positions: drape(n.solid.positions, m, o.groundAt), indices: n.solid.indices } } };
+    }
     o.addStatic(built.near, m, false, null);
     o.late.add(o.key, built.near.solid.positions, built.near.solid.indices, m, { translation: o.translation });
     const foot = o.footprint(built.near.solid, m);

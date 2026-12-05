@@ -2,7 +2,7 @@
 // under its footprint, turned by its yaw, colliding as its solid, a rest spot of benches round a fire beside it; and it
 // holds its ground against World of Daggerfall picks.
 import assert from 'node:assert/strict';
-import { seatOf, standLandmarks, landmarkBlocksPick, restPieces, BENCH_MODEL } from '../src/world/landmarks/landmarkPixel.js';
+import { seatOf, drape, RIGID, inLandmarkClearing, standLandmarks, landmarkBlocksPick, restPieces, BENCH_MODEL } from '../src/world/landmarks/landmarkPixel.js';
 
 const solid = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: new Uint32Array([0, 1, 2]) };
 const mesh = { positions: new Float32Array(9), normals: new Float32Array(9), uvs: new Float32Array(6), indices: new Uint32Array([0, 1, 2]), subMeshes: [], solid };
@@ -31,7 +31,7 @@ function run(sites, px = 10, py = 20) {
   assert.equal(m[12], 400); assert.equal(m[14], 300);
   // Turned by its yaw: local +z points along world +x at a quarter turn.
   assert.ok(Math.abs(m[8] - 1) < 1e-9 && Math.abs(m[10]) < 1e-9, 'local z turns to world x');
-  assert.equal(log.late.length, 1); assert.equal(log.late[0].p, solid.positions); assert.equal(log.late[0].m, m);
+  assert.equal(log.late.length, 1); assert.equal(log.late[0].p.length, solid.positions.length); assert.notEqual(log.late[0].p, solid.positions, "the solid is draped as the mesh is"); assert.equal(log.late[0].m, m);
   assert.deepEqual(log.late[0].o, { translation: 't' });
   assert.equal(log.feet.length, 1);
   assert.equal(log.benches.length, 3, 'three benches');
@@ -51,6 +51,22 @@ function run(sites, px = 10, py = 20) {
 {
   const { log } = await run([{ ...site, kind: 'place' }]);
   assert.equal(log.statics.length, 0, 'a named place has no model');
+}
+// A draped landmark's marks (the Beacon's flame, the Crown's roost) rise with the land under them, as its mesh does:
+// the flame stays in the cage, not hanging at the seat's height.
+{
+  const beacon = { ...site, id: 'beacon', kind: 'beacon', yaw: 0 };
+  const withMeta = async () => ({ near: mesh, far: mesh, rest: { x: 0, z: 50, yaw: Math.PI }, meta: { flame: { x: 30, y: 80, z: 10 }, shards: 4 } });
+  const noop = () => {};
+  const out = await standLandmarks({ sites: [beacon], px: 10, py: 20, groundAt, models: withMeta, key: 'k', translation: 't',
+    addStatic: noop, late: { add: noop }, footprint: () => null, pixelRocks: [] });
+  const s = out.stood[0], lift = groundAt(400 + 30, 300 + 10) - s.y;
+  assert.ok(lift > 1, 'the flame stands over higher ground than the seat');
+  assert.ok(Math.abs(s.meta.flame.y - (80 + lift)) < 1e-3, `flame lifted with the land (${s.meta.flame.y} vs ${80 + lift})`);
+  assert.equal(s.meta.shards, 4, 'other meta kept');
+  const bridge = await standLandmarks({ sites: [{ ...beacon, kind: 'bridge' }], px: 10, py: 20, groundAt, models: withMeta, key: 'k', translation: 't',
+    addStatic: noop, late: { add: noop }, footprint: () => null, pixelRocks: [] });
+  assert.equal(bridge.stood[0].meta.flame.y, 80, 'a rigid landmark keeps its marks');
 }
 // The bench pieces face the fire.
 {
@@ -78,4 +94,18 @@ function run(sites, px = 10, py = 20) {
   assert.equal(seatOf(b, flat), 125, 'flat banks at 200, rise 75: floor at 125');
   assert.equal(seatOf({ ...b, rise: undefined }, flat), 200, 'no rise: the ground');
 }
+// Sprawling landmarks drape over the land: every vertex rises by the ground under it above the seat, so a bone on the
+// high side of a dune is not buried. The Bridge and an arch stay rigid.
+{
+  const P = new Float32Array([-100, 0, 0, 100, 0, 0, 100, 30, 0]);
+  const m = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 400, 80, 300, 1]);
+  const slope = (x) => 80 + (x - 300) * 0.1;   // 80 at x = 300, 100 at x = 500
+  const out = drape(P, m, (x) => slope(x));
+  assert.notEqual(out, P, 'a copy: the cached model is shared');
+  assert.ok(Math.abs(out[1] - (slope(300) - 80)) < 1e-4 && Math.abs(out[4] - (slope(500) - 80)) < 1e-4, 'feet follow the ground');
+  assert.ok(Math.abs(out[7] - (30 + slope(500) - 80)) < 1e-4, 'a column moves whole');
+  assert.ok(RIGID.has('bridge') && RIGID.has('arch') && !RIGID.has('leviathan'));
+}
+assert.equal(inLandmarkClearing([{ site }], 400 + 100, 300), true, 'trees give way inside the footprint');
+assert.equal(inLandmarkClearing([{ site }], 400 + 110, 300), false);
 console.log('landmarkPixel: ok');

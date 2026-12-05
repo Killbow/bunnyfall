@@ -10,7 +10,7 @@ export const RAVEN_ARCHIVE = 9304;
 const RAVEN_PX = 32;
 const RAVEN_SIZE = { w: 1.8, h: 0.9 };
 const RAVEN_REACH = 1500;
-const FIRE_SIZE = { w: 7, h: 9 };
+const FIRE_H = 13;   // a beacon fire: taller than a camp's, to read from afar
 const FIRE_LIGHT = { range: 70, color: [1.0, 0.62, 0.28] };
 
 /** Lit before 06:00, from 19:00, or in rain or a storm. @param {number} minutes of the day @param {string | null | undefined} weather */
@@ -63,7 +63,22 @@ export function ravenArt() {
  * @param {{ renderer: any, built: Map<string, any>, state: any, minutes: () => number, weather: () => string | null,
  *   eye: () => number[] | null, getTexture?: (a: number) => any, uploadRecordFrame?: Function }} deps
  */
-export function createLandmarkMoods({ renderer, built, state, minutes, weather, eye, uploadRecordFrame }) {
+export function createLandmarkMoods({ renderer, built, state, minutes, weather, eye, getTexture, uploadRecordFrame }) {
+  // The fire's sprite is loaded from its archive before any frame is uploaded or a batch made (else it draws nothing).
+  /** @type {{count: number, size: {w: number, h: number}} | null} */
+  let fireArt = getTexture ? null : { count: 1, size: { w: FIRE_H * 0.75, h: FIRE_H } };
+  let fireLoading = false;
+  const loadFire = () => {
+    if (fireArt || fireLoading || !getTexture) return;
+    fireLoading = true;
+    Promise.resolve(getTexture(FIRE_FLAT.archive)).then((tex) => {
+      if (!tex) return;
+      const count = tex.getFrameCount?.(FIRE_FLAT.record) ?? 1;
+      for (let i = 0; i < count; i++) uploadRecordFrame?.(FIRE_FLAT.archive, FIRE_FLAT.record, i);
+      const s = tex.getSize?.(FIRE_FLAT.record);
+      fireArt = { count, size: { w: s ? FIRE_H * s.width / s.height : FIRE_H * 0.75, h: FIRE_H } };
+    }).catch((e) => console.warn('[landmarks] the beacon fire would not load', e));
+  };
   /** @type {Map<string, any>} */
   const fires = new Map();
   /** @type {Map<string, any>} */
@@ -88,17 +103,20 @@ export function createLandmarkMoods({ renderer, built, state, minutes, weather, 
         for (const stood of p.landmarks ?? []) {
           const s = stood.site;
           if (s.kind === 'beacon' && lit && stood.meta?.flame) {
-            const f = at(stood, stood.meta.flame), c = [f[0], f[1] + FIRE_SIZE.h / 2, f[2]];
+            const f = at(stood, stood.meta.flame);
+            loadFire();
             let b = fires.get(s.id);
-            if (!b) {
-              uploadRecordFrame?.(FIRE_FLAT.archive, FIRE_FLAT.record, 0);
-              b = renderer.createBillboardBatch(FIRE_FLAT.archive, FIRE_FLAT.record, FIRE_SIZE, [[0, 0, 0]]);
-              b.frame = 0;
+            if (!b && fireArt) {
+              if (!getTexture) uploadRecordFrame?.(FIRE_FLAT.archive, FIRE_FLAT.record, 0);
+              b = renderer.createBillboardBatch(FIRE_FLAT.archive, FIRE_FLAT.record, fireArt.size, [[0, 0, 0]]);
               fires.set(s.id, b);
             }
-            b.origin = c;
-            seenFires.add(s.id);
-            lights.push({ x: f[0], y: f[1] + FIRE_SIZE.h, z: f[2], range: FIRE_LIGHT.range, color: FIRE_LIGHT.color });
+            if (b && fireArt) {
+              b.origin = [f[0], f[1] + fireArt.size.h / 2, f[2]];
+              b.frame = Math.floor(seconds * 8) % fireArt.count;   // the flames dance
+              seenFires.add(s.id);
+            }
+            lights.push({ x: f[0], y: f[1] + FIRE_H, z: f[2], range: FIRE_LIGHT.range, color: FIRE_LIGHT.color });
           }
           const roost = stood.meta?.roost;
           if (roost && out && e) {

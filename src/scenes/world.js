@@ -2423,7 +2423,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);
   const landmarkFar = landmarkSites ? createLandmarkFar({ renderer, state, built, sites: () => landmarkSites.now(), height: landmarkHorizon }) : null;   // WILD LANDS PART 4: seen from afar
-  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
+  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
   const {
     ARRIVAL_LIFT, ARRIVAL_REACH, OBSTRUCTED_ABOVE, _sceneCache, _streamedLanding, anchorLanding, boardOrDisembark,
     loadingLineNow, loadingPlaceNow, placeHere, positionPlayerAtLocationEntrance, shipPermanentScenes,
@@ -5137,6 +5137,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
     window.__cromwark = () => cromwark;
     window.__pixelT = (px, py) => [...state.pixelTranslation(px, py)];
+    window.__landmarks = () => landmarkSites?.now() ?? null;   // WILD LANDS PART 4: the probe's aim
+    window.__landmarkStood = () => [...built.values()].flatMap((p) => (p.landmarks ?? []).map((l) => ({ id: l.site.id, px: p.px, py: p.py, y: Math.round(l.y), statics: p.statics?.length ?? null })));
+    window.__landmarkMoods = () => landmarkMoods;
+    window.__landmarkGround = (px, py) => (landmarkHorizon(px, py) ?? NaN) * 1.25 + state.pixelTranslation(px, py)[1];
     window.__formations = () => [...built.values()].flatMap((p) => (p.models ?? []).filter((m) => m._formation).map((m) => { const t = state.pixelTranslation(p.px, p.py); return m._box.map((v, i) => v + t[i % 3]); }));
     window.__pixelBuild = async (px, py, { again = false, swap = false } = {}) => {
       await Promise.allSettled([...inFlight.values()]);

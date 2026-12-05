@@ -54,4 +54,27 @@ for (const p of art) {
   assert.equal(moods.lights().length, 0);
   assert.equal(gone.length, 1);
 }
+// The fire's sprite comes from the game's archive: it is loaded before its frames are uploaded or the batch is made,
+// or the batch draws nothing (the Beacon dark at night).
+{
+  const made = [], ups = [];
+  let loaded = false, release;
+  const tex = { getFrameCount: () => 3, getSize: () => ({ width: 20, height: 30 }) };
+  const getTexture = () => new Promise((res) => { release = () => { loaded = true; res(tex); }; });
+  const uploadRecordFrame = (a, r, f) => { assert.ok(loaded, 'uploaded only once the archive is in'); ups.push(f); };
+  const renderer = { createBillboardBatch: (archive, record, size, centers) => { assert.ok(loaded); const b = { size }; made.push(b); return b; },
+    moveBillboardBatch() {}, destroyBillboardBatch() {}, uploadTexture() {} };
+  const beacon = { id: 'beacon', kind: 'beacon', px: 1, py: 2, x: 0, z: 0, yaw: 0, radius: 120 };
+  const built = new Map([['1,2', { landmarks: [{ site: beacon, y: 0, meta: { flame: { x: 0, y: 80, z: 0 } } }] }]]);
+  const state = { pixelTranslation: (px, py, out = [0, 0, 0]) => { out[0] = 0; out[1] = 0; out[2] = 0; return out; } };
+  const moods = createLandmarkMoods({ renderer, built, state, minutes: () => 23 * 60, weather: () => 'clear', eye: () => [0, 0, 0], getTexture, uploadRecordFrame });
+  moods.tick(0.1);
+  assert.equal(made.length, 0, 'no batch before the art is in');
+  assert.equal(moods.lights().length, 1, 'the light burns meanwhile');
+  release(); await new Promise((r) => setTimeout(r, 0));
+  moods.tick(0.1);
+  assert.equal(made.length, 1);
+  assert.deepEqual(ups, [0, 1, 2], 'every frame uploaded');
+  assert.ok(made[0].size.h > 9, 'a beacon fire, bigger than a camp fire');
+}
 console.log('landmarkMoods: ok');

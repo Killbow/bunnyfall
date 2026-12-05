@@ -205,7 +205,7 @@ function naturalWonders(w, built, clear) {
     for (let tries = 0; tries < 8 && k < NATURAL_PER_REGION; tries++) {
       const i = pixels[Math.floor(r() * pixels.length) % pixels.length];
       const px = i % w.width, py = (i - px) / w.width;
-      if (taken(px, py) || !clear(px, py)) continue;
+      if (taken(px, py) || !clear(px, py, {})) continue;
       let wet = 0;
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (wetAt(w, px + dx, py + dy)) wet++;
       const c = w.climateAt(px, py);

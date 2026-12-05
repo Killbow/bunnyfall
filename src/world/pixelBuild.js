@@ -36,7 +36,7 @@ import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs } from '../scenes/shared.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
-import { standLandmarks, landmarkBlocksPick, BENCH_MODEL } from './landmarks/landmarkPixel.js';
+import { standLandmarks, landmarkBlocksPick, BENCH_MODEL, inLandmarkClearing } from './landmarks/landmarkPixel.js';
 import { landmarkModels } from './landmarks/landmarkClient.js';
 import { getLocationTerrainTileOrigin, setLocationTiles } from './terrainTiles.js';
 import { getNameBankOfRegion } from '../characters/nameHelper.js';
@@ -789,7 +789,8 @@ export function createPixelBuild(host) {
     const jungleOk = !!jungle && nature.some((f) => f.jungle != null) && !!(await jungle.door.load());
     for (const f of nature) {
       if (pointNearGate(gateClear, px, py, f.x, f.z, WOD_FLAT_GATE_CLEAR_M)) continue;
-      if ((forests || landmarkBoxes.length || (jungle && f.archive === JUNGLE_ARCHIVE)) && insideRocks(pixelRocks, f.x, f.z)) continue;
+      if ((forests || (jungle && f.archive === JUNGLE_ARCHIVE)) && insideRocks(pixelRocks, f.x, f.z)) continue;
+      if (landmarkStood.length && inLandmarkClearing(landmarkStood, f.x, f.z)) continue;   // WILD LANDS PART 4: a clearing round a landmark
       const base = f.archive ?? climate.natureArchive;
       const jungleTree = jungleOk && f.jungle != null;
       if (vergeNet && !vergeClear(vergeNet, px, py, f.x, f.z, f.jungle != null ? JUNGLE_MEASURES[f.jungle].foot * f.js : natureReach(vergeHalf.get(base)[f.record] ?? 0, base, f.record, px, py, f.x, f.z))) { vergeOff++; continue; }

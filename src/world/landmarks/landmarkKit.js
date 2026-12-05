@@ -88,10 +88,10 @@ export class Kit {
   }
 
   /** A stone block in the kit's stone (block()'s argument). @param {Parameters<typeof block>[2]} b */
-  rock(b) { this._wear(null, 1); block(this, this.r, b); }
+  rock(b) { this._wear(null, 1); block(/** @type {any} */ (this), this.r, b); }
 
   /** A boulder in the kit's stone. @param {number} x @param {number} z @param {number} size @param {number} y0 */
-  boulder(x, z, size, y0) { this._wear(null, 1); const f = this.far; this.far = false; boulder(this, this.r, x, z, size, y0); this.far = f; }
+  boulder(x, z, size, y0) { this._wear(null, 1); const f = this.far; this.far = false; boulder(/** @type {any} */ (this), this.r, x, z, size, y0); this.far = f; }
 
   /**
    * A turned piece: a profile of [radius, height] pairs spun round the y axis. Solid, each step is a frustum; hollow

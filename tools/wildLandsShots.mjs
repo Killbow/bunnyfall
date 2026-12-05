@@ -15,9 +15,10 @@ const OUT = 'tools/shots/wild';
 mkdirSync(OUT, { recursive: true });
 const spots = JSON.parse(readFileSync('tools/wildLandsSpots.json', 'utf8')).filter((s) => !only || only.has(s.name));
 const TIMEOUT = Number(process.env.SHOT_TIMEOUT || 900000);
+const PORT = Number(process.env.SHOT_PORT || 5251);   // another session may be probing on the default
 
 // The frame probe's transforms widen the build slices, so a SwiftShader boot streams in minutes, not hours.
-const server = await createServer({ root: process.cwd(), configFile: 'vite.config.js', plugins: [probeTransforms()], logLevel: 'error', server: { port: 5251, strictPort: true, hmr: false, watch: null } });
+const server = await createServer({ root: process.cwd(), configFile: 'vite.config.js', plugins: [probeTransforms()], logLevel: 'error', server: { port: PORT, strictPort: true, hmr: false, watch: null } });
 await server.listen();
 // The machine's own Chrome on its real GPU (SHOT_CHANNEL=chromium for Playwright's bundled one). A shown window:
 // headless Chrome on Windows falls back to SwiftShader (under 1 fps). SHOT_HEADLESS=1 for a box with no screen.
@@ -37,9 +38,9 @@ for (const s of spots) {
   page.on('console', (m) => logs.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e.message)));
   page.on('console', (m) => { if (/shader|GLSL|glsl/.test(m.text()) && m.type() !== 'debug') errors.push(`[console] ${m.text()}`); });
-  const q = `world&shot&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(s.region)}&loc=${encodeURIComponent(s.loc)}${extra}`;
+  const q = `world&shot&class=1&novideo&nofoes=1&tod=${s.tod ?? "12:00"}&season=summer&region=${encodeURIComponent(s.region)}&loc=${encodeURIComponent(s.loc)}${extra}`;
   try {
-    await page.goto(`http://localhost:5251/play/?${q}`);
+    await page.goto(`http://localhost:${PORT}/play/?${q}`, { timeout: TIMEOUT });
     await page.waitForFunction(() => window.__shotReady === true, null, { timeout: TIMEOUT, polling: 1000 });
     // The name prompt and the intro text stand over a fresh character: close both.
     // The picker polls every 2 s, so wait for it; its label is "Done" (the theme only draws it in capitals).
@@ -110,6 +111,30 @@ for (const s of spots) {
       if (!pose) throw new Error('no formation near the start');
       console.log(`     ${s.name}: ${pose.count} formations; looking at ${pose.box.join(', ')}`);
       await page.waitForTimeout(3000);
+    } else if (s.aim === 'landmark') {
+      // Stand off a Wild Lands landmark (src/world/landmarks/) by `dist` metres (or `far` x its radius) at `turn`,
+      // `rise` above the ground there, looking at its ground + `lift`. Posed twice: once to stream the land in, once on it.
+      await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
+      await page.waitForFunction(() => !!window.__landmarks?.(), null, { timeout: 120000 });
+      const go = () => page.evaluate(({ id, dist, far, rise, turn, lift }) => {
+        const site = window.__landmarks().find((x) => x.id === id);
+        if (!site) return null;
+        const t = window.__pixelT(site.px, site.py), cx = t[0] + site.x, cz = t[2] + site.z, d = dist ?? site.radius * far;
+        const px = cx + Math.sin(turn) * d, pz = cz + Math.cos(turn) * d, H = window.__heightAt;
+        const horizon = window.__landmarkGround(site.px, site.py);
+        const gC = Number.isFinite(H(cx, cz)) ? H(cx, cz) : horizon, g = Number.isFinite(H(px, pz)) ? H(px, pz) : gC;
+        const py = g + rise, ty = gC + lift;
+        const yaw = Math.atan2(cx - px, cz - pz), pitch = Math.atan2(ty - py, d);
+        window.__pose(px, py, pz, yaw, pitch); window.__look(yaw, pitch);
+        return { at: [site.px, site.py], ground: [Math.round(g), Math.round(gC), Math.round(horizon)], dist: Math.round(d) };
+      }, { id: s.id, dist: s.dist ?? null, far: s.far ?? 1.4, rise: s.rise ?? 20, turn: s.turn ?? 0.8, lift: s.lift ?? 25 });
+      let pose = await go();
+      if (!pose) throw new Error(`no landmark ${s.id}`);
+      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
+      pose = await go();
+      console.log(`     ${s.name}: ${s.id} at ${pose.at.join(',')}, ${pose.dist} m off, ground here/there/horizon ${pose.ground.join(' / ')}`);
+      await page.waitForTimeout(2000);
     } else {
       await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
     }
