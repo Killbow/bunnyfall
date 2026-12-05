@@ -2111,7 +2111,9 @@ ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-track { background: ${v('vial
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-fill { background: ${v('vialHealthUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
 ${G}[data-grim-vitals="upright"] .hud-magicka .hud-fill { background: ${v('vialMagickaUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
 ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-fill { background: ${v('vialFatigueUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
-${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-num { display: none; }
+/* the words read up the glass, from the foot to the cork: the name, the rate, the percent (the Shield's name, time, points) */
+${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { padding-left: ${px(3, 'gq')}; }
+${G}[data-grim-vitals="upright"] .hud-num, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-snum { padding-right: ${px(VIAL_CUT.cork + 2, 'gq')}; }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield::before { background: ${v('vialShieldUpEmpty')} 0 0 / 100% 100% no-repeat, var(--sh-ground); }
 ${G}[data-grim-vitals="upright"] .hud-shield > .hud-sfill { background: ${v('vialShieldUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--sh-body); }
 ${G}[data-grim-vitals="upright"] .hud-vital.low .hud-track { animation: grim-vlow-up 0.9s steps(1, end) infinite; }
