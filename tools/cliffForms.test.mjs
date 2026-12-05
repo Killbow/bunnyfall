@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { CLIFF_DIALS, CLIFF_LAND_ORDER, passLane, cliffShape, bowlsIn } from '../src/world/cliffForms.js';
 import { LANDFORM_KNEE } from '../src/world/landforms.js';
 
-const SAMPLE_M = 819.2 / 127, UNIT_M = 1.25;
+const SAMPLE_M = 6.4, UNIT_M = 1.25;
 const slopeDeg = (dh, run) => (Math.atan2(dh * UNIT_M, run * SAMPLE_M) * 180) / Math.PI;
 const sharesOf = (name) => { const s = new Float64Array(CLIFF_LAND_ORDER.length); s[CLIFF_LAND_ORDER.indexOf(name)] = 1; return s; };
 
@@ -46,22 +46,31 @@ test('deterministic: the same point gives the same float', () => {
 test('terrace walls: walls on a mountain ramp away from lanes, none steeper than 55 degrees along a lane', () => {
   const S = CLIFF_DIALS.mountain.lane.spacing, W = CLIFF_DIALS.mountain.lane.width, s = sharesOf('mountain');
   const ramp = (gx) => LANDFORM_KNEE + 40 + 2 * (gx - 100000);
-  // Away from lanes: a run of 34 samples whose lane value stays 1, at least one wall per 32 units (40 m) of rise.
-  let row = -1, x0 = -1;
-  for (let gy = 40000; gy < 40000 + S && row < 0; gy += 0.5) {
-    for (let sx = 100000; sx < 100000 + S && row < 0; sx += 1) {
-      let ok = true;
-      for (let gx = sx; gx <= sx + 34 && ok; gx += 0.5) if (passLane(gx, gy, S, W) < 1) ok = false;
-      if (ok) { row = gy; x0 = sx; }
+  // Away from lanes, in belts: of 40 runs of 36 samples (144 units of rise) clear of lanes, spread over the land, at
+  // least a quarter have two walls or more (bands are 30 to 70 m), and none has walls outside a belt by accident.
+  let belts = 0, tried = 0;
+  for (let k = 0; k < 40; k++) {
+    let row = -1, x0 = -1;
+    const by = 40000 + k * 1733, bx = 100000 + k * 911;
+    for (let gy = by; gy < by + S && row < 0; gy += 0.5) {
+      for (let sx = bx; sx < bx + S && row < 0; sx += 1) {
+        let ok = true;
+        for (let gx = sx; gx <= sx + 37 && ok; gx += 0.5) if (passLane(gx, gy, S, W) < 1) ok = false;
+        if (ok) { row = gy; x0 = sx; }
+      }
     }
+    if (row < 0) continue;
+    tried++;
+    const ramp = (gx) => LANDFORM_KNEE + 40 + 4 * (gx - x0);
+    let walls = 0;
+    for (let gx = x0; gx < x0 + 36; gx++) {
+      const a = cliffShape(gx, row, ramp(gx), s, ramp(gx), 1), b = cliffShape(gx + 1, row, ramp(gx + 1), s, ramp(gx + 1), 1);
+      if (slopeDeg(b - a, 1) > 70) walls++;
+    }
+    if (walls >= 2) belts++;
   }
-  assert.ok(row >= 0, 'found a run clear of lanes');
-  let walls = 0;
-  for (let gx = x0; gx < x0 + 32; gx++) {
-    const a = cliffShape(gx, row, ramp(gx), s, ramp(gx), 1), b = cliffShape(gx + 1, row, ramp(gx + 1), s, ramp(gx + 1), 1);
-    if (slopeDeg(b - a, 1) > 70) walls++;
-  }
-  assert.ok(walls >= 2, `walls in 64 units of rise: ${walls}`);
+  assert.ok(tried >= 30, `runs clear of lanes: ${tried}`);
+  assert.ok(belts >= tried / 4 && belts < tried, `runs with walls: ${belts} of ${tried}`);
   // Along a lane: follow the lane's centre across the same ramp.
   let gy = 40000, prev = null;
   for (let gx = 100000; gx < 100000 + 60; gx += 0.5) {
@@ -89,4 +98,27 @@ test('bowls: the same bowls from a whole area and from its two halves', () => {
   const halves = [...bowlsIn(x0, y0, xm, y1), ...bowlsIn(xm, y0, x1, y1)].map(key).sort();
   assert.ok(whole.length > 0, 'some bowls');
   assert.deepEqual(halves, whole);
+});
+
+test('lane sides: a lane is a notch, not a trench: few of its metres have a steep side', () => {
+  const S = CLIFF_DIALS.mountain.lane.spacing, W = CLIFF_DIALS.mountain.lane.width, s = sharesOf('mountain');
+  const ramp = (gx) => LANDFORM_KNEE + 40 + 2 * (gx - 200000);
+  let cols = 0, steep = 0;
+  for (let k = 0; k < 30; k++) {
+    const gx0 = 200000 + k * 37, y0 = 60000 + k * 1499;
+    // The centre of an east-running lane near y0.
+    let gy = y0, best = 2;
+    for (let y = y0; y < y0 + S; y += 0.25) { const l = passLane(gx0, y, S, W); if (l < best) { best = l; gy = y; } }
+    if (best > 0.05 || passLane(gx0, gy - 20, S, W) < 1 || passLane(gx0, gy + 20, S, W) < 1) continue;
+    // Each metre of lane (one sample east) counts as steep when either side has a step over 55 degrees.
+    for (let gx = gx0; gx < gx0 + 30; gx += 1) {
+      cols++;
+      for (let y = gy - 18; y < gy + 18; y += 1) {
+        const a = cliffShape(gx, y, ramp(gx), s, ramp(gx), 1), b = cliffShape(gx, y + 1, ramp(gx), s, ramp(gx), 1);
+        if (slopeDeg(b - a, 1) > 55) { steep++; break; }
+      }
+    }
+  }
+  assert.ok(cols >= 150, `lane samples: ${cols}`);
+  assert.ok(steep / cols <= 0.15, `lane samples with a steep side: ${steep} of ${cols}`);
 });

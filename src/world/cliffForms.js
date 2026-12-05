@@ -4,7 +4,7 @@
 // finished land by landforms.js (landAt) before towns pull and roads ease. Every wall-making shape fades out inside the
 // pass lanes, a warped lattice of lanes in both directions, so any wall longer than about twice the lane spacing has a
 // way through; bowls carry their own ramp. Ground maths law: no engine transcendental (see landforms.js).
-// Units: gx, gy in ground samples (127 a map pixel, 6.45 m); heights in scaled units (1.25 m).
+// Units: gx, gy in ground samples (128 a map pixel, 6.4 m); heights in scaled units (1.25 m).
 // More: tools/codex/cards/wild-lands-cliffs.md.
 
 import { perlinNoise } from './perlin.js';
@@ -20,40 +20,45 @@ const L = Object.freeze(Object.fromEntries(CLIFF_LAND_ORDER.map((k, i) => [k, i]
 
 // One lane lattice for every shape (the tightest spacing the design asks, 300 m), so where two lands meet their walls
 // share the same passes.
-const LANE = Object.freeze({ spacing: 47, width: 4 });
+// Terraces wall at every height, so their lanes soften over `soft` samples and ramp only to `ramp` of each band:
+// a lane's sides stay gentle.
+const LANE = Object.freeze({ spacing: 47, width: 4, soft: 12, ramp: 0.6 });
 
 export const CLIFF_DIALS = Object.freeze({
   lane: LANE,
   mountain: Object.freeze({
     lane: LANE,
-    // Bands 15 to 40 m (12 to 32 units); `wall` is the share of each band that rises, `keep` the slope ledges keep.
-    terrace: Object.freeze({ low: 12, high: 32, scale: 300, wall: 0.06, keep: 0.15, strength: 1 }),
+    // Bands 30 to 70 m (24 to 56 units) in belts over about half the range; `wall` is the share of each band that
+    // rises, `keep` the slope ledges keep, `patch` how much of the land has none.
+    terrace: Object.freeze({ low: 24, high: 56, scale: 400, wall: 0.07, keep: 0.15, strength: 1, patch: 0.5 }),
     cirque: Object.freeze({ cell: 260, fill: 0.3, rMin: 14, rMax: 28, dMin: 8, dMax: 16, floor: 0.45, pool: 0.55, from: 120 }),
   }),
   mountainWoods: Object.freeze({
     lane: LANE,
-    terrace: Object.freeze({ low: 10, high: 22, scale: 260, wall: 0.07, keep: 0.25, strength: 0.6 }),
+    terrace: Object.freeze({ low: 16, high: 32, scale: 320, wall: 0.08, keep: 0.25, strength: 0.7, patch: 0.55 }),
   }),
   woodlands: Object.freeze({
     lane: LANE,
-    // Escarpments 10 to 25 m (8 to 20 units), where a slow noise crosses zero, in patches.
-    escarp: Object.freeze({ scale: 330, edge: 0.0035, low: 8, high: 20, patch: 0.45 }),
+    // Escarpments 12 to 30 m (10 to 24 units), where a slow noise crosses zero, in patches; `edge` keeps the step
+    // within about a sample.
+    escarp: Object.freeze({ scale: 260, edge: 0.0012, ramp: 0.03, low: 10, high: 24, patch: 0.42 }),
   }),
   desert: Object.freeze({
     lane: LANE,
     // Canyons 30 to 60 m deep (24 to 48 units), floor and walls in |noise| units, two or three steps in the walls.
-    canyon: Object.freeze({ scale: 420, floor: 0.03, wall: 0.06, low: 24, high: 48, steps: 3, stepWall: 0.18, patch: 0.5 }),
+    canyon: Object.freeze({ scale: 420, floor: 0.03, wall: 0.05, low: 24, high: 48, steps: 2, stepWall: 0.08, patch: 0.5 }),
     oasis: Object.freeze({ cell: 230, fill: 0.18, rMin: 8, rMax: 16, dMin: 3, dMax: 6, floor: 0.2, pool: 0.75 }),
   }),
   haunted: Object.freeze({
     lane: LANE,
-    crag: Object.freeze({ cell: 40, fill: 0.3, rMin: 2, rMax: 4.5, low: 4, high: 16 }),
+    // Crags 10 to 28 m (8 to 22 units), sheer for the outer `edge` of their radius, a rounded cap.
+    crag: Object.freeze({ cell: 40, fill: 0.3, rMin: 2.5, rMax: 5, low: 8, high: 22, edge: 0.25 }),
     sinkhole: Object.freeze({ cell: 64, fill: 0.32, rMin: 2.5, rMax: 5, dMin: 8, dMax: 20, floor: 0.55, pool: 0.4 }),
   }),
   // Sea cliffs up to 50 m (40 units): near the shore, land under one band is held at the beach and rises as a wall.
   coast: Object.freeze({ band: 40, wall: 0.08, patch: 0.4, scale: 500 }),
   // Mean corrections (units) per land, measured by tools/cliffCensus.mjs so each land's mean height holds.
-  mean: Object.freeze({ mountain: 0, mountainWoods: 0, woodlands: 0, desert: 0, haunted: 0 }),
+  mean: Object.freeze({ mountain: 0.19, mountainWoods: -0.55, woodlands: 0.3, desert: 2.6, haunted: -0.1 }),
 });
 
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -78,13 +83,17 @@ const DIRS = Object.freeze([[1, 0], [R2, R2], [0, 1], [-R2, R2], [-1, 0], [-R2, 
  * @param {number} gx @param {number} gy @param {number} spacing @param {number} width
  */
 export function passLane(gx, gy, spacing, width) {
+  return smooth01((laneDistance(gx, gy, spacing) - width * 0.25) / (width * 0.5));
+}
+
+/** Samples from the nearest pass lane's centre line. */
+function laneDistance(gx, gy, spacing) {
   const ws = spacing * 2.3, a = spacing * 0.15;
   const wx = gx + a * signed(gx / ws + 17.31, gy / ws + 4.77);
   const wy = gy + a * signed(gx / ws + 91.13, gy / ws + 38.59);
   const fx = frac(wx / spacing), fy = frac(wy / spacing);
   const dx = (fx < 0.5 ? fx : 1 - fx) * spacing, dy = (fy < 0.5 ? fy : 1 - fy) * spacing;
-  const d = dx < dy ? dx : dy;
-  return smooth01((d - width * 0.25) / (width * 0.5));
+  return dx < dy ? dx : dy;
 }
 
 /** Soft quantisation into bands of height b: flat ledges and a wall over the top `w` of each band, mean kept. */
@@ -93,32 +102,34 @@ function terraceOf(e, b, w) {
   return b * (Math.floor(u) + smooth01((f - (1 - w)) / w)) + (b * (1 - w)) / 2;
 }
 
-function terraceDelta(gx, gy, e, d) {
+function terraceDelta(gx, gy, e, d, s) {
+  const patch = smooth01((perlinNoise(gx / (d.scale * 3) + 17.3, gy / (d.scale * 3) + 40.9) - d.patch) / 0.12);
+  if (!(patch > 0)) return 0;
   const n = perlinNoise(gx / d.scale + 7.7, gy / d.scale + 63.1);
   const b = d.low + (d.high - d.low) * n;
-  const t = terraceOf(e, b, d.wall);
-  return d.strength * (1 - d.keep) * (t - e) * smooth01(e / b);
+  const t = terraceOf(e, b, d.wall + s * (LANE.ramp - d.wall));
+  return patch * d.strength * (1 - d.keep) * (t - e) * smooth01(e / b);
 }
 
-function escarpDelta(gx, gy, e, d) {
+function escarpDelta(gx, gy, e, d, s) {
   const patch = smooth01((perlinNoise(gx / (d.scale * 3) + 3.9, gy / (d.scale * 3) + 81.7) - d.patch) / 0.12);
   if (!(patch > 0)) return 0;
   const n = signed(gx / d.scale + 55.5, gy / d.scale + 12.25);
   const tall = d.low + (d.high - d.low) * perlinNoise(gx / d.scale + 29.1, gy / d.scale + 70.3);
-  return patch * tall * (smooth01(0.5 + n / d.edge) - 0.5) * smooth01(e / 20);
+  return patch * tall * (smooth01(0.5 + n / (d.edge + s * d.ramp)) - 0.5) * smooth01(e / 20);
 }
 
-function canyonDelta(gx, gy, e, d) {
+function canyonDelta(gx, gy, e, d, s) {
   const patch = smooth01((perlinNoise(gx / (d.scale * 2.5) + 61.1, gy / (d.scale * 2.5) + 9.3) - d.patch) / 0.1);
   if (!(patch > 0)) return 0;
   const n = signed(gx / d.scale + 44.4, gy / d.scale + 27.7), r = n < 0 ? -n : n;
-  const t = (r - d.floor) / d.wall;
+  const t = (r - d.floor) / (d.wall * (1 + s));
   if (t >= 1) return 0;
   const deep = d.low + (d.high - d.low) * perlinNoise(gx / d.scale + 83.3, gy / d.scale + 1.9);
   let rise = 0;
   if (t > 0) {
-    const s = t * d.steps;
-    rise = (Math.floor(s) + smooth01((frac(s) - (1 - d.stepWall)) / d.stepWall)) / d.steps;
+    const k = t * d.steps, w = d.stepWall + s * (1 - d.stepWall);
+    rise = (Math.floor(k) + smooth01((frac(k) - (1 - w)) / w)) / d.steps;
   }
   return -patch * deep * (1 - rise) * smooth01(e / 30);
 }
@@ -134,7 +145,7 @@ function cragDelta(gx, gy, d) {
     const dx = gx - kx, dy = gy - ky, q2 = (dx * dx + dy * dy) / (r * r);
     if (!(q2 < 1)) continue;
     const t = 1 - Math.sqrt(q2);
-    const v = (d.low + (d.high - d.low) * cellHash(ix, iy, 45)) * t * t;
+    const v = (d.low + (d.high - d.low) * cellHash(ix, iy, 45)) * smooth01(t / d.edge) * (0.8 + 0.2 * t);
     if (v > best) best = v;
   }
   return best;
@@ -188,12 +199,12 @@ function bowlsDelta(gx, gy, shares, e) {
   return -cut;
 }
 
-function coastDelta(gx, gy, e, coast) {
+function coastDelta(gx, gy, e, coast, s) {
   const d = CLIFF_DIALS.coast;
   if (!(coast < 1) || !(e < d.band)) return 0;
   const patch = smooth01((perlinNoise(gx / d.scale + 13.3, gy / d.scale + 47.9) - d.patch) / 0.1);
   if (!(patch > 0)) return 0;
-  const t = d.band * smooth01((e / d.band - (1 - d.wall)) / d.wall);
+  const w = d.wall + s * (1 - d.wall), t = d.band * smooth01((e / d.band - (1 - w)) / w);
   return (1 - coast) * patch * (t - e);
 }
 
@@ -208,16 +219,21 @@ export function cliffShape(gx, gy, land, shares, base, coast = 1) {
   const e = land - KNEE;
   if (!(e > 0) || !(base > KNEE)) return land;
   const D = CLIFF_DIALS;
+  // In a pass lane every wall widens into a ramp; the land on either side keeps its height.
+  const ld = laneDistance(gx, gy, LANE.spacing);
+  const sl = 1 - smooth01((ld - LANE.width * 0.25) / (LANE.width * 0.5)), st = 1 - smooth01((ld - LANE.soft * 0.25) / (LANE.soft * 0.5));
   let walls = 0;
   const m = shares[L.mountain], mw = shares[L.mountainWoods], wo = shares[L.woodlands], de = shares[L.desert] + shares[L.desert2];
   const ha = shares[L.haunted];
-  if (m > 0) walls += m * (terraceDelta(gx, gy, e, D.mountain.terrace) + D.mean.mountain);
-  if (mw > 0) walls += mw * (terraceDelta(gx, gy, e, D.mountainWoods.terrace) + 0.6 * escarpDelta(gx, gy, e, D.woodlands.escarp) + D.mean.mountainWoods);
-  if (wo > 0) walls += wo * (escarpDelta(gx, gy, e, D.woodlands.escarp) + D.mean.woodlands);
-  if (de > 0) walls += de * (canyonDelta(gx, gy, e, D.desert.canyon) + D.mean.desert);
-  if (coast < 1) walls += coastDelta(gx, gy, e, coast);
+  if (m > 0) walls += m * (terraceDelta(gx, gy, e, D.mountain.terrace, st) + D.mean.mountain);
+  if (mw > 0) walls += mw * (terraceDelta(gx, gy, e, D.mountainWoods.terrace, st) + escarpDelta(gx, gy, e, D.woodlands.escarp, sl) + D.mean.mountainWoods);
+  if (wo > 0) walls += wo * (escarpDelta(gx, gy, e, D.woodlands.escarp, sl) + D.mean.woodlands);
+  if (de > 0) walls += de * (canyonDelta(gx, gy, e, D.desert.canyon, sl) + D.mean.desert);
+  // Sea cliffs only where the land is upland or rock: never on swamp, rainforest or subtropical shores.
+  const high = m + mw + wo + de + ha + shares[L.ocean];
+  if (coast < 1 && high > 0) walls += high * coastDelta(gx, gy, e, coast, sl);
   let out = land;
-  if (walls !== 0) out += walls * passLane(gx, gy, LANE.spacing, LANE.width);
+  out += walls;
   if (ha > 0) out += ha * (cragDelta(gx, gy, D.haunted.crag) + D.mean.haunted);
   return out + bowlsDelta(gx, gy, shares, e);
 }

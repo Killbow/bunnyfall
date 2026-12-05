@@ -5,6 +5,7 @@ import { perlinNoise } from './perlin.js';
 import { CLIMATES } from '../formats/mapsTables.js';
 import { inEtherLaw, etherClimateAt } from './ethericSea.js';
 import { erosionAt, erosionOn, EROSION_R } from './erosionField.js';
+import { cliffShape } from './cliffForms.js';
 
 
 export const LANDFORM_KNEE = SCALED_BEACH_ELEVATION + BEACH_JITTER;
@@ -392,6 +393,18 @@ function landShares(gx, gy, climates, span) {
   return (1 << l00) | (1 << l10) | (1 << l01) | (1 << l11);
 }
 
+/**
+ * WILD LANDS: the per-land weights at a point (LAND_NAMES order), into `out` with every other land zero.
+ * @param {number} gx @param {number} gy @param {?Uint8Array} climates @param {number} span @param {Float64Array} out
+ * @returns {Float64Array}
+ */
+export function landSharesInto(gx, gy, climates, span, out) {
+  const mask = landShares(gx, gy, climates, span);
+  for (let j = 0; j < LANDS.length; j++) out[j] = mask & (1 << j) ? _share[j] : 0;
+  return out;
+}
+export const LAND_ORDER = LAND_NAMES;
+
 /** @param {number} gx
  * @param {number} gy
  * @param {number} macro
@@ -671,13 +684,13 @@ export function landformLiftField(woods, px, py, locationRect = null, hDim = HEI
  * @param {?Uint8Array} [o.climates]
  * @param {number} [o.hDim]
  * @returns {{ pixel: (px: number, py: number) => (x: number, y: number, h: number, low: number, g: number) => number, rivers: boolean }} */
-export function createLandforms({ woods, roads = null, sites = null, hills = true, climates = null, hDim = HEIGHTMAP_DIMENSION } = {}) {
+export function createLandforms({ woods, roads = null, sites = null, hills = true, climates = null, hDim = HEIGHTMAP_DIMENSION, cliffs = true } = {}) {
   const span = hDim - 1;
   const half = span / 2;
   const cutRivers = !!roads?.water;
   const nets = LAYERS.map((l) => (l.water && !cutRivers ? null : roads?.[l.key] ?? null));
   const hill = !hills ? NO_HILLS : (gx, gy, macro, low, lattice, out) => hillsAt(gx, gy, macro, low, lattice, climates, out, span);
-  const ground = { hills: !!hills, climates };
+  const ground = { hills: !!hills, climates, cliffs: !!hills && !!cliffs };
   return { pixel: (px, py) => pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim), rivers: cutRivers };
 }
 
@@ -759,6 +772,34 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
   const deepOut = new Float64Array(1);
   // WILD LANDS: the baked river carving (erosionField.js) joins the hills, before roads ease them and towns pull.
   const eroK = erosionOn() ? EROSION_R / span : 0;
+  const cliffsOn = ground.cliffs && hill !== NO_HILLS, shares = new Float64Array(LAND_NAMES.length);
+  // Cliffs keep away from towns, dungeons and every location (fading out over a site's pull) and from roads and
+  // tracks (over their easing width), so those keep their ground.
+  const cliffWays = [];
+  if (cliffsOn) {
+    for (const [li, radius] of [[2, LANDFORM_DIALS.ease.track], [3, LANDFORM_DIALS.ease.road]]) {
+      const segs = nets[li] ? armsAbout(nets[li], px, py, 1, span, half) : [];
+      if (segs.length) cliffWays.push({ segs, radius, r2: radius * radius });
+    }
+  }
+  const cliffCalm = (gx, gy, list) => {
+    let c = 1;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const dx = gx < s.x0 ? s.x0 - gx : gx > s.x1 ? gx - s.x1 : 0, dy = gy < s.y0 ? s.y0 - gy : gy > s.y1 ? gy - s.y1 : 0;
+      if (!(dx < s.reach && dy < s.reach)) continue;
+      // Zero over the footprint and its last corner samples.
+      const k = smooth01((Math.sqrt(dx * dx + dy * dy) - 1.5) / (s.reach - 1.5));
+      if (k < c) c = k;
+    }
+    for (let i = 0; i < cliffWays.length && c > 0; i++) {
+      const v = cliffWays[i], d2 = nearestD2(v.segs, gx, gy, v.r2);
+      if (!(d2 < v.r2)) continue;
+      const k = smooth01(Math.sqrt(d2) / v.radius);
+      if (k < c) c = k;
+    }
+    return c;
+  };
   const landAt = (gx, gy, h, macro, low, fade, list) => {
     let hh = 0;
     if (hill !== NO_HILLS) {
@@ -767,7 +808,12 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
       if (easeways.length) hh *= easeAt(gx, gy);
       if (valleys.length) hh = carve(gx, gy, hh, deepOut[0]);
     }
-    const l = h + reliefLift(low) * fade + hh;
+    let l = h + reliefLift(low) * fade + hh;
+    // WILD LANDS: cliffs (cliffForms.js) on the finished land, before towns pull it.
+    if (cliffsOn) {
+      const calm = cliffCalm(gx, gy, list);
+      if (calm > 0) l += (cliffShape(gx, gy, l, landSharesInto(gx, gy, ground.climates, span, shares), h, fade) - l) * calm;
+    }
     if (!list.length) { kept[0] = 1; return l; }
     return pullTo(list, gx, gy, l, kept);
   };
