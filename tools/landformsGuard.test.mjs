@@ -3,6 +3,9 @@
 // cliffs on must still make walls in the mountains.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import { decodeRivers, setRiverSource, riverNet } from '../src/world/riverField.js';
 import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT } from '../src/world/terrainSampler.js';
 import { LANDFORM_KNEE } from '../src/world/landforms.js';
 import { CLIMATES } from '../src/formats/mapsTables.js';
@@ -59,3 +62,69 @@ test('cliffs make walls in the mountains', { skip }, () => {
   const a = steep(on), b = steep(off);
   assert.ok(a > b * 3 + 100, `steps past 70 degrees: off ${b}, on ${a}`);
 });
+
+// Rivers in the ground (src/world/riverField.js), against a baked network: RIVERS_FILE (a spike's) or public/rivers.
+const RIVERS = process.env.RIVERS_FILE ?? 'public/rivers/rivers.bin';
+const riversSkip = skip || !fs.existsSync(RIVERS);
+const riverNetOf = () => decodeRivers(new Uint8Array(fs.readFileSync(RIVERS)), (b) => new Uint8Array(zlib.inflateRawSync(b)));
+const reachPixels = (net, n) => {
+  const seen = new Set(), out = [];
+  for (const r of net.reaches) for (let k = 0; k < r.pts.length; k += 5 * 7) {
+    const px = Math.floor(r.pts[k] / SPAN), py = MAP_H - 1 - Math.floor(r.pts[k + 1] / SPAN) + 1;
+    if (!seen.has(py * MAP_W + px)) { seen.add(py * MAP_W + px); out.push([px, py]); }
+  }
+  return pick(out, n);
+};
+
+test('rivers: a seam crossed by a river reads the same from both pixels', { skip: riversSkip }, () => {
+  const world = loadWorld();
+  setRiverSource(riverNetOf());
+  try {
+    const lf = landformsOf(world);
+    for (const [px, py] of reachPixels(riverNet(), 50)) {
+      const a = pixelHeights(world, lf, px, py), b = pixelHeights(world, lf, px + 1, py);
+      for (let y = 0; y <= SPAN; y++) assert.equal(a[y * (SPAN + 1) + SPAN], b[y * (SPAN + 1)], `seam ${px}|${px + 1}, ${py} at ${y}`);
+    }
+  } finally { setRiverSource(null); }
+});
+
+test('rivers: towns keep their ground with the rivers cut', { skip: riversSkip }, () => {
+  const world = loadWorld(), net = riverNetOf();
+  const near = world.rows.filter((r) => riversNearPixelIn(net, r.px, r.py));
+  assert.ok(near.length > 0, 'some town has a river near it');
+  for (const row of pick(near, 30)) {
+    const f = footprintSamples(row.loc);
+    setRiverSource(null);
+    const off = pixelHeights(world, landformsOf(world, { rivers: true }), row.px, row.py);
+    setRiverSource(net);
+    const on = pixelHeights(world, landformsOf(world), row.px, row.py);
+    setRiverSource(null);
+    for (let y = Math.ceil(f.y0); y <= Math.floor(f.y1) + 1 && y <= SPAN; y++) for (let x = Math.ceil(f.x0); x <= Math.floor(f.x1) + 1 && x <= SPAN; x++) {
+      const i = y * (SPAN + 1) + x;
+      assert.ok(Math.abs(on[i] - off[i]) < 0.01, `${row.name} at ${x},${y}: ${off[i]} -> ${on[i]}`);
+    }
+  }
+});
+
+test('rivers: the ground under a river or great river lies at least 0.8 under its water', { skip: riversSkip }, () => {
+  const world = loadWorld(), net = riverNetOf();
+  setRiverSource(net);
+  try {
+    const lf = landformsOf(world), big = net.reaches.filter((r) => r.cls >= 1 && r.pts.length >= 15);
+    let n = 0;
+    for (const r of pick(big, 200)) {
+      const k = 5 * Math.floor(r.pts.length / 10), gx = r.pts[k], gy = r.pts[k + 1], surf = r.pts[k + 4];
+      const px = Math.floor(gx / SPAN), row = Math.floor(gy / SPAN), py = MAP_H - row;
+      const g = at(world, lf, px, py, gx - px * SPAN, gy - row * SPAN);
+      if (!(g > LANDFORM_KNEE)) continue;
+      n++;
+      assert.ok(g <= surf - 0.8 + 1e-3, `reach ${r.id} at ${gx}, ${gy}: ground ${g}, water ${surf}`);
+    }
+    assert.ok(n >= 20, `points checked: ${n}`);
+  } finally { setRiverSource(null); }
+});
+
+function riversNearPixelIn(net, px, py) {
+  for (const r of net.reaches) for (let k = 0; k < r.pts.length; k += 5) if (Math.abs(r.pts[k] / SPAN - px - 0.5) < 2 && Math.abs(MAP_H - r.pts[k + 1] / SPAN - py - 0.5) < 2) return true;
+  return false;
+}

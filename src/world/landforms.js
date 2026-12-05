@@ -5,6 +5,7 @@ import { perlinNoise } from './perlin.js';
 import { CLIMATES } from '../formats/mapsTables.js';
 import { inEtherLaw, etherClimateAt } from './ethericSea.js';
 import { erosionAt, erosionOn, EROSION_R } from './erosionField.js';
+import { riverCarve, riversOnField } from './riverField.js';
 import { cliffShape } from './cliffForms.js';
 
 
@@ -684,14 +685,24 @@ export function landformLiftField(woods, px, py, locationRect = null, hDim = HEI
  * @param {?Uint8Array} [o.climates]
  * @param {number} [o.hDim]
  * @returns {{ pixel: (px: number, py: number) => (x: number, y: number, h: number, low: number, g: number) => number, rivers: boolean }} */
-export function createLandforms({ woods, roads = null, sites = null, hills = true, climates = null, hDim = HEIGHTMAP_DIMENSION, cliffs = true } = {}) {
+export function createLandforms({ woods, roads = null, sites = null, hills = true, climates = null, hDim = HEIGHTMAP_DIMENSION, cliffs = true, rivers = riversOnField() } = {}) {
   const span = hDim - 1;
   const half = span / 2;
-  const cutRivers = !!roads?.water;
+  // WILD LANDS: with the baked river network (riverField.js) the rivers cut their own channels, last; Hazelnut's
+  // painted water cuts none.
+  const cutRivers = !!roads?.water && !rivers;
   const nets = LAYERS.map((l) => (l.water && !cutRivers ? null : roads?.[l.key] ?? null));
   const hill = !hills ? NO_HILLS : (gx, gy, macro, low, lattice, out) => hillsAt(gx, gy, macro, low, lattice, climates, out, span);
   const ground = { hills: !!hills, climates, cliffs: !!hills && !!cliffs };
-  return { pixel: (px, py) => pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim), rivers: cutRivers };
+  const shaper = (px, py) => pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim);
+  if (!rivers) return { pixel: shaper, rivers: cutRivers };
+  return {
+    pixel: (px, py) => {
+      const f = shaper(px, py), ox = px * span, oy = (MAP_H - py) * span;
+      return (x, y, h, low, g) => riverCarve(ox + x, oy + y, f(x, y, h, low, g));
+    },
+    rivers: false,
+  };
 }
 
 function armsAbout(net, px, py, around, span, half) {

@@ -47,9 +47,12 @@ export function loadWorld(dir = arena2()) {
   return cached;
 }
 
-/** Landforms as the online game builds them; `opts` adds or overrides createLandforms options. */
+/**
+ * Landforms as the online game builds them (the river network's mode: Hazelnut's water cuts no channel; the network,
+ * when set, cuts its own); `opts` adds or overrides createLandforms options.
+ */
 export function landformsOf(world, opts = {}) {
-  return createLandforms({ woods: world.woods, roads: world.roads, sites: world.sites, climates: world.climates, ...opts });
+  return createLandforms({ woods: world.woods, roads: world.roads, sites: world.sites, climates: world.climates, rivers: true, ...opts });
 }
 
 /** A pixel's ground in units, (SPAN + 1)^2, index y * (SPAN + 1) + x with x east and y north. */

@@ -149,7 +149,7 @@ import { createSnowCoverHost } from '../weather/snowCoverHost.js';
 import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
-import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
+import { landformsOn, riversOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
 import { groundWoods, groundClimateIndex } from '../world/tamrielGround.js';
@@ -1014,7 +1014,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     maps.getPoliticIndex = etherPoliticIndex(maps.getPoliticIndex.bind(maps), ETHER_REGION);
   }
   StreamingWorldState.frames = etherSea ? [etherFrame()] : [];
-  const terrainGen = new TerrainGenClient({ woods, woodsBytes });
+  const riversField = riversOn();
+  const terrainGen = new TerrainGenClient({ woods, woodsBytes, rivers: riversField });
   const logRoads = (st) => {
     console.log(`[roads] ${st.roadNodes} towns, ${st.roadEdges} roads, ${st.trackEdges} tracks, ${st.unrouted} unrouted, ${st.ms}ms`);
     for (const [a, b] of st.unroutedPairs ?? []) {
@@ -1022,7 +1023,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       console.warn(`[roads] no route: ${nm(a)} -> ${nm(b)}`);
     }
   };
-  const roadSwitches = { smooth: modSetting('roads-hazelnut', 'SmoothRoads'), water: modSetting('roads-hazelnut', 'RiversAndStreams') };
+  // WILD LANDS: with the baked rivers on, Hazelnut's painted water is neither drawn nor cut.
+  const roadSwitches = { smooth: modSetting('roads-hazelnut', 'SmoothRoads'), water: !riversField && modSetting('roads-hazelnut', 'RiversAndStreams') };
   const basicRoadsOn = modSetting('roads-hazelnut', 'Enabled');
   const roadSweep = createRoadSweep({
     dropRoadedSpawns: () => _dropRoadedSpawns(), built: () => built, state: () => state, walkMode: () => walkMode, playerSpawned: () => playerSpawned,

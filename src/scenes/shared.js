@@ -503,6 +503,13 @@ export function landformsOn(search) {
   return !!row;
 }
 
+// WILD LANDS: the baked rivers (world/riverField.js) cut the ground, so online every player has them.
+export function riversOn(search) {
+  if (!landformsOn(search)) return false;
+  if (pageParam('rivers', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('rivers', search) ?? getPref('rivers'));
+}
+
 export function tamrielLandOn(search) {
   if (pageParam('tamrielland', search) === 'off') return false;
   return !!getPref('tamrielLand');

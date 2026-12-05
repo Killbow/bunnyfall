@@ -13,8 +13,8 @@ import { isOnlinePage } from '../platform/onlineLane.js';
 import { SCALED_BEACH_ELEVATION } from './terrainSampler.js';
 import { BEACH_JITTER } from './terrainTiles.js';
 
-/** Samples per index tile side (16 map pixels, as the erosion tiles). */
-export const RIVER_TILE = 16 * 128;
+/** Samples per index cell side (one map pixel): a ground sample scans only the segments near its own pixel. */
+export const RIVER_TILE = 128;
 /** How far past the water's edge the banks are shaped (samples). */
 export const RIVER_BANK = 3;
 /** The file's first four bytes. */
