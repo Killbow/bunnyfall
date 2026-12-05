@@ -150,6 +150,7 @@ import { createSnowCoverHost } from '../weather/snowCoverHost.js';
 import { realForestsOn, wildForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
+import { uploadDeadfallArt } from '../render/deadfallArt.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
@@ -1038,7 +1039,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const landformsHere = () => (landform ? createLandforms({ woods, roads: terrainGen.roads(), sites: _landformSites, climates: _landformClimates }) : null);
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
-  if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
+  if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }
+  if (wildForests) uploadDeadfallArt(renderer);   // WILD FORESTS: the fallen trees' bark, grain and roots (render/deadfallArt.js)   // WILD LANDS: the stones the steep ground and the rock formations wear
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {
@@ -5162,6 +5164,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__ohStat = () => (oceanHoles ? [...built.values()].map((e) => ({ px: e.px, py: e.py, d: oceanHoles.stateOf(e)?.diagnostic ?? null, pit: e._ohPit ? oceanHoles.entranceOf(e) : null,
       sea: state.pixelTranslation(e.px, e.py, [0, 0, 0])[1] + deepWaters.oceanLocalY }))
       .filter((r) => r.d && r.d !== 'rejected:not-selected') : null);
+    window.__fallen = () => [...built.values()].flatMap((p) => { const t = state.pixelTranslation(p.px, p.py); return (p.fallen ?? []).map((f) => ({ ...f, x: f.x + t[0], z: f.z + t[2] })); });   // WILD FORESTS probe
     window.__forestFloors = () => [...built.values()].map((p) => [p.px, p.py, p.canopy ? Math.max(...p.canopy) : -1, !!p.floor, p.fallen?.length ?? -1]);   // WILD FORESTS probe
     window.__currentPixel = () => `${state.current.x},${state.current.y}`;
     window.__arena = () => {

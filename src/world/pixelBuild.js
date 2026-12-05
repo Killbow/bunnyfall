@@ -49,7 +49,7 @@ import { HOME_LOOK_BUILD_WAIT_MS, homeLookRemap } from './homeLook.js';
 import { homeLookSig } from '../net/homeLaw.js';
 import { noteTown as noteMagicTown } from '../scenes/magicTavernRoom.js';
 import { magicOutsideRemap } from '../render/magicTavernLook.js';
-import { insideRocks, rockFootprint } from './terrainNature.js';
+import { insideRocks, rockFootprint, NATURE_CLEARANCE } from './terrainNature.js';
 import { isClimateFreeModel, NO_CLIMATE_REMAP } from './customModels.js';
 import { isDrySourceFlat, isWaterSourceFlat, WATER_SOURCE_MODELS } from '../systems/survival/items.js';
 import { isHearthFlat } from '../systems/survival/hearth.js';
@@ -70,6 +70,7 @@ import { livingWorldOn } from '../systems/livingWorld/livingSwitch.js';
 import { LPT_CROWNS, LPT_TRUNKS } from './lptCrowns.js';
 import { LPT_SCALE_MAX, lptVariety } from './lowPolyTrees.js';
 import { floorDrawOf } from '../render/forestFloorGlsl.js';
+import { placeDeadfall } from './forest/deadfallPlace.js';
 import { JUNGLE_ARCHIVE, JUNGLE_MEASURES, JUNGLE_SPECIES, jungleCover } from './jungle/jungleModels.js';
 import { JUNGLE } from './jungleNature.js';
 import { JUNGLE_SCALE_MAX, JUNGLE_SUN_LIFT } from './jungle/jungleTreesAssets.js';
@@ -791,6 +792,14 @@ export function createPixelBuild(host) {
       const tree = isTreeRecord(wBase, wRecord) ? { id: pixelTrees.length, group: '', i: 0, x: f.x, y: f.y, z: f.z, wood: f.wood ?? 0, base: wBase, archive } : null;
       if (tree) pixelTrees.push(tree);
       addFlat(archive, wRecord, f.x, f.y, f.z, { wild: wBase, tree, ...(f.ts ? { ts: f.ts } : {}) });
+    }
+    if (fallen.length) {   // WILD FORESTS: fallen trees, off roads, places, gates and rocks (world/forest/deadfallPlace.js)
+      const roadsNow = terrainGen.roads(), bucket = onFloatingFrame(host.state, () => host.state.pixelTranslation(px, py, [0, 0, 0]));
+      const rects = [locationRect, wodSite].filter(Boolean).map((r) => ({ x0: (r.xMin - NATURE_CLEARANCE) * 6.4, z0: (r.yMin - NATURE_CLEARANCE) * 6.4, x1: (r.xMax + NATURE_CLEARANCE) * 6.4, z1: (r.yMax + NATURE_CLEARANCE) * 6.4 }));
+      const clear = (x, z, reach) => (!vergeNet || vergeClear(vergeNet, px, py, x, z, reach)) && !pointNearPath(roadsNow, px, py, x * UNITS_PER_METRE, z * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR + reach * UNITS_PER_METRE) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M + reach);
+      for (const d of placeDeadfall(fallen, { samples, clear, rects, rocks: pixelRocks })) {
+        addStatic(d.cpu, d.matrix, false); late.add(key, d.cpu.solid.positions, d.cpu.solid.indices, d.matrix, { translation: bucket }); unionBox(d.box);
+      }
     }
     const allPairs = keptPairs(roadside, (x, z) => !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M) && !insideRocks(pixelRocks, x, z));
     const pairs = allPairs.filter((p) => !wasteR || !p.trees.some((t) => wasteTreeAt(t.x, t.z)));

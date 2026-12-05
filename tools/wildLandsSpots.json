@@ -26,5 +26,8 @@
   {"name": "rainwoods-high", "region": "Totambu", "loc": "Tlozun Manor", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3},
   {"name": "swamp-edge", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-edge", "eye": 1.7},
   {"name": "swamp-in", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-in", "eye": 1.7},
-  {"name": "swamp-high", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3}
+  {"name": "swamp-high", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3},
+  {"name": "woods-fallen", "region": "Daggerfall", "loc": "Old Elayne's Hovel", "move": [0, 0, 0], "aim": "deadfall", "eye": 1.7},
+  {"name": "woods-trunk", "region": "Daggerfall", "loc": "Old Elayne's Hovel", "move": [0, 0, 0], "aim": "deadfall", "kind": "trunk", "dist": 6, "eye": 1.7},
+  {"name": "mtwoods-fallen", "region": "Ilessan Hills", "loc": "The Graves of Wickham", "move": [0, 0, 0], "aim": "deadfall", "eye": 1.7}
 ]

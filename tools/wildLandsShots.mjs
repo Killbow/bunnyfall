@@ -110,6 +110,22 @@ for (const s of spots) {
       if (!pose) throw new Error('no formation near the start');
       console.log(`     ${s.name}: ${pose.count} formations; looking at ${pose.box.join(', ')}`);
       await page.waitForTimeout(3000);
+    } else if (s.aim === 'deadfall') {
+      // Stand beside the nearest fallen tree of a kind (`kind`, default giant), side-on, `dist` metres off (WILD FORESTS).
+      const pose = await page.evaluate(({ kind, dist, eye }) => {
+        const [cx, , cz] = window.__camPos(), H = window.__heightAt;
+        const all = window.__fallen().filter((f) => f.kind === kind).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz));
+        const f = all[0];
+        if (!f) return null;
+        const mx = f.x + Math.cos(f.yaw) * f.len * 0.35, mz = f.z + Math.sin(f.yaw) * f.len * 0.35;
+        const sx = mx - Math.sin(f.yaw) * dist, sz = mz + Math.cos(f.yaw) * dist, g = H(sx, sz);
+        const yaw = Math.atan2(mx - sx, mz - sz);
+        window.__pose(sx, g + eye, sz, yaw, -0.12); window.__look(yaw, -0.12);
+        return { n: all.length, at: [Math.round(f.x), Math.round(f.z)], len: f.len.toFixed(1) };
+      }, { kind: s.kind ?? 'giant', dist: s.dist ?? 11, eye: s.eye ?? 1.7 });
+      if (!pose) throw new Error('no fallen tree near the start');
+      console.log(`     ${s.name}: ${JSON.stringify(pose)}`);
+      await page.waitForTimeout(3000);
     } else if (s.aim === 'woods-edge' || s.aim === 'woods-in') {
       // Stand at eye height by a wood (`woods-edge`: on open ground looking into it; `woods-in`: deep inside), facing
       // the direction with the most forest ahead. Reads the Real Forests field (terrainNature.js forestAt) in the page.

@@ -274,3 +274,31 @@ test('the floor carpet claims nothing where the canopy is open', async () => {
   for (let i = 0; i < 50; i++) assert.equal(floorClaims(i * 13.1, i * 7.7, 0), false);
   assert.equal(floorClaims(10, 10, 1), true);
 });
+
+// ---- the deadfall kit ----
+test('a fallen tree is the same mesh for the same seed, with a solid inside it and a tall root plate', async () => {
+  const { buildDeadfall } = await import('../src/world/forest/deadfallMesh.js');
+  const { boxOf } = await import('../src/world/forest/deadfallPlace.js');
+  const a = buildDeadfall({ kind: 'giant', len: 18, r: 0.8, seed: 42 }), b = buildDeadfall({ kind: 'giant', len: 18, r: 0.8, seed: 42 });
+  assert.deepEqual([...a.positions], [...b.positions]);
+  assert.notDeepEqual([...a.positions], [...buildDeadfall({ kind: 'giant', len: 18, r: 0.8, seed: 43 }).positions]);
+  for (const f of [a, buildDeadfall({ kind: 'trunk', len: 9, r: 0.4, seed: 7 })]) {
+    assert.ok(f.solid.positions.length > 0 && f.solid.indices.length > 0);
+    const drawn = boxOf(f.positions), solid = boxOf(f.solid.positions);
+    for (let k = 0; k < 3; k++) assert.ok(solid[k] >= drawn[k] - 1e-6 && solid[k + 3] <= drawn[k + 3] + 1e-6, `axis ${k}: ${solid} in ${drawn}`);
+    assert.equal(f.indices.length, f.positions.length / 3);
+  }
+  assert.ok(a.plate >= 2 && boxOf(a.positions)[4] >= 2, `plate ${a.plate}`);
+});
+
+test('placeDeadfall seats a log on the ground and drops one across a road or in a place', async () => {
+  const { placeDeadfall } = await import('../src/world/forest/deadfallPlace.js');
+  const samples = new Float32Array(129 * 129).fill(100 / (1539 * 1.25));
+  const log = { kind: 'trunk', x: 300, z: 300, yaw: 0, len: 10, r: 0.4, seed: 1 };
+  const [one] = placeDeadfall([log], { samples });
+  assert.ok(one && Math.abs(one.box[1] - (100 - 0.1)) < 0.6, `box ${one?.box}`);
+  const road = (x, z, reach) => Math.abs(x - 305) > reach;   // a road along x = 305
+  assert.equal(placeDeadfall([log], { samples, clear: road }).length, 0);
+  assert.equal(placeDeadfall([log], { samples, rects: [{ x0: 290, z0: 290, x1: 302, z1: 310 }] }).length, 0);
+  assert.equal(placeDeadfall([{ ...log, x: 815 }], { samples }).length, 0, 'leaves the pixel');
+});
