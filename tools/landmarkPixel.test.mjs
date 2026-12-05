@@ -41,6 +41,7 @@ function run(sites, px = 10, py = 20) {
   assert.ok(Math.abs(fx - 450) < 1e-3 && Math.abs(fz - 300) < 1e-3, `fire at the rest spot (${fx}, ${fz})`);
   assert.ok(Math.abs(fy - groundAt(450, 300)) < 1e-3, 'fire on the ground');
   assert.equal(out.boxes.length, 1);
+  assert.equal(out.stood.length, 1); assert.equal(out.stood[0].site, site); assert.ok(Math.abs(out.stood[0].y - low) < 1e-3);
 }
 {
   const { out, log } = await run([site], 11, 20);

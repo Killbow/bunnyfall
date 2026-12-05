@@ -153,6 +153,7 @@ import { uploadLandmarkArt } from '../render/landmarkArt.js';
 import { createWorldLandmarks } from '../world/landmarks/landmarkWorld.js';
 import { createLandmarkMapMarks } from '../world/landmarks/landmarkMarks.js';
 import { createLandmarkFar } from '../world/landmarks/landmarkFar.js';
+import { createLandmarkMoods } from '../world/landmarks/landmarkMoods.js';
 import { horizonHeight as landmarkHorizon } from '../world/erosionField.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
@@ -2422,6 +2423,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);
   const landmarkFar = landmarkSites ? createLandmarkFar({ renderer, state, built, sites: () => landmarkSites.now(), height: landmarkHorizon }) : null;   // WILD LANDS PART 4: seen from afar
+  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
   const {
     ARRIVAL_LIFT, ARRIVAL_REACH, OBSTRUCTED_ABOVE, _sceneCache, _streamedLanding, anchorLanding, boardOrDisembark,
     loadingLineNow, loadingPlaceNow, placeHere, positionPlayerAtLocationEntrance, shipPermanentScenes,
@@ -8926,7 +8928,7 @@ const _pixelOrder = [];
     mines, camps, canvas, CITY_LIGHT_COLOR_F32, climbFeel, crewAshoreTick, cromwark, csa, csaDrawParticlesOpaque,
     csaDrawWaves, csaOn, csaPoolFrame, cullOn, deepWaters, drawDeepWatersDecorations, drawDeepWatersFish,
     drawDeepWatersFloors, drawDeepWatersLoot, drawOceanHolesOpaque, drawPeerBodies, drawReachFires, drawTvDungeonModels,
-    droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing, landmarkFar,
+    droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing, landmarkFar, landmarkMoods,
     festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
@@ -8976,7 +8978,7 @@ const _pixelOrder = [];
     _deckBodies, _deepSuppressesSpawns, _foeSenses, _fr, _livePersons, _mode, _questBoxHoldsFoes, _tactDoorSpots,
     _townWatchFrame, bandFrame, billboardOutside, built, cam, camps, cannonSmoke, canvas, caravanStep, cityGuards,
     collider, cromwark, csa, csaDrawParticlesBlended, csaOn, cullOn, deepWaters, drawDeepWatersSurfaces,
-    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, landmarkFindFrame, dwFlagColumnFlats, exteriorFoes,
+    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, landmarkFindFrame, landmarkMoods, dwFlagColumnFlats, exteriorFoes,
     folkStreet, foragingWait, gamePaused, handOverWalkedAway, hcc, hitEffects, LIVING_CARRIED_SLICE_MS,
     livingCarriedStep, livingHideoutsHostOf, livingMemoFresh, livingPatronsRegion, livingPatronsStep,
     livingPeerWatchStep, livingRoadsOf, livingTurnsFresh, livingWatchStep, livingWays, makeFamilyBodies, modes,

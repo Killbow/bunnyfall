@@ -57,10 +57,11 @@ export function restPieces(rest, x, z, yaw, groundAt) {
  *   models: (site: any) => Promise<import('./landmarkClient.js').LandmarkModels>, addStatic: Function,
  *   late: { add: Function }, key: string, translation: any, footprint: (solid: any, m: Float32Array) => any,
  *   pixelRocks: any[], addBench?: (m: Float32Array) => void | Promise<void>, addFire?: (x: number, y: number, z: number) => void }} o
- * @returns {Promise<{ boxes: number[][] }>} the stood landmarks' boxes, for the pixel's bounds
+ * @returns {Promise<{ boxes: number[][], stood: { site: any, y: number, meta: Record<string, any> }[] }>} the stood landmarks'
+ *   boxes (the pixel's bounds), and each one's site, seat and meta (landmarkMoods.js)
  */
 export async function standLandmarks(o) {
-  const boxes = [];
+  const boxes = [], stood = [];
   for (const site of sitesInPixel(o.sites, o.px, o.py)) {
     if (site.kind === 'place') continue;
     const built = await o.models(site);
@@ -74,8 +75,9 @@ export async function standLandmarks(o) {
     for (const b of rest.benches) await o.addBench?.(b);
     o.addFire?.(rest.fire[0], rest.fire[1], rest.fire[2]);
     boxes.push(boxOf(built.near.positions, m));
+    stood.push({ site, y, meta: built.meta });
   }
-  return { boxes };
+  return { boxes, stood };
 }
 
 /** @param {Float32Array} P @param {Float32Array} m */

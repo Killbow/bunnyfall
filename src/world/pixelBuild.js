@@ -765,7 +765,7 @@ export function createPixelBuild(host) {
     }
     // WILD LANDS PART 4: a landmark in this pixel, with its rest spot (world/landmarks/landmarkPixel.js)
     const lmFrame = onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]));
-    const { boxes: landmarkBoxes } = await standLandmarks({
+    const { boxes: landmarkBoxes, stood: landmarkStood } = await standLandmarks({
       sites: landmarksAll, px, py, models: landmarkModels, addStatic, late, key, pixelRocks,
       translation: lmFrame,
       groundAt: (x, z) => surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, x)), Math.max(0, Math.min(TERRAIN_SIZE, z))),
@@ -1005,7 +1005,7 @@ export function createPixelBuild(host) {
       stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, pixelNpcs,
       standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, rock, groundNear,
       natureArchive, forestGroups, lptGroups, lptHandles, jungleSet, jungleHandles, arenaOrigin, gateClear,
-      gateLedger, pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage
+      gateLedger, pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage, landmarkStood
     });
     if (!withRoads && terrainGen.hasRoads) {
       if (!roadsRetry) {
@@ -1034,7 +1034,7 @@ export function createPixelBuild(host) {
     stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, pixelNpcs,
     standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, rock, groundNear,
     natureArchive, forestGroups, lptGroups, lptHandles, jungleSet, jungleHandles, arenaOrigin, gateClear, gateLedger,
-    pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage
+    pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage, landmarkStood
   }) {
     const pixelBoardSplit = dfLocation && locBlocks && seatAtMapId(townSeats, dfLocation.mapTableData?.mapId) ? boardSplitOf({ boards: pixelBoards }) : null;
     const seatPalaceKeys = pixelBoardSplit ? palaceKeysOf(locBlocks, makeBuildingKey) : [];
@@ -1102,6 +1102,7 @@ export function createPixelBuild(host) {
       wodLights: pixelWodLights,
       wodSite,
       rocks: pixelRocks,
+      landmarks: landmarkStood,   // WILD LANDS PART 4: for the moods (world/landmarks/landmarkMoods.js)
       verge: vergeNet ? (x, z, reach) => vergeClear(vergeNet, px, py, x, z, reach) : null,
       vergeOff,
       eco, ecoGround: eco ? groundNear : null,

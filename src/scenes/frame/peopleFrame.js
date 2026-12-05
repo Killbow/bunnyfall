@@ -19,7 +19,7 @@ export function createPeopleFrame(shared) {
     _deckBodies, _deepSuppressesSpawns, _foeSenses, _fr, _livePersons, _mode, _questBoxHoldsFoes, _tactDoorSpots,
     _townWatchFrame, bandFrame, billboardOutside, built, cam, camps, cannonSmoke, canvas, caravanStep, cityGuards,
     collider, cromwark, csa, csaDrawParticlesBlended, csaOn, cullOn, deepWaters, drawDeepWatersSurfaces,
-    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, landmarkFindFrame, dwFlagColumnFlats, exteriorFoes,
+    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, landmarkFindFrame, landmarkMoods, dwFlagColumnFlats, exteriorFoes,
     folkStreet, foragingWait, gamePaused, handOverWalkedAway, hcc, hitEffects, LIVING_CARRIED_SLICE_MS,
     livingCarriedStep, livingHideoutsHostOf, livingMemoFresh, livingPatronsRegion, livingPatronsStep,
     livingPeerWatchStep, livingRoadsOf, livingTurnsFresh, livingWatchStep, livingWays, makeFamilyBodies, modes,
@@ -146,7 +146,7 @@ export function createPeopleFrame(shared) {
     hitEffects.tick(dt);
     hitEffects.bleedPlayer(townTalk.overlayActive ? 0 : dt, walkMode && shared.playerSpawned ? player.pos : cam.pos, playerEntity);
     livePersonBatches.push(...hitEffects.batches());
-    if (_mode() === 'exterior') { droppedTorches.tick(dt); livePersonBatches.push(...droppedTorches.batches()); camps.tick(dt); livePersonBatches.push(...camps.batches()); livePersonBatches.push(...navalFlames.batches()); }
+    if (_mode() === 'exterior') { droppedTorches.tick(dt); livePersonBatches.push(...droppedTorches.batches()); camps.tick(dt); livePersonBatches.push(...camps.batches()); if (landmarkMoods) { landmarkMoods.tick(dt); livePersonBatches.push(...landmarkMoods.batches()); } livePersonBatches.push(...navalFlames.batches()); }
     portalGates.tick(_mode() === 'exterior' && walkMode && shared.playerSpawned ? player.feetAt() : null, { hold: portalHoldNow });
     if (_mode() === 'exterior') livePersonBatches.push(...portalGates.batches());
     if (sigilBroker && _mode() === 'exterior') livePersonBatches.push(...sigilBroker.batches());
