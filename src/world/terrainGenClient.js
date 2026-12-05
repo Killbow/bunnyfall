@@ -8,6 +8,7 @@ import { setTamrielFit } from './tamrielFrame.js';
 import { dropGroundCache } from './tamrielGround.js';
 import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
+import { setErosionSource, erosionFetcher, erosionFolder, loadHorizon } from './erosionField.js';
 
 export function terrainThreadDisabled(search = globalThis.location?.search) {
   try { return /[?&]terrainthread=off\b/.test(search ?? ''); }
@@ -30,6 +31,11 @@ export class TerrainGenClient {
     this._woods = woods;
     this._tamriel = !!woods?.isTamrielGround;
     this._ether = !!woods?.isEtherGround;
+    // WILD LANDS: the bay's baked river carving, on this thread and in the worker. Tamriel's land and the Eltheric
+    // Ocean wrap the bay's pixels unchanged and lie outside them, where the field reads no change.
+    this._erosion = erosionFolder();
+    setErosionSource(this._erosion ? erosionFetcher(this._erosion) : null);
+    loadHorizon(this._erosion);   // the far ring's finished land, in the background
     this._sites = null;
     this._climates = null;
     this._worker = null;
@@ -56,7 +62,7 @@ export class TerrainGenClient {
         this._answer(m);
       };
       const bytes = woodsBytes.slice();
-      w.postMessage({ t: 'init', woodsBytes: bytes, tamriel: this._tamriel, ether: this._ether }, [bytes.buffer]);
+      w.postMessage({ t: 'init', woodsBytes: bytes, tamriel: this._tamriel, ether: this._ether, erosion: this._erosion }, [bytes.buffer]);
       this._worker = w;
     } catch (e) {
       console.warn('[terrain] worker unavailable; generating on the main thread', e);

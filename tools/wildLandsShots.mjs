@@ -121,6 +121,7 @@ for (const s of spots) {
       return { pixels: window.__rockOf?.(), tex: !!r._rockTex, cached: r._tRockOn, on: u('uRockOn'), pick: u('uRockPick'), arr: u('uRockArr'), lane: !!r._worldSet?.el };
     }))}`);
     if (process.env.PROBE_EVAL) console.log(`     ${s.name}: ${JSON.stringify(await page.evaluate(process.env.PROBE_EVAL))}`);
+    if (process.env.PROBE_LOG) for (const l of logs) if (new RegExp(process.env.PROBE_LOG).test(l)) console.log(`     log: ${l.slice(0, 300)}`);
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {

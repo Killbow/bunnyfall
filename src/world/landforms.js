@@ -4,6 +4,7 @@ import { DIR_DELTA, MAP_W, MAP_H } from './roadNetwork.js';
 import { perlinNoise } from './perlin.js';
 import { CLIMATES } from '../formats/mapsTables.js';
 import { inEtherLaw, etherClimateAt } from './ethericSea.js';
+import { erosionAt, erosionOn, EROSION_R } from './erosionField.js';
 
 
 export const LANDFORM_KNEE = SCALED_BEACH_ELEVATION + BEACH_JITTER;
@@ -756,10 +757,13 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
     return out;
   };
   const deepOut = new Float64Array(1);
+  // WILD LANDS: the baked river carving (erosionField.js) joins the hills, before roads ease them and towns pull.
+  const eroK = erosionOn() ? EROSION_R / span : 0;
   const landAt = (gx, gy, h, macro, low, fade, list) => {
     let hh = 0;
     if (hill !== NO_HILLS) {
       hh = hill(gx, gy, macro, low, lattice, deepOut);
+      if (eroK) hh += erosionAt(gx * eroK, gy * eroK);
       if (easeways.length) hh *= easeAt(gx, gy);
       if (valleys.length) hh = carve(gx, gy, hh, deepOut[0]);
     }

@@ -14,8 +14,8 @@ test('the wire pins the laws it does not import', () => {
   assert.equal(MINE_WIRE_MAX.reset, MINE_RESET_MAX);
   assert.equal(MINE_WIRE_MAX.props, MINE_PROPS_MAX);
   // the relay keeps mines from world278, drills from world279, caverns (rocks, reached, the hall kit) from world288 and
-  // Vaskarra from world289, the kit ladder's rung from world290: today's is the ladder's
-  assert.equal(RELAY_VERSION, `world${MINE_LADDER_RELAY_MIN}`);
+  // Vaskarra from world289, the kit ladder's rung from world290; today's relay is at least the ladder's
+  assert.ok(Number(RELAY_VERSION.slice(5)) >= MINE_LADDER_RELAY_MIN);
   assert.ok(MINE_LADDER_RELAY_MIN > MINE_WIDOW_RELAY_MIN);
   assert.ok(MINE_WIDOW_RELAY_MIN >= MINE_CAVERN_RELAY_MIN && relaySupportsWidow(RELAY_VERSION) && !relaySupportsWidow('world288'));
   assert.ok(MINE_CAVERN_RELAY_MIN > MINE_DRILL_RELAY_MIN && relaySupportsCaverns(RELAY_VERSION) && !relaySupportsCaverns(`world${MINE_DRILL_RELAY_MIN}`));

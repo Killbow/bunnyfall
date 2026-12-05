@@ -11,6 +11,7 @@ import { setTamrielFit } from './tamrielFrame.js';
 import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
 import { cachedNetwork, roadsCacheKey } from './roadsCache.js';
+import { setErosionSource, erosionFetcher } from './erosionField.js';
 
 let woods = null;
 
@@ -23,6 +24,7 @@ globalThis.onmessage = (ev) => handle(ev.data ?? {});
 function handle(m) {
   try {
     if (m.t === 'init') {
+      setErosionSource(m.erosion ? erosionFetcher(m.erosion) : null);
       const w = new WoodsFile();
       if (!w.load(m.woodsBytes)) throw new Error('WOODS.WLD failed to load in the terrain worker');
       woods = m.tamriel ? groundWoods(w) : w;

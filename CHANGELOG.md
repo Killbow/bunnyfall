@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-04
 
+- New: Rivers have carved the whole Iliac Bay: mountains rise in sharp ridges over branching valleys, foothills and woods roll more, deserts barely change, and the far horizon shows the same land you will ride into. Towns, roads and dungeon doors keep their ground; check camps you left in the wilds.
 - Removed: The sun's god rays and the glowing shafts of light standing in the air outdoors.
 - Changed: The giant dark stone pyramids in the wilderness (the World of Daggerfall rock fields) are now real rock formations: crags, spires, tors, sandstone buttes and basalt columns in the stone of the land around them, with sculpted, deep-looking rock surfaces up close.
 - Added: Mountains show bare rock on their cliffs, with layered faces and loose scree below, each land with its own stone (grey granite, red sandstone in the Alik'r, black basalt in the haunted woods, pale limestone in the rainforest), snow that slides off the steep faces, and the same rock on distant peaks. Grass no longer grows on bare rock. Switch: Rocky mountains, under the world's features.
