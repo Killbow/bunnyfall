@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatRate, canMove, createVitalRates, residualOf } from '../src/ui/vitalRates.js';
+import { formatRate, canMove, createVitalRates, residualOf, MIN_SHOWN_RATE } from '../src/ui/vitalRates.js';
 import { shieldSecondsLeft, shieldTime } from '../src/ui/hudShield.js';
 
 const FM = 64;
@@ -146,6 +146,16 @@ test('canMove: a gain needs room, a loss needs something to lose, and a zero max
   assert.equal(canMove(1, null, 10), false);
   assert.equal(canMove(1, 5, null), false);
   assert.equal(canMove(NaN, 5, 10), false);
+});
+
+test('a rate below 0.04/s is not shown; a career\'s +0.05/s and a slow drain are', () => {
+  assert.equal(MIN_SHOWN_RATE, 0.04);
+  for (const r of [0.01, -0.01, 0.02, -0.03, 0.0399]) assert.equal(canMove(r, 5, 10), false, String(r));
+  for (const r of [0.04, -0.04, 0.05, -0.2]) assert.equal(canMove(r, 5, 10), true, String(r));
+  const p = makePlayer({ health: 10, maxHealth: 1000, career: { regeneration: 8 } });
+  const { state } = run(makeGame(p), createVitalRates(), { seconds: 60 });
+  assert.equal(canMove(state.rates.health, p.health, p.maxHealth), true);
+  assert.equal(canMove(state.rates.fatigue, p.fatigue / FM, 90), false);
 });
 
 test('an entity without the expected shape answers null', () => {

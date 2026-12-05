@@ -12,6 +12,8 @@ const VITALS = Object.freeze(['health', 'fatigue', 'magicka']);
 // worldTick.js MAX_CATCHUP_ROUNDS, copied: importing worldTick from here loops back through the HUD modules.
 const MAX_CATCHUP_ROUNDS = 2880;
 const RATE_EPSILON = 1e-6;
+// The slowest rate shown: a career's Regenerate Health (+1 every 4th round) is 0.05/s, standing fatigue noise 0.01/s.
+export const MIN_SHOWN_RATE = 0.04;
 // One frame's most real time counted as play: the game's own frame step is capped at 0.1 s.
 const FRAME_CAP_MS = 100;
 
@@ -67,7 +69,7 @@ export function formatRate(perSecond) {
  * @param {number | null | undefined} max
  */
 export function canMove(rate, cur, max) {
-  if (!isNum(rate) || !isNum(cur) || !isNum(max) || !(max > 0) || rate === 0) return false;
+  if (!isNum(rate) || !isNum(cur) || !isNum(max) || !(max > 0) || Math.abs(rate) < MIN_SHOWN_RATE) return false;
   return rate > 0 ? cur < max : cur > 0;
 }
 
