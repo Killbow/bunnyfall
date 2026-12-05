@@ -34,8 +34,8 @@ tags:
 
 # The Spell Shield Gate
 
-Spell Shields soak a blow before armor and guard, so they are weaker against armored characters than ability shields. In
-return, the last Spell Shield to break ends that blow: the overflow is lost.
+Spell Shields take at least half of every blow, however much armor and guard would stop, so they are weaker against
+armored characters than ability shields. In return, the last Spell Shield to break ends that blow: the overflow is lost.
 
 - **Rule (`src/combat/shieldGate.js`):** ready, a gated break starts a two-round rest. During the rest a broken Spell
   Shield passes its overflow to the next Spell Shield, the ability shields after armor, then health, as before.

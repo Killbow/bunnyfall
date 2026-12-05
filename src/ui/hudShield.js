@@ -1,7 +1,7 @@
 // @ts-check
-// The purple Shield bar over the health bar. Spell shields drain before armor and pass overflow on, so they show as one
-// stack. An ability shield shows only when no spell shield is active, and the other tier follows as "+N". Points are
-// the damage a shield still takes, soak mods included (shieldAbsorbsLeft).
+// The purple Shield bar over the health bar. Spell shields drain first and pass overflow on, so they show as one stack.
+// An ability shield shows only when no spell shield is active, and the other tier follows as "+N". Points are the
+// damage a shield still takes, soak mods included (shieldAbsorbsLeft).
 import { stepGhost, chunkFrame } from './barLoss.js';
 import { shieldAbsorbsLeft } from '../characters/playerEntity.js';
 

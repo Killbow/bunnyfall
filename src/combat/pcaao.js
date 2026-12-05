@@ -980,7 +980,7 @@ export function pcaaoAttackDamage(attacker, target, {
     const p = shieldBlockSuccess ? basePierce : basePierce + (1 - basePierce) * armorPierce;
     if (p > 0) damage = Math.round(damage + (unreduced - damage) * p);
   }
-  // Record armor keep (including passive physical block) so spell Shield absorbs raw HP before armor.
+  // Record armor keep (including passive physical block) so the player door knows the unguarded blow.
   if (isPlayer(target) && !target.peer && unreduced > 0 && damage > 0 && damage < unreduced && notes) {
     notes.armourKeep = damage / unreduced;
   }

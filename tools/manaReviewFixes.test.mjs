@@ -35,15 +35,15 @@ test('the Spell Maker\'s per-effect label matches the cast cost and the spell\'s
   assert.deepEqual(editedEffectCost({ type: 2, subType: 0, settings: {} }, caster(10)), { gold: 0, sp: 0 }, 'an effect with no price costs nothing, as in the cast');
 });
 
-test('an enemy blow\'s armor share reaches that blow at the Shield, not a spell landing first', () => {
+test('an enemy blow\'s armor share sets that blow\'s least Shield cost, not a spell landing first', () => {
   const p = { isPlayer: true };
   const seen = [];
   const deps = (foe) => ({ foeBlow: () => foe, evaded: () => false, mods: (_e, d) => d,
     spellShield: (_e, d) => { seen.push(d); return d; } });
-  notePreShieldKeep(p, 0.5);
+  notePreShieldKeep(p, 0.25);
   applyPlayerDamage(p, 20, { kind: 'spell' }, deps(false));
   applyPlayerDamage(p, 10, { kind: 'blow' }, deps(true));
-  assert.deepEqual(seen, [20, 20], 'the spell meets the Shield at 20; the blow\'s 10 after armor is 20 before it');
+  assert.deepEqual(seen, [20, 20], 'the spell costs its 20; the blow\'s 10 after armor was 40 before it, so it costs half, 20');
   applyPlayerDamage(p, 10, { kind: 'blow' }, deps(true));
   assert.equal(seen[2], 10, 'the share is used once');
 });

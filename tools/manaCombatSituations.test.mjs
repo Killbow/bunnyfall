@@ -400,16 +400,18 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
   report.push(`Lv30 Kit Dungeon Loop (1 kill/6s vs no-kill, Soul Lance 31 SP + Bolt): ${sDungeon.dmg} dmg (OOM ${sDungeon.oomS}s vs ${sLanceBoss.oomS}s)`);
   report.push(`Lv45 Kit (600 MP, -50%): Direct Bolt = ${s45Bolt.dmg} dmg (${s45Bolt.dps} DPS, OOM ${s45Bolt.oomS}s), DoT+Bolt = ${s45DotBolt.dmg} dmg (${s45DotBolt.dps} DPS)`);
 
-  // 3. Option B Force-Field Shell Shield parity across Unarmored, Plate, and Plate + Tower Shield.
+  // 3. Shield spell vs armor: armor makes the Shield last longer, but never past twice an unguarded soak.
   const shNaked = shieldHitsTest('Mage Unarmored', { plate: false, towerShield: false });
   const shPlate = shieldHitsTest('Plate No Shield', { plate: true, towerShield: false });
   const shPlateTower = shieldHitsTest('Plate + Tower Shield', { plate: true, towerShield: true });
   assert.ok(shPlate.postArmorDmg < shNaked.postArmorDmg);
   assert.ok(shNaked.hitsBeforeBreak < 20);
-  assert.ok(Math.abs(shPlateTower.hitsBeforeBreak - shNaked.hitsBeforeBreak) <= 1);
-  assert.ok(Math.abs(shPlate.hitsBeforeBreak - shNaked.hitsBeforeBreak) <= 1);
+  assert.ok(shPlate.hitsBeforeBreak >= shNaked.hitsBeforeBreak);
+  assert.ok(shPlateTower.hitsBeforeBreak >= shNaked.hitsBeforeBreak);
+  assert.ok(shPlate.hitsBeforeBreak <= 2 * shNaked.hitsBeforeBreak + 1);
+  assert.ok(shPlateTower.hitsBeforeBreak <= 2 * shNaked.hitsBeforeBreak + 1);
   report.push(
-    `Option B 1000-HP Shield vs Lv30 3x Daedra Lord: Naked=${shNaked.hitsBeforeBreak} hits (${shNaked.postArmorDmg} post-armor), Plate=${shPlate.hitsBeforeBreak} hits (${shPlate.postArmorDmg} post-armor), Plate+Tower=${shPlateTower.hitsBeforeBreak} hits (${shPlateTower.postArmorDmg} post-armor)`,
+    `1000-HP Shield spell vs Lv30 3x Daedra Lord: Naked=${shNaked.hitsBeforeBreak} hits (${shNaked.postArmorDmg} post-armor), Plate=${shPlate.hitsBeforeBreak} hits (${shPlate.postArmorDmg} post-armor), Plate+Tower=${shPlateTower.hitsBeforeBreak} hits (${shPlateTower.postArmorDmg} post-armor)`,
   );
 
   // 4. All P0 Exploit Guards.

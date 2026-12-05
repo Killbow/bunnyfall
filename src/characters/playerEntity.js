@@ -109,7 +109,7 @@ function drainShieldList(entity, dmg, wantAbility) {
   }
   return dmg;
 }
-/** Drains spell Shield pools only, used as raw HP before Armor and guard DR. */
+/** Drains spell Shield pools only (the player door charges them spellShieldCost). */
 export function damageSpellShieldPool(entity, dmg) { return drainShieldList(entity, dmg, false); }
 /** Drains martial ability Shield pools after Armor and guard DR. */
 export function damageAbilityShieldPool(entity, dmg) { return drainShieldList(entity, dmg, true); }

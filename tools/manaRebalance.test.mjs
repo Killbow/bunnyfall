@@ -436,7 +436,7 @@ test('MANA-BUG-01, 02, 03 and 1-point-tweak DoT/Regen + 3x Shield pooled fixes',
   assert.equal(tryAbsorption(bolt.effects[0], 2, absorber(199)), 0, 'a target 1 sp below max takes the spell');
 });
 
-test('Option B Force-Field Shell Shield absorbs raw 1.0x before Armor and stays separate from ability shield', () => {
+test('a Shield spell takes the guarded blow but at least half the unguarded one, apart from the ability shield', () => {
   const caster = makeCaster(30, 100, { health: 200, maxHealth: 200 });
   applySpell(buildCustomSpell({ slots: [shieldSlot(10, 0, 1, 100, 100, 0, 0)], rangeType: 0, index: -80 }), 30, caster, {}, () => 0, { entity: caster });
   // Simulate an active martial ability shield alongside the spell shield.
@@ -463,8 +463,9 @@ test('Option B Force-Field Shell Shield absorbs raw 1.0x before Armor and stays 
   assert.equal(caster.activeEffects.find((a) => a.abilityPool == null).shieldRemaining, 100);
   caster._veto = false;
 
-  // Armor kept 0.5 of raw 240 -> door receives 120; rawDmg = 240 -> spell shield absorbs 100. With the Shield gate
-  // resting, overflow 140 rescales x0.5 = 70 -> mods x0.5 = 35 -> ability shield absorbs 35.
+  // Armor kept 0.5 of raw 240, so the door receives 120 and mods x0.5 leave 60. The Shield costs max(60, half of 240) =
+  // 120 and holds 100. With the Shield gate resting, the uncovered 20 of 120 lets 60 x 20/120 = 10 on, which the
+  // ability shield absorbs.
   shieldGateTakes(caster, 1);
   notePreShieldKeep(caster, 0.5);
   noteTailGuard(caster, 1);
@@ -472,11 +473,11 @@ test('Option B Force-Field Shell Shield absorbs raw 1.0x before Armor and stays 
   assert.equal(res, null);
   assert.equal(modCalls, 1);
   assert.equal(caster.activeEffects.find((a) => a.abilityPool == null).ended, true);
-  assert.equal(caster.activeEffects.find((a) => a.abilityPool != null).shieldRemaining, 15);
+  assert.equal(caster.activeEffects.find((a) => a.abilityPool != null).shieldRemaining, 40);
 
-  // Follow-up hit overflows the remaining 15 ability shield into HP.
-  finalDamage = applyPlayerDamage(caster, 40, { kind: 'blow' }, deps)?.dmg ?? 0;
-  assert.equal(finalDamage, 5);
+  // A follow-up 100 is guarded to 50; the ability shield takes 40 and 10 reaches health.
+  finalDamage = applyPlayerDamage(caster, 100, { kind: 'blow' }, deps)?.dmg ?? 0;
+  assert.equal(finalDamage, 10);
 });
 
 test('E1 ExtraSpellPts cap; a max-magicka drop keeps paid buffs and clamps magicka', () => {

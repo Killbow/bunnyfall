@@ -71,7 +71,7 @@ test('the rest runs on the game clock: it waits while the clock waits, and a clo
   assert.equal(shieldGateReady(e), true, 'a loaded save with an earlier clock does not leave the gate stuck');
 });
 
-test('the player door: a gated blow is no hit at all, before armor, guards and the ability shield', () => {
+test('the player door: a gated blow reaches neither the ability shield nor health', () => {
   const me = { activeEffects: [spell(20), ability(30)] };
   let mods = 0;
   const deps = {
@@ -80,7 +80,7 @@ test('the player door: a gated blow is no hit at all, before armor, guards and t
     spellShield: damageSpellShieldPool, abilityShield: damageAbilityShieldPool,
   };
   assert.equal(applyPlayerDamage(me, 200, { kind: 'blow' }, deps), null);
-  assert.equal(mods, 0);
+  assert.equal(mods, 1, 'the guards meet the blow once, before the Shield');
   assert.equal(me.activeEffects[1].shieldRemaining, 30);
   me.activeEffects.push(spell(20));
   assert.deepEqual(applyPlayerDamage(me, 200, { kind: 'spell' }, deps), { dmg: 150, portSays: true },

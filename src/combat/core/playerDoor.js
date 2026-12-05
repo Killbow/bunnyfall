@@ -56,7 +56,7 @@ export const kindMeetsOneShot = (/** @type {unknown} */ kind) => kindRule(kind).
  * @property {(entity: any) => number} [evadeChance]  the chance any of them evades (0..1), for the floor.
  * @property {(entity: any, dmg: number) => number} mods  playerDamageMods.
  * @property {(entity: any, dmg: number) => number} [cap]  the hit caps after the floor (registerPlayerBlowCap).
- * @property {(entity: any, dmg: number) => number} [spellShield]  raw-HP spell Shield before Armor and DR.
+ * @property {(entity: any, dmg: number) => number} [spellShield]  spell Shield, charged spellShieldCost after the guards.
  * @property {(entity: any, dmg: number) => number} [abilityShield]  post-mitigation martial ability Shield.
  * @property {(entity: any, dmg: number) => number} [shield]  legacy combined Shield fallback. */
 
@@ -68,7 +68,7 @@ let _preShield = /** @type {{ entity: any, keep: number } | null} */ (null);
  * @param {any} entity @param {number} keep
  */
 export function noteTailGuard(entity, keep) { _tail = entity && keep > 0 && keep < 1 ? { entity, keep } : null; }
-/** Records Armor x racial keep from the attack tail so spell Shield absorbs raw incoming HP. */
+/** Records Armor x racial keep from the attack tail, so the door knows the unguarded blow for a spell Shield. */
 export function notePreShieldKeep(entity, keep) { _preShield = entity && keep > 0 && keep < 1 ? { entity, keep } : null; }
 /** Drops both notes when a hurt never reaches the door (withheld, or no damage), so no later blow inherits them. */
 export function forgetDoorNotes() { _tail = null; _preShield = null; }
@@ -101,6 +101,16 @@ export function guardFloor(dmg, guarded, tail = 1, evade = 0) {
 }
 
 /**
+ * What a blow costs a Shield spell: the blow after armor and guards (`guarded`). It is never under the defence table's
+ * least share of the unguarded blow (`raw`), nor above it.
+ * @param {number} raw @param {number} guarded
+ */
+export function spellShieldCost(raw, guarded) {
+  const least = Math.ceil(raw * DEFENCE.SPELL_SHIELD_LEAST_SHARE);
+  return Math.min(raw, Math.max(guarded, least));
+}
+
+/**
  * One blow at the player through the door. Returns null when nothing reaches health (evaded, guarded or soaked to
  * nothing), else the damage left and whether this is a blow the port speaks of (`portSays`: neither a bypass nor a
  * spared fall, so the death saves and the hurt listeners hear it).
@@ -121,20 +131,19 @@ export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = n
     // Only a marked foe blow is evaded or carries the formula tail's guard (a champion's thorns are `blow` unmarked).
     if (deps.gateVetoed?.(entity)) return null;
     if (foe && deps.evaded(entity)) return null;
-    if (!bypassShield && deps.spellShield) {
-      const rawDmg = preShield > 0 && preShield < 1 ? Math.max(dmg, Math.round(dmg / preShield)) : dmg;
-      const left = deps.spellShield(entity, rawDmg);
-      if (!(left > 0)) return null;
-      if (left < rawDmg) {
-        dmg = preShield > 0 && preShield < 1 ? Math.max(1, Math.round(left * preShield)) : left;
-      }
-    }
+    const raw = preShield > 0 && preShield < 1 ? Math.max(dmg, Math.round(dmg / preShield)) : dmg;
     const guarded = deps.mods(entity, dmg);
     if (!(guarded > 0)) return null;
     dmg = guardFloor(dmg, guarded, foe ? tail : 1, foe ? (deps.evadeChance?.(entity) ?? 0) : 0);
     if (deps.cap && kindRule(k).cap) dmg = deps.cap(entity, dmg);
     if (!(dmg > 0)) return null;
     if (!bypassShield) {
+      if (deps.spellShield) {
+        const cost = spellShieldCost(raw, dmg);
+        const left = deps.spellShield(entity, cost);
+        if (!(left > 0)) return null;
+        if (left < cost) dmg = Math.max(1, Math.round((dmg * left) / cost));
+      }
       if (deps.abilityShield) dmg = deps.abilityShield(entity, dmg);
       else if (!deps.spellShield && deps.shield) dmg = deps.shield(entity, dmg);
       if (!(dmg > 0)) return null;
@@ -143,12 +152,9 @@ export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = n
   }
   if (!bypassShield) {
     if (deps.spellShield) {
-      const rawDmg = preShield > 0 && preShield < 1 ? Math.max(dmg, Math.round(dmg / preShield)) : dmg;
-      const left = deps.spellShield(entity, rawDmg);
+      const left = deps.spellShield(entity, dmg);
       if (!(left > 0)) return null;
-      if (left < rawDmg) {
-        dmg = preShield > 0 && preShield < 1 ? Math.max(1, Math.round(left * preShield)) : left;
-      }
+      dmg = Math.min(dmg, left);
     }
     if (dmg > 0 && deps.abilityShield) dmg = deps.abilityShield(entity, dmg);
     if (!deps.spellShield && !deps.abilityShield && deps.shield) dmg = deps.shield(entity, dmg);
