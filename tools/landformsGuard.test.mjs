@@ -106,7 +106,7 @@ test('rivers: towns keep their ground with the rivers cut', { skip: riversSkip }
   }
 });
 
-test('rivers: the ground under a river or great river lies at least 0.8 under its water', { skip: riversSkip }, () => {
+test('rivers: the ground under a river or great river lies at least 0.8 under its water, bar a ford', { skip: riversSkip }, () => {
   const world = loadWorld(), net = riverNetOf();
   setRiverSource(net);
   try {
@@ -117,6 +117,8 @@ test('rivers: the ground under a river or great river lies at least 0.8 under it
       const px = Math.floor(gx / SPAN), row = Math.floor(gy / SPAN), py = MAP_H - row;
       const g = at(world, lf, px, py, gx - px * SPAN, gy - row * SPAN);
       if (!(g > LANDFORM_KNEE)) continue;
+      // a ford keeps shallow water over its track on purpose (riverField.js riverCarve)
+      if (net.crossings.some((c) => c.kind === 'ford' && Math.hypot(c.gx - gx, c.gy - gy) < c.span + 3)) continue;
       n++;
       assert.ok(g <= surf - 0.8 + 1e-3, `reach ${r.id} at ${gx}, ${gy}: ground ${g}, water ${surf}`);
     }

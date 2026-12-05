@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, RIVER_TILE, RIVER_BANK } from '../src/world/riverField.js';
+import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX } from '../src/world/riverField.js';
+import { WALK_RISE } from '../src/travel/passSteer.js';
 
 const deflate = (b) => new Uint8Array(zlib.deflateRawSync(b, { level: 9 }));
 const inflate = (b) => new Uint8Array(zlib.inflateRawSync(b));
@@ -62,7 +63,8 @@ test('seam: the same answer from both tiles', () => {
 
 test('carve: only inside the channel and its banks, a metre under the surface at the centre', () => {
   setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
-  assert.equal(riverCarve(T - 150, T + 0.5 + 8.5 + RIVER_BANK + 0.01, 200), 200);
+  assert.equal(riverCarve(T - 150, T + 0.5 + 8.5 + RIVER_BANK + 0.01, 118), 118, 'a shallow cut keeps its narrow bank');
+  assert.equal(riverCarve(T - 150, T + 0.5 + 8.5 + RIVER_BANK_MAX + 0.01, 200), 200, 'no bank past the widest');
   const mid = riverCarve(T - 150, T + 0.5, 200);
   assert.ok(mid <= 115 - 0.8, `centre ${mid}`);
   assert.equal(riverCarve(T - 150, T + 0.5, 50), 50, 'never raises the ground');
@@ -74,4 +76,40 @@ test('off: nothing reads', () => {
   setRiverSource(null);
   assert.equal(riverAt(T - 150, T + 0.5), null);
   assert.equal(riverCarve(T - 150, T + 0.5, 200), 200);
+});
+
+test('carve: a channel cut deep into high ground leaves banks a traveller can climb', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  // the river's surface is about 115 here; ground at 125 (a shallow cut), 160 (a gorge) and 200 (a deep gorge)
+  for (const h of [125, 160, 200]) {
+    let worst = 0, prev = riverCarve(T - 150, T + 0.5, h);
+    for (let y = 0.25; y <= 8.5 + RIVER_BANK_MAX + 2; y += 0.25) {
+      const c = riverCarve(T - 150, T + 0.5 + y, h);
+      worst = Math.max(worst, Math.abs(c - prev) / 0.25); prev = c;
+    }
+    assert.ok(worst < WALK_RISE, `ground ${h}: the bank climbs ${worst.toFixed(1)} units a sample`);
+    assert.equal(prev, h, `ground ${h}: back to the ground past the bank`);
+  }
+  setRiverSource(null);
+});
+
+test('waterNear: in a river or within its pad of the water, in a lake; not on dry land', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  assert.equal(waterNear(T - 150, T + 0.5, 1), true, 'mid-river');
+  assert.equal(waterNear(T - 150, T + 0.5 + 8.5 + 0.8, 1), true, 'on the bank, within the pad');
+  assert.equal(waterNear(T - 150, T + 0.5 + 8.5 + 1.5, 1), false, 'past the pad');
+  assert.equal(waterNear(T - 500, T - 500, 1), true, 'in the lake');
+  assert.equal(waterNear(T - 150, T + 60, 1), false, 'dry land');
+  setRiverSource(null);
+  assert.equal(waterNear(T - 150, T + 0.5, 1), false, 'no network');
+});
+
+test('waterInBox: a footprint that reaches the water anywhere is wet; one on dry land is not', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  // the river's water runs to gy = T + 0.5 + 8.5 at T - 150: a box from 30 samples north reaching down to its edge
+  assert.equal(waterInBox(T - 170, T + 0.5 + 8.5 + 0.5, T - 130, T + 40, 1), true, 'a box whose south edge reaches the water');
+  assert.equal(waterInBox(T - 160, T + 20, T - 140, T + 40, 1), false, 'a box on the bank');
+  assert.equal(waterInBox(T - 530, T - 530, T - 470, T - 470, 1), true, 'a box over the lake (no corner in it)');
+  setRiverSource(null);
+  assert.equal(waterInBox(T - 170, T - 10, T - 130, T + 40, 1), false, 'no network');
 });

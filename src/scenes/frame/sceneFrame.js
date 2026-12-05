@@ -392,7 +392,7 @@ export function createSceneFrame(shared) {
       }
       renderer.drawWaterSurfaces(_waterRows, n, 6.4, wu);
       for (let i = 0; i < n; i++) _waterRows[i].fill(null);
-      riverWater?.draw(built.values(), wu, (p) => snowCover.arrayOf(p.groundArchive));   // WILD LANDS: rivers and lakes
+      riverWater?.draw(built.values(), wu, (p) => renderer.tileArrays.get(p.waterArchive) ?? snowCover.arrayOf(p.groundArchive));   // WILD LANDS: rivers and lakes, in the summer set's water
       waterfalls?.draw(built.values(), now / 1000, cam.pos);   // WILD LANDS: waterfalls and their roar
     }
     };
