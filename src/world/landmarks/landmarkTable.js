@@ -1,7 +1,6 @@
 // @ts-check
 // WILD LANDS PART 4: the Iliac Bay's named landmarks (docs/superpowers/specs/2026-12-05-wild-lands-landmarks-design.md).
-// A built landmark is generated in code (gen/*.js) and sited near its anchor by landmarkSites.js; a `place` row names
-// a place that already stands (its location in MAPS.BSA) and is only marked when reached.
+// Built ones are generated (gen/*.js) and sited by landmarkSites.js; a `place` row only marks a standing location.
 
 /**
  * @typedef {{ id: string, name: string, kind: string, region: string, anchor: [number, number], radius: number,

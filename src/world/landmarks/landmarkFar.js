@@ -3,12 +3,9 @@
 // stands on the horizon (erosionField.horizonHeight, in metres), so a traveller sees it kilometres off; once its
 // pixel is built the near copy (landmarkPixel.js) takes over and the far one is not drawn.
 //
-// The projection: the world's lens ends at WORLD_FAR (travelHorizon.js, 6 km), the far ring's goes on to its rim.
-// Inside the world's reach a landmark draws through the world lens, depth-tested with everything else. Past it, it
-// draws through a far lens of its own (the ring's: near 40 m) at the back of the depth range, as the ring itself does
-// (farRing.js, depthRange(1, 1)): behind every near thing, over the ring's land. The ring writes no depth, so a hill
-// of the ring cannot hide it: hiddenByLand walks the horizon between the eye and the landmark's top instead.
-// The haze: a landmark fogs as the world does, but holds short of the fog colour as the ring's land does.
+// Within WORLD_FAR (6 km) it draws through the world lens, depth-tested; past it, through the far ring's own lens at the
+// back of the depth range (farRing.js, depthRange(1, 1)). The ring writes no depth, so hiddenByLand walks the horizon
+// between the eye and the landmark's top instead. It fogs as the world does, short of the fog colour as the ring does.
 import { landmarkModels } from './landmarkClient.js';
 import { TERRAIN_SIZE, STREAMING_TERRAIN_SCALE } from '../terrainSampler.js';
 import { RING_RADIUS, RING_RIM_END, RING_HAZE_HOLD } from '../../render/farRing.js';

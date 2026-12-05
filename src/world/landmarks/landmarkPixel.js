@@ -76,14 +76,6 @@ export function restPieces(rest, x, z, yaw, groundAt) {
 }
 
 /**
- * @param {{ sites: import('./landmarkSites.js').Site[], px: number, py: number, groundAt: (x: number, z: number) => number,
- *   models: (site: any) => Promise<import('./landmarkClient.js').LandmarkModels>, addStatic: Function,
- *   late: { add: Function }, key: string, translation: any, footprint: (solid: any, m: Float32Array) => any,
- *   pixelRocks: any[], addBench?: (m: Float32Array) => void | Promise<void>, addFire?: (x: number, y: number, z: number) => void }} o
- * @returns {Promise<{ boxes: number[][], stood: { site: any, y: number, meta: Record<string, any> }[] }>} the stood landmarks'
- *   boxes (the pixel's bounds), and each one's site, seat and meta (landmarkMoods.js)
- */
-/**
  * A draped landmark's marks (meta points with x, y, z in its own frame) lifted with the land as drape lifts its mesh.
  * @param {Record<string, any> | undefined} meta @param {ArrayLike<number>} m @param {(x: number, z: number) => number} groundAt
  */
@@ -98,6 +90,14 @@ export function drapeMarks(meta, m, groundAt) {
   return out;
 }
 
+/**
+ * @param {{ sites: import('./landmarkSites.js').Site[], px: number, py: number, groundAt: (x: number, z: number) => number,
+ *   models: (site: any) => Promise<import('./landmarkClient.js').LandmarkModels>, addStatic: Function,
+ *   late: { add: Function }, key: string, translation: any, footprint: (solid: any, m: Float32Array) => any,
+ *   pixelRocks: any[], addBench?: (m: Float32Array) => void | Promise<void>, addFire?: (x: number, y: number, z: number) => void }} o
+ * @returns {Promise<{ boxes: number[][], stood: { site: any, y: number, meta: Record<string, any> }[] }>} the stood landmarks'
+ *   boxes (the pixel's bounds), and each one's site, seat and meta (landmarkMoods.js)
+ */
 export async function standLandmarks(o) {
   const boxes = [], stood = [];
   for (const site of sitesInPixel(o.sites, o.px, o.py)) {

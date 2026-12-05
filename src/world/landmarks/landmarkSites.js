@@ -12,18 +12,13 @@ import { CLIMATES } from '../../formats/mapsTables.js';
 import { N, S, E, W } from '../pathData.js';
 import { PATH_HALF_WIDTH, UNITS_PER_METRE } from '../roadClearance.js';
 
-/**
- * @typedef {{ width: number, height: number, salt: number, regionIndexOf(name: string): number,
- *   regionAt(px: number, py: number): number, regionName(i: number): string, climateAt(px: number, py: number): number,
- *   dry(px: number, py: number): boolean, hasLocation(px: number, py: number): boolean,
- *   roadBits(px: number, py: number): number, spawnsDungeon(px: number, py: number): boolean,
- *   mineAt(px: number, py: number): boolean, holdPixel: [number, number],
- *   horizonHeight(px: number, py: number): number | null,
+/** @typedef {{ width: number, height: number, salt: number, regionIndexOf(name: string): number, regionAt(px: number, py: number): number,
+ *   regionName(i: number): string, climateAt(px: number, py: number): number, dry(px: number, py: number): boolean,
+ *   hasLocation(px: number, py: number): boolean, roadBits(px: number, py: number): number, mineAt(px: number, py: number): boolean,
+ *   spawnsDungeon(px: number, py: number): boolean, holdPixel: [number, number], horizonHeight(px: number, py: number): number | null,
  *   locationPixel(region: string, location: string): [number, number] | null }} SiteWorld
  * @typedef {{ id: string, name: string, kind: string, region: number, px: number, py: number, x: number, z: number,
- *   yaw: number, radius: number, stone: number, deck?: number, rise?: number, axis?: 'ns' | 'ew', gap?: number }} Site
- *   deck: the Bridge's deck height (world metres); rise: how far it stands over its valley floor (metres)
- */
+ *   yaw: number, radius: number, stone: number, deck?: number, rise?: number, axis?: 'ns' | 'ew', gap?: number }} Site */
 
 /** How far the spiral looks from an anchor, in map pixels. */
 export const SITE_SEARCH = 12;
