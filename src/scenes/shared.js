@@ -542,6 +542,12 @@ export function rockPaintOn(search) {
   const row = onlineForcedPref('rockPaint', search) ?? getPref('rockPaint');
   return !!row;
 }
+// WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
+export function landmarksOn(search) {
+  if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('landmarks', search) ?? getPref('landmarks');
+  return !!row;
+}
 export const FOREST_HIDDEN_LOCATION_TYPES = Object.freeze(new Set([4, 7, 9, 10, 12, 13]));
 
 export function parkourDeps(entity, say = null, { hold = null } = {}) {

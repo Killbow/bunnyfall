@@ -15,6 +15,7 @@ import { readGateMark, gateRingKey, gateRingTexels, GATE_DOT_RGB } from './gateM
 import { readBountyMarks, bountyMarksKey, bountyRingTexels, BOUNTY_DOT_RGB, REVENANT_DOT_RGB, REVENANT_LEGEND_TEXT } from './bountyMapMark.js';
 import { LODE_DOT_RGB, LODE_LEGEND_TEXT } from './lodeMapMark.js';
 import { MINE_MARK_RGB } from './mineMapMark.js';
+import { LANDMARK_MARK_RGB } from './landmarkMapMark.js';
 import { POI_DOT_RGB, POI_MARKS_MAX, poiLegendText } from './poi/poiMapMark.js';
 import { eliteDungeonRings, ED_TRAVEL_RGB } from './eliteDungeonMapInk.js';
 import { readVendorMark, vendorMarkKey, vendorRingTexels, VENDOR_DOT_RGB } from './vendorMapMark.js';
@@ -568,6 +569,9 @@ export class TravelMapWindow {
     this._mineMarks = this.deps.mines?.();
     const minePx = packRGBA(...MINE_MARK_RGB, 255);
     for (const { x, y } of this._mineMarks ?? []) plot(x - originX, y - originY, minePx);
+    this._landmarkMarks = this.deps.landmarks?.();   // WILD LANDS PART 4: the landmarks this character has reached
+    const landmarkPx = packRGBA(...LANDMARK_MARK_RGB, 255);
+    for (const { x, y } of this._landmarkMarks ?? []) plot(Math.floor(x) - originX, Math.floor(y) - originY, landmarkPx);
     const eds = readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, t('travel.legend.eliteDungeon', 'Elite dungeon'), 64);
     this._edKey = bountyMarksKey(eds);
     if (eds.length) {
@@ -654,6 +658,7 @@ export class TravelMapWindow {
       && bountyMarksKey(readBountyMarks(this.deps.bounties, { width: MAP_WIDTH, height: MAP_HEIGHT })) === (this._bountiesKey ?? '')
       && bountyMarksKey(readBountyMarks(this.deps.lodes, { width: MAP_WIDTH, height: MAP_HEIGHT }, LODE_LEGEND_TEXT)) === (this._lodesKey ?? '')
       && this.deps.mines?.() === this._mineMarks
+      && this.deps.landmarks?.() === this._landmarkMarks
       && bountyMarksKey(readBountyMarks(this.deps.pois, { width: MAP_WIDTH, height: MAP_HEIGHT }, poiLegendText(), POI_MARKS_MAX)) === (this._poisKey ?? '')
       && bountyMarksKey(readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, t('travel.legend.eliteDungeon', 'Elite dungeon'), 64)) === (this._edKey ?? '')
       && bountyMarksKey(readBountyMarks(this.deps.revenants, { width: MAP_WIDTH, height: MAP_HEIGHT }, REVENANT_LEGEND_TEXT)) === (this._revenantsKey ?? '')
