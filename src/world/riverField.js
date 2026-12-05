@@ -113,7 +113,8 @@ export function indexRivers(net) {
     }
   });
   net.lakes.forEach((l, i) => cover(l.gx - l.r * 1.5, l.gy - l.r * 1.5, l.gx + l.r * 1.5, l.gy + l.r * 1.5, (t) => t.lakes.push(i)));
-  net.falls.forEach((f, i) => cover(f.gx - f.width * 2, f.gy - f.width * 2, f.gx + f.width * 2, f.gy + f.width * 2, (t) => t.falls.push(i)));
+  // at least 4 samples round a lip, so a boat's 12 m stop before a narrow fall finds it (the carve tests its own distance)
+  net.falls.forEach((f, i) => { const R = Math.max(4, f.width * 2); cover(f.gx - R, f.gy - R, f.gx + R, f.gy + R, (t) => t.falls.push(i)); });
   net.crossings.forEach((c, i) => cover(c.gx - c.span, c.gy - c.span, c.gx + c.span, c.gy + c.span, (t) => t.crossings.push(i)));
   for (const t of tiles.values()) t.segs.sort((x, y) => x - y);
   return { ...net, tiles };
@@ -208,7 +209,7 @@ export function riverAt(gx, gy) {
     return { surf, depth: RIVER_DEPTH[r.cls], flowX: (ux / L) * speed, flowY: (uy / L) * speed, cls: r.cls, kind: 'river' };
   }
   const t = net.tiles.get(tileKey(Math.floor(gx / RIVER_TILE), Math.floor(gy / RIVER_TILE)));
-  if (t) for (const i of t.lakes) { const l = net.lakes[i]; if (inLake(l, gx, gy)) return { surf: l.level, depth: 0, flowX: 0, flowY: 0, cls: 1, kind: 'lake' }; }
+  if (t) for (const i of t.lakes) { const l = net.lakes[i]; if (inLake(l, gx, gy)) return { surf: l.level, depth: lakeDepth(l), flowX: 0, flowY: 0, cls: 1, kind: 'lake' }; }
   return null;
 }
 
@@ -254,6 +255,15 @@ export function riverCarve(gx, gy, h) {
     if (pool < out) out = pool;
   }
   return out;
+}
+
+/** A lake's depth at its middle (units): its bed is the bowl the ground already has. @param {Lake} l */
+export const lakeDepth = (l) => Math.min(4, l.r * 0.2);
+
+/** The falls listed in the index tile holding a point (each fall is listed over twice its width around its lip). */
+export function fallsAt(gx, gy) {
+  const net = field, t = net?.tiles.get(tileKey(Math.floor(gx / RIVER_TILE), Math.floor(gy / RIVER_TILE)));
+  return t && net ? t.falls.map((i) => net.falls[i]) : [];
 }
 
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));

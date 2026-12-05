@@ -8,13 +8,12 @@
 // that ends at the sea runs one row on past its end at sea level, over the sea's own sheet. Drawn by render/riverWater.js.
 // More: tools/codex/cards/wild-lands-river-water.md.
 
-import { RIVER_DEPTH, RIVER_SPEED } from './riverField.js';
+import { RIVER_DEPTH, RIVER_SPEED, lakeDepth } from './riverField.js';
 import { SCALED_BEACH_ELEVATION } from './terrainSampler.js';
 
 /** How far past each bank (samples) the skirt column runs under the ground. */
 export const RIVER_SKIRT = 1.5;
 const SAMPLE = 6.4, UNIT = 1.25;
-const LAKE_DEPTH = 4;       // units at a lake's middle (a lake's bed is the bowl the ground already has)
 const LAKE_SKIRT = 1.15;    // the lake's skirt ring, a share of its outline's reach
 
 /** Water columns across a reach (odd, 5 to 11) by its widest point (samples). @param {number} width */
@@ -89,7 +88,7 @@ export function buildRiverMeshes(px, py, net) {
   for (const l of net.lakes) {
     if (!mine(l.gx, l.gy)) continue;
     const o = l.outline, m = o.length / 2, centre = pos.length / 3;
-    pos.push((l.gx - ox) * SAMPLE, l.level * UNIT, (l.gy - oy) * SAMPLE); flow.push(0, 0); depth.push(Math.min(LAKE_DEPTH, l.r * 0.2) * UNIT);
+    pos.push((l.gx - ox) * SAMPLE, l.level * UNIT, (l.gy - oy) * SAMPLE); flow.push(0, 0); depth.push(lakeDepth(l) * UNIT);
     for (let k = 0; k < m; k++) {
       const x = o[2 * k], y = o[2 * k + 1];
       pos.push((x - ox) * SAMPLE, l.level * UNIT, (y - oy) * SAMPLE); flow.push(0, 0); depth.push(0.1 * UNIT);
