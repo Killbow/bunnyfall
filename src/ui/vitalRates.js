@@ -1,8 +1,8 @@
 // @ts-check
 // Net rate per real second of health, fatigue and magicka, for the HUD readouts.
 // Exports: formatRate(perSecond), canMove(rate, cur, max), and createVitalRates(options) -> { update, reset }.
-// update returns { rates: { health, fatigue, magicka }, roundsPerSecond, lastRoundAt, resting } or null. Fatigue is in
-// displayed points. The rate is the expected per-round amount of each modelled effect plus the measured residual.
+// update returns { rates, roundsPerSecond, lastRoundAt, now, resting } or null. Fatigue is in displayed points. The
+// rate is the expected per-round amount of each modelled effect plus the measured residual, per second of play.
 import { maxFatigue, FATIGUE_MULTIPLIER } from '../characters/statMods.js';
 import { POISONS } from '../afflictions/poisons.js';
 import { REGENERATION_FLAGS } from '../characters/specialAdvantages.js';
@@ -12,6 +12,8 @@ const VITALS = Object.freeze(['health', 'fatigue', 'magicka']);
 // worldTick.js MAX_CATCHUP_ROUNDS, copied: importing worldTick from here loops back through the HUD modules.
 const MAX_CATCHUP_ROUNDS = 2880;
 const RATE_EPSILON = 1e-6;
+// One frame's most real time counted as play: the game's own frame step is capped at 0.1 s.
+const FRAME_CAP_MS = 100;
 
 /** Per active poison minute: [vital, sign, lo, hiExclusive] (Random.Range), fatigue in displayed points. */
 const POISON_ROUND = Object.freeze({
@@ -248,12 +250,15 @@ export function createVitalRates(options = {}) {
   const clock = createClock(opt);
   /** @type {any} */
   let s;
+  // Real time counted only while the game clock moves: a pause adds nothing to a round or to the time since one.
+  let playMs = 0;
 
   function fresh(entity) {
     clock.reset();
     s = {
       entity,
       lastNow: null,
+      lastClock: null,
       minutes: null,
       rounds: new Map(),
       prevVitals: null,
@@ -287,7 +292,7 @@ export function createVitalRates(options = {}) {
     for (const v of VITALS) s.rings[v] = [];
   }
 
-  function step(entity, nowMs) {
+  function step(entity, nowMs, gameMinutes) {
     if (!entity || typeof entity !== 'object' || entity.isPlayer !== true) return null;
     if (!isNum(entity.health) || !isNum(entity.maxHealth)) return null;
     const rawList = entity.activeEffects;
@@ -299,7 +304,12 @@ export function createVitalRates(options = {}) {
     const vitals = readVitals(entity);
     const resting = entity.isResting === true || entity.isLoitering === true;
     const minutes = num(entity.lastGameMinutes);
-    const dtMs = s.lastNow === null ? 0 : Math.max(0, nowMs - s.lastNow);
+    const realMs = s.lastNow === null ? 0 : Math.max(0, nowMs - s.lastNow);
+    const gameNow = num(gameMinutes);
+    let dtMs = realMs;
+    if (gameNow !== null) dtMs = s.lastClock !== null && gameNow > s.lastClock ? Math.min(realMs, FRAME_CAP_MS) : 0;
+    playMs += dtMs;
+    const t = playMs;
 
     // A load, a rest, or a time jump past MAX_CATCHUP_ROUNDS restarts the measures.
     let passes = 0;
@@ -323,7 +333,7 @@ export function createVitalRates(options = {}) {
 
     // A frame clipped at a full or empty bar measures the clip, not the sources, and is dropped.
     if (!jumped && !resting && !s.resting && passes > 0) {
-      clock.tick(nowMs, passes);
+      clock.tick(t, passes);
       if (s.prevVitals && s.prevPred) {
         for (const v of VITALS) {
           const now = vitals[v], before = s.prevVitals[v];
@@ -343,7 +353,7 @@ export function createVitalRates(options = {}) {
       s.sigs[v] = pred[v].sig;
     }
 
-    const rps = resting ? null : clock.perSecondAt(nowMs);
+    const rps = resting ? null : clock.perSecondAt(t);
     /** @type {Record<string, number | null>} */
     const rates = {};
     for (const v of VITALS) {
@@ -362,17 +372,19 @@ export function createVitalRates(options = {}) {
     s.minutes = minutes;
     s.resting = resting;
     s.lastNow = nowMs;
+    s.lastClock = gameNow;
 
-    return { rates, roundsPerSecond: rps, lastRoundAt: clock.lastT(), resting };
+    return { rates, roundsPerSecond: rps, lastRoundAt: clock.lastT(), now: t, resting };
   }
 
   /**
    * @param {any} entity the player entity
    * @param {number} nowMs a monotonic real-time clock
+   * @param {number | null} [gameMinutes] the game clock in minutes; when given, time it stands still is not counted
    */
-  function update(entity, nowMs) {
+  function update(entity, nowMs, gameMinutes = null) {
     try {
-      return step(entity, nowMs);
+      return step(entity, nowMs, gameMinutes);
     } catch {
       return null;   // a shape not foreseen: nothing rather than a wrong number
     }

@@ -740,6 +740,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     if (hudTipShowing()) hideHudTip();
     // A hidden frame forgets the last health, so a window's restore (rest, load) floats no heal.
     last.hpSeen = null;
+    if (getPref(HUD_RATES_PREF) !== false || getPref(HUD_SHIELD_PREF) !== false) vitalRates.update(vitals, globalThis.performance?.now?.() ?? Date.now(), ownMinutes());
     return;
   }
   if (last.hidden !== false) { last.hidden = false; host.style.display = ''; }
@@ -976,9 +977,9 @@ function drawVitalExtras(vitals, hp, rows, dt) {
   const bar = parts.health.shield;
   if (getPref(HUD_SHIELD_PREF) === false || refereed) { if (bar.on() || last.shieldShown) bar.hide(); last.shieldShown = false; }
   const ratesOn = getPref(HUD_RATES_PREF) !== false;
-  const r = ratesOn || getPref(HUD_SHIELD_PREF) !== false ? vitalRates.update(vitals, now) : null;
+  const r = ratesOn || getPref(HUD_SHIELD_PREF) !== false ? vitalRates.update(vitals, now, ownMinutes()) : null;
   if (getPref(HUD_SHIELD_PREF) !== false && !refereed) {
-    const since = r?.lastRoundAt != null ? now - r.lastRoundAt : 0;
+    const since = r?.lastRoundAt != null ? r.now - r.lastRoundAt : 0;
     bar.draw(shieldView(vitals), vitals.activeEffects, now, dt, r?.roundsPerSecond ?? null, since);
     last.shieldShown = true;
   }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatRate, canMove, createVitalRates, residualOf } from '../src/ui/vitalRates.js';
+import { shieldSecondsLeft, shieldTime } from '../src/ui/hudShield.js';
 
 const FM = 64;
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
@@ -109,7 +110,7 @@ function makeGame(entity, { rolls = seeded(7), timeScale = 1 } = {}) {
   return g;
 }
 
-function run(game, model, { seconds, fps = 60, t0 = 0, each = null, beforeFrame = null } = {}) {
+function run(game, model, { seconds, fps = 60, t0 = 0, each = null, beforeFrame = null, clock = false } = {}) {
   const dt = 1 / fps;
   let t = t0;
   let state = null;
@@ -117,7 +118,7 @@ function run(game, model, { seconds, fps = 60, t0 = 0, each = null, beforeFrame 
     t += dt * 1000;
     beforeFrame?.(i, t);
     game.frame(dt);
-    state = model.update(game.entity, t);
+    state = clock ? model.update(game.entity, t, game.classicMinutes) : model.update(game.entity, t);
     each?.(state, t);
   }
   return { state, t };
@@ -251,6 +252,59 @@ test('a pause does not drag the rate down once play resumes', () => {
   const { state } = run(g, m, { seconds: 12, t0: t, each: (s) => seen.push(s.rates.health) });
   assert.equal(formatRate(state.rates.health), '+0.6/s');
   assert.ok(seen.slice(-60).every((r) => near(r, 0.6, 0.05)));
+});
+
+const shieldSeconds = (state, rounds) => shieldSecondsLeft(rounds, state.roundsPerSecond, state.now - state.lastRoundAt);
+
+for (const [name, framesWhilePaused] of [['the hidden HUD keeps drawing', true], ['no frames at all', false]]) {
+  test(`with the game clock, a pause leaves the shown rate and Shield time as they were (${name})`, () => {
+    const p = makePlayer({ magicka: 5000, maxMagicka: 100000 });
+    const g = makeGame(p);
+    g.castDamage({ kind: 'continuousDamageSpellPoints', lo: 9, hi: 9, rounds: 100000 });
+    const m = createVitalRates();
+    let { state, t } = run(g, m, { seconds: 21.3, clock: true });
+    const rate = state.rates.magicka, left = shieldSeconds(state, 4);
+    assert.equal(formatRate(rate), '-1.8/s');
+    g.timeScale = 0;
+    if (framesWhilePaused) ({ t } = run(g, m, { seconds: 45, t0: t, clock: true }));
+    else t += 45000;
+    g.timeScale = 1;
+    // the first frame after the pause: a drawn frame, or the game's capped 0.1 s step after none
+    const step = framesWhilePaused ? 1 / 60 : 0.1;
+    t += step * 1000;
+    g.frame(step);
+    state = m.update(p, t, g.classicMinutes);
+    assert.ok(near(state.rates.magicka, rate, 1e-9), `${state.rates.magicka} after, ${rate} before`);
+    assert.ok(near(shieldSeconds(state, 4), left - step, 1e-6), `${shieldSeconds(state, 4)} after, ${left} before`);
+    assert.equal(shieldTime(shieldSeconds(state, 4)), shieldTime(left - step));
+    const seen = [];
+    run(g, m, { seconds: 12, t0: t, clock: true, each: (s) => seen.push(s.rates.magicka) });
+    assert.ok(seen.every((r) => near(r, -1.8, 0.05)), String(Math.min(...seen)));
+  });
+}
+
+test('with the game clock, a running game reads the same round rate and rate as without it', () => {
+  const p = makePlayer({ health: 100, maxHealth: 100000 });
+  const g = makeGame(p);
+  g.castRegenerate({ lo: 3, hi: 3, rounds: 100000 });
+  const m = createVitalRates();
+  const { state } = run(g, m, { seconds: 40, clock: true });
+  assert.ok(near(state.roundsPerSecond, 0.2, 0.01), String(state.roundsPerSecond));
+  assert.equal(formatRate(state.rates.health), '+0.6/s');
+});
+
+test('with the game clock, time acceleration still reads faster and falls back', () => {
+  const p = makePlayer({ health: 100, maxHealth: 100000 });
+  const g = makeGame(p);
+  g.castRegenerate({ lo: 3, hi: 3, rounds: 100000 });
+  const m = createVitalRates();
+  let { state, t } = run(g, m, { seconds: 15, clock: true });
+  g.timeScale = 100;
+  ({ state, t } = run(g, m, { seconds: 4, t0: t, clock: true }));
+  assert.equal(formatRate(state.rates.health), '+60/s');
+  g.timeScale = 1;
+  ({ state } = run(g, m, { seconds: 12, t0: t, clock: true }));
+  assert.equal(formatRate(state.rates.health), '+0.6/s');
 });
 
 test('a long stall makes the round rate unknown', () => {
