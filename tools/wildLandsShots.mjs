@@ -110,6 +110,24 @@ for (const s of spots) {
       if (!pose) throw new Error('no formation near the start');
       console.log(`     ${s.name}: ${pose.count} formations; looking at ${pose.box.join(', ')}`);
       await page.waitForTimeout(3000);
+    } else if (s.aim === 'water') {
+      // WILD LANDS: stand off a ground point (`at`: gx, gy as landforms.js counts them - a river's, a lake's), `dist` m away
+      // on the bearing `turn` and `rise` m over the ground there, looking at it. Twice: the first pose moves the
+      // floating origin, so the second reads the point's place again.
+      for (let pass = 0; pass < 2; pass++) {
+        await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT });
+        const pose = await page.evaluate(({ at, dist, rise, turn }) => {
+          const [gx, gy] = at, px = Math.floor(gx / 128), py = 500 - Math.floor(gy / 128), t = window.__pixelT(px, py), H = window.__heightAt;
+          const x = t[0] + (gx - px * 128) * 6.4, z = t[2] + (gy - (500 - py) * 128) * 6.4;
+          const cx = x + Math.sin(turn) * dist, cz = z + Math.cos(turn) * dist;
+          const g = H(x, z), gc = H(cx, cz), ty = Number.isFinite(g) ? g : (Number.isFinite(gc) ? gc : 0), cy = Math.max(Number.isFinite(gc) ? gc : ty, ty) + rise;
+          const yaw = Math.atan2(x - cx, z - cz), pitch = Math.atan2(ty - cy, dist);
+          const c = window.__camPos(); window.__move(cx - c[0], cy - c[1], cz - c[2]); window.__look(yaw, pitch);
+          return [x, ty, z].map((v) => Math.round(v));
+        }, { at: s.at, dist: s.dist ?? 120, rise: s.rise ?? 25, turn: s.turn ?? 0.8 });
+        if (pass) console.log(`     ${s.name}: looking at ${pose.join(', ')}`);
+        await page.waitForTimeout(1500);
+      }
     } else {
       await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
     }

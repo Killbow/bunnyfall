@@ -59,7 +59,7 @@ export function createSceneFrame(shared) {
     festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
-    riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
+    riteHost, riverWater, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
     snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
     walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
@@ -390,6 +390,7 @@ export function createSceneFrame(shared) {
       }
       renderer.drawWaterSurfaces(_waterRows, n, 6.4, wu);
       for (let i = 0; i < n; i++) _waterRows[i].fill(null);
+      riverWater?.draw(built.values(), wu, (p) => snowCover.arrayOf(p.groundArchive));   // WILD LANDS: rivers and lakes
     }
     };
     frameWater();

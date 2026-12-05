@@ -150,6 +150,7 @@ import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, ro
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
 import { landformsOn, riversOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
+import { createRiverWater } from '../render/riverWater.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
 import { groundWoods, groundClimateIndex } from '../world/tamrielGround.js';
@@ -1536,6 +1537,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let hccGroundMoved = null;
   let rideGround = null;
   const waterOn = waterSwitchOn();
+  const riverWater = riversField && waterOn ? createRiverWater(renderer) : null;   // WILD LANDS: river and lake water
   renderer.waterBed = waterOn;
   renderer.waterSimple = getPref('waterQuality') === 'simple';
   const ripples = waterOn && !renderer.waterSimple ? createRippleStir(createRipples()) : null;
@@ -8920,7 +8922,7 @@ const _pixelOrder = [];
     festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
-    riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
+    riteHost, riverWater, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
     snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
     walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
