@@ -145,6 +145,7 @@ import { createMotherlodeBook } from '../net/motherlodeBook.js';
 import { createTreesHost } from '../world/treesHost.js';
 import { createJungleHost } from '../world/jungle/jungleHost.js';
 import { createJungleFloorHost, floorPictures } from '../world/jungle/jungleFloorHost.js';
+import { createForestFloorHost } from '../world/forest/forestFloorHost.js';
 import { createSnowCoverHost } from '../weather/snowCoverHost.js';
 import { realForestsOn, wildForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
@@ -1683,6 +1684,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const { getTexture, uploadRecord, uploadRecordFrame, getGpuMesh, getWindmillMeshes, cpuModels } = pipeline;
   const jungle = jungleOn() ? createJungleHost({ renderer, maps, mapWidth: MAP_W, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, heightAt: (x, z) => heightAt(x, z), breathe: () => breather.breathe(), haze: jungleHazeOn() }) : null;
   const jungleFloor = jungle && labGrass ? createJungleFloorHost({ gl: renderer.gl, jungle, pictures: floorPictures({ getTexture, palette }), density: grassDensity / LAB_GRASS.density, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;
+  // WILD FORESTS: the floor carpet under a thick stand (world/forest/forestFloorHost.js)
+  const forestFloor = wildForests && labGrass ? createForestFloorHost({ gl: renderer.gl, pictures: floorPictures({ getTexture, palette }), density: grassDensity / LAB_GRASS.density, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;
   let _snowArrival = null;
   const snowCover = createSnowCoverHost({ renderer, climateAt, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, owns: precipLawOn, markReskin: (key) => _reskin.skin(key), markRebuild: (key) => _reskin.mark(key), now: () => (_snowArrival !== null && worldMinutes() < _snowArrival ? _snowArrival : ((_snowArrival = null), worldMinutes())), place: () => ({ px: state.current.x, py: state.current.y }), arriving: () => !playerSpawned });
   const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards });
@@ -8997,7 +9000,7 @@ const _pixelOrder = [];
     _fr, _tvFootMemo, atmosphere, bannerPass, bannersHung, boltsGl, borderGround, built, cam, cityGuards,
     drawVeiledPeerBodies, droppedLoot, duelRingsNow, duelWall, eliteDungeonPresence, eventPillar, exteriorFoes, fieldCellsHere,
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
-    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
+    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, forestFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
     player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
     seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,

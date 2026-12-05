@@ -256,3 +256,21 @@ test('canopyAt reads the packed canopy as the lattice reads it, bilinear between
   assert.equal(floorDrawOf(new Uint8Array(33 * 33), 504), null);
   assert.ok(floorDrawOf(c, 507).litter.length === 3);
 });
+
+// ---- the floor carpet ----
+test('the forest floor plants share out to one at both ends, for every wood', async () => {
+  const { forestFloorPlants, forestFloorPlantsM2 } = await import('../src/render/forestFloorArt.js');
+  for (const a of [500, 501, 502, 504, 505, 506, 508, 510]) {
+    const plants = forestFloorPlants(a);
+    assert.ok(plants && plants.length >= 3, `${a}`);
+    for (const end of [0, 1]) assert.ok(Math.abs(plants.reduce((s, p) => s + p.share[end], 0) - 1) < 1e-9, `${a} end ${end}`);
+    assert.ok(forestFloorPlantsM2(a) > 0);
+  }
+  assert.equal(forestFloorPlants(503), null);
+});
+
+test('the floor carpet claims nothing where the canopy is open', async () => {
+  const { floorClaims } = await import('../src/world/forest/forestFloorHost.js');
+  for (let i = 0; i < 50; i++) assert.equal(floorClaims(i * 13.1, i * 7.7, 0), false);
+  assert.equal(floorClaims(10, 10, 1), true);
+});
