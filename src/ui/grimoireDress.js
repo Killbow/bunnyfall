@@ -2106,6 +2106,8 @@ ${G}[data-grim-vitals="upright"] .hud-vital .hud-track { position: absolute; lef
   transform-origin: 0 100%; transform: translateX(${px(11, 'gq')}) rotate(-90deg); box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline};
   filter: drop-shadow(calc(-1 * ${px(1, 'gq')}) ${px(1, 'gq')} 0 rgba(0,0,0,0.6)); }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-track { background: ${v('vialHealthUpEmpty')} 0 0 / 100% 100% no-repeat, #1a0a0a; }
+${G} .hud-vital.shield-gate .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital.shield-gate .hud-track {
+  box-shadow: 0 0 0 ${px(1, 'gq')} var(--sh-lite); outline: none; }
 ${G}[data-grim-vitals="upright"] .hud-magicka .hud-track { background: ${v('vialMagickaUpEmpty')} 0 0 / 100% 100% no-repeat, #0a0e18; }
 ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-track { background: ${v('vialFatigueUpEmpty')} 0 0 / 100% 100% no-repeat, #0a120a; }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-fill { background: ${v('vialHealthUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }

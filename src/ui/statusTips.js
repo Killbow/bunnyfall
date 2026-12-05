@@ -174,7 +174,9 @@ export function statusTip(tile, entity, extra = {}) {
     return { title, meta, lines, foot: tile.foot && /\//.test(tile.foot) ? `Stage ${tile.foot}` : null };
   }
   if (String(tile.key).startsWith('set:')) {
-    const said = extra.setLine?.(tile) ?? null;
+    const said = tile.key === 'set:shieldGate'
+      ? t('status.tip.shieldGate', 'When your last Shield spell breaks, the rest of that blow is lost. Until this is ready, a broken Shield spell lets the rest through.')
+      : extra.setLine?.(tile) ?? null;
     if (said) lines.push(said);
     lines.push(tile.recovering ? t('status.tip.recovering', 'Recovering.') : t('status.tip.active', 'Active.'));
     return { title, meta: tile.set === 'technique' ? t('status.tip.metaTechnique', 'Weapon technique') : tile.set === 'martial' ? t('status.tip.metaSpecialization', 'Specialization') : meta, lines, foot: tile.foot ? (tile.recovering ? `Ready in ${tile.foot}` : tile.foot) : null };

@@ -6,6 +6,7 @@ import { mountSpellFeedback } from './spellFeedbackIndicators.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
 import { createShieldBar, shieldView } from './hudShield.js';
+import { shieldGateOutlined, shieldGateChips } from '../combat/shieldGate.js';
 import { createVitalRates, formatRate, canMove } from './vitalRates.js';
 import { liveBundles, canEndBundle, endBundle, endedSpellText } from '../magic/mysticism.js'; import { shownSpellName } from '../items/loot.js';
 import { hudText } from './notify.js';
@@ -978,13 +979,17 @@ function drawVitalExtras(vitals, hp, rows, dt) {
   if (getPref(HUD_SHIELD_PREF) === false || refereed) { if (bar.on() || last.shieldShown) bar.hide(); last.shieldShown = false; }
   const ratesOn = getPref(HUD_RATES_PREF) !== false;
   const r = ratesOn || getPref(HUD_SHIELD_PREF) !== false ? vitalRates.update(vitals, now, ownMinutes()) : null;
+  let view = null;
   if (getPref(HUD_SHIELD_PREF) !== false && !refereed) {
     const since = r?.lastRoundAt != null ? r.now - r.lastRoundAt : 0;
-    bar.draw(shieldView(vitals), vitals.activeEffects, now, dt, r?.roundsPerSecond ?? null, since);
+    view = shieldView(vitals);
+    bar.draw(view, vitals.activeEffects, now, dt, r?.roundsPerSecond ?? null, since);
     last.shieldShown = true;
   }
   const covered = bar.on();
   if (last.shielded !== covered) { last.shielded = covered; parts.health.wrap.classList.toggle('shielded', covered); }
+  const gate = covered && shieldGateOutlined(vitals, view);
+  if (last.shieldGate !== gate) { last.shieldGate = gate; parts.health.wrap.classList.toggle('shield-gate', gate); }
   for (const [key, part, cur, max] of rows) {
     const rate = r?.rates?.[key];
     const show = ratesOn && r && !r.resting && !(key === 'health' && (covered || refereed)) && canMove(rate, cur, max);
@@ -1296,7 +1301,12 @@ export function setHudSetChips(fn) { _setChips = typeof fn === 'function' ? fn :
 let _zone = null;
 export function setHudZone(fn) { _zone = typeof fn === 'function' ? fn : null; }
 const zoneTile = () => { try { return _zone?.() ?? null; } catch { return null; } };
-const setPowerChips = (vitals) => { try { return _setChips?.(vitals) ?? []; } catch { return []; } };
+const setPowerChips = (vitals) => {
+  let out = [];
+  try { out = _setChips?.(vitals) ?? []; } catch { }
+  try { out = [...out, ...shieldGateChips(vitals, t('hud.status.shieldGate', 'Shield Gate'))]; } catch { }
+  return out;
+};
 let _techChips = null;
 export function setHudTechniqueChips(fn) { _techChips = typeof fn === 'function' ? fn : null; }
 const techniqueChips = (vitals) => { try { return _techChips?.(vitals) ?? []; } catch { return []; } };

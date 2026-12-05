@@ -1,12 +1,15 @@
 // The Spell Shield gate (src/combat/shieldGate.js): a broken last Spell Shield ends the blow, then rests two rounds.
-// Covered: stacked shields, ability shields, enemies, the player's damage door, and the clock.
+// Covered: stacked shields, ability shields, enemies, the player's damage door, the clock, the HUD outline, and the
+// status chip.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SHIELD_GATE_ROUNDS, shieldGateReady, shieldGateRoundsLeft, _resetShieldGateForTests,
+  SHIELD_GATE_ROUNDS, shieldGateReady, shieldGateRoundsLeft, shieldGateOutlined, shieldGateChips, _resetShieldGateForTests,
 } from '../src/combat/shieldGate.js';
 import { damageSpellShieldPool, damageAbilityShieldPool, damageShieldPool } from '../src/characters/playerEntity.js';
 import { applyPlayerDamage } from '../src/combat/core/playerDoor.js';
+import { shieldView } from '../src/ui/hudShield.js';
+import { statusTiles } from '../src/ui/hudStatus.js';
 
 const spell = (left, extra = {}) => ({ kind: 'shield', shieldRemaining: left, startingShield: left, roundsRemaining: 10, ...extra });
 const ability = (left) => spell(left, { abilityPool: left });
@@ -82,4 +85,30 @@ test('the player door: a gated blow is no hit at all, before armor, guards and t
   me.activeEffects.push(spell(20));
   assert.deepEqual(applyPlayerDamage(me, 200, { kind: 'spell' }, deps), { dmg: 150, portSays: true },
     'resting: Spell Shield 20, then the ability shield 30, then health');
+});
+
+test('the HUD outline: shown while a spell stack is up and the gate is ready, never for an ability shield alone', () => {
+  const e = { activeEffects: [spell(10)] };
+  assert.equal(shieldGateOutlined(e, shieldView(e)), true);
+  damageSpellShieldPool(e, 50);
+  e.activeEffects.push(spell(10));
+  assert.equal(shieldGateOutlined(e, shieldView(e)), false, 'resting: no outline');
+  minutes += SHIELD_GATE_ROUNDS;
+  assert.equal(shieldGateOutlined(e, shieldView(e)), true, 'ready again');
+  const a = { activeEffects: [ability(30)] };
+  assert.equal(shieldGateOutlined(a, shieldView(a)), false);
+  assert.equal(shieldGateOutlined(a, null), false);
+});
+
+test('the status chip: the broken Shield\'s icon, Recovering, and seconds until ready', () => {
+  const e = { activeEffects: [spell(10, { bundleIcon: 12 })] };
+  assert.deepEqual(shieldGateChips(e), []);
+  damageSpellShieldPool(e, 50);
+  minutes += 0.5;
+  const chips = shieldGateChips(e, 'Shield Gate');
+  assert.deepEqual(chips, [{ key: 'shieldGate', name: 'Shield Gate', text: '8s', state: 'recovering', icon: 12 }]);
+  const [tile] = statusTiles({ powers: chips });
+  assert.deepEqual([tile.key, tile.recovering, tile.spell, tile.foot], ['set:shieldGate', true, 12, '8s']);
+  minutes += 1.5;
+  assert.deepEqual(shieldGateChips(e), []);
 });

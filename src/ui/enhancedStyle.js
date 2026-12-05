@@ -3823,8 +3823,9 @@ ${paceControlsCss('tview')}
 /* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield is active, the HUD's five banded tones
    in purple; the track's border (and the low-health blink on it) stays visible around it, and the health bar's own
    words step aside under it. A held loss strip and two falling chunks as the health bar has, six shards when a blow
-   breaks the stack, and a four-step fade when it lapses. Its pieces stack in document order. */
-.hud-shield, .hud-shatter {
+   breaks the stack, and a four-step fade when it lapses. Its pieces stack in document order. A violet outline goes
+   around the health track while the Shield gate is ready. */
+.hud-shield, .hud-shatter, .hud-vital.shield-gate {
   --sh-hi: #e4d4ff; --sh-lite: #b894ec; --sh-body: #8660c6; --sh-lo: #62439a; --sh-deep: #3d2666; --sh-ground: #130b20;
   --sh-bone: #fff6e4; --sh-edge: #050608; --sh-flash: #ffffff; --sh-band: rgba(0,0,0,0.6); }
 .hud-vital.shielded .hud-track > .hud-vlabel, .hud-vital.shielded .hud-track > .hud-num { visibility: hidden; }
@@ -3869,6 +3870,7 @@ ${paceControlsCss('tview')}
 .hud-vital .hud-shield.lapse { animation: hud-shield-lapse 320ms steps(4, end) forwards; }
 @keyframes hud-shield-lapse { from { opacity: 1; } to { opacity: 0; } }
 .hud-vital .hud-shatter { position: absolute; inset: 0; pointer-events: none; }
+.hud-vital.shield-gate .hud-track { outline: 2px solid var(--sh-lite); }
 .hud-shatter::before { content: ''; position: absolute; inset: -2px; border: 2px solid var(--sh-flash); opacity: 0;
   animation: hud-shatter-flash 560ms step-end forwards; }
 .hud-shatter > .hud-shards { position: absolute; left: 0; top: 0; bottom: 0; display: flex; gap: 2px; }
