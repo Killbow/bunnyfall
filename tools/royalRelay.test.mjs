@@ -524,7 +524,7 @@ test('the cw frame: asked in a caravan room on a slow gate, junk elsewhere', asy
   assert.equal(room.junked, 1, 'outside a caravan room');
   assert.deepEqual(parseClient(JSON.stringify({ t: 'cw' }), { hasHello: true }), { t: 'cw' });
   assert.ok(parseClient(JSON.stringify({ t: 'cw' }), { hasHello: false }).error);
-  assert.equal(RV, 'world290');
+  assert.equal(RV, 'world291');
   assert.equal(CARAVAN_WHERE_RELAY_MIN, 285);
   assert.equal(relaySupportsCaravanWhere('world284'), false);
   assert.equal(relaySupportsCaravanWhere('world285'), true);

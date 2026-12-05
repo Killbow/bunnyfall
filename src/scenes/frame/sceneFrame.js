@@ -30,6 +30,7 @@ import { playerEntity } from '../../characters/playerEntity.js';
 import { playerTorchLight } from '../../player/playerTorch.js';
 import { realWindowsMode } from '../../render/realWindows.js';
 import { RING_HAZE_HOLD } from '../../render/farRing.js';
+import { horizonHeight, horizonGen } from '../../world/erosionField.js';
 import { rrEnabled } from '../../mods/rrInstall.js';
 import { rrMasterArmorerDiscovery } from '../../mods/rrQuestLine.js';
 import { seatArrivalLine } from '../../net/townSeatLaw.js';
@@ -54,8 +55,8 @@ export function createSceneFrame(shared) {
     camps, canvas, CITY_LIGHT_COLOR_F32, climbFeel, crewAshoreTick, cromwark, csa, csaDrawParticlesOpaque,
     csaDrawWaves, csaOn, csaPoolFrame, cullOn, deepWaters, drawDeepWatersDecorations, drawDeepWatersFish,
     drawDeepWatersFloors, drawDeepWatersLoot, drawOceanHolesOpaque, drawPeerBodies, drawReachFires, drawTvDungeonModels,
-    droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing,
-    festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, lightsOnAt, magic, maps, modes,
+    droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing, landmarkFar, landmarkMoods,
+    festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
     riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
@@ -106,13 +107,13 @@ export function createSceneFrame(shared) {
       const _lanterns = wodSel ? null : nearestLights(_sceneLights, cam.pos, renderer.maxPointLights + (renderer.lightingLane ? 1 : 0), shared._litRanges, null, 0, n);
       meterFor(renderer.gl)?.markCpu('lightset');
       const lit = withPlayerLights(wodSel ? wodSel.data : _lanterns,
-        magic?.candleLight(), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...droppedTorches.lights(), ...(shared.farmingMode?.lights() ?? []));
+        magic?.candleLight(), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights(), ...(shared.farmingMode?.lights() ?? []));
       if (wodSel) _wodSetLights(lit, wodSel);
       else renderer.setPointLights(lit, CITY_LIGHT_COLOR_F32, renderer.lightingLane ? capFadeColors(lit, lit.length / 4 - _lanterns.length / 4, cam.pos, renderer.maxPointLights, CITY_LIGHT_COLOR_F32) : null);
     } else {
       const wodSel = wodLit || csaLit.length ? _wodSelect(0, _csaFill(wodLit ? _wodFill(0) : 0, csaLit)) : null;
       const lit = withPlayerLights(wodSel ? wodSel.data : new Float32Array(0),
-        magic?.candleLight(), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...droppedTorches.lights());
+        magic?.candleLight(), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights());
       if (wodSel) _wodSetLights(lit, wodSel);
       else renderer.setPointLights(lit, CITY_LIGHT_COLOR_F32);
     }
@@ -317,7 +318,7 @@ export function createSceneFrame(shared) {
       if (p.deepWaters?.hide) continue;
       const pixelMatrix = p._pixelMatrix;
       renderer.drawTerrain(p.dwTerrain ?? p.terrain, pixelMatrix,
-        snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p));
+        snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null, p.floor ?? null);
     }
     if (deepWaters) drawDeepWatersFloors(groundQueue);
     if (shared.oceanHoles) drawOceanHolesOpaque(groundQueue);
@@ -345,12 +346,13 @@ export function createSceneFrame(shared) {
     const seaYNow = farRing ? tvSeaY() : 0;
     const frameRing = () => {
     if (farRing && fogNow.mode === 'linear') {
-      if (farRing.needsRebuild(state.current.x, state.current.y)) {
+      if (farRing.needsRebuild(state.current.x, state.current.y, landform ? horizonGen() : 0)) {
         farRing.build({
           heightBytes: shared.woods.heightMapBuffer, mapWidth: MAP_WIDTH, mapHeight: MAP_HEIGHT,
           climateAt: (x, y) => maps.getClimateIndex(x, y),
           baseX: state.current.x, baseY: state.current.y,
-          relief: !!landform,
+          relief: !!landform, rock: !!rockPaint,   // WILD LANDS: the far ring wears the heights' stone
+          horizonAt: landform ? horizonHeight : null, horizonGen: landform ? horizonGen() : 0,   // WILD LANDS: the baked land
           byteAt: tamrielLand || etherSea ? (x, y) => shared.woods.getHeightMapValue(x, y) : null,
           pastOwn: tamrielLand ? null : inEtherLaw,
           climatePast: tamrielLand ? (x, y) => maps.getClimateIndex(x, y)
@@ -373,6 +375,7 @@ export function createSceneFrame(shared) {
     }
     };
     frameRing();
+    if (landmarkFar && fogNow.mode === 'linear') landmarkFar.draw({ eye: renderer._camPos, fovY: glassFov(fieldOfView() + climbFeel.fovRad(), spyglass.lens), aspect: worldAspect, landView: state.terrainDistance, fog: fogNow });   // WILD LANDS PART 4
     if (deepWaters) dwRender.drawSkyFog();
     renderer.markForeignPass();
     // The water draws after every pixel's opaque ground and models and before the first flat.

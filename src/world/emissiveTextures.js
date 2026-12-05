@@ -27,6 +27,7 @@ const EMISSIVE = new Map([
   [405, [2]],
   [434, [3]],
   [473, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]],
+  [9303, [6]],   // WILD LANDS PART 4: the landmarks' flame (render/landmarkArt.js MAT.flame)
 ]);
 
 // Archive 356 builds its emission from the fire wall colors instead of the albedo, and only for the classic

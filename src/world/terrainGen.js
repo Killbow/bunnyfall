@@ -5,7 +5,8 @@ import { generateSamples, ghostSampler, HEIGHTMAP_DIMENSION } from './terrainSam
 import { buildTerrainGrid, convertTilemap } from './terrainSurface.js';
 import { assignTiles, blendLocationTerrain, calcAvgMaxHeight, generateTileData } from './terrainTiles.js';
 import { layoutNature } from './terrainNature.js';
-import { jungleLayout, jungleWhole } from './jungleNature.js';
+import { jungleLayout, jungleWhole, jungleKeepOf } from './jungleNature.js';
+import { maskWild } from './forest/forestLaw.js';
 import { paintJungleTrails } from './jungle/jungleTrails.js';
 import { paintRoads, smoothRoadHeights, pathCorners } from './roadPainter.js';
 import { MAP_W } from './roadNetwork.js';
@@ -77,18 +78,23 @@ export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locat
     rawWorldHeight: woods.getHeightMapValue(px, py),
     climateType,
     locationRect: wodResult?.locationRect ?? locationRect,
-    forests: forests ? { archive: forests.archive, pois: placesFor(forests.hidden), paths } : null,
+    // Wild Forests read the land through the ghost sampler (seam-true) and hand back the canopy and the fallen trees.
+    forests: forests ? { archive: forests.archive, pois: placesFor(forests.hidden), paths, ...(forests.wild ? { wild: true, ghost: ghostSampler(woods, px, py, HEIGHTMAP_DIMENSION, landforms), out: {} } : {}) } : null,
     ecotone,
     beach: classic,
   };
   const { flats: nature, pairs: roadside } = jungleLayout(jungle && jungleWhole(jungle.nine) ? [] : layoutNature(samples, tilemap, natureOpts), samples, tilemap,
     { ...natureOpts, jungle: jungle ? { nine: jungle.nine, pois: placesFor(jungle.hidden), paths, net: roads } : null });
+  const wildOut = natureOpts.forests?.out;   // WILD FORESTS: no forest floor or fallen tree on the jungle's ground
+  if (wildOut?.canopy && jungle) Object.assign(wildOut, maskWild(wildOut, jungleKeepOf(px, py, jungle.nine)));
   return { samples, tilemap, positions: grid.positions, normals: grid.normals, bed: grid.bed, tilemapBytes, avg, nature,
     paths,
     roadside,
     withRoads: !!roads,
     wodAverages: wodResult ? wodResult.averages : null,
     beach: classic,
+    canopy: natureOpts.forests?.out?.canopy ?? null,
+    fallen: natureOpts.forests?.out?.fallen ?? [],
   };
 }
 

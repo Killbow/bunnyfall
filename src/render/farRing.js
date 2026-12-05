@@ -1,6 +1,6 @@
 // @ts-check
 import { SCALED_OCEAN_ELEVATION, STREAMING_TERRAIN_SCALE, TERRAIN_SIZE } from '../world/terrainSampler.js';
-import { overworldTint, isWaterPixel, BASE_HEIGHT_SCALE } from '../ui/overworldModel.js';
+import { overworldTint, ringRockTint, isWaterPixel, BASE_HEIGHT_SCALE } from '../ui/overworldModel.js';
 import { reliefByteHeight, cliffFadeAt, CLIFF_REACH } from '../world/landforms.js';
 import { perspective, mirrorProjectionX } from '../world/mat4.js';
 import { buildProgram } from './glProgram.js';
@@ -19,19 +19,14 @@ export const ringHeight = (byte, relief = false, fade = 1) =>
   (relief ? reliefByteHeight(byte, fade) : Math.max(byte * BASE_HEIGHT_SCALE, SCALED_OCEAN_ELEVATION)) * STREAMING_TERRAIN_SCALE;
 const RING_SEA_Y = ringHeight(0);
 
-/** @param {object} o
- * @param {Uint8Array} o.heightBytes
- * @param {number} o.mapWidth
- * @param {number} o.mapHeight
- * @param {(x:number,y:number)=>number} o.climateAt
- * @param {number} o.baseX
- * @param {number} o.baseY
- * @param {number} [o.radius]
- * @param {boolean} [o.relief]
- * @param {?((x: number, y: number) => number)} [o.byteAt]
- * @param {?((x: number, y: number) => number)} [o.climatePast]
- * @param {?((x: number, y: number) => boolean)} [o.pastOwn] */
-export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, baseX, baseY, radius = RING_RADIUS, relief = false, byteAt: byteAtPast = null, climatePast = null, pastOwn = null }) {
+/** WILD LANDS: `rock` dresses heights and slopes in their land's stone; `horizonAt` is a pixel's finished height.
+ * @param {object} o @param {Uint8Array} o.heightBytes @param {number} o.mapWidth @param {number} o.mapHeight
+ * @param {(x:number,y:number)=>number} o.climateAt @param {number} o.baseX @param {number} o.baseY
+ * @param {number} [o.radius] @param {boolean} [o.relief] @param {boolean} [o.rock]
+ * @param {?((x: number, y: number) => number)} [o.byteAt] @param {?((x: number, y: number) => number)} [o.climatePast]
+ * @param {?((x: number, y: number) => boolean)} [o.pastOwn]
+ * @param {?((x: number, y: number) => number | null)} [o.horizonAt] */
+export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, baseX, baseY, radius = RING_RADIUS, relief = false, rock = false, byteAt: byteAtPast = null, climatePast = null, pastOwn = null, horizonAt = null }) {
   const side = radius * 2 + 1;
   const positions = new Float32Array(side * side * 3);
   const normals = new Float32Array(side * side * 3);
@@ -54,6 +49,15 @@ export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, 
     const own = (x, y) => (x >= 0 && y >= 0 && x < mapWidth && y < mapHeight) || !pastOwn || pastOwn(x, y);
     heightOf = (x, y) => ringHeight(gridByte(x, y), true, own(x, y) ? cliffFadeAt(gridByte, x, y) : cliffFadeAt(byteAt, clampX(x), clampY(y)));
   }
+  if (horizonAt) {
+    // The baked land where there is some; the sea and the land past the bay keep the classic rule.
+    const classic = heightOf;
+    heightOf = (x, y) => {
+      if (isWaterPixel(climateOf(x, y), byteAt(x, y))) return classic(x, y);
+      const h = horizonAt(x, y);
+      return h == null ? classic(x, y) : Math.max(h, SCALED_OCEAN_ELEVATION) * STREAMING_TERRAIN_SCALE;
+    };
+  }
   let o = 0;
   for (let j = 0; j < side; j++) {
     const py = baseY - radius + j;
@@ -71,7 +75,7 @@ export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, 
       normals[o + 1] = ny / l;
       normals[o + 2] = nz / l;
       const climate = climateOf(px, py);
-      const tint = overworldTint(climate, byte);
+      const tint = rock ? ringRockTint(overworldTint(climate, byte), climate, byte, normals[o + 1]) : overworldTint(climate, byte);   // WILD LANDS
       colors[o] = tint[0]; colors[o + 1] = tint[1]; colors[o + 2] = tint[2];
       if (isWaterPixel(climate, byte) && Math.abs(positions[o + 1] - RING_SEA_Y) < 1e-3) sea[o / 3] = 255;
       o += 3;
@@ -302,6 +306,7 @@ export class FarRingRenderer {
     const gl = this.gl;
     const { positions, normals, colors, sea } = buildFarRingGrid(gridInputs);
     this.baseX = gridInputs.baseX; this.baseY = gridInputs.baseY;
+    this._horizonGen = gridInputs.horizonGen ?? 0;
     this.dispose(false);
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -360,8 +365,8 @@ export class FarRingRenderer {
     return (this._one = tex);
   }
 
-  needsRebuild(px, py) {
-    return !this._built
+  needsRebuild(px, py, horizonGen = 0) {
+    return !this._built || horizonGen !== (this._horizonGen ?? 0)
       || Math.max(Math.abs(px - this.baseX), Math.abs(py - this.baseY)) > RING_REBUILD_DRIFT;
   }
 

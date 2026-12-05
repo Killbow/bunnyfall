@@ -145,8 +145,18 @@ import { createMotherlodeBook } from '../net/motherlodeBook.js';
 import { createTreesHost } from '../world/treesHost.js';
 import { createJungleHost } from '../world/jungle/jungleHost.js';
 import { createJungleFloorHost, floorPictures } from '../world/jungle/jungleFloorHost.js';
+import { createForestFloorHost } from '../world/forest/forestFloorHost.js';
 import { createSnowCoverHost } from '../weather/snowCoverHost.js';
-import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn } from './shared.js';
+import { realForestsOn, wildForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn, landmarksOn } from './shared.js';
+import { buildRockLayers } from '../render/rockPaintArt.js';
+import { uploadFormationArt } from '../render/rockFormationArt.js';
+import { uploadDeadfallArt } from '../render/deadfallArt.js';
+import { uploadLandmarkArt } from '../render/landmarkArt.js';
+import { createWorldLandmarks } from '../world/landmarks/landmarkWorld.js';
+import { createLandmarkMapMarks } from '../world/landmarks/landmarkMarks.js';
+import { createLandmarkFar } from '../world/landmarks/landmarkFar.js';
+import { createLandmarkMoods } from '../world/landmarks/landmarkMoods.js';
+import { horizonHeight as landmarkHorizon } from '../world/erosionField.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
@@ -1026,13 +1036,19 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     dropRoadedSpawns: () => _dropRoadedSpawns(), built: () => built, state: () => state, walkMode: () => walkMode, playerSpawned: () => playerSpawned,
     holdSeason: (key) => { _seasonHoldKey = key; }, destroyPixel, queue: () => queue, basicRoadsOn, terrainGen, maps, logRoads, roadSwitches, params,
   });
-  const wod = wodOn() ? openWodWorld({ online: params.has('online') }) : null;
+  const rockPaint = rockPaintOn();   // WILD LANDS: read once; the switch takes effect when the world next loads
+  const wod = wodOn() ? openWodWorld({ online: params.has('online'), formations: rockPaint }) : null;
   const forests = realForestsOn();
+  const wildForests = forests && wildForestsOn();   // WILD FORESTS: the forest law over Real Forests (src/world/forest/)
   const landform = landformsOn();
   let _landformSites = null, _landformClimates = null;
   const landformsHere = () => (landform ? createLandforms({ woods, roads: terrainGen.roads(), sites: _landformSites, climates: _landformClimates }) : null);
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
+  if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
+  const landmarks = landmarksOn();   // WILD LANDS PART 4: read once, like the rest
+  if (landmarks) { if (!rockPaint) uploadFormationArt(renderer); uploadLandmarkArt(renderer); }   // the landmarks wear the formation stones and their own
+  if (wildForests) uploadDeadfallArt(renderer);   // WILD FORESTS: the fallen trees' bark, grain and roots (render/deadfallArt.js)
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {
@@ -1678,6 +1694,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const { getTexture, uploadRecord, uploadRecordFrame, getGpuMesh, getWindmillMeshes, cpuModels } = pipeline;
   const jungle = jungleOn() ? createJungleHost({ renderer, maps, mapWidth: MAP_W, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, heightAt: (x, z) => heightAt(x, z), breathe: () => breather.breathe(), haze: jungleHazeOn() }) : null;
   const jungleFloor = jungle && labGrass ? createJungleFloorHost({ gl: renderer.gl, jungle, pictures: floorPictures({ getTexture, palette }), density: grassDensity / LAB_GRASS.density, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;
+  // WILD FORESTS: the floor carpet under a thick stand (world/forest/forestFloorHost.js)
+  const forestFloor = wildForests && labGrass ? createForestFloorHost({ gl: renderer.gl, pictures: floorPictures({ getTexture, palette }), density: grassDensity / LAB_GRASS.density, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;
   let _snowArrival = null;
   const snowCover = createSnowCoverHost({ renderer, climateAt, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, owns: precipLawOn, markReskin: (key) => _reskin.skin(key), markRebuild: (key) => _reskin.mark(key), now: () => (_snowArrival !== null && worldMinutes() < _snowArrival ? _snowArrival : ((_snowArrival = null), worldMinutes())), place: () => ({ px: state.current.x, py: state.current.y }), arriving: () => !playerSpawned });
   const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards });
@@ -1877,7 +1895,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const {
     TV_PLACE_GROW, TV_PLACE_LIFT, TV_SEA_EPS_M, _bandChase, _bandMake, _bandPeer, _bandPos, _bandSpent, _bandSpentAt,
     _travelUIHolder, _tvVendorHold, bandDrop, bandFrame, bandHear, bandMake, bandNowMs, bandPlace, bandWord,
-    carriageTown, climbingNow, dungeonFindFrame, dungeonTierSay, laneOpen, laneOpenNative, laneShips, navalRaidersOn,
+    carriageTown, climbingNow, dungeonFindFrame, landmarkFindFrame, dungeonTierSay, laneOpen, laneOpenNative, laneShips, navalRaidersOn,
     onTravelViewContext, onTravelViewMark, onTravelViewPick, raidFrame, raidNowMs, seaRaidHear, seaRaidHeld,
     seaRaidPeerChase, seaRaidSpend, seaRaidWord, travelViewAllowed, travelViewBands, travelViewCamps, travelViewCanGo,
     travelViewDungeons, travelViewFarPlaces, travelViewFollowDist, travelViewGovern, travelViewKey, travelViewPlaces,
@@ -1893,6 +1911,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     owSaySpent, params, partyTravelRefusal, partyTripFare, partyWalkBegin, playerTravelPixel, renderer, terrainGen,
     tvSay, tvSpawnAt, tvSpawnGone, uploadRecordFrame, waypointCtx, wod, worldMoveBusy,
     get TV_NEAR_REACH() { return TV_NEAR_REACH; },
+    get landmarkSites() { return landmarkSites; },   // WILD LANDS PART 4
     get _bandFeetHold() { return _bandFeetHold; },
     get _carriageOf() { return _carriageOf; },
     get _inAnyLocationRect() { return _inAnyLocationRect; },
@@ -2266,18 +2285,20 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     frames: framesBegun,
     booting: () => !_worldKeysLive,
   });
+  const landmarkSites = landmarks ? createWorldLandmarks({ maps, woods, roads: () => terrainGen.roads() }) : null;   // WILD LANDS PART 4
+  const landmarkMapMarks = landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : null;
   const { buildPixelNow } = createPixelBuild({
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
     breather, buildingDoors, built, chapterSheet, climates3x3, collider, cpuModels, deepWaters, destroyPixel,
-    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, gateClearSweep, getTexture, getWindmillMeshes,
-    halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, labGrass, landform, livingArmOf, livingAshore,
+    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, wildForests, gateClearSweep, getTexture, getWindmillMeshes,
+    halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, labGrass, landform, rockPaint, livingArmOf, livingAshore,
     livingBaseRate, livingCarriedOf, livingChapterOf, livingCrews, livingCycleOf, livingDeadAt, livingFlatOf,
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownsIndex, livingTripsOf, loadGroundSet, lookOfHome,
     jungle, lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
     seasons, siegeFieldsByTown, snowCover, snowfall, standPixelNpcs, standWodPile, strideFor, terrainGen, tileSide,
     townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
-    worldHeight,
+    worldHeight, landmarkSites,
     get _gateClearNow() { return _gateClearNow; },
     get _homeLookV() { return _homeLookV; }, set _homeLookV(v) { _homeLookV = v; },
     get _lookPreviewGen() { return _lookPreviewGen; },
@@ -2407,6 +2428,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   }
 
   const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);
+  const landmarkFar = landmarkSites ? createLandmarkFar({ renderer, state, built, sites: () => landmarkSites.now(), height: landmarkHorizon }) : null;   // WILD LANDS PART 4: seen from afar
+  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
   const {
     ARRIVAL_LIFT, ARRIVAL_REACH, OBSTRUCTED_ABOVE, _sceneCache, _streamedLanding, anchorLanding, boardOrDisembark,
     loadingLineNow, loadingPlaceNow, placeHere, positionPlayerAtLocationEntrance, shipPermanentScenes,
@@ -4822,6 +4845,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       lodes: () => lodeMapMarksNow(),
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
       mines: () => mineMapMarks?.(),
+      landmarks: () => landmarkMapMarks?.(),   // WILD LANDS PART 4
       honorLantern: () => honorLantern.mark(),
       wagon: () => (hccOn() ? parkedWagonMark(hccRuntime.view().state, worldCoordToMapPixel, (x, y) => locationIndex.get(`${x},${y}`)?.name) : null),   // BUNNYFALL: the parked wagon on both maps
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
@@ -5108,6 +5132,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
+    window.__camPos = () => [...cam.pos];
+    window.__rockOf = () => [...built.values()].map((p) => (p.rock ? [...p.rock] : null));
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
     window.__mineHeard = (w) => modes?.mineHeard?.(w);
@@ -5116,6 +5143,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
     window.__cromwark = () => cromwark;
     window.__pixelT = (px, py) => [...state.pixelTranslation(px, py)];
+    window.__landmarks = () => landmarkSites?.now() ?? null;   // WILD LANDS PART 4: the probe's aim
+    window.__landmarkStood = () => [...built.values()].flatMap((p) => (p.landmarks ?? []).map((l) => ({ id: l.site.id, px: p.px, py: p.py, y: Math.round(l.y), statics: p.statics?.length ?? null })));
+    window.__landmarkMoods = () => landmarkMoods;
+    window.__landmarkGround = (px, py) => (landmarkHorizon(px, py) ?? NaN) * 1.25 + state.pixelTranslation(px, py)[1];
+    window.__formations = () => [...built.values()].flatMap((p) => (p.models ?? []).filter((m) => m._formation).map((m) => { const t = state.pixelTranslation(p.px, p.py); return m._box.map((v, i) => v + t[i % 3]); }));
     window.__pixelBuild = async (px, py, { again = false, swap = false } = {}) => {
       await Promise.allSettled([...inFlight.values()]);
       for (const k of [...built.keys()]) { const [bx, by] = k.split(',').map(Number); destroyPixel(bx, by, { collectLoose: false }); state.release(bx, by); }
@@ -5150,6 +5182,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__ohStat = () => (oceanHoles ? [...built.values()].map((e) => ({ px: e.px, py: e.py, d: oceanHoles.stateOf(e)?.diagnostic ?? null, pit: e._ohPit ? oceanHoles.entranceOf(e) : null,
       sea: state.pixelTranslation(e.px, e.py, [0, 0, 0])[1] + deepWaters.oceanLocalY }))
       .filter((r) => r.d && r.d !== 'rejected:not-selected') : null);
+    window.__fallen = () => [...built.values()].flatMap((p) => { const t = state.pixelTranslation(p.px, p.py); return (p.fallen ?? []).map((f) => ({ ...f, x: f.x + t[0], z: f.z + t[2] })); });   // WILD FORESTS probe
+    window.__forestFloors = () => [...built.values()].map((p) => [p.px, p.py, p.canopy ? Math.max(...p.canopy) : -1, !!p.floor, p.fallen?.length ?? -1]);   // WILD FORESTS probe
     window.__currentPixel = () => `${state.current.x},${state.current.y}`;
     window.__arena = () => {
       const b = arenaBouts.bout(), c = arenaBouts.crowd();
@@ -8588,7 +8622,7 @@ const _pixelOrder = [];
     bandPlace, cam, carriageTown, csaOn, exteriorFoes, livingHideoutsHostOf, lodeSense, lodeWords, motherlodeBook,
     myGuildTag, owForecast, params, player, playerTravelPixel, questPixel, seaRaidPeerChase, townEcon, state, travelViewBands,
     travelViewCamps, travelViewDungeons, travelViewFarPlaces, travelViewPlaces, travelViewRaiders, travellerBook, tvPlaceRect, tvPlaceSummary,
-    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer,
+    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer, landmarkSites,
     get _sharedOffsetMs() { return _sharedOffsetMs; },
     get bountyHost() { return bountyHost; },
     get gatherHost() { return gatherHost; },
@@ -8906,8 +8940,8 @@ const _pixelOrder = [];
     mines, camps, canvas, CITY_LIGHT_COLOR_F32, climbFeel, crewAshoreTick, cromwark, csa, csaDrawParticlesOpaque,
     csaDrawWaves, csaOn, csaPoolFrame, cullOn, deepWaters, drawDeepWatersDecorations, drawDeepWatersFish,
     drawDeepWatersFloors, drawDeepWatersLoot, drawOceanHolesOpaque, drawPeerBodies, drawReachFires, drawTvDungeonModels,
-    droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing,
-    festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, lightsOnAt, magic, maps, modes,
+    droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing, landmarkFar, landmarkMoods,
+    festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
     riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
@@ -8956,7 +8990,7 @@ const _pixelOrder = [];
     _deckBodies, _deepSuppressesSpawns, _foeSenses, _fr, _livePersons, _mode, _questBoxHoldsFoes, _tactDoorSpots,
     _townWatchFrame, bandFrame, billboardOutside, built, cam, camps, cannonSmoke, canvas, caravanStep, cityGuards,
     collider, cromwark, csa, csaDrawParticlesBlended, csaOn, cullOn, deepWaters, drawDeepWatersSurfaces,
-    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, dwFlagColumnFlats, exteriorFoes,
+    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, landmarkFindFrame, landmarkMoods, dwFlagColumnFlats, exteriorFoes,
     folkStreet, foragingWait, gamePaused, handOverWalkedAway, hcc, hitEffects, LIVING_CARRIED_SLICE_MS,
     livingCarriedStep, livingHideoutsHostOf, livingMemoFresh, livingPatronsRegion, livingPatronsStep,
     livingPeerWatchStep, livingRoadsOf, livingTurnsFresh, livingWatchStep, livingWays, makeFamilyBodies, modes,
@@ -8987,8 +9021,8 @@ const _pixelOrder = [];
     _fr, _tvFootMemo, atmosphere, bannerPass, bannersHung, boltsGl, borderGround, built, cam, cityGuards,
     drawVeiledPeerBodies, droppedLoot, duelRingsNow, duelWall, eliteDungeonPresence, eventPillar, exteriorFoes, fieldCellsHere,
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
-    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
-    player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, sand, sdHost, sdOmenNow, sdOmenPassOf,
+    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, forestFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
+    player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
     seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,
     get _dwFogP() { return _dwFogP; },

@@ -109,6 +109,8 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash(i) + (hash(i + 1) - hash(i)) * u) * 2 - 1; };
 
+// The standing light shafts (and the motes in them) are off: the owner found them ugly (2026-12-04).
+export const AIR_LIGHT_SHAFTS = false;
 const MAX_PET = 150, MAX_FLY = 90, MAX_BUT = 18, MAX_SHAFT = 14, MOTES_PER = 8;
 const AREA = 26;
 const BUT_COLS = [[1, 0.62, 0.16], [0.4, 0.65, 1], [1, 0.92, 0.45], [1, 1, 1], [0.95, 0.45, 0.7]];
@@ -233,7 +235,7 @@ export class Atmosphere {
     for (let i = bn; i < MAX_BUT; i++) this.but[i].ready = false;
 
     this.shafts = [];
-    const shaftK = f.fx.shafts && !f.rainy ? smooth(0.1, 0.4, elev) * (1 - smooth(0.85, 0.99, elev)) : 0;
+    const shaftK = AIR_LIGHT_SHAFTS && f.fx.shafts && !f.rainy ? smooth(0.1, 0.4, elev) * (1 - smooth(0.85, 0.99, elev)) : 0;
     if (shaftK > 0.02) {
       const CELL = 20, cx = Math.floor(eye[0] / CELL), cz = Math.floor(eye[2] / CELL);
       for (let ix = cx - 2; ix <= cx + 2 && this.shafts.length < MAX_SHAFT; ix++) for (let iz = cz - 2; iz <= cz + 2 && this.shafts.length < MAX_SHAFT; iz++) {
@@ -245,7 +247,7 @@ export class Atmosphere {
       }
     }
     this.live.shafts = this.shafts.length;
-    this.live.motes = f.fx.shafts ? this.shafts.length * MOTES_PER : 0;
+    this.live.motes = AIR_LIGHT_SHAFTS && f.fx.shafts ? this.shafts.length * MOTES_PER : 0;
 
     const birdsOk = f.fx.birds && (day > 0.3 || dusk > 0.3) && dryK;
     this.nextFlock -= d;

@@ -88,6 +88,11 @@ const FAILED = Symbol('failed');
 
 const WOD_MAP_W = 1000, WOD_MAP_H = 500;
 export const WOD_MOUNTAIN_PREFAB = /^WOD_Mountain_/;
+// WILD LANDS: the rock fields are one pebble model (60711) scaled 170-900 times into dark pyramids; scenery only (no
+// spawners, loot or lights). They go with the spires while the Mountains setting is off, unless generated formations
+// stand in for them (`formations`, world/rockFormations.js). The cave site stays: it has lights and flats.
+export const WOD_BOULDER_PREFAB = /^WOD_Rocks_(Large|Medium|Small)_/;
+const wodPyramid = (name, formations) => WOD_MOUNTAIN_PREFAB.test(name ?? '') || (!formations && WOD_BOULDER_PREFAB.test(name ?? ''));
 
 export class WodWorld {
   /**
@@ -95,10 +100,11 @@ export class WodWorld {
    *   prefabs:() => Promise<Map<string,?string>>}} sources
    * @param {{online?:boolean, warn?:(m:string) => void, schedule?:(fn:() => void, ms:number) => void}} [opts]
    */
-  constructor(sources, { online = false, mountains = false, warn = (m) => console.warn(m), schedule = (fn, ms) => { setTimeout(fn, ms); } } = {}) {
+  constructor(sources, { online = false, mountains = false, formations = false, warn = (m) => console.warn(m), schedule = (fn, ms) => { setTimeout(fn, ms); } } = {}) {
     this.sources = sources;
     this.online = online;
     this.mountains = !!mountains;
+    this.formations = !!formations;
     this.warn = warn;
     this.session = new LocationSession();
     this.prefabs = new Map();
@@ -212,7 +218,7 @@ export class WodWorld {
    */
   picksFor(tile, pathsPoint = null, siteClear = null) {
     const session = this.session;
-    const prefabOf = this.mountains ? (name) => this.prefabs.get(name) ?? null : (name) => (WOD_MOUNTAIN_PREFAB.test(name ?? '') ? null : this.prefabs.get(name) ?? null);
+    const prefabOf = this.mountains ? (name) => this.prefabs.get(name) ?? null : (name) => (wodPyramid(name, this.formations) ? null : this.prefabs.get(name) ?? null);
     return pickLocations(tile, session, prefabOf, pathsPoint, siteClear)
       .map((pick) => ({ ...pick, locationID: session.locationID[pick.index], name: session.name[pick.index], prefabName: session.prefab[pick.index] }));
   }
@@ -281,7 +287,7 @@ export function wodLightColors(count, nPlayer, selColors, shared) {
 }
 
 let _world = null;
-export function openWodWorld({ online = false, sources = browserWodSources, mountains = wodMountainsOn() } = {}) {
-  if (!_world || _world.online !== online || _world.mountains !== !!mountains) _world = new WodWorld(sources, { online, mountains });
+export function openWodWorld({ online = false, sources = browserWodSources, mountains = wodMountainsOn(), formations = false } = {}) {
+  if (!_world || _world.online !== online || _world.mountains !== !!mountains || _world.formations !== !!formations) _world = new WodWorld(sources, { online, mountains, formations });
   return _world;
 }

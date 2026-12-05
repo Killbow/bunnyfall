@@ -3,6 +3,7 @@
 // Texels and every uploaded light color decode to linear, lights add, and the result is tonemapped and re-encoded.
 // The pure JS functions restate the shader terms so the arithmetic can be checked without a GPU.
 
+import { RELIEF_GLSL } from './reliefGlsl.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { BLOOD_ABSORB, BLOOD_F0, BLOOD_MENISCUS, WET_THICK_LO, WET_THICK_HI, INK_DEPTH, WET_DARKEN } from '../combat/bloodArt.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
@@ -21,6 +22,8 @@ import { HIT_FLASH_GLSL, ELITE_GLOW_GLSL, GLINT_GLSL } from '../combat/hitFlash.
 import { pageParam } from '../platform/pageQuery.js';
 import { ecotoneGlsl } from './ecotoneGlsl.js';
 import { snowCoverGlsl } from './snowCoverGlsl.js';
+import { rockPaintGlsl } from './rockPaintGlsl.js';
+import { forestFloorGlsl } from './forestFloorGlsl.js';
 import { WATER_BED_GLSL, waterBedMix } from './waterBedGlsl.js';
 import { tileEdgeGlsl } from './tileEdgeGlsl.js';
 import { RING_SEA_GLSL } from './horizonHaze.js';
@@ -410,6 +413,7 @@ ${realWindowsGlsl('elDecode(c)')}
 ${EL_POINT_LIT_GLSL}
 ${DISSOLVE_GLSL}
 ${MESH_ALPHA_GLSL}
+${RELIEF_GLSL}
 out vec4 outColor;
 void main() {
 ${RW_MAIN_DERIVS}
@@ -417,9 +421,10 @@ ${RW_MAIN_DERIVS}
   if (amMode >= 3) { if (vWorldPos.y <= uClipY) discard; }
   else if (vWorldPos.y > uClipY) discard;
   dissolveCut();   // SHIP-FADE: a ship sailing into the world or out of it, her share of her fragments (orderedDither.js)
-  vec4 tex = texture(uTex, vUV);
+  vec2 uv = reliefUv(vUV, normalize(vNormal), vWorldPos);   // WILD LANDS: parallax on relief stone (reliefGlsl.js)
+  vec4 tex = textureGrad(uTex, uv, _rGx, _rGy);   // the surface's own gradients: the parallax uv's would jump the mip
 ${RW_MAIN_CUTOUT}
-  vec3 n = normalize(vNormal);
+  vec3 n = reliefNormal(normalize(vNormal), uv);
   // PERF-SUN2 (2026-09-19, Mac: "over 1000 calls and looking up in the sky
   // restores frame rate"): THE SUN'S SHADOW IS NOT READ WHERE THE SUN
   // CANNOT REACH. This was one flat product, and GLSL evaluates every
@@ -776,6 +781,8 @@ ${EL_FOG_GLSL}
 ${EL_POINT_LIT_GLSL}
 ${ecotoneGlsl('elDecode')}
 ${snowCoverGlsl('elDecode')}
+${rockPaintGlsl('elDecode')}
+${forestFloorGlsl()}
 ${WATER_BED_GLSL}${tileEdgeGlsl()}
 out vec4 outColor;
 const mat2 ROT[4] = mat2[4](
@@ -814,13 +821,20 @@ void main() {
   vec2 gx = ROT[t] * dFdx(unwrapped);
   vec2 gy = ROT[t] * dFdy(unwrapped);
   vec3 tex = elDecode(textureGrad(uTileArr, vec3(tuv, float(layer)), gx, gy).rgb);
+  groundRelief(vec3(tuv, float(layer)), gx, gy, ROT[t]);   // WILD LANDS: the tile's own grain, for the light (render/rockPaintGlsl.js)
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
+  tex *= landTone(vLocalXZ / 6.4);   // WILD LANDS: a slow tone so the tiles' repeat does not read (render/rockPaintGlsl.js)
   float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
+  snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
+  tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
+  tex = forestFloor(tex, vLocalXZ, normalize(vNormal).y);   // WILD FORESTS: dark litter under a thick stand (render/forestFloorGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix((t) => `elDecode(${t})`)}
   vec3 n = normalize(vNormal);
+  vec3 gn = n;   // the shadow's bias keeps the true slope
+  n = landRelief(gn, vWorldPos);   // WILD LANDS: the stone's and the ground's grain catch the light (after the snow splice's end line)
   // PERF-SUN2 (2026-09-19, Mac: "over 1000 calls and looking up in the sky
   // restores frame rate"): THE SUN'S SHADOW IS NOT READ WHERE THE SUN
   // CANNOT REACH. This was one flat product, and GLSL evaluates every
@@ -834,7 +848,7 @@ void main() {
   // once, as uSunColor * (uSunScale * diff), so gating it on either is
   // output-identical rather than an approximation.
   float ndl = max(dot(n, uLightDir), 0.0);
-  float diff = (uSunScale > 0.0 && ndl > 0.0) ? ndl * cloudShadowAt(vWorldPos) * sunShadowAt(vWorldPos, n) : 0.0;   // EL2: the sun map
+  float diff = (uSunScale > 0.0 && ndl > 0.0) ? ndl * cloudShadowAt(vWorldPos) * sunShadowAt(vWorldPos, gn) : 0.0;   // EL2: the sun map
   float mdiff = max(dot(n, uMoonDir), 0.0);
   vec3 lit = tex * (uAmbient + uSunColor * (uSunScale * diff) + uMoonColor * (uMoonScale * mdiff)
     + elPointLit(vWorldPos, n) + elIndirectLit(vWorldPos, n));   // EL3: the ambient under the AO image

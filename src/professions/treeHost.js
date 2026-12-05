@@ -76,7 +76,7 @@ export function standTrees({ px, py, day, climate, confirmed = false, forest = n
 export const FOREST_STAMP = { n: 0 };
 
 /**
- * @param {{ groups: Map<string, { batch: any, centers: number[][], size: { w: number, h: number }, sunkN?: number }> }} forest
+ * @param {{ groups: Map<string, { batch: any, centers: Array<number[] & { ts?: number }>, size: { w: number, h: number }, scales?: ArrayLike<number> | null, sunkN?: number }> }} forest
  * @param {Set<string>} sunk
  * @param {{ moveBillboardBatch: (b: any, c: number[][]) => boolean }} renderer
  */
@@ -90,7 +90,7 @@ export function sinkFelled(forest, sunk, renderer) {
       if (felled) FELLED.add(c); else FELLED.delete(c);
       if (!felled) return c;
       n++;
-      return [c[0], c[1] - g.size.h - 1, c[2]];
+      return [c[0], c[1] - g.size.h * Math.max(1, g.scales?.[i] ?? 1, c.ts ?? 1) - 1, c[2]];   // WILD FORESTS: an aged tree is drawn taller
     });
     if (n === 0 && had === 0) continue;
     renderer.moveBillboardBatch(g.batch, centers);

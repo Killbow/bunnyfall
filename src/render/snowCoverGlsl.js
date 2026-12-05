@@ -3,7 +3,11 @@
 // the same bilinear as weather/snowCoverHost.js lineAt. The snowCoverAt function below repeats the shader cover
 // on the CPU for grass and feet, so the GPU and CPU paths must change together.
 
-// No slope term: a steep face keeps the snow its height lays, as Daggerfall Unity's winter set dresses every tile.
+import { snowSlopeHold } from '../world/rockPaint.js';
+
+// No slope term here: a steep face keeps the snow its height lays, as Daggerfall Unity's winter set dresses every tile,
+// unless Wild Lands rock paint is on, when the terrain programs multiply the cover by snowSlopeHold (render/rockPaintGlsl.js)
+// and snowCoverAt takes the ground's normal y.
 export const SNOW_GROUND = Object.freeze({
   patch: Object.freeze([Object.freeze({ cell: 1, weight: 0.35 }), Object.freeze({ cell: 4, weight: 0.4 }), Object.freeze({ cell: 16, weight: 0.25 })]),
   edge: 0.07,
@@ -123,8 +127,13 @@ function snowNoise(ltx, ltz, ox, oz, cell, salt) {
   const top = a + (b - a) * ux, bot = c + (d - c) * ux;
   return top + (bot - top) * uz;
 }
-// Matches snowCover in the shader term for term below one cell of footprint; keep the two in sync.
-export function snowCoverAt(cover, lx, lz, ox, oz) {
+// Matches snowCover in the shader term for term below one cell of footprint; keep the two in sync. `ny` is the ground
+// normal's y, for the rock paint's slope hold (1, flat ground, keeps every flake).
+export function snowCoverAt(cover, lx, lz, ox, oz, ny = 1) {
+  const hold = ny >= 1 ? 1 : snowSlopeHold(ny);
+  return hold * snowCoverFlat(cover, lx, lz, ox, oz);
+}
+function snowCoverFlat(cover, lx, lz, ox, oz) {
   const e = SNOW_GROUND.edge, c = cover;
   if (c <= 0 || c >= 1) return Math.max(0, Math.min(1, c));
   const ltx = lx / TILE_M, ltz = lz / TILE_M;

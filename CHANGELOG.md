@@ -3,8 +3,19 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-05
+
+- New: Woods follow the land. Valleys grow thick, old forest with the odd giant tree, ridges and steep slopes thin out, bare rock stays bare, and the edges fill with shrubs and saplings. Under the trees the ground goes dark with leaf litter and ferns, fallen trees and toppled giants with their roots in the air lie about, and now and then you step into a glade. Switch it off under Settings, World, Land, Wild forests.
+- Added: Wonders stand in the wilds now: a giant sword in the Alik'r, the Gates of the Mountain Father, the Eternal Beacon and more. Ride to one and it goes on your map.
+- Changed: Cliffs, slopes and fields no longer show the same patch of texture repeating like wallpaper: stone shifts and mirrors from place to place, rock layers come and go along a face, and the land drifts lighter, darker, warmer and cooler across wide stretches.
+- Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.
+
 ## 2026-12-04
 
+- New: Rivers have carved the whole Iliac Bay: mountains rise in sharp ridges over branching valleys, foothills and woods roll more, deserts barely change, and the far horizon shows the same land you will ride into. Towns, roads and dungeon doors keep their ground; check camps you left in the wilds.
+- Removed: The sun's god rays and the glowing shafts of light standing in the air outdoors.
+- Changed: The giant dark stone pyramids in the wilderness (the World of Daggerfall rock fields) are now real rock formations: crags, spires, tors, sandstone buttes and basalt columns in the stone of the land around them, with sculpted, deep-looking rock surfaces up close.
+- Added: Mountains show bare rock on their cliffs, with layered faces and loose scree below, each land with its own stone (grey granite, red sandstone in the Alik'r, black basalt in the haunted woods, pale limestone in the rainforest), snow that slides off the steep faces, and the same rock on distant peaks. Grass no longer grows on bare rock. Switch: Rocky mountains, under the world's features.
 - Fixed: Killing the Ore-Widow banks her haul again, instead of "The haul was not banked. The account service had a problem." If you killed her and were not paid, step back into that mine before it resets and the haul is paid.
 - Fixed: The world map's search finds the right place when several share a name (the three Burning Soul of Kynareth temples are listed by region), and part of a name now finds a place too.
 - Fixed: The world map's trade rumour tags are readable again: dark words on yellow instead of pale on yellow.

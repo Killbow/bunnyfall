@@ -1,4 +1,5 @@
 import { createGrassField, LAB_GRASS, pieceIndex } from '../../render/labGrass.js';
+import { canopyAt } from '../../render/forestFloorGlsl.js';
 import { curtainsOf } from '../../render/rainCurtains.js';
 import { floraSwayOn } from '../../weather/windDrive.js';
 import { getPref } from '../../ui/uiPrefs.js';
@@ -12,6 +13,7 @@ import { WATER_DRAW_MASK_TABLE, waterCorners } from '../../world/waterCorners.js
 import { wispsOn } from '../../render/windWisps.js';
 import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { wasteGroundCoverStands } from '../../world/wild/cromwarkWaste.js';
+import { keepOffRock } from '../../world/rockPaint.js';
 
 /** @param {any} shared */
 export function createAirFrame(shared) {
@@ -19,8 +21,8 @@ export function createAirFrame(shared) {
     _fr, _tvFootMemo, atmosphere, bannerPass, bannersHung, boltsGl, borderGround, built, cam, cityGuards,
     drawVeiledPeerBodies, droppedLoot, duelRingsNow, duelWall, eliteDungeonPresence, eventPillar, exteriorFoes, fieldCellsHere,
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
-    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
-    player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, sand, sdHost, sdOmenNow, sdOmenPassOf,
+    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, forestFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
+    player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
     seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,
   } = shared;
@@ -75,7 +77,7 @@ export function createAirFrame(shared) {
         nearPieces().map((p) => ({ p, t: state.pixelTranslation(p.px, p.py, [0, 0, 0]), grass: grassRecords.get(p.groundArchive) })),
         TERRAIN_SIZE))(x, z);
       const _bare = riteHost?.clearing() ?? starfall?.clearing() ?? null;
-      const keep = (x, z, floor = false) => {
+      const keepGround = (x, z, floor = false) => {
         const hit = pieceAt(x, z);
         if (!hit) return null;
         const { p, t, grass } = hit;
@@ -87,7 +89,7 @@ export function createAirFrame(shared) {
         const rec = byte >> 2;
         const ga = p.ecoGround ? borderGround(p, lx, lz) : p.groundArchive;
         const g = ga === p.groundArchive ? grass : grassRecords.get(ga);
-        if (rec === 0 || !(floor ? floorRecords.get(ga) : g)?.has(rec) || (!floor && jungleFloor?.claims(x, z))) return null;
+        if (rec === 0 || !(floor ? floorRecords.get(ga) : g)?.has(rec) || (!floor && (jungleFloor?.claims(x, z) || forestFloor?.claims(x, z)))) return null;
         if (p.paths?.[ti]) return null;
         if (p.wodSite && tx >= p.wodSite.xMin && tx < p.wodSite.xMax && tz >= p.wodSite.yMin && tz < p.wodSite.yMax) return null;
         if (_bare && (x - _bare.x) * (x - _bare.x) + (z - _bare.z) * (z - _bare.z) <= _bare.r * _bare.r) return null;
@@ -115,12 +117,18 @@ export function createAirFrame(shared) {
         const { p, t } = hit;
         return surfaceNormalAt(p.groundNormals, x - t[0], z - t[2], grassNormalScratch);
       };
-      if (!shared.labGrassField) shared.labGrassField = jungleFloor ? jungleFloor.pair(createGrassField(labGrass, { keep, ground, slope, density: grassDensity })) : createGrassField(labGrass, { keep, ground, slope, density: grassDensity });
+      const canopyOf = (x, z) => { const hit = pieceAt(x, z); return hit?.p.floor ? canopyAt(hit.p.floor.lat, x - hit.t[0], z - hit.t[2]) : 0; };
+      const keep = rockPaint ? keepOffRock(keepGround, slope) : keepGround;   // WILD LANDS: no blade on bare rock
+      if (!shared.labGrassField) {
+        const meadow = createGrassField(labGrass, { keep, ground, slope, density: grassDensity }), paired = jungleFloor ? jungleFloor.pair(meadow) : meadow;
+        shared.labGrassField = forestFloor ? forestFloor.pair(paired) : paired;
+      }
       shared.labGrassField.update(ex, ez, keep, ground, slope);
       jungleFloor?.update(ex, ez, (x, z) => keep(x, z, true), ground, slope);
+      forestFloor?.update(ex, ez, (x, z) => keep(x, z, true), ground, slope, canopyOf, (x, z) => { const hit = pieceAt(x, z); return hit?.p.floor ? hit.p.forest?.archive ?? null : null; });   // WILD FORESTS
       window.__grassStats = () => ({ blades: labGrass.count, drawn: labGrass.drawn, vertsPerBlade: labGrass._meadow ? labGrass.vertsCards : labGrass._oneQuad ? labGrass.vertsFar : labGrass.verts, nearPixels: nearPieces().length, cells: shared.labGrassField?.live.size ?? 0, slots: shared.labGrassField?.slots ?? 0,
         perCell: labGrass.perCell, range: LAB_GRASS.range, height: LAB_GRASS.height, verts: labGrass.verts,
-        held: labGrass.slotCount ? labGrass.slotCount.reduce((a, b) => a + b, 0) : null, floor: jungleFloor && { on: jungleFloor.on, cells: jungleFloor.field?.live.size ?? 0, blades: jungleFloor.renderer?.count ?? 0, drawn: jungleFloor.renderer?.drawn ?? null } });
+        held: labGrass.slotCount ? labGrass.slotCount.reduce((a, b) => a + b, 0) : null, floor: jungleFloor && { on: jungleFloor.on, cells: jungleFloor.field?.live.size ?? 0, blades: jungleFloor.renderer?.count ?? 0, drawn: jungleFloor.renderer?.drawn ?? null }, forest: forestFloor && { archive: forestFloor.archive, on: forestFloor.on, cells: forestFloor.field?.live.size ?? 0, blades: forestFloor.renderer?.count ?? 0, drawn: forestFloor.renderer?.drawn ?? null, here: canopyOf(ex, ez) } });
       meterFor(renderer.gl)?.mark('grass');
       renderer.snapshotAoDepth();
       labGrass.draw(proj, view, new Float32Array(cam.pos), windClock,
@@ -134,6 +142,7 @@ export function createAirFrame(shared) {
         { dir: wd.dir, speed: wd.slider * wd.gust, windV: wd.windV, sway: floraSwayOn() && wd.on },
         LAB_GRASS.range, getPref('grassStyle'));
       jungleFloor?.drawBeside(labGrass);
+      forestFloor?.drawBeside(labGrass);
       meterFor(renderer.gl)?.mark('world');
       renderer.markForeignPass();
     }

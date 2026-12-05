@@ -103,7 +103,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       }),
       Mountains: Object.freeze({
         default: false,
-        description: 'Adds the mod’s mountains: giant, sharp rock spires. Off, the land has rounded mountains instead.',
+        description: 'Adds the mod’s mountains and rock fields: giant, sharp rock spires and piles of huge boulders. Off, the land shapes its own mountains instead.',
       }),
     }),
   }),
