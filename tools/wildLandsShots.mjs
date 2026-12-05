@@ -37,7 +37,7 @@ for (const s of spots) {
   page.on('console', (m) => logs.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e.message)));
   page.on('console', (m) => { if (/shader|GLSL|glsl/.test(m.text()) && m.type() !== 'debug') errors.push(`[console] ${m.text()}`); });
-  const q = `world&shot&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(s.region)}&loc=${encodeURIComponent(s.loc)}${extra}`;
+  const q = `world&shot&class=1&novideo&nofoes=1&tod=${s.tod ?? '12:00'}&season=summer&region=${encodeURIComponent(s.region)}&loc=${encodeURIComponent(s.loc)}${extra}`;
   try {
     await page.goto(`http://localhost:5251/play/?${q}`);
     await page.waitForFunction(() => window.__shotReady === true, null, { timeout: TIMEOUT, polling: 1000 });
