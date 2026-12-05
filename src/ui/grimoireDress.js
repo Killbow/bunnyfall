@@ -2114,6 +2114,15 @@ ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-fill { background: ${v('vialF
 /* the words read up the glass, from the foot to the cork: the name, the rate, the percent (the Shield's name, time, points) */
 ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { padding-left: ${px(3, 'gq')}; }
 ${G}[data-grim-vitals="upright"] .hud-num, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-snum { padding-right: ${px(VIAL_CUT.cork + 2, 'gq')}; }
+/* a phone's narrow bars drop the names, but the upright vials keep their length, so they keep theirs; the row vials'
+   words stand clear of the cork */
+@media (max-width: 640px) {
+  ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { display: block; }
+  ${G}[data-grim-vitals="upright"] .hud-vital .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield { justify-content: space-between; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-track, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-shield { padding-left: ${px(VIAL_CUT.cork, 'gq')}; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate { margin: 0 4px 0 0; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-num { font-size: 14px; }
+}
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield::before { background: ${v('vialShieldUpEmpty')} 0 0 / 100% 100% no-repeat, var(--sh-ground); }
 ${G}[data-grim-vitals="upright"] .hud-shield > .hud-sfill { background: ${v('vialShieldUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--sh-body); }
 ${G}[data-grim-vitals="upright"] .hud-vital.low .hud-track { animation: grim-vlow-up 0.9s steps(1, end) infinite; }
