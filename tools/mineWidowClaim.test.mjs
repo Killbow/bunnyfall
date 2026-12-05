@@ -13,7 +13,10 @@ const NOW = 1_800_000_000, CHAR = 'char-0001', CHAR2 = 'char-0002', ME = 'acct-m
 const kp = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
 const env = { PROFESSIONS_OPEN: 'on' }, player = { id: ME, handle: 'Miner' };
 const kill = (/** @type {any} */ o = {}) => mintWidowReceipt({ m: 398616, z: 1000, u: ME, p: 2, d: 5, rich: 0, ...o }, kp.privateKey, { subtle, nowS: NOW });
-function rig(rand = () => 0.5) {
+// the service's own random helper fills a buffer (server-account/src/index.js: ctx.rand = (b) => crypto.getRandomValues(b));
+// this one fills it with the smallest 32-bit word at or above the given fraction of the range
+const fills = (/** @type {number} */ f) => (/** @type {Uint32Array} */ b) => { b.fill(Math.ceil(f * 4294967296)); return b; };
+function rig(rand = fills(0.5)) {
   const { db, sqlite } = d1Sqlite();
   seedPlayer(sqlite, ME, 'Miner');
   return { db, sqlite, ctx: { db, nowS: NOW, subtle, rand } };
@@ -55,7 +58,7 @@ test('the claim pays the rich mine\'s own ore to a master, doubled', async () =>
 
 test('the mech part is the service\'s own roll: a receipt cannot ask for one', async () => {
   assert.equal(WIDOW_MECH_CHANCE, 0.08);
-  const lucky = rig(() => WIDOW_MECH_CHANCE - 0.001), plain = rig(() => WIDOW_MECH_CHANCE);
+  const lucky = rig(fills(WIDOW_MECH_CHANCE - 0.001)), plain = rig(fills(WIDOW_MECH_CHANCE));
   const a = await claimMineWidow(lucky.ctx, player, env, { receipt: await kill(), character: CHAR }, kp.publicKey);
   assert.equal(a.mech, 1);
   assert.equal(lucky.sqlite.prepare('SELECT parts FROM mine_mech_parts WHERE player = ? AND char_id = ?').get(ME, CHAR).parts, 1);
@@ -64,6 +67,13 @@ test('the mech part is the service\'s own roll: a receipt cannot ask for one', a
   const b = await claimMineWidow(plain.ctx, player, env, { receipt: await kill(), character: CHAR }, kp.publicKey);
   assert.equal(b.mech, 0);
   assert.equal(plain.sqlite.prepare('SELECT parts FROM mine_mech_parts WHERE player = ?').get(ME), undefined);
+});
+
+test('the claim pays with the service\'s real random helper (the live crash: it was called with no buffer)', async () => {
+  const { ctx } = rig((/** @type {Uint32Array} */ b) => webcrypto.getRandomValues(b));
+  const a = await claimMineWidow(ctx, player, env, { receipt: await kill(), character: CHAR }, kp.publicKey);
+  assert.ok(a.paid > 0);
+  assert.ok(a.mech === 0 || a.mech === 1);
 });
 
 test('a guest and a stranger\'s receipt are refused', async () => {
