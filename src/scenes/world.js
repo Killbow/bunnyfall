@@ -5159,6 +5159,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__ohStat = () => (oceanHoles ? [...built.values()].map((e) => ({ px: e.px, py: e.py, d: oceanHoles.stateOf(e)?.diagnostic ?? null, pit: e._ohPit ? oceanHoles.entranceOf(e) : null,
       sea: state.pixelTranslation(e.px, e.py, [0, 0, 0])[1] + deepWaters.oceanLocalY }))
       .filter((r) => r.d && r.d !== 'rejected:not-selected') : null);
+    window.__forestFloors = () => [...built.values()].map((p) => [p.px, p.py, p.canopy ? Math.max(...p.canopy) : -1, !!p.floor, p.fallen?.length ?? -1]);   // WILD FORESTS probe
     window.__currentPixel = () => `${state.current.x},${state.current.y}`;
     window.__arena = () => {
       const b = arenaBouts.bout(), c = arenaBouts.crowd();

@@ -18,7 +18,7 @@ export const WILD_FOREST = Object.freeze({
   // Ages, as a scale on the tree's model.
   age: Object.freeze({
     sapling: Object.freeze([0.35, 0.55]), young: Object.freeze([0.55, 0.8]), mature: Object.freeze([0.8, 1.3]),
-    old: Object.freeze([1.3, 1.6]), giant: Object.freeze([1.8, 2.5]),
+    old: Object.freeze([1.25, 1.5]), giant: Object.freeze([1.6, 2.1]),
   }),
   // Giants: a hash cell of 5 tiles (32 m), kept where its draw is the least of its 3 x 3 neighbours: 30 m apart at least.
   giant: Object.freeze({ cell: 5, draw: 0.08, stand: 0.85 }),

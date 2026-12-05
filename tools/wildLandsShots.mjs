@@ -167,6 +167,8 @@ for (const s of spots) {
     if (process.env.PROBE_LOG) for (const l of logs) if (new RegExp(process.env.PROBE_LOG).test(l)) console.log(`     log: ${l.slice(0, 300)}`);
     // SHOT_CLEAN=1: hide the interface (quest notes, bars, compass) so the land fills the picture.
     if (process.env.SHOT_CLEAN === '1') await page.evaluate(() => { for (const el of document.body.children) if (el.tagName !== 'CANVAS' && !el.querySelector('canvas')) el.style.visibility = 'hidden'; });
+    // SHOT_EVAL: an expression evaluated in the page before the shot, its result printed (a debugging aid).
+    if (process.env.SHOT_EVAL) console.log(`     eval: ${JSON.stringify(await page.evaluate(process.env.SHOT_EVAL))}`);
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {
