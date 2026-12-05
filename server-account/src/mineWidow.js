@@ -30,7 +30,7 @@ export function widowOreOf(rank, d, richOre) {
 }
 
 /**
- * @param {{ db: any, nowS: number, subtle: SubtleCrypto, rand?: () => number }} ctx
+ * @param {{ db: any, nowS: number, subtle: SubtleCrypto, rand?: (b: Uint32Array) => Uint32Array }} ctx
  * @param {any} player
  * @param {any} env
  * @param {{ receipt?: unknown, character?: unknown }} body
@@ -50,7 +50,10 @@ export async function claimMineWidow(ctx, player, env, body, publicKey) {
   const track = await db.prepare("SELECT xp FROM prof_tracks WHERE player = ?1 AND char_id = ?2 AND profession = 'mining'").bind(player.id, character).first();
   const ore = widowOreOf(rankOfXp(Number(track?.xp ?? 0)), c.d, c.rich ? mineRichOre(c.m, c.z) : null);
   const qty = (WIDOW_ORE_BASE + WIDOW_ORE_PER_PART * c.p) * (c.rich ? 2 : 1), xp = WIDOW_XP_BASE + WIDOW_XP_PER_PART * c.p;
-  const roll = ctx.rand ? ctx.rand() : crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  // ctx.rand is the service's byte-filler (index.js: (b) => crypto.getRandomValues(b)), never a 0..1 function
+  const word = new Uint32Array(1);
+  (ctx.rand ?? ((/** @type {Uint32Array} */ b) => crypto.getRandomValues(b)))(word);
+  const roll = word[0] / 4294967296;
   const mech = roll < WIDOW_MECH_CHANCE ? 1 : 0;
   const nonce = crypto.randomUUID();
   // the row decides (INSERT OR IGNORE); the Stores, the XP and the mech part pay only where this request's row took
