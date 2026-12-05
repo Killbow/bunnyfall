@@ -94,6 +94,7 @@ for (const l of LANDMARKS.filter((r) => r.kind !== 'place')) {
   assert.ok(Math.abs(b.py - by) <= 4);
   assert.equal(b.axis, 'ew');
   assert.equal(b.deck, 260 * 1.25);
+  assert.equal(b.rise, 60 * 1.25, 'the deck stands this far over the valley floor');
 }
 // With no valley near, the Bridge is left out, never stood on flat ground.
 {

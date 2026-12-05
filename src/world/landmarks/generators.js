@@ -6,6 +6,13 @@ import { sword } from './gen/sword.js';
 import { giants } from './gen/giants.js';
 import { gates } from './gen/gates.js';
 import { arch, splitPeak, monolith, balancedRock, seaStacks } from './gen/natural.js';
+import { leviathan } from './gen/leviathan.js';
+import { glass } from './gen/glass.js';
+import { observatory } from './gen/observatory.js';
+import { crown } from './gen/crown.js';
+import { beacon } from './gen/beacon.js';
+import { bridge } from './gen/bridge.js';
+import { sails } from './gen/sails.js';
 
 /**
  * @typedef {import('./landmarkSites.js').Site} Site
@@ -14,7 +21,8 @@ import { arch, splitPeak, monolith, balancedRock, seaStacks } from './gen/natura
  */
 
 /** @type {Record<string, Generator>} */
-export const GENERATORS = { sword, giants, gates, arch, splitPeak, monolith, balancedRock, seaStacks };
+export const GENERATORS = { sword, giants, gates, arch, splitPeak, monolith, balancedRock, seaStacks, leviathan, glass, observatory,
+  crown, beacon, bridge, sails };
 
 /** Registers more kinds (the later generators). @param {Record<string, Generator>} more */
 export function addGenerators(more) { Object.assign(GENERATORS, more); }

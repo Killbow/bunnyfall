@@ -21,7 +21,8 @@ import { PATH_HALF_WIDTH, UNITS_PER_METRE } from '../roadClearance.js';
  *   horizonHeight(px: number, py: number): number | null,
  *   locationPixel(region: string, location: string): [number, number] | null }} SiteWorld
  * @typedef {{ id: string, name: string, kind: string, region: number, px: number, py: number, x: number, z: number,
- *   yaw: number, radius: number, stone: number, deck?: number, axis?: 'ns' | 'ew', gap?: number }} Site
+ *   yaw: number, radius: number, stone: number, deck?: number, rise?: number, axis?: 'ns' | 'ew', gap?: number }} Site
+ *   deck: the Bridge's deck height (world metres); rise: how far it stands over its valley floor (metres)
  */
 
 /** How far the spiral looks from an anchor, in map pixels. */
@@ -165,6 +166,7 @@ export function siteLandmarks(w, table = LANDMARKS) {
           if (Math.max(dEw, dNs) < BRIDGE_VALLEY) continue;
           extra.axis = dEw >= dNs ? 'ew' : 'ns';
           extra.deck = (h + Math.max(dEw, dNs)) * STREAMING_TERRAIN_SCALE;
+          extra.rise = Math.max(dEw, dNs) * STREAMING_TERRAIN_SCALE;
           // The bridge runs across the valley, centred on the pixel's middle along its axis.
           if (extra.axis === 'ew') { z = TERRAIN_SIZE / 2 + (z - TERRAIN_SIZE / 2) * 0.5; x = TERRAIN_SIZE / 2; yaw = Math.PI / 2; } else { x = TERRAIN_SIZE / 2 + (x - TERRAIN_SIZE / 2) * 0.5; z = TERRAIN_SIZE / 2; yaw = 0; }
         }

@@ -79,4 +79,39 @@ for (const seed of [1, 2]) {
   assert.equal(wayThrough(gates.near.solid, GATE_GAP_M / 2, 0.3, 12, 120), null, 'the road runs between the Gates');
   assert.ok(Math.abs(gates.rest.x) > GATE_GAP_M / 2 + 8, 'the Gates’ rest spot is off the road');
 }
+
+// The second wave: bones, glass, ruins, the Beacon, the Bridge and the ships.
+for (const seed of [1, 2]) {
+  const lev = check('leviathan', { id: `lev${seed}`, radius: 200 }, [null, null]);
+  const { lo, hi } = boxOf(lev.near.positions);
+  assert.ok(hi[2] - lo[2] >= 220 && hi[2] - lo[2] <= 320, `leviathan length ${(hi[2] - lo[2]).toFixed(0)}`);
+  const sk = lev.meta.skull;
+  for (let x = -1.5; x <= 1.5; x += 1.5) for (let y = 0.6; y <= 4; y += 1.7) {
+    assert.ok(!rayHits(lev.near.solid, [sk.x + x, y, sk.z0], [0, 0, 1], sk.z1 - sk.z0), `the skull lets you walk in (x ${x}, y ${y})`);
+  }
+
+  const glass = check('glass', { id: `glass${seed}`, radius: 260 }, [null, null]);
+  assert.ok(glass.meta.shards >= 30 && glass.meta.shards <= 60, `${glass.meta.shards} shards`);
+
+  check('observatory', { id: `obs${seed}`, radius: 160 }, [null, null]);
+  const crown = check('crown', { id: `crown${seed}`, radius: 180 }, [null, null]);
+  assert.ok(crown.meta.roost && crown.meta.roost.r > 5 && crown.meta.roost.y > 20, 'the ravens have a roost');
+
+  const beacon = check('beacon', { id: `beacon${seed}`, radius: 120 }, [60, 90]);
+  const top = boxOf(beacon.near.positions).hi[1];
+  assert.ok(Math.abs(beacon.meta.flame.y - top) <= 12 && Math.hypot(beacon.meta.flame.x, beacon.meta.flame.z) < 2, 'the flame burns at the top');
+
+  const rise = 70;
+  const bridge = check('bridge', { id: `bridge${seed}`, radius: 330, axis: 'ns', rise, deck: 600 }, [null, null]);
+  assert.equal(bridge.meta.deck, rise);
+  assert.ok(bridge.meta.missing >= 0 && bridge.meta.missing < bridge.meta.spans, 'one span fallen');
+  assert.ok(bridge.meta.piers.length >= 4);
+  for (const p of bridge.meta.piers) assert.ok(p.y0 <= rise - 40, `a pier reaches ${p.y0} (deck ${rise})`);
+  // The deck: something to stand on at the deck height over an unbroken span.
+  assert.ok(rayHits(bridge.near.solid, [0, rise + 20, bridge.meta.standZ], [0, -1, 0], 22), 'the deck carries you');
+
+  const sails = check('sails', { id: `sails${seed}`, radius: 240 }, [null, null]);
+  assert.ok(sails.meta.hulls.length >= 4 && sails.meta.hulls.length <= 7, `${sails.meta.hulls.length} hulls`);
+  for (const h of sails.meta.hulls) assert.ok(Math.abs(h.roll) >= 8 * Math.PI / 180, `a hull tilted ${h.roll}`);
+}
 console.log('landmarkGenerators: ok');

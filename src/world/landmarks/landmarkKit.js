@@ -141,15 +141,16 @@ export class Kit {
 
   /**
    * A blocky weathered humanoid, `h` tall, standing on y = 0 at (x, z), facing +z turned by yaw.
-   * @param {{x: number, z: number, h: number, yaw: number, pose: 'stand' | 'hunch' | 'kneel', mat?: number | null, y?: number}} o
+   * @param {{x: number, z: number, h: number, yaw: number, pose: 'stand' | 'hunch' | 'kneel', mat?: number | null, y?: number, weather?: number}} o
+   *   weather: 0 crisp carving .. 1 worn almost back to rock (rougher surfaces, wider jitter)
    */
   figure(o) {
-    const h = o.h, u = h / 8, r = this.r;
-    this._wear(o.mat ?? null, 0.6);
+    const h = o.h, u = h / 8, r = this.r, wx = o.weather ?? 0.3;
+    this._wear(o.mat ?? null, 0.5 + wx * 1.2);
     const hunch = o.pose === 'hunch', kneel = o.pose === 'kneel';
     /** @param {number} x @param {number} y0 @param {number} y1 @param {number} w @param {number} d @param {number} [z] @param {number} [lean] */
     const box = (x, y0, y1, w, d, z = 0, lean = 0) => {
-      const j = () => 1 + (r() - 0.5) * 0.12;
+      const j = () => 1 + (r() - 0.5) * (0.12 + wx * 0.35);
       /** @type {V3[]} */
       const pts = [];
       for (const [yy, s] of [[y0, 1], [y1, 0.85]]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) pts.push([x + sx * w / 2 * s * j(), yy, z + sz * d / 2 * s * j() + (yy === y1 ? lean : 0)]);

@@ -20,7 +20,7 @@ export function giants(site, k, r) {
     const h = 21 + r() * 25;   // 20 to 45 m above the ground once sunk 4%
     heights.push(Math.round(h * 10) / 10);
     // Sunk a little into the hill, so each stands out of the ground rather than on it.
-    k.figure({ x, z, h, yaw: r() * Math.PI * 2, pose: r() < 0.6 ? 'hunch' : 'stand', mat: MAT.weathered, y: -h * 0.04 });
+    k.figure({ x, z, h, yaw: r() * Math.PI * 2, pose: r() < 0.6 ? 'hunch' : 'stand', mat: MAT.weathered, y: -h * 0.04, weather: 0.8 + r() * 0.2 });
     k.boulder(x + (r() - 0.5) * h * 0.6, z + (r() - 0.5) * h * 0.6, 2 + r() * 3, 0);
   }
   return { meta: { figures: heights.map((h) => h * 0.96) } };
