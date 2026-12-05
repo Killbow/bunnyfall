@@ -18,6 +18,7 @@ related:
   - yard-decor-culling-and-shadow-cubes
   - decor-grants-wait-and-shared-chest-open
 invariants:
+  - "One Confirm can use the full hourly decoration allowance in one atomic save."
   - "`askDecorList` shows an online room only from an answer whose `data.pieces` is a list; a refusal or no answer shows nothing and asks again with a doubling wait from `DECOR_LIST_RETRY_MS` up to `DECOR_LIST_RETRY_MAX_MS`, because a room shown empty would overwrite the service list on the first removal."
   - "`pieceWrite` starts each write of a placed piece only after the previous write of that piece settles, because every change sends the whole piece record and two writes in flight could land in either order and undo each other."
   - "`decorCatalogue` numbers a shared name within each `DECOR_FROM` place after every earlier place's pieces, and `addDecorMods` adds every mod piece whichever mods are switched on (`decorRoomEntries` filters them per offer), so no existing name changes when a later place is added or a mod is switched."

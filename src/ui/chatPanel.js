@@ -1,7 +1,7 @@
 import { isTextEntryTarget, swallowBrowserKey, bindings, neverTheFocus } from './input.js';
 import { actionForCode, codeMeans } from './inputActions.js';
 import { overlayOpen } from './enhancedOverlays.js';
-import { claimCursorKey } from '../player/pointerLock.js';
+import { claimCursorKey, cursorKeyClaimed } from '../player/pointerLock.js';
 import { isTouchDevice } from './touch.js';
 import { CHAT_MAX, CHAT_ITEMS_MAX } from '../net/wire.js';
 import { tagOf, findQuery, findLines, playerFound, CHAT_FIND_MAX, copyText } from '../net/chat.js';
@@ -474,7 +474,7 @@ export const actionOfKey = (e) => (codeMeans(bindings(), e.code, CHAT_OPEN_ACTIO
 
 export function isOpenKey(e, { canOpen = () => true, overlay = overlayOpen, action = actionOfKey } = {}) {
   return action(e) === CHAT_OPEN_ACTION && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat && e.isTrusted !== false
-    && !isTextEntryTarget(e.target) && !overlay() && !!canOpen();
+    && !isTextEntryTarget(e.target) && !overlay() && !!canOpen() && !cursorKeyClaimed(e, { beforeChat: true });
 }
 
 export function createChatPanel({ log, onSend, roster = null, canOpen = () => true, onOpen = null, onClose = null, above = () => false, action = actionOfKey, overlay = overlayOpen, doc = document, win = globalThis, touch = isTouchDevice(), social = null, nameColor = null, rowActions = null, badgeOf = null, channels = null, lineActions = null, voice = null, bagItems = null } = {}) {

@@ -60,11 +60,10 @@ export async function saveDraft(ctx, player, body = {}) {
 
   const ids = puts.map((p) => p.id);
   if (ids.length) {
-    const marks = ids.map(() => '?').join(', ');
-    const real = await db.prepare(`SELECT id FROM home_decor WHERE map_id = ? AND building_key = ? AND id IN (${marks}) LIMIT 1`).bind(mapId, buildingKey, ...ids).first();
+    const real = await db.prepare(`SELECT id FROM home_decor WHERE map_id = ? AND building_key = ? AND id IN (SELECT value FROM json_each(?)) LIMIT 1`).bind(mapId, buildingKey, JSON.stringify(ids)).first();
     if (real) return { error: 'decor-taken' };
-    const other = await db.prepare(`SELECT id FROM home_drafts WHERE map_id = ? AND building_key = ? AND (player != ? OR yard != ?) AND id IN (${marks}) LIMIT 1`)
-      .bind(mapId, buildingKey, player.id, out, ...ids).first();
+    const other = await db.prepare(`SELECT id FROM home_drafts WHERE map_id = ? AND building_key = ? AND (player != ? OR yard != ?) AND id IN (SELECT value FROM json_each(?)) LIMIT 1`)
+      .bind(mapId, buildingKey, player.id, out, JSON.stringify(ids)).first();
     if (other) return { error: 'decor-taken' };
   }
   const { results: own = [] } = await db.prepare('SELECT id FROM home_drafts WHERE map_id = ? AND building_key = ? AND player = ? AND yard = ?')
