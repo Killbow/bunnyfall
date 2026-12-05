@@ -17,7 +17,7 @@ const spots = JSON.parse(readFileSync('tools/wildLandsSpots.json', 'utf8')).filt
 const TIMEOUT = Number(process.env.SHOT_TIMEOUT || 900000);
 
 // The frame probe's transforms widen the build slices, so a SwiftShader boot streams in minutes, not hours.
-const server = await createServer({ root: process.cwd(), configFile: 'vite.config.js', plugins: [probeTransforms()], logLevel: 'error', server: { port: 5251, strictPort: true, hmr: false, watch: null } });
+const server = await createServer({ root: process.cwd(), configFile: 'vite.config.js', plugins: [probeTransforms()], logLevel: 'error', server: { port: Number(process.env.SHOT_PORT) || 5251, strictPort: true, hmr: false, watch: null } });
 await server.listen();
 // The machine's own Chrome on its real GPU (SHOT_CHANNEL=chromium for Playwright's bundled one). A shown window:
 // headless Chrome on Windows falls back to SwiftShader (under 1 fps). SHOT_HEADLESS=1 for a box with no screen.
@@ -39,7 +39,7 @@ for (const s of spots) {
   page.on('console', (m) => { if (/shader|GLSL|glsl/.test(m.text()) && m.type() !== 'debug') errors.push(`[console] ${m.text()}`); });
   const q = `world&shot&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(s.region)}&loc=${encodeURIComponent(s.loc)}${extra}`;
   try {
-    await page.goto(`http://localhost:5251/play/?${q}`);
+    await page.goto(`http://localhost:${Number(process.env.SHOT_PORT) || 5251}/play/?${q}`);
     await page.waitForFunction(() => window.__shotReady === true, null, { timeout: TIMEOUT, polling: 1000 });
     // The name prompt and the intro text stand over a fresh character: close both.
     // The picker polls every 2 s, so wait for it; its label is "Done" (the theme only draws it in capitals).

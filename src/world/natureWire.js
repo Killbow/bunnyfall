@@ -37,15 +37,17 @@ export function unpackNature(packed) {
   if (packed?.wire !== 'nature') return packed;
   const { n, keys, cols } = packed, out = new Array(n);
   const col = (k) => { const j = keys.indexOf(k); return j < 0 ? null : cols[j]; };
-  const cr = col('record'), cx = col('x'), cy = col('y'), cz = col('z'), ca = col('archive'), cw = col('wood'), cj = col('jungle'), cs = col('js');
+  const cr = col('record'), cx = col('x'), cy = col('y'), cz = col('z'), ca = col('archive'), cw = col('wood'), cj = col('jungle'), cs = col('js'), ct = col('ts');
   const rest = [];
   for (let k = 0; k < keys.length; k++) if (!SHAPED.has(keys[k])) rest.push(k);
   const at = (c, i) => { if (!c) return undefined; const v = c[i]; return v === v ? v : undefined; };
   for (let i = 0; i < n; i++) {
     const f = { record: at(cr, i), x: at(cx, i), y: at(cy, i), z: at(cz, i), archive: at(ca, i), wood: at(cw, i), jungle: at(cj, i), js: at(cs, i) };
+    const ts = at(ct, i);
+    if (ts !== undefined) f.ts = ts;
     for (let r = 0; r < rest.length; r++) { const v = cols[rest[r]][i]; if (v === v) f[keys[rest[r]]] = v; }
     out[i] = f;
   }
   return out;
 }
-const SHAPED = new Set(['record', 'x', 'y', 'z', 'archive', 'wood', 'jungle', 'js']);
+const SHAPED = new Set(['record', 'x', 'y', 'z', 'archive', 'wood', 'jungle', 'js', 'ts']);

@@ -207,3 +207,32 @@ test('forest law: two neighbouring pixels agree on the canopy along their shared
   const ca = wildForestTiles(a.samples, a.tilemap, optsOf(a)).canopy(), cb = wildForestTiles(b.samples, b.tilemap, optsOf(b)).canopy();
   for (let j = 0; j < 33; j++) assert.ok(Math.abs(ca[j * 33 + 32] - cb[j * 33]) <= 1, `row ${j}: ${ca[j * 33 + 32]} vs ${cb[j * 33]}`);
 });
+
+// ---- scale reaching gameplay ----
+test('the nature wire keeps the age scale', async () => {
+  const { packNature, unpackNature } = await import('../src/world/natureWire.js');
+  const list = [{ record: 12, x: 1, y: 2, z: 3, wood: 1, ts: 2.2 }, { record: 7, x: 4, y: 5, z: 6, wood: 0.5 }];
+  const back = unpackNature(packNature(list));
+  assert.equal(back[0].ts, 2.2);
+  assert.equal(back[1].ts, undefined);
+});
+
+test('an aged tree is a bigger body and bigger cover', async () => {
+  const { flatBody } = await import('../src/world/propBodies.js');
+  const { coverProxies } = await import('../src/ai/cover.js');
+  const size = { w: 0.5, h: 10 };
+  const one = [0, 0, 0], two = Object.assign([0, 0, 0], { ts: 2 });
+  const a = flatBody(one, null, 504, 12, size, { tree: true }), b = flatBody(two, null, 504, 12, size, { tree: true });
+  assert.ok(a && b);
+  assert.ok(Math.abs(b.r - 2 * a.r) < 1e-9 && Math.abs(b.h - 2 * a.h) < 1e-9, `${a.r},${a.h} vs ${b.r},${b.h}`);
+  const ca = coverProxies(one, size, { tree: true }), cb = coverProxies(two, size, { tree: true });
+  for (let i = 0; i < ca.length; i++) assert.ok(Math.abs(cb[i].h - 2 * ca[i].h) < 1e-9 && Math.abs(cb[i].r - 2 * ca[i].r) < 1e-9);
+});
+
+test('grouping flats keeps the centre arrays, so the age scale survives', async () => {
+  const { groupFlats } = await import('../src/world/pixelBuild.js');
+  const c = Object.assign([1, 2, 3], { ts: 1.7 });
+  const { groups } = groupFlats([{ c, wild: 504 }], [[504, 12]]);
+  assert.equal([...groups.values()][0][0], c);
+  assert.equal([...groups.values()][0][0].ts, 1.7);
+});

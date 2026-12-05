@@ -77,7 +77,8 @@ export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locat
     rawWorldHeight: woods.getHeightMapValue(px, py),
     climateType,
     locationRect: wodResult?.locationRect ?? locationRect,
-    forests: forests ? { archive: forests.archive, pois: placesFor(forests.hidden), paths } : null,
+    // Wild Forests read the land through the ghost sampler (seam-true) and hand back the canopy and the fallen trees.
+    forests: forests ? { archive: forests.archive, pois: placesFor(forests.hidden), paths, ...(forests.wild ? { wild: true, ghost: ghostSampler(woods, px, py, HEIGHTMAP_DIMENSION, landforms), out: {} } : {}) } : null,
     ecotone,
     beach: classic,
   };
@@ -89,6 +90,8 @@ export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locat
     withRoads: !!roads,
     wodAverages: wodResult ? wodResult.averages : null,
     beach: classic,
+    canopy: natureOpts.forests?.out?.canopy ?? null,
+    fallen: natureOpts.forests?.out?.fallen ?? [],
   };
 }
 
