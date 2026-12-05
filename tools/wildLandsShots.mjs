@@ -142,6 +142,8 @@ for (const s of spots) {
     }))}`);
     if (process.env.PROBE_EVAL) console.log(`     ${s.name}: ${JSON.stringify(await page.evaluate(process.env.PROBE_EVAL))}`);
     if (process.env.PROBE_LOG) for (const l of logs) if (new RegExp(process.env.PROBE_LOG).test(l)) console.log(`     log: ${l.slice(0, 300)}`);
+    // `press`: keys pressed in turn before the picture (a map's key, say), each followed by `pressWait` ms
+    for (const k of [].concat(s.press ?? [])) { await page.keyboard.press(k); await page.waitForTimeout(s.pressWait ?? 4000); }
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {

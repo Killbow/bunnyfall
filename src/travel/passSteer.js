@@ -18,7 +18,7 @@ import { groundOfWorld } from '../world/waterTop.js';
 const LANE = CLIFF_DIALS.lane, SAMPLE = 6.4, UNIT = 1.25, NATIVE = 256;
 /** The steepest step (units a sample) a traveller walks: the motor's 70 degree limit. */
 export const WALK_RISE = (Math.tan((70 * Math.PI) / 180) * SAMPLE) / UNIT;
-const CART_KINDS = new Set(['bridge-stone', 'bridge-timber', 'bridge-high', 'ford']);
+export const CART_KINDS = new Set(['bridge-stone', 'bridge-timber', 'bridge-high', 'ford']);   // the crossings a cart takes
 
 /** Whether a traveller goes through this water: a rider swims streams and rivers; a cart and a lake, never. */
 export function crossesWater(w, cart) {
