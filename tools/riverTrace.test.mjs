@@ -114,3 +114,21 @@ test('mouth: ground below the sea near the end never makes the water rise to mee
   const last = reaches[reaches.length - 1].pts;
   assert.equal(last[last.length - 1], 18);
 });
+
+test('a bowl that holds water on fewer than half its sides holds no lake', () => {
+  // a hollow 10 deep, walled just past its middle to the north and the east: water reaches out only south-west
+  const ground = (gx, gy) => (gx > 100.3 || gy > 100.3 ? 70 : 50 - 10 * Math.max(0, 1 - Math.hypot(gx - 100, gy - 100) / 10));
+  assert.equal(lakesOf([{ kind: 'sinkhole', gx: 100, gy: 100, r: 10, depth: 10, pool: true }], ground).length, 0);
+});
+
+test('lakes: each shore point stands clear over the water, even read back from a float32 outline on a steep wall', () => {
+  // a bowl with a wall of 40 units a sample at its edge, at coordinates where float32 rounds
+  const cx = 92189.21, cy = 55008.84, wall = (d) => (d < 20 ? 30 : Math.min(61, 30 + (d - 20) * 40.268));   // meets the level just at a 0.25 step
+  const ground = (gx, gy) => wall(Math.hypot(gx - cx, gy - cy));
+  const [l] = lakesOf([{ kind: 'cirque', gx: cx, gy: cy, r: 25, depth: 40, pool: true }], ground);
+  assert.ok(l, 'a lake');
+  for (let k = 0; k < l.outline.length; k += 2) {
+    const g = ground(l.outline[k], l.outline[k + 1]);
+    if (Math.hypot(l.outline[k] - l.gx, l.outline[k + 1] - l.gy) < l.r * 1.2 - 0.3) assert.ok(g >= l.level + 0.05, `shore ${g} over level ${l.level}`);
+  }
+});

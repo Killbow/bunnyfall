@@ -253,10 +253,13 @@ export function crossingsOf(reaches, roads, tracks, spacing, groundAt) {
 
 /**
  * Lakes in pooled bowls: the rim is the lowest ground on a ring at 1.2 radii; the level is a metre under it; a bowl
- * shallower than 2 m holds none. The outline is where the ground meets the level along 32 directions.
+ * shallower than 2 m holds none. The outline is where the ground meets the level along 32 directions; a bowl whose
+ * water reaches a shore on fewer than 16 of them holds none.
  * @param {Array<{ gx: number, gy: number, r: number, pool: boolean }>} bowls
  * @param {(gx: number, gy: number) => number} groundAt
  */
+/** Units the ground at a lake's shore stands over its water. */
+const SHORE_CLEAR = 0.1;
 export function lakesOf(bowls, groundAt) {
   const out = [];
   for (const b of bowls) {
@@ -266,12 +269,18 @@ export function lakesOf(bowls, groundAt) {
     const floor = groundAt(b.gx, b.gy);
     if (!(rim - floor >= 1.6)) continue;
     const level = rim - 0.8, outline = new Float32Array(64);
+    let wet = 0;
     for (let k = 0; k < 32; k++) {
       const a = (k / 32) * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a);
+      // the shore: the first point, as the file stores it (float32), standing SHORE_CLEAR over the water
+      const at = (d) => groundAt(Math.fround(b.gx + ux * d), Math.fround(b.gy + uy * d));
       let d = 0;
-      while (d < b.r * 1.2 && groundAt(b.gx + ux * d, b.gy + uy * d) < level) d += 0.25;
+      while (d < b.r * 1.2 && at(d) < level + SHORE_CLEAR) d += 0.25;
       outline[2 * k] = b.gx + ux * d; outline[2 * k + 1] = b.gy + uy * d;
+      if (d > 0.6 && d < b.r * 1.2 - 0.3) wet++;
     }
+    // a bowl whose water reaches out on fewer than half its sides is a lopsided hollow, not a lake
+    if (wet < 16) continue;
     out.push({ gx: b.gx, gy: b.gy, r: b.r, level, outline });
   }
   return out;

@@ -28,6 +28,7 @@ import { dilateCoastalClimate, smoothLocationNeighbourhood } from '../src/world/
 import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT } from '../src/world/terrainSampler.js';
 import { createLandforms, landformClimates, LANDFORM_KNEE } from '../src/world/landforms.js';
 import { loadWorld } from './groundHarness.mjs';
+import { mapCell } from './bakeGrid.mjs';
 import { hazelnutPolylines, keepOutRects, SEED_RIVER, SEED_STREAM, KEEP_RAISE } from './riverSeeds.mjs';
 import { EROSION_R, EROSION_TILE, EROSION_TILE_PX, encodeErosionTile, erosionTileName, encodeHorizon, HORIZON_R } from '../src/world/erosionField.js';
 
@@ -124,12 +125,10 @@ function carveWindow(ctx, tu, tv) {
     if (!f) pxs.set(k, f = sampleKernel(woods, px, py, HEIGHTMAP_DIMENSION, true, lf));
     return f;
   };
-  for (let y = 0; y < H; y++) {
-    const v = v0 + y, r = Math.floor(v / SIM_R), py = MAP_H - r, ly = (v - r * SIM_R) * stepK;
-    for (let x = 0; x < W; x++) {
-      const u = u0 + x, px = Math.floor(u / SIM_R), lx = (u - px * SIM_R) * stepK;
-      h0[y * W + x] = px < 0 || px >= MAP_W || py < 0 || py >= MAP_H ? 0 : (kernelOf(px, py)(lx, ly) * MAX_TERRAIN_HEIGHT) / CELL;
-    }
+  // Past the map's edge the nearest edge of the map carries on (bakeGrid.mjs), not a drop to 0 that drains the land.
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = mapCell(u0 + x, v0 + y, SIM_R, span);
+    h0[y * W + x] = (kernelOf(c.px, c.py)(c.lx, c.ly) * MAX_TERRAIN_HEIGHT) / CELL;
   }
   pxs.clear();
   // Hazelnut's courses, lowered; towns, held.
