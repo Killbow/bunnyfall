@@ -12,7 +12,7 @@
 // its footprint touches a pass lane (cliffForms.js passLane), a road or track, a river or lake (bar its own), a
 // crossing, or a town's or a site's footprint. Pure and seeded: a pixel gives the same rocks on every client.
 // Built through world/rockFormationClient.js as the WoD formations are, and wired by world/pixelBuild.js
-// (placeLandRocks). More: tools/codex/cards/wild-lands-cliffs.md.
+// (placeLandRocks). More: tools/codex/cards/wild-lands-land-rocks.md.
 
 import { passLane, CLIFF_DIALS } from './cliffForms.js';
 import { riversOnField, riversNearPixel, riverAt, RIVER_DEPTH } from './riverField.js';

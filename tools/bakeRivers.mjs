@@ -12,7 +12,7 @@
 //    courses stay at least what Hazelnut drew. Water inside a town's keep-out is dropped.
 // 3. Each reach smoothed, resampled every 2 samples and moved to the lowest finished ground (cliffs and erosion on)
 //    across its flow, then its water settled upstream first, so water below a join starts no higher than the water
-//    that joins it. Drops of more than 4 m become falls.
+//    that joins it. Drops of more than 8 m at once become falls.
 // 4. Lakes in pooled bowls, crossings where roads and tracks meet the water and wherever a river runs 2.5 km without.
 import fs from 'node:fs';
 import os from 'node:os';

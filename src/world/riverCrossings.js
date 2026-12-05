@@ -2,7 +2,7 @@
 // WILD LANDS: the bridges and fords of a map pixel. Each Crossing record (world/riverField.js) whose point stands in the
 // pixel is built by world/bridgeKit.js, turned along its road and set with its deck at the record's height: drawn in
 // the pixel's static batch and walked as its colliders. A bank lower than the deck (the ground half a metre past the
-// span's end, within the pixel) gets a ramp. Wired by world/pixelBuild.js. More: tools/codex/cards/wild-lands-river-water.md.
+// span's end, within the pixel) gets a ramp. Wired by world/pixelBuild.js. More: tools/codex/cards/wild-lands-crossings.md.
 
 import { riversOnField, riversNearPixel, riverAt } from './riverField.js';
 import { buildBridge } from './bridgeKit.js';

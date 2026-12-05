@@ -5,6 +5,12 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-05
 
+- New: Real cliffs across the land: terraced mountain faces, escarpments in the woods, stepped canyons in the Alik'r, crags and sinkholes in the haunted woods. Every wall leaves a pass through it, so you can always find a way on foot or on horseback.
+- New: Rivers, streams and lakes with real water. Wade the shallows, swim the deep parts (the current carries you), and row or sail Come Sail Away's boats along them. Waterfalls tumble where rivers drop: a boat stops at the top or the pool below, and you carry it round on foot.
+- New: Bridges and fords where roads and tracks meet water: stone arches, timber trestles, high arches over the great rivers, footbridges and stepping stones. Carts keep to bridges and fords; horses swim rivers but not the great ones.
+- New: Rocks across the land: crags on the crests, slabs in the cliffs, boulders at their feet, tors in the woods, hoodoos in the desert, sea stacks off high coasts and rocks along the river banks.
+- Changed: Journeys, raiding parties and foes chasing you find the passes and the crossings instead of walking into walls and rivers. The maps show the new rivers, and the far horizon shows the great rivers, lakes and tall waterfalls.
+- Changed: Camps and things you left in the wilds may now stand on a cliff or in a river: go and check them.
 - Changed: Cliffs, slopes and fields no longer show the same patch of texture repeating like wallpaper: stone shifts and mirrors from place to place, rock layers come and go along a face, and the land drifts lighter, darker, warmer and cooler across wide stretches.
 - Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.
 

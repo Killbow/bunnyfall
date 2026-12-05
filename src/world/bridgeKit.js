@@ -11,7 +11,7 @@
 //   ford          stepping stones a stride apart, their tops just out of the water (the bed is raised there too).
 // The colliders are the walk, the parapets and rails, and the piers and posts (the arches' curves stay drawn only, so
 // nothing walkable leans). Placed per pixel by world/riverCrossings.js; the pictures are render/bridgeArt.js's.
-// More: tools/codex/cards/wild-lands-river-water.md.
+// More: tools/codex/cards/wild-lands-crossings.md.
 
 import { MeshBench, colliderOf, planarUv, prism } from './galleonMesh.js';
 import { meshOf } from './decorMeshKit.js';

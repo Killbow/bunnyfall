@@ -9,7 +9,7 @@
 //   lineBlocked: ground steeper than the walk limit, or water the traveller cannot cross, on a straight line.
 // Used by the Travel Options steering (travel/travelSteer.js steerDrive), the raid muster's march
 // (worldEvents/raidMuster.js) and the wilderness chase (characters/enemyMotor.js). Ground units: gx, gy samples
-// (6.4 m), heights in units (1.25 m). More: tools/codex/cards/wild-lands-cliffs.md.
+// (6.4 m), heights in units (1.25 m). More: tools/codex/cards/wild-lands-way-through.md.
 
 import { laneOffsets, CLIFF_DIALS } from '../world/cliffForms.js';
 import { riverAt, riversNearPixel, riversOnField } from '../world/riverField.js';
