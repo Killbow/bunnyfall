@@ -9,7 +9,7 @@ import {
 } from './terrainSampler.js';
 import { WORLD_MAP_TILE_DIM, sampleHeight } from './terrainTiles.js';
 import { ecotoneOwner, ECOTONE_REACH } from './ecotone.js';
-import { wildForestTiles } from './forest/forestLaw.js';
+import { wildForestTiles, maskWild } from './forest/forestLaw.js';
 import { rolesOf } from './forest/forestRoles.js';
 
 const MAX_STEEPNESS = 50;
@@ -132,11 +132,27 @@ export function layoutNature(heightmapData, tilemapData, opts) {
     ? layoutWild(law, opts.forests.archive)
     : ownWoods ? layoutForests(heightmapData, tilemapData, opts) : dfuScatter(heightmapData, tilemapData, opts);
   if (law && opts.forests.out) {
+    // The canopy and the fallen trees are the law's wherever wild woods own the ground: the pixel's own wood, and a
+    // neighbour's across an ecotone (so a desert pixel tints the strip its wooded neighbour owns, and the seam agrees).
     const wild = ownWoods && !!rolesOf(opts.forests.archive);
-    opts.forests.out.canopy = wild ? law.canopy() : null;
-    opts.forests.out.fallen = wild ? law.deadfall() : [];
+    const keep = opts.ecotone ? ecotoneWoods(opts, wild) : null;
+    const out = wild || keep ? { canopy: law.canopy(), fallen: law.deadfall() } : { canopy: null, fallen: [] };
+    Object.assign(opts.forests.out, keep && out.canopy ? maskWild(out, keep) : out);
+    if (opts.forests.out.canopy && !opts.forests.out.canopy.some((v) => v > 0)) opts.forests.out.canopy = null;
   }
   return opts.ecotone ? withEcotone(own, heightmapData, tilemapData, opts, law) : own;
+}
+
+// Wild Forests: 1 where the tile's ecotone owner grows wild woods (the pixel's own, or a neighbour's with roles), else 0.
+function ecotoneWoods(opts, ownWild) {
+  const { nature, type } = opts.ecotone, scale = TERRAIN_SIZE / WORLD_MAP_TILE_DIM;
+  const keys = Array.from({ length: 9 }, (_, k) => `${nature[k]}:${type[k]}`);
+  const keyAt = (dx, dz) => keys[(dz + 1) * 3 + (dx + 1)];
+  return (x, y) => {
+    const [dx, dz] = ecotoneOwner(opts.mapPixelX, opts.mapPixelY, x * scale, y * scale, keyAt);
+    const k = (dz + 1) * 3 + (dx + 1);
+    return (k === 4 ? ownWild : rolesOf(nature[k]) && forestsFor(opts.forests, nature[k], type[k])) ? 1 : 0;
+  };
 }
 
 function layoutWild(law, archive) {

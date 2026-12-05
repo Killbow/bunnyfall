@@ -64,6 +64,15 @@ export function jungleStandNoise(origin, tx, tz) {
 
 export const canopySite = (wx, wz) => (((wx + wz) / JUNGLE.cell) & 1) === 0;
 
+// WILD FORESTS: the wild wood's share of the ground at a tile coordinate (1 - the jungle's share), so the forest floor
+// and the fallen trees stop where the jungle takes over (world/forest/forestLaw.js maskWild).
+export function jungleKeepOf(px, py, nine) {
+  if (!nine) return () => 1;
+  if (jungleWhole(nine)) return () => 0;
+  const scale = TERRAIN_SIZE / WORLD_MAP_TILE_DIM;
+  return (x, y) => 1 - jungleShare(jungleDepthAt(px, py, nine, x * scale, y * scale));
+}
+
 export function jungleWhole(nine) {
   if (!nine) return false;
   let lo = Infinity;

@@ -294,3 +294,12 @@ export function wildForestTiles(heightmapData, tilemapData, opts) {
 
   return { tile, extras, canopy, deadfall };
 }
+
+/** Ground the wild wood does not own (a jungle, a neighbour climate without woods) keeps no canopy and no fallen tree.
+ * @param {{ canopy: Uint8Array | null, fallen: Fall[] }} out the law's canopy and deadfall
+ * @param {(x: number, y: number) => number} keep the wood's share of the ground at a tile coordinate, 0 to 1
+ * @returns {{ canopy: Uint8Array | null, fallen: Fall[] }} */
+export function maskWild({ canopy, fallen }, keep) {
+  const c = canopy ? Uint8Array.from(canopy, (v, k) => Math.round(v * Math.max(0, Math.min(1, keep((k % 33) * 4, Math.floor(k / 33) * 4))))) : null;
+  return { canopy: c, fallen: (fallen ?? []).filter((f) => keep(f.x / SCALE, f.z / SCALE) >= 0.999) };
+}

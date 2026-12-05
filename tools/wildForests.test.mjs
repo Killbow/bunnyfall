@@ -302,3 +302,55 @@ test('placeDeadfall seats a log on the ground and drops one across a road or in 
   assert.equal(placeDeadfall([log], { samples, rects: [{ x0: 290, z0: 290, x1: 302, z1: 310 }] }).length, 0);
   assert.equal(placeDeadfall([{ ...log, x: 815 }], { samples }).length, 0, 'leaves the pixel');
 });
+
+// ---- review fixes ----
+test('a felled aged tree sinks below the ground, by its drawn height', async () => {
+  const { sinkFelled } = await import('../src/professions/treeHost.js');
+  const c = Object.assign([0, 100, 0], { ts: 2.1 }), big = [5, 100, 5];
+  let moved = null;
+  const forest = { groups: new Map([['504_12', { batch: {}, centers: [c, big], size: { w: 4, h: 10 }, scales: Float32Array.of(2.1, 1.5) }]]) };
+  sinkFelled(forest, new Set(['504_12#0', '504_12#1']), { moveBillboardBatch: (b, cs) => { moved = cs; return true; } });
+  assert.ok(moved[0][1] + 10 * 2.1 < 100, `ts tree top ${moved[0][1] + 21}`);
+  assert.ok(moved[1][1] + 10 * 1.5 < 100, `scaled tree top ${moved[1][1] + 15}`);
+});
+
+test('a wood and its desert neighbour agree on the canopy along their shared edge', async () => {
+  const { layoutNature } = await import('../src/world/terrainNature.js');
+  const run = (p, nature, type) => {
+    const opts = optsOf(p, nature[4]);
+    opts.forests.out = {};
+    opts.ecotone = { nature, type };
+    opts.climateType = type[4];
+    layoutNature(p.samples, p.tilemap, opts);
+    return opts.forests.out;
+  };
+  const W = [504, 504, 503], T = [231, 231, 224];
+  const a = run(pixelOf(rolling, 300, 200), [...W, ...W, ...W], [...T, ...T, ...T]);
+  const b = run(pixelOf(rolling, 301, 200), [504, 503, 503, 504, 503, 503, 504, 503, 503], [231, 224, 224, 231, 224, 224, 231, 224, 224]);
+  const ca = a.canopy ?? new Uint8Array(33 * 33), cb = b.canopy ?? new Uint8Array(33 * 33);
+  let zeros = 0;
+  for (let j = 0; j < 33; j++) {
+    assert.ok(Math.abs(ca[j * 33 + 32] - cb[j * 33]) <= 1, `row ${j}: ${ca[j * 33 + 32]} vs ${cb[j * 33]}`);
+    if (ca[j * 33 + 31] === 0) zeros++;
+  }
+  assert.ok(zeros < 33 && ca.some((v) => v > 0), 'the wood keeps its canopy away from the desert');
+  for (const f of b.fallen) assert.ok(f.x < 120, `a fallen tree deep in the desert at ${f.x}`);
+});
+
+test('maskWild fades the canopy and drops fallen trees by a keep share', async () => {
+  const { maskWild } = await import('../src/world/forest/forestLaw.js');
+  const canopy = new Uint8Array(33 * 33).fill(200);
+  const fallen = [{ kind: 'trunk', x: 100, z: 100, yaw: 0, len: 8, r: 0.4, seed: 1 }, { kind: 'trunk', x: 700, z: 100, yaw: 0, len: 8, r: 0.4, seed: 2 }];
+  const keep = (x) => (x < 64 ? 1 : x < 80 ? 0.5 : 0);   // tile x
+  const out = maskWild({ canopy, fallen }, keep);
+  assert.equal(out.canopy[0], 200); assert.equal(out.canopy[18], 100); assert.equal(out.canopy[32], 0);
+  assert.deepEqual(out.fallen.map((f) => f.seed), [1]);
+});
+
+test('jungle ground keeps no wild canopy: whole jungle none, no jungle all', async () => {
+  const { jungleKeepOf } = await import('../src/world/jungleNature.js');
+  const deep = new Array(9).fill(50), far = new Array(9).fill(-50);
+  const inJungle = jungleKeepOf(300, 200, deep), outside = jungleKeepOf(300, 200, far);
+  for (const [x, y] of [[0, 0], [64, 64], [128, 128], [5, 120]]) { assert.equal(inJungle(x, y), 0); assert.equal(outside(x, y), 1); }
+  assert.equal(jungleKeepOf(300, 200, null)(10, 10), 1);
+});
