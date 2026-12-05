@@ -580,6 +580,16 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'rockPaint', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'landmarks',
+    group: 'world',
+    title: 'Landmarks',
+    note: 'Huge named wonders stand in the wilds, from a giant sword in the Alik\'r to the Gates of the Mountain Father: '
+      + 'ride to one and it goes on your map. Off removes them.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'landmarks', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'nearby-quests',
     group: 'world',
     title: 'Nearby quests',
