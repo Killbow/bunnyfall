@@ -24,7 +24,7 @@ related:
   - "ui-hud-fade-and-item-window-seams"
 invariants:
   - "`createVitalRates().update` predicts per-second change from the game's own regen, fatigue, poison, and Regenerate rules plus a measured residual; while health is refereed (`hudHealth(...).from === 'referee'`) the HUD shows no health rate and no Shield bar."
-  - "`shieldView` shows spell shields (`abilityPool == null`) as one stack, since a broken spell shield passes its overflow to the next (`drainShieldList`); an ability shield shows only when no spell shield is active, and the other tier follows as `+N`."
+  - "`shieldView` shows spell shields (`abilityPool == null`) as one stack, since a broken spell shield passes its overflow to the next (`drainShieldList`) until the last one, which the Spell Shield gate may end the blow at (`spell-shield-gate`); an ability shield shows only when no spell shield is active, and the other tier follows as `+N`."
   - "Shield points are `shieldAbsorbsLeft` (points times soak mods), the same number the Shield tooltip shows."
   - "Given the game clock (`ownMinutes()`), `update` counts real time only while that clock moves (at most 0.1 s a frame), so a pause stretches no round and the Shield time resumes where it stopped; the hidden HUD keeps feeding it."
   - "`canMove` hides any rate below `MIN_SHOWN_RATE` (0.04/s); a career's Regenerate Health, the slowest modelled source, is 0.05/s."
