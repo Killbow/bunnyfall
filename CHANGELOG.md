@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-05
 
+- New: Woods follow the land. Valleys grow thick, old forest with the odd giant tree, ridges and steep slopes thin out, bare rock stays bare, and the edges fill with shrubs and saplings. Under the trees the ground goes dark with leaf litter and ferns, fallen trees and toppled giants with their roots in the air lie about, and now and then you step into a glade. Switch it off under Settings, World, Land, Wild forests.
 - Changed: Cliffs, slopes and fields no longer show the same patch of texture repeating like wallpaper: stone shifts and mirrors from place to place, rock layers come and go along a face, and the land drifts lighter, darker, warmer and cooler across wide stretches.
 - Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.
 
