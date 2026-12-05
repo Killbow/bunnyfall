@@ -1,6 +1,7 @@
 // Unit tests for Rebalance spell pricing, Option B Shield, ExtraSpellPts caps, Method D bounds, and magic fixes.
 // Run with `node --test tools/manaRebalance.test.mjs`.
 import { test } from 'node:test';
+import { shieldGateTakes } from '../src/combat/shieldGate.js';
 import assert from 'node:assert/strict';
 import { SPELL_ECONOMY } from '../src/combat/balance/spells.js';
 import { extraSpellPointsCap } from '../src/combat/balance/items.js';
@@ -462,8 +463,9 @@ test('Option B Force-Field Shell Shield absorbs raw 1.0x before Armor and stays 
   assert.equal(caster.activeEffects.find((a) => a.abilityPool == null).shieldRemaining, 100);
   caster._veto = false;
 
-  // Armor kept 0.5 of raw 240 -> door receives 120; rawDmg = 240 -> spell shield absorbs 100.
-  // Overflow 140 rescales x0.5 = 70 -> mods x0.5 = 35 -> ability shield absorbs 35.
+  // Armor kept 0.5 of raw 240 -> door receives 120; rawDmg = 240 -> spell shield absorbs 100. With the Shield gate
+  // resting, overflow 140 rescales x0.5 = 70 -> mods x0.5 = 35 -> ability shield absorbs 35.
+  shieldGateTakes(caster, 1);
   notePreShieldKeep(caster, 0.5);
   noteTailGuard(caster, 1);
   const res = applyPlayerDamage(caster, 120, { kind: 'blow' }, deps);

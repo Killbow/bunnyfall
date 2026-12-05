@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shieldTiers, shieldView, shieldEnding, shieldText, shieldTime, shieldSecondsLeft, createShieldBar, SHIELD_LAPSE_MS } from '../src/ui/hudShield.js';
 import { damageSpellShieldPool, damageAbilityShieldPool, registerShieldSoakMod, shieldAbsorbsLeft } from '../src/characters/playerEntity.js';
+import { shieldGateTakes } from '../src/combat/shieldGate.js';
 
 const spell = (left, start = left, rounds = 10, extra = {}) => ({ kind: 'shield', shieldRemaining: left, startingShield: start, roundsRemaining: rounds, ...extra });
 const ability = (left, start = left, rounds = 10) => spell(left, start, rounds, { abilityPool: start });
@@ -31,7 +32,8 @@ test('Option B: one blow through two stacked spell shields reads as one stack dr
   assert.equal(left, 0, 'the second spell shield took the first one\'s overflow');
   const after = shieldView(e);
   assert.deepEqual([after.tier, after.remaining, after.extra], ['spell', 60, 40]);
-  assert.equal(damageSpellShieldPool(e, 100), 40, 'the stack broke; 40 went on');
+  shieldGateTakes(e, 1);
+  assert.equal(damageSpellShieldPool(e, 100), 40, 'the stack broke while the gate rested; 40 went on');
   assert.equal(shieldView(e).tier, 'ability', 'the ability shield is shown once no spell shield is active');
   assert.equal(damageAbilityShieldPool(e, 100), 60);
   assert.equal(shieldView(e), null);

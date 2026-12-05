@@ -5,6 +5,7 @@ import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
 import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot, forgetDoorNotes } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
+import { shieldGateTakes } from '../combat/shieldGate.js';
 
 export const playerEntity = {
   isPlayer: true,
@@ -83,6 +84,7 @@ export function shieldAbsorbsLeft(entity, a) {
   if (!(left > 0)) return 0;
   return _shieldSoaks.size ? left * shieldSoakOf(entity, a) : left;
 }
+const liveSpellShield = (a) => a.kind === 'shield' && !a.ended && a.abilityPool == null && a.shieldRemaining > 0;
 function drainShieldList(entity, dmg, wantAbility) {
   for (const a of entity?.activeEffects ?? []) {
     if (a.kind !== 'shield' || a.ended) continue;
@@ -99,6 +101,7 @@ function drainShieldList(entity, dmg, wantAbility) {
       a.ended = true;
       a.roundsRemaining = 0;
       if (!(nextDmg > 0)) return 0;
+      if (!entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return 0;
       dmg = nextDmg;
       continue;
     }

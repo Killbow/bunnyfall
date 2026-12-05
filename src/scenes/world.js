@@ -501,7 +501,7 @@ import { clearVendorWaypoint, vendorWaypoint, vendorWaypointKey } from '../maps/
 import { setVendorPage } from '../ui/vendorPage.js';
 import { setSigilOnline } from '../items/sigil.js';
 import { setSetsWearer } from '../items/sigilSets.js';
-import { lootHudChips, powerKind } from '../items/lootPowers.js'; import { setSetPowersVoice, setHudChips, heldPlayerBlow, remarkPlayerBlow } from '../items/sigilSetPowers.js'; import '../items/lootDrought.js'; import '../items/lootCodex.js'; import { createLootLines } from '../items/lootLines.js'; import { createNpcMarks } from '../characters/npcMarksHost.js';
+import { lootHudChips, powerKind } from '../items/lootPowers.js'; import { setShieldGateClock } from '../combat/shieldGate.js'; import { setSetPowersVoice, setHudChips, heldPlayerBlow, remarkPlayerBlow } from '../items/sigilSetPowers.js'; import '../items/lootDrought.js'; import '../items/lootCodex.js'; import { createLootLines } from '../items/lootLines.js'; import { createNpcMarks } from '../characters/npcMarksHost.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { SPELL_CAST_SOUND } from '../characters/enemySpells.js';
 import { itemLongName } from '../items/itemInfo.js';
@@ -956,6 +956,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   setFirmamentOnline(params.has('online'));
   setSetsWearer(() => playerEntity);
   setHudSetChips((e) => [...setHudChips(e), ...lootHudChips(e)]);
+  setShieldGateClock(ownMinutes);
   setSetPowersVoice({ sound: (name) => {
     if (name === 'unbroken') audio.playOneShot(SOUND.Parry6, 1);
     else if (name === 'wrath') audio.playOneShotId(SPELL_CAST_SOUND[0], 1);
