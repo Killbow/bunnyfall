@@ -63,3 +63,16 @@ console.log('landmarkTable: ok');
   assert.equal(row.control.online, true);
   console.log('landmarks switch: ok');
 }
+
+// Names read as English: an owner follows the noun ("The Bow of Saint Alessia"), never "The Saint Alessia's Bow".
+for (const region of ['Wayrest', "Alik'r Desert", 'Orsinium Area']) {
+  for (const kind of NATURAL_KINDS) {
+    for (let s = 0; s < 40; s++) {
+      const n = naturalName(kind, region, s);
+      assert.doesNotMatch(n, /^The [A-Z][a-z]+ ?[A-Za-z]*'s /, n);
+      assert.doesNotMatch(n, /^The the /i, n);
+      assert.ok((n.match(/ of /g) ?? []).length <= 1, n);
+    }
+  }
+}
+console.log('landmark names read well: ok');
