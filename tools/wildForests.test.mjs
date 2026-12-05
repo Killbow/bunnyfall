@@ -85,3 +85,125 @@ test('forestLand: a slope facing north reads north, a cliff reads rock', async (
   const cliff = (x, y) => (300 + 1.2 * 6.4 * x) / M;      // about 50 degrees
   assert.ok(forestLand(ghostOf(cliff)).at(64, 64).rock > 0.99);
 });
+
+// ---- the forest law ----
+const SNAPSHOT_OFF = '6721:1845624643';   // layoutNature on this file's rolling pixel, before the wild law existed
+// A pixel from a height function (metres) of world tiles: shaped samples, grass tiles, and the ghost that reads past it.
+function pixelOf(fm, px = 300, py = 200, tile = 2) {
+  const f = (x, y) => fm(x, y) / 1539;   // samples' units (height / MAX_TERRAIN_HEIGHT; metres * 1.25 in the game)
+  const tilemap = new Uint8Array(128 * 128).fill(tile);
+  return { samples: samplesOf(f, px, py), tilemap, ghost: ghostOf(f, px, py), px, py };
+}
+const optsOf = (p, archive = 504, extra = {}) => ({
+  mapPixelX: p.px, mapPixelY: p.py, rawWorldHeight: 100, climateType: 231, locationRect: null,
+  forests: { archive, pois: [], paths: null, wild: true, ghost: p.ghost, ...extra },
+});
+const rolling = (x, y) => 300 + 40 * Math.sin(x / 40) * Math.cos(y / 55);
+const hashOf = (list) => {
+  let h = 0x811c9dc5;
+  for (const f of list) for (const v of [f.record, f.x, f.y, f.z, f.ts ?? 0]) { h ^= Math.round(v * 1000); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `${list.length}:${h}`;
+};
+
+test('Real Forests without the wild law is unchanged (snapshot taken before the law existed)', async () => {
+  const { layoutNature } = await import('../src/world/terrainNature.js');
+  const p = pixelOf(rolling);
+  const opts = optsOf(p);
+  opts.forests = { archive: 504, pois: [], paths: null };
+  assert.equal(hashOf(layoutNature(p.samples, p.tilemap, opts)), SNAPSHOT_OFF);
+});
+
+test('forest law: the same pixel twice is the same wood', async () => {
+  const { wildForestTiles } = await import('../src/world/forest/forestLaw.js');
+  const { layoutNature } = await import('../src/world/terrainNature.js');
+  const p = pixelOf(rolling);
+  const a = layoutNature(p.samples, p.tilemap, optsOf(p)), b = layoutNature(p.samples, p.tilemap, optsOf(p));
+  assert.equal(hashOf(a), hashOf(b));
+  const w1 = wildForestTiles(p.samples, p.tilemap, optsOf(p)), w2 = wildForestTiles(p.samples, p.tilemap, optsOf(p));
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { w1.tile(x, y, 504); w2.tile(x, y, 504); }
+  assert.deepEqual([...w1.canopy()], [...w2.canopy()]);
+  assert.deepEqual(w1.deadfall(), w2.deadfall());
+  assert.ok(a.some((f) => f.ts > 0), 'trees carry an age scale');
+});
+
+test('forest law: keeps off places, paths, water tiles and bare rock', async () => {
+  const { layoutNature, NATURE_CLEARANCE } = await import('../src/world/terrainNature.js');
+  const p = pixelOf(rolling);
+  const paths = new Uint8Array(128 * 128);
+  for (let x = 0; x < 128; x++) paths[60 * 128 + x] = 1;
+  for (let x = 0; x < 128; x++) for (let y = 90; y < 100; y++) p.tilemap[y * 128 + x] = 0;   // water
+  const rect = { xMin: 20, xMax: 40, yMin: 20, yMax: 40 };
+  const opts = optsOf(p, 504, { paths });
+  opts.locationRect = rect;
+  const out = layoutNature(p.samples, p.tilemap, opts);
+  assert.ok(out.length > 500);
+  for (const f of out) {
+    const x = Math.floor(f.x / 6.4), y = Math.floor(f.z / 6.4);
+    assert.ok(!(x >= rect.xMin - NATURE_CLEARANCE && x < rect.xMax + NATURE_CLEARANCE && y >= rect.yMin - NATURE_CLEARANCE && y < rect.yMax + NATURE_CLEARANCE), `in the place at ${x},${y}`);
+    assert.ok(!paths[y * 128 + x], `on the path at ${x},${y}`);
+    assert.ok(p.tilemap[y * 128 + x] !== 0, `in the water at ${x},${y}`);
+  }
+  const cliff = pixelOf((x, y) => 300 + 0.8 * 6.4 * Math.max(0, x - (300 * 128 + 64)));   // flat west half, 39-degree east half
+  const rocky = layoutNature(cliff.samples, cliff.tilemap, optsOf(cliff));
+  assert.ok(rocky.some((f) => f.x < 60 * 6.4));
+  assert.ok(!rocky.some((f) => f.x > 70 * 6.4), 'nothing grows on the rock face');
+});
+
+test('forest law: within 1.2 times the flats of Real Forests on a deep wood', async () => {
+  const { layoutNature } = await import('../src/world/terrainNature.js');
+  const p = pixelOf(rolling);
+  const plain = optsOf(p); plain.forests = { archive: 504, pois: [], paths: null };
+  const was = layoutNature(p.samples, p.tilemap, plain).length, now = layoutNature(p.samples, p.tilemap, optsOf(p)).length;
+  assert.ok(now <= was * 1.2 && now >= was * 0.6, `${now} flats against ${was}`);
+});
+
+test('forest law: giants stand in deep low wood, at least 30 m apart', async () => {
+  const { layoutNature, forestAt } = await import('../src/world/terrainNature.js');
+  const { WILD_FOREST } = await import('../src/world/forest/forestLaw.js');
+  // A deep valley over a stretch the Real Forests field fills: find a pixel whose woods are thick.
+  let best = null;
+  for (let px = 280; px < 330 && !best; px++) for (let py = 180; py < 230 && !best; py++) {
+    let s = 0;
+    for (let k = 0; k < 64; k++) s += forestAt(px * 128 + (k % 8) * 16, -py * 128 + Math.floor(k / 8) * 16);
+    if (s / 64 > 0.95) best = [px, py];
+  }
+  assert.ok(best, 'a deep wood pixel');
+  const valley = (x, y) => 300 - 30 * Math.cos((2 * Math.PI * y) / 256);   // long east-west valleys, floors where y is a multiple of 256
+  let giants = [];
+  for (const dx of [0, 1, 2]) {
+    const p = pixelOf(valley, best[0] + dx, best[1]);
+    giants.push(...layoutNature(p.samples, p.tilemap, optsOf(p)).filter((f) => f.ts >= WILD_FOREST.age.giant[0]).map((f) => [f.x + dx * 819.2, f.z]));
+  }
+  assert.ok(giants.length >= 2, `${giants.length} giants`);
+  for (let i = 0; i < giants.length; i++) for (let j = i + 1; j < giants.length; j++) {
+    assert.ok(Math.hypot(giants[i][0] - giants[j][0], giants[i][1] - giants[j][1]) >= 30, 'giants too close');
+  }
+});
+
+test('forest law: a valley grows thicker than a crest', async () => {
+  const { wildForestTiles } = await import('../src/world/forest/forestLaw.js');
+  const ridge = (x, y) => 300 + 40 * Math.cos((2 * Math.PI * (y - (-200 * 128 + 64))) / 128);   // a crest along the pixel's y = 64, valleys at its edges
+  // Against the same wood on flat ground, so the field's own gaps do not decide it.
+  const canopyOf = (fm) => { const p = pixelOf(fm); return wildForestTiles(p.samples, p.tilemap, optsOf(p)).canopy(); };
+  const hilly = canopyOf(ridge), flat = canopyOf(() => 300);
+  const rows = (c, js) => js.reduce((a, j) => a + c.slice(j * 33, j * 33 + 33).reduce((b, v) => b + v, 0), 0);
+  assert.ok(rows(hilly, [16]) < 0.8 * rows(flat, [16]), `crest ${rows(hilly, [16])}, flat ${rows(flat, [16])}`);
+  assert.ok(rows(hilly, [0, 1, 31, 32]) >= rows(flat, [0, 1, 31, 32]), `feet ${rows(hilly, [0, 1, 31, 32])}, flat ${rows(flat, [0, 1, 31, 32])}`);
+});
+
+test('forest law: an ecotone with mountain and desert neighbours runs and grows nothing for the desert', async () => {
+  const { layoutNature } = await import('../src/world/terrainNature.js');
+  const p = pixelOf(rolling);
+  const opts = optsOf(p);
+  opts.ecotone = { nature: [510, 510, 510, 504, 504, 503, 503, 503, 503], type: [226, 226, 226, 231, 231, 224, 224, 224, 224] };
+  const out = layoutNature(p.samples, p.tilemap, opts);
+  assert.ok(out.length > 100);
+  assert.ok(!out.some((f) => f.archive === 503 && f.ts), 'no wild tree for the desert');
+});
+
+test('forest law: two neighbouring pixels agree on the canopy along their shared edge', async () => {
+  const { wildForestTiles } = await import('../src/world/forest/forestLaw.js');
+  const a = pixelOf(rolling, 300, 200), b = pixelOf(rolling, 301, 200);
+  const ca = wildForestTiles(a.samples, a.tilemap, optsOf(a)).canopy(), cb = wildForestTiles(b.samples, b.tilemap, optsOf(b)).canopy();
+  for (let j = 0; j < 33; j++) assert.ok(Math.abs(ca[j * 33 + 32] - cb[j * 33]) <= 1, `row ${j}: ${ca[j * 33 + 32]} vs ${cb[j * 33]}`);
+});

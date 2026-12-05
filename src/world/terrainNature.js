@@ -9,6 +9,8 @@ import {
 } from './terrainSampler.js';
 import { WORLD_MAP_TILE_DIM, sampleHeight } from './terrainTiles.js';
 import { ecotoneOwner, ECOTONE_REACH } from './ecotone.js';
+import { wildForestTiles } from './forest/forestLaw.js';
+import { rolesOf } from './forest/forestRoles.js';
 
 const MAX_STEEPNESS = 50;
 export const SLOPE_SINK_RATIO = 70;
@@ -123,15 +125,30 @@ export function makeTerrainKey(mapPixelX, mapPixelY) {
  * @param {?{nature:ArrayLike<number>, type:ArrayLike<number>}} [opts.ecotone]
  * @returns {Array<{record:number,x:number,y:number,z:number,archive?:number}>} */
 export function layoutNature(heightmapData, tilemapData, opts) {
-  const own = forestsFor(opts.forests, opts.forests?.archive, opts.climateType)
-    ? layoutForests(heightmapData, tilemapData, opts)
-    : dfuScatter(heightmapData, tilemapData, opts);
-  return opts.ecotone ? withEcotone(own, heightmapData, tilemapData, opts) : own;
+  // Wild Forests (forest/forestLaw.js): the law grows the woods when the switch is on and the archive has roles.
+  const law = opts.forests?.wild && opts.forests.ghost ? wildForestTiles(heightmapData, tilemapData, opts) : null;
+  const ownWoods = forestsFor(opts.forests, opts.forests?.archive, opts.climateType);
+  const own = ownWoods && law && rolesOf(opts.forests.archive)
+    ? layoutWild(law, opts.forests.archive)
+    : ownWoods ? layoutForests(heightmapData, tilemapData, opts) : dfuScatter(heightmapData, tilemapData, opts);
+  if (law && opts.forests.out) {
+    const wild = ownWoods && !!rolesOf(opts.forests.archive);
+    opts.forests.out.canopy = wild ? law.canopy() : null;
+    opts.forests.out.fallen = wild ? law.deadfall() : [];
+  }
+  return opts.ecotone ? withEcotone(own, heightmapData, tilemapData, opts, law) : own;
+}
+
+function layoutWild(law, archive) {
+  const flats = [];
+  for (let y = 0; y < WORLD_MAP_TILE_DIM; y++) for (let x = 0; x < WORLD_MAP_TILE_DIM; x++) for (const f of law.tile(x, y, archive)) flats.push(f);
+  for (const f of law.extras(archive)) flats.push(f);
+  return flats;
 }
 
 const forestsFor = (forests, archive, climateType) => !!forests && climateType !== CLIMATE_TYPE_DESERT && !!TREE_RECORDS[archive];
 
-function withEcotone(own, heightmapData, tilemapData, opts) {
+function withEcotone(own, heightmapData, tilemapData, opts, law = null) {
   const { nature, type } = opts.ecotone;
   const keys = Array.from({ length: 9 }, (_, k) => `${nature[k]}:${type[k]}`);
   if (keys.every((k) => k === keys[4])) return own;
@@ -163,6 +180,10 @@ function withEcotone(own, heightmapData, tilemapData, opts) {
     const k = owner[i];
     if (k === 4) continue;
     const x = i % tDim, y = (i - x) / tDim, archive = nature[k];
+    if (law && rolesOf(archive) && forestsFor(opts.forests, archive, type[k])) {
+      for (const f of law.tile(x, y, archive)) out.push({ ...f, archive });
+      continue;
+    }
     const f = forestsFor(opts.forests, archive, type[k])
       ? woods(x, y, TREE_RECORDS[archive], coverOf(archive))
       : scatter(x, y, type[k]);
@@ -360,7 +381,7 @@ export function placesPull(pois, x, y) {
 }
 
 const coverRecords = new Map();
-function coverOf(archive) {
+export function coverOf(archive) {
   let out = coverRecords.get(archive);
   if (!out) {
     out = Object.freeze(Array.from({ length: 31 }, (_, i) => i + 1).filter((r) => !isTreeRecord(archive, r)));
