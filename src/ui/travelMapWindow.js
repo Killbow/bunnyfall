@@ -1,4 +1,6 @@
 import { loadImg, nativeMetrics, drawImg, drawImgCrop, drawRect, shadowText, NATIVE_W } from './nativePanel.js';
+import { riverNet, riversOnField } from '../world/riverField.js';
+import { riverPathMasks } from '../world/riverMap.js';
 import { OVERWORLD_ROAD, OVERWORLD_TRACK, OVERWORLD_RIVER, OVERWORLD_STREAM } from './overworldModel.js';
 import {
   portsBarAnchors, portsFilterAllows, drawRegionPageWithPaths, PORTS_SIZE,
@@ -422,7 +424,8 @@ export class TravelMapWindow {
     const net = this.deps.roads?.() ?? null;
     if (net) {
       const showRoads = !this.filters.roads, showTracks = !this.filters.tracks;
-      const showRivers = !!net.water && !this.filters.rivers, showStreams = !!net.water && !this.filters.streams;
+      const wet = !!net.water || riversOnField(), [, , rivers, streams] = mapPathArrays(net);   // WILD LANDS: the river network's pixels when on
+      const showRivers = wet && !this.filters.rivers, showStreams = wet && !this.filters.streams;
       const roadPx = packRGBA(OVERWORLD_ROAD[0], OVERWORLD_ROAD[1], OVERWORLD_ROAD[2], 255);
       const trackPx = packRGBA(OVERWORLD_TRACK[0], OVERWORLD_TRACK[1], OVERWORLD_TRACK[2], 255);
       const riverPx = packRGBA(OVERWORLD_RIVER[0], OVERWORLD_RIVER[1], OVERWORLD_RIVER[2], 255);
@@ -433,7 +436,7 @@ export class TravelMapWindow {
           if (px < 0 || py < 0 || px >= MAP_WIDTH || py >= MAP_HEIGHT) continue;
           const i = py * MAP_WIDTH + px;
           const kind = (showRoads && net.roads[i]) ? 2 : ((showTracks && net.tracks[i]) ? 1
-            : ((showRivers && net.rivers?.[i]) ? 4 : ((showStreams && net.streams?.[i]) ? 3 : 0)));
+            : ((showRivers && rivers?.[i]) ? 4 : ((showStreams && streams?.[i]) ? 3 : 0)));
           if (!kind) continue;
           const offset = Math.trunc((((height - y - 1) * width) + x) * this.scale);
           if (offset >= width * height) continue;
@@ -595,7 +598,7 @@ export class TravelMapWindow {
     const maps = this.deps.maps;
     const net = this.deps.roads?.() ?? null;
     const s = this._to?.settings ?? {};
-    const water = !!net?.water && !!s.waterwaysEnabled;
+    const water = (!!net?.water && !!s.waterwaysEnabled) || riversOnField();   // WILD LANDS: the network's rivers always show
     const showPaths = [!this.filters.roads, !this.filters.tracks,
       water && !this.filters.rivers, water && !this.filters.streams];
     drawRegionPageWithPaths(this._dotsBuf, this._outlineBuf, {
@@ -608,7 +611,7 @@ export class TravelMapWindow {
       colors,
       pathsAt: (x, y, type) => {
         if (!net || x < 0 || y < 0 || x >= MAP_WIDTH || y >= MAP_HEIGHT) return 0;
-        const arr = [net.roads, net.tracks, net.rivers, net.streams][type];
+        const arr = mapPathArrays(net)[type];
         return arr ? (arr[y * MAP_WIDTH + x] & 0xff) : 0;
       },
       showPaths,
@@ -634,7 +637,7 @@ export class TravelMapWindow {
       colors,
       pathsAt: (x, y, type) => {
         if (!net || x < 0 || y < 0 || x >= MAP_WIDTH || y >= MAP_HEIGHT) return 0;
-        const arr = [net.roads, net.tracks, net.rivers, net.streams][type];
+        const arr = mapPathArrays(net)[type];
         return arr ? (arr[y * MAP_WIDTH + x] & 0xff) : 0;
       },
       showPaths: itMapPaths(s),
@@ -1653,4 +1656,11 @@ export function registerTravelMapConsoleCommands(deps = {}) {
 {
   const classicDraw = TravelMapWindow.prototype.draw;
   TravelMapWindow.prototype.draw = function draw(...args) { return classicScope(() => classicDraw.apply(this, args)); };
+}
+
+/** WILD LANDS: a map's road, track, river and stream pixels - the river network's (src/world/riverMap.js) in place of
+ * Hazelnut's when it is on. @param {any} net */
+function mapPathArrays(net) {
+  const rn = riverNet(), w = rn ? riverPathMasks(rn) : null;
+  return [net?.roads, net?.tracks, w ? w.rivers : net?.rivers, w ? w.streams : net?.streams];
 }

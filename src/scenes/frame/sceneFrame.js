@@ -31,6 +31,7 @@ import { playerTorchLight } from '../../player/playerTorch.js';
 import { realWindowsMode } from '../../render/realWindows.js';
 import { RING_HAZE_HOLD } from '../../render/farRing.js';
 import { horizonHeight, horizonGen } from '../../world/erosionField.js';
+import { riverNet } from '../../world/riverField.js';
 import { rrEnabled } from '../../mods/rrInstall.js';
 import { rrMasterArmorerDiscovery } from '../../mods/rrQuestLine.js';
 import { seatArrivalLine } from '../../net/townSeatLaw.js';
@@ -346,13 +347,14 @@ export function createSceneFrame(shared) {
     const seaYNow = farRing ? tvSeaY() : 0;
     const frameRing = () => {
     if (farRing && fogNow.mode === 'linear') {
-      if (farRing.needsRebuild(state.current.x, state.current.y, landform ? horizonGen() : 0)) {
+      if (farRing.needsRebuild(state.current.x, state.current.y, landform ? horizonGen() : 0, riverWater ? riverNet() : null)) {
         farRing.build({
           heightBytes: shared.woods.heightMapBuffer, mapWidth: MAP_WIDTH, mapHeight: MAP_HEIGHT,
           climateAt: (x, y) => maps.getClimateIndex(x, y),
           baseX: state.current.x, baseY: state.current.y,
           relief: !!landform, rock: !!rockPaint,   // WILD LANDS: the far ring wears the heights' stone
           horizonAt: landform ? horizonHeight : null, horizonGen: landform ? horizonGen() : 0,   // WILD LANDS: the baked land
+          rivers: riverWater ? riverNet() : null,   // WILD LANDS: rivers, lakes and tall falls past the streamed land
           byteAt: tamrielLand || etherSea ? (x, y) => shared.woods.getHeightMapValue(x, y) : null,
           pastOwn: tamrielLand ? null : inEtherLaw,
           climatePast: tamrielLand ? (x, y) => maps.getClimateIndex(x, y)

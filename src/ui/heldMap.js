@@ -105,6 +105,7 @@ import { ENGINE_RED_CSS, ENGINE_LEGEND_TEXT } from './engineFall/engineMapMark.j
 import { STAR_CARD_TEXT } from '../systems/starfall/starWords.js';
 import { capturePointer } from './pointerCapture.js';
 import { openHeldSheet, keepHeldSheet, closeHeldSheet, showHeldSheet } from './heldMapSheet.js';
+import { riverNet } from '../world/riverField.js';   // WILD LANDS
 
 export const HELD_MAP_URL = new URL('art/held-map.png', APP_ROOT ?? globalThis.document?.baseURI ?? 'https://invalid.invalid/').href;
 export const SPRITE = Object.freeze({ w: 1648, h: 1086 });
@@ -1017,13 +1018,14 @@ export class HeldMapWindow {
       return r >= 0 && r < regionCount ? r : -1;
     };
     let rec = _chainCache.get(bytes);
-    if (!rec || rec.net !== net || rec.width !== this._size.width || rec.height !== this._size.height) {
+    const rivers = riverNet();   // WILD LANDS: the river network's lines, once it loads
+    if (!rec || rec.net !== net || rec.rivers !== rivers || rec.width !== this._size.width || rec.height !== this._size.height) {
       const m = buildInkModel({
         width: this._size.width, height: this._size.height, heightBytes: bytes,
         climateAt: (x, y) => this.deps.getClimateIndex?.(x, y) ?? -1,
-        regionAt, regionCount, roads: net,
+        regionAt, regionCount, roads: net, rivers,
       });
-      rec = { net, width: this._size.width, height: this._size.height, chains: m };
+      rec = { net, rivers, width: this._size.width, height: this._size.height, chains: m };
       _chainCache.set(bytes, rec);
       this._marksDirty = true;
     }
