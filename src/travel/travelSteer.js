@@ -3,6 +3,7 @@
 
 import { rectDistance } from './travelAutopilot.js';
 import { FIXED_DT, MAX_FRAME_DT, STEP_OFFSET, SLOPE_LIMIT_DEG } from '../player/motor.js';
+import { passSteerTarget, passSteerStop } from './passSteer.js';
 
 const DEG = Math.PI / 180;
 const REF = -1;
@@ -306,7 +307,7 @@ export function steerDrive(steer, drive, worldX, worldZ, autopilot, frame, probe
   const inp = steer.input;
   inp.key = autopilot;
   inp.x = worldX / r; inp.z = worldZ / r;
-  const to = autopilot.steerTarget ?? autopilot.destinationCentre;
+  const to = passSteerTarget(steer, autopilot, worldX, worldZ, autopilot.steerTarget ?? autopilot.destinationCentre, !!frame.cart);   // WILD LANDS: passes and crossings
   inp.tx = to.x / r;
   inp.tz = to.z / r;
   inp.pathed = !!autopilot.path;
@@ -323,6 +324,7 @@ export function steerDrive(steer, drive, worldX, worldZ, autopilot, frame, probe
   inp.quantum = Math.max(0, frame.speed) * Math.max(0, frame.scale) * FIXED_DT * force;
   inp.asked = frame.asked;
   const out = steer.step(inp, probe, steer.output);
+  out.stop = passSteerStop(steer, out.stop, worldX, worldZ, to, !!frame.cart);   // WILD LANDS: blocked? the way through
   if (out.deflected) drive.yaw = out.yaw / DEG;
   drive.forward *= out.forward;
   return out.stop;

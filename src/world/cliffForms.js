@@ -96,6 +96,20 @@ function laneDistance(gx, gy, spacing) {
   return dx < dy ? dx : dy;
 }
 
+/**
+ * Samples from the nearest centre line of each lane family: [the lanes running north-south (x lines), the lanes
+ * running east-west (y lines)], as laneDistance (kept apart so the ground's hot path makes no array). travel/passSteer.js
+ * follows them.
+ * @returns {[number, number]}
+ */
+export function laneOffsets(gx, gy, spacing) {
+  const ws = spacing * 2.3, a = spacing * 0.15;
+  const wx = gx + a * signed(gx / ws + 17.31, gy / ws + 4.77);
+  const wy = gy + a * signed(gx / ws + 91.13, gy / ws + 38.59);
+  const fx = frac(wx / spacing), fy = frac(wy / spacing);
+  return [(fx < 0.5 ? fx : 1 - fx) * spacing, (fy < 0.5 ? fy : 1 - fy) * spacing];
+}
+
 /** Soft quantisation into bands of height b: flat ledges and a wall over the top `w` of each band, mean kept. */
 function terraceOf(e, b, w) {
   const u = e / b, f = frac(u);

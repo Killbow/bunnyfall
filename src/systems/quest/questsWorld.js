@@ -1,6 +1,7 @@
 // Quests and talk in the world: the quest bridge's hooks for talk, rumors, boxes, rewards, sounds,
 // videos, and songs, and the actions of Warm Ashes and Foraging. It also holds the raiding parties'
 // hooks, quest enemies online, and the compass marks for quests and traders.
+import { scenePass } from '../../travel/passSteer.js';
 import {
   activeMemberships, guildFactionIdOfGroup, guildInitiationQuestEnded, guildOfFaction, membershipOf,
 } from '../../guilds/guilds.js';
@@ -394,6 +395,7 @@ export function createQuestsWorld(shared) {
   }
   setRaidingPartiesHost({
     random: Math.random,
+    passGoal: (from, goal) => scenePass()?.goalToward(from, goal) ?? null,   // WILD LANDS: a march over a wall goes by its pass
     maps: () => maps,
     picker: () => travelMapPickerData(),
     regionIndex: () => { const px = playerTravelPixel(); return !(etherSea && inEther(px.x, px.y)) && politicClaimed(maps.getPoliticIndex(px.x, px.y)) ? _questRegionIndex() : -1; },

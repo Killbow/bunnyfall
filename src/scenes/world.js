@@ -154,7 +154,9 @@ import { landformsOn, riversOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, ether
 import { createRiverWater } from '../render/riverWater.js';
 import { createWaterfallFx } from '../render/waterfallFx.js';
 import { createRiverSwim } from '../world/riverSwim.js';
-import { waterTopAt } from '../world/waterTop.js';
+import { waterTopAt, groundOfWorld } from '../world/waterTop.js';
+import { createScenePass, setScenePass } from '../travel/passSteer.js';
+import { isHitchedTeamFollowing } from '../travel/horseCartLaw.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
 import { groundWoods, groundClimateIndex } from '../world/tamrielGround.js';
@@ -1544,6 +1546,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const waterOn = waterSwitchOn();
   const riverWater = riversField && waterOn ? createRiverWater(renderer) : null;   // WILD LANDS: river and lake water
   const waterfalls = riversField ? createWaterfallFx(renderer) : null;   // WILD LANDS: waterfalls
+  setScenePass(createScenePass({ groundOf: (p) => { const w = state.worldCoords(p); return groundOfWorld(w.x, w.z); }, heightAt: (x, z) => heightAt(x, z) }));   // WILD LANDS: foes and raids find the way through
   const riverSwim = riversField ? createRiverSwim({ waterAt: (p) => { const w = state.worldCoords(p), t = waterTopAt(w.x, w.z); return t && { ...t, y: t.y + state.compensation[1] }; }, groundAt: (x, z) => heightAt(x, z) }) : null;   // WILD LANDS: wading and swimming
   renderer.waterBed = waterOn;
   renderer.waterSimple = getPref('waterQuality') === 'simple';
@@ -4662,6 +4665,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     locationTypeName: () => travelLocationTypeName(_musicLocationType()),
     climateIndex: () => { const px = playerTravelPixel(); return maps.getClimateIndex(px.x, px.y); },
     atSea: () => !!tvSea.means && (!!csaBoatUnderMe() || tvSea.phase === 'landing'),
+    onRiver: () => { const w = state.worldCoords(player.pos), t = waterTopAt(w.x, w.z); return !!t && t.kind !== 'sea'; },   // WILD LANDS: a river's mouth is not the ocean
     regionName: () => maps.getRegionName(_questRegionIndex()),
     entity: () => ({
       health: playerEntity.health, maxHealth: playerEntity.maxHealth, fatigue: playerEntity.fatigue,
@@ -4707,6 +4711,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     steer: (drive, worldX, worldZ, autopilot) => {
       travelNavFrame.speed = player.speed;
       travelNavFrame.scale = worldTimeScale();
+      { const hs = hccRuntime?._state?.(); travelNavFrame.cart = !!hs && isHitchedTeamFollowing(hs.Mode, hs.HorseMode); }   // WILD LANDS: a cart keeps to bridges and fords
       return steerDrive(travelNav, drive, worldX, worldZ, autopilot, travelNavFrame, travelNavProbe);
     },
     setWeatherEnabled: (on) => { _travelWeatherOff = !on; },

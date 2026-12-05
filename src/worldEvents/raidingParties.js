@@ -254,6 +254,7 @@ const muster = createRaidMuster({
   release: (raid, foe) => aimRaider(raid, foe),
   random: () => rnd()(),
   keyOf: (raid) => raidKey(raid),
+  passGoal: (from, goal) => host().passGoal?.(from, goal) ?? null,
 });
 export const raidMusterWaves = () => muster.waves();
 export const raidsBurning = () => {
