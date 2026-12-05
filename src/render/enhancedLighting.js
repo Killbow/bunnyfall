@@ -822,6 +822,7 @@ void main() {
   groundRelief(vec3(tuv, float(layer)), gx, gy, ROT[t]);   // WILD LANDS: the tile's own grain, for the light (render/rockPaintGlsl.js)
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
+  tex *= landTone(vLocalXZ / 6.4);   // WILD LANDS: a slow tone so the tiles' repeat does not read (render/rockPaintGlsl.js)
   float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
   snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);

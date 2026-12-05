@@ -18,6 +18,17 @@ export const ROCK_PAINT = Object.freeze({
   // brightness, strata beds cut in as grooves, faded out by the ground one screen pixel covers (metres): full to
   // about 180 m at 720 lines, none past about 600 m, as the formations' relief (render/reliefGlsl.js).
   relief: Object.freeze({ rock: 0.22, scree: 0.12, ground: 0.035, groove: 0.12, sharp: 0.3, soft: 1.0 }),
+  // Breaking the repeat (render/rockPaintGlsl.js). Stone: a triangle lattice of cells `hex` textures wide, each
+  // reading the stone at its own offset and mirror (never turned: the light is painted from above), blended by
+  // `sharp` with the brighter read winning by `contrast`; then the same stone `big` times larger mixed in by about
+  // `bigMix`. Ground and stone: a slow tone, brightness `amp` and warmth `warm` on 25.6 m and 102.4 m. The lattice
+  // and the large read meet across pixels only if a pixel (128 textures) holds a whole, even number of cells and a
+  // whole number of large reads: 128 / hex even, 128 * big whole. Cells are in tiles (6.4 m) and divide 128.
+  tiling: Object.freeze({
+    hex: 0.64, sharp: 4, contrast: 0.45, big: 0.25, bigMix: 0.3, bigCell: 8,
+    tone: Object.freeze({ near: 4, far: 16, ampNear: 0.07, ampFar: 0.06, warmCell: 8, warm: 0.035 }),
+    salt: 0x54494c45,
+  }),
 });
 
 export const ROCK_LAYERS = Object.freeze(['granite', 'mossy', 'sandstone', 'darkWet', 'basalt', 'limestone']);
