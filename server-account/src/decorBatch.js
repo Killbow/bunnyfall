@@ -169,8 +169,7 @@ export async function commitDecorBatch(ctx, player, body = {}) {
   }
 
   if (drops.length) {
-    const marks = drops.map(() => '?').join(', ');
-    const heldBin = await db.prepare(`SELECT piece_id FROM decor_bin WHERE map_id = ? AND building_key = ? AND piece_id IN (${marks}) LIMIT 1`).bind(mapId, buildingKey, ...drops).first();
+    const heldBin = await db.prepare(`SELECT piece_id FROM decor_bin WHERE map_id = ? AND building_key = ? AND piece_id IN (SELECT value FROM json_each(?)) LIMIT 1`).bind(mapId, buildingKey, JSON.stringify(drops)).first();
     if (heldBin) return { error: 'decor-holds' };
   }
   const clears = writes.filter((w) => w.had?.piece.storage && !w.p.storage).map((w) => w.p.id);

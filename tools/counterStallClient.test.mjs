@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createCounterStall } from '../src/trade/counter/counterStall.js';
+import { isOpenKey, CHAT_OPEN_ACTION } from '../src/ui/chatPanel.js';
 import { createStallPlace, stallGroundAt, stallGhostRefusal } from '../src/trade/counter/stallPlace.js';
 import { counterRefusalText } from '../src/trade/counter/counterWords.js';
 import { accountRefusalText } from '../src/net/accountClient.js';
@@ -392,9 +393,17 @@ test('the ghost leaves the keys alone indoors', async () => {
   await r.host.rent(MAP, REGION);
   assert.equal(ghost.open(), true);
   const press = (code) => { const e = { code, stopped: false, prevented: false, stopPropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } }; keys[0](e); return e; };
+  const opensChat = (code) => isOpenKey({ code }, { action: () => CHAT_OPEN_ACTION, overlay: () => false });
+  for (const code of ['Enter', 'NumpadEnter']) assert.equal(opensChat(code), false);
+  assert.equal(opensChat('KeyT'), true, 'a separate chat binding still works');
   outside = false;
+  assert.equal(opensChat('Enter'), true);
   for (const code of ['Enter', 'KeyR', 'Escape']) { const e = press(code); assert.equal(e.stopped || e.prevented, false, `${code} indoors passes through`); }
   assert.equal(placed, 0); assert.equal(ghost.isOpen(), true, 'Esc indoors does not close the ghost');
   outside = true;
   assert.equal(press('KeyR').stopped, true, 'outdoors it is the ghost\'s again');
+  assert.equal(press('Enter').prevented, true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(placed, 1);
+  assert.equal(opensChat('Enter'), true, 'normal chat resumes after placement');
 });

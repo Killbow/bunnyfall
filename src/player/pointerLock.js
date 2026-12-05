@@ -41,13 +41,14 @@ export function holdCursor() {
 export const FREE_MOUSE_ACTION = 'FreeMouse';
 
 const _cursorKeyClaims = new Set();
-export function claimCursorKey(takes = () => true) {
-  const claim = { takes };
+/** @param {(e: any) => boolean} takes */
+export function claimCursorKey(takes = () => true, { beforeChat = false } = {}) {
+  const claim = { takes, beforeChat };
   _cursorKeyClaims.add(claim);
   return () => { _cursorKeyClaims.delete(claim); };
 }
-export function cursorKeyClaimed(e = null) {
-  for (const c of _cursorKeyClaims) if (c.takes(e)) return true;
+export function cursorKeyClaimed(e = null, { beforeChat = false } = {}) {
+  for (const c of _cursorKeyClaims) if ((!beforeChat || c.beforeChat) && c.takes(e)) return true;
   return false;
 }
 
