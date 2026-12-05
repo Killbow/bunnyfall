@@ -3820,7 +3820,7 @@ ${paceControlsCss('tview')}
 .hud-vital .hud-rate { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap;
   pointer-events: none; }
 .hud-vital .hud-rate.off { display: none; }
-/* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield stands, the HUD's five banded tones
+/* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield is active, the HUD's five banded tones
    in purple; the track's border (and the low-health blink on it) stays visible around it, and the health bar's own
    words step aside under it. A held loss strip and two falling chunks as the health bar has, six shards when a blow
    breaks the stack, and a four-step fade when it lapses. Its pieces stack in document order. */

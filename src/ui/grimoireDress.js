@@ -2115,7 +2115,7 @@ ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-fill { background: ${v('vialF
 ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { padding-left: ${px(3, 'gq')}; }
 ${G}[data-grim-vitals="upright"] .hud-num, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-snum { padding-right: ${px(VIAL_CUT.cork + 2, 'gq')}; }
 /* a phone's narrow bars drop the names, but the upright vials keep their length, so they keep theirs; the row vials'
-   words stand clear of the cork */
+   words sit clear of the cork */
 @media (max-width: 640px) {
   ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { display: block; }
   ${G}[data-grim-vitals="upright"] .hud-vital .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield { justify-content: space-between; }

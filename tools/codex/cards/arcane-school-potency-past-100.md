@@ -28,7 +28,7 @@ invariants:
 traps:
   - "A Regenerate entry reads Restoration potency every round, only when it kept `school` and has no `heldItem`; an entry restored from a save without its caster gets no climb until recast."
   - "Gear and fold bonuses past 100 pass `skillCurve` inside `skillValue` (`src/characters/skills.js`), and offensive spells pass `sustainedComposite` (`<= 2.0x` asymptote)."
-  - "Below 100 nothing changes: potency is 1 and classic pricing stands."
+  - "Below 100 nothing changes: potency is 1 and classic pricing applies."
 dfu:
   - EntityEffect.cs
   - CastWhenHeld.cs
