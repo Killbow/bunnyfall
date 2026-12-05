@@ -37,6 +37,7 @@ import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs } from '../scenes/
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
+import { placeLandRocks } from './landRocks.js';
 import { getLocationTerrainTileOrigin, setLocationTiles } from './terrainTiles.js';
 import { getNameBankOfRegion } from '../characters/nameHelper.js';
 import { getStaticDoors } from './staticDoors.js';
@@ -762,6 +763,7 @@ export function createPixelBuild(host) {
       if (site) wodSite = { xMin: site.rect.x, xMax: site.rect.x + site.rect.width, yMin: site.rect.y, yMax: site.rect.y + site.rect.height };
     }
 
+    if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks });   // WILD LANDS: rocks across the land
     placeCrossings({ px, py, key, samples, addStatic, late, state: host.state });   // WILD LANDS: bridges and fords
     const pixelTrees = [];
     const jungleGroups = new Map();
