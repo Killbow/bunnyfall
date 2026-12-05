@@ -1,18 +1,14 @@
 // @ts-check
-// WILD LANDS: the baked erosion field (tools/bakeErosion.mjs). Rivers carved over the whole bay leave a change in
-// height, stored as tiles of 16 x 16 map pixels at EROSION_R cells per pixel. The ground shaper (landforms.js) adds it
-// to the hills before towns pull the land and roads grade it, so towns, roads and doors keep their ground.
-//
-// The grid: u runs east and v north, in cells: u = mapPixelX * R + x, v = (500 - mapPixelY) * R + y, the frame of
-// the shaper's gx and gy divided by (span / R). A tile holds (TILE + 1)^2 samples; its last row and column repeat its
-// neighbours' first, so a point on a tile seam reads the same number from both sides.
-//
-// Tiles are fetched synchronously on first use (a worker or a page; tiles are small and one covers about 13 km) and
-// kept in a small cache. A missing tile (the sea, a flat land) reads as no change. Off until setErosionSource is called,
-// so tools, tests and other worlds see the uncarved shaper.
+// WILD LANDS: the baked erosion field (tools/bakeErosion.mjs): the change in height rivers carved over the bay, in
+// tiles of 16 x 16 map pixels at EROSION_R cells a pixel, added to the hills before towns and roads take their ground.
+// Grid: u = mapPixelX * R + x east, v = (500 - mapPixelY) * R + y north; a tile's last row and column repeat its
+// neighbours' first. Tiles load synchronously on first read and stay in a small cache; a page fetches them ahead
+// (prefetchErosion). A missing tile reads as no change; a failed fetch is tried again later, never kept. Off until
+// setErosionSource is called. More: tools/codex/cards/wild-lands-erosion.md.
 
 import { inflateRaw } from '../formats/rawDeflate.js';
 import { APP_ROOT } from '../platform/appRoot.js';
+import { isOnlinePage } from '../platform/onlineLane.js';
 
 /** Cells per map pixel in the stored field (25.6 m). */
 export const EROSION_R = 32;
@@ -31,6 +27,15 @@ const BAY_U = 1000 * EROSION_R, BAY_V = 501 * EROSION_R;
 let source = null;
 /** @type {Map<number, Float32Array | null>} */
 const tiles = new Map();
+/** Tiles fetched ahead (prefetchErosion), bytes or null for none, waiting for their first read. @type {Map<number, Uint8Array | null>} */
+const ahead = new Map();
+/** @type {Set<number>} */
+const asking = new Set();
+/** When a failed tile may be asked for again (ms). @type {Map<number, number>} */
+const failed = new Map();
+const RETRY_MS = 15000;
+/** @type {string | null} */
+let aheadBase = null;
 
 /** The tile file's name. @param {number} tu @param {number} tv */
 export const erosionTileName = (tu, tv) => `${tu}_${tv}.bin`;
@@ -41,17 +46,17 @@ export const erosionTileName = (tu, tv) => `${tu}_${tv}.bin`;
  */
 export function setErosionSource(load) {
   source = load;
-  tiles.clear();
+  tiles.clear(); ahead.clear(); failed.clear();
 }
 
 /**
- * The folder the page serves the tiles from (public/erosion), or null where there is no page or the address asks
- * for ?erode=off.
+ * The folder the page serves the tiles from (public/erosion), or null where there is no page or an offline address
+ * asks for ?erode=off (online, every player stands on the same land: the relay holds them to GROUND_LAW).
  * @returns {string | null}
  */
 export function erosionFolder() {
   const root = APP_ROOT ?? globalThis.document?.baseURI, search = globalThis.location?.search ?? '';
-  if (!root || /[?&]erode=off/.test(search)) return null;
+  if (!root || (/[?&]erode=off(&|$)/.test(search) && !isOnlinePage(search))) return null;
   return new URL('erosion/', root).href;
 }
 
@@ -59,27 +64,52 @@ export function erosionFolder() {
 export const erosionOn = () => source !== null;
 
 /**
- * A loader that reads tiles from a folder URL with a synchronous request (pages and workers).
+ * A loader that reads tiles from a folder URL with a synchronous request (pages and workers): the bytes, null for a
+ * tile the folder does not hold (404), and a throw for a fetch that failed (tried again later, never kept).
  * @param {string} base the folder, ending in '/'
  * @returns {(tu: number, tv: number) => Uint8Array | null}
  */
 export function erosionFetcher(base) {
   return (tu, tv) => {
     if (typeof XMLHttpRequest === 'undefined') return null;
-    try {
-      const x = new globalThis.XMLHttpRequest();
-      x.open('GET', base + erosionTileName(tu, tv), false);
-      x.overrideMimeType('text/plain; charset=x-user-defined');
-      x.send();
-      if (x.status !== 200 && x.status !== 0) return null;
-      const s = x.responseText, bytes = new Uint8Array(s.length);
-      for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) & 255;
-      return bytes;
-    } catch (e) {
-      console.warn(`[erosion] tile ${tu},${tv} not loaded`, e);
-      return null;
-    }
+    const x = new globalThis.XMLHttpRequest();
+    x.open('GET', base + erosionTileName(tu, tv), false);
+    x.overrideMimeType('text/plain; charset=x-user-defined');
+    x.send();
+    if (x.status === 404) return null;
+    if (x.status !== 200 && x.status !== 0) throw new Error(`HTTP ${x.status}`);
+    const s = x.responseText, bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) & 255;
+    return bytes;
   };
+}
+
+/**
+ * Lets the page fetch tiles ahead of its reads, in the background (null: never).
+ * @param {string | null} base the folder, ending in '/'
+ */
+export function setErosionAhead(base) { aheadBase = base; }
+
+/**
+ * Fetches, in the background, the tiles a map pixel and its neighbours read, so the page's own reads find them
+ * without a synchronous request.
+ * @param {number} px @param {number} py
+ */
+export function prefetchErosion(px, py) {
+  if (!aheadBase || !source || typeof fetch === 'undefined') return;
+  const base = aheadBase;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const u = (px + dx) * EROSION_R, v = (500 - (py + dy)) * EROSION_R;
+    if (!(u >= 0 && v >= 0 && u <= BAY_U && v <= BAY_V)) continue;
+    const tu = Math.floor(u / EROSION_TILE), tv = Math.floor(v / EROSION_TILE), key = tu * 4096 + tv;
+    if (tiles.has(key) || ahead.has(key) || asking.has(key) || (failed.get(key) ?? 0) > Date.now()) continue;
+    asking.add(key);
+    fetch(base + erosionTileName(tu, tv))
+      .then((r) => (r.status === 404 ? null : r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((b) => { if (aheadBase === base) ahead.set(key, b ? new Uint8Array(b) : null); })
+      .catch(() => {})   // the read itself tries again
+      .finally(() => asking.delete(key));
+  }
 }
 
 /**
@@ -132,7 +162,19 @@ function tileAt(tu, tv) {
     tiles.delete(key); tiles.set(key, t);   // most recent last
     return t;
   }
-  const t = source && tu >= 0 && tv >= 0 ? decodeErosionTile(/** @type {Uint8Array} */ (source(tu, tv))) : null;
+  if (!source || tu < 0 || tv < 0) return null;
+  let bytes;
+  if (ahead.has(key)) { bytes = ahead.get(key) ?? null; ahead.delete(key); }
+  else {
+    if ((failed.get(key) ?? 0) > Date.now()) return null;
+    try { bytes = source(tu, tv); } catch (e) {
+      console.warn(`[erosion] tile ${tu},${tv} not loaded; trying again shortly`, e);
+      failed.set(key, Date.now() + RETRY_MS);
+      return null;
+    }
+  }
+  failed.delete(key);
+  const t = bytes ? decodeErosionTile(bytes) : null;
   tiles.set(key, t);
   if (tiles.size > CACHE_MAX) tiles.delete(/** @type {number} */ (tiles.keys().next().value));
   return t;
@@ -210,9 +252,20 @@ let horizon = null;
 let horizonGeneration = 0;
 /** @type {Promise<void> | null} */
 let horizonLoad = null;
+/** @type {string | null} */
+let horizonFolder = null;
 
-/** Moves each time a horizon arrives, so the far ring knows to rebuild. */
-export const horizonGen = () => horizonGeneration;
+/**
+ * Moves each time a horizon arrives, so the far ring knows to rebuild. The far ring asking is what fetches the horizon
+ * (once): a page without landforms never downloads it.
+ */
+export const horizonGen = () => {
+  if (!horizonLoad && horizonFolder) loadHorizon(horizonFolder);
+  return horizonGeneration;
+};
+
+/** Where loadHorizon will fetch from when the far ring first asks. @param {string | null} folder */
+export function setHorizonFolder(folder) { horizonFolder = folder; }
 
 /**
  * Fetches the horizon (public/erosion/horizon.bin) once, in the background.

@@ -23,7 +23,8 @@ invariants:
   - "The change joins the hills inside the shaper's landAt, before roads ease them and towns pull: towns, roads and doors keep their ground."
   - "A tile repeats its neighbours' edge samples, so a point on a tile seam reads the same number from both sides."
 traps:
-  - "Off until setErosionSource: node tools, tests and the bake itself see the uncarved shaper. ?erode=off turns it off in a page."
+  - "Off until setErosionSource: node tools, tests and the bake itself see the uncarved shaper. ?erode=off turns it off in an offline page only (online, everyone stands on GROUND_LAW's land)."
+  - "A failed tile fetch is never cached as no change (the page and the worker would build different land): it reads no change for a moment and is tried again after RETRY_MS."
   - "The bake samples the shaper without towns or roads, after the boot's coastal dilation and location smoothing, as the world does."
   - "Rebaking changes the ground: move GROUND_LAW and RELAY_VERSION."
 dfu: []
@@ -42,5 +43,7 @@ relief rescaled and capped under the walk limit. The change is scaled by climate
 swamp none), blended across windows and stored at `EROSION_R` cells per pixel, deflated, in `public/erosion/<tu>_<tv>.bin`.
 
 `erosionField.js` reads tiles synchronously on first use (page and terrain worker, set up by `TerrainGenClient`) and
-`landforms.js` adds the change to the hills. The bake also writes `horizon.bin`, the finished land at 205 m, which the
-far ring loads in the background and draws instead of the classic lumps (`horizonAt`), rebuilding when it arrives.
+`landforms.js` adds the change to the hills. The page fetches a pixel's tiles ahead when it asks the worker for it
+(`prefetchErosion`), so its own reads rarely wait. The bake also writes `horizon.bin`, the finished land at 205 m: the
+far ring's first `horizonGen()` fetches it in the background, it draws instead of the classic lumps (`horizonAt`), and
+the ring rebuilds when it arrives. A page without landforms never downloads it.

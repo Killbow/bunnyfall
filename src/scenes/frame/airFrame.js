@@ -12,11 +12,7 @@ import { WATER_DRAW_MASK_TABLE, waterCorners } from '../../world/waterCorners.js
 import { wispsOn } from '../../render/windWisps.js';
 import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { wasteGroundCoverStands } from '../../world/wild/cromwarkWaste.js';
-import { rockPaintOn } from '../shared.js';
 import { keepOffRock } from '../../world/rockPaint.js';
-
-// Read once, at the first frame that grows grass: the switch takes effect when the world next loads.
-let _rockGrass = null;
 
 /** @param {any} shared */
 export function createAirFrame(shared) {
@@ -25,7 +21,7 @@ export function createAirFrame(shared) {
     drawVeiledPeerBodies, droppedLoot, duelRingsNow, duelWall, eliteDungeonPresence, eventPillar, exteriorFoes, fieldCellsHere,
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
     groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
-    player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, sand, sdHost, sdOmenNow, sdOmenPassOf,
+    player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
     seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,
   } = shared;
@@ -120,7 +116,7 @@ export function createAirFrame(shared) {
         const { p, t } = hit;
         return surfaceNormalAt(p.groundNormals, x - t[0], z - t[2], grassNormalScratch);
       };
-      const keep = (_rockGrass ??= rockPaintOn()) ? keepOffRock(keepGround, slope) : keepGround;   // WILD LANDS: no blade on bare rock
+      const keep = rockPaint ? keepOffRock(keepGround, slope) : keepGround;   // WILD LANDS: no blade on bare rock
       if (!shared.labGrassField) shared.labGrassField = jungleFloor ? jungleFloor.pair(createGrassField(labGrass, { keep, ground, slope, density: grassDensity })) : createGrassField(labGrass, { keep, ground, slope, density: grassDensity });
       shared.labGrassField.update(ex, ez, keep, ground, slope);
       jungleFloor?.update(ex, ez, (x, z) => keep(x, z, true), ground, slope);

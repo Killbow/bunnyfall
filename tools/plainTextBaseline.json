@@ -63,7 +63,6 @@
   "src/render/dynamicSkiesRenderer.js": 29,
   "src/render/enhancedLighting.js": 70,
   "src/render/enhancedSky.js": 5,
-  "src/render/farRing.js": 4,
   "src/render/glProgram.js": 1,
   "src/render/labGrass.js": 39,
   "src/render/precipitation.js": 15,

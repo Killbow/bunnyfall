@@ -45,7 +45,6 @@ import { withPlayerLights } from '../../magic/magicCandle.js';
 import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { worldViewportRect } from '../../ui/hudLarge.js';
 import { yardLampRows } from '../../homes/homeYards.js';
-import { rockPaintOn } from '../shared.js';
 
 /** @param {any} shared */
 export function createSceneFrame(shared) {
@@ -57,7 +56,7 @@ export function createSceneFrame(shared) {
     csaDrawWaves, csaOn, csaPoolFrame, cullOn, deepWaters, drawDeepWatersDecorations, drawDeepWatersFish,
     drawDeepWatersFloors, drawDeepWatersLoot, drawOceanHolesOpaque, drawPeerBodies, drawReachFires, drawTvDungeonModels,
     droppedTorches, dropTvDungeonModels, dwClipLast, dwDecor, dwFish, dwLoot, dwRender, ecoDraw, etherSea, exteriorFoes, farRing,
-    festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, lightsOnAt, magic, maps, modes,
+    festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
     riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
@@ -352,7 +351,7 @@ export function createSceneFrame(shared) {
           heightBytes: shared.woods.heightMapBuffer, mapWidth: MAP_WIDTH, mapHeight: MAP_HEIGHT,
           climateAt: (x, y) => maps.getClimateIndex(x, y),
           baseX: state.current.x, baseY: state.current.y,
-          relief: !!landform, rock: rockPaintOn(),   // WILD LANDS: the far ring wears the heights' stone
+          relief: !!landform, rock: !!rockPaint,   // WILD LANDS: the far ring wears the heights' stone
           horizonAt: landform ? horizonHeight : null, horizonGen: landform ? horizonGen() : 0,   // WILD LANDS: the baked land
           byteAt: tamrielLand || etherSea ? (x, y) => shared.woods.getHeightMapValue(x, y) : null,
           pastOwn: tamrielLand ? null : inEtherLaw,

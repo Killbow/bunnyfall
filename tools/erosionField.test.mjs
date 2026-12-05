@@ -54,6 +54,24 @@ assert.equal(erosionAt(100, 100), 0);
   setErosionSource(null);
 }
 
+// A fetch that failed is not kept as "no change": it is asked for again once the wait is over.
+{
+  const bytes = encodeErosionTile(tileOf(3, 5), 3, 5, 0.5, deflate);
+  let fail = true, reads = 0;
+  setErosionSource(() => { reads++; if (fail) throw new Error('network'); return bytes; });
+  const u = 3 * EROSION_TILE + 100.25, v = 5 * EROSION_TILE + 7.5;
+  const warn = console.warn; console.warn = () => {};
+  assert.equal(erosionAt(u, v), 0, 'a failed tile reads no change for now');
+  console.warn = warn;
+  assert.equal(erosionAt(u, v), 0, 'and is not asked again at once');
+  assert.equal(reads, 1);
+  fail = false;
+  const now = Date.now; Date.now = () => now() + 60000;
+  assert.ok(Math.abs(erosionAt(u, v) - field(u, v)) < 1, 'after the wait the tile loads');
+  Date.now = now;
+  setErosionSource(null);
+}
+
 // The horizon: round trip within half a step, and a pixel's height is the mean of its points.
 {
   const w = 8 * HORIZON_R + 1, h = 8 * HORIZON_R + 1, d = new Float32Array(w * h);

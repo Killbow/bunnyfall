@@ -8,7 +8,7 @@ import { setTamrielFit } from './tamrielFrame.js';
 import { dropGroundCache } from './tamrielGround.js';
 import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
-import { setErosionSource, erosionFetcher, erosionFolder, loadHorizon } from './erosionField.js';
+import { setErosionSource, erosionFetcher, erosionFolder, setHorizonFolder, setErosionAhead, prefetchErosion } from './erosionField.js';
 
 export function terrainThreadDisabled(search = globalThis.location?.search) {
   try { return /[?&]terrainthread=off\b/.test(search ?? ''); }
@@ -35,7 +35,8 @@ export class TerrainGenClient {
     // Ocean wrap the bay's pixels unchanged and lie outside them, where the field reads no change.
     this._erosion = erosionFolder();
     setErosionSource(this._erosion ? erosionFetcher(this._erosion) : null);
-    loadHorizon(this._erosion);   // the far ring's finished land, in the background
+    setErosionAhead(this._erosion);   // this thread's reads find their tiles fetched ahead (prefetchErosion)
+    setHorizonFolder(this._erosion);   // the far ring's finished land, fetched when the ring first asks
     this._sites = null;
     this._climates = null;
     this._worker = null;
@@ -124,6 +125,7 @@ export class TerrainGenClient {
   }
 
   generate(job) {
+    prefetchErosion(job.px, job.py);   // WILD LANDS: this thread reads the pixel's carving next (landform lifts, gates)
     if (!this._worker) {
       this._roadsFallback();
       return Promise.resolve(generatePixelTerrain({ woods: this._woods, roads: this._roads ?? null, sites: this._sites, climates: this._climates, ...job }));

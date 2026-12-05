@@ -1370,6 +1370,8 @@ export class Renderer {
     this.emissionWhite = new Set();
     this.windowMasks = new Set();
     this.glassMasks = new Map();
+    /** @type {Map<string, { tex: WebGLTexture, depth: number }>} WILD LANDS: relief maps by material (uploadReliefTexture) */
+    this.reliefTextures = new Map();
     this._cutoutArt = new WeakSet();
     this._rw = { rooms: false, watch: false, live: false, rect: new Float32Array(4), rectGen: 0 };
     this._rwAcc = { n: 0, holes: false, rect: [1, 1, -1, -1], panes: [], np: 0 };
@@ -1596,7 +1598,6 @@ export class Renderer {
   uploadReliefTexture(archive, record, color32, depth) {
     const gl = this.gl;
     const key = `${archive}_${record}`;
-    this.reliefTextures ??= new Map();
     const old = this.reliefTextures.get(key);
     if (old) gl.deleteTexture(old.tex);
     const tex = gl.createTexture();
@@ -5658,16 +5659,20 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, size, size, layers.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     layers.forEach((l, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, l));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    const ext = this._anisoExtension();
-    const s = groundSamplerFor(groundSharpnessTier(), this._anisoMax);
+    this._setRockSampler(groundSharpnessTier());
+    this._activeTexture(gl.TEXTURE0);
+    this._rockTex = tex;
+    this._frameStamp++;
+  }
+
+  // The rock array (bound) takes the ground's tier as the tiles do, but always repeats: it is triplanar, not a tile.
+  _setRockSampler(tier) {
+    const gl = this.gl, ext = this._anisoExtension(), s = groundSamplerFor(tier, this._anisoMax);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
-    this._activeTexture(gl.TEXTURE0);
-    this._rockTex = tex;
-    this._frameStamp++;
   }
 
   setSnowFrame(f) {
@@ -5726,6 +5731,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       this._activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
       s = this._setGroundSampler(tier);
+    }
+    if (this._rockTex) {   // WILD LANDS: the cliffs follow the same tier
+      this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._rockTex);
+      this._setRockSampler(tier);
+      this._activeTexture(gl.TEXTURE0);
     }
     this._tArrayTex = null;
     return s;
@@ -5905,7 +5916,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._installWorldSet(this._worldSet);
   }
 
-  // `rock` is the draw's Int32Array(4) of rock layers (world/rockPaint.js rockPickOf), or null for the ground as it was.
+  // `rock` is the draw's Int32Array(6): four rock layers (world/rockPaint.js rockPickOf) and the pixel's first world tile, or null for the ground as it was.
   drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null) {
     this._close2D();
     const gl = this.gl;
@@ -5967,7 +5978,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     { // WILD LANDS: the rock layers this draw wears, or none
       const rk = rock && this._rockTex ? rock : null, on = rk ? 1 : 0, c = this._tRockPick;
       if (this._tRockOn !== on) { gl.uniform1f(this.tRock.on, on); this._tRockOn = on; }
-      if (rk && (c[0] !== rk[0] || c[1] !== rk[1] || c[2] !== rk[2] || c[3] !== rk[3])) { gl.uniform4iv(this.tRock.pick, rk); c[0] = rk[0]; c[1] = rk[1]; c[2] = rk[2]; c[3] = rk[3]; }
+      if (rk && (c[0] !== rk[0] || c[1] !== rk[1] || c[2] !== rk[2] || c[3] !== rk[3])) { gl.uniform4iv(this.tRock.pick, rk.subarray(0, 4)); c[0] = rk[0]; c[1] = rk[1]; c[2] = rk[2]; c[3] = rk[3]; }
     }
     if (eco) {
       const shadow = (this._tEcoTex ??= [null, null, null]);
@@ -5985,6 +5996,9 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       this._tEcoOn = true;
     } else if (snowOn) {
       gl.uniform3i(this.tEco.origin, snow[0], snow[1], 0);
+      this._tEcoOn = null;
+    } else if (rock && rock.length >= 6) {
+      gl.uniform3i(this.tEco.origin, rock[4], rock[5], 0);   // WILD LANDS: the stone's lattice and the tone need it
       this._tEcoOn = null;
     } else if (this._tEcoOn !== false) {
       gl.uniform3i(this.tEco.origin, 0, 0, 0);

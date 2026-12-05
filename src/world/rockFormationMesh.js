@@ -118,8 +118,7 @@ class Mesher {
     /** @type {number[][]} */ this.n = [[], [], []];
     /** @type {number[][]} */ this.uv = [[], [], []];
     /** @type {V3[][]} */ this.faces = [];
-    // The solid the player walks on: every hull unsplit, its corners where the drawn surface put them. A quarter of a
-    // main block's triangles, and the collider keeps a few small arrays per triangle, so this is most of its memory.
+    // The solid the player walks on: every hull unsplit, its corners where the drawn surface put them (most of its memory).
     /** @type {number[]} */ this.sp = [];
     /** @type {number[]} */ this.si = [];
     /** @type {Map<V3, number>} */ this.sv = new Map();
@@ -155,7 +154,7 @@ class Mesher {
         const t = p[1] / (this.edge * 2.2) + 0.6 * noise3(qx * 0.5, 0, qz * 0.5, salt + 3), f = t - Math.floor(t);
         d += 0.7 * (f < 0.3 ? f / 0.3 : 1) - 0.5;
       }
-      return [p[0] + dx * d * amp, p[1] + dy * d * amp, p[2] + dz * d * amp];
+      return /** @type {V3} */ ([p[0] + dx * d * amp, p[1] + dy * d * amp, p[2] + dz * d * amp]);
     };
     /** @type {Map<string, V3>} */
     const moved = new Map();

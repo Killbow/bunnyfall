@@ -9,6 +9,17 @@ import { getTerrainGroundArchive, groundIsSnowy, SEASON } from '../world/climate
 import { ecoOrigin } from '../world/ecotone.js';
 import { snowCoverAt, SNOW_TILE_ROW0 } from '../render/snowCoverGlsl.js';
 import { snowpackStore } from './snowpackStore.js';
+import { surfaceNormalAt, surfaceNormalFromSamples } from '../world/terrainSurface.js';
+
+const _ny = [0, 0, 0];
+// WILD LANDS: the ground normal's y under a point, for the snow a rock face sheds; 1 (keeps every flake) where the
+// piece wears no rock paint, as the terrain programs' uRockOn.
+const shedNy = (p, lx, lz) => {
+  if (!p?.rock) return 1;
+  const s = p._stride ?? 1;
+  if (p.groundNormals && s === 1) return surfaceNormalAt(p.groundNormals, lx, lz, _ny)[1];
+  return p.samples ? surfaceNormalFromSamples(p.samples, lx, lz, s, _ny)[1] : 1;
+};
 
 export const SNOW_COVER = Object.freeze({
   spacing: 2,
@@ -278,7 +289,7 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
     get sweeping() { return sweepKeys !== null; },
     buries(p, lx, lz, y) {
       if (!lane()) return false;
-      const c = drawnCover(p.px, p.py, lx, lz, y - stateOf().compensation[1] - SEA_LEVEL_M);
+      const c = drawnCover(p.px, p.py, lx, lz, y - stateOf().compensation[1] - SEA_LEVEL_M, shedNy(p, lx, lz));
       return c > 0 && c >= flatDraw(p.px, p.py, lx, lz);
     },
     winterAt(pos, fallback) {
@@ -288,7 +299,8 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
       const t = now();
       if (Number.isFinite(t) && nowRead !== t) at(px, py, t, SNOW_COVER.budgetMs, false);
       const tr = state.pixelTranslation(px, py, [0, 0, 0]);
-      return drawnCover(px, py, pos[0] - tr[0], pos[2] - tr[2], pos[1] - c[1] - SEA_LEVEL_M) >= 0.5;
+      const lx = pos[0] - tr[0], lz = pos[2] - tr[2];
+      return drawnCover(px, py, lx, lz, pos[1] - c[1] - SEA_LEVEL_M, shedNy(builtOf().get(`${px},${py}`), lx, lz)) >= 0.5;
     },
     winterNear(fallback) {
       if (!lane()) return fallback;

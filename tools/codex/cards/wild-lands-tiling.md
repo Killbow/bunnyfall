@@ -16,6 +16,7 @@ related:
   - wild-lands-land-relief
 invariants:
   - "No seam at map pixel edges: the stone lattice and its random cells are keyed on world tiles (uEcoOrigin), so 128 / tiling.hex must be an even whole number and 128 * tiling.big whole; rockPaintGlsl throws otherwise."
+  - "A draw's rock (pixelBuild) is Int32Array(6): four layers, then the pixel's first world tile, which drawTerrain uploads as uEcoOrigin when no ecotone or snow did (else every pixel restarts the tone at 0)."
   - "Stone cells shift and mirror left-right but never turn: the stone textures are lit from above."
   - "The relief slope is each cell's own, blended by one set of weights; reading the blend at the neighbour draws the cell borders in light."
 traps:

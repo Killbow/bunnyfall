@@ -19,21 +19,13 @@ export const ringHeight = (byte, relief = false, fade = 1) =>
   (relief ? reliefByteHeight(byte, fade) : Math.max(byte * BASE_HEIGHT_SCALE, SCALED_OCEAN_ELEVATION)) * STREAMING_TERRAIN_SCALE;
 const RING_SEA_Y = ringHeight(0);
 
-/** @param {object} o
- * @param {Uint8Array} o.heightBytes
- * @param {number} o.mapWidth
- * @param {number} o.mapHeight
- * @param {(x:number,y:number)=>number} o.climateAt
- * @param {number} o.baseX
- * @param {number} o.baseY
- * @param {number} [o.radius]
- * @param {boolean} [o.relief]
- * @param {boolean} [o.rock]   WILD LANDS: heights and steep slopes wear their land's stone
- * @param {?((x: number, y: number) => number)} [o.byteAt]
- * @param {?((x: number, y: number) => number)} [o.climatePast]
+/** WILD LANDS: `rock` dresses heights and slopes in their land's stone; `horizonAt` is a pixel's finished height.
+ * @param {object} o @param {Uint8Array} o.heightBytes @param {number} o.mapWidth @param {number} o.mapHeight
+ * @param {(x:number,y:number)=>number} o.climateAt @param {number} o.baseX @param {number} o.baseY
+ * @param {number} [o.radius] @param {boolean} [o.relief] @param {boolean} [o.rock]
+ * @param {?((x: number, y: number) => number)} [o.byteAt] @param {?((x: number, y: number) => number)} [o.climatePast]
  * @param {?((x: number, y: number) => boolean)} [o.pastOwn]
- * @param {?((x: number, y: number) => number | null)} [o.horizonAt]   WILD LANDS: a land pixel's finished height (scaled
- *   units, shaped and carved; world/erosionField.js horizonHeight), null where there is none */
+ * @param {?((x: number, y: number) => number | null)} [o.horizonAt] */
 export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, baseX, baseY, radius = RING_RADIUS, relief = false, rock = false, byteAt: byteAtPast = null, climatePast = null, pastOwn = null, horizonAt = null }) {
   const side = radius * 2 + 1;
   const positions = new Float32Array(side * side * 3);
