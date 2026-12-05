@@ -9,6 +9,8 @@
 // building's footprint (the built pixel's building boxes, DFU's static building bounds), at least 4 m from any door (the
 // town's door list, as pixelBuild.js reads it), not on a water tile; and, from the stalls near, 8 m from any other. The
 // service checks the reach and the spacing again.
+import { isTextEntryTarget } from '../../ui/input.js';
+import { claimCursorKey } from '../../player/pointerLock.js';
 import { stallGroundRefusal, stallTooNear, stallFeeOf } from '../../net/counterStallLaw.js';
 import { locationWorldRect, isInLocationRect, worldCoordToMapPixel } from '../../world/streamingWorld.js';
 import { isOutdoorWaterTile, playerTileMapIndex } from '../../world/terrainSurface.js';
@@ -114,12 +116,15 @@ export function createStallPlace(deps) {
     } finally { busy = false; }
   }
 
+  let releaseClaim = () => {};
+  /** @param {any} e */
+  function acceptsKey(e) {
+    return open && e && !deps.blocked?.() && deps.outside?.() !== false
+      && !isTextEntryTarget(e.target) && e.target?.tagName !== 'SELECT';
+  }
   /** @param {any} e */
   function onKey(e) {
-    // Indoors the keys are the building's (the hold runs on for ten minutes): the ghost answers none of them.
-    if (!open || e.repeat || deps.blocked?.() || deps.outside?.() === false) return;
-    const tag = e.target?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (!acceptsKey(e) || e.repeat) return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') void confirm();
     else if (e.code === 'KeyR') turned += Math.PI / 2;
     else if (e.code === 'Escape') { close(); deps.say(stallAwayLine()); }
@@ -130,13 +135,17 @@ export function createStallPlace(deps) {
   function openGhost() {
     const h = deps.stall.held();
     if (!h) return false;
-    if (!open) deps.doc?.addEventListener('keydown', onKey, true);
+    if (!open && deps.doc) {
+      releaseClaim = claimCursorKey((e) => acceptsKey(e) && (e.code === 'Enter' || e.code === 'NumpadEnter'), { beforeChat: true });
+      deps.doc.addEventListener('keydown', onKey, true);
+    }
     open = true; lastWhy = undefined;
     deps.say(stallGhostLine(stallFeeOf(h.band) ?? 0));
     frame();
     return true;
   }
   function close() {
+    releaseClaim();
     if (open) deps.doc?.removeEventListener('keydown', onKey, true);
     open = false;
   }
