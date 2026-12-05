@@ -49,7 +49,7 @@ import { HOME_LOOK_BUILD_WAIT_MS, homeLookRemap } from './homeLook.js';
 import { homeLookSig } from '../net/homeLaw.js';
 import { noteTown as noteMagicTown } from '../scenes/magicTavernRoom.js';
 import { magicOutsideRemap } from '../render/magicTavernLook.js';
-import { insideRocks, rockFootprint } from './terrainNature.js';
+import { insideRocks, rockFootprint, NATURE_CLEARANCE } from './terrainNature.js';
 import { isClimateFreeModel, NO_CLIMATE_REMAP } from './customModels.js';
 import { isDrySourceFlat, isWaterSourceFlat, WATER_SOURCE_MODELS } from '../systems/survival/items.js';
 import { isHearthFlat } from '../systems/survival/hearth.js';
@@ -69,6 +69,8 @@ import { LivingTown } from '../systems/livingWorld/livingTown.js';
 import { livingWorldOn } from '../systems/livingWorld/livingSwitch.js';
 import { LPT_CROWNS, LPT_TRUNKS } from './lptCrowns.js';
 import { LPT_SCALE_MAX, lptVariety } from './lowPolyTrees.js';
+import { floorDrawOf } from '../render/forestFloorGlsl.js';
+import { placeDeadfall } from './forest/deadfallPlace.js';
 import { JUNGLE_ARCHIVE, JUNGLE_MEASURES, JUNGLE_SPECIES, jungleCover } from './jungle/jungleModels.js';
 import { JUNGLE } from './jungleNature.js';
 import { JUNGLE_SCALE_MAX, JUNGLE_SUN_LIFT } from './jungle/jungleTreesAssets.js';
@@ -112,7 +114,7 @@ export function createPixelBuild(host) {
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
     breather, buildingDoors, built, chapterSheet, climates3x3, collider, cpuModels, deepWaters, destroyPixel,
-    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, gateClearSweep, getTexture, getWindmillMeshes,
+    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, wildForests, gateClearSweep, getTexture, getWindmillMeshes,
     halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, jungle, labGrass, landform, rockPaint, livingArmOf, livingAshore,
     livingBaseRate, livingCarriedOf, livingChapterOf, livingCrews, livingCycleOf, livingDeadAt, livingFlatOf,
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownsIndex, livingTripsOf, loadGroundSet, lookOfHome,
@@ -152,18 +154,20 @@ export function createPixelBuild(host) {
         if (crown > 0 && !lptPathMask) lptPathMask = pathTileMask(g.tilemap, g.paths);
         const trunk = LPT_TRUNKS[lpt.key] ?? 0;
         const fit = crown > 0 || (trunk > 0 && solids.length) ? new Float32Array(centers.length) : null;
+        const own = centers.some((c) => c.ts) ? new Float32Array(centers.length) : null;
         centers.forEach((c, i) => {
           wild[i] = g.wild.has(`${k}#${i}`) ? 1 : 0;
-          const v = lptVariety(g.px, g.py, c[0], c[2], !wild[i]).scale;
+          const v = c.ts ?? lptVariety(g.px, g.py, c[0], c[2], !wild[i]).scale;
+          if (own) own[i] = v;
           if (fit) fit[i] = lptFitCap(lptPathMask, g.vergeNet, g.px, g.py, c[0], c[2], crown, v);
           if (fit && !wild[i]) fit[i] = Math.min(fit[i], lptTrunkCap(solids, c[0], c[2], trunk, v));
           scales[i] = (fit ? Math.min(v, fit[i]) : v) / LPT_SCALE_MAX;
         });
-        lptGroups.push({ h: lptHandles.length - 1, centers, wild, fit });
+        lptGroups.push({ h: lptHandles.length - 1, centers, wild, fit, own });
         const batch = renderer.createBillboardBatch(archive, far.record, far.size, centers, { scales });
         batch.lptProto = far;
         batch.farH = plain.h;
-        batch._box = flatBatchAabb(centers, far.size);
+        batch._box = flatBatchAabb(centers, tsGrown(far.size, centers, LPT_SCALE_MAX));
         batch.sway = floraSwayOf(archive, g.natureSet, plain.h);
         _lptSway.set(lpt, Math.max(_lptSway.get(lpt) ?? 0, batch.sway));
         batch.windfall = windfallResponse(archive, record);
@@ -175,8 +179,8 @@ export function createPixelBuild(host) {
         continue;
       }
       if (sib) {
-        const batch = renderer.createBillboardBatch(archive, rkey, sib.size, centers);
-        batch._box = flatBatchAabb(centers, sib.size);
+        const batch = renderer.createBillboardBatch(archive, rkey, sib.size, centers, { scales: tsScales(centers) });
+        batch._box = flatBatchAabb(centers, tsGrown(sib.size, centers));
         batch.sway = floraSwayOf(archive, g.natureSet, sib.size.h);
         batch.windfall = windfallResponse(archive, record, seasonPrefixOf(seasons.installedSeason, archive));
         g.unionBox(batch._box);
@@ -186,8 +190,8 @@ export function createPixelBuild(host) {
         continue;
       }
       const size = plain;
-      const batch = renderer.createBillboardBatch(archive, record, size, centers);
-      batch._box = flatBatchAabb(centers, size);
+      const batch = renderer.createBillboardBatch(archive, record, size, centers, { scales: tsScales(centers) });
+      batch._box = flatBatchAabb(centers, tsGrown(size, centers));
       batch.sway = floraSwayOf(archive, g.natureSet, size.h);
       batch.windfall = windfallResponse(archive, record);
       g.unionBox(batch._box);
@@ -234,11 +238,11 @@ export function createPixelBuild(host) {
     const natureBorder = near && near.some((c) => c.natureArchive !== climate.natureArchive || c.climateType !== climateBase)
       ? { nature: near.map((c) => c.natureArchive), type: near.map((c) => c.climateType) } : null;
     const stride = strideFor(px, py);
-    const { samples, tilemap, positions, normals, bed: carved, tilemapBytes, avg, nature, withRoads, paths, wodAverages, beach, roadside } = await terrainGen.generate({
+    const { samples, tilemap, positions, normals, bed: carved, tilemapBytes, avg, nature, withRoads, paths, wodAverages, beach, roadside, canopy = null, fallen = [] } = await terrainGen.generate({
       px, py, stride, tilemap: seedTilemap, locationRect, hasLocation: !!groundLocation, climateType: climateBase,
       bed: waterOn,
       wod: wodPicks ? { picks: wodPicks.map((p) => ({ flatten: p.flatten, rect: p.rect, hide: !wodPiecewise(p.prefabName), bounds: forests || jungle ? wodSiteFootprint(p.prefab, p.rect) : null })) } : null,
-      forests: forests ? { archive: climate.natureArchive, hidden: FOREST_HIDDEN_LOCATION_TYPES.has(groundLocation?.mapTableData?.locationType) } : null,
+      forests: forests ? { archive: climate.natureArchive, hidden: FOREST_HIDDEN_LOCATION_TYPES.has(groundLocation?.mapTableData?.locationType), wild: !!wildForests } : null,
       ecotone: natureBorder,
       jungle: jungle ? jungle.job(px, py, FOREST_HIDDEN_LOCATION_TYPES.has(groundLocation?.mapTableData?.locationType)) : null,
       landform,
@@ -322,7 +326,9 @@ export function createPixelBuild(host) {
           skin = { ...skin, block: undefined, n: undefined, wild: dead.base, ...(skin?.tree ? { tree: { ...skin.tree, base: dead.base, archive } } : {}) };
         }
       }
-      flatLog.push({ archive, record, c: [x, y, z], ...skin });
+      const c = [x, y, z];
+      if (skin?.ts) c.ts = skin.ts;   // Wild Forests: the tree's age scale rides on its centre
+      flatLog.push({ archive, record, c, ...skin });
     };
     const scaledGroups = new Map();
     const addScaledFlat = (archive, record, scale, x, y, z) => {
@@ -785,7 +791,15 @@ export function createPixelBuild(host) {
       if (archive !== natureArchive) borderNature.set(archive, wBase);
       const tree = isTreeRecord(wBase, wRecord) ? { id: pixelTrees.length, group: '', i: 0, x: f.x, y: f.y, z: f.z, wood: f.wood ?? 0, base: wBase, archive } : null;
       if (tree) pixelTrees.push(tree);
-      addFlat(archive, wRecord, f.x, f.y, f.z, { wild: wBase, tree });
+      addFlat(archive, wRecord, f.x, f.y, f.z, { wild: wBase, tree, ...(f.ts ? { ts: f.ts } : {}) });
+    }
+    if (fallen.length) {   // WILD FORESTS: fallen trees, off roads, places, gates and rocks (world/forest/deadfallPlace.js)
+      const roadsNow = terrainGen.roads(), bucket = onFloatingFrame(host.state, () => host.state.pixelTranslation(px, py, [0, 0, 0]));
+      const rects = [locationRect, wodSite].filter(Boolean).map((r) => ({ x0: (r.xMin - NATURE_CLEARANCE) * 6.4, z0: (r.yMin - NATURE_CLEARANCE) * 6.4, x1: (r.xMax + NATURE_CLEARANCE) * 6.4, z1: (r.yMax + NATURE_CLEARANCE) * 6.4 }));
+      const clear = (x, z, reach) => (!vergeNet || vergeClear(vergeNet, px, py, x, z, reach)) && !pointNearPath(roadsNow, px, py, x * UNITS_PER_METRE, z * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR + reach * UNITS_PER_METRE) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M + reach);
+      for (const d of placeDeadfall(fallen, { samples, clear, rects, rocks: pixelRocks })) {
+        addStatic(d.cpu, d.matrix, false); late.add(key, d.cpu.solid.positions, d.cpu.solid.indices, d.matrix, { translation: bucket }); unionBox(d.box);
+      }
     }
     const allPairs = keptPairs(roadside, (x, z) => !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M) && !insideRocks(pixelRocks, x, z));
     const pairs = allPairs.filter((p) => !wasteR || !p.trees.some((t) => wasteTreeAt(t.x, t.z)));
@@ -975,7 +989,7 @@ export function createPixelBuild(host) {
     publishBuilt({
       dfLocation, locBlocks, pixelBoards, pixelDungeonDoors, pixelHomeFrames, pixelGates, key, px, py, snowRec,
       models, wodSpawners, privateersHold, made, staticBatch, locationRect, seasonsGen, homeTown, pixelHomeKeys,
-      pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, tilemap,
+      pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, tilemap, canopy, fallen,
       groundArchive, windmills, batches, flatAnims, texRemap, pixelLights, pixelHearths, pixelAnimals, pixelSprings,
       climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
       coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
@@ -1004,7 +1018,7 @@ export function createPixelBuild(host) {
   function publishBuilt({
     dfLocation, locBlocks, pixelBoards, pixelDungeonDoors, pixelHomeFrames, pixelGates, key, px, py, snowRec, models,
     wodSpawners, privateersHold, made, staticBatch, locationRect, seasonsGen, homeTown, pixelHomeKeys,
-    pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, tilemap,
+    pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, tilemap, canopy, fallen,
     groundArchive, windmills, batches, flatAnims, texRemap, pixelLights, pixelHearths, pixelAnimals, pixelSprings,
     climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
     coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
@@ -1051,7 +1065,7 @@ export function createPixelBuild(host) {
       chapterHalls: pixelChapterHalls,
       bunnyHalls: bunnyHallsOf(dfLocation, locBlocks),
       beach: beach ?? null,
-      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length,
+      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen, floor: floorDrawOf(canopy, climate.natureArchive),
       tilemapBytes, season: pixelSeason,
       _snow: snowSeen,
       _skin: snowSeen ? { log: flatLog, blocks: skinBlocks, statics: remapAsked(texRemap) ? statics : null, batches: groupBatches, forest: groupForest, cover: coverItems.slice(groupCover), trees: pixelTrees, vergeNet, groundMid, usesSeason: models.length > 0 || dfLocation != null, climate, coverT } : null,
@@ -1256,6 +1270,14 @@ export function createPixelBuild(host) {
  * @param {Array<{ c: number[], wild?: number }>} log
  * @param {Array<number[]>} pics
  */
+// Wild Forests: billboards of aged trees grow by their age scale; null keeps every other batch as it was.
+const tsGrown = (size, centers, per = 1) => {
+  let m = 1;
+  for (const c of centers) if (c.ts > m * per) m = c.ts / per;
+  return m > 1 ? { w: size.w * m, h: size.h * m } : size;
+};
+const tsScales = (centers) => (centers.some((c) => c.ts) ? Float32Array.from(centers, (c) => c.ts ?? 1) : null);
+
 export function groupFlats(log, pics) {
   const groups = new Map(), wild = new Set(), places = new Array(log.length);
   for (let j = 0; j < log.length; j++) {

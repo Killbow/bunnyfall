@@ -90,7 +90,7 @@ export function sinkFelled(forest, sunk, renderer) {
       if (felled) FELLED.add(c); else FELLED.delete(c);
       if (!felled) return c;
       n++;
-      return [c[0], c[1] - g.size.h - 1, c[2]];
+      return [c[0], c[1] - g.size.h * Math.max(1, g.scales?.[i] ?? 1, c.ts ?? 1) - 1, c[2]];   // WILD FORESTS: an aged tree is drawn taller
     });
     if (n === 0 && had === 0) continue;
     renderer.moveBillboardBatch(g.batch, centers);

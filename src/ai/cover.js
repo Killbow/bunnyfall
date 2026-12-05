@@ -21,11 +21,12 @@ export function coverProxy(base, size) {
 export const COVER_TRUNK_R = 0.3;
 export const COVER_CROWN_FROM = 0.45;
 export function coverProxies(base, size, { tree = false } = {}) {
-  if (!tree) return [coverProxy(base, size)];
-  const h = size.h * COVER_HEIGHT_FRAC, from = size.h * COVER_CROWN_FROM;
+  const ts = base?.ts ?? 1;   // Wild Forests: a tree's age scale grows the whole proxy, trunk included
+  if (!tree) return [coverProxy(base, ts === 1 ? size : { w: size.w * ts, h: size.h * ts })];
+  const h = size.h * COVER_HEIGHT_FRAC * ts, from = size.h * COVER_CROWN_FROM * ts;
   return [
-    { c: base, r: Math.min(size.w * COVER_RADIUS_FRAC, COVER_TRUNK_R), h: from, lift: 0, _mark: 0 },
-    { c: base, r: size.w * COVER_RADIUS_FRAC, h: h - from, lift: from, _mark: 0 },
+    { c: base, r: Math.min(size.w * COVER_RADIUS_FRAC, COVER_TRUNK_R) * ts, h: from, lift: 0, _mark: 0 },
+    { c: base, r: size.w * COVER_RADIUS_FRAC * ts, h: h - from, lift: from, _mark: 0 },
   ];
 }
 

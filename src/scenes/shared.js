@@ -489,6 +489,12 @@ export function realForestsOn(search) {
   const row = onlineForcedPref('realForests', search) ?? getPref('realForests');
   return !!row;
 }
+// WILD FORESTS: the forest law over Real Forests (src/world/forest/forestLaw.js); forced on online, as the woods collide
+export function wildForestsOn(search) {
+  if (pageParam('wildforests', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('wildForests', search) ?? getPref('wildForests');
+  return !!row;
+}
 export function jungleOn(search) {
   if (pageParam('jungle', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('banthaJungle', search) ?? getPref('banthaJungle');

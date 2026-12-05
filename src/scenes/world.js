@@ -145,10 +145,12 @@ import { createMotherlodeBook } from '../net/motherlodeBook.js';
 import { createTreesHost } from '../world/treesHost.js';
 import { createJungleHost } from '../world/jungle/jungleHost.js';
 import { createJungleFloorHost, floorPictures } from '../world/jungle/jungleFloorHost.js';
+import { createForestFloorHost } from '../world/forest/forestFloorHost.js';
 import { createSnowCoverHost } from '../weather/snowCoverHost.js';
-import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
+import { realForestsOn, wildForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
+import { uploadDeadfallArt } from '../render/deadfallArt.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
@@ -1031,12 +1033,14 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const rockPaint = rockPaintOn();   // WILD LANDS: read once; the switch takes effect when the world next loads
   const wod = wodOn() ? openWodWorld({ online: params.has('online'), formations: rockPaint }) : null;
   const forests = realForestsOn();
+  const wildForests = forests && wildForestsOn();   // WILD FORESTS: the forest law over Real Forests (src/world/forest/)
   const landform = landformsOn();
   let _landformSites = null, _landformClimates = null;
   const landformsHere = () => (landform ? createLandforms({ woods, roads: terrainGen.roads(), sites: _landformSites, climates: _landformClimates }) : null);
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
-  if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
+  if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }
+  if (wildForests) uploadDeadfallArt(renderer);   // WILD FORESTS: the fallen trees' bark, grain and roots (render/deadfallArt.js)   // WILD LANDS: the stones the steep ground and the rock formations wear
   const climates3x3 = (px, py, own) => {
     const out = new Array(9);
     for (let dz = -1; dz <= 1; dz++) {
@@ -1682,6 +1686,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const { getTexture, uploadRecord, uploadRecordFrame, getGpuMesh, getWindmillMeshes, cpuModels } = pipeline;
   const jungle = jungleOn() ? createJungleHost({ renderer, maps, mapWidth: MAP_W, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, heightAt: (x, z) => heightAt(x, z), breathe: () => breather.breathe(), haze: jungleHazeOn() }) : null;
   const jungleFloor = jungle && labGrass ? createJungleFloorHost({ gl: renderer.gl, jungle, pictures: floorPictures({ getTexture, palette }), density: grassDensity / LAB_GRASS.density, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;
+  // WILD FORESTS: the floor carpet under a thick stand (world/forest/forestFloorHost.js)
+  const forestFloor = wildForests && labGrass ? createForestFloorHost({ gl: renderer.gl, pictures: floorPictures({ getTexture, palette }), density: grassDensity / LAB_GRASS.density, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;
   let _snowArrival = null;
   const snowCover = createSnowCoverHost({ renderer, climateAt, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, owns: precipLawOn, markReskin: (key) => _reskin.skin(key), markRebuild: (key) => _reskin.mark(key), now: () => (_snowArrival !== null && worldMinutes() < _snowArrival ? _snowArrival : ((_snowArrival = null), worldMinutes())), place: () => ({ px: state.current.x, py: state.current.y }), arriving: () => !playerSpawned });
   const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards });
@@ -2274,7 +2280,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
     breather, buildingDoors, built, chapterSheet, climates3x3, collider, cpuModels, deepWaters, destroyPixel,
-    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, gateClearSweep, getTexture, getWindmillMeshes,
+    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, wildForests, gateClearSweep, getTexture, getWindmillMeshes,
     halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, labGrass, landform, rockPaint, livingArmOf, livingAshore,
     livingBaseRate, livingCarriedOf, livingChapterOf, livingCrews, livingCycleOf, livingDeadAt, livingFlatOf,
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownsIndex, livingTripsOf, loadGroundSet, lookOfHome,
@@ -5158,6 +5164,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__ohStat = () => (oceanHoles ? [...built.values()].map((e) => ({ px: e.px, py: e.py, d: oceanHoles.stateOf(e)?.diagnostic ?? null, pit: e._ohPit ? oceanHoles.entranceOf(e) : null,
       sea: state.pixelTranslation(e.px, e.py, [0, 0, 0])[1] + deepWaters.oceanLocalY }))
       .filter((r) => r.d && r.d !== 'rejected:not-selected') : null);
+    window.__fallen = () => [...built.values()].flatMap((p) => { const t = state.pixelTranslation(p.px, p.py); return (p.fallen ?? []).map((f) => ({ ...f, x: f.x + t[0], z: f.z + t[2] })); });   // WILD FORESTS probe
+    window.__forestFloors = () => [...built.values()].map((p) => [p.px, p.py, p.canopy ? Math.max(...p.canopy) : -1, !!p.floor, p.fallen?.length ?? -1]);   // WILD FORESTS probe
     window.__currentPixel = () => `${state.current.x},${state.current.y}`;
     window.__arena = () => {
       const b = arenaBouts.bout(), c = arenaBouts.crowd();
@@ -8995,7 +9003,7 @@ const _pixelOrder = [];
     _fr, _tvFootMemo, atmosphere, bannerPass, bannersHung, boltsGl, borderGround, built, cam, cityGuards,
     drawVeiledPeerBodies, droppedLoot, duelRingsNow, duelWall, eliteDungeonPresence, eventPillar, exteriorFoes, fieldCellsHere,
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
-    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
+    groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, forestFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
     player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
     seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,

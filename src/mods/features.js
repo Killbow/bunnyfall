@@ -530,6 +530,15 @@ export const FEATURES = Object.freeze([
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'realForests', initial: true, online: true }),
   }),
+  Object.freeze({   // WILD FORESTS: the forest law (src/world/forest/); needs Real forests
+    id: 'wild-forests',
+    group: 'world',
+    get title() { return t('features.wildForests.title', 'Wild forests'); },
+    get note() { return t('features.wildForests.note', 'Woods follow the land: thick and old in the valleys, thin on the ridges, with fallen trees, saplings, dark forest floors and the odd glade. Off keeps the plain forests.'); },
+    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'wildForests', initial: true, online: true }),
+  }),
   Object.freeze({
     id: 'bantha-jungle',
     group: 'world',
