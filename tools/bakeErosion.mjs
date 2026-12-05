@@ -28,7 +28,7 @@ import { dilateCoastalClimate, smoothLocationNeighbourhood } from '../src/world/
 import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT } from '../src/world/terrainSampler.js';
 import { createLandforms, landformClimates, LANDFORM_KNEE } from '../src/world/landforms.js';
 import { loadWorld } from './groundHarness.mjs';
-import { hazelnutPolylines, keepOutRects } from './riverSeeds.mjs';
+import { hazelnutPolylines, keepOutRects, SEED_RIVER, SEED_STREAM, KEEP_RAISE } from './riverSeeds.mjs';
 import { EROSION_R, EROSION_TILE, EROSION_TILE_PX, encodeErosionTile, erosionTileName, encodeHorizon, HORIZON_R } from '../src/world/erosionField.js';
 
 const MAP_W = 1000, MAP_H = 500;
@@ -46,7 +46,6 @@ const TILES_U = Math.ceil(MAP_W / EROSION_TILE_PX), TILES_V = Math.ceil((MAP_H +
 const EXT = (EROSION_TILE_PX + 2 * BAND) * SIM_R + 1;   // a window's kept band, in sim cells per side
 const HT = EROSION_TILE_PX * HORIZON_R;   // horizon cells per tile side
 // Hazelnut's courses: rivers lowered 3 cells (77 m) within 1.5 cells, streams 1.5 cells within 1 cell; towns raised 2.
-export const SEED_RIVER = Object.freeze({ depth: 3, reach: 1.5 }), SEED_STREAM = Object.freeze({ depth: 1.5, reach: 1 }), KEEP_RAISE = 2;
 const SAMPLES_PER_CELL = (HEIGHTMAP_DIMENSION - 1) / SIM_R;
 
 function load(dir) {

@@ -67,6 +67,13 @@ export function hazelnutPolylines(mask, o = {}) {
   return out;
 }
 
+/**
+ * How the bakes lower Hazelnut's courses before the water runs, in the erosion bake's units (a sim cell of height is
+ * 20.48 scaled units, a cell 4 samples): `depth` at the line, fading to nothing at `reach` cells. Towns are raised
+ * KEEP_RAISE cells of height.
+ */
+export const SEED_RIVER = Object.freeze({ depth: 3, reach: 1.5 }), SEED_STREAM = Object.freeze({ depth: 1.5, reach: 1 }), KEEP_RAISE = 2;
+
 /** Ground margin around every footprint: 60 m. */
 export const KEEP_OUT_MARGIN = 60 / 6.4;
 
