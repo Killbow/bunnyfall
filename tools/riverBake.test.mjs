@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { decodeRivers } from '../src/world/riverField.js';
+import { decodeRivers, setCliffCorridors } from '../src/world/riverField.js';
 import { setErosionSource, erosionTileName } from '../src/world/erosionField.js';
 import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT, SCALED_BEACH_ELEVATION } from '../src/world/terrainSampler.js';
 import { arena2, loadWorld, landformsOf, SPAN, MAP_W, MAP_H } from './groundHarness.mjs';
@@ -22,6 +22,8 @@ function setup() {
   if (cache) return cache;
   const net = decodeRivers(new Uint8Array(fs.readFileSync(FILE)), inflate);
   setErosionSource((tu, tv) => { const f = path.join(ERO, erosionTileName(tu, tv)); return fs.existsSync(f) ? new Uint8Array(fs.readFileSync(f)) : null; });
+  // the game's ground before the carve: its cliffs standing back from the rivers (riverField.js cliffQuiet)
+  setCliffCorridors(net);
   const world = loadWorld(), lf = landformsOf(world), ks = new Map();
   const ground = (gx, gy) => {
     const px = Math.floor(gx / SPAN), r = Math.floor(gy / SPAN), py = MAP_H - r;

@@ -10,6 +10,7 @@ the last release (scripts/changelogNotes.mjs).
 - New: Bridges and fords where roads and tracks meet water: stone arches, timber trestles, high arches over the great rivers, footbridges and stepping stones. Carts keep to bridges and fords; horses swim rivers but not the great ones.
 - New: Rocks across the land: crags on the crests, slabs in the cliffs, boulders at their feet, tors in the woods, hoodoos in the desert, sea stacks off high coasts and rocks along the river banks.
 - Changed: Journeys, raiding parties and foes chasing you find the passes and the crossings instead of walking into walls and rivers. The maps show the new rivers, and the far horizon shows the great rivers, lakes and tall waterfalls.
+- Changed: Fewer, smaller rocks, each standing on its own instead of heaped together. Rivers no longer cut deep slots through cliffs: the cliffs stand back from them. No trees or ruins stand in the water, and rivers look like water in winter.
 - Changed: Camps and things you left in the wilds may now stand on a cliff or in a river: go and check them.
 - Changed: Cliffs, slopes and fields no longer show the same patch of texture repeating like wallpaper: stone shifts and mirrors from place to place, rock layers come and go along a face, and the land drifts lighter, darker, warmer and cooler across wide stretches.
 - Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.

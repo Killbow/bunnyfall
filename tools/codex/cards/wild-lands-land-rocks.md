@@ -32,7 +32,7 @@ tags:
 # Wild Lands Land Rocks
 
 `landRocksIn(px, py, groundAt, climateAt, {footprints, roadClear})` cuts a pixel into 16 x 16 cells of 8 samples (51 m)
-and gives each one seeded point. The ground round it decides the rock: a crest in the mountains bears crags (now and
+and gives each one seeded point; rocks keep `ROCK_GAP` apart, within `ROCK_MAX`, at `ROCK_DETAIL` of the blocks. The ground round it decides the rock: a crest in the mountains bears crags (now and
 then spires); a wall steeper than 3 units a sample bears a slab set into it; the foot of a wall gathers boulders; a
 knob in the woods is a tor; a canyon floor in the desert grows hoodoos (stacks); the haunted woods grow shards; sea
 stacks stand under high coasts; thin boulders are scattered anywhere else.

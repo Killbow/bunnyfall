@@ -47,4 +47,6 @@ from upstream down. Falls, lakes in pooled bowls and crossings (stone, timber an
 complete the file. `src/world/riverField.js` decodes it (`decodeRivers`), indexes it a map pixel a tile and answers
 `riverAt`, `riverCarve`, `fallsAt` and `riversNearPixel`.
 
-The full bake took 29.6 MB: 14,681 streams, 4,219 rivers, 913 great rivers, 11,565 falls, 4,601 lakes and 12,086 crossings.
+The water settles on ground whose cliffs stand back from the courses (`setCliffCorridors`). It adds into
+`horizon.bin`: run the erosion bake first. The full bake took 30.2 MB: 13,655 streams, 4,265 rivers, 1,046 great
+rivers, 10,702 falls, 4,791 lakes and 12,263 crossings.

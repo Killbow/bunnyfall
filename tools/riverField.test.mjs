@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX } from '../src/world/riverField.js';
+import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, cliffQuiet, setCliffCorridors, indexRivers, CLIFF_CLEAR, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX } from '../src/world/riverField.js';
 import { WALK_RISE } from '../src/travel/passSteer.js';
 
 const deflate = (b) => new Uint8Array(zlib.deflateRawSync(b, { level: 9 }));
@@ -112,4 +112,22 @@ test('waterInBox: a footprint that reaches the water anywhere is wet; one on dry
   assert.equal(waterInBox(T - 530, T - 530, T - 470, T - 470, 1), true, 'a box over the lake (no corner in it)');
   setRiverSource(null);
   assert.equal(waterInBox(T - 170, T - 10, T - 130, T + 40, 1), false, 'no network');
+});
+
+test('cliffQuiet: no cliff over a river and its near banks, fading back to full cliffs past CLIFF_CLEAR', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  const y0 = T + 0.5, half = 8.5, clear = CLIFF_CLEAR[1];
+  assert.equal(cliffQuiet(T - 150, y0), 0, 'on the water');
+  assert.equal(cliffQuiet(T - 150, y0 + half + clear / 2 - 0.1), 0, 'the near bank');
+  const mid = cliffQuiet(T - 150, y0 + half + clear * 0.75);
+  assert.ok(mid > 0 && mid < 1, `fading: ${mid}`);
+  assert.equal(cliffQuiet(T - 150, y0 + half + clear + 0.1), 1, 'past the corridor');
+  assert.equal(cliffQuiet(T - 150, T + 120), 1, 'dry land');
+  setRiverSource(null);
+  assert.equal(cliffQuiet(T - 150, y0), 1, 'no network: cliffs everywhere');
+  // the river bake's corridors, read before there is a network
+  setCliffCorridors(indexRivers({ reaches: [{ id: 0, cls: 2, pts: Float32Array.from([T, T, 20, 0, 0, T + 100, T, 20, 0, 0]), down: -1 }], falls: [], lakes: [], crossings: [] }));
+  assert.equal(cliffQuiet(T + 50, T + 10 + CLIFF_CLEAR[2] / 2 - 0.1), 0, 'a corridor alone');
+  setCliffCorridors(null);
+  assert.equal(cliffQuiet(T + 50, T), 1, 'corridors cleared');
 });

@@ -1,6 +1,7 @@
 // WILD LANDS: the river bake. Reads the erosion tiles (tools/bakeErosion.mjs), finds where the bay's water runs and
 // writes public/rivers/rivers.bin (src/world/riverField.js), then cuts the rivers into the far ring
-// (public/erosion/horizon.bin). The pure steps live in tools/riverTrace.mjs; this file samples the ground and joins them.
+// (public/erosion/horizon.bin, which it adds to: run tools/bakeErosion.mjs first, or the far ring takes the cliffs
+// twice). The pure steps live in tools/riverTrace.mjs; this file samples the ground and joins them.
 //
 //   ARENA2_PATH=... node tools/bakeRivers.mjs [--tiles tu0,tv0,tu1,tv1] [--ero public/erosion] [--out public/rivers]
 //                                             [--horizon <folder>|none] [--jobs n]
@@ -10,9 +11,10 @@
 //    how much the cliffs move the far ring's points.
 // 2. Drainage over the grid; cells that gather enough water become streams, rivers and great rivers; Hazelnut's own
 //    courses stay at least what Hazelnut drew. Water inside a town's keep-out is dropped.
-// 3. Each reach smoothed, resampled every 2 samples and moved to the lowest finished ground (cliffs and erosion on)
-//    across its flow, then its water settled upstream first, so water below a join starts no higher than the water
-//    that joins it. Drops of more than 8 m at once become falls.
+// 3. Each reach smoothed, resampled every 2 samples and moved to the lowest finished ground (cliffs and erosion on,
+//    the cliffs standing back from the courses: riverField.js cliffQuiet) across its flow, then its water settled
+//    upstream first, so water below a join starts no higher than the water that joins it. Drops of more than 8 m at
+//    once become falls.
 // 4. Lakes in pooled bowls, crossings where roads and tracks meet the water and wherever a river runs 2.5 km without.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,7 +26,7 @@ import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT, SCALED_BEACH_ELE
 import { LANDFORM_KNEE, landSharesInto, LAND_ORDER } from '../src/world/landforms.js';
 import { bowlsIn } from '../src/world/cliffForms.js';
 import { setErosionSource, erosionTileName, EROSION_TILE_PX, HORIZON_R, decodeHorizon, encodeHorizon } from '../src/world/erosionField.js';
-import { encodeRivers, decodeRivers, setRiverSource, riverCarve } from '../src/world/riverField.js';
+import { encodeRivers, decodeRivers, setRiverSource, riverCarve, setCliffCorridors, indexRivers, cliffQuiet } from '../src/world/riverField.js';
 import { loadWorld, landformsOf, SPAN, MAP_W, MAP_H } from './groundHarness.mjs';
 import { hazelnutPolylines, keepOutRects, SEED_RIVER, SEED_STREAM, KEEP_RAISE } from './riverSeeds.mjs';
 import { drainage, traceNetwork, settleSurfaces, crossingsOf, lakesOf } from './riverTrace.mjs';
@@ -192,7 +194,12 @@ if (!isMainThread) {
 
   // 3. Refine on the finished ground and settle, upstream first.
   erosionFrom(ero);
-  const ground = groundSampler(world, landformsOf(world));
+  // The cliffs stand back from the courses as in the game (riverField.js cliffQuiet): the lines are refined on ground
+  // with the traced courses' corridors, the water settles on ground with the refined ones, and lakes and crossings
+  // are found on ground with the settled reaches' (the game's own).
+  const corridorsOf = (lines) => indexRivers({ reaches: parts.map((p, i) => ({ id: i, cls: p.cls, pts: lines[i], down: -1 })), falls: [], lakes: [], crossings: [] });
+  setCliffCorridors(corridorsOf(parts.map((p) => p.pts)));
+  let ground = groundSampler(world, landformsOf(world));
   const refine = (p) => {
     let pts = [];
     for (let k = 0; k < p.length; k += 5) pts.push([p[k], p[k + 1], p[k + 2]]);
@@ -236,11 +243,15 @@ if (!isMainThread) {
   const dep = (i) => { if (depthOf[i] >= 0) return depthOf[i]; depthOf[i] = 0; const d = parts[i].down >= 0 ? dep(parts[i].down) + 1 : 0; return (depthOf[i] = d); };
   parts.forEach((_, i) => dep(i));
   const byUp = parts.map((_, i) => i).sort((a, b) => depthOf[b] - depthOf[a] || a - b);
+  const refined = parts.map((p) => refine(p.pts));
+  setCliffCorridors(corridorsOf(refined));
+  ground = groundSampler(world, landformsOf(world));
+  console.log(`refined, corridors set (${secs()})`);
   const startMax = new Float64Array(parts.length).fill(Infinity);
   const settled = new Array(parts.length);
   let done = 0;
   for (const i of byUp) {
-    const p = parts[i], s = settleSurfaces({ id: i, cls: p.cls, pts: refine(p.pts), down: p.down }, ground, SEA_LEVEL, p.sea, startMax[i]);
+    const p = parts[i], s = settleSurfaces({ id: i, cls: p.cls, pts: refined[i], down: p.down }, ground, SEA_LEVEL, p.sea, startMax[i]);
     settled[i] = s;
     const last = s.reaches[s.reaches.length - 1].pts;
     if (p.down >= 0) startMax[p.down] = Math.min(startMax[p.down], last[last.length - 1]);
@@ -255,6 +266,9 @@ if (!isMainThread) {
     for (const f of s.falls) falls.push({ ...f, reach: base + f.reach });
   }
   console.log(`settled ${reaches.length} reaches, ${falls.length} falls (${secs()})`);
+  // Lakes and crossings on the ground the game will have: the cliffs standing back from the settled reaches.
+  setCliffCorridors(indexRivers({ reaches, falls: [], lakes: [], crossings: [] }));
+  ground = groundSampler(world, landformsOf(world));
 
   // 4. Lakes and crossings.
   const gx0 = u0 * CS, gy0 = v0 * CS, gx1 = (u0 + GW) * CS, gy1 = (v0 + GH) * CS;
@@ -287,13 +301,15 @@ if (!isMainThread) {
     const file = path.join(hzDir, 'horizon.bin'), hz = decodeHorizon(new Uint8Array(fs.readFileSync(file)));
     if (!hz) throw new Error(`no horizon at ${file}`);
     setRiverSource(decodeRivers(bytes, (b) => new Uint8Array(zlib.inflateRawSync(b))));
+    setCliffCorridors(null);
     const hs = SPAN / HORIZON_R;
     for (let tv = tv0; tv <= tv1; tv++) for (let tu = tu0; tu <= tu1; tu++) {
       const d = new Float32Array(fs.readFileSync(path.join(temp, `c${tu}_${tv}.f32`)).buffer.slice(0));
       for (let y = 0; y < HB; y++) for (let x = 0; x < HB; x++) {
         const u = tu * HB + x, v = tv * HB + y;
         if (u >= hz.w || v >= hz.h) continue;
-        const i = v * hz.w + u, g = hz.d[i] + d[y * HB + x];
+        // the cliffs' change, stood back from the rivers as the near ground does (the grid's tiles hold it without)
+        const i = v * hz.w + u, g = hz.d[i] + d[y * HB + x] * cliffQuiet(u * hs, v * hs);
         hz.d[i] = riverCarve(u * hs, v * hs, g);
       }
     }

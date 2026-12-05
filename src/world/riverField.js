@@ -21,6 +21,13 @@ export const RIVER_TILE = 128;
 export const RIVER_BANK = 3;
 export const RIVER_BANK_MAX = 16;
 const BANK_GRADE = 6;
+/**
+ * How far (samples past the water, by class: stream, river, great river) cliffs stand back from a river: none over the
+ * first half, fading back to full cliffs over the second (cliffQuiet). A river's course never cuts a slot through a
+ * cliff band: the bake settles its water on this ground (tools/bakeRivers.mjs).
+ */
+export const CLIFF_CLEAR = Object.freeze([10, 18, 26]);
+const INDEX_PAD = Math.max(RIVER_BANK_MAX, CLIFF_CLEAR[2]) + 2;
 /** The file's first four bytes. */
 export const RIVER_MAGIC = 'RIV1';
 /** Channel depth under the surface by class (units): stream 0.75 m, river 2.5 m, great river 5 m. */
@@ -109,7 +116,7 @@ export function indexRivers(net) {
     const p = r.pts, n = p.length / 5;
     const seen = new Set();
     for (let s = 0; s + 1 < n; s++) {
-      const a = 5 * s, b = a + 5, pad = Math.max(p[a + 2], p[b + 2]) / 2 + RIVER_BANK_MAX + 2;
+      const a = 5 * s, b = a + 5, pad = Math.max(p[a + 2], p[b + 2]) / 2 + INDEX_PAD;
       cover(Math.min(p[a], p[b]) - pad, Math.min(p[a + 1], p[b + 1]) - pad, Math.max(p[a], p[b]) + pad, Math.max(p[a + 1], p[b + 1]) + pad, (t) => {
         t.segs.push(ri * 65536 + s);
         if (!seen.has(t)) { seen.add(t); t.reaches.push(ri); }
@@ -126,6 +133,8 @@ export function indexRivers(net) {
 
 /** @type {RiverNet | null} */
 let field = null;
+/** The river bake's courses before there is a network (setCliffCorridors): what cliffQuiet reads then. */
+let corridors = null;
 
 /** Turns the network on (a decoded net) or off (null). @param {RiverNet | null} net */
 export function setRiverSource(net) { field = net; }
@@ -228,6 +237,38 @@ export function waterNear(gx, gy, pad) {
   const t = net.tiles.get(tileKey(Math.floor(gx / RIVER_TILE), Math.floor(gy / RIVER_TILE)));
   if (t) for (const i of t.lakes) if (inLake(net.lakes[i], gx, gy)) return true;
   return false;
+}
+
+/**
+ * The river bake sets its courses here (an indexRivers net: reaches with their widths) while it settles the water,
+ * so the ground it settles on has the cliffs the finished game has; null clears them. @param {RiverNet | null} net
+ */
+export function setCliffCorridors(net) { corridors = net; }
+
+/**
+ * How much of the cliffs stand at a point: 0 over a river and the near half of its CLIFF_CLEAR, 1 past it (and with
+ * no network). Ground maths: sqrt and smooth01 only.
+ * @param {number} gx @param {number} gy
+ */
+export function cliffQuiet(gx, gy) {
+  const net = field ?? corridors;
+  if (!net) return 1;
+  const t = net.tiles.get(tileKey(Math.floor(gx / RIVER_TILE), Math.floor(gy / RIVER_TILE)));
+  if (!t) return 1;
+  let q = 1;
+  for (let i = 0; i < t.segs.length; i++) {
+    const code = t.segs[i], r = net.reaches[code >>> 16], p = r.pts, a = 5 * (code & 65535), b = a + 5;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], L2 = ux * ux + uy * uy;
+    let s = L2 > 0 ? ((gx - p[a]) * ux + (gy - p[a + 1]) * uy) / L2 : 0;
+    if (s < 0) s = 0; else if (s > 1) s = 1;
+    const qx = gx - p[a] - ux * s, qy = gy - p[a + 1] - uy * s, clear = CLIFF_CLEAR[r.cls] ?? CLIFF_CLEAR[1];
+    const reach = (p[a + 2] + (p[b + 2] - p[a + 2]) * s) / 2 + clear, d2 = qx * qx + qy * qy;
+    if (!(d2 < reach * reach)) continue;
+    const k = smooth01((Math.sqrt(d2) - (reach - clear / 2)) / (clear / 2));
+    if (k < q) q = k;
+    if (q === 0) return 0;
+  }
+  return q;
 }
 
 /**

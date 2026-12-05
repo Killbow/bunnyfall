@@ -5,7 +5,7 @@ import { perlinNoise } from './perlin.js';
 import { CLIMATES } from '../formats/mapsTables.js';
 import { inEtherLaw, etherClimateAt } from './ethericSea.js';
 import { erosionAt, erosionOn, EROSION_R } from './erosionField.js';
-import { riverCarve, riversOnField } from './riverField.js';
+import { riverCarve, riversOnField, cliffQuiet } from './riverField.js';
 import { cliffShape } from './cliffForms.js';
 
 
@@ -822,7 +822,7 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
     let l = h + reliefLift(low) * fade + hh;
     // WILD LANDS: cliffs (cliffForms.js) on the finished land, before towns pull it.
     if (cliffsOn) {
-      const calm = cliffCalm(gx, gy, list);
+      const calm = cliffCalm(gx, gy, list) * cliffQuiet(gx, gy);   // towns, ways, and rivers' courses
       if (calm > 0) l += (cliffShape(gx, gy, l, landSharesInto(gx, gy, ground.climates, span, shares), h, fade) - l) * calm;
     }
     if (!list.length) { kept[0] = 1; return l; }

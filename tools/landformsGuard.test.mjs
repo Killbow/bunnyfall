@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { decodeRivers, setRiverSource, riverNet } from '../src/world/riverField.js';
+import { decodeRivers, setRiverSource, riverNet, indexRivers, CLIFF_CLEAR } from '../src/world/riverField.js';
 import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT } from '../src/world/terrainSampler.js';
 import { LANDFORM_KNEE } from '../src/world/landforms.js';
 import { CLIMATES } from '../src/formats/mapsTables.js';
@@ -130,3 +130,35 @@ function riversNearPixelIn(net, px, py) {
   for (const r of net.reaches) for (let k = 0; k < r.pts.length; k += 5) if (Math.abs(r.pts[k] / SPAN - px - 0.5) < 2 && Math.abs(MAP_H - r.pts[k + 1] / SPAN - py - 0.5) < 2) return true;
   return false;
 }
+
+test('rivers: cliffs stand back from a river - over its water and near banks the ground is the cliff-free ground', { skip }, () => {
+  const world = loadWorld();
+  const on = landformsOf(world, { rivers: false }), off = landformsOf(world, { rivers: false, cliffs: false });
+  setRiverSource(null);
+  // a mountain pixel whose cliffs change its ground
+  let px = -1, py = -1;
+  for (const [x, y] of pixelsOfClimate(world, CLIMATES.Mountain, 60)) {
+    const a = pixelHeights(world, on, x, y), b = pixelHeights(world, off, x, y);
+    let most = 0;
+    for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+    if (most > 10) { px = x; py = y; break; }
+  }
+  assert.ok(px >= 0, 'a cliffed mountain pixel');
+  const gy = (MAP_H - py) * SPAN + 64, half = 4, clear = CLIFF_CLEAR[1];
+  const net = indexRivers({ reaches: [{ id: 0, cls: 1, pts: Float32Array.from([px * SPAN - 200, gy, 2 * half, 0, 0, px * SPAN + 328, gy, 2 * half, 0, 0]), down: -1 }], falls: [], lakes: [], crossings: [] });
+  setRiverSource(net);
+  try {
+    const onR = landformsOf(world, { rivers: false }), offR = landformsOf(world, { rivers: false, cliffs: false });
+    let n = 0;
+    for (let y = 0; y <= SPAN; y++) {
+      const d = Math.abs((MAP_H - py) * SPAN + y - gy);
+      if (d > half + clear / 2 - 0.5) continue;
+      for (let x = 0; x <= SPAN; x += 4) {
+        const a = at(world, onR, px, py, x, y), b = at(world, offR, px, py, x, y);
+        assert.ok(Math.abs(a - b) < 1e-3, `${px},${py} at ${x},${y} (${d} from the river): ${a} with cliffs, ${b} without`);
+        n++;
+      }
+    }
+    assert.ok(n > 100, `points checked: ${n}`);
+  } finally { setRiverSource(null); }
+});
