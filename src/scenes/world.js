@@ -152,6 +152,8 @@ import { uploadFormationArt } from '../render/rockFormationArt.js';
 import { landformsOn, riversOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { createRiverWater } from '../render/riverWater.js';
 import { createWaterfallFx } from '../render/waterfallFx.js';
+import { createRiverSwim } from '../world/riverSwim.js';
+import { waterTopAt } from '../world/waterTop.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
 import { groundWoods, groundClimateIndex } from '../world/tamrielGround.js';
@@ -1540,6 +1542,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const waterOn = waterSwitchOn();
   const riverWater = riversField && waterOn ? createRiverWater(renderer) : null;   // WILD LANDS: river and lake water
   const waterfalls = riversField ? createWaterfallFx(renderer) : null;   // WILD LANDS: waterfalls
+  const riverSwim = riversField ? createRiverSwim({ waterAt: (p) => { const w = state.worldCoords(p), t = waterTopAt(w.x, w.z); return t && { ...t, y: t.y + state.compensation[1] }; }, groundAt: (x, z) => heightAt(x, z) }) : null;   // WILD LANDS: wading and swimming
   renderer.waterBed = waterOn;
   renderer.waterSimple = getPref('waterQuality') === 'simple';
   const ripples = waterOn && !renderer.waterSimple ? createRippleStir(createRipples()) : null;
@@ -8785,7 +8788,7 @@ const _pixelOrder = [];
     keys, latch, lockOn, magic, makeInventoryWindow, maps, modeNow, modes, moveAxes, navalFrame, navalOn,
     navalRelease, openBodyLoot, openCompanionPack, openRevenantFate, openWildBody, plaquePeerAct, player,
     playerGroundTile, playerTicker, playerTravelPixel, profClickPress, queue, raidFrame, refreshTravelOptionsSettings,
-    reachEvents, rideOut, riteHost, saddleHost, seaTest, sigilBroker, snowCover, springTargets, staffFollow, startKey,
+    reachEvents, rideOut, riteHost, riverSwim, saddleHost, seaTest, sigilBroker, snowCover, springTargets, staffFollow, startKey,
     tickQuickHold, timeScaleMult, touch, townTalk, travelControlUI, travelFollowPressed, travelLookahead,
     travelNavFrame, travelViewGovern, tvSeaFrame, tvWalkHoldsTimeScale, upkeep, wagonLoadShare, walkMode, weaponRig,
     worldAddons, worldMoveBusy, yards,

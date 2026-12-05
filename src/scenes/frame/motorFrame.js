@@ -65,7 +65,7 @@ export function createMotorFrame(shared) {
     keys, latch, lockOn, magic, makeInventoryWindow, maps, modeNow, modes, moveAxes, navalFrame, navalOn,
     navalRelease, openBodyLoot, openCompanionPack, openRevenantFate, openWildBody, plaquePeerAct, player,
     playerGroundTile, playerTicker, playerTravelPixel, profClickPress, queue, raidFrame, refreshTravelOptionsSettings,
-    reachEvents, rideOut, riteHost, saddleHost, seaTest, sigilBroker, snowCover, springTargets, staffFollow, startKey,
+    reachEvents, rideOut, riteHost, riverSwim, saddleHost, seaTest, sigilBroker, snowCover, springTargets, staffFollow, startKey,
     tickQuickHold, timeScaleMult, touch, townTalk, travelControlUI, travelFollowPressed, travelLookahead,
     travelNavFrame, travelViewGovern, tvSeaFrame, tvWalkHoldsTimeScale, upkeep, wagonLoadShare, walkMode, weaponRig,
     worldAddons, worldMoveBusy, yards,
@@ -426,6 +426,7 @@ export function createMotorFrame(shared) {
         // (:367-369) and BEFORE the consumers below read it.
         const _surf = exteriorSurfaceNow();
         shared._surfPath = !!_surf.path;
+        const _river = riverSwim && shared.playerSpawned && !player.levitating && !player.waterWalking && !_overlayHeld ? riverSwim.frame(player, gamePaused() ? 0 : dt) : null;   // WILD LANDS: wading and swimming in rivers and lakes
         // STEED1/WAGONS4: the frame's upkeep - a gallop on the horse's breath, the wagon worn by the metres it rolled (the
         // odometer's: a placement, a carry and an origin shift never counted), on the road or off it
         {
@@ -451,7 +452,7 @@ export function createMotorFrame(shared) {
         // edge (DoUnsinking's write is the motor's 'unsink' heightAction) and the tile-0 clearing rule,
         // one helper. Before this the flag was the clear alone: a sea swim never suppressed the encounter
         // roll (:488-491) or refused a rest (355), and a dungeon exit onto open water lost the carry.
-        player.isPlayerSwimming = exteriorSwimming({ wasSwimming: _wasSwimming, sunk: !!player.sunk, unsunk: player.heightAction === 'unsink', tileIndex: _surf.tileIndex });
+        player.isPlayerSwimming = exteriorSwimming({ wasSwimming: _wasSwimming, sunk: !!player.sunk, unsunk: player.heightAction === 'unsink', tileIndex: _surf.tileIndex }) || !!_river?.swimming;
         // DW-D: the forged flags over the tile model's, the ascent clamp, the shore exit, the stroke - and the breath,
         // the dungeon's law on the head-under test (PlayerEntity reads IsPlayerSubmerged, which the mod forges)
         if (dwPlayer && shared.playerSpawned) {
