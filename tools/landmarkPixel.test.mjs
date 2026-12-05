@@ -68,6 +68,18 @@ function run(sites, px = 10, py = 20) {
     addStatic: noop, late: { add: noop }, footprint: () => null, pixelRocks: [] });
   assert.equal(bridge.stood[0].meta.flame.y, 80, 'a rigid landmark keeps its marks');
 }
+// A landmark whose build fails is skipped (and said so), never the pixel's whole build: the land still streams in.
+{
+  const other = { ...site, id: 'giants', kind: 'giants', x: 200, z: 200 };
+  const models = async (s) => { if (s.id === 'sword') throw new Error('bad seed'); return { near: mesh, far: mesh, rest: { x: 0, z: 50, yaw: 0 }, meta: {} }; };
+  const noop = () => {}, warn = console.warn; let warned = 0; console.warn = () => { warned++; };
+  try {
+    const out = await standLandmarks({ sites: [site, other], px: 10, py: 20, groundAt, models, key: 'k', translation: 't',
+      addStatic: noop, late: { add: noop }, footprint: () => null, pixelRocks: [] });
+    assert.deepEqual(out.stood.map((s) => s.site.id), ['giants'], 'the other landmark still stands');
+    assert.equal(warned, 1);
+  } finally { console.warn = warn; }
+}
 // The bench pieces face the fire.
 {
   const p = restPieces({ x: 0, z: 0, yaw: 0 }, 0, 0, 0, () => 5);

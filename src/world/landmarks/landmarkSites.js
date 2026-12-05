@@ -244,16 +244,26 @@ export function placeSites(w, table = LANDMARKS) {
 
 /**
  * The session's landmarks: sited once the world is ready (the horizon and the roads), kept only when whole. `ready`
- * resolving to false means not yet (no roads): nothing is sited, and the next call tries again.
- * @param {{ world: SiteWorld, ready: () => Promise<unknown> }} deps
+ * resolving to false means not yet (no roads): nothing is sited, and the next call tries again. A world slower than
+ * `wait` ms (a hanging horizon fetch) counts as not yet, so a pixel build never waits on it longer than that.
+ * @param {{ world: SiteWorld, ready: () => Promise<unknown>, wait?: number }} deps
  */
-export function createLandmarkSites({ world, ready }) {
+export function createLandmarkSites({ world, ready, wait = 6000 }) {
+  /** @type {Promise<unknown> | null} */
+  let pending = null;
+  const readyOrNot = () => {
+    pending ??= Promise.resolve(ready()).finally(() => { pending = null; });
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    const late = new Promise((res) => { timer = setTimeout(() => res(false), wait); });
+    return Promise.race([pending, late]).finally(() => clearTimeout(timer));
+  };
   /** @type {Site[] | null} */
   let sites = null;
   return {
     async ready() {
       if (sites) return sites;
-      if ((await ready()) === false) return sites;
+      if ((await readyOrNot()) === false) return sites;
       if (sites) return sites;
       const built = siteLandmarks(world);
       if (built) sites = [...built, ...placeSites(world)];

@@ -9,7 +9,12 @@ export { transferList } from './landmarkBuffers.js';
 /** @type {Worker | null | undefined} */
 let _worker;
 let _seq = 0;
-/** @type {Map<number, {resolve: (m: LandmarkModels) => void, site: any}>} */
+/** @typedef {{resolve: (m: LandmarkModels) => void, reject: (e: unknown) => void, site: any}} Wait */
+/** Builds a wait's landmark on this thread, settling it either way. @param {Wait} wait */
+export function buildHere(wait) {
+  try { wait.resolve(buildLandmark(wait.site)); } catch (e) { wait.reject(e); }
+}
+/** @type {Map<number, Wait>} */
 const _waits = new Map();
 
 function worker() {
@@ -23,11 +28,11 @@ function worker() {
       const wait = _waits.get(id);
       if (!wait) return;
       _waits.delete(id);
-      if (error) { console.warn('[landmarks] worker build failed; building here -', error); wait.resolve(buildLandmark(wait.site)); } else wait.resolve(m);
+      if (error) { console.warn('[landmarks] worker build failed; building here -', error); buildHere(wait); } else wait.resolve(m);
     };
     w.onerror = (e) => {
       console.warn('[landmarks] worker died; building here -', e?.message ?? e);
-      for (const [id, wait] of _waits) { _waits.delete(id); wait.resolve(buildLandmark(wait.site)); }
+      for (const [id, wait] of _waits) { _waits.delete(id); buildHere(wait); }
       _worker = null;
     };
     _worker = w;
@@ -38,9 +43,9 @@ function worker() {
 /** @param {import('./landmarkSites.js').Site} site @returns {Promise<LandmarkModels>} */
 export function buildLandmarkOffThread(site) {
   const w = worker();
-  if (!w) return Promise.resolve(buildLandmark(site));
+  if (!w) return new Promise((resolve) => resolve(buildLandmark(site)));
   const id = ++_seq;
-  return new Promise((resolve) => { _waits.set(id, { resolve, site }); w.postMessage({ id, site }); });
+  return new Promise((resolve, reject) => { _waits.set(id, { resolve, reject, site }); w.postMessage({ id, site }); });
 }
 
 /** @type {Map<string, Promise<LandmarkModels>>} */
@@ -49,6 +54,9 @@ const _models = new Map();
 export function landmarkModels(site) {
   const key = `${site.id}@${site.px},${site.py}`;
   let p = _models.get(key);
-  if (!p) _models.set(key, p = buildLandmarkOffThread(site));
+  if (!p) {
+    _models.set(key, p = buildLandmarkOffThread(site));
+    p.catch(() => { if (_models.get(key) === p) _models.delete(key); });   // a failed build is tried again next time
+  }
   return p;
 }

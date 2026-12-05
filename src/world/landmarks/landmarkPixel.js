@@ -101,7 +101,11 @@ export async function standLandmarks(o) {
   const boxes = [], stood = [];
   for (const site of sitesInPixel(o.sites, o.px, o.py)) {
     if (site.kind === 'place') continue;
-    let built = await o.models(site);
+    let built;
+    try { built = await o.models(site); } catch (e) {
+      console.warn(`[landmarks] ${site.id} would not build; the land goes on without it`, e);
+      continue;
+    }
     const y = seatOf(site, o.groundAt);
     const m = placed(site.x, y, site.z, site.yaw);
     if (!RIGID.has(site.kind)) {

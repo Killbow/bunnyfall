@@ -186,4 +186,19 @@ assert.deepEqual(sitesInPixel(sites, site('sword').px, site('sword').py).map((s)
   assert.equal(await live.ready(), null);
   assert.equal(calls, 0, 'not sited before the world is ready');
 }
+// A horizon fetch that hangs never holds the world: after `wait` ms the build goes on without landmarks, nothing is
+// kept, and a later call sites them once the world is ready.
+{
+  let release, calls = 0;
+  const gate = new Promise((r) => { release = r; });
+  const w = fakeWorld({ horizonHeight: () => { calls++; return 200; } });
+  const live = createLandmarkSites({ world: w, ready: () => gate, wait: 30 });
+  const t0 = Date.now();
+  assert.equal(await live.ready(), null, 'gave up waiting');
+  assert.ok(Date.now() - t0 < 1000, 'within the wait');
+  assert.equal(calls, 0);
+  release();
+  const got = await live.ready();
+  assert.ok(got && got.length > 0, 'sited once the world came in');
+}
 console.log('landmarkSites: ok');
