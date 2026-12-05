@@ -151,6 +151,7 @@ import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
 import { uploadLandmarkArt } from '../render/landmarkArt.js';
 import { createWorldLandmarks } from '../world/landmarks/landmarkWorld.js';
+import { createLandmarkMapMarks } from '../world/landmarks/landmarkMarks.js';
 import { createLandmarkFar } from '../world/landmarks/landmarkFar.js';
 import { horizonHeight as landmarkHorizon } from '../world/erosionField.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
@@ -1887,7 +1888,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const {
     TV_PLACE_GROW, TV_PLACE_LIFT, TV_SEA_EPS_M, _bandChase, _bandMake, _bandPeer, _bandPos, _bandSpent, _bandSpentAt,
     _travelUIHolder, _tvVendorHold, bandDrop, bandFrame, bandHear, bandMake, bandNowMs, bandPlace, bandWord,
-    carriageTown, climbingNow, dungeonFindFrame, dungeonTierSay, laneOpen, laneOpenNative, laneShips, navalRaidersOn,
+    carriageTown, climbingNow, dungeonFindFrame, landmarkFindFrame, dungeonTierSay, laneOpen, laneOpenNative, laneShips, navalRaidersOn,
     onTravelViewContext, onTravelViewMark, onTravelViewPick, raidFrame, raidNowMs, seaRaidHear, seaRaidHeld,
     seaRaidPeerChase, seaRaidSpend, seaRaidWord, travelViewAllowed, travelViewBands, travelViewCamps, travelViewCanGo,
     travelViewDungeons, travelViewFarPlaces, travelViewFollowDist, travelViewGovern, travelViewKey, travelViewPlaces,
@@ -1903,6 +1904,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     owSaySpent, params, partyTravelRefusal, partyTripFare, partyWalkBegin, playerTravelPixel, renderer, terrainGen,
     tvSay, tvSpawnAt, tvSpawnGone, uploadRecordFrame, waypointCtx, wod, worldMoveBusy,
     get TV_NEAR_REACH() { return TV_NEAR_REACH; },
+    get landmarkSites() { return landmarkSites; },   // WILD LANDS PART 4
     get _bandFeetHold() { return _bandFeetHold; },
     get _carriageOf() { return _carriageOf; },
     get _inAnyLocationRect() { return _inAnyLocationRect; },
@@ -2277,6 +2279,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     booting: () => !_worldKeysLive,
   });
   const landmarkSites = landmarks ? createWorldLandmarks({ maps, woods, roads: () => terrainGen.roads() }) : null;   // WILD LANDS PART 4
+  const landmarkMapMarks = landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : null;
   const { buildPixelNow } = createPixelBuild({
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
@@ -4834,6 +4837,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       lodes: () => lodeMapMarksNow(),
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
       mines: () => mineMapMarks?.(),
+      landmarks: () => landmarkMapMarks?.(),   // WILD LANDS PART 4
       honorLantern: () => honorLantern.mark(),
       wagon: () => (hccOn() ? parkedWagonMark(hccRuntime.view().state, worldCoordToMapPixel, (x, y) => locationIndex.get(`${x},${y}`)?.name) : null),   // BUNNYFALL: the parked wagon on both maps
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
@@ -8604,7 +8608,7 @@ const _pixelOrder = [];
     bandPlace, cam, carriageTown, csaOn, exteriorFoes, livingHideoutsHostOf, lodeSense, lodeWords, motherlodeBook,
     myGuildTag, owForecast, params, player, playerTravelPixel, questPixel, seaRaidPeerChase, townEcon, state, travelViewBands,
     travelViewCamps, travelViewDungeons, travelViewFarPlaces, travelViewPlaces, travelViewRaiders, travellerBook, tvPlaceRect, tvPlaceSummary,
-    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer,
+    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer, landmarkSites,
     get _sharedOffsetMs() { return _sharedOffsetMs; },
     get bountyHost() { return bountyHost; },
     get gatherHost() { return gatherHost; },
@@ -8972,7 +8976,7 @@ const _pixelOrder = [];
     _deckBodies, _deepSuppressesSpawns, _foeSenses, _fr, _livePersons, _mode, _questBoxHoldsFoes, _tactDoorSpots,
     _townWatchFrame, bandFrame, billboardOutside, built, cam, camps, cannonSmoke, canvas, caravanStep, cityGuards,
     collider, cromwark, csa, csaDrawParticlesBlended, csaOn, cullOn, deepWaters, drawDeepWatersSurfaces,
-    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, dwFlagColumnFlats, exteriorFoes,
+    drawOceanHolesTransparent, droppedLoot, droppedTorches, dungeonFindFrame, landmarkFindFrame, dwFlagColumnFlats, exteriorFoes,
     folkStreet, foragingWait, gamePaused, handOverWalkedAway, hcc, hitEffects, LIVING_CARRIED_SLICE_MS,
     livingCarriedStep, livingHideoutsHostOf, livingMemoFresh, livingPatronsRegion, livingPatronsStep,
     livingPeerWatchStep, livingRoadsOf, livingTurnsFresh, livingWatchStep, livingWays, makeFamilyBodies, modes,

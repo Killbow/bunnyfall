@@ -25,6 +25,7 @@ import { EG_ARCH_RING_CSS, EG_ARCH_LEGEND_TEXT } from './eliteGates/egArchMapMar
 import { KT_RING_CSS, ketchLegendText } from './ketch/ketchMapMark.js';
 import { LODE_RING_CSS, LODE_LEGEND_TEXT, lodeLegendText } from './lodeMapMark.js';
 import { MINE_MARK_CSS, mineLegendText } from './mineMapMark.js';
+import { paintLandmarkMarks } from './landmarkMapMark.js';
 import { t } from './textManager.js';
 import { POI_RING_CSS, POI_MARKS_MAX, poiLegendText } from './poi/poiMapMark.js';
 import { readBountyMarks, bountyMarksKey, BOUNTY_RING_CSS, BOUNTY_LEGEND_TEXT, BOUNTY_LEGEND_RIM_CSS, REVENANT_RING_CSS, REVENANT_LEGEND_TEXT } from './bountyMapMark.js';
@@ -743,6 +744,7 @@ export class HeldMapWindow {
         this._paintWaypoints(ctx, env);
         const remains = this.deps.wildRemains?.() ?? [];
         if (remains.length) paintWildRemains(ctx, env.view, remains, { pulse: env.pulse, label: WILD_TEXT.mine });
+        paintLandmarkMarks(ctx, env.view, this._landmarks);   // WILD LANDS PART 4
         { const cm = this.deps.wildMask?.(); const posts = [...(cm ? courtPosts(cm) : []), holdMapPost()]; if (posts.length) paintCourtPosts(ctx, env.view, posts, { paperW: env.paperW, paperH: env.paperH }); }
         const crows = this.deps.wildCrows?.();
         if (crows?.size) paintWildCrows(ctx, env.view, (this.deps.wildDungeons?.() ?? []).filter((h) => crows.has(h.key)), { t: this._clock, paperW: env.paperW, paperH: env.paperH });
@@ -1237,6 +1239,8 @@ export class HeldMapWindow {
     if (mKey !== this._lodesKey) { this._lodesKey = mKey; this._lodes = lodes; gateMoved = true; this._dirty = true; }
     const mines = this.deps.mines?.();
     if (mines !== this._mines) { this._mines = mines; gateMoved = true; this._dirty = true; }
+    const landmarks = this.deps.landmarks?.();   // WILD LANDS PART 4
+    if (landmarks !== this._landmarks) { this._landmarks = landmarks; this._dirty = true; }
     const pois = readBountyMarks(this.deps.pois, this._size, poiLegendText(), POI_MARKS_MAX);
     const pKey = bountyMarksKey(pois);
     if (pKey !== this._poisKey) { this._poisKey = pKey; this._pois = pois; gateMoved = true; this._dirty = true; }
