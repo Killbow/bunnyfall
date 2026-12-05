@@ -39,7 +39,7 @@ for (const s of spots) {
   page.on('console', (m) => { if (/shader|GLSL|glsl/.test(m.text()) && m.type() !== 'debug') errors.push(`[console] ${m.text()}`); });
   const q = `world&shot&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(s.region)}&loc=${encodeURIComponent(s.loc)}${extra}`;
   try {
-    await page.goto(`http://localhost:${Number(process.env.SHOT_PORT) || 5251}/play/?${q}`);
+    await page.goto(`http://localhost:${Number(process.env.SHOT_PORT) || 5251}/play/?${q}`, { timeout: TIMEOUT });   // the first load waits for a cold vite compile
     await page.waitForFunction(() => window.__shotReady === true, null, { timeout: TIMEOUT, polling: 1000 });
     // The name prompt and the intro text stand over a fresh character: close both.
     // The picker polls every 2 s, so wait for it; its label is "Done" (the theme only draws it in capitals).
