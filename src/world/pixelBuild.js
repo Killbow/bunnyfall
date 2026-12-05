@@ -36,6 +36,8 @@ import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs } from '../scenes/shared.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
+import { standLandmarks, landmarkBlocksPick, BENCH_MODEL } from './landmarks/landmarkPixel.js';
+import { landmarkModels } from './landmarks/landmarkClient.js';
 import { getLocationTerrainTileOrigin, setLocationTiles } from './terrainTiles.js';
 import { getNameBankOfRegion } from '../characters/nameHelper.js';
 import { getStaticDoors } from './staticDoors.js';
@@ -119,7 +121,7 @@ export function createPixelBuild(host) {
     lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
     seasons, siegeFieldsByTown, snowCover, snowfall, standPixelNpcs, standWodPile, strideFor, terrainGen, tileSide,
     townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
-    worldHeight
+    worldHeight, landmarkSites
   } = host;
   const late = lateSolidsOf(collider);
   /**
@@ -202,6 +204,7 @@ export function createPixelBuild(host) {
     const key = `${px},${py}`, pipeline = holdPixel(key), { getGpuMesh, uploadRecord, uploadRecordFrame } = pipeline;
     const made = {};
     _building.set(key, made);
+    const landmarksAll = (await landmarkSites?.ready()) ?? [];   // WILD LANDS PART 4: sited once, the first pixel waits
     const dfLocation = _locationToBuild(px, py) || null;
     const groundLocation = spawnGroundPlace.groundLocationAt(px, py, dfLocation);
     const seedTilemap = new Uint8Array(128 * 128); made.placeHold = pipeline;
@@ -221,7 +224,7 @@ export function createPixelBuild(host) {
           mapPixelX: px, mapPixelY: py, hasLocation: !!groundLocation,
           worldHeight: host.woods.getHeightMapValue(px, py),
           regionIndex: maps.getRegionIndexAt(px, py),
-        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect));
+        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect));   // WILD LANDS PART 4: a landmark holds its ground
         if (picks.length && onTheBay(px, py)) { wodPicks = picks; wodHeld = picks.map((p) => !gateSite(p.prefabName, p.prefab, p.rect)); }
       } catch (e) {
         console.warn(`[wod] pixel ${key}: the loader failed here, and the pixel stands without its site: ${e?.message ?? e}`);
@@ -760,13 +763,33 @@ export function createPixelBuild(host) {
       const site = [...wodPicks].reverse().find((p) => p.flatten);
       if (site) wodSite = { xMin: site.rect.x, xMax: site.rect.x + site.rect.width, yMin: site.rect.y, yMax: site.rect.y + site.rect.height };
     }
+    // WILD LANDS PART 4: a landmark in this pixel, with its rest spot (world/landmarks/landmarkPixel.js)
+    const lmFrame = onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]));
+    const { boxes: landmarkBoxes } = await standLandmarks({
+      sites: landmarksAll, px, py, models: landmarkModels, addStatic, late, key, pixelRocks,
+      translation: lmFrame,
+      groundAt: (x, z) => surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, x)), Math.max(0, Math.min(TERRAIN_SIZE, z))),
+      footprint: (solid, m) => rockFootprint(solid.positions, solid.indices, m, samples),
+      addBench: async (m) => {
+        if (!(await getGpuMesh(BENCH_MODEL))) return;
+        const cpu = cpuModels.get(BENCH_MODEL);
+        if (cpu?.normals && cpu.uvs) addStatic(cpu, m, false, null);
+        if (cpu) late.add(key, cpu.positions, cpu.indices, m, { translation: lmFrame });
+      },
+      addFire: (x, y, z) => {
+        addFlat(LIGHTS_ARCHIVE, 1, x, y, z);
+        const pos = wodLightPosition([x, y, z], 1, lightSize(1), 1), light = wodLightProperties(1);
+        pixelWodLights.push({ x: pos[0], y: pos[1], z: pos[2], range: light.range, color: light.color.map((c) => c * light.intensity) });
+      },
+    });
+    for (const b of landmarkBoxes) unionBox(b);
 
     const pixelTrees = [];
     const jungleGroups = new Map();
     const jungleOk = !!jungle && nature.some((f) => f.jungle != null) && !!(await jungle.door.load());
     for (const f of nature) {
       if (pointNearGate(gateClear, px, py, f.x, f.z, WOD_FLAT_GATE_CLEAR_M)) continue;
-      if ((forests || (jungle && f.archive === JUNGLE_ARCHIVE)) && insideRocks(pixelRocks, f.x, f.z)) continue;
+      if ((forests || landmarkBoxes.length || (jungle && f.archive === JUNGLE_ARCHIVE)) && insideRocks(pixelRocks, f.x, f.z)) continue;
       const base = f.archive ?? climate.natureArchive;
       const jungleTree = jungleOk && f.jungle != null;
       if (vergeNet && !vergeClear(vergeNet, px, py, f.x, f.z, f.jungle != null ? JUNGLE_MEASURES[f.jungle].foot * f.js : natureReach(vergeHalf.get(base)[f.record] ?? 0, base, f.record, px, py, f.x, f.z))) { vergeOff++; continue; }

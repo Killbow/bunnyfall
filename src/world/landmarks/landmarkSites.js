@@ -243,7 +243,8 @@ export function placeSites(w, table = LANDMARKS) {
 }
 
 /**
- * The session's landmarks: sited once the world is ready (the horizon and the roads), kept only when whole.
+ * The session's landmarks: sited once the world is ready (the horizon and the roads), kept only when whole. `ready`
+ * resolving to false means not yet (no roads): nothing is sited, and the next call tries again.
  * @param {{ world: SiteWorld, ready: () => Promise<unknown> }} deps
  */
 export function createLandmarkSites({ world, ready }) {
@@ -252,7 +253,7 @@ export function createLandmarkSites({ world, ready }) {
   return {
     async ready() {
       if (sites) return sites;
-      await ready();
+      if ((await ready()) === false) return sites;
       if (sites) return sites;
       const built = siteLandmarks(world);
       if (built) sites = [...built, ...placeSites(world)];

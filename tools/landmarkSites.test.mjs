@@ -178,4 +178,12 @@ assert.deepEqual(sitesInPixel(sites, site('sword').px, site('sword').py).map((s)
   assert.equal(calls, n);
   assert.equal(live.now(), got);
 }
+// Not ready (no roads yet): nothing sited, nothing kept, and siting is not even tried.
+{
+  let calls = 0;
+  const w = fakeWorld({ horizonHeight: () => { calls++; return 200; } });
+  const live = createLandmarkSites({ world: w, ready: async () => false });
+  assert.equal(await live.ready(), null);
+  assert.equal(calls, 0, 'not sited before the world is ready');
+}
 console.log('landmarkSites: ok');

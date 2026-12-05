@@ -264,6 +264,9 @@ export const horizonGen = () => {
   return horizonGeneration;
 };
 
+/** Settles when the horizon has arrived or failed (fetching it if nothing has yet); at once where there is none. */
+export const horizonReady = () => { horizonGen(); return horizonLoad ?? Promise.resolve(); };
+
 /** Where loadHorizon will fetch from when the far ring first asks. @param {string | null} folder */
 export function setHorizonFolder(folder) { horizonFolder = folder; }
 
