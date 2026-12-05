@@ -1,7 +1,6 @@
 [
   {"name": "dragontail-peak", "region": "Dragontail Mountains", "loc": "The Silver Huntsman Tavern", "move": [0, 90, -250], "yaw": 0, "pitch": -0.12, "aim": "steepest"},
   {"name": "wrothgarian", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 90, -250], "yaw": 0, "pitch": -0.12, "aim": "steepest"},
-  {"name": "wroth-wide", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 260, 0], "yaw": 0.6, "pitch": -0.3},
   {"name": "alikr", "region": "Alik'r Desert", "loc": "Caarcun Manor", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
   {"name": "haunted", "region": "Shalgora", "loc": "Ruins of Ashhart Manor", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
   {"name": "rainforest", "region": "Totambu", "loc": "Issaqajton", "move": [0, 60, -250], "yaw": 0, "pitch": -0.1, "aim": "steepest"},
@@ -12,5 +11,20 @@
   {"name": "alikr-form", "region": "Alik'r Desert", "loc": "Caarcun Manor", "move": [0, 0, 0], "aim": "formation", "pick": 2, "far": 1.0, "rise": 8},
   {"name": "wroth-close", "region": "Wrothgarian Mountains", "loc": "The Greensley Plantation", "move": [0, 0, 0], "aim": "formation", "pick": 12, "far": 0.75, "rise": 25, "turn": 2.2},
   {"name": "dragon-close", "region": "Dragontail Mountains", "loc": "The Silver Huntsman Tavern", "move": [0, 0, 0], "aim": "formation", "pick": 20, "far": 0.8, "rise": 20, "turn": 3.5},
-  {"name": "town", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 0, "pitch": 0}
+  {"name": "town", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 0, "pitch": 0},
+  {"name": "woods-edge", "region": "Daggerfall", "loc": "Old Elayne's Hovel", "move": [0, 0, 0], "aim": "woods-edge", "eye": 1.7},
+  {"name": "woods-in", "region": "Daggerfall", "loc": "Old Elayne's Hovel", "move": [0, 0, 0], "aim": "woods-in", "eye": 1.7},
+  {"name": "woods-high", "region": "Daggerfall", "loc": "Old Elayne's Hovel", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3},
+  {"name": "mtwoods-edge", "region": "Ilessan Hills", "loc": "The Graves of Wickham", "move": [0, 0, 0], "aim": "woods-edge", "eye": 1.7},
+  {"name": "mtwoods-in", "region": "Ilessan Hills", "loc": "The Graves of Wickham", "move": [0, 0, 0], "aim": "woods-in", "eye": 1.7},
+  {"name": "mtwoods-high", "region": "Ilessan Hills", "loc": "The Graves of Wickham", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3},
+  {"name": "haunted-woods-edge", "region": "Ykalon", "loc": "Gaersmith Manor", "move": [0, 0, 0], "aim": "woods-edge", "eye": 1.7},
+  {"name": "haunted-woods-in", "region": "Ykalon", "loc": "Gaersmith Manor", "move": [0, 0, 0], "aim": "woods-in", "eye": 1.7},
+  {"name": "haunted-woods-high", "region": "Ykalon", "loc": "Gaersmith Manor", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3},
+  {"name": "rainwoods-edge", "region": "Totambu", "loc": "Tlozun Manor", "move": [0, 0, 0], "aim": "woods-edge", "eye": 1.7},
+  {"name": "rainwoods-in", "region": "Totambu", "loc": "Tlozun Manor", "move": [0, 0, 0], "aim": "woods-in", "eye": 1.7},
+  {"name": "rainwoods-high", "region": "Totambu", "loc": "Tlozun Manor", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3},
+  {"name": "swamp-edge", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-edge", "eye": 1.7},
+  {"name": "swamp-in", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-in", "eye": 1.7},
+  {"name": "swamp-high", "region": "Tigonus", "loc": "Shrelde Hall", "move": [0, 0, 0], "aim": "woods-edge", "eye": 45, "pitch": -0.22, "pick": 3}
 ]

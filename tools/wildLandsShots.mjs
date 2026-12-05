@@ -110,8 +110,49 @@ for (const s of spots) {
       if (!pose) throw new Error('no formation near the start');
       console.log(`     ${s.name}: ${pose.count} formations; looking at ${pose.box.join(', ')}`);
       await page.waitForTimeout(3000);
+    } else if (s.aim === 'woods-edge' || s.aim === 'woods-in') {
+      // Stand at eye height by a wood (`woods-edge`: on open ground looking into it; `woods-in`: deep inside), facing
+      // the direction with the most forest ahead. Reads the Real Forests field (terrainNature.js forestAt) in the page.
+      const pose = await page.evaluate(async ({ inside, R, eye, pick, pitch }) => {
+        const nat = await import('/src/world/terrainNature.js'), samp = await import('/src/world/terrainSampler.js');
+        const scale = samp.TERRAIN_SIZE / 128, [px, py] = window.__currentPixel().split(',').map(Number);
+        const t = window.__pixelT(px, py), H = window.__heightAt, [cx, , cz] = window.__camPos();
+        const wood = (x, z) => nat.forestAt(px * 128 + (x - t[0]) / scale, -py * 128 + (z - t[2]) / scale);
+        const found = [];
+        for (let dz = -R; dz <= R; dz += 24) for (let dx = -R; dx <= R; dx += 24) {
+          const x = cx + dx, z = cz + dz, g = H(x, z), w0 = wood(x, z);
+          if (!Number.isFinite(g) || (inside ? w0 < 0.98 : w0 > 0.25)) continue;
+          for (let k = 0; k < 16; k++) {
+            const a = (k / 16) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a);
+            let ahead = 0;
+            for (let d = 15; d <= 90; d += 15) ahead += wood(x + sx * d, z + sz * d);
+            const h2 = H(x + sx * 40, z + sz * 40);
+            if (!Number.isFinite(h2)) continue;
+            found.push({ score: ahead + (Math.hypot(dx, dz) < 600 ? 0.5 : 0), x, z, g, a });
+          }
+        }
+        found.sort((p, q) => q.score - p.score);
+        const f = found[Math.min(pick, found.length - 1)];
+        if (!f) return null;
+        window.__pose(f.x, f.g + eye, f.z, f.a, pitch); window.__look(f.a, pitch);
+        return { n: found.length, score: f.score.toFixed(2), at: [Math.round(f.x), Math.round(f.g), Math.round(f.z)] };
+      }, { inside: s.aim === 'woods-in', R: s.radius ?? 1200, eye: s.eye ?? 1.7, pick: s.pick ?? 0, pitch: s.pitch ?? -0.03 });
+      if (!pose) throw new Error('no wood near the start');
+      console.log(`     ${s.name}: ${JSON.stringify(pose)}`);
+      await page.waitForTimeout(3000);
     } else {
       await page.evaluate(([m, yaw, pitch]) => { window.__move(m[0], m[1], m[2]); window.__look(yaw, pitch); }, [s.move, s.yaw, s.pitch]);
+      // `eye`: stand on the ground at that height after the move (a walker's view into a wood). The ground streams in
+      // first, so wait for it, then set the height and let the near pixels settle.
+      if (s.eye !== undefined) {
+        await page.waitForFunction(() => !window.__streamIdle || window.__streamIdle() === true, null, { timeout: TIMEOUT });
+        const g = await page.evaluate((eye) => {
+          const [x, , z] = window.__camPos(), g = window.__heightAt(x, z);
+          if (Number.isFinite(g)) window.__move(0, g + eye - window.__camPos()[1], 0);
+          return g;
+        }, s.eye);
+        console.log(`     ${s.name}: ground ${Number.isFinite(g) ? g.toFixed(1) : g}`);
+      }
     }
     await page.waitForTimeout(500);
     await page.waitForFunction(() => !window.__streamIdle || window.__streamIdle() === true, null, { timeout: TIMEOUT });
@@ -124,6 +165,8 @@ for (const s of spots) {
     }))}`);
     if (process.env.PROBE_EVAL) console.log(`     ${s.name}: ${JSON.stringify(await page.evaluate(process.env.PROBE_EVAL))}`);
     if (process.env.PROBE_LOG) for (const l of logs) if (new RegExp(process.env.PROBE_LOG).test(l)) console.log(`     log: ${l.slice(0, 300)}`);
+    // SHOT_CLEAN=1: hide the interface (quest notes, bars, compass) so the land fills the picture.
+    if (process.env.SHOT_CLEAN === '1') await page.evaluate(() => { for (const el of document.body.children) if (el.tagName !== 'CANVAS' && !el.querySelector('canvas')) el.style.visibility = 'hidden'; });
     await page.screenshot({ path: `${OUT}/${s.name}-${tag}.png` });
     console.log(`ok   ${s.name}`);
   } catch (e) {
