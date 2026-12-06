@@ -2,7 +2,7 @@
 // buildings as the pixel build does (box, walled footprint rects, building type), raises its storeys, runs the tower
 // law over them and draws the town from the air, before and after, with the software rasterizer: a check of the law on real towns that
 // needs no GPU. Flats (trees, people, signs) and the ground's pictures are not drawn; the ground is one plain colour.
-// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--only-after] [--city-stone]
+// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
@@ -19,6 +19,13 @@ const { towerMesh } = await import('../src/world/city/towerKit.js');
 const { townBuildingsOf, planCityTowers } = await import('../src/world/city/cityTowerBuild.js');
 const { localAabb } = await import('../src/render/frustum.js');
 const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
+const { planTerraces, terraceLift, landLean } = await import('../src/world/city/terraces.js');
+const { terraceMesh, terraceTops } = await import('../src/world/city/terraceKit.js');
+const { dressInWall } = await import('../src/world/city/towerKit.js');
+const { makeBuildingKey } = await import('../src/talk/talkTopics.js');
+const { WoodsFile } = await import('../src/formats/woodsFile.js');
+const { longitudeLatitudeToMapPixel } = await import('../src/formats/mapsFile.js');
+const { readFileSync } = await import('node:fs');
 
 const world = await openWorld(A), town = world.openTown(regionName, locName);
 if (!town) { console.error(`no ${locName} in ${regionName}`); process.exit(2); }
@@ -41,6 +48,26 @@ for (const t of towers) {
   const f = frames.get(t.key), on = f ? `${typeName[f.type] ?? f.type} (roof ${(f.box[4] - f.box[1]).toFixed(1)} m)` : 'open ground';
   console.log(`  ${t.kind.padEnd(11)} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)} on ${on} ${JSON.stringify(Object.fromEntries(Object.entries(t.opts).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])))}`);
 }
+
+// The raised ground (world/city/terraces.js), as the game plans it: --no-terraces keeps the town flat.
+const terraces = flags.get('no-terraces') ? null : (() => {
+  const woods = new WoodsFile(); woods.load(new Uint8Array(readFileSync(`${A}/WOODS.WLD`)));
+  const px = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude);
+  const bd = (b, r) => b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[r];
+  return planTerraces(layout, { rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, lean: landLean((x, y) => woods.getHeightMapValue(x, y), px.x, px.y),
+    modelOf: world.modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r), typeOf: (b, r) => bd(b, r)?.buildingType ?? null,
+    crownTypes: [[BUILDING_TYPES.Palace], [BUILDING_TYPES.Temple]] });
+})();
+if (terraces) {
+  const h = [0, 0, 0, 0]; for (const l of terraces.level) h[l]++;
+  console.log(`  terraces: tiles by level ${h.join('/')}, ${terraces.flights.filter((f) => f.kind === 'ramp').length} ramps, ${terraces.flights.filter((f) => f.kind !== 'ramp').length} stairs`);
+  if (flags.get('flights')) for (const f of frames.values()) if (f.type === BUILDING_TYPES.Palace || f.type === BUILDING_TYPES.Temple) console.log(`    ${typeName[f.type]} at ${((f.box[0] + f.box[3]) / 2).toFixed(0)},${((f.box[2] + f.box[5]) / 2).toFixed(0)} on ${terraceLift(terraces, (f.box[0] + f.box[3]) / 2, (f.box[2] + f.box[5]) / 2)}`);
+  if (flags.get('flights')) for (const f of terraces.flights) { const t = f.tiles[0], T = terraces.tile; console.log(`    ${f.kind} at ${((t % terraces.tw + 0.5) * T).toFixed(0)},${((Math.floor(t / terraces.tw) + 0.5) * T).toFixed(0)} axis ${f.axis} from ${f.from} tiles ${f.tiles.length}`); }
+}
+// Each model on the level the plan gives it (a building's parts on one), as the game lifts it.
+const liftOf = (id, M) => { const l = terraces?.models.get(id); if (!l) return M; const o = [...M]; o[13] += l * terraces.step; return o; };
+const terraceWall = towers.find((t) => (t.kind === 'wallTower' || t.kind === 'gateTower') && t.wall)?.wall ?? null;
+const terraceStone = terraces ? dressInWall(terraceMesh(terraces), terraceWall) : null, terraceTop = terraces ? terraceTops(terraces) : null;
 
 // The view: from the south-west corner, high, looking at the town's middle.
 let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
@@ -70,8 +97,10 @@ const view = near
 const shot = (withTowers) => {
   const t = target(W, H), cam = perspective(t, view.eye, view.at, view.fov, 0.5);
   drawMesh(t, cam, ground, null, null, { flat: [112, 116, 92] });
-  for (const p of (withTowers ? grown : town).placed) drawMesh(t, cam, p.mesh, p.local, pictureOf);
-  if (withTowers) for (const tw of towers) { const m = towerMesh(tw); if (m) drawMesh(t, cam, m, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tw.x, tw.y, tw.z, 1], pictureOf); }
+  for (const p of (withTowers ? grown : town).placed) drawMesh(t, cam, p.mesh, withTowers ? liftOf(p.id, p.local) : p.local, pictureOf);
+  if (withTowers) for (const tw of towers) { const m = towerMesh(tw); if (m) drawMesh(t, cam, m, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tw.x, tw.y + terraceLift(terraces, tw.x, tw.z), tw.z, 1], pictureOf); }
+  if (withTowers && terraceStone) drawMesh(t, cam, terraceStone, null, pictureOf);
+  if (withTowers && terraceTop?.indices.length) drawMesh(t, cam, { positions: terraceTop.positions, uvs: new Float32Array((terraceTop.positions.length / 3) * 2), indices: terraceTop.indices, subMeshes: [{ startIndex: 0, primitiveCount: terraceTop.indices.length / 3 }] }, null, null, { flat: flags.get('true-ground') ? [112, 116, 92] : [150, 140, 112] });   // raised ground tinted for review; --true-ground paints it as the ground
   haze(t, [196, 210, 222], view.hz[0], view.hz[1], 0.55);
   return t;
 };

@@ -166,6 +166,63 @@ and on main streets, so the town rises toward its heart) gains one or two storey
   dormer, so no decor piece an owner already placed becomes refused, buried or moved.
 - Never on the magic tavern, ruins, and guild halls whose banner would end up under a jetty.
 
+### Part 2c: Raised ground (switch `city-terraces`, online-forced) - verticality
+
+Asked for by the owner after Part 2: "currently daggerfall cities are all on a flat plane, i want verticality in
+cities, raised elevation, raised parts with stairs that go up them". Real hill towns step up their ground: an upper
+town on a rise, terraces held by retaining walls, stepped streets, and the castle or the great church on top.
+
+Today every town is one flat plane: `blendLocationTerrain` (`src/world/terrainTiles.js`) sets the whole location rect
+to one height and every model, flat and light sits at `locLocal[1]`.
+
+**The shape (a pure function of world data, like the towers and storeys):**
+
+- **Levels on the ground tile grid.** Each 6.4 m ground tile of the town (the grid of the street painting and of the
+  height samples) gets a level 0..n, one level = two storeys (6.4 m: real cliffs and long stairways, owner's call).
+  Hamlets and villages: none. Towns: up to 1. Cities: up to 2, capitals 3 (by `townRank`, as the storeys are).
+- **Where the high ground goes** (owner's call: the land and a crown): the land the town was flattened from leans one way (the rim heights round the
+  location rect); the uphill side rises. On top of that, the town's crown (the palace or castle, else the largest
+  temple, else the centre) sits on the highest level, so the town climbs toward its heart as Parts 1 and 2 do.
+- **Edges never cut what stands.** Every model (a building's parts together), the ground before each of its doors, a
+  harbour and a merchant yard keep one level; edges run between them, on tile lines. The plan names each model's
+  level (`models`), and the game lifts it by that, not by the ground under its middle. The wall's, fields' and empty
+  blocks, one tile round them, and water that shows stay on the ground. Where a raised model hangs over lower ground
+  (Castle Daggerfall's walls and towers in their moat), **stone plinths** carry it from the ground up. Yard lots are
+  not held (they glued whole streets into one piece); yard decor follows the ground under each piece instead.
+- **Where a street crosses an edge: a ramp or stairs** (owner's call: smoother paths). A ramp is a sloped street,
+  four tiles a level (6.4 m over 25.6 m), wherever the street has the room; stairs run two tiles where it has not.
+  Up to three tiles wide, centred on the crossing, laid on the low side, cut into the high side or across the edge.
+  A walker steps off a flight's foot sideways (the parapet is open there).
+- **Every place stays reached.** A place is an open street tile or the ground at a door. Walkers cross between tiles
+  through open nav cells side by side (an alley, a gatehouse, a courtyard half built over count, a nook behind a
+  house is no place). Any place the flat town reached is still reached, by flat ground or flights. Where one is cut
+  off, the cut-off part moves (down to its neighbour, or up one level once), never the whole terrace; only a part
+  that cannot move erodes the ground across it, a unit a round.
+- **Elsewhere an edge is a retaining wall** in the town wall's stone for the climate (sandstone in the desert), with
+  a parapet on the high side on every edge, open only at stairs and ramps (owner's call: nobody falls).
+- **The raised ground wears the same street tiles**: its top is drawn by the terrain shader, which paints by the
+  ground's own x and z (`vLocalXZ / uTileSize`), so the cobbles, grass and paths carry straight on up.
+
+**How the game takes it:**
+
+- **One height for everyone.** The ground height every system reads (`terrainHeightWorld.js` `heightAt`: the player,
+  town walkers, horses, merchants, camps, events, arrows, rain, about 60 readers) returns the terrace top, through a
+  per-pixel override like the deep waters' `floorLocalY`. Readers need no change of their own.
+- **What stands on a tile rises with it**: models (with their colliders, doors, home frames, signs, banners, storeys
+  and roofs), flats, lights, NPC spots, animals, wells, ground towers. Interiors do not change: the door back out
+  lands on the terrace.
+- **Walls and parapets are colliders**, so nobody walks up a wall or falls off an edge. Town walkers' paths are cut
+  at edges and joined at stairs.
+- **Player homes ride with their house.** The house rises with its level. Yard decor follows the ground under each
+  piece (a yard lot may straddle an edge, so a piece takes the height where it stands, not the house's).
+- Off, on the classic skin, or on the dev scene: the town is flat, as today. The far ring keeps the flat town until
+  the pixel is built.
+
+**Steps:** (1) the planner (`src/world/city/terraces.js`, `terraceKit.js`; `tools/terraces.test.mjs`; review renders by
+`tools/cityPlan.mjs`), approved by the owner before anything else; (2) the game: height
+override, lifts, wall, parapet, stair and ramp meshes, colliders, walker paths; (3) an audit of every placer that
+reads `locLocal[1]` rather than the ground height, then a browser walk through Daggerfall, Sentinel and a port.
+
 ### Part 3: Roofs (switches `city-roofs`, `city-roof-dressing`)
 
 - **New roof art**, painted in code like the port and capital art (`dfLook` at upload): blue-grey slate, dark slate,

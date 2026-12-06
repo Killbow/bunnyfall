@@ -91,11 +91,12 @@ export async function openWorld(A) {
     const raised = storeys ? planStoreys(layout, { rank: townRank({ buildings: townBuildingCount(layout) }), town: (loc.mapTableData?.mapId ?? 0) >>> 0, modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r) }) : new Map();
     for (const b of layout.blocks) {
       const origin = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, b.originX, 0, b.originZ, 1];
-      for (const p of b.layout.models) {
-        const classic = modelOf(p.modelIdNum), mesh = raised.get(p) ?? classic;
+      for (let index = 0; index < b.layout.models.length; index++) {
+        const p = b.layout.models[index], classic = modelOf(p.modelIdNum), mesh = raised.get(p) ?? classic;
         if (!mesh?.positions?.length) continue;
         const local = mul(origin, p.matrix);
-        placed.push({ mesh, local });
+        // `id` as the raised ground names it (terraces.js modelId).
+        placed.push({ mesh, local, id: `${b.x},${b.y},${index}` });
         if (!Number.isSafeInteger(p.recordIndex)) continue;
         const key = makeBuildingKey(b.x, b.y, p.recordIndex), box = transformedAabb(localAabb(mesh.positions), local);
         if (!feet.has(p.modelIdNum)) feet.set(p.modelIdNum, modelFootRects(classic.positions, classic.indices));
