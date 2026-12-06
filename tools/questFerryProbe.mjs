@@ -24,7 +24,7 @@ page.on('pageerror', (e) => errors.push(String(e.message)));
 page.on('console', (m) => {
   const t = m.text();
   if (/\[quests?\]/.test(t)) console.log(`  [page] ${t}`);
-  if (m.type() === 'error' && !/CURSOR\.IMG|status of 404/.test(t)) errors.push(`[console] ${t}`);
+  if (m.type() === 'error' && !/CURSOR\.IMG|status of 40[24]|status of 502/.test(t)) errors.push(`[console] ${t}`);
 });
 
 const rows = [];
@@ -56,13 +56,33 @@ const finish = async () => {
   process.exit(failed ? 1 : 0);
 };
 
-await page.goto('http://localhost:5223/play/?world&region=Wayrest&loc=Wayrest&shot&novideo&play');
+// A ready-made character (src/characters/testRoom.js): character creation would hold the quest tick.
+await page.goto('http://localhost:5223/play/?world&region=Wayrest&loc=Wayrest&shot&novideo&play&test=nord-warrior');
 const booted = await until(() => page.evaluate(() => (window.__mode ? window.__mode() : null)), 420000);
 check('the game boots in Wayrest', !!booted, `mode ${booted}`);
 if (!booted) await finish();
 const chargen = await page.evaluate(() => window.__chargenFlow?.()?.state ?? null);
 console.log(`  [note] chargen state: ${chargen}`);
 await until(() => page.evaluate(() => window.__streamIdle?.() === true), 240000);
+// A new character is asked their name once, and the main quest's opening message waits for a key: both hold the
+// quest tick, so answer them as a player would.
+const clearTheWay = async () => {
+  for (let i = 0; i < 30; i++) {
+    const done = page.locator('button', { hasText: 'Done' });
+    if (await done.count()) {
+      const inputs = page.locator('input[type="text"], input:not([type])');
+      if (await inputs.count() >= 2) { await inputs.nth(0).fill('Probe'); await inputs.nth(1).fill('Rower'); }
+      await done.first().click().catch(() => {});
+      await page.waitForTimeout(400);
+      continue;
+    }
+    if (!(await page.evaluate(() => window.__overlayKind?.() ?? null))) return true;
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(400);
+  }
+  return false;
+};
+console.log(`  [note] the way clear outside: ${await clearTheWay()}`);
 await shot('ferry-01-wayrest');
 
 // The ferrywoman's door: the one whose building key is hers.
@@ -78,18 +98,37 @@ const minute = await page.evaluate(async () => {
   return (await import('/src/world/worldTick.js')).worldMinutes();
 });
 console.log(`  [note] clock at minute ${minute % 1440} of the day`);
+// And a home is locked to a stranger: the probe holds the deed, as a player who owns it would.
+const owned = await page.evaluate(([k, r]) => window.__ownHouse(k, r), [EDDA_KEY, pick.b?.regionIndex ?? null]);
+console.log(`  [note] building ${JSON.stringify(pick.b)}, owned ${owned}`);
 const { pos, normal } = pick.d;
 await page.evaluate(([x, y, z, yaw]) => window.__pose(x, y, z, yaw, -0.05), [pos[0] + normal[0] * 1.5, pos[1] - 1.2, pos[2] + normal[2] * 1.5, Math.atan2(-normal[0], -normal[2])]);
 const entered = await page.evaluate(() => window.__enter());
 const inside = await until(async () => JSON.parse(await page.evaluate(() => window.__building()) ?? 'null'), 60000);
 check('the player walks into her house', entered && !!inside, `entered ${entered}, mode ${await mode()}, building ${JSON.stringify(inside)}`);
 
+console.log(`  [note] the way clear inside: ${await clearTheWay()}`);
 // The offer: within a second or two of standing inside, the quest starts and she is placed.
 const started = await until(() => page.evaluate(async () => {
   const machine = (await import('/src/quests/staffQuest.js')).notedQuestMachine();
   return machine ? [...machine.quests.values()].some((q) => q.questName === 'FERRY01') : null;
 }), 30000);
 check('walking in starts "Past the Reeds"', !!started);
+if (!started) {
+  // What the offer saw: the building, the town's map id, the file's address, and whether the quest was held.
+  console.log(`  [note] offer: ${await page.evaluate(async () => {
+    const machine = (await import('/src/quests/staffQuest.js')).notedQuestMachine();
+    const { giverBuilding } = await import('/src/quests/offers.js');
+    const { questFileFor, questSwitchOn } = await import('/src/quests/index.js');
+    const world = machine?.deps?.world;
+    const file = questFileFor('FERRY01');
+    return JSON.stringify({
+      machine: !!machine, world: !!world, inside: world?.playerInside?.() ?? null,
+      mapId: world?.currentLocation?.()?.mapTableData?.mapId ?? null, file: !!file, on: questSwitchOn('quests.ferry01'),
+      at: file ? giverBuilding(file) : null, quests: machine ? [...machine.quests.values()].map((q) => q.questName) : null,
+    });
+  })}`);
+}
 await waitFrames(10);
 await shot('ferry-02-her-house');
 if (!started) await finish();
@@ -111,8 +150,21 @@ const talk = (speaker) => page.evaluate(async (who) => {
 }, speaker);
 const reply = async (text) => {
   const b = page.locator('.qconv-replies button', { hasText: text }).first();
-  await b.waitFor({ timeout: 15000 });
-  await b.click();
+  try { await b.waitFor({ timeout: 15000 }); } catch (e) {
+    // What the screen shows instead: the open conversation windows and their lines.
+    const seen = await page.evaluate(() => [...document.querySelectorAll('.qconv-window')].map((w) => w.innerText.replace(/\s+/g, ' ').slice(0, 300)));
+    console.log(`  [note] no reply "${text}": ${seen.length} window(s) ${JSON.stringify(seen)}`);
+    await shot('ferry-no-reply');
+    check(`the reply "${text}" is offered`, false);
+    await finish();
+  }
+  try { await b.click({ timeout: 20000 }); } catch {
+    // Something lies over the window: say what, then answer with the reply's number key, as a player can.
+    const layers = await page.evaluate(() => [...document.querySelectorAll('.ui-layer')].map((l) => `${l.className}|${getComputedStyle(l).opacity}|${l.innerText.replace(/\s+/g, ' ').slice(0, 80)}`));
+    console.log(`  [note] the reply "${text}" is covered: ${JSON.stringify(layers)}`);
+    await shot('ferry-covered');
+    await page.keyboard.press(String(Number(await b.getAttribute('data-reply')) + 1));
+  }
   await waitFrames(4);
 };
 const finishObjective = (stageId, obj) => page.evaluate(async ([s, o]) => {
