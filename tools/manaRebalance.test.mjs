@@ -20,7 +20,7 @@ import { schoolPotency, spellPowerMult, registerSpellPowerMod } from '../src/mag
 import { applySpell, tickActiveEffects, rollDuration, MARKED_PARALYZE_ROUNDS } from '../src/magic/effects.js';
 import { tryAbsorption, effectCastingCost, SPELL_ABSORPTION } from '../src/magic/absorption.js';
 import {
-  buildCustomSpell, validateCustomEffectMethodD, validateCustomSpellMethodD, clampCustomEffectMethodD,
+  buildCustomSpell, validateCustomEffectMethodD, validateCustomSpellMethodD, clampCustomEffectMethodD, spinnerRange,
 } from '../src/magic/spellMaker.js';
 import { damageSpellShieldPool, damageAbilityShieldPool } from '../src/characters/playerEntity.js';
 import { applyPlayerDamage, notePreShieldKeep, noteTailGuard } from '../src/combat/core/playerDoor.js';
@@ -183,10 +183,10 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
   );
   assert.deepEqual(dot60s, { sp: 32, gold: 510 });
 
-  const dotLongSpell = buildCustomSpell({ slots: [dotSlot(1, 3, 1, 1, 1, 10, 10)], rangeType: 1, name: 'dot112', index: -10 });
+  const dotLongSpell = buildCustomSpell({ slots: [dotSlot(1, 3, 1, 1, 1, 10, 10)], rangeType: 1, name: 'dotLong', index: -10 });
   const dotLong = calculateCastCost(dotLongSpell, makeCaster(37, 100), { online: true });
-  assert.deepEqual(dotLong, { sp: 15, gold: 220 });
-  assert.equal(rollDuration(dotLongSpell.effects[0], 37), 112);
+  assert.deepEqual(dotLong, { sp: 14, gold: 210 });
+  assert.equal(rollDuration(dotLongSpell.effects[0], 37), 60);
 
   const regen30 = calculateCastCost(
     buildCustomSpell({ slots: [regenSlot(6, 0, 1, 10, 10, 3, 3)], rangeType: 0, name: 'reg30', index: -11 }),
@@ -244,7 +244,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
 test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic floor, Buy Spells applies trade modifiers', () => {
   const wfCustom = buildCustomSpell({ slots: [dotSlot(1, 3, 1, 1, 15, 1, 5)], rangeType: 2, element: 0, name: "Wizard's Fire Custom", index: -50 });
   const wfStock = { ...wfCustom, index: 33, custom: false, name: "Wizard's Fire" };
-  for (const [lv, sk, wantSp] of [[12, 65, 77], [30, 100, 20], [45, 100, 21]]) {
+  for (const [lv, sk, wantSp] of [[12, 65, 77], [30, 100, 19], [45, 100, 20]]) {
     const c = makeCaster(lv, sk);
     assert.equal(pricedAtLevel(wfStock, c), true);
     assert.equal(pricedAtLevel(wfCustom, c), true);
@@ -252,7 +252,7 @@ test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic flo
     const b = calculateCastCost(wfCustom, c, { online: true });
     assert.equal(a.sp, wantSp);
     assert.equal(b.sp, wantSp);
-    assert.equal(b.gold, 330, 'a made spell keeps the rebalance gold');
+    assert.equal(b.gold, 310, 'a made spell keeps the rebalance gold');
     assert.equal(a.gold, 684, 'a stock spell keeps its classic gold');
     assert.equal(a.gold, rawCastCost(wfStock, c, { online: true, classic: true }).gold);
   }
@@ -534,4 +534,27 @@ test('Method D validation, CAST_LEVEL_MAX = 45, and Firmament mpRegen bumps', ()
   assert.equal(clamped.durationMod, 20);
   assert.equal(clamped.magnitudeLevelHigh, 0);
   assert.equal(withinSpellmaker({ effects: [clamped] }), true);
+});
+
+test('DoT and Regenerate last at most 60 rounds, the Spell Maker stops there, and longer saved spells pay only for the limit', () => {
+  assert.equal(SPELL_ECONOMY.DOT_MAX_ROUNDS, 60);
+  for (const sub of [0, 1, 2]) {
+    const e = { ...dotSlot(1, 3, 1, 1, 1, 10, 10).settings, type: 1, subType: sub };
+    assert.equal(rollDuration(e, 45), 60);
+    assert.equal(rollDuration(e, 10), 31);
+    assert.deepEqual(spinnerRange('durationBase', `1,${sub}`), [1, 60]);
+  }
+  assert.deepEqual(spinnerRange('durationBase', '18,255'), [1, 60]);
+  assert.deepEqual(spinnerRange('durationBase', '4,0'), [1, 120]);
+  assert.equal(buildCustomSpell({ slots: [dotSlot(120, 0, 1, 5, 5, 0, 0)], rangeType: 2, index: -80 }).effects[0].durationBase, 60);
+  assert.equal(buildCustomSpell({ slots: [regenSlot(120, 0, 1, 5, 5, 0, 0)], rangeType: 0, index: -81 }).effects[0].durationBase, 60);
+  const saved = (type, subType, durationBase) => ({
+    custom: true, index: -82, rangeType: 2, element: 0,
+    effects: [{ type, subType, durationBase, durationMod: 0, durationPerLevel: 1, chanceBase: 100, chanceMod: 0, chancePerLevel: 1,
+      magnitudeBaseLow: 5, magnitudeBaseHigh: 5, magnitudeLevelBase: 2, magnitudeLevelHigh: 2, magnitudePerLevel: 1 }],
+  });
+  for (const [type, subType, limit] of [[1, 0, 60], [18, 255, 60], [0, 255, 24]]) {
+    const atLimit = calculateCastCost(saved(type, subType, limit), makeCaster(30, 100), { online: true });
+    assert.deepEqual(calculateCastCost(saved(type, subType, 120), makeCaster(30, 100), { online: true }), atLimit);
+  }
 });

@@ -172,7 +172,7 @@ export const METHOD_D_MAG_LEVEL_WEIGHT = 4;
 export const METHOD_D_DUR_BUDGET = 120;
 export const METHOD_D_CLASSIC_MAG_MAX = 100;
 export const METHOD_D_CAP_DUR_BASE_MAX = 60;
-const DUR_BASE_CAP_KEYS = new Set(['0,255', '19,255', '52,255', '53,255']);
+const DUR_BASE_CAP_KEYS = new Set(['0,255', '19,255', '52,255', '53,255', '1,0', '1,1', '1,2', '18,255']);
 
 export function isClassicMagEffectKey(effectKey) {
   if (typeof effectKey !== 'string') return false;

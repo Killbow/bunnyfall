@@ -225,7 +225,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     ? SPELL_ECONOMY.HARD_CC_MAX_ROUNDS
     : isRegen
       ? SPELL_ECONOMY.REGEN_MAX_ROUNDS
-      : Infinity;
+      : SPELL_ECONOMY.DOT_KEYS.includes(key) ? SPELL_ECONOMY.DOT_MAX_ROUNDS : Infinity;
   const pDur = Math.min(maxDurRounds, Math.max(1, dBase + dMod * pricedSteps(level, dPer, durAtLeastOne)));
   let castGold = 0;
   let active = false;
@@ -234,7 +234,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     const maxSteps = Number.isFinite(maxDurRounds)
       ? (dMod > 0 ? Math.max(0, (maxDurRounds - dBase) / dMod) : 0)
       : Infinity;
-    castGold += customComponent(entry.duration, dBase, dMod, dPer, level, durAtLeastOne, maxSteps, allowBelowRef, levelShare);
+    castGold += customComponent(entry.duration, Math.min(dBase, maxDurRounds), dMod, dPer, level, durAtLeastOne, maxSteps, allowBelowRef, levelShare);
   }
   if (entry.chance) {
     active = true;

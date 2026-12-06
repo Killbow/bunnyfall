@@ -11,6 +11,7 @@ export const SPELL_ECONOMY = Object.freeze({
   REGEN_KEY: '18,255',
   REGEN_DUR_EXP: 0.80,
   REGEN_MAX_ROUNDS: 60,
+  DOT_MAX_ROUNDS: 60,
   HARD_CC_KEYS: Object.freeze(['0,255', '19,255']),
   HARD_CC_MAX_ROUNDS: 24,
   SHIELD_KEY: '35,255',

@@ -264,6 +264,7 @@ export function rollDuration(effect, casterLevel, { custom = false } = {}) {
   const key = effect.type != null ? `${effect.type},${classicSub(effect)}` : '';
   if (SPELL_ECONOMY.HARD_CC_KEYS.includes(key)) return Math.min(SPELL_ECONOMY.HARD_CC_MAX_ROUNDS, rounds);
   if (key === SPELL_ECONOMY.REGEN_KEY) return Math.min(SPELL_ECONOMY.REGEN_MAX_ROUNDS, rounds);
+  if (SPELL_ECONOMY.DOT_KEYS.includes(key)) return Math.min(SPELL_ECONOMY.DOT_MAX_ROUNDS, rounds);
   return rounds;
 }
 
