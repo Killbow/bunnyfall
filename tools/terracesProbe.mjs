@@ -2,9 +2,10 @@
 // (the tops drawn, the ground's height over them), that every door stands on the ground before it, walks the player
 // up a ramp or stairs and into a retaining wall, and takes pictures.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/terracesProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
-// Doors: classic data hangs some (a wall tower's door on its walk), so a door counts against the terraces only where
-// they moved it off its ground. TERRACES=off FLAT=flat.json boots the town flat and writes each door's offset; the
-// raised run then reads FLAT=flat.json and compares (without it, every door is held to the ground before it).
+// Doors: classic data hangs some (a wall tower's door on its walk, 7.6 m up), and a model on a plinth over lower tiles
+// rises with its door clear of the ground below. So against the town flat (TERRACES=off FLAT=flat.json writes each
+// door's height and offset; the raised run reads FLAT=flat.json): every door rises by whole levels, with its model, and
+// a door that stood on its ground flat stands on it raised. Without FLAT every door is held to the ground before it.
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -36,18 +37,21 @@ for (const until = Date.now() + 300000; Date.now() < until;) {
   await page.waitForTimeout(1000);
 }
 check(mode === 'exterior', `booted on the street (mode: ${mode})`);
-// The name picker (namePicker.js) holds the keyboard until it is answered: answer it as a player would, and close the
-// opening book, or the walks below type into it.
-await ev(() => {
-  const form = document.querySelector('#bf-name-picker form');
-  const names = ['Ada', 'Starling'];
-  [...(form?.querySelectorAll('input') ?? [])].forEach((el, k) => { if (!el.value || k === 0) { el.value = names[k] ?? 'X'; el.dispatchEvent(new Event('input', { bubbles: true })); } });
-  form?.querySelector('button')?.click();
-  window.__arenaCloseOverlays?.();
-  /** @type {HTMLElement|null} */ (document.activeElement)?.blur?.();
+// The name picker (namePicker.js) holds the keyboard until it is answered, and opens on its own clock (every 2 s, for a
+// living character without names): wait for it, answer it as a player would (Enter in a field), and close the opening
+// book, or the walks below type into it.
+await page.waitForSelector('#bf-name-picker input', { timeout: 20000 }).catch(() => {});
+const asked = await ev(() => {
+  const w = document.getElementById('bf-name-picker');
+  if (!w) return false;
+  const ins = [...w.querySelectorAll('input')];
+  ins.forEach((el, k) => { el.value = ['Ada', 'Starling'][k] ?? 'X'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  ins[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  return true;
 });
-await page.waitForTimeout(2000);
-check(!(await ev(() => !!document.querySelector('#bf-name-picker form'))), 'the name picker is answered');
+await ev(() => { window.__arenaCloseOverlays?.(); /** @type {HTMLElement|null} */ (document.activeElement)?.blur?.(); });
+await page.waitForTimeout(3000);   // past the picker's next look: it must not ask again
+check(!(await ev(() => !!document.getElementById('bf-name-picker'))), `the name picker is answered (${asked ? 'it asked' : 'it never asked'})`);
 
 const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
 const doorKey = (d) => `${d.block}#${d.record}@${Math.round(d.pos[0])},${Math.round(d.pos[2])}`;
@@ -60,7 +64,7 @@ const doorOff = async (d) => {
 };
 if (OFF) {
   const out = {};
-  for (const d of await ev(() => window.__doors())) out[doorKey(d)] = (await doorOff(d)).off;
+  for (const d of await ev(() => window.__doors())) out[doorKey(d)] = { off: (await doorOff(d)).off, y: d.pos[1] };
   writeFileSync(FLAT ?? `${SHOTS}/flat.json`, JSON.stringify(out));
   console.log(`  flat: ${Object.keys(out).length} doors written`);
   console.log(errors.length ? `errors:\n${errors.slice(0, 8).join('\n')}` : 'no page errors');
@@ -103,23 +107,28 @@ check(flightOk === Math.min(12, town.flights.length), `flights climb evenly (${f
 // Doors: each stands on the ground just before it (inside the town's rect).
 const doors = await ev(() => window.__doors());
 const inTown = doors.filter((d) => d.pos[0] > town.origin[0] && d.pos[2] > town.origin[2] && d.pos[0] < town.origin[0] + town.tw * town.tile && d.pos[2] < town.origin[2] + town.th * town.tile);
-let worst = 0, raisedDoors = 0, unmatched = 0;
+let worst = 0, raisedDoors = 0, unmatched = 0, hung = 0;
 const bad = [];
+const onGround = (off) => off >= -0.5 && off <= 2.6;   // the door's middle stands about a metre over its sill
 for (const d of inTown) {
   const { g, off } = await doorOff(d);
   if (g - base > 3) raisedDoors++;
-  // Against flat: the terraces may lift a door only with its ground. Without it: the door's middle stands about a
-  // metre over its sill, and past 2.5 m off the ground it hangs or is buried.
   const was = flat?.[doorKey(d)];
-  if (flat && was === undefined) unmatched++;
-  const err = was !== undefined ? off - was : off < -0.5 ? off + 0.5 : off > 2.6 ? off - 2.6 : 0;
+  if (flat && !was) unmatched++;
+  let why = null, err = 0;
+  if (was) {
+    const rise = d.pos[1] - was.y, levels = Math.round(rise / town.step);
+    if (Math.abs(rise - levels * town.step) > 0.05) { why = `rose ${rise.toFixed(2)} m, not by whole levels`; err = rise - levels * town.step; }
+    else if (onGround(was.off)) { err = off - was.off; if (Math.abs(err) > 0.3) why = `${off.toFixed(2)} over its ground (flat ${was.off.toFixed(2)})`; }
+    else hung++;
+  } else if (!onGround(off)) { err = off; why = `${off.toFixed(2)} over its ground`; }
   if (Math.abs(err) > Math.abs(worst)) worst = err;
-  if (Math.abs(err) > 0.3) bad.push(`${doorKey(d)} ${off.toFixed(2)}${was !== undefined ? ` (flat ${was.toFixed(2)})` : ''}`);
+  if (why) bad.push(`${doorKey(d)} ${why}`);
 }
-console.log(`  ${inTown.length} doors, ${raisedDoors} on raised ground, worst ${worst.toFixed(2)} m off${flat ? ` flat, ${unmatched} not in the flat run` : ''}`);
+console.log(`  ${inTown.length} doors, ${raisedDoors} on raised ground, worst ${worst.toFixed(2)} m${flat ? `, ${hung} hung in classic too, ${unmatched} not in the flat run` : ''}`);
 check(raisedDoors > 20, 'doors stand on raised ground');
 if (bad.length > 6) console.log(`  doors off:\n    ${bad.join('\n    ')}`);
-check(bad.length === 0, `every door ${flat ? 'as high over its ground as flat' : 'on the ground before it'}${bad.length ? ` (${bad.length}): ` + bad.slice(0, 6).join('; ') : ''}`);
+check(bad.length === 0, `every door ${flat ? 'rises with its model, on its ground where it stood on it flat' : 'on the ground before it'}${bad.length ? ` (${bad.length}): ` + bad.slice(0, 6).join('; ') : ''}`);
 
 // Walking: which way the player faces at a yaw, from a short walk on flat ground.
 const walk = async (yaw, ms) => {
