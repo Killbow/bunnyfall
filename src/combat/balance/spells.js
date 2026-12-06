@@ -15,6 +15,8 @@ export const SPELL_ECONOMY = Object.freeze({
   HARD_CC_MAX_ROUNDS: 24,
   SHIELD_KEY: '35,255',
   SHIELD_DUPLICATE_WEIGHT: 0.25,
+  // Shield spells pay this share of their level-scaled price; the classic price still holds where it is higher.
+  SHIELD_LEVEL_PRICE: 0.9,
   SOUL_LANCE_TRAP_WEIGHT: 0.20,
   SCRIBE_REF_LEVEL: 30,
   SCRIBE_GOLD_FLOOR: 50,

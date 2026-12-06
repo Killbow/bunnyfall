@@ -229,14 +229,14 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(shield5m, { sp: 126, gold: 2880 });
+  assert.deepEqual(shield5m, { sp: 118, gold: 2640 });
 
   const shield10m = calculateCastCost(
     buildCustomSpell({ slots: [shieldSlot(120, 0, 1, 20, 20, 19, 20)], rangeType: 0, name: 'sh10m', index: -17 }),
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(shield10m, { sp: 168, gold: 4280 });
+  assert.deepEqual(shield10m, { sp: 160, gold: 4000 });
   assert.equal(scribeGoldFromRefSp(CAST_COST_FLOOR), 80);
   assert.ok(scribeGoldFromRefSp(0) >= SPELL_ECONOMY.SCRIBE_GOLD_FLOOR);
 });

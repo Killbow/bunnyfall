@@ -174,13 +174,14 @@ const pricedSteps = (level, per, atLeastOne = false) => {
   return atLeastOne ? Math.max(1, raw) : raw;
 };
 
-function customComponent(c, start, increase, per, level, atLeastOne = false, maxSteps = Infinity, allowBelowRef = false) {
+function customComponent(c, start, increase, per, level, atLeastOne = false, maxSteps = Infinity, allowBelowRef = false, levelShare = 1) {
   const p = Math.max(1, per || 1);
   const classic = (c.B * increase) / p;
   const steps = Math.min(pricedSteps(level, p, atLeastOne), maxSteps);
   const atLevel = (c.B * increase * steps) / SPELL_ECONOMY.LEVEL_PRICE_REF;
-  if (allowBelowRef) return c.offset + c.A * start + atLevel;
-  return c.offset + c.A * start + Math.max(classic, atLevel);
+  const base = c.offset + c.A * start;
+  if (allowBelowRef) return levelShare * (base + atLevel);
+  return Math.max(base + classic, levelShare * (base + atLevel));
 }
 
 /** Returns casting SP per gold point at `skill`, capped at 100. */
@@ -206,6 +207,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
   const dPer = Math.max(1, e.durationPerLevel || 1);
   const durAtLeastOne = !custom;
   const isRegen = key === SPELL_ECONOMY.REGEN_KEY;
+  const levelShare = key === SPELL_ECONOMY.SHIELD_KEY ? SPELL_ECONOMY.SHIELD_LEVEL_PRICE : 1;
   const isHardCc = HARD_CC_SET.has(key);
   const maxDurRounds = isHardCc
     ? SPELL_ECONOMY.HARD_CC_MAX_ROUNDS
@@ -220,7 +222,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     const maxSteps = Number.isFinite(maxDurRounds)
       ? (dMod > 0 ? Math.max(0, (maxDurRounds - dBase) / dMod) : 0)
       : Infinity;
-    castGold += customComponent(entry.duration, dBase, dMod, dPer, level, durAtLeastOne, maxSteps, allowBelowRef);
+    castGold += customComponent(entry.duration, dBase, dMod, dPer, level, durAtLeastOne, maxSteps, allowBelowRef, levelShare);
   }
   if (entry.chance) {
     active = true;
@@ -236,7 +238,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     active = true;
     const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
     const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
-    let mag = customComponent(entry.magnitude, base, plus, e.magnitudePerLevel, level, false, Infinity, allowBelowRef);
+    let mag = customComponent(entry.magnitude, base, plus, e.magnitudePerLevel, level, false, Infinity, allowBelowRef, levelShare);
     if (isRegen) mag *= Math.pow(pDur, SPELL_ECONOMY.REGEN_DUR_EXP);
     castGold += mag;
   }
