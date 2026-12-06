@@ -145,6 +145,21 @@ export function carveTerraces(nav, plan) {
 }
 
 /**
+ * The walkers' grid cells under the raised ground's flights and a cell round them, kept free by what is placed later
+ * (infill.js, propPlan.js). @param {TerracePlan | null} plan @param {number} width the grid's width in cells
+ * @returns {number[]}
+ */
+export function terraceFlightCells(plan, width) {
+  if (!plan) return [];
+  const C = NAV_CELLS_PER_BLOCK / 16, out = new Set();
+  for (const f of plan.flights) for (const t of f.tiles) {
+    const i = t % plan.tw, j = (t - i) / plan.tw;
+    for (let gz = j * C - 1; gz <= (j + 1) * C; gz++) for (let gx = i * C - 1; gx <= (i + 1) * C; gx++) if (gx >= 0 && gz >= 0 && gx < width) out.add(gz * width + gx);
+  }
+  return [...out];
+}
+
+/**
  * The terraces' rise at a point of a built pixel (pixel-local x, z), for the ground height every system reads.
  * @param {{ plan: TerracePlan, x: number, z: number } | null | undefined} t the pixel's `terraces`
  * @param {number} lx @param {number} lz

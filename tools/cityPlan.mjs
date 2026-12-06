@@ -2,7 +2,7 @@
 // buildings as the pixel build does (box, walled footprint rects, building type), raises its storeys, runs the tower
 // law over them and draws the town from the air, before and after, with the software rasterizer: a check of the law on real towns that
 // needs no GPU. Flats (trees, people, signs) and the ground's pictures are not drawn; the ground is one plain colour.
-// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone] [--props]
+// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone] [--props] [--infill] [--door=<type>[:<n>]]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
@@ -69,15 +69,13 @@ const liftOf = (id, M) => { const l = terraces?.models.get(id); if (!l) return M
 const terraceWall = towers.find((t) => (t.kind === 'wallTower' || t.kind === 'gateTower') && t.wall)?.wall ?? null;
 const terraceStone = terraces ? dressInWall(terraceMesh(terraces), terraceWall) : null, terraceTop = terraces ? terraceTops(terraces) : null;
 
-// --props: the street pieces where the game puts them (world/city/propPlan.js), on the walkers' grid as the game cuts
-// it (the raised ground's edges, the towers' feet). Yards and quays are not kept free here (the game does).
-const doorView = { list: [] };
-const props = !flags.get('props') ? null : await (async () => {
+// The walkers' grid as the game cuts it (the raised ground's edges, the towers' feet), the doors and the flats, for
+// --infill and --props. Yards and quays are not kept free here (the game does).
+const doorView = { list: [], houses: null };
+const street = !(flags.get('props') || flags.get('infill')) ? null : await (async () => {
   const { CityNavigation } = await import('../src/world/cityNavigation.js');
-  const { carveTerraces } = await import('../src/world/city/terraceBuild.js');
+  const { carveTerraces, terraceFlightCells } = await import('../src/world/city/terraceBuild.js');
   const { carveTowerFeet } = await import('../src/world/city/groundTowers.js');
-  const { planCityProps } = await import('../src/world/city/propPlan.js');
-  const { CITY_PROPS } = await import('../src/world/city/props/index.js');
   const { collectBlockFlats } = await import('../src/world/rmbFlats.js');
   const { doorCornersOf, doorNormalOf } = await import('../src/guilds/hallBanners.js');
   const nav = new CityNavigation(layout.width, layout.height);
@@ -96,8 +94,33 @@ const props = !flags.get('props') ? null : await (async () => {
   doorView.list = buildings.filter((b) => b.door && b.normal);
   const spots = [];
   for (const b of layout.blocks) for (const fl of quietly(() => collectBlockFlats(b.dfBlock, 504))) spots.push([b.originX + fl.x, b.originZ + fl.z, 0.9]);
+  const groundAt = (x, z) => (terraces ? terraceHeight(terraces, x, z) : 0);
+  return { nav, buildings, spots, groundAt, keep: terraceFlightCells(terraces, nav.width) };
+})();
+
+// --infill: townhouses along the town's streets (world/city/infill.js), each in the pictures of the nearest house.
+const infill = !flags.get('infill') ? null : await (async () => {
+  const { planInfill } = await import('../src/world/city/infill.js');
+  const { townhouseMesh } = await import('../src/world/city/townhouse.js');
+  const { infillPicturesOf } = await import('../src/world/city/infillBuild.js');
+  const doors = street.buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
+  const t0 = performance.now(), stats = {};
+  const plan = planInfill({ stats, loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, doors, groundAt: street.groundAt, spots: street.spots, keep: street.keep });
+  const picsAt = infillPicturesOf(list, probe);
+  const meshes = plan.houses.map((h) => { const pics = picsAt(h.x, h.z); return pics ? [townhouseMesh(h.spec, pics), h] : null; }).filter(Boolean);
+  console.log(`  infill: ${plan.houses.length} houses (${meshes.length} dressed) in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells; skipped ${JSON.stringify(stats)}`);
+  for (const c of plan.cells) street.nav.grid[c] = 0;
+  if (flags.get('debug')) for (const h of plan.houses.slice(0, 12)) console.log(`    townhouse ${h.spec.w}x${h.spec.d} x${h.spec.storeys} at ${h.x.toFixed(0)},${h.z.toFixed(0)} yaw ${(h.yaw * 180 / Math.PI).toFixed(0)}`);
+  doorView.houses = plan.houses;
+  return meshes.map(([m, h]) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [m, [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, h.x, h.y, h.z, 1]]; });
+})();
+
+// --props: the street pieces where the game puts them (world/city/propPlan.js).
+const props = !flags.get('props') ? null : await (async () => {
+  const { planCityProps } = await import('../src/world/city/propPlan.js');
+  const { CITY_PROPS } = await import('../src/world/city/props/index.js');
   const t0 = performance.now();
-  const plan = planCityProps({ loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav, buildings, groundAt: (x, z) => (terraces ? terraceHeight(terraces, x, z) : 0), spots });
+  const plan = planCityProps({ loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, buildings: street.buildings, groundAt: street.groundAt, spots: street.spots });
   const n = {}; for (const p of plan.props) { const k = p.name.replace(/\d$|_.*$/, ''); n[k] = (n[k] ?? 0) + 1; }
   console.log(`  props: ${plan.props.length} in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells taken: ${JSON.stringify(n)}`);
   if (flags.get('debug')) for (const p of plan.props) if (/^stall|^sign_tavern/.test(p.name)) console.log(`    ${p.name} at ${p.x.toFixed(0)},${p.z.toFixed(0)} y ${p.y.toFixed(1)}`);
@@ -137,9 +160,17 @@ const doorPick = typeof flags.get('door') === 'string' ? (() => {
   console.log(`  door of ${tn} #${k} of ${list.length} at ${m.map((v) => v.toFixed(1)).join(',')}`);
   return { eye: [m[0] + (ux - uz * side) * d, m[1] + Number(flags.get('height') ?? 5), m[2] + (uz + ux * side) * d], at: [m[0], m[1] + 2, m[2]], fov: 1.0, hz: [30, 400] };
 })() : null;
-const view = doorPick ? doorPick : near
+// --house=<n>: in the street in front of the n-th townhouse, 4 m up, looking along its frontage.
+const housePick = flags.get('house') != null && doorView.houses?.length ? (() => {
+  const h = doorView.houses[Number(flags.get('house')) % doorView.houses.length], f = [-Math.sin(h.yaw), -Math.cos(h.yaw)], t = [-f[1], f[0]];
+  const out = h.spec.d / 2 + 4.5, back = Number(flags.get('dist') ?? 16);
+  const eye = [h.x + f[0] * out - t[0] * back, h.y + Number(flags.get('height') ?? 4), h.z + f[1] * out - t[1] * back];
+  console.log(`  house #${flags.get('house')} at ${h.x.toFixed(0)},${h.z.toFixed(0)}`);
+  return { eye, at: [h.x + f[0] * (out - 3) + t[0] * 12, h.y + 4, h.z + f[1] * (out - 3) + t[1] * 12], fov: 1.1, hz: [40, 400] };
+})() : null;
+const view = housePick ?? doorPick ?? (near
   ? { eye: [near.x + Math.sin(yaw) * Number(flags.get('dist') ?? 70), Number(flags.get('height') ?? 24), near.z + Math.cos(yaw) * Number(flags.get('dist') ?? 70)], at: [near.x, atXZ ? Number(flags.get('height') ?? 24) * 0.5 : Number(near.opts.h ?? 20) * 0.45, near.z], fov: 0.95, hz: [40, 600] }
-  : { eye, at: [mid[0], 0, mid[2]], fov: 0.85, hz: [span * 0.3, span * 1.6] };
+  : { eye, at: [mid[0], 0, mid[2]], fov: 0.85, hz: [span * 0.3, span * 1.6] });
 const shot = (withTowers) => {
   const t = target(W, H), cam = perspective(t, view.eye, view.at, view.fov, 0.5);
   drawMesh(t, cam, ground, null, null, { flat: [112, 116, 92] });
@@ -147,6 +178,7 @@ const shot = (withTowers) => {
   if (withTowers) for (const tw of towers) { const m = towerMesh(tw); if (m) drawMesh(t, cam, m, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tw.x, tw.y + terraceLift(terraces, tw.x, tw.z), tw.z, 1], pictureOf); }
   if (withTowers && terraceStone) drawMesh(t, cam, terraceStone, null, pictureOf);
   if (withTowers && props) for (const [m, M] of props) drawMesh(t, cam, m, M, pictureOf);
+  if (withTowers && infill) for (const [m, M] of infill) if (m) drawMesh(t, cam, m, M, pictureOf);
   if (withTowers && terraceTop?.indices.length) drawMesh(t, cam, { positions: terraceTop.positions, uvs: new Float32Array((terraceTop.positions.length / 3) * 2), indices: terraceTop.indices, subMeshes: [{ startIndex: 0, primitiveCount: terraceTop.indices.length / 3 }] }, null, null, { flat: flags.get('true-ground') ? [112, 116, 92] : [150, 140, 112] });   // raised ground tinted for review; --true-ground paints it as the ground
   haze(t, [196, 210, 222], view.hz[0], view.hz[1], 0.55);
   return t;
