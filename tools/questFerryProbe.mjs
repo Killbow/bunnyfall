@@ -124,6 +124,15 @@ const plaque = await until(() => page.evaluate(() => [...document.querySelectorA
 check('her door says "The Ferrywoman\'s House"', !!plaque, plaque ?? 'no plaque names it');
 await shot('ferry-01-door');
 const entered = await page.evaluate(() => window.__enter());
+// At night her door answers first ('Someone calls out, "Come in."'), a message that waits for a key.
+await page.waitForTimeout(1500);
+const answered = await page.evaluate(() => window.__overlayKind?.() ?? null);
+if (answered) {
+  await shot('ferry-01-come-in');
+  // The greeting (a ChoiceWindow) closes on Enter, E, Escape or a click; the door opens as it closes.
+  await page.keyboard.press('Enter');
+  console.log(`  [note] the door answers (${answered}); still up after Enter: ${await page.evaluate(() => window.__overlayKind?.() ?? null)}`);
+}
 const inside = await until(async () => JSON.parse(await page.evaluate(() => window.__building()) ?? 'null'), 60000);
 check('the player walks into her house at night', entered && !!inside, `entered ${entered}, mode ${await mode()}, building ${JSON.stringify(inside)}`);
 
