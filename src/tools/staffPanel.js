@@ -23,6 +23,7 @@ import './staff/pages/moderation.js';
 import './staff/pages/inbox.js';
 import './staff/pages/notices.js';
 import './staff/pages/audit.js';
+import './staff/pages/bestiary.js';
 
 wearTheme(document);
 if (embedded) document.body.classList.add('embed');
@@ -90,7 +91,7 @@ state.onSignedOut = signedOut;
 
 /** Pages a staff member may open. @param {import('./staff/nav.js').Page} p */
 const allowed = (p) => (!p.owner || isOwner()) && (!p.admin || isAdmin());
-const NAV = ['home', 'chars', 'skins', 'events', 'reports', 'inbox', 'sanctions', 'watch', 'notices', 'audit', 'tool'];
+const NAV = ['home', 'chars', 'skins', 'events', 'reports', 'inbox', 'sanctions', 'watch', 'notices', 'audit', 'bestiary', 'tool'];
 const navBadge = /** @type {Record<string, any>} */ ({});
 function drawNav(/** @type {string} */ at) {
   put($('nav'), NAV.map((k) => PAGES.get(k)).filter((p) => p && allowed(p)).map((p) => h('a', {

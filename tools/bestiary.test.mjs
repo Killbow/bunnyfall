@@ -593,3 +593,28 @@ test('every kit file has its name line for the translators', () => {
   }
   assert.equal(kitEnemyName(3300), null);
 });
+
+// ---- Task 11: the staff Bestiary page ----
+import { bestiaryEntries } from '../src/bestiary/entries.js';
+import { DEX_ENEMY_IDS } from '../src/mods/enemyExpansion/dexIds.js';
+import { MOBILE_TYPES } from '../src/characters/mobileTypes.js';
+import { monsterOf } from '../src/tools/staffCommandsHost.js';
+
+test('the bestiary lists every classic, Expansion and kit enemy once each', () => {
+  const entries = bestiaryEntries();
+  const ids = entries.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length, 'once each');
+  for (const id of Object.values(MOBILE_TYPES)) if (ENEMY_BASICS[id]) assert.ok(ids.includes(id), `classic ${id}`);
+  for (const id of DEX_ENEMY_IDS) assert.ok(ids.includes(id), `expansion ${id}`);
+  for (const f of registry.all()) assert.ok(ids.includes(f.id), `kit ${f.slug}`);
+  const S = entries.find((e) => e.id === 3144);
+  assert.equal(S.source, 'kit');
+  assert.equal(S.family, 'Monsters');
+  assert.ok(S.pictures.length > 0 && S.combos.length === 4 && S.places.length === 1);
+  assert.ok(entries.find((e) => e.id === 0).places.includes('Crypt'));
+});
+
+test('/spawn knows a kit enemy by its name', () => {
+  assert.deepEqual(monsterOf('Magebreaker Sentinel'), ['MagebreakerSentinel', 3144]);
+  assert.deepEqual(monsterOf('3144'), ['MagebreakerSentinel', 3144]);
+});
