@@ -136,14 +136,17 @@ check(bad.length === 0, `every door ${flat ? 'rises with its model, on its groun
 // milliseconds: W is held until the player has gone `dist` or stands still for three looks 20 frames apart.
 const pos = () => ev(() => window.__player.pos);
 const warp = async (x, z) => { const y = await H(x, z); await ev(([a, b, c]) => window.__player.warp(a, b, c), [x, y + 0.1, z]); await settle(6); return pos(); };
-const walk = async (yaw, dist, capMs = 600000) => {
+// The game climbs a wall a walker presses into (climbProbe.mjs): each look reads its climbing state (window.__climb), and
+// `climbAt` is where the first climb or mantle was seen.
+const walk = async (yaw, dist, { every = 20, capMs = 600000 } = {}) => {
   await ev(([y]) => window.__look(y, 0), [yaw]);
   const p0 = await pos(), f0 = await ev(() => window.__frame ?? 0), t0 = Date.now();
   await page.keyboard.down('w');
-  let last = p0, still = 0;
+  let last = p0, still = 0, climbAt = null;
   for (;;) {
-    await settle(20);
-    const p = await pos();
+    await settle(every);
+    const p = await pos(), c = JSON.parse(await ev(() => window.__climb()));
+    if (!climbAt && (c.climbing || c.mantling)) climbAt = p;
     still = Math.hypot(p[0] - last[0], p[2] - last[2]) < 0.05 ? still + 1 : 0;
     last = p;
     if (Math.hypot(p[0] - p0[0], p[2] - p0[2]) >= dist || still >= 3 || Date.now() - t0 > capMs) break;
@@ -153,8 +156,8 @@ const walk = async (yaw, dist, capMs = 600000) => {
   const p = await pos(), frames = (await ev(() => window.__frame ?? 0)) - f0;
   const d = [p[0] - p0[0], p[2] - p0[2]], went = Math.hypot(d[0], d[1]);
   const off = went > 0.3 ? Math.abs(Math.atan2(Math.sin(Math.atan2(d[0], d[1]) - yaw), Math.cos(Math.atan2(d[0], d[1]) - yaw))) : NaN;
-  console.log(`    walked ${went.toFixed(1)} m in ${frames} frames (${(frames / ((Date.now() - t0) / 1000)).toFixed(1)} fps), ${Number.isNaN(off) ? 'heading unknown' : `${(off * 180 / Math.PI).toFixed(0)} deg off the aim`}`);
-  return { p0, p, went, off };
+  console.log(`    walked ${went.toFixed(1)} m in ${frames} frames (${(frames / ((Date.now() - t0) / 1000)).toFixed(1)} fps), ${Number.isNaN(off) ? 'heading unknown' : `${(off * 180 / Math.PI).toFixed(0)} deg off the aim`}${climbAt ? `, climbing from ${(Math.hypot(climbAt[0] - p0[0], climbAt[2] - p0[2])).toFixed(2)} m out` : ''}`);
+  return { p0, p, went, off, climbAt };
 };
 
 // Up a ramp (else stairs), one lane of it: from a tile before the first rung's tile to past the last rung's.
@@ -170,7 +173,7 @@ if (flight) {
   const w = await walk(Math.atan2(d[0], d[1]), len + town.tile * 1.5);
   console.log(`  ${flight.kind}: climbed ${(w.p[1] - p0[1]).toFixed(2)} m of ${Math.abs(ys[1] - ys[0]).toFixed(2)} between its end tiles`);
   check(w.off < 0.35, 'the player walks where it faces');
-  check(w.p[1] - p0[1] > Math.abs(ys[1] - ys[0]) * 0.8, `the player walks up the ${flight.kind}`);
+  check(w.p[1] - p0[1] > Math.abs(ys[1] - ys[0]) * 0.8 && !w.climbAt, `the player walks up the ${flight.kind}${w.climbAt ? ' (it climbed)' : ''}`);
   await shot('ramp-top.png');
 }
 
@@ -189,10 +192,14 @@ let wallDone = false;
 for (const [x, z, a] of steps.slice(0, 5)) {
   const p0 = await warp(x, z);
   if (Math.abs(p0[1] - a) > 1) continue;   // a building stands there
-  const w = await walk(Math.PI / 2, town.tile);
+  const w = await walk(Math.PI / 2, town.tile, { every: 4 });
   if (w.went < 0.5 && w.p[0] - x < 0.5) continue;   // stopped by something before the wall
-  console.log(`  wall at ${[x, z].map((v) => v.toFixed(0))}: went ${(w.p[0] - x).toFixed(2)} m toward it, y ${(w.p[1] - a).toFixed(2)}`);
-  check(w.p[1] - a < 1 && w.p[0] - x < town.tile / 2 + 0.5, 'a retaining wall stops the player');
+  console.log(`  wall at ${[x, z].map((v) => v.toFixed(0))}: went ${(w.p[0] - x).toFixed(2)} m toward it, y ${(w.p[1] - a).toFixed(2)}${w.climbAt ? `, climbed from ${(w.climbAt[0] - x).toFixed(2)} m, ${(w.climbAt[1] - a).toFixed(2)} up` : ''}`);
+  // The wall stands half a tile out: the player stops there, or climbs it from there (the game's climbing), and never
+  // gets up it by walking.
+  const held = w.p[1] - a < 1 && w.p[0] - x < town.tile / 2 + 0.5;
+  const climbed = !!w.climbAt && w.climbAt[0] - x < town.tile / 2 + 0.5 && w.climbAt[1] - a < 1;
+  check(held || climbed, `a retaining wall stops the player${climbed ? ' (it climbed the wall, as at any wall)' : ''}`);
   await shot('wall.png');
   wallDone = true;
   break;
