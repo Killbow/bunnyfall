@@ -363,12 +363,12 @@ test('effectiveSpellLevel, 24-rd Hard CC cap, and Lv 1..3 rolled magnitude clamp
   assert.equal(dealtLv3, 400);
 });
 
-test('schoolPotency reads curved skillValue so gear bonuses past 100 apply online', () => {
+test('schoolPotency reads the trained skill, so gear bonuses past 100 add no potency', () => {
   const unmasteredWithGear = makeCaster(30, 100, {
     _enchantMods: { skillMods: { [SKILLS.Destruction]: 30 } },
   });
   assert.equal(schoolPotency(unmasteredWithGear, { online: false, school: SKILLS.Destruction }), 1);
-  assert.equal(schoolPotency(unmasteredWithGear, { online: true, school: SKILLS.Destruction }), 1.3);
+  assert.equal(schoolPotency(unmasteredWithGear, { online: true, school: SKILLS.Destruction }), 1);
 
   const extreme = makeCaster(45, 200, {
     masterSkills: true,

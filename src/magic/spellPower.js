@@ -1,5 +1,5 @@
-import { SKILLS, skillValue } from '../characters/skills.js';
-import { SKILL_SOFT_CAP } from '../characters/skillSoftcap.js';
+import { SKILLS } from '../characters/skills.js';
+import { SKILL_SOFT_CAP, climbedSkill } from '../characters/skillSoftcap.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { sigilDueling } from '../items/sigil.js';
 import { sustainedComposite } from '../combat/balance/offence.js';
@@ -12,11 +12,11 @@ export const SCHOOL_POTENCY_PER_POINT = DESTRUCTION_POTENCY_PER_POINT;
 export const ownSpellAt = (caster, target) => !!caster?.isPlayer && !caster.peer && !!target && !target.isPlayer;
 export const ownSpellOnSelf = (caster, target) => !!caster?.isPlayer && !caster.peer && caster === target && !sigilDueling();
 
-// Reads curved skillValue so gear and fold bonuses above 100 contribute to online potency under the skill curve.
+// Uses the climbed skill, which enemy scaling also reads, so the climb that strengthens enemies also pays.
 export function schoolPotency(caster, { online = isOnlinePage(), school = SKILLS.Destruction } = {}) {
   if (!online || !caster?.isPlayer) return 1;
-  const live = skillValue(caster, school);
-  return live > SKILL_SOFT_CAP ? 1 + (live - SKILL_SOFT_CAP) * SCHOOL_POTENCY_PER_POINT : 1;
+  const climbed = climbedSkill(caster, school);
+  return climbed > SKILL_SOFT_CAP ? 1 + (climbed - SKILL_SOFT_CAP) * SCHOOL_POTENCY_PER_POINT : 1;
 }
 
 export function schoolMult(caster, target, school, { self = false, ...opts } = {}) {
