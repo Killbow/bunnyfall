@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- Fixed: Towns no longer stand on a sheer pillar above the carved land around them (Knightshead and others): the ground under a town settles with the valley, and you can walk in and out again.
 - Fixed: Streets under snow no longer show blocky, coarse paving beside the fine paving around them. With Enhanced environments on, snowy ground now uses the winter textures of Vanilla Enhanced, so the ground has the same detail in and out of the snow.
 
 ## 2026-12-05
