@@ -36,7 +36,18 @@ for (const until = Date.now() + 300000; Date.now() < until;) {
   await page.waitForTimeout(1000);
 }
 check(mode === 'exterior', `booted on the street (mode: ${mode})`);
+// The name picker (namePicker.js) holds the keyboard until it is answered: answer it as a player would, and close the
+// opening book, or the walks below type into it.
+await ev(() => {
+  const form = document.querySelector('#bf-name-picker form');
+  const names = ['Ada', 'Starling'];
+  [...(form?.querySelectorAll('input') ?? [])].forEach((el, k) => { if (!el.value || k === 0) { el.value = names[k] ?? 'X'; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+  form?.querySelector('button')?.click();
+  window.__arenaCloseOverlays?.();
+  /** @type {HTMLElement|null} */ (document.activeElement)?.blur?.();
+});
 await page.waitForTimeout(2000);
+check(!(await ev(() => !!document.querySelector('#bf-name-picker form'))), 'the name picker is answered');
 
 const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
 const doorKey = (d) => `${d.block}#${d.record}@${Math.round(d.pos[0])},${Math.round(d.pos[2])}`;
@@ -142,7 +153,8 @@ if (flight) {
   await settle(); await shot('ramp-foot.png');
   const y0 = (await ev(() => window.__player.pos))[1];
   const p2 = await walk(yaw, Math.max(2500, (len + town.tile * 2) / 4 * 1000));
-  console.log(`  ${flight.kind}: climbed ${(p2[1] - y0).toFixed(2)} m (to ${(Math.max(...ys) - Math.min(...ys)).toFixed(2)} m of flight span)`);
+  const p0 = await H(start[0], start[1]);
+  console.log(`  ${flight.kind}: climbed ${(p2[1] - y0).toFixed(2)} m (to ${Math.abs(ys[1] - ys[0]).toFixed(2)} m between its end tiles), walked ${Math.hypot(p2[0] - start[0], p2[2] - start[1]).toFixed(1)} m of ${(len + town.tile).toFixed(1)} (ground at start ${(p0 - y0).toFixed(2)})`);
   check(p2[1] - y0 > town.step * 0.6, `the player walks up the ${flight.kind}`);
   await settle(); await shot('ramp-top.png');
 }
