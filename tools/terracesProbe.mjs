@@ -63,6 +63,7 @@ if (OFF) {
   for (const d of await ev(() => window.__doors())) out[doorKey(d)] = (await doorOff(d)).off;
   writeFileSync(FLAT ?? `${SHOTS}/flat.json`, JSON.stringify(out));
   console.log(`  flat: ${Object.keys(out).length} doors written`);
+  console.log(errors.length ? `errors:\n${errors.slice(0, 8).join('\n')}` : 'no page errors');
   await browser.close(); await server.close();
   process.exit(errors.length ? 1 : 0);
 }
