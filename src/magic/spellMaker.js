@@ -282,6 +282,7 @@ export function validateCustomEffectMethodD(e) {
   if (!e || !(e.type >= 0)) return false;
   const sub = (e.subType ?? -1) & 0xff;
   const key = `${e.type},${sub}`;
+  if (e.ramp != null && (e.ramp !== true || !canRampEffect(e.type, e.subType))) return false;
   const entry = EFFECT_COST_TABLE[key];
   const checkFields = (fields) => fields.every((field) => {
     const [lo, hi] = spinnerRange(field, key);
@@ -329,11 +330,15 @@ const emptyEffect = () => ({
   magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 0,
 });
 
+/** True for the damage-over-time effects that take the Spell Maker's ramp option. */
+export const canRampEffect = (type, subType) => SPELL_ECONOMY.DOT_KEYS.includes(`${type},${(subType ?? -1) & 0xff}`);
+
 export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '', icon = DEFAULT_SPELL_ICON, index = null, maxScalingLevel = undefined }) {
   const effects = [];
   for (const s of slots ?? []) {
     if (!s || s.type == null || s.type < 0) continue;
     const st = clampCustomEffectMethodD({ type: s.type, subType: s.subType ?? -1, ...blankEffectSettings(), ...(s.settings ?? {}) });
+    if (s.ramp === true && canRampEffect(s.type, s.subType)) st.durationBase = Math.max(SPELL_ECONOMY.RAMP_MIN_ROUNDS, st.durationBase);
     effects.push({
       type: s.type, subType: s.subType ?? -1,
       durationBase: st.durationBase, durationMod: st.durationMod, durationPerLevel: st.durationPerLevel,
@@ -341,6 +346,7 @@ export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '',
       magnitudeBaseLow: st.magnitudeBaseLow, magnitudeBaseHigh: st.magnitudeBaseHigh,
       magnitudeLevelBase: st.magnitudeLevelBase, magnitudeLevelHigh: st.magnitudeLevelHigh,
       magnitudePerLevel: st.magnitudePerLevel,
+      ...(s.ramp === true && canRampEffect(s.type, s.subType) ? { ramp: true } : {}),
     });
     if (effects.length >= MAX_EFFECTS_PER_SPELL) break;
   }
@@ -368,6 +374,10 @@ export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScal
   const st = { ...blankEffectSettings(), ...(slot.settings ?? {}) };
   const level = effectiveSpellLevel({ maxScalingLevel }, entity?.level ?? 1);
   const e = { type: slot.type, subType: slot.subType ?? -1, ...st };
+  if (slot.ramp === true && canRampEffect(e.type, e.subType)) {
+    e.ramp = true;
+    e.durationBase = Math.max(SPELL_ECONOMY.RAMP_MIN_ROUNDS, e.durationBase);
+  }
   const allowBelowRef = capPricesBelowRef(maxScalingLevel, entity?.level ?? 1) && capRemovesStep(e, maxScalingLevel, entity?.level ?? 1);
   const c = customEffectCost(e, (id) => skillValue(entity, id), level, { allowBelowRef, realLevel: entity?.level ?? 1 });
   // gold is the spell's price, set at the reference level and skill whatever the caster's (rawCastCost)

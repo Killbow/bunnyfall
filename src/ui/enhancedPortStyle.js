@@ -84,6 +84,8 @@ button.port-row:hover .port-rowmark, .port-row.on .port-rowmark { visibility: vi
 
 .port-group.port-spins { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; }
 .port-group.port-spins > .port-heading { grid-column: 1 / -1; margin-bottom: 0; }
+.port-spin.port-check { grid-template-columns: minmax(0, 1fr) 36px; }
+.port-btn.port-checkbox { min-width: 36px; min-height: 32px; padding: 0; text-indent: 0; letter-spacing: 0; font-size: 18px; line-height: 1; }
 .port-spin { display: grid; grid-template-columns: minmax(0, 1fr) 36px 52px 36px; align-items: center; gap: 6px; }
 .port-spin.off { opacity: 0.4; }
 .port-spinlabel { font-size: 13px; color: #a89f88; }

@@ -2144,6 +2144,7 @@ function castSpellOf(sp, rangeTypes) {
       if (!Number.isInteger(v) || v < 0 || v > CAST_SETTING_MAX) return null;
       out[k] = v;
     }
+    if (e.ramp === true && e.type === 1) out.ramp = true;
     effects.push(out);
   }
   const name = typeof sp.name === 'string' ? sanitizeLabel(sp.name).slice(0, CAST_NAME_MAX) : '';

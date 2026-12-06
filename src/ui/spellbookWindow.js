@@ -673,6 +673,7 @@ export class SpellbookWindow {
     const id = spellBookDescriptionId(key);
     if (id == null) { const own = portEffectDescription(key); return own ? [...own] : null; }
     const rows = expandRowValues(this.deps.rows?.(id) ?? [], sourceValues(effectMacroSource(e)));
+    if (rows.length && e.ramp === true) rows.push(t('spellbook.effect.ramp', 'Ramps up'));
     return rows.length ? rows : null;
   }
 

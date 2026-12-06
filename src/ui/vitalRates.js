@@ -7,6 +7,7 @@ import { maxFatigue, FATIGUE_MULTIPLIER } from '../characters/statMods.js';
 import { POISONS } from '../afflictions/poisons.js';
 import { REGENERATION_FLAGS } from '../characters/specialAdvantages.js';
 import { REGENERATE_AMOUNT, REGENERATE_PER_ROUNDS } from '../characters/passiveSpecials.js';
+import { SPELL_ECONOMY, rampShare } from '../combat/balance/spells.js';
 
 const VITALS = Object.freeze(['health', 'fatigue', 'magicka']);
 // worldTick.js MAX_CATCHUP_ROUNDS, copied: importing worldTick from here loops back through the HUD modules.
@@ -152,6 +153,7 @@ function predict(entity, list) {
     else if (kind === 'continuousDamageSpellPoints') { vital = 'magicka'; sign = -1; }
     else if (kind === 'continuousDamageFatigue') { vital = 'fatigue'; sign = -1; }
     if (!vital || !actsNextRound(a)) continue;
+    if (a.ramp === true) scale *= rampShare(a.runRounds ?? 0, a.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS);
     const m = magnitudeOf(a.effect, a.casterLevel);
     if (!m) { out[vital].sig.push(`?${idOf(a)}`); continue; }   // unknown amount: the residual measures it
     add(vital, sign * m.mean * scale, m.variance * scale * scale, `${kind[0]}${kind.length}:${idOf(a)}`);
