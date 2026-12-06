@@ -208,3 +208,77 @@ test('a moment setter takes its already-set ending when the moment stands', asyn
     assert.equal(q.qs.stage, 'ask');
   } finally { setMomentService(null); }
 });
+
+// ---- Task 5: the conversation runtime ----
+import { openConversation, seededRoll, gateChance } from '../src/quests/conversation.js';
+
+function talkSetup(extra = {}) {
+  const file = tinyQuest({ placed: false });
+  const m = fileMachine([file]);
+  const q = quiet(() => m.startQuestByName('TINY01'));
+  quiet(() => ticks(m));
+  return { file, m, q, ctx: { file, skill: () => 40, ...extra } };
+}
+
+test('a speaker with nothing to say this stage opens nothing', () => {
+  const { q, ctx } = talkSetup();
+  assert.equal(openConversation(q, '_nobody_', ctx), null);
+  enterStage(q, 'find');
+  assert.equal(openConversation(q, '_keeper_', ctx), null);
+});
+
+test('walking a tree applies its effects to qs through the machine', () => {
+  const { m, q, ctx } = talkSetup();
+  const c = openConversation(q, '_keeper_', ctx);
+  assert.equal(c.line().text, 'You look like someone who finds things.');
+  assert.deepEqual(c.replies().map((r) => [r.i, r.gate ?? null, r.shown]), [[0, null, true], [1, 'Streetwise', true], [2, null, true]]);
+  assert.deepEqual(c.pick(0), { effects: [], party: false, done: false });
+  assert.equal(c.node, 'ring');
+  const r = c.pick(0);
+  assert.equal(r.done, true);
+  assert.deepEqual(r.effects, [{ choose: ['help', 'yes'] }, { stage: 'find' }]);
+  assert.ok(q.qs.talked.includes('_keeper_'));
+  quiet(() => ticks(m));
+  assert.equal(q.qs.choices.help, 'yes');
+  assert.equal(q.qs.stage, 'find');
+});
+
+test('a skill gate rolls once, seeded by the quest and node, and reopening gives the same result', () => {
+  const seed = (uid) => seededRoll(`${uid}|ask.hello.1`);
+  assert.equal(seed(7), seed(7));
+  assert.equal(gateChance(80, 40), 1);
+  assert.equal(gateChance(0, 40), 0);
+  const outcomes = new Set();
+  for (let k = 0; k < 2; k++) {
+    const { q, ctx } = talkSetup();
+    const first = openConversation(q, '_keeper_', ctx);
+    first.pick(1);
+    const went = first.node;
+    const again = openConversation(q, '_keeper_', ctx);
+    again.pick(1);
+    assert.equal(again.node, went, 'reopening rolls the same');
+    assert.equal(q.qs.convo['ask.hello.1'], went === 'thief' ? 'pass' : 'fail');
+    outcomes.add(went);
+  }
+  const { q, ctx } = talkSetup({ skill: () => 100 });
+  const sure = openConversation(q, '_keeper_', ctx);
+  sure.pick(1);
+  assert.equal(sure.node, 'thief');
+  const { q: q2, ctx: c2 } = talkSetup({ skill: () => 0 });
+  const never = openConversation(q2, '_keeper_', c2);
+  never.pick(1);
+  assert.equal(never.node, 'ring', 'a failed gate goes to its else node');
+});
+
+test('standing, item and choice gates hide a reply while unmet', () => {
+  const { q, ctx, file } = talkSetup();
+  const nodes = file.stages[0].talk._keeper_;
+  nodes[0].replies.push({ text: 'For a friend of the guild.', gate: { standing: 'Fighters Guild', at: 20 }, to: 'ring' });
+  nodes[0].replies.push({ text: 'Is this it?', gate: { item: '_ring_' }, to: 'ring' });
+  nodes[0].replies.push({ text: 'As agreed.', gate: { choice: ['help', 'yes'] }, to: 'ring' });
+  const shown = (extra) => openConversation(q, '_keeper_', { ...ctx, ...extra }).replies().slice(3).map((r) => r.shown);
+  assert.deepEqual(shown({}), [false, false, false]);
+  q.qs.choices.help = 'yes';
+  assert.deepEqual(shown({ standing: () => 30, hasItem: () => true }), [true, true, true]);
+  assert.equal(openConversation(q, '_keeper_', ctx).pick(3).refused, true);
+});
