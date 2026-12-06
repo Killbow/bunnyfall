@@ -5,7 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
-- New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the south-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
+- Changed: The ferrywoman of "Past the Reeds" is Edda Fenwick, and her rival is Hask Morrow. Townsfolk in Wayrest tell of her when you ask for news, which marks The Ferrywoman's House on your map. Her door shows its name, and opens day and night until you take her quest.
+- New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the north-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
 - New: Some quest choices are shared by the whole world, and the first one made stands. In "Past the Reeds", the first party to let the ferryman go closes the ferry for everyone.
 - New: A hidden boss for a group of friends: a drowned knight who wakes only for the right person at the right hour, with his own fight music and the sea rising round him. Listen to the rumours in Daggerfall, read the old books, and look for a carving in the wilds. The first to lay him to rest get his title, his helm and his sword, and their names on his stone.
 - New: The Rattler, a blue skeleton that sometimes stands in for a Skeletal Warrior in dungeons and the wilds once you reach level 6. It keeps its distance, circling you, and hurls fans of orbs; step out of the lit lane on the ground. Close in on it and it sweeps at you.

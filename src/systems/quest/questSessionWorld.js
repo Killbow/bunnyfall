@@ -16,6 +16,9 @@ import { getDivine } from '../../guilds/guildVariants.js';
 import { spellRecordOfIndex } from '../../items/loot.js';
 import { changeLegalRep, legalRepOf } from '../../justice/court.js';
 import { discoverBuilding, discoveredBuildings, discoverLocation } from '../../maps/discovery.js';
+import { QUEST_FILES, questSwitchOn } from '../../quests/index.js';
+import { fileSiteAt, fileRumour } from '../../quests/fileSites.js';   // quest files' named houses and rumours
+import { questTaken } from '../../quests/offers.js';
 import { isWorldRoom } from '../../net/wire.js';
 import { getBool } from '../../platform/settings.js';
 import { revenantRumor } from '../../revenants/revenant.js';
@@ -248,6 +251,16 @@ export function createQuestSessionWorld(shared) {
     rolls: Math.random,
   });
   playerEntity.rumorMill = rumorMill;
+  // BUNNYFALL (quest files): a house a quest file names, and its rumours, which mark the house on the map.
+  const fileTaken = (/** @type {string} */ slug) => questTaken(shared.questBridge?.machine, shared.questBridge?.questLists)(slug);
+  const questTownKey = () => `${shared._questLoc()?.regionIndex ?? -1}:${shared._questLoc()?.name ?? ''}`;
+  const questFileRumour = (session) => {
+    const r = fileRumour({ files: QUEST_FILES, isOn: questSwitchOn, mapId: shared._questLoc()?.mapTableData?.mapId ?? null, taken: fileTaken, session });
+    if (!r) return null;
+    const known = [...(townTalk.directory ?? []), ...(topicTree.listBuildings ?? [])].find((b) => b.buildingKey === r.at.buildingKey);
+    discoverBuilding(questTownKey(), known ?? { buildingKey: r.at.buildingKey }, r.name, questBuildingSource);
+    return r.text;
+  };
   const activeQuestIds = () => [...(shared.questBridge?.machine.quests.values() ?? [])].filter((q) => !q.questTombstoned && !isShelved(q)).map((q) => q.uid);
   const topicTree = new TopicTree({
     getQuest: (questID) => shared.questBridge?.machine.getQuest(questID) ?? null,
@@ -256,6 +269,7 @@ export function createQuestSessionWorld(shared) {
     currentRegionName: () => questWorld.currentRegionName(),
     currentLocationName: () => shared._questLoc()?.name ?? '',
     currentMapId: () => shared._questLoc()?.mapTableData?.mapId ?? 0,
+    fileSite: (mapId, buildingKey) => fileSiteAt({ files: QUEST_FILES, isOn: questSwitchOn, mapId, buildingKey, taken: fileTaken }),
     isPlayerInside: () => (shared.modes?.mode ?? 'exterior') !== 'exterior',
     isPlayerInsideBuilding: () => (shared.modes?.mode ?? 'exterior') === 'interior',
     isPlayerInsideCastle: () => shared.modes?.insideDungeonCastle ?? false,
@@ -343,7 +357,7 @@ export function createQuestSessionWorld(shared) {
     localizedText: (key) => TALK_STRINGS[key] ?? '',
     expandRandomTextRecord: (id) => expandTalkRecord(id, talkMcp()),
     expandQuestTokens,
-    getNewsOrRumors: (session) => shared.sdHost?.rumor(rumorHere(), session) ?? revenantRumor(rumorHere(), session) ?? bossRumor(rumorHere(), session) ?? playerRumour(rumorHere(), session) ?? rumorMill.getNewsOrRumors(session),
+    getNewsOrRumors: (session) => shared.sdHost?.rumor(rumorHere(), session) ?? revenantRumor(rumorHere(), session) ?? bossRumor(rumorHere(), session) ?? questFileRumour(session) ?? playerRumour(rumorHere(), session) ?? rumorMill.getNewsOrRumors(session),
     isPlayerInside: () => (shared.modes?.mode ?? 'exterior') !== 'exterior',
     isPlayerInsideCastle: () => shared.modes?.insideDungeonCastle ?? false,
     isPlayerInsideDungeon: () => (shared.modes?.mode ?? 'exterior') === 'dungeon',

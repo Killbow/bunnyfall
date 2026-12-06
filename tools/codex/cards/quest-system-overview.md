@@ -22,6 +22,7 @@ related:
   - quest-files-conversations
   - quest-files-party
   - quest-files-moments
+  - quest-files-places-and-rumours
   - quest-files-translator
   - quest-engine-overview
   - questlines-arc-overview
@@ -47,6 +48,7 @@ The ported quest machine (`quest-engine-overview`) still runs every quest. What 
 - **The compiler** (`quest-files-compile`): stages become tasks driven by `src/quests/actions.js`.
 - **Conversations** (`quest-files-conversations`) and **party play** (`quest-files-party`).
 - **Shared moments** (`quest-files-moments`): one player's act changes the world for all.
+- **Before the quest** (`quest-files-places-and-rumours`): fixed names, named houses, town rumours, and a waiting giver's open door.
 - **The translator** (`quest-files-translator`): how the 341 scripts became files, each proven by round trip.
 
 `node tools/questWalk.mjs <slug>` plays a new-format file through in Node; `tools/questSmokeProbe.mjs` starts quests in the real game.

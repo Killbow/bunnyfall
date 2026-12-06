@@ -1,6 +1,6 @@
 // Plays "Past the Reeds" (src/quests/files/FERRY01.js) in the real game on real data: boots the world in Wayrest,
-// walks into the ferrywoman's house, where the quest starts, talks to her in the quest window, and steps through
-// each stage, with a screenshot of each.
+// hears of the ferrywoman from a townsperson, reads her house's name on its door, walks in, where the quest starts,
+// talks to her in the quest window, and steps through each stage, with a screenshot of each.
 // Run: ARENA2_PATH=... node tools/questFerryProbe.mjs (SHOTS sets the screenshot dir).
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -85,27 +85,47 @@ const clearTheWay = async () => {
 console.log(`  [note] the way clear outside: ${await clearTheWay()}`);
 await shot('ferry-01-wayrest');
 
+// Wayrest's townsfolk tell of her: one "Any news?", with the page's dice pinned (a townsperson tells one rumour a
+// conversation, as in Daggerfall). Hearing it marks her house on the town map, by its name.
+const news = await page.evaluate(() => { const r = Math.random; Math.random = () => 0; try { return window.__askNews?.() ?? null; } finally { Math.random = r; } });
+check('a Wayrest townsperson tells of the ferrywoman', /Edda Fenwick/.test(news ?? ''), JSON.stringify(news));
+const marked = await J(async () => JSON.stringify((await import('/src/maps/discovery.js')).discoveredBuildings('23:Wayrest').find((b) => b.buildingKey === 67074) ?? null));
+check('the rumour marks her house on the map by its name', marked?.displayName === 'The Ferrywoman\'s House' && marked?.buildingType === 18, JSON.stringify(marked));
+await page.keyboard.press('m');
+if (await until(() => page.evaluate(() => window.__overlayKind?.() ?? null), 8000)) {
+  await waitFrames(4);
+  await shot('ferry-01-town-map');
+  await page.keyboard.press('Escape');
+  await until(async () => !(await page.evaluate(() => window.__overlayKind?.() ?? null)), 8000);
+} else console.log('  [note] the town map did not open on M');
+
 // The ferrywoman's door: the one whose building key is hers.
 const doors = await page.evaluate(() => window.__doors());
 const pick = await J((key) => JSON.stringify(window.__doors().map((d, i) => ({ d, b: JSON.parse(window.__buildingAt(i) ?? 'null') })).find((x) => x.b?.buildingKey === key) ?? null), EDDA_KEY);
 check('her house has a door in Wayrest', !!pick, `${doors.length} doors`);
 if (!pick) await finish();
-// Her house is a home, locked at night: walk up at midday.
+// A home is locked at night, but hers opens at any hour while she waits for the player (quests/offers.js
+// giverWaitsAt): walk up at eleven at night, with no deed and no lockpick.
 const minute = await page.evaluate(async () => {
   const { worldMinutes } = await import('/src/world/worldTick.js');
   const m = worldMinutes();
-  window.__setWorldMinutes(m - (m % 1440) + 720 + (m % 1440 > 720 ? 1440 : 0));
+  window.__setWorldMinutes(m - (m % 1440) + 1380 + (m % 1440 > 1380 ? 1440 : 0));
   return (await import('/src/world/worldTick.js')).worldMinutes();
 });
-console.log(`  [note] clock at minute ${minute % 1440} of the day`);
-// And a home is locked to a stranger: the probe holds the deed, as a player who owns it would.
-const owned = await page.evaluate(([k, r]) => window.__ownHouse(k, r), [EDDA_KEY, pick.b?.regionIndex ?? null]);
-console.log(`  [note] building ${JSON.stringify(pick.b)}, owned ${owned}`);
+console.log(`  [note] clock at minute ${minute % 1440} of the day; building ${JSON.stringify(pick.b)}`);
+// The door names her house by itself: forget the rumour's mark first.
+await page.evaluate(async () => (await import('/src/maps/discovery.js')).undiscoverBuilding('23:Wayrest', 67074));
 const { pos, normal } = pick.d;
 await page.evaluate(([x, y, z, yaw]) => window.__pose(x, y, z, yaw, -0.05), [pos[0] + normal[0] * 1.5, pos[1] - 1.2, pos[2] + normal[2] * 1.5, Math.atan2(-normal[0], -normal[2])]);
+await waitFrames(6);
+// The door's plaque ("To <name>") is a page element over the view.
+const plaque = await until(() => page.evaluate(() => [...document.querySelectorAll('body *')].map((n) => n.childElementCount === 0 ? n.textContent : '')
+  .find((x) => /Ferrywoman's House/.test(x ?? '')) ?? null), 15000);
+check('her door says "The Ferrywoman\'s House"', !!plaque, plaque ?? 'no plaque names it');
+await shot('ferry-01-door');
 const entered = await page.evaluate(() => window.__enter());
 const inside = await until(async () => JSON.parse(await page.evaluate(() => window.__building()) ?? 'null'), 60000);
-check('the player walks into her house', entered && !!inside, `entered ${entered}, mode ${await mode()}, building ${JSON.stringify(inside)}`);
+check('the player walks into her house at night', entered && !!inside, `entered ${entered}, mode ${await mode()}, building ${JSON.stringify(inside)}`);
 
 console.log(`  [note] the way clear inside: ${await clearTheWay()}`);
 // The offer: within a second or two of standing inside, the quest starts and she is placed.
@@ -182,6 +202,8 @@ const reach = async (id) => !!(await until(async () => (await stage()) === id, 2
 
 check('she opens the talk', await talk('_edda_'));
 await waitFrames(6);
+const title = await page.evaluate(() => document.querySelector('.qconv-window')?.innerText ?? '');
+check('she is Edda Fenwick', /Edda Fenwick/i.test(title), title.slice(0, 60));
 await shot('ferry-03-hear');
 await reply('Tell me about that night.');
 await reply('Who else rows out of Wayrest?');

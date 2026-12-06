@@ -6,8 +6,10 @@ import { ACT_IDS } from '../systems/questlines/qlActs.js';
 import { MOMENT_KEY, MOMENT_VALUE_MAX } from './momentLaw.js';
 
 /**
- * @typedef {{ person: string, at?: string, portrait?: string }} Person   tail of a `Person` line, e.g. 'factiontype Province local'
- * @typedef {{ place: string }} Place      tail of a `Place` line, e.g. 'local tavern' or 'building 17:3'
+ * @typedef {{ person: string, at?: string, portrait?: string, name?: string }} Person   tail of a `Person` line, e.g.
+ *   'factiontype Province local'; `name` gives them a fixed name in place of one drawn from the name banks
+ * @typedef {{ place: string, name?: string }} Place      tail of a `Place` line, e.g. 'local tavern' or 'building 17:3';
+ *   a `building` place's `name` stands on its door and the town map before the quest starts (src/quests/fileSites.js)
  * @typedef {{ foe: string }} Foe          tail of a `Foe` line, e.g. 'is 3 Orc'
  * @typedef {{ item: string }} Item        tail of an `Item` line, e.g. 'gold range 200 to 400'
  * @typedef {{ clock: string }} Clock      tail of a `Clock` line, e.g. '1.00:00 0 flag 1 range 0 1'
@@ -41,8 +43,8 @@ import { MOMENT_KEY, MOMENT_VALUE_MAX } from './momentLaw.js';
  *   slug: string, title?: string, line?: string, switch: string, note?: string, from?: string,
  *   cast: Record<string, CastEntry>, pickup?: Pickup,
  *   stages: Array<Stage|ScriptTask>, messages: MessageEntry[] | Record<number, string|string[]>,
- *   outcomes?: { success?: Outcome, failure?: Outcome }, raw?: string[], order?: string[]
- * }} QuestFile
+ *   outcomes?: { success?: Outcome, failure?: Outcome }, raw?: string[], order?: string[], rumours?: string[]
+ * }} QuestFile   `rumours`: lines a townsperson of the giver's town may tell until the player takes the quest
  */
 
 export const NEW_SLUG = /^[A-Z][A-Z0-9]{0,7}$/;
@@ -57,6 +59,9 @@ export const CAST_KINDS = Object.freeze(['person', 'place', 'foe', 'item', 'cloc
 export const OBJECTIVE_KINDS = Object.freeze(['go', 'talk', 'find', 'defeat', 'use', 'protect', 'choose', 'survive', 'act']);
 export const EFFECT_KEYS = Object.freeze(['choose', 'stage', 'give', 'take', 'gold', 'fight', 'shop', 'moment']);
 export const ENDINGS = Object.freeze(['success', 'failure']);
+// A fixed name: a person's first and last name, or a place's; plain words, as a plaque has room for.
+export const CAST_NAME = /^[A-Za-z][A-Za-z' -]{0,38}[A-Za-z.]$/;
+export const RUMOURS_MAX = 6;
 // A party member who has not picked after this many seconds takes the neutral reply.
 export const CONVERSATION_WAIT_S = 30;
 // Party members this near the opener, holding the quest at that stage, join a conversation.
@@ -155,7 +160,15 @@ export function questProblems(file, ctx = {}) {
   for (const [sym, entry] of Object.entries(cast)) {
     if (!SYMBOL.test(sym)) say('cast', `${sym} is not a symbol`);
     if (!castKind(entry)) say('cast', `${sym} is not one of ${CAST_KINDS.join(', ')}`);
+    const named = /** @type {any} */ (entry)?.name;
+    if (named == null) continue;
+    if (typeof named !== 'string' || !CAST_NAME.test(named)) say('cast', `${sym}'s name "${named}" is not a name`);
+    else if (castKind(entry) === 'place' ? !/^building \S+$/.test(String(/** @type {any} */ (entry).place).trim()) : castKind(entry) !== 'person') {
+      say('cast', `${sym}: only a person or a building place takes a name`);
+    }
   }
+  if (file.rumours != null && (!Array.isArray(file.rumours) || file.rumours.length > RUMOURS_MAX
+    || file.rumours.some((r) => typeof r !== 'string' || !r.trim()))) say('shape', `rumours are up to ${RUMOURS_MAX} lines of text`);
   const ids = new Set();
   for (const m of messageEntries(file)) {
     if (!Number.isInteger(m.id) || m.id < 0) say('shape', `message id ${m.id}`);

@@ -766,6 +766,8 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     get mode() { return getInteractionMode(); },
     get directory() { return directory; },
     get locationName() { return shownCityName(); },
+    // Probe surface: the answer a townsperson gives to "Any news?" (tools/questFerryProbe.mjs).
+    _askNews: () => engine()?.pipeline?.getAnswerText({ type: LIST_ITEM_TYPE.Item, questionType: QUESTION_TYPE.News, caption: '' }) ?? null,
     _debug: () => ({
       mode: getInteractionMode(), overlay: !!overlay, people: peopleNow()?.name ?? null,
       buildings: directory.length, tone: TONE_NAMES[tone], toneSession: [...toneSession],

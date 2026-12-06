@@ -141,6 +141,27 @@ export class QsMoment extends ActionTemplate {
   }
 }
 
+// A fixed name (the cast's `name`), set as the quest starts and before anyone shows it: a person's name is drawn once,
+// when the machine sets them up, and kept in the save from then on.
+export class QsName extends ActionTemplate {
+  static typeName = 'QsName';
+  get saveShape() { return [['target'], ['name']]; }
+  constructor(parentQuest) { super(parentQuest); this.target = ''; this.name = ''; }
+  get pattern() { return new RegExp(`^\\s*name npc (?<sym>_${SYM}_) (?<name>[A-Za-z][A-Za-z' .-]*[A-Za-z.])\\s*$`); }
+  createNew(source, parentQuest) {
+    const m = this.test(source);
+    if (!m) return null;
+    const a = new QsName(parentQuest);
+    a.target = m.groups.sym; a.name = m.groups.name;
+    return a;
+  }
+  update(_caller) {
+    const person = this.parentQuest.getPerson(sym(this.target));
+    if (person) person.displayName = this.name;
+    this.setComplete();
+  }
+}
+
 // Triggers. Forms: `when choice <b> is <v>`, `when choice <b> set`, `when [not] moment <key>`, `when talked <person>`,
 // `when act <kind> <n>`, and any of those (or `done <obj...>`, `task <symbol>`) after `when stage <id> `, which holds
 // only while that stage is the current one.
@@ -194,7 +215,7 @@ export class QsWhen extends ActionTemplate {
 }
 
 export const questActionTemplates = () => [new QsStage(null), new QsObjective(null), new QsChoose(null), new QsEnding(null),
-  new QsMoment(null), new QsWhen(null)];
+  new QsMoment(null), new QsWhen(null), new QsName(null)];
 
 // Ahead of Daggerfall's own templates, whose unanchored patterns (`when <task>`) would read these lines first.
 /** @param {{ actionTemplates: any[] }} machine */
