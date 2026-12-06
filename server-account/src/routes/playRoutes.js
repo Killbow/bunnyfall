@@ -21,6 +21,7 @@ import { claimSerpent, serpentRecordOf } from '../serpents.js';
 import { claimEventPay } from '../staffEventPay.js';
 import { claimStar, starRecordOf } from '../stars.js';
 import { claimEngine, engineCindersOf } from '../engineFall.js';
+import { claimBoss, bossPlaques } from '../bestiary.js';   // BUNNYFALL (2026-12-06, bestiary kit)
 import { royalOf, buyRoyalTier, useHoming } from '../royalWagon.js';
 import { claimSd, sdRecordOf } from '../sds.js';
 import { claimKetch, ketchRecordOf } from '../ketch.js';
@@ -160,6 +161,17 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     const r = await claimEngine(ctx, who.player, { receipt: body.receipt, cid: body.cid ?? null }, await gatePublicKey(env, subtle));
     if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
     return json(r, 200, origin);
+  }
+
+  if (path === '/v1/bestiary/claim' && request.method === 'POST') {
+    const r = await claimBoss(ctx, who.player, { receipt: body.receipt }, await gatePublicKey(env, subtle));
+    if ('error' in r) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
+    return json(r, 200, origin);
+  }
+
+  if (path === '/v1/bestiary/plaques' && request.method === 'POST') {
+    const r = await bossPlaques(ctx, { bosses: body.bosses });
+    return 'error' in r ? json(r, 400, origin) : json(r, 200, origin);
   }
 
   if (path === '/v1/engine/cinders' && request.method === 'GET') {

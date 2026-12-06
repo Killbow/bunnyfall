@@ -13,19 +13,17 @@ import { dateFromClassicMinutes, lunarPhasesFromMinutes } from '../world/gameDat
 import { currentWeather } from '../weather/weatherSim.js';
 import { hurtPlayer } from '../characters/playerEntity.js';
 import { flashPlayerDamage } from '../ui/damageFlash.js';
+import { createBossClaims } from './bossClaims.js';
+import { accountBestiary } from '../net/accountClient.js';
+import { appStorage } from '../platform/appStorage.js';
+import { spoilsStore } from '../worldEvents/spoilsPool.js';
 
 export const BOSS_USE_MS = 10 * 60 * 1000;   // a thing used at a site counts toward its waking this long
-export const BOSS_RECEIPTS_MAX = 16;
 
 /** Things the player used, by key, for a waking's `uses` (a boss's placed things note them). @type {Map<string, number>} */
 const _used = new Map();
 /** Notes a use of a thing a waking may name. @param {string} key @param {number} [at] */
 export const noteBossUse = (key, at = Date.now()) => { _used.set(key, at); };
-
-/** Kill receipts the relay handed, waiting for the account service's claim. @type {string[]} */
-const _receipts = [];
-/** Takes the receipts waiting for a claim. */
-export const takeBossReceipts = () => _receipts.splice(0);
 
 /**
  * My boss word through the wire's own law, on the relay's bucket, only to a relay that knows it and only from the
@@ -89,12 +87,15 @@ export function createBossWiring(w) {
     renderer: w.renderer,
     nameOf: (f) => kitEnemyName(f) ?? f.name,
   });
-  const heard = (m) => { const rc = host.heard(m); if (rc && !_receipts.includes(rc)) { _receipts.push(rc); _receipts.splice(0, Math.max(0, _receipts.length - BOSS_RECEIPTS_MAX)); } };
+  const storage = appStorage(), account = accountBestiary({ fetch: (u, i) => globalThis.fetch(u, i), storage });
+  const claims = createBossClaims({ claim: account.bossClaim, me: account.me, store: spoilsStore(storage), say: (text) => w.townTalk.say(text),
+    nameOf: (slug) => kitEnemyName(slug) ?? slug });
+  const heard = (m) => { const rc = host.heard(m); if (rc) claims.add(rc); };
   /** The session can be replaced (a rejoin): hook the live one each frame. */
   const hook = () => { const s = w.online(); if (s && s.onBoss !== heard) s.onBoss = heard; };
   return {
-    exteriorSim() { hook(); host.tick(); },
-    indoorFrame() { hook(); host.tick(); },
+    exteriorSim() { hook(); host.tick(); claims.tick(); },
+    indoorFrame() { hook(); host.tick(); claims.tick(); },
     dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); },
   };
 }

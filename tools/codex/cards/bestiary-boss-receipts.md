@@ -13,8 +13,16 @@ files:
   - src/net/bestiary/bossReceipt.js
   - src/net/onlineFrames/boss.js
   - src/bestiary/bossWiring.js
-routes: []
-tables: []
+  - src/bestiary/bossClaims.js
+  - server-account/src/bestiary.js
+  - server-account/migrations/0256_bestiary_bosses.sql
+routes:
+  - /v1/bestiary/claim
+  - /v1/bestiary/plaques
+tables:
+  - boss_kills
+  - boss_claims
+  - boss_plaques
 related:
   - bestiary-hidden-bosses
   - engine-fall-relay-and-receipts
@@ -23,6 +31,7 @@ invariants:
   - "One woken boss per slug per room, in memory: a second wake is refused `awake`; a wake beyond the arena's edge plus 2 m is `far`; a switched-off or misplaced boss is `off`. The boss sleeps again on the kill, when its owner leaves, or after 45 minutes."
   - "The tally counts a hit on the boss's number (the hit funnel) and a Heal cast (effect 10) only while the fighter stands in the arena. The owner is credited, and so are party members standing in it at the kill."
   - "Receipts are `z1.<body>.<sig>` (not `b1`, which the cavern boss uses) with exactly `{b, c, s, k, n, exp}`, signed with the relay's receipt key, for 7 days. A credited fighter not in the room has it kept under `bossrc:<account>` and handed at their next look."
+  - "The account service's claim gives a character's first kill `exclusive` spoils (the file's item, trophy and title), a kill a week after its last rewarded one `ordinary`, and `none` inside the week; a replay answers its first spoils, and the plaque keeps its first killers' names."
 traps:
   - "A dungeon's arena centre comes from the waker in the room's pose frame (`sceneToOnline`); a wild site's from its native spot."
   - "A dungeon boss is numbered by `_ownSeq`, an outdoor one by `seq`: the owner sends `w: 2` once the foe has one."
@@ -33,4 +42,4 @@ tags:
   - receipts
 ---
 
-The client queues the receipts it is handed (`takeBossReceipts`) for the account service's claim.
+The client keeps each receipt it is handed (bossClaims.js, `bestiary.claims`) until the account service answers for good (`/v1/bestiary/claim`, server-account/src/bestiary.js).

@@ -1134,3 +1134,120 @@ test('a z1 receipt verifies with the relay key and fails when altered', async ()
   assert.equal((await verifyBossReceipt(unsigned, pair.publicKey, { subtle: crypto.subtle, nowS })).why, 'unsigned');
   await assert.rejects(mintBossReceipt({ ...claims, n: [] }, null, { nowS }), /refused/);
 });
+
+// ---- Task 15: the account service's ledger, weekly lock and plaques (every real migration, in node:sqlite) ----
+import { DatabaseSync } from 'node:sqlite';
+import { readdirSync } from 'node:fs';
+import { claimBoss, bossPlaques, BOSS_LOCK_S } from '../server-account/src/bestiary.js';
+
+async function bossLedger() {
+  const sql = new DatabaseSync(':memory:');
+  const dir = new URL('../server-account/migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const stmt = (text, args = []) => ({
+    bind: (...values) => stmt(text, values),
+    first: async () => sql.prepare(text).get(...args) ?? null,
+    all: async () => ({ results: sql.prepare(text).all(...args) }),
+    run: async () => stmt(text, args).runNow(),
+    runNow: () => { const s = sql.prepare(text); if (/^\s*SELECT/i.test(text)) return { results: s.all(...args), meta: { changes: 0 } }; const r = s.run(...args); return { meta: { changes: Number(r.changes) } }; },
+  });
+  const db = { prepare: stmt, batch: async (steps) => { sql.exec('BEGIN'); try { const out = steps.map((s) => s.runNow()); sql.exec('COMMIT'); return out; } catch (e) { sql.exec('ROLLBACK'); throw e; } } };
+  for (const [p, handle] of [['acct-a', 'Ada'], ['acct-b', 'Bo'], ['acct-g', null]]) {
+    sql.prepare("INSERT INTO players (id, handle, handle_lc, guest_name, created_at, last_seen) VALUES (?, ?, lower(?), 'guest', 1, 1)").run(p, handle, handle);
+  }
+  const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const mint = (o, nowS) => mintBossReceipt({ b: 'test-boss', c: 'a:acct-a', s: 'acct-a', k: nowS * 1000, n: ['Ada', 'Bo'], exp: nowS + 3600, ...o }, pair.privateKey, { nowS });
+  const claim = (player, receipt, nowS) => claimBoss({ db, nowS, subtle: crypto.subtle }, player, { receipt }, pair.publicKey);
+  const kills = () => sql.prepare('SELECT char_id, boss, first_at, last_at FROM boss_kills ORDER BY char_id').all().map((r) => ({ ...r }));
+  return { sql, db, mint, claim, kills };
+}
+const ADA = { id: 'acct-a', handle: 'Ada' }, BO = { id: 'acct-b', handle: 'Bo' };
+const T0 = 1_800_000_000, DAY = 86_400;
+const withBoss = (fn) => async () => { _registryFilesForTest([hiddenBoss(), ...registry.all()]); try { await fn(); } finally { _registryFilesForTest(null); } };
+
+test('a first kill gives the exclusive rewards and writes the plaque with the receipt\'s names', withBoss(async () => {
+  const L = await bossLedger();
+  const r = await L.claim(ADA, await L.mint({}, T0), T0);
+  const rw = registry.bySlug('test-boss').boss.rewards;
+  assert.deepEqual(r, { ok: true, boss: 'test-boss', first: true, spoils: 'exclusive', again: false, item: rw.item, trophy: rw.trophy, title: rw.title });
+  assert.deepEqual(L.kills(), [{ char_id: 'a:acct-a', boss: 'test-boss', first_at: T0, last_at: T0 }]);
+  assert.deepEqual(await bossPlaques(L, { bosses: ['test-boss', 'other-boss'] }), { plaques: [{ boss: 'test-boss', names: ['Ada', 'Bo'], at: T0 }] });
+}));
+
+test('a repeat inside the week gives nothing and keeps the lock where it was; after it, ordinary spoils', withBoss(async () => {
+  const L = await bossLedger();
+  await L.claim(ADA, await L.mint({}, T0), T0);
+  const t1 = T0 + 6 * DAY;
+  const inside = await L.claim(ADA, await L.mint({}, t1), t1);
+  assert.equal(inside.spoils, 'none');
+  assert.equal(inside.first, false);
+  assert.equal(inside.item, undefined, 'no exclusive reward');
+  assert.equal(L.kills()[0].last_at, T0, 'a kill that rewards nothing does not move the lock');
+  const t2 = T0 + BOSS_LOCK_S;
+  const after = await L.claim(ADA, await L.mint({}, t2), t2);
+  assert.equal(after.spoils, 'ordinary');
+  assert.deepEqual(L.kills()[0], { char_id: 'a:acct-a', boss: 'test-boss', first_at: T0, last_at: t2 });
+  const t3 = t2 + DAY;
+  assert.equal((await L.claim(ADA, await L.mint({}, t3), t3)).spoils, 'none', 'the lock runs from the last rewarded kill');
+}));
+
+test('a replayed receipt answers its own spoils again and changes nothing', withBoss(async () => {
+  const L = await bossLedger();
+  const rc = await L.mint({}, T0);
+  await L.claim(ADA, rc, T0);
+  const again = await L.claim(ADA, rc, T0 + 60);
+  assert.equal(again.spoils, 'exclusive');
+  assert.equal(again.again, true);
+  assert.deepEqual(L.kills(), [{ char_id: 'a:acct-a', boss: 'test-boss', first_at: T0, last_at: T0 }]);
+  assert.equal(L.sql.prepare('SELECT count(*) AS n FROM boss_claims').get().n, 1);
+}));
+
+test('the plaque is written once: a later first kill by someone else leaves it', withBoss(async () => {
+  const L = await bossLedger();
+  await L.claim(ADA, await L.mint({}, T0), T0);
+  const t1 = T0 + DAY;
+  const bo = await L.claim(BO, await L.mint({ c: 'r0123456789abcdef0123', s: 'acct-b', n: ['Bo', 'Cy'] }, t1), t1);
+  assert.equal(bo.spoils, 'exclusive', 'every character has its own first kill');
+  assert.deepEqual((await bossPlaques(L, { bosses: ['test-boss'] })).plaques[0], { boss: 'test-boss', names: ['Ada', 'Bo'], at: T0 });
+  assert.deepEqual((await bossPlaques(L, { bosses: ['Bad Slug'] })), { error: 'bosses' });
+}));
+
+test('a guest, another account\'s receipt, a forged or a missing key take nothing', withBoss(async () => {
+  const L = await bossLedger();
+  const rc = await L.mint({}, T0);
+  assert.deepEqual(await L.claim({ id: 'acct-g', handle: null }, await L.mint({ c: 'a:acct-g', s: 'acct-g' }, T0), T0), { ok: false, why: 'guest' });
+  assert.deepEqual(await L.claim(BO, rc, T0), { error: 'not-yours' });
+  const [v, , sig] = rc.split('.');
+  const forged = `${v}.${Buffer.from(JSON.stringify({ b: 'test-boss', c: 'a:acct-b', s: 'acct-b', k: 1, n: ['Bo'], exp: T0 + 60 })).toString('base64url')}.${sig}`;
+  assert.deepEqual(await L.claim(BO, forged, T0), { error: 'receipt', why: 'signature' });
+  assert.deepEqual(await claimBoss({ db: L.db, nowS: T0, subtle: crypto.subtle }, ADA, { receipt: rc }, null), { error: 'no-gate-key' });
+  assert.deepEqual(L.kills(), []);
+}));
+
+test('the client keeps a boss receipt until the service answers for good, and tells the spoils once', withBoss(async () => {
+  const { createBossClaims, bossClaimVerdict } = await import('../src/bestiary/bossClaims.js');
+  assert.equal(bossClaimVerdict({ ok: true, data: { ok: true } }), 'done');
+  assert.equal(bossClaimVerdict({ ok: true, data: { ok: false, why: 'guest' } }), 'keep');
+  assert.equal(bossClaimVerdict({ ok: false, error: 'offline' }), 'keep');
+  assert.equal(bossClaimVerdict({ ok: false, error: 'receipt', why: 'expired' }), 'done');
+  assert.equal(bossClaimVerdict({ ok: false, error: 'not-yours' }), 'done');
+  const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const nowS = Math.floor(Date.now() / 1000);
+  const rc = await mintBossReceipt({ b: 'test-boss', c: 'a:acct-a', s: 'acct-a', k: 5, n: ['Ada'], exp: nowS + 3600 }, pair.privateKey, { nowS });
+  const box = new Map(), said = [];
+  let answer = { ok: false, error: 'offline' }, clock = 0;
+  const claims = createBossClaims({ claim: async () => answer, me: () => 'acct-a', store: { get: (k) => box.get(k), set: (k, v) => box.set(k, v) },
+    say: (s) => said.push(s), nameOf: () => 'Test Boss', nowMs: () => clock });
+  assert.equal(claims.add('z1.junk.'), false, 'an unreadable receipt is not kept');
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  assert.equal(claims.add(rc), true);
+  await settle();
+  assert.equal(claims.pending(), 1, 'offline: kept');
+  assert.deepEqual(box.get('bestiary.claims'), [rc], 'kept in storage');
+  answer = { ok: true, data: { ok: true, spoils: 'exclusive', first: true, again: false } };
+  claims.tick(); await settle();
+  assert.equal(claims.pending(), 1, 'not inside the retry beat');
+  clock += 10 * 60 * 1000; claims.tick(); await settle();
+  assert.equal(claims.pending(), 0);
+  assert.deepEqual(said, ['Your first kill of Test Boss. Its rewards are yours.']);
+}));
