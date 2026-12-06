@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- Fixed: No cliff or river gorge walls a town in any more: cliffs keep back past the land a town levels, and a deep river near a town has gentle banks you can climb.
 - Fixed: Towns no longer stand on a sheer pillar above the carved land around them (Knightshead and others): the ground under a town settles with the valley, and you can walk in and out again.
 
 ## 2026-12-05

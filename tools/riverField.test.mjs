@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, cliffQuiet, setCliffCorridors, indexRivers, CLIFF_CLEAR, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX } from '../src/world/riverField.js';
+import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, cliffQuiet, setCliffCorridors, indexRivers, CLIFF_CLEAR, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX, RIVER_BANK_TOWN } from '../src/world/riverField.js';
 import { WALK_RISE } from '../src/travel/passSteer.js';
 
 const deflate = (b) => new Uint8Array(zlib.deflateRawSync(b, { level: 9 }));
@@ -89,6 +89,39 @@ test('carve: a channel cut deep into high ground leaves banks a traveller can cl
     }
     assert.ok(worst < WALK_RISE, `ground ${h}: the bank climbs ${worst.toFixed(1)} units a sample`);
     assert.equal(prev, h, `ground ${h}: back to the ground past the bank`);
+  }
+  setRiverSource(null);
+});
+
+test('carve: by a town (open) a very deep gorge widens its banks so they stay climbable', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  // ground at 400 over a surface of about 115: past RIVER_BANK_MAX * 6 units of cut, too deep for the wild bank
+  const climb = (open) => {
+    let worst = 0, prev = riverCarve(T - 150, T + 0.5, 400, open);
+    for (let y = 0.25; y <= 8.5 + RIVER_BANK_TOWN + 2; y += 0.25) {
+      const c = riverCarve(T - 150, T + 0.5 + y, 400, open);
+      worst = Math.max(worst, Math.abs(c - prev) / 0.25); prev = c;
+    }
+    return { worst, end: prev };
+  };
+  const wild = climb(0), town = climb(1);
+  assert.ok(wild.worst > WALK_RISE, `the wild gorge is a wall (${wild.worst.toFixed(1)} a sample)`);
+  assert.ok(town.worst < WALK_RISE, `by a town the bank climbs ${town.worst.toFixed(1)} units a sample`);
+  assert.equal(town.end, 400, 'back to the ground past the town bank');
+  setRiverSource(null);
+});
+
+test('carve: a high stream meeting a gorge does not hide the gorge bank (the deepest cut wins)', () => {
+  // a great river along gy = T + 0.5 with its surface at 100, and a stream at 300 coming down from the north to its edge
+  const gorge = reach(0, 2, [[T - 300, T + 0.5, 20, 100, 100], [T + 300, T + 0.5, 20, 100, 100]]);
+  const stream = reach(1, 0, [[T, T + 120, 3, 300, 300], [T, T + 11, 3, 300, 300]], 0);
+  const only = { reaches: [gorge], falls: [], lakes: [], crossings: [] };
+  const both = { reaches: [gorge, stream], falls: [], lakes: [], crossings: [] };
+  const cutBy = (n, y) => { setRiverSource(decodeRivers(encodeRivers(n, deflate), inflate)); return riverCarve(T, T + 0.5 + y, 380); };
+  for (const y of [12, 16, 20, 24]) {
+    const g = cutBy(only, y), b = cutBy(both, y);
+    assert.ok(g < 380, `the gorge bank cuts ${y} out`);
+    assert.ok(b <= g + 1e-9, `${y} out on the stream: ${b} with the stream, ${g} with the gorge alone`);
   }
   setRiverSource(null);
 });

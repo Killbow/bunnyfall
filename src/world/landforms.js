@@ -47,6 +47,9 @@ const LAYERS = Object.freeze([
   Object.freeze({ key: 'roads', dial: LANDFORM_DIALS.road, water: false }),
 ]);
 
+/** Samples past a site's pull over which cliffs come back and river gorges narrow again (cliffCalm, shape.open). */
+export const SITE_CLEAR = 32;
+
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const smoothstep = (a, b, v) => smooth01((v - a) / (b - a));
 
@@ -712,8 +715,8 @@ export function createLandforms({ woods, roads = null, sites = null, hills = tru
   if (!rivers) return { pixel: shaper, rivers: cutRivers };
   return {
     pixel: (px, py) => {
-      const f = shaper(px, py), ox = px * span, oy = (MAP_H - py) * span;
-      return (x, y, h, low, g) => riverCarve(ox + x, oy + y, f(x, y, h, low, g));
+      const f = shaper(px, py), ox = px * span, oy = (MAP_H - py) * span, open = f.open;
+      return (x, y, h, low, g) => riverCarve(ox + x, oy + y, f(x, y, h, low, g), open(ox + x, oy + y));
     },
     rivers: false,
   };
@@ -756,7 +759,11 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
   const oy = (MAP_H - py) * span;
   const cliff = cliffFade(woods, px, py, hDim);
   const around = sitesAbout(woods, sites, px, py, span, hDim, ground);
-  const near = around.filter((s) => s.x1 + s.reach > ox && s.x0 - s.reach < ox + span && s.y1 + s.reach > oy && s.y0 - s.reach < oy + span);
+  // Sites whose pull, or the band past it that cliffs and river gorges keep clear of (SITE_CLEAR), reaches this pixel.
+  const near = around.filter((s) => {
+    const r = s.reach + SITE_CLEAR;
+    return s.x1 + r > ox && s.x0 - r < ox + span && s.y1 + r > oy && s.y0 - r < oy + span;
+  });
   const kept = new Float64Array(1);
   const lattice = hill === NO_HILLS ? null : hillLattice(ox, oy, span);
   const valleys = [];
@@ -810,11 +817,12 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
   const cliffCalm = (gx, gy, list) => {
     let c = 1;
     for (let i = 0; i < list.length; i++) {
-      const s = list[i];
+      const s = list[i], r = s.reach + SITE_CLEAR;
       const dx = gx < s.x0 ? s.x0 - gx : gx > s.x1 ? gx - s.x1 : 0, dy = gy < s.y0 ? s.y0 - gy : gy > s.y1 ? gy - s.y1 : 0;
-      if (!(dx < s.reach && dy < s.reach)) continue;
-      // Zero over the footprint and its last corner samples.
-      const k = smooth01((Math.sqrt(dx * dx + dy * dy) - 1.5) / (s.reach - 1.5));
+      if (!(dx < r && dy < r)) continue;
+      // Zero over the footprint and the whole pull, back to full SITE_CLEAR samples past it: no cliff stands at the
+      // pull's edge, so a town can be walked into and out of.
+      const k = smooth01((Math.sqrt(dx * dx + dy * dy) - s.reach) / SITE_CLEAR);
       if (k < c) c = k;
     }
     for (let i = 0; i < cliffWays.length && c > 0; i++) {
@@ -924,7 +932,7 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
    * @param {number} low
    * @param {number} g
    * @returns {number} */
-  return (x, y, h, low, g) => {
+  const shape = (x, y, h, low, g) => {
     if (!(h > LANDFORM_KNEE)) return h;
     const gx = ox + x, gy = oy + y;
     const raw = h + (cliff ? reliefLift(low) * cliff(x, y) : reliefLift(low));
@@ -986,4 +994,19 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
     }
     return out > least ? out : least;
   };
+  // How far a river gorge's banks may widen here (riverField.js riverCarve's `open`): fully across a site's pull, from
+  // just off its footprint, fading back over SITE_CLEAR past it, so no gorge wall stands where the pull ends.
+  shape.open = (gx, gy) => {
+    let o = 0;
+    for (let i = 0; i < near.length && o < 1; i++) {
+      const s = near[i], r = s.reach + SITE_CLEAR;
+      const dx = gx < s.x0 ? s.x0 - gx : gx > s.x1 ? gx - s.x1 : 0, dy = gy < s.y0 ? s.y0 - gy : gy > s.y1 ? gy - s.y1 : 0;
+      if (!(dx < r && dy < r)) continue;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      const k = smooth01((d - 2) / 10) * (1 - smooth01((d - s.reach) / SITE_CLEAR));
+      if (k > o) o = k;
+    }
+    return o;
+  };
+  return shape;
 }

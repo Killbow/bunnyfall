@@ -20,6 +20,9 @@ export const RIVER_TILE = 128;
  * sides stay under the walk limit (passSteer.js WALK_RISE) up to RIVER_BANK_MAX samples out. */
 export const RIVER_BANK = 3;
 export const RIVER_BANK_MAX = 16;
+/** Around a town (riverCarve's `open`) a deep cut's banks may reach this far instead, so no gorge wall stands at the
+ * edge of its pull: the way into and out of a town stays walkable. */
+export const RIVER_BANK_TOWN = 48;
 const BANK_GRADE = 6;
 /**
  * How far (samples past the water, by class: stream, river, great river) cliffs stand back from a river: none over the
@@ -27,7 +30,7 @@ const BANK_GRADE = 6;
  * cliff band: the bake settles its water on this ground (tools/bakeRivers.mjs).
  */
 export const CLIFF_CLEAR = Object.freeze([10, 18, 26]);
-const INDEX_PAD = Math.max(RIVER_BANK_MAX, CLIFF_CLEAR[2]) + 2;
+const INDEX_PAD = Math.max(RIVER_BANK_TOWN, CLIFF_CLEAR[2]) + 2;
 /** The file's first four bytes. */
 export const RIVER_MAGIC = 'RIV1';
 /** Channel depth under the surface by class (units): stream 0.75 m, river 2.5 m, great river 5 m. */
@@ -286,27 +289,36 @@ export function waterInBox(gx0, gy0, gx1, gy1, pad) {
 /**
  * The ground with the river's channel cut into it: never higher than `h`, a flat bed under the surface, banks rising
  * from the water's edge and fading out over RIVER_BANK; fords keep shallow water; a plunge pool under each fall.
- * @param {number} gx @param {number} gy @param {number} h
+ * `open` (0..1, near a town) lets a deep cut's banks widen up to RIVER_BANK_TOWN instead of RIVER_BANK_MAX.
+ * @param {number} gx @param {number} gy @param {number} h @param {number} [open]
  * @returns {number}
  */
-export function riverCarve(gx, gy, h) {
+export function riverCarve(gx, gy, h, open = 0) {
   const net = field;
   if (!net) return h;
+  const most = open > 0 ? RIVER_BANK_MAX + (RIVER_BANK_TOWN - RIVER_BANK_MAX) * (open < 1 ? open : 1) : RIVER_BANK_MAX;
   let out = h;
-  if (nearestSeg(net, gx, gy, RIVER_BANK_MAX)) {
-    const r = net.reaches[_near.seg >>> 16], p = r.pts, a = 5 * (_near.seg & 65535), b = a + 5, s = _near.t;
-    const surf = p[a + 4] + (p[b + 4] - p[a + 4]) * s, half = (p[a + 2] + (p[b + 2] - p[a + 2]) * s) / 2;
-    const d = Math.sqrt(_near.d2), deep = RIVER_DEPTH[r.cls];
-    // the bank's reach: RIVER_BANK, wider as the cut deepens (BANK_GRADE units a sample), at most RIVER_BANK_MAX
-    const edge = surf - 0.15 * deep, cutBy = h - edge, bank = cutBy > RIVER_BANK * BANK_GRADE ? (cutBy / BANK_GRADE < RIVER_BANK_MAX ? cutBy / BANK_GRADE : RIVER_BANK_MAX) : RIVER_BANK;
-    if (d - half >= bank) return fallsCarve(net, gx, gy, h);
+  // Every channel whose banks reach the point cuts it, the deepest cut wins: where a high stream meets a gorge the
+  // gorge's bank is not hidden behind the nearer stream.
+  const t = net.tiles.get(tileKey(Math.floor(gx / RIVER_TILE), Math.floor(gy / RIVER_TILE)));
+  if (t) for (let i = 0; i < t.segs.length; i++) {
+    const code = t.segs[i], r = net.reaches[code >>> 16], p = r.pts, a = 5 * (code & 65535), b = a + 5;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], L2 = ux * ux + uy * uy;
+    let s = L2 > 0 ? ((gx - p[a]) * ux + (gy - p[a + 1]) * uy) / L2 : 0;
+    if (s < 0) s = 0; else if (s > 1) s = 1;
+    const qx = gx - p[a] - ux * s, qy = gy - p[a + 1] - uy * s, d2 = qx * qx + qy * qy;
+    const half = (p[a + 2] + (p[b + 2] - p[a + 2]) * s) / 2, far = half + most;
+    if (!(d2 <= far * far)) continue;
+    const surf = p[a + 4] + (p[b + 4] - p[a + 4]) * s, d = Math.sqrt(d2), deep = RIVER_DEPTH[r.cls];
+    // the bank's reach: RIVER_BANK, wider as the cut deepens (BANK_GRADE units a sample), at most `most`
+    const edge = surf - 0.15 * deep, cutBy = h - edge, bank = cutBy > RIVER_BANK * BANK_GRADE ? (cutBy / BANK_GRADE < most ? cutBy / BANK_GRADE : most) : RIVER_BANK;
+    if (d - half >= bank) continue;
     let target;
     if (d <= half) {
       const q = half > 0 ? d / half : 0;
       target = surf - deep * (q < 0.6 ? 1 : 1 - 0.85 * smooth01((q - 0.6) / 0.4));
     } else target = edge + (d - half) * BANK_RISE;
-    const t = net.tiles.get(tileKey(Math.floor(gx / RIVER_TILE), Math.floor(gy / RIVER_TILE)));
-    if (t) for (const ci of t.crossings) {
+    for (const ci of t.crossings) {
       const c = net.crossings[ci];
       if (c.kind !== 'ford') continue;
       // Distance from the ford's line (the track's direction through the crossing point).
@@ -316,7 +328,7 @@ export function riverCarve(gx, gy, h) {
     let cut = target < h ? target : h;
     if (d > half) cut += (h - cut) * smooth01((d - half) / bank);
     if (surf > FLOOR + 1 && cut < FLOOR) cut = FLOOR;
-    out = cut;
+    if (cut < out) out = cut;
   }
   return fallsCarve(net, gx, gy, out);
 }

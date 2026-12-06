@@ -27,6 +27,24 @@ test('locations keep their ground', { skip }, () => {
   }
 });
 
+test('no cliff stands anywhere in a location pull, so the way in and out stays walkable', { skip }, () => {
+  const world = loadWorld(), on = landformsOf(world, { rivers: false }), off = landformsOf(world, { rivers: false, cliffs: false });
+  const hilly = world.rows.filter((r) => [CLIMATES.Mountain, CLIMATES.MountainWoods, CLIMATES.Desert, CLIMATES.HauntedWoodlands].includes(world.maps.getClimateIndex(r.px, r.py)));
+  let n = 0;
+  for (const row of pick(hilly, 24)) {
+    const f = footprintSamples(row.loc), reach = Math.min(124, 40 + (3 * Math.max(f.x1 - f.x0, f.y1 - f.y0)) / 2);
+    const a = pixelHeights(world, on, row.px, row.py), b = pixelHeights(world, off, row.px, row.py);
+    for (let y = 0; y <= SPAN; y += 2) for (let x = 0; x <= SPAN; x += 2) {
+      const dx = x < f.x0 ? f.x0 - x : x > f.x1 ? x - f.x1 : 0, dy = y < f.y0 ? f.y0 - y : y > f.y1 ? y - f.y1 : 0;
+      if (!(Math.hypot(dx, dy) < reach - 0.5)) continue;
+      const i = y * (SPAN + 1) + x;
+      assert.ok(Math.abs(a[i] - b[i]) < 0.01, `${row.name} (${row.px},${row.py}) at ${x},${y}: ${b[i]} -> ${a[i]} with cliffs`);
+      n++;
+    }
+  }
+  assert.ok(n > 1000, `points checked: ${n}`);
+});
+
 test('roads keep their beds', { skip }, () => {
   const world = loadWorld(), on = landformsOf(world), off = landformsOf(world, { cliffs: false });
   const list = [];

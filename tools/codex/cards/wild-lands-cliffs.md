@@ -39,7 +39,10 @@ canyons in the Alik'r, crags and sinkholes in the haunted woods, cirques under p
 
 A warped lattice of pass lanes runs in two directions. Inside a lane every shape fades out (terraces soften over
 `soft` samples and ramp to `ramp` of each band), so a lane's sides stay walkable. Bowls carry their own ramp. Cliffs
-also stand back from rivers (`riverField.js` `cliffQuiet`, `CLIFF_CLEAR`), so no river cuts a slot through a band.
+also stand back from rivers (`riverField.js` `cliffQuiet`, `CLIFF_CLEAR`), so no river cuts a slot through a band,
+and keep out of every location's whole pull, back to full only `SITE_CLEAR` (32) samples past it (`cliffCalm`). There
+a river gorge also widens its banks up to `RIVER_BANK_TOWN` (`riverCarve`'s `open`, the deepest channel's cut wins),
+so no wall stands where a town's pull ends.
 
 Checks: `tools/cliffForms.test.mjs` (shapes, determinism, lanes), `tools/wayThrough.mjs` (every wall has a lane under
 the walk limit) and `tools/cliffCensus.mjs` (how much of each land is wall). Rocks dress the walls
