@@ -36,6 +36,9 @@ import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs } from '../scenes/shared.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
+import { placeCrossings } from './riverCrossings.js';
+import { riversOnField, waterNear, waterInBox } from './riverField.js';   // WILD LANDS
+import { placeLandRocks } from './landRocks.js';
 import { standLandmarks, landmarkBlocksPick, BENCH_MODEL, inLandmarkClearing } from './landmarks/landmarkPixel.js';
 import { landmarkModels } from './landmarks/landmarkClient.js';
 import { getLocationTerrainTileOrigin, setLocationTiles } from './terrainTiles.js';
@@ -214,6 +217,10 @@ export function createPixelBuild(host) {
     const seedTilemap = new Uint8Array(128 * 128); made.placeHold = pipeline;
     let locationRect = null;
     if (groundLocation) locationRect = setLocationTiles(groundLocation, maps, blocks, seedTilemap);
+    // WILD LANDS: nothing placed stands in a river (or within a sample of its water) or a lake; x, z in the pixel's metres
+    const wet = (x, z) => waterNear(px * 128 + x / 6.4, (500 - py) * 128 + z / 6.4, 1);
+    const wetBox = (b) => waterInBox(px * 128 + b[0] / 6.4, (500 - py) * 128 + b[2] / 6.4, px * 128 + b[3] / 6.4, (500 - py) * 128 + b[5] / 6.4, 1);
+    const siteWet = (name, prefab, rect) => !wodPiecewise(name) && (prefab?.obj ?? []).some((o) => wet(rect.x * 6.4 + o.pos.x, rect.y * 6.4 + o.pos.z));
     let wodPicks = null;
     let wodHeld = null;
     const gateClear = host._gateClearNow();
@@ -228,7 +235,7 @@ export function createPixelBuild(host) {
           mapPixelX: px, mapPixelY: py, hasLocation: !!groundLocation,
           worldHeight: host.woods.getHeightMapValue(px, py),
           regionIndex: maps.getRegionIndexAt(px, py),
-        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect));   // WILD LANDS PART 4: a landmark holds its ground
+        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !siteWet(name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect));   // WILD LANDS PART 4: a landmark holds its ground
         if (picks.length && onTheBay(px, py)) { wodPicks = picks; wodHeld = picks.map((p) => !gateSite(p.prefabName, p.prefab, p.rect)); }
       } catch (e) {
         console.warn(`[wod] pixel ${key}: the loader failed here, and the pixel stands without its site: ${e?.message ?? e}`);
@@ -268,6 +275,9 @@ export function createPixelBuild(host) {
     let vergeOff = 0;
 
     await loadGroundSet(groundArchive, pipeline, snowCover?.winterOf(climate) ?? null);
+    // WILD LANDS: rivers and lakes wear the summer set's water in every season (the winter set's record 0 is ice and snow)
+    const waterArchive = climate.groundArchive;
+    if (riversOnField() && waterArchive !== groundArchive) await loadGroundSet(waterArchive, pipeline, null);
     const groundNear = near ? near.map((c) => (snowCover ? snowCover.groundArchive(c, pixelSeason) : getTerrainGroundArchive(c, pixelSeason))) : null;
     let eco = null;
     if (groundNear?.some((a) => a !== groundArchive)) {
@@ -720,6 +730,7 @@ export function createPixelBuild(host) {
         if (!formed && rockPick(m.pick) && box[1] < surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, (box[0] + box[3]) / 2)), Math.max(0, Math.min(TERRAIN_SIZE, (box[2] + box[5]) / 2)))) { const dy = rockSeatDrop(lowestGroundUnder(samples, box), box[1]); if (dy < 0) { m.matrix[13] += dy; box[1] += dy; box[4] += dy; } }
         if (boxNearPath(_roadsNow, px, py, box[0] * UNITS_PER_METRE, box[2] * UNITS_PER_METRE, box[3] * UNITS_PER_METRE, box[5] * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR) || (rockPick(m.pick) && hangsOffCleared(box, cpu, m.matrix, groundAt, _wodCleared, TERRAIN_SIZE))) { _wodOffRoad++; _wodCleared.push(box); continue; }
         if (boxNearGate(gateClear, px, py, box[0], box[2], box[3], box[5])) { gateLedger.refused = true; _wodOffGate++; _wodCleared.push(box); continue; }
+        if (wetBox(box)) { _wodOffRoad++; _wodCleared.push(box); continue; }   // WILD LANDS: a piece in the water
         gateLedger.reach.push(box[0], box[2], box[3], box[5], 0);
         unionBox(box);
         // A formation stands and collides as its coarse solid (rockFormationMesh.js), not its drawn triangles.
@@ -736,6 +747,7 @@ export function createPixelBuild(host) {
         if (pointNearPath(_roadsNow, px, py, f.base[0] * UNITS_PER_METRE, f.base[2] * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR)) { _wodOffRoad++; continue; }
         if (vergeNet && !vergeClear(vergeNet, px, py, f.base[0], f.base[2], WOD_PIECE_ROAD_CLEAR / UNITS_PER_METRE + ((await halfWidthsOf(f.archive))[f.record] ?? 0) * f.scale.x)) { _wodOffRoad++; continue; }
         if (pointNearGate(gateClear, px, py, f.base[0], f.base[2], WOD_FLAT_GATE_CLEAR_M)) { gateLedger.refused = true; _wodOffGate++; continue; }
+        if (wet(f.base[0], f.base[2])) { _wodOffRoad++; continue; }   // WILD LANDS: a flat in the water
         gateLedger.reach.push(f.base[0], f.base[2], f.base[0], f.base[2], WOD_FLAT_GATE_CLEAR_M);
         if (f.scale.x === 1 && f.scale.y === 1 && isStandFlat(f.archive, f.record)) pixelStandFlats.push({ archive: f.archive, record: f.record, x: f.base[0], y: f.base[1], z: f.base[2] });
         else if (f.scale.x === 1 && f.scale.y === 1) addFlat(f.archive, f.record, f.base[0], f.base[1], f.base[2]);
@@ -793,11 +805,13 @@ export function createPixelBuild(host) {
       for (let k = 0; k < canopy.length; k++) if (inLandmarkClearing(landmarkStood, (k % 33) * 4 * 6.4, Math.floor(k / 33) * 4 * 6.4, 12.8)) canopy[k] = 0;
     }
 
+    if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks });   // WILD LANDS: rocks across the land
+    placeCrossings({ px, py, key, samples, addStatic, late, state: host.state });   // WILD LANDS: bridges and fords
     const pixelTrees = [];
     const jungleGroups = new Map();
     const jungleOk = !!jungle && nature.some((f) => f.jungle != null) && !!(await jungle.door.load());
     for (const f of nature) {
-      if (pointNearGate(gateClear, px, py, f.x, f.z, WOD_FLAT_GATE_CLEAR_M)) continue;
+      if (pointNearGate(gateClear, px, py, f.x, f.z, WOD_FLAT_GATE_CLEAR_M) || wet(f.x, f.z)) continue;
       if ((forests || (jungle && f.archive === JUNGLE_ARCHIVE)) && insideRocks(pixelRocks, f.x, f.z)) continue;
       if (landmarkStood.length && inLandmarkClearing(landmarkStood, f.x, f.z)) continue;   // WILD LANDS PART 4: a clearing round a landmark
       const base = f.archive ?? climate.natureArchive;
@@ -828,7 +842,7 @@ export function createPixelBuild(host) {
         addStatic(d.cpu, d.matrix, false); late.add(key, d.cpu.solid.positions, d.cpu.solid.indices, d.matrix, { translation: bucket }); unionBox(d.box);
       }
     }
-    const allPairs = keptPairs(roadside, (x, z) => !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M) && !insideRocks(pixelRocks, x, z));
+    const allPairs = keptPairs(roadside, (x, z) => !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M) && !insideRocks(pixelRocks, x, z) && !wet(x, z));
     const pairs = allPairs.filter((p) => !wasteR || !p.trees.some((t) => wasteTreeAt(t.x, t.z)));
     for (const p of allPairs) if (!pairs.includes(p)) for (const t of p.trees) {
       const archive = getNatureArchive(JUNGLE_ARCHIVE, pixelSeason);
@@ -1092,7 +1106,7 @@ export function createPixelBuild(host) {
       chapterHalls: pixelChapterHalls,
       bunnyHalls: bunnyHallsOf(dfLocation, locBlocks),
       beach: beach ?? null,
-      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen, floor: floorDrawOf(canopy, climate.natureArchive),
+      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, waterArchive: climate.groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen, floor: floorDrawOf(canopy, climate.natureArchive),
       tilemapBytes, season: pixelSeason,
       _snow: snowSeen,
       _skin: snowSeen ? { log: flatLog, blocks: skinBlocks, statics: remapAsked(texRemap) ? statics : null, batches: groupBatches, forest: groupForest, cover: coverItems.slice(groupCover), trees: pixelTrees, vergeNet, groundMid, usesSeason: models.length > 0 || dfLocation != null, climate, coverT } : null,

@@ -7,6 +7,9 @@
 // by K * sqrt(area). The relief is then rescaled to the land's own spread, capped under the walk limit, and the change
 // is scaled by how much carving the land's climate takes (EROSION_STRENGTH). Each window keeps its core and a 4-pixel
 // band around it at 16 cells per pixel; tiles are blended from the windows that reach them, so seams do not show.
+// Part 2: the ground is sampled without cliffs (cliffForms.js adds them at runtime); Hazelnut's rivers and streams are
+// lowered into the starting ground so drainage follows them and carves their valleys (SEED_*), and every location's
+// footprint (grown by 60 m) is held where it stands, so channels bend round towns and the carving leaves them alone.
 //
 // Run: ARENA2_PATH=... node tools/bakeErosion.mjs [--tiles tu0,tv0,tu1,tv1] [--jobs N] [--out public/erosion]
 //      [--temp <dir>]. Windows already in the temp folder are reused, so a stopped bake picks up where it was.
@@ -24,6 +27,9 @@ import { buildMapDict } from '../src/maps/mapDirectory.js';
 import { dilateCoastalClimate, smoothLocationNeighbourhood } from '../src/world/terrainHelper.js';
 import { sampleKernel, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT } from '../src/world/terrainSampler.js';
 import { createLandforms, landformClimates, LANDFORM_KNEE } from '../src/world/landforms.js';
+import { loadWorld } from './groundHarness.mjs';
+import { mapCell } from './bakeGrid.mjs';
+import { hazelnutPolylines, keepOutRects, SEED_RIVER, SEED_STREAM, KEEP_RAISE } from './riverSeeds.mjs';
 import { EROSION_R, EROSION_TILE, EROSION_TILE_PX, encodeErosionTile, erosionTileName, encodeHorizon, HORIZON_R } from '../src/world/erosionField.js';
 
 const MAP_W = 1000, MAP_H = 500;
@@ -40,6 +46,8 @@ const STEP = 0.5;     // stored height step, scaled units (about 0.6 m)
 const TILES_U = Math.ceil(MAP_W / EROSION_TILE_PX), TILES_V = Math.ceil((MAP_H + 1) / EROSION_TILE_PX);
 const EXT = (EROSION_TILE_PX + 2 * BAND) * SIM_R + 1;   // a window's kept band, in sim cells per side
 const HT = EROSION_TILE_PX * HORIZON_R;   // horizon cells per tile side
+// Hazelnut's courses: rivers lowered 3 cells (77 m) within 1.5 cells, streams 1.5 cells within 1 cell; towns raised 2.
+const SAMPLES_PER_CELL = (HEIGHTMAP_DIMENSION - 1) / SIM_R;
 
 function load(dir) {
   const read = (f) => new Uint8Array(fs.readFileSync(path.join(dir, f)));
@@ -117,14 +125,37 @@ function carveWindow(ctx, tu, tv) {
     if (!f) pxs.set(k, f = sampleKernel(woods, px, py, HEIGHTMAP_DIMENSION, true, lf));
     return f;
   };
-  for (let y = 0; y < H; y++) {
-    const v = v0 + y, r = Math.floor(v / SIM_R), py = MAP_H - r, ly = (v - r * SIM_R) * stepK;
-    for (let x = 0; x < W; x++) {
-      const u = u0 + x, px = Math.floor(u / SIM_R), lx = (u - px * SIM_R) * stepK;
-      h0[y * W + x] = px < 0 || px >= MAP_W || py < 0 || py >= MAP_H ? 0 : (kernelOf(px, py)(lx, ly) * MAX_TERRAIN_HEIGHT) / CELL;
-    }
+  // Past the map's edge the nearest edge of the map carries on (bakeGrid.mjs), not a drop to 0 that drains the land.
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = mapCell(u0 + x, v0 + y, SIM_R, span);
+    h0[y * W + x] = (kernelOf(c.px, c.py)(c.lx, c.ly) * MAX_TERRAIN_HEIGHT) / CELL;
   }
   pxs.clear();
+  // Hazelnut's courses, lowered; towns, held.
+  const keep = new Uint8Array(W * H);
+  for (const [lines, seed] of [[ctx.rivers, SEED_RIVER], [ctx.streams, SEED_STREAM]]) {
+    for (const pl of lines) for (let k = 0; k + 3 < pl.length; k += 2) {
+      const ax = pl[k] / SAMPLES_PER_CELL - u0, ay = pl[k + 1] / SAMPLES_PER_CELL - v0, bx = pl[k + 2] / SAMPLES_PER_CELL - u0, by = pl[k + 3] / SAMPLES_PER_CELL - v0;
+      const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - seed.reach)), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + seed.reach));
+      const y0 = Math.max(0, Math.floor(Math.min(ay, by) - seed.reach)), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + seed.reach));
+      if (x0 > x1 || y0 > y1) continue;
+      const ux = bx - ax, uy = by - ay, L2 = ux * ux + uy * uy || 1;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        let t = ((x - ax) * ux + (y - ay) * uy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const dx = x - ax - ux * t, dy = y - ay - uy * t, d = Math.sqrt(dx * dx + dy * dy);
+        if (!(d < seed.reach)) continue;
+        const i = y * W + x, cut = seed.depth * (1 - smooth01(d / seed.reach));
+        if (h0[i] > KNEE && cut > 0) h0[i] = Math.max(KNEE + 0.01, h0[i] - cut);
+      }
+    }
+  }
+  for (const r of ctx.keepOut) {
+    const x0 = Math.max(0, Math.floor(r.gx0 / SAMPLES_PER_CELL - u0)), x1 = Math.min(W - 1, Math.ceil(r.gx1 / SAMPLES_PER_CELL - u0));
+    const y0 = Math.max(0, Math.floor(r.gy0 / SAMPLES_PER_CELL - v0)), y1 = Math.min(H - 1, Math.ceil(r.gy1 / SAMPLES_PER_CELL - v0));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) keep[y * W + x] = 1;
+  }
+  const base0 = Float32Array.from(h0);
+  for (let i = 0; i < h0.length; i++) if (keep[i] && h0[i] > KNEE) h0[i] += KEEP_RAISE;
   let land = 0;
   for (let i = 0; i < h0.length; i++) if (h0[i] > KNEE) land++;
   if (land < W) return null;
@@ -193,6 +224,7 @@ function carveWindow(ctx, tu, tv) {
     }
     // Talus: a light thermal pass, nothing steeper than TALUS unless freshly cut.
     for (let i = 0; i < N; i++) { const r = rec[i]; if (r >= 0 && h[i] - h[r] > TALUS * recD[i]) { const ex = (h[i] - h[r] - TALUS * recD[i]) * 0.25; h[i] -= ex; h[r] += ex; } }
+    for (let i = 0; i < N; i++) if (keep[i] && h0[i] > KNEE) h[i] = h0[i] + lift[i] * K * UPLIFT_RATE * (s + 1);
   }
   // The carved relief, rescaled to RELIEF times the land's own spread around its floor.
   let mu = 0, n = 0;
@@ -223,7 +255,7 @@ function carveWindow(ctx, tu, tv) {
   const d = new Float32Array(N);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
-    d[i] = (h[i] - h0[i]) * CELL * strengthAt(S, u0 + x, v0 + y);
+    d[i] = keep[i] ? 0 : (h[i] - base0[i]) * CELL * strengthAt(S, u0 + x, v0 + y);
   }
   // The kept band, at the sim's resolution: the stored one is chosen when the tiles are written.
   const off = (MARGIN - BAND) * SIM_R, out = new Float32Array(EXT * EXT);
@@ -299,8 +331,11 @@ function blendTile(readWindow, tu, tv) {
 }
 
 if (!isMainThread) {
-  const { woods, climates } = load(workerData.dir);
-  const ctx = { woods, lf: createLandforms({ woods, climates }), S: strengthMap(climates) };
+  const world = loadWorld(workerData.dir), { woods, climates } = world;
+  const ctx = {
+    woods, lf: createLandforms({ woods, climates, cliffs: false }), S: strengthMap(climates),
+    rivers: hazelnutPolylines(world.roads.rivers), streams: hazelnutPolylines(world.roads.streams), keepOut: keepOutRects(world),
+  };
   parentPort.on('message', ({ tu, tv, kind }) => {
     const t = Date.now();
     if (kind === 'horizon') {

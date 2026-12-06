@@ -396,7 +396,8 @@ export class PlayerMotor {
   }
 
   _refreshWalkSpeed() {
-    return walkSpeed(this.stats.speed) * (this.swimSpeedScale > 0 ? this.swimSpeedScale : 1);
+    // WILD LANDS: riverSpeedScale - a wader's pace (world/riverSwim.js)
+    return walkSpeed(this.stats.speed) * (this.swimSpeedScale > 0 ? this.swimSpeedScale : 1) * (this.riverSpeedScale > 0 ? this.riverSpeedScale : 1);
   }
   _halfSpeedBase() {
     if (this.crouching) return walkSpeed(this.stats.speed);

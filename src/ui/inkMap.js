@@ -23,6 +23,7 @@ import { paintVendorMark } from './vendorMapMark.js';
 import { paintWagonMark } from './wagonMapMark.js';
 import { seatMapMark, SEAT_RING_SIEGE } from '../net/townSeatLaw.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
+import { riverMapChains } from '../world/riverMap.js';
 
 export const INK_RGB = Object.freeze([58, 40, 22]);
 export const PARCHMENT_RGB = Object.freeze([238, 222, 190]);
@@ -50,6 +51,7 @@ export const PEN = Object.freeze({
   player: 'rgba(120, 28, 20, 0.95)',
   coords: 'rgba(120, 28, 20, 0.75)',
   halo: rgba(PARCHMENT_RGB, 0.80),
+  water: 'rgba(52, 86, 118, 0.78)',   // WILD LANDS: the river network's lines
 });
 
 export const QUARTER_WASH_A = 0.36;
@@ -279,6 +281,19 @@ export function roadChains(net, width, height) {
   return { roads: soften(net.roads), tracks: soften(net.tracks) };
 }
 
+/** WILD LANDS: the river network's lines at each zoom, as ink chains with their class (src/world/riverMap.js). */
+export function riverInk(net) {
+  const bands = {};
+  for (const b of ZOOM_BANDS) {
+    bands[b.name] = riverMapChains(net, b.name).map(({ cls, pts }) => {
+      const c = [];
+      for (let k = 0; k < pts.length; k += 2) c.push({ x: pts[k], y: pts[k + 1] });
+      return Object.assign(c, { cls });
+    });
+  }
+  return bands;
+}
+
 export function regionCentroids({ width, height, regionAt, isLand, regionCount }) {
   const sx = new Float64Array(regionCount), sy = new Float64Array(regionCount), n = new Uint32Array(regionCount);
   for (let y = 0; y < height; y++) {
@@ -306,7 +321,7 @@ export function highGround({ heightBytes, width, height, isLand }) {
   return out;
 }
 
-/** @param {{ width: number, height: number, heightBytes: Uint8Array|number[], climateAt?: (x: number, y: number) => number, regionAt?: (x: number, y: number) => number, regionCount?: number, roads?: any, summaries?: Iterable<any>, filters?: any, isDiscovered?: (summary: any) => boolean, nameOf?: (summary: any) => string, }} deps */
+/** @param {{ width: number, height: number, heightBytes: Uint8Array|number[], climateAt?: (x: number, y: number) => number, regionAt?: (x: number, y: number) => number, regionCount?: number, roads?: any, rivers?: any, summaries?: Iterable<any>, filters?: any, isDiscovered?: (summary: any) => boolean, nameOf?: (summary: any) => string, }} deps */
 export function buildInkModel(deps) {
   const { width, height, heightBytes } = deps;
   const isLand = landAt({ heightBytes, width, climateAt: deps.climateAt });
@@ -319,6 +334,7 @@ export function buildInkModel(deps) {
     coast: coastChains({ heightBytes, width, height, climateAt: deps.climateAt }),
     borders: borderChains({ width, height, regionAt, isLand }),
     ...roadChains(deps.roads, width, height),
+    rivers: deps.rivers ? riverInk(deps.rivers) : null,
     regions: regionCentroids({ width, height, regionAt, isLand, regionCount }),
     high,
     highBands: {
@@ -580,6 +596,14 @@ export function paintInkStatic(ctx, model, view, opts) {
   }
   ctx.stroke();
   stroke(model.borders, 1, PEN.soft, [4, 3]);
+  const rivers = model.rivers?.[band];   // WILD LANDS: great rivers thick, rivers thin, streams at the close zoom only
+  if (rivers) {
+    if (!opts.filters?.streams) stroke(rivers.filter((c) => c.cls === 0), 0.8, PEN.water);
+    if (!opts.filters?.rivers) {
+      stroke(rivers.filter((c) => c.cls === 1), band === 'far' ? 1 : 1.4, PEN.water);
+      stroke(rivers.filter((c) => c.cls === 2), Math.max(2, Math.min(5, s * 0.45)), PEN.water);
+    }
+  }
   if (!opts.filters?.roads) stroke(model.roads, band === 'far' ? 1 : 1.5, PEN.line);
   if (band !== 'far' && !opts.filters?.tracks) stroke(model.tracks, 1, PEN.soft, [2, 3]);
   if (typeof opts.underMarks === 'function') { ctx.save(); opts.underMarks(ctx); ctx.restore(); }

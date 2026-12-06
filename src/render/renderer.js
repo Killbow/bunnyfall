@@ -5512,7 +5512,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     return { vao, ebo, indexCount: indices.length };
   }
 
-  createWaterSheet(indices, { terrain = null, positions = null, depths = null } = {}) {
+  createWaterSheet(indices, { terrain = null, positions = null, depths = null, flow = null } = {}) {
     const gl = this.gl;
     const vao = gl.createVertexArray();
     this._bindVao(vao);
@@ -5533,6 +5533,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     }
     if (positions && depths) own(depths, 1, 1);
     else gl.disableVertexAttribArray(1);
+    if (flow) own(flow, 2, 2);   // WILD LANDS: a river's current (world/riverMesh.js)
     const ebo = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
@@ -6233,6 +6234,20 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     // Reset attribute 1's constant to GL's default for the next program that leaves it disabled.
     gl.vertexAttrib4f(1, 0, 0, 0, 1);
     gl.enable(gl.CULL_FACE);
+  }
+
+  // WILD LANDS: the rivers' and lakes' own sheets (render/riverWater.js), drawn right after the pixels' water sheets with
+  // the same frame copy and uniforms: rows as drawWaterSurfaces takes them, the tilemap slot empty.
+  drawRiverSurfaces(rows, n, u) {
+    if (!n) return;
+    this._close2D();
+    const laneWater = !!(this._lane?.shadows && this.waterSurfaceProgramLane && this._shadows);
+    const L = laneWater ? this._wsLane : this._ws;
+    this._use(laneWater ? this.waterSurfaceProgramLane : this.waterSurfaceProgram);
+    this._csLoc.water = L.cloud; this._waterSurfaceFog = L.fog;
+    this._waterFrameBlock(L, u, 2);
+    this.gl.uniform1i(L.tileArr, 0);
+    this._drawWaterRows(L, rows, n);
   }
 
   drawSeaSurfaces(list, liftY, u, color, arrayTex) {

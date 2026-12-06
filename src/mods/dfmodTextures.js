@@ -467,6 +467,40 @@ export function winterGroundSnowless(archive) {
   return s?.kind === 'array' && dfmodFileName(s.key) === SNOWLESS_FILE_NAME;
 }
 setSnowlessGround(winterGroundSnowless);
+
+/**
+ * The array the snow lane's twin takes its winter half from: the summer pack's own array for the winter archive, at
+ * the archive's depth, so a street keeps one grain in and out of the snow. Null keeps DFU's lookup (groundSource): no
+ * pack array under the summer ground, a loose winter record 0, the Snowless add-on (so the drawn winter ground is
+ * snowless exactly when winterGroundSnowless says so), or a pack the lookup already takes.
+ * Card: tools/codex/cards/snow-ground-twin-winter-pairing.md.
+ * @param {number} depth the winter archive's record count
+ */
+export function twinWinterArray(summer, winter, depth) {
+  const summerSource = groundSource(summer);
+  if (summerSource?.kind !== 'array') return null;
+  if (looseTextureExists(Number(winter), 0, 0)) return null;
+  if (winterGroundSnowless(winter) || dfmodFileName(summerSource.key) === SNOWLESS_FILE_NAME) return null;
+  const winterArray = _prio.find((mod) => mod.key === summerSource.key)?.arrays.get(Number(winter));
+  if (!winterArray || winterArray.depth !== depth) return null;
+  const winterSource = groundSource(winter);
+  if (winterSource?.kind === 'array' && winterSource.key === summerSource.key) return null;   // DFU's lookup already takes it
+  return { kind: 'array', key: summerSource.key, name: winterArray.name, depth: winterArray.depth };
+}
+
+/**
+ * What a ground set is built from and the name the ground cache keeps it under: DFU's lookup for `archive`, or, for
+ * the twin's winter half (`pairedWith`, its summer archive), the summer pack's array where twinWinterArray finds one.
+ * The two are cached apart, so the classic lane's winter set never answers for the twin's winter half.
+ * @param {number} archive
+ * @param {number} depth the archive's record count
+ * @param {number | null | undefined} pairedWith
+ */
+function groundSetFor(archive, depth, pairedWith) {
+  const paired = pairedWith == null ? null : twinWinterArray(pairedWith, archive, depth);
+  if (paired) return { source: paired, cacheName: `${archive}~${paired.key}` };
+  return { source: groundSource(archive), cacheName: String(archive) };
+}
 export const hasDfmodGround = (archive, recordCount = 56) => !!groundSource(archive) || recordOwners(archive, recordCount).some(Boolean);
 
 function recordOwners(archive, recordCount, pack = null) {
@@ -503,16 +537,18 @@ function classicAt(c, w, h) {
 
 const classicLayer = (tex, r) => tex.getColor32(tex.getDFBitmap(r, 0), 0);
 
-export function dfmodGroundLayers(archive, tex, { decode = decodePng } = {}) {
+/** `pairedWith` is the summer archive when the set is the snow lane twin's winter half (groundSetFor). */
+export function dfmodGroundLayers(archive, tex, { decode = decodePng, pairedWith = null } = {}) {
   const n = tex?.recordCount ?? 0;
   const studio = n ? studioRecordsOf(archive).filter((r) => r < n) : [];
   if (!n || (!textureReplacementEnabled() && !studio.length)) return Promise.resolve(null);
-  const id = `${Number(archive)}:${n}:${looseTextureGeneration()}${studio.length ? `:${textureTierEpoch()}` : ''}`;
+  const ground = groundSetFor(Number(archive), n, pairedWith);
+  const id = `${ground.cacheName}:${n}:${looseTextureGeneration()}${studio.length ? `:${textureTierEpoch()}` : ''}`;
   const hit = _groundCache.get(id);
   _groundCache.delete(id);
   if (hit) { _groundCache.set(id, hit); return hit; }
-  for (const k of _groundCache.keys()) if (k.startsWith(`${Number(archive)}:`)) _groundCache.delete(k);
-  const answer = groundLayers(Number(archive), tex, decode).then((set) => (studio.length ? studioGround(Number(archive), tex, set, studio, decode) : set)).then(({ layers, whole }) => {
+  for (const k of _groundCache.keys()) if (k.startsWith(`${ground.cacheName}:`)) _groundCache.delete(k);
+  const answer = groundLayers(Number(archive), tex, decode, ground.source).then((set) => (studio.length ? studioGround(Number(archive), tex, set, studio, decode) : set)).then(({ layers, whole }) => {
     if (!whole && _groundCache.get(id) === answer) _groundCache.delete(id);
     return layers;
   });
@@ -521,9 +557,8 @@ export function dfmodGroundLayers(archive, tex, { decode = decodePng } = {}) {
   return _groundCache.get(id);
 }
 
-async function groundLayers(archive, tex, decode) {
+async function groundLayers(archive, tex, decode, src) {
   const n = tex.recordCount;
-  const src = groundSource(archive);
   if (src?.kind === 'array') {
     if (src.depth === n) {
       const b = await bundleFor(src.key);

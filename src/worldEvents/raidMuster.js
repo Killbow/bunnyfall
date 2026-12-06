@@ -45,8 +45,9 @@ export function musterSides(raid, big) {
  */
 export const musterBigTown = (nav, cell) => !!nav && Math.max(nav.width, nav.height) * cell >= MUSTER_TWO_CAMPS_M;
 
-/** @param {{ camps: (raid: any) => Array<{ pts: number[][] }> | null, players?: () => number[][], release?: (raid: any, foe: any) => void, random?: () => number, keyOf: (raid: any) => string }} deps */
-export function createRaidMuster({ camps, players = () => [], release = () => {}, random = Math.random, keyOf }) {
+/** @param {{ camps: (raid: any) => Array<{ pts: number[][] }> | null, players?: () => number[][], release?: (raid: any, foe: any) => void, random?: () => number, keyOf: (raid: any) => string,
+ *   passGoal?: ((from: any, to: number[]) => any) | null }} deps  passGoal: the pass a leg over a wall goes by (WILD LANDS) */
+export function createRaidMuster({ camps, players = () => [], release = () => {}, random = Math.random, keyOf, passGoal = null }) {
   let clock = 0;
   const sites = new Map();
   let waves = [];
@@ -114,10 +115,12 @@ export function createRaidMuster({ camps, players = () => [], release = () => {}
         if (near.d <= MUSTER_ENGAGE_M || (late && w.leg >= w.camp.pts.length)) { loose(w); w.done = true; continue; }
         const spread = live.reduce((s, f) => s + (f.ai?.feet ? Math.hypot(f.ai.feet[0] - w.guide[0], f.ai.feet[2] - w.guide[2]) : 0), 0) / live.length;
         if (spread > MUSTER_STRAGGLE_M && !late) continue;
-        const goal = w.leg < w.camp.pts.length ? w.camp.pts[w.leg] : near.p;
+        if (w.viaLeg !== w.leg) { w.viaLeg = w.leg; w.via = w.leg < w.camp.pts.length ? passGoal?.(w.guide, w.camp.pts[w.leg]) ?? null : null; if (w.via === w.camp.pts[w.leg]) w.via = null; }   // WILD LANDS: a leg over a wall goes by its pass
+        const goal = w.via ?? (w.leg < w.camp.pts.length ? w.camp.pts[w.leg] : near.p);
         if (!goal) continue;
         const dx = goal[0] - w.guide[0], dz = goal[2] - w.guide[2], d = Math.hypot(dx, dz), stepM = MUSTER_MARCH_MPS * dt;
-        if (d <= stepM) { w.guide[0] = goal[0]; w.guide[1] = goal[1]; w.guide[2] = goal[2]; if (w.leg < w.camp.pts.length) { w.leg++; w.trail = [...w.camp.pts.slice(0, w.leg), w.guide]; } }
+        if (d <= stepM && w.via) { w.guide[0] = goal[0]; w.guide[2] = goal[2]; w.via = null; }
+        else if (d <= stepM) { w.guide[0] = goal[0]; w.guide[1] = goal[1]; w.guide[2] = goal[2]; if (w.leg < w.camp.pts.length) { w.leg++; w.trail = [...w.camp.pts.slice(0, w.leg), w.guide]; } }
         else { w.guide[0] += (dx / d) * stepM; w.guide[2] += (dz / d) * stepM; w.guide[1] += ((goal[1] - w.guide[1]) * stepM) / d; }
       }
       waves = waves.filter((w) => !w.done && !(w.phase === 'gather' && w.asked >= w.target && !alive(w).length && clock - w.since > MUSTER_GATHER_MAX_S));
