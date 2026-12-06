@@ -102,7 +102,8 @@ const street = !(flags.get('props') || flags.get('infill')) ? null : await (asyn
 const infill = !flags.get('infill') ? null : await (async () => {
   const { planInfill } = await import('../src/world/city/infill.js');
   const { townhouseMesh } = await import('../src/world/city/townhouse.js');
-  const { infillPicturesOf } = await import('../src/world/city/infillBuild.js');
+  const { infillPicturesOf, infillAsBuildings } = await import('../src/world/city/infillBuild.js');
+  const { townhouseDoor } = await import('../src/world/city/townhouse.js');
   const doors = street.buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
   const t0 = performance.now(), stats = {};
   const plan = planInfill({ stats, loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, doors, groundAt: street.groundAt, spots: street.spots, keep: street.keep });
@@ -112,6 +113,7 @@ const infill = !flags.get('infill') ? null : await (async () => {
   for (const c of plan.cells) street.nav.grid[c] = 0;
   if (flags.get('debug')) for (const h of plan.houses.slice(0, 12)) console.log(`    townhouse ${h.spec.w}x${h.spec.d} x${h.spec.storeys} at ${h.x.toFixed(0)},${h.z.toFixed(0)} yaw ${(h.yaw * 180 / Math.PI).toFixed(0)}`);
   doorView.houses = plan.houses;
+  street.buildings.push(...infillAsBuildings(plan.houses, townhouseDoor));
   return meshes.map(([m, h]) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [m, [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, h.x, h.y, h.z, 1]]; });
 })();
 

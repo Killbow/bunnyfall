@@ -1,0 +1,145 @@
+// GRAND CITIES, Parts 6 and 7 in the real game: boots the streaming world in a town and checks its townhouses and
+// street pieces are built (cityStreetBuild.js, window.__streets), that a townhouse stops the player, and takes pictures:
+// down a street of townhouses, by a lantern, a market stall, and over the town. TOD=22:00 for the lanterns lit.
+// Run: ARENA2_PATH=/path/to/arena2 node tools/streetsProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const SHOTS = process.env.SHOTS ?? 'streets-shots', TOD = process.env.TOD ?? '12:00';
+mkdirSync(SHOTS, { recursive: true });
+const LOC = process.env.LOC ?? 'Daggerfall', REGION = process.env.REGION ?? 'Daggerfall';
+const server = await createServer({ root: process.cwd(), server: { port: 5233, strictPort: true, hmr: false, watch: null } });
+await server.listen();
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+// 502: vite's proxy answers so when the relay and the account service are not running here (the probe needs neither).
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e.stack ?? e.message)));
+const said = [];
+page.on('console', (m) => { if (m.text().startsWith('[city]')) said.push(m.text()); if (m.type() === 'error' && !/CURSOR\.IMG|status of 404|status of 502/.test(m.text())) errors.push(`[console] ${m.text()}`); });
+let fails = 0;
+const check = (ok, label) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`); if (!ok) fails++; return !!ok; };
+const ev = (fn, ...args) => page.evaluate(fn, ...args);
+const shot = async (name) => { try { await page.screenshot({ path: `${SHOTS}/${name}`, timeout: 15000 }); } catch (e) { console.log(`(screenshot ${name} skipped: ${e.message.split('\n')[0]})`); } };
+const settle = async (n = 4) => { const f0 = await ev(() => window.__frame ?? 0); await page.waitForFunction((k) => (window.__frame ?? 0) > k, f0 + n, { timeout: 120000 }).catch(() => {}); };
+
+await page.goto(`http://localhost:5233/play/?world&shot&play&region=${encodeURIComponent(REGION)}&loc=${encodeURIComponent(LOC)}&class=1&novideo&tod=${TOD}`);
+let mode = null;
+for (const until = Date.now() + 300000; Date.now() < until;) {
+  mode = await ev(() => (window.__mode ? window.__mode() : null));
+  const idle = await ev(() => (window.__streamIdle ? window.__streamIdle() : false));
+  if (mode && idle) break;
+  if (Date.now() % 30000 < 1000) console.log(`  waiting: mode ${mode}, idle ${idle}, built ${await ev(() => (window.__builtCount ? window.__builtCount() : 0))}`);
+  await page.waitForTimeout(1000);
+}
+check(mode === 'exterior', `booted on the street (mode: ${mode})`);
+// The name picker (namePicker.js) holds the keyboard until it is answered, and opens on its own clock (every 2 s, for a
+// living character without names): wait for it, answer it as a player would (Enter in a field), and close the opening
+// book, or the walks below type into it.
+await page.waitForSelector('#bf-name-picker input', { timeout: 20000 }).catch(() => {});
+const asked = await ev(() => {
+  const w = document.getElementById('bf-name-picker');
+  if (!w) return false;
+  const ins = [...w.querySelectorAll('input')];
+  ins.forEach((el, k) => { el.value = ['Ada', 'Starling'][k] ?? 'X'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  ins[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  return true;
+});
+await ev(() => { window.__arenaCloseOverlays?.(); /** @type {HTMLElement|null} */ (document.activeElement)?.blur?.(); });
+await page.waitForTimeout(3000);   // past the picker's next look: it must not ask again
+check(!(await ev(() => !!document.getElementById('bf-name-picker'))), `the name picker is answered (${asked ? 'it asked' : 'it never asked'})`);
+
+const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
+const pos = () => ev(() => window.__player.pos);
+const warp = async (x, z) => { const y = await H(x, z); await ev(([a, b, c]) => window.__player.warp(a, b, c), [x, y + 0.1, z]); await settle(6); return pos(); };
+const look = async (yaw, pitch = 0) => { await ev(([y, p]) => window.__look(y, p), [yaw, pitch]); await settle(4); };
+// Stands the player `r` m from a point, on open ground (the first of eight ways the warp lands where it was sent),
+// facing it; null when none does.
+const standBy = async (x, y, z, r) => {
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4, sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r, g = await H(sx, sz);
+    if (Math.abs(g - y) > 1) continue;   // another level of the raised ground
+    const p = await warp(sx, sz);
+    if (Math.hypot(p[0] - sx, p[2] - sz) > 0.4 || Math.abs(p[1] - g) > 0.4) continue;
+    await look(Math.atan2(x - sx, z - sz), 0.1);
+    return p;
+  }
+  return null;
+};
+// The player faces (sin yaw, cos yaw); a townhouse's front faces (-sin yaw, -cos yaw) (townhouse.js, infillBuild.js).
+const front = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
+
+console.log(`  ${said.join('\n  ') || '(no [city] line)'}`);
+const towns = await ev(() => window.__streets());
+check(towns.length > 0, `a town with its streets dressed is built (${towns.length})`);
+const houses = towns.flatMap((t) => t.houses), lamps = towns.flatMap((t) => t.lamps), stalls = towns.flatMap((t) => t.stalls);
+check(houses.length > 100, `townhouses stand (${houses.length})`);
+check(lamps.length > 50, `lanterns stand (${lamps.length}, ${lamps.filter((l) => l[3]).length} rune)`);
+check(stalls.length > 0, `market stalls stand (${stalls.length})`);
+// Standing by a piece proves nothing if it draws nothing: the painted pictures must be on the GPU (staticPictures.js).
+const painted = await ev(() => [...window.__renderer.textures.keys()].map(String).filter((k) => /^99190_/.test(k)).length);
+check(painted >= 20, `the street pieces' pictures are uploaded (${painted})`);
+
+// The nearest townhouses to where the player stands, so the stream has them drawn.
+const p0 = await pos();
+// Houses are [x, z, yaw], lanterns and stalls [x, y, z, ...]: `zi` says where z is.
+const near = (list, zi = 2) => [...list].sort((a, b) => Math.hypot(a[0] - p0[0], a[zi] - p0[2]) - Math.hypot(b[0] - p0[0], b[zi] - p0[2]));
+const nearHouses = near(houses, 1);
+
+// A townhouse stops the player: 9 m out before its front, walk at it.
+let stopped = null;
+for (const [x, z, yaw] of nearHouses.slice(0, 6)) {
+  const f = front(yaw), sx = x + f[0] * 9, sz = z + f[1] * 9;
+  const s = await warp(sx, sz);
+  if (Math.abs(s[1] - (await H(sx, sz))) > 1) continue;   // landed on something
+  await look(yaw, 0.05);
+  await shot(`house-${stopped === null ? 'a' : 'b'}.png`);
+  await page.keyboard.down('w');
+  let last = s, still = 0, climbed = false;
+  for (let k = 0; k < 40 && still < 3; k++) {
+    await settle(10);
+    const p = await pos(), c = JSON.parse(await ev(() => window.__climb()));
+    climbed ||= c.climbing || c.mantling;
+    still = Math.hypot(p[0] - last[0], p[2] - last[2]) < 0.05 ? still + 1 : 0; last = p;
+  }
+  await page.keyboard.up('w');
+  const p = await pos(), left = (p[0] - x) * f[0] + (p[2] - z) * f[1];
+  console.log(`  house at ${[x, z].map((v) => v.toFixed(0))}: walked from 9 m out to ${left.toFixed(2)} m from its middle, y ${(p[1] - s[1]).toFixed(2)}${climbed ? ', climbing its front' : ''}`);
+  // Stopped at its front (the shallowest is 5.6 m deep), or climbing it as the game climbs any wall, never inside.
+  stopped = left > 2.3 && (p[1] - s[1] < 1.2 || climbed);
+  break;
+}
+check(stopped === true, 'a townhouse stops the player at its front');
+
+// Down a street: from a frontage, across the street, looking along it.
+{
+  const [x, z, yaw] = nearHouses[2] ?? nearHouses[0], f = front(yaw);
+  await warp(x + f[0] * 8, z + f[1] * 8);
+  await look(Math.atan2(-f[1], f[0]) + 0.35, 0.08);   // along the frontage, turned a little toward it
+  await shot('street.png');
+}
+// By a lantern (a rune one if there is one) and a market stall, looking at each from a few metres.
+{
+  const l = near(lamps).filter((m) => m[3]).concat(near(lamps)).slice(0, 12);
+  let at = null;
+  for (const m of l) if ((at = await standBy(m[0], m[1], m[2], 3.5))) break;
+  check(!!at, 'stood by a lantern');
+  if (at) await shot('lantern.png');
+  let st = null;
+  for (const m of near(stalls).slice(0, 6)) if ((st = await standBy(m[0], m[1], m[2], 5))) break;
+  check(!!st, 'stood by a market stall');
+  if (st) await shot('stall.png');
+}
+// Over the town.
+{
+  const xs = houses.map((h) => h[0]), zs = houses.map((h) => h[1]);
+  const mid = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], base = await H(mid[0], mid[1]);
+  await ev(([x, y, z]) => window.__pose(x, y, z, 0.75, -0.5), [mid[0] - 90, base + 60, mid[1] - 90]);
+  await settle(8); await shot('over.png');
+}
+console.log(errors.length ? `errors:\n${errors.slice(0, 8).join('\n')}` : 'no page errors');
+check(errors.length === 0, 'no page errors');
+await browser.close(); await server.close();
+console.log(fails ? `${fails} FAILED` : 'all ok');
+process.exit(fails ? 1 : 0);

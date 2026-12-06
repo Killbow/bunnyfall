@@ -33,8 +33,10 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
+import { uploadStaticPictures } from './staticPictures.js';
+import { raiseCityStreets } from './city/cityStreetBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
 import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal } from './city/terraceBuild.js';
@@ -385,6 +387,7 @@ export function createPixelBuild(host) {
     let yardSites = null;
     let portSites = null;
     let cityTowerGround = null;
+    let cityStreetCells = null;
     let personBatches = null;
     let locBlocks = null;
     let witchFloor = null;
@@ -641,6 +644,14 @@ export function createPixelBuild(host) {
         }
       }
 
+      if (!wasteR && (cityInfillOn() || cityPropsOn())) {   // GRAND CITIES: townhouses and street pieces (world/city/)
+        const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
+          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), addStatic, unionBox, lights: pixelLights,
+          collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
+        cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at;
+        console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.props} street pieces`);
+      }
+
       if (populatesWanderingNpcs(dfLocation.mapTableData.locationType) && !cromwarkDesolateAt(maps, px, py)) {
         await ensurePersonTex();
         const nav = new CityNavigation(loc.width, loc.height);
@@ -654,6 +665,7 @@ export function createPixelBuild(host) {
         if (portSites?.length) carveYards(nav, portSites);
         if (cityTowerGround?.ground.length) carveTowerFeet(nav, cityTowerGround.ground);
         if (terracePlan) carveTerraces(nav, terracePlan);
+        if (cityStreetCells) for (const c of cityStreetCells) nav.grid[c] = 0;
         personBatches = new Map();
         made.personBatches = personBatches;
         const personCollider = {
@@ -1062,6 +1074,7 @@ export function createPixelBuild(host) {
     }
 
     models.sort((a, b) => a._order - b._order);
+    await uploadStaticPictures(statics, (own) => (own ? ownTexKey : resolveTexKey), { getTexture, uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });   // hand-built statics' pictures
     const staticMerged = await staticBuilder.finishSliced(() => breather.breathe());
     const staticBatch = staticMerged ? renderer.createMesh(staticMerged, { bounds: staticMerged.bounds }) : null;
     made.staticBatch = staticBatch;
@@ -1137,7 +1150,7 @@ export function createPixelBuild(host) {
     built.set(key, {
       staticBatch,
       ownMeshes: made.ownMeshes,
-      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null,
+      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null,
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,
@@ -1265,6 +1278,7 @@ export function createPixelBuild(host) {
       if (table !== p.texRemap && sameTable(table, p.texRemap)) table = p.texRemap;
       if (table !== p.texRemap && sk.statics) {
         const merge = new StaticBatchBuilder(), resolve = keyResolver(table), own = keyResolver(NO_CLIMATE_REMAP);
+        await uploadStaticPictures(sk.statics, (o) => (o ? own : resolve), { getTexture: pipeline.getTexture, uploadRecord: pipeline.uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });
         for (const [cpu, local, isOwn, nm] of sk.statics) { merge.add(cpu, local, isOwn ? own : resolve, nm); await breather.breathe(); }
         const merged = await merge.finishSliced(() => breather.breathe());
         made.mesh = merged ? renderer.createMesh(merged, { bounds: merged.bounds }) : null;

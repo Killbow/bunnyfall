@@ -14,6 +14,7 @@
 //     garden.
 import { NAV_CELL, HALF_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
 import { TOWNHOUSE_LAW } from './townhouse.js';
+import { ROAD_WEIGHT, WAYS, streetRuns, wayToward } from './streetLines.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
 
 /** Every number infill uses, indexed by rank (hamlet, village, town, city, capital) where it is an array. */
@@ -29,7 +30,7 @@ export const INFILL_LAW = Object.freeze({
   /** The share of houses that turn their eave to the street rather than a gable (five bays always do). */
   eaveShare: 0.25,
   /** The road's weight in the walkers' grid (ground tiles 46, 47, 55). */
-  road: 15,
+  road: ROAD_WEIGHT,
   /** A house's front stands this far back from the road's edge, metres. */
   setback: 0.6,
   /** The ground a house takes is its footprint and this much round it, metres (kept off older walls). */
@@ -103,46 +104,16 @@ export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 
     }
   }
 
-  /** The way to the road from a cell beside it, as one of the eight ways (an index 0..7), or -1. */
-  const wayToRoad = (gx, gy) => {
-    let sx = 0, sz = 0;
-    for (let y = gy - 3; y <= gy + 3; y++) for (let x = gx - 3; x <= gx + 3; x++) if (inside(x, y) && isRoad(y * W + x)) { const dx = x - gx, dy = y - gy, w = 1 / (dx * dx + dy * dy + 1); sx += dx * w; sz += dy * w; }
-    if (Math.hypot(sx, sz) < 1e-6) return -1;
-    return ((Math.round(Math.atan2(sz, sx) / (Math.PI / 4)) % 8) + 8) % 8;
-  };
-  const WAYS = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]).map(([x, z]) => [Math.abs(x) < 1e-9 ? 0 : x, Math.abs(z) < 1e-9 ? 0 : z]);
   /** The metres from a cell's middle along `r` to the first road cell's near side, or null. */
   const edgeFrom = (gx, gy, r) => {
     for (let s = 0; s <= 4; s += 0.1) { const x = gx * NAV_CELL + HALF_CELL + r[0] * s, z = gy * NAV_CELL + HALF_CELL + r[1] * s; if (inside(cellOf(x), cellOf(z)) && isRoad(cellOf(z) * W + cellOf(x))) return s; }
     return null;
   };
 
-  // The runs: the cells beside a road (one step off it), grouped by their way to the road and their line across it.
-  /** @type {Map<string, { k: number, a: number, cells: { t: number, gx: number, gy: number }[] }>} */
-  const lines = new Map();
-  for (let gy = 0; gy < H; gy++) for (let gx = 0; gx < W; gx++) {
-    const i = gy * W + gx;
-    if (dist[i] !== 1 || state[i] || !inTown(gx, gy)) continue;
-    const k = wayToRoad(gx, gy);
-    if (k < 0) continue;
-    const r = WAYS[k], cx = gx * NAV_CELL + HALF_CELL, cz = gy * NAV_CELL + HALF_CELL, q = k % 2 ? NAV_CELL * Math.SQRT1_2 : NAV_CELL;
-    const a = Math.round((cx * r[0] + cz * r[1]) / q), key = `${k}:${a}`;
-    let line = lines.get(key);
-    if (!line) lines.set(key, (line = { k, a: a * q, cells: [] }));
-    line.cells.push({ t: -cx * r[1] + cz * r[0], gx, gy });
-  }
-  const runs = [];
-  for (const key of [...lines.keys()].sort()) {
-    const line = /** @type {NonNullable<ReturnType<typeof lines.get>>} */ (lines.get(key)), step = line.k % 2 ? NAV_CELL * Math.SQRT2 : NAV_CELL;
-    line.cells.sort((p, q) => p.t - q.t);
-    let run = [line.cells[0]];
-    for (let i = 1; i <= line.cells.length; i++) {
-      const c = line.cells[i];
-      if (c && c.t - run[run.length - 1].t <= step * 1.6) { run.push(c); continue; }
-      if (run.length * step >= 3) runs.push({ k: line.k, a: line.a, cells: run });
-      run = c ? [c] : [];
-    }
-  }
+  // The runs: the cells beside a road (one step off it), facing it.
+  const beside = [];
+  for (let i = 0; i < W * H; i++) if (dist[i] === 1 && !state[i] && inTown(i % W, (i - (i % W)) / W)) beside.push(i);
+  const runs = streetRuns(beside, W, (gx, gy) => wayToward(gx, gy, W, H, isRoad));
 
   const placed = /** @type {number[][][]} */ ([]);
   /** Which house (index into `placed`, plus one) stands over each cell: the near ones are all an overlap test needs. */
@@ -152,7 +123,7 @@ export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 
     // The street's edge along r: the median over the run's cells, in the run's own (along r) coordinate.
     const edges = run.cells.map((c) => { const e = edgeFrom(c.gx, c.gy, r); return e == null ? null : c.gx * NAV_CELL * r[0] + HALF_CELL * (r[0] + r[1]) + c.gy * NAV_CELL * r[1] + e; }).filter((e) => e != null).sort((p, q) => p - q);
     if (!edges.length) continue;
-    const front = edges[Math.floor(edges.length / 2)] - L.setback, half = (run.k % 2 ? NAV_CELL * Math.SQRT2 : NAV_CELL) / 2;
+    const front = edges[Math.floor(edges.length / 2)] - L.setback, half = run.step / 2;
     const t0 = run.cells[0].t - half, t1 = run.cells[run.cells.length - 1].t + half;
     let s = t0;
     while (s + L.bays.reduce((m, b) => Math.min(m, b), 9) * TOWNHOUSE_LAW.bay <= t1 + 0.5) {

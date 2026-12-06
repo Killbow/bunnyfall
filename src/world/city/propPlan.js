@@ -7,19 +7,26 @@
 //     flowers by a house. A door's lane (3 m out from it) is never used.
 //   - Squares: the town's largest open paved grounds (by rank) get market stalls ringed round their middle, facing it,
 //     the stock of each beside it, a handcart, benches, tubs and lanterns (rune lanterns in cities and capitals).
-//   - Streets: lanterns along wide streets, and crates, barrels and sacks against the walls, never in a narrow lane.
+//   - Streets: along each kerb (streetLines.js), lanterns at a steady pace; in wide streets, tubs and benches before
+//     houses and crates, barrels and sacks before shops between them, backs to the houses, never in a narrow lane.
 // Every ground piece stands on open, walkable, level ground (one terrace level, off a flight), clear of flats, yards,
 // quays and the clock tower's square (`avoid`), and its cells are cut out of the walkers' grid (propBuild.js).
 import { NAV_CELL, HALF_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
 import { BUILDING_TYPES as BT, isResidence } from '../buildingNames.js';
 import { RANK } from './towerLaw.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
+import { ROAD_WEIGHT, WAYS, streetRuns, wayToward, runPoint } from './streetLines.js';
 
 /** Every number the placement uses, indexed by rank (hamlet, village, town, city, capital) where it is an array. */
 export const PROP_LAW = Object.freeze({
   markets: [0, 0, 1, 1, 2], stalls: [0, 0, 3, 6, 10], stallGap: 6.5,
-  lanternEvery: [0, 0, 26, 20, 15], clutterEvery: [0, 34, 22, 16, 12], runeShare: [0, 0, 0, 0.25, 0.35],
-  squareCore: 5, squarePaved: 6, streetPaved: 7, streetWide: 2.5, doorLane: 3, awningShare: 0.55, tubShare: 0.3,
+  /** Along a street's kerb: a lantern every so many metres (by rank), pieces every `decorEvery` metres by `decorShare`. */
+  lanternEvery: [0, 0, 30, 24, 18], runeShare: [0, 0, 0, 0.25, 0.35], decorEvery: 4.8, decorShare: [0, 0.15, 0.3, 0.45, 0.55],
+  /** A street gets lanterns from this width, pieces from this one (a lane of at least four metres stays). */
+  streetMin: 3.5, decorMin: 5.5,
+  /** A street lantern stands this far in from the road's edge. */
+  kerbIn: 0.45,
+  squareCore: 5, squarePaved: 6, doorLane: 3, awningShare: 0.55, tubShare: 0.3,
 });
 
 /** The trade a building's sign shows. */
@@ -87,8 +94,6 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
   const dAt = (gx, gy) => (gx >= 0 && gy >= 0 && gx < W && gy < H ? D[gy * W + gx] : 0);
   const townBlock = new Set(loc.blocks.filter((b) => !/^(WALL|FARM)/i.test(b.blockName ?? '')).map((b) => `${b.x},${b.y}`));
   const inTown = (gx, gy) => townBlock.has(`${Math.floor(gx / NAV_CELLS_PER_BLOCK)},${Math.floor(gy / NAV_CELLS_PER_BLOCK)}`);
-  /** The way out of the nearest wall at a cell: the distance field's slope. */
-  const away = (gx, gy) => { const x = dAt(gx + 1, gy) - dAt(gx - 1, gy), z = dAt(gx, gy + 1) - dAt(gx, gy - 1), l = Math.hypot(x, z); return l > 1e-6 ? [x / l, z / l] : null; };
   /** The yaw that turns a piece's front (-z) toward (dx, dz). */
   const facing = (dx, dz) => Math.atan2(-dx, -dz);
 
@@ -212,37 +217,48 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
     }
   }
 
-  // Streets: cells beside a wall in a street wide enough to give a lane up; lanterns first, then clutter.
-  const kerb = [];
+  // Streets: along each kerb (the road's cells at its edge, in straight runs), lanterns at a steady pace and, in
+  // streets wide enough to give a metre up, pieces between them with their backs to the houses, facing the street.
+  const isRoad = (i) => nav.grid[i] >> 4 === ROAD_WEIGHT;
+  const kerbCells = [];
   for (let gy = 1; gy < H - 1; gy++) for (let gx = 1; gx < W - 1; gx++) {
-    const dd = D[gy * W + gx];
-    if (dd < 1 || dd > 1.5 || taken[gy * W + gx] || weight(gx, gy) > L.streetPaved || !inTown(gx, gy)) continue;
-    let wide = 0;
-    for (let y = gy - 4; y <= gy + 4; y++) for (let x = gx - 4; x <= gx + 4; x++) wide = Math.max(wide, dAt(x, y) < 1e9 ? dAt(x, y) : 0);
-    if (wide >= L.streetWide) kerb.push([gx, gy]);
+    const i = gy * W + gx;
+    if (isRoad(i) && !taken[i] && inTown(gx, gy) && (!isRoad(i - 1) || !isRoad(i + 1) || !isRoad(i - W) || !isRoad(i + W))) kerbCells.push(i);
   }
-  for (let i = kerb.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [kerb[i], kerb[j]] = [kerb[j], kerb[i]]; }
-  const lamps = props.filter((p) => p.light && p.mount === 'ground'), clutter = [];
+  const lamps = props.filter((p) => p.light && p.mount === 'ground');
   const near = (list, x, z, gap) => list.some((p) => Math.hypot(p.x - x, p.z - z) < gap);
   const nearestType = (x, z) => {
-    let best = null, bd = 6;
-    for (const d of doors) { const dd = Math.hypot(d.mid[0] - x, d.mid[2] - z); if (dd < bd) { bd = dd; best = d.b.type; } }
+    let best = null, bd = 8;
+    for (const d of doors) { const dd = Math.hypot(d.mid[0] - x, d.mid[2] - z); if (dd < bd) { bd = dd; best = d.b.type ?? -1; } }
     return best;
   };
-  for (const [gx, gy] of kerb) {
-    const x = gx * NAV_CELL + HALF_CELL, z = gy * NAV_CELL + HALF_CELL, out = away(gx, gy);
-    if (!out) continue;
-    const yaw = facing(out[0], out[1]);
-    if (L.lanternEvery[rank] && !near(lamps, x, z, L.lanternEvery[rank]) && !near(doors.map((d) => ({ x: d.mid[0], z: d.mid[2] })), x, z, 3)) {
-      const p = put(rand() < L.runeShare[rank] ? 'runeLantern' : 'lanternPost', x, z, yaw, { pad: 0.2 });
-      if (p) { lamps.push(p); continue; }
+  for (const run of streetRuns(kerbCells, W, (gx, gy) => wayToward(gx, gy, W, H, (i) => !isRoad(i)), 6)) {
+    const r = WAYS[run.k], edge = run.a + HALF_CELL, mid = run.cells[Math.floor(run.cells.length / 2)];
+    // The street's width here: across it from the run's middle until the road ends.
+    let width = 0;
+    for (; width < 30; width += 0.4) { const x = mid.gx * NAV_CELL + HALF_CELL - r[0] * width, z = mid.gy * NAV_CELL + HALF_CELL - r[1] * width, gx = cellOf(x), gy = cellOf(z); if (gx < 0 || gy < 0 || gx >= W || gy >= H || !isRoad(gy * W + gx)) break; }
+    width += NAV_CELL;
+    if (width < L.streetMin || !L.lanternEvery[rank]) continue;
+    const t0 = run.cells[0].t - run.step / 2, t1 = run.cells[run.cells.length - 1].t + run.step / 2, yaw = facing(-r[0], -r[1]);
+    const every = L.lanternEvery[rank];
+    for (let s = t0 + 1 + rand() * (every - 2); s <= t1 - 0.5; s += every) {
+      const [x, z] = runPoint(run, s, edge - L.kerbIn);
+      if (near(lamps, x, z, every * 0.6) || near(doors.map((d) => ({ x: d.mid[0], z: d.mid[2] })), x, z, 2.5)) continue;
+      const p = put(rand() < L.runeShare[rank] ? 'runeLantern' : 'lanternPost', x, z, yaw, { pad: 0.15 });
+      if (p) lamps.push(p);
     }
-    if (!L.clutterEvery[rank] || near(clutter, x, z, L.clutterEvery[rank]) || near(lamps, x, z, 3)) continue;
-    const t = nearestType(x, z), roll = rand();
-    const name = t != null && isResidence(t) ? (roll < 0.5 ? 'flowerTub' : 'sacks')
-      : roll < 0.03 ? 'handcart' : roll < 0.4 ? 'crates' : roll < 0.7 ? 'barrels' : 'sacks';
-    const p = put(name, x + out[0] * 0.3, z + out[1] * 0.3, name === 'handcart' ? yaw + Math.PI / 2 : yaw + (rand() - 0.5) * 0.5);
-    if (p) clutter.push(p);
+    if (width < L.decorMin) continue;
+    for (let s = t0 + 1.5; s <= t1 - 1; s += L.decorEvery) {
+      if (rand() >= L.decorShare[rank]) continue;
+      const [x0, z0] = runPoint(run, s, edge);
+      if (near(lamps, x0, z0, 2.2)) continue;
+      const t = nearestType(x0, z0), roll = rand(), shop = t != null && t >= 0 && !isResidence(t);
+      const name = shop ? (roll < 0.35 ? 'crates' : roll < 0.7 ? 'barrels' : roll < 0.9 ? 'sacks' : 'handcart')
+        : roll < 0.45 ? 'flowerTub' : roll < 0.75 ? 'bench' : roll < 0.9 ? 'sacks' : 'barrels';
+      const f = PROP_FOOT[name], depth = name === 'handcart' ? f.h[0] : f.h[1];
+      const [x, z] = runPoint(run, s, edge - depth - 0.15);
+      put(name, x, z, name === 'handcart' ? yaw + Math.PI / 2 : yaw + (name === 'bench' ? 0 : (rand() - 0.5) * 0.5), { pad: 0.1 });
+    }
   }
   return { props, cells };
 }

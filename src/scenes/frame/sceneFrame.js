@@ -3,6 +3,7 @@ import { adoptLight } from '../../render/lightId.js';
 import { advanceRotor, MILL_SOUND, millSoundPosition, mountRotor, ROTOR_HUB } from '../../world/windmills.js';
 import { audio } from '../../audio/audio.js';
 import { capFadeColors, fillLanternPool, nearestLights } from '../../world/cityLights.js';
+import { runeLightsInto } from '../../world/city/cityStreetBuild.js';
 import { CROMWARK_ON } from '../../world/wild/cromwark.js';
 import { clearCrimeOnLocationExit } from '../../justice/court.js';
 import { discoverBuilding } from '../../maps/discovery.js';
@@ -100,6 +101,7 @@ export function createSceneFrame(shared) {
     if (lightsOnAt(minute)) {
       worldLightAnimator.tick(dt);
       if (yards) yardLampRows(yards.lamps(), _yardRows, worldLightAnimator.ranges, CITY_LIGHT_COLOR_F32, csaLit);
+      runeLightsInto(built.values(), (p) => state.pixelTranslation(p.px, p.py, _lightT), csaLit);   // GRAND CITIES: rune lanterns, blue
       // A lantern's flicker slot comes from its pixel and its place in that pixel's list, not the pool index.
       const _pool = fillLanternPool(built.values(), (p) => state.pixelTranslation(p.px, p.py, _lightT), _sceneLights, shared._litRanges, worldLightAnimator.ranges, festivalStage ? festivalStage.lanterns : null);
       const n = _pool.n;

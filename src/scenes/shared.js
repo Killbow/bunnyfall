@@ -565,6 +565,16 @@ export function cityTowersOn(search) {
   const row = onlineForcedPref('cityTowers', search) ?? getPref('cityTowers');
   return !!row;
 }
+// GRAND CITIES: townhouses along the streets of towns and cities (world/city/infill.js); `?infill=off` offline only.
+export function cityInfillOn(search) {
+  if (pageParam('infill', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityInfill', search) ?? getPref('cityInfill'));
+}
+// GRAND CITIES: street pieces, signs, lanterns and markets (world/city/propPlan.js); `?props=off` offline only.
+export function cityPropsOn(search) {
+  if (pageParam('props', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityProps', search) ?? getPref('cityProps'));
+}
 // WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
 export function landmarksOn(search) {
   if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;

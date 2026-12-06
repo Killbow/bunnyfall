@@ -5423,6 +5423,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         levels: [0, 1, 2, 3].map((l) => plan.level.filter((v) => v === l).length), tops: !!p.terraceTops,
         flights: plan.flights.map((f) => ({ kind: f.kind, axis: f.axis, up: f.up, tiles: f.tiles.map(at) })) };
     });
+    // GRAND CITIES probe: where each built town's townhouses, lanterns and stalls stand, in world terms (tools/streetsProbe.mjs)
+    window.__streets = () => [...built.values()].filter((p) => p.cityStreets).map((p) => {
+      const t = state.pixelTranslation(p.px, p.py), at = (l) => [l[0] + t[0], l[1] + t[1], l[2] + t[2]];
+      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at) };
+    });
     window.__tileHere = () => {
       const p = built.get(`${state.current.x},${state.current.y}`);
       if (!p?.tilemapBytes) return JSON.stringify({ built: false });

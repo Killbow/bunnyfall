@@ -23,3 +23,19 @@ export function infillPicturesOf(buildings, probe) {
     return best;
   };
 }
+
+/**
+ * The infill houses as the street pieces' planner sees buildings (propPlan.js): a footprint rect, the door's corners
+ * and its outward normal, so their doors' ways stay free. No type: a shut house wears no sign.
+ * @param {import('./infill.js').InfillHouse[]} houses @param {(spec: any) => { x: number, z: number, w: number, h: number }} doorOf townhouse.js townhouseDoor
+ */
+export function infillAsBuildings(houses, doorOf) {
+  return houses.map((h, i) => {
+    const c = Math.cos(h.yaw), s = Math.sin(h.yaw), at = (x, y, z) => [h.x + c * x + s * z, h.y + y, h.z - s * x + c * z];
+    const d = doorOf(h.spec), xs = h.corners.map((p) => p[0]), zs = h.corners.map((p) => p[1]);
+    return {
+      key: -(i + 1), type: null, rects: [[Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]],
+      door: { a: at(d.x - d.w / 2, 0, d.z), b: at(d.x + d.w / 2, d.h, d.z) }, normal: [-s, 0, -c],
+    };
+  });
+}

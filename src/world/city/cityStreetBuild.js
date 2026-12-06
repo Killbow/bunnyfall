@@ -1,0 +1,129 @@
+// @ts-check
+// GRAND CITIES, Parts 6 and 7 in the game: a town's townhouses along its streets (infill.js, townhouse.js) and its
+// street pieces (propPlan.js, props/), raised by the pixel build after the towers and the raised ground, on the
+// walkers' grid as the game cuts it. Returns the grid cells they take, cut from the town walkers' grid too, and the
+// rune lanterns' lights (blue, `runeLightsInto`). Everything is in the pixel's local frame, the town's frame moved by
+// `origin`. Pure planning (the same on every client), then meshes into the static batch and the collider.
+import { CityNavigation } from '../cityNavigation.js';
+import { carveYards } from '../merchantYards/merchantYardSites.js';
+import { carveTowerFeet } from './groundTowers.js';
+import { carveTerraces, terraceFlightCells } from './terraceBuild.js';
+import { townRank } from './towerLaw.js';
+import { townBuildingCount } from './storeys.js';
+import { townBuildingsOf } from './cityTowerBuild.js';
+import { planInfill } from './infill.js';
+import { infillPicturesOf, infillAsBuildings } from './infillBuild.js';
+import { townhouseMesh, townhouseDoor } from './townhouse.js';
+import { planCityProps } from './propPlan.js';
+import { CITY_PROPS } from './props/index.js';
+import { propTextures } from './propArt.js';
+import { collectBlockFlats } from '../rmbFlats.js';
+import { addVendorTextures } from '../../render/textureReplacement.js';
+import { localAabb, transformedAabb } from '../../render/frustum.js';
+import { adoptLight } from '../../render/lightId.js';
+
+/** The rune lanterns' light: cold blue, a little shorter reach than a flame. */
+export const RUNE_LIGHT = Object.freeze({ color: Object.freeze([0.42, 0.66, 1.35]), range: 14 });
+
+let texturesAdded = false;
+const propMeshes = new Map();
+const propMesh = (name) => { if (!propMeshes.has(name)) propMeshes.set(name, CITY_PROPS[name].build()); return propMeshes.get(name); };
+const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, x, y, z, 1]; };
+
+/**
+ * @param {{ loc: { width: number, height: number, blocks: any[] }, town: number, origin: number[],
+ *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
+ *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
+ *   avoid?: number[][], infill: boolean, props: boolean,
+ *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
+ *   unionBox: (box: number[]) => void, lights: number[][] }} o
+ *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
+ *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
+ *   frame); `lights` the pixel's lantern list, the oil lanterns join it
+ * @returns {{ cells: number[], runeLights: number[][], houses: number, props: number, at: { houses: number[][], lamps: number[][], stalls: number[][] } }}
+ *   `at`: where the houses (x, z, yaw), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe
+ */
+export function raiseCityStreets(o) {
+  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, props: 0, at: { houses: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
+  const { loc, origin: O } = o;
+  if (!loc?.blocks?.length || !(o.infill || o.props)) return out;
+  // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
+  // The pixel build uploads them with the statics (staticPictures.js).
+  if (!texturesAdded) { texturesAdded = true; addVendorTextures(propTextures()); }
+  const rank = townRank({ buildings: townBuildingCount(loc) });
+  const nav = new CityNavigation(loc.width, loc.height);
+  for (const b of loc.blocks) {
+    const tiles = b.dfBlock.rmbBlock.fldHeader.groundData.groundTiles;
+    nav.setBlockData(b.x, b.y, b.dfBlock.rmbBlock.fldHeader.autoMapData, (tx, ty) => tiles[tx][ty].textureRecord, { enhancedWater: o.enhancedWater });
+  }
+  if (o.keepSites?.length) carveYards(nav, o.keepSites);
+  if (o.towerGround?.length) carveTowerFeet(nav, o.towerGround);
+  if (o.terracePlan) carveTerraces(nav, o.terracePlan);
+  o.carve?.(nav);
+  // The buildings in the town's frame: footprint, door, type.
+  const buildings = [];
+  for (const [key, f] of o.frames) {
+    if (o.skip?.has(key)) continue;
+    const door = f.door ? { a: [f.door.a[0] - O[0], f.door.a[1] - O[1], f.door.a[2] - O[2]], b: [f.door.b[0] - O[0], f.door.b[1] - O[1], f.door.b[2] - O[2]] } : null;
+    buildings.push({ key, type: f.type, rects: f.rects.map((r) => [r[0] - O[0], r[1] - O[2], r[2] - O[0], r[3] - O[2]]), door, normal: f.normal ?? null });
+  }
+  // Flats and quest markers stand where they stand: kept free.
+  const spots = [];
+  for (const b of loc.blocks) for (const fl of collectBlockFlats(b.dfBlock, 504)) spots.push([b.originX + fl.x, b.originZ + fl.z, 0.9]);
+  const keep = terraceFlightCells(o.terracePlan ?? null, nav.width), avoid = o.avoid ?? [];
+  const take = (cells) => { for (const c of cells) { nav.grid[c] = 0; out.cells.push(c); } };
+
+  if (o.infill) {
+    const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
+    const plan = planInfill({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
+    const { list, probe } = townBuildingsOf(o.frames, o.skip);
+    const picsAt = infillPicturesOf(list, probe);
+    const placed = [];
+    for (const h of plan.houses) {
+      const pics = picsAt(h.x + O[0], h.z + O[2]);
+      if (!pics) continue;
+      const mesh = townhouseMesh(h.spec, pics), M = turned(h.x + O[0], h.y + O[1], h.z + O[2], h.yaw);
+      // Classic wall and roof pictures take the town's climate; the kit's beams and door (prop art) pass untouched.
+      o.addStatic(mesh, M, false);
+      o.collide(mesh, M);
+      o.unionBox(transformedAabb(localAabb(mesh.positions), M));
+      take(h.cells);
+      placed.push(h);
+      out.at.houses.push([h.x + O[0], h.z + O[2], h.yaw]);
+    }
+    buildings.push(...infillAsBuildings(placed, townhouseDoor));
+    out.houses = placed.length;
+  }
+
+  if (o.props) {
+    const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots });
+    for (const p of plan.props) {
+      const mesh = propMesh(p.name), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
+      o.addStatic(mesh, M, true);
+      if (p.mount === 'ground') o.collide(mesh, M);
+      o.unionBox(transformedAabb(localAabb(mesh.positions), M));
+      if (p.light?.kind === 'oil') o.lights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
+      if (p.light?.kind === 'rune') out.runeLights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
+      if (p.light && p.mount === 'ground') out.at.lamps.push([p.x + O[0], p.y + O[1], p.z + O[2], p.light.kind === 'rune' ? 1 : 0]);
+      if (p.name.startsWith('stall')) out.at.stalls.push([p.x + O[0], p.y + O[1], p.z + O[2]]);
+    }
+    take(plan.cells);
+    out.props = plan.props.length;
+  }
+  return out;
+}
+
+/**
+ * The rune lanterns of the built pixels, lit blue, into the frame's coloured lights (sceneFrame.js), at night.
+ * @param {Iterable<{ px: number, py: number, runeLights?: number[][] }>} pixels
+ * @param {(p: any) => ArrayLike<number>} translate the pixel's place in the world
+ * @param {Array<any>} into @param {Float32Array} color
+ */
+export function runeLightsInto(pixels, translate, into, color = RUNE_COLOR_F32) {
+  for (const p of pixels) {
+    if (!p.runeLights?.length) continue;
+    const t = translate(p);
+    for (const l of p.runeLights) into.push(adoptLight({ x: l[0] + t[0], y: l[1] + t[1], z: l[2] + t[2], range: RUNE_LIGHT.range, color }, l));
+  }
+}
+const RUNE_COLOR_F32 = new Float32Array(RUNE_LIGHT.color);

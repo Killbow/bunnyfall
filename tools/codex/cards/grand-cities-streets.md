@@ -1,0 +1,66 @@
+---
+slug: grand-cities-streets
+title: "Grand Cities: Townhouses and Street Pieces"
+domain: world
+kind: subcard
+parent: grand-cities-tower-kit
+files:
+  - src/world/city/cityStreetBuild.js
+  - src/world/city/streetLines.js
+  - src/world/city/infill.js
+  - src/world/city/infillBuild.js
+  - src/world/city/townhouse.js
+  - src/world/city/propPlan.js
+  - src/world/city/props/index.js
+  - src/world/city/props/propKit.js
+  - src/world/city/props/doorstep.js
+  - src/world/city/props/market.js
+  - src/world/city/propArt.js
+  - src/world/city/buildingProbe.js
+  - src/world/pixelBuild.js
+  - src/world/staticPictures.js
+  - src/scenes/frame/sceneFrame.js
+  - src/scenes/shared.js
+  - src/mods/features.js
+  - tools/cityPlan.mjs
+  - tools/streetsProbe.mjs
+  - tools/townhouse.test.mjs
+  - tools/staticPictures.test.mjs
+  - tools/wallSetScan.mjs
+routes: []
+tables: []
+related:
+  - grand-cities-terraces
+  - grand-cities-ground-towers
+invariants:
+  - "planInfill and planCityProps are pure: the same houses and pieces on every client, from the town's data alone."
+  - "Every classic door keeps a 3-cell lane to a road; flats, quest markers, flights, yards and boards stay free."
+  - "Townhouses have no interiors: their doors are shut for good."
+  - "Only a townhouse's bays wear the window record (3), in a rhythm; gables, stacks and party walls wear record 1."
+  - "The cells a townhouse or a ground piece takes are cut from the town walkers' grid."
+traps:
+  - "A mesh made in code has no model to upload its pictures: the pixel build uploads every static's painted pictures (uploadStaticPictures) before the merge, or they draw nothing."
+  - "Streets are nav weight 15 (ground tiles 46, 47, 55) in every climate; weight 7 is plain town ground."
+  - "A classic wall picture's record 1 is plain: window bays use record 3, except the sets in WINDOWLESS_WALLS (wallSetScan.mjs)."
+  - "Townhouse walls and roofs pass addStatic own = false (the climate's set); prop art passes own = true."
+dfu: []
+tags:
+  - grand-cities
+  - streets
+---
+
+# Grand Cities: Townhouses and Street Pieces
+
+`raiseCityStreets` (cityStreetBuild.js) runs in `pixelBuild.js` after the towers and the raised ground, outside
+Cromwark's waste, behind the online-forced `city-infill` and `city-props` switches. It cuts its own walkers' grid the
+way the game does (yards, tower feet, terraces, Lefay's monument).
+
+Streets become lines (streetLines.js): runs of cells along a road's edge, each facing one of eight ways. `planInfill`
+sets townhouses along the frontage (towns none, cities half, capitals nine in ten), 2–5 bays, 2–4 storeys, gable or
+eave to the street, gardens between. The kit (`townhouse.js`) borrows the nearest classic house's wall and roof
+pictures. `planCityProps` stands lanterns along the kerbs (a share of them rune lanterns, lit blue through
+`runeLightsInto`), tubs, benches, crates and carts by shop fronts, signs, awnings and lamps on doors, and stalls in
+squares.
+
+Review offline: `node tools/cityPlan.mjs <region> <town> --infill --props`. In game: `node tools/streetsProbe.mjs`
+(`TOD=22:00` for the lanterns).

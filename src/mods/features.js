@@ -632,6 +632,28 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'cityTerraces', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'city-infill',
+    group: 'world',
+    title: 'Crowded streets',
+    note: 'The empty lots along the streets of towns and cities fill with narrow townhouses of two to four storeys, '
+      + 'their upper floors jutting over the street, in the walls and roofs of their neighbours, so a street reads as a '
+      + 'row. Outside only: their doors stay shut. Off leaves the lots empty as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityInfill', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-props',
+    group: 'world',
+    title: 'Street dressing',
+    note: 'Towns dress their streets: trade signs, awnings and lanterns at shop and tavern doors, market stalls and carts '
+      + 'in the squares, lanterns along the streets (rune lanterns burning blue in cities), and benches, flower tubs, '
+      + 'barrels and crates along the kerbs. Off leaves the streets bare as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityProps', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'landmarks',
     group: 'world',
     title: 'Landmarks',

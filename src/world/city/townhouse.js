@@ -55,9 +55,10 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
     b.quad(STAND_IN.wall, [a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], [[0, 0], [len, 0], [len, y1 - y0], [0, y1 - y0]], n3);
   };
   const front = (k) => -Z1 - k * L.jetty;
-  // Front and back: whole bays, a window in each, but a plain bay behind the door.
-  const bays = Math.max(1, Math.round(s.w / L.bay)), bw = s.w / bays;
-  const doorBay = Math.max(0, Math.min(bays - 1, Math.floor((s.door + W) / bw)));
+  // Front and back: whole bays, windows in the house's rhythm (windowRhythm), lined up storey over storey; the door's
+  // bay plain, and the back's ground floor.
+  const bays = Math.max(1, Math.round(s.w / L.bay)), bw = s.w / bays, doorBay = doorBayOf(s), look = houseLook(s);
+  const rhythm = windowRhythm(bays, look);
   const bayQuad = (rec, x0, x1, z, y0, y1, nz) => {
     const [a, c] = nz < 0 ? [x1, x0] : [x0, x1];
     b.quad(rec, [a, y0, z], [c, y0, z], [c, y1, z], [a, y1, z], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, nz]);
@@ -66,15 +67,15 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
     const y0 = k * storey, y1 = y0 + storey, z0 = front(k);
     for (let i = 0; i < bays; i++) {
       const x0 = -W + i * bw, x1 = x0 + bw;
-      bayQuad(k === 0 && i === doorBay ? STAND_IN.bay : STAND_IN.window, x0, x1, z0, y0, y1, -1);
-      bayQuad(STAND_IN.window, x0, x1, Z1, y0, y1, 1);
+      bayQuad(rhythm[i] && !(k === 0 && i === doorBay) ? STAND_IN.window : STAND_IN.bay, x0, x1, z0, y0, y1, -1);
+      bayQuad(rhythm[i] && k > 0 ? STAND_IN.window : STAND_IN.bay, x0, x1, Z1, y0, y1, 1);
     }
-    // The sides in bays too, windows above the ground floor: hidden where a neighbour stands against them, and a
-    // house at a row's end or on its own shows no blank wall.
-    const sideBays = Math.max(1, Math.round((Z1 - z0) / L.bay)), sw = (Z1 - z0) / sideBays;
+    // The sides in bays too, party walls: plain, but for one window in the middle bay of the upper floors of half the
+    // houses (a house at a row's end or on its own shows a wall in its picture, not a blank one).
+    const sideBays = Math.max(1, Math.round((Z1 - z0) / L.bay)), sw = (Z1 - z0) / sideBays, sideWindow = look & 2 ? Math.floor(sideBays / 2) : -1;
     for (let i = 0; i < sideBays; i++) for (const sx of [-1, 1]) {
       const za = z0 + i * sw, zb = za + sw, [p, q] = sx < 0 ? [za, zb] : [zb, za];
-      b.quad(k > 0 ? STAND_IN.window : STAND_IN.bay, [sx * W, y0, p], [sx * W, y0, q], [sx * W, y1, q], [sx * W, y1, p], [[0, 0], [1, 0], [1, 1], [0, 1]], [sx, 0, 0]);
+      b.quad(k > 0 && i === sideWindow ? STAND_IN.window : STAND_IN.bay, [sx * W, y0, p], [sx * W, y0, q], [sx * W, y1, q], [sx * W, y1, p], [[0, 0], [1, 0], [1, 1], [0, 1]], [sx, 0, 0]);
     }
     if (k === 0) continue;
     // The jetty: the floor's underside where it stands out, and a beam along the front at the floor.
@@ -120,6 +121,46 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
   return meshOf(b, 'townhouse');
 }
 
+/**
+ * A house's own look, a small whole number from its measures alone (the same on every client): bit 1 picks its
+ * window rhythm, bit 2 whether its sides have a window. @param {TownhouseSpec} s
+ */
+export function houseLook(s) {
+  const h = Math.imul(Math.round(s.w * 10) + 1, 73856093) ^ Math.imul(Math.round(s.d * 10) + 1, 19349663) ^ Math.imul(s.storeys + 1, 83492791) ^ Math.imul(Math.round(s.door * 10) + 1000, 2654435761);
+  return (h >>> 7) & 3;
+}
+
+/**
+ * Which of a front's bays have windows: every other bay, the same either side of the middle, so a row of them reads
+ * as a facade and not as a wall of glass. `look` & 1 picks between the two rhythms a width has.
+ * @param {number} bays @param {number} look @returns {boolean[]}
+ */
+export function windowRhythm(bays, look) {
+  const alt = look & 1;
+  if (bays <= 2) return Array.from({ length: bays }, () => true);
+  if (bays === 4) return alt ? [false, true, true, false] : [true, false, false, true];
+  // Odd widths alternate from the middle out; other even ones from the ends, in mirrored pairs.
+  return Array.from({ length: bays }, (_, i) => {
+    const d = bays % 2 ? Math.abs(i - (bays - 1) / 2) : Math.min(i, bays - 1 - i);
+    return (d % 2 === 0) !== !!alt;
+  });
+}
+
+/** The bay the door stands in. @param {TownhouseSpec} s */
+function doorBayOf(s) {
+  const bays = Math.max(1, Math.round(s.w / TOWNHOUSE_LAW.bay));
+  return Math.max(0, Math.min(bays - 1, Math.floor((s.door + s.w / 2) / (s.w / bays))));
+}
+
+/**
+ * Where a townhouse's door is, in its own frame: its middle at the foot of the front wall, its width and height
+ * (what keeps the way to it free, propPlan.js). @param {TownhouseSpec} s
+ */
+export function townhouseDoor(s) {
+  const bays = Math.max(1, Math.round(s.w / TOWNHOUSE_LAW.bay)), [w, h] = TOWNHOUSE_LAW.door;
+  return { x: -s.w / 2 + (doorBayOf(s) + 0.5) * (s.w / bays), z: -s.d / 2, w, h };
+}
+
 /** A chimney stack from `foot` (where it leaves the roof) to `top`, at [x, z], in the wall's picture. @param {MeshBench} b */
 function stack(b, [x, z], foot, top) {
   const r = 0.36;
@@ -134,10 +175,12 @@ function stack(b, [x, z], foot, top) {
  */
 export function dressTownhouse(mesh, { wall, roof }) {
   const uvs = Float32Array.from(mesh.uvs), windowed = !WINDOWLESS_WALLS.has(wall.archive);
-  // A bay is one whole picture: the window record, or the plain one (record 1 when the wall's own is the window).
-  const plain = { ...wall, record: windowed && wall.record === 3 ? 1 : wall.record, tileU: 1, tileV: 1 };
+  // Every wall set's record 1 is its plain wall (tools/wallSetScan.mjs). The metric walls (gables, stacks, party walls)
+  // wear it at the wall's own repeat, whatever record the house it borrows from wears: a window bay tiled by the metre
+  // is a gable of endless windows. A bay is one whole picture: the window record (3), or the plain one.
+  const metric = { ...wall, record: 1 }, plain = { ...metric, tileU: 1, tileV: 1 };
   const glazed = windowed ? { ...plain, record: 3 } : plain;
-  const pics = { [STAND_IN.wall]: wall, [STAND_IN.roof]: roof, [STAND_IN.bay]: plain, [STAND_IN.window]: glazed };
+  const pics = { [STAND_IN.wall]: metric, [STAND_IN.roof]: roof, [STAND_IN.bay]: plain, [STAND_IN.window]: glazed };
   const subMeshes = mesh.subMeshes.map((sm) => {
     const pic = sm.textureArchive === PROP_ART_ARCHIVE ? pics[sm.textureRecord] ?? null : null;
     if (!pic) return sm;
