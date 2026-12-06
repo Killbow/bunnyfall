@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-06
 
 - Fixed: With Weeberfall or another attached art mod, the person standing beside a conversation or shop window shows their modded picture instead of the vanilla sprite.
+- Fixed: Streets under snow no longer show blocky, coarse paving beside the fine paving around them. With Enhanced environments on, snowy ground now uses the winter textures of Vanilla Enhanced, so the ground has the same detail in and out of the snow.
 
 ## 2026-12-05
 
