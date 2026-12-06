@@ -171,6 +171,7 @@ export class FoesPart {
     const bytes = byteGate(tm.hbytes ?? null, now, out.length, HIT_ROOM_BYTES_PER_S);
     tm.hbytes = bytes.bucket;
     if (!bytes.pass) { this._metrics.c.hitDrops++; return; }
+    this._bossHit(a, data, this._attach(tws)?.id);   // a hidden boss's tally (world/bossSite.js)
     this._send(tws, out);
   }
 }

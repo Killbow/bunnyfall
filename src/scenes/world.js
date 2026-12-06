@@ -192,6 +192,7 @@ import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createStarfallHost } from '../systems/starfall/starfallHost.js';
 import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
+import { createBossWiring } from '../bestiary/bossWiring.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
 import { arcOn, loadArc } from '../systems/offArcs.js';
 import { SD_CAST_OUT_LINE } from '../net/sdLaw.js';
@@ -7157,6 +7158,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   worldAddons.register(sealHost);
   if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, starfall, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
+  if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q) }));   // BUNNYFALL: the bestiary kit's hidden bosses
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
     ready: () => CROMWARK_ON && !params.has('nofoes') && walkMode && playerSpawned && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && _mode() === 'exterior' && !gamePaused() && wildZoneKind() === 'wroth',

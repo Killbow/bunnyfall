@@ -973,6 +973,12 @@ test('the boss host: looks, wakes when the waking holds, stands the boss as owne
     clock += 600; host.tick(); await Promise.resolve(); await Promise.resolve();
     assert.equal(spawned.length, 1, 'the owner stands the boss');
     assert.deepEqual(spawned[0].ai.feet, [110, 0, 220]);
+    clock += 600; host.tick();
+    assert.equal(sent.length, 0, 'no number yet: nothing to tell');
+    spawned[0]._ownSeq = 7; clock += 600; host.tick();
+    assert.deepEqual(sent.shift(), { t: 'bw', s: 'test-boss', w: 2, i: 7 }, 'the boss\'s number, once it has one');
+    clock += 600; host.tick();
+    assert.equal(sent.length, 0, 'told once');
     const e = spawned[0].entity;
     e.health = 1500; clock += 600; host.tick();
     assert.equal(e.kitPhase, 1, 'below 0.66: phase 1');
@@ -984,10 +990,147 @@ test('the boss host: looks, wakes when the waking holds, stands the boss as owne
     spawned[0].dead = true; clock += 600; host.tick();
     assert.deepEqual(sent.pop(), { t: 'bk', s: 'test-boss' }, 'the owner tells the kill');
     assert.equal(host.siteState('test-boss').state, 'asleep');
-    assert.equal(host.heard({ t: 'bk', s: 'test-boss', rc: 'b1.x.y' }), 'b1.x.y', 'a receipt is handed back to claim');
+    assert.equal(host.heard({ t: 'bk', s: 'test-boss', rc: 'z1.x.y' }), 'z1.x.y', 'a receipt is handed back to claim');
     feet = [500, 0, 500]; host.heard({ t: 'bw', s: 'test-boss', why: 'awake', owner: 'peer-b', ag: 4000 });
     const before = sent.length; clock += 600; host.tick();
     assert.equal(sent.length, before, 'away from the site, nothing is asked');
     assert.equal(spawned.length, 3, 'another\'s boss is never stood here');
   } finally { _registryFilesForTest(null); host.dispose(); }
+});
+
+// ---- Task 14: the relay's boss sites, tally and receipts ----
+import { installParts } from '../server/src/room/install.js';
+import { BossPart, bossRoomOk, BOSS_FAR_SLACK_M } from '../server/src/world/bossSite.js';
+import { mintBossReceipt, readBossReceipt, verifyBossReceipt, BOSS_RECEIPT_V } from '../src/net/bestiary/bossReceipt.js';
+import { validBossIn, validBossOut, relaySupportsBosses, BOSS_RELAY_MIN } from '../src/net/bestiary/bossWire.js';
+import { parseClient, RELAY_VERSION } from '../src/net/wire.js';
+
+class BossStorage {
+  constructor() { this.m = new Map(); }
+  async get(k) { return this.m.has(k) ? structuredClone(this.m.get(k)) : undefined; }
+  async put(k, v) { this.m.set(k, structuredClone(v)); }
+  async delete(k) { this.m.delete(k); }
+}
+class BossRoom {
+  constructor(key) { this.state = { storage: new BossStorage() }; this.socks = new Map(); this.sent = []; this.key = null; this.roomKey = key; }
+  _all() { return this.socks; }
+  _attach(ws) { return this.socks.get(ws) ?? {}; }
+  _send(ws, s) { const m = JSON.parse(s); assert.ok(validBossOut(m), `the relay sent a frame its validator refuses: ${s}`); this.sent.push([ws, m]); return true; }
+  _spend() { return true; }
+  async _receiptKeyOf() { return this.key; }
+  join(id, o = {}) { const ws = { id }; this.socks.set(ws, { key: this.roomKey, id, sub: `acct-${id}`, name: `Hero ${id}`, pose: { x: 110, y: 0, z: 220 }, ...o }); return ws; }
+  to(ws) { return this.sent.filter(([w]) => w === ws).map(([, m]) => m); }
+}
+installParts(BossRoom, BossPart);
+
+const DUNGEON_ROOM = 'dungeon:m77';
+const bossOn = (fn) => async () => {
+  _registryFilesForTest([hiddenBoss({ site: { dungeon: { mapId: 77, block: 'N0000005.RDB', at: [10, 0, 20] } } }), ...registry.all()]);
+  _registrySwitchForTest('test-boss', true);
+  try { await fn(); } finally { _registrySwitchForTest('test-boss', null); _registryFilesForTest(null); }
+};
+const wake = (room, ws, w = 1, extra = {}) => room._bwFrame(ws, room._attach(ws), { t: 'bw', s: 'test-boss', w, c: [110, 0, 220], ...extra });
+
+test('the boss frames on the wire, both ways, and only to a relay that knows them', () => {
+  assert.equal(RELAY_VERSION, `world${BOSS_RELAY_MIN}`);
+  assert.equal(relaySupportsBosses('world291'), false);
+  assert.equal(relaySupportsBosses('world292'), true);
+  assert.deepEqual(parseClient(JSON.stringify({ t: 'bw', s: 'test-boss', w: 1, c: [1, 2, 3] }), { hasHello: true }), { t: 'bw', s: 'test-boss', w: 1, c: [1, 2, 3] });
+  assert.ok(parseClient(JSON.stringify({ t: 'bw', s: 'test-boss', w: 1 }), { hasHello: false }).error);
+  assert.ok(parseClient(JSON.stringify({ t: 'bw', s: 'Bad Slug', w: 1 }), { hasHello: true }).error);
+  assert.equal(validBossIn({ t: 'bw', s: 'test-boss', w: 2 }), null, 'stood names the foe');
+  assert.deepEqual(validBossIn({ t: 'bk', s: 'test-boss', extra: 1 }), { t: 'bk', s: 'test-boss' });
+  assert.equal(validBossOut({ t: 'bw', s: 'test-boss', ok: true }), null, 'a wake names its owner');
+  assert.equal(validBossOut({ t: 'bk', s: 'test-boss', rc: 'b1.abc.def' }), null, 'only z1 receipts');
+  assert.equal(BOSS_RECEIPT_V, 'z1');
+});
+
+test('a boss wakes only in its own room, only for a player in its arena', bossOn(async () => {
+  const f = registry.bySlug('test-boss');
+  assert.equal(bossRoomOk(f, 'dungeon:m77'), true);
+  assert.equal(bossRoomOk(f, 'dungeon:m77.s'), true, 'any size of its dungeon');
+  assert.equal(bossRoomOk(f, 'dungeon:m78'), false);
+  const other = new BossRoom('dungeon:m78'), w0 = other.join('aaaa');
+  await wake(other, w0);
+  assert.equal(other.to(w0)[0].why, 'off');
+  const room = new BossRoom(DUNGEON_ROOM), far = room.join('bbbb', { pose: { x: 110 + 14 + BOSS_FAR_SLACK_M + 1, y: 0, z: 220 } });
+  await wake(room, far);
+  assert.equal(room.to(far)[0].why, 'far');
+  _registrySwitchForTest('test-boss', false);
+  await wake(room, far);
+  assert.equal(room.to(far)[1].why, 'off', 'a switched-off boss never wakes');
+}));
+
+test('a second wake while awake is refused with awake', bossOn(async () => {
+  const room = new BossRoom(DUNGEON_ROOM), a = room.join('aaaa'), b = room.join('bbbb');
+  await wake(room, a);
+  assert.deepEqual(room.to(b).pop(), { t: 'bw', s: 'test-boss', ok: true, owner: 'aaaa', ag: 0 }, 'the room hears it wake');
+  await wake(room, b);
+  const no = room.to(b).pop();
+  assert.equal(no.why, 'awake');
+  assert.equal(no.owner, 'aaaa');
+  await wake(room, b, 0);
+  assert.equal(room.to(b).pop().why, 'awake', 'a look says awake too');
+  room.socks.delete(a);
+  await wake(room, b, 0);
+  assert.equal(room.to(b).pop().why, 'asleep', 'its owner left: it sleeps again');
+}));
+
+test('credit: dealt or healed inside the arena, plus party members inside; nobody else', bossOn(async () => {
+  const room = new BossRoom(DUNGEON_ROOM);
+  const owner = room.join('aaaa', { pi: 'party1' }), hitter = room.join('bbbb'), healer = room.join('cccc'), friend = room.join('dddd', { pi: 'party1' });
+  const outsideHitter = room.join('eeee', { pose: { x: 110 + 30, y: 0, z: 220 } }), idle = room.join('ffff');
+  const farFriend = room.join('gggg', { pi: 'party1', pose: { x: 110 + 40, y: 0, z: 220 } });
+  await wake(room, owner);
+  await wake(room, owner, 2, { i: 42 });
+  room._bossHit(room._attach(hitter), { i: 42, dmg: 30 }, 'aaaa');
+  room._bossHit(room._attach(outsideHitter), { i: 42, dmg: 30 }, 'aaaa');
+  room._bossHit(room._attach(idle), { i: 7, dmg: 30 }, 'aaaa');
+  room._bossCast(room._attach(healer), { to: 'aaaa', level: 5, spell: { effects: [{ type: 10, subType: 8 }] } });
+  room._bossCast(room._attach(idle), { to: 'aaaa', level: 5, spell: { effects: [{ type: 3, subType: -1 }] } });
+  await room._bkFrame(owner, room._attach(owner), { t: 'bk', s: 'test-boss' });
+  const got = (ws) => room.to(ws).filter((m) => m.t === 'bk');
+  for (const ws of [owner, hitter, healer, friend]) assert.equal(got(ws).length, 1, `${room._attach(ws).id} is credited`);
+  for (const ws of [outsideHitter, idle, farFriend]) assert.equal(got(ws).length, 0, `${room._attach(ws).id} is not`);
+  const c = readBossReceipt(got(hitter)[0].rc);
+  assert.equal(c.b, 'test-boss');
+  assert.equal(c.s, 'acct-bbbb');
+  assert.equal(c.c, 'a:acct-bbbb', 'no realm character: the account');
+  assert.deepEqual([...c.n].sort(), ['Hero aaaa', 'Hero bbbb', 'Hero cccc', 'Hero dddd']);
+  assert.equal(room.to(idle).pop().why, 'asleep', 'the boss sleeps again');
+  await room._bkFrame(owner, room._attach(owner), { t: 'bk', s: 'test-boss' });
+  assert.equal(got(owner).length, 1, 'one kill, one receipt');
+}));
+
+test('a fighter who left after dealing damage keeps credit', bossOn(async () => {
+  const room = new BossRoom(DUNGEON_ROOM);
+  const owner = room.join('aaaa'), hitter = room.join('bbbb', { ci: 'r0123456789abcdef0123' });
+  await wake(room, owner);
+  await wake(room, owner, 2, { i: 9 });
+  room._bossHit(room._attach(hitter), { i: 9, dmg: 50 }, 'aaaa');
+  room.socks.delete(hitter);
+  await room._bkFrame(owner, room._attach(owner), { t: 'bk', s: 'test-boss' });
+  const back = room.join('bbbb', { ci: 'r0123456789abcdef0123' });
+  await wake(room, back, 0);
+  const rc = room.to(back).find((m) => m.t === 'bk')?.rc;
+  assert.ok(rc, 'handed at the next look');
+  assert.equal(readBossReceipt(rc).c, 'r0123456789abcdef0123', 'the realm character');
+}));
+
+test('a z1 receipt verifies with the relay key and fails when altered', async () => {
+  const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const nowS = Math.floor(Date.now() / 1000);
+  const claims = { b: 'test-boss', c: 'a:acct-bbbb', s: 'acct-bbbb', k: Date.now(), n: ['Hero bbbb'], exp: nowS + 3600 };
+  const rc = await mintBossReceipt(claims, pair.privateKey, { nowS });
+  const ok = await verifyBossReceipt(rc, pair.publicKey, { subtle: crypto.subtle, nowS });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.claims, claims);
+  const [v, body, sig] = rc.split('.');
+  const forged = `${v}.${Buffer.from(JSON.stringify({ ...claims, c: 'a:acct-zzzz', s: 'acct-zzzz' })).toString('base64url')}.${sig}`;
+  assert.equal((await verifyBossReceipt(forged, pair.publicKey, { subtle: crypto.subtle, nowS })).why, 'signature');
+  assert.equal((await verifyBossReceipt(`b1.${body}.${sig}`, pair.publicKey, { subtle: crypto.subtle, nowS })).why, 'version');
+  assert.equal((await verifyBossReceipt(rc, pair.publicKey, { subtle: crypto.subtle, nowS: claims.exp })).why, 'expired');
+  const unsigned = await mintBossReceipt(claims, null, { nowS });
+  assert.equal((await verifyBossReceipt(unsigned, pair.publicKey, { subtle: crypto.subtle, nowS })).why, 'unsigned');
+  await assert.rejects(mintBossReceipt({ ...claims, n: [] }, null, { nowS }), /refused/);
 });

@@ -30,15 +30,13 @@ export const BOSS_TEXT = Object.freeze({
   falls: (name) => t('bestiary.boss.falls', '{name} falls.', { name }),
 });
 
-/**
- * @typedef {{ mode: string, mapId?: number|null, blockOrigin?: (block: string|number) => number[]|null,
+/** @typedef {{ mode: string, mapId?: number|null, blockOrigin?: (block: string|number) => number[]|null,
  *   toSite: (scene: number[]) => import('./arena.js').SitePos|null, toScene: (site: any) => number[]|null,
  *   centreWire?: (scene: number[]) => number[]|null }} BossPlace
  * @typedef {{ place: () => BossPlace|null, feet: () => number[]|null, wakingCtx: () => Omit<import('./waking.js').WakingCtx, 'atSite'>,
  *   send: (word: Record<string, unknown>) => boolean, me: () => string|null, spawn: (mobileType: number, at: number[]) => Promise<any>,
  *   hurt: (share: number) => void, say: (text: string) => void, found?: (slug: string) => void, renderer?: any,
- *   nameOf?: (file: any) => string, now?: () => number, files?: () => readonly any[] }} BossDeps
- */
+ *   nameOf?: (file: any) => string, now?: () => number, files?: () => readonly any[], foeNumber?: (foe: any) => number|null }} BossDeps */
 
 /** The switched-on hidden bosses. */
 export const hiddenBosses = () => registry.all().filter((f) => f.boss?.kind === 'hidden' && registry.on(f));
@@ -48,13 +46,16 @@ export function createBossHost(deps) {
   const now = deps.now ?? (() => Date.now());
   const files = deps.files ?? hiddenBosses;
   const nameOf = deps.nameOf ?? ((f) => f.name);
+  // The number the room's hits name the boss by: a dungeon's loose stand's (`_ownSeq`, given at its first frame out),
+  // else an outdoor foe's (`seq`).
+  const foeNumber = deps.foeNumber ?? ((f) => (Number.isInteger(f?._ownSeq) ? f._ownSeq : Number.isInteger(f?.seq) ? f.seq : null));
   /** @type {Map<string, { state: 'unknown'|'asleep'|'awake', owner: string|null, wokeAt: number, lookAt: number, wakeAt: number,
-   *   foe: any, standing: boolean, inside: boolean, hz: number }>} */
+   *   foe: any, standing: boolean, told: boolean, inside: boolean, hz: number }>} */
   const sites = new Map();
   let nextTick = 0;
   const siteOf = (slug) => {
     let s = sites.get(slug);
-    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, inside: false, hz: 0 });
+    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, told: false, inside: false, hz: 0 });
     return s;
   };
 
@@ -67,6 +68,14 @@ export function createBossHost(deps) {
       return o ? [o[0] + site.dungeon.at[0], o[1] + site.dungeon.at[1], o[2] + site.dungeon.at[2]] : null;
     }
     return place.mode === 'exterior' ? place.toScene(site) : null;
+  }
+
+  /** Where the player stands in a site's own frame: from its block's origin in a dungeon, the world's units outdoors. */
+  function posAt(file, place, feet) {
+    const site = file.boss.site;
+    if (!site.dungeon) return place.toSite(feet);
+    const o = place.blockOrigin?.(site.dungeon.block);
+    return o ? { mapId: place.mapId ?? null, at: [feet[0] - o[0], feet[1] - o[1], feet[2] - o[2]] } : null;
   }
 
   /** The word to the relay: a dungeon wake carries the arena's centre in the room's own frame. */
@@ -83,6 +92,7 @@ export function createBossHost(deps) {
       const f = await deps.spawn(file.id, scene);
       if (f?.entity) { f.entity.kitPhase = 0; f.entity.kitBoss = file.slug; }
       s.foe = f ?? null;
+      s.told = false;
     } finally { s.standing = false; }
   }
 
@@ -95,6 +105,7 @@ export function createBossHost(deps) {
       s.foe = null; s.state = 'asleep'; s.owner = null;
       return;
     }
+    if (!s.told) { const i = foeNumber(f); if (i != null && deps.send({ t: 'bw', s: file.slug, w: 2, i })) s.told = true; }   // the relay tallies hits on this number
     const e = f.entity, n = phaseAt(file.boss, e.maxHealth > 0 ? e.health / e.maxHealth : 1);
     if (n > (e.kitPhase ?? 0)) {
       e.kitPhase = n;
@@ -128,11 +139,11 @@ export function createBossHost(deps) {
     nextTick = t + BOSS_TICK_MS;
     const place = deps.place(), feet = deps.feet();
     if (!place || !feet) return;
-    const pos = place.toSite(feet), me = deps.me();
+    const me = deps.me();
     for (const file of files()) {
       const scene = sceneAt(file, place);
       if (!scene) continue;
-      const s = siteOf(file.slug), b = file.boss;
+      const s = siteOf(file.slug), b = file.boss, pos = posAt(file, place, feet);
       const inside = inArena(b.site, b.arena, pos), here = atSite(b.site, b.arena, pos);
       if (inside && !s.inside) { deps.found?.(file.slug); if (s.state === 'awake') deps.say(BOSS_TEXT.enter()); }
       s.inside = inside;

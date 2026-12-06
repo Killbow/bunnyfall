@@ -7,6 +7,7 @@ files:
   - src/bestiary/waking.js
   - src/bestiary/arena.js
   - src/bestiary/bossHost.js
+  - src/bestiary/bossWiring.js
   - src/bestiary/kitDraws.js
   - src/bestiary/hooks/README.md
   - src/bestiary/registry.js
@@ -15,6 +16,7 @@ tables: []
 related:
   - bestiary-kit-overview
   - bestiary-moves-and-combos
+  - bestiary-boss-receipts
 invariants:
   - "A hidden boss is a kit file with `boss.kind: 'hidden'`: a site, a waking, clues, an arena, phases and rewards. It never swaps into a slot (`appears` is empty) and is spared the level ceilings."
   - "A dungeon site's `at` is metres from its block's origin; a wild site's is [x, z] in native units (40 to the metre)."

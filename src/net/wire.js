@@ -2,6 +2,7 @@
 import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
 import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
+import { validBossIn, BOSS_HZ_MAX, BOSS_RELAY_BURST } from './bestiary/bossWire.js';   // the bestiary kit's hidden bosses
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
 import { storyIn } from './storytellerLaw.js';   // BUNNYFALL RP: the storyteller's tools
@@ -770,8 +771,10 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // page that builds it (MINE_CAVERN_PLAN in its hello). world289: the relay runs Vaskarra, the cavern boss, in a cavern's
 // den (`den` and `bp` words, `boss` in the state, `b1.` receipts; MINE_WIDOW_RELAY_MIN, server/src/world/mineWidow.js).
 // world290: the Mining Society's kit ladder - a hello's `mk` (the rung, from the identity token) judged on props, rock
-// walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js).
-export const RELAY_VERSION = 'world291';
+// walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js). world292: the bestiary
+// kit (kit moves and seeds on foes, kit ids and bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN,
+// src/net/bestiary/bossWire.js, server/src/world/bossSite.js).
+export const RELAY_VERSION = 'world292';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1228,6 +1231,10 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'ef before hello' };
     const r = validEngineIn(m);
     return r ? { t: 'ef', ...r } : { error: 'bad ef' };
+  }
+  if (m.t === 'bw' || m.t === 'bk') {
+    if (!hasHello) return { error: `${m.t} before hello` };
+    return validBossIn(m) ?? { error: `bad ${m.t}` };
   }
   if (m.t === 'mn') {
     if (!hasHello) return { error: 'mn before hello' };
@@ -3283,6 +3290,8 @@ export const CARAVAN_WHERE_BURST = 3;
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);
+export const bossRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, BOSS_HZ_MAX, BOSS_RELAY_BURST);
+export { validBossOut, relaySupportsBosses, BOSS_RELAY_MIN } from './bestiary/bossWire.js';
 export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit']);
 export const ENGINE_OUT_KINDS = Object.freeze(['site', 'st', 'cast', 'rc']);
 // EF_WAVES and EF_LEVEL_MAX in engineFallLaw.js.

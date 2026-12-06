@@ -1,0 +1,100 @@
+// @ts-check
+// The boss host (bestiary/bossHost.js) put into the world: where the player stands, the hour, the weather and Masser,
+// the relay's socket, the spawners, the player's hurt and the town's voice. One line in bootWorld (scenes/world.js)
+// registers it as a world addon, online only. Card: tools/codex/cards/bestiary-hidden-bosses.md.
+import { createBossHost } from './bossHost.js';
+import { registry } from './registry.js';
+import { kitEnemyName } from './kitNames.js';
+import { bossRoomOk } from '../net/bestiary/bossRoom.js';
+import { bossRelayGate } from '../net/wire.js';
+import { validBossIn } from '../net/bestiary/bossWire.js';
+import { worldMinutes } from '../world/worldTick.js';
+import { dateFromClassicMinutes, lunarPhasesFromMinutes } from '../world/gameDate.js';
+import { currentWeather } from '../weather/weatherSim.js';
+import { hurtPlayer } from '../characters/playerEntity.js';
+import { flashPlayerDamage } from '../ui/damageFlash.js';
+
+export const BOSS_USE_MS = 10 * 60 * 1000;   // a thing used at a site counts toward its waking this long
+export const BOSS_RECEIPTS_MAX = 16;
+
+/** Things the player used, by key, for a waking's `uses` (a boss's placed things note them). @type {Map<string, number>} */
+const _used = new Map();
+/** Notes a use of a thing a waking may name. @param {string} key @param {number} [at] */
+export const noteBossUse = (key, at = Date.now()) => { _used.set(key, at); };
+
+/** Kill receipts the relay handed, waiting for the account service's claim. @type {string[]} */
+const _receipts = [];
+/** Takes the receipts waiting for a claim. */
+export const takeBossReceipts = () => _receipts.splice(0);
+
+/**
+ * My boss word through the wire's own law, on the relay's bucket, only to a relay that knows it and only from the
+ * boss's own room. TRUE MEANS THE WORD LEFT THE SOCKET. @param {any} s an OnlineSession @param {Record<string, unknown>} word
+ */
+export function sendBoss(s, word) {
+  const w = validBossIn(word);
+  const ws = s?.status === 'open' ? s._ws ?? null : null;
+  if (!w || !ws || !s.kitBossOk || !s._welcomed?.has?.(ws) || !bossRoomOk(registry.bySlug(w.s), s.room)) return false;
+  const gate = bossRelayGate(s._bossBucket ?? null, Date.now());
+  if (!gate.pass) return false;
+  try { ws.send(JSON.stringify(w)); } catch { return false; }
+  s._bossBucket = gate.bucket;
+  if (s.stats) s.stats.sent++;
+  return true;
+}
+
+/**
+ * @param {{ renderer: any, state: any, exteriorFoes: any, surfaceAt: (x: number, z: number) => number, townTalk: any,
+ *   playerEntity: any, modes: () => any, online: () => any, feet: () => number[]|null, toWire: (q: number[]) => number[] }} w
+ */
+export function createBossWiring(w) {
+  const dungeon = () => (w.modes()?.mode === 'dungeon' ? w.modes()?.dungeonCtx ?? null : null);
+  const host = createBossHost({
+    place: () => {
+      const m = w.modes(), mode = m?.mode ?? 'exterior';
+      if (mode === 'exterior') {
+        return {
+          mode,
+          toSite: (p) => { const c = w.state.worldCoords(p); return { at: [c.x, c.z] }; },
+          toScene: (site) => {
+            const [x, z] = w.state.localFromWorld(site.wild.at[0], site.wild.at[1]), y = w.surfaceAt(x, z);
+            return Number.isFinite(y) ? [x, y, z] : null;
+          },
+        };
+      }
+      const id = mode === 'dungeon' ? m?.roomIdentity?.() : null, d = dungeon();
+      if (id?.kind !== 'dungeon' || !d?.blockOrigin) return null;
+      return { mode, mapId: id.mapId ?? null, blockOrigin: d.blockOrigin, toSite: () => null, toScene: () => null, centreWire: (q) => w.toWire(q) };
+    },
+    feet: w.feet,
+    wakingCtx: () => {
+      const mins = worldMinutes();
+      return {
+        hour: dateFromClassicMinutes(mins).hour,
+        weather: currentWeather() ?? null,
+        moon: lunarPhasesFromMinutes(mins).masser,
+        carries: (k) => (w.playerEntity.items ?? []).some((it) => it?.bestiaryKey === k),
+        uses: (k) => Date.now() - (_used.get(k) ?? -Infinity) <= BOSS_USE_MS,
+        questStep: () => false,   // no quest names a boss's step yet: the first that does wires it here
+      };
+    },
+    send: (word) => sendBoss(w.online(), word),
+    me: () => w.online()?.id ?? null,
+    spawn: (type, at) => (dungeon() ? dungeon().spawnLooseFoe(type, at) : w.exteriorFoes.spawnFoe(type, at, { loose: true })),
+    hurt: (share) => {
+      const e = w.playerEntity, dmg = Math.max(1, Math.round((e.maxHealth ?? 0) * share));
+      if (hurtPlayer(e, dmg)) flashPlayerDamage(dmg);
+    },
+    say: (text) => w.townTalk.say(text),
+    renderer: w.renderer,
+    nameOf: (f) => kitEnemyName(f) ?? f.name,
+  });
+  const heard = (m) => { const rc = host.heard(m); if (rc && !_receipts.includes(rc)) { _receipts.push(rc); _receipts.splice(0, Math.max(0, _receipts.length - BOSS_RECEIPTS_MAX)); } };
+  /** The session can be replaced (a rejoin): hook the live one each frame. */
+  const hook = () => { const s = w.online(); if (s && s.onBoss !== heard) s.onBoss = heard; };
+  return {
+    exteriorSim() { hook(); host.tick(); },
+    indoorFrame() { hook(); host.tick(); },
+    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); },
+  };
+}

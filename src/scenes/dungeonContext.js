@@ -9446,6 +9446,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     arenaPitAxis: _undercroftHall?.pitAxis ?? null,   // ...and its passage's way
     arenaHall: _undercroftHall?.hall ?? null,   // ARENA5: the Hall of Champions' place - its plaque wall hangs about it (scenes/worldModes.js standArenaWall)
     spawnLooseFoe,   // SD1: the same chain with no quest behaviour bound - the enchant ctx's spawner
+    blockOrigin: (b) => { const k = typeof b === 'number' ? dungeon.blocks[b] : dungeon.blocks.find((x) => x.name === b); return k ? [k.originX, 0, k.originZ] : null; },   // BESTIARY: a hidden boss's site stands on its block (bestiary/bossWiring.js)
     questSpawnSpots: () => dungeonQuestSpawnSpots(dungeon.blocks),   // FIELD BUGS 29h (BOUNTY-LAIR): where DFU stands a quest's foe here
     // LW6b (bible/06-Systems/Living-World.md "LW6b"): THE FALLEN IN THE DEEP - where the dungeon's own foes stand (its
     // random enemy markers, each on the floor under it, in the layout's order: every reader the same), a fallen diver's
