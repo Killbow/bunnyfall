@@ -1,4 +1,4 @@
-// The Magic Candle for the Light effect (15,255): a point light above the player's head with the DFU wobble.
+// The Magic Candle for the Light effect (15,255): a point light above the player's head; its sprite has the DFU wobble.
 // As in DFU, only the player gets a candle; a Light cast on an enemy lights nothing.
 
 import { billboardSize } from '../world/rmbFlats.js';
@@ -95,6 +95,10 @@ export function createMagicCandle({
 }) {
   const wobble = createCandleWobble(rolls);
   const pos = [0, 0, 0];
+  // BUNNYFALL (2026-12-06, steady candle light): the sprite wobbles, the light does not. Moved with the sprite, the
+  // light jumped up to 0.15 m a frame and turned every eighth of a second, and where it is the only light (a mine, a
+  // dark dungeon) every wall near it shimmered. One record, so the light keeps its identity (render/lightId.js).
+  const lightAt = { x: 0, y: 0, z: 0, range: CANDLE.range, carried: true };
   let lit = false;
   let batch = null;
   let basePos = null;
@@ -127,12 +131,13 @@ export function createMagicCandle({
       lit = true;
       wobble.tick(dt);
       const b = candleBase(feet, height, forward);
+      lightAt.x = b[0]; lightAt.y = b[1]; lightAt.z = b[2];
       const o = wobble.offset();
       pos[0] = b[0] + o[0]; pos[1] = b[1] + o[1]; pos[2] = b[2] + o[2];
       if (!batch) spawnSprite();
       else batch.origin = [pos[0] - basePos[0], pos[1] - basePos[1], pos[2] - basePos[2]];
     },
-    light: () => (lit ? { x: pos[0], y: pos[1], z: pos[2], range: CANDLE.range, carried: true } : null),
+    light: () => (lit ? lightAt : null),
     batch: () => batch,
     // A recenter drops the sprite, since its center is baked into a static buffer; the next update rebuilds it.
     offsetAll(offset) {

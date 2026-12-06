@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMineMouths, mouthLocal, MOUTH_KEY } from '../src/systems/mine/mineMouths.js';
+import { createMineMouths, mouthLocal, mouthClearing, mouthFootprint, MOUTH_CLEAR_M, MOUTH_KEY } from '../src/systems/mine/mineMouths.js';
 import { mineAt } from '../src/net/mine/mineSites.js';
 import { CLIMATES } from '../src/formats/mapsTables.js';
 import { mineDarkCorners, mineDarkModel } from '../src/world/mine/mineArt.js';
@@ -141,4 +141,21 @@ test('a mouth opens only through a relay that keeps what the switch asks for', a
   assert.equal(mineRelayFits({ mnOk: false, cavernOk: true }), false);
   assert.equal(mineRelayFits({ mnOk: true, cavernOk: true }), true);
   assert.equal(mineRelayFits({ mnOk: true, cavernOk: false }), !contentOn('deepCaverns'));
+});
+
+test("a mouth's clearing holds its whole entrance, and the land rocks' footprint covers the clearing", () => {
+  const p = minePixel();
+  assert.equal(mouthClearing({ ...p, climate: CLIMATES.Mountain, occupied: true }), null);
+  const c = mouthClearing({ ...p, climate: CLIMATES.Mountain, occupied: false });
+  assert.ok(c);
+  const [x, , z] = mouthLocal(null);
+  assert.deepEqual([c.x, c.z], [x, z]);
+  // The owner's entrance reaches about 16 m from its door (its box against the door at [0, 0, 11.42]).
+  const box = [-0.526, -1.647, 3.351, 12.984, 6.9, 20.687], door = [0, 0, 11.42];
+  const reach = Math.hypot(Math.max(door[0] - box[0], box[3] - door[0]), Math.max(door[2] - box[2], box[5] - door[2]));
+  assert.ok(reach < MOUTH_CLEAR_M, `entrance reach ${reach.toFixed(1)} m within ${MOUTH_CLEAR_M} m`);
+  const f = mouthFootprint(c), S = 6.4;
+  assert.ok(f.xMin * S <= c.x - c.r && (f.xMax + 1) * S >= c.x + c.r);
+  assert.ok(f.yMin * S <= c.z - c.r && (f.yMax + 1) * S >= c.z + c.r);
+  assert.equal(mouthFootprint(null), null);
 });

@@ -35,5 +35,8 @@ Live at https://dagg.campfirerp.com, served from the owner's Linux box with Dock
   and its authors to `src/ui/credits.js`.
 - **Names** (Phase 3): `src/characters/names.js`. Strangers say title + last name, NPCs who like you your first name;
   `src/ui/namePicker.js` asks a character without them once, in the world.
+- **Tone in the repo is plain.** Whatever voice is used in chat, everything written into the repo (code comments,
+  `CHANGELOG.md` lines, commit messages, PR text, codex cards, docs) stays in a normal, neutral tone: no persona, no
+  teasing, no kaomoji.
 - **Credits stay.** Keep `LICENSE` (AGPLv3 license for Bunnyfall changes) and `LICENSE.VENDORS` (MIT notices for
   original DFO Online repo and Daggerfall Unity) and the authors in `src/ui/credits.js` and `vendor/`.

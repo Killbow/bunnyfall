@@ -23,6 +23,7 @@ related:
 invariants:
   - "A formation is pure and deterministic: box, stone and seed (map pixel plus the piece's centre) give the same bytes on every client."
   - "Only World of Daggerfall rock pieces (`WOD_ROCK_MODELS`) at rock sites, 3 m or larger, are traded; spires (`WOD_Mountain_`) stay off."
+  - "`formationSeat` (rockFormations.js, also used by landRocks.js) sinks the base below the lowest ground under the main blocks (`FORMATION_REACH` 0.65 of the footprint + 2 m), then `FORMATION_SINK` (12%) of the height deeper, because a block's chipped foot and the surface noise lift it; tested in rockFormation.test.mjs."
 traps:
   - "Formations follow the `rock-paint` row: off, the rock fields are skipped again (`formations` on `openWodWorld`)."
   - "Textures live in archive 9302 (record = stone layer * 3, + 1 for tops, + 2 for the damp foot), uploaded at world boot beside the rock layers."
@@ -40,8 +41,9 @@ tags:
 
 The World of Daggerfall rock fields were one pebble model scaled 170 to 900 times into dark pyramids. With rock paint
 on, `pixelBuild.js` trades each such piece for a formation from `src/world/rockFormationMesh.js` that fills the same
-box (`formationAt` in `rockFormations.js`). Its base reaches the lowest ground under its foot, and at least 45% of the
-piece's height stands above the reshaped land.
+box (`formationAt` in `rockFormations.js`). Its base is sunk below the lowest ground under its blocks (`formationSeat`),
+its loose talus sits on a 17 x 17 ground grid sent to the builder (`ground`), and at least 45% of the piece's height
+stands above the reshaped land.
 
 A formation is many sharp-faced blocks, each the convex hull of jittered points. Its shape follows the box and the stone
 of the pixel (`rock[0]`): spires when tall, crags along the long axis, tors when low, buttes and hoodoos for sandstone,

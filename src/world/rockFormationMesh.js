@@ -131,6 +131,8 @@ export class Mesher {
     /** @type {number[]} */ this.si = [];
     /** @type {Map<V3, number>} */ this.sv = new Map();
     this.main = false;
+    /** The ground under the formation (groundGrid), for its loose stones; null seats them on the flat. */
+    /** @type {((x: number, z: number) => number) | null} */ this.ground = null;
   }
 
   /** @param {V3[]} pts @param {boolean} [main] a main block's faces are kept for the detail pass */
@@ -309,16 +311,53 @@ export function boulder(m, r, cx, cz, size, y0) {
 function talus(m, r, w, d, size, count, root) {
   for (let k = 0; k < count; k++) {
     const a = r() * Math.PI * 2, rad = 0.42 + 0.22 * r();
-    boulder(m, r, Math.cos(a) * w * rad, Math.sin(a) * d * rad, size * (0.35 + 0.65 * r()), -root * 0.4);
+    const x = Math.cos(a) * w * rad, z = Math.sin(a) * d * rad, s = size * (0.35 + 0.65 * r());
+    boulder(m, r, x, z, s, looseFoot(m, x, z, s, -root * 0.4));
   }
+}
+
+/** How far a loose stone's base sits under the lowest ground beneath it, in metres. */
+export const LOOSE_SINK_M = 0.6;
+
+/**
+ * The base of a loose stone (talus, a slab's fallen piece) of size `s` at (x, z): on the ground grid the formation was
+ * given (buildFormation's `ground`), under the lowest ground beneath it; with no grid, `flat`, as before.
+ * @param {Mesher} m @param {number} x @param {number} z @param {number} s @param {number} flat
+ */
+function looseFoot(m, x, z, s, flat) {
+  const g = m.ground;
+  if (!g) return flat;
+  const q = s * 0.65;
+  let lo = g(x, z);
+  for (let k = 0; k < 8; k++) lo = Math.min(lo, g(x + Math.cos(k * Math.PI / 4) * q, z + Math.sin(k * Math.PI / 4) * q));
+  return lo - LOOSE_SINK_M;
+}
+
+/**
+ * The ground's height relative to the formation's origin, bilinear on the grid formationSeat (rockFormations.js) sends;
+ * held at the grid's edge beyond it.
+ * @param {{n: number, rx: number, rz: number, h: ArrayLike<number>} | null | undefined} G
+ * @returns {((x: number, z: number) => number) | null}
+ */
+export function groundGrid(G) {
+  if (!G || !(G.n >= 2) || !(G.rx > 0) || !(G.rz > 0) || !G.h || G.h.length < G.n * G.n) return null;
+  const { n, rx, rz, h } = G;
+  return (x, z) => {
+    const u = Math.max(0, Math.min(n - 1, ((x + rx) / (2 * rx)) * (n - 1))), v = Math.max(0, Math.min(n - 1, ((z + rz) / (2 * rz)) * (n - 1)));
+    const i = Math.min(n - 2, Math.floor(u)), j = Math.min(n - 2, Math.floor(v)), fu = u - i, fv = v - j;
+    const a = h[j * n + i], b = h[j * n + i + 1], c = h[(j + 1) * n + i], e = h[(j + 1) * n + i + 1];
+    return (a + (b - a) * fu) + ((c + (e - c) * fu) - (a + (b - a) * fu)) * fv;
+  };
 }
 
 /** The stone names, in rockPaint.js ROCK_LAYERS order. */
 const LAYERS = ['granite', 'mossy', 'sandstone', 'darkWet', 'basalt', 'limestone'];
 
 /**
- * @param {{w: number, d: number, h: number, layer: number, seed: number, root?: number, kind?: string | null, detail?: number}} o
+ * @param {{w: number, d: number, h: number, layer: number, seed: number, root?: number, kind?: string | null, detail?: number,
+ *   ground?: {n: number, rx: number, rz: number, h: ArrayLike<number>} | null}} o
  *   w, d: the footprint in metres (x and z); h: the height above the ground; root: how far below it the base reaches;
+ *   ground: the ground round it (rockFormations.js formationSeat), which its loose stones sit on;
  *   kind: one shape asked for (world/landRocks.js ROCK_KINDS), else the stone and the box's aspect choose;
  *   detail: the share of the detail blocks it takes (1, all of them; the land's rocks take fewer).
  */
@@ -329,6 +368,7 @@ export function buildFormation(o) {
   const stone = LAYERS[o.layer] ?? 'granite';
   const big = Math.max(w, d, h);
   const m = new Mesher(o.layer, r() * 7, r() * 7, { edge: Math.max(2.5, big / FORMATION_FACETS), foot: Math.min(h * 0.14, 6 + big * 0.02), bedded: stone === 'sandstone' || stone === 'limestone', salt: o.seed & 0xffff });
+  m.ground = groundGrid(o.ground);
   const span = Math.max(w, d), aspect = h / span;
   m.main = true;
   const kind = o.kind ?? null;
@@ -465,7 +505,10 @@ function columns(m, r, w, d, h, root) {
 function slab(m, r, w, d, h, root) {
   block(m, r, { x: 0, z: 0, y0: -root, y1: h, w, d, taper: 0.85 + 0.1 * r(), lean: /** @type {V3} */ ([0, 0, -d * 0.3 * r()]), rot: (r() - 0.5) * 0.15, chip: 0.18 });
   const bits = 1 + Math.floor(r() * 2);
-  for (let k = 0; k < bits; k++) boulder(m, r, (r() - 0.5) * w * 0.7, -d * (0.8 + 0.4 * r()), Math.min(w, h) * (0.2 + 0.15 * r()), -root * 0.3);
+  for (let k = 0; k < bits; k++) {
+    const x = (r() - 0.5) * w * 0.7, z = -d * (0.8 + 0.4 * r()), s = Math.min(w, h) * (0.2 + 0.15 * r());
+    boulder(m, r, x, z, s, looseFoot(m, x, z, s, -root * 0.3));
+  }
 }
 
 // Shards: thin leaning blades of rock, broken up through the ground.
