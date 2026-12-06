@@ -4,7 +4,7 @@
 import { skillValue, SKILLS } from '../characters/skills.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { pathCastSchool } from '../characters/arcanePaths.js';
-import { SPELL_ECONOMY, duplicateWeights } from '../combat/balance/spells.js';
+import { SPELL_ECONOMY, duplicateWeights, deliveredPriceKey, overTimeFactor } from '../combat/balance/spells.js';
 
 // The floor applies after cost modifiers (balance/spells.js).
 export const CAST_COST_FLOOR = SPELL_ECONOMY.CAST_COST_FLOOR;
@@ -209,11 +209,43 @@ export function scribeGoldFromRefSp(refSp) {
   return Math.max(SPELL_ECONOMY.SCRIBE_GOLD_FLOOR, Math.round((sp * rate) / 10) * 10);
 }
 
+function deliveredGold(e, key, directKey, level, realLevel, custom) {
+  const c = EFFECT_COST_TABLE[directKey].magnitude;
+  const lv = Math.max(1, Math.trunc(Number(realLevel) || 1));
+  const start = SPELL_ECONOMY.PRICE_TAPER_START;
+  const tapered = lv <= start ? lv : start + SPELL_ECONOMY.POST_30_TAPER * (lv - start);
+  const ref = SPELL_ECONOMY.LEVEL_PRICE_REF;
+  const rate = Math.min(c.A, (c.B / ref) * Math.max(ref, tapered) / lv);
+  const baseRate = key === directKey ? Math.min(c.A, SPELL_ECONOMY.BASE_POINT_SURCHARGE * rate) : rate;
+  const steps = (per) => Math.floor(Math.max(1, Math.trunc(Number(level) || 1)) / Math.max(1, per || 1));
+  const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
+  const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
+  let gold = c.offset + baseRate * base + rate * plus * steps(e.magnitudePerLevel);
+  if (key === directKey) return gold;
+  const isRegen = key === SPELL_ECONOMY.REGEN_KEY;
+  let mult = steps(e.durationPerLevel);
+  if (!custom && mult < 1) mult = 1;
+  const most = isRegen ? SPELL_ECONOMY.REGEN_MAX_ROUNDS : SPELL_ECONOMY.DOT_MAX_ROUNDS;
+  const rounds = Math.min(most, Math.max(1, (e.durationBase ?? 0) + (e.durationMod ?? 0) * mult));
+  gold *= isRegen
+    ? overTimeFactor(rounds, SPELL_ECONOMY.REGEN_DUR_EXP)
+    : overTimeFactor(rounds, SPELL_ECONOMY.DOT_DUR_EXP, e.ramp === true);
+  return gold;
+}
+
 /** Computes Rebalance gold and SP for one spell effect at `level` and duplicate `weight`. */
-export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom = true, allowBelowRef = false } = {}) {
+export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom = true, allowBelowRef = false, realLevel = level, delivered = true } = {}) {
   const key = `${e.type},${e.subType & 0xff}`;
   const entry = EFFECT_COST_TABLE[key];
   if (!entry) return { gold: 0, sp: 0, refSp: 0, castGold: 0 };
+  const directKey = delivered ? deliveredPriceKey(key) : null;
+  if (directKey) {
+    const castGold = deliveredGold(e, key, directKey, level, realLevel, custom) * weight;
+    const sp = castGold * castSkillFactor(casterSkillOf(entry.skill));
+    const refSp = castGold * castSkillFactor(SPELL_COST_SKILL_REFERENCE);
+    const gold = scribeGoldFromRefSp(Math.max(CAST_COST_FLOOR, Math.ceil(refSp - 1e-9)));
+    return { gold, sp, refSp, castGold };
+  }
   const dBase = e.durationBase ?? 0;
   const dMod = e.durationMod ?? 0;
   const dPer = Math.max(1, e.durationPerLevel || 1);
@@ -251,7 +283,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
     const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
     let mag = customComponent(entry.magnitude, base, plus, e.magnitudePerLevel, level, false, Infinity, allowBelowRef, levelShare);
-    if (isRegen) mag *= Math.pow(pDur, SPELL_ECONOMY.REGEN_DUR_EXP);
+    if (isRegen) mag *= Math.pow(pDur, SPELL_ECONOMY.BUILT_IN_REGEN_DUR_EXP);
     castGold += mag;
   }
   if (!active) castGold += component(FUDGE, 1, 1, 1);
@@ -276,6 +308,13 @@ export function registerSpellFreeCast(name, fn) { if (typeof fn === 'function') 
 /** A made spell takes the rebalance's prices; a stock one never costs less than its classic price. */
 export const isCustomPriced = (spell) => spell?.custom === true || (Number.isInteger(spell?.index) && spell.index < 0);
 
+// Equal to READY_MADE_INDEX_CEILING in spellMaker.js and HEAL_OTHER_INDEX in chargen.js.
+const BUILT_IN_INDEX_CEILING = -45000;
+const STARTING_HEAL_INDEX = -1000;
+/** True for a made-spell record the game ships (ready-made, signature, discipline, affliction, or starting spell). */
+export const isBuiltInMadeSpell = (spell) => isCustomPriced(spell) && (!!spell.path || !!spell.discipline || !!spell.tag
+  || (Number.isInteger(spell.index) && (spell.index <= BUILT_IN_INDEX_CEILING || spell.index === STARTING_HEAL_INDEX)));
+
 /** `classic`: the price the spell had before the rebalance (DFU's table), as a floor for stock spells. */
 export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), classic = false } = {}) {
   const skillOf = (id) => skillValue(casterEntity, pathCastSchool(casterEntity, spell, id));
@@ -289,6 +328,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
     const refLevel = SPELL_ECONOMY.SCRIBE_REF_LEVEL;
     const refSkillOf = () => SPELL_COST_SKILL_REFERENCE;
     const isCustom = isCustomPriced(spell);
+    const delivered = !isBuiltInMadeSpell(spell);
     const capBelowRef = capPricesBelowRef(spell?.maxScalingLevel, casterEntity.level ?? 1);
     const w = duplicateWeights(spell.effects);
     const soulbinder = spell?.path === 'soulbinder';
@@ -301,8 +341,8 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
         ? w[i] * SPELL_ECONOMY.SOUL_LANCE_TRAP_WEIGHT
         : w[i];
       const allowBelowRef = capBelowRef && capRemovesStep(e, spell.maxScalingLevel, casterEntity.level ?? 1);
-      const c = customEffectCost(e, skillOf, castLevel, { weight: effW, custom: isCustom, allowBelowRef });
-      const ref = customEffectCost(e, refSkillOf, refLevel, { weight: effW, custom: isCustom, allowBelowRef: false });
+      const c = customEffectCost(e, skillOf, castLevel, { weight: effW, custom: isCustom, allowBelowRef, realLevel: casterEntity.level ?? 1, delivered });
+      const ref = customEffectCost(e, refSkillOf, refLevel, { weight: effW, custom: isCustom, allowBelowRef: false, delivered });
       if (c.castGold > 0 || ref.castGold > 0) anyActive = true;
       totalSp += c.sp;
       totalRefSp += ref.refSp;

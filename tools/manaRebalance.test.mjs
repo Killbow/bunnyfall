@@ -108,7 +108,8 @@ const shieldSlot = (dB, dM, dPer, bLo, bHi, pLo, pHi, mPer = 1) => ({
 test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire benchmarks', () => {
   assert.equal(SPELL_ECONOMY.LEVEL_PRICE_REF, 20);
   assert.equal(SPELL_ECONOMY.POST_30_TAPER, 0.35);
-  assert.equal(SPELL_ECONOMY.REGEN_DUR_EXP, 0.80);
+  assert.equal(SPELL_ECONOMY.REGEN_DUR_EXP, 0.65);
+  assert.equal(SPELL_ECONOMY.DOT_DUR_EXP, 0.5);
   assert.equal(SPELL_ECONOMY.HARD_CC_MAX_ROUNDS, 24);
   assert.equal(SPELL_ECONOMY.COST_CUT_MOST, 50);
   assert.equal(SPELL_COST_SKILL_REFERENCE, 100);
@@ -120,7 +121,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(1, 60),
     { online: true },
   );
-  assert.deepEqual(starterLowSkill, { sp: 45, gold: 190 });
+  assert.deepEqual(starterLowSkill, { sp: 38, gold: 160 });
 
   const boltTouch = calculateCastCost(
     buildCustomSpell({ slots: [dhSlot(1, 1, 10, 10)], rangeType: 1, name: 'bolt-t', index: -2 }),
@@ -141,7 +142,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(heavyBolt, { sp: 33, gold: 560 });
+  assert.deepEqual(heavyBolt, { sp: 32, gold: 540 });
 
   const roomClear = calculateCastCost(
     buildCustomSpell({ slots: [dhSlot(1, 1, 30, 30)], rangeType: 4, name: 'aoe', index: -5 }),
@@ -155,7 +156,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(42, 100),
     { online: true },
   );
-  assert.deepEqual(nuke1, { sp: 301, gold: 8320 });
+  assert.deepEqual(nuke1, { sp: 300, gold: 8270 });
 
   const nuke3 = calculateCastCost(
     buildCustomSpell({
@@ -167,25 +168,25 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(42, 100),
     { online: true },
   );
-  assert.deepEqual(nuke3, { sp: 526, gold: 18480 });
+  assert.deepEqual(nuke3, { sp: 525, gold: 18440 });
 
   const dot30s = calculateCastCost(
     buildCustomSpell({ slots: [dotSlot(6, 0, 1, 1, 1, 10, 10)], rangeType: 2, name: 'dot30', index: -8 }),
     makeCaster(37, 100),
     { online: true },
   );
-  assert.deepEqual(dot30s, { sp: 25, gold: 400 });
+  assert.deepEqual(dot30s, { sp: 42, gold: 680 });
 
   const dot60s = calculateCastCost(
     buildCustomSpell({ slots: [dotSlot(12, 0, 1, 1, 1, 10, 10)], rangeType: 2, name: 'dot60', index: -9 }),
     makeCaster(37, 100),
     { online: true },
   );
-  assert.deepEqual(dot60s, { sp: 32, gold: 510 });
+  assert.deepEqual(dot60s, { sp: 60, gold: 1010 });
 
   const dotLongSpell = buildCustomSpell({ slots: [dotSlot(1, 3, 1, 1, 1, 10, 10)], rangeType: 1, name: 'dotLong', index: -10 });
   const dotLong = calculateCastCost(dotLongSpell, makeCaster(37, 100), { online: true });
-  assert.deepEqual(dotLong, { sp: 14, gold: 210 });
+  assert.deepEqual(dotLong, { sp: 89, gold: 1650 });
   assert.equal(rollDuration(dotLongSpell.effects[0], 37), 60);
 
   const regen30 = calculateCastCost(
@@ -193,28 +194,28 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(regen30, { sp: 28, gold: 470 });
+  assert.deepEqual(regen30, { sp: 12, gold: 190 });
 
   const regen60 = calculateCastCost(
     buildCustomSpell({ slots: [regenSlot(12, 0, 1, 10, 10, 3, 3)], rangeType: 0, name: 'reg60', index: -12 }),
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(regen60, { sp: 52, gold: 950 });
+  assert.deepEqual(regen60, { sp: 18, gold: 290 });
 
   const regen2m = calculateCastCost(
     buildCustomSpell({ slots: [regenSlot(24, 0, 1, 10, 10, 3, 3)], rangeType: 0, name: 'reg2m', index: -13 }),
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(regen2m, { sp: 97, gold: 2040 });
+  assert.deepEqual(regen2m, { sp: 28, gold: 470 });
 
   const regen5m = calculateCastCost(
     buildCustomSpell({ slots: [regenSlot(60, 0, 1, 1, 2, 9, 10)], rangeType: 0, name: 'reg5m', index: -14 }),
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(regen5m, { sp: 234, gold: 6930 });
+  assert.deepEqual(regen5m, { sp: 144, gold: 3460 });
 
   // 5-minute 5 + 1/lv Regenerate at Lv 30.
   const regen5mMod = calculateCastCost(
@@ -222,7 +223,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(regen5mMod, { sp: 185, gold: 4910 });
+  assert.deepEqual(regen5mMod, { sp: 18, gold: 290 });
 
   const shield5m = calculateCastCost(
     buildCustomSpell({ slots: [shieldSlot(60, 0, 1, 20, 20, 19, 20)], rangeType: 0, name: 'sh5m', index: -16 }),
@@ -244,7 +245,7 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
 test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic floor, Buy Spells applies trade modifiers', () => {
   const wfCustom = buildCustomSpell({ slots: [dotSlot(1, 3, 1, 1, 15, 1, 5)], rangeType: 2, element: 0, name: "Wizard's Fire Custom", index: -50 });
   const wfStock = { ...wfCustom, index: 33, custom: false, name: "Wizard's Fire" };
-  for (const [lv, sk, wantSp] of [[12, 65, 77], [30, 100, 19], [45, 100, 20]]) {
+  for (const [lv, sk, wantSp] of [[12, 65, 106], [30, 100, 40], [45, 100, 46]]) {
     const c = makeCaster(lv, sk);
     assert.equal(pricedAtLevel(wfStock, c), true);
     assert.equal(pricedAtLevel(wfCustom, c), true);
@@ -252,16 +253,16 @@ test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic flo
     const b = calculateCastCost(wfCustom, c, { online: true });
     assert.equal(a.sp, wantSp);
     assert.equal(b.sp, wantSp);
-    assert.equal(b.gold, 310, 'a made spell keeps the rebalance gold');
-    assert.equal(a.gold, 684, 'a stock spell keeps its classic gold');
-    assert.equal(a.gold, rawCastCost(wfStock, c, { online: true, classic: true }).gold);
+    assert.equal(b.gold, 700);
+    assert.equal(a.gold, 700, 'a stock spell costs the same as its made copy');
+    assert.equal(rawCastCost(wfStock, c, { online: true, classic: true }).gold, 684);
   }
   assert.equal(pricedAtLevel({ ...wfStock, minimumCastingCost: true }, makeCaster(30, 100)), false);
 
   registerSpellCostMod('test-overcap-cut', () => 0.1);
   try {
     const cut = calculateCastCost(wfCustom, makeCaster(30, 100), { online: true });
-    assert.equal(cut.sp, 10);
+    assert.equal(cut.sp, 20);
   } finally {
     registerSpellCostMod('test-overcap-cut', null);
   }
@@ -277,7 +278,7 @@ test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic flo
     priceFactor: () => 1.5,
   }, { buyMode: true });
   shop._updatePresentedCost();
-  assert.equal(shop.presentedCost, 684);
+  assert.equal(shop.presentedCost, 700);
   assert.ok(shop.tradePrice() > 0);
   const witchShop = new SpellbookWindow({
     entity: buyer,
@@ -288,7 +289,7 @@ test('Wizard Fire: stock and custom cast alike, stock gold keeps its classic flo
     priceFactor: () => 1,
   }, { buyMode: true });
   witchShop._updatePresentedCost();
-  assert.ok(witchShop.presentedCost <= 684);
+  assert.ok(witchShop.presentedCost <= 700);
 });
 
 test('Zero downrank inversions across Lv 1..60 and strict scribe gold monotonicity', () => {
@@ -298,12 +299,20 @@ test('Zero downrank inversions across Lv 1..60 and strict scribe gold monotonici
     buildCustomSpell({ slots: [regenSlot(12, 0, 1, 5, 10, 2, 5)], rangeType: 0, name: 'reg', index: -62 }),
     buildCustomSpell({ slots: [shieldSlot(10, 2, 1, 20, 20, 10, 10)], rangeType: 0, name: 'sh', index: -63 }),
   ];
+  // Damage, damage over time, and Regenerate pay per delivered point, so their price per point never rises with level.
   for (const sp of spells) {
-    let prev = 0;
+    let prev = sp.name === 'sh' ? 0 : Infinity;
     for (let lv = 1; lv <= 60; lv++) {
       const spCost = rawCastCost(sp, makeCaster(lv, 100), { online: true }).sp;
-      assert.ok(spCost >= prev, `downrank inversion at lv ${lv} for ${sp.name}`);
-      prev = spCost;
+      if (sp.name === 'sh') {
+        assert.ok(spCost >= prev, `downrank inversion at lv ${lv} for ${sp.name}`);
+        prev = spCost;
+        continue;
+      }
+      const e = sp.effects[0];
+      const points = (e.magnitudeBaseLow + e.magnitudeBaseHigh) / 2 + ((e.magnitudeLevelBase + e.magnitudeLevelHigh) / 2) * lv;
+      assert.ok((spCost - 1) / points <= prev, `price per point rose at lv ${lv} for ${sp.name}`);
+      prev = spCost / points;
     }
   }
   let prevGold = 0;

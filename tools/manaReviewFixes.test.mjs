@@ -16,12 +16,17 @@ const small = { type: 4, subType: 0, settings: { magnitudeBaseLow: 10, magnitude
 const spell = (cap, slots) => buildCustomSpell({ rangeType: 0, element: 0, slots, maxScalingLevel: cap, index: -7 });
 const sp = (s, lv) => calculateCastCost(s, caster(lv), { portMods: false, online: true }).sp;
 
-test('a cap below 20 stops growth, never beats a flat spell, and takes no step off for free', () => {
+test('a cap below 20 stops growth, prices damage as the same output per level, and takes no step off for free', () => {
   for (const lv of [5, 10, 19]) assert.equal(sp(spell(19, [big]), lv), sp(spell(undefined, [big]), lv), `Lv ${lv}`);
   const capped = sp(spell(5, [big]), 10);
   const flat = sp(spell(undefined, [{ ...big, settings: { ...big.settings, magnitudeBaseLow: 600, magnitudeBaseHigh: 600, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } }]), 10);
   assert.ok(capped <= sp(spell(undefined, [big]), 10), 'a cap never costs more than the same spell without one');
-  assert.ok(capped >= Math.min(flat, sp(spell(undefined, [big]), 10)), 'a capped spell never beats the same power as a flat spell');
+  const sameOutput = { ...big, settings: { ...big.settings, magnitudeLevelBase: 50, magnitudeLevelHigh: 50 } };
+  assert.equal(capped, sp(spell(undefined, [sameOutput]), 10), 'a capped damage spell costs the uncapped spell with the same output');
+  assert.ok(capped < flat);
+  const ward = { type: 35, subType: 255, settings: { durationBase: 10, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 20, magnitudeLevelHigh: 20, magnitudePerLevel: 1 } };
+  const flatWard = { ...ward, settings: { ...ward.settings, magnitudeBaseLow: 200, magnitudeBaseHigh: 200, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } };
+  assert.ok(sp(spell(5, [ward]), 10) >= Math.min(sp(spell(undefined, [flatWard]), 10), sp(spell(undefined, [ward]), 10)), 'a capped Shield never beats the same power as a flat spell');
   const noStep = { type: 4, subType: 0, settings: { magnitudeBaseLow: 5, magnitudeBaseHigh: 5, magnitudeLevelBase: 58, magnitudeLevelHigh: 58, magnitudePerLevel: 2 } };
   assert.equal(sp(spell(2, [noStep]), 3), sp(spell(undefined, [noStep]), 3), 'a cap that removes no level step prices the same as the spell without one');
   assert.equal(capPricesBelowRef(19, 19), false);

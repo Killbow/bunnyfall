@@ -9,9 +9,15 @@ export const SPELL_ECONOMY = Object.freeze({
   PRICE_TAPER_START: 30,
   DOT_KEYS: Object.freeze(['1,0', '1,1', '1,2']),
   REGEN_KEY: '18,255',
-  REGEN_DUR_EXP: 0.80,
+  REGEN_DUR_EXP: 0.65,
+  BUILT_IN_REGEN_DUR_EXP: 0.80,
+  BASE_POINT_SURCHARGE: 5,
   REGEN_MAX_ROUNDS: 60,
   DOT_MAX_ROUNDS: 60,
+  DOT_DUR_EXP: 0.5,
+  RAMP_CLIMB_SHARE: 0.6,
+  RAMP_RUN_MAX_ROUNDS: 60,
+  RAMP_MIN_ROUNDS: 5,
   HARD_CC_KEYS: Object.freeze(['0,255', '19,255']),
   HARD_CC_MAX_ROUNDS: 24,
   SHIELD_KEY: '35,255',
@@ -45,4 +51,26 @@ export function duplicateWeights(effects) {
       : SPELL_ECONOMY.DUPLICATE_WEIGHT;
     return decay ** i;
   });
+}
+
+const DIRECT_PRICE_KEYS = Object.freeze({ '1,0': '4,0', '1,1': '4,1', '1,2': '4,2', '18,255': '10,8' });
+/** Returns the direct-effect key whose magnitude prices `key`, or null when the effect prices by its own parts. */
+export function deliveredPriceKey(key) {
+  if (DIRECT_PRICE_KEYS[key]) return DIRECT_PRICE_KEYS[key];
+  return /^(4,[0-2]|10,[0-9])$/.test(key) ? key : null;
+}
+
+/** Returns the tick at which a ramped spell of `rounds` reaches its peak. */
+export const rampPeakTick = (rounds) => Math.max(2, Math.round(SPELL_ECONOMY.RAMP_CLIMB_SHARE * rounds));
+
+/** Returns the share of the peak a ramped spell of `rounds` deals after `done` ticks of its run. */
+export const rampShare = (done, rounds) => Math.min(1, Math.max(0, done) / (rampPeakTick(rounds) - 1));
+
+/** Returns the price of `rounds` ticks in units of one direct cast; a ramp pays each tick's share of the peak. */
+export function overTimeFactor(rounds, exp, ramp = false) {
+  const n = Math.max(1, Math.trunc(rounds));
+  if (!ramp) return n ** exp;
+  let sum = 0;
+  for (let t = 1; t <= n; t++) sum += (t ** exp - (t - 1) ** exp) * rampShare(t - 1, n);
+  return sum;
 }

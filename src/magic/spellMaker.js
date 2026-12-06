@@ -369,7 +369,7 @@ export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScal
   const level = effectiveSpellLevel({ maxScalingLevel }, entity?.level ?? 1);
   const e = { type: slot.type, subType: slot.subType ?? -1, ...st };
   const allowBelowRef = capPricesBelowRef(maxScalingLevel, entity?.level ?? 1) && capRemovesStep(e, maxScalingLevel, entity?.level ?? 1);
-  const c = customEffectCost(e, (id) => skillValue(entity, id), level, { allowBelowRef });
+  const c = customEffectCost(e, (id) => skillValue(entity, id), level, { allowBelowRef, realLevel: entity?.level ?? 1 });
   // gold is the spell's price, set at the reference level and skill whatever the caster's (rawCastCost)
   const ref = customEffectCost(e, () => SPELL_COST_SKILL_REFERENCE, SPELL_ECONOMY.SCRIBE_REF_LEVEL);
   if (!(c.castGold > 0 || ref.castGold > 0)) return { gold: 0, sp: 0 };

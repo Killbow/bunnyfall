@@ -353,7 +353,7 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
 
   const lv12Ss = makeEntity(12, 65, 75, 2);
   const wf = dotSpell(1, 3, 1, 1, 15, 1, 5, 2);
-  assert.equal(calculateCastCost(wf, lv12Ss).sp, 77);
+  assert.equal(calculateCastCost(wf, lv12Ss).sp, 106);
   const lv12Sim = simulateCombat({ level: 12, skill: 65, maxMp: 150, rotation: (n) => (n === 0 ? wf : dhSpell(1, 15, 1, 5)) });
   assert.equal(lv12Sim.tick0DotDmg, 0);
   assert.ok(lv12Sim.dmg > 200);
