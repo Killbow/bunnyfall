@@ -88,6 +88,7 @@ export const CONTENT = Object.freeze({
   // offered or started. A batch goes by its quest list group.
   'quests.fighters': true,
   'quests.mages': true,
+  'quests.thieves': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

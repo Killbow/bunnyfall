@@ -42,6 +42,21 @@ import q_N0C00Y10 from './files/N0C00Y10.js';
 import q_N0C00Y11 from './files/N0C00Y11.js';
 import q_N0C00Y12 from './files/N0C00Y12.js';
 import q_N0C00Y13 from './files/N0C00Y13.js';
+import q_O0A0AL00 from './files/O0A0AL00.js';
+import q_O0B00Y00 from './files/O0B00Y00.js';
+import q_O0B00Y01 from './files/O0B00Y01.js';
+import q_O0B00Y11 from './files/O0B00Y11.js';
+import q_O0B00Y12 from './files/O0B00Y12.js';
+import q_O0B10Y00 from './files/O0B10Y00.js';
+import q_O0B10Y03 from './files/O0B10Y03.js';
+import q_O0B10Y05 from './files/O0B10Y05.js';
+import q_O0B10Y06 from './files/O0B10Y06.js';
+import q_O0B10Y07 from './files/O0B10Y07.js';
+import q_O0B20Y02 from './files/O0B20Y02.js';
+import q_O0B2XY04 from './files/O0B2XY04.js';
+import q_O0B2XY08 from './files/O0B2XY08.js';
+import q_O0B2XY09 from './files/O0B2XY09.js';
+import q_O0B2XY10 from './files/O0B2XY10.js';
 import q_QLBD01 from './files/QLBD01.js';
 import q_QLBD02 from './files/QLBD02.js';
 import q_QLBD03 from './files/QLBD03.js';
@@ -131,6 +146,21 @@ export const FILE_LIST = Object.freeze([
   q_N0C00Y11,
   q_N0C00Y12,
   q_N0C00Y13,
+  q_O0A0AL00,
+  q_O0B00Y00,
+  q_O0B00Y01,
+  q_O0B00Y11,
+  q_O0B00Y12,
+  q_O0B10Y00,
+  q_O0B10Y03,
+  q_O0B10Y05,
+  q_O0B10Y06,
+  q_O0B10Y07,
+  q_O0B20Y02,
+  q_O0B2XY04,
+  q_O0B2XY08,
+  q_O0B2XY09,
+  q_O0B2XY10,
   q_QLBD01,
   q_QLBD02,
   q_QLBD03,
