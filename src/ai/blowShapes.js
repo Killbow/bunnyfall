@@ -1,17 +1,10 @@
 // @ts-check
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../systems/sifrit/sifritLaw.js';
+import { MOVES } from '../bestiary/moves.js';
 
-export const BLOW = Object.freeze({
-  lunge: Object.freeze({ windup: 0.7, len: 4.5, halfW: 0.6, mult: 1.5 }),
-  sweep: Object.freeze({ windup: 0.8, r: 3.2, halfArc: (65 * Math.PI) / 180, mult: 1.25 }),
-  slam: Object.freeze({ windup: 0.9, r: 2.0, ahead: 1.0, mult: 1.75 }),
-  ring: Object.freeze({ windup: 1.0, rIn: 1.6, rOut: 4.0, mult: 1.5 }),
-  charge: Object.freeze({ windup: 0.9, len: 9.0, halfW: 0.8, mult: 1.5, cross: 0.45, from: 5, to: 12 }),
-  leap: Object.freeze({ windup: 1.0, r: 1.8, mult: 1.6, from: 3, range: 9, arc: 0.35 }),
-  aimed: Object.freeze({ windup: 0.6, halfW: 0.25, mult: 1.4, speed: 1.3 }),
-  pyre: Object.freeze({ windup: 1.2, r: 2.2, mult: 1, range: 12 }),
-});
+// The shapes live in the move library (bestiary/moves.js); BLOW is that library, classic shapes and kit moves alike.
+export const BLOW = MOVES;
 
 export const TELL_NOW = 0.2;
 export const TELL_NEAR_M = 6;
@@ -98,7 +91,7 @@ export function inBlow(b, px, pz) {
     }
     return false;
   }
-  if (b.kind === 'sweep') {
+  if (b.kind === 'sweep' || b.kind === 'cleave') {
     const P = blowDimOf(b), d = Math.hypot(rx, rz);
     if (d > P.r) return false;
     if (d < 0.5) return true;

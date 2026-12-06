@@ -52,7 +52,7 @@ export const TELL = Object.freeze({
   IRON_SHAPES: Object.freeze(['slam', 'ring']),
   IRON_ELITE: 1 / 3,
   IRON_EXTRA: TELL_IRON_EXTRA,
-  PUNISH_S: Object.freeze({ lunge: 1.0, sweep: 0.8, slam: 1.2, ring: 1.0, charge: 1.4, leap: 1.2 }),
+  PUNISH_S: Object.freeze({ lunge: 1.0, sweep: 0.8, slam: 1.2, ring: 1.0, charge: 1.4, leap: 1.2, cleave: 1.0 }),
   PUNISH_IRON: 0.3,
   PUNISH_TAKEN: 1.3,
   TELL_LATE: 0.25,

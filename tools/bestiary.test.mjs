@@ -95,3 +95,51 @@ test('slug salts are stable u32s', () => {
   assert.notEqual(slugSalt('test-brute'), slugSalt('test-brutf'));
   assert.ok(Number.isInteger(slugSalt('x')) && slugSalt('x') >= 0);
 });
+
+// ---- Task 2: the move library and cleave ----
+import { MOVES, blowVerdicts, MOVE_WIRE, classicOf, strikesEvery } from '../src/bestiary/moves.js';
+import { BLOW, inBlow } from '../src/ai/blowShapes.js';
+
+const OLD_KEYS = ['lunge', 'sweep', 'slam', 'ring', 'charge', 'leap', 'aimed', 'pyre'];
+// Copied from ai/blowShapes.js BLOW before the move into bestiary/moves.js.
+const OLD_BLOW_SNAPSHOT = {
+  lunge: { windup: 0.7, len: 4.5, halfW: 0.6, mult: 1.5 },
+  sweep: { windup: 0.8, r: 3.2, halfArc: (65 * Math.PI) / 180, mult: 1.25 },
+  slam: { windup: 0.9, r: 2.0, ahead: 1.0, mult: 1.75 },
+  ring: { windup: 1.0, rIn: 1.6, rOut: 4.0, mult: 1.5 },
+  charge: { windup: 0.9, len: 9.0, halfW: 0.8, mult: 1.5, cross: 0.45, from: 5, to: 12 },
+  leap: { windup: 1.0, r: 1.8, mult: 1.6, from: 3, range: 9, arc: 0.35 },
+  aimed: { windup: 0.6, halfW: 0.25, mult: 1.4, speed: 1.3 },
+  pyre: { windup: 1.2, r: 2.2, mult: 1, range: 12 },
+};
+const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, { ...o[k] }]));
+
+test('the eight existing shapes are byte-identical, and BLOW is the library', () => {
+  assert.deepEqual(pick(MOVES, OLD_KEYS), OLD_BLOW_SNAPSHOT);
+  assert.equal(BLOW, MOVES);
+  assert.deepEqual(Object.keys(MOVES), [...OLD_KEYS, 'cleave']);
+});
+
+test('cleave strikes every target in its arc, once per swing', () => {
+  assert.equal(MOVES.cleave.r, 3.4);
+  assert.ok(Math.abs(MOVES.cleave.halfArc - 80 * Math.PI / 180) < 1e-12);
+  const b = { kind: 'cleave', origin: [0, 0, 0], yaw: 0, key: 'a' };
+  const targets = [
+    { key: 'a', feet: [0, 0, 2] },        // ahead
+    { key: 'b', feet: [2.5, 0, 1] },      // to the right, inside 80 degrees
+    { key: 'c', feet: [-1, 0, 0.5] },     // to the left
+    { key: 'd', feet: [0, 0, -3] },       // behind: outside the arc
+  ];
+  assert.deepEqual(blowVerdicts(b, targets, inBlow), ['a', 'b', 'c']);
+  assert.deepEqual(blowVerdicts(b, targets, inBlow), [], 'none repeated within the swing');
+  assert.equal(inBlow({ kind: 'sweep', origin: [0, 0, 0], yaw: 0 }, 2.5, 1), false, 'a sweep is narrower than a cleave');
+  const sweep = { kind: 'sweep', origin: [0, 0, 0], yaw: 0, key: 'a' };
+  assert.deepEqual(blowVerdicts(sweep, targets, inBlow), ['a'], 'any other shape strikes only its own target');
+});
+
+test('kit moves stand for a classic shape', () => {
+  assert.equal(MOVE_WIRE[0], 'cleave');
+  assert.equal(classicOf('cleave'), 'sweep');
+  assert.equal(classicOf('slam'), 'slam');
+  assert.ok(strikesEvery('cleave') && !strikesEvery('sweep'));
+});

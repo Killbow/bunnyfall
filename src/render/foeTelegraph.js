@@ -8,10 +8,10 @@ import { getPref } from '../ui/uiPrefs.js';
 
 export const telegraphContrastOn = () => getPref('telegraphContrast') === true;
 
-export const BLOW_KIND = Object.freeze({ lunge: 0, sweep: 1, slam: 2, ring: 3, charge: 0, leap: 2, aimed: 0, pyre: 2 });
-const REACH = Object.freeze({ lunge: BLOW.lunge.len, sweep: BLOW.sweep.r, slam: BLOW.slam.ahead + BLOW.slam.r, ring: BLOW.ring.rOut, charge: BLOW.charge.len, leap: BLOW.leap.range + BLOW.leap.r, aimed: 0, pyre: BLOW.pyre.range + BLOW.pyre.r });
+export const BLOW_KIND = Object.freeze({ lunge: 0, sweep: 1, slam: 2, ring: 3, charge: 0, leap: 2, aimed: 0, pyre: 2, cleave: 1 });
+const REACH = Object.freeze({ lunge: BLOW.lunge.len, sweep: BLOW.sweep.r, cleave: BLOW.cleave.r, slam: BLOW.slam.ahead + BLOW.slam.r, ring: BLOW.ring.rOut, charge: BLOW.charge.len, leap: BLOW.leap.range + BLOW.leap.r, aimed: 0, pyre: BLOW.pyre.range + BLOW.pyre.r });
 export const quadHalf = (kind, ahead = null) => (Number.isFinite(ahead) && (kind === 'leap' || kind === 'aimed' || kind === 'pyre') ? ahead + (kind === 'leap' ? BLOW.leap.r : kind === 'pyre' ? BLOW.pyre.r : 0) : REACH[kind] ?? BLOW_QUAD_HALF) + 0.6;
-export const dimQuadHalf = (b) => { const P = blowDimOf(b); return (b.kind === 'lunge' ? Math.max(P.len, P.halfW) : b.kind === 'sweep' ? P.r : b.kind === 'ring' ? P.rOut : 4) + 0.6; };
+export const dimQuadHalf = (b) => { const P = blowDimOf(b); return (b.kind === 'lunge' ? Math.max(P.len, P.halfW) : b.kind === 'sweep' || b.kind === 'cleave' ? P.r : b.kind === 'ring' ? P.rOut : 4) + 0.6; };
 export const BLOW_QUAD_HALF = Math.max(...Object.values(REACH)) + 0.3;
 
 export function techniqueUniform(b) {
@@ -34,8 +34,8 @@ export function blowField(kind, across, along, ahead = 0) {
     const rim = inside && (P.len - along < OUTLINE || along + 0.3 < OUTLINE || P.halfW - Math.abs(across) < OUTLINE);
     return { inside, edge, rim };
   }
-  if (kind === 'sweep') {
-    const P = BLOW.sweep, d = Math.hypot(across, along);
+  if (kind === 'sweep' || kind === 'cleave') {
+    const P = BLOW[kind], d = Math.hypot(across, along);
     const ang = d < 1e-9 ? 0 : Math.acos(Math.max(-1, Math.min(1, along / d)));
     const inside = d <= P.r && (d < 0.5 || ang <= P.halfArc);
     const rim = inside && (P.r - d < OUTLINE || (d >= 0.5 && (P.halfArc - ang) * d < OUTLINE));
@@ -197,7 +197,7 @@ export class FoeTelegraphPass {
       gl.uniform1f(U.uHalf, b.dim ? dimQuadHalf(b) : quadHalf(b.kind, b.ahead));
       const P = blowDimOf(b);
       if (b.kind === 'lunge' || b.kind === 'charge') gl.uniform4f(U.uP, P.len, P.halfW, 0, 0);
-      else if (b.kind === 'sweep') gl.uniform4f(U.uP, P.r, P.halfArc, 0, 0);
+      else if (b.kind === 'sweep' || b.kind === 'cleave') gl.uniform4f(U.uP, P.r, P.halfArc, 0, 0);
       else if (b.kind === 'ring') gl.uniform4f(U.uP, P.rIn, P.rOut, 0, 0);
       else if (b.kind === 'leap' || b.kind === 'pyre') gl.uniform4f(U.uP, P.r, b.ahead ?? 0, 0, 0);
       else if (b.kind === 'aimed') gl.uniform4f(U.uP, b.ahead ?? 0, P.halfW, 0, 0);

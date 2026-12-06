@@ -1,5 +1,6 @@
 // @ts-check
 import { BLOW, TELL_IRON_EXTRA } from './blowShapes.js';
+import { strikesEvery } from '../bestiary/moves.js';
 import { bossifyBlow } from './blowShapes.js';
 import { makeBlow, setLiveBlow, shatterBlow, liveBlows, inBlow, fitBlowToGround, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE } from './foeBlows.js';
 import { TELL, blowK, behind } from './tells.js';
@@ -95,10 +96,11 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
   return s;
 }
 
-// A wind-up by a puppet at me is judged on my own feet at the landing.
+// A wind-up by a puppet at me is judged on my own feet at the landing; one that strikes every target (a kit cleave)
+// is judged on my feet wherever it was aimed.
 function landPuppetBlow(ai, s, b, now, feet = s.feet) {
   ai._blowLandedAt = now;
-  const mine = s.key === LOCAL_TARGET && !!feet && b.kind !== 'aimed';
+  const mine = (s.key === LOCAL_TARGET || strikesEvery(b.kind)) && !!feet && b.kind !== 'aimed';
   if (mine) {
     const v = inBlow(b, feet[0], feet[2]);
     ai._blowVerdict = v; ai._blowMult = b.mult; ai._blowAt = now; ai._blowSwing = true;
