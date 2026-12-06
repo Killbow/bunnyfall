@@ -1,0 +1,25 @@
+// @ts-check
+// GRAND CITIES, Part 7: every street piece by name, for the review sheet (tools/cityPropSheet.mjs) and the placement
+// rules. `mount`: 'ground' pieces stand at their origin; 'wall' pieces hang from a wall at z = 0 (doorstep.js).
+import { marketStall, crateStack, barrelGroup, sackPile, handcart } from './market.js';
+import { hangingSign, bench, flowerTub, windowBox, shopAwning, lanternPost, runeLantern, wallLantern } from './doorstep.js';
+import { SIGN_TRADES } from '../propArt.js';
+
+/** @typedef {{ family: 'market'|'doorstep', mount: 'ground'|'wall', build: () => ReturnType<typeof bench> }} CityProp */
+/** @type {Readonly<Record<string, CityProp>>} */
+export const CITY_PROPS = Object.freeze({
+  ...Object.fromEntries([0, 1, 2, 3].map((v) => [`stall${v}`, { family: 'market', mount: 'ground', build: () => marketStall(v) }])),
+  crates: { family: 'market', mount: 'ground', build: crateStack },
+  barrels: { family: 'market', mount: 'ground', build: barrelGroup },
+  sacks: { family: 'market', mount: 'ground', build: sackPile },
+  handcart: { family: 'market', mount: 'ground', build: handcart },
+  ...Object.fromEntries(SIGN_TRADES.map((t) => [`sign_${t}`, { family: 'doorstep', mount: 'wall', build: () => hangingSign(t) }])),
+  bench: { family: 'doorstep', mount: 'ground', build: bench },
+  flowerTub: { family: 'doorstep', mount: 'ground', build: flowerTub },
+  windowBox: { family: 'doorstep', mount: 'wall', build: windowBox },
+  awning0: { family: 'doorstep', mount: 'wall', build: () => shopAwning(0) },
+  awning1: { family: 'doorstep', mount: 'wall', build: () => shopAwning(1) },
+  lanternPost: { family: 'doorstep', mount: 'ground', build: lanternPost },
+  runeLantern: { family: 'doorstep', mount: 'ground', build: runeLantern },
+  wallLantern: { family: 'doorstep', mount: 'wall', build: wallLantern },
+});

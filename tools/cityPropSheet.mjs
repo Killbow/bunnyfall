@@ -2,13 +2,17 @@
 // owner can judge the models before any of them is placed in a town. Each piece is drawn twice (a three-quarter view
 // from street height and one from above), textured as the game textures it (dfLook in Daggerfall's palette when
 // ARENA2_PATH has ART_PAL.COL), lit by a low sun, on the ground beside a 1.8 m figure for scale.
-// Run: [ARENA2_PATH=/path/to/arena2] node tools/cityPropSheet.mjs [out.png] [piece,...]
+// The street pieces (Part 7, src/world/city/props/) draw three to a row from their front (-z), a wall piece hung on a
+// wall 3 m up. Name pieces or families (towers, market, doorstep; props for both of the last).
+// Run: [ARENA2_PATH=/path/to/arena2] node tools/cityPropSheet.mjs [out.png] [piece|family,...]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
 import { target, orthoView, fitOrtho, drawMesh, blit } from './lib/softRaster.mjs';
 import { CITY_TOWERS } from '../src/world/city/towerKit.js';
 import { CITY_ART_ARCHIVE, cityPainting } from '../src/world/city/cityArt.js';
+import { PROP_ART_ARCHIVE, propPainting } from '../src/world/city/propArt.js';
+import { CITY_PROPS } from '../src/world/city/props/index.js';
 import { dfLook, lookSeed, setDfLookPalette } from '../src/world/dfLook.js';
 import { DFPalette } from '../src/formats/dfPalette.js';
 
@@ -22,7 +26,7 @@ const pics = new Map();
 /** The game's picture of a record (dfLook applied), top-down. */
 export const cityPictureOf = (archive, record) => {
   const k = `${archive}_${record}`;
-  if (!pics.has(k)) { const p = archive === CITY_ART_ARCHIVE ? cityPainting(record) : null; pics.set(k, p && dfLook(p, lookSeed(archive, record))); }
+  if (!pics.has(k)) { const p = archive === CITY_ART_ARCHIVE ? cityPainting(record) : archive === PROP_ART_ARCHIVE ? propPainting(record) : null; pics.set(k, p && dfLook(p, lookSeed(archive, record))); }
   return pics.get(k);
 };
 
@@ -41,26 +45,42 @@ function figureMesh(fx, fz) {
   return solid(positions, indices);
 }
 
-const pieces = Object.entries(CITY_TOWERS).filter(([name]) => !only || only.has(name));
-const CW = 360, CH = 520, views = [[0.65, 0.12], [2.2, 0.62]];
-const W = CW * views.length, H = CH * pieces.length, sheet = new Uint8ClampedArray(W * H * 4), report = [];
-pieces.forEach(([name, build], row) => {
-  const mesh = build(), P = mesh.positions;
-  let top = -Infinity, reach = 0;
-  for (let i = 0; i < P.length; i += 3) { top = Math.max(top, P[i + 1]); reach = Math.max(reach, Math.hypot(P[i], P[i + 2])); }
-  report.push(`${name}: ${mesh.indices.length / 3} triangles, ${top.toFixed(1)} m tall`);
+const wants = (name, family) => !only || only.has(name) || only.has(family) || (family !== 'towers' && only.has('props'));
+const towers = Object.entries(CITY_TOWERS).filter(([name]) => wants(name, 'towers')).map(([name, build]) => ({ name, build, mount: 'ground', prop: false }));
+const props = Object.entries(CITY_PROPS).filter(([name, p]) => wants(name, p.family)).map(([name, p]) => ({ name, build: p.build, mount: p.mount, prop: true }));
+// Towers alone keep their tall rows; with any street piece, the sheet is the street pieces' grid.
+const pieces = props.length ? props : towers, grid = props.length > 0;
+const CW = grid ? 300 : 360, CH = grid ? 300 : 520, PER = grid ? 3 : 1, WALL_Y = 3;
+// Towers are the same all round; a street piece is seen from its front (-z): three-quarters from the street, and from
+// above the other front corner.
+const views = grid ? [[Math.PI - 0.62, 0.16], [Math.PI + 0.85, 0.6]] : [[0.65, 0.12], [2.2, 0.62]];
+const W = CW * views.length * PER, H = CH * Math.ceil(pieces.length / PER), sheet = new Uint8ClampedArray(W * H * 4), report = [];
+/** The wall a wall piece hangs on: the plane z = 0 behind it, from the ground to above its mount. */
+const wallMesh = (r) => solid([-r, 0, 0.01, r, 0, 0.01, r, WALL_Y + 0.8, 0.01, -r, WALL_Y + 0.8, 0.01], [0, 1, 2, 0, 2, 3]);
+pieces.forEach(({ name, build, mount }, k) => {
+  const mesh = build(), P = Float32Array.from(mesh.positions);
+  if (mount === 'wall') for (let i = 1; i < P.length; i += 3) P[i] += WALL_Y;
+  const shown = { ...mesh, positions: P };
+  let top = -Infinity, bottom = Infinity, reach = 0;
+  for (let i = 0; i < P.length; i += 3) { top = Math.max(top, P[i + 1]); bottom = Math.min(bottom, P[i + 1]); reach = Math.max(reach, Math.hypot(P[i], P[i + 2])); }
+  report.push(`${name}: ${mesh.indices.length / 3} triangles, ${(top - (mount === 'wall' ? bottom : 0)).toFixed(2)} m ${mount === 'wall' ? 'deep on the wall' : 'tall'}, ${(2 * reach).toFixed(1)} m across`);
+  const row = Math.floor(k / PER), slot = k % PER;
   views.forEach(([yaw, pitch], col) => {
     const t = target(CW, CH), v = orthoView(yaw, pitch);
-    const fig = figureMesh((reach + 2.5) * Math.cos(yaw), -(reach + 2.5) * Math.sin(yaw));
+    // The figure stands beside the piece on the side the eye sees: to its right as the street looks at it.
+    const side = grid ? [reach + 0.9, 0, -0.4] : [(reach + 2.5) * Math.cos(yaw), 0, -(reach + 2.5) * Math.sin(yaw)];
+    const fig = figureMesh(side[0], side[2]);
+    const extra = mount === 'wall' ? [wallMesh(reach + 0.6)] : [];
     const pts = []; for (const src of [P, fig.positions]) for (let i = 0; i < src.length; i += 3) pts.push([src[i], Math.max(0, src[i + 1]), src[i + 2]]);
     const cam = { ...fitOrtho(t, v.view, pts), forward: v.forward };
-    drawMesh(t, cam, mesh, null, cityPictureOf);
+    drawMesh(t, cam, shown, null, cityPictureOf);
     drawMesh(t, cam, fig, null, null, { flat: [70, 54, 44] });
-    drawMesh(t, cam, groundMesh(reach * 1.6 + 4), null, null, { flat: [118, 112, 96] });
-    blit(sheet, W, t, col * CW, row * CH);
+    for (const m of extra) drawMesh(t, cam, m, null, null, { flat: [150, 140, 122] });
+    drawMesh(t, cam, groundMesh(reach * 1.6 + (grid ? 1.5 : 4)), null, null, { flat: [118, 112, 96] });
+    blit(sheet, W, t, (slot * views.length + col) * CW, row * CH);
   });
 });
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, writePng({ width: W, height: H, data: sheet }));
 console.log(report.join('\n'));
-console.log(`wrote ${out} (${W}x${H}): rows in order ${pieces.map(([n]) => n).join(', ')}`);
+console.log(`wrote ${out} (${W}x${H}): ${grid ? `${PER} to a row` : 'rows'} in order ${pieces.map((p) => p.name).join(', ')}`);

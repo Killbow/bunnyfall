@@ -358,6 +358,15 @@ with a budget per frame. Riding toward Daggerfall, you see its towers long befor
 - **The tower kit's look** (bell tower, chapel spire, keep, turret, wall tower, clock tower, cupola, as drawn by
   `tools/cityPropSheet.mjs` on 2026-12-06) is approved.
 - **Street pieces join the home decor catalogue**: players may place the props pipeline's pieces in their yards.
+- **Decor before the rest** (2026-12-06, after raised ground): "it still doesn't read as a busy city, it still isn't cool
+  and fantasy enough". The owner chose:
+  - **Lived-in streets with magic landmarks**: the streets fill with believable things (stalls, awnings, signs, carts,
+    lanterns), and each city gets a few magical showpieces (a guild's lamp pylon, a shrine of the Divines, an enchanted
+    fountain) and rune lanterns that light streets blue at night. Magic you notice, in Daggerfall's look.
+  - **Crowds too**: Part 6's walkers come with the props, not later.
+  - **Markets and doorsteps first**: the first sheet is stalls (four canvases and goods), crates, barrels, sacks, a
+    handcart, nine trade signs, a bench, a flower tub and box, shop awnings, an oil lantern post, a rune lantern and a
+    wall lantern (`src/world/city/props/`, pictures in `propArt.js`, archive 99190). Landmarks are the next sheet.
 - **Player homes' exteriors change with the town**: storeys, roof dressing, facade details, roof and wall materials.
   A roof, wall, window or door picture the owner chose in the home's look still wins over the town's pick, and the
   yard and its decor are measured as before (Part 2).

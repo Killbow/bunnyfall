@@ -1,0 +1,257 @@
+// @ts-check
+// GRAND CITIES, Part 7: the street pieces' pictures (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "The
+// props pipeline"): boards, crates, barrels, sackcloth, iron, striped awning canvas, a stall's goods, flowers, a
+// lantern's lit glass, a rune lantern's crystal and the trade signs. Painted top-down at 64 px and passed through dfLook
+// at upload, as the towers' are (cityArt.js). Tiling pictures repeat by the metre (PROP_TILE); face pictures (a crate's
+// side, a sign, a lantern pane) are laid whole. Pure: the same bytes on every client.
+import { picture, put, mix, shade, paintNoise as noise } from '../galleonArt.js';
+import { mulberry32 } from '../../combat/bloodArt.js';
+import { dfLook, lookSeed } from '../dfLook.js';
+
+/** The pictures' archive (registered in world/eliteGates/pseudoArchives.js). */
+export const PROP_ART_ARCHIVE = 99190;
+/** The trades a hanging sign shows, in record order from PROP_TEX.sign. */
+export const SIGN_TRADES = Object.freeze(['tavern', 'smith', 'armourer', 'alchemist', 'bank', 'books', 'gems', 'clothier', 'general']);
+export const PROP_TEX = Object.freeze({
+  plank: 0, darkWood: 1, crate: 2, staves: 3, lid: 4, sack: 5, iron: 6,
+  canvasRed: 7, canvasBlue: 8, canvasGreen: 9, canvasOchre: 10,
+  produce: 11, cloth: 12, bread: 13, fish: 14, flowers: 15, glass: 16, rune: 17, sign: 18,
+});
+/** The awning canvases, a stall's variant picks one. */
+export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, PROP_TEX.canvasGreen, PROP_TEX.canvasOchre]);
+/** The goods a stall's table shows, a variant picks one. */
+export const GOODS = Object.freeze([PROP_TEX.produce, PROP_TEX.cloth, PROP_TEX.bread, PROP_TEX.fish]);
+/** A trade's sign record. @param {string} trade */
+export const signRecord = (trade) => PROP_TEX.sign + Math.max(0, SIGN_TRADES.indexOf(trade));
+/** Metres one tiling picture spans; face pictures are laid whole and have none. */
+export const PROP_TILE = Object.freeze({
+  [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
+  [PROP_TEX.canvasRed]: 1.6, [PROP_TEX.canvasBlue]: 1.6, [PROP_TEX.canvasGreen]: 1.6, [PROP_TEX.canvasOchre]: 1.6,
+});
+
+/** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
+const S = 64;
+const PINE = [176, 134, 84], PINE_LIT = [212, 172, 116], PINE_DARK = [112, 80, 46];
+const OAK = [92, 62, 38], OAK_LIT = [128, 92, 58], OAK_DARK = [52, 34, 22];
+const IRON = [44, 44, 48], IRON_LIT = [86, 86, 94], CREAM = [226, 214, 184], GILT = [214, 170, 72], INK = [26, 22, 20];
+
+/** Each pixel from `f(x, y)`, or left as is where it returns null. @param {Picture} img */
+const paint = (img, f) => { for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) { const c = f(x, y); if (c) put(img, x, y, c); } return img; };
+
+/** Boards `rows` to the picture, the grain along them, each its own tone, dark seams. Vertical boards with `vertical`. */
+function boards(seed, base, lit, dark, { rows = 4, vertical = false, img = picture(S, S) } = {}) {
+  const r = mulberry32(seed), n = noise(seed, S, S, vertical ? 4 : 32, vertical ? 32 : 4), tones = Array.from({ length: rows }, () => 0.84 + r() * 0.26);
+  const h = S / rows;
+  return paint(img, (x, y) => {
+    const a = vertical ? x : y, along = vertical ? y : x, k = Math.floor(a / h), at = a % h;
+    if (at === 0) return dark;
+    let c = mix(base, lit, 0.55 * n(x, y));
+    if (at === 1) c = mix(c, lit, 0.4); else if (at === h - 1) c = mix(c, dark, 0.4);
+    if ((along + k * 23) % 37 === 0 && at > 2 && at < h - 2) c = mix(c, dark, 0.5);   // a knot's streak
+    return shade(c, tones[k]);
+  });
+}
+
+/** A crate's side: a frame of boards round three lighter boards and a brace corner to corner. */
+function crateArt() {
+  const img = boards(0xd21, PINE, PINE_LIT, PINE_DARK, { rows: 3 }), n = noise(0xd22, S, S, 8, 8);
+  return paint(img, (x, y) => {
+    const edge = Math.min(x, y, S - 1 - x, S - 1 - y), brace = Math.abs(x - y) < 5;
+    if (edge < 7) return edge === 0 || edge === 6 ? PINE_DARK : shade(mix(PINE, PINE_LIT, 0.3 + 0.4 * n(x, y)), 0.82);
+    if (brace) return Math.abs(x - y) === 4 ? PINE_DARK : shade(mix(PINE, PINE_LIT, 0.4 * n(y, x)), 0.9);
+    if ((x === 9 || x === S - 10) && y % 21 === 9) return INK;   // nails
+    return null;
+  });
+}
+
+/** A barrel's side, the picture once round it: upright staves, iron hoops near each end and either side of its belly. */
+function stavesArt() {
+  const img = boards(0xd31, OAK_LIT, [160, 118, 74], OAK, { rows: 8, vertical: true });
+  return paint(img, (x, y) => {
+    for (const [a, b] of [[5, 9], [19, 22], [42, 45], [55, 59]]) if (y >= a && y <= b) return y === a ? IRON_LIT : mix(IRON, IRON_LIT, (x % 9) / 18);
+    return null;
+  });
+}
+
+/** A barrel's lid: boards across, a dark chime ring and a bung. */
+function lidArt() {
+  const img = boards(0xd41, OAK_LIT, [168, 126, 82], OAK, { rows: 5, vertical: true }), c = (S - 1) / 2;
+  return paint(img, (x, y) => {
+    const d = Math.hypot(x - c, y - c);
+    if (d > c - 3) return IRON;
+    if (d > c - 6) return OAK_DARK;
+    if (Math.hypot(x - c - 12, y - c) < 3) return INK;
+    return null;
+  });
+}
+
+/** Sackcloth: a coarse tan weave with darker blotches. */
+function sackArt() {
+  const n = noise(0xd51, S, S, 8, 8), m = noise(0xd52, S, S, 4, 4);
+  return paint(picture(S, S), (x, y) => shade(mix([150, 124, 82], [196, 170, 120], n(x, y)), ((x ^ y) & 1 ? 0.9 : 1.04) * (m(x, y) > 0.8 ? 0.78 : 1)));
+}
+
+/** Wrought iron, black with a dull sheen and a little rust. */
+function ironArt() {
+  const n = noise(0xd61, S, S, 16, 16), m = noise(0xd62, S, S, 8, 8);
+  return paint(picture(S, S), (x, y) => { const c = mix(IRON, IRON_LIT, 0.6 * n(x, y)); return m(x, y) > 0.84 ? mix(c, [112, 62, 34], 0.5) : c; });
+}
+
+/** Striped awning canvas: stripes across u (down the slope), soft folds, the dirt of weather toward the foot. */
+function canvasArt(seed, colour) {
+  const n = noise(seed, S, S, 8, 2), f = noise(seed ^ 0x77, S, S, 2, 6);
+  return paint(picture(S, S), (x, y) => {
+    const stripe = Math.floor(x / 8) % 2 ? CREAM : colour, edge = x % 8 === 0 ? 0.86 : 1;
+    return shade(mix(stripe, shade(stripe, 0.7), 0.35 * n(x, y) + 0.15 * (y / S)), edge * (0.9 + 0.16 * f(x, y)));
+  });
+}
+
+/** Round things heaped seen from above: each from `kinds` ([colour, radius]), lit from the upper left, on `ground`. */
+function heap(seed, ground, kinds, count = 60) {
+  const r = mulberry32(seed), img = paint(picture(S, S), (x, y) => shade(ground, 0.8 + 0.2 * (((x * 7 + y * 13) % 11) / 11)));
+  for (let k = 0; k < count; k++) {
+    const [col, rad] = kinds[Math.floor(r() * kinds.length)], cx = r() * S, cy = r() * S, rr = rad * (0.8 + r() * 0.4);
+    for (let y = Math.floor(cy - rr - 1); y <= cy + rr + 1; y++) for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) {
+      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) / rr;
+      if (d > 1) continue;
+      const lit = 1 - 0.45 * d + 0.25 * Math.max(0, -(dx + dy) / (rr * 1.4));
+      put(img, x, y, d > 0.86 ? shade(col, 0.55) : shade(col, lit));
+    }
+  }
+  return img;
+}
+const produceArt = () => heap(0xd71, [46, 70, 34], [[[178, 34, 30], 4.5], [[150, 196, 86], 6.5], [[222, 132, 36], 5.5], [[200, 170, 190], 4], [[214, 196, 64], 4.5]]);
+const breadArt = () => heap(0xd72, CREAM, [[[176, 112, 52], 7], [[206, 150, 80], 6], [[150, 92, 44], 5]], 34);
+
+/** Bolts of cloth seen from above: bands of rich colours, each with a light fold on top and a dark one beneath. */
+function clothArt() {
+  const cols = [[150, 30, 40], [44, 70, 140], [206, 164, 52], [52, 112, 62], [110, 52, 120], [196, 186, 160]], n = noise(0xd81, S, S, 4, 16);
+  return paint(picture(S, S), (x, y) => {
+    const band = Math.floor(y / 9), at = y % 9, c = cols[(band * 5) % cols.length];
+    return shade(c, at === 0 ? 0.55 : at === 1 ? 1.2 : at === 8 ? 0.7 : 0.9 + 0.15 * n(x, y));
+  });
+}
+
+/** Fish laid on cold slate: silver bodies with dark backs, tails out, a little ice between. */
+function fishArt() {
+  const r = mulberry32(0xd91), img = paint(picture(S, S), (x, y) => mix([70, 80, 92], [180, 200, 210], ((x * 5 + y * 3) % 17) / 40));
+  for (let k = 0; k < 14; k++) {
+    const cx = r() * S, cy = (k + 0.5) * (S / 14) + (r() - 0.5) * 2, len = 9 + r() * 4, dir = r() < 0.5 ? -1 : 1;
+    for (let x = -len - 4; x <= len + 4; x++) for (let y = -4; y <= 4; y++) {
+      const t = x / len, body = Math.abs(t) <= 1 && Math.abs(y) <= 3.2 * Math.sqrt(1 - t * t), tail = x * dir < -len && x * dir > -len - 4 && Math.abs(y) <= (-x * dir - len) * 0.9;
+      if (!body && !tail) continue;
+      put(img, Math.round(cx + x), Math.round(cy + y), y < -1 ? [74, 86, 96] : tail ? [120, 132, 140] : mix([210, 216, 220], [150, 160, 170], (y + 3) / 6));
+    }
+  }
+  return img;
+}
+
+/** Flowers in leaves seen from above: clusters of red, yellow, white, violet and pink, a dark eye in each. */
+function flowersArt() {
+  const r = mulberry32(0xda1), n = noise(0xda2, S, S, 8, 8), img = paint(picture(S, S), (x, y) => mix([30, 64, 26], [74, 120, 46], n(x, y)));
+  const cols = [[196, 36, 44], [232, 200, 58], [236, 232, 220], [128, 72, 168], [226, 118, 150]];
+  for (let k = 0; k < 70; k++) {
+    const c = cols[Math.floor(r() * cols.length)], cx = Math.floor(r() * S), cy = Math.floor(r() * S);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [-1, 1]]) put(img, cx + dx, cy + dy, shade(c, 0.85 + 0.2 * r()));
+    put(img, cx, cy, [90, 60, 20]);
+  }
+  return img;
+}
+
+/** A lantern's pane laid whole: warm light, brightest at the middle, the iron frame and a cross of leading. */
+function glassArt() {
+  const c = (S - 1) / 2;
+  return paint(picture(S, S), (x, y) => {
+    if (Math.min(x, y, S - 1 - x, S - 1 - y) < 5 || Math.abs(x - c) < 1.5 || Math.abs(y - c) < 1.5) return IRON;
+    return mix([255, 236, 168], [214, 132, 44], Math.min(1, Math.hypot(x - c, y - c) / (c * 1.1)));
+  });
+}
+
+/** A rune crystal laid whole on each facet: cold blue-violet light, paler toward its heart, cut with bright runes. */
+function runeArt() {
+  const c = (S - 1) / 2, n = noise(0xdb1, S, S, 4, 8);
+  const runes = [[[16, 12], [16, 52]], [[16, 22], [28, 14]], [[16, 34], [28, 42]], [[40, 12], [48, 32]], [[48, 32], [40, 52]], [[44, 22], [52, 22]]];
+  const near = (x, y) => runes.some(([[ax, ay], [bx, by]]) => {
+    const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy) < 1.3;
+  });
+  return paint(picture(S, S), (x, y) => (near(x, y) ? [236, 248, 255]
+    : mix([196, 226, 255], [58, 70, 196], Math.min(1, 0.25 + 0.6 * Math.hypot(x - c, y - c) / c + 0.2 * n(x, y)))));
+}
+
+// The trade signs: a board of dark boards in a gilt frame, the trade's emblem painted on it. Each emblem is a few shapes
+// in the 64-px picture: `inside(x, y)` and its colour.
+const inPoly = (pts, x, y) => {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+const disk = (cx, cy, r, sy = 1) => (x, y) => Math.hypot(x - cx, (y - cy) / sy) <= r;
+const rect = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const poly = (pts) => (x, y) => inPoly(pts, x + 0.5, y + 0.5);
+const ring = (cx, cy, r0, r1) => (x, y) => { const d = Math.hypot(x - cx, y - cy); return d >= r0 && d <= r1; };
+/** @type {Record<string, Array<[(x: number, y: number) => boolean, number[]]>>} */
+const EMBLEMS = {
+  tavern: [[ring(42, 34, 5, 8), [150, 152, 158]], [rect(20, 22, 38, 50), [156, 158, 164]], [rect(20, 26, 38, 29), [96, 98, 104]], [rect(20, 44, 38, 47), [96, 98, 104]], [disk(29, 21, 11, 0.4), [244, 238, 220]]],
+  smith: [[poly([[10, 22], [50, 22], [50, 30], [40, 30], [36, 38], [42, 46], [20, 46], [26, 38], [22, 30], [10, 26]]), [30, 30, 34]], [rect(12, 22, 48, 23), [96, 96, 104]], [poly([[36, 8], [46, 8], [46, 14], [36, 14]]), [70, 70, 76]], [rect(40, 14, 42, 21), [140, 100, 60]]],
+  armourer: [[poly([[17, 12], [47, 12], [47, 32], [32, 54], [17, 32]]), [176, 36, 40]], [poly([[17, 30], [32, 20], [47, 30], [47, 36], [32, 26], [17, 36]]), [210, 212, 220]]],
+  alchemist: [[disk(32, 40, 13), [60, 160, 90]], [disk(32, 40, 13, 1), [60, 160, 90]], [rect(27, 16, 37, 30), [190, 214, 220]], [rect(28, 10, 36, 16), [130, 86, 50]], [disk(27, 36, 3), [190, 240, 200]]],
+  bank: [[disk(32, 46, 14, 0.4), [176, 132, 40]], [disk(32, 40, 14, 0.4), [214, 170, 66]], [disk(32, 34, 14, 0.4), [176, 132, 40]], [disk(32, 28, 14, 0.4), [232, 196, 96]], [disk(32, 28, 7, 0.4), [176, 132, 40]]],
+  books: [[poly([[8, 22], [32, 28], [56, 22], [56, 46], [32, 52], [8, 46]]), [140, 30, 36]], [poly([[11, 22], [31, 27], [31, 48], [11, 43]]), [236, 228, 204]], [poly([[33, 27], [53, 22], [53, 43], [33, 48]]), [226, 218, 194]]],
+  gems: [[poly([[20, 22], [44, 22], [52, 30], [32, 54], [12, 30]]), [70, 110, 210]], [poly([[20, 22], [44, 22], [38, 30], [26, 30]]), [150, 190, 250]], [poly([[26, 30], [38, 30], [32, 54]]), [110, 150, 236]]],
+  clothier: [[poly([[14, 16], [26, 12], [32, 16], [38, 12], [50, 16], [56, 28], [46, 30], [44, 52], [20, 52], [18, 30], [8, 28]]), [52, 84, 150]], [poly([[26, 12], [32, 20], [38, 12]]), [30, 40, 70]]],
+  general: [[rect(31, 12, 33, 50), [70, 52, 30]], [rect(12, 16, 52, 18), [70, 52, 30]], [poly([[8, 30], [24, 30], [20, 36], [12, 36]]), GILT], [poly([[40, 30], [56, 30], [52, 36], [44, 36]]), GILT], [rect(24, 48, 40, 52), [70, 52, 30]]],
+};
+// Strings from the beam to each pan, drawn after the shapes.
+const STRINGS = { general: [[[13, 18], [9, 30]], [[13, 18], [23, 30]], [[51, 18], [41, 30]], [[51, 18], [55, 30]]] };
+
+/** A trade's sign. @param {string} trade */
+function signArt(trade) {
+  const img = boards(0xdc1 + trade.length * 31, OAK, OAK_LIT, OAK_DARK, { rows: 4, vertical: true });
+  paint(img, (x, y) => { const e = Math.min(x, y, S - 1 - x, S - 1 - y); return e < 2 ? INK : e < 5 ? shade(GILT, e === 2 ? 1.15 : 0.9) : null; });
+  for (const [inside, col] of EMBLEMS[trade] ?? []) paint(img, (x, y) => (inside(x, y) ? col : null));
+  for (const [[ax, ay], [bx, by]] of STRINGS[trade] ?? []) for (let t = 0; t <= 1; t += 0.03) put(img, Math.round(ax + (bx - ax) * t), Math.round(ay + (by - ay) * t), INK);
+  return img;
+}
+
+const PAINTERS = Object.freeze({
+  [PROP_TEX.plank]: () => boards(0xd01, PINE, PINE_LIT, PINE_DARK),
+  [PROP_TEX.darkWood]: () => boards(0xd11, OAK, OAK_LIT, OAK_DARK, { rows: 2 }),
+  [PROP_TEX.crate]: crateArt,
+  [PROP_TEX.staves]: stavesArt,
+  [PROP_TEX.lid]: lidArt,
+  [PROP_TEX.sack]: sackArt,
+  [PROP_TEX.iron]: ironArt,
+  [PROP_TEX.canvasRed]: () => canvasArt(0xde1, [168, 36, 34]),
+  [PROP_TEX.canvasBlue]: () => canvasArt(0xde2, [40, 70, 150]),
+  [PROP_TEX.canvasGreen]: () => canvasArt(0xde3, [44, 110, 60]),
+  [PROP_TEX.canvasOchre]: () => canvasArt(0xde4, [196, 136, 40]),
+  [PROP_TEX.produce]: produceArt,
+  [PROP_TEX.cloth]: clothArt,
+  [PROP_TEX.bread]: breadArt,
+  [PROP_TEX.fish]: fishArt,
+  [PROP_TEX.flowers]: flowersArt,
+  [PROP_TEX.glass]: glassArt,
+  [PROP_TEX.rune]: runeArt,
+  ...Object.fromEntries(SIGN_TRADES.map((trade, i) => [PROP_TEX.sign + i, () => signArt(trade)])),
+});
+/** Every record painted here. */
+export const PROP_RECORDS = Object.freeze(Object.keys(PAINTERS).map(Number));
+
+const cache = new Map();
+/** A record's picture, top-down RGBA, before dfLook (the sheet tool and the upload both start here). */
+export function propPainting(/** @type {number} */ record) {
+  if (!cache.has(record)) cache.set(record, PAINTERS[record]?.() ?? null);
+  return /** @type {Picture|null} */ (cache.get(record));
+}
+
+/** The vendor texture entries, each built on demand in the game's classic look. */
+export function propTextures() {
+  return PROP_RECORDS.map((record) => ({
+    archive: PROP_ART_ARCHIVE, record, frame: 0, standIn: true, fileName: `city-${PROP_ART_ARCHIVE}_${record}`,
+    build: async () => { const p = propPainting(record); return p && dfLook(p, lookSeed(PROP_ART_ARCHIVE, record)); },
+  }));
+}

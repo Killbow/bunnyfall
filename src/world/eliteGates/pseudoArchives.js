@@ -61,6 +61,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(99187, 'trade/counter/counterFlexArt.js', 'COUNTER_FLEX_ARCHIVE', 'port', "the Merchants' League pieces: coin piles, scales, strongbox, tapestry, charter frame, gilded counter and the shop sign"),
   N(99188, 'trade/counter/counterStallArt.js', 'COUNTER_STALL_ARCHIVE', 'port', "the market stall (Merchant's Counter, Phase C): its boards, awning, skirt and goods, and the placement ghost's green and red"),
   N(99189, 'world/city/cityArt.js', 'CITY_ART_ARCHIVE', 'port', "Grand Cities' towers and street pieces: limestone, slate, lead, copper, timber, plaster, gilt, belfry, lancet and clock"),
+  N(99190, 'world/city/propArt.js', 'PROP_ART_ARCHIVE', 'port', "Grand Cities' street pieces: boards, crates, barrels, sackcloth, iron, awning canvas, a stall's goods, flowers, lantern glass, rune crystal and the trade signs"),
   N(99186, 'world/homeDecorMoreArt.js', 'MORE_DECOR_ARCHIVE', 'port', 'the second home batch: bookshelf, dresser, wine rack, bench, tables, lights, hanging, mirror, arms, chest, plants, bath, shrine, globe, gown, sacks, bearskin, screen'),
   N(112358, 'systems/handheldTorches.js', 'DROPPED_ARCHIVE', 'mod', 'Handheld Torches: a dropped torch'),
   N(112359, 'systems/handheldTorches.js', 'SPRITE_ARCHIVE', 'mod', 'Handheld Torches: the held torch'),
