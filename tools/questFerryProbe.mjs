@@ -158,12 +158,15 @@ const reply = async (text) => {
     check(`the reply "${text}" is offered`, false);
     await finish();
   }
+  // Its number key, read now: once picked, the button is gone.
+  const key = String(Number(await b.getAttribute('data-reply')) + 1);
   try { await b.click({ timeout: 20000 }); } catch {
-    // Something lies over the window: say what, then answer with the reply's number key, as a player can.
-    const layers = await page.evaluate(() => [...document.querySelectorAll('.ui-layer')].map((l) => `${l.className}|${getComputedStyle(l).opacity}|${l.innerText.replace(/\s+/g, ' ').slice(0, 80)}`));
-    console.log(`  [note] the reply "${text}" is covered: ${JSON.stringify(layers)}`);
-    await shot('ferry-covered');
-    await page.keyboard.press(String(Number(await b.getAttribute('data-reply')) + 1));
+    // A slow software-drawn world can keep Playwright from seeing the button settle, and the click may still land.
+    // If the reply still stands, answer with its number key, as a player can.
+    if (await b.count()) {
+      console.log(`  [note] the reply "${text}" did not take a click: pressed ${key}`);
+      await page.keyboard.press(key);
+    }
   }
   await waitFrames(4);
 };
