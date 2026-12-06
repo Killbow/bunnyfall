@@ -9,6 +9,7 @@ import { stageTask, watchTask, endingTask } from './compile.js';
 import { OBJECTIVE_KINDS, ENDINGS, MOMENT_VALUE_MAX } from './questLaw.js';
 import { momentKnown, setMoment } from './moments.js';
 import { qsOf } from './questState.js';
+import { noteObjectiveDone } from './partyCredit.js';
 
 export { freshQs, qsOf, readQs, writeQs } from './questState.js';
 
@@ -68,7 +69,9 @@ export class QsObjective extends ActionTemplate {
     if (!qs.stage) return;
     if (!(this.id in qs.objectives)) qs.objectives[this.id] = 'open';
     if (qs.objectives[this.id] !== 'open') return;
-    if (quest.getTask(sym(watchTask(qs.stage, this.id)))?.getTriggerValue()) qs.objectives[this.id] = this.kind === 'protect' ? 'failed' : 'done';
+    if (!quest.getTask(sym(watchTask(qs.stage, this.id)))?.getTriggerValue()) return;
+    qs.objectives[this.id] = this.kind === 'protect' ? 'failed' : 'done';
+    if (this.kind !== 'protect') noteObjectiveDone(quest, qs.stage, this.id);
   }
 }
 

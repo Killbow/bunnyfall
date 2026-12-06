@@ -38,6 +38,7 @@ import { travFrame } from './trav.js';
 import { partyFrame } from './party.js';
 import { questFrame } from './quest.js';
 import { amapFrame } from './amap.js';
+import { qfFrame } from './qf.js';
 import { whoFrame } from './who.js';
 import { bardFrame } from './bard.js';
 import { chatFrame } from './chat.js';
@@ -99,6 +100,7 @@ export const FRAMES = new Map([
   ['party', partyFrame],
   ['quest', questFrame],
   ['amap', amapFrame],
+  ['qf', qfFrame],   // BUNNYFALL (quest files): objective credit and group conversations
   ['who', whoFrame],
   ['bard', bardFrame],
   ['chat', chatFrame],

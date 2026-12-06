@@ -382,3 +382,69 @@ test('a handcrafted portrait is read from the quest\'s art folder', () => {
   assert.equal(handcraftedPortrait(file, '_keeper_'), 'art/quests/TINY01/keeper.png');
   assert.equal(handcraftedPortrait(file, '_inn_'), null);
 });
+
+// --- Task 8: per-objective party credit ---
+import { creditObjective, sharedQs, setCreditSender } from '../src/quests/partyCredit.js';
+import { receiveSharedQuest } from '../src/systems/quest/questShare.js';
+import { qfBody, validQfFrame } from '../src/net/wire.js';
+
+test('a qo from a party member credits a copy at that stage, and not one at another stage', () => {
+  const at = { questName: 'TINY01', qs: { stage: 'find', objectives: { ring: 'open' }, choices: {}, convo: {}, talked: [], acts: {}, ending: null } };
+  const behind = { questName: 'TINY01', qs: { stage: 'ask', objectives: {}, choices: {}, convo: {}, talked: [], acts: {}, ending: null } };
+  const other = { questName: 'OTHER1', qs: { stage: 'find', objectives: {}, choices: {}, convo: {}, talked: [], acts: {}, ending: null } };
+  assert.equal(creditObjective([at, behind, other], { q: 'TINY01', o: 'ring', s: 'find' }), 1);
+  assert.equal(at.qs.objectives.ring, 'done');
+  assert.deepEqual(behind.qs.objectives, {});
+  assert.deepEqual(other.qs.objectives, {});
+  const guard = { questName: 'TINY01', qs: { ...at.qs, objectives: { keep: 'open' } } };
+  assert.equal(creditObjective([guard], { q: 'TINY01', o: 'keep', s: 'find' }, () => 'protect'), 0, 'a protect objective is never credited from outside');
+});
+
+test('a credited objective moves the copy on through the machine, and my own latch is said to the party', () => {
+  const said = [];
+  setCreditSender((w) => said.push(w));
+  try {
+    const m = fileMachine([tinyQuest({ placed: false })]);
+    const q = quiet(() => m.startQuestByName('TINY01'));
+    quiet(() => ticks(m));
+    q.qs.talked.push('_keeper_');
+    quiet(() => ticks(m));
+    assert.deepEqual(said, [{ q: 'TINY01', o: 'hear', s: 'ask' }]);
+    q.qs.choices.help = 'yes';
+    quiet(() => ticks(m));
+    assert.equal(q.qs.stage, 'find');
+    creditObjective(m.quests.values(), { q: 'TINY01', o: 'ring', s: 'find' });
+    quiet(() => ticks(m, 6));
+    assert.equal(q.qs.ending, 'success');
+    assert.equal(said.length, 1, 'a credited objective is not said again');
+  } finally { setCreditSender(null); }
+});
+
+test('a shared quest file starts at the sharer\'s stage with nothing chosen', () => {
+  const qs = sharedQs({ stage: 'find', objectives: { ring: 'done' }, choices: { help: 'yes' }, convo: { x: 'pass' }, talked: ['_keeper_'], acts: { kill: 2 }, ending: null });
+  assert.deepEqual(qs, { stage: 'find', objectives: {}, choices: {}, convo: {}, talked: [], acts: {}, ending: null });
+});
+
+test('a share never overwrites the receiver\'s choices', () => {
+  const m = fileMachine([tinyQuest({ placed: false })]);
+  const mine = quiet(() => m.startQuestByName('TINY01'));
+  quiet(() => ticks(m));
+  mine.qs.choices.help = 'no';
+  m.markQuestShared('TINY01');
+  const theirs = { ...mine.getSaveData(), qs: { ...mine.qs, choices: { help: 'yes' }, stage: 'find' } };
+  const lists = { findQuestMeta: () => null };
+  const r = quiet(() => receiveSharedQuest(m, lists, 'TINY01', theirs, { online: false }));
+  assert.equal(r.ok, true);
+  assert.equal(r.held, true);
+  assert.equal(mine.qs.choices.help, 'no');
+  assert.equal(mine.qs.stage, 'ask');
+});
+
+test('the qf frame law takes qo and cv words and refuses the rest', () => {
+  assert.deepEqual(qfBody({ k: 'qo', q: 'TINY01', o: 'ring', s: 'find', x: 1 }), { k: 'qo', q: 'TINY01', o: 'ring', s: 'find' });
+  assert.equal(qfBody({ k: 'qo', q: 'TINY01', o: 'Ring!', s: 'find' }), null);
+  assert.deepEqual(qfBody({ k: 'cv', q: 'TINY01', s: 'ask', w: '_keeper_', n: 'hello', op: 'open' }), { k: 'cv', q: 'TINY01', s: 'ask', w: '_keeper_', n: 'hello', op: 'open' });
+  assert.equal(qfBody({ k: 'cv', q: 'TINY01', s: 'ask', w: '_keeper_', n: 'hello', op: 'pick', h: 'acct1' }), null, 'a pick names its reply');
+  assert.equal(qfBody({ k: 'cv', q: 'TINY01', s: 'ask', w: '_keeper_', n: 'hello', op: 'shout' }), null);
+  assert.equal(validQfFrame({ t: 'qf', f: { k: 'qo', q: 'TINY01', o: 'ring', s: 'find' } }), null, 'the hub names the sender');
+});

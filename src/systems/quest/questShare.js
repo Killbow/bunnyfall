@@ -15,6 +15,7 @@ import { lineStepOf } from '../questlines/qlLines.js';
 import { QL_STAMP } from '../questlines/qlState.js';
 import { t } from '../../ui/textManager.js';
 import { ONLINE_REPUTE_GATES } from './onlineRepute.js';
+import { sharedQs } from '../../quests/partyCredit.js';
 
 export const QUEST_SHARE_MAX_BYTES = QUEST_FRAME_MAX - 512;
 
@@ -136,6 +137,12 @@ export function receiveSharedQuest(machine, questLists, questName, data, ctx = {
   const check = canReceiveSharedQuest(machine, questLists, questName, { ...ctx, shareId: data?.shareId ?? null, factionId: data?.factionId ?? 0 });
   const held = data?.held === 1;
   if (!check.ok) return held && data.sync === 1 ? { ...check, quiet: true } : check;
+  // A quest file (one that keeps `qs`) is never resynced whole: each member's copy keeps its own stage and choices.
+  if (check.resync && (machine.sharedCandidateNamed?.(questName)?.qs || data?.qs)) {
+    machine.noteShareHolder?.(questName, ctx.from);
+    const quest = machine.sharedCandidateNamed?.(questName) ?? null;
+    return quest ? { ok: true, quest, resync: true, held: true } : { ok: false, reason: 'gone' };
+  }
   if (held && check.resync) {
     machine.noteShareHolder?.(questName, ctx.from);
     const quest = machine.sharedCandidateNamed?.(questName) ?? null;
@@ -149,6 +156,8 @@ export function receiveSharedQuest(machine, questLists, questName, data, ctx = {
   if (why) return { ok: false, reason: 'mismatch' };
   const live = check.resync ? machine.sharedCandidateNamed?.(questName) ?? null : null;
   const safe = takeLocalItems(local, takeLocalActions(local, fullShareMarkers(data), live));
+  // A shared quest file starts at the sharer's stage with nothing chosen (src/quests/partyCredit.js).
+  if (safe.qs) safe.qs = sharedQs(safe.qs);
   const relay = (q) => {
     const online = ctx.online ?? isOnlinePage();
     if (online) relayQuestOnline(q, { carriesQuestItem: ctx.carriesQuestItem ?? null });

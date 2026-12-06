@@ -1,4 +1,4 @@
-import { questShareGate, travHubGate, amapShareGate, HIT_LEVEL_WIRE_MAX, hitViaOf } from '../relay.js';
+import { questShareGate, travHubGate, amapShareGate, qfGate, HIT_LEVEL_WIRE_MAX, hitViaOf } from '../relay.js';
 
 export function fanOut(t, id, data, sentLength, g = false) {
   let out;
@@ -20,4 +20,5 @@ export function hitFanOut(id, data, sentLength, cl = null, pb = false, { hw = nu
 }
 export const questMeter = (at, now) => { const g = questShareGate(at, now); return { bucket: g.at, pass: g.pass }; };
 export const travMeter = (at, now) => { const g = travHubGate(at, now); return { bucket: g.at, pass: g.pass }; };
+export const qfMeter = (bucket, now) => qfGate(bucket, now);
 export const amapMeter = (at, now) => { const g = amapShareGate(at, now); return { bucket: g.at, pass: g.pass }; };

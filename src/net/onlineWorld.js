@@ -2,6 +2,7 @@
 // and the chat frames. It also holds trade, duels, weddings, letters, peer menus, lights, auras,
 // bodies, names, and seats. The online session, the chat panel, onlineStart, chatStart, and the
 // trade and duel managers stay in the world.
+import { wireQuestParty } from '../quests/partyWire.js';
 import {
   accountGuilds, accountRefusalText, accountRoll, accountVaultDoor, serviceBase, storedSession,
 } from './accountClient.js';
@@ -565,6 +566,7 @@ export function createOnlineWorld(shared) {
       if (p?.qk && shared.social.inMyParty(acct)) creditKeptKills(shared.questBridge?.machine, keptKills, acct, p.qk, Date.now());
     };
     link.onAmap = (acct, _name, k, r) => { if (shared.social.inMyParty(acct)) mergePartyAutomap(k, r); };
+    wireQuestParty({ link, inMyParty: (acct) => shared.social.inMyParty(acct), machine: () => shared.questBridge?.machine });   // QUEST-FILES
     // The receiver gates all run inside receiveSharedQuest; this reads only the result and says it in a word.
     link.onQuestShared = (acct, name, quest) => {
       if (!shared.social.inMyParty(acct)) return;

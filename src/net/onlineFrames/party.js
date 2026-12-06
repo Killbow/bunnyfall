@@ -1,7 +1,7 @@
 // @ts-check
 // Party frames: members' poses, revealed map rows, and shared quests.
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
-import { validPartyFrame, partyInGate, questInGate, validQuestFrame, PARTY_MAX, tokenGate, validAmapFrame, AMAP_HUB_MIN_MS } from '../wire.js';
+import { validPartyFrame, partyInGate, questInGate, validQuestFrame, PARTY_MAX, tokenGate, validAmapFrame, AMAP_HUB_MIN_MS, validQfFrame, QF_IN_ROOM_HZ, QF_BURST } from '../wire.js';
 import { TRADE_IN_SENDERS_MAX, QUEST_IN_ROOM_HZ } from './shared.js';
 
 export function partyFrame(m, room, now) {
@@ -49,4 +49,15 @@ export function questFrame(m, room, now) {
   this._inQuest.set(qk, g.at);
   if (!g.pass) { this.stats.questSharesDropped = (this.stats.questSharesDropped ?? 0) + 1; return; }
   this._deliver('quest', () => this.onQuestShared?.(f.acct, f.name, f.quest));
+}
+
+export function qfFrame(m, room, now) {
+  // QUEST-FILES: a party member's word on a quest file, under a per-room gate (an honest hub, every other member at
+  // the hub's own rate, never trips it), never my own account's back
+  const f = validQfFrame(m);
+  if (!f || f.acct === this.acct) return;
+  const rg = tokenGate(this._inQfRoom.get(room), now, QF_IN_ROOM_HZ, (PARTY_MAX - 1) * QF_BURST);
+  this._inQfRoom.set(room, rg.bucket);
+  if (!rg.pass) { this.stats.qfDropped = (this.stats.qfDropped ?? 0) + 1; return; }
+  this._deliver('qf', () => this.onQf?.(f.acct, f.name, f.f));
 }
