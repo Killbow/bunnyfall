@@ -18,9 +18,10 @@ const server = await createServer({ root: process.cwd(), server: { port: 5233, s
 await server.listen();
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+// 502: vite's proxy answers so when the relay and the account service are not running here (the probe needs neither).
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e.message)));
-page.on('console', (m) => { if (m.type() === 'error' && !/CURSOR\.IMG|status of 404/.test(m.text())) errors.push(`[console] ${m.text()}`); });
+page.on('console', (m) => { if (m.type() === 'error' && !/CURSOR\.IMG|status of 404|status of 502/.test(m.text())) errors.push(`[console] ${m.text()}`); });
 let fails = 0;
 const check = (ok, label) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`); if (!ok) fails++; return !!ok; };
 const ev = (fn, ...args) => page.evaluate(fn, ...args);
