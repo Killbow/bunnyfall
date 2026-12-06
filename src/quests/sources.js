@@ -1,6 +1,6 @@
 // @ts-check
-// BUNNYFALL: quest files as script sources, merged with the vendored scripts the quest pack reads.
-// Node-importable (no import.meta.glob), so the tests and tools merge exactly as the game does.
+// BUNNYFALL: quest files as the script sources the quest pack reads (src/systems/quest/questData.js).
+// Node-importable (no import.meta.glob), so the tests and tools read exactly what the game does.
 
 import { compileQuest } from './compile.js';
 import { isTranslated } from './questLaw.js';
@@ -14,8 +14,8 @@ export const sourceName = (file) => (isTranslated(file)
   : file.slug);
 
 /**
- * Compiled lines by source name, for the files whose switch is on. A switched-off translation leaves its script in
- * place; a switched-off new quest is simply absent.
+ * Compiled lines by source name, for the files whose switch is on. A switched-off file is simply absent: no script
+ * stands in for it.
  * @param {Iterable<QuestFile>} files
  * @param {(key: string) => boolean} [isOn]
  * @returns {Map<string, string[]>}
@@ -27,31 +27,6 @@ export function questFileSources(files, isOn = () => true) {
     const name = sourceName(file);
     if (out.has(name)) throw new Error(`quest files: two files answer to ${name}`);
     out.set(name, compileQuest(file));
-  }
-  return out;
-}
-
-/** @param {Iterable<QuestFile>} files @returns {Set<string>} upper-case names of the scripts the files translate */
-export const translatedNames = (files) => new Set([...files].filter(isTranslated).map((f) => sourceName(f).toUpperCase()));
-
-/**
- * One source map: the scripts, with each compiled file put by its name. A compiled file may take a script's name only
- * when it is that script's translation, and then it wins.
- * @param {Map<string, string[]>} scripts
- * @param {Map<string, string[]>} compiled
- * @param {Set<string>} [translated]
- * @returns {Map<string, string[]>}
- */
-export function mergeSources(scripts, compiled, translated = new Set()) {
-  const out = new Map(scripts);
-  const byUpper = new Map([...scripts.keys()].map((k) => [k.toUpperCase(), k]));
-  for (const [name, lines] of compiled) {
-    const clash = byUpper.get(name.toUpperCase());
-    if (clash != null) {
-      if (!translated.has(name.toUpperCase())) throw new Error(`quest files: ${name} clashes with the script ${clash}, which it does not translate`);
-      out.delete(clash);
-    }
-    out.set(name, lines);
   }
   return out;
 }

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Unpacks a .dfmod into vendor/<mod>/: the manifest, text assets, textures, sounds, and an inventory.
+// Its quest scripts become quest files (src/quests/files/, switch `quests.<mod>`, off until src/mods/contentOff.js
+// names it), each proven by round trip (tools/questTranslate.mjs): when one does not round-trip, none is written.
 // Run: node tools/importDfmod.mjs <path/to/mod.dfmod> [--name <folder>] [--force] [--extra <folder>].
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, cpSync } from 'node:fs';
 import { join, dirname, basename, extname } from 'node:path';
@@ -9,6 +11,10 @@ import { isMain } from './lib/isMain.mjs';
 import { readUnityFs, readSerializedFile, decodeTexture2D, CLASS_ID } from '../src/formats/unityBundle.js';
 import { fsb5ToOgg } from './lib/fsb5Vorbis.mjs';
 import { writePng } from './pngIO.mjs';
+import { translateOne } from './questTranslate.mjs';
+import { fileModule } from '../src/quests/translate.js';
+import { sourceName } from '../src/quests/sources.js';
+import { writeFileList } from './questFileList.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLASS_AUDIO_CLIP = 83;
@@ -114,6 +120,47 @@ Not wired into the game yet.
 `;
 }
 
+/** Every quest script under a folder: a .txt with a Quest: line and a QBN: section (a quest list is a table). */
+function questScriptsUnder(dir) {
+  const out = [];
+  for (const name of readdirSync(dir).sort()) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) { out.push(...questScriptsUnder(p)); continue; }
+    if (!/\.txt$/i.test(name) || /^QuestList/i.test(name)) continue;
+    const text = readFileSync(p, 'utf8');
+    if (/^\s*quest:/im.test(text) && /^\s*qbn:/im.test(text)) out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Translates a mod's quest scripts into quest files in `into`, all or none: a script that does not round-trip, or
+ * that would take another quest file's name, refuses the lot.
+ * @param {string} modDir the mod's vendor folder
+ * @param {string} slug the mod's folder name, for its switch `quests.<slug>`
+ * @param {{ into?: string, force?: boolean, log?: (line: string) => void }} [o]
+ * @returns {{ written: string[], refused: string[], switch: string }}
+ */
+export function translateModQuests(modDir, slug, { into = join(ROOT, 'src/quests/files'), force = false, log = console.log } = {}) {
+  const sw = `quests.${String(slug).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'mod'}`;
+  const files = [], refused = [];
+  for (const p of questScriptsUnder(modDir)) {
+    const from = p.startsWith(ROOT) ? p.slice(ROOT.length + 1).split('\\').join('/') : basename(p);
+    let r;
+    try { r = translateOne(readFileSync(p, 'utf8'), { from, switch: sw }); } catch (e) { refused.push(`${basename(p)}: ${e?.message ?? e}`); continue; }
+    if (!r.ok) { refused.push(`${r.file.slug}: ${r.why}`); continue; }
+    const target = join(into, `${sourceName(r.file)}.js`);
+    if (existsSync(target) && !force) { refused.push(`${r.file.slug}: ${target} exists (pass --force to write over it)`); continue; }
+    log(`  ${r.file.slug} round-trip: yes  raw: ${r.raw}`);
+    files.push({ target, text: fileModule(r.file) });
+  }
+  for (const why of refused) log(`  refused ${why}`);
+  if (refused.length) return { written: [], refused, switch: sw };
+  mkdirSync(into, { recursive: true });
+  for (const f of files) writeFileSync(f.target, f.text);
+  return { written: files.map((f) => f.target), refused, switch: sw };
+}
+
 function main(argv) {
   const src = argv.find((a) => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--name' && argv[argv.indexOf(a) - 1] !== '--extra');
   if (!src) { console.error('usage: node tools/importDfmod.mjs <mod.dfmod> [--name <folder>] [--force] [--extra <folder>]'); return 2; }
@@ -137,6 +184,15 @@ function main(argv) {
   for (const [k, v] of Object.entries(inventory)) console.log(`  ${k}: ${v.length}`);
   for (const line of report) console.log(`  ${line}`);
   if (!manifest) console.log('  no manifest found in the bundle');
+  const quests = translateModQuests(out, slug, { force: argv.includes('--force') });
+  if (quests.refused.length) {
+    console.log(`  quests: none written, ${quests.refused.length} script${quests.refused.length === 1 ? '' : 's'} did not translate`);
+    return 1;
+  }
+  if (quests.written.length) {
+    writeFileList();
+    console.log(`  quests: ${quests.written.length} quest files in src/quests/files/, off until src/mods/contentOff.js has '${quests.switch}': true`);
+  }
   return 0;
 }
 

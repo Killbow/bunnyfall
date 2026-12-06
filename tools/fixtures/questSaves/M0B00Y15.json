@@ -1,0 +1,776 @@
+{
+ "siteLinks": [],
+ "quests": [
+  {
+   "uid": 1,
+   "questComplete": false,
+   "questSuccess": false,
+   "questName": "M0B00Y15",
+   "displayName": "Hunt for Giant Rodents",
+   "factionId": 0,
+   "questStartTime": 60000,
+   "questTombstoned": false,
+   "questTombstoneTime": 0,
+   "smallerDungeonsState": 1,
+   "compiledByVersion": "",
+   "activeLogMessages": [
+    {
+     "stepID": 0,
+     "messageID": 1010,
+     "time": 61800
+    }
+   ],
+   "messages": [
+    {
+     "id": 1000,
+     "lines": [
+      "<ce>I am _qgiver_.",
+      "<ce>I have a relatively menial job, if you",
+      "<ce>are willing to take it. Actually, some",
+      "<ce>members prefer these jobs because they",
+      "<ce>pay just as well as the more difficult",
+      "<ce>ones. A house here in town is infested",
+      "<ce>by giant rodents. The wife claims they",
+      "<ce>are rats, the husband claims they are",
+      "<ce>bats. Either way, they want them gone.",
+      "<ce>Are you interested?"
+     ]
+    },
+    {
+     "id": 1001,
+     "lines": [
+      "<ce>Obviously you have no love for the",
+      "<ce>Fighters Guild. I will make sure to",
+      "<ce>tell them what you really think."
+     ]
+    },
+    {
+     "id": 1002,
+     "lines": [
+      "<ce>The bats have infested _house_.",
+      "<ce>Go there and kill them all and you'll",
+      "<ce>get your pay. I can only give you one",
+      "<ce>day to finish this one."
+     ]
+    },
+    {
+     "id": 1004,
+     "lines": [
+      "<ce>Killing bats, even giant ones,",
+      "<ce>doesn't take much skill, but it",
+      "<ce>pays the same, eh?"
+     ]
+    },
+    {
+     "id": 1005,
+     "lines": [
+      "<ce>Some idiot didn't repair her roof",
+      "<ce>for a couple of months. Now she's",
+      "<ce>got giant bats in her house."
+     ]
+    },
+    {
+     "id": 1006,
+     "lines": [
+      "<ce>Did you hear about the woman that",
+      "<ce>had to abandon her home? It was",
+      "<ce>overrun with giant bats and she",
+      "<ce>didn't have enough gold to pay the",
+      "<ce>Fighters Guild to kill them."
+     ]
+    },
+    {
+     "id": 1007,
+     "lines": [
+      "<ce>I heard the Fighters Guild sent some",
+      "<ce>%ra over to kill the bats in that",
+      "<ce>woman's home. Cost her a bundle, but",
+      "<ce>I suppose it's better than abandoning",
+      "<ce>her home."
+     ]
+    },
+    {
+     "id": 1008,
+     "lines": [
+      "<ce>So you killed the giant bats. Don't",
+      "<ce>get too full of yourself. They were",
+      "<ce>only giant bats."
+     ]
+    },
+    {
+     "id": 1009,
+     "lines": [
+      "<ce>You couldn't even take care of giant",
+      "<ce>bats. You are hopeless %pcn."
+     ]
+    },
+    {
+     "id": 1010,
+     "lines": [
+      "%qdt:",
+      " The Fighters Guild of ___qgiver_",
+      " has asked me rid _house_",
+      " of the giant rats or bats that have",
+      " infested it. I have one day to get it done."
+     ]
+    },
+    {
+     "id": 1011,
+     "lines": [
+      "<ce>You faintly hear the sound of several rats' claws",
+      "<ce>scratching the ground. They seem to be drawing closer."
+     ]
+    },
+    {
+     "id": 1012,
+     "lines": [
+      "<ce>You faintly hear the sound of several bats chittering.",
+      "<ce>They seem to be drawing closer."
+     ]
+    },
+    {
+     "id": 1020,
+     "lines": [
+      "<ce>That's most of them. The Fighters Guild",
+      "<ce>won't quibble over the rest."
+     ]
+    }
+   ],
+   "resources": [
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_reward_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "Currency",
+       "templateIndex": 276,
+       "name": "Gold Pieces",
+       "value": 1,
+       "stackCount": 93,
+       "questItem": true,
+       "questUID": 1,
+       "questSymbol": {
+        "original": "_reward_",
+        "name": "reward"
+       }
+      }
+     }
+    },
+    {
+     "type": "Person",
+     "symbol": {
+      "original": "_qgiver_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "race": -1,
+      "nameBank": null,
+      "npcGender": 0,
+      "faceIndex": -1,
+      "nameSeed": -1,
+      "isQuestor": false,
+      "isIndividualNPC": false,
+      "isIndividualAtHome": false,
+      "displayName": "",
+      "homePlaceSymbol": null,
+      "lastAssignedPlaceSymbol": null,
+      "assignedToHome": false,
+      "factionID": 0,
+      "factionTableKey": "",
+      "questorData": {
+       "hash": 0,
+       "flags": 0,
+       "factionID": 0,
+       "nameSeed": 0,
+       "gender": 0,
+       "race": 0,
+       "context": 0,
+       "mapID": 0,
+       "locationID": 0,
+       "buildingKey": 0,
+       "nameBank": 0,
+       "billboardArchiveIndex": 0,
+       "billboardRecordIndex": 0
+      },
+      "discoveredThroughTalkManager": false,
+      "isMuted": false,
+      "isDestroyed": false
+     }
+    },
+    {
+     "type": "Place",
+     "symbol": {
+      "original": "_house_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "scope": "local",
+      "name": "random",
+      "p1": 0,
+      "p2": -1,
+      "p3": 0,
+      "siteDetails": null
+     }
+    },
+    {
+     "type": "Clock",
+     "symbol": {
+      "original": "_2dung_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "lastWorldTimeSample": 81600,
+      "startingTimeInSeconds": 86400,
+      "remainingTimeInSeconds": 66600,
+      "flag": 1,
+      "minRange": 0,
+      "maxRange": 1,
+      "clockEnabled": true,
+      "clockFinished": false,
+      "startedAfterSuccess": false,
+      "declaredAtOnce": false
+     }
+    },
+    {
+     "type": "Foe",
+     "symbol": {
+      "original": "_monster_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "spawnCount": 1,
+      "foeId": 3,
+      "humanoidGender": 0,
+      "injuredTrigger": false,
+      "restrained": false,
+      "killCount": 0,
+      "displayName": "",
+      "typeName": "",
+      "spellQueue": null,
+      "itemQueue": null
+     }
+    },
+    {
+     "type": "Foe",
+     "symbol": {
+      "original": "_rats_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "spawnCount": 1,
+      "foeId": 0,
+      "humanoidGender": 0,
+      "injuredTrigger": false,
+      "restrained": false,
+      "killCount": 0,
+      "displayName": "",
+      "typeName": "",
+      "spellQueue": null,
+      "itemQueue": null
+     }
+    }
+   ],
+   "questors": [],
+   "tasks": [
+    {
+     "symbol": {
+      "original": "2"
+     },
+     "targetSymbol": null,
+     "triggered": true,
+     "prevTriggered": true,
+     "type": "headless",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "StartStopTimer",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "isStartTimer": true,
+        "targetSymbol": {
+         "original": "_2dung_"
+        }
+       }
+      },
+      {
+       "type": "RevealLocation",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "placeSymbol": {
+         "original": "_house_"
+        },
+        "readMap": false
+       }
+      },
+      {
+       "type": "LogMessage",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "messageID": 1010,
+        "stepID": 0
+       }
+      },
+      {
+       "type": "PickOneOf",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_monster1_"
+         },
+         {
+          "original": "_monster2_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "CreateNpcAt",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "placeSymbol": {
+         "original": "_house_"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_2dung_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_mondead_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "KilledFoe",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "foeSymbol": {
+         "original": "_rats_"
+        },
+        "killsRequired": 4,
+        "sayingID": 0
+       }
+      },
+      {
+       "type": "KilledFoe",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "foeSymbol": {
+         "original": "_monster_"
+        },
+        "killsRequired": 4,
+        "sayingID": 0
+       }
+      },
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1020
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_S.02_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_qgclicked_"
+         },
+         {
+          "op": "and",
+          "task": "_mondead_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "GivePc",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_reward_"
+        },
+        "textId": 0,
+        "isNothing": false,
+        "silently": false
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_clearclick_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_qgclicked_"
+         },
+         {
+          "op": "andNot",
+          "task": "_mondead_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "ClearTask",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_qgclicked_"
+         },
+         {
+          "original": "_clearclick_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_qgclicked_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "ClickedNpc",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "npcSymbol": {
+         "original": "_qgiver_"
+        },
+        "id": 0,
+        "goldAmount": 0,
+        "taskSymbol": {
+         "original": ""
+        }
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_S.04_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1011
+       }
+      },
+      {
+       "type": "CreateFoe",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "foeSymbol": {
+         "original": "_rats_"
+        },
+        "lastSpawnTime": 0,
+        "spawnInterval": 120,
+        "spawnMaxTimes": 7,
+        "spawnChance": 100,
+        "spawnCounter": 0,
+        "isSendAction": false,
+        "msgMessageID": -1
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_monster1_"
+     },
+     "targetSymbol": null,
+     "triggered": true,
+     "prevTriggered": true,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "PcAt",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "placeSymbol": {
+         "original": "_house_"
+        },
+        "taskSymbol": {
+         "original": "_S.04_"
+        },
+        "textId": 0,
+        "textShown": false
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_monster2_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "PcAt",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "placeSymbol": {
+         "original": "_house_"
+        },
+        "taskSymbol": {
+         "original": "_S.07_"
+        },
+        "textId": 0,
+        "textShown": false
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_S.07_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1012
+       }
+      },
+      {
+       "type": "CreateFoe",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "foeSymbol": {
+         "original": "_monster_"
+        },
+        "lastSpawnTime": 0,
+        "spawnInterval": 120,
+        "spawnMaxTimes": 7,
+        "spawnChance": 100,
+        "spawnCounter": 0,
+        "isSendAction": false,
+        "msgMessageID": -1
+       }
+      }
+     ]
+    }
+   ],
+   "oneTimeDisplayedMessages": [],
+   "shareId": null,
+   "instanceEpoch": null,
+   "shelvedAt": null,
+   "shelvedSites": null,
+   "shelvedItems": null,
+   "qlv": null,
+   "ql": null,
+   "ownSecondsAt": 81600
+  }
+ ],
+ "globalVars": [],
+ "storyStarted": [],
+ "storyEnded": []
+}

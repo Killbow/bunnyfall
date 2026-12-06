@@ -1,7 +1,7 @@
 // The new quest system: the file law, the compiler, loading, stages, conversations, party credit and moments.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { questProblems, questMoments } from '../src/quests/questLaw.js';
+import { questProblems, questMoments, isTranslated } from '../src/quests/questLaw.js';
 import { tinyQuest } from './fixtures/quests/tinyQuest.mjs';
 
 const codes = (problems) => problems.map((p) => p.split(':')[0]);
@@ -94,30 +94,14 @@ test('normalizeScript drops comments and blanks and collapses whitespace, keepin
   assert.deepEqual(normalizeScript(['Quest: X', '', '-- note', '\tsay   1000 ', 'QBN:']), ['Quest: X', 'say 1000', 'QBN:']);
 });
 
-// ---- Task 3: quest files load beside the scripts ----
-import { questFileSources, mergeSources, translatedNames, sourceName } from '../src/quests/sources.js';
+// ---- Task 3: quest files are the sources ----
+import { questFileSources, sourceName } from '../src/quests/sources.js';
 
-test('mergeSources puts a compiled quest by its slug', () => {
-  const scripts = new Map([['M0B00Y06', ['Quest: M0B00Y06']]]);
-  const compiled = questFileSources([tinyQuest()]);
-  const merged = mergeSources(scripts, compiled);
-  assert.deepEqual([...merged.keys()].sort(), ['M0B00Y06', 'TINY01']);
-  assert.equal(merged.get('TINY01')[0], 'Quest: TINY01');
-});
-
-test('a clash with an untranslated script throws', () => {
-  const scripts = new Map([['TINY01', ['Quest: TINY01', 'old']]]);
-  assert.throws(() => mergeSources(scripts, questFileSources([tinyQuest()])), /clashes/);
-});
-
-test('a clash with a translated script keeps the compiled version', () => {
+test('quest files answer by source name: a translation by its script\'s file name, a new quest by its slug', () => {
   const t = { ...tinyQuest(), slug: 'M0B00Y06', from: 'vendor/dfu-quests/Quests/M0B00Y06.txt' };
   assert.equal(sourceName(t), 'M0B00Y06');
-  const scripts = new Map([['M0B00Y06', ['Quest: M0B00Y06', 'old']]]);
-  const merged = mergeSources(scripts, questFileSources([t]), translatedNames([t]));
-  assert.equal(merged.size, 1);
-  assert.equal(merged.get('M0B00Y06')[0], 'Quest: M0B00Y06');
-  assert.notEqual(merged.get('M0B00Y06')[1], 'old');
+  assert.deepEqual([...questFileSources([tinyQuest(), t]).keys()], ['TINY01', 'M0B00Y06']);
+  assert.throws(() => questFileSources([t, { ...t }]), /two files answer/);
 });
 
 test('a switched-off file does not load', () => {
@@ -680,4 +664,116 @@ test('the 46 questlines are quest files: the same sheets, and the same quest as 
 test('the file list is the folder', async () => {
   const { fileListStale } = await import('./questFileList.mjs');
   assert.equal(fileListStale(), false);
+});
+
+// ---- Task 15: every quest is a quest file ----
+import { QUEST_SAVES, questMachine, seeded, tickFor, savePath, sameUids } from './fixtures/questSaves/questSaves.mjs';
+
+test('saves recorded on the script-loaded pack restore and tick identically on the file-loaded one', () => {
+  const quiet = console.warn;
+  console.warn = () => {};
+  try {
+    for (const q of QUEST_SAVES) {
+      const saved = JSON.parse(fs.readFileSync(savePath(q.name), 'utf8'));
+      const run = (/** @type {'script'|'file'} */ from) => seeded(() => {
+        const { machine, clock } = questMachine(q, from);
+        clock.now = saved.quests[0].questStartTime + 12 * 30 * 60;
+        machine.restoreSaveData(structuredClone(saved));
+        assert.equal(machine.unrestored.length, 0, `${q.name} from ${from} did not restore`);
+        // As JSON, as a save is kept: a restore leaves some fields undefined.
+        const restored = JSON.parse(JSON.stringify(machine.getSaveData()));
+        tickFor(machine, clock, 48);
+        const ticked = JSON.parse(JSON.stringify(machine.getSaveData()));
+        // A save holds its quest's parsed actions; the source is read for its shape and when the quest restarts.
+        const shape = parsedFace(machine.parseQuestShape(q.name, 0, { questlines: true }));
+        const uid = /** @type {any} */ ([...machine.quests.values()][0])?.uid;
+        const restart = uid != null ? machine.restartQuest(uid) : { ok: false, reason: 'no quest' };
+        tickFor(machine, clock, 6);
+        return { restored, ticked, shape, restart: restart.ok ? sameUids(JSON.parse(JSON.stringify(machine.getSaveData()))) : restart.reason };
+      });
+      const script = run('script'), file = run('file');
+      assert.deepEqual(file.restored, script.restored, `${q.name}: the two packs restore the save the same`);
+      assert.equal(file.restored.quests[0].tasks.length, saved.quests[0].tasks.length, `${q.name}: every task restored`);
+      assert.deepEqual(file.ticked, script.ticked, `${q.name}: the two packs tick the same`);
+      assert.notDeepEqual(file.ticked, file.restored, `${q.name}: the quest moved on`);
+      assert.deepEqual(file.shape, script.shape, `${q.name}: the two packs read the same quest`);
+      assert.deepEqual(file.restart, script.restart, `${q.name}: a restart from the two packs is the same quest`);
+    }
+  } finally { console.warn = quiet; }
+});
+
+import crypto from 'node:crypto';
+import { QUEST_PATCHES, applyQuestPatches } from '../src/systems/quest/questPatches.js';
+import { QL_PATCHES, applyQuestlinePatches } from '../src/systems/questlines/qlPatches.js';
+import { FORAGE_FIX_PATCHES, applyForageFix } from '../src/professions/foragingLaw.js';
+
+test('every text patch applies to its quest file\'s compiled text, as it did to the script', () => {
+  const byName = new Map(FILE_LIST.map((f) => [sourceName(f).toUpperCase(), f]));
+  const lists = Object.keys(FORAGE_FIX_PATCHES).filter((n) => n.startsWith('QuestList-'));
+  // A quest list stays a table, read from the mod's folder.
+  for (const n of lists) assert.notEqual(applyForageFix(n, fs.readFileSync(repoPath('vendor/foraging/Quests', `${n}.txt`), 'utf8')), '', n);
+  const names = new Set([...Object.keys(QUEST_PATCHES), ...QL_PATCHES.keys(), ...Object.keys(FORAGE_FIX_PATCHES)].filter((n) => !lists.includes(n)).map((n) => n.toUpperCase()));
+  assert.ok(names.size >= 40, `${names.size} patched quests`);
+  for (const key of names) {
+    const file = byName.get(key);
+    assert.ok(file, `no quest file for the patched ${key}`);
+    const name = sourceName(/** @type {any} */ (file));
+    const compiled = /** @type {string[]} */ (fileSources([/** @type {any} */ (file)]).get(name)).join('\n');
+    // In the pack's order (src/systems/quest/questData.js): the forage fix, the quest patches, the questline branch.
+    let text = applyForageFix(name, compiled);
+    text = applyQuestPatches(name, text);
+    text = applyQuestlinePatches(name, text);
+    assert.notEqual(text, compiled, `${name}: no patch changed it`);
+  }
+});
+
+test('every questline sheet is the one it was before the quests moved into files', () => {
+  const before = JSON.parse(fs.readFileSync(repoPath('tools/fixtures/quests/sheetHashes.json'), 'utf8'));
+  assert.equal(Object.keys(before).length, 292);
+  for (const [quest, hash] of Object.entries(before)) {
+    const sheet = sheetFor(quest);
+    assert.ok(sheet, quest);
+    assert.equal(crypto.createHash('sha256').update(JSON.stringify(sheet)).digest('hex').slice(0, 16), hash, quest);
+  }
+});
+
+test('every translated quest file is its script\'s translation, sheet aside', () => {
+  const stale = [];
+  for (const f of FILE_LIST.filter(isTranslated)) {
+    const r = translateOne(fs.readFileSync(repoPath(/** @type {string} */ (f.from)), 'utf8'), { from: /** @type {string} */ (f.from), switch: f.switch });
+    const { sheet: _sheet, ...file } = /** @type {any} */ (f);
+    if (JSON.stringify(file) !== JSON.stringify(r.file)) stale.push(f.slug);
+  }
+  assert.ok(FILE_LIST.filter(isTranslated).length >= 340);
+  assert.deepEqual(stale, []);
+});
+
+test('the quest pack reads quest files, not scripts: only tables and quest lists are globbed', () => {
+  const src = fs.readFileSync(repoPath('src/systems/quest/questData.js'), 'utf8');
+  const globs = [...src.matchAll(/import\.meta\.glob\('([^']+)'/g)].map((m) => m[1]);
+  assert.ok(globs.length >= 2);
+  for (const g of globs) assert.match(g, /\/Tables\/\*\.txt$|\/QuestList-\*\.txt$/, g);
+});
+
+test('importing a mod translates its quests, all or none', async () => {
+  const os = await import('node:os');
+  const { translateModQuests } = await import('./importDfmod.mjs');
+  const mod = fs.mkdtempSync(path.join(os.tmpdir(), 'mod-')), into = fs.mkdtempSync(path.join(os.tmpdir(), 'files-'));
+  fs.mkdirSync(path.join(mod, 'Quests'));
+  const good = ['Quest: MODQ01', 'DisplayName: A Test', 'QRC:', '', 'QuestorOffer:  [1000]', 'Help me.', '', 'QBN:', 'Item _x_ letter', '', '_t_ task:', '\tgive pc _x_', ''].join('\n');
+  fs.writeFileSync(path.join(mod, 'Quests', 'MODQ01.txt'), good);
+  fs.writeFileSync(path.join(mod, 'Quests', 'QuestList-Test.txt'), 'schema: *name, group\nMODQ01, Commoners\n');
+  const lines = /** @type {string[]} */ ([]);
+  const ok = translateModQuests(mod, 'Test Mod', { into, log: (l) => lines.push(l) });
+  assert.deepEqual(ok.refused, []);
+  assert.equal(ok.switch, 'quests.test-mod');
+  assert.deepEqual(fs.readdirSync(into), ['MODQ01.js']);
+  assert.match(lines.join('\n'), /MODQ01 round-trip: yes/);
+  // A message header the machine reads but the compiler cannot write back refuses every script of the mod.
+  fs.writeFileSync(path.join(mod, 'Quests', 'MODQ02.txt'), good.replace('MODQ01', 'MODQ02').replace('QuestorOffer:  [1000]', 'QuestorOffer:  1000'));
+  fs.rmSync(path.join(into, 'MODQ01.js'));
+  const bad = translateModQuests(mod, 'Test Mod', { into, log: () => {} });
+  assert.equal(bad.refused.length, 1);
+  assert.deepEqual(bad.written, []);
+  assert.deepEqual(fs.readdirSync(into), []);
 });
