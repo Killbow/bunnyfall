@@ -3,6 +3,23 @@
 // No type check here: a file's shape is the quest law's to check (tools/questCheck.mjs).
 
 import q_00B00Y00 from './files/00B00Y00.js';
+import q_B0B00Y00 from './files/B0B00Y00.js';
+import q_B0B00Y01 from './files/B0B00Y01.js';
+import q_B0B10Y04 from './files/B0B10Y04.js';
+import q_B0B20Y07 from './files/B0B20Y07.js';
+import q_B0B40Y08 from './files/B0B40Y08.js';
+import q_B0B40Y09 from './files/B0B40Y09.js';
+import q_B0B50Y11 from './files/B0B50Y11.js';
+import q_B0B60Y12 from './files/B0B60Y12.js';
+import q_B0B70Y14 from './files/B0B70Y14.js';
+import q_B0B70Y16 from './files/B0B70Y16.js';
+import q_B0B71Y03 from './files/B0B71Y03.js';
+import q_B0B80Y17 from './files/B0B80Y17.js';
+import q_B0B81Y02 from './files/B0B81Y02.js';
+import q_B0C00Y05 from './files/B0C00Y05.js';
+import q_B0C00Y06 from './files/B0C00Y06.js';
+import q_B0C00Y10 from './files/B0C00Y10.js';
+import q_B0C00Y13 from './files/B0C00Y13.js';
 import q_C0B00Y00 from './files/C0B00Y00.js';
 import q_C0B00Y01 from './files/C0B00Y01.js';
 import q_C0B00Y02 from './files/C0B00Y02.js';
@@ -144,6 +161,23 @@ import q_QLWR04 from './files/QLWR04.js';
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
   q_00B00Y00,
+  q_B0B00Y00,
+  q_B0B00Y01,
+  q_B0B10Y04,
+  q_B0B20Y07,
+  q_B0B40Y08,
+  q_B0B40Y09,
+  q_B0B50Y11,
+  q_B0B60Y12,
+  q_B0B70Y14,
+  q_B0B70Y16,
+  q_B0B71Y03,
+  q_B0B80Y17,
+  q_B0B81Y02,
+  q_B0C00Y05,
+  q_B0C00Y06,
+  q_B0C00Y10,
+  q_B0C00Y13,
   q_C0B00Y00,
   q_C0B00Y01,
   q_C0B00Y02,

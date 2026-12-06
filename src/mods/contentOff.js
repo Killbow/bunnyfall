@@ -91,6 +91,7 @@ export const CONTENT = Object.freeze({
   'quests.thieves': true,
   'quests.brotherhood': true,
   'quests.temples': true,
+  'quests.knights': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
