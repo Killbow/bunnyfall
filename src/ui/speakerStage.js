@@ -3,7 +3,7 @@
 // One rule for every such window: a host that covers the screen (position: fixed; inset: 0, as every door mounts its
 // window) is moved right of the column, and so is each full-screen shell inside it. Phone-sized screens keep the
 // centred windows and no figure.
-import { textureReplacementBytes } from '../render/textureReplacement.js';
+import { textureReplacementBytes, hasTextureReplacement, preloadTextureRecord, decodedTextureTopDown, textureTierEpoch } from '../render/textureReplacement.js';
 import { classicRecordRgba } from '../formats/derivedTexture.js';
 
 export const STAGE_ID = 'speaker-stage';
@@ -207,22 +207,36 @@ function paint() {
 }
 
 const _figures = new Map();
+const rgbaUrl = (width, height, rgba) => {
+  const c = globalThis.document.createElement('canvas');
+  c.width = width; c.height = height;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+  return c.toDataURL('image/png');
+};
+/** A mod's picture for the record: a loose PNG's own bytes, else the decoded picture of any other source (an attached
+ *  mod pack such as Weeberfall, a vendored or derived texture), as the world draws it. */
+async function modFigureUrl(archive, record, frame) {
+  if (!hasTextureReplacement(archive, record, frame)) return null;
+  const bytes = await textureReplacementBytes(archive, record, frame).catch(() => null);
+  if (bytes) return URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  await preloadTextureRecord(archive, record, frame).catch(() => null);
+  const pic = decodedTextureTopDown(archive, record, frame);
+  return pic?.width ? rgbaUrl(pic.width, pic.height, pic.rgba) : null;
+}
 /** The figure's picture: a mod's replacement first, else the game's own record in the world's palette. */
 function figureUrl(archive, record, frame) {
-  const key = `${archive}_${record}-${frame}`;
+  // Keyed by the texture tiers too: a mod attached, removed or switched off after a talk draws the new picture.
+  const key = `${archive}_${record}-${frame}@${textureTierEpoch()}`;
   if (!_figures.has(key)) {
     _figures.set(key, (async () => {
-      const bytes = await textureReplacementBytes(archive, record, frame).catch(() => null);
-      if (bytes) return URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+      const mod = await modFigureUrl(archive, record, frame).catch(() => null);
+      if (mod) return mod;
       const tex = await _art?.getTexture?.(archive);
       if (!tex || !(record < (tex.recordCount ?? Infinity))) return null;
       const bm = tex.getDFBitmap?.(record, frame);
       if (!bm?.width || !_art?.palette) return null;
       const pic = classicRecordRgba(bm, _art.palette);
-      const c = globalThis.document.createElement('canvas');
-      c.width = pic.width; c.height = pic.height;
-      c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pic.data), pic.width, pic.height), 0, 0);
-      return c.toDataURL('image/png');
+      return rgbaUrl(pic.width, pic.height, pic.data);
     })().then((url) => { if (!url) _figures.delete(key); return url; }, () => { _figures.delete(key); return null; }));
   }
   return _figures.get(key);
