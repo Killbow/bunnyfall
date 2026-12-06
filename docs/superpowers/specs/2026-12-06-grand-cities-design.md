@@ -213,8 +213,13 @@ to one height and every model, flat and light sits at `locLocal[1]`.
   lands on the terrace.
 - **Walls and parapets are colliders**, so nobody walks up a wall or falls off an edge. Town walkers' paths are cut
   at edges and joined at stairs.
-- **Player homes ride with their house.** The house rises with its level. Yard decor follows the ground under each
-  piece (a yard lot may straddle an edge, so a piece takes the height where it stands, not the house's).
+- **Player homes ride with their house.** The house rises with its level, and its yard decor with it (pieces are
+  saved relative to the house). The raised tops are solid, so the decor tool's aim lands on them and a new piece sits
+  on the ground where it is put. A piece saved before the terraces on a lot that crosses an edge keeps its old height
+  over the house and may float or sink; its owner moves it. (Shifting saved pieces by the ground under them would mean
+  changing what every piece's saved height means, on the server and in the tool, for a handful of yards.)
+- **Placed by the ground under them:** flats, lights, hearths, NPC spots, animals, springs, windmills, the clock tower,
+  the Gothway boards and the festival's witch dressing (a spot over an edge from its door is no spot).
 - Off, on the classic skin, or on the dev scene: the town is flat, as today. The far ring keeps the flat town until
   the pixel is built.
 

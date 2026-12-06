@@ -621,6 +621,17 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'cityStoreys', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'city-terraces',
+    group: 'world',
+    title: 'Raised ground',
+    note: 'Towns, cities and capitals climb in terraces two storeys high, held by stone retaining walls with parapets, '
+      + 'their palace or great temple on top; ramps and stairs carry the streets up. Off keeps every town flat as in '
+      + 'the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityTerraces', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'landmarks',
     group: 'world',
     title: 'Landmarks',

@@ -1,0 +1,140 @@
+// GRAND CITIES, Part 2c in the real game: boots the streaming world in a town, checks its raised ground is built
+// (the tops drawn, the ground's height over them), that every door stands on the ground before it, walks the player
+// up a ramp or stairs and into a retaining wall, and takes pictures.
+// Run: ARENA2_PATH=/path/to/arena2 node tools/terracesProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const SHOTS = process.env.SHOTS ?? 'terraces-shots';
+mkdirSync(SHOTS, { recursive: true });
+const LOC = process.env.LOC ?? 'Daggerfall', REGION = process.env.REGION ?? 'Daggerfall';
+const server = await createServer({ root: process.cwd(), server: { port: 5233, strictPort: true, hmr: false, watch: null } });
+await server.listen();
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e.stack ?? e.message)));
+page.on('console', (m) => { if (m.type() === 'error' && !/CURSOR\.IMG|status of 404/.test(m.text())) errors.push(`[console] ${m.text()}`); });
+let fails = 0;
+const check = (ok, label) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`); if (!ok) fails++; return !!ok; };
+const ev = (fn, ...args) => page.evaluate(fn, ...args);
+const shot = async (name) => { try { await page.screenshot({ path: `${SHOTS}/${name}`, timeout: 15000 }); } catch (e) { console.log(`(screenshot ${name} skipped: ${e.message.split('\n')[0]})`); } };
+const settle = async (n = 4) => { const f0 = await ev(() => window.__frame ?? 0); await page.waitForFunction((k) => (window.__frame ?? 0) > k, f0 + n, { timeout: 120000 }).catch(() => {}); };
+
+await page.goto(`http://localhost:5233/play/?world&shot&play&region=${encodeURIComponent(REGION)}&loc=${encodeURIComponent(LOC)}&class=1&novideo&tod=12:00`);
+let mode = null;
+for (const until = Date.now() + 300000; Date.now() < until;) {
+  mode = await ev(() => (window.__mode ? window.__mode() : null));
+  const idle = await ev(() => (window.__streamIdle ? window.__streamIdle() : false));
+  if (mode && idle) break;
+  if (Date.now() % 30000 < 1000) console.log(`  waiting: mode ${mode}, idle ${idle}, built ${await ev(() => (window.__builtCount ? window.__builtCount() : 0))}`);
+  await page.waitForTimeout(1000);
+}
+check(mode === 'exterior', `booted on the street (mode: ${mode})`);
+await page.waitForTimeout(2000);
+
+const towns = await ev(() => window.__terraces());
+check(towns.length > 0, `a town with raised ground is built (${towns.length})`);
+const town = towns[0];
+if (!town) { await browser.close(); await server.close(); process.exit(1); }
+console.log(`  levels ${town.levels.join('/')}, ${town.flights.length} flights, tops ${town.tops}`);
+check(town.tops && town.levels[1] + town.levels[2] + town.levels[3] > 500, 'raised tops drawn');
+const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
+const base = await H(town.origin[0] + 3.2, town.origin[2] + 3.2);
+
+// Each flight: the ground runs from its foot to its head, one level.
+let flightOk = 0;
+for (const f of town.flights.slice(0, 12)) {
+  const ys = [];
+  for (const [x, z] of f.tiles) ys.push(await H(x, z));
+  const span = Math.max(...ys) - Math.min(...ys), per = town.step / f.tiles.length;
+  if (Math.abs(span - (f.tiles.length - 1) * per) < 0.3) flightOk++;
+  else console.log(`  flight ${f.kind} at ${f.tiles[0].map((v) => v.toFixed(0))}: heights ${ys.map((y) => (y - base).toFixed(2)).join(' ')}`);
+}
+check(flightOk === Math.min(12, town.flights.length), `flights climb evenly (${flightOk})`);
+
+// Doors: each stands on the ground just before it (inside the town's rect).
+const doors = await ev(() => window.__doors());
+const inTown = doors.filter((d) => d.pos[0] > town.origin[0] && d.pos[2] > town.origin[2] && d.pos[0] < town.origin[0] + town.tw * town.tile && d.pos[2] < town.origin[2] + town.th * town.tile);
+let worst = 0, raisedDoors = 0, bad = [];
+for (const d of inTown) {
+  const n = Math.hypot(d.normal[0], d.normal[2]) || 1;
+  const gs = [];
+  for (const s of [1, -1]) gs.push(await H(d.pos[0] + (s * d.normal[0] * 0.8) / n, d.pos[2] + (s * d.normal[2] * 0.8) / n));
+  const g = gs.reduce((a, b) => (Math.abs(b - d.pos[1]) < Math.abs(a - d.pos[1]) ? b : a));
+  const off = d.pos[1] - g;
+  if (g - base > 3) raisedDoors++;
+  // The door's middle stands about a metre over its sill; past 2.5 m off the ground it hangs or is buried.
+  if (Math.abs(off) > Math.abs(worst)) worst = off;
+  if (off < -0.5 || off > 2.6) bad.push(`${d.block}#${d.record} at ${d.pos.map((v) => v.toFixed(0))} ${off.toFixed(2)}`);
+}
+console.log(`  ${inTown.length} doors, ${raisedDoors} on raised ground, worst ${worst.toFixed(2)} m`);
+check(raisedDoors > 20, 'doors stand on raised ground');
+check(bad.length === 0, `every door on the ground before it${bad.length ? ': ' + bad.slice(0, 6).join('; ') : ''}`);
+
+// Walking: which way the player faces at a yaw, from a short walk on flat ground.
+const walk = async (yaw, ms) => {
+  await ev(([y]) => window.__look(y, 0), [yaw]);
+  await page.keyboard.down('w'); await page.waitForTimeout(ms); await page.keyboard.up('w');
+  await page.waitForTimeout(300);
+  return ev(() => window.__player.pos);
+};
+const warp = async (x, z) => { const y = await H(x, z); await ev(([a, b, c]) => window.__player.warp(a, b, c), [x, y + 0.1, z]); await page.waitForTimeout(800); return ev(() => window.__player.pos); };
+/** The yaw that walks toward angle `want` (atan2 of z, x) from (x, z): two short walks find the turn's sense. */
+const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const yawToward = async (x, z, want) => {
+  const p0 = await warp(x, z), p1 = await walk(0, 400);
+  await warp(x, z);
+  const p2 = await walk(Math.PI / 2, 400);
+  const a0 = Math.atan2(p1[2] - p0[2], p1[0] - p0[0]), a1 = Math.atan2(p2[2] - p0[2], p2[0] - p0[0]);
+  if (Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) < 0.3) return null;
+  const sense = Math.sign(norm(a1 - a0)) || 1;
+  return norm(want - a0) * sense;
+};
+// Up a ramp (else stairs): from a tile past its foot, toward its head.
+const flight = town.flights.find((f) => f.kind === 'ramp') ?? town.flights[0];
+if (flight) {
+  const ys = [];
+  for (const [x, z] of flight.tiles) ys.push(await H(x, z));
+  const lo = ys.indexOf(Math.min(...ys)), hi = ys.indexOf(Math.max(...ys));
+  const foot = flight.tiles[lo], head = flight.tiles[hi], d = [head[0] - foot[0], head[1] - foot[1]], len = Math.hypot(d[0], d[1]);
+  const start = [foot[0] - (d[0] / len) * town.tile, foot[1] - (d[1] / len) * town.tile];
+  const yaw = await yawToward(start[0], start[1], Math.atan2(d[1], d[0])) ?? 0;
+  await warp(start[0], start[1]);
+  await settle(); await shot('ramp-foot.png');
+  const y0 = (await ev(() => window.__player.pos))[1];
+  const p2 = await walk(yaw, Math.max(2500, (len + town.tile * 2) / 4 * 1000));
+  console.log(`  ${flight.kind}: climbed ${(p2[1] - y0).toFixed(2)} m (to ${(Math.max(...ys) - Math.min(...ys)).toFixed(2)} m of flight span)`);
+  check(p2[1] - y0 > town.step * 0.6, `the player walks up the ${flight.kind}`);
+  await settle(); await shot('ramp-top.png');
+}
+// Into a wall: a step of a level between two tile middles with no flight; from the low side, walk at it.
+let wallDone = false;
+for (let k = 0; k < 4000 && !wallDone; k++) {
+  const i = 8 + (k * 37) % (town.tw - 16), j = 8 + Math.floor(k * 37 / (town.tw - 16)) % (town.th - 16);
+  const x = town.origin[0] + (i + 0.5) * town.tile, z = town.origin[2] + (j + 0.5) * town.tile;
+  const a = await H(x, z), b = await H(x + town.tile, z);
+  if (!(Math.abs(b - a - town.step) < 0.05)) continue;
+  const lo = [x, z], p0 = await warp(lo[0], lo[1]);
+  if (Math.abs(p0[1] - a) > 1) continue;   // a building stood there
+  const yaw = await yawToward(lo[0], lo[1], 0);
+  if (yaw == null) continue;
+  await warp(lo[0], lo[1]);
+  const p2 = await walk(yaw, 3000);
+  console.log(`  wall at ${lo.map((v) => v.toFixed(0))}: walked to x ${(p2[0] - lo[0]).toFixed(2)}, y ${(p2[1] - a).toFixed(2)}`);
+  check(p2[1] - a < 1 && p2[0] - lo[0] < town.tile / 2 + 0.5, 'a retaining wall stops the player');
+  await settle(); await shot('wall.png');
+  wallDone = true;
+}
+check(wallDone, 'found a wall to walk into');
+
+// Pictures: over the town toward its middle, and down a street.
+const mid = [town.origin[0] + town.tw * town.tile / 2, town.origin[2] + town.th * town.tile / 2];
+await ev(([x, y, z]) => window.__pose(x, y, z, 0.6, -0.35), [mid[0] - 120, base + 70, mid[1] - 120]);
+await settle(8); await shot('over.png');
+console.log(errors.length ? `errors:\n${errors.slice(0, 8).join('\n')}` : 'no page errors');
+check(errors.length === 0, 'no page errors');
+await browser.close(); await server.close();
+console.log(fails ? `${fails} FAILED` : 'all ok');
+process.exit(fails ? 1 : 0);

@@ -5415,6 +5415,14 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       spawned: playerSpawned, y: +player.pos[1].toFixed(2),
       ground: heightAt(player.pos[0], player.pos[2]), built: built.has(`${state.current.x},${state.current.y}`),
     });
+    // GRAND CITIES probe: each built town's raised ground in world terms (tools/terracesProbe.mjs)
+    window.__terraces = () => [...built.values()].filter((p) => p.terraces).map((p) => {
+      const t = state.pixelTranslation(p.px, p.py), { plan, x, z } = p.terraces, T = plan.tile;
+      const at = (tile) => [x + t[0] + (tile % plan.tw + 0.5) * T, z + t[2] + (Math.floor(tile / plan.tw) + 0.5) * T];
+      return { px: p.px, py: p.py, origin: [x + t[0], t[1], z + t[2]], tile: T, tw: plan.tw, th: plan.th, step: plan.step,
+        levels: [0, 1, 2, 3].map((l) => plan.level.filter((v) => v === l).length), tops: !!p.terraceTops,
+        flights: plan.flights.map((f) => ({ kind: f.kind, axis: f.axis, up: f.up, tiles: f.tiles.map(at) })) };
+    });
     window.__tileHere = () => {
       const p = built.get(`${state.current.x},${state.current.y}`);
       if (!p?.tilemapBytes) return JSON.stringify({ built: false });

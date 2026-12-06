@@ -554,6 +554,11 @@ export function cityStoreysOn(search) {
   if (pageParam('storeys', search) === 'off' && !isOnlinePage(search)) return false;
   return !!(onlineForcedPref('cityStoreys', search) ?? getPref('cityStoreys'));
 }
+// GRAND CITIES: raised ground, terraces and their stairs (world/city/terraces.js); `?terraces=off` offline only.
+export function cityTerracesOn(search) {
+  if (pageParam('terraces', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityTerraces', search) ?? getPref('cityTerraces'));
+}
 // GRAND CITIES: towers over the towns (world/city/); `?towers=off` offline only.
 export function cityTowersOn(search) {
   if (pageParam('towers', search) === 'off' && !isOnlinePage(search)) return false;

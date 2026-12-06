@@ -22,11 +22,12 @@ export const TERRACE_KIT = Object.freeze({
 const tileM = (rec) => CITY_TILE[rec] ?? 1;
 
 /**
- * Walls, parapets and stairs of a town's terraces, one mesh in the city art (dressInWall gives it the town wall's stone).
- * @param {TerracePlan} plan
+ * Walls, parapets, plinths and stairs of a town's terraces, one mesh in the city art (dressInWall gives it the town
+ * wall's stone). `stairs: false` leaves the steps out (a collider: the ground's height carries a walker up a flight).
+ * @param {TerracePlan} plan @param {{ stairs?: boolean }} [o]
  * @returns {ReturnType<typeof meshOf> | null}
  */
-export function terraceMesh(plan) {
+export function terraceMesh(plan, { stairs = true } = {}) {
   const K = TERRACE_KIT, P = K.parapet, b = new MeshBench(CITY_ART_ARCHIVE), { tw, th, tile: Tm, step } = plan;
   const stone = T.stone, dark = T.stoneDark, ts = tileM(stone);
   const H = (t) => plan.level[t] * step;
@@ -85,7 +86,7 @@ export function terraceMesh(plan) {
     }
   }
   // Stairs: treads and risers across each flight tile, the ramp's line through every tread's middle.
-  for (const [t, r] of plan.ramps) {
+  for (const [t, r] of stairs ? plan.ramps : []) {
     if (r.kind === 'ramp') continue;
     const i = t % tw, j = (t - i) / tw, x0 = i * Tm, z0 = j * Tm, n = Math.max(1, Math.round(Math.abs(r.hi - r.lo) / K.rise));
     const rise = (r.hi - r.lo) / n, d = Tm / n;
@@ -132,20 +133,24 @@ export function terraceMesh(plan) {
 
 /**
  * The raised ground's tops: one quad per raised tile and per ramp tile (sloped), stairs left out (their steps cover
- * them), as positions and indices in the town's frame. The game draws them with the ground's shader, so a ramp is a
- * street running up in the street's own picture.
- * @param {TerracePlan} plan
+ * them), as positions, normals and indices in the town's frame. The game draws them with the ground's shader, so a
+ * ramp is a street running up in the street's own picture. `stairs: true` adds a stair's slope (the collider's floor
+ * under the steps, smooth as the ground's height is).
+ * @param {TerracePlan} plan @param {{ stairs?: boolean }} [o]
  */
-export function terraceTops(plan) {
-  const pos = [], idx = [], { tw, th, tile: Tm, step } = plan;
+export function terraceTops(plan, { stairs = false } = {}) {
+  const pos = [], nrm = [], idx = [], { tw, th, tile: Tm, step } = plan;
   for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
     const t = i + j * tw, r = plan.ramps.get(t);
-    if (r ? r.kind !== 'ramp' : !plan.level[t]) continue;
+    if (r ? r.kind !== 'ramp' && !stairs : !plan.level[t]) continue;
     const v = pos.length / 3, x0 = i * Tm, z0 = j * Tm, y = plan.level[t] * step;
     // Corner heights: (x0, z0), (x1, z0), (x1, z1), (x0, z1).
     const h = !r ? [y, y, y, y] : r.axis === 0 ? [r.lo, r.hi, r.hi, r.lo] : [r.lo, r.lo, r.hi, r.hi];
     pos.push(x0, h[0], z0, x0 + Tm, h[1], z0, x0 + Tm, h[2], z0 + Tm, x0, h[3], z0 + Tm);
+    // Up, leaning back against the slope: (-dy/dx, 1, -dy/dz).
+    const sx = r?.axis === 0 ? (r.hi - r.lo) / Tm : 0, sz = r?.axis === 1 ? (r.hi - r.lo) / Tm : 0, l = Math.hypot(sx, 1, sz);
+    for (let k = 0; k < 4; k++) nrm.push(-sx / l, 1 / l, -sz / l);
     idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
   }
-  return { positions: Float32Array.from(pos), indices: Uint32Array.from(idx) };
+  return { positions: Float32Array.from(pos), normals: Float32Array.from(nrm), indices: Uint32Array.from(idx) };
 }

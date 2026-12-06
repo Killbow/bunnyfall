@@ -243,6 +243,7 @@ export function createSceneFrame(shared) {
         }
       } else if (pixelCasts) {
         if (!p.deepWaters?.hide) renderer.recordShadowTerrain(p.dwTerrain ?? p.terrain, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4);
+        if (p.terraceTops) renderer.recordShadowTerrain(p.terraceTops, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4);
         if (p.staticBatch) renderer.recordShadowMesh(p.staticBatch, pixelMatrix, null);
         for (const m of p.models) {
           if (m._batched || !renderer.shadowReach(m._box, t[0], t[1], t[2])) continue;
@@ -320,6 +321,8 @@ export function createSceneFrame(shared) {
       const pixelMatrix = p._pixelMatrix;
       renderer.drawTerrain(p.dwTerrain ?? p.terrain, pixelMatrix,
         snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null, p.floor ?? null);
+      // GRAND CITIES: a town's raised ground, in the same picture (world/city/terraceBuild.js)
+      if (p.terraceTops) renderer.drawTerrain(p.terraceTops, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, false, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null, p.floor ?? null);
     }
     if (deepWaters) drawDeepWatersFloors(groundQueue);
     if (shared.oceanHoles) drawOceanHolesOpaque(groundQueue);

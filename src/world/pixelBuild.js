@@ -33,10 +33,11 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
+import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal } from './city/terraceBuild.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
@@ -419,6 +420,18 @@ export function createPixelBuild(host) {
       const magicTavernKey = noteMagicTown(homeTown, loc.blocks);
       // GRAND CITIES: the houses that rise a storey or two (world/city/storeys.js); never in a ruined waste.
       const raised = cityStoreysOn() && !wasteR ? await townStoreys(loc, { town: homeTown, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), skip: (k) => k === magicTavernKey, breathe: () => breather.breathe(), load: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null) }) : null;
+      // GRAND CITIES: the raised ground (world/city/terraceBuild.js), planned before anything stands on it; never in a
+      // ruined waste. A model rises by its level, anything else by the ground under it (`terr`, the town's frame).
+      const keepCells = [...(yardSites ?? []), ...(portSites ?? [])];
+      const towerModelBox = (id) => (cpuModels.get(id) ? archAabb(id, cpuModels.get(id).positions) : null);
+      const terracePlan = cityTerracesOn() && !wasteR ? await townTerraces(loc, {
+        town: homeTown, px, py, heightOf: (x, y) => host.woods.getHeightMapValue(x, y), climate: townClimateBase,
+        keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), breathe: () => breather.breathe(), holds: cellHolds(keepCells),
+        load: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null),
+        clock: cityTowersOn() ? { modelBox: towerModelBox, avoidCells: keepCells } : null,
+      }) : null;
+      const terr = terraceSite(terracePlan);
+      if (terracePlan) made.terraces = { plan: terracePlan, x: locLocal[0], z: locLocal[2] };
       for (const b of loc.blocks) {
         const originMatrix = trs(
           locLocal[0] + b.originX, locLocal[1], locLocal[2] + b.originZ, 0, 0, 0);
@@ -433,6 +446,7 @@ export function createPixelBuild(host) {
           }
           for (const w of b.layout.windmills) {
             const local = multiply(originMatrix, w.matrix);
+            local[13] += terr.groundAt(local[12] - locLocal[0], local[14] - locLocal[2]);
             const box = transformedAabb(archAabb('millBody', BODY.positions), local);
             for (let i = 0; i < 3; i++) { box[i] -= MILL_SAIL_PAD; box[3 + i] += MILL_SAIL_PAD; }
             unionBox(box);
@@ -442,14 +456,17 @@ export function createPixelBuild(host) {
             if (!wasteR) windmills.push({ local, state: { angle: rotorPhase(px + local[12], py + local[14]) } });
           }
         }
+        let modelIndex = -1;
         for (const placed of b.layout.models) {
-          
+          modelIndex++;
           if (isHouseSign(placed, b, (id) => cpuModels.get(id)?.doors)) continue;
           const gpu = await getGpuMesh(placed.modelIdNum, () => breather.breathe());
           if (!gpu) continue;
           const climateFree = isClimateFreeModel(placed.modelIdNum);
           if (!climateFree) await remapSubMeshes(gpu.subMeshes, texRemap, townClimateArchive, pipeline, townClimateBase);
           const local = multiply(originMatrix, placed.matrix);
+          const rise = terr.liftOf(b, modelIndex);
+          local[13] += rise;
           if (WATER_SOURCE_MODELS.includes(placed.modelIdNum)) pixelSprings.push({ pos: [local[12], local[13], local[14]], dry: false });
           const originalCpu = cpuModels.get(placed.modelIdNum);
           const ruinPlan = wasteR && placed.recordIndex != null && !isCityGate(placed.modelIdNum)
@@ -465,7 +482,7 @@ export function createPixelBuild(host) {
           if (homeKey != null) {
             if (ruinPlan) pixelRuinKeys.add(homeKey);
             pixelBuildingKeys.add(homeKey);
-            const at = Array.isArray(placed.recordAt) ? [locLocal[0] + b.originX + placed.recordAt[0], locLocal[1] + placed.recordAt[1], locLocal[2] + b.originZ + placed.recordAt[2]] : null;
+            const at = Array.isArray(placed.recordAt) ? [locLocal[0] + b.originX + placed.recordAt[0], locLocal[1] + rise + placed.recordAt[1], locLocal[2] + b.originZ + placed.recordAt[2]] : null;
             const bd = b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[placed.recordIndex] ?? null;
             const rects = footRectsAt(modelFeetOf(placed.modelIdNum, originalCpu), local);
             const f = pixelHomeFrames.get(homeKey);
@@ -555,39 +572,47 @@ export function createPixelBuild(host) {
           pixelNpcFlats.push({
             ...npc,
             x: locLocal[0] + b.originX + npc.x,
-            y: locLocal[1] + npc.y,
+            y: locLocal[1] + npc.y + terr.groundAt(b.originX + npc.x, b.originZ + npc.z),
             z: locLocal[2] + b.originZ + npc.z,
           });
         }
         for (const [n, flat] of blockFlats.entries()) {
+          const up = terr.groundAt(b.originX + flat.x, b.originZ + flat.z);
           if (desolate && (isStandFlat(flat.archive, flat.record) || flat.archive === ANIMALS_ARCHIVE || flat.archive === LIGHTS_ARCHIVE || flat.archive === 301)) continue;
           if (flat.archive === ANIMALS_ARCHIVE && ANIMAL_SOUND_BY_RECORD[flat.record] != null) {
             pixelAnimals.push({
-              pos: [locLocal[0] + b.originX + flat.x, locLocal[1] + flat.y, locLocal[2] + b.originZ + flat.z],
+              pos: [locLocal[0] + b.originX + flat.x, locLocal[1] + up + flat.y, locLocal[2] + b.originZ + flat.z],
               sound: ANIMAL_SOUND_BY_RECORD[flat.record],
             });
           }
           if (isWaterSourceFlat(flat.archive, flat.record) || isDrySourceFlat(flat.archive, flat.record)) {
-            pixelSprings.push({ pos: [locLocal[0] + b.originX + flat.x, locLocal[1] + flat.y, locLocal[2] + b.originZ + flat.z], dry: isDrySourceFlat(flat.archive, flat.record) });
+            pixelSprings.push({ pos: [locLocal[0] + b.originX + flat.x, locLocal[1] + up + flat.y, locLocal[2] + b.originZ + flat.z], dry: isDrySourceFlat(flat.archive, flat.record) });
           }
           if (npcFlatSet.has(flat)) continue;
           if (flat.editor) continue;
           const fx = locLocal[0] + b.originX + flat.x, fz = locLocal[2] + b.originZ + flat.z;
-          if (isStandFlat(flat.archive, flat.record)) { pixelStandFlats.push({ archive: flat.archive, record: flat.record, x: fx, y: locLocal[1] + flat.y, z: fz }); continue; }
+          if (isStandFlat(flat.archive, flat.record)) { pixelStandFlats.push({ archive: flat.archive, record: flat.record, x: fx, y: locLocal[1] + up + flat.y, z: fz }); continue; }
           const lift = flat.archive === natureArchive ? groundOffPlane(samples, avg, fx, fz) : 0;
-          addFlat(flat.archive, flat.record, fx, locLocal[1] + (hillSeat && isNatureArchive(flat.archive) ? seatNatureFlat(hillSeat, flat.x, flat.z, NATURE_FLATS_Y + groundOffPlane(samples, avg, fx, fz)) : flat.y + lift), fz, { block, n });
+          addFlat(flat.archive, flat.record, fx, locLocal[1] + up + (hillSeat && isNatureArchive(flat.archive) ? seatNatureFlat(hillSeat, flat.x, flat.z, NATURE_FLATS_Y + groundOffPlane(samples, avg, fx, fz)) : flat.y + lift), fz, { block, n });
         }
         for (const light of desolate ? [] : collectCityLights(b.dfBlock, lightSize)) {
+          const up = terr.groundAt(b.originX + light.x, b.originZ + light.z);
           const lp = [
             locLocal[0] + b.originX + light.x,
-            locLocal[1] + light.y,
+            locLocal[1] + up + light.y,
             locLocal[2] + b.originZ + light.z,
           ];
           pixelLights.push(lp);
-          if (isHearthFlat(LIGHTS_ARCHIVE, light.record)) pixelHearths.push([lp[0], lp[1], lp[2], locLocal[1] + light.foot, light.w, light.h]);
+          if (isHearthFlat(LIGHTS_ARCHIVE, light.record)) pixelHearths.push([lp[0], lp[1], lp[2], locLocal[1] + up + light.foot, light.w, light.h]);
         }
       }
-      if (cityTowersOn()) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: (id) => (cpuModels.get(id) ? archAabb(id, cpuModels.get(id).positions) : null), avoidCells: [...(yardSites ?? []), ...(portSites ?? [])], town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
+      if (cityTowersOn()) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: towerModelBox, avoidCells: keepCells, liftAt: terr.groundAt, town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
+      if (terracePlan) {   // GRAND CITIES: the raised ground's stone, solid, and its tops in the ground's own picture
+        const tops = raiseTerraces(terracePlan, { origin: locLocal, loc, frames: pixelHomeFrames, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), addStatic, unionBox,
+          collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }),
+          createSurface: (P, N, I) => renderer.createTerrainSurface(P, N, I, true) });
+        if (tops) { made.terraceTops = tops; made.ownMeshes.push(tops); }
+      }
       if (isLefayTown(dfLocation)) lefaySpot = lefaySpotOf(loc, { camp: { block: PRIVATEERS_HOLD_BLOCK, models: HOLD_MODELS }, exit: lefayExitOf(dungeonEntranceLanding(lefayExitDoors), locLocal) });
       if (isLefayTown(dfLocation) && !lefaySpot) console.warn('[lefay] no open ground for the monument outside Privateer\'s Hold');
       if (isGothwayGarden(dfLocation.name)) {
@@ -600,10 +625,11 @@ export function createPixelBuild(host) {
             const srcTiles = b.dfBlock.rmbBlock.fldHeader.groundData.groundTiles;
             navB.setBlockData(b.x, b.y, b.dfBlock.rmbBlock.fldHeader.autoMapData, (tx, ty) => srcTiles[tx][ty].textureRecord, { enhancedWater: waterSwitchOn() });
           }
+          if (terracePlan) carveTerraces(navB, terracePlan);
           const spots = gothwayNorthSpots((gx, gy) => navB.weightAt(gx, gy), navB.width, navB.height, NAV_CELL) ?? [];
           for (const sp of spots) {
             const lift = -archAabb(BULLETIN_BOARD_MODEL_ID, cpuB.positions)[1] + 0.02;
-            const local = trs(locLocal[0] + sp.x, locLocal[1] + lift, locLocal[2] + sp.z, 0, sp.yawDeg, 0);
+            const local = trs(locLocal[0] + sp.x, locLocal[1] + lift + terr.groundAt(sp.x, sp.z), locLocal[2] + sp.z, 0, sp.yawDeg, 0);
             const box = transformedAabb(archAabb(BULLETIN_BOARD_MODEL_ID, cpuB.positions), local);
             unionBox(box);
             const entry = { gpu: gpuB, local, _box: box, _order: BULLETIN_BOARD_MODEL_ID };
@@ -627,6 +653,7 @@ export function createPixelBuild(host) {
         if (yardSites?.length) carveYards(nav, yardSites);
         if (portSites?.length) carveYards(nav, portSites);
         if (cityTowerGround?.ground.length) carveTowerFeet(nav, cityTowerGround.ground);
+        if (terracePlan) carveTerraces(nav, terracePlan);
         personBatches = new Map();
         made.personBatches = personBatches;
         const personCollider = {
@@ -913,7 +940,7 @@ export function createPixelBuild(host) {
     const natureBase = (a) => (a === natureArchive ? climate.natureArchive : borderNature.get(a));
     const witchDress = !wasteR && witchFloor != null && locBlocks ? await witchesDressingBreathing({
       frames: pixelHomeFrames, taverns: buildingKeysOfType(locBlocks, makeBuildingKey, TALK_BUILDING_TYPES.Tavern), temples: buildingKeysOfType(locBlocks, makeBuildingKey, TALK_BUILDING_TYPES.Temple),
-      mapId: dfLocation?.mapTableData?.mapId ?? 0, climateIndex: maps.getClimateIndex(px, py), region: dfLocation?.regionIndex ?? null, floorY: witchFloor,
+      mapId: dfLocation?.mapTableData?.mapId ?? 0, climateIndex: maps.getClimateIndex(px, py), region: dfLocation?.regionIndex ?? null, floorY: witchFloor, rise: (x, z) => terraceLiftLocal(made.terraces, x, z),
       blocked: colliderBlocked(collider, host.state, px, py), ground: dryGround(locBlocks, locOrigin), taken: [...flatLog.map((f) => f.c), ...[...pixelNpcFlats, ...pixelStandFlats].map((n) => [n.x, n.y, n.z])],
     }, () => breather.breathe()) : null;
     for (const f of witchDress?.flats ?? []) {
@@ -1110,6 +1137,7 @@ export function createPixelBuild(host) {
     built.set(key, {
       staticBatch,
       ownMeshes: made.ownMeshes,
+      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null,
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,

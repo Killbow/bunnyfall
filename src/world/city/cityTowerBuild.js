@@ -52,11 +52,12 @@ const DRESSED_GROUND = new Set(['gateTower', 'wallTower', 'crown']);
  * (groundTowers.js), every one in the frames' own frame (the town's frame moved by `origin`).
  * @param {{ frames: Parameters<typeof townBuildingsOf>[0], skip?: Set<number>, loc?: any, origin?: number[],
  *   town: number, climate: number, modelBox?: ((id: number) => number[]|null) | null,
- *   avoidCells?: { gx: number, gy: number, nx: number, nz: number }[] }} o
+ *   avoidCells?: { gx: number, gy: number, nx: number, nz: number }[], liftAt?: ((x: number, z: number) => number) | null }} o
+ *   `liftAt`: the raised ground under a ground tower (terraceBuild.js), in the town's frame.
  * @returns {{ towers: any[], ground: import('./groundTowers.js').GroundTower[], rank: number }}
  *   `ground` are the ground towers in the town's frame, for carving the people's grid.
  */
-export function planCityTowers({ frames, skip, loc = null, origin = [0, 0, 0], town, climate, modelBox = null, avoidCells = [] }) {
+export function planCityTowers({ frames, skip, loc = null, origin = [0, 0, 0], town, climate, modelBox = null, avoidCells = [], liftAt = null }) {
   const { list, probe } = townBuildingsOf(frames, skip);
   const rank = townRank({ buildings: frames.size });
   const towers = cityTowers(list, { rank, town, climate, roofAt: probe.at, wallOf: probe.wallOf });
@@ -65,7 +66,7 @@ export function planCityTowers({ frames, skip, loc = null, origin = [0, 0, 0], t
     keyOf: (b, recordIndex) => makeBuildingKey(b.x, b.y, recordIndex),
   }) : [];
   for (const g of ground) {
-    towers.push({ ...g, x: g.x + origin[0], y: g.y + origin[1], z: g.z + origin[2], wall: DRESSED_GROUND.has(g.kind) && g.key != null ? probe.wallOf(g.key) : null });
+    towers.push({ ...g, x: g.x + origin[0], y: g.y + origin[1] + (liftAt?.(g.x, g.z) ?? 0), z: g.z + origin[2], wall: DRESSED_GROUND.has(g.kind) && g.key != null ? probe.wallOf(g.key) : null });
   }
   return { towers, ground, rank };
 }
