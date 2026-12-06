@@ -549,6 +549,11 @@ export function rockPaintOn(search) {
   const row = onlineForcedPref('rockPaint', search) ?? getPref('rockPaint');
   return !!row;
 }
+// GRAND CITIES: houses a storey or two taller (world/city/storeys.js); `?storeys=off` offline only.
+export function cityStoreysOn(search) {
+  if (pageParam('storeys', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityStoreys', search) ?? getPref('cityStoreys'));
+}
 // GRAND CITIES: towers over the towns (world/city/); `?towers=off` offline only.
 export function cityTowersOn(search) {
   if (pageParam('towers', search) === 'off' && !isOnlinePage(search)) return false;

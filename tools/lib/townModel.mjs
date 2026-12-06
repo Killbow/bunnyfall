@@ -18,6 +18,8 @@ const { patchSeams } = await import('../../src/world/arch3dSeams.js');
 const { customModelFor, customAliasFor } = await import('../../src/world/customModels.js');
 const { CITY_ART_ARCHIVE, cityPainting } = await import('../../src/world/city/cityArt.js');
 const { dfLook, lookSeed, setDfLookPalette } = await import('../../src/world/dfLook.js');
+const { planStoreys, townBuildingCount } = await import('../../src/world/city/storeys.js');
+const { townRank } = await import('../../src/world/city/towerLaw.js');
 
 const mul = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 
@@ -80,21 +82,23 @@ export async function openWorld(A) {
    *   frames: Map<number, { key: number, type: number|null, box: number[], rects: number[][], parts: [any, number[]][] }>,
    *   pictureOf: (archive: number, record: number) => any }}
    */
-  const openTown = (regionName, locName) => {
+  /** `storeys`: raise the houses as the game does (world/city/storeys.js). */
+  const openTown = (regionName, locName, { storeys = false } = {}) => {
     const loc = maps.getLocationByName(regionName, locName);
     if (!loc) return null;
     const climate = loc.climate?.climateType ?? 300, layout = quietly(() => layoutLocation(loc, maps, blocks, { enhanced: true }));
     const placed = [], frames = new Map(), feet = new Map();
+    const raised = storeys ? planStoreys(layout, { rank: townRank({ buildings: townBuildingCount(layout) }), town: (loc.mapTableData?.mapId ?? 0) >>> 0, modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r) }) : new Map();
     for (const b of layout.blocks) {
       const origin = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, b.originX, 0, b.originZ, 1];
       for (const p of b.layout.models) {
-        const mesh = modelOf(p.modelIdNum);
+        const classic = modelOf(p.modelIdNum), mesh = raised.get(p) ?? classic;
         if (!mesh?.positions?.length) continue;
         const local = mul(origin, p.matrix);
         placed.push({ mesh, local });
         if (!Number.isSafeInteger(p.recordIndex)) continue;
         const key = makeBuildingKey(b.x, b.y, p.recordIndex), box = transformedAabb(localAabb(mesh.positions), local);
-        if (!feet.has(p.modelIdNum)) feet.set(p.modelIdNum, modelFootRects(mesh.positions, mesh.indices));
+        if (!feet.has(p.modelIdNum)) feet.set(p.modelIdNum, modelFootRects(classic.positions, classic.indices));
         const rects = footRectsAt(feet.get(p.modelIdNum), local);
         const type = b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[p.recordIndex]?.buildingType ?? null;
         const f = frames.get(key);
@@ -102,7 +106,7 @@ export async function openWorld(A) {
         else { for (let i = 0; i < 3; i++) { f.box[i] = Math.min(f.box[i], box[i]); f.box[i + 3] = Math.max(f.box[i + 3], box[i + 3]); } f.rects.push(...rects); f.parts.push([mesh, local]); }
       }
     }
-    return { loc, layout, climate, placed, frames, pictureOf: picturesIn(climate) };
+    return { loc, layout, climate, placed, frames, raised, pictureOf: picturesIn(climate) };
   };
   return { maps, modelOf, openTown };
 }

@@ -603,10 +603,22 @@ export const FEATURES = Object.freeze([
     group: 'world',
     title: 'Town towers',
     note: 'Temples raise bell towers, palaces keeps, guild halls cupolas and the largest halls of cities a turret, each '
-      + 'in its own building\'s stone; desert towns raise minarets. Off leaves the skylines as in the original.',
+      + 'in its own building\'s stone; desert towns raise minarets. Town walls gain towers at their gates, corners and '
+      + 'along their length, and northern cities a clock tower. Off leaves the skylines as in the original.',
     effect: 'Takes effect when the world next loads.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'cityTowers', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-storeys',
+    group: 'world',
+    title: 'Taller houses',
+    note: 'A share of the houses, shops and taverns of towns and cities is a storey or two taller, more toward the '
+      + 'middle, so a town rises toward its heart. Outside only: doors and rooms stay as they are. Off keeps every '
+      + 'house as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityStoreys', initial: true, online: true }),
   }),
   Object.freeze({
     id: 'landmarks',

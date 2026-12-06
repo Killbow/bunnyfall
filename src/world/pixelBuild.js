@@ -33,9 +33,10 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
+import { townStoreys } from './city/storeys.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
@@ -371,6 +372,7 @@ export function createPixelBuild(host) {
     const addStatic = (cpu, local, own, nm = null) => { statics.push([cpu, local, own, nm]); staticBuilder.add(cpu, local, own ? ownTexKey : resolveTexKey, nm); };
     const pixelGates = [];
     made.cityGates = pixelGates;
+    made.ownMeshes = [];
     const pixelBuildings = [];
     const windmills = [];
     made.windmills = windmills;
@@ -415,6 +417,8 @@ export function createPixelBuild(host) {
         homeLookRead = onlineHomes.version() * 1024 + host._lookPreviewGen;
       }
       const magicTavernKey = noteMagicTown(homeTown, loc.blocks);
+      // GRAND CITIES: the houses that rise a storey or two (world/city/storeys.js); never in a ruined waste.
+      const raised = cityStoreysOn() && !wasteR ? await townStoreys(loc, { town: homeTown, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), skip: (k) => k === magicTavernKey, breathe: () => breather.breathe(), load: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null) }) : null;
       for (const b of loc.blocks) {
         const originMatrix = trs(
           locLocal[0] + b.originX, locLocal[1], locLocal[2] + b.originZ, 0, 0, 0);
@@ -451,9 +455,9 @@ export function createPixelBuild(host) {
           const ruinPlan = wasteR && placed.recordIndex != null && !isCityGate(placed.modelIdNum)
             ? buildingRuinPlan(wasteR, homeTown, b.x, b.y, placed.recordIndex) : null;
           const ruined = ruinPlan ? ruinBuildingMesh(originalCpu, ruinPlan) : null;
-          const cpu = ruined ?? originalCpu;
+          const cpu = ruined ?? raised?.get(placed) ?? originalCpu;
           if (ruined) cromwarkDamage[ruined.ruin]++;
-          const box = transformedAabb(ruined ? localAabb(cpu.positions) : archAabb(placed.modelIdNum, cpu.positions), local);
+          const box = transformedAabb(cpu !== originalCpu ? localAabb(cpu.positions) : archAabb(placed.modelIdNum, cpu.positions), local);
           unionBox(box);
           const entry = { gpu, local, _box: box, _order: placed.modelIdNum, _ruin: ruined?.ruin ?? null };
           if (climateFree) entry.texRemap = NO_CLIMATE_REMAP;
@@ -478,6 +482,10 @@ export function createPixelBuild(host) {
           if (magicTavernKey != null && homeKey === magicTavernKey && !entry._home && !ruinPlan) {
             entry._magic = true;
             entry.texRemap = await magicOutsideRemap(gpu.subMeshes, texRemap, { getTexture: pipeline.getTexture, renderer });
+          }
+          if (entry._home && cpu !== originalCpu) {   // a raised home draws outside the batch: its own mesh, freed with the pixel
+            entry.gpu = renderer.createMesh(cpu); made.ownMeshes.push(entry.gpu);
+            if (!climateFree) await remapSubMeshes(entry.gpu.subMeshes, texRemap, townClimateArchive, pipeline, townClimateBase);
           }
           models.push(entry);
           if (!entry._home && !entry._magic && !isCityGate(placed.modelIdNum) && cpu.normals && cpu.uvs) { addStatic(cpu, local, climateFree); entry._batched = true; }
@@ -1101,6 +1109,7 @@ export function createPixelBuild(host) {
     if (_building.get(key) === made) _building.delete(key);
     built.set(key, {
       staticBatch,
+      ownMeshes: made.ownMeshes,
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,

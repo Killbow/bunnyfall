@@ -2274,6 +2274,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       if (m.water) renderer.destroyWaterSurface(m.water);
       if (m.terrain) renderer.destroyMesh(m.terrain);
       if (m.staticBatch) renderer.destroyMesh(m.staticBatch);
+      for (const o of m.ownMeshes ?? []) renderer.destroyMesh(o);
       if (m.tilemapTex) renderer.gl.deleteTexture(m.tilemapTex);
       for (const b of m.batches ?? []) renderer.destroyBatch(b);
       trees.releasedBuild(m);
@@ -2398,6 +2399,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (p.water) { renderer.destroyWaterSurface(p.water); p.water = null; }
     renderer.destroyMesh(p.terrain);
     if (p.staticBatch) { renderer.destroyMesh(p.staticBatch); p.staticBatch = null; }
+    for (const m of p.ownMeshes ?? []) renderer.destroyMesh(m);
     renderer.gl.deleteTexture(p.tilemapTex);
     gatherHost?.onDestroyed(p);
     for (const b of p.batches) renderer.destroyBatch(b);

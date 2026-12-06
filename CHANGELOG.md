@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- New: Towns grow taller. About a third of the houses, shops and taverns in towns and half in cities are a storey or two higher, more of them toward the middle, so a town rises toward its heart. Doors, signs and the rooms inside stay as they were. Turn it off with Taller houses in the settings.
 - New: Towns have skylines. Temples raise bell towers, palaces a keep, guild halls a cupola, and the biggest halls of cities a corner turret, each built of its own building's stone. Town walls get towers too: a pair beside each gate, more along the long walls of cities, and a spire on every corner. Northern cities raise a clock tower in their widest square. Desert towns raise whitewashed minarets instead, and crown their walls with sandstone domes. They never stand in a street, in front of a door or on the wall walk. Turn them off with Town towers in the settings.
 - New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the south-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
 - New: Some quest choices are shared by the whole world, and the first one made stands. In "Past the Reeds", the first party to let the ferryman go closes the ferry for everyone.
