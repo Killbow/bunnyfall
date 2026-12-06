@@ -18,7 +18,7 @@ function enemyCard(e) {
     toast(line ?? 'Open the staff panel from the game (the ST button) to spawn.', line == null);
   };
   const pics = e.pictures?.length
-    ? h('div', { class: 'thumbs' }, e.pictures.map((src) => h('div', { class: 'thumb' }, h('img', { src: `/${src}`, alt: '', loading: 'lazy' }), h('span', { class: 'dim small' }, src.split('/').pop()?.replace(/\.png$/, '')))))
+    ? h('div', { class: 'thumbs bestiary-pics' }, e.pictures.map((src) => h('div', { class: 'thumb' }, h('img', { src: `/${src}`, alt: '', loading: 'lazy' }), h('span', { class: 'dim small' }, src.split('/').pop()?.replace(/\.png$/, '')))))
     : h('div', { class: 'dim small' }, 'Classic sprite (seen in the game).');
   return card(e.name, [
     h('div', { class: 'row' }, chip(e.family), chip(e.source), chip(`id ${e.id}`), e.on === false ? chip('switched off', 'bad') : null,
