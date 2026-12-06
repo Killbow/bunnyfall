@@ -566,7 +566,9 @@ export function createOnlineWorld(shared) {
       if (p?.qk && shared.social.inMyParty(acct)) creditKeptKills(shared.questBridge?.machine, keptKills, acct, p.qk, Date.now());
     };
     link.onAmap = (acct, _name, k, r) => { if (shared.social.inMyParty(acct)) mergePartyAutomap(k, r); };
-    wireQuestParty({ link, inMyParty: (acct) => shared.social.inMyParty(acct), machine: () => shared.questBridge?.machine });   // QUEST-FILES
+    wireQuestParty({ link, inMyParty: (acct) => shared.social.inMyParty(acct), machine: () => shared.questBridge?.machine, inParty: () => !!shared.social?.party,   // QUEST-FILES
+      metresTo: (acct) => { const m = shared.partyNear?.()?.find((x) => x.acct === acct); return m ? tradeDistance(player.feetAt(), m.feet) : null; },
+      nameOf: (acct) => shared.social?.party?.members.find((x) => x.acct === acct)?.name ?? acct });
     // The receiver gates all run inside receiveSharedQuest; this reads only the result and says it in a word.
     link.onQuestShared = (acct, name, quest) => {
       if (!shared.social.inMyParty(acct)) return;

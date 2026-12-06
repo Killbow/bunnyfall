@@ -448,3 +448,93 @@ test('the qf frame law takes qo and cv words and refuses the rest', () => {
   assert.equal(qfBody({ k: 'cv', q: 'TINY01', s: 'ask', w: '_keeper_', n: 'hello', op: 'shout' }), null);
   assert.equal(validQfFrame({ t: 'qf', f: { k: 'qo', q: 'TINY01', o: 'ring', s: 'find' } }), null, 'the hub names the sender');
 });
+
+// --- Task 9: group conversations and party choices ---
+import { GroupTalk, HOST_GRACE_S } from '../src/quests/groupTalk.js';
+import { CONVERSATION_WAIT_S } from '../src/quests/questLaw.js';
+
+import { partyQuest as partyFile } from './fixtures/quests/partyQuest.mjs';
+
+// One machine per member, each with its own copy; a bus that hands every word to every other member at once.
+function party(names) {
+  const clock = { t: 0 };
+  const file = partyFile();
+  const members = {};
+  const bus = (from, f) => { for (const [n, m] of Object.entries(members)) if (n !== from && m.g) m.g.hear(from, f); };
+  for (const name of names) {
+    const machine = fileMachine([file]);
+    const quest = quiet(() => machine.startQuestByName('TINY01'));
+    quiet(() => ticks(machine));
+    const conv = openConversation(quest, '_keeper_', { file });
+    members[name] = { machine, quest, conv, g: null };
+  }
+  for (const name of names) {
+    const m = members[name];
+    m.g = new GroupTalk({ me: name, host: names[0], conv: m.conv, q: 'TINY01', s: 'ask', w: '_keeper_', say: (f) => bus(name, f), now: () => clock.t * 1000 });
+  }
+  for (const name of names.slice(1)) members[name].g.open();
+  return { members, clock, run: (n = 3) => { for (const m of Object.values(members)) quiet(() => ticks(m.machine, n)); } };
+}
+
+test('every member picking moves the conversation on', () => {
+  const { members: { A, B } } = party(['A', 'B']);
+  assert.deepEqual(A.g.members, ['A', 'B']);
+  A.g.pick(0);
+  assert.equal(A.conv.node, 'hello', 'the host waits for B');
+  assert.deepEqual(B.g.view().map((v) => v.picked), [true, false]);
+  B.g.pick(1);
+  assert.equal(A.conv.node, 'ring');
+  assert.equal(B.conv.node, 'ring');
+});
+
+test('a member silent for the wait takes the neutral reply', () => {
+  const { members: { A, B }, clock } = party(['A', 'B']);
+  A.g.pick(0);
+  clock.t += CONVERSATION_WAIT_S - 1;
+  A.g.tick();
+  assert.equal(A.conv.node, 'hello', 'not yet');
+  clock.t += 2;
+  A.g.tick();
+  assert.equal(B.conv.node, 'ring', 'B took "Go on.", the neutral reply');
+  assert.equal(A.conv.node, 'ring');
+  // At the party reply: A agrees, B stays silent. At the wait's end it is not agreed, so both take the neutral reply.
+  A.g.pick(0);
+  clock.t += CONVERSATION_WAIT_S + 1;
+  A.g.tick();
+  assert.equal(A.conv.node, 'hello');
+  assert.equal(B.conv.node, 'hello');
+  assert.equal(B.quest.qs.choices.help, undefined);
+});
+
+test('a party reply waits for agreement, then every copy records the same choice', () => {
+  const { members: { A, B, C }, run } = party(['A', 'B', 'C']);
+  for (const m of [A, B, C]) m.g.pick(0);
+  assert.equal(A.conv.node, 'ring');
+  A.g.pick(0); B.g.pick(0);
+  C.g.pick(1);   // C says not yet: the window shows the split, and the wait stays open
+  assert.equal(A.conv.node, 'ring');
+  assert.deepEqual(A.g.view().map((v) => v.reply), [0, 0, 1]);
+  C.g.pick(0);   // C comes round
+  assert.equal(A.conv.node, 'thanks');
+  assert.equal(B.conv.node, 'thanks');
+  assert.equal(C.conv.node, 'thanks');
+  run();
+  for (const m of [A, B, C]) assert.equal(m.quest.qs.choices.help, 'yes');
+});
+
+test('a member who disconnects is dropped from the wait, and a silent host lets the others go on alone', () => {
+  const { members: { A, B, C }, clock } = party(['A', 'B', 'C']);
+  A.g.pick(0); B.g.pick(0);
+  assert.equal(A.conv.node, 'hello');
+  A.g.drop('C');
+  assert.deepEqual(A.g.members, ['A', 'B']);
+  A.g.tick();
+  assert.equal(A.conv.node, 'ring');
+  // C missed the step, and the host now says nothing to C: past the wait and the grace, C goes on alone.
+  clock.t += CONVERSATION_WAIT_S + HOST_GRACE_S + 1;
+  C.g.tick();
+  assert.equal(C.g.alone, true);
+  assert.equal(C.conv.node, 'ring', 'C heard the step');
+  C.g.pick(0);
+  assert.equal(C.conv.node, 'thanks', 'alone, a pick steps at once');
+});

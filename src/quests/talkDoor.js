@@ -8,7 +8,7 @@ import { openConversation, speakerNodes } from './conversation.js';
 
 /**
  * @typedef {{ quests: () => Iterable<any>, fileFor: (name: string) => any, ctxFor: (quest: any, file: any) => any,
- *   openWindow: (o: { conv: any, quest: any, file: any, speaker: string, other: (() => void)|null }) => void,
+ *   openWindow: (o: { conv: any, quest: any, file: any, speaker: string, other: (() => void)|null, group?: any }) => void,
  *   sameNpc?: (person: any, npcData: any) => boolean, noteFace?: (face: any) => void }} TalkEnv
  */
 
@@ -55,4 +55,22 @@ export function questTalkFirst(npcData, { behaviour = null, other = null, face =
   if (!conv) return false;
   env.openWindow({ conv, quest: found.quest, file: found.file, speaker: found.speaker, other });
   return true;
+}
+
+/**
+ * A conversation on a quest this player holds, opened without a click (a party member's group conversation), or null.
+ * @param {any} quest
+ * @param {string} speaker
+ */
+export function openQuestConversation(quest, speaker) {
+  if (!env) return null;
+  const file = env.fileFor(quest?.questName);
+  if (!file || !speakerNodes(quest, file, speaker)) return null;
+  return openConversation(quest, speaker, env.ctxFor(quest, file));
+}
+
+/** Shows a conversation's window. @param {{ conv: any, quest: any, speaker: string, group?: any }} o */
+export function showQuestConversation(o) {
+  if (!env) return;
+  env.openWindow({ ...o, file: env.fileFor(o.quest?.questName), other: null });
 }

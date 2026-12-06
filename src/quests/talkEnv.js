@@ -9,6 +9,7 @@ import { SKILLS, skillValue } from '../characters/skills.js';
 import { quietText } from '../ui/questLens.js';
 import { t } from '../ui/textManager.js';
 import { Symbol as QuestSymbol } from '../systems/quest/symbol.js';
+import { hostGroupFor } from './groupTalk.js';
 
 /** @type {{ archive: string, record: number }|null} */
 let _clickedFace = null;
@@ -17,9 +18,8 @@ export function noteClickedFace(face) { _clickedFace = face ?? null; }
 
 /**
  * @param {any} machine the quest machine
- * @param {{ openGroup?: (o: any) => boolean }} [opts] openGroup takes a conversation to the party when it is shared
  */
-export function installTalkDoor(machine, { openGroup } = {}) {
+export function installTalkDoor(machine) {
   setTalkDoor({
     quests: () => machine.quests.values(),
     noteFace: noteClickedFace,
@@ -41,9 +41,11 @@ export function installTalkDoor(machine, { openGroup } = {}) {
       words: { goodbye: t('quests.conv.goodbye', 'Farewell.'), more: t('quests.conv.more', 'Go on.') },
     }),
     openWindow: (o) => {
-      if (openGroup?.(o)) return;
+      // In a party, a conversation I open is a group one (src/quests/groupTalk.js); a joined one comes with its group.
+      const group = o.group ?? hostGroupFor(o);
       const name = o.quest.getPerson?.(new QuestSymbol(o.speaker))?.displayName ?? null;
-      openConversationWindow({ conv: o.conv, speaker: o.speaker, speakerName: name, other: o.other });
+      openConversationWindow({ conv: o.conv, speaker: o.speaker, speakerName: name, other: o.other,
+        group: group?.windowView() ?? null, onClosed: () => group?.leave() });
     },
   });
 }

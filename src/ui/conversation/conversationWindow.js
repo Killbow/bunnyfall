@@ -59,7 +59,8 @@ export function openConversationWindow({ conv, speakerName = null, other = null,
     const wait = group?.waitLeft?.();
     const party = group ? h('div', { doc: d, class: 'qconv-party', style: { display: 'flex', flexWrap: 'wrap', gap: '0.35em' } },
       picks.map((p) => uiChip(p.picked ? t('quests.conv.picked', '{name} has picked', { name: p.name }) : t('quests.conv.waiting', 'Waiting for {name}', { name: p.name }), p.picked ? 'ok' : null, d)),
-      wait != null ? uiNote(t('quests.conv.wait', '{s} s left', { s: Math.ceil(wait) }), null, d) : null) : null;
+      wait != null ? uiNote(t('quests.conv.wait', '{s} s left', { s: Math.ceil(wait) }), null, d) : null,
+      shown.some((/** @type {any} */ r) => r.party) ? uiNote(t('quests.conv.together', 'A highlighted reply needs everyone to agree.'), null, d) : null) : null;
     body.replaceChildren(top, party ?? '', list);
   }
 

@@ -1959,7 +1959,8 @@ export function validAmapFrame(m) {
 // BUNNYFALL (quest files, src/quests/partyCredit.js and groupTalk.js): a party's word on a quest file, `{ t: 'qf', f }`,
 // fanned by the hub to the sender's party alone. `qo` credits an objective, `{ k: 'qo', q, o, s }` (quest, objective,
 // stage); `cv` steps a group conversation, `{ k: 'cv', q, s, w, n, op, i?, h? }` (quest, stage, speaker, node, the op,
-// a reply's index, and the opener's account for every op but `open`). Small and frequent, so it has its own gates,
+// a reply's index, and the opener's account for every op but the opener's own `open`; `next` carries the reply the
+// opener's step took). Small and frequent, so it has its own gates,
 // not the quest share's cooldown.
 export const QF_RELAY_MIN = 292;
 export const relaySupportsQuestFiles = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= QF_RELAY_MIN; };
@@ -1981,8 +1982,9 @@ export function qfBody(f) {
   if (f.k === 'qo') return typeof f.o === 'string' && QF_ID_RE.test(f.o) ? { k: 'qo', q: f.q, o: f.o, s: f.s } : null;
   if (typeof f.w !== 'string' || !QF_SYMBOL_RE.test(f.w) || typeof f.n !== 'string' || !QF_ID_RE.test(f.n) || !QF_CV_OPS.includes(f.op)) return null;
   const out = { k: 'cv', q: f.q, s: f.s, w: f.w, n: f.n, op: f.op };
-  if (f.op === 'pick' || f.op === 'agree') { if (!intIn(f.i, 0, QF_REPLY_MAX)) return null; out.i = f.i; }
-  if (f.op !== 'open') { const h = idOf(f.h); if (!h) return null; out.h = h; }
+  if (f.op === 'pick' || f.op === 'agree' || f.op === 'next') { if (!intIn(f.i, 0, QF_REPLY_MAX)) return null; out.i = f.i; }
+  // A joiner's `open` names the opener it joins; the opener's own names none.
+  if (f.op !== 'open' || f.h != null) { const h = idOf(f.h); if (!h) return null; out.h = h; }
   return out;
 }
 /** A `qf` frame from the hub, `{ t: 'qf', acct, name, f }`, checked, or null. */

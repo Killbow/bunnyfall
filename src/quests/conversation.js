@@ -140,6 +140,10 @@ export function openConversation(quest, speaker, ctx) {
       return { effects, party: !!r.party, done: finished };
     },
     close() { if (!finished) finished = true; },
+    /** The reply as the file writes it, at index i of the current node. @param {number} i */
+    raw(i) { return repliesOf(node)[i] ?? null; },
+    /** Moves to another node of this speaker's tree (a group conversation follows its opener). @param {string} id */
+    goTo(id) { const n = byId.get(id); if (n && !finished) node = n; return !!n; },
   };
 }
 
