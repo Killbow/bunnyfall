@@ -297,3 +297,72 @@ test('every Cromwark pattern\'s shots equal the old code\'s, shot for shot', () 
   }
   assert.equal(cromShotPosition, kitShotPosition, 'one shotPosition');
 });
+
+// ---- Task 5: kit moves and pattern seeds on the wire ----
+import { validFoeRecord } from '../src/net/wire.js';
+import { blowWire, applyBlowRecord, WIRE_KINDS } from '../src/ai/puppetBlows.js';
+import { makeBlow } from '../src/ai/foeBlows.js';
+import { kitStampBlow } from '../src/bestiary/kitWire.js';
+
+const blowRec = (extra = {}) => ({ i: 1, wk: 1, wy: 0.5, wl: 400, wo: [1, 0, 2], wn: 3, ...extra });
+
+test('wire.js keeps wm and wz in range and drops bad ones', () => {
+  const ok = validFoeRecord(blowRec({ wm: 0, wz: 0xdeadbeef }));
+  assert.equal(ok.wm, 0); assert.equal(ok.wz, 0xdeadbeef);
+  assert.equal(validFoeRecord(blowRec({ wm: 63 })).wm, 63);
+  for (const bad of [{ wm: 64 }, { wm: -1 }, { wm: 1.5 }, { wm: '0' }, { wz: -1 }, { wz: 2 ** 32 }, { wz: 0.5 }]) {
+    assert.equal(validFoeRecord(blowRec(bad)), null, JSON.stringify(bad));
+  }
+  assert.equal(validFoeRecord({ i: 1, wm: 0 }), null, 'a kit move with no blow is refused');
+  const old = validFoeRecord(blowRec());
+  assert.equal(old.wm, undefined, 'a record without them is unchanged');
+});
+
+function patternFile() {
+  const f = minimalFile();
+  f.slug = 'test-cleaver'; f.id = 3202;
+  f.fight.combos = [{ steps: [{ move: 'cleave', pattern: 'fan' }], recover: 1, weight: 1 }];
+  return f;
+}
+
+test('an older reader without wm still applies wk (a cleave reads as a sweep)', () => {
+  _registryFilesForTest([patternFile()]);
+  try {
+    const ent = { mobileType: 3202 };
+    const b = kitStampBlow(makeBlow('cleave', [0, 0, 0], 0.5, 0, null, 'poise'), ent, () => 0.25);
+    const ai = { _tac: { state: 'windup', blow: b } };
+    const w = blowWire(ai, 0.1);
+    assert.equal(WIRE_KINDS[w.wk & 7], 'sweep');
+    assert.equal(w.wm, 0);
+    assert.equal(w.wz, 0x40000000);
+    const { wm, wz, ...older } = w;   // a relay or peer that does not know the fields drops them
+    assert.ok(wm === 0 && wz > 0);
+    const puppet = {};
+    applyBlowRecord(puppet, older, { origin: [0, 0, 0], entity: ent, now: 0.1 });
+    assert.equal(puppet._tac.blow.kind, 'sweep', 'the older peer still sees a blow, drawn as a sweep');
+  } finally { _registryFilesForTest(null); }
+});
+
+test('a puppet given wm and wz draws the same pattern shots as the owner', () => {
+  _registryFilesForTest([patternFile()]);
+  try {
+    const ent = { mobileType: 3202 };
+    const b = kitStampBlow(makeBlow('cleave', [4, 0, -2], 1.1, 0, null, 'poise'), ent, () => 0.731);
+    const w = blowWire({ _tac: { state: 'windup', blow: b } }, 0.1);
+    const rec = validFoeRecord({ i: 9, ...w });
+    const puppet = {};
+    applyBlowRecord(puppet, rec, { origin: rec.wo, entity: ent, now: 0.1 });
+    const pb = puppet._tac.blow;
+    assert.equal(pb.kind, 'cleave');
+    assert.equal(pb.pattern, 'fan');
+    assert.equal(pb.seed, b.seed);
+    const shots = (x) => patternShots(x.pattern, { origin: x.origin, yaw: x.yaw, seed: x.seed });
+    assert.deepEqual(shots(pb), shots(b));
+  } finally { _registryFilesForTest(null); }
+});
+
+test('a move fires one pattern wherever the file uses it', () => {
+  const f = patternFile();
+  f.fight.combos.push({ steps: [{ move: 'cleave', pattern: 'ring' }], recover: 1, weight: 1 });
+  assert.ok(enemyProblems(f).includes('pattern'));
+});

@@ -14,6 +14,7 @@ import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { noteFeud } from '../revenants/feudLedger.js';
 import { kitAlways, kitPick, kitLanded, kitBroken, kitHold } from '../bestiary/kitTactics.js';
 import { setStanceSenses } from '../bestiary/stances.js';
+import { kitStampBlow } from '../bestiary/kitWire.js';
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
 const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL || kitAlways(ai?.vitals?.());
@@ -426,7 +427,7 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
     ? windupSeconds(TELL.CHAIN_WINDUP, ent, { guard, roll: null, floor: TELL.CHAIN_FLOOR })
     : windupSeconds(BLOW[shape].windup, ent, { guard });
   const b = fitBlowToGround(makeBlow(shape, ai.feet, Math.atan2(dx, dz), now, sig ? sig.color : guard === 'iron' ? IRON_COLOR : BLOW_COLOR, guard, windup), ai.collider);
-  bossifyBlow(b, ent.mobileType);
+  kitStampBlow(bossifyBlow(b, ent.mobileType), ent);
   b.chain = chain; b.trackedAt = now;
   b.n = ai._blowN = ((ai._blowN ?? 0) + 1) & 255;
   b.key = targetKey(ai);

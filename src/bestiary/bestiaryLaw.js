@@ -113,7 +113,16 @@ export function enemyProblems(file, ctx = {}) {
   if (!isObj(f)) no('fight');
   else {
     if (!Array.isArray(f.combos) || !f.combos.length || f.combos.length > COMBOS_MAX) no('combo');
-    else for (const c of f.combos) comboProblems(c, ctx, no);
+    else {
+      for (const c of f.combos) comboProblems(c, ctx, no);
+      // A move fires one pattern wherever the file uses it: the wire names the move and the seed, not the pattern.
+      const fires = new Map();
+      for (const c of f.combos) for (const s of Array.isArray(c?.steps) ? c.steps : []) {
+        if (!s?.pattern) continue;
+        if (fires.has(s.move) && fires.get(s.move) !== s.pattern) no('pattern');
+        fires.set(s.move, s.pattern);
+      }
+    }
     if (!STANCES.includes(f.stance)) no('stance');
     if (!TACTICS.includes(f.tactics)) no('tactics');
     if (f.cooldown !== undefined && !pair(f.cooldown, 0.5, 30, num)) no('cooldown');

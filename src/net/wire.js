@@ -592,6 +592,7 @@ export const FOE_WINDUP_REACH = 64;
 export const FOE_ADAPT_MASK_MAX = 0xffff;
 export const FOE_ADAPT_MAX = 3;
 export const FOE_WEAK_MAX = 13;
+export const FOE_KIT_MOVE_MAX = 63;   // bestiary/moves.js MOVE_WIRE_MAX
 export const FOE_BLOWS_MIN = 1000;
 // A mask over BOSS_TRAITS in characters/bossTraits.js, held equal to its BOSS_TRAIT_MASK_MAX; the relay bundle
 // carries no game system.
@@ -685,7 +686,11 @@ export function validFoeRecord(r) {
     if (Math.abs(r.wo[0]) > POSE_BOUND || Math.abs(r.wo[2]) > POSE_BOUND || Math.abs(r.wo[1]) > POSE_Y_BOUND) return null;
     out.wk = r.wk; out.wy = wrapAngle(r.wy); out.wl = r.wl; out.wo = [r.wo[0], r.wo[1], r.wo[2]]; out.wn = r.wn;
     if (r.wp !== undefined) { if (!Number.isFinite(r.wp) || r.wp < 0 || r.wp > FOE_WINDUP_REACH) return null; out.wp = r.wp; }
-  }
+    // The bestiary kit (ai/puppetBlows.js): a kit move's index (bestiary/moves.js MOVE_WIRE) and a pattern's seed. A
+    // reader that does not know them still has `wk`, the classic shape the move stands for.
+    if (r.wm !== undefined) { if (!Number.isInteger(r.wm) || r.wm < 0 || r.wm > FOE_KIT_MOVE_MAX) return null; out.wm = r.wm; }
+    if (r.wz !== undefined) { if (!Number.isInteger(r.wz) || r.wz < 0 || r.wz > 0xffffffff) return null; out.wz = r.wz; }
+  } else if (r.wm !== undefined || r.wz !== undefined) return null;
   if (r.ws !== undefined) { if (r.ws !== 1 && r.ws !== 2) return null; out.ws = r.ws; }
   if (r.ad !== undefined) { if (!Number.isInteger(r.ad) || r.ad < 1 || r.ad > FOE_ADAPT_MASK_MAX || bitsOf(r.ad) > FOE_ADAPT_MAX) return null; out.ad = r.ad; }
   if (r.wq !== undefined) { if (!Number.isInteger(r.wq) || r.wq < 0 || r.wq > FOE_WEAK_MAX) return null; out.wq = r.wq; }
