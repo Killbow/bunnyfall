@@ -1,6 +1,6 @@
 # Grand Cities: towns that look like cities
 
-Design, 2026-12-06. Status: draft for the owner's approval.
+Design, 2026-12-06. Status: direction and order approved by the owner; each part is approved on its before/after shots.
 
 ## Intent and the why
 
@@ -88,7 +88,7 @@ from the skyline down to the cobbles; every layer has a part.
   `dfLook` at 64 px, new geometry is low-poly.
 - Players seeing different towns. Every roof, storey, tower, infill house and prop is a pure function of world data
   (location, block, record index, climate, season), never of saved player state.
-- A door, a sign, a quest marker, a player home's look, a guild banner, a market stall or a decor piece moved, buried
+- A door, a sign, a quest marker, a player home's chosen look, a guild banner, a market stall or a decor piece moved, buried
   or blocked. A street walkers and journeys use, closed.
 - A new wall you can walk into that you cannot see, or a tower you can see and walk through.
 - A frame-rate loss a mid-range PC notices inside Daggerfall, Wayrest or Sentinel (the densest towns).
@@ -103,7 +103,7 @@ from the skyline down to the cobbles; every layer has a part.
   world (`pixelBuild.js`) and the classic exterior (`src/scenes/exterior.js:773`, `:937`).
 - Anything placed in the street keeps out of the walkers' nav grid lanes (`src/world/cityNavigation.js`) or updates
   the grid, so townsfolk, guards, wagons and Travel Options journeys never walk through it or get stuck on it.
-- Ruined Cromwark towns, player homes (`homeLookRemap`), the magic tavern, merchant stalls (`src/trade/counter/counterStallWorld.js`),
+- Ruined Cromwark towns, a player home's chosen look (`homeLookRemap`), the magic tavern, merchant stalls (`src/trade/counter/counterStallWorld.js`),
   yards and festivals keep their own handling: grand-city changes skip those places or compose with them.
 - Winter: every new picture has a snow twin, as family 70 does; seasons rebuild the batch (`seasonReskin.js`).
 - New rules get a codex card; a players' change gets a `CHANGELOG.md` line.
@@ -160,8 +160,11 @@ and on main streets, so the town rises toward its heart) gains one or two storey
 - Doors, signs and the ground floor never move. The extra storey is outside only.
 - Through the ruin carver's seam, so the collider, home frame box, shadow cells and window rooms (`realWindows.js`)
   see the taller mesh, and banners, festival dressing and event smoke follow the new roof.
-- Never on player homes (their owners chose a house; it stays as it was), the magic tavern, ruins, and guild halls
-  whose banner would end up under a jetty.
+- Player homes take part like any house (owner's call). Homes leave the batch (`homeLookRemap`), so their reshaped
+  mesh is uploaded on its own. Their yards keep measuring the original ground floor: the yard lot and foot rects
+  (`src/homes/homeYards.js` `yardLot`, `modelFootRects`) are taken from the classic model, never from a jetty or
+  dormer, so no decor piece an owner already placed becomes refused, buried or moved.
+- Never on the magic tavern, ruins, and guild halls whose banner would end up under a jetty.
 
 ### Part 3: Roofs (switches `city-roofs`, `city-roof-dressing`)
 
@@ -259,13 +262,19 @@ with a budget per frame. Riding toward Daggerfall, you see its towers long befor
 | Hammerfell (desert) | flat mud | terracotta, flat plaster | flat plaster, lead domes | domes with spires (the BC `domeModel`), minarets | whitewash, sandstone |
 | Swamps and woods | reed thatch | grey tile, shingle | grey tile, slate | timber belfries | timber, brick |
 
+## Decided by the owner in review
+
+- **Order**: towers first, then taller houses, then crowding and decorations; roofs, facades and the rest after.
+- **Infill houses have no interiors.** Their doors are shut for good (a barred door, as some classic houses have).
+- **Player homes' exteriors change with the town**: storeys, roof dressing, facade details, roof and wall materials.
+  A roof, wall, window or door picture the owner chose in the home's look still wins over the town's pick, and the
+  yard and its decor are measured as before (Part 2).
+
 ## Calls made by the designer (open to the owner)
 
 - **Online forcing**: everything that changes a collider or what stands where (towers, storeys, infill, props that
   block) is online-forced, so everyone agrees where a wall is. Pictures and facades are online-forced too so
   screenshots match. Smoke, trees, haze, the far skyline and the walker count follow each player's preset.
-- **Player homes are never reshaped, re-roofed or re-walled**; their owner's look wins.
-- **Infill houses have no interiors.** Their doors are shut for good (a barred door, as some classic houses have).
 - **The shares** (tall houses, infill, props, walkers) and tower heights are set against the probe's shots, owner
   approved per part.
 - **Climbing onto roofs and towers** stays as today: wherever the motor's 70-degree rule allows; no new traversal.
