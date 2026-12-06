@@ -4,6 +4,19 @@
 
 import q_CUSTOM01 from './files/CUSTOM01.js';
 import q_FERRY01 from './files/FERRY01.js';
+import q_L0A01L00 from './files/L0A01L00.js';
+import q_L0B00Y00 from './files/L0B00Y00.js';
+import q_L0B00Y01 from './files/L0B00Y01.js';
+import q_L0B00Y02 from './files/L0B00Y02.js';
+import q_L0B00Y03 from './files/L0B00Y03.js';
+import q_L0B10Y01 from './files/L0B10Y01.js';
+import q_L0B10Y03 from './files/L0B10Y03.js';
+import q_L0B20Y02 from './files/L0B20Y02.js';
+import q_L0B30Y03 from './files/L0B30Y03.js';
+import q_L0B30Y09 from './files/L0B30Y09.js';
+import q_L0B40Y04 from './files/L0B40Y04.js';
+import q_L0B50Y11 from './files/L0B50Y11.js';
+import q_L0B60Y10 from './files/L0B60Y10.js';
 import q_M0B00Y00 from './files/M0B00Y00.js';
 import q_M0B00Y06 from './files/M0B00Y06.js';
 import q_M0B00Y07 from './files/M0B00Y07.js';
@@ -108,6 +121,19 @@ import q_QLWR04 from './files/QLWR04.js';
 export const FILE_LIST = Object.freeze([
   q_CUSTOM01,
   q_FERRY01,
+  q_L0A01L00,
+  q_L0B00Y00,
+  q_L0B00Y01,
+  q_L0B00Y02,
+  q_L0B00Y03,
+  q_L0B10Y01,
+  q_L0B10Y03,
+  q_L0B20Y02,
+  q_L0B30Y03,
+  q_L0B30Y09,
+  q_L0B40Y04,
+  q_L0B50Y11,
+  q_L0B60Y10,
   q_M0B00Y00,
   q_M0B00Y06,
   q_M0B00Y07,
