@@ -57,7 +57,7 @@ In `src/mods/features.js`, the `questlines` feature row (`QUESTLINES_PREF`) defa
 
 ## Quest Packs and Static Giver Names
 
-`loadQuestPack` (`src/systems/quest/questData.js`) loads the vendored quest scripts, while `defaultActionTemplates` registers script actions including `GivePc`. To keep quest giver names consistent between dialog and objective sheets, `personOwnName` (`src/systems/quest/person.js`) and `staticNpcName` (`src/characters/staticNpc.js`) take a static NPC quest giver's displayed name directly from the quest `Person` resource rather than from a procedural seed.
+`loadQuestPack` (`src/systems/quest/questData.js`) loads the quest files, compiled (`quest-system-overview`), while `defaultActionTemplates` registers script actions including `GivePc`. To keep quest giver names consistent between dialog and objective sheets, `personOwnName` (`src/systems/quest/person.js`) and `staticNpcName` (`src/characters/staticNpc.js`) take a static NPC quest giver's displayed name directly from the quest `Person` resource rather than from a procedural seed.
 
 ## Subcards
 

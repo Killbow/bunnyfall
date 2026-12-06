@@ -26,6 +26,7 @@ invariants:
 traps:
   - "Cloning multi-hundred-megabyte Morrowind BSA or multi-gigabyte .dfmod archives into memory hits browser limits; slice by Blob byte range instead."
   - "Asset-only .dfmod packages unpack via tools/importDfmod.mjs, whereas bundled .dll behavior must be ported manually into src/."
+  - "importDfmod translates a mod's quest scripts into quest files under switch quests.<mod>, off until contentOff names it; one script that does not round-trip refuses them all (quest-files-translator)."
   - "`splitFirst` mirrors C# `Split('.', 2)`, which keeps the remainder in the last element; JavaScript `split('.', 2)` drops it."
 dfu:
   - Assets/Scripts/API/BsaFile.cs

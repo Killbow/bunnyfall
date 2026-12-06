@@ -14,6 +14,7 @@ files:
   - src/ui/questLens.js
   - src/systems/quest/questShare.js
   - tools/qlSheetLaw.mjs
+  - src/quests/files
 routes: []
 tables: []
 replacesBible:
@@ -25,6 +26,7 @@ related:
 invariants:
   - "`BINDING_KINDS` (`qlLaw.js`) is exactly `started`, `ended`, `success`, `task`, `item`, `clock`, `clockDone`, `step`, `global`, `foeDead`, `act`, `choice`, `all`, `any`, and `not`; every kind except `act` and `choice` reads state the quest machine already holds."
   - "`observe()` latches objectives as `opened`, `done`, or `failed`, along with branch choices and the final outcome, into `quest.ql`; latches never clear except during a one-time `st.reread` save mend."
+  - "A quest's sheet lives in its quest file as `sheet` (after `from`); `qlSheets.js` builds each family's sheets from the files, and throws on a second sheet for one quest. The family JSONs in `src/systems/questlines/sheets/` keep their family and an empty `sheets` list."
   - "`fallbackOutcome` (`qlLaw.js`) picks the sheet's `success` ID (or `done`) on quest success, and `failed` (or the first failure outcome) on failure, never guessing a non-failure branch."
   - "In a shared party quest, only the sharer answers branch prompts while present in the party (`machine.js` `sharerHere`); member copies ask nothing and mirror the choice on resync."
 traps:
@@ -42,7 +44,7 @@ tags:
   - party-share
 ---
 
-`src/systems/questlines/qlSheets.js` loads per-guild objective sheets and evaluates them through `src/systems/questlines/qlLaw.js` and `src/systems/questlines/qlLayer.js`, while `src/ui/questLens.js` surfaces active objectives on the HUD.
+`src/systems/questlines/qlSheets.js` gathers per-guild objective sheets from the quest files and evaluates them through `src/systems/questlines/qlLaw.js` and `src/systems/questlines/qlLayer.js`, while `src/ui/questLens.js` surfaces active objectives on the HUD.
 
 ## Bindings, One-Way Latches, and Fallback Outcomes
 

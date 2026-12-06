@@ -23,7 +23,7 @@ related:
 invariants:
   - "Each hook item: pick from the table, then `rollForagingItemUsed(FORAGING_ITEM_CODES, ...)`, then `determineForagingItem` (codes 1-7 map to 1600-1604, 1606, 1607). All `FORAGING_ITEM_RARITIES` are 10, so all seven codes weigh the same (Q1)."
   - "`DUNGEON_LOOT_ARMS`: Prison/Mine 25%/max 5; Strongholds 20%/4; Crypt/Ruined Castle/Cemetery 15%/3; Desecrated Temple/Coven 10%/2; Vampire Haunt/Laboratory 5%/1. Counts are `floor(rng*max)`."
-  - "`FORAGE_FIX_PATCHES` patches exact old text with exact occurrence counts and throws on a mismatch. Vendored quest files stay verbatim, and `applyForageFix` runs when questData reads the pack."
+  - "`FORAGE_FIX_PATCHES` patches exact old text with exact occurrence counts and throws on a mismatch. Vendored scripts stay verbatim; `applyForageFix` runs on the compiled Foraging quest files and the Foraging quest list as questData reads the pack."
 traps:
   - "Q2: `Range(0,1)` is always 0, so Pawn Shop shelves, Palace containers, and Vampire Haunt/Laboratory piles never yield."
   - "Q12: interior piles pass the location index straight into the dungeon-arm lookup."

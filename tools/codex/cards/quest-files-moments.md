@@ -1,0 +1,44 @@
+---
+slug: quest-files-moments
+title: "Shared Moments: One Act Changes the World for All"
+domain: quests
+kind: subcard
+parent: quest-system-overview
+files:
+  - src/quests/momentLaw.js
+  - src/quests/moments.js
+  - src/quests/momentDoor.js
+  - server-account/src/moments.js
+  - server-account/src/routes/momentRoutes.js
+  - server-account/migrations/0256_world_moments.sql
+  - src/tools/staff/pages/moments.js
+routes:
+  - /v1/moments/set
+  - /v1/moments/list
+  - /v1/staff/moments
+  - /v1/staff/moments/clear
+tables:
+  - world_moments
+replacesBible: []
+related:
+  - quest-files-compile
+  - accounts-and-cloud-saves-overview
+invariants:
+  - "The first set stands: `setMoment` inserts or ignores, and a later set is told the value and time that stand."
+  - "A key matches `MOMENT_KEY` (two to four lowercase dotted parts); a value is at most `MOMENT_VALUE_MAX = 64` characters."
+  - "A setter in a quest file names the ending it takes when the moment stood already (`already`), so the quest always ends."
+traps:
+  - "A key the client cache has not heard of reads as unknown (null), so neither a reader nor its fallback fires before the list arrives."
+  - "On an offline page moments keep in the browser (`bunnyfall.moments`), so the world is the player's own."
+dfu: []
+tags:
+  - quests
+  - quest-files
+  - moments
+---
+
+A moment is a key one player sets for the whole world, such as `wayrest.ferry-closed` from "Past the Reeds" (FERRY01). Quest files read it with `when moment` and set it with the `moment` effect.
+
+The account service keeps them in `world_moments` (migration 0256); `server-account/src/moments.js` answers `/v1/moments/set` and `/v1/moments/list`. `src/quests/momentDoor.js` (`wireMoments`, called once by `questBridge.js`) picks the account on an online page and browser storage otherwise; `moments.js` caches the list.
+
+Staff see who set each moment and clear one on the staff panel's Moments page (`/v1/staff/moments`, `/v1/staff/moments/clear`, audited as `moment-clear`); the next set then stands.
