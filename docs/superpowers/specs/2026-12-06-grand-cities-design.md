@@ -263,8 +263,7 @@ The way the home pieces are already made (`src/world/homeDecorModels.js` built i
    market cross, pillory; bench, flower tub, flower box, woodpile, fence and hedge runs; washing line, bunting and
    banner poles; awnings over shop doors; and the Part 1 towers and Part 6 infill houses from the same kit.
 
-Whether the street pieces also join the home decor catalogue (so players can place a fountain in their yard) is open
-to the owner; the pipeline makes that a list entry, not new work.
+The street pieces also join the home decor catalogue (owner's call), so players can place a fountain in their yard.
 
 ### Part 8: City air (switch `city-air`, visual only)
 
@@ -294,6 +293,9 @@ with a budget per frame. Riding toward Daggerfall, you see its towers long befor
 
 - **Order**: towers first, then taller houses, then crowding and decorations; roofs, facades and the rest after.
 - **Infill houses have no interiors.** Their doors are shut for good (a barred door, as some classic houses have).
+- **The tower kit's look** (bell tower, chapel spire, keep, turret, wall tower, clock tower, cupola, as drawn by
+  `tools/cityPropSheet.mjs` on 2026-12-06) is approved.
+- **Street pieces join the home decor catalogue**: players may place the props pipeline's pieces in their yards.
 - **Player homes' exteriors change with the town**: storeys, roof dressing, facade details, roof and wall materials.
   A roof, wall, window or door picture the owner chose in the home's look still wins over the town's pick, and the
   yard and its decor are measured as before (Part 2).

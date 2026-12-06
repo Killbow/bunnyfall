@@ -75,16 +75,30 @@ function finial(b, y, h = 2.4, cross = false) {
   }
 }
 
+/**
+ * Lifts everything built so far by `base` and fills the gap under it with a plain shaft of the tower's own section
+ * (`n` sides, radius `r`), so a tower rising out of a roof meets the roof wherever it slopes. Nothing when `base` is 0.
+ * @param {MeshBench} b
+ */
+function lift(b, base, n, r, phase = flat(n)) {
+  if (!(base > 0)) return;
+  for (const g of b.groups.values()) for (let i = 1; i < g.p.length; i += 3) g.p[i] += base;
+  frustum(b, T.stone, n, r, 0, r, base + 0.6, phase);
+}
+
 /** A square shaft `s` wide from `y0` to `y1`. @param {MeshBench} b */
 const shaft = (b, rec, s, y0, y1) => frustum(b, rec, 4, across(4, s), y0, across(4, s), y1);
 
 /**
  * A bell tower: a plinth, a square shaft in stages with lancets, an open belfry, a cornice, pinnacles at the corners
  * and a slate spire, `h` metres to the tip. With `chapel`, a village chapel's: slimmer, no pinnacles, a cross.
- * @param {{ h?: number, s?: number, chapel?: boolean, roof?: number }} [o]
+ * With `base`, the tower stands on a roof: its proportions are kept over the `h - base` above it (see `lift`).
+ * @param {{ h?: number, s?: number, chapel?: boolean, roof?: number, base?: number }} [o]
  */
-export function bellTower({ h = 34, s = 6, chapel = false, roof = T.slate } = {}) {
-  const b = new MeshBench(CITY_ART_ARCHIVE), R4 = across(4, s), top = h * (chapel ? 0.28 : 0.36), bel = s * (chapel ? 0.85 : 1);
+export function bellTower({ h = 34, s = 6, chapel = false, roof = T.slate, base = 0 } = {}) {
+  const b = new MeshBench(CITY_ART_ARCHIVE), R4 = across(4, s);
+  h -= base;
+  const top = h * (chapel ? 0.28 : 0.36), bel = s * (chapel ? 0.85 : 1);
   frustum(b, T.stoneDark, 4, R4 + 0.5, -2, R4 + 0.5, 1.4);
   ring(b, T.stoneDark, 4, R4, R4 + 0.5, 1.4);
   shaft(b, T.stone, s, 1.4, top);
@@ -113,16 +127,17 @@ export function bellTower({ h = 34, s = 6, chapel = false, roof = T.slate } = {}
   // Broaches: the square's corners slope up into the octagon, so the spire sits on the tower and does not float.
   frustum(b, roof, 4, R4 - (chapel ? 0 : 0.5), eave + 0.6, spireR * 0.7, eave + 0.6 + spireH * 0.12);
   finial(b, eave + 0.6 + spireH - 0.3, 2.7, chapel);
+  lift(b, base, 4, R4);
   return meshOf(b, chapel ? 'city chapel spire' : 'city bell tower');
 }
 
 /**
  * A keep: a square tower `s` wide, lancets in two rows, a corbelled parapet with merlons, round turrets with slate
- * cones on the corners and a slate pyramid behind the parapet.
- * @param {{ h?: number, s?: number }} [o]
+ * cones on the corners and a slate pyramid behind the parapet. `base` as for `bellTower`.
+ * @param {{ h?: number, s?: number, base?: number }} [o]
  */
-export function keepTower({ h = 28, s = 11 } = {}) {
-  const b = new MeshBench(CITY_ART_ARCHIVE), R4 = across(4, s), wall = h - 7;
+export function keepTower({ h = 28, s = 11, base = 0 } = {}) {
+  const b = new MeshBench(CITY_ART_ARCHIVE), R4 = across(4, s), wall = h - base - 7;
   frustum(b, T.stoneDark, 4, R4 + 0.7, -2, R4 + 0.7, 1.6);
   ring(b, T.stoneDark, 4, R4, R4 + 0.7, 1.6);
   shaft(b, T.stone, s, 1.6, wall);
@@ -144,12 +159,14 @@ export function keepTower({ h = 28, s = 11 } = {}) {
       finial(b, wall + 8.4, 1.4);
     });
   }
+  lift(b, base, 4, R4);
   return meshOf(b, 'city keep');
 }
 
-/** A round turret `r` in radius, `h` to its eaves, with a slate cone and a gilt finial. @param {{ h?: number, r?: number, roof?: number }} [o] */
-export function turretTower({ h = 14, r = 2.6, roof = T.slate } = {}) {
+/** A round turret `r` in radius, `h` to its eaves, with a slate cone and a gilt finial; `base` as for `bellTower`. @param {{ h?: number, r?: number, roof?: number, base?: number }} [o] */
+export function turretTower({ h = 14, r = 2.6, roof = T.slate, base = 0 } = {}) {
   const b = new MeshBench(CITY_ART_ARCHIVE);
+  h -= base;
   frustum(b, T.stoneDark, 14, r + 0.4, -2, r + 0.4, 1.2, 0);
   ring(b, T.stoneDark, 14, r, r + 0.4, 1.2, 1, 0);
   frustum(b, T.stone, 14, r, 1.2, r, h, 0);
@@ -158,6 +175,7 @@ export function turretTower({ h = 14, r = 2.6, roof = T.slate } = {}) {
   ring(b, roof, 14, 0, r + 0.6, h + 0.5, -1, 0);
   frustum(b, roof, 14, r + 0.6, h + 0.5, 0, h + 0.5 + r * 1.9, 0);
   finial(b, h + 0.3 + r * 1.9, 1.8);
+  lift(b, base, 14, r, 0);
   return meshOf(b, 'city turret');
 }
 
@@ -217,6 +235,39 @@ export function cupola({ r = 1.6 } = {}) {
   return meshOf(b, 'city cupola');
 }
 
+/**
+ * A minaret for the desert towns: a slim octagonal shaft of whitewash, a corbelled gallery with its parapet, a
+ * slimmer upper stage and a swelling lead dome with a gilt finial. `h` is the finial's foot; `base` as the bell tower.
+ * @param {{ h?: number, r?: number, base?: number, dome?: number }} [o]
+ */
+export function minaret({ h = 30, r = 2, base = 0, dome = T.lead } = {}) {
+  const b = new MeshBench(CITY_ART_ARCHIVE), n = 8, R = r / Math.cos(Math.PI / n), side = (w) => 2 * w * Math.sin(Math.PI / n);
+  h -= base;
+  const r2 = R * 0.62, domeH = r2 * 2.6, top = h - domeH, gal = top * 0.74, Rg = R * 0.9, Ro = Rg + 0.9;
+  frustum(b, T.stoneDark, n, R + 0.4, -2, R + 0.4, 1.2);
+  ring(b, T.stoneDark, n, R, R + 0.4, 1.2);
+  frustum(b, T.plaster, n, R, 1.2, Rg, gal - 1.2);
+  for (let k = 0; k < n; k += 2) facePicture(b, T.lancet, n, R * 0.95, k + (k / 2) % 2, side(Rg) * 0.4, gal * 0.45, gal * 0.45 + 1.8);
+  course(b, T.stoneDark, n, Rg, 0.2, gal * 0.3, 0.35);
+  // The gallery: corbelled out, floored, walled by a low parapet.
+  frustum(b, T.stoneDark, n, Rg, gal - 1.2, Ro, gal);
+  ring(b, T.stone, n, r2, Ro, gal);
+  frustum(b, T.plaster, n, Ro, gal, Ro, gal + 1.1);
+  frustum(b, T.plaster, n, Ro - 0.15, gal, Ro - 0.15, gal + 1.1, flat(n), true);
+  ring(b, T.stoneDark, n, Ro - 0.15, Ro + 0.05, gal + 1.1);
+  // The upper stage and its dome.
+  frustum(b, T.plaster, n, r2, gal, r2, top);
+  for (let k = 0; k < n; k += 2) facePicture(b, T.lancet, n, r2, k, side(r2) * 0.55, top - 2.6, top - 0.8);
+  course(b, T.stoneDark, n, r2, 0.2, top - 0.3, 0.4);
+  const bulge = (t) => r2 * (1.02 + 0.32 * Math.sin(Math.min(1, t / 0.35) * Math.PI / 2)) * (t < 0.35 ? 1 : Math.cos(((t - 0.35) / 0.65) * Math.PI / 2));
+  const steps = 7;
+  for (let i = 0; i < steps; i++) frustum(b, dome, n, bulge(i / steps), top + (domeH * i) / steps, bulge((i + 1) / steps), top + (domeH * (i + 1)) / steps);
+  ring(b, dome, n, r2, bulge(0), top, -1);
+  finial(b, h - 0.1, 2.2);
+  lift(b, base, n, R);
+  return meshOf(b, 'city minaret');
+}
+
 /** Merlons round an `n`-gon parapet of radius `r`: blocks `w` wide, `d` deep and `mh` tall, one every `pitch`. @param {MeshBench} b */
 function merlonsRound(b, n, r, y, d, mh, pitch, phase) {
   const per = 2 * r * Math.sin(Math.PI / n), each = Math.max(1, Math.floor(per / pitch));
@@ -263,4 +314,52 @@ export const CITY_TOWERS = Object.freeze({
   wallTower: () => wallTower(),
   clockTower: () => clockTower(),
   cupola: () => cupola(),
+  minaret: () => minaret(),
 });
+
+/**
+ * Dresses a tower in the stone of the building it grows from: its stone faces, light and dark, take the building's
+ * wall picture (a classic archive and record, as buildingProbe.js measures it), laid to repeat as often as on that
+ * building. The roofs, the timber, the gilt and the face pictures (belfry, lancet, clock) keep the city art. Returns a new mesh; the given one is untouched.
+ * @param {ReturnType<typeof meshOf>} mesh
+ * @param {{ archive: number, record: number, tileU: number, tileV: number } | null | undefined} wall
+ */
+export function dressInWall(mesh, wall) {
+  if (!mesh || !wall || !(wall.tileU > 0) || !(wall.tileV > 0)) return mesh;
+  const uvs = Float32Array.from(mesh.uvs), su = CITY_TILE[T.stone] / wall.tileU, sv = CITY_TILE[T.stone] / wall.tileV;
+  const subMeshes = mesh.subMeshes.map((sm) => {
+    if (sm.textureArchive !== CITY_ART_ARCHIVE || (sm.textureRecord !== T.stone && sm.textureRecord !== T.stoneDark)) return sm;
+    const seen = new Set();
+    for (let q = sm.startIndex; q < sm.startIndex + sm.primitiveCount * 3; q++) {
+      const v = mesh.indices[q];
+      if (seen.has(v)) continue;
+      seen.add(v); uvs[v * 2] *= su; uvs[v * 2 + 1] *= sv;
+    }
+    return { ...sm, textureArchive: wall.archive, textureRecord: wall.record };
+  });
+  return { ...mesh, uvs, subMeshes };
+}
+
+/**
+ * The mesh of a placement from the tower law (towerLaw.js), dressed in its building's wall picture when it has one.
+ * @param {{ kind: string, opts: Record<string, number|boolean>, wall?: Parameters<typeof dressInWall>[1] }} p
+ */
+export function towerMesh({ kind, opts, wall = null }) {
+  return dressInWall(towerShape(kind, opts), wall);
+}
+
+/** @param {string} kind @param {Record<string, number|boolean>} opts */
+function towerShape(kind, opts) {
+  const o = /** @type {any} */ (opts);
+  switch (kind) {
+    case 'bellTower': return bellTower(o);
+    case 'chapelSpire': return bellTower({ ...o, chapel: true });
+    case 'keep': return keepTower(o);
+    case 'turret': return turretTower(o);
+    case 'cupola': return cupola(o);
+    case 'wallTower': return wallTower(o);
+    case 'clockTower': return clockTower(o);
+    case 'minaret': return minaret(o);
+    default: return null;
+  }
+}
