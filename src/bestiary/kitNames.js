@@ -1,6 +1,6 @@
 // @ts-check
 // A kit enemy's name in the player's language: one t() line per file (the catalog's `bestiary.enemy.*`), else the
-// file's own English name. tools/bestiary.test.mjs checks every file has its line. Card: tools/codex/cards/bestiary-kit.md.
+// file's own English name. tools/bestiary.test.mjs checks every file has its line. Card: tools/codex/cards/bestiary-kit-overview.md.
 import { t } from '../ui/textManager.js';
 import { registry } from './registry.js';
 

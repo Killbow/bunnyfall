@@ -1,6 +1,6 @@
 // Bestiary: every enemy the game knows (src/bestiary/entries.js), searchable and filtered by family. A kit enemy shows
 // its pictures, combos, stance and places; Spawn near me stands one by your character, through the game's /spawn
-// (only in the panel the game opens). Card: tools/codex/cards/bestiary-kit.md.
+// (only in the panel the game opens). Card: tools/codex/cards/bestiary-kit-overview.md.
 import { h, toast, embedded } from '../core.js';
 import { card, chip, empty, field, sel, kv } from '../ui.js';
 import { page } from '../nav.js';

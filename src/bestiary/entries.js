@@ -2,7 +2,7 @@
 // Every enemy the game knows, as one list for the staff Bestiary page: the classic monsters and classes, the Enemy
 // Expansion's, the one-offs (the Wererat, Sifrit, the Cromwark) and every kit file. Generated from the tables, never
 // hand-kept: places are the encounter tables an id stands in (classic, then the Expansion's own).
-// Card: tools/codex/cards/bestiary-kit.md.
+// Card: tools/codex/cards/bestiary-kit-overview.md.
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { ENEMY_BASICS, ENEMY_NAMES } from '../characters/enemyBasics.js';
 import { ENCOUNTER_TABLES } from '../characters/encounterTables.js';
