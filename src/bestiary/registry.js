@@ -6,10 +6,18 @@ import { bestiaryOn } from '../mods/contentOff.js';
 /** @typedef {import('./bestiaryLaw.js').EnemyFile} EnemyFile */
 
 /** @type {readonly EnemyFile[]} */
-const FILES = Object.freeze([]);
+const SHIPPED = Object.freeze([]);
 
-const BY_ID = new Map(FILES.map((f) => [f.id, f]));
-const BY_SLUG = new Map(FILES.map((f) => [f.slug, f]));
+let FILES = SHIPPED;
+let BY_ID = new Map(FILES.map((f) => [f.id, f]));
+let BY_SLUG = new Map(FILES.map((f) => [f.slug, f]));
+
+/** Tests only: stand these files in for the shipped ones (null puts the shipped ones back). @param {EnemyFile[]|null} files */
+export function _registryFilesForTest(files) {
+  FILES = files ? Object.freeze([...files]) : SHIPPED;
+  BY_ID = new Map(FILES.map((f) => [f.id, f]));
+  BY_SLUG = new Map(FILES.map((f) => [f.slug, f]));
+}
 
 export const registry = Object.freeze({
   /** @returns {readonly EnemyFile[]} */

@@ -1,6 +1,7 @@
 // @ts-check
 
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
+import { kitFileOf } from '../bestiary/registry.js';
 import { SIFRIT_COOLDOWN_X } from '../systems/sifrit/sifritLaw.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
@@ -215,6 +216,8 @@ export function trackYaw(yaw, want, dt) {
 export { wholeSet };
 export function blowCooldown(ent = null, roll = Math.random()) {
   if (ent?.mobileType === MAGEBREAKER_SENTINEL) return 2.6 + 1.4 * roll;
+  const kit = kitFileOf(ent)?.fight.cooldown;   // a kit file's own cooldown
+  if (kit) return kit[0] + (kit[1] - kit[0]) * roll;
   const C = TELL.COOLDOWN;
   const [lo, hi] = isElite(ent) ? C.elite : ent?.champion ? C.champion : C.ordinary;
   const rank = revenantRank(ent);

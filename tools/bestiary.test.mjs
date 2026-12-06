@@ -143,3 +143,116 @@ test('kit moves stand for a classic shape', () => {
   assert.equal(classicOf('slam'), 'slam');
   assert.ok(strikesEvery('cleave') && !strikesEvery('sweep'));
 });
+
+// ---- Task 3: combos and stances ----
+import { nextComboStep, comboBroken, pickCombo } from '../src/bestiary/combos.js';
+import { cornerPoint, stanceTarget, bracedFront } from '../src/bestiary/stances.js';
+import { kitPick } from '../src/bestiary/kitTactics.js';
+import { _registryFilesForTest } from '../src/bestiary/registry.js';
+import { releaseTactics, resetTactics, noteLocalPlayer, tacticsStep, blowPool } from '../src/ai/tactics.js';
+import { blowShapesOf } from '../src/ai/blowShapes.js';
+import { setTacticsClock } from '../src/ai/tacticsClock.js';
+import { setPref, getPref } from '../src/ui/uiPrefs.js';
+
+export function comboFile() {
+  const f = minimalFile();
+  f.slug = 'test-charger'; f.id = 3201; f.body.level = [10, 10]; f.body.health = [80, 100];
+  f.fight = { stance: 'presses', tactics: 'always', combos: [
+    { steps: [{ move: 'charge' }, { move: 'sweep' }, { move: 'sweep', gap: 0.2 }], recover: 1.5, weight: 1 },
+  ] };
+  return f;
+}
+
+test('a combo runs charge -> sweep -> sweep then recovers 1.5 s', () => {
+  const f = comboFile(), st = { combo: null, step: 0 }, c = { dist: 7, health: 1, near: 0, roll: 0.5 };
+  assert.deepEqual(nextComboStep(f, st, c), { move: 'charge', gap: 0 });
+  assert.deepEqual(nextComboStep(f, st, c), { move: 'sweep', gap: 0 });
+  assert.deepEqual(nextComboStep(f, st, c), { move: 'sweep', gap: 0.2 });
+  assert.deepEqual(nextComboStep(f, st, c), { recover: 1.5 });
+  assert.equal(st.combo, null);
+});
+
+test('a poise break ends the combo and starts recovery', () => {
+  const f = comboFile(), st = { combo: null, step: 0 };
+  nextComboStep(f, st, { dist: 7, health: 1, near: 0, roll: 0 });
+  assert.equal(comboBroken(f, st), 1.5);
+  assert.equal(st.combo, null);
+  assert.equal(comboBroken(f, st), 0, 'nothing to break twice');
+});
+
+test('combo weights and `when` conditions pick the right combo', () => {
+  const f = minimalFile();
+  f.fight.combos = [
+    { steps: [{ move: 'sweep' }], recover: 0, weight: 1, when: { range: [0, 3] } },
+    { steps: [{ move: 'charge' }], recover: 0, weight: 3, when: { range: [5, 12] } },
+    { steps: [{ move: 'slam' }], recover: 0, weight: 2, when: { healthBelow: 0.5 } },
+    { steps: [{ move: 'cleave' }], recover: 0, weight: 1, when: { near: 2 } },
+  ];
+  assert.equal(pickCombo(f, { dist: 2, health: 1, near: 1, roll: 0.9 }), 0);
+  assert.equal(pickCombo(f, { dist: 8, health: 1, near: 0, roll: 0 }), 1);
+  assert.equal(pickCombo(f, { dist: 2, health: 0.4, near: 0, roll: 0.2 }), 0);   // weights 1 and 2: 0.2 * 3 < 1
+  assert.equal(pickCombo(f, { dist: 2, health: 0.4, near: 0, roll: 0.5 }), 2);
+  assert.equal(pickCombo(f, { dist: 2, health: 1, near: 2, roll: 0.9 }), 3);
+  assert.equal(pickCombo(f, { dist: 4, health: 1, near: 0, roll: 0 }), null);
+  assert.equal(pickCombo(f, { dist: 8, health: 1, near: 0, roll: 0, canThrow: (k) => k !== 'charge' }), null);
+});
+
+// An L of walls along x = 5 and z = 5.
+const lWalls = { raycast: (from, dir, len) => {
+  let t = Infinity;
+  if (dir[0] > 1e-9) t = Math.min(t, (5 - from[0]) / dir[0]);
+  if (dir[2] > 1e-9) t = Math.min(t, (5 - from[2]) / dir[2]);
+  return t >= 0 && t <= len ? t : Infinity;
+} };
+
+test('corners picks a point with walls on two sides', () => {
+  const p = cornerPoint(lWalls, [0, 0, 0]);
+  assert.ok(p, 'a corner within 8 m');
+  assert.ok(Math.abs(p[0] - p[2]) < 1e-6 && p[0] > 3 && p[0] < 5, `the diagonal toward the corner, got ${p}`);
+  assert.equal(cornerPoint({ raycast: () => Infinity }, [0, 0, 0]), null, 'open ground has no corner');
+  const ai = { feet: [0, 0, 0], collider: lWalls, yaw: 0 };
+  assert.deepEqual(stanceTarget({ fight: { stance: 'corners' } }, ai, { target: [0, 0, -3], now: 0 }), p);
+  const far = stanceTarget({ fight: { stance: 'keeps-distance' } }, { feet: [0, 0, 2] }, { target: [0, 0, 0], now: 0 });
+  assert.ok(Math.abs(Math.hypot(far[0], far[2]) - 10.5) < 1e-9);
+  const fl = stanceTarget({ fight: { stance: 'flanks' } }, { feet: [1, 0, 0] }, { target: [0, 0, 0], targetFwd: [0, 0, 1], now: 0 });
+  assert.ok(Math.abs(fl[2]) < 1e-9 && Math.abs(Math.abs(fl[0]) - 3.5) < 1e-9, 'beside the target, off its facing');
+  assert.equal(stanceTarget({ fight: { stance: 'presses' } }, ai, { target: [0, 0, -3], now: 0 }), null);
+  const braced = { _kitBraced: true, yaw: 0 };
+  assert.equal(bracedFront({ fight: { stance: 'corners' } }, braced, 0.2), 0.6);
+  assert.equal(bracedFront({ fight: { stance: 'corners' } }, braced, Math.PI), 1);
+});
+
+test('an enemy with no kit file keeps today\'s random blow pick', () => {
+  const ent = { mobileType: 16, level: 12, health: 100, maxHealth: 100, elite: true };
+  assert.equal(kitPick({}, ent, { dist: 2, near: true, canThrow: () => true }), undefined);
+  assert.deepEqual(blowPool({ feet: [0, 0, 0] }, ent, 2, true, 0, 2), blowShapesOf(16, ent).filter((k) => k !== 'charge' && k !== 'leap'));
+});
+
+test('the brain runs a kit combo through its chain: charge, sweep, sweep, then the recovery', () => {
+  const previous = getPref('enhancedAI');
+  setPref('enhancedAI', false);
+  _registryFilesForTest([comboFile()]);
+  let now = 0;
+  setTacticsClock(() => now);
+  const entity = { mobileType: 3201, level: 10, health: 100, maxHealth: 100 };
+  const ai = { inSight: true, detected: true, canAct: true, yaw: 0, feet: [0, 0, 0], _dist: 7, stopDistance: 2.25, speed: 4, vitals: () => entity };
+  const run = (until, done) => { for (let i = 0; i < 200 && !done(); i++) { now += 0.05; tacticsStep(ai, 0, 7); } assert.ok(done(), until); };
+  try {
+    noteLocalPlayer([0, 0, 7], [0, 0, -1]);
+    tacticsStep(ai, 0, 7);
+    assert.equal(ai._tac.blow?.kind, 'charge', 'an always-file fights with the switch off and opens with its charge');
+    run('the charge dashes and lands', () => ai._tac.state === 'chain');
+    assert.equal(ai._tac.chainShape, 'sweep');
+    run('the first sweep winds up', () => ai._tac.state === 'windup');
+    assert.equal(ai._tac.blow.kind, 'sweep');
+    run('then the second', () => ai._tac.state === 'chain');
+    assert.equal(ai._tac.chainShape, 'sweep');
+    run('the second sweep winds up', () => ai._tac.state === 'windup');
+    run('and lands', () => ai._tac.state !== 'windup');
+    assert.equal(ai._tac.kc.combo, null, 'the combo is over');
+    assert.ok(Math.abs(ai._tac.blowReady - (now + 1.5)) < 1e-9, 'its recovery is the combo\'s 1.5 s');
+  } finally {
+    releaseTactics(ai); resetTactics(); setTacticsClock(null); setPref('enhancedAI', previous);
+    _registryFilesForTest(null);
+  }
+});

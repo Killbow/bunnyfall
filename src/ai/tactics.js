@@ -12,9 +12,11 @@ import { tacticsNow, setTacticsClock, tickTactics } from './tacticsClock.js';
 import { TELL, poiseOf, staggerSeconds, glintStrength, blowGuard, punishSeconds, windupSeconds, feints, chains, chainShape, trackYaw, blowCooldown, wholeSet, feintChance, trackShare, chainMax } from './tells.js';
 import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { noteFeud } from '../revenants/feudLedger.js';
+import { kitAlways, kitPick, kitLanded, kitBroken, kitHold } from '../bestiary/kitTactics.js';
+import { setStanceSenses } from '../bestiary/stances.js';
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
-const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL;
+const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL || kitAlways(ai?.vitals?.());
 
 export const TACT = Object.freeze({
   MELEE_TOKENS: 2,
@@ -68,6 +70,7 @@ export function noteLocalPlayer(feet, fwd) {
   _me = { feet: [feet[0], feet[1], feet[2]], fx: fwd[0] / l, fz: fwd[2] / l };
 }
 export function resetTactics() { _boards.clear(); _me = null; }
+setStanceSenses(() => _me?.feet ?? null, () => clock());
 export function offsetTactics(offset) {
   if (!offset) return;
   if (_me) { _me.feet[0] += offset[0]; _me.feet[1] += offset[1]; _me.feet[2] += offset[2]; }
@@ -118,6 +121,7 @@ export function breakWindup(ai) {
   const cooled = clock() + blowCooldown(ai.vitals?.());
   setLiveBlow(ai, null);
   s.blow = null; s.dash = null; s.state = 'engage'; s.blowReady = cooled;
+  kitBroken(s, ai.vitals?.(), clock());
   clearBlowState(ai); dropSwing(ai);
   ai._tacDir = null;
   return true;
@@ -141,6 +145,7 @@ export function windupStruck(ai, ent, weight, v) {
   if (b.taken < b.poise) return 'hold';
   shatterBlow(ai, now); s.blow = null;
   s.blowReady = now + blowCooldown(ent);
+  kitBroken(s, ent, now);
   clearBlowState(ai);
   dropSwing(ai);
   handOn(ai, s, now);
@@ -380,7 +385,7 @@ export function tacticsStep(ai, dx, dz) {
   if (s.state === 'engage' && !b.melee.has(ai) && !open) s.state = 'wait';
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
   if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
-    && (b.melee.has(ai) || (v?.mobileType === MAGEBREAKER_SENTINEL && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
+    && (b.melee.has(ai) || ((v?.mobileType === MAGEBREAKER_SENTINEL || kitAlways(v)) && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
     const ent = ai.vitals?.();
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
     const near = dist <= reach + 0.5 || (!!ent?.sifrit && !!ai.inSight && dist <= SIFRIT_BLOW_RANGE);   // SIFRIT: her big shapes are thrown from afar
@@ -389,8 +394,10 @@ export function tacticsStep(ai, dx, dz) {
       beginWindup(ai, s, ent, sig.kind, tdx, tdz, now, 0, sig);
       return windupTurn(ai, s, now, skipped);
     }
-    const shapes = blowPool(ai, ent, dist, near, tdx, tdz);
-    if (shapes.length && !windupNear(tf, now, ai) && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE))) {
+    const shapes = blowPool(ai, ent, dist, near, tdx, tdz), open = shapes.length && !windupNear(tf, now, ai);
+    const kit = open ? kitPick(s, ent, { dist, near, canThrow: (k) => shapes.includes(k) }) : undefined;   // a kit file's combo
+    if (kit) beginWindup(ai, s, ent, kit, tdx, tdz, now);
+    else if (kit === undefined && open && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE))) {
       beginWindup(ai, s, ent, shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
     }
   }
@@ -399,6 +406,7 @@ export function tacticsStep(ai, dx, dz) {
   if (s.state === 'swing') { ai._tacStrike = false; ai.moving = false; face(); return true; }
   ai._tacStrike = false;
   const hold = s.state === 'backoff' ? ring + TACT.BACKOFF_GAP : ring;
+  if (s.state === 'wait' && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) return true;
   return holdRing(ai, s, b, ux, uz, dist, hold, now, face);
 }
 
@@ -528,10 +536,11 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
   s.blowReady = cooled; s.blow = null;
   const ent = ai.vitals?.();
   const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [];
-  if (!GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE) {
-    const next = chainShape(b.kind, shapes);
+  const kit = kitLanded(s, ent, now);   // a kit combo's next step, else a classic chain
+  if (kit || (!GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE)) {
+    const next = kit ? kit.move : chainShape(b.kind, shapes);
     if (next) {
-      s.state = 'chain'; s.chainAt = now + TELL.CHAIN_GAP; s.chainShape = next; s.chainN = (b.chain ?? 0) + 1; s.chainKey = b.key ?? targetKey(ai);
+      s.state = 'chain'; s.chainAt = now + Math.max(TELL.CHAIN_GAP, kit?.gap ?? 0); s.chainShape = next; s.chainN = (b.chain ?? 0) + 1; s.chainKey = b.key ?? targetKey(ai);
       b.chainUntil = s.chainAt + 0.2;
       ai._tacStrike = false; ai._tacShoot = false; ai.moving = false;
       return true;

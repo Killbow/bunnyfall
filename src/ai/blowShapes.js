@@ -2,6 +2,7 @@
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../systems/sifrit/sifritLaw.js';
 import { MOVES } from '../bestiary/moves.js';
+import { kitMovesOf } from '../bestiary/kitTactics.js';
 
 // The shapes live in the move library (bestiary/moves.js); BLOW is that library, classic shapes and kit moves alike.
 export const BLOW = MOVES;
@@ -48,6 +49,8 @@ export function extraShapesOf(mobileType) {
 }
 export function blowShapesOf(mobileType, entity = null) {
   if (mobileType === MAGEBREAKER_SENTINEL) return SENTINEL_BLOWS;
+  const kit = kitMovesOf(mobileType);   // a kit file's moves, from its combos
+  if (kit) return kit;
   const base = familyShapes(mobileType);
   if (!base.length || !wholeSet(entity)) return base;
   const add = extraShapesOf(mobileType).filter((k) => k in BLOW && !base.includes(k));
