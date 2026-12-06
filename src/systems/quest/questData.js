@@ -5,6 +5,9 @@ import { loadQuestTables } from './tables.js';
 import { applyForageFix } from '../../professions/foragingLaw.js';
 import { applyQuestPatches, QUEST_PATCHES } from './questPatches.js';
 import { questlineLines } from '../questlines/qlPatches.js';
+// BUNNYFALL: quest files (src/quests/files/) compile to script lines and load beside the vendored scripts.
+import { compiledQuestSources, translatedQuestNames, questFileFor } from '../../quests/index.js';
+import { mergeSources } from '../../quests/sources.js';
 
 const tableFiles = import.meta.glob('../../../vendor/dfu-quests/Tables/*.txt', { query: '?raw', import: 'default' });
 const questFiles = import.meta.glob('../../../vendor/dfu-quests/Quests/*.txt', { query: '?raw', import: 'default' });
@@ -54,6 +57,20 @@ export async function loadQuestPack() {
       if (name.startsWith('QuestList-')) tables.set(name, patched);
       else { quests.set(name, patched.split(/\r?\n/)); patchable.delete(name); }
     }));
+    // A compiled translation wins over its script, and is patched from its own text as the script was.
+    try {
+      const compiled = compiledQuestSources();
+      const merged = mergeSources(quests, compiled, translatedQuestNames());
+      quests.clear();
+      for (const [name, lines] of merged) quests.set(name, lines);
+      for (const [name, lines] of compiled) {
+        let text = lines.join('\n');
+        if (String(questFileFor(name)?.from ?? '').includes('/foraging/')) {
+          try { text = applyForageFix(name, text); quests.set(name, text.split('\n')); } catch (e) { console.warn(`[questData] ${e.message} - loaded as shipped`); }
+        }
+        if (QUEST_PATCHES[name]) patchable.set(name, text); else patchable.delete(name);
+      }
+    } catch (e) { console.error(`[questData] quest files not loaded: ${e?.message ?? e}`); }
     loadQuestTables(Object.fromEntries(tables));
     return {
       readListTable: (name) => tables.get(`QuestList-${name}`) ?? null,

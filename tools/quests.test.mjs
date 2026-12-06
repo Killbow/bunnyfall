@@ -93,3 +93,33 @@ test('raw lines pass through unchanged, and script tasks come back as their line
 test('normalizeScript drops comments and blanks and collapses whitespace, keeping order', () => {
   assert.deepEqual(normalizeScript(['Quest: X', '', '-- note', '\tsay   1000 ', 'QBN:']), ['Quest: X', 'say 1000', 'QBN:']);
 });
+
+// ---- Task 3: quest files load beside the scripts ----
+import { questFileSources, mergeSources, translatedNames, sourceName } from '../src/quests/sources.js';
+
+test('mergeSources puts a compiled quest by its slug', () => {
+  const scripts = new Map([['M0B00Y06', ['Quest: M0B00Y06']]]);
+  const compiled = questFileSources([tinyQuest()]);
+  const merged = mergeSources(scripts, compiled);
+  assert.deepEqual([...merged.keys()].sort(), ['M0B00Y06', 'TINY01']);
+  assert.equal(merged.get('TINY01')[0], 'Quest: TINY01');
+});
+
+test('a clash with an untranslated script throws', () => {
+  const scripts = new Map([['TINY01', ['Quest: TINY01', 'old']]]);
+  assert.throws(() => mergeSources(scripts, questFileSources([tinyQuest()])), /clashes/);
+});
+
+test('a clash with a translated script keeps the compiled version', () => {
+  const t = { ...tinyQuest(), slug: 'M0B00Y06', from: 'vendor/dfu-quests/Quests/M0B00Y06.txt' };
+  assert.equal(sourceName(t), 'M0B00Y06');
+  const scripts = new Map([['M0B00Y06', ['Quest: M0B00Y06', 'old']]]);
+  const merged = mergeSources(scripts, questFileSources([t]), translatedNames([t]));
+  assert.equal(merged.size, 1);
+  assert.equal(merged.get('M0B00Y06')[0], 'Quest: M0B00Y06');
+  assert.notEqual(merged.get('M0B00Y06')[1], 'old');
+});
+
+test('a switched-off file does not load', () => {
+  assert.equal(questFileSources([tinyQuest()], () => false).size, 0);
+});
