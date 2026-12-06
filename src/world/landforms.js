@@ -494,7 +494,9 @@ function siteLevel(woods, sx, sy, hDim, ground) {
   const cliff = cliffFade(woods, sx, sy, hDim);
   const ox = sx * span, oy = (MAP_H - sy) * span;
   const lattice = ground.hills ? hillLattice(ox, oy, span) : null;
-  let sum = 0, n = 0, wet = 0, nw = 0;
+  // WILD LANDS: the land round a site is carved (erosionField.js), so its level is too, or it stands on a pillar.
+  const eroK = ground.hills && erosionOn() ? EROSION_R / span : 0;
+  let sum = 0, n = 0, wet = 0, nw = 0, eSum = 0, e = 0;
   for (let x = 0; x <= span; x += step) {
     for (let y = 0; y <= span; y += step) {
       const h = kernel(x, y) * MAX_TERRAIN_HEIGHT;
@@ -502,17 +504,29 @@ function siteLevel(woods, sx, sy, hDim, ground) {
       n++;
       const low = base(x, y) * BASE_HEIGHT_SCALE;
       const macro = Math.min(Math.max(low + noise(x, y) * NOISE_MAP_SCALE, SCALED_OCEAN_ELEVATION), MAX_TERRAIN_HEIGHT);
-      sum += h + (cliff ? reliefLift(low) * cliff(x, y) : reliefLift(low)) + (ground.hills ? hillsAt(ox + x, oy + y, macro, low, lattice, ground.climates, null, span) : 0);
+      sum += h + (cliff ? reliefLift(low) * cliff(x, y) : reliefLift(low)) + (ground.hills ? hillsAt(ox + x, oy + y, macro, low, lattice, ground.climates, null, span) : 0)
+        + (eroK ? (e = erosionAt((ox + x) * eroK, (oy + y) * eroK)) : 0);
+      eSum += e;
     }
   }
   level = n ? sum / n : wet / nw;
   if (kept.size >= SITE_LEVELS_KEPT) kept.delete(kept.keys().next().value);
   kept.set(k, level);
+  _siteCarve.set(k, n ? eSum / n : 0);
   return level;
 }
 
+/** A site's mean carving (erosionField.js) over its land, kept beside its level. */
+const _siteCarve = new Map();
+function siteCarve(woods, sx, sy, hDim, ground) {
+  siteLevel(woods, sx, sy, hDim, ground);
+  const k = ((sy * MAP_W + sx) * 1024 + hDim) * 2 + (ground.hills ? 0 : 1);
+  if (_siteCarve.size > SITE_LEVELS_KEPT) _siteCarve.delete(_siteCarve.keys().next().value);
+  return _siteCarve.get(k) ?? 0;
+}
+
 // Sites are listed in one global order, pixel row then column, so shared samples fold them alike.
-/** @returns {Array<{x0: number, x1: number, y0: number, y1: number, reach: number, level: () => number}>} */
+/** @returns {Array<{x0: number, x1: number, y0: number, y1: number, reach: number, level: () => number, carve: () => number}>} */
 function sitesAbout(woods, sites, px, py, span, hDim, ground) {
   const out = [];
   if (!sites) return out;
@@ -527,8 +541,8 @@ function sitesAbout(woods, sites, px, py, span, hDim, ground) {
       const ox = qx * span, oy = (MAP_H - qy) * span;
       const x0 = ox + (sites[i] - SITE_BIAS) * scale, x1 = ox + (sites[i + 1] - SITE_BIAS) * scale;
       const y0 = oy + (sites[i + 2] - SITE_BIAS) * scale, y1 = oy + (sites[i + 3] - SITE_BIAS) * scale;
-      let level;
-      out.push({ x0, x1, y0, y1, reach: Math.min(most, reach + per * Math.max(x1 - x0, y1 - y0) / 2), level: () => (level ??= siteLevel(woods, qx, qy, hDim, ground)) });
+      let level, carve;
+      out.push({ x0, x1, y0, y1, reach: Math.min(most, reach + per * Math.max(x1 - x0, y1 - y0) / 2), level: () => (level ??= siteLevel(woods, qx, qy, hDim, ground)), carve: () => (carve ??= siteCarve(woods, qx, qy, hDim, ground)) });
     }
   }
   return out;
@@ -759,11 +773,25 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
   const deepOut = new Float64Array(1);
   // WILD LANDS: the baked river carving (erosionField.js) joins the hills, before roads ease them and towns pull.
   const eroK = erosionOn() ? EROSION_R / span : 0;
+  // The carving was baked without the towns: over a site's footprint it is the site's mean carving, easing into the
+  // local one across the site's pull, so a town drops with its land but stands on no plate over a canyon.
+  const carved = (gx, gy, list) => {
+    const e = erosionAt(gx * eroK, gy * eroK);
+    let c = 1, mean = 0;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const dx = gx < s.x0 ? s.x0 - gx : gx > s.x1 ? gx - s.x1 : 0, dy = gy < s.y0 ? s.y0 - gy : gy > s.y1 ? gy - s.y1 : 0;
+      if (!(dx < s.reach && dy < s.reach)) continue;
+      const k = smooth01((Math.sqrt(dx * dx + dy * dy) - 1.5) / (s.reach - 1.5));
+      if (k < c) { c = k; mean = s.carve(); }
+    }
+    return c >= 1 ? e : mean + (e - mean) * c;
+  };
   const landAt = (gx, gy, h, macro, low, fade, list) => {
     let hh = 0;
     if (hill !== NO_HILLS) {
       hh = hill(gx, gy, macro, low, lattice, deepOut);
-      if (eroK) hh += erosionAt(gx * eroK, gy * eroK);
+      if (eroK) hh += list.length ? carved(gx, gy, list) : erosionAt(gx * eroK, gy * eroK);
       if (easeways.length) hh *= easeAt(gx, gy);
       if (valleys.length) hh = carve(gx, gy, hh, deepOut[0]);
     }
