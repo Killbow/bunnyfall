@@ -256,3 +256,44 @@ test('the brain runs a kit combo through its chain: charge, sweep, sweep, then t
     _registryFilesForTest(null);
   }
 });
+
+// ---- Task 4: one bullet pattern library ----
+import { PATTERNS, PATTERN_KINDS, patternShots, shotPosition as kitShotPosition } from '../src/bestiary/patterns.js';
+import { cromwarkPattern, shotPosition as cromShotPosition, CROMWARK_ORB_RADIUS } from '../src/world/wild/cromwarkPatterns.js';
+import { CROMWARK_ROSTER } from '../src/world/wild/cromwarkRoster.js';
+
+test('every pattern: the same seed gives the same shots, a different seed a different pattern', () => {
+  assert.deepEqual(PATTERN_KINDS, ['fan', 'spiral', 'ring', 'wall', 'volley']);
+  for (const kind of PATTERN_KINDS) {
+    const o = { origin: [1, 2, 3], yaw: 0.4, seed: 1234 };
+    const a = patternShots(kind, o), b = patternShots(kind, { ...o });
+    assert.ok(a.length > 0, kind);
+    assert.deepEqual(a, b, `${kind} is seeded`);
+    for (const s of a) assert.ok(s.origin.every(Number.isFinite) && Number.isFinite(s.yaw) && s.speed > 0 && s.life > 0, kind);
+    if (kind !== 'ring') assert.notDeepEqual(patternShots(kind, { ...o, seed: 99 }), a, `${kind} varies with its seed`);
+  }
+  assert.equal(patternShots('fan', { origin: [0, 0, 0], yaw: 0, count: 7 }).length, 7);
+  assert.equal(patternShots('storm', { origin: [0, 0, 0], yaw: 0 }).length, 0);
+  assert.ok(PATTERNS.ring.count > 0);
+});
+
+// The Cromwark judge's shots as cromwarkPatterns.js wrote them before the library, copied here to pin the move.
+function oldJudgeShots(origin, yaw, elite) {
+  const TAU = Math.PI * 2, shots = [];
+  const point = (r, a) => [origin[0] + Math.sin(a) * r, origin[1], origin[2] + Math.cos(a) * r];
+  const n = elite ? 18 : 14;
+  for (let wave = 0; wave < 3; wave++) for (let i = 0; i < n; i++) {
+    const a = yaw + i * TAU / n + wave * Math.PI / n;
+    shots.push({ origin: point(1.8, a), yaw: a, start: 1.25 + wave * .75, speed: 3.2, life: 4.5, r: CROMWARK_ORB_RADIUS, damage: .045 });
+  }
+  for (const s of shots) { s.start *= .8; s.speed *= 1.4; s.life *= .8; }
+  return shots;
+}
+
+test('every Cromwark pattern\'s shots equal the old code\'s, shot for shot', () => {
+  for (const p of CROMWARK_ROSTER) for (const elite of [false, true]) for (const yaw of [0, 0.7, -2.1]) {
+    const got = cromwarkPattern(p.id, [3, 1, -4], yaw, 2, elite, 8).shots;
+    assert.deepEqual(got, p.key === 'judge' ? oldJudgeShots([3, 1, -4], yaw, elite) : [], `${p.key} elite ${elite} yaw ${yaw}`);
+  }
+  assert.equal(cromShotPosition, kitShotPosition, 'one shotPosition');
+});
