@@ -43,14 +43,26 @@ check(town.tops && town.levels[1] + town.levels[2] + town.levels[3] > 500, 'rais
 const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
 const base = await H(town.origin[0] + 3.2, town.origin[2] + 3.2);
 
-// Each flight: the ground runs from its foot to its head, one level.
+// Each flight: the ground runs from its foot to its head, one level. A flight may be lanes wide: its tiles group into
+// rungs along its axis, each rung level across, each a share of the step above the one below.
+const rungsOf = (f) => {
+  const a = f.axis === 0 ? 0 : 1, m = new Map();
+  for (const p of f.tiles) { const k = Math.round(p[a] * 10); m.set(k, [...(m.get(k) ?? []), p]); }
+  return [...m.entries()].sort((u, v) => u[0] - v[0]).map((e) => e[1]);
+};
 let flightOk = 0;
 for (const f of town.flights.slice(0, 12)) {
-  const ys = [];
-  for (const [x, z] of f.tiles) ys.push(await H(x, z));
-  const span = Math.max(...ys) - Math.min(...ys), per = town.step / f.tiles.length;
-  if (Math.abs(span - (f.tiles.length - 1) * per) < 0.3) flightOk++;
-  else console.log(`  flight ${f.kind} at ${f.tiles[0].map((v) => v.toFixed(0))}: heights ${ys.map((y) => (y - base).toFixed(2)).join(' ')}`);
+  const rungs = rungsOf(f), ys = [];
+  let level = true;
+  for (const r of rungs) {
+    const hs = [];
+    for (const [x, z] of r) hs.push(await H(x, z));
+    if (Math.max(...hs) - Math.min(...hs) > 0.1) level = false;
+    ys.push(hs.reduce((u, v) => u + v, 0) / hs.length);
+  }
+  const per = town.step / rungs.length, even = ys.every((y, k) => k === 0 || Math.abs(Math.abs(y - ys[k - 1]) - per) < 0.3);
+  if (level && even) flightOk++;
+  else console.log(`  flight ${f.kind} at ${f.tiles[0].map((v) => v.toFixed(0))}: rungs ${ys.map((y) => (y - base).toFixed(2)).join(' ')}${level ? '' : ' (a rung not level)'}`);
 }
 check(flightOk === Math.min(12, town.flights.length), `flights climb evenly (${flightOk})`);
 
@@ -95,10 +107,11 @@ const yawToward = async (x, z, want) => {
 // Up a ramp (else stairs): from a tile past its foot, toward its head.
 const flight = town.flights.find((f) => f.kind === 'ramp') ?? town.flights[0];
 if (flight) {
-  const ys = [];
-  for (const [x, z] of flight.tiles) ys.push(await H(x, z));
-  const lo = ys.indexOf(Math.min(...ys)), hi = ys.indexOf(Math.max(...ys));
-  const foot = flight.tiles[lo], head = flight.tiles[hi], d = [head[0] - foot[0], head[1] - foot[1]], len = Math.hypot(d[0], d[1]);
+  // One lane of it: the first rung's first tile and the last rung's tile across from it.
+  const rungs = rungsOf(flight), b = flight.axis === 0 ? 1 : 0, lane = rungs[0][0][b];
+  const ends = [rungs[0][0], rungs[rungs.length - 1].reduce((u, v) => (Math.abs(v[b] - lane) < Math.abs(u[b] - lane) ? v : u))];
+  const ys = [await H(...ends[0]), await H(...ends[1])];
+  const [foot, head] = ys[0] <= ys[1] ? ends : [ends[1], ends[0]], d = [head[0] - foot[0], head[1] - foot[1]], len = Math.hypot(d[0], d[1]);
   const start = [foot[0] - (d[0] / len) * town.tile, foot[1] - (d[1] / len) * town.tile];
   const yaw = await yawToward(start[0], start[1], Math.atan2(d[1], d[0])) ?? 0;
   await warp(start[0], start[1]);
