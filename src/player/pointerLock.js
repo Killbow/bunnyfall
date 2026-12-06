@@ -76,7 +76,8 @@ export function bindCursorToggle(canvas, isWindowUp = () => false, actionsOf = n
   let lastTouch = -Infinity;
   const onTouch = () => { lastTouch = nowMs(); };
   const fingered = () => nowMs() - lastTouch < TOUCH_UNLOCK_MS;
-  const quiet = () => isWindowUp() || overlayOpen() || _cursorActive || !pageHasFocus();
+  // A lock given up for a cursor hold (a window that wants the mouse) is never the player's Escape.
+  const quiet = () => isWindowUp() || overlayOpen() || _cursorActive || _cursorHolds.size > 0 || !pageHasFocus();
   const onLockChange = () => {
     const now = typeof document !== 'undefined' && document.pointerLockElement === canvas;
     const lost = held && !now;
