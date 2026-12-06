@@ -30,5 +30,5 @@ export default {
     level: [6, 99],
     chance: 0.15,
   }],
-  drops: { table: 'H' },
+  drops: { table: 'H', hook: 'tarnishedSword' },   // in the Daggerfall wilds it sometimes bears Sir Aldric's sword
 };

@@ -14,6 +14,7 @@ import { t } from '../ui/textManager.js';
 export const STONE_ARCHIVE = 206;          // TEXTURE.206, the graveyard's stones
 export const PLAQUE_RECORD = 20;           // a grey slab
 export const CARVING_RECORD = 21;          // a mossy slab
+export const STONE_SCALE = 2;              // drawn as standing stones, twice a headstone's size
 export const STONE_DRAW_M = 300;           // a stone is drawn within this many metres of the eye
 export const PLAQUE_FRESH_MS = 5 * 60 * 1000;
 const NATIVE_PER_M = 40;
@@ -89,7 +90,7 @@ export function createKitStones(deps) {
       const pos = deps.toScene(stone.at);
       if (!pos || Math.hypot(pos[0] - eye[0], pos[2] - eye[2]) > STONE_DRAW_M) continue;
       warm();
-      const size = tex ? billboardSize(tex, recordOf(stone.kind)) : { w: 1, h: 1.4 };
+      const b = tex ? billboardSize(tex, recordOf(stone.kind)) : { w: 0.8, h: 1.2 }, size = { w: b.w * STONE_SCALE, h: b.h * STONE_SCALE };
       near.set(stone.key, { stone, pos, size });
     }
     return near;

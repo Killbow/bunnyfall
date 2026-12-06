@@ -6,6 +6,7 @@
 
 import { verifyBossReceipt } from '../../src/net/bestiary/bossReceipt.js';
 import { registry } from '../../src/bestiary/registry.js';
+import { TITLES } from '../../src/net/identityToken.js';
 
 export const BOSS_LOCK_S = 7 * 24 * 3600;          // a character's kill rewards again once its last rewarded one is this old
 export const BOSS_SPOILS = Object.freeze(['exclusive', 'ordinary', 'none']);
@@ -17,6 +18,16 @@ const rewardsOf = (slug) => {
   const r = registry.bySlug(slug)?.boss?.rewards;
   return r ? { item: r.item, trophy: r.trophy, title: r.title } : {};
 };
+
+/** A boss's title key, when its file names one the title vocabulary knows, else ''. @param {string} slug */
+const titleOf = (slug) => { const tt = registry.bySlug(slug)?.boss?.rewards?.title; return typeof tt === 'string' && TITLES.includes(tt) ? tt : ''; };
+
+/** The boss titles an account holds, from its `boss_titles` column: only vocabulary titles a hidden boss grants.
+ *  @param {unknown} column */
+export function bossTitlesFor(column) {
+  const granted = new Set(registry.all().map((f) => titleOf(f.slug)).filter(Boolean));
+  return [...new Set(String(column ?? '').split(' ').filter((tt) => granted.has(tt)))];
+}
 
 /**
  * @param {{ db: any, nowS: number, subtle: SubtleCrypto }} ctx
@@ -46,9 +57,15 @@ export async function claimBoss({ db, nowS, subtle }, player, { receipt }, publi
        ON CONFLICT (char_id, boss) DO UPDATE SET last_at = excluded.last_at`,
     ).bind(c.c, player.id, c.b, nowS, c.k),
     db.prepare('INSERT OR IGNORE INTO boss_plaques (boss, names, at) VALUES (?1, ?2, ?3)').bind(c.b, JSON.stringify(c.n), nowS),
+    // The boss's title, on the account, once: only an exclusive claim adds it, and a title already held is not added again.
+    db.prepare(
+      `UPDATE players SET boss_titles = trim(boss_titles || ' ' || ?2)
+       WHERE id = ?1 AND ?2 != '' AND (SELECT spoils FROM boss_claims WHERE boss = ?3 AND char_id = ?4 AND k = ?5) = 'exclusive'
+         AND instr(' ' || boss_titles || ' ', ' ' || ?2 || ' ') = 0`,
+    ).bind(player.id, titleOf(c.b), c.b, c.c, c.k),
     db.prepare('SELECT spoils FROM boss_claims WHERE boss = ?1 AND char_id = ?2 AND k = ?3').bind(c.b, c.c, c.k),
   ]);
-  const spoils = String(res[3]?.results?.[0]?.spoils ?? 'none');
+  const spoils = String(res[4]?.results?.[0]?.spoils ?? 'none');
   const again = !(Number(res[0]?.meta?.changes ?? 0) > 0);
   return { ok: true, boss: c.b, first: spoils === 'exclusive', spoils, again, ...(spoils === 'exclusive' ? rewardsOf(c.b) : {}) };
 }

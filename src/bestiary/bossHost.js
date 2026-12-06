@@ -90,7 +90,8 @@ export function createBossHost(deps) {
     s.standing = true;
     try {
       const f = await deps.spawn(file.id, scene);
-      if (f?.entity) { f.entity.kitPhase = 0; f.entity.kitBoss = file.slug; }
+      // A boss's spoils come from its claim (bestiary/bossRewards.js), so its corpse is empty and a kill inside the week takes nothing.
+      if (f?.entity) { f.entity.kitPhase = 0; f.entity.kitBoss = file.slug; f.entity.items = []; }
       s.foe = f ?? null;
       s.told = false;
     } finally { s.standing = false; }

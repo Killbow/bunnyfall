@@ -14,6 +14,7 @@ import { CROSSBOW_TEMPLATE } from '../characters/crossbowIds.js';
 import { SKILLS } from '../characters/skills.js';
 import { REWARDS, HOLD_NAME } from '../net/hopersHold.js';
 import { CORPSE_TEMPLATE, CORPSE_NAME, CORPSE_WEIGHT_KG } from '../systems/necromancy/necroLaw.js';
+import { BOSS_GEAR } from '../bestiary/bossGear.js';
 
 const W = WEAPONS_ENUM, A = ARMOR_ENUM;
 
@@ -153,6 +154,7 @@ export const SENTINEL_GEAR = Object.freeze([
 const shopRecord = (g) => ({ id: g.id, name: g.name, group: g.group, templates: g.templates, shopOnly: true, affixes: g.affixes, enchantment: g.enchantment, power: g.power, lore: g.lore, hint: g.hint });
 for (const g of NYX_GEAR) registerLegendary(shopRecord(g));
 for (const g of SENTINEL_GEAR) registerLegendary(shopRecord(g));
+for (const g of BOSS_GEAR) registerLegendary(shopRecord(g));   // the bestiary kit's hidden bosses' first rewards
 // Hoper's Hold sells these as imprints on a Rare (`item.imprint`), never as Legendary pieces.
 for (const r of REWARDS.filter((x) => x.kind === 'imprint')) registerLegendary({
   ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: 'Taught by the Lungaris of Hoper\'s Hold.', hint: HOLD_NAME,

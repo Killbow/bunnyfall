@@ -8,6 +8,7 @@ import { registry } from './registry.js';
 export const KIT_NAME_TEXT = Object.freeze({
   'magebreaker-sentinel': () => t('bestiary.enemy.magebreakerSentinel', 'Magebreaker Sentinel'),
   rattler: () => t('bestiary.enemy.rattler', 'Rattler'),
+  'sir-aldric-the-drowned': () => t('bestiary.enemy.sirAldric', 'Sir Aldric the Drowned'),
 });
 
 /** A kit enemy's name by id, slug or file; null for an id that is no kit file. @param {number|string|any} of */

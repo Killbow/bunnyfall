@@ -636,7 +636,7 @@ import { CROMWARK_FOE_TINT } from '../src/world/wild/cromwark.js';
 test('the Rattler passes the law and the check, on the Skeletal Warrior\'s own sprites', () => {
   const R = registry.bySlug('rattler');
   assert.equal(R.id, 3200);
-  assert.deepEqual(enemyProblems(R, { moves: new Set(Object.keys(MOVES)), patterns: new Set(PATTERN_KINDS), hooks: new Set() }), []);
+  assert.deepEqual(enemyProblems(R, { moves: new Set(Object.keys(MOVES)), patterns: new Set(PATTERN_KINDS), hooks: new Set(['tarnishedSword']) }), []);
   const row = kitRow(R), skel = ENEMY_BASICS[15];
   assert.equal(row.maleTexture, skel.maleTexture);
   assert.deepEqual(row.corpseTexture, skel.corpseTexture);
@@ -1384,3 +1384,83 @@ test('the stones are drawn near the eye, pointed at through the kit, and read: t
   assert.deepEqual(kitTargetList(), [], 'disposed: no targets');
   assert.equal(nameList(['Ada']), 'Ada');
 }));
+
+// ---- Sir Aldric the Drowned: his file, the sword's drop, the spoils and the title (Task 17) ----
+import aldric from '../src/bestiary/enemies/sir-aldric-the-drowned.js';
+import { tarnishedDrop, mintTarnishedSword, TARNISHED_KEY, TARNISHED_FROM, TARNISHED_REGION, TARNISHED_CHANCE } from '../src/bestiary/hooks/tarnishedSword.js';
+import { mintAldricSword, mintAldricHelm, ALDRIC_HELM_KEY } from '../src/bestiary/hooks/aldricSword.js';
+import { bossSpoilItems, BOSS_REWARD_HOOKS } from '../src/bestiary/bossRewards.js';
+import { bossTitlesFor } from '../server-account/src/bestiary.js';
+import { titlesHeld } from '../server-account/src/titles.js';
+import { itemFindings } from '../src/items/itemLaw.js';
+import { isLootKept } from '../src/items/loot.js';
+import { TITLES } from '../src/net/identityToken.js';
+import { TITLE_TEXT, TITLE_RGBA } from '../src/ui/playerBadge.js';
+import { wakingHolds as aldricWakes } from '../src/bestiary/waking.js';
+
+test("Sir Aldric's file passes, is shipped, wakes only after midnight with his sword, and every reward has its maker", () => {
+  assert.deepEqual(enemyProblems(aldric, { ...ctx(), hooks: new Set(['aldricSword', 'tarnishedSword']), slugs: new Set(registry.all().map((f) => f.slug)) }), []);
+  assert.equal(registry.bySlug('sir-aldric-the-drowned'), aldric);
+  assert.ok(registry.bossOn(aldric));
+  const at = (hour, sword) => aldricWakes(aldric.boss.waking, { atSite: true, hour, carries: (k) => sword && k === TARNISHED_KEY });
+  assert.equal(at(0, true), true);
+  assert.equal(at(2, true), true);
+  assert.equal(at(3, true), false, 'the third hour has struck');
+  assert.equal(at(23, true), false);
+  assert.equal(at(1, false), false, 'no sword, no knight');
+  const r = aldric.boss.rewards, hook = BOSS_REWARD_HOOKS[r.item];
+  assert.ok(hook && typeof hook.trophies[r.trophy] === 'function', 'the item and the trophy are minted');
+  assert.ok(TITLES.includes(r.title) && TITLE_TEXT[r.title] && TITLE_RGBA[r.title], 'the title is in the vocabulary, with its words and colour');
+  assert.ok(aldric.boss.clues.some((c) => c.kind === 'book' && CLUE_BOOKS.some((b) => b.ref === c.ref && b.slug === aldric.slug)), 'its book is on the shelves');
+});
+
+test('the tarnished sword drops only from a Rattler of the Daggerfall wilds, on a roll, and never to one who carries it', () => {
+  const here = { wild: true, region: TARNISHED_REGION, carries: () => false };
+  const drop = (o = {}, h = here, roll = 0) => { const items = []; const s = tarnishedDrop({ items, mobileType: TARNISHED_FROM, rolls: () => roll, ...o }, h); return { s, items }; };
+  const { s, items } = drop();
+  assert.equal(s?.bestiaryKey, TARNISHED_KEY);
+  assert.deepEqual(items, [s]);
+  assert.ok(isLootKept(s), 'kept through the plain foe thinning');
+  assert.equal(drop({ mobileType: 15 }).s, null, 'a Skeletal Warrior');
+  assert.equal(drop({}, { ...here, region: 23 }).s, null, 'Wayrest');
+  assert.equal(drop({}, { ...here, wild: false }).s, null, 'in a town or a dungeon');
+  assert.equal(drop({}, { ...here, carries: (k) => k === TARNISHED_KEY }).s, null, 'already carried');
+  assert.equal(drop({}, here, TARNISHED_CHANCE).s, null, 'a missed roll');
+  assert.equal(drop({}, null).s, null, 'nowhere known');
+});
+
+test("the boss's minted pieces pass the item law, and the spoils follow the claim's answer", () => {
+  for (const it of [mintTarnishedSword(), mintAldricSword(), mintAldricHelm()]) assert.deepEqual(itemFindings(it), [], it.name);
+  const sword = mintAldricSword();
+  assert.equal(sword.rarity, 'legendary');
+  assert.equal(sword.bound, true);
+  assert.ok(sword.affixes.some((a) => a.id === 'elemental' && a.param === 'frost'), 'frost on every hit');
+  assert.deepEqual(mintAldricHelm().bestiaryKey, ALDRIC_HELM_KEY);
+  let n = 0;
+  const rolls = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
+  const answer = (spoils) => ({ ok: true, boss: aldric.slug, spoils, item: aldric.boss.rewards.item, trophy: aldric.boss.rewards.trophy });
+  const ex = bossSpoilItems(answer('exclusive'), { level: 16, rolls });
+  assert.ok(ex.some((it) => it.name === "Aldric's Sword, Restored") && ex.some((it) => it.bestiaryKey === ALDRIC_HELM_KEY));
+  const ord = bossSpoilItems(answer('ordinary'), { level: 16, rolls });
+  assert.ok(!ord.some((it) => it.bound), 'ordinary spoils hold neither reward');
+  assert.deepEqual(bossSpoilItems(answer('none'), { level: 16, rolls }), []);
+  assert.deepEqual(bossSpoilItems({ boss: 'nobody', spoils: 'exclusive' }, { level: 16 }), []);
+});
+
+test("a first kill adds the boss's title to the account once, and titlesHeld reads it", async () => {
+  _registryFilesForTest([hiddenBoss({ rewards: { item: 'aldricSword', trophy: 'aldric-helm', title: 'lakewarden' } }), ...registry.all()]);
+  try {
+    const L = await bossLedger();
+    const col = () => L.sql.prepare("SELECT boss_titles FROM players WHERE id = 'acct-a'").get().boss_titles;
+    const rc = await L.mint({}, T0);
+    await L.claim(ADA, rc, T0);
+    assert.equal(col(), 'lakewarden');
+    await L.claim(ADA, rc, T0 + 60);
+    const t2 = T0 + BOSS_LOCK_S;
+    assert.equal((await L.claim(ADA, await L.mint({}, t2), t2)).spoils, 'ordinary');
+    assert.equal(col(), 'lakewarden', 'a replay or an ordinary kill adds nothing more');
+    assert.equal(L.sql.prepare("SELECT boss_titles FROM players WHERE id = 'acct-b'").get().boss_titles, '', 'only the claimer');
+    assert.deepEqual(bossTitlesFor('lakewarden bogus founder'), ['lakewarden'], 'only titles a boss grants');
+    assert.ok(titlesHeld({ id: 'acct-a', handle: 'Ada', registered_at: 2e9, created_at: 2e9, boss_titles: col() }, {}).includes('lakewarden'));
+  } finally { _registryFilesForTest(null); }
+});

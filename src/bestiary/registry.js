@@ -4,11 +4,12 @@
 import { bestiaryOn } from '../mods/contentOff.js';
 import magebreakerSentinel from './enemies/magebreaker-sentinel.js';
 import rattler from './enemies/rattler.js';
+import sirAldric from './enemies/sir-aldric-the-drowned.js';
 
 /** @typedef {import('./bestiaryLaw.js').EnemyFile} EnemyFile */
 
 /** @type {readonly EnemyFile[]} */
-const SHIPPED = Object.freeze([magebreakerSentinel, rattler]);
+const SHIPPED = Object.freeze([magebreakerSentinel, rattler, sirAldric]);
 
 let FILES = SHIPPED;
 let BY_ID = new Map(FILES.map((f) => [f.id, f]));
