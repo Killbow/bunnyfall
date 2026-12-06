@@ -33,7 +33,7 @@ const indent = (line) => `\t${line}`;
 function watchLines(o, watch) {
   const n = o.n ?? 1;
   switch (o.kind) {
-    case 'go': return [`pc at ${o.ref} set ${watch}`];
+    case 'go': return [];
     case 'talk': return [`when talked ${o.ref}`];
     case 'find': return [`clicked item ${o.ref}`];
     case 'defeat': return [`killed ${n} ${o.ref}`];
@@ -126,6 +126,8 @@ export function compileQuest(file) {
       const enter = [stageTask(s.id) + ' task:'];
       for (const o of objectives) {
         enter.push(indent(`objective ${o.id} ${o.kind} ${o.ref}${o.n ? ` ${o.n}` : ''}`));
+        // These set the watch task from the stage task, so they look only while the stage is the current one.
+        if (o.kind === 'go') enter.push(indent(`pc at ${o.ref} set ${watchTask(s.id, o.id)}`));
         if (o.kind === 'use') enter.push(indent(`${o.ref} used do ${watchTask(s.id, o.id)}`));
         if (o.kind === 'survive') { enter.push(indent(`start timer ${o.ref}`)); clocksWatched.add(o.ref); }
       }

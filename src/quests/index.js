@@ -7,9 +7,9 @@ import { questFileSources, translatedNames, sourceName } from './sources.js';
 
 /** @typedef {import('./questLaw.js').QuestFile} QuestFile */
 
-const modules = import.meta.glob('./files/*.js', { eager: true, import: 'default' });
+const modules = /** @type {any} */ (import.meta).glob('./files/*.js', { eager: true, import: 'default' });
 
-/** @type {QuestFile[]} */
+/** @type {readonly QuestFile[]} */
 export const QUEST_FILES = Object.freeze(Object.values(modules).filter((f) => f && typeof f === 'object'));
 
 /** @param {string} key */

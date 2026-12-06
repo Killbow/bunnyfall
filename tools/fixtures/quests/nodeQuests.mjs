@@ -15,3 +15,16 @@ export function loadTables() {
 }
 export const repoPath = (...p) => path.join(ROOT, ...p);
 export const readLines = (file) => fs.readFileSync(file, 'utf8').replace(/^﻿/, '').split(/\r?\n/);
+
+// A Node machine that runs quest files: the new actions installed, sources from the given files.
+import { QuestMachine } from '../../../src/systems/quest/machine.js';
+import { installQuestActions } from '../../../src/quests/actions.js';
+import { questFileSources } from '../../../src/quests/sources.js';
+export function fileMachine(files, deps = {}) {
+  loadTables();
+  const sources = questFileSources(files);
+  const machine = new QuestMachine({ getQuestSourceLines: (name) => sources.get(name) ?? null, nowSeconds: () => 0, ...deps });
+  installQuestActions(machine);
+  return machine;
+}
+export function ticks(machine, n = 3) { for (let i = 0; i < n; i++) machine.tick(); }

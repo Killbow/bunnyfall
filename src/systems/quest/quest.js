@@ -10,6 +10,7 @@ import { askAgain } from './noAsksAgain.js';
 import { isInstanceEpoch } from '../../net/instanceRoom.js';
 import { QUEST_SUCCESS_REP, QUEST_FAILURE_REP } from './questRepute.js';
 import { readState, writeState } from '../questlines/qlState.js';
+import { readQs, writeQs } from '../../quests/questState.js';
 
 // As in Daggerfall Unity, the 23rd line both ends a chunk and opens the next one.
 export function chunkMessageTokens(tokens, chunkSize = 22) {
@@ -103,6 +104,8 @@ export class Quest {
     this.ql = null;
     // The party level at acceptance, which its enemies are built at; null for an older quest.
     this.qlv = null;
+    // BUNNYFALL: a quest file's stage, objectives, choices and talk (src/quests/actions.js); null for a plain script.
+    this.qs = null;
   }
 
   addMessage(messageID, message) {
@@ -350,6 +353,7 @@ export class Quest {
       shelvedItems: this.shelvedItems ? [...this.shelvedItems] : null,
       qlv: this.qlv ?? null,
       ql: writeState(this.ql),
+      ...(this.qs ? { qs: writeQs(this.qs) } : {}),
       // The holder clock at save; a party copy shifts its countdowns by the difference (quest/questStamps.js).
       ownSecondsAt: Number.isFinite(this.nowSeconds?.()) ? Math.floor(this.nowSeconds()) : null,
     };
@@ -365,6 +369,7 @@ export class Quest {
     this.shelvedItems = this.shelvedAt != null && Array.isArray(data.shelvedItems) ? data.shelvedItems.filter((n) => typeof n === 'string') : null;
     this.qlv = Number.isFinite(data.qlv) && data.qlv >= 1 ? data.qlv : null;
     this.ql = readState(data.ql);
+    this.qs = readQs(data.qs);
     this.questComplete = data.questComplete;
     this.questSuccess = data.questSuccess;
     this.questName = data.questName;

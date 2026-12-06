@@ -123,3 +123,88 @@ test('a clash with a translated script keeps the compiled version', () => {
 test('a switched-off file does not load', () => {
   assert.equal(questFileSources([tinyQuest()], () => false).size, 0);
 });
+
+// ---- Task 4: stages, objectives, choices and moments in the machine ----
+import { fileMachine, ticks } from './fixtures/quests/nodeQuests.mjs';
+import { enterStage } from '../src/quests/actions.js';
+import { setMomentService } from '../src/quests/moments.js';
+import { questStageRow } from '../src/quests/stageRow.js';
+
+const quiet = (fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
+
+test('a quest moves stage on its ends, and objectives latch', () => {
+  const m = fileMachine([tinyQuest({ placed: false })]);
+  const q = quiet(() => m.startQuestByName('TINY01'));
+  assert.ok(q);
+  quiet(() => ticks(m));
+  assert.equal(q.qs.stage, 'ask');
+  assert.deepEqual(q.qs.objectives, { hear: 'open' });
+  q.qs.talked.push('_keeper_');
+  quiet(() => ticks(m));
+  assert.equal(q.qs.objectives.hear, 'done');
+  q.qs.talked.length = 0;
+  quiet(() => ticks(m));
+  assert.equal(q.qs.objectives.hear, 'done', 'a done objective stays done');
+  q.qs.choices.help = 'yes';
+  quiet(() => ticks(m));
+  assert.equal(q.qs.stage, 'find');
+  assert.deepEqual(q.qs.objectives, { ring: 'open' });
+  q.getTask({ name: 'o.find.ring' }).start();
+  quiet(() => ticks(m, 6));
+  assert.equal(q.qs.objectives.ring, 'done');
+  assert.equal(q.qs.ending, 'success');
+  assert.equal(q.questSuccess, true);
+  assert.ok(q.questComplete || q.ticksToEnd > 0);
+});
+
+test('qs survives save and restore', () => {
+  const m = fileMachine([tinyQuest({ placed: false })]);
+  const q = quiet(() => m.startQuestByName('TINY01'));
+  quiet(() => ticks(m));
+  q.qs.choices.help = 'yes';
+  q.qs.convo['hello:1'] = 'pass';
+  quiet(() => ticks(m));
+  const saved = JSON.parse(JSON.stringify(m.getSaveData()));
+  const m2 = fileMachine([tinyQuest({ placed: false })]);
+  quiet(() => m2.restoreSaveData(saved));
+  const q2 = m2.getQuest(q.uid);
+  assert.deepEqual(q2.qs, q.qs);
+  quiet(() => ticks(m2));
+  assert.equal(q2.qs.stage, 'find');
+  assert.deepEqual(q2.qs.objectives, { ring: 'open' });
+});
+
+test('a plain script quest saves no qs', () => {
+  const m = fileMachine([tinyQuest({ placed: false })]);
+  const q = quiet(() => m.startQuestByName('TINY01'));
+  q.qs = null;
+  assert.equal('qs' in q.getSaveData(), false);
+});
+
+test('the lens row lists the current stage objectives', () => {
+  const m = fileMachine([tinyQuest({ placed: false })]);
+  const q = quiet(() => m.startQuestByName('TINY01'));
+  quiet(() => ticks(m));
+  enterStage(q, 'find');
+  quiet(() => ticks(m));
+  const row = questStageRow(q, tinyQuest({ placed: false }));
+  assert.deepEqual(row.objectives.map((o) => [o.id, o.state, o.text]), [['ring', 'open', 'Find the ring']]);
+});
+
+test('a moment setter takes its already-set ending when the moment stands', async () => {
+  const set = [];
+  setMomentService({ list: async () => ({ moments: [] }), set: async (b) => { set.push(b); return { set: false, already: { value: null, at: 1 } }; } });
+  try {
+    const q0 = tinyQuest({ placed: false });
+    q0.stages[1].tasks = [{ do: ['moment wayrest.ferry-closed else ask'] }];
+    const m = fileMachine([q0]);
+    const q = quiet(() => m.startQuestByName('TINY01'));
+    quiet(() => ticks(m));
+    enterStage(q, 'find');
+    quiet(() => ticks(m));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(set.length, 1);
+    assert.equal(set[0].key, 'wayrest.ferry-closed');
+    assert.equal(q.qs.stage, 'ask');
+  } finally { setMomentService(null); }
+});

@@ -1,15 +1,18 @@
 // @ts-check
 // The smallest whole quest file: two stages, one conversation with a skill gate, one choice, two endings.
 
-/** @returns {import('../../../src/quests/questLaw.js').QuestFile} */
-export function tinyQuest() {
-  return {
+/**
+ * @param {{ placed?: boolean }} [opts] placed: false leaves the keeper unplaced, for a machine with no world
+ * @returns {import('../../../src/quests/questLaw.js').QuestFile}
+ */
+export function tinyQuest({ placed = true } = {}) {
+  const q = {
     slug: 'TINY01',
     title: 'A Small Errand',
     switch: 'quests.tiny01',
     note: 'Test fixture.',
     cast: {
-      _keeper_: { person: 'factiontype Province local', at: '_inn_' },
+      _keeper_: { person: 'factiontype Province local', ...(placed ? { at: '_inn_' } : {}) },
       _inn_: { place: 'local tavern' },
       _ring_: { item: 'ring' },
     },
@@ -49,4 +52,5 @@ export function tinyQuest() {
     ],
     outcomes: { success: { say: 1001 }, failure: {} },
   };
+  return /** @type {any} */ (q);
 }
