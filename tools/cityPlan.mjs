@@ -2,7 +2,7 @@
 // buildings as the pixel build does (box, walled footprint rects, building type), runs the tower law over them and
 // draws the town from the air, before and after, with the software rasterizer: a check of the law on real towns that
 // needs no GPU. Flats (trees, people, signs) and the ground's pictures are not drawn; the ground is one plain colour.
-// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--only-after] [--city-stone]
+// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--only-after] [--city-stone]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
@@ -14,12 +14,13 @@ if (!A) { console.error('set ARENA2_PATH'); process.exit(2); }
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? true]; }));
 const [regionName = 'Daggerfall', locName = 'Daggerfall', out = `tools/shots/city/plan-${locName.replace(/\W+/g, '_')}.png`] = args;
 
-const { cityTowers, townRank, largestSquare } = await import('../src/world/city/towerLaw.js');
+const { townRank, largestSquare } = await import('../src/world/city/towerLaw.js');
 const { towerMesh } = await import('../src/world/city/towerKit.js');
-const { townBuildingsOf } = await import('../src/world/city/cityTowerBuild.js');
+const { townBuildingsOf, planCityTowers } = await import('../src/world/city/cityTowerBuild.js');
+const { localAabb } = await import('../src/render/frustum.js');
 const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
 
-const town = (await openWorld(A)).openTown(regionName, locName);
+const world = await openWorld(A), town = world.openTown(regionName, locName);
 if (!town) { console.error(`no ${locName} in ${regionName}`); process.exit(2); }
 const { loc, layout, climate, placed, pictureOf } = town;
 // The buildings as the game hands them to the law (world/city/cityTowerBuild.js), doors and probe included.
@@ -27,13 +28,16 @@ const { list, probe } = townBuildingsOf(town.frames);
 const frames = new Map(list.map((f) => [f.key, f]));
 const rank = townRank({ buildings: frames.size });
 if (flags.get('debug')) for (const f of frames.values()) if ([BUILDING_TYPES.Palace, BUILDING_TYPES.Temple].includes(f.type)) console.log('  debug', f.type, f.box.map((v) => +v.toFixed(1)).join(' '), 'doors', JSON.stringify(f.doors.map((r) => r.map((v) => +v.toFixed(1)))), 'rects', f.rects.length, 'square', JSON.stringify(largestSquare(f)?.map((v) => +v.toFixed(1))), 'full', JSON.stringify(largestSquare(f, { avoidDoors: false })?.map((v) => +v.toFixed(1))), 'roof', (() => { const q = largestSquare(f, { avoidDoors: false }); if (!q) return null; const m = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; return [[0, 0], [q[0] - m[0] + 0.6, q[1] - m[1] + 0.6], [q[2] - m[0] - 0.6, q[3] - m[1] - 0.6]].map(([dx, dz]) => +(probe.at(f.key, m[0] + dx, m[1] + dz) ?? NaN).toFixed(1)); })());
-const towers = cityTowers(frames.values(), { rank, town: loc.locationId ?? loc.mapTableData?.mapId ?? 0, roofAt: probe.at, climate, wallOf: flags.get('city-stone') ? null : probe.wallOf });
+// The game's own plan (world/city/cityTowerBuild.js): the buildings' towers and the ground's, in the town's frame.
+const modelBox = (id) => { const m = world.modelOf(id); return m?.positions?.length ? localAabb(m.positions) : null; };
+const { towers } = planCityTowers({ frames: town.frames, loc: layout, town: loc.mapTableData?.mapId ?? 0, climate, modelBox });
+if (flags.get('city-stone')) for (const t of towers) t.wall = null;
 const typeName = Object.fromEntries(Object.entries(BUILDING_TYPES).map(([k, v]) => [v, k]));
 const count = (t) => [...frames.values()].filter((f) => f.type === t).length;
 console.log(`${locName} (${regionName}): ${layout.width}x${layout.height} blocks, ${placed.length} models, ${frames.size} buildings, rank ${rank}; temples ${count(BUILDING_TYPES.Temple)}, palaces ${count(BUILDING_TYPES.Palace)}, guild halls ${count(BUILDING_TYPES.GuildHall)}`);
 for (const t of towers) {
-  const f = frames.get(t.key);
-  console.log(`  ${t.kind.padEnd(11)} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)} on ${typeName[f.type] ?? f.type} (roof ${(f.box[4] - f.box[1]).toFixed(1)} m) ${JSON.stringify(Object.fromEntries(Object.entries(t.opts).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])))}`);
+  const f = frames.get(t.key), on = f ? `${typeName[f.type] ?? f.type} (roof ${(f.box[4] - f.box[1]).toFixed(1)} m)` : 'open ground';
+  console.log(`  ${t.kind.padEnd(11)} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)} on ${on} ${JSON.stringify(Object.fromEntries(Object.entries(t.opts).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])))}`);
 }
 
 // The view: from the south-west corner, high, looking at the town's middle.
@@ -54,9 +58,10 @@ const ground = (() => {
   return { positions: pos, uvs: new Array((pos.length / 3) * 2).fill(0), indices: idx, subMeshes: [{ startIndex: 0, primitiveCount: idx.length / 3 }] };
 })();
 // --near: a rooftop eye 40 m from the tallest tower, 22 m up, looking at its middle.
-// --near=keep (or any kind) picks the tallest of that kind instead.
+// --near=keep (or any kind) picks the tallest of that kind instead; --at=<x>,<z> looks at that spot of the town.
 const nearKind = typeof flags.get('near') === 'string' ? flags.get('near') : null;
-const near = flags.get('near') && towers.length ? towers.filter((t) => !nearKind || t.kind === nearKind).reduce((a, b) => (Number(b.opts.h ?? 0) > Number(a.opts.h ?? 0) ? b : a), { opts: {} }) : null;
+const atXZ = typeof flags.get('at') === 'string' ? flags.get('at').split(',').map(Number) : null;
+const near = atXZ ? { x: atXZ[0], z: atXZ[1], opts: { h: 20 } } : flags.get('near') && towers.length ? towers.filter((t) => !nearKind || t.kind === nearKind).reduce((a, b) => (Number(b.opts.h ?? 0) > Number(a.opts.h ?? 0) ? b : a), { opts: {} }) : null;
 const view = near
   ? { eye: [near.x + Math.sin(yaw) * 70, 24, near.z + Math.cos(yaw) * 70], at: [near.x, Number(near.opts.h ?? 20) * 0.45, near.z], fov: 0.95, hz: [40, 600] }
   : { eye, at: [mid[0], 0, mid[2]], fov: 0.85, hz: [span * 0.3, span * 1.6] };

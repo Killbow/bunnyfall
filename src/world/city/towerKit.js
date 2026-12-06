@@ -179,8 +179,8 @@ export function turretTower({ h = 14, r = 2.6, roof = T.slate, base = 0 } = {}) 
   return meshOf(b, 'city turret');
 }
 
-/** A wall tower: round, `r` in radius, `h` to a crenellated parapet. @param {{ h?: number, r?: number }} [o] */
-export function wallTower({ h = 13, r = 4 } = {}) {
+/** A wall tower: round, `r` in radius, `h` to a crenellated parapet, under a cone of picture `roof` when set. @param {{ h?: number, r?: number, roof?: number }} [o] */
+export function wallTower({ h = 13, r = 4, roof = 0 } = {}) {
   const b = new MeshBench(CITY_ART_ARCHIVE);
   frustum(b, T.stoneDark, 16, r + 0.6, -2, r, 2.4, 0);
   frustum(b, T.stone, 16, r, 2.4, r, h, 0);
@@ -191,7 +191,52 @@ export function wallTower({ h = 13, r = 4 } = {}) {
   ring(b, T.stone, 16, r - 0.1, r + 0.5, h + 1.6, 1, 0);
   ring(b, T.stoneDark, 16, 0, r - 0.1, h + 0.8, 1, 0);
   merlonsRound(b, 16, r + 0.2, h + 1.6, 0.6, 1.1, 1.8, 0);
+  if (roof) {
+    // A cone over the parapet, its eaves past the merlons: the High Rock gate and wall towers (towerLaw roofs).
+    const y = h + 2.9, R = r + 0.9;
+    ring(b, roof, 16, 0, R, y, -1, 0);
+    frustum(b, roof, 16, R, y, 0, y + R * 2.1, 0);
+    finial(b, y + R * 2.1 - 0.2, 2);
+  }
   return meshOf(b, 'city wall tower');
+}
+
+/**
+ * A crown for the classic corner tower's open top (model 444): four short posts on the merlons' corners carry a
+ * roof, so the platform under it stays open with head room. `w` is the side of the merlon ring; `style` 'spire'
+ * (a steep slate pyramid that ends in a needle) or 'dome' (a drum and a dome of its wall's stone, for the desert). The origin is
+ * the middle of the merlons' top.
+ * @param {{ w?: number, post?: number, style?: 'spire'|'dome' }} [o]
+ */
+export function crown({ w = 11.2, post = 1.1, style = 'spire' } = {}) {
+  const b = new MeshBench(CITY_ART_ARCHIVE), half = w / 2, pw = 0.9;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    quadBox(b, T.stone, [sx * (half - pw / 2), 0, sz * (half - pw / 2)], [1, 0], pw, pw, post);
+  }
+  const y = post;
+  // The desert's dome is all stone, so it wears its wall's own (as the domed palaces of the south are built).
+  if (style === 'dome') {
+    const R = half / Math.cos(Math.PI / 8);
+    frustum(b, T.stone, 8, R, y, R, y + 1.6);
+    ring(b, T.stone, 8, 0, R, y, -1);
+    course(b, T.stoneDark, 8, R, 0.2, y + 1.5, 0.35);
+    const top = y + 1.85, H = R * 1.15, steps = 6;
+    for (let i = 0; i < steps; i++) {
+      const a0 = (i / steps) * Math.PI / 2, a1 = ((i + 1) / steps) * Math.PI / 2;
+      frustum(b, T.stone, 8, R * Math.cos(a0), top + H * Math.sin(a0), R * Math.cos(a1), top + H * Math.sin(a1));
+    }
+    ring(b, T.stone, 8, 0, R, top, -1);
+    finial(b, top + H - 0.1, 2.4);
+    return meshOf(b, 'city crown dome');
+  }
+  // The eaves overhang the merlons; the pyramid turns into a slim octagonal needle two thirds of the way up.
+  const R = (half + 0.7) * Math.SQRT2, apex = w * 1.9, knee = apex * 0.58, rk = R * (1 - knee / apex);
+  ring(b, T.slate, 4, 0, R, y, -1);
+  frustum(b, T.slate, 4, R, y, rk, y + knee);
+  frustum(b, T.slateDark, 8, rk * 0.55, y + knee - 0.2, 0, y + apex + 2.5, 0);
+  ring(b, T.slate, 4, rk * 0.55, rk, y + knee, 1);
+  finial(b, y + apex + 2.3, 2.2);
+  return meshOf(b, 'city crown spire');
 }
 
 /** A clock tower for a town square: a square shaft, a clock on each face, a steep slate roof and an open lantern. @param {{ h?: number, s?: number }} [o] */
@@ -315,6 +360,9 @@ export const CITY_TOWERS = Object.freeze({
   clockTower: () => clockTower(),
   cupola: () => cupola(),
   minaret: () => minaret(),
+  gateTower: () => wallTower({ h: 17, r: 4, roof: T.slate }),
+  crownSpire: () => crown(),
+  crownDome: () => crown({ style: 'dome' }),
 });
 
 /**
@@ -342,13 +390,13 @@ export function dressInWall(mesh, wall) {
 
 /**
  * The mesh of a placement from the tower law (towerLaw.js), dressed in its building's wall picture when it has one.
- * @param {{ kind: string, opts: Record<string, number|boolean>, wall?: Parameters<typeof dressInWall>[1] }} p
+ * @param {{ kind: string, opts: Record<string, number|boolean|string>, wall?: Parameters<typeof dressInWall>[1] }} p
  */
 export function towerMesh({ kind, opts, wall = null }) {
   return dressInWall(towerShape(kind, opts), wall);
 }
 
-/** @param {string} kind @param {Record<string, number|boolean>} opts */
+/** @param {string} kind @param {Record<string, number|boolean|string>} opts */
 function towerShape(kind, opts) {
   const o = /** @type {any} */ (opts);
   switch (kind) {
@@ -360,6 +408,8 @@ function towerShape(kind, opts) {
     case 'wallTower': return wallTower(o);
     case 'clockTower': return clockTower(o);
     case 'minaret': return minaret(o);
+    case 'gateTower': return wallTower({ ...o, roof: o.desert ? 0 : T.slate });
+    case 'crown': return crown(o);
     default: return null;
   }
 }

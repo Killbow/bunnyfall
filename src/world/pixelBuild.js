@@ -35,6 +35,7 @@ import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
+import { carveTowerFeet } from './city/groundTowers.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
@@ -380,6 +381,7 @@ export function createPixelBuild(host) {
     let lefaySpot = null;
     let yardSites = null;
     let portSites = null;
+    let cityTowerGround = null;
     let personBatches = null;
     let locBlocks = null;
     let witchFloor = null;
@@ -577,7 +579,7 @@ export function createPixelBuild(host) {
           if (isHearthFlat(LIGHTS_ARCHIVE, light.record)) pixelHearths.push([lp[0], lp[1], lp[2], locLocal[1] + light.foot, light.w, light.h]);
         }
       }
-      if (cityTowersOn()) raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
+      if (cityTowersOn()) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: (id) => (cpuModels.get(id) ? archAabb(id, cpuModels.get(id).positions) : null), avoidCells: [...(yardSites ?? []), ...(portSites ?? [])], town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
       if (isLefayTown(dfLocation)) lefaySpot = lefaySpotOf(loc, { camp: { block: PRIVATEERS_HOLD_BLOCK, models: HOLD_MODELS }, exit: lefayExitOf(dungeonEntranceLanding(lefayExitDoors), locLocal) });
       if (isLefayTown(dfLocation) && !lefaySpot) console.warn('[lefay] no open ground for the monument outside Privateer\'s Hold');
       if (isGothwayGarden(dfLocation.name)) {
@@ -616,6 +618,7 @@ export function createPixelBuild(host) {
         if (lefaySpot) carveLefay(nav, lefaySpot);
         if (yardSites?.length) carveYards(nav, yardSites);
         if (portSites?.length) carveYards(nav, portSites);
+        if (cityTowerGround?.ground.length) carveTowerFeet(nav, cityTowerGround.ground);
         personBatches = new Map();
         made.personBatches = personBatches;
         const personCollider = {

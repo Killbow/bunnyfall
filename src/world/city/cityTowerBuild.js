@@ -4,7 +4,9 @@
 // probe reads their roofs, doors and wall pictures; the tower law (towerLaw.js) says where the towers stand; the kit
 // (towerKit.js) builds them. Each tower is batched with the town's statics and is solid. Pure of saved state, so
 // every client raises the same towers (the switch is online-forced, colliders depend on it).
-import { cityTowers, townRank } from './towerLaw.js';
+import { cityTowers, townRank, towerStyle } from './towerLaw.js';
+import { groundTowers } from './groundTowers.js';
+import { makeBuildingKey } from '../../talk/talkTopics.js';
 import { towerMesh } from './towerKit.js';
 import { buildingProbe } from './buildingProbe.js';
 import { cityTextures } from './cityArt.js';
@@ -42,29 +44,54 @@ export function townBuildingsOf(frames, skip) {
   return { list, probe };
 }
 
+/** The ground towers that wear their wall piece's stone. */
+const DRESSED_GROUND = new Set(['gateTower', 'wallTower', 'crown']);
+
+/**
+ * Where a town's towers stand: those that grow out of its buildings (towerLaw.js) and those on its ground and walls
+ * (groundTowers.js), every one in the frames' own frame (the town's frame moved by `origin`).
+ * @param {{ frames: Parameters<typeof townBuildingsOf>[0], skip?: Set<number>, loc?: any, origin?: number[],
+ *   town: number, climate: number, modelBox?: ((id: number) => number[]|null) | null,
+ *   avoidCells?: { gx: number, gy: number, nx: number, nz: number }[] }} o
+ * @returns {{ towers: any[], ground: import('./groundTowers.js').GroundTower[], rank: number }}
+ *   `ground` are the ground towers in the town's frame, for carving the people's grid.
+ */
+export function planCityTowers({ frames, skip, loc = null, origin = [0, 0, 0], town, climate, modelBox = null, avoidCells = [] }) {
+  const { list, probe } = townBuildingsOf(frames, skip);
+  const rank = townRank({ buildings: frames.size });
+  const towers = cityTowers(list, { rank, town, climate, roofAt: probe.at, wallOf: probe.wallOf });
+  const ground = loc && modelBox ? groundTowers(loc, {
+    rank, desert: towerStyle(climate) === 'desert', modelBox, skip, avoidCells,
+    keyOf: (b, recordIndex) => makeBuildingKey(b.x, b.y, recordIndex),
+  }) : [];
+  for (const g of ground) {
+    towers.push({ ...g, x: g.x + origin[0], y: g.y + origin[1], z: g.z + origin[2], wall: DRESSED_GROUND.has(g.kind) && g.key != null ? probe.wallOf(g.key) : null });
+  }
+  return { towers, ground, rank };
+}
+
 /**
  * Raises the towers of a town.
- * @param {{ frames: Parameters<typeof townBuildingsOf>[0], skip?: Set<number>, town: number, climate: number,
- *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
- *   unionBox: (box: number[]) => void }} o
- * @returns {number} the count of towers raised
+ * @param {Parameters<typeof planCityTowers>[0] & { addStatic: (mesh: any, M: number[], own: boolean) => void,
+ *   collide: (mesh: any, M: number[]) => void, unionBox: (box: number[]) => void }} o
+ * @returns {{ count: number, ground: import('./groundTowers.js').GroundTower[] }} the ground towers in the town's
+ *   frame, for carveTowerFeet.
  */
-export function raiseCityTowers({ frames, skip, town, climate, addStatic, collide, unionBox }) {
-  if (!frames.size) return 0;
+export function raiseCityTowers(o) {
+  if (!o.frames.size) return { count: 0, ground: [] };
   addCityTextures();
-  const { list, probe } = townBuildingsOf(frames, skip);
-  const placed = cityTowers(list, { rank: townRank({ buildings: frames.size }), town, climate, roofAt: probe.at, wallOf: probe.wallOf });
-  let n = 0;
-  for (const p of placed) {
+  const { towers, ground } = planCityTowers(o);
+  let count = 0;
+  for (const p of towers) {
     const mesh = towerMesh(p);
     if (!mesh) continue;
     const M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p.x, p.y, p.z, 1];
     // A dressed tower wears a classic wall picture, which takes the town's climate as its building's walls do; the
     // city art's own archive passes the climate swap untouched (it is no climate set).
-    addStatic(mesh, M, !p.wall);
-    collide(mesh, M);
-    unionBox(transformedAabb(localAabb(mesh.positions), M));
-    n++;
+    o.addStatic(mesh, M, !p.wall);
+    o.collide(mesh, M);
+    o.unionBox(transformedAabb(localAabb(mesh.positions), M));
+    count++;
   }
-  return n;
+  return { count, ground };
 }
