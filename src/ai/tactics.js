@@ -10,6 +10,8 @@ import { GRAVITY } from '../player/motor.js';
 import { tacticsNow, setTacticsClock, tickTactics } from './tacticsClock.js';
 import { TELL, poiseOf, staggerSeconds, glintStrength, blowGuard, punishSeconds, windupSeconds, feints, chains, chainShape, trackYaw, blowCooldown, wholeSet, feintChance, trackShare, chainMax } from './tells.js';
 import { registerBlowTakenMod } from '../combat/blowTaken.js';
+import { applyEnemyMove, chooseEnemyMove, enemyMoveProfile } from './enemyMoves.js';
+import { attackSlots, encounterSize } from './encounterPressure.js';
 import { noteFeud } from '../revenants/feudLedger.js';
 import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';   // the bestiary kit's door
 
@@ -33,8 +35,8 @@ export const TACT = Object.freeze({
   HURT_SHARE: 0.25,
   HURT_WINDOW: 3,
   BACKOFF: 2,
-  FLEE_SHARE: 0.2,
-  FLEE_SECONDS: 8,
+  FLEE_SHARE: 0.1,
+  FLEE_SECONDS: 3,
   KITE_IN: 6,
   KITE_OUT: 7,
   KITE_CORNERED: 3,
@@ -59,7 +61,7 @@ export function isCoward(mobileId) {
 const clock = tacticsNow;
 export { tacticsNow, setTacticsClock, tickTactics };
 
-/** @type {Map<any, { melee: Map<any, number>, ranged: Map<any, number>, waiting: Map<any, number> }>} */
+/** @type {Map<any, { melee: Map<any, number>, ranged: Map<any, number>, waiting: Map<any, number>, engaged: Map<any, number> }>} */
 const _boards = new Map();
 let _me = null;
 export function noteLocalPlayer(feet, fwd) {
@@ -95,15 +97,15 @@ export function targetKey(ai) {
 setBlowTargetOf(targetKey);
 function board(key) {
   let b = _boards.get(key);
-  if (!b) _boards.set(key, b = { melee: new Map(), ranged: new Map(), waiting: new Map() });
+  if (!b) _boards.set(key, b = { melee: new Map(), ranged: new Map(), waiting: new Map(), engaged: new Map() });
   return b;
 }
 export function releaseTactics(ai) {
   for (const [k, b] of _boards) {
-    b.melee.delete(ai); b.ranged.delete(ai); b.waiting.delete(ai);
+    b.melee.delete(ai); b.ranged.delete(ai); b.waiting.delete(ai); b.engaged.delete(ai);
     if (k !== LOCAL && !b.melee.size && !b.ranged.size && !b.waiting.size) _boards.delete(k);
   }
-  if (ai._tac) { ai._tac.key = null; if (ai._tac.state === 'windup') { ai._tac.state = 'wait'; dropSwing(ai); } ai._tac.blow = null; }
+  if (ai._tac) { ai._tac.key = null; ai._tac.supported = false; if (ai._tac.state === 'windup') { ai._tac.state = 'wait'; dropSwing(ai); } ai._tac.blow = null; }
   if (ai._tac?.state === 'overreach') { ai._tac.state = 'wait'; endOverreach(ai); }
   if (ai._tac?.state === 'chain') ai._tac.state = 'wait';
   if (ai._tac?.state === 'dash') { ai._tac.state = 'wait'; ai._tac.dash = null; dropSwing(ai); }
@@ -218,10 +220,10 @@ export const LOCAL_TARGET = LOCAL;
 const shooter = (ai) => !!ai.hasBowAttack || !!ai.canCastRangedSpell?.();
 
 function prune(b, now) {
-  for (const m of [b.melee, b.ranged, b.waiting]) for (const [a] of m) if (now - (a._tac?.seen ?? -Infinity) > TACT.STALE || a._tac?.seen == null) m.delete(a);
+  for (const m of [b.melee, b.ranged, b.waiting, b.engaged]) for (const [a] of m) if (now - (a._tac?.seen ?? -Infinity) > TACT.STALE || a._tac?.seen == null) m.delete(a);
 }
 
-function take(b, kind, ai, now, cap) {
+function take(b, kind, ai, now, cap, group = false) {
   const m = b[kind];
   if (m.has(ai)) return true;
   const waited = now - (b.waiting.get(ai) ?? now);
@@ -229,11 +231,12 @@ function take(b, kind, ai, now, cap) {
     // The longest waiter goes first: a free token is not taken over the head of one who has waited longer.
     let longest = ai, best = waited;
     for (const [other, since] of b.waiting) {
-      if (other === ai || m.has(other) || other._tac?.kind !== kind) continue;
+      if (other === ai || m.has(other) || other._tac?.kind !== kind || (other._tac.state !== 'wait' && other._tac.state !== 'engage')) continue;
+      if (group && kind === 'melee' && other._dist > (other.stopDistance ?? 2.25) + 4) continue;
       if (now - since > best + 1e-9) { best = now - since; longest = other; }
     }
     if (longest !== ai) return false;
-  } else if (!(waited >= TACT.PATIENCE)) return false;
+  } else if (group || waited < TACT.PATIENCE) return false;
   m.set(ai, now);
   b.waiting.delete(ai);
   return true;
@@ -263,6 +266,7 @@ export function tacticsStep(ai, dx, dz) {
   const away = s.key != null && (s.kiting || s.state === 'backoff' || now < (s.faceUntil ?? 0));
   const fighting = (ai.inSight || away) && ai.detected && Number.isFinite(dist) && dist <= (shooter(ai) ? TACT.SHOOT_RANGE : TACT.ENGAGE_RANGE) && !ai.follow;
   const key = fighting ? targetKey(ai) : null;
+  if (key != null && s.key === key) _boards.get(key)?.engaged.set(ai, now);
   ai._tacStrike = undefined; ai._tacShoot = undefined;
   ai._aimReady = false;
   if (ai._blowShot && now - ai._blowShot.at > BLOW_VERDICT_LIFE) ai._blowShot = null;
@@ -291,16 +295,24 @@ export function tacticsStep(ai, dx, dz) {
   if (!fighting) return false;
   const b = board(key);
   prune(b, now);
-  s.kind = shooter(ai) && now >= s.meleeUntil && (dist >= TACT.KITE_IN || s.kiting || now >= (s.kiteReady ?? 0)) ? 'ranged' : 'melee';
+  b.engaged.set(ai, now);
+  const size = key === LOCAL || ai.target?.isPeer ? encounterSize(b, ai, now) : 1;
+  const group = size >= 4;
+  const meleeCap = attackSlots(size, TACT.MELEE_TOKENS);
+  s.supported = size > 1;
+  const v = ai.vitals?.();
+  const dive = enemyMoveProfile(v?.mobileType, 'leap')?.dive ? targetFeet(ai, key) : null;
+  const diving = !!dive && now >= (s.speciesReady ?? 0)
+    && gapCloses(ai, 'leap', dist, dive[0] - ai.feet[0], dive[2] - ai.feet[2], v);
+  s.kind = !diving && !(dive && s.state === 'recover') && shooter(ai) && now >= s.meleeUntil && (dist >= TACT.KITE_IN || s.kiting || now >= (s.kiteReady ?? 0)) ? 'ranged' : 'melee';
   if (s.kind === 'ranged') b.melee.delete(ai); else b.ranged.delete(ai);
   if (!b.waiting.has(ai) && !b.melee.has(ai) && !b.ranged.has(ai)) b.waiting.set(ai, now);
 
-  const v = ai.vitals?.();
   if (v && v.maxHealth > 0) {
     s.hp.push([now, v.health]);
     while (s.hp.length && now - s.hp[0][0] > TACT.HURT_WINDOW) s.hp.shift();
     const share = v.health / v.maxHealth;
-    if (!s.fled && !ai.neverFlees && share < TACT.FLEE_SHARE && isCoward(v.mobileType) && ai.predictedTargetPos) {
+    if (!s.supported && !s.fled && !ai.neverFlees && share < TACT.FLEE_SHARE && isCoward(v.mobileType) && ai.predictedTargetPos) {
       s.fled = true;
       const from = ai.predictedTargetPos;
       releaseTactics(ai);
@@ -308,7 +320,7 @@ export function tacticsStep(ai, dx, dz) {
       ai.flee(from, TACT.FLEE_SECONDS);
       return true;
     }
-    if (s.hp.length > 1 && (s.hp[0][1] - v.health) / v.maxHealth >= TACT.HURT_SHARE && s.state !== 'backoff' && now >= (s.backoffReady ?? 0)) {
+    if (!s.supported && v.mobileType !== MOBILE_TYPES.OrcSergeant && s.hp.length > 1 && (s.hp[0][1] - v.health) / v.maxHealth >= TACT.HURT_SHARE && s.state !== 'backoff' && now >= (s.backoffReady ?? 0)) {
       s.state = 'backoff'; s.until = now + TACT.BACKOFF; s.hp.length = 0;
       s.backUntil = s.until; s.backoffReady = now + TACT.BACKOFF_COOLDOWN;
       b.melee.delete(ai); b.ranged.delete(ai); b.waiting.set(ai, now);
@@ -331,7 +343,7 @@ export function tacticsStep(ai, dx, dz) {
   }
 
   const reach = ai.stopDistance ?? 2.25;
-  const ring = reach + TACT.RING_GAP;
+  const ring = reach + (group ? 0.9 : TACT.RING_GAP);
   const l = Math.hypot(dx, dz) || 1;
   const ux = dx / l, uz = dz / l;
   const face = () => { ai.yaw = turnToward(ai.yaw, dx, dz); };
@@ -341,7 +353,7 @@ export function tacticsStep(ai, dx, dz) {
     if (shot !== s.shot) { s.shot = shot; if (b.ranged.delete(ai)) b.waiting.set(ai, now); }
     if (b.ranged.has(ai) && now - s.leased > TACT.RANGED_LEASE) { b.ranged.delete(ai); b.waiting.set(ai, now); }
     const had = b.ranged.has(ai);
-    const has = take(b, 'ranged', ai, now, TACT.RANGED_TOKENS);
+    const has = take(b, 'ranged', ai, now, TACT.RANGED_TOKENS + (group ? 1 : 0), group);
     if (has && !had) s.leased = now;
     ai._tacShoot = has;
     if (s.kiting ? dist < TACT.KITE_OUT : dist < TACT.KITE_IN) {
@@ -372,15 +384,17 @@ export function tacticsStep(ai, dx, dz) {
   ai._tacBlocked = false;
 
   const backTurned = key === LOCAL && _me && backTurnedOn(ai);
-  // Tokens ration who comes in, never who answers: a target inside the ring's near edge is fought back.
-  const open = (backTurned && dist <= ring + TACT.RING_SLACK) || dist < ring - TACT.RING_SLACK;
-  if (s.state === 'wait' && (take(b, 'melee', ai, now, TACT.MELEE_TOKENS) || open)) {
+  // Small encounters can answer a player inside the ring without waiting for a token.
+  const open = !group && ((backTurned && dist <= ring + TACT.RING_SLACK) || dist < ring - TACT.RING_SLACK);
+  if (group && dist > reach + 4) b.melee.delete(ai);
+  const canTakeMelee = !group || dist <= reach + 4;
+  if (s.state === 'wait' && ((canTakeMelee && take(b, 'melee', ai, now, meleeCap, group)) || open)) {
     s.state = 'engage';
   }
   if (s.state === 'engage' && !b.melee.has(ai) && !open) s.state = 'wait';
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
   if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
-    && (b.melee.has(ai) || (kitAlways(v) && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
+    && (b.melee.has(ai) || (kitAlways(v) && take(b, 'melee', ai, now, meleeCap, group)))) {
     const ent = ai.vitals?.();
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
     const near = dist <= reach + 0.5 || (!!ent?.sifrit && !!ai.inSight && dist <= SIFRIT_BLOW_RANGE);   // SIFRIT: her big shapes are thrown from afar
@@ -389,15 +403,27 @@ export function tacticsStep(ai, dx, dz) {
       beginWindup(ai, s, ent, sig.kind, tdx, tdz, now, 0, sig);
       return windupTurn(ai, s, now, skipped);
     }
+    if (!kitAlways(ent) && !ent?.bout && !ent?.staffBoss && now >= (s.speciesReady ?? 0) && !windupNear(tf, now, ai)) {
+      const ahead = tdx * Math.sin(ai.yaw) + tdz * Math.cos(ai.yaw);
+      const pressured = ent?.mobileType === MOBILE_TYPES.OrcSergeant && ahead > 0 && s.hp.length > 1 && (s.hp[0][1] - ent.health) / ent.maxHealth >= 0.12;
+      const move = chooseEnemyMove(ent?.mobileType, { distance: dist, reach, pressured,
+        last: s.speciesLast, canLeap: !!enemyMoveProfile(ent?.mobileType, 'leap') && gapCloses(ai, 'leap', dist, tdx, tdz, ent) });
+      if (move) {
+        beginWindup(ai, s, ent, move, tdx, tdz, now);
+        s.speciesLast = move; s.speciesReady = now + 5;
+        if (ent.mobileType === MOBILE_TYPES.OrcSergeant) s.hp.length = 0;
+        return windupTurn(ai, s, now, skipped);
+      }
+    }
     const shapes = blowPool(ai, ent, dist, near, tdx, tdz), open = shapes.length && !windupNear(tf, now, ai), kit = open ? kitPick(s, ent, { dist, near, canThrow: (k) => shapes.includes(k) }) : undefined;   // a kit file's combo
     if (kit || (kit === undefined && open && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE)))) beginWindup(ai, s, ent, kit || shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
   }
   if (s.state === 'windup') return windupTurn(ai, s, now, skipped);
-  if (s.state === 'engage' && !kitKeeps(v)) { ai._tacStrike = true; return false; }   // a kit enemy that keeps its distance holds its stance instead
+  if (s.state === 'engage' && !kitKeeps(v)) { ai._tacStrike = true; if (diving) ai._tacShoot = false; return false; }   // a kit enemy that keeps its distance holds its stance instead
   if (s.state === 'swing') { ai._tacStrike = false; ai.moving = false; face(); return true; }
   ai._tacStrike = false;
   const hold = s.state === 'backoff' ? ring + TACT.BACKOFF_GAP : ring;
-  return ((s.state === 'wait' || s.state === 'engage' || kitKeeps(v)) && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, b, ux, uz, dist, hold, now, face);
+  return ((s.state === 'wait' || s.state === 'engage' || kitKeeps(v)) && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, ux, uz, dist, hold, now, face, group);
 }
 
 // An enemy walks the way it faces: it turns toward the point in place first, then steps.
@@ -412,16 +438,18 @@ function walkAway(ai, wx, wz, speed) {
 
 function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
   const guard = sig?.iron ? 'iron' : blowGuard(shape, ENEMY_BASICS[ent.mobileType]?.weight ?? 0, ent);
+  const profile = sig ? null : enemyMoveProfile(ent.mobileType, shape);
   const windup = chain > 0
     ? windupSeconds(TELL.CHAIN_WINDUP, ent, { guard, roll: null, floor: TELL.CHAIN_FLOOR })
-    : windupSeconds(BLOW[shape].windup, ent, { guard });
+    : windupSeconds(profile?.windup ?? BLOW[shape].windup, ent, { guard });
   const b = fitBlowToGround(makeBlow(shape, ai.feet, Math.atan2(dx, dz), now, sig ? sig.color : guard === 'iron' ? IRON_COLOR : BLOW_COLOR, guard, windup), ai.collider);
   kitStampBlow(bossifyBlow(b, ent.mobileType), ent);
+  if (profile) applyEnemyMove(b, ent.mobileType);
   b.chain = chain; b.trackedAt = now;
   b.n = ai._blowN = ((ai._blowN ?? 0) + 1) & 255;
   b.key = targetKey(ai);
   if (b.key !== LOCAL && !ai.target?.isPeer) b.sand = true;
-  if (shape === 'leap') { b.ahead = Math.min(BLOW.leap.range, Math.hypot(dx, dz)); b.jumpAt = b.land - BLOW.leap.arc; fitBlowToGround(b, ai.collider); }
+  if (shape === 'leap') { b.ahead = Math.min(profile?.range ?? BLOW.leap.range, Math.hypot(dx, dz)); b.jumpAt = b.land - (profile?.arc ?? BLOW.leap.arc); fitBlowToGround(b, ai.collider); }
   if (shape === 'aimed' || isRangedMove(shape)) b.ahead = Math.hypot(dx, dz);
   if (shape === 'pyre') b.ahead = Math.min(BLOW.pyre.range, Math.hypot(dx, dz));
   if (sig) {
@@ -432,7 +460,7 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
   }
   const n = (s.windups ?? 0) + 1;
   s.windups = n;
-  if (chain === 0 && !sig && shape !== 'aimed' && shape !== 'pyre' && !GAP_CLOSERS.includes(shape) && feints(blowFamily(ent.mobileType), ent, n - (s.lastFeint ?? -Infinity)) && Math.random() < feintChance(ent)) {
+  if (chain === 0 && !sig && !profile && shape !== 'aimed' && shape !== 'pyre' && !GAP_CLOSERS.includes(shape) && feints(blowFamily(ent.mobileType), ent, n - (s.lastFeint ?? -Infinity)) && Math.random() < feintChance(ent)) {
     b.feint = true; b.cutAt = b.start + TELL.FEINT_AT * (b.land - b.start); s.lastFeint = n;
   }
   s.blow = b;
@@ -478,7 +506,7 @@ function windupTurn(ai, s, now, skipped) {
     ai._tacStrike = true;
     return false;
   }
-  if (tf && TELL.TRACKERS.includes(b0.kind) && now < b0.start + trackShare(ai.vitals?.()) * (b0.land - b0.start)) {
+  if (tf && !b0.dim?.fixed && TELL.TRACKERS.includes(b0.kind) && now < b0.start + trackShare(ai.vitals?.()) * (b0.land - b0.start)) {
     const y = trackYaw(b0.yaw, Math.atan2(tf[0] - b0.origin[0], tf[2] - b0.origin[2]), now - (b0.trackedAt ?? b0.start));
     b0.trackedAt = now;
     if (y !== b0.yaw) { b0.yaw = y; ai.yaw = y; fitBlowToGround(b0, ai.collider); }
@@ -504,7 +532,12 @@ function windupTurn(ai, s, now, skipped) {
     if (b0.kind === 'leap') { ai._tacDir = null; ai.moving = false; }
     if (tf && s.blow.kind === 'charge') { beginDash(ai, s, s.blow, now, cooled); return true; }
     ai._blowLandedAt = now;
-    const arrived = b0.kind !== 'leap' || Math.hypot(ai.feet[0] - (b0.origin[0] + Math.sin(b0.yaw) * b0.ahead), ai.feet[2] - (b0.origin[2] + Math.cos(b0.yaw) * b0.ahead)) <= BLOW.leap.r;
+    const landingX = b0.origin[0] + Math.sin(b0.yaw) * b0.ahead;
+    const landingZ = b0.origin[2] + Math.cos(b0.yaw) * b0.ahead;
+    const arrived = b0.kind !== 'leap' || (
+      Math.hypot(ai.feet[0] - landingX, ai.feet[2] - landingZ) <= (b0.dim?.r ?? BLOW.leap.r)
+      && (!b0.dim?.dive || Math.abs(ai.feet[1] - (tf?.[1] ?? Infinity)) <= 1.5)
+    );
     if (tf) return resolveLanding(ai, s, s.blow, arrived && inBlow(s.blow, tf[0], tf[2]), now, cooled, atMe, judgedHere(ai, key));
     clearBlowState(ai); dropSwing(ai);
     s.blowReady = cooled; s.state = 'engage'; s.blow = null;
@@ -525,9 +558,11 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
   ai._blowHold = false;
   s.blowReady = cooled; s.blow = null;
   const ent = ai.vitals?.();
-  const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [], kit = kitLanded(s, ent, now);   // a kit combo's next step, else a classic chain
-  if (kit || (!GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE)) {
-    const next = kit ? kit.move : chainShape(b.kind, shapes);
+  const follow = b.dim?.follow;
+  const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [];
+  const kit = kitLanded(s, ent, now);
+  if (follow || kit || (!b.dim?.recovery && !GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE)) {
+    const next = follow ?? (kit ? kit.move : chainShape(b.kind, shapes));
     if (next) {
       s.state = 'chain'; s.chainAt = now + Math.max(TELL.CHAIN_GAP, kit?.gap ?? 0); s.chainShape = next; s.chainN = (b.chain ?? 0) + 1; s.chainKey = b.key ?? targetKey(ai);
       b.chainUntil = s.chainAt + 0.2;
@@ -536,6 +571,12 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
     }
   }
   if (!verdict && !isRangedMove(b.kind)) { const tfo = targetFeet(ai, b.key !== undefined ? b.key : targetKey(ai)); beginOverreach(ai, s, b, now, b.lateIn === true && !(tfo && inBlow(b, tfo[0], tfo[2])), atMe); return true; }
+  if (b.dim?.recovery) {
+    s.state = 'recover'; s.until = now + b.dim.recovery;
+    handOn(ai, s, now);
+    ai._tacStrike = false; ai._tacShoot = false; ai.moving = false;
+    return true;
+  }
   s.state = 'engage';
   ai._tacStrike = true;
   return false;
@@ -543,7 +584,8 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
 
 export function blowPool(ai, ent, dist, near, dx, dz) {
   const all = throwsBlows(ent) ? blowShapesOf(ent.mobileType, ent) : [];
-  return near ? all.filter((k) => !GAP_CLOSERS.includes(k)) : all.filter((k) => gapCloses(ai, k, dist, dx, dz, ent));
+  const shapes = all.filter(kind => !enemyMoveProfile(ent.mobileType, kind));
+  return near ? shapes.filter((k) => !GAP_CLOSERS.includes(k)) : shapes.filter((k) => gapCloses(ai, k, dist, dx, dz, ent));
 }
 export function aimsShots(ai, ent) {
   return !!ent && wholeSet(ent) && !!ai?.hasBowAttack && isClassEnemyId(ent.mobileType);
@@ -557,9 +599,10 @@ export function signatureReaches(ai, ent, kind, dist, near, dx, dz) {
 }
 export function gapCloses(ai, kind, dist, dx, dz, ent = null) {
   if (kind !== 'charge' && kind !== 'leap') return kitReaches(ai, kind, dist, dx, dz);   // a kit file's ranged move
-  const P = BLOW[kind];
+  const profile = enemyMoveProfile(ent?.mobileType, kind);
+  const P = { ...BLOW[kind], ...profile };
   if (!(dist >= P.from && dist <= (kind === 'charge' ? P.to : P.range))) return false;
-  if (kind === 'leap' && ENEMY_BASICS[ent?.mobileType]?.behaviour === 'Flying') return false;
+  if (kind === 'leap' && ENEMY_BASICS[ent?.mobileType]?.behaviour === 'Flying' && !profile?.dive) return false;
   const l = Math.hypot(dx, dz) || 1, dir = [dx / l, 0, dz / l];
   const from = [ai.feet[0], ai.feet[1] + 0.9, ai.feet[2]], len = kind === 'charge' ? Math.min(P.len, dist + 1) : dist;
   const wall = ai.collider?.raycast?.(from, dir, len);
@@ -577,7 +620,17 @@ const CHAIN_SPEND_MAX = 0.6;
 function leapStep(ai, b) {
   const tx = b.origin[0] + Math.sin(b.yaw) * b.ahead, tz = b.origin[2] + Math.cos(b.yaw) * b.ahead;
   const dx = tx - ai.feet[0], dz = tz - ai.feet[2], d = Math.hypot(dx, dz), left = Math.max(1 / 16, b.land - clock());
-  if (!b.jumping) { b.jumping = true; ai.velY = (GRAVITY * BLOW.leap.arc) / 2; }
+  if (!b.jumping) { b.jumping = true; if (!b.dim?.dive) ai.velY = (GRAVITY * (b.dim?.arc ?? BLOW.leap.arc)) / 2; }
+  if (b.dim?.dive) {
+    const ground = ai.collider?.surfaceHit?.([tx, b.origin[1] + 2.5, tz], DOWN, 5)?.dist
+      ?? ai.collider?.raycast?.([tx, b.origin[1] + 2.5, tz], DOWN, 5);
+    const y = Number.isFinite(ground) ? b.origin[1] + 2.5 - ground + 0.45 : b.origin[1] + 0.45;
+    ai.destination = [tx, y, tz];
+    ai._tacDir = [Math.sin(b.yaw), Math.cos(b.yaw)];
+    ai._tacSpeed = Math.min(Math.hypot(d, y - ai.feet[1]) / left, 24) / Math.max(0.1, ai.speed ?? 1);
+    ai.moving = true; ai._tacStrike = false; ai._tacShoot = false;
+    return true;
+  }
   if (d < 0.05) { ai._tacDir = null; ai.moving = false; return true; }
   ai._tacDir = [dx / d, dz / d];
   ai._tacSpeed = Math.min(d / left, 40) / Math.max(0.1, ai.speed ?? 1);
@@ -618,14 +671,14 @@ function segDist(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
 }
 
-function holdRing(ai, s, b, ux, uz, dist, ring, now, face) {
+function holdRing(ai, s, ux, uz, dist, ring, now, face, group) {
   if (dist < ring - TACT.RING_SLACK && now < (s.backUntil ?? 0)) {
     if (s.state === 'backoff') return walkAway(ai, -ux, -uz, TACT.STEP_SPEED);
     face(); ai._tacDir = [-ux, -uz]; ai._tacSpeed = TACT.STEP_SPEED; ai.moving = true; return true;
   }
   face();
   if (dist > ring + TACT.RING_SLACK) return false;
-  if (dist < ring - TACT.RING_SLACK) { ai.moving = false; return true; }
+  if (dist < ring - TACT.RING_SLACK && (!group || s.state !== 'wait')) { ai.moving = false; return true; }
   s.slot += TACT.SLOT_TURN * 0.0625;
   const here = Math.atan2(-ux, -uz);
   let d = s.slot - here;

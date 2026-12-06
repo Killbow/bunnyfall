@@ -26,6 +26,7 @@ export const mobileTeamOf = (entity) => entity?.mobileTeam ?? entity?.basics?.te
 export const staticTeamOf = (mobileType) => ENEMY_BASICS[mobileType]?.team ?? 'PlayerEnemy';
 
 export const COMPANION_ASSIST_PRIORITY = 20;
+const ACTIVE_PLAYER_PRIORITY = 30;
 export const fightsOurSide = (targetAi, self) => {
   const t = targetAi?.target ?? null;
   return t != null && (isPlayerTarget(t) || t.companion != null || t === self);
@@ -79,13 +80,14 @@ export function getTargets(self, candidates, playerFeet, {
   let sawSecondaryTarget = false;
   let selectedDistance = 0;
   // The player walks last so enemies win priority ties; a list holding PLAYER_TARGET sets its slot.
-  const walk = (candidates ?? []).includes(PLAYER_TARGET) ? [...candidates] : [...(candidates ?? []), PLAYER_TARGET];
+  const walk = (candidates ?? []).includes(PLAYER_TARGET) ? candidates : [...(candidates ?? []), PLAYER_TARGET];
   for (const c of walk) {
     const isPlayer = isPlayerTarget(c);
     const targetEntity = isPlayer ? null : c.entity;
     const targetAi = isPlayer ? null : c.ai;
     if (c === self || (targetAi && targetAi === ai)) continue;
-    if (!isPlayer && (c.yielded || c.executing || c.sparing || c.leaving)) continue;
+    if (!isPlayer && (c.dead || c.yielded || c.executing || c.sparing || c.leaving)) continue;
+    if (isPlayer && Number.isFinite(c.health) && c.health <= 0) continue;
     const civilian = !isPlayer && c.civilian === true;
     if (civilian && !huntsCivilians(self)) continue;
     const star = !isPlayer && c.starWard === true;
@@ -123,6 +125,8 @@ export function getTargets(self, candidates, playerFeet, {
     const see = canSeeTarget(ai.collider, ai.feet, ai.yaw, ai.height, tFeet, tHeight, null, distance, ai.sightRadius);
     if (targetAi && !targetAi.wouldBeSpawned && !see) continue;
     let priority = targetPriority(targetAi && !civilian && !star ? (targetAi.target ?? null) === null : false, see, distance);
+    if (isPlayer && ai.isHostile && bout !== true && distance <= 24
+      && (see || (ai.target === c && ai.giveUpTimer > 0 && ai.lastKnownTargetPos))) priority += ACTIVE_PLAYER_PRIORITY;
     if (star && !self.starTurned) priority += STAR_HUNT_PRIORITY;
     if (isPlayer && self.entity?.sifrit) priority += SIFRIT_PLAYER_PRIORITY;   // SIFRIT: a player before a mummy, a companion or a townsperson
     if (goal) priority += RAID_GOAL_PRIORITY;
