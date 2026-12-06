@@ -2,7 +2,7 @@
 // The client's hidden bosses: at a boss's site it reads the waking for the local player and asks the relay to wake
 // it (`bw`); the one the relay names owner stands the boss, runs its phases (its fight as `kitPhase`, its adds) and
 // tells the relay of the kill (`bk`). Every client in the arena runs the arena's hazards on its own player from the
-// relay's wake time, and sees the arena's edge. Wired by one line in bootWorld (scenes/world.js); the game is reached
+// relay's wake time, and sees the arena's edge; its show (bossShow.js) is cued here and its theme asked for. Wired by one line in bootWorld (scenes/world.js); the game is reached
 // only through `deps`. Card: tools/codex/cards/bestiary-hidden-bosses.md.
 import { registry } from './registry.js';
 import { wakingHolds } from './waking.js';
@@ -17,6 +17,7 @@ export const BOSS_EDGE_POINTS = 32;
 export const BOSS_EDGE_SIZE = 0.35;    // m, each mark of the edge
 export const BOSS_ADDS_R = 3;          // m from the boss its adds stand
 export const BOSS_HAZARD_SHARE = 0.05; // a hazard's share of the player's health, unless it names one
+export const BOSS_FELL_MS = 10_000;    // a site put to sleep this soon after its kill's receipt shows the fall
 const EDGE_ARCHIVE = 9947;             // the kit's orb (bestiary/kitShots.js KIT_SHOT_ARCHIVE)
 
 export const BOSS_TEXT = Object.freeze({
@@ -36,6 +37,7 @@ export const BOSS_TEXT = Object.freeze({
  * @typedef {{ place: () => BossPlace|null, feet: () => number[]|null, wakingCtx: () => Omit<import('./waking.js').WakingCtx, 'atSite'>,
  *   send: (word: Record<string, unknown>) => boolean, me: () => string|null, spawn: (mobileType: number, at: number[]) => Promise<any>,
  *   hurt: (share: number) => void, say: (text: string) => void, found?: (slug: string) => void, renderer?: any,
+ *   show?: { cue: (event: string, file: any, at: number[]|null) => void, theme: (name: string|null) => void },
  *   nameOf?: (file: any) => string, now?: () => number, files?: () => readonly any[], foeNumber?: (foe: any) => number|null }} BossDeps */
 
 /** The switched-on hidden bosses. */
@@ -50,12 +52,15 @@ export function createBossHost(deps) {
   // else an outdoor foe's (`seq`).
   const foeNumber = deps.foeNumber ?? ((f) => (Number.isInteger(f?._ownSeq) ? f._ownSeq : Number.isInteger(f?.seq) ? f.seq : null));
   /** @type {Map<string, { state: 'unknown'|'asleep'|'awake', owner: string|null, wokeAt: number, lookAt: number, wakeAt: number,
-   *   foe: any, standing: boolean, told: boolean, inside: boolean, hz: number }>} */
+   *   foe: any, standing: boolean, told: boolean, inside: boolean, hz: number, fellAt: number }>} */
   const sites = new Map();
   let nextTick = 0;
+  const cue = (event, file, at) => deps.show?.cue(event, file, at ?? null);
+  /** A site's centre in this scene, or null. */
+  const centreOf = (file) => { const p = deps.place(); return p ? sceneAt(file, p) : null; };
   const siteOf = (slug) => {
     let s = sites.get(slug);
-    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, told: false, inside: false, hz: 0 });
+    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, told: false, inside: false, hz: 0, fellAt: -Infinity });
     return s;
   };
 
@@ -100,8 +105,11 @@ export function createBossHost(deps) {
   function ownerStep(file, s) {
     const f = s.foe;
     if (!f) return;
+    const feet = f.ai?.feet ?? f.feet ?? null;
     if (f.dead || !(f.entity?.health > 0)) {
       deps.send({ t: 'bk', s: file.slug });
+      cue('falls', file, feet);
+      s.fellAt = now();
       deps.say(BOSS_TEXT.falls(nameOf(file)));
       s.foe = null; s.state = 'asleep'; s.owner = null;
       return;
@@ -111,23 +119,26 @@ export function createBossHost(deps) {
     if (n > (e.kitPhase ?? 0)) {
       e.kitPhase = n;
       deps.say(BOSS_TEXT.phase(nameOf(file)));
-      const feet = f.ai?.feet ?? f.feet;
+      cue('phase', file, feet);
       for (const add of file.boss.phases[n - 1]?.adds ?? []) {
         const other = registry.bySlug(add.slug);
         if (!other || !registry.on(other) || !feet) continue;
         for (let i = 0; i < add.n; i++) {
           const a = (i / add.n) * Math.PI * 2;
-          void deps.spawn(other.id, [feet[0] + Math.sin(a) * BOSS_ADDS_R, feet[1], feet[2] + Math.cos(a) * BOSS_ADDS_R]);
+          const at = [feet[0] + Math.sin(a) * BOSS_ADDS_R, feet[1], feet[2] + Math.cos(a) * BOSS_ADDS_R];
+          cue('adds', file, at);
+          void deps.spawn(other.id, at);
         }
       }
     }
   }
 
-  function hazards(file, s, t1) {
+  function hazards(file, s, t1, feet) {
     const t0 = s.hz;
     s.hz = t1;
     for (const h of hazardsDue(file.boss.arena, t0, t1)) {
       deps.say(BOSS_TEXT.hazard(h.kind));
+      if (h.kind === 'water') cue('water', file, feet);
       if (h.kind !== 'dark') deps.hurt(h.share ?? BOSS_HAZARD_SHARE);
     }
   }
@@ -141,6 +152,7 @@ export function createBossHost(deps) {
     const place = deps.place(), feet = deps.feet();
     if (!place || !feet) return;
     const me = deps.me();
+    let theme = null;
     for (const file of files()) {
       const scene = sceneAt(file, place);
       if (!scene) continue;
@@ -154,9 +166,11 @@ export function createBossHost(deps) {
         deps.send(wakeWord(file, place, scene, 1));
       }
       if (s.state !== 'awake') continue;
+      if (here || inside) theme ??= b.show?.theme ?? null;
       if (me && s.owner === me) { if (!s.foe) void stand(file, s, scene); else ownerStep(file, s); }
-      if (inside) hazards(file, s, (t - s.wokeAt) / 1000);
+      if (inside) hazards(file, s, (t - s.wokeAt) / 1000, feet);
     }
+    deps.show?.theme(theme);
   }
 
   /** A relay word: a wake's answer, a site's state, or a receipt. @param {any} m @returns {string|null} a receipt to claim */
@@ -164,15 +178,17 @@ export function createBossHost(deps) {
     const file = typeof m?.s === 'string' ? registry.bySlug(m.s) : null;
     if (!file?.boss) return null;
     const s = siteOf(file.slug), t = now();
-    if (m.t === 'bk') return typeof m.rc === 'string' ? m.rc : null;
+    if (m.t === 'bk') { if (s.state === 'awake') s.fellAt = t; return typeof m.rc === 'string' ? m.rc : null; }
     if (m.ok === true || m.why === 'awake') {
       const was = s.state;
       s.state = 'awake'; s.owner = typeof m.owner === 'string' ? m.owner : null;
       s.wokeAt = t - (Number.isFinite(m.ag) ? Math.max(0, m.ag) : 0);
       s.hz = (t - s.wokeAt) / 1000;
-      if (was !== 'awake') deps.say(m.ok === true ? BOSS_TEXT.wakes(nameOf(file)) : BOSS_TEXT.awake(nameOf(file)));
+      if (was !== 'awake') { deps.say(m.ok === true ? BOSS_TEXT.wakes(nameOf(file)) : BOSS_TEXT.awake(nameOf(file))); cue('wake', file, centreOf(file)); }
       if (m.ok === true) deps.found?.(file.slug);   // the one who woke it has found it
     } else if (m.st === 'asleep' || m.why === 'asleep') {
+      // a fighter who did not own the boss sees it fall at the site when its kill put the site to sleep
+      if (s.state === 'awake' && t - s.fellAt <= BOSS_FELL_MS) cue('falls', file, centreOf(file));
       s.state = 'asleep'; s.owner = null; s.foe = null;
     } else if (m.why === 'off' || m.why === 'far') {
       s.state = s.state === 'unknown' ? 'asleep' : s.state;
@@ -213,6 +229,7 @@ export function createBossHost(deps) {
     indoorFrame() { tick(); },
     dispose() {
       undraw();
+      deps.show?.theme(null);
       for (const b of edge) deps.renderer?.destroyBatch?.(b);
       edge.length = 0;
     },

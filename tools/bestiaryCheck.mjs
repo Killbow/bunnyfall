@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Exits 1 when a bestiary kit file is refused: its law (bestiary/bestiaryLaw.js enemyProblems, with the real move,
 // pattern and hook sets), an id, slug or archive given twice or out of range, a picture missing from public/, or a
-// hidden boss without its site, waking or a clue. Prints one line per file.
+// hidden boss without its site, waking or a clue, or its show's music or sheets missing from public/. Prints one line per file.
 // Run: node tools/bestiaryCheck.mjs [--public <dir>] (the folder the pictures are read from, public/ by default).
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -52,6 +52,9 @@ for (const f of registry.all()) {
     if (!f.boss.site) problems.push(`${slug}: a hidden boss needs a site`);
     if (!f.boss.waking) problems.push(`${slug}: a hidden boss needs a waking`);
     if (!Array.isArray(f.boss.clues) || !f.boss.clues.length) problems.push(`${slug}: a hidden boss needs at least one clue`);
+    const theme = f.boss.show?.theme, sheets = Object.values(f.boss.show?.fx ?? {}).flat();
+    if (typeof theme === 'string' && !existsSync(join(publicDir, `sfx/bestiary/${theme}.mp3`))) problems.push(`${slug}: its theme has no music at public/sfx/bestiary/${theme}.mp3`);
+    for (const n of new Set(sheets)) if (typeof n === 'string' && !existsSync(join(publicDir, `art/bunnyfall-bestiary/fx/${n}.png`))) problems.push(`${slug}: its show has no sheet at public/art/bunnyfall-bestiary/fx/${n}.png`);
   }
   console.log([slug, f.id, f.family, `lv ${range(f.body?.level ?? [0, 0])}`, `${f.fight?.combos?.length ?? 0} combos`, placesOf(f)].join(' · '));
 }

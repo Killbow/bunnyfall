@@ -18,6 +18,8 @@ related:
   - bestiary-moves-and-combos
   - bestiary-boss-receipts
   - bestiary-clues
+  - bestiary-boss-rewards
+  - bestiary-boss-show
 invariants:
   - "A hidden boss is a kit file with `boss.kind: 'hidden'`: a site, a waking, clues, an arena, phases and rewards. It never swaps into a slot (`appears` is empty) and is spared the level ceilings."
   - "A dungeon site's `at` is metres from its block's origin; a wild site's is [x, z] in native units (40 to the metre)."

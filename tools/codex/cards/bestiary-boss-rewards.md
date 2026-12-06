@@ -21,6 +21,7 @@ tables:
 related:
   - bestiary-boss-receipts
   - bestiary-clues
+  - bestiary-boss-show
 invariants:
   - "The corpse of a standing boss is empty: its spoils come from the claim answer (bossSpoilItems). `exclusive` gives the loot table, the item and the trophy of its file; `ordinary` the table alone; `none` nothing."
   - "A reward hook (BOSS_REWARD_HOOKS) mints the item and the trophies by key. A Legendary reward is a BOSS_GEAR record registered in lawShopRows.js, so the item law knows it."
@@ -35,4 +36,4 @@ tags:
   - rewards
 ---
 
-His theme and effects are in the card for the boss spectacle.
+His theme and effects are in the card for the boss show (bestiary-boss-show).

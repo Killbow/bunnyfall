@@ -1,7 +1,8 @@
 // @ts-check
 // The boss host (bestiary/bossHost.js) put into the world: where the player stands, the hour, the weather and Masser,
 // the relay's socket, the spawners, the player's hurt and the town's voice. One line in bootWorld (scenes/world.js)
-// registers it as a world addon, online only. Card: tools/codex/cards/bestiary-hidden-bosses.md.
+// registers it as a world addon, online only. Its show (bestiary/bossShow.js) draws on the world's translucent pass.
+// Card: tools/codex/cards/bestiary-hidden-bosses.md.
 import { createBossHost } from './bossHost.js';
 import { registry } from './registry.js';
 import { kitEnemyName } from './kitNames.js';
@@ -23,6 +24,9 @@ import { bossSpoilItems } from './bossRewards.js';
 import { setTarnishedWhere } from './hooks/tarnishedSword.js';
 import { addItem } from '../items/inventory.js';
 import { t } from '../ui/textManager.js';
+import { createBossShow } from './bossShow.js';
+import { bossThemeWant } from '../audio/bossTheme.js';
+import { EngineHeartPass } from '../render/engineHeartPass.js';
 
 /** The line for a claim's spoils put in the pack. @param {number} n */
 export const BOSS_SPOILS_TEXT = (n) => t('bestiary.claim.spoils', '{n} spoils are added to your pack.', { n });
@@ -59,6 +63,8 @@ export function createBossWiring(w) {
   const carries = (/** @type {string} */ k) => (w.playerEntity.items ?? []).some((it) => it?.bestiaryKey === k);
   const outdoors = () => (w.modes()?.mode ?? 'exterior') === 'exterior';
   const dungeon = () => (w.modes()?.mode === 'dungeon' ? w.modes()?.dungeonCtx ?? null : null);
+  const show = createBossShow({ gl: () => w.renderer?.gl ?? null, makePass: (gl) => new EngineHeartPass(gl), themeWant: bossThemeWant,
+    markForeign: () => w.renderer?.markForeignPass?.() });
   const host = createBossHost({
     place: () => {
       const m = w.modes(), mode = m?.mode ?? 'exterior';
@@ -99,6 +105,7 @@ export function createBossWiring(w) {
     renderer: w.renderer,
     nameOf: (f) => kitEnemyName(f) ?? f.name,
     found: (slug) => { markBossFound(slug); },
+    show,
   });
   const storage = appStorage(), account = accountBestiary({ fetch: (u, i) => globalThis.fetch(u, i), storage });
   /** A claim's spoils, minted and put in the pack (bestiary/bossRewards.js). @param {any} d */
@@ -125,6 +132,7 @@ export function createBossWiring(w) {
   return {
     exteriorSim() { hook(); host.tick(); claims.tick(); },
     indoorFrame() { hook(); host.tick(); claims.tick(); },
-    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); stones?.dispose(); setTarnishedWhere(null); },
+    translucentDraw(proj, view, eye) { show.translucentDraw(proj, view, eye); },
+    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); show.dispose(); stones?.dispose(); setTarnishedWhere(null); },
   };
 }

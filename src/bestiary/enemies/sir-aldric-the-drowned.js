@@ -6,7 +6,8 @@
 //   the Blade (full health): he presses, cleaves, charges and slams;
 //   the Water (below 66%): he circles and hurls fans, rings and walls of water;
 //   the Drowning (below 33%): charges and spirals; two Rattlers rise, and two more below 15%.
-// He wears the Knight's own sprites, washed sea-green. Card: tools/codex/cards/bestiary-boss-rewards.md.
+// He wears the Knight's own sprites, washed sea-green, and brings his theme and the sea with him (bestiary/bossShow.js).
+// Cards: tools/codex/cards/bestiary-boss-rewards.md, tools/codex/cards/bestiary-boss-show.md.
 
 const SHORE = [2885464, 10928264];          // the shore below the Beacon (native units)
 const PLAQUE = [2884784, 10928144];         // the plaque, on the seaward side of the arena
@@ -67,5 +68,16 @@ export default {
       { below: 0.15, adds: [{ slug: 'rattler', n: 2 }] },
     ],
     rewards: { item: 'aldricSword', trophy: 'aldric-helm', title: 'lakewarden', plaque: 'Laid to rest by' },
+    // his theme ("Fight", jonasblakewood, Pixabay) and the sea he brings with him (tools/bestiaryFxBake.mjs)
+    show: {
+      theme: 'aldric-theme',
+      fx: {
+        wake: ['drowned-geyser', 'drowned-whirlpool'],
+        phase: ['drowned-whirlpool', 'drowned-geyser'],
+        adds: ['drowned-splash'],
+        water: ['drowned-wave'],
+        falls: ['drowned-soul', 'drowned-geyser', 'drowned-whirlpool'],
+      },
+    },
   },
 };

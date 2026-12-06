@@ -1464,3 +1464,101 @@ test("a first kill adds the boss's title to the account once, and titlesHeld rea
     assert.ok(titlesHeld({ id: 'acct-a', handle: 'Ada', registered_at: 2e9, created_at: 2e9, boss_titles: col() }, {}).includes('lakewarden'));
   } finally { _registryFilesForTest(null); }
 });
+
+// ---- Aldric's show: his theme and the sea he brings (bestiary/bossShow.js, audio/bossTheme.js) ----
+import { createBossShow, showQuad, showSheets, SHOW_LOOP_MS, SHOW_SCALE } from '../src/bestiary/bossShow.js';
+import { BOSS_FX_SHEETS } from '../src/bestiary/bossFxSheets.js';
+
+test("a boss's show is checked: a theme's name, known events and baked sheets only", () => {
+  const ok = { theme: 'test-theme', fx: { wake: ['drowned-geyser'], falls: ['drowned-soul', 'drowned-splash'] } };
+  assert.deepEqual(enemyProblems(hiddenBoss({ show: ok }), bossCtx()), []);
+  const refused = (show) => assert.ok(enemyProblems(hiddenBoss({ show }), bossCtx()).includes('boss-show'), JSON.stringify(show));
+  refused({ theme: '../x' });
+  refused({ fx: { dance: ['drowned-geyser'] } });
+  refused({ fx: { wake: ['no-such-sheet'] } });
+  refused({ fx: { wake: [] } });
+  refused({ fx: { wake: ['drowned-geyser', 'drowned-geyser', 'drowned-geyser', 'drowned-geyser'] } });
+  refused('loud');
+  assert.ok(Object.keys(aldric.boss.show.fx).every((k) => showSheets(aldric, k).length > 0), 'every event of his plays a sheet');
+  assert.equal(aldric.boss.show.theme, 'aldric-theme');
+});
+
+test('the show plays one-shot sheets upright and looping ones lying down, then lets them go', () => {
+  let clock = 0;
+  const show = createBossShow({ now: () => clock });
+  show.cue('wake', aldric, [10, 2, 20]);
+  show.cue('dance', aldric, [0, 0, 0]);
+  show.cue('wake', aldric, null);
+  assert.equal(show.alive(), 2, 'a geyser and a whirlpool, nothing for an unknown event or no point');
+  const eye = [10, 3, 40];
+  clock = 100;
+  const [geyser, pool] = show.quads(eye);
+  assert.equal(geyser.ay[1] > 0 && geyser.ay[0] === 0, true, 'the geyser stands up');
+  assert.equal(pool.ay[1], 0, 'the whirlpool lies on the ground');
+  assert.ok(Math.abs(Math.hypot(...geyser.ax) - (BOSS_FX_SHEETS['drowned-geyser'].cell[0] / 2) * SHOW_SCALE.wake) < 1e-9, 'drawn at the event\'s scale');
+  assert.equal(geyser.c[1] > 2, true, 'its pivot on the point, the column above it');
+  clock = SHOW_LOOP_MS + 10;
+  assert.equal(show.quads(eye).length, 1, 'the whirlpool goes after its time, the geyser still plays');
+  const d = BOSS_FX_SHEETS['drowned-geyser'];
+  assert.equal(showQuad({ name: 'drowned-geyser', at: [0, 0, 0], m: 0.1, t0: 0 }, (d.frames / d.fps) * 1000 + 1, eye), null, 'a one-shot ends after its last frame');
+  clock = 60_000; show.quads(eye);
+  assert.equal(show.alive(), 0);
+});
+
+test('the boss host cues the show and asks for the theme while the boss is awake and the player is at its site', async () => {
+  const { createBossHost } = await import('../src/bestiary/bossHost.js');
+  const boss = hiddenBoss({ site: { dungeon: { mapId: 77, block: 'N0000005.RDB', at: [10, 0, 20] } },
+    show: { theme: 'test-theme', fx: { wake: ['drowned-geyser'], phase: ['drowned-whirlpool'], adds: ['drowned-splash'], water: ['drowned-wave'], falls: ['drowned-soul'] } } });
+  let clock = 1_000_000, feet = [110, 0, 220], me = 'peer-a';
+  const cues = [], themes = [], spawned = [];
+  const host = createBossHost({
+    files: () => [boss], now: () => clock,
+    place: () => ({ mode: 'dungeon', mapId: 77, blockOrigin: (b) => (b === 'N0000005.RDB' ? [100, 0, 200] : null),
+      toSite: (p) => ({ mapId: 77, at: [p[0] - 100, p[1], p[2] - 200] }), toScene: () => null }),
+    feet: () => feet, wakingCtx: () => ({ hour: 23, weather: 'rain', moon: 0 }),
+    send: () => true, me: () => me,
+    spawn: async (id, at) => { const f = { mobileType: id, ai: { feet: at }, entity: { health: 3000, maxHealth: 3000 }, dead: false, _ownSeq: 3 }; spawned.push(f); return f; },
+    hurt: () => {}, say: () => {},
+    show: { cue: (ev, f, at) => cues.push([ev, f.slug, at]), theme: (n) => themes.push(n) },
+  });
+  _registryFilesForTest([boss, ...registry.all()]);
+  try {
+    host.tick();
+    assert.equal(themes.pop(), null, 'asleep: no theme');
+    host.heard({ t: 'bw', s: 'test-boss', ok: true, owner: 'peer-a', ag: 0 });
+    assert.deepEqual(cues.shift(), ['wake', 'test-boss', [110, 0, 220]], 'the waking at the arena\'s centre');
+    clock += 600; host.tick(); await Promise.resolve(); await Promise.resolve();
+    assert.equal(themes.pop(), 'test-theme', 'awake, at the site: his theme');
+    spawned[0].entity.health = 1500; clock += 600; host.tick();
+    assert.deepEqual(cues.shift()?.[0], 'phase');
+    spawned[0].entity.health = 900; clock += 600; host.tick();
+    assert.deepEqual(cues.splice(0).map((c) => c[0]), ['phase', 'adds', 'adds'], 'a phase, and a splash where each add rises');
+    clock = 1_000_000 + 10_100; host.tick();
+    assert.ok(cues.some((c) => c[0] === 'water' && c[2] === feet), 'the water surges at the player\'s feet');
+    cues.length = 0;
+    spawned[0].dead = true; clock += 600; host.tick();
+    assert.deepEqual(cues.shift(), ['falls', 'test-boss', [110, 0, 220]], 'the owner sees him fall where he stood');
+    clock += 600; host.tick();
+    assert.equal(themes.pop(), null, 'asleep again: the theme fades');
+    // a fighter who did not own him: the receipt, then the site put to sleep
+    me = 'peer-b'; host.heard({ t: 'bw', s: 'test-boss', why: 'awake', owner: 'peer-a', ag: 1000 });
+    cues.length = 0;
+    host.heard({ t: 'bk', s: 'test-boss', rc: 'z1.x.y' });
+    host.heard({ t: 'bw', s: 'test-boss', why: 'asleep' });
+    assert.deepEqual(cues.map((c) => c[0]), ['falls'], 'they see the fall at the site');
+    host.heard({ t: 'bw', s: 'test-boss', why: 'awake', owner: 'peer-a', ag: 1000 });
+    cues.length = 0; clock += 60_000;
+    host.heard({ t: 'bw', s: 'test-boss', why: 'asleep' });
+    assert.deepEqual(cues, [], 'an owner who left puts him to sleep without a fall');
+  } finally { _registryFilesForTest(null); host.dispose(); }
+  assert.equal(themes.pop(), null, 'a host disposed lets the theme go');
+});
+
+test('the boss theme player asks once per change and loads its music by name', async () => {
+  const { bossThemeWant, bossThemeNow, bossThemeUrl } = await import('../src/audio/bossTheme.js');
+  assert.match(bossThemeUrl('aldric-theme'), /sfx\/bestiary\/aldric-theme\.mp3$/);
+  bossThemeWant('aldric-theme');
+  assert.equal(bossThemeNow(), 'aldric-theme', 'wanted (no audio here, so nothing plays)');
+  bossThemeWant(null);
+  assert.equal(bossThemeNow(), null);
+});

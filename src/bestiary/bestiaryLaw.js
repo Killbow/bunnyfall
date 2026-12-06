@@ -4,6 +4,7 @@
 // Card: tools/codex/cards/bestiary-kit-overview.md.
 import { wakingOk } from './waking.js';
 import { siteOk, arenaOk, PHASES_MAX } from './arena.js';
+import { BOSS_FX_SHEETS } from './bossFxSheets.js';
 
 export const KIT_ID_MIN = 3200;
 export const KIT_ID_MAX = 3583;
@@ -44,7 +45,7 @@ export const PROBLEM_CODES = Object.freeze([
   'shape', 'slug', 'id-range', 'name', 'family', 'base', 'body', 'level', 'health', 'damage', 'armor', 'weight',
   'health-bound', 'damage-bound', 'fight', 'combo', 'move', 'pattern', 'stance', 'tactics', 'cooldown', 'spell-share',
   'pictures', 'archive-range', 'appears', 'drops', 'hook', 'boss', 'boss-site', 'boss-waking', 'boss-clues',
-  'boss-arena', 'boss-phases', 'boss-rewards',
+  'boss-arena', 'boss-phases', 'boss-rewards', 'boss-show',
 ]);
 
 /**
@@ -194,6 +195,9 @@ function comboProblems(c, ctx, no) {
 
 export const CLUE_KINDS = Object.freeze(['rumour', 'book', 'npc', 'landmark']);
 export const CLUES_MAX = 8;
+/** The events of a boss's fight its show plays sheets on (bestiary/bossShow.js), and how many sheets one plays. */
+export const SHOW_EVENTS = Object.freeze(['wake', 'phase', 'adds', 'water', 'falls']);
+export const SHOW_FX_MAX = 3;
 const KEY_RE = /^[a-z][a-z0-9-]{0,47}$/;
 
 /** A boss's problems: a hidden one has its site, waking, clues, arena, phases and rewards, and never swaps in.
@@ -233,6 +237,15 @@ function bossProblems(file, ctx, no) {
     || typeof r.title !== 'string' || !r.title.trim() || r.title.length > 40
     || (r.plaque !== undefined && (typeof r.plaque !== 'string' || r.plaque.length > 120))) no('boss-rewards');
   if (b.hook !== undefined && !hookOk(b.hook)) no('hook');
+  if (b.show !== undefined && !showOk(b.show)) no('boss-show');
+}
+
+/** A boss's show: a theme's name (public/sfx/bestiary/<theme>.mp3, which the check tool finds) and baked sheets by event. @param {any} v */
+function showOk(v) {
+  if (!isObj(v) || (v.theme !== undefined && !(typeof v.theme === 'string' && KEY_RE.test(v.theme)))) return false;
+  if (v.fx === undefined) return true;
+  return isObj(v.fx) && Object.entries(v.fx).every(([k, l]) => SHOW_EVENTS.includes(k) && Array.isArray(l) && l.length >= 1 && l.length <= SHOW_FX_MAX
+    && l.every((n) => typeof n === 'string' && Object.hasOwn(BOSS_FX_SHEETS, n)));
 }
 
 /** @param {any} s */

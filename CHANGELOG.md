@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- New: A hidden boss for a group of friends: a drowned knight who wakes only for the right person at the right hour, with his own fight music and the sea rising round him. Listen to the rumours in Daggerfall, read the old books, and look for a carving in the wilds. The first to lay him to rest get his title, his helm and his sword, and their names on his stone.
 - New: The Rattler, a blue skeleton that sometimes stands in for a Skeletal Warrior in dungeons and the wilds once you reach level 6. It keeps its distance, circling you, and hurls fans of orbs; step out of the lit lane on the ground. Close in on it and it sweeps at you.
 
 ## 2026-12-05
