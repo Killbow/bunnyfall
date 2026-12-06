@@ -37,6 +37,29 @@ export function questFileOffer({ files, isOn, mapId, buildingKey, held }) {
 }
 
 /**
+ * Whether a quest file's giver waits in this building for this player: the file is on, its giver stands there, and
+ * the player has not taken it. Such a house opens at any hour, as a running quest's does (machine.isActiveQuestBuilding).
+ * @param {{ files: readonly any[], isOn: (key: string) => boolean, mapId: number|null, buildingKey: number|null,
+ *   taken: (slug: string) => boolean }} o
+ */
+export function giverWaitsAt({ files, isOn, mapId, buildingKey, taken }) {
+  if (mapId == null || buildingKey == null) return false;
+  return files.some((file) => {
+    if (file?.from || !isOn(file.switch)) return false;
+    const at = giverBuilding(file);
+    return !!at && at.mapId === mapId && at.buildingKey === buildingKey && !taken(file.slug);
+  });
+}
+
+/**
+ * Whether this character has taken a quest file's quest: running now, or taken before (its one-time record).
+ * @param {any} machine @param {any} questLists
+ * @returns {(slug: string) => boolean}
+ */
+export const questTaken = (machine, questLists) => (slug) => !!questLists?.hasAcceptedOneTime?.(slug)
+  || [...(machine?.quests?.values?.() ?? [])].some((q) => q.questName === slug && !q.questTombstoned);
+
+/**
  * Starts the quest file the player's building offers, if any.
  * @param {{ machine: any, questLists: any, files: readonly any[], isOn: (key: string) => boolean }} o
  */
@@ -47,7 +70,7 @@ export function startOfferedQuest({ machine, questLists, files, isOn }) {
   const mapId = world.currentLocation?.()?.mapTableData?.mapId ?? null;
   const file = questFileOffer({
     files, isOn, mapId, buildingKey: inside.buildingKey ?? null,
-    held: (slug) => !!questLists?.hasAcceptedOneTime?.(slug) || [...machine.quests.values()].some((q) => q.questName === slug && !q.questTombstoned),
+    held: questTaken(machine, questLists),
   });
   if (!file) return null;
   questLists?.markOneTimeAccepted?.(file.slug);

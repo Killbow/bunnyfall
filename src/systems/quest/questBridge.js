@@ -39,7 +39,7 @@ import { questFileFor, QUEST_FILES, questSwitchOn } from '../../quests/index.js'
 import { installTalkDoor } from '../../quests/talkEnv.js';
 import { noteQuestMachine } from '../../quests/staffQuest.js';
 import { wireMoments } from '../../quests/momentDoor.js';
-import { startOfferedQuest } from '../../quests/offers.js';
+import { startOfferedQuest, giverWaitsAt, questTaken } from '../../quests/offers.js';
 import { setActSink } from '../questlines/qlActs.js';
 import { questlineService, serviceReady } from './questlineHost.js';
 import { TITLE_TEXT } from '../../ui/playerBadge.js';
@@ -258,6 +258,8 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
     questClockStepMax: () => ctx.questClockStepMax?.() ?? Infinity,
     sharedClock: () => !!ctx.sharedClock?.(),
     getQuestSourceLines: (name, questlines) => ctx.data.getQuestSourceLines(name, questlines),
+    // A quest file's giver waiting in a house opens it at any hour (quests/offers.js).
+    giverWaitsAt: (mapId, buildingKey) => giverWaitsAt({ files: QUEST_FILES, isOn: questSwitchOn, mapId, buildingKey, taken: questTaken(machine, questLists) }),
     playerLevel: () => ctx.playerEntity?.level ?? 0,
     questLevel: () => (ctx.playerEntity ? effectiveLevel(ctx.playerEntity) : null),
     playerGender: () => ctx.playerEntity?.gender ?? 'male',

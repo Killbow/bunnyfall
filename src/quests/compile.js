@@ -112,6 +112,11 @@ export function compileQuest(file) {
 
   if (story.length) {
     const startup = [];
+    // A fixed name first, so nothing shows the drawn one.
+    for (const [sym, entry] of Object.entries(file.cast ?? {})) {
+      const named = /** @type {any} */ (entry).name;
+      if (castKind(entry) === 'person' && named) startup.push(indent(`name npc ${sym} ${named}`));
+    }
     for (const [sym, entry] of Object.entries(file.cast ?? {})) {
       const at = /** @type {any} */ (entry).at;
       if (castKind(entry) === 'person' && at) startup.push(indent(`place npc ${sym} at ${at}`));

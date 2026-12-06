@@ -286,6 +286,16 @@ export class TopicTree {
   }
 
   isBuildingQuestResource(mapID, buildingKey) {
+    const out = this._questBuildingResource(mapID, buildingKey);
+    // BUNNYFALL (quest files): a building a quest file names keeps that name, before its quest, during it and after,
+    // and is ringed on the map while its quest waits there (src/quests/fileSites.js).
+    const site = this.deps.fileSite?.(mapID, buildingKey) ?? null;
+    if (!site) return out;
+    return { ...out, isQuestResource: true, pcLearnedAboutExistence: true, overrideBuildingName: site.name,
+      locationWasMarkedOnMapByNPC: out.locationWasMarkedOnMapByNPC || site.waits };
+  }
+
+  _questBuildingResource(mapID, buildingKey) {
     const out = {
       isQuestResource: false, overrideBuildingName: '',
       pcLearnedAboutExistence: false, receivedDirectionalHints: false, locationWasMarkedOnMapByNPC: false,

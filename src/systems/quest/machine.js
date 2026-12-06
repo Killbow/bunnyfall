@@ -1273,7 +1273,8 @@ export class QuestMachine {
 
   isActiveQuestBuilding(mapId, buildingKey, buildingType, residencesOnly = true) {
     if (residencesOnly && !(buildingType >= HOUSE1 && buildingType <= HOUSE6)) return false;
-    return this.getAllActiveQuestSites().some((site) => site.buildingKey === buildingKey && site.mapId === mapId);
+    return this.getAllActiveQuestSites().some((site) => site.buildingKey === buildingKey && site.mapId === mapId)
+      || !!this.deps.giverWaitsAt?.(mapId, buildingKey);   // BUNNYFALL (quest files): a giver waiting there (quests/offers.js)
   }
 
   activeFactionPersons(factionID) {
