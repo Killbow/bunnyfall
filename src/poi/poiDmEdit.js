@@ -32,8 +32,8 @@ export const DM_COLLECTIONS = Object.freeze({
 });
 
 export const foeName = (id) => (id <= 42 ? ENEMY_NAMES[id] : id >= 128 && id <= 146 ? ENEMY_NAMES[43 + id - 128] : kitEnemyName(id) ?? dexEnemyNameText(id)) ?? t('poi.dm.edit.foeN', 'Enemy {id}', { id });
-// The kit's ranges list only the files that exist and are switched on.
-const kitIds = (a, b) => registry.all().filter((f) => f.id >= a && f.id <= b && registry.on(f)).map((f) => f.id);
+// The kit's ranges list only the files that exist and are switched on, and never a hidden boss: it stands at its own site.
+const kitIds = (a, b) => registry.all().filter((f) => f.id >= a && f.id <= b && registry.on(f) && !f.boss).map((f) => f.id);
 export const FOES = Object.freeze(POI_FOE_RANGES.flatMap(([a, b]) => (a >= 3144 ? kitIds(a, b) : Array.from({ length: b - a + 1 }, (_, i) => a + i)).map((id) => ({ id, name: foeName(id) }))));
 
 const noRoom = (max) => t('poi.dm.edit.noRoom', 'A POI can hold at most {max, number} of these.', { max });
