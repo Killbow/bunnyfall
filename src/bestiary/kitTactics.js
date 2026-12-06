@@ -5,8 +5,10 @@
 import { kitFileOf } from './registry.js';
 import { nextComboStep, comboBroken, fileMoves } from './combos.js';
 import { stanceStep } from './stances.js';
+import { MOVES, isRangedMove } from './moves.js';
 
 export { kitStampBlow } from './kitWire.js';
+export { isRangedMove };
 
 const BLOW_CHANCE = 1 / 10;   // ai/foeBlows.js BLOW_CHANCE: a `switch` enemy throws as often as any other
 
@@ -63,6 +65,19 @@ export function kitBroken(s, ent, now, ready) {
   const f = kitFileOf(ent);
   const r = f ? comboBroken(f, s?.kc) : 0;
   return r > 0 ? Math.max(ready, now + r) : ready;
+}
+
+/** A kit enemy that fights from range: between its blows it holds its stance, never closing to melee. @param {any} ent */
+export const kitKeeps = (ent) => { const s = kitFileOf(ent)?.fight.stance; return s === 'keeps-distance' || s === 'circles'; };
+
+/** Whether a kit file's ranged move can be thrown from here: its range, and a clear line to the target.
+ *  @param {any} ai @param {string} kind @param {number} dist @param {number} dx @param {number} dz */
+export function kitReaches(ai, kind, dist, dx, dz) {
+  if (!isRangedMove(kind)) return false;
+  const P = /** @type {any} */ (MOVES)[kind];
+  if (!(dist >= P.from && dist <= P.range) || ai?.inSight === false) return false;
+  const l = Math.hypot(dx, dz) || 1, wall = ai?.collider?.raycast?.([ai.feet[0], ai.feet[1] + 0.9, ai.feet[2]], [dx / l, 0, dz / l], dist);
+  return !(Number.isFinite(wall) && wall < dist - 0.5);
 }
 
 /** A waiting kit enemy keeps its stance; false keeps the caller's ring.

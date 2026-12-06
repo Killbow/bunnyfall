@@ -2,7 +2,8 @@
 // A kit file's pictures, installed as vendor textures in its own archive (as the Magebreaker Sentinel's were).
 // Poses mode: five poses x three views, `public/art/bestiary/<slug>/<pose>-<view>.png`, laid out in the classic
 // mobile records (ai's MobileUnit reads walk 0-4, attack 5-9, hurt 10-14, idle 15-19) plus the dead at 20 (front)
-// and 21 (back). Frames mode: a file names its archive, its art folder and the images of each record.
+// and 21 (back). Frames mode: a file names its archive, its art folder and the images of each record. Base mode: the
+// base enemy's own sprites (no art of its own), usually with a `wash` (motion.js applyMotion draws it).
 // A file whose image fails to load falls back to its base enemy's sprite, never an invisible foe.
 // Card: tools/codex/cards/bestiary-pictures.md.
 import { KIT_ARCHIVE_MIN, KIT_ID_MIN, POSES, VIEWS } from './bestiaryLaw.js';
@@ -16,8 +17,9 @@ export const POSES_DEAD_BACK = 21;
  *  @param {number} facing @returns {'front'|'side'|'back'} */
 export const viewOfFacing = (facing) => (facing <= 1 ? 'front' : facing === 2 ? 'side' : 'back');
 
-/** A file's texture archive: its own in frames mode, else one per kit id from KIT_ARCHIVE_MIN. @param {any} file */
-export const kitArchiveOf = (file) => file.pictures.archive ?? KIT_ARCHIVE_MIN + (file.id - KIT_ID_MIN);
+/** A file's texture archive: its own in frames mode, else one per kit id from KIT_ARCHIVE_MIN; null in base mode
+ *  (its base enemy's). @param {any} file @returns {number|null} */
+export const kitArchiveOf = (file) => (file.pictures.mode === 'base' ? null : file.pictures.archive ?? KIT_ARCHIVE_MIN + (file.id - KIT_ID_MIN));
 
 /**
  * The record a file shows for a state and facing.
@@ -32,7 +34,7 @@ export function recordFor(file, state, facing) {
     if (state === 'dead') return (file.pictures.corpse?.record ?? 0) + (file.pictures.corpse?.byFacing && f >= 3 ? 1 : 0);
     return Number.isInteger(r) ? r + f : f;
   }
-  if (state === 'dead') return f >= 3 ? POSES_DEAD_BACK : POSE_RECORDS.dead;
+  if (state === 'dead') return file.pictures.mode === 'base' ? 0 : f >= 3 ? POSES_DEAD_BACK : POSE_RECORDS.dead;   // base: its classic corpse
   if (state === 'windup' || state === 'strike') return POSE_RECORDS.attack + f;
   return POSE_RECORDS[state] + f;
 }
@@ -41,6 +43,7 @@ export function recordFor(file, state, facing) {
 export function pictureFrames(file) {
   const out = [];
   const p = file.pictures;
+  if (p.mode === 'base') return out;
   if (p.mode === 'frames') {
     for (const [rec, names] of Object.entries(p.records)) names.forEach((n, i) => out.push([Number(rec), i, `art/${p.dir}/${n}.png`]));
     return out;
@@ -76,6 +79,7 @@ export const picturesFallen = (slug) => _fallen.has(slug);
  */
 export function installPictures(file, deps) {
   const archive = kitArchiveOf(file);
+  if (archive == null) return { archive, frames: 0 };
   const p = file.pictures;
   const s = Array.isArray(p.scale) ? p.scale : [p.scale ?? 1, p.scale ?? 1];
   const fetchBytes = deps.fetchBytes ?? (async (url) => {

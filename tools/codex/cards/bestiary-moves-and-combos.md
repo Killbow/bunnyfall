@@ -25,9 +25,12 @@ invariants:
   - "MOVES holds the eight classic blow shapes unchanged (BLOW in blowShapes.js is MOVES) plus kit moves; cleave is a wide sweep that strikes everyone inside it."
   - "A kit move goes on the wire as its classic stand-in in `wk` (older clients draw it) and its MOVE_WIRE index in `wm`; a pattern's seed rides in `wz`. MOVE_WIRE is append-only."
   - "A combo's steps chain through tactics.js resolveLanding; a poise break ends the combo and starts its recovery (kitBroken)."
+  - "A ranged kit move (hurl) is thrown from `from` to `range` metres with a clear line (kitReaches); its lane runs to the target, and a miss is never an overreach."
+  - "An enemy whose stance keeps its distance (keeps-distance, circles) holds its stance while it engages and recovers; it never walks in to the melee ring."
   - "Patterns (fan, spiral, ring, wall, volley) are seeded: owner and puppets fire the same shots. The Cromwark Judge's ring is patternShots('ring') with its old numbers."
 traps:
   - "tactics.js must not grow: kit hooks go through kitTactics.js (kitPick, kitLanded, kitBroken, kitHold)."
+  - "kitShots loads the orb during a patterned wind-up: an orb not yet loaded is neither drawn nor hurts."
   - "A braced stance halves a blow from the side its target stood on while it braced (kit-braced blow-taken mod)."
 tags:
   - enemy
@@ -35,4 +38,4 @@ tags:
   - telegraphs
 ---
 
-Stances: presses (classic), corners (backs into a corner and braces), keeps-distance (9-12 m ring), flanks (3.5 m off the target's facing).
+Stances: presses (classic), corners (backs into a corner and braces), keeps-distance (9-12 m ring), circles (walks round the target on the 10.5 m ring, turning about at a wall), flanks (3.5 m off the target's facing).

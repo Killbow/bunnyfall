@@ -68,7 +68,11 @@ export function motionOf(entity, now) {
 /** Moves a foe's billboard by its motion (one call where the host sets the batch's origin and size).
  *  @param {any} batch @param {any} f @param {number} now */
 export function applyMotion(batch, f, now) {
-  if (!batch?.origin || !kitFileOf(f?.entity)) return;
+  const file = batch?.origin ? kitFileOf(f?.entity) : null;
+  if (!file) return;
+  // A file's wash (`pictures.wash`, `dye`): drawn over its sprite unless the host already washed it (Rodney's blight).
+  const w = file.pictures.wash;
+  if (w && (batch.tint == null || batch.tint === w)) { batch.tint = w; batch.dye = file.pictures.dye ?? 0; }
   const m = motionOf(f, now);
   if (m === STILL) return;
   const o = batch.origin;

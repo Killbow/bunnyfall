@@ -2,6 +2,7 @@
 import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../systems/sifrit/sifritLaw.js';
 import { MOVES } from '../bestiary/moves.js';
 import { kitMovesOf } from '../bestiary/kitTactics.js';
+import { isClassEnemy } from '../characters/customEnemies.js';
 
 // The shapes live in the move library (bestiary/moves.js); BLOW is that library, classic shapes and kit moves alike.
 export const BLOW = MOVES;
@@ -24,9 +25,9 @@ export const BLOW_CASTERS = Object.freeze(new Set([128, 131, 132]));
 const NONE = 65535;
 function familyShapes(mobileType) {
   if (BLOW_FAMILY.has(mobileType)) return BLOW_FAMILY.get(mobileType);
-  // The 128 bit marks a class, as in classic IsClassEnemyId; it is inline because this leaf does not import
-  // characters/enemyBasics.js.
-  if ((mobileType & 128) !== 0 && mobileType !== NONE) return BLOW_CASTERS.has(mobileType) ? [] : BLADE;
+  // The 128 bit marks a class, as in classic IsClassEnemyId, unless a custom enemy registered its kind
+  // (characters/customEnemies.js, which imports nothing, so this leaf may read it).
+  if (isClassEnemy(mobileType) && mobileType !== NONE) return BLOW_CASTERS.has(mobileType) ? [] : BLADE;
   return [];
 }
 export function blowFamily(mobileType) {

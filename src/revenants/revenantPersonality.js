@@ -2,6 +2,8 @@
 // Revenant personalities and their lines. Each revenant draws one personality from its id, so it speaks the same way on
 // every client and every load. A beast never speaks; the narrator describes what it does.
 
+import { isClassEnemy } from '../characters/customEnemies.js';
+
 /** @typedef {'brutal'|'witty'|'humorous'|'arrogant'|'cold'|'zealous'|'unhinged'|'honourable'|'craven'|'weary'} PersonalityId */
 /** @typedef {'taunt_slew'|'taunt_fled'|'taunt_risen'|'flee'|'cornered'|'escape'|'slain'|'rise'|'yield'|'executed'|'spared'|'slip'|'arrive'|'dismiss'|'downed'|'kill'|'battle'|'release'|'learned'|'signature'|'laststand'|'stole'|'festered'|'felled_return'|'routed_return'|'deserted'|'betrayed'|'devoted_warn'} VoiceEvent */
 
@@ -398,9 +400,9 @@ const LEANS = deepFreeze({
   other: ['brutal', 'witty', 'humorous', 'arrogant', 'unhinged', 'craven', 'honourable', 'weary', 'zealous'],
   person: PERSONALITY_IDS,
 });
-// Bit 128 marks a class enemy, as in Daggerfall Unity's IsClassEnemyId. This module imports nothing, so it tests
-// the bit itself.
-const leanOf = (mobileType) => ((mobileType & 128) !== 0 ? 'person' : BEASTS.has(mobileType) || MUTE_KINDS.has(mobileType) ? 'beast' : UNDEAD.has(mobileType) ? 'undead'
+// Bit 128 marks a class enemy, as in Daggerfall Unity's IsClassEnemyId, unless a custom enemy registered its kind
+// (characters/customEnemies.js imports nothing).
+const leanOf = (mobileType) => (isClassEnemy(mobileType) ? 'person' : BEASTS.has(mobileType) || MUTE_KINDS.has(mobileType) ? 'beast' : UNDEAD.has(mobileType) ? 'undead'
   : DAEDRA.has(mobileType) ? 'daedra' : ORCISH.has(mobileType) ? 'orcish' : 'other');
 
 /** @returns {PersonalityId} */

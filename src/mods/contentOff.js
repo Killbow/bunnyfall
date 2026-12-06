@@ -88,7 +88,7 @@ export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[ke
 // Off: the enemy never swaps into a slot, no boss wakes, and the relay grants neither. A slug missing here is on.
 /** @type {Readonly<Record<string, boolean>>} */
 export const BESTIARY = Object.freeze({
-  'bestiary.magebreaker-sentinel': true,
+  'bestiary.magebreaker-sentinel': true, 'bestiary.rattler': true,
   'bestiary.bosses': true,
 });
 /** @param {string} slug */

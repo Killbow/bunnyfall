@@ -14,6 +14,8 @@ export const STANCE = Object.freeze({
   CORNER_KEEP_S: 2,
   KEEP_IN: 9,
   KEEP_OUT: 12,
+  ORBIT_STEP: 0.45,   // circles: radians ahead round the target it walks toward
+  ORBIT_FLIP_S: 1.2,  // circles: a wall ahead turns it about, no sooner than this again
   FLANK_R: 3.5,
   ARRIVED: 0.6,
   STEP_SPEED: 0.7,
@@ -80,6 +82,19 @@ export function stanceTarget(file, ai, ctx) {
     const at = cornerPoint(ai.collider, ai.feet);
     ai._kitCorner = { at, until: ctx.now + STANCE.CORNER_KEEP_S };
     return at;
+  }
+  if (stance === 'circles') {
+    // Round the target at the keep-distance ring, one way until a wall turns it about.
+    const vx = ai.feet[0] - t[0], vz = ai.feet[2] - t[2];
+    const want = (STANCE.KEEP_IN + STANCE.KEEP_OUT) / 2;
+    ai._kitOrbit ??= { dir: Math.random() < 0.5 ? 1 : -1, flipAt: -Infinity };
+    const o = ai._kitOrbit, at = (dir) => { const a = Math.atan2(vx, vz) + dir * STANCE.ORBIT_STEP; return [t[0] + Math.sin(a) * want, ai.feet[1], t[2] + Math.cos(a) * want]; };
+    let p = at(o.dir);
+    const dx = p[0] - ai.feet[0], dz = p[2] - ai.feet[2], d = Math.hypot(dx, dz) || 1;
+    if (ctx.now >= o.flipAt && Number.isFinite(wallAt(ai.collider, [ai.feet[0], ai.feet[1] + 0.9, ai.feet[2]], [dx / d, 0, dz / d], Math.min(d, 2)))) {
+      o.dir = -o.dir; o.flipAt = ctx.now + STANCE.ORBIT_FLIP_S; p = at(o.dir);
+    }
+    return p;
   }
   if (stance === 'keeps-distance') {
     const vx = ai.feet[0] - t[0], vz = ai.feet[2] - t[2], d = Math.hypot(vx, vz);

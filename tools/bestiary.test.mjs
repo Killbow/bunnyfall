@@ -19,7 +19,7 @@ export function minimalFile() {
     drops: { table: 'A' },
   };
 }
-export const ctx = () => ({ moves: new Set(['lunge', 'sweep', 'slam', 'ring', 'charge', 'leap', 'aimed', 'pyre', 'cleave']), patterns: new Set(['fan', 'spiral', 'ring', 'wall', 'volley']), hooks: new Set() });
+export const ctx = () => ({ moves: new Set(['lunge', 'sweep', 'slam', 'ring', 'charge', 'leap', 'aimed', 'pyre', 'cleave', 'hurl']), patterns: new Set(['fan', 'spiral', 'ring', 'wall', 'volley']), hooks: new Set() });
 
 test('a minimal poses-mode file passes', () => {
   assert.deepEqual(enemyProblems(minimalFile()), []);
@@ -119,7 +119,7 @@ const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, { ...o[k] }]));
 test('the eight existing shapes are byte-identical, and BLOW is the library', () => {
   assert.deepEqual(pick(MOVES, OLD_KEYS), OLD_BLOW_SNAPSHOT);
   assert.equal(BLOW, MOVES);
-  assert.deepEqual(Object.keys(MOVES), [...OLD_KEYS, 'cleave']);
+  assert.deepEqual(Object.keys(MOVES), [...OLD_KEYS, 'cleave', 'hurl']);
 });
 
 test('cleave strikes every target in its arc, once per swing', () => {
@@ -442,8 +442,14 @@ import { collectDungeonEnemies } from '../src/characters/dungeonEnemies.js';
 import { grantSpeciesOf } from '../src/net/grantHost.js';
 import { GOLDEN_SEEDS, GOLDEN_TYPES, goldenCase, populationKey, populationHash } from './fixtures/dungeonPopulationBlocks.mjs';
 
-test('golden: with only the Sentinel file, dungeon populations equal today\'s for 200 seeds x every dungeon type', () => {
-  assert.deepEqual(registry.all().map((f) => f.slug), ['magebreaker-sentinel'], 'the shipped kit is the Sentinel alone');
+/** Runs `fn` with only the Sentinel shipped (the files before the first new enemy). */
+const sentinelOnly = (fn) => {
+  _registryFilesForTest([registry.bySlug('magebreaker-sentinel')]);
+  try { return fn(); } finally { _registryFilesForTest(null); }
+};
+
+test('golden: with only the Sentinel file, dungeon populations equal today\'s for 200 seeds x every dungeon type', () => sentinelOnly(() => {
+  assert.deepEqual(registry.all().map((f) => f.slug), ['magebreaker-sentinel']);
   const golden = JSON.parse(readFileSync(new URL('./fixtures/dungeonPopulations.json', import.meta.url), 'utf8'));
   assert.equal(golden.rows.length, GOLDEN_SEEDS);
   let sentinels = 0;
@@ -457,9 +463,9 @@ test('golden: with only the Sentinel file, dungeon populations equal today\'s fo
     assert.equal(row, golden.rows[seed - 1], `seed ${seed}`);
   }
   assert.equal(sentinels, golden.sentinels);
-});
+}));
 
-test('the Sentinel file reproduces its rule: level >= 7, six species, 10%', () => {
+test('the Sentinel file reproduces its rule: level >= 7, six species, 10%', () => sentinelOnly(() => {
   const ctx = (playerLevel) => ({ playerLevel, dungeonType: 1 });
   const die = (v) => () => () => v;
   for (const id of [15, 12, 22, 36, 144, 145]) {
@@ -472,7 +478,7 @@ test('the Sentinel file reproduces its rule: level >= 7, six species, 10%', () =
   let salt = null;
   kitSwap(12, ctx(9), (s) => { salt = s; return () => 1; });
   assert.equal(salt, 0x92470a35, 'its old salt');
-});
+}));
 
 test('a kit enemy appears only in its places and level band', () => {
   const f = minimalFile();
@@ -557,7 +563,7 @@ test('a POI accepts a kit id in the kit ranges, and refuses one outside them', (
   for (const id of [3144, 3200, 3583]) assert.deepEqual(foeCodes(id), [], `id ${id}`);
   for (const id of [3143, 3145, 3199, 3584]) assert.equal(foeCodes(id).length, 1, `id ${id}`);
   assert.ok(POI_DM_FOES.some((f) => f.id === 3144 && f.name === 'Magebreaker Sentinel'));
-  assert.ok(!POI_DM_FOES.some((f) => f.id >= 3200), 'the DM picker lists only files that exist');
+  assert.deepEqual(POI_DM_FOES.filter((f) => f.id >= 3200).map((f) => f.id), registry.all().filter((f) => f.id >= 3200).map((f) => f.id), 'the DM picker lists only files that exist');
   assert.equal(foeName(3144), 'Magebreaker Sentinel');
 });
 
@@ -581,9 +587,11 @@ test('a switched-off file never swaps in, nor stands in a wild slot', () => {
   assert.equal(kitSwap(15, ctx0, () => () => 0), 3144);
   _registrySwitchForTest('magebreaker-sentinel', false);
   try {
+    assert.equal(kitSwap(15, ctx0, () => () => 0), 3200, 'the next file in registry order rolls');
+    _registrySwitchForTest('rattler', false);
     assert.equal(kitSwap(15, ctx0, () => () => 0), 15);
     assert.deepEqual(kitSpeciesFor(new Set(S.appears[0].from), 0, [{ ...S, appears: [{ ...S.appears[0], places: { wild: true } }] }]), []);
-  } finally { _registrySwitchForTest('magebreaker-sentinel', null); }
+  } finally { _registrySwitchForTest('magebreaker-sentinel', null); _registrySwitchForTest('rattler', null); }
 });
 
 test('every kit file has its name line for the translators', () => {
@@ -617,4 +625,182 @@ test('the bestiary lists every classic, Expansion and kit enemy once each', () =
 test('/spawn knows a kit enemy by its name', () => {
   assert.deepEqual(monsterOf('Magebreaker Sentinel'), ['MagebreakerSentinel', 3144]);
   assert.deepEqual(monsterOf('3144'), ['MagebreakerSentinel', 3144]);
+});
+
+// ---- Task 12: the Rattler ----
+import { blowField } from '../src/render/foeTelegraph.js';
+import { applyMotion } from '../src/bestiary/motion.js';
+import { kitReaches, kitKeeps, isRangedMove } from '../src/bestiary/kitTactics.js';
+import { CROMWARK_FOE_TINT } from '../src/world/wild/cromwark.js';
+
+test('the Rattler passes the law and the check, on the Skeletal Warrior\'s own sprites', () => {
+  const R = registry.bySlug('rattler');
+  assert.equal(R.id, 3200);
+  assert.deepEqual(enemyProblems(R, { moves: new Set(Object.keys(MOVES)), patterns: new Set(PATTERN_KINDS), hooks: new Set() }), []);
+  const row = kitRow(R), skel = ENEMY_BASICS[15];
+  assert.equal(row.maleTexture, skel.maleTexture);
+  assert.deepEqual(row.corpseTexture, skel.corpseTexture);
+  assert.deepEqual(row.primaryAttackAnimFrames, skel.primaryAttackAnimFrames);
+  assert.ok(row.level > skel.level, 'slightly higher level than a Skeletal Warrior');
+  assert.deepEqual([row.minHealth, row.maxHealth, row.lootTableKey], [30, 75, 'H']);
+  assert.equal(kitArchiveOf(R), null);
+  assert.deepEqual(pictureFrames(R), []);
+  assert.equal(installPictures(R, { addVendorTextures: () => assert.fail('no art of its own'), registerBillboardXml: () => assert.fail('no scale'), root: 'http://x/', fallBack: () => assert.fail() }).frames, 0);
+  assert.ok(enemyProblems({ ...R, pictures: { mode: 'base', wash: [0.5, 3, 1] } }).includes('pictures'));
+  assert.ok(enemyProblems({ ...R, pictures: { mode: 'base', dye: 2 } }).includes('pictures'));
+  assert.deepEqual(monsterOf('rattler'), ['Rattler', 3200]);
+  assert.equal(kitEnemyName(3200), 'Rattler');
+});
+
+test('Rattlers stand only where Skeletal Warriors stood, and every other slot is as it was', () => {
+  let rattlers = 0, warriors = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const c = goldenCase(seed);
+    for (const dungeonType of GOLDEN_TYPES) {
+      const run = () => collectDungeonEnemies(c.blocks, { locationId: c.locationId, dungeonType, playerLevel: c.playerLevel, alternate: c.alternate });
+      const before = sentinelOnly(run), after = run();
+      assert.equal(after.length, before.length);
+      after.forEach((e, i) => {
+        if (e.mobileType === 3200) { rattlers++; assert.equal(before[i].mobileType, 15, 'a Rattler takes a Skeletal Warrior\'s slot'); } else assert.deepEqual(e, before[i]);
+      });
+      warriors += before.filter((e) => e.mobileType === 15 && !e.fixed).length;
+    }
+  }
+  assert.ok(rattlers > 0 && rattlers < warriors, `${rattlers} Rattlers of ${warriors} random Skeletal Warrior slots`);
+});
+
+test('a hurl is thrown from range down a clear line, strikes nothing itself and fires its fan', () => {
+  assert.ok(isRangedMove('hurl') && !isRangedMove('aimed'));
+  assert.equal(classicOf('hurl'), 'aimed');
+  assert.equal(MOVE_WIRE.indexOf('hurl'), 1, 'appended after cleave');
+  const ai = { feet: [0, 0, 0], inSight: true, collider: { raycast: () => Infinity } };
+  assert.ok(kitReaches(ai, 'hurl', 10, 0, 10));
+  assert.ok(!kitReaches(ai, 'hurl', 2, 0, 2) && !kitReaches(ai, 'hurl', 15, 0, 15), 'inside 3 m or past 14 m');
+  assert.ok(!kitReaches({ ...ai, collider: { raycast: () => 4 } }, 'hurl', 10, 0, 10), 'a wall between');
+  assert.ok(!kitReaches({ ...ai, inSight: false }, 'hurl', 10, 0, 10));
+  assert.ok(!kitReaches(ai, 'sweep', 10, 0, 10));
+  const b = makeBlow('hurl', [0, 0, 0], 0, 0, null, 'poise'); b.ahead = 10;
+  assert.equal(inBlow(b, 0, 5), false, 'the lane is a warning, the shots do the harm');
+  assert.ok(blowField('hurl', 0, 5, 10).inside && !blowField('hurl', 1, 5, 10).inside);
+  assert.ok(kitKeeps({ mobileType: 3200 }) && !kitKeeps({ mobileType: 3144 }) && !kitKeeps({ mobileType: 15 }));
+  const R = registry.bySlug('rattler');
+  const s = kitStampBlow(makeBlow('hurl', [0, 0, 0], 0, 0, null, 'poise'), { mobileType: 3200 }, () => 0.5);
+  assert.equal(s.pattern, 'fan');
+  const w = blowWire({ _tac: { state: 'windup', blow: Object.assign(s, { ahead: 10 }) } }, 0.1);
+  const puppet = {};
+  applyBlowRecord(puppet, validFoeRecord({ i: 4, ...w }), { origin: [0, 0, 0], entity: { mobileType: R.id }, now: 0.1 });
+  assert.equal(puppet._tac.blow.kind, 'hurl');
+  assert.equal(puppet._tac.blow.ahead, 10);
+  assert.equal(puppet._tac.blow.seed, s.seed);
+});
+
+test('the Rattler circles its target at the keep-distance ring, and a wall turns it about', () => {
+  const R = registry.bySlug('rattler');
+  const ai = { feet: [10, 0, 0], collider: { raycast: () => Infinity } };
+  const p = stanceTarget(R, ai, { target: [0, 0, 0], now: 0 });
+  assert.ok(Math.abs(Math.hypot(p[0], p[2]) - 10.5) < 1e-9, 'on the ring');
+  const a0 = Math.atan2(10, 0), a1 = Math.atan2(p[0], p[2]);
+  assert.ok(Math.abs(Math.abs(a1 - a0) - 0.45) < 1e-9, 'a step round it');
+  const dir = ai._kitOrbit.dir;
+  const walled = { feet: [10, 0, 0], collider: { raycast: () => 1 }, _kitOrbit: { dir, flipAt: -Infinity } };
+  stanceTarget(R, walled, { target: [0, 0, 0], now: 5 });
+  assert.equal(walled._kitOrbit.dir, -dir);
+  stanceTarget(R, walled, { target: [0, 0, 0], now: 5.5 });
+  assert.equal(walled._kitOrbit.dir, -dir, 'not again so soon');
+  const near = { feet: [2, 0, 0], collider: { raycast: () => Infinity } };
+  const q = stanceTarget(R, near, { target: [0, 0, 0], now: 0 });
+  assert.ok(Math.hypot(q[0], q[2]) > 10, 'a target that closes in is walked away from');
+});
+
+test('the Rattler is washed blue, unless the host washed it already', () => {
+  const R = registry.bySlug('rattler');
+  const f = { entity: { mobileType: 3200 }, ai: { yaw: 0, _tac: { state: 'wait' } } };
+  const batch = { origin: [1, 2, 3] };
+  applyMotion(batch, f, 0);
+  assert.deepEqual(batch.tint, R.pictures.wash);
+  assert.equal(batch.dye, 0.65);
+  assert.deepEqual(batch.origin, [1, 2, 3], 'no code motion in base mode');
+  const blighted = { origin: [0, 0, 0], tint: CROMWARK_FOE_TINT };
+  applyMotion(blighted, f, 0);
+  assert.equal(blighted.tint, CROMWARK_FOE_TINT);
+  const plain = { origin: [0, 0, 0] };
+  applyMotion(plain, { entity: { mobileType: 15 } }, 0);
+  assert.equal(plain.tint, undefined);
+});
+
+test('the brain: a Rattler at 10 m hurls without closing in, never overreaches, then circles', () => {
+  let now = 1000;   // past every blow the tests before it left live
+  setTacticsClock(() => now);
+  const entity = { mobileType: 3200, level: 11, health: 60, maxHealth: 60 };
+  const ai = { inSight: true, detected: true, canAct: true, yaw: 0, feet: [0, 0, 0], _dist: 10, stopDistance: 2.25, speed: 4, vitals: () => entity,
+    collider: { raycast: () => Infinity } };
+  const step = () => { now += 0.05; tacticsStep(ai, 0, 10); };
+  try {
+    noteLocalPlayer([0, 0, 10], [0, 0, -1]);
+    tacticsStep(ai, 0, 10);
+    assert.equal(ai._tac.blow?.kind, 'hurl', 'thrown from 10 m');
+    assert.equal(ai._tac.blow.ahead, 10, 'its lane runs to the target');
+    assert.equal(ai._tac.blow.pattern, 'fan');
+    const states = new Set();
+    for (let i = 0; i < 200 && (ai._tac.state === 'windup' || ai._tac.state === 'chain'); i++) { step(); states.add(ai._tac.state); }
+    assert.ok(!states.has('overreach'), `no overreach after a hurl (${[...states]})`);
+    assert.ok(ai._tac.landed?.blow?.kind === 'hurl');
+    for (let i = 0; i < 20 && !ai.moving; i++) step();   // it turns toward its path first
+    assert.ok(ai.moving && ai._tacDir, 'it walks between hurls');
+    assert.ok(ai._tac.state !== 'windup', 'and waits out its cooldown');
+    const [dx, dz] = ai._tacDir;
+    assert.ok(Math.abs(dz) < 0.5, `round the target, not toward it (dir ${dx.toFixed(2)}, ${dz.toFixed(2)})`);
+    // A swing's recovery does not walk it in to the melee ring: it keeps circling.
+    ai._tac.state = 'recover'; ai._tac.until = now + 5; ai._tacDir = null; ai.moving = false;
+    for (let i = 0; i < 20 && !ai.moving; i++) step();
+    assert.equal(ai._tac.state, 'recover');
+    assert.ok(ai.moving && ai._tacDir && Math.abs(ai._tacDir[1]) < 0.5, `it circles while it recovers (${ai._tacDir})`);
+  } finally {
+    releaseTactics(ai); resetTactics(); setTacticsClock(null);
+  }
+});
+
+test('a kit enemy\'s career carries its own name (the foe bar reads it); its base\'s keeps its own', async (t) => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const bsa = `${process.env.ARENA2_PATH ?? '/home/claude/dfdata/arena2'}/MONSTER.BSA`;
+  if (!existsSync(bsa)) { t.skip('no ARENA2 (sh tools/fetch-data.sh)'); return; }
+  const { customCareerTemplate } = await import('../src/characters/customEnemies.js');
+  const { loadMonsterCareer } = await import('../src/characters/enemyEntity.js');
+  installBestiary();
+  const fetchBytes = async () => new Uint8Array(readFileSync(bsa));
+  const career = await customCareerTemplate(3200).load(fetchBytes);
+  const base = await loadMonsterCareer(15, fetchBytes);
+  assert.equal(career.name, 'Rattler');
+  assert.notEqual(base.name, 'Rattler');
+});
+
+test('a kit enemy is a monster or a class by its file, never by its id\'s bit 128', async () => {
+  const { isClassEnemyId, enemyEntityType, enemyLevelOf } = await import('../src/characters/enemyBasics.js');
+  installBestiary();
+  assert.equal(3200 & 128, 128, 'the Rattler\'s id carries the classic class bit');
+  assert.equal(isClassEnemyId(3200), false);
+  assert.equal(enemyEntityType(3200), 'monster');
+  assert.equal(enemyLevelOf(3200, 1), 11, 'its own level, not the player\'s');
+  assert.equal(isClassEnemyId(141), true, 'classic classes keep their bit');
+  assert.equal(isClassEnemyId(384), true, 'and the Expansion\'s');
+  assert.equal(isClassEnemyId(270), false);
+});
+
+test('a pattern\'s orb loads during the wind-up, so a fan\'s first shots are drawn', async () => {
+  const { createKitShots, KIT_SHOT_ARCHIVE } = await import('../src/bestiary/kitShots.js');
+  const textures = new Set(), made = [];
+  const renderer = { textures, createBillboardBatch: (a) => { const b = { archive: a }; made.push(b); return b; } };
+  let asked = 0;
+  const kit = createKitShots({ collider: { raycast: () => Infinity }, hurt: () => {}, renderer,
+    getTexture: async () => { asked++; return { getSize: () => ({ width: 24 }) }; },
+    uploadRecordFrame: (a, r, fr) => textures.add(`${a}_${r}#${fr}`) });
+  const blow = { kind: 'hurl', pattern: 'fan', seed: 7, origin: [0, 0, 0], yaw: 0, key: 'other' };
+  const f = { ai: { _tac: { state: 'windup', blow } }, dead: false };
+  kit.begin(0.05, [f]); kit.frame(f, [0, 0, 30]);
+  assert.equal(asked, 1, 'the wind-up asks for the orb');
+  await new Promise((r) => setTimeout(r, 0));
+  f.ai._tac = { state: 'engage', blow: null, landed: { blow, at: 0 } };
+  kit.begin(0.05, [f]); kit.frame(f, [0, 0, 30]);
+  assert.equal(kit.batches().length, 5, 'the landing frame draws all five orbs');
+  assert.ok(made.every((b) => b.archive === KIT_SHOT_ARCHIVE));
 });

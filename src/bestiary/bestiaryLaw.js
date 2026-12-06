@@ -14,7 +14,7 @@ export const LEGACY_ARCHIVES = Object.freeze([9949]);
 export const POSES = Object.freeze(['idle', 'windup', 'strike', 'hurt', 'dead']);
 export const VIEWS = Object.freeze(['front', 'side', 'back']);
 export const FAMILIES = Object.freeze(['beasts', 'undead', 'daedra', 'monsters', 'humans']);
-export const STANCES = Object.freeze(['presses', 'keeps-distance', 'corners', 'flanks']);
+export const STANCES = Object.freeze(['presses', 'keeps-distance', 'circles', 'corners', 'flanks']);
 export const TACTICS = Object.freeze(['always', 'switch']);
 export const SLUG_RE = /^[a-z][a-z0-9-]{1,47}$/;
 
@@ -50,22 +50,30 @@ export const PROBLEM_CODES = Object.freeze([
  *   when?: { range?: [number, number], healthBelow?: number, near?: number } }} Combo
  * @typedef {{ from: number[], places: { dungeon?: number[]|'any', region?: number[], wild?: boolean, climate?: number[] },
  *   level: [number, number], chance: number, night?: boolean, salt?: number }} Swap
+ */
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/**
  * @typedef {{ level: [number, number], health: [number, number], damage: [number, number], armor: number,
  *   weight: number, resist?: Record<string, number>, traits?: string[] }} Body
  * @typedef {{ combos: Combo[], stance: string, tactics: 'always'|'switch', cooldown?: [number, number],
  *   spellShare?: number }} Fight
- * @typedef {{ mode: 'poses', scale: number|[number, number], archive?: number, motion?: Record<string, number> }
+ * @typedef {{ wash?: [number, number, number], dye?: number }} Wash   (a colour drawn over the sprite, any mode)
+ */
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+/**
+ * @typedef {({ mode: 'poses', scale: number|[number, number], archive?: number, motion?: Record<string, number> }
  *   | { mode: 'frames', archive: number, dir: string, records: Record<string, string[]>, scale?: number|[number, number],
  *       layout?: Record<string, number>, charge?: { ready: number, dash: number },
- *       corpse?: { record: number, byFacing?: boolean } }} Pictures
+ *       corpse?: { record: number, byFacing?: boolean } }
+ *   | { mode: 'base' }) & Wash} Pictures
+ */
+const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+/**
  * @typedef {{ slug: string, id: number, legacyId?: boolean, name: string, family: string, note?: string, base: number,
  *   gender?: 'male'|'female', body: Body, fight: Fight, pictures: Pictures, appears: Swap[],
  *   drops: { table: string, hook?: string }, hook?: string, boss?: any }} EnemyFile
  */
-
-const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const pair = (v, lo, hi, f = int) => Array.isArray(v) && v.length === 2 && f(v[0], lo, hi) && f(v[1], lo, hi) && v[0] <= v[1];
 /** A classic enemy id a kit file may borrow a career from: a monster (0-42) or a class (128-146). */
 export const classicBase = (id) => int(id, 0, 42) || int(id, 128, 146);
@@ -147,7 +155,9 @@ export function enemyProblems(file, ctx = {}) {
     if (p.charge !== undefined && !(isObj(p.charge) && int(p.charge.ready, 0, 255) && int(p.charge.dash, 0, 255))) no('pictures');
     if (p.scale !== undefined && !scaleOk(p.scale)) no('pictures');
     if (p.corpse !== undefined && !(isObj(p.corpse) && int(p.corpse.record, 0, 255))) no('pictures');
-  } else no('pictures');
+  } else if (p.mode !== 'base') no('pictures');   // base: the base enemy's own sprites, no art of its own
+  if (isObj(p) && p.wash !== undefined && !(Array.isArray(p.wash) && p.wash.length === 3 && p.wash.every((v) => num(v, 0, 2)))) no('pictures');
+  if (isObj(p) && p.dye !== undefined && !num(p.dye, 0, 1)) no('pictures');
 
   if (!Array.isArray(file.appears) || file.appears.length > SWAPS_MAX) no('appears');
   else for (const s of file.appears) if (!swapOk(s)) no('appears');

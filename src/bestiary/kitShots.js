@@ -48,6 +48,7 @@ export function createKitShots({ collider, hurt, renderer = null, getTexture = n
    *  @param {any} f @param {number[]} feet @param {number} [height] @param {boolean} [alive] */
   function frame(f, feet, height = 1.8, alive = true) {
     const t = f?.ai?._tac, l = t?.landed, b = l?.blow;
+    if (t?.blow?.pattern) warm();   // the orb loads during the wind-up, so the pattern's first shots are drawn
     if (b && f._kitLanded !== b && !f.dead) {
       f._kitLanded = b;
       const mine = t.puppet ? !!l.mine : b.key === LOCAL_TARGET;

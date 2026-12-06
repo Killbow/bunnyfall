@@ -11,7 +11,7 @@ import { tacticsNow, setTacticsClock, tickTactics } from './tacticsClock.js';
 import { TELL, poiseOf, staggerSeconds, glintStrength, blowGuard, punishSeconds, windupSeconds, feints, chains, chainShape, trackYaw, blowCooldown, wholeSet, feintChance, trackShare, chainMax } from './tells.js';
 import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { noteFeud } from '../revenants/feudLedger.js';
-import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow } from '../bestiary/kitTactics.js';   // the bestiary kit's door
+import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';   // the bestiary kit's door
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
 const tacticsOnFor = (ai) => tacticsSwitchOn() || kitAlways(ai?.vitals?.());   // a kit file may fight with tactics always
@@ -393,11 +393,11 @@ export function tacticsStep(ai, dx, dz) {
     if (kit || (kit === undefined && open && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE)))) beginWindup(ai, s, ent, kit || shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
   }
   if (s.state === 'windup') return windupTurn(ai, s, now, skipped);
-  if (s.state === 'engage') { ai._tacStrike = true; return false; }
+  if (s.state === 'engage' && !kitKeeps(v)) { ai._tacStrike = true; return false; }   // a kit enemy that keeps its distance holds its stance instead
   if (s.state === 'swing') { ai._tacStrike = false; ai.moving = false; face(); return true; }
   ai._tacStrike = false;
   const hold = s.state === 'backoff' ? ring + TACT.BACKOFF_GAP : ring;
-  return (s.state === 'wait' && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, b, ux, uz, dist, hold, now, face);
+  return ((s.state === 'wait' || s.state === 'engage' || kitKeeps(v)) && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, b, ux, uz, dist, hold, now, face);
 }
 
 // An enemy walks the way it faces: it turns toward the point in place first, then steps.
@@ -422,7 +422,7 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
   b.key = targetKey(ai);
   if (b.key !== LOCAL && !ai.target?.isPeer) b.sand = true;
   if (shape === 'leap') { b.ahead = Math.min(BLOW.leap.range, Math.hypot(dx, dz)); b.jumpAt = b.land - BLOW.leap.arc; fitBlowToGround(b, ai.collider); }
-  if (shape === 'aimed') b.ahead = Math.hypot(dx, dz);
+  if (shape === 'aimed' || isRangedMove(shape)) b.ahead = Math.hypot(dx, dz);
   if (shape === 'pyre') b.ahead = Math.min(BLOW.pyre.range, Math.hypot(dx, dz));
   if (sig) {
     b.sig = true; b.mult = sig.mult; b.windPitch = sig.windPitch;
@@ -535,7 +535,7 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
       return true;
     }
   }
-  if (!verdict) { const tfo = targetFeet(ai, b.key !== undefined ? b.key : targetKey(ai)); beginOverreach(ai, s, b, now, b.lateIn === true && !(tfo && inBlow(b, tfo[0], tfo[2])), atMe); return true; }
+  if (!verdict && !isRangedMove(b.kind)) { const tfo = targetFeet(ai, b.key !== undefined ? b.key : targetKey(ai)); beginOverreach(ai, s, b, now, b.lateIn === true && !(tfo && inBlow(b, tfo[0], tfo[2])), atMe); return true; }
   s.state = 'engage';
   ai._tacStrike = true;
   return false;
@@ -556,7 +556,7 @@ export function signatureReaches(ai, ent, kind, dist, near, dx, dz) {
   return near;
 }
 export function gapCloses(ai, kind, dist, dx, dz, ent = null) {
-  if (kind !== 'charge' && kind !== 'leap') return false;
+  if (kind !== 'charge' && kind !== 'leap') return kitReaches(ai, kind, dist, dx, dz);   // a kit file's ranged move
   const P = BLOW[kind];
   if (!(dist >= P.from && dist <= (kind === 'charge' ? P.to : P.range))) return false;
   if (kind === 'leap' && ENEMY_BASICS[ent?.mobileType]?.behaviour === 'Flying') return false;

@@ -8,9 +8,9 @@ import { getPref } from '../ui/uiPrefs.js';
 
 export const telegraphContrastOn = () => getPref('telegraphContrast') === true;
 
-export const BLOW_KIND = Object.freeze({ lunge: 0, sweep: 1, slam: 2, ring: 3, charge: 0, leap: 2, aimed: 0, pyre: 2, cleave: 1 });
-const REACH = Object.freeze({ lunge: BLOW.lunge.len, sweep: BLOW.sweep.r, cleave: BLOW.cleave.r, slam: BLOW.slam.ahead + BLOW.slam.r, ring: BLOW.ring.rOut, charge: BLOW.charge.len, leap: BLOW.leap.range + BLOW.leap.r, aimed: 0, pyre: BLOW.pyre.range + BLOW.pyre.r });
-export const quadHalf = (kind, ahead = null) => (Number.isFinite(ahead) && (kind === 'leap' || kind === 'aimed' || kind === 'pyre') ? ahead + (kind === 'leap' ? BLOW.leap.r : kind === 'pyre' ? BLOW.pyre.r : 0) : REACH[kind] ?? BLOW_QUAD_HALF) + 0.6;
+export const BLOW_KIND = Object.freeze({ lunge: 0, sweep: 1, slam: 2, ring: 3, charge: 0, leap: 2, aimed: 0, pyre: 2, cleave: 1, hurl: 0 });
+const REACH = Object.freeze({ lunge: BLOW.lunge.len, sweep: BLOW.sweep.r, cleave: BLOW.cleave.r, slam: BLOW.slam.ahead + BLOW.slam.r, ring: BLOW.ring.rOut, charge: BLOW.charge.len, leap: BLOW.leap.range + BLOW.leap.r, aimed: 0, hurl: 0, pyre: BLOW.pyre.range + BLOW.pyre.r });
+export const quadHalf = (kind, ahead = null) => (Number.isFinite(ahead) && (kind === 'leap' || kind === 'aimed' || kind === 'hurl' || kind === 'pyre') ? ahead + (kind === 'leap' ? BLOW.leap.r : kind === 'pyre' ? BLOW.pyre.r : 0) : REACH[kind] ?? BLOW_QUAD_HALF) + 0.6;
 export const dimQuadHalf = (b) => { const P = blowDimOf(b); return (b.kind === 'lunge' ? Math.max(P.len, P.halfW) : b.kind === 'sweep' || b.kind === 'cleave' ? P.r : b.kind === 'ring' ? P.rOut : 4) + 0.6; };
 export const BLOW_QUAD_HALF = Math.max(...Object.values(REACH)) + 0.3;
 
@@ -46,8 +46,9 @@ export function blowField(kind, across, along, ahead = 0) {
     const inside = d >= P.rIn && d <= P.rOut;
     return { inside, edge: Math.max(0, (d - P.rIn) / (P.rOut - P.rIn)), rim: inside && (d - P.rIn < OUTLINE || P.rOut - d < OUTLINE) };
   }
-  if (kind === 'aimed') {
-    const W = BLOW.aimed.halfW, inside = along >= -0.3 && along <= ahead && Math.abs(across) <= W;
+  // A ranged kit move (hurl) is drawn as the aimed lane its shots fly down, though the lane itself strikes nothing.
+  if (kind === 'aimed' || kind === 'hurl') {
+    const W = BLOW[kind].halfW, inside = along >= -0.3 && along <= ahead && Math.abs(across) <= W;
     return { inside, edge: Math.max(0, (along + 0.3) / (ahead + 0.3)), rim: inside && (ahead - along < OUTLINE || W - Math.abs(across) < OUTLINE) };
   }
   if (kind === 'leap' || kind === 'pyre') {
@@ -200,7 +201,7 @@ export class FoeTelegraphPass {
       else if (b.kind === 'sweep' || b.kind === 'cleave') gl.uniform4f(U.uP, P.r, P.halfArc, 0, 0);
       else if (b.kind === 'ring') gl.uniform4f(U.uP, P.rIn, P.rOut, 0, 0);
       else if (b.kind === 'leap' || b.kind === 'pyre') gl.uniform4f(U.uP, P.r, b.ahead ?? 0, 0, 0);
-      else if (b.kind === 'aimed') gl.uniform4f(U.uP, b.ahead ?? 0, P.halfW, 0, 0);
+      else if (b.kind === 'aimed' || b.kind === 'hurl') gl.uniform4f(U.uP, b.ahead ?? 0, P.halfW, 0, 0);
       else gl.uniform4f(U.uP, P.r, P.ahead, 0, 0);
       if (b.technique) {
         gl.uniform1f(U.uHalf, techniqueQuadHalf(b));

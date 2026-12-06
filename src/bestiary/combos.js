@@ -1,13 +1,11 @@
 // @ts-check
-// Combos: a kit enemy's blows come in written sequences ("charge, sweep, sweep, then recover 1.5 s") instead of one
-// random shape at a time. Pure: ai/tactics.js keeps the state on the enemy's brain (`_tac.kc`) and runs each step
-// through its own chain state. Card: tools/codex/cards/bestiary-moves-and-combos.md.
+// Combos: a kit enemy's written blow sequences ("charge, sweep, sweep, then recover 1.5 s"). Pure: ai/tactics.js keeps
+// the state on the brain (`_tac.kc`) and runs each step through its chain. Card: tools/codex/cards/bestiary-moves-and-combos.md.
 
 /** @typedef {import('./bestiaryLaw.js').EnemyFile} EnemyFile */
 /** @typedef {import('./bestiaryLaw.js').Combo} Combo */
 /** @typedef {{ combo: number|null, step: number }} ComboState */
-/** @typedef {{ dist: number, health: number, near: number, now?: number, roll: number,
- *   canThrow?: (move: string) => boolean }} ComboCtx */
+/** @typedef {{ dist: number, health: number, near: number, now?: number, roll: number, canThrow?: (move: string) => boolean }} ComboCtx */
 
 /** @param {Combo} c @param {ComboCtx} ctx */
 export function comboHolds(c, ctx) {
@@ -34,9 +32,8 @@ export function pickCombo(file, ctx) {
 }
 
 /**
- * The next step of the enemy's combo. With none running it picks one (by weight, among those whose `when` holds and
- * whose first move can be thrown now) and gives its first move; then each call gives the next move with its gap,
- * and after the last the combo's recovery, ending it. Null when no combo can start.
+ * The next step of the enemy's combo: with none running, the first move of one picked by weight among those that may
+ * start now; then each next move with its gap; after the last, its recovery. Null when no combo can start.
  * @param {EnemyFile} file
  * @param {ComboState} state
  * @param {ComboCtx} ctx

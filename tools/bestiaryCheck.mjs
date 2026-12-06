@@ -43,8 +43,8 @@ for (const f of registry.all()) {
   once('slug', slug, slug);
   if (!f.pictures) continue;
   const archive = kitArchiveOf(f);
-  once('archive', archive, slug);
-  if (!(archive >= KIT_ARCHIVE_MIN && archive <= KIT_ARCHIVE_MAX) && !(f.legacyId && LEGACY_ARCHIVES.includes(archive))) problems.push(`${slug}: archive ${archive} is out of range`);
+  if (archive != null) once('archive', archive, slug);
+  if (archive != null && !(archive >= KIT_ARCHIVE_MIN && archive <= KIT_ARCHIVE_MAX) && !(f.legacyId && LEGACY_ARCHIVES.includes(archive))) problems.push(`${slug}: archive ${archive} is out of range`);
   for (const [record, frame, path] of pictureFrames(f)) {
     if (!existsSync(join(publicDir, path))) problems.push(`${slug}: record ${record} frame ${frame} has no picture at public/${path}`);
   }

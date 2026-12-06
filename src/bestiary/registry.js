@@ -3,11 +3,12 @@
 // A new enemy is one file in ./enemies/ and one line in FILES. Card: tools/codex/cards/bestiary-kit-overview.md.
 import { bestiaryOn } from '../mods/contentOff.js';
 import magebreakerSentinel from './enemies/magebreaker-sentinel.js';
+import rattler from './enemies/rattler.js';
 
 /** @typedef {import('./bestiaryLaw.js').EnemyFile} EnemyFile */
 
 /** @type {readonly EnemyFile[]} */
-const SHIPPED = Object.freeze([magebreakerSentinel]);
+const SHIPPED = Object.freeze([magebreakerSentinel, rattler]);
 
 let FILES = SHIPPED;
 let BY_ID = new Map(FILES.map((f) => [f.id, f]));

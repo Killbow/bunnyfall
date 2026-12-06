@@ -86,7 +86,7 @@ export function bestiaryEntries() {
       drops: f.drops.table,
       places: f.appears.map((s) => `${s.places.dungeon ? (s.places.dungeon === 'any' ? 'Dungeons' : `Dungeon types ${s.places.dungeon.join(', ')}`) : ''}${s.places.wild ? `${s.places.dungeon ? ', ' : ''}Wilderness` : ''}`
         + ` in place of ${s.from.map((id) => out.get(id)?.name ?? id).join(', ')}, levels ${s.level[0]}-${s.level[1]}, ${Math.round(s.chance * 1000) / 10}%`),
-      pictures: p.mode === 'frames'
+      pictures: p.mode === 'base' ? undefined : p.mode === 'frames'
         ? Object.values(p.records).flat().filter((n, i, all) => all.indexOf(n) === i).map((n) => `art/${p.dir}/${n}.png`)
         : poseFiles(f),
       ...(f.boss?.kind === 'hidden' ? { hidden: { waking: JSON.stringify(f.boss.waking), clues: (f.boss.clues ?? []).map((c) => c.text ?? String(c)), plaque: f.boss.rewards?.plaque } } : {}),
