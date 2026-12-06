@@ -5,7 +5,7 @@ export default {
   slug: 'FERRY01',
   title: 'Past the Reeds',
   switch: 'quests.ferry01',
-  note: 'The stand-in quest for quest files: talk with skill gates, a search, a fight, a party choice and two endings.',
+  note: 'The stand-in quest for quest files: talk with skill gates, a search, a fight, a party choice, a shared moment and two endings.',
   cast: {
     _edda_: { person: 'group Resident2 female local', at: '_home_' },
     _home_: { place: 'building 630439035:67074' },
@@ -80,7 +80,8 @@ export default {
         _hask_: [
           { id: 'caught', by: '_hask_', say: 'All right! I cut her rope. I only meant to set her drifting. The tide took her past the reeds. Nobody was meant to drown.', replies: [
             { text: 'Tell that to the guard.', party: true, do: [{ choose: ['fate', 'hand'] }] },
-            { text: 'Go. Leave Wayrest, and never row here again.', party: true, do: [{ choose: ['fate', 'spare'] }] },
+            // The first party in the world to let him go closes Edda's ferry for everyone: a shared moment.
+            { text: 'Go. Leave Wayrest, and never row here again.', party: true, do: [{ choose: ['fate', 'spare'] }, { moment: ['wayrest.ferry-closed'], already: 'closed' }] },
             { text: 'Give us a moment.', to: 'caught' },
           ] },
         ],
@@ -101,6 +102,19 @@ export default {
             { text: 'Row safe.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
           { id: 'lost', by: '_edda_', say: 'Gone, and free. Then I will not row past those reeds again. Not ever.', replies: [
+            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+          ] },
+        ],
+      },
+    },
+    {
+      // Someone else let _hask_ go before: the ferry was closed then, and stays closed.
+      id: 'closed',
+      text: 'Tell _edda_ what happened to the Wren',
+      objectives: [{ id: 'told', kind: 'talk', ref: '_edda_', text: 'Go back to _edda_' }],
+      talk: {
+        _edda_: [
+          { id: 'again', by: '_edda_', say: 'Let go again? The first time someone let that man walk, I turned my boat over. It stays over.', replies: [
             { text: 'I am sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],

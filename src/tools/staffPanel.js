@@ -22,6 +22,7 @@ import './staff/pages/events.js';
 import './staff/pages/moderation.js';
 import './staff/pages/inbox.js';
 import './staff/pages/notices.js';
+import './staff/pages/moments.js';
 import './staff/pages/audit.js';
 
 wearTheme(document);

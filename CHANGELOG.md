@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-06
 
 - New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the south-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
+- New: Some quest choices are shared by the whole world, and the first one made stands. In "Past the Reeds", the first party to let the ferryman go closes the ferry for everyone.
 
 ## 2026-12-05
 

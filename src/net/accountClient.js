@@ -1380,6 +1380,17 @@ export function accountQuestlines({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS
   };
 }
 
+// BUNNYFALL (quest files): shared moments (server-account/src/moments.js). An answer that is not a moment's comes back
+// null, which src/quests/moments.js reads as "try again later".
+export function accountMoments({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
+  const post = waitedPost({ fetch, storage }, waitMs);
+  return {
+    list: async () => { const a = /** @type {any} */ (await post('/v1/moments/list', {})); return a?.ok && Array.isArray(a.data?.moments) ? a.data : null; },
+    set: async (body) => { const a = /** @type {any} */ (await post('/v1/moments/set', body)); return a?.ok && typeof a.data?.set === 'boolean' ? a.data : null; },
+    account: () => storedSession(storage)?.id ?? null,
+  };
+}
+
 export function accountEg({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   const post = waitedPost({ fetch, storage }, waitMs);
   return {

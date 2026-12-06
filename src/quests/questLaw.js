@@ -3,6 +3,7 @@
 // Pure: no DOM, network or clock, so the compiler, the check tool, the translator and the tests all read it.
 
 import { ACT_IDS } from '../systems/questlines/qlActs.js';
+import { MOMENT_KEY, MOMENT_VALUE_MAX } from './momentLaw.js';
 
 /**
  * @typedef {{ person: string, at?: string, portrait?: string }} Person   tail of a `Person` line, e.g. 'factiontype Province local'
@@ -51,8 +52,7 @@ export const SYMBOL = /^_[A-Za-z0-9_.]+_$/;
 export const STAGE_ID = /^[a-z][a-z0-9-]{0,23}$/;
 export const NODE_ID = /^[a-z][a-z0-9-]{0,23}$/;
 export const BRANCH = /^[a-z][a-z0-9-]{0,23}$/;
-export const MOMENT_KEY = /^[a-z0-9-]+(\.[a-z0-9-]+){1,3}$/;
-export const MOMENT_VALUE_MAX = 64;
+export { MOMENT_KEY, MOMENT_VALUE_MAX } from './momentLaw.js';
 export const CAST_KINDS = Object.freeze(['person', 'place', 'foe', 'item', 'clock']);
 export const OBJECTIVE_KINDS = Object.freeze(['go', 'talk', 'find', 'defeat', 'use', 'protect', 'choose', 'survive', 'act']);
 export const EFFECT_KEYS = Object.freeze(['choose', 'stage', 'give', 'take', 'gold', 'fight', 'shop', 'moment']);
