@@ -17,7 +17,7 @@ const at = process.argv.indexOf('--public');
 const publicDir = at > 0 && process.argv[at + 1] ? resolve(process.argv[at + 1]) : join(root, 'public');
 const hooksDir = join(root, 'src/bestiary/hooks');
 const hooks = new Set(existsSync(hooksDir) ? readdirSync(hooksDir).filter((n) => n.endsWith('.js')).map((n) => n.slice(0, -3)) : []);
-const ctx = { moves: new Set(Object.keys(MOVES)), patterns: new Set(Object.keys(PATTERNS)), hooks };
+const ctx = { moves: new Set(Object.keys(MOVES)), patterns: new Set(Object.keys(PATTERNS)), hooks, slugs: new Set(registry.all().map((f) => f.slug)) };
 
 const problems = [];
 const seen = { id: new Map(), slug: new Map(), archive: new Map() };

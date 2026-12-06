@@ -1,7 +1,9 @@
 // @ts-check
 // The bestiary kit's law: what one enemy file looks like and the problems that refuse it. Pure: no DOM, network or
-// clock, and no imports, so the client, the relay, the check tool and tests all read it.
+// clock, and no imports but the boss's own pure laws, so the client, the relay, the check tool and tests all read it.
 // Card: tools/codex/cards/bestiary-kit-overview.md.
+import { wakingOk } from './waking.js';
+import { siteOk, arenaOk, PHASES_MAX } from './arena.js';
 
 export const KIT_ID_MIN = 3200;
 export const KIT_ID_MAX = 3583;
@@ -41,7 +43,8 @@ export const kitCeiling = (level) => KIT_CEILINGS[Math.max(1, Math.min(KIT_LEVEL
 export const PROBLEM_CODES = Object.freeze([
   'shape', 'slug', 'id-range', 'name', 'family', 'base', 'body', 'level', 'health', 'damage', 'armor', 'weight',
   'health-bound', 'damage-bound', 'fight', 'combo', 'move', 'pattern', 'stance', 'tactics', 'cooldown', 'spell-share',
-  'pictures', 'archive-range', 'appears', 'drops', 'hook', 'boss',
+  'pictures', 'archive-range', 'appears', 'drops', 'hook', 'boss', 'boss-site', 'boss-waking', 'boss-clues',
+  'boss-arena', 'boss-phases', 'boss-rewards',
 ]);
 
 /**
@@ -83,7 +86,7 @@ const scaleOk = (s) => num(s, 0.1, 4) || (Array.isArray(s) && s.length === 2 && 
  * The problems that refuse a file, as codes (empty when it passes). With `ctx`, moves, patterns and hooks are checked
  * against the real sets; without it only their shape is.
  * @param {any} file
- * @param {{ moves?: Set<string>, patterns?: Set<string>, hooks?: Set<string> }} [ctx]
+ * @param {{ moves?: Set<string>, patterns?: Set<string>, hooks?: Set<string>, slugs?: Set<string> }} [ctx]
  * @returns {string[]}
  */
 export function enemyProblems(file, ctx = {}) {
@@ -125,8 +128,8 @@ export function enemyProblems(file, ctx = {}) {
     else {
       for (const c of f.combos) comboProblems(c, ctx, no);
       // A move fires one pattern wherever the file uses it: the wire names the move and the seed, not the pattern.
-      const fires = new Map();
-      for (const c of f.combos) for (const s of Array.isArray(c?.steps) ? c.steps : []) {
+      const fires = new Map(), phased = Array.isArray(file.boss?.phases) ? file.boss.phases.flatMap((p) => (Array.isArray(p?.combos) ? p.combos : [])) : [];
+      for (const c of [...f.combos, ...phased]) for (const s of Array.isArray(c?.steps) ? c.steps : []) {
         if (!s?.pattern) continue;
         if (fires.has(s.move) && fires.get(s.move) !== s.pattern) no('pattern');
         fires.set(s.move, s.pattern);
@@ -164,7 +167,7 @@ export function enemyProblems(file, ctx = {}) {
 
   const d = file.drops;
   if (!isObj(d) || typeof d.table !== 'string' || !/^[A-Z]$/.test(d.table) || (d.hook !== undefined && !hookOk(d.hook))) no('drops');
-  if (file.boss !== undefined && !isObj(file.boss)) no('boss');
+  if (file.boss !== undefined) bossProblems(file, ctx, no);
   return [...out];
 }
 
@@ -187,6 +190,48 @@ function comboProblems(c, ctx, no) {
       if (w.near !== undefined && !int(w.near, 0, 16)) no('combo');
     }
   }
+}
+
+export const CLUE_KINDS = Object.freeze(['rumour', 'book', 'npc', 'landmark']);
+export const CLUES_MAX = 8;
+const KEY_RE = /^[a-z][a-z0-9-]{0,47}$/;
+
+/** A boss's problems: a hidden one has its site, waking, clues, arena, phases and rewards, and never swaps in.
+ *  @param {any} file @param {{ moves?: Set<string>, patterns?: Set<string>, hooks?: Set<string>, slugs?: Set<string> }} ctx
+ *  @param {(code: string) => void} no */
+function bossProblems(file, ctx, no) {
+  const b = file.boss;
+  if (!isObj(b) || b.kind !== 'hidden') { no('boss'); return; }
+  if (Array.isArray(file.appears) && file.appears.length) no('appears');
+  if (!siteOk(b.site)) no('boss-site');
+  if (!wakingOk(b.waking)) no('boss-waking');
+  const clueOk = (c) => isObj(c) && CLUE_KINDS.includes(c.kind) && typeof c.ref === 'string' && c.ref.length > 0 && c.ref.length <= 64
+    && (c.text === undefined || (typeof c.text === 'string' && c.text.length <= 400));
+  if (!Array.isArray(b.clues) || !b.clues.length || b.clues.length > CLUES_MAX || !b.clues.every(clueOk)) no('boss-clues');
+  if (!arenaOk(b.arena)) no('boss-arena');
+  const ph = b.phases ?? [];
+  if (!Array.isArray(ph) || ph.length > PHASES_MAX) no('boss-phases');
+  else {
+    let last = 1;
+    for (const p of ph) {
+      if (!isObj(p) || !num(p.below, 0.01, 0.99) || !(p.below < last)) { no('boss-phases'); continue; }
+      last = p.below;
+      if (p.combos !== undefined) {
+        if (!Array.isArray(p.combos) || !p.combos.length || p.combos.length > COMBOS_MAX) no('boss-phases');
+        else for (const c of p.combos) comboProblems(c, ctx, no);
+      }
+      if (p.stance !== undefined && !STANCES.includes(p.stance)) no('boss-phases');
+      if (p.pictures !== undefined && !isObj(p.pictures)) no('boss-phases');
+      if (p.adds !== undefined && !(Array.isArray(p.adds) && p.adds.length <= 4 && p.adds.every((a) => isObj(a)
+        && typeof a.slug === 'string' && SLUG_RE.test(a.slug) && (!ctx.slugs || ctx.slugs.has(a.slug)) && int(a.n, 1, 6)))) no('boss-phases');
+    }
+  }
+  const r = b.rewards;
+  const hookOk = (h) => typeof h === 'string' && /^[a-z][a-zA-Z0-9-]{0,47}$/.test(h) && (!ctx.hooks || ctx.hooks.has(h));
+  if (!isObj(r) || !hookOk(r.item) || typeof r.trophy !== 'string' || !KEY_RE.test(r.trophy)
+    || typeof r.title !== 'string' || !r.title.trim() || r.title.length > 40
+    || (r.plaque !== undefined && (typeof r.plaque !== 'string' || r.plaque.length > 120))) no('boss-rewards');
+  if (b.hook !== undefined && !hookOk(b.hook)) no('hook');
 }
 
 /** @param {any} s */

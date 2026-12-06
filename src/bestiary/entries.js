@@ -89,7 +89,7 @@ export function bestiaryEntries() {
       pictures: p.mode === 'base' ? undefined : p.mode === 'frames'
         ? Object.values(p.records).flat().filter((n, i, all) => all.indexOf(n) === i).map((n) => `art/${p.dir}/${n}.png`)
         : poseFiles(f),
-      ...(f.boss?.kind === 'hidden' ? { hidden: { waking: JSON.stringify(f.boss.waking), clues: (f.boss.clues ?? []).map((c) => c.text ?? String(c)), plaque: f.boss.rewards?.plaque } } : {}),
+      ...(f.boss?.kind === 'hidden' ? { hidden: { waking: JSON.stringify(f.boss.waking), clues: (f.boss.clues ?? []).map((c) => c.text ?? `${c.kind}: ${c.ref}`), plaque: f.boss.rewards?.plaque } } : {}),
     });
   }
   return [...out.values()].sort((a, b) => a.id - b.id);

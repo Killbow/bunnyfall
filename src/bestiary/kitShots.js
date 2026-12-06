@@ -8,6 +8,7 @@ import { patternShots, shotPosition, shotHits, patternDuration, PATTERN_ORB_RADI
 import { strikesEvery } from './moves.js';
 import { inBlow } from '../ai/blowShapes.js';
 import { LOCAL_TARGET } from '../ai/tactics.js';
+import { kitDrawBatches } from './kitDraws.js';
 
 /** A bystander's share of their health a cleave takes, times the move's mult (the target's blow is the enemy's own). */
 export const KIT_BYSTANDER_SHARE = 0.06;
@@ -84,14 +85,15 @@ export function createKitShots({ collider, hurt, renderer = null, getTexture = n
   }
 
   function drawBatches() {
-    if (!renderer || !orbs.length || !orbReady) return [];
+    const extra = kitDrawBatches();   // a hidden boss's arena edge (bestiary/bossHost.js)
+    if (!renderer || !orbs.length || !orbReady) return extra;
     uploadRecordFrame?.(KIT_SHOT_ARCHIVE, 0, 0);
     while (batches.length < orbs.length) {
       const b = renderer.createBillboardBatch(KIT_SHOT_ARCHIVE, '0#0', { w: 2 * PATTERN_ORB_RADIUS, h: 2 * PATTERN_ORB_RADIUS }, [[0, 0, 0]]);
       b.noShadow = true; batches.push(b);
     }
     for (let i = 0; i < orbs.length; i++) batches[i].origin = [orbs[i][0], orbs[i][1] - PATTERN_ORB_RADIUS, orbs[i][2]];
-    return batches.slice(0, orbs.length);
+    return [...batches.slice(0, orbs.length), ...extra];
   }
   function offset(delta) {
     for (const s of live) for (const shot of s.shots) for (let i = 0; i < 3; i++) shot.origin[i] += delta[i];

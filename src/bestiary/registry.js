@@ -41,9 +41,24 @@ export const registry = Object.freeze({
  *  @param {any} entity */
 export const kitSpellShare = (entity) => kitFileOf(entity)?.fight.spellShare ?? 1;
 
-/** The kit file of an enemy entity or mobile type, when it is switched on. @param {any} entOrType */
+/** @type {WeakMap<EnemyFile, EnemyFile[]>} */
+const _phased = new WeakMap();
+/** A boss file as its phase fights: the phase's combos and stance over the file's (bestiary/arena.js phaseAt).
+ *  @param {EnemyFile} f @param {number} n */
+export function phasedFile(f, n) {
+  const p = f.boss?.phases?.[n - 1];
+  if (!p) return f;
+  const all = _phased.get(f) ?? [];
+  if (!_phased.has(f)) _phased.set(f, all);
+  return (all[n] ??= Object.freeze({ ...f, fight: Object.freeze({ ...f.fight, combos: p.combos ?? f.fight.combos, stance: p.stance ?? f.fight.stance }) }));
+}
+
+/** The kit file of an enemy entity or mobile type, when it is switched on; a boss entity's, as its phase
+ *  (`kitPhase`, set by bestiary/bossHost.js) fights. @param {any} entOrType */
 export function kitFileOf(entOrType) {
   const id = typeof entOrType === 'number' ? entOrType : entOrType?.mobileType;
   const f = Number.isInteger(id) ? BY_ID.get(id) : null;
-  return f && isOn(f.slug) ? f : null;
+  if (!f || !isOn(f.slug)) return null;
+  const n = typeof entOrType === 'object' ? entOrType?.kitPhase : 0;
+  return n > 0 && f.boss ? phasedFile(f, n) : f;
 }

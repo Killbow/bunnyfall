@@ -804,3 +804,190 @@ test('a pattern\'s orb loads during the wind-up, so a fan\'s first shots are dra
   assert.equal(kit.batches().length, 5, 'the landing frame draws all five orbs');
   assert.ok(made.every((b) => b.archive === KIT_SHOT_ARCHIVE));
 });
+
+// ---- Part C: hidden bosses ----
+import { wakingHolds, wakingOk, wakingNames, WAKING_WEATHER, hourIn, moonShows } from '../src/bestiary/waking.js';
+import { inArena, atSite, phaseAt, hazardsDue, siteDistance, NATIVE_PER_M } from '../src/bestiary/arena.js';
+import { phasedFile, kitFileOf } from '../src/bestiary/registry.js';
+
+export function hiddenBoss(over = {}) {
+  return {
+    ...minimalFile(), slug: 'test-boss', id: 3456, name: 'Test Boss', appears: [],
+    body: { level: [20, 20], health: [3000, 3000], damage: [20, 60], armor: 0, weight: 2000 },
+    boss: {
+      kind: 'hidden',
+      site: { dungeon: { mapId: 1234, block: 'N0000005.RDB', at: [10, 0, 20] } },
+      waking: { all: [{ atSite: true }, { hour: [22, 3] }, { any: [{ weather: ['rain', 'thunder'] }, { moon: 'full' }] }] },
+      clues: [{ kind: 'rumour', ref: 'Daggerfall', text: 'They say the bells ring under the lake at night.' }],
+      arena: { r: 14, hazards: [{ kind: 'water', every: 10 }, { kind: 'rocks', every: 15, r: 3 }] },
+      phases: [{ below: 0.66, stance: 'circles' }, { below: 0.33, combos: [{ steps: [{ move: 'hurl', pattern: 'ring' }], recover: 1, weight: 1 }], adds: [{ slug: 'rattler', n: 2 }] }],
+      rewards: { item: 'testBossItem', trophy: 'test-boss-skull', title: 'Bell-Breaker', plaque: 'First to silence the bells' },
+      ...over,
+    },
+  };
+}
+const bossCtx = () => ({ ...ctx(), hooks: new Set(['testBossItem']), slugs: new Set(['rattler', 'test-boss']) });
+
+test('a hidden boss file passes, and each of its parts is checked', () => {
+  assert.deepEqual(enemyProblems(hiddenBoss(), bossCtx()), []);
+  const refused = (over, code) => assert.ok(enemyProblems(hiddenBoss(over), bossCtx()).includes(code), `${JSON.stringify(over)} -> ${code}`);
+  refused({ kind: 'roaming' }, 'boss');
+  refused({ site: { dungeon: { mapId: 0, block: 'N0000005.RDB', at: [0, 0, 0] } } }, 'boss-site');
+  refused({ site: { wild: { at: [10, 10] } } }, 'boss-site');
+  refused({ waking: { hour: [22, 25] } }, 'boss-waking');
+  refused({ waking: { weather: ['acid'] } }, 'boss-waking');
+  refused({ waking: { all: [] } }, 'boss-waking');
+  refused({ clues: [] }, 'boss-clues');
+  refused({ clues: [{ kind: 'dream', ref: 'x' }] }, 'boss-clues');
+  refused({ arena: { r: 2 } }, 'boss-arena');
+  refused({ arena: { r: 10, hazards: [{ kind: 'lava', every: 5 }] } }, 'boss-arena');
+  refused({ phases: [{ below: 0.3 }, { below: 0.6 }] }, 'boss-phases');
+  refused({ phases: [{ below: 0.5, adds: [{ slug: 'nobody', n: 1 }] }] }, 'boss-phases');
+  refused({ rewards: { item: 'testBossItem', trophy: 'x-y', title: '' } }, 'boss-rewards');
+  refused({ rewards: { item: 'unknownHook', trophy: 'x-y', title: 'T' } }, 'boss-rewards');
+  assert.ok(enemyProblems({ ...hiddenBoss(), appears: minimalFile().appears }, bossCtx()).includes('appears'), 'a hidden boss never swaps in');
+  assert.deepEqual(enemyProblems(hiddenBoss({ site: { wild: { at: [500 * 32768, 200 * 32768], r: 40 } } }), bossCtx()), []);
+});
+
+test('waking: every condition, and all/any combined', () => {
+  const ctxAt = (o = {}) => ({ atSite: true, hour: 23.5, weather: 'rain', moon: 2, carries: (k) => k === 'bell-rope', uses: (k) => k === 'altar', questStep: (s) => s === 'heard-bells', ...o });
+  assert.equal(wakingHolds({ atSite: true }, ctxAt()), true);
+  assert.equal(wakingHolds({ atSite: true }, ctxAt({ atSite: false })), false);
+  assert.equal(wakingHolds({ hour: [22, 3] }, ctxAt()), true, 'wraps past midnight');
+  assert.equal(wakingHolds({ hour: [22, 3] }, ctxAt({ hour: 2.9 })), true);
+  assert.equal(wakingHolds({ hour: [22, 3] }, ctxAt({ hour: 4 })), false);
+  assert.equal(wakingHolds({ hour: [9, 17] }, ctxAt({ hour: 17.99 })), true, 'whole hours, both ends');
+  assert.equal(wakingHolds({ hour: [9, 17] }, ctxAt({ hour: 8.99 })), false);
+  assert.equal(wakingHolds({ weather: ['rain', 'thunder'] }, ctxAt()), true);
+  assert.equal(wakingHolds({ weather: ['snow'] }, ctxAt()), false);
+  assert.equal(wakingHolds({ weather: ['snow'] }, ctxAt({ weather: null })), false);
+  for (const [face, yes, no] of [['full', 4, 3], ['new', 0, 1], ['waxing', 2, 4], ['waning', 6, 0]]) {
+    assert.equal(wakingHolds({ moon: face }, ctxAt({ moon: yes })), true, face);
+    assert.equal(wakingHolds({ moon: face }, ctxAt({ moon: no })), false, face);
+  }
+  assert.equal(moonShows('full', -1), false, 'no moon (LUNAR_PHASES.None)');
+  assert.equal(wakingHolds({ carries: 'bell-rope' }, ctxAt()), true);
+  assert.equal(wakingHolds({ carries: 'lute' }, ctxAt()), false);
+  assert.equal(wakingHolds({ uses: 'altar' }, ctxAt()), true);
+  assert.equal(wakingHolds({ uses: 'altar' }, { atSite: true }), false, 'no reader, no use');
+  assert.equal(wakingHolds({ questStep: 'heard-bells' }, ctxAt()), true);
+  assert.equal(wakingHolds({ questStep: 'other' }, ctxAt()), false);
+  const tree = hiddenBoss().boss.waking;
+  assert.equal(wakingHolds(tree, ctxAt()), true);
+  assert.equal(wakingHolds(tree, ctxAt({ weather: 'sunny' })), false, 'any: neither branch');
+  assert.equal(wakingHolds(tree, ctxAt({ weather: 'sunny', moon: 4 })), true, 'any: the other branch');
+  assert.equal(wakingHolds(tree, ctxAt({ hour: 12 })), false, 'all: one fails');
+  assert.equal(wakingHolds({ all: [] }, ctxAt()), false, 'an empty all never holds');
+  assert.equal(wakingHolds({ bogus: 1 }, ctxAt()), false);
+  assert.equal(wakingOk({ atSite: true, hour: [1, 2] }), false, 'one condition a node');
+  assert.equal(wakingOk({ all: [{ all: [{ all: [{ all: [{ all: [{ atSite: true }] }] }] }] }] }), false, 'too deep');
+  assert.deepEqual(wakingNames({ all: [{ uses: 'altar' }, { any: [{ uses: 'bell' }, { carries: 'rope' }] }] }, 'uses'), ['altar', 'bell']);
+  assert.equal(hourIn([0, 23], 23.99), true);
+});
+
+test('the waking\'s weather names are the game\'s', async () => {
+  const { WEATHER_TYPES } = await import('../src/world/weather.js');
+  assert.deepEqual([...WAKING_WEATHER], [...WEATHER_TYPES]);
+});
+
+test('phaseAt at each threshold', () => {
+  const b = hiddenBoss().boss;
+  assert.equal(phaseAt(b, 1), 0);
+  assert.equal(phaseAt(b, 0.66), 0, 'at the threshold is not below it');
+  assert.equal(phaseAt(b, 0.659), 1);
+  assert.equal(phaseAt(b, 0.33), 1);
+  assert.equal(phaseAt(b, 0.32), 2);
+  assert.equal(phaseAt(b, 0), 2);
+  assert.equal(phaseAt({}, 0.1), 0, 'no phases');
+});
+
+test('inArena and atSite: a dungeon block, one floor, and the wilds in native units', () => {
+  const b = hiddenBoss().boss;
+  const here = (at, mapId = 1234) => ({ mapId, at });
+  assert.equal(inArena(b.site, b.arena, here([10, 0, 20])), true);
+  assert.equal(inArena(b.site, b.arena, here([10 + 13.9, 1, 20])), true);
+  assert.equal(inArena(b.site, b.arena, here([10 + 14.1, 0, 20])), false);
+  assert.equal(inArena(b.site, b.arena, here([10, 5, 20])), false, 'a floor above');
+  assert.equal(inArena(b.site, b.arena, here([10, 0, 20], 999)), false, 'another dungeon');
+  assert.equal(inArena(b.site, b.arena, null), false);
+  const w = { wild: { at: [1000, 2000], r: 40 } };
+  assert.equal(siteDistance(w, { at: [1000 + 20 * NATIVE_PER_M, 2000] }), 20);
+  assert.equal(inArena(w, b.arena, { at: [1000 + 13 * NATIVE_PER_M, 2000] }), true);
+  assert.equal(inArena(w, b.arena, { at: [1000 + 15 * NATIVE_PER_M, 2000] }), false);
+  assert.equal(atSite(w, b.arena, { at: [1000 + 39 * NATIVE_PER_M, 2000] }), true, 'the site\'s own radius');
+  assert.equal(atSite(b.site, b.arena, here([10, 0, 33])), true, 'a dungeon site is its arena');
+});
+
+test('hazards fall due on their beat', () => {
+  const a = hiddenBoss().boss.arena;
+  assert.deepEqual(hazardsDue(a, 9.9, 10.1).map((h) => h.kind), ['water']);
+  assert.deepEqual(hazardsDue(a, 29.9, 30.0).map((h) => h.kind), ['water', 'rocks']);
+  assert.deepEqual(hazardsDue(a, 10.1, 11), []);
+  assert.deepEqual(hazardsDue(a, 5, 5), []);
+});
+
+test('a boss fights as its phase: the phase\'s stance and combos over its own', () => {
+  const f = hiddenBoss();
+  _registryFilesForTest([f]);
+  try {
+    assert.equal(kitFileOf({ mobileType: 3456 }).fight.stance, 'presses');
+    assert.equal(kitFileOf({ mobileType: 3456, kitPhase: 1 }).fight.stance, 'circles');
+    const p2 = kitFileOf({ mobileType: 3456, kitPhase: 2 });
+    assert.equal(p2.fight.stance, 'presses', 'phase 2 names no stance');
+    assert.equal(p2.fight.combos[0].steps[0].move, 'hurl');
+    assert.equal(phasedFile(f, 2), p2, 'one view a phase');
+    assert.equal(kitFileOf(3456), f, 'a type alone is the file');
+  } finally { _registryFilesForTest(null); }
+});
+
+test('the boss host: looks, wakes when the waking holds, stands the boss as owner, phases, adds, hazards, the kill', async () => {
+  const { createBossHost } = await import('../src/bestiary/bossHost.js');
+  const boss = hiddenBoss({ site: { dungeon: { mapId: 77, block: 'N0000005.RDB', at: [10, 0, 20] } } });
+  let clock = 1_000_000;
+  const sent = [], said = [], spawned = [], hurt = [], found = [];
+  let feet = [100 + 10, 0, 200 + 20], holds = true;
+  const host = createBossHost({
+    files: () => [boss], now: () => clock,
+    place: () => ({ mode: 'dungeon', mapId: 77, blockOrigin: (b) => (b === 'N0000005.RDB' ? [100, 0, 200] : null),
+      toSite: (p) => ({ mapId: 77, at: [p[0] - 100, p[1], p[2] - 200] }), toScene: () => null }),
+    feet: () => feet,
+    wakingCtx: () => ({ hour: holds ? 23 : 12, weather: 'rain', moon: 0 }),
+    send: (w) => { sent.push(w); return true; }, me: () => 'peer-a',
+    spawn: async (id, at) => { const f = { mobileType: id, ai: { feet: at }, entity: { mobileType: id, health: 3000, maxHealth: 3000 }, dead: false }; spawned.push(f); return f; },
+    hurt: (s) => hurt.push(s), say: (s) => said.push(s), found: (slug) => found.push(slug),
+  });
+  _registryFilesForTest([boss, ...registry.all()]);
+  try {
+    host.tick();
+    assert.deepEqual(sent.shift(), { t: 'bw', s: 'test-boss', w: 0, c: [110, 0, 220] }, 'first a look, with the arena centre');
+    assert.deepEqual(found, ['test-boss'], 'standing in the arena finds the site');
+    host.heard({ t: 'bw', s: 'test-boss', st: 'asleep' });
+    holds = false; clock += 600; host.tick();
+    assert.equal(sent.length, 0, 'no wake while the waking does not hold');
+    holds = true; clock += 600; host.tick();
+    assert.equal(sent.shift()?.w, 1, 'a wake ask once it holds');
+    clock += 600; host.tick();
+    assert.equal(sent.length, 0, 'not again inside BOSS_WAKE_MS');
+    host.heard({ t: 'bw', s: 'test-boss', ok: true, owner: 'peer-a', ag: 0 });
+    assert.match(said.pop(), /wakes/);
+    clock += 600; host.tick(); await Promise.resolve(); await Promise.resolve();
+    assert.equal(spawned.length, 1, 'the owner stands the boss');
+    assert.deepEqual(spawned[0].ai.feet, [110, 0, 220]);
+    const e = spawned[0].entity;
+    e.health = 1500; clock += 600; host.tick();
+    assert.equal(e.kitPhase, 1, 'below 0.66: phase 1');
+    e.health = 900; clock += 600; host.tick(); await Promise.resolve();
+    assert.equal(e.kitPhase, 2);
+    assert.deepEqual(spawned.slice(1).map((f) => f.mobileType), [3200, 3200], 'phase 2 calls two Rattlers');
+    clock = 1_000_000 + 1800 + 10_000; host.tick();
+    assert.ok(hurt.length >= 1 && said.some((s) => /water/.test(s)), 'the water hazard on its beat');
+    spawned[0].dead = true; clock += 600; host.tick();
+    assert.deepEqual(sent.pop(), { t: 'bk', s: 'test-boss' }, 'the owner tells the kill');
+    assert.equal(host.siteState('test-boss').state, 'asleep');
+    assert.equal(host.heard({ t: 'bk', s: 'test-boss', rc: 'b1.x.y' }), 'b1.x.y', 'a receipt is handed back to claim');
+    feet = [500, 0, 500]; host.heard({ t: 'bw', s: 'test-boss', why: 'awake', owner: 'peer-b', ag: 4000 });
+    const before = sent.length; clock += 600; host.tick();
+    assert.equal(sent.length, before, 'away from the site, nothing is asked');
+    assert.equal(spawned.length, 3, 'another\'s boss is never stood here');
+  } finally { _registryFilesForTest(null); host.dispose(); }
+});

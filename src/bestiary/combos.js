@@ -69,6 +69,7 @@ export function comboBroken(file, state) {
  *  @param {EnemyFile} file */
 export function fileMoves(file) {
   const out = [];
-  for (const c of file.fight.combos) for (const s of c.steps) if (!out.includes(s.move)) out.push(s.move);
+  const combos = [...file.fight.combos, ...(file.boss?.phases ?? []).flatMap((p) => p.combos ?? [])];   // a boss's phases too
+  for (const c of combos) for (const s of c.steps) if (!out.includes(s.move)) out.push(s.move);
   return Object.freeze(out);
 }

@@ -1,0 +1,207 @@
+// @ts-check
+// The client's hidden bosses: at a boss's site it reads the waking for the local player and asks the relay to wake
+// it (`bw`); the one the relay names owner stands the boss, runs its phases (its fight as `kitPhase`, its adds) and
+// tells the relay of the kill (`bk`). Every client in the arena runs the arena's hazards on its own player from the
+// relay's wake time, and sees the arena's edge. Wired by one line in bootWorld (scenes/world.js); the game is reached
+// only through `deps`. Card: tools/codex/cards/bestiary-hidden-bosses.md.
+import { registry } from './registry.js';
+import { wakingHolds } from './waking.js';
+import { inArena, atSite, phaseAt, hazardsDue } from './arena.js';
+import { addKitDraw } from './kitDraws.js';
+import { t } from '../ui/textManager.js';
+
+export const BOSS_LOOK_MS = 10_000;    // a client at a site asks the relay for the boss's state this often while it knows none
+export const BOSS_WAKE_MS = 5_000;     // and asks to wake it no more often than this
+export const BOSS_TICK_MS = 500;       // the waking and the arena are read this often
+export const BOSS_EDGE_POINTS = 32;
+export const BOSS_EDGE_SIZE = 0.35;    // m, each mark of the edge
+export const BOSS_ADDS_R = 3;          // m from the boss its adds stand
+export const BOSS_HAZARD_SHARE = 0.05; // a hazard's share of the player's health, unless it names one
+const EDGE_ARCHIVE = 9947;             // the kit's orb (bestiary/kitShots.js KIT_SHOT_ARCHIVE)
+
+export const BOSS_TEXT = Object.freeze({
+  wakes: (name) => t('bestiary.boss.wakes', '{name} wakes.', { name }),
+  awake: (name) => t('bestiary.boss.awake', '{name} is already awake. Fight beside them.', { name }),
+  phase: (name) => t('bestiary.boss.phase', '{name} changes its fight.', { name }),
+  enter: () => t('bestiary.boss.enter', 'You step into the arena.'),
+  hazard: (kind) => (kind === 'water' ? t('bestiary.boss.water', 'The water surges round your feet.')
+    : kind === 'rocks' ? t('bestiary.boss.rocks', 'Stones fall from above.')
+      : t('bestiary.boss.dark', 'The light gutters out for a moment.')),
+  falls: (name) => t('bestiary.boss.falls', '{name} falls.', { name }),
+});
+
+/**
+ * @typedef {{ mode: string, mapId?: number|null, blockOrigin?: (block: string|number) => number[]|null,
+ *   toSite: (scene: number[]) => import('./arena.js').SitePos|null, toScene: (site: any) => number[]|null,
+ *   centreWire?: (scene: number[]) => number[]|null }} BossPlace
+ * @typedef {{ place: () => BossPlace|null, feet: () => number[]|null, wakingCtx: () => Omit<import('./waking.js').WakingCtx, 'atSite'>,
+ *   send: (word: Record<string, unknown>) => boolean, me: () => string|null, spawn: (mobileType: number, at: number[]) => Promise<any>,
+ *   hurt: (share: number) => void, say: (text: string) => void, found?: (slug: string) => void, renderer?: any,
+ *   nameOf?: (file: any) => string, now?: () => number, files?: () => readonly any[] }} BossDeps
+ */
+
+/** The switched-on hidden bosses. */
+export const hiddenBosses = () => registry.all().filter((f) => f.boss?.kind === 'hidden' && registry.on(f));
+
+/** @param {BossDeps} deps */
+export function createBossHost(deps) {
+  const now = deps.now ?? (() => Date.now());
+  const files = deps.files ?? hiddenBosses;
+  const nameOf = deps.nameOf ?? ((f) => f.name);
+  /** @type {Map<string, { state: 'unknown'|'asleep'|'awake', owner: string|null, wokeAt: number, lookAt: number, wakeAt: number,
+   *   foe: any, standing: boolean, inside: boolean, hz: number }>} */
+  const sites = new Map();
+  let nextTick = 0;
+  const siteOf = (slug) => {
+    let s = sites.get(slug);
+    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, inside: false, hz: 0 });
+    return s;
+  };
+
+  /** Where a site stands in this scene, or null when it is not here. */
+  function sceneAt(file, place) {
+    const site = file.boss.site;
+    if (site.dungeon) {
+      if (place.mode !== 'dungeon' || place.mapId !== site.dungeon.mapId) return null;
+      const o = place.blockOrigin?.(site.dungeon.block);
+      return o ? [o[0] + site.dungeon.at[0], o[1] + site.dungeon.at[1], o[2] + site.dungeon.at[2]] : null;
+    }
+    return place.mode === 'exterior' ? place.toScene(site) : null;
+  }
+
+  /** The word to the relay: a dungeon wake carries the arena's centre in the room's own frame. */
+  function wakeWord(file, place, scene, w) {
+    const word = { t: 'bw', s: file.slug, w };
+    if (file.boss.site.dungeon && scene) { const c = place.centreWire?.(scene) ?? scene; Object.assign(word, { c: c.map((v) => Math.round(v * 100) / 100) }); }
+    return word;
+  }
+
+  async function stand(file, s, scene) {
+    if (s.standing || s.foe) return;
+    s.standing = true;
+    try {
+      const f = await deps.spawn(file.id, scene);
+      if (f?.entity) { f.entity.kitPhase = 0; f.entity.kitBoss = file.slug; }
+      s.foe = f ?? null;
+    } finally { s.standing = false; }
+  }
+
+  function ownerStep(file, s) {
+    const f = s.foe;
+    if (!f) return;
+    if (f.dead || !(f.entity?.health > 0)) {
+      deps.send({ t: 'bk', s: file.slug });
+      deps.say(BOSS_TEXT.falls(nameOf(file)));
+      s.foe = null; s.state = 'asleep'; s.owner = null;
+      return;
+    }
+    const e = f.entity, n = phaseAt(file.boss, e.maxHealth > 0 ? e.health / e.maxHealth : 1);
+    if (n > (e.kitPhase ?? 0)) {
+      e.kitPhase = n;
+      deps.say(BOSS_TEXT.phase(nameOf(file)));
+      const feet = f.ai?.feet ?? f.feet;
+      for (const add of file.boss.phases[n - 1]?.adds ?? []) {
+        const other = registry.bySlug(add.slug);
+        if (!other || !registry.on(other) || !feet) continue;
+        for (let i = 0; i < add.n; i++) {
+          const a = (i / add.n) * Math.PI * 2;
+          void deps.spawn(other.id, [feet[0] + Math.sin(a) * BOSS_ADDS_R, feet[1], feet[2] + Math.cos(a) * BOSS_ADDS_R]);
+        }
+      }
+    }
+  }
+
+  function hazards(file, s, t1) {
+    const t0 = s.hz;
+    s.hz = t1;
+    for (const h of hazardsDue(file.boss.arena, t0, t1)) {
+      deps.say(BOSS_TEXT.hazard(h.kind));
+      if (h.kind !== 'dark') deps.hurt(h.share ?? BOSS_HAZARD_SHARE);
+    }
+  }
+
+  /** One read of every site here. @param {number} [dtS] */
+  function tick(dtS = 0) {
+    void dtS;
+    const t = now();
+    if (t < nextTick) return;
+    nextTick = t + BOSS_TICK_MS;
+    const place = deps.place(), feet = deps.feet();
+    if (!place || !feet) return;
+    const pos = place.toSite(feet), me = deps.me();
+    for (const file of files()) {
+      const scene = sceneAt(file, place);
+      if (!scene) continue;
+      const s = siteOf(file.slug), b = file.boss;
+      const inside = inArena(b.site, b.arena, pos), here = atSite(b.site, b.arena, pos);
+      if (inside && !s.inside) { deps.found?.(file.slug); if (s.state === 'awake') deps.say(BOSS_TEXT.enter()); }
+      s.inside = inside;
+      if (s.state === 'unknown' && here && t - s.lookAt >= BOSS_LOOK_MS) { s.lookAt = t; deps.send(wakeWord(file, place, scene, 0)); }
+      if (s.state === 'asleep' && here && t - s.wakeAt >= BOSS_WAKE_MS && wakingHolds(b.waking, { ...deps.wakingCtx(), atSite: true })) {
+        s.wakeAt = t;
+        deps.send(wakeWord(file, place, scene, 1));
+      }
+      if (s.state !== 'awake') continue;
+      if (me && s.owner === me) { if (!s.foe) void stand(file, s, scene); else ownerStep(file, s); }
+      if (inside) hazards(file, s, (t - s.wokeAt) / 1000);
+    }
+  }
+
+  /** A relay word: a wake's answer, a site's state, or a receipt. @param {any} m @returns {string|null} a receipt to claim */
+  function heard(m) {
+    const file = typeof m?.s === 'string' ? registry.bySlug(m.s) : null;
+    if (!file?.boss) return null;
+    const s = siteOf(file.slug), t = now();
+    if (m.t === 'bk') return typeof m.rc === 'string' ? m.rc : null;
+    if (m.ok === true || m.why === 'awake') {
+      const was = s.state;
+      s.state = 'awake'; s.owner = typeof m.owner === 'string' ? m.owner : null;
+      s.wokeAt = t - (Number.isFinite(m.ag) ? Math.max(0, m.ag) : 0);
+      s.hz = (t - s.wokeAt) / 1000;
+      if (was !== 'awake') deps.say(m.ok === true ? BOSS_TEXT.wakes(nameOf(file)) : BOSS_TEXT.awake(nameOf(file)));
+    } else if (m.st === 'asleep' || m.why === 'asleep') {
+      s.state = 'asleep'; s.owner = null; s.foe = null;
+    } else if (m.why === 'off' || m.why === 'far') {
+      s.state = s.state === 'unknown' ? 'asleep' : s.state;
+    }
+    return null;
+  }
+
+  // The arena's edge: a ring of marks while the boss is awake and the player is at its site.
+  const edge = [];
+  const drawEdge = () => {
+    const r = deps.renderer, place = deps.place();
+    if (!r?.createBillboardBatch || !place) return [];
+    const out = [];
+    for (const file of files()) {
+      const s = sites.get(file.slug);
+      if (s?.state !== 'awake') continue;
+      const c = sceneAt(file, place);
+      if (!c) continue;
+      const R = file.boss.arena.r;
+      for (let i = 0; i < BOSS_EDGE_POINTS; i++) {
+        const b = edge[out.length] ?? (edge[out.length] = Object.assign(r.createBillboardBatch(EDGE_ARCHIVE, '0#0', { w: BOSS_EDGE_SIZE, h: BOSS_EDGE_SIZE }, [[0, 0, 0]]), { noShadow: true }));
+        const a = (i / BOSS_EDGE_POINTS) * Math.PI * 2;
+        b.origin = [c[0] + Math.sin(a) * R, c[1] + 0.1, c[2] + Math.cos(a) * R];
+        out.push(b);
+      }
+    }
+    return out;
+  };
+  const undraw = addKitDraw(drawEdge);
+
+  return {
+    tick,
+    heard,
+    /** Tests and the probe: a site's state. @param {string} slug */
+    siteState: (slug) => ({ ...siteOf(slug) }),
+    /** The world's frames, outdoors and in (scenes/worldAddons.js). */
+    exteriorSim() { tick(); },
+    indoorFrame() { tick(); },
+    dispose() {
+      undraw();
+      for (const b of edge) deps.renderer?.destroyBatch?.(b);
+      edge.length = 0;
+    },
+  };
+}

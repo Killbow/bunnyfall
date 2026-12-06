@@ -7,7 +7,8 @@ import { kitFileOf } from './registry.js';
 /** The pattern a file's move fires (a move fires the same pattern wherever the file uses it), or null.
  *  @param {any} file @param {string} move */
 export function patternOfMove(file, move) {
-  for (const c of file?.fight?.combos ?? []) for (const s of c.steps) if (s.move === move && s.pattern) return s.pattern;
+  const combos = [...(file?.fight?.combos ?? []), ...(file?.boss?.phases ?? []).flatMap((p) => p.combos ?? [])];   // a boss's phases too
+  for (const c of combos) for (const s of c.steps) if (s.move === move && s.pattern) return s.pattern;
   return null;
 }
 
