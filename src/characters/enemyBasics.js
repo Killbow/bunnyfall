@@ -1,6 +1,6 @@
 // Enemy table: textures, behavior, combat fields, and names per mobile type, generated from DFU's EnemyBasics.
 // Do not hand-edit the rows; regenerate with node tools/extract-enemy-basics.mjs.
-import { customCareerTemplate, customEnemyName } from './customEnemies.js';
+import { customCareerTemplate, customEnemyName, isClassEnemy } from './customEnemies.js';
 
 export const ENEMY_NAMES = Object.freeze([
   'Rat', 'Imp', 'Spriggan', 'Giant Bat', 'Grizzly Bear',
@@ -21,7 +21,7 @@ export const ENEMY_NAMES = Object.freeze([
 
 export const MOBILE_BEHAVIOUR = Object.freeze({ General: 0, Flying: 1, Aquatic: 2, Spectral: 3, Guard: 4 });
 
-export const isClassEnemyId = (id) => (id & 128) !== 0;
+export const isClassEnemyId = (id) => isClassEnemy(id);   // bit 128, unless a custom enemy says its kind
 
 export const enemyLevelOf = (type, level) => (isClassEnemyId(type) ? level : ENEMY_BASICS[type]?.level ?? level);
 

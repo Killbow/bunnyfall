@@ -2,6 +2,7 @@
 // where tables 0-18 are by dungeon type, 19 underwater, 20-37 by climate, and 39-44 by building type.
 
 import { rollWererat } from './wererat.js';
+import { kitSwap } from '../bestiary/swaps.js';
 import { mobileTeamOf } from './enemyTargets.js';
 import { wouldBeSpawnedInClassic } from './enemyMotor.js';
 import { CLIMATES } from '../formats/mapsFile.js';
@@ -103,6 +104,9 @@ export function intermittentEnemySpawn(ctx, rolls = Math.random) {
   for (let i = 0; i < asks && !r; i++) r = intermittentEnemySpawnOnce(ctx, rolls);
   return r;
 }
+// A kit enemy may take an outdoor slot (bestiary/swaps.js); with no kit swap for the place no roll is drawn.
+const kitWild = (mobileType, ctx, night, rolls) => kitSwap(mobileType, { playerLevel: ctx.playerLevel ?? 1, wild: true, night,
+  climate: ctx.climateIndex, region: ctx.regionIndex }, () => rolls);
 function intermittentEnemySpawnOnce(ctx, rolls) {
   if (!timeForSpawn(ctx.gameMinutes) || ctx.preventEnemySpawns) return null;
   const timeOfDay = ((Number.isFinite(ctx.skyMinutes) ? ctx.skyMinutes : ctx.gameMinutes) % 1440 + 1440) % 1440;
@@ -110,14 +114,14 @@ function intermittentEnemySpawnOnce(ctx, rolls) {
     if (ctx.inLocationRect) {
       if ((timeOfDay < 360 || timeOfDay > 1080) && rollLocationNight(rolls()) === 0) {
         const mobileType = chooseRandomEnemy({ ...ctx, isDay: false }, rolls);
-        if (mobileType !== -1) return { mobileType: rollWererat(mobileType, rolls), ...SPAWNER_ARMS.locationNight };
+        if (mobileType !== -1) return { mobileType: kitWild(rollWererat(mobileType, rolls), ctx, true, rolls), ...SPAWNER_ARMS.locationNight };
       }
       return null;
     }
     const day = timeOfDay >= 360 && timeOfDay <= 1080;
     if (day ? rollWildernessDay(rolls()) !== 0 : rollWildernessNight(rolls()) !== 0) return null;
     const mobileType = chooseRandomEnemy({ ...ctx, isDay: day }, rolls);
-    return mobileType === -1 ? null : { mobileType: rollWererat(mobileType, rolls), ...SPAWNER_ARMS.wilderness };
+    return mobileType === -1 ? null : { mobileType: kitWild(rollWererat(mobileType, rolls), ctx, !day, rolls), ...SPAWNER_ARMS.wilderness };
   }
   if (ctx.inDungeon && ctx.isResting) {
     if (rollDungeon(ctx.enemyAlertActive, rolls()) === 0) {

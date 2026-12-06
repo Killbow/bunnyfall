@@ -21,6 +21,7 @@ import { RaidPart } from './world/raid.js';
 import { RitePart } from './world/rite.js';
 import { StarPart } from './world/star.js';
 import { EnginePart } from './world/engineFall.js';   // BUNNYFALL (2026-12-01, engine fall)
+import { BossPart } from './world/bossSite.js';   // the bestiary kit's hidden bosses
 import { WildPart } from './world/wild.js';
 import { SeaPart } from './world/sea.js';
 import { WdunPart } from './world/wdun.js';
@@ -260,6 +261,7 @@ installParts(Room, RaidPart);
 installParts(Room, RitePart);
 installParts(Room, StarPart);
 installParts(Room, EnginePart);   // BUNNYFALL (2026-12-01, engine fall)
+installParts(Room, BossPart);
 installParts(Room, WildPart);
 installParts(Room, SeaPart);
 installParts(Room, WdunPart);

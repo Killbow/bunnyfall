@@ -12,6 +12,7 @@ export function castFrame(ws, a, m) {
   const [tws] = target;
   if (!this._senderFunnel(tws, a.id, now)) return;
   this._send(tws, JSON.stringify({ t: 'cast', id: a.id, data: m.data }));
+  this._bossCast(a, m.data);   // a heal in a hidden boss's arena (world/bossSite.js)
   if (isEgRoom(a.key) && a.sub && target[1]?.sub) this._egCastSeen(a.sub, target[1].sub, now);
   return;
 }

@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- New: A hidden boss for a group of friends: a drowned knight who wakes only for the right person at the right hour, with his own fight music and the sea rising round him. Listen to the rumours in Daggerfall, read the old books, and look for a carving in the wilds. The first to lay him to rest get his title, his helm and his sword, and their names on his stone.
+- New: The Rattler, a blue skeleton that sometimes stands in for a Skeletal Warrior in dungeons and the wilds once you reach level 6. It keeps its distance, circling you, and hurls fans of orbs; step out of the lit lane on the ground. Close in on it and it sweeps at you.
 - Fixed: No cliff or river gorge walls a town in any more: cliffs keep back past the land a town levels, and a deep river near a town has gentle banks you can climb.
 - Fixed: With Weeberfall or another attached art mod, the person standing beside a conversation or shop window shows their modded picture instead of the vanilla sprite.
 - Fixed: Towns no longer stand on a sheer pillar above the carved land around them (Knightshead and others): the ground under a town settles with the valley, and you can walk in and out again.

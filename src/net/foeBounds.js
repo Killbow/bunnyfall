@@ -1,5 +1,6 @@
 // @ts-check
-import { MAGEBREAKER_SENTINEL, SENTINEL_LEVEL, SENTINEL_MAX_HEALTH } from '../characters/magebreakerSentinel.js';
+import { registry } from '../bestiary/registry.js';
+import { KIT_ID_MIN, KIT_ID_MAX, LEGACY_IDS } from '../bestiary/bestiaryLaw.js';
 import { WERERAT, WERERAT_LEVEL, WERERAT_MAX_HEALTH } from '../characters/wererat.js';
 import { cromwarkProfile, cromwarkHealth } from '../world/wild/cromwarkRoster.js';
 import { progressionScaling, foeShare, wildernessShare, placeVeteran, wildernessThreat, DUNGEON_SHARE } from '../characters/skillSoftcap.js';
@@ -60,7 +61,8 @@ export const FOE_BOUND_ROWS = Object.freeze(new Map([
   [284, [66, 9, 9]], [285, [60, 6, 6]], [286, [66, 8, 8]], [287, [74, 13, 13]], [288, [25, 5, 5]], [289, [40, 5, 5]],
   [290, [80, 10, 10]],
   [WERERAT, [WERERAT_MAX_HEALTH, WERERAT_LEVEL, WERERAT_LEVEL]],
-  [MAGEBREAKER_SENTINEL, [SENTINEL_MAX_HEALTH, SENTINEL_LEVEL, SENTINEL_LEVEL]],
+  // The bestiary kit's enemies (bestiary/registry.js), from each file's body: its most health, highest and lowest level.
+  .../** @type {Array<[number, number[]]>} */ (registry.all().map((f) => [f.id, [f.body.health[1], f.body.level[1], f.body.level[0]]])),
 ]));
 
 const isClass = (t) => (t >= 128 && t <= 146) || (t >= FOE_BOUND.dexClass[0] && t <= FOE_BOUND.dexClass[1]);
@@ -116,6 +118,8 @@ export function foeHealthBound(r, { lane = 'street', wild = true, camp = true } 
  */
 export function foeStatsRefusal(r, o = {}) {
   if (!r || !Number.isInteger(r.t)) return null;
+  // A kit id with no file, or a file switched off (mods/contentOff.js), is no enemy at all.
+  if (((r.t >= KIT_ID_MIN && r.t <= KIT_ID_MAX) || LEGACY_IDS.includes(r.t)) && !registry.on(registry.byId(r.t))) return { t: r.t, k: r.k ?? r.h ?? 0, mx: 0 };
   const level = isClass(r.t) ? r.l : FOE_BOUND_ROWS.get(r.t)?.[1];
   if (r.t === FOE_BOUND.watch && (r.z === 1 || Number.isInteger(r.cp))) return { t: r.t, k: r.k ?? r.h ?? 0, mx: 0 };
   if (Number.isInteger(r.cp) && Number.isInteger(level) && level < FOE_BOUND.championMinLevel) return { t: r.t, k: r.k ?? r.h ?? 0, mx: 0 };

@@ -2,6 +2,7 @@
 import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
 import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
+import { validBossIn, BOSS_HZ_MAX, BOSS_RELAY_BURST } from './bestiary/bossWire.js';   // the bestiary kit's hidden bosses
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
 import { storyIn } from './storytellerLaw.js';   // BUNNYFALL RP: the storyteller's tools
@@ -593,6 +594,7 @@ export const FOE_WINDUP_REACH = 64;
 export const FOE_ADAPT_MASK_MAX = 0xffff;
 export const FOE_ADAPT_MAX = 3;
 export const FOE_WEAK_MAX = 13;
+export const FOE_KIT_MOVE_MAX = 63;   // bestiary/moves.js MOVE_WIRE_MAX
 export const FOE_BLOWS_MIN = 1000;
 // A mask over BOSS_TRAITS in characters/bossTraits.js, held equal to its BOSS_TRAIT_MASK_MAX; the relay bundle
 // carries no game system.
@@ -686,7 +688,11 @@ export function validFoeRecord(r) {
     if (Math.abs(r.wo[0]) > POSE_BOUND || Math.abs(r.wo[2]) > POSE_BOUND || Math.abs(r.wo[1]) > POSE_Y_BOUND) return null;
     out.wk = r.wk; out.wy = wrapAngle(r.wy); out.wl = r.wl; out.wo = [r.wo[0], r.wo[1], r.wo[2]]; out.wn = r.wn;
     if (r.wp !== undefined) { if (!Number.isFinite(r.wp) || r.wp < 0 || r.wp > FOE_WINDUP_REACH) return null; out.wp = r.wp; }
-  }
+    // The bestiary kit (ai/puppetBlows.js): a kit move's index (bestiary/moves.js MOVE_WIRE) and a pattern's seed. A
+    // reader that does not know them still has `wk`, the classic shape the move stands for.
+    if (r.wm !== undefined) { if (!Number.isInteger(r.wm) || r.wm < 0 || r.wm > FOE_KIT_MOVE_MAX) return null; out.wm = r.wm; }
+    if (r.wz !== undefined) { if (!Number.isInteger(r.wz) || r.wz < 0 || r.wz > 0xffffffff) return null; out.wz = r.wz; }
+  } else if (r.wm !== undefined || r.wz !== undefined) return null;
   if (r.ws !== undefined) { if (r.ws !== 1 && r.ws !== 2) return null; out.ws = r.ws; }
   if (r.ad !== undefined) { if (!Number.isInteger(r.ad) || r.ad < 1 || r.ad > FOE_ADAPT_MASK_MAX || bitsOf(r.ad) > FOE_ADAPT_MAX) return null; out.ad = r.ad; }
   if (r.wq !== undefined) { if (!Number.isInteger(r.wq) || r.wq < 0 || r.wq > FOE_WEAK_MAX) return null; out.wq = r.wq; }
@@ -767,8 +773,10 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // den (`den` and `bp` words, `boss` in the state, `b1.` receipts; MINE_WIDOW_RELAY_MIN, server/src/world/mineWidow.js).
 // world290: the Mining Society's kit ladder - a hello's `mk` (the rung, from the identity token) judged on props, rock
 // walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js). world292: ground law 3,
-// cliffs and pass lanes (world/cliffForms.js).
-export const RELAY_VERSION = 'world292';
+// cliffs and pass lanes (world/cliffForms.js). world293: the bestiary kit (kit moves and seeds on foes, kit ids and
+// bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN, src/net/bestiary/bossWire.js,
+// server/src/world/bossSite.js).
+export const RELAY_VERSION = 'world293';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1225,6 +1233,10 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'ef before hello' };
     const r = validEngineIn(m);
     return r ? { t: 'ef', ...r } : { error: 'bad ef' };
+  }
+  if (m.t === 'bw' || m.t === 'bk') {
+    if (!hasHello) return { error: `${m.t} before hello` };
+    return validBossIn(m) ?? { error: `bad ${m.t}` };
   }
   if (m.t === 'mn') {
     if (!hasHello) return { error: 'mn before hello' };
@@ -3280,6 +3292,8 @@ export const CARAVAN_WHERE_BURST = 3;
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);
+export const bossRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, BOSS_HZ_MAX, BOSS_RELAY_BURST);
+export { validBossOut, relaySupportsBosses, BOSS_RELAY_MIN } from './bestiary/bossWire.js';
 export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit']);
 export const ENGINE_OUT_KINDS = Object.freeze(['site', 'st', 'cast', 'rc']);
 // EF_WAVES and EF_LEVEL_MAX in engineFallLaw.js.

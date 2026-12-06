@@ -1,6 +1,5 @@
 // @ts-check
 
-import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
@@ -12,9 +11,10 @@ import { tacticsNow, setTacticsClock, tickTactics } from './tacticsClock.js';
 import { TELL, poiseOf, staggerSeconds, glintStrength, blowGuard, punishSeconds, windupSeconds, feints, chains, chainShape, trackYaw, blowCooldown, wholeSet, feintChance, trackShare, chainMax } from './tells.js';
 import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { noteFeud } from '../revenants/feudLedger.js';
+import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';   // the bestiary kit's door
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
-const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL;
+const tacticsOnFor = (ai) => tacticsSwitchOn() || kitAlways(ai?.vitals?.());   // a kit file may fight with tactics always
 
 export const TACT = Object.freeze({
   MELEE_TOKENS: 2,
@@ -117,7 +117,7 @@ export function breakWindup(ai) {
   if (!s || s.puppet || (s.state !== 'windup' && s.state !== 'dash' && s.state !== 'chain')) return false;
   const cooled = clock() + blowCooldown(ai.vitals?.());
   setLiveBlow(ai, null);
-  s.blow = null; s.dash = null; s.state = 'engage'; s.blowReady = cooled;
+  s.blow = null; s.dash = null; s.state = 'engage'; s.blowReady = kitBroken(s, ai.vitals?.(), clock(), cooled);
   clearBlowState(ai); dropSwing(ai);
   ai._tacDir = null;
   return true;
@@ -140,7 +140,7 @@ export function windupStruck(ai, ent, weight, v) {
   b.taken = (b.taken ?? 0) + (v > 0 ? v : 0);
   if (b.taken < b.poise) return 'hold';
   shatterBlow(ai, now); s.blow = null;
-  s.blowReady = now + blowCooldown(ent);
+  s.blowReady = kitBroken(s, ent, now, now + blowCooldown(ent));
   clearBlowState(ai);
   dropSwing(ai);
   handOn(ai, s, now);
@@ -380,7 +380,7 @@ export function tacticsStep(ai, dx, dz) {
   if (s.state === 'engage' && !b.melee.has(ai) && !open) s.state = 'wait';
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
   if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
-    && (b.melee.has(ai) || (v?.mobileType === MAGEBREAKER_SENTINEL && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
+    && (b.melee.has(ai) || (kitAlways(v) && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
     const ent = ai.vitals?.();
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
     const near = dist <= reach + 0.5 || (!!ent?.sifrit && !!ai.inSight && dist <= SIFRIT_BLOW_RANGE);   // SIFRIT: her big shapes are thrown from afar
@@ -389,17 +389,15 @@ export function tacticsStep(ai, dx, dz) {
       beginWindup(ai, s, ent, sig.kind, tdx, tdz, now, 0, sig);
       return windupTurn(ai, s, now, skipped);
     }
-    const shapes = blowPool(ai, ent, dist, near, tdx, tdz);
-    if (shapes.length && !windupNear(tf, now, ai) && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE))) {
-      beginWindup(ai, s, ent, shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
-    }
+    const shapes = blowPool(ai, ent, dist, near, tdx, tdz), open = shapes.length && !windupNear(tf, now, ai), kit = open ? kitPick(s, ent, { dist, near, canThrow: (k) => shapes.includes(k) }) : undefined;   // a kit file's combo
+    if (kit || (kit === undefined && open && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE)))) beginWindup(ai, s, ent, kit || shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
   }
   if (s.state === 'windup') return windupTurn(ai, s, now, skipped);
-  if (s.state === 'engage') { ai._tacStrike = true; return false; }
+  if (s.state === 'engage' && !kitKeeps(v)) { ai._tacStrike = true; return false; }   // a kit enemy that keeps its distance holds its stance instead
   if (s.state === 'swing') { ai._tacStrike = false; ai.moving = false; face(); return true; }
   ai._tacStrike = false;
   const hold = s.state === 'backoff' ? ring + TACT.BACKOFF_GAP : ring;
-  return holdRing(ai, s, b, ux, uz, dist, hold, now, face);
+  return ((s.state === 'wait' || s.state === 'engage' || kitKeeps(v)) && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, b, ux, uz, dist, hold, now, face);
 }
 
 // An enemy walks the way it faces: it turns toward the point in place first, then steps.
@@ -418,13 +416,13 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
     ? windupSeconds(TELL.CHAIN_WINDUP, ent, { guard, roll: null, floor: TELL.CHAIN_FLOOR })
     : windupSeconds(BLOW[shape].windup, ent, { guard });
   const b = fitBlowToGround(makeBlow(shape, ai.feet, Math.atan2(dx, dz), now, sig ? sig.color : guard === 'iron' ? IRON_COLOR : BLOW_COLOR, guard, windup), ai.collider);
-  bossifyBlow(b, ent.mobileType);
+  kitStampBlow(bossifyBlow(b, ent.mobileType), ent);
   b.chain = chain; b.trackedAt = now;
   b.n = ai._blowN = ((ai._blowN ?? 0) + 1) & 255;
   b.key = targetKey(ai);
   if (b.key !== LOCAL && !ai.target?.isPeer) b.sand = true;
   if (shape === 'leap') { b.ahead = Math.min(BLOW.leap.range, Math.hypot(dx, dz)); b.jumpAt = b.land - BLOW.leap.arc; fitBlowToGround(b, ai.collider); }
-  if (shape === 'aimed') b.ahead = Math.hypot(dx, dz);
+  if (shape === 'aimed' || isRangedMove(shape)) b.ahead = Math.hypot(dx, dz);
   if (shape === 'pyre') b.ahead = Math.min(BLOW.pyre.range, Math.hypot(dx, dz));
   if (sig) {
     b.sig = true; b.mult = sig.mult; b.windPitch = sig.windPitch;
@@ -527,17 +525,17 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
   ai._blowHold = false;
   s.blowReady = cooled; s.blow = null;
   const ent = ai.vitals?.();
-  const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [];
-  if (!GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE) {
-    const next = chainShape(b.kind, shapes);
+  const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [], kit = kitLanded(s, ent, now);   // a kit combo's next step, else a classic chain
+  if (kit || (!GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE)) {
+    const next = kit ? kit.move : chainShape(b.kind, shapes);
     if (next) {
-      s.state = 'chain'; s.chainAt = now + TELL.CHAIN_GAP; s.chainShape = next; s.chainN = (b.chain ?? 0) + 1; s.chainKey = b.key ?? targetKey(ai);
+      s.state = 'chain'; s.chainAt = now + Math.max(TELL.CHAIN_GAP, kit?.gap ?? 0); s.chainShape = next; s.chainN = (b.chain ?? 0) + 1; s.chainKey = b.key ?? targetKey(ai);
       b.chainUntil = s.chainAt + 0.2;
       ai._tacStrike = false; ai._tacShoot = false; ai.moving = false;
       return true;
     }
   }
-  if (!verdict) { const tfo = targetFeet(ai, b.key !== undefined ? b.key : targetKey(ai)); beginOverreach(ai, s, b, now, b.lateIn === true && !(tfo && inBlow(b, tfo[0], tfo[2])), atMe); return true; }
+  if (!verdict && !isRangedMove(b.kind)) { const tfo = targetFeet(ai, b.key !== undefined ? b.key : targetKey(ai)); beginOverreach(ai, s, b, now, b.lateIn === true && !(tfo && inBlow(b, tfo[0], tfo[2])), atMe); return true; }
   s.state = 'engage';
   ai._tacStrike = true;
   return false;
@@ -558,7 +556,7 @@ export function signatureReaches(ai, ent, kind, dist, near, dx, dz) {
   return near;
 }
 export function gapCloses(ai, kind, dist, dx, dz, ent = null) {
-  if (kind !== 'charge' && kind !== 'leap') return false;
+  if (kind !== 'charge' && kind !== 'leap') return kitReaches(ai, kind, dist, dx, dz);   // a kit file's ranged move
   const P = BLOW[kind];
   if (!(dist >= P.from && dist <= (kind === 'charge' ? P.to : P.range))) return false;
   if (kind === 'leap' && ENEMY_BASICS[ent?.mobileType]?.behaviour === 'Flying') return false;

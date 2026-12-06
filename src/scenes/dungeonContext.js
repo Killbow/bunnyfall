@@ -360,7 +360,9 @@ const GATE_STRIKE_CAST = Object.freeze({ frost: SPELL_CAST_SOUND[1], poison: SPE
 import { lootPile } from '../player/lootStack.js';   // LOOT-STACK: the pile under the reticle, as the loot window's tabs
 import { rollLootRarity, pileSource, dungeonRarityTier, dungeonFamily, stampWonWeapons, lootRarityOn } from '../items/lootRarity.js';   // LR1: the item ladder over every list this host mints (a foe's through hostCombat.spawnEnemyLoot, RF2); BAL3: its switch, the place's threat's
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';   // HITFLASH1; TELL2: a wind-up's glint
-import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';   // FEEL2: a slain foe falls over
+import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';
+import { createKitShots } from '../bestiary/kitShots.js';   // the bestiary kit's pattern shots and cleaves on me
+import { applyMotion } from '../bestiary/motion.js';   // FEEL2: a slain foe falls over
 import { localizedText, getLocalizedLocationName, getLocalizedRegionName, t as tr } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { createCoverIndex, isCoverFlat, coverProxy } from '../ai/cover.js';   // TACT1: billboards are cover
 import { flatBodies } from '../world/propBodies.js';   // PROP-BODIES: the solid flats' bodies, beside their cover
@@ -3297,6 +3299,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // 1 and the bout hears I am down: playerEntity.hurtPlayer's `spare`, the duel's own floor
     hurtEntity(playerEntity, dmg, opts.playerSpare?.() ?? {});
   }
+  const _kitShots = createKitShots({ collider, renderer, getTexture, uploadRecordFrame, hurt: (share) => { const d = Math.max(1, Math.min(32, Math.ceil((playerEntity.maxHealth || 100) * share))); hurtPlayer(d); flashPlayerDamage(d); } });
   // S13 magicka sink (parallel to heal/hurt): the SpellPoints damage
   // family drives it. DecreaseMagicka floors at 0; surfaces for the
   // HUD/F8 readout. (The S13 restoreMagicka door left with the S15
@@ -7816,6 +7819,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const stepFoes = (stepDt) => {
     dt = stepDt;   // the call's time in the frame's own name - the loop's text as it stood, and no binding shadowing the frame's (MAC-L1b's no-shadow)
     _mobileBatches.length = 0;
+    _kitShots.begin(stepDt, foes);
     _npcStood.length = 0;
     npcLane?.begin();
     let _fi = -1;
@@ -7829,6 +7833,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     for (const f of foes) {
       _fi++;
       if (f.dead) continue;
+      _kitShots.frame(f, playerFeet, playerHeight, playerEntity.health > 0);
       if (_entryHeld && isRoomFoe(f, _fi)) continue;   // ENTRY-HOLD: not drawn and deciding nothing until the host's word
       if (revenantStale(f.entity)) { for (const g of foes) if (g.retinueOf === f.entity.revenant.id) questPoolOps.removeFoe(g); questPoolOps.removeFoe(f); continue; }   // LAIR-HOME (Field-Bugs-2026-10-19.md): a body its revenant left - a later stand stands it elsewhere - gone, its band with it
       // S19: a paralyzed foe freezes - EnemyMotor (CanAct = false,
@@ -8196,6 +8201,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           o[0] = f.ai.feet[0]; o[1] = spriteOriginY(f.ai.feet[1], f.idleH, szH, _bh); o[2] = f.ai.feet[2];
           f.batch.origin = o;
         } else f.batch.origin = f.ai.feet;
+        applyMotion(f.batch, f, tacticsNow());   // a poses-mode kit enemy's code motion (bestiary/motion.js)
         // MWNPC5b: a class foe is offered to its body, dressed as its billboard is - concealed, flashing, its tells; the
         // billboard draws until the lane says the body stands (below), and casts its shadow either way
         f.batch.castOnly = false;
@@ -8263,7 +8269,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const _dropBatches = [...droppedLoot.batches(), ...portals.batches()];   // COMPANION-PORTAL: the portals ride the drops' pass
     if (sdEnd) _dropBatches.push(...sdEnd.batches());   // SD4b: the Rift and the Return ride it as the portals do
     const _spellBatches = magic.batches();   // M3: player spell missiles
-    _mobileBatches.push(...deathFallBatches(renderer));   // FEEL2: the falling bodies, with the foes
+    _mobileBatches.push(...deathFallBatches(renderer), ..._kitShots.batches());   // FEEL2: the falling bodies, with the foes (and the kit's shots)
     // BLOOD1 AUDIT 3: the ring is NOT drawn here. It was - inside this
     // gate - and both dungeon hosts already draw the context's pool by
     // its handle beside the level's own flats (worldModes.js's dungeon
@@ -9440,6 +9446,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     arenaPitAxis: _undercroftHall?.pitAxis ?? null,   // ...and its passage's way
     arenaHall: _undercroftHall?.hall ?? null,   // ARENA5: the Hall of Champions' place - its plaque wall hangs about it (scenes/worldModes.js standArenaWall)
     spawnLooseFoe,   // SD1: the same chain with no quest behaviour bound - the enchant ctx's spawner
+    blockOrigin: (b) => { const k = typeof b === 'number' ? dungeon.blocks[b] : dungeon.blocks.find((x) => x.name === b); return k ? [k.originX, 0, k.originZ] : null; },   // BESTIARY: a hidden boss's site stands on its block (bestiary/bossWiring.js)
     questSpawnSpots: () => dungeonQuestSpawnSpots(dungeon.blocks),   // FIELD BUGS 29h (BOUNTY-LAIR): where DFU stands a quest's foe here
     // LW6b (bible/06-Systems/Living-World.md "LW6b"): THE FALLEN IN THE DEEP - where the dungeon's own foes stand (its
     // random enemy markers, each on the floor under it, in the layout's order: every reader the same), a fallen diver's
@@ -10941,6 +10948,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // once, by whichever of the two reaches it first, and every
       // warming entry is dead before the room is.
       hitEffects.clear();
+      _kitShots.destroy();
       for (const b of billboardBatches) renderer.destroyBatch(b);
       if (staticBatch) { renderer.destroyMesh(staticBatch); staticBatch = null; }   // PERF5
       // AUDIT 17e F29 / EVERY ALLOCATION HAS AN OWNER: a foe's LIVE

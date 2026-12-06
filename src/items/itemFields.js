@@ -137,6 +137,7 @@ export const ITEM_FIELDS = Object.freeze({
   foundCondition: int({ min: 0 }),
   selfMended: int({ min: 0 }),
   uid: str(),
+  bestiaryKey: { kind: 'string', max: 48 },   // a hidden boss's key item or trophy (bestiary/hooks/)
   acquired: bool(),
   wagonKind: oneOf(['cart', 'openWagon', 'caravan', 'royal']),
   wagonLook: rec((l) => Object.keys(l).every((k) => ['o', 'w', 'f', 'c'].includes(k) && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < 6)),

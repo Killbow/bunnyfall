@@ -1,6 +1,7 @@
 // @ts-check
 import { tacticsNow } from './tacticsClock.js';
 import { TELL, isElite } from './tells.js';
+import { kitFileOf } from '../bestiary/registry.js';
 
 export { BLOW, blowShapesOf, blowFamily, extraShapesOf, inBlow, laneOffsets, bossifyBlow, blowDimOf } from './blowShapes.js';
 import { BLOW, blowShapesOf, TELL_NEAR_M, TELL_NEAR_FLOOR, TELL_IRON_EXTRA, TELL_FEINT_FADE as FEINT_FADE } from './blowShapes.js';
@@ -17,7 +18,7 @@ export function blowTier(entity) {
   if (!entity) return false;
   return (entity.level ?? 0) >= BLOW_TIER_LEVEL || isElite(entity) || !!entity.champion || !!entity.revenant;
 }
-export const throwsBlows = (entity) => blowTier(entity) && blowShapesOf(entity.mobileType, entity).length > 0;
+export const throwsBlows = (entity) => (blowTier(entity) || !!kitFileOf(entity)) && blowShapesOf(entity.mobileType, entity).length > 0;
 
 export function makeBlow(kind, origin, yaw, now, color = null, guard = 'poise', windup = null) {
   const P = BLOW[kind];

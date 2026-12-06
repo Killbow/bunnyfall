@@ -154,3 +154,8 @@ The `engine-fall/theme.mp3` file is "Phunky Boss Fight" by **bielbeats (Pixabay)
 (`bielbeats-phunky-boss-fight-458803.mp3`, Pixabay Content License, confirmed by the owner, 2026-12-01). It loops for the
 Orrery Heart's fight in the Engine Fall, from the arrival slam until the Heart falls or the fall is lost
 (src/audio/engineAudio.js). Credited in src/ui/credits.js.
+
+The `bestiary/aldric-theme.mp3` file is "Fight" by **jonasblakewood (Pixabay)**, the owner's pick
+(`jonasblakewood-fight-fight-music-595521.mp3`, Pixabay Content License, supplied by the owner, 2026-12-06). It loops for
+Sir Aldric the Drowned's fight while he is awake and the player is at his site (src/audio/bossTheme.js, named by his
+file's `boss.show.theme`). Credited in src/ui/credits.js.

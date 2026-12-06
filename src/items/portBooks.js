@@ -4,6 +4,7 @@
 import { RSC } from '../formats/textRsc.js';
 import { BookFile, messageToBookFilename } from '../formats/bookFile.js';
 import { getSeed, setSeed } from '../formats/dfRandom.js';
+import { clueBookEntries } from '../bestiary/clueBooks.js';   // the bestiary kit's hidden bosses' clue books
 
 export const BURNING_DOORS_ID = 417;
 export const KETCH_BOOK_ID = 419;
@@ -57,7 +58,7 @@ export const PORT_BOOKS = new Map([[BURNING_DOORS_ID, book({
     section('The Sailwalk and the Bridge', 'The way to the bridge runs along the yards from mast to mast, over swinging spars and planks that do not stay put. The Tonal Warden waits on the bridge. When pressed, it throws the ship out of tune, and its resonators need fresh cells to set them right. At the end it sings the keel-song itself, and the tuning-forks that rise around it must be broken before the song finishes. If the fight goes on too long, the ship turns west, and nothing on the bridge survives that.'),
     section('What is aboard', 'The boatmen say the master\'s cabin behind the helm opens for whoever defeats the Warden. They say the crew\'s share lies there among the old stores.'),
   ]),
-})]]);
+})], ...clueBookEntries()]);
 
 export const PORT_BOOK_IDS = Object.freeze([...PORT_BOOKS.keys()]);
 export const isPortBook = (id) => PORT_BOOKS.has(id);

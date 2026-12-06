@@ -1,5 +1,5 @@
 // @ts-check
-import { MAGEBREAKER_SENTINEL, SENTINEL_MAGIC_DAMAGE_SHARE } from './magebreakerSentinel.js';
+import { kitSpellShare } from '../bestiary/registry.js';
 import { t } from '../ui/textManager.js';
 import { weaponSkillUsed } from './weapons.js';
 import { SKILLS } from './skills.js';
@@ -99,9 +99,9 @@ const bladeBlow = (kind, weapon) => kind === 'arrow' || (kind === 'melee' && !!w
  * @returns {{ damage: number, thorns: number }} */
 export function bossStrike(entity, damage, { kind = 'melee', weapon = null, element = null, whole = false } = {}) {
   const traits = bossTraitsOf(entity);
-  const sentinelResists = kind === 'spell' && entity?.mobileType === MAGEBREAKER_SENTINEL;
-  if ((!traits.length && !sentinelResists) || whole || !(damage > 0)) return { damage, thorns: 0 };
-  let d = sentinelResists ? damage * SENTINEL_MAGIC_DAMAGE_SHARE : damage;
+  const spellShare = kind === 'spell' ? kitSpellShare(entity) : 1;   // a kit file's spell share (the Magebreaker Sentinel's half)
+  if ((!traits.length && spellShare === 1) || whole || !(damage > 0)) return { damage, thorns: 0 };
+  let d = damage * spellShare;
   if (kind === 'spell' && Number.isInteger(element) && traits.includes(ELEMENT_TRAITS[/** @type {number} */ (element)])) d *= RESIST_SHARE;
   if (traits.includes('bladeturning') && bladeBlow(kind, weapon)) d *= WEAPON_RESIST_SHARE;
   if (traits.includes('stoneskin') && bluntBlow(kind, weapon)) d *= WEAPON_RESIST_SHARE;
@@ -205,8 +205,8 @@ export const bossWrathLine = (name) => t('bossTraits.say.wrath', '{name} flies i
  * @param {boolean} whole
  * @param {((n: number) => void) | null} thorns */
 /** NET-13 (R5.1, F3): the share of a peer's blow of `kind` a foe's traits let land, the owner's bound on it
- *  (net/peerBlowLaw.js). By the kind alone (R5.1): a shaft on a blade-turning foe, any spell on the Magebreaker
- *  Sentinel. F3 (M9): with the relay's stamps (wire.js hitViaOf) a swing's share is the most any weapon in the
+ *  (net/peerBlowLaw.js). By the kind alone (R5.1): a shaft on a blade-turning foe, any spell on a kit enemy with a
+ *  spell share (the Magebreaker Sentinel). F3 (M9): with the relay's stamps (wire.js hitViaOf) a swing's share is the most any weapon in the
  *  striker's hands lands (`hw`, -1 a fist or claws: blunt), a spell's the most any element it cast lately lands (`ce`);
  *  without a stamp (an older relay, a room that has not seen the striker's look or poses) the kind's share as before.
  * @param {any} entity @param {string} kind @param {{ hw?: number[]|null, ce?: number|null }|null} [via] */

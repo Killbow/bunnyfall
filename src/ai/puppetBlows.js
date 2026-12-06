@@ -1,5 +1,7 @@
 // @ts-check
 import { BLOW, TELL_IRON_EXTRA } from './blowShapes.js';
+import { MOVE_WIRE, classicOf } from '../bestiary/moves.js';
+import { kitBlowPattern } from '../bestiary/kitWire.js';
 import { bossifyBlow } from './blowShapes.js';
 import { makeBlow, setLiveBlow, shatterBlow, liveBlows, inBlow, fitBlowToGround, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE } from './foeBlows.js';
 import { TELL, blowK, behind } from './tells.js';
@@ -7,7 +9,8 @@ import { tacticsNow } from './tacticsClock.js';
 import { LOCAL_TARGET, PUPPET_HELD_UNTIL, releaseTactics } from './tactics.js';
 
 // `wk` carries the shape index in its low three bits plus flag bits, and `wl` is milliseconds left to the landing,
-// not a time.
+// not a time. A kit move (bestiary/moves.js MOVE_WIRE) also sends `wm`, its index there, with `wk` naming the classic
+// shape it stands for, so an older peer draws that; a blow that fires a bullet pattern sends its seed as `wz`.
 export const WIRE_KINDS = Object.freeze(['lunge', 'sweep', 'slam', 'ring', 'charge', 'leap', 'aimed']);
 export const WIRE_IRON = 8;
 export const WIRE_FEINT = 16;
@@ -23,13 +26,13 @@ const q3 = (v) => Math.round(v * 1000) / 1000;
 
 export function blowWire(ai, now = tacticsNow(), toWire = (p) => p) {
   const s = ai?._tac;
-  /** @type {{ wk?: number, wy?: number, wl?: number, wo?: number[], wn?: number, wp?: number, ws?: number }} */
+  /** @type {{ wk?: number, wy?: number, wl?: number, wo?: number[], wn?: number, wp?: number, ws?: number, wm?: number, wz?: number }} */
   const out = {};
   if (!s || s.puppet) return out;
   const live = s.state === 'windup' && s.blow && s.blow.cut == null && now < s.blow.land ? s.blow : null;
   const landed = !live && s.landed && now - s.landed.at <= WIRE_LANDED_S && s.landed.blow?.cut == null ? s.landed.blow : null;
   const b = live ?? landed;
-  const k = b ? WIRE_KINDS.indexOf(b.kind) : -1;
+  const k = b ? WIRE_KINDS.indexOf(classicOf(b.kind)) : -1;
   if (b && k >= 0) {
     const w = toWire(b.origin);
     if (w && w.length === 3 && w.every(Number.isFinite)) {
@@ -39,20 +42,23 @@ export function blowWire(ai, now = tacticsNow(), toWire = (p) => p) {
       out.wo = [q2(w[0]), q2(w[1]), q2(w[2])];
       out.wn = (b.n ?? 0) & 255;
       if (Number.isFinite(b.ahead)) out.wp = q2(b.ahead);
+      const m = MOVE_WIRE.indexOf(b.kind);
+      if (m >= 0) out.wm = m;
+      if (Number.isInteger(b.seed)) out.wz = b.seed >>> 0;
     }
   }
   if (s.state === 'staggered' && now < (s.until ?? 0)) out.ws = 1;
   else if (s.state === 'overreach' && now < (s.until ?? 0)) out.ws = 2;
   return out;
 }
-export const blowWireKey = (r) => `${r.wk ?? ''}/${r.wn ?? ''}/${r.wy ?? ''}/${r.wo ? r.wo.join(':') : ''}/${r.wp ?? ''}/${r.ws ?? 0}`;
+export const blowWireKey = (r) => `${r.wk ?? ''}/${r.wn ?? ''}/${r.wy ?? ''}/${r.wo ? r.wo.join(':') : ''}/${r.wp ?? ''}/${r.ws ?? 0}/${r.wm ?? ''}/${r.wz ?? ''}`;
 
 export function applyBlowRecord(ai, r, { origin = null, me = false, entity = null, collider = null, now = tacticsNow(), sig = null } = {}) {
   if (!ai || !r) return null;
   if (ai._tac && !ai._tac.puppet) releaseTactics(ai);
   const s = ai._tac?.puppet ? ai._tac : (ai._tac = { puppet: true, state: 'engage', blow: null, key: null, seen: now, cancel: false, landed: null, wn: null, feet: null });
   s.seen = now;
-  const kind = Number.isInteger(r.wk) ? WIRE_KINDS[r.wk & 7] : null;
+  const kind = Number.isInteger(r.wk) ? (Number.isInteger(r.wm) && MOVE_WIRE[r.wm]) || WIRE_KINDS[r.wk & 7] : null;
   const live = s.state === 'windup' ? s.blow : null;
   if (kind && origin && Number.isFinite(r.wy) && Number.isFinite(r.wl)) {
     const landedThere = (r.wk & WIRE_LANDED) !== 0, n = Number.isInteger(r.wn) ? r.wn : null;
@@ -71,6 +77,7 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
         if (signature) { b.sig = true; b.mult = sig.MULT; b.windPitch = sig.WIND_PITCH; }
         if (feint) b.feint = true;
         if (Number.isFinite(r.wp)) b.ahead = r.wp;
+        kitBlowPattern(b, entity, r.wz);
         fitBlowToGround(b, collider);
         setLiveBlow(ai, b);
         s.blow = b; s.state = 'windup'; s.cancel = false; s.wn = n;
@@ -95,7 +102,8 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
   return s;
 }
 
-// A wind-up by a puppet at me is judged on my own feet at the landing.
+// A wind-up by a puppet at me is judged on my own feet at the landing (a kit move that strikes every target judges a
+// bystander's in bestiary/kitShots.js, from `landed.blow`).
 function landPuppetBlow(ai, s, b, now, feet = s.feet) {
   ai._blowLandedAt = now;
   const mine = s.key === LOCAL_TARGET && !!feet && b.kind !== 'aimed';
@@ -106,7 +114,7 @@ function landPuppetBlow(ai, s, b, now, feet = s.feet) {
     if (!v && b.lateIn === true) ai._perfectAt = now;
   }
   if (b.land > now) b.land = now;
-  s.landed = { kind: b.kind, at: now, mine, used: false };
+  s.landed = { kind: b.kind, at: now, mine, used: false, blow: b };
   s.blow = null; s.state = 'engage';
 }
 

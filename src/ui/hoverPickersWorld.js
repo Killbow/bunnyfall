@@ -9,6 +9,7 @@ import { peerRayPick, SOCIAL_REACH } from '../player/socialPick.js';
 import { wagonHoverName } from '../player/eotbWagon.js';
 import { waterSourceHoverName } from '../systems/survival/items.js';
 import { bloodHoverLine } from '../scenes/vampire/vampireFeed.js';
+import { kitHoverName } from '../bestiary/kitTargets.js';
 
 /** @param {any} shared */
 export function createHoverPickersWorld(shared) {
@@ -37,6 +38,7 @@ export function createHoverPickersWorld(shared) {
     (key) => shared.counterStall?.hoverName(key) ?? shared.merchantYards?.hoverName(key) ?? null,   // COUNTER C: a market stall's key is a yard's
     (key) => shared.portHost?.hoverName(key) ?? null,
     (key) => shared.witches?.hoverName(key) ?? null,
+    (key) => kitHoverName(key),
     (key) => shared.peerHoverName(key),
   ];
   const _hoverModNamers = [
