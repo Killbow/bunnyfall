@@ -83,3 +83,12 @@ export const CONTENT = Object.freeze({
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
+
+// The bestiary kit (src/bestiary/): one switch per enemy file, `bestiary.<slug>`, and one for every hidden boss.
+// Off: the enemy never swaps into a slot, no boss wakes, and the relay grants neither. A slug missing here is on.
+/** @type {Readonly<Record<string, boolean>>} */
+export const BESTIARY = Object.freeze({
+  'bestiary.bosses': true,
+});
+/** @param {string} slug */
+export const bestiaryOn = (slug) => BESTIARY[`bestiary.${slug}`] !== false;
