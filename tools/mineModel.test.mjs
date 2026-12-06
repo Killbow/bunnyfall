@@ -159,3 +159,11 @@ test('tunnel sides do not protrude into the chamber at the portal', () => {
     assert.ok(outside > 1 && outside < 3, `tunnel wall at ${outside}`);
   }
 });
+
+// BUNNYFALL (2026-12-03, deep caverns): a cavern's chamber top is its plan's - the dome model's doorways don't apply.
+test('a cavern chamber\'s top is its floor plus its height', async () => {
+  const { cavernLayout } = await import('../src/net/mine/cavernLayout.js');
+  const L = cavernLayout(101, 1000);
+  for (const s of L.sections) for (const ch of s.chambers) assert.equal(mineChamberTop(L, ch.id), ch.c[1] + ch.h);
+  assert.equal(mineChamberTop(L, 'nowhere'), 0);
+});

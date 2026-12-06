@@ -15,6 +15,7 @@ import { readBountyMarks, BOUNTY_LEGEND_TEXT, BOUNTY_RING_CSS, REVENANT_LEGEND_T
 import { LODE_LEGEND_TEXT, LODE_RING_CSS } from '../lodeMapMark.js';
 import { POI_RING_CSS, POI_MARKS_MAX, poiLegendText } from '../poi/poiMapMark.js';
 import { readVendorMark, VENDOR_LEGEND_TEXT } from '../vendorMapMark.js';
+import { readWagonMark } from '../wagonMapMark.js';
 import { WILD_TEXT } from '../../world/wildZone.js';
 import { RING_KINDS } from './worldMapFx.js';
 
@@ -25,7 +26,7 @@ import { RING_KINDS } from './worldMapFx.js';
 
 const FEED_RANK = Object.freeze({ raid: 0, engine: 0.5, gate: 1, elite: 1.5, danger: 2, bounty: 2.5, blight: 3, wild: 3.5, fest: 4, rumour: 5, quest: 6, party: 7 });
 /** Pins that stand on the map but are not news, so "Across the Bay" leaves them out. */
-const NOT_NEWS = new Set(['zone', 'shop', 'poi', 'lode']);
+const NOT_NEWS = new Set(['zone', 'shop', 'poi', 'lode', 'wagon']);
 const GATE_DEPS = Object.freeze(['gate', 'serpent', 'sd', 'arch', 'ketch']);
 
 const call = (fn) => { try { return typeof fn === 'function' ? fn() : null; } catch { return null; } };
@@ -76,6 +77,8 @@ export function collectMarks(deps, size) {
     const v = readVendorMark(fn, size); if (!v) continue;
     out.push({ key: `shop:${v.key}`, type: 'shop', px: v.px, py: v.py, title: v.label || fallback, lines: [v.town].filter(Boolean), hot: false });
   }
+  const wg = readWagonMark(deps.wagon, size);
+  if (wg) out.push({ key: 'wagon', type: 'wagon', px: wg.px, py: wg.py, title: wg.label, lines: [wg.town, t('worldMap.mark.wagonLine', 'Parked here. A wagon with trade goods cannot be summoned: walk back to it.')].filter(Boolean), hot: false });
   for (const r of call(deps.wildRemains) ?? []) {
     if (!Number.isFinite(r?.x) || !Number.isFinite(r?.y) || !inside(Math.floor(r.x), Math.floor(r.y))) continue;
     out.push({ key: `wild:remains:${r.x},${r.y}`, type: 'wild', px: Math.floor(r.x), py: Math.floor(r.y), ax: r.x, ay: r.y, title: WILD_TEXT.mine,

@@ -20,6 +20,7 @@ import { BEACON_MARK_CSS, isBeaconMark } from '../rp/storyteller/storyBeacons.js
 import { QUEST_MARK_CSS, QUEST_MARK_LIFT } from './questMarks.js';
 import { wheelPath } from './carriageWheel.js';
 import { paintVendorMark } from './vendorMapMark.js';
+import { paintWagonMark } from './wagonMapMark.js';
 import { seatMapMark, SEAT_RING_SIEGE } from '../net/townSeatLaw.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 
@@ -765,6 +766,7 @@ export function paintInkOverlay(ctx, view, opts) {
   for (const m of opts.quests ?? []) if (visible(m.x, m.y)) paintQuestMark(ctx, view, m);
   if (opts.vendor && visible(opts.vendor.x, opts.vendor.y)) paintVendorMark(ctx, view, opts.vendor, toPaper, { halo: PEN.halo, name: PEN.name });
   if (opts.honorLantern && visible(opts.honorLantern.x, opts.honorLantern.y)) paintVendorMark(ctx, view, opts.honorLantern, toPaper, { halo: PEN.halo, name: PEN.name, lantern: true });
+  if (opts.wagon && visible(opts.wagon.x, opts.wagon.y)) paintWagonMark(ctx, view, opts.wagon, toPaper, { halo: PEN.halo, name: PEN.name });
   for (const t of opts.travellers ?? []) {
     if (!visible(t.x, t.y)) continue;
     const [x, y] = toPaper(view, t.x, t.y);

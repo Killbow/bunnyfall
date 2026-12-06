@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { NativeInventoryWindow, inventoryArtLoaded } from './nativeInventory.js';
@@ -13,17 +12,17 @@ import { t } from './textManager.js';
 export { inventoryArtLoaded };
 
 export function inventoryDoorReady() {
-  return isEnhanced() || inventoryArtLoaded();
+  return true;
 }
 
 export function createInventoryWindow(deps = {}) {
   if (deps.fate) { noteFirstUse('revenants'); noteFirstUse('companions'); }
-  if (deps.fate) return isEnhanced() && typeof document !== 'undefined' ? enhancedInventoryOverlay(deps) : classicFateWindow(deps.fate);
+  if (deps.fate) return typeof document !== 'undefined' ? enhancedInventoryOverlay(deps) : classicFateWindow(deps.fate);
   const sup = racialSuppressInventory(deps.entity);
   if (sup) { messageBox(sup.text); return null; }
   noteFirstUse(deps.loot && !deps.loot.playerOwned ? 'loot' : 'inventory');
   let built;
-  if (isEnhanced() && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     built = enhancedInventoryOverlay(deps);
   } else {
     built = new NativeInventoryWindow(deps);

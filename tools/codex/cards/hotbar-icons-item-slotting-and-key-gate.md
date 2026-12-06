@@ -8,7 +8,7 @@ files:
   - src/ui/enhancedHotbar.js
   - src/items/quickslots.js
   - src/ui/spellIcons.js
-  - src/ui/uiSkin.js
+  - src/ui/hotbarStyle.js
   - src/ui/uiPrefs.js
   - src/ui/enhancedHud.js
   - src/mods/features.js
@@ -46,7 +46,7 @@ tags:
 
 ## Style Preference, Icons, and Hover Slotting
 
-`HOTBAR_PREF` (`'quickbarStyle'` in `src/ui/uiSkin.js` and `src/ui/uiPrefs.js`) selects from `HOTBAR_STYLES` (`['hotbar', 'diamond']`) and defaults to `'hotbar'` in `src/mods/features.js`. Spell icons slice `ICON00I0.IMG` (`src/ui/spellIcons.js`) into `FIT_DEFAULT_SPELL_BOX = 34`, whereas item sprites fit `FIT_DEFAULT_BOX = 38`. While browsing the pack (`src/ui/enhancedInventory.js`, alongside `localPrimaryAct` quick-use) or spellbook, `setHotbarPick` exposes the hovered row so pressing a hotbar key slots it directly.
+`HOTBAR_PREF` (`'quickbarStyle'` in `src/ui/hotbarStyle.js` and `src/ui/uiPrefs.js`) selects from `HOTBAR_STYLES` (`['hotbar', 'diamond']`) and defaults to `'hotbar'` in `src/mods/features.js`. Spell icons slice `ICON00I0.IMG` (`src/ui/spellIcons.js`) into `FIT_DEFAULT_SPELL_BOX = 34`, whereas item sprites fit `FIT_DEFAULT_BOX = 38`. While browsing the pack (`src/ui/enhancedInventory.js`, alongside `localPrimaryAct` quick-use) or spellbook, `setHotbarPick` exposes the hovered row so pressing a hotbar key slots it directly.
 
 ## Activation Rules and Capture-Phase Key Gate
 

@@ -929,6 +929,8 @@ export async function call({ fetch, base = DEFAULT_ACCOUNT_SERVICE, secret = nul
       ...(Number.isSafeInteger(data?.cakes) ? { cakes: data.cakes } : {}), ...(Number.isSafeInteger(data?.bowls) ? { bowls: data.bowls } : {}),
       ...(Array.isArray(data?.matches) ? { matches: data.matches.slice(0, 9), ...(data.more === true ? { more: true } : {}) } : {}),
       ...(Number.isSafeInteger(data?.balance) ? { balance: data.balance } : {}),
+      ...(Number.isSafeInteger(data?.max) ? { max: data.max } : {}),
+      ...(data?.error === 'counter-cooldown' && Number.isSafeInteger(data?.until) ? { until: data.until } : {}),
       ...(data?.error === 'banned' ? heardBan(data) : {}),
       status: res.status };
   }
@@ -1355,6 +1357,8 @@ export function accountMine({ fetch, storage }) {
   const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
   return {
     claim: async (receipt, character) => { const i = io(); return i ? call(i, '/v1/mine/haul', { receipt, character }) : { ok: false, error: 'no-session' }; },
+    // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's receipt (b1.), paid at her own route
+    claimWidow: async (receipt, character) => { const i = io(); return i ? call(i, '/v1/mine/widow', { receipt, character }) : { ok: false, error: 'no-session' }; },
     me: () => storedSession(storage)?.id ?? null,
   };
 }
@@ -1502,6 +1506,9 @@ export function accountDecor({ fetch, storage, listWaitMs = DECOR_LIST_WAIT_MS }
     campPlace: ({ id, character, piece }) => post('/v1/camps/place', { id, character, piece }),
     campMove: ({ id, character, pieceId, place }) => post('/v1/camps/move', { id, character, pieceId, place }),
     campRemove: ({ id, character, pieceId }) => post('/v1/camps/remove', { id, character, pieceId }),
+    // COUNTER C: the market stall's reads and its pack-up (trade/counter/counterStall.js); its acts that checkpoint go
+    // through the realm door with the same body.
+    counterStall: (body) => waited('/v1/counter/stall', body),
   };
 }
 

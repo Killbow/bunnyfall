@@ -780,6 +780,8 @@ export class OnlineSession {
     this.onCast = null;           // ALLY-CAST: (id, data) => void - a party mate's spell at ME, projected by the wire's validCastData; the host decides what lands
     this.caravanOk = false;       // WAGONS2-VISIT: the relay that welcomed my primary socket keeps a caravan's room (relaySupportsCaravan) - an older one closes on `caravan`
     this.onCaravan = null;        // WAGONS2-VISIT: (room, doc|null) => void - what the caravan whose room I stand in holds, from its owner
+    this.caravanWhereOk = false;  // ROYAL RIDE: the relay answers `cw` (relaySupportsCaravanWhere) - an older one closes on it
+    this.onCaravanWhere = null;   // ROYAL RIDE: (room, { w } | { u: 1 }) => void - where the royal caravan whose room I stand in stands now
     this.parkOk = false;          // HCC-PARK: the relay that welcomed my primary socket knows the `park` frame (relaySupportsPark) - an older one closes on it
     this.onPark = null;           // HCC-PARK: (room, { k, id, name, r|null, ttl }) => void - a cell's word about one owner's parked team (my cell's or a halo's)
     this.onParks = null;          // HCC-PARK: (room, [{ k, id, name, r, ttl }]) => void - a cell's whole memory, after its welcome (an empty one included)
@@ -862,6 +864,8 @@ export class OnlineSession {
     this.onSd = null;             // SD3: (word, room) => void - the hub's word of the Super dungeon (its record), projected by the wire's validSdOut
     this.onSdHall = null;         // SD6b: (word, room) => void - the realm's word of its Orrery (the stones, the fray, the dial, the Concord), from my own realm alone
     this.mnOk = false;            // BUNNYFALL (2026-11-25, caverns): the relay keeps mines (relaySupportsMine) - an older one closes the socket on `mn`
+    this.cavernOk = false;        // BUNNYFALL (2026-12-03, deep caverns): the relay keeps caverns' rocks and ropes (relaySupportsCaverns)
+    this.widowOk = false;         // BUNNYFALL (2026-12-03, cavern boss): the relay runs Vaskarra (relaySupportsWidow)
     this.drillOk = false;         // BUNNYFALL (2026-11-26, caverns): and drills (relaySupportsDrill)
     this.onMine = null;           // BUNNYFALL (2026-11-25, caverns): (word, room) => void - the mine I stand in's word (validMineOut)
     this.ktOk = false;            // KETCH: the relay that welcomed this socket keeps a crew's ship (relaySupportsKetch) - an older one CLOSES the socket on `kt`
@@ -1535,6 +1539,13 @@ export class OnlineSession {
     return true;
   }
 
+  /** ROYAL RIDE: WHERE DOES THE ROYAL CARAVAN I SIT IN STAND NOW - asked of its room on my primary socket, at a relay
+   *  that answers (`onCaravanWhere`). The relay paces it too (CARAVAN_WHERE_HZ). TRUE MEANS IT LEFT. */
+  askCaravanWhere() {
+    if (!this.caravanWhereOk || this.status !== 'open' || !caravanKeyOf(this.room)) return false;
+    return !!this._send({ t: 'cw' });
+  }
+
   /** PROFILE2: MY LOOK, CHANGED MID-SESSION - a skin chosen on the pause screen, a coat put on. The look rode the hello
    *  alone, so every room I was already in kept drawing the old one until I changed rooms. It is kept here (every hello
    *  from now on carries it: a reconnect, a halo, the next room) and said again on every socket that already said
@@ -2163,6 +2174,8 @@ export class OnlineSession {
   sendMine(k, fields = {}) {
     const w = validMineIn({ t: 'mn', ...fields, k });
     if (!w || !this.mnOk || !mineRoomOf(this.room) || this.status !== 'open' || !this._ws || !this._welcomed.has(this._ws)) return false;
+    if ((w.k === 'smash' || w.k === 'reach') && !this.cavernOk) return false;   // BUNNYFALL (2026-12-03, deep caverns): an older relay refuses them
+    if ((w.k === 'den' || w.k === 'bp') && !this.widowOk) return false;   // BUNNYFALL (2026-12-03, cavern boss): likewise
     try { this._ws.send(JSON.stringify({ t: 'mn', ...w })); } catch { return false; }
     this.stats.sent++;
     return true;

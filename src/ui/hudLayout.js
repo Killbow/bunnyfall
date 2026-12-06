@@ -1,5 +1,4 @@
 import { getPref, setPref } from './uiPrefs.js';
-import { isEnhanced } from './uiSkin.js';
 import { seatHudPlacer } from './hudPlacer.js';
 import { t } from './textManager.js';
 
@@ -54,7 +53,7 @@ const SWEEP_MS = 250;
 const KEEP_PX = 32;
 
 export const hudLocked = () => getPref(HUD_LOCK_PREF) !== false;
-const customisable = () => { try { return isEnhanced(); } catch { return false; } };
+const customisable = () => { try { return true; } catch { return false; } };
 const locked = () => !customisable() || hudLocked();
 export const hudArranging = () => !locked();
 export const hudBarsSplit = () => getPref(HUD_BARS_SPLIT_PREF) === true;
@@ -152,7 +151,7 @@ ${MOVED} { translate: var(--hmx, 0px) var(--hmy, 0px); scale: var(--hms, 1); }
 .dfparty[data-hm-dummy] { display: block !important; visibility: visible !important; }
 .notice-stack[data-hm-dummy]:empty { min-width: 240px; min-height: 48px; }
 .notice-stack[data-hm-dummy]:empty::before { content: 'Notifications'; display: block; padding: 14px 20px;
-  background: rgba(10,12,17,0.9); border-left: 4px solid #c08a3e; color: #d8cfae; }
+  background: rgba(10,12,17,0.9); border-left: 4px solid var(--ui-accent); color: #d8cfae; }
 [data-hm-ghost] .notice { transform: none !important; opacity: 1 !important; }
 #enhanced-midtext[data-hm-dummy], #enhanced-netstatus[data-hm-dummy] { display: block !important; visibility: visible !important; }
 #enhanced-midtext[data-hm-dummy]:empty::before { content: 'Screen message (preview)'; }
@@ -164,13 +163,13 @@ ${MOVED} { translate: var(--hmx, 0px) var(--hmy, 0px); scale: var(--hms, 1); }
 [data-hm-edit] *:not([data-hm-edit]) { pointer-events: none !important; }
 #${BANNER_ID} { position: fixed; left: 50%; top: 30%; transform: translateX(-50%);   /* off the compass (Mac: "the compass is behind the hud unlocked message") */
   z-index: 6; display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 14px; pointer-events: auto;
-  background: rgba(14,16,19,0.92); border: 2px solid #c08a3e; color: #d8cfae; font: 13px/1.3 var(--data, sans-serif);
+  background: rgba(14,16,19,0.92); border: 2px solid var(--ui-accent); color: #d8cfae; font: 13px/1.3 var(--data, sans-serif);
   box-shadow: 0 4px 14px rgba(0,0,0,0.5); max-width: calc(100vw - 24px); box-sizing: border-box; }
 #${BANNER_ID} span { flex: 1 1 auto; cursor: move; }   /* grab the words to move the banner itself */
 #${HANDLES_ID} u { position: fixed; display: block; pointer-events: none; background: #5ec8ff; box-shadow: 0 0 4px #5ec8ff; }
 #${HANDLES_ID} u[data-hm-guide="x"] { top: 0; bottom: 0; width: 1px; }
 #${HANDLES_ID} u[data-hm-guide="y"] { left: 0; right: 0; height: 1px; }
-#${BANNER_ID} button { font: inherit; color: #0e1013; background: #c08a3e; border: 0; padding: 4px 10px; cursor: pointer; }
+#${BANNER_ID} button { font: inherit; color: #0e1013; background: var(--ui-accent); border: 0; padding: 4px 10px; cursor: pointer; }
 #${BANNER_ID} button.ghost { background: transparent; color: #d8cfae; border: 1px solid #8b8578; }
 `;
 function injectStyle(doc) {

@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { requestLook } from '../player/pointerLock.js';
@@ -12,7 +11,7 @@ import { openWrittenItem } from '../written/writtenBooks.js';   // WRITTEN WORLD
 
 export function createBookReaderWindow(bookFile) {
   const model = new BookReaderWindow(bookFile);
-  if (isEnhanced() && typeof document !== 'undefined') return enhancedBookOverlay(model);
+  if (typeof document !== 'undefined') return enhancedBookOverlay(model);
   return model;
 }
 

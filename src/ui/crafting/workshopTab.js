@@ -25,7 +25,7 @@ export function resetCraftTab(at = null) {
   operation = workshopOperations(station)[0][0];
 }
 const h = (tag, cls, text = null) => { const e = globalThis.document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const button = (word, run, on = false) => { const b = h('button', `act${on ? ' on' : ''}`, word); b.type = 'button'; b.setAttribute('aria-pressed',String(on)); b.onclick = run; b.disabled = craftWorkshopBusy(); return b; };
+const button = (word, run, on = false) => { const b = h('button', `ui-btn${on ? ' on' : ''}`, word); b.type = 'button'; b.setAttribute('aria-pressed',String(on)); b.onclick = run; b.disabled = craftWorkshopBusy(); return b; };
 
 export function drawCraftTab(body, kit) {
   ensureGrowthStyle(); ensureWorkshopStyle();
@@ -56,7 +56,7 @@ function drawMake(root,p,rerender,kit,available) {
     b.classList.add('wk-craft'); b.dataset.workshopCraft=craft.id;b.setAttribute('aria-pressed',String(craft.id===selected.id));
     b.append(h('small',null,`Rank ${rank}`));rail.append(b);
     if(craft.id===selected.id&&craft.stations.length>1){
-      const select=h('select','prof-search');select.setAttribute('aria-label',`${craft.name} station`);select.disabled=craftWorkshopBusy();
+      const select=h('select','prof-search ui-input ui-select');select.setAttribute('aria-label',`${craft.name} station`);select.disabled=craftWorkshopBusy();
       for(const id of craft.stations){const o=h('option',null,WORKSHOP_STATIONS[id]);o.value=id;select.append(o);}select.value=station;
       select.onchange=()=>{station=select.value;operation=workshopOperations(station)[0][0];rerender();};rail.append(select);
     }
@@ -91,7 +91,6 @@ function drawMake(root,p,rerender,kit,available) {
 }
 
 function dress(content){
-  for(const b of content.querySelectorAll('.cw-btn,.cw-tab,.pv-btn')) { b.classList.add('act'); if(b.classList.contains('cw-primary')||b.classList.contains('primary'))b.classList.add('primary'); }
   for(const b of content.querySelectorAll('.cw-chip,.pv-chip:not(input),.cw-look-chip')){b.classList.add('prof-family');if(b.classList.contains('cw-on')||b.classList.contains('on'))b.classList.add('on');}
   for(const i of content.querySelectorAll('.cw-search,input.pv-chip'))i.classList.add('prof-search');
 }

@@ -29,8 +29,7 @@ const check = (ok, what) => { checks++; if (!ok) { failed++; console.log(`FAIL $
 async function mount(page, scene, look) {
   return page.evaluate(async ({ scene, look }) => {
     const { injectEnhancedStyle, injectEnhancedFonts } = await import('/src/ui/enhancedStyle.js');
-    const { isEnhancedPlus } = await import('/src/ui/uiSkin.js');
-    if (isEnhancedPlus()) injectEnhancedStyle(document);
+    injectEnhancedStyle(document);
     injectEnhancedFonts(document);
     if (look === 'stone') document.documentElement.setAttribute('data-plus-theme', 'stone');
     if (look === 'grimoire') { const g = await import('/src/ui/grimoireDress.js'); g.mountGrimoireDress(document); }
@@ -92,7 +91,7 @@ async function warm() {
     const ok = await page.evaluate(async () => {
       try {
         await Promise.all(['/src/ui/enhancedStyle.js', '/src/ui/grimoireDress.js', '/src/ui/eliteGates/egHud.js', '/src/ui/eliteGates/egBeats.js',
-          '/src/ui/eliteGates/egBoardWindow.js', '/src/ui/eliteGates/egStartPanel.js', '/src/ui/uiSkin.js'].map((m) => import(m)));
+          '/src/ui/eliteGates/egBoardWindow.js', '/src/ui/eliteGates/egStartPanel.js', '/src/ui/theme/themeManager.js'].map((m) => import(m)));
         return true;
       } catch { return false; }
     });

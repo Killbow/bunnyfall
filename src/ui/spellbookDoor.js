@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { SpellbookWindow, spellbookArtLoaded } from './spellbookWindow.js';
@@ -9,7 +8,7 @@ import { abilitiesEnabled } from '../combat/abilities/progress.js';
 export { spellbookArtLoaded };
 
 export function spellbookDoorReady() {
-  return isEnhanced() || (typeof document !== 'undefined' && abilitiesEnabled()) || spellbookArtLoaded();
+  return true;
 }
 
 export function createSpellbookWindow(deps = {}) {
@@ -28,7 +27,7 @@ export function createSpellbookWindow(deps = {}) {
     },
     rows: rows ?? (() => []),
   };
-  if ((isEnhanced() || abilitiesEnabled()) && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     return enhancedSpellbookOverlay(shared, onClose);
   }
   const win = new SpellbookWindow({ ...shared, onClose });

@@ -9,7 +9,6 @@ import { clampScrollIndex, thumbSpan, drawScrollThumb } from './verticalScrollBa
 import { decodePng } from '../render/textureReplacement.js';
 import { packTexture } from './packArt.js';
 import { packCifRciUrl } from './uiPack.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { drawEnhancedDialog } from './enhancedDialog.js';
 import { processGrammar } from './textManager.js';
 
@@ -239,7 +238,7 @@ export function drawParchment(renderer, m, [x, y, w, h]) {
 export function drawMessageBox(renderer, m, font, box, {
   textColor = undefined, image = null, highlightColor = DEFAULT_HIGHLIGHT_COLOR,
 } = {}) {
-  if (typeof document !== 'undefined' && isEnhancedPlus() && drawEnhancedDialog(renderer, m, box, { image })) return true;
+  if (typeof document !== 'undefined' && drawEnhancedDialog(renderer, m, box, { image })) return true;
   if (!_art || !font) return false;
   drawFrame(renderer, m, box);
   if (image && box.image) {

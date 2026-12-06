@@ -40,7 +40,6 @@
 // large HUD (vendor .cs:1097-1112) - so ROAD-E E5's law, that a docked
 // bar moves the reticle, moves the plaque with it for free.
 import { injectEnhancedStyle, PLAQUE_MAX_W, STATS_W, STATS_GAP, STATS_MARGIN } from './enhancedStyle.js';   // QUICK-LOOT-STATS: the layout numbers live with the dress that draws them
-import { isEnhanced } from './uiSkin.js';
 import { isTouchDevice } from './touchDevice.js';
 import { crosshairCentreY, CROSSHAIR_ARM } from './hudCrosshair.js';
 import { hudReticle } from './hud.js';   // the reticle's own two terms, from their home
@@ -155,7 +154,7 @@ export const worldPlaqueOn = () => {
   // whole resolve, and `showWorldPlaque` gates ABOVE `ensure()`
   // because a classic page must never reach `injectEnhancedStyle()`
   // (AUDIT 39) - so what changes is how often the two TERMS are
-  // computed. `isEnhanced()` parses a URLSearchParams and
+  // computed. Reading the look parses a URLSearchParams and
   // `isTouchDevice()` runs up to three matchMedia queries, and every
   // frame ran both twice.
   //
@@ -168,7 +167,7 @@ export const worldPlaqueOn = () => {
   // change under a painted plaque.
   const mark = frameMark();
   if (mark !== null && _gateMark === mark) return _gateOn;
-  _gateOn = isEnhanced() && !isTouchDevice();
+  _gateOn = !isTouchDevice();
   _gateMark = mark;
   return _gateOn;
 };
@@ -177,7 +176,7 @@ let _gateOn = false;
 
 /** DISC22-C: the classic skins resolve the same frame for quick loot - no DOM, and only while quick loot is on
  *  (DFU's classic HUD names nothing in the world; the panel exists to take from a pile, ui/classicLootPanel.js). */
-export const classicPlaqueOn = () => !isEnhanced() && !isTouchDevice() && quickLootOn();
+export const classicPlaqueOn = () => false;
 
 /** DISC22-C: the DOM plaque, blanked WITHOUT folding the highlight - the classic face owns the selection now. */
 function blankDom() { if (node && shownSig !== null) { shownSig = null; blank(node); } }

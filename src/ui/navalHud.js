@@ -1,7 +1,6 @@
 // @ts-check
-import { FRAME_TONES, frameCss, scopeRules } from './enhancedFrame.js';
+import { FRAME_TONES, FRAME_HEX, frameCss, scopeRules } from './enhancedFrame.js';
 import { PIXEL_FONT_CSS, PIXELIFY_FIVE_FACE } from './pixelifyFive.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { stepGhost, chunkFrame } from './barLoss.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { READY_FLASH_S } from '../systems/naval/navalGunnery.js';
@@ -161,16 +160,16 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-plate { position: absolute; right: 18px; bottom: var(--nc-foot, ${NAVAL_PLATE_BOTTOM}px); width: ${NAVAL_PLATE_W}px; padding: 10px 12px 9px;
   background: ${T.groundPanel}; border: 2px solid ${T.stoneLit}; transform: scale(var(--nc-plate-scale, var(--hud-scale, 1))); transform-origin: bottom right; }
 .dfnaval-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: -10px -12px 8px; padding: 6px 12px 5px;
-  font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED}; }
+  font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; }
 .dfnaval-waters { font-size: 11px; letter-spacing: 0.06em; color: #b3a684; text-transform: none; white-space: nowrap; }
 .dfnaval-anchors { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
-.dfnaval-anchor { width: 7px; height: 7px; background: #2a241b; box-shadow: 0 0 0 1px #050608; }
-.dfnaval-anchor.on { background: #b83a2e; box-shadow: 0 0 0 1px #050608, inset 1px 1px 0 rgba(255,255,255,0.3); }
+.dfnaval-anchor { width: 7px; height: 7px; background: #2a241b; box-shadow: 0 0 0 1px var(--ui-outline); }
+.dfnaval-anchor.on { background: #b83a2e; box-shadow: 0 0 0 1px var(--ui-outline), inset 1px 1px 0 rgba(255,255,255,0.3); }
 .dfnaval-bar { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; margin: 0 6px 5px; }
-.dfnaval-bar-label { font-size: 11px; letter-spacing: 0.08em; color: #c9bfa4; text-shadow: 1px 1px 0 #050608; }
-.dfnaval-track { position: relative; height: 12px; border: 2px solid; border-color: #9a9079 #3a352a #25221b #6e6755; isolation: isolate;
-  background: linear-gradient(180deg, rgba(0,0,0,0.6) 0 2px, transparent 2px), #140d0a; box-shadow: 0 0 0 1px #050608, 2px 2px 0 1px rgba(0,0,0,0.45); }
-.dfnaval-track::before, .dfnaval-track::after { content: ''; position: absolute; top: -2px; bottom: -2px; width: 6px; z-index: 2; box-shadow: 0 0 0 1px #050608; background: ${CLASP}; }
+.dfnaval-bar-label { font-size: 11px; letter-spacing: 0.08em; color: #c9bfa4; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.dfnaval-track { position: relative; height: 12px; border: 2px solid; border-color: var(--ui-edge-lit) var(--ui-edge-dim) var(--ui-edge-dark) #6e6755; isolation: isolate;
+  background: linear-gradient(180deg, rgba(0,0,0,0.6) 0 2px, transparent 2px), #140d0a; box-shadow: 0 0 0 1px var(--ui-outline), 2px 2px 0 1px rgba(0,0,0,0.45); }
+.dfnaval-track::before, .dfnaval-track::after { content: ''; position: absolute; top: -2px; bottom: -2px; width: 6px; z-index: 2; box-shadow: 0 0 0 1px var(--ui-outline); background: ${CLASP}; }
 .dfnaval-track::before { left: -6px; }
 .dfnaval-track::after { right: -6px; }
 .dfnaval-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transition: width 160ms linear; }
@@ -181,63 +180,63 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-track.low { animation: dfnaval-low 0.9s steps(1) infinite; }
 @keyframes dfnaval-low { 50% { border-color: #e0584a #5a130f #3d0d0a #b83a2e; } }
 .dfnaval-chips { display: flex; gap: 6px; justify-content: flex-end; min-height: 0; margin: 2px 6px 0; }
-.dfnaval-chip { padding: 1px 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; background: ${T.groundChip}; border: 2px solid ${T.stoneDim}; color: #efe8d6; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-chip { padding: 1px 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; background: ${T.groundChip}; border: 2px solid ${T.stoneDim}; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-chip.fire { border-color: #e0584a #5a130f #3d0d0a #b83a2e; color: #ffd9a8; }
 .dfnaval-chip.brace { border-color: ${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}; color: ${T.brassHi}; }
 .dfnaval-chip.wreck { border-color: #e0584a #5a130f #3d0d0a #b83a2e; color: #ffc4bb; }
 .dfnaval-chip.mend, .dfnaval-chip.repair { border-color: #9fd6a8 #2f6b3b #1f4a28 #5fa36c; color: #cdf0d2; }
 .dfnaval-rose { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 4px; margin: 8px 3px 2px; align-items: stretch; }   /* AUDIT FONT3 L1: 3px a side, not 6 - the batteries' words at the 11px floor need it */
 .dfnaval-gun { position: relative; overflow: hidden; padding: 3px 1px 4px; min-height: 30px; text-align: center; background: ${T.groundButton};
-  border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px #050608; }
+  border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-gun.bow { grid-column: 2; grid-row: 1; }
 .dfnaval-gun.port { grid-column: 1; grid-row: 2; }
 .dfnaval-gun.starboard { grid-column: 3; grid-row: 2; }
 .dfnaval-gun.stern { grid-column: 2; grid-row: 3; }
 .dfnaval-ship { grid-column: 2; grid-row: 2; align-self: center; justify-self: center; width: 16px; height: 34px;
-  background: linear-gradient(180deg, ${T.stoneLit}, ${T.stoneMid}); clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); box-shadow: 0 0 0 1px #050608; }
+  background: linear-gradient(180deg, ${T.stoneLit}, ${T.stoneMid}); clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-gun-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 0;
   background: linear-gradient(180deg, ${T.brassHi} 0 2px, rgba(192,138,62,0.6) 2px); }
-.dfnaval-gun-side, .dfnaval-gun-count { position: relative; z-index: 1; display: block; line-height: 1.15; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-gun-side, .dfnaval-gun-count { position: relative; z-index: 1; display: block; line-height: 1.15; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 /* AUDIT FONT3 L1: at the 11px floor "STARBOARD" at 0.12em clipped in its box and "12 great guns" wrapped, growing the
    plate a third (256 -> 292px; 161 -> 180px on a 740x360 phone) - the side word tracks 0.04em, the count none */
-.dfnaval-gun-side { font-size: 11px; letter-spacing: 0.04em; color: #efe8d6; text-transform: uppercase; }
+.dfnaval-gun-side { font-size: 11px; letter-spacing: 0.04em; color: var(--ui-text); text-transform: uppercase; }
 .dfnaval-gun-count { font-size: 11px; letter-spacing: 0; word-spacing: -2px; font-weight: 400; color: #d8cfae; }   /* the spaces give the 2.6px "12 great guns" lacked in a 70.7px battery - the letters keep theirs */
 .dfnaval-gun.ready { border-color: ${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}; }
 .dfnaval-gun.ready .dfnaval-gun-count { color: ${T.brassHi}; }
 /* SHOT-KINDS: each battery's load under its count, a colour a load - the grape's lead, the chain's iron, the heated shot's glow */
-.dfnaval-gun-load { position: relative; z-index: 1; display: block; line-height: 1.15; font-size: 11px; letter-spacing: 0.04em; color: #b9b29c; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-gun-load { position: relative; z-index: 1; display: block; line-height: 1.15; font-size: 11px; letter-spacing: 0.04em; color: #b9b29c; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-gun-load:empty, .dfnaval-hud.short .dfnaval-gun-load { display: none; }   /* a short screen's chips keep two lines - the aim's line names the load */
 .dfnaval-gun-load.shot-grape { color: #c9d3d8; }
 .dfnaval-gun-load.shot-chain { color: #9fb7c9; }
-.dfnaval-gun-load.shot-heated { color: #ff9a4a; text-shadow: 1px 1px 0 #050608, 0 0 4px rgba(255,120,40,0.55); }
-.dfnaval-gun.active { background: #2c2413; box-shadow: 0 0 0 1px #050608, 0 0 8px rgba(243,207,134,0.45); }
+.dfnaval-gun-load.shot-heated { color: #ff9a4a; text-shadow: 1px 1px 0 var(--ui-text-edge), 0 0 4px rgba(255,120,40,0.55); }
+.dfnaval-gun.active { background: #2c2413; box-shadow: 0 0 0 1px var(--ui-outline), 0 0 8px rgba(243,207,134,0.45); }
 .dfnaval-gun.active .dfnaval-gun-side { color: ${T.gold}; text-shadow: 1px 1px 0 rgb(93,77,12); }
 .dfnaval-gun.gun-empty { opacity: 0.5; }   /* HUD-CLASS (AUDIT 2026-10-05): its own word - as the bare 'empty' it took the enhanced sheet's .empty component, 16px under the plate (its row 36 -> 52px) */
 /* HULL-BLOW (COMBAT-FEEL): the side she was struck from - its battery's frame and that side of her little ship red a moment */
-.dfnaval-gun.struck { border-color: #ff8a76 #5a130f #3d0d0a #b83a2e; box-shadow: 0 0 0 1px #050608, 0 0 10px rgba(224,88,74,0.75); }
+.dfnaval-gun.struck { border-color: #ff8a76 #5a130f #3d0d0a #b83a2e; box-shadow: 0 0 0 1px var(--ui-outline), 0 0 10px rgba(224,88,74,0.75); }
 .dfnaval-rose.blow-bow .dfnaval-ship { background: linear-gradient(180deg, #ff8a76 0 34%, ${T.stoneLit} 34%, ${T.stoneMid}); }   /* her shape is clipped (clip-path): the side is painted inside it */
 .dfnaval-rose.blow-stern .dfnaval-ship { background: linear-gradient(180deg, ${T.stoneLit}, ${T.stoneMid} 70%, #e0584a 70%); }
 .dfnaval-rose.blow-port .dfnaval-ship { background: linear-gradient(90deg, #e0584a 0 45%, transparent 45%), linear-gradient(180deg, ${T.stoneLit}, ${T.stoneMid}); }
 .dfnaval-rose.blow-starboard .dfnaval-ship { background: linear-gradient(270deg, #e0584a 0 45%, transparent 45%), linear-gradient(180deg, ${T.stoneLit}, ${T.stoneMid}); }
-.dfnaval-hint { margin: 7px 6px 0; font-size: 11px; letter-spacing: 0.05em; color: #b3a684; text-align: center; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-hint { margin: 7px 6px 0; font-size: 11px; letter-spacing: 0.05em; color: #b3a684; text-align: center; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-brace { position: absolute; right: calc(18px + var(--nc-plate-w, ${NAVAL_PLATE_W}px) + 8px + env(safe-area-inset-right, 0px));
   bottom: calc(var(--nc-foot, ${NAVAL_PLATE_TOUCH_BOTTOM}px) + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; width: ${NAVAL_BRACE_W}px;
   height: ${NAVAL_BRACE_H}px; line-height: ${NAVAL_BRACE_H - 4}px; text-align: center; pointer-events: auto; touch-action: none;
-  user-select: none; -webkit-user-select: none; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED};
-  background: ${T.groundButton}; border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px #050608; }
+  user-select: none; -webkit-user-select: none; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED};
+  background: ${T.groundButton}; border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-brace.down { background: #2c2413; border-color: ${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}; color: ${T.gold}; }
 /* SPYGLASS: the plate's Glass under a finger, over the Brace - a tap raises the captain's glass, the next lowers it */
 .dfnaval-glassbtn { position: absolute; right: calc(18px + var(--nc-plate-w, ${NAVAL_PLATE_W}px) + 8px + env(safe-area-inset-right, 0px));
   bottom: calc(var(--nc-foot, ${NAVAL_PLATE_TOUCH_BOTTOM}px) + ${NAVAL_BRACE_H + 8}px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; width: ${NAVAL_BRACE_W}px;
   height: ${NAVAL_BRACE_H}px; line-height: ${NAVAL_BRACE_H - 4}px; text-align: center; pointer-events: auto; touch-action: none;
-  user-select: none; -webkit-user-select: none; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED};
-  background: ${T.groundButton}; border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px #050608; }
+  user-select: none; -webkit-user-select: none; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED};
+  background: ${T.groundButton}; border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-glassbtn.down { background: #2c2413; border-color: ${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}; color: ${T.gold}; }
 .dfnaval-stack { position: absolute; left: 50%; top: calc(50% + ${NAVAL_AIM_DOWN}px * var(--hud-scale, 1)); transform: translateX(-50%) scale(var(--hud-scale, 1));
   transform-origin: 50% 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: max-content; text-align: center;
   max-width: var(--nc-stack-max, calc((100vw - 2 * (${NAVAL_PLATE_W}px + 30px)) / var(--hud-scale, 1))); }
 .dfnaval-hud.short .dfnaval-stack { top: calc(50% + ${NAVAL_AIM_DOWN_SHORT}px * var(--hud-scale, 1)); }
-.dfnaval-aim { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED}; text-wrap: balance; }
+.dfnaval-aim { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; text-wrap: balance; }
 .dfnaval-aim-range { white-space: nowrap; }
 .dfnaval-aim .dfnaval-aim-range { color: ${T.brassHi}; }
 .dfnaval-aim.hot { color: #ffb4a6; }
@@ -247,13 +246,13 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-card { position: absolute; left: 50%; top: var(--nc-top); transform: translateX(-50%) scale(var(--nc-card-scale, var(--hud-scale, 1))); transform-origin: 50% 0;
   width: 400px; max-width: calc(86vw / var(--nc-card-scale, var(--hud-scale, 1))); padding: 7px 14px 8px;
   text-align: center; background: ${T.groundPanel}; border: 2px solid ${T.stoneLit}; }
-.dfnaval-card-name { font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED}; }
+.dfnaval-card-name { font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; }
 .dfnaval-card.unknown .dfnaval-card-name { color: #b8c2ca; }   /* SPYGLASS: a hull whose colours are not made out */
 .dfnaval-card.navy .dfnaval-card-name { color: #f1d0c6; }
 .dfnaval-card.merchant .dfnaval-card-name { color: #f6e3a6; }
 .dfnaval-card.hostile .dfnaval-card-name { color: #ffb4a6; }
 .dfnaval-card.friendly .dfnaval-track.hull .dfnaval-fill { background: linear-gradient(180deg, #b9f0c4 0 2px, #5fc27c 2px 4px, #2f9152 4px 8px, #216b3b 8px 10px, #134526 10px); }
-.dfnaval-card-sub { margin: 2px 0 6px; font-size: 11px; letter-spacing: 0.05em; color: #c9bfa4; text-shadow: 1px 1px 0 #050608; }
+.dfnaval-card-sub { margin: 2px 0 6px; font-size: 11px; letter-spacing: 0.05em; color: #c9bfa4; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-card .dfnaval-track { margin: 0 8px 4px; height: 10px; }
 .dfnaval-card .dfnaval-track.sail { height: 5px; }
 .dfnaval-card .dfnaval-track.crew { height: 5px; }   /* CARD-CREW: her men, as thin as her canvas */
@@ -262,7 +261,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-chunk { position: absolute; top: 0; bottom: 0; display: none; z-index: 0; pointer-events: none; }
 .dfnaval-chunk.fa, .dfnaval-chunk.fb { display: block; }
 .dfnaval-chunk::before, .dfnaval-chunk::after { content: ''; position: absolute; top: 0; bottom: 0; opacity: 0;
-  background: linear-gradient(180deg, #fff6e4 0 2px, #d8685a 2px calc(100% - 3px), #8a2820 calc(100% - 3px)); box-shadow: 0 0 0 1px #050608; }
+  background: linear-gradient(180deg, #fff6e4 0 2px, #d8685a 2px calc(100% - 3px), #8a2820 calc(100% - 3px)); box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-chunk::before { left: 0; width: 55%; }
 .dfnaval-chunk::after { left: 55%; right: 0; }
 @media (prefers-reduced-motion: reduce) { .dfnaval-chunk { display: none !important; } }
@@ -294,24 +293,24 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-hud.short .dfnaval-ship { display: none; }
 .dfnaval-warn { position: absolute; left: 50%; top: calc(50% - ${NAVAL_WARN_UP}px * var(--hud-scale, 1)); transform: translateX(-50%) scale(var(--hud-scale, 1)); transform-origin: 50% 0; white-space: nowrap; padding: 3px 12px 4px;
   font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #ffd9cf; text-shadow: ${OUTLINED};
-  background: rgba(60, 12, 8, 0.72); border: 2px solid; border-color: #e0584a #5a130f #3d0d0a #b83a2e; box-shadow: 0 0 0 1px #050608;
+  background: rgba(60, 12, 8, 0.72); border: 2px solid; border-color: #e0584a #5a130f #3d0d0a #b83a2e; box-shadow: 0 0 0 1px var(--ui-outline);
   animation: dfnaval-warn 0.5s steps(1) infinite; }
 .dfnaval-warn .dfnaval-warn-key { color: ${T.brassHi}; }
 .dfnaval-hud.short .dfnaval-warn { top: calc(50% - ${NAVAL_WARN_UP_SHORT}px * var(--hud-scale, 1)); }
 @keyframes dfnaval-warn { 50% { color: #ff9c8a; border-color: #ff8a76 #7a1a12 #52110c #e0584a; } }
-.dfnaval-tally { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED}; text-wrap: balance; }
+.dfnaval-tally { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; text-wrap: balance; }
 .dfnaval-tally .dfnaval-tally-hits { color: ${T.brassHi}; }
 .dfnaval-hud.short .dfnaval-tally-rest { display: none; }
 .dfnaval-tags { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; ${PIXEL_FONT_CSS} }   /* AUDIT CAPTAIN'S SEA S17: under the glass (4), with the world's other labels */
 .dfnaval-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap;
   transform-origin: 0 0; will-change: transform, opacity; }
-.dfnaval-tag-name { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #efe8d6; text-shadow: ${OUTLINED}; }
+.dfnaval-tag-name { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; }
 .dfnaval-tag.navy .dfnaval-tag-name { color: #f1d0c6; }
 .dfnaval-tag.merchant .dfnaval-tag-name { color: #f6e3a6; }
 .dfnaval-tag.hostile .dfnaval-tag-name { color: #ffb4a6; }
-.dfnaval-tag-bar { position: relative; width: ${NAVAL_TAG_BAR_W}px; height: 4px; background: #140d0a; box-shadow: 0 0 0 1px #050608; }
+.dfnaval-tag-bar { position: relative; width: ${NAVAL_TAG_BAR_W}px; height: 4px; background: #140d0a; box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-tag-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #f2a597 0 1px, #b53a2e 1px); }
-.dfnaval-tag.target .dfnaval-tag-bar { box-shadow: 0 0 0 1px #050608, 0 0 0 2px ${T.brassHi}; }
+.dfnaval-tag.target .dfnaval-tag-bar { box-shadow: 0 0 0 1px var(--ui-outline), 0 0 0 2px ${T.brassHi}; }
 .dfnaval-tag.friendly .dfnaval-tag-bar > i { background: linear-gradient(180deg, #b8ffb8 0 1px, ${CREW_GREEN} 1px); }
 .dfnaval-tag-line { font-size: 11px; letter-spacing: 0.06em; color: #c9bfa4; text-shadow: ${OUTLINED}; }
 .dfnaval-tag-line:empty { display: none; }
@@ -319,7 +318,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-tag.hostile .dfnaval-tag-line { color: #f0b9ae; }
 .dfnaval-tag-state { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: ${T.brassHi}; text-shadow: ${OUTLINED}; }
 .dfnaval-tag-state:empty { display: none; }
-.dfnaval-crew { position: absolute; left: 0; top: 0; width: ${CREW_BAR_W}px; height: 4px; background: #0b1409; box-shadow: 0 0 0 1px #050608;
+.dfnaval-crew { position: absolute; left: 0; top: 0; width: ${CREW_BAR_W}px; height: 4px; background: #0b1409; box-shadow: 0 0 0 1px var(--ui-outline);
   transform-origin: 0 0; will-change: transform, opacity; }
 .dfnaval-crew > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #b8ffb8 0 1px, ${CREW_GREEN} 1px); }
 .dfnaval-crew.mate { width: ${MATE_BAR_W}px; height: 5px; }
@@ -329,7 +328,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-crew-hp { margin-left: 4px; color: #e8f6e2; font-size: 11px; }
 .dfnaval-crew-hp:empty { display: none; }
 .dfnaval-crew-fx { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); display: flex; gap: 1px; }
-.dfnaval-crew-fxe { position: relative; width: ${MATE_FX_BOX}px; height: ${MATE_FX_BOX}px; box-shadow: 0 0 0 1px #050608; background: #1b2618; overflow: hidden;
+.dfnaval-crew-fxe { position: relative; width: ${MATE_FX_BOX}px; height: ${MATE_FX_BOX}px; box-shadow: 0 0 0 1px var(--ui-outline); background: #1b2618; overflow: hidden;
   display: grid; place-items: center; font-size: 7px; line-height: ${MATE_FX_BOX}px; text-align: center; color: #e8f6e2; }
 /* AUDIT WK-U9: a debuff's ring in the party card's own red (.dfparty-fxe.debuff), 5.4:1 against a buff's black ring -
    #6b1d14 was 1.75:1, a debuff told from a buff by its hue alone */
@@ -340,8 +339,8 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-crew-fxe > img { image-rendering: pixelated; display: block; }
 .dfnaval-tally.miss .dfnaval-tally-hits { color: #b3a684; }
 .dfnaval-say { position: absolute; left: 0; top: 0; max-width: ${CREW_SAY_W}px; padding: 2px 7px 3px; font-size: 11px; line-height: 1.3;
-  color: #efe8d6; text-shadow: ${OUTLINED}; text-align: center; white-space: normal; text-wrap: balance;
-  background: rgba(8, 10, 12, 0.62); box-shadow: 0 0 0 1px rgba(5, 6, 8, 0.8); transform-origin: 0 0; will-change: transform, opacity; }
+  color: var(--ui-text); text-shadow: ${OUTLINED}; text-align: center; white-space: normal; text-wrap: balance;
+  background: rgba(8, 10, 12, 0.62); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-outline) 80%, transparent); transform-origin: 0 0; will-change: transform, opacity; }
 .dfnaval-say::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: rgba(8, 10, 12, 0.62); }
 .dfnaval-say.sing { color: ${T.brassHi}; font-style: italic; }
 .dfnaval-say.shout { color: #ffc6b8; letter-spacing: 0.04em; }
@@ -484,7 +483,7 @@ const addSheet = (doc, id, text) => {
 };
 export const navalKitCss = () => scopeRules(frameCss(), (sel) => sel.includes('dfnaval'));
 export function injectNavalKit(doc = globalThis.document) {
-  if (!doc?.createElement || isEnhancedPlus()) return false;
+  return false;
   return addSheet(doc, NAVAL_KIT_STYLE_ID, navalKitCss());
 }
 function injectSheets(doc) {
@@ -592,7 +591,7 @@ function flash(node, frames, ms, { pseudo, fill, then, settle } = {}) {
 }
 const READY_FLASH = [{ boxShadow: '0 0 0 1px #050608, 0 0 12px 2px rgba(243,207,134,0.95)', easing: 'steps(7, end)' }, { boxShadow: '0 0 0 1px #050608, 0 0 0 0 rgba(243,207,134,0)' }];
 const BAR_HIT = [{ boxShadow: '0 0 10px rgba(255,138,118,0.85)', easing: 'steps(3, end)' }, { boxShadow: 'none' }];
-const CARD_HIT = [{ borderColor: '#fff6e4', boxShadow: '0 0 10px rgba(255,138,118,0.85)', easing: 'steps(3, end)' }, { borderColor: T.stoneLit, boxShadow: 'none' }];
+const CARD_HIT = [{ borderColor: '#fff6e4', boxShadow: '0 0 10px rgba(255,138,118,0.85)', easing: 'steps(3, end)' }, { borderColor: FRAME_HEX.stoneLit, boxShadow: 'none' }];
 const CHUNK_L = [{ opacity: 1, transform: 'translate(0, 0)', easing: 'steps(8, end)' }, { offset: 0.25, opacity: 1, transform: 'translate(-1px, 3px)', easing: 'steps(8, end)' }, { opacity: 0, transform: 'translate(-4px, 22px)' }];
 const CHUNK_R = [{ opacity: 1, transform: 'translate(0, 0)', easing: 'steps(8, end)' }, { offset: 0.35, opacity: 1, transform: 'translate(2px, 5px)', easing: 'steps(8, end)' }, { opacity: 0, transform: 'translate(5px, 28px)' }];
 function barLoss(bar, id, pct, dt, key, ghost, chunks, hit, hitFrames) {

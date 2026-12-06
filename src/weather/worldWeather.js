@@ -19,7 +19,6 @@ import { fieldFromNative, nativeFromField } from './weatherField.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { gridValueAt, surfaceHeightAt, surfaceNormalAt, surfaceNormalFromSamples } from '../world/terrainSurface.js';
 import { HeatHazeRenderer } from '../render/heatHaze.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { LAB_DIM, LAB_GRASS, LabGrassRenderer } from '../render/labGrass.js';
 import {
   LightningPlayer, precipitationForWeather, skyOffsetForWeather, weatherSunlightScale,
@@ -125,7 +124,7 @@ export function createWorldWeather(shared) {
   const groundMeanColour = new Map();
   const groundDrawnMeans = new Map();
   const grassDensity = Math.max(0, Math.min(1, Number(getPref('grassDensity')) || 0)) * LAB_GRASS.density;
-  const labGrass = isEnhanced() && getPref('enhancedEnvironments') && grassDensity > 0 && pageParam('grass') !== 'off'
+  const labGrass = getPref('enhancedEnvironments') && grassDensity > 0 && pageParam('grass') !== 'off'
     ? new LabGrassRenderer(renderer.gl, { provoke: pageParam('provoke') !== 'last' }) : null;
 
   const grassNormalScratch = [0, 1, 0];

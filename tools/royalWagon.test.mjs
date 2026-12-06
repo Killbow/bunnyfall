@@ -55,7 +55,7 @@ test('refusal words exist for every reason', () => {
 });
 test('the switch is on (since 2026-12-02)', () => assert.equal(royalRuns(), true));
 
-test('royal is the fourth kind, code 3, bound, with six seats and a room', () => {
+test('royal is the fourth kind, code 3, bound, with a room and no seats (guests ride inside)', () => {
   assert.equal(wagonKindCode('royal'), 3);
   assert.equal(wagonKindOfCode(3), 'royal');
   const it = newWagonItem('royal');
@@ -64,10 +64,10 @@ test('royal is the fourth kind, code 3, bound, with six seats and a room', () =>
   assert.equal(hasWagonRoom('royal'), true);
   assert.equal(hasWagonRoom('caravan'), true);
   assert.equal(hasWagonRoom('openWagon'), false);
-  assert.equal(seatsFor('royal').length, 6);
+  assert.deepEqual(seatsFor('royal'), [], 'no one rides on the model');
   assert.equal(seatsFor('openWagon').length, 4);
   assert.ok(doorFor('royal'));
-  assert.equal(WAGON_KINDS.royal.seats, 6);
+  assert.equal(WAGON_KINDS.royal.seats, 0);
 });
 test('a royal wagon item passes item law and has the wagon worth ceiling', () => {
   const it = newWagonItem('royal');
@@ -90,7 +90,7 @@ test('park words carry kind 3 and six riders on world283', () => {
   assert.equal(validParkData({ ...word, r: { ...word.r, wk: 4 } }).r.wk, undefined);
   assert.ok(validPassengers(new Array(6).fill(0).map((_, i) => [`acct${i}`, i])));
   assert.equal(validPassengers(new Array(7).fill(0).map((_, i) => [`acct${i}`, i])), null);
-  assert.equal(RELAY_VERSION, 'world284');
+  assert.equal(RELAY_VERSION, 'world291');
   assert.equal(ROYAL_WAGON_RELAY_MIN, 283);
   assert.equal(relaySupportsRoyal('world282'), false);
   assert.equal(relaySupportsRoyal('world283'), true);
@@ -138,7 +138,7 @@ test('wagonGeometry takes the royal bake on two wheels that stand on the ground'
   for (const w of bake.parts.filter((p) => p.role.startsWith('wheel'))) assert.ok(Math.abs(boxOfPoints(pointsOf(w)).min[1]) < 1e-3, w.role);
   assert.ok(Math.abs(g.wheelRadius - 1) < 0.01, `radius ${g.wheelRadius}`);
   const parts = buildBakedWagonParts(g, (m) => m);
-  assert.equal(parts.seats.length, 6);
+  assert.equal(parts.seats.length, 0, 'guests ride inside its room, not on the model');
   assert.ok(parts.door && parts.driver && !parts.bogie);
   assert.ok(parts.wheels.every((w) => !w.front));
 });
@@ -158,17 +158,10 @@ test('the royal caravan is 10 m from its cabin\'s rear to the driver\'s box and 
   assert.ok(WAGON_KINDS.royal.hitch > m.noseZ + 1, 'the team stands clear of the driver\'s box');
   assert.ok(Number.isFinite(rigLengthOf('royal')) && rigLengthOf('royal') > rigLengthOf('caravan'));
 });
-test('the royal door is on the right and its seats stand along the cabin\'s walls', () => {
+test('the royal door is on the right', () => {
   const m = MEASURED.royal, door = doorFor('royal');
   assert.equal(door.yaw, 90);
   assert.ok(door.step[0] > m.door.x && door.step[2] > m.door.z0 && door.step[2] < m.door.z1, JSON.stringify(door));
-  const seats = seatsFor('royal');
-  assert.equal(seats.length, 6);
-  for (const s of seats) {
-    assert.ok(Math.abs(s.feet[1] + LIFT - m.floorY) < 1e-6, JSON.stringify(s));
-    assert.ok(Math.abs(s.feet[0]) < m.innerX && s.feet[2] > m.rearZ && s.feet[2] < m.frontZ, JSON.stringify(s));
-    assert.equal(Math.sign(s.yaw), -Math.sign(s.feet[0]), 'facing in');
-  }
 });
 test('the royal caravan dresses in its own records, and each outside look repaints them', () => {
   const skin = (role, n, c) => wagonFaceSkin('royal', role, n, c);

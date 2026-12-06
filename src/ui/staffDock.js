@@ -8,21 +8,23 @@ import { t } from './textManager.js';
 const TAB_ID = 'bf-staff-tab', WIN_ID = 'bf-staff-dock', PLACE_KEY = 'bunnyfall.staffDock.place';
 const ASK_EVERY_MS = 60_000;
 const CSS = `
-#${TAB_ID} { position: fixed; right: 14px; top: calc(38% + 2px); z-index: 40; width: 44px; height: 44px; padding: 0;
-  border-radius: 6px; border: 2px solid rgb(201, 164, 74); cursor: pointer; font: 700 13px system-ui, sans-serif; letter-spacing: .04em;
-  background: rgb(30, 22, 12); color: rgb(243, 226, 150); box-shadow: 0 0 0 1px rgb(40,28,10), 0 4px 14px rgba(0,0,0,0.55); }
-#${TAB_ID}:hover { transform: scale(1.08); }
-#${TAB_ID}.on { background: rgb(92, 24, 14); }
+/* The staff tab and its window (ui/staffDock.js). Paint from the theme's tokens; the page inside follows the theme itself. */
+#${TAB_ID} { position: fixed; right: 14px; top: calc(38% + 2px); z-index: var(--ui-z-picker, 40); width: 44px; height: 44px; padding: 0;
+  border-radius: var(--ui-radius); border: 2px solid var(--ui-accent); cursor: pointer; font-family: var(--ui-font-title); font-size: 13px; letter-spacing: .04em;
+  background: var(--ui-btn); color: var(--ui-btn-text); box-shadow: 0 0 0 1px var(--ui-outline), var(--ui-shadow-soft); }
+#${TAB_ID}:hover, #${TAB_ID}:focus-visible { background: var(--ui-btn-hi); border-color: var(--ui-accent-hi); outline: none; }
+#${TAB_ID}.on { background: var(--ui-btn-primary); color: var(--ui-btn-primary-text); }
 #${WIN_ID} { position: fixed; z-index: 65; display: flex; flex-direction: column; min-width: 380px; min-height: 260px;
-  background: #0d1014; border: 2px solid rgb(201, 164, 74); border-radius: 6px; box-shadow: 0 14px 50px rgba(0,0,0,0.7);
+  background: var(--ui-page); border: var(--ui-frame-width) solid transparent; border-image: var(--ui-frame); box-shadow: var(--ui-shadow);
   resize: both; overflow: hidden; }
 #${WIN_ID} .bar { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; cursor: move; user-select: none;
-  background: rgb(30, 22, 12); color: rgb(243, 226, 150); font: 700 12px system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  background: var(--ui-rail); color: var(--ui-title); font-family: var(--ui-font-title); font-size: 13px; letter-spacing: var(--ui-title-track);
+  text-transform: var(--ui-title-case); border-bottom: 1px solid var(--ui-line); }
 #${WIN_ID} .bar span { flex: 1; }
-#${WIN_ID} .bar button { font: 12px system-ui, sans-serif; color: rgb(243, 226, 150); background: transparent; cursor: pointer;
-  border: 1px solid rgb(120, 84, 40); border-radius: 3px; padding: 2px 8px; }
-#${WIN_ID} .bar button:hover { border-color: rgb(243, 226, 150); }
-#${WIN_ID} iframe { flex: 1; width: 100%; border: 0; background: #0d1014; }
+#${WIN_ID} .bar button { font-family: var(--ui-font-title); font-size: 12px; color: var(--ui-btn-text); background: var(--ui-btn); cursor: pointer;
+  border: 1px solid var(--ui-line-strong); border-radius: var(--ui-radius); padding: 2px 8px; }
+#${WIN_ID} .bar button:hover, #${WIN_ID} .bar button:focus-visible { border-color: var(--ui-accent-hi); background: var(--ui-btn-hi); outline: none; }
+#${WIN_ID} iframe { flex: 1; width: 100%; border: 0; background: var(--ui-page); }
 #${WIN_ID}.dragging iframe { pointer-events: none; }
 `;
 

@@ -6,7 +6,6 @@ import { snowCoreGlsl } from './snowCoverGlsl.js';
 import { PUDDLE_RECORDS } from '../world/puddleMask.js';
 import { WIND_ROW_CALM, WIND_ROW_SPAN } from '../weather/wind.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { FOG_GLSL } from './fogGlsl.js';
 import { SEA_LOOK_GLSL, SEA_HAZE_BAND } from './horizonHaze.js';
 import { AIR_ADAPT_GLSL } from './airPass.js';
@@ -16,7 +15,7 @@ import { RIPPLE_CELLS, RIPPLE_SCALE } from '../world/waterRipples.js';
 import { NO_BED_DEPTH, SHELF_SHEET_DEPTH } from '../world/waterCorners.js';
 
 export function waterSwitchOn(search = globalThis.location?.search ?? '') {
-  return isEnhanced() && !!getPref('enhancedWater') && pageParam('water', search) !== 'off';
+  return !!getPref('enhancedWater') && pageParam('water', search) !== 'off';
 }
 
 // polygonOffset units (constant term only) for each sheet over the ground's 0. Window depth resolves at every

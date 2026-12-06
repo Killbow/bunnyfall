@@ -58,7 +58,8 @@ const accountTag = () => t('account.card.tag', ACCOUNT_TAG);
 
 export const STAGE_COPY = Object.freeze({
   loading: { get tag() { return accountTag(); }, get title() { return t('account.card.title.loading', 'One moment'); }, blurb: '' },
-  out: { get tag() { return accountTag(); }, get title() { return t('account.card.title.out', 'Your account'); }, blurb: '' },
+  out: { get tag() { return accountTag(); }, get title() { return t('account.card.title.out', 'Your account'); },
+    get blurb() { return t('account.card.blurb.out', 'Online play needs an account, so nobody else can take your name.'); } },
   register: { get tag() { return accountTag(); }, get title() { return t('account.card.title.register', 'Create an account'); }, blurb: '' },
   login: { get tag() { return accountTag(); }, get title() { return t('account.card.title.login', 'Sign in'); }, blurb: '' },
   recover: {

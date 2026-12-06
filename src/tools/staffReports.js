@@ -10,10 +10,11 @@ const BANS = [[1, '1 day'], [3, '3 days'], [7, '1 week'], [30, '30 days'], [365,
 
 /**
  * @param {HTMLElement} card
- * @param {{ h: Function, call: (path: string, body?: any) => Promise<any>, toast: (t: string, bad?: boolean) => void, why: (j: any) => string, ago: (s: any) => string, when: (s: any) => string, rid: () => string, openAccount: (id: string, name: string) => void }} kit
+ * @param {{ h: Function, call: (path: string, body?: any) => Promise<any>, toast: (t: string, bad?: boolean) => void, why: (j: any) => string, ago: (s: any) => string, when: (s: any) => string, rid: () => string, openAccount: (id: string, name: string) => void, confirm?: (title: string, sub: string, o?: any) => Promise<boolean> }} kit
  */
 export function reportsView(card, kit) {
   const { h, call, toast, why, ago, when, rid, openAccount } = kit;
+  const ask = kit.confirm ?? (async () => false);
   let sort = 'urgent';
   const picked = new Set();
   const open = new Set();
@@ -49,7 +50,7 @@ export function reportsView(card, kit) {
     const high = all.filter((c) => c.level === 'high').length;
     const spawnIdle = all.filter((c) => c.kind === 'spawn' && !Number(c.reports));
     const bulk = async (/** @type {any[]} */ cs, /** @type {string} */ what) => {
-      if (!cs.length || !globalThis.confirm(`Dismiss ${cs.length} ${what}? They close as "no action".`)) return;
+      if (!cs.length || !(await ask(`Dismiss ${cs.length} ${what}?`, 'They close as "no action".', { label: 'Dismiss', danger: false }))) return;
       let n = 0;
       for (const c of cs) if (await dismiss(c)) n++;
       toast(`Dismissed ${n} of ${cs.length}.`, n < cs.length);
@@ -121,7 +122,7 @@ export function reportsView(card, kit) {
         } }, 'Mute'),
         ban,
         h('button', { class: 'danger', onclick: async () => {
-          if (!globalThis.confirm(`Ban ${c.name}? Every character on the account.`)) return;
+          if (!(await ask(`Ban ${c.name}?`, 'Every character on the account.', { label: 'Ban' }))) return;
           const r = await call('/v1/staff/ban', { target: c.target, case: c.id, days: Number(ban.value), reason: reason.value.trim() || undefined, click: rid() });
           if (r.error) toast(why(r), true); else { toast(`${c.name}: banned, case closed.`); done(); }
         } }, 'Ban'),

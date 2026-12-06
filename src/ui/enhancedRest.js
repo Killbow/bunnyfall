@@ -1,5 +1,4 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { RestSession, MAX_REST_HOURS, PROMPT_INITIAL, canRest, illegalRestWarning, illegalRestWarningText, REST_TEXT, loiterLimitHours, cannotLoiterLines, CANNOT_REST_MORE_THAN_99_HOURS_ID } from '../player/restSession.js';
 import { normalizeCode } from './dialogShortcuts.js';
 import { getBinding } from './inputActions.js';
@@ -325,7 +324,7 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     const frac = overlay.mode === 'full' ? ((vit?.maxHealth ?? 0) > 0 ? (vit.health ?? 0) / vit.maxHealth : 0) : done / total;
     _restingRefs.fill.style.width = `${Math.max(0, Math.min(100, frac * 100))}%`;
     _restingRefs.vitalsLine.textContent = vit ? `Health ${vit.health}/${vit.maxHealth}  Fatigue ${vit.fatigue}  Magicka ${vit.magicka}` : '';
-    if (vit && isEnhancedPlus()) _restingRefs.vitalsLine.replaceChildren(...plusVitals(vit));
+    if (vit) _restingRefs.vitalsLine.replaceChildren(...plusVitals(vit));
     const wm = deps.sharedMinutes?.();
     _restingRefs.clockLine.textContent = Number.isFinite(wm) ? restClockLine(wm, { loiter: overlay.mode === 'loiter' }) : '';
   }

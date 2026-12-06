@@ -4,7 +4,9 @@
 // (rp/rpChat.js), so the tab and the chat box can never disagree. /roleplay opens it in either skin.
 import { t } from '../textManager.js';
 import { EMOTES } from '../../net/chatCommands.js';
-import { TALK_LANGS } from '../../net/talk/talkLaw.js';
+import { TALK_LANGS, TALK_SPEAK_MIN } from '../../net/talk/talkLaw.js';
+import { playerEntity } from '../../characters/playerEntity.js';
+import { skillValue } from '../../characters/skills.js';
 import { RP_ATTRS, RP_SKILLS } from '../../rp/rolls/rollLaw.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { rpChatReady, rpRun, rpOpenChat, rpDrawer } from '../../rp/rpChat.js';
@@ -32,20 +34,27 @@ const sectionShown = (/** @type {string} */ id) => ({
   storyteller: contentOn('storyteller'),
 })[id] ?? false;
 
+// Build only: the fields wear the kit's input role and the buttons are the menu's own, so the theme paints them.
+// COMPACT (2026-12-03, the owner: "a lot of dead space in the roleplay tab"): the cards stand two abreast where there
+// is room, a field shares its row with its buttons, and the buttons are small and in plain case so a label is one line.
 const CSS = `
-.px-rp .rp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.px-rp .rp-acts .act { padding: 6px 12px; min-height: 38px; font-size: 14px; }
-.px-rp .rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
-.px-rp .rp-grid .act { padding: 4px 6px; min-height: 34px; font-size: 13px; letter-spacing: 0.08em; text-indent: 0; }
-.px-rp .rp-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.px-rp .rp-field label { color: #9c937d; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.px-rp input, .px-rp select, .px-rp textarea { font: inherit; font-size: 15px; color: #e9e2c8; background: rgba(0,0,0,0.45);
-  border: 2px solid rgba(125,116,96,0.55); padding: 6px 8px; min-height: 36px; box-sizing: border-box; }
-.px-rp input:focus, .px-rp select:focus, .px-rp textarea:focus { outline: none; border-color: var(--brass, #c08a3e); }
-.px-rp input.rp-wide, .px-rp textarea { flex: 1 1 260px; min-width: 0; }
-.px-rp textarea { width: 100%; min-height: 70px; resize: vertical; }
-.px-rp input.rp-num { width: 72px; }
-.px-rp .rp-off { color: #e0896b; }
+.px-rp .rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px; align-items: start; }
+.px-rp .card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px; padding: 10px 12px; }
+.px-rp .rp-cards .card { margin: 0; }
+.px-rp .card > h3 { flex: 1 1 100%; margin: 0; font-size: var(--ui-fs-md); }
+.px-rp .card > .meta { flex: 1 1 100%; margin: 0; font-size: var(--ui-fs-sm); line-height: 1.4; color: var(--ui-text); }
+.px-rp .rp-acts { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.px-rp .rp-grid { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; margin: 0; }
+.px-rp .rp-acts .act, .px-rp .rp-grid .act { width: auto; min-width: 0; min-height: 32px; padding: 4px 10px; font-size: var(--ui-fs-sm); line-height: 1.2;
+  letter-spacing: 0.02em; text-indent: 0; text-transform: none; white-space: nowrap; }
+.px-rp .rp-field { flex: 1 1 220px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.px-rp .rp-field:has(textarea) { flex-basis: 100%; }
+.px-rp .rp-field label { color: var(--ui-text-dim); font-size: var(--ui-fs-sm); }
+.px-rp .ui-input { min-height: 32px; }
+.px-rp .ui-input.rp-wide, .px-rp textarea.ui-input { flex: 1 1 160px; min-width: 0; }
+.px-rp textarea.ui-input { width: 100%; min-height: 60px; resize: vertical; }
+.px-rp .ui-input.rp-num { width: 72px; flex: none; }
+.px-rp select.ui-input { width: auto; flex: 0 1 auto; }
 `;
 let styled = false;
 function style(doc) {
@@ -90,7 +99,9 @@ export function drawRoleplayPane(body, render, kit) {
     detail.append(c);
   }
   const ui = makeUi(kit, online);
-  ({ me: drawMe, gestures: drawGestures, dice: drawDice, writing: drawWriting, scenes: drawScenes, social: drawSocial, storyteller: drawStoryteller })[section](detail, ui);
+  const cards = el('div', 'rp-cards');
+  detail.append(cards);
+  ({ me: drawMe, gestures: drawGestures, dice: drawDice, writing: drawWriting, scenes: drawScenes, social: drawSocial, storyteller: drawStoryteller })[section](cards, ui);
   wrap.append(detail);
   body.append(wrap);
   // A new section starts at its top; the menu keeps the old scroll across a redraw otherwise.
@@ -112,25 +123,27 @@ function makeUi(kit, online) {
     host.append(c);
     return c;
   };
-  const acts = (/** @type {Array<[string, () => unknown, boolean?]>} */ list, cls = 'rp-acts') => {
+  // A fourth entry, when given, greys the button out and says why on hover.
+  const acts = (/** @type {Array<[string, () => unknown, boolean?, string?]>} */ list, cls = 'rp-acts') => {
     const w = el('div', cls);
-    for (const [label, fn, primary] of list) {
+    for (const [label, fn, primary, off] of list) {
       const b = /** @type {HTMLButtonElement} */ (el('button', primary ? 'act primary' : 'act', label));
       b.type = 'button';
-      b.disabled = !online;
+      b.disabled = !online || !!off;
+      if (off) b.title = off;
       b.onclick = () => { fn(); };
       w.append(b);
     }
     return w;
   };
   const input = (/** @type {string} */ ph, cls = 'rp-wide', max = 200) => {
-    const i = /** @type {HTMLInputElement} */ (el('input', cls));
+    const i = /** @type {HTMLInputElement} */ (el('input', `ui-input ${cls}`));
     i.type = 'text'; i.placeholder = ph; i.maxLength = max; i.disabled = !online;
     i.addEventListener('keydown', (e) => e.stopPropagation());
     return i;
   };
   const select = (/** @type {Array<[string, string]>} */ options) => {
-    const s = /** @type {HTMLSelectElement} */ (el('select'));
+    const s = /** @type {HTMLSelectElement} */ (el('select', 'ui-input ui-select'));
     for (const [value, label] of options) { const o = /** @type {HTMLOptionElement} */ (el('option', null, label)); o.value = value; s.append(o); }
     s.disabled = !online;
     return s;
@@ -168,7 +181,10 @@ function drawMe(host, ui) {
   if (contentOn('rpTalk')) {
     const v = ui.card(host, t('rp.pane.voiceHead', 'Voice and language'), t('rp.pane.voice', 'Your babble when you talk on Local, and the tongue you speak. Languages come from Daggerfall\'s language skills: you need 10 in one to speak it, and each listener understands as much as their own skill.'));
     v.append(ui.acts([[t('rp.pane.voicePick', 'Choose my voice'), ui.open('/voice'), true]]));
-    v.append(ui.acts([[t('rp.pane.common', 'Common'), ui.say('/speak common')], ...TALK_LANGS.map((l) => /** @type {[string, () => unknown]} */ ([pretty(l.id), ui.say(`/speak ${l.id}`)]))]));
+    // A tongue the character's skill cannot speak yet is greyed out, with the skill it has and the skill it needs.
+    const skill = (/** @type {number} */ id) => skillValue(playerEntity, id) | 0;
+    v.append(ui.acts([[t('rp.pane.common', 'Common'), ui.say('/speak common')], ...TALK_LANGS.map((l) => /** @type {[string, () => unknown, boolean, string]} */ ([pretty(l.id), ui.say(`/speak ${l.id}`), false,
+      skill(l.skill) >= TALK_SPEAK_MIN ? '' : t('rp.pane.langLow', 'Your skill is {skill}; speaking needs {min}.', { skill: skill(l.skill), min: TALK_SPEAK_MIN })]))]));
   }
   if (contentOn('writtenWorld')) {
     const r = ui.card(host, t('rp.pane.rumourHead', 'Rumours about you'), t('rp.pane.rumour', 'Townsfolk gossip about what players do: books bound, festivals, raids, duels, weddings. Choose whether they may name you.'));
@@ -214,7 +230,7 @@ function drawDice(host, ui) {
 
 function drawWriting(host, ui) {
   const n = ui.card(host, t('rp.pane.noteHead', 'Leave a note'), t('rp.pane.note', 'A parchment on the ground where you stand. Anyone passing can read it for two weeks; you can take it back.'));
-  const text = /** @type {HTMLTextAreaElement} */ (ui.el('textarea'));
+  const text = /** @type {HTMLTextAreaElement} */ (ui.el('textarea', 'ui-input'));
   text.maxLength = 400; text.placeholder = t('rp.pane.notePh', 'What the note says');
   text.addEventListener('keydown', (e) => e.stopPropagation());
   n.append(ui.field(null, [text]), ui.acts([
@@ -271,7 +287,7 @@ function drawStoryteller(host, ui) {
   );
   const h = ui.card(host, t('rp.pane.handHead', 'Handout'), t('rp.pane.hand', 'A parchment letter for one player, or for everyone here.'));
   const to = ui.input(t('rp.pane.handTo', 'Player name, or empty for everyone here'), 'rp-wide', 40);
-  const text = /** @type {HTMLTextAreaElement} */ (ui.el('textarea'));
+  const text = /** @type {HTMLTextAreaElement} */ (ui.el('textarea', 'ui-input'));
   text.maxLength = 1000; text.placeholder = t('rp.pane.handPh', 'Title: the words of the letter');
   text.addEventListener('keydown', (e) => e.stopPropagation());
   h.append(ui.field(null, [to]), ui.field(null, [text]), ui.acts([[t('rp.pane.handGo', 'Hand it out'), () => { const w = ui.words(text); if (!w) return; const n = ui.words(to); ui.say(`/handout ${n ? (/\s/.test(n) ? `"${n}"` : n) : 'here'} ${w}`)(); }]]));

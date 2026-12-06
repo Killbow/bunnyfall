@@ -11,7 +11,6 @@ import { SOUND } from '../audio/soundClips.js';
 import { endVampireQuests } from './racialQuests.js';
 import { localizedText, localizedTable } from '../ui/textManager.js';
 import { cloakState } from '../systems/survival/temperature.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { playerInSunlight, careerSunAverse } from '../characters/passiveSpecials.js';
 import { awakenedVampirism, vitaeRound, feedVampire, beastStageNow } from '../systems/vampire/vitae.js';
 import { BEAST, ARCHETYPES, qualityOfCreature } from '../systems/vampire/bloodLaw.js';
@@ -47,7 +46,6 @@ export const NOT_SATED_TEXT_ID = 36;
 export const SUNLIGHT_TRAVEL_TEXT = 'You cannot initiate fast travel during the day.';
 export const sunlightTravelText = () => localizedText('sunlightDamageFastTravelDay', SUNLIGHT_TRAVEL_TEXT);
 export const VAMPIRE_HOOD_TEXT = 'Raise the hood of a cloak or robe to travel by day. Use Raise hood on its card in your pack.';
-export const VAMPIRE_HOOD_TEXT_CLASSIC = 'Use a cloak or robe on your doll until its hood is up.';
 
 // Declared in racialLive.js to avoid an import cycle with combat/formulas.js; re-exported for existing callers.
 import { liveVampirism } from './racialLive.js';
@@ -228,13 +226,13 @@ export function racialSunAverse(entity) {
 export function racialFastTravelBlock(entity, nowMinutes = 0) {
   if (!racialSunAverse(entity)) return null;
   if (!isDayFromMinutes(nowMinutes)) return null;
-  return { text: sunlightTravelText(), hint: isEnhanced() ? VAMPIRE_HOOD_TEXT : VAMPIRE_HOOD_TEXT_CLASSIC };
+  return { text: sunlightTravelText(), hint: VAMPIRE_HOOD_TEXT };
 }
 
 export function careerFastTravelBlock(entity, nowMinutes = 0) {
   if (!careerSunAverse(entity)) return null;
   if (!isDayFromMinutes(nowMinutes)) return null;
-  const hint = isEnhanced() ? VAMPIRE_HOOD_TEXT : VAMPIRE_HOOD_TEXT_CLASSIC;
+  const hint = VAMPIRE_HOOD_TEXT;
   return { text: sunlightTravelText(), hint };
 }
 

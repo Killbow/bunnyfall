@@ -549,7 +549,7 @@ const CSS = `
 .tc-pagewrap { position: relative; margin: 12px 4vw 84px; display: flex; flex-direction: column; min-height: 0; }
 .tc-root .tc-wiz { flex: 1; min-height: 0; display: flex; flex-direction: column; background: rgba(20,12,5,.84) !important; border: 3px solid #1c1108; box-shadow: 0 0 0 2px rgba(240,224,180,.2), 8px 10px 0 rgba(10,4,1,.55); overflow: hidden; }
 .tc-root .tc-wiz > .pane { flex: 1; min-height: 0; overflow: auto; }
-.tc-root .tc-wiz { color: var(--bone, #e9e4d9); font-size: 15px; line-height: normal; }   /* the wizard's own stages letter themselves from the page's colour, not the tavern's ink */
+.tc-root .tc-wiz { color: var(--bone, var(--ui-text)); font-size: 15px; line-height: normal; }   /* the wizard's own stages letter themselves from the page's colour, not the tavern's ink */
 .tc-leaf .tc-wiz { box-shadow: none; }
 /* the Grimoire look letters the wizard's desk as wood, in cream: the few words it inks for its map backdrop follow */
 :root[data-plus-dress="grimoire"] .tc-root .tc-wiz :is(.detail, .dcard, .choose, .question) :is(h1, h2, h3, h4) { color: #f0e0b4 !important; text-shadow: 0 2px 0 rgba(0,0,0,.6) !important; }

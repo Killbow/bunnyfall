@@ -1,30 +1,23 @@
 // @ts-check
 import { WHEEL_VERBS, TOUCH_FX } from '../net/touchLaw.js';
-import { isEnhanced } from './uiSkin.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { t } from './textManager.js';
 
 const LABEL = { hug: 'Hug', pat: 'Pat', kiss: 'Kiss', highfive: 'High five', handshake: 'Handshake', comfort: 'Comfort', wave: 'Wave', bow: 'Bow' };
 const CSS = `
-.dfwheel { position: fixed; inset: 0; z-index: 7; display: none; pointer-events: none; font-family: var(--data, system-ui, sans-serif); color: #e9e4d9; }
+.dfwheel { position: fixed; inset: 0; z-index: 7; display: none; pointer-events: none; font-family: var(--data, system-ui, sans-serif); color: var(--ui-text); }
 .dfwheel[data-state="open"] { display: block; pointer-events: auto; background: radial-gradient(ellipse at center, rgba(0,0,0,.12) 0%, rgba(0,0,0,.5) 100%); }
 .dfwheel-ring { position: absolute; left: 50%; top: 50%; width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; pointer-events: auto;
   background: radial-gradient(circle, rgba(14,16,19,.94) 0 24%, transparent 24.5%), radial-gradient(circle, rgba(14,16,19,.55) 0 30%, rgba(14,16,19,.82) 31% 100%);
-  border: 2px solid #2b323b; box-shadow: 0 0 0 3px rgba(192,138,62,.4), 0 0 34px rgba(192,138,62,.25), inset 0 0 30px #000; }
-.dfwheel-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 110px; text-align: center; overflow-wrap: anywhere; font-family: var(--display, Georgia, serif); font-size: 19px; color: #c08a3e; text-shadow: 0 1px 2px #000; }
-.dfwheel-name small { display: block; margin-top: 4px; font-family: var(--data, system-ui, sans-serif); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #9a9486; }
-.dfwheel-slot { position: absolute; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 2px solid #2b323b; background: rgba(0,0,0,.45); color: inherit; font: inherit; font-size: 11px; letter-spacing: .04em; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-shadow: 0 1px 2px #000; transform: scale(.4); opacity: 0; transition: transform .16s ease-out, opacity .16s, background .12s, border-color .12s, box-shadow .12s; }
+  border: 2px solid var(--ui-line); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 40%, transparent), 0 0 34px color-mix(in srgb, var(--ui-accent) 25%, transparent), inset 0 0 30px #000; }
+.dfwheel-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 110px; text-align: center; overflow-wrap: anywhere; font-family: var(--display, Georgia, serif); font-size: 19px; color: var(--ui-accent); text-shadow: 0 1px 2px #000; }
+.dfwheel-name small { display: block; margin-top: 4px; font-family: var(--data, system-ui, sans-serif); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ui-text-dim); }
+.dfwheel-slot { position: absolute; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 2px solid var(--ui-line); background: rgba(0,0,0,.45); color: inherit; font: inherit; font-size: 11px; letter-spacing: .04em; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-shadow: 0 1px 2px #000; transform: scale(.4); opacity: 0; transition: transform .16s ease-out, opacity .16s, background .12s, border-color .12s, box-shadow .12s; }
 .dfwheel[data-state="open"] .dfwheel-slot { transform: scale(1); opacity: 1; }
-.dfwheel-slot:hover, .dfwheel-slot:focus { transform: scale(1.12); background: radial-gradient(circle, rgba(192,138,62,.4), rgba(192,138,62,.12)); border-color: #c08a3e; box-shadow: 0 0 14px rgba(192,138,62,.7); color: #fff; outline: none; }
+.dfwheel-slot:hover, .dfwheel-slot:focus { transform: scale(1.12); background: radial-gradient(circle, color-mix(in srgb, var(--ui-accent) 40%, transparent), color-mix(in srgb, var(--ui-accent) 12%, transparent)); border-color: var(--ui-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--ui-accent) 70%, transparent); color: #fff; outline: none; }
 .dfwheel-slot b { font-size: 22px; font-weight: 400; line-height: 1; filter: sepia(.55) saturate(.8) brightness(.95); }
 .dfwheel-slot:hover b, .dfwheel-slot:focus b { filter: none; }
-.dfwheel-slot i { position: absolute; top: 3px; right: 6px; font-style: normal; font-size: 9px; color: #9a9486; }
-.dfwheel[data-skin="classic"] { font-family: ${PIXEL_STACK}; color: #f0d27a; }
-.dfwheel[data-skin="classic"] .dfwheel-ring { background: radial-gradient(circle, #1d140d 0 24%, transparent 24.5%), repeating-conic-gradient(#2a1d14 0 10deg, #2f2117 10deg 20deg); border: 3px solid #5b4630; box-shadow: 0 0 0 2px #0e0905, inset 0 0 30px #000; }
-.dfwheel[data-skin="classic"] .dfwheel-name { font-family: ${PIXEL_STACK}; font-size: 14px; color: #f0d27a; }
-.dfwheel[data-skin="classic"] .dfwheel-name small { font-family: ${PIXEL_STACK}; color: #b8a070; }
-.dfwheel[data-skin="classic"] .dfwheel-slot { border-color: #5b4630; background: rgba(0,0,0,.5); }
-.dfwheel[data-skin="classic"] .dfwheel-slot:hover, .dfwheel[data-skin="classic"] .dfwheel-slot:focus { border-color: #f0d27a; box-shadow: 0 0 12px #c8943a; }
+.dfwheel-slot i { position: absolute; top: 3px; right: 6px; font-style: normal; font-size: 9px; color: var(--ui-text-dim); }
 `;
 
 /**
@@ -87,8 +80,7 @@ export function createEmoteWheel({ onPick, canOpen = () => true, onOpen, onClose
       nameNode.textContent = name || t('emote.someone', 'Someone');
       const sub = doc.createElement('small');
       sub.textContent = t('emote.choose', 'Choose a gesture');
-      nameNode.append(sub);
-      root.dataset.skin = isEnhanced() ? 'enhanced' : 'classic';
+      nameNode.append(sub);
       const was = open;
       open = true;
       root.dataset.state = 'open';

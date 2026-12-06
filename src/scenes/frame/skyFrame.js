@@ -7,11 +7,11 @@ import {
   currentCloudBase, currentMapSystems, currentWeatherIntensity, currentWeatherRaw, currentWindApproach,
   sampleWeatherField, setHeardWeather, tickWeather, weatherArrivalStamp, weatherCrossingStamp, weatherJumpStamp,
 } from '../../weather/weatherSim.js';
-import { dateFromClassicMinutes, seasonValue } from '../../world/gameDate.js';
+import { dateFromClassicMinutes, dayOfYearFromMinutes, seasonValue } from '../../world/gameDate.js';
 import { daylightFactor } from '../../world/deepWaterLook.js';
 import {
   daylightScale, exteriorAmbient, INDIRECT_LIGHT_COLOR, INDIRECT_LIGHT_RANGE, indirectLightScale, isNight,
-  SUN_RIG_COLOR, sunScale, windowStyleForTime,
+  setSunTilt, SUN_RIG_COLOR, sunScale, windowStyleForTime,
 } from '../../world/worldClock.js';
 import { DeathScreen } from '../../ui/deathScreen.js';
 import { DREAD_FLASH_COLOR, DREAD_KEY_DIM, dreadCloudGlow, dreadLight } from '../../world/dreadSky.js';
@@ -24,7 +24,7 @@ import { gustClock, windDrive } from '../../weather/windDrive.js';
 import { holdNpcBodies } from '../../characters/npcBodies.js';
 import { horizonFog, horizonProj } from '../../travel/travelHorizon.js';
 import { iilSyncLane } from '../../render/improvedInteriorLighting.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
+import { outdoorLight, outdoorTrilight, sunTiltFor } from '../../render/outdoorLight.js';
 import { largeHudWorldAspect, worldViewportRect } from '../../ui/hudLarge.js';
 import { lookAt } from '../../world/mat4.js';
 import { meterFor } from '../../render/perfMeter.js';
@@ -206,12 +206,12 @@ export function createSkyFrame(shared) {
     const lightningShown = !enhancedFront || fx.shown === 'storm' ? shared.lightning : null;
     const strobe = lightningShown ? strobeNow : 1;
     // Under the mod the sun strobe is off so there is one lightning; LightningPlayer still ticks for audio.
-    const flash = params.has('flashtest') ? 2 : (isEnhanced() && !sky.dynamic ? strobe : 1);
+    const flash = params.has('flashtest') ? 2 : (!sky.dynamic ? strobe : 1);
     if (jump || weatherArrivalStamp() !== shared.seenArrival) { distantStorms.reset(); stormLights.reset(); }
     shared.seenArrival = weatherArrivalStamp();
     const struckFar = [];
     const frameDistantStorm = () => {
-    if (isEnhanced() && !weatherOverride && !sunbaby.on) {
+    if (!weatherOverride && !sunbaby.on) {
       const ds = distantStorms.tick({ systems: currentMapSystems(), at: fieldXZ(), minutes: playerTicker.classicMinutes, seconds: now / 1000, ground: mapGroundHere });
       const hostOf = (x, z) => { const n = nativeFromField(x, z); return state.localFromWorld(n[0], n[1]); };
       const bh = ds.bolt && hostOf(ds.bolt.x, ds.bolt.z);
@@ -225,7 +225,7 @@ export function createSkyFrame(shared) {
     const frameDreadStorm = () => {
     {
       const ds = dreadStorm.tick({ sharedMs: Date.now() + shared._sharedOffsetMs, eye: tvStand, weight: dreadW });
-      if (isEnhanced()) for (const s of ds.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
+      for (const s of ds.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
       for (const s of ds.sounds) audio.play3d(s.clip, thunderSourceAt(cam.pos, s.x, s.z), s.volume, { refDistance: THUNDER_SOURCE_M, maxDistance: THUNDER_SOURCE_M * 8, far: true });
     }
     };
@@ -236,14 +236,12 @@ export function createSkyFrame(shared) {
     {
       if (gateSky) { _gateStormC[0] = gateSky.x; _gateStormC[2] = gateSky.z; }
       const gs = gateStorm.tick({ sharedMs: Date.now() + shared._sharedOffsetMs, eye: tvStand, weight: gateSky?.weight ?? 0, centre: gateSky ? _gateStormC : null });
-      if (isEnhanced()) for (const s of gs.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
+      for (const s of gs.strikes) struckFar.push({ ...s, flashColor: DREAD_FLASH_COLOR });
       for (const s of gs.sounds) audio.play3d(s.clip, thunderSourceAt(cam.pos, s.x, s.z), s.volume, { refDistance: THUNDER_SOURCE_M, maxDistance: THUNDER_SOURCE_M * 8, far: true });
     }
     };
     frameGateStorm();
-    shared.boltFrame = isEnhanced()
-      ? stormLights.frame({ seconds: now / 1000, eye: tvf ? cam.pos : mwv.eye, distant: struckFar, player: shared.lightning, shown: !!lightningShown, test: Number(params.get('bolttest')) || 0 })
-      : { bolts: [], flash: null };
+    shared.boltFrame = stormLights.frame({ seconds: now / 1000, eye: tvf ? cam.pos : mwv.eye, distant: struckFar, player: shared.lightning, shown: !!lightningShown, test: Number(params.get('bolttest')) || 0 });
     sky.setSunbaby(sunbabyW, sunbaby.on);
     sky.setSunbabyFace(sunbabyFace.evil, sunbabyFace.todd);
     sky.setDread(skyDreadW, dreadCloudGlow(shared.boltFrame.bolts));
@@ -254,9 +252,16 @@ export function createSkyFrame(shared) {
     const etherAirW = etherPx && inEther(etherPx.x, etherPx.y) ? 1 : 0;
     renderer.setMoonlight(moonNow && etherAirW ? { scale: moonNow.scale, dir: moonNow.dir, color: etherLight(moonNow.color, etherAirW, ETHER_KEY_TINT) } : moonNow);
     const frameLighting = () => {
+    const nightScale = getFloat('Enhancements', 'NightAmbientLightScale', 0, 1);
+    const ol = renderer.lightingLane && renderer.outdoorLight ? outdoorLight(minute, nightScale, shared.wxNow.sun) : null;   // LIGHT1
+    setSunTilt(ol ? sunTiltFor(dayOfYearFromMinutes(skyMinutes())) : 0);   // LIGHT1: next frame's sun leans south by the season
+    const ambientNow = etherLight(sdBrassLight(sunbabyLight(dreadLight(withMoonAmbient(ol ? ol.ambient : exteriorAmbient(minute, nightScale, shared.wxNow.sun), moonNow), skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW);
     renderer.setLighting(
-      etherLight(sdBrassLight(sunbabyLight(dreadLight(withMoonAmbient(exteriorAmbient(minute, getFloat('Enhancements', 'NightAmbientLightScale', 0, 1), shared.wxNow.sun), moonNow), skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW), sunScale(minute) * shared.wxNow.sun * flash * sky.sunFactor() * (1 - DREAD_KEY_DIM * skyDreadW),
-      etherLight(sdBrassLight(sunbabyKey(dreadLight(SUN_RIG_COLOR, skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW, ETHER_KEY_TINT));
+      ambientNow, sunScale(minute) * shared.wxNow.sun * flash * sky.sunFactor() * (1 - DREAD_KEY_DIM * skyDreadW) * (ol ? ol.sunGain : 1),
+      etherLight(sdBrassLight(sunbabyKey(dreadLight(ol ? ol.sunColor : SUN_RIG_COLOR, skyDreadW), sunbabyW, sunbabyFace.evil), sdAirW), etherAirW, ETHER_KEY_TINT),
+      ol ? outdoorTrilight(ambientNow, ol) : null);
+    shared._outdoorIndirect = ol ? ol.indirectGain : 1;
+    renderer.setAoReach(ol ? ol.aoReach : null, ol?.aoStrength);
     };
     frameLighting();
     if (dwPlayer) {
@@ -264,7 +269,7 @@ export function createSkyFrame(shared) {
       shared._dwFogP = dwPlayer.fogPresentation({ camera: cam.pos, centre: _centre, swimming: walkMode && (!!player.isPlayerSwimming || !!player.swimming || !!player.onExteriorWater), playing: dwPlaying() });
     }
     {
-      const iScale = shared._dwFogP?.under ? 0 : indirectLightScale(minute) * shared.wxNow.sun;
+      const iScale = shared._dwFogP?.under ? 0 : indirectLightScale(minute) * shared.wxNow.sun * (shared._outdoorIndirect ?? 1);
       renderer.setIndirectLight(cam.pos, INDIRECT_LIGHT_RANGE, new Float32Array([
         INDIRECT_LIGHT_COLOR[0] * iScale, INDIRECT_LIGHT_COLOR[1] * iScale, INDIRECT_LIGHT_COLOR[2] * iScale,
       ]));

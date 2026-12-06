@@ -1,10 +1,9 @@
 // @ts-check
 import { t } from './textManager.js';
-import { FRAME_TONES as T, frameCss, scopeRules } from './enhancedFrame.js';
+import { FRAME_TONES as T, FRAME_HEX, frameCss, scopeRules } from './enhancedFrame.js';
 import { LOCK_CSS } from './enhancedPlusStyle.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXELIFY_FIVE_FACE } from './pixelifyFive.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { PIN } from '../systems/lockpick/lockpickAct.js';
 import { overlayAction } from './input.js';
 import { screenDpr } from './iconFit.js';
@@ -23,7 +22,7 @@ const OPEN_S = 0.7;
 export const LOCK_SKIN_STYLE_ID = 'lockpick-skin-style';
 export const lockSkinCss = () => [PIXELIFY_FIVE_FACE, LOCK_CSS, scopeRules(frameCss(), (sel) => sel.includes('.lk-'))].join('\n');
 function injectLockSkinStyle(doc) {
-  if (isEnhancedPlus() || doc.getElementById?.(LOCK_SKIN_STYLE_ID)) return;
+  return;
   try { injectEnhancedFonts(doc); } catch { }
   const st = doc.createElement('style');
   st.id = LOCK_SKIN_STYLE_ID;
@@ -249,7 +248,7 @@ export function mountLockpickWindow(host, deps) {
     ctx.fillStyle = '#0d0b08'; ctx.fillRect(G.left + 6, G.keyway, G.right - G.left - 12, 8);
     ctx.restore();
     ctx.fillStyle = '#1b130a'; ctx.fillRect(G.left, G.shear - 1, G.right - G.left, 2);
-    ctx.strokeStyle = T.outline; ctx.lineWidth = 2; ctx.strokeRect(G.left, G.top, G.right - G.left, G.bottom - G.top);
+    ctx.strokeStyle = FRAME_HEX.outline; ctx.lineWidth = 2; ctx.strokeRect(G.left, G.top, G.right - G.left, G.bottom - G.top);
     const tips = [];
     for (let i = 0; i < st.n; i++) tips.push(drawPin(i, now));
     ctx.strokeStyle = '#a7adb7'; ctx.lineWidth = 5; ctx.lineCap = 'square';

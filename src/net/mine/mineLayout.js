@@ -1,6 +1,9 @@
 // @ts-check
 import { gateHash } from '../gateLaw.js';
 import { mineSignatureOre } from './mineRegions.js';
+import { mineOresAt, mineIsRich, mineRichOre } from './mineDepthOres.js';
+import { mineIsCavern } from './mineResets.js';
+import { cavernLayout } from './cavernLayout.js';
 
 export const MINE_SECTIONS = Object.freeze([4, 6]);
 export const MINE_CHAMBERS = Object.freeze([2, 4]);
@@ -14,14 +17,7 @@ export const MINE_WALLS = Object.freeze([6, 10]);
 export const MINE_STEP_M = Object.freeze([18, 30]);
 export const MINE_TURN = 70 * Math.PI / 180;
 
-const SHALLOW = Object.freeze(['metal:iron', 'metal:copper', 'metal:tin']);
-const MIDDLE = Object.freeze([...SHALLOW, 'metal:silver', 'metal:gold']);
-const DEEP = Object.freeze([...MIDDLE, 'metal:platinum']);
-export const MINE_ORES_BY_DEPTH = Object.freeze([SHALLOW, SHALLOW, MIDDLE, MIDDLE, DEEP, DEEP]);
-export const MINE_RICH_ORES = Object.freeze(['ore:mithril', 'ore:ebony', 'ore:orichalcum', 'ore:adamantium']);
-
-export const mineOresAt = (/** @type {number} */ i) => MINE_ORES_BY_DEPTH[Math.min(Math.max(0, i), MINE_ORES_BY_DEPTH.length - 1)];
-export const mineIsRich = (/** @type {number} */ mineId, /** @type {number} */ reset) => gateHash(mineId, reset, 9) % 8 === 0;
+export { MINE_ORES_BY_DEPTH, MINE_RICH_ORES, mineOresAt, mineIsRich, mineRichOre } from './mineDepthOres.js';
 
 const SIGNATURE_FROM = 2;
 const TAU = Math.PI * 2;
@@ -45,7 +41,7 @@ const HOLE_WALL_M = 3;
  * @typedef {{ k: number, at: number[], n: number[], weak: boolean }} MineWall
  * @typedef {{ id: string, c: number[], rx: number, rz: number, h: number, holes: MineHole[], walls: MineWall[] }} MineChamber
  * @typedef {{ from: string, to: string, pts: number[][], r: number }} MineTunnel
- * @typedef {{ mineId: number, reset: number, mouth: { at: number[], facing: number }, sections: Array<{ i: number, depth: number, chambers: MineChamber[] }>, tunnels: MineTunnel[], rails: number[][] }} MineLayout
+ * @typedef {{ mineId: number, reset: number, mouth: { at: number[], facing: number }, sections: Array<{ i: number, depth: number, chambers: MineChamber[] }>, tunnels: MineTunnel[], rails: number[][], gen?: string, rocks?: any[], halls?: any[], den?: { s: number, c: number } }} MineLayout
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, rz: number, h: number, ends: Array<{ ang: number, r: number }> }} Cell
  */
 
@@ -85,11 +81,21 @@ function freezeDeep(o) {
 }
 
 /**
+ * The mine's layout: the dome mine's, or from MINE_CAVERN_FROM on an even reset a deep cavern's (mineResets.js).
  * @param {number} mineId
  * @param {number} reset
  * @returns {Readonly<MineLayout>}
  */
 export function mineLayout(mineId, reset) {
+  return mineIsCavern(reset) ? /** @type {any} */ (cavernLayout(mineId, reset)) : domeLayout(mineId, reset);
+}
+
+/**
+ * @param {number} mineId
+ * @param {number} reset
+ * @returns {Readonly<MineLayout>}
+ */
+function domeLayout(mineId, reset) {
   let k = FIRST_ROLL;
   const roll = () => gateHash(mineId, reset, k++) / 4294967296;
   const span = (/** @type {readonly number[]} */ [a, b]) => a + (b - a) * roll();
@@ -251,7 +257,7 @@ export function mineLayout(mineId, reset) {
   const floors = new Map(bores.map((bore) => [bore, boreFloor(bore)]));
 
   const rich = mineIsRich(mineId, reset), signature = mineSignatureOre(mineId);
-  const richOre = MINE_RICH_ORES[gateHash(mineId, reset, 10) % MINE_RICH_ORES.length];
+  const richOre = mineRichOre(mineId, reset);
   /**
    * @param {Cell} c
    * @param {number} i

@@ -74,9 +74,16 @@ export function daylightScale(minuteOfDay) {
   return evaluateCurve(activeLightCurve, Math.max(0, Math.min(1, dayFraction(minuteOfDay))));
 }
 
+// BUNNYFALL LIGHT1: Daggerfall Unity's sun climbs straight overhead every day of the year. The Enhanced lane tilts
+// its arc toward the south (+z) by `sunTilt` radians, so a winter noon stands low and casts long shadows.
+let sunTilt = 0;
+export function setSunTilt(radians) { sunTilt = Number.isFinite(radians) ? radians : 0; }
+export function sunTiltNow() { return sunTilt; }
+
 export function sunDirection(minuteOfDay) {
   const x = Math.PI * Math.max(0, Math.min(1, dayFraction(minuteOfDay)));
-  return new Float32Array([Math.cos(x), Math.sin(x), 0]);
+  const up = Math.sin(x);
+  return new Float32Array([Math.cos(x), up * Math.cos(sunTilt), up * Math.sin(sunTilt)]);
 }
 
 export function exteriorAmbient(minuteOfDay, nightAmbientScale = 1, weatherScale = 1) {

@@ -53,6 +53,8 @@ export const AIR_CONTACT_CUT = 4;
 // A whole number interpolates as an int literal, which GLSL rejects against floats, so shader constants go here.
 export const glslFloat = (v) => (Number.isInteger(v) ? `${v}.0` : String(v));
 export const AIR_GLARE_MAX_RANGE = 120;
+// The radial sun rays (god rays) are off: the owner found them ugly (2026-12-04). The cloud-gap haze still draws.
+export const AIR_SUN_RAYS = false;
 export const AIR_SHAFT_TAPS = 32;
 export const AIR_VOL_STEPS = 8;
 export const AIR_VOL_BLUR_SHARE = 0.15;
@@ -1293,7 +1295,7 @@ export class AirPass {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.ao.tex); gl.uniform1i(this.programs.box.uSrc, 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform2f(this.programs.box.uTexel, 1 / T.ao.w, 1 / T.ao.h);
-    gl.uniform1f(this.programs.box.uBlurRange, AIR_AO_RADIUS);
+    gl.uniform1f(this.programs.box.uBlurRange, this.aoParams[0]);   // LIGHT1: the blur's window follows the frame's reach
     gl.uniform1f(this.programs.box.uStrength, this.aoParams[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     meter?.mark('air.glow');
@@ -1309,7 +1311,7 @@ export class AirPass {
     this._glares(f, depthOn);
     gl.disable(gl.BLEND);
     const up = f.sunScale > 0.01 && f.lightDir && f.lightDir[1] > 0;
-    const sun = up ? sunScreenUV(f.proj, f.view, f.lightDir) : null;
+    const sun = AIR_SUN_RAYS && up ? sunScreenUV(f.proj, f.view, f.lightDir) : null;
     const deck = this.cloudShadow;
     const haze = this.hazeOn && up && deck?.rect && deck.rect[3] > 0 && f.lightDir[1] > 0.05 && f.haze > 0;
     meter?.mark('air.shafts');

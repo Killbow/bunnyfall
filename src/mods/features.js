@@ -358,6 +358,24 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'enhancedCombatVisuals', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'air-life',
+    group: 'sight',
+    get title() { return t('features.airLife.title', 'Life in the air'); },
+    get note() { return t('features.airLife.note', 'Outdoors, birds cross the sky, blossom drifts in spring and leaves in autumn, butterflies fly on fine days and fireflies on warm nights. Off keeps the air empty.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'airLife', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
+    id: 'combat-impact',
+    group: 'sight',
+    get title() { return t('features.combatImpact.title', 'Combat impact'); },
+    get note() { return t('features.combatImpact.note', 'Blows have weight: a hit you land holds the fight for a split second and nods the view, and a hit you take jolts the view and lights the screen edge it came from. Below a third of your health the edges pulse with a heartbeat. Off plays fights as before.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'combatImpact', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'hotbar-modifiers',
     group: 'interface',
     get title() { return t('features.hotbarModifiers.title', 'Hotbar sets on Shift, Ctrl, and Alt'); },
@@ -512,6 +530,15 @@ export const FEATURES = Object.freeze([
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'realForests', initial: true, online: true }),
   }),
+  Object.freeze({   // WILD FORESTS: the forest law (src/world/forest/); needs Real forests
+    id: 'wild-forests',
+    group: 'world',
+    get title() { return t('features.wildForests.title', 'Wild forests'); },
+    get note() { return t('features.wildForests.note', 'Woods follow the land: thick and old in the valleys, thin on the ridges, with fallen trees, saplings, dark forest floors and the odd glade. Off keeps the plain forests.'); },
+    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'wildForests', initial: true, online: true }),
+  }),
   Object.freeze({
     id: 'bantha-jungle',
     group: 'world',
@@ -550,6 +577,26 @@ export const FEATURES = Object.freeze([
     effect: 'Takes effect when the world next loads.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'climateBlend', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'rock-paint',
+    group: 'world',
+    title: 'Rocky mountains',
+    note: 'Steep ground shows bare rock with layered cliffs and loose scree below, each land with its own stone, and '
+      + 'snow slides off the faces. Off paints every slope with the ground it stands in, like the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'rockPaint', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'landmarks',
+    group: 'world',
+    title: 'Landmarks',
+    note: 'Huge named wonders stand in the wilds, from a giant sword in the Alik\'r to the Gates of the Mountain Father: '
+      + 'ride to one and it goes on your map. Off removes them.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'landmarks', initial: true, online: true }),
   }),
   Object.freeze({
     id: 'nearby-quests',

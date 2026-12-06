@@ -1,5 +1,5 @@
 // @ts-check
-/* global crypto, confirm */
+/* global crypto */
 // Fields: ['who'] is the picked player and ['char', key] the picked character. Otherwise [key, kind, hint] with
 // kind t text, n number, b checkbox, s select (a|b|c), j JSON, x textarea.
 /** @typedef {[string, string?, string?]} Field */
@@ -190,7 +190,7 @@ function table(/** @type {string} */ key, /** @type {any[]} */ rows, /** @type {
 /**
  * @param {HTMLElement} into
  * @param {{ h: string, acts: Act[] }[]} groups
- * @param {{ send: (act: Act, body: any, out: HTMLElement) => Promise<any>, who: () => Promise<string|null>, char: () => string, extra?: (act: Act, row: HTMLElement, read: () => any, fields: Map<string, HTMLElement>) => void }} ctx
+ * @param {{ send: (act: Act, body: any, out: HTMLElement) => Promise<any>, who: () => Promise<string|null>, char: () => string, confirm: (text: string) => Promise<boolean>, extra?: (act: Act, row: HTMLElement, read: () => any, fields: Map<string, HTMLElement>) => void }} ctx
  */
 export function buildActs(into, groups, ctx) {
   for (const g of groups) {
@@ -239,7 +239,7 @@ export function buildActs(into, groups, ctx) {
           else if (at === 'id') { out.replaceChildren(el('div', 'Pick a character first (open a player card, then Pick).', 'bad')); return null; }
         }
         if (act.click) body.click = crypto.randomUUID();
-        if (act.danger && !confirm(act.danger)) return null;
+        if (act.danger && !(await ctx.confirm(act.danger))) return null;
         return ctx.send(act, body, out);
       };
       if (act.give) {

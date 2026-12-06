@@ -35,7 +35,6 @@ import { firstNameOf, foeWord, PATROL_HALT_LINES } from './lines.js';
 import { getWorldClimateSettings, LOCATION_TYPES, longitudeLatitudeToMapPixel } from '../../formats/mapsFile.js';
 import { goldStack } from '../../items/inventory.js';
 import { hasPort, maskMapId } from '../../travel/travelPorts.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { isFamilyRes } from '../legacy/household.js';
 import { LANE_DWELL_S, laneWay, packetAt, packetsAt } from '../naval/seaLanes.js';
 import { LINE_HEAD_M as LIVING_HEAD_M, LivingTown } from './livingTown.js';
@@ -555,7 +554,7 @@ export function createLivingWorldHost(shared) {
 
   const makeFamilyBodies = () => createFamilyBodies({
     dolls: new RemotePlayers({ renderer, deps: { fetchBytes, palette, getTexture, uploadRecordFrame } }),
-    bodies: new PeerBodies({ renderer, enabled: () => isEnhanced() && morrowindDataCount() > 0, generation: morrowindDataGeneration, collider: () => shared.collider, gate: BODY_BUILD_GATE }),
+    bodies: new PeerBodies({ renderer, enabled: () => morrowindDataCount() > 0, generation: morrowindDataGeneration, collider: () => shared.collider, gate: BODY_BUILD_GATE }),
   });
   const _livingIndoorsDoor = {
     refuses: (p) => shared.livingIndoors?.town()?.refuses(p) ?? null,

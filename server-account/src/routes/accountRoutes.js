@@ -34,6 +34,7 @@ import { unlinkPatreon, patreonCardOf } from '../patreon.js';
 import { json, no } from '../routeHelpers.js';
 import { withSeatTitles, withChapterTitles } from '../routeTitles.js';
 import { NEXT } from './next.js';
+import { mineLadderClaim } from '../mineLadder.js';   // BUNNYFALL (2026-12-04, kit ladder): the rung on the token
 
 export async function accountRoutes({ request, env, subtle, rand, nowS, origin, url, path, ctx, body, who }) {
   if (path === '/v1/auth/token' && request.method === 'POST') {
@@ -82,7 +83,7 @@ export async function accountRoutes({ request, env, subtle, rand, nowS, origin, 
     const ar = who.player.handle ? (await arenaRatingOf(ctx, who.player.id, arenaSeasonOf(nowS))).rating : undefined;
     const house = facts.house;
     const nameWorn = await wornNameOf(ctx, who.player, facts.name);
-    const signed = { s: who.player.id, n: nameWorn.name, k: accountKind(who.player), ...wardrobe, mu, lv, ...(guild ?? {}), rc, ...(rc ? { ci: body.character } : {}), ...(ar !== undefined ? { ar } : {}), ...(cl != null ? { cl } : {}), ...(wa ? { wa } : {}), ...(fz ? { fz } : {}), ...(sy ? { sy } : {}) };
+    const signed = { s: who.player.id, n: nameWorn.name, k: accountKind(who.player), ...wardrobe, mu, lv, ...(guild ?? {}), rc, ...(rc ? { ci: body.character } : {}), ...(ar !== undefined ? { ar } : {}), ...(cl != null ? { cl } : {}), ...(wa ? { wa } : {}), ...(await mineLadderClaim(ctx.db, who.player.id, body.character, rc)), ...(fz ? { fz } : {}), ...(sy ? { sy } : {}) };
     let token = await mintToken(house ? { ...signed, ...house } : signed, key, { subtle, nowS });
     let houseWorn = house;
     if (house && (token.length > TOKEN_MAX_CHARS || tokenBodyOf(token).length > TOKEN_BODY_MAX)) { token = await mintToken(signed, key, { subtle, nowS }); houseWorn = null; }

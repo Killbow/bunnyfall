@@ -1,6 +1,5 @@
 // Classic Daggerfall does not draw a concealed enemy, and the classic skin keeps that. The enhanced skin draws one
 // with these looks; the concealment rules themselves are unchanged.
-import { isEnhanced } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { concealmentFlags, isMagicallyConcealed } from '../magic/effects.js';
 import {
@@ -17,7 +16,7 @@ export const CONCEAL_MODE = Object.freeze({ blend: 1, shade: 2, reveal: 3 });
 
 export function combatVisualsOn(search = globalThis.location?.search ?? '', pref = getPref('enhancedCombatVisuals')) {
   if (pageParam('combatvisuals', search) === 'off') return false;
-  return isEnhanced(search) && !!pref;
+  return !!pref;
 }
 
 /**
@@ -47,6 +46,7 @@ export function concealVisual(flags, { t, hitAt = -Infinity, phase = 0 }) {
  */
 export function foeDraw(foe, on, t) {
   if (crowdKinHidden(foe)) return HIDDEN;
+  if (/** @type {any} */ (foe).mech > 0) return HIDDEN;   // BUNNYFALL (2026-12-04): a mech's model is drawn instead (party/mechDraw.js)
   if (!isMagicallyConcealed(foe.entity)) return PLAIN;
   if (!on) return HIDDEN;
   const visual = concealVisual(concealmentFlags(foe.entity), { t, hitAt: foe._ecvHit ?? -Infinity, phase: foePhase(foe) });

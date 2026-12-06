@@ -3,7 +3,6 @@ import { bountyDungeons } from '../guilds/bountyBoard.js';
 import { RUMOR_PX } from '../revenants/revenantFeud.js';
 import { meshHasDungeonEntrance } from '../travel/travelDungeonModels.js';
 import { layoutLocation } from './locationLayout.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { wildMaskOf, wildInside } from './wildZone.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 
@@ -30,7 +29,7 @@ export function blocksPlaceEntrance(blocks, entranceOf, enhanced = false) {
 export const LAIR_MEND_PX = RUMOR_PX;
 
 /** @param {{ maps: any, blocks: any, arch: { getRecordIndex: (id: number) => number, getMesh: (i: number) => any }, locations: Map<string, any>, dungeons: Map<string, string>, regions: Map<string, number>, here: () => { x: number, y: number }, enhanced?: () => boolean, layout?: typeof layoutLocation }} deps */
-export function createLairDoor({ maps, blocks, arch, locations, dungeons, regions, here, enhanced = isEnhanced, layout = layoutLocation }) {
+export function createLairDoor({ maps, blocks, arch, locations, dungeons, regions, here, enhanced = () => true, layout = layoutLocation }) {
   const locationAt = (x, y) => locations.get(`${x},${y}`) ?? null;
   const dungeonAt = (x, y) => dungeons.get(`${x},${y}`) || null;
   const regionAt = (x, y) => regions.get(`${x},${y}`) ?? -1;

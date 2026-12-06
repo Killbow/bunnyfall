@@ -1,5 +1,4 @@
 import { t } from './textManager.js';
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { MerchantRepairWindow, preloadMerchantRepairArt, merchantRepairArtLoaded } from './merchantRepairWindow.js';
@@ -8,12 +7,12 @@ import { noteFirstUse } from './tutorials.js';
 export { preloadMerchantRepairArt };
 
 export function merchantRepairDoorReady() {
-  return isEnhanced() || merchantRepairArtLoaded();
+  return true;
 }
 
 export function createMerchantRepairWindow(hooks = {}) {
   noteFirstUse('shops');
-  if (isEnhanced() && typeof document !== 'undefined') return enhancedMerchantRepairOverlay(hooks);
+  if (typeof document !== 'undefined') return enhancedMerchantRepairOverlay(hooks);
   return new MerchantRepairWindow(hooks);
 }
 

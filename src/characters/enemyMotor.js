@@ -22,10 +22,11 @@ export const FOLLOW_CRUMB_FAR = 50;
 export const FOLLOW_YAW_GATE_DEG = 30;
 export const FOLLOW_RUN_M = 8;
 export const FOLLOW_RUN_PACE = 1.6;
-export const foeFrameDt = (dt) => Math.min(dt, FOE_MAX_FRAME_DT);
+export const foeFrameDt = (dt) => Math.min(dt, FOE_MAX_FRAME_DT) * hitStopScale();   // FEEL1: a landed blow's hit-stop holds every pool and the tactics clock
 export const GIVE_UP_TICKS = 200;
 import { GRAVITY, FIXED_DT, MAX_FRAME_DT, CLASSIC_TO_UNITY_RATIO, FALL_DAMAGE_THRESHOLD } from '../player/motor.js';
 import { wrapAngle } from '../world/mat4.js';
+import { hitStopScale } from '../combat/hitStop.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
 import { coverDistance } from '../ai/cover.js';
 import { groundHit } from '../player/groundRay.js';

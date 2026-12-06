@@ -10,6 +10,7 @@ import { entryTarget, targetWords, WHERE_TEXT } from './questLens.js';
 import { questTracker, followOn, trackButton } from './questTracker.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { drawTutorialsPane, releaseTutorialsPane } from './tutorialsPane.js';
+import { noteFirstUse } from './tutorials.js';
 import { drawRoleplayPane } from './rp/roleplayPane.js';   // BUNNYFALL RP tab
 import { drawShotsPane, releaseShotsPane } from './shotsPane.js';
 import { COMBAT_PREVIEW_PRESET } from '../combat/abilities/progress.js';
@@ -46,7 +47,6 @@ import { legacySettings } from '../systems/legacy/settings.js';
 import { mintCharacterId } from '../characters/characterId.js';
 import { exportSavesZip, collectSlots, importSlots, entriesFromFiles, slotPathOf, TRANSFER_ZIP_NAME } from '../saves/saveTransfer.js';
 import { appStorage, tabStorage, rescanSaves } from '../platform/appStorage.js';
-import { uiSkin, SKIN_NAMES, isEnhanced } from './uiSkin.js';
 import { getPref, setPref, isOpen, setOpen, PREF_DEFAULTS } from './uiPrefs.js';
 import { EG_DANGER_PALETTES, EG_DANGER_PALETTE_KEYS } from './eliteGates/egAccess.js';
 import { TOUCH_BUTTON_SLOTS, touchButtonSlots, nextTouchButton, touchButtonChoices } from './touchButtons.js';
@@ -123,6 +123,7 @@ import { onlineSyncPlan, applyOnlineSync, lastOnlineSync, undoOnlineSync } from 
 import { CREDITS, translationCredits } from './credits.js';
 import { ownerUpdateMark } from './ownerUpdate.js';
 import { skinMark } from './skinsMenu.js';
+import { PACK_LAYOUTS, packLayout, setPackLayout } from './packLayout.js';
 import { buildTavernHome } from './tavernFrontDoor.js';
 import { tavernPaperdoll } from './tavernPaperdoll.js';
 import { SUPPORT_ASKS } from './supportAsks.js';
@@ -133,10 +134,13 @@ import { OVERHAUL_PANELS, currentOption } from '../mods/overhauls.js';
 import { setVeAddon } from '../mods/vanillaEnhanced.js';
 import { installVanillaEnhancedPack } from '../mods/vanillaEnhancedPack.js';
 import { PLUS_THEMES } from './enhancedFrame.js';
+import { activeTheme, activeThemeId } from './theme/themeManager.js';
+import { themePicker } from './theme/themePicker.js';
+import { toast } from './kit/kit.js';
 import { plusTheme, setPlusTheme } from './enhancedPlusStyle.js';
 import { plusCursorOn, setPlusCursor } from './plusCursor.js';
 import { CHAT_LANGS } from '../net/wire.js';
-import { TEXT_FONTS, textFont, textFontSystem, setTextFont, setTextFontSystem, cleanFamily, canListFonts, installedFamilies, fontMatches } from './textFont.js';
+import { TEXT_FONTS, textFont, textFontChoice, textFontSystem, setTextFont, setTextFontSystem, cleanFamily, canListFonts, installedFamilies, fontMatches } from './textFont.js';
 import { CHAT_FONT_SAME, CHAT_TEXT_SIZES, chatFont, chatTextSize } from './chatLook.js';
 import { CHAT_BOX_CUSTOM, chatBoxPreset, setChatBoxPreset, resetChatBox } from './chatPlace.js';
 import { GRIMOIRE_PAGES, GRIMOIRE_BACKDROPS, GRIMOIRE_VITALS, GRIMOIRE_SPELLBOOKS, GRIMOIRE_DIALS, GRIMOIRE_TEXTS, GRIMOIRE_COMPASSES, grimoireText, grimoireCompass, setGrimoireText, setGrimoireCompass, grimoirePages, grimoireBackdrop, grimoireVitals, grimoireSpellbook, grimoireDial, setGrimoirePages, setGrimoireBackdrop, setGrimoireVitals, setGrimoireSpellbook, setGrimoireDial, isDressMark } from './grimoireDress.js';
@@ -164,8 +168,6 @@ import { liveBundles, canEndBundle, endBundle } from '../magic/mysticism.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 
 const SECTIONS_BOOT = ['Online', 'Continue', 'New Game', 'Load Game', 'Test Room', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About'];
-const SECTIONS_CLASSIC = ['Begin', 'Online', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About'];
-
 const SECTIONS_PAUSE = ['Resume', 'Save Game', 'Load Game', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About', 'Exit'];
 
 const idOf = (label) => label.toLowerCase().split(' ')[0];
@@ -2125,7 +2127,7 @@ function portRowsInterface({ pause = false } = {}) {
   out.push(mapScaleRow());
   out.push(prefRow('standingAll', t('menu.settings.standingAll', 'Every faction\'s standing'),
     'Show your reputation with every guild, temple, knightly order, kingdom, coven, vampire clan and Daedric Prince on the character sheet\'s Standing page, including ones you don\'t belong to.'));   // EVERY-STANDING
-  if (isEnhanced()) out.push(...hudLayoutRows());
+  out.push(...hudLayoutRows());
   {
     const blade = getPref('foeBarStyle') === 'blade';
     const row = el('div', 'row');
@@ -2153,7 +2155,7 @@ function portRowsInterface({ pause = false } = {}) {
 }
 
 function spireAccessRows() {
-  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note', 'Nothing on the HUD pulses, flies, or rises. Your system’s reduced-motion setting does the same.'));
+  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking. Your system’s reduced-motion setting does the same.'));
   const palette = choiceRow('dangerPalette', t('menu.spire.palette.name', 'Danger colors'), t('menu.spire.palette.note', 'Colors used for incoming attack outlines, safe ground, and hazards.'),
     EG_DANGER_PALETTE_KEYS.map((k) => [k, EG_DANGER_PALETTES[k].name]));
   const fill = choiceRow('telegraphFill', t('menu.spire.fill.name', 'Danger fill'), t('menu.spire.fill.note', 'How strongly incoming attack areas are filled in. The outline always stays visible.'),
@@ -2927,8 +2929,8 @@ const ovhAt = {};
 function overhaulPicture(p, o, inUse) {
   const pic = el('div', 'look-pic');
   pic.dataset.look = o.id;
-  const grim = p.id === 'ui' && o.dress === 'grimoire';
-  const pack = p.id === 'ui' ? UI_PACKS[o.pack] ?? (grim ? UI_PACKS.grimoire : null) : null;
+  const grim = p.id === 'ui' && o.theme?.family === 'parchment' && !o.theme.canvasPack;
+  const pack = p.id === 'ui' && o.theme?.family === 'parchment' ? UI_PACKS.grimoire : null;
   if (pack) {
     const img = el('img');
     img.alt = grim ? t('menu.ovh.packAltDesk', '{look} desk screen', { look: o.name }) : t('menu.ovh.packAlt', '{look} inventory screen', { look: o.name });
@@ -3035,50 +3037,9 @@ function systemFontRow(redraw) {
   row.append(pick);
   return row;
 }
-function overhaulPanel(p) {
-  if (!p.options.length) {
-    const card = el('section', 'look-panel look-empty');
-    card.dataset.panel = p.id;
-    card.dataset.state = 'empty';
-    card.setAttribute('aria-label', p.title);
-    const pic = el('div', 'look-pic');
-    pic.append(el('div', 'look-emptyline', p.empty));
-    card.append(el('h2', 'look-title', p.title), pic);
-    return unitOf(card, p.id);
-  }
-  const cur = currentOption(p);
-  const n = p.options.length;
-  const at = ((ovhAt[p.id] ?? Math.max(0, p.options.indexOf(cur))) % n + n) % n;
-  const o = p.options[at];
-  const card = el('section', 'look-panel');
-  card.dataset.panel = p.id;
-  card.dataset.state = !cur ? 'custom' : o === cur ? 'on' : 'browse';
-  card.setAttribute('aria-label', p.title);
-  card.tabIndex = 0;
-  const go = (d) => { ovhAt[p.id] = (at + d + n) % n; render(); document.querySelector(`.look-panel[data-panel="${p.id}"]`)?.focus(); };
-  card.onkeydown = (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-  };
-  card.append(el('h2', 'look-title', p.title), overhaulPicture(p, o, o === cur));
-  const nav = el('div', 'look-nav');
-  const arrow = (d, glyph, word) => {
-    const b = el('button', 'look-arrow', glyph);
-    b.type = 'button';
-    b.setAttribute('aria-label', word(p.title.toLowerCase()));
-    b.disabled = n < 2;
-    b.onclick = (e) => { e.stopPropagation(); go(d); };
-    return b;
-  };
-  const mid = el('div');
-  mid.setAttribute('aria-live', 'polite');
-  mid.append(el('div', 'look-name', o.name), el('div', 'look-by', o.by));
-  const dots = el('div', 'look-dots');
-  p.options.forEach((x, i) => dots.append(el('span', `look-dot${i === at ? ' at' : ''}${x === cur ? ' on' : ''}`)));
-  mid.append(dots);
-  nav.append(arrow(-1, '‹', (panel) => t('menu.ovh.previous', 'Previous {panel} look', { panel })), mid, arrow(1, '›', (panel) => t('menu.ovh.next', 'Next {panel} look', { panel })));
-  card.append(nav, el('p', 'look-blurb', o.blurb));
-  if (p.id === 'ui' && (o.id === 'enhanced-plus' || o.id === 'dfo-grimoire') && o === cur) {
+// What the worn theme lets the player change: the Grimoire's own choices, Enhanced Plus's colour, and the cursor,
+// hover, font and controller rows every theme shares.
+function themeCustomRows(card, o) {
     const choiceRow = (label, options, now, wear) => {
       const row = el('div', 'look-colours');
       row.setAttribute('role', 'group');
@@ -3093,7 +3054,7 @@ function overhaulPanel(p) {
       }
       return row;
     };
-    if (o.id === 'dfo-grimoire') {
+    if (o.id === 'bunnyfall-grimoire') {
       card.append(choiceRow('Pages', GRIMOIRE_PAGES, grimoirePages(), (id) => setGrimoirePages(id)));
       card.append(choiceRow('Backdrop', GRIMOIRE_BACKDROPS, grimoireBackdrop(), (id) => setGrimoireBackdrop(id)));
       card.append(choiceRow('Vitals', GRIMOIRE_VITALS, grimoireVitals(), (id) => setGrimoireVitals(id)));
@@ -3101,7 +3062,7 @@ function overhaulPanel(p) {
       card.append(choiceRow('Tab dial', GRIMOIRE_DIALS, grimoireDial(), (id) => setGrimoireDial(id)));
       card.append(choiceRow('Text', GRIMOIRE_TEXTS, grimoireText(), (id) => setGrimoireText(id)));
       card.append(choiceRow('Compass', GRIMOIRE_COMPASSES, grimoireCompass(), (id) => setGrimoireCompass(id)));
-    } else {
+    } else if (o.id === 'enhanced') {
     const row = el('div', 'look-colours');
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', t('menu.ovh.plusColour', 'Enhanced Plus color'));
@@ -3144,10 +3105,93 @@ function overhaulPanel(p) {
       hrow.append(b);
     }
     card.append(hrow);
-    card.append(choiceRow('Text font', TEXT_FONTS, textFont(), (id) => setTextFont(id)));
+    card.append(choiceRow('Text font', TEXT_FONTS, textFontChoice(), (id) => setTextFont(id)));
     if (textFont() === 'system') card.append(systemFontRow(render));
     card.append(plusControllerRows());
+}
+function themePanel(p) {
+  const cur = currentOption(p);
+  const card = el('section', 'look-panel theme-panel');
+  card.dataset.panel = p.id;
+  card.dataset.state = 'on';
+  card.setAttribute('aria-label', p.title);
+  card.append(el('h2', 'look-title', p.title));
+  card.append(el('p', 'look-blurb', t('menu.theme.lead', 'One interface, four looks. Pick one and every window wears it at once: nothing reloads and nothing you have open is lost.')));
+  card.append(themePicker({ onPick: () => { render(); toast(t('menu.theme.now', 'Now wearing {name}.', { name: activeTheme().name }), { kind: 'ok' }); noteFirstUse('interface'); } }));
+  card.append(packLayoutRow());
+  if (cur) {
+    const custom = el('div', 'theme-custom');
+    custom.append(el('h3', 'look-title', t('menu.theme.custom', '{name}: make it yours', { name: cur.name })));
+    themeCustomRows(custom, cur);
+    card.append(custom);
   }
+  card.append(el('p', 'look-note', p.effect));
+  const state = [activeThemeId(), packLayout(), plusTheme(), grimoirePages(), grimoireBackdrop(), grimoireVitals(), grimoireSpellbook(), grimoireDial(), grimoireText(),
+    grimoireCompass(), plusCursorOn(), getPref('plusItemHover'), textFontChoice(), textFontSystem(), getPref('plusCrossbar'), getPref('plusToggleRun')].join('|');
+  return unitOf(card, `ui|${state}`);
+}
+// Where the inventory's pieces stand is the player's choice, the same in every theme (ui/packLayout.js).
+function packLayoutRow() {
+  const label = t('menu.pack.layout', 'Inventory layout');
+  const names = { centered: t('menu.pack.centered', 'Centered'), side: t('menu.pack.side', 'Side by side') };
+  const row = el('div', 'look-colours');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', label);
+  row.title = t('menu.pack.layoutTip', 'Centered puts your character in the middle. Side by side puts your character on the left and your goods on the right.');
+  row.append(el('span', 'look-colours-label', label));
+  for (const id of PACK_LAYOUTS) {
+    const b = el('button', 'look-colour', names[id]);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(id === packLayout()));
+    b.onclick = (e) => { e.stopPropagation(); setPackLayout(id); render(); };
+    row.append(b);
+  }
+  return row;
+}
+function overhaulPanel(p) {
+  if (p.id === 'ui') return themePanel(p);
+  if (!p.options.length) {
+    const card = el('section', 'look-panel look-empty');
+    card.dataset.panel = p.id;
+    card.dataset.state = 'empty';
+    card.setAttribute('aria-label', p.title);
+    const pic = el('div', 'look-pic');
+    pic.append(el('div', 'look-emptyline', p.empty));
+    card.append(el('h2', 'look-title', p.title), pic);
+    return unitOf(card, p.id);
+  }
+  const cur = currentOption(p);
+  const n = p.options.length;
+  const at = ((ovhAt[p.id] ?? Math.max(0, p.options.indexOf(cur))) % n + n) % n;
+  const o = p.options[at];
+  const card = el('section', 'look-panel');
+  card.dataset.panel = p.id;
+  card.dataset.state = !cur ? 'custom' : o === cur ? 'on' : 'browse';
+  card.setAttribute('aria-label', p.title);
+  card.tabIndex = 0;
+  const go = (d) => { ovhAt[p.id] = (at + d + n) % n; render(); document.querySelector(`.look-panel[data-panel="${p.id}"]`)?.focus(); };
+  card.onkeydown = (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+  };
+  card.append(el('h2', 'look-title', p.title), overhaulPicture(p, o, o === cur));
+  const nav = el('div', 'look-nav');
+  const arrow = (d, glyph, word) => {
+    const b = el('button', 'look-arrow', glyph);
+    b.type = 'button';
+    b.setAttribute('aria-label', word(p.title.toLowerCase()));
+    b.disabled = n < 2;
+    b.onclick = (e) => { e.stopPropagation(); go(d); };
+    return b;
+  };
+  const mid = el('div');
+  mid.setAttribute('aria-live', 'polite');
+  mid.append(el('div', 'look-name', o.name), el('div', 'look-by', o.by));
+  const dots = el('div', 'look-dots');
+  p.options.forEach((x, i) => dots.append(el('span', `look-dot${i === at ? ' at' : ''}${x === cur ? ' on' : ''}`)));
+  mid.append(dots);
+  nav.append(arrow(-1, '‹', (panel) => t('menu.ovh.previous', 'Previous {panel} look', { panel })), mid, arrow(1, '›', (panel) => t('menu.ovh.next', 'Next {panel} look', { panel })));
+  card.append(nav, el('p', 'look-blurb', o.blurb));
   const addons = o === cur ? o.addons?.() ?? [] : [];
   for (const m of addons) {
     const label = /^Vanilla Enhanced - /.test(m.title) ? String(m.title).replace(/^Vanilla Enhanced - /, '') : m.author ? t('menu.ovh.addonBy', '{title} by {author}', { title: m.title, author: m.author }) : m.title;
@@ -3241,7 +3285,8 @@ function paneOverhauls(body) {
   waitForTextureStore();
   body.classList.add('wide');
   const grid = el('div', 'look-grid');
-  for (const p of OVERHAUL_PANELS) grid.append(overhaulPanel(p));
+  // The theme comes first and takes the full width: it is the choice most players come here for.
+  for (const p of [...OVERHAUL_PANELS].sort((a, b) => (b.id === 'ui') - (a.id === 'ui'))) grid.append(overhaulPanel(p));
   body.append(grid);
 }
 
@@ -3282,7 +3327,7 @@ function paneAbout(body) {
   c.append(stats([
     [t('menu.about.update', 'Update'), UPDATE ?? t('menu.about.devBuild', 'a development build')],
     [t('menu.about.build', 'Build'), BUILD_TAG],
-    [t('menu.about.interface', 'Interface'), currentOption(OVERHAUL_PANELS.find((p) => p.id === 'ui'))?.name ?? SKIN_NAMES[uiSkin()]],
+    [t('menu.about.interface', 'Interface'), activeTheme().name],
     [t('menu.about.settings', 'Settings'), t('menu.about.keys', '{n, plural, other {# keys}}', { n: Object.values(DEFAULTS).reduce((n, s2) => n + Object.keys(s2).length, 0) })],
   ]));
   body.append(c);
@@ -4203,7 +4248,6 @@ function pxDivider(word) {
 }
 
 function questWhere(message, cls, { wayOnly = false, skip = null } = {}) {
-  if (!isEnhanced()) return null;
   const said = targetWords(entryTarget(message, { canFindPlace: hooks.canFindPlace, currentLocationName: hooks.currentLocationName }));
   const door = typeof hooks.showQuestPlace === 'function' ? hooks.showQuestPlace : null;
   if (!said || (wayOnly && !(said.find && door)) || (skip && said.find?.locationName === skip.locationName && said.find?.regionName === skip.regionName)) return null;
@@ -4729,7 +4773,7 @@ export function mountEnhancedMenu(host, {
   cloudWhy = null;
   realmAsked = false; realmRows = null; realmBusy = false; realmLinesAsked = false; realmLineIds = null;
   realmWords = [takeRealmNotice(globalThis.sessionStorage)].filter(Boolean);
-  sections = mode === 'pause' ? SECTIONS_PAUSE : isEnhanced() ? SECTIONS_BOOT : SECTIONS_CLASSIC;
+  sections = mode === 'pause' ? SECTIONS_PAUSE : SECTIONS_BOOT;
   section = 'home';
   homeLevel = 'top';
   pauseTab = 'system';

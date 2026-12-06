@@ -9,7 +9,6 @@ import { glassLookScale, nextGlassZoom } from './spyglassView.js';
 import { helmPadGesture, helmPadPrompts } from './enhancedHelm.js';
 import { hudLargeNextMode, hudLargePrevMode, worldViewportRect } from './hudLarge.js';
 import { inventoryDoorReady } from './inventoryDoor.js';
-import { isEnhanced, isEnhancedPlus } from './uiSkin.js';
 import { isSwingButton, mouseCode, noteKeyDown, noteKeyUp } from './input.js';
 import { levelOwed } from './levelNotice.js';
 import { liveStat } from '../characters/statMods.js';
@@ -182,8 +181,8 @@ export function createWorldKeys(shared) {
       shared._tapLockOnly = !!opts?.lockOnly;
     },
     locked: () => lockOn.locked,
-    dial: isEnhanced(),
-    enhanced: isEnhanced(),
+    dial: true,
+    enhanced: true,
     cycleMode: () => townTalk.nextMode(),
     socialInteract: () => shared.socialInteract(),
     overlayActive: () => townTalk.overlayActive || !!shared.travelView?.active || !!shared.modes?.overlayHeld,
@@ -197,7 +196,7 @@ export function createWorldKeys(shared) {
     glass: { up: () => spyglass.up, zoom: () => { if (spyglass.up) spyglass.zoom = nextGlassZoom(spyglass.zoom); } },
     aimHold: () => !!shared.naval?.atGuns,
     helm: {
-      up: () => !!(csaRuntime?.isSailing() && csaOn() && isEnhancedPlus()),
+      up: () => !!(csaRuntime?.isSailing() && csaOn()),
       gesture: (dir, kind) => { let r = false; csaCall(() => { r = helmPadGesture(dir, kind, csaRuntime?.helmPanelState() ?? null, { press: csaHelmPress, hold: csaHelmHold }); }); return r; },
       prompts: () => { let r = null; csaCall(() => { r = helmPadPrompts(csaRuntime?.helmPanelState() ?? null, { glass: glassDpad(), passenger: mastersHelm(csaRuntime?.state?.CurrentBoat, csaJourneyHelm) }); }); return r && shared.naval?.atGuns ? [...r, ...navalPadPrompts(shared.naval.hudModel(), navalPadCodes())] : r; },
     },

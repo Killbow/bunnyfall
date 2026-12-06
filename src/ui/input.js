@@ -4,7 +4,7 @@ import {
   actionsForCode,
 } from './inputActions.js';
 import { hudShortcutKey, retroToggleKey } from './hudShortcuts.js';
-import { hotbarInForce } from './uiSkin.js';
+import { hotbarInForce } from './hotbarStyle.js';
 import { statusReadoutTakesAction, setStatusBindings } from './statusReadout.js';
 import { printScreen } from './screenshot.js';
 import { getInt, getFloat } from '../platform/settings.js';

@@ -12,7 +12,7 @@ try{
  await page.route('**/__workshop_probe',r=>r.fulfill({contentType:'text/html',body:'<html><head></head><body style="margin:0;background:#29231c"><main class="px-win px-win-pause-wide px-win-growth" style="position:relative;inset:auto;margin:20px;width:calc(100vw - 40px);height:calc(100vh - 40px);padding:16px;box-sizing:border-box"><div id="host" class="px-body" style="height:100%"></div></main></body></html>'}));
  await page.goto(server.resolvedUrls.local[0]+'__workshop_probe');
  await page.evaluate(async()=>{
- const {setPref}=await import('/src/ui/uiPrefs.js');setPref('enhancedPlus',true);setPref('plusDress','grimoire');const mod=await import('/src/ui/crafting/craftTab.js');const {setProfessionsPages}=await import('/src/ui/profPages.js');const {injectEnhancedStyle}=await import('/src/ui/enhancedStyle.js');injectEnhancedStyle();
+ const {setPref}=await import('/src/ui/uiPrefs.js');setPref('interfaceTheme','bunnyfall-grimoire');const mod=await import('/src/ui/crafting/craftTab.js');const {setProfessionsPages}=await import('/src/ui/profPages.js');const {injectEnhancedStyle}=await import('/src/ui/enhancedStyle.js');injectEnhancedStyle();
  const el=(tag,cls,word)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(word!=null)e.textContent=word;return e;};
  const book={state:{open:true,stores:new Map()},track:()=>({rank:60,xp:0,specs:[]}),held:()=>1000,workable:()=>1000,focus:()=>({crafts:['smithing','building']}),chooseFocus:async()=>({ok:true}),isFocus:()=>true,made:()=>false,carrying:()=>false,provState:()=>({book:[],known:{}})};
  const calls=[];const record=(kind,value)=>{calls.push({kind,value});return Promise.resolve({ok:true,text:kind});};const item={name:'Test dagger',group:'Weapons',templateIndex:113,material:0,rarity:'common'};const offer={item,name:item.name,recipe:'dagger:iron',quality:1,provenance:'probe'};const p={book,name:k=>k,purse:()=>100000,forge:()=>({fee:0}),workbench:()=>({fee:0}),loom:()=>({fee:0}),mason:()=>({fee:0}),jeweller:()=>({fee:0}),fire:()=>({fee:0}),alchemy:()=>({fee:0}),enchanter:()=>({fee:0}),temperable:()=>[offer],upgradable:()=>[{item,name:item.name,cost:{key:'ingot:steel',n:2},gold:1,next:{madeOf:'Steel',rank:10}}],salvageable:()=>[{item,name:item.name,materials:true}],temper:o=>record('temper',o),upgrade:o=>record('upgrade',o),salvage:items=>record('salvage',items),disenchantable:()=>[],reforgeable:()=>[],craft:(id,options)=>record('craft',{id,options}),smelt:(id,n)=>record('smelt',{id,n}),provision:plan=>record('provision',plan),reforgeKit:()=>({items:()=>[],payer:()=>({}),gold:()=>100000,reforge:()=>({ok:true}),salvage:()=>({ok:true})})};
@@ -66,7 +66,7 @@ try{
  await page.getByRole('button',{name:'Begin work',exact:true}).scrollIntoViewIfNeeded();
  }
  await page.setViewportSize({width:1366,height:768});
- await page.evaluate(async()=>{const {setPlusDress}=await import('/src/ui/grimoireDress.js');setPlusDress('none');});
+ await page.evaluate(async()=>{const {setTheme}=await import('/src/ui/theme/themeManager.js');setTheme('enhanced');});
  await shot('stone');
  assert.ok(await page.getByRole('button',{name:'Begin work',exact:true}).isVisible());
  await page.evaluate(()=>{for(const id of ['forge','workbench','loom','mason','jeweller','fire','alchemy','enchanter'])window.probe.p[id]=()=>null;window.probe.render();});

@@ -15,16 +15,16 @@ export const DIALOG_CSS = `
 .dlg-row.hl { color: rgb(219,130,40); }
 .dlg-row .dlg-cell + .dlg-cell { margin-left: 18px; }
 .dlg-acts { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 12px 20px 14px;
-  border-top: 2px solid rgba(125,116,96,0.55); }
+  border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .dlg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-width: 112px; min-height: 44px; padding: 6px 18px; border: 2px solid rgba(125,116,96,0.55);
+  min-width: 112px; min-height: 44px; padding: 6px 18px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
   font: inherit; font-size: 16px; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase;
   color: #d8cfae; cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.dlg-btn:hover, .dlg-btn:focus-visible, .dlg-btn.primary { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.dlg-btn:hover, .dlg-btn:focus-visible, .dlg-btn.primary { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .dlg-key { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px;
   padding: 0 4px; font-size: 12px; letter-spacing: 0; text-indent: 0; color: #0e1013; text-shadow: none;
-  background: #c9bfa4; box-shadow: inset -2px -2px 0 #7a7260, inset 2px 2px 0 #efe8d6, 0 0 0 1px #050608; }
-.dlg-btn.primary .dlg-key { background: #e2b064; box-shadow: inset -2px -2px 0 #7a5424, inset 2px 2px 0 #f3cf86, 0 0 0 1px #050608; }
+  background: #c9bfa4; box-shadow: inset -2px -2px 0 #7a7260, inset 2px 2px 0 #efe8d6, 0 0 0 1px var(--ui-outline); }
+.dlg-btn.primary .dlg-key { background: #e2b064; box-shadow: inset -2px -2px 0 #7a5424, inset 2px 2px 0 #f3cf86, 0 0 0 1px var(--ui-outline); }
 /* PLEA-LOOP: a keyed menu another window covers is painted and takes no pointer - the press falls through to the
    canvas, and the host hands it to the window on top (ui/enhanced/enhancedDialog.js drawEnhancedChoice) */
 .dlg-shell.dlg-covered { pointer-events: none; }

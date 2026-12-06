@@ -186,3 +186,37 @@ export function surfaceAt(m, x, y, relief = 1) {
   const a = H[r * vw + q], b = H[r * vw + q + 1], c = H[(r + 1) * vw + q], d = H[(r + 1) * vw + q + 1];
   return ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) * relief;
 }
+
+const KIND_RANK = Object.freeze({ city: 0, town: 1, village: 2 });
+/**
+ * The place a search box's words mean. An entry the list offered ("name" or "name, region") wins; then a whole name,
+ * then the start of a name, then a name holding the words. Ties go to cities before towns and villages, then to the
+ * nearest place to `me`.
+ * @param {Place[]} places
+ * @param {string} words
+ * @param {(p: Place) => string} entryOf the list's own words for a place
+ * @param {{ x: number, y: number }} [me]
+ * @returns {Place|null}
+ */
+export function findPlace(places, words, entryOf, me = { x: 0, y: 0 }) {
+  const v = String(words ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!v) return null;
+  const best = (list) => {
+    let out = null, rank = Infinity, dist = Infinity;
+    for (const p of list) {
+      const r = KIND_RANK[p.kind] ?? 3, d = Math.hypot(p.x - me.x, p.y - me.y);
+      if (r < rank || (r === rank && d < dist)) { out = p; rank = r; dist = d; }
+    }
+    return out;
+  };
+  for (const test of [
+    (p) => entryOf(p).toLowerCase() === v,
+    (p) => p.name.toLowerCase() === v,
+    (p) => p.name.toLowerCase().startsWith(v),
+    (p) => p.name.toLowerCase().includes(v),
+  ]) {
+    const hit = best(places.filter(test));
+    if (hit) return hit;
+  }
+  return null;
+}

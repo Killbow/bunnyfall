@@ -12,6 +12,7 @@ import { COLUMN_GLSL } from './columnGlsl.js';
 import { buildProgram, startPrograms, parallelCompile } from './glProgram.js';
 import { realWindowsGlsl, RW_MAIN_DERIVS, RW_MAIN_CUTOUT, RW_MAIN_GLASS, RW_MAIN_ROOM, GLASS_NONE, GLASS_EXTERIOR, GLASS_INTERIOR, winModeFor, roomLightFor, sphereNdcRect, cropProjection, viewTargetSize, viewSkyFrom, viewRays, VIEW_PANES_MAX, VIEW_PANE_UNIT, VIEW_PANE_VS, VIEW_PANE_FS } from './realWindows.js';
 import { glassBackgroundProgram, paintGlassBackground, newPane, keepPaneKind, isPainted } from './glassBackground.js';
+import { RELIEF_GLSL, RELIEF_UNIT, RELIEF_RANGE } from './reliefGlsl.js';
 import { MESH_ALPHA_GLSL, samplerParams, samplerKey } from './meshAlpha.js';
 import { frameTarget, setFrameTarget } from './renderTarget.js';
 import { CLIP_SENTINEL } from '../world/terrainSurface.js';
@@ -91,6 +92,7 @@ ${BAYER_GLSL}
 ${DISSOLVE_GLSL}
 ${realWindowsGlsl('c')}
 ${MESH_ALPHA_GLSL}
+${RELIEF_GLSL}
 out vec4 outColor;
 ${FOG_GLSL}
 void main() {
@@ -104,12 +106,13 @@ ${RW_MAIN_DERIVS}
   if (amMode >= 3) { if (vWorldPos.y <= uClipY) discard; }
   else if (vWorldPos.y > uClipY) discard;
   dissolveCut();   // SHIP-FADE: a ship sailing into the world or out of it, her share of her fragments (orderedDither.js)
-  vec4 tex = texture(uTex, vUV);
+  vec2 uv = reliefUv(vUV, normalize(vNormal), vWorldPos);   // WILD LANDS: parallax on relief stone (reliefGlsl.js)
+  vec4 tex = textureGrad(uTex, uv, _rGx, _rGy);   // the surface's own gradients: the parallax uv's would jump the mip
   // INCIDENT 2026-09-04: no alpha clip here - DaggerfallDefault.shader is
   // RenderType Opaque with no clip(); the mortar runs of a wall texture
   // are palette index 0 and were being discarded as cutouts.
 ${RW_MAIN_CUTOUT}
-  vec3 n = normalize(vNormal);
+  vec3 n = reliefNormal(normalize(vNormal), uv);
   float diff = max(dot(n, uLightDir), 0.0);
   diff *= cloudShadowAt(vWorldPos);   // VC4: the cloud's shadow on the sun term
   float mdiff = max(dot(n, uMoonDir), 0.0);
@@ -661,7 +664,7 @@ export function gpuNameOf(gl) {
 }
 import { multiply as mat4Multiply } from '../world/mat4.js';
 import { PerfMeter, perfOn, perfZones, perfCpu, setMeter } from './perfMeter.js';
-import { AirPass, AIR_ADAPT_UNIT as ADAPT_UNIT, AIR_CONTACT_UNIT as CONTACT_UNIT } from './airPass.js';
+import { AirPass, AIR_ADAPT_UNIT as ADAPT_UNIT, AIR_AO_RADIUS, AIR_AO_STRENGTH, AIR_CONTACT_UNIT as CONTACT_UNIT } from './airPass.js';
 import { RetroPass } from './retroPass.js';
 import { decalIndices, DECAL_FLOATS_PER_VERTEX } from '../combat/bloodDecals.js';
 import { BLOOD_ABSORB_ENCODED, INK_DEPTH } from '../combat/bloodArt.js';
@@ -879,6 +882,8 @@ out vec4 outColor;
 ${FOG_GLSL}
 ${ecotoneGlsl()}
 ${snowCoverGlsl()}
+${rockPaintGlsl()}
+${forestFloorGlsl()}
 ${SCORCH_GLSL}
 ${WATER_BED_GLSL}${tileEdgeGlsl()}
 // DFU's HLSL float2x2 initializers are row-major; GLSL mat2 is
@@ -920,13 +925,19 @@ void main() {
   vec2 gx = ROT[t] * dFdx(unwrapped);
   vec2 gy = ROT[t] * dFdy(unwrapped);
   vec3 tex = textureGrad(uTileArr, vec3(tuv, float(layer)), gx, gy).rgb;
+  groundRelief(vec3(tuv, float(layer)), gx, gy, ROT[t]);   // WILD LANDS: the tile's own grain, for the light (render/rockPaintGlsl.js)
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
+  tex *= landTone(vLocalXZ / 6.4);   // WILD LANDS: a slow tone so the tiles' repeat does not read (render/rockPaintGlsl.js)
   float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
+  snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
+  tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
+  tex = forestFloor(tex, vLocalXZ, normalize(vNormal).y);   // WILD FORESTS: dark litter under a thick stand (render/forestFloorGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix()}
   vec3 n = normalize(vNormal);
+  n = landRelief(n, vWorldPos);   // WILD LANDS: the stone's and the ground's grain catch the light (after the snow splice's end line)
   float diff = max(dot(n, uLightDir), 0.0);
   // EE5: the deck's field, sampled where this ground's ray to the sun
   // crosses the cloud plane - so a bank overhead drags its shadow across
@@ -1231,6 +1242,8 @@ import { pageParam } from '../platform/pageQuery.js';
 import { SKIN_PAL_ROW, SKIN_PALETTE_UNIT } from './skinPalette.js';
 import { lightIdsOf, lightList, packLight } from './lightId.js';
 import { ecotoneGlsl, ECO_UNITS } from './ecotoneGlsl.js';
+import { rockPaintGlsl, ROCK_UNIT } from './rockPaintGlsl.js';
+import { forestFloorGlsl } from './forestFloorGlsl.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
 import { snowCoverGlsl, TWIN_LAYERS, SNOW_LINES_UNIT } from './snowCoverGlsl.js';
 import { SNOW_VS, snowTerrainFs, SNOW_UNITS, SNOW_LAYER, snowSurfaceRise } from './snowfallGlsl.js';
@@ -1306,6 +1319,8 @@ export class Renderer {
     this._shadowPass = null;
     this._air = null;
     this._airPass = null;
+    /** LIGHT1: the lane's own outdoor daylight (render/outdoorLight.js), set by syncLightingLane. */
+    this.outdoorLight = false;
     this._sceneGrade = null;
     this._airWanted = false;
     this._frameFbo = null;
@@ -1358,6 +1373,8 @@ export class Renderer {
     this.emissionWhite = new Set();
     this.windowMasks = new Set();
     this.glassMasks = new Map();
+    /** @type {Map<string, { tex: WebGLTexture, depth: number }>} WILD LANDS: relief maps by material (uploadReliefTexture) */
+    this.reliefTextures = new Map();
     this._cutoutArt = new WeakSet();
     this._rw = { rooms: false, watch: false, live: false, rect: new Float32Array(4), rectGen: 0 };
     this._rwAcc = { n: 0, holes: false, rect: [1, 1, -1, -1], panes: [], np: 0 };
@@ -1375,6 +1392,11 @@ export class Renderer {
     /** @type {boolean|null} */
     this._tSnowOn = null;
     this._tSnowArr = [-1, -1, -1, -1];
+    /** @type {WebGLTexture|null} */
+    this._rockTex = null;
+    /** @type {number|null} */
+    this._tRockOn = null;
+    this._tRockPick = [-2, -2, -2, -2];
     this._snowFrame = null; this._snowTex = null; this._snowTexSide = 0; this._snowGen = -1;
     this._forgetTextureShadows();
     // Any texture or emission upload bumps this, so cached sub-mesh lookups re-resolve a texture that streams in later.
@@ -1575,6 +1597,40 @@ export class Renderer {
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
+  // WILD LANDS: a relief map (RGB normal, A height) for a material; its depth is the parallax in uv units.
+  uploadReliefTexture(archive, record, color32, depth) {
+    const gl = this.gl;
+    const key = `${archive}_${record}`;
+    const old = this.reliefTextures.get(key);
+    if (old) gl.deleteTexture(old.tex);
+    const tex = gl.createTexture();
+    this._activeTexture(gl.TEXTURE0 + RELIEF_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, color32.width, color32.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, color32Bytes(color32, `uploadReliefTexture(${archive}, ${record})`));
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    this._activeTexture(gl.TEXTURE0);
+    this._reliefBound = null;
+    this.reliefTextures.set(key, { tex, depth });
+    this._texGen = (this._texGen ?? 0) + 1;   // cached sub-mesh lookups pick the relief up
+  }
+
+  // Leaves unit 0 active. A null relief turns the term off for the next draws of this program.
+  _bindRelief(relief) {
+    const gl = this.gl;
+    const depth = relief ? relief.depth : 0;
+    if (this._reliefUp !== depth) { gl.uniform1f(this.uReliefOn, depth); this._reliefUp = depth; }
+    if (!relief || this._reliefBound === relief.tex) return;
+    this._activeTexture(gl.TEXTURE0 + RELIEF_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, relief.tex);
+    this._activeTexture(gl.TEXTURE0);
+    this._reliefBound = relief.tex;
+  }
+
   // Leaves unit 0 active, which every draw path expects on entry and exit.
   _bindEmission(tex) {
     if (this._tex1Bound === tex) return;
@@ -1728,6 +1784,9 @@ export class Renderer {
     this.uLight3Color = gl.getUniformLocation(this.program, 'uLight3Color');
     this.uTex = gl.getUniformLocation(this.program, 'uTex');
     this.uEmissionTex = gl.getUniformLocation(this.program, 'uEmissionTex');
+    this.uRelief = gl.getUniformLocation(this.program, 'uRelief');   // WILD LANDS: relief stone (reliefGlsl.js)
+    this.uReliefOn = gl.getUniformLocation(this.program, 'uReliefOn');
+    this.uReliefRange = gl.getUniformLocation(this.program, 'uReliefRange');
     this.uEmissionColor = gl.getUniformLocation(this.program, 'uEmissionColor');
     this.uPointCount = gl.getUniformLocation(this.program, 'uPointCount');
     this.uPointLights = gl.getUniformLocation(this.program, 'uPointLights');
@@ -1800,6 +1859,10 @@ export class Renderer {
     this._tEcoOn = null;
     this.tSnow = Object.fromEntries(['Lines', 'Set', 'Win', 'Arr'].map((n) => [n, gl.getUniformLocation(this.terrainProgram, `uSnow${n}`)]));
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
+    this.tRock = { arr: gl.getUniformLocation(this.terrainProgram, 'uRockArr'), pick: gl.getUniformLocation(this.terrainProgram, 'uRockPick'), on: gl.getUniformLocation(this.terrainProgram, 'uRockOn') };
+    this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
+    this.tFloor = { on: gl.getUniformLocation(this.terrainProgram, 'uFloorOn'), lat: gl.getUniformLocation(this.terrainProgram, 'uFloorLat'), litter: gl.getUniformLocation(this.terrainProgram, 'uFloorLitter') };
+    this._tFloorOn = null; this._tFloorLat = null;
     this.tULightDir = gl.getUniformLocation(this.terrainProgram, 'uLightDir');
     this.tUAmbient = gl.getUniformLocation(this.terrainProgram, 'uAmbient');
     this.tUSunScale = gl.getUniformLocation(this.terrainProgram, 'uSunScale');
@@ -2250,6 +2313,7 @@ export class Renderer {
     });
     if (this._air) {
       const count = this._pointLights.length / 4;
+      this._air.aoParams[0] = this._aoReach?.[0] ?? AIR_AO_RADIUS; this._air.aoParams[1] = this._aoReach?.[1] ?? AIR_AO_STRENGTH; this._aoReach = null;   // LIGHT1: one frame's outdoor reach, else the default
       this._air.prepare({
         proj, view, lightDir, eye: this._camPos, sunScale: this._sunScale, sunColor: this._sunColor,
         pointLights: this._pointLights, pointColors: count > 0 ? this._pointColorData(count) : null, carried: this._pointCarried,
@@ -2364,6 +2428,8 @@ export class Renderer {
     (this._tEcoTex ??= [null, null, null]).fill(null);
     this._tEcoOn = null;
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
+    this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
+    this._tFloorOn = null; this._tFloorLat = null;
     // The frame blocks bind lane images on units 8 to 14 and trust them until the stamp moves, so forget them too.
     this._frameStamp++;
   }
@@ -4184,6 +4250,10 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform3fv(this.uLight3Color, this._c3(this._light3Color));
     gl.uniform1i(this.uTex, 0);
     gl.uniform1i(this.uEmissionTex, 1);
+    gl.uniform1i(this.uRelief, RELIEF_UNIT);
+    gl.uniform1f(this.uReliefOn, 0);
+    gl.uniform3fv(this.uReliefRange, RELIEF_RANGE);
+    this._reliefUp = 0;
     gl.uniform3fv(this.uEmissionColor, this._c3(this._windowEmission));
     this._emissionColorUp = this._windowEmission;
     this._forgetTextureShadows();
@@ -4862,6 +4932,10 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform1f(this.uLight3Scale, this._light3Scale);
     gl.uniform3fv(this.uLight3Color, this._c3(this._light3Color));
   }
+
+  /** LIGHT1: the ambient occlusion's reach in metres and its strength, for the next world frame only.
+   *  @param {number|null} metres @param {number} [strength] */
+  setAoReach(metres, strength = AIR_AO_STRENGTH) { this._aoReach = Number.isFinite(metres) ? [metres, strength] : null; }
 
   setLighting(ambient, sunScale, sunColor, trilight = null) {
     this._ambient = ambient;
@@ -5580,6 +5654,33 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     return tex;
   }
 
+  // WILD LANDS: the six stones (render/rockPaintArt.js) on ROCK_UNIT. REPEAT, since triplanar coordinates run past a
+  // tile; minification follows the ground's sharpness tier.
+  uploadRockLayers({ size, layers }) {
+    const gl = this.gl;
+    if (this._rockTex) gl.deleteTexture(this._rockTex);
+    const tex = gl.createTexture();
+    this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, size, size, layers.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    layers.forEach((l, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, l));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    this._setRockSampler(groundSharpnessTier());
+    this._activeTexture(gl.TEXTURE0);
+    this._rockTex = tex;
+    this._frameStamp++;
+  }
+
+  // The rock array (bound) takes the ground's tier as the tiles do, but always repeats: it is triplanar, not a tile.
+  _setRockSampler(tier) {
+    const gl = this.gl, ext = this._anisoExtension(), s = groundSamplerFor(tier, this._anisoMax);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
+  }
+
   setSnowFrame(f) {
     this._snowFrame = f ?? null;
     this._frameStamp++;
@@ -5636,6 +5737,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       this._activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
       s = this._setGroundSampler(tier);
+    }
+    if (this._rockTex) {   // WILD LANDS: the cliffs follow the same tier
+      this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._rockTex);
+      this._setRockSampler(tier);
+      this._activeTexture(gl.TEXTURE0);
     }
     this._tArrayTex = null;
     return s;
@@ -5815,7 +5922,8 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._installWorldSet(this._worldSet);
   }
 
-  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null) {
+  // `rock` is the draw's Int32Array(6): four rock layers (world/rockPaint.js rockPickOf) and the pixel's first world tile, or null for the ground as it was.
+  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null, floor = null) {
     this._close2D();
     const gl = this.gl;
     if (!!clip !== this._terrainClip) this._terrainVariant(!!clip);
@@ -5834,7 +5942,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       gl.uniform1f(this.tUGroundClamped, groundClampedFlag(gl));   // the margins at a tile's edge, off where the ground clamps
       this._uploadFog(this._terrainFog);
       gl.uniform3fv(this.tULightDir, this._lightDir);
-      gl.uniform3fv(this.tUAmbient, this._c3(this._ambient));
+      gl.uniform3fv(this.tUAmbient, this._c3(this._ambientTri ? this._ambientTri.sky : this._ambient));   // LIGHT1: the ground faces the sky
       gl.uniform1f(this.tUSunScale, this._sunScale);
       gl.uniform3fv(this.tUSunColor, this._c3(this._sunColor));
       gl.uniform3fv(this.tUMoonDir, this._moonDir);
@@ -5857,6 +5965,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
         gl.bindTexture(gl.TEXTURE_2D, this._snowTex);
         gl.uniform3i(this.tSnow.Win, sf.origin[0], sf.origin[1], sf.side);
       }
+      gl.uniform1i(this.tRock.arr, ROCK_UNIT);
+      if (this._rockTex) {
+        this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._rockTex);
+        this._activeTexture(gl.TEXTURE0);
+      }
     }
     if (this._tArrayTex !== arrayTex) {
       this._activeTexture(gl.TEXTURE0);
@@ -5867,6 +5981,16 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, tilemapTex);
     const snowOn = !!(snow && this._snowFrame && this._snowTex);
+    { // WILD LANDS: the rock layers this draw wears, or none
+      const rk = rock && this._rockTex ? rock : null, on = rk ? 1 : 0, c = this._tRockPick;
+      if (this._tRockOn !== on) { gl.uniform1f(this.tRock.on, on); this._tRockOn = on; }
+      if (rk && (c[0] !== rk[0] || c[1] !== rk[1] || c[2] !== rk[2] || c[3] !== rk[3])) { gl.uniform4iv(this.tRock.pick, rk.subarray(0, 4)); c[0] = rk[0]; c[1] = rk[1]; c[2] = rk[2]; c[3] = rk[3]; }
+    }
+    { // WILD FORESTS: the canopy this pixel's floor reads, or none
+      const on = floor ? 1 : 0;
+      if (this._tFloorOn !== on) { gl.uniform1f(this.tFloor.on, on); this._tFloorOn = on; }
+      if (floor && this._tFloorLat !== floor.lat) { gl.uniform4uiv(this.tFloor.lat, floor.lat); gl.uniform3fv(this.tFloor.litter, floor.litter); this._tFloorLat = floor.lat; }
+    }
     if (eco) {
       const shadow = (this._tEcoTex ??= [null, null, null]);
       for (let k = 0; k < ECO_UNITS.length; k++) {
@@ -5883,6 +6007,9 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       this._tEcoOn = true;
     } else if (snowOn) {
       gl.uniform3i(this.tEco.origin, snow[0], snow[1], 0);
+      this._tEcoOn = null;
+    } else if (rock && rock.length >= 6) {
+      gl.uniform3i(this.tEco.origin, rock[4], rock[5], 0);   // WILD LANDS: the stone's lattice and the tone need it
       this._tEcoOn = null;
     } else if (this._tEcoOn !== false) {
       gl.uniform3i(this.tEco.origin, 0, 0, 0);
@@ -6555,6 +6682,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
           if (glassMask) sm._evEmis = glassMask;
           sm._evWin = glassMask ? GLASS_INTERIOR : this.windowMasks?.has(resolved) ? GLASS_EXTERIOR : GLASS_NONE;
           sm._evCut = !!this._cutoutArt?.has(tex);
+          sm._evRelief = this.reliefTextures?.get(resolved) ?? null;
           if (sm._evCut) mesh._evAnyCut = true;
           sm._evGen = this._texGen;
           sm._evRemap = texRemap;
@@ -6570,6 +6698,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if (sm._evWin || sm._evCut || this._rwModeUp !== 0 || this._rwCutUp !== 0) this._rwSubMesh(sm, modelMatrix, wire ? null : mesh);
       this._bindEmission(sm._evEmis);
       this._bindTex0(tex);
+      this._bindRelief(wire ? null : sm._evRelief);
       if (wire) {
         const range = wireMesh.ranges[smi];
         gl.drawElements(gl.LINES, range.count, gl.UNSIGNED_INT, range.start * 4);
@@ -6580,6 +6709,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       }
     }
     if (this._rwModeUp > 0 || this._rwCutUp > 0) this._rwRest();
+    this._bindRelief(null);
     // No trailing VAO unbind: every VAO or element buffer bind in this file goes through _bindVao or a fresh VAO.
   }
 }

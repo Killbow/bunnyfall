@@ -4,7 +4,6 @@
 import { buildTerrainIndices } from './terrainSurface.js';
 import { createGroundSets } from './groundSets.js';
 import { ecotoneOwner } from './ecotone.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { MAX_FRAME_DT } from '../player/motor.js';
 import { travelLookaheadFor } from '../travel/travelAutopilot.js';
 
@@ -17,7 +16,7 @@ export function createTerrainLodWorld(shared) {
   const TERRAIN_INDICES = buildTerrainIndices();
   const LOD_STRIDE = 4;
   const LOD_NEAR = 3;
-  const lodOn = isEnhanced();
+  const lodOn = true;
   const TERRAIN_INDICES_LOD = lodOn ? buildTerrainIndices(LOD_STRIDE) : null;
   const strideFor = (px, py) => ((lodOn
     && Math.max(Math.abs(px - shared.state.current.x), Math.abs(py - shared.state.current.y)) >= LOD_NEAR)

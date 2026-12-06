@@ -8,7 +8,6 @@ import { egStartAsk, egStartListDoors, openEgStartWindow } from '../ui/eliteGate
 import { egStartPanelDoors } from '../ui/eliteGates/egStartPanel.js';
 import { getWorldClimateSettings } from '../formats/mapsFile.js';
 import { INTERIOR_SEASON } from './climateSwaps.js';
-import { isEnhancedPlus } from '../ui/uiSkin.js';
 import { isOnShip } from '../systems/naval/ship.js';
 import { listPickerArtLoaded, ListPickerWindow } from '../ui/listPicker.js';
 import { playerEntity } from '../characters/playerEntity.js';
@@ -55,7 +54,7 @@ export function createEliteGatesWorld(shared) {
     board: (onClosed) => shared.egBoardDoor(onClosed),
     ...egStartListDoors({ ready: listPickerArtLoaded, slot: egWindowSlot, makeList: (items, onPick, onCancel) => new ListPickerWindow({ items, backdrop: 'none', onPick: (i) => onPick(i), onCancel: () => onCancel() }) }),
     ask: egStartAsk((w) => townTalk.showOverlay(w), (o) => new YesNoBoxWindow(o)),
-    panel: isEnhancedPlus() ? egStartPanelDoors({ slot: egWindowSlot }) : null,
+    panel: egStartPanelDoors({ slot: egWindowSlot }),
   });
 
   function egPeers() {

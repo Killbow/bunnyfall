@@ -134,7 +134,8 @@ import { egRoomKey } from '../net/eliteGates/egLaw.js';   // EG-PLAY: its room, 
 import { createEgCircleHost } from '../systems/eliteGates/egCircleHost.js';   // HOST-SPLIT (EG-LOOK): an Elite Breach's circle on this screen, moved out of this host
 import { createKetchDeckHost, ketchShipHit } from '../systems/ketch/ketchDeckHost.js';   // KETCH (HOST-SPLIT): the sky-ketch on this screen's dungeon host - its set, its seams, its look, its door
 import { isKetchShip } from '../world/ketch/ketchShip.js';
-import { createMineHost } from '../systems/mine/mineHost.js';   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
+import { createMineHost } from '../systems/mine/mineHost.js';
+import { foragingToolIn } from '../professions/foragingInstall.js'; import { FT } from '../professions/foragingLaw.js';   // BUNNYFALL (2026-12-03, cavern boss): a pick in hand, to mine Vaskarra   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
 import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
 import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
@@ -174,6 +175,8 @@ import {
 } from './bazaarBetwixtRoom.js';
 import { createBardServices } from './bardServicesShop.js';   // BARDS' GUILD services paid in Favor
 import { createTavernServiceHost } from './tavernServiceHost.js';
+import { createCounterRoom } from '../trade/counter/counterRoom.js';   // COUNTER: the owner's shop, its customers and its haggle
+import { createCounterClerk } from '../trade/counter/counterClerk.js'; import { createCounterClerkWindow } from '../ui/counterClerkWindow.js';   // COUNTER B: the League clerk
 import { createExteriorFoes } from '../characters/exteriorFoes.js'; import { INTERIOR_CLEAR } from '../render/renderer.js';   // IF: the ONE foe-pool factory - see interiorFoes below; REVIEW 2026-09-05: the mode frames clear BLACK (CameraClearManager.cs:23-25)
 import { createCityGuards } from '../characters/cityGuards.js';   // ROAD-B: SpawnCityGuards' INDOOR arm needs a watch pool in the building
 import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/droppedLoot.js';
@@ -182,7 +185,7 @@ import { sparedByPlayer } from '../combat/friendlyFire.js';   // AUDIT CC-B6: th
 import { createHitEffects } from '../combat/hitEffects.js';   // HE1: EnemyBlood.ShowBloodSplash, the fourth host
 import { hitSoundFor, ENEMY_HIT_VOLUME, PLAYER_HIT_VOLUME } from '../audio/soundClips.js';   // IF: the blow that lands on the player indoors   // AUDIT 58: DFU's two hit volumes
 import { entityIsParalyzed } from '../magic/effects.js';   // AUDIT 39r: the S19 gate is host-agnostic in DFU - the interior arm owes it too
-import { knockedDown } from '../combat/blowEffects.js';   // TELL6e: knocked down, no swing
+import { knockedDown, queueBlowEffect, blowEffectOf } from '../combat/blowEffects.js';   // TELL6e: knocked down, no swing
 import { flashPlayerDamage } from '../ui/damageFlash.js';   // AUDIT 39r: ShowPlayerDamage - an arrow indoors comes through the same door as a blow
 import { sensesContext, subscribeFoePools } from './shared.js';   // IF: the one senses builder every pool is handed; AUDIT 58: and the magic-round fan-out both of them owe
 import { makeInView } from '../player/cameraView.js';   // IF: the swing's in-view test, the guards' own
@@ -241,7 +244,6 @@ import { announceLevelUp, levelOwed } from '../ui/levelNotice.js';   // LV2: the
 import { createCharSheetWindow } from '../ui/charSheetDoor.js';   // AUDIT 21 hosts F3: levelling in a building; LV1: through the ONE seam, so this host wears the skin's face like the other three
 import { NativeTradeWindow, preloadTradeArt, TRADE_RECTS } from '../ui/nativeTrade.js';   // U8c
 import { createTradeWindow, tradeDoorReady } from '../ui/tradeDoor.js';   // the enhanced/native fork, same law as ui/inventoryDoor.js
-import { isEnhanced } from '../ui/uiSkin.js';
 import { guidanceTier, dungeonQuestMarks, questCompassPick } from '../systems/quest/questGuidance.js';   // GUIDE8 (the delve arc): the Exact tier, underground (AUDIT DELVE: and indoors)
 import { questTracker } from '../ui/questTracker.js';   // GUIDE8: the quest the player follows - its marks filled
 // U23: the static-NPC seam and the guild service popup.
@@ -1942,6 +1944,7 @@ export function createWorldModes(host) {
     say, refusal: (w) => accountRefusalText(w),
     doorsHere: () => decorBuiltInDoors(), walls: { only: [INTERIOR_SHELL_BUCKET] },   // HOME-DOORS: the room's own doors, and its walls alone
     rent: () => decorRentDoor(),   // HOME-RENT: an online home's rooms, offered to rent, priced and collected
+    counterFlex: (r) => counterClerk.flexHere(r.mapId, r.buildingKey),   // COUNTER B: the League pieces this home may hold
   });
   const interiorHitEffects = createHitEffects({ renderer, getTexture, uploadRecordFrame, marks: interiorBloodMarks });
   /** PlayerMotor.FindGroundPosition, on the interior's own collider -
@@ -2665,7 +2668,7 @@ export function createWorldModes(host) {
     choose: (view) => townTalk?.showOverlay?.(new ChoiceWindow(view)), flow: (boxes) => townTalk?.showOverlay?.(new ServiceFlowWindow(boxes)),
     back: () => favorShop.open(),
   });
-  const societyDesk = createSocietyDesk({ call: host.societyCall ?? null, kit: host.societyKit ?? null, stores: host.societyStores ?? null, gold: () => playerEntity?.goldPieces ?? 0,
+  const societyDesk = createSocietyDesk({ call: host.societyCall ?? null, kit: host.societyKit ?? null, stores: host.societyStores ?? null, rung: host.societyRung ?? null, mech: host.societyMech ?? null, gold: () => playerEntity?.goldPieces ?? 0,
     gainRep: (n) => bunnyGainRep(playerEntity, 'cartographers', n) });   // BUNNYFALL (2026-11-26, caverns)
   const favorShop = createTavernFavorShop({ entity: () => playerEntity, buy: host.favorBuy ?? null, services: () => bardServices.open(),
     city: () => String(interiorBuilding?.townMapId ?? questSceneCtx?.()?.mapId ?? 0),
@@ -2683,6 +2686,17 @@ export function createWorldModes(host) {
     plaque: worldPlaqueOn, choose: (view) => townTalk?.showOverlay?.(new ChoiceWindow(view)), showWindow: (view) => townTalk?.showOverlay?.(view),
     talk: (pn) => openStaticNpc(pn), say: (line) => say(line), saveSoon: () => host.saveSoon?.(),
     renderer, getTexture, uploadRecordFrame, collider: () => (mode === 'interior' ? interiorCtx?.collider ?? null : null),   // BUNNYFALL: the chores left in the room
+  });
+  // COUNTER B (trade/counter/counterClerk.js): the Merchants' League clerk - a house's shop upgrades, the account's flex pieces
+  const counterClerk = createCounterClerk({ act: host.counterClerkAct ?? null, say: (line) => say(line), wallet: (r) => homeWallet(r), homes: host.bardHomes ?? null,
+    region: () => interiorBuilding?.regionIndex ?? host.currentRegionIndex?.() ?? 0 });
+  // COUNTER (trade/counter/counterRoom.js): the Merchant's Counter at the owner's own trader, in an online home of their own
+  const counterRoom = createCounterRoom({
+    act: host.counterAct ?? null, entity: () => playerEntity, hour: () => Math.floor(skyMinutes() / 60) % 24, say: (line) => say(line),
+    showOverlay: (w) => townTalk?.showOverlay?.(w), stock: host.homeVendor?.stock ?? null, nameOf: host.homeVendor?.nameOf ?? null,
+    home: () => (mode === 'interior' && interiorHome?.own && !interiorHome.hall && interiorBuilding ? { map: Number(homeTownOf(interiorBuilding)) >>> 0, pieces: interiorDecor.list(), origin: buildingOrigin() } : null),
+    door: () => (mode === 'interior' ? interiorCtx?.landing ?? null : null), collider: () => (mode === 'interior' ? interiorCtx?.collider ?? null : null),
+    residents: (map) => host.livingResidents?.(map) ?? [], renderer, getTexture, uploadRecordFrame,
   });
   /** ARENA-FIX 2: A STOOD PERSON'S OFFICE - the arena gate's people (world/arena/arenaCity.js arenaGatePersonName: "The Herald
    *  of the Arena", "Red Banner Recruiter", ...) and the undercroft's (the Pit Master, the Keeper of the Hall), or null:
@@ -3824,7 +3838,7 @@ export function createWorldModes(host) {
       enemiesText: host.travelEnemiesText,
       openImmersiveMap: (kind) => host.openImmersiveMap?.(kind) ?? null,
       openBuy: (items) => {
-        if (!tradeDoorReady() || (!isEnhanced() && !_shopFont)) return false;   // the one gate both skins answer to (openMerchantSell's)
+        if (!tradeDoorReady()) return false;   // the one gate both skins answer to (openMerchantSell's)
         const win = openTradeWindow({ items }, b, 'Buy');
         if (!win) return true;   // AUDIT 68 S23-custom-merchant-null-trade: DISC10-E L3 - the trade door refused the beast (and said so); handled, nothing to mount
         interiorOverlay = win;
@@ -3845,7 +3859,7 @@ export function createWorldModes(host) {
   let _yardWait = null;
   function openYardTrade(kind, regionIndex, tradeMode = 'Buy', name = '', mapId = 0) {
     if (!validYardKind(kind) || mode !== 'exterior') return false;
-    if (!tradeDoorReady() || (!isEnhanced() && !_shopFont)) {
+    if (!tradeDoorReady()) {
       const first = !_yardWait;
       _yardWait = { kind, regionIndex, tradeMode, name, mapId };
       if (first) {
@@ -3853,7 +3867,7 @@ export function createWorldModes(host) {
           const w = _yardWait;
           _yardWait = null;
           if (!w || mode !== 'exterior' || townTalk?.overlay) return;
-          if (!tradeDoorReady() || (!isEnhanced() && !_shopFont)) { setMidScreenText(YARD_TEXT.shut); return; }
+          if (!tradeDoorReady()) { setMidScreenText(YARD_TEXT.shut); return; }
           openYardCounter(w.kind, w.regionIndex, w.tradeMode, w.name, w.mapId);
         });
       }
@@ -3888,7 +3902,7 @@ export function createWorldModes(host) {
     // `.draw(renderer, canvas, font)` param, :6540) - the enhanced
     // counter draws no canvas at all, so it is a native-only condition;
     // `tradeDoorReady` is the one gate both skins answer to.
-    if (!b || !tradeDoorReady() || (!isEnhanced() && !_shopFont)) return false;
+    if (!b || !tradeDoorReady()) return false;
     const shelf = interiorCtx?.shelves?.[0] ?? null;
     const target = shelf ?? { items: null };
     // A2: the same stockedDate gate the shelf arm takes - this IS that
@@ -4523,6 +4537,7 @@ export function createWorldModes(host) {
     if (!info && pn?.bunnyClerk) {   // BUNNY-GUILDS: the hall's clerk, and the guild's services (systems/guild/bunnyServices.js)
       const services = bunnyHallServices({
         entity: playerEntity, openFavor: () => favorShop.open(), openCompany: host.openCompany ?? null, openBoard: host.openHallBoard ?? null, openBounties: host.openBounties ?? null,
+        openClerk: host.counterClerkAct ? () => { const w = createCounterClerkWindow({ clerk: counterClerk, houseName: counterClerk.houseName }); if (w) townTalk?.showOverlay?.(w); } : null,   // COUNTER B
         revealLocation: host.revealLocation ? () => host.revealLocation('readMap') : null,
       });
       if (pn.bunnyClerk === 'cartographers') {
@@ -4670,7 +4685,7 @@ export function createWorldModes(host) {
     }
     if (!forceTalk && route.kind === 'merchant'
       && (route.service === 'banking' || route.service === 'sell')
-      && merchantServiceDoorReady() && (isEnhanced() || _shopFont || (mode !== 'interior' && getCustomMerchantService(pn.factionID)))) {   // IT1: outdoors the street's slot draws with its own face
+      && merchantServiceDoorReady()) {   // IT1: outdoors the street's slot draws with its own face
       const banking = route.service === 'banking';
       // RR3: a registered custom merchant service (DaggerfallMerchantServicePopupWindow.cs:112-115, :149-151) - its own label on the button, its own body on the click
       const custom = getCustomMerchantService(pn.factionID);
@@ -5266,7 +5281,9 @@ export function createWorldModes(host) {
   function openHomeVendor(piece, id) {
     const map = interiorHome && interiorBuilding ? Number(homeTownOf(interiorBuilding)) >>> 0 : 0;
     const pid = typeof piece?.id === 'string' ? piece.id : id;
-    if (!map || typeof pid !== 'string' || !host.homeVendor?.open?.({ vendor: { map, id: pid }, own: !!interiorHome?.own, owner: interiorHome?.owner ?? '' })) say(VENDOR_COLD_LINE);
+    const shelf = () => { if (!map || typeof pid !== 'string' || !host.homeVendor?.open?.({ vendor: { map, id: pid }, own: !!interiorHome?.own, owner: interiorHome?.owner ?? '' })) say(VENDOR_COLD_LINE); };
+    const shop = interiorHome?.own && typeof pid === 'string' ? counterRoom.choice(pid, shelf) : null;   // COUNTER: the owner's trader also opens the shop
+    if (shop) townTalk?.showOverlay?.(new ChoiceWindow(shop)); else shelf();
   }
   /** HOME-STATIONS (2026-09-27, Discord - Tabitha: "CRAFTABLE / PURCHASABLE CRAFT / GUILD STATIONS [Spellmaking,
    *  Alchemy, Enchanting] FOR HOMES / SHIPS"): A STATION PRESSED - its craft's own maker, the guild service's window
@@ -5956,7 +5973,7 @@ export function createWorldModes(host) {
    *  opened - a host with no art or no font falls through to TALK,
    *  which is the U8 idiom and keeps the NPC answering. */
   function openTavern(pn) {
-    if (!tavernDoorReady() || (!isEnhanced() && !_shopFont)) return false;
+    if (!tavernDoorReady()) return false;
     const dict = townTalk?.factionDict ?? null;
     const b = interiorBuilding;
     // GuildManager.GetGuild(KnightlyOrder).FreeTavernRooms() - the
@@ -6329,7 +6346,7 @@ export function createWorldModes(host) {
         if (!store) return null;
         const decision = joinDecision(playerEntity, guild, store);
         if (!decision) return null;
-        if (!decision.eligible) return { rows: [...rows(decision.textId), ...(isEnhanced() ? [] : wayBack() ?? [])] };   // WAY-BACK: DFU's refusal, then the way in - on the enhanced skin the hall's well says it (AUDIT WAY-BACK L2-2/4/5)
+        if (!decision.eligible) return { rows: [...rows(decision.textId), ...([])] };   // WAY-BACK: DFU's refusal, then the way in - on the enhanced skin the hall's well says it (AUDIT WAY-BACK L2-2/4/5)
         return {
           rows: rows(decision.textId),
           buttons: 'YesNo',
@@ -7165,7 +7182,7 @@ export function createWorldModes(host) {
    *  the street with no building record. */
   function openRepairService(ctx = {}) {
     const b = interiorBuilding;
-    if (b && tradeDoorReady() && (isEnhanced() || _shopFont)) {
+    if (b && tradeDoorReady()) {
       const shelf = (interiorCtx?.shelves ?? [])[0] ?? { items: [] };
       const w = openTradeWindow(shelf, b, 'Repair', { reducedRepairCost: ctx.reducedRepairCost ?? null });
       return w ? mountServiceWindow(w) : DOOR_REFUSED;   // DISC10-E L3: a refused counter already spoke
@@ -8191,7 +8208,7 @@ export function createWorldModes(host) {
             if (verb === HOME_VERB.sell && door === 'own') { openHomeSale(bd); return true; }
             if (verb === HOME_VERB.decorators && door === 'own') { decorators.openPanel({ mapId: homeTownOf(bd), buildingKey: bd.buildingKey, inside: false, show: (w) => townTalk?.showOverlay?.(w) }); return true; }
             if (verb === HOME_VERB.owners && door === 'own') { void openHomeOwners(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, (w) => townTalk?.showOverlay?.(w)); return true; }
-            if (verb === HOME_VERB.give && door === 'own' && home?.isMain !== false) { openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w)); return true; }
+            if (verb === HOME_VERB.give && door === 'own' && home?.isMain !== false) { openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w), counterClerk.shopNote(Number(homeTownOf(bd)) >>> 0, bd.buildingKey)); return true; }
             if (verb === HALL_VERB.buy && price) { pressHallBuy(bd, price); return true; }   // GUILD1d: the house bought as the guild's hall
             if (verb === HALL_VERB.entry && hallEntryTurnable(home)) { turnHallEntry(bd, home); return true; }   // GUILD1d: who may walk into the hall; AUDIT PROF-541 G2: as the service lets set it (R2-H1: the row's own gate)
             if (verb === HALL_VERB.sell && hallSellable(home)) { openHallSale(bd, home); return true; }   // GUILD-HALL-SALE: sold at its door, as the service lets sell it
@@ -8529,7 +8546,7 @@ export function createWorldModes(host) {
         { code: 'KeyG', label: 'G: go in', action: homeOnward(hit, entries) },
         { code: 'KeyW', label: 'W: who may enter', action: () => openHomeEntryMenu(bd, home.entry) },
         { code: 'KeyS', label: 'S: sell it', action: () => openHomeSale(bd) },
-        ...(homeMayTransfer(home) ? [{ code: 'KeyT', label: t('housing.transfer.transferIt', 'T: transfer it'), action: () => openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w)) }] : []),
+        ...(homeMayTransfer(home) ? [{ code: 'KeyT', label: t('housing.transfer.transferIt', 'T: transfer it'), action: () => openHomeTransfer(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, home?.giving, (w) => townTalk?.showOverlay?.(w), counterClerk.shopNote(Number(homeTownOf(bd)) >>> 0, bd.buildingKey)) }] : []),
         ...(home?.own && !home.deed && !home.hall ? [{ code: 'KeyC', label: t('housing.owners.coOwnersKey', 'C: co-owners'), action: () => { void openHomeOwners(Number(homeTownOf(bd)) >>> 0, bd.buildingKey, host, (t) => townTalk?.say?.(t), accountRefusalText, (w) => townTalk?.showOverlay?.(w)); } }] : []),
         { code: 'Escape', label: 'Esc: close', action: () => {} },
       ],
@@ -8587,13 +8604,14 @@ export function createWorldModes(host) {
     // HOME-PRICE: what the sale will pay - the service's own sum (its deed share of what was PAID), never this client's
     // share of the house's price now, which a home bought before HOME-PRICE was never bought at
     const refund = homeSaleOffer(home, homeListPrice(bd));
-    townTalk?.showOverlay?.(new ChoiceWindow({
-      lines: homeSaleLines(refund, home?.rentDue ?? 0),   // AUDIT HOME-PRICE C3: and the rent held on it
+    // COUNTER B: and a shop grown in it, which goes with the house (trade/counter/counterClerk.js shopNote)
+    void counterClerk.shopNote(Number(homeTownOf(bd)) >>> 0, bd.buildingKey).catch(() => null).then((shop) => townTalk?.showOverlay?.(new ChoiceWindow({
+      lines: [...homeSaleLines(refund, home?.rentDue ?? 0), ...(shop ? [shop] : [])],   // AUDIT HOME-PRICE C3: and the rent held on it
       options: [
         { code: 'KeyY', label: 'Y: yes', action: () => { sellHomeAt(bd).catch((e) => console.error(e)); } },
         { code: 'KeyN', label: 'N: no', action: () => {} },
       ],
-    }));
+    })));
   }
   /** The sale (sellOnlineHome: released first, credited once the service agrees, at its own record of the price),
    *  paid into the Empire's account as Daggerfall pays a deed into a bank, and the home's scene no longer kept - what was
@@ -9055,6 +9073,7 @@ export function createWorldModes(host) {
       // AddQuestResourceObjects moment - the walk runs once the site's
       // buildingKey is known).
       if (!bazaarRoom && !interiorCabin) mountQuestResources();
+      if (home?.own) counterRoom.enter();   // COUNTER: a customer at the counter walks back in once the trader stands
       loadHomeDecor();   // DECOR1c: an online home's pieces, from the account service - after the restore, which kept the save's
       // Music is NOT started here any more. AUDIT 19's 1:1 pass moved it
       // to the SongManager: the host feeds a context every frame and the
@@ -9453,7 +9472,7 @@ export function createWorldModes(host) {
     // normal * radius*3. DFU compares transform.position - the
     // CONTROLLER standing at floor + height * 0.65 (the same
     // FixStanding constant P6 dug out for ClimbLadder), not the feet.
-    if (interiorCabin) return exitInteriorNow();
+    if (interiorCabin) return (isCaravanRoom(interiorCabin) ? host.caravanRoom?.rideDoor?.() : null) ?? exitInteriorNow();   // ROYAL RIDE: a guest's door after a ride (travel/royalRide.js)
     const arrival = exteriorArrival(
       [player.pos[0], player.pos[1] + 1.8 * 0.65, player.pos[2]],
       exitReturn.siblings.map((e) => e.door));
@@ -9839,7 +9858,9 @@ export function createWorldModes(host) {
     if (ok) { cam.yaw = Math.PI; cam.pitch = 0; }   // facing her, as the crack's view showed
     return ok;
   }
-  const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; } });   // BUNNYFALL (2026-11-25, caverns)
+  const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
+    widow: { hurt: (share, dir, kind) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); if (kind === 'charge') queueBlowEffect(blowEffectOf('charge', true), dmg, dir, null); }, pickHeld: () => !!foragingToolIn(playerEntity, FT.PickAxe),
+      input: () => ({ attack: pressed(latch.edge, keys, 'SwingWeapon') || pressed(latch.edge, keys, 'ActivateCenterObject'), eye: cam.pos, view: { yaw: (cam.yaw * 180) / Math.PI, pitch: (cam.pitch * 180) / Math.PI } }), dollDeps: { fetchBytes, palette: pipeline.palette, getTexture: pipeline.getTexture, uploadRecordFrame: pipeline.uploadRecordFrame } } });   // BUNNYFALL (2026-12-03, cavern boss): what Vaskarra's fight needs of the world (systems/mine/widowStand.js)   // BUNNYFALL (2026-11-25, caverns) - BUNNYFALL (2026-12-03, deep caverns): moveTo, a rope shortcut's way (the action teleport's settle, as egPlace)
   /** EG-ZN (2026-10-12, Elite-Gates.md section 11.8): THE OCCLUDERS DITHERED, this frame - after its beginFrame (the shadow
    *  record open) and before the dynamic draws: the circle's rock a ray from the third-person eye to my body (its pivot and
    *  its chest) crosses dithered out, the rest of the circle drawn whole (scenes/eliteGates/egOcclude.js). First person, a witness's
@@ -9876,7 +9897,7 @@ export function createWorldModes(host) {
     const own = host[gate];
     host[gate] = (...a) => (mode === 'dungeon' && isEgHall(dungeonLoc) ? host[eg]?.(...a) ?? null : own?.(...a) ?? null);
   }
-  { const own = host.extraBillboards; host.extraBillboards = () => { const b = own?.() ?? []; return mode === 'dungeon' && isEgHall(dungeonLoc) ? [...b, ...(host.egBatches?.() ?? [])] : b; }; }
+  { const own = host.extraBillboards; host.extraBillboards = () => { const b = own?.() ?? []; return mode === 'dungeon' && isEgHall(dungeonLoc) ? [...b, ...(host.egBatches?.() ?? [])] : mode === 'dungeon' && isMine(dungeonLoc) ? [...b, ...mineHost.batches()] : b; }; }   // BUNNYFALL (2026-12-03, cavern boss): and Vaskarra's top in a mine
   /** OH-E: SuppressAbyssLights' candle - the Light spell's light at half its intensity (the colour channel's white) and
    *  half its range while the abyss's presentation holds. */
   const abyssCandle = (l, abyss) => (l && abyss ? adoptLight({ ...l, range: l.range * abyss.magicLightScale, color: (l.color ?? [1, 1, 1]).map((c) => c * abyss.magicLightScale) }, l) : l);   // LIGHT-ID: the candle's copy is the candle's light
@@ -10119,6 +10140,7 @@ export function createWorldModes(host) {
           // reads this object with the COMMENTS STRIPPED, because a text
           // match over the raw line is exactly what failed to catch it.
           onFoeHit: (hit) => host.onFoeHit?.(hit),   // WORLD2: a puppet's blow goes to the host
+          rockStrike: (eye, dir, weapon) => mode === 'dungeon' && isMine(dungeonLoc) && mineHost.smash(eye, dir, weapon),   // BUNNYFALL (2026-12-03, deep caverns): a swing at a cavern's rock wall
           // the POI editor's Test: the dungeon writes no save while one runs
           savesHeld: () => host.savesHeld?.() ?? false,
           questShare: () => host.foesQuestShare?.() ?? null,   // QUEST-PARTY phase 3c: the party's law for the dungeon's shared quest foes
@@ -10239,7 +10261,7 @@ export function createWorldModes(host) {
       if (hit.egHall) standEgHall(ctx, hit.egHall);   // EG-PLAY: an Elite Breach's circle, the same
       if (hit.ketch) ketchDeck.stand(ctx);   // KETCH: a crew's ship, the same
       if (hit.sifritArena) sifritArenaHost.stand(ctx, hit.dfLocation);   // SIFRIT-ARENA: her court's floor, wall and way out, before the start marker is read
-      if (hit.mine) mineHost.stand(ctx, hit.dfLocation);   // BUNNYFALL (2026-11-25, caverns): a mine, the same
+      if (hit.mine) { const p = mineHost.stand(ctx, hit.dfLocation); if (p?.then) { await p.catch((e) => console.warn('[mine] the cavern would not build', e?.message ?? e)); if (!live()) { abandonContext(ctx); dungeonCtx = null; return false; } } }   // BUNNYFALL (2026-11-25, caverns): a mine, the same - BUNNYFALL (2026-12-03, deep caverns): a cavern waits for its build
       if (hit.arenaFloor) standArenaFloor(ctx);   // ARENA2: the floor's gates, before any namer
       // OH-D: DaggerfallDungeon.OnSetDungeon - SetDungeon raises it after LayoutDungeon, before TransitionDungeonInterior
       // reads the start marker. A listener may hand back the work it started (the port's foe rebuilds - DFU's are
@@ -10845,6 +10867,7 @@ export function createWorldModes(host) {
       (mode === 'interior' && interiorPaused()) ||
       (mode === 'dungeon' && !!dungeonCtx?.uiOverlayActive);
     tavernService.frame(mode === 'interior' && interiorBuilding?.buildingType === BUILDING_TYPES.Tavern, overlayHeld);
+    counterRoom.frame(dt);   // COUNTER: customers keep walking under the haggle window
     // QUEST-POPUP-PAUSE (2026-09-26, Mac: "Pause them offline"): the interior pools keep WINFOE1's clock under a
     // window - except, offline, under a quest box on top (the host's own read, world.js _questBoxHoldsFoes).
     const foeDt = host.questBoxHoldsFoes?.() ? 0 : dt;
@@ -11338,7 +11361,7 @@ export function createWorldModes(host) {
       if (isSdRealm(dungeonLoc)) { const _hour = realmLightsWith(_dgLit, host.sdRealmLights?.() ?? NO_LIGHTS, cam.pos, host.sdLampDim?.() ?? null); renderer.setPointLights(_hour.data, null, _hour.colors); }   // SD5a: the Hour's lamps, after the player's own lights, nearest first; SD9e: the spoils' light before them, as the court's; AUDIT SD II (L2 F9): into the realm's own arrays, made once; SD-LOOK S7: the arena's dimmed through the Reset
       if (isEgHall(dungeonLoc)) { const _sp = egLightsWith(_dgLit, host.egLights?.() ?? NO_LIGHTS, egCircle.lamps(), cam.pos); renderer.setPointLights(_sp.data, null, _sp.colors); }   // EG-PLAY: the Spire's lamps after the player's own lights, the fight's glows before them
       sifritArenaHost.frame(dungeonLoc, player.pos); sifritDirector.frame(isSifritArena(dungeonLoc) ? 'court' : null);   // SIFRIT-ARENA: the hall's rift to walk into, the court's rift home
-      if (isMine(dungeonLoc)) mineHost.frame();   // BUNNYFALL (2026-11-25, caverns): the mine's hello and its collapse
+      if (isMine(dungeonLoc)) mineHost.frame(player.pos);   // BUNNYFALL (2026-11-25, caverns): the mine's hello and its collapse - (2026-12-03, deep caverns): and the halls the feet reach
       const _ktLook = isKetchShip(dungeonLoc) ? ketchDeck.frameLook(mwv.eye, _dgLit, skyMinutes() % 1440) : null;   // KETCH: the deck's hour (its light, its haze, its sun) or below decks' lamps; the ship's lamps and the fight's glows after my own lights
       renderer.everyLightCasts();   // LA-SHADOW3: the level is drawn whole below (no view cull) - every torch keeps a shadow map, none lights through the rock as the nearest eight change (DISC15's rooms)
       renderer.setClearColor(INTERIOR_CLEAR);   // REVIEW 2026-09-05 (PR #55 review): the world-hosted dungeon/interior frame is THIS one - the host's own setClearColor sits after its `modes.frame` return
@@ -11632,6 +11655,7 @@ export function createWorldModes(host) {
     peopleBodies.draw(canvas, proj, view, mwv.eye, dt);
     npcMarks.gather(npcMarkCtx, interiorCtx.people, questFlats);   // NPC-MARKS: who of them earns a mark (drawn after the billboards)
     host.drawLivingBodies?.(canvas, proj, view, mwv.eye, dt);   // MWNPC10c: the residents the day has in here, in their bodies (their batches ride livingBillboards)
+    counterRoom.draw(canvas, proj, view, mwv.eye, dt);   // COUNTER: and the shop's customer
     // BLOOD1 AUDIT (2026-09-20): THE INTERIOR'S OWN MARKS, and they
     // were missing. This host builds a pool like the other three,
     // feeds it, ticks it and clears it on the way out - and never drew
@@ -11643,7 +11667,7 @@ export function createWorldModes(host) {
     renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), player.pos), renderer));   // TACT4: a foe's wind-up on the ground
     interiorBloodMarks.draw(camRight, UP_Y);
     renderer.drawBillboards([...interiorCtx.billboardBatches, ...(host.extraBillboards?.() ?? [])], camRight, UP_Y);   // ONLINE1: the peers on the interior's own pass
-    const livingInside = host.livingBillboards?.() ?? [];   // LW8: the residents the day has in this building
+    const livingInside = [...(host.livingBillboards?.() ?? []), ...counterRoom.batches()];   // LW8: the residents the day has in this building; COUNTER: the shop's customer
     if (livingInside.length) renderer.drawBillboards(livingInside, camRight, UP_Y);
     const regularsInside = host.cardRegularBillboards?.() ?? [];   // CARDS4b: the card table's regulars as sprites (no Morrowind body)
     if (regularsInside.length) renderer.drawBillboards(regularsInside, camRight, UP_Y);

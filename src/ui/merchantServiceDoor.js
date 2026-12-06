@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import {
@@ -8,11 +7,11 @@ import {
 export { preloadMerchantServiceArt };
 
 export function merchantServiceDoorReady() {
-  return isEnhanced() || merchantServiceArtLoaded();
+  return true;
 }
 
 export function createMerchantServiceWindow(hooks = {}) {
-  if (isEnhanced() && typeof document !== 'undefined') return enhancedMerchantServiceOverlay(hooks);
+  if (typeof document !== 'undefined') return enhancedMerchantServiceOverlay(hooks);
   return new MerchantServiceWindow(hooks);
 }
 

@@ -49,6 +49,7 @@ const SAMPLE_REWRITES = Object.freeze([
   ['texture(uEmissionTex, vUV)', 'sharpTex(uEmissionTex, vUV, dFdx(vUV), dFdy(vUV))'],
   ['texture(uTex, uv)', 'sharpTex(uTex, uv, dFdx(uv), dFdy(uv))'],
   ['texture(uEmissionTex, uv)', 'sharpTex(uEmissionTex, uv, dFdx(uv), dFdy(uv))'],
+  ['textureGrad(uTex, uv, _rGx, _rGy)', 'sharpTex(uTex, uv, _rGx, _rGy)'],
   ['textureGrad(uTileArr,', 'sharpGrad(uTileArr,'],
   ['textureGrad(uEcoArr1,', 'sharpGrad(uEcoArr1,'],
   ['textureGrad(uEcoArr2,', 'sharpGrad(uEcoArr2,'],

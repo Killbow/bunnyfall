@@ -34,7 +34,7 @@ export function createHoverPickersWorld(shared) {
     (key) => hcc.hoverName(key),
     (key) => csaHoverName(key),
     (key) => shared.lefay?.hoverName(key) ?? null,
-    (key) => shared.merchantYards?.hoverName(key) ?? null,
+    (key) => shared.counterStall?.hoverName(key) ?? shared.merchantYards?.hoverName(key) ?? null,   // COUNTER C: a market stall's key is a yard's
     (key) => shared.portHost?.hoverName(key) ?? null,
     (key) => shared.witches?.hoverName(key) ?? null,
     (key) => shared.peerHoverName(key),

@@ -7,14 +7,14 @@ export const CONDUCT_CSS = `
 .dfconduct { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; display: none;
   flex-direction: column; gap: 10px; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
   box-sizing: border-box; padding: 16px 18px; background: rgba(16, 18, 22, .97); border: 1px solid #6b5a3a; border-radius: 6px;
-  color: #e9e4d9; font-family: inherit; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
+  color: var(--ui-text); font-family: inherit; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
 .dfconduct[data-up="1"] { display: flex; }
 .dfconduct-title { font-size: 17px; font-weight: 600; color: #e8c46a; margin: 0; }
 .dfconduct-rules { margin: 0; padding-left: 0; list-style: none; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.4; }
 .dfconduct-after { margin: 0; font-size: 12px; line-height: 1.4; color: #b9a99a; }
 .dfconduct-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.dfconduct-btn { min-height: 32px; padding: 4px 14px; border-radius: 3px; border: 1px solid #6b5a3a; background: #2b323b;
-  color: #e9e4d9; font: inherit; font-size: 13px; cursor: pointer; }
+.dfconduct-btn { min-height: 32px; padding: 4px 14px; border-radius: 3px; border: 1px solid #6b5a3a; background: var(--ui-line);
+  color: var(--ui-text); font: inherit; font-size: 13px; cursor: pointer; }
 .dfconduct-btn.yes { background: #6b5a3a; }
 .dfconduct-btn:hover { background: #e8c46a; color: #0e1013; }
 .dfconduct.touch .dfconduct-btn { min-height: 44px; padding: 8px 16px; }

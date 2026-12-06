@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { itemNameParts } from '../items/itemInfo.js';
 import { rarityAttr } from '../items/lootRarity.js';
 import { announces, isAcquired } from '../items/acquireWatch.js';
@@ -8,7 +7,7 @@ import { requestFittedIcon, fittedImg } from './textureCanvas.js';
 import { screenDpr } from './iconFit.js';
 import { PIXEL_STACK, PIXEL_FONT_CSS, PIXELIFY_FIVE_FACE, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
 import { rarityVarsCss } from './enhancedPlusStyle.js';
-import { FRAME_TONES, PLUS_THEMES, hudVeil, HUD_VEIL_LIGHT } from './enhancedFrame.js';
+import { FRAME_TONES } from './enhancedFrame.js';
 import { midScreenText } from './midScreenText.js';
 import { ENHANCED_MID_TEXT_ID, midTextTopPx } from './enhancedHudText.js';
 import { crosshairCentreY, CROSSHAIR_ARM } from './hudCrosshair.js';
@@ -111,10 +110,7 @@ export function pickupFeedLayout({ base, upper = 0, lower = Infinity, cardH = 0,
 }
 
 const T = FRAME_TONES;
-const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16)).join(',');
-export const PICKUP_VEIL_LIGHT = HUD_VEIL_LIGHT;
-const THEME_TINTS = Object.entries(PLUS_THEMES).filter(([, th]) => th.panel)
-  .map(([id, th]) => `:root[data-plus-theme="${id}"] .pickfeed-card { background-color: rgba(${rgbOf(hudVeil(th))}, 0.9); }`).join('\n');
+const THEME_TINTS = ':root[data-ui-family="stone"]:not([data-ui-palette="slate"]) .pickfeed-card { background-color: color-mix(in srgb, var(--ui-chip) 90%, #000); }';
 
 export const PICKUP_FEED_CSS = `${PIXELIFY_FIVE_FACE}
 /* PICKUP-FEED: what a press put in the pack, under the crosshair (ui/pickupFeed.js) */
@@ -258,7 +254,7 @@ function ensure(d) {
 
 export function showPickups(moved, identity = undefined) {
   try {
-    if (!isEnhanced()) return false;
+    
     const d = doc();
     if (!d?.body || !d.createElement) return false;
     const fresh = (m) => !!m?.item && announces(m.item) && !isAcquired(m.item);
@@ -278,7 +274,7 @@ export function showPickups(moved, identity = undefined) {
 /** @param {any[]} entries */
 export function showHaul(entries) {
   try {
-    if (!isEnhanced()) return false;
+    
     const d = doc();
     if (!d?.body || !d.createElement) return false;
     const list = (entries ?? []).filter((e) => e && e.key && e.haul && e.count > 0);

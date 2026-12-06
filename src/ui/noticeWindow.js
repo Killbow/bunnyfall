@@ -4,7 +4,6 @@ import { overlayAction, isTextEntryTarget } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { NOTICE_CSS, PROF_CSS } from './enhancedPlusStyle.js';
 import { frameCss } from './enhancedFrame.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { scopeRules } from './brokerWindow.js';
 import {
   NOTE_DAYS, NOTE_BUTTONS, NOTE_BUTTON_LABEL, NOTE_SUBJECT_MAX, NOTE_BODY_MAX, NOTE_LINES_MAX, NOTICE_DAYS_MAX,
@@ -117,7 +116,7 @@ export const NOTICE_SKIN_STYLE_ID = 'notice-skin-style';
 const BOARD_KIT_SEL = /\.notice-(?:shell|win|head)\b/;
 export const noticeSkinCss = () => [NOTICE_CSS, PROF_CSS, scopeRules(frameCss(), (sel) => BOARD_KIT_SEL.test(sel))].join('\n');
 function injectSkin(doc = document) {
-  if (isEnhancedPlus() || doc.getElementById?.(NOTICE_SKIN_STYLE_ID)) return;
+  return;
   const st = doc.createElement('style');
   st.id = NOTICE_SKIN_STYLE_ID;
   st.textContent = noticeSkinCss();

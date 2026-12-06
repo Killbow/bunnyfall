@@ -24,7 +24,6 @@ import { createGambitMotion } from '../world/gambitMotion.js';
 import { createGambitTableDraw } from '../render/gambitTableDraw.js';
 import { createGambitTableHud, gambitHudModel } from '../ui/gambitTableHud.js';
 import { gambitClear } from '../cards/gambitTableGame.js';
-import { isEnhancedPlus } from '../ui/uiSkin.js';
 
 const params = new URLSearchParams(location.search);
 const T = Number(params.get('t') ?? 14);
@@ -92,7 +91,7 @@ for (let now = 0; now <= T * 1000; now += 50) {
   scene.poses(now / 1000, session.view());
 }
 
-if (isEnhancedPlus()) injectEnhancedStyle();
+injectEnhancedStyle();
 const hud = params.has('nohud') || params.get('game') === 'iliac' || params.get('game') === 'gambit' ? null : createCardTableHud({ onPress: () => {} });
 hud?.render(cardHudModel({ phase: 'playing', view: session.view(), legal: session.legal(), stakes: { sb: 5, bb: 10 }, log }));
 function panelLift(mats, proj, view, fit) {

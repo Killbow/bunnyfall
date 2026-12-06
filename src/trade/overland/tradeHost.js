@@ -9,7 +9,7 @@ import { wagonKgFor } from '../../travel/wagonKinds.js';
 import { worldMinutes } from '../../world/worldTick.js';
 import { hudRenown } from '../../ui/hudRenown.js';
 import { goldPiecesOf } from '../../items/inventory.js';
-import { createTradeWindow } from '../../ui/tradeWindow.js';
+import { createTradeWindow, levelUpText } from '../../ui/tradeWindow.js';
 import { t } from '../../ui/textManager.js';
 import { climateKeyOf } from './landGoods.js';
 import { buildRegionGraph, regionCost } from './regionGraph.js';
@@ -39,6 +39,7 @@ export const hearTownRumor = (r) => current?.hear(r);
  *   wagon: () => any,
  *   prosperityOf?: (mapId: number) => (number|null),
  *   show: (win: any) => void,
+ *   say?: (text: string) => void,
  * }} deps `wagon` is the Horse Cart and Cargo runtime while the mod is on (hccRuntimeOn), else null.
  */
 export function createTradeHost(deps) {
@@ -122,7 +123,11 @@ export function createTradeHost(deps) {
       view: () => tradeView(live()),
       purse: () => goldPiecesOf(deps.entity()),
       buy: (goodId, n) => buyGoods(live(), goodId, n),
-      sell: (item, n) => sellGoods(live(), item, n),
+      sell: (item, n) => {
+        const res = sellGoods(live(), item, n);
+        if (res.ok && res.levelUp) deps.say?.(levelUpText(res.levelUp, res.unlocked));   // BUNNYFALL: said outside the window too
+        return res;
+      },
       invest: (region) => { const c = live(); return c.book.invest(region, { earned: c.earnedPoints, costOf: c.costOf }); },
       withdraw: (region) => tradeBook().withdraw(region),
       onClose: () => { win = null; },

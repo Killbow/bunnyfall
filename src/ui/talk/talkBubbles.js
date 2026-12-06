@@ -18,7 +18,7 @@ const STYLE_ID = 'dftalk-style';
 const CSS = `.dfname-bubble .dftalk-line + .dftalk-line { margin-top: .25em; padding-top: .25em; border-top: 1px solid rgba(233, 228, 217, .14); }
 .dfname-bubble .dftalk-act { font-style: italic; color: #a9d69a; }
 .dfname-bubble .dftalk-lang { color: #d8c79a; font-size: .78em; letter-spacing: .04em; margin-right: .35em; }
-.dfname-bubble .dftalk-dots { letter-spacing: .2em; min-width: 1.8em; text-align: left; color: rgba(233, 228, 217, .8); }`;
+.dfname-bubble .dftalk-dots { letter-spacing: .2em; min-width: 1.8em; text-align: left; color: color-mix(in srgb, var(--ui-text) 80%, transparent); }`;
 
 /** @typedef {{ seq: number, text: string, score: import('../../net/talk/talkBabble.js').TalkScore|null, action: boolean, lang: string|null, at: number, life: number }} TalkLine */
 

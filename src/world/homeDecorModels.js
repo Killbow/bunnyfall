@@ -8,6 +8,7 @@ import { HOME_DECOR_ARCHIVE, HOME_TEX as T, homeDecorTextures } from './homeDeco
 import { registerCustomModel } from './customModels.js';
 import { addVendorTextures } from '../render/textureReplacement.js';
 import { registerRoyalDecor } from './royalDecorModels.js';
+import { registerCounterFlexArt } from '../trade/counter/counterFlexArt.js';
 import { registerMoreDecor } from './homeDecorMore.js';
 import { registerRedLantern } from './redLanternDecor.js';
 import { decorKey } from '../homes/decorCatalogue.js';
@@ -328,7 +329,8 @@ export function registerHomeDecor() {
   return addVendorTextures(homeDecorTextures());
 }
 
-/** The royal, home and Red Lantern pieces, registered at boot so a placed piece draws in any room before a scan. */
+/** The royal, home, Red Lantern and Merchants' League pieces, registered at boot so a placed piece draws in any room
+ *  before a scan. */
 export function registerBuiltDecor() {
-  return registerRoyalDecor() + registerHomeDecor() + registerMoreDecor() + registerRedLantern();
+  return registerRoyalDecor() + registerHomeDecor() + registerMoreDecor() + registerRedLantern() + registerCounterFlexArt();
 }

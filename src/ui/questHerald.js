@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { getPref } from './uiPrefs.js';
 import { drawEnhancedToasts, releaseEnhancedToasts } from './enhancedNotice.js';
 import { entryOpening, timeLeftWords, QUEST_URGENT_SECONDS } from './questRail.js';
@@ -24,7 +23,7 @@ export const HERALD_LIVE_ID = 'quest-herald-live';
 
 const RANK = Object.freeze({ updated: 0, objective: 0.5, urgent: 1, started: 2, completed: 3, ended: 3 });
 
-export const heraldOn = () => isEnhanced() && !!getPref(HERALD_PREF) && typeof document !== 'undefined';
+export const heraldOn = () => !!getPref(HERALD_PREF) && typeof document !== 'undefined';
 
 const kindOf = (r) => (r.main ? `${HERALD_WORDS[r.type]} - ${MAIN_QUEST_WORD}` : HERALD_WORDS[r.type]);
 

@@ -1,5 +1,4 @@
 // @ts-check
-import { isEnhanced } from './uiSkin.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { RestWindow, preloadRestArt } from './restWindow.js';
 import { openEnhancedRest } from './enhancedRest.js';
@@ -14,7 +13,7 @@ export function createRestWindow(deps, ignoreAllocatedBed = false) {
   // The window's open reads the flag, so it is set for the open alone and restored after.
   if (mark) deps.bedPressed = !!ignoreAllocatedBed;
   try {
-    if (typeof document !== 'undefined' && (isEnhanced() || deps?.partyRest?.() === true)) return enhancedRestOverlay(deps, ignoreAllocatedBed);
+    if (typeof document !== 'undefined') return enhancedRestOverlay(deps, ignoreAllocatedBed);
     return new RestWindow(deps, ignoreAllocatedBed);
   } finally { if (mark) deps.bedPressed = held; }
 }

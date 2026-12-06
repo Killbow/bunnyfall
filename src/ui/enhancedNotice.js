@@ -1,5 +1,4 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import { isEnhanced, isEnhancedPlus } from './uiSkin.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 import { placeHudPieces } from './hudPlacer.js';
 
@@ -114,14 +113,14 @@ export function releaseEnhancedNotice(key) {
     try { p.host.remove(); } catch { }
     if (!panels.size) { try { stack?.remove(); } catch { } stack = null; }
   };
-  if (schedule(gone, p.toast && isEnhancedPlus() ? TOAST_FADE_MS : NOTICE_SLIDE_MS) == null) gone();
+  if (schedule(gone, p.toast ? TOAST_FADE_MS : NOTICE_SLIDE_MS) == null) gone();
 }
 
 let seq = 0;
 export const noticeKey = (prefix = 'box') => `${prefix}${++seq}`;
 
 export function noticeDraw(box, rows) {
-  if (!isEnhanced()) return false;
+  
   if (box.done) return true;
   box._noticeKey ??= noticeKey();
   return drawEnhancedNotice({ rows, hint: box.noticeHint }, undefined, box._noticeKey) != null;
@@ -132,7 +131,7 @@ export function noticeRelease(owner) {
 }
 
 export function noticeFrame(owner, rows, { hint = undefined } = {}) {
-  if (!rows || !isEnhanced()) { noticeRelease(owner); return false; }
+  if (!rows) { noticeRelease(owner); return false; }
   owner._noticeKey ??= noticeKey();
   return drawEnhancedNotice({ rows, hint }, undefined, owner._noticeKey) != null;
 }
@@ -140,7 +139,7 @@ export function noticeFrame(owner, rows, { hint = undefined } = {}) {
 export const noticeShown = (owner) => owner?._noticeKey != null && panels.has(owner._noticeKey);
 
 export function noticeHold(owner, rows, { hint = undefined } = {}) {
-  if (!rows || !isEnhanced()) { noticeRelease(owner); return false; }
+  if (!rows) { noticeRelease(owner); return false; }
   owner._noticeKey ??= noticeKey();
   return drawEnhancedNotice({ rows, hold: true, hint }, undefined, owner._noticeKey) != null;
 }

@@ -2,6 +2,7 @@
 // One Confirm writes all of a home's or guild hall's decor changes in one batch, or none of them. In a guild
 // hall the keeper pays for placed pieces, and refunds go to the guild treasury. Palaces use single-piece writes.
 import { honorDecorAllowed } from './honorDecor.js';
+import { counterFlexDecorAllowed } from './counterFlexDecor.js';
 import { accountKind, displayName } from './accounts.js';
 import { GUILD_TREASURY_MAX } from '../../src/net/guildLaw.js';
 import { CHAR_ID_RE } from './service.js';
@@ -150,6 +151,7 @@ export async function commitDecorBatch(ctx, player, body = {}) {
     const had = have.get(p.id) ?? null;
     if (had && !sameWhat(had.piece, p)) return { error: 'bad-decor' };
     if (!await honorDecorAllowed(ctx, player, p, body.honorProofs, { existing: !!had, yard })) return { error: 'bad-decor' };
+    if (!await counterFlexDecorAllowed(ctx, player, p, { existing: !!had, yard, house: { map: mapId, building: buildingKey } })) return { error: 'bad-decor' };
     if (had?.piece.station === 'vendor' && p.station !== 'vendor' && await vendorStocked(db, mapId, p.id)) return { error: 'vendor-stocked' };
     if (had && had.piece.storage && p.storage === false) {
       // Clearing the storage flag does not empty the chest, so only the drop path can lose goods.
@@ -167,8 +169,7 @@ export async function commitDecorBatch(ctx, player, body = {}) {
   }
 
   if (drops.length) {
-    const marks = drops.map(() => '?').join(', ');
-    const heldBin = await db.prepare(`SELECT piece_id FROM decor_bin WHERE map_id = ? AND building_key = ? AND piece_id IN (${marks}) LIMIT 1`).bind(mapId, buildingKey, ...drops).first();
+    const heldBin = await db.prepare(`SELECT piece_id FROM decor_bin WHERE map_id = ? AND building_key = ? AND piece_id IN (SELECT value FROM json_each(?)) LIMIT 1`).bind(mapId, buildingKey, JSON.stringify(drops)).first();
     if (heldBin) return { error: 'decor-holds' };
   }
   const clears = writes.filter((w) => w.had?.piece.storage && !w.p.storage).map((w) => w.p.id);

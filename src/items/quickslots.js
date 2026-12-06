@@ -25,7 +25,7 @@ import { isAmmunition } from './itemTemplates.js';
 import { expandRowValues } from '../systems/quest/questMacros.js';
 import { racialSuppressInventory, LYCANTHROPY_SPELL_TAG } from '../afflictions/lycanthropy.js';
 import { BOOK_TEMPLATE } from './books.js';
-import { hotbarInForce } from '../ui/uiSkin.js';
+import { hotbarInForce } from '../ui/hotbarStyle.js';
 import { noteFirstUse } from '../ui/tutorials.js';
 import { CAST_PRESS } from '../combat/twoHands/spellHand.js';
 export const QUICKSLOTS = Object.freeze(['c1', 'c2', 'swap']);

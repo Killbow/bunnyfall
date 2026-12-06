@@ -4,14 +4,14 @@ export const DUEL_PROMPT_STYLE_ID = 'dagger-duel-prompt-style';
 export const DUEL_PROMPT_CSS = `
 .dfduel-toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top, 0px));
   z-index: 8; display: none; align-items: center; gap: 10px; padding: 8px 12px; pointer-events: none;
-  background: rgba(24, 12, 14, .94); border: 1px solid #7a3b3b; border-radius: 6px; color: #e9e4d9;
+  background: rgba(24, 12, 14, .94); border: 1px solid #7a3b3b; border-radius: 6px; color: var(--ui-text);
   font-family: inherit; max-width: calc(100vw - 24px); box-sizing: border-box; }
 .dfduel-toast[data-up="1"] { display: flex; }
 .dfduel-who { display: flex; flex-direction: column; min-width: 0; }
 .dfduel-name { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
 .dfduel-sub { font-size: 12px; color: #b9a99a; line-height: 1.3; }
 .dfduel-btn { pointer-events: auto; min-height: 32px; padding: 4px 12px; border-radius: 3px; border: 1px solid #7a3b3b;
-  background: #3a2226; color: #e9e4d9; font: inherit; font-size: 13px; cursor: pointer; }
+  background: #3a2226; color: var(--ui-text); font: inherit; font-size: 13px; cursor: pointer; }
 .dfduel-btn:hover { background: #b8483f; color: #0e1013; }
 .dfduel-toast.touch .dfduel-btn { min-height: 44px; padding: 8px 12px; }
 .dfduel-toast.second { top: calc(76px + env(safe-area-inset-top, 0px)); }

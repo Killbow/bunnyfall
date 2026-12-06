@@ -4,7 +4,6 @@ import { drawText, measureText } from './text.js';
 import { typedChar } from './input.js';
 import { normalizeCode } from './dialogShortcuts.js';
 import { noteInputBoxClosed } from '../player/pointerLock.js';
-import { isEnhanced } from './uiSkin.js';
 import { drawEnhancedInputBox, releaseEnhancedInputBox } from './enhancedInputBox.js';
 
 export const INPUT_BOX_HINT = 'Enter to accept \u00b7 Escape to cancel';
@@ -103,7 +102,7 @@ export class InputMessageBoxWindow {
 
   draw(renderer, canvas, font, s = null) {
     const entry = this.entryText();
-    if (isEnhanced() && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       if (this.done) return;
       drawEnhancedInputBox({
         key: this._faceKey, rows: this.lines.map((l) => (typeof l === 'string' ? l : (l?.text ?? ''))),

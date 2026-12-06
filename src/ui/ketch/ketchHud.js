@@ -138,7 +138,7 @@ export const KT_HUD_STYLE_ID = 'dagger-kt-hud-style';
 export const KT_HUD_CSS = `
 .kt-hud { position: fixed; right: 16px; top: 24%; width: min(320px, 72vw); box-sizing: border-box; pointer-events: none; z-index: 30;
   padding: 9px 12px 10px; border: 2px solid ${FRAME_TONES.brass}; background: rgba(18, 13, 6, 0.72); box-shadow: inset 0 0 0 1px ${FRAME_TONES.brassDark}, 0 0 12px rgba(0,0,0,0.6);
-  ${PIXEL_FONT_CSS} font-size: calc(14px * var(--hud-scale, 1)); line-height: 1.35; color: #efe8d6; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
+  ${PIXEL_FONT_CSS} font-size: calc(14px * var(--hud-scale, 1)); line-height: 1.35; color: var(--ui-text); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .kt-hud-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
 .kt-hud-title { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #fff2cc; }
 .kt-hud-line { font-size: 15px; margin-top: 6px; }

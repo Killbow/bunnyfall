@@ -3,7 +3,6 @@
 // pref `worldMap3d`, on unless turned off) are on and the browser has WebGL2; otherwise the Held Map, as before. Each
 // map has a button to the other (the World Map's "Parchment map", the Held Map's "3D map"), so the switch only picks
 // which one comes first.
-import { isEnhanced } from '../uiSkin.js';
 import { getPref } from '../uiPrefs.js';
 import { pageParam } from '../../platform/pageQuery.js';
 import { createWorldMapWindow } from './worldMapWindow.js';
@@ -18,10 +17,10 @@ const hasWebGl2 = () => {
 };
 const urlOff = () => { try { return pageParam('worldmap') === 'held'; } catch { return false; } };
 
-export const worldMap3dChosen = () => isEnhanced() && getPref('worldMap3d') !== false && !urlOff();
+export const worldMap3dChosen = () => getPref('worldMap3d') !== false && !urlOff();
 export const worldMap3dWorn = () => typeof document !== 'undefined' && worldMap3dChosen() && hasWebGl2();
 /** The World Map can be shown here at all, whichever map the switch puts first. */
-export const worldMap3dOffered = () => typeof document !== 'undefined' && isEnhanced() && !urlOff() && hasWebGl2();
+export const worldMap3dOffered = () => typeof document !== 'undefined' && !urlOff() && hasWebGl2();
 
 /**
  * The place a World Map "Set out" hands to the Held Map (toggleTravelMap's gotoPlace).

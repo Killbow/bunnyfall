@@ -1,5 +1,4 @@
 import { isTouchDevice } from '../ui/touchDevice.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { PIXEL_FONT_CSS } from '../ui/pixelifyFive.js';
 import { optionPath } from '../ui/settingsMap.js';
 
@@ -623,7 +622,7 @@ async function pickAssetFolder({ title, blurb, store, register, zip = null, dire
   return new Promise((resolve) => {
     const ui = document.createElement('div');
     _pickerOpen = true;
-    const face = isEnhanced() ? `${PIXEL_FONT_CSS}font-size:14px;` : 'font:14px monospace;-webkit-font-smoothing:antialiased;letter-spacing:normal;';
+    const face = `${PIXEL_FONT_CSS}font-size:14px;`;
     ui.style.cssText = `position:fixed;inset:0;background:#111;color:#ddd;${face}display:flex;align-items:center;justify-content:center;z-index:${ASSET_PICKER_Z}`;
     ui.innerHTML = `
       <div style="max-width:460px;text-align:center;border:1px solid #444;padding:24px">

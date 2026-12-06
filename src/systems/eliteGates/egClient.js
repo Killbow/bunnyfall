@@ -37,7 +37,6 @@ import { egAbsentStep, egPartyRows, egPartyDeco, egRoadOf, EG_NUMERALS } from '.
 import { egAccessNow, egAllyLookSet } from '../../ui/eliteGates/egAccess.js';
 import { egRecapKeep, egAskText } from '../../ui/eliteGates/egHud.js';
 import { EG_LORDS, EG_LAST_WORD_MS } from '../../net/eliteGates/egLaw.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { isTouchDevice } from '../../ui/touchDevice.js';
 import { getPref } from '../../ui/uiPrefs.js';
 import { noteAct } from '../questlines/qlActs.js';
@@ -1232,7 +1231,7 @@ export function createEgClient({ modes, online, hub, account, now: hostNow, enti
     const model = egSpireHudModel(E, me(), t, { ff, witness: !!witness, potions, gain: pres.gain && t - pres.gain.at < EG_GAIN_MS ? pres.gain : null,
       first: pres.first && t - pres.firstAt < FIRST_SHOW_MS ? pres.first : '', door, live: pres.live, touch: pres.touch ??= isTouchDevice(win), foldOpen: pres.foldOpen, held: held.chips, bridge: bridgeGap() >= 0,
       watch: witness ? watchedOf(E) : null, ping: witness ? pingLeft() : 0, restP: pres.restP?.b === E.b && pres.restP.h === E.h ? pres.restP.p : 1 });
-    drawEgSpireHud(model, { hidden: hudHidden(), skin: isEnhanced() ? 'enhanced' : 'classic', still: acc.still, danger: rgbCss(acc.palette.danger), scale: hudScaleNow(),
+    drawEgSpireHud(model, { hidden: hudHidden(), skin: 'enhanced', still: acc.still, danger: rgbCss(acc.palette.danger), scale: hudScaleNow(),
       onTouch: (id) => touchAct(id), onFold: () => { pres.foldOpen = !pres.foldOpen; } });
   }
   function presAway() { drawEgSpireHud(null); drawEgArrivalCard(null); drawEgFall(null); }

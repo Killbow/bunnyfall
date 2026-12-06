@@ -318,6 +318,11 @@ export function mineColliderTris(layout) {
 
 // Callers use this and not the layout `h`, because doorways can lift the ceiling past it.
 export function mineChamberTop(/** @type {any} */ layout, /** @type {string} */ id) {
+  // BUNNYFALL (2026-12-03, deep caverns): a cavern's rooms have no doorway lift; the plan's height is the top.
+  if (layout.gen === 'cavern') {
+    for (const s of layout.sections) for (const ch of s.chambers) if (ch.id === id) return ch.c[1] + ch.h;
+    return 0;
+  }
   const rec = plan(layout).chambers.get(id);
   return rec ? heights(rec).top : 0;
 }

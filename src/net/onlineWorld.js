@@ -47,6 +47,7 @@ import { checkpointWhenDue } from '../saves/onlineCheckpoint.js';
 import { chooseTable, tableMoveSpeed } from '../player/eotbBillboard.js';
 import { combatVisualsOn, peerDraw } from '../combat/combatVisuals.js';
 import { composeLook, peerWearsSkin } from './remotePlayers.js';
+import { createFallenBeacon, fallenBeaconMarks } from '../party/fallenBeacon.js';
 import { skinRidersFor } from './skinRiders.js';
 import { createSkinSwapPuff, createOwnPuffGate } from '../render/skinSwapPuff.js';
 import { lookSkinId, lookSkinKnown, skinArtState } from '../characters/customSkins.js';
@@ -101,7 +102,6 @@ import { horseRigFor } from '../world/horseRig.js';
 import { houseLine } from './houseLaw.js';
 import { hudScale } from '../ui/hud.js';
 import { inTradeRange, TRADE_RANGE_M, tradeDistance } from './tradeSession.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isRiding, TRANSPORT_MODES } from '../travel/transport.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
 import { itemLongName } from '../items/itemInfo.js';
@@ -699,7 +699,7 @@ export function createOnlineWorld(shared) {
       shared.chatLog.push(tab.id, { text: went ? socialActText(act.k, who) : (hub?.status === 'open' ? TRY_AGAIN_TEXT : NOT_CONNECTED_TEXT), system: true });
     };
     shared.touchFx ??= createTouchFx({
-      doc: document, enhanced: () => isEnhanced(),
+      doc: document,
       play: (verb, involvesMe) => {
         const warm = ['hug', 'embrace', 'cuddle', 'hold', 'nuzzle', 'comfort', 'kiss', 'handkiss'], brisk = ['highfive', 'handshake', 'fistbump', 'bump', 'pat', 'headpat', 'poke', 'tickle', 'clap'];
         const v = involvesMe ? 0.5 : 0.22;
@@ -1223,7 +1223,7 @@ export function createOnlineWorld(shared) {
     if (link.room !== travellerSent.room) { travellerSent.room = link.room; travellerSent.last = null; travellerSent.at = 0; travellerBook.clear(); }
     const outdoors = (shared.modes?.mode ?? 'exterior') === 'exterior' && walkMode && shared.playerSpawned && (playerEntity.health ?? 0) > 0;
     const wildHidden = outdoors && !myGuildTag() && shared.wildAtWire(campToWire(player.feetAt()), true);
-    const shown = outdoors && isEnhanced() && getPref('showToTravellers') !== false && channelOf(link.room) === chatRegionRoom(_questRegionIndex()) && !concealBits(playerEntity);
+    const shown = outdoors && getPref('showToTravellers') !== false && channelOf(link.room) === chatRegionRoom(_questRegionIndex()) && !concealBits(playerEntity);
     shared.honorFriendsVisible = shown && !wildHidden;
     const n = shared.honorFriendsVisible ? state.worldCoords(player.pos) : null;
     const ship = n ? csaBoatUnderMe() : null;
@@ -1917,7 +1917,9 @@ export function createOnlineWorld(shared) {
   const peerGrow = (f) => { const e = shared.travelView?.active ? shared.travelView.eye : null; return e ? tvOwnGrow(Math.hypot(e[0] - f[0], e[1] - f[1], e[2] - f[2])) : 1; };
   const drawPeerBodies = (proj, view, eye, face = null) => { if (shared.peerBodies) shared.peerBodies.draw(canvas, { proj, view, eye, flashOf: peerFlashOf, grow: face ? peerGrow : null, up: face?.up ?? null }); shared.peerWalkers?.drawLanterns(); (_mode() === 'interior' ? shared.familyRoom : _mode() === 'exterior' ? shared.familyStreet : null)?.draw(canvas, { proj, view, eye }); };
 
-  const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); };
+  const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); fallenBeacon.draw(renderer); };
+  // FALLEN BEACON: a raisable party mate's body under a golden column and a skull (src/party/fallenBeacon.js).
+  const fallenBeacon = createFallenBeacon({ marks: () => (shared.social?.party && shared.remotePlayers && !shared.travelView?.active ? fallenBeaconMarks(shared.remotePlayers.corpseMarks(shared.onlineToScene), shared.social.others(), (id) => shared.social.accountOfPeer(id)) : []) });
 
   const _auraSelf = { id: 'self', at: [0, 0, 0], aura: null, seed: 0.37, kindle: 1, since: 0, yaw: 0 };
 
@@ -1960,7 +1962,7 @@ export function createOnlineWorld(shared) {
     shared._auraWearers.length = 0;
   }
   const sayNetStatus = (line) => {
-    if (isEnhanced() && typeof document !== 'undefined') { drawEnhancedStatusLine(line ?? ''); return; }
+    if (typeof document !== 'undefined') { drawEnhancedStatusLine(line ?? ''); return; }
     if (!line || !townTalk.font) return;
     const scale = hudScale(canvas.width, canvas.height);
     drawText(renderer, townTalk.font, line, Math.round(8 * scale), Math.round(8 * scale), scale, [1, 0.85, 0.6, 1]);

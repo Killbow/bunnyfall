@@ -7,6 +7,7 @@ import { registerAttackResolutionListener } from './formulas.js';
 import { playerDoor } from '../player/playerDoor.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
+import './combatFeel.js';   // FEEL1: hit-stop and the camera's punch ride the same landed blow
 
 /** Cell size, grid and `pivot`: the pixel of the flare's centre, which sits on the struck body. `m` metres a pixel stands for. */
 const SHEETS = Object.freeze({

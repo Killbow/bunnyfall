@@ -2,7 +2,6 @@
 // The rain, grass, wisps, loop, and sway share the same numbers. Pure.
 
 import { labWindSlider } from '../render/labGrass.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { TALL_FLAT_HEIGHT } from '../world/flatDistance.js';
 import { pageParam } from '../platform/pageQuery.js';
@@ -54,7 +53,7 @@ export function floraSwayOf(archive, natureArchive, height) {
 }
 
 export function floraSwayOn(search = globalThis.location?.search ?? '') {
-  return isEnhanced() && !!getPref('floraSway') && !swayDisabled(search);
+  return !!getPref('floraSway') && !swayDisabled(search);
 }
 
 export function swayDisabled(search = globalThis.location?.search ?? '') {

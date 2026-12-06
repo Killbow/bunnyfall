@@ -418,21 +418,21 @@ export const SPEC_GUIDE_CSS = `
 .px-sys .gr-warn { font-size: 14px; color: #e0a54a; margin: 0 0 10px; }
 .px-sys .gr-switch { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
 .px-sys .gr-fam { font: inherit; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 14px; min-height: 36px;
-  color: #cfc7b1; background: rgba(15,17,22,0.55); border: 2px solid rgba(125,116,96,0.55); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-.px-sys .gr-fam.on { color: #f3cf86; border-color: #c9a45a; background: rgba(60,48,26,0.55); }
+  color: #cfc7b1; background: rgba(15,17,22,0.55); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.px-sys .gr-fam.on { color: var(--ui-accent-hi); border-color: #c9a45a; background: rgba(60,48,26,0.55); }
 .px-sys .gr-count { box-sizing: border-box; min-width: 24px; height: 22px; padding: 0 6px; font-size: 16px; line-height: 20px; letter-spacing: 0; text-align: center;
   color: #0f1a12; text-shadow: none; background: #8fc7a0; border: 1px solid #0c120e; box-shadow: inset 0 1px 0 #c4e6cd, inset 0 -2px 0 #5d9370; }   /* GROWTH-BOOK: the rail's plaque, in the path's green */
 :root[data-plus-dress="grimoire"] .px-sys .gr-count { color: #f3e2b8; background: #2f6a3c; border-color: #10261a; font-family: inherit;
   box-shadow: inset 0 1px 0 rgba(200,240,200,0.35), inset 0 -2px 0 #1d4527; }
 .px-sys .gr-head { padding: 10px 12px; }
-.px-sys .gr-headline { font-size: 15px; line-height: 1.4; color: #e9e4d9; margin-bottom: 8px; }
+.px-sys .gr-headline { font-size: 15px; line-height: 1.4; color: var(--ui-text); margin-bottom: 8px; }
 .px-sys .gr-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
 .px-sys .gr-skill { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .px-sys .gr-skilltop { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; height: 20px; line-height: 20px; }   /* GROWTH-BOOK: one height, so a mastered skill's mark never lifts its row */
-.px-sys .gr-skilltop .k { color: #e9e4d9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.px-sys .gr-skilltop .k { color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .px-sys .gr-skilltop .v { color: #ddd5bd; font-variant-numeric: tabular-nums; }
-.px-sys .gr-skillstate { font-size: 12px; color: #9c937d; }
-.px-sys .gr-skill.is-mastered .gr-skillstate { color: #f3cf86; }
+.px-sys .gr-skillstate { font-size: 12px; color: var(--ui-text-dim); }
+.px-sys .gr-skill.is-mastered .gr-skillstate { color: var(--ui-accent-hi); }
 .px-sys .gr-skill.is-ready .gr-skillstate { color: #8fc7a0; }
 .px-sys .gr-skill.is-full .gr-skillstate, .px-sys .gr-skill.is-misc .gr-skillstate { color: #8b8578; }
 .px-sys .gr-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -440,23 +440,23 @@ export const SPEC_GUIDE_CSS = `
 .px-sys .gr-path { padding: 0; }
 .px-sys .gr-pathbar { font: inherit; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: 10px;
   padding: 8px 12px; text-align: left; color: inherit; background: none; border: none; cursor: pointer; }
-.px-sys .gr-pathname { font-size: 16px; color: #f3cf86; overflow-wrap: anywhere; }
+.px-sys .gr-pathname { font-size: 16px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .px-sys .gr-pathpair { font-size: 13px; color: #bdb4a0; overflow-wrap: anywhere; }
-.px-sys .gr-path.is-never .gr-pathname, .px-sys .gr-path.is-slots .gr-pathname, .px-sys .gr-path.is-closed .gr-pathname { color: #9c937d; }
+.px-sys .gr-path.is-never .gr-pathname, .px-sys .gr-path.is-slots .gr-pathname, .px-sys .gr-path.is-closed .gr-pathname { color: var(--ui-text-dim); }
 .px-sys .gr-tag.is-open { color: #8fc7a0; }
 .px-sys .gr-tag.is-ready { color: #e0c36a; }
 .px-sys .gr-tag.is-never, .px-sys .gr-tag.is-slots, .px-sys .gr-tag.is-closed { color: #8b8578; }
-.px-sys .gr-detail { padding: 4px 14px 12px; border-top: 1px solid rgba(125,116,96,0.35); }
-.px-sys .gr-why { font-size: 14px; line-height: 1.4; color: #e9e4d9; margin: 8px 0; }
+.px-sys .gr-detail { padding: 4px 14px 12px; border-top: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
+.px-sys .gr-why { font-size: 14px; line-height: 1.4; color: var(--ui-text); margin: 8px 0; }
 .px-sys .gr-why.is-open { color: #8fc7a0; }
 .px-sys .gr-sub { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #c9a45a; margin: 10px 0 3px; }
 .px-sys .gr-text { font-size: 14px; line-height: 1.45; color: #ddd5bd; margin: 0 0 4px; }
 .px-sys .gr-fine { font-size: 13px; line-height: 1.4; color: #a9a08b; margin: 0 0 3px; }
 .px-sys .gr-use { margin-top: 8px; color: #bdb4a0; }
 .px-sys .gr-steps { margin: 0 0 4px; padding-left: 18px; font-size: 14px; line-height: 1.45; color: #ddd5bd; }
-.px-sys .gr-steps li.is-mastered { color: #f3cf86; }
+.px-sys .gr-steps li.is-mastered { color: var(--ui-accent-hi); }
 .px-sys .gr-steps li.is-ready { color: #8fc7a0; }
-.px-sys .gr-steps li.is-full, .px-sys .gr-steps li.is-misc { color: #9c937d; }
+.px-sys .gr-steps li.is-full, .px-sys .gr-steps li.is-misc { color: var(--ui-text-dim); }
 .px-sys .gr-more { margin: 4px 0 8px; }
 .px-sys .gr-reset-why { margin-top: 6px; color: #b8a27a; }
 .px-sys .gr-swap select { max-width: 100%; }   /* AUDIT SUGGESTIONS-1019 L5-3: a long skill name never pushes the pane sideways */

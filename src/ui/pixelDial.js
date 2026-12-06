@@ -1,6 +1,5 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { closeTopOverlay, registerOverlay } from './enhancedOverlays.js';
-import { isEnhanced } from './uiSkin.js';
 import { requestLook } from '../player/pointerLock.js';
 import { eventMeans } from './input.js';
 import { t } from './textManager.js';
@@ -103,7 +102,7 @@ let _onOpen = null;
 export function setDialOpenHook(fn) { _onOpen = typeof fn === 'function' ? fn : null; }
 
 export function openPixelDial(entries) {
-  if (!isEnhanced() || typeof document === 'undefined') return false;
+  if (typeof document === 'undefined') return false;
   if (_open) { _open.unmount(); _open = null; return true; }
   // Tab puts away what the dial opened before it raises the dial again.
   if (closeTopOverlay()) return true;

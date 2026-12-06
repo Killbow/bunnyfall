@@ -1,4 +1,3 @@
-import { isEnhanced } from './uiSkin.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { SKILL_NAMES } from '../characters/skills.js';
@@ -115,7 +114,7 @@ const DOC = (typeof document === 'undefined' ? null : document);
 
 export function announceLevelUp(entity, { say = null, open = null, now = nowMs(), doc = DOC } = {}) {
   noteFirstUse('level-up');
-  if (!isEnhanced() || !doc) {
+  if (!doc) {
     say?.(t('notice.level.gained', 'You have gained a level!'));
     open?.();
     return false;
@@ -129,7 +128,7 @@ export function announceLevelUp(entity, { say = null, open = null, now = nowMs()
 
 export function announceRenownRise(level, { stars = 0, say = null, now = nowMs(), doc = DOC } = {}) {
   audio.playOneShot(SOUND.LevelUp, 1);
-  if (!isEnhanced() || !doc) {
+  if (!doc) {
     say?.(stars > 0 ? t('level.renown.risenStars', 'You have risen to Renown {level}. {stars, plural, one {# new Star shines} other {# new Stars shine}} in your Firmament.', { level, stars })
       : t('level.renown.risen', 'You have risen to Renown {level}.', { level }));
     return false;
@@ -140,7 +139,7 @@ export function announceRenownRise(level, { stars = 0, say = null, now = nowMs()
 
 export function announceQuestFoeSlain({ who, quest, done = 1, of = 1, key = null }, { say = null, now = nowMs(), doc = DOC } = {}) {
   const count = of > 1 ? ` (${Math.min(done, of)}/${of})` : '';
-  if (!isEnhanced() || !doc) {
+  if (!doc) {
     say?.(`${who} slain${count}.${quest ? ` (${quest})` : ''}`);
     return false;
   }
@@ -152,7 +151,7 @@ export function announceQuestFoeSlain({ who, quest, done = 1, of = 1, key = null
 }
 
 export function announceSkillRaise(id, value, { say = null, now = nowMs(), doc = DOC } = {}) {
-  if (!isEnhanced() || !doc) {
+  if (!doc) {
     say?.(localizedText('skillImprove', 'Your %s skill has improved.').replaceAll('%s', SKILL_NAMES[id]));
     return false;
   }
@@ -163,13 +162,13 @@ export function announceSkillRaise(id, value, { say = null, now = nowMs(), doc =
 export function announceSkillMilestone(id, milestone, { say = null, now = nowMs(), doc = DOC } = {}) {
   const text = `${milestone.title} of ${SKILL_NAMES[id]}: your ${SKILL_NAMES[id]} has reached ${milestone.at}.`;
   say?.(text);
-  if (!isEnhanced() || !doc) return false;
+  if (!doc) return false;
   levelNotices.announceSkill(id, `${milestone.at} - ${milestone.title}`, now);
   return true;
 }
 
 export function announceMastery(id, { box = null, rows = null, now = nowMs(), doc = DOC } = {}) {
-  if (!isEnhanced() || !doc) {
+  if (!doc) {
     const r = typeof rows === 'function' ? rows() : rows;
     if (r?.length) box?.(r);
     return false;
@@ -228,7 +227,7 @@ export const levelOwed = (e = playerEntity) => !!e?.readyToLevelUp;
 export const skillsImprovable = (e = playerEntity) => countReadyToImprove(e, { now: ownMinutes() });
 
 export function drawLevelNotices({ owed = levelOwed(), improvable = undefined, hidden = false, now = nowMs(), doc = (typeof document === 'undefined' ? null : document) } = {}) {
-  if (!doc || !isEnhanced()) return null;
+  if (!doc) return null;
   const rows = hidden ? [] : levelNotices.frame(now, { owed, improvable: improvable ?? 0 });
   levelNotices.sweep(now, { owed });
   if (host) rehome(doc, host);

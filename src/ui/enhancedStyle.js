@@ -5,7 +5,6 @@ import { STONE_WORD, PLUS_CSS, PLUS_STYLE_ID, applyPlusTheme } from './enhancedP
 import { installPlusCursor } from './plusCursor.js';
 import { injectUiCalmStyle } from './uiCalmStyle.js';
 import { installWindowMotion } from './windowMotion.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { paceControlsCss } from './travelPaceControls.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
@@ -16,6 +15,7 @@ import { heraldCss } from '../net/herald/heraldCard.js';
 import { TIER_MARKS, tierMarkCss } from './lootTierMarks.js';
 import { argentUrl } from '../trade/currencyUrls.js';
 import { SUPPORT_MARKS_CSS } from './supportAsks.js';
+import { mountKit } from './kit/kit.js';
 
 export const PLAQUE_MAX_W = 300;
 export const STATS_W = 190;
@@ -179,7 +179,7 @@ select, input, textarea { font: inherit; }
    differs as name, now, arrow, then; the room's value in brass. */
 .svsync-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .svsync-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: baseline;
-  padding: 6px 0; border-bottom: 1px solid rgba(125,116,96,0.25); font-size: 14px; }
+  padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); font-size: 14px; }
 .svsync-row:last-child { border-bottom: 0; }
 .svsync-was { color: var(--dim); }
 .svsync-arrow { color: var(--dim); }
@@ -949,7 +949,7 @@ img.fit { image-rendering: pixelated; }   /* AUDIT UI A1: a fitted picture drawn
    whose KIND is in a slot. The HUD's readied chip's label (.hud-readykind)
    is the face it borrows, because it is the same fact in the same words one
    surface over: 10px, letter-spaced, uppercase, brass, in a 2px frame. */
-.qs-mark { flex: 0 0 auto; border: 2px solid rgba(125, 116, 96, 0.5); color: var(--brass);
+.qs-mark { flex: 0 0 auto; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); color: var(--brass);
   font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
   padding: 1px 5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .packempty { color: var(--dim); font-size: 14px; margin: 10px 2px; }
@@ -1232,8 +1232,8 @@ ${badgeCss()}
 .card progress.acctbar { -webkit-appearance: none; appearance: none; display: block; flex: 1 0 100%; width: 100%; height: 8px;
   margin: 2px 0 0; border: 1px solid var(--iron); background: #0b0e12; color: var(--brass); }
 .card progress.acctbar::-webkit-progress-bar { background: #0b0e12; }
-.card progress.acctbar::-webkit-progress-value { background: linear-gradient(180deg, #f3cf86 0 2px, #c08a3e 2px 5px, #7a5424 5px); }
-.card progress.acctbar::-moz-progress-bar { background: linear-gradient(180deg, #f3cf86 0 2px, #c08a3e 2px 5px, #7a5424 5px); }
+.card progress.acctbar::-webkit-progress-value { background: linear-gradient(180deg, var(--ui-accent-hi) 0 2px, var(--ui-accent) 2px 5px, #7a5424 5px); }
+.card progress.acctbar::-moz-progress-bar { background: linear-gradient(180deg, var(--ui-accent-hi) 0 2px, var(--ui-accent) 2px 5px, #7a5424 5px); }
 
 /* ═══ THE RECOVERY CODE ═══════════════════════════════════════════
    THE ONE MOMENT THIS STRING EXISTS. Email is completely optional
@@ -1792,7 +1792,7 @@ ${badgeCss()}
    building list, the H help, the resume prompt */
 .hmports { display: none; pointer-events: auto; min-height: 36px; padding: 6px 12px; font-size: 12px; }
 /* TV1: the Overworld door, beside the ports - shown by the sheet where the host can lift the camera */
-.hmover { display: none; pointer-events: auto; min-height: 36px; padding: 6px 12px; font-size: 12px; color: var(--brass); border-color: rgba(192,138,62,0.6); }
+.hmover { display: none; pointer-events: auto; min-height: 36px; padding: 6px 12px; font-size: 12px; color: var(--brass); border-color: color-mix(in srgb, var(--ui-accent) 60%, transparent); }
 .hmports.on { color: var(--brass); border-color: var(--brass); }
 .hmbox {
   display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -1844,7 +1844,7 @@ ${badgeCss()}
    pair. The window scrolls its body; the scrim keeps the foot. */
 .px-win { position: relative; width: min(920px, 94vw); height: min(620px, 74dvh);
   display: flex; flex-direction: column;
-  background: rgba(10,12,17,0.72); border: 2px solid #7d7460; }   /* PX4: slight transparency, per the reference */
+  background: rgba(10,12,17,0.72); border: 2px solid var(--ui-edge-mid); }   /* PX4: slight transparency, per the reference */
 .px-win.px-win-pause-wide { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 64px)); }
 /* Each gem CENTERS on its corner: the core is 2px with 4px shadow
    arms, so a translate by half its own size puts the diamond's heart
@@ -1860,7 +1860,7 @@ ${badgeCss()}
 /* AUDIT HOLDINGS C4: four tabs - Quests, Stats, Holdings, System - outgrew a narrow window (the strip never wrapped,
    its host clips: under ~720 px both end tabs were cut); tighter under 900 px and 660 px, wrapped as a last resort, never cut */
 .px-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
-  border-bottom: 2px solid rgba(125,116,96,0.55); padding: 6px 8px 2px; }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); padding: 6px 8px 2px; }
 /* AUDIT LEGACY U5: five tabs (Project Legacy's Family) - the spacing a step tighter, so the five stand on one row in the
    window's 920 px; the narrower steps below are unchanged. GROWTH1: seven (Growth) - a step tighter again, and the
    pair of diamonds the lit tab's alone (a dark tab's took their room hidden), so the seven stand on one row */
@@ -1868,11 +1868,11 @@ ${badgeCss()}
   text-transform: uppercase; color: #d8cfae; background: none; border: 0; cursor: pointer;
   min-height: 44px; padding: 6px 9px; display: flex; align-items: center; gap: 8px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
-.px-tabs button .px-c { font-size: 15px; color: rgb(243,239,44); visibility: hidden;
+.px-tabs button .px-c { font-size: 15px; color: var(--ui-mark); visibility: hidden;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-tabs button:hover, .px-tabs button:focus-visible { outline: none;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-tabs button.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-tabs button.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-tabs button.on .px-c, .px-tabs button:hover .px-c, .px-tabs button:focus-visible .px-c { visibility: visible; }
 .px-tabs button:not(.on) .px-c { display: none; }   /* GROWTH1: the lit tab's pair alone */
 .px-body { flex: 1; overflow-y: auto; padding: 18px 26px; }
@@ -1883,20 +1883,20 @@ ${badgeCss()}
 .px-statshead { display: flex; flex-direction: column; align-items: center; gap: 4px;
   margin: 6px 0 16px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-statshead strong { font-size: 26px; font-weight: 400; letter-spacing: 0.1em; }
-.px-statshead span { color: #9c937d; font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; }
+.px-statshead span { color: var(--ui-text-dim); font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; }
 .px-statgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 6px 18px; margin-bottom: 14px; }
 .px-stat { display: flex; justify-content: space-between; gap: 10px;
-  border-bottom: 2px solid rgba(125,116,96,0.3); padding: 6px 2px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); padding: 6px 2px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-stat .k { color: #9c937d; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; align-self: center; }
+.px-stat .k { color: var(--ui-text-dim); font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; align-self: center; }
 .px-stat .v { font-size: 19px; white-space: nowrap; }
 .px-attrs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 /* Quests */
 .px-quest { margin: 0 0 16px; padding: 10px 14px; border-left: 2px solid var(--brass);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-quest p { margin: 0 0 4px; font-size: 17px; line-height: 1.45; }
-.px-note { color: #9c937d; text-align: center; margin-top: 24px; font-size: 17px;
+.px-note { color: var(--ui-text-dim); text-align: center; margin-top: 24px; font-size: 17px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* ── PX4: THE JOURNAL ── the reference's shape: names on a left rail
    (the archive beneath a small heading), the chosen quest on the
@@ -1904,36 +1904,36 @@ ${badgeCss()}
    description, the trail as diamond-marked entries under a titled
    divider. */
 .px-journal { display: flex; gap: 0; min-height: 100%; }
-.px-qrail { flex: 0 0 240px; border-right: 2px solid rgba(125,116,96,0.45);
+.px-qrail { flex: 0 0 240px; border-right: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent);
   padding: 4px 12px 4px 0; overflow-y: auto; }
 .px-qrow { font: inherit; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase;
   color: #d8cfae; background: none; border: 0; cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: 10px; width: 100%;
   min-height: 44px; padding: 6px 8px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
-.px-qrow .px-c { font-size: 12px; color: rgb(243,239,44); visibility: hidden;
+.px-qrow .px-c { font-size: 12px; color: var(--ui-mark); visibility: hidden;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-qrow:hover, .px-qrow:focus-visible { outline: none; color: rgb(243,239,44);
+.px-qrow:hover, .px-qrow:focus-visible { outline: none; color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-qrow.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-qrow.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-qrow.on .px-c, .px-qrow:hover .px-c, .px-qrow:focus-visible .px-c { visibility: visible; }
-.px-qrow.done { color: #9c937d; }
-.px-qrow.done.on { color: rgb(243,239,44); }
-.px-qarch { color: #9c937d; font-size: 13px; letter-spacing: 0.3em; text-indent: 0.3em;
+.px-qrow.done { color: var(--ui-text-dim); }
+.px-qrow.done.on { color: var(--ui-mark); }
+.px-qarch { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.3em; text-indent: 0.3em;
   text-transform: uppercase; text-align: center; margin: 14px 0 4px;
-  border-top: 2px solid rgba(125,116,96,0.3); padding-top: 10px;
+  border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); padding-top: 10px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-qarch.px-qfirst { border-top: 0; padding-top: 2px; margin-top: 2px; }   /* PX5: the first heading needs no rule above it */
 /* PX5: a running clock on a rail row - a gold gem pushed to the right. */
-.px-qtimed { margin-left: auto; font-size: 11px; color: rgb(243,239,44);
+.px-qtimed { margin-left: auto; font-size: 11px; color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* PX5: the kind tag and the timer under the quest name. */
 .px-qmeta { display: flex; align-items: center; justify-content: center; gap: 18px;
   margin: -8px 0 12px; }
-.px-qkind { color: #9c937d; font-size: 13px; letter-spacing: 0.24em; text-indent: 0.24em;
+.px-qkind { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.24em; text-indent: 0.24em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-qtimer { color: #c5bda2; font-size: 14px; letter-spacing: 0.1em;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-qtimer.urgent { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-qtimer.urgent { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* GUIDE2: THE WHERE LINE - where the quest's latest entry sends the player, in the find-place box's own words, the way
    there beside it where a map can open, and the note when the player's map is known not to have the place. The place is
    the reading; the button is set off from it, never drawn inside the prose. */
@@ -1954,14 +1954,14 @@ ${badgeCss()}
   display: flex; flex-direction: column; gap: 2px;
   color: #c5bda2; font-size: 15px; letter-spacing: 0.1em;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-clocktime { color: #9c937d; font-size: 13px; letter-spacing: 0.14em; }
+.px-clocktime { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.14em; }
 /* ── PX6: THE STATS PAGE ── meters and rows in whole pixels. */
 .px-mrow { margin: 0 0 14px; }
 .px-mtop { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 5px; }
-.px-mtop .k { color: #9c937d; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase;
+.px-mtop .k { color: var(--ui-text-dim); font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-mtop .v { font-size: 18px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); white-space: nowrap; }
-.px-meter { height: 10px; border: 2px solid rgba(125,116,96,0.55); background: rgba(0,0,0,0.4); }
+.px-meter { height: 10px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); background: rgba(0,0,0,0.4); }
 .px-fill { height: 100%; background: #d8cfae; }
 .px-fill.blood { background: var(--blood); }
 .px-fill.verdigris { background: var(--verdigris); }
@@ -1988,24 +1988,24 @@ ${badgeCss()}
    pips and its count; each skill a row with its bar(s) and, on the right, its state - a gold tag, a Master button,
    or a quiet word. Tuned to the Stats page's own type (the .px-mtop row) and brass (--brass). */
 .px-master-lead { margin: 2px 0 14px; color: var(--dim); font-size: 14px; letter-spacing: 0.04em; }
-.px-mgroup { margin: 0 0 16px; padding: 10px 14px 4px; border: 1px solid rgba(125,116,96,0.35); background: rgba(0,0,0,0.18); }
-.px-mhead { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(125,116,96,0.3); }
+.px-mgroup { margin: 0 0 16px; padding: 10px 14px 4px; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(0,0,0,0.18); }
+.px-mhead { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .px-mname { color: #d8cfae; font-size: 14px; letter-spacing: 0.2em; text-transform: uppercase; }
 .px-pips { display: inline-flex; gap: 4px; color: var(--brass); font-size: 13px; }
 .px-pip.on { color: #f0d77a; text-shadow: 0 0 6px rgba(240,215,122,0.35); }
-.px-mcount { margin-left: auto; color: #9c937d; font-size: 13px; letter-spacing: 0.08em; }
+.px-mcount { margin-left: auto; color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.08em; }
 .px-mrow2 { display: flex; align-items: center; gap: 16px; margin: 0 0 10px; }
 .px-mrow2 .px-mbody { flex: 1 1 auto; min-width: 0; }
 .px-mrow2 .px-mtop { margin-bottom: 3px; }
 .px-mrow2 .px-meter { height: 6px; border-width: 2px; }
 .px-mrow2.is-mastered .px-mtop .k { color: #f0d77a; }
 .px-mside { flex: 0 0 132px; display: flex; justify-content: flex-end; }
-.px-mtag { color: #9c937d; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.px-mtag { color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
 .px-mtag.gold { color: #f0d77a; }
 .px-mbtn { min-height: 34px; min-width: 104px; }
 /* AUDIT SCHOOLS (L4 5): the Specialisation card - its two schools beside the name; on a phone each path's description
    takes the card's width and its button or tag stands under it (a 132px side column left the words a 120px strip) */
-.px-spec .px-spec-schools { color: #9c937d; font-size: 12px; letter-spacing: 0.08em; white-space: normal; text-align: right; }
+.px-spec .px-spec-schools { color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.08em; white-space: normal; text-align: right; }
 @media (max-width: 560px) {
   .px-spec .px-mrow2 { flex-direction: column; align-items: stretch; gap: 6px; }
   .px-spec .px-mside { flex: none; justify-content: flex-start; }
@@ -2018,16 +2018,16 @@ ${badgeCss()}
   gap: 4px 26px; margin-bottom: 8px; }
 .px-skill { margin: 0 0 8px; }
 .px-skill .px-meter { height: 6px; border-width: 2px; }
-.px-skilltick { margin: 3px 0 0; color: #9c937d; font-size: 12px; letter-spacing: 0.04em; }   /* SKILL-TICK: the uses toward the next point, under the bar */
+.px-skilltick { margin: 3px 0 0; color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.04em; }   /* SKILL-TICK: the uses toward the next point, under the bar */
 .px-skill .px-mtop { margin-bottom: 3px; }
 .px-skill .px-mtop .v { font-size: 16px; }
 .px-disclose { width: auto; margin: 10px auto 0; }
 /* MAC-G: a special's SOURCE rides the row as a quiet tag - the label
    is the fact, the class or race name is only where it came from, so
    it must not compete with it at the value's 19px. */
-.px-stat .v.px-src { font-size: 13px; color: #9c937d; letter-spacing: 0.12em;
+.px-stat .v.px-src { font-size: 13px; color: var(--ui-text-dim); letter-spacing: 0.12em;
   text-transform: uppercase; align-self: center; }
-.px-stat .v.won { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-stat .v.won { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-stat .v.bad { color: var(--blood); }
 /* GUILD-REP: a guild row carries three facts - the affiliation, the
    rank title and the reputation - so the title takes the slack and
@@ -2039,43 +2039,43 @@ ${badgeCss()}
 /* ── PX7: THE SYSTEM PAGE ── the shell's own panes repainted in whole
    pixels. The LAWS stay in the pane functions; every rule here is
    paint over the same markup (.card/.act/.empty/.stats/.tag/.row). */
-.px-sys .card, .px-sys .dcard { background: rgba(0,0,0,0.35); border: 2px solid rgba(125,116,96,0.55);
+.px-sys .card, .px-sys .dcard { background: rgba(0,0,0,0.35); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
   padding: 16px 20px; margin: 0 0 14px; }
 .px-sys h3 { font-family: inherit;   /* the shell's own h3 rule sets Cormorant; the window is pixel */
   font-size: 22px; font-weight: 400; letter-spacing: 0.12em; text-indent: 0.12em;
   text-transform: uppercase; margin: 0 0 6px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-sys p, .px-sys .meta { color: #c5bda2; font-size: 16px; line-height: 1.5; margin: 0 0 8px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-sys .tag { display: inline-block; color: rgb(243,239,44); font-size: 12px;
+.px-sys .tag { display: inline-block; color: var(--ui-mark); font-size: 12px;
   letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgb(93,77,12); margin: 0 0 4px; }
 .px-sys .stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; margin: 8px 0 10px; }
-.px-sys .stats dt { color: #9c937d; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
+.px-sys .stats dt { color: var(--ui-text-dim); font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-sys .stats dd { margin: 0; font-size: 16px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-sys .acts { display: flex; gap: 12px; margin-top: 10px; }
 .px-sys .act { font: inherit; font-size: 17px; letter-spacing: 0.16em; text-indent: 0.16em;
   text-transform: uppercase; color: #d8cfae; background: none; cursor: pointer;
-  border: 2px solid rgba(125,116,96,0.55); padding: 8px 20px; min-height: 44px;
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); padding: 8px 20px; min-height: 44px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
-.px-sys .act:hover, .px-sys .act:focus-visible { outline: none; color: rgb(243,239,44);
+.px-sys .act:hover, .px-sys .act:focus-visible { outline: none; color: var(--ui-mark);
   border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-sys .act.primary { color: rgb(243,239,44); border-color: var(--brass);
+.px-sys .act.primary { color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-sys .act:disabled { color: rgba(125,116,96,0.45); border-color: rgba(125,116,96,0.3);
+.px-sys .act:disabled { color: rgba(125,116,96,0.45); border-color: color-mix(in srgb, var(--ui-edge-mid) 30%, transparent);
   cursor: default; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-sys .empty { text-align: center; margin: 14px 0; }
 .px-sys .empty h3 { font-size: 17px; color: #c5bda2; }
-.px-sys .empty p { color: #9c937d; font-size: 15px; }
+.px-sys .empty p { color: var(--ui-text-dim); font-size: 15px; }
 /* Mods' DFU-switch rows keep their shell markup; here they read as
    quiet key/value rows. */
 .px-sys .row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  border-bottom: 2px solid rgba(125,116,96,0.3); min-height: 44px; }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); min-height: 44px; }
 .px-sys .row-main { font: inherit; background: none; border: 0; color: inherit; text-align: left;
   cursor: default; padding: 6px 0; }
 .px-sys .row-name { font-size: 15px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-sys .ctl { display: flex; align-items: center; gap: 8px; }
-.px-sys .ctl .val { color: #9c937d; font-size: 14px; letter-spacing: 0.1em;
+.px-sys .ctl .val { color: var(--ui-text-dim); font-size: 14px; letter-spacing: 0.1em;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* ── FIX-F: THE CONTROLS PANE ── the rebinding grid the enhanced skin
    never had. Paint only: the markup is the shell's own
@@ -2111,7 +2111,7 @@ ${badgeCss()}
 .opt-tools + .opt-body .ctl-row { scroll-margin-top: calc(var(--opt-tools-h, 0px) + 160px); }   /* a row scrolled to (a pad's focus, a find) lands under both */
 .ctl-row.ctl-unsaved { box-shadow: inset 3px 0 0 var(--brass); }
 .ctl-row.ctl-unsaved .ctl-unsaved-note, .ctl-pending { color: var(--brass); }
-.ctl-head.ctl-owed .ctl-continue { box-shadow: 0 0 0 2px var(--brass), 0 0 12px rgba(192,138,62,0.55); }
+.ctl-head.ctl-owed .ctl-continue { box-shadow: 0 0 0 2px var(--brass), 0 0 12px color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 /* ...and on a phone the scroll between the toolbar and the rail is a few rows tall: the head is its buttons on one line
    and the line a Confirm owes - the law's sentence is the intro's to say there, and each owed row says it again */
 @media (max-width: 480px) {
@@ -2172,11 +2172,11 @@ ${badgeCss()}
    pixels (the .px-sys block above). */
 .px-sys .ctl-key { font-size: 15px; letter-spacing: 0.08em; text-indent: 0.08em;
   padding: 6px 12px; min-width: 150px; }
-.px-sys .ctl-key.ctl-arm { color: rgb(243,239,44); border-color: var(--brass);
+.px-sys .ctl-key.ctl-arm { color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-sys .ctl-clear { font-size: 15px; letter-spacing: 0; text-indent: 0;
   padding: 6px 10px; min-width: 44px; }
-.px-sys .ctl-notice { font-size: 15px; color: #9c937d;
+.px-sys .ctl-notice { font-size: 15px; color: var(--ui-text-dim);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-sys .ctl-notice.bad { color: var(--blood); }
 .px-sys .ctl-head .acts { flex-wrap: wrap; }
@@ -2202,16 +2202,16 @@ ${badgeCss()}
 .px-divider { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0 12px; }
 .px-divider::before, .px-divider::after { content: ''; flex: 1; height: 2px; max-width: 140px;
   background: rgba(125,116,96,0.55); }
-.px-divword { color: #9c937d; font-size: 13px; letter-spacing: 0.3em; text-indent: 0.3em;
+.px-divword { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.3em; text-indent: 0.3em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-qentry { display: flex; gap: 12px; margin: 0 0 12px; }
 .px-qmark { color: var(--brass); font-size: 14px; line-height: 1.6;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-qentry p { margin: 0 0 4px; font-size: 16px; line-height: 1.45; color: #c5bda2;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-qverdict { text-align: center; color: #9c937d; font-size: 14px; letter-spacing: 0.2em;
+.px-qverdict { text-align: center; color: var(--ui-text-dim); font-size: 14px; letter-spacing: 0.2em;
   text-transform: uppercase; margin: -6px 0 12px; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.px-qverdict.won { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-qverdict.won { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* QL2 (bible/06-Systems/Questlines-Arc.md section 6): a stamped quest's objectives, choices and outcome, and a reward
    waiting (ui/questlines/qlJournal.js) - the journal's own type and ink, the loot ladder's colours */
 .px-qobj { margin: 0 0 6px; }
@@ -2272,7 +2272,7 @@ ${badgeCss()}
      top, the detail beneath, both still whole pixels. */
   .px-journal { flex-direction: column; }
   .px-qrail { flex: 0 0 auto; max-height: 32%; border-right: 0;
-    border-bottom: 2px solid rgba(125,116,96,0.45); padding: 0 0 6px; }
+    border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); padding: 0 0 6px; }
   .px-qdetail { padding: 10px 2px 4px; }
 }
 .px-ground { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%;
@@ -2314,7 +2314,7 @@ ${badgeCss()}
 }
 .px-wordmark small { display: block; font-family: ${PIXEL_STACK};
   font-size: 16px; letter-spacing: 0.5em; text-indent: 0.5em;
-  text-transform: uppercase; color: #9c937d; margin-top: 8px;
+  text-transform: uppercase; color: var(--ui-text-dim); margin-top: 8px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-rule { display: flex; align-items: center; gap: 16px;
   width: min(420px, 70vw); margin: 28px 0 30px; }
@@ -2333,10 +2333,10 @@ ${badgeCss()}
   padding: 8px 26px; min-height: 48px; text-align: center;
   display: flex; align-items: center; gap: 18px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
-.px-menu button .px-c { font-size: 22px; color: rgb(243,239,44); visibility: hidden;
+.px-menu button .px-c { font-size: 22px; color: var(--ui-mark); visibility: hidden;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-menu button:hover, .px-menu button:focus-visible { outline: none;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-menu button:hover .px-c, .px-menu button:focus-visible .px-c { visibility: visible; }
 /* PX1b: THREE ZONES - build left, the skin toggle dead center, About
    the bottom-right box. A grid, because flex space-between centers the
@@ -2344,7 +2344,7 @@ ${badgeCss()}
 .px-foot { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: end;
   padding: 12px 16px; font-size: 15px; letter-spacing: 0.12em;
-  text-transform: uppercase; color: #9c937d;
+  text-transform: uppercase; color: var(--ui-text-dim);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .px-build { justify-self: start; }
 /* MENU-TOGGLE: the skin switch that stood centred is retired; the centre is left open and About keeps the right. */
@@ -2360,10 +2360,10 @@ ${badgeCss()}
 .px-about { pointer-events: auto; font: inherit; font-size: 16px; letter-spacing: 0.14em; text-indent: 0.14em;
   text-transform: uppercase; color: #d8cfae; cursor: pointer;
   justify-self: end; min-height: 44px; padding: 8px 18px;
-  background: rgba(10,12,17,0.55); border: 2px solid #7d7460;
+  background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .px-about:hover, .px-about:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass);
+  color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* ── TITLE-DOOR (2026-10-27, the owner: "we use the intro title screen as the landing pad itself") ──
@@ -2474,7 +2474,7 @@ ${badgeCss()}
 }
 .px-profilegem.on { color: var(--brass); }
 .px-profile:hover .px-portrait, .px-profile:focus-visible .px-portrait {
-  border-color: rgb(243,239,44); box-shadow: 0 0 0 2px var(--iron), 0 0 14px rgba(243,239,44,0.35);
+  border-color: var(--ui-mark); box-shadow: 0 0 0 2px var(--iron), 0 0 14px rgba(243,239,44,0.35);
   transform: translateY(-1px);
 }
 .px-profiletext { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -2494,7 +2494,7 @@ ${badgeCss()}
 .px-home:not(.px-over) .px-profilename { max-width: min(14ch, 140px); }
 .px-home:not(.px-over) .px-profilesub { max-width: min(22ch, 140px); }
 .px-profile:hover .px-profilename, .px-profile:focus-visible .px-profilename {
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* ── SUPPORT1: THE ASKS (Mac, 2026-10-05: "add the patron/kofi ingame on the main menu as 2 icons") ──────────────────
    The door's TOP-LEFT corner, the one it had free - and the only home a pair of icons has at every size without
@@ -2506,7 +2506,7 @@ ${badgeCss()}
    and the keyboard (the marks' own rule). */
 ${SUPPORT_MARKS_CSS}
 .px-support { position: absolute; top: 16px; left: 18px; z-index: 4; display: flex; gap: 2px; padding: 2px;
-  background: rgba(10,12,17,0.55); border: 2px solid #7d7460; }
+  background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid); }
 /* Each mark stands on its feet 12px up, so the two five-row bodies (MARK_BODY_ROWS) centre in the 44px cell side by
    side and the mug's steam rises into the room above its own. */
 .px-supportlink { display: flex; align-items: flex-end; justify-content: center; width: 44px; height: 44px;
@@ -2528,10 +2528,21 @@ ${SUPPORT_MARKS_CSS}
    it is standing in for. */
 .px-acctstage { position: absolute; inset: 0; z-index: 5;
   display: grid; grid-template-rows: auto 1fr; justify-items: center;
-  padding: clamp(270px, 33vh, 400px) 16px 24px;
-  background: rgba(8,10,15,0.6); }
-.px-win.px-acctwin { height: auto; max-height: min(580px, 58dvh); width: min(500px, 92vw);
-  background: #0a0c11; align-self: start; }
+  padding: clamp(84px, 13vh, 130px) 16px 24px;
+  background: var(--ui-overlay); }
+/* ACCT-TIDY (2026-12-03, the owner: "the account screen is really bad"). The window stood 270px down, for a logo the
+   menu no longer draws there, so it was a short box that scrolled; its three presses were two huge ones and Close alone
+   on a row under them; and its ground was a fixed near-black in every theme. It stands under the menu's head now and
+   takes the height, on the theme's own surface, and its presses stand two to a row at a button's ordinary size. */
+.px-win.px-acctwin { height: auto; max-height: min(760px, calc(100dvh - clamp(84px, 13vh, 130px) - 32px)); width: min(520px, 92vw);
+  background: var(--ui-surface); align-self: start; }
+.px-win.px-acctwin .card.acct .acts.acts { display: flex !important; flex-wrap: wrap; gap: 8px !important; margin-top: 16px; }
+.px-win.px-acctwin .card.acct .acts.acts > .act { flex: 1 1 40%; min-width: 0 !important; min-height: 42px; padding: 8px 12px;
+  font-size: var(--ui-fs-md); letter-spacing: 0.08em; line-height: 1.15; }
+/* an odd press out (Close under Create account and Sign in) stands centered at a press's own width, not a bar across */
+.px-win.px-acctwin .card.acct .acts.acts > .act:last-child:nth-child(odd) { flex: 0 1 calc(50% - 4px); margin: 0 auto !important; }
+.px-win.px-acctwin .card.acct > h3 { margin-bottom: 6px; }
+.px-win.px-acctwin .card.acct > .meta { max-width: 44ch; margin-left: auto; margin-right: auto; }
 /* SHORT-TOUCH: the sign-in window on a short screen. The stage's top padding holds the logo clear above it - 270 px
    down a 411 px screen, which left the window 140 px of itself over the menu, its Close off the bottom and every
    menu button under it dead to a tap. Where the screen is short the window takes the height instead. */
@@ -2565,7 +2576,7 @@ ${SUPPORT_MARKS_CSS}
 .px-win.px-acctwin .card.acct { border: 0; background: none; padding: 0; margin: 0; }
 /* PROFILE-MENU: signed in, the window widens for the profile's two columns, and the sections read as ledgers - a
    key left and its value right - under the plate that keeps the window's one axis. */
-.px-win.px-acctwin:has(.card.acct.acctin) { max-height: min(720px, calc(100dvh - clamp(270px, 33vh, 400px) - 84px)); }
+.px-win.px-acctwin:has(.card.acct.acctin) { max-height: min(760px, calc(100dvh - clamp(84px, 13vh, 130px) - 32px)); }
 /* AUDIT PROFILE-MENU P2: wide only for two columns - a profile with one has nothing to stand beside it */
 .px-win.px-acctwin:has(.acctgrid2) { width: min(820px, 94vw); }
 /* AUDIT PROFILE-MENU P1: A SHORT SCREEN GIVES IT THE HEIGHT, as SHORT-TOUCH gives the sign-in window - the stage drops its
@@ -2588,7 +2599,7 @@ ${SUPPORT_MARKS_CSS}
 /* a phone: the window is the screen's, the door shut behind it - over the corner marks and the menu, which read through
    a 0.6 scrim under a window too short to cover them */
 @media (max-width: 480px) {
-  .px-stage.px-acctstage { padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); background: rgba(8,10,15,0.88); }
+  .px-stage.px-acctstage { padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); background: var(--ui-rail); }
   .px-win.px-acctwin, .px-win.px-acctwin:has(.card.acct.acctin) { width: 100%; max-height: calc(100dvh - 20px); }
   .px-win.px-acctwin .px-body { padding: 18px 16px 20px; }
 }
@@ -2618,7 +2629,7 @@ ${SUPPORT_MARKS_CSS}
 .card .skinpanel.open { border-color: var(--brass); }
 .card button.skinhead { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
   font: inherit; color: var(--bone); text-align: left; padding: 6px 12px; background: none; border: 0; cursor: pointer; }
-.card button.skinhead:hover { background: rgba(192,138,62,0.08); }
+.card button.skinhead:hover { background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .card button.skinhead:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 .card button.skinhead .skinart { height: 56px; }
 .card .skinheadtext { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
@@ -2636,7 +2647,7 @@ ${SUPPORT_MARKS_CSS}
   padding: 6px 4px; background: rgba(0,0,0,0.25); border: 1px solid var(--iron); border-radius: 2px; cursor: pointer; }
 .card button.skintile:hover { color: var(--bone); border-color: var(--dim); }
 .card button.skintile.worn { color: var(--bone); border: 2px solid var(--brass); padding: 5px 3px;
-  background: rgba(192,138,62,0.12); }
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent); }
 .card button.skintile:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
 .card .skinart { height: 72px; width: auto; image-rendering: pixelated; pointer-events: none; }
 /* LAYERED-GEAR (the owner: "a proper toggle in the account profile for
@@ -2648,18 +2659,18 @@ ${SUPPORT_MARKS_CSS}
 .card button.skinmodebtn { font: inherit; font-size: 13px; color: var(--dim); min-height: 36px; padding: 6px 12px;
   background: rgba(0,0,0,0.25); border: 1px solid var(--iron); border-radius: 2px; cursor: pointer; }
 .card button.skinmodebtn:hover { color: var(--bone); border-color: var(--dim); }
-.card button.skinmodebtn.on { color: var(--bone); border-color: var(--brass); background: rgba(192,138,62,0.12); }
+.card button.skinmodebtn.on { color: var(--bone); border-color: var(--brass); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); }
 .card button.skinmodebtn:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
 .px-winfoot { display: flex; justify-content: center; padding: 6px 0 18px; }
 .px-winclose {
   font: inherit; font-size: 16px; letter-spacing: 0.14em; text-indent: 0.14em;
   text-transform: uppercase; color: #d8cfae; cursor: pointer;
   min-height: 44px; padding: 8px 22px;
-  background: rgba(10,12,17,0.55); border: 2px solid #7d7460;
+  background: rgba(10,12,17,0.55); border: 2px solid var(--ui-edge-mid);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8);
 }
 .px-winclose:hover, .px-winclose:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass);
+  color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* PROFILE2 (Mac: "make the profile icon visible somehow on the pause
@@ -2676,7 +2687,7 @@ ${SUPPORT_MARKS_CSS}
 .px-timersmark { position: absolute; top: 12px; right: 300px; z-index: 4; display: flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 6px; background: none; border: 0; cursor: pointer; color: #d8cfae;
   font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-timersmark:hover, .px-timersmark:focus-visible { color: #f3cf86; outline: none; }
+.px-timersmark:hover, .px-timersmark:focus-visible { color: var(--ui-accent-hi); outline: none; }
 .px-hourglass { display: block; width: 27px; height: 36px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8));
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12' shape-rendering='crispEdges'><rect x='0' y='0' width='9' height='1' fill='%23c08a3e'/><rect x='0' y='11' width='9' height='1' fill='%23c08a3e'/><rect x='1' y='1' width='1' height='2' fill='%23d8cfae'/><rect x='7' y='1' width='1' height='2' fill='%23d8cfae'/><rect x='2' y='1' width='5' height='1' fill='%23f3cf86'/><rect x='3' y='2' width='3' height='1' fill='%23f3cf86'/><rect x='2' y='3' width='1' height='1' fill='%23d8cfae'/><rect x='6' y='3' width='1' height='1' fill='%23d8cfae'/><rect x='3' y='4' width='1' height='1' fill='%23d8cfae'/><rect x='5' y='4' width='1' height='1' fill='%23d8cfae'/><rect x='4' y='3' width='1' height='4' fill='%23f3cf86'/><rect x='3' y='6' width='1' height='1' fill='%23d8cfae'/><rect x='5' y='6' width='1' height='1' fill='%23d8cfae'/><rect x='2' y='7' width='1' height='1' fill='%23d8cfae'/><rect x='6' y='7' width='1' height='1' fill='%23d8cfae'/><rect x='1' y='8' width='1' height='3' fill='%23d8cfae'/><rect x='7' y='8' width='1' height='3' fill='%23d8cfae'/><rect x='3' y='9' width='3' height='1' fill='%23f3cf86'/><rect x='2' y='10' width='5' height='1' fill='%23f3cf86'/></svg>") center / contain no-repeat; }
 .px-timersmark:hover .px-hourglass, .px-timersmark:focus-visible .px-hourglass { transform: rotate(180deg); transition: transform 240ms steps(4); }
@@ -2690,7 +2701,7 @@ ${SUPPORT_MARKS_CSS}
 .px-win.px-timerswin .px-body { padding: 20px 24px 22px; display: flex; flex-direction: column; overflow: hidden; }
 .px-timerswin .tm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .px-timerswin .tm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.px-timerswin .tm-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: #efe8d6; }
+.px-timerswin .tm-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ui-text); }
 .px-timerswin .tm-lead { margin: 6px 0 4px; font-size: 12px; color: var(--dim); }
 .px-timerswin .tm-section { margin: 16px 0 6px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brass);
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -2717,30 +2728,30 @@ ${SUPPORT_MARKS_CSS}
 /* TIMERS2: a row under way says "Now" above its countdown */
 .px-timerswin .tm-badge { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #9fe8b4; }
 .px-timerswin .tm-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 14px; position: relative;
-  border-bottom: 1px solid rgba(125,116,96,0.25); }
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); }
 .px-timerswin .tm-name { position: relative; }
 /* AUDIT TIMERS2 L9: the row's mark by its title's line, wherever the row's height comes from - set at the row's top, it stood
    10px above the title of a live row (its clock three lines tall with the "Now") and 11px above a one-line row's */
 .px-timerswin .tm-name::before { content: '\\25c6'; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); font-size: 9px;
-  line-height: 1; color: var(--tm-kind, #9c937d); }
+  line-height: 1; color: var(--tm-kind, var(--ui-text-dim)); }
 .px-timerswin .tm-gate { --tm-kind: ${heraldCss('gate')}; } .px-timerswin .tm-serpent { --tm-kind: ${SERPENT_RING_MAP_CSS}; } .px-timerswin .tm-super { --tm-kind: ${SD_RING_MAP_CSS}; } .px-timerswin .tm-star { --tm-kind: ${STAR_VIOLET_CSS}; } .px-timerswin .tm-engine { --tm-kind: #ff5a3c; } .px-timerswin .tm-ketch { --tm-kind: ${heraldCss('ketch')}; } .px-timerswin .tm-raid { --tm-kind: #f2c46b; } .px-timerswin .tm-battle { --tm-kind: #d98074; }
 .px-timerswin .tm-seat { --tm-kind: #c08a3e; } .px-timerswin .tm-reset { --tm-kind: #85a8a1; } .px-timerswin .tm-elite { --tm-kind: ${EG_ARCH_RING_CSS}; }
-.px-timerswin .tm-row.live { background: rgba(192,138,62,0.08); }
+.px-timerswin .tm-row.live { background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .px-timerswin .tm-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.px-timerswin .tm-name { font-size: 15px; color: #efe8d6; }
+.px-timerswin .tm-name { font-size: 15px; color: var(--ui-text); }
 .px-timerswin .tm-where { font-size: 12px; color: #a89f88; overflow-wrap: anywhere; }
 .px-timerswin .tm-detail { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .px-timerswin .tm-clock { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.px-timerswin .tm-count { font-size: 18px; color: #f3cf86; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.px-timerswin .tm-count { font-size: 18px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .px-timerswin .tm-row.live .tm-count { color: #9fe8b4; }
 .px-timerswin .tm-when { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .px-timerswin .tm-empty { color: var(--dim); font-size: 13px; }
 .px-timerswin .tm-door { flex: 0 0 auto; }   /* EG-ZM: a row's door (the Elite rows' Boards) beside its clock */
 /* AUDIT TIMERS1 UI-4: STONE'S LIGHT GROUND (AUDIT MERGE-PLUS D3's law) - the window takes the theme's panel, and Stone's
    light grey left the dim words at 2.6:1 and the where line at 3.0; lifted past 4.5:1 over a hard black drop. */
-:root[data-plus-theme="stone"] .px-timerswin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 rgba(5,6,8,0.85); }
+:root[data-plus-theme="stone"] .px-timerswin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 85%, transparent); }
 /* AUDIT PROFILE-MENU P3: the profile on Stone's light ground, the same lift - its tiles' names read 2.3:1 and its heads 2.6:1 */
-:root[data-plus-theme="stone"] .px-acctwin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 rgba(5,6,8,0.85); }
+:root[data-plus-theme="stone"] .px-acctwin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 85%, transparent); }
 :root[data-plus-theme="stone"] .px-timerswin .tm-where { color: #fbf8f0; }
 :root[data-plus-theme="stone"] .px-timerswin .tm-count { color: #ffe3a6; }
 :root[data-plus-theme="stone"] .px-timerswin .tm-row.live .tm-count { color: #c8ffd6; }
@@ -2766,7 +2777,7 @@ ${SUPPORT_MARKS_CSS}
    anything waits, and its window in the pause window's frame on the hourglass's own stage (.px-timersstage). */
 .px-postmark { position: absolute; top: 12px; right: 360px; z-index: 4; display: flex; align-items: center;
   min-height: 44px; min-width: 44px; justify-content: center; padding: 0 6px; background: none; border: 0; cursor: pointer; }
-.px-postmark:focus-visible { outline: 2px solid #f3cf86; outline-offset: 2px; }
+.px-postmark:focus-visible { outline: 2px solid var(--ui-accent-hi); outline-offset: 2px; }
 .px-envelope { display: block; width: 30px; height: 24px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8));
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8' shape-rendering='crispEdges'><rect x='0' y='0' width='10' height='8' fill='%23c08a3e'/><rect x='1' y='1' width='8' height='6' fill='%23d8cfae'/><rect x='1' y='1' width='1' height='1' fill='%23c08a3e'/><rect x='2' y='2' width='1' height='1' fill='%23c08a3e'/><rect x='3' y='3' width='1' height='1' fill='%23c08a3e'/><rect x='8' y='1' width='1' height='1' fill='%23c08a3e'/><rect x='7' y='2' width='1' height='1' fill='%23c08a3e'/><rect x='6' y='3' width='1' height='1' fill='%23c08a3e'/><rect x='4' y='4' width='2' height='1' fill='%23b8322b'/></svg>") center / contain no-repeat; }
 .px-postmark:hover .px-envelope, .px-postmark:focus-visible .px-envelope { transform: translateY(-2px); transition: transform 160ms steps(2); }
@@ -2780,20 +2791,20 @@ ${SUPPORT_MARKS_CSS}
 .px-win.px-postwin { height: auto; max-height: min(680px, 86dvh); width: min(560px, 94vw); background: #0a0c11; }
 .px-win.px-postwin .px-body { padding: 20px 24px 22px; overflow-y: auto; }
 .px-postwin .pm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.px-postwin .pm-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: #efe8d6; }
+.px-postwin .pm-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ui-text); }
 .px-postwin .pm-say { margin: 6px 0 4px; min-height: 16px; font-size: 12px; color: #e8a49c; }
 .px-postwin .pm-say.ok { color: #9fe8b4; }
 .px-postwin .pm-empty { color: var(--dim); font-size: 13px; }
 .px-postwin .pm-list { display: flex; flex-direction: column; }
 .px-postwin .pm-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 10px; text-align: left; cursor: pointer;
-  background: none; border: 0; border-bottom: 1px solid rgba(125,116,96,0.25); color: inherit; font: inherit; }
-.px-postwin .pm-row:hover { background: rgba(192,138,62,0.1); }
-.px-postwin .pm-row:focus-visible { background: rgba(192,138,62,0.14); outline: 2px solid #f3cf86; outline-offset: -2px; }   /* AUDIT SERVER-POST: the focus seen, not a tint alone */
+  background: none; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); color: inherit; font: inherit; }
+.px-postwin .pm-row:hover { background: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
+.px-postwin .pm-row:focus-visible { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); outline: 2px solid var(--ui-accent-hi); outline-offset: -2px; }   /* AUDIT SERVER-POST: the focus seen, not a tint alone */
 .px-postwin .pm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .px-postwin .pm-dot { flex: 0 0 8px; width: 8px; height: 8px; background: transparent; }
-.px-postwin .pm-row.unread .pm-dot, .px-postwin .pm-row.gift .pm-dot { background: #f3cf86; box-shadow: 0 0 6px rgba(243,207,134,0.6); }
+.px-postwin .pm-row.unread .pm-dot, .px-postwin .pm-row.gift .pm-dot { background: var(--ui-accent-hi); box-shadow: 0 0 6px rgba(243,207,134,0.6); }
 .px-postwin .pm-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.px-postwin .pm-subject { font-size: 15px; color: #efe8d6; overflow-wrap: anywhere; margin: 0; }
+.px-postwin .pm-subject { font-size: 15px; color: var(--ui-text); overflow-wrap: anywhere; margin: 0; }
 .px-postwin .pm-row.unread .pm-subject { color: #fff4e0; }
 .px-postwin .pm-from { font-size: 12px; color: var(--dim); margin: 0; }
 .px-postwin .pm-chip { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; text-align: right; }
@@ -2802,7 +2813,7 @@ ${SUPPORT_MARKS_CSS}
 .px-postwin .pm-piece .pm-subject { font-size: 18px; }
 .px-postwin .pm-body { margin: 6px 0; font-size: 14px; line-height: 1.5; color: #e2dccd; white-space: pre-wrap; overflow-wrap: anywhere; }
 .px-postwin .pm-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px;
-  border: 1px solid rgba(192,138,62,0.55); background: rgba(192,138,62,0.08); }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent); background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .px-postwin .pm-itemname { font-size: 16px; letter-spacing: 0.04em; }
 .px-postwin .pm-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .px-postwin .pm-claimrow { justify-content: flex-end; margin: 0 0 8px; }   /* LOST-SPOILS: Claim all, above the list */
@@ -2815,7 +2826,7 @@ ${SUPPORT_MARKS_CSS}
 :root[data-plus-theme="stone"] .px-postwin [data-rarity="legendary"] { color: #f7b27a; }
 :root[data-plus-theme="stone"] .px-postwin [data-rarity="artifact"] { color: #dcbaf9; }
 :root[data-plus-theme="stone"] .px-postwin [data-rarity="gilded"] { color: #ffb1b7; }
-:root[data-plus-theme="stone"] .px-postwin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 rgba(5,6,8,0.85); }
+:root[data-plus-theme="stone"] .px-postwin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 85%, transparent); }
 /* PRIVATE-REPORT (2026-10-17): the mailbox window's report form and the readers' inbox (ui/enhanced/enhancedReport.js) - the
    post's own rows, buttons and dim words, and the account card's field (label.field) for its title and its words. */
 .px-postwin .pm-doors { justify-content: flex-start; flex-wrap: wrap; margin-top: 14px; }
@@ -2823,12 +2834,12 @@ ${SUPPORT_MARKS_CSS}
 .px-postwin .pr-intro, .px-postwin .pr-sends { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
 .px-postwin .pr-kinds { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .px-postwin .pr-label { padding: 0; font-size: 13px; color: var(--dim); letter-spacing: 0.02em; }
-.px-postwin .pr-kind { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid rgba(125,116,96,0.35); cursor: pointer; }
-.px-postwin .pr-kind:has(input:checked) { border-color: var(--brass); background: rgba(192,138,62,0.08); }
+.px-postwin .pr-kind { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); cursor: pointer; }
+.px-postwin .pr-kind:has(input:checked) { border-color: var(--brass); background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .px-postwin .pr-kind input { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--brass); color-scheme: dark; cursor: pointer; }
-.px-postwin .pr-kind input:focus-visible { outline: 2px solid #f3cf86; outline-offset: 2px; }
+.px-postwin .pr-kind input:focus-visible { outline: 2px solid var(--ui-accent-hi); outline-offset: 2px; }
 .px-postwin .pr-kindtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.px-postwin .pr-kindname { font-size: 15px; color: #efe8d6; }
+.px-postwin .pr-kindname { font-size: 15px; color: var(--ui-text); }
 .px-postwin .pr-hint { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .px-postwin .pr-field { display: flex; flex-direction: column; gap: 6px; }
 .px-postwin .pr-field input, .px-postwin .pr-field textarea { min-height: 44px; padding: 10px 12px; background: #0b0e12;
@@ -2841,7 +2852,7 @@ ${SUPPORT_MARKS_CSS}
 .px-postwin .pr-field input:disabled, .px-postwin .pr-field textarea:disabled { opacity: 0.6; }
 .px-postwin .pr-count { align-self: flex-end; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .px-postwin .pr-minehead { margin: 14px 0 0; font-size: 13px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-.px-postwin .pr-mrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-bottom: 1px solid rgba(125,116,96,0.25); }
+.px-postwin .pr-mrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); }
 .px-postwin .pr-state { flex: 0 0 auto; text-align: right; }
 .px-postwin .pr-state.pr-fixed { color: #9fe8b4; }
 .px-postwin .pr-tabs { display: flex; gap: 8px; }
@@ -2860,38 +2871,38 @@ ${SUPPORT_MARKS_CSS}
    (.px-timersstage): a section a clock - its title and countdown, its rows a name, the player's standing and a line on it. */
 .px-seasonmark { position: absolute; top: 12px; right: 420px; z-index: 4; display: flex; align-items: center;
   min-height: 44px; min-width: 44px; justify-content: center; padding: 0 6px; background: none; border: 0; cursor: pointer; }
-.px-seasonmark:focus-visible { outline: 2px solid #f3cf86; outline-offset: 2px; }
+.px-seasonmark:focus-visible { outline: 2px solid var(--ui-accent-hi); outline-offset: 2px; }
 .px-laurel { display: block; width: 36px; height: 36px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8));
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'><rect x='2' y='0' width='1' height='1' fill='%23f3cf86'/><rect x='9' y='0' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='1' width='2' height='1' fill='%23f3cf86'/><rect x='3' y='1' width='1' height='1' fill='%23c08a3e'/><rect x='8' y='1' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='1' width='2' height='1' fill='%23f3cf86'/><rect x='0' y='2' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='2' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='2' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='2' width='2' height='1' fill='%23f3cf86'/><rect x='0' y='3' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='3' width='1' height='1' fill='%23c08a3e'/><rect x='2' y='3' width='1' height='1' fill='%23d8cfae'/><rect x='9' y='3' width='1' height='1' fill='%23d8cfae'/><rect x='10' y='3' width='1' height='1' fill='%23c08a3e'/><rect x='11' y='3' width='1' height='1' fill='%23f3cf86'/><rect x='0' y='4' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='4' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='4' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='4' width='2' height='1' fill='%23f3cf86'/><rect x='0' y='5' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='5' width='1' height='1' fill='%23c08a3e'/><rect x='2' y='5' width='1' height='1' fill='%23d8cfae'/><rect x='9' y='5' width='1' height='1' fill='%23d8cfae'/><rect x='10' y='5' width='1' height='1' fill='%23c08a3e'/><rect x='11' y='5' width='1' height='1' fill='%23f3cf86'/><rect x='0' y='6' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='6' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='6' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='6' width='2' height='1' fill='%23f3cf86'/><rect x='1' y='7' width='1' height='1' fill='%23f3cf86'/><rect x='2' y='7' width='1' height='1' fill='%23c08a3e'/><rect x='3' y='7' width='1' height='1' fill='%23d8cfae'/><rect x='8' y='7' width='1' height='1' fill='%23d8cfae'/><rect x='9' y='7' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='7' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='8' width='2' height='1' fill='%23f3cf86'/><rect x='3' y='8' width='2' height='1' fill='%23c08a3e'/><rect x='7' y='8' width='2' height='1' fill='%23c08a3e'/><rect x='9' y='8' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='9' width='2' height='1' fill='%23f3cf86'/><rect x='4' y='9' width='4' height='1' fill='%23c08a3e'/><rect x='8' y='9' width='2' height='1' fill='%23f3cf86'/><rect x='4' y='10' width='4' height='1' fill='%23b8322b'/><rect x='3' y='11' width='2' height='1' fill='%23b8322b'/><rect x='7' y='11' width='2' height='1' fill='%23b8322b'/></svg>") center / contain no-repeat; }
 .px-seasonmark:hover .px-laurel, .px-seasonmark:focus-visible .px-laurel { transform: translateY(-2px); transition: transform 160ms steps(2); }
 .px-win.px-seasonwin { height: auto; max-height: min(700px, 88dvh); width: min(660px, 94vw); background: #0a0c11; }   /* wider than the timers': a row's line on it wraps less */
 .px-win.px-seasonwin .px-body { padding: 20px 24px 22px; overflow-y: auto; }
 .px-seasonwin .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.px-seasonwin .sb-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: #efe8d6; }
+.px-seasonwin .sb-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ui-text); }
 .px-seasonwin .sb-empty { margin: 12px 0 0; color: var(--dim); font-size: 13px; }
-.px-seasonwin .sb-section { --sb-accent: #f3cf86; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(192,138,62,0.35); }
+.px-seasonwin .sb-section { --sb-accent: #f3cf86; margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent); }
 .px-seasonwin .sb-seats { --sb-accent: #c08a3e; } .px-seasonwin .sb-festival { --sb-accent: ${STAR_VIOLET_CSS}; }
 .px-seasonwin .sb-shead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; }   /* AUDIT SEASON-BOOK U7: a narrow screen's clock goes under its title, never squeezes it to a word a line */
 .px-seasonwin .sb-stext { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .px-seasonwin .sb-stitle { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); overflow-wrap: break-word; }
 .px-seasonwin .sb-ssub { font-size: 12px; color: var(--dim); }
 .px-seasonwin .sb-clock { flex: 0 0 auto; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.px-seasonwin .sb-count { font-size: 18px; color: #f3cf86; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.px-seasonwin .sb-count { font-size: 18px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .px-seasonwin .sb-when { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .px-seasonwin .sb-lead { margin: 6px 0 2px; font-size: 12px; line-height: 1.45; color: #cfc6ad; }
 .px-seasonwin .sb-row { display: flex; align-items: center; gap: 12px; padding: 7px 0 7px 14px; position: relative;
-  border-bottom: 1px solid rgba(125,116,96,0.2); }
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 20%, transparent); }
 .px-seasonwin .sb-row:last-of-type { border-bottom: 0; }
 .px-seasonwin .sb-row::before { content: ''; position: absolute; left: 2px; top: 14px; width: 5px; height: 5px; background: var(--sb-accent); transform: rotate(45deg); }
 .px-seasonwin .sb-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .px-seasonwin .sb-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-.px-seasonwin .sb-name { font-size: 14px; color: #efe8d6; }
-.px-seasonwin .sb-standing { font-size: 13px; color: #f3cf86; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.px-seasonwin .sb-name { font-size: 14px; color: var(--ui-text); }
+.px-seasonwin .sb-standing { font-size: 13px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .px-seasonwin .sb-about { margin: 0; font-size: 12px; line-height: 1.4; color: var(--dim); }
 .px-seasonwin .sb-door { flex: 0 0 auto; min-height: 44px; padding: 0 14px; font-size: 13px; }   /* AUDIT SEASON-BOOK U10: the 44px target on every screen - a landscape phone's too */
 .px-seasonwin .sb-foot { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: var(--dim); font-style: italic; }
 /* Stone's light ground, the timers window's lift (AUDIT TIMERS1 UI-4): every word past 4.5:1 over a hard black drop */
-:root[data-plus-theme="stone"] .px-seasonwin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 rgba(5,6,8,0.85); }
+:root[data-plus-theme="stone"] .px-seasonwin { --dim: #e2dccd; --brass: #ffd98a; text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 85%, transparent); }
 :root[data-plus-theme="stone"] .px-seasonwin .sb-count, :root[data-plus-theme="stone"] .px-seasonwin .sb-standing { color: #ffe3a6; }
 :root[data-plus-theme="stone"] .px-seasonwin .sb-lead { color: #fbf8f0; }
 @media (max-width: 560px) {
@@ -3017,11 +3028,11 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   letter-spacing: 0.02em; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .shell .railbtn { letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.shell .railbtn.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.shell .railbtn:hover { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.shell .railbtn.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.shell .railbtn:hover { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .shell .head h2 { font-family: inherit; font-weight: 400; letter-spacing: 0.14em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.shell .card, .shell .dcard { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.shell .card, .shell .dcard { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: rgba(0,0,0,0.35); }
 /* ACC1f: ...AND THE DOOR'S WINDOW, which is a third host for the same
    markup. This rule was .shell only, so the account card's heading
@@ -3036,30 +3047,30 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
    one serif line on the screen. */
 .shell .credit-name { font-family: inherit; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.shell .tag { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12);
+.shell .tag { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12);
   letter-spacing: 0.24em; background: none; border: 0; }
 /* ACC1f: the same widening as the heading above - these were .shell
    only, so a card's buttons inside the door's window came out
    lowercase and unspaced beside a CLOSE that was neither. */
-.shell .act, .px-win .card .act { border: 2px solid rgba(125,116,96,0.55); border-radius: 0; background: none;
+.shell .act, .px-win .card .act { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; background: none;
   letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .shell .act:hover, .shell .act:focus-visible,
-.px-win .card .act:hover, .px-win .card .act:focus-visible { color: rgb(243,239,44); border-color: var(--brass);
+.px-win .card .act:hover, .px-win .card .act:focus-visible { color: var(--ui-mark); border-color: var(--brass);
   background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.shell .act.primary, .px-win .card .act.primary { color: rgb(243,239,44); border-color: var(--brass); background: none;
+.shell .act.primary, .px-win .card .act.primary { color: var(--ui-mark); border-color: var(--brass); background: none;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.shell .act:disabled, .px-win .card .act:disabled { color: rgba(125,116,96,0.45); border-color: rgba(125,116,96,0.3); }
+.shell .act:disabled, .px-win .card .act:disabled { color: rgba(125,116,96,0.45); border-color: color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 /* ── the settings screen ── */
 .shell .subbtn { letter-spacing: 0.1em; text-transform: uppercase; border-radius: 0;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.shell .subbtn.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.shell .subbtn.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .shell .subbtn .count { font-family: inherit; border-radius: 0;
-  border: 2px solid rgba(125,116,96,0.4); background: none; }
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 40%, transparent); background: none; }
 .shell .more-dot { border-radius: 0; width: 6px; height: 6px; background: var(--brass); }
 .shell .legend i { border-radius: 0; width: 6px; height: 6px; }
 .shell .row { border-radius: 0; }
-.shell .row.on { outline: 2px solid rgba(192,138,62,0.6); outline-offset: -2px; }
+.shell .row.on { outline: 2px solid color-mix(in srgb, var(--ui-accent) 60%, transparent); outline-offset: -2px; }
 .shell .row-name { text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .shell .ctl .val { letter-spacing: 0.08em; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* ── PX23: THE SPELLBOOK ────────────────────────────────────────
@@ -3086,12 +3097,12 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-shell .px-qrail, .sb-shell .px-qdetail { min-height: 0; overflow-y: auto; }
 .sb-shell .sb-top, .cr-shell .sb-top { display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; padding: 12px 16px;
-  border-bottom: 2px solid rgba(125,116,96,0.35); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .sb-shell .sb-who, .cr-shell .sb-who { text-align: center; }
 .sb-shell .sb-who h2, .cr-shell .sb-who h2 { font-family: inherit; font-weight: 400; font-size: 20px; margin: 0;
   letter-spacing: 0.18em; text-indent: 0.18em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.sb-shell .sb-magicka, .cr-shell .sb-magicka { margin: 6px 0 0; color: #9c937d;
+.sb-shell .sb-magicka, .cr-shell .sb-magicka { margin: 6px 0 0; color: var(--ui-text-dim);
   font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .sb-shell .sb-top .act, .cr-shell .sb-top .act { justify-self: end; }
@@ -3311,11 +3322,11 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 
 .sb-shell .sb-cost, .cr-shell .sb-cost { margin-left: auto; color: var(--brass); font-size: 13px;
   font-variant-numeric: tabular-nums; }
-.sb-shell .sb-row.on .sb-cost { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.sb-shell .sb-row.on .sb-cost { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .sb-shell .sb-effects { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; }
 .sb-shell .sb-effect { display: flex; align-items: baseline; gap: 10px; font-size: 15px;
   color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.sb-shell .sb-sub { color: #9c937d; font-size: 13px; letter-spacing: 0.12em;
+.sb-shell .sb-sub { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.12em;
   text-transform: uppercase; }
 /* ── ET1: THE TALK PANEL ─────────────────────────────────────────
    Mac's reference is Fallout/Skyrim: a rectangle across the bottom of
@@ -3330,9 +3341,9 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .talk-shell .talk-panel { position: absolute; left: 50%; bottom: max(16px, 3dvh); transform: translateX(-50%);
   width: min(1080px, 96vw); height: min(440px, 52dvh); background: rgba(10,12,17,0.84); }
 .talk-head { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px;
-  padding: 8px 14px; border-bottom: 2px solid rgba(125,116,96,0.55); }
+  padding: 8px 14px; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .talk-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.talk-face { width: 48px; height: 48px; image-rendering: pixelated; border: 2px solid rgba(125,116,96,0.55);
+.talk-face { width: 48px; height: 48px; image-rendering: pixelated; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
   background: #0a0c11; flex: 0 0 auto; }
 .talk-who h2 { font: inherit; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
@@ -3342,7 +3353,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .talk-regard { display: flex; align-items: center; align-self: flex-start; gap: 8px; font: inherit; font-size: 14px; letter-spacing: 0.06em;
   cursor: pointer; background: none; border: 0; padding: 2px 0; min-height: 24px; text-align: left; }
 /* AUDIT PLAIN-UI U10: the badge says it can be pressed - a mark after the number, the name underlined under a pointer */
-.talk-regard-value::after { content: ' ?'; color: #9c937d; }
+.talk-regard-value::after { content: ' ?'; color: var(--ui-text-dim); }
 .talk-regard:hover .talk-regard-name, .talk-regard:focus-visible .talk-regard-name { text-decoration: underline solid; text-underline-offset: 0.2em; }
 .talk-regard:focus-visible { outline: 1px dashed currentColor; outline-offset: 2px; }
 .talk-regard-words { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.45; color: #c9bfa3; max-height: 4.4em; overflow-y: auto; max-width: 72ch; }   /* AUDIT PLAIN-UI C5: a short screen keeps its conversation; U9: a line a reader can follow */
@@ -3360,8 +3371,8 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .talk-tone button, .talk-mode, .talk-cat, .talk-row, .talk-back { font: inherit; background: none; border: 0;
   color: #d8cfae; cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .talk-tone button { font-size: 15px; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase;
-  min-height: 40px; padding: 4px 12px; color: #9c937d; }
-.talk-tone button:hover, .talk-tone button[aria-pressed="true"] { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  min-height: 40px; padding: 4px 12px; color: var(--ui-text-dim); }
+.talk-tone button:hover, .talk-tone button[aria-pressed="true"] { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .talk-head .act, .talk-say .act { font: inherit; font-size: 15px; letter-spacing: 0.12em; text-indent: 0.12em;
   text-transform: uppercase; min-height: 40px; padding: 6px 16px; }
 .talk-main { flex: 1; display: grid; grid-template-columns: 1fr minmax(240px, 34%); min-height: 0; }
@@ -3372,38 +3383,38 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .talk-entry.q { align-self: flex-end; text-align: right; color: #b2cfff; border-left: 0; border-right: 2px solid transparent; }
 .talk-entry.on { border-color: var(--brass); background: rgba(125,116,96,0.12); }
 .talk-entry .talk-copied { color: #7aa0ff; margin-left: 8px; font-size: 13px; white-space: nowrap; }
-.talk-topics { border-left: 2px solid rgba(125,116,96,0.45); display: flex; flex-direction: column; min-height: 0; }
-.talk-modes, .talk-cats { display: flex; border-bottom: 2px solid rgba(125,116,96,0.35); }
+.talk-topics { border-left: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); display: flex; flex-direction: column; min-height: 0; }
+.talk-modes, .talk-cats { display: flex; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .talk-mode { flex: 1; font-size: 15px; letter-spacing: 0.12em; text-indent: 0.12em; text-transform: uppercase;
-  min-height: 40px; color: #9c937d; }
-.talk-mode:hover, .talk-mode.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  min-height: 40px; color: var(--ui-text-dim); }
+.talk-mode:hover, .talk-mode.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .talk-cat { flex: 1; font-size: 13px; letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase;
-  min-height: 36px; color: #9c937d; }
+  min-height: 36px; color: var(--ui-text-dim); }
 .talk-cat:hover, .talk-cat.on { color: #d8cfae; }
 .talk-cat[disabled] { opacity: 0.35; cursor: default; }   /* TALK02I0's greyed strip */
-.talk-cat[disabled]:hover { color: #9c937d; }
+.talk-cat[disabled]:hover { color: var(--ui-text-dim); }
 .talk-list { flex: 1; overflow-y: auto; padding: 6px 0; min-height: 0; }
 .talk-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font-size: 16px;
   min-height: 36px; padding: 4px 14px; }
-.talk-row .px-c { font-size: 13px; color: rgb(243,239,44); visibility: hidden; text-shadow: 2px 2px 0 rgb(93,77,12); flex: 0 0 auto; }
-.talk-row:hover, .talk-row.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.talk-row .px-c { font-size: 13px; color: var(--ui-mark); visibility: hidden; text-shadow: 2px 2px 0 rgb(93,77,12); flex: 0 0 auto; }
+.talk-row:hover, .talk-row.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .talk-row:hover .px-c, .talk-row.on .px-c { visibility: visible; }
-.talk-row.group::after { content: '\\203a'; margin-left: auto; color: #9c937d; }
+.talk-row.group::after { content: '\\203a'; margin-left: auto; color: var(--ui-text-dim); }
 .talk-back { display: block; width: 100%; text-align: left; font-size: 13px; letter-spacing: 0.1em; text-indent: 0.1em;
-  text-transform: uppercase; color: #9c937d; padding: 6px 14px; min-height: 32px; }
+  text-transform: uppercase; color: var(--ui-text-dim); padding: 6px 14px; min-height: 32px; }
 .talk-back:hover { color: #d8cfae; }
-.talk-hint { color: #9c937d; font-size: 14px; padding: 14px; margin: 0; }
+.talk-hint { color: var(--ui-text-dim); font-size: 14px; padding: 14px; margin: 0; }
 .talk-say { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px;
-  padding: 8px 14px; border-top: 2px solid rgba(125,116,96,0.55); }
+  padding: 8px 14px; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .talk-q { color: #b2cfff; font-size: 16px; min-height: 22px; line-height: 1.3; }
-.talk-q.none { color: #9c937d; }
+.talk-q.none { color: var(--ui-text-dim); }
 @media (max-width: 720px) {
   .talk-shell .talk-panel { width: 100vw; height: min(600px, 70dvh); bottom: 0; }
   .talk-head { grid-template-columns: 1fr auto; padding: 6px 10px; }
   .talk-head .door-goodbye { grid-row: 1; grid-column: 2; }   /* the name and Goodbye share the first row */
   .talk-tone { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
   .talk-main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-  .talk-topics { border-left: 0; border-top: 2px solid rgba(125,116,96,0.45); }
+  .talk-topics { border-left: 0; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
   .talk-say { grid-template-columns: auto 1fr; }
   .talk-say .talk-q { grid-column: 1 / -1; }
 }
@@ -3416,7 +3427,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 @media (max-height: 500px) {
   .talk-shell .talk-panel { height: calc(100dvh - 12px); bottom: 6px; }
   .talk-main { grid-template-columns: 1fr minmax(200px, 40%); grid-template-rows: minmax(0, 1fr); }
-  .talk-topics { border-top: 0; border-left: 2px solid rgba(125,116,96,0.45); }
+  .talk-topics { border-top: 0; border-left: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
   /* AUDIT RPT1026 L2: AND A NARROW ONE KEEPS ITS HEAD AND FOOT TO A ROW EACH. Under 720 pixels wide (a 360-wide phone on its
      side, 640 x 360; an iPhone SE's 667 x 375 and 568 x 320) the phone rule above still stacked the name over the tones and
      the question over Note and Ask - 108 and 90 pixels of a 308-pixel panel - and the topic list stood 66 pixels tall at
@@ -3470,7 +3481,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .travelpanel-bar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
   display: flex; align-items: stretch; gap: 0; min-width: min(680px, 92vw);
   background: linear-gradient(180deg, rgba(23,27,33,0.94), rgba(14,16,19,0.94));
-  border: 1px solid rgba(192,138,62,0.45); border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); border-radius: 3px;
   box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
 /* AUDIT-TO1 F1: the bar and the message stand down while the junction disc alone is up */
 .travelpanel-bar.hidden { display: none; }
@@ -3482,15 +3493,15 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .travelpanel-sub { font-size: 11px; color: var(--dim); letter-spacing: 0.04em; }
 .travelpanel.following .travelpanel-name { color: var(--brass); }
 .travelpanel-speed { display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  padding: 7px 14px; border-left: 1px solid rgba(192,138,62,0.25); }
+  padding: 7px 14px; border-left: 1px solid color-mix(in srgb, var(--ui-accent) 25%, transparent); }
 .travelpanel-accel { font-family: var(--display); font-size: 19px; min-width: 46px; text-align: center; color: var(--brass); }
 .travelpanel-accel.held { font-size: 15px; min-width: 84px; color: #d9a441; }   /* TV2: held while the land loads; OW6: or an alerted enemy near */
 /* RATE-LAW: the ground the rate is the ground's of, under the readout - a word, no control */
 .travelpanel-ground { font-size: 11px; letter-spacing: 0.06em; color: var(--dim); white-space: nowrap; text-align: center; }
 .travelpanel-acts { display: flex; align-items: center; gap: 6px; padding: 7px 12px;
-  border-left: 1px solid rgba(192,138,62,0.25); }
+  border-left: 1px solid color-mix(in srgb, var(--ui-accent) 25%, transparent); }
 .travelpanel-act { pointer-events: auto; padding: 6px 12px; cursor: pointer;
-  background: rgba(43,50,59,0.9); color: var(--bone); border: 1px solid rgba(192,138,62,0.4);
+  background: rgba(43,50,59,0.9); color: var(--bone); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent);
   border-radius: 2px; font-family: var(--data); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
 .travelpanel-act:hover { background: rgba(78,127,114,0.35); border-color: var(--verdigris); }
 .travelpanel-exit:hover { background: rgba(140,58,50,0.45); border-color: var(--blood); }
@@ -3507,8 +3518,8 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
    (border-box): centred ON the feet, where the old content box sat 2 px right of and below them. */
 .tview-ring { position: absolute; left: -13px; top: -8px; width: 26px; height: 16px; border-radius: 50%; box-sizing: border-box;
   border: 2px solid var(--brass);
-  background: radial-gradient(ellipse at center, rgba(192,138,62,0.28) 0%, rgba(192,138,62,0.08) 55%, rgba(192,138,62,0) 72%);
-  box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 0 8px rgba(192,138,62,0.6), inset 0 0 0 1px rgba(0,0,0,0.45); }
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ui-accent) 28%, transparent) 0%, color-mix(in srgb, var(--ui-accent) 8%, transparent) 55%, color-mix(in srgb, var(--ui-accent) 0%, transparent) 72%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 0 8px color-mix(in srgb, var(--ui-accent) 60%, transparent), inset 0 0 0 1px rgba(0,0,0,0.45); }
 .tview-ring::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; box-sizing: border-box;
   border: 2px solid rgba(232,190,110,0.9); pointer-events: none; animation: tview-ring-breath 1.8s ease-out infinite; }
 @keyframes tview-ring-breath { 0% { transform: scale(1); opacity: 0.85; } 100% { transform: scale(1.7); opacity: 0; } }
@@ -3540,15 +3551,15 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .tview-bar { position: absolute; right: 18px; bottom: 18px; pointer-events: auto; box-sizing: border-box;
   width: 276px; max-width: calc(100vw - 36px); display: flex; flex-direction: column;
   background: linear-gradient(180deg, rgba(23,27,33,0.9), rgba(14,16,19,0.93));
-  border: 1px solid rgba(192,138,62,0.45); border-radius: 3px; box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
-.tview-bar > * + * { border-top: 1px solid rgba(192,138,62,0.2); }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); border-radius: 3px; box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
+.tview-bar > * + * { border-top: 1px solid color-mix(in srgb, var(--ui-accent) 20%, transparent); }
 .tview-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px 7px; min-width: 0; }   /* OW-BLOCK: where, and the trip - no compass (the HUD's is at the top) */
 .tview-compass { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; position: relative;
-  border: 1px solid rgba(192,138,62,0.55); background: rgba(14,16,19,0.8); }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent); background: rgba(14,16,19,0.8); }
 .tview-needle { position: absolute; inset: 0; text-align: center; font-family: var(--display); font-size: 11px;
   line-height: 12px; color: var(--brass); will-change: transform; }
 .tview-needle::after { content: ''; position: absolute; left: 50%; top: 12px; width: 2px; height: 10px;
-  margin-left: -1px; background: linear-gradient(180deg, var(--brass), rgba(192,138,62,0)); }
+  margin-left: -1px; background: linear-gradient(180deg, var(--brass), color-mix(in srgb, var(--ui-accent) 0%, transparent)); }
 .tview-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .tview-title, .tview-label { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
 .tview-where { font-size: 12.5px; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3583,13 +3594,13 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .tview-modes { display: flex; align-items: center; gap: 8px; }
 .tview-moderow { display: flex; gap: 0; }
 .tview-mode { pointer-events: auto; padding: 5px 10px; cursor: pointer; background: rgba(43,50,59,0.9); color: var(--dim);
-  border: 1px solid rgba(192,138,62,0.4); font-family: var(--data); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); font-family: var(--data); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; }
 .tview-mode + .tview-mode { border-left: 0; }
 .tview-mode:first-child { border-radius: 2px 0 0 2px; } .tview-mode:last-child { border-radius: 0 2px 2px 0; }
 .tview-mode:hover { color: var(--bone); border-color: var(--verdigris); }
-.tview-mode.on { background: rgba(192,138,62,0.28); color: var(--brass); }
+.tview-mode.on { background: color-mix(in srgb, var(--ui-accent) 28%, transparent); color: var(--brass); }
 .tview-map, .tview-back { pointer-events: auto; flex: 0 0 auto; padding: 6px 14px; cursor: pointer;
-  background: rgba(43,50,59,0.9); color: var(--bone); border: 1px solid rgba(192,138,62,0.4); border-radius: 2px;
+  background: rgba(43,50,59,0.9); color: var(--bone); border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px;
   font-family: var(--data); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
 .tview-map:hover, .tview-back:hover { background: rgba(78,127,114,0.35); border-color: var(--verdigris); }
 .tview-mode:focus-visible, .tview-map:focus-visible, .tview-back:focus-visible { outline: 1px solid var(--brass); outline-offset: 1px; }
@@ -3601,13 +3612,13 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   padding: 4px 7px; cursor: pointer; text-align: left; color: var(--dim); background: rgba(43,50,59,0.45);
   border: 1px solid transparent; border-radius: 2px; font-family: var(--data); font-size: 11.5px; letter-spacing: 0.04em;
   transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
-.tview-filter.on { color: var(--bone); background: rgba(43,50,59,0.9); border-color: rgba(192,138,62,0.3); }
+.tview-filter.on { color: var(--bone); background: rgba(43,50,59,0.9); border-color: color-mix(in srgb, var(--ui-accent) 30%, transparent); }
 .tview-filter:hover { border-color: var(--verdigris); }
 .tview-filter:focus-visible { outline: 1px solid var(--brass); outline-offset: 1px; }
 .tview-fword { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tview-fdot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,0.65); opacity: 0.3; transition: opacity 120ms ease; }
 .tview-filter.on .tview-fdot { opacity: 1; }
-.tview-fdot-towns { background: #e9e4d9; } .tview-fdot-distant { background: #c08a3e; } .tview-fdot-dungeons { background: #b0443a; }
+.tview-fdot-towns { background: #e9e4d9; } .tview-fdot-distant { background: var(--ui-accent); } .tview-fdot-dungeons { background: #b0443a; }
 .tview-fdot-enemies { background: #e0503c; } .tview-fdot-travellers { background: #4e7f72; } .tview-fdot-gathering { background: linear-gradient(135deg, #e586ec, #d9894a 50%, #d4e157); }
 .tview-fnum { min-width: 2ch; text-align: right; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
 /* OW-WHO / OW-NODE-KM (FIELD BUGS 2026-10-04e): the players by kin - each switch's dot the colour their names wear
@@ -3624,12 +3635,12 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   box-sizing: border-box; min-width: 280px; max-width: min(460px, calc(100vw - 32px)); padding: 14px 18px 14px;
   display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
   background: linear-gradient(180deg, rgba(23,27,33,0.94), rgba(14,16,19,0.95));
-  border: 1px solid rgba(192,138,62,0.45); border-radius: 3px; box-shadow: 0 4px 22px rgba(0,0,0,0.6); }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); border-radius: 3px; box-shadow: 0 4px 22px rgba(0,0,0,0.6); }
 .tview-confirm-words { display: flex; flex-direction: column; gap: 4px; }
 .tview-confirm-ask { font-size: 16px; color: var(--bone); }
 .tview-confirm-row { font-size: 12px; color: var(--dim); }
 .tview-confirm-presses { gap: 8px; }
-.tview-confirm-presses > .tview-mode { min-width: 84px; padding: 6px 14px; border-left: 1px solid rgba(192,138,62,0.4); border-radius: 2px; }
+.tview-confirm-presses > .tview-mode { min-width: 84px; padding: 6px 14px; border-left: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px; }
 /* the way back */
 .tview-foot { display: flex; padding: 8px 12px 10px; }
 .tview-foot > .tview-back { flex: 1 1 auto; text-align: center; }
@@ -3648,13 +3659,13 @@ ${paceControlsCss('tview')}
 .tview-side { position: absolute; left: calc(8px + env(safe-area-inset-left, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); pointer-events: auto; box-sizing: border-box;
   width: 268px; max-width: calc(100vw - 36px); max-height: calc(100vh - 120px); display: flex; flex-direction: column;
   background: linear-gradient(180deg, rgba(23,27,33,0.9), rgba(14,16,19,0.93));
-  border: 1px solid rgba(192,138,62,0.45); border-radius: 3px; box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); border-radius: 3px; box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
 .tview-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; cursor: pointer;
   background: none; border: 0; color: var(--dim); font-family: var(--data); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; text-align: left; }
 .tview-side-head:hover { color: var(--bone); }
 .tview-side-head:focus-visible { outline: 1px solid var(--brass); outline-offset: -2px; }
 .tview-side-fold { font-size: 12px; letter-spacing: 0; }
-.tview-side > .tview-filters { border-top: 1px solid rgba(192,138,62,0.2); overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.tview-side > .tview-filters { border-top: 1px solid color-mix(in srgb, var(--ui-accent) 20%, transparent); overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .tview-side.folded > .tview-filters { display: none; }
 /* WAYPOINTS (2026-10-06): the kinds' switches (each dot its flags' default colour), the follow dropdown, the followed list */
 .tview-fdot-wp-personal { background: #e0473a; } .tview-fdot-wp-party { background: #5cc464; } .tview-fdot-wp-guild { background: #b072e8; }
@@ -3664,11 +3675,11 @@ ${paceControlsCss('tview')}
 .tview-wp-opt { grid-template-columns: 11px 1fr auto; }
 .tview-wp-list { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; }
 .tview-wp-row { display: grid; grid-template-columns: 11px 1fr auto auto 24px; align-items: center; gap: 6px; min-width: 0;
-  padding: 3px 4px 3px 7px; background: rgba(43,50,59,0.6); border: 1px solid rgba(192,138,62,0.25); border-radius: 2px; }
+  padding: 3px 4px 3px 7px; background: rgba(43,50,59,0.6); border: 1px solid color-mix(in srgb, var(--ui-accent) 25%, transparent); border-radius: 2px; }
 .tview-wp-flag { width: 11px; height: 9px; box-shadow: 0 0 0 1px rgba(0,0,0,0.7); clip-path: polygon(0 0, 100% 0, 68% 50%, 100% 100%, 0 100%); }
 .tview-wp-name { min-width: 0; font-size: 11.5px; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tview-wp-dist { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tview-mode.tview-wp-go, .tview-mode.tview-wp-x { min-width: 0; min-height: 24px; height: 24px; padding: 0 8px; line-height: 1; border-left: 1px solid rgba(192,138,62,0.4); border-radius: 2px; }
+.tview-mode.tview-wp-go, .tview-mode.tview-wp-x { min-width: 0; min-height: 24px; height: 24px; padding: 0 8px; line-height: 1; border-left: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px; }
 .tview-mode.tview-wp-x { width: 24px; padding: 0; font-size: 14px; }
 @media (pointer: coarse) { .tview-side { left: 10px; bottom: 14px; max-height: 45vh; } }
 @media (max-width: 520px) { .tview-side { left: 10px; width: calc(100vw - 20px); } }
@@ -3681,7 +3692,7 @@ ${paceControlsCss('tview')}
    its shipped default. */
 .travelpanel-junction { position: absolute; right: 22px; top: 96px; width: 160px; height: 160px;
   display: none; image-rendering: pixelated;
-  border: 1px solid rgba(192,138,62,0.4); border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 50%;
   background: rgba(14,16,19,0.72); box-shadow: 0 2px 12px rgba(0,0,0,0.5); }
 .travelpanel-junction.show { display: block; }
 @media (max-width: 760px) {
@@ -3692,7 +3703,7 @@ ${paceControlsCss('tview')}
 }
 
 .hud-compass { position: relative; width: min(520px, 60vw); height: 26px;
-  border-bottom: 2px solid rgba(125,116,96,0.55); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .hud-strip { position: absolute; inset: 0; overflow: hidden; }
 .hud-point { position: absolute; top: 2px; transform: translateX(-50%);
   font-size: 12px; letter-spacing: 0.18em; color: #a89f88; }
@@ -3709,8 +3720,8 @@ ${paceControlsCss('tview')}
    survival/status.js needLevel). */
 .hud-temp { position: relative;
   display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; white-space: nowrap;
-  background: rgba(10,12,17,0.75); border: 2px solid; border-color: #c2b79a #3a352a #3a352a #c2b79a; box-shadow: 0 0 0 1px #050608; }
-.hud-temp[data-level="warn"] { border-color: #f3cf86 #7a5424 #7a5424 #f3cf86; }
+  background: rgba(10,12,17,0.75); border: 2px solid; border-color: var(--ui-edge-hi) var(--ui-edge-dim) var(--ui-edge-dim) var(--ui-edge-hi); box-shadow: 0 0 0 1px var(--ui-outline); }
+.hud-temp[data-level="warn"] { border-color: var(--ui-accent-hi) var(--ui-accent-lo) var(--ui-accent-lo) var(--ui-accent-hi); }
 .hud-temp[data-level="danger"] { border-color: #ff9a7a #b53a2e #b53a2e #ff9a7a; }
 .hud-tempglyph { display: block; width: 16px; height: 16px; image-rendering: pixelated; }
 .hud-tempnum { min-width: 4ch; font-size: 14px; line-height: 1; text-align: right; color: #efe6cf; font-variant-numeric: tabular-nums; }
@@ -3718,15 +3729,15 @@ ${paceControlsCss('tview')}
 .hud-temp[data-side="cold"] .hud-tempword { color: #9ec3ff; }
 .hud-temp[data-side="hot"] .hud-tempword { color: #ffc35a; }
 .hud-temp[data-level="danger"] .hud-tempword { color: #ff9a7a; }
-.hud-tempscale { position: relative; width: 60px; height: 6px; border: 1px solid #050608;
+.hud-tempscale { position: relative; width: 60px; height: 6px; border: 1px solid var(--ui-outline);
   background: linear-gradient(90deg, #3a5fb0 0 8.333%, #5d8fe0 8.333% 25%, #9ec3ff 25% 41.667%, #d8cfae 41.667% 58.333%,
     #ffd27a 58.333% 75%, #ffb02a 75% 91.667%, #e0584a 91.667% 100%); }
-.hud-tempmark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff8e8; box-shadow: 0 0 0 1px #050608; }
+.hud-tempmark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff8e8; box-shadow: 0 0 0 1px var(--ui-outline); }
 /* AUDIT C&C S14: A COST SAID WITHOUT ITS COLOUR - a costing reading's plate and a costing need's tile carry a mark on
    their top corner (and say it on their title), so the red is never the only word for a cost; out of the flow, it moves
    nothing */
 .hud-temp[data-level="danger"]::after, .hst-cell.hst-cost .hst-tile::after { content: '!'; position: absolute; top: -7px; right: -7px;
-  min-width: 7px; padding: 1px 2px; font-size: 11px; line-height: 1; text-align: center; color: rgb(243,239,44);
+  min-width: 7px; padding: 1px 2px; font-size: 11px; line-height: 1; text-align: center; color: var(--ui-mark);
   background: rgba(5,6,8,0.92); border: 1px solid #ff9a7a; text-shadow: 1px 1px 0 rgb(93,77,12); pointer-events: none; }
 
 /* THE TARGET. Hidden until you strike something, and it fades. */
@@ -3740,7 +3751,7 @@ ${paceControlsCss('tview')}
 .hud-foeward { position: absolute; left: 0; top: 0; bottom: 0; width: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(214,232,255,0.85) 0 1px, rgba(120,170,255,0.6) 1px calc(100% - 1px), rgba(60,96,170,0.7) calc(100% - 1px)); }
 .hud-track { position: relative; width: min(320px, 46vw); height: 10px;
-  background: rgba(10,12,17,0.75); border: 2px solid rgba(125,116,96,0.55); }
+  background: rgba(10,12,17,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .hud-fill { display: block; height: 100%; width: 100%; background: #d98074; }
 .hud-foetrack { width: min(280px, 40vw); height: 8px; }
 /* FOEBAR1: THE BLADE FACE. The two pictures are one crop of the friend's
@@ -3762,7 +3773,7 @@ ${paceControlsCss('tview')}
    POISE-BOX (field, 2026-10-05): every state class is the track's own, poise-<state> and poise-flash - the bare word
    'empty' took the sheet's .empty component above (a dashed box, 26px of padding), and the idle track stood 54px tall. */
 .hud-foepoise { display: none; position: relative; width: min(280px, 40vw); height: 6px;
-  background: rgba(10,12,17,0.6); border: 1px solid rgba(125,116,96,0.45); }
+  background: rgba(10,12,17,0.6); border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
 .hud-foe.poised .hud-foepoise { display: block; }
 .hud-foepoise { box-sizing: content-box; max-height: 6px; }   /* POISE-QUIET: a thin track under the bar, never a block */
 .hud-poisefill { display: block; height: 100%; width: 0; background: transparent; }
@@ -3825,8 +3836,8 @@ ${paceControlsCss('tview')}
 .hud-adv-firm { left: calc(100% + var(--adv-right, 10px)); cursor: pointer; }
 .hst-cell.hud-adv-skill { --hst-hi: rgb(243,239,44); --hst-lo: rgb(93,77,12); }
 .hst-cell.hud-adv-firm { --hst-hi: #cfe0ff; --hst-lo: #2f4a8a; }
-.hud-adv .hst-tile { box-shadow: 0 0 0 1px #050608, 2px 2px 0 1px rgba(0,0,0,0.45), 0 0 8px rgba(243,239,44,0.28); }
-.hud-adv-firm .hst-tile { box-shadow: 0 0 0 1px #050608, 2px 2px 0 1px rgba(0,0,0,0.45), 0 0 8px rgba(160,190,255,0.35); }
+.hud-adv .hst-tile { box-shadow: 0 0 0 1px var(--ui-outline), 2px 2px 0 1px rgba(0,0,0,0.45), 0 0 8px rgba(243,239,44,0.28); }
+.hud-adv-firm .hst-tile { box-shadow: 0 0 0 1px var(--ui-outline), 2px 2px 0 1px rgba(0,0,0,0.45), 0 0 8px rgba(160,190,255,0.35); }
 .hud-adv-firm:hover .hst-tile { border-color: #ffffff #4a6ab0 #4a6ab0 #ffffff; }
 .hud-renown.adv-only:not(.on) { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; visibility: hidden; }
 .hud-renown.adv-only:not(.on) .hud-adv.on { visibility: visible; }
@@ -3849,7 +3860,7 @@ ${paceControlsCss('tview')}
 .hud-breath.short .hud-fill { background: #8a1f1f; }
 .hud-grip .hud-fill { background: #c9b98a; }   /* CLIMB2: the grip - stone and chalk, not the breath's yellow */
 .hud-breathlabel { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
-  color: #9c937d; }
+  color: var(--ui-text-dim); }
 
 /* ── QS3: THE QUICKSLOT DIAMOND ──────────────────────────────────
    Mac's reference is the Demon's Souls remake's bottom-left diamond:
@@ -3916,8 +3927,8 @@ ${paceControlsCss('tview')}
   background: rgba(10,12,17,0.6); border: 2px solid var(--brass); }
 .hud-readied.on { display: flex; }
 .hud-readykind { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
-  color: #9c937d; }
-.hud-readyname { font-size: 13px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-text-dim); }
+.hud-readyname { font-size: 13px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* QS6 - THE SPELL CHIP. The diamond's four corners are the two hands
    and the two consumables; a spell is in none of them, so the spell
@@ -3927,25 +3938,25 @@ ${paceControlsCss('tview')}
    The tag inside is the corner chip's own class, un-cornered - the
    diamond positions those absolutely and this one sits in a row. */
 .hud-qspell { display: none; align-items: center; gap: 6px; padding: 3px 10px;
-  max-width: 100%; background: rgba(10,12,17,0.6); border: 2px solid rgba(125,116,96,0.55); }
+  max-width: 100%; background: rgba(10,12,17,0.6); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .hud-qspell.on { display: flex; }
 .hud-qspell.qspell-empty { display: flex; opacity: 0.55; }   /* HOTSLOT: the empty socket, dim, wearing its key */
 .hud-qspell .hud-qstag { position: static; transform: none; background: none; border: 0;
-  min-width: 0; height: auto; padding: 0; color: #9c937d; }
+  min-width: 0; height: auto; padding: 0; color: var(--ui-text-dim); }
 .hud-qspname { font-size: 13px; color: #d8cfae; text-shadow: 2px 2px 0 rgba(10,12,17,0.9);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-qspicon { flex: 0 0 auto; filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.85)); }   /* UI2: the spell's own icon, before its name */
 /* IN HAND: the same bone-and-amber the readied chip wears, because it
    is saying the same thing the readied chip used to say. */
 .hud-qspell.readied { border-color: var(--brass); }
-.hud-qspell.readied .hud-qspname { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.hud-qspell.readied .hud-qspname { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* A GHOST: a spell the book no longer holds - the slot keeps the name
    so the refusal can say which one, and the chip says so first. */
 .hud-qspell.ghost .hud-qspname { color: #6a6353; }
 /* BEING CYCLED: a hold is turning this slot right now. The lamp lingers
    a moment past the release (QUICK_CYCLE_LINGER_MS) so the last name a
    player landed on is the one they see. */
-.hud-qspell.cycling { border-color: rgb(243,239,44); }
+.hud-qspell.cycling { border-color: var(--ui-mark); }
 .hud-qcell.cycling .hud-qframe { background: rgb(243,239,44); }   /* the frame is a clipped rhombus, so its colour is a BACKGROUND */
 
 .hud-qdiamond { position: relative; width: var(--qs-box); height: var(--qs-box); margin-top: 18px; }
@@ -3998,7 +4009,7 @@ ${paceControlsCss('tview')}
    UI has always used for what is urgent. */
 .hud-qcell.sheathed { opacity: 0.5; }
 .hud-qcell.ghost .hud-qicon, .hud-qcell.ghost .hud-qinit { filter: grayscale(1); opacity: 0.4; }
-.hud-qcell.ghost .hud-qcount { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.hud-qcell.ghost .hud-qcount { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .hud-qcell.socket .hud-qframe { background: rgba(125,116,96,0.35); }
 .hud-qcell.socket .hud-qbody, .hud-qcell.socket .hud-qcount { display: none; }
 /* THE TAGS, at the diamond's four outer points: the keyboard key in
@@ -4007,7 +4018,7 @@ ${paceControlsCss('tview')}
    reading NONE tells a player to press a key that does not exist. */
 .hud-qstag { display: none; position: absolute; align-items: center; justify-content: center;
   min-width: 14px; height: 16px; padding: 0 4px;
-  background: rgba(10,12,17,0.75); border: 2px solid rgba(125,116,96,0.55);
+  background: rgba(10,12,17,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
   font-size: 11px; line-height: 1; letter-spacing: 0.14em; text-transform: uppercase; color: #d8cfae; }
 .hud-qstag.on { display: flex; }
 .hud-qsglyph { display: block; width: 12px; height: 12px; image-rendering: pixelated; }
@@ -4054,12 +4065,12 @@ ${paceControlsCss('tview')}
 .hud-cross::before { left: 0; top: 8px; width: 18px; height: 2px; }
 .hud-cross::after { left: 8px; top: 0; width: 2px; height: 18px; }
 .hud-modeword { font-size: 13px; letter-spacing: 0.2em; text-indent: 0.2em; text-transform: uppercase;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .hud-modecentre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .hud-stealth { position: absolute; left: 50%; top: calc(50% + 18px); transform: translateX(-50%); display: flex;
   align-items: center; gap: 6px; padding: 3px 7px; border: 1px solid currentColor; background: rgba(5,6,8,0.78);
   font-size: 11px; line-height: 1; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
-  color: #b9f0c4; text-shadow: 1px 1px 0 #050608; box-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
+  color: #b9f0c4; text-shadow: 1px 1px 0 var(--ui-text-edge); box-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
 .hud-stealth.detected { color: #ff9a7a; }
 .hud-stealtheye { position: relative; width: 15px; height: 9px; border: 2px solid currentColor; border-radius: 50% / 65%; }
 .hud-stealtheye::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
@@ -4090,7 +4101,7 @@ ${paceControlsCss('tview')}
 .hst-cell { --hst-hi: #c2b79a; --hst-lo: #3a352a; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hst-tile { position: relative; flex: 0 0 auto; width: 36px; height: 36px; display: grid; place-items: center;
   border: 2px solid; border-color: var(--hst-hi) var(--hst-lo) var(--hst-lo) var(--hst-hi);
-  background: rgba(10,12,17,0.82); box-shadow: 0 0 0 1px #050608, 2px 2px 0 1px rgba(0,0,0,0.45); }
+  background: rgba(10,12,17,0.82); box-shadow: 0 0 0 1px var(--ui-outline), 2px 2px 0 1px rgba(0,0,0,0.45); }
 .hst-pic { display: block; width: 32px; height: 32px; image-rendering: pixelated; }
 /* THE FRAME SAYS WHAT IT IS: mine on me green, another's (a poison, a disease) red, a need felt amber and one the live
    tier charges for red - RED MEANS IT COSTS (survival/status.js needLevel), marked besides (AUDIT C&C S14, the plate's
@@ -4102,28 +4113,28 @@ ${paceControlsCss('tview')}
    otherwise) - a right-click ends it; the hover lights its frame the way a pressed button lights */
 .hud-stat.ending .hst-cell { pointer-events: auto; }   /* STATUS-TIPS: with the mouse freed every tile says what it is on a hover */
 .hud-stat.ending .hst-cell.can-end { pointer-events: auto; cursor: pointer; }
-.hud-stat.ending .hst-cell.can-end:hover .hst-tile { border-color: rgb(243,239,44) rgb(93,77,12) rgb(93,77,12) rgb(243,239,44); }
+.hud-stat.ending .hst-cell.can-end:hover .hst-tile { border-color: var(--ui-mark) rgb(93,77,12) rgb(93,77,12) var(--ui-mark); }
 .hst-cell.warn { --hst-hi: #f3cf86; --hst-lo: #7a5424; }
 .hst-cell.danger { --hst-hi: #ff9a7a; --hst-lo: #b53a2e; }
 .hst-cell.set { --hst-hi: var(--set-hi, #e6dccb); --hst-lo: var(--set-lo, #3a352a); }
-.hst-cell.set .hst-tile { box-shadow: 0 0 0 1px #050608, 0 0 8px rgba(var(--set-rgb, 185,171,147),0.45); }
+.hst-cell.set .hst-tile { box-shadow: 0 0 0 1px var(--ui-outline), 0 0 8px rgba(var(--set-rgb, 185,171,147),0.45); }
 .hst-cell.item .hst-tile { border-style: dashed; }
-.hst-cell.recovering .hst-tile { border-style: dashed; box-shadow: 0 0 0 1px #050608; opacity: 0.72; }
+.hst-cell.recovering .hst-tile { border-style: dashed; box-shadow: 0 0 0 1px var(--ui-outline); opacity: 0.72; }
 .hst-foot { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 1px 3px;   /* inside a short screen's 6px gap too */
   font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fffaf0;
-  background: rgba(5,6,8,0.9); text-shadow: 1px 1px 0 #050608; }
+  background: rgba(5,6,8,0.9); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .hst-name { font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; max-width: 120px; overflow: hidden;
   text-overflow: ellipsis; color: #d8cfae; }
-.hst-cell.danger .hst-name { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.hst-cell.danger .hst-name { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* "+N": the tiles past the screen's middle, folded into one - its count in its middle, in the kit's stone frame */
 .hst-cell.more .hst-foot { position: static; transform: none; padding: 0; background: none; font-size: 12px; }
-.hst-cell.set .hst-name { color: var(--set-hi, #e6dccb); text-shadow: 1px 1px 0 #050608; }
+.hst-cell.set .hst-name { color: var(--set-hi, #e6dccb); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 /* ENDING: the picture blinks - DFU's own quarter second off and on (hudActiveSpells.js BLINK_INTERVAL), never an item's */
 .hst-cell.blink .hst-pic { animation: hst-blink 0.5s steps(1, end) infinite; }
 @keyframes hst-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .hst-cell.blink .hst-pic { animation: none; }
-  .hst-cell.blink .hst-tile { border-color: rgb(243,239,44) rgb(93,77,12) rgb(93,77,12) rgb(243,239,44); }
+  .hst-cell.blink .hst-tile { border-color: var(--ui-mark) rgb(93,77,12) rgb(93,77,12) var(--ui-mark); }
 }
 /* THE NAMES GO where there is no room for them: a phone, a short screen, a band under three rows (.stat-tight) */
 .hud-stat.stat-tight .hst-name { display: none; }
@@ -4161,7 +4172,7 @@ ${paceControlsCss('tview')}
   width: max-content; max-width: calc(min(680px, 86vw) / var(--hud-scale, 1)); font-size: 15px; letter-spacing: 0.04em;
   font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none;
   font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* AUDIT FONT3 F4: THE PRISON'S LINE is the prison screen's, not the HUD's - it rides the native panel (its size is the
    panel's 7-row cell at the panel's scale, ui/prisonScreen.js), never the HUD scale (which takes it to 7.5px at 0.5),
    in DaggerfallCourtWindow's own colour and shadow (DAYS_LABEL_COLOR / DAYS_LABEL_SHADOW). */
@@ -4236,7 +4247,7 @@ ${paceControlsCss('tview')}
 .sb-shell .sb-acts { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
 /* PX23b: the two icons the classic draws, as the words they mean. */
 .sb-shell .sb-frame, .cr-shell .sb-frame { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-.sb-shell .sb-chip, .cr-shell .sb-chip { padding: 4px 10px; border: 2px solid rgba(125,116,96,0.35);
+.sb-shell .sb-chip, .cr-shell .sb-chip { padding: 4px 10px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #a89f88; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 /* ...and the numbers each effect record already held. */
@@ -4246,18 +4257,18 @@ ${paceControlsCss('tview')}
 .sb-shell .sb-num { color: var(--brass); font-size: 12px; letter-spacing: 0.1em;
   font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 /* SB-ICON: the icon grid under the spell's buttons - the spell maker's picker, in the book. 12 to a row, as the classic grid. */
-.sb-shell .sb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin: 16px 0 0; max-height: 260px; overflow-y: auto; padding: 8px; border: 2px solid rgba(125,116,96,0.35); background: rgba(0,0,0,0.25); }
-.sb-shell .sb-icon { pointer-events: auto; display: grid; place-items: center; width: 100%; aspect-ratio: 1; min-height: 40px; padding: 0; cursor: pointer; background: rgba(43,50,59,0.9); border: 2px solid rgba(125,116,96,0.45); }
+.sb-shell .sb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin: 16px 0 0; max-height: 260px; overflow-y: auto; padding: 8px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(0,0,0,0.25); }
+.sb-shell .sb-icon { pointer-events: auto; display: grid; place-items: center; width: 100%; aspect-ratio: 1; min-height: 40px; padding: 0; cursor: pointer; background: rgba(43,50,59,0.9); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
 .sb-shell .sb-icon img { width: 32px; height: 32px; image-rendering: pixelated; }
 .sb-shell .sb-icon:hover, .sb-shell .sb-icon:focus-visible { outline: none; border-color: var(--verdigris); }
-.sb-shell .sb-icon.on { border-color: var(--brass); background: rgba(192,138,62,0.28); }
+.sb-shell .sb-icon.on { border-color: var(--brass); background: color-mix(in srgb, var(--ui-accent) 28%, transparent); }
 .sb-shell .sb-iconnum { font-size: 11px; color: var(--dim); }
 .sb-shell .sb-iconbtn.on { color: var(--brass); }
 .sb-shell .sb-rename { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
-.sb-shell .sb-renamelabel { color: #9c937d; font-size: 12px; letter-spacing: 0.14em;
+.sb-shell .sb-renamelabel { color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.14em;
   text-transform: uppercase; }
 .sb-shell .sb-rename input { flex: 1; min-width: 160px; min-height: 44px; padding: 8px 12px;
-  background: rgba(10,12,17,0.6); border: 2px solid rgba(125,116,96,0.35);
+  background: rgba(10,12,17,0.6); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #d8cfae; font: inherit; font-size: 15px; }
 .sb-shell .sb-rename input:focus { outline: none; border-color: var(--brass); }
 /* AUDIT-39r: the delete prompt covers the window it asks about. DFU's
@@ -4282,7 +4293,7 @@ ${paceControlsCss('tview')}
 .trade-shell .px-win { width: min(960px, 96vw); height: min(640px, 86dvh); }
 .trade-shell .sb-top { display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; padding: 12px 16px;
-  border-bottom: 2px solid rgba(125,116,96,0.35); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .trade-shell .sb-who { text-align: center; }
 .trade-shell .sb-who h2 { font-family: inherit; font-weight: 400; font-size: 18px; margin: 0;
   letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase;
@@ -4305,19 +4316,19 @@ ${paceControlsCss('tview')}
 .trade-shell .packtabs { display: grid; grid-template-columns: repeat(2, 1fr); flex-wrap: unset; }
 .trade-shell .packtab { flex: unset; }
 .trade-shell .trade-footer { padding: 14px 26px;
-  border-top: 2px solid rgba(125,116,96,0.35); background: rgba(10,12,17,0.4); }
+  border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(10,12,17,0.4); }
 .trade-shell .trade-cost { flex: 1 1 auto; color: var(--brass); font-size: 13px;
   font-variant-numeric: tabular-nums; align-self: center; }
 /* MENU-ORDER (2026-10-12): the footer's two figures, each under its own name; the theft set apart from the sale */
 .trade-shell .trade-cost { display: flex; flex-wrap: wrap; gap: 4px 26px; }
 .trade-shell .trade-fig { display: flex; flex-direction: column; gap: 1px; }
 .trade-shell .trade-fig small { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
-.trade-shell .trade-fig b { font-weight: 400; font-size: 16px; color: #efe8d6; }
-.trade-shell .trade-fig:first-child b { color: rgb(243,239,44); }
+.trade-shell .trade-fig b { font-weight: 400; font-size: 16px; color: var(--ui-text); }
+.trade-shell .trade-fig:first-child b { color: var(--ui-mark); }
 .trade-shell .trade-steal { margin-right: 18px; }
 .trade-shell .trade-ownhead { margin-bottom: 8px; }
 /* MENU-ORDER: a row's own price; the lists as lines or as pictures - the header's switch */
-.trade-shell .itemprice { flex: 0 0 auto; margin-left: 12px; font-size: 13px; color: rgb(243,239,44); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trade-shell .itemprice { flex: 0 0 auto; margin-left: 12px; font-size: 13px; color: var(--ui-mark); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trade-shell .trade-view { display: flex; gap: 4px; justify-self: start; }
 .trade-shell .trade-view .act { min-height: 32px; padding: 4px 10px; font-size: 12px; }
 /* AUDIT MENU-ORDER U7: on a phone the title has the header's first row whole, the switch and Close the second - beside
@@ -4333,7 +4344,7 @@ ${paceControlsCss('tview')}
 .trade-shell[data-view="grid"] .remotelist { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   grid-auto-rows: max-content; gap: 6px; align-content: start; }
 .trade-shell[data-view="grid"] .itemrow { flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
-  min-height: 0; padding: 8px 6px; text-align: center; border: 1px solid rgba(125,116,96,0.35); }
+  min-height: 0; padding: 8px 6px; text-align: center; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .trade-shell[data-view="grid"] .itemrow .tile { width: 56px; height: 56px; }
 .trade-shell[data-view="grid"] .itemname { align-items: center; width: 100%; }
 .trade-shell[data-view="grid"] .itemname > span:first-child { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -4350,7 +4361,7 @@ ${paceControlsCss('tview')}
    this window is two columns, not three. */
 .trade-shell .trade-detail { display: flex; align-items: center; gap: 14px;
   margin: 10px 0 0; padding: 10px 14px; background: rgba(0,0,0,0.28);
-  border: 1px solid rgba(125,116,96,0.4); border-radius: 2px; flex: 0 0 auto; }
+  border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 40%, transparent); border-radius: 2px; flex: 0 0 auto; }
 .trade-shell .trade-detail .tile { flex: 0 0 auto; }
 .trade-shell .trade-detail { min-height: 78px; box-sizing: border-box; }   /* TRADE-STEADY: the strip's room kept, filled or not */
 .trade-shell .trade-detail-empty { justify-content: center; }
@@ -4377,7 +4388,7 @@ ${paceControlsCss('tview')}
 .trade-shell .trade-qtyk { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #a99b7a; }
 .trade-shell .trade-qtyin { width: 64px; min-height: 32px; padding: 4px 6px; text-align: center;
   font: inherit; font-size: 14px; color: #e8e0c8; background: rgba(0,0,0,0.35);
-  border: 1px solid rgba(125,116,96,0.6); font-variant-numeric: tabular-nums; }
+  border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 60%, transparent); font-variant-numeric: tabular-nums; }
 .trade-shell .trade-qtyin:focus { outline: none; border-color: var(--brass); }
 .trade-shell .trade-qtyall { padding: 4px 10px; min-height: 32px; }
 /* THE CONFIRM/REFUSAL BOX, over the counter it interrupts - Buy/Sell's
@@ -4413,15 +4424,15 @@ ${paceControlsCss('tview')}
 .rest-shell .px-win { width: min(420px, 92vw); height: auto; max-height: min(420px, 80dvh); }
 .rest-shell .selection-acts { flex-direction: column; align-items: stretch; }   /* AUDIT PARTY-REST: the four choices as a column, not a wrapped row */
 .rest-shell .hours-field { display: block; width: 140px; margin: 4px auto 22px; font-family: inherit;
-  font-size: 34px; text-align: center; background: #0e1013; color: var(--bone, #e9e4d9);
-  border: 1px solid var(--iron, #2b323b); border-radius: 3px; padding: 6px 8px; }
-.rest-shell .vitals-line { margin: 10px 0 0; font-size: 14px; color: var(--dim, #9a9486); font-variant-numeric: tabular-nums; }
-.rest-shell .clock-line { margin: 8px 0 0; font-size: 13px; color: var(--dim, #9a9486); text-align: center; }   /* AUDIT LIVED1b U7 */
+  font-size: 34px; text-align: center; background: #0e1013; color: var(--bone, var(--ui-text));
+  border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; padding: 6px 8px; }
+.rest-shell .vitals-line { margin: 10px 0 0; font-size: 14px; color: var(--dim, var(--ui-text-dim)); font-variant-numeric: tabular-nums; }
+.rest-shell .clock-line { margin: 8px 0 0; font-size: 13px; color: var(--dim, var(--ui-text-dim)); text-align: center; }   /* AUDIT LIVED1b U7 */
 .rest-shell .clock-line:empty { display: none; }
 .tavern-shell .px-body { flex: 0 1 auto; overflow-y: auto; padding: 18px 22px 22px; }
 .tavern-shell .sb-top { display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; padding: 12px 16px;
-  border-bottom: 2px solid rgba(125,116,96,0.35); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .tavern-shell .sb-who { text-align: center; }
 .tavern-shell .sb-who h2 { font-family: inherit; font-weight: 400; font-size: 17px; margin: 0;
   letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase;
@@ -4439,7 +4450,7 @@ ${paceControlsCss('tview')}
 .tavern-shell .tavern-room { display: flex; flex-direction: column; gap: 14px; }
 .tavern-shell .tavern-room .goldfield { display: flex; gap: 10px; align-items: center; }
 .tavern-shell .tavern-room .goldfield input { flex: 1 1 auto; background: rgba(0,0,0,0.35);
-  border: 1px solid rgba(125,116,96,0.5); color: #e8e0c8; padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); color: #e8e0c8; padding: 8px 10px;
   font-family: inherit; font-size: 14px; border-radius: 2px; }
 /* THE FOOD & DRINK LIST - the pack's own itemrow, two columns (a name
    and a price) rather than one run-on line, so it reads like every
@@ -4451,7 +4462,7 @@ ${paceControlsCss('tview')}
   gap: 12px; width: 100%; text-align: left; }
 .tavern-shell .tavern-price { color: var(--brass); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 .tavern-shell .tavern-menu-header { margin: 10px 0 2px; font-size: 11px; letter-spacing: 0.12em;
-  text-transform: uppercase; color: #9c937d; }
+  text-transform: uppercase; color: var(--ui-text-dim); }
 .tavern-shell .tavern-menu-header:first-child { margin-top: 0; }
 /* THE CONFIRM/REFUSAL BOX - the room offer's Yes/No, the not-hungry and
    not-enough-gold notices, a meal or a drink's own line. */
@@ -4488,20 +4499,20 @@ ${paceControlsCss('tview')}
    remove the classic has always had. */
 .cr-shell .cr-entries { display: flex; flex-direction: column; gap: 14px; }
 .cr-shell .cr-entry { max-width: 66ch; padding: 12px 16px 10px;
-  background: rgba(10,12,17,0.5); border: 2px solid rgba(125,116,96,0.3); }
-.cr-shell .cr-entry:hover { border-color: rgba(125,116,96,0.55); }
+  background: rgba(10,12,17,0.5); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.cr-shell .cr-entry:hover { border-color: color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .cr-shell .cr-head { display: flex; align-items: baseline; gap: 12px;
   padding-bottom: 8px; margin-bottom: 10px;
-  border-bottom: 2px solid rgba(125,116,96,0.28); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 28%, transparent); }
 .cr-shell .cr-when { flex: 1; min-width: 0; color: var(--brass); font-size: 12px;
   letter-spacing: 0.14em; text-transform: uppercase;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .cr-shell .cr-rm { flex: 0 0 auto; min-width: 28px; min-height: 28px; padding: 0 8px;
-  background: none; border: 2px solid rgba(125,116,96,0.35); color: #9c937d;
+  background: none; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); color: var(--ui-text-dim);
   font: inherit; font-size: 14px; cursor: pointer; }
 .cr-shell .cr-rm:hover, .cr-shell .cr-rm:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* PX24c: a message has no dated head; the card keeps its frame and the
    head row collapses rather than printing a lie.
    AND THE THIRD SCOPING FAULT: .sb-frame and .sb-chip were scoped to
@@ -4519,10 +4530,10 @@ ${paceControlsCss('tview')}
 .cr-shell .cr-fold { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px;
   padding: 0; background: none; border: 0; font: inherit; color: inherit;
   text-align: left; cursor: pointer; }
-.cr-shell .cr-fold .cr-caret { flex: 0 0 auto; color: #9c937d; font-size: 11px; }
+.cr-shell .cr-fold .cr-caret { flex: 0 0 auto; color: var(--ui-text-dim); font-size: 11px; }
 .cr-shell .cr-fold:hover .cr-when, .cr-shell .cr-fold:focus-visible .cr-when,
 .cr-shell .cr-fold:hover .cr-caret, .cr-shell .cr-fold:focus-visible .cr-caret {
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .cr-shell .cr-fold:focus-visible { outline: none; }
 .cr-shell .cr-head.cr-headless .cr-fold { padding-bottom: 6px; }
 .cr-shell .cr-foldall { margin: 0 0 14px; max-width: 66ch; }
@@ -4542,14 +4553,14 @@ ${paceControlsCss('tview')}
 .cr-shell .cr-wherenote { flex-basis: 100%; color: #b9b094; font-size: 13px; line-height: 1.5; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .cr-shell .cr-timer { color: #c5bda2; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.cr-shell .cr-timer.urgent { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.cr-shell .cr-timer.urgent { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .cr-shell .cr-entry.cr-shut .cr-where { margin: 8px 0 0; }
 @media (pointer: coarse) { .cr-shell .cr-where .act { min-height: 44px; } }
 /* JOURNAL1: A NOTE'S SHARE - the strip under the note's head: who the page can be held out to (the players near
    enough to talk to, a button each, which wraps as the names do), and the letter. What the last press did is said
    under it in the journal's dim hand. A name at its widest breaks inside its button rather than out of the card. */
 .cr-shell .cr-sharebox { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 10px 12px;
-  background: rgba(10,12,17,0.55); border: 2px solid rgba(125,116,96,0.3); }
+  background: rgba(10,12,17,0.55); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .cr-shell .cr-sharerow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .cr-shell .cr-sharelabel { flex: none; color: var(--brass); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
@@ -4560,13 +4571,13 @@ ${paceControlsCss('tview')}
 .cr-shell .sb-frame { margin: 0 0 16px; }
 .cr-shell .cr-compose { display: flex; gap: 10px; margin: 0 0 18px; max-width: 66ch; }
 .cr-shell .cr-compose input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px;
-  background: rgba(10,12,17,0.6); border: 2px solid rgba(125,116,96,0.35);
+  background: rgba(10,12,17,0.6); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #d8cfae; font: inherit; font-size: 15px; }
 .cr-shell .cr-compose input:focus { outline: none; border-color: var(--brass); }
-.cr-shell .cr-compose input::placeholder { color: #9c937d; }
+.cr-shell .cr-compose input::placeholder { color: var(--ui-text-dim); }
 @media (pointer: coarse) { .cr-shell .cr-rm { min-width: 44px; min-height: 44px; } }
-.cr-shell .cr-row .sb-cost { color: #9c937d; }
-.cr-shell .cr-row.on .sb-cost { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.cr-shell .cr-row .sb-cost { color: var(--ui-text-dim); }
+.cr-shell .cr-row.on .sb-cost { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* AUDIT UI: the settings row's own controls, sized for a thumb wherever
    there is one. Here rather than in each component, so the LAW has one
@@ -4586,13 +4597,13 @@ ${paceControlsCss('tview')}
   .ft-segb, .ft-mchip, .ft-tile-more, .opt-search, .opt-filters .chip, .sec-jumpbtn { min-height: 44px; }   /* FT18: the search is a thumb's target too (ORG2: and the filters and the jumps) */
   .ft-keys-to { min-height: 44px; }   /* UXB1-F: the keys' door is a control too */
 }
-.shell .step { border: 2px solid rgba(125,116,96,0.55); border-radius: 0; background: none;
+.shell .step { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; background: none;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.shell .step:hover { color: rgb(243,239,44); border-color: var(--brass);
+.shell .step:hover { color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.shell .swatch { border: 2px solid rgba(125,116,96,0.55); border-radius: 0; }
+.shell .swatch { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; }
 .shell .dcard h3 { font-size: 20px; }
-.shell .dcard code { font-family: inherit; border: 2px solid rgba(125,116,96,0.4);
+.shell .dcard code { font-family: inherit; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 40%, transparent);
   border-radius: 0; background: rgba(0,0,0,0.35); letter-spacing: 0.06em; }
 .shell .sheet-close { letter-spacing: 0.2em; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* tier dots stay their tier colours; only the shape squares off. */
@@ -4602,14 +4613,14 @@ ${paceControlsCss('tview')}
    replace the painted grid gaps. Paint and grounds only - the grid,
    the sizes and every measured target are exactly where they were. */
 .shell { position: relative; z-index: 1; background: transparent; }
-.shell .side { background: rgba(10,12,17,0.62); border-right: 2px solid rgba(125,116,96,0.35); }
+.shell .side { background: rgba(10,12,17,0.62); border-right: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .shell .pane { background: transparent; }
-.shell .head { background: transparent; border-bottom: 2px solid rgba(125,116,96,0.35); }
+.shell .head { background: transparent; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .shell .panes { background: transparent; }
-.shell .subrail { background: rgba(10,12,17,0.45); border-right: 2px solid rgba(125,116,96,0.35); }
+.shell .subrail { background: rgba(10,12,17,0.45); border-right: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .shell .list { background: rgba(10,12,17,0.38); }   /* a breath of scrim so the stars stay behind the words */
-.shell .detail { background: rgba(10,12,17,0.55); border-left: 2px solid rgba(125,116,96,0.35); }
-.shell .row { background: none; border-bottom: 2px solid rgba(125,116,96,0.3); }
+.shell .detail { background: rgba(10,12,17,0.55); border-left: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
+.shell .row { background: none; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .shell .row:hover { background: rgba(0,0,0,0.25); }
 .shell .row.on { background: rgba(0,0,0,0.25); box-shadow: none; }
 .shell .foot { background: transparent; }
@@ -4648,16 +4659,16 @@ ${paceControlsCss('tview')}
   .shell, .px-win { scrollbar-width: thin; scrollbar-color: rgba(125,116,96,0.6) rgba(0,0,0,0.3); } }
 
 .shell .railbtn.on .rk::before, .shell .railbtn:focus-visible .rk::before {
-  content: '\\25c6  '; color: rgb(243,239,44); font-size: 12px;
+  content: '\\25c6  '; color: var(--ui-mark); font-size: 12px;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.shell .subbtn.on::before { content: '\\25c6'; color: rgb(243,239,44); font-size: 11px;
+.shell .subbtn.on::before { content: '\\25c6'; color: var(--ui-mark); font-size: 11px;
   margin-right: 8px; text-shadow: 2px 2px 0 rgb(93,77,12); }
 .shell .more-dot { width: auto; height: auto; background: none; }
 .shell .more-dot::before { content: '\\25c6'; color: var(--brass); font-size: 10px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 
 .shell .head { display: flex; align-items: center; gap: 16px;
-  border-bottom: 2px solid rgba(125,116,96,0.35); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .shell .head::before, .shell .head::after { content: ''; flex: 1; height: 2px; max-width: 110px;
   background: linear-gradient(90deg, transparent, rgba(125,116,96,0.7)); }
 .shell .head::after { background: linear-gradient(90deg, rgba(125,116,96,0.7), transparent); }
@@ -4674,16 +4685,16 @@ ${paceControlsCss('tview')}
 .shell .empty p { text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 
 .shell .row-main:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
-.shell .row-main:focus-visible .row-name { color: rgb(243,239,44);
+.shell .row-main:focus-visible .row-name { color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .shell .subbtn:focus-visible, .shell .railbtn:focus-visible { outline: none;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-qrow:focus-visible { outline: none; }
 .px-setwrap .row-main:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 
 .shell .row, .shell .act, .shell .step { transition: none; }
 .shell .dcard .status { color: #c5bda2; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.shell .tag { border: 2px solid rgba(125,116,96,0.4); color: rgb(243,239,44);
+.shell .tag { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 40%, transparent); color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); letter-spacing: 0.24em; }
 
 /* ── PX13: THE WIZARD WEARS THE PIXELS ──────────────────────────
@@ -4697,15 +4708,15 @@ ${paceControlsCss('tview')}
 .wizard { background: transparent; }
 .wizard .railbtn .rk::before { content: '\\25c7  '; color: rgba(125,116,96,0.55);
   font-size: 12px; }
-.wizard .railbtn.done .rk::before { content: '\\25c6  '; color: #9c937d; }
-.wizard .railbtn.on .rk::before { content: '\\25c6  '; color: rgb(243,239,44);
+.wizard .railbtn.done .rk::before { content: '\\25c6  '; color: var(--ui-text-dim); }
+.wizard .railbtn.on .rk::before { content: '\\25c6  '; color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .wizard .railbtn.done { border-left-color: transparent; }
-.wizard .railbtn.done .rk { color: #9c937d; }
+.wizard .railbtn.done .rk { color: var(--ui-text-dim); }
 .wizard .railbtn.todo .rk { color: rgba(125,116,96,0.5); }
 .wizard .stepstrip .seg { border-radius: 0; background: rgba(125,116,96,0.3); }
 .wizard .stepstrip .seg.on { background: var(--brass); }
-.wizard .steptext { letter-spacing: 0.14em; text-transform: uppercase; color: #9c937d;
+.wizard .steptext { letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-text-dim);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* The stage questions take the window's wing rules - every screen
    asks its one question between the same ornaments. */
@@ -4718,56 +4729,56 @@ ${paceControlsCss('tview')}
 .wizard .choose h2::after { background: linear-gradient(90deg, rgba(125,116,96,0.7), transparent); }
 /* The big choices: pixel plaques - the About box's language at
    decision size. */
-.wizard .bigbtn { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.wizard .bigbtn { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: rgba(10,12,17,0.55); color: #d8cfae; font-family: inherit;
   letter-spacing: 0.1em; text-transform: uppercase; font-size: 16px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .wizard .bigbtn:hover, .wizard .bigbtn:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass); background: rgba(0,0,0,0.35);
+  color: var(--ui-mark); border-color: var(--brass); background: rgba(0,0,0,0.35);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.wizard .bigbtn.on { color: rgb(243,239,44); border-color: var(--brass);
+.wizard .bigbtn.on { color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* The race grid and the map's fallback list ride the same plaque. */
-.wizard .racegrid button { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.wizard .racegrid button { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: rgba(10,12,17,0.55); color: #d8cfae; font-family: inherit;
   letter-spacing: 0.1em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .wizard .racegrid button:hover, .wizard .racegrid button:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass);
+  color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* The name box: a pixel field - ink ground, 2px frame, gold focus. */
 .wizard .namebox { font-family: inherit; font-size: 20px; letter-spacing: 0.08em;
-  color: #d8cfae; background: rgba(0,0,0,0.4); border: 2px solid rgba(125,116,96,0.55);
+  color: #d8cfae; background: rgba(0,0,0,0.4); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
   border-radius: 0; padding: 10px 14px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .wizard .namebox:focus { outline: none; border-color: var(--brass);
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* The ten faces: 2px frames, the chosen one gold - and the number
    fallback reads as a plaque, not a hole. */
-.wizard .facegrid button { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.wizard .facegrid button { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: rgba(10,12,17,0.55); transition: none; }
 .wizard .facegrid button:hover, .wizard .facegrid button:focus-visible { outline: none; border-color: var(--brass); }
 .wizard .facegrid button.on { border-color: var(--brass);
-  outline: 2px solid rgba(192,138,62,0.5); outline-offset: 2px; }
-.wizard .facenum { font-family: inherit; color: #9c937d; font-size: 18px;
+  outline: 2px solid color-mix(in srgb, var(--ui-accent) 50%, transparent); outline-offset: 2px; }
+.wizard .facenum { font-family: inherit; color: var(--ui-text-dim); font-size: 18px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* Reflexes: the five bands as plaques, the chosen one gold. */
-.wizard .reflexbtn { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.wizard .reflexbtn { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: rgba(10,12,17,0.55); color: #d8cfae; font-family: inherit;
   letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .wizard .reflexbtn:hover, .wizard .reflexbtn:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.wizard .reflexbtn.on { color: rgb(243,239,44); border-color: var(--brass);
+  color: var(--ui-mark); border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.wizard .reflexbtn.on { color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* The map's caption and the pending-stage words sit in pixel dim. */
-.wizard .mapnote { color: #9c937d; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
+.wizard .mapnote { color: var(--ui-text-dim); text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* PX17a: the description reads as prose - a size a person reads at,
    air between the lines, air between the paragraphs. */
 .wizard .dcard p { font-size: 15px; line-height: 1.6; margin: 0 0 12px;
   color: #c5bda2; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* The action bar's Back/Cancel is the shell's own .act, already
    repainted; the bar just loses its old hairline for the 2px rule. */
-.wizard .actionbar { border-top: 2px solid rgba(125,116,96,0.35); background: transparent; }
+.wizard .actionbar { border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: transparent; }
 /* PX13b (Mac: "the main background is still the old basic ui"): the
    stage ground was .stagebody's var(--iron) - the SAME gap-paint
    trick PX10b found on the settings .panes, one file later. Off, and
@@ -4793,9 +4804,9 @@ ${paceControlsCss('tview')}
 .dagger-val { color: var(--brass); font-size: 18px; font-variant-numeric: tabular-nums;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .dagger.red .dagger-val { color: var(--blood); }
-.dagger-track { position: relative; height: 44px; margin: 6px 8px 2px; border-bottom: 2px solid rgba(125,116,96,0.45); }
-.dagger-band { position: absolute; bottom: 0; height: 8px; background: rgba(192,138,62,0.18);
-  border: 1px solid rgba(192,138,62,0.55); border-bottom: 0; }
+.dagger-track { position: relative; height: 44px; margin: 6px 8px 2px; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
+.dagger-band { position: absolute; bottom: 0; height: 8px; background: color-mix(in srgb, var(--ui-accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent); border-bottom: 0; }
 .dagger-zero { position: absolute; bottom: 0; width: 2px; height: 12px; background: rgba(125,116,96,0.85);
   transform: translateX(-1px); }
 .dagger-mark { position: absolute; bottom: 2px; transform: translateX(-50%); line-height: 0; }
@@ -4805,7 +4816,7 @@ ${paceControlsCss('tview')}
 .dagger-grip { fill: #7d5a2e; }
 .dagger.red .dagger-blade { fill: var(--blood); }
 .dagger-ends { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em;
-  text-transform: uppercase; color: #9c937d; margin: 0 6px; }
+  text-transform: uppercase; color: var(--ui-text-dim); margin: 0 6px; }
 .dagger-note { margin-top: 4px; }
 .dagger.red .dagger-note { color: var(--blood); }
 .skillpane > .dagger { padding-left: 0; padding-right: 0; margin-bottom: 10px; }
@@ -4813,10 +4824,10 @@ ${paceControlsCss('tview')}
 .classio h3 { margin: 0 0 6px; }
 .classio-text { display: block; width: 100%; box-sizing: border-box; min-height: 64px; margin: 8px 0 0;
   font: inherit; font-size: 13px; color: #d8cfae; background: rgba(0,0,0,0.4);
-  border: 2px solid rgba(125,116,96,0.55); border-radius: 0; padding: 8px 10px; resize: vertical; }
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; padding: 8px 10px; resize: vertical; }
 .classio-text:focus { outline: none; border-color: var(--brass); }
 .classio-note { margin: 10px 0 0; font-size: 13px; color: var(--brass); text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.b-acts .act.on { border-color: var(--brass); color: rgb(243,239,44); }
+.b-acts .act.on { border-color: var(--brass); color: var(--ui-mark); }
 /* J: the builder's grid areas - the DOM keeps the phone's reading order
    (name, skills, attributes, class, acts) and the grid places it. */
 @media (min-width: 900px) {
@@ -4916,7 +4927,7 @@ ${paceControlsCss('tview')}
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-knot-outer { font-size: 64px; color: rgba(125,116,96,0.4); }
 .px-knot-mid { font-size: 34px; color: var(--brass); }
-.px-knot-core { font-size: 14px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-knot-core { font-size: 14px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* THE ARMS: a 2px rule from the knot, a small gem at its middle, an
    open terminal past the label. */
 .px-arm { position: absolute; font: inherit; font-size: 22px; letter-spacing: 0.18em;
@@ -4924,7 +4935,7 @@ ${paceControlsCss('tview')}
   border: 0; cursor: pointer; min-height: 44px; min-width: 44px; padding: 8px 14px;
   display: flex; align-items: center; gap: 12px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); transition: none; }
-.px-arm .px-c { font-size: 13px; color: rgb(243,239,44); visibility: hidden;
+.px-arm .px-c { font-size: 13px; color: var(--ui-mark); visibility: hidden;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-arm .px-term { font-size: 11px; color: rgba(125,116,96,0.7);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
@@ -4932,7 +4943,7 @@ ${paceControlsCss('tview')}
 .px-arm::after { content: '\\25c6'; position: absolute; font-size: 9px;
   color: rgba(192,138,62,0.8); text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-arm.on, .px-arm:hover, .px-arm:focus-visible { outline: none;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-arm.on .px-c, .px-arm:hover .px-c, .px-arm:focus-visible .px-c { visibility: visible; }
 .px-arm.on .px-term, .px-arm:hover .px-term { color: var(--brass); }
 .px-arm.on::before, .px-arm:hover::before { background: var(--brass); }
@@ -4956,7 +4967,7 @@ ${paceControlsCss('tview')}
 .px-w::before { left: 100%; top: 50%; height: 2px; width: 62px; transform: translateY(-50%); }
 .px-w::after { left: calc(100% + 31px); top: 50%; transform: translate(-50%,-50%); }
 /* THE HINT: the keys, taught where they are used. */
-.px-dialhint { color: #9c937d; font-size: 13px; letter-spacing: 0.2em; text-indent: 0.2em;
+.px-dialhint { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.2em; text-indent: 0.2em;
   text-transform: uppercase; margin: 0 0 18px; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 @media (max-width: 480px) {
   .px-arm { font-size: 17px; }
@@ -5054,7 +5065,7 @@ ${paceControlsCss('tview')}
 }
 .pack-win { position: relative; width: min(1040px, 95vw); height: min(660px, 94dvh);   /* PX22: a short viewport keeps its rows before its margins */
   display: flex; flex-direction: column;
-  background: rgba(10,12,17,0.72); border: 2px solid #7d7460;
+  background: rgba(10,12,17,0.72); border: 2px solid var(--ui-edge-mid);
   transform: translateY(8px); transition: transform 0.22s steps(5, end); }
 .pack-shell.on .pack-win { transform: none; }
 @media (prefers-reduced-motion: reduce) { .pack-win { transform: none; transition: none; } }
@@ -5064,7 +5075,7 @@ ${paceControlsCss('tview')}
 .pack-win .px-bl { left: -1px; bottom: -1px; transform: translate(-50%,50%); }
 .pack-win .px-br { right: -1px; bottom: -1px; transform: translate(50%,50%); }
 .pack-shell .pack-id { display: flex; justify-content: space-between; align-items: center;
-  background: transparent; border-bottom: 2px solid rgba(125,116,96,0.35); padding: 8px 16px; }
+  background: transparent; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); padding: 8px 16px; }
 .pack-shell .pack-id h2 { font-family: inherit; font-weight: 400; font-size: 20px; margin: 0;
   letter-spacing: 0.18em; text-indent: 0.18em; text-transform: uppercase;
   display: flex; align-items: center; gap: 14px; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
@@ -5089,7 +5100,7 @@ ${paceControlsCss('tview')}
 .pack-shell .pack-main { flex: 0 0 auto; display: grid;
   grid-template-columns: 1fr; }   /* PX19i: the details ride a tooltip; the character takes the width */
 .pack-shell .pack-dock { flex: 1 1 auto; min-height: 100px; display: flex;
-  flex-direction: column; border-top: 2px solid rgba(125,116,96,0.35);
+  flex-direction: column; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   background: rgba(0,0,0,0.25); }   /* PX22: never less than the tabs and one row */
 .pack-shell .packcats { flex: 0 0 auto; }
 /* PX22: a 40px tab strip, not 64 - the 24px it gives back is the
@@ -5097,16 +5108,16 @@ ${paceControlsCss('tview')}
 .pack-shell .pack-dock .packtab { min-height: 36px; padding: 2px 14px; }
 
 .pack-shell .packcats { background: transparent; border-right: 0;
-  border-bottom: 2px solid rgba(125,116,96,0.3); overflow-x: auto; padding: 0 8px; }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); overflow-x: auto; padding: 0 8px; }
 .pack-shell .packtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; margin: 0; }   /* PX31: nine pages, three by three */
 .pack-shell .packtab { display: flex; align-items: center; gap: 6px; text-align: left; min-width: 0; overflow: hidden;
   min-height: 44px; padding: 8px 6px; border: 0; background: none; cursor: pointer;
   color: #a89f88; font-family: inherit; font-size: 12px; letter-spacing: 0.06em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); white-space: nowrap; text-overflow: ellipsis; }
-.pack-shell .packtab .count { font-family: inherit; font-size: 11px; color: #9c937d;
+.pack-shell .packtab .count { font-family: inherit; font-size: 11px; color: var(--ui-text-dim);
   background: none; border: 0; margin-left: auto; }
 .pack-shell .packtab:hover, .pack-shell .packtab:focus-visible { outline: none; color: #d8cfae; }
-.pack-shell .packtab.on { color: rgb(243,239,44);
+.pack-shell .packtab.on { color: var(--ui-mark);
   box-shadow: inset 0 -2px 0 var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .pack-shell .packtab.on::after { content: '\\25c6'; font-size: 10px; margin-left: 8px; }
 .pack-shell .packlists { display: block; background: transparent; overflow-y: auto;
@@ -5119,11 +5130,11 @@ ${paceControlsCss('tview')}
   justify-content: center; padding: 4px 10px 8px; }
 .pack-shell .salvagefoot .salvagecount { color: #d8cfae; font-size: 13px; margin-right: 6px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.pack-shell .itemrow.salvpick { border-color: var(--brass); outline: 2px solid rgba(192,138,62,0.5); outline-offset: 2px; }
+.pack-shell .itemrow.salvpick { border-color: var(--brass); outline: 2px solid color-mix(in srgb, var(--ui-accent) 50%, transparent); outline-offset: 2px; }
 .pack-shell .itemrow.salvno { opacity: 0.45; }
-.pack-shell .itemrow .salv-mark { position: absolute; right: 2px; top: 1px; z-index: 3; color: rgb(243,239,44); font-size: 12px;   /* AUDIT BATCH C7: over the Plus face's sigil rune (z-index 2) */
+.pack-shell .itemrow .salv-mark { position: absolute; right: 2px; top: 1px; z-index: 3; color: var(--ui-mark); font-size: 12px;   /* AUDIT BATCH C7: over the Plus face's sigil rune (z-index 2) */
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.inv-salvage-many .salvagenames { color: #9c937d; font-size: 13px; }
+.inv-salvage-many .salvagenames { color: var(--ui-text-dim); font-size: 13px; }
 /* The dock's rows are the reference's TILE GRID: square panels, the
    monogram carrying the item, the count in the corner, the name in
    the title and the plaque. The tiles live directly in .packcol -
@@ -5138,7 +5149,7 @@ ${paceControlsCss('tview')}
 /* WALLET-UI: the wallet's ledger - its two parts under their names, a label and a figure a row, the figures in one
    column at the right; an empty one dimmed, a letter's worth under its count */
 .pack-shell .walletsheet { text-align: left; margin: 2px 0 6px; }
-.pack-shell .walletsheet .wallet-head { margin: 12px 0 4px; padding: 0 0 4px; border-bottom: 1px solid rgba(125,116,96,0.35);
+.pack-shell .walletsheet .wallet-head { margin: 12px 0 4px; padding: 0 0 4px; border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   font-family: inherit; font-weight: 400; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .pack-shell .walletsheet .wallet-head:first-child { margin-top: 8px; }
 .pack-shell .walletsheet .wallet-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
@@ -5157,7 +5168,7 @@ ${paceControlsCss('tview')}
 .pack-shell .pack-dock .packcol.packcats { padding: 0 8px; }
 .pack-shell .itemrow { position: relative; display: flex; align-items: center;
   justify-content: center; width: 64px; height: 64px; padding: 0; cursor: pointer;
-  background: rgba(10,12,17,0.6); border: 2px solid rgba(125,116,96,0.35);
+  background: rgba(10,12,17,0.6); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #a89f88; font-family: inherit; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 /* UI1 (bible/10-UI/Slots-Hotbar-Status.md): THE SLOT IS THE FRAME. 64px (it was 56) round a 52px room the picture is
    fitted into (ui/iconFit.js SLOT_BOX.grid - the room less two pixels a side) - a room, not a box: the tier's border
@@ -5184,21 +5195,21 @@ ${paceControlsCss('tview')}
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .pack-shell .itemrow:hover, .pack-shell .itemrow:focus-visible { outline: none;
   border-color: var(--brass); color: #d8cfae; }
-.pack-shell .itemrow.on { border-color: var(--brass); color: rgb(243,239,44);
-  outline: 2px solid rgba(192,138,62,0.5); outline-offset: 2px; box-shadow: none;
+.pack-shell .itemrow.on { border-color: var(--brass); color: var(--ui-mark);
+  outline: 2px solid color-mix(in srgb, var(--ui-accent) 50%, transparent); outline-offset: 2px; box-shadow: none;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.pack-shell .packempty { color: #9c937d; padding: 12px 16px; font-size: 14px;
+.pack-shell .packempty { color: var(--ui-text-dim); padding: 12px 16px; font-size: 14px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.pack-shell .remotehead, .pack-shell .equippedhead { font-family: inherit; color: #9c937d;
+.pack-shell .remotehead, .pack-shell .equippedhead { font-family: inherit; color: var(--ui-text-dim);
   font-size: 11px; letter-spacing: 0.3em; text-indent: 0.3em; text-transform: uppercase;
-  text-align: center; background: none; border-top: 2px solid rgba(125,116,96,0.3);
+  text-align: center; background: none; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent);
   border-bottom: 0; padding: 10px 0 4px; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .pack-shell .remotewho, .pack-shell .remotewho * { font-family: inherit; }
 .pack-shell h3, .pack-shell .equippedhead h3, .pack-shell .remotehead * { font-family: inherit;
   font-weight: 400; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; }
 .pack-shell .equippedhead h3 { font-size: 17px; color: #d8cfae; margin: 0;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.pack-shell .equippedhead .meta { font-size: 11px; color: #9c937d; margin: 2px 0 0; }
+.pack-shell .equippedhead .meta { font-size: 11px; color: var(--ui-text-dim); margin: 2px 0 0; }
 .pack-shell .remoteacts { padding: 0 10px; }
 /* The showcase column: the figure over the plaque, both scrolling
    together, the game glass behind them through the window. */
@@ -5254,7 +5265,7 @@ ${paceControlsCss('tview')}
   /* the border moves with the wall: it was the top of a dock and it
      is the side of a column. */
   .pack-shell .pack-dock { min-height: 0; border-top: 0;
-    border-left: 2px solid rgba(125,116,96,0.35); }
+    border-left: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
   /* THE TAB STRIP IS A 2x2, DELIBERATELY. The four tabs need about
      550px on one line and no column here is that wide, so the strip
      WRAPPED - which cost the same 76px this grid costs and looked
@@ -5344,7 +5355,7 @@ ${paceControlsCss('tview')}
 @media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 540px) {
   .pack-shell .pack { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .pack-shell .pack-main { min-width: 0; }
-  .pack-shell .pack-dock { min-height: 0; border-top: 0; border-left: 2px solid rgba(125,116,96,0.35); }
+  .pack-shell .pack-dock { min-height: 0; border-top: 0; border-left: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 }
 /* .packtip.packdetail outranks the base .packdetail column rules
    (same-specificity, later-in-sheet was the trap: the tip computed
@@ -5388,7 +5399,7 @@ ${paceControlsCss('tview')}
 @supports not selector(::-webkit-scrollbar) {
   .pack-shell .packtip.packdetail .card-body { scrollbar-width: thin; scrollbar-color: rgba(125,116,96,0.7) transparent; } }
 .pack-shell .packtip.packdetail .card > .acts { flex: 0 0 auto; margin-top: 8px; padding-top: 10px;
-  border-top: 2px solid rgba(125,116,96,0.35); }
+  border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .pack-shell .packtip.packdetail .card .bigicon { padding: 2px 0 8px; min-height: 0; }
 .pack-shell .packtip.packdetail .card.card-compact .bigicon img { max-width: 56px; max-height: 56px; }
 .pack-shell .packtip.packdetail .card.card-tight .bigicon { display: none; }
@@ -5414,7 +5425,7 @@ ${paceControlsCss('tview')}
   .pack-shell .packtip.packdetail { position: fixed; width: auto; max-width: none;
     left: 0 !important; right: 0; top: auto !important; bottom: 0; max-height: none; }
 }
-.pack-shell .figure-doll { border: 2px solid rgba(125,116,96,0.55); background: rgba(0,0,0,0.3); }
+.pack-shell .figure-doll { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); background: rgba(0,0,0,0.3); }
 .pack-shell .slotmap, .pack-shell .wornlist, .pack-shell .equipped { background: rgba(0,0,0,0.3); }
 /* PX19d: THE SLOTS STAND ON THE BODY (Mac's concept reference) - the
    worn map places each tile AT the classic doll's own anatomical
@@ -5429,7 +5440,7 @@ ${paceControlsCss('tview')}
 .pack-shell .equipped .wornmap { flex: 1; min-height: 0; }
 /* PX20c: the name in the title bar, after PACK, in the dim - the bar
    already names the window, so the character is the second word. */
-.pack-shell .pack-id .pack-who { color: #9c937d; margin-left: 4px; }
+.pack-shell .pack-id .pack-who { color: var(--ui-text-dim); margin-left: 4px; }
 .pack-shell .pack-id .pack-who::before { content: '\\00b7'; margin-right: 14px; }
 /* PX19g: the region FITS ITS SPACE - 5 rows of 52 + gaps + the WORN
    head ~= 310, inside the main area's ~380 - so the character sheet
@@ -5466,8 +5477,8 @@ ${paceControlsCss('tview')}
   gap: 4px; border: 0; background: none; outline: 0;
   overflow: visible; color: rgba(125,116,96,0.6); padding: 2px 0; }
 .pack-shell .wornmap-doll.model img, .pack-shell .wornmap-doll.model canvas { cursor: ew-resize; image-rendering: auto; object-fit: contain; max-height: 100%; }   /* MF1: the model is a canvas */
-.pack-shell .wornmap-doll.noart { border: 2px solid rgba(125,116,96,0.45);
-  background: rgba(0,0,0,0.35); outline: 2px solid rgba(125,116,96,0.25);
+.pack-shell .wornmap-doll.noart { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent);
+  background: rgba(0,0,0,0.35); outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 25%, transparent);
   outline-offset: 3px; overflow: hidden; }
 /* PX20c (Mac: "ensure the paperdoll's slot is a perfect fit"): the
    cell was whatever the grid's centre column happened to be, so the
@@ -5492,7 +5503,7 @@ ${paceControlsCss('tview')}
 .pack-shell .equipped .wornrow { position: relative; z-index: 1;
   display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
   gap: 14px; min-height: 44px; padding: 8px 14px; overflow: hidden; text-align: left;
-  background: rgba(10,12,17,0.72); border: 2px solid rgba(125,116,96,0.35);
+  background: rgba(10,12,17,0.72); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #a89f88; font-family: inherit; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 /* PX19g hid this line because a 52px square clipped it; PX20c gives
    the tiles the region's whole width and the name comes back - the
@@ -5516,29 +5527,29 @@ ${paceControlsCss('tview')}
 .pack-shell .wornrow .worntile { font-size: 26px; color: rgba(125,116,96,0.6); }
 .pack-shell .wornslot { flex: 0 0 auto;   /* the base rule's 88px was a column WIDTH; on a vertical tile it becomes 88px of HEIGHT */
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
-  color: #9c937d; max-width: 100%; line-height: 1.1; white-space: nowrap; }
+  color: var(--ui-text-dim); max-width: 100%; line-height: 1.1; white-space: nowrap; }
 .pack-shell .wornrow .itemwt { display: none; }
 .pack-shell button.wornrow { cursor: pointer; }
 .pack-shell button.wornrow:hover, .pack-shell button.wornrow:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.pack-shell .wornrow.on { color: rgb(243,239,44); border-color: var(--brass);
-  outline: 2px solid rgba(192,138,62,0.5); outline-offset: 2px;
+  color: var(--ui-mark); border-color: var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.pack-shell .wornrow.on { color: var(--ui-mark); border-color: var(--brass);
+  outline: 2px solid color-mix(in srgb, var(--ui-accent) 50%, transparent); outline-offset: 2px;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
 .pack-shell .wornrow.wornempty { color: rgba(125,116,96,0.5);
-  border-color: rgba(125,116,96,0.22); background: rgba(0,0,0,0.18); }
+  border-color: color-mix(in srgb, var(--ui-edge-mid) 22%, transparent); background: rgba(0,0,0,0.18); }
 .pack-shell button.wornrow .tile { color: #d8cfae; }
 .pack-shell .wornrow.wornempty .wornname { display: none; }   /* the open diamond and the slot word carry an empty */
 .pack-shell .packdetail { position: relative; transform: none; width: 100%; max-width: 420px; }
 .pack-shell .packdetail .card, .pack-shell .card { min-width: 0; max-width: none;
-  border: 2px solid rgba(216,207,174,0.7); outline: 2px solid rgba(125,116,96,0.35);
+  border: 2px solid rgba(216,207,174,0.7); outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   outline-offset: 4px; border-radius: 0; background: rgba(10,12,17,0.72); padding: 14px 18px; }
 .pack-shell .card h3 { font-family: inherit; font-weight: 400; font-size: 18px;
   letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; text-align: center;
-  margin: 0 0 8px; padding-bottom: 8px; border-bottom: 2px solid rgba(125,116,96,0.5);
+  margin: 0 0 8px; padding-bottom: 8px; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .pack-shell .card .stats { display: grid; grid-template-columns: auto auto;
   justify-content: center; align-items: baseline; gap: 6px 14px; margin: 10px 0; }
-.pack-shell .card .stats dt { color: #9c937d; font-size: 11px; letter-spacing: 0.22em;
+.pack-shell .card .stats dt { color: var(--ui-text-dim); font-size: 11px; letter-spacing: 0.22em;
   text-transform: uppercase; text-align: right; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .pack-shell .card .stats dd { margin: 0; font-size: 19px; overflow-wrap: anywhere;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
@@ -5548,31 +5559,31 @@ ${paceControlsCss('tview')}
   text-transform: uppercase; border: 0; background: none;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .pack-shell .acts { display: flex; justify-content: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.pack-shell .act { border: 2px solid rgba(125,116,96,0.55); border-radius: 0; background: none;
+.pack-shell .act { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; background: none;
   color: #d8cfae; font-family: inherit; letter-spacing: 0.12em; text-transform: uppercase;
   min-height: 44px; padding: 8px 14px; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .pack-shell .act:hover, .pack-shell .act:focus-visible { outline: none;
-  color: rgb(243,239,44); border-color: var(--brass); background: none;
+  color: var(--ui-mark); border-color: var(--brass); background: none;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.pack-shell .act.primary { color: rgb(243,239,44); border-color: var(--brass); background: none;
+.pack-shell .act.primary { color: var(--ui-mark); border-color: var(--brass); background: none;
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.pack-shell .act:disabled { color: rgba(125,116,96,0.45); border-color: rgba(125,116,96,0.3); }
-.pack-shell .sheet-close { color: #9c937d; background: none; border: 0;
+.pack-shell .act:disabled { color: rgba(125,116,96,0.45); border-color: color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.pack-shell .sheet-close { color: var(--ui-text-dim); background: none; border: 0;
   letter-spacing: 0.2em; text-transform: uppercase; min-height: 44px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .pack-shell .packbar { display: flex; align-items: center; gap: 22px;
-  border-top: 2px solid rgba(125,116,96,0.35); background: rgba(0,0,0,0.3);
+  border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(0,0,0,0.3);
   padding: 8px 16px; }
-.pack-shell .packbar .k { color: #9c937d; font-size: 11px; letter-spacing: 0.22em;
+.pack-shell .packbar .k { color: var(--ui-text-dim); font-size: 11px; letter-spacing: 0.22em;
   text-transform: uppercase; margin-right: 8px; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .pack-shell .packbar .v { font-size: 16px; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.pack-shell .packitems { color: #9c937d; font-size: 12px; letter-spacing: 0.14em;
+.pack-shell .packitems { color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.14em;
   text-transform: uppercase; margin-right: auto; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .pack-shell .packcarry { display: flex; align-items: center; gap: 10px; }
 /* AUDIT2 GOLD-DROP 1: the meter gives way first, and no word breaks - with the button the row can ask more than a
    641-760px window has, and the carry's two words then broke onto a second line, a 57px footer. */
 .pack-shell .packcarry .px-meter { flex: 0 1 140px; min-width: 0; height: 8px;
-  border: 2px solid rgba(125,116,96,0.55); background: rgba(0,0,0,0.4); }
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); background: rgba(0,0,0,0.4); }
 .pack-shell .packitems, .pack-shell .packcarry, .pack-shell .packgold { white-space: nowrap; }
 .pack-shell .packgold { display: flex; align-items: baseline; }
 /* GOLD-DROP: the pack's gold button, beside the purse; its field over the bar (AUDIT GOLD-DROP 1).
@@ -5603,7 +5614,7 @@ ${paceControlsCss('tview')}
 .pack-shell .packbar { position: relative; }
 .pack-shell .packbar > .goldfield { position: absolute; right: 16px; bottom: calc(100% + 8px); z-index: 5;
   width: min(360px, calc(100% - 32px)); margin: 0; background: rgba(10,12,17,0.96);
-  border: 2px solid rgba(216,207,174,0.7); outline: 2px solid rgba(125,116,96,0.35); outline-offset: 4px; }
+  border: 2px solid rgba(216,207,174,0.7); outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); outline-offset: 4px; }
 .pack-shell ::-webkit-scrollbar { display: none; }
 .pack-shell .pack-dock .packcol, .pack-shell .packlists, .loot-win { scrollbar-width: none; }
 .loot-win::-webkit-scrollbar { display: none; }
@@ -5628,7 +5639,7 @@ ${paceControlsCss('tview')}
    exceed the frame in the first place. */
 .loot-win { position: relative; width: min(340px, 90vw); max-height: min(700px, 86dvh);
   display: flex; flex-direction: column; overflow: visible;
-  background: rgba(10,12,17,0.72); border: 2px solid #7d7460; padding-bottom: 8px; }
+  background: rgba(10,12,17,0.72); border: 2px solid var(--ui-edge-mid); padding-bottom: 8px; }
 .loot-win.wide { width: min(680px, 94vw); }
 /* CART-FIT (2026-09-27, Discord: "My resolution is 1366 x 768. I tried setting the HUD to %50, but I still can't see
    all the items"). The pack beside a side window - the wagon, the player's own storage - clamped each frame to the
@@ -5654,7 +5665,7 @@ ${paceControlsCss('tview')}
 .loot-win .px-br { right: -1px; bottom: -1px; transform: translate(50%,50%); }
 .loot-win .packremote { border-top: 0; background: transparent; padding: 0 0 4px; }
 .loot-win .remotehead { border-top: 0; padding: 14px 16px 10px;
-  border-bottom: 2px solid rgba(125,116,96,0.3); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 
 /* ── PX21b: THE LOOT WINDOW READS ───────────────────────────────
    Mac: "give it a solid redesign with readability". The loot list
@@ -5678,7 +5689,7 @@ ${paceControlsCss('tview')}
 .loot-win .remotewho { display: flex; flex-direction: column; align-items: center; }
 .loot-win .remoteacts { justify-content: center; padding: 0; }
 .loot-win .remotewho h3 { font-size: 16px; color: #d8cfae; }
-.loot-win .remotewho .meta { font-size: 12px; letter-spacing: 0.14em; color: #9c937d;
+.loot-win .remotewho .meta { font-size: 12px; letter-spacing: 0.14em; color: var(--ui-text-dim);
   text-transform: uppercase; margin-top: 6px; }
 .loot-win .packlists, .loot-win .packcol { display: block; padding: 0; }
 /* The column is a flex box so the head stays put and the list takes
@@ -5696,10 +5707,10 @@ ${paceControlsCss('tview')}
   padding: 12px 12px 0; }
 .piletab { font: inherit; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
   min-height: 32px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px;
-  color: #9c937d; background: rgba(0,0,0,0.35); border: 1px solid rgba(125,116,96,0.45);
+  color: var(--ui-text-dim); background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent);
   cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); max-width: 100%; }
 .piletab:hover, .piletab:focus-visible { outline: none; color: #d8cfae; border-color: var(--brass); }
-.piletab.on { color: rgb(243,239,44); border-color: var(--brass); cursor: default; }
+.piletab.on { color: var(--ui-mark); border-color: var(--brass); cursor: default; }
 .piletabname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .piletabn { color: #d8cfae; font-variant-numeric: tabular-nums; }
 /* WAGON-FILTER (2026-10-04, Mac: "The wagon needs a filter option"): the player's own store - the wagon, their
@@ -5708,21 +5719,21 @@ ${paceControlsCss('tview')}
    hint stood 202-236 px tall and left a phone on its side 1 px of list; one row is 44 px. The menu wears the search's
    dress, the brass on focus. */
 .storefilter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; flex: 0 0 auto;
-  border-bottom: 2px solid rgba(125,116,96,0.3); }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 /* FILTER-FIT (2026-10-17): the menus keep their whole words. Where they do not fit beside the search - a container
    of a few rows draws one column, a narrow window - they move under it together and share that row; on one row the
    search takes the room left over. */
 .storemenus { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .storesearch, .storecat, .storerarity, .storemat { font: inherit; font-size: 13px; min-height: 32px; box-sizing: border-box; color: #d8cfae;
-  background: rgba(0,0,0,0.35); border: 1px solid rgba(125,116,96,0.45); border-radius: 0; }
+  background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); border-radius: 0; }
 .storesearch { flex: 999 1 140px; min-width: 0; padding: 0 8px; }
 .storecat, .storerarity, .storemat { flex: 1 1 0; min-width: 0; padding: 0 4px; text-overflow: ellipsis; }
 .storecat option, .storerarity option, .storemat option { color: #d8cfae; background: #10141a; }
-.storesearch::placeholder { color: #9c937d; }
+.storesearch::placeholder { color: var(--ui-text-dim); }
 .storesearch:focus, .storecat:focus, .storerarity:focus, .storemat:focus { outline: none; border-color: var(--brass); }
 /* SHIFT-STOW's line: its own element, so hiding it leaves no band - on a touch screen (no Shift) and a short screen
    (the list first) */
-.storehint { margin: 0; padding: 4px 10px 0; flex: 0 0 auto; font-size: 11px; letter-spacing: 0.06em; color: #9c937d;
+.storehint { margin: 0; padding: 4px 10px 0; flex: 0 0 auto; font-size: 11px; letter-spacing: 0.06em; color: var(--ui-text-dim);
   text-align: center; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 @media (pointer: coarse), (max-height: 640px) { .storehint { display: none; } }   /* SHIFT-STOW: no Shift to tell of, or no room */
 /* NOT MULTICOL. column-count was the obvious answer and it is the
@@ -5740,7 +5751,7 @@ ${paceControlsCss('tview')}
 .loot-win.wide .remotelist .packempty { grid-column: 1 / -1; }
 .loot-win .itemrow { width: 100%; height: auto; min-height: 52px;
   display: flex; align-items: center; justify-content: flex-start; gap: 12px;
-  padding: 8px 14px; border: 0; border-bottom: 2px solid rgba(125,116,96,0.16);
+  padding: 8px 14px; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 16%, transparent);
   text-align: left; }
 .loot-win .itemrow:last-child { border-bottom-color: transparent; }   /* AUDIT VIRT: unseen, not gone - every row the one height, so a long list's spacers are its rows to the pixel */
 .loot-win .itemrow .tile { width: 38px; height: 38px; font-size: 18px; flex: 0 0 auto; }
@@ -5750,13 +5761,13 @@ ${paceControlsCss('tview')}
 .loot-win .itemrow .itemname > span { overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .loot-win .itemrow .itemname small { font-size: 11px; letter-spacing: 0.12em;
-  text-transform: uppercase; color: #9c937d; }
+  text-transform: uppercase; color: var(--ui-text-dim); }
 .loot-win .itemrow .itemwt { display: block; flex: 0 0 auto; font-size: 12px;
-  color: #9c937d; font-variant-numeric: tabular-nums; }
+  color: var(--ui-text-dim); font-variant-numeric: tabular-nums; }
 .loot-win .itemrow .rowcount, .loot-win .itemrow .count { position: static;
   font-size: 12px; margin-left: 4px; }
 .loot-win .itemrow:hover, .loot-win .itemrow:focus-visible { background: rgba(125,116,96,0.12); }
-.loot-win .itemrow.on { background: rgba(192,138,62,0.14); outline: 0;
+.loot-win .itemrow.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); outline: 0;
   box-shadow: inset 3px 0 0 var(--brass); }
 
 /* ── WORLD-HOVER (PX21c): THE PLAQUE AT THE CROSSHAIR ───────────
@@ -5776,7 +5787,7 @@ ${paceControlsCss('tview')}
 .wplaque { position: fixed; left: var(--wp-x, 50%); top: var(--wp-top, 55%);
   transform: translateX(-50%);
   z-index: 6; display: none; min-width: 190px; max-width: ${PLAQUE_MAX_W}px; --wp-pad-x: 14px; padding: 10px var(--wp-pad-x);
-  background: rgba(10,12,17,0.9); border: 2px solid #7d7460; pointer-events: none;
+  background: rgba(10,12,17,0.9); border: 2px solid var(--ui-edge-mid); pointer-events: none;
   font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; color: #d8cfae;
   font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
@@ -5791,7 +5802,7 @@ ${paceControlsCss('tview')}
 .wplaque-renown { display: inline-block; margin-right: 0.4em; padding: 0 0.3em; min-width: 1.2em; text-align: center;
   font-size: 0.85em; line-height: 1.3; vertical-align: 1px; font-variant-numeric: tabular-nums;
   color: #f2c46b; background: rgba(14, 16, 19, 0.6); border: 1px solid rgba(242, 196, 107, 0.8); border-radius: 2px; }
-.wplaque-sub { font-size: 12px; line-height: 1.4; text-align: center; color: #9c937d; }
+.wplaque-sub { font-size: 12px; line-height: 1.4; text-align: center; color: var(--ui-text-dim); }
 /* UXB1-N (2026-09-25, the UX backlog): somebody else's container - its
    title in the ember a warning wears, its "Private property" line under
    it in a quieter ember - so it never reads as the shop's own stock. */
@@ -5810,7 +5821,7 @@ ${paceControlsCss('tview')}
    the body's list (tools/lootStackProbe.mjs photographed it). The list
    exists only on an itemised frame (has-list), so the divider still
    stands only where there is something to divide. */
-.wplaque-list { padding-top: 8px; margin-top: 8px; border-top: 2px solid rgba(125,116,96,0.3); }
+.wplaque-list { padding-top: 8px; margin-top: 8px; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .wplaque-row { display: flex; align-items: baseline; gap: 10px; font-size: 14px;
   line-height: 1.5; }
 .wplaque-count { margin-left: auto; color: var(--brass); font-size: 12px; }
@@ -5841,9 +5852,9 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 /* AUDIT DISC7 A4: a refused verb (the F-card's disabled row): its reason in its name, italic in the card's own lighter bone (SOC C12's 4.9:1), never dimmed by opacity */
 .wplaque-row.off { font-style: italic; color: #c8c2b4; }
 /* ...and the line that says what the keys do, under the list. */
-.wplaque-keys { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(125,116,96,0.35);
-  color: #9c937d; font-size: 11px; text-align: center; }
-.wplaque-empty, .wplaque-more { color: #9c937d; font-size: 12px; }
+.wplaque-keys { margin-top: 8px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
+  color: var(--ui-text-dim); font-size: 11px; text-align: center; }
+.wplaque-empty, .wplaque-more { color: var(--ui-text-dim); font-size: 12px; }
 /* QUICK-LOOT-STATS: the lit row's numbers, beside the list. Same box as
    the plaque itself - a player should read them as one surface, not as
    a tooltip about a tooltip. Absolutely positioned against the plaque's
@@ -5852,7 +5863,7 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    statsSide) because it depends on the window's width, which a media
    query cannot compare against the reticle's x. */
 .wplaque-stats { position: absolute; top: 0; width: ${STATS_W}px; box-sizing: border-box;
-  padding: 8px 10px; background: rgba(10,12,17,0.9); border: 2px solid #7d7460;
+  padding: 8px 10px; background: rgba(10,12,17,0.9); border: 2px solid var(--ui-edge-mid);
   text-align: left; }
 .wplaque-stats[data-side="right"] { left: calc(100% + ${STATS_GAP}px); }
 .wplaque-stats[data-side="left"] { right: calc(100% + ${STATS_GAP}px); }
@@ -5860,10 +5871,10 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    broken: full width under the list, in the plaque's own flow rather
    than beside it. */
 .wplaque-stats[data-side="below"] { position: static; width: auto; margin-top: 8px;
-  border: 0; border-top: 1px solid rgba(125,116,96,0.35); padding: 6px 0 0; background: none; }
+  border: 0; border-top: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); padding: 6px 0 0; background: none; }
 .wplaque-statrow { display: flex; align-items: baseline; gap: 10px; font-size: 12px;
   line-height: 1.5; color: #d8cfae; }
-.wplaque-statkey { color: #9c937d; }
+.wplaque-statkey { color: var(--ui-text-dim); }
 /* The value is RIGHT-ALIGNED, not merely pushed right. A condition
    reads "Slightly Used (75%)" and the panel is deliberately narrow, so
    that row wraps - and a wrapped value that is only pushed by an auto
@@ -5969,12 +5980,12 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .px-setwrap .panes { display: flex; flex-direction: column; flex: 1; min-width: 0; position: relative; overflow: hidden;
   background: none; }   /* PX10b: the slate lived on .panes (its base gap-colour trick), not .list */
 .px-setwrap .subrail { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px;
-  width: auto; border-right: 0; border-bottom: 2px solid rgba(125,116,96,0.45);
+  width: auto; border-right: 0; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent);
   padding: 4px 6px 6px; overflow: visible; }
 .px-setwrap .subbtn { width: auto; min-height: 40px; padding: 6px 12px; font-size: 14px;   /* ORG2: a strip of tabs, not a column */
   display: flex; align-items: center; gap: 8px;
   color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-setwrap .subbtn.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.px-setwrap .subbtn.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-setwrap .subbtn .count { font-size: 11px; }
 .px-setwrap .list { flex: 1; overflow-y: auto; padding: 8px 12px 12px; background: none; }   /* PX10b: the old sheet's slate panel, off */
 .px-setwrap .row { min-height: 44px; }
@@ -5992,8 +6003,8 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
   transform: translateY(101%); transition: transform 0.18s steps(4); }
 .px-setwrap .detail.open { transform: translateY(0); }
 .px-setwrap .sheet-close { display: block; width: 100%; min-height: 44px;
-  color: #9c937d; letter-spacing: 0.2em; text-transform: uppercase;
-  border-bottom: 2px solid rgba(125,116,96,0.4);
+  color: var(--ui-text-dim); letter-spacing: 0.2em; text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 40%, transparent);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 @media (prefers-reduced-motion: reduce) { .px-setwrap .detail { transition: none; } }
 
@@ -6003,30 +6014,30 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    repaint was scoped to .shell, which the pause window is not in.
    Same repaint, scoped here; the 44px target pseudo-element and every
    size stay exactly as measured. */
-.px-setwrap .row { background: none; border-bottom: 2px solid rgba(125,116,96,0.3); }
+.px-setwrap .row { background: none; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .px-setwrap .row:hover { background: rgba(0,0,0,0.25); }
 .px-setwrap .row.on { background: rgba(0,0,0,0.25); box-shadow: none;
-  outline: 2px solid rgba(192,138,62,0.6); outline-offset: -2px; }
+  outline: 2px solid color-mix(in srgb, var(--ui-accent) 60%, transparent); outline-offset: -2px; }
 .px-setwrap .row-name { font-size: 15px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-setwrap .val { color: #c5bda2; letter-spacing: 0.08em;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.px-setwrap .step { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.px-setwrap .step { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: none; color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-setwrap .step:hover { color: rgb(243,239,44); border-color: var(--brass);
+.px-setwrap .step:hover { color: var(--ui-mark); border-color: var(--brass);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-setwrap .act { border: 2px solid rgba(125,116,96,0.55); border-radius: 0;
+.px-setwrap .act { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0;
   background: none; color: #d8cfae; letter-spacing: 0.14em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
-.px-setwrap .act:hover, .px-setwrap .act:focus-visible { color: rgb(243,239,44);
+.px-setwrap .act:hover, .px-setwrap .act:focus-visible { color: var(--ui-mark);
   border-color: var(--brass); background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-setwrap .act.primary { color: rgb(243,239,44); border-color: var(--brass);
+.px-setwrap .act.primary { color: var(--ui-mark); border-color: var(--brass);
   background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-setwrap .swatch { border: 2px solid rgba(125,116,96,0.55); border-radius: 0; }
+.px-setwrap .swatch { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; }
 .px-setwrap .legend i, .px-setwrap .row i { border-radius: 0; }
 .px-setwrap .dcard h3 { font-family: inherit; font-weight: 400; letter-spacing: 0.12em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .px-setwrap .dcard p { color: #c5bda2; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.px-setwrap .dcard code { font-family: inherit; border: 2px solid rgba(125,116,96,0.4);
+.px-setwrap .dcard code { font-family: inherit; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 40%, transparent);
   border-radius: 0; background: rgba(0,0,0,0.35); letter-spacing: 0.06em; }
 
 /* ── PX18: THE WORLD MAP WEARS THE PIXELS ── the held map's chrome
@@ -6042,55 +6053,55 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .hmlabel { font-family: inherit; letter-spacing: 0.18em; text-indent: 0.18em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .hmsearch input { font-family: inherit; font-size: 16px; letter-spacing: 0.06em;
-  color: #d8cfae; background: rgba(0,0,0,0.4); border: 2px solid rgba(125,116,96,0.55);
+  color: #d8cfae; background: rgba(0,0,0,0.4); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
   border-radius: 0; padding: 8px 12px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.hmsearch input:focus { outline: none; border-color: var(--brass); color: rgb(243,239,44);
+.hmsearch input:focus { outline: none; border-color: var(--brass); color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hmresult { font-family: inherit; border: 0; border-bottom: 2px solid rgba(125,116,96,0.3);
+.hmresult { font-family: inherit; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent);
   background: rgba(10,12,17,0.72); color: #c5bda2; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.hmresult:hover, .hmresult:focus-visible { outline: none; color: rgb(243,239,44);
+.hmresult:hover, .hmresult:focus-visible { outline: none; color: var(--ui-mark);
   background: rgba(0,0,0,0.5); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hmresult-region { color: #9c937d; }
+.hmresult-region { color: var(--ui-text-dim); }
 .hmcard { position: absolute; border: 2px solid rgba(216,207,174,0.7);
-  outline: 2px solid rgba(125,116,96,0.35); outline-offset: 4px; border-radius: 0;
+  outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); outline-offset: 4px; border-radius: 0;
   background: rgba(10,12,17,0.72); font-family: inherit;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .hmcard h3, .hmcard h2 { font-family: inherit; font-weight: 400; letter-spacing: 0.14em;
   text-indent: 0.14em; text-transform: uppercase; text-align: center;
-  border-bottom: 2px solid rgba(125,116,96,0.5); padding-bottom: 8px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); padding-bottom: 8px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.hmmeta { color: #9c937d; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase;
+.hmmeta { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase;
   text-align: center; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .hmprompt { color: #c5bda2; text-align: center; font-size: 15px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .hmpair { display: flex; justify-content: space-between; gap: 14px;
-  border-bottom: 2px solid rgba(125,116,96,0.3); min-height: 32px; align-items: baseline; }
-.hmpair-k { color: #9c937d; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); min-height: 32px; align-items: baseline; }
+.hmpair-k { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .hmacts { display: flex; justify-content: center; gap: 10px; }
 .hmroot .act { border: 2px solid var(--brass); border-radius: 0; background: none;
-  color: rgb(243,239,44); font-family: inherit; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ui-mark); font-family: inherit; letter-spacing: 0.14em; text-transform: uppercase;
   min-height: 44px; padding: 8px 16px; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hmroot .act.hmghost { border-color: rgba(125,116,96,0.55); color: #d8cfae;
+.hmroot .act.hmghost { border-color: color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); color: #d8cfae;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.hmroot .act:hover, .hmroot .act:focus-visible { outline: none; color: rgb(243,239,44);
+.hmroot .act:hover, .hmroot .act:focus-visible { outline: none; color: var(--ui-mark);
   border-color: var(--brass); background: rgba(0,0,0,0.35); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hmhint, .hmband, .hmlegend { color: #9c937d; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
+.hmhint, .hmband, .hmlegend { color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.hmbox { border: 2px solid rgba(216,207,174,0.7); outline: 2px solid rgba(125,116,96,0.35); outline-offset: 4px;
+.hmbox { border: 2px solid rgba(216,207,174,0.7); outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); outline-offset: 4px;
   border-radius: 0; background: rgba(10,12,17,0.86); font-family: inherit; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .hmbox-title { font-family: inherit; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase;
-  border-bottom: 2px solid rgba(125,116,96,0.5); padding-bottom: 8px; }
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); padding-bottom: 8px; }
 .hmbox-row, .hmbox-grid { color: #c5bda2; }
 /* EVENT-TIP: a world event's card at the pointer - the gate's ring, a raided town (ui/eventMapMarks.js) - in the
    pixel home's plaque language; placed in viewport pixels over the root (ui/heldMap.js _showTip) */
 .hmtip { position: absolute; z-index: 3; display: none; pointer-events: none; max-width: min(320px, calc(100vw / var(--hm-ui, 1) - 16px));
   max-height: calc(100vh / var(--hm-ui, 1) - 16px); overflow: hidden;   /* AUDIT TOWN-ECON UI-1: CARD-FIT's bound in height too - a card taller than a landscape phone is held on it */
   padding: 8px 12px; background: rgba(10,12,17,0.9); border: 2px solid rgba(216,207,174,0.7);
-  outline: 2px solid rgba(125,116,96,0.35); outline-offset: 2px; color: #d8cfae; font-family: inherit;
+  outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); outline-offset: 2px; color: #d8cfae; font-family: inherit;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.hmtip-title { letter-spacing: 0.14em; text-transform: uppercase; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12);
-  border-bottom: 2px solid rgba(125,116,96,0.5); padding-bottom: 4px; margin-bottom: 4px; }
+.hmtip-title { letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12);
+  border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); padding-bottom: 4px; margin-bottom: 4px; }
 .hmtip-line { font-size: 14px; line-height: 1.35; color: #c5bda2; }
 /* MAP-KEY: the key - the classic map's four filters, each a toggle with the glyphs it hides beside it - stands ON the
    foot: anchored to the row's own top edge (bottom: 100% of the foot it is a child of), so it rises with the row when
@@ -6106,7 +6117,7 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .hmkeyrow { display: contents; }
 .hmkeyflt { pointer-events: auto; text-align: left; }
 .hmroot .act.hmkeyflt { min-height: 24px; padding: 2px 10px; font-size: 12px; }
-.hmroot .act.hmkeyflt:not(.on) { border-color: rgba(125,116,96,0.55); color: #9c937d; text-decoration: line-through;
+.hmroot .act.hmkeyflt:not(.on) { border-color: color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); color: var(--ui-text-dim); text-decoration: line-through;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .hmroot .act.hmkeyflt:not(.on):hover { color: #d8cfae; border-color: var(--brass); }
 .hmkeykinds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
@@ -6125,29 +6136,29 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .hmwild { position: absolute; z-index: 2; top: 76px; right: 18px; width: min(300px, calc(100vw / var(--hm-ui, 1) - 36px));
   max-height: calc(100% - 170px); overflow: hidden; padding: 12px 14px 14px; pointer-events: auto;
   display: flex; flex-direction: column;   /* LEGEND-FIT: the laws scroll, the foot's buttons never leave the panel */
-  background: rgba(10,12,17,0.92); border: 2px solid rgba(216,207,174,0.7); outline: 2px solid rgba(125,116,96,0.35);
+  background: rgba(10,12,17,0.92); border: 2px solid rgba(216,207,174,0.7); outline: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   outline-offset: 3px; color: #d8cfae; font-family: inherit; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.hmwild-head { border-bottom: 2px solid rgba(125,116,96,0.5); padding-bottom: 8px; margin-bottom: 8px; }
+.hmwild-head { border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); padding-bottom: 8px; margin-bottom: 8px; }
 .hmwild-kicker { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--cinnabar); }
-.hmwild-title { font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(243,239,44);
+.hmwild-title { font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-mark);
   text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hmwild-where { font-size: 13px; line-height: 1.35; color: #9c937d; margin-bottom: 10px; }
-.hmwild-where.in { color: #e9e4d9; }
+.hmwild-where { font-size: 13px; line-height: 1.35; color: var(--ui-text-dim); margin-bottom: 10px; }
+.hmwild-where.in { color: var(--ui-text); }
 .hmwild-rings { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .hmwild-ring { display: grid; grid-template-columns: 16px 1fr auto; grid-template-rows: auto auto; gap: 0 8px;
-  align-items: center; padding: 5px 8px; border: 2px solid rgba(125,116,96,0.35); background: rgba(0,0,0,0.25); }
-.hmwild-ring.mine { border-color: var(--brass); background: rgba(192,138,62,0.12); }
+  align-items: center; padding: 5px 8px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(0,0,0,0.25); }
+.hmwild-ring.mine { border-color: var(--brass); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); }
 .hmwild-sw { grid-row: 1 / span 2; width: 14px; height: 14px; border: 2px solid; box-shadow: 0 0 0 1px rgba(0,0,0,0.8); }
-.hmwild-rname { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #e9e4d9; }
-.hmwild-rname b { color: rgb(243,239,44); font-weight: 400; margin-right: 2px; text-shadow: 2px 2px 0 rgb(93,77,12); }
+.hmwild-rname { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-text); }
+.hmwild-rname b { color: var(--ui-mark); font-weight: 400; margin-right: 2px; text-shadow: 2px 2px 0 rgb(93,77,12); }
 .hmwild-bonus { font-size: 14px; color: #f08a6a; font-variant-numeric: tabular-nums; }
-.hmwild-depth { grid-column: 2 / span 2; font-size: 11px; color: #9c937d; letter-spacing: 0.06em; }
+.hmwild-depth { grid-column: 2 / span 2; font-size: 11px; color: var(--ui-text-dim); letter-spacing: 0.06em; }
 .hmwild-rules { margin: 0 0 12px; padding-left: 16px; font-size: 12px; line-height: 1.4; color: #c5bda2; }
 .hmwild-rules li { margin: 0 0 3px; }
 .hmwild-head, .hmwild-where, .hmwild-rings, .hmwild-foot { flex: none; }
 .hmwild-rules { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.hmwild-foot { display: grid; gap: 6px; padding-top: 8px; border-top: 2px solid rgba(125,116,96,0.35); }
-.hmroot .act.hmwild-go { border-color: var(--brass); color: rgb(243,239,44); }
+.hmwild-foot { display: grid; gap: 6px; padding-top: 8px; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
+.hmroot .act.hmwild-go { border-color: var(--brass); color: var(--ui-mark); }
 .hmroot .act.hmwild-back { width: 100%; min-height: 36px; }
 .hmroot .act.hmkeyzone { border-color: var(--cinnabar); color: #f3d7c9; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 @media (max-width: 860px) {
@@ -6317,21 +6328,21 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    .row - transparent grounds, low-alpha scrims, and 2px rules in the brass line rather than 1px iron). The pause window
    is NOT in this scope: .px-win panels are opaque on purpose, there being a game behind them. A switch's filled
    segment (DISC23-C) outranks the translucent press below, so it reads the same on the shell as on the pause window. */
-.shell .ft-tile { border-bottom: 2px solid rgba(125,116,96,0.3); }
+.shell .ft-tile { border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .shell .ft-tile:hover { background: rgba(0,0,0,0.25); }
 .shell .ft-tile-name { text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.shell .ft-seg { background: rgba(0,0,0,0.3); border: 2px solid rgba(125,116,96,0.35); }
+.shell .ft-seg { background: rgba(0,0,0,0.3); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .shell .ft-segb[aria-pressed="true"] { background: rgba(0,0,0,0.45); }
-.shell .ft-mchip { background: rgba(0,0,0,0.3); border: 2px solid rgba(125,116,96,0.35); }
+.shell .ft-mchip { background: rgba(0,0,0,0.3); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .shell .ft-mchip[aria-pressed="true"] { border-color: var(--verdigris); }
-.shell .opt-search { background: rgba(0,0,0,0.3); border: 2px solid rgba(125,116,96,0.35); }   /* FT18: the search, in the shell's paint */
-.shell .opt-tools { background: rgba(10,12,17,0.94); border-bottom: 2px solid rgba(125,116,96,0.35); }
-.shell .ft-tile-drawer { border-top: 2px solid rgba(125,116,96,0.3); }
-.shell .ft-rail-kv { border-top: 2px solid rgba(125,116,96,0.3); }
-.shell .sec-jump { border-bottom: 2px solid rgba(125,116,96,0.35); }
-.shell .sec-jumpbtn { border: 2px solid rgba(125,116,96,0.35); text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-.shell .sec-head { border-bottom: 2px solid rgba(125,116,96,0.3); }
-.shell .sec-head h3 { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.shell .opt-search { background: rgba(0,0,0,0.3); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }   /* FT18: the search, in the shell's paint */
+.shell .opt-tools { background: rgba(10,12,17,0.94); border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
+.shell .ft-tile-drawer { border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.shell .ft-rail-kv { border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.shell .sec-jump { border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
+.shell .sec-jumpbtn { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
+.shell .sec-head { border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.shell .sec-head h3 { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 
 /* ── OVH1: THE OVERHAULS (2026-09-24, Mac: "3 large panels ... directional arrows allowing you to switch being
    different feature sets") ─────────────────────────────────────────────────────────────────────────────────────
@@ -6341,6 +6352,8 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    brass for a mix of the player's own (Custom). Two columns, then one, as the screen narrows. */
 .look-emptyline { font-family: var(--data); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.look-grid > .theme-panel { grid-column: 1 / -1; }
+.theme-custom { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--ui-line-soft); }
 .look-panel { position: relative; background: var(--slate); border: 1px solid var(--iron); padding: 14px 14px 14px 17px;
   display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .look-panel::before { content: ''; position: absolute; left: 0; top: -1px; bottom: -1px; width: 3px; background: var(--iron); }
@@ -6379,10 +6392,10 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 @media (max-width: 1100px) { .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .look-grid { grid-template-columns: minmax(0, 1fr); } .look-pic { aspect-ratio: 16 / 7; } }
 @media (pointer: coarse) { .look-arrow { height: 44px; } .look-nav { grid-template-columns: 44px minmax(0, 1fr) 44px; } }
-.shell .look-panel { background: none; border: 2px solid rgba(125,116,96,0.3); }
+.shell .look-panel { background: none; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .shell .look-panel::before { left: -2px; top: -2px; bottom: -2px; }
-.shell .look-pic { background: rgba(0,0,0,0.35); border: 2px solid rgba(125,116,96,0.35); }
-.shell .look-arrow { background: rgba(0,0,0,0.3); border: 2px solid rgba(125,116,96,0.35); }
+.shell .look-pic { background: rgba(0,0,0,0.35); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
+.shell .look-arrow { background: rgba(0,0,0,0.3); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
 .px-sys .look-grid { grid-template-columns: minmax(0, 1fr); }
 /* ── LV2: THE RISING ── the enhanced level-up notification. Mac:
    "Next up, I want to implement a new element. The enhanced level up
@@ -6419,9 +6432,9 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .lv-note {
   display: flex; align-items: center; gap: 10px;
   padding: 5px 14px; color: #d8cfae;
-  background: rgba(10,12,17,0.55); border: 2px solid rgba(125,116,96,0.55);
+  background: rgba(10,12,17,0.55); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent);
 }
-.lv-note-gem { font-size: 15px; line-height: 1; color: #9c937d; }
+.lv-note-gem { font-size: 15px; line-height: 1; color: var(--ui-text-dim); }
 .lv-note-body { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .lv-note-title { font-size: 15px; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; }
 .lv-note-sub { font-size: 17px; color: #d8cfae; }
@@ -6430,15 +6443,15 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    reads it here without being told. */
 .lv-note-key {
   font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
-  color: #9c937d; border: 2px solid rgba(125,116,96,0.45); padding: 1px 7px;
+  color: var(--ui-text-dim); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); padding: 1px 7px;
 }
 /* THE LEVEL'S ROW WEARS THE CLASSIC GOLD PAIR, because it is the one
    row that is asking for something. A skill line reports; this one
    invites. */
-.lv-note-level { border-color: rgb(243,239,44); }
+.lv-note-level { border-color: var(--ui-mark); }
 .lv-note-level .lv-note-gem,
-.lv-note-level .lv-note-title { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-note-level .lv-note-sub { font-size: 19px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-note-level .lv-note-title { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-note-level .lv-note-sub { font-size: 19px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .lv-note-level .lv-note-key { color: #d8cfae; border-color: rgba(243,239,44,0.55); }
 /* A MASTERY is the rarest thing this strip ever says - a primary skill
    at 100, once per skill per character - so it is the only row that
@@ -6449,7 +6462,7 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
    unspent, so the row folds down to a quiet reminder that stays. It is
    the same element, not a second one - a reminder drawn somewhere else
    is a second thing to keep in step with the first. */
-.lv-note.lv-standing { padding: 3px 10px; background: rgba(10,12,17,0.42); border-color: rgba(125,116,96,0.4); }
+.lv-note.lv-standing { padding: 3px 10px; background: rgba(10,12,17,0.42); border-color: color-mix(in srgb, var(--ui-edge-mid) 40%, transparent); }
 .lv-note.lv-standing .lv-note-title { font-size: 12px; letter-spacing: 0.2em; text-indent: 0.2em; }
 .lv-note.lv-standing .lv-note-sub { font-size: 13px; }
 .lv-note.lv-standing .lv-note-gem { font-size: 12px; }
@@ -6468,7 +6481,7 @@ button.lv-note.lv-clickable {
   cursor: pointer; pointer-events: auto; -webkit-appearance: none; appearance: none;
 }
 button.lv-note.lv-clickable:hover, button.lv-note.lv-clickable:focus-visible {
-  background: rgba(40,36,12,0.72); border-color: rgb(243,239,44); outline: none;
+  background: rgba(40,36,12,0.72); border-color: var(--ui-mark); outline: none;
 }
 .hud-bottom > #enhanced-levelnotice {
   position: static; transform: none; left: auto; bottom: auto; z-index: auto;
@@ -6525,7 +6538,7 @@ button.lv-note.lv-clickable:hover, button.lv-note.lv-clickable:focus-visible {
 .notice {
   box-sizing: border-box; max-width: min(520px, 70vw);
   padding: 14px 20px 10px 18px;
-  background: rgba(10,12,17,0.9); border: 2px solid rgba(125,116,96,0.6); border-right: 0;
+  background: rgba(10,12,17,0.9); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 60%, transparent); border-right: 0;
   border-left: 4px solid var(--brass);
   transform: translateX(110%); opacity: 0;
   transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease-out;
@@ -6556,8 +6569,8 @@ button.lv-note.lv-clickable:hover, button.lv-note.lv-clickable:focus-visible {
 .notice-cell { white-space: nowrap; }
 .notice-cell:first-child { min-width: 7em; }
 .notice-hint {
-  margin-top: 10px; padding-top: 6px; border-top: 1px solid rgba(125,116,96,0.35);
-  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #9c937d;
+  margin-top: 10px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text-dim);
   text-align: right;
 }
 /* ENH-NOTICE3: A TOAST - one PopupText row (DaggerfallUI.AddHUDText:
@@ -6571,7 +6584,7 @@ button.lv-note.lv-clickable:hover, button.lv-note.lv-clickable:focus-visible {
   padding: 8px 18px 8px 14px; border-left-color: rgba(243,239,44,0.55);
   background: rgba(10,12,17,0.82);
 }
-.notice.notice-toast .notice-row { font-size: 14px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); text-align: center; }
+.notice.notice-toast .notice-row { font-size: 14px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); text-align: center; }
 /* GUIDE3: THE HERALD'S NOTICE (ui/quest/questHerald.js) - a quest's news as one
    toast of three rows, read at a glance, so three weights are the whole
    design: what happened in the sheet's small brass caps, to which quest in
@@ -6597,7 +6610,7 @@ button.lv-note.lv-clickable:hover, button.lv-note.lv-clickable:focus-visible {
   display: flex; flex-direction: column; gap: 2px; padding: 5px 10px 6px 18px; text-align: right;
   /* AUDIT GUIDE U9: the toast's own plate (0.82) - at 0.6 the dim rows fell under 4.5:1 over a bright sky or snow */
   background: linear-gradient(90deg, rgba(10,12,17,0) 0%, rgba(10,12,17,0.82) 32%);
-  border-right: 3px solid rgba(192,138,62,0.75);
+  border-right: 3px solid color-mix(in srgb, var(--ui-accent) 75%, transparent);
   font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none;
   font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0;
   color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.85);
@@ -6630,7 +6643,7 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
 @media (forced-colors: active) { .qtrack { background-color: Canvas; } }
 .qtrack-head { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
 .qtrack-mark { font-size: 11px; color: var(--brass); }
-.qtrack-title { font-size: 14px; line-height: 1.3; color: #e9e4d9; }
+.qtrack-title { font-size: 14px; line-height: 1.3; color: var(--ui-text); }
 .qtrack.main .qtrack-title { color: #e8c170; }
 .qtrack-line { font-size: 12px; line-height: 1.3; color: #cdc3a7;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }   /* the cap (TRACKER_OPENING_MAX) keeps it to two; a wide face wraps to three, and a clamp at two cut it mid-word - seen in Chromium */
@@ -6639,11 +6652,11 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
 /* GUIDE5: a place the entry names but the player's map does not hold - no mark; the talk arc's answer, quietly */
 .qtrack-note { font-size: 11px; line-height: 1.3; color: #b0a993; font-style: italic; }   /* AUDIT GUIDE U9: lighter dim rows */
 .qtrack-time { font-size: 12px; letter-spacing: 0.08em; color: #c5bda2; }
-.qtrack.urgent .qtrack-time { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.qtrack.urgent .qtrack-time { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* the journal's Track toggle (ui/quest/questTracker.js trackButton): pressed, it wears the card's brass edge and the card's
    filled diamond - AUDIT GUIDE T6/U13: its word never changes; the diamond is drawn, not read (its alt text empty) */
 .qtrack-pinbox { display: inline-flex; align-items: center; gap: 8px; }
-.act.qtrack-pin.on { color: var(--brass); border-color: rgba(192,138,62,0.75); }
+.act.qtrack-pin.on { color: var(--brass); border-color: color-mix(in srgb, var(--ui-accent) 75%, transparent); }
 .act.qtrack-pin.on::before { content: '\\25c6 '; content: '\\25c6 ' / ''; }
 /* AUDIT GUIDE U14: the quest the HUD follows, said where the choice is made */
 .qtrack-on { font-size: 11px; letter-spacing: 0.08em; color: var(--brass); }
@@ -6670,7 +6683,7 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
   position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 31; pointer-events: none;
   box-sizing: border-box; min-width: min(340px, 88vw); max-width: min(520px, 88vw);
   padding: 14px 20px 10px 18px;
-  background: rgba(10,12,17,0.92); border: 2px solid rgba(125,116,96,0.6); border-left: 4px solid var(--brass);
+  background: rgba(10,12,17,0.92); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 60%, transparent); border-left: 4px solid var(--brass);
   font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none;
   font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0;
   color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.85);
@@ -6686,7 +6699,7 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
 .inputbox-rows { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .inputbox-field {
   font-size: 15px; line-height: 1.35; white-space: pre; overflow: hidden;
-  padding: 4px 8px; border: 1px solid rgba(125,116,96,0.6); background: rgba(0,0,0,0.35);
+  padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 60%, transparent); background: rgba(0,0,0,0.35);
 }
 .inputbox-label { color: #a89c7a; }
 .inputbox-caret { display: inline-block; width: 0.55em; height: 1.1em; vertical-align: text-bottom;
@@ -6764,17 +6777,17 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
    with (DaggerfallCharacterSheetWindow.cs:134-204) and the three
    Skyrim's own rail carries. Rules above and below, nothing boxed. */
 .lv-crown { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  gap: 18px; padding: 14px 26px 12px; border-bottom: 2px solid rgba(125,116,96,0.45); }
-.lv-crown .k { color: #9c937d; font-size: 13px; letter-spacing: 0.22em; text-indent: 0.22em;
+  gap: 18px; padding: 14px 26px 12px; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
+.lv-crown .k { color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.22em; text-indent: 0.22em;
   text-transform: uppercase; display: block; margin-bottom: 2px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .lv-crown .v { font-size: 22px; letter-spacing: 0.06em; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .lv-crown .lv-race { text-align: right; }
 .lv-level { text-align: center; min-width: min(360px, 46vw); }
 .lv-level .lv-jump { font-size: 26px; letter-spacing: 0.1em; white-space: nowrap;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .lv-level .px-meter { margin-top: 6px; }
-.lv-level .lv-barnote { color: #9c937d; font-size: 12px; letter-spacing: 0.12em;
+.lv-level .lv-barnote { color: var(--ui-text-dim); font-size: 12px; letter-spacing: 0.12em;
   text-transform: uppercase; margin-top: 4px; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 
 /* THE PLATE: what is left to spend. Skyrim's "Perks to increase: 12"
@@ -6782,8 +6795,8 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
    about, so it is the largest thing on it after the figure. */
 .lv-plate { text-align: center; padding: 12px 20px 6px; }
 .lv-plate .lv-count { font-size: 40px; line-height: 1; letter-spacing: 0.06em;
-  color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-plate .lv-countk { display: block; color: #9c937d; font-size: 13px; letter-spacing: 0.22em;
+  color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-plate .lv-countk { display: block; color: var(--ui-text-dim); font-size: 13px; letter-spacing: 0.22em;
   text-indent: 0.22em; text-transform: uppercase; margin-top: 4px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .lv-plate.spent .lv-count { color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
@@ -6814,18 +6827,18 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
   font: inherit; color: #d8cfae; background: none; border: 0; cursor: pointer;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .lv-star .lv-gem { font-size: 20px; line-height: 1; color: #d8cfae; }
-.lv-star .lv-name { font-size: 12px; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: #9c937d; }
+.lv-star .lv-name { font-size: 12px; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: var(--ui-text-dim); }
 .lv-star .lv-val { font-size: 19px; letter-spacing: 0.04em; }
-.lv-star .lv-delta { font-size: 13px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-star:hover, .lv-star:focus-visible { outline: none; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-star:hover .lv-name, .lv-star:focus-visible .lv-name { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-star.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-star.on .lv-name { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-star.on .lv-gem, .lv-star.raised .lv-gem { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star .lv-delta { font-size: 13px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star:hover, .lv-star:focus-visible { outline: none; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star:hover .lv-name, .lv-star:focus-visible .lv-name { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star.on .lv-name { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-star.on .lv-gem, .lv-star.raised .lv-gem { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* A RAISED star wears a ring of its own, so the figure still says what
    was spent when the focus has moved on. */
-.lv-star.raised { color: rgb(243,239,44); }
-.lv-star.full .lv-val { color: #9c937d; }
+.lv-star.raised { color: var(--ui-mark); }
+.lv-star.full .lv-val { color: var(--ui-text-dim); }
 
 /* THE CHOICE: the focused star, spelled out, with the two presses.
    The mod's HIDE-DO-NOT-GREY rule is the STARS' business (a star with
@@ -6835,23 +6848,23 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
    own words for its own pair. */
 .lv-choice { display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 4px 20px 10px; }
-.lv-ask { color: #9c937d; font-size: 14px; letter-spacing: 0.2em; text-indent: 0.2em;
+.lv-ask { color: var(--ui-text-dim); font-size: 14px; letter-spacing: 0.2em; text-indent: 0.2em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .lv-pick { display: flex; align-items: center; gap: 10px; }
 .lv-pick .lv-arrow, .lv-pick .lv-press { font: inherit; font-size: 22px; line-height: 1;
   min-width: 48px; min-height: 44px; color: #d8cfae; background: none;
-  border: 2px solid rgba(125,116,96,0.55); cursor: pointer;
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); cursor: pointer;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .lv-pick .lv-arrow:hover, .lv-pick .lv-press:hover,
 .lv-pick .lv-arrow:focus-visible, .lv-pick .lv-press:focus-visible {
-  outline: none; color: rgb(243,239,44); border-color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-pick .lv-press[disabled] { color: #4a463d; border-color: rgba(125,116,96,0.25); cursor: not-allowed; }
-.lv-pick .lv-press[disabled]:hover { color: #4a463d; border-color: rgba(125,116,96,0.25); text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
+  outline: none; color: var(--ui-mark); border-color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-pick .lv-press[disabled] { color: #4a463d; border-color: color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); cursor: not-allowed; }
+.lv-pick .lv-press[disabled]:hover { color: #4a463d; border-color: color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 .lv-pickname { min-width: min(320px, 60vw); text-align: center; }
 .lv-pickname .n { display: block; font-size: 26px; letter-spacing: 0.12em; text-indent: 0.12em;
-  text-transform: uppercase; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+  text-transform: uppercase; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .lv-pickname .f { display: block; font-size: 17px; margin-top: 2px; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
-.lv-pickname .c { display: block; font-size: 12px; color: #9c937d; letter-spacing: 0.14em;
+.lv-pickname .c { display: block; font-size: 12px; color: var(--ui-text-dim); letter-spacing: 0.14em;
   text-transform: uppercase; margin-top: 2px; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 /* ASCEND-LIVE: a star wears what the character HAS, in the two colours the
    classic sheet gives a live value above or below its permanent one
@@ -6900,44 +6913,44 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
 /* THE RIBBON: the skills, and what each did for this level. Skyrim
    scrolls its skills across the foot of the sky; ours does the same,
    and the focused one is the one that is spelled out beneath. */
-.lv-ribbonwrap { border-top: 2px solid rgba(125,116,96,0.45); padding: 8px 0 4px; }
+.lv-ribbonwrap { border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); padding: 8px 0 4px; }
 .lv-ribbon { display: flex; gap: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; min-width: 0;
   padding: 0 20px; scroll-snap-type: x proximity; }
 .lv-ribbon::-webkit-scrollbar { display: none; }
-.lv-sk { flex: 0 0 auto; scroll-snap-align: center; font: inherit; color: #9c937d;
+.lv-sk { flex: 0 0 auto; scroll-snap-align: center; font: inherit; color: var(--ui-text-dim);
   background: none; border: 0; cursor: pointer; min-height: 44px; padding: 4px 14px;
   display: flex; align-items: baseline; gap: 8px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .lv-sk .n { font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; }
 .lv-sk .v { font-size: 17px; color: #d8cfae; }
 .lv-sk:hover, .lv-sk:focus-visible { outline: none; color: #d8cfae; }
-.lv-sk.on { color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-sk.on { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .lv-sk.on .n { font-size: 20px; }
-.lv-sk.on .v { font-size: 24px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-sk.on .v { font-size: 24px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 /* A skill that ROSE since the last sheet carries DFU's own mark - the
    uint[2] mask the classic sheet highlights (PlayerEntity.
    SetSkillRecentlyIncreased). */
-.lv-sk .lv-up { font-size: 12px; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.lv-skrole { text-align: center; color: #9c937d; font-size: 14px; margin: 2px 0 0;
+.lv-sk .lv-up { font-size: 12px; color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.lv-skrole { text-align: center; color: var(--ui-text-dim); font-size: 14px; margin: 2px 0 0;
   letter-spacing: 0.04em; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .lv-skrole .g { color: #c5bda2; letter-spacing: 0.16em; text-transform: uppercase; font-size: 12px; }
 
 /* THE FOOT: the three bars, and the one way out. */
 .lv-foot { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap;
-  padding: 10px 26px 16px; border-top: 2px solid rgba(125,116,96,0.45); }
+  padding: 10px 26px 16px; border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
 .lv-vitals { display: flex; gap: 22px; flex: 1 1 320px; min-width: 0; }
 .lv-vitals .px-mrow { flex: 1 1 0; margin: 0; min-width: 0; }
 .lv-acts { display: flex; gap: 10px; align-items: center; }
 .lv-ok { font: inherit; font-size: 20px; letter-spacing: 0.16em; text-indent: 0.16em;
   text-transform: uppercase; min-height: 48px; padding: 8px 26px;
-  color: rgb(243,239,44); background: none; border: 2px solid rgb(243,239,44);
+  color: var(--ui-mark); background: none; border: 2px solid var(--ui-mark);
   cursor: pointer; text-shadow: 2px 2px 0 rgb(93,77,12); transition: none; }
 .lv-ok:hover, .lv-ok:focus-visible { outline: none; background: rgba(243,239,44,0.14); }
 /* NOT YET - the paint of a disabled control on a button that is not
    disabled. The refusal has to be REACHABLE (see the window's own note
    beside its classList toggle), so this is a look and an aria state,
    never the attribute. */
-.lv-ok.notyet { color: #9c937d; border-color: rgba(125,116,96,0.5);
+.lv-ok.notyet { color: var(--ui-text-dim); border-color: color-mix(in srgb, var(--ui-edge-mid) 50%, transparent);
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); background: none; }
 .lv-ok.notyet:hover, .lv-ok.notyet:focus-visible { color: #d8cfae; background: rgba(0,0,0,0.3); }
 
@@ -7007,12 +7020,13 @@ export function injectEnhancedStyle(doc = document) {
   el.id = STYLE_ID;
   el.textContent = ENHANCED_CSS;
   doc.head.append(el);
-  if (isEnhancedPlus() && !doc.getElementById(PLUS_STYLE_ID)) {
+  if (!doc.getElementById(PLUS_STYLE_ID)) {
     const plus = doc.createElement('style');
     plus.id = PLUS_STYLE_ID;
     plus.textContent = PLUS_CSS;
     doc.head.append(plus);
     installWindowMotion(doc);  installPlusCursor(doc);
+    mountKit(doc);
     applyPlusTheme(doc);
     injectUiCalmStyle(doc);
   }

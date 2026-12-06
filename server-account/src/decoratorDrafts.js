@@ -2,6 +2,7 @@
 // Saves a decorator draft for free (never in home_decor) and lets the home owner accept a sent template.
 // Accept is all or nothing: the owner pays for every piece from purse and bank, guarded on the draft revision.
 import { honorRewardForPiece } from '../../src/homes/honorShopLaw.js';
+import { counterFlexForPiece } from '../../src/net/counterShopLaw.js';
 import { accountKind } from './accounts.js';
 import { homeMapIdOk, homeBuildingKeyOk } from '../../src/net/homeLaw.js';
 import {
@@ -42,7 +43,8 @@ export async function saveDraft(ctx, player, body = {}) {
   for (const raw of putIn) {
     const p = yard ? decorYardPieceOf(raw) : decorPieceOf(raw);
     if (!p || !decorScaleOk(p) || seen.has(p.id)) return { error: 'bad-decor' };
-    if (!decoratorPieceOk(p) || honorRewardForPiece(p)) return { error: 'decorator-piece' };
+    // Honor Shop and League flex pieces are their account's unlocks: a hired decorator never places them.
+    if (!decoratorPieceOk(p) || honorRewardForPiece(p) || counterFlexForPiece(p)) return { error: 'decorator-piece' };
     if (yard && !decorYardHighOk(p)) return { error: 'yard-high' };
     seen.add(p.id);
     puts.push(p);
@@ -58,11 +60,10 @@ export async function saveDraft(ctx, player, body = {}) {
 
   const ids = puts.map((p) => p.id);
   if (ids.length) {
-    const marks = ids.map(() => '?').join(', ');
-    const real = await db.prepare(`SELECT id FROM home_decor WHERE map_id = ? AND building_key = ? AND id IN (${marks}) LIMIT 1`).bind(mapId, buildingKey, ...ids).first();
+    const real = await db.prepare(`SELECT id FROM home_decor WHERE map_id = ? AND building_key = ? AND id IN (SELECT value FROM json_each(?)) LIMIT 1`).bind(mapId, buildingKey, JSON.stringify(ids)).first();
     if (real) return { error: 'decor-taken' };
-    const other = await db.prepare(`SELECT id FROM home_drafts WHERE map_id = ? AND building_key = ? AND (player != ? OR yard != ?) AND id IN (${marks}) LIMIT 1`)
-      .bind(mapId, buildingKey, player.id, out, ...ids).first();
+    const other = await db.prepare(`SELECT id FROM home_drafts WHERE map_id = ? AND building_key = ? AND (player != ? OR yard != ?) AND id IN (SELECT value FROM json_each(?)) LIMIT 1`)
+      .bind(mapId, buildingKey, player.id, out, JSON.stringify(ids)).first();
     if (other) return { error: 'decor-taken' };
   }
   const { results: own = [] } = await db.prepare('SELECT id FROM home_drafts WHERE map_id = ? AND building_key = ? AND player = ? AND yard = ?')
@@ -139,7 +140,7 @@ export async function acceptDraft(ctx, player, body = {}) {
   const pieces = [];
   for (const row of rows) {
     const p = draftPieceOf(row);
-    if (!p || honorRewardForPiece(p)) return { error: 'bad-decor' };
+    if (!p || honorRewardForPiece(p) || counterFlexForPiece(p)) return { error: 'bad-decor' };
     pieces.push({ row, piece: { ...p, paid: /** @type {number} */ (paid.get(row.id)) } });
   }
   const want = [pieces.filter((x) => x.row.yard !== 1).length, pieces.filter((x) => x.row.yard === 1).length];

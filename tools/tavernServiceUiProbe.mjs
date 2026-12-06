@@ -18,12 +18,12 @@ try {
   await page.evaluate(async () => {
     const { createTavernServiceHud } = await import('/src/ui/tavernServiceHud.js');
     const { createTavernShift } = await import('/src/net/tavernServiceLaw.js');
-    const { setUiSkin } = await import('/src/ui/uiSkin.js');
+    const { setTheme } = await import('/src/ui/theme/themeManager.js');
     const { setPlusTheme } = await import('/src/ui/enhancedPlusStyle.js');
     const state = createTavernShift({ keeper: 'keeper', patrons: ['guest'], where: '17:42', seed: 1, nowS: 100 });
     state.orders[0].recipe = 'dibella'; state.mix.cream = 1;
     const hud = createTavernServiceHud();
-    window.tavernUiProbe = { hud, state, setUiSkin, setPlusTheme, frame: () => hud.frame(state, () => 'Traveller', false) };
+    window.tavernUiProbe = { hud, state, setTheme, setPlusTheme, frame: () => hud.frame(state, () => 'Traveller', false) };
     window.tavernUiProbe.frame();
   });
   const colours = new Set();
@@ -41,19 +41,12 @@ try {
     }
   }
   assert.ok(colours.size >= 5, 'The panel must inherit the live Enhanced Plus theme.');
-  const classic = await page.evaluate(() => {
-    const p = window.tavernUiProbe; p.setUiSkin('classic'); p.frame();
-    let glyphs = 0, rectangles = 0;
-    p.hud.draw({ drawScreenQuad: (texture) => { if (texture === 'font') glyphs++; else rectangles++; } }, { width: 960, height: 600 },
-      { tex: 'font', fnt: { fixedHeight: 8, fixedWidth: 5, glyphWidth: () => 4 } });
-    return { glyphs, rectangles, hidden: getComputedStyle(document.querySelector('.tavern-service-hud')).display === 'none' };
+  const themed = await page.evaluate(() => {
+    const p = window.tavernUiProbe; const shown = [];
+    for (const id of ['classic', 'grimoire', 'bunnyfall-grimoire', 'enhanced']) { p.setTheme(id); p.frame(); shown.push(document.querySelectorAll('.tavern-service-hud.on').length); }
+    return shown;
   });
-  assert.ok(classic.glyphs > 0); assert.ok(classic.rectangles > 0); assert.ok(classic.hidden);
-  const enhancedAgain = await page.evaluate(() => {
-    const p = window.tavernUiProbe; p.setUiSkin('enhanced'); p.frame();
-    return document.querySelectorAll('.tavern-service-hud.on').length;
-  });
-  assert.equal(enhancedAgain, 1);
+  assert.deepEqual(themed, [1, 1, 1, 1], 'One HUD, whatever theme is worn.');
   await page.evaluate(() => window.tavernUiProbe.hud.dispose());
   assert.equal(await page.locator('.tavern-service-hud').count(), 0);
   assert.deepEqual(errors, []);

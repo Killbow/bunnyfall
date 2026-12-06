@@ -12,7 +12,6 @@ import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { rarityVarsCss, SIGIL_VARS_CSS, SIGIL_KEYFRAMES_CSS, SIGIL_BLOCK_CSS, SET_BLOCK_CSS, BROKER_CSS } from './enhancedPlusStyle.js';
 import { frameCss, scopeRules } from './enhancedFrame.js';
-import { isEnhancedPlus } from './uiSkin.js';
 import { isBound, BOUND_LINE } from '../items/itemBound.js';
 import { paintTitle, titleBadge } from './playerBadge.js';
 import { EG_SINK_EMBERS, EG_PANOPLY_IDS } from '../net/eliteGates/egPay.js';
@@ -118,7 +117,7 @@ export function brokerSkinCss() {
   ].join('\n');
 }
 export function injectBrokerSkinStyle(doc = document) {
-  if (isEnhancedPlus() || doc.getElementById?.(BROKER_SKIN_STYLE_ID) || [...(doc.head?.children ?? [])].some((c) => c.id === BROKER_SKIN_STYLE_ID)) return;
+  return;
   const st = doc.createElement('style');
   st.id = BROKER_SKIN_STYLE_ID;
   st.textContent = brokerSkinCss();

@@ -23,12 +23,12 @@ ${P} .px-menu .door-sub { color: ${CALM_INK.quiet}; text-shadow: 1px 1px 0 rgba(
 ${P} .px-menu .doorbtn:hover .door-sub, ${P} .px-menu .doorbtn:focus-visible .door-sub { color: ${CALM_INK.line}; }
 .px-home .px-menu[data-level="top"] { gap: 14px; width: min(460px, 100%); }
 /* Online first, and the first a player's eye takes: its word in the brass at rest (the gold is the pointer's) */
-${P} .px-menu .doorbtn.door-online:not(:hover):not(:focus-visible) .door-name { color: #f3cf86; }
+${P} .px-menu .doorbtn.door-online:not(:hover):not(:focus-visible) .door-name { color: var(--ui-accent-hi); }
 .px-menu[data-level="top"] .doorbtn { min-height: 88px; padding-top: 12px; padding-bottom: 12px; font-size: 34px; }
 .px-menu[data-level="offline"] .px-page-games .px-pagehead { display: block; margin: 0 0 2px; text-align: center; font: inherit;
   font-size: 15px; letter-spacing: 0.28em; text-indent: 0.28em; text-transform: uppercase; }
 .px-menu[data-level="offline"] .px-page-games .px-pagenote { display: block; margin: 0 0 6px; text-align: center; font-size: 14px; letter-spacing: 0.03em; }
-${P} .px-menu[data-level="offline"] .px-page-games .px-pagehead { color: #f3cf86; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
+${P} .px-menu[data-level="offline"] .px-page-games .px-pagehead { color: var(--ui-accent-hi); text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 ${P} .px-menu[data-level="offline"] .px-page-games .px-pagenote { color: ${CALM_INK.quiet}; text-shadow: 1px 1px 0 rgba(0,0,0,0.8); }
 /* the way back is a smaller door, set apart - never mistaken for a game */
 .px-menu .doorbtn.door-back { margin-top: 10px; min-height: 40px; font-size: 18px; letter-spacing: 0.16em; text-indent: 0.16em; }
@@ -65,7 +65,7 @@ ${P} .px-menu[data-level="offline"] .px-page-games .px-pagenote { color: ${CALM_
 /* a phone's rail wraps its rows - the head takes a whole row of its own, never a slot beside a door (AUDIT UICALM-FIRM1
    L3 L4) */
 @media (max-width: 860px), (pointer: coarse) { .shell:not(.wizard) .rail .railgroup { flex: 0 0 100%; margin: 8px 12px 0; } }
-${P} .rail .railgroup { color: #9c937d; }
+${P} .rail .railgroup { color: var(--ui-text-dim); }
 `;
 
 const HUD_CSS = `
@@ -141,10 +141,10 @@ const CHARGEN_CSS = `
 .wizard .classlist .classway { grid-column: 1 / -1; margin: 14px 0 4px; padding: 0 0 4px 2px; font-size: 13px; letter-spacing: 0.22em;
   text-transform: uppercase; border-bottom: 1px solid transparent; }
 .wizard .classlist .classway:first-child { margin-top: 2px; }
-${P} .wizard .classlist .classway { color: #f3cf86; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); border-bottom-color: rgba(192,138,62,0.45); }
+${P} .wizard .classlist .classway { color: var(--ui-accent-hi); text-shadow: 2px 2px 0 rgba(0,0,0,0.7); border-bottom-color: color-mix(in srgb, var(--ui-accent) 45%, transparent); }
 .wizard .classlist .row-sub { font-size: 13px; }
 .wizard .dcard .cprof-way { margin: -4px 0 10px; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; }
-${P} .wizard .dcard .cprof-way { color: #f3cf86; }
+${P} .wizard .dcard .cprof-way { color: var(--ui-accent-hi); }
 .wizard .cprofile { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
 /* one grid for the eight rows, so every bar starts where the longest word ends ("Intelligence" pushed its own bar right
    of the seven others' when each row was its own grid) */
@@ -160,8 +160,8 @@ ${P} .wizard .cprof-name, ${P} .wizard .cprof-label { color: #bdb4a0; }
 ${P} .wizard .cprof-v, ${P} .wizard .cprof-skills { color: #ddd5bd; }
 /* a bar's colours are Plus's, as every colour here (AUDIT UICALM-FIRM1 L5 L3: they stood for both dresses - the
    Grimoire inks its own, grimoireDress.js) */
-${P} .wizard .cprof-bar { border-color: #050608; background: rgba(5,6,8,0.6); box-shadow: 0 0 0 1px #5a5446; }
-${P} .wizard .cprof-fill { background: #c08a3e; }
+${P} .wizard .cprof-bar { border-color: var(--ui-outline); background: rgba(5,6,8,0.6); box-shadow: 0 0 0 1px #5a5446; }
+${P} .wizard .cprof-fill { background: var(--ui-accent); }
 /* a phone keeps the card to the class's name and its door: the list is what it must scroll (chargenPhoneProbe) */
 @media (max-width: 860px), (max-height: 500px) { .wizard .cprofile { display: none; } }
 /* every stage's way on stands at the action bar's far end, Back at its near one - the eye ends on it */
@@ -235,10 +235,10 @@ ${P} .wizard .prov { fill: #1b222b; stroke: #4a5563; stroke-width: 0.7; }
 ${P} .wizard .prov.hot:not(.inert), ${P} .wizard .prov:not(.inert):hover { fill: #29323e; stroke: #b9b2a1; }
 ${P} .wizard .prov.on { fill: rgba(192,138,62,0.34); stroke: #e0b062; stroke-width: 1; }
 ${P} .wizard .prov.inert { fill: #12161c; stroke: #2a313b; }
-${P} .wizard .maplabel { background: rgba(10,12,16,0.86); color: #ddd5bd; border: 1px solid rgba(125,116,96,0.5); text-shadow: none;
+${P} .wizard .maplabel { background: rgba(10,12,16,0.86); color: #ddd5bd; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); text-shadow: none;
   box-shadow: 0 2px 0 rgba(0,0,0,0.45); }
 ${P} .wizard .maplabel.hot, ${P} .wizard .maplabel:hover, ${P} .wizard .maplabel:focus-visible { color: #fff6dc; border-color: #e0b062; outline: none; }
-${P} .wizard .maplabel.on { background: #e0b062; color: #16110a; border-color: #f3cf86; }
+${P} .wizard .maplabel.on { background: #e0b062; color: #16110a; border-color: var(--ui-accent-hi); }
 ${P} .wizard .maplabel.inert { background: none; border: 0; box-shadow: none; color: #77715f; }
 
 /* A STAGE THAT IS ONLY ITS QUESTION: the question, and its answers as cards one can see are pressable - a word with a
@@ -252,11 +252,11 @@ ${P} .wizard .maplabel.inert { background: none; border: 0; box-shadow: none; co
   text-decoration: none; }
 .wizard .bigchoice .bigbtn .bigk { font-size: 20px; letter-spacing: 0.03em; }
 .wizard .bigchoice .bigbtn .bign { font-size: 14px; line-height: 1.35; margin: 0; letter-spacing: 0.01em; }
-${P} .wizard .bigchoice .bigbtn { background: rgba(12,15,20,0.78); border: 2px solid rgba(125,116,96,0.45); color: #ddd5bd; text-shadow: 1px 1px 0 rgba(0,0,0,0.7); }
+${P} .wizard .bigchoice .bigbtn { background: rgba(12,15,20,0.78); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); color: #ddd5bd; text-shadow: 1px 1px 0 rgba(0,0,0,0.7); }
 ${P} .wizard .bigchoice .bigbtn .bigk { color: #ece5d2; }
 ${P} .wizard .bigchoice .bigbtn .bign { color: #b9b2a1; text-shadow: none; }
-${P} .wizard .bigchoice .bigbtn:hover, ${P} .wizard .bigchoice .bigbtn:focus-visible { background: rgba(28,24,17,0.86); border-color: #c08a3e; color: #fff3cf; outline: none; }
-${P} .wizard .bigchoice .bigbtn.on { border-color: #e0b062; box-shadow: inset 0 0 0 2px rgba(224,176,98,0.35); color: #f3cf86; }
+${P} .wizard .bigchoice .bigbtn:hover, ${P} .wizard .bigchoice .bigbtn:focus-visible { background: rgba(28,24,17,0.86); border-color: var(--ui-accent); color: #fff3cf; outline: none; }
+${P} .wizard .bigchoice .bigbtn.on { border-color: #e0b062; box-shadow: inset 0 0 0 2px rgba(224,176,98,0.35); color: var(--ui-accent-hi); }
 .wizard .choose .acts { display: flex; justify-content: center; gap: 10px; }
 .wizard .namebox { text-align: center; }
 @media (max-width: 860px) {

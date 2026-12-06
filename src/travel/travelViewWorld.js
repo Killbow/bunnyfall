@@ -51,7 +51,6 @@ import { hideTravelViewConfirm, showTravelViewConfirm, travelViewConfirmOpen } f
 import { horizonHit } from './travelHorizon.js';
 import { immersiveTravelLoaded } from './immersiveTravel.js';
 import { isBoatEffectBundle } from '../world/deepWaterSwim.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { isLocalPlayerTarget } from '../characters/enemyTargets.js';
 import { isNight } from '../world/worldClock.js';
 import {
@@ -81,6 +80,7 @@ import { RITE_TEXT } from '../worldEvents/riteHost.js';
 import { seededRng } from '../weather/wind.js';
 import { setLocationTiles } from '../world/terrainTiles.js';
 import { sharedClockOn, skyMinutes } from '../world/worldTick.js';
+import { createLandmarkFinder } from '../world/landmarks/landmarkMarks.js';
 import {
   shipPassageRows, TRAVEL_VIEW_TEXT, travelTripLine, travelViewLine, travelWalkRate, TV_MOVE_ACTIONS,
 } from './travelView.js';
@@ -137,12 +137,12 @@ export function createTravelViewWorld(shared) {
     const line = tierPhrase(dungeonTierLabel(shared.modes?.dungeonLocation ?? null));
     if (line) shared.townTalk.say(line, 4);
   }
-  function tvOwnsJourneys() { return !!shared.travelOptions && !modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravel') && isEnhanced() && !!shared.travelView; }
-  function tvRoutesJourneys() { return tvOwnsJourneys() || (!!shared.travelOptions && !!modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravelFollowsRoads') && isEnhanced() && !!shared.travelView); }
+  function tvOwnsJourneys() { return !!shared.travelOptions && !modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravel') && !!shared.travelView; }
+  function tvRoutesJourneys() { return tvOwnsJourneys() || (!!shared.travelOptions && !!modSetting(TRAVEL_OPTIONS_VENDOR, 'GeneralOptions.FirstPersonTravelFollowsRoads') && !!shared.travelView); }
   function tvMapForcesRoads() { return !tvOwnsJourneys() && tvRoutesJourneys(); }
   function travelViewResume() {
     const r = shared.travelOptions?.route;
-    if (!r || !isEnhanced() || !shared.travelView) { shared.travelOptions?.resumeTravel(); return; }
+    if (!r || !shared.travelView) { shared.travelOptions?.resumeTravel(); return; }
     const why = travelViewAllowed();
     if (!why.ok) { if (why.why) tvSay(why.why); return; }
     if (!travelViewCanGo()) return;
@@ -153,7 +153,7 @@ export function createTravelViewWorld(shared) {
 
   const travelViewAllowed = () => {
     if (shared.farmingMode?.active) return { ok: false, why: t('farm.mode.finishFirst', 'Leave Farming Mode before opening the travel view.') };
-    if (!isEnhanced()) return { ok: false, why: TRAVEL_VIEW_TEXT.enhancedOnly };
+    
     if (params.has('fly') || !shared.walkMode || !shared.playerSpawned) return { ok: false };
     if ((shared.modes?.mode ?? 'exterior') !== 'exterior') return { ok: false, why: TRAVEL_VIEW_TEXT.indoors };
     if (!((playerEntity.health ?? 0) > 0)) return { ok: false };
@@ -805,13 +805,25 @@ export function createTravelViewWorld(shared) {
   function dungeonFindFrame(now) {
     if (now - _tvFindAt < 250) return;
     _tvFindAt = now;
-    if (!isEnhanced() || (shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned) return;
+    if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned) return;
     if (worldMoveBusy()) return;
     const n = shared.state.worldCoords(shared.player.pos);
     const g = dungeonToFind({ feet: { x: n.x, z: n.z }, list: travelViewFindList(), mid: (d) => d });
     if (!g) return;
     if (discoverLocation(g.row.mapID, { regionName: maps.getRegionName(g.row.regionIndex), locationName: g.loc.name })) tvSay(dungeonFoundText(g.loc.name), 5);
   }
+  // WILD LANDS PART 4: reaching a landmark marks it (world/landmarks/landmarkMarks.js), on foot, riding or travelling.
+  const _lmOrigin = [0, 0, 0];
+  const landmarkFindFrame = createLandmarkFinder({
+    sites: () => shared.landmarkSites?.now() ?? null,
+    feet: () => {
+      if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.playerSpawned || worldMoveBusy()) return null;
+      const p = shared.player.pos, o = shared.state.pixelTranslation(0, 0, _lmOrigin);
+      return { x: p[0] - o[0], z: p[2] - o[2] };
+    },
+    today: () => Math.floor(skyMinutes() / 1440),
+    say: (text) => tvSay(text, 6),
+  });
   const bandNowMs = () => Date.now() + (shared.online ? shared._sharedOffsetMs : 0);
 
   const wildStealth = () => skillValue(playerEntity, SKILLS.Stealth);
@@ -963,7 +975,7 @@ export function createTravelViewWorld(shared) {
     if (!up && !_bandChase.size) return;
     if (playerEntity.health <= 0 || shared.modes?.deathUp?.() || shared.gamePaused()) return;
     const aboard = shared.playerAfloat();
-    if (!isEnhanced() || (shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned || getPref('wildernessCamps') === false
+    if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.walkMode || !shared.playerSpawned || getPref('wildernessCamps') === false
       || playerEntity.preventEnemySpawns || shared.player.isPlayerSwimming || aboard
       || shared._inAnyLocationRect(shared.player.feetAt())) { bandDrop(); return; }
     const ms = bandNowMs(), n = shared.state.worldCoords(shared.player.pos), feet = { x: n.x, z: n.z };
@@ -1116,7 +1128,7 @@ export function createTravelViewWorld(shared) {
   }
   function raidFrame(dt) {
     if (playerEntity.health <= 0 || shared.modes?.deathUp?.() || shared.gamePaused() || worldMoveBusy()) return;
-    const at = warmAshesOn() && isEnhanced() && shared.walkMode && shared.playerSpawned && (shared.modes?.mode ?? 'exterior') === 'exterior' && raidQuarry();
+    const at = warmAshesOn() && shared.walkMode && shared.playerSpawned && (shared.modes?.mode ?? 'exterior') === 'exterior' && raidQuarry();
     if (navalRaidersOn()) { shared.tvRaid.chase.clear(); raidShips(!!at); return; }
     if (!at) { for (const id of shared.tvRaid.chase.keys()) seaRaidSpend(id); shared.tvRaid.chase.clear(); return; }
     const scale = worldTimeScale();
@@ -1319,7 +1331,7 @@ export function createTravelViewWorld(shared) {
   return {
     TV_PLACE_GROW, TV_PLACE_LIFT, TV_SEA_EPS_M, _bandChase, _bandMake, _bandPeer, _bandPos, _bandSpent, _bandSpentAt,
     _travelUIHolder, _tvVendorHold, bandDrop, bandFrame, bandHear, bandMake, bandNowMs, bandPlace, bandWord,
-    carriageTown, climbingNow, dungeonFindFrame, dungeonTierSay, laneOpen, laneOpenNative, laneShips, navalRaidersOn,
+    carriageTown, climbingNow, dungeonFindFrame, landmarkFindFrame, dungeonTierSay, laneOpen, laneOpenNative, laneShips, navalRaidersOn,
     onTravelViewContext, onTravelViewMark, onTravelViewPick, raidFrame, raidNowMs, seaRaidHear, seaRaidHeld,
     seaRaidPeerChase, seaRaidSpend, seaRaidWord, travelViewAllowed, travelViewBands, travelViewCamps, travelViewCanGo,
     travelViewDungeons, travelViewFarPlaces, travelViewFollowDist, travelViewGovern, travelViewKey, travelViewPlaces,

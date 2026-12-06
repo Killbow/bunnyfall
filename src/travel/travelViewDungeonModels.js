@@ -3,7 +3,6 @@ import { dungeonEntranceModel, dungeonModelSet, grownModelMatrix, modelFoot, owD
 import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
 import { getWorldClimateSettings } from '../formats/mapsFile.js';
 import { isClimateFreeModel, NO_CLIMATE_REMAP } from '../world/customModels.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { layoutLocation } from '../world/locationLayout.js';
 import { nearDungeons, spawnedPixels } from './travelDungeons.js';
 import { remapSubMeshes } from '../world/texRemap.js';
@@ -32,10 +31,10 @@ export function createTravelViewDungeonModels(host) {
     const e = { key: g.key, px: g.px, py: g.py, ready: false, gpu: null, local: null, box: null, h: 0, texRemap: null, matrix: new Float32Array(16), hold: pipeline.holdPlace('owdungeon', g.key) };
     _tvDngModel.set(g.key, e);
     (async () => {
-      const lay = layoutLocation(g.loc, maps, blocks, { enhanced: isEnhanced(), windmills: false });
+      const lay = layoutLocation(g.loc, maps, blocks, { enhanced: true, windmills: false });
       const tile = getLocationTerrainTileOrigin(g.loc);
       const meshOf = (id) => { const i = arch.getRecordIndex(id); return i === -1 ? null : arch.getMesh(i); };
-      const pick = dungeonEntranceModel(lay.blocks, tile.x * tileSide, tile.y * tileSide, meshOf, isEnhanced());
+      const pick = dungeonEntranceModel(lay.blocks, tile.x * tileSide, tile.y * tileSide, meshOf, true);
       if (!pick) return;
       const gpu = await e.hold.getGpuMesh(pick.modelIdNum);
       const cpu = cpuModels.get(pick.modelIdNum);

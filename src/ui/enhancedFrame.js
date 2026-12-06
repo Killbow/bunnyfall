@@ -1,16 +1,24 @@
-export const FRAME_TONES = {
-  outline: '#050608',
-  stoneHi: '#c2b79a', stoneLit: '#9a9079', stoneMid: '#7a7260', stoneLo: '#5a5446',
-  stoneDim: '#3a352a', stoneDark: '#25221b',
-  brassHi: '#f3cf86', brass: '#c08a3e', brassLo: '#7a5424', brassDark: '#3d2a12',
-  ground: 'rgba(12,14,18,0.93)', groundPanel: 'rgba(15,17,22,0.92)',
-  groundButton: '#1c1f26', groundButtonHi: '#262a33', groundChip: 'rgba(12,14,18,0.84)',
-  gold: 'rgb(243,239,44)', groove: 'rgba(163,152,128,0.26)',
-};
+import { FRAME_HEX, frameSvg, BAND, EDGE, OUTSET, GRAIN, MARBLE, GRIT } from './theme/frameArt.js';
+import { withKitRoles } from './kit/roles.js';
+import { PALETTES, DEFAULT_PALETTE } from './theme/themes.js';
+
+export { FRAME_HEX, frameSvg, BAND, EDGE, OUTSET };
+
+// The frame's tones, as the design tokens that carry them (ui/theme/tokens.js). Every sheet that writes
+// ${FRAME_TONES.brassHi} into its CSS follows the active theme. For a literal colour (a canvas, an SVG) read FRAME_HEX.
+export const FRAME_TONES = Object.freeze({
+  outline: 'var(--ui-outline)',
+  stoneHi: 'var(--ui-edge-hi)', stoneLit: 'var(--ui-edge-lit)', stoneMid: 'var(--ui-edge-mid)', stoneLo: 'var(--ui-edge-lo)',
+  stoneDim: 'var(--ui-edge-dim)', stoneDark: 'var(--ui-edge-dark)',
+  brassHi: 'var(--ui-accent-hi)', brass: 'var(--ui-accent)', brassLo: 'var(--ui-accent-lo)', brassDark: 'var(--ui-accent-dark)',
+  ground: 'var(--ui-surface)', groundPanel: 'var(--ui-surface-raised)',
+  groundButton: 'var(--ui-btn)', groundButtonHi: 'var(--ui-btn-hi)', groundChip: 'var(--ui-chip)',
+  gold: 'var(--ui-mark)', groove: 'var(--ui-line-soft)',
+});
 const T = FRAME_TONES;
 export const TOAST_FADE_MS = 700;
 
-export const FRAME_ROLES = {
+export const FRAME_ROLES = withKitRoles({
   window: ['.dlg-win', '.px-win', '.pack-win', '.loot-win', '.px-about', '.px-profile', '.hmbox',
     '.px-support',
     '.travelpanel-bar',
@@ -55,7 +63,7 @@ export const FRAME_ROLES = {
     '.px-sys .coll-whole',
     '.px-sys .codex-whole'],
   panelAccent: ['body .rvncard', '.notice', '.inputbox', 'body .dfsocial-toast', 'body .dfdecor-bar'],
-  button: ['.farming-hud[data-skin="enhanced"] .farm-tool', '.port-host .port-btn', '.pack-shell .statflip-btn', '.inv-info .act', '.pbind .act', '.px-sys .act', '.shell .act', '.px-win .card .act', '.pack-shell .act', '.px-setwrap .act',
+  button: ['.farming-hud .farm-tool', '.port-host .port-btn', '.pack-shell .statflip-btn', '.inv-info .act', '.pbind .act', '.px-sys .act', '.shell .act', '.px-win .card .act', '.pack-shell .act', '.px-setwrap .act',
     '.px-setwrap .step', '.shell .step', '.wizard .bigbtn', '.wizard .reflexbtn', '.lv-pick .lv-arrow',
     '.lv-pick .lv-press', '.shell .look-arrow', '.cr-shell .cr-rm', '.px-winclose', '.talk-head .act', '.talk-say .act',
     '.px-qwhere .act', '.px-qentry-where .act', '.cr-shell .cr-where .act',
@@ -196,69 +204,23 @@ export const FRAME_ROLES = {
     'body .dfpage-card', 'body .dfpage-leaf', 'body .dfpage-btn', 'body .dfpeer-card', 'body .dfpeer-btn',
     'body .dfduel-toast', 'body .dfduel-btn', 'body .dfdecor-card', 'body .dfdecor-open', 'body .dfdecor-search', 'body .dfdecor-chip',
     'body .dfdecor-list', 'body .dfdecor-thumb', 'body .dfdecor-preview', 'body .dfdecor-btn', 'body .dfdecor-bar'],
-};
+});
 
 const list = (sels, suffix = '') => sels.map((s) => `${s}${suffix}`).join(',\n');
 
-export const BAND = 12;
-export const EDGE = 8;
-export const OUTSET = EDGE - 2;
-export function frameSvg(t = T) {
-  const N = BAND * 2 + 1;
-  const lit = [t.outline, t.stoneHi, t.stoneLit, t.stoneMid, t.stoneLo, t.outline, '#16140f', '#0c0d10'];
-  const shade = [t.outline, t.stoneDark, t.stoneDim, '#443e31', '#4f4838', t.outline, t.stoneLo, '#1c1a15'];
-  const F = 11;
-  const rects = [];
-  const px = (x, y, c) => { if (c) rects.push(`<rect x='${x}' y='${y}' width='1' height='1' fill='${c}'/>`); };
-  const fitting = (i, j) => {
-    if (i >= F || j >= F) return null;
-    if (i + j > F + 4) return null;
-    if (i === 0 || j === 0 || i === F - 1 || j === F - 1 || i + j === F + 4) return t.outline;
-    const r = 4;
-    if (i >= r && i <= r + 2 && j >= r && j <= r + 2) {
-      if (i === r + 1 && j === r + 1) return t.brassHi;
-      return (i === r || j === r) ? t.brassDark : t.brassLo;
-    }
-    if (i === 1 || j === 1) return t.brassHi;
-    if (i === F - 2 || j === F - 2 || i + j === F + 3) return t.brassLo;
-    return t.brass;
-  };
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const inL = x < BAND, inR = x > BAND, inT = y < BAND, inB = y > BAND;
-      const dt = y, db = N - 1 - y, dl = x, dr = N - 1 - x;
-      if ((inL || inR) && (inT || inB)) {
-        const i = inT ? dt : db, j = inL ? dl : dr;
-        const f = fitting(i, j);
-        if (f) { px(x, y, f); continue; }
-        if (i < EDGE && j < EDGE) px(x, y, i <= j ? (inT ? lit[i] : shade[i]) : (inL ? lit[j] : shade[j]));
-        else if (i < EDGE) px(x, y, inT ? lit[i] : shade[i]);
-        else if (j < EDGE) px(x, y, inL ? lit[j] : shade[j]);
-      } else if (inT) { if (dt < EDGE) px(x, y, lit[dt]); }
-      else if (inB) { if (db < EDGE) px(x, y, shade[db]); }
-      else if (inL) { if (dl < EDGE) px(x, y, lit[dl]); }
-      else if (inR) { if (dr < EDGE) px(x, y, shade[dr]); }
-    }
-  }
-  return `<svg xmlns='http://www.w3.org/2000/svg' width='${N}' height='${N}' shape-rendering='crispEdges'>${rects.join('')}</svg>`;
-}
-const FRAME_URL = `url("data:image/svg+xml,${encodeURIComponent(frameSvg())}")`;
-
-const GRAIN = 'repeating-conic-gradient(rgba(255,255,255,0.022) 0 25%, transparent 0 50%) 0 0 / 4px 4px';
-
 const RAISED = `${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}`;
-const RAISED_SOFT = `${T.stoneMid} #2e2a21 ${T.stoneDark} ${T.stoneLo}`;
+const RAISED_SOFT = `${T.stoneMid} color-mix(in srgb, ${T.stoneDim} 80%, #000) ${T.stoneDark} ${T.stoneLo}`;
 const SUNK = `${T.stoneDark} ${T.stoneMid} ${T.stoneLit} ${T.stoneDim}`;
-const BRASS = `${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}`;
+const BRASS = `${T.brassHi} ${T.brassLo} ${T.brassDark} ${T.brass}`;
 const BLOOD = '#e0584a #5a130f #3d0d0a #b83a2e';
 const BLOOD_HI = '#ff8a76 #7a1d16 #5a130f #e0584a';
 const BLOOD_SUNK = '#3d0d0a #b83a2e #e0584a #5a130f';
 const RING = `0 0 0 1px ${T.outline}`;
 const LIT_BAND = 'linear-gradient(180deg, rgba(255,255,255,0.08) 0 2px, transparent 2px calc(100% - 3px), rgba(0,0,0,0.32) calc(100% - 3px))';
 export const WINDOW_FRAME = Object.freeze({
-  image: `${FRAME_URL} ${BAND} / ${BAND}px / ${OUTSET}px stretch`,
-  ground: `${GRAIN}, ${T.ground}`,
-  shadow: `4px 4px 0 ${OUTSET}px rgba(0,0,0,0.42)`,
+  image: 'var(--ui-frame)',
+  ground: `var(--ui-texture), ${T.ground}`,
+  shadow: 'var(--ui-shadow)',
 });
 
 export function frameCss(r = FRAME_ROLES) {
@@ -270,11 +232,11 @@ export function frameCss(r = FRAME_ROLES) {
 
 /* WINDOW */
 ${list(r.window)} {
-  border-image: ${FRAME_URL} ${BAND} / ${BAND}px / ${OUTSET}px stretch;
-  background: ${GRAIN}, ${T.ground};
-  box-shadow: 4px 4px 0 ${OUTSET}px rgba(0,0,0,0.42);
+  border-image: var(--ui-frame);
+  background: var(--ui-texture), ${T.ground};
+  box-shadow: var(--ui-shadow);
   outline: none; }
-${list(r.windowGround)} { background: ${GRAIN}, ${T.ground}; }
+${list(r.windowGround)} { background: var(--ui-texture), ${T.ground}; }
 /* the brass fittings stand where the gems stood */
 ${list(r.window, ' .px-corner')} { display: none; }
 
@@ -294,28 +256,28 @@ ${list(pressable)} {
   background-color: ${T.groundButton}; background-image: ${LIT_BAND};
   box-shadow: ${RING}, 2px 2px 0 1px rgba(0,0,0,0.45);
   transition: none; }
-${list(r.primary)} { border-color: ${BRASS}; background-color: #2a2217; }
+${list(r.primary)} { border-color: ${BRASS}; background-color: var(--ui-btn-primary); }
 ${list(pressable, ':hover')},
 ${list(pressable, ':focus-visible')},
 ${list(r.button, '.on')},
 ${list(r.button, '.primary')} {
   border-color: ${BRASS}; background-color: ${T.groundButtonHi}; background-image: ${LIT_BAND}; }
-${list(r.primary, ':hover')}, ${list(r.primary, ':focus-visible')} { background-color: #3a2e1c; }
+${list(r.primary, ':hover')}, ${list(r.primary, ':focus-visible')} { background-color: var(--ui-btn-primary-hi); }
 /* WARN - a press that costs something: the edge in blood, brighter under the pointer (never brass), sunk while
    held; before the disabled rule, so a warn that cannot be pressed goes flat like any other. AUDIT MERGE-PLUS D4:
    the lit band is said in the warn's own rules (a lane's native \`background\` shorthand outweighed the kit's and
    wiped it - at rest on Leave, under the pointer on Challenge), and the sunk blood edge comes AFTER the pressable's
    sunk stone, which stood at the same weight and won on the duel. (A theme's ground stands under a warn, as under
    every press; the blood edge is its mark.) */
-${list(r.warn)} { border-color: ${BLOOD}; background-color: #241514; background-image: ${LIT_BAND}; color: #f4dfd8; }
-${list(r.warn, ':hover:not(:disabled)')}, ${list(r.warn, ':focus-visible')} { border-color: ${BLOOD_HI}; background-color: #321b19; background-image: ${LIT_BAND}; color: #fff3ee; }
+${list(r.warn)} { border-color: ${BLOOD}; background-color: var(--ui-btn-danger); background-image: ${LIT_BAND}; color: var(--ui-btn-danger-text); }
+${list(r.warn, ':hover:not(:disabled)')}, ${list(r.warn, ':focus-visible')} { border-color: ${BLOOD_HI}; background-color: var(--ui-btn-danger-hi); background-image: ${LIT_BAND}; color: var(--ui-btn-danger-text); }
 ${list(pressable, ':active:not(:disabled)')} {
   border-color: ${SUNK}; translate: 1px 1px;
   box-shadow: ${RING}, inset 2px 2px 0 rgba(0,0,0,0.5); }
 ${list(r.warn, ':active:not(:disabled)')} { border-color: ${BLOOD_SUNK}; }
 ${list(pressable, ':disabled')},
 ${list(pressable, '[disabled]')} {
-  border-color: rgba(125,116,96,0.3); background-color: rgba(12,14,18,0.6); background-image: none;
+  border-color: color-mix(in srgb, ${T.stoneMid} 30%, transparent); background-color: var(--ui-btn-disabled); background-image: none;
   box-shadow: 0 0 0 1px rgba(5,6,8,0.6); translate: none; }
 
 /* TILE - the button without its drop, for dense grids */
@@ -326,7 +288,7 @@ ${list(r.tile)} {
 ${list(r.tile, ':hover')}, ${list(r.tile, ':focus-visible')} { border-color: ${BRASS}; }
 ${list(r.tile, '.on')}, ${list(r.tile, '.sel')}, ${list(r.tile, '[aria-pressed="true"]')} {
   border-color: ${BRASS};
-  background-image: linear-gradient(180deg, rgba(243,207,134,0.14) 0 2px, rgba(192,138,62,0.08) 2px); }
+  background-image: linear-gradient(180deg, color-mix(in srgb, ${T.brassHi} 14%, transparent) 0 2px, color-mix(in srgb, ${T.brass} 8%, transparent) 2px); }
 ${list(r.tile, '.dragover')} { box-shadow: ${RING}, inset 0 2px 0 ${T.brass}; }
 ${list(r.tile, ':active')} { border-color: ${SUNK}; }
 
@@ -339,7 +301,7 @@ ${list(r.chip)} {
 ${list(r.well)} {
   border-color: ${SUNK};
   box-shadow: ${RING}, inset 2px 2px 0 rgba(0,0,0,0.5); }
-${list(r.input)} { background-color: rgba(4,5,7,0.7); }
+${list(r.input)} { background-color: var(--ui-input); }
 ${list(r.input, ':focus')} { border-color: ${T.brassLo} ${T.brass} ${T.brassHi} ${T.brassLo}; outline: none; }
 
 /* METERS - the fill banded like the vitals: lit top, shaded foot, a lit leading edge */
@@ -368,9 +330,9 @@ ${list(r.railRight)} { border-right-color: rgba(5,6,8,0.75); }
 ${list(r.railLeft)} { border-left-color: rgba(5,6,8,0.75); }
 
 /* WHERE YOU ARE - the chosen tab and quest row carry a brass mark, not only a colour */
-${list(r.tabs, '.on')} { box-shadow: inset 0 -2px 0 ${T.brass}; background: rgba(192,138,62,0.08); }
-${list(r.tabs, ':hover:not(.on)')} { box-shadow: inset 0 -2px 0 rgba(192,138,62,0.4); }
-${list(r.qrow, '.on')} { box-shadow: inset 2px 0 0 ${T.brass}; background: rgba(192,138,62,0.07); }
+${list(r.tabs, '.on')} { box-shadow: inset 0 -2px 0 ${T.brass}; background: color-mix(in srgb, ${T.brass} 8%, transparent); }
+${list(r.tabs, ':hover:not(.on)')} { box-shadow: inset 0 -2px 0 color-mix(in srgb, ${T.brass} 40%, transparent); }
+${list(r.qrow, '.on')} { box-shadow: inset 2px 0 0 ${T.brass}; background: color-mix(in srgb, ${T.brass} 7%, transparent); }
 
 ${list(r.ruleTop)} { border-top-color: rgba(5,6,8,0.6); box-shadow: inset 0 1px 0 rgba(163,152,128,0.13); }
 .px-qarch.px-qfirst { box-shadow: none; }   /* the first heading has no rule above it */
@@ -380,7 +342,7 @@ ${list(r.square)} { border-radius: 0; }
 ${list(r.listRow)} { border-bottom-color: rgba(5,6,8,0.55); background-image: none;
   box-shadow: 0 1px 0 rgba(163,152,128,0.1); }
 ${list(r.listRow, ':hover')}, ${list(r.listRow, ':focus-visible')} { border-bottom-color: rgba(5,6,8,0.55);
-  box-shadow: 0 1px 0 rgba(163,152,128,0.1), inset 2px 0 0 rgba(192,138,62,0.45); }
+  box-shadow: 0 1px 0 rgba(163,152,128,0.1), inset 2px 0 0 color-mix(in srgb, ${T.brass} 45%, transparent); }
 ${list(r.listRow, '.on')} { border-bottom-color: rgba(5,6,8,0.55); background-image: none;
   box-shadow: 0 1px 0 rgba(163,152,128,0.1), inset 2px 0 0 ${T.brass}; }
 
@@ -393,13 +355,13 @@ ${list(r.wingFlip)} { -webkit-mask-image: linear-gradient(90deg, #000, transpare
 /* THE HOTBAR - ten sockets cut into stone: a stone rim, a sunk face,
    and brass for what is in hand. Prefixed with .hb because the hotbar's
    own sheet is injected after this one. */
-.hb .hb-slot { background-color: rgba(10,12,16,0.9); background-image: none;   /* a plain sunk face - no dot dither */
+.hb .hb-slot { background-color: var(--ui-chip); background-image: var(--ui-texture-face, none); background-size: var(--ui-texture-size, auto);   /* a plain sunk face - no dot dither */
   box-shadow: ${RING}, 2px 2px 0 1px rgba(0,0,0,0.5); }
 .hb .hb-frame { border-color: ${RAISED_SOFT};
   box-shadow: inset 0 0 0 1px rgba(5,6,8,0.8), inset 2px 2px 0 1px rgba(0,0,0,0.35); }
 .hb .hb-slot.hb-empty .hb-frame { border-style: solid; border-color: rgba(122,114,96,0.35) rgba(37,34,27,0.6) rgba(37,34,27,0.6) rgba(122,114,96,0.3); }
 .hb .hb-slot.hb-active .hb-frame { border-color: ${BRASS};
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 14px rgba(192,138,62,0.35); }
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 14px color-mix(in srgb, ${T.brass} 35%, transparent); }
 .hb .hb-key { color: #c9bfa4; text-shadow: 1px 1px 0 #000; }
 .hb .hb-wear { box-shadow: 0 0 0 1px ${T.outline}; }
 .hb .hb-slot.hb-strike .hb-frame { border-color: ${T.brassHi} ${T.brass} ${T.brassLo} ${T.brassHi}; }
@@ -407,7 +369,7 @@ ${list(r.wingFlip)} { -webkit-mask-image: linear-gradient(90deg, #000, transpare
 /* THE QUICKSLOT DIAMOND - the rim is a clipped rhombus, so its bevel is
    a BACKGROUND lit from the top left; the ground inside it is sunk. */
 .hud-qdiamond .hud-qframe { background: linear-gradient(135deg, ${T.stoneHi} 0%, ${T.stoneMid} 45%, ${T.stoneDim} 70%, ${T.stoneDark} 100%); }
-.hud-qdiamond .hud-qground { background: linear-gradient(135deg, rgba(4,5,7,0.92) 0%, rgba(14,16,20,0.86) 55%, rgba(26,28,33,0.84) 100%); }
+.hud-qdiamond .hud-qground { background: linear-gradient(135deg, color-mix(in srgb, var(--ui-page) 92%, transparent) 0%, color-mix(in srgb, ${T.groundPanel} 92%, transparent) 55%, color-mix(in srgb, ${T.groundButton} 84%, transparent) 100%); }
 .hud-qdiamond .hud-qcell.socket .hud-qframe { background: linear-gradient(135deg, rgba(122,114,96,0.55), rgba(37,34,27,0.55)); }
 .hud-qdiamond .hud-qcell.cycling .hud-qframe { background: linear-gradient(135deg, #fff39a, ${T.gold} 50%, #9a8a14); }
 /* DIAMOND-HB: the hotbar's diamond slots (Diamond, Diamonds) take the same stone rim as the old diamond, brass when in
@@ -418,10 +380,10 @@ ${list(r.wingFlip)} { -webkit-mask-image: linear-gradient(90deg, #000, transpare
   --gem-rim-strike: linear-gradient(135deg, #fff39a, ${T.gold} 50%, #9a8a14); }
 
 /* THE HUD'S OTHER TRACKS (target, breath) wear the vitals' frame */
-.hud-track { border-color: ${RAISED}; background-color: rgba(8,9,12,0.85);
+.hud-track { border-color: ${RAISED}; background-color: var(--ui-track);
   box-shadow: ${RING}, 2px 2px 0 1px rgba(0,0,0,0.45); }
 .hud-foe .hud-track { box-shadow: ${RING}; }   /* FOE-SHADOW (2026-10-06, the player: "dont let the foe health bar have 2 shadows"): the ring alone */
-.hud-foe .hud-fill { background: linear-gradient(180deg, #f2a597 0 1px, #c8483a 1px calc(100% - 1px), #7a2019 calc(100% - 1px)); }
+.hud-foe .hud-fill { background: linear-gradient(180deg, color-mix(in srgb, var(--ui-health) 55%, #fff) 0 1px, var(--ui-health) 1px calc(100% - 1px), color-mix(in srgb, var(--ui-health) 55%, #000) calc(100% - 1px)); }
 .hud-breath .hud-fill { box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -1px 0 rgba(0,0,0,0.35); }
 .hud-compass { border-bottom-color: ${T.stoneLit}; box-shadow: 0 2px 0 rgba(5,6,8,0.55); }
 
@@ -437,7 +399,7 @@ ${list(r.wingFlip)} { -webkit-mask-image: linear-gradient(90deg, #000, transpare
    expires fades where it stands over FADE_MS (700ms) instead of blinking off. */
 .lv-note.lv-note-skill { background: none; border-color: transparent; box-shadow: none; }
 .lv-note.lv-note-skill .lv-note-gem, .lv-note.lv-note-skill .lv-note-title, .lv-note.lv-note-skill .lv-note-sub {
-  color: rgb(243,239,44);
+  color: ${T.gold};
   text-shadow: -1px 0 0 ${T.outline}, 1px 0 0 ${T.outline}, 0 -1px 0 ${T.outline}, 0 1px 0 ${T.outline}, 2px 2px 0 rgb(93,77,12); }
 .lv-note.lv-fading { animation: lv-note-fade 700ms ease-out forwards; }
 @keyframes lv-note-fade { from { opacity: 1; } to { opacity: 0; } }
@@ -445,7 +407,7 @@ ${list(r.wingFlip)} { -webkit-mask-image: linear-gradient(90deg, #000, transpare
 
 /* THE CROSSHAIR PLAQUE - it sits on the world you are looking at, so it is a veil, not a
    slab: the panel dress stays (frame, ring), the ground lets the scene through. */
-.wplaque, .wplaque-stats { background-color: rgba(10,12,17,0.72);
+.wplaque, .wplaque-stats { background-color: color-mix(in srgb, var(--ui-chip) 86%, transparent);
   box-shadow: ${RING}, inset 0 0 0 1px rgba(5,6,8,0.45), 2px 2px 0 1px rgba(0,0,0,0.25); }
 .wplaque { border-color: rgba(154,144,121,0.6) rgba(58,53,42,0.6) rgba(37,34,27,0.6) rgba(110,103,85,0.6); }
 
@@ -459,14 +421,25 @@ ${list(r.chosenLocked)} { color: ${T.brassHi}; }
 
 /* SCROLLBARS - a stone slider in a sunk channel */
 .shell ::-webkit-scrollbar-thumb, .px-win ::-webkit-scrollbar-thumb {
-  background: ${T.stoneMid}; border-color: ${RAISED}; }
-.shell ::-webkit-scrollbar-track, .px-win ::-webkit-scrollbar-track { background: rgba(0,0,0,0.35); }
+  background: var(--ui-scroll-thumb); border-color: ${RAISED}; }
+.shell ::-webkit-scrollbar-track, .px-win ::-webkit-scrollbar-track { background: var(--ui-scroll-track); }
 
 @media (prefers-reduced-motion: reduce) {
   ${list(pressable, ':active:not(:disabled)')} { translate: none; }
 }
+:root[data-ui-motion="reduced"] :is(${list(pressable, ':active:not(:disabled)')}) { translate: none; }
 `;
 }
+
+// STATES - what every window shares whatever it is built from: one focus ring for the keyboard and the pad where a
+// sheet draws none of its own (:where keeps these under any sheet's own rule), one selection colour, one "cannot".
+export const STATES_CSS = `
+:where(.px-win, .pack-win, .loot-win, .dlg-win, .shell, .ui-window, .ui-menu, .hmbox, .talk-shell, .trade-shell, .tavern-shell, .sb-shell, .cr-shell)
+  :where(button, [role="button"], [role="tab"], [role="option"], [tabindex]:not([tabindex="-1"]), input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+::selection { background: color-mix(in srgb, var(--ui-accent) 45%, transparent); color: var(--ui-text); }
+:where(.px-win, .pack-win, .shell, .ui-window) :where(button, input, select, textarea):disabled { cursor: not-allowed; }
+`;
 
 function splitSelectors(prelude) {
   const out = [];
@@ -497,104 +470,40 @@ export function scopeRules(css, keep) {
   return out;
 }
 
-const MARBLE = (tone, a) => `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='m' x='0%' y='0%' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.022 0.05' numOctaves='5' seed='7' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 ${tone} 0 0 0 0 ${tone} 0 0 0 0 ${tone} 0 0 0 ${a} 0'/></filter><rect width='220' height='220' filter='url(%23m)'/></svg>`,
-).replace(/%2523/g, '%23')}") 0 0 / 220px 220px`;
-const GRIT = (a) => `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><filter id='g' x='0%' y='0%' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${a} 0'/></filter><rect width='96' height='96' filter='url(%23g)'/></svg>`,
-).replace(/%2523/g, '%23')}")`;
-const rgbOf = (hex) => {
-  const h = hex.replace('#', '');
-  return `${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}`;
-};
-export const HUD_VEIL_LIGHT = 0.06;
-const luminance = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-export const hudVeil = (th) => (th.ink && luminance(th.panel) > HUD_VEIL_LIGHT ? th.ink : th.panel);
+// The palettes Enhanced Plus may wear, under their old name for the menu. Their colours are tokens (themes.js).
+export const PLUS_THEMES = PALETTES;
 
-export const PLUS_THEMES = Object.freeze({
-  slate: { name: 'Slate', swatch: '#171b21' },
-  stone: { name: 'Stone', swatch: '#6a6a64', ink: '#3c3c38', slate: '#4a4a45', iron: '#77776f',
-    ground: '#51514c', panel: '#5a5a54', button: '#4a4a45', buttonHi: '#5f5f58', chip: 'rgba(60,60,56,0.9)',
-    input: 'rgba(30,30,28,0.75)', marble: MARBLE(1, 0.2), grit: GRIT(0.55) },
-  iron: { name: 'Iron', swatch: '#2f3844', ink: '#161b22', slate: '#1f262f', iron: '#3a4552',
-    ground: '#232a33', panel: '#28303a', button: '#2c3440', buttonHi: '#36404d', chip: 'rgba(28,34,42,0.9)', input: 'rgba(8,10,14,0.75)' },
-  ember: { name: 'Ember', swatch: '#3a1a14', ink: '#1a0d0a', slate: '#24110d', iron: '#4a2a22',
-    ground: '#2a1510', panel: '#301914', button: '#3a1d16', buttonHi: '#4a261c', chip: 'rgba(40,20,15,0.9)', input: 'rgba(14,6,4,0.75)' },
-  forest: { name: 'Forest', swatch: '#1c2e22', ink: '#0c140f', slate: '#122018', iron: '#2c4234',
-    ground: '#15231a', panel: '#1a2b20', button: '#1f3226', buttonHi: '#284030', chip: 'rgba(20,34,25,0.9)', input: 'rgba(5,10,7,0.75)' },
-  night: { name: 'Night', swatch: '#18203a', ink: '#0b0f1c', slate: '#121831', iron: '#2c3656',
-    ground: '#131a30', panel: '#182038', button: '#1c2542', buttonHi: '#263052', chip: 'rgba(20,26,48,0.9)', input: 'rgba(5,7,14,0.75)' },
-});
-export const DEFAULT_PLUS_THEME = 'slate';
-export function themeCss(id, th, r = FRAME_ROLES) {
-  if (!th.ground) return '';
-  const at = (sels, suffix = '') => sels.map((x) => `:root[data-plus-theme="${id}"] ${x}${suffix}`).join(',\n');
+// What a palette adds that a token cannot say: Stone's marble and grit, laid over every surface, and how much of
+// the starfield shows behind the menu. Keyed on the page's palette, so Classic (which wears Stone) has them too.
+const MARBLE_IMG = `${GRIT(0.55)}, ${MARBLE(1, 0.2).replace(/ 0 0 \/ .*$/, '')}`;
+const MARBLE_SIZES = '96px 96px, 220px 220px';
+export function paletteCss(id, r = FRAME_ROLES) {
+  const root = `:root[data-ui-palette="${id}"]`;
+  const at = (sels, suffix = '') => sels.map((x) => `${root} ${x}${suffix}`).join(',\n');
+  if (id !== 'stone') return id === DEFAULT_PALETTE ? '' : `${root} .px-ground { opacity: 0.4; }`;
   const pressable = [...r.button, ...r.primary];
-  const img = th.marble ? `${th.grit}, ${th.marble.replace(/ 0 0 \/ .*$/, '')}` : '';
-  const sizes = th.marble ? '96px 96px, 220px 220px' : '';
-  const tex = th.marble ? `${th.grit} 0 0 / 96px 96px, ${th.marble}, ` : '';
-  const textured = (sels, band) => (th.marble ? `${at(sels)} { background-image: ${band ? `${band}, ` : ''}${img}; background-size: ${band ? 'auto, ' : ''}${sizes}; }\n` : '');
+  const rails = [...r.railRight, ...r.railLeft, '.shell > .side', 'aside.side'];
+  const textured = (sels, band) => `${at(sels)} { background-image: ${band ? `${band}, ` : ''}${MARBLE_IMG}; background-size: ${band ? 'auto, ' : ''}${MARBLE_SIZES}; }`;
   return `
-/* PLUS2: ${th.name} */
-:root[data-plus-theme="${id}"] { --ink: ${th.ink}; --slate: ${th.slate}; --iron: ${th.iron}; }
-${at(r.window)}, ${at(r.windowGround)} { background: ${tex}${GRAIN}, ${th.ground}; }
-${at(r.panel)} { background-color: ${th.panel}; }
+/* PALETTE: Stone - marble and grit on every surface (ui/enhancedFrame.js paletteCss) */
+${root} { --ui-texture-face: ${MARBLE_IMG}; --ui-texture-size: ${MARBLE_SIZES}; }
 ${textured(r.panel)}
-/* AUDIT CARDS-PLUS B7: a card table's winning seat keeps its brass ground - the theme's panel ground just above
-   outweighed the panel's own state, and only Slate (which writes no theme sheet) showed who won */
-:root[data-plus-theme="${id}"] body .dfcards .seat.won { background-color: rgba(84,62,22,0.85); }
-/* PLUS4: a skill-up is WORDS, not a box (SKILL2, frameCss above) - Slate never paints a theme sheet
-   at all, so that rule stood unchallenged and skill-ups there stayed backgroundless; every OTHER
-   theme's panel rule (just above) outweighs it by specificity and put the box back. Repeat the "no
-   box" law here, at the theme's own specificity, so every theme reads the same as Slate does. */
-:root[data-plus-theme="${id}"] .lv-note.lv-note-skill { background: none; }
-/* PLUS6: the same for the HUD's toasts (a skill-up, a loot tally): the theme's panel rule above outweighed the
-   kit's "words, not a box" and put the box back on every theme but Slate */
-:root[data-plus-theme="${id}"] .notice.notice-toast { background: none; border-color: transparent; box-shadow: none; }
-${at(pressable)} { background-color: ${th.button}; }
-${at(pressable, ':hover')}, ${at(pressable, ':focus-visible')}, ${at(r.button, '.on')}, ${at(r.button, '.primary')} { background-color: ${th.buttonHi}; }
-${textured(pressable, LIT_BAND)}${at(r.tile)} { background-color: ${th.button}; }
-${textured(r.tile, 'linear-gradient(180deg, rgba(255,255,255,0.06) 0 2px, transparent 2px)')}${at(r.chip)} { background-color: ${th.chip}; }
+${textured(pressable, LIT_BAND)}
+${textured(r.tile, 'linear-gradient(180deg, rgba(255,255,255,0.06) 0 2px, transparent 2px)')}
 ${textured(r.chip)}
-${at(r.input)} { background-color: ${th.input}; }
-/* PLUS2c: the crosshair's world plaque - tinted, never opaque. It reads over the game world, so
-   every theme keeps the SAME 0.9 alpha slate wears (see enhancedStyle.js .wplaque/.wplaque-stats)
-   rather than the panel role's flat colour, which would black out the world behind it. */
-:root[data-plus-theme="${id}"] .wplaque, :root[data-plus-theme="${id}"] .wplaque-stats { background: rgba(${rgbOf(th.panel)}, 0.9); }
-/* PLUS2c: the hotbar and the quickslot diamond - the same sunk stone as everything else, but kept
-   at slate's own alpha rather than the tile role's flat colour: these sit right over the game
-   world (not inside a window), so a theme must tint them, not black them out. */
-:root[data-plus-theme="${id}"] .hb .hb-slot { background-color: rgba(${rgbOf(th.panel)}, 0.9); }
-/* PLUS6: on EVERY theme the hotbar sockets and the quickslot diamond wear the SAME stone as the status chips
-   (Hungry, Dehydrated...) - the chip role's colour, and on a textured theme its grit and marble too - one rock */
-:root[data-plus-theme="${id}"] .hb .hb-slot { background-color: ${th.chip}; ${th.marble ? `background-image: ${img}; background-size: ${sizes};` : 'background-image: none;'} }
-:root[data-plus-theme="${id}"] .hud-qdiamond .hud-qground { background: ${tex}${th.chip}; }
-${th.marble ? `/* PLUS6: on a TEXTURED theme (Stone) the hotbar's sockets and the quickslot diamond wear the very ground the
-   status blocks under the vitals do (Hungry, Dehydrated - the chip role): the chip's own colour with the grit and
-   the marble over it. Only a textured theme writes this; every other theme keeps its own tint above. */
-:root[data-plus-theme="${id}"] .hb .hb-slot { background-color: ${th.chip}; background-image: ${img}; background-size: ${sizes}; }
-:root[data-plus-theme="${id}"] .hud-qdiamond .hud-qground { background: ${tex}${th.chip}; }` : ''}
-:root[data-plus-theme="${id}"] .hud-qdiamond .hud-qground {
-  background: linear-gradient(135deg, rgba(${rgbOf(th.ink)},0.92) 0%, rgba(${rgbOf(th.panel)},0.86) 55%, rgba(${rgbOf(th.button)},0.84) 100%); }
-/* PLUS2c: the Ascend screen's crown and foot bars, in the theme's own stone rather than Slate's
-   fixed ink - same translucent gradient shape, just the theme's ground fading to its ink. */
-:root[data-plus-theme="${id}"] .lv-sky .lv-crown, :root[data-plus-theme="${id}"] .lv-sky .lv-foot {
-  background: linear-gradient(180deg, rgba(${rgbOf(th.ground)}, 0.92), rgba(${rgbOf(th.ink)}, 0.9)); }
-/* PLUS2b: the rails and the backdrop - a textured stone is the WHOLE screen (the dark starfield put away, the page
-   itself the rock); a coloured one tints the starfield from the page's own ink beneath it. */
-${at([...r.railRight, ...r.railLeft, '.shell > .side', 'aside.side'])} { background-color: ${th.slate}; }
-${textured([...r.railRight, ...r.railLeft, '.shell > .side', 'aside.side'])}${th.marble
-    ? `:root[data-plus-theme="${id}"] .px-ground { opacity: 0; }
-:root[data-plus-theme="${id}"] body { background: ${tex}${th.ink}; }`
-    : `:root[data-plus-theme="${id}"] .px-ground { opacity: 0.4; }`}`;
+${textured(rails)}
+${root} .px-ground { opacity: 0; }
+${root} body { background: var(--ui-texture), var(--ui-page); }`;
 }
-export const THEME_CSS = Object.entries(PLUS_THEMES).map(([id, th]) => themeCss(id, th)).join('\n');
+/* The rails stand on the theme's rail ground; the Ascend screen's bars fade from the window's ground to the page's. */
+const TOKEN_GROUNDS_CSS = `
+${list([...FRAME_ROLES.railRight, ...FRAME_ROLES.railLeft], '')} { background-color: var(--ui-rail); }
+.lv-sky .lv-crown, .lv-sky .lv-foot { background: linear-gradient(180deg, color-mix(in srgb, var(--ui-surface) 92%, transparent), color-mix(in srgb, var(--ui-page) 90%, transparent)); }`;
+export const THEME_CSS = `${TOKEN_GROUNDS_CSS}\n${Object.keys(PALETTES).map((id) => paletteCss(id)).join('\n')}`;
 
 export const FRAME_CSS = `${frameCss()}
-/* ── PLUS2: THE COLOURS (after the kit, so a theme's ground wins by the page attribute) ── */
+${STATES_CSS}
+/* ── PLUS2: WHAT A PALETTE ADDS TO ITS TOKENS (after the kit) ── */
 ${THEME_CSS}
 `;
 
@@ -607,7 +516,7 @@ export const SITE_ROLES = Object.freeze({
   well: ['.step::before'],
 });
 export const SITE_FITTING = 16;
-const fittingAt = (x, y, t = T) => {
+const fittingAt = (x, y, t = FRAME_HEX) => {
   const F = SITE_FITTING;
   const at = (c, dx, dy, w, h) => `linear-gradient(${c}, ${c}) ${x} ${dx}px ${y} ${dy}px / ${w}px ${h}px no-repeat`;
   const r = F / 2 - 3;
@@ -618,8 +527,13 @@ const fittingAt = (x, y, t = T) => {
     at(t.brass, 1, 1, F - 2, F - 2), at(t.outline, 0, 0, F, F),
   ];
 };
-export function siteKitCss(r = SITE_ROLES, t = T) {
+// The website has no token sheet: its kit is written in the literal tones.
+export function siteKitCss(r = SITE_ROLES, t = FRAME_HEX) {
   const pressable = [...r.button, ...r.primary];
+  const RAISED = `${t.stoneLit} ${t.stoneDim} ${t.stoneDark} ${t.stoneMid}`;
+  const SUNK = `${t.stoneDark} ${t.stoneMid} ${t.stoneLit} ${t.stoneDim}`;
+  const BRASS = `${t.brassHi} ${t.brassLo} #5c3f1a ${t.brass}`;
+  const RING = `0 0 0 1px ${t.outline}`;
   const fittings = [['left', 'top'], ['right', 'top'], ['left', 'bottom'], ['right', 'bottom']].flatMap(([x, y]) => fittingAt(x, y, t));
   return `/* ── PLUS-SITE: THE STONE-AND-BRASS KIT (ui/enhanced/enhancedFrame.js siteKitCss), the game's tones ── */
 /* WINDOW - carved stone: the bevel lit from the top left, the outline, the engraved line inside, the hard drop */

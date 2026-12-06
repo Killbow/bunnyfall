@@ -29,7 +29,6 @@ import { createSiegeHud } from '../ui/siegeHud.js';
 import { NO_PARTY_TEXT } from '../ui/socialPanel.js';
 import { noteFirstUse } from '../ui/tutorials.js';
 import { getPref, setPref } from '../ui/uiPrefs.js';
-import { isEnhanced } from '../ui/uiSkin.js';
 import { rollClimateWeathersForDay } from '../weather/weatherSim.js';
 import { horseRigFor } from '../world/horseRig.js';
 import { cromwarkPeace } from '../world/wild/cromwark.js';
@@ -289,7 +288,7 @@ export function createOnlineSessionWorld(shared) {
     shared.online.onOverworld = (msg) => (msg?.k === 'gr' ? searchPartyHeard(msg) : overworldLedgerHeard(msg));
     shared.remotePlayers = new RemotePlayers({ renderer, deps: { fetchBytes, palette, getTexture, uploadRecordFrame, audio } });
     shared.written = createWrittenWorld({ shared, renderer, getTexture, uploadRecordFrame });   // WRITTEN WORLD: notes, gossip, /note
-    const enhanced = isEnhanced();
+    const enhanced = true;
     shared.peerBodies = new PeerBodies({ renderer, enabled: () => enhanced && morrowindDataCount() > 0, generation: morrowindDataGeneration, collider: () => collider, gate: BODY_BUILD_GATE, horses: () => horseRigFor(renderer), buildOpts: playerBuildOpts });
     const eotbArt = createEotbArt({ renderer });
     shared.peerRiders = createPeerRiders({ renderer, art: eotbArt });

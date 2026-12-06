@@ -1,6 +1,8 @@
 import { CLIMATES, getPixelFromPixelID } from '../formats/mapsFile.js';
 import { SCALED_OCEAN_ELEVATION, BASE_HEIGHT_SCALE, STREAMING_TERRAIN_SCALE } from '../world/terrainSampler.js';
 import { getPixelColorIndex, checkLocationDiscovered } from './travelMapWindow.js';
+import { rockLayerOfClimate, rockShareAt } from '../world/rockPaint.js';
+import { rockMeanColour } from '../render/rockPaintArt.js';
 
 export const OVERWORLD_RELIEF = 24;
 export { BASE_HEIGHT_SCALE };
@@ -58,6 +60,17 @@ export function overworldTint(climate, byte) {
     c = lerp3(c, SNOWLINE, t);
   }
   return c;
+}
+
+// WILD LANDS: the far ring's rock. Heights over the treeline go toward their land's stone (up to 0.7 by the snowline),
+// and a steep slope wears it at any height; the snowline's whitening, already in `tint`, is kept over the rock.
+export function ringRockTint(tint, climate, byte, ny) {
+  const h = byte <= TREELINE_BYTE ? 0 : Math.min(0.7, 0.7 * (byte - TREELINE_BYTE) / (SNOWLINE_BYTE - TREELINE_BYTE));
+  const share = Math.max(h, Math.min(1, rockShareAt(ny) * 1.6));
+  if (share <= 0) return tint;
+  const snow = byte > SNOWLINE_BYTE ? Math.min(1, (byte - SNOWLINE_BYTE) / 24) : 0;
+  const rock = lerp3(tint, rockMeanColour(rockLayerOfClimate(climate)), share);
+  return snow > 0 ? lerp3(rock, SNOWLINE, snow) : rock;
 }
 
 export const OVERWORLD_ROAD = [118, 92, 62];

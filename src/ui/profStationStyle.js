@@ -3,7 +3,7 @@ import { PIXEL_STACK } from './pixelifyFive.js';
 import { FRAME_TONES as T } from './enhancedFrame.js';
 
 export const PROF_STATION_CSS = `/* ── PROF-STATIONS: the stations' acts, dressed ── */
-.prof-craft { background: rgba(10,12,17,0.9); border: 2px solid #7d7460; box-shadow: 0 0 0 1px ${T.outline}, inset 0 0 0 1px rgba(0,0,0,0.55);
+.prof-craft { background: rgba(10,12,17,0.9); border: 2px solid var(--ui-edge-mid); box-shadow: 0 0 0 1px ${T.outline}, inset 0 0 0 1px rgba(0,0,0,0.55);
   font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; color: #d8cfae; text-shadow: 1px 1px 0 ${T.outline}; }
 .prof-craft > b { color: #efe0b8; }
 .prof-heatword { color: #d8cfae; }

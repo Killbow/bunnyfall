@@ -151,7 +151,7 @@ const GROWTH_CSS = `
 .gr-book > .px-qrail .px-qrow .px-c { margin-top: 4px; }
 .gr-book .gr-railtext { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .gr-book .gr-railname { line-height: 1.15; }
-.gr-book .gr-railsub { font-size: 12px; letter-spacing: 0.04em; text-transform: none; color: #9c937d; text-shadow: none; line-height: 1.2; }
+.gr-book .gr-railsub { font-size: 12px; letter-spacing: 0.04em; text-transform: none; color: var(--ui-text-dim); text-shadow: none; line-height: 1.2; }
 .gr-book > .px-qrail .px-qrow .gr-due { margin-top: 0; }
 .gr-book > .px-qdetail.gr-pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 4px 22px; }
 .gr-book > .gr-pane.gr-staged { overflow: hidden; }

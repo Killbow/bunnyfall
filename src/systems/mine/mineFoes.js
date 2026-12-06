@@ -20,11 +20,13 @@ export const mineFoesOf = (/** @type {number} */ s) => MINE_FOE_BANDS[MINE_FOE_B
 export function standMineFoes(layout, { s, c, n }, spawn, rand = Math.random) {
   const ch = layout?.sections?.[s]?.chambers?.[c];
   if (!ch || !(n > 0)) return 0;
-  const band = mineFoesOf(s), r = Math.min(ch.rx, ch.rz);
+  // BUNNYFALL (2026-12-03, cavern shapes): a cavern hall stands its foes about its kit's spawn spot, on the main floor's
+  // open ground within spawnR of it (src/net/mine/cavernLayout.js); a dome room about its middle.
+  const at = ch.spawn ?? ch.c, band = mineFoesOf(s), r = ch.spawn ? ch.spawnR : Math.min(ch.rx, ch.rz);
   let asked = 0;
   for (let i = 0; i < Math.min(n, 8); i++) {
     const t = band[Math.floor(rand() * band.length) % band.length];
-    try { spawn(t, ch.c, r * MINE_FOE_RING[0], r * MINE_FOE_RING[1]); asked++; } catch (e) { console.warn('[mine] a creature', /** @type {any} */ (e)?.message ?? e); }
+    try { spawn(t, at, r * MINE_FOE_RING[0], r * MINE_FOE_RING[1]); asked++; } catch (e) { console.warn('[mine] a creature', /** @type {any} */ (e)?.message ?? e); }
   }
   return asked;
 }

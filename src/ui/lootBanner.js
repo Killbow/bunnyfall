@@ -1,5 +1,4 @@
 // @ts-check
-import { isEnhanced } from './uiSkin.js';
 import { createAcquireWatch, setCodexFindPresenter, tierIsBig, tierRank, isAcquired, announces } from '../items/acquireWatch.js';
 import { tierLabel, RARITIES } from '../items/lootRarity.js';
 import { isIliacCard } from '../cards/iliacItems.js';
@@ -11,7 +10,7 @@ import { requestFittedIcon, fittedImg } from './textureCanvas.js';
 import { screenDpr } from './iconFit.js';
 import { PIXEL_STACK, PIXEL_FONT_CSS, PIXELIFY_FIVE_FACE, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
 import { rarityVarsCss } from './enhancedPlusStyle.js';
-import { FRAME_TONES, PLUS_THEMES, hudVeil } from './enhancedFrame.js';
+import { FRAME_TONES } from './enhancedFrame.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 import { sweepHudLayout } from './hudLayout.js';
 import { audio } from '../audio/audio.js';
@@ -158,9 +157,8 @@ export function bannerLayout({ base, notice = null, lower = Infinity, heights = 
 }
 
 const T = FRAME_TONES;
-const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16)).join(',');
-const THEME_TINTS = Object.entries(PLUS_THEMES).filter(([, th]) => /** @type {any} */ (th).panel)
-  .map(([id, th]) => `:root[data-plus-theme="${id}"] .lootbanner { background-color: rgba(${rgbOf(hudVeil(th))}, 0.92); }`).join('\n');
+// Off Slate the banner takes the palette's own veil (the chip token), so it reads over any ground.
+const THEME_TINTS = ':root[data-ui-family="stone"]:not([data-ui-palette="slate"]) .lootbanner { background-color: color-mix(in srgb, var(--ui-chip) 92%, #000); }';
 
 export const LOOT_BANNER_CSS = `${PIXELIFY_FIVE_FACE}
 /* LOOT-BANNER: a rare-or-better piece arrived (ui/lootBanner.js) */
@@ -194,7 +192,7 @@ ${rarityVarsCss('.lootbanner-stack ')}
 .lb-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lb-kicker { font-size: 10px; line-height: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rar-hi, ${T.brassHi}); white-space: nowrap; }
 .lb-kicker::after { content: var(--rar-pips, ''); margin-left: 6px; letter-spacing: 0.05em; color: var(--rar, ${T.brass}); }
-.lb-name { font-size: 16px; line-height: 19px; color: var(--rar, #e9e4d9); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-name { font-size: 16px; line-height: 19px; color: var(--rar, var(--ui-text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-count { margin-left: 6px; font-size: 12px; color: ${T.brassHi}; }
 .lb-word { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .lb-count:empty { display: none; }
@@ -396,7 +394,7 @@ export function drawLootBanners({ entity = null, hidden = false, dt = 0, doc = d
     if (entity) {
       _entity = entity;
       const arrivals = watch.observe(entity);
-      if (arrivals.length && doc?.body && isEnhanced()) {
+      if (arrivals.length && doc?.body) {
         const entries = arrivals.map((a) => bannerEntry(a, entity)).filter(Boolean);
         for (const e of entries) if (_codexNew.has(e.item)) { e.codex = true; _codexNew.delete(e.item); }
         queue.push(entries);
@@ -450,7 +448,7 @@ function sound(entered) {
 }
 
 export function bannerCodexFind(item) {
-  if (!item || !isEnhanced() || !announces(item)) return false;
+  if (!item || !announces(item)) return false;
   const e = queue.find(item);
   if (e) { e.codex = true; const c = drawn.get(e.id); if (c) c.codex.hidden = false; return true; }
   if (isAcquired(item) || !_entity || !bannerStillHeld(_entity, { item, card: null })) return false;
@@ -465,7 +463,7 @@ setCodexFindPresenter(bannerCodexFind);
  */
 export function announceHonour(kind, key, { doc = docOf() } = {}) {
   try {
-    if (!doc?.body || !isEnhanced()) return false;
+    if (!doc?.body) return false;
     const e = honourEntry({ kind, key });
     if (!e) return false;
     return queue.push([e]);

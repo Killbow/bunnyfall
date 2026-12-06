@@ -26,7 +26,7 @@ export const DECOR_PRICE_MIN = 20;
 export const DECOR_PRICE_MAX = 400;
 export const DECOR_OPS_MAX = 600;
 export const DECOR_OPS_WINDOW_S = 3600;
-export const DECOR_BATCH_OPS = 64;
+export const DECOR_BATCH_OPS = DECOR_OPS_MAX;
 export const DECOR_BATCH_BYTES = 128 * 1024;
 export const DECOR_TXN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 

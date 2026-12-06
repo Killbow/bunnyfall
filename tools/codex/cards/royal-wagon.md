@@ -40,9 +40,10 @@ related:
   - engine-fall-overview
   - royal-caravan-world
   - royal-caparison
+  - royal-ride
 invariants:
-  - "Switch `royalWagon` in `contentOff.js` is `true` (on since 2026-12-02); `royalRuns()` gates the sale, the Star Reader, every effect, the service's buy and homing (why `off`) and a member's homing follow. Floors: `RELAY_VERSION` world284 (`ROYAL_WAGON_RELAY_MIN` = 283, the session's `royalWagonOk`), `ACCOUNT_VERSION` acct207."
-  - "Kind `royal` is bound (no sale or trade), seats 6, has an enterable room, and is sold and shown only in capital yards (`royalOnSale`, `yardPoints` `capital`)."
+  - "Switch `royalWagon` in `contentOff.js` is `true` (on since 2026-12-02); `royalRuns()` gates the sale, the Star Reader, every effect, the service's buy and homing (why `off`) and a member's homing follow. Floors: `RELAY_VERSION` world285 (`ROYAL_WAGON_RELAY_MIN` = 283, the session's `royalWagonOk`), `ACCOUNT_VERSION` acct207."
+  - "Kind `royal` is bound (no sale or trade), seats 0 (guests ride inside its room, card `royal-ride`), has an enterable room, and is sold and shown only in capital yards (`royalOnSale`, `yardPoints` `capital`)."
   - "Tracks: speed 0..5 (+6% road speed a tier), security 0..10 (+4% to slip an ambush a tier, capped, and 3 s of safety a tier), homing 0..5 (cooldown by tier, party comes along at tier 4). Star gates need Security 6 and Homing 3 and are not built."
 traps:
   - "Trust split: tiers, cinders and the homing cooldown live on the account (`royal_wagon`, one row a registered account); the client judges every effect from the tiers it read."

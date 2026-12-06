@@ -8,11 +8,11 @@ import { STEP_OFFSET, CAPSULE_HEIGHT } from '../player/motor.js';
 
 export function flatBody(c, t, archive, record, size, { tree = false } = {}) {
   if (NOT_COVER_ARCHIVES.has(archive) || c?.noCover) return null;
-  const w = size?.w ?? 0, h = size?.h ?? 0;
+  const w = size?.w ?? 0, h = size?.h ?? 0, ts = c?.ts ?? 1;   // Wild Forests: a tree's age scale grows the whole body
   const sway = isNatureArchive(archive) ? responseByte(archive, record) : 0;
-  if (tree || sway === RESPONSE.full) return body(c, Math.min(w * COVER_RADIUS_FRAC, COVER_TRUNK_R), h * COVER_CROWN_FROM);
+  if (tree || sway === RESPONSE.full) return body(c, Math.min(w * COVER_RADIUS_FRAC, COVER_TRUNK_R) * ts, h * COVER_CROWN_FROM * ts);
   if (sway !== 0) return null;
-  return body(c, (footShare(t, record, size) * w) / 2, h * COVER_HEIGHT_FRAC);
+  return body(c, ((footShare(t, record, size) * w) / 2) * ts, h * COVER_HEIGHT_FRAC * ts);
 }
 const body = (c, r, h) => (r > 0 && h >= STEP_OFFSET ? { c, r, h, lift: 0, body: true, _mark: 0 } : null);
 

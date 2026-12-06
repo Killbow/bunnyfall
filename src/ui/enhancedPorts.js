@@ -1,4 +1,3 @@
-import { isEnhancedPlus } from './uiSkin.js';
 import { t } from './textManager.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { pageHas } from '../platform/pageQuery.js';
@@ -414,6 +413,6 @@ export const PORT_SPECS = Object.freeze({ guild, coven, bank, bankPurchase, tran
 
 export function enhancedWindow(win, kind) {
   const spec = PORT_SPECS[kind];
-  if (!spec || !win || typeof document === 'undefined' || !isEnhancedPlus()) return win;
+  if (!spec || !win || typeof document === 'undefined') return win;
   return portWindow(win, spec);
 }

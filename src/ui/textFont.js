@@ -1,8 +1,12 @@
 import { getPref, setPref } from './uiPrefs.js';
 import { APP_ROOT } from '../platform/appRoot.js';
+import { activeTheme, onThemeChange } from './theme/themeManager.js';
 
 export const TEXT_FONT_STYLE_ID = 'dfo-text-font';
-export const TEXT_FONTS = Object.freeze({ book: 'Book', alegreya: 'Alegreya', game: 'Pixel', sans: 'Sans', mono: 'Monospace', dyslexic: 'Dyslexic', system: 'My font' });
+// 'theme' is the face the active interface theme starts with (ui/theme/themes.js): the pixel face in Classic, the
+// Book face in the others. It is the default, so a player who never chose follows the theme.
+export const THEME_TEXT_FONT = 'theme';
+export const TEXT_FONTS = Object.freeze({ theme: 'Theme’s own', book: 'Book', alegreya: 'Alegreya', game: 'Pixel', sans: 'Sans', mono: 'Monospace', dyslexic: 'Dyslexic', system: 'My font' });
 export const DEFAULT_TEXT_FONT = 'book';
 // The Book face is Vollkorn (2026-12-01); Alegreya, the Book face before it, stays a choice of its own.
 export const BOOK_FAMILY = 'Vollkorn';
@@ -22,7 +26,14 @@ export const KEEP_SELECTORS = Object.freeze(['.px-wordmark', '.shell .brand h1',
 
 export const cleanFamily = (name) => String(name ?? '').replace(/["'\\{}<>;\n\r]/g, '').replace(/\s+/g, ' ').trim().slice(0, 64);
 
-export const textFont = () => (Object.hasOwn(TEXT_FONTS, getPref('textFont')) ? getPref('textFont') : DEFAULT_TEXT_FONT);
+// What the player chose (may be 'theme'), and the face that choice means right now.
+export const textFontChoice = () => (Object.hasOwn(TEXT_FONTS, getPref('textFont')) ? getPref('textFont') : THEME_TEXT_FONT);
+export const textFont = () => {
+  const id = textFontChoice();
+  if (id !== THEME_TEXT_FONT) return id;
+  const own = activeTheme().textFont;
+  return Object.hasOwn(TEXT_FONTS, own) && own !== THEME_TEXT_FONT ? own : DEFAULT_TEXT_FONT;
+};
 export const textFontSystem = () => cleanFamily(getPref('textFontSystem'));
 
 export function wordStack(id = textFont(), system = textFontSystem()) {
@@ -63,8 +74,11 @@ body, body *:not(:is(${keep})) { font-family: var(--dfo-text-font) !important; -
   return css;
 }
 
+let _following = false;
 export function mountTextFont(doc = globalThis.document) {
   if (!doc?.head) return false;
+  // A theme brings its own face for a player who never chose one.
+  if (!_following) { _following = true; onThemeChange((now, was, d) => mountTextFont(d ?? doc)); }
   const root = doc.documentElement;
   if (root?.dataset) root.dataset.textFont = textFont();
   let st = doc.getElementById(TEXT_FONT_STYLE_ID);

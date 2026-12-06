@@ -2,7 +2,6 @@
 import { registerOverlay, closeOnOutsideTap } from '../enhancedOverlays.js';
 import { overlayAction } from '../input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from '../enhancedStyle.js';
-import { isEnhanced } from '../uiSkin.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 import { VAMPIRE_CLANS as C } from '../../afflictions/infection.js';
 
@@ -97,7 +96,7 @@ export const disciplineGlyph = (id, colour, size = 36) => svg(`<g style="color:$
  */
 export function art(markup, cls = 'vk-art') { const s = el('span', cls); s.innerHTML = markup; return s; }
 
-export const skinClass = () => (isEnhanced() ? 'vk-enh' : 'vk-cls');
+export const skinClass = () => ('vk-enh');
 const VK_CSS = `
 .vk-layer { position: fixed; inset: 0; z-index: 13; display: flex; align-items: center; justify-content: center; pointer-events: auto;
   background: radial-gradient(ellipse at center, rgba(60,0,8,0.18) 0%, rgba(10,0,2,0.55) 100%); animation: vk-fade 220ms ease-out; }
@@ -149,25 +148,25 @@ const VK_CSS = `
 .vk-ask { margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 .vk-flash { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
 /* ── ENHANCED PLUS: the stone-and-brass tokens ── */
-.vk-enh.vk-win { background: linear-gradient(180deg, var(--slate, #171b21), var(--ink, #0e1013)); color: var(--bone, #e9e4d9);
-  border: 2px solid var(--iron, #2b323b); box-shadow: 0 0 0 1px #000, 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent), 0 18px 48px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+.vk-enh.vk-win { background: linear-gradient(180deg, var(--slate, var(--ui-rail)), var(--ink, #0e1013)); color: var(--bone, var(--ui-text));
+  border: 2px solid var(--iron, var(--ui-line)); box-shadow: 0 0 0 1px #000, 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent), 0 18px 48px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
   font-family: var(--data, system-ui, sans-serif); }
-.vk-enh .vk-head { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, var(--slate, #171b21)), var(--slate, #171b21)); border-bottom: 1px solid var(--iron, #2b323b); }
-.vk-enh .vk-title { font-family: var(--display, Georgia, serif); font-size: 28px; font-weight: 500; color: var(--bone, #e9e4d9); }
-.vk-enh .vk-sub { color: var(--brass, #c08a3e); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
-.vk-enh .vk-sect { color: var(--brass, #c08a3e); }
-.vk-enh .vk-card { background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(0,0,0,0.25)); border: 1px solid var(--iron, #2b323b); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); }
+.vk-enh .vk-head { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, var(--slate, var(--ui-rail))), var(--slate, var(--ui-rail))); border-bottom: 1px solid var(--iron, var(--ui-line)); }
+.vk-enh .vk-title { font-family: var(--display, Georgia, serif); font-size: 28px; font-weight: 500; color: var(--bone, var(--ui-text)); }
+.vk-enh .vk-sub { color: var(--brass, var(--ui-accent)); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
+.vk-enh .vk-sect { color: var(--brass, var(--ui-accent)); }
+.vk-enh .vk-card { background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(0,0,0,0.25)); border: 1px solid var(--iron, var(--ui-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); }
 .vk-enh .vk-card h4 { font-family: var(--display, Georgia, serif); font-weight: 500; font-size: 19px; }
-.vk-enh .vk-btn { font-family: var(--data, system-ui); color: var(--bone, #e9e4d9); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, #2b323b); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 #000; }
-.vk-enh .vk-btn:hover:not([disabled]) { border-color: var(--brass, #c08a3e); }
+.vk-enh .vk-btn { font-family: var(--data, system-ui); color: var(--bone, var(--ui-text)); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, var(--ui-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 #000; }
+.vk-enh .vk-btn:hover:not([disabled]) { border-color: var(--brass, var(--ui-accent)); }
 .vk-enh .vk-btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #fff 8%), color-mix(in srgb, var(--accent) 70%, #000 30%)); border-color: color-mix(in srgb, var(--accent) 80%, #fff 10%); }
 .vk-enh .vk-btn.warn { border-color: var(--blood, #8c3a32); color: #f1c8c1; }
-.vk-enh .vk-x { background: none; border: none; color: var(--dim, #9a9486); font-size: 22px; }
-.vk-enh .vk-meter { background: #07090b; border: 1px solid var(--iron, #2b323b); }
-.vk-enh .vk-chip { background: #0c0f13; border: 1px solid var(--iron, #2b323b); color: var(--bone, #e9e4d9); }
-.vk-enh .vk-note.on { background: #0c0f13; border-left: 3px solid var(--accent); color: var(--bone, #e9e4d9); }
+.vk-enh .vk-x { background: none; border: none; color: var(--dim, var(--ui-text-dim)); font-size: 22px; }
+.vk-enh .vk-meter { background: #07090b; border: 1px solid var(--iron, var(--ui-line)); }
+.vk-enh .vk-chip { background: #0c0f13; border: 1px solid var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); }
+.vk-enh .vk-note.on { background: #0c0f13; border-left: 3px solid var(--accent); color: var(--bone, var(--ui-text)); }
 .vk-enh .vk-banner { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 45%, transparent), transparent); color: #fff; font-family: var(--display, Georgia, serif); font-size: 18px; }
-.vk-enh .vk-hero { background: radial-gradient(ellipse at left, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); border: 1px solid var(--iron, #2b323b); }
+.vk-enh .vk-hero { background: radial-gradient(ellipse at left, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); border: 1px solid var(--iron, var(--ui-line)); }
 .vk-enh .vk-big { font-family: var(--display, Georgia, serif); font-weight: 500; }
 /* ── CLASSIC: Daggerfall's own wood, iron and gold ── */
 .vk-cls.vk-win { background: repeating-linear-gradient(90deg, #2a1d14 0 6px, #2f2117 6px 12px), #2a1d14; color: #e3d39c;

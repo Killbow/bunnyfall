@@ -55,12 +55,12 @@ export const wardrobeOfFlow = (/** @type {any} */ flow) => (flow?.stage === 'in'
 
 export const WARDROBE_PART_CSS = `
 .px-sys .coll-acct { font-size: 12px; color: #b8b0a0; margin: 0 0 8px; }
-.px-sys .coll-acct .said { color: #e9e4d9; }
+.px-sys .coll-acct .said { color: var(--ui-text); }
 .px-sys .coll-acct .fail { color: #ff8a78; }
 .px-sys .coll-season { font-size: 12px; color: #a7e08a; margin: 0 0 8px; }
 .px-sys .coll-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .px-sys .coll-filter { padding: 3px 10px; border-width: 2px; border-style: solid; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #b8b0a0; cursor: pointer; }
-.px-sys .coll-filter.on { color: #f3cf86; }
+.px-sys .coll-filter.on { color: var(--ui-accent-hi); }
 .px-sys .coll-list { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 10px; }
 .px-sys .coll-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 8px 6px; border-width: 0 0 1px; border-style: solid; text-align: left; cursor: pointer; }
 .px-sys .coll-plate { display: inline-block; max-width: 100%; }
@@ -68,12 +68,12 @@ export const WARDROBE_PART_CSS = `
 .px-sys .coll-row.nopic { grid-template-columns: minmax(0, 1fr) auto; min-height: 36px; }
 .px-sys .coll-prev { display: flex; align-items: center; justify-content: center; width: 34px; height: 26px; }
 .px-sys .coll-prev svg { display: block; }
-.px-sys .coll-nm { min-width: 0; font-size: 14px; color: #e9e4d9; overflow-wrap: anywhere; }
+.px-sys .coll-nm { min-width: 0; font-size: 14px; color: var(--ui-text); overflow-wrap: anywhere; }
 .px-sys .coll-row:not(.held) .coll-prev, .px-sys .coll-row:not(.held) .coll-nm { opacity: 0.8; }
 .px-sys .coll-row.on .coll-prev, .px-sys .coll-row.on .coll-nm { opacity: 1; }
 .px-sys .coll-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .px-sys .coll-tag { flex: none; padding: 0 5px; border-width: 1px; border-style: solid; font-size: 10px; line-height: 1.6; letter-spacing: 0.08em; text-transform: uppercase; color: #8b8578; white-space: nowrap; }
-.px-sys .coll-tag.is-worn { color: #f3cf86; }
+.px-sys .coll-tag.is-worn { color: var(--ui-accent-hi); }
 .px-sys .coll-tag.is-held { color: #8fc7a0; }
 .px-sys .coll-tag.is-char { color: #b8b0a0; }
 .px-sys .coll-tag.av-open, .px-sys .coll-tag.av-chance, .px-sys .coll-tag.av-ranked, .px-sys .coll-tag.av-patron { color: #b8b0a0; }
@@ -86,13 +86,13 @@ export const WARDROBE_PART_CSS = `
 .px-sys .coll-text .coll-bigword { font-size: 17px; margin-bottom: 2px; overflow-wrap: anywhere; }
 .px-sys .coll-foot { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .px-sys .coll-foot h5 { margin: 0; }
-.px-sys .coll-whole h5 { margin: 4px 0 0; font-size: 11px; font-weight: normal; letter-spacing: 0.1em; text-transform: uppercase; color: #c08a3e; }
-.px-sys .coll-whole p { margin: 0; font-size: 12px; color: #e9e4d9; }
+.px-sys .coll-whole h5 { margin: 4px 0 0; font-size: 11px; font-weight: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-accent); }
+.px-sys .coll-whole p { margin: 0; font-size: 12px; color: var(--ui-text); }
 .px-sys .coll-whole .coll-look { font-style: italic; color: #cfc6b2; }
 .px-sys .coll-whole .coll-own { color: #8fc7a0; }
 .px-sys .coll-whole .coll-own.no { color: #8b8578; }
 .px-sys .coll-withs { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.px-sys .coll-with { padding: 2px 8px; border-width: 2px; border-style: solid; font-size: 12px; color: #e9e4d9; cursor: pointer; }
+.px-sys .coll-with { padding: 2px 8px; border-width: 2px; border-style: solid; font-size: 12px; color: var(--ui-text); cursor: pointer; }
 .px-sys .coll-acts { margin-top: 2px; }
 .px-sys .coll-acct .coll-retry { margin-left: 8px; padding: 1px 8px; border-width: 2px; border-style: solid; font-size: 11px; }
 .px-sys .coll-wear.busy { opacity: 0.6; cursor: default; }
@@ -108,8 +108,8 @@ export const WARDROBE_PART_CSS = `
 export const WARDROBE_THEME_CSS = `
 :root[data-plus-theme="stone"] .px-sys .coll-plate { background-color: rgba(10,12,16,0.82); padding: 1px 6px 2px; }
 :root[data-plus-theme="stone"] .px-sys .coll-acct, :root[data-plus-theme="stone"] .px-sys .coll-whole .coll-own.no, :root[data-plus-theme="stone"] .px-sys .coll-part .coll-pcount, :root[data-plus-theme="stone"] .px-sys .coll-tag { color: #e2d9c4; }
-:root[data-plus-theme="stone"] .px-sys .coll-whole h5 { color: #f3cf86; }
-:root[data-plus-theme="stone"] .px-sys .coll-tag.is-worn { color: #f3cf86; }
+:root[data-plus-theme="stone"] .px-sys .coll-whole h5 { color: var(--ui-accent-hi); }
+:root[data-plus-theme="stone"] .px-sys .coll-tag.is-worn { color: var(--ui-accent-hi); }
 :root[data-plus-theme="stone"] .px-sys .coll-tag.is-held, :root[data-plus-theme="stone"] .px-sys .coll-tag.av-seasonal { color: #b9f0a4; }
 `;
 

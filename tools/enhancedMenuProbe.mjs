@@ -138,17 +138,14 @@ await run('phone', { ...devices['Pixel 5'] });
   await page.locator('.px-menu button').filter({ hasText: /Overhauls/ }).first().click();
   const ui = page.locator('.look-panel[data-panel="ui"]');
   await ui.waitFor({ timeout: 20000 });
-  for (let i = 0; i < 3 && (await ui.locator('.look-name').innerText()).trim() !== 'Classic'; i++) await ui.locator('.look-arrow').last().click();
-  await ui.locator('.look-use').click();
-  await page.waitForSelector('.px-menu .door-begin', { timeout: 60000 });
-  if (await page.locator('.px-acctstage').count()) await page.keyboard.press('Escape');
-  await page.locator('.px-menu .door-begin').click();
-  await page.locator('#enhanced-menu .act.primary', { hasText: 'Begin' }).click();
-  const picked = await page.waitForSelector('#pick', { timeout: 15000 }).then(() => true, () => false);
-  check('use Classic on the UI card: the classic door opens, data first', picked && (await page.locator('#enhanced-menu').count()) === 0);
-  check('use Classic: the URL carries no override - the choice is STORED', !new URL(page.url()).searchParams.has('skin'));
-  const stored = await page.evaluate(async () => { const { uiSkin } = await import('/src/ui/uiSkin.js'); return uiSkin(''); });
-  check('use Classic: uiSkin reads classic with no URL at all', stored === 'classic');
+  // The Interface Theme picker: a tile wears its theme at once, with no reload and no address change.
+  const before = page.url();
+  await ui.locator('.theme-tile[data-theme="classic"]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.uiTheme === 'classic', null, { timeout: 5000 });
+  check('pick Classic on the theme picker: worn at once, the menu still open', (await page.locator('#enhanced-menu .theme-tile.on[data-theme="classic"]').count()) === 1);
+  check('pick Classic: no reload, the URL carries no override', page.url() === before && !/[?&](theme|skin)=/.test(page.url()));
+  const stored = await page.evaluate(async () => (await import('/src/ui/theme/themeManager.js')).activeThemeId(''));
+  check('pick Classic: the choice is stored', stored === 'classic');
   await page.evaluate(() => localStorage.clear());
   await ctx.close();
 }

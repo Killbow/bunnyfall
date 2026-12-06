@@ -2,7 +2,6 @@
 // Quest guidance tiers: Journal marks only places the player's map already holds, Town also rings the building the
 // latest journal entry names, and Exact marks every live quest resource. Town and Exact need the enhanced skin.
 
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { getPref } from '../../ui/uiPrefs.js';
 import { clairvoyantNow } from '../../magic/clairvoyance.js';
 
@@ -12,7 +11,7 @@ export const GUIDANCE_TIERS = Object.freeze(['journal', 'town', 'exact']);
 
 export const guidanceTier = () => {
   if (clairvoyantNow()) return 'exact';
-  const v = isEnhanced() ? getPref(GUIDANCE_PREF) : null;
+  const v = getPref(GUIDANCE_PREF);
   return v === 'exact' || v === 'town' ? v : 'journal';
 };
 export const townTierOn = () => guidanceTier() !== 'journal';

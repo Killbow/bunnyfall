@@ -67,11 +67,11 @@ test('an odd number of quick toggles changes once, after the last has held', asy
   assert.deepEqual(seen, [D]);
 });
 
-test('a hand pick applies on the next tick', async () => {
+test('a hand pick and returning to rules apply immediately', async () => {
   const { lk, t, seen } = await settled();
-  t.ms = 5000; lk.pickByHand(H); lk.tick();
+  t.ms = 5000; lk.pickByHand(H);
   assert.deepEqual(seen, [H]);
-  t.ms = 5100; lk.followRules(); lk.tick();
+  t.ms = 5100; lk.followRules();
   assert.deepEqual(seen, [H, null]);
 });
 
@@ -80,6 +80,8 @@ test('a hand pick holds until the situation changes', async () => {
   lk.tick(); await flush();
   lk.pickByHand(H);
   for (let i = 1; i <= 3; i++) { t.ms = i * 3000; lk.tick(); assert.equal(lk.state().id, H); }
+  s.drawn = true; lk.tick();
+  assert.equal(lk.state().why, 'hand');
   s.town = false; s.inside = true; t.ms = 20000; lk.tick();
   assert.equal(lk.state().id, I);
   assert.equal(lk.state().why, 'inside');

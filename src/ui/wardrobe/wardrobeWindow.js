@@ -10,7 +10,6 @@ import { overlayAction } from '../input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from '../enhancedStyle.js';
 import { brokerSkinCss, BROKER_SKIN_STYLE_ID, refusePress } from '../brokerWindow.js';
 import { WARDROBE_CSS } from '../enhancedPlusStyle.js';
-import { isEnhancedPlus } from '../uiSkin.js';
 import { repaintKeepingScroll } from '../domRepaint.js';
 import { createWardrobePreview } from './wardrobePreview.js';
 import { t } from '../textManager.js';
@@ -59,7 +58,7 @@ export function wardrobeRefusal(/** @type {string|null} */ why) {
 
 export const WARDROBE_SKIN_STYLE_ID = 'wardrobe-skin-style';
 function injectSkinStyle(doc = document) {
-  if (isEnhancedPlus()) return;
+  return;
   const has = (/** @type {string} */ id) => !!doc.getElementById?.(id) || [...(doc.head?.children ?? [])].some((c) => c.id === id);
   /** @type {Array<[string, () => string]>} */
   const sheets = [[BROKER_SKIN_STYLE_ID, brokerSkinCss], [WARDROBE_SKIN_STYLE_ID, () => WARDROBE_CSS]];

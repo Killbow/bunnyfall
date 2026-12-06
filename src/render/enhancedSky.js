@@ -1,6 +1,6 @@
 // @ts-check
 
-import { dayFraction, daylightScale, isNight } from '../world/worldClock.js';
+import { dayFraction, daylightScale, isNight, sunTiltNow } from '../world/worldClock.js';
 import { lunarPhaseFractionsFromMinutes, LUNAR_PHASES } from '../world/gameDate.js';
 import { buildProgram } from './glProgram.js';
 import { DREAD_GLSL } from '../world/dreadSky.js';
@@ -126,7 +126,8 @@ const rowOf = (k) => ({ zenith: hex(k.zenith), horizon: hex(k.horizon), sun: hex
 
 export function sunSkyDirection(minuteOfDay) {
   const x = Math.PI * dayFraction(minuteOfDay);
-  return [Math.cos(x), Math.sin(x), 0];
+  const t = sunTiltNow();   // LIGHT1: the disc rides the same tilted arc as the light
+  return [Math.cos(x), Math.sin(x) * Math.cos(t), Math.sin(x) * Math.sin(t)];
 }
 
 function rotZ(v, a) {

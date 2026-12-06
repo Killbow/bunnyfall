@@ -479,8 +479,8 @@ export const streamsFoes = (key) => isWorldRoom(key) || isCellRoom(key);
 export const POSE_NATIVES_PER_M = 40;
 export const nativePoseRoom = (key) => isCellRoom(key) || isBattleRoom(key) || !!privateInteriorOf(key);
 // A hello in a ground room says its ground number (gl), and the relay refuses less or none while groundGate is on.
-// A change to the ground moves this number, and RELAY_VERSION with it.
-export const GROUND_LAW = 1;
+// A change to the ground moves this number, and RELAY_VERSION with it. 2: the baked river carving (world/erosionField.js).
+export const GROUND_LAW = 2;
 export const GROUND_LAW_WIRE_MAX = 65535;
 export const groundRoom = (key) => isLayered(key) || nativePoseRoom(key);
 // A close reason is at most 123 bytes, so the words for the player ride the error frame before it.
@@ -757,8 +757,16 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // An `ef` frame (Engine Fall) is said only to a relay at ENGINE_RELAY_MIN.
 // A parked royal wagon (kind code 3) and a sixth rider travel only to a relay at ROYAL_WAGON_RELAY_MIN.
 // world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
-// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none.
-export const RELAY_VERSION = 'world284';
+// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none. world285: the royal ride,
+// the `cw` frame (a guest asks where the royal caravan stands) and guests let back into a royal on the road.
+// world286: a cavern mine's rock walls and reached halls (MINE_CAVERN_RELAY_MIN, src/net/mine/mineWire.js). world287: a
+// cavern's hall kit (hall kinds, holes and wall slots at their floors' heights), which the relay builds the same plan
+// from. world288: that plan from engine-independent maths, with walkable ramps, and a cavern's words worked only from a
+// page that builds it (MINE_CAVERN_PLAN in its hello). world289: the relay runs Vaskarra, the cavern boss, in a cavern's
+// den (`den` and `bp` words, `boss` in the state, `b1.` receipts; MINE_WIDOW_RELAY_MIN, server/src/world/mineWidow.js).
+// world290: the Mining Society's kit ladder - a hello's `mk` (the rung, from the identity token) judged on props, rock
+// walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js).
+export const RELAY_VERSION = 'world291';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1021,7 +1029,9 @@ export function validLook(look) {
   const eo = uint(look.eo, FOOT_SKINS - 1);
   const lg = uint(look.lg, 2);
   const sk = skinIdOk(look.sk) ? look.sk : null;
-  return { race, gender, faceIndex, ...(klass ? { class: klass } : {}), ...(eo != null ? { eo } : {}), ...(lg ? { lg } : {}), ...(sk ? { sk } : {}), items };
+  // dr: the race the paperdoll is drawn as when it has its own art (race stays the race it borrows art from).
+  const dr = typeof look.dr === 'string' && /^[A-Za-z]{1,16}$/.test(look.dr) ? look.dr : null;
+  return { race, gender, faceIndex, ...(klass ? { class: klass } : {}), ...(eo != null ? { eo } : {}), ...(lg ? { lg } : {}), ...(sk ? { sk } : {}), ...(dr ? { dr } : {}), items };
 }
 export const FOOT_SKINS = 36;
 
@@ -1164,6 +1174,10 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'caravan before hello' };
     const data = validCaravanData(m.data);
     return data ? { t: 'caravan', data } : { error: 'bad caravan' };
+  }
+  if (m.t === 'cw') {
+    if (!hasHello) return { error: 'cw before hello' };
+    return { t: 'cw' };
   }
   if (m.t === 'gate') {
     if (!hasHello) return { error: 'gate before hello' };
@@ -3255,6 +3269,12 @@ export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof
 // ROYAL_RELAY_MIN already names the Royal Tourney's floor (148), so the wagon's floor carries the word wagon.
 export const ROYAL_WAGON_RELAY_MIN = 283;
 export const relaySupportsRoyal = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ROYAL_WAGON_RELAY_MIN; };
+// ROYAL RIDE: a guest in a royal caravan's room asks where it stands (`cw`) only of a relay at this version, at most
+// CARAVAN_WHERE_HZ a second after CARAVAN_WHERE_BURST.
+export const CARAVAN_WHERE_RELAY_MIN = 285;
+export const relaySupportsCaravanWhere = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= CARAVAN_WHERE_RELAY_MIN; };
+export const CARAVAN_WHERE_HZ = 0.5;
+export const CARAVAN_WHERE_BURST = 3;
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);

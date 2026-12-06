@@ -9,7 +9,6 @@ import { frameEnd } from '../../platform/frameClock.js';
 import { getBazaarGothwayHost } from '../bazaarBetwixtRoom.js';
 import { getInteractionMode } from '../../player/interactionMode.js';
 import { hidePaceBox, showPaceBox } from '../../ui/travelPaceControls.js';
-import { isEnhanced } from '../../ui/uiSkin.js';
 import { largeHudOptions } from '../../ui/hudLarge.js';
 import { meterFor } from '../../render/perfMeter.js';
 import { mwViewWagonTargets } from '../../player/mwView.js';
@@ -124,7 +123,7 @@ export function createHudFrame(shared) {
     if (travelControlUI?.isShowing) setPaceGround(!!travelControlUI.onRoad);
     else if (shared.travelView?.state === 'up') setPaceGround(travellerOnRoad());
     const framePace = () => {
-    if (isEnhanced() && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       hidePaceBox();
       if (travelControlUI?.isShowing || _junctionUp) {
         drawEnhancedTravelControl({

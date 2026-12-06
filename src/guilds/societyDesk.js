@@ -2,6 +2,10 @@
 // The Society's hall and account services share one window.
 import { SOCIETY_ORE_PACK, SOCIETY_WARES, societyBuyRefused, SOCIETY_KIT, SOCIETY_CONTRACT_REP } from '../net/mine/societyLaw.js';
 import { t } from '../ui/textManager.js';
+import { ladderBoughtAfter, ladderRows } from './societyLadder.js';
+import { MINE_MECH_TEXT, mechRows } from './societyMech.js';
+import { COMPANION_SLOTS_FULL } from '../characters/companionSlots.js';
+import { contentOn } from '../mods/contentOff.js';
 import { registerOverlay } from '../ui/enhancedOverlays.js';
 
 export const societyOreName = (/** @type {string} */ ore) => { const id = String(ore).split(':')[1] ?? ore; return t('society.ore', '{name} Ore', { name: `${id[0].toUpperCase()}${id.slice(1)}` }); };
@@ -30,6 +34,14 @@ const REFUSED = Object.freeze({
   'gold-short': () => t('society.goldShort', 'You do not have enough gold.'),
   'marks-full': () => t('society.argentsFull', 'Your Imperial Argent balance is full.'),
   'kit-full': () => t('society.kitFull', 'You cannot carry more of that.'),
+  'ladder-order': () => t('society.ladderOrder', 'The Society sells its upgrades in order, once each.'),
+  'ladder-top': () => t('society.ladderTop', 'You hold every upgrade the Society sells.'),
+  'ore-short': () => t('society.oreShort', 'Your Stores do not hold enough of that ore. Only ore you gathered counts.'),
+  'ladder-off': () => t('society.ladderOff', 'The Society sells no upgrades just now.'),
+  'mech-order': () => t('society.mechOrder', 'The Society builds a walker one step at a time, in order.'),
+  'mech-top': () => t('society.mechTop', 'Your walker is the finest the Society can build.'),
+  'parts-short': () => t('society.partsShort', 'You do not have enough mech parts. Vaskarra sometimes leaves one.'),
+  'mech-off': () => t('society.mechOff', 'The Society builds no walkers just now.'),
 });
 
 const STYLE = `
@@ -60,6 +72,10 @@ const TABS = /** @type {const} */ ([
   ['hall', () => t('society.tabHall', 'Guild hall')],
   ['contracts', () => t('society.tabContracts', 'Contracts')],
   ['kit', () => t('society.tabKit', 'Mine kit')],
+  // BUNNYFALL (2026-12-04, kit ladder): the Society's four upgrades, bought once with Stores ore (societyLadder.js)
+  ['ladder', () => t('society.tabLadder', 'Upgrades')],
+  // BUNNYFALL (2026-12-04, mech companion): the walker built and upgraded (societyMech.js), taken along or left here
+  ['mech', () => t('society.tabMech', 'Mech')],
   ['rewards', () => t('society.tabRewards', 'Rewards')],
   ['sales', () => t('society.tabSales', 'Ore sales')],
 ]);
@@ -67,7 +83,8 @@ const TABS = /** @type {const} */ ([
 /**
  * @param {{ call: ((path: string, body?: any) => Promise<any>) | null,
  *   kit?: ((body: any, gold: number) => Promise<any>) | null, gold: () => number, stores?: (() => void) | null,
- *   gainRep?: ((n: number) => void) | null }} deps
+ *   gainRep?: ((n: number) => void) | null, rung?: (() => void) | null,
+ *   mech?: { out: () => boolean, takeOut: () => (null | string), leave: () => void, setStep: (s: unknown) => void, level: () => number } | null }} deps
  */
 export function createSocietyDesk(deps) {
   const pendingSales = new Map();
@@ -148,7 +165,7 @@ export function createSocietyDesk(deps) {
     const unregister = registerOverlay(close);
     active = windowOverlay;
     document.body.append(root);
-    const tabs = TABS.map(([id, label]) => {
+    const tabs = TABS.filter(([id]) => (id !== 'ladder' || contentOn('kitLadder')) && (id !== 'mech' || contentOn('mechCompanion'))).map(([id, label]) => {
       const node = button(label(), () => { tab = id; render(); });
       nav.append(node);
       return { id, node };
@@ -168,7 +185,7 @@ export function createSocietyDesk(deps) {
       loading = true;
       try {
         const response = await deps.call('/v1/society', {});
-        if (response?.ok) { data = response.data; failure = ''; }
+        if (response?.ok) { data = response.data; failure = ''; if (Number.isInteger(data?.mech)) deps.mech?.setStep(data.mech); }
         else failure = words(response);
       } catch { failure = words(null); }
       finally { loading = false; if (!done) render(); }
@@ -183,7 +200,7 @@ export function createSocietyDesk(deps) {
         const r = gold == null ? await deps.call(path, payload) : await deps.kit?.(payload, gold);
         if (path === '/v1/society/sell-ore' && (r?.ok || r?.data?.error)) pendingSales.delete(payload.ore);
         if (r?.ok) {
-          if (path === '/v1/society/turnin' || path === '/v1/society/sell-ore') deps.stores?.();
+          ladderBoughtAfter(path, { ...deps, mechBought: (s) => deps.mech?.setStep(s) }, r.data);
           if (path === '/v1/society/turnin') { deps.gainRep?.(SOCIETY_CONTRACT_REP); if (!done) readHall(); }
           status.textContent = result(r.data);
           if (!done) await load();
@@ -215,6 +232,8 @@ export function createSocietyDesk(deps) {
       } else if (!data) hint(t('society.online', 'Load an online realm character to take the Society’s contracts.'));
       else if (tab === 'contracts') renderContracts();
       else if (tab === 'kit') renderKit();
+      else if (tab === 'ladder') renderLadder();
+      else if (tab === 'mech') renderMech();
       else if (tab === 'rewards') renderRewards();
       else renderSales();
       if (focused instanceof globalThis.HTMLElement && !focused.isConnected) tabs.find(({ id }) => id === tab)?.node.focus();
@@ -244,6 +263,40 @@ export function createSocietyDesk(deps) {
         row(kitName(kit), t('society.kitStock', '{held} held · {n} per purchase', { held, n: kit.per }), label,
           () => { void act('/v1/society/kit', { kit: kit.id, txn: globalThis.crypto.randomUUID() }, () => t('society.kitBought', 'Bought: {name}.', { name: kitName(kit) }), kit.gold); },
           owned || !deps.kit || deps.gold() < kit.gold);
+      }
+    }
+
+    function renderLadder() {
+      hint(t('society.ladderRules', 'Each upgrade is bought once, in order, with ore you gathered yourself from your Stores. It counts from the next mine you enter.'));
+      const ore = data.ladderOre ?? {};
+      for (const r of ladderRows(Number(data.ladder ?? 0), (o) => Number(ore[o] ?? 0))) {
+        const label = r.state === 'held' ? t('society.ownedButton', 'Owned') : t('society.ladderBuy', 'Buy for {cost}', { cost: r.cost });
+        row(r.name, r.state === 'held' ? r.effect : `${r.effect} ${r.cost}`, label,
+          () => { void act('/v1/society/ladder', { rung: r.rung }, () => t('society.ladderBought', 'Bought: {name}.', { name: r.name })); },
+          !r.buyable);
+      }
+    }
+
+    function renderMech() {
+      hint(t('society.mechRules', 'The Society builds you a clockwork walker and upgrades it step by step, for ore you gathered and, at the end, mech parts. It takes one companion place. When it falls, it rebuilds itself.'));
+      const held = Number(data.mech ?? 0), level = deps.mech?.level() ?? 1, ore = data.mechOre ?? {};
+      if (held > 0 && deps.mech) {
+        const out = deps.mech.out();
+        row(MINE_MECH_TEXT.name(), out ? t('society.mechOut', 'It follows you.') : t('society.mechHome', 'It waits here at the workshop.'),
+          out ? t('society.mechLeave', 'Leave it here') : t('society.mechTake', 'Take it with you'),
+          () => {
+            if (out) deps.mech?.leave();
+            else { const why = deps.mech?.takeOut(); if (why === 'full') status.textContent = COMPANION_SLOTS_FULL; }
+            render();
+          });
+      }
+      hint(t('society.mechParts', 'Mech parts: {n}', { n: Number(data.mechParts ?? 0) }));
+      for (const r of mechRows(held, (o) => Number(ore[o] ?? 0), Number(data.mechParts ?? 0), level)) {
+        const label = r.state === 'held' ? t('society.ownedButton', 'Owned') : t('society.ladderBuy', 'Buy for {cost}', { cost: r.cost });
+        const detail = r.weak ? `${r.effect} ${t('society.mechWeak', 'Fights as a lower step until you reach level {level}.', { level: r.level })}` : r.effect;
+        row(r.name, detail, label,
+          () => { void act('/v1/society/mech', { step: r.step }, () => t('society.ladderBought', 'Bought: {name}.', { name: r.name })); },
+          !r.buyable);
       }
     }
 

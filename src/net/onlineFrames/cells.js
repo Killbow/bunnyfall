@@ -180,6 +180,12 @@ export function parkYeetFrame(m, room) {
   if (y) this._deliver('parkYeet', () => this.onParkYeet?.(room, y));
 }
 
+export function cwFrame(m, room, now, primary) {
+  // ROYAL RIDE: where the royal caravan whose room I stand in stands now (server/src/message/frames/cw.js) - what it
+  // means, and the pose's own check, are travel/royalRide.js's
+  if (primary && caravanKeyOf(room)) this._deliver('cw', () => this.onCaravanWhere?.(room, { w: Array.isArray(m.w) ? m.w : null, u: m.u === 1 }));
+}
+
 export function caravanFrame(m, room, now, primary) {
   // WAGONS2-VISIT: what a caravan's owner placed in it - from the caravan's room I stand in alone (its welcome's, and
   // each word its owner says while I am in it); what it means is the interior host's (systems/caravanVisit.js

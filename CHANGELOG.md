@@ -3,9 +3,76 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
-## 2026-12-03
+## 2026-12-06
 
 - Fixed: Streets under snow no longer show blocky, coarse paving beside the fine paving around them. With Enhanced environments on, snowy ground now uses the winter textures of Vanilla Enhanced, so the ground has the same detail in and out of the snow.
+
+## 2026-12-05
+
+- New: Woods follow the land. Valleys grow thick, old forest with the odd giant tree, ridges and steep slopes thin out, bare rock stays bare, and the edges fill with shrubs and saplings. Under the trees the ground goes dark with leaf litter and ferns, fallen trees and toppled giants with their roots in the air lie about, and now and then you step into a glade. Switch it off under Settings, World, Land, Wild forests.
+- Added: Wonders stand in the wilds now: a giant sword in the Alik'r, the Gates of the Mountain Father, the Eternal Beacon and more. Ride to one and it goes on your map.
+- Changed: Cliffs, slopes and fields no longer show the same patch of texture repeating like wallpaper: stone shifts and mirrors from place to place, rock layers come and go along a face, and the land drifts lighter, darker, warmer and cooler across wide stretches.
+- Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.
+
+## 2026-12-04
+
+- New: Rivers have carved the whole Iliac Bay: mountains rise in sharp ridges over branching valleys, foothills and woods roll more, deserts barely change, and the far horizon shows the same land you will ride into. Towns, roads and dungeon doors keep their ground; check camps you left in the wilds.
+- Removed: The sun's god rays and the glowing shafts of light standing in the air outdoors.
+- Changed: The giant dark stone pyramids in the wilderness (the World of Daggerfall rock fields) are now real rock formations: crags, spires, tors, sandstone buttes and basalt columns in the stone of the land around them, with sculpted, deep-looking rock surfaces up close.
+- Added: Mountains show bare rock on their cliffs, with layered faces and loose scree below, each land with its own stone (grey granite, red sandstone in the Alik'r, black basalt in the haunted woods, pale limestone in the rainforest), snow that slides off the steep faces, and the same rock on distant peaks. Grass no longer grows on bare rock. Switch: Rocky mountains, under the world's features.
+- Fixed: Killing the Ore-Widow banks her haul again, instead of "The haul was not banked. The account service had a problem." If you killed her and were not paid, step back into that mine before it resets and the haul is paid.
+- Fixed: The world map's search finds the right place when several share a name (the three Burning Soul of Kynareth temples are listed by region), and part of a name now finds a place too.
+- Fixed: The world map's trade rumour tags are readable again: dark words on yellow instead of pale on yellow.
+- Fixed: Scrolling to zoom the world map works with the mouse over a place name, a tag or a pin.
+- Added: The world map asks whether to resume an interrupted journey, as the parchment map does.
+- Added: Your parked wagon has a pin on the world map and the parchment map, so you can walk back to it when it carries trade goods and cannot be summoned.
+- Changed: The Company's member list shows each member's character name instead of their account name.
+- Changed: In the Roleplay menu's language buttons, a language your skill is too low to speak is greyed out.
+- Changed: The Lilmothit passive now reads "Run 15% faster while using a decoy."
+- Added: The Mining Society builds you a clockwork walker. It follows you, shoots your foes and takes one companion place; when it falls apart it rebuilds itself after a while. Upgrade it eight times with ore you gathered yourself (the last two also need the mech parts Vaskarra sometimes leaves): each step makes it tougher and adds plates, barrels and more, and other players see it. Its strength grows only as far as your level allows.
+- Added: The Mining Society's desk sells four upgrades, once each and in order, for ore you gathered yourself: Iron braces (each plank shores more), Bright lamps (your mine lamps light wider), Rockbreaker (your blows break cavern rock faster) and a Deep hopper (your drill gives more ore and holds 100). They count from the next mine you enter.
+
+## 2026-12-03
+
+- New: A fallen party member who can still be raised now lies under a golden pillar of light with a skull floating over the body, so you can find them from far off and bring them back. The pillar goes once they rise, or once no spell can raise them.
+- Added: At the bottom of every cavern waits Vaskarra, the Ore-Widow, a spider-woman crusted with ore. Weapons glance off her: dodge her charges, and when she rams the wall and sticks, mine her apart. Her spiderlings go for whoever is mining. One kill per mine per reset; everyone who mined her or stood in the den is paid ore, and sometimes a mech part.
+- Added: a rope down to the den once it is reached.
+- Changed: Mines are now deep, winding caverns: big halls with side bays and rock pillars, ledges and ramps, and long tunnels that wind down from one cavern to the next, different every time a mine resets. A mine already open keeps its old layout until its next reset.
+- Added: Loose rock blocks some cavern tunnels. Break it with any melee weapon (better metal breaks it faster); everyone in the mine sees it crack and fall, but smashing rock shakes the roof and draws attention like mining does.
+- Added: Reach a cavern once and a rope at the mine's mouth takes everyone straight back down to it, and a rope in the cavern brings you back up, until the mine resets.
+- Added: Caverns come in five shapes: round bubble halls, terraced halls stepping down in tiers, tall chimneys with shelves up the walls, long ravines with a walkway along a crack, and sinkholes you can drop into or climb out of. The rock is rough, with overhangs and stalactites, and a mine now runs 120 to 200 m down.
+- Added: Cavern walls you can climb have resting ledges every few metres, and the deep shafts have them too. The best ore of the mine waits on ledges you can only climb to; the way to every other floor is a walk or a short jump.
+- Changed: Big cavern halls get more torches, and the upper floors of a hall get their own.
+- Changed: The ramps that wind down a cavern hall are smooth to walk all the way, with no step or ledge where a ramp passes over another.
+- Fixed: A creature on your floor of a cavern keeps after you, even round a pillar or a bend; only one on a floor it cannot walk to backs off.
+- Fixed: Every player now gets the very same cavern, whatever their browser.
+- Fixed: A game left open from before an update is told to reload the page instead of working a cavern it would see differently.
+- Changed: In a mine, a creature that cannot reach you where you stand (a ledge above it, or a floor below) gives up for a few seconds and backs off instead of pushing at the rock forever.
+- Changed: Friends now ride inside the Royal Caravan instead of standing on its roof. Anyone in its room stays in when the owner hitches up and drives off, and when they use the door they step out wherever the caravan has stopped, even across the map. If it is still on the road, the door warns you first; use it again to jump off.
+- Changed: The four interface looks (Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire) are now four themes of one interface. Pick one in the menu under Overhauls > Interface Theme. Each tile shows a live preview, and the whole game changes at once: nothing reloads and no window closes. The look you already used carries over.
+- Changed: Every window now follows the theme you picked, the newer ones and the staff panel included. Before, Classic and GrimoireUI drew some windows their own way and left others half dressed.
+- Changed: Features that used to depend on the look you played (weather events, parkour, town layouts, horse care, and the rest) now follow their own switches under Features alone. If you played alone in the Classic look, they start at their usual defaults, and you can turn any of them off there.
+- Changed: Yes-or-no questions, such as deleting a paperdoll or binding a book, now ask in a window of the game's own instead of the browser's box.
+- Changed: Reduced motion now stills windows and menus as well as the HUD, and still follows your system's setting.
+- Changed: Tutorials no longer list content that is switched off, and the loot page names all seven item rarities. New pages cover interface themes, motion and danger colors, camps, elite dungeons, Engine Fall, the sea serpent, Company lands, and roleplay rolls.
+- Changed: A theme now only repaints the game. Buttons and panels stand in the same place and at the same size in every theme: a bar of buttons is even columns everywhere, where before only the Grimoire looks drew it that way.
+- Added: Inventory layout, in the menu under Overhauls: Centered or Side by side. It is your choice and holds in every theme. Before, the theme decided it for you.
+- Changed: The opening screen (Begin and Skip intro), the main menu, Notices of the Realm, the name screen, the Looks and paperdoll windows, the Company window, and the crafting and kitchen windows now follow the theme you picked instead of their own colors.
+- Changed: The account window is tidier: it stands higher and takes the height it needs instead of scrolling in a short box, its buttons are an ordinary size with Close centered under them, it says what an account is for, and it wears your theme.
+- Changed: The Roleplay tab is compact: cards stand two abreast where there is room, a field shares its row with its buttons, and the buttons are smaller and in plain case.
+- Fixed: In the Grimoire looks, chat is easier to read (larger lines on a lighter page, bold names, and times that are not faded), and the Company window letters dark on its page instead of cream on parchment.
+- Changed: Daylight outdoors looks real now. The sun is stronger and the sky's light softer, so houses, walls and trees cast clear shadows, sunlit walls stand out from shaded ones, and buildings sit on the ground with soft shade at their feet. The sun now crosses the southern sky: low in winter with long shadows, high in summer, and golden in the late afternoon. Only with Enhanced lighting on; night is unchanged.
+- New: Blows have weight. A hit you land freezes the fight for a split second, longer for a big hit, a critical or a kill, and gives the view a quick nod. A hit you take jolts the view and flashes red on the side of the screen it came from, so you know where to turn. Below a third of your health the screen edges pulse red and you hear your heartbeat, faster as you weaken. Camera shake from hits now lands at once instead of building up. Switch it off under Settings, Combat, Combat impact.
+- New: The air outdoors is alive: flocks of birds cross the sky, low sun falls through the air in soft shafts, blossom drifts in spring and leaves in autumn, butterflies fly on fine days and fireflies glow on warm nights. Switch it off under Settings, World, Life in the air.
+- New: Enemies fall over when they die. The body topples to the ground, away from the blow, and lands in a puff of dust before it becomes a corpse, instead of switching to the corpse at once. Part of Combat impact, so it switches off with it.
+- Added: Open your home's trader as a shop and work the counter yourself. Townsfolk, nobles, rogues and creature traders come in with an offer; haggle each sale with Mercantile, Etiquette, Streetwise and the creature tongues. Gold earned at the counter fills your Merchants' League ledger and earns five new titles, from Peddler to Coin Sovereign; the counter shows your ledger and the next title. League members earn more reputation from counter sales.
+- Added: Your shop grows. Good sales earn it experience and a level (1 to 5), and each level raises how much gold the counter may pay you in a day. Once a shift ends you wait ten minutes before reopening.
+- Added: The League clerk, in the Merchants' League hall (press C, members only), sells your shop upgrades and flex furniture for gold, and two new auras, Gilded Ledger and Golden Scales, come with gold earned at the counter.
+- Added: Rent a market stall at any town's Wagon Yard and set it down in the street for three hours: other players and townsfolk buy from it, and you can haggle behind it.
+- Fixed: Windows taller than the screen (in the unified interface) now fit and scroll instead of running off the bottom.
+- Changed: Characters seen from behind (other players, and your own body in third person) now show real painted backs: hair, the back of a cloak, a plate backplate, chainmail, robes and boots, in the colours of what they wear, instead of flat shaded shapes.
+- Added: Imperials, Lilmothit, Lungaris and Orcs now have their own paperdolls, ten faces and a matching body for each sex, instead of borrowing a Breton's, Khajiit's or Redguard's. Lilmothit are red foxes with bushy tails, Lungaris are slender rabbit-eared folk in pale or wild-hare colours, Orcs are tusked and grey-green, and Imperials have a Roman look. Armour and clothes fit them as before, other players see them too, and the faces show in character creation and on the large HUD.
+- Changed: Sifrit the Forbidden One now turns as you walk round her: you see her front, her side and her back. When you see her back you are behind her, where a backstab can land. Before, she looked the same from every side.
 - Added: Red Lantern pieces: a jade iron lantern glowing red through its glass (a tall one and a table one), melted pillar candles, a candle shelf, a bed heaped with white linen you can sleep in, and a pink potion flask. Search "red lantern" to find them all.
 - Added: Twenty-four more pieces to build with: a tall bookshelf, a kitchen dresser of blue and white plates, a bread and cheese board, a wine rack, a washstand, a dining bench, a long trestle table, a side table with an oil lamp, a lantern on a crook, an iron chandelier, a tree of life hanging, a standing mirror, a weapon rack, an armor stand, a banded treasure chest you can store things in, an orange tree, a vase of flowers, a copper bathtub, a household shrine, a globe, a dress form with a gown, grain sacks, a bearskin rug and a painted folding screen.
 

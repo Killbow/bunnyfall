@@ -25,24 +25,24 @@ ${PIXELIFY_FIVE_FACE}
 ${DFICON_CSS}
 .dfdecor-open { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);
   z-index: 6; display: none; pointer-events: auto; min-height: 32px; padding: 6px 12px; border-radius: 3px;
-  border: 1px solid var(--iron, #2b323b); background: rgba(14, 16, 19, .9); color: var(--bone, #e9e4d9);
+  border: 1px solid var(--iron, var(--ui-line)); background: rgba(14, 16, 19, .9); color: var(--bone, var(--ui-text));
   ${PIXEL_FONT_CSS} font-size: 14px; cursor: pointer; }
 .dfdecor-open[data-up="1"] { display: block; }
 .dfdecor-open:hover { border-color: #b8943f; color: #f2c46b; }
 .dfdecor-open.touch { min-height: 44px; padding: 10px 14px; }
 .dfdecor { position: fixed; inset: 0; z-index: 13; display: none; align-items: center; justify-content: center;
-  pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfdecor-access { position: fixed; z-index: 20; left: 50%; top: 18%; width: min(360px, calc(100vw - 24px));
   display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box;
   background: rgba(14, 16, 19, .97); border: 1px solid #b8943f; border-radius: 6px;
-  color: var(--bone, #e9e4d9); pointer-events: auto; }
-.dfdecor-access button, .dfdecor-access input { font: inherit; color: inherit; background: #1a1e24; border: 1px solid #2b323b; padding: 6px 8px; cursor: pointer; }
+  color: var(--bone, var(--ui-text)); pointer-events: auto; }
+.dfdecor-access button, .dfdecor-access input { font: inherit; color: inherit; background: #1a1e24; border: 1px solid var(--ui-line); padding: 6px 8px; cursor: pointer; }
 .dfdecor-access button[data-on="1"] { border-color: #b8943f; color: #f2c46b; }
 .dfdecor-access input { width: 100%; box-sizing: border-box; cursor: text; }
 .dfdecor[data-state="open"] { display: flex; }
 .dfdecor-card { pointer-events: auto; width: min(960px, calc(100vw - 24px)); height: min(720px, calc(100vh - 24px));
   display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 12px 14px;   /* MENU-ORDER: a column - a hidden row takes no place */
-  background: rgba(14, 16, 19, .95); border: 1px solid var(--iron, #2b323b); border-radius: 6px; }
+  background: rgba(14, 16, 19, .95); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; }
 .dfdecor-card > * { flex: none; }   /* MENU-ORDER: only the body gives way to a short screen */
 .dfdecor-card[data-mode="room"] .dfdecor-filters, .dfdecor-card[data-mode="room"] .dfdecor-place,
 .dfdecor-card[data-mode="room"] .dfdecor-place-row { display: none; }
@@ -65,19 +65,21 @@ ${DFICON_CSS}
 .dfdecor-paint-actions { display: flex; flex-direction: column; gap: 10px; }
 .dfdecor-paint-btns { display: flex; flex-wrap: wrap; gap: 4px; }   /* FB1001 LOOK-BUTTONS: the painter's own row, never the rent's */
 .dfdecor-paint-btns[hidden] { display: none; }   /* MENU-ORDER: WAGONS2's caravan hid it by the attribute, which display: flex outweighs */
+.dfdecor-card[data-mode="flex"] .dfdecor-filters, .dfdecor-card[data-mode="flex"] .dfdecor-side { display: none; }   /* COUNTER B: a plain list */
+.dfdecor-card[data-mode="flex"] .dfdecor-body { grid-template-columns: minmax(0, 1fr); }
 .dfdecor-card[data-mode="look"] .dfdecor-room-actions, .dfdecor-card[data-mode="look"] .dfdecor-fg-kinds,
 .dfdecor-card[data-mode="look"] .dfdecor-fg-has { display: none; }
 .dfdecor-room-actions { display: flex; flex-direction: column; gap: 10px; }
-.dfdecor-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--iron, #2b323b); padding-bottom: 6px; }
-.dfdecor-where { flex: 1 0 100%; font-size: 14px; color: var(--bone, #e9e4d9); }
+.dfdecor-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--iron, var(--ui-line)); padding-bottom: 6px; }
+.dfdecor-where { flex: 1 0 100%; font-size: 14px; color: var(--bone, var(--ui-text)); }
 .dfdecor-where[hidden] { display: none; }
 .dfdecor-tip { position: fixed; z-index: 39; transform: translate(-50%, calc(-100% - 6px)); padding: 2px 8px;
-  border: 1px solid #b8943f; background: rgba(14, 16, 19, .96); color: var(--bone, #e9e4d9); font-size: 13px;
+  border: 1px solid #b8943f; background: rgba(14, 16, 19, .96); color: var(--bone, var(--ui-text)); font-size: 13px;
   line-height: 1.3; white-space: nowrap; pointer-events: none; }
 .dfdecor-tip[hidden] { display: none; }
 .dfdecor-head > .dfdecor-tabs { flex: 1 1 auto; min-width: 0; padding-bottom: 0; border-bottom: 0; }
 /* MENU-ORDER: the views are a tab bar of their own - never one more row of filters */
-.dfdecor-tabs { gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--iron, #2b323b); }
+.dfdecor-tabs { gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 body .dfdecor-tabs .dfdecor-chip { min-height: 34px; padding: 4px 14px; font-size: 14px; }
 body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shadow: inset 0 -3px 0 #c08a3e; }
 .dfdecor-roomsbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -89,29 +91,29 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-fg-search { flex: 1 1 220px; align-items: center; }
 .dfdecor-fg-kinds { flex: 1 1 100%; }
 .dfdecor-flabel, .dfdecor-rooms-label { flex: none; min-width: 4.5em; padding-top: 6px; font-size: 12px; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--dim, #9a9486); }
+  text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
 .dfdecor-ftoggle { display: none; }
 .dfdecor-search { flex: 1 1 180px; min-width: 0; min-height: 32px; padding: 3px 8px; box-sizing: border-box; border-radius: 3px;
-  border: 1px solid var(--iron, #2b323b); background: #0b0d10; color: var(--bone, #e9e4d9); font: inherit; font-size: 15px; }
+  border: 1px solid var(--iron, var(--ui-line)); background: #0b0d10; color: var(--bone, var(--ui-text)); font: inherit; font-size: 15px; }
 .dfdecor-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.dfdecor-chip { min-height: 28px; padding: 2px 10px; border-radius: 3px; border: 1px solid var(--iron, #2b323b);
-  background: transparent; color: var(--dim, #9a9486); font: inherit; font-size: 13px; cursor: pointer; }
+.dfdecor-chip { min-height: 28px; padding: 2px 10px; border-radius: 3px; border: 1px solid var(--iron, var(--ui-line));
+  background: transparent; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 13px; cursor: pointer; }
 .dfdecor-kinds .dfdecor-kicon { padding-left: 6px; padding-right: 6px; }
 .dfdecor-kinds .dfdecor-kicon[data-dficon]::before { margin-right: 0; }
 .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; border-color: #b8943f; background: rgba(242, 196, 107, .08); }
 .dfdecor-card > .dfdecor-body { flex: 1 1 auto; }
 .dfdecor-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
-.dfdecor-list { overflow-y: auto; min-height: 0; border: 1px solid var(--iron, #2b323b); border-radius: 3px; contain: layout; }
+.dfdecor-list { overflow-y: auto; min-height: 0; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; contain: layout; }
 .dfdecor-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center;
   padding: 4px 8px; cursor: pointer; border-bottom: 1px solid rgba(43, 50, 59, .5); }
 .dfdecor-row:hover { background: rgba(242, 196, 107, .06); }
 .dfdecor-row[aria-selected="true"] { background: rgba(242, 196, 107, .14); }
 .dfdecor-row.dim .dfdecor-row-price { color: #b8483f; }
 .dfdecor-thumb { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  font-size: 11px; color: var(--dim, #9a9486); border: 1px solid rgba(43, 50, 59, .7); border-radius: 2px; }
+  font-size: 11px; color: var(--dim, var(--ui-text-dim)); border: 1px solid rgba(43, 50, 59, .7); border-radius: 2px; }
 .dfdecor-thumb img { max-width: 32px; max-height: 32px; image-rendering: pixelated; }
 .dfdecor-row-name { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
-.dfdecor-row-sub { font-size: 12px; color: var(--dim, #9a9486); line-height: 1.35; }
+.dfdecor-row-sub { font-size: 12px; color: var(--dim, var(--ui-text-dim)); line-height: 1.35; }
 .dfdecor-row-price { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #f2c46b; }
 .dfdecor-row-end { display: flex; align-items: center; gap: 6px; }
 .dfdecor-marks { display: flex; align-items: stretch; gap: 4px; }
@@ -120,49 +122,49 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-place-row { display: flex; align-items: stretch; gap: 4px; }
 .dfdecor-place-row > .dfdecor-place { flex: 1 1 auto; }
 .dfdecor-place-row > .dfdecor-mark { flex: 0 0 auto; }
-.dfdecor-empty { padding: 16px; font-size: 14px; color: var(--dim, #9a9486); text-align: center; }
+.dfdecor-empty { padding: 16px; font-size: 14px; color: var(--dim, var(--ui-text-dim)); text-align: center; }
 .dfdecor-side { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; contain: layout; }   /* AUDIT HOME-STATIONS S5: six acts on a short screen; contain: a hover's words stay in this column */
-.dfdecor-preview { flex: 1 1 auto; min-height: 140px; border: 1px solid var(--iron, #2b323b); border-radius: 3px;
+.dfdecor-preview { flex: 1 1 auto; min-height: 140px; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px;
   background: transparent; display: flex; align-items: center; justify-content: center; }
 .dfdecor-preview img { max-width: 80%; max-height: 80%; image-rendering: pixelated; }
 .dfdecor-preview canvas { display: none; width: 100%; height: 100%; }
 .dfdecor-preview[data-model="1"] canvas { display: block; }
 .dfdecor-preview[data-model="1"] img { display: none; }
 .dfdecor-pick-name { font-size: 18px; overflow-wrap: anywhere; }
-.dfdecor-pick-line, .dfdecor-pick-why { font-size: 13px; color: var(--dim, #9a9486); line-height: 1.4; }
+.dfdecor-pick-line, .dfdecor-pick-why { font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
 .dfdecor-pick-line:empty, .dfdecor-pick-price:empty, .dfdecor-pick-why:empty { display: none; }
 .dfdecor-pick-why { color: #d9a441; }
 .dfdecor-pick-price { font-size: 15px; font-variant-numeric: tabular-nums; color: #f2c46b; }
 /* MENU-ORDER: a side's presses in groups, each named - what it moves, what it switches, what it costs */
 .dfdecor-acts { display: flex; flex-direction: column; gap: 4px; }
-.dfdecor-acts-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, #9a9486);
+.dfdecor-acts-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim));
   padding-bottom: 3px; border-bottom: 1px solid rgba(43, 50, 59, .8); }
 .dfdecor-acts-label:empty { display: none; }
 .dfdecor-acts-btns { display: flex; flex-wrap: wrap; gap: 4px; }
 .dfdecor-acts-btns:empty { display: none; }
 .dfdecor-acts-btns > .dfdecor-btn { flex: 1 1 auto; }
 .dfdecor-btn { min-height: 32px; padding: 4px 14px; border-radius: 3px; border: 1px solid #b8943f; background: #2c2412;
-  color: var(--bone, #e9e4d9); font: inherit; font-size: 14px; cursor: pointer;
+  color: var(--bone, var(--ui-text)); font: inherit; font-size: 14px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .dfdecor-btn:hover { background: #b8943f; color: #0e1013; }
-.dfdecor-btn[disabled] { opacity: .45; cursor: default; background: #2c2412; color: var(--bone, #e9e4d9); }
+.dfdecor-btn[disabled] { opacity: .45; cursor: default; background: #2c2412; color: var(--bone, var(--ui-text)); }
 .dfdecor-btn.warn:not([disabled]) { border-color: #b83a2e; }
-.dfdecor-close { margin-left: auto; border-color: var(--iron, #2b323b); background: transparent; }
-.dfdecor-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--dim, #9a9486);
-  padding-top: 6px; border-top: 1px solid var(--iron, #2b323b); }
+.dfdecor-close { margin-left: auto; border-color: var(--iron, var(--ui-line)); background: transparent; }
+.dfdecor-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--dim, var(--ui-text-dim));
+  padding-top: 6px; border-top: 1px solid var(--iron, var(--ui-line)); }
 .dfdecor-foot > span:empty { display: none; }
 .dfdecor-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 8; display: none; flex-direction: column; gap: 6px; padding: 8px 12px; width: max-content; max-width: min(1120px, calc(100vw - 24px));
   box-sizing: border-box; background: rgba(14, 16, 19, .92); border: 1px solid #b8943f; border-radius: 6px;
-  pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, #e9e4d9); }
+  pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfdecor-bar[data-up="1"] { display: flex; }
 .dfdecor-bar-what { font-size: 15px; }
-.dfdecor-bar-count { font-size: 13px; color: var(--dim, #9a9486); }
+.dfdecor-bar-count { font-size: 13px; color: var(--dim, var(--ui-text-dim)); }
 .dfdecor-bar-count:empty { display: none; }
 /* MENU-ORDER: the keys a legend - a key's name, then what presses it - never one run-on line */
 .dfdecor-bar-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 16px;
-  font-size: 13px; color: var(--dim, #9a9486); line-height: 1.4; }
-.dfdecor-key b { font-weight: normal; color: var(--bone, #e9e4d9); }
+  font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
+.dfdecor-key b { font-weight: normal; color: var(--bone, var(--ui-text)); }
 .dfdecor-bar[data-keys="0"] .dfdecor-bar-keys { display: none; }
 .dfdecor-bar-why { font-size: 13px; color: #d9a441; }
 .dfdecor-bar-why:empty { display: none; }
@@ -391,11 +393,11 @@ export function createDecorButton({ onPress, touch = false, doc = document }) {
   };
 }
 
-/** @param {{ onHonor?: (offer: any) => void, onPlace: (entry: any) => void, onClose?: () => void, onPoint?: (entry: any) => void, thumbOf?: (entry: any) => Promise<string|null>|null, onMove?: (piece: any) => void, onDuplicate?: (piece: any) => void, onRemove?: (piece: any) => void, onToggle?: (piece: any, what: string) => void, onTurn?: (piece: any, dir: number) => void, onRename?: (piece: any) => void, onAccess?: (piece: any) => void, onPlaceLook?: (furniture: any, look: any) => void, onBase?: (keys: string[], out: boolean) => void, onRoom?: (id: number) => void, onRent?: (what: string, row: any, price: number|null) => void, onPaint?: (what: string, look: any) => void, onHot?: (key: string) => void, useLabel?: (piece: any) => string, doc?: any, win?: any, thumbKeyOf?: (entry: any) => string, onDecorators?: () => void }} opts */
+/** @param {{ onHonor?: (offer: any) => void, onFlex?: (offer: any) => void, onPlace: (entry: any) => void, onClose?: () => void, onPoint?: (entry: any) => void, thumbOf?: (entry: any) => Promise<string|null>|null, onMove?: (piece: any) => void, onDuplicate?: (piece: any) => void, onRemove?: (piece: any) => void, onToggle?: (piece: any, what: string) => void, onTurn?: (piece: any, dir: number) => void, onRename?: (piece: any) => void, onAccess?: (piece: any) => void, onPlaceLook?: (furniture: any, look: any) => void, onBase?: (keys: string[], out: boolean) => void, onRoom?: (id: number) => void, onRent?: (what: string, row: any, price: number|null) => void, onPaint?: (what: string, look: any) => void, onHot?: (key: string) => void, useLabel?: (piece: any) => string, doc?: any, win?: any, thumbKeyOf?: (entry: any) => string, onDecorators?: () => void }} opts */
 export function createDecorPanel({
   onPlace, onClose = () => {}, onPoint = () => {}, thumbOf = () => null, onMove = () => {}, onDuplicate = () => {}, onRemove = () => {}, onToggle = () => {},
   onTurn = () => {}, onRename = () => {}, onAccess = () => {}, useLabel = () => t('decor.panel.useMe', 'Who may use: Me'), onPlaceLook = () => {}, onBase = () => {}, onRoom = () => {}, onRent = () => {}, onPaint = () => {}, onHot = () => {}, doc = document, win = globalThis,
-  thumbKeyOf = (e) => e.key, onDecorators = () => {}, onHonor = () => {},
+  thumbKeyOf = (e) => e.key, onDecorators = () => {}, onHonor = () => {}, onFlex = () => {},
 }) {
   injectStyle(doc);
   const el = maker(doc);
@@ -690,6 +692,7 @@ export function createDecorPanel({
       ...(view?.template ? [] : [chip(`Your things (${m})`, mode === 'own' || mode === 'look', () => setMode('own'), 'own'),
         chip(`Built in (${k})`, mode === 'base', () => setMode('base'), 'furniture')]),
       ...(view?.honor ? [chip(t('decor.honor.shop', 'Honor Shop'), mode === 'honor', () => setMode('honor'), 'treasure')] : []),
+      ...(view?.flex ? [chip(t('decor.flex.tab', 'League pieces'), mode === 'flex', () => setMode('flex'), 'treasure')] : []),
       ...(view?.rent ? [chip(`Rooms to rent (${(view.rent.rows ?? []).filter((r) => r.offer).length})`, mode === 'rent', () => setMode('rent'), 'rent')] : []),
       ...(view?.paint?.caravan ? [chip('Paint', mode === 'paint', () => setMode('paint'), 'paint')] : []),
       ...(view?.decorators ? [chip(view.decorators, false, () => onDecorators(), 'list')] : []));
@@ -957,7 +960,27 @@ export function createDecorPanel({
     hideKindTip();
     if (!view) return;
     if (mode === 'honor' && !view.honor) { mode = 'catalogue'; card.dataset.mode = mode; }
+    if (mode === 'flex' && !view.flex) { mode = 'catalogue'; card.dataset.mode = mode; }
     drawTabs();
+    // MERCHANT'S COUNTER B: the account's League pieces (and a shop sign where the house has one), each placed free.
+    if (mode === 'flex') {
+      layoutChips.replaceChildren();
+      filters.hidden = true;
+      side.hidden = true;
+      card.dataset.view = 'list';
+      list.replaceChildren(el('div', 'dfdecor-empty', t('decor.flex.note', "Bought from the Merchants' League clerk: free to place in any of your homes.")), ...view.flex.pieces.map((offer) => {
+        const row = el('div', 'dfdecor-row');
+        const thumb = el('span', 'dfdecor-thumb');
+        thumb.dataset.dficon = 'decor';
+        modelPicture(thumb, offer, row);
+        const end = el('span', 'dfdecor-row-end');
+        end.append(el('span', 'dfdecor-row-price', t('decor.flex.free', 'free')), act(t('decor.panel.place', 'Place'), () => { hide(); onFlex(offer); }));
+        row.append(thumb, el('span', 'dfdecor-row-name', offer.name), end);
+        return row;
+      }));
+      listSig = signature();
+      return;
+    }
     if (mode === 'honor') {
       layoutChips.replaceChildren();
       filters.hidden = true;
@@ -1041,7 +1064,7 @@ export function createDecorPanel({
     listSig = signature();
     paintSide();
   }
-  const signature = () => [view?.honor?.version ?? '', view?.entries ? view.entries.length : -1, view?.ready ? 1 : 0, view?.sized ?? 0, view?.gold ?? 0, view?.count ?? 0,
+  const signature = () => [view?.honor?.version ?? '', (view?.flex?.pieces ?? []).map((f) => f.key).join(','), view?.entries ? view.entries.length : -1, view?.ready ? 1 : 0, view?.sized ?? 0, view?.gold ?? 0, view?.count ?? 0,
     (view?.placed ?? []).map((it) => `${it.piece.id}:${it.piece.paid}:${it.piece.light ? 1 : 0}:${it.piece.storage ? 1 : 0}:${it.holds ? 1 : 0}:${it.piece.station ?? ''}:${it.piece.item ? 1 : 0}:${it.piece.name ?? ''}:${it.room ?? ''}`).join(','),
     (view?.own ?? []).map((e) => `${e.key}:${e.name}:${e.count ?? 1}`).join(','),
     (view?.base ?? []).map((it) => `${it.key}:${it.name}:${it.hidden ? 1 : 0}:${it.holds ? 1 : 0}:${it.room ?? ''}`).join(','),
@@ -1075,7 +1098,7 @@ export function createDecorPanel({
   }
 
   function paintSide() {
-    if (mode === 'honor') return;
+    if (mode === 'honor' || mode === 'flex') return;
     const e = shown();
     const sel = selected();
     if (!e) {
