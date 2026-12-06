@@ -4,6 +4,7 @@
 // motor, tokens and foe spacing still apply. Card: tools/codex/cards/bestiary-moves-and-combos.md.
 import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { kitFileOf } from './registry.js';
+import { tacticsNow } from '../ai/tacticsClock.js';
 
 export const STANCE = Object.freeze({
   CORNER_RANGE: 8,
@@ -129,7 +130,7 @@ export function stanceStep(file, ai, ctx) {
     if (file.fight.stance === 'corners') {
       ai._kitBraced = true;
       const ent = ai.vitals?.();
-      if (ent) ent.kitBraced = { yaw: ai.yaw, x: ai.feet[0], z: ai.feet[2], at: ctx.now };
+      if (ent) ent.kitBraced = { yaw: ai.yaw, x: ai.feet[0], z: ai.feet[2], at: ctx.now, tx: ctx.target[0], tz: ctx.target[2] };
     }
     return true;
   }
@@ -141,16 +142,9 @@ export function stanceStep(file, ai, ctx) {
   return true;
 }
 
-let _attackerFeet = () => /** @type {number[]|null} */ (null);
-let _clock = () => 0;
-/** ai/tactics.js tells the stances where the local player stands, and its clock. */
-export function setStanceSenses(feet, clock) { _attackerFeet = feet; _clock = clock; }
-
-// A braced enemy in its corner takes a share of a blow from its front.
+// A braced enemy in its corner takes a share of a blow from its front: the side its target stood on while it braced.
 registerBlowTakenMod('kit-braced', (attacker, target) => {
   const b = target?.kitBraced, file = b ? kitFileOf(target) : null;
-  if (!file || !(_clock() - b.at <= STANCE.BRACED_FRESH)) return 1;
-  const me = _attackerFeet();
-  if (!me) return 1;
-  return bracedFront(file, { _kitBraced: true, yaw: b.yaw }, Math.atan2(me[0] - b.x, me[2] - b.z));
+  if (!file || !(tacticsNow() - b.at <= STANCE.BRACED_FRESH)) return 1;
+  return bracedFront(file, { _kitBraced: true, yaw: b.yaw }, Math.atan2(b.tx - b.x, b.tz - b.z));
 });

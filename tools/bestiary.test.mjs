@@ -501,3 +501,45 @@ test('grantSpeciesOf includes a kit enemy that can swap into the climate', () =>
   } finally { _registryFilesForTest(null); }
   assert.ok(!grantSpeciesOf(231).has(3144), 'the Sentinel swaps only in dungeons');
 });
+
+// ---- Task 8: the Sentinel lives in the kit ----
+import { installBestiary, kitRow } from '../src/bestiary/install.js';
+import { blowCooldown } from '../src/ai/tells.js';
+import { bossStrike } from '../src/characters/bossTraits.js';
+import { corpseTextureOf } from '../src/characters/corpseMarker.js';
+import { MobileUnit } from '../src/characters/mobileUnit.js';
+import { chargeRecordOf } from '../src/bestiary/pictures.js';
+import { foeStatsRefusal, FOE_BOUND_ROWS as BOUND_ROWS } from '../src/net/foeBounds.js';
+import { STAFF_ENEMY_ROSTER } from '../src/net/staffEvent/staffEnemyRoster.js';
+import { enemyDisplayName } from '../src/characters/enemyBasics.js';
+import { throwsBlows } from '../src/ai/foeBlows.js';
+
+test('each value the Sentinel\'s old code used equals what the kit gives', () => {
+  installBestiary();
+  const S = registry.bySlug('magebreaker-sentinel');
+  assert.equal(S.id, 3144);
+  assert.deepEqual(enemyProblems(S, ctx()), []);
+  const row = ENEMY_BASICS[3144];
+  assert.equal(enemyDisplayName(3144), 'Magebreaker Sentinel');
+  assert.deepEqual([row.level, row.minHealth, row.maxHealth, row.minDamage, row.maxDamage, row.armorValue, row.weight, row.lootTableKey],
+    [10, 85, 110, 7, 16, 2, 40, 'B']);
+  assert.deepEqual([row.maleTexture, row.femaleTexture, row.corpseTexture.archive, row.corpseTexture.record, row.hasIdle], [9949, 9949, 9949, 22, true]);
+  assert.deepEqual(row.primaryAttackAnimFrames, [0, 0, -1, 1, 1]);
+  assert.deepEqual(kitRow(S).primaryAttackAnimFrames, [0, 0, -1, 1, 1]);
+  const ent = { mobileType: 3144, level: 10 };
+  assert.deepEqual([...blowShapesOf(3144, ent)], ['sweep', 'slam', 'ring', 'charge']);
+  assert.ok(throwsBlows(ent));
+  for (const r of [0, 0.25, 1]) assert.equal(blowCooldown(ent, r), 2.6 + 1.4 * r);
+  assert.equal(bossStrike(ent, 40, { kind: 'spell', element: 2 }).damage, 20, 'spell share 0.5');
+  assert.equal(bossStrike(ent, 40, { kind: 'melee' }).damage, 40);
+  assert.equal(chargeRecordOf(S, { state: 'windup', blow: { kind: 'charge' } }, 0), 20);
+  assert.equal(chargeRecordOf(S, { state: 'dash' }, 0), 21);
+  assert.equal(chargeRecordOf(S, { state: 'windup', blow: { kind: 'sweep' } }, 0), null);
+  assert.equal(corpseTextureOf({ mobileType: 3144, ai: { yaw: 0 } }).record, 22);
+  assert.equal(corpseTextureOf({ mobileType: 3144, ai: { yaw: Math.PI } }).record, 23);
+  assert.equal(new MobileUnit(3144, row, () => 1, Math.random, 'male', {}).chargeMotor != null, true);
+  assert.equal(MobileUnit.resolveGender('female', row, 3144), 'male');
+  assert.deepEqual(BOUND_ROWS.get(3144), [110, 10, 10]);
+  assert.equal(foeStatsRefusal({ t: 3144, k: 110 }, { lane: 'dungeon' }), null);
+  assert.ok(STAFF_ENEMY_ROSTER.some((e) => e.id === 3144 && e.name === 'Magebreaker Sentinel' && e.family === 'Special'));
+});

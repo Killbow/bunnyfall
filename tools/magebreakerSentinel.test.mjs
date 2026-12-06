@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY_BASICS, enemyDisplayName } from '../src/characters/enemyBasics.js';
 import { collectDungeonEnemies } from '../src/characters/dungeonEnemies.js';
-import { installMagebreakerSentinel } from '../src/characters/magebreakerSentinelInstall.js';
-import { MAGEBREAKER_SENTINEL, rollMagebreakerSentinel } from '../src/characters/magebreakerSentinel.js';
+import { installBestiary } from '../src/bestiary/install.js';
+import { registry } from '../src/bestiary/registry.js';
+import { kitSwap } from '../src/bestiary/swaps.js';
 import { MOBILE_TYPES } from '../src/characters/mobileTypes.js';
 import { MobileUnit } from '../src/characters/mobileUnit.js';
 import { bossStrike } from '../src/characters/bossTraits.js';
@@ -13,7 +14,10 @@ import { releaseTactics, resetTactics, noteLocalPlayer, tacticsStep, windupHolds
 import { setTacticsClock } from '../src/ai/tacticsClock.js';
 import { setPref, getPref } from '../src/ui/uiPrefs.js';
 
-installMagebreakerSentinel();
+installBestiary();
+// The Sentinel lives in the bestiary kit (src/bestiary/enemies/magebreaker-sentinel.js); its old roll is its swap.
+const MAGEBREAKER_SENTINEL = registry.bySlug('magebreaker-sentinel').id;
+const rollMagebreakerSentinel = (type, playerLevel, roll) => kitSwap(type, { playerLevel, dungeonType: 1 }, () => roll);
 
 test('the Sentinel is a mid-level alternative on stable, eligible dungeon markers', () => {
   const row = ENEMY_BASICS[MAGEBREAKER_SENTINEL];

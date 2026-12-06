@@ -1,5 +1,4 @@
 // @ts-check
-import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../systems/sifrit/sifritLaw.js';
 import { MOVES } from '../bestiary/moves.js';
 import { kitMovesOf } from '../bestiary/kitTactics.js';
@@ -16,7 +15,6 @@ export const TELL_FEINT_FADE = 0.15;
 const BEAST = Object.freeze(['lunge']);
 const BRUTE = Object.freeze(['slam', 'sweep']);
 const BLADE = Object.freeze(['sweep', 'lunge']);
-const SENTINEL_BLOWS = Object.freeze(['sweep', 'slam', 'ring', 'charge']);
 export const BLOW_FAMILY = Object.freeze(new Map([
   [4, BEAST], [5, BEAST], [6, BEAST], [9, BEAST], [14, BEAST], [20, BEAST], [34, BEAST], [40, BEAST], [8, BLADE],
   [16, BRUTE], [24, BRUTE], [27, BRUTE], [31, BRUTE], [36, BRUTE], [37, BRUTE], [22, BRUTE], [41, BRUTE],
@@ -48,7 +46,6 @@ export function extraShapesOf(mobileType) {
   return out;
 }
 export function blowShapesOf(mobileType, entity = null) {
-  if (mobileType === MAGEBREAKER_SENTINEL) return SENTINEL_BLOWS;
   const kit = kitMovesOf(mobileType);   // a kit file's moves, from its combos
   if (kit) return kit;
   const base = familyShapes(mobileType);

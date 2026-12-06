@@ -1,6 +1,5 @@
 // @ts-check
 
-import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
@@ -12,12 +11,10 @@ import { tacticsNow, setTacticsClock, tickTactics } from './tacticsClock.js';
 import { TELL, poiseOf, staggerSeconds, glintStrength, blowGuard, punishSeconds, windupSeconds, feints, chains, chainShape, trackYaw, blowCooldown, wholeSet, feintChance, trackShare, chainMax } from './tells.js';
 import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { noteFeud } from '../revenants/feudLedger.js';
-import { kitAlways, kitPick, kitLanded, kitBroken, kitHold } from '../bestiary/kitTactics.js';
-import { setStanceSenses } from '../bestiary/stances.js';
-import { kitStampBlow } from '../bestiary/kitWire.js';
+import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow } from '../bestiary/kitTactics.js';   // the bestiary kit's door
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
-const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL || kitAlways(ai?.vitals?.());
+const tacticsOnFor = (ai) => tacticsSwitchOn() || kitAlways(ai?.vitals?.());   // a kit file may fight with tactics always
 
 export const TACT = Object.freeze({
   MELEE_TOKENS: 2,
@@ -71,7 +68,6 @@ export function noteLocalPlayer(feet, fwd) {
   _me = { feet: [feet[0], feet[1], feet[2]], fx: fwd[0] / l, fz: fwd[2] / l };
 }
 export function resetTactics() { _boards.clear(); _me = null; }
-setStanceSenses(() => _me?.feet ?? null, () => clock());
 export function offsetTactics(offset) {
   if (!offset) return;
   if (_me) { _me.feet[0] += offset[0]; _me.feet[1] += offset[1]; _me.feet[2] += offset[2]; }
@@ -121,8 +117,7 @@ export function breakWindup(ai) {
   if (!s || s.puppet || (s.state !== 'windup' && s.state !== 'dash' && s.state !== 'chain')) return false;
   const cooled = clock() + blowCooldown(ai.vitals?.());
   setLiveBlow(ai, null);
-  s.blow = null; s.dash = null; s.state = 'engage'; s.blowReady = cooled;
-  kitBroken(s, ai.vitals?.(), clock());
+  s.blow = null; s.dash = null; s.state = 'engage'; s.blowReady = kitBroken(s, ai.vitals?.(), clock(), cooled);
   clearBlowState(ai); dropSwing(ai);
   ai._tacDir = null;
   return true;
@@ -145,8 +140,7 @@ export function windupStruck(ai, ent, weight, v) {
   b.taken = (b.taken ?? 0) + (v > 0 ? v : 0);
   if (b.taken < b.poise) return 'hold';
   shatterBlow(ai, now); s.blow = null;
-  s.blowReady = now + blowCooldown(ent);
-  kitBroken(s, ent, now);
+  s.blowReady = kitBroken(s, ent, now, now + blowCooldown(ent));
   clearBlowState(ai);
   dropSwing(ai);
   handOn(ai, s, now);
@@ -386,7 +380,7 @@ export function tacticsStep(ai, dx, dz) {
   if (s.state === 'engage' && !b.melee.has(ai) && !open) s.state = 'wait';
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
   if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
-    && (b.melee.has(ai) || ((v?.mobileType === MAGEBREAKER_SENTINEL || kitAlways(v)) && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
+    && (b.melee.has(ai) || (kitAlways(v) && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
     const ent = ai.vitals?.();
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
     const near = dist <= reach + 0.5 || (!!ent?.sifrit && !!ai.inSight && dist <= SIFRIT_BLOW_RANGE);   // SIFRIT: her big shapes are thrown from afar
@@ -395,20 +389,15 @@ export function tacticsStep(ai, dx, dz) {
       beginWindup(ai, s, ent, sig.kind, tdx, tdz, now, 0, sig);
       return windupTurn(ai, s, now, skipped);
     }
-    const shapes = blowPool(ai, ent, dist, near, tdx, tdz), open = shapes.length && !windupNear(tf, now, ai);
-    const kit = open ? kitPick(s, ent, { dist, near, canThrow: (k) => shapes.includes(k) }) : undefined;   // a kit file's combo
-    if (kit) beginWindup(ai, s, ent, kit, tdx, tdz, now);
-    else if (kit === undefined && open && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE))) {
-      beginWindup(ai, s, ent, shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
-    }
+    const shapes = blowPool(ai, ent, dist, near, tdx, tdz), open = shapes.length && !windupNear(tf, now, ai), kit = open ? kitPick(s, ent, { dist, near, canThrow: (k) => shapes.includes(k) }) : undefined;   // a kit file's combo
+    if (kit || (kit === undefined && open && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE)))) beginWindup(ai, s, ent, kit || shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
   }
   if (s.state === 'windup') return windupTurn(ai, s, now, skipped);
   if (s.state === 'engage') { ai._tacStrike = true; return false; }
   if (s.state === 'swing') { ai._tacStrike = false; ai.moving = false; face(); return true; }
   ai._tacStrike = false;
   const hold = s.state === 'backoff' ? ring + TACT.BACKOFF_GAP : ring;
-  if (s.state === 'wait' && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) return true;
-  return holdRing(ai, s, b, ux, uz, dist, hold, now, face);
+  return (s.state === 'wait' && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, b, ux, uz, dist, hold, now, face);
 }
 
 // An enemy walks the way it faces: it turns toward the point in place first, then steps.
@@ -536,8 +525,7 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
   ai._blowHold = false;
   s.blowReady = cooled; s.blow = null;
   const ent = ai.vitals?.();
-  const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [];
-  const kit = kitLanded(s, ent, now);   // a kit combo's next step, else a classic chain
+  const shapes = ent ? blowShapesOf(ent.mobileType, ent).filter((k) => !GAP_CLOSERS.includes(k)) : [], kit = kitLanded(s, ent, now);   // a kit combo's next step, else a classic chain
   if (kit || (!GAP_CLOSERS.includes(b.kind) && (b.chain ?? 0) < chainMax(ent) && chains(blowFamily(ent?.mobileType), ent, shapes) && Math.random() < TELL.CHAIN_CHANCE)) {
     const next = kit ? kit.move : chainShape(b.kind, shapes);
     if (next) {

@@ -1,7 +1,7 @@
 // Helpers shared across scenes: data fetch, texture archive names, season parsing, and the sky controller.
 // Laws every motor host needs live here and are called by name, so no host can miss one.
 
-import { installMagebreakerSentinel } from '../characters/magebreakerSentinelInstall.js';
+import { installBestiary } from '../bestiary/install.js';
 import { installWererat } from '../characters/wereratInstall.js';
 import { installCromwarkRoster } from '../world/wild/cromwarkInstall.js';
 import { installSifrit } from '../systems/sifrit/sifritInstall.js';
@@ -754,7 +754,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installRoleplayRealism();
   installCromwarkRoster();
   installWererat();
-  installMagebreakerSentinel();
+  installBestiary();   // the bestiary kit's enemies (src/bestiary/), the Magebreaker Sentinel first
   installSifrit();
   installEnemyExpansion();
   const textures = registerTextureStore().catch(() => 0);

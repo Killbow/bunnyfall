@@ -1,6 +1,7 @@
 import { rand } from '../formats/dfRandom.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
-import { MAGEBREAKER_SENTINEL, sentinelChargeRecord } from './magebreakerSentinel.js';
+import { kitFileOf } from '../bestiary/registry.js';
+import { chargeRecordOf } from '../bestiary/pictures.js';
 import { tacticsNow } from '../ai/tacticsClock.js';
 
 export const MOVE_ANIM_SPEED = 6;
@@ -156,7 +157,8 @@ export class MobileUnit {
 
   constructor(mobileType, basics, frameCount, rolls = Math.random, gender = 'male', ai = null) {
     this.mobileType = mobileType;
-    this.sentinelMotor = mobileType === MAGEBREAKER_SENTINEL ? ai : null;
+    this.kitFile = kitFileOf(mobileType)?.pictures.charge ? kitFileOf(mobileType) : null;   // frames-mode charge records
+    this.chargeMotor = this.kitFile ? ai : null;
     this.basics = basics;
     this._sharedBasics = basics;
     this.gender = gender;
@@ -329,7 +331,7 @@ export class MobileUnit {
       if (this.state !== before) a = this._anims()[this.orientation];
     }
     const flip = this.mobileType === MOBILE_GIANT_SCORPION ? !a.flip : a.flip;
-    const charge = this.sentinelMotor ? sentinelChargeRecord(this.sentinelMotor._tac, tacticsNow()) : null;
+    const charge = this.chargeMotor ? chargeRecordOf(this.kitFile, this.chargeMotor._tac, tacticsNow()) : null;
     return charge == null ? { record: a.record, frame: this.frame, flip } : { record: charge, frame: 0, flip };
   }
 

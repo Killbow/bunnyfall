@@ -100,6 +100,18 @@ export function installPictures(file, deps) {
   deps.addVendorTextures(entries);
   deps.registerBillboardXml(`bestiary-${file.slug}`, { [archive]: scales });
   // One image fetched up front: a file whose art is missing falls back before its first spawn.
-  if (deps.probe !== false && frames.length) loadOf(frames[0][2])().catch(() => {});
+  if ((deps.probe ?? typeof document !== 'undefined') && frames.length) loadOf(frames[0][2])().catch(() => {});
   return { archive, frames: frames.length };
+}
+
+/** A frames-mode file's charge records: the brace while its charge winds up, the dash while it runs (and a puppet's
+ *  for a moment after its charge landed). Null otherwise, or when its pictures fell back.
+ *  @param {any} file @param {any} tactics @param {number} now */
+export function chargeRecordOf(file, tactics, now) {
+  const c = file?.pictures?.charge;
+  if (!c || _fallen.has(file.slug)) return null;
+  if (tactics?.state === 'windup' && tactics.blow?.kind === 'charge') return c.ready;
+  if (tactics?.state === 'dash'
+    || (tactics?.puppet && tactics.landed?.kind === 'charge' && now - tactics.landed.at < 0.45)) return c.dash;
+  return null;
 }

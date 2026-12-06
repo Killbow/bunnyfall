@@ -6,6 +6,8 @@ import { kitFileOf } from './registry.js';
 import { nextComboStep, comboBroken, fileMoves } from './combos.js';
 import { stanceStep } from './stances.js';
 
+export { kitStampBlow } from './kitWire.js';
+
 const BLOW_CHANCE = 1 / 10;   // ai/foeBlows.js BLOW_CHANCE: a `switch` enemy throws as often as any other
 
 /** An enemy whose file fights with tactics on whatever the Enhanced AI switch says, and throws whenever it may. */
@@ -55,11 +57,12 @@ export function kitLanded(s, ent, now) {
   return null;
 }
 
-/** A poise break ends a kit combo and starts its recovery. @param {any} s @param {any} ent @param {number} now */
-export function kitBroken(s, ent, now) {
+/** A poise break ends a kit combo and starts its recovery: the time the next blow is ready, the later of `ready`
+ *  and the recovery. @param {any} s @param {any} ent @param {number} now @param {number} ready */
+export function kitBroken(s, ent, now, ready) {
   const f = kitFileOf(ent);
   const r = f ? comboBroken(f, s?.kc) : 0;
-  if (r > 0) s.blowReady = Math.max(s.blowReady ?? 0, now + r);
+  return r > 0 ? Math.max(ready, now + r) : ready;
 }
 
 /** A waiting kit enemy keeps its stance; false keeps the caller's ring.

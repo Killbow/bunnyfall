@@ -10,7 +10,7 @@ import { sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../../systems/sifrit/sif
 import { bossBudgetTake, allyBudgetTake, isAllyStriker, FOES } from '../balance/foes.js';
 import { strikeTraits } from '../../characters/foeTraitsHost.js';
 import { bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
-import { MAGEBREAKER_SENTINEL } from '../../characters/magebreakerSentinel.js';
+import { kitSpellShare } from '../../bestiary/registry.js';
 import { damageShieldPool } from '../../characters/playerEntity.js';
 import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwarkWards.js';
@@ -121,7 +121,7 @@ function doorWrite(f, damage, o, deps) {
   if (fromPlayer && sifritImmuneToKill(f.entity, _whole)) { if (!peer) deps.say?.(SIFRIT_IMMUNE_TEXT); return null; }
   if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, deps.thorns, deps.say);
   else if (ally) damage = strikeTraits(f.entity, damage, kind, striker.entity?.weapon ?? null, element, _whole || bypassShield, (n) => striker.hurtFromFoe?.(n, null, f), null);
-  else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
+  else if (!fromPlayer && kind === 'spell' && kitSpellShare(f.entity) !== 1) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
   if (street && !f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
     const hitter = fromPlayer ? (peer ? peerId : PARTY_ME) : null;
     if (hitter != null) noteFighter(f, hitter, deps.now());

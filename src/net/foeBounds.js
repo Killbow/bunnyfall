@@ -1,5 +1,5 @@
 // @ts-check
-import { MAGEBREAKER_SENTINEL, SENTINEL_LEVEL, SENTINEL_MAX_HEALTH } from '../characters/magebreakerSentinel.js';
+import { registry } from '../bestiary/registry.js';
 import { WERERAT, WERERAT_LEVEL, WERERAT_MAX_HEALTH } from '../characters/wererat.js';
 import { cromwarkProfile, cromwarkHealth } from '../world/wild/cromwarkRoster.js';
 import { progressionScaling, foeShare, wildernessShare, placeVeteran, wildernessThreat, DUNGEON_SHARE } from '../characters/skillSoftcap.js';
@@ -60,7 +60,8 @@ export const FOE_BOUND_ROWS = Object.freeze(new Map([
   [284, [66, 9, 9]], [285, [60, 6, 6]], [286, [66, 8, 8]], [287, [74, 13, 13]], [288, [25, 5, 5]], [289, [40, 5, 5]],
   [290, [80, 10, 10]],
   [WERERAT, [WERERAT_MAX_HEALTH, WERERAT_LEVEL, WERERAT_LEVEL]],
-  [MAGEBREAKER_SENTINEL, [SENTINEL_MAX_HEALTH, SENTINEL_LEVEL, SENTINEL_LEVEL]],
+  // The bestiary kit's enemies (bestiary/registry.js), from each file's body: its most health, highest and lowest level.
+  .../** @type {Array<[number, number[]]>} */ (registry.all().map((f) => [f.id, [f.body.health[1], f.body.level[1], f.body.level[0]]])),
 ]));
 
 const isClass = (t) => (t >= 128 && t <= 146) || (t >= FOE_BOUND.dexClass[0] && t <= FOE_BOUND.dexClass[1]);

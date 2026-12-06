@@ -31,6 +31,10 @@ export const registry = Object.freeze({
   on: (file) => !!file && bestiaryOn(file.slug),
 });
 
+/** The share of a spell's damage a kit enemy takes (its file's `fight.spellShare`), 1 for any other.
+ *  @param {any} entity */
+export const kitSpellShare = (entity) => kitFileOf(entity)?.fight.spellShare ?? 1;
+
 /** The kit file of an enemy entity or mobile type, when it is switched on. @param {any} entOrType */
 export function kitFileOf(entOrType) {
   const id = typeof entOrType === 'number' ? entOrType : entOrType?.mobileType;

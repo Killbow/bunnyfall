@@ -6,7 +6,7 @@ import { parseClient, validCastData, hitOwnerOf, hitSpellOf, peerFrameBudget, HI
 import { createPeerBlowJudge, peerFrameTop, peerSpellLevel, peerReachM, blowSeqNow, spellTopAt, PEER_BLOW, PEER_HIT_TOP } from '../../src/net/peerBlowLaw.js';
 import { hitFanOut } from '../../server/src/room/frameShapes.js';
 import { traitShareOf, giveBossTraits, bossStrike } from '../../src/characters/bossTraits.js';
-import { MAGEBREAKER_SENTINEL } from '../../src/characters/magebreakerSentinel.js';
+import { registry } from '../../src/bestiary/registry.js';
 import { WEAPON_REACH } from '../../src/combat/playerWeapon.js';
 import { ARROW_FLIGHT_SPEED, MISSILE_LIFESPAN_S } from '../../src/magic/spellcast.js';
 import { PEER_HIT_DMG_MAX } from '../../src/characters/exteriorFoes.js';
@@ -117,7 +117,7 @@ console.log('\n--- 1c. NET-01: the owner judges a peer blow (peerBlowLaw.js) - b
 console.log('\n--- 1d. NET-13: boss traits the owner can judge (a shaft on blade-turning, a spell on the Magebreaker Sentinel) ---');
 {
   const blade = { maxHealth: 2000 }; giveBossTraits(blade, ['bladeturning'], { own: false });
-  const sentinel = { mobileType: MAGEBREAKER_SENTINEL, maxHealth: 2000 };
+  const sentinel = { mobileType: registry.bySlug('magebreaker-sentinel').id, maxHealth: 2000 };
   const shares = [traitShareOf(blade, 'arrow'), traitShareOf(blade, 'melee'), traitShareOf(sentinel, 'spell'), traitShareOf({}, 'arrow')];
   row('NET-13', 'trait share: shaft on blade-turning / swing (weapon unknown) / spell on Sentinel / plain foe', shares);
   const j = createPeerBlowJudge(), f = { ai: { feet: [0, 0, 0] } };
