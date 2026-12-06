@@ -139,7 +139,7 @@ function catalog(entity) {
 
 function entryFor(item, hand = memory.hand) {
   return item.kind === 'weapon' && hand !== 'manual'
-    ? hotbarEntryForWeaponRank(item.ability.rank) : hotbarEntryForAbility(item.ability.id);
+    ? hotbarEntryForWeaponRank(item.ability.rank, hand === 'left' ? 'L' : null) : hotbarEntryForAbility(item.ability.id);
 }
 
 const sameEntry = (held, entry) => !!held && held.type === entry.type && (entry.id ? held.id === entry.id : held.key === entry.key);
@@ -318,6 +318,7 @@ export function buildAbilityCodex(entity, size) {
       hands.setAttribute('role', 'group');
       hands.setAttribute('aria-label', t('abilities.bind', 'Binding'));
       for (const [hand, label] of [['weapon', t('abilities.bind.follow', 'Follow active weapon · Rank {rank}', { rank: ability.rank })],
+        ['left', t('abilities.bind.left', 'Left weapon · Rank {rank}', { rank: ability.rank })],
         ['manual', t('abilities.bind.this', 'This ability')]]) {
         const button = element('button', label, 'act sb-hand');
         button.type = 'button';

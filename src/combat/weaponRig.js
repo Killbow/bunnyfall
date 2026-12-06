@@ -2,13 +2,13 @@
 // Morrowind arm. The classic sprite stays the default; the arm draws whole or not at all, never both.
 import { poseStrikeRect, strikePose } from './abilities/strikeMotion.js';
 
-import { abilityRigBusy, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
+import { abilityRigBusy, interruptCombatAbility, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
 import { artRaceOf } from '../characters/races.js';
 import { PlayerWeapon, WEAPON_REACH, setWeaponPoseProbe, weaponPoseOf, USING_RIGHT_HAND_TEXT, handDesc } from './playerWeapon.js';
 import { eotbBody } from '../player/eotbBody.js';
 import { eotbCamera } from '../player/eotbCamera.js';
 import { racialFpsWeapon } from '../afflictions/lycanthropy.js';
-import { EQUIP_SLOTS, equipTableOf, fillEquipTable } from '../characters/equip.js';
+import { EQUIP_SLOTS, loadoutNumber, switchLoadout, equipTableOf, fillEquipTable } from '../characters/equip.js';
 import { setItemFields } from '../items/itemTemplates.js';
 import { dfWornEquipment } from '../formats/mwItemMap.js';
 import { ownWerewolfSkin } from '../characters/ownGlyphs.js';
@@ -394,16 +394,28 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     _mwGen = g;
     fpArm.unload();
   };
+  let wornLoadout = entity ? loadoutNumber(entity) : 1;
   const syncWorn = () => {
     if (!bindWorn || !entity) return;
+    const number = loadoutNumber(entity);
+    const changed = wornLoadout !== number;
+    if (changed) {
+      wornLoadout = number;
+      interruptCombatAbility(entity);
+      playerWeapon.endLoadoutAttack();
+      playerWeapon.usingRightHand = true;
+      _heldHit = false;
+      _heldSound = false;
+    }
     // The wereclaws apply first, so they win over both hands without touching either cache.
     const claws = racialFpsWeapon(entity);
     const slots = entity.equip?.slots;
     if (!slots) { if (claws) playerWeapon.weapon = claws; return; }
     playerWeapon.updateHands(slots[EQUIP_SLOTS.RightHand] ?? null, slots[EQUIP_SLOTS.LeftHand] ?? null);
-    if (fpArm.ready()) playerWeapon.followHeldHand();
+    if (changed || fpArm.ready()) playerWeapon.followHeldHand();
     playerWeapon.leftBusy = lightInHand();
     playerWeapon.applyWeapon(claws);
+    if (changed) playerWeapon.syncWeaponMachine();
   };
   const cv = () => uiCanvas(typeof canvas === 'function' ? canvas() : canvas);
   const cache = new Map();
@@ -624,14 +636,15 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       rawToggleSheath();
       return true;
     },
-    // The hand never changes mid-swing. Hosts poll this key on its release edge, unlike the ready key.
     switchHand() {
+      if (bindWorn && entity) {
+        const number = switchLoadout(entity);
+        syncWorn();
+        say(t('combat.loadoutReady', 'Loadout {number}', { number }));
+        return true;
+      }
       const m = playerWeapon.machine;
-      if (m.isBow && m.now < m.cooldownUntil) return false;
-      if (m.state !== 'Idle' || _heldHit) return false;
-      if (castPlaying()) return false;
-      syncWorn();
-      if (bindWorn && fpArm.ready() && !(playerWeapon.currentRightHandWeapon && playerWeapon.currentLeftHandWeapon) && playerWeapon.handsMode !== HANDS_MODE.Fists) return false;
+      if ((m.isBow && m.now < m.cooldownUntil) || m.state !== 'Idle' || _heldHit || castPlaying()) return false;
       const line = playerWeapon.toggleHand({ entity, apply: bindWorn });
       if (line === null) return false;
       if (twoHanded(playerWeapon.handsMode)) say(line === USING_RIGHT_HAND_TEXT ? t('combat.leadRightHand', 'Leading with the right hand.') : t('combat.leadLeftHand', 'Leading with the left hand.'));

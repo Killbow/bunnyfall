@@ -5407,6 +5407,7 @@ export async function bootExterior(canvas, renderer, params, status) {
       playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage(n); surfacePlayer(); } });   // TELL6e: a landing's push, rattle, knockdown and bleed
       if (_overlayHeld) player.holdFrame();   // DISC8-G: a held motor reports no landing and no jump
       if (!_overlayHeld) player.update(dt, paralyzed ? { forward: 0, strafe: 0, run: held(keys, 'Run'), autoRun: held(keys, 'AutoRun'), back: mv.backwards, sneak: held(keys, 'Sneak') || walkModeOn(), jump: false, up: false, down: false, crouch: crouchPress } : {
+        directions: mv,
         forward: axes.forward,   // AUDIT 28 W8: InputManager's axes - accelerated under MovementAcceleration, the held difference without
         strafe: axes.strafe,
         run: held(keys, 'Run'),
@@ -5429,10 +5430,7 @@ export async function bootExterior(canvas, renderer, params, status) {
       }, cam.yaw, cam.pitch);
       // C9: ReadyWeapon (Z) - the sheathe toggle, host parity.
       if (pressed(latch.edge, keys, 'ReadyWeapon')) weaponRig.readyWeapon();   // MAC-O1: the KEY takes WeaponManager.Update's arm (:229-269), not HUDLarge's raw ToggleSheath
-      // a12: SwitchHand (H) - ActionComplete's RELEASE edge
-      // (WeaponManager.cs:272), so it reads the UP ring where Z reads
-      // the down one.
-      if (released(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
+      if (pressed(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
       tickQuickHold(dt);   // QS6: the quickslot holds, beside the two latches they are modelled on
       // P14 fall damage (host parity). FD1: the outdoor-water
       // exemption is live here too - playerGroundTileRaw below is this

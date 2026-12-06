@@ -1,3 +1,4 @@
+import { uiTabs } from './kit/kit.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { isRestItem } from '../systems/survival/restItems.js';
 import { getPref, setPref } from './uiPrefs.js';
@@ -35,7 +36,7 @@ import {
 import {
   equipItem, unequipSlot, equipTableOf, isEquipped,
   isForbiddenEquip, isBrokenItem, getEquipSlot, bodyPartForSlot,
-  swapHands, canSwapHands,
+  swapHands, canSwapHands, switchLoadout, loadoutNumber, loadoutHands,
 } from '../characters/equip.js';
 import { armourBadge, armourPlaque, compareBlock, lineCompareBlock, wearComparison } from './armourCard.js';
 import { statFlip } from './statsCard.js';
@@ -1230,6 +1231,17 @@ function equippedList() {
   const temp = temperaturePlaque(deps.entity);
   if (temp) plaques.append(temp);
   map.append(plaques);
+  const sets = uiTabs({
+    value: loadoutNumber(deps.entity),
+    label: t('inventory.loadouts', 'Weapon loadouts'),
+    tabs: [1, 2].map(number => ({
+      id: number,
+      label: t('inventory.loadout', 'Loadout {number}', { number }),
+      title: loadoutHands(deps.entity, number).map(item => item?.name ?? t('inventory.emptyHand', 'Empty')).join(' / '),
+    })),
+    onChange: () => { switchLoadout(deps.entity); refresh(); refreshFigure(); render(); },
+  });
+  wrap.append(sets.node);
   wrap.append(statFlip(map, deps.entity, deps.usingRightHand));
   const byLabel = new Map();
   for (const row of worn.rows) {

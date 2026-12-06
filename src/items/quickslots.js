@@ -496,7 +496,7 @@ let hotbarRev = 0;
 function savedHotbarEntry(e) {
   if (!e || typeof e !== 'object' || typeof e.name !== 'string') return null;
   if (e.type === 'ability') return hotbarEntryForAbility(e.id);
-  if (e.type === 'weapon-rank' || e.type === 'hand-ability') return hotbarEntryForWeaponRank(e.rank);
+  if (e.type === 'weapon-rank' || e.type === 'hand-ability') return hotbarEntryForWeaponRank(e.rank, e.hand);
   if (e.type === 'spell' && Number.isFinite(e.index)) return { type: 'spell', index: e.index, name: e.name, ...iconOf(e) };
   if (e.type === 'item' && typeof e.key === 'string' && !retiredItemKey(e.key) && !hookItemKey(e.key) && HOTBAR_KINDS.includes(e.kind)) {
     if (OLD_BOOK_KEY.test(e.key)) _oldBookKeys = true;
@@ -590,16 +590,28 @@ export function hotbarEntryForAbility(id) {
   return ability ? { type: 'ability', id, name: ability.name } : null;
 }
 
-export function hotbarEntryForWeaponRank(rank) {
+export function hotbarEntryForWeaponRank(rank, hand = null) {
   if (![25, 50, 75, 100].includes(rank)) return null;
+  if (hand === 'L') return { type: 'weapon-rank', hand, rank, key: 'left-rank:' + rank, name: 'Left weapon rank ' + rank };
   return { type: 'weapon-rank', rank, key: 'weapon-rank:' + rank,
     name: rank === 100 ? 'Weapon Capstone' : 'Weapon Rank ' + rank };
 }
 
-function activeRankAbility(entity, entry) {
+function rankHand(entity, entry) {
+  if (entry.hand === 'L') return 'L';
+  const slots = equipTableOf(entity);
+  return slots[EQUIP_SLOTS.RightHand] && slots[EQUIP_SLOTS.LeftHand] ? 'R' : null;
+}
+
+export function activeRankAbility(entity, entry) {
   if (!entity) return null;
-  const active = activeAbilityWeapon(entity);
-  const item = active === undefined ? equipTableOf(entity)[EQUIP_SLOTS.RightHand] : active;
+  const slots = equipTableOf(entity);
+  const hand = rankHand(entity, entry);
+  const left = slots[EQUIP_SLOTS.LeftHand];
+  const right = slots[EQUIP_SLOTS.RightHand];
+  if (hand === 'L' && (!left || right?.group !== 'Weapons')) return null;
+  const active = hand === 'R' ? right : activeAbilityWeapon(entity);
+  const item = hand === 'L' ? left : active === undefined ? right : active;
   if (item && (item.group !== 'Weapons' || isBrokenItem(item))) return null;
   const template = item?.templateIndex ?? 'bare';
   return ABILITIES.find(ability => ability.category === 'weapon' && ability.rank === entry.rank
@@ -741,7 +753,7 @@ export function hotbarPress(i, { entity = null, doors = {}, say = null } = {}) {
   if (e.type === 'weapon-rank') {
     const ability = activeRankAbility(entity, e);
     const result = ability && learnedAbility(entity, ability.id)
-      ? requestHotbarAbility(entity, ability.id) : { ok: false, why: 'unavailable' };
+      ? requestHotbarAbility(entity, ability.id, rankHand(entity, e)) : { ok: false, why: 'unavailable' };
     if (!result.ok) say?.(result.message ?? abilityRefusalText(result.why));
     return { kind: result.ok ? 'ability' : 'refused', name: ability?.name ?? e.name };
   }

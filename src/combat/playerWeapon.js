@@ -368,12 +368,32 @@ export class PlayerWeapon {
   }
 
   // Read every step because syncWorn swaps the weapon whenever the player sheathes.
-  update(dt) {
+  endLoadoutAttack() {
+    this.cancelHold();
+    const { now, cooldownUntil } = this.machine;
+    Object.assign(this.machine, createWeaponMachine(false), { now, cooldownUntil });
+    this.techniqueBlow = null;
+    this.strike = null;
+    this._lastHand = null;
+    this._lastEnd = -Infinity;
+  }
+
+  selectSkillHand(hand) {
+    this.usingRightHand = hand === 'R';
+    this.applyWeapon();
+    this.syncWeaponMachine();
+  }
+
+  syncWeaponMachine() {
     const t = weaponTypeForItem(this.weapon);
     this.machine.isUnarmed = t === WEAPON_TYPES.Melee || t === WEAPON_TYPES.Werecreature;
     this.machine.isBow = t === WEAPON_TYPES.Bow;
     this.machine.bowIdleDrawn = this.machine.isBow && !getBool('Controls', 'BowDrawback');
     this._tuneClassic(t, this.weapon);
+  }
+
+  update(dt) {
+    this.syncWeaponMachine();
     const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.techniqueBlow?.tempo);
     if (evs.includes('done')) { this._lastHand = this.strike?.hand ?? this.leadHand; this._lastEnd = this.machine.now; this.strike = null; }
     return evs;

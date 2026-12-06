@@ -369,6 +369,37 @@ export class PlayerMotor {
     const into = this._downFor - this._downLeft;
     return this._downDrop * Math.min(1, into / 0.15, this._downLeft / 0.3);
   }
+  _captureDodge(keys, yaw) {
+    const allowed = this.grounded && !this.swimming && !this.levitating && !this.riding && !this.paralyzed
+      && !this.freezeMotor && !this.isDown() && !this._wall && !this._pkMove && !this.climb?.isClimbing;
+    if (!keys || !allowed) {
+      this._dodgeTap = null;
+      this._dodgeHeld = keys;
+      this._dodge = null;
+      return;
+    }
+    const now = performance.now();
+    for (const dir of ['forwards', 'backwards', 'left', 'right']) {
+      if (!keys[dir] || this._dodgeHeld?.[dir]) continue;
+      if (this._dodgeTap?.dir === dir && now - this._dodgeTap.time <= 250) {
+        const angle = yaw + { forwards: 0, backwards: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[dir];
+        const distance = 0.6 + Math.min(150, Math.max(0, this.stats.speed ?? 50)) * 0.012;
+        this._dodge = { x: Math.sin(angle) * distance, z: Math.cos(angle) * distance, left: 0.16 };
+        this._dodgeTap = null;
+      } else this._dodgeTap = { dir, time: now };
+    }
+    this._dodgeHeld = keys;
+  }
+
+  _stepDodge(dt) {
+    const dodge = this._dodge;
+    if (!dodge) return;
+    const step = Math.min(dt, dodge.left);
+    this.collider.move(this.pos, dodge.x * step / 0.16, 0, dodge.z * step / 0.16, this.height, this.grounded);
+    dodge.left -= step;
+    if (dodge.left <= 0) this._dodge = null;
+  }
+
   _pushStep(dt) {
     const v = Math.hypot(this._pushX, this._pushZ);
     if (!(v > 0)) return;
@@ -636,6 +667,9 @@ export class PlayerMotor {
   }
 
   holdFrame() {
+    this._dodgeTap = null;
+    this._dodgeHeld = null;
+    this._dodge = null;
     this.jumped = false;
     this.parkoured = null;
     this.landedFallDistance = 0;
@@ -783,6 +817,7 @@ export class PlayerMotor {
     // MAX_FRAME_DT bounds the real frame before the time scale applies, as Unity's maximumDeltaTime does.
     const scale = timeScale();
     const frameDt = Math.min(dt, MAX_FRAME_DT) * scale;
+    this._captureDodge(input.directions, yaw);
     this._captureInputActions(input);
     this._heightAction(frameDt, input);
     if (!this.levitating) this._captureSpeedAdjustment(input);
@@ -798,6 +833,7 @@ export class PlayerMotor {
       this._prevPos[0] = this.pos[0]; this._prevPos[1] = this.pos[1]; this._prevPos[2] = this.pos[2];
       this._travelPrev[0] = this.travel[0]; this._travelPrev[1] = this.travel[1]; this._travelPrev[2] = this.travel[2];
       this._step(step, moveInput, yaw, pitch);
+      this._stepDodge(step);
       this._pushStep(step);
       if (this.arena) this._keepInArena();
       keepOffBodies(this, CAPSULE_RADIUS);
