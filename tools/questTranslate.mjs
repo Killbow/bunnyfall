@@ -1,6 +1,7 @@
 // Translates quest scripts (.txt) into quest files (src/quests/translate.js), proves each one by round trip, and
 // writes the files that pass.
-//   node tools/questTranslate.mjs <script.txt|folder>... [--out=<folder>] [--switch=quests.<key>] [--check]
+//   node tools/questTranslate.mjs <script.txt|folder>... [--out=<folder>] [--switch=quests.<key>] [--sheets] [--check]
+// --sheets folds each quest's questline sheet (src/systems/questlines/qlSheets.js) into its file as `sheet`.
 // For each script it prints `NAME round-trip: yes|no  raw: N` (raw: lines no action template reads, kept as written).
 // The proof: what the machine reads from the compiled file (scriptShape) equals what it reads from the script, and
 // the two are equal line for line once comments, blank lines and runs of space are dropped (normalizeScript).
@@ -10,10 +11,10 @@ import path from 'node:path';
 import { translateScript, scriptShape, fileModule, scriptLines } from '../src/quests/translate.js';
 import { compileQuest, normalizeScript } from '../src/quests/compile.js';
 import { questFileSources, sourceName } from '../src/quests/sources.js';
-import { installQuestActions } from '../src/quests/actions.js';
 import { QuestMachine } from '../src/systems/quest/machine.js';
 import { globalVarsTable } from '../src/systems/quest/tables.js';
-import { loadTables } from './fixtures/quests/nodeQuests.mjs';
+import { loadTables, repoPath, installGameActions } from './fixtures/quests/nodeQuests.mjs';
+import { writeFileList } from './questFileList.mjs';
 
 /** The script files a path names: a .txt, or every quest script in a folder (a QuestList is not one). */
 export function scriptsIn(p) {
@@ -41,13 +42,30 @@ function readLines(lines) {
  * @param {{ from: string, switch?: string }} o
  */
 export function translateOne(text, { from, switch: sw }) {
+  return translateWith(text, { from, switch: sw });
+}
+
+/**
+ * The file with its questline sheet folded in, after `from`: the sheet's `quest` is the file's slug.
+ * @param {any} file @param {any} sheet
+ */
+export function foldSheet(file, sheet) {
+  if (!sheet) return file;
+  const { quest: _quest, ...rest } = sheet;
+  const out = {};
+  for (const [k, v] of Object.entries(file)) { out[k] = v; if (k === 'from') out.sheet = rest; }
+  return out;
+}
+
+/** @param {string} text @param {{ from: string, switch?: string }} o */
+function translateWith(text, { from, switch: sw }) {
   loadTables();
   const isGlobal = (/** @type {string} */ w) => globalVarsTable().hasValue(w);
   const { file } = translateScript(text, { isGlobal, from, switch: sw });
-  // The machine's own templates say which lines they read: parse the compiled file, then keep each unread line raw.
+  // The game's own templates (installGameActions) say which lines they read: parse the compiled file, then keep each unread line raw.
   const sources = questFileSources([file]);
   const machine = new QuestMachine({ getQuestSourceLines: (n) => sources.get(n) ?? null, nowSeconds: () => 0 });
-  installQuestActions(machine);
+  installGameActions(machine);
   const warn = console.warn;
   console.warn = () => {};
   /** @type {Set<string>} */
@@ -92,6 +110,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = opt('out');
   const sw = opt('switch') ?? 'quests.classic';
   const check = args.includes('--check') || !out;
+  const sheets = args.includes('--sheets') ? (await import('../src/systems/questlines/qlSheets.js')).sheetFor : null;
   const paths = args.filter((a) => !a.startsWith('--'));
   if (!paths.length) { console.error('usage: node tools/questTranslate.mjs <script.txt|folder>... [--out=<folder>] [--switch=quests.<key>] [--check]'); process.exit(2); }
   let failed = 0, total = 0, rawTotal = 0;
@@ -100,7 +119,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       total++;
       const text = fs.readFileSync(f, 'utf8');
       let r;
-      try { r = translateOne(text, { from: path.basename(f), switch: sw }); } catch (e) {
+      try { r = translateOne(text, { from: path.relative(repoPath(), path.resolve(f)), switch: sw }); } catch (e) {
         failed++; console.log(`${path.basename(f)} round-trip: no  (${/** @type {any} */ (e)?.message ?? e})`); continue;
       }
       rawTotal += r.raw;
@@ -108,10 +127,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (!r.ok) { failed++; continue; }
       if (!check) {
         fs.mkdirSync(out, { recursive: true });
-        fs.writeFileSync(path.join(out, `${sourceName(r.file)}.js`), fileModule(r.file));
+        const file = sheets ? foldSheet(r.file, sheets(r.file.slug)) : r.file;
+        fs.writeFileSync(path.join(out, `${sourceName(r.file)}.js`), fileModule(file));
       }
     }
   }
+  if (!check && path.resolve(out) === repoPath('src/quests/files')) writeFileList();
   console.log(`${total - failed}/${total} round-trip, ${rawTotal} raw line${rawTotal === 1 ? '' : 's'}${check ? ' (checked, nothing written)' : ` (written to ${out})`}`);
   process.exit(failed ? 1 : 0);
 }

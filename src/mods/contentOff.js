@@ -82,6 +82,9 @@ export const CONTENT = Object.freeze({
   merchantCounter: true,
   // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.
   'quests.ferry01': true,
+  // Off: the 46 questline quests (src/quests/files/QL*.js) load from their scripts in src/systems/questlines/quests/
+  // instead of their quest files. Their sheets live in the files either way.
+  'quests.questlines': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

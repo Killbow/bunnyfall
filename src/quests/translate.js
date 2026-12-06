@@ -186,7 +186,9 @@ export function translateScript(script, { isGlobal, reads = () => true, from = '
       }
       continue;
     }
-    const lines = e.body.map((l) => {
+    // A task line's indent is the compiler's (one tab); its trailing spaces stay, since text patches match on them.
+    const lines = e.body.map((line) => {
+      const l = line.replace(/^\s+/, '');
       if (reads(l.trim())) return l;
       unknown.push(l.trim());
       return { raw: l };

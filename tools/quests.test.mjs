@@ -591,8 +591,7 @@ test('questWalk walks both endings of a sound quest, and refuses one that gets s
 import fs from 'node:fs';
 import path from 'node:path';
 import { translateOne, scriptsIn } from './questTranslate.mjs';
-import { installQuestActions } from '../src/quests/actions.js';
-import { repoPath, readLines as readScriptLines } from './fixtures/quests/nodeQuests.mjs';
+import { repoPath, readLines as readScriptLines, installGameActions } from './fixtures/quests/nodeQuests.mjs';
 const SCRIPT_DIRS = ['vendor/dfu-quests/Quests', 'vendor/foraging/Quests', 'vendor/roleplay-realism/Quests', 'vendor/warm-ashes-ships/Quests', 'src/systems/questlines/quests'];
 
 /** What a parsed quest is made of: its messages' text, its resources and its tasks' actions. @param {any} q */
@@ -608,7 +607,7 @@ function parsedFace(q) {
 /** @param {string[]} lines @param {string} name */
 function parseLines(lines, name) {
   const machine = new QuestMachine({ getQuestSourceLines: (n) => (n === name ? lines : null), nowSeconds: () => 0 });
-  installQuestActions(machine);
+  installGameActions(machine);
   const warn = console.warn; console.warn = () => {};
   try { return parsedFace(machine.parseQuestShape(name)); } finally { console.warn = warn; }
 }
@@ -621,7 +620,7 @@ test('five scripts of different shapes translate, round-trip, and parse to the s
     const text = fs.readFileSync(f, 'utf8');
     const r = translateOne(text, { from: path.basename(f) });
     assert.ok(r.ok, `${f}: ${r.why}`);
-    assert.equal(r.file.from, path.basename(f));
+    assert.equal(path.basename(String(r.file.from)), path.basename(f));
     assert.deepEqual(questProblems(r.file), [], f);
     const name = r.file.slug;
     assert.deepEqual(parseLines(compileQuest(r.file), name), parseLines(readScriptLines(f), name), f);
@@ -656,4 +655,29 @@ test('a line no action reads stays raw, and compiles back as it was', () => {
   assert.equal(r.raw, 1);
   const t = /** @type {any} */ (r.file.stages.find((s) => /** @type {any} */ (s).head === '_t_ task:'));
   assert.deepEqual(t.do, ['give pc _x_', { raw: 'frobnicate the widget' }]);
+});
+
+// Task 14: the questlines are quest files, each with its sheet folded in.
+import { FILE_LIST } from '../src/quests/fileList.js';
+import { sheetFor } from '../src/systems/questlines/qlSheets.js';
+import { questFileSources as fileSources } from '../src/quests/sources.js';
+
+test('the 46 questlines are quest files: the same sheets, and the same quest as their scripts', () => {
+  loadTables();
+  const before = JSON.parse(fs.readFileSync(repoPath('tools/fixtures/quests/qlSheetsBefore.json'), 'utf8'));
+  const ql = FILE_LIST.filter((f) => f.switch === 'quests.questlines');
+  assert.equal(ql.length, 46);
+  for (const [name, sheet] of Object.entries(before)) assert.deepEqual(sheetFor(name), sheet, name);
+  for (const f of ql) {
+    assert.deepEqual(questProblems(f), [], f.slug);
+    const script = repoPath(/** @type {string} */ (f.from));
+    const lines = fileSources([f]).get(f.slug);
+    assert.ok(lines, f.slug);
+    assert.deepEqual(parseLines(/** @type {string[]} */ (lines), f.slug), parseLines(readScriptLines(script), f.slug), f.slug);
+  }
+});
+
+test('the file list is the folder', async () => {
+  const { fileListStale } = await import('./questFileList.mjs');
+  assert.equal(fileListStale(), false);
 });

@@ -10,10 +10,10 @@ import { questProblems, questMoments, storyStages, isTranslated, castKind } from
 import { compileQuest } from '../src/quests/compile.js';
 import { questFileSources, sourceName } from '../src/quests/sources.js';
 import { parseBuildingAddress } from '../src/quests/buildingAddress.js';
-import { installQuestActions } from '../src/quests/actions.js';
 import { QuestMachine } from '../src/systems/quest/machine.js';
 import { foesTable } from '../src/systems/quest/tables.js';
-import { loadTables, repoPath } from './fixtures/quests/nodeQuests.mjs';
+import { loadTables, repoPath, installGameActions } from './fixtures/quests/nodeQuests.mjs';
+import { fileListStale } from './questFileList.mjs';
 
 const dir = path.resolve(process.argv[2] ?? repoPath('src/quests/files'));
 const problems = [];
@@ -64,7 +64,7 @@ for (const file of files) {
     // Parsed headless, as a quest list does: every line must be one the machine reads.
     const sources = questFileSources([file]);
     const machine = new QuestMachine({ getQuestSourceLines: (n) => sources.get(n) ?? null, nowSeconds: () => 0 });
-    installQuestActions(machine);
+    installGameActions(machine);
     const warn = console.warn;
     console.warn = () => {};
     try {
@@ -98,6 +98,7 @@ for (const file of files) {
   console.log(`${slug} · ${isTranslated(file) ? 'translated' : `${stages.length} stages`} · ${nodes} nodes · ${questMoments(file).length} moments`);
 }
 
+if (path.resolve(dir) === repoPath('src/quests/files') && fileListStale()) problems.push('src/quests/fileList.js: stale, run node tools/questFileList.mjs');
 console.log(moments.length ? `shared moments:\n  ${moments.join('\n  ')}` : 'shared moments: none');
 if (!world) console.log('building addresses read for form only: set ARENA2_PATH to find them in the game\'s maps');
 if (problems.length) {
