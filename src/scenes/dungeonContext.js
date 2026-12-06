@@ -361,7 +361,8 @@ import { lootPile } from '../player/lootStack.js';   // LOOT-STACK: the pile und
 import { rollLootRarity, pileSource, dungeonRarityTier, dungeonFamily, stampWonWeapons, lootRarityOn } from '../items/lootRarity.js';   // LR1: the item ladder over every list this host mints (a foe's through hostCombat.spawnEnemyLoot, RF2); BAL3: its switch, the place's threat's
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';   // HITFLASH1; TELL2: a wind-up's glint
 import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';
-import { createKitShots } from '../bestiary/kitShots.js';   // the bestiary kit's pattern shots and cleaves on me   // FEEL2: a slain foe falls over
+import { createKitShots } from '../bestiary/kitShots.js';   // the bestiary kit's pattern shots and cleaves on me
+import { applyMotion } from '../bestiary/motion.js';   // FEEL2: a slain foe falls over
 import { localizedText, getLocalizedLocationName, getLocalizedRegionName, t as tr } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { createCoverIndex, isCoverFlat, coverProxy } from '../ai/cover.js';   // TACT1: billboards are cover
 import { flatBodies } from '../world/propBodies.js';   // PROP-BODIES: the solid flats' bodies, beside their cover
@@ -8200,6 +8201,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           o[0] = f.ai.feet[0]; o[1] = spriteOriginY(f.ai.feet[1], f.idleH, szH, _bh); o[2] = f.ai.feet[2];
           f.batch.origin = o;
         } else f.batch.origin = f.ai.feet;
+        applyMotion(f.batch, f, tacticsNow());   // a poses-mode kit enemy's code motion (bestiary/motion.js)
         // MWNPC5b: a class foe is offered to its body, dressed as its billboard is - concealed, flashing, its tells; the
         // billboard draws until the lane says the body stands (below), and casts its shadow either way
         f.batch.castOnly = false;

@@ -54,8 +54,9 @@ export const PROBLEM_CODES = Object.freeze([
  *   weight: number, resist?: Record<string, number>, traits?: string[] }} Body
  * @typedef {{ combos: Combo[], stance: string, tactics: 'always'|'switch', cooldown?: [number, number],
  *   spellShare?: number }} Fight
- * @typedef {{ mode: 'poses', scale: number|[number, number], motion?: Record<string, number> }
- *   | { mode: 'frames', archive: number, records: Record<string, any>, scale?: number|[number, number],
+ * @typedef {{ mode: 'poses', scale: number|[number, number], archive?: number, motion?: Record<string, number> }
+ *   | { mode: 'frames', archive: number, dir: string, records: Record<string, string[]>, scale?: number|[number, number],
+ *       layout?: Record<string, number>, charge?: { ready: number, dash: number },
  *       corpse?: { record: number, byFacing?: boolean } }} Pictures
  * @typedef {{ slug: string, id: number, legacyId?: boolean, name: string, family: string, note?: string, base: number,
  *   gender?: 'male'|'female', body: Body, fight: Fight, pictures: Pictures, appears: Swap[],
@@ -134,9 +135,16 @@ export function enemyProblems(file, ctx = {}) {
   else if (p.mode === 'poses') {
     if (!scaleOk(p.scale)) no('pictures');
     if (p.motion !== undefined && !(isObj(p.motion) && Object.values(p.motion).every((v) => num(v, 0, 4)))) no('pictures');
+    // Poses take the archive matching their id (KIT_ARCHIVE_MIN + id - KIT_ID_MIN) unless they name one.
+    const arch = p.archive ?? (int(file.id, KIT_ID_MIN, KIT_ID_MAX) ? KIT_ARCHIVE_MIN + file.id - KIT_ID_MIN : -1);
+    if (!int(arch, KIT_ARCHIVE_MIN, KIT_ARCHIVE_MAX)) no('archive-range');
   } else if (p.mode === 'frames') {
     if (file.legacyId === true ? !LEGACY_ARCHIVES.includes(p.archive) : !int(p.archive, KIT_ARCHIVE_MIN, KIT_ARCHIVE_MAX)) no('archive-range');
-    if (!isObj(p.records)) no('pictures');
+    const names = (v) => Array.isArray(v) && v.length > 0 && v.length <= 8 && v.every((n) => typeof n === 'string' && /^[a-z0-9][a-z0-9-]{0,47}$/.test(n));
+    if (typeof p.dir !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(p.dir)) no('pictures');
+    if (!isObj(p.records) || !Object.entries(p.records).every(([k, v]) => /^\d{1,3}$/.test(k) && Number(k) <= 255 && names(v))) no('pictures');
+    if (p.layout !== undefined && !(isObj(p.layout) && Object.values(p.layout).every((v) => int(v, 0, 255)))) no('pictures');
+    if (p.charge !== undefined && !(isObj(p.charge) && int(p.charge.ready, 0, 255) && int(p.charge.dash, 0, 255))) no('pictures');
     if (p.scale !== undefined && !scaleOk(p.scale)) no('pictures');
     if (p.corpse !== undefined && !(isObj(p.corpse) && int(p.corpse.record, 0, 255))) no('pictures');
   } else no('pictures');

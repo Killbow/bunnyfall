@@ -29,10 +29,12 @@ test('a minimal poses-mode file passes', () => {
 test('ids and archives outside the kit ranges are refused', () => {
   assert.ok(enemyProblems({ ...minimalFile(), id: 3600 }).includes('id-range'));
   assert.ok(enemyProblems({ ...minimalFile(), id: KIT_ID_MIN - 1 }).includes('id-range'));
-  assert.deepEqual(enemyProblems({ ...minimalFile(), id: KIT_ID_MAX }), []);
+  assert.deepEqual(enemyProblems({ ...minimalFile(), id: KIT_ID_MAX, pictures: { mode: 'poses', scale: 0.7, archive: 9899 } }), []);
   assert.ok(enemyProblems({ ...minimalFile(), id: 3144 }).includes('id-range'));
-  assert.deepEqual(enemyProblems({ ...minimalFile(), id: 3144, legacyId: true }), []);
-  const frames = { ...minimalFile(), pictures: { mode: 'frames', archive: 9949, records: {} } };
+  assert.ok(enemyProblems({ ...minimalFile(), id: 3144, legacyId: true }).includes('archive-range'), 'a legacy id names its archive');
+  assert.deepEqual(enemyProblems({ ...minimalFile(), id: 3144, legacyId: true, pictures: { mode: 'poses', scale: 0.7, archive: 9650 } }), []);
+  assert.ok(enemyProblems({ ...minimalFile(), id: 3501 }).includes('archive-range'), 'past 9899 a poses file must name an archive');
+  const frames = { ...minimalFile(), pictures: { mode: 'frames', archive: 9949, dir: 'x', records: { 0: ['a'] } } };
   assert.ok(enemyProblems(frames).includes('archive-range'));
   assert.deepEqual(enemyProblems({ ...frames, pictures: { ...frames.pictures, archive: 9600 } }), []);
 });
@@ -365,4 +367,70 @@ test('a move fires one pattern wherever the file uses it', () => {
   const f = patternFile();
   f.fight.combos.push({ steps: [{ move: 'cleave', pattern: 'ring' }], recover: 1, weight: 1 });
   assert.ok(enemyProblems(f).includes('pattern'));
+});
+
+// ---- Task 6: pictures, frames and code motion ----
+import { viewOfFacing, recordFor, pictureFrames, poseFiles, installPictures, picturesFallen, kitArchiveOf } from '../src/bestiary/pictures.js';
+import { motionOf } from '../src/bestiary/motion.js';
+import { isBackFacing } from '../src/characters/enemyMotor.js';
+
+test('viewOfFacing matches the backstab zone', () => {
+  // A viewer all round the enemy: the record the facing math picks shows `back` exactly when a backstab lands.
+  for (let deg = 1; deg < 360; deg += 2) {
+    const a = deg * Math.PI / 180, viewer = [Math.sin(a) * 5, 0, Math.cos(a) * 5];
+    const d = Math.abs(((deg + 540) % 360) - 180), r = d / 45, base = Math.floor(r), frac = r - base;
+    const o = frac > 0.5 ? base + 1 : frac < 0.5 ? base : (base % 2 === 0 ? base : base + 1);
+    const facing = o > 4 ? 8 - o : o;
+    assert.equal(viewOfFacing(facing) === 'back', isBackFacing(0, [0, 0, 0], viewer), `viewer at ${deg} degrees`);
+  }
+  assert.deepEqual([0, 1, 2, 3, 4].map(viewOfFacing), ['front', 'front', 'side', 'back', 'back']);
+});
+
+test('recordFor lays out poses like the Sentinel archive', () => {
+  const f = minimalFile();
+  assert.deepEqual([0, 1, 2, 3, 4].map((k) => recordFor(f, 'move', k)), [0, 1, 2, 3, 4]);
+  assert.deepEqual([0, 4].map((k) => recordFor(f, 'windup', k)), [5, 9]);
+  assert.equal(recordFor(f, 'strike', 2), 7);
+  assert.equal(recordFor(f, 'hurt', 0), 10);
+  assert.equal(recordFor(f, 'idle', 3), 18);
+  assert.deepEqual([recordFor(f, 'dead', 0), recordFor(f, 'dead', 4)], [20, 21]);
+  const frames = pictureFrames(f);
+  assert.equal(frames.length, 27);
+  assert.ok(frames.some(([r, fr, p]) => r === 5 && fr === 1 && p === 'art/bestiary/test-brute/strike-front.png'));
+  assert.ok(frames.some(([r, , p]) => r === 0 && p === 'art/bestiary/test-brute/idle-front.png'), 'walking is the idle pose');
+  assert.equal(new Set(frames.map(([, , p]) => p)).size, 14, 'every pose but the side of the dead is drawn');
+  assert.equal(poseFiles(f).length, 15);
+  assert.equal(kitArchiveOf(f), 9600);
+});
+
+test('motionOf leans into a windup and travels along a charge', () => {
+  _registryFilesForTest([minimalFile()]);
+  try {
+    const foe = (tac, extra = {}) => ({ entity: { mobileType: 3200 }, ai: { yaw: 0, _tac: tac, ...extra } });
+    const w = motionOf(foe({ state: 'windup', blow: { start: 0, land: 1 } }), 0.5);
+    assert.ok(w.lean < 0 && w.dz < 0 && w.sy < 1, 'the wind-up leans and draws back');
+    const s = motionOf(foe({ state: 'engage', landed: { at: 1 } }), 1.05);
+    assert.ok(s.dz > 0 && s.lean > 0, 'the strike lunges forward along its facing');
+    const d = motionOf(foe({ state: 'dash' }), 2);
+    assert.ok(d.lean > 0, 'a charge leans into its travel');
+    const walk = motionOf(foe({ state: 'wait' }, { moving: true }), 0.1);
+    assert.ok(walk.dy > 0, 'a walk bobs');
+    assert.deepEqual(motionOf({ entity: { mobileType: 16 }, ai: { _tac: { state: 'windup', blow: { start: 0, land: 1 } } } }, 0.5),
+      { dx: 0, dy: 0, dz: 0, lean: 0, sx: 1, sy: 1 }, 'an enemy with no kit file stays still');
+  } finally { _registryFilesForTest(null); }
+});
+
+test('a missing image falls back to the base enemy archive', async () => {
+  const f = { ...minimalFile(), slug: 'test-missing' };
+  const entries = [];
+  let fell = null;
+  installPictures(f, {
+    addVendorTextures: (e) => { entries.push(...e); return e.length; }, registerBillboardXml: () => {},
+    root: 'http://local/', fetchBytes: async () => { throw new Error('404'); }, fallBack: (file) => { fell = file.slug; }, probe: false,
+  });
+  assert.equal(entries.length, 27);
+  assert.ok(entries.every((e) => e.archive === 9600));
+  await assert.rejects(entries[0].load());
+  assert.equal(fell, 'test-missing');
+  assert.ok(picturesFallen('test-missing'));
 });
