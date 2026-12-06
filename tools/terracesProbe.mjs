@@ -131,63 +131,73 @@ check(raisedDoors > 20, 'doors stand on raised ground');
 if (bad.length > 6) console.log(`  doors off:\n    ${bad.join('\n    ')}`);
 check(bad.length === 0, `every door ${flat ? 'rises with its model, on its ground where it stood on it flat' : 'on the ground before it'}${bad.length ? ` (${bad.length}): ` + bad.slice(0, 6).join('; ') : ''}`);
 
-// Walking: which way the player faces at a yaw, from a short walk on flat ground.
-const walk = async (yaw, ms) => {
+// Walking. The player faces (sin yaw, cos yaw) (climbProbe.mjs faces a wall of normal n at atan2(-n.x, -n.z)). Under
+// software GL a frame takes a second or so and the game caps a frame's step, so a walk is counted in frames, not
+// milliseconds: W is held until the player has gone `dist` or stands still for three looks 20 frames apart.
+const pos = () => ev(() => window.__player.pos);
+const warp = async (x, z) => { const y = await H(x, z); await ev(([a, b, c]) => window.__player.warp(a, b, c), [x, y + 0.1, z]); await settle(6); return pos(); };
+const walk = async (yaw, dist, capMs = 600000) => {
   await ev(([y]) => window.__look(y, 0), [yaw]);
-  await page.keyboard.down('w'); await page.waitForTimeout(ms); await page.keyboard.up('w');
-  await page.waitForTimeout(300);
-  return ev(() => window.__player.pos);
+  const p0 = await pos(), f0 = await ev(() => window.__frame ?? 0), t0 = Date.now();
+  await page.keyboard.down('w');
+  let last = p0, still = 0;
+  for (;;) {
+    await settle(20);
+    const p = await pos();
+    still = Math.hypot(p[0] - last[0], p[2] - last[2]) < 0.05 ? still + 1 : 0;
+    last = p;
+    if (Math.hypot(p[0] - p0[0], p[2] - p0[2]) >= dist || still >= 3 || Date.now() - t0 > capMs) break;
+  }
+  await page.keyboard.up('w');
+  await settle(4);
+  const p = await pos(), frames = (await ev(() => window.__frame ?? 0)) - f0;
+  const d = [p[0] - p0[0], p[2] - p0[2]], went = Math.hypot(d[0], d[1]);
+  const off = went > 0.3 ? Math.abs(Math.atan2(Math.sin(Math.atan2(d[0], d[1]) - yaw), Math.cos(Math.atan2(d[0], d[1]) - yaw))) : NaN;
+  console.log(`    walked ${went.toFixed(1)} m in ${frames} frames (${(frames / ((Date.now() - t0) / 1000)).toFixed(1)} fps), ${Number.isNaN(off) ? 'heading unknown' : `${(off * 180 / Math.PI).toFixed(0)} deg off the aim`}`);
+  return { p0, p, went, off };
 };
-const warp = async (x, z) => { const y = await H(x, z); await ev(([a, b, c]) => window.__player.warp(a, b, c), [x, y + 0.1, z]); await page.waitForTimeout(800); return ev(() => window.__player.pos); };
-/** The yaw that walks toward angle `want` (atan2 of z, x) from (x, z): two short walks find the turn's sense. */
-const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const yawToward = async (x, z, want) => {
-  const p0 = await warp(x, z), p1 = await walk(0, 400);
-  await warp(x, z);
-  const p2 = await walk(Math.PI / 2, 400);
-  const a0 = Math.atan2(p1[2] - p0[2], p1[0] - p0[0]), a1 = Math.atan2(p2[2] - p0[2], p2[0] - p0[0]);
-  if (Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) < 0.3) return null;
-  const sense = Math.sign(norm(a1 - a0)) || 1;
-  return norm(want - a0) * sense;
-};
-// Up a ramp (else stairs): from a tile past its foot, toward its head.
+
+// Up a ramp (else stairs), one lane of it: from a tile before the first rung's tile to past the last rung's.
 const flight = town.flights.find((f) => f.kind === 'ramp') ?? town.flights[0];
 if (flight) {
-  // One lane of it: the first rung's first tile and the last rung's tile across from it.
   const rungs = rungsOf(flight), b = flight.axis === 0 ? 1 : 0, lane = rungs[0][0][b];
   const ends = [rungs[0][0], rungs[rungs.length - 1].reduce((u, v) => (Math.abs(v[b] - lane) < Math.abs(u[b] - lane) ? v : u))];
   const ys = [await H(...ends[0]), await H(...ends[1])];
   const [foot, head] = ys[0] <= ys[1] ? ends : [ends[1], ends[0]], d = [head[0] - foot[0], head[1] - foot[1]], len = Math.hypot(d[0], d[1]);
   const start = [foot[0] - (d[0] / len) * town.tile, foot[1] - (d[1] / len) * town.tile];
-  const yaw = await yawToward(start[0], start[1], Math.atan2(d[1], d[0])) ?? 0;
-  await warp(start[0], start[1]);
-  await settle(); await shot('ramp-foot.png');
-  const y0 = (await ev(() => window.__player.pos))[1];
-  const p2 = await walk(yaw, Math.max(2500, (len + town.tile * 2) / 4 * 1000));
-  const p0 = await H(start[0], start[1]);
-  console.log(`  ${flight.kind}: climbed ${(p2[1] - y0).toFixed(2)} m (to ${Math.abs(ys[1] - ys[0]).toFixed(2)} m between its end tiles), walked ${Math.hypot(p2[0] - start[0], p2[2] - start[1]).toFixed(1)} m of ${(len + town.tile).toFixed(1)} (ground at start ${(p0 - y0).toFixed(2)})`);
-  check(p2[1] - y0 > town.step * 0.6, `the player walks up the ${flight.kind}`);
-  await settle(); await shot('ramp-top.png');
+  const p0 = await warp(start[0], start[1]);
+  await shot('ramp-foot.png');
+  const w = await walk(Math.atan2(d[0], d[1]), len + town.tile * 1.5);
+  console.log(`  ${flight.kind}: climbed ${(w.p[1] - p0[1]).toFixed(2)} m of ${Math.abs(ys[1] - ys[0]).toFixed(2)} between its end tiles`);
+  check(w.off < 0.35, 'the player walks where it faces');
+  check(w.p[1] - p0[1] > Math.abs(ys[1] - ys[0]) * 0.8, `the player walks up the ${flight.kind}`);
+  await shot('ramp-top.png');
 }
-// Into a wall: a step of a level between two tile middles with no flight; from the low side, walk at it.
+
+// Into a wall: a step of a level from one tile's middle to the next tile's (+x), no flight; from the low side, walk at
+// it. The page scans for the steps itself (a round trip per height would take minutes here).
+const steps = await ev(([o, T, tw, th, step]) => {
+  const out = [];
+  for (let j = 8; j < th - 8 && out.length < 12; j += 3) for (let i = 8; i < tw - 8 && out.length < 12; i++) {
+    const x = o[0] + (i + 0.5) * T, z = o[2] + (j + 0.5) * T, a = window.__heightAt(x, z), b = window.__heightAt(x + T, z);
+    const a2 = window.__heightAt(x + T * 0.45, z), b2 = window.__heightAt(x + T * 0.55, z);
+    if (Math.abs(b - a - step) < 0.05 && Math.abs(b2 - a2 - step) < 0.05) out.push([x, z, a]);
+  }
+  return out;
+}, [town.origin, town.tile, town.tw, town.th, town.step]);
 let wallDone = false;
-for (let k = 0; k < 4000 && !wallDone; k++) {
-  const i = 8 + (k * 37) % (town.tw - 16), j = 8 + Math.floor(k * 37 / (town.tw - 16)) % (town.th - 16);
-  const x = town.origin[0] + (i + 0.5) * town.tile, z = town.origin[2] + (j + 0.5) * town.tile;
-  const a = await H(x, z), b = await H(x + town.tile, z);
-  if (!(Math.abs(b - a - town.step) < 0.05)) continue;
-  const lo = [x, z], p0 = await warp(lo[0], lo[1]);
-  if (Math.abs(p0[1] - a) > 1) continue;   // a building stood there
-  const yaw = await yawToward(lo[0], lo[1], 0);
-  if (yaw == null) continue;
-  await warp(lo[0], lo[1]);
-  const p2 = await walk(yaw, 3000);
-  console.log(`  wall at ${lo.map((v) => v.toFixed(0))}: walked to x ${(p2[0] - lo[0]).toFixed(2)}, y ${(p2[1] - a).toFixed(2)}`);
-  check(p2[1] - a < 1 && p2[0] - lo[0] < town.tile / 2 + 0.5, 'a retaining wall stops the player');
-  await settle(); await shot('wall.png');
+for (const [x, z, a] of steps.slice(0, 5)) {
+  const p0 = await warp(x, z);
+  if (Math.abs(p0[1] - a) > 1) continue;   // a building stands there
+  const w = await walk(Math.PI / 2, town.tile);
+  if (w.went < 0.5 && w.p[0] - x < 0.5) continue;   // stopped by something before the wall
+  console.log(`  wall at ${[x, z].map((v) => v.toFixed(0))}: went ${(w.p[0] - x).toFixed(2)} m toward it, y ${(w.p[1] - a).toFixed(2)}`);
+  check(w.p[1] - a < 1 && w.p[0] - x < town.tile / 2 + 0.5, 'a retaining wall stops the player');
+  await shot('wall.png');
   wallDone = true;
+  break;
 }
-check(wallDone, 'found a wall to walk into');
+check(wallDone, `found a wall to walk into (${steps.length} steps scanned)`);
 
 // Pictures: over the town toward its middle, and down a street.
 const mid = [town.origin[0] + town.tw * town.tile / 2, town.origin[2] + town.th * town.tile / 2];
