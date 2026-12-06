@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-06
+
+- Fixed: With Weeberfall or another attached art mod, the person standing beside a conversation or shop window shows their modded picture instead of the vanilla sprite.
+
 ## 2026-12-05
 
 - New: Woods follow the land. Valleys grow thick, old forest with the odd giant tree, ridges and steep slopes thin out, bare rock stays bare, and the edges fill with shrubs and saplings. Under the trees the ground goes dark with leaf litter and ferns, fallen trees and toppled giants with their roots in the air lie about, and now and then you step into a glade. Switch it off under Settings, World, Land, Wild forests.
