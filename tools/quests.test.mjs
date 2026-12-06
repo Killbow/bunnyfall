@@ -538,3 +538,51 @@ test('a member who disconnects is dropped from the wait, and a silent host lets 
   C.g.pick(0);
   assert.equal(C.conv.node, 'thanks', 'alone, a pick steps at once');
 });
+
+// --- Task 10: the check tool and the walker ---
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import nodeFs from 'node:fs';
+import nodePath from 'node:path';
+
+const scratchQuests = (files) => {
+  const dir = nodeFs.mkdtempSync(nodePath.join(os.tmpdir(), 'quests-'));
+  for (const f of files) nodeFs.writeFileSync(nodePath.join(dir, `${f.slug}.js`), `export default ${JSON.stringify(f)};\n`);
+  return dir;
+};
+const runTool = (tool, args) => spawnSync(process.execPath, [repoPathOf(tool), ...args], { encoding: 'utf8', env: { ...process.env, ARENA2_PATH: '' } });
+const repoPathOf = (p) => nodePath.resolve(nodePath.dirname(new URL(import.meta.url).pathname), '..', p);
+
+test('questCheck passes the repo and a sound quest, and refuses a broken one', () => {
+  assert.equal(runTool('tools/questCheck.mjs', []).status, 0);
+  const good = runTool('tools/questCheck.mjs', [scratchQuests([tinyQuest()])]);
+  assert.equal(good.status, 0, good.stderr);
+  assert.match(good.stdout, /TINY01 · 2 stages · 3 nodes · 0 moments/);
+  const bad = tinyQuest();
+  bad.cast._rat_ = { foe: 'NoSuchBeast' };
+  bad.cast._inn_ = { place: 'building 12:x' };
+  const r = runTool('tools/questCheck.mjs', [scratchQuests([bad])]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /foe: _rat_/);
+  assert.match(r.stderr, /place: _inn_/);
+  const odd = tinyQuest();
+  odd.stages[1].tasks = [{ head: '_clap_ task:', do: ['clap your hands'] }];
+  const r2 = runTool('tools/questCheck.mjs', [scratchQuests([odd])]);
+  assert.equal(r2.status, 1);
+  assert.match(r2.stderr, /no action reads "clap your hands"/);
+});
+
+test('questWalk walks both endings of a sound quest, and refuses one that gets stuck', () => {
+  const dir = scratchQuests([tinyQuest()]);
+  const won = runTool('tools/questWalk.mjs', ['TINY01', `--dir=${dir}`]);
+  assert.equal(won.status, 0, won.stdout + won.stderr);
+  assert.match(won.stdout, /stage find/);
+  assert.match(won.stdout, /ending: success/);
+  const lost = runTool('tools/questWalk.mjs', ['TINY01', `--dir=${dir}`, '--choices=3']);
+  assert.match(lost.stdout, /ending: failure/);
+  const stuck = tinyQuest();
+  stuck.stages[1].ends = [{ when: 'choice never is so', to: 'success' }];
+  const r = runTool('tools/questWalk.mjs', ['TINY01', `--dir=${scratchQuests([stuck])}`]);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /stuck at stage find/);
+});

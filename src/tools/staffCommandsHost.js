@@ -1,12 +1,13 @@
 // @ts-check
-// Staff chat commands: /vanish, /spawn, and /greed. The account service says who is staff; anyone else hears that
-// the command is staff-only.
+// Staff chat commands: /vanish, /spawn, /greed, and /quest (a quest file now, src/quests/staffQuest.js). The account
+// service says who is staff; anyone else hears that the command is staff-only.
 import { staffVanish, staffGreed, greedMine, greedClaim } from '../net/accountClient.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { SIFRIT_ID } from '../systems/sifrit/sifritLaw.js';
 import { addGoldPieces } from '../items/inventory.js';
 import { giveNyxCoins, nyxCoinsText } from '../world/wild/nyxShop.js';
 import { createRide } from '../net/heartbeatRide.js';
+import { staffStartQuest } from '../quests/staffQuest.js';
 
 export const SPAWN_MAX = 10;
 export const GIFT_POLL_MS = 60_000;
@@ -33,7 +34,16 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
     vanish: /^\/vanish\s*$/i,
     spawn: /^\/spawn(?:\s+(.+?))?\s*$/i,
     greed: /^\/greed(?:\s+(.*))?$/i,
+    quest: /^\/quest(?:\s+(\S+))?(?:\s+(\S+))?\s*$/i,
   };
+
+  async function questCmd(slug, stage, say) {
+    const door = io();
+    if (!door) { say('Sign in to use staff commands.'); return; }
+    const st = await staffVanish(door);
+    if (!st?.ok) { say(st?.error === 'staff-only' ? '/quest is for staff.' : 'The server could not be reached.'); return; }
+    say(staffStartQuest(slug ?? '', stage ?? null));
+  }
 
   async function vanish(say) {
     const door = io();
@@ -104,6 +114,8 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
       if (sp) { void spawnCmd(sp[1], say); return true; }
       const gr = words.greed.exec(s);
       if (gr) { void greed(gr[1], say); return true; }
+      const qu = words.quest.exec(s);
+      if (qu) { void questCmd(qu[1], qu[2], say); return true; }
       return false;
     },
     heartbeatPart: () => ride.attach(),

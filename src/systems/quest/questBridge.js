@@ -37,6 +37,7 @@ import { hearActs } from '../questlines/qlActs.js';
 import { questStageRow } from '../../quests/stageRow.js';
 import { questFileFor } from '../../quests/index.js';
 import { installTalkDoor } from '../../quests/talkEnv.js';
+import { noteQuestMachine } from '../../quests/staffQuest.js';
 import { setActSink } from '../questlines/qlActs.js';
 import { questlineService, serviceReady } from './questlineHost.js';
 import { TITLE_TEXT } from '../../ui/playerBadge.js';
@@ -338,6 +339,7 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);
+  noteQuestMachine(machine);
   // This machine's hooks serve every macro walk that has no context of its own.
   setMacroWorld(() => machine.macroContext());
   setEscortQuestAway((uid) => isShelved(machine.getQuest(uid)));
