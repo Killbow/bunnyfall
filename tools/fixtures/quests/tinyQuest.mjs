@@ -11,7 +11,7 @@ export function tinyQuest() {
     cast: {
       _keeper_: { person: 'factiontype Province local', at: '_inn_' },
       _inn_: { place: 'local tavern' },
-      _ring_: { item: 'gold_ring' },
+      _ring_: { item: 'ring' },
     },
     pickup: { by: 'giver', who: '_keeper_' },
     messages: {

@@ -61,3 +61,35 @@ test('a skill gate with nowhere to go on failure is refused', () => {
   delete q.stages[0].talk._keeper_[0].replies[1].else;
   assert.ok(questProblems(q).some((p) => p.includes('skill gate needs an else')));
 });
+
+// ---- Task 2: the compiler ----
+import { compileQuest, normalizeScript } from '../src/quests/compile.js';
+import { QuestMachine } from '../src/systems/quest/machine.js';
+import { loadTables } from './fixtures/quests/nodeQuests.mjs';
+
+test('tinyQuest compiles to lines the machine parses', () => {
+  loadTables();
+  const m = new QuestMachine({});
+  const lines = compileQuest(tinyQuest());
+  const q = m.parseQuestForLists(lines, 0, { headless: true });
+  assert.ok(q, lines.join('\n'));
+  assert.equal(q.questName, 'TINY01');
+  assert.ok(q.tasks.size >= 2);
+  assert.ok(q.tasks.has('s.ask') && q.tasks.has('s.find') && q.tasks.has('end.success'));
+  assert.ok(q.getMessage(1000));
+  assert.ok(q.resources.has('keeper') && q.resources.has('ring'));
+});
+
+test('raw lines pass through unchanged, and script tasks come back as their lines', () => {
+  const q = tinyQuest();
+  q.stages.push({ head: '_clicked_ task:', do: ['clicked npc _keeper_', { raw: 'frobnicate the _ring_' }] });
+  q.raw = ['-- kept as it was', '_late_ task:', '\tsay 1000'];
+  const lines = compileQuest(q);
+  assert.deepEqual(lines.slice(-3), q.raw);
+  const at = lines.indexOf('_clicked_ task:');
+  assert.deepEqual(lines.slice(at, at + 3), ['_clicked_ task:', '\tclicked npc _keeper_', '\tfrobnicate the _ring_']);
+});
+
+test('normalizeScript drops comments and blanks and collapses whitespace, keeping order', () => {
+  assert.deepEqual(normalizeScript(['Quest: X', '', '-- note', '\tsay   1000 ', 'QBN:']), ['Quest: X', 'say 1000', 'QBN:']);
+});
