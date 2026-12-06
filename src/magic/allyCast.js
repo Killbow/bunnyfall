@@ -88,6 +88,9 @@ export function allyReachFor(rangeType) {
   return null;
 }
 
+// Spells cast on someone else land at a caster level of at most this.
+export const ALLY_CAST_LEVEL_MAX = 30;
+
 // The level is clamped to CAST_LEVEL_MAX, because every door refuses a frame above it, including the relay.
 export function allyCastFrame(spell, level, to) {
   const cap = Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1
@@ -95,7 +98,7 @@ export function allyCastFrame(spell, level, to) {
   const rawLv = Math.max(1, Math.trunc(Number(level) || 1));
   return {
     to,
-    level: Math.min(CAST_LEVEL_MAX, cap !== null ? Math.min(rawLv, cap) : rawLv),
+    level: Math.min(CAST_LEVEL_MAX, ALLY_CAST_LEVEL_MAX, cap !== null ? Math.min(rawLv, cap) : rawLv),
     spell: {
       name: String(spell?.name ?? ''),
       element: spell?.element ?? 4,

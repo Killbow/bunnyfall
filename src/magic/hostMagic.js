@@ -31,7 +31,7 @@ import { potentEffect, potentOk, scaleEffect } from '../net/alchemyLaw.js';
 import { SPELL_CAST_SOUND } from '../characters/enemySpells.js';
 import { tallySkill } from '../characters/skills.js';
 import { morphSelf } from '../afflictions/lycanthropy.js';
-import { allyCastable, allyReachFor, allyCastFrame, allyCastCasterLine, allyCastCasterLineMany, allyCastSpell, PERSON_RADIUS, ALLY_TOUCH_REACH, ALLY_ARM_RADIUS, ALLY_ARMED_LINE, COMPANION_ARMED_LINE, companionCastable, createGiftLineGate } from './allyCast.js'; import { shownSpellName } from '../items/loot.js';
+import { allyCastable, allyReachFor, allyCastFrame, allyCastCasterLine, allyCastCasterLineMany, allyCastSpell, PERSON_RADIUS, ALLY_TOUCH_REACH, ALLY_ARM_RADIUS, ALLY_ARMED_LINE, COMPANION_ARMED_LINE, companionCastable, createGiftLineGate, ALLY_CAST_LEVEL_MAX } from './allyCast.js'; import { shownSpellName } from '../items/loot.js';
 import { hasResurrect, RESURRECT_REACH, RESURRECT_TEXT, pickFallenBody } from './resurrect.js';
 import { billboardSize, centredBase } from '../world/rmbFlats.js';
 import { betterAmbience } from '../audio/betterAmbience.js';
@@ -299,7 +299,7 @@ export function createPlayerMagic({
     if (!rec || rec.dead || rec._knockedOut || !rec.entity) return false;
     const gift = allyCastSpell({ name: sp?.name, element: sp?.element, effects: sp?.effects, icon: sp?.icon, maxScalingLevel: sp?.maxScalingLevel }, { companion: true });
     if (!gift) return false;
-    applySpellToFoe(gift, playerSpellLevel(sp), rec, null, { allyCast: true }, foeSinks(rec, false));
+    applySpellToFoe(gift, Math.min(ALLY_CAST_LEVEL_MAX, playerSpellLevel(sp)), rec, null, { allyCast: true }, foeSinks(rec, false));
     if (!quiet) sayGift(allyCastCasterLine(sp.name, mark.name));
     return true;
   }
