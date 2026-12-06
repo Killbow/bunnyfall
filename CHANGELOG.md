@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-06
+
+- Fixed: Towns no longer stand on a sheer pillar above the carved land around them (Knightshead and others): the ground under a town settles with the valley, and you can walk in and out again.
+
 ## 2026-12-05
 
 - New: Real cliffs across the land: terraced mountain faces, escarpments in the woods, stepped canyons in the Alik'r, crags and sinkholes in the haunted woods. Every wall leaves a pass through it, so you can always find a way on foot or on horseback.
