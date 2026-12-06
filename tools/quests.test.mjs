@@ -282,3 +282,25 @@ test('standing, item and choice gates hide a reply while unmet', () => {
   assert.deepEqual(shown({ standing: () => 30, hasItem: () => true }), [true, true, true]);
   assert.equal(openConversation(q, '_keeper_', ctx).pick(3).refused, true);
 });
+
+// ---- Task 6: the talk door ----
+import { setTalkDoor, questTalkFirst } from '../src/quests/talkDoor.js';
+
+test('questTalkFirst is false for an NPC with nothing to say this stage, and true otherwise', () => {
+  const { m, q, file } = talkSetup();
+  const opened = [];
+  setTalkDoor({ quests: () => m.quests.values(), fileFor: (n) => (n === 'TINY01' ? file : null), ctxFor: () => ({ file }),
+    openWindow: (o) => opened.push(o) });
+  try {
+    const keeper = q.getPerson({ name: 'keeper' });
+    const behaviour = { targetQuest: q, targetResource: keeper };
+    assert.equal(questTalkFirst({}, { behaviour: { targetQuest: q, targetResource: null } }), false);
+    assert.equal(questTalkFirst({}, { behaviour }), true);
+    assert.equal(opened.length, 1);
+    assert.equal(opened[0].speaker, '_keeper_');
+    assert.equal(opened[0].conv.line().text, 'You look like someone who finds things.');
+    enterStage(q, 'find');
+    assert.equal(questTalkFirst({}, { behaviour }), false, 'nothing to say in this stage: classic talk opens');
+    assert.equal(opened.length, 1);
+  } finally { setTalkDoor(null); }
+});

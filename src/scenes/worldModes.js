@@ -538,6 +538,7 @@ import { noteFirstUse } from '../ui/tutorials.js';   // TUT1: the first touch of
 import '../ui/tutorialPopup.js';   // TUT1: the popup's handler, registered by this host (the four hosts' rule)
 import { adoptLight } from '../render/lightId.js';   // LIGHT-ID: a tinted copy of a light is that light (the dungeon's flame tint, the abyss's candle)
 import { createQuestClickFirst, clickHeardByQuest } from '../systems/quest/questClickFirst.js';   // QUEST-WORDS-FIRST: a quest's words and reward before the NPC's door
+import { questTalkFirst } from '../quests/talkDoor.js';   // QUEST-FILES: a quest file's conversation before Daggerfall's talk
 import { ownerFoes } from '../net/ownerCatchUp.js';   // HOST-CLOCK: a building's two pools through the page's one catch-up (OWNER-CLOCK's parity)
 import { windowHoldsDungeon } from '../net/windowWorld.js';   // RPT1026-FIGHTS (WINDOW-ONLINE): online a window holds no dungeon while I live under it
 import { configureSpeakerArt, showSpeaker, speakerPictureOf } from '../ui/speakerStage.js';   // a person's figure beside the window they open
@@ -4615,6 +4616,8 @@ export function createWorldModes(host) {
     // QUEST-WORDS-FIRST (a departure, the owner's call): where the quest's click raised its words, the NPC's own door opens
     // after them instead of never; a click that raised nothing ends the activation as DFU's does
     const afterWords = () => { if (mode === 'interior' && (interiorCtx?.people ?? []).includes(pn)) openStaticNpc(pn, { forceTalk, clicked: npcData }); };   // a door left behind is never opened
+    // QUEST-FILES (quests/talkDoor.js): a quest file's character speaks its conversation first, Daggerfall's talk one reply away
+    if (!clicked && questTalkFirst(npcData, { behaviour: pn.questBehaviour, face: staticNpcPortrait(npcData), other: () => openStaticNpc(pn, { forceTalk: true, clicked: npcData }) })) return;
     if (!clicked && pn.questBehaviour?.doClick()) { questWordsFirst.hold(afterWords); return; }
     // PlayerActivate.cs:1530-1535: a quest actively LISTENING on this
     // NPC's faction (WhenNpcIsAvailable) shuts down all further
@@ -6136,7 +6139,8 @@ export function createWorldModes(host) {
    *  PushWindows (TalkManager.cs:757, :767) and DaggerfallTalkWindow's
    *  exit is CloseWindow (DaggerfallTalkWindow.cs:1598, :1611), so the
    *  popup comes back when the conversation ends. */
-  function popupTalkToStaticNpc(npcData, { isSpyMaster = false, returnTo = null } = {}) {
+  function popupTalkToStaticNpc(npcData, { isSpyMaster = false, returnTo = null, questFirst = true } = {}) {
+    if (questFirst && questTalkFirst(npcData, { behaviour: talkedTo.get(npcData)?.questBehaviour, face: staticNpcPortrait(npcData), other: () => popupTalkToStaticNpc(npcData, { isSpyMaster, returnTo, questFirst: false }) })) return;   // QUEST-FILES
     const displayName2 = npcDisplayName(npcData);   // F016
     const talk2 = npcSession?.talkToStaticNPC(
       { data: npcData, isChildNPC: isChildNPCData(npcData), displayName: displayName2 },   // F020
