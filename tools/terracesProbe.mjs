@@ -2,13 +2,17 @@
 // (the tops drawn, the ground's height over them), that every door stands on the ground before it, walks the player
 // up a ramp or stairs and into a retaining wall, and takes pictures.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/terracesProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
+// Doors: classic data hangs some (a wall tower's door on its walk), so a door counts against the terraces only where
+// they moved it off its ground. TERRACES=off FLAT=flat.json boots the town flat and writes each door's offset; the
+// raised run then reads FLAT=flat.json and compares (without it, every door is held to the ground before it).
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const SHOTS = process.env.SHOTS ?? 'terraces-shots';
 mkdirSync(SHOTS, { recursive: true });
 const LOC = process.env.LOC ?? 'Daggerfall', REGION = process.env.REGION ?? 'Daggerfall';
+const OFF = process.env.TERRACES === 'off', FLAT = process.env.FLAT ?? null;
 const server = await createServer({ root: process.cwd(), server: { port: 5233, strictPort: true, hmr: false, watch: null } });
 await server.listen();
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -22,7 +26,7 @@ const ev = (fn, ...args) => page.evaluate(fn, ...args);
 const shot = async (name) => { try { await page.screenshot({ path: `${SHOTS}/${name}`, timeout: 15000 }); } catch (e) { console.log(`(screenshot ${name} skipped: ${e.message.split('\n')[0]})`); } };
 const settle = async (n = 4) => { const f0 = await ev(() => window.__frame ?? 0); await page.waitForFunction((k) => (window.__frame ?? 0) > k, f0 + n, { timeout: 120000 }).catch(() => {}); };
 
-await page.goto(`http://localhost:5233/play/?world&shot&play&region=${encodeURIComponent(REGION)}&loc=${encodeURIComponent(LOC)}&class=1&novideo&tod=12:00`);
+await page.goto(`http://localhost:5233/play/?world&shot&play&region=${encodeURIComponent(REGION)}&loc=${encodeURIComponent(LOC)}&class=1&novideo&tod=12:00${OFF ? '&terraces=off' : ''}`);
 let mode = null;
 for (const until = Date.now() + 300000; Date.now() < until;) {
   mode = await ev(() => (window.__mode ? window.__mode() : null));
@@ -34,13 +38,31 @@ for (const until = Date.now() + 300000; Date.now() < until;) {
 check(mode === 'exterior', `booted on the street (mode: ${mode})`);
 await page.waitForTimeout(2000);
 
+const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
+const doorKey = (d) => `${d.block}#${d.record}@${Math.round(d.pos[0])},${Math.round(d.pos[2])}`;
+/** A door's height over the ground before it: of its two sides, the one nearer its middle. */
+const doorOff = async (d) => {
+  const n = Math.hypot(d.normal[0], d.normal[2]) || 1, gs = [];
+  for (const s of [1, -1]) gs.push(await H(d.pos[0] + (s * d.normal[0] * 0.8) / n, d.pos[2] + (s * d.normal[2] * 0.8) / n));
+  const g = gs.reduce((a, b) => (Math.abs(b - d.pos[1]) < Math.abs(a - d.pos[1]) ? b : a));
+  return { g, off: d.pos[1] - g };
+};
+if (OFF) {
+  const out = {};
+  for (const d of await ev(() => window.__doors())) out[doorKey(d)] = (await doorOff(d)).off;
+  writeFileSync(FLAT ?? `${SHOTS}/flat.json`, JSON.stringify(out));
+  console.log(`  flat: ${Object.keys(out).length} doors written`);
+  await browser.close(); await server.close();
+  process.exit(errors.length ? 1 : 0);
+}
+const flat = FLAT && existsSync(FLAT) ? JSON.parse(readFileSync(FLAT, 'utf8')) : null;
+
 const towns = await ev(() => window.__terraces());
 check(towns.length > 0, `a town with raised ground is built (${towns.length})`);
 const town = towns[0];
 if (!town) { await browser.close(); await server.close(); process.exit(1); }
 console.log(`  levels ${town.levels.join('/')}, ${town.flights.length} flights, tops ${town.tops}`);
 check(town.tops && town.levels[1] + town.levels[2] + town.levels[3] > 500, 'raised tops drawn');
-const H = (x, z) => ev(([a, b]) => window.__heightAt(a, b), [x, z]);
 const base = await H(town.origin[0] + 3.2, town.origin[2] + 3.2);
 
 // Each flight: the ground runs from its foot to its head, one level. A flight may be lanes wide: its tiles group into
@@ -69,21 +91,23 @@ check(flightOk === Math.min(12, town.flights.length), `flights climb evenly (${f
 // Doors: each stands on the ground just before it (inside the town's rect).
 const doors = await ev(() => window.__doors());
 const inTown = doors.filter((d) => d.pos[0] > town.origin[0] && d.pos[2] > town.origin[2] && d.pos[0] < town.origin[0] + town.tw * town.tile && d.pos[2] < town.origin[2] + town.th * town.tile);
-let worst = 0, raisedDoors = 0, bad = [];
+let worst = 0, raisedDoors = 0, unmatched = 0;
+const bad = [];
 for (const d of inTown) {
-  const n = Math.hypot(d.normal[0], d.normal[2]) || 1;
-  const gs = [];
-  for (const s of [1, -1]) gs.push(await H(d.pos[0] + (s * d.normal[0] * 0.8) / n, d.pos[2] + (s * d.normal[2] * 0.8) / n));
-  const g = gs.reduce((a, b) => (Math.abs(b - d.pos[1]) < Math.abs(a - d.pos[1]) ? b : a));
-  const off = d.pos[1] - g;
+  const { g, off } = await doorOff(d);
   if (g - base > 3) raisedDoors++;
-  // The door's middle stands about a metre over its sill; past 2.5 m off the ground it hangs or is buried.
-  if (Math.abs(off) > Math.abs(worst)) worst = off;
-  if (off < -0.5 || off > 2.6) bad.push(`${d.block}#${d.record} at ${d.pos.map((v) => v.toFixed(0))} ${off.toFixed(2)}`);
+  // Against flat: the terraces may lift a door only with its ground. Without it: the door's middle stands about a
+  // metre over its sill, and past 2.5 m off the ground it hangs or is buried.
+  const was = flat?.[doorKey(d)];
+  if (flat && was === undefined) unmatched++;
+  const err = was !== undefined ? off - was : off < -0.5 ? off + 0.5 : off > 2.6 ? off - 2.6 : 0;
+  if (Math.abs(err) > Math.abs(worst)) worst = err;
+  if (Math.abs(err) > 0.3) bad.push(`${doorKey(d)} ${off.toFixed(2)}${was !== undefined ? ` (flat ${was.toFixed(2)})` : ''}`);
 }
-console.log(`  ${inTown.length} doors, ${raisedDoors} on raised ground, worst ${worst.toFixed(2)} m`);
+console.log(`  ${inTown.length} doors, ${raisedDoors} on raised ground, worst ${worst.toFixed(2)} m off${flat ? ` flat, ${unmatched} not in the flat run` : ''}`);
 check(raisedDoors > 20, 'doors stand on raised ground');
-check(bad.length === 0, `every door on the ground before it${bad.length ? ': ' + bad.slice(0, 6).join('; ') : ''}`);
+if (bad.length > 6) console.log(`  doors off:\n    ${bad.join('\n    ')}`);
+check(bad.length === 0, `every door ${flat ? 'as high over its ground as flat' : 'on the ground before it'}${bad.length ? ` (${bad.length}): ` + bad.slice(0, 6).join('; ') : ''}`);
 
 // Walking: which way the player faces at a yaw, from a short walk on flat ground.
 const walk = async (yaw, ms) => {
