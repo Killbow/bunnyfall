@@ -542,6 +542,7 @@ import { questTalkFirst } from '../quests/talkDoor.js';   // QUEST-FILES: a ques
 import { ownerFoes } from '../net/ownerCatchUp.js';   // HOST-CLOCK: a building's two pools through the page's one catch-up (OWNER-CLOCK's parity)
 import { windowHoldsDungeon } from '../net/windowWorld.js';   // RPT1026-FIGHTS (WINDOW-ONLINE): online a window holds no dungeon while I live under it
 import { configureSpeakerArt, showSpeaker, speakerPictureOf } from '../ui/speakerStage.js';   // a person's figure beside the window they open
+import { kitTargetList, activateKitTarget } from '../bestiary/kitTargets.js';   // the bestiary kit's plaques and carvings
 /** BOUNTY1: the plaque over a town's bounty board. */
 const BOUNTY_BOARD_TEXT = 'Bounty Board';
 const NOTICE_BOARD_TEXT = 'Notice Board';   // ONE-BOARD: a town's Notice Board, while it is open to this account
@@ -7551,6 +7552,7 @@ export function createWorldModes(host) {
     for (const t of host.portTargets?.() ?? []) targets.push(t);
     // WITCH1 (scenes/witchesHost.js): the Hearth Offerings at the homes' doors - the streaming host's (the bench stands none)
     for (const t of host.witches?.targets() ?? []) targets.push(t);
+    for (const t of kitTargetList()) targets.push(t);   // the bestiary kit's plaques and carvings (bestiary/kitTargets.js)
     _extList = { entries, npcs, boards, graves, targets };
     _extMark = mark;
     return _extList;
@@ -8098,6 +8100,10 @@ export function createWorldModes(host) {
     if (typeof key === 'string' && key.startsWith('witch:')) {   // WITCH1: a Hearth Offering - too far speaks the refusal; the plaque's lit row (Take, Fill, Take in) is the verb
       if (_hitDist > _hitReach) { setMidScreenText(tooFarAwayText()); return true; }
       return host.witches?.activate(key, getInteractionMode(), plaqueActionFor(key)) ?? true;
+    }
+    if (typeof key === 'string' && key.startsWith('kit:')) {   // the bestiary kit's plaque or carving - too far speaks the refusal
+      if (_hitDist > _hitReach) { setMidScreenText(tooFarAwayText()); return true; }
+      return activateKitTarget(key, getInteractionMode()) || true;
     }
     if (_hitDist > _hitReach) { setMidScreenText(tooFarAwayText()); return true; }   // AUDIT 65 MC-2: ActivateStaticDoor's OWN first statement (:501-504), before the bash sound and the lock ladder; the board arm keeps its gate inside activateBulletinBoard (:709-712), as C# does
     return activateStaticDoor(entries[key], entries, false, { verb: plaqueActionFor(key) });   // HOME2: the verb the door's plaque lit, if it listed any

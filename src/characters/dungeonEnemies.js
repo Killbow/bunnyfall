@@ -3,7 +3,7 @@
 import { srand, randomRangeInclusive } from '../formats/dfRandom.js';
 import { ENCOUNTER_TABLES } from './encounterTables.js';
 import { encounterTable } from './encounterTableDoor.js';
-import { rollMagebreakerSentinel } from './magebreakerSentinel.js';
+import { kitSwap } from '../bestiary/swaps.js';
 import { WERERAT, rollWererat } from './wererat.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
 import { markerTooStrong, bandedPick } from './encounterLevel.js';
@@ -116,9 +116,13 @@ export function collectDungeonEnemies(blockLayouts, { locationId, dungeonType, d
       const die = makeSlotRng(markerSpawnSeed(locationId, marker, blockIndex) ^ 0x7a44b6d1);
       mobileType = rollWererat(mobileType, () => die(0, 10000) / 10000);
     }
+    // The bestiary kit's slot swaps (bestiary/swaps.js): random, hostile, dry markers only, each file on its own die.
     if (!fixed && marker.actionByte !== PASSIVE_ACTION && block.waterLevel >= marker.rawY) {
-      const die = makeSlotRng(markerSpawnSeed(locationId, marker, blockIndex) ^ 0x92470a35);
-      mobileType = rollMagebreakerSentinel(mobileType, playerLevel, () => die(0, 10000) / 10000);
+      const seed = markerSpawnSeed(locationId, marker, blockIndex);
+      mobileType = kitSwap(mobileType, { playerLevel, dungeonType, region: dungeon?.region }, (salt) => {
+        const die = makeSlotRng(seed ^ salt);
+        return () => die(0, 10000) / 10000;
+      });
     }
     // useGenderFlag is true only for fixed enemies: on random markers the flags byte is the slot.
     let gender = mobileType === WERERAT ? 'female' : 'unspecified';

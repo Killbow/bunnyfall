@@ -7,6 +7,7 @@ import { cromwarkProfile, cromwarkSpecies, makeCromwarkEntity, cromwarkTitanhear
 import { cromwarkBlightEliteChance, cromwarkBlightLoot } from '../world/wild/cromwarkBlight.js';
 import { CROMWARK_WARDKEEPER, CROMWARK_WARD_HP, CROMWARK_WARD_GLOW, CROMWARK_WARDED_GLOW, cromwarkWardSource } from '../world/wild/cromwarkWards.js';
 import { createCromwarkCombat } from '../world/wild/cromwarkCombat.js';
+import { applyMotion } from '../bestiary/motion.js';
 import { cromwarkPeace } from '../world/wild/cromwark.js';
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';
 import { ENEMY_BASICS, enemyEntityType, isClassEnemyId } from './enemyBasics.js';
@@ -1307,6 +1308,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         org[0] = f.ai.feet[0]; org[1] = spriteOriginY(f.ai.feet[1], f.idleH, sz.h, _bh); org[2] = f.ai.feet[2];
         f.batch.origin = org;
       } else f.batch.origin = _sg > 1 ? _sd.feet : f.ai.feet;
+      applyMotion(f.batch, f, tacticsNow());   // a poses-mode kit enemy's code motion (bestiary/motion.js)
       f.batch.castOnly = false;
       if (npcLane && _sg === 1 && isBodyFoe(f)) { npcLane.stand('foe', foeActor(f, idOf(f), { scale: szG }), f.batch.conceal ?? null, f.batch.hitFlash || 0, foeFx(f)); _npcStood.push(f); }
       out.push(f.batch);

@@ -257,7 +257,7 @@ test('foe ids match the game\'s own tables', async () => {
   for (const id of Object.keys(basics.VANILLA_ENEMY_BASICS).map(Number)) assert.equal(poiFoeIdOk(id), id !== 39, `id ${id}`);
   const dex = await import('../src/mods/enemyExpansion/dexIds.js');
   for (const id of dex.DEX_ENEMY_IDS) assert.ok(poiFoeIdOk(id), `dex ${id}`);
-  assert.ok(POI_FOE_RANGES.length === 5 && POI_V2_LIMITS.events === 64 && POI_LIMITS.parts === 128);
+  assert.ok(POI_FOE_RANGES.length === 7 && POI_V2_LIMITS.events === 64 && POI_LIMITS.parts === 128);
 });
 
 test('every problem code the law can say has a sentence of its own', async () => {

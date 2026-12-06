@@ -10,7 +10,7 @@ files:
   - src/quests/momentDoor.js
   - server-account/src/moments.js
   - server-account/src/routes/momentRoutes.js
-  - server-account/migrations/0256_world_moments.sql
+  - server-account/migrations/0258_world_moments.sql
   - src/tools/staff/pages/moments.js
 routes:
   - /v1/moments/set
@@ -39,6 +39,6 @@ tags:
 
 A moment is a key one player sets for the whole world, such as `wayrest.ferry-closed` from "Past the Reeds" (FERRY01). Quest files read it with `when moment` and set it with the `moment` effect.
 
-The account service keeps them in `world_moments` (migration 0256); `server-account/src/moments.js` answers `/v1/moments/set` and `/v1/moments/list`. `src/quests/momentDoor.js` (`wireMoments`, called once by `questBridge.js`) picks the account on an online page and browser storage otherwise; `moments.js` caches the list.
+The account service keeps them in `world_moments` (migration 0258); `server-account/src/moments.js` answers `/v1/moments/set` and `/v1/moments/list`. `src/quests/momentDoor.js` (`wireMoments`, called once by `questBridge.js`) picks the account on an online page and browser storage otherwise; `moments.js` caches the list.
 
 Staff see who set each moment and clear one on the staff panel's Moments page (`/v1/staff/moments`, `/v1/staff/moments/clear`, audited as `moment-clear`); the next set then stands.

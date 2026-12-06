@@ -12,6 +12,7 @@ import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame,
 import { partyFrame, amapFrame, questFrame, qfFrame } from './party.js';
 import { rprFrame } from '../../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
 import { storyFrame } from './story.js';   // BUNNYFALL RP: the storyteller's word
+import { bossFrame } from './boss.js';   // BUNNYFALL: the bestiary kit's hidden bosses
 
 export const ONLINE_FRAME_HANDLERS = new Map([
   ['welcome', welcomeFrame],
@@ -39,6 +40,8 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['rite', riteFrame],
   ['star', starFrame],
   ['ef', efFrame],
+  ['bw', bossFrame],
+  ['bk', bossFrame],
   ['sd', sdFrame],
   ['mn', mnFrame],
   ['kt', ktFrame],

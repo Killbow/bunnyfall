@@ -1,6 +1,6 @@
 // @ts-check
 
-import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
+import { kitFileOf } from '../bestiary/registry.js';
 import { SIFRIT_COOLDOWN_X } from '../systems/sifrit/sifritLaw.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
@@ -52,7 +52,7 @@ export const TELL = Object.freeze({
   IRON_SHAPES: Object.freeze(['slam', 'ring']),
   IRON_ELITE: 1 / 3,
   IRON_EXTRA: TELL_IRON_EXTRA,
-  PUNISH_S: Object.freeze({ lunge: 1.0, sweep: 0.8, slam: 1.2, ring: 1.0, charge: 1.4, leap: 1.2 }),
+  PUNISH_S: Object.freeze({ lunge: 1.0, sweep: 0.8, slam: 1.2, ring: 1.0, charge: 1.4, leap: 1.2, cleave: 1.0 }),
   PUNISH_IRON: 0.3,
   PUNISH_TAKEN: 1.3,
   TELL_LATE: 0.25,
@@ -214,7 +214,8 @@ export function trackYaw(yaw, want, dt) {
 
 export { wholeSet };
 export function blowCooldown(ent = null, roll = Math.random()) {
-  if (ent?.mobileType === MAGEBREAKER_SENTINEL) return 2.6 + 1.4 * roll;
+  const kit = kitFileOf(ent)?.fight.cooldown;   // a kit file's own cooldown
+  if (kit) return kit[0] + (kit[1] - kit[0]) * roll;
   const C = TELL.COOLDOWN;
   const [lo, hi] = isElite(ent) ? C.elite : ent?.champion ? C.champion : C.ordinary;
   const rank = revenantRank(ent);

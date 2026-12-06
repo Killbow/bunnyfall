@@ -8,15 +8,19 @@ import { addGoldPieces } from '../items/inventory.js';
 import { giveNyxCoins, nyxCoinsText } from '../world/wild/nyxShop.js';
 import { createRide } from '../net/heartbeatRide.js';
 import { staffStartQuest } from '../quests/staffQuest.js';
+import { registry } from '../bestiary/registry.js';
 
 export const SPAWN_MAX = 10;
 export const GIFT_POLL_MS = 60_000;
 const key = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const MONSTERS = /** @type {[string, number][]} */ (Object.entries(MOBILE_TYPES).filter(([n, id]) => id !== MOBILE_TYPES.None && !/invalid/i.test(n))).concat([['Sifrit', SIFRIT_ID]]);
+const CLASSIC = /** @type {[string, number][]} */ (Object.entries(MOBILE_TYPES).filter(([n, id]) => id !== MOBILE_TYPES.None && !/invalid/i.test(n))).concat([['Sifrit', SIFRIT_ID]]);
+// The bestiary kit's enemies that are switched on, by their names run together (MagebreakerSentinel).
+const monsters = () => CLASSIC.concat(registry.all().filter((f) => registry.on(f)).map((f) => /** @type {[string, number]} */ ([f.name.replace(/[^A-Za-z0-9]/g, ''), f.id])));
 
 export function monsterOf(raw) {
   const k = key(raw);
   if (!k) return null;
+  const MONSTERS = monsters();
   if (/^\d+$/.test(k)) { const id = Number(k); return MONSTERS.find(([, v]) => v === id) ?? null; }
   const exact = MONSTERS.find(([n]) => key(n) === k);
   if (exact) return exact;
@@ -62,7 +66,7 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
     const m = /^(.*?)(?:\s+(\d+))?$/.exec(String(arg ?? '').trim());
     const name = m?.[1] ?? '', n = Math.max(1, Math.min(SPAWN_MAX, Number(m?.[2] ?? 1) || 1));
     const who = monsterOf(name);
-    if (!name || !who) { say(`Usage: /spawn <monster> [1-${SPAWN_MAX}]. Monsters: ${MONSTERS.map(([k]) => k).join(', ')}.`); return; }
+    if (!name || !who) { say(`Usage: /spawn <monster> [1-${SPAWN_MAX}]. Monsters: ${monsters().map(([k]) => k).join(', ')}.`); return; }
     const st = await staffVanish(door);
     if (!st?.ok) { say(st?.error === 'staff-only' ? '/spawn is for staff.' : 'The server could not be reached.'); return; }
     let stood = 0;
@@ -105,6 +109,15 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
       }
     } finally { polling = false; }
   }
+
+  // The staff page's Bestiary (src/tools/staff/pages/bestiary.js) asks for a spawn through the dock (ui/staffDock.js
+  // re-posts the panel's message on this window, tagged _fromPanel); the line it would say goes back the same way.
+  const win = globalThis.window;
+  win?.addEventListener?.('message', (/** @type {MessageEvent} */ e) => {
+    const m = /** @type {any} */ (e?.data);
+    if (e.source !== win || e.origin !== win.location.origin || m?.dfoStaff !== 'spawn' || m._fromPanel !== true || typeof m.name !== 'string') return;
+    void spawnCmd(m.name.slice(0, 64), (/** @type {string} */ line) => win.postMessage({ dfoStaff: 'spawned', line }, win.location.origin));
+  });
 
   return {
     command(text, say) {

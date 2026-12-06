@@ -6,6 +6,8 @@ import { POI_ITEM_CHOICES } from './poiItemChoices.js';
 import { reachOf, WALK_NEAR } from './poiDmCore.js';
 import { ENEMY_NAMES } from '../characters/enemyBasics.js';
 import { dexEnemyNameText } from '../mods/enemyExpansion/dexNames.js';
+import { kitEnemyName } from '../bestiary/kitNames.js';
+import { registry } from '../bestiary/registry.js';
 import { ITEM_TEMPLATES } from '../items/itemTemplates.js';
 import { POTION_RECIPES } from '../items/potionRecipes.js';
 import { GLASS_BOTTLE_TEMPLATE } from '../items/inventory.js';
@@ -29,8 +31,10 @@ export const DM_COLLECTIONS = Object.freeze({
   routes: L.routes, encounters: L.encounters, interactives: L.interactives, dialogues: L.dialogues, trades: L.trades, variables: L.variables, events: L.events,
 });
 
-export const foeName = (id) => (id <= 42 ? ENEMY_NAMES[id] : id >= 128 && id <= 146 ? ENEMY_NAMES[43 + id - 128] : dexEnemyNameText(id)) ?? t('poi.dm.edit.foeN', 'Enemy {id}', { id });
-export const FOES = Object.freeze(POI_FOE_RANGES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => ({ id: a + i, name: foeName(a + i) }))));
+export const foeName = (id) => (id <= 42 ? ENEMY_NAMES[id] : id >= 128 && id <= 146 ? ENEMY_NAMES[43 + id - 128] : kitEnemyName(id) ?? dexEnemyNameText(id)) ?? t('poi.dm.edit.foeN', 'Enemy {id}', { id });
+// The kit's ranges list only the files that exist and are switched on, and never a hidden boss: it stands at its own site.
+const kitIds = (a, b) => registry.all().filter((f) => f.id >= a && f.id <= b && registry.on(f) && !f.boss).map((f) => f.id);
+export const FOES = Object.freeze(POI_FOE_RANGES.flatMap(([a, b]) => (a >= 3144 ? kitIds(a, b) : Array.from({ length: b - a + 1 }, (_, i) => a + i)).map((id) => ({ id, name: foeName(id) }))));
 
 const noRoom = (max) => t('poi.dm.edit.noRoom', 'A POI can hold at most {max, number} of these.', { max });
 function room(doc, name, wanted) {

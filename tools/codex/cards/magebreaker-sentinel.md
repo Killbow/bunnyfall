@@ -4,8 +4,9 @@ title: Magebreaker Sentinel
 domain: characters
 kind: overview
 files:
-  - src/characters/magebreakerSentinel.js
-  - src/characters/magebreakerSentinelInstall.js
+  - src/bestiary/enemies/magebreaker-sentinel.js
+  - src/bestiary/install.js
+  - src/bestiary/swaps.js
   - src/characters/dungeonEnemies.js
   - src/characters/mobileUnit.js
   - src/characters/corpseMarker.js
@@ -24,11 +25,12 @@ invariants:
   - "Incoming spell damage is halved through the shared strike path. Whole-health effects and physical damage keep their existing rules."
 traps:
   - "Use the usual telegraph and foe stream to animate the charge and judge its lane."
-  - "Classic AI must still run the Sentinel's attack patterns."
+  - "Classic AI must still run the Sentinel's attack patterns: its file says `tactics: 'always'`."
+  - "It lives in the bestiary kit with its legacy id 3144, archive 9949 and swap salt 0x92470a35 kept, so dungeon populations are unchanged (tools/fixtures/dungeonPopulations.json)."
 tags:
   - enemy
   - telegraphs
   - magic
 ---
 
-The Magebreaker Sentinel uses the supplied directional frames, with a brace and a shield charge pose. Both defeat sprites share the same archive and the corpse's facing chooses its record. The Sentinel has 85 to 110 base hit points and appears in mid-level dungeons.
+The Magebreaker Sentinel is a bestiary kit file in frames mode. It uses the supplied directional frames, with a brace and a shield charge pose. Both defeat sprites share the same archive and the corpse's facing chooses its record. The Sentinel has 85 to 110 base hit points and appears in mid-level dungeons.

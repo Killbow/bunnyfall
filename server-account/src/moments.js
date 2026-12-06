@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (quest files): shared moments (migration 0256, world_moments; the law is src/quests/momentLaw.js). A quest
+// BUNNYFALL (quest files): shared moments (migration 0258, world_moments; the law is src/quests/momentLaw.js). A quest
 // sets a moment for the whole world, e.g. `wayrest.ferry-closed`; the first set stands, and a later one is told which
 // value stands and when. Every player reads the list. Staff list and clear them (routes/momentRoutes.js and staff.js).
 import { momentKeyOk, momentValueOf, MOMENT_QUEST_MAX } from '../../src/quests/momentLaw.js';

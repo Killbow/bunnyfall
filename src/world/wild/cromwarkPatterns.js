@@ -1,5 +1,8 @@
 // @ts-check
 import { cromwarkProfile } from './cromwarkRoster.js';
+import { patternShots, shotPosition, shotHits } from '../../bestiary/patterns.js';
+
+export { shotPosition, shotHits };
 const TAU = Math.PI * 2;
 const ATTACK_TIME = .8;
 const HIT_AREA = 1.25;
@@ -16,11 +19,9 @@ export function cromwarkPattern(id, origin, yaw, serial = 0, elite = false, aimD
   switch (p?.key) {
     case 'judge': {
       disc(origin, 1.6, 1.25, .06);
-      const n = elite ? 18 : 14;
-      for (let wave = 0; wave < 3; wave++) for (let i = 0; i < n; i++) {
-        const a = yaw + i * TAU / n + wave * Math.PI / n;
-        shots.push({ origin: point(1.8, a), yaw: a, start: 1.25 + wave * .75, speed: 3.2, life: 4.5, r: CROMWARK_ORB_RADIUS, damage: .045 });
-      }
+      // Three waves of a ring from the bestiary's pattern library (bestiary/patterns.js).
+      shots.push(...patternShots('ring', { origin, yaw, count: elite ? 18 : 14, waves: 3, twist: 0.5, from: 1.8, start: 1.25,
+        waveGap: .75, speed: 3.2, life: 4.5, r: CROMWARK_ORB_RADIUS, damage: .045 }));
       break;
     }
     case 'horror-mite':
@@ -80,16 +81,4 @@ export function inCromwarkMark(m, feet, radius = .22) {
   if (m.kind === 'slam') return d <= m.dim.r + radius;
   const along = x * Math.sin(m.yaw) + z * Math.cos(m.yaw), across = -x * Math.cos(m.yaw) + z * Math.sin(m.yaw);
   return along >= -.3 - radius && along <= m.dim.len + radius && Math.abs(across) <= m.dim.halfW + radius;
-}
-
-export function shotPosition(s, age) {
-  const d = Math.max(0, age - s.start) * s.speed;
-  return [s.origin[0] + Math.sin(s.yaw) * d, s.origin[1] + .8, s.origin[2] + Math.cos(s.yaw) * d];
-}
-export function shotHits(s, age0, age1, feet, height = 1.8) {
-  const a = shotPosition(s, age0), b = shotPosition(s, age1);
-  if (a[1] + s.r < feet[1] || a[1] - s.r > feet[1] + height) return false;
-  const dx = b[0] - a[0], dz = b[2] - a[2], ll = dx * dx + dz * dz;
-  const t = ll ? Math.max(0, Math.min(1, ((feet[0] - a[0]) * dx + (feet[2] - a[2]) * dz) / ll)) : 0;
-  return Math.hypot(feet[0] - a[0] - dx * t, feet[2] - a[2] - dz * t) <= s.r + .22;
 }

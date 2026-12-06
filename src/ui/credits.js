@@ -64,8 +64,8 @@ export const CREDITS = Object.freeze({
     Object.freeze({
       title: 'pixelfx',
       author: 'Patch and Hugo Duprez',
-      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One (shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies), the Engine Fall’s shards, slams and cinders, the melee hit sparks, and the effect library and tools used to make the combat abilities’ pixel effects.'); },
-      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx, public/art/bunnyfall-engine/fx, public/art/bunnyfall-hits and public/art/bunnyfall-abilities.'); },
+      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One (shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies), the Engine Fall’s shards, slams and cinders, the sea that rises with Sir Aldric the Drowned, the melee hit sparks, and the effect library and tools used to make the combat abilities’ pixel effects.'); },
+      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx, public/art/bunnyfall-engine/fx, public/art/bunnyfall-bestiary/fx, public/art/bunnyfall-hits and public/art/bunnyfall-abilities.'); },
       link: 'https://github.com/patch-gg/pixelfx',
     }),
     Object.freeze({
@@ -79,6 +79,12 @@ export const CREDITS = Object.freeze({
       author: 'DesiFreeMusic (Pixabay)',
       get what() { return t('credits.cavernBossTheme.what', 'Vaskarra, the Ore-Widow’s fight music at the bottom of the deep caverns.'); },
       get terms() { return t('credits.cavernBossTheme.terms', 'Pixabay Content License (track 411016), supplied by the owner. Included as public/sfx/caverns/boss-theme.mp3.'); },
+    }),
+    Object.freeze({
+      title: 'Fight',
+      author: 'jonasblakewood (Pixabay)',
+      get what() { return t('credits.aldricTheme.what', 'Sir Aldric the Drowned’s fight music.'); },
+      get terms() { return t('credits.aldricTheme.terms', 'Pixabay Content License (track 595521), supplied by the owner. Included as public/sfx/bestiary/aldric-theme.mp3.'); },
     }),
     Object.freeze({
       get title() { return t('credits.vorbis.title', 'Vorbis setup headers for FSB5'); },

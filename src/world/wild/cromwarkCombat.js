@@ -2,11 +2,14 @@
 import { cromwarkProfile } from './cromwarkRoster.js';
 import { cromwarkPattern, inCromwarkMark, shotPosition, shotHits, CROMWARK_ORB_RADIUS } from './cromwarkPatterns.js';
 import { fitBlowToGround } from '../../ai/foeBlows.js';
+import { createKitShots } from '../../bestiary/kitShots.js';
 
 export function createCromwarkCombat({ collider, hurt, impact, renderer, getTexture, uploadRecordFrame, clock = null }) {
   let now = 0, marks = [], bullets = [], batches = [];
   let lastClock = clock?.() ?? 0, elapsed = 0;
   let orbReady = false, orbPending = false;
+  // The bestiary kit's shots and cleaves ride this runtime's lifecycle (bestiary/kitShots.js).
+  const kit = createKitShots({ collider, hurt, renderer, getTexture, uploadRecordFrame });
   function warmOrb() {
     if (orbReady || orbPending) return;
     orbPending = true;
@@ -46,11 +49,12 @@ export function createCromwarkCombat({ collider, hurt, impact, renderer, getText
     const stamp = clock?.() ?? lastClock + dt;
     elapsed = dt > 0 ? Math.max(0, stamp - lastClock) : 0;
     now += elapsed; lastClock = stamp; marks = []; bullets = [];
+    kit.begin(elapsed, foes);
     for (const s of states) if (!foes.includes(s.f) || s.f.dead) cancel(s.f);
   }
   function frame(f, dt, feet, height, disabled, playerAlive = true, target = feet) {
     const p = cromwarkProfile(f.mobileType);
-    if (!p) return false;
+    if (!p) { kit.frame(f, feet, height, playerAlive); return false; }
     if (p.key === 'judge') {
       if (orbReady && !renderer.textures.has('9947_0#0')) orbReady = false;
       warmOrb();
@@ -124,21 +128,23 @@ export function createCromwarkCombat({ collider, hurt, impact, renderer, getText
   function bulletBatches() {
     if (bullets.length && !orbReady) {
       warmOrb();
-      return [];
+      return kit.batches();
     }
+    if (!bullets.length) return kit.batches();
     if (bullets.length) uploadRecordFrame(9947, 0, 0);
     while (batches.length < bullets.length) {
       const b = renderer.createBillboardBatch(9947, '0#0', { w: 2 * CROMWARK_ORB_RADIUS, h: 2 * CROMWARK_ORB_RADIUS }, [[0, 0, 0]]);
       b.noShadow = true; batches.push(b);
     }
     for (let i = 0; i < bullets.length; i++) batches[i].origin = [bullets[i][0], bullets[i][1] - CROMWARK_ORB_RADIUS, bullets[i][2]];
-    return batches.slice(0, bullets.length);
+    return [...batches.slice(0, bullets.length), ...kit.batches()];
   }
   function offset(delta) {
     const add = (o) => { for (let i = 0; i < 3; i++) o[i] += delta[i]; };
     for (const s of states) { add(s.origin); for (const m of s.pattern.marks) add(m.origin); for (const shot of s.pattern.shots) add(shot.origin); }
     for (const b of bullets) add(b);
+    kit.offset(delta);
   }
-  function destroy() { for (const s of states) s.f._crom = null; states.clear(); for (const b of batches) renderer.destroyBatch(b); batches = []; marks = []; bullets = []; }
+  function destroy() { kit.destroy(); for (const s of states) s.f._crom = null; states.clear(); for (const b of batches) renderer.destroyBatch(b); batches = []; marks = []; bullets = []; }
   return { begin, frame, hear, wire, offset, destroy, marks: () => marks, batches: bulletBatches };
 }

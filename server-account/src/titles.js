@@ -16,6 +16,7 @@ import { festivalWaresHeld, HEARTHKEEPER_GIVEN, SOULCAKE_TAKEN } from '../../src
 import { societyWaresHeld } from '../../src/net/mine/societyLaw.js';
 import { STAFF_GLYPHS } from '../../src/net/staffCommands.js';
 import { MASTERY_MARKS } from '../../src/net/huntLaw.js';
+import { bossTitlesFor } from './bestiary.js';
 import { SENTINEL_DONOR_PIECES, SENTINEL_DONOR_TITLE, SENTINEL_DONOR_AURA } from '../../src/net/sentinelLaw.js';   // BUNNYFALL: the Sentinel event's donor honours
 
 // 2026-09-25T12:00:00Z: the end of September 24 on the last clock to reach the 25th (UTC-12).
@@ -136,6 +137,7 @@ export function titlesHeld(player, env) {
     if (Number(player?.sentinel_given) >= SENTINEL_DONOR_PIECES) held.push(SENTINEL_DONOR_TITLE);
     if (Array.isArray(player?.masteryMarks)) for (const t of MASTERY_MARKS) if (player.masteryMarks.includes(t) && !held.includes(t)) held.push(t);
     for (const t of farmTitlesFor(player?.farm_work)) if (!held.includes(t)) held.push(t);
+    for (const t of bossTitlesFor(player?.boss_titles)) if (!held.includes(t)) held.push(t);   // BUNNYFALL: the bestiary kit's hidden bosses
     for (const t of counterTitlesFor(player?.counter_ledger)) if (!held.includes(t)) held.push(t);
     for (const t of societyKeys(player, 'title')) if (!held.includes(t)) held.push(t);
   }

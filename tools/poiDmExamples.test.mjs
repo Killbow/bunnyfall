@@ -134,7 +134,9 @@ test('new rows start inside the law, and the limits say so in words', () => {
   assert.ok(problems(d).some((p) => p.code === 'wrong-kind'), 'a chest is not a zone');
   d.events[0].trigger = { k: 'interact', interactive: 'chest' };
   assert.deepEqual(problems(d), []);
-  assert.equal(FOES.length, 39 + 3 + 19 + 35 + 15);
+  // the classic and expansion ranges, then the kit's switched-on enemies (the Sentinel and the Rattler), never a hidden boss
+  assert.equal(FOES.length, 39 + 3 + 19 + 35 + 15 + 2);
+  assert.ok(FOES.some((f) => f.id === 3200) && !FOES.some((f) => f.id === 3201), 'the Rattler, not Sir Aldric');
   assert.equal(foeName(146), 'City Watch');
   assert.equal(conditionOf(d, 'var').var, 'v');
   const many = base();

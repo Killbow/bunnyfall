@@ -5,7 +5,7 @@ import { ONLINE_FRAME_HANDLERS } from '../src/net/onlineFrames/index.js';
 import { SOCIAL_ROOM } from '../src/net/wire.js';
 
 const TYPES = ['welcome', 'host', 'world', 'foes', 'own', 'hit', 'trade', 'cast', 'card', 'page', 'duel', 'dref', 'wed',
-  'wild', 'wref', 'arena', 'gate', 'siege', 'raid', 'sev', 'serpent', 'wdun', 'rite', 'star', 'ef', 'sd', 'mn', 'kt', 'eg',
+  'wild', 'wref', 'arena', 'gate', 'siege', 'raid', 'sev', 'serpent', 'wdun', 'rite', 'star', 'ef', 'bw', 'bk', 'sd', 'mn', 'kt', 'eg',
   'watch', 'grant', 'ow', 'park', 'parks', 'parkYeet', 'caravan', 'act', 'join', 'leave', 'trav', 'renown', 'guild',
   'pose', 'chat', 'holdem', 'iliac', 'gambit', 'roll', 'bard', 'red', 'smsg', 'restart', 'event', 'home', 'dm',
   'frozen', 'muted', 'law', 'banned', 'slowed', 'lease', 'social', 'stp', 'fol', 'rf', 'hub', 'n', 'found', 'ldo',

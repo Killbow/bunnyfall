@@ -16,6 +16,10 @@ export const ask = (m, word) => new Promise((resolve) => {
   toGame(m);
 });
 
+/** Stand an enemy near the staff member's character (the chat's /spawn, by its name); the line the game says, or null
+ *  outside the game. @param {string} name @returns {Promise<string|null>} */
+export const spawnNear = async (name) => (await ask({ dfoStaff: 'spawn', name }, 'spawned'))?.line ?? null;
+
 let hidden = false, following = /** @type {string|null} */ (null);
 export function drawGameBits() {
   const box = $('gameBits');

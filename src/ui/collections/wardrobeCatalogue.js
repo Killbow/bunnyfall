@@ -175,6 +175,7 @@ export const WARDROBE = Object.freeze({
     mastershade: E('spire', 'open', () => t('coll.how.mastershade', 'Win every feat against the lords of the Shade in the Elite Breach (a Rehearsal does not count).')),
     masterwellhead: E('spire', 'open', () => t('coll.how.masterwellhead', 'Win every feat against the lords of the Wellhead in the Elite Breach (a Rehearsal does not count).')),
     spirechampion: E('spire', 'ranked', () => t('coll.how.spirechampion', 'End a season in the top {n} companies of a Descent bracket on the Elite Breach’s boards. It must be an unwagered breach started at Hall 1, not a Rehearsal.', { n: SPIRE_CHAMPIONS_TOP }), { note: () => t('coll.availLine.spirechampion', 'Held through the whole season after the one you earned it in.') }),
+    lakewarden: E('world', 'open', () => t('coll.how.lakewarden', 'Lay to rest the drowned knight who keeps the water below the Eternal Beacon. Only your first victory over him counts.')),
     bannerbearer: E('broker', 'open', () => t('coll.how.bannerbearer', 'Give {n} pieces of arms and armor to Sentinel’s envoy at the edge of the Cromwark reach.', { n: SENTINEL_DONOR_PIECES })),
     spirefirst: E('spire', 'retired', spireFirst, { with: ['aura:firstlight'] }),
     wikimaid: E('bestowed', 'bestowed', bestowed, { with: ['aura:lilacwarren', 'glyph:wikimaid'] }),

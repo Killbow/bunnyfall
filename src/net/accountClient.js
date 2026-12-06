@@ -1301,6 +1301,25 @@ export const claimStarReceipt = (io, receipt, character, name = null, cid = null
 export const claimEngineReceipt = (io, receipt, cid = null) => call(io, '/v1/engine/claim', { receipt, ...(cid ? { cid } : {}) });
 export const readEngineCinders = (io) => call(io, '/v1/engine/cinders');
 
+// BUNNYFALL (2026-12-06, bestiary kit): a hidden boss's kill receipt (bestiary/bossWiring.js) and the bosses' plaques.
+export const claimBossReceipt = (io, receipt) => call(io, '/v1/bestiary/claim', { receipt });
+export const readBossPlaques = (io, bosses) => call(io, '/v1/bestiary/plaques', { bosses });
+export const BOSS_REFUSALS = Object.freeze({
+  get 'no-gate-key'() { return t('bestiary.refusal.noGateKey', 'The account service cannot check your kill right now. It will try again.'); },
+  get receipt() { return t('bestiary.refusal.receipt', 'That kill could not be verified, or it has expired.'); },
+  get 'not-yours'() { return t('bestiary.refusal.notYours', 'That kill belongs to another account.'); },
+  get bosses() { return t('bestiary.refusal.bosses', 'The plaques could not be read.'); },
+});
+
+export function accountBestiary({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  return {
+    bossClaim: async (receipt) => { const i = io(); return i ? claimBossReceipt(i, receipt) : { ok: false, error: 'no-session' }; },
+    bossPlaques: async (bosses) => { const i = io(); return i ? readBossPlaques(i, bosses) : { ok: false, error: 'no-session' }; },
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
 export function accountEngine({ fetch, storage }) {
   const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
   return {

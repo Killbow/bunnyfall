@@ -1,4 +1,4 @@
-// BUNNYFALL (quest files): shared moments on the account service (server-account/src/moments.js, migration 0256) and the
+// BUNNYFALL (quest files): shared moments on the account service (server-account/src/moments.js, migration 0258) and the
 // client's door to them (src/quests/momentDoor.js): the first set stands, two sets at once keep one, every player reads
 // the list, staff clear one. And "Past the Reeds" (FERRY01) ends the other way when its moment stood already.
 import assert from 'node:assert/strict';
@@ -67,7 +67,7 @@ test('staff see who set each and clear one, after which the next set stands', as
 test('the routes are listed and the version moved with the toml', () => {
   for (const r of MOMENT_ROUTES) assert.ok(ROUTES.has(r), r);
   assert.ok(STAFF_ROUTES.has('/v1/staff/moments') && STAFF_ROUTES.has('/v1/staff/moments/clear'));
-  assert.ok(Number(ACCOUNT_VERSION.replace(/^acct/, '')) >= 213);
+  assert.ok(Number(ACCOUNT_VERSION.replace(/^acct/, '')) >= 215);
   const toml = readFileSync(new URL('../selfhost/accounts.toml', import.meta.url), 'utf8');
   assert.equal(toml.match(/ACCOUNT_VERSION\s*=\s*"([^"]+)"/)?.[1], ACCOUNT_VERSION);
 });

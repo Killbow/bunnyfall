@@ -5,7 +5,7 @@ import { MOBILE_TYPES } from '../../characters/mobileTypes.js';
 import { DEX_ENEMY_NAME_TEXT } from '../../mods/enemyExpansion/dexNames.js';
 import { SIFRIT_ID, SIFRIT_NAME } from '../../systems/sifrit/sifritLaw.js';
 import { WERERAT } from '../../characters/wererat.js';
-import { MAGEBREAKER_SENTINEL } from '../../characters/magebreakerSentinel.js';
+import { registry } from '../../bestiary/registry.js';
 import { CROMWARK_ROSTER } from '../../world/wild/cromwarkRoster.js';
 import { STAFF_EVENT_KINDS_BARRED, STAFF_EVENT_BOSS_BARRED } from './staffEventLaw.js';
 
@@ -39,7 +39,7 @@ function build() {
   for (const [id, name] of Object.entries(DEX_ENEMY_NAME_TEXT)) add(Number(id), name(), 'Expansion');
   add(SIFRIT_ID, SIFRIT_NAME, 'Special');
   add(WERERAT, 'Wererat', 'Special');
-  add(MAGEBREAKER_SENTINEL, 'Magebreaker Sentinel', 'Special');
+  for (const f of registry.all()) if (registry.on(f)) add(f.id, f.name, 'Special');   // the bestiary kit's enemies
   for (const p of CROMWARK_ROSTER) add(p.id, p.name, 'Special');
   return out.sort((a, b) => STAFF_ENEMY_FAMILIES.indexOf(a.family) - STAFF_ENEMY_FAMILIES.indexOf(b.family) || a.name.localeCompare(b.name));
 }

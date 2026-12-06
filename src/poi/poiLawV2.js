@@ -46,7 +46,8 @@ export const POI_V2_PINS = Object.freeze({
   decorBaseKeyRe: /^(?:m(?:0|[1-9]\d{0,3}):(?:0|[1-9]\d{0,5})|f(?:0|[1-9]\d{0,3}):(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,2}))$/,
 });
 
-export const POI_FOE_RANGES = Object.freeze([[0, 38], [40, 42], [128, 146], [256, 290], [384, 398]]);
+// The last two: the Magebreaker Sentinel's legacy id and the bestiary kit's (bestiary/bestiaryLaw.js KIT_ID_MIN..MAX).
+export const POI_FOE_RANGES = Object.freeze([[0, 38], [40, 42], [128, 146], [256, 290], [384, 398], [3144, 3144], [3200, 3583]]);
 export const poiFoeIdOk = (/** @type {any} */ id) => Number.isInteger(id) && POI_FOE_RANGES.some(([a, b]) => id >= a && id <= b);
 
 export const POI_FLAT_KINDS = Object.freeze(['billboard', 'mount', 'paperdoll']);
