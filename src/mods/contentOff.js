@@ -96,6 +96,8 @@ export const CONTENT = Object.freeze({
   'quests.folk': true,
   // Witches, vampires, and the cures for vampirism and lycanthropy.
   'quests.covens': true,
+  // The Daedric princes' summons.
+  'quests.daedra': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

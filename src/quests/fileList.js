@@ -5,6 +5,15 @@
 import q__CUREVAM from './files/$CUREVAM.js';
 import q__CUREWER from './files/$CUREWER.js';
 import q_00B00Y00 from './files/00B00Y00.js';
+import q_10C00Y00 from './files/10C00Y00.js';
+import q_20C00Y00 from './files/20C00Y00.js';
+import q_30C00Y00 from './files/30C00Y00.js';
+import q_40C00Y00 from './files/40C00Y00.js';
+import q_50C00Y00 from './files/50C00Y00.js';
+import q_60C00Y00 from './files/60C00Y00.js';
+import q_70C00Y00 from './files/70C00Y00.js';
+import q_80C0XY00 from './files/80C0XY00.js';
+import q_90C00Y00 from './files/90C00Y00.js';
 import q_A0C00Y00 from './files/A0C00Y00.js';
 import q_A0C00Y06 from './files/A0C00Y06.js';
 import q_A0C00Y07 from './files/A0C00Y07.js';
@@ -241,12 +250,28 @@ import q_R0C20Y22 from './files/R0C20Y22.js';
 import q_R0C30Y25 from './files/R0C30Y25.js';
 import q_R0C4XY23 from './files/R0C4XY23.js';
 import q_R0C60Y24 from './files/R0C60Y24.js';
+import q_T0C00Y00 from './files/T0C00Y00.js';
+import q_U0C00Y00 from './files/U0C00Y00.js';
+import q_V0C00Y00 from './files/V0C00Y00.js';
+import q_W0C00Y00 from './files/W0C00Y00.js';
+import q_X0C00Y00 from './files/X0C00Y00.js';
+import q_Y0C00Y00 from './files/Y0C00Y00.js';
+import q_Z0C00Y00 from './files/Z0C00Y00.js';
 
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
   q__CUREVAM,
   q__CUREWER,
   q_00B00Y00,
+  q_10C00Y00,
+  q_20C00Y00,
+  q_30C00Y00,
+  q_40C00Y00,
+  q_50C00Y00,
+  q_60C00Y00,
+  q_70C00Y00,
+  q_80C0XY00,
+  q_90C00Y00,
   q_A0C00Y00,
   q_A0C00Y06,
   q_A0C00Y07,
@@ -483,4 +508,11 @@ export const FILE_LIST = Object.freeze([
   q_R0C30Y25,
   q_R0C4XY23,
   q_R0C60Y24,
+  q_T0C00Y00,
+  q_U0C00Y00,
+  q_V0C00Y00,
+  q_W0C00Y00,
+  q_X0C00Y00,
+  q_Y0C00Y00,
+  q_Z0C00Y00,
 ]);
