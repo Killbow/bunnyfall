@@ -55,7 +55,13 @@ for (const s of spots) {
         ins.forEach((el, i) => { if (!el.value.trim()) { el.value = i ? 'Probe' : 'Spellsword'; el.dispatchEvent(new Event('input')); } });
         ins.at(-1)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       });
-      await picker.waitFor({ state: 'detached', timeout: 5000 });
+      // A software-rendered page (SwiftShader on a cloud box) can take far longer than 5 s to close it: SHOT_PICK_MS,
+      // and the Done button as a second try.
+      const pickMs = Number(process.env.SHOT_PICK_MS || 5000);
+      if (!await picker.waitFor({ state: 'detached', timeout: pickMs }).then(() => true, () => false)) {
+        await page.locator('#bf-name-picker button').last().click({ timeout: pickMs }).catch(() => {});
+        await picker.waitFor({ state: 'detached', timeout: pickMs });
+      }
     }
     await page.keyboard.press('Escape').catch(() => {});
     await page.mouse.click(1100, 400).catch(() => {});
