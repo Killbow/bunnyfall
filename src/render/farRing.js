@@ -8,6 +8,7 @@ import { RING_SEA_GLSL } from './horizonHaze.js';
 import { RING_CLOUD_GLSL, cloudFarOf } from './cloudShadow.js';
 import { RING_HAZE_GLSL } from './hazeGlsl.js';
 import { WATER_F0, WATER_TINT } from './waterSurface.js';
+import { buildFarRivers } from './farRivers.js';
 
 export const RING_RADIUS = 48;
 export const RING_REBUILD_DRIFT = 12;
@@ -131,6 +132,8 @@ function writeRingCells(out, hole) {
       const i3 = i2 + 1;
       out[o++] = i0; out[o++] = i2; out[o++] = i3;
       out[o++] = i0; out[o++] = i3; out[o++] = i1;
+      const rv = hole.rivers;   // WILD LANDS: the cell's rivers, lakes and falls, right after its land (render/farRivers.js)
+      if (rv) for (let k = rv.cellStart[j * (side - 1) + i], e = rv.cellStart[j * (side - 1) + i + 1]; k < e; k++) out[o++] = rv.indices[k] + side * side;
     }
   }
   return o;
@@ -304,8 +307,16 @@ export class FarRingRenderer {
 
   build(gridInputs, holeX, holeY, holeRadius, built = null) {
     const gl = this.gl;
-    const { positions, normals, colors, sea } = buildFarRingGrid(gridInputs);
+    let { positions, normals, colors, sea } = buildFarRingGrid(gridInputs);
     this.baseX = gridInputs.baseX; this.baseY = gridInputs.baseY;
+    // WILD LANDS: the rivers past the streamed land ride the ring's own buffers, after its grid
+    this._riverNet = gridInputs.rivers ?? null;
+    this._rivers = this._riverNet ? buildFarRivers(this._riverNet, this.baseX, this.baseY, gridInputs.radius ?? RING_RADIUS) : null;
+    if (this._rivers?.indices.length) {
+      const cat = (a, b) => { const c = new /** @type {any} */ (a.constructor)(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+      positions = cat(positions, this._rivers.positions); normals = cat(normals, this._rivers.normals);
+      colors = cat(colors, this._rivers.colors); sea = cat(sea, this._rivers.sea);
+    } else this._rivers = null;
     this._horizonGen = gridInputs.horizonGen ?? 0;
     this.dispose(false);
     const vao = gl.createVertexArray();
@@ -337,9 +348,9 @@ export class FarRingRenderer {
     const key = `${holeX},${holeY},${holeRadius},${built ? (built.changes ?? built.size) : -1}`;
     if (!this._built || key === this._holeKey) return;
     const gl = this.gl;
-    const hole = { baseX: this.baseX, baseY: this.baseY, holeX, holeY, holeRadius, built: built ? footprintBuilt(built, holeX, holeY, holeRadius) : null };
+    const hole = { baseX: this.baseX, baseY: this.baseY, holeX, holeY, holeRadius, built: built ? footprintBuilt(built, holeX, holeY, holeRadius) : null, rivers: this._rivers };
     const side = RING_RADIUS * 2 + 1;
-    const out = new Uint32Array((side - 1) * (side - 1) * 6);
+    const out = new Uint32Array((side - 1) * (side - 1) * 6 + (this._rivers?.indices.length ?? 0));
     const ringN = writeRingCells(out, hole);
     const cells = seaFillCells({ ...hole, sea: this._sea });
     const fillN = writeSeaFill(out, ringN, cells, side);
@@ -365,8 +376,8 @@ export class FarRingRenderer {
     return (this._one = tex);
   }
 
-  needsRebuild(px, py, horizonGen = 0) {
-    return !this._built || horizonGen !== (this._horizonGen ?? 0)
+  needsRebuild(px, py, horizonGen = 0, rivers = null) {
+    return !this._built || horizonGen !== (this._horizonGen ?? 0) || rivers !== (this._riverNet ?? null)
       || Math.max(Math.abs(px - this.baseX), Math.abs(py - this.baseY)) > RING_REBUILD_DRIFT;
   }
 

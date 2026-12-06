@@ -26,6 +26,7 @@ invariants:
   - "Lerp order is stream, river, track, road (last wins); paint order in roadPainter.js is the reverse precedence."
   - "In a water channel a road keeps only its own bed (a causeway); its bank and verge yield. A track yields its bed too, so it is a ford."
   - "Rivers and streams are cut only where painted (`roads.water`); online, roads-hazelnut RiversAndStreams is forced true via ONLINE_ROOM_MOD_KEYS (src/platform/onlineLane.js:313)."
+  - "With the river network on (`createLandforms` `rivers`, riverField.js), the Hazelnut channels are not cut: the network cuts its own (`riverCarve`) last, over the finished ground (wild-lands-rivers-bake)."
   - "Cuts fade in over `coast` = 12 units above the knee so a path meets the beach without a step."
 traps:
   - "A road or track bank is held within bankHold = bankGrade 0.5 * (TERRAIN_SIZE / 128 / 1.25) * bank / 1.5 of the smooth land; river and stream floors are never held (hold = Infinity)."

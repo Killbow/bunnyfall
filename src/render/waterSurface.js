@@ -157,6 +157,7 @@ export const WATER_SCENE_DEPTH_UNIT = 6;
 export const WATER_SURFACE_VS = `#version 300 es
 layout(location=0) in vec3 aPos;
 layout(location=1) in float aDepth;
+layout(location=2) in vec2 aFlow;   // WILD LANDS: a river's flow (m/s along x and z); unbound sheets read GL's zero
 uniform mat4 uProj;
 uniform mat4 uView;
 uniform mat4 uModel;
@@ -170,6 +171,7 @@ out vec3 vWorldPos;
 out vec2 vLocalXZ;
 out float vDepth;
 out float vGrow;
+out vec2 vFlow;
 ${SWELL_GLSL}
 void main() {
   vec4 world = uModel * vec4(aPos.x, aPos.y + uLift, aPos.z, 1.0);
@@ -178,7 +180,8 @@ void main() {
   // troughs under the ground in any fair wind
   // BANK-FLUSH: the ground under the sheet is carved only past the shelf (world/water/waterBed.js SHELF_CHAMFER), so the swell
   // grows past it too - a trough over the shelf's uncarved ground went under it in a fair wind
-  float grow = uOpen == 1 ? 1.0 : (aDepth < 0.0 ? 0.0 : smoothstep(${SHELF_SHEET_DEPTH.toFixed(3)}, ${(SHELF_SHEET_DEPTH + SWELL_DEPTH).toFixed(3)}, aDepth));
+  // WILD LANDS: a river or a lake (uOpen 2, render/riverWater.js) has no swell - it is narrow and above the sea
+  float grow = uOpen == 1 ? 1.0 : uOpen == 2 ? 0.0 : (aDepth < 0.0 ? 0.0 : smoothstep(${SHELF_SHEET_DEPTH.toFixed(3)}, ${(SHELF_SHEET_DEPTH + SWELL_DEPTH).toFixed(3)}, aDepth));
   vec3 sw = swellAt(world.xz, uTime, uWindDir, uSwell * grow);
   // AUDIT WATER-NEXT G8: the heave fades out before the far rings' strided grids, whose cells are as long as the
   // shortest train (a vertex a wave: the distant sheet heaved in an aliased lattice); the slope stays the fragment's
@@ -188,6 +191,7 @@ void main() {
   vLocalXZ = aPos.xz;
   vDepth = max(abs(aDepth) + lift, 0.0);
   vGrow = grow;
+  vFlow = aFlow;
   gl_Position = uProj * uView * world;
 }`;
 
@@ -199,6 +203,7 @@ precision highp usampler2D;
 precision highp sampler2DArray;
 in vec3 vWorldPos;
 in vec2 vLocalXZ;
+in vec2 vFlow;
 in float vDepth;
 in float vGrow;
 uniform sampler2DArray uTileArr;
@@ -320,6 +325,9 @@ void main() {
   if (uOpen == 1) {
     // the sea's own colour: the climate's water texel, averaged, under the mod's own tint (its Top Color setting)
     body = textureLod(uTileArr, vec3(0.5, 0.5, 0.0), 8.0).rgb * uTint * uOpenColor;
+  } else if (uOpen == 2) {
+    // WILD LANDS: a river's or a lake's own mesh - all water, the climate's water colour as the pixel's sheet wears it
+    body = textureLod(uTileArr, vec3(0.5, 0.5, 0.0), 8.0).rgb * uTint;
   } else {
     vec2 unwrapped = vLocalXZ / uTileSize;
     // GRAIN1 / GRAIN AUDIT 1: the footprint taken above the discards - a derivative inside non-uniform control flow is
@@ -354,7 +362,16 @@ void main() {
   float dist = length(toEye);
   vec3 V = toEye / max(dist, 1e-4);
   vec3 sw = swellAt(vWorldPos.xz, uTime, uWindDir, uSwell * vGrow);
-  vec2 g = sw.yz + waveGradient(vWorldPos.xz, uTime, dist);
+  // WILD LANDS: on a river the wind's trains ride the current downstream, and the current lays its own ripple across
+  // its run - faster and more of it the faster the water (rapids above a fall read white below)
+  float speed = length(vFlow);
+  vec2 g = sw.yz + waveGradient(vWorldPos.xz - vFlow * uTime, uTime, dist);
+  if (speed > 0.01) {
+    vec2 fd = vFlow / speed, fs = vec2(-fd.y, fd.x);
+    float fade = exp(-dist * 0.01);
+    g += (0.05 * min(speed, 3.0) * fade) * cos(dot(vWorldPos.xz, fd) * 2.6 - uTime * speed * 2.6 + 1.7 * sin(dot(vWorldPos.xz, fs) * 0.9)) * fd;
+    g += (0.03 * min(speed, 3.0) * fade) * cos(dot(vWorldPos.xz, fd) * 5.3 + dot(vWorldPos.xz, fs) * 1.1 - uTime * speed * 5.3) * fd;
+  }
   // WATER-NEXT 4: the bodies' rings and wakes - the ripple field's slope, faded at its edge
   if (uRippleOn == 1) {
     vec2 ruv = (vWorldPos.xz - uRippleRect.xy) / uRippleRect.z;
@@ -436,13 +453,16 @@ void main() {
   float vdepth = uSceneOn == 1 ? path * slant : (uOpen == 1 ? ${OPEN_PATH.toFixed(1)} : vDepth);
   // the open sea's sheets are 6.4-unit cells, their edge a staircase over the beach: where a sheet covers no water
   // (the scene's ground at or above it) it is gone, so the shore is where the sea's plane meets the sand
-  if (uOpen == 1 && uSceneOn == 1) edge *= smoothstep(0.0, 0.12, vdepth);
+  // WILD LANDS: a river's skirt the same way - where the bank is lower than the skirt, the water stops at the ground
+  if (uOpen >= 1 && uSceneOn == 1) edge *= smoothstep(0.0, 0.12, vdepth);
   float band = ${FOAM_DEPTH.toFixed(3)} * (1.0 + uWindStrength);
   float shore = 1.0 - smoothstep(0.0, band, vdepth - sw.x * ${FOAM_RUNUP.toFixed(2)});
   float crest = smoothstep(${CREST_SLOPE.toFixed(4)}, ${(CREST_SLOPE * 1.6).toFixed(4)}, length(sw.yz)) * smoothstep(0.55, 0.9, uWindStrength);
   // a lace, never a rim: the noise cuts the band into threads, thicker the shallower the water and the harder the wind
   float l = lace(vWorldPos.xz, uTime);
   float foam = max(shore * shore * smoothstep(0.62 - 0.25 * shore * uWindStrength, 0.82, l), crest * smoothstep(0.6, 0.85, l)) * 0.75 * exp(-dist * 0.004);
+  // WILD LANDS: white water where a river runs fast (rapids), its lace carried with the current
+  if (speed > 1.8) foam = max(foam, smoothstep(1.8, 3.5, speed) * smoothstep(0.45, 0.8, lace(vWorldPos.xz * 1.4 - vFlow * uTime * 0.6, uTime)) * 0.8 * exp(-dist * 0.004));
   vec3 foamLit = vec3(0.92, 0.95, 0.96) * (uAmbient + uSunColor * (uSunScale * shadow * max(n.y, 0.0)) + uMoonColor * (uMoonScale * 0.5) + pointAcc * 0.8);
   float k = foam * 0.9;   // foam is not glass: where it lies it hides what is under it
   own = mix(own, foamLit, k); trans *= 1.0 - k; cover = mix(cover, 1.0, k);

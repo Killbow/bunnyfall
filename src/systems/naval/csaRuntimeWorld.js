@@ -85,6 +85,8 @@ import { createSailingCabinAccess } from './sailingCabinAccess.js';
 import { seaStormShown } from './seaVenturesHost.js';
 import { isOnShip } from './ship.js';
 import { draftOf as navalDraftOf } from './shipLife.js';
+import { createRiverBoats } from './riverBoats.js';
+import { riversOnField } from '../../world/riverField.js';
 
 function csaDfOneShot(node, soundIndex, spatialBlend, volumeScale) {
   if (!node?.activeInHierarchy) return;
@@ -109,6 +111,7 @@ export function createCsaRuntimeWorld(shared) {
     minuteNow, palette, player, playerTicker, renderer, setTransportModeHere, shipPermanentScenes, state,
     surfaceAt, townTalk, travelViewAllowed, tvSeaY,
   } = shared;
+  const riverBoats = riversOnField() ? createRiverBoats({ state }) : null;   // WILD LANDS: boats on rivers and lakes
   const csaPeers = createComeSailAwayPeers({ pool: csa, selfId: () => shared.online?.id ?? null });
   csaPeers.setPeerLook((id) => (shared._hiddenPeers.has(id) || !shared.gateCrowd.shows(id) ? 'hidden' : (shared._veils.get(id) ?? null)));
   const csaAboard = createComeSailAwayAboard({ peers: csaPeers, geometry: (c) => shared.csaColliderMesh(c), selfId: () => shared.online?.id ?? null });
@@ -405,7 +408,12 @@ export function createCsaRuntimeWorld(shared) {
     brake: () => shared.naval?.brake() ?? 0,
     peaceWay() { return (this._peace ??= heldPeaceWay(() => peaceWayOf({ enemies: !!this.enemiesNearby() || !!shared.naval?.threats?.().some((t) => t.chasing), boarding: !!shared.naval?.boarding, aiming: !!shared.naval?.aiming })))(); },
     warp: (boat, s) => shared.passage.castOff(boat, s.dt) ?? shared.naval?.warp?.(boat, s) ?? null,
-    drift: (boat) => shared.naval?.drift?.(boat) ?? null,
+    drift: (boat) => {   // WILD LANDS: a river's current under her, beside the naval host's own drift
+      const a = shared.naval?.drift?.(boat) ?? null, r = riverBoats?.drift(boat) ?? null;
+      return a && r ? [a[0] + r[0], a[1] + r[1], a[2] + r[2]] : a ?? r;
+    },
+    riverNode: riverBoats ? (p, hull) => riverBoats.node(p, hull) : undefined,
+    riverTop: riverBoats ? (p) => riverBoats.top(p) : undefined,
     gale: (boat) => shared.naval?.gale?.(boat) ?? null,
     handling: () => getPref('naval-handling') ?? 'responsive',
     midScreenText: (text, seconds) => setMidScreenText(text, seconds),

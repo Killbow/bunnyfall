@@ -84,11 +84,12 @@ export const ONLINE_LAND_TRAVEL_REFUSAL = 'Online, journeys over land cannot be 
 
 // The table is by key, not by mod: a mod may have one switch the room owns and the rest the player's.
 export const ONLINE_ROOM_MOD_KEYS = Object.freeze({
-  // Road network, road smoothing, and rivers decide terrain heights, so players must agree on each.
+  // Road network, road smoothing, and rivers decide terrain heights, so players must agree on each. Online the baked
+  // rivers (feature `rivers`) carry the water, so Hazelnut's painted rivers stay off.
   'roads-hazelnut': Object.freeze({
     Enabled: true,
     SmoothRoads: true,
-    RiversAndStreams: true,
+    RiversAndStreams: false,
   }),
   'world-of-daggerfall': Object.freeze({ Enabled: true, Mountains: false }),
   'detailed-ships': Object.freeze({ Enabled: true }),

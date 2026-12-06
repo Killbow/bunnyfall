@@ -3,6 +3,8 @@
 // discovered places, the regions, the trees and the stand-in houses. Pure: it reads the host's own woods, maps, roads
 // and mapDict, so the map matches the world the player walks (Tamriel and Ether edits included).
 import { ringHeight } from '../../render/farRing.js';
+import { riverNet } from '../../world/riverField.js';
+import { riverPathMasks } from '../../world/riverMap.js';
 import { cliffFadeAt } from '../../world/landforms.js';
 import { TERRAIN_SIZE } from '../../world/terrainSampler.js';
 import { CLIMATES, LOCATION_TYPES, getPixelFromPixelID, getWorldClimateSettings, REGION_NAMES } from '../../formats/mapsFile.js';
@@ -138,7 +140,8 @@ export function buildWorldModel({ woods, maps, mapDict, roads = null, isDiscover
   }
   for (const r of regions) { if (r.n) { r.cx /= r.n; r.cy /= r.n; } r.labelled = r.n > 400 && !/^Gen |coast|Islands in|Area$/.test(r.name); }
 
-  const path = roads ? (i) => (roads.roads[i] | roads.tracks[i] | (roads.rivers?.[i] ?? 0)) : () => 0;
+  const rn = riverNet(), wet = rn ? riverPathMasks(rn).rivers : roads?.rivers;   // WILD LANDS: no tree on the network's rivers
+  const path = roads ? (i) => (roads.roads[i] | roads.tracks[i] | (wet?.[i] ?? 0)) : () => 0;
   const nearTown = new Uint8Array(n);
   for (const p of places) {
     const r = Math.ceil(TOWN_RADIUS[p.kind] ?? 0); if (!r) continue;
