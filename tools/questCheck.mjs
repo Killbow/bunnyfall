@@ -25,7 +25,7 @@ async function gameWorld() {
   if (!root) return null;
   const { MapsFile } = await import('../src/formats/mapsFile.js');
   const { BlocksFile } = await import('../src/formats/blocksFile.js');
-  const read = (n) => { const b = fs.readFileSync(path.join(root, n)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+  const read = (n) => new Uint8Array(fs.readFileSync(path.join(root, n)));
   const maps = new MapsFile(); maps.load(read('MAPS.BSA'), read('CLIMATE.PAK'), read('POLITIC.PAK'));
   const blocks = new BlocksFile(); blocks.load(read('BLOCKS.BSA'));
   return { maps, getBlock: (name) => blocks.getBlockByName(name) };
@@ -81,7 +81,7 @@ for (const file of files) {
     const kind = castKind(entry);
     const tail = kind ? String(entry[kind]) : '';
     if (kind === 'foe') {
-      const m = /^(?:\d+ )?(\w+)/.exec(tail);
+      const m = /^is (?:\d+ )?(\w+)\s*$/.exec(tail);
       if (!m || !foesTable().hasValue(m[1])) say(slug, `foe: ${sym} is "${tail}", which the foes table does not hold`);
     }
     if (kind === 'place' && /^building\b/.test(tail)) {

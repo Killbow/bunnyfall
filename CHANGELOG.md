@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-06
+
+- New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the south-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
+
 ## 2026-12-05
 
 - New: Woods follow the land. Valleys grow thick, old forest with the odd giant tree, ridges and steep slopes thin out, bare rock stays bare, and the edges fill with shrubs and saplings. Under the trees the ground goes dark with leaf litter and ferns, fallen trees and toppled giants with their roots in the air lie about, and now and then you step into a glade. Switch it off under Settings, World, Land, Wild forests.

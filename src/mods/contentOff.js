@@ -80,6 +80,8 @@ export const CONTENT = Object.freeze({
   mechCompanion: true,
   // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
   merchantCounter: true,
+  // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.
+  'quests.ferry01': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

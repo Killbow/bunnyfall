@@ -10,6 +10,8 @@ import { questFileFor } from './index.js';
 let _machine = null;
 /** @param {any} machine */
 export function noteQuestMachine(machine) { _machine = machine; }
+/** The machine noted, for staff and for tools/questFerryProbe.mjs. */
+export const notedQuestMachine = () => _machine;
 
 /**
  * @param {string} slug

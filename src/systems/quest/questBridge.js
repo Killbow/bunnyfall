@@ -35,9 +35,10 @@ import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
 import { hearActs } from '../questlines/qlActs.js';
 import { questStageRow } from '../../quests/stageRow.js';
-import { questFileFor } from '../../quests/index.js';
+import { questFileFor, QUEST_FILES, questSwitchOn } from '../../quests/index.js';
 import { installTalkDoor } from '../../quests/talkEnv.js';
 import { noteQuestMachine } from '../../quests/staffQuest.js';
+import { startOfferedQuest } from '../../quests/offers.js';
 import { setActSink } from '../questlines/qlActs.js';
 import { questlineService, serviceReady } from './questlineHost.js';
 import { TITLE_TEXT } from '../../ui/playerBadge.js';
@@ -423,11 +424,14 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
 
   // Ticks at TICKS_PER_SECOND of real time; the timer resets to zero on fire, dropping the excess, as in C#.
   let updateTimer = 0;
+  let offerTicks = 0;
   function tick(dtSeconds) {
     updateTimer += dtSeconds;
     if (updateTimer < 1 / TICKS_PER_SECOND) return false;
     machine.tick();
     updateTimer = 0;
+    // BUNNYFALL (quest files): about once a second, a building whose quest giver waits inside offers its quest.
+    if (++offerTicks >= TICKS_PER_SECOND) { offerTicks = 0; try { startOfferedQuest({ machine, questLists, files: QUEST_FILES, isOn: questSwitchOn }); } catch (e) { console.warn('[quests] offer', e); } }
     questlines.look();
     news();
     return true;

@@ -28,8 +28,14 @@ const choices = (opt('choices') ?? '').split(',').map((s) => s.trim()).filter(Bo
 const failGates = args.includes('--fail-gates');
 
 const loaded = (await import(pathToFileURL(where).href)).default;
-// No world here: people are not placed, and a fixed building is read for its form only.
-const file = { ...loaded, cast: Object.fromEntries(Object.entries(loaded.cast ?? {}).map(([k, v]) => [k, (({ at: _at, ...rest }) => rest)(v)])) };
+// No world here: nothing is placed (people, items, foes), and a fixed building is read for its form only.
+const WORLD_ONLY = /^\s*place (?:npc|item|foe) /;
+const file = {
+  ...loaded,
+  cast: Object.fromEntries(Object.entries(loaded.cast ?? {}).map(([k, v]) => [k, (({ at: _at, ...rest }) => rest)(v)])),
+  stages: (loaded.stages ?? []).map((s) => (Array.isArray(s.tasks)
+    ? { ...s, tasks: s.tasks.map((t) => ({ ...t, do: t.do.filter((l) => !WORLD_ONLY.test(typeof l === 'string' ? l : l.raw)) })) } : s)),
+};
 
 const moments = new Map((opt('moments') ?? '').split(',').filter(Boolean).map((k) => { const [key, value] = k.split('='); return [key, { value: value ?? null, at: 1 }]; }));
 setMomentService({
@@ -46,7 +52,7 @@ const sources = questFileSources([file]);
 const machine = new QuestMachine({ getQuestSourceLines: (n) => sources.get(n) ?? null, nowSeconds: () => 0 });
 installQuestActions(machine);
 const warn = console.warn;
-console.warn = () => {};
+console.warn = process.env.WALK_DEBUG ? warn : () => {};
 const settle = async (n = 4) => { for (let i = 0; i < n; i++) { machine.tick(); await new Promise((r) => setImmediate(r)); } };
 
 const quest = machine.startQuestByName(sourceName(file));

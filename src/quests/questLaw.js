@@ -75,19 +75,21 @@ export const castKind = (entry) => {
   return kinds.length === 1 ? kinds[0] : null;
 };
 
-// `when` of a stage end: 'done' (every objective), 'done <obj>', 'choice <branch> is <value>', 'moment <key>',
+// `when` of a stage end: 'done' (every objective), 'done <obj>', 'choice <branch> is <value>', 'choice <branch> set'
+// (any value), 'moment <key>',
 // 'not moment <key>', 'task <symbol>' (a script task of the quest is set), 'talked <person>'.
 const WHEN_FORMS = Object.freeze([
   /^done$/,
   /^done (?<obj>[a-z][a-z0-9-]*)$/,
   /^choice (?<branch>[a-z][a-z0-9-]*) is (?<value>[a-z0-9-]+)$/,
+  /^choice (?<branch>[a-z][a-z0-9-]*) (?<set>set)$/,
   /^(?<not>not )?moment (?<key>[a-z0-9.-]+)$/,
   /^task (?<task>_[A-Za-z0-9_.]+_)$/,
   /^talked (?<person>_[A-Za-z0-9_.]+_)$/,
 ]);
 /**
  * @typedef {{ form: 'done'|'choice'|'moment'|'task'|'talked', obj?: string, branch?: string, value?: string, not?: string,
- *   key?: string, task?: string, person?: string }} When
+ *   key?: string, task?: string, person?: string, set?: string }} When
  * @param {string} when
  * @returns {When|null}
  */
@@ -213,7 +215,6 @@ export function questProblems(file, ctx = {}) {
       else needCast(o.ref, rk === 'foe' && kindOf(o.ref) === 'person' ? 'person' : rk, `${s.id}.${o.id}`);
       if (o.n != null && !(Number.isInteger(o.n) && o.n >= 1)) say('shape', `${s.id}.${o.id}: n ${o.n}`);
     }
-    if (!(s.ends ?? []).length) say('dead-end', `stage ${s.id} has no way on`);
     for (const [i, end] of (s.ends ?? []).entries()) {
       const w = parseWhen(end.when);
       const where = `${s.id}.ends[${i}]`;
@@ -264,6 +265,8 @@ export function questProblems(file, ctx = {}) {
     }
   }
 
+  // A stage goes on by its ends, or by a reply that moves the quest (a `stage` effect).
+  for (const s of stages) if (!(s.ends ?? []).length && !edges.get(s.id)?.size) say('dead-end', `stage ${s.id} has no way on`);
   // Every stage is reachable from the first through ends and stage effects.
   const seen = new Set();
   const walk = [stages[0]?.id].filter(Boolean);
