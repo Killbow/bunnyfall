@@ -481,7 +481,8 @@ export const POSE_NATIVES_PER_M = 40;
 export const nativePoseRoom = (key) => isCellRoom(key) || isBattleRoom(key) || !!privateInteriorOf(key);
 // A hello in a ground room says its ground number (gl), and the relay refuses less or none while groundGate is on.
 // A change to the ground moves this number, and RELAY_VERSION with it. 2: the baked river carving (world/erosionField.js).
-export const GROUND_LAW = 2;
+// 3: cliffs and pass lanes (world/cliffForms.js).
+export const GROUND_LAW = 3;
 export const GROUND_LAW_WIRE_MAX = 65535;
 export const groundRoom = (key) => isLayered(key) || nativePoseRoom(key);
 // A close reason is at most 123 bytes, so the words for the player ride the error frame before it.
@@ -771,10 +772,11 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // page that builds it (MINE_CAVERN_PLAN in its hello). world289: the relay runs Vaskarra, the cavern boss, in a cavern's
 // den (`den` and `bp` words, `boss` in the state, `b1.` receipts; MINE_WIDOW_RELAY_MIN, server/src/world/mineWidow.js).
 // world290: the Mining Society's kit ladder - a hello's `mk` (the rung, from the identity token) judged on props, rock
-// walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js). world292: the bestiary
-// kit (kit moves and seeds on foes, kit ids and bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN,
-// src/net/bestiary/bossWire.js, server/src/world/bossSite.js).
-export const RELAY_VERSION = 'world292';
+// walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js). world292: ground law 3,
+// cliffs and pass lanes (world/cliffForms.js). world293: the bestiary kit (kit moves and seeds on foes, kit ids and
+// bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN, src/net/bestiary/bossWire.js,
+// server/src/world/bossSite.js).
+export const RELAY_VERSION = 'world293';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

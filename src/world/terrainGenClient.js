@@ -9,6 +9,7 @@ import { dropGroundCache } from './tamrielGround.js';
 import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
 import { setErosionSource, erosionFetcher, erosionFolder, setHorizonFolder, setErosionAhead, prefetchErosion } from './erosionField.js';
+import { setRiverSource, riverFolder, loadRiversSync, riversOnField } from './riverField.js';
 
 export function terrainThreadDisabled(search = globalThis.location?.search) {
   try { return /[?&]terrainthread=off\b/.test(search ?? ''); }
@@ -27,7 +28,7 @@ export class TerrainGenClient {
    * @param {Uint8Array} [deps.woodsBytes]
    * @param {?Function} [deps.workerFactory]
    */
-  constructor({ woods, woodsBytes = null, workerFactory = null } = {}) {
+  constructor({ woods, woodsBytes = null, workerFactory = null, rivers = false } = {}) {
     this._woods = woods;
     this._tamriel = !!woods?.isTamrielGround;
     this._ether = !!woods?.isEtherGround;
@@ -37,6 +38,9 @@ export class TerrainGenClient {
     setErosionSource(this._erosion ? erosionFetcher(this._erosion) : null);
     setErosionAhead(this._erosion);   // this thread's reads find their tiles fetched ahead (prefetchErosion)
     setHorizonFolder(this._erosion);   // the far ring's finished land, fetched when the ring first asks
+    // WILD LANDS: the baked river network (riverField.js): channels in the ground, water to swim and sail.
+    this._rivers = rivers ? riverFolder() : null;
+    setRiverSource(this._rivers ? loadRiversSync(this._rivers) : null);
     this._sites = null;
     this._climates = null;
     this._worker = null;
@@ -63,7 +67,7 @@ export class TerrainGenClient {
         this._answer(m);
       };
       const bytes = woodsBytes.slice();
-      w.postMessage({ t: 'init', woodsBytes: bytes, tamriel: this._tamriel, ether: this._ether, erosion: this._erosion }, [bytes.buffer]);
+      w.postMessage({ t: 'init', woodsBytes: bytes, tamriel: this._tamriel, ether: this._ether, erosion: this._erosion, rivers: riversOnField() ? this._rivers : null }, [bytes.buffer]);
       this._worker = w;
     } catch (e) {
       console.warn('[terrain] worker unavailable; generating on the main thread', e);

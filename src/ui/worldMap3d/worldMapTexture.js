@@ -4,6 +4,8 @@
 // region borders. The overlay pass repaints company land, the blight, Cromwark's reach (the Held Map's own wild-zone
 // ink, wildMapInk.js), trade links, dangerous roads, roads and tracks on a copy whenever a layer is switched.
 import { ROAD_DIRS } from './worldMapRoute.js';
+import { riverNet } from '../../world/riverField.js';
+import { riverMapChains } from '../../world/riverMap.js';
 import { paintWildZone } from '../wildMapInk.js';
 
 export const SURFACE_SCALE = 2;
@@ -63,7 +65,24 @@ export function paintBase(m, art, s = SURFACE_SCALE) {
   }
   ctx.putImageData(im, 0, 0);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (m.paths?.rivers) {
+  const net = riverNet();
+  if (net) {
+    // WILD LANDS: the river network's own lines (src/world/riverMap.js), great rivers wider; its streams stay off this scale
+    const chains = riverMapChains(net, 'mid'), line = (cls) => {
+      ctx.beginPath();
+      for (const c of chains) {
+        if (c.cls !== cls) continue;
+        ctx.moveTo(c.pts[0] * s, c.pts[1] * s);
+        for (let k = 2; k < c.pts.length; k += 2) ctx.lineTo(c.pts[k] * s, c.pts[k + 1] * s);
+      }
+      ctx.stroke();
+    };
+    const water = patternOf(ctx, art.tiles[3][0]) ?? '#3a6ea8';
+    for (const [cls, wide] of [[1, 0.75], [2, 1.35]]) {
+      ctx.strokeStyle = 'rgba(30,40,30,0.35)'; ctx.lineWidth = s * (wide + 0.3); line(cls);
+      ctx.strokeStyle = water; ctx.lineWidth = s * wide; line(cls);
+    }
+  } else if (m.paths?.rivers) {
     ctx.strokeStyle = 'rgba(30,40,30,0.35)'; ctx.lineWidth = s * 1.2; strokeMask(ctx, m.paths.rivers, w, h, s);
     ctx.strokeStyle = patternOf(ctx, art.tiles[3][0]) ?? '#3a6ea8'; ctx.lineWidth = s * 0.9; strokeMask(ctx, m.paths.rivers, w, h, s);
     if (m.paths.streams) { ctx.lineWidth = s * 0.55; strokeMask(ctx, m.paths.streams, w, h, s); }

@@ -441,6 +441,9 @@ export function packGame(dir, outDir, { version, update = null, shell }) {
  *  that changed (DA11's regression re-downloaded 53-56% of the installer). A release that truly replaces most of the
  *  game goes out by the installer - raise GAME_CHANNEL, a change to the shell. */
 export const MAX_UPDATE_SHARE = 0.5;
+/** Releases a big update may be measured from, once each: the owner's call for a real change, not a regression.
+ *  app-v0.1.13986: Wild Lands Part 2 rebaked the erosion tiles and rivers (288 MB of 553 MB, 52%). */
+export const BIG_UPDATE_FROM = Object.freeze(['app-v0.1.13986']);
 
 /**
  * DA13's publish-step check: the update a player of `prev` takes to `next`, measured, and why it fails if it does -
@@ -448,12 +451,12 @@ export const MAX_UPDATE_SHARE = 0.5;
  * re-download more than MAX_UPDATE_SHARE of the game. A release that changes the shell is the installer's: measured,
  * never failed.
  */
-export function judgeDelta(prev, next, { shellChanged = null } = {}) {
+export function judgeDelta(prev, next, { shellChanged = null, bigOk = false } = {}) {
   const d = deltaOf(prev, next);
   const sameShell = prev.shell === next.shell;
   const problems = [];
   if (!sameShell && shellChanged === false) problems.push('the shell id moved with no shell file changed - every update would be the installer\'s');
-  if (sameShell && d.share > MAX_UPDATE_SHARE) problems.push(`the update re-downloads ${(100 * d.share).toFixed(1)}% of the game (more than ${100 * MAX_UPDATE_SHARE}%) - it is no longer the files that changed`);
+  if (sameShell && d.share > MAX_UPDATE_SHARE && !bigOk) problems.push(`the update re-downloads ${(100 * d.share).toFixed(1)}% of the game (more than ${100 * MAX_UPDATE_SHARE}%) - it is no longer the files that changed`);
   const said = `v${prev.version} -> v${next.version}: ${d.files} files, ${(d.bytes / 1e6).toFixed(2)} MB of ${(d.total / 1e6).toFixed(1)} MB (${(100 * d.share).toFixed(2)}%)${sameShell ? '' : ' - the shell changed: this release goes out by the installer'}`;
   return { ...d, sameShell, problems, said };
 }
@@ -478,7 +481,9 @@ function main(argv) {
     const prevTag = argv[3] ?? null;
     const prev = parseManifestFile(readFileSync(a));
     const next = parseManifestFile(readFileSync(b));
-    const j = judgeDelta(prev, next, { shellChanged: prevTag && prev.shell !== next.shell ? shellChangedSince(prevTag) : null });
+    const bigOk = !!prevTag && BIG_UPDATE_FROM.includes(prevTag);
+    const j = judgeDelta(prev, next, { shellChanged: prevTag && prev.shell !== next.shell ? shellChangedSince(prevTag) : null, bigOk });
+    if (bigOk && j.share > MAX_UPDATE_SHARE) console.log(`a big update allowed once from ${prevTag} (BIG_UPDATE_FROM)`);
     console.log(j.said);
     if (j.problems.length) {
       console.error(`the game's update has regressed - nothing is published: ${j.problems.join('; ')}`);

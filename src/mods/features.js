@@ -559,6 +559,16 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'landforms', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'rivers',
+    group: 'world',
+    title: 'Rivers and waterfalls',
+    note: 'Rivers, streams and lakes with real water you can wade, swim and sail, falls where they drop, and bridges and '
+      + 'fords where roads cross them. Needs Landforms. Off keeps the painted rivers.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'rivers', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'road-verges',
     group: 'world',
     title: 'Clear roadsides',

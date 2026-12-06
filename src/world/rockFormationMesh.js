@@ -317,8 +317,10 @@ function talus(m, r, w, d, size, count, root) {
 const LAYERS = ['granite', 'mossy', 'sandstone', 'darkWet', 'basalt', 'limestone'];
 
 /**
- * @param {{w: number, d: number, h: number, layer: number, seed: number, root?: number}} o
- *   w, d: the footprint in metres (x and z); h: the height above the ground; root: how far below it the base reaches.
+ * @param {{w: number, d: number, h: number, layer: number, seed: number, root?: number, kind?: string | null, detail?: number}} o
+ *   w, d: the footprint in metres (x and z); h: the height above the ground; root: how far below it the base reaches;
+ *   kind: one shape asked for (world/landRocks.js ROCK_KINDS), else the stone and the box's aspect choose;
+ *   detail: the share of the detail blocks it takes (1, all of them; the land's rocks take fewer).
  */
 export function buildFormation(o) {
   const r = rng(o.seed);
@@ -329,13 +331,22 @@ export function buildFormation(o) {
   const m = new Mesher(o.layer, r() * 7, r() * 7, { edge: Math.max(2.5, big / FORMATION_FACETS), foot: Math.min(h * 0.14, 6 + big * 0.02), bedded: stone === 'sandstone' || stone === 'limestone', salt: o.seed & 0xffff });
   const span = Math.max(w, d), aspect = h / span;
   m.main = true;
-  if (stone === 'basalt') columns(m, r, w, d, h, root);
+  const kind = o.kind ?? null;
+  if (kind === 'slab') slab(m, r, w, d, h, root);
+  else if (kind === 'shard') shards(m, r, w, d, h, root);
+  else if (kind === 'stack') stack(m, r, w, d, h, root, stone === 'sandstone');
+  else if (kind === 'boulders') boulders(m, r, w, d, h, root);
+  else if (kind === 'spires') spires(m, r, w, d, h, root, stone === 'limestone');
+  else if (kind === 'crag') crag(m, r, w, d, h, root);
+  else if (kind === 'tor') tor(m, r, w, d, h, root);
+  else if (stone === 'basalt') columns(m, r, w, d, h, root);
   else if (stone === 'sandstone') butte(m, r, w, d, h, root);
   else if (aspect > 0.9 || stone === 'limestone') spires(m, r, w, d, h, root, stone === 'limestone');
   else if (aspect > 0.4) crag(m, r, w, d, h, root);
   else tor(m, r, w, d, h, root);
   m.main = false;
-  if (stone !== 'basalt') detail(m, r, Math.max(w, d, h), stone === 'sandstone' || stone === 'limestone', h * 1.15);
+  if (kind === 'boulders' || (!kind && stone === 'basalt')) return m.build();
+  detail(m, r, Math.max(w, d, h), stone === 'sandstone' || stone === 'limestone', h * 1.15, o.detail ?? 1);
   return m.build();
 }
 
@@ -448,19 +459,63 @@ function columns(m, r, w, d, h, root) {
   talus(m, r, w, d, cw * 1.2, 4 + Math.floor(r() * 4), root);
 }
 
+// WILD LANDS kinds the land asks for by name (world/landRocks.js).
+
+// A slab set into a wall: one thick plate along x, leaning a little out over -z, a broken piece or two at its foot.
+function slab(m, r, w, d, h, root) {
+  block(m, r, { x: 0, z: 0, y0: -root, y1: h, w, d, taper: 0.85 + 0.1 * r(), lean: /** @type {V3} */ ([0, 0, -d * 0.3 * r()]), rot: (r() - 0.5) * 0.15, chip: 0.18 });
+  const bits = 1 + Math.floor(r() * 2);
+  for (let k = 0; k < bits; k++) boulder(m, r, (r() - 0.5) * w * 0.7, -d * (0.8 + 0.4 * r()), Math.min(w, h) * (0.2 + 0.15 * r()), -root * 0.3);
+}
+
+// Shards: thin leaning blades of rock, broken up through the ground.
+function shards(m, r, w, d, h, root) {
+  const count = 2 + Math.floor(r() * 4);
+  for (let k = 0; k < count; k++) {
+    const a = r() * Math.PI * 2, rad = k === 0 ? 0 : 0.2 + 0.25 * r(), hh = h * (k === 0 ? 1 : 0.4 + 0.5 * r());
+    const bw = Math.max(0.8, w * (0.22 + 0.15 * r())), bd = Math.max(0.5, d * (0.1 + 0.08 * r()));
+    block(m, r, { x: Math.cos(a) * w * rad, z: Math.sin(a) * d * rad, y0: -root, y1: hh, w: bw, d: bd, taper: 0.15 + 0.2 * r(), lean: /** @type {V3} */ ([(r() - 0.5) * hh * 0.45, 0, (r() - 0.5) * hh * 0.45]), chip: 0.2 });
+  }
+  talus(m, r, w, d, Math.min(w, d) * 0.15, 3 + Math.floor(r() * 3), root);
+}
+
+// A stack: a sea stack or a hoodoo, a column of narrowing drums; a sandstone hoodoo wears a wider cap stone.
+function stack(m, r, w, d, h, root, capped) {
+  const drums = 2 + Math.floor(r() * 3);
+  let y = -root, sw = w * 0.8, sd = d * 0.8, x = 0, z = 0;
+  for (let k = 0; k < drums; k++) {
+    const y1 = k === drums - 1 ? h : y + ((h + root) / drums) * (0.85 + 0.3 * r());
+    block(m, r, { x, z, y0: y, y1, w: sw, d: sd, taper: capped ? 0.8 : 0.7 + 0.15 * r(), rot: r() * 0.6, chip: 0.22, flatTop: capped });
+    x += (r() - 0.5) * sw * 0.12; z += (r() - 0.5) * sd * 0.12;
+    sw *= 0.78 + 0.15 * r(); sd *= 0.78 + 0.15 * r();
+    y = y1 - (y1 - y) * 0.06;
+  }
+  if (capped) block(m, r, { x, z, y0: h - 0.2, y1: h + Math.max(0.8, sw * 0.5), w: sw * 1.8, d: sd * 1.7, taper: 0.85, chip: 0.2, flatTop: true });
+  talus(m, r, w, d, Math.min(w, d) * 0.2, 3 + Math.floor(r() * 4), root);
+}
+
+// Boulders: one to four rounded stones within the footprint.
+function boulders(m, r, w, d, h, root) {
+  const count = 1 + Math.floor(r() * 4);
+  for (let k = 0; k < count; k++) {
+    const a = r() * Math.PI * 2, rad = k === 0 ? 0 : 0.15 + 0.2 * r(), size = Math.min(w, d) * (k === 0 ? 0.7 : 0.35 + 0.3 * r());
+    block(m, r, { x: Math.cos(a) * w * rad, z: Math.sin(a) * d * rad, y0: -root, y1: h * (k === 0 ? 1 : 0.4 + 0.5 * r()), w: size * (0.85 + 0.3 * r()), d: size * (0.75 + 0.3 * r()), taper: 0.5 + 0.25 * r(), chip: 0.34 });
+  }
+}
+
 /** The most detail blocks one formation takes. */
 export const FORMATION_DETAIL_MAX = 80;
 
 // Break the main blocks' big planes: smaller blocks pushed half out of the faces, tall and narrow on walls (buttresses
 // and ribs), low and wide on tops (ledges, loose slabs, pinnacles), wide and thin on bedded stone (ledges). The count
 // follows the face area at a block size about a twelfth of the formation, so a small tor gets a few and a mountain many.
-function detail(m, r, size, bedded, ceiling) {
+function detail(m, r, size, bedded, ceiling, share = 1) {
   const faces = m.faces;
   if (!faces.length) return;
   const areas = faces.map(([a, b, c]) => { const n = cross(sub(b, a), sub(c, a)); return Math.hypot(n[0], n[1], n[2]) / 2; });
   const total = areas.reduce((s, a) => s + a, 0);
   const unit = Math.max(1.2, size / 12);
-  const count = Math.min(Math.round(FORMATION_DETAIL_MAX * Math.max(0.2, Math.min(1, size / 400))), Math.max(4, Math.round(total / (unit * unit) * 0.35)));
+  const count = Math.round(share * Math.min(Math.round(FORMATION_DETAIL_MAX * Math.max(0.2, Math.min(1, size / 400))), Math.max(4, Math.round(total / (unit * unit) * 0.35))));
   const cum = [];
   let acc = 0;
   for (const a of areas) cum.push(acc += a);

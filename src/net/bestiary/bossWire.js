@@ -11,7 +11,7 @@ import { BOSS_RECEIPT_MAX } from './bossReceipt.js';
 //                    bw { s, why: 'off'|'far'|'asleep' }          refused, or asleep
 //                    bk { s, rc }                                a credited character's receipt
 
-export const BOSS_RELAY_MIN = 292;
+export const BOSS_RELAY_MIN = 293;
 export const BOSS_HZ_MAX = 4;
 export const BOSS_RELAY_BURST = 8;
 export const BOSS_WHY = Object.freeze(['awake', 'off', 'far', 'asleep']);

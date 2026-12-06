@@ -150,6 +150,8 @@ import { createSnowCoverHost } from '../weather/snowCoverHost.js';
 import { realForestsOn, wildForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn, rockPaintOn, landmarksOn } from './shared.js';
 import { buildRockLayers } from '../render/rockPaintArt.js';
 import { uploadFormationArt } from '../render/rockFormationArt.js';
+import { landformsOn, riversOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
+import { uploadBridgeArt, createRiverWater, createWaterfallFx, createRiverSwim, waterTopAt, groundOfWorld, createScenePass, setScenePass, isHitchedTeamFollowing } from './worldRivers.js';   // WILD LANDS
 import { uploadDeadfallArt } from '../render/deadfallArt.js';
 import { uploadLandmarkArt } from '../render/landmarkArt.js';
 import { createWorldLandmarks } from '../world/landmarks/landmarkWorld.js';
@@ -157,7 +159,6 @@ import { createLandmarkMapMarks } from '../world/landmarks/landmarkMarks.js';
 import { createLandmarkFar } from '../world/landmarks/landmarkFar.js';
 import { createLandmarkMoods } from '../world/landmarks/landmarkMoods.js';
 import { horizonHeight as landmarkHorizon } from '../world/erosionField.js';
-import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn } from './shared.js';
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
 import { groundWoods, groundClimateIndex } from '../world/tamrielGround.js';
@@ -1024,7 +1025,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     maps.getPoliticIndex = etherPoliticIndex(maps.getPoliticIndex.bind(maps), ETHER_REGION);
   }
   StreamingWorldState.frames = etherSea ? [etherFrame()] : [];
-  const terrainGen = new TerrainGenClient({ woods, woodsBytes });
+  const riversField = riversOn();
+  const terrainGen = new TerrainGenClient({ woods, woodsBytes, rivers: riversField });
   const logRoads = (st) => {
     console.log(`[roads] ${st.roadNodes} towns, ${st.roadEdges} roads, ${st.trackEdges} tracks, ${st.unrouted} unrouted, ${st.ms}ms`);
     for (const [a, b] of st.unroutedPairs ?? []) {
@@ -1032,7 +1034,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       console.warn(`[roads] no route: ${nm(a)} -> ${nm(b)}`);
     }
   };
-  const roadSwitches = { smooth: modSetting('roads-hazelnut', 'SmoothRoads'), water: modSetting('roads-hazelnut', 'RiversAndStreams') };
+  // WILD LANDS: with the baked rivers on, Hazelnut's painted water is neither drawn nor cut.
+  const roadSwitches = { smooth: modSetting('roads-hazelnut', 'SmoothRoads'), water: !riversField && modSetting('roads-hazelnut', 'RiversAndStreams') };
   const basicRoadsOn = modSetting('roads-hazelnut', 'Enabled');
   const roadSweep = createRoadSweep({
     dropRoadedSpawns: () => _dropRoadedSpawns(), built: () => built, state: () => state, walkMode: () => walkMode, playerSpawned: () => playerSpawned,
@@ -1048,6 +1051,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const verges = roadVergesOn();
   const ecotones = climateBlendOn();
   if (rockPaint) { renderer.uploadRockLayers(buildRockLayers()); uploadFormationArt(renderer); }   // WILD LANDS: the stones the steep ground and the rock formations wear
+  if (riversField) uploadBridgeArt(renderer);   // WILD LANDS: the bridges' and fords' pictures
   const landmarks = landmarksOn();   // WILD LANDS PART 4: read once, like the rest
   if (landmarks) { if (!rockPaint) uploadFormationArt(renderer); uploadLandmarkArt(renderer); }   // the landmarks wear the formation stones and their own
   if (wildForests) uploadDeadfallArt(renderer);   // WILD FORESTS: the fallen trees' bark, grain and roots (render/deadfallArt.js)
@@ -1548,6 +1552,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let hccGroundMoved = null;
   let rideGround = null;
   const waterOn = waterSwitchOn();
+  const riverWater = riversField && waterOn ? createRiverWater(renderer) : null;   // WILD LANDS: river and lake water
+  const waterfalls = riversField ? createWaterfallFx(renderer) : null;   // WILD LANDS: waterfalls
+  setScenePass(createScenePass({ groundOf: (p) => { const w = state.worldCoords(p); return groundOfWorld(w.x, w.z); }, heightAt: (x, z) => heightAt(x, z) }));   // WILD LANDS: foes and raids find the way through
+  const riverSwim = riversField ? createRiverSwim({ waterAt: (p) => { const w = state.worldCoords(p), t = waterTopAt(w.x, w.z); return t && { ...t, y: t.y + state.compensation[1] }; }, groundAt: (x, z) => heightAt(x, z) }) : null;   // WILD LANDS: wading and swimming
   renderer.waterBed = waterOn;
   renderer.waterSimple = getPref('waterQuality') === 'simple';
   const ripples = waterOn && !renderer.waterSimple ? createRippleStir(createRipples()) : null;
@@ -4672,6 +4680,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     locationTypeName: () => travelLocationTypeName(_musicLocationType()),
     climateIndex: () => { const px = playerTravelPixel(); return maps.getClimateIndex(px.x, px.y); },
     atSea: () => !!tvSea.means && (!!csaBoatUnderMe() || tvSea.phase === 'landing'),
+    onRiver: () => { const w = state.worldCoords(player.pos), t = waterTopAt(w.x, w.z); return !!t && t.kind !== 'sea'; },   // WILD LANDS: a river's mouth is not the ocean
     regionName: () => maps.getRegionName(_questRegionIndex()),
     entity: () => ({
       health: playerEntity.health, maxHealth: playerEntity.maxHealth, fatigue: playerEntity.fatigue,
@@ -4717,6 +4726,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     steer: (drive, worldX, worldZ, autopilot) => {
       travelNavFrame.speed = player.speed;
       travelNavFrame.scale = worldTimeScale();
+      { const hs = hccRuntime?._state?.(); travelNavFrame.cart = !!hs && isHitchedTeamFollowing(hs.Mode, hs.HorseMode); }   // WILD LANDS: a cart keeps to bridges and fords
       return steerDrive(travelNav, drive, worldX, worldZ, autopilot, travelNavFrame, travelNavProbe);
     },
     setWeatherEnabled: (on) => { _travelWeatherOff = !on; },
@@ -8808,7 +8818,7 @@ const _pixelOrder = [];
     keys, latch, lockOn, magic, makeInventoryWindow, maps, modeNow, modes, moveAxes, navalFrame, navalOn,
     navalRelease, openBodyLoot, openCompanionPack, openRevenantFate, openWildBody, plaquePeerAct, player,
     playerGroundTile, playerTicker, playerTravelPixel, profClickPress, queue, raidFrame, refreshTravelOptionsSettings,
-    reachEvents, rideOut, riteHost, saddleHost, seaTest, sigilBroker, snowCover, springTargets, staffFollow, startKey,
+    reachEvents, rideOut, riteHost, riverSwim, saddleHost, seaTest, sigilBroker, snowCover, springTargets, staffFollow, startKey,
     tickQuickHold, timeScaleMult, touch, townTalk, travelControlUI, travelFollowPressed, travelLookahead,
     travelNavFrame, travelViewGovern, tvSeaFrame, tvWalkHoldsTimeScale, upkeep, wagonLoadShare, walkMode, weaponRig,
     worldAddons, worldMoveBusy, yards,
@@ -8947,7 +8957,7 @@ const _pixelOrder = [];
     festivalStage, gamePaused, gatePool, harbourBook, hcc, jungle, ketch, landform, rockPaint, lightsOnAt, magic, maps, modes,
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
-    riteHost, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
+    riteHost, riverWater, waterfalls, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
     snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
     walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,

@@ -12,6 +12,7 @@ import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
 import { cachedNetwork, roadsCacheKey } from './roadsCache.js';
 import { setErosionSource, erosionFetcher } from './erosionField.js';
+import { setRiverSource, loadRiversSync } from './riverField.js';
 
 let woods = null;
 
@@ -25,6 +26,7 @@ function handle(m) {
   try {
     if (m.t === 'init') {
       setErosionSource(m.erosion ? erosionFetcher(m.erosion) : null);
+      setRiverSource(m.rivers ? loadRiversSync(m.rivers) : null);   // the same network the page loaded, or none
       const w = new WoodsFile();
       if (!w.load(m.woodsBytes)) throw new Error('WOODS.WLD failed to load in the terrain worker');
       woods = m.tamriel ? groundWoods(w) : w;

@@ -27,7 +27,7 @@ related:
   - bestiary-hidden-bosses
   - engine-fall-relay-and-receipts
 invariants:
-  - "`BossPart` is installed on the relay `Room`. Frames are `{t:'bw', s, w}` (0 look, 1 wake, 2 the boss's foe number) and `{t:'bk', s}` (the owner's kill); a client speaks them only to a relay at world292 or later (`kitBossOk`) and only from the boss's own room (`bossRoomOk`)."
+  - "`BossPart` is installed on the relay `Room`. Frames are `{t:'bw', s, w}` (0 look, 1 wake, 2 the boss's foe number) and `{t:'bk', s}` (the owner's kill); a client speaks them only to a relay at world293 or later (`kitBossOk`) and only from the boss's own room (`bossRoomOk`)."
   - "One woken boss per slug per room, in memory: a second wake is refused `awake`; a wake beyond the arena's edge plus 2 m is `far`; a switched-off or misplaced boss is `off`. The boss sleeps again on the kill, when its owner leaves, or after 45 minutes."
   - "The tally counts a hit on the boss's number (the hit funnel) and a Heal cast (effect 10) only while the fighter stands in the arena. The owner is credited, and so are party members standing in it at the kill."
   - "Receipts are `z1.<body>.<sig>` (not `b1`, which the cavern boss uses) with exactly `{b, c, s, k, n, exp}`, signed with the relay's receipt key, for 7 days. A credited fighter not in the room has it kept under `bossrc:<account>` and handed at their next look."

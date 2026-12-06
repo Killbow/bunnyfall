@@ -25,6 +25,7 @@ import { lycanthropeAttackVoice } from '../afflictions/lycanthropy.js';
 import { copyEffectEntry } from '../saves/save.js';
 import { EnemyAI, isBackFacing, withinYaw, MELEE_DISTANCE, foeFrameDt } from './enemyMotor.js';
 import { EnhancedEnemyAI } from '../ai/enhancedMotor.js';
+import { scenePass } from '../travel/passSteer.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { spaceFoes, freeLodgedFeet } from './foeSpacing.js';
 import { blowConnects, blowScaled } from '../ai/foeBlows.js';
@@ -368,6 +369,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         hasBowAttack: hasBowAttack(basics),
         canCastRangedSpell: () => caster?.canCastRangedSpell() ?? false,
         hasMagickaToCast: () => hasMagickaToCast(entity), vitals: () => entity,
+        passChase: (ai, d) => scenePass()?.chaseStep(ai, d) ?? d,   // WILD LANDS: a chase held by a wall goes by its pass
       });
       pending.feet = ai.feet;
       const attack = new EnemyAttack({ liveSpeed: () => liveStat(entity, 'speed'), foe: entity, reflexes: playerEntity.reflexes, rolls });

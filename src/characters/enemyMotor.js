@@ -200,8 +200,9 @@ export const DETOUR_BOXED_WAIT = 4 * CLASSIC_UPDATE_INTERVAL;
 export const WALK_ARRIVE_M = 0.35;
 
 export class EnemyAI {
-  constructor(collider, feet, yawRad, { liveSpeed = 50, isHostile = true, height = CAPSULE_HEIGHT, seesThroughInvisibility = false, behaviour = 'General', mobileId = -1, waterSurfaceY = null, spawnDistanceType = 0, playerInside = true, isActionDoor = null, rolls = Math.random, hasBowAttack = false, canCastRangedSpell = null, hasMagickaToCast = null, centreOffset = null, vitals = null } = {}) {
+  constructor(collider, feet, yawRad, { liveSpeed = 50, isHostile = true, height = CAPSULE_HEIGHT, seesThroughInvisibility = false, behaviour = 'General', mobileId = -1, waterSurfaceY = null, spawnDistanceType = 0, playerInside = true, isActionDoor = null, rolls = Math.random, hasBowAttack = false, canCastRangedSpell = null, hasMagickaToCast = null, centreOffset = null, vitals = null, passChase = null } = {}) {
     this.collider = collider;
+    this.passChase = passChase;   // WILD LANDS: travel/passSteer.js chaseStep, outdoors
     this.isActionDoor = isActionDoor ?? (() => false);
     this.rolls = rolls;
     this.levitating = false;
@@ -757,6 +758,7 @@ export class EnemyAI {
       ? CLASSIC_MELEE_DISTANCE_VS_AI : MELEE_DISTANCE;
     const detouring = this.avoidObstaclesTimer > 0;
     this._getDestination(playerFeet);
+    if (this.passChase && !detouring) this.destination = this.passChase(this, this.destination);
     if (paused) { this.moving = false; return; }
     const dx = this.destination[0] - this.feet[0], dz = this.destination[2] - this.feet[2];
     const _took = tacticsStep(this, dx, dz);

@@ -109,6 +109,8 @@ export const PARTS_TOO_HEAVY_TEXT = 'The ship\'s parts are too heavy for you to 
 export { BOAT_ACTIONS };
 export const BOAT_TIME_ACTIONS = Object.freeze([BOAT_ACTIONS.timeScaleUp, BOAT_ACTIONS.timeScaleDown, BOAT_ACTIONS.timeScaleReset]);
 export const PLACE_RAISED_TEXT = 'This water is above sea level. Place the ship on open water.';
+// WILD LANDS: a river or lake too shallow for her draft, or too near a fall's lip (naval/riverBoats.js)
+export const RIVER_REFUSED_TEXT = 'The water here is too shallow for this boat, or too close to a fall.';
 export const IRONS_TELL_DEG = 40;
 export const IRONS_TELL_WAY = 0.4;
 export const CSA_BRAKE_MAX = 20;
@@ -1139,6 +1141,8 @@ export function createComeSailAwayRuntime(deps) {
       const before = t.worldMatrix();
       const step = vScale(state.velocityCurrent, dt());
       setPositionChecked(t, vAdd(t.position, quatRotate(t.rotation, step).map(f)), log);
+      const riverY = deps.riverTop?.(t.position);   // WILD LANDS: she rides a river's or a lake's surface
+      if (riverY != null) setPositionChecked(t, [t.position[0], f(riverY), t.position[2]], log);
       setLocalRotationChecked(t, normalizeQ(quatMultiply(t.localRotation, quatAngleAxis(f(f(state.TurnCurrent) * dt()), V_UP))), log);
       carryChildren(boat, before);
     }
@@ -1865,9 +1869,15 @@ export function createComeSailAwayRuntime(deps) {
           return;
         }
       }
-      if (val2.terrain != null && tileMapIndexAtPosition(val2.point, val2.terrain) === 0) {
+      // WILD LANDS: river and lake water she floats on takes her at its surface; too shallow or at a fall refuses her
+      const river = deps.riverNode?.(val2.point, hull) ?? null, riverY = river === 0 ? deps.riverTop?.(val2.point) : null;
+      if (riverY != null) val2.point = [val2.point[0], f(riverY), val2.point[2]];
+      if (river === 1) {
+        deps.midScreenText(RIVER_REFUSED_TEXT, 3);
+        StopPlacing();
+      } else if (val2.terrain != null && (river === 0 || tileMapIndexAtPosition(val2.point, val2.terrain) === 0)) {
         // A water tile above the sea's line (a harbor basin) is refused: placed there she would lie beached.
-        if (ipnm && nodeReadingAt(val2.point, val2.terrain) !== 0) {
+        if (river == null && ipnm && nodeReadingAt(val2.point, val2.terrain) !== 0) {
           deps.midScreenText(PLACE_RAISED_TEXT, 3);
           StopPlacing();
           return;
@@ -1930,9 +1940,10 @@ export function createComeSailAwayRuntime(deps) {
     UpdateBoatNodesAtMapPixel(boat, mapPixel);
   }
 
-  const nodeReadingAt = (point, terrain) => (deps.iliacPuddleNoMore() ? (terrain.sampleHeight(point) < WATER_LEVEL ? 0 : 1) : tileMapIndexAtPosition(point, terrain));
+  // WILD LANDS: on a river or a lake the hull's own water answers (naval/riverBoats.js: deep enough, not at a fall)
+  const nodeReadingAt = (point, terrain, hull = 0) => deps.riverNode?.(point, hull) ?? (deps.iliacPuddleNoMore() ? (terrain.sampleHeight(point) < WATER_LEVEL ? 0 : 1) : tileMapIndexAtPosition(point, terrain));
   function readNodes(boat, terrain) {
-    for (let j = 0; j < boat.NodeTileMapIndices.length; j++) boat.NodeTileMapIndices[j] = nodeReadingAt(boat.Nodes[j].position, terrain);
+    for (let j = 0; j < boat.NodeTileMapIndices.length; j++) boat.NodeTileMapIndices[j] = nodeReadingAt(boat.Nodes[j].position, terrain, boat.hull);
   }
   function nodesInside(boat) {
     if (!deps.isPlayerInside()) return false;
