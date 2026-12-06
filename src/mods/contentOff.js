@@ -94,6 +94,8 @@ export const CONTENT = Object.freeze({
   'quests.knights': true,
   // Merchants, commoners and nobility.
   'quests.folk': true,
+  // Witches, vampires, and the cures for vampirism and lycanthropy.
+  'quests.covens': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

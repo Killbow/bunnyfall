@@ -2,6 +2,8 @@
 // Node tools and tests read the same files. Do not edit; run `node tools/questFileList.mjs` after adding a file.
 // No type check here: a file's shape is the quest law's to check (tools/questCheck.mjs).
 
+import q__CUREVAM from './files/$CUREVAM.js';
+import q__CUREWER from './files/$CUREWER.js';
 import q_00B00Y00 from './files/00B00Y00.js';
 import q_A0C00Y00 from './files/A0C00Y00.js';
 import q_A0C00Y06 from './files/A0C00Y06.js';
@@ -144,6 +146,26 @@ import q_O0B2XY04 from './files/O0B2XY04.js';
 import q_O0B2XY08 from './files/O0B2XY08.js';
 import q_O0B2XY09 from './files/O0B2XY09.js';
 import q_O0B2XY10 from './files/O0B2XY10.js';
+import q_P0A01L00 from './files/P0A01L00.js';
+import q_P0B00L01 from './files/P0B00L01.js';
+import q_P0B00L03 from './files/P0B00L03.js';
+import q_P0B00L04 from './files/P0B00L04.js';
+import q_P0B00L06 from './files/P0B00L06.js';
+import q_P0B01L02 from './files/P0B01L02.js';
+import q_P0B10L07 from './files/P0B10L07.js';
+import q_P0B10L08 from './files/P0B10L08.js';
+import q_P0B10L10 from './files/P0B10L10.js';
+import q_P0B20L09 from './files/P0B20L09.js';
+import q_Q0C00Y01 from './files/Q0C00Y01.js';
+import q_Q0C00Y03 from './files/Q0C00Y03.js';
+import q_Q0C00Y04 from './files/Q0C00Y04.js';
+import q_Q0C00Y06 from './files/Q0C00Y06.js';
+import q_Q0C00Y07 from './files/Q0C00Y07.js';
+import q_Q0C00Y08 from './files/Q0C00Y08.js';
+import q_Q0C0XY02 from './files/Q0C0XY02.js';
+import q_Q0C10Y00 from './files/Q0C10Y00.js';
+import q_Q0C20Y02 from './files/Q0C20Y02.js';
+import q_Q0C4XY04 from './files/Q0C4XY04.js';
 import q_QLBD01 from './files/QLBD01.js';
 import q_QLBD02 from './files/QLBD02.js';
 import q_QLBD03 from './files/QLBD03.js';
@@ -222,6 +244,8 @@ import q_R0C60Y24 from './files/R0C60Y24.js';
 
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
+  q__CUREVAM,
+  q__CUREWER,
   q_00B00Y00,
   q_A0C00Y00,
   q_A0C00Y06,
@@ -364,6 +388,26 @@ export const FILE_LIST = Object.freeze([
   q_O0B2XY08,
   q_O0B2XY09,
   q_O0B2XY10,
+  q_P0A01L00,
+  q_P0B00L01,
+  q_P0B00L03,
+  q_P0B00L04,
+  q_P0B00L06,
+  q_P0B01L02,
+  q_P0B10L07,
+  q_P0B10L08,
+  q_P0B10L10,
+  q_P0B20L09,
+  q_Q0C00Y01,
+  q_Q0C00Y03,
+  q_Q0C00Y04,
+  q_Q0C00Y06,
+  q_Q0C00Y07,
+  q_Q0C00Y08,
+  q_Q0C0XY02,
+  q_Q0C10Y00,
+  q_Q0C20Y02,
+  q_Q0C4XY04,
   q_QLBD01,
   q_QLBD02,
   q_QLBD03,
