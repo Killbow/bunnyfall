@@ -16,6 +16,10 @@ import {
   canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel,
   MAX_SCALING_LEVEL_MIN, MAX_SCALING_LEVEL_MAX,
 } from '../magic/spellMaker.js';
+import { isCustomPriced } from '../magic/spellcost.js';
+
+const capFloorTip = () => t('spellbook.capFloorTip',
+  'A cap lowers this spell\'s strength. It costs less only when the capped spell would be cheaper as a fixed-strength spell.');
 import { t } from './textManager.js';
 import { shownSpellName } from '../items/loot.js';
 import { spellQuickslot, setSpellQuickslot, clearSpellQuickslot } from '../items/quickslots.js';
@@ -271,6 +275,7 @@ function paint() {
   if (sel.canCap) {
     const capRow = el('div', 'sb-frame sb-scalecap');
     capRow.append(el('span', 'sb-renamelabel', t('spellbook.maxScalingLevel', 'Max scaling level')));
+    if (isCustomPriced(sel.spell)) capRow.title = capFloorTip();
     const curCap = sel.maxScalingLevel ?? Math.max(
       MAX_SCALING_LEVEL_MIN,
       Math.min(MAX_SCALING_LEVEL_MAX, Math.trunc(Number(deps.entity?.level) || MAX_SCALING_LEVEL_MAX)),

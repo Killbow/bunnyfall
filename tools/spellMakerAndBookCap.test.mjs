@@ -1,4 +1,4 @@
-// Unit tests for Spell Maker flat base bounds, per-spell maxScalingLevel controls, editBookSpell hygiene,
+// Unit tests for Spell Maker flat base bounds, spellbook maxScalingLevel controls, editBookSpell hygiene,
 // wire bounds, and save round-tripping.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import {
   stepMaxScalingLevel, normalizeMaxScalingLevel, canCapSpellScaling,
 } from '../src/magic/spellMaker.js';
 import {
-  SpellMakerWindow, MAX_SCALING_LEVEL_RECTS, _setSpellMakerArtForTests,
+  SpellMakerWindow, _setSpellMakerArtForTests,
 } from '../src/ui/spellMakerWindow.js';
 import { PORT_SPECS } from '../src/ui/enhancedPorts.js';
 import {
@@ -152,66 +152,30 @@ test('withinSpellmaker and wire validators enforce Method D bounds and CAST_LEVE
   assert.equal(landedGift.effects[0].durationMod, 0);
 });
 
-test('SpellMakerWindow and Enhanced Plus port support Max Scaling Level and update SP/gold previews live', () => {
+test('The Spell Maker has no level cap control; a new scaling spell is made uncapped and capped in the spellbook', () => {
   _setSpellMakerArtForTests({ w: 320, h: 200 }, { w: 40, h: 80, tex: {} }, { w: 320, h: 200 });
   const caster = makeCaster(37, 90000);
   const win = new SpellMakerWindow({ entity: caster });
-  assert.equal(win.hasLevelScaling(), false);
-
-  win._addAndEditSlot({ type: 43, subType: 255, key: '43,255', name: 'Mark' });
-  win.editor._close();
-  assert.equal(win.hasLevelScaling(), false);
-
-  win._newSpell();
   win._addAndEditSlot({ type: 35, subType: 255, key: '35,255', name: 'Shield', duration: true, magnitude: true });
   win.editor.setValue('durationBase', 1);
   win.editor.setValue('durationMod', 59);
-  win.editor.setValue('durationPerLevel', 1);
   win.editor.setValue('magnitudeBaseLow', 496);
   win.editor.setValue('magnitudeBaseHigh', 496);
   win.editor.setValue('magnitudeLevelBase', 1);
   win.editor.setValue('magnitudeLevelHigh', 1);
-  const editorUncappedSp = win.editor.cost();
+  assert.equal(win.editor.cost(), editedEffectCost(win.slots[0], caster).sp);
   win.editor._close();
 
-  assert.equal(win.hasLevelScaling(), true);
-  assert.equal(win.maxScalingLevel, null);
-  const uncappedSp = win.totalSpellPointCost;
-  const uncappedGold = win.totalGoldCost;
+  assert.equal(win.maxScalingLevel, undefined);
+  const leftBlocks = PORT_SPECS.spellMaker.view(win).blocks[1].cols[0];
+  assert.equal(leftBlocks.find((b) => b.type === 'group' && b.title === 'Max scaling level'), undefined);
 
-  const [ux, uy] = [MAX_SCALING_LEVEL_RECTS.up[0] + 2, MAX_SCALING_LEVEL_RECTS.up[1] + 2];
-  win.click(ux, uy);
-  win.click(ux, uy);
-  assert.equal(win.maxScalingLevel, 2);
-  assert.equal(win.maxScalingLevelText(), 'Cap Lv 2');
-  assert.ok(win.totalSpellPointCost < uncappedSp);
-  assert.ok(win.totalGoldCost <= uncappedGold);
-
-  win._openEditor(0);
-  assert.ok(win.editor.cost() < editorUncappedSp);
-  assert.equal(win.editor.cost(), editedEffectCost(win.slots[0], caster, { maxScalingLevel: 2 }).sp);
-  win.editor._close();
-
-  const portView = PORT_SPECS.spellMaker.view(win);
-  const leftBlocks = portView.blocks[1].cols[0];
-  const scaleGroup = leftBlocks.find((b) => b.type === 'group' && b.title === 'Max scaling level');
-  assert.ok(scaleGroup);
-  assert.equal(scaleGroup.blocks[0].items[1].label, 'Cap Lv 2');
-
-  win.name = 'Capped Shield';
+  win.name = 'Plain Shield';
   win._buy();
   assert.equal(caster.spells.length, 1);
-  assert.equal(caster.spells[0].maxScalingLevel, 2);
+  assert.equal(caster.spells[0].maxScalingLevel, undefined);
   assert.equal(caster.spells[0].effects[0].magnitudeBaseHigh, 496);
-
-  const [rx, ry] = [MAX_SCALING_LEVEL_RECTS.reset[0] + 4, MAX_SCALING_LEVEL_RECTS.reset[1] + 2];
-  win._dismissBox();
-  win._addAndEditSlot({ type: 4, subType: 0, key: '4,0', name: 'Damage Health', magnitude: true });
-  win.editor._close();
-  win.click(ux, uy);
-  assert.equal(win.maxScalingLevel, 1);
-  win.click(rx, ry);
-  assert.equal(win.maxScalingLevel, null);
+  assert.equal(canCapSpellScaling(caster.spells[0]), true);
   assert.equal(spellMakerCost(win._spell(), caster).sp, win.totalSpellPointCost);
 });
 
@@ -447,6 +411,38 @@ test('Enhanced Spellbook renders free Max Scaling Level control, updates SP cost
     assert.equal(caster.goldPieces, 777);
 
     mounted.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});
+
+test('the spellbook explains the cap price rule on a custom spell only', () => {
+  const { doc, win, host } = createFakeDom();
+  const prevDoc = globalThis.document, prevWin = globalThis.window;
+  globalThis.document = doc;
+  globalThis.window = win;
+  try {
+    const caster = makeCaster(37, 777);
+    const custom = buildCustomSpell({
+      name: 'Long Regen', element: 4, rangeType: 0, index: -1,
+      slots: [{ type: 18, subType: 255, settings: { durationBase: 5, durationMod: 55, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 20, magnitudeLevelHigh: 20, magnitudePerLevel: 1 } }],
+    });
+    const stock = {
+      name: 'Balyna\'s Balm', index: 12, element: 4, rangeType: 0, icon: 4,
+      effects: [{ type: 10, subType: 8, durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1, magnitudeBaseLow: 5, magnitudeBaseHigh: 10, magnitudeLevelBase: 1, magnitudeLevelHigh: 2, magnitudePerLevel: 1 }],
+    };
+    const tipOf = (spell) => {
+      caster.spells = [spell];
+      const mounted = mountEnhancedSpellbook(host, { entity: caster, spells: () => caster.spells, castCost: (sp) => calculateCastCost(sp, caster).sp });
+      const row = host.querySelector('.sb-scalecap');
+      assert.ok(row, 'the cap row shows');
+      const tip = row.title;
+      mounted.destroy();
+      return tip;
+    };
+    assert.equal(tipOf(custom), 'A cap lowers this spell\'s strength. It costs less only when the capped spell would be cheaper as a fixed-strength spell.');
+    assert.equal(tipOf(stock), undefined);
   } finally {
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
