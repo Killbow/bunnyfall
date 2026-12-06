@@ -59,7 +59,7 @@ export function grantSpeciesOf(c) {
     .map((o) => resolveEncounterTableIndex({ climateIndex: c, ...o })).filter((i) => i != null);
   const set = tables.length ? new Set(tables.flatMap((i) => encounterTableChoices(/** @type {number} */ (i)).flat())) : null;
   if (set?.has(MOBILE_TYPES.Rat)) set.add(WERERAT);
-  if (set) for (const id of kitSpeciesFor(set, c)) set.add(id);   // the bestiary kit's wild swaps (bestiary/swaps.js)
+  if (set) for (const id of kitSpeciesFor(/** @type {Set<number>} */ (set), /** @type {number} */ (c))) set.add(id);   // the bestiary kit's wild swaps (bestiary/swaps.js)
   _speciesOf.set(key, set);
   return set;
 }
