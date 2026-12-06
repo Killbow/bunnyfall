@@ -40,7 +40,7 @@ import { SpellImpactFx, SpellImpactPass, SPELL_IMPACT_PROGRAMS, elementFxKind, I
 import { warmPrograms } from '../render/warmPrograms.js';
 import { startPrograms } from '../render/glProgram.js';
 import { createSpellImpactSounds } from './spellImpactSound.js';
-import { createMagicCandle } from './magicCandle.js';
+import { createMagicCandle, withoutOwnCandle } from './magicCandle.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
 import { setPlayerDoor } from '../player/playerDoor.js';
 import { tellPlayerCast } from './playerCasts.js';
@@ -1205,9 +1205,10 @@ export function createPlayerMagic({
     },
     batches() {
       const intensity = spellIntensity();
-      if (intensity === 1) return batches;
-      if (!intensity) return batches.filter((batch) => candleBatches.has(batch));
-      return batches.map((batch) => candleBatches.has(batch) ? batch : {
+      const list = withoutOwnCandle(batches, candle.batch(), mwViewThirdPerson());
+      if (intensity === 1) return list;
+      if (!intensity) return list.filter((batch) => candleBatches.has(batch));
+      return list.map((batch) => candleBatches.has(batch) ? batch : {
         ...batch,
         conceal: batch.conceal ? { ...batch.conceal, alpha: batch.conceal.alpha * intensity } : allyConceal({ alpha: intensity }),
       });

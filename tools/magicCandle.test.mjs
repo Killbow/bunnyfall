@@ -2,7 +2,7 @@
 // the head, one record frame after frame, so a dark mine does not shimmer round it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMagicCandle, candleBase, CANDLE } from '../src/magic/magicCandle.js';
+import { createMagicCandle, candleBase, CANDLE, withoutOwnCandle } from '../src/magic/magicCandle.js';
 
 const candle = () => {
   let seed = 7;
@@ -34,4 +34,13 @@ test('the light is one record frame to frame, follows the feet, and goes out wit
   assert.deepEqual([a.x, a.y, a.z], candleBase([1, 0.5, 2], 1.75, null));
   c.update(1 / 60, { active: false, feet: [1, 0.5, 2], height: 1.75, forward: null });
   assert.equal(c.light(), null);
+});
+
+test("the caster's own candle is left out in first person and kept in third person", () => {
+  const own = { id: 'own' }, peer = { id: 'peer' }, missile = { id: 'missile' }, list = [missile, own, peer];
+  assert.deepEqual(withoutOwnCandle(list, own, false), [missile, peer]);
+  assert.equal(withoutOwnCandle(list, own, true), list);
+  assert.equal(withoutOwnCandle(list, null, false), list);
+  assert.equal(withoutOwnCandle([missile, peer], own, false).length, 2);
+  assert.deepEqual(list, [missile, own, peer]);
 });
