@@ -100,6 +100,8 @@ export const CONTENT = Object.freeze({
   'quests.daedra': true,
   // Foraging, Roleplay & Realism and Warm Ashes Ships.
   'quests.mods': true,
+  // The main quest and Daggerfall's own starters (S*, _BRISIEN, the tutorial).
+  'quests.main': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

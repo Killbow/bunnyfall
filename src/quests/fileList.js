@@ -275,6 +275,40 @@ import q_R0C60Y24 from './files/R0C60Y24.js';
 import q_RRMSTARM0 from './files/RRMSTARM0.js';
 import q_RRMSTARM1 from './files/RRMSTARM1.js';
 import q_RRMSTARM2 from './files/RRMSTARM2.js';
+import q_S0000001 from './files/S0000001.js';
+import q_S0000002 from './files/S0000002.js';
+import q_S0000003 from './files/S0000003.js';
+import q_S0000004 from './files/S0000004.js';
+import q_S0000005 from './files/S0000005.js';
+import q_S0000006 from './files/S0000006.js';
+import q_S0000007 from './files/S0000007.js';
+import q_S0000008 from './files/S0000008.js';
+import q_S0000009 from './files/S0000009.js';
+import q_S0000010 from './files/S0000010.js';
+import q_S0000011 from './files/S0000011.js';
+import q_S0000012 from './files/S0000012.js';
+import q_S0000013 from './files/S0000013.js';
+import q_S0000015 from './files/S0000015.js';
+import q_S0000016 from './files/S0000016.js';
+import q_S0000017 from './files/S0000017.js';
+import q_S0000018 from './files/S0000018.js';
+import q_S0000020 from './files/S0000020.js';
+import q_S0000021 from './files/S0000021.js';
+import q_S0000022 from './files/S0000022.js';
+import q_S0000100 from './files/S0000100.js';
+import q_S0000101 from './files/S0000101.js';
+import q_S0000102 from './files/S0000102.js';
+import q_S0000103 from './files/S0000103.js';
+import q_S0000104 from './files/S0000104.js';
+import q_S0000106 from './files/S0000106.js';
+import q_S0000107 from './files/S0000107.js';
+import q_S0000500 from './files/S0000500.js';
+import q_S0000501 from './files/S0000501.js';
+import q_S0000502 from './files/S0000502.js';
+import q_S0000503 from './files/S0000503.js';
+import q_S0000977 from './files/S0000977.js';
+import q_S0000988 from './files/S0000988.js';
+import q_S0000999 from './files/S0000999.js';
 import q_T0C00Y00 from './files/T0C00Y00.js';
 import q_U0C00Y00 from './files/U0C00Y00.js';
 import q_V0C00Y00 from './files/V0C00Y00.js';
@@ -286,6 +320,29 @@ import q_WAQ_SHIP_SMALLRAID from './files/WAQ_SHIP_SMALLRAID.js';
 import q_X0C00Y00 from './files/X0C00Y00.js';
 import q_Y0C00Y00 from './files/Y0C00Y00.js';
 import q_Z0C00Y00 from './files/Z0C00Y00.js';
+import q__BRISIEN from './files/_BRISIEN.js';
+import q__TUTOR__ from './files/_TUTOR__.js';
+import q___DEMO01 from './files/__DEMO01.js';
+import q___DEMO02 from './files/__DEMO02.js';
+import q___DEMO03 from './files/__DEMO03.js';
+import q___DEMO04 from './files/__DEMO04.js';
+import q___DEMO05 from './files/__DEMO05.js';
+import q___DEMO06 from './files/__DEMO06.js';
+import q___DEMO07 from './files/__DEMO07.js';
+import q___DEMO08 from './files/__DEMO08.js';
+import q___DEMO09 from './files/__DEMO09.js';
+import q___DEMO10 from './files/__DEMO10.js';
+import q___DEMO11 from './files/__DEMO11.js';
+import q___DEMO12 from './files/__DEMO12.js';
+import q___DEMO13 from './files/__DEMO13.js';
+import q___DEMO14 from './files/__DEMO14.js';
+import q___DEMO15 from './files/__DEMO15.js';
+import q___DEMO16 from './files/__DEMO16.js';
+import q___DEMO17 from './files/__DEMO17.js';
+import q___DEMO18 from './files/__DEMO18.js';
+import q___DEMO19 from './files/__DEMO19.js';
+import q___DEMO20 from './files/__DEMO20.js';
+import q___DEMO21 from './files/__DEMO21.js';
 
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
@@ -562,6 +619,40 @@ export const FILE_LIST = Object.freeze([
   q_RRMSTARM0,
   q_RRMSTARM1,
   q_RRMSTARM2,
+  q_S0000001,
+  q_S0000002,
+  q_S0000003,
+  q_S0000004,
+  q_S0000005,
+  q_S0000006,
+  q_S0000007,
+  q_S0000008,
+  q_S0000009,
+  q_S0000010,
+  q_S0000011,
+  q_S0000012,
+  q_S0000013,
+  q_S0000015,
+  q_S0000016,
+  q_S0000017,
+  q_S0000018,
+  q_S0000020,
+  q_S0000021,
+  q_S0000022,
+  q_S0000100,
+  q_S0000101,
+  q_S0000102,
+  q_S0000103,
+  q_S0000104,
+  q_S0000106,
+  q_S0000107,
+  q_S0000500,
+  q_S0000501,
+  q_S0000502,
+  q_S0000503,
+  q_S0000977,
+  q_S0000988,
+  q_S0000999,
   q_T0C00Y00,
   q_U0C00Y00,
   q_V0C00Y00,
@@ -573,4 +664,27 @@ export const FILE_LIST = Object.freeze([
   q_X0C00Y00,
   q_Y0C00Y00,
   q_Z0C00Y00,
+  q__BRISIEN,
+  q__TUTOR__,
+  q___DEMO01,
+  q___DEMO02,
+  q___DEMO03,
+  q___DEMO04,
+  q___DEMO05,
+  q___DEMO06,
+  q___DEMO07,
+  q___DEMO08,
+  q___DEMO09,
+  q___DEMO10,
+  q___DEMO11,
+  q___DEMO12,
+  q___DEMO13,
+  q___DEMO14,
+  q___DEMO15,
+  q___DEMO16,
+  q___DEMO17,
+  q___DEMO18,
+  q___DEMO19,
+  q___DEMO20,
+  q___DEMO21,
 ]);
