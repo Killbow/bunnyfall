@@ -17,6 +17,7 @@ const { dfMeshToModel } = await import('../../src/world/meshReader.js');
 const { patchSeams } = await import('../../src/world/arch3dSeams.js');
 const { customModelFor, customAliasFor } = await import('../../src/world/customModels.js');
 const { CITY_ART_ARCHIVE, cityPainting } = await import('../../src/world/city/cityArt.js');
+const { PROP_ART_ARCHIVE, propPainting } = await import('../../src/world/city/propArt.js');
 const { dfLook, lookSeed, setDfLookPalette } = await import('../../src/world/dfLook.js');
 const { planStoreys, townBuildingCount } = await import('../../src/world/city/storeys.js');
 const { townRank } = await import('../../src/world/city/towerLaw.js');
@@ -24,7 +25,7 @@ const { townRank } = await import('../../src/world/city/towerLaw.js');
 const mul = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 
 /** Runs `f` with the world data's notes (block overrides found, and the like) kept off the console. */
-function quietly(f) {
+export function quietly(f) {
   const warn = console.warn, log = console.log;
   console.warn = () => {}; console.log = () => {};
   try { return f(); } finally { console.warn = warn; console.log = log; }
@@ -62,7 +63,7 @@ export async function openWorld(A) {
       const k = `${archive}_${record}`;
       if (pics.has(k)) return pics.get(k);
       let pic = null;
-      if (archive === CITY_ART_ARCHIVE) { const p = cityPainting(record); pic = p && dfLook(p, lookSeed(archive, record)); }
+      if (archive === CITY_ART_ARCHIVE || archive === PROP_ART_ARCHIVE) { const p = archive === CITY_ART_ARCHIVE ? cityPainting(record) : propPainting(record); pic = p && dfLook(p, lookSeed(archive, record)); }
       else {
         const a = applyClimate(archive, record, climate, SEASON.Summer), t = texFile(a) ?? texFile(archive), bm = t?.getDFBitmap?.(record, 0);
         if (bm?.width) {
@@ -79,7 +80,7 @@ export async function openWorld(A) {
   /**
    * A town, laid out in its own frame: its models and its buildings' home frames, as pixelBuild.js records them.
    * @returns {null | { loc: any, layout: any, climate: number, placed: { mesh: any, local: number[] }[],
-   *   frames: Map<number, { key: number, type: number|null, box: number[], rects: number[][], parts: [any, number[]][] }>,
+   *   frames: Map<number, { key: number, type: number|null, box: number[], rects: number[][], parts: [any, number[], string][] }>,
    *   pictureOf: (archive: number, record: number) => any }}
    */
   /** `storeys`: raise the houses as the game does (world/city/storeys.js). */
@@ -103,8 +104,8 @@ export async function openWorld(A) {
         const rects = footRectsAt(feet.get(p.modelIdNum), local);
         const type = b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[p.recordIndex]?.buildingType ?? null;
         const f = frames.get(key);
-        if (!f) frames.set(key, { key, type, box: [...box], rects, parts: [[mesh, local]] });
-        else { for (let i = 0; i < 3; i++) { f.box[i] = Math.min(f.box[i], box[i]); f.box[i + 3] = Math.max(f.box[i + 3], box[i + 3]); } f.rects.push(...rects); f.parts.push([mesh, local]); }
+        if (!f) frames.set(key, { key, type, box: [...box], rects, parts: [[mesh, local, `${b.x},${b.y},${index}`]] });
+        else { for (let i = 0; i < 3; i++) { f.box[i] = Math.min(f.box[i], box[i]); f.box[i + 3] = Math.max(f.box[i + 3], box[i + 3]); } f.rects.push(...rects); f.parts.push([mesh, local, `${b.x},${b.y},${index}`]); }
       }
     }
     return { loc, layout, climate, placed, frames, raised, pictureOf: picturesIn(climate) };

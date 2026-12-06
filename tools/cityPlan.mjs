@@ -2,12 +2,12 @@
 // buildings as the pixel build does (box, walled footprint rects, building type), raises its storeys, runs the tower
 // law over them and draws the town from the air, before and after, with the software rasterizer: a check of the law on real towns that
 // needs no GPU. Flats (trees, people, signs) and the ground's pictures are not drawn; the ground is one plain colour.
-// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone]
+// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone] [--props]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
 import { target, perspective, drawMesh, haze, blit } from './lib/softRaster.mjs';
-import { openWorld } from './lib/townModel.mjs';
+import { openWorld, quietly } from './lib/townModel.mjs';
 
 const A = process.env.ARENA2_PATH;
 if (!A) { console.error('set ARENA2_PATH'); process.exit(2); }
@@ -19,7 +19,7 @@ const { towerMesh } = await import('../src/world/city/towerKit.js');
 const { townBuildingsOf, planCityTowers } = await import('../src/world/city/cityTowerBuild.js');
 const { localAabb } = await import('../src/render/frustum.js');
 const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
-const { planTerraces, terraceLift, landLean } = await import('../src/world/city/terraces.js');
+const { planTerraces, terraceLift, terraceHeight, landLean } = await import('../src/world/city/terraces.js');
 const { terraceMesh, terraceTops } = await import('../src/world/city/terraceKit.js');
 const { dressInWall } = await import('../src/world/city/towerKit.js');
 const { makeBuildingKey } = await import('../src/talk/talkTopics.js');
@@ -39,7 +39,7 @@ const rank = townRank({ buildings: frames.size });
 if (flags.get('debug')) for (const f of frames.values()) if ([BUILDING_TYPES.Palace, BUILDING_TYPES.Temple].includes(f.type)) console.log('  debug', f.type, f.box.map((v) => +v.toFixed(1)).join(' '), 'doors', JSON.stringify(f.doors.map((r) => r.map((v) => +v.toFixed(1)))), 'rects', f.rects.length, 'square', JSON.stringify(largestSquare(f)?.map((v) => +v.toFixed(1))), 'full', JSON.stringify(largestSquare(f, { avoidDoors: false })?.map((v) => +v.toFixed(1))), 'roof', (() => { const q = largestSquare(f, { avoidDoors: false }); if (!q) return null; const m = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; return [[0, 0], [q[0] - m[0] + 0.6, q[1] - m[1] + 0.6], [q[2] - m[0] - 0.6, q[3] - m[1] - 0.6]].map(([dx, dz]) => +(probe.at(f.key, m[0] + dx, m[1] + dz) ?? NaN).toFixed(1)); })());
 // The game's own plan (world/city/cityTowerBuild.js): the buildings' towers and the ground's, in the town's frame.
 const modelBox = (id) => { const m = world.modelOf(id); return m?.positions?.length ? localAabb(m.positions) : null; };
-const { towers } = planCityTowers({ frames: grown.frames, loc: layout, town: loc.mapTableData?.mapId ?? 0, climate, modelBox });
+const { towers, ground: groundTw } = planCityTowers({ frames: grown.frames, loc: layout, town: loc.mapTableData?.mapId ?? 0, climate, modelBox });
 if (flags.get('city-stone')) for (const t of towers) t.wall = null;
 const typeName = Object.fromEntries(Object.entries(BUILDING_TYPES).map(([k, v]) => [v, k]));
 const count = (t) => [...frames.values()].filter((f) => f.type === t).length;
@@ -69,6 +69,42 @@ const liftOf = (id, M) => { const l = terraces?.models.get(id); if (!l) return M
 const terraceWall = towers.find((t) => (t.kind === 'wallTower' || t.kind === 'gateTower') && t.wall)?.wall ?? null;
 const terraceStone = terraces ? dressInWall(terraceMesh(terraces), terraceWall) : null, terraceTop = terraces ? terraceTops(terraces) : null;
 
+// --props: the street pieces where the game puts them (world/city/propPlan.js), on the walkers' grid as the game cuts
+// it (the raised ground's edges, the towers' feet). Yards and quays are not kept free here (the game does).
+const doorView = { list: [] };
+const props = !flags.get('props') ? null : await (async () => {
+  const { CityNavigation } = await import('../src/world/cityNavigation.js');
+  const { carveTerraces } = await import('../src/world/city/terraceBuild.js');
+  const { carveTowerFeet } = await import('../src/world/city/groundTowers.js');
+  const { planCityProps } = await import('../src/world/city/propPlan.js');
+  const { CITY_PROPS } = await import('../src/world/city/props/index.js');
+  const { collectBlockFlats } = await import('../src/world/rmbFlats.js');
+  const { doorCornersOf, doorNormalOf } = await import('../src/guilds/hallBanners.js');
+  const nav = new CityNavigation(layout.width, layout.height);
+  for (const b of layout.blocks) {
+    const tiles = b.dfBlock.rmbBlock.fldHeader.groundData.groundTiles;
+    nav.setBlockData(b.x, b.y, b.dfBlock.rmbBlock.fldHeader.autoMapData, (tx, ty) => tiles[tx][ty].textureRecord, { enhancedWater: true });
+  }
+  if (groundTw?.length) carveTowerFeet(nav, groundTw);
+  if (terraces) carveTerraces(nav, terraces);
+  const buildings = [];
+  for (const f of grown.frames.values()) {
+    let door = null, normal = null;
+    for (const [mesh, local, id] of f.parts) { const d = mesh.doors?.[0]; if (d) { const M = liftOf(id, local); door = doorCornersOf(d, M); normal = doorNormalOf(d, M); break; } }
+    buildings.push({ key: f.key, type: f.type, rects: f.rects, door, normal });
+  }
+  doorView.list = buildings.filter((b) => b.door && b.normal);
+  const spots = [];
+  for (const b of layout.blocks) for (const fl of quietly(() => collectBlockFlats(b.dfBlock, 504))) spots.push([b.originX + fl.x, b.originZ + fl.z, 0.9]);
+  const t0 = performance.now();
+  const plan = planCityProps({ loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav, buildings, groundAt: (x, z) => (terraces ? terraceHeight(terraces, x, z) : 0), spots });
+  const n = {}; for (const p of plan.props) { const k = p.name.replace(/\d$|_.*$/, ''); n[k] = (n[k] ?? 0) + 1; }
+  console.log(`  props: ${plan.props.length} in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells taken: ${JSON.stringify(n)}`);
+  if (flags.get('debug')) for (const p of plan.props) if (/^stall|^sign_tavern/.test(p.name)) console.log(`    ${p.name} at ${p.x.toFixed(0)},${p.z.toFixed(0)} y ${p.y.toFixed(1)}`);
+  const meshes = new Map(), meshOf = (name) => { if (!meshes.has(name)) meshes.set(name, CITY_PROPS[name].build()); return meshes.get(name); };
+  return plan.props.map((p) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [meshOf(p.name), [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, p.x, p.y, p.z, 1]]; });
+})();
+
 // The view: from the south-west corner, high, looking at the town's middle.
 let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
 for (const f of frames.values()) { lo = [Math.min(lo[0], f.box[0]), Math.min(lo[1], f.box[2])]; hi = [Math.max(hi[0], f.box[3]), Math.max(hi[1], f.box[5])]; }
@@ -91,7 +127,17 @@ const ground = (() => {
 const nearKind = typeof flags.get('near') === 'string' ? flags.get('near') : null;
 const atXZ = typeof flags.get('at') === 'string' ? flags.get('at').split(',').map(Number) : null;
 const near = atXZ ? { x: atXZ[0], z: atXZ[1], opts: { h: 20 } } : flags.get('near') && towers.length ? towers.filter((t) => !nearKind || t.kind === nearKind).reduce((a, b) => (Number(b.opts.h ?? 0) > Number(a.opts.h ?? 0) ? b : a), { opts: {} }) : null;
-const view = near
+// --door=<type name>[:<n>]: from the street, 14 m out from the n-th door of that type and 5 m up, looking at it.
+const doorPick = typeof flags.get('door') === 'string' ? (() => {
+  const [tn, k = '0'] = flags.get('door').split(':'), list = doorView.list.filter((b) => typeName[b.type] === tn);
+  const b = list[Number(k) % Math.max(1, list.length)];
+  if (!b) { console.log(`  no door of ${tn}`); return null; }
+  const m = [(b.door.a[0] + b.door.b[0]) / 2, Math.min(b.door.a[1], b.door.b[1]), (b.door.a[2] + b.door.b[2]) / 2], n = b.normal, l = Math.hypot(n[0], n[2]);
+  const side = Number(flags.get('side') ?? 0.35), d = Number(flags.get('dist') ?? 14), ux = n[0] / l, uz = n[2] / l;
+  console.log(`  door of ${tn} #${k} of ${list.length} at ${m.map((v) => v.toFixed(1)).join(',')}`);
+  return { eye: [m[0] + (ux - uz * side) * d, m[1] + Number(flags.get('height') ?? 5), m[2] + (uz + ux * side) * d], at: [m[0], m[1] + 2, m[2]], fov: 1.0, hz: [30, 400] };
+})() : null;
+const view = doorPick ? doorPick : near
   ? { eye: [near.x + Math.sin(yaw) * Number(flags.get('dist') ?? 70), Number(flags.get('height') ?? 24), near.z + Math.cos(yaw) * Number(flags.get('dist') ?? 70)], at: [near.x, atXZ ? Number(flags.get('height') ?? 24) * 0.5 : Number(near.opts.h ?? 20) * 0.45, near.z], fov: 0.95, hz: [40, 600] }
   : { eye, at: [mid[0], 0, mid[2]], fov: 0.85, hz: [span * 0.3, span * 1.6] };
 const shot = (withTowers) => {
@@ -100,6 +146,7 @@ const shot = (withTowers) => {
   for (const p of (withTowers ? grown : town).placed) drawMesh(t, cam, p.mesh, withTowers ? liftOf(p.id, p.local) : p.local, pictureOf);
   if (withTowers) for (const tw of towers) { const m = towerMesh(tw); if (m) drawMesh(t, cam, m, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tw.x, tw.y + terraceLift(terraces, tw.x, tw.z), tw.z, 1], pictureOf); }
   if (withTowers && terraceStone) drawMesh(t, cam, terraceStone, null, pictureOf);
+  if (withTowers && props) for (const [m, M] of props) drawMesh(t, cam, m, M, pictureOf);
   if (withTowers && terraceTop?.indices.length) drawMesh(t, cam, { positions: terraceTop.positions, uvs: new Float32Array((terraceTop.positions.length / 3) * 2), indices: terraceTop.indices, subMeshes: [{ startIndex: 0, primitiveCount: terraceTop.indices.length / 3 }] }, null, null, { flat: flags.get('true-ground') ? [112, 116, 92] : [150, 140, 112] });   // raised ground tinted for review; --true-ground paints it as the ground
   haze(t, [196, 210, 222], view.hz[0], view.hz[1], 0.55);
   return t;

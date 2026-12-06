@@ -1,0 +1,258 @@
+// @ts-check
+// GRAND CITIES, Part 7: where a town's street pieces stand (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+// "Street dressing"). Pure: from the town's blocks, its walkers' grid, its buildings and what is already there, the
+// same list on every client. In the town's frame (x, z in metres, the grid's cells NAV_CELL across, y the raised ground).
+//   - Doors: a shop's trade sign on a bracket beside its door, a striped awning over half of them, a wall lantern
+//     beside a tavern's, temple's, bank's or hall's; a bench and barrels by a tavern, barrels by a merchant, a tub of
+//     flowers by a house. A door's lane (3 m out from it) is never used.
+//   - Squares: the town's largest open paved grounds (by rank) get market stalls ringed round their middle, facing it,
+//     the stock of each beside it, a handcart, benches, tubs and lanterns (rune lanterns in cities and capitals).
+//   - Streets: lanterns along wide streets, and crates, barrels and sacks against the walls, never in a narrow lane.
+// Every ground piece stands on open, walkable, level ground (one terrace level, off a flight), clear of flats, yards,
+// quays and the clock tower's square (`avoid`), and its cells are cut out of the walkers' grid (propBuild.js).
+import { NAV_CELL, HALF_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
+import { BUILDING_TYPES as BT, isResidence } from '../buildingNames.js';
+import { RANK } from './towerLaw.js';
+import { mulberry32 } from '../../combat/bloodArt.js';
+
+/** Every number the placement uses, indexed by rank (hamlet, village, town, city, capital) where it is an array. */
+export const PROP_LAW = Object.freeze({
+  markets: [0, 0, 1, 1, 2], stalls: [0, 0, 3, 6, 10], stallGap: 6.5,
+  lanternEvery: [0, 0, 26, 20, 15], clutterEvery: [0, 34, 22, 16, 12], runeShare: [0, 0, 0, 0.25, 0.35],
+  squareCore: 5, squarePaved: 6, streetPaved: 7, streetWide: 2.5, doorLane: 3, awningShare: 0.55, tubShare: 0.3,
+});
+
+/** The trade a building's sign shows. */
+const TRADE = Object.freeze({
+  [BT.Tavern]: 'tavern', [BT.WeaponSmith]: 'smith', [BT.Armorer]: 'armourer', [BT.Alchemist]: 'alchemist', [BT.Bank]: 'bank',
+  [BT.Bookseller]: 'books', [BT.Library]: 'books', [BT.GemStore]: 'gems', [BT.ClothingStore]: 'clothier',
+  [BT.GeneralStore]: 'general', [BT.PawnShop]: 'general', [BT.FurnitureStore]: 'general',
+});
+const LIT_DOORS = /** @type {Set<number>} */ (new Set([BT.Tavern, BT.Temple, BT.Bank, BT.GuildHall, BT.Palace]));
+const STOCKED = /** @type {Set<number>} */ (new Set([BT.Tavern, BT.GeneralStore, BT.WeaponSmith, BT.Armorer, BT.PawnShop]));
+
+/** A ground piece's footprint: its middle's offset and half extents in its own frame, metres. */
+export const PROP_FOOT = Object.freeze({
+  stall: { c: [-0.2, -0.15], h: [2.1, 1.25] }, crates: { c: [0, -0.15], h: [0.75, 0.75] }, barrels: { c: [0, 0.05], h: [0.8, 1.0] },
+  sacks: { c: [0, 0.15], h: [0.6, 0.6] }, handcart: { c: [0, -0.6], h: [0.62, 1.45] }, bench: { c: [0, 0], h: [0.85, 0.25] },
+  flowerTub: { c: [0, 0], h: [0.45, 0.45] }, lanternPost: { c: [0, 0], h: [0.2, 0.2] }, runeLantern: { c: [0, 0], h: [0.2, 0.2] },
+});
+
+/**
+ * @typedef {{ key: number, type: number|null, rects: number[][], door?: { a: number[], b: number[] } | null, normal?: number[] | null }} PropBuilding
+ *   in the town's frame; `rects` [x0, z0, x1, z1]
+ * @typedef {{ name: string, x: number, y: number, z: number, yaw: number, mount: 'ground'|'wall', light?: { kind: 'oil'|'rune', at: number[] } }} PropPlacement
+ */
+
+/**
+ * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
+ *   nav: { grid: Uint8Array, width: number, height: number }, buildings: PropBuilding[],
+ *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][] }} o
+ *   `nav`: the walkers' grid (cityNavigation.js, the terraces already cut); `avoid`: rects [x0, z0, x1, z1] kept free;
+ *   `spots`: points [x, z, r] kept free (flats, boards, lights).
+ * @returns {{ props: PropPlacement[], cells: number[] }} `cells`: the grid cells the ground pieces stand on
+ */
+export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () => 0, avoid = [], spots = [] }) {
+  const L = PROP_LAW, W = nav.width, H = nav.height, props = /** @type {PropPlacement[]} */ ([]), taken = new Uint8Array(W * H);
+  if (rank < RANK.village) return { props, cells: [] };
+  const rand = mulberry32((town ^ 0x5eed7) >>> 0);
+  const weight = (gx, gy) => (gx >= 0 && gy >= 0 && gx < W && gy < H ? nav.grid[gy * W + gx] >> 4 : 0);
+  const cellOf = (v) => Math.floor(v / NAV_CELL);
+  // Kept free: rects, spots and every door's lane.
+  const reserve = (x0, z0, x1, z1) => { for (let gy = cellOf(z0); gy <= cellOf(z1); gy++) for (let gx = cellOf(x0); gx <= cellOf(x1); gx++) if (gx >= 0 && gy >= 0 && gx < W && gy < H) taken[gy * W + gx] = 2; };
+  for (const [x0, z0, x1, z1] of avoid) reserve(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
+  for (const [x, z, r] of spots) reserve(x - r, z - r, x + r, z + r);
+  const doors = buildings.filter((b) => b.door && b.normal && Math.hypot(b.normal[0], b.normal[2]) > 0.5).sort((a, b) => a.key - b.key).map((b) => doorOf(b));
+  for (const d of doors) {
+    for (let s = 0; s <= L.doorLane; s += NAV_CELL / 2) for (let w = -d.half - 0.5; w <= d.half + 0.5; w += NAV_CELL / 2) {
+      const x = d.mid[0] + d.n[0] * s + d.along[0] * w, z = d.mid[2] + d.n[2] * s + d.along[2] * w;
+      reserve(x, z, x, z);
+    }
+  }
+  // The distance from each walkable cell to the nearest unwalkable one, in cells (a chamfer pass both ways).
+  const D = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) D[i] = nav.grid[i] >> 4 ? 1e9 : 0;
+  const pass = (fwd) => {
+    const s = fwd ? 1 : -1;
+    for (let gy = fwd ? 0 : H - 1; fwd ? gy < H : gy >= 0; gy += s) for (let gx = fwd ? 0 : W - 1; fwd ? gx < W : gx >= 0; gx += s) {
+      const i = gy * W + gx;
+      if (!D[i]) continue;
+      let d = D[i];
+      const at = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) d = Math.min(d, D[y * W + x] + c); };
+      at(gx - s, gy, 1); at(gx, gy - s, 1); at(gx - s, gy - s, Math.SQRT2); at(gx + s, gy - s, Math.SQRT2);
+      D[i] = d;
+    }
+  };
+  pass(true); pass(false);
+  const dAt = (gx, gy) => (gx >= 0 && gy >= 0 && gx < W && gy < H ? D[gy * W + gx] : 0);
+  const townBlock = new Set(loc.blocks.filter((b) => !/^(WALL|FARM)/i.test(b.blockName ?? '')).map((b) => `${b.x},${b.y}`));
+  const inTown = (gx, gy) => townBlock.has(`${Math.floor(gx / NAV_CELLS_PER_BLOCK)},${Math.floor(gy / NAV_CELLS_PER_BLOCK)}`);
+  /** The way out of the nearest wall at a cell: the distance field's slope. */
+  const away = (gx, gy) => { const x = dAt(gx + 1, gy) - dAt(gx - 1, gy), z = dAt(gx, gy + 1) - dAt(gx, gy - 1), l = Math.hypot(x, z); return l > 1e-6 ? [x / l, z / l] : null; };
+  /** The yaw that turns a piece's front (-z) toward (dx, dz). */
+  const facing = (dx, dz) => Math.atan2(-dx, -dz);
+
+  /** The cells a ground piece would stand on, or null where it does not fit. */
+  const fit = (name, x, z, yaw, { pad = 0.3 } = {}) => {
+    const f = PROP_FOOT[name], cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const cx = x + f.c[0] * cs + f.c[1] * sn, cz = z - f.c[0] * sn + f.c[1] * cs, hx = f.h[0] + pad, hz = f.h[1] + pad;
+    const ex = Math.abs(hx * cs) + Math.abs(hz * sn), ez = Math.abs(hx * sn) + Math.abs(hz * cs), out = [];
+    for (let gy = cellOf(cz - ez); gy <= cellOf(cz + ez); gy++) for (let gx = cellOf(cx - ex); gx <= cellOf(cx + ex); gx++) {
+      const mx = gx * NAV_CELL + HALF_CELL - cx, mz = gy * NAV_CELL + HALF_CELL - cz, lx = mx * cs - mz * sn, lz = mx * sn + mz * cs;
+      if (Math.abs(lx) > hx + HALF_CELL || Math.abs(lz) > hz + HALF_CELL) continue;
+      if (!weight(gx, gy) || taken[gy * W + gx]) return null;
+      out.push(gy * W + gx);
+    }
+    // One level: the raised ground the same under its corners and middle (never astride an edge or on a flight).
+    const y = groundAt(cx, cz);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (Math.abs(groundAt(cx + sx * (hx * cs + 0) + sz * hz * sn, cz - sx * hx * sn + sz * hz * cs) - y) > 0.05) return null;
+    return out.length ? { cells: out, y } : null;
+  };
+  const cells = [];
+  const put = (name, x, z, yaw, opts) => {
+    const at = fit(name, x, z, yaw, opts);
+    if (!at) return null;
+    for (const i of at.cells) { taken[i] = 1; cells.push(i); }
+    const p = /** @type {PropPlacement} */ ({ name, x, y: at.y, z, yaw, mount: 'ground' });
+    if (name === 'lanternPost') p.light = { kind: 'oil', at: [x, at.y + 3.25, z] };
+    if (name === 'runeLantern') p.light = { kind: 'rune', at: [x, at.y + 3.5, z] };
+    props.push(p);
+    return p;
+  };
+
+  // Doors: signs, awnings and lanterns on the wall; benches, barrels and tubs on the ground beside.
+  const onWall = (b, x, z) => b.rects.some(([x0, z0, x1, z1]) => x >= Math.min(x0, x1) - 0.05 && x <= Math.max(x0, x1) + 0.05 && z >= Math.min(z0, z1) - 0.05 && z <= Math.max(z0, z1) + 0.05);
+  for (const d of doors) {
+    const b = d.b, trade = TRADE[b.type ?? -1], r = mulberry32((town ^ Math.imul(b.key, 2654435761)) >>> 0), yaw = facing(d.n[0], d.n[2]);
+    const wallAt = (w, into = 0.3) => onWall(b, d.mid[0] + d.along[0] * w - d.n[0] * into, d.mid[2] + d.along[2] * w - d.n[2] * into);
+    const wallPiece = (name, w, y, light = null) => {
+      const x = d.mid[0] + d.along[0] * w + d.n[0] * 0.02, z = d.mid[2] + d.along[2] * w + d.n[2] * 0.02;
+      const p = /** @type {PropPlacement} */ ({ name, x, y, z, yaw, mount: 'wall' });
+      if (light) p.light = light;
+      props.push(p);
+    };
+    let side = r() < 0.5 ? -1 : 1;
+    const awning = !!trade && r() < L.awningShare && wallAt(-1.25) && wallAt(1.25);
+    if (awning) wallPiece(r() < 0.5 ? 'awning0' : 'awning1', 0, d.top + 0.45);
+    if (trade) {
+      const w = d.half + 0.55;
+      if (!wallAt(side * w)) side = -side;
+      if (wallAt(side * w)) wallPiece(`sign_${trade}`, side * w, d.top + (awning ? 1.6 : 1.0));
+    }
+    if (LIT_DOORS.has(b.type ?? -1) && wallAt(-side * (d.half + 0.45))) {
+      const w = -side * (d.half + 0.45), at = [d.mid[0] + d.along[0] * w + d.n[0] * 0.48, d.top + 0.3 - 0.33, d.mid[2] + d.along[2] * w + d.n[2] * 0.48];
+      wallPiece('wallLantern', w, d.top + 0.3, { kind: 'oil', at });
+    }
+    const ground = (name, w, out, turn = 0) => put(name, d.mid[0] + d.along[0] * w + d.n[0] * out, d.mid[2] + d.along[2] * w + d.n[2] * out, yaw + turn, { pad: 0.15 });
+    if (b.type === BT.Tavern) ground('bench', -side * (d.half + 1.5), 0.6) ?? ground('bench', side * (d.half + 1.5), 0.6);
+    if (STOCKED.has(b.type ?? -1) && r() < 0.6) ground(r() < 0.5 ? 'barrels' : 'crates', side * (d.half + 1.6), 1.0) ?? ground('crates', -side * (d.half + 1.6), 1.0);
+    if (isResidence(b.type ?? -1) && r() < L.tubShare) ground('flowerTub', side * (d.half + 0.8), 0.6);
+  }
+
+  // Squares: the open paved grounds, largest first; stalls round the middle, then the rest of the market.
+  const core = [];
+  for (let gy = 0; gy < H; gy++) for (let gx = 0; gx < W; gx++) if (D[gy * W + gx] >= L.squareCore && D[gy * W + gx] < 1e9 && inTown(gx, gy) && weight(gx, gy) <= L.squarePaved) core.push(gy * W + gx);
+  const seen = new Uint8Array(W * H), squares = [];
+  for (const i0 of core) {
+    if (seen[i0]) continue;
+    const stack = [i0], comp = [];
+    seen[i0] = 1;
+    while (stack.length) {
+      const i = /** @type {number} */ (stack.pop()), gx = i % W, gy = (i - gx) / W;
+      comp.push(i);
+      for (const [x, y] of [[gx + 1, gy], [gx - 1, gy], [gx, gy + 1], [gx, gy - 1]]) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const j = y * W + x;
+        if (!seen[j] && D[j] >= L.squareCore && D[j] < 1e9 && weight(x, y) <= L.squarePaved) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    let sx = 0, sz = 0;
+    for (const i of comp) { sx += i % W; sz += Math.floor(i / W); }
+    squares.push({ n: comp.length, gx: sx / comp.length, gy: sz / comp.length });
+  }
+  squares.sort((a, b) => b.n - a.n || a.gx - b.gx || a.gy - b.gy);
+  let stallsLeft = L.stalls[rank];
+  for (const sq of squares.slice(0, L.markets[rank])) {
+    const cx = sq.gx * NAV_CELL + HALF_CELL, cz = sq.gy * NAV_CELL + HALF_CELL, reach = Math.sqrt(sq.n / Math.PI) + L.squareCore + 2;
+    const ring = (dMin, dMax) => {
+      const out = [];
+      for (let gy = Math.floor(sq.gy - reach); gy <= sq.gy + reach; gy++) for (let gx = Math.floor(sq.gx - reach); gx <= sq.gx + reach; gx++) {
+        const dd = dAt(gx, gy);
+        if (dd >= dMin && dd <= dMax && dd < 1e9 && Math.hypot(gx - sq.gx, gy - sq.gy) <= reach) out.push([gx * NAV_CELL + HALF_CELL, gy * NAV_CELL + HALF_CELL]);
+      }
+      const a0 = rand() * Math.PI * 2;
+      return out.sort((p, q) => ((Math.atan2(p[1] - cz, p[0] - cx) - a0 + 8 * Math.PI) % (2 * Math.PI)) - ((Math.atan2(q[1] - cz, q[0] - cx) - a0 + 8 * Math.PI) % (2 * Math.PI)));
+    };
+    const placed = [];
+    const far = (x, z, gap, list = placed) => list.every((p) => Math.hypot(p.x - x, p.z - z) >= gap);
+    const inward = (x, z) => facing(cx - x, cz - z);
+    let n = 0;
+    for (const [x, z] of ring(2.5, L.squareCore + 1)) {
+      if (n >= Math.ceil(stallsLeft / (L.markets[rank] - squares.indexOf(sq) || 1)) || !far(x, z, L.stallGap)) continue;
+      const yaw = inward(x, z), p = put(`stall`, x, z, yaw, { pad: 0.5 });
+      if (!p) continue;
+      p.name = `stall${Math.floor(rand() * 4)}`;
+      placed.push(p); n++;
+      if (rand() < 0.6) {
+        const kind = ['crates', 'barrels', 'sacks'][Math.floor(rand() * 3)], cs = Math.cos(yaw), sn = Math.sin(yaw);
+        put(kind, x + 2.9 * cs, z - 2.9 * sn, yaw + (rand() - 0.5) * 0.6);
+      }
+    }
+    stallsLeft -= n;
+    const edge = ring(1, 2.2), mid = ring(2, 3.5), lamps = [];
+    for (const [x, z] of mid) if (far(x, z, 6) && put('handcart', x, z, inward(x, z) + Math.PI / 2 + (rand() - 0.5) * 0.5)) break;
+    let benches = 0, tubs = 0;
+    for (const [x, z] of edge) {
+      if (lamps.length < 4 && far(x, z, 12, lamps) && far(x, z, 3)) {
+        const p = put(rank >= RANK.city ? 'runeLantern' : 'lanternPost', x, z, inward(x, z));
+        if (p) { lamps.push(p); continue; }
+      }
+      if (benches < 3 && far(x, z, 9, placed.filter((p) => p.name === 'bench')) && far(x, z, 3)) { const p = put('bench', x, z, inward(x, z)); if (p) { placed.push(p); benches++; continue; } }
+      if (tubs < 2 && far(x, z, 8, placed.filter((p) => p.name === 'flowerTub')) && far(x, z, 2.5)) { const p = put('flowerTub', x, z, 0); if (p) { placed.push(p); tubs++; } }
+    }
+  }
+
+  // Streets: cells beside a wall in a street wide enough to give a lane up; lanterns first, then clutter.
+  const kerb = [];
+  for (let gy = 1; gy < H - 1; gy++) for (let gx = 1; gx < W - 1; gx++) {
+    const dd = D[gy * W + gx];
+    if (dd < 1 || dd > 1.5 || taken[gy * W + gx] || weight(gx, gy) > L.streetPaved || !inTown(gx, gy)) continue;
+    let wide = 0;
+    for (let y = gy - 4; y <= gy + 4; y++) for (let x = gx - 4; x <= gx + 4; x++) wide = Math.max(wide, dAt(x, y) < 1e9 ? dAt(x, y) : 0);
+    if (wide >= L.streetWide) kerb.push([gx, gy]);
+  }
+  for (let i = kerb.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [kerb[i], kerb[j]] = [kerb[j], kerb[i]]; }
+  const lamps = props.filter((p) => p.light && p.mount === 'ground'), clutter = [];
+  const near = (list, x, z, gap) => list.some((p) => Math.hypot(p.x - x, p.z - z) < gap);
+  const nearestType = (x, z) => {
+    let best = null, bd = 6;
+    for (const d of doors) { const dd = Math.hypot(d.mid[0] - x, d.mid[2] - z); if (dd < bd) { bd = dd; best = d.b.type; } }
+    return best;
+  };
+  for (const [gx, gy] of kerb) {
+    const x = gx * NAV_CELL + HALF_CELL, z = gy * NAV_CELL + HALF_CELL, out = away(gx, gy);
+    if (!out) continue;
+    const yaw = facing(out[0], out[1]);
+    if (L.lanternEvery[rank] && !near(lamps, x, z, L.lanternEvery[rank]) && !near(doors.map((d) => ({ x: d.mid[0], z: d.mid[2] })), x, z, 3)) {
+      const p = put(rand() < L.runeShare[rank] ? 'runeLantern' : 'lanternPost', x, z, yaw, { pad: 0.2 });
+      if (p) { lamps.push(p); continue; }
+    }
+    if (!L.clutterEvery[rank] || near(clutter, x, z, L.clutterEvery[rank]) || near(lamps, x, z, 3)) continue;
+    const t = nearestType(x, z), roll = rand();
+    const name = t != null && isResidence(t) ? (roll < 0.5 ? 'flowerTub' : 'sacks')
+      : roll < 0.03 ? 'handcart' : roll < 0.4 ? 'crates' : roll < 0.7 ? 'barrels' : 'sacks';
+    const p = put(name, x + out[0] * 0.3, z + out[1] * 0.3, name === 'handcart' ? yaw + Math.PI / 2 : yaw + (rand() - 0.5) * 0.5);
+    if (p) clutter.push(p);
+  }
+  return { props, cells };
+}
+
+/** A door's middle, top, half width, the way along its wall and out of it. @param {PropBuilding} b */
+function doorOf(b) {
+  const { a, b: c } = /** @type {{ a: number[], b: number[] }} */ (b.door), n = /** @type {number[]} */ (b.normal);
+  const nl = Math.hypot(n[0], n[2]), dx = c[0] - a[0], dz = c[2] - a[2], w = Math.hypot(dx, dz) || 1;
+  return {
+    b, mid: [(a[0] + c[0]) / 2, Math.min(a[1], c[1]), (a[2] + c[2]) / 2], top: Math.max(a[1], c[1]), half: w / 2,
+    along: [dx / w, 0, dz / w], n: [n[0] / nl, 0, n[2] / nl],
+  };
+}
