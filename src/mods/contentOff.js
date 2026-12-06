@@ -98,6 +98,8 @@ export const CONTENT = Object.freeze({
   'quests.covens': true,
   // The Daedric princes' summons.
   'quests.daedra': true,
+  // Foraging, Roleplay & Realism and Warm Ashes Ships.
+  'quests.mods': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

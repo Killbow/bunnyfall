@@ -68,11 +68,29 @@ import q_C0C00Y11 from './files/C0C00Y11.js';
 import q_C0C00Y12 from './files/C0C00Y12.js';
 import q_C0C00Y13 from './files/C0C00Y13.js';
 import q_CUSTOM01 from './files/CUSTOM01.js';
+import q_ChopWoodQuest from './files/ChopWoodQuest.js';
 import q_D0B00Y00 from './files/D0B00Y00.js';
 import q_E0B00Y00 from './files/E0B00Y00.js';
 import q_F0B00Y00 from './files/F0B00Y00.js';
 import q_FERRY01 from './files/FERRY01.js';
+import q_FetchWood01 from './files/FetchWood01.js';
+import q_FetchWood02 from './files/FetchWood02.js';
+import q_FetchWood03 from './files/FetchWood03.js';
+import q_FetchWood04 from './files/FetchWood04.js';
+import q_FishingQuest from './files/FishingQuest.js';
+import q_ForageAridPlantsQuest from './files/ForageAridPlantsQuest.js';
+import q_ForageFoodQuest from './files/ForageFoodQuest.js';
+import q_ForageSummerPlantsQuest from './files/ForageSummerPlantsQuest.js';
+import q_ForageWinterPlantsQuest from './files/ForageWinterPlantsQuest.js';
 import q_G0B00Y00 from './files/G0B00Y00.js';
+import q_GraveRobbingCNQuest from './files/GraveRobbingCNQuest.js';
+import q_GraveRobbingCNQuestWeak from './files/GraveRobbingCNQuestWeak.js';
+import q_GraveRobbingCNQuestWeaker from './files/GraveRobbingCNQuestWeaker.js';
+import q_GraveRobbingCNQuestWeakest from './files/GraveRobbingCNQuestWeakest.js';
+import q_GraveRobbingQuest from './files/GraveRobbingQuest.js';
+import q_GraveRobbingQuestWeak from './files/GraveRobbingQuestWeak.js';
+import q_GraveRobbingQuestWeaker from './files/GraveRobbingQuestWeaker.js';
+import q_GraveRobbingQuestWeakest from './files/GraveRobbingQuestWeakest.js';
 import q_H0B00Y00 from './files/H0B00Y00.js';
 import q_I0B00Y00 from './files/I0B00Y00.js';
 import q_J0B00Y00 from './files/J0B00Y00.js';
@@ -122,6 +140,10 @@ import q_M0C00Y11 from './files/M0C00Y11.js';
 import q_M0C00Y12 from './files/M0C00Y12.js';
 import q_M0C00Y13 from './files/M0C00Y13.js';
 import q_M0C00Y14 from './files/M0C00Y14.js';
+import q_MiningQuest from './files/MiningQuest.js';
+import q_MiningQuestWeak from './files/MiningQuestWeak.js';
+import q_MiningQuestWeaker from './files/MiningQuestWeaker.js';
+import q_MiningQuestWeakest from './files/MiningQuestWeakest.js';
 import q_N0B00Y04 from './files/N0B00Y04.js';
 import q_N0B00Y06 from './files/N0B00Y06.js';
 import q_N0B00Y08 from './files/N0B00Y08.js';
@@ -250,10 +272,17 @@ import q_R0C20Y22 from './files/R0C20Y22.js';
 import q_R0C30Y25 from './files/R0C30Y25.js';
 import q_R0C4XY23 from './files/R0C4XY23.js';
 import q_R0C60Y24 from './files/R0C60Y24.js';
+import q_RRMSTARM0 from './files/RRMSTARM0.js';
+import q_RRMSTARM1 from './files/RRMSTARM1.js';
+import q_RRMSTARM2 from './files/RRMSTARM2.js';
 import q_T0C00Y00 from './files/T0C00Y00.js';
 import q_U0C00Y00 from './files/U0C00Y00.js';
 import q_V0C00Y00 from './files/V0C00Y00.js';
 import q_W0C00Y00 from './files/W0C00Y00.js';
+import q_WAQ_SHIP_ATTACK_PIRATE from './files/WAQ_SHIP_ATTACK_PIRATE.js';
+import q_WAQ_SHIP_BASE from './files/WAQ_SHIP_BASE.js';
+import q_WAQ_SHIP_RAID from './files/WAQ_SHIP_RAID.js';
+import q_WAQ_SHIP_SMALLRAID from './files/WAQ_SHIP_SMALLRAID.js';
 import q_X0C00Y00 from './files/X0C00Y00.js';
 import q_Y0C00Y00 from './files/Y0C00Y00.js';
 import q_Z0C00Y00 from './files/Z0C00Y00.js';
@@ -326,11 +355,29 @@ export const FILE_LIST = Object.freeze([
   q_C0C00Y12,
   q_C0C00Y13,
   q_CUSTOM01,
+  q_ChopWoodQuest,
   q_D0B00Y00,
   q_E0B00Y00,
   q_F0B00Y00,
   q_FERRY01,
+  q_FetchWood01,
+  q_FetchWood02,
+  q_FetchWood03,
+  q_FetchWood04,
+  q_FishingQuest,
+  q_ForageAridPlantsQuest,
+  q_ForageFoodQuest,
+  q_ForageSummerPlantsQuest,
+  q_ForageWinterPlantsQuest,
   q_G0B00Y00,
+  q_GraveRobbingCNQuest,
+  q_GraveRobbingCNQuestWeak,
+  q_GraveRobbingCNQuestWeaker,
+  q_GraveRobbingCNQuestWeakest,
+  q_GraveRobbingQuest,
+  q_GraveRobbingQuestWeak,
+  q_GraveRobbingQuestWeaker,
+  q_GraveRobbingQuestWeakest,
   q_H0B00Y00,
   q_I0B00Y00,
   q_J0B00Y00,
@@ -380,6 +427,10 @@ export const FILE_LIST = Object.freeze([
   q_M0C00Y12,
   q_M0C00Y13,
   q_M0C00Y14,
+  q_MiningQuest,
+  q_MiningQuestWeak,
+  q_MiningQuestWeaker,
+  q_MiningQuestWeakest,
   q_N0B00Y04,
   q_N0B00Y06,
   q_N0B00Y08,
@@ -508,10 +559,17 @@ export const FILE_LIST = Object.freeze([
   q_R0C30Y25,
   q_R0C4XY23,
   q_R0C60Y24,
+  q_RRMSTARM0,
+  q_RRMSTARM1,
+  q_RRMSTARM2,
   q_T0C00Y00,
   q_U0C00Y00,
   q_V0C00Y00,
   q_W0C00Y00,
+  q_WAQ_SHIP_ATTACK_PIRATE,
+  q_WAQ_SHIP_BASE,
+  q_WAQ_SHIP_RAID,
+  q_WAQ_SHIP_SMALLRAID,
   q_X0C00Y00,
   q_Y0C00Y00,
   q_Z0C00Y00,
