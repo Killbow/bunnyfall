@@ -46,7 +46,8 @@ export const QUEST_PATCHES = Object.freeze({
     const entry = [`Message:  ${SHAM_TRAIL_MESSAGE}`, '%qdt:', ...entryLines(t('quest.possessedChild.shamTrail', SHAM_TRAIL_EN))].join('\n');
     return [
       // The Possessed Child (C0B00Y02): the sham branch logs an entry at the reveal that points to the tavern.
-      { old: ' _qgiver_ will want the _item_ back.\n\n\n-- Symbols used in the QRC file:', new: ` _qgiver_ will want the _item_ back.\n\n${entry}\n\n\n-- Symbols used in the QRC file:`, count: 1 },
+      // Matched on its quest file's compiled text (src/quests/files/C0B00Y02.js), where the last message meets QBN:.
+      { old: ' _qgiver_ will want the _item_ back.\n\nQBN:', new: ` _qgiver_ will want the _item_ back.\n\n${entry}\n\nQBN:`, count: 1 },
       { old: '\tplace npc _hooker_ at _tavern_ \n\tclear _talkguardian_\n', new: `\tplace npc _hooker_ at _tavern_ \n\tclear _talkguardian_\n\tlog ${SHAM_TRAIL_MESSAGE} step ${SHAM_TRAIL_STEP}\n`, count: 1 },
     ];
   },

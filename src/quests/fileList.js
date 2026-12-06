@@ -2,8 +2,32 @@
 // Node tools and tests read the same files. Do not edit; run `node tools/questFileList.mjs` after adding a file.
 // No type check here: a file's shape is the quest law's to check (tools/questCheck.mjs).
 
+import q_00B00Y00 from './files/00B00Y00.js';
+import q_C0B00Y00 from './files/C0B00Y00.js';
+import q_C0B00Y01 from './files/C0B00Y01.js';
+import q_C0B00Y02 from './files/C0B00Y02.js';
+import q_C0B00Y03 from './files/C0B00Y03.js';
+import q_C0B00Y04 from './files/C0B00Y04.js';
+import q_C0B00Y14 from './files/C0B00Y14.js';
+import q_C0B10Y05 from './files/C0B10Y05.js';
+import q_C0B10Y06 from './files/C0B10Y06.js';
+import q_C0B10Y07 from './files/C0B10Y07.js';
+import q_C0B10Y15 from './files/C0B10Y15.js';
+import q_C0B20Y08 from './files/C0B20Y08.js';
+import q_C0B3XY09 from './files/C0B3XY09.js';
+import q_C0C00Y10 from './files/C0C00Y10.js';
+import q_C0C00Y11 from './files/C0C00Y11.js';
+import q_C0C00Y12 from './files/C0C00Y12.js';
+import q_C0C00Y13 from './files/C0C00Y13.js';
 import q_CUSTOM01 from './files/CUSTOM01.js';
+import q_D0B00Y00 from './files/D0B00Y00.js';
+import q_E0B00Y00 from './files/E0B00Y00.js';
+import q_F0B00Y00 from './files/F0B00Y00.js';
 import q_FERRY01 from './files/FERRY01.js';
+import q_G0B00Y00 from './files/G0B00Y00.js';
+import q_H0B00Y00 from './files/H0B00Y00.js';
+import q_I0B00Y00 from './files/I0B00Y00.js';
+import q_J0B00Y00 from './files/J0B00Y00.js';
 import q_L0A01L00 from './files/L0A01L00.js';
 import q_L0B00Y00 from './files/L0B00Y00.js';
 import q_L0B00Y01 from './files/L0B00Y01.js';
@@ -119,8 +143,32 @@ import q_QLWR04 from './files/QLWR04.js';
 
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
+  q_00B00Y00,
+  q_C0B00Y00,
+  q_C0B00Y01,
+  q_C0B00Y02,
+  q_C0B00Y03,
+  q_C0B00Y04,
+  q_C0B00Y14,
+  q_C0B10Y05,
+  q_C0B10Y06,
+  q_C0B10Y07,
+  q_C0B10Y15,
+  q_C0B20Y08,
+  q_C0B3XY09,
+  q_C0C00Y10,
+  q_C0C00Y11,
+  q_C0C00Y12,
+  q_C0C00Y13,
   q_CUSTOM01,
+  q_D0B00Y00,
+  q_E0B00Y00,
+  q_F0B00Y00,
   q_FERRY01,
+  q_G0B00Y00,
+  q_H0B00Y00,
+  q_I0B00Y00,
+  q_J0B00Y00,
   q_L0A01L00,
   q_L0B00Y00,
   q_L0B00Y01,
