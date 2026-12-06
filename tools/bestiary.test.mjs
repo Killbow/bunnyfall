@@ -1251,3 +1251,136 @@ test('the client keeps a boss receipt until the service answers for good, and te
   assert.equal(claims.pending(), 0);
   assert.deepEqual(said, ['Your first kill of Test Boss. Its rewards are yours.']);
 }));
+
+// ---- Part C: clues, plaques, and hidden sites off the maps (Task 16) ----
+import { bossMapMarks, markBossFound, bossFound, withBossMarks, _bossFoundForTest, BOSS_FOUND_VENDOR } from '../src/bestiary/bossFound.js';
+import { bossRumor, landmarkCarvings, CLUE_RUMOUR_CHANCE } from '../src/bestiary/clues.js';
+import { kitStones, createKitStones, nameList, STONE_ARCHIVE } from '../src/bestiary/plaque.js';
+import { kitTargetList, kitHoverName, activateKitTarget } from '../src/bestiary/kitTargets.js';
+import { kitDrawBatches } from '../src/bestiary/kitDraws.js';
+import { CLUE_BOOKS } from '../src/bestiary/clueBooks.js';
+import { PORT_BOOK_IDS, portBookTitle } from '../src/items/portBooks.js';
+import { BOOK_ID_TITLES } from '../src/items/booksData.js';
+import { REGION_NAMES } from '../src/formats/mapsTables.js';
+import { modSaveRecords, restoreModSaveRecords } from '../src/saves/modSaveData.js';
+
+const SHORE = [2885464, 10928264], BEACON = [2895600, 10925060];
+const wildBoss = (over = {}) => hiddenBoss({
+  site: { wild: { at: SHORE, r: 40 } },
+  clues: [
+    { kind: 'rumour', ref: 'Daggerfall', text: 'They say a drowned knight walks the shore below the Beacon.' },
+    { kind: 'landmark', ref: 'beacon', at: BEACON, text: 'Here Aldric swore. Here the water keeps him.' },
+  ],
+  arena: { r: 16 },
+  ...over,
+});
+const withFiles = async (files, fn) => { _registryFilesForTest(files); try { return await fn(); } finally { _registryFilesForTest(null); _bossFoundForTest([]); } };
+
+test('a hidden site is on no map until the character has found it, and then only its wild site', () => withFiles([wildBoss()], () => {
+  _bossFoundForTest([]);
+  assert.deepEqual(bossMapMarks(), [], 'not found: no mark');
+  assert.equal(markBossFound('test-boss'), true);
+  assert.equal(markBossFound('test-boss'), false, 'found once');
+  const [m] = bossMapMarks();
+  assert.equal(m.id, 'boss:test-boss');
+  assert.ok(Math.abs(m.x - SHORE[0] / 32768) < 1e-9 && Math.abs(m.y - (500 - SHORE[1] / 32768)) < 1e-9, 'map pixels as the landmarks count them');
+  _registryFilesForTest([hiddenBoss()]);
+  assert.deepEqual(bossMapMarks(), [], 'a dungeon site is never marked');
+  _registryFilesForTest([wildBoss()]);
+  _registrySwitchForTest('bosses', false);
+  try { assert.deepEqual(bossMapMarks(), [], 'every boss switched off: no mark'); } finally { _registrySwitchForTest('bosses', null); }
+}));
+
+test('the found set rides the character save, and the merged map list keeps its identity until it changes', () => withFiles([wildBoss()], () => {
+  _bossFoundForTest([]);
+  markBossFound('test-boss');
+  const rec = modSaveRecords()[BOSS_FOUND_VENDOR];
+  assert.deepEqual(rec, ['test-boss']);
+  restoreModSaveRecords({ [BOSS_FOUND_VENDOR]: ['bad slug!', 'other-boss'] });
+  assert.equal(bossFound('test-boss'), false, 'a restored save brings its own set');
+  assert.equal(bossFound('other-boss'), true);
+  const lm = [{ x: 1, y: 2, name: 'Beacon', id: 'beacon' }];
+  const marks = withBossMarks(() => lm);
+  const a = marks();
+  assert.equal(a, lm, 'nothing found here: the landmarks themselves');
+  assert.equal(marks(), a);
+  markBossFound('test-boss');
+  const b = marks();
+  assert.notEqual(b, a, 'a find makes a new list');
+  assert.deepEqual(b.map((m) => m.id), ['beacon', 'boss:test-boss']);
+  assert.equal(marks(), b);
+}));
+
+test("a clue's rumour is told only in its region, on a roll, once per session's answers", () => withFiles([wildBoss()], () => {
+  const dag = REGION_NAMES.indexOf('Daggerfall'), wayrest = REGION_NAMES.indexOf('Wayrest');
+  const fresh = () => ({ numAnswersGivenTellMeAboutOrRumors: 0 });
+  const yes = () => 0;
+  assert.equal(bossRumor({ px: 88, py: 166, region: wayrest }, fresh(), { rolls: yes }), null, 'another region');
+  const s = fresh();
+  assert.match(bossRumor({ px: 88, py: 166, region: dag }, s, { rolls: yes }), /drowned knight/);
+  assert.equal(s.numAnswersGivenTellMeAboutOrRumors, 1);
+  assert.equal(bossRumor({ px: 88, py: 166, region: dag }, s, { rolls: yes }), null, 'the session has had its answer');
+  assert.equal(bossRumor({ px: 88, py: 166, region: dag }, fresh(), { rolls: () => CLUE_RUMOUR_CHANCE }), null, 'a missed roll tells nothing');
+  _registrySwitchForTest('test-boss', false);
+  try { assert.equal(bossRumor({ px: 88, py: 166, region: dag }, fresh(), { rolls: yes }), null, 'a switched-off boss has no rumour'); } finally { _registrySwitchForTest('test-boss', null); }
+}));
+
+test("the landmark clue needs its spot, and the stones stand at the shore and by the landmark", () => withFiles([wildBoss()], () => {
+  assert.ok(enemyProblems(wildBoss({ clues: [{ kind: 'landmark', ref: 'beacon', text: 'x' }] }), bossCtx()).includes('boss-clues'), 'a carving with no spot');
+  assert.deepEqual(enemyProblems(wildBoss(), bossCtx()), []);
+  assert.ok(enemyProblems(wildBoss({ site: { wild: { at: SHORE, r: 40, plaque: [SHORE[0] + 4000, SHORE[1]] } } }), bossCtx()).includes('boss-site'), 'a plaque 100 m off');
+  assert.deepEqual(landmarkCarvings().map((c) => c.at), [BEACON]);
+  const stones = kitStones();
+  assert.deepEqual(stones.map((s) => s.kind), ['plaque', 'carving']);
+  assert.deepEqual(stones[0].at, [SHORE[0], SHORE[1] + (16 + 3) * 40], 'no spot of its own: past the arena\'s north edge');
+  assert.ok(stones.every((s) => s.key.startsWith('kit:')));
+}));
+
+test('a clue book is a port book whose low byte matches no other book', () => {
+  const lows = new Set([...BOOK_ID_TITLES.keys()].map((id) => id & 255));
+  for (const b of CLUE_BOOKS) {
+    assert.ok(PORT_BOOK_IDS.includes(b.id), `${b.id} is on the shelves`);
+    assert.equal(portBookTitle(b.id), b.book.title);
+    assert.ok(!lows.has(b.id & 255), `${b.id}'s low byte is a classic book's`);
+  }
+  const portLows = PORT_BOOK_IDS.map((id) => id & 255);
+  assert.equal(new Set(portLows).size, portLows.length, 'no two port books share a low byte');
+});
+
+test('the stones are drawn near the eye, pointed at through the kit, and read: the carving finds the boss', async () => withFiles([wildBoss()], async () => {
+  _bossFoundForTest([]);
+  const said = [], made = [];
+  const tex = { recordCount: 30, getSize: () => ({ width: 32, height: 48 }), getScale: () => ({ width: 0, height: 0 }) };
+  let asks = 0;
+  const stones = createKitStones({
+    renderer: { createBillboardBatch: (a, r) => { const b = { archive: a, record: r }; made.push(b); return b; } },
+    getTexture: async () => tex, uploadRecord: () => {}, outdoors: () => true,
+    toScene: (at) => [(at[0] - SHORE[0]) / 40, 0, (at[1] - SHORE[1]) / 40], eye: () => [0, 1.6, 0],
+    say: (t) => said.push(t), plaques: async () => { asks++; return { ok: true, data: { plaques: [{ boss: 'test-boss', names: ['Ada', 'Bram', 'Cyr'] }] } }; },
+    nameOf: () => 'Sir Test', markFound: markBossFound,
+  });
+  try {
+    kitDrawBatches();
+    await new Promise((r) => setTimeout(r, 0));
+    const drawn = kitDrawBatches();
+    assert.equal(drawn.length, 2, 'both stones within the draw distance (the carving 253 m off)');
+    assert.ok(made.every((b) => b.archive === STONE_ARCHIVE));
+    const keys = kitTargetList().map((t) => t.key);
+    assert.equal(keys.length, 2);
+    assert.match(kitHoverName(keys[0]).title, /Sir Test/);
+    assert.equal(activateKitTarget(keys[1]), true);
+    assert.deepEqual(said.slice(0, 2), ['Here Aldric swore. Here the water keeps him.', 'You know now where Sir Test waits. Your map marks the place.']);
+    assert.equal(bossFound('test-boss'), true, 'reading the carving finds the boss');
+    activateKitTarget(keys[1]);
+    assert.equal(said.length, 3, 'read again: the words, and no second find');
+    activateKitTarget(keys[0]);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(said.at(-1), 'Sir Test was laid to rest here by Ada, Bram and Cyr.');
+    activateKitTarget(keys[0]);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(asks, 1, 'a fresh read is kept');
+    assert.equal(activateKitTarget('kit:nobody'), false);
+  } finally { stones.dispose(); }
+  assert.deepEqual(kitTargetList(), [], 'disposed: no targets');
+  assert.equal(nameList(['Ada']), 'Ada');
+}));

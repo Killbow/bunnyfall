@@ -206,7 +206,8 @@ function bossProblems(file, ctx, no) {
   if (!siteOk(b.site)) no('boss-site');
   if (!wakingOk(b.waking)) no('boss-waking');
   const clueOk = (c) => isObj(c) && CLUE_KINDS.includes(c.kind) && typeof c.ref === 'string' && c.ref.length > 0 && c.ref.length <= 64
-    && (c.text === undefined || (typeof c.text === 'string' && c.text.length <= 400));
+    && (c.text === undefined || (typeof c.text === 'string' && c.text.length <= 400))
+    && (c.kind !== 'landmark' || (Array.isArray(c.at) && c.at.length === 2 && c.at.every((v) => num(v, 0, 1 << 25))));   // a carving's native spot
   if (!Array.isArray(b.clues) || !b.clues.length || b.clues.length > CLUES_MAX || !b.clues.every(clueOk)) no('boss-clues');
   if (!arenaOk(b.arena)) no('boss-arena');
   const ph = b.phases ?? [];

@@ -39,7 +39,7 @@ export const BOSS_TEXT = Object.freeze({
  *   nameOf?: (file: any) => string, now?: () => number, files?: () => readonly any[], foeNumber?: (foe: any) => number|null }} BossDeps */
 
 /** The switched-on hidden bosses. */
-export const hiddenBosses = () => registry.all().filter((f) => f.boss?.kind === 'hidden' && registry.on(f));
+export const hiddenBosses = () => registry.all().filter((f) => registry.bossOn(f));
 
 /** @param {BossDeps} deps */
 export function createBossHost(deps) {
@@ -170,6 +170,7 @@ export function createBossHost(deps) {
       s.wokeAt = t - (Number.isFinite(m.ag) ? Math.max(0, m.ag) : 0);
       s.hz = (t - s.wokeAt) / 1000;
       if (was !== 'awake') deps.say(m.ok === true ? BOSS_TEXT.wakes(nameOf(file)) : BOSS_TEXT.awake(nameOf(file)));
+      if (m.ok === true) deps.found?.(file.slug);   // the one who woke it has found it
     } else if (m.st === 'asleep' || m.why === 'asleep') {
       s.state = 'asleep'; s.owner = null; s.foe = null;
     } else if (m.why === 'off' || m.why === 'far') {

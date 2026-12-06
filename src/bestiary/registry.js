@@ -35,6 +35,8 @@ export const registry = Object.freeze({
   bySlug: (slug) => BY_SLUG.get(slug) ?? null,
   /** The file's content switch (mods/contentOff.js BESTIARY). @param {EnemyFile|null|undefined} file */
   on: (file) => !!file && isOn(file.slug),
+  /** A hidden boss that may wake: its own switch and every boss's (`bestiary.bosses`). @param {EnemyFile|null|undefined} file */
+  bossOn: (file) => !!file && file.boss?.kind === 'hidden' && isOn(file.slug) && isOn('bosses'),
 });
 
 /** The share of a spell's damage a kit enemy takes (its file's `fight.spellShare`), 1 for any other.

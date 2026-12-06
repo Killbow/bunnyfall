@@ -17,6 +17,8 @@ import { createBossClaims } from './bossClaims.js';
 import { accountBestiary } from '../net/accountClient.js';
 import { appStorage } from '../platform/appStorage.js';
 import { spoilsStore } from '../worldEvents/spoilsPool.js';
+import { markBossFound } from './bossFound.js';
+import { createKitStones } from './plaque.js';
 
 export const BOSS_USE_MS = 10 * 60 * 1000;   // a thing used at a site counts toward its waking this long
 
@@ -43,7 +45,8 @@ export function sendBoss(s, word) {
 
 /**
  * @param {{ renderer: any, state: any, exteriorFoes: any, surfaceAt: (x: number, z: number) => number, townTalk: any,
- *   playerEntity: any, modes: () => any, online: () => any, feet: () => number[]|null, toWire: (q: number[]) => number[] }} w
+ *   playerEntity: any, modes: () => any, online: () => any, feet: () => number[]|null, toWire: (q: number[]) => number[],
+ *   getTexture?: (a: number) => Promise<any>, uploadRecord?: (a: number, r: number) => void }} w
  */
 export function createBossWiring(w) {
   const dungeon = () => (w.modes()?.mode === 'dungeon' ? w.modes()?.dungeonCtx ?? null : null);
@@ -86,16 +89,24 @@ export function createBossWiring(w) {
     say: (text) => w.townTalk.say(text),
     renderer: w.renderer,
     nameOf: (f) => kitEnemyName(f) ?? f.name,
+    found: (slug) => { markBossFound(slug); },
   });
   const storage = appStorage(), account = accountBestiary({ fetch: (u, i) => globalThis.fetch(u, i), storage });
   const claims = createBossClaims({ claim: account.bossClaim, me: account.me, store: spoilsStore(storage), say: (text) => w.townTalk.say(text),
     nameOf: (slug) => kitEnemyName(slug) ?? slug });
+  const outdoors = () => (w.modes()?.mode ?? 'exterior') === 'exterior';
+  const stones = w.getTexture && w.uploadRecord ? createKitStones({
+    renderer: w.renderer, getTexture: w.getTexture, uploadRecord: w.uploadRecord, outdoors,
+    toScene: (at) => { const [x, z] = w.state.localFromWorld(at[0], at[1]), y = w.surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; },
+    eye: () => w.renderer?._camPos ?? w.feet(), say: (text) => w.townTalk.say(text), plaques: account.bossPlaques,
+    nameOf: (slug) => kitEnemyName(slug) ?? slug, markFound: markBossFound,
+  }) : null;
   const heard = (m) => { const rc = host.heard(m); if (rc) claims.add(rc); };
   /** The session can be replaced (a rejoin): hook the live one each frame. */
   const hook = () => { const s = w.online(); if (s && s.onBoss !== heard) s.onBoss = heard; };
   return {
     exteriorSim() { hook(); host.tick(); claims.tick(); },
     indoorFrame() { hook(); host.tick(); claims.tick(); },
-    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); },
+    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); stones?.dispose(); },
   };
 }

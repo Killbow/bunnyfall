@@ -31,7 +31,10 @@ export function siteOk(s) {
   }
   const w = s.wild;
   return isObj(w) && Array.isArray(w.at) && w.at.length === 2 && num(w.at[0], 0, WORLD_NATIVE_X) && num(w.at[1], 0, WORLD_NATIVE_Z)
-    && num(w.r, 1, 200);
+    && num(w.r, 1, 200)
+    // the plaque's native spot (bestiary/plaque.js), within 80 m of the site; missing, it stands at the arena's north edge
+    && (w.plaque === undefined || (Array.isArray(w.plaque) && w.plaque.length === 2 && w.plaque.every((v) => Number.isFinite(v))
+      && Math.hypot(w.plaque[0] - w.at[0], w.plaque[1] - w.at[1]) <= 80 * 40));
 }
 
 /** Whether an arena is well formed. @param {any} a */

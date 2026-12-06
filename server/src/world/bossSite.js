@@ -76,7 +76,7 @@ export class BossPart {
     const now = Date.now();
     if (!a?.id || !this._spend(ws, now, bossRelayGate, 'bossBucket', 'bossDrops', 'too many boss frames')) return;
     const file = registry.bySlug(m.s);
-    if (!file?.boss || file.boss.kind !== 'hidden' || !registry.on(file) || !bossRoomOk(file, a.key)) { this._bossSend(ws, { t: 'bw', s: m.s, why: 'off' }); return; }
+    if (!registry.bossOn(file) || !bossRoomOk(file, a.key)) { this._bossSend(ws, { t: 'bw', s: m.s, why: 'off' }); return; }
     const rec = this._bossAwake(m.s, now);
     if (m.w === 0) {
       this._bossSend(ws, rec ? { t: 'bw', s: m.s, why: 'awake', owner: rec.owner, ag: now - rec.at } : { t: 'bw', s: m.s, why: 'asleep' });
