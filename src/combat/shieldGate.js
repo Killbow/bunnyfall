@@ -1,10 +1,16 @@
 // @ts-check
-// The Spell Shield gate: when a character's last Spell Shield breaks, the rest of that blow is lost. The gate then
-// rests for two magic rounds on the game clock, and a Spell Shield breaking meanwhile passes its overflow on.
+// The Spell Shield gate: when a character's last Spell Shield breaks, the rest of that blow is lost, up to twice the
+// Shield's starting points. The gate then rests for two magic rounds on the game clock, and a Spell Shield breaking
+// meanwhile passes its overflow on.
 import { ROUND_SECONDS } from './abilities/buffDuration.js';
 
 export const SHIELD_GATE_ROUNDS = 2;
 export const SHIELD_GATE_KEY = 'shieldGate';
+// The gate voids at most this many times the broken Shield's starting points; the rest of the blow passes on.
+export const SHIELD_GATE_VOID_MOST = 2;
+
+/** What still passes on after the gate takes a blow at a Shield that started with `points`. */
+export const shieldGateLeft = (overflow, points) => Math.max(0, overflow - SHIELD_GATE_VOID_MOST * Math.max(0, Number(points) || 0));
 
 const realMs = () => globalThis.performance?.now?.() ?? Date.now();
 // One magic round is one game minute; without the world clock, rounds pass every ROUND_SECONDS of real time.
@@ -25,7 +31,7 @@ export function shieldGateRoundsLeft(entity, now = _minutes()) {
 
 export const shieldGateReady = (entity, now = _minutes()) => shieldGateRoundsLeft(entity, now) === 0;
 
-/** Ends the blow at a broken last Spell Shield when the gate is ready, and starts its rest. */
+/** Takes the blow at a broken last Spell Shield when the gate is ready, and starts its rest. */
 export function shieldGateTakes(entity, overflow, icon = null) {
   if (!(overflow > 0) || !entity || typeof entity !== 'object' || !shieldGateReady(entity)) return false;
   _readyAt.set(entity, _minutes() + SHIELD_GATE_ROUNDS);

@@ -19,7 +19,7 @@ related:
   - "combat-abilities-budgets-shields-and-procs"
   - "damage-and-hit-resolution-across-modes"
 invariants:
-  - "In `drainShieldList`, a broken spell shield (`abilityPool == null`) with overflow left and no other live spell shield calls `shieldGateTakes`; when the gate is ready the blow ends there (returns 0), so armor, guards, ability shields, and health take nothing."
+  - "In `drainShieldList`, a broken spell shield (`abilityPool == null`) with overflow left and no other live spell shield calls `shieldGateTakes`; when the gate is ready it voids up to `SHIELD_GATE_VOID_MOST` (2) times that Shield's starting points (`shieldGateLeft`), and only the rest passes on."
   - "Overflow still spills between spell shields first; ability shields never gate, and a break with no overflow does not start the rest."
   - "The rest is `SHIELD_GATE_ROUNDS` (2) magic rounds per entity on the game clock in minutes (`setShieldGateClock(ownMinutes)` in world.js); while it runs, a break passes the rest on as before."
   - "Players and enemies share the rule: `damageShieldPool` (enemies) and the player door's `spellShield` step both drain through `drainShieldList`."
@@ -35,7 +35,8 @@ tags:
 # The Spell Shield Gate
 
 Spell Shields take at least half of every blow, however much armor and guard would stop, so they are weaker against
-armored characters than ability shields. In return, the last Spell Shield to break ends that blow: the overflow is lost.
+armored characters than ability shields. In return, the last Spell Shield to break voids the overflow, up to twice that
+Shield's starting points, so a tiny Shield cannot end a large blow.
 
 - **Rule (`src/combat/shieldGate.js`):** ready, a gated break starts a two-round rest. During the rest a broken Spell
   Shield passes its overflow to the next Spell Shield, the ability shields after armor, then health, as before.

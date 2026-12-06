@@ -5,7 +5,7 @@ import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
 import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot, forgetDoorNotes } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
-import { shieldGateTakes } from '../combat/shieldGate.js';
+import { shieldGateTakes, shieldGateLeft } from '../combat/shieldGate.js';
 
 export const playerEntity = {
   isPlayer: true,
@@ -101,7 +101,7 @@ function drainShieldList(entity, dmg, wantAbility) {
       a.ended = true;
       a.roundsRemaining = 0;
       if (!(nextDmg > 0)) return 0;
-      if (!entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return 0;
+      if (!entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return shieldGateLeft(nextDmg, a.startingShield);
       dmg = nextDmg;
       continue;
     }

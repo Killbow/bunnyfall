@@ -17,8 +17,8 @@ let minutes = 0;
 beforeEach(() => { minutes = 100; _resetShieldGateForTests({ minutes: () => minutes }); });
 
 test('a broken last Spell Shield ends the blow and the gate rests two rounds', () => {
-  const e = { activeEffects: [spell(10, { bundleIcon: 7 })] };
-  assert.equal(damageSpellShieldPool(e, 500), 0, 'the 490 left over is lost');
+  const e = { activeEffects: [spell(200, { bundleIcon: 7 })] };
+  assert.equal(damageSpellShieldPool(e, 500), 0, 'the 300 left over is lost (up to twice the Shield\'s 200 points)');
   assert.equal(e.activeEffects[0].ended, true);
   assert.equal(shieldGateReady(e), false);
   assert.equal(shieldGateRoundsLeft(e), SHIELD_GATE_ROUNDS);
@@ -40,6 +40,16 @@ test('several Spell Shields: overflow spills between them, and only the last bre
   assert.equal(shieldGateReady(e), false);
 });
 
+test('the gate voids at most twice the broken Shield\'s starting points; the rest passes on', () => {
+  const tiny = { activeEffects: [spell(1)] };
+  assert.equal(damageSpellShieldPool(tiny, 500), 497, 'a 1-point Shield voids 2 of the 499 left over');
+  assert.equal(shieldGateReady(tiny), false, 'the gate still rests');
+  const real = { activeEffects: [spell(300)] };
+  assert.equal(damageSpellShieldPool(real, 500), 0, 'a 300-point Shield still ends a 500 blow');
+  const edge = { activeEffects: [spell(100)] };
+  assert.equal(damageSpellShieldPool(edge, 301), 1, 'one past twice the points passes on');
+});
+
 test('a break with nothing left over does not start the rest', () => {
   const e = { activeEffects: [spell(10)] };
   assert.equal(damageSpellShieldPool(e, 10), 0);
@@ -50,7 +60,7 @@ test('ability shields are not gated, and a gated blow never reaches them', () =>
   const a = { activeEffects: [ability(10)] };
   assert.equal(damageAbilityShieldPool(a, 30), 20, 'a broken ability shield passes the rest on as before');
   assert.equal(shieldGateReady(a), true);
-  const foe = { activeEffects: [spell(10), ability(40)] };
+  const foe = { activeEffects: [spell(50), ability(40)] };
   assert.equal(damageShieldPool(foe, 100), 0, 'an enemy\'s Spell Shield gates the same way');
   assert.equal(foe.activeEffects[1].shieldRemaining, 40, 'the ability shield behind it is untouched');
   foe.activeEffects.push(spell(10));
@@ -58,7 +68,7 @@ test('ability shields are not gated, and a gated blow never reaches them', () =>
 });
 
 test('the rest is per character', () => {
-  const me = { activeEffects: [spell(5)] }, foe = { activeEffects: [spell(5)] };
+  const me = { activeEffects: [spell(25)] }, foe = { activeEffects: [spell(25)] };
   assert.equal(damageSpellShieldPool(me, 50), 0);
   assert.equal(damageSpellShieldPool(foe, 50), 0, 'one character\'s gate resting does not touch another\'s');
 });
@@ -72,7 +82,7 @@ test('the rest runs on the game clock: it waits while the clock waits, and a clo
 });
 
 test('the player door: a gated blow reaches neither the ability shield nor health', () => {
-  const me = { activeEffects: [spell(20), ability(30)] };
+  const me = { activeEffects: [spell(100), ability(30)] };
   let mods = 0;
   const deps = {
     foeBlow: () => false, evaded: () => false, evadeChance: () => 0, cap: (_e, n) => n,
