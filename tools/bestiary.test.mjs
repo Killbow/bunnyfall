@@ -543,3 +543,53 @@ test('each value the Sentinel\'s old code used equals what the kit gives', () =>
   assert.equal(foeStatsRefusal({ t: 3144, k: 110 }, { lane: 'dungeon' }), null);
   assert.ok(STAFF_ENEMY_ROSTER.some((e) => e.id === 3144 && e.name === 'Magebreaker Sentinel' && e.family === 'Special'));
 });
+
+// ---- Task 9: ids, bounds and switches across client, relay and builder ----
+import { poiDocProblems } from '../src/poi/poiLaw.js';
+import { poiV2Example } from './poiV2Examples.mjs';
+import { FOES as POI_DM_FOES, foeName } from '../src/poi/poiDmEdit.js';
+import { GrantPart } from '../server/src/world/grant.js';
+import { _registrySwitchForTest } from '../src/bestiary/registry.js';
+import { KIT_NAME_TEXT, kitEnemyName } from '../src/bestiary/kitNames.js';
+
+test('a POI accepts a kit id in the kit ranges, and refuses one outside them', () => {
+  const foeCodes = (id) => { const d = poiV2Example(); d.encounters[0].spawns[0].foe = id; return poiDocProblems(d).filter((p) => p.code === 'foe'); };
+  for (const id of [3144, 3200, 3583]) assert.deepEqual(foeCodes(id), [], `id ${id}`);
+  for (const id of [3143, 3145, 3199, 3584]) assert.equal(foeCodes(id).length, 1, `id ${id}`);
+  assert.ok(POI_DM_FOES.some((f) => f.id === 3144 && f.name === 'Magebreaker Sentinel'));
+  assert.ok(!POI_DM_FOES.some((f) => f.id >= 3200), 'the DM picker lists only files that exist');
+  assert.equal(foeName(3144), 'Magebreaker Sentinel');
+});
+
+test('foe bounds and the relay hold a kit enemy to its file, and refuse what no file names', () => {
+  assert.equal(foeStatsRefusal({ t: 3144, k: 110 }, { lane: 'street' }), null);
+  assert.ok(foeStatsRefusal({ t: 3144, k: 1e7 }, { lane: 'any' }), 'refused above its bounds');
+  assert.deepEqual(foeStatsRefusal({ t: 3300, k: 5 }), { t: 3300, k: 5, mx: 0 }, 'a kit id with no file');
+  const room = Object.assign(Object.create(GrantPart.prototype), {});
+  const data = { f: [{ i: 1, t: 3144, k: 110 }, { i: 2, t: 3144, k: 1e7 }, { i: 3, t: 3301, k: 4 }] };
+  assert.deepEqual(room._foesBounded({ key: 'cell:1' }, data, 'own').f.map((r) => r.i), [1]);
+  _registrySwitchForTest('magebreaker-sentinel', false);
+  try {
+    assert.ok(foeStatsRefusal({ t: 3144, k: 50 }), 'a switched-off file is no enemy');
+    assert.deepEqual(room._foesBounded({ key: 'cell:1' }, { f: [{ i: 1, t: 3144, k: 50 }] }, 'own').f, []);
+  } finally { _registrySwitchForTest('magebreaker-sentinel', null); }
+});
+
+test('a switched-off file never swaps in, nor stands in a wild slot', () => {
+  const S = registry.bySlug('magebreaker-sentinel');
+  const ctx0 = { playerLevel: 12, dungeonType: 0 };
+  assert.equal(kitSwap(15, ctx0, () => () => 0), 3144);
+  _registrySwitchForTest('magebreaker-sentinel', false);
+  try {
+    assert.equal(kitSwap(15, ctx0, () => () => 0), 15);
+    assert.deepEqual(kitSpeciesFor(new Set(S.appears[0].from), 0, [{ ...S, appears: [{ ...S.appears[0], places: { wild: true } }] }]), []);
+  } finally { _registrySwitchForTest('magebreaker-sentinel', null); }
+});
+
+test('every kit file has its name line for the translators', () => {
+  for (const f of registry.all()) {
+    assert.ok(KIT_NAME_TEXT[f.slug], `${f.slug} needs a line in bestiary/kitNames.js`);
+    assert.equal(kitEnemyName(f.id), f.name);
+  }
+  assert.equal(kitEnemyName(3300), null);
+});

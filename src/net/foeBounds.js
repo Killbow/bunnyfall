@@ -1,5 +1,6 @@
 // @ts-check
 import { registry } from '../bestiary/registry.js';
+import { KIT_ID_MIN, KIT_ID_MAX, LEGACY_IDS } from '../bestiary/bestiaryLaw.js';
 import { WERERAT, WERERAT_LEVEL, WERERAT_MAX_HEALTH } from '../characters/wererat.js';
 import { cromwarkProfile, cromwarkHealth } from '../world/wild/cromwarkRoster.js';
 import { progressionScaling, foeShare, wildernessShare, placeVeteran, wildernessThreat, DUNGEON_SHARE } from '../characters/skillSoftcap.js';
@@ -117,6 +118,8 @@ export function foeHealthBound(r, { lane = 'street', wild = true, camp = true } 
  */
 export function foeStatsRefusal(r, o = {}) {
   if (!r || !Number.isInteger(r.t)) return null;
+  // A kit id with no file, or a file switched off (mods/contentOff.js), is no enemy at all.
+  if (((r.t >= KIT_ID_MIN && r.t <= KIT_ID_MAX) || LEGACY_IDS.includes(r.t)) && !registry.on(registry.byId(r.t))) return { t: r.t, k: r.k ?? r.h ?? 0, mx: 0 };
   const level = isClass(r.t) ? r.l : FOE_BOUND_ROWS.get(r.t)?.[1];
   if (r.t === FOE_BOUND.watch && (r.z === 1 || Number.isInteger(r.cp))) return { t: r.t, k: r.k ?? r.h ?? 0, mx: 0 };
   if (Number.isInteger(r.cp) && Number.isInteger(level) && level < FOE_BOUND.championMinLevel) return { t: r.t, k: r.k ?? r.h ?? 0, mx: 0 };

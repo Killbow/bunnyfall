@@ -12,6 +12,9 @@ const SHIPPED = Object.freeze([magebreakerSentinel]);
 let FILES = SHIPPED;
 let BY_ID = new Map(FILES.map((f) => [f.id, f]));
 let BY_SLUG = new Map(FILES.map((f) => [f.slug, f]));
+/** @type {Map<string, boolean>} */
+const SWITCHED = new Map();
+const isOn = (/** @type {string} */ slug) => SWITCHED.get(slug) ?? bestiaryOn(slug);
 
 /** Tests only: stand these files in for the shipped ones (null puts the shipped ones back). @param {EnemyFile[]|null} files */
 export function _registryFilesForTest(files) {
@@ -19,6 +22,8 @@ export function _registryFilesForTest(files) {
   BY_ID = new Map(FILES.map((f) => [f.id, f]));
   BY_SLUG = new Map(FILES.map((f) => [f.slug, f]));
 }
+/** Tests only: switch a file off or on (null gives it back to mods/contentOff.js). @param {string} slug @param {boolean|null} on */
+export function _registrySwitchForTest(slug, on) { if (on == null) SWITCHED.delete(slug); else SWITCHED.set(slug, on); }
 
 export const registry = Object.freeze({
   /** @returns {readonly EnemyFile[]} */
@@ -28,7 +33,7 @@ export const registry = Object.freeze({
   /** @param {string} slug @returns {EnemyFile|null} */
   bySlug: (slug) => BY_SLUG.get(slug) ?? null,
   /** The file's content switch (mods/contentOff.js BESTIARY). @param {EnemyFile|null|undefined} file */
-  on: (file) => !!file && bestiaryOn(file.slug),
+  on: (file) => !!file && isOn(file.slug),
 });
 
 /** The share of a spell's damage a kit enemy takes (its file's `fight.spellShare`), 1 for any other.
@@ -39,5 +44,5 @@ export const kitSpellShare = (entity) => kitFileOf(entity)?.fight.spellShare ?? 
 export function kitFileOf(entOrType) {
   const id = typeof entOrType === 'number' ? entOrType : entOrType?.mobileType;
   const f = Number.isInteger(id) ? BY_ID.get(id) : null;
-  return f && bestiaryOn(f.slug) ? f : null;
+  return f && isOn(f.slug) ? f : null;
 }
