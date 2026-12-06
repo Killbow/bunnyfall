@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- Fixed: A spell blocked by an enemy's Spell Shield now shows "Spell was resisted." over the enemy, so daedroths no longer appear to dodge spells for no reason.
 - Changed: The ferrywoman of "Past the Reeds" is Edda Fenwick, and her rival is Hask Morrow. Townsfolk in Wayrest tell of her when you ask for news, which marks The Ferrywoman's House on your map. Her door shows its name, and opens day and night until you take her quest.
 - New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the north-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
 - New: Some quest choices are shared by the whole world, and the first one made stands. In "Past the Reeds", the first party to let the ferryman go closes the ferry for everyone.
