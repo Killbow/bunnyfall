@@ -1,4 +1,5 @@
-// The Magic Candle for the Light effect (15,255): a point light above the player's head; its sprite has the DFU wobble.
+// The Magic Candle for the Light effect (15,255): a point light above the player's head; its sprite has the DFU wobble
+// and is hidden from the caster's own first-person view.
 // As in DFU, only the player gets a candle; a Light cast on an enemy lights nothing.
 
 import { billboardSize } from '../world/rmbFlats.js';
@@ -87,6 +88,16 @@ export function withPlayerLights(base, ...lights) {
   if (base.carried) carried.set(base.carried.subarray(0, keep / 4), live.length);
   out.carried = carried;
   return out;
+}
+
+// BUNNYFALL (2026-12-06, candle out of the eye): the caster's own candle floats just above the eye, so in first person
+// its sprite and halo slid in and out of the top of the view with every head bob and wobble. The caster does not
+// see their own candle in first person; its light, peers' view of it and the third-person view are unchanged.
+export function withoutOwnCandle(batches, own, thirdPerson) {
+  if (!own || thirdPerson) return batches;
+  const i = batches.indexOf(own);
+  if (i < 0) return batches;
+  return batches.slice(0, i).concat(batches.slice(i + 1));
 }
 
 export function createMagicCandle({

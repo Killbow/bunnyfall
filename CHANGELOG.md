@@ -16,6 +16,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Rock formations sit down on the ground instead of hovering a little above it, so you can no longer slip in under one and get stuck inside.
 - Fixed: A mine entrance is no longer buried inside a rock formation: the rocks keep clear of it.
 - Fixed: The Light spell no longer makes the walls shimmer in mines and dark dungeons. The little flame still bobs, but its light holds steady.
+- Fixed: In first person, your own Light spell no longer shows its flame and halo flickering at the top of your view. Its light still fills the room, and other players and the third-person view still see the flame over your head.
 - Fixed: Streets under snow no longer show blocky, coarse paving beside the fine paving around them. With Enhanced environments on, snowy ground now uses the winter textures of Vanilla Enhanced, so the ground has the same detail in and out of the snow.
 
 ## 2026-12-05
