@@ -1,7 +1,8 @@
 // BUNNYFALL RP suite: the storyteller's tools on the relay (src/net/storytellerLaw.js is the law). An NPC's line and a
 // sound go to everyone in range of where they are said; a scene note and a scene's music are kept with the room
 // (storage key `story:here`, STORY_KEEP_MS) and told to everyone in it, and to anyone who asks on entering; a handout
-// goes to one named player in the room or to everyone near. Only a storyteller (the /dm roles, or a staff grant signed
+// goes to one named player in the room or to everyone near; a storyteller's narration goes to everyone in range, like an
+// NPC's line. Only a storyteller (the /dm roles, or a staff grant signed
 // into the token as `sy`) may speak; anyone may ask what the room holds.
 import { inRange, isChatRoom, tokenGate } from '../relay.js';
 import { foldFind } from '../../../src/net/hubShards.js';
@@ -72,6 +73,7 @@ export async function storyFrame(ws, a, m) {
   const at = m.p ? { x: m.p[0], y: m.p[1], z: m.p[2] } : a.pose;
   if (m.k === 'npc') { fan(this, ws, a.key, at, JSON.stringify({ t: 'story', k: 'npc', n: m.n, x: m.x, ...(m.p ? { p: m.p } : {}), by, at: now })); return; }
   if (m.k === 'sound') { fan(this, ws, a.key, at, JSON.stringify({ t: 'story', k: 'sound', i: m.i, ...(m.p ? { p: m.p } : {}) })); return; }
+  if (m.k === 'narrate') { fan(this, ws, a.key, at, JSON.stringify({ t: 'story', k: 'narrate', x: m.x, ...(m.p ? { p: m.p } : {}), by, at: now })); return; }
   if (m.k === 'scene' || m.k === 'music') {
     const h = await heldOf(this, now);
     if (m.k === 'scene') h.sc = m.x ? { x: m.x, by, at: now } : null;
@@ -80,8 +82,9 @@ export async function storyFrame(ws, a, m) {
     all(this, JSON.stringify(m.k === 'scene' ? { t: 'story', k: 'scene', x: m.x, by, at: now } : { t: 'story', k: 'music', s: m.s, by }));
     return;
   }
-  // handout: to one named player in the room, or ('' or "here") to everyone near the storyteller
-  const out = JSON.stringify({ t: 'story', k: 'handout', h: m.h, x: m.x, by, at: now });
+  // handout: to one named player in the room, or ('' or "here") to everyone near the storyteller. `f`, when the
+  // storyteller gave one, is the sender the letter shows instead of their name ('' for none).
+  const out = JSON.stringify({ t: 'story', k: 'handout', h: m.h, x: m.x, by: typeof m.f === 'string' ? m.f : by, at: now });
   if (m.to === '' || m.to.toLowerCase() === 'here') {
     let n = 0;
     for (const [other, b] of this._all()) if (b.id && other !== ws && inRange(a.key ?? '', a.pose, b.pose)) { this._send(other, out); n++; }

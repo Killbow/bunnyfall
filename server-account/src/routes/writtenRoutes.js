@@ -7,7 +7,7 @@ import {
 } from '../written.js';
 
 const STATUS = {
-  'homes-need-account': 403, muted: 403, 'staff-only': 403, 'written-own': 403, 'written-gone': 404,
+  'homes-need-account': 403, muted: 403, 'staff-only': 403, 'written-own': 403, 'written-gone': 404, 'note-as-teller': 403,
   'written-rate': 429, 'written-binds': 429, 'note-soon': 429, 'note-cap': 409, 'note-room-full': 409, 'written-full': 409,
 };
 
@@ -26,7 +26,7 @@ export async function writtenRoutes({ request, env, origin, path, ctx, body, who
     '/v1/written/report': () => reportWritten(ctx, p, 'book', b.id),
     '/v1/written/staff/hide': () => staffHideBook(ctx, p, env, b),
     '/v1/notes/here': () => notesHere(ctx, p, env, b),
-    '/v1/notes/leave': () => leaveNote(ctx, p, b),
+    '/v1/notes/leave': () => leaveNote(ctx, p, env, b),
     '/v1/notes/take': () => takeNote(ctx, p, env, b, false),
     '/v1/notes/remove': () => takeNote(ctx, p, env, b, true),
     '/v1/notes/report': () => reportWritten(ctx, p, 'note', b.id),

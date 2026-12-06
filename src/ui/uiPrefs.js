@@ -53,6 +53,10 @@ export const PREF_DEFAULTS = Object.freeze({
   chatLeft: null, chatTop: null,
   chatFont: '', chatTextSize: 100,
   chatDrawer: false, chatDrawerTab: 'online', chatDrawerW: null,
+  // The chat tabs the player closed (ui/chatTabs.js).
+  chatTabsClosed: [],
+  // The chat box's DM tab (rp/storyteller/dmPanel.js): the tool Enter sends with, and the names and sounds used last.
+  dmMode: 'narrate', dmNames: [], dmSounds: [],
   touchLookSensitivity: 1,
   touchAnalogStick: true,
   touchStickAnchor: 'float',

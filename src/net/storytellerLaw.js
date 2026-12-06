@@ -21,13 +21,15 @@ export const STORY_SCENE_MAX = 400;
 export const STORY_HANDOUT_TITLE_MAX = 60;
 export const STORY_HANDOUT_MAX = 900;
 export const STORY_SOUND_ID_MAX = 999;
+// A storyteller's own words to the players near them (/narrate): no speaker's name, the Dungeon Master's colour.
+export const STORY_NARRATE_MAX = 400;
 // How long a pinned scene note and a scene's music stay with a room when nobody clears them.
 export const STORY_KEEP_MS = 6 * 3600 * 1000;
 // Frames a storyteller may send a second (a burst of four), and frames a client takes a second coming in.
 export const STORY_HZ_MAX = 2;
 export const STORY_BURST = 4;
 export const STORY_IN_HZ_MAX = 8;
-export const STORY_KINDS = Object.freeze(['npc', 'scene', 'sound', 'music', 'handout', 'ask']);
+export const STORY_KINDS = Object.freeze(['npc', 'scene', 'sound', 'music', 'handout', 'narrate', 'ask']);
 export const STORY_REFUSALS = Object.freeze(['not-storyteller', 'no-one', 'many', 'muted', 'room']);
 
 /** One line of text: controls out, whitespace folded, cut at `max`. Empty when nothing is left. */
@@ -74,12 +76,31 @@ export function storyIn(m) {
     return { t: 'story', k, i: m.i, ...(p ? { p } : {}) };
   }
   if (k === 'music') return storySongOk(m.s) ? { t: 'story', k, s: m.s } : null;
+  if (k === 'narrate') {
+    const x = typeof m.x === 'string' ? storyText(m.x, STORY_NARRATE_MAX) : '';
+    const p = m.p === undefined ? null : storyPos(m.p);
+    if (!x || (m.p !== undefined && !p)) return null;
+    return { t: 'story', k, x, ...(p ? { p } : {}) };
+  }
   // handout
   const to = typeof m.to === 'string' ? storyText(m.to, 24) : null;
   const h = typeof m.h === 'string' ? storyText(m.h, STORY_HANDOUT_TITLE_MAX) : '';
   const x = typeof m.x === 'string' ? storyText(m.x, STORY_HANDOUT_MAX) : '';
-  if (to === null || !x) return null;
-  return { t: 'story', k, to, h, x };
+  const f = m.f === undefined ? undefined : storySender(m.f);
+  if (to === null || !x || f === null) return null;
+  return { t: 'story', k, to, h, x, ...(f !== undefined ? { f } : {}) };
+}
+
+/**
+ * The name a storyteller signs a handout with in place of their own: '' for no sender at all, the name when the name
+ * filter passes it, null when refused.
+ * @param {unknown} raw
+ */
+export function storySender(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = storyText(raw, STORY_NPC_NAME_MAX);
+  if (!s) return '';
+  return storyNpcName(s);
 }
 
 /**
@@ -88,7 +109,8 @@ export function storyIn(m) {
  */
 export function storyOut(m) {
   const k = m?.k;
-  const by = typeof m?.by === 'string' ? sanitizeName(m.by) : '';
+  // An empty `by` stays empty (a handout sent with no sender): the name filter would read it as a stranger's name.
+  const by = typeof m?.by === 'string' && m.by.trim() ? sanitizeName(m.by) : '';
   const at = Number.isFinite(m?.at) ? m.at : 0;
   if (k === 'npc') {
     const n = storyNpcName(m.n), x = typeof m.x === 'string' ? sanitizeChat(m.x) : '', p = m.p === undefined ? null : storyPos(m.p);
@@ -97,6 +119,10 @@ export function storyOut(m) {
   if (k === 'scene') return typeof m.x === 'string' ? { k, x: storyText(m.x, STORY_SCENE_MAX), by, at } : null;
   if (k === 'sound') { const p = m.p === undefined ? null : storyPos(m.p); return storySoundOk(m.i) && (m.p === undefined || p) ? { k, i: m.i, p } : null; }
   if (k === 'music') return storySongOk(m.s) ? { k, s: m.s, by } : null;
+  if (k === 'narrate') {
+    const x = typeof m.x === 'string' ? storyText(m.x, STORY_NARRATE_MAX) : '', p = m.p === undefined ? null : storyPos(m.p);
+    return x && (m.p === undefined || p) ? { k, x, p, by, at } : null;
+  }
   if (k === 'handout') {
     const x = typeof m.x === 'string' ? storyText(m.x, STORY_HANDOUT_MAX) : '';
     return x ? { k, h: typeof m.h === 'string' ? storyText(m.h, STORY_HANDOUT_TITLE_MAX) : '', x, by, at } : null;

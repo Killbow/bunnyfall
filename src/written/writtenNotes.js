@@ -151,12 +151,16 @@ export function showNoteCard(note, acts) {
   try { doc.exitPointerLock?.(); } catch { }
   const root = doc.createElement('div');
   root.id = CARD_ID;
-  root.innerHTML = `<style>${CARD_CSS}</style><div class="nc" role="dialog"><p class="nc-text"></p><p class="nc-sign"></p><p class="nc-age"></p><div class="nc-row"></div></div>`;
+  root.innerHTML = `<style>${CARD_CSS}</style><div class="nc" role="dialog"><p class="nc-text"></p><p class="nc-sign"></p><p class="nc-age"></p><p class="nc-age nc-by"></p><div class="nc-row"></div></div>`;
   /** @type {any} */ (root.querySelector('.nc-text')).textContent = note.text;
   /** @type {any} */ (root.querySelector('.nc-sign')).textContent = note.signed || note.name
     ? `- ${note.name ?? ''}${note.signed ? '' : ` (${t('written.note.unsignedStaff', 'left unsigned')})`}`
     : t('written.note.unsigned', '- unsigned');
   /** @type {any} */ (root.querySelector('.nc-age')).textContent = noteAge(note.at, Math.floor(Date.now() / 1000));
+  // A keeper (staff, Dungeon Masters) reads who really left a note signed with another name, and that it is hidden.
+  const by = /** @type {any} */ (root.querySelector('.nc-by'));
+  const keeperWords = [note.npc && note.by ? t('written.note.leftBy', 'Left by {name}.', { name: note.by }) : '', note.hidden ? t('written.note.hidden', 'Hidden from players after reports.') : ''].filter(Boolean).join(' ');
+  if (keeperWords) by.textContent = keeperWords; else by.remove();
   const row = /** @type {HTMLElement} */ (root.querySelector('.nc-row'));
   const close = () => { _cardOpen = false; root.remove(); };
   const button = (/** @type {string} */ label, /** @type {() => void} */ fn, quiet = true) => {

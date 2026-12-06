@@ -11,7 +11,6 @@
 import { castKind } from './questLaw.js';
 import { parseBuildingAddress } from './buildingAddress.js';
 import { giverBuilding } from './offers.js';
-import { fileTextKey } from './stageRow.js';
 import { MAX_ANSWERS_TELL_ME_ABOUT_OR_RUMORS } from '../talk/rumorMill.js';
 import { t } from '../ui/textManager.js';
 
@@ -53,7 +52,8 @@ function placeIndex(files) {
 }
 
 /** A place's shown name. @param {string} slug @param {string} sym @param {string} name */
-const placeName = (slug, sym, name) => t(fileTextKey(slug, 'place', sym), name);
+// The key is fileTextKey(slug, 'place', sym) written out, so the catalogue's extractor (tools/l10nExtract.mjs) reads its prefix.
+const placeName = (slug, sym, name) => t(`QF.${slug}.place.${sym}`, name);
 
 /**
  * The quest-file place at a building, or null: its name, and whether the file's quest still waits there for this
@@ -97,5 +97,5 @@ export function fileRumour({ files, isOn, mapId, taken, session, rolls = Math.ra
   session.numAnswersGivenTellMeAboutOrRumors = (session.numAnswersGivenTellMeAboutOrRumors | 0) + 1;
   const slug = pick.file.slug;
   const place = namedPlaces(pick.file).find((p) => p.mapId === pick.at.mapId && p.buildingKey === pick.at.buildingKey);
-  return { slug, text: t(fileTextKey(slug, 'rumour', String(pick.n)), pick.text), at: pick.at, name: place ? placeName(slug, place.sym, place.name) : null };
+  return { slug, text: t(`QF.${slug}.rumour.${pick.n}`, pick.text), at: pick.at, name: place ? placeName(slug, place.sym, place.name) : null };
 }
