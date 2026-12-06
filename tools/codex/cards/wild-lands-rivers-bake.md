@@ -48,5 +48,5 @@ complete the file. `src/world/riverField.js` decodes it (`decodeRivers`), indexe
 `riverAt`, `riverCarve`, `fallsAt` and `riversNearPixel`.
 
 The water settles on ground whose cliffs stand back from the courses (`setCliffCorridors`). It adds into
-`horizon.bin`: run the erosion bake first. The full bake took 30.2 MB: 13,655 streams, 4,265 rivers, 1,046 great
-rivers, 10,702 falls, 4,791 lakes and 12,263 crossings.
+`horizon.bin`: run the erosion bake first. The full bake took 30.2 MB: 13,742 streams, 4,300 rivers, 1,060 great
+rivers, 10,838 falls, 4,800 lakes and 12,248 crossings.
