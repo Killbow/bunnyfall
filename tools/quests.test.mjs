@@ -304,3 +304,81 @@ test('questTalkFirst is false for an NPC with nothing to say this stage, and tru
     assert.equal(opened.length, 1);
   } finally { setTalkDoor(null); }
 });
+
+// --- Task 7: a fixed building, and portraits ---
+import { Place, SITE_TYPES } from '../src/systems/quest/place.js';
+import { Quest } from '../src/systems/quest/quest.js';
+import { Symbol as QuestSymbol } from '../src/systems/quest/symbol.js';
+import { parseBuildingAddress, buildingAddress } from '../src/quests/buildingAddress.js';
+import { handcraftedPortrait } from '../src/quests/portraits.js';
+import { compileQuest as compileForPlace } from '../src/quests/compile.js';
+
+// One town (map id 4242) of one block holding two buildings; the second (record 1, key 1) has a spawn marker.
+function fakeTown() {
+  const marker = (rec) => ({ textureArchive: 199, textureRecord: rec, xPos: 10, yPos: 0, zPos: 20 });
+  const dfBlock = {
+    index: 0, name: 'TEST.RMB',
+    rmbBlock: {
+      fldHeader: { numBlockDataRecords: 2, buildingDataList: [{ buildingType: 17, nameSeed: 1, factionId: 0 }, { buildingType: 17, nameSeed: 2, factionId: 0 }] },
+      subRecords: [{ interior: { blockFlatObjectRecords: [] } }, { interior: { blockFlatObjectRecords: [marker(11), marker(18)] } }],
+    },
+  };
+  const location = {
+    name: 'Testmoor', regionIndex: 17, regionName: 'Wayrest', locationIndex: 0, mapTableData: { mapId: 4242 },
+    exterior: { exteriorData: { width: 1, height: 1, locationId: 9 }, buildings: [] },
+  };
+  return {
+    maps: {
+      regionCount: 2,
+      getRegion: (r) => (r === 1 ? { mapIdLookup: new Map([[4242, 0]]) } : { mapIdLookup: new Map() }),
+      getLocation: (r, i) => (r === 1 && i === 0 ? location : null),
+      getRmbBlockName: () => 'TEST.RMB',
+    },
+    getBlock: (name) => (name === 'TEST.RMB' ? dfBlock : null),
+  };
+}
+
+test('a building address parses and prints back', () => {
+  assert.deepEqual(parseBuildingAddress('4242:1'), { mapId: 4242, buildingKey: 1 });
+  assert.equal(buildingAddress(4242, 1), '4242:1');
+  assert.equal(parseBuildingAddress('4242'), null);
+  assert.equal(parseBuildingAddress('0:1'), null);
+});
+
+test('a building place resolves to that building, and a person placed there is found there', () => {
+  loadTables();
+  const quest = new Quest({ hooks: { world: fakeTown() } });
+  const place = new Place(quest, 'Place _inn_ building 4242:1');
+  quest.addResource(place);
+  const sd = place.siteDetails;
+  assert.equal(sd.siteType, SITE_TYPES.Building);
+  assert.equal(sd.mapId, 4242);
+  assert.equal(sd.buildingKey, 1);
+  assert.equal(sd.locationName, 'Testmoor');
+  assert.equal(sd.questSpawnMarkers.length, 1);
+  assert.equal(place.sitePending, false);
+  // A stand-in person: assignQuestResource needs only a resource under the symbol.
+  const who = { symbol: new QuestSymbol('_keeper_'), isPerson: true };
+  quest.resources.set('keeper', /** @type {any} */ (who));
+  place.assignQuestResource(who.symbol);
+  // The place keeps the chosen marker as its selected one, holding the keeper.
+  assert.ok(sd.selectedMarker.targetResources?.some((s) => s.name === 'keeper'), 'the keeper stands at the building\'s marker');
+  assert.throws(() => new Place(new Quest({ hooks: { world: fakeTown() } }), 'Place _x_ building 4242:3'), /no building/);
+  assert.throws(() => new Place(new Quest({ hooks: { world: fakeTown() } }), 'Place _x_ building 9999:1'), /no town/);
+});
+
+test('a building place compiles from the cast and reads back without a world', () => {
+  const file = tinyQuest({ placed: false });
+  file.cast._inn_ = { place: 'building 4242:1' };
+  assert.ok(compileForPlace(file).includes('Place _inn_ building 4242:1'));
+  const place = new Place(new Quest({}), 'Place _inn_ building 4242:1');
+  assert.equal(place.name, 'building');
+  assert.equal(place.siteDetails, null);
+});
+
+test('a handcrafted portrait is read from the quest\'s art folder', () => {
+  const file = tinyQuest();
+  file.cast._keeper_.portrait = 'keeper.png';
+  assert.equal(handcraftedPortrait(file, '_keeper_'), 'art/quests/TINY01/keeper.png');
+  assert.equal(handcraftedPortrait(file, '_inn_'), null);
+});
