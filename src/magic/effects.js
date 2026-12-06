@@ -228,6 +228,8 @@ export const isSpellReflectionEffect = (e) => e.type === 21 && classicSub(e) ===
 export function spellReflectionChance(target) { return bestLiveChance(target, 'spellReflection'); }
 export const SPELL_REFLECTED_TEXT = 'Spell was reflected.';
 export const spellReflectedText = () => localizedText('spellReflected', SPELL_REFLECTED_TEXT);
+export const SPELL_RESISTED_TEXT = 'Spell was resisted.';
+export const spellResistedText = () => localizedText('spellResisted', SPELL_RESISTED_TEXT);
 
 export const isComprehendLanguages = (e) => e.type === 44 && classicSub(e) === 255;
 export function comprehendLanguagesChance(target) { return bestLiveChance(target, 'comprehendLanguages'); }

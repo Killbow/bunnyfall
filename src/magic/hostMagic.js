@@ -23,7 +23,7 @@ import { createBunnySpellEngine } from './bunnySpellEngine.js';
 import { peerHeard } from '../net/peerFx.js';
 import { RESCUE_TYPE, spellHas } from './bunnySpellLaw.js';
 import { setClairvoyanceProbe } from './clairvoyance.js';
-import { applySpell, spellReflectedText, hasActiveEffect, looksBlending, isSoulTrapEffect, spellSways } from './effects.js';
+import { applySpell, spellReflectedText, spellResistedText, hasActiveEffect, looksBlending, isSoulTrapEffect, spellSways } from './effects.js';
 import { spellToFoeOwner } from './enchantments.js';
 import { localizedText } from '../ui/textManager.js';
 import { potionBundle } from '../items/potions.js';
@@ -617,6 +617,7 @@ export function createPlayerMagic({
       if (r.saved) { showFoeWord('saved', 'Saved!', { position: _foePos }); broadcastFoeIndicator(_foeId, 'saved', 'Saved!', _foePos); }
       if (r.damageSaved) { showFoeWord('saved', 'Saved!', { position: _foePos }); broadcastFoeIndicator(_foeId, 'saved', 'Saved!', _foePos); }
       if (r.reflected) { showFoeWord('word', spellReflectedText(), { position: _foePos }); broadcastFoeIndicator(_foeId, 'word', spellReflectedText(), _foePos); }
+      if (r.resisted) { showFoeWord('word', spellResistedText(), { position: _foePos }); broadcastFoeIndicator(_foeId, 'word', spellResistedText(), _foePos); }
       const _nowShield = (foe?.entity?.activeEffects ?? []).some((a) => a.kind === 'shield' && !a.ended);
       if (_hadSpellShield && !_nowShield) showFoeWord('broken', 'Shield broken!', { position: _foePos });
       else if (_hadSpellShield && _nowShield) showFoeWord('shielded', 'Shielded!', { position: _foePos });
