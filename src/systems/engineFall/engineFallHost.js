@@ -7,7 +7,7 @@
 // scenes/world.js wires it: `exteriorSim` ticks, `exteriorDraw` draws the crater, `translucentDraw` the sky and circle,
 // `indoorFrame` hides the plate, says the omen's words (so calls go out indoors), claims receipts; `dispose` says bye.
 import { engineFallRuns, engineFallN, engineTimes, EF_CIRCLE_R, EF_LEVEL_MAX, EF_LOST_MS } from '../../net/engineFall/engineFallLaw.js';
-import { engineCandidateNear, engineSpot, EF_CALL_MS } from '../../net/engineFall/engineSiteLaw.js';
+import { engineCandidateNear, engineSpot, engineSpotRise, EF_CALL_MS } from '../../net/engineFall/engineSiteLaw.js';
 import { worldRoom } from '../../net/wire.js';
 import { REGION_NAMES } from '../../formats/mapsFile.js';
 import { playerEntity } from '../../characters/playerEntity.js';
@@ -152,6 +152,13 @@ export function createEngineFallHost(host) {
     if (sp && Number.isFinite(sp.px) && Number.isFinite(sp.py)) out.push({ px: sp.px, py: sp.py });
     return out;
   }
+  // BUNNYFALL (2026-12-06, flat engine sites): how much the ground rises across the circle at a pixel's spot, read from
+  // the map's own heights (gateGroundAt), so pixels not built yet are judged too; NaN while the map is not read.
+  const _riseT = [0, 0, 0];
+  const spotRise = host.gateGroundAt ? (/** @type {number} */ px, /** @type {number} */ py) => {
+    const t = host.state.pixelTranslation(px, py, _riseT), tx = t[0], tz = t[2];
+    return engineSpotRise(F.n, px, py, (x, z) => host.gateGroundAt(px, py, tx + x, tz + z));
+  } : null;
   // Kept once found; a miss (no wild pixel in reach yet, a star site in the way) is tried again every few seconds,
   // since the player may still ride into reach during the call minute.
   function candidate() {
@@ -159,7 +166,7 @@ export function createEngineFallHost(host) {
     const t = now(), sc = scanNow(), here = host.state?.current;
     if (!sc || !here || t - F.candAt < EF_CAND_RETRY_MS) return null;
     F.candAt = t;
-    F.cand = engineCandidateNear(sc, here.x, here.y, F.n, avoidList());
+    F.cand = engineCandidateNear(sc, here.x, here.y, F.n, avoidList(), spotRise);
     return F.cand;
   }
 

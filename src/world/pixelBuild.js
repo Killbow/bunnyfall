@@ -9,7 +9,8 @@ import { billboardSize, BLOCK_FLATS_OFFSET_Y, centredBase, collectBlockFlats, is
 import { blockHillPatch, blockHillSeat, seatNatureFlat } from './townStandIns.js';
 import { blockSolids } from './flatFields.js';
 import { BODY } from './windmillMesh.js';
-import { boxNearGate, gateSiteTest, pointNearGate, WOD_FLAT_GATE_CLEAR_M } from './gateClearance.js';
+import { boxNearGate, gateSiteTest, pointNearGate, wodSiteOffGate, WOD_FLAT_GATE_CLEAR_M } from './gateClearance.js';
+import { mouthClearing, mouthFootprint } from '../systems/mine/mineMouths.js';
 import { boxNearPath, pointNearPath, UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR, wodPiecewise, wodSiteClear, wodSiteFootprint } from './roadClearance.js';
 import { buildingKeysOfType, castleEntranceOf, siegeFieldOf } from '../worldEvents/siegeField.js';
 import { buildingSummaries } from './buildingSummaries.js';
@@ -226,6 +227,8 @@ export function createPixelBuild(host) {
     const gateClear = host._gateClearNow();
     const gateLedger = { refused: false, reach: [] };
     const gateSite = gateSiteTest(gateClear, px, py, gateLedger);
+    // BUNNYFALL (2026-12-06, mine clearing): a mine mouth's clearing (systems/mine/mineMouths.js), kept like a gate's
+    const mouthClear = host.mineMouthsOn ? mouthClearing({ px, py, climate: maps.getClimateIndex(px, py), occupied: !!dfLocation }) : null;
     if (wod && onTheBay(px, py) && await wodOpened) {
       try {
         const here = host.state.current ?? { x: px, y: py };
@@ -235,7 +238,7 @@ export function createPixelBuild(host) {
           mapPixelX: px, mapPixelY: py, hasLocation: !!groundLocation,
           worldHeight: host.woods.getHeightMapValue(px, py),
           regionIndex: maps.getRegionIndexAt(px, py),
-        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !siteWet(name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect));   // WILD LANDS PART 4: a landmark holds its ground
+        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !siteWet(name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect) && wodSiteOffGate(mouthClear, px, py, name, prefab, rect));   // WILD LANDS PART 4: a landmark holds its ground; a mine's mouth too
         if (picks.length && onTheBay(px, py)) { wodPicks = picks; wodHeld = picks.map((p) => !gateSite(p.prefabName, p.prefab, p.rect)); }
       } catch (e) {
         console.warn(`[wod] pixel ${key}: the loader failed here, and the pixel stands without its site: ${e?.message ?? e}`);
@@ -709,7 +712,7 @@ export function createPixelBuild(host) {
       const place = wod.placements(stood, wodAverages.filter((_, i) => !wodHeld[i]));
       const rockPick = (i) => WOD_ROCK_SITES.includes(stood[i]?.name);
       const _roadsNow = terrainGen.roads();
-      let _wodOffRoad = 0, _wodOffGate = wodPicks.length - stood.length, _wodCleared = [];
+      let _wodOffRoad = 0, _wodOffGate = wodPicks.length - stood.length, _wodOffMouth = 0, _wodCleared = [];
       if (place.stopped) console.warn(`[wod] pixel ${key}: a negative model name stopped the loader here, as uint.Parse throws in the C#`);
       const wodBucket = onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]));
       const groundAt = (x, z) => surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, x)), Math.max(0, Math.min(TERRAIN_SIZE, z)));
@@ -730,6 +733,7 @@ export function createPixelBuild(host) {
         if (!formed && rockPick(m.pick) && box[1] < surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, (box[0] + box[3]) / 2)), Math.max(0, Math.min(TERRAIN_SIZE, (box[2] + box[5]) / 2)))) { const dy = rockSeatDrop(lowestGroundUnder(samples, box), box[1]); if (dy < 0) { m.matrix[13] += dy; box[1] += dy; box[4] += dy; } }
         if (boxNearPath(_roadsNow, px, py, box[0] * UNITS_PER_METRE, box[2] * UNITS_PER_METRE, box[3] * UNITS_PER_METRE, box[5] * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR) || (rockPick(m.pick) && hangsOffCleared(box, cpu, m.matrix, groundAt, _wodCleared, TERRAIN_SIZE))) { _wodOffRoad++; _wodCleared.push(box); continue; }
         if (boxNearGate(gateClear, px, py, box[0], box[2], box[3], box[5])) { gateLedger.refused = true; _wodOffGate++; _wodCleared.push(box); continue; }
+        if (boxNearGate(mouthClear, px, py, box[0], box[2], box[3], box[5])) { _wodOffMouth++; _wodCleared.push(box); continue; }   // a mine mouth's clearing
         if (wetBox(box)) { _wodOffRoad++; _wodCleared.push(box); continue; }   // WILD LANDS: a piece in the water
         gateLedger.reach.push(box[0], box[2], box[3], box[5], 0);
         unionBox(box);
@@ -778,6 +782,7 @@ export function createPixelBuild(host) {
       }
       if (_wodOffRoad) console.log(`[wod] pixel ${key}: ${_wodOffRoad} piece(s) kept off the road`);
       if (_wodOffGate) console.log(`[wod] pixel ${key}: ${_wodOffGate} piece(s) or site(s) kept off a breach's clearing`);
+      if (_wodOffMouth) console.log(`[wod] pixel ${key}: ${_wodOffMouth} piece(s) kept off a mine mouth's clearing`);
       const site = [...wodPicks].reverse().find((p) => p.flatten);
       if (site) wodSite = { xMin: site.rect.x, xMax: site.rect.x + site.rect.width, yMin: site.rect.y, yMax: site.rect.y + site.rect.height };
     }
@@ -805,7 +810,7 @@ export function createPixelBuild(host) {
       for (let k = 0; k < canopy.length; k++) if (inLandmarkClearing(landmarkStood, (k % 33) * 4 * 6.4, Math.floor(k / 33) * 4 * 6.4, 12.8)) canopy[k] = 0;
     }
 
-    if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks });   // WILD LANDS: rocks across the land
+    if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks, keepOff: mouthFootprint(mouthClear) });   // WILD LANDS: rocks across the land
     placeCrossings({ px, py, key, samples, addStatic, late, state: host.state });   // WILD LANDS: bridges and fords
     const pixelTrees = [];
     const jungleGroups = new Map();

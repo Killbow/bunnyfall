@@ -590,3 +590,27 @@ test('rewards: an account switch during a fetch gets its own fetch', async () =>
   await settle();
   assert.deepEqual(rewards.balance(), { cinders: 1, hearts: 0 });
 });
+
+// BUNNYFALL (2026-12-06, flat engine sites): the proposing client prefers a spot whose circle is near level.
+{
+  const { engineSpotRise, EF_FLAT_RISE_M } = await import('../src/net/engineFall/engineSiteLaw.js');
+  const { EF_CIRCLE_R } = await import('../src/net/engineFall/engineFallLaw.js');
+  test('the rise across the circle: level ground none, a slope its drop over the diameter, unknown ground NaN', () => {
+    assert.equal(engineSpotRise(3, 100, 100, () => 50), 0);
+    const r = engineSpotRise(3, 100, 100, (x) => 0.5 * x);
+    assert.ok(Math.abs(r - 0.5 * 2 * EF_CIRCLE_R) < 1e-9, String(r));
+    assert.ok(Number.isNaN(engineSpotRise(3, 100, 100, () => -Infinity)));
+  });
+  test('the nearest flat candidate beats a nearer one on a slope', () => {
+    const scan = mkScan([[101, 100], [103, 100]]);
+    const rise = (px) => (px === 101 ? EF_FLAT_RISE_M * 4 : 1);
+    assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, []), { px: 101, py: 100 });
+    assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, [], rise), { px: 103, py: 100 });
+  });
+  test('with no flat candidate the flattest is proposed; unknown ground does not hold a call back', () => {
+    const scan = mkScan([[101, 100], [102, 100], [103, 100]]);
+    assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, [], (px) => ({ 101: 30, 102: 12, 103: 20 })[px]), { px: 102, py: 100 });
+    assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, [], () => NaN), { px: 101, py: 100 });
+    assert.equal(engineCandidateNear(mkScan([]), 100, 100, 1, [], () => 0), null);
+  });
+}

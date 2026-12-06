@@ -12,6 +12,10 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: No cliff or river gorge walls a town in any more: cliffs keep back past the land a town levels, and a deep river near a town has gentle banks you can climb.
 - Fixed: With Weeberfall or another attached art mod, the person standing beside a conversation or shop window shows their modded picture instead of the vanilla sprite.
 - Fixed: Towns no longer stand on a sheer pillar above the carved land around them (Knightshead and others): the ground under a town settles with the valley, and you can walk in and out again.
+- Fixed: An Engine Fall now lands on level ground where it can. Its crater no longer sits in a mountainside with the circle running up the slope.
+- Fixed: Rock formations sit down on the ground instead of hovering a little above it, so you can no longer slip in under one and get stuck inside.
+- Fixed: A mine entrance is no longer buried inside a rock formation: the rocks keep clear of it.
+- Fixed: The Light spell no longer makes the walls shimmer in mines and dark dungeons. The little flame still bobs, but its light holds steady.
 - Fixed: Streets under snow no longer show blocky, coarse paving beside the fine paving around them. With Enhanced environments on, snowy ground now uses the winter textures of Vanilla Enhanced, so the ground has the same detail in and out of the snow.
 
 ## 2026-12-05

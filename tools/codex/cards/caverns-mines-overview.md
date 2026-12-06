@@ -41,6 +41,7 @@ invariants:
   - "A mine is one relay room (`dungeon:m<mapId>`) over the `mn` frame; `MINE_RELAY_MIN` (278) gates the client."
   - "Cave veins (`cvein:`) are server-checked harvests with no ground test, capped at `MINE_VEINS_PER_DAY` (150)."
   - "A collapse seals the mine for `MINE_SEAL_S` (3600 s) and the next opening moves its `reset` (`mineNextReset`), which reshuffles the layout; resets only grow, so haul receipts never repeat."
+  - "No rock stands within `MOUTH_CLEAR_M` (20 m) of a mine's door: pixelBuild.js drops World of Daggerfall rock pieces and sites (`mouthClearing`, read as a gate clearing) and landRocks.js keeps off `mouthFootprint`, while mines run (`mineMouthsOn`)."
   - "A room state whose `reset` differs from the mine the page entered puts the player out: a sealed mine through the collapse, an open one at once with `MINE_TEXT.shifted`."
 traps:
   - "The player's `pos` is the feet: the start marker sits 0.3 m over the mouth tunnel's floor, never 1.75 m up."
