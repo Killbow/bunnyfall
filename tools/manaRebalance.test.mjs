@@ -329,7 +329,8 @@ test('effectiveSpellLevel, 24-rd Hard CC cap, and Lv 1..3 rolled magnitude clamp
   assert.ok(cappedSp <= atLv2Sp);
   assert.ok(cappedSp < uncappedSp);
   const caps = [1, 5, 10, 15, 20, 30].map((cap) => calculateCastCost({ ...shield, maxScalingLevel: cap }, caster, { online: true }).sp);
-  for (let i = 1; i < caps.length; i++) assert.ok(caps[i] > caps[i - 1]);
+  // A cap under 20 prices its per-level part as flat points, so it stops growth but is never a discount past classic.
+  for (let i = 1; i < caps.length; i++) assert.ok(caps[i] >= caps[i - 1]);
 
   applySpell(shield, 30, caster, {}, () => 0, { entity: caster, cast: { cost: cappedSp, raw: cappedSp } });
   const shEntry = caster.activeEffects.find((a) => a.kind === 'shield');

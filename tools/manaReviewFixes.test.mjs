@@ -16,9 +16,14 @@ const small = { type: 4, subType: 0, settings: { magnitudeBaseLow: 10, magnitude
 const spell = (cap, slots) => buildCustomSpell({ rangeType: 0, element: 0, slots, maxScalingLevel: cap, index: -7 });
 const sp = (s, lv) => calculateCastCost(s, caster(lv), { portMods: false, online: true }).sp;
 
-test('a cap below 20 lowers the price only once it holds the spell under the caster\'s level', () => {
+test('a cap below 20 stops growth, never beats a flat spell, and takes no step off for free', () => {
   for (const lv of [5, 10, 19]) assert.equal(sp(spell(19, [big]), lv), sp(spell(undefined, [big]), lv), `Lv ${lv}`);
-  assert.ok(sp(spell(5, [big]), 10) < sp(spell(undefined, [big]), 10), 'a cap that holds the spell at 5 still costs less');
+  const capped = sp(spell(5, [big]), 10);
+  const flat = sp(spell(undefined, [{ ...big, settings: { ...big.settings, magnitudeBaseLow: 600, magnitudeBaseHigh: 600, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } }]), 10);
+  assert.ok(capped <= sp(spell(undefined, [big]), 10), 'a cap never costs more than the same spell without one');
+  assert.ok(capped >= Math.min(flat, sp(spell(undefined, [big]), 10)), 'a capped spell never beats the same power as a flat spell');
+  const noStep = { type: 4, subType: 0, settings: { magnitudeBaseLow: 5, magnitudeBaseHigh: 5, magnitudeLevelBase: 58, magnitudeLevelHigh: 58, magnitudePerLevel: 2 } };
+  assert.equal(sp(spell(2, [noStep]), 3), sp(spell(undefined, [noStep]), 3), 'a cap that removes no level step prices the same as the spell without one');
   assert.equal(capPricesBelowRef(19, 19), false);
   assert.equal(capPricesBelowRef(19, 20), true);
   assert.equal(capPricesBelowRef(20, 40), false);

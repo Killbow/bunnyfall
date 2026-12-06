@@ -1,7 +1,7 @@
 // Spell maker rules, ported from Daggerfall Unity (MIT, Daggerfall Workshop). A made spell is a classic SPELLS.STD
 // record with a negative index, so it casts like a stock spell; saves store the whole record (saves/save.js).
 
-import { calculateCastCost, customEffectCost, effectiveSpellLevel, EFFECT_COST_TABLE, capPricesBelowRef, scribeGoldFromRefSp, SPELL_COST_SKILL_REFERENCE } from './spellcost.js';
+import { calculateCastCost, customEffectCost, effectiveSpellLevel, EFFECT_COST_TABLE, capPricesBelowRef, capRemovesStep, scribeGoldFromRefSp, SPELL_COST_SKILL_REFERENCE } from './spellcost.js';
 import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 import { skillValue } from '../characters/skills.js';
 import { MAGIC_ONLY_KEYS } from './effects.js';
@@ -368,7 +368,7 @@ export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScal
   const st = { ...blankEffectSettings(), ...(slot.settings ?? {}) };
   const level = effectiveSpellLevel({ maxScalingLevel }, entity?.level ?? 1);
   const e = { type: slot.type, subType: slot.subType ?? -1, ...st };
-  const allowBelowRef = capPricesBelowRef(maxScalingLevel, entity?.level ?? 1);
+  const allowBelowRef = capPricesBelowRef(maxScalingLevel, entity?.level ?? 1) && capRemovesStep(e, maxScalingLevel, entity?.level ?? 1);
   const c = customEffectCost(e, (id) => skillValue(entity, id), level, { allowBelowRef });
   // gold is the spell's price, set at the reference level and skill whatever the caster's (rawCastCost)
   const ref = customEffectCost(e, () => SPELL_COST_SKILL_REFERENCE, SPELL_ECONOMY.SCRIBE_REF_LEVEL);

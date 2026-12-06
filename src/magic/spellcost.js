@@ -162,6 +162,17 @@ export function capPricesBelowRef(maxScalingLevel, level) {
     && maxScalingLevel < SPELL_ECONOMY.LEVEL_PRICE_REF && maxScalingLevel < lv;
 }
 
+/** True when a cap at `maxScalingLevel` takes at least one level step off the effect for a caster at `level`. */
+export function capRemovesStep(e, maxScalingLevel, level) {
+  const lv = Math.max(1, Math.trunc(Number(level) || 1));
+  if (!Number.isInteger(maxScalingLevel) || maxScalingLevel < 1 || maxScalingLevel >= lv) return false;
+  const fewer = (per) => { const p = Math.max(1, per || 1); return Math.floor(maxScalingLevel / p) < Math.floor(lv / p); };
+  const plus = ((e?.magnitudeLevelBase ?? 0) + (e?.magnitudeLevelHigh ?? 0)) > 0;
+  return ((e?.durationMod ?? 0) > 0 && fewer(e.durationPerLevel))
+    || ((e?.chanceMod ?? 0) > 0 && fewer(e.chancePerLevel))
+    || (plus && fewer(e.magnitudePerLevel));
+}
+
 const HARD_CC_SET = new Set(SPELL_ECONOMY.HARD_CC_KEYS);
 
 const pricedSteps = (level, per, atLeastOne = false) => {
@@ -180,7 +191,8 @@ function customComponent(c, start, increase, per, level, atLeastOne = false, max
   const steps = Math.min(pricedSteps(level, p, atLeastOne), maxSteps);
   const atLevel = (c.B * increase * steps) / SPELL_ECONOMY.LEVEL_PRICE_REF;
   const base = c.offset + c.A * start;
-  if (allowBelowRef) return levelShare * (base + atLevel);
+  // A cap under the reference prices its per-level part as flat points, never above the classic price.
+  if (allowBelowRef) return Math.min(levelShare * (base + c.A * increase * steps), base + classic);
   return Math.max(base + classic, levelShare * (base + atLevel));
 }
 
@@ -277,7 +289,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
     const refLevel = SPELL_ECONOMY.SCRIBE_REF_LEVEL;
     const refSkillOf = () => SPELL_COST_SKILL_REFERENCE;
     const isCustom = isCustomPriced(spell);
-    const allowBelowRef = capPricesBelowRef(spell?.maxScalingLevel, casterEntity.level ?? 1);
+    const capBelowRef = capPricesBelowRef(spell?.maxScalingLevel, casterEntity.level ?? 1);
     const w = duplicateWeights(spell.effects);
     const soulbinder = spell?.path === 'soulbinder';
     let totalSp = 0;
@@ -288,6 +300,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
       const effW = soulbinder && e.type === 12 && (e.subType & 0xff) === 255
         ? w[i] * SPELL_ECONOMY.SOUL_LANCE_TRAP_WEIGHT
         : w[i];
+      const allowBelowRef = capBelowRef && capRemovesStep(e, spell.maxScalingLevel, casterEntity.level ?? 1);
       const c = customEffectCost(e, skillOf, castLevel, { weight: effW, custom: isCustom, allowBelowRef });
       const ref = customEffectCost(e, refSkillOf, refLevel, { weight: effW, custom: isCustom, allowBelowRef: false });
       if (c.castGold > 0 || ref.castGold > 0) anyActive = true;
