@@ -7,6 +7,7 @@ import { isNight } from '../world/worldClock.js';
 import { isCellRoom, mapPixelOfWire } from './wire.js';
 import { staffBossBound } from '../worldEvents/staffEvents.js';
 import { foeStatsRefusal } from './foeBounds.js';
+import { kitSpeciesFor } from '../bestiary/swaps.js';
 import { CROMWARK_WARDKEEPER } from '../world/wild/cromwarkWards.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { WERERAT, rollWererat } from '../characters/wererat.js';
@@ -58,6 +59,7 @@ export function grantSpeciesOf(c) {
     .map((o) => resolveEncounterTableIndex({ climateIndex: c, ...o })).filter((i) => i != null);
   const set = tables.length ? new Set(tables.flatMap((i) => encounterTableChoices(/** @type {number} */ (i)).flat())) : null;
   if (set?.has(MOBILE_TYPES.Rat)) set.add(WERERAT);
+  if (set) for (const id of kitSpeciesFor(set, c)) set.add(id);   // the bestiary kit's wild swaps (bestiary/swaps.js)
   _speciesOf.set(key, set);
   return set;
 }

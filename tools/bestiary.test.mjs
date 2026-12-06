@@ -434,3 +434,70 @@ test('a missing image falls back to the base enemy archive', async () => {
   assert.equal(fell, 'test-missing');
   assert.ok(picturesFallen('test-missing'));
 });
+
+// ---- Task 7: seeded slot swaps, populations unchanged ----
+import { readFileSync } from 'node:fs';
+import { kitSwap, kitSpeciesFor } from '../src/bestiary/swaps.js';
+import { collectDungeonEnemies } from '../src/characters/dungeonEnemies.js';
+import { grantSpeciesOf } from '../src/net/grantHost.js';
+import { GOLDEN_SEEDS, GOLDEN_TYPES, goldenCase, populationKey, populationHash } from './fixtures/dungeonPopulationBlocks.mjs';
+
+test('golden: with only the Sentinel file, dungeon populations equal today\'s for 200 seeds x every dungeon type', () => {
+  assert.deepEqual(registry.all().map((f) => f.slug), ['magebreaker-sentinel'], 'the shipped kit is the Sentinel alone');
+  const golden = JSON.parse(readFileSync(new URL('./fixtures/dungeonPopulations.json', import.meta.url), 'utf8'));
+  assert.equal(golden.rows.length, GOLDEN_SEEDS);
+  let sentinels = 0;
+  for (let seed = 1; seed <= GOLDEN_SEEDS; seed++) {
+    const c = goldenCase(seed);
+    const row = GOLDEN_TYPES.map((dungeonType) => {
+      const e = collectDungeonEnemies(c.blocks, { locationId: c.locationId, dungeonType, playerLevel: c.playerLevel, alternate: c.alternate });
+      sentinels += e.filter((x) => x.mobileType === 3144).length;
+      return populationHash(populationKey(e));
+    }).join('');
+    assert.equal(row, golden.rows[seed - 1], `seed ${seed}`);
+  }
+  assert.equal(sentinels, golden.sentinels);
+});
+
+test('the Sentinel file reproduces its rule: level >= 7, six species, 10%', () => {
+  const ctx = (playerLevel) => ({ playerLevel, dungeonType: 1 });
+  const die = (v) => () => () => v;
+  for (const id of [15, 12, 22, 36, 144, 145]) {
+    assert.equal(kitSwap(id, ctx(7), die(0.099)), 3144);
+    assert.equal(kitSwap(id, ctx(7), die(0.1)), id);
+    assert.equal(kitSwap(id, ctx(6), die(0)), id);
+  }
+  assert.equal(kitSwap(0, ctx(12), () => assert.fail('no die for a species no file names')), 0);
+  assert.equal(kitSwap(12, { playerLevel: 12, wild: true }, () => assert.fail('no die outdoors')), 12);
+  let salt = null;
+  kitSwap(12, ctx(9), (s) => { salt = s; return () => 1; });
+  assert.equal(salt, 0x92470a35, 'its old salt');
+});
+
+test('a kit enemy appears only in its places and level band', () => {
+  const f = minimalFile();
+  f.appears = [{ from: [7], places: { dungeon: [3, 4], region: [17] }, level: [5, 12], chance: 0.5 },
+    { from: [7], places: { wild: true, climate: [226] }, level: [5, 12], chance: 0.5, night: true }];
+  const files = [f], hit = () => () => 0;
+  assert.equal(kitSwap(7, { playerLevel: 6, dungeonType: 3, region: 17 }, hit, files), 3200);
+  assert.equal(kitSwap(7, { playerLevel: 6, dungeonType: 5, region: 17 }, hit, files), 7, 'another dungeon type');
+  assert.equal(kitSwap(7, { playerLevel: 6, dungeonType: 3, region: 2 }, hit, files), 7, 'another region');
+  assert.equal(kitSwap(7, { playerLevel: 13, dungeonType: 3, region: 17 }, hit, files), 7, 'past its level band');
+  assert.equal(kitSwap(7, { playerLevel: 6, wild: true, climate: 226, night: true }, hit, files), 3200);
+  assert.equal(kitSwap(7, { playerLevel: 6, wild: true, climate: 226, night: false }, hit, files), 7, 'by night only');
+  assert.equal(kitSwap(7, { playerLevel: 6, wild: true, climate: 227, night: true }, hit, files), 7, 'another climate');
+  assert.equal(kitSwap(7, { playerLevel: 6, dungeonType: 3, region: 17 }, () => () => 0.6, files), 7, 'missed its die');
+});
+
+test('grantSpeciesOf includes a kit enemy that can swap into the climate', () => {
+  const f = minimalFile();
+  f.appears = [{ from: [0], places: { wild: true, climate: [226] }, level: [1, 99], chance: 0.1 }];
+  assert.deepEqual(kitSpeciesFor(new Set([0, 3]), 226, [f]), [3200]);
+  assert.deepEqual(kitSpeciesFor(new Set([0, 3]), 227, [f]), []);
+  assert.deepEqual(kitSpeciesFor(new Set([5]), 226, [f]), []);
+  _registryFilesForTest([f]);
+  try {
+    assert.ok(grantSpeciesOf(226).has(3200), 'a rat slot of that climate may be the kit enemy');
+  } finally { _registryFilesForTest(null); }
+  assert.ok(!grantSpeciesOf(231).has(3144), 'the Sentinel swaps only in dungeons');
+});
