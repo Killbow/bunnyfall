@@ -1,5 +1,5 @@
 import { DROP_STRIKES_MAX, poseGate, whoGate, socialGate, partyGate, tradeGate, castGate, cardGate, pageGate, duelGate, wedGate, CAST_HZ_MAX, CAST_DEST_SENDERS_MAX, tokenGate, parkGate, lookGate, actGate, foesGate } from '../relay.js';
-import { questMeter, travMeter, amapMeter } from './frameShapes.js';
+import { questMeter, travMeter, amapMeter, qfMeter } from './frameShapes.js';
 
 export class MetersPart {
   _meterOf(ws) { let m = this._meters.get(ws); if (!m) this._meters.set(ws, m = {}); return m; }
@@ -29,6 +29,7 @@ export class MetersPart {
   _meterParty(ws, a, now) { return this._spend(ws, now, partyGate, 'pbucket', 'pdrops', 'too many party poses') ? a : null; }
   _meterQuest(ws, a, now) { return this._spend(ws, now, questMeter, 'qgateAt', 'qdrops', 'too many quest shares') ? a : null; }
   _meterTrav(ws, a, now) { return this._spend(ws, now, travMeter, 'travAt', 'travDrops', 'too many traveller marks') ? a : null; }
+  _meterQf(ws, a, now) { return this._spend(ws, now, qfMeter, 'qfBucket', 'qfDrops', 'too many quest words') ? a : null; }
   _meterAmap(ws, a, now) { return this._spend(ws, now, amapMeter, 'amapAt', 'amapDrops', 'too many map shares') ? a : null; }
   _meterTrade(ws, a, now) { return this._spend(ws, now, tradeGate, 'tradeBucket', 'tdrops', 'too many trade frames') ? a : null; }
   _meterCast(ws, a, now) { return this._spend(ws, now, castGate, 'castBucket', 'castDrops', 'too many cast frames') ? a : null; }

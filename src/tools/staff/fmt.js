@@ -63,7 +63,7 @@ export const NOISE_KEYS = Object.freeze(['next', 'cursor', 'keyId', 'li', 'i', '
 
 /** Every staff act the audit log records, in words. A missing one reads as its code made plain. */
 export const ACT_WORDS = Object.freeze({
-  login: 'signed in', logout: 'signed out', storyteller: 'lent the storyteller tools', refused: 'was refused', 'chars-read': 'opened the character list', 'player-read': 'looked at a player',
+  login: 'signed in', logout: 'signed out', storyteller: 'lent the storyteller tools', 'moment-clear': 'cleared a shared moment', refused: 'was refused', 'chars-read': 'opened the character list', 'player-read': 'looked at a player',
   'players-search': 'searched players', 'devices-read': 'looked at devices', 'signout-all': 'signed a player out everywhere', rename: 'renamed',
   mute: 'muted', ban: 'banned', unban: 'unbanned', dismiss: 'dismissed a report', claim: 'took a report', release: 'let go of a report',
   freeze: 'froze', unfreeze: 'unfroze', 'freeze-push': 'pushed a freeze to the game', 'freezes-read': 'looked at frozen players',

@@ -775,8 +775,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // walls and drills. world291: ground law 2, the bay carved by rivers (world/erosionField.js). world292: ground law 3,
 // cliffs and pass lanes (world/cliffForms.js). world293: the bestiary kit (kit moves and seeds on foes, kit ids and
 // bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN, src/net/bestiary/bossWire.js,
-// server/src/world/bossSite.js).
-export const RELAY_VERSION = 'world293';
+// server/src/world/bossSite.js). world294: the `qf` frame, a party's word on
+// a quest file (QF_RELAY_MIN).
+export const RELAY_VERSION = 'world294';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1463,6 +1464,11 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!questName || !data || typeof data !== 'object' || Array.isArray(data)) return { error: 'bad quest' };
     return { t: 'quest', quest: { questName, displayName, data } };
   }
+  if (m.t === 'qf') {
+    if (!hasHello) return { error: 'qf before hello' };
+    const f = qfBody(m.f);
+    return f ? { t: 'qf', f } : { error: 'bad qf' };
+  }
   if (m.t === 'amap') {
     if (!hasHello) return { error: 'amap before hello' };
     const f = amapBody(m);
@@ -1962,6 +1968,46 @@ export function validAmapFrame(m) {
   const body = amapBody(m);
   if (!body) return null;
   return { t: 'amap', acct, name: m.name == null ? null : sanitizeName(m.name), ...body };
+}
+
+// BUNNYFALL (quest files, src/quests/partyCredit.js and groupTalk.js): a party's word on a quest file, `{ t: 'qf', f }`,
+// fanned by the hub to the sender's party alone. `qo` credits an objective, `{ k: 'qo', q, o, s }` (quest, objective,
+// stage); `cv` steps a group conversation, `{ k: 'cv', q, s, w, n, op, i?, h? }` (quest, stage, speaker, node, the op,
+// a reply's index, and the opener's account for every op but the opener's own `open`; `next` carries the reply the
+// opener's step took). Small and frequent, so it has its own gates,
+// not the quest share's cooldown.
+export const QF_RELAY_MIN = 294;
+export const relaySupportsQuestFiles = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= QF_RELAY_MIN; };
+export const QF_KINDS = Object.freeze(['qo', 'cv']);
+export const QF_CV_OPS = Object.freeze(['open', 'pick', 'agree', 'next', 'close']);
+export const QF_HZ_MAX = 4;
+export const QF_BURST = 8;
+export const qfGate = (bucket, nowMs) => tokenGate(bucket, nowMs, QF_HZ_MAX, QF_BURST);
+export const QF_ROOM_HZ_MAX = 32;
+export const QF_IN_ROOM_HZ = (PARTY_MAX - 1) * QF_HZ_MAX;
+export const QF_REPLY_MAX = 15;
+const QF_QUEST_RE = /^[A-Za-z0-9_]{1,32}$/;
+const QF_ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
+const QF_SYMBOL_RE = /^_[A-Za-z0-9_.]{1,40}_$/;
+/** The body of a `qf` frame, checked, or null. @param {any} f */
+export function qfBody(f) {
+  if (!f || typeof f !== 'object' || Array.isArray(f) || !QF_KINDS.includes(f.k)) return null;
+  if (typeof f.q !== 'string' || !QF_QUEST_RE.test(f.q) || typeof f.s !== 'string' || !QF_ID_RE.test(f.s)) return null;
+  if (f.k === 'qo') return typeof f.o === 'string' && QF_ID_RE.test(f.o) ? { k: 'qo', q: f.q, o: f.o, s: f.s } : null;
+  if (typeof f.w !== 'string' || !QF_SYMBOL_RE.test(f.w) || typeof f.n !== 'string' || !QF_ID_RE.test(f.n) || !QF_CV_OPS.includes(f.op)) return null;
+  const out = { k: 'cv', q: f.q, s: f.s, w: f.w, n: f.n, op: f.op };
+  if (f.op === 'pick' || f.op === 'agree' || f.op === 'next') { if (!intIn(f.i, 0, QF_REPLY_MAX)) return null; out.i = f.i; }
+  // A joiner's `open` names the opener it joins; the opener's own names none.
+  if (f.op !== 'open' || f.h != null) { const h = idOf(f.h); if (!h) return null; out.h = h; }
+  return out;
+}
+/** A `qf` frame from the hub, `{ t: 'qf', acct, name, f }`, checked, or null. */
+export function validQfFrame(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m) || m.t !== 'qf') return null;
+  const acct = idOf(m.acct);
+  const f = qfBody(m.f);
+  if (!acct || !f) return null;
+  return { t: 'qf', acct, name: m.name == null ? null : sanitizeName(m.name), f };
 }
 
 export const TRADE_KINDS = Object.freeze(['ask', 'yes', 'no', 'offer', 'lock', 'confirm', 'commit', 'cancel']);

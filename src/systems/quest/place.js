@@ -22,6 +22,7 @@ import { seededFirst } from '../../weather/wind.js';
 import { isMainStoryDungeon } from '../../world/dungeonTextures.js';
 import { wildMaskOf, wildInside } from '../../world/wildZone.js';
 import { boundWorldDataBlocks } from '../../formats/worldDataReplacement.js';
+import { parseBuildingAddress } from '../../quests/buildingAddress.js';
 
 const REMOTE_DUNGEON_DRAWS = 6;
 export const Scopes = Object.freeze({ None: 'none', Local: 'local', Remote: 'remote', Fixed: 'fixed' });
@@ -122,6 +123,8 @@ function findQuestLocation(maps, locationId) {
 const DECL = [
   /(Place|place) (?<symbol>[a-zA-Z0-9_.-]+) (?<siteType>local|remote|permanent) (?<siteName>\w+)/,
   /(Place|place) (?<sym2>[a-zA-Z0-9_.-]+) (?<siteType2>randompermanent) (?<siteList>[a-zA-Z0-9_.,]+)/,
+  // BUNNYFALL (quest files): one fixed building, `building <mapId>:<buildingKey>` (quests/buildingAddress.js).
+  /(Place|place) (?<sym3>[a-zA-Z0-9_.-]+) building (?<address>\d+:\d+)/,
 ];
 
 export class Place extends QuestResource {
@@ -145,6 +148,7 @@ export class Place extends QuestResource {
     const match = matchFirst(line, DECL);
     if (!match) return;
     const g = match.groups;
+    if (g.sym3) { this._setBuildingAddress(g.sym3, g.address, line); return; }
     this.symbol = new QuestSymbol(g.symbol ?? g.sym2);
     const siteType = g.siteType ?? g.siteType2;
     if (/^local$/i.test(siteType)) this.scope = Scopes.Local;
@@ -182,6 +186,58 @@ export class Place extends QuestResource {
     this._stampSiteLayout();
   }
 
+  // BUNNYFALL (quest files): a Place that is one named building of one town. Its name reads 'building', so a reseat
+  // after the town's layout moved unseats it rather than choosing another building.
+  _setBuildingAddress(symbol, address, line) {
+    this.symbol = new QuestSymbol(symbol);
+    this.scope = Scopes.Fixed;
+    this.name = 'building';
+    const at = parseBuildingAddress(address);
+    if (!at) throw new Error(`Place building address is not <mapId>:<buildingKey>: '${line}'`);
+    const world = this.parentQuest?.hooks?.world;
+    if (!world) return;
+    this._setupBuildingAt(world, at.mapId, at.buildingKey);
+    this.sitePending = false;
+    this._stampSiteLayout();
+  }
+
+  _setupBuildingAt(world, mapId, buildingKey) {
+    let location = null;
+    for (let r = 0; r < (world.maps?.regionCount ?? 0) && !location; r++) {
+      const index = world.maps.getRegion(r)?.mapIdLookup?.get?.(mapId);
+      if (index != null) location = world.maps.getLocation(r, index);
+    }
+    if (!location?.exterior?.exteriorData) throw new Error(`Place building: no town has map id ${mapId}`);
+    const blocks = townBlockGrid(world, location);
+    const merged = mergeNamedBuildings(location.exterior.buildings, blocks.filter((b) => b.dfBlock), { locationIndex: location.locationIndex ?? 0 });
+    for (const b of blocks) {
+      if (!b.dfBlock) continue;
+      const list = merged.get(b) ?? [];
+      const count = Math.min(list.length, blockBuildingCount(b.dfBlock) ?? list.length);
+      for (let i = 0; i < count; i++) {
+        if (makeBuildingKey(b.x, b.y, i) !== buildingKey) continue;
+        const { questSpawnMarkers, questItemMarkers } = this._enumerateBuildingQuestMarkers(b.dfBlock, i);
+        if (!validateQuestMarkers(questSpawnMarkers, questItemMarkers)) throw new Error(`Place building ${mapId}:${buildingKey} has no quest markers`);
+        this.siteDetails = {
+          questUID: this.parentQuest?.uid ?? 0,
+          siteType: SITE_TYPES.Building,
+          mapId: location.mapTableData.mapId,
+          locationId: location.exterior.exteriorData.locationId,
+          regionIndex: location.regionIndex,
+          regionName: location.regionName,
+          locationName: location.name,
+          buildingKey,
+          buildingName: this._getBuildingName(world, list[i].buildingType, location, list[i], buildingKey),
+          magicNumberIndex: 0,
+          questSpawnMarkers, questItemMarkers,
+          selectedMarker: { targetResources: null },
+        };
+        return;
+      }
+    }
+    throw new Error(`Place building: ${location.name} has no building ${buildingKey}`);
+  }
+
   // A building key is valid only in the layout of its town, so a building site keeps that layout stamp.
   _stampSiteLayout() {
     const sd = this.siteDetails;
@@ -210,6 +266,7 @@ export class Place extends QuestResource {
     // A Place minted where the player stood has no P1 to P3 law, so it is unseated, never left on its old key.
     // Questors are seated first, so a hall has already moved with its questor.
     if (this.scope === Scopes.None) return this._unseat(held);
+    if (this.name === 'building') return this._unseat(held);   // BUNNYFALL: a fixed building is that building or none
     const location = this.siteTown(world);
     if (!location) return false;
     // Uses the declared P2 and P3, never the -1 the house fallback writes, which would read as random.

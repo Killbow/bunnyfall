@@ -1032,7 +1032,7 @@ const bossOn = (fn) => async () => {
 const wake = (room, ws, w = 1, extra = {}) => room._bwFrame(ws, room._attach(ws), { t: 'bw', s: 'test-boss', w, c: [110, 0, 220], ...extra });
 
 test('the boss frames on the wire, both ways, and only to a relay that knows them', () => {
-  assert.equal(RELAY_VERSION, `world${BOSS_RELAY_MIN}`);
+  assert.ok(Number(RELAY_VERSION.replace(/^world/, '')) >= BOSS_RELAY_MIN);
   assert.equal(relaySupportsBosses('world292'), false);
   assert.equal(relaySupportsBosses('world293'), true);
   assert.deepEqual(parseClient(JSON.stringify({ t: 'bw', s: 'test-boss', w: 1, c: [1, 2, 3] }), { hasHello: true }), { t: 'bw', s: 'test-boss', w: 1, c: [1, 2, 3] });

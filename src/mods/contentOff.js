@@ -80,6 +80,28 @@ export const CONTENT = Object.freeze({
   mechCompanion: true,
   // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
   merchantCounter: true,
+  // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.
+  'quests.ferry01': true,
+  // Off: the 46 questline quests (src/quests/files/QL*.js) do not load, so none of them is offered or started.
+  'quests.questlines': true,
+  // Off: that batch of Daggerfall's quests (src/quests/files/, tools/questBatches.mjs) does not load, so none of it is
+  // offered or started. A batch goes by its quest list group.
+  'quests.fighters': true,
+  'quests.mages': true,
+  'quests.thieves': true,
+  'quests.brotherhood': true,
+  'quests.temples': true,
+  'quests.knights': true,
+  // Merchants, commoners and nobility.
+  'quests.folk': true,
+  // Witches, vampires, and the cures for vampirism and lycanthropy.
+  'quests.covens': true,
+  // The Daedric princes' summons.
+  'quests.daedra': true,
+  // Foraging, Roleplay & Realism and Warm Ashes Ships.
+  'quests.mods': true,
+  // The main quest and Daggerfall's own starters (S*, _BRISIEN, the tutorial).
+  'quests.main': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

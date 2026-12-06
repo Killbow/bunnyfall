@@ -5,17 +5,19 @@ import { loadQuestTables } from './tables.js';
 import { applyForageFix } from '../../professions/foragingLaw.js';
 import { applyQuestPatches, QUEST_PATCHES } from './questPatches.js';
 import { questlineLines } from '../questlines/qlPatches.js';
+// BUNNYFALL: every quest is a quest file (src/quests/files/), compiled to the script lines the machine reads. The
+// scripts stay in vendor/ (and src/systems/questlines/quests/) for licence and reference, and are no longer loaded.
+import { compiledQuestSources, questFileFor } from '../../quests/index.js';
 
 const tableFiles = import.meta.glob('../../../vendor/dfu-quests/Tables/*.txt', { query: '?raw', import: 'default' });
-const questFiles = import.meta.glob('../../../vendor/dfu-quests/Quests/*.txt', { query: '?raw', import: 'default' });
-const modQuestFiles = {
-  ...import.meta.glob('../../../vendor/roleplay-realism/Quests/*.txt', { query: '?raw', import: 'default' }),
-  ...import.meta.glob('../../../vendor/warm-ashes-ships/Quests/*.txt', { query: '?raw', import: 'default' }),
-  ...import.meta.glob('../../../vendor/foraging/Quests/*.txt', { query: '?raw', import: 'default' }),
-  ...import.meta.glob('../questlines/quests/*.txt', { query: '?raw', import: 'default' }),
+// The mods' quest lists are tables the quest pack reads; their scripts are quest files like the rest.
+const modListFiles = {
+  ...import.meta.glob('../../../vendor/roleplay-realism/Quests/QuestList-*.txt', { query: '?raw', import: 'default' }),
+  ...import.meta.glob('../../../vendor/warm-ashes-ships/Quests/QuestList-*.txt', { query: '?raw', import: 'default' }),
+  ...import.meta.glob('../../../vendor/foraging/Quests/QuestList-*.txt', { query: '?raw', import: 'default' }),
 };
 
-const stripBom = (s) => s.replace(/^﻿/, '');
+const stripBom = (s) => s.replace(/^\uFEFF/, '');
 const baseName = (path) => path.split('/').pop().replace(/\.txt$/, '');
 
 let _pack = null;
@@ -36,24 +38,28 @@ export async function loadQuestPack() {
     await Promise.all(Object.entries(tableFiles).map(async ([path, load]) => {
       tables.set(baseName(path), stripBom(await load()));
     }));
+    await Promise.all(Object.entries(modListFiles).map(async ([path, load]) => {
+      const name = baseName(path);
+      const text = stripBom(await load());
+      let fixed = text;
+      if (path.includes('/vendor/foraging/')) {
+        try { fixed = applyForageFix(name, text); } catch (e) { console.warn(`[questData] ${e.message} - loaded as shipped`); }
+      }
+      tables.set(name, fixed);
+    }));
+    // The quest files whose switch is on, each patched from its compiled text as its script was.
     const quests = new Map();
     const patchable = new Map();
-    await Promise.all(Object.entries(questFiles).map(async ([path, load]) => {
-      const name = baseName(path);
-      const text = stripBom(await load());
-      if (QUEST_PATCHES[name]) patchable.set(name, text);
-      quests.set(name, text.split(/\r?\n/));
-    }));
-    await Promise.all(Object.entries(modQuestFiles).map(async ([path, load]) => {
-      const name = baseName(path);
-      const text = stripBom(await load());
-      let patched = text;
-      if (path.includes('/vendor/foraging/')) {
-        try { patched = applyForageFix(name, text); } catch (e) { console.warn(`[questData] ${e.message} - loaded as shipped`); }
+    try {
+      for (const [name, lines] of compiledQuestSources()) {
+        let text = lines.join('\n');
+        if (String(questFileFor(name)?.from ?? '').includes('/foraging/')) {
+          try { text = applyForageFix(name, text); } catch (e) { console.warn(`[questData] ${e.message} - loaded as shipped`); }
+        }
+        quests.set(name, text.split('\n'));
+        if (QUEST_PATCHES[name]) patchable.set(name, text);
       }
-      if (name.startsWith('QuestList-')) tables.set(name, patched);
-      else { quests.set(name, patched.split(/\r?\n/)); patchable.delete(name); }
-    }));
+    } catch (e) { console.error(`[questData] quest files not loaded: ${e?.message ?? e}`); }
     loadQuestTables(Object.fromEntries(tables));
     return {
       readListTable: (name) => tables.get(`QuestList-${name}`) ?? null,

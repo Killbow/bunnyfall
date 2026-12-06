@@ -9,7 +9,7 @@ import { chatFrame } from './chat.js';
 import { holdemFrame, iliacFrame, gambitFrame, rollFrame, bardFrame } from './tables.js';
 import { redFrame, smsgFrame, restartFrame, eventFrame, homeFrame, dmFrame, frozenFrame, mutedFrame, lawFrame, leaseFrame } from './staff.js';
 import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
-import { partyFrame, amapFrame, questFrame } from './party.js';
+import { partyFrame, amapFrame, questFrame, qfFrame } from './party.js';
 import { rprFrame } from '../../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
 import { storyFrame } from './story.js';   // BUNNYFALL RP: the storyteller's word
 import { bossFrame } from './boss.js';   // BUNNYFALL: the bestiary kit's hidden bosses
@@ -91,6 +91,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['cfg', cfgFrame],
   ['party', partyFrame],
   ['amap', amapFrame],
+  ['qf', qfFrame],
   ['quest', questFrame],
   ['error', errorFrame],
   ['rpr', rprFrame],   // BUNNYFALL RP-ROLLS: /check and /contest

@@ -105,7 +105,7 @@ import { isBattleRoom, isRoyalRoom } from './siegeRef.js';   // SEAT2a part four
 import { caravanKeyOf } from './privateInterior.js';   // WAGONS2-VISIT: a caravan's own room (NET-SMOOTH's owned interior is wire.js nativePoseRoom's now, SLIM-FRAME)
 import { validCaravanData } from './wire.js';   // WAGONS2-VISIT: what a caravan's owner placed, said to its room
 import { isArenaRoom, validArenaIn } from './arenaLaw.js';   // ARENA4: the arena's hall and its bouts
-import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, validSiegeIn, siegeGate, validRiteIn, riteGate, validStarIn, starGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
+import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, qfBody, qfGate, validSiegeIn, siegeGate, validRiteIn, riteGate, validStarIn, starGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
 import { holdemGate, validHoldemIn, validIliacIn, validGambitIn } from './wire.js';   // CARDS5: the relay's card table, both ways
 import { RAID_TOWNS_CHUNK } from './raidLaw.js';   // RAID-ROLL: the towns table's pieces
 import { dungeonRoomTag } from './wire.js';   // SD-ONLINE: a dungeon's room carries the size it was built at
@@ -633,6 +633,9 @@ export class OnlineSession {
     this.onAmap = null;           // PARTY-MAP: (acct, name, k, r) => void - a party member's revealed automap rows in
     this.amapOk = false;          // PARTY-MAP: the relay knows the `amap` frame (relaySupportsPartyMap) - an older one closes on it
     this._lastAmapAt = -Infinity; // PARTY-MAP: the client's own floor between two sends (AMAP_SEND_MS)
+    this.onQf = null;             // QUEST-FILES: (acct, name, f) => void - a party member's word on a quest file
+    this.qfOk = false;            // QUEST-FILES: the relay knows the `qf` frame (relaySupportsQuestFiles)
+    this._qfBucket = undefined;   // QUEST-FILES: the client's own gate, the hub's (qfGate)
     this.onStaffTeleport = null;
     this.followOk = false;        // STAFF-PANEL5-FOLLOW: the hub keeps where notes outside a party, and follows (the welcome says)
     this.solo = false;            // STAFF-PANEL5-FOLLOW: in no party (the host says) - sendParty sends my where note, at its own pace
@@ -983,6 +986,7 @@ export class OnlineSession {
     this._inSocial = new Map(); this._inNote = new Map(); this._inParty = new Map(); this._inQuest = new Map();
     this._inTrav = new Map();   // TV3: a region's marks in, per room (travInGate)
     this._inQuestRoom = new Map();   // AUDIT 68 S14-quest-inbound-ungated: the quest arm's own per-room gate, ahead of its per-sender cooldown
+    this._inQfRoom = new Map();   // QUEST-FILES: the quest words one room passes, per room
     this._inAmap = new Map(); this._inAmapRoom = new Map();   // PARTY-MAP: the map shares' per-sender cooldown (room|acct) and per-room gate, the quest arm's pair
     this._inSocialSaid = false;
     this.peers = new Map();    // id -> { id, name, look, pose, from, at, shown, seenAt } - MERGED over every room held (WORLD6b-iii(b))
@@ -1395,7 +1399,7 @@ export class OnlineSession {
     const move = (/** @type {Map<string, any>} */ m) => { if (m.has(from)) { m.set(to, m.get(from)); m.delete(from); } };
     const moveKeyed = (/** @type {Map<string, any>} */ m) => { for (const k of [...m.keys()]) if (k.startsWith(`${from}|`)) { m.set(`${to}${k.slice(from.length)}`, m.get(k)); m.delete(k); } };
     move(this._rooms); move(this._inChat); move(this._inLaw); move(this._inSocial); move(this._inNote); move(this._inParty);
-    moveKeyed(this._inQuest); move(this._inQuestRoom); moveKeyed(this._inAmap); move(this._inAmapRoom);
+    moveKeyed(this._inQuest); move(this._inQuestRoom); moveKeyed(this._inAmap); move(this._inAmapRoom); move(this._inQfRoom);
     for (const p of this.peers.values()) if (p.src === from) p.src = to;
     if (this._layerRoom === from) this._layerRoom = to;
   }
@@ -1417,6 +1421,7 @@ export class OnlineSession {
     this._inQuestRoom.delete(room);   // AUDIT 68 S14-quest-inbound-ungated
     for (const k of [...this._inAmap.keys()]) if (k.startsWith(`${room}|`)) this._inAmap.delete(k);   // PARTY-MAP
     this._inAmapRoom.delete(room);
+    this._inQfRoom.delete(room);   // QUEST-FILES
     if (s) for (const id of s) if (!this._held(id)) this.peers.delete(id);
     for (const p of this.peers.values()) if (p.src === room) p.src = null;   // NET-SMOOTH 2: nor is it anyone's source
   }
@@ -2465,6 +2470,7 @@ export class OnlineSession {
         this._lastSent = null; this._lastSentAt = -Infinity;
         this._lastParty = null; this._lastPartyAt = -Infinity;   // SOC2: a fresh socket is a fresh attachment at the hub - the next party pose goes whole
         this.amapOk = false;   // PARTY-MAP: likewise, the welcome says
+        this.qfOk = false;   // QUEST-FILES: likewise
         this.staffTeleportOk = false;
         this.followOk = false;   // STAFF-PANEL5-FOLLOW: likewise
         this.relayCfgOk = false;   // SCALE5b: likewise
@@ -3372,6 +3378,20 @@ export class OnlineSession {
     if (now - this._lastAmapAt < AMAP_SEND_MS) return false;
     if (!this._send({ t: 'amap', ...body })) return false;
     this._lastAmapAt = now; this.stats.amapShares = (this.stats.amapShares ?? 0) + 1;
+    return true;
+  }
+
+  /** QUEST-FILES: a word on a quest file to my party (src/net/wire.js qfBody): an objective's credit, or a step of a
+   *  group conversation. The hub fans it to my party alone; a relay that does not know the frame is never sent one. */
+  sendQf(f) {
+    if (!this.acct || !this.qfOk) return false;
+    const body = qfBody(f);
+    if (!body) return false;
+    const g = qfGate(this._qfBucket, this._now());
+    this._qfBucket = g.bucket;
+    if (!g.pass) return false;
+    if (!this._send({ t: 'qf', f: body })) return false;
+    this.stats.qfSent = (this.stats.qfSent ?? 0) + 1;
     return true;
   }
 

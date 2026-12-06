@@ -1,0 +1,2161 @@
+{
+ "siteLinks": [],
+ "quests": [
+  {
+   "uid": 5,
+   "questComplete": false,
+   "questSuccess": false,
+   "questName": "ForageFoodQuest",
+   "displayName": "Forage for some Food",
+   "factionId": 0,
+   "questStartTime": 60000,
+   "questTombstoned": false,
+   "questTombstoneTime": 0,
+   "smallerDungeonsState": 1,
+   "compiledByVersion": "",
+   "activeLogMessages": [],
+   "messages": [
+    {
+     "id": 1018,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _weapon_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1019,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _armor_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1020,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _magic_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1021,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _misc_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1022,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _flamable_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1023,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _trinket_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1024,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a copy of the book",
+      "<ce>_book_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1025,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _potion_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1026,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon a _map_",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1028,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon _coins_ coins",
+      "<ce>that someone must have lost or discarded."
+     ]
+    },
+    {
+     "id": 1032,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon some _organ_."
+     ]
+    },
+    {
+     "id": 1033,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon some _skin_."
+     ]
+    },
+    {
+     "id": 1034,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon some _mythic_."
+     ]
+    },
+    {
+     "id": 1035,
+     "lines": [
+      "<ce>While foraging for some food,",
+      "<ce>you chanced upon some _mineral_."
+     ]
+    }
+   ],
+   "resources": [
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_weapon_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "Weapons",
+       "templateIndex": 126,
+       "name": "Warhammer",
+       "maxCondition": 1600,
+       "currentCondition": 1600,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_weapon_",
+        "name": "weapon"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_armor_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "Armor",
+       "templateIndex": 105,
+       "name": "Left Pauldron",
+       "maxCondition": 2048,
+       "currentCondition": 2048,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_armor_",
+        "name": "armor"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_magic_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "MagicItems",
+       "pendingMagicDef": true,
+       "name": "magic_item",
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_magic_",
+        "name": "magic"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_misc_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "MiscellaneousIngredients1",
+       "templateIndex": 64,
+       "name": "Ichor",
+       "maxCondition": 100,
+       "currentCondition": 100,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_misc_",
+        "name": "misc"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_flamable_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "UselessItems2",
+       "templateIndex": 247,
+       "name": "Torch",
+       "maxCondition": 50,
+       "currentCondition": 50,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_flamable_",
+        "name": "flamable"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_trinket_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "Jewellery",
+       "templateIndex": 136,
+       "name": "Bracelet",
+       "maxCondition": 1000,
+       "currentCondition": 1000,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_trinket_",
+        "name": "trinket"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_book_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "Books",
+       "templateIndex": 277,
+       "name": "Book",
+       "message": 72,
+       "variant": 0,
+       "value": 2500,
+       "maxCondition": 20,
+       "currentCondition": 20,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_book_",
+        "name": "book"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_potion_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "UselessItems1",
+       "templateIndex": 83,
+       "potionRecipeKey": 4826108,
+       "value": 75,
+       "worldTextureRecord": 34,
+       "maxCondition": 5,
+       "currentCondition": 5,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_potion_",
+        "name": "potion"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_map_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "MiscItems",
+       "templateIndex": 287,
+       "name": "Map",
+       "maxCondition": 1,
+       "currentCondition": 1,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_map_",
+        "name": "map"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_coins_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "Currency",
+       "templateIndex": 276,
+       "name": "Gold Pieces",
+       "value": 1,
+       "stackCount": 5,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_coins_",
+        "name": "coins"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_organ_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "CreatureIngredients1",
+       "templateIndex": 41,
+       "name": "Spider's Venom",
+       "maxCondition": 10,
+       "currentCondition": 10,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_organ_",
+        "name": "organ"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_skin_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "CreatureIngredients2",
+       "templateIndex": 52,
+       "name": "Gryphon's Feather",
+       "maxCondition": 20,
+       "currentCondition": 20,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_skin_",
+        "name": "skin"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_mythic_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "CreatureIngredients3",
+       "templateIndex": 36,
+       "name": "Nymph Hair",
+       "maxCondition": 2000,
+       "currentCondition": 2000,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_mythic_",
+        "name": "mythic"
+       }
+      }
+     }
+    },
+    {
+     "type": "Item",
+     "symbol": {
+      "original": "_mineral_"
+     },
+     "infoMessageID": -1,
+     "usedMessageID": -1,
+     "rumorsMessageID": 0,
+     "hasPlayerClicked": false,
+     "isHidden": false,
+     "resourceSpecific": {
+      "artifact": false,
+      "useClicked": false,
+      "actionWatching": false,
+      "allowDrop": false,
+      "playerDropped": false,
+      "madePermanent": false,
+      "item": {
+       "group": "MiscellaneousIngredients2",
+       "templateIndex": 77,
+       "name": "Pearl",
+       "maxCondition": 1000,
+       "currentCondition": 1000,
+       "questItem": true,
+       "questUID": 5,
+       "questSymbol": {
+        "original": "_mineral_",
+        "name": "mineral"
+       }
+      }
+     }
+    }
+   ],
+   "questors": [],
+   "tasks": [
+    {
+     "symbol": {
+      "original": "6"
+     },
+     "targetSymbol": null,
+     "triggered": true,
+     "prevTriggered": true,
+     "type": "headless",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "ReducePlayerFatigue",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "percent": 10,
+        "amount": 0
+       }
+      },
+      {
+       "type": "RaiseTime",
+       "isComplete": true,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "hours": 1,
+        "minutes": 0,
+        "hoursTo": 0,
+        "minutesTo": 0,
+        "sayingID": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_weakluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenAttributeLevel",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "attribute": "luck",
+        "minAttributeValue": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_evenluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenAttributeLevel",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "attribute": "luck",
+        "minAttributeValue": 40
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_strongluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenAttributeLevel",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "attribute": "luck",
+        "minAttributeValue": 60
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_verystrongluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenAttributeLevel",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "attribute": "luck",
+        "minAttributeValue": 80
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_worstchanceluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_weakluc_"
+         },
+         {
+          "op": "andNot",
+          "task": "_evenluc_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_evenchanceluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_evenluc_"
+         },
+         {
+          "op": "andNot",
+          "task": "_strongluc_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_goodchanceluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_strongluc_"
+         },
+         {
+          "op": "andNot",
+          "task": "_verystrongluc_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_bestchanceluc_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_verystrongluc_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_bonusweak_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_worstchanceluc_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_bonuseven_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_evenchanceluc_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_bonusgood_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_goodchanceluc_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_bonusbest_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": true,
+     "actions": [
+      {
+       "type": "WhenTask",
+       "isComplete": false,
+       "isTriggerCondition": true,
+       "isAlwaysOnTriggerCondition": true,
+       "debugSource": "",
+       "actionSpecific": {
+        "evaluations": [
+         {
+          "op": "when",
+          "task": "_bestchanceluc_"
+         }
+        ]
+       }
+      },
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_0bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         },
+         {
+          "original": "_1bonus_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_0bonus_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_1bonus_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_randomingredient_"
+         },
+         {
+          "original": "_randomingredient_"
+         },
+         {
+          "original": "_randomingredient_"
+         },
+         {
+          "original": "_randomingredient_"
+         },
+         {
+          "original": "_randomitem_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_randomitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_weaponitem_"
+         },
+         {
+          "original": "_armoritem_"
+         },
+         {
+          "original": "_magicitem_"
+         },
+         {
+          "original": "_bookitem_"
+         },
+         {
+          "original": "_potionitem_"
+         },
+         {
+          "original": "_mapitem_"
+         },
+         {
+          "original": "_miscitem_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_randomingredient_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "PickOneOf",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "taskSymbols": [
+         {
+          "original": "_coinsitem_"
+         },
+         {
+          "original": "_flamableitem_"
+         },
+         {
+          "original": "_flamableitem_"
+         },
+         {
+          "original": "_organitem_"
+         },
+         {
+          "original": "_skinitem_"
+         },
+         {
+          "original": "_mythicitem_"
+         },
+         {
+          "original": "_trinketitem_"
+         },
+         {
+          "original": "_mineralitem_"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_weaponitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1018
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_weapon_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_weapon_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_armoritem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1019
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_armor_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_armor_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_magicitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1020
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_magic_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_magic_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_miscitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1021
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_misc_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_misc_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_flamableitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1022
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_flamable_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_flamable_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_trinketitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1023
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_trinket_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_trinket_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_bookitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1024
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_book_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_book_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_potionitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1025
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_potion_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_potion_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_mapitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1026
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_map_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_map_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_coinsitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1028
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_coins_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_coins_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_organitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1032
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_organ_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_organ_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_skinitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1033
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_skin_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_skin_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_mythicitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1034
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_mythic_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_mythic_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    },
+    {
+     "symbol": {
+      "original": "_mineralitem_"
+     },
+     "targetSymbol": null,
+     "triggered": false,
+     "prevTriggered": false,
+     "type": "standard",
+     "dropped": false,
+     "globalVarName": "",
+     "globalVarLink": -1,
+     "hasTriggerConditions": false,
+     "actions": [
+      {
+       "type": "Say",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "id": 1035
+       }
+      },
+      {
+       "type": "GetItem",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "itemSymbol": {
+         "original": "_mineral_"
+        },
+        "textId": 0
+       }
+      },
+      {
+       "type": "MakePermanent",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "target": {
+         "original": "_mineral_"
+        }
+       }
+      },
+      {
+       "type": "EndQuest",
+       "isComplete": false,
+       "isTriggerCondition": false,
+       "isAlwaysOnTriggerCondition": false,
+       "debugSource": "",
+       "actionSpecific": {
+        "textId": 0
+       }
+      }
+     ]
+    }
+   ],
+   "oneTimeDisplayedMessages": [],
+   "shareId": null,
+   "instanceEpoch": null,
+   "shelvedAt": null,
+   "shelvedSites": null,
+   "shelvedItems": null,
+   "qlv": null,
+   "ql": null,
+   "ownSecondsAt": 81600
+  }
+ ],
+ "globalVars": [],
+ "storyStarted": [],
+ "storyEnded": []
+}

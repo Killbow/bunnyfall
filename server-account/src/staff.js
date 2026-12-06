@@ -16,6 +16,7 @@ import { staffEconomy, ECON_ROUTES } from './staffEconomy.js';
 import { staffFollow, FOLLOW_ROUTES } from './staffFollow.js';
 import { staffMessage, MESSAGE_ROUTES } from './staffMessage.js';
 import { staffStoryteller, STORY_STAFF_ROUTES } from './storyteller.js';   // BUNNYFALL RP
+import { staffMoments, MOMENT_STAFF_ROUTES } from './moments.js';   // BUNNYFALL quest files
 import { staffEvents, EVENT_ROUTES, EVENT_STATUS } from './staffEvents.js';
 import { staffNet, NET_ROUTES } from './staffNet.js';
 import { staffMonsters, MONSTER_ROUTES } from './staffMonsters.js';
@@ -355,6 +356,7 @@ export async function staffRoute(ctx, env, path, body, { ip, token }) {
   if (FOLLOW_ROUTES.includes(path)) return staffFollow(ctx, env, path, body, who, audit);
   if (MESSAGE_ROUTES.includes(path)) return staffMessage(ctx, env, path, body, who, audit);
   if (STORY_STAFF_ROUTES.includes(path)) return staffStoryteller(ctx, env, path, body, who, audit);
+  if (MOMENT_STAFF_ROUTES.includes(path)) return staffMoments(ctx, env, path, body, who, audit);
   if (EVENT_ROUTES.includes(path)) return who.role === 'admin' ? staffEvents(ctx, env, path, body, who, audit) : denied('staff-admin');
   if (NET_ROUTES.includes(path)) return staffNet(ctx, env, path, body, who, audit);
   if (MONSTER_ROUTES.includes(path)) return staffMonsters(ctx, env, path, body, who, audit);

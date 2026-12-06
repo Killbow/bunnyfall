@@ -32,6 +32,14 @@ import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
+import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
+import { hearActs } from '../questlines/qlActs.js';
+import { questStageRow } from '../../quests/stageRow.js';
+import { questFileFor, QUEST_FILES, questSwitchOn } from '../../quests/index.js';
+import { installTalkDoor } from '../../quests/talkEnv.js';
+import { noteQuestMachine } from '../../quests/staffQuest.js';
+import { wireMoments } from '../../quests/momentDoor.js';
+import { startOfferedQuest } from '../../quests/offers.js';
 import { setActSink } from '../questlines/qlActs.js';
 import { questlineService, serviceReady } from './questlineHost.js';
 import { TITLE_TEXT } from '../../ui/playerBadge.js';
@@ -237,6 +245,8 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   let questLists = null;
   // Declared before the machine, so a dep called before the layer exists reads null, not the temporal dead zone.
   /** @type {any} */ let questlines = null;
+  // A questline's row from its sheet, else a quest file's from its current stage.
+  const questRowOf = (q) => questlines.rowOf(q, quietText) ?? questStageRow(q, questFileFor(q.questName), quietText);
   const machine = new QuestMachine({
     world: ctx.world ?? null,
     nowSeconds: () => ctx.classicSeconds?.() ?? 0,
@@ -328,6 +338,11 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   // Registered here, so every host's machine has them before a save or script that names them is read.
   for (const template of questlineActionTemplates()) machine.registerAction(template);
   for (const template of vampireActionTemplates()) machine.registerAction(template);
+  installQuestActions(machine);
+  hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
+  installTalkDoor(machine);
+  noteQuestMachine(machine);
+  wireMoments();
   // This machine's hooks serve every macro walk that has no context of its own.
   setMacroWorld(() => machine.macroContext());
   setEscortQuestAway((uid) => isShelved(machine.getQuest(uid)));
@@ -411,11 +426,14 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
 
   // Ticks at TICKS_PER_SECOND of real time; the timer resets to zero on fire, dropping the excess, as in C#.
   let updateTimer = 0;
+  let offerTicks = 0;
   function tick(dtSeconds) {
     updateTimer += dtSeconds;
     if (updateTimer < 1 / TICKS_PER_SECOND) return false;
     machine.tick();
     updateTimer = 0;
+    // BUNNYFALL (quest files): about once a second, a building whose quest giver waits inside offers its quest.
+    if (++offerTicks >= TICKS_PER_SECOND) { offerTicks = 0; try { startOfferedQuest({ machine, questLists, files: QUEST_FILES, isOn: questSwitchOn }); } catch (e) { console.warn('[quests] offer', e); } }
     questlines.look();
     news();
     return true;
@@ -469,12 +487,12 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
       for (const q of machine.quests.values()) {
         if (q.questComplete) {
           notebook?.unhideQuest?.(q.uid);
-          ended.push({ id: String(q.uid), name: q.displayName || null, questName: q.questName || '', success: !!q.questSuccess, ql: questlines.rowOf(q, quietText) });
+          ended.push({ id: String(q.uid), name: q.displayName || null, questName: q.questName || '', success: !!q.questSuccess, ql: questRowOf(q) });
           continue;
         }
         const les = q.getLogMessages();
         if (!les?.length) {
-          const ql = questlines.rowOf(q, quietText);
+          const ql = questRowOf(q);
           if (!ql?.objectives?.length && !holdsQuestorDoor(q)) continue;
           const row = { id: String(q.uid), name: q.displayName || null, questName: q.questName || '', ql };
           if (isShelved(q)) shelved.push({ ...row, clockSeconds: null, clocks: [], messages: [], steps: [] });
@@ -506,7 +524,7 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
           const told = clocks.filter((c) => named.has(c.name)).map((c) => c.seconds);
           if (told.length) clockSeconds = Math.min(...told);
         }
-        (isShelved(q) ? shelved : active).push({ id: String(q.uid), name: q.displayName || null, questName: q.questName || '', clockSeconds, clocks, messages, steps, ql: questlines.rowOf(q, quietText) });
+        (isShelved(q) ? shelved : active).push({ id: String(q.uid), name: q.displayName || null, questName: q.questName || '', clockSeconds, clocks, messages, steps, ql: questRowOf(q) });
       }
       // Hidden rows stay in `active` for the lens, the tracker, and the marks; the journal rail leaves them out.
       notebook?.pruneHiddenQuests?.([...machine.quests.values()].filter((q) => !q.questComplete).map((q) => q.uid));

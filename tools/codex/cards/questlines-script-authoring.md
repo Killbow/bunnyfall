@@ -5,6 +5,7 @@ domain: quests
 kind: subcard
 parent: questlines-arc-overview
 files:
+  - src/quests/files
   - src/systems/questlines/quests
   - src/systems/questlines/qlActions.js
   - src/systems/questlines/qlLayer.js
@@ -34,7 +35,7 @@ tags:
   - acts-feed
 ---
 
-The questline scripts in `src/systems/questlines/quests/` are Daggerfall quest scripts run by the port's quest machine. A step that waits on play in the world binds an act through `noteAct(kind, n)` in `src/systems/questlines/qlActs.js`.
+The questlines are quest files, `src/quests/files/QL*.js` (switch `quests.questlines`), translated from the scripts in `src/systems/questlines/quests/`, which stay for reference: edit the file, whose stages keep the script's tasks in the machine's grammar (`quest-files-translator`). A step that waits on play in the world binds an act through `noteAct(kind, n)` in `src/systems/questlines/qlActs.js`.
 
 ## Act Wiring
 
