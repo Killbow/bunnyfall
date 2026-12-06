@@ -45,7 +45,8 @@ export function musterSides(raid, big) {
  */
 export const musterBigTown = (nav, cell) => !!nav && Math.max(nav.width, nav.height) * cell >= MUSTER_TWO_CAMPS_M;
 
-/** @param {{ camps: (raid: any) => Array<{ pts: number[][] }> | null, players?: () => number[][], release?: (raid: any, foe: any) => void, random?: () => number, keyOf: (raid: any) => string }} deps */
+/** @param {{ camps: (raid: any) => Array<{ pts: number[][] }> | null, players?: () => number[][], release?: (raid: any, foe: any) => void, random?: () => number, keyOf: (raid: any) => string,
+ *   passGoal?: ((from: any, to: number[]) => any) | null }} deps  passGoal: the pass a leg over a wall goes by (WILD LANDS) */
 export function createRaidMuster({ camps, players = () => [], release = () => {}, random = Math.random, keyOf, passGoal = null }) {
   let clock = 0;
   const sites = new Map();

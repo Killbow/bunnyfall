@@ -883,6 +883,7 @@ ${FOG_GLSL}
 ${ecotoneGlsl()}
 ${snowCoverGlsl()}
 ${rockPaintGlsl()}
+${forestFloorGlsl()}
 ${SCORCH_GLSL}
 ${WATER_BED_GLSL}${tileEdgeGlsl()}
 // DFU's HLSL float2x2 initializers are row-major; GLSL mat2 is
@@ -932,6 +933,7 @@ void main() {
   snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
   tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
+  tex = forestFloor(tex, vLocalXZ, normalize(vNormal).y);   // WILD FORESTS: dark litter under a thick stand (render/forestFloorGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix()}
   vec3 n = normalize(vNormal);
@@ -1241,6 +1243,7 @@ import { SKIN_PAL_ROW, SKIN_PALETTE_UNIT } from './skinPalette.js';
 import { lightIdsOf, lightList, packLight } from './lightId.js';
 import { ecotoneGlsl, ECO_UNITS } from './ecotoneGlsl.js';
 import { rockPaintGlsl, ROCK_UNIT } from './rockPaintGlsl.js';
+import { forestFloorGlsl } from './forestFloorGlsl.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
 import { snowCoverGlsl, TWIN_LAYERS, SNOW_LINES_UNIT } from './snowCoverGlsl.js';
 import { SNOW_VS, snowTerrainFs, SNOW_UNITS, SNOW_LAYER, snowSurfaceRise } from './snowfallGlsl.js';
@@ -1858,6 +1861,8 @@ export class Renderer {
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
     this.tRock = { arr: gl.getUniformLocation(this.terrainProgram, 'uRockArr'), pick: gl.getUniformLocation(this.terrainProgram, 'uRockPick'), on: gl.getUniformLocation(this.terrainProgram, 'uRockOn') };
     this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
+    this.tFloor = { on: gl.getUniformLocation(this.terrainProgram, 'uFloorOn'), lat: gl.getUniformLocation(this.terrainProgram, 'uFloorLat'), litter: gl.getUniformLocation(this.terrainProgram, 'uFloorLitter') };
+    this._tFloorOn = null; this._tFloorLat = null;
     this.tULightDir = gl.getUniformLocation(this.terrainProgram, 'uLightDir');
     this.tUAmbient = gl.getUniformLocation(this.terrainProgram, 'uAmbient');
     this.tUSunScale = gl.getUniformLocation(this.terrainProgram, 'uSunScale');
@@ -2424,6 +2429,7 @@ export class Renderer {
     this._tEcoOn = null;
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
     this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
+    this._tFloorOn = null; this._tFloorLat = null;
     // The frame blocks bind lane images on units 8 to 14 and trust them until the stamp moves, so forget them too.
     this._frameStamp++;
   }
@@ -5918,7 +5924,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
   }
 
   // `rock` is the draw's Int32Array(6): four rock layers (world/rockPaint.js rockPickOf) and the pixel's first world tile, or null for the ground as it was.
-  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null) {
+  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null, floor = null) {
     this._close2D();
     const gl = this.gl;
     if (!!clip !== this._terrainClip) this._terrainVariant(!!clip);
@@ -5980,6 +5986,11 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       const rk = rock && this._rockTex ? rock : null, on = rk ? 1 : 0, c = this._tRockPick;
       if (this._tRockOn !== on) { gl.uniform1f(this.tRock.on, on); this._tRockOn = on; }
       if (rk && (c[0] !== rk[0] || c[1] !== rk[1] || c[2] !== rk[2] || c[3] !== rk[3])) { gl.uniform4iv(this.tRock.pick, rk.subarray(0, 4)); c[0] = rk[0]; c[1] = rk[1]; c[2] = rk[2]; c[3] = rk[3]; }
+    }
+    { // WILD FORESTS: the canopy this pixel's floor reads, or none
+      const on = floor ? 1 : 0;
+      if (this._tFloorOn !== on) { gl.uniform1f(this.tFloor.on, on); this._tFloorOn = on; }
+      if (floor && this._tFloorLat !== floor.lat) { gl.uniform4uiv(this.tFloor.lat, floor.lat); gl.uniform3fv(this.tFloor.litter, floor.litter); this._tFloorLat = floor.lat; }
     }
     if (eco) {
       const shadow = (this._tEcoTex ??= [null, null, null]);

@@ -40,6 +40,7 @@ function boxer(b, c) {
   /** An axis-aligned block; `top` its upper face's picture, `rec` the rest's; `solid` false keeps it out of the colliders. */
   return (rec, lo, hi, { top = rec, solid = true, skip = /** @type {number[][]} */ ([]) } = {}) => {
     const [x0, y0, z0] = lo, [x1, y1, z1] = hi, P = (i, j, k) => [[x0, x1][i], [y0, y1][j], [z0, z1][k]];
+    /** @type {Array<[number[], number[][]]>} */
     const sides = [
       [[1, 0, 0], [P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1)]], [[-1, 0, 0], [P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1)]],
       [[0, 1, 0], [P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)]], [[0, -1, 0], [P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)]],

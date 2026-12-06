@@ -489,6 +489,12 @@ export function realForestsOn(search) {
   const row = onlineForcedPref('realForests', search) ?? getPref('realForests');
   return !!row;
 }
+// WILD FORESTS: the forest law over Real Forests (src/world/forest/forestLaw.js); forced on online, as the woods collide
+export function wildForestsOn(search) {
+  if (pageParam('wildforests', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('wildForests', search) ?? getPref('wildForests');
+  return !!row;
+}
 export function jungleOn(search) {
   if (pageParam('jungle', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('banthaJungle', search) ?? getPref('banthaJungle');
@@ -541,6 +547,12 @@ export function climateBlendOn(search) {
 export function rockPaintOn(search) {
   if (pageParam('rock', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('rockPaint', search) ?? getPref('rockPaint');
+  return !!row;
+}
+// WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
+export function landmarksOn(search) {
+  if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('landmarks', search) ?? getPref('landmarks');
   return !!row;
 }
 export const FOREST_HIDDEN_LOCATION_TYPES = Object.freeze(new Set([4, 7, 9, 10, 12, 13]));

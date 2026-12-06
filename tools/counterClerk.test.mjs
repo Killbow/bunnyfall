@@ -255,6 +255,20 @@ test('a malformed request is refused', async () => {
   assert.equal((await f.call('upgrade', buy('customers1'), A, f.other)).r.error, 'no-realm-character');
 });
 
+test('a homeowner confirms 87 decorations in one save and pays once on retry', async () => {
+  const f = fixture();
+  const put = Array.from({ length: 87 }, (_, i) => piece(10, { id: `chair-${i}`, paid: 20 }));
+  const body = { mapId: MAP, buildingKey: 42, character: A, txn: 'large_room_save_0001',
+    rev: 0, realm: { id: A, seq: 1, lease: LEASE }, put, drop: [] };
+  const gold = f.purse();
+  const saved = await commitDecorBatch(f.ctx, f.player, body);
+  assert.equal(saved.ok, true, JSON.stringify(saved));
+  assert.equal(saved.rev, 1);
+  assert.equal((await commitDecorBatch(f.ctx, f.player, body)).repeat, true);
+  assert.equal(f.purse(), gold - 87 * 20);
+  assert.equal(f.sql.prepare('SELECT count(*) AS n FROM home_decor WHERE map_id = ? AND building_key = 42').get(MAP).n, 87);
+});
+
 test('Review Focus 4: the decor check refuses a flex piece the account never unlocked, keeps a placed one', async () => {
   const f = fixture();
   const house = { map: MAP, building: 42 };

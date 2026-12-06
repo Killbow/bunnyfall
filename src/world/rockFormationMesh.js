@@ -109,14 +109,22 @@ export const FORMATION_LEVELS = Object.freeze({ main: 1, detail: 0 });
  * Every hull is subdivided and its surface pushed in and out by 3D noise (a function of position only, so faces that
  * share an edge stay joined), which breaks the planes into fractured rock; bedded stone also steps into ledges.
  */
-class Mesher {
-  /** @param {number} layer @param {number} uOff @param {number} vOff @param {{edge: number, foot: number, bedded: boolean, salt: number}} o */
+export class Mesher {
+  /**
+   * @param {number} layer @param {number} uOff @param {number} vOff
+   * @param {{edge: number, foot: number, bedded: boolean, salt: number, flat?: boolean}} o
+   *   flat: no splitting and no push (the coarse twin of a landmark)
+   */
   constructor(layer, uOff, vOff, o) {
     this.layer = layer; this.uOff = uOff; this.vOff = vOff;
     this.edge = o.edge; this.footY = o.foot; this.bedded = o.bedded; this.salt = o.salt;
-    /** @type {number[][]} */ this.p = [[], [], []];
-    /** @type {number[][]} */ this.n = [[], [], []];
-    /** @type {number[][]} */ this.uv = [[], [], []];
+    this.flat = !!o.flat;
+    /** WILD LANDS PART 4: a landmark material for the next hulls ({archive, record}); null is this mesher's stone. */
+    /** @type {{archive: number, record: number} | null} */ this.material = null;
+    /** How far the next hulls' surfaces are pushed, times the stone's own; carved pieces stay true at 0. */
+    this.rough = 1;
+    /** @type {Map<number, {archive: number, record: number, p: number[], n: number[], uv: number[]}>} by archive * 4096 + record */
+    this.groups = new Map();
     /** @type {V3[][]} */ this.faces = [];
     // The solid the player walks on: every hull unsplit, its corners where the drawn surface put them (most of its memory).
     /** @type {number[]} */ this.sp = [];
@@ -137,8 +145,8 @@ class Mesher {
     const small = Math.min(E[0], E[1], E[2]) * 2;
     let level = 0;
     const cap = main ? FORMATION_LEVELS.main : FORMATION_LEVELS.detail;
-    for (let e = longest; e > this.edge && level < cap; e /= 2) level++;
-    const amp = Math.min(small * 0.16, this.edge * 2.2) * (level ? 1 : 0);
+    if (!this.flat) for (let e = longest; e > this.edge && level < cap; e /= 2) level++;
+    const amp = Math.min(small * 0.16, this.edge * 2.2) * (level ? 1 : 0) * this.rough;
     const S = this.edge * 3, salt = this.salt, bedded = this.bedded;
     // Out along the block's ellipsoid, so a slab's top moves up and down and its rim in and out.
     const push = (/** @type {V3} */ p) => {
@@ -207,24 +215,32 @@ class Mesher {
     let tx = -n[2], tz = n[0];
     const tl = Math.hypot(tx, tz);
     if (tl < 1e-6) { tx = 1; tz = 0; } else { tx /= tl; tz /= tl; }
+    const archive = this.material ? this.material.archive : FORMATION_ARCHIVE;
+    const record = this.material ? this.material.record : this.layer * 3 + g;
+    const key = archive * 4096 + record;
+    let grp = this.groups.get(key);
+    if (!grp) this.groups.set(key, grp = { archive, record, p: [], n: [], uv: [] });
     for (const v of [a, b, c]) {
-      this.p[g].push(v[0], v[1], v[2]);
-      this.n[g].push(n[0], n[1], n[2]);
-      if (g === 1) this.uv[g].push(v[0] / T + this.uOff, v[2] / T + this.vOff);
-      else this.uv[g].push((v[0] * tx + v[2] * tz) / T + this.uOff, v[1] / T + this.vOff);
+      grp.p.push(v[0], v[1], v[2]);
+      grp.n.push(n[0], n[1], n[2]);
+      if (g === 1) grp.uv.push(v[0] / T + this.uOff, v[2] / T + this.vOff);
+      else grp.uv.push((v[0] * tx + v[2] * tz) / T + this.uOff, v[1] / T + this.vOff);
     }
   }
 
   build() {
-    const count = this.p[0].length + this.p[1].length + this.p[2].length;
+    // Groups in archive and record order: a formation's walls, tops and foot, as they always were.
+    const groups = [...this.groups.entries()].sort((x, y) => x[0] - y[0]).map((e) => e[1]);
+    let count = 0;
+    for (const grp of groups) count += grp.p.length;
     const positions = new Float32Array(count), normals = new Float32Array(count), uvs = new Float32Array((count / 3) * 2);
     const subMeshes = [];
     let at = 0;
-    for (let g = 0; g < 3; g++) {
-      positions.set(this.p[g], at); normals.set(this.n[g], at); uvs.set(this.uv[g], (at / 3) * 2);
-      const tris = this.p[g].length / 9;
-      if (tris) subMeshes.push({ textureArchive: FORMATION_ARCHIVE, textureRecord: this.layer * 3 + g, startIndex: at / 3, primitiveCount: tris });
-      at += this.p[g].length;
+    for (const grp of groups) {
+      positions.set(grp.p, at); normals.set(grp.n, at); uvs.set(grp.uv, (at / 3) * 2);
+      const tris = grp.p.length / 9;
+      if (tris) subMeshes.push({ textureArchive: grp.archive, textureRecord: grp.record, startIndex: at / 3, primitiveCount: tris });
+      at += grp.p.length;
     }
     const indices = new Uint32Array(count / 3);
     for (let i = 0; i < indices.length; i++) indices[i] = i;
@@ -238,7 +254,7 @@ class Mesher {
  * @param {{x: number, z: number, y0: number, y1: number, w: number, d: number, taper?: number, lean?: V3, rot?: number,
  *   chip?: number, flatTop?: boolean, sides?: number}} b
  */
-function block(m, r, b) {
+export function block(m, r, b) {
   const { x, z, y0, y1, w, d } = b;
   const taper = b.taper ?? 0.7, chip = b.chip ?? 0.22, rot = b.rot ?? r() * Math.PI, sides = b.sides ?? 0;
   const lean = b.lean ?? [0, 0, 0];
@@ -285,7 +301,7 @@ function block(m, r, b) {
 }
 
 /** @param {Mesher} m @param {() => number} r @param {number} cx @param {number} cz @param {number} size @param {number} y0 */
-function boulder(m, r, cx, cz, size, y0) {
+export function boulder(m, r, cx, cz, size, y0) {
   block(m, r, { x: cx, z: cz, y0: y0 - size * 0.3, y1: y0 + size * (0.55 + 0.4 * r()), w: size * (0.8 + 0.5 * r()), d: size * (0.8 + 0.5 * r()), taper: 0.55 + 0.3 * r(), chip: 0.32 });
 }
 

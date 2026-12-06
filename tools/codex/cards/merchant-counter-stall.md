@@ -26,6 +26,7 @@ related:
   - merchant-counter-overview
   - merchant-counter-shop
 invariants:
+  - "While the placement ghost accepts input in the street, Enter and numpad Enter confirm placement before docked chat can open."
   - "Rent a stall at any town's Wagon Yard: a 600 s hold, nothing paid. Setting it down outdoors pays the band fee (`STALL_FEES`, 300 to 2,000) and stands it 3 hours (`STALL_RENT_S`); renewing adds 3 hours, at most 6 ahead. One stall per account (unique partial index); the id is `cstall-` + 16 hex."
   - "The spot must be within 6 m of the checkpointed position and 8 m from any standing stall; place, renew, reprice and stock checkpoint first. Only the character who set it down tends it. Up to 12 listings, counted in the trader limit."
   - "`vendorAt` (`vendorStands.js`) answers which trader this is and whether it stands. Stall patron sales carry `building_key = 0` and stay off the region's Traders board; the cron includes stall-only towns."

@@ -23,6 +23,7 @@ import { pageParam } from '../platform/pageQuery.js';
 import { ecotoneGlsl } from './ecotoneGlsl.js';
 import { snowCoverGlsl } from './snowCoverGlsl.js';
 import { rockPaintGlsl } from './rockPaintGlsl.js';
+import { forestFloorGlsl } from './forestFloorGlsl.js';
 import { WATER_BED_GLSL, waterBedMix } from './waterBedGlsl.js';
 import { tileEdgeGlsl } from './tileEdgeGlsl.js';
 import { RING_SEA_GLSL } from './horizonHaze.js';
@@ -781,6 +782,7 @@ ${EL_POINT_LIT_GLSL}
 ${ecotoneGlsl('elDecode')}
 ${snowCoverGlsl('elDecode')}
 ${rockPaintGlsl('elDecode')}
+${forestFloorGlsl()}
 ${WATER_BED_GLSL}${tileEdgeGlsl()}
 out vec4 outColor;
 const mat2 ROT[4] = mat2[4](
@@ -827,6 +829,7 @@ void main() {
   snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
   tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
+  tex = forestFloor(tex, vLocalXZ, normalize(vNormal).y);   // WILD FORESTS: dark litter under a thick stand (render/forestFloorGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix((t) => `elDecode(${t})`)}
   vec3 n = normalize(vNormal);

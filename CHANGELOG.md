@@ -12,6 +12,8 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Journeys, raiding parties and foes chasing you find the passes and the crossings instead of walking into walls and rivers. The maps show the new rivers, and the far horizon shows the great rivers, lakes and tall waterfalls.
 - Changed: Fewer, smaller rocks, each standing on its own instead of heaped together. Rivers no longer cut deep slots through cliffs: the cliffs stand back from them. No trees or ruins stand in the water, and rivers look like water in winter.
 - Changed: Camps and things you left in the wilds may now stand on a cliff or in a river: go and check them.
+- New: Woods follow the land. Valleys grow thick, old forest with the odd giant tree, ridges and steep slopes thin out, bare rock stays bare, and the edges fill with shrubs and saplings. Under the trees the ground goes dark with leaf litter and ferns, fallen trees and toppled giants with their roots in the air lie about, and now and then you step into a glade. Switch it off under Settings, World, Land, Wild forests.
+- Added: Wonders stand in the wilds now: a giant sword in the Alik'r, the Gates of the Mountain Father, the Eternal Beacon and more. Ride to one and it goes on your map.
 - Changed: Cliffs, slopes and fields no longer show the same patch of texture repeating like wallpaper: stone shifts and mirrors from place to place, rock layers come and go along a face, and the land drifts lighter, darker, warmer and cooler across wide stretches.
 - Changed: Rock and ground catch the light in their own grain: cliffs show cracks and layered beds, and the ground's pebbles and tufts cast tiny shadows up close.
 

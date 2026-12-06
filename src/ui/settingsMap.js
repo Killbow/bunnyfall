@@ -83,7 +83,7 @@ export const CATEGORIES = Object.freeze([
   ]),
   tab("world", "World", [
     sec("land", "Land", [
-      "feat:tamriel-land", "feat:landforms", "feat:rivers", "feat:real-forests", "feat:bantha-jungle", "feat:climate-blend", "feat:rock-paint", "feat:road-verges", "feat:mod-roads-hazelnut"]),
+      "feat:tamriel-land", "feat:landforms", "feat:rivers", "feat:real-forests", "feat:wild-forests", "feat:landmarks", "feat:bantha-jungle", "feat:climate-blend", "feat:rock-paint", "feat:road-verges", "feat:mod-roads-hazelnut"]),
     sec("weather", "Weather & ambience", [
       "feat:weather-events", "feat:air-life", "feat:mod-better-ambience"]),
     sec("towns", "Towns & people", [
