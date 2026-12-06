@@ -234,9 +234,37 @@ Things in the street, placed by rules, never by hand:
 - **Edges**: lamp posts along main streets (lit at night through the street lights' existing lane, `cityLights.js`),
   fences and hedges on garden edges, flower tubs.
 
-Billboards from the game's own flat archives where they fit (the builder lists which barrels, crates and carts
-there are), low-poly models from the kit where they do not. Props that a body could walk into are colliders; small ones are not. All are
-kept off the nav grid's lanes and doors' lanes.
+Props that a body could walk into are colliders; small ones are not. All are kept off the nav grid's lanes and doors'
+lanes. The props are **generated models** (the owner asked for them), made in the next section's pipeline; the game's
+own flats (barrels, crates, carts) fill in only where a generated piece is not made yet.
+
+### The props pipeline (generated models for Parts 1, 6 and 7)
+
+The way the home pieces are already made (`src/world/homeDecorModels.js` built in code, painted by
+`homeDecorArt.js`, registered with `registerCustomModel`), applied to the town:
+
+1. **Models in code**: `src/world/city/props/`, one file per family (market, signs, lights, water, monuments, yard,
+   lanes, towers), built on `MeshBuilder` and the shapes kit (`capitalShapes.js`: `robedFigure` for statues, `dome`,
+   `taper`, `wallRun` already exist). Metres, y up, standing on the ground at their origin, front toward -z. Low-poly:
+   a budget per piece (a sign or a crate a few dozen triangles, a stall or a fountain a few hundred, a tower under two
+   thousand).
+2. **Pictures in code**: `src/world/city/propArt.js` paints each piece's pictures at 64 or 128 px and passes them
+   through `dfLook`, so they sit in Daggerfall's palette with its grain. A seeded variant per piece (two to four:
+   awning stripes, sign trades, barrel hoops, statue stone), a snow twin where snow lies, studio art can replace any.
+   One new pseudo-archive range in `src/world/eliteGates/pseudoArchives.js` (checked by `pseudoArchiveCollisions`).
+3. **Registered** as custom models (`registerCustomModel`, `climateFree: true`, ids in one new range), so the
+   static batch, the collider, shadows and the decor scanner all treat them like any model.
+4. **Reviewed before placed**: `tools/cityPropSheet.mjs` draws every piece and variant from three sides into one PNG
+   with `tools/meshSheets.mjs`'s software renderer (seconds, no GPU). The owner approves the sheet; then the placement
+   rules put them in towns and the probe shows them in place.
+5. **First pieces**, in the order the parts need them: market stall with awning, handcart, hay wagon, barrel and crate
+   stacks, sacks; hanging signs for each trade (smith, tavern, alchemist, armourer, general store, bank, library,
+   guild); lamp post and bracket lantern (flames through `cityLights.js`); well, fountain, trough; statue on a plinth,
+   market cross, pillory; bench, flower tub, flower box, woodpile, fence and hedge runs; washing line, bunting and
+   banner poles; awnings over shop doors; and the Part 1 towers and Part 6 infill houses from the same kit.
+
+Whether the street pieces also join the home decor catalogue (so players can place a fountain in their yard) is open
+to the owner; the pipeline makes that a list entry, not new work.
 
 ### Part 8: City air (switch `city-air`, visual only)
 
