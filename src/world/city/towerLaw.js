@@ -52,7 +52,7 @@ export function towerStyle(climate) {
 /** The kinds dressed in their building's wall picture. */
 const DRESSED = new Set(['keep', 'turret']);
 /** Building types that may carry a corner turret in a city: the trades with big halls and the larger houses. */
-const MANOR_TYPES = new Set([B.Bank, B.Library, B.Tavern, B.Alchemist, B.Armorer, B.WeaponSmith, B.GeneralStore, B.House1, B.House2, B.House3, B.House4, B.House5, B.House6]);
+const MANOR_TYPES = /** @type {Set<number>} */ (new Set([B.Bank, B.Library, B.Tavern, B.Alchemist, B.Armorer, B.WeaponSmith, B.GeneralStore, B.House1, B.House2, B.House3, B.House4, B.House5, B.House6]));
 
 /**
  * The rank of a town from its location type and its count of buildings.

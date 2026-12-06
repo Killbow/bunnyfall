@@ -599,6 +599,16 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'rockPaint', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'city-towers',
+    group: 'world',
+    title: 'Town towers',
+    note: 'Temples raise bell towers, palaces keeps, guild halls cupolas and the largest halls of cities a turret, each '
+      + 'in its own building\'s stone; desert towns raise minarets. Off leaves the skylines as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityTowers', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'landmarks',
     group: 'world',
     title: 'Landmarks',

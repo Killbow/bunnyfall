@@ -15,6 +15,7 @@ files:
 routes: []
 tables: []
 related:
+  - grand-cities-tower-law
   - df-look-overview
   - tamriel-imperial-city-and-capital-shapes
   - wild-forests-deadfall
@@ -38,7 +39,8 @@ tags:
 
 Part 1 of the Grand Cities design. `towerKit.js` builds the skyline pieces on `MeshBench`, as the home pieces are:
 `bellTower` (staged shaft, belfry, pinnacles, broached octagonal spire; `chapel` for a village spire), `keepTower` (corbelled
-parapet, merlons, corner turrets), `turretTower`, `wallTower`, `clockTower` and `cupola`. `CITY_TOWERS` names them.
+parapet, merlons, corner turrets), `turretTower`, `wallTower`, `clockTower`, `cupola` and `minaret` (desert towns).
+`CITY_TOWERS` names them; `towerMesh(placement)` builds one and `dressInWall` swaps its stone for a building's wall.
 
 `cityArt.js` paints limestone, dark stone, fish-scale and square slate, lead, verdigris copper, timber, plaster and
 gilt (64 px tiles), and the belfry, lancet and clock faces (128 px). `cityTextures()` gives the vendor entries.
@@ -47,4 +49,4 @@ gilt (64 px tiles), and the belfry, lancet and clock faces (128 px). `cityTextur
 software rasterizer that samples pictures as the game does: the owner approves models here, before placement.
 In-game shots: `SHOT_SPOTS=tools/citySpots.json SHOT_OUT=tools/shots/city node tools/wildLandsShots.mjs <tag>`.
 
-Not yet placed in towns or registered as custom models; the placement law comes next.
+Placed in towns by the tower law: see grand-cities-tower-law.

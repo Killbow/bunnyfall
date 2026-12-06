@@ -549,6 +549,12 @@ export function rockPaintOn(search) {
   const row = onlineForcedPref('rockPaint', search) ?? getPref('rockPaint');
   return !!row;
 }
+// GRAND CITIES: towers over the towns (world/city/); `?towers=off` offline only.
+export function cityTowersOn(search) {
+  if (pageParam('towers', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('cityTowers', search) ?? getPref('cityTowers');
+  return !!row;
+}
 // WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
 export function landmarksOn(search) {
   if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;
