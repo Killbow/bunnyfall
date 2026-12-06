@@ -3,6 +3,26 @@
 // No type check here: a file's shape is the quest law's to check (tools/questCheck.mjs).
 
 import q_00B00Y00 from './files/00B00Y00.js';
+import q_A0C00Y00 from './files/A0C00Y00.js';
+import q_A0C00Y06 from './files/A0C00Y06.js';
+import q_A0C00Y07 from './files/A0C00Y07.js';
+import q_A0C00Y08 from './files/A0C00Y08.js';
+import q_A0C00Y10 from './files/A0C00Y10.js';
+import q_A0C00Y11 from './files/A0C00Y11.js';
+import q_A0C00Y12 from './files/A0C00Y12.js';
+import q_A0C00Y14 from './files/A0C00Y14.js';
+import q_A0C00Y15 from './files/A0C00Y15.js';
+import q_A0C00Y16 from './files/A0C00Y16.js';
+import q_A0C00Y17 from './files/A0C00Y17.js';
+import q_A0C01Y01 from './files/A0C01Y01.js';
+import q_A0C01Y03 from './files/A0C01Y03.js';
+import q_A0C01Y06 from './files/A0C01Y06.js';
+import q_A0C01Y09 from './files/A0C01Y09.js';
+import q_A0C01Y13 from './files/A0C01Y13.js';
+import q_A0C0XY04 from './files/A0C0XY04.js';
+import q_A0C10Y02 from './files/A0C10Y02.js';
+import q_A0C10Y05 from './files/A0C10Y05.js';
+import q_A0C41Y18 from './files/A0C41Y18.js';
 import q_B0B00Y00 from './files/B0B00Y00.js';
 import q_B0B00Y01 from './files/B0B00Y01.js';
 import q_B0B10Y04 from './files/B0B10Y04.js';
@@ -45,6 +65,19 @@ import q_G0B00Y00 from './files/G0B00Y00.js';
 import q_H0B00Y00 from './files/H0B00Y00.js';
 import q_I0B00Y00 from './files/I0B00Y00.js';
 import q_J0B00Y00 from './files/J0B00Y00.js';
+import q_K0C00Y00 from './files/K0C00Y00.js';
+import q_K0C00Y02 from './files/K0C00Y02.js';
+import q_K0C00Y03 from './files/K0C00Y03.js';
+import q_K0C00Y04 from './files/K0C00Y04.js';
+import q_K0C00Y05 from './files/K0C00Y05.js';
+import q_K0C00Y06 from './files/K0C00Y06.js';
+import q_K0C00Y07 from './files/K0C00Y07.js';
+import q_K0C00Y08 from './files/K0C00Y08.js';
+import q_K0C00Y09 from './files/K0C00Y09.js';
+import q_K0C01Y00 from './files/K0C01Y00.js';
+import q_K0C01Y10 from './files/K0C01Y10.js';
+import q_K0C0XY01 from './files/K0C0XY01.js';
+import q_K0C30Y03 from './files/K0C30Y03.js';
 import q_L0A01L00 from './files/L0A01L00.js';
 import q_L0B00Y00 from './files/L0B00Y00.js';
 import q_L0B00Y01 from './files/L0B00Y01.js';
@@ -157,10 +190,59 @@ import q_QLWR01 from './files/QLWR01.js';
 import q_QLWR02 from './files/QLWR02.js';
 import q_QLWR03 from './files/QLWR03.js';
 import q_QLWR04 from './files/QLWR04.js';
+import q_R0C10Y00 from './files/R0C10Y00.js';
+import q_R0C10Y01 from './files/R0C10Y01.js';
+import q_R0C10Y02 from './files/R0C10Y02.js';
+import q_R0C10Y04 from './files/R0C10Y04.js';
+import q_R0C10Y05 from './files/R0C10Y05.js';
+import q_R0C10Y06 from './files/R0C10Y06.js';
+import q_R0C10Y08 from './files/R0C10Y08.js';
+import q_R0C10Y09 from './files/R0C10Y09.js';
+import q_R0C10Y10 from './files/R0C10Y10.js';
+import q_R0C10Y11 from './files/R0C10Y11.js';
+import q_R0C10Y12 from './files/R0C10Y12.js';
+import q_R0C10Y13 from './files/R0C10Y13.js';
+import q_R0C10Y14 from './files/R0C10Y14.js';
+import q_R0C10Y15 from './files/R0C10Y15.js';
+import q_R0C10Y17 from './files/R0C10Y17.js';
+import q_R0C10Y18 from './files/R0C10Y18.js';
+import q_R0C10Y20 from './files/R0C10Y20.js';
+import q_R0C10Y21 from './files/R0C10Y21.js';
+import q_R0C11Y03 from './files/R0C11Y03.js';
+import q_R0C11Y16 from './files/R0C11Y16.js';
+import q_R0C11Y19 from './files/R0C11Y19.js';
+import q_R0C11Y26 from './files/R0C11Y26.js';
+import q_R0C11Y27 from './files/R0C11Y27.js';
+import q_R0C11Y28 from './files/R0C11Y28.js';
+import q_R0C20Y07 from './files/R0C20Y07.js';
+import q_R0C20Y22 from './files/R0C20Y22.js';
+import q_R0C30Y25 from './files/R0C30Y25.js';
+import q_R0C4XY23 from './files/R0C4XY23.js';
+import q_R0C60Y24 from './files/R0C60Y24.js';
 
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
   q_00B00Y00,
+  q_A0C00Y00,
+  q_A0C00Y06,
+  q_A0C00Y07,
+  q_A0C00Y08,
+  q_A0C00Y10,
+  q_A0C00Y11,
+  q_A0C00Y12,
+  q_A0C00Y14,
+  q_A0C00Y15,
+  q_A0C00Y16,
+  q_A0C00Y17,
+  q_A0C01Y01,
+  q_A0C01Y03,
+  q_A0C01Y06,
+  q_A0C01Y09,
+  q_A0C01Y13,
+  q_A0C0XY04,
+  q_A0C10Y02,
+  q_A0C10Y05,
+  q_A0C41Y18,
   q_B0B00Y00,
   q_B0B00Y01,
   q_B0B10Y04,
@@ -203,6 +285,19 @@ export const FILE_LIST = Object.freeze([
   q_H0B00Y00,
   q_I0B00Y00,
   q_J0B00Y00,
+  q_K0C00Y00,
+  q_K0C00Y02,
+  q_K0C00Y03,
+  q_K0C00Y04,
+  q_K0C00Y05,
+  q_K0C00Y06,
+  q_K0C00Y07,
+  q_K0C00Y08,
+  q_K0C00Y09,
+  q_K0C01Y00,
+  q_K0C01Y10,
+  q_K0C0XY01,
+  q_K0C30Y03,
   q_L0A01L00,
   q_L0B00Y00,
   q_L0B00Y01,
@@ -315,4 +410,33 @@ export const FILE_LIST = Object.freeze([
   q_QLWR02,
   q_QLWR03,
   q_QLWR04,
+  q_R0C10Y00,
+  q_R0C10Y01,
+  q_R0C10Y02,
+  q_R0C10Y04,
+  q_R0C10Y05,
+  q_R0C10Y06,
+  q_R0C10Y08,
+  q_R0C10Y09,
+  q_R0C10Y10,
+  q_R0C10Y11,
+  q_R0C10Y12,
+  q_R0C10Y13,
+  q_R0C10Y14,
+  q_R0C10Y15,
+  q_R0C10Y17,
+  q_R0C10Y18,
+  q_R0C10Y20,
+  q_R0C10Y21,
+  q_R0C11Y03,
+  q_R0C11Y16,
+  q_R0C11Y19,
+  q_R0C11Y26,
+  q_R0C11Y27,
+  q_R0C11Y28,
+  q_R0C20Y07,
+  q_R0C20Y22,
+  q_R0C30Y25,
+  q_R0C4XY23,
+  q_R0C60Y24,
 ]);

@@ -92,6 +92,8 @@ export const CONTENT = Object.freeze({
   'quests.brotherhood': true,
   'quests.temples': true,
   'quests.knights': true,
+  // Merchants, commoners and nobility.
+  'quests.folk': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
