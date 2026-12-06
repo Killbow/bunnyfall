@@ -2,7 +2,28 @@
 // Node tools and tests read the same files. Do not edit; run `node tools/questFileList.mjs` after adding a file.
 // No type check here: a file's shape is the quest law's to check (tools/questCheck.mjs).
 
+import q_CUSTOM01 from './files/CUSTOM01.js';
 import q_FERRY01 from './files/FERRY01.js';
+import q_M0B00Y00 from './files/M0B00Y00.js';
+import q_M0B00Y06 from './files/M0B00Y06.js';
+import q_M0B00Y07 from './files/M0B00Y07.js';
+import q_M0B00Y15 from './files/M0B00Y15.js';
+import q_M0B00Y16 from './files/M0B00Y16.js';
+import q_M0B00Y17 from './files/M0B00Y17.js';
+import q_M0B11Y18 from './files/M0B11Y18.js';
+import q_M0B1XY01 from './files/M0B1XY01.js';
+import q_M0B20Y02 from './files/M0B20Y02.js';
+import q_M0B21Y19 from './files/M0B21Y19.js';
+import q_M0B30Y03 from './files/M0B30Y03.js';
+import q_M0B30Y04 from './files/M0B30Y04.js';
+import q_M0B30Y08 from './files/M0B30Y08.js';
+import q_M0B40Y05 from './files/M0B40Y05.js';
+import q_M0B50Y09 from './files/M0B50Y09.js';
+import q_M0B60Y10 from './files/M0B60Y10.js';
+import q_M0C00Y11 from './files/M0C00Y11.js';
+import q_M0C00Y12 from './files/M0C00Y12.js';
+import q_M0C00Y13 from './files/M0C00Y13.js';
+import q_M0C00Y14 from './files/M0C00Y14.js';
 import q_QLBD01 from './files/QLBD01.js';
 import q_QLBD02 from './files/QLBD02.js';
 import q_QLBD03 from './files/QLBD03.js';
@@ -52,7 +73,28 @@ import q_QLWR04 from './files/QLWR04.js';
 
 /** @type {readonly import('./questLaw.js').QuestFile[]} */
 export const FILE_LIST = Object.freeze([
+  q_CUSTOM01,
   q_FERRY01,
+  q_M0B00Y00,
+  q_M0B00Y06,
+  q_M0B00Y07,
+  q_M0B00Y15,
+  q_M0B00Y16,
+  q_M0B00Y17,
+  q_M0B11Y18,
+  q_M0B1XY01,
+  q_M0B20Y02,
+  q_M0B21Y19,
+  q_M0B30Y03,
+  q_M0B30Y04,
+  q_M0B30Y08,
+  q_M0B40Y05,
+  q_M0B50Y09,
+  q_M0B60Y10,
+  q_M0C00Y11,
+  q_M0C00Y12,
+  q_M0C00Y13,
+  q_M0C00Y14,
   q_QLBD01,
   q_QLBD02,
   q_QLBD03,

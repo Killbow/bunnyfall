@@ -161,7 +161,8 @@ export function questProblems(file, ctx = {}) {
     if (!Number.isInteger(m.id) || m.id < 0) say('shape', `message id ${m.id}`);
     else if (ids.has(m.id)) say('shape', `message ${m.id} twice`);
     ids.add(m.id);
-    if (!Array.isArray(m.lines) || !m.lines.length) say('shape', `message ${m.id} has no text`);
+    // A script may leave a message empty (S0000106 has ten), and its translation keeps it so.
+    if (!Array.isArray(m.lines) || (!translated && !m.lines.length)) say('shape', `message ${m.id} has no text`);
   }
   if (translated) return out;
 

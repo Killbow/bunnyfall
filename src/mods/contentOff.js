@@ -82,9 +82,11 @@ export const CONTENT = Object.freeze({
   merchantCounter: true,
   // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.
   'quests.ferry01': true,
-  // Off: the 46 questline quests (src/quests/files/QL*.js) load from their scripts in src/systems/questlines/quests/
-  // instead of their quest files. Their sheets live in the files either way.
+  // Off: the 46 questline quests (src/quests/files/QL*.js) do not load, so none of them is offered or started.
   'quests.questlines': true,
+  // Off: that batch of Daggerfall's quests (src/quests/files/, tools/questBatches.mjs) does not load, so none of it is
+  // offered or started. A batch goes by its quest list group.
+  'quests.fighters': true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

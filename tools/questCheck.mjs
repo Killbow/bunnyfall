@@ -53,10 +53,24 @@ for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort()) 
 
 const seen = new Set();
 const moments = [];
+/** What a translated file keeps as its script shipped it: lines no action reads, scripts the machine cannot read. */
+const asShipped = { raw: 0, rawFiles: 0, unread: [] };
+/** Whether the script a translated file came from parses: the game read it the same way before. @param {any} file */
+function scriptParses(file) {
+  const text = fs.readFileSync(repoPath(file.from), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/);
+  const machine = new QuestMachine({ getQuestSourceLines: (n) => (n === sourceName(file) ? text : null), nowSeconds: () => 0 });
+  installGameActions(machine);
+  try { return !!machine.parseQuestShape(sourceName(file)); } catch { return false; }
+}
 for (const file of files) {
   const slug = String(file.slug);
-  if (seen.has(slug)) say(slug, 'slug: two files share it');
-  seen.add(slug);
+  // A translated file answers to its script's file name; two scripts may share a Quest: line (the DFU demos do).
+  const key = sourceName(file);
+  if (seen.has(key)) say(slug, 'slug: two files share it');
+  seen.add(key);
+  // A translation keeps the lines no action reads as { raw }, as the script had them: the round trip reports them.
+  const raw = new Set(isTranslated(file) ? file.stages.flatMap((s) => s.do ?? []).filter((l) => l && typeof l === 'object' && typeof l.raw === 'string').map((l) => l.raw.trim()) : []);
+  if (raw.size) { asShipped.raw += raw.size; asShipped.rawFiles++; }
   for (const p of questProblems(file)) say(slug, p);
   let lines = null;
   try { lines = compileQuest(file); } catch (e) { say(slug, `compile: ${e?.message ?? e}`); }
@@ -69,10 +83,13 @@ for (const file of files) {
     console.warn = () => {};
     try {
       const quest = machine.parseQuestShape(sourceName(file));
-      if (!quest) say(slug, 'parse: the machine could not read the compiled script');
+      if (!quest) {
+        if (isTranslated(file) && !scriptParses(file)) asShipped.unread.push(slug);
+        else say(slug, 'parse: the machine could not read the compiled script');
+      }
       // A line no action reads waits on its task for ever: name it.
       for (const task of quest?.tasks?.values?.() ?? []) {
-        for (const line of task.pendingActionLines ?? []) if (String(line).trim()) say(slug, `parse: no action reads "${String(line).trim()}"`);
+        for (const line of task.pendingActionLines ?? []) if (String(line).trim() && !raw.has(String(line).trim())) say(slug, `parse: no action reads "${String(line).trim()}"`);
       }
     } catch (e) { say(slug, `parse: ${e?.message ?? e}`); }
     finally { console.warn = warn; }
@@ -100,6 +117,10 @@ for (const file of files) {
 
 if (path.resolve(dir) === repoPath('src/quests/files') && fileListStale()) problems.push('src/quests/fileList.js: stale, run node tools/questFileList.mjs');
 console.log(moments.length ? `shared moments:\n  ${moments.join('\n  ')}` : 'shared moments: none');
+if (asShipped.raw || asShipped.unread.length) {
+  console.log(`kept as shipped: ${asShipped.raw} raw line${asShipped.raw === 1 ? '' : 's'} in ${asShipped.rawFiles} file${asShipped.rawFiles === 1 ? '' : 's'}`
+    + `${asShipped.unread.length ? `; scripts the machine cannot read, as before: ${asShipped.unread.join(', ')}` : ''}`);
+}
 if (!world) console.log('building addresses read for form only: set ARENA2_PATH to find them in the game\'s maps');
 if (problems.length) {
   console.error(`questCheck: ${problems.length} problem${problems.length === 1 ? '' : 's'}`);
