@@ -76,7 +76,8 @@ export function effectLines(e, golds) {
 export function compileQuest(file) {
   /** @type {string[]} */
   const out = [`Quest: ${file.slug}`];
-  if (file.title) out.push(`DisplayName: ${file.title}`);
+  // A translated script may carry an empty DisplayName line, and keeps it.
+  if (typeof file.title === 'string') out.push(`DisplayName: ${file.title}`.trimEnd());
   out.push('QRC:', '');
   for (const m of messageEntries(file)) {
     out.push(m.as ? `${m.as}:  [${m.id}]` : `Message:  ${m.id}`);

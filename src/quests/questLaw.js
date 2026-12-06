@@ -38,7 +38,7 @@ import { MOMENT_KEY, MOMENT_VALUE_MAX } from './momentLaw.js';
  * @typedef {{ say?: number, do?: string[] }} Outcome
  *
  * @typedef {{
- *   slug: string, title: string, line?: string, switch: string, note?: string, from?: string,
+ *   slug: string, title?: string, line?: string, switch: string, note?: string, from?: string,
  *   cast: Record<string, CastEntry>, pickup?: Pickup,
  *   stages: Array<Stage|ScriptTask>, messages: MessageEntry[] | Record<number, string|string[]>,
  *   outcomes?: { success?: Outcome, failure?: Outcome }, raw?: string[], order?: string[]
@@ -145,7 +145,9 @@ export function questProblems(file, ctx = {}) {
   const acts = ctx.acts ?? ACT_IDS;
 
   if (!(translated ? LEGACY_SLUG : NEW_SLUG).test(String(file.slug ?? ''))) say('slug', `"${file.slug}" is not a quest name`);
-  if (typeof file.title !== 'string' || !file.title.trim()) say('shape', 'no title');
+  // A translated quest's title is its script's DisplayName, which a few scripts leave out or empty.
+  if (!translated && (typeof file.title !== 'string' || !file.title.trim())) say('shape', 'no title');
+  if (translated && file.title != null && typeof file.title !== 'string') say('shape', 'title is not text');
   if (typeof file.switch !== 'string' || !/^quests\.[a-z0-9-]+$/.test(file.switch)) say('shape', `switch "${file.switch}" is not quests.<key>`);
   if (!Array.isArray(file.stages) || !file.stages.length) { say('shape', 'no stages'); return out; }
 

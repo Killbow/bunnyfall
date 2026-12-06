@@ -586,3 +586,74 @@ test('questWalk walks both endings of a sound quest, and refuses one that gets s
   assert.equal(r.status, 1);
   assert.match(r.stdout, /stuck at stage find/);
 });
+
+// Task 13: the translator. Every script round-trips, and the machine reads the same quest from both.
+import fs from 'node:fs';
+import path from 'node:path';
+import { translateOne, scriptsIn } from './questTranslate.mjs';
+import { installQuestActions } from '../src/quests/actions.js';
+import { repoPath, readLines as readScriptLines } from './fixtures/quests/nodeQuests.mjs';
+const SCRIPT_DIRS = ['vendor/dfu-quests/Quests', 'vendor/foraging/Quests', 'vendor/roleplay-realism/Quests', 'vendor/warm-ashes-ships/Quests', 'src/systems/questlines/quests'];
+
+/** What a parsed quest is made of: its messages' text, its resources and its tasks' actions. @param {any} q */
+function parsedFace(q) {
+  return {
+    name: q.questName, displayName: q.displayName ?? null,
+    messages: [...q.messages.entries()].sort((a, b) => a[0] - b[0]).map(([id, m]) => [id, JSON.stringify(m.variants)]),
+    resources: [...q.resources.entries()].map(([k, r]) => [k, r.constructor.name]),
+    // A headless task and an `until ... performed:` one are keyed by a running counter, so only their place says which they are.
+    tasks: [...q.tasks.entries()].map(([k, t]) => [t.type === 'headless' || t.type === 'persistUntil' ? t.type : k, t.type, t.globalVarLink, t.actions.map((/** @type {any} */ a) => a.constructor.typeName ?? a.constructor.name), (t.pendingActionLines ?? []).map(String)]),
+  };
+}
+/** @param {string[]} lines @param {string} name */
+function parseLines(lines, name) {
+  const machine = new QuestMachine({ getQuestSourceLines: (n) => (n === name ? lines : null), nowSeconds: () => 0 });
+  installQuestActions(machine);
+  const warn = console.warn; console.warn = () => {};
+  try { return parsedFace(machine.parseQuestShape(name)); } finally { console.warn = warn; }
+}
+
+test('five scripts of different shapes translate, round-trip, and parse to the same quest', () => {
+  loadTables();
+  const picks = ['vendor/dfu-quests/Quests/A0C00Y00.txt', 'vendor/dfu-quests/Quests/B0B00Y00.txt', 'vendor/warm-ashes-ships/Quests/WAQ_SHIP_ATTACK_PIRATE.txt',
+    'vendor/foraging/Quests', 'src/systems/questlines/quests'].map((p) => scriptsIn(repoPath(p))[0]);
+  for (const f of picks) {
+    const text = fs.readFileSync(f, 'utf8');
+    const r = translateOne(text, { from: path.basename(f) });
+    assert.ok(r.ok, `${f}: ${r.why}`);
+    assert.equal(r.file.from, path.basename(f));
+    assert.deepEqual(questProblems(r.file), [], f);
+    const name = r.file.slug;
+    assert.deepEqual(parseLines(compileQuest(r.file), name), parseLines(readScriptLines(f), name), f);
+  }
+});
+
+test('every quest script round-trips through the translator, and the machine reads the same quest from both', () => {
+  loadTables();
+  const failed = [];
+  let n = 0;
+  for (const dir of SCRIPT_DIRS) {
+    for (const f of scriptsIn(repoPath(dir))) {
+      n++;
+      const r = translateOne(fs.readFileSync(f, 'utf8'), { from: path.basename(f) });
+      if (!r.ok) { failed.push(`${f}: ${r.why}`); continue; }
+      let a, b;
+      try { a = JSON.stringify(parseLines(compileQuest(r.file), r.file.slug)); } catch (e) { a = `throws ${/** @type {any} */ (e)?.message}`; }
+      try { b = JSON.stringify(parseLines(readScriptLines(f), r.file.slug)); } catch (e) { b = `throws ${/** @type {any} */ (e)?.message}`; }
+      if (a !== b) failed.push(`${f}: parses differently${a.startsWith('throws') || b.startsWith('throws') ? ` (${a.slice(0, 80)} | ${b.slice(0, 80)})` : ''}`);
+    }
+  }
+  assert.ok(n >= 340, `${n} scripts`);
+  assert.deepEqual(failed, []);
+});
+
+test('a line no action reads stays raw, and compiles back as it was', () => {
+  loadTables();
+  const script = ['Quest: TRTEST', 'QRC:', '', 'Message:  1010', 'Hello.', '', 'QBN:', 'Item _x_ letter used 1010', '',
+    '_t_ task:', '\tgive pc _x_', '\tfrobnicate the widget', ''].join('\n');
+  const r = translateOne(script, { from: 'TRTEST.txt' });
+  assert.ok(r.ok, r.why);
+  assert.equal(r.raw, 1);
+  const t = /** @type {any} */ (r.file.stages.find((s) => /** @type {any} */ (s).head === '_t_ task:'));
+  assert.deepEqual(t.do, ['give pc _x_', { raw: 'frobnicate the widget' }]);
+});
