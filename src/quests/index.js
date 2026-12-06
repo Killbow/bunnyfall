@@ -1,13 +1,14 @@
-// @ts-check
-// BUNNYFALL: every quest file in src/quests/files/, read eagerly. Browser only: `import.meta.glob` is a Vite macro, so
-// Node tests and tools read src/quests/sources.js and pass files in.
+// BUNNYFALL: every quest file in src/quests/files/, read eagerly. `import.meta.glob` is a Vite macro that Vite rewrites
+// only where it is written out as is, so this file carries no type check (a cast would hide the call from Vite); under
+// Node there are no files here, and tests and tools read src/quests/sources.js and pass files in.
 
 import { CONTENT } from '../mods/contentOff.js';
 import { questFileSources, translatedNames, sourceName } from './sources.js';
 
 /** @typedef {import('./questLaw.js').QuestFile} QuestFile */
 
-const modules = /** @type {any} */ (import.meta).glob('./files/*.js', { eager: true, import: 'default' });
+const IN_BROWSER = typeof window !== 'undefined';
+const modules = IN_BROWSER ? import.meta.glob('./files/*.js', { eager: true, import: 'default' }) : {};
 
 /** @type {readonly QuestFile[]} */
 export const QUEST_FILES = Object.freeze(Object.values(modules).filter((f) => f && typeof f === 'object'));
