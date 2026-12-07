@@ -8,7 +8,8 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const server = await createServer({ root, server: { host: '127.0.0.1', port: 0 } });
+const server = await createServer({ root, configFile: false, logLevel: 'error', optimizeDeps: { noDiscovery: true },
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 await server.listen();
 let browser;
 try {
@@ -21,8 +22,11 @@ try {
     const { createTavernServiceHost } = await import('/src/scenes/tavernServiceHost.js');
     const { createTavernShift, stepTavernShift } = await import('/src/net/tavernServiceLaw.js');
     const { overlayOpen } = await import('/src/ui/enhancedOverlays.js');
+    const { injectEnhancedStyle } = await import('/src/ui/enhancedStyle.js');
+    const { setTheme } = await import('/src/ui/theme/themeManager.js');
+    injectEnhancedStyle();
     const keeper = { key: 'keeper' }, guest = { key: 'guest' };
-    const p = window.probe = { state: null, version: 0, requests: [], current: null, hold: false, overlayOpen };
+    const p = window.probe = { state: null, version: 0, requests: [], current: null, hold: false, overlayOpen, setTheme };
     p.host = createTavernServiceHost({
       entity: () => ({ goldPieces: 0 }), online: () => true, where: () => '17:42', buildingKey: () => 42,
       people: () => [keeper, guest], npcId: (pn) => pn.key, name: () => 'Mordane Wicksly', patron: (pn) => pn === guest,
@@ -55,11 +59,29 @@ try {
   const wine = page.getByRole('button', { name: 'Pour one dose: Wine', exact: true });
   const cream = page.getByRole('button', { name: 'Pour one dose: Cream', exact: true });
   const beer = page.getByRole('button', { name: 'Pour one dose: Beer', exact: true });
+  assert.equal(await page.locator('.ts-order-name').textContent(), await page.evaluate(async () => {
+    const { tavernRecipeName } = await import('/src/trade/tavern/tavernServiceWords.js');
+    return tavernRecipeName(window.probe.state.orders[0].recipe);
+  }));
+  const surfaces = await page.evaluate(() => {
+    const windowNode = document.querySelector('.ts-counter');
+    const colors = [];
+    for (const id of ['classic', 'enhanced', 'grimoire', 'bunnyfall-grimoire']) {
+      window.probe.setTheme(id);
+      colors.push(getComputedStyle(windowNode).backgroundColor);
+    }
+    return colors;
+  });
+  assert.notEqual(surfaces[0], surfaces[3], 'The open counter keeps the same surface across themes');
+  await page.keyboard.press('Tab');
+  assert.ok(await wine.evaluate((b) => b === document.activeElement));
   await page.evaluate(() => { window.probe.hold = true; const b = document.querySelector('.ts-point'); b.click(); b.click(); });
   assert.equal(await page.evaluate(() => window.probe.requests.filter((r) => r.op === 'pour').length), 1, 'Double click sent two transactions');
   assert.ok(await wine.isDisabled());
   await page.evaluate(() => { window.probe.hold = false; window.probe.release(); });
   await page.waitForFunction(() => document.querySelector('.ts-point small').textContent === '1 in cup');
+  const doseColors = await page.locator('.ts-dose-slots .ts-dose').evaluateAll((slots) => slots.map((slot) => getComputedStyle(slot).backgroundColor));
+  assert.notEqual(doseColors[0], doseColors[1], 'A filled dose looks the same as an empty slot');
   await cream.click(); await beer.click();
   await page.waitForFunction(() => window.probe.state.mix.beer === 1);
   assert.equal(await page.evaluate(() => window.probe.state.phase), 'carry');
@@ -119,7 +141,10 @@ try {
   if (process.env.SHOTS_DIR) await page.screenshot({ path: join(process.env.SHOTS_DIR, 'tavern-recipe-book.png') });
   await page.getByRole('button', { name: 'Back to mixing', exact: true }).click();
   assert.equal(await page.locator('.ts-point small').first().textContent(), '1 in cup');
-  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Read the recipe book', exact: true }).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.ts-point small').first().textContent(), '1 in cup');
+  await page.keyboard.press('Escape');
   assert.equal(await page.locator('.ts-window').count(), 0);
   await page.evaluate(() => window.probe.openMix());
   await page.keyboard.press('2'); await page.waitForFunction(() => window.probe.state.mix.cream === 1);

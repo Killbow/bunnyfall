@@ -57,7 +57,7 @@ test('chores follow the shift: set down with Daggerfall flats, shrink while work
   assert.equal(renderer.live.size, 0, 'a new room starts clean');
 });
 
-test('the host offers a served customer\'s chore on hover, opens it on press, and drops it with the shift', async () => {
+test('the host offers a served customer\'s chore on hover, handles its activation key, and drops it with the shift', async () => {
   const keeper = { key: 'keeper', x: 5, y: 0, z: 5 }, patron = { key: 'guest', x: 0, y: 0, z: 0 };
   const renderer = fakeRenderer();
   let state, version = 0, nowS = 100, active = true;
@@ -85,7 +85,7 @@ test('the host offers a served customer\'s chore on hover, opens it on press, an
   const [target] = service.targets();
   assert.match(target.key, /^tchore:chore\d$/);
   assert.ok(service.batches().length > 0);
-  const hover = service.hoverName(target.key);
+  const hover = service.choreHover(target.key);
   assert.match(hover.title, /Spilled drink|Empties to clear/); assert.match(hover.subs[0], /guest/);
   assert.equal(service.activateChore(target.key), true, 'a chore key belongs to the chores, even where no window can open');
   assert.equal(service.activateChore('tchore:nothing'), false);
