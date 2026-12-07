@@ -111,7 +111,9 @@ export function createTavernServiceHost(deps) {
   }
   function mix() {
     if (!live() || busy || !deps.showWindow) return;
-    present(createTavernMixWindow({ state: () => live() ? state : null, busy: () => busy, name: name(state.keeper),
+    const order = tavernOrder(state);
+    present(createTavernMixWindow({ state: () => live() ? state : null, busy: () => busy,
+      order: order && { recipe: order.recipe, patron: name(order.patron) },
       act: (op, ingredient) => send(op, { target: state.keeper, ...(ingredient ? { ingredient } : {}) }),
       openBook: () => book(0, true) }));
   }

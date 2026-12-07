@@ -9,6 +9,7 @@ function onTab(e) {
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   if (!stack.length) return;
+  if (e.code === 'Tab' && !stack.at(-1).tabCloses) return;
   e.preventDefault();
   e.stopPropagation();
   if (e.repeat) return;
@@ -27,9 +28,9 @@ function unlisten() {
   _listening = false;
 }
 
-export function registerOverlay(close) {
+export function registerOverlay(close, { tabCloses = true } = {}) {
   if (typeof close !== 'function') return () => {};
-  const entry = { close };
+  const entry = { close, tabCloses };
   stack.push(entry);
   listen();
   return () => {
