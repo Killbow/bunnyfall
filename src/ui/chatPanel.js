@@ -874,7 +874,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     menu.close();
     findIn = inWho;
     if (inWho) whoInner.replaceChildren(findRow, whoHead, whoList, whoMore);
-    else main.replaceChildren(findRow, listWrap, extraPane, emojiGrid, form, drawer.letters);
+    else main.replaceChildren(findRow, listWrap, extraPane, emojiGrid, typing, form, drawer.letters);
   };
   tabs.prepend(mover);
   box.append(tabs, cols, grip);
