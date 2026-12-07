@@ -5100,7 +5100,8 @@ features.smallerDungeons.effect,"Takes effect on the next dungeon you enter. Loa
 features.smallerDungeons.note,"Shrinks large dungeons to five blocks (one center block with four around it), while main-story dungeons stay full size. Active quests keep their original dungeon size, and online dungeons each use their own fixed size."
 features.smallerDungeons.title,"Smaller dungeons"
 features.talkBubbles.dots,"Typing dots"
-features.talkBubbles.note,"Shows what players nearby say on Local in a bubble over their heads, typed out as they speak, with *actions* in italics. Dots show while someone types a line you will see."
+features.talkBubbles.note,"Shows what players nearby say on Local in a bubble over their heads, typed out as they speak, with *actions* in italics."
+features.talkBubbles.dotsNote,Shows dots over nearby players while they type in Local chat.
 features.talkBubbles.title,"Speech bubbles"
 features.talkVoices.mine,"My own voice"
 features.talkVoices.note,"Players babble in their own voice as their words appear. Choose yours with /voice. Follows the Sound volume."
