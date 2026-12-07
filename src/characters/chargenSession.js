@@ -82,6 +82,8 @@ export async function applyHeadlessChargen(playerEntity, classIndex, { fetchByte
   const career = reviseStockCareer(classIndex, cf.career);
   createCharacter(playerEntity, career, classIndex);
   playerEntity.spells = assignStartingSpells(classIndex, spellsByIndex, career);
+  playerEntity.activeLoadout = 1;
+  playerEntity.reserveHands = [];
   playerEntity.items = [];
   playerEntity.equip = null;
   playerEntity.armorValues = new Array(NUMBER_BODY_PARTS).fill(100);
@@ -101,6 +103,8 @@ export function applyCreationExtras(playerEntity, result, spellsByIndex = null, 
     const setIndex = result.isCustom ? customSpellSetIndex(result.career) : result.careerIndex;
     playerEntity.spells = setIndex == null ? [] : assignStartingSpells(setIndex, spellsByIndex, result.career);
   }
+  playerEntity.activeLoadout = 1;
+  playerEntity.reserveHands = [];
   playerEntity.items = [];
   playerEntity.equip = null;
   playerEntity.armorValues = new Array(NUMBER_BODY_PARTS).fill(100);

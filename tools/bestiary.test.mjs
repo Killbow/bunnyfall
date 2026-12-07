@@ -225,9 +225,9 @@ test('corners picks a point with walls on two sides', () => {
 });
 
 test('an enemy with no kit file keeps today\'s random blow pick', () => {
-  const ent = { mobileType: 16, level: 12, health: 100, maxHealth: 100, elite: true };
+  const ent = { mobileType: 36, level: 12, health: 100, maxHealth: 100, elite: true };
   assert.equal(kitPick({}, ent, { dist: 2, near: true, canThrow: () => true }), undefined);
-  assert.deepEqual(blowPool({ feet: [0, 0, 0] }, ent, 2, true, 0, 2), blowShapesOf(16, ent).filter((k) => k !== 'charge' && k !== 'leap'));
+  assert.deepEqual(blowPool({ feet: [0, 0, 0] }, ent, 2, true, 0, 2), blowShapesOf(ent.mobileType, ent).filter((k) => k !== 'charge' && k !== 'leap'));
 });
 
 test('the brain runs a kit combo through its chain: charge, sweep, sweep, then the recovery', () => {

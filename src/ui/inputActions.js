@@ -5,6 +5,8 @@ import { domCodeForKeyCode, KEYCODE_NONE } from './keyCodes.js';
 
 import { AXIS_ACTIONS, JOYSTICK_UI_ACTIONS, DEFAULT_AXIS_BINDINGS, DEFAULT_JOYSTICK_UI, axisOfKey, parseAxisKeyName } from './gamepad.js';
 
+export const LEFT_SKILL_ACTIONS = Object.freeze(['LeftWeapon25', 'LeftWeapon50', 'LeftWeapon75', 'LeftWeapon100']);
+
 export const ACTIONS = Object.freeze([
   'Escape', 'ToggleConsole',
   'MoveForwards', 'MoveBackwards', 'TurnLeft', 'MoveLeft', 'TurnRight', 'MoveRight',
@@ -55,7 +57,7 @@ export const ACTIONS = Object.freeze([
   'HotbarPreset',
   'EventBoard',
   'Discipline',
-  'GrapplingHook',
+  'GrapplingHook', ...LEFT_SKILL_ACTIONS,
 ]);
 
 // The classic controls windows pass these to checkDuplicates as `yield`: their art cannot draw the rows.
@@ -64,7 +66,7 @@ export const PORT_ACTIONS = Object.freeze(['SocialInteract', 'QuickUse1', 'Quick
   'TorchToggleLight', 'TorchDrop', 'TorchThrow', 'ShoulderSwitch', 'AutoPerspective', 'FollowPaths', 'HorseMount', 'HorseSummon', 'DebugOverlay',
   'BoatDisembark', 'BoatToggleLight', 'BoatToggleSail', 'BoatTrimRight', 'BoatTrimLeft', 'BoatTrimModifier',
   'BoatTimeScaleUp', 'BoatTimeScaleDown', 'BoatTimeScaleReset', 'TravelView', 'WalkMode', 'TogglePerspective', 'ActChoice', 'BoatSailUp', 'BoatSailDown', 'Professions',
-  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook']);
+  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', ...LEFT_SKILL_ACTIONS]);
 
 const ACTION_SET = new Set(ACTIONS);
 
@@ -127,6 +129,7 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['Equal', 'EventBoard'],
   ['Numpad1', 'GrapplingHook'],
   ['Numpad0', 'Discipline'],
+  ...LEFT_SKILL_ACTIONS.map((action, i) => ['Numpad' + (i + 2), action]),
   ['Minus', 'HotbarPreset'],
   ['KeyO', 'TorchToggleLight'],
   ['KeyG', 'TorchDrop'],
@@ -226,7 +229,7 @@ export const ACTION_GROUPS = Object.freeze([
     ['Sneak', 'Sneak (held, no crouch)'], ['WalkMode', 'Walk mode on / off'], ['FloatUp', 'Float up (levitate, swim)'], ['FloatDown', 'Float down (levitate, swim)'],
   ]),
   g('Combat', [
-    ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'],
+    ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch loadout'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),
@@ -257,6 +260,7 @@ export const ACTION_GROUPS = Object.freeze([
     ['Hotbar5', 'Hotbar slot 5'], ['Hotbar6', 'Hotbar slot 6'], ['Hotbar7', 'Hotbar slot 7'], ['Hotbar8', 'Hotbar slot 8'],
     ['Hotbar9', 'Hotbar slot 9'], ['Hotbar10', 'Hotbar slot 10'],
     ['HotbarPreset', 'Next hotbar set'],
+    ...LEFT_SKILL_ACTIONS.map((action, i) => [action, 'Left weapon rank ' + (i + 1) * 25]),
   ]),
   g('Mouse', [
     ['ActivateCursor', 'Free the mouse (offline) / open chat (online)'], ['FreeMouse', 'Free the mouse (press again to look)'],

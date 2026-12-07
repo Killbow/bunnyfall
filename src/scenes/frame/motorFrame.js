@@ -364,6 +364,7 @@ export function createMotorFrame(shared) {
         playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage(n); surfacePlayer(); } });   // TELL6e: a landing's push, rattle, knockdown and bleed
         if (_overlayHeld || _seasonHeld || _rideHeld) player.holdFrame();   // DISC8-G: a held motor reports no landing and no jump
         if (!_overlayHeld && !_seasonHeld && !_rideHeld) player.update(dt, paralyzed ? { forward: 0, strafe: 0, run: held(keys, 'Run'), autoRun: held(keys, 'AutoRun'), back: mv.backwards, sneak: held(keys, 'Sneak') || walkModeOn(), jump: false, up: false, down: false, crouch: crouchPress } : {
+          directions: mv,
           forward: axes.forward,   // TO1: the autopilot's force while a journey runs, else the player's own   // AUDIT 28 W8: InputManager's axes - accelerated under MovementAcceleration, the held difference without
           strafe: axes.strafe,
           run: held(keys, 'Run'),
@@ -395,10 +396,7 @@ export function createMotorFrame(shared) {
         lateSolidsOf(collider)?.settle(() => (walkMode && shared.playerSpawned && !worldMoveBusy() ? player : null));   // ROCK-CLEAR: the world's late solids clear of the body stand - its body none while a jump's landing builds (the landing's own law reads that pixel whole)
         // C9: ReadyWeapon (Z) - the sheathe toggle, host parity.
         if (pressed(latch.edge, keys, 'ReadyWeapon')) weaponRig.readyWeapon();   // MAC-O1: the KEY takes WeaponManager.Update's arm (:229-269), not HUDLarge's raw ToggleSheath
-        // a12: SwitchHand (H) - WeaponManager.cs:272 reads it through
-        // ActionComplete, the RELEASE edge, so it reads the UP ring
-        // where Z reads the down one. The rig owns the isAttacking gate.
-        if (released(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
+        if (pressed(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
         tickQuickHold(dt);   // QS6: the quickslot holds, beside the two latches they are modelled on
         // P14 fall damage (host parity - CheckFallingDamage +
         // PlayerHealth verbatim; sounds 91/92). FD1 took the

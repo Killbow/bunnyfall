@@ -180,6 +180,8 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
     snap.career.arcaneMirror = { path: snap.arcanePath, prompted: snap.pathPrompted, of: snap.characterId };
   }
   snap.items = [...(entity.items ?? []), ...heldOutOf(entity)].map((it) => ({ ...it }));
+  snap.activeLoadout = entity.activeLoadout === 2 ? 2 : 1;
+  snap.reserveHands = (entity.reserveHands ?? []).map(item => item ? entity.items.indexOf(item) : -1);
   snap.goldPieces = entity.goldPieces ?? 0;
   snap.wagonItems = (entity.wagonItems ?? []).map((it) => ({ ...it }));
   snap.bagItems = (entity.bagItems ?? []).map((it) => ({ ...it }));
@@ -434,6 +436,11 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   entity.career = snap.career ? { ...snap.career } : entity.career;
   if (snap.career) { delete entity.career.martialMirror; delete entity.career.arcaneMirror; }
   entity.items = snap.items.map((it) => setItemFields(it));
+  entity.activeLoadout = snap.activeLoadout === 2 ? 2 : 1;
+  entity.reserveHands = [0, 1].map(i => {
+    const index = snap.reserveHands?.[i];
+    return Number.isInteger(index) ? entity.items[index] ?? null : null;
+  });
   entity.wagonItems = (snap.wagonItems ?? []).map((it) => setItemFields(it));
   entity.bagItems = (snap.bagItems ?? []).map((it) => setItemFields(it));
   entity.bagTakes = bagTakesSaved(snap.bagTakes);

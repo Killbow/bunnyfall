@@ -1,7 +1,8 @@
+import { Collider } from '../src/player/collider.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SKILLS } from '../src/characters/skills.js';
-import { equipTableOf, EQUIP_SLOTS } from '../src/characters/equip.js';
+import { equipTableOf, EQUIP_SLOTS, equipItem, switchLoadout, loadoutHands, equipDelaySnapshot, billEquipDelayOnClose } from '../src/characters/equip.js';
 import { ABILITIES, abilityById } from '../src/combat/abilities/registry.js';
 import { learnedAbility, restoreAbilityProgress, saveAbilityProgress, syncAbilityUnlocks } from '../src/combat/abilities/progress.js';
 import { createAbilityEngine } from '../src/combat/abilities/engine.js';
@@ -395,7 +396,7 @@ test('casts own their cue order, cooldown, and one resource commit', () => {
   assert.equal(engine.request(PREVIEW_THRUST, ctx).why, 'cooldown');
 });
 
-test('a released cast is never replaced: its active time and recovery run out first (ABL-04)', () => {
+test('a follow-up waits for active frames and can interrupt recovery', () => {
   const { engine, ctx, events } = fixture();
   const next = 'weapon.longsword.kings-measure';
   assert.ok(engine.request(PREVIEW_THRUST, ctx).ok);
@@ -403,9 +404,8 @@ test('a released cast is never replaced: its active time and recovery run out fi
   assert.equal(engine.committed(), true);
   assert.equal(engine.request(next, ctx).why, 'busy');
   engine.step(80, ctx);
-  assert.equal(engine.request(next, ctx).why, 'busy');
-  engine.step(150, ctx);
-  assert.equal(engine.busy(), false);
+  assert.equal(engine.request(PREVIEW_THRUST, ctx).why, 'cooldown');
+  assert.equal(engine.busy(), true);
   assert.ok(engine.request(next, ctx).ok);
   assert.ok(!events.some(([moment]) => moment === 'cancel'));
 });
@@ -488,7 +488,7 @@ test('offline preview reaches the weapon machine and restores cleanly between sa
   };
   stepAbilityRig(0, tc);
   assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
-  assert.equal(pw.machine.state, 'Idle');
+  assert.equal(pw.machine.state, 'StrikeUp');
   assert.ok(stepAbilityRig(0.25, tc));
   assert.equal(pw.machine.state, 'StrikeUp');
   assert.equal(entity.fatigue, 1000 - milestoneDelivery(PREVIEW_THRUST).spend * 64);
@@ -710,4 +710,55 @@ test('ability cooldowns outlive a reload and a load never readies one (R6.5)', a
   assert.equal(utilityCooldown(entity, 'utility.lockbreaker'), 12000);
   assert.equal(utilityCooldown(entity, 'utility.field-antidote'), utilityProfile('utility.field-antidote').cooldownMs);
   assert.equal(takeSavedCooldowns(entity).utilities['utility.lockbreaker'], 12);
+});
+
+test('loadouts keep distinct items, restore both hands, and migrate old saves', () => {
+  const entity = { ...makeEntity(), items: [], stats: {} };
+  const worn = createWeapon(113, 1), spare = createWeapon(113, 1), bow = createWeapon(130, 1);
+  worn.currentCondition = 2;
+  spare.currentCondition = 4;
+  entity.items.push(worn, spare, bow);
+  equipItem(entity, worn);
+  equipItem(entity, spare);
+  const old = snapshotPlayer(entity);
+  delete old.activeLoadout;
+  delete old.reserveHands;
+  switchLoadout(entity);
+  assert.deepEqual(loadoutHands(entity, 2), [null, null]);
+  equipItem(entity, bow);
+  const before = equipDelaySnapshot(entity);
+  switchLoadout(entity);
+  assert.equal(billEquipDelayOnClose(entity, before).delay, 0);
+  assert.deepEqual(loadoutHands(entity, 1), [worn, spare]);
+  assert.equal(bow.equipSlot, undefined);
+  entity.items.reverse();
+  const restored = makeEntity();
+  restorePlayer(restored, JSON.parse(JSON.stringify(snapshotPlayer(entity))));
+  assert.deepEqual(loadoutHands(restored, 1).map(it => it.currentCondition), [2, 4]);
+  switchLoadout(restored);
+  assert.deepEqual(loadoutHands(restored, 2).map(it => it?.templateIndex ?? null), [130, null]);
+  restorePlayer(restored, old);
+  assert.equal(restored.activeLoadout, 1);
+  assert.deepEqual(loadoutHands(restored, 2), [null, null]);
+});
+
+test('directional double presses scale with Speed and stop at solid geometry', () => {
+  function travel(speed, directions, wall = false) {
+    const collider = new Collider(() => 0);
+    if (wall) collider.addMesh('wall', [-3,0,1, 3,0,1, 3,4,1, -3,4,1], [0,2,1,0,3,2],
+      [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+    const motor = new PlayerMotor(collider, { speed, running: 30, swimming: 30 });
+    motor.grounded = true;
+    for (const dir of directions.concat(Array(18).fill(null))) {
+      motor.update(1 / 60, { forward: 0, strafe: 0, directions: dir ? { [dir]: true } : {} }, 0);
+    }
+    return motor.pos;
+  }
+  const taps = ['forwards', null, 'forwards'];
+  assert.ok(Math.abs(travel(25, taps)[2] - 0.9) < 0.001);
+  assert.ok(Math.abs(travel(100, taps)[2] - 1.8) < 0.001);
+  assert.ok(travel(100, taps, true)[2] < 1);
+  assert.equal(travel(100, ['forwards', 'forwards'])[2], 0);
+  assert.equal(travel(100, ['left', null, 'right'])[0], 0);
+  assert.ok(travel(50, ['left', null, 'left'])[0] < -1);
 });

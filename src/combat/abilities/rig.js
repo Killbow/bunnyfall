@@ -1,3 +1,4 @@
+import { weaponTypeForItem, WEAPON_TYPES } from '../fpsWeapon.js';
 import { showAbilityArt, showAbilityProc } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
 import { ABILITY_REFUSAL, createAbilityEngine } from './engine.js';
@@ -65,7 +66,7 @@ function deliveryFor(id, ctx) {
   if (!profile) return null;
   const spend = profile.spend * FATIGUE_MULTIPLIER;
   const swings = profile.kind === 'self' ? 0 : (profile.beats ?? 1);
-  return { ...profile, windUpMs: profile.windUpMs * .75, recoveryMs: profile.recoveryMs * .75, spend, fatigue: spend + SWING_FATIGUE_COST * swings + 1, impactsMs: [] };
+  return { ...profile, windUpMs: 0, recoveryMs: Math.max(900, profile.recoveryMs + profile.windUpMs), spend, fatigue: spend + SWING_FATIGUE_COST * swings + 1, impactsMs: [] };
 }
 
 // `seq`: the use's one blow sequence (R6.4): every beat and arrow of this cast leaves online under the same `q`.
@@ -521,20 +522,20 @@ export function stepAbilityRig(dt, tc) {
   };
   state.rig = rig;
   state.ctx = ctx;
-  if (rig.pending && rig.pending.weapon !== weapon) rig.pending = null;
-  if (rig.pending && ctx.ready && !state.engine.busy()) {
-    const id = rig.pending.id;
-    rig.pending = null;
-    const result = state.engine.request(id, ctx);
-    if (!result.ok) tc.say?.(ABILITY_REFUSAL[result.why]);
-  }
   if (rig.follow && canStart && !interrupted) {
     const chain = rig.follow;
     const advance = chain.cast.delivery.stages?.[chain.next]?.advance;
     if (!(advance ? startAdvance(chain.cast, ctx, chain, advance) : startMelee(chain, ctx))) cancelDelivery(rig);
   }
   if (!interrupted) stepAdvance(dt, ctx, canStart);
-  state.engine.step(dt * 1000, ctx);
+  state.engine.step(dt * 1000, { ...ctx, delivering: !!(rig.blow || rig.shot || rig.follow || rig.advance) });
+  if (rig.pending && rig.pending.source !== weapon) rig.pending = null;
+  if (rig.pending && ctx.ready && !state.engine.committed()) {
+    const { id, hand } = rig.pending;
+    rig.pending = null;
+    const result = requestHotbarAbility(entity, id, hand);
+    if (!result.ok) tc.say?.(ABILITY_REFUSAL[result.why]);
+  }
   return occupied(state);
 }
 
@@ -678,22 +679,32 @@ export function activeAbilityWeapon(entity) {
   return state?.ctx && state.load === abilityLoad(entity) ? state.ctx.tc.pw.restingWeapon ?? null : undefined;
 }
 
-export function requestHotbarAbility(entity, id) {
+export function requestHotbarAbility(entity, id, hand = null) {
   if (!abilitiesEnabled()) return { ok: false, why: 'unavailable' };
   const state = sessions.get(entity);
   if (!state?.ctx || state.load !== abilityLoad(entity)) return { ok: false, why: 'busy' };
   const { ctx, rig } = state;
-  // A press while an ability is under way waits for it: the queued ability starts once the cast is done (its active
-  // time and recovery spent, ABL-04). Only a cast still winding up, with nothing delivered, is replaced at once.
-  const delivering = !!(rig.pending || rig.blow || rig.shot || rig.follow || rig.advance);
-  if (occupied(state) && (delivering || state.engine.committed()) && !ctx.interrupted) {
-    const why = state.engine.check(id, { ...ctx, ready: true });
+  const pw = ctx.tc.pw;
+  const weapon = hand ? pw.handItem(hand) : pw.restingWeapon;
+  if (hand === 'L' && !weapon) return { ok: false, why: 'weapon' };
+  const ranged = hand ? weaponTypeForItem(weapon) === WEAPON_TYPES.Bow : ctx.ranged;
+  const target = { ...ctx, weapon, ranged, fatigue: entity.fatigue,
+    ammo: ranged ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0 };
+  const delivering = rig.blow || rig.shot || rig.follow || rig.advance;
+  if ((delivering || state.engine.committed()) && !ctx.interrupted) {
+    const why = state.engine.check(id, { ...target, ready: true });
     if (why) return { ok: false, why };
-    rig.pending = { id, weapon: ctx.weapon };
+    rig.pending = { id, hand, source: pw.restingWeapon };
     return { ok: true, queued: true };
   }
-  const result = state.engine.request(id, ctx);
-  if (result.ok && state.rig.rhythm?.id !== id) state.rig.rhythm = null;
+  const why = state.engine.check(id, target);
+  if (why) return { ok: false, why };
+  const oldLead = pw.usingRightHand;
+  if (hand) pw.selectSkillHand(hand);
+  const result = state.engine.request(id, target);
+  if (result.ok) state.ctx = target;
+  else if (hand) pw.selectSkillHand(oldLead ? 'R' : 'L');
+  if (result.ok && rig.rhythm?.id !== id) rig.rhythm = null;
   return result;
 }
 

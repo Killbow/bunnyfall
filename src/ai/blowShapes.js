@@ -98,9 +98,9 @@ export function inBlow(b, px, pz) {
     if (d < 0.5) return true;
     return Math.acos(Math.max(-1, Math.min(1, along / d))) <= P.halfArc;
   }
-  if (b.kind === 'slam') { const P = BLOW.slam; return Math.hypot(along - P.ahead, across) <= P.r; }
+  if (b.kind === 'slam') { const P = blowDimOf(b); return Math.hypot(along - P.ahead, across) <= P.r; }
   if (b.kind === 'ring') { const P = blowDimOf(b), d = Math.hypot(rx, rz); return d >= P.rIn && d <= P.rOut; }
-  if (b.kind === 'leap') return Math.hypot(along - (b.ahead ?? 0), across) <= BLOW.leap.r;
+  if (b.kind === 'leap') return Math.hypot(along - (b.ahead ?? 0), across) <= blowDimOf(b).r;
   if (b.kind === 'aimed') return along >= -0.3 && along <= (b.ahead ?? 0) && Math.abs(across) <= BLOW.aimed.halfW;
   if (b.kind === 'pyre') return Math.hypot(along - (b.ahead ?? 0), across) <= BLOW.pyre.r;
   return false;

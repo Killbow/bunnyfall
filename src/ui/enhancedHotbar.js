@@ -4,10 +4,14 @@ import { PIXEL_STACK } from './pixelifyFive.js';
 import { getPref } from './uiPrefs.js';
 import { HOTBAR_STYLES } from './hotbarStyle.js';
 import { isTextEntryTarget, bindings, eventActions, mouseCode, hostPaused } from './input.js';
-import { HOTBAR_SLOT_ACTIONS } from './inputActions.js';
+import { t } from './textManager.js';
+import { uiButton } from './kit/kit.js';
+import { abilityCooldown, abilityRefusalText, requestHotbarAbility } from '../combat/abilities/rig.js';
+import { learnedAbility, abilitiesEnabled } from '../combat/abilities/progress.js';
+import { HOTBAR_SLOT_ACTIONS, LEFT_SKILL_ACTIONS } from './inputActions.js';
 import { quickslotTag } from './quickslotTags.js';
 import {
-  HOTBAR_SIZE, HOTBAR_TEXT, hotbarView, hotbarRevision, hotbarPress, hotbarReady,
+  activeRankAbility, HOTBAR_SIZE, HOTBAR_TEXT, hotbarView, hotbarRevision, hotbarPress, hotbarReady,
   hotbarEntryForItem, hotbarEntryForSpell, setHotbarSlot, clearHotbarSlot, swapHotbarSlots, hotbarEntry,
   hotbarSlotOf, firstFreeHotbarSlot, hotbarKindOf,
   switchHotbarPreset, hotbarPreset, HOTBAR_PRESETS, hotbarPressInSet,
@@ -247,6 +251,29 @@ const ELEMENT_CLASS = ['fire', 'frost', 'poison', 'shock', 'magic'];
 const RANGE_MARK = ['\u25cf', '\u270b', '\u2192', '\u25ce', '\u2735'];
 const RANGE_WORD = ['Caster only', 'Touch', 'Target at range', 'Area around caster', 'Area at range'];
 
+let leftBank;
+const leftButtons = [];
+function useLeftSkill(index) {
+  const ability = activeRankAbility(liveEntity, { rank: 25 * (index + 1), hand: 'L' });
+  if (!ability) return;
+  const result = requestHotbarAbility(liveEntity, ability.id, 'L');
+  showCaption(result.ok ? ability.name : abilityRefusalText(result.why), !result.ok);
+}
+
+function paintLeftBank(entity) {
+  for (const [index, button] of leftButtons.entries()) {
+    const ability = abilitiesEnabled() && activeRankAbility(entity, { rank: (index + 1) * 25, hand: 'L' });
+    button.hidden = !ability;
+    if (!ability) continue;
+    const tag = quickslotTag(LEFT_SKILL_ACTIONS[index], { bindings: bindings() });
+    const text = [tag?.text, ability.name].filter(Boolean).join(' · ');
+    const label = button.querySelector('.ui-btn-label');
+    if (label && label.textContent !== text) label.textContent = text;
+    button.disabled = !learnedAbility(entity, ability.id) || abilityCooldown(entity, ability.id) > 0;
+  }
+  leftBank.hidden = leftButtons.every(button => button.hidden);
+}
+
 function build() {
   injectEnhancedStyle();
   injectEnhancedFonts();
@@ -291,7 +318,19 @@ function build() {
   rowHold = el('div', 'xb-hold');
   for (let i = HOTBAR_SIZE; i < HOTBAR_CAPACITY; i++) rowHold.append(slots[i].node);
   hint = el('div', 'hb-hint', HINT_DROP);
-  bar.append(caption, row, hint);
+  leftBank = el('div', 'hb-left-skills');
+  leftBank.hidden = true;
+  leftBank.setAttribute('role', 'group');
+  leftBank.setAttribute('aria-label', t('combat.leftSkills', 'Left-hand skills'));
+  leftButtons.length = 0;
+  LEFT_SKILL_ACTIONS.forEach((_, index) => {
+    const button = uiButton({ className: 'hb-set', onPress: () => {
+      if (!keysPaused() && !dropOwners.size) useLeftSkill(index);
+    } });
+    leftButtons.push(button);
+    leftBank.append(button);
+  });
+  bar.append(caption, leftBank, row, hint);
 }
 
 export function mountHotbarDock(dockEl, diamondEl = null) {
@@ -319,6 +358,7 @@ export function drawEnhancedHotbar(entity, opts = {}) {
   lastHidden = !!opts.hidden;
   lastPaused = opts.paused ?? !!opts.hidden;
   if (!lastPaused) { liveOpts = opts; liveEntity = entity ?? null; }
+  paintLeftBank(entity);
   paint();
 }
 
@@ -600,7 +640,14 @@ function onKey(e) {
   if (keysPaused()) return;
   if (keyHolds.size) return;
   if (e.metaKey || isTextEntryTarget(e.target)) return;
-  if (eventActions(e).includes('HotbarPreset')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) nextHotbarPreset(); return; }
+  const actions = eventActions(e);
+  const left = LEFT_SKILL_ACTIONS.findIndex(action => actions.includes(action));
+  if (left >= 0 && !leftBank.hidden) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) useLeftSkill(left);
+    return;
+  }
+  if (actions.includes('HotbarPreset')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) nextHotbarPreset(); return; }
   const k = modifierSet(e);
   if (k >= 0) {
     const j = slotOfActions(eventActions({ code: e.code }));
@@ -620,7 +667,14 @@ function onMouse(e) {
   if (typeof document === 'undefined' || !document.pointerLockElement) return;
   const code = mouseCode(e.button);
   if (!code) return;
-  const i = slotOfActions(eventActions({ code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey }));
+  const actions = eventActions({ code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey });
+  const left = LEFT_SKILL_ACTIONS.findIndex(action => actions.includes(action));
+  if (left >= 0 && !leftBank.hidden) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    useLeftSkill(left);
+    return;
+  }
+  const i = slotOfActions(actions);
   if (i < 0 || i >= hotbarSize()) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -1147,5 +1201,6 @@ ${GEM_CSS}
   background: rgba(12,14,18,0.72); color: var(--ui-accent-hi); font: inherit; font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
   pointer-events: auto; text-shadow: 1px 1px 0 #000; }
 .hb-set:hover, .hb-set:focus-visible { border-color: var(--ui-accent-hi); color: #fff3cf; }
-.hb.xb .hb-set { display: none; }
+.hb-left-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--hb-gap); }
+.hb-left-skills[hidden], .hb.xb .hb-row .hb-set { display: none; }
 `;

@@ -10953,6 +10953,7 @@ export function createWorldModes(host) {
       // as a RELEASE to the motor's press-edge latches, so a key held
       // through the paralysis fired a synthetic press on the frame it lifted.
       player.update(dt, paralyzed ? { forward: 0, strafe: 0, run: held(keys, 'Run'), autoRun: held(keys, 'AutoRun'), back: mv.backwards, sneak: held(keys, 'Sneak') || walkModeOn(), jump: false, up: false, down: false, crouch: crouchPress } : {
+        directions: mv,
         forward: axes.forward,   // AUDIT 28 W8: InputManager's axes - accelerated under MovementAcceleration, the held difference without
         strafe: axes.strafe,
         run: held(keys, 'Run'),
@@ -11223,10 +11224,7 @@ export function createWorldModes(host) {
       if (mode === 'dungeon') dungeonCtx?.readyWeapon?.();   // MAC-O1: the KEY takes WeaponManager.Update's arm (:229-269) - the bow's cooldown, `!isAttacking`, and a readied spell put away and the weapon drawn; HUDLarge's panel keeps the raw ToggleSheath
       else interiorWeapon.readyWeapon();
     }
-    // a12: SwitchHand (H) - ActionComplete's RELEASE edge
-    // (WeaponManager.cs:272), so it reads the UP ring where Z reads the
-    // down one. Same per-mode routing, same reason: dungeonCtx is null indoors.
-    if (released(latch.edge, keys, 'SwitchHand')) {
+    if (pressed(latch.edge, keys, 'SwitchHand')) {
       if (mode === 'dungeon') dungeonCtx?.switchHand?.();
       else interiorWeapon.switchHand();
     }
