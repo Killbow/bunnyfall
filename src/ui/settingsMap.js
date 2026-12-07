@@ -63,7 +63,7 @@ export const CATEGORIES = Object.freeze([
     sec("camera", "Camera", [
       "feat:mw-shoulder-camera", "feat:mod-eye-of-the-beholder"]),
     sec("others", "Other players", [
-      "card:peerSprites", "feat:rp-talk-bubbles"]),
+      "card:peerSprites", "feat:rp-talk-bubbles", "feat:rp-talk-dots"]),
     sec("advanced", "Advanced", [
       "Enhancements/LypyL_GameConsole"]),
   ]),

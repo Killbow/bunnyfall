@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL RP-TALK: talk's two rows in the Features list (mods/features.js FEATURES): bubbles and typing dots under
+// BUNNYFALL RP-TALK: bubbles and typing dots under
 // Interface, talking voices under Sound. Each player picks their own.
 import { t, localizedText } from '../textManager.js';
 
@@ -11,14 +11,19 @@ export const TALK_FEATURES = Object.freeze([
     id: 'rp-talk-bubbles',
     group: 'interface',
     get title() { return t('features.talkBubbles.title', 'Speech bubbles'); },
-    get note() { return t('features.talkBubbles.note', 'Shows what players nearby say on Local in a bubble over their heads, typed out as they speak, with *actions* in italics. Dots show while someone types a line you will see.'); },
+    get note() { return t('features.talkBubbles.note', 'Shows what players nearby say on Local in a bubble over their heads, typed out as they speak, with *actions* in italics.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
-    control: Object.freeze({
-      store: 'prefs', key: 'talkBubbles', initial: true, online: 'player',
-      also: Object.freeze([Object.freeze({ store: 'prefs', key: 'talkDots', initial: true, online: 'player' })]),
-      parts: Object.freeze([Object.freeze({ key: 'talkDots', get label() { return t('features.talkBubbles.dots', 'Typing dots'); } })]),
-    }),
+    control: Object.freeze({ store: 'prefs', key: 'talkBubbles', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
+    id: 'rp-talk-dots',
+    group: 'interface',
+    get title() { return t('features.talkBubbles.dots', 'Typing dots'); },
+    get note() { return t('features.talkBubbles.dotsNote', 'Shows dots over nearby players while they type in Local chat.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'talkDots', initial: true, online: 'player' }),
   }),
   Object.freeze({
     id: 'rp-talk-voices',

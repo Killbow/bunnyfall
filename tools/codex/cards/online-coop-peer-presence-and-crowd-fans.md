@@ -14,6 +14,7 @@ files:
   - server/src/index.js
   - server/src/room/meters.js
   - server/src/message/frames/hello.js
+  - server/src/message/pose.js
 routes: []
 tables: []
 replacesBible:
@@ -49,7 +50,7 @@ Room presence balances movement updates against Durable Object hibernation limit
 ## Pose Cadence, Far-Tier Slicing, and Rate Meters
 
 - **Send cadence (`src/net/online.js`, `src/net/wire.js`):** Clients send poses at `POSE_HZ` (`10` Hz, relay cap `POSE_HZ_MAX = 20`) and throttle toward `POSE_HZ_MIN` (`4` Hz) at `POSE_CROWD` (`24`).
-- **Crowd fan-out (`server/src/index.js`):** Poses reach at most `POSE_FAN_MAX` (`32`) peers, bucketing far-tier listeners by `hashKey(id)` mod `POSE_FAR_SHARE` (`4`). Stop and keepalive poses bypass slicing on a `KEEPALIVE_FAN_MS` floor (`HEARTBEAT_MS / 2`, with `HEARTBEAT_MS = 20000` and `PING_MS = HEARTBEAT_MS / 4`) so idle peers never expire past `PEER_TIMEOUT_MS` (`4 * HEARTBEAT_MS`).
+- **Crowd fan-out (`server/src/message/pose.js`):** Ordinary poses reach the nearest `POSE_FAN_MAX` (`32`) peers and one far-tier bucket selected by `hashKey(id) mod POSE_FAR_SHARE` (`4`). Typing changes bypass slicing. Stop and keepalive poses bypass slicing on a `KEEPALIVE_FAN_MS` floor (`HEARTBEAT_MS / 2`, with `HEARTBEAT_MS = 20000` and `PING_MS = HEARTBEAT_MS / 4`) so idle peers never expire past `PEER_TIMEOUT_MS` (`4 * HEARTBEAT_MS`).
 - **Hibernation and meters (`server/src/index.js`, `server/src/room/meters.js`):** `setWebSocketAutoResponse` answers `ping` with `pong` while hibernated. Per-socket rate buckets live in `_meters` (`_meterOf`), keeping attachments under `2 KiB`.
 
 ## Roster, Paperdolls, Chat, and One Seat
