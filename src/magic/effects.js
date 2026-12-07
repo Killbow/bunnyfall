@@ -671,7 +671,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         const left = Number.isFinite(target?.health) ? Math.max(0, target.health) : n;
         out.damage += n;
         if (n > 0) {
-          if (sinks.hurt) sinks.hurt(n, { cast: castId });
+          if (sinks.hurt) sinks.hurt(n, { cast: castId, keepStacks: true });
           if (caster.sinks?.heal && Math.min(n, left) > 0) caster.sinks.heal(Math.min(n, left));
         }
       }

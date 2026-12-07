@@ -43,11 +43,12 @@ test('the Sentinel is a mid-level alternative on stable, eligible dungeon marker
   assert.ok(sentinels > 5 && sentinels < 250, `expected a rare replacement, saw ${sentinels}`);
 });
 
-test('the Sentinel resists half of every spell element and takes ordinary physical blows', () => {
+test('the Sentinel resists every spell element to the 70% cap and takes ordinary physical blows', () => {
   const entity = { mobileType: MAGEBREAKER_SENTINEL };
-  for (const element of [0, 1, 2, 3, 4, null]) {
-    assert.equal(bossStrike(entity, 40, { kind: 'spell', element }).damage, 20);
+  for (const element of [0, 1, 2, 3, 4]) {
+    assert.equal(bossStrike(entity, 40, { kind: 'spell', element }).damage, 12);
   }
+  assert.equal(bossStrike(entity, 40, { kind: 'spell', element: null }).damage, 20);
   assert.equal(bossStrike(entity, 40, { kind: 'spell', whole: true }).damage, 40);
   for (const kind of ['melee', 'arrow']) assert.equal(bossStrike(entity, 40, { kind }).damage, 40);
   assert.equal(bossStrike({ mobileType: MOBILE_TYPES.OrcSergeant }, 40, { kind: 'spell' }).damage, 40);

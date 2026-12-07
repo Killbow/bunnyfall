@@ -2497,7 +2497,7 @@ export function createWorldModes(host) {
     hurt: (n, o) => {
       if (n <= 0) return;
       const fp = o?.fromPlayer ?? fromPlayer;   // AUDIT 68 review: a round's tick says whose it is (effects.js runEffectRound)
-      if (foe._encounter) interiorFoes?.damageFoe(foe, n, player.pos, null, { fromPlayer: fp, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null });   // TELL1: a later round weighs nothing on a wind-up; RVN3: a Disintegrate's kill a kill (world.js's line), a landing's element
+      if (foe._encounter) interiorFoes?.damageFoe(foe, n, player.pos, null, { fromPlayer: fp, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks });   // TELL1: a later round weighs nothing on a wind-up; RVN3: a Disintegrate's kill a kill (world.js's line), a landing's element
       else interiorGuards?.hurtGuard(foe, n, player.pos, null, { fromPlayer: fp, kind: 'spell', round: !!o?.round });
     },
     heal: (n) => { if (n > 0) foe.entity.health = Math.min(foe.entity.maxHealth ?? Infinity, foe.entity.health + n); },

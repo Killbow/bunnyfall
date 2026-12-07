@@ -14,9 +14,10 @@ import { ENEMY_BASICS, enemyEntityType, isClassEnemyId } from './enemyBasics.js'
 import { setupFoeLook } from './foeLook.js';
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { foeTitle } from './foeTitle.js';
-import { traitWireKey } from './foeTraitsHost.js';
+import { traitWireKey, attuneField, traitsAuthority } from './foeTraitsHost.js';
+import { readAttuneWire } from '../combat/balance/spellArmor.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR } from '../combat/core/foeDoor.js';
-import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
+import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';
 import { markFoeStruck } from '../ui/hudFoeTarget.js';
 import { playerBlowCameToNothing } from './playerEntity.js';
@@ -468,19 +469,19 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (!f?.puppet || f.dead || !foes.includes(f) || f.mobileType === KNIGHT_CITYWATCH_ID) return false;
     const spell = hitSpellFields(record, level);
     if (!spell) return false;
-    damageFoe(f, 0, playerFeet, null, { kind: 'spell', spell });
+    damageFoe(f, 0, playerFeet, null, { kind: 'spell', spell: record.proc ? { ...spell, pr: 1 } : spell });
     if (record.effects.some((e) => e && isSoulTrapEffect(e))) f._trapSent = true;
     return true;
   }
   // NET-14: a peer's strike spell lands inside its frame's bound (`cap`), and its kill (Disintegrate) as a blow that
   // every cap still weighs; Sifrit shrugs that kill off.
-  const peerSpellSinks = (f, from, cap) => ({ ...foeSinks(f), hurt: (n, o) => {
+  const peerSpellSinks = (f, from, cap, proc = false) => ({ ...foeSinks(f), hurt: (n, o) => {
     if (o?.whole && sifritImmuneToKill(f.entity, true)) return;
-    damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null });
+    damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null, { by: from, cast: o?.cast ?? null }), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null, round: !!o?.round, keepStacks: !!o?.keepStacks || proc });
   } });
 
   const foeSinks = (f) => ({
-    hurt: (n, o) => damageFoe(f, n, null, null, { fromPlayer: false, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null }),
+    hurt: (n, o) => damageFoe(f, n, null, null, { fromPlayer: false, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks }),
     heal: (n) => healFoe(f, n),
     drainMagicka: (n) => { if (n > 0) f.entity.magicka = Math.max(0, (f.entity.magicka ?? 0) - n); },
     restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },
@@ -610,12 +611,12 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
   };
 
   // fromPlayer marks a blow by the player; only those turn hostility, not a fall or another enemy.
-  function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {
+  function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null, keepStacks = false } = {}) {
     if (f.dead || (fromPlayer && !peer && sparedBySwing(f))) return;
     const bout = f.entity?.bout ?? null;
     if (fromPlayer && !peer && !bout) renownFoeStruck(f);
     if (f.yielded || f.executing || f.sparing || f.leaving || f.roaring) return;
-    const door = applyFoeDamage(f, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, playerFeet, knockDir }, _foeDoorDeps);
+    const door = applyFoeDamage(f, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, keepStacks, playerFeet, knockDir }, _foeDoorDeps);
     if (!door) return;
     damage = door.damage;
     const { healthDamage, whole: _whole } = door;
@@ -1562,7 +1563,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       const g = wireRecipient(f.ai.target);
       const wpn = f.entity.weapon, wd = wpn && Number.isInteger(wpn.templateIndex) ? [wpn.templateIndex, wpn.material | 0] : null;
       // A watch body and a quest body send o as 0: only their owner can take from them.
-      const r = { i: f.seq, t: f.mobileType, x: f.gender === 'female' ? 1 : 0, f: [q2(w[0]), q2(w[1]), q2(w[2])], y: q3(f.ai.yaw), ...(Number.isFinite(f.entity.health) ? { h: wireHealth(f.entity) } : {}), ...(Number.isFinite(f.entity.maxHealth) && f.entity.maxHealth >= 1 ? { k: Math.min(FOE_HEALTH_MAX, f.entity.maxHealth) } : {}), d: f.dead ? 1 : 0, a: f._atkA | 0, b: f._atkB ?? '', m: f.ai.moving ? 1 : 0, g, l: f.entity.level | 0, w: wd, c: f._castN | 0, s: f._castIdx | 0, u: f._castU ?? '', o: onWatch || _questLike(f) ? 0 : (f.corpse ? body.placesLeft(f) : 0), ...(f.entity?.eliteFoe ? { z: 1 } : {}), ...(bossTraitsOf(f.entity).length ? { bt: bossTraitMask(f.entity.bossTraits) } : {}), ...(f.entity?.bossWrath ? { bw: 1 } : {}), ...(f.entity?.bossWard ? { bv: bossWardShare(f.entity) } : {}), ...(f.entity?.raidLeader ? { rl: 1 } : {}), ...(!onWatch && typeof f.entity?.revenant?.name === 'string' && f.entity.revenant.name ? { nm: f.entity.revenant.name.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, REVENANT_NAME_MAX) } : {}), ...(f.yielded ? { yd: 1 } : {}), ...(f.executing ? { ex: 1 } : {}), ...(f.sparing ? { sp: 1 } : {}) };
+      const r = { i: f.seq, t: f.mobileType, x: f.gender === 'female' ? 1 : 0, f: [q2(w[0]), q2(w[1]), q2(w[2])], y: q3(f.ai.yaw), ...(Number.isFinite(f.entity.health) ? { h: wireHealth(f.entity) } : {}), ...(Number.isFinite(f.entity.maxHealth) && f.entity.maxHealth >= 1 ? { k: Math.min(FOE_HEALTH_MAX, f.entity.maxHealth) } : {}), d: f.dead ? 1 : 0, a: f._atkA | 0, b: f._atkB ?? '', m: f.ai.moving ? 1 : 0, g, l: f.entity.level | 0, w: wd, c: f._castN | 0, s: f._castIdx | 0, u: f._castU ?? '', o: onWatch || _questLike(f) ? 0 : (f.corpse ? body.placesLeft(f) : 0), ...(f.entity?.eliteFoe ? { z: 1 } : {}), ...(bossTraitsOf(f.entity).length ? { bt: bossTraitMask(f.entity.bossTraits) } : {}), ...(f.entity?.bossWrath ? { bw: 1 } : {}), ...(f.entity?.bossWard ? { bv: bossWardShare(f.entity) } : {}), ...attuneField(f.entity), ...(f.entity?.raidLeader ? { rl: 1 } : {}), ...(!onWatch && typeof f.entity?.revenant?.name === 'string' && f.entity.revenant.name ? { nm: f.entity.revenant.name.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, REVENANT_NAME_MAX) } : {}), ...(f.yielded ? { yd: 1 } : {}), ...(f.executing ? { ex: 1 } : {}), ...(f.sparing ? { sp: 1 } : {}) };
       if (Number.isInteger(f.reachSlot) && f.site) r.crs = f.reachSlot;
       if (f.entity?.titanheart) r.cth = 1;
       if (f.wardRole) r.cwa = f.wardRole;
@@ -1870,7 +1871,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (r.sm === 1 && f.mobileType === MOBILE_TYPES.Rat) markSummoned(f, r);
     // Traits apply on an elite alone, and a raid leader carries two.
     if (f.entity.eliteFoe && r.bt) { giveBossTraits(f.entity, bossTraitsOfMask(r.bt, r.rl === 1 ? 2 : 1), { own: false }); if (r.bw === 1 && markBossWrath(f.entity)) say?.(bossWrathLine(foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '')); }
-    if (r.bv !== undefined && hasBossTrait(f.entity, 'warded')) { if (f.entity.bossWardShown > 0 && r.bv === 0) say?.(bossWardBrokeLine(foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '')); f.entity.bossWardShown = r.bv / 100; }
+    readAttuneWire(f.entity, r.at);
+    if (r.bv !== undefined && hasWard(f.entity)) { if (f.entity.bossWardShown > 0 && r.bv === 0) say?.(bossWardBrokeLine(foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '', f.entity)); f.entity.bossWardShown = r.bv / 100; }
     f._pupYield = r.yd === 1;
     f._pupExec = r.ex === 1 ? (f._pupExec ?? Date.now()) : null;
     f._pupSpare = r.sp === 1 ? (f._pupSpare ?? Date.now()) : null;
@@ -2034,7 +2036,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (data.ar === 1 && kind === 'arrow' && !(onWatch && f.dead) && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());
     if (data.al === 1 && !onWatch && !f.dead && f.ai) { const by = _pupIndex.get(pupKey(from, data.ac | 0)); if (by && !by.dead && by.companion != null) f.ai.target = by; }
     const hs = onWatch || f.dead ? null : hitSpellOf(data);
-    if (hs) _net?.spellOnFoe?.(f, hs.spell, judged.level(hs.level), peerSpellSinks(f, from, judged.budget), from);   // NET-14: the frame's one bound (R5.1: the judge's, from the signed level)
+    if (hs) _net?.spellOnFoe?.(f, hs.spell, judged.level(hs.level), peerSpellSinks(f, from, judged.budget, data.pr === 1), from);   // NET-14: the frame's one bound (R5.1: the judge's, from the signed level)
     if (f.dead) _net?.onPeerHit?.({ to: from, k: data.k ?? _net?.room?.() ?? null, i: data.i | 0, slain: 1 });
     return true;
   }
@@ -2138,7 +2140,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       takeTouched(f, qt);
     }
     if (f._pupRaid) { f.raidKey = f._pupRaid; f._pupRaid = null; }
-    standBossWard(f.entity, bossClockS());
+    traitsAuthority(f.entity, true);
     if (f._pupCamp) {
       const t = f._pupCamp, ck = `${from}:${t.id}`;
       f._pupCamp = null;

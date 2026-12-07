@@ -583,7 +583,7 @@ export function createPlayerMagic({
         const d = o?.whole || o?.round ? n : blowTaken(n, striker, foe.entity, null, { kind: 'spell', element: spell?.element ?? null });
         if (mine && !o?.round) noteFeudHarm(foe.entity, elementFeudClass(spell?.element), d);
         if (mine) showFoeDamage(d, 'health');
-        return sinks.hurt(d, { ...(o ?? {}), element: spell?.element ?? null });
+        return sinks.hurt(d, { ...(o ?? {}), element: spell?.element ?? null, ...(spell?.proc ? { keepStacks: true } : {}) });
       },
       drainMagicka: (n) => { if (mine && n > 0) showFoeDamage(n, 'magicka');
         return sinks.drainMagicka ? sinks.drainMagicka(n) : undefined; },

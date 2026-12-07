@@ -168,16 +168,13 @@ console.log('\n--- 1e. NET-13 (F3, M9): the relay stamps a swing\'s hands and a 
     traitShareOf(blade, 'melee', null), traitShareOf(flame, 'spell', null),
   ];
   row('NET-13', 'share: blade-turning sword/mace/both/fist; stoneskin mace/fist/sword+claws; flameproof fire/fire+frost/frost; unstamped swing, spell', sh);
-  expect('NET-13', JSON.stringify(sh) === JSON.stringify([0.5, 1, 1, 1, 0.5, 0.5, 1, 0.25, 1, 1, 1, 1]), 'owner stamped share changed');
+  expect('NET-13', JSON.stringify(sh) === JSON.stringify([0.5, 1, 1, 1, 0.5, 0.5, 1, 0.3, 1, 1, 1, 1]), 'owner stamped share changed');
   // before (R5.1: the kind alone, i.e. an older relay) / after (F3: the stamps), enforced, a level-30 cheat skipping the trait with 10000
   const foe = () => ({ ai: { feet: [0, 0, 0] } });
   const land = (entity, kind, via) => { const j = createPeerBlowJudge(), f = foe(); return j.judge({ from: 'peerA1234', foe: f, kind, dmg: 10000, cl: 30, enforce: true, now: 0, foeAt: f.ai.feet, share: traitShareOf(entity, kind, via) }).blow; };
   const cheat = [[blade, 'melee', { hw: [LONGSWORD] }], [stone, 'melee', { hw: [MACE] }], [flame, 'spell', { ce: 1 }]].map(([e, k, v]) => [land(e, k, null), land(e, k, v)]);
   row('NET-13', 'cheat 10000 at L30, unstamped/stamped: sword on blade-turning, mace on stoneskin, fire on flameproof', cheat, 'R5.1 bounded only a shaft (5000)');
-  expect('NET-13', cheat[0][0] === 10000 && cheat[0][1] === 5000 && cheat[1][1] === 5000 && cheat[2][0] === 10000 && cheat[2][1] === 2500, 'NET-13 swing/element bound changed');
-  // honest, enforced, stamped: the extreme tier (1,144 a blow, 10 Hz for 60 s) halved by its own client on a blade-turning
-  // foe, with a top 3-effect strike spell at L30 every second (the share bounds the blow, not the spell); a fire+frost
-  // caster's top writes (2 x a spellmaker top) on a flameproof foe, its frost unresisted; a fire-only caster's, quartered
+  expect('NET-13', cheat[0][0] === 10000 && cheat[0][1] === 5000 && cheat[1][1] === 5000 && cheat[2][0] === 10000 && cheat[2][1] === 3000, 'NET-13 swing/element bound changed');
   let refused = 0, clipped = 0;
   const put = (j, o, writes = []) => {
     const v = j.judge({ from: 'peerH1234', kind: 'melee', enforce: true, at: [1.5, 0, 0], pose: [1.5, 0, 0], foeAt: o.foe.ai.feet, ...o });

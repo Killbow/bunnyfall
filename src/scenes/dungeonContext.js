@@ -3396,7 +3396,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   }
   const playerSinks = { hurt: hurtPlayer, heal: healPlayer, drainMagicka, drainFatigue, restoreFatigue, restoreMagicka, say: (l) => hudText.add(l) };   // S21: concealment start messages
   const foeSinks = (f, fromPlayer = true) => ({
-    hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
+    hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
     heal: (n) => healFoe(f, n),   // AUDIT PSCALE1 DOORS-5: a heal on a shared foe is a heal of the bigger pool
     drainMagicka: foeDrainMagicka(f.entity),
     restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },
@@ -6027,7 +6027,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const lv = judged.level(hs.level);   // R5.1: tied to the striker's signed level while enforcing
       magic.applySpellToFoe(hs.spell, lv, f, { entity: { level: lv } }, { peerCaster: id }, {
         ...foeSinks(f),
-        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
+        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null, { by: id, cast: o?.cast ?? null }), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null, round: !!o?.round, keepStacks: !!o?.keepStacks || data.pr === 1 }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
       });
     }
     return true;
@@ -6045,7 +6045,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (pi < 0 || !(f._ownFrom != null || (!_authority && isRoomFoe(f, pi)))) return false;
     const spell = hitSpellFields(record, level);
     if (!spell) return false;
-    damageFoe(f, 0, null, null, { kind: 'spell', spell });
+    damageFoe(f, 0, null, null, { kind: 'spell', spell: record.proc ? { ...spell, pr: 1 } : spell });
     if (record.effects.some((e) => e && isSoulTrapEffect(e))) f._trapSent = true;   // the runner names me on the body if my trap was on it (applyFoeRecord's `j`)
     return true;
   }
@@ -7003,7 +7003,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       },
     });
   }
-  function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
+  function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null, keepStacks = false } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
     // AUDIT 68 S19-damagefoe-dead-reentry: a corpse takes no blow. EnemyDeath runs once; the round sinks tick on
     // after the killing tick inside one window, and each re-ran the whole death arm (trap, chime, OnEnemyDeath).
     if (foe.dead || (fromPlayer && !peer && foe.companion != null)) return;   // CREW-COMPANIONS: and my companion takes no blow of mine (exteriorFoes' AUDIT NAV2 F55 gate) - it turned him
@@ -7014,7 +7014,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // Razor's whole-health strike (its mark on the foe) - and no fighters' toughness divides it, here or at the host
     // R2: the door (src/combat/core/foeDoor.js) - BOSS-TRAITS' resisted blow and thorns, the divert below (`between`), her
     // court's spell share, the boss's take, AUDIT 58's shield pool, PSCALE1's fighters and toughness, SIFRIT's cap per cast
-    const door = applyFoeDamage(foe, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, playerFeet, knockDir }, _foeDoorDeps());
+    const door = applyFoeDamage(foe, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, keepStacks, playerFeet, knockDir }, _foeDoorDeps());
     if (!door) return;
     damage = door.damage;
     const { healthDamage, whole: _whole } = door;

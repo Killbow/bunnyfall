@@ -630,6 +630,8 @@ const bitsOf = (v) => { let n = 0; for (let x = v; x; x &= x - 1) n++; return n;
 // A u16 in MobileTypes' own space, where a mod's enemies join the classic 0-42 and 128-146.
 export const FOE_TYPE_MAX = 0xffff;
 export const SPELL_INDEX_MAX = 0xffff;
+/** An enemy's Attunement, element * 4 + stacks (combat/balance/spellArmor.js ATTUNE_WIRE_MAX). */
+export const FOE_ATTUNE_MAX = 19;
 // A record with any present field outside its law is refused whole, never half landed.
 export function validFoeRecord(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
@@ -642,6 +644,7 @@ export function validFoeRecord(r) {
   if (r.crs !== undefined) { if (!intIn(r.crs, 0, 24)) return null; out.crs = r.crs; }
   if (r.bt !== undefined) { if (!Number.isInteger(r.bt) || r.bt < 0 || r.bt > FOE_TRAITS_MAX) return null; out.bt = r.bt; }
   if (r.bv !== undefined) { if (!Number.isInteger(r.bv) || r.bv < 0 || r.bv > 100) return null; out.bv = r.bv; }
+  if (r.at !== undefined) { if (!intIn(r.at, 0, FOE_ATTUNE_MAX)) return null; out.at = r.at; }
   if (r.f !== undefined) {
     if (!Array.isArray(r.f) || r.f.length !== 3 || !r.f.every(Number.isFinite)) return null;
     if (Math.abs(r.f[0]) > POSE_BOUND || Math.abs(r.f[2]) > POSE_BOUND || Math.abs(r.f[1]) > POSE_Y_BOUND) return null;
