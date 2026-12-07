@@ -231,8 +231,9 @@ function deliveredGold(e, key, directKey, level, realLevel, custom) {
   const castLv = Math.max(1, Math.trunc(Number(level) || 1));
   const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
   const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
-  const points = base + plus * rawSteps(castLv, e.magnitudePerLevel, false);
-  let gold = c.offset + deliveredRate(realLv, c) * points;
+  const perRate = deliveredRate(realLv, c);
+  const flatRate = Math.min(0.90 * c.A, Math.max(perRate, SPELL_ECONOMY.FLAT_POINT_SHARE * c.A));
+  let gold = c.offset + flatRate * base + perRate * plus * rawSteps(castLv, e.magnitudePerLevel, false);
   if (key === directKey) return gold;
   const isRegen = key === SPELL_ECONOMY.REGEN_KEY;
   const durSteps = rawSteps(castLv, e.durationPerLevel, !custom);
@@ -366,14 +367,19 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
     const uncapped = castLevel < realLevel ? sumAt(realLevel) : capped;
     if (!capped.active && !uncapped.active) return { gold: 0, sp: 0 };
     if (isCustom) {
-      const castSp = Math.ceil(capped.spSum * m - 1e-9);
+      const effSpSum = castLevel < realLevel
+        ? Math.max(capped.spSum, uncapped.spSum * SPELL_ECONOMY.CAP_COST_FLOOR_SHARE)
+        : capped.spSum;
+      const castSp = Math.ceil(effSpSum * m - 1e-9);
       const gold = scribeGoldFromCastGold(uncapped.goldSum * m);
       return { gold, sp: castSp };
     }
     const floor = classicCastCost(spell, skillOf, m, online);
     const buyGold = Math.max(CAST_COST_FLOOR, floor.sp) * 4;
     if (castLevel >= realLevel) return { gold: buyGold, sp: floor.sp };
-    const share = uncapped.spSum > 0 ? Math.min(1, capped.spSum / uncapped.spSum) : 1;
+    const share = uncapped.spSum > 0
+      ? Math.min(1, Math.max(SPELL_ECONOMY.CAP_COST_FLOOR_SHARE, capped.spSum / uncapped.spSum))
+      : 1;
     const sp = Math.max(CAST_COST_FLOOR, Math.min(floor.sp, Math.ceil(floor.sp * share - 1e-9)));
     return { gold: buyGold, sp };
   }

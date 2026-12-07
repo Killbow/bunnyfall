@@ -33,26 +33,27 @@ const sp = (s, c = caster()) => calculateCastCost(s, c, { online: true, portMods
 const enemy = () => ({ isPlayer: false, health: 1e6, maxHealth: 1e6, career: {}, stats: { willpower: 1 }, activeEffects: [] });
 const top = () => 0.99;
 
-test('a base point costs the same as a per-level point, never more than its old price, and built-in spells keep theirs', () => {
-  assert.equal(SPELL_ECONOMY.BASE_POINT_SURCHARGE, 1);
-  assert.equal(sp(spell(slot(4, 0, 1, 100, 100, 0, 0)), caster(10, 60)), 48);
-  assert.equal(sp(spell(slot(4, 0, 1, 100, 100, 0, 0))), 7);
-  assert.equal(sp(spell(slot(4, 0, 1, 1, 1, 20, 20))), 38);
-  assert.equal(sp(spell(slot(4, 0, 1, 300, 300, 0, 0))), 19);
-  assert.equal(sp(spell(slot(4, 0, 1, 1, 1, 10, 10))), 19);
-  assert.equal(sp(spell(slot(10, 8, 1, 300, 300, 0, 0), 0)), 13);
-  assert.equal(sp(spell(slot(4, 0, 1, 20, 20, 0, 0)), caster(1, 35)), 39);
-  assert.equal(sp(spell(slot(4, 0, 1, 300, 300, 0, 0)), caster(3, 100)), 56);
-  // A capped spell costs the uncapped spell with the same output, and each lower cap costs less.
+test('50% Live flat floor, 20% Spellbook cap floor, never more than live, and built-in spells keep theirs', () => {
+  assert.equal(SPELL_ECONOMY.FLAT_POINT_SHARE, 0.50);
+  assert.equal(SPELL_ECONOMY.CAP_COST_FLOOR_SHARE, 0.20);
+  assert.equal(sp(spell(slot(4, 0, 1, 100, 100, 0, 0)), caster(10, 60)), 188);
+  assert.equal(sp(spell(slot(4, 0, 1, 100, 100, 0, 0))), 38);
+  assert.equal(sp(spell(slot(4, 0, 1, 1, 1, 20, 20))), 39);
+  assert.equal(sp(spell(slot(4, 0, 1, 300, 300, 0, 0))), 113);
+  assert.equal(sp(spell(slot(4, 0, 1, 1, 1, 10, 10))), 20);
+  assert.equal(sp(spell(slot(10, 8, 1, 300, 300, 0, 0), 0)), 75);
+  assert.equal(sp(spell(slot(4, 0, 1, 20, 20, 0, 0)), caster(1, 35)), 57);
+  assert.equal(sp(spell(slot(4, 0, 1, 300, 300, 0, 0)), caster(3, 100)), 113);
+  // A capped spell holds at least 20% of uncapped cost so 1+100/lv capped to Lv 1 cannot undercut Flat 100.
   const big = slot(4, 0, 1, 1, 1, 100, 100);
   const capped = (cap) => sp(spell(big, 2, cap ? { maxScalingLevel: cap } : {}));
-  assert.deepEqual([null, 25, 20, 10, 3].map(capped), [190, 158, 127, 64, 19]);
+  assert.deepEqual([null, 25, 20, 10, 3].map(capped), [190, 158, 127, 64, 38]);
+  assert.equal(capped(1), 38);
+  assert.ok(capped(1) >= sp(spell(slot(4, 0, 1, 100, 100, 0, 0))));
   assert.equal(capped(10), sp(spell(slot(4, 0, 1, 1, 1, 100, 100, { settings: { ...big.settings, magnitudePerLevel: 3 } }))));
-  assert.equal(capped(3), sp(spell(slot(4, 0, 1, 1, 1, 10, 10))));
   // Over-time spells pay the delivered spine with their duration factor.
-  assert.equal(sp(spell(slot(1, 0, 6, 20, 20, 0, 0)), caster(10, 60)), 17);
-  assert.equal(sp({ ...spell(slot(18, 255, 1, 300, 300, 0, 0), 0), effects: [{ ...slot(18, 255, 1, 300, 300, 0, 0).settings, type: 18, subType: 255 }] }),
-    sp({ ...spell(slot(18, 255, 1, 1, 1, 10, 10), 0), effects: [{ ...slot(18, 255, 1, 1, 1, 10, 10).settings, type: 18, subType: 255 }] }));
+  assert.equal(sp(spell(slot(1, 0, 6, 20, 20, 0, 0)), caster(10, 60)), 68);
+  assert.equal(sp({ ...spell(slot(18, 255, 1, 300, 300, 0, 0), 0), effects: [{ ...slot(18, 255, 1, 300, 300, 0, 0).settings, type: 18, subType: 255 }] }), 22);
 
   const made = spell(slot(4, 0, 1, 50, 50, 2, 2));
   const builtIn = (extra) => sp({ ...made, ...extra });
@@ -75,25 +76,25 @@ test('a base point costs the same as a per-level point, never more than its old 
   }
   assert.equal(healOtherSpell(new Map([[97, { index: 97, icon: 0, element: 4, effects: [{ type: 10, subType: 8 }] }]])).builtIn, true);
   assert.equal(testMissileSpells(new Map()).every((x) => x.builtIn === true), true);
-  assert.equal(sp(made), 7);
+  assert.equal(sp(made), 23);
   assert.equal(sp(signatureSpell('soulbinder')), 27);
 });
 
 test('damage over time and Regenerate price from the direct spell by their rounds', () => {
   const bolt = sp(spell(slot(4, 0, 1, 1, 1, 20, 20)));
   const dot1 = sp(spell(slot(1, 0, 1, 1, 1, 20, 20)));
-  assert.equal(bolt, 38);
+  assert.equal(bolt, 39);
   assert.equal(dot1, 31);
   assert.ok(dot1 < bolt, 'a 1-round DoT pays the 0.80x delay discount vs a direct Bolt');
-  assert.equal(sp(spell(slot(1, 0, 60, 1, 1, 20, 20))), 192);
-  assert.equal(sp(spell(slot(1, 0, 16, 1, 1, 20, 20))), 106);
+  assert.equal(sp(spell(slot(1, 0, 60, 1, 1, 20, 20))), 193);
+  assert.equal(sp(spell(slot(1, 0, 16, 1, 1, 20, 20))), 107);
   const perLevelRounds = { type: 1, subType: 0, settings: { durationBase: 1, durationMod: 2, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 20, magnitudeLevelHigh: 20, magnitudePerLevel: 1 } };
-  assert.equal(sp(spell(perLevelRounds)), 192);
+  assert.equal(sp(spell(perLevelRounds)), 193);
   const heal = sp(spell(slot(10, 8, 1, 1, 1, 100, 100), 0));
   const regen1Legacy = { ...spell(slot(18, 255, 5, 1, 1, 100, 100), 0), effects: [{ ...slot(18, 255, 1, 1, 1, 100, 100).settings, type: 18, subType: 255 }] };
   assert.ok(sp(regen1Legacy) < heal);
   assert.equal(sp(spell(slot(18, 255, 1, 1, 1, 100, 100), 0)), 142);
-  assert.equal(sp(spell(slot(18, 255, 60, 1, 1, 20, 20), 0)), 235);
+  assert.equal(sp(spell(slot(18, 255, 60, 1, 1, 20, 20), 0)), 237);
   assert.equal(SPELL_ECONOMY.REGEN_DUR_EXP, 0.85);
   assert.equal(SPELL_ECONOMY.REGEN_DELAY_MULT, 8 / 28);
   assert.equal(SPELL_ECONOMY.REGEN_MIN_ROUNDS, 5);
@@ -136,7 +137,7 @@ test('the Spell Maker saves the ramp option on damage over time only', () => {
 test('a ramped spell costs less than the steady one and climbs to its peak with 40% of its rounds left', () => {
   const steady = spell(slot(1, 0, 60, 1, 1, 20, 20));
   const ramped = spell(slot(1, 0, 60, 1, 1, 20, 20, { ramp: true }));
-  assert.equal(sp(ramped), 86);
+  assert.equal(sp(ramped), 87);
   assert.ok(sp(ramped) < sp(steady));
   assert.ok(Math.abs(overTimeFactor(60, 0.45, true, 0.80) - 2.2656) < 0.01);
   for (let n = 1; n <= 4; n++) assert.ok(overTimeFactor(n, 0.45, true, 0.80) > 0, `ramp floor positive for n=${n}`);
@@ -266,7 +267,7 @@ test('smooth base28Rate, scoped Shield REF 20 + 0.35 taper, Chance propComponent
 
   const shieldSlot = { type: 35, subType: 255, settings: { durationBase: 1, durationMod: 60, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
   assert.deepEqual([30, 45, 60].map((lv) => sp(spell(shieldSlot, 0), caster(lv, 100))), [222, 260, 298]);
-  assert.deepEqual([null, 20, 10, 3, 1].map((cap) => sp(spell(shieldSlot, 0, cap ? { maxScalingLevel: cap } : {}))), [222, 149, 76, 25, 10]);
+  assert.deepEqual([null, 20, 10, 3, 1].map((cap) => sp(spell(shieldSlot, 0, cap ? { maxScalingLevel: cap } : {}))), [222, 149, 76, 45, 45]);
 
   const disintegrate = spell({ type: 5, subType: 255, settings: { durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 5, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }, 2);
   const dispelDaedra = spell({ type: 33, subType: 2, settings: { durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 4, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }, 0);

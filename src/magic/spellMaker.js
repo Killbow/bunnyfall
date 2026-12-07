@@ -396,9 +396,12 @@ export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScal
   const uncap = level === realLevel ? c : customEffectCost(e, skillOf, realLevel, { realLevel });
   if (!(c.castGold > 0 || uncap.castGold > 0)) return { gold: 0, sp: 0 };
   const m = TARGET_COST_MULT[rangeType] ?? 1.0;
+  const spEff = level < realLevel
+    ? Math.max(c.sp, uncap.sp * SPELL_ECONOMY.CAP_COST_FLOOR_SHARE)
+    : c.sp;
   return {
     gold: scribeGoldFromCastGold(uncap.castGold * m),
-    sp: Math.ceil(c.sp * m - 1e-9),
+    sp: Math.ceil(spEff * m - 1e-9),
   };
 }
 

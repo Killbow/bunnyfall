@@ -24,8 +24,8 @@ test('a cap below 20 stops growth, prices damage as the same output per level, a
   const flat = sp(spell(undefined, [{ ...big, settings: { ...big.settings, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } }]), 10);
   assert.ok(capped <= sp(spell(undefined, [big]), 10), 'a cap never costs more than the same spell without one');
   const sameOutput = { ...big, settings: { ...big.settings, magnitudeLevelBase: 40, magnitudeLevelHigh: 40 } };
-  assert.equal(capped, sp(spell(undefined, [sameOutput]), 10), 'a capped damage spell costs the uncapped spell with the same output');
-  assert.equal(capped, flat, 'with x1 flat-to-level parity, capped and flat equal-output damage cost the same');
+  assert.equal(capped, sp(spell(undefined, [sameOutput]), 10), 'a capped damage spell costs the uncapped spell with the same output above the 20% cap floor');
+  assert.ok(flat >= capped, '50% Live flat floor keeps dedicated flat spells at least as expensive as capped spells');
   const ward = { type: 35, subType: 255, settings: { durationBase: 10, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 20, magnitudeLevelHigh: 20, magnitudePerLevel: 1 } };
   assert.ok(sp(spell(5, [ward]), 10) < sp(spell(undefined, [ward]), 10), 'a capped Shield drops below uncapped');
   assert.ok(sp(spell(5, [ward]), 10) >= sp(spell(1, [ward]), 10), 'a capped Shield drops monotonically with the cap');
