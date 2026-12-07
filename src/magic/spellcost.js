@@ -211,14 +211,11 @@ export function castSkillFactor(skill) {
   return Math.max(0, 110 - Math.min(SPELL_COST_SKILL_REFERENCE, skill)) / 400;
 }
 
-/** Computes unified spell purchase and scribe gold from uncapped buyer-level cast gold `G`. */
+/** Computes unified spell purchase and scribe gold at 100% of uncapped buyer-level cast gold `G`. */
 export function scribeGoldFromCastGold(castGold) {
   const G = Math.max(0, Number(castGold) || 0);
   if (!(G > 0)) return 0;
-  const refSp = G / 40;
-  const rate = SPELL_ECONOMY.SCRIBE_BASE_RATE
-    + SPELL_ECONOMY.SCRIBE_RAMP_SPAN * Math.min(1, refSp / SPELL_ECONOMY.SCRIBE_REF_SP_CAP);
-  return Math.min(Math.ceil(G - 1e-9), Math.round(refSp * rate));
+  return Math.ceil(G - 1e-9);
 }
 
 /** Computes unified spell purchase and scribe gold from skill-100 SP equivalent. */
@@ -340,7 +337,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
   const m = TARGET_COST_MULT[spell.rangeType] ?? 1.0;
   if (classic) return classicCastCost(spell, skillOf, m, online);
   if (casterEntity?.isPlayer && spell?.minimumCastingCost) {
-    return { gold: scribeGoldFromRefSp(CAST_COST_FLOOR), sp: CAST_COST_FLOOR };
+    return { gold: classicCastCost(spell, skillOf, m, online).gold, sp: CAST_COST_FLOOR };
   }
   if (pricedAtLevel(spell, casterEntity)) {
     const realLevel = Math.max(1, Math.trunc(Number(casterEntity.level) || 1));
