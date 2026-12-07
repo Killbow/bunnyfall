@@ -9488,7 +9488,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     quickOffHand: () => quickOffHand(),
     quickSpell: () => quickSpell(),   // QS6: the spell slot's press
     tickQuickHold,                    // QS6: ...and the hold machine, for whichever host owns the frame
-    switchHand: weaponRig.switchHand, readyWeapon: weaponRig.readyWeapon,   // a12: SwitchHand (H) - the same one door as the sheathe toggle; MAC-O1: and the ReadyWeapon KEY's own door (WeaponManager.Update:229-269), beside the panel's raw ToggleSheath above
+    switchHand: weaponRig.switchHand, switchLoadout: weaponRig.switchLoadout, readyWeapon: weaponRig.readyWeapon,   // a12: SwitchHand (H) - the same one door as the sheathe toggle; MAC-O1: and the ReadyWeapon KEY's own door (WeaponManager.Update:229-269), beside the panel's raw ToggleSheath above
     // S24 probe seam: drive a real spell record onto the player
     // through the host's own absorption path (the same function the
     // foe-cast and missile-impact sites call).

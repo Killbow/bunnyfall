@@ -1,6 +1,6 @@
 import {
   loadOrCreateBindings, actionLive,
-  getCombo, comboCode, comboModifiers, isPairedCode, modifierHeldFirstDict,
+  getCombo, comboCode, comboModifiers, modifierHeldFirstDict,
   actionsForCode,
 } from './inputActions.js';
 import { hudShortcutKey, retroToggleKey } from './hudShortcuts.js';
@@ -72,24 +72,39 @@ export function saySwingChain() {
   } catch { }
 }
 
+// Combos are stored with the left modifier (controlsConfig.js); the right one holds them too.
+const MODIFIER_TWIN = Object.freeze({
+  ShiftLeft: 'ShiftRight', ShiftRight: 'ShiftLeft',
+  ControlLeft: 'ControlRight', ControlRight: 'ControlLeft',
+  AltLeft: 'AltRight', AltRight: 'AltLeft',
+});
+const modDown = (keys, mod) => keys.has(mod) || (MODIFIER_TWIN[mod] != null && keys.has(MODIFIER_TWIN[mod]));
+
 function heldModifier(store, keys) {
   let hm = null;
-  for (const m of comboModifiers(store)) if (keys.has(m)) hm = m;
+  for (const m of comboModifiers(store)) if (modDown(keys, m)) hm = m;
   return hm;
 }
+
+// Daggerfall Unity means "a combo with this key is bound" here but reads a table of actions bound in both the primary
+// and the secondary set, so its Shift + Space never held Jump back. The port reads the bindings themselves.
+const comboBound = (store, mod, k) => {
+  const cc = comboCode(mod, k);
+  return cc != null && (store.primary.has(cc) || store.secondary.has(cc));
+};
 
 function modifierOnlyHeld(store, keys, mod) {
   const mods = comboModifiers(store);
   for (const k of keys) {
-    if (k === mod) continue;
-    if (isPairedCode(store, comboCode(mod, k)) || mods.has(k)) return false;
+    if (k === mod || k === MODIFIER_TWIN[mod]) continue;
+    if (comboBound(store, mod, k) || mods.has(k) || mods.has(MODIFIER_TWIN[k])) return false;
   }
   return true;
 }
 
 function pollModifier(store, keys, mod) {
   const dict = modifierHeldFirstDict(store);
-  if (keys.has(mod)) {
+  if (modDown(keys, mod)) {
     if (modifierOnlyHeld(store, keys, mod)) dict.set(mod, true);
   } else {
     dict.set(mod, false);
@@ -112,8 +127,7 @@ function codeDown(store, keys, code, ring = keys) {
   }
   if (!ring.has(code)) return false;
   const hm = heldModifier(store, keys);
-  if (hm != null && modifierHeldFirst(store, hm)
-    && isPairedCode(store, comboCode(hm, code))) return false;
+  if (hm != null && modifierHeldFirst(store, hm) && comboBound(store, hm, code)) return false;
   return true;
 }
 
@@ -141,7 +155,7 @@ export function actionsOf(e, keys = null) {
     const down = keys.has(e.code) ? keys : new Set([...keys, e.code]);
     pollLatch(b, down);
     for (const m of comboModifiers(b)) {
-      if (!keys.has(m)) continue;
+      if (!modDown(keys, m)) continue;
       const cc = comboCode(m, e.code);
       const as = actionsForCode(b, cc);
       if (as.length && codeDown(b, down, cc)) return as.filter(actionLive);
@@ -352,13 +366,24 @@ function routeKeyAction(e, act, ctx, setPlayerPos) {
   return routeAction(act, ctx, setPlayerPos);
 }
 
-export const POLLED_ACTIONS = new Set(['ReadyWeapon', 'SwitchHand', 'QuickUse1', 'QuickUse2', 'QuickSpell']);
+export const POLLED_ACTIONS = new Set(['ReadyWeapon', 'SwitchHand', 'SwitchLoadout', 'QuickUse1', 'QuickUse2', 'QuickSpell']);
 
 export const QUICKSLOT_ACTIONS = new Set(['QuickUse1', 'QuickUse2', 'QuickSwap', 'QuickOffHand', 'QuickSpell']);
 
 export const BROWSER_STEALS = Object.freeze(['F1', 'F3', 'F5', 'F6', 'F11']);
+
+// A Ctrl or Alt combo the player bound (Ctrl + D) is the game's, not the browser's shortcut. Text fields keep theirs.
+// The browser never lets a page take a few (Ctrl + W, Ctrl + T, Ctrl + N); those work in the desktop app.
+function boundBrowserCombo(e) {
+  if (!(e?.ctrlKey || e?.altKey) || isTextEntryTarget(e.target)) return false;
+  const b = bindings();
+  for (const [flag, mod] of [['ctrlKey', 'ControlLeft'], ['altKey', 'AltLeft']]) {
+    if (e[flag] && e.code !== mod && e.code !== MODIFIER_TWIN[mod] && actionsForCode(b, comboCode(mod, e.code)).length) return true;
+  }
+  return false;
+}
 export function swallowBrowserKey(e) {
-  if (!BROWSER_STEALS.includes(e.code) && !isPageFocusWalk(e)) return false;
+  if (!BROWSER_STEALS.includes(e.code) && !isPageFocusWalk(e) && !boundBrowserCombo(e)) return false;
   e.preventDefault();
   return true;
 }

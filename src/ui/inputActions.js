@@ -58,6 +58,7 @@ export const ACTIONS = Object.freeze([
   'EventBoard',
   'Discipline',
   'GrapplingHook', ...LEFT_SKILL_ACTIONS,
+  'SwitchLoadout',
 ]);
 
 // The classic controls windows pass these to checkDuplicates as `yield`: their art cannot draw the rows.
@@ -66,7 +67,7 @@ export const PORT_ACTIONS = Object.freeze(['SocialInteract', 'QuickUse1', 'Quick
   'TorchToggleLight', 'TorchDrop', 'TorchThrow', 'ShoulderSwitch', 'AutoPerspective', 'FollowPaths', 'HorseMount', 'HorseSummon', 'DebugOverlay',
   'BoatDisembark', 'BoatToggleLight', 'BoatToggleSail', 'BoatTrimRight', 'BoatTrimLeft', 'BoatTrimModifier',
   'BoatTimeScaleUp', 'BoatTimeScaleDown', 'BoatTimeScaleReset', 'TravelView', 'WalkMode', 'TogglePerspective', 'ActChoice', 'BoatSailUp', 'BoatSailDown', 'Professions',
-  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', ...LEFT_SKILL_ACTIONS]);
+  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', ...LEFT_SKILL_ACTIONS, 'SwitchLoadout']);
 
 const ACTION_SET = new Set(ACTIONS);
 
@@ -94,6 +95,7 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['KeyZ', 'ReadyWeapon'],
   ['Mouse1', 'SwingWeapon'],
   ['KeyH', 'SwitchHand'],
+  ['F1', 'SwitchLoadout'],
   ['KeyI', 'Status'],
   ['F5', 'CharacterSheet'],
   ['F6', 'Inventory'],
@@ -229,7 +231,7 @@ export const ACTION_GROUPS = Object.freeze([
     ['Sneak', 'Sneak (held, no crouch)'], ['WalkMode', 'Walk mode on / off'], ['FloatUp', 'Float up (levitate, swim)'], ['FloatDown', 'Float down (levitate, swim)'],
   ]),
   g('Combat', [
-    ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch loadout'],
+    ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'], ['SwitchLoadout', 'Switch loadout'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),
