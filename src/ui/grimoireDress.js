@@ -1937,6 +1937,9 @@ ${G} .pack-shell .packtip > .card h3, ${G} .inv-tip > .card h3 { font-size: 32px
 /* HUD-TIP / STATUS-TIPS: the HUD's hover card is the pack's scroll - its name in red, a smaller hand than an item's; what
    it does in ink, the time left in the softer ink under a rule */
 ${G} .inv-tip.hud-tip > .card h3 { font-size: 22px !important; }
+/* the scroll's rolls are 15 art pixels wide each side, so the HUD card's words start past them */
+${G} .inv-tip.hud-tip { width: min(300px, 86vw); }
+${G} .inv-tip.hud-tip > .card { padding: 14px ${px(18, 'gq')} 12px !important; }
 ${G} .inv-tip.hud-tip .meta { color: ${T.inkSoft} !important; text-shadow: none !important; }
 ${G} .inv-tip.hud-tip .hud-tip-line { color: ${T.ink} !important; text-shadow: none !important; font-size: 15px; }
 ${G} .inv-tip.hud-tip .hud-tip-foot { color: ${T.inkSoft} !important; text-shadow: none !important; border-top-color: rgba(92,56,24,0.55) !important; box-shadow: none !important; }
@@ -2169,6 +2172,11 @@ ${G} .hud .hud-foe { gap: 0; align-items: stretch; margin-top: ${px(3, 'gq')}; }
 ${G} .hud .hud-foe .hud-foename { margin: 0 0 ${px(2, 'gq')}; line-height: 20px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: var(--grim-foe-w); align-self: center; }
 ${G} .hud .hud-foe[data-hm-len] .hud-foename { max-width: calc(var(--grim-foe-w) * var(--hml, 1)); }
+${G} .hud .hud-foe.icons-name.traited .hud-foename { max-width: none; overflow: visible; }
+@media (max-width: 560px) {
+  ${G} .hud .hud-foe.icons-name.traited .hud-foename { max-width: var(--grim-foe-w); white-space: normal; text-wrap: balance; }
+  ${G} .hud .hud-foe.icons-name .hud-foetraits { margin-bottom: 4px; }
+}
 ${G} .hud .hud-foe .hud-foetrack { width: var(--grim-foe-w); height: var(--grim-foe-h); container-type: inline-size; align-self: center;
   background: ${longVial('Health', true, 'gfoe')}, #1a0a0a; box-shadow: 0 0 0 1px ${T.outline}; filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.55)); }
 ${G} .hud .hud-foe .hud-foetrack .hud-fill { background: ${longVial('Health', false, 'gfoe')}, #8a1c18; }

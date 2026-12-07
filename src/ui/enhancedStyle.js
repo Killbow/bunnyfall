@@ -3748,10 +3748,55 @@ ${paceControlsCss('tview')}
 .hud-foename { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; }
 /* BOSS-TRAITS (bible/05-Combat/Boss-Traits.md): a hard foe's traits under its name, and its ward - a pale blue sheen over
    its health from the left, its share of the whole */
-.hud-foetraits { display: none; margin-top: -3px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #a9c8ff; }
-.hud-foe.traited .hud-foetraits { display: block; }
+/* The enemy's defenses, as icons under its health bar: a Ward or Barrier as a shield in the Ward's color, and growing
+   resistance to an element as that element's picture with a digit from 1 to 3 in its corner. The names and rules are in
+   the tip card, on a hover with the mouse freed or a press on a touch screen. The Enemy bar icons setting picks the
+   layout (the bar's icons-* class). Older trait names stay as written tags. */
+.hud-foetraits { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; align-self: center;
+  width: max-content; max-width: min(440px, 94vw); margin-top: 3px; }
+.hud-foe.traited .hud-foetraits { display: flex; }
+.hud-foe.icons-off .hud-foetraits { display: none; }
+.hud-foetag { --pip: var(--ui-accent); position: relative; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  font-size: 12px; line-height: 16px; letter-spacing: 0.06em; color: #d8cfae;
+  text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
+.hud-foe.freed .hud-foetag { pointer-events: auto; }
+.hud-foepip { flex: 0 0 auto; width: 6px; height: 6px; background: var(--pip);
+  border: 1px solid; border-color: color-mix(in srgb, var(--pip) 45%, #fff) color-mix(in srgb, var(--pip) 45%, #000) color-mix(in srgb, var(--pip) 45%, #000) color-mix(in srgb, var(--pip) 45%, #fff);
+  box-shadow: 0 0 0 1px var(--ui-outline); }
+.hud-foetag.enemy-tile { --hst-hi: color-mix(in srgb, var(--pip) 60%, #fff); --hst-lo: color-mix(in srgb, var(--pip) 50%, #000); }
+.hud-foetag.enemy-tile::after { content: ''; position: absolute; inset: -6px -4px; }
+.hud-foetag.enemy-tile .hst-tile { width: 36px; height: 36px; }
+.hud-foetag.enemy-tile .hst-pic { width: 32px; height: 32px; }
+.foe-count { position: absolute; right: 1px; bottom: 0; font-size: 13px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0;
+  color: #fffaf0; text-shadow: -1px 0 0 var(--ui-text-edge), 1px 0 0 var(--ui-text-edge), 0 -1px 0 var(--ui-text-edge), 0 1px 0 var(--ui-text-edge), 1px 1px 0 var(--ui-text-edge); }
+.hud-foe.icons-name { position: relative; }
+.hud-foe.icons-name .hud-foetraits { position: absolute; right: 0; top: 0; margin: 0; gap: 0 6px; flex-wrap: nowrap; max-width: none; }
+.hud-foe.icons-name.traited .hud-foename { padding: 0 calc(var(--foe-tag-room, 0px) + 10px); white-space: nowrap; }
+.hud-foe.icons-name .hud-foetag.enemy-tile .hst-tile { width: 16px; height: 16px; border: 0; background: none; box-shadow: none; overflow: visible; }
+.hud-foe.icons-name .hud-foetag.enemy-tile .hst-pic { width: 16px; height: 16px; }
+.hud-foe.icons-name .foe-count { right: -4px; bottom: -4px; font-size: 10px; }
+@media (max-width: 560px) {
+  .hud-foe.icons-name .hud-foename { order: -2; }
+  .hud-foe.icons-name .hud-foetraits { position: static; order: -1; flex-wrap: wrap; max-width: 94vw; gap: 2px 6px; }
+  .hud-foe.icons-name.traited .hud-foename { padding: 0; }
+  /* A long name wraps between the touch buttons at the top left and their mirror on the right. */
+  body:has(#touch-ui) .hud-foe .hud-foename { max-width: calc((100vw - 240px - 2 * env(safe-area-inset-left, 0px)) / var(--hud-scale, 1));
+    white-space: normal; text-wrap: balance; text-align: center; }
+}
+.hud-foe.icons-left .hud-foetraits { align-self: flex-start; justify-content: flex-start; margin-top: 4px; }
+.hud-foe.icons-left .hud-foetag.enemy-tile .hst-tile { width: 42px; height: 42px; }
+.hud-foetag.pip-arcane, .hud-foetag.pip-magic { --pip: #b078ff; }
+.hud-foetag.pip-flame, .hud-foetag.pip-fire { --pip: #ff8c3c; }
+.hud-foetag.pip-frost { --pip: #96e6ff; }
+.hud-foetag.pip-iron { --pip: #a0a5af; }
+.hud-foetag.pip-poison { --pip: #8fe27f; }
+.hud-foetag.pip-shock { --pip: #ffe46a; }
 .hud-foeward { position: absolute; left: 0; top: 0; bottom: 0; width: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(214,232,255,0.85) 0 1px, rgba(120,170,255,0.6) 1px calc(100% - 1px), rgba(60,96,170,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-arcane { background: linear-gradient(180deg, rgba(236,214,255,0.85) 0 1px, rgba(176,120,255,0.6) 1px calc(100% - 1px), rgba(104,60,170,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-flame { background: linear-gradient(180deg, rgba(255,226,190,0.85) 0 1px, rgba(255,140,60,0.6) 1px calc(100% - 1px), rgba(170,70,30,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-frost { background: linear-gradient(180deg, rgba(236,252,255,0.9) 0 1px, rgba(150,230,255,0.6) 1px calc(100% - 1px), rgba(70,150,190,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-iron { background: linear-gradient(180deg, rgba(230,230,230,0.85) 0 1px, rgba(160,165,175,0.65) 1px calc(100% - 1px), rgba(90,94,104,0.75) calc(100% - 1px)); }
 .hud-track { position: relative; width: min(320px, 46vw); height: 10px;
   background: rgba(10,12,17,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .hud-fill { display: block; height: 100%; width: 100%; background: #d98074; }

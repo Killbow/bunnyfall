@@ -11,6 +11,7 @@ import { bossStrike, bossTake, bossTakeAt, bossWardNow, eliteTraits, giveBossTra
 import { traitWire, readTraitWire, attuneBlow } from '../src/characters/foeTraitsHost.js';
 import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../src/combat/core/foeDoor.js';
 import { validFoeRecord } from '../src/net/wire.js';
+import { foeTarget, markFoeStruck, clearFoeTarget } from '../src/ui/hudFoeTarget.js';
 import { spellArmorPct, innateWardOf, wardHitX, attunes, attuneNow, attuneStacksFor, attuneCast, attuneWire, readAttuneWire,
   SPELL_ARMOR_CAP, ATTUNE_DECAY_S } from '../src/combat/balance/spellArmor.js';
 
@@ -184,6 +185,30 @@ test('wire: at and an innate ward\'s bv round trip without the warded trait', ()
   assert.equal(attuneWire(foe(BEAR), 0), 0);
   readAttuneWire(copy, 4 * Magic + 3);
   assert.deepEqual(attuneNow(copy, 0), { el: Magic, n: 3 });
+});
+
+test('the target HUD names an innate ward and shows the Attuned tag', () => {
+  const e = foe(FROST_DAEDRA, { name: 'Frost Daedra' });
+  e.attune = { el: Fire, n: 2, t: bossClockS(), key: null, was: null };
+  markFoeStruck({ entity: e });
+  const t = foeTarget();
+  assert.ok(t.traits.includes('Frost Barrier'));
+  assert.ok(t.traits.includes('Attuned: Fire 2/3'));
+  assert.equal(t.wardKind, 'frost');
+  assert.equal(t.ward, 250);
+  assert.equal(t.rules.length, 2);
+  const [ward, attuned] = [t.tags.find((g) => g.kind === 'ward'), t.tags.find((g) => g.kind === 'attuned')];
+  assert.deepEqual([ward.icon, ward.pip, ward.count], ['ward', 'frost', undefined], 'the Ward icon is a shield in the Ward\'s color, with no number');
+  assert.deepEqual([attuned.icon, attuned.pip, attuned.count], ['elementFire', 'fire', 2], 'the resistance icon is the element\'s picture with a single digit');
+  assert.equal(attuned.foot, undefined, 'there is no 2/3 badge on the enemy\'s icon');
+  assert.equal(attuned.text, 'Attuned: Fire 2/3', 'the tip card keeps the full count');
+  for (const n of [1, 3]) { e.attune.n = n; assert.equal(foeTarget().tags.find((g) => g.kind === 'attuned').count, n); }
+  clearFoeTarget();
+  const g = foe(GIANT, { name: 'Giant' }); giveBossTraits(g, ['warded']);
+  markFoeStruck({ entity: g });
+  assert.equal(foeTarget().wardKind, null);
+  assert.ok(!foeTarget().traits.some((w) => /Barrier|Arcane Ward/.test(w)));
+  clearFoeTarget();
 });
 
 // The host paths a spell takes to an enemy: the magic host, the enchantment host, and a host's spell sink.

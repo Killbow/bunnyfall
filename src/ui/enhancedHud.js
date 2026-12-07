@@ -50,11 +50,12 @@ import { markSetFrame, setShades } from './setCard.js';
 import { setIdOf, setById } from '../items/sigilSets.js';
 import { controllerLook } from '../player/lookFilter.js';
 import { bindings } from './input.js';
-import { foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
+import { FOE_ICON_MODES, foeIconsMode, foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
 import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL } from './hudCrosshair.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { tickHudLayout, hudArranging } from './hudLayout.js';
 import { bindHudTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
+import { isTouchDevice } from './touchDevice.js';
 import { statusTip, madeRulesTile } from './statusTips.js';
 import { madeLevelHere } from '../characters/madeLevel.js';
 import { regenPausedMs } from '../worldEvents/courtRules.js';
@@ -501,7 +502,24 @@ function build(doc) {
   const foeTraits = el('div', 'hud-foetraits');
   const foeWard = el('i', 'hud-foeward');
   foeTrack.append(foeWard);
-  foe.append(foeName, foeTraits, foeTrack, foeBlade, foePoise);
+  foe.append(foeName, foeTrack, foeBlade, foePoise, foeTraits);
+  const foeTipOf = (target) => {
+    const tag = foe.classList.contains('freed') ? target?.closest?.('.hud-foetag') : null;
+    return tag?._tip ? { node: tag, tip: tag._tip, key: `foe:${tag._tip.title}` } : null;
+  };
+  // A touch screen has no hover: a press on a tile shows its card for a few seconds. The browser follows a touch with
+  // mouse events that would close the card at once, so those are held back while it shows.
+  let foeTipTimer = 0, foeTipHeld = 0;
+  foe.addEventListener('mouseout', (e) => { if (performance.now() < foeTipHeld) e.stopImmediatePropagation(); }, true);
+  holds.push({ off: bindHudTips(foe, foeTipOf) });
+  foe.addEventListener('pointerdown', (e) => {
+    const hit = e.pointerType === 'touch' ? foeTipOf(e.target) : null;
+    if (!hit) return;
+    foeTipHeld = performance.now() + FOE_TIP_TAP_MS;
+    showHudTip(hit.node, hit.tip, hit.key);
+    clearTimeout(foeTipTimer);
+    foeTipTimer = setTimeout(() => { if (String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }, FOE_TIP_TAP_MS);
+  });
   top.append(foe);
   root.append(top);
 
@@ -798,13 +816,50 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     const label = target.level === null
       ? target.name
       : t('hud.foe.nameWithLevel', '{name} · Lv. {level, number}', { name: target.name, level: target.level });
-    put(parts.foeName, 'foeName', label);
-    const traits = (target.traits ?? []).join(' \u00b7 ');
-    put(parts.foeTraits, 'foeTraits', traits);
-    const rules = (target.rules ?? []).join('\n');
-    if (last.foeRules !== rules) { last.foeRules = rules; parts.foeTraits.title = rules; }
+        put(parts.foeName, 'foeName', label);
+    const tags = target.tags ?? [];
+    const icons = foeIconsMode();
+    if (last.foeIcons !== icons) {
+      last.foeIcons = icons;
+      for (const m of FOE_ICON_MODES) parts.foe.classList.toggle(`icons-${m}`, m === icons && m !== 'centered');
+      if (icons === 'off' && String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip();
+    }
+    const traits = tags.map((g) => `${g.kind}:${g.pip ?? ''}:${g.text}`).join('|');
+    if (last.foeTraits !== traits) {
+      last.foeTraits = traits;
+      if (String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip();
+      parts.foeTraits.replaceChildren(...tags.map((g) => {
+        const tip = { title: g.text, lines: g.lines ?? [] };
+        if (!g.icon) {
+          const tag = el('span', 'hud-foetag');
+          tag.append(el('i', 'hud-foepip'), g.text);
+          tag._tip = tip;
+          return tag;
+        }
+        const cell = el('span', `hud-foetag hst-cell enemy-tile${g.pip ? ` pip-${g.pip}` : ''}`);
+        cell.setAttribute('aria-label', g.text);
+        const tile = el('span', 'hst-tile');
+        const pic = el('img', 'hst-pic');
+        pic.alt = ''; pic.draggable = false;
+        pic.src = g.icon === 'ward' ? wardGlyphSrc(WARD_GLYPH_COLOURS[g.pip] ?? SHIELD_GLYPH_COLOUR) : statusGlyphSrc(g.icon) ?? '';
+        tile.append(pic);
+        if (g.count > 0) tile.append(el('span', 'foe-count', String(g.count)));
+        cell.append(tile);
+        cell._tip = tip;
+        return cell;
+      }));
+    }
     if (last.foeTraited !== !!traits) { last.foeTraited = !!traits; parts.foe.classList.toggle('traited', !!traits); }
+    // A hidden icon row measures 0, so the room beside the name is measured once the row shows.
+    const roomFor = `${icons}|${traits}`;
+    if (last.foeTagRoomFor !== roomFor) {
+      const room = icons === 'name' && traits ? parts.foeTraits.offsetWidth : 0;
+      if (room > 0 || icons !== 'name' || !traits) { last.foeTagRoomFor = roomFor; parts.foe.style.setProperty('--foe-tag-room', `${room}px`); }
+    }
+    const freed = !overlayOpen() && (FOE_TOUCH || (cursorActive() && !controllerLook()));
+    if (last.foeFreed !== freed) { last.foeFreed = freed; parts.foe.classList.toggle('freed', freed); if (!freed && String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }
     width(parts.foeWard, 'foeWard', Math.max(0, Math.min(100, ((target.ward ?? 0) / target.maxHealth) * 100)));
+    if (last.foeWardKind !== (target.wardKind ?? null)) { last.foeWardKind = target.wardKind ?? null; parts.foeWard.className = `hud-foeward${target.wardKind ? ` ward-${target.wardKind}` : ''}`; }
     width(parts.foeFill, 'foeFill', foePct);
     lossTick('foe', { ghost: parts.foeGhost, chunks: parts.foeChunks }, foePct, dt, FOE_CHUNK_MIN_LOSS);
     if (ref) foeSeen.set(ref, foePct);
