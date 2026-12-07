@@ -315,7 +315,7 @@ export function createOnlineSessionWorld(shared) {
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
-    shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt() });   // BUNNYFALL RP-TALK: bubbles, voices, languages, typing dots
+    shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt(), socialLink });
     shared.tavernBridge = realmSession ? discordTavern(shared.chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
     shared.chatLinks = new Map();
     shared.redChat = (line) => { if (!shared.chatLog) return false; shared.chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
@@ -337,7 +337,14 @@ export function createOnlineSessionWorld(shared) {
     for (const tab of shared.chatLog.tabs) {
       if (!tab.link) continue;
       const link = new OnlineSession({ url: shared.online.url, name: shared.online.name, look: shared.online.look, id: shared.online.id, secret: shared.online.secret, presence: false, wave: pageWave, wire2: true });
-      link.onChat = (line) => (tab.room === SOCIAL_ROOM && line.ch === 'whisper' && whispers.heard(line)) || (tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') && receiveWaypointLine(line)) || shared.chatLog.push(tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') ? line.ch : tab.id, line);
+      link.onChat = (line) => {
+        if (tab.room === SOCIAL_ROOM && line.ch === 'whisper' && whispers.heard(line)) return;
+        if (tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild')) {
+          if (!receiveWaypointLine(line) && shared.chatLog.push(line.ch, line)) shared.talk?.groupHeard(line);
+          return;
+        }
+        shared.chatLog.push(tab.id, line);
+      };
       link.onRoll = (line) => shared.chatLog.push(tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') ? line.ch : tab.id, line);
       link.onRed = (line) => shared.chatLog.pushAll({ text: line.text, at: line.at, red: true });
       link.onMuted = onMuted;
@@ -347,6 +354,8 @@ export function createOnlineSessionWorld(shared) {
       shared.chatLinks.set(tab.id, link);
       shared.staffHost.wire(link);
       if (tab.room === SOCIAL_ROOM) {
+        link.onChatTyping = (frame) => shared.talk?.groupTyping.receive(frame);
+        link.talkOut = shared.talk?.groupOut ?? null;
         shared.relayCfgLink = link;
         link.onRelayCfg = (m) => shared.chatLog.push(shared.relayCfgTab ?? tab.id, { text: m.error ? `Relay: ${m.error}.` : `Relay: ${m.k} is now ${m.v === '' ? 'unset' : m.v}.`, system: true });
         link.onFound = (f) => shared.chatLog.push(shared.findTab ?? tab.id, { text: foundText(f), system: true });

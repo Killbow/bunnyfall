@@ -41,7 +41,7 @@ import { KT_WATCH_WAVES } from './ketch/ketchLaw.js';
 import { validWireAppearance } from './appearanceLaw.js';
 import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
-import { talkPoseOf, talkPoseChanged, talkChatOf } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
+import { talkPoseOf, talkPoseChanged, talkChatOf, isTalkGroup } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
 import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
@@ -777,7 +777,8 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN, src/net/bestiary/bossWire.js,
 // server/src/world/bossSite.js). world294: the `qf` frame, a party's word on
 // a quest file (QF_RELAY_MIN).
-export const RELAY_VERSION = 'world294';
+// world295: Party and Company chat carry character voices and private typing activity.
+export const RELAY_VERSION = 'world295';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1325,6 +1326,10 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'pose before hello' };
     const p = validPose(m.p);
     return p ? { t: 'pose', p } : { error: 'bad pose' };
+  }
+  if (m.t === 'chatTyping') {
+    if (!hasHello || !isTalkGroup(m.ch) || typeof m.on !== 'boolean') return { error: 'bad chat typing' };
+    return { t: 'chatTyping', ch: m.ch, on: m.on };
   }
   if (m.t === 'chat') {
     if (!hasHello) return { error: 'chat before hello' };

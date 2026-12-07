@@ -1,4 +1,5 @@
 // @ts-check
+import { relaySupportsGroupTalk } from '../talk/talkLaw.js';
 // The welcome frame: the roster, the host, the relay clock, and what the relay supports.
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
 import { relaySupportsMine, relaySupportsDrill, relaySupportsCaverns, relaySupportsWidow } from '../mine/mineWire.js';
@@ -41,6 +42,7 @@ export function welcomeFrame(m, room, now, primary) {
   // a welcome carries - a relay is the PLAYER'S choice (`?server=`,
   // the menu's Relay field), so its deploy name is not our word.
   const relayV = relayVersionOf(m.v);
+  if (primary) this.groupTalkOk = relaySupportsGroupTalk(relayV);
   if (primary) this.foeInventoryOk = relaySupportsFoeInventory(relayV);
   if (primary) { this.seatLiveOk = relaySupportsSeatLive(relayV); this._seatHeardAt = this._now(); }   // SEAT-LIVE: the welcome is the seat's word
   else { const h = this._halo.get(room); if (h) h.foeInventoryOk = relaySupportsFoeInventory(relayV); }

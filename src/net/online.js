@@ -1,6 +1,7 @@
 // @ts-check
 import { validMineIn, mineRoomOf } from './mine/mineWire.js';   // BUNNYFALL (2026-11-25, caverns): the `mn` frame
 import { dmColourOf } from './dmLaw.js';   // BUNNYFALL /dm: the Dungeon Master's colours
+import { isTalkGroup } from './talk/talkLaw.js';
 import { encodeTune, validTune } from './bardTune.js';   // BARDS' COLLEGE
 /** BARDS' COLLEGE: the least gap between my tunes, ms (the relay keeps the same). */
 const BARD_SEND_GAP_MS = 15_000;
@@ -719,6 +720,8 @@ export class OnlineSession {
     this._helloTok = new WeakMap();
     this.presence = !!presence;   // false: a channel's session (CHAT1) - no pose out, a ping for a heartbeat
     this.onChat = null;           // (line) => void: a chat line in - {id, name, text, at, mine}
+    this.onChatTyping = null;
+    this.groupTalkOk = false;
     this.talkOut = null;          // BUNNYFALL RP-TALK: (me) => {vo, lg} on a Local line (net/talk/talkHost.js)
     this.onBard = null;           // BARDS' COLLEGE: ({ id, name, tune }) => void: a bard's tune, played in the building I stand in (net/bardTune.js)
     this.onRed = null;            // RED1: (line) => void: the SERVER's own line - {text, at}, no id and no name, because nobody is speaking it
@@ -2775,11 +2778,15 @@ export class OnlineSession {
     const linked = wired ? { items: wired, item: wired[0] } : {};
     if (ch === 'whisper' && !(typeof to === 'string' && to.trim())) return false;   // BUNNYFALL WHISPER: a private line names who it is for
     const frame = { t: 'chat', text: line, ...(ch != null ? { ch } : {}), ...(ch === 'whisper' ? { to: to.trim() } : {}), ...(vol === 'shout' || vol === 'low' ? { vol } : {}), ...(me ? { me: true } : {}), ...linked };
-    if (ch == null && this.talkOut) Object.assign(frame, this.talkOut(!!me));   // BUNNYFALL RP-TALK
+    if (this.talkOut && (ch == null || (this.groupTalkOk && isTalkGroup(ch)))) Object.assign(frame, this.talkOut(!!me, ch));
     if (!this._send(frame)) return false;
     this._cbucket = gate.bucket;   // the token is spent only on a line that left
     this.stats.chats++;
     return true;
+  }
+
+  sendChatTyping(ch, on) {
+    return this.groupTalkOk && isSocialRoom(this.room) && isTalkGroup(ch) && this._send({ t: 'chatTyping', ch, on });
   }
 
   /** BARDS' COLLEGE: my tune to the others in this building's room (net/bardTune.js), once a BARD_SEND_GAP_MS; the relay

@@ -7,7 +7,7 @@ import { SOCIAL_ROOM } from '../src/net/wire.js';
 const TYPES = ['welcome', 'host', 'world', 'foes', 'own', 'hit', 'trade', 'cast', 'card', 'page', 'duel', 'dref', 'wed',
   'wild', 'wref', 'arena', 'gate', 'siege', 'raid', 'sev', 'serpent', 'wdun', 'rite', 'star', 'ef', 'bw', 'bk', 'sd', 'mn', 'kt', 'eg',
   'watch', 'grant', 'ow', 'park', 'parks', 'parkYeet', 'caravan', 'act', 'join', 'leave', 'trav', 'renown', 'guild',
-  'pose', 'chat', 'holdem', 'iliac', 'gambit', 'roll', 'bard', 'red', 'smsg', 'restart', 'event', 'home', 'dm',
+  'pose', 'chat', 'chatTyping', 'holdem', 'iliac', 'gambit', 'roll', 'bard', 'red', 'smsg', 'restart', 'event', 'home', 'dm',
   'frozen', 'muted', 'law', 'banned', 'slowed', 'lease', 'social', 'stp', 'fol', 'rf', 'hub', 'n', 'found', 'ldo',
   'cfg', 'party', 'amap', 'quest', 'error', 'rpr', 'story', 'cw', 'qf'];
 const ODD = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf', '', 'WELCOME', 'chat ', null, undefined, 5, {}];
@@ -36,7 +36,7 @@ function swapped(t, fn, run) {
   try { run(); } finally { ONLINE_FRAME_HANDLERS.set(t, was); }
 }
 
-test('onlineFrames: the table holds the 78 frame types, each a plain function', () => {
+test('onlineFrames: the table includes every known frame type, each a plain function', () => {
   assert.deepEqual([...ONLINE_FRAME_HANDLERS.keys()].sort(), [...TYPES].sort());
   assert.ok(ONLINE_FRAME_HANDLERS instanceof Map);
   for (const [t, fn] of ONLINE_FRAME_HANDLERS) {
@@ -46,7 +46,8 @@ test('onlineFrames: the table holds the 78 frame types, each a plain function', 
   const law = ONLINE_FRAME_HANDLERS.get('law');
   assert.equal(ONLINE_FRAME_HANDLERS.get('banned'), law);
   assert.equal(ONLINE_FRAME_HANDLERS.get('slowed'), law);
-  assert.equal(new Set(ONLINE_FRAME_HANDLERS.values()).size, 76);
+  assert.equal(ONLINE_FRAME_HANDLERS.get('bw'), ONLINE_FRAME_HANDLERS.get('bk'));
+  assert.equal(new Set(ONLINE_FRAME_HANDLERS.values()).size, TYPES.length - 3);
 });
 
 test('onlineFrames: each type reaches its handler once, with the session, the room, the time, and primary', () => {

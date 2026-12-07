@@ -20,7 +20,7 @@ export const TALK_FEATURES = Object.freeze([
     id: 'rp-talk-dots',
     group: 'interface',
     get title() { return t('features.talkBubbles.dots', 'Typing dots'); },
-    get note() { return t('features.talkBubbles.dotsNote', 'Shows dots over nearby players while they type in Local chat.'); },
+    get note() { return t('features.talkBubbles.dotsNote', 'Shows typing in Local, Party, and Company chat.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'talkDots', initial: true, online: 'player' }),
@@ -29,7 +29,7 @@ export const TALK_FEATURES = Object.freeze([
     id: 'rp-talk-voices',
     group: 'sound',
     get title() { return t('features.talkVoices.title', 'Talking voices'); },
-    get note() { return t('features.talkVoices.note', 'Players babble in their own voice as their words appear. Choose yours with /voice. Follows the Sound volume.'); },
+    get note() { return t('features.talkVoices.note', 'Hear character voices in Local, Party, and Company chat. Choose yours with /voice. Follows the Sound volume.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({
