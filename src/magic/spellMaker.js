@@ -1,7 +1,7 @@
 // Spell maker rules, ported from Daggerfall Unity (MIT, Daggerfall Workshop). A made spell is a classic SPELLS.STD
 // record with a negative index, so it casts like a stock spell; saves store the whole record (saves/save.js).
 
-import { calculateCastCost, customEffectCost, effectiveSpellLevel, EFFECT_COST_TABLE, capPricesBelowRef, capRemovesStep, scribeGoldFromRefSp, SPELL_COST_SKILL_REFERENCE } from './spellcost.js';
+import { calculateCastCost, customEffectCost, effectiveSpellLevel, EFFECT_COST_TABLE, scribeGoldFromCastGold, TARGET_COST_MULT, isCustomPriced } from './spellcost.js';
 import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 import { skillValue } from '../characters/skills.js';
 import { MAGIC_ONLY_KEYS } from './effects.js';
@@ -141,7 +141,7 @@ export function slotHasLevelScaling(slot) {
 
 export const slotsHaveLevelScaling = (slots) => (slots ?? []).some(slotHasLevelScaling);
 export const spellHasLevelScaling = (spell) => (spell?.effects ?? []).some(effectHasLevelScaling);
-export const isPlayerCustomSpell = (spell) => spell?.custom === true && Number.isInteger(spell.index) && spell.index < 0 && !spell.rri && !spell.minimumCastingCost;
+export const isPlayerCustomSpell = (spell) => isCustomPriced(spell) && !spell?.minimumCastingCost;
 export const canCapSpellScaling = (spell) => !!spell && !spell.minimumCastingCost && spellHasLevelScaling(spell);
 
 export function adjustSpellMaxScalingLevel(spell, delta, referenceLevel = MAX_SCALING_LEVEL_MAX) {
@@ -191,6 +191,7 @@ export function spinnerRange(field, effectKey = null, settings = null) {
   let hi = r[1];
   if (field === 'chanceBase' && effectKey === SPELL_ABSORPTION_KEY) hi = Math.min(hi, SPELL_ABSORPTION_CHANCE_BASE_MAX);
   if (field === 'durationBase' && DUR_BASE_CAP_KEYS.has(effectKey)) hi = Math.min(hi, METHOD_D_CAP_DUR_BASE_MAX);
+  if (field === 'durationBase' && effectKey === SPELL_ECONOMY.REGEN_KEY) lo = Math.max(lo, SPELL_ECONOMY.REGEN_MIN_ROUNDS);
   if ((field === 'magnitudeBaseLow' || field === 'magnitudeBaseHigh') && isClassicMagEffectKey(effectKey)) {
     hi = Math.min(hi, METHOD_D_CLASSIC_MAG_MAX);
   }
@@ -311,15 +312,24 @@ export function validateCustomSpellMethodD(spell) {
 }
 
 let _nextCustomIndex = -1;
-// Ready-made spells sold in shops use indexes at or below this ceiling, and made spells never do. The seed skips
-// ready-made indexes, so a restored save never mints a made spell onto one.
+// Ready-made spells sold in shops use indexes at or below this ceiling; -1000..-1099 holds starter and test-room
+// built-ins. The seed skips both bands, so a restored save never mints a made spell onto a built-in index.
 export const READY_MADE_INDEX_CEILING = -45000;
-export const isReadyMadeSpellIndex = (i) => Number.isInteger(i) && i <= READY_MADE_INDEX_CEILING;
-export function mintCustomSpellIndex() { return _nextCustomIndex--; }
+export const BUILT_IN_RESERVED_MAX = -1000;
+export const BUILT_IN_RESERVED_MIN = -1099;
+export const isReadyMadeSpellIndex = (i) => Number.isInteger(i)
+  && (i <= READY_MADE_INDEX_CEILING || (i <= BUILT_IN_RESERVED_MAX && i >= BUILT_IN_RESERVED_MIN));
+export function mintCustomSpellIndex() {
+  while (isReadyMadeSpellIndex(_nextCustomIndex)) _nextCustomIndex--;
+  return _nextCustomIndex--;
+}
 export function seedCustomSpellIndex(spells) {
   for (const sp of spells ?? []) {
-    if (typeof sp?.index === 'number' && !isReadyMadeSpellIndex(sp.index) && sp.index <= _nextCustomIndex) _nextCustomIndex = sp.index - 1;
+    if (typeof sp?.index === 'number' && !isReadyMadeSpellIndex(sp.index) && sp.index <= _nextCustomIndex) {
+      _nextCustomIndex = sp.index - 1;
+    }
   }
+  while (isReadyMadeSpellIndex(_nextCustomIndex)) _nextCustomIndex--;
 }
 export function _resetCustomIndexForTests() { _nextCustomIndex = -1; }
 
@@ -369,21 +379,27 @@ export function spellMakerCost(spell, entity) { return calculateCastCost(spell, 
 
 // DFU's per-effect label has no target multiplier or 5-point floor, so it can read lower than the spell's total.
 // R3.5: the label prices the effect as the cast will, at the caster's capped level (customEffectCost), rounded up.
-export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScalingLevel ?? null } = {}) {
+export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScalingLevel ?? null, rangeType = slot?.rangeType ?? 0 } = {}) {
   if (!slot || slot.type == null || slot.type < 0) return { gold: 0, sp: 0 };
   const st = { ...blankEffectSettings(), ...(slot.settings ?? {}) };
-  const level = effectiveSpellLevel({ maxScalingLevel }, entity?.level ?? 1);
+  const realLevel = Math.max(1, Math.trunc(Number(entity?.level) || 1));
+  const level = effectiveSpellLevel({ maxScalingLevel }, realLevel);
   const e = { type: slot.type, subType: slot.subType ?? -1, ...st };
+  const key = `${e.type},${e.subType & 0xff}`;
+  if (key === SPELL_ECONOMY.REGEN_KEY) e.durationBase = Math.max(SPELL_ECONOMY.REGEN_MIN_ROUNDS, e.durationBase);
   if (slot.ramp === true && canRampEffect(e.type, e.subType)) {
     e.ramp = true;
     e.durationBase = Math.max(SPELL_ECONOMY.RAMP_MIN_ROUNDS, e.durationBase);
   }
-  const allowBelowRef = capPricesBelowRef(maxScalingLevel, entity?.level ?? 1) && capRemovesStep(e, maxScalingLevel, entity?.level ?? 1);
-  const c = customEffectCost(e, (id) => skillValue(entity, id), level, { allowBelowRef, realLevel: entity?.level ?? 1 });
-  // gold is the spell's price, set at the reference level and skill whatever the caster's (rawCastCost)
-  const ref = customEffectCost(e, () => SPELL_COST_SKILL_REFERENCE, SPELL_ECONOMY.SCRIBE_REF_LEVEL);
-  if (!(c.castGold > 0 || ref.castGold > 0)) return { gold: 0, sp: 0 };
-  return { gold: scribeGoldFromRefSp(Math.ceil(ref.refSp - 1e-9)), sp: Math.ceil(c.sp - 1e-9) };
+  const skillOf = (id) => skillValue(entity, id);
+  const c = customEffectCost(e, skillOf, level, { realLevel });
+  const uncap = level === realLevel ? c : customEffectCost(e, skillOf, realLevel, { realLevel });
+  if (!(c.castGold > 0 || uncap.castGold > 0)) return { gold: 0, sp: 0 };
+  const m = TARGET_COST_MULT[rangeType] ?? 1.0;
+  return {
+    gold: scribeGoldFromCastGold(uncap.castGold * m),
+    sp: Math.ceil(c.sp * m - 1e-9),
+  };
 }
 
 export const SPELLBOOK_TEMPLATE_INDEX = 132;

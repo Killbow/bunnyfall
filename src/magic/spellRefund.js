@@ -15,7 +15,7 @@ const NOT_SCRIBED_INDICES = Object.freeze(new Set([-1000]));
 
 /** A record the player scribed at a Spell Maker (not a ready-made, signature, starting, beast or blood power). @param {any} sp */
 export function isScribedSpell(sp) {
-  return !!sp && sp.custom === true && !sp.minimumCastingCost && !sp.tag && !sp.path && !sp.rri
+  return !!sp && sp.custom === true && !sp.minimumCastingCost && !sp.tag && !sp.path && !sp.discipline && !sp.builtIn && !sp.rri
     && Number.isInteger(sp.index) && sp.index < 0 && !isReadyMadeSpellIndex(sp.index) && !NOT_SCRIBED_INDICES.has(sp.index);
 }
 

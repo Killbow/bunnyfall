@@ -9,12 +9,15 @@ export const SPELL_ECONOMY = Object.freeze({
   PRICE_TAPER_START: 30,
   DOT_KEYS: Object.freeze(['1,0', '1,1', '1,2']),
   REGEN_KEY: '18,255',
-  REGEN_DUR_EXP: 0.65,
+  REGEN_DUR_EXP: 0.85,
+  REGEN_DELAY_MULT: 8 / 28,
+  REGEN_MIN_ROUNDS: 5,
   BUILT_IN_REGEN_DUR_EXP: 0.80,
-  BASE_POINT_SURCHARGE: 5,
+  BASE_POINT_SURCHARGE: 1,
   REGEN_MAX_ROUNDS: 60,
   DOT_MAX_ROUNDS: 60,
-  DOT_DUR_EXP: 0.5,
+  DOT_DELAY_MULT: 0.80,
+  DOT_DUR_EXP: 0.45,
   RAMP_CLIMB_SHARE: 0.6,
   RAMP_RUN_MAX_ROUNDS: 60,
   RAMP_MIN_ROUNDS: 5,
@@ -60,6 +63,14 @@ export function deliveredPriceKey(key) {
   return /^(4,[0-2]|10,[0-9])$/.test(key) ? key : null;
 }
 
+/** Smooth per-point gold rate on a B = 28 delivered spine, with Lv 1..9 relief and 90% Live at Lv 10..60. */
+export function base28Rate(level) {
+  const L = Math.max(1, Math.trunc(Number(level) || 1));
+  if (L <= 5) return 6.80 - 0.925 * (L - 1);
+  if (L <= 9) return 3.10 - 0.075 * (L - 5);
+  return 25.2 / Math.min(L, 15);
+}
+
 /** Returns the tick at which a ramped spell of `rounds` reaches its peak. */
 export const rampPeakTick = (rounds) => Math.max(2, Math.round(SPELL_ECONOMY.RAMP_CLIMB_SHARE * rounds));
 
@@ -67,10 +78,11 @@ export const rampPeakTick = (rounds) => Math.max(2, Math.round(SPELL_ECONOMY.RAM
 export const rampShare = (done, rounds) => Math.min(1, Math.max(0, done) / (rampPeakTick(rounds) - 1));
 
 /** Returns the price of `rounds` ticks in units of one direct cast; a ramp pays each tick's share of the peak. */
-export function overTimeFactor(rounds, exp, ramp = false) {
-  const n = Math.max(1, Math.trunc(rounds));
-  if (!ramp) return n ** exp;
+export function overTimeFactor(rounds, exp, ramp = false, delayMult = 1) {
+  const raw = Math.trunc(rounds);
+  if (!ramp) return delayMult * (Math.max(1, raw) ** exp);
+  const n = Math.max(SPELL_ECONOMY.RAMP_MIN_ROUNDS, raw);
   let sum = 0;
   for (let t = 1; t <= n; t++) sum += (t ** exp - (t - 1) ** exp) * rampShare(t - 1, n);
-  return sum;
+  return delayMult * sum;
 }
