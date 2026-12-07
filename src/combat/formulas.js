@@ -415,7 +415,6 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
       nowMinutes: enchantCtx?.nowMinutes ?? null, ctx: enchantCtx,
     });
   }
-  // R4.1: a foe blow at the player tells the player door what the tail's guards kept, for the guard floor.
   if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
     const racialKeep = racialGuardKeep(attacker, target, takenInfo.kind);
     const guardScale = blowTakenGuardScale(attacker, target, weapon, takenInfo);

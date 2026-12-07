@@ -600,6 +600,5 @@ test('predict reads rampDone, excludes exhausted ramps at 60 rounds, and uses sa
     t += 5000;
     state = m.update(p, t);
   }
-  // Tick at rampDone = 3 of rampRounds = 6 (peak tick = 4 -> share = 1.0) with damageScale = 2 -> -200/rd = -40/s; second entry exhausted.
   assert.ok(near(state.rates.health, -40, 1e-6), `expected -40/s, got ${state.rates.health}`);
 });

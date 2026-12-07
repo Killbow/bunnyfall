@@ -125,7 +125,6 @@ export function createShieldBar(doc, track, label) {
     draw(view, list, now, dt, rps = null, sinceRoundMs = 0) {
       if (view && view.remaining > 0) {
         if (st.mode !== 'shield') { st.ghost = null; st.cap = 0; }
-        // A recast or a new tier keeps the bar's full at the most the stack has held, while shrinking after a lapse/dispel.
         const switched = st.prev && st.prev.tier !== view.tier;
         if (switched && shieldEnding(st.prev.entries, list) === 'break') { shatter(st.prev.pct); st.ghost = null; st.cap = 0; }
         else if (st.prev) {

@@ -44,7 +44,6 @@ test('50% Live flat floor, 20% Spellbook cap floor, never more than live, and bu
   assert.equal(sp(spell(slot(10, 8, 1, 300, 300, 0, 0), 0)), 75);
   assert.equal(sp(spell(slot(4, 0, 1, 20, 20, 0, 0)), caster(1, 35)), 57);
   assert.equal(sp(spell(slot(4, 0, 1, 300, 300, 0, 0)), caster(3, 100)), 113);
-  // A capped effect floors per-effect against the equivalent flat cost of the capped output (never undercutting Flat 100).
   const big = slot(4, 0, 1, 1, 1, 100, 100);
   const capped = (cap) => sp(spell(big, 2, cap ? { maxScalingLevel: cap } : {}));
   assert.deepEqual([null, 25, 20, 10, 3].map(capped), [190, 190, 190, 190, 113]);

@@ -224,7 +224,6 @@ test('Classic SpellbookWindow renders free Max Scaling Level control only on sca
   const beforeSp = book._rows[0].cost;
 
   const px = SPELLBOOK_LAYOUT.x, py = SPELLBOOK_LAYOUT.y;
-  // Clicking + from Uncapped is a no-op; clicking - enters at the caster's level and clones without mutating the source object.
   book.click(px + SPELLBOOK_SCALE_RECTS.up[0] + 2, py + SPELLBOOK_SCALE_RECTS.up[1] + 2);
   assert.equal(book.selected.maxScalingLevel, undefined);
   book.click(px + SPELLBOOK_SCALE_RECTS.down[0] + 2, py + SPELLBOOK_SCALE_RECTS.down[1] + 2);
