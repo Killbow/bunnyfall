@@ -542,7 +542,7 @@ export const HIT_SPELL_SETTING_TOPS = Object.freeze({
 export const MAX_SCALING_LEVEL_WIRE_MAX = 100;
 export const validMaxScalingLevel = (v) => v === undefined || v === null || v === 0
   || (Number.isInteger(v) && v >= 1 && v <= MAX_SCALING_LEVEL_WIRE_MAX);
-const DUR_BASE_CAP_WIRE_KEYS = new Set(['0,255', '19,255', '52,255', '53,255']);
+const DUR_BASE_CAP_WIRE_KEYS = new Set(['0,255', '1,0', '1,1', '1,2', '18,255', '19,255', '52,255', '53,255']);
 const isClassicMagWireEffect = (type, sub) => type === 7 || type === 9 || (type === 11 && sub <= 7) || (type >= 56 && type <= 63);
 export const withinSpellmaker = (spell) => !!spell && validMaxScalingLevel(spell.maxScalingLevel)
   && Array.isArray(spell.effects)
@@ -552,6 +552,7 @@ export const withinSpellmaker = (spell) => !!spell && validMaxScalingLevel(spell
     const key = `${e.type},${sub}`;
     if ((e.durationBase ?? 0) + (e.durationMod ?? 0) > 120) return false;
     if (DUR_BASE_CAP_WIRE_KEYS.has(key) && (e.durationBase ?? 0) > 60) return false;
+    if (e.ramp && (e.type !== 1 || sub > 2 || (e.durationBase ?? 0) < 5)) return false;
     if (key === '20,255' && (e.chanceBase ?? 0) > 50) return false;
     if (isClassicMagWireEffect(e.type, sub)) return (e.magnitudeBaseLow ?? 0) <= 100 && (e.magnitudeBaseHigh ?? 0) <= 100;
     return (e.magnitudeBaseHigh ?? 0) + 4 * (e.magnitudeLevelHigh ?? 0) <= 500;
