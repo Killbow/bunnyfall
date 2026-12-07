@@ -46,6 +46,7 @@ invariants:
 traps:
   - "The player's `pos` is the feet: the start marker sits 0.3 m over the mouth tunnel's floor, never 1.75 m up."
   - "Billboard batch centres are the base; never add half the height."
+  - "Wall markers sit above the raised cavern rim and share their horizontal position with the shoring target."
   - "Walking into a mouth runs from onlineWorld's frame alone; offline probes call `window.__mine()`."
   - "A mouth stays disarmed after entry or a landing until the player steps beyond `MOUTH_REARM_M` (`8` m), or the way out lands them straight back inside."
 tags:
