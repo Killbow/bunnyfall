@@ -27,7 +27,7 @@ invariants:
   - "`shieldView` shows spell shields (`abilityPool == null`) as one stack, since a broken spell shield passes its overflow to the next (`drainShieldList`) until the last one, which the Spell Shield gate may end the blow at (`spell-shield-gate`); an ability shield shows only when no spell shield is active, and the other tier follows as `+N`."
   - "Shield points are `shieldAbsorbsLeft` (points times soak mods), the same number the Shield tooltip shows."
   - "Given the game clock (`ownMinutes()`), `update` counts real time only while that clock moves (at most 0.1 s a frame), so a pause stretches no round and the Shield time resumes where it stopped; the hidden HUD keeps feeding it."
-  - "`canMove` hides any rate below `MIN_SHOWN_RATE` (0.04/s); a career's Regenerate Health, the slowest modelled source, is 0.05/s."
+  - "`canMove` hides any rate below `MIN_SHOWN_RATE` (0.04/s); a career's Regenerate Health, the slowest modeled source, is 0.05/s."
   - "A stack that breaks shatters; one that lapses or is Dispelled fades over `SHIELD_LAPSE_MS`; a pool breaking inside an active stack drops a chunk only."
 traps:
   - "`vitalRates.js` keeps its own catch-up cap: importing `worldTick` from the HUD forms an import cycle."

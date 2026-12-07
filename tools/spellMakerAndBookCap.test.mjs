@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SPINNER_RANGES, SPELLBOOK_TEMPLATE_INDEX,
-  blankEffectSettings, setSetting, stepSetting, buildCustomSpell, createCustomSpell,
+  blankEffectSettings, setSetting, stepSetting, spinnerRange, buildCustomSpell, createCustomSpell,
   editedEffectCost, spellMakerCost,
   stepMaxScalingLevel, normalizeMaxScalingLevel, canCapSpellScaling,
 } from '../src/magic/spellMaker.js';
@@ -107,6 +107,9 @@ test('withinSpellmaker and wire validators enforce Method D bounds and CAST_LEVE
 
   assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseLow: 501 }] }), false);
   assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseHigh: 501 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseLow: 500, magnitudeBaseHigh: 0 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeLevelBase: 100, magnitudeLevelHigh: 0 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [] }), false);
   assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, magnitudeBaseHigh: 500, magnitudeLevelHigh: 1 }] }), false);
   assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, durationBase: 121 }] }), false);
   assert.equal(withinSpellmaker({ effects: [{ ...validFlatFx, durationBase: 120, durationMod: 1 }] }), false);
@@ -183,8 +186,8 @@ test('Classic SpellbookWindow renders free Max Scaling Level control only on sca
   _setSpellbookArtForTests({ base: { w: 259, h: 164 }, buy: { w: 259, h: 164 } });
   const caster = makeCaster(37, 1234);
   const shield = buildCustomSpell({
-    name: 'Long Shield', element: 4, rangeType: 0, index: -1,
-    slots: [{ type: 35, subType: 255, settings: { durationBase: 1, durationMod: 59, durationPerLevel: 1, magnitudeBaseLow: 200, magnitudeBaseHigh: 200, magnitudeLevelBase: 5, magnitudeLevelHigh: 5, magnitudePerLevel: 1 } }],
+    name: 'Long Shield', element: 4, rangeType: 2, index: -1,
+    slots: [{ type: 4, subType: 0, settings: { magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } }],
   });
   const stockSleep = {
     name: 'Sleep', index: 51, element: 4, rangeType: 2, icon: 5,
@@ -221,27 +224,39 @@ test('Classic SpellbookWindow renders free Max Scaling Level control only on sca
   const beforeSp = book._rows[0].cost;
 
   const px = SPELLBOOK_LAYOUT.x, py = SPELLBOOK_LAYOUT.y;
+  // Clicking + from Uncapped is a no-op; clicking - enters at the caster's level and clones without mutating the source object.
   book.click(px + SPELLBOOK_SCALE_RECTS.up[0] + 2, py + SPELLBOOK_SCALE_RECTS.up[1] + 2);
+  assert.equal(book.selected.maxScalingLevel, undefined);
+  book.click(px + SPELLBOOK_SCALE_RECTS.down[0] + 2, py + SPELLBOOK_SCALE_RECTS.down[1] + 2);
+  assert.equal(book.selected.maxScalingLevel, caster.level);
+  assert.equal(shield.maxScalingLevel, undefined);
+  book.setSelectedScalingCap(1);
   book.click(px + SPELLBOOK_SCALE_RECTS.up[0] + 2, py + SPELLBOOK_SCALE_RECTS.up[1] + 2);
-  assert.equal(shield.maxScalingLevel, 2);
+  assert.equal(book.selected.maxScalingLevel, 2);
+  assert.equal(book.selected.edited, true);
   assert.equal(caster.goldPieces, 1234);
   assert.ok(book._rows[0].cost < beforeSp);
   assert.equal(book._rows[0].text, `${book._rows[0].cost} - Long Shield`);
 
   book.click(px + SPELLBOOK_SCALE_RECTS.reset[0] + 4, py + SPELLBOOK_SCALE_RECTS.reset[1] + 2);
-  assert.equal(shield.maxScalingLevel, null);
+  assert.equal(book.selected.maxScalingLevel, null);
   assert.equal(book._rows[0].cost, beforeSp);
   assert.equal(caster.goldPieces, 1234);
 
   // Clicking on the slider track jumps the cap and refreshes SP live.
   book.click(px + SPELLBOOK_SCALE_RECTS.track[0] + 2, py + SPELLBOOK_SCALE_RECTS.track[1] + 2);
-  assert.ok(Number.isInteger(shield.maxScalingLevel) && shield.maxScalingLevel >= 1);
+  assert.ok(Number.isInteger(book.selected.maxScalingLevel) && book.selected.maxScalingLevel >= 1);
   book.click(px + SPELLBOOK_SCALE_RECTS.reset[0] + 4, py + SPELLBOOK_SCALE_RECTS.reset[1] + 2);
-  assert.equal(shield.maxScalingLevel, null);
+  assert.equal(book.selected.maxScalingLevel, null);
 
   book.selectNext();
   assert.equal(book.selected, stockSleep);
   assert.equal(book.canCapSelected(), true);
+  book.setSelectedScalingCap(10);
+  assert.equal(stockSleep.maxScalingLevel, undefined);
+  assert.equal(caster.spells[1].maxScalingLevel, 10);
+  assert.equal(caster.spells[1].edited, true);
+  assert.equal(caster.spells[1].custom, undefined);
   book.selectNext();
   assert.equal(book.selected, rriSpell);
   assert.equal(book.canCapSelected(), true);
@@ -301,6 +316,8 @@ function createFakeDom() {
     getAttribute(k) { return this.attributes.get(k) ?? null; }
     removeAttribute(k) { this.attributes.delete(k); }
     hasAttribute(k) { return this.attributes.has(k); }
+    get nodeType() { return this.tagName === '#TEXT' ? 3 : 1; }
+    get ownerDocument() { return doc; }
     focus() {}
     blur() {}
     remove() {}
@@ -343,6 +360,7 @@ function createFakeDom() {
     body,
     activeElement: null,
     createElement: (tag) => new FakeEl(tag),
+    createTextNode: (t) => Object.assign(new FakeEl('#text'), { textContent: String(t) }),
     getElementById: () => null,
     querySelectorAll: (s) => body.querySelectorAll(s),
     addEventListener() {},
@@ -361,7 +379,7 @@ test('Enhanced Spellbook renders free Max Scaling Level control, updates SP cost
     const caster = makeCaster(37, 777);
     const regen = buildCustomSpell({
       name: 'Long Regen', element: 4, rangeType: 0, index: -1,
-      slots: [{ type: 18, subType: 255, settings: { durationBase: 1, durationMod: 59, durationPerLevel: 1, magnitudeBaseLow: 50, magnitudeBaseHigh: 50, magnitudeLevelBase: 6, magnitudeLevelHigh: 6, magnitudePerLevel: 1 } }],
+      slots: [{ type: 18, subType: 255, settings: { durationBase: 5, durationMod: 55, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 20, magnitudeLevelHigh: 20, magnitudePerLevel: 1 } }],
     });
     const stock = {
       name: 'Balyna\'s Balm', index: 12, element: 4, rangeType: 0, icon: 4,
@@ -379,34 +397,35 @@ test('Enhanced Spellbook renders free Max Scaling Level control, updates SP cost
       spells: () => caster.spells,
       castCost: (sp) => calculateCastCost(sp, caster).sp,
     });
-    const upBtn = host.querySelector('[data-focus="scale-up"]');
-    assert.ok(upBtn);
-    upBtn.onclick();
-    upBtn.querySelector?.('*');
-    host.querySelector('[data-focus="scale-up"]').onclick();
-
-    assert.equal(regen.maxScalingLevel, 2);
+    const capWrap = host.querySelector('.sb-scalecap');
+    assert.equal(capWrap.className, 'sb-scalecap');
+    for (const gone of ['scale-up', 'scale-down', 'scale-slider', 'scale-reset']) assert.equal(host.querySelector(`[data-focus="${gone}"]`), null, `the old ${gone} control is gone`);
+    const pick = host.querySelector('[data-focus="scale-pick"]');
+    assert.ok(pick, 'the level list is there');
+    assert.equal(pick.value, '', 'an uncapped spell shows Auto');
+    assert.deepEqual(pick.children.map((o) => o.textContent).slice(0, 3), ['Auto', 'Lv 1', 'Lv 2']);
+    assert.equal(pick.children.length, 61, 'Auto and Lv 1 to Lv 60');
+    assert.equal(pick.children.at(-1).textContent, 'Lv 60');
+    pick.value = '3';
+    pick.onchange();
+    assert.equal(regen.maxScalingLevel, undefined);
+    assert.equal(caster.spells[0].maxScalingLevel, 3);
+    assert.equal(caster.spells[0].edited, true);
     assert.equal(caster.goldPieces, 777);
     const cappedCost = Number(host.querySelector('.sb-cost').textContent);
     assert.ok(cappedCost < uncappedCost);
     assert.match(host.querySelector('.px-qtimer').textContent, new RegExp(`^${cappedCost} spell points`));
+    const again = host.querySelector('[data-focus="scale-pick"]');
+    assert.equal(again.value, '3', 'the list shows the chosen level after the page redraws');
 
-    const slider = host.querySelector('[data-focus="scale-slider"]');
-    assert.ok(slider);
-    assert.equal(slider.min, '1');
-    assert.equal(slider.max, '100');
-    slider.value = '10';
-    slider.oninput();
-    assert.equal(regen.maxScalingLevel, 10);
-    const sliderCost = Number(host.querySelector('.sb-cost').textContent);
-    assert.match(host.querySelector('.sb-capval').textContent, /^Cap Lv 10 \(\d+ SP\)$/);
-    assert.match(host.querySelector('.px-qtimer').textContent, new RegExp(`^${sliderCost} spell points`));
+    again.value = '2';
+    again.onchange();
+    assert.equal(caster.spells[0].maxScalingLevel, 2);
 
-    const resetBtn = host.querySelector('[data-focus="scale-reset"]');
-    assert.ok(resetBtn);
-    assert.equal(resetBtn.textContent, 'Reset (Auto)');
-    resetBtn.onclick();
-    assert.equal(regen.maxScalingLevel, null);
+    const last = host.querySelector('[data-focus="scale-pick"]');
+    last.value = '';
+    last.onchange();
+    assert.equal(caster.spells[0].maxScalingLevel, null);
     assert.equal(Number(host.querySelector('.sb-cost').textContent), uncappedCost);
     assert.equal(caster.goldPieces, 777);
 
@@ -516,8 +535,11 @@ test('editBookSpell and save round-tripping preserve renamed stock and RRI spell
   assert.equal(sanitizeSavedSpell({ index: -1, custom: true, maxScalingLevel: 0 }).maxScalingLevel, null);
   assert.equal(sanitizeSavedSpell({ index: -1, custom: true, maxScalingLevel: 101 }).maxScalingLevel, undefined);
   assert.equal(normalizeMaxScalingLevel(0), null);
-  assert.equal(stepMaxScalingLevel(null, 1, 30), 1);
+  assert.equal(stepMaxScalingLevel(null, 1, 30), null);
   assert.equal(stepMaxScalingLevel(null, -1, 30), 30);
   assert.equal(stepMaxScalingLevel(1, -1, 30), null);
   assert.equal(stepMaxScalingLevel(100, 1, 30), null);
+  assert.equal(blankEffectSettings('18,255').durationBase, 5);
+  assert.deepEqual(spinnerRange('durationBase', '1,0', null, true), [5, 60]);
+  assert.equal(stepSetting(blankEffectSettings('1,0'), 'durationBase', -1, '1,0', true).durationBase, 5);
 });

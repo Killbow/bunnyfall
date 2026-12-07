@@ -18,17 +18,19 @@ const small = { type: 4, subType: 0, settings: { magnitudeBaseLow: 10, magnitude
 const spell = (cap, slots) => buildCustomSpell({ rangeType: 0, element: 0, slots, maxScalingLevel: cap, index: -7 });
 const sp = (s, lv) => calculateCastCost(s, caster(lv), { portMods: false, online: true }).sp;
 
-test('a cap below 20 stops growth, prices damage as the same output per level, and takes no step off for free', () => {
+test('a cap stops growth, floors each capped effect at its equivalent flat cost, and takes no step off for free', () => {
   for (const lv of [5, 10, 19]) assert.equal(sp(spell(19, [big]), lv), sp(spell(undefined, [big]), lv), `Lv ${lv}`);
-  const capped = sp(spell(4, [big]), 10);
-  const flat = sp(spell(undefined, [{ ...big, settings: { ...big.settings, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } }]), 10);
-  assert.ok(capped <= sp(spell(undefined, [big]), 10), 'a cap never costs more than the same spell without one');
-  const sameOutput = { ...big, settings: { ...big.settings, magnitudeLevelBase: 40, magnitudeLevelHigh: 40 } };
-  assert.equal(capped, sp(spell(undefined, [sameOutput]), 10), 'a capped damage spell costs the uncapped spell with the same output above the 20% cap floor');
-  assert.ok(flat >= capped, '50% Live flat floor keeps dedicated flat spells at least as expensive as capped spells');
-  const ward = { type: 35, subType: 255, settings: { durationBase: 10, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 20, magnitudeLevelHigh: 20, magnitudePerLevel: 1 } };
-  assert.ok(sp(spell(5, [ward]), 10) < sp(spell(undefined, [ward]), 10), 'a capped Shield drops below uncapped');
-  assert.ok(sp(spell(5, [ward]), 10) >= sp(spell(1, [ward]), 10), 'a capped Shield drops monotonically with the cap');
+  const capped10 = sp(spell(4, [big]), 10);
+  const flat500 = sp(spell(undefined, [{ ...big, settings: { ...big.settings, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } }]), 10);
+  assert.ok(capped10 <= sp(spell(undefined, [big]), 10), 'a cap never costs more than the same spell without one');
+  assert.equal(capped10, sp(spell(undefined, [big]), 10), 'a capped effect never exceeds its uncapped cost');
+  assert.equal(sp(spell(4, [big]), 40), flat500, 'a capped damage spell floors at the equivalent flat cost when below uncapped');
+  const boltScale = { type: 4, subType: 0, settings: { magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
+  const flat101 = sp(spell(undefined, [{ ...boltScale, settings: { ...boltScale.settings, magnitudeBaseLow: 101, magnitudeBaseHigh: 101, magnitudeLevelBase: 0, magnitudeLevelHigh: 0 } }]), 10);
+  assert.equal(sp(spell(1, [boltScale]), 10), flat101);
+  const ward = { type: 35, subType: 255, settings: { durationBase: 10, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
+  assert.ok(sp(spell(1, [ward]), 40) < sp(spell(undefined, [ward]), 40), 'a capped Shield drops below uncapped');
+  assert.ok(sp(spell(5, [ward]), 40) >= sp(spell(1, [ward]), 40), 'a capped Shield drops monotonically with the cap');
   const noStep = { type: 4, subType: 0, settings: { magnitudeBaseLow: 5, magnitudeBaseHigh: 5, magnitudeLevelBase: 58, magnitudeLevelHigh: 58, magnitudePerLevel: 2 } };
   assert.equal(sp(spell(2, [noStep]), 3), sp(spell(undefined, [noStep]), 3), 'a cap that removes no level step prices the same as the spell without one');
   assert.equal(capPricesBelowRef(19, 19), false);

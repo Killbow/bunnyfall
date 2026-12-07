@@ -234,7 +234,7 @@ export class EffectSettingsEditorWindow {
     if (!this.enabled(field)) return;
     const slot = this.deps.slot;
     if (!slot) return;
-    slot.settings = stepSetting(slot.settings ?? blankEffectSettings(), field, delta, slot.key);
+    slot.settings = stepSetting(slot.settings ?? blankEffectSettings(slot.key), field, delta, slot.key, slot.ramp === true);
     this.deps.onSettingsChanged?.();
   }
 
@@ -242,7 +242,7 @@ export class EffectSettingsEditorWindow {
     if (!this.enabled(field) || !Number.isFinite(Number(value))) return;
     const slot = this.deps.slot;
     if (!slot) return;
-    slot.settings = setSetting(slot.settings ?? blankEffectSettings(), field, value, slot.key);
+    slot.settings = setSetting(slot.settings ?? blankEffectSettings(slot.key), field, value, slot.key, slot.ramp === true);
     this.deps.onSettingsChanged?.();
   }
 
@@ -257,8 +257,8 @@ export class EffectSettingsEditorWindow {
     if (slot.ramp === true) delete slot.ramp;
     else {
       slot.ramp = true;
-      const st = slot.settings ?? blankEffectSettings();
-      if ((st.durationBase ?? 1) < SPELL_ECONOMY.RAMP_MIN_ROUNDS) slot.settings = setSetting(st, 'durationBase', SPELL_ECONOMY.RAMP_MIN_ROUNDS, slot.key);
+      const st = slot.settings ?? blankEffectSettings(slot.key);
+      if ((st.durationBase ?? 1) < SPELL_ECONOMY.RAMP_MIN_ROUNDS) slot.settings = setSetting(st, 'durationBase', SPELL_ECONOMY.RAMP_MIN_ROUNDS, slot.key, true);
     }
     this.deps.onSettingsChanged?.();
   }
@@ -466,7 +466,7 @@ export class SpellMakerWindow {
     if (slot === -1) return;
     this.slots[slot] = {
       type: effect.type, subType: effect.subType, key: effect.key,
-      settings: blankEffectSettings(),
+      settings: blankEffectSettings(effect.key),
     };
     this._updateAllowedButtons();
     this.editOrDeleteSlot = slot;

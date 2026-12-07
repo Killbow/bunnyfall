@@ -13,13 +13,15 @@ import {
 } from './spellbookWindow.js';
 import { effectByKey, classicEffectSettings } from '../magic/spellEffects.js';
 import {
-  canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel,
-  MAX_SCALING_LEVEL_MIN, MAX_SCALING_LEVEL_MAX,
+  canCapSpellScaling, normalizeMaxScalingLevel,
+  MAX_SCALING_LEVEL_MIN,
 } from '../magic/spellMaker.js';
 import { isCustomPriced } from '../magic/spellcost.js';
 
 const capFloorTip = () => t('spellbook.capFloorTip',
   'A cap lowers this spell\'s strength. It costs less only when the capped spell would be cheaper as a fixed-strength spell.');
+/** The highest level the spellbook's level list offers. */
+export const CAP_PICK_MOST = 60;
 import { t } from './textManager.js';
 import { shownSpellName } from '../items/loot.js';
 import { spellQuickslot, setSpellQuickslot, clearSpellQuickslot } from '../items/quickslots.js';
@@ -274,68 +276,35 @@ function paint() {
     parameters.append(frame);
   }
   if (sel.canCap) {
-    const capRow = el('div', 'sb-frame sb-scalecap');
+    const applyCap = (next) => {
+      const cur = normalizeMaxScalingLevel(sel.spell?.maxScalingLevel);
+      if (next === cur) return next;
+      const list = deps.spells?.();
+      const idx = Array.isArray(list) ? (list[sel.i] === sel.spell ? sel.i : list.indexOf(sel.spell)) : -1;
+      const updated = idx >= 0 ? editBookSpell(list, idx, { maxScalingLevel: next }) : null;
+      if (updated) sel.spell = updated;
+      else sel.spell.maxScalingLevel = next;
+      sel.maxScalingLevel = next;
+      return next;
+    };
+    const capRow = el('div', 'sb-scalecap');
     capRow.append(el('span', 'sb-renamelabel', t('spellbook.maxScalingLevel', 'Max scaling level')));
     if (isCustomPriced(sel.spell)) capRow.title = capFloorTip();
-    const curCap = sel.maxScalingLevel ?? Math.max(
-      MAX_SCALING_LEVEL_MIN,
-      Math.min(MAX_SCALING_LEVEL_MAX, Math.trunc(Number(deps.entity?.level) || MAX_SCALING_LEVEL_MAX)),
-    );
-    const down = el('button', 'act sb-capbtn', '-');
-    down.type = 'button';
-    down.setAttribute('data-focus', 'scale-down');
-    down.setAttribute('aria-label', t('spellbook.lowerCapTip', 'Lower max scaling level'));
-    down.onclick = () => {
-      adjustSpellMaxScalingLevel(sel.spell, -1, deps.entity?.level);
+    const pick = document.createElement('select');
+    pick.className = 'sb-cappick';
+    pick.setAttribute('data-focus', 'scale-pick');
+    pick.setAttribute('aria-label', t('spellbook.maxScalingLevel', 'Max scaling level'));
+    const option = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; pick.append(o); };
+    option('', t('spellbook.capAuto', 'Auto'));
+    for (let lv = MAX_SCALING_LEVEL_MIN; lv <= CAP_PICK_MOST; lv++) option(String(lv), t('spellbook.capLevelOption', 'Lv {level}', { level: lv }));
+    if (sel.maxScalingLevel > CAP_PICK_MOST) option(String(sel.maxScalingLevel), t('spellbook.capLevelOption', 'Lv {level}', { level: sel.maxScalingLevel }));
+    pick.value = sel.maxScalingLevel != null ? String(sel.maxScalingLevel) : '';
+    pick.onchange = () => {
+      applyCap(pick.value === '' ? null : normalizeMaxScalingLevel(Number(pick.value)));
       notice = null;
       render();
     };
-    const slider = document.createElement('input');
-    slider.type = 'range';
-    slider.className = 'sb-capslider';
-    slider.min = String(MAX_SCALING_LEVEL_MIN);
-    slider.max = String(MAX_SCALING_LEVEL_MAX);
-    slider.value = String(curCap);
-    slider.setAttribute('data-focus', 'scale-slider');
-    slider.setAttribute('aria-label', t('spellbook.maxScalingLevel', 'Max scaling level'));
-    const up = el('button', 'act sb-capbtn', '+');
-    up.type = 'button';
-    up.setAttribute('data-focus', 'scale-up');
-    up.setAttribute('aria-label', t('spellbook.raiseCapTip', 'Raise max scaling level'));
-    up.onclick = () => {
-      adjustSpellMaxScalingLevel(sel.spell, 1, deps.entity?.level);
-      notice = null;
-      render();
-    };
-    const capLabel = sel.maxScalingLevel != null
-      ? t('spellbook.capLevel', 'Cap Lv {level}', { level: sel.maxScalingLevel })
-      : t('spellbook.uncapped', 'Uncapped');
-    const preview = el('span', 'sb-chip sb-capval', `${capLabel} (${sel.cost} SP)`);
-    slider.oninput = () => {
-      setSpellMaxScalingLevel(sel.spell, Number(slider.value));
-      const nextCost = spellPointCost(sel.spell, deps.castCost);
-      preview.textContent = `${t('spellbook.capLevel', 'Cap Lv {level}', { level: sel.spell.maxScalingLevel })} (${nextCost} SP)`;
-      const rowCost = selectedRow?.querySelector('.sb-cost');
-      if (rowCost) rowCost.textContent = String(nextCost);
-      const timer = meta.querySelector('.px-qtimer');
-      if (timer) {
-        const nowShort = Number.isFinite(magicka) && nextCost > magicka;
-        timer.className = `px-qtimer${nowShort ? ' urgent' : ''}`;
-        timer.textContent = nowShort ? `${nextCost} spell points. Not enough magicka` : `${nextCost} spell points`;
-      }
-    };
-    slider.onchange = () => { notice = null; render(); };
-    const reset = el('button', `act sb-capreset${sel.maxScalingLevel == null ? ' on' : ''}`, t('spellbook.autoCap', 'Reset (Auto)'));
-    reset.type = 'button';
-    reset.setAttribute('data-focus', 'scale-reset');
-    reset.disabled = sel.maxScalingLevel == null;
-    reset.title = t('spellbook.uncapTitle', 'Reset to uncapped');
-    reset.onclick = () => {
-      setSpellMaxScalingLevel(sel.spell, null);
-      notice = null;
-      render();
-    };
-    capRow.append(down, slider, up, preview, reset);
+    capRow.append(pick);
     parameters.append(capRow);
   }
   detail.append(illustrated ? el('h3', 'sb-inline-heading', t('spellbook.effects', 'Effects')) : pxDivider(t('spellbook.effects', 'Effects')));

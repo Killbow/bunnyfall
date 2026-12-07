@@ -44,13 +44,17 @@ test('50% Live flat floor, 20% Spellbook cap floor, never more than live, and bu
   assert.equal(sp(spell(slot(10, 8, 1, 300, 300, 0, 0), 0)), 75);
   assert.equal(sp(spell(slot(4, 0, 1, 20, 20, 0, 0)), caster(1, 35)), 57);
   assert.equal(sp(spell(slot(4, 0, 1, 300, 300, 0, 0)), caster(3, 100)), 113);
-  // A capped spell holds at least 20% of uncapped cost so 1+100/lv capped to Lv 1 cannot undercut Flat 100.
+  // A capped effect floors per-effect against the equivalent flat cost of the capped output (never undercutting Flat 100).
   const big = slot(4, 0, 1, 1, 1, 100, 100);
   const capped = (cap) => sp(spell(big, 2, cap ? { maxScalingLevel: cap } : {}));
-  assert.deepEqual([null, 25, 20, 10, 3].map(capped), [190, 158, 127, 64, 38]);
+  assert.deepEqual([null, 25, 20, 10, 3].map(capped), [190, 190, 190, 190, 113]);
   assert.equal(capped(1), 38);
   assert.ok(capped(1) >= sp(spell(slot(4, 0, 1, 100, 100, 0, 0))));
-  assert.equal(capped(10), sp(spell(slot(4, 0, 1, 1, 1, 100, 100, { settings: { ...big.settings, magnitudePerLevel: 3 } }))));
+  assert.equal(capped(3), sp(spell(slot(4, 0, 1, 301, 301, 0, 0))));
+  assert.equal(
+    sp(spell([big, slot(10, 8, 1, 500, 500, 0, 0)], 2, { maxScalingLevel: 1 })),
+    capped(1) + sp(spell(slot(10, 8, 1, 500, 500, 0, 0))),
+  );
   // Over-time spells pay the delivered spine with their duration factor.
   assert.equal(sp(spell(slot(1, 0, 6, 20, 20, 0, 0)), caster(10, 60)), 68);
   assert.equal(sp({ ...spell(slot(18, 255, 1, 300, 300, 0, 0), 0), effects: [{ ...slot(18, 255, 1, 300, 300, 0, 0).settings, type: 18, subType: 255 }] }), 22);
@@ -258,7 +262,7 @@ test('the ramp option survives saves and the wire', () => {
 });
 
 test('smooth base28Rate, scoped Shield REF 20 + 0.35 taper, Chance propComponent, Necromancy rows, and editedEffectCost rangeType', () => {
-  const expectedRates = [6.80, 5.875, 4.95, 4.025, 3.10, 3.025, 2.95, 2.875, 2.80, 2.52, 25.2 / 11, 2.10, 25.2 / 13, 1.80, 1.68, 1.68];
+  const expectedRates = [6.80, 5.50, 4.50, 3.75, 3.10, 3.025, 2.95, 2.875, 2.80, 2.52, 25.2 / 11, 2.10, 25.2 / 13, 1.80, 1.68, 1.68];
   for (let lv = 1; lv <= 16; lv++) {
     assert.ok(Math.abs(base28Rate(lv) - expectedRates[lv - 1]) < 1e-9, `base28Rate(${lv})`);
   }
@@ -267,7 +271,7 @@ test('smooth base28Rate, scoped Shield REF 20 + 0.35 taper, Chance propComponent
 
   const shieldSlot = { type: 35, subType: 255, settings: { durationBase: 1, durationMod: 60, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
   assert.deepEqual([30, 45, 60].map((lv) => sp(spell(shieldSlot, 0), caster(lv, 100))), [222, 260, 298]);
-  assert.deepEqual([null, 20, 10, 3, 1].map((cap) => sp(spell(shieldSlot, 0, cap ? { maxScalingLevel: cap } : {}))), [222, 149, 76, 45, 45]);
+  assert.deepEqual([null, 20, 10, 3, 1].map((cap) => sp(spell(shieldSlot, 0, cap ? { maxScalingLevel: cap } : {}))), [222, 222, 222, 222, 219]);
 
   const disintegrate = spell({ type: 5, subType: 255, settings: { durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 5, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }, 2);
   const dispelDaedra = spell({ type: 33, subType: 2, settings: { durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 4, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }, 0);
@@ -381,4 +385,17 @@ test('1,1 and 1,2 DoT parity: slot keying, dupWeight scaling, power guards, and 
   const liveDots = reloaded.activeEffects.filter((a) => a.kind === 'continuousDamage');
   assert.equal(liveDots.length, 1, 'post-reload DoT merges without double-stacking');
   assert.equal(liveDots[0].caster, me);
+
+  // Lazy post-load rehydration via setPlayerCasterRef restores enemy DoT damageScale and player spells.
+  const foeCaster = { isPlayer: false, damageScale: 2, activeEffects: [] };
+  const victim = caster(30, 100, { health: 5000, maxHealth: 5000 });
+  applySpell(dot, 30, victim, {}, top, { entity: foeCaster });
+  const foeSnap = JSON.parse(JSON.stringify(snapshotPlayer(victim, { classicMinutes: 100 })));
+  assert.equal(foeSnap.activeEffects[0].casterIsPlayer, false);
+  assert.equal(foeSnap.activeEffects[0].casterDamageScale, 2);
+  const foeLoaded = caster(30, 100, { health: 5000, maxHealth: 5000 });
+  restorePlayer(foeLoaded, foeSnap, new Map());
+  let foeDealt = 0;
+  tickActiveEffects(foeLoaded, { hurt: (n, meta) => { foeDealt += n; assert.equal(meta.fromPlayer, false); } }, top);
+  assert.equal(foeDealt, 160);
 });

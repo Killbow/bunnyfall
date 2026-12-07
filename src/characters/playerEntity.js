@@ -98,13 +98,17 @@ function drainShieldList(entity, dmg, wantAbility) {
       a.shieldRemaining = 0;
       const nextDmg = k === 1 ? overflow : Math.round(overflow * k);
       // A spent ability shield waits out its rounds empty, so recasting cannot refill it before then (ABL-05).
-      if (a.abilityPool != null) return nextDmg;
+      if (a.abilityPool != null) {
+        if (!(nextDmg > 0)) return 0;
+        dmg = nextDmg;
+        continue;
+      }
       a.ended = true;
       a.roundsRemaining = 0;
       const start = Number(a.startingShield);
       if (Number.isFinite(start) && start > 0) maxBrokenCap = Math.max(maxBrokenCap, start * k);
       if (!(nextDmg > 0)) return 0;
-      if (!entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return shieldGateLeft(nextDmg, maxBrokenCap);
+      if (maxBrokenCap > 0 && !entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return shieldGateLeft(nextDmg, maxBrokenCap);
       dmg = nextDmg;
       continue;
     }

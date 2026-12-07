@@ -353,7 +353,7 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
 
   const lv12Ss = makeEntity(12, 65, 75, 2);
   const wf = dotSpell(1, 3, 1, 1, 15, 1, 5, 2);
-  assert.equal(calculateCastCost(wf, lv12Ss).sp, 106);
+  assert.equal(calculateCastCost(wf, lv12Ss).sp, 107);
   const lv12Sim = simulateCombat({ level: 12, skill: 65, maxMp: 150, rotation: (n) => (n === 0 ? wf : dhSpell(1, 15, 1, 5)) });
   assert.equal(lv12Sim.tick0DotDmg, 0);
   assert.ok(lv12Sim.dmg > 200);
@@ -366,7 +366,7 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
   const dotBolt12 = dotSpell(12, 0, 1, 1, 1, 10, 10);
   const dotNuke12 = dotSpell(12, 0, 1, 1, 1, 100, 100);
   const lance = signatureSpell('soulbinder');
-  assert.equal(calculateCastCost(lance, makeEntity(30, 100, 100, 3)).sp, 31);
+  assert.equal(calculateCastCost(lance, makeEntity(30, 100, 100, 3)).sp, 27);
 
   const l30Kit = { level: 30, skill: 200, maxMp: 450, cutPct: 50, spellPower: 80, castSpd: 45, regenPctPerRd: 0.6 };
   const sBolt = simulateCombat({ ...l30Kit, rotation: () => bolt });
@@ -422,13 +422,13 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
   applySpell(strong1r, 30, rTarget, {}, () => 0, { entity: rTarget });
   applySpell(weak60r, 30, rTarget, {}, () => 0, { entity: rTarget });
   const rInc1 = rTarget.activeEffects.find((a) => a.kind === 'regenerate');
-  assert.equal(rInc1.roundsRemaining, 1);
+  assert.equal(rInc1.roundsRemaining, 5);
 
   const rTargetRev = makeEntity(30, 100, 100, 3);
   applySpell(weak60r, 30, rTargetRev, {}, () => 0, { entity: rTargetRev });
   applySpell(strong1r, 30, rTargetRev, {}, () => 0, { entity: rTargetRev });
   const rIncRev = rTargetRev.activeEffects.find((a) => a.kind === 'regenerate');
-  assert.equal(rIncRev.roundsRemaining, 1);
+  assert.equal(rIncRev.roundsRemaining, 5);
 
   // Regen 60-round cap and delayed tick-0 heal (Heal Health owns instant burst).
   assert.equal(rollDuration(regenSpell(120, 0, 1, 1, 1, 0, 0).effects[0], 45, { custom: true }), 60);
@@ -455,8 +455,8 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
   const dis20 = buildCustomSpell({ rangeType: 4, slots: [{ type: 5, subType: 255, settings: { chanceBase: 1, chanceMod: 100, chancePerLevel: 20 } }] });
   const dis1 = buildCustomSpell({ rangeType: 4, slots: [{ type: 5, subType: 255, settings: { chanceBase: 1, chanceMod: 100, chancePerLevel: 1 } }] });
   const m30 = makeEntity(30, 100, 100, 3);
-  assert.equal(calculateCastCost(dis20, m30).sp, 253);
-  assert.equal(calculateCastCost(dis1, m30).sp, 253);
+  assert.equal(calculateCastCost(dis20, m30).sp, 49);
+  assert.equal(calculateCastCost(dis1, m30).sp, 880);
 
   // 4d: E3 runs after +INT entity mods, leaves buffs on weapon swap after ambient drop, preserves magery.
   const eqTarget = makeEntity(30, 100, 60, 2);

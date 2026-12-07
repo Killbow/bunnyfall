@@ -162,17 +162,6 @@ export function capPricesBelowRef(maxScalingLevel, level) {
     && maxScalingLevel < SPELL_ECONOMY.LEVEL_PRICE_REF && maxScalingLevel < lv;
 }
 
-/** True when a cap at `maxScalingLevel` takes at least one level step off the effect for a caster at `level`. */
-export function capRemovesStep(e, maxScalingLevel, level) {
-  const lv = Math.max(1, Math.trunc(Number(level) || 1));
-  if (!Number.isInteger(maxScalingLevel) || maxScalingLevel < 1 || maxScalingLevel >= lv) return false;
-  const fewer = (per) => { const p = Math.max(1, per || 1); return Math.floor(maxScalingLevel / p) < Math.floor(lv / p); };
-  const plus = ((e?.magnitudeLevelBase ?? 0) + (e?.magnitudeLevelHigh ?? 0)) > 0;
-  return ((e?.durationMod ?? 0) > 0 && fewer(e.durationPerLevel))
-    || ((e?.chanceMod ?? 0) > 0 && fewer(e.chancePerLevel))
-    || (plus && fewer(e.magnitudePerLevel));
-}
-
 const HARD_CC_SET = new Set(SPELL_ECONOMY.HARD_CC_KEYS);
 
 const rawSteps = (level, per, atLeastOne = false) => {
@@ -191,7 +180,7 @@ const taperedSteps = (level, per, atLeastOne = false) => {
   return Math.max(atLeastOne ? 1 : 0, raw);
 };
 
-function propComponent(c, start, inc, per, castLv, realLv, atLeastOne = false, maxSteps = Infinity, levelShare = 1) {
+function propComponent(c, start, inc, per, castLv, realLv, atLeastOne = false, maxSteps = Infinity, levelShare = 1, flatFloor = false) {
   const p = Math.max(1, per || 1);
   const base = c.offset + c.A * start;
   const uncapSteps = Math.min(taperedSteps(realLv, p, atLeastOne), maxSteps);
@@ -203,7 +192,10 @@ function propComponent(c, start, inc, per, castLv, realLv, atLeastOne = false, m
   const rRaw = Math.min(rawSteps(realLv, p, atLeastOne), maxSteps);
   const cRaw = Math.min(rawSteps(castLv, p, atLeastOne), maxSteps);
   if (cRaw >= rRaw || rRaw <= 0) return uncapTotal;
-  return base + Math.max(0, uncapTotal - base) * (cRaw / rRaw);
+  const cappedProp = base + Math.max(0, uncapTotal - base) * (cRaw / rRaw);
+  if (!flatFloor) return cappedProp;
+  const flatEquiv = c.offset + c.A * (start + inc * cRaw);
+  return Math.min(uncapTotal, Math.max(cappedProp, flatEquiv));
 }
 
 /** Returns casting SP per gold point at `skill`, capped at 100. */
@@ -223,36 +215,51 @@ export function scribeGoldFromRefSp(refSp) {
   return scribeGoldFromCastGold(Math.max(0, Number(refSp) || 0) * 40);
 }
 
-const deliveredRate = (realLv, c) => Math.min(0.90 * c.A, (c.B / 28) * base28Rate(realLv));
+const deliveredRate = (realLv, c) => {
+  const flatRate = SPELL_ECONOMY.FLAT_POINT_SHARE * c.A;
+  return Math.min(flatRate, (c.B / 28) * base28Rate(realLv));
+};
 
-function deliveredGold(e, key, directKey, level, realLevel, custom) {
+function deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor = custom) {
   const c = EFFECT_COST_TABLE[directKey].magnitude;
   const realLv = Math.max(1, Math.trunc(Number(realLevel) || 1));
   const castLv = Math.max(1, Math.trunc(Number(level) || 1));
   const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
   const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
+  const flatRate = SPELL_ECONOMY.FLAT_POINT_SHARE * c.A;
   const perRate = deliveredRate(realLv, c);
-  const flatRate = Math.min(0.90 * c.A, Math.max(perRate, SPELL_ECONOMY.FLAT_POINT_SHARE * c.A));
-  let gold = c.offset + flatRate * base + perRate * plus * rawSteps(castLv, e.magnitudePerLevel, false);
-  if (key === directKey) return gold;
   const isRegen = key === SPELL_ECONOMY.REGEN_KEY;
-  const durSteps = rawSteps(castLv, e.durationPerLevel, !custom);
   const most = isRegen ? SPELL_ECONOMY.REGEN_MAX_ROUNDS : SPELL_ECONOMY.DOT_MAX_ROUNDS;
-  const rounds = Math.min(most, Math.max(1, (e.durationBase ?? 0) + (e.durationMod ?? 0) * durSteps));
-  gold *= isRegen
-    ? overTimeFactor(rounds, SPELL_ECONOMY.REGEN_DUR_EXP, false, SPELL_ECONOMY.REGEN_DELAY_MULT)
-    : overTimeFactor(rounds, SPELL_ECONOMY.DOT_DUR_EXP, e.ramp === true, SPELL_ECONOMY.DOT_DELAY_MULT);
-  return gold;
+  const otf = (lv) => {
+    if (key === directKey) return 1;
+    const durSteps = rawSteps(lv, e.durationPerLevel, !custom);
+    const rounds = Math.min(most, Math.max(1, (e.durationBase ?? 0) + (e.durationMod ?? 0) * durSteps));
+    return isRegen
+      ? overTimeFactor(rounds, SPELL_ECONOMY.REGEN_DUR_EXP, false, SPELL_ECONOMY.REGEN_DELAY_MULT)
+      : overTimeFactor(rounds, SPELL_ECONOMY.DOT_DUR_EXP, e.ramp === true, SPELL_ECONOMY.DOT_DELAY_MULT);
+  };
+  const goldAt = (lv, asFlat) => {
+    const steps = rawSteps(lv, e.magnitudePerLevel, false);
+    const magGold = asFlat
+      ? c.offset + flatRate * (base + plus * steps)
+      : c.offset + flatRate * base + perRate * plus * steps;
+    return magGold * otf(lv);
+  };
+  const uncap = goldAt(realLv, false);
+  if (castLv >= realLv) return uncap;
+  const capped = goldAt(castLv, false);
+  if (!flatFloor) return capped;
+  return Math.min(uncap, Math.max(capped, goldAt(castLv, true)));
 }
 
 /** Computes Rebalance gold and SP for one spell effect at `level` and duplicate `weight`. */
-export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom = true, realLevel = level, delivered = true } = {}) {
+export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom = true, realLevel = level, delivered = true, flatFloor = custom } = {}) {
   const key = `${e.type},${e.subType & 0xff}`;
   const entry = EFFECT_COST_TABLE[key];
   if (!entry) return { gold: 0, sp: 0, refSp: 0, castGold: 0 };
   const directKey = delivered ? deliveredPriceKey(key) : null;
   if (directKey) {
-    const castGold = deliveredGold(e, key, directKey, level, realLevel, custom) * weight;
+    const castGold = deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor) * weight;
     const sp = castGold * castSkillFactor(casterSkillOf(entry.skill));
     const refSp = castGold * castSkillFactor(SPELL_COST_SKILL_REFERENCE);
     const gold = scribeGoldFromCastGold(castGold);
@@ -280,7 +287,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     const maxSteps = Number.isFinite(maxDurRounds)
       ? (dMod > 0 ? Math.max(0, (maxDurRounds - dBase) / dMod) : 0)
       : Infinity;
-    castGold += propComponent(entry.duration, Math.min(dBase, maxDurRounds), dMod, dPer, castLv, realLv, durAtLeastOne, maxSteps, levelShare);
+    castGold += propComponent(entry.duration, Math.min(dBase, maxDurRounds), dMod, dPer, castLv, realLv, durAtLeastOne, maxSteps, levelShare, flatFloor);
   }
   if (entry.chance) {
     active = true;
@@ -289,13 +296,13 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     const cPer = Math.max(1, e.chancePerLevel || 1);
     const capChance = key === '20,255' ? 50 : 100;
     const maxSteps = cMod > 0 ? Math.max(0, (capChance - cBase) / cMod) : 0;
-    castGold += propComponent(entry.chance, Math.min(cBase, capChance), cMod, cPer, castLv, realLv, false, maxSteps, levelShare);
+    castGold += propComponent(entry.chance, Math.min(cBase, capChance), cMod, cPer, castLv, realLv, false, maxSteps, levelShare, flatFloor);
   }
   if (entry.magnitude) {
     active = true;
     const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
     const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
-    let mag = propComponent(entry.magnitude, base, plus, e.magnitudePerLevel, castLv, realLv, false, Infinity, levelShare);
+    let mag = propComponent(entry.magnitude, base, plus, e.magnitudePerLevel, castLv, realLv, false, Infinity, levelShare, flatFloor);
     if (isRegen) mag *= Math.pow(pDur, SPELL_ECONOMY.BUILT_IN_REGEN_DUR_EXP);
     castGold += mag;
   }
@@ -367,10 +374,7 @@ export function rawCastCost(spell, casterEntity, { online = isOnlinePage(), clas
     const uncapped = castLevel < realLevel ? sumAt(realLevel) : capped;
     if (!capped.active && !uncapped.active) return { gold: 0, sp: 0 };
     if (isCustom) {
-      const effSpSum = castLevel < realLevel
-        ? Math.max(capped.spSum, uncapped.spSum * SPELL_ECONOMY.CAP_COST_FLOOR_SHARE)
-        : capped.spSum;
-      const castSp = Math.ceil(effSpSum * m - 1e-9);
+      const castSp = Math.ceil(capped.spSum * m - 1e-9);
       const gold = scribeGoldFromCastGold(uncapped.goldSum * m);
       return { gold, sp: castSp };
     }

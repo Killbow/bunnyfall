@@ -4336,6 +4336,14 @@ ${paceControlsCss('tview')}
 .sb-shell .sb-acts { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
 /* PX23b: the two icons the classic draws, as the words they mean. */
 .sb-shell .sb-frame, .cr-shell .sb-frame { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.sb-shell .sb-scalecap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; }
+/* The panel shrinks to its widest row, and the picker row is short, so a capped spell's panel takes the column's
+   width and its buttons keep two columns. */
+.sb-shell .sb-inline-parameters:has(> .sb-scalecap) { align-self: stretch; }
+.sb-shell .sb-scalecap .sb-renamelabel { white-space: nowrap; }
+.sb-shell .sb-cappick { min-width: 96px; min-height: 32px; padding: 2px 8px; color: var(--ui-input-text); background: var(--ui-input);
+  border: 2px solid var(--ui-input-line); border-radius: 0; }
+.sb-shell .sb-cappick:focus { outline: none; border-color: var(--ui-focus); }
 .sb-shell .sb-chip, .cr-shell .sb-chip { padding: 4px 10px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #a89f88; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }

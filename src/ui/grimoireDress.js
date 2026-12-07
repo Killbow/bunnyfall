@@ -2073,6 +2073,13 @@ ${SB} .px-qdetail > .sb-frame { position: absolute; left: ${pk(540)}; top: ${pk(
   display: grid; grid-template-columns: ${pk(86)} ${pk(60)}; column-gap: ${pk(38)}; flex-wrap: nowrap; gap: 0 ${pk(38)}; }
 ${SB} .sb-frame .sb-chip { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 !important; border: 0 !important; background: none !important;
   box-shadow: none !important; color: ${GRIM_YELLOW} !important; text-shadow: ${YELLOW_EDGE} !important; font-size: 16px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+${SB} .px-qdetail > .sb-scalecap { position: absolute; left: ${pk(430)}; top: ${pk(98)}; width: ${pk(312)}; height: ${pk(24)}; margin: 0;
+  display: flex; align-items: center; gap: ${pk(4)}; flex-wrap: nowrap; }
+${SB} .sb-scalecap .sb-renamelabel { display: none; }
+${SB} .sb-scalecap .act { font-size: 13px !important; line-height: 16px; min-height: 0 !important; padding: 0 ${pk(4)} !important; margin: 0 !important; white-space: nowrap; }
+${SB} .sb-scalecap .sb-capslider { flex: 1 1 auto; min-width: ${pk(40)}; height: ${pk(14)}; accent-color: ${T.red}; }
+${SB} .sb-scalecap .sb-capval { padding: 0 ${pk(4)} !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: ${T.ink} !important; text-shadow: none !important; font-size: 13px; line-height: 16px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 ${SB} .px-qdetail > .px-divider { display: none; }
 ${SB} .px-qdetail > .sb-effects, ${SB} .px-qdetail > .px-note { position: absolute; left: ${pk(430)}; top: ${pk(124)}; width: ${pk(312)}; height: ${pk(316)}; margin: 0;
   display: grid; grid-template-rows: repeat(3, ${pk(112)}); row-gap: ${pk(3)}; overflow: hidden; gap: ${pk(3)} 0; }
@@ -2105,6 +2112,7 @@ ${G}[data-grim-vitals="upright"] .hud-health { order: 1; } ${G}[data-grim-vitals
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-track { position: absolute; left: 0; bottom: 0; width: ${px(86, 'gq')} !important; height: ${px(11, 'gq')};
   transform-origin: 0 100%; transform: translateX(${px(11, 'gq')}) rotate(-90deg); box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline};
   filter: drop-shadow(calc(-1 * ${px(1, 'gq')}) ${px(1, 'gq')} 0 rgba(0,0,0,0.6)); }
+${G}[data-grim-vitals="upright"] .hud-vital .hud-shatter { display: none !important; }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-track { background: ${v('vialHealthUpEmpty')} 0 0 / 100% 100% no-repeat, #1a0a0a; }
 ${G} .hud-vital.shield-gate .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital.shield-gate .hud-track {
   box-shadow: 0 0 0 ${px(1, 'gq')} var(--sh-lite); outline: none; }
@@ -2122,8 +2130,9 @@ ${G}[data-grim-vitals="upright"] .hud-num, ${G}[data-grim-vitals="upright"] .hud
   ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { display: block; }
   ${G}[data-grim-vitals="upright"] .hud-vital .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield { justify-content: space-between; }
   ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-track, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-shield { padding-left: ${px(VIAL_CUT.cork, 'gq')}; }
-  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate { margin: 0 4px 0 0; }
-  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-num { font-size: 14px; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime { margin: 0 4px 0 0; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-num,
+  ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-snum { font-size: 14px; }
 }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield::before { background: ${v('vialShieldUpEmpty')} 0 0 / 100% 100% no-repeat, var(--sh-ground); }
 ${G}[data-grim-vitals="upright"] .hud-shield > .hud-sfill { background: ${v('vialShieldUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--sh-body); }

@@ -287,9 +287,12 @@ function spellEditorView(w) {
   const ed = w.editor;
   const slot = ed.deps.slot;
   const live = (fn) => (...a) => (w.editor === ed ? fn(...a) : undefined);
-  const spin = (field, label) => ({ type: 'spinner', label, value: slot?.settings?.[field] ?? 0, disabled: !ed.enabled(field),
-    down: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_DOWN))), up: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_UP))),
-    set: live((v) => ed.setValue(field, v)), min: spinnerRange(field, slot?.key)?.[0], max: spinnerRange(field, slot?.key)?.[1] });
+  const spin = (field, label) => {
+    const range = spinnerRange(field, slot?.key, slot?.settings, slot?.ramp === true);
+    return { type: 'spinner', label, value: slot?.settings?.[field] ?? 0, disabled: !ed.enabled(field),
+      down: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_DOWN))), up: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_UP))),
+      set: live((v) => ed.setValue(field, v)), min: range?.[0], max: range?.[1] };
+  };
   return {
     title: ed.deps.effect?.name ?? t('enhancedPorts.spellMaker.effect', 'Effect'), sub: t('enhancedPorts.spellMaker.effectSettings', 'Effect settings'), size: 'medium',
     blocks: [

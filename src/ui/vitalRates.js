@@ -2,7 +2,7 @@
 // Net rate per real second of health, fatigue and magicka, for the HUD readouts.
 // Exports: formatRate(perSecond), canMove(rate, cur, max), and createVitalRates(options) -> { update, reset }.
 // update returns { rates, roundsPerSecond, lastRoundAt, now, resting } or null. Fatigue is in displayed points. The
-// rate is the expected per-round amount of each modelled effect plus the measured residual, per second of play.
+// rate is the expected per-round amount of each modeled effect plus the measured residual, per second of play.
 import { maxFatigue, FATIGUE_MULTIPLIER } from '../characters/statMods.js';
 import { POISONS } from '../afflictions/poisons.js';
 import { REGENERATION_FLAGS } from '../characters/specialAdvantages.js';
@@ -146,10 +146,17 @@ function actsNextRound(a) {
   return isNum(a.roundsRemaining) && a.roundsRemaining > 0;
 }
 
-function casterScale(caster) {
-  if (!caster || typeof caster !== 'object' || caster.isPlayer) return 1;
-  const s = caster.damageScale;
-  return isNum(s) && s > 0 ? s : 1;
+function casterScale(caster, entry = null) {
+  if (caster && typeof caster === 'object') {
+    if (caster.isPlayer) return 1;
+    const s = caster.damageScale;
+    return isNum(s) && s > 0 ? s : 1;
+  }
+  if (entry?.casterIsPlayer === false) {
+    const s = entry.casterDamageScale;
+    return isNum(s) && s > 0 ? s : 1;
+  }
+  return 1;
 }
 
 let identitySeq = 0;
@@ -187,12 +194,15 @@ function predict(entity, list) {
     } else if (kind === 'continuousDamage') {
       vital = 'health'; sign = -1;
       cap = isNum(a.lowLevelMagCap) ? a.lowLevelMagCap : null;
-      scale = casterScale(a.caster);
+      scale = casterScale(a.caster, a);
     } else if (kind === 'continuousDamageSpellPoints') { vital = 'magicka'; sign = -1; }
     else if (kind === 'continuousDamageFatigue') { vital = 'fatigue'; sign = -1; }
     if (!vital || !actsNextRound(a)) continue;
     if (isNum(a.dupWeight) && a.dupWeight >= 0 && a.dupWeight !== 1) scale *= a.dupWeight;
-    if (a.ramp === true) scale *= rampShare(a.runRounds ?? 0, a.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS);
+    if (a.ramp === true) {
+      if ((a.totalRunRounds ?? a.runRounds ?? 0) >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS) continue;
+      scale *= rampShare(a.rampDone ?? a.runRounds ?? 0, a.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS);
+    }
     const m = magnitudeOf(a.effect, a.casterLevel, cap);
     if (!m) { out[vital].sig.push(`?${idOf(a)}`); continue; }   // unknown amount: the residual measures it
     add(vital, sign * m.mean * scale, m.variance * scale * scale, `${kind[0]}${kind.length}:${idOf(a)}`);

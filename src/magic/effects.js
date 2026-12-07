@@ -129,6 +129,8 @@ let _bundleSeq = 0;
 export const seedBundleSeq = (n) => { _bundleSeq = Math.max(_bundleSeq, n | 0); };
 // Passed as `cast` in sinks.hurt so damage doors group writes from one applySpell call or DoT round.
 let _castSeq = 0;
+let _playerCaster = null;
+export function setPlayerCasterRef(entity) { _playerCaster = entity?.isPlayer ? entity : null; }
 export const PACIFY_GROUP = Object.freeze({
   0: NEARBY.Animal,
   1: NEARBY.Undead,
@@ -350,29 +352,37 @@ function rampScaled(a, n) {
 const rampFields = (e, rounds) => (e.ramp === true ? { ramp: true, rampDone: 0, totalRunRounds: 0, runRounds: 0, rampRounds: rounds } : {});
 
 function runEffectRound(a, target, sinks, rolls) {
+  let effCaster = a.caster ?? null;
+  if (!effCaster && a.casterIsPlayer === true && _playerCaster) {
+    a.caster = _playerCaster;
+    effCaster = _playerCaster;
+  } else if (!effCaster && a.casterIsPlayer === false) {
+    effCaster = { isPlayer: false, damageScale: Number.isFinite(a.casterDamageScale) ? a.casterDamageScale : 1 };
+  }
+  const realCaster = a.caster ?? (a.casterIsPlayer === true ? effCaster : null);
   if (a.kind === 'continuousDamage') {
-    let n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls, a.caster, null, a.lowLevelMagCap ?? null));
+    let n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls, effCaster, null, a.lowLevelMagCap ?? null));
     if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
-    n = casterDamageScaled(n, a.caster, target, a.school, a.castEff ?? 1);
+    n = casterDamageScaled(n, effCaster, target, a.school, a.castEff ?? 1);
     if (n > 0 && target?.isPlayer && a.caster && !a.caster.isPlayer) markPlayerHarm(a.caster);
-    if (n > 0 && sinks.hurt) sinks.hurt(n, { fromPlayer: !a.caster || !!a.caster.isPlayer, bundleDuel: !!a.bundleDuel, round: true, element: a.element ?? null, cast: ++_castSeq });
-    if (n > 0 && target && !target.isPlayer && (!a.caster || (a.caster.isPlayer && !a.caster.peer))) noteFeudHarm(target, elementFeudClass(a.element), n);
-    handleAttackFromSource(a.caster);
+    if (n > 0 && sinks.hurt) sinks.hurt(n, { fromPlayer: effCaster ? !!effCaster.isPlayer : a.casterIsPlayer !== false, bundleDuel: !!a.bundleDuel, round: true, element: a.element ?? null, cast: ++_castSeq });
+    if (n > 0 && target && !target.isPlayer && (!realCaster || (realCaster.isPlayer && !realCaster.peer))) noteFeudHarm(target, elementFeudClass(a.element), n);
+    handleAttackFromSource(realCaster);
   } else if (a.kind === 'continuousDamageSpellPoints') {
     let n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls));
     if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
     if (n > 0 && sinks.drainMagicka) sinks.drainMagicka(n);
-    handleAttackFromSource(a.caster);
+    handleAttackFromSource(realCaster);
   } else if (a.kind === 'continuousDamageFatigue') {
     let n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls));
     if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
     if (n > 0 && sinks.drainFatigue) sinks.drainFatigue(n * FATIGUE_MULTIPLIER, a);
-    handleAttackFromSource(a.caster);
+    handleAttackFromSource(realCaster);
   } else if (a.kind === 'regenerate') {
     let n = effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? false, a.element, a.flag, target, rolls, null, null, a.lowLevelMagCap ?? null);
     if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
     if (n > 0 && a.school != null && !a.heldItem) {
-      const k = schoolMult(a.caster, target, a.school, { self: true });
+      const k = schoolMult(effCaster, target, a.school, { self: true });
       if (k !== 1) n = Math.max(1, Math.round(n * k));
     }
     if (n > 0 && sinks.heal) { const held = regenShare(n, 'spell', target); if (held > 0) sinks.heal(held); }
@@ -425,6 +435,8 @@ function pushInstantMarker(target, kind, effect = null, stat = null) {
 }
 
 export function applySpell(spell, casterLevel, target, sinks, rolls = Math.random, caster = null, ctx = {}) {
+  const rawCasterLevel = casterLevel;
+  if (caster?.entity?.isPlayer === true) _playerCaster = caster.entity;
   if (Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1) casterLevel = effectiveSpellLevel(spell, casterLevel);
   const flag = ELEMENT_EFFECT_FLAG[spell.element] ?? EFFECT_FLAGS.Magic;
   const saveScaled = spell.rangeType !== 0;
@@ -478,9 +490,10 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     const sKey = `${kind}#${slot}`;
     // Key by slot index and guard power vs. duration so weak casts cannot extend strong DoTs.
     const by = caster?.entity ?? null;
+    const keyOf = (a) => (String(a.settingsKey ?? '').startsWith(`${kind}#`) ? a.settingsKey : `${kind}#0`);
     let inc = findInc((a) => a.kind === kind
       && ((a.caster ?? null) === by || (a.caster == null && a.casterIsPlayer === true && by?.isPlayer === true))
-      && (a.settingsKey ?? `${kind}#0`) === sKey);
+      && keyOf(a) === sKey);
     if (isRampExhausted(inc)) { dropEntry(inc); inc = undefined; }
     if (inc && inc.caster == null && by != null) { inc.caster = by; delete inc.casterIsPlayer; }
     const ramp = e.ramp === true;
@@ -496,7 +509,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         if (!switched && ramp) {
           if (inc.totalRunRounds == null) inc.totalRunRounds = inc.runRounds ?? 0;
           const oldOut = oldPower * rampShare(inc.rampDone ?? inc.runRounds ?? 0, inc.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS);
-          const rescaled = newPower > 0 ? (oldOut / newPower) * (rampPeakTick(rounds) - 1) : 0;
+          const rescaled = Math.min(inc.totalRunRounds, newPower > 0 ? (oldOut / newPower) * (rampPeakTick(rounds) - 1) : 0);
           inc.rampDone = rescaled;
           inc.runRounds = rescaled;
           inc.rampRounds = rounds;
@@ -724,6 +737,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         const newPower = meanMagnitude(e, casterLevel) * w;
         const oldPower = inc ? meanMagnitude(inc.effect, inc.casterLevel) * (inc.dupWeight ?? 1) : -1;
         if (inc) {
+          if (inc.caster == null && selfSchoolCaster() != null) { inc.caster = selfSchoolCaster(); delete inc.casterIsPlayer; }
           if (newPower > oldPower) {
             Object.assign(inc, { effect: e, casterLevel, element: saveElement(e), flag: saveFlag(e), saveScaled, school: schoolOf(e), dupWeight: w !== 1 ? w : undefined, lowLevelMagCap: lowCap });
             inc.roundsRemaining = rounds;
@@ -836,8 +850,8 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
             renewRounds(inc, rounds - 1);
           } else if (k === 'spellAbsorption') {
             const prevLv = Number.isInteger(inc.maxScalingLevel) && inc.maxScalingLevel >= 1
-              ? Math.min(casterLevel, inc.maxScalingLevel)
-              : casterLevel;
+              ? Math.min(rawCasterLevel, inc.maxScalingLevel)
+              : rawCasterLevel;
             const oldChance = plainChanceValue(inc, prevLv);
             const newChance = plainChanceValue(e, casterLevel);
             if (newChance > oldChance) {

@@ -24,7 +24,7 @@ import { createSceneCache, snapshotSceneCache, restoreSceneCache } from '../worl
 import { seedCustomSpellIndex } from '../magic/spellMaker.js';
 import { isPathId, pathWitnessed, pathFindings } from '../characters/arcanePaths.js';
 import { retiredMartialOf } from '../characters/martialPaths.js';
-import { seedBundleSeq, effectKindLoaded } from '../magic/effects.js';
+import { seedBundleSeq, effectKindLoaded, setPlayerCasterRef } from '../magic/effects.js';
 import { repairLostCurses } from '../afflictions/curseRepair.js';
 import { normalizeFedToday } from '../systems/vampire/fedToday.js';
 import { clearSkippedSpans } from '../world/skippedTime.js';
@@ -127,7 +127,11 @@ export const copyEffectEntry = (a) => {
   if (a.statMods) c.statMods = { ...a.statMods };
   if (a.statMaxMods) c.statMaxMods = { ...a.statMaxMods };
   if (a.skillMods) c.skillMods = { ...a.skillMods };
-  if (a.caster?.isPlayer === true) c.casterIsPlayer = true;
+  if (a.caster?.isPlayer === true && !a.caster.peer) c.casterIsPlayer = true;
+  else if (a.caster && a.caster.isPlayer !== true) {
+    c.casterIsPlayer = false;
+    if (Number.isFinite(a.caster.damageScale) && a.caster.damageScale !== 1) c.casterDamageScale = a.caster.damageScale;
+  }
 
   // The caster is a live scene reference, so it never goes into the save.
   delete c.caster;
@@ -538,6 +542,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   giveBinderGift(entity);
   giveLockpickGift(entity);
   entity.activeEffects = (snap.activeEffects ?? []).filter((a) => !a.heldItem && !a.bundleDuel).filter((a) => effectKindLoaded(a.kind)).map(copyEffectEntry);
+  setPlayerCasterRef(entity);
   // The dream and death flags restore false until played or deployed, or a save made under a video stalls the turn.
   for (const a of entity.activeEffects) if (a.infection && !a.dreamPlayed) a.dreamScheduled = false;
   for (const a of entity.activeEffects) if (a.infection && !a.deployed) a.deathScheduled = false;

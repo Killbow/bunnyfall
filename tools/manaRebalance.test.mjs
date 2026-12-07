@@ -109,7 +109,7 @@ const shieldSlot = (dB, dM, dPer, bLo, bHi, pLo, pHi, mPer = 1) => ({
 test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire benchmarks', () => {
   assert.equal(SPELL_ECONOMY.LEVEL_PRICE_REF, 20);
   assert.equal(SPELL_ECONOMY.POST_30_TAPER, 0.35);
-  assert.equal(SPELL_ECONOMY.BASE_POINT_SURCHARGE, 1);
+  assert.equal(SPELL_ECONOMY.FLAT_POINT_SHARE, 0.50);
   assert.equal(SPELL_ECONOMY.REGEN_DUR_EXP, 0.85);
   assert.equal(SPELL_ECONOMY.REGEN_DELAY_MULT, 8 / 28);
   assert.equal(SPELL_ECONOMY.REGEN_MIN_ROUNDS, 5);
@@ -337,23 +337,22 @@ test('effectiveSpellLevel, 24-rd Hard CC cap, and Lv 1..3 rolled magnitude clamp
   assert.equal(effectiveSpellLevel({ maxScalingLevel: 2 }, 45), 2);
   assert.equal(effectiveSpellLevel({ maxScalingLevel: 80 }, 45), 45);
 
-  const caster = makeCaster(30, 100);
+  const caster = makeCaster(45, 100);
   const shield = buildCustomSpell({ slots: [shieldSlot(1, 59, 1, 20, 20, 20, 20)], rangeType: 0, name: 'cap-sh', index: -20 });
   const uncappedSp = calculateCastCost(shield, caster, { online: true }).sp;
-  shield.maxScalingLevel = 2;
+  shield.maxScalingLevel = 1;
   const cappedSp = calculateCastCost(shield, caster, { online: true }).sp;
-  const atLv2Sp = calculateCastCost({ ...shield, maxScalingLevel: null }, makeCaster(2, 100), { online: true }).sp;
-  assert.ok(cappedSp <= atLv2Sp);
   assert.ok(cappedSp < uncappedSp);
   const caps = [1, 5, 10, 15, 20, 30].map((cap) => calculateCastCost({ ...shield, maxScalingLevel: cap }, caster, { online: true }).sp);
-  // A cap under 20 prices its per-level part as flat points, so it stops growth but is never a discount past classic.
+  // A capped effect never falls below its equivalent flat cost and never rises as the cap drops.
   for (let i = 1; i < caps.length; i++) assert.ok(caps[i] >= caps[i - 1]);
 
-  applySpell(shield, 30, caster, {}, () => 0, { entity: caster, cast: { cost: cappedSp, raw: cappedSp } });
-  const shEntry = caster.activeEffects.find((a) => a.kind === 'shield');
+  const lv30 = makeCaster(30, 100);
+  applySpell(shield, 30, lv30, {}, () => 0, { entity: lv30, cast: { cost: cappedSp, raw: cappedSp } });
+  const shEntry = lv30.activeEffects.find((a) => a.kind === 'shield');
   assert.ok(shEntry);
-  assert.equal(shEntry.roundsRemaining, 118);
-  assert.equal(shEntry.startingShield, 60);
+  assert.equal(shEntry.roundsRemaining, 59);
+  assert.equal(shEntry.startingShield, 40);
 
   // Hard CC (Paralyze 0,255 and Silence 19,255) cap at 24 rounds, while marked enemies keep MARKED_PARALYZE_ROUNDS.
   const para = buildCustomSpell({ slots: [{ type: 0, subType: 255, settings: { durationBase: 60, durationMod: 60, durationPerLevel: 1, chanceBase: 100 } }], rangeType: 2, index: -70 });
@@ -575,4 +574,74 @@ test('DoT and Regenerate last at most 60 rounds, the Spell Maker stops there, an
     const atLimit = calculateCastCost(saved(type, subType, limit), makeCaster(30, 100), { online: true });
     assert.deepEqual(calculateCastCost(saved(type, subType, 120), makeCaster(30, 100), { online: true }), atLimit);
   }
+});
+
+test('Audit regression guards: cap flat floor, monotonic Lv 1..5, 5r->60r ramp clamp, shield drain, absorption renew', () => {
+  // 1. Equivalent-flat cap floor holds across Lv 5..45, Cap 1/2/5, Shield Cap 1, and multi-effect combos.
+  const boltScale = buildCustomSpell({ slots: [dhSlot(1, 1, 100, 100)], rangeType: 2, index: -101 });
+  for (const lv of [5, 10, 15, 20, 30, 45]) {
+    for (const cap of [1, 2, 5]) {
+      if (cap >= lv) continue;
+      const uncapSp = calculateCastCost(boltScale, makeCaster(lv, 100)).sp;
+      const capped = calculateCastCost({ ...boltScale, maxScalingLevel: cap }, makeCaster(lv, 100)).sp;
+      const flatOut = 1 + 100 * cap;
+      const flatSp = calculateCastCost(buildCustomSpell({ slots: [dhSlot(flatOut, flatOut, 0, 0)], rangeType: 2, index: -102 }), makeCaster(lv, 100)).sp;
+      assert.ok(capped >= Math.min(uncapSp, flatSp) && capped <= uncapSp, `Lv ${lv} Cap ${cap}: ${capped} in [${Math.min(uncapSp, flatSp)}, ${uncapSp}]`);
+    }
+  }
+  const healSlot = { type: 10, subType: 8, settings: { magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } };
+  const combo = buildCustomSpell({ slots: [dhSlot(1, 1, 100, 100), healSlot], rangeType: 2, maxScalingLevel: 1, index: -103 });
+  const soloBoltCap1 = calculateCastCost({ ...boltScale, maxScalingLevel: 1 }, makeCaster(30, 100)).sp;
+  const soloHeal500 = calculateCastCost(buildCustomSpell({ slots: [healSlot], rangeType: 2, index: -104 }), makeCaster(30, 100)).sp;
+  assert.equal(calculateCastCost(combo, makeCaster(30, 100)).sp, soloBoltCap1 + soloHeal500);
+
+  const shScale = buildCustomSpell({ slots: [shieldSlot(10, 0, 1, 1, 1, 100, 100)], rangeType: 0, maxScalingLevel: 1, index: -105 });
+  const shFlat100 = buildCustomSpell({ slots: [shieldSlot(10, 0, 1, 100, 100, 0, 0)], rangeType: 0, index: -106 });
+  assert.ok(calculateCastCost(shScale, makeCaster(30, 100)).sp >= calculateCastCost(shFlat100, makeCaster(30, 100)).sp);
+
+  // 2. Lv 1..5 scaling Bolt is non-decreasing and Flat 100 Heal Fatigue stays constant.
+  const bolt20 = buildCustomSpell({ slots: [dhSlot(1, 1, 20, 20)], rangeType: 2, index: -107 });
+  let prevBolt = 0;
+  for (let lv = 1; lv <= 5; lv++) {
+    const spNow = calculateCastCost(bolt20, makeCaster(lv, 100)).sp;
+    assert.ok(spNow >= prevBolt, `Bolt 1+20/lv Lv ${lv}: ${spNow} >= ${prevBolt}`);
+    prevBolt = spNow;
+  }
+  const fatFlat = buildCustomSpell({ slots: [{ type: 10, subType: 9, settings: { magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }], rangeType: 0, index: -108 });
+  for (const lv of [1, 2, 3, 4, 15, 30]) assert.equal(calculateCastCost(fatFlat, makeCaster(lv, 100)).sp, 10);
+
+  // 3. 5r -> 60r ramped upgrade clamps rampDone <= totalRunRounds.
+  const rTarget = { isPlayer: false, activeEffects: [], career: {}, stats: { willpower: 1 } };
+  const r5 = buildCustomSpell({ slots: [{ ...dotSlot(5, 0, 1, 100, 100, 0, 0), ramp: true }], rangeType: 1, index: -109 });
+  const r60 = buildCustomSpell({ slots: [{ ...dotSlot(60, 0, 1, 101, 101, 0, 0), ramp: true }], rangeType: 1, index: -110 });
+  const rMe = makeCaster(30, 100);
+  applySpell(r5, 30, rTarget, {}, () => 0.99, { entity: rMe });
+  for (let i = 0; i < 3; i++) tickActiveEffects(rTarget, {}, () => 0.99);
+  applySpell(r60, 30, rTarget, {}, () => 0.99, { entity: rMe });
+  const rInc = rTarget.activeEffects.find((a) => a.kind === 'continuousDamage');
+  assert.ok(rInc.rampDone <= 3, `expected rampDone <= 3, got ${rInc.rampDone}`);
+
+  // 4. drainShieldList drains across multiple ability shields and ignores zero-startingShield gates.
+  const abEnt = makeCaster(30, 100);
+  abEnt.activeEffects.push(
+    { kind: 'shield', abilityPool: 'a1', shieldRemaining: 30, roundsRemaining: 5 },
+    { kind: 'shield', abilityPool: 'a2', shieldRemaining: 25, roundsRemaining: 5 },
+  );
+  assert.equal(damageAbilityShieldPool(abEnt, 50), 0);
+  assert.equal(abEnt.activeEffects[0].shieldRemaining, 0);
+  assert.equal(abEnt.activeEffects[1].shieldRemaining, 5);
+  const zeroShEnt = makeCaster(30, 100);
+  zeroShEnt.activeEffects.push({ kind: 'shield', startingShield: 0, shieldRemaining: 10, roundsRemaining: 5 });
+  assert.equal(damageSpellShieldPool(zeroShEnt, 25), 15);
+  assert.equal(shieldGateTakes(zeroShEnt, 1, 0), true);
+
+  // 5. Cap 1 Spell Absorption cannot renew a stronger Cap 5 incumbent.
+  const absEnt = makeCaster(30, 100);
+  const abs5 = buildCustomSpell({ slots: [{ type: 20, subType: 255, settings: { durationBase: 20, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 10, chancePerLevel: 1 } }], rangeType: 0, maxScalingLevel: 5, index: -111 });
+  const abs1 = { ...abs5, maxScalingLevel: 1, index: -112 };
+  applySpell(abs5, 30, absEnt, {}, () => 0, { entity: absEnt });
+  const absEntry = absEnt.activeEffects.find((a) => a.kind === 'spellAbsorption');
+  absEntry.roundsRemaining = 2;
+  applySpell(abs1, 30, absEnt, {}, () => 0, { entity: absEnt });
+  assert.equal(absEntry.roundsRemaining, 2);
 });

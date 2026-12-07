@@ -546,8 +546,11 @@ const DUR_BASE_CAP_WIRE_KEYS = new Set(['0,255', '1,0', '1,1', '1,2', '18,255', 
 const isClassicMagWireEffect = (type, sub) => type === 7 || type === 9 || (type === 11 && sub <= 7) || (type >= 56 && type <= 63);
 export const withinSpellmaker = (spell) => !!spell && validMaxScalingLevel(spell.maxScalingLevel)
   && Array.isArray(spell.effects)
+  && spell.effects.length > 0
   && spell.effects.every((e) => {
     if (!e || !Object.entries(HIT_SPELL_SETTING_TOPS).every(([k, top]) => (e[k] ?? 0) >= 0 && (e[k] ?? 0) <= top)) return false;
+    if ((e.magnitudeBaseLow ?? 0) > (e.magnitudeBaseHigh ?? 0)) return false;
+    if ((e.magnitudeLevelBase ?? 0) > (e.magnitudeLevelHigh ?? 0)) return false;
     const sub = (e.subType ?? -1) & 0xff;
     const key = `${e.type},${sub}`;
     if ((e.durationBase ?? 0) + (e.durationMod ?? 0) > 120) return false;

@@ -13,7 +13,6 @@ export const SPELL_ECONOMY = Object.freeze({
   REGEN_DELAY_MULT: 8 / 28,
   REGEN_MIN_ROUNDS: 5,
   BUILT_IN_REGEN_DUR_EXP: 0.80,
-  BASE_POINT_SURCHARGE: 1,
   FLAT_POINT_SHARE: 0.50,
   CAP_COST_FLOOR_SHARE: 0.20,
   REGEN_MAX_ROUNDS: 60,
@@ -30,11 +29,6 @@ export const SPELL_ECONOMY = Object.freeze({
   // Shield spells pay this share of their level-scaled price; the classic price still holds where it is higher.
   SHIELD_LEVEL_PRICE: 0.9,
   SOUL_LANCE_TRAP_WEIGHT: 0.20,
-  SCRIBE_REF_LEVEL: 30,
-  SCRIBE_GOLD_FLOOR: 50,
-  SCRIBE_BASE_RATE: 15,
-  SCRIBE_RAMP_SPAN: 25,
-  SCRIBE_REF_SP_CAP: 400,
   DUPLICATE_WEIGHT: 0.5,
   REFUND: Object.freeze({ perSecondPct: 0.25, burstPct: 5 }),
   SOUL_LANCE_PAID_MOST: 0.25,
@@ -68,7 +62,10 @@ export function deliveredPriceKey(key) {
 /** Smooth per-point gold rate on a B = 28 delivered spine, with Lv 1..9 relief and 90% Live at Lv 10..60. */
 export function base28Rate(level) {
   const L = Math.max(1, Math.trunc(Number(level) || 1));
-  if (L <= 5) return 6.80 - 0.925 * (L - 1);
+  if (L === 1) return 6.80;
+  if (L === 2) return 5.50;
+  if (L === 3) return 4.50;
+  if (L === 4) return 3.75;
   if (L <= 9) return 3.10 - 0.075 * (L - 5);
   return 25.2 / Math.min(L, 15);
 }

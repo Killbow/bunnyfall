@@ -111,7 +111,7 @@ export function stepMaxScalingLevel(current, delta, referenceLevel = MAX_SCALING
   const d = Math.sign(Number(delta) || 0);
   if (!d) return cur;
   if (cur === null) {
-    if (d > 0) return MAX_SCALING_LEVEL_MIN;
+    if (d > 0) return null;
     const ref = Math.trunc(Number(referenceLevel) || MAX_SCALING_LEVEL_MAX);
     return Math.max(MAX_SCALING_LEVEL_MIN, Math.min(MAX_SCALING_LEVEL_MAX, ref));
   }
@@ -158,9 +158,10 @@ export function setSpellMaxScalingLevel(spell, value) {
   return next;
 }
 
-export function blankEffectSettings() {
+export function blankEffectSettings(effectKey = null) {
   const s = {};
   for (const k of Object.keys(SPINNER_RANGES)) s[k] = 1;
+  if (effectKey === SPELL_ECONOMY.REGEN_KEY) s.durationBase = SPELL_ECONOMY.REGEN_MIN_ROUNDS;
   return s;
 }
 
@@ -184,7 +185,7 @@ export function isClassicMagEffectKey(effectKey) {
   return type === 7 || type === 9 || (type === 11 && sub >= 0 && sub <= 7) || (type >= 56 && type <= 63);
 }
 
-export function spinnerRange(field, effectKey = null, settings = null) {
+export function spinnerRange(field, effectKey = null, settings = null, ramp = false) {
   const r = SPINNER_RANGES[field];
   if (!r) return r;
   let lo = r[0];
@@ -192,6 +193,9 @@ export function spinnerRange(field, effectKey = null, settings = null) {
   if (field === 'chanceBase' && effectKey === SPELL_ABSORPTION_KEY) hi = Math.min(hi, SPELL_ABSORPTION_CHANCE_BASE_MAX);
   if (field === 'durationBase' && DUR_BASE_CAP_KEYS.has(effectKey)) hi = Math.min(hi, METHOD_D_CAP_DUR_BASE_MAX);
   if (field === 'durationBase' && effectKey === SPELL_ECONOMY.REGEN_KEY) lo = Math.max(lo, SPELL_ECONOMY.REGEN_MIN_ROUNDS);
+  if (field === 'durationBase' && ramp === true && effectKey && SPELL_ECONOMY.DOT_KEYS.includes(effectKey)) {
+    lo = Math.max(lo, SPELL_ECONOMY.RAMP_MIN_ROUNDS);
+  }
   if ((field === 'magnitudeBaseLow' || field === 'magnitudeBaseHigh') && isClassicMagEffectKey(effectKey)) {
     hi = Math.min(hi, METHOD_D_CLASSIC_MAG_MAX);
   }
@@ -199,7 +203,7 @@ export function spinnerRange(field, effectKey = null, settings = null) {
     if (field === 'durationBase') {
       hi = Math.min(hi, Math.max(lo, METHOD_D_DUR_BUDGET - Math.max(0, settings.durationMod ?? 0)));
     } else if (field === 'durationMod') {
-      hi = Math.min(hi, Math.max(lo, METHOD_D_DUR_BUDGET - Math.max(1, settings.durationBase ?? 1)));
+      hi = Math.min(hi, Math.max(lo, METHOD_D_DUR_BUDGET - Math.max(lo, settings.durationBase ?? 1)));
     } else if (!isClassicMagEffectKey(effectKey)) {
       if (field === 'magnitudeBaseLow' || field === 'magnitudeBaseHigh') {
         hi = Math.min(hi, Math.max(lo, METHOD_D_MAG_BUDGET - METHOD_D_MAG_LEVEL_WEIGHT * Math.max(0, settings.magnitudeLevelHigh ?? 0)));
@@ -211,13 +215,13 @@ export function spinnerRange(field, effectKey = null, settings = null) {
   return [lo, hi];
 }
 
-export const clampSetting = (field, v, effectKey = null, settings = null) => {
-  const r = spinnerRange(field, effectKey, settings);
+export const clampSetting = (field, v, effectKey = null, settings = null, ramp = false) => {
+  const r = spinnerRange(field, effectKey, settings, ramp);
   if (!r) return v;
   return Math.max(r[0], Math.min(r[1], Math.trunc(v)));
 };
 
-export function applyPairRules(settings, changed, effectKey = null) {
+export function applyPairRules(settings, changed, effectKey = null, ramp = false) {
   if (changed === 'magnitudeBaseLow' && settings.magnitudeBaseLow > settings.magnitudeBaseHigh) {
     settings.magnitudeBaseHigh = settings.magnitudeBaseLow;
   } else if (changed === 'magnitudeBaseHigh' && settings.magnitudeBaseHigh < settings.magnitudeBaseLow) {
@@ -228,7 +232,8 @@ export function applyPairRules(settings, changed, effectKey = null) {
     settings.magnitudeLevelBase = settings.magnitudeLevelHigh;
   }
   if ((settings.durationBase ?? 1) + (settings.durationMod ?? 0) > METHOD_D_DUR_BUDGET) {
-    if (changed === 'durationMod') settings.durationBase = Math.max(1, METHOD_D_DUR_BUDGET - settings.durationMod);
+    const durMin = spinnerRange('durationBase', effectKey, null, ramp)[0];
+    if (changed === 'durationMod') settings.durationBase = Math.max(durMin, METHOD_D_DUR_BUDGET - settings.durationMod);
     else settings.durationMod = Math.max(0, METHOD_D_DUR_BUDGET - settings.durationBase);
   }
   if (!isClassicMagEffectKey(effectKey)
@@ -244,16 +249,16 @@ export function applyPairRules(settings, changed, effectKey = null) {
   return settings;
 }
 
-export function stepSetting(settings, field, delta, effectKey = null) {
+export function stepSetting(settings, field, delta, effectKey = null, ramp = false) {
   const next = { ...settings };
-  next[field] = clampSetting(field, (next[field] ?? 1) + delta, effectKey, next);
-  return applyPairRules(next, field, effectKey);
+  next[field] = clampSetting(field, (next[field] ?? 1) + delta, effectKey, next, ramp);
+  return applyPairRules(next, field, effectKey, ramp);
 }
 
-export function setSetting(settings, field, value, effectKey = null) {
+export function setSetting(settings, field, value, effectKey = null, ramp = false) {
   const next = { ...settings };
-  next[field] = clampSetting(field, Number(value), effectKey, next);
-  return applyPairRules(next, field, effectKey);
+  next[field] = clampSetting(field, Number(value), effectKey, next, ramp);
+  return applyPairRules(next, field, effectKey, ramp);
 }
 
 export function clampCustomEffectMethodD(e, { preservePerLevel = false } = {}) {
@@ -264,7 +269,7 @@ export function clampCustomEffectMethodD(e, { preservePerLevel = false } = {}) {
     if (preservePerLevel && field.endsWith('PerLevel')) continue;
     const raw = out[field];
     if (!Number.isFinite(raw)) continue;
-    const r = spinnerRange(field, key);
+    const r = spinnerRange(field, key, null, out.ramp === true);
     out[field] = Math.max(r[0], Math.min(r[1], Math.trunc(raw)));
   }
   if ((out.magnitudeBaseLow ?? 0) > (out.magnitudeBaseHigh ?? 0)) out.magnitudeBaseLow = out.magnitudeBaseHigh;
@@ -286,7 +291,7 @@ export function validateCustomEffectMethodD(e) {
   if (e.ramp != null && (e.ramp !== true || !canRampEffect(e.type, e.subType))) return false;
   const entry = EFFECT_COST_TABLE[key];
   const checkFields = (fields) => fields.every((field) => {
-    const [lo, hi] = spinnerRange(field, key);
+    const [lo, hi] = spinnerRange(field, key, null, e.ramp === true);
     const v = e[field] ?? 0;
     return Number.isFinite(v) && v >= lo && (field.endsWith('PerLevel') ? v <= 25 : v <= hi);
   });
@@ -396,12 +401,9 @@ export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScal
   const uncap = level === realLevel ? c : customEffectCost(e, skillOf, realLevel, { realLevel });
   if (!(c.castGold > 0 || uncap.castGold > 0)) return { gold: 0, sp: 0 };
   const m = TARGET_COST_MULT[rangeType] ?? 1.0;
-  const spEff = level < realLevel
-    ? Math.max(c.sp, uncap.sp * SPELL_ECONOMY.CAP_COST_FLOOR_SHARE)
-    : c.sp;
   return {
     gold: scribeGoldFromCastGold(uncap.castGold * m),
-    sp: Math.ceil(spEff * m - 1e-9),
+    sp: Math.ceil(c.sp * m - 1e-9),
   };
 }
 

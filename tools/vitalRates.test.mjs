@@ -584,3 +584,22 @@ test('predict applies dupWeight, lowLevelMagCap, and schoolMult cleanly', () => 
     globalThis.location = prevLoc;
   }
 });
+
+test('predict reads rampDone, excludes exhausted ramps at 60 rounds, and uses saved casterDamageScale', () => {
+  const p = makePlayer({ health: 500, maxHealth: 5000 });
+  p.activeEffects.push(
+    { kind: 'continuousDamage', effect: effectRecord({ lo: 100, hi: 100 }), casterLevel: 10, roundsRemaining: 5, casterIsPlayer: false, casterDamageScale: 2, ramp: true, rampDone: 3, totalRunRounds: 3, rampRounds: 6 },
+    { kind: 'continuousDamage', effect: effectRecord({ lo: 100, hi: 100 }), casterLevel: 10, roundsRemaining: 1, ramp: true, rampDone: 60, totalRunRounds: 60, rampRounds: 60 },
+  );
+  const m = createVitalRates();
+  let t = 0;
+  let state = m.update(p, t);
+  for (let i = 0; i < 3; i++) {
+    p.lastGameMinutes += 1;
+    p.health -= 200;
+    t += 5000;
+    state = m.update(p, t);
+  }
+  // Tick at rampDone = 3 of rampRounds = 6 (peak tick = 4 -> share = 1.0) with damageScale = 2 -> -200/rd = -40/s; second entry exhausted.
+  assert.ok(near(state.rates.health, -40, 1e-6), `expected -40/s, got ${state.rates.health}`);
+});

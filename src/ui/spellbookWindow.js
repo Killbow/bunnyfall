@@ -27,7 +27,7 @@ import {
 import { getHolidayId, HOLIDAYS } from '../world/holidays.js';
 import {
   NO_SPELLBOOK_ID, SPELLBOOK_TEMPLATE_INDEX, MAX_SPELL_NAME, purchaseSpell,
-  canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel,
+  canCapSpellScaling, stepMaxScalingLevel, normalizeMaxScalingLevel,
   MAX_SCALING_LEVEL_MIN, MAX_SCALING_LEVEL_MAX,
 } from '../magic/spellMaker.js';
 import { rawCastCost, calculateCastCost, isCustomPriced } from '../magic/spellcost.js';
@@ -230,18 +230,27 @@ export class SpellbookWindow {
     return this._scaleSlider;
   }
 
-  stepSelectedScalingCap(delta) {
-    if (!this.canCapSelected()) return null;
-    const next = adjustSpellMaxScalingLevel(this.selected, delta, this.deps.entity?.level);
+  _applySelectedScalingCap(next) {
+    const cur = normalizeMaxScalingLevel(this.selected?.maxScalingLevel);
+    if (next === cur) return next;
+    const list = this.deps.spells?.();
+    const listIndex = Array.isArray(list) ? list.indexOf(this.selected) : -1;
+    const updated = listIndex >= 0 ? editBookSpell(list, listIndex, { maxScalingLevel: next }) : null;
+    if (!updated) this.selected.maxScalingLevel = next;
     this.refreshSpellsList(true);
     return next;
   }
 
+  stepSelectedScalingCap(delta) {
+    if (!this.canCapSelected()) return null;
+    const next = stepMaxScalingLevel(this.selected?.maxScalingLevel, delta, this.deps.entity?.level);
+    return this._applySelectedScalingCap(next);
+  }
+
   setSelectedScalingCap(value) {
     if (!this.canCapSelected()) return null;
-    const next = setSpellMaxScalingLevel(this.selected, value);
-    this.refreshSpellsList(true);
-    return next;
+    const next = normalizeMaxScalingLevel(value);
+    return this._applySelectedScalingCap(next);
   }
 
   selectedScalingCapText() {
@@ -790,10 +799,9 @@ export class SpellbookWindow {
         drawRect(renderer, m, PANEL_X + tx, PANEL_Y + ty, tw, th, TROUGH_COLOR);
         const thumb = sliderThumb([PANEL_X + tx, PANEL_Y + ty + 2, tw, 4], s.scrollIndex, s.totalUnits, s.displayUnits);
         if (thumb) drawRect(renderer, m, ...thumb, TINT);
-        const costSp = spellPointCost(spell, this.deps.castCost);
         const resetLabel = Number.isInteger(spell.maxScalingLevel) && spell.maxScalingLevel >= 1
-          ? `Lv${spell.maxScalingLevel} ${costSp}`
-          : `Auto ${costSp}`;
+          ? `Lv${spell.maxScalingLevel}`
+          : 'Auto';
         for (const [rect, label] of [
           [SPELLBOOK_SCALE_RECTS.down, '-'],
           [SPELLBOOK_SCALE_RECTS.up, '+'],
