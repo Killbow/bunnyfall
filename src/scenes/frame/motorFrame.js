@@ -397,6 +397,7 @@ export function createMotorFrame(shared) {
         // C9: ReadyWeapon (Z) - the sheathe toggle, host parity.
         if (pressed(latch.edge, keys, 'ReadyWeapon')) weaponRig.readyWeapon();   // MAC-O1: the KEY takes WeaponManager.Update's arm (:229-269), not HUDLarge's raw ToggleSheath
         if (pressed(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
+        if (pressed(latch.edge, keys, 'SwitchLoadout')) weaponRig.switchLoadout();
         tickQuickHold(dt);   // QS6: the quickslot holds, beside the two latches they are modelled on
         // P14 fall damage (host parity - CheckFallingDamage +
         // PlayerHealth verbatim; sounds 91/92). FD1 took the

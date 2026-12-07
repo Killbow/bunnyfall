@@ -5,7 +5,8 @@ import { layoutMessageBox, drawMessageBox, messageBoxHit, MB_BUTTONS } from './m
 import { onSavedKeyBinds, PORT_ACTIONS, HIDDEN_ACTIONS } from './inputActions.js';
 import {
   currentDict, setUnsavedBinding, checkDuplicates, buttonText, ELONGATED_TEXT,
-  INTERNAL_DUPE_COLOR, CROSS_DUPE_COLOR, removeKeybindPromptRows, comboFromEvent,
+  INTERNAL_DUPE_COLOR, CROSS_DUPE_COLOR, removeKeybindPromptRows,
+  createKeyCapture, captureDown, captureUp, captureWaitingOn, captureWaitText,
   bindingHolders, stageReplace, canShareKey, stageShare, replacePromptRows, SHARED_KEY_COLOR,
 } from './controlsConfig.js';
 import {
@@ -119,6 +120,7 @@ export class MouseControlsWindow {
     this.done = false;
     this.isChoiceWindow = true;
     this.capture = null;
+    this._cap = createKeyCapture();
     this.top = null;
     this._removeAction = null;
     this._replace = null;
@@ -209,13 +211,8 @@ export class MouseControlsWindow {
 
   input(code, e = null) {
     if (this.capture) {
-      const combo = comboFromEvent(code, e);
-      const action = this.capture;
-      this.capture = null;
-      const holders = bindingHolders(this.unsaved, action, combo ?? code);
-      if (holders.length) { this.top = 'replace'; this._replace = { action, code: combo ?? code, holders }; return; }
-      setUnsavedBinding(this.unsaved, action, combo ?? code);
-      this._refresh();
+      const next = captureDown(this._cap, code, e);
+      if (next != null) this._bindCaptured(next);
       return;
     }
     if (this.top && e?.repeat) return;
@@ -291,6 +288,21 @@ export class MouseControlsWindow {
     }
   }
 
+  _bindCaptured(code) {
+    const action = this.capture;
+    this.capture = null;
+    const holders = bindingHolders(this.unsaved, action, code);
+    if (holders.length) { this.top = 'replace'; this._replace = { action, code, holders }; return; }
+    setUnsavedBinding(this.unsaved, action, code);
+    this._refresh();
+  }
+
+  keyup(code) {
+    if (!this.capture) return;
+    const mod = captureUp(this._cap, code);
+    if (mod != null) this._bindCaptured(mod);
+  }
+
   click(vx, vy, right = false) {
     if (this.capture) return true;
     if (this.top === 'remove' || this.top === 'replace') {
@@ -310,7 +322,7 @@ export class MouseControlsWindow {
           if (currentDict(this.unsaved).get(row.action) == null) return true;
           this.top = 'remove';
           this._removeAction = row.action;
-        } else this.capture = row.action;
+        } else { this.capture = row.action; this._cap = createKeyCapture(); }
         return true;
       }
     }
@@ -417,7 +429,7 @@ export class MouseControlsWindow {
     }
     put(this.threshold.text || this.threshold.defaultText, fx + 1, fy, WHITE);
 
-    if (this.capture) put(t('controls.capture.pressKey', 'Press a key...'), 4, MOUSE_PANEL[3] - 12);
+    if (this.capture) put(captureWaitingOn(this._cap) ? captureWaitText(this._cap) : t('controls.capture.pressKey', 'Press a key...'), 4, MOUSE_PANEL[3] - 12);
 
     if (this.top === 'remove' || this.top === 'replace') {
       const rows = this.top === 'replace' ? replacePromptRows(this.unsaved, this._replace)

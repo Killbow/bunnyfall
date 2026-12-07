@@ -1065,6 +1065,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
       const useEdge = pressed(keyEdge, keys, 'Interact');   // KB1: the Interact ACTION (E by default, Mac's call) - it was a raw `KeyE` beside DFU's E-AbortSpell, and one press did both
       if (pressed(keyEdge, keys, 'ReadyWeapon')) ctx.readyWeapon?.();   // sheathe toggle (audit 2026-08-17)   // MAC-O1: the KEY takes WeaponManager.Update's arm (:229-269), not HUDLarge's raw ToggleSheath
       if (pressed(keyEdge, keys, 'SwitchHand')) ctx.switchHand?.();
+      if (pressed(keyEdge, keys, 'SwitchLoadout')) ctx.switchLoadout?.();
       if (_act.activate || useEdge) tryActivate();
       // `held` here USED to be this frame's local overlay boolean; it was
       // renamed overlayHeld (:353) and the name then resolved to the

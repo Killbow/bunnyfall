@@ -11234,6 +11234,10 @@ export function createWorldModes(host) {
       if (mode === 'dungeon') dungeonCtx?.switchHand?.();
       else interiorWeapon.switchHand();
     }
+    if (pressed(latch.edge, keys, 'SwitchLoadout')) {
+      if (mode === 'dungeon') dungeonCtx?.switchLoadout?.();
+      else interiorWeapon.switchLoadout();
+    }
     // QS6: the quickslot holds, beside the two latches they are modelled on.
     // PER-MODE, for C9's reason one rung up: underground the machine is the
     // dungeon context's (its entity, its use hooks, its cast engine), and

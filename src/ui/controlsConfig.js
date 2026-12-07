@@ -39,6 +39,8 @@ export function setUnsavedBinding(u, action, code) {
   currentDict(u).set(action, code);
 }
 
+// A combo and a bare bind of its modifier can stand together (Run on Left Shift, Inventory on Shift + K): in play a
+// modifier held first gives its key to the combo (input.js codeDown). Daggerfall Unity calls that pair a duplicate.
 export function getDuplicates(codes) {
   const recorded = new Set();
   const dupes = new Set();
@@ -48,7 +50,6 @@ export function getDuplicates(codes) {
   const isComboCode = list.map((c) => {
     if (c == null || !isCombo(c)) return false;
     const [mod] = getCombo(c);
-    if (!recorded.has(mod)) recorded.add(mod);
     if (!modifiers.has(mod)) modifiers.set(mod, new Set());
     modifiers.get(mod).add(c);
     return true;
@@ -62,10 +63,6 @@ export function getDuplicates(codes) {
     if (c == null) continue;
     if (!recorded.has(c)) recorded.add(c);
     else dupes.add(c);
-  }
-
-  for (const [mod, combos] of modifiers) {
-    if (dupes.has(mod)) for (const c of combos) dupes.add(c);
   }
 
   for (const c of sorted) {
@@ -244,6 +241,38 @@ export function comboFromEvent(code, e) {
   }
   return null;
 }
+
+// A combo is stored with the left modifier; in play either side holds it (input.js).
+const COMBO_MODIFIER = Object.freeze(Object.fromEntries(EVENT_MODIFIERS.flatMap(([flag, left, sides]) => sides.map((s) => [s, { left, flag }]))));
+export const isComboModifierKey = (code) => code != null && Object.hasOwn(COMBO_MODIFIER, code);
+
+// Key capture for the bind screens. A modifier pressed alone waits: the next key or button while it is held binds the
+// combo (Shift + K), and releasing it with nothing else pressed binds the modifier itself (Run on Left Shift).
+export const createKeyCapture = () => ({ mod: null });
+export const captureWaitingOn = (cap) => cap?.mod ?? null;
+
+/** The code to bind for this press, or null while a modifier waits for the next key. */
+export function captureDown(cap, code, e = null) {
+  if (code == null) return null;
+  if (isComboModifierKey(code)) {
+    if (cap.mod == null) cap.mod = code;
+    return null;
+  }
+  const mod = cap.mod;
+  cap.mod = null;
+  // A modifier released where the screen never saw it (the window lost focus) no longer counts.
+  if (mod != null && (!e || e[COMBO_MODIFIER[mod].flag] !== false)) return comboCode(COMBO_MODIFIER[mod].left, code);
+  return comboFromEvent(code, e) ?? code;
+}
+
+/** The modifier to bind when it is released with nothing pressed after it, else null. */
+export function captureUp(cap, code) {
+  if (cap.mod == null || code !== cap.mod) return null;
+  cap.mod = null;
+  return code;
+}
+
+export const captureWaitText = (cap) => `${buttonText(cap.mod, true)} + ...`;
 
 export const splitCamel = (s) => s.replace(/([a-z])([A-Z])/g, '$1 $2').trim();
 

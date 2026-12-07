@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-07
+
+- New: Controls can be bound to Shift, Ctrl or Alt plus another key or mouse button. Click a binding, hold the modifier and press the other key; press and let go of a modifier on its own to bind just that. A combination works with either the left or right modifier, and Shift + a key no longer clashes with Run on Shift: hold Shift first and only the combination fires.
+- Fixed: Switch hand (H) changes hands again, as do the off-hand quickslot, the HUD hand and the controller's Swap hands. Switching weapon loadouts has its own key, Switch loadout (F1 by default), and stays on the equipment panel.
+
 ## 2026-12-06
 
 - New: Storytellers and Dungeon Masters get a DM tab in the chat box. Pick a tool and press Enter: narrate to the players near you with no name attached, speak as a named NPC, set the scene, drop a note signed by an NPC, or write a handout in a letter form with a sender you choose (or none). The tab also plays sounds and music and lists the notes nearby, with buttons to read or remove them.

@@ -5,7 +5,7 @@ import { bindings, mouseCode, swingMode } from './input.js';
 import {
   createUnsavedKeybinds, currentDict, setUnsavedBinding, checkDuplicates,
   applyUnsavedKeybinds, buttonText,
-  comboFromEvent, swingHint, floatHint, sharedFloatNote, fixedKeyRows,
+  createKeyCapture, captureDown, captureUp, captureWaitingOn, captureWaitText, swingHint, floatHint, sharedFloatNote, fixedKeyRows,
   bindingHolders, replaceKeybindPromptRows, stageReplace, stagedDefaults, stagedMmo,
   canShareKey, stageShare, keySharers, SHARE_KEY_LABEL, unsavedEdits,
 } from './controlsConfig.js';
@@ -38,6 +38,8 @@ let dupes = { internal: new Set(), cross: new Set(), ok: true };
 let armed = null;
 let armedHandler = null;
 let armedMouse = null;
+let armedUp = null;
+let keyCapture = createKeyCapture();
 let prompt = null;
 const MMO_PROMPT = 'Switch to the MMO layout? I opens the inventory, P the spellbook and C the character sheet. Status moves to F7, Quick loot all to Backspace and Crouch to Left Ctrl. Everything else is Daggerfall\'s default. Nothing is saved until you confirm.';
 let pendingDefaults = false;
@@ -82,20 +84,27 @@ function disarm() {
   if (armedHandler && typeof document !== 'undefined') {
     document.removeEventListener('keydown', armedHandler, { capture: true });
     document.removeEventListener('mousedown', armedMouse, { capture: true });
+    document.removeEventListener('keyup', armedUp, { capture: true });
   }
   armedHandler = null;
   armedMouse = null;
+  armedUp = null;
+  keyCapture = createKeyCapture();
   armed = null;
 }
 
 function bindCaptured(code, e) {
   e.preventDefault?.();
   e.stopPropagation?.();
+  const next = captureDown(keyCapture, code, e);
+  if (next == null) { repaint(); return; }
+  bindNow(next);
+}
+
+function bindNow(next) {
   const action = armed;
   disarm();
-  if (!action || code == null) return;
-  const combo = comboFromEvent(code, e);
-  const next = combo ?? code;
+  if (!action) return;
   notice = null;
   const holders = bindingHolders(stage(), action, next);
   if (holders.length) { prompt = { kind: 'replace', action, code: next, holders, usingPrimary: stage().usingPrimary }; repaint(); return; }
@@ -105,6 +114,14 @@ function bindCaptured(code, e) {
 }
 
 function onCaptureKey(e) { bindCaptured(e.code, e); }
+
+function onCaptureKeyUp(e) {
+  const mod = captureUp(keyCapture, e.code);
+  if (mod == null) return;
+  // The release still reaches the game so its held-key set lets go of the modifier.
+  e.preventDefault?.();
+  bindNow(mod);
+}
 
 function onCaptureMouse(e) {
   const code = mouseCode(e.button);
@@ -119,8 +136,10 @@ function arm(action) {
   if (typeof document !== 'undefined') {
     armedHandler = onCaptureKey;
     armedMouse = onCaptureMouse;
+    armedUp = onCaptureKeyUp;
     document.addEventListener('keydown', armedHandler, { capture: true });
     document.addEventListener('mousedown', armedMouse, { capture: true });
+    document.addEventListener('keyup', armedUp, { capture: true });
   }
   repaint();
 }
@@ -213,7 +232,7 @@ function keyRow(action, label) {
     : dupes.cross.has(code) ? ' ctl-cross' : dupes.shared?.has(code) ? ' ctl-shared' : '';
   const armedHere = armed === action;
   const key = el('button', `act rowact ctl-key${dupe}${armedHere ? ' ctl-arm' : ''}`,
-    armedHere ? t('controls.page.pressKey', 'PRESS A KEY OR BUTTON') : buttonText(code, true));
+    armedHere ? (captureWaitingOn(keyCapture) ? captureWaitText(keyCapture) : t('controls.page.pressKey', 'PRESS A KEY OR BUTTON')) : buttonText(code, true));
   key.setAttribute('type', 'button');
   key.dataset.action = action;
   key.onclick = act(() => arm(action));
@@ -319,7 +338,7 @@ export function paneControls(body, { render = () => {} } = {}) {
   intro.append(el('h3', null, t('controls.page.title', 'Controls')));
   intro.append(el('p', 'meta',
     t('controls.page.introBind', 'Click a binding, then press the key you want. Every key binds, Escape included. '
-    + 'Hold Ctrl, Shift or Alt while you press to bind a combination. '
+    + 'For a combination, hold Ctrl, Shift or Alt and press the other key; a modifier pressed and let go on its own binds by itself. '
     + 'Right-click a binding, or press ✕, to clear it.')));
   intro.append(el('p', 'meta',
     'A key already in use asks whether to move it or use it for both. A shared key does every job it is bound to, and its rows say so. '

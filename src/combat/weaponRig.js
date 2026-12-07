@@ -636,19 +636,23 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       rawToggleSheath();
       return true;
     },
+    // Switch hand (H) changes which hand holds or leads the weapon; Switch loadout swaps both hands for the other set.
     switchHand() {
-      if (bindWorn && entity) {
-        const number = switchLoadout(entity);
-        syncWorn();
-        say(t('combat.loadoutReady', 'Loadout {number}', { number }));
-        return true;
-      }
       const m = playerWeapon.machine;
       if ((m.isBow && m.now < m.cooldownUntil) || m.state !== 'Idle' || _heldHit || castPlaying()) return false;
+      syncWorn();
+      if (bindWorn && fpArm.ready() && !(playerWeapon.currentRightHandWeapon && playerWeapon.currentLeftHandWeapon) && playerWeapon.handsMode !== HANDS_MODE.Fists) return false;
       const line = playerWeapon.toggleHand({ entity, apply: bindWorn });
       if (line === null) return false;
       if (twoHanded(playerWeapon.handsMode)) say(line === USING_RIGHT_HAND_TEXT ? t('combat.leadRightHand', 'Leading with the right hand.') : t('combat.leadLeftHand', 'Leading with the left hand.'));
       else say(line === USING_RIGHT_HAND_TEXT ? localizedText('usingRightHand', 'Using weapon in right hand.') : localizedText('usingLeftHand', 'Using weapon in left hand.'));
+      return true;
+    },
+    switchLoadout() {
+      if (!bindWorn || !entity) return false;
+      const number = switchLoadout(entity);
+      syncWorn();
+      say(t('combat.loadoutReady', 'Loadout {number}', { number }));
       return true;
     },
     /** @returns */
