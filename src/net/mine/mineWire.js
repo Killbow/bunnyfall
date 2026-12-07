@@ -120,6 +120,7 @@ function widowOk(/** @type {any} */ b) {
   if (!b || typeof b !== 'object' || Array.isArray(b) || b.rc !== undefined || !WIDOW_PHASES.includes(b.ph)) return false;
   if (!['a', 'u', 'x', 'z', 'yaw', 'fx', 'fz', 'tx', 'tz', 'brood', 'np', 'seen', 'now'].every((k) => typeof b[k] === 'number' && Number.isFinite(b[k]))) return false;
   if (!(Array.isArray(b.hp) && b.hp.length === 5 && b.hp.every((/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= 1000))) return false;
+  if (b.party !== undefined && !int(b.party, 1, 16)) return false;
   const names = (/** @type {any} */ a) => Array.isArray(a) && a.length <= WIDOW_NAMES_MAX && a.every((x) => typeof x === 'string' && x.length >= 1 && x.length <= 64);
   if (!names(b.hit) || !names(b.paid) || !(b.tg === null || (typeof b.tg === 'string' && b.tg.length <= 64))) return false;
   if (!b.pm || typeof b.pm !== 'object' || Array.isArray(b.pm)) return false;

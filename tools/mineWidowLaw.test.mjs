@@ -7,7 +7,7 @@ import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { mAtan2 } from '../src/net/mine/mineMath.js';
 import {
   WIDOW, WIDOW_PARTS, widowDen, newWidow, widowStep, widowMine, widowPose, widowChargeEnd, widowSpeed, widowSpits,
-  widowCoreOpen,
+  widowCoreOpen, widowPartMax,
 } from '../src/net/mine/mineWidowLaw.js';
 
 const IDS = Array.from({ length: 40 }, (_, i) => (i * 104729 + 17) % 1000000);
@@ -44,7 +44,7 @@ test('asleep until someone is present; then wake, then roam', () => {
   const den = denOf(IDS[0]);
   let w = newWidow(den);
   assert.equal(w.ph, 'sleep');
-  assert.deepEqual(w.hp, WIDOW_PARTS.map((p) => p.hp));
+  assert.deepEqual(w.hp, [50, 50, 40, 40, 62]);
   let r = widowStep(w, { nowMs: T0, den, present: [], anyone: true, roll: roller() });
   assert.equal(r.w.ph, 'sleep');
   r = widowStep(w, { nowMs: T0, den, present: [{ by: 'a', x: den.c[0] + 5, z: den.c[2] }], anyone: true, roll: roller() });
@@ -120,7 +120,7 @@ test('mining lands only while she is stuck; the core only after every other part
   let r = widowMine(w, { nowMs: at, part: 0, pts: 99, by: 'a', present: ['a'] });
   assert.equal(r.error, undefined);
   assert.equal(WIDOW.hitMax, 8);
-  assert.equal(r.w.hp[0], WIDOW_PARTS[0].hp - 8);
+  assert.equal(r.w.hp[0], 50 - 8);
   assert.deepEqual(r.w.hit, ['a']);
   assert.equal(widowMine(w, { nowMs: at, part: 4, pts: 7, by: 'a', present: ['a'] }).error, 'core-shut');
   assert.equal(widowMine({ ...w, hp: [0, ...w.hp.slice(1)] }, { nowMs: at, part: 0, pts: 7, by: 'a', present: ['a'] }).error, 'broken');
@@ -152,14 +152,33 @@ test('a part heals while she is not stuck, never past its hp, never a broken one
   const den = denOf(IDS[5]);
   const present = [{ by: 'a', x: den.c[0] + 4, z: den.c[2] }];
   let w = until(awake(den, present), 'stuck', den, present);
-  w = { ...w, hp: [WIDOW_PARTS[0].hp - 10, 0, WIDOW_PARTS[2].hp, WIDOW_PARTS[3].hp - 0.1, WIDOW_PARTS[4].hp] };
+  const max = WIDOW_PARTS.map((p) => widowPartMax(p, w.party));
+  w = { ...w, hp: [max[0] - 10, 0, max[2], max[3] - 0.1, max[4]] };
   const stuck = w.hp.slice();
   w = until(w, 'free', den, present);
   assert.deepEqual(w.hp, stuck, 'no healing while stuck');
   w = until(w, 'stuck', den, present);
-  assert.ok(w.hp[0] > stuck[0] && w.hp[0] <= WIDOW_PARTS[0].hp);
+  assert.ok(w.hp[0] > stuck[0] && w.hp[0] <= max[0]);
   assert.equal(w.hp[1], 0);
-  assert.equal(w.hp[3], WIDOW_PARTS[3].hp);
+  assert.equal(w.hp[3], max[3]);
+});
+
+test('a new stun scales legacy health for the den while keeping damage and broken parts', () => {
+  const den = denOf(IDS[5]), solo = [{ by: 'a', x: den.c[0], z: den.c[2] }];
+  const duo = [...solo, { ...solo[0], by: 'b' }];
+  const charged = until(awake(den, solo), 'charge', den, solo);
+  const legacy = { ...charged, party: undefined, hp: [75, 0, 120, 120, 185] };
+  const interrupted = widowStep(legacy, { nowMs: legacy.u, den, present: duo, anyone: true, roll: roller() }).w;
+  assert.equal(interrupted.party, 2);
+  assert.ok(Math.abs(interrupted.hp[0] - (50 + (legacy.u - legacy.a) * WIDOW.healPerS / 1500)) < 1e-9);
+  assert.deepEqual(interrupted.hp.slice(1), [0, 80, 80, 123]);
+  const stillStuck = widowStep(interrupted, { nowMs: interrupted.a + 500, den, present: solo, anyone: true, roll: roller() }).w;
+  assert.equal(stillStuck.party, 2);
+  assert.deepEqual(stillStuck.hp, interrupted.hp);
+  const next = until(until(stillStuck, 'free', den, solo), 'stuck', den, solo);
+  assert.equal(next.party, 1);
+  assert.equal(next.hp[1], 0);
+  assert.ok(next.hp[0] > stillStuck.hp[0] / 2 && next.hp[0] < 50);
 });
 
 test('broken leg plates slow her', () => {
@@ -197,7 +216,7 @@ test('nobody in the mine for emptyResetMs puts her back to sleep, whole', () => 
   r = widowStep(w, { nowMs: seen + WIDOW.emptyResetMs, den, present: [], anyone: true, roll: roller() });
   assert.equal(r.w.ph, 'sleep');
   assert.ok(r.events.includes('w:sleep'));
-  assert.deepEqual(r.w.hp, WIDOW_PARTS.map((p) => p.hp));
+  assert.deepEqual(r.w.hp, [50, 50, 40, 40, 62]);
   assert.deepEqual(r.w.hit, []);
 });
 
@@ -271,11 +290,12 @@ function fightSeconds(/** @type {number} */ id, /** @type {number} */ n, /** @ty
   return (w.u - T0) / 1000;
 }
 
-test('pacing: three miners take 3-5 minutes, one alone under 15', () => {
+test('pacing: one to three miners can clear in five minutes', () => {
   for (const [i, id] of IDS.slice(0, 12).entries()) {
-    const three = fightSeconds(id, 3, 11 + i), one = fightSeconds(id, 1, 31 + i);
+    const three = fightSeconds(id, 3, 11 + i), two = fightSeconds(id, 2, 21 + i), one = fightSeconds(id, 1, 31 + i);
     assert.ok(three >= 180 && three <= 300, `${id}: three miners ${three.toFixed(0)} s`);
-    assert.ok(one < 900, `${id}: one miner ${one.toFixed(0)} s`);
+    assert.ok(two <= 300, `${id}: two miners ${two.toFixed(0)} s`);
+    assert.ok(one <= 300, `${id}: one miner ${one.toFixed(0)} s`);
   }
 });
 

@@ -158,12 +158,17 @@ test('the bar shows her five parts from the state', () => {
   assert.equal(bar.node.style.display, 'none', 'hidden even under a sheet that sets display');
   bar.set(boss({ ph: 'sleep' }), true);
   assert.equal(bar.node.style.display, 'none', 'asleep, no bar');
-  bar.set(boss({ ph: 'roam', hp: [75, 150, 0, 120, 185] }), true);
+  const solo = boss({ ph: 'roam', hp: [25, 50, 0, 40, 62] });
+  bar.set(solo, true);
   assert.equal(bar.node.hidden, false);
   assert.equal(bar.node.style.display, '');
   assert.match(text(bar.node), /Vaskarra/);
   const meters = all(bar.node).filter((k) => k.getAttribute?.('role') === 'progressbar');
   assert.equal(meters.length, 5);
+  assert.deepEqual(meters.map((m) => m.style.props['--ui-meter']), ['0.5', '1', '0', '1', '1']);
+  bar.set({ ...solo, party: 2 }, true);
+  assert.equal(meters[0].style.props['--ui-meter'], '0.25');
+  bar.set({ ...solo, party: undefined, hp: [75, 150, 0, 120, 185] }, true);
   assert.deepEqual(meters.map((m) => m.style.props['--ui-meter']), ['0.5', '1', '0', '1', '1']);
   bar.set(boss({ ph: 'roam' }), false);
   assert.equal(bar.node.hidden, true, 'out of the den');

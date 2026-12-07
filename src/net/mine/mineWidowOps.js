@@ -7,10 +7,9 @@
 // the mine and its turnover brings her back whole and asleep; a kill is paid once (`paid`) and holds until the reset.
 import { contentOn } from '../../mods/contentOff.js';
 import { gateHash } from '../gateLaw.js';
-import { newWidow, widowDen, widowMine, widowStep } from './mineWidowLaw.js';
+import { newWidow, widowDen, widowMine, widowStep, WIDOW_PARTY_MAX } from './mineWidowLaw.js';
 import { mineLayout } from './mineLayout.js';
 
-export const MINE_WIDOW_PRESENT_MAX = 16;
 const BY_MAX = 64;
 // a den word counts within the den's floor radius and this much past it (a player against her wall)
 const DEN_SLACK_M = 1;
@@ -62,9 +61,9 @@ function rollAt(/** @type {any} */ st, /** @type {number} */ ms) {
 // a name keys her records (`pm`, `rc`): never one an object would take for its prototype
 const name = (/** @type {any} */ v) => (typeof v === 'string' && v.length > 0 && v.length <= BY_MAX && v !== '__proto__' ? v : null);
 /** @returns {Array<{ by: string, x: number, z: number }>} */
-const spots = (/** @type {any} */ list) => (Array.isArray(list) ? list : []).slice(0, MINE_WIDOW_PRESENT_MAX)
+const spots = (/** @type {any} */ list) => (Array.isArray(list) ? list : []).slice(0, WIDOW_PARTY_MAX)
   .filter((p) => name(p?.by) && Number.isFinite(p.x) && Number.isFinite(p.z)).map((p) => ({ by: p.by, x: p.x, z: p.z }));
-const names = (/** @type {any} */ list) => [...new Set((Array.isArray(list) ? list : []).slice(0, MINE_WIDOW_PRESENT_MAX).filter(name))];
+const names = (/** @type {any} */ list) => [...new Set((Array.isArray(list) ? list : []).slice(0, WIDOW_PARTY_MAX).filter(name))];
 
 /**
  * Her words in stepMine: `den`, `widow` or `bp` (see the head). A kill also returns `paid`, everyone who broke a part or

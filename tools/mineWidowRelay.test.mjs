@@ -106,6 +106,7 @@ test('her phases advance on the alarm, and each change is fanned with the relay 
 
 test('a strike while she roams is refused not-stuck; while stuck it lands and is fanned', async () => {
   const r = await rig(), A = await r.join('p1', 'acct1');
+  await r.join('p2', 'acct2'); // elsewhere in the mine
   await A.say({ k: 'den', ...spot() });
   r.clock.now = T0 + WIDOW.wakeMs;
   await r.ring();
@@ -114,14 +115,16 @@ test('a strike while she roams is refused not-stuck; while stuck it lands and is
   await until(r, 'stuck', [A]);
   r.clock.now = r.store.get('mine').boss.a + 100;
   await A.say({ k: 'bp', p: 0, n: 7 });
-  assert.equal(r.lastFan().st.boss.hp[0], 150 - 7);
-  assert.equal(r.store.get('mine').boss.hp[0], 150 - 7);
+  assert.equal(r.lastFan().st.boss.party, 1);
+  assert.equal(r.lastFan().st.boss.hp[0], 50 - 7);
+  assert.equal(r.store.get('mine').boss.hp[0], 50 - 7);
 });
 
 test('a second strike within gapMs from one account is refused slow, from any of its sockets', async () => {
   const r = await rig(), A = await r.join('p1', 'acct1'), B = await r.join('p2', 'acct2'), A2 = await r.join('p4', 'acct1');
   await A.say({ k: 'den', ...spot() });
-  await until(r, 'stuck', [A, B]);
+  await until(r, 'stuck', [A, B, A2]);
+  assert.equal(r.lastFan().st.boss.party, 2);
   r.clock.now = r.store.get('mine').boss.a + 100;
   await A.say({ k: 'bp', p: 0, n: 7 });
   r.clock.now += 1;
@@ -131,10 +134,10 @@ test('a second strike within gapMs from one account is refused slow, from any of
   await A.say({ k: 'bp', p: 0, n: 7 });
   assert.deepEqual(r.toOf(A.ws).at(-1), { t: 'mn', k: 'no', e: 'slow' });
   await B.say({ k: 'bp', p: 0, n: 7 });   // another socket's act is its own
-  assert.equal(r.store.get('mine').boss.hp[0], 150 - 14);
+  assert.equal(r.store.get('mine').boss.hp[0], 100 - 14);
   r.clock.now += 1;
   await A.say({ k: 'bp', p: 0, n: 7 });
-  assert.equal(r.store.get('mine').boss.hp[0], 150 - 21);
+  assert.equal(r.store.get('mine').boss.hp[0], 100 - 21);
 });
 
 test('a player silent for presentMs is no longer a target and not paid as present', async () => {

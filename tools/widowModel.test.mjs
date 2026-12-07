@@ -52,6 +52,7 @@ test('her feet keep to the floor while she roams and inside her body in every ph
   for (const ph of PHASES) for (const t of TS) for (let i = 0; i < 8; i++) {
     const { hip, knee, foot } = widowLegPose(ph, t, i, 9);
     for (const v of [hip, knee, foot]) assert.ok(v.every(Number.isFinite));
+    if (ph === 'stuck') assert.deepEqual({ hip, knee, foot }, widowLegPose(ph, 0, i, 9));
     if (ph === 'roam' || ph === 'charge') assert.ok(Math.abs(foot[1]) < 0.05, `${ph} ${t} leg ${i}: foot y ${foot[1]}`);
     assert.ok(Math.hypot(foot[0], foot[2]) <= WIDOW.bodyR + 0.01, `${ph} ${t} leg ${i}: foot out ${Math.hypot(foot[0], foot[2])}`);
     assert.ok(Math.abs(d3(hip, knee) - WIDOW_LEG.thigh) < 1e-6, `${ph} thigh`);
@@ -71,6 +72,7 @@ test('her parts sit where her law names them: leg plates on her front knees, cry
   for (const t of TS) {
     assert.deepEqual(widowPartAt(0, 'roam', t), widowLegPose('roam', t, 0, 9).knee);
     assert.deepEqual(widowPartAt(1, 'roam', t), widowLegPose('roam', t, 4, 9).knee);
+    for (const id of [0, 1]) assert.deepEqual(widowPartAt(id, 'stuck', t), widowPartAt(id, 'stuck', 0));
   }
   const ab = WIDOW_BODY.abdomen;
   for (const id of [2, 3]) {
