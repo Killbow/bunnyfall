@@ -141,6 +141,8 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 .dfchat-hint { margin-top: 4px; font-size: calc(11px * var(--dfchat-scale, 1)); color: var(--dim, var(--ui-text-dim)); opacity: .75; text-shadow: ${PIXEL_TEXT_SHADOW}; }
 .dfchat-status { margin-top: 4px; font-size: calc(11px * var(--dfchat-scale, 1)); color: #e0b070; text-shadow: ${PIXEL_TEXT_SHADOW}; }
 .dfchat-status:empty { display: none; }
+.dfchat-typing { padding: .2em .6em; color: var(--ui-text-dim); font-size: calc(11px * var(--dfchat-scale, 1)); }
+.dfchat-typing:empty { display: none; }
 .dfchat-open { display: none; pointer-events: auto; margin-top: 4px; align-items: center; gap: 6px; }
 .dfchat.touch .dfchat-open { display: inline-flex; }
 .dfchat.touch .dfchat-hint { display: none; }
@@ -850,7 +852,9 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   tabs.append(hide, close);
   const listWrap = el('div', 'dfchat-listwrap');
   listWrap.append(list, jump);
-  main.append(listWrap, extraPane, emojiGrid, form, drawer.letters);
+  const typing = el('div', 'dfchat-typing');
+  typing.setAttribute('role', 'status');
+  main.append(listWrap, extraPane, emojiGrid, typing, form, drawer.letters);
   cols.append(main, drawer.node);
   const findRow = el('div', 'dfchat-find');
   const search = el('input', 'dfchat-search');
@@ -1768,6 +1772,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     showDrawer: (tab) => { if (tab === 'letters') { if (!log.open) open(); setView('letters'); return; } setView('chat'); drawer.setTab(tab); if (!(log.open && drawer.isOpen())) toggleDrawer(); else layoutDrawer(); },
     open, close: closePanel, toggle: () => (log.open ? closePanel() : open()),
     isOpen: () => log.open,
+    isDraftOpen: () => log.open && !hidden && view === 'chat' && !query && (popWrap || root.style.display !== 'none'),
     linkItem: (item) => {
       syncPending();
       if (!item || pendingLinks.length >= CHAT_ITEMS_MAX) return false;
@@ -1803,7 +1808,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     setHidden,
     size: () => ({ width: sizeW, listHeight: sizeH, scale: chatScale(), fit }),
     resetSize,
-    render({ covered = false, status: line = null, here: hereAct = null } = {}) {
+    render({ covered = false, status: line = null, here: hereAct = null, typing: names = [] } = {}) {
       if (!alive) return;
       popout?.frame();
       { const pv = popout?.view(); if (pv) popMem.sample(pv); }
@@ -1823,6 +1828,11 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       paintNames();
       const s = line ? String(line) : '';
       if (status.textContent !== s) status.textContent = s;
+      const notice = log.open && view === 'chat' && getPref('talkDots') !== false
+        ? names.length === 1 ? t('talk.typing.one', '{name} is typing…', { name: names[0] })
+          : names.length > 1 ? t('talk.typing.many', 'Several players are typing…') : ''
+        : '';
+      if (typing.textContent !== notice) typing.textContent = notice;
       const act = hereAct && typeof hereAct.run === 'function' ? hereAct : null;
       hereRun = act ? act.run : null;
       const label = act ? String(act.label ?? '') : '';

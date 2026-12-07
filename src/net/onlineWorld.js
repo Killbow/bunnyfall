@@ -1258,8 +1258,10 @@ export function createOnlineWorld(shared) {
       // sharing a name undid the Hide button.
       covered: townTalk.hudCovered || (shared.modes?.hudCovered ?? false) || gamePaused(),
       status: chatStatus(shared.chatLog.active),
+      typing: shared.talk?.groupTyping.names(shared.chatLog.active),
       here: seatOut() ? { label: PLAY_HERE_LABEL, run: takeSeat } : null,
     });
+    shared.talk?.groupTyping.tick();
     if (shared._letterPending) {
       if (shared.socialPanel?.openLetters({ draft: shared._letterPending.draft })) shared._letterPending = null;
       else if (performance.now() - shared._letterPending.at > LETTER_PENDING_MS) { tradeSay(shared._letterPending.lost ?? 'Your letters could not be opened. The page is still in your journal.'); shared._letterPending = null; }

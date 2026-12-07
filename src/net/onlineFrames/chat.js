@@ -3,7 +3,14 @@
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
 import { STAMP_RE } from '../safety/chatStamp.js';
 import { CHAT_MAX, sanitizeName, sanitizeChat, subOf, CHAT_LINE_CHANNELS, isSocialRoom } from '../wire.js';
-import { talkChatOf } from '../talk/talkLaw.js';   // BUNNYFALL RP-TALK
+import { isTalkGroup, talkChatOf, talkOn } from '../talk/talkLaw.js';
+
+export function chatTypingFrame(m, room) {
+  if (!talkOn() || !isSocialRoom(room) || !isTalkGroup(m.ch) || typeof m.on !== 'boolean') return;
+  const id = subOf({ sub: m.id }), group = subOf({ sub: m.group });
+  if (!id || id === this.id || !group || !Number.isSafeInteger(m.at) || m.at <= 0) return;
+  this.onChatTyping?.({ id, group, ch: m.ch, on: m.on, at: m.at, name: sanitizeName(m.name), sub: subOf(m) });
+}
 
 export function chatFrame(m, room, now) {
   if (m.ch === 'staff') {
@@ -43,6 +50,6 @@ export function chatFrame(m, room, now) {
     // CHAT-POST: `items` (or legacy `item`) - the panel projects through validLootItem before a card
     const list = Array.isArray(m.items) && m.items.length ? m.items : (m.item && typeof m.item === 'object' && !Array.isArray(m.item) ? [m.item] : null);
     const linked = list ? { items: list, item: list[0] } : {};
-    this._deliver('chat', () => this.onChat?.({ id: m.id, name: sanitizeName(m.name), text, at: Number.isFinite(m.at) ? m.at : now, mine: m.id === this.id, sub: subOf(m), ch, ...(ch === 'whisper' && typeof m.to === 'string' ? { to: sanitizeName(m.to) } : {}), ...(ch === 'whisper' && (m.miss === 'none' || m.miss === 'many') ? { miss: m.miss } : {}), ...(m.vol === 'shout' || m.vol === 'low' ? { vol: m.vol } : {}), ...(m.me === true ? { me: true } : {}), ...(ch == null ? talkChatOf(m) : {}), ...linked, ...(typeof m.sg === 'string' && STAMP_RE.test(m.sg) ? { sg: m.sg, ...(m.text.length <= CHAT_MAX ? { raw: m.text } : {}) } : {}) }));
+    this._deliver('chat', () => this.onChat?.({ id: m.id, name: sanitizeName(m.name), text, at: Number.isFinite(m.at) ? m.at : now, mine: m.id === this.id, sub: subOf(m), ch, ...(ch === 'whisper' && typeof m.to === 'string' ? { to: sanitizeName(m.to) } : {}), ...(ch === 'whisper' && (m.miss === 'none' || m.miss === 'many') ? { miss: m.miss } : {}), ...(m.vol === 'shout' || m.vol === 'low' ? { vol: m.vol } : {}), ...(m.me === true ? { me: true } : {}), ...talkChatOf(m, ch), ...linked, ...(typeof m.sg === 'string' && STAMP_RE.test(m.sg) ? { sg: m.sg, ...(m.text.length <= CHAT_MAX ? { raw: m.text } : {}) } : {}) }));
   }
 }

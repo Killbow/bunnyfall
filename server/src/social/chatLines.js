@@ -6,32 +6,46 @@ import { foldFind } from '../../../src/net/hubShards.js';
 export class ChatLinesPart {
   async _sayLine(ws, a, ch, frame, now) {
     const words = frame.t === 'chat';
+    const typing = frame.t === 'chatTyping';
+    if (typing) {
+      if (ch !== 'party' && ch !== 'guild') return;
+      const budget = tokenGate(this._groupTypingRoom, now, PARTY_CHAT_ROOM_HZ_MAX + GUILD_CHAT_ROOM_HZ_MAX);
+      this._groupTypingRoom = budget.bucket;
+      if (!budget.pass) return;
+    }
     if (ch === 'staff') { staffLine(this, ws, a, frame, now); return; }
     if (ch === 'guild') {
       if (!isSocialRoom(a.key)) { this._junk(ws); return; }
       if (!a.gi) return;
-      const budget = tokenGate(this._guildChat, now, GUILD_CHAT_ROOM_HZ_MAX);
-      this._guildChat = budget.bucket;
-      if (!budget.pass) return;
+      if (!typing) {
+        const budget = tokenGate(this._guildChat, now, GUILD_CHAT_ROOM_HZ_MAX);
+        this._guildChat = budget.bucket;
+        if (!budget.pass) return;
+      }
       if (words) frame = await this._stamped(ws, a, ch, frame);
       if (!frame) return;
-      const line = JSON.stringify({ ...frame, ch: 'guild' });
-      for (const other of [...(this._byGuild().get(a.gi) ?? [])]) this._send(other, line);
+      const line = JSON.stringify({ ...frame, ch: 'guild', ...(typing ? { group: a.gi } : {}) });
+      for (const other of [...(this._byGuild().get(a.gi) ?? [])]) if (!typing || other !== ws) this._send(other, line);
       return;
     }
     if (ch === 'party') {
       if (!isSocialRoom(a.key) || !a.acct) { this._junk(ws); return; }
       if (!a.party) return;
-      const budget = tokenGate(this._partyChat, now, PARTY_CHAT_ROOM_HZ_MAX);
-      this._partyChat = budget.bucket;
-      if (!budget.pass) return;
+      if (!typing) {
+        const budget = tokenGate(this._partyChat, now, PARTY_CHAT_ROOM_HZ_MAX);
+        this._partyChat = budget.bucket;
+        if (!budget.pass) return;
+      }
       let party = null;
       try { party = await this._livingParty(a.party, now); } catch (e) { console.warn('[hub] party line failed', e?.message ?? e); return; }
+      if (typing && (this._dead.has(ws) || this._gone.has(ws) || this._attach(ws).party !== a.party)) return;
       if (!party || !party.members.includes(a.acct)) { this._markParty(a.acct, null); return; }
       if (words) frame = await this._stamped(ws, a, ch, frame);
       if (!frame) return;
-      const line = JSON.stringify({ ...frame, ch: 'party' });
-      for (const member of party.members) for (const other of this._socketsOf(member)) this._send(other, line);
+      const line = JSON.stringify({ ...frame, ch: 'party', ...(typing ? { group: a.party } : {}) });
+      for (const member of party.members) for (const other of this._socketsOf(member)) {
+        if (!typing || (member !== a.acct && this._attach(other).party === a.party)) this._send(other, line);
+      }
       return;
     }
     if (ch === 'whisper') { await this._whisperLine(ws, a, frame, now); return; }
