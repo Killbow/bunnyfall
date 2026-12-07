@@ -66,7 +66,47 @@ export const MINE_LAMP_MARK_RECORD = 303;
 
 export const MINE_WALL_MARK_RECORD = 304;
 
-export function mineFloorRingModel(record = MINE_LAMP_MARK_RECORD) {
+const WALL_MARK_CRACK = [
+  '...##...',
+  '..##....',
+  '..##....',
+  '...###..',
+  '.....##.',
+  '....##..',
+  '...##...',
+  '...#....',
+];
+
+export function mineWallMarkerPictures() {
+  const colors = new Uint8Array(SIDE * SIDE * 4);
+  const glow = new Uint8Array(colors.length);
+  for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
+    const edge = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+    if (edge > 8) continue;
+    const crack = WALL_MARK_CRACK[y - 4]?.[x - 4] === '#';
+    const rim = edge >= 7;
+    const lightEdge = x + y < 15;
+    const color = crack ? [196, 247, 255] : rim ? (lightEdge ? [100, 206, 236] : [58, 130, 178])
+      : x < 8 ? [29, 65, 87] : [22, 46, 65];
+    const i = (y * SIDE + x) * 4;
+    colors.set([...color, 255], i);
+    if (crack || rim) glow.set([...color, 255], i);
+  }
+  return { picture: { width: SIDE, height: SIDE, colors }, glow: { width: SIDE, height: SIDE, colors: glow } };
+}
+
+export function mineWallMarkerModel() {
+  const face = [-0.36, -0.36, 0, 0.36, -0.36, 0, 0.36, 0.36, 0, -0.36, 0.36, 0];
+  return {
+    positions: new Float32Array([...face, ...face]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1]),
+    uvs: new Float32Array([0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0]),
+    indices: new Uint32Array([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]),
+    subMeshes: [{ textureArchive: MINE_ART_ARCHIVE, textureRecord: MINE_WALL_MARK_RECORD, startIndex: 0, primitiveCount: 4 }],
+  };
+}
+
+export function mineFloorRingModel() {
   const positions = [], normals = [], uvs = [], indices = [];
   const segments = 24;
   for (let i = 0; i < segments; i++) {
@@ -83,6 +123,6 @@ export function mineFloorRingModel(record = MINE_LAMP_MARK_RECORD) {
   return {
     positions: new Float32Array(positions), normals: new Float32Array(normals),
     uvs: new Float32Array(uvs), indices: new Uint32Array(indices),
-    subMeshes: [{ textureArchive: MINE_ART_ARCHIVE, textureRecord: record, startIndex: 0, primitiveCount: indices.length / 3 }],
+    subMeshes: [{ textureArchive: MINE_ART_ARCHIVE, textureRecord: MINE_LAMP_MARK_RECORD, startIndex: 0, primitiveCount: indices.length / 3 }],
   };
 }

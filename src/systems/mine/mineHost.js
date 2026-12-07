@@ -5,7 +5,10 @@ import { MINE_ART_ARCHIVE, loadMineArt } from '../../world/mine/mineArt.js';
 import { mineOreDraws } from '../../world/mine/mineOres.js';
 import { standMineFoes } from './mineFoes.js';
 import { createMineSounds } from './mineSounds.js';
-import { mineDrillFrameModel, mineDrillShaftModel, mineDrillPictures, mineLampModels, mineFloorRingModel, MINE_DRILL_SIZE, MINE_DRILL_RECORDS, MINE_LAMP_MARK_RECORD, MINE_WALL_MARK_RECORD } from '../../world/mine/mineDrillModel.js';
+import {
+  mineDrillFrameModel, mineDrillShaftModel, mineDrillPictures, mineLampModels, mineFloorRingModel,
+  mineWallMarkerModel, mineWallMarkerPictures, MINE_DRILL_SIZE, MINE_DRILL_RECORDS, MINE_LAMP_MARK_RECORD, MINE_WALL_MARK_RECORD,
+} from '../../world/mine/mineDrillModel.js';
 import { drillRunning, oreRunsLeft } from '../../net/mine/mineDrill.js';
 import { transformPoint, trs } from '../../world/mat4.js';
 import { mineWayOutModel, mineWayOutPicture, MINE_WAY_OUT_RECORD } from '../../world/mine/mineWayOut.js';
@@ -62,6 +65,8 @@ const LAMP_OFF_M = 1.2;
 // holes and ramps); a dome room's beside its middle.
 const lampSpot = (/** @type {any} */ ch) => ch.lamp ?? [ch.c[0] + LAMP_OFF_M, ch.c[1], ch.c[2]];
 const LAMP_COLOR = Object.freeze([1, 0.76, 0.47]);
+const WALL_MARK_INSET_M = 0.85;
+const WALL_MARK_LIFT_M = 0.2;
 const HI_RETRY_MS = 1000;
 const boxAt = (/** @type {number[]} */ p, /** @type {number} */ w, /** @type {number} */ y0, /** @type {number} */ h) => ({ min: [p[0] - w / 2, p[1] + y0, p[2] - w / 2], max: [p[0] + w / 2, p[1] + y0 + h, p[2] + w / 2] });
 
@@ -238,14 +243,14 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       }),
     });
     const targets = [];
-    const floorMarker = (/** @type {number} */ record, /** @type {number[]} */ color) => {
-      const picture = { width: 1, height: 1, colors: new Uint8Array(color) };
-      renderer?.uploadTexture?.(MINE_ART_ARCHIVE, record, picture);
-      renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, record, picture, { white: true });
-      return renderer?.createMesh?.(mineFloorRingModel(record));
-    };
-    const markerMesh = floorMarker(MINE_LAMP_MARK_RECORD, [255, 180, 75, 255]);
-    const wallMarkerMesh = floorMarker(MINE_WALL_MARK_RECORD, [115, 200, 240, 255]);
+    const lampPicture = { width: 1, height: 1, colors: new Uint8Array([255, 180, 75, 255]) };
+    renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_LAMP_MARK_RECORD, lampPicture);
+    renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, MINE_LAMP_MARK_RECORD, lampPicture, { white: true });
+    const markerMesh = renderer?.createMesh?.(mineFloorRingModel());
+    const wallArt = mineWallMarkerPictures();
+    renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_WALL_MARK_RECORD, wallArt.picture, { cutout: true });
+    renderer?.uploadEmissionTexture?.(MINE_ART_ARCHIVE, MINE_WALL_MARK_RECORD, wallArt.glow, { white: true });
+    const wallMarkerMesh = renderer?.createMesh?.(mineWallMarkerModel());
     layout.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
       ch.holes.forEach((/** @type {any} */ h, /** @type {number} */ k) => targets.push({ key: mineKey('hole', s, c, k), hole: [s, c, k], aabb: boxAt(h.at, 1.4, 0, 1.65), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }));
       const lampAt = lampSpot(ch);
@@ -256,10 +261,12 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
         lampMarkers.set(`${s}:${c}`, marker);
       }
       ch.walls.forEach((/** @type {any} */ w, /** @type {number} */ k) => {
-        // a slot stands a metre over its own floor (a terrace's tier, a chimney's shelf), not always the main one
-        const at = [w.at[0] + w.n[0] * 0.45, w.at[1] - 1, w.at[2] + w.n[2] * 0.45];
+        // Use the slot's local floor and stand clear of the cavern's raised rim.
+        const [nx, , nz] = w.n;
+        const at = [w.at[0] + nx * WALL_MARK_INSET_M, w.at[1] - 1, w.at[2] + nz * WALL_MARK_INSET_M];
         targets.push({ key: mineKey('wall', s, c, k), aabb: boxAt(at, 0.9, 0.1, 1.5), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
-        if (wallMarkerMesh) ctx.dynamicDraws?.push({ gpu: wallMarkerMesh, object: { matrix: trs(at[0], at[1], at[2], 0, 0, 0) }, hidden: false, noShadow: true, texRemap: null });
+        const yaw = Math.atan2(nx, nz) * 180 / Math.PI;
+        if (wallMarkerMesh) ctx.dynamicDraws?.push({ gpu: wallMarkerMesh, object: { matrix: trs(at[0], w.at[1] + WALL_MARK_LIFT_M, at[2], 0, yaw, 0) }, hidden: false, noShadow: true, texRemap: null });
       });
     }));
     // BUNNYFALL (2026-12-03, deep caverns): a cavern's rock walls, named while they stand

@@ -2,10 +2,13 @@
 // leaves nothing behind.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMineHost } from '../src/systems/mine/mineHost.js';
+import { createMineHost, MINE_BUCKET } from '../src/systems/mine/mineHost.js';
 import { mineLocation } from '../src/world/mine/mineLocation.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { buildCavern } from '../src/world/mine/cavernBuild.js';
+import { MINE_WALL_MARK_RECORD } from '../src/world/mine/mineDrillModel.js';
+import { boxContains, rayAabb } from '../src/player/activate.js';
+import { Collider } from '../src/player/collider.js';
 
 const loc = () => mineLocation({ px: 100, py: 100, reset: MINE_CAVERN_FROM });
 const fakeCtx = () => {
@@ -117,15 +120,18 @@ test('ropes: a hall stood in is told; reached halls hang ropes that move the bod
   teardown.forEach((fn) => fn());
 });
 
-test('cavern shapes: the lamp stands at the hall\'s lamp spot and wall markers at their own floor', async () => {
+test('cavern shapes: the lamp stands at its spot and raised wall markers can be aimed at', async () => {
   const { createMineState } = await import('../src/net/mine/mineBrain.js');
-  const r = renderer(), { ctx, teardown } = fakeCtx();
+  const r = renderer(), { ctx, meshes, teardown } = fakeCtx();
   let targets = () => [];
   ctx.addActivationTargets = (fn) => { targets = fn; };
   const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }) });
   await host.stand(ctx, loc());
   const L = host.layout();
   const all = targets();
+  const marks = ctx.dynamicDraws.filter((d) => d.gpu?.subMeshes?.[0]?.textureRecord === MINE_WALL_MARK_RECORD);
+  const cave = new Collider();
+  cave.addMesh(...meshes.find(([key]) => key === MINE_BUCKET));
   let lamps = 0, walls = 0;
   L.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => {
     const t = all.find((x) => x.key === `mine:lamp:${s}:${c}:0`);
@@ -135,10 +141,21 @@ test('cavern shapes: the lamp stands at the hall\'s lamp spot and wall markers a
     ch.walls.forEach((/** @type {any} */ w, /** @type {number} */ k) => {
       const wt = all.find((x) => x.key === `mine:wall:${s}:${c}:${k}`);
       assert.ok(Math.abs(wt.aabb.min[1] - (w.at[1] - 1 + 0.1)) < 1e-6, `${ch.id} wall ${k}: target foot ${wt.aabb.min[1]} for a slot at ${w.at[1]}`);
+      const m = marks[walls].object.matrix;
+      const mark = [m[12], m[13], m[14]];
+      assert.ok(mark[1] >= w.at[1] && boxContains(wt.aabb, mark));
+      const inward = [m[8], 0, m[10]];
+      assert.ok(inward[0] * w.n[0] + inward[2] * w.n[2] > 0.98);
+      const eye = [mark[0] + inward[0], mark[1], mark[2] + inward[2]];
+      const aim = inward.map((v) => -v);
+      const hit = rayAabb(eye, aim, wt.aabb);
+      assert.ok(hit !== null && hit < 1, `${ch.id} wall ${k}: marker misses its target`);
+      assert.ok(cave.raycast(eye, aim, 1) === Infinity, `${ch.id} wall ${k}: cavern mesh hides marker`);
       walls++;
     });
   }));
   assert.ok(lamps > 3 && walls > 10);
+  assert.equal(marks.length, walls);
   // the light and the post, once the hall's lamp is lit
   const st = createMineState(L, 1_800_000_000);
   const lit = L.sections.flatMap((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.map((/** @type {any} */ ch, /** @type {number} */ c) => ({ s, c, ch })));
