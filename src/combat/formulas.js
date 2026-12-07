@@ -405,15 +405,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   addTerm(tail, { id: TAIL.registries, op: 'fn', fn: (d) => blowTaken(d, attacker, target, weapon, takenInfo) });
   addTerm(tail, { id: TAIL.racialGuard, op: 'fn', fn: (d) => racialGuardDamage(d, attacker, target, takenInfo.kind) });
   damage = resolveDamage(tail);
-  // R4.1: a foe blow at the player tells the player door what the tail's guards kept, for the guard floor.
-  if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
-    const racialKeep = racialGuardKeep(attacker, target, takenInfo.kind);
-    const guardScale = blowTakenGuardScale(attacker, target, weapon, takenInfo);
-    noteTailGuard(target, damage > 0 ? guardScale * racialKeep : 1);
-    const armourKeep = notes?.armourKeep > 0 && notes.armourKeep < 1 ? notes.armourKeep : 1;
-    const passiveKeep = guardScale > 0 && guardScale < 1 ? guardScale : 1;
-    notePreShieldKeep(target, damage > 0 ? armourKeep * racialKeep * passiveKeep : 1);
-  }
+  const meleeDamage = damage;
   if (damage > 0) breakNormalPowerConcealment(attacker);
   const whole = !(blowWeight < 1) || rolls() < blowWeight;
   // As in DFU, a player strike runs Strikes payloads even at 0 damage, and an enemy strike only above 0.
@@ -422,6 +414,20 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
       entity: attacker, target, damage, swing,
       nowMinutes: enchantCtx?.nowMinutes ?? null, ctx: enchantCtx,
     });
+  }
+  // R4.1: a foe blow at the player tells the player door what the tail's guards kept, for the guard floor.
+  if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
+    const racialKeep = racialGuardKeep(attacker, target, takenInfo.kind);
+    const guardScale = blowTakenGuardScale(attacker, target, weapon, takenInfo);
+    const scalePostStrikesKeep = (keep) => (
+      !(damage > 0 && keep > 0 && keep < 1) ? 1
+        : damage > meleeDamage ? (meleeDamage > 0 ? damage / (meleeDamage / keep + (damage - meleeDamage)) : 1)
+        : keep
+    );
+    noteTailGuard(target, scalePostStrikesKeep(guardScale * racialKeep));
+    const armourKeep = notes?.armourKeep > 0 && notes.armourKeep < 1 ? notes.armourKeep : 1;
+    const passiveKeep = guardScale > 0 && guardScale < 1 ? guardScale : 1;
+    notePreShieldKeep(target, scalePostStrikesKeep(armourKeep * racialKeep * passiveKeep));
   }
   // The struck hooks are registered, not imported: artifactEffects.js imports this file.
   if (target?.isPlayer && !attacker.isPlayer && damage > 0) {

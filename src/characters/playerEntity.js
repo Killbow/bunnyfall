@@ -86,6 +86,7 @@ export function shieldAbsorbsLeft(entity, a) {
 }
 const liveSpellShield = (a) => a.kind === 'shield' && !a.ended && a.abilityPool == null && a.shieldRemaining > 0;
 function drainShieldList(entity, dmg, wantAbility) {
+  let maxBrokenCap = 0;
   for (const a of entity?.activeEffects ?? []) {
     if (a.kind !== 'shield' || a.ended) continue;
     if (!(a.shieldRemaining > 0)) continue;
@@ -100,8 +101,10 @@ function drainShieldList(entity, dmg, wantAbility) {
       if (a.abilityPool != null) return nextDmg;
       a.ended = true;
       a.roundsRemaining = 0;
+      const start = Number(a.startingShield);
+      if (Number.isFinite(start) && start > 0) maxBrokenCap = Math.max(maxBrokenCap, start * k);
       if (!(nextDmg > 0)) return 0;
-      if (!entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return shieldGateLeft(nextDmg, a.startingShield);
+      if (!entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return shieldGateLeft(nextDmg, maxBrokenCap);
       dmg = nextDmg;
       continue;
     }

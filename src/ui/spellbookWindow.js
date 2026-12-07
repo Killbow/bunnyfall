@@ -124,9 +124,9 @@ const byShownName = (a, b) => {
 export function editBookSpell(list, index, fields) {
   const spell = list?.[index];
   if (!spell) return null;
-  const keepCustom = spell.custom === true && Number.isInteger(spell.index) && spell.index < 0 && !spell.rri;
+  const isCustom = (spell.custom === true || (Number.isInteger(spell.index) && spell.index < 0)) && !spell.rri;
   const next = { ...spell, ...fields, edited: true };
-  if (keepCustom) next.custom = true;
+  if (isCustom) next.custom = true;
   else delete next.custom;
   return (list[index] = next);
 }

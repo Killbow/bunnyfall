@@ -5,7 +5,7 @@ import { foeDamageMult } from '../world/wild/cromwark.js';
 import { savingThrow, rollMagnitude, EFFECT_FLAGS, careerTolerance, isDamageHealthEffect } from './spellcast.js';
 import { spellPowerMult, spellPierce, schoolMult, castEfficiency } from './spellPower.js';
 import { castSchool, effectiveSpellLevel } from './spellcost.js';
-import { duplicateWeights, SPELL_ECONOMY, rampShare } from '../combat/balance/spells.js';
+import { duplicateWeights, SPELL_ECONOMY, rampShare, rampPeakTick } from '../combat/balance/spells.js';
 import { noteFeudHarm, elementFeudClass } from '../revenants/feudLedger.js';
 import { raceById, raceByKey } from '../characters/races.js';
 import { STAT_KEYS_ORDER, FATIGUE_MULTIPLIER, maxFatigue, increaseDrainMagnitude, liveStat } from '../characters/statMods.js';
@@ -333,18 +333,21 @@ export const casterDamageScaled = (n, ent, target = null, school = null, eff = 1
   return v;
 };
 
-const rampDone = (a) => a?.ramp === true && (a.runRounds ?? 0) >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS;
+const isRampExhausted = (a) => a?.ramp === true && (a.totalRunRounds ?? a.runRounds ?? 0) >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS;
 
 // A ramped entry deals a share of the peak that grows with the run, counts the tick, and ends at the run limit.
 function rampScaled(a, n) {
   if (a.ramp !== true) return n;
-  const done = a.runRounds ?? 0;
-  if (done >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS) { a.roundsRemaining = Math.min(a.roundsRemaining, 1); return 0; }
-  a.runRounds = done + 1;
-  if (a.runRounds >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS) a.roundsRemaining = Math.min(a.roundsRemaining, 1);
+  const total = a.totalRunRounds ?? a.runRounds ?? 0;
+  if (total >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS) { a.roundsRemaining = Math.min(a.roundsRemaining, 1); return 0; }
+  const done = a.rampDone ?? a.runRounds ?? 0;
+  a.rampDone = done + 1;
+  a.totalRunRounds = total + 1;
+  a.runRounds = a.rampDone;
+  if (a.totalRunRounds >= SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS) a.roundsRemaining = Math.min(a.roundsRemaining, 1);
   return Math.round(n * rampShare(done, a.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS));
 }
-const rampFields = (e, rounds) => (e.ramp === true ? { ramp: true, runRounds: 0, rampRounds: rounds } : {});
+const rampFields = (e, rounds) => (e.ramp === true ? { ramp: true, rampDone: 0, totalRunRounds: 0, runRounds: 0, rampRounds: rounds } : {});
 
 function runEffectRound(a, target, sinks, rolls) {
   if (a.kind === 'continuousDamage') {
@@ -356,11 +359,13 @@ function runEffectRound(a, target, sinks, rolls) {
     if (n > 0 && target && !target.isPlayer && (!a.caster || (a.caster.isPlayer && !a.caster.peer))) noteFeudHarm(target, elementFeudClass(a.element), n);
     handleAttackFromSource(a.caster);
   } else if (a.kind === 'continuousDamageSpellPoints') {
-    const n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls));
+    let n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls));
+    if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
     if (n > 0 && sinks.drainMagicka) sinks.drainMagicka(n);
     handleAttackFromSource(a.caster);
   } else if (a.kind === 'continuousDamageFatigue') {
-    const n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls));
+    let n = rampScaled(a, effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls));
+    if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
     if (n > 0 && sinks.drainFatigue) sinks.drainFatigue(n * FATIGUE_MULTIPLIER, a);
     handleAttackFromSource(a.caster);
   } else if (a.kind === 'regenerate') {
@@ -378,11 +383,7 @@ function runEffectRound(a, target, sinks, rolls) {
 const meanMagnitude = (e, level) => (e ? ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2
   + (((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2) * Math.floor((level ?? 1) / Math.max(1, e.magnitudePerLevel ?? 1)) : 0);
 
-// An incumbent renewed on its last round runs that round here, so renewing never gives fewer ticks than recasting.
-function renewActing(inc, rounds, target, sinks, rolls) {
-  if (inc.roundsRemaining <= 0) runEffectRound(inc, target, sinks, rolls);
-  renewRounds(inc, rounds - 1);
-}
+// Every like-kind recast merges here, topping the incumbent up to a fresh cast's rounds and never shortening it.
 
 function pushActive(target, entry, sinks, rolls) {
   target.activeEffects = target.activeEffects || [];
@@ -468,6 +469,68 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
   const powerCast = ctx.powerCast === true;
   // When either side of a merge is a power's bundle, the Shield pool and the ward chance take the larger value.
   const powerMerge = (inc) => powerCast || inc?.bundlePower === true;
+  const applyContinuousDot = (e, kind, matchEffect) => {
+    const rounds = durOf(e);
+    if (!(rounds > 0)) return;
+    let slot = 0;
+    for (const x of spell.effects) { if (x === e) break; if (x && matchEffect(x)) slot++; }
+    const w = dupW.get(e) ?? 1;
+    const sKey = `${kind}#${slot}`;
+    // Key by slot index and guard power vs. duration so weak casts cannot extend strong DoTs.
+    const by = caster?.entity ?? null;
+    let inc = findInc((a) => a.kind === kind
+      && ((a.caster ?? null) === by || (a.caster == null && a.casterIsPlayer === true && by?.isPlayer === true))
+      && (a.settingsKey ?? `${kind}#0`) === sKey);
+    if (isRampExhausted(inc)) { dropEntry(inc); inc = undefined; }
+    if (inc && inc.caster == null && by != null) { inc.caster = by; delete inc.casterIsPlayer; }
+    const ramp = e.ramp === true;
+    const lowCap = lowLevelMagCap(e);
+    const effDiv = kind === 'continuousDamage' ? castEff : 1;
+    const school = kind === 'continuousDamage' ? schoolOf(e) : undefined;
+    const newPower = (meanMagnitude(e, casterLevel) * w) / effDiv;
+    const oldPower = inc ? (meanMagnitude(inc.effect, inc.casterLevel) * (inc.dupWeight ?? 1)) / (inc.castEff ?? 1) : -1;
+    if (inc) {
+      // A cast that switches between ramped and steady takes over at equal power and starts its own run.
+      const switched = ramp !== (inc.ramp === true);
+      if (newPower > oldPower || (switched && newPower === oldPower)) {
+        if (!switched && ramp) {
+          if (inc.totalRunRounds == null) inc.totalRunRounds = inc.runRounds ?? 0;
+          const oldOut = oldPower * rampShare(inc.rampDone ?? inc.runRounds ?? 0, inc.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS);
+          const rescaled = newPower > 0 ? (oldOut / newPower) * (rampPeakTick(rounds) - 1) : 0;
+          inc.rampDone = rescaled;
+          inc.runRounds = rescaled;
+          inc.rampRounds = rounds;
+        } else {
+          Object.assign(inc, rampFields(e, rounds));
+          if (!ramp) Object.assign(inc, { ramp: undefined, rampDone: undefined, totalRunRounds: undefined, runRounds: undefined, rampRounds: undefined });
+        }
+        Object.assign(inc, {
+          effect: e, casterLevel, element: spell.element, flag, saveScaled,
+          ...(school !== undefined ? { school } : {}),
+          settingsKey: sKey,
+          dupWeight: w !== 1 ? w : undefined,
+          lowLevelMagCap: lowCap,
+          castEff: effDiv > 1 ? effDiv : undefined,
+        });
+        inc.roundsRemaining = rounds;
+      } else if (newPower === oldPower) {
+        renewRounds(inc, rounds);
+        if (ramp) inc.rampRounds = Math.max(inc.rampRounds ?? rounds, rounds);
+      }
+    } else {
+      pushDelayedActive(target, {
+        kind, effect: e, casterLevel, caster: by, element: spell.element, flag, saveScaled,
+        ...(school !== undefined ? { school } : {}),
+        settingsKey: sKey,
+        ...(w !== 1 ? { dupWeight: w } : {}),
+        ...(lowCap != null ? { lowLevelMagCap: lowCap } : {}),
+        ...(effDiv > 1 ? { castEff: effDiv } : {}),
+        ...rampFields(e, rounds),
+        roundsRemaining: rounds,
+      });
+    }
+    out.continuous++;
+  };
   let totalAbsorbed = 0;
   let reflectedCount = ctx.reflectedCount ?? 0;
   let castShieldPool = 0;
@@ -526,40 +589,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       pushInstantMarker(target, 'damageHealth', e);
       continue;
     }
-    if (isContinuousDamage(e)) {
-      const rounds = durOf(e);
-      if (rounds > 0) {
-        let slot = 0;
-        for (const x of spell.effects) { if (x === e) break; if (x && isContinuousDamage(x)) slot++; }
-        const w = dupW.get(e) ?? 1;
-        const sKey = `continuousDamage#${slot}`;
-        // Key by slot index and guard power vs. duration so weak casts cannot extend strong DoTs.
-        const by = caster?.entity ?? null;
-        let inc = findInc((a) => a.kind === 'continuousDamage' && (a.caster ?? null) === by && (a.settingsKey ?? 'continuousDamage#0') === sKey);
-        if (rampDone(inc)) { dropEntry(inc); inc = undefined; }
-        const ramp = e.ramp === true;
-        const lowCap = lowLevelMagCap(e);
-        const newPower = (meanMagnitude(e, casterLevel) * w) / castEff;
-        const oldPower = inc ? (meanMagnitude(inc.effect, inc.casterLevel) * (inc.dupWeight ?? 1)) / (inc.castEff ?? 1) : -1;
-        if (inc) {
-          // A cast that switches between ramped and steady takes over at equal power and starts its own run.
-          const switched = ramp !== (inc.ramp === true);
-          if (newPower > oldPower || (switched && newPower === oldPower)) {
-            Object.assign(inc, { effect: e, casterLevel, element: spell.element, flag, saveScaled, school: schoolOf(e), settingsKey: sKey, dupWeight: w !== 1 ? w : undefined, lowLevelMagCap: lowCap, castEff: castEff > 1 ? castEff : undefined });
-            inc.roundsRemaining = rounds;
-            if (switched) Object.assign(inc, { ramp: ramp || undefined, runRounds: ramp ? 0 : undefined, rampRounds: ramp ? rounds : undefined });
-            else if (ramp) inc.rampRounds = rounds;
-          } else if (newPower === oldPower) {
-            renewRounds(inc, rounds);
-            if (ramp) inc.rampRounds = rounds;
-          }
-        } else {
-          pushDelayedActive(target, { kind: 'continuousDamage', effect: e, casterLevel, caster: by, element: spell.element, flag, saveScaled, school: schoolOf(e), settingsKey: sKey, ...(w !== 1 ? { dupWeight: w } : {}), ...(lowCap != null ? { lowLevelMagCap: lowCap } : {}), ...(castEff > 1 ? { castEff } : {}), ...rampFields(e, rounds), roundsRemaining: rounds });
-        }
-        out.continuous++;
-      }
-      continue;
-    }
+    if (isContinuousDamage(e)) { applyContinuousDot(e, 'continuousDamage', isContinuousDamage); continue; }
     if (isDisintegrate(e)) {
       if (disintegrateRefuses(target, casterLevel)) { out.disintegrateRefused = (out.disintegrateRefused ?? 0) + 1; continue; }
       if (!dice100(chanceValue(e, casterLevel), rolls())) { out.chanceFailed = (out.chanceFailed ?? 0) + 1; continue; }
@@ -670,19 +700,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       out.fatigueDrained = (out.fatigueDrained ?? 0) + 1;
       continue;
     }
-    if (isContinuousDamageFatigue(e)) {
-      const rounds = durOf(e);
-      if (rounds > 0) {
-        let inc = findInc((a) => a.kind === 'continuousDamageFatigue');
-        if (inc && (rampDone(inc) || (e.ramp === true) !== (inc.ramp === true))) { dropEntry(inc); inc = undefined; }
-        if (inc) {
-          renewActing(inc, rounds, target, sinks, rolls);
-          if (inc.ramp === true) inc.rampRounds = rounds;
-        } else pushActive(target, { kind: 'continuousDamageFatigue', effect: e, casterLevel, caster: caster?.entity ?? null, element: spell.element, flag, saveScaled, ...rampFields(e, rounds), roundsRemaining: rounds }, sinks, rolls);
-        out.continuous++;
-      }
-      continue;
-    }
+    if (isContinuousDamageFatigue(e)) { applyContinuousDot(e, 'continuousDamageFatigue', isContinuousDamageFatigue); continue; }
     if (isDamageSpellPoints(e)) {
       const n = magnitude(e);
       out.magickaDrained = (out.magickaDrained ?? 0) + n;
@@ -691,19 +709,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       pushInstantMarker(target, 'damageSpellPoints', e);
       continue;
     }
-    if (isContinuousDamageSpellPoints(e)) {
-      const rounds = durOf(e);
-      if (rounds > 0) {
-        let inc = findInc((a) => a.kind === 'continuousDamageSpellPoints');
-        if (inc && (rampDone(inc) || (e.ramp === true) !== (inc.ramp === true))) { dropEntry(inc); inc = undefined; }
-        if (inc) {
-          renewActing(inc, rounds, target, sinks, rolls);
-          if (inc.ramp === true) inc.rampRounds = rounds;
-        } else pushActive(target, { kind: 'continuousDamageSpellPoints', effect: e, casterLevel, caster: caster?.entity ?? null, element: spell.element, flag, saveScaled, ...rampFields(e, rounds), roundsRemaining: rounds }, sinks, rolls);
-        out.continuous++;
-      }
-      continue;
-    }
+    if (isContinuousDamageSpellPoints(e)) { applyContinuousDot(e, 'continuousDamageSpellPoints', isContinuousDamageSpellPoints); continue; }
     if (isRegenerate(e)) {
       const rounds = durOf(e);
       if (rounds > 0) {

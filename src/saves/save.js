@@ -127,6 +127,7 @@ export const copyEffectEntry = (a) => {
   if (a.statMods) c.statMods = { ...a.statMods };
   if (a.statMaxMods) c.statMaxMods = { ...a.statMaxMods };
   if (a.skillMods) c.skillMods = { ...a.skillMods };
+  if (a.caster?.isPlayer === true) c.casterIsPlayer = true;
 
   // The caster is a live scene reference, so it never goes into the save.
   delete c.caster;
@@ -211,7 +212,7 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
   if (entity.wayfarerAnchor) snap.wayfarerAnchor = { ...entity.wayfarerAnchor };
   snap.racialOverridePending = entity.racialOverridePending ? { ...entity.racialOverridePending } : null;
   snap.spells = [
-    ...(entity.spells ?? []).map((sp) => ((sp?.custom || sp?.rri || sp?.edited) ? JSON.parse(JSON.stringify(sp)) : sp.index)),
+    ...(entity.spells ?? []).map((sp) => ((sp?.custom || sp?.rri || sp?.edited || sp?.builtIn) ? JSON.parse(JSON.stringify(sp)) : sp.index)),
     ...(entity.spellsPending ?? []),
   ];
   snap.activeEffects = (entity.activeEffects ?? []).filter((a) => !a.heldItem && !a.bundleDuel).map(copyEffectEntry);
@@ -404,7 +405,7 @@ export function sanitizeSavedSpell(s, stockByIndex = null) {
   // An older save marks a renamed stock spell custom. It becomes `edited` only when its effects are the stock record's:
   // a classic import shares the index, and vampire and werebeast spells carry a tag and a minimum cost.
   const stock = Number.isInteger(out.index) && out.index >= 0 ? stockByIndex?.get?.(out.index) : null;
-  if (out.custom && !out.tag && !out.minimumCastingCost && (out.rri || (stock && sameEffects(out.effects, stock.effects)))) {
+  if (out.custom && !out.tag && !out.minimumCastingCost && !out.builtIn && (out.rri || (stock && sameEffects(out.effects, stock.effects)))) {
     delete out.custom;
     out.edited = true;
   }
