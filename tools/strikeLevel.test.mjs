@@ -10,8 +10,9 @@ import { ENCHANTMENT_TYPES as T } from '../src/formats/magicDef.js';
 const cws = (param) => ({ type: T.CastWhenStrikes, param });
 const blade = (extra = {}) => ({ group: 'Weapons', rarity: 'rare', enchantments: [cws(7)], ...extra });
 
-test('the cap matches the wire clamp', () => {
-  assert.equal(STRIKE_LEVEL_MAX, CAST_LEVEL_MAX);
+test('the cap fits under the wire clamp', () => {
+  assert.ok(STRIKE_LEVEL_MAX <= CAST_LEVEL_MAX, `${STRIKE_LEVEL_MAX} > ${CAST_LEVEL_MAX}`);
+  assert.equal(STRIKE_LEVEL_MAX, 30);
   assert.deepEqual(ITEM_FIELDS.spellLevel, { kind: 'int', min: 1, max: STRIKE_LEVEL_MAX });
 });
 
