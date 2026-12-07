@@ -8,6 +8,7 @@ import { POISONS } from '../afflictions/poisons.js';
 import { REGENERATION_FLAGS } from '../characters/specialAdvantages.js';
 import { REGENERATE_AMOUNT, REGENERATE_PER_ROUNDS } from '../characters/passiveSpecials.js';
 import { SPELL_ECONOMY, rampShare } from '../combat/balance/spells.js';
+import { schoolMult } from '../magic/spellPower.js';
 
 const VITALS = Object.freeze(['health', 'fatigue', 'magicka']);
 // worldTick.js MAX_CATCHUP_ROUNDS, copied: importing worldTick from here loops back through the HUD modules.
@@ -90,17 +91,48 @@ function readVitals(entity) {
 
 const uniformVar = (lo, hi) => ((hi - lo + 1) ** 2 - 1) / 12;
 
-function magnitudeOf(effect, casterLevel) {
+const sumRange = (a, b) => ((b - a + 1) * (a + b)) / 2;
+const sumSqInt = (n) => (n * (n + 1) * (2 * n + 1)) / 6;
+const sumSqRange = (a, b) => (a > 0 ? sumSqInt(b) - sumSqInt(a - 1)
+  : b < 0 ? sumSqInt(-a) - sumSqInt(-b - 1)
+  : sumSqInt(b) + sumSqInt(-a));
+
+function magnitudeOf(effect, casterLevel, magCap = null) {
   if (!effect || typeof effect !== 'object') return null;
   const lo = effect.magnitudeBaseLow, hi = effect.magnitudeBaseHigh;
   const lb = effect.magnitudeLevelBase, lh = effect.magnitudeLevelHigh;
   if (![lo, hi, lb, lh].every(isNum) || hi < lo || lh < lb) return null;
   const per = Math.max(1, isNum(effect.magnitudePerLevel) ? effect.magnitudePerLevel : 1);
   const mult = Math.max(0, Math.floor((isNum(casterLevel) ? casterLevel : 1) / per));
-  return {
-    mean: (lo + hi) / 2 + ((lb + lh) / 2) * mult,
-    variance: uniformVar(lo, hi) + mult * mult * uniformVar(lb, lh),
-  };
+  if (!isNum(magCap) || hi + lh * mult <= magCap) {
+    return {
+      mean: (lo + hi) / 2 + ((lb + lh) / 2) * mult,
+      variance: uniformVar(lo, hi) + mult * mult * uniformVar(lb, lh),
+    };
+  }
+  if (lo + lb * mult >= magCap) return { mean: magCap, variance: 0 };
+  const rawMean = (lo + hi) / 2 + ((lb + lh) / 2) * mult;
+  if (![lo, hi, lb, lh, mult].every(Number.isInteger) || lh - lb > 1000) {
+    return { mean: Math.min(magCap, rawMean), variance: 0 };
+  }
+  const nB = hi - lo + 1, nL = lh - lb + 1;
+  let sum = 0, sumSq = 0;
+  for (let p = lb; p <= lh; p++) {
+    const off = p * mult, capB = magCap - off;
+    if (capB <= lo) {
+      sum += nB * magCap;
+      sumSq += nB * magCap * magCap;
+    } else if (capB >= hi) {
+      sum += sumRange(lo + off, hi + off);
+      sumSq += sumSqRange(lo + off, hi + off);
+    } else {
+      const m = Math.floor(capB), c = m - lo + 1, rest = nB - c;
+      sum += sumRange(lo + off, m + off) + rest * magCap;
+      sumSq += sumSqRange(lo + off, m + off) + rest * magCap * magCap;
+    }
+  }
+  const total = nB * nL, mean = sum / total;
+  return { mean, variance: Math.max(0, sumSq / total - mean * mean) };
 }
 
 function actsNextRound(a) {
@@ -147,14 +179,21 @@ function predict(entity, list) {
       }
       continue;
     }
-    let vital = null, sign = 0, scale = 1;
-    if (kind === 'regenerate') { vital = 'health'; sign = +1; }
-    else if (kind === 'continuousDamage') { vital = 'health'; sign = -1; scale = casterScale(a.caster); }
-    else if (kind === 'continuousDamageSpellPoints') { vital = 'magicka'; sign = -1; }
+    let vital = null, sign = 0, scale = 1, cap = null;
+    if (kind === 'regenerate') {
+      vital = 'health'; sign = +1;
+      cap = isNum(a.lowLevelMagCap) ? a.lowLevelMagCap : null;
+      if (a.school != null && !a.heldItem) scale *= schoolMult(a.caster, entity, a.school, { self: true });
+    } else if (kind === 'continuousDamage') {
+      vital = 'health'; sign = -1;
+      cap = isNum(a.lowLevelMagCap) ? a.lowLevelMagCap : null;
+      scale = casterScale(a.caster);
+    } else if (kind === 'continuousDamageSpellPoints') { vital = 'magicka'; sign = -1; }
     else if (kind === 'continuousDamageFatigue') { vital = 'fatigue'; sign = -1; }
     if (!vital || !actsNextRound(a)) continue;
+    if (isNum(a.dupWeight) && a.dupWeight >= 0 && a.dupWeight !== 1) scale *= a.dupWeight;
     if (a.ramp === true) scale *= rampShare(a.runRounds ?? 0, a.rampRounds ?? SPELL_ECONOMY.RAMP_RUN_MAX_ROUNDS);
-    const m = magnitudeOf(a.effect, a.casterLevel);
+    const m = magnitudeOf(a.effect, a.casterLevel, cap);
     if (!m) { out[vital].sig.push(`?${idOf(a)}`); continue; }   // unknown amount: the residual measures it
     add(vital, sign * m.mean * scale, m.variance * scale * scale, `${kind[0]}${kind.length}:${idOf(a)}`);
   }

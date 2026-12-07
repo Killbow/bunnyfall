@@ -95,8 +95,17 @@ export function createShieldBar(doc, track, label) {
     if (prop === 'text') node.textContent = v; else if (prop === 'class') node.className = v; else node.style.width = v;
   };
   const classes = (on, lapse) => put(root, 'root', 'class', `hud-shield${on ? ' on' : ''}${lapse ? ' lapse' : ''}`);
-  function stow() { for (const c of chunks) if (c.className !== 'hud-schunk') c.className = 'hud-schunk'; }
-  function hide() { classes(false, false); stow(); st.mode = null; st.ghost = null; st.cap = 0; }
+  function clearShards() {
+    for (const n of [...(track.children ?? [])]) {
+      if (n?.className === 'hud-shatter') { try { n.remove(); } catch { } }
+    }
+  }
+  function stow(clearShatter = false) {
+    for (const c of chunks) if (c.className !== 'hud-schunk') c.className = 'hud-schunk';
+    if (clearShatter) clearShards();
+  }
+  function resetBar() { classes(false, false); stow(); st.mode = null; st.ghost = null; st.cap = 0; st.prev = null; }
+  function hide() { resetBar(); clearShards(); }
   function shatter(pct) {
     if (reducedMotion(doc)) return;
     const layer = el('div', 'hud-shatter');
@@ -110,13 +119,23 @@ export function createShieldBar(doc, track, label) {
     lastShard?.addEventListener?.('animationend', () => { try { layer.remove(); } catch { } });
   }
   return {
-    on: () => st.mode === 'shield',
+    on: () => st.mode === 'shield' || st.mode === 'lapse',
     hide,
+    stow,
     draw(view, list, now, dt, rps = null, sinceRoundMs = 0) {
       if (view && view.remaining > 0) {
-        // A recast or a new tier keeps the bar's full at the most the stack has held.
+        if (st.mode !== 'shield') { st.ghost = null; st.cap = 0; }
+        // A recast or a new tier keeps the bar's full at the most the stack has held, while shrinking after a lapse/dispel.
         const switched = st.prev && st.prev.tier !== view.tier;
         if (switched && shieldEnding(st.prev.entries, list) === 'break') { shatter(st.prev.pct); st.ghost = null; st.cap = 0; }
+        else if (st.prev) {
+          const cur = new Set(view.entries);
+          const dropped = st.prev.entries.filter((a) => !cur.has(a));
+          if (dropped.length && shieldEnding(dropped, list) !== 'break') {
+            st.cap = Math.min(st.cap, view.starting);
+            st.ghost = null;
+          }
+        }
         st.cap = Math.max(st.cap, view.starting, view.remaining);
         const pct = (view.remaining / st.cap) * 100;
         classes(true, false);
@@ -142,7 +161,7 @@ export function createShieldBar(doc, track, label) {
         const how = shieldEnding(st.prev.entries, list);
         const { pct } = st.prev;
         st.prev = null;
-        if (how === 'break') { hide(); shatter(pct); }
+        if (how === 'break') { resetBar(); shatter(pct); }
         else { st.mode = 'lapse'; st.lapseAt = now; classes(true, true); stow(); }
       } else if (st.mode === 'lapse') {
         if (now - st.lapseAt >= SHIELD_LAPSE_MS) hide();

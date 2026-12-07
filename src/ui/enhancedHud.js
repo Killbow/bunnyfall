@@ -432,6 +432,7 @@ function armChunks(chunks) {
 function stowAllChunks(p) {
   for (const k of ['magicka', 'health', 'fatigue']) for (const c of p[k]?.chunks ?? []) stowChunk(c);
   for (const c of p.foeChunks ?? []) stowChunk(c);
+  p.health?.shield?.stow?.(true);
 }
 function lossTick(key, part, pct, dt, minLoss) {
   const prev = ghosts[key] ?? null;
@@ -1136,6 +1137,20 @@ function refreshStatTip() {
   if (cell && parts.stat.classList.contains('ending')) showHudTip(cell, statTipOf(cell), up);
 }
 
+const SHIELD_GLYPH_COLOUR = '#b894ec';
+const ALTERATION_GLYPH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 18 18" shape-rendering="crispEdges">'
+  + `<path fill="${SHIELD_GLYPH_COLOUR}" fill-rule="evenodd" stroke="#050608" stroke-width="2" paint-order="stroke" `
+  + 'd="M3 2H13V4H14V8H13V10H12V12H10V13H9V15H7V13H6V12H4V10H3V8H2V4H3ZM7 5H9V7H10V9H9V11H7V9H6V7H7Z"/></svg>';
+const ALTERATION_GLYPH_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(ALTERATION_GLYPH_SVG)}`;
+const FOE_TIP_TAP_MS = 4000;
+const FOE_TOUCH = isTouchDevice();
+const WARD_GLYPH_COLOURS = Object.freeze({ arcane: '#b078ff', flame: '#ff8c3c', frost: '#96e6ff', iron: '#a0a5af' });
+const _wardGlyphs = new Map();
+function wardGlyphSrc(colour) {
+  if (!_wardGlyphs.has(colour)) _wardGlyphs.set(colour, `data:image/svg+xml;utf8,${encodeURIComponent(ALTERATION_GLYPH_SVG.replace(SHIELD_GLYPH_COLOUR, colour))}`);
+  return _wardGlyphs.get(colour);
+}
+
 function statTile(t, dpr, box) {
   const cell = el('div', `hst-cell ${t.kind}${t.blink ? ' blink' : ''}${t.item ? ' item' : ''}${t.recovering ? ' recovering' : ''}${t.cost ? ' hst-cost' : ''}`);
   if (t.endable && t.bundle != null) {
@@ -1165,6 +1180,9 @@ function statTile(t, dpr, box) {
   } else if (t.glyph) {
     cell.dataset.glyph = t.glyph;
     pic.src = statusGlyphSrc(t.glyph) ?? '';
+  } else {
+    for (const [k, v] of Object.entries(setShades(SHIELD_GLYPH_COLOUR))) cell.style.setProperty(k, v);
+    pic.src = ALTERATION_GLYPH_SRC;
   }
   tile.append(pic);
   if (t.foot) tile.append(el('span', 'hst-foot', t.foot));

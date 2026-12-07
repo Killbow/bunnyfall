@@ -1022,7 +1022,7 @@ ${G} .hud-vital .hud-shield { background: none; }
 ${G} .hud-vital .hud-shield::before { content: ''; position: absolute; inset: 0; background: ${tube('Shield', true)}, var(--sh-ground); }
 ${G} .hud-shield > .hud-sfill { background: ${tube('Shield')}, var(--sh-body); }
 ${G} .hud-shield > .hud-sfill::after { width: min(1px, 100%); opacity: 0.5; }
-${G} .hud-shield > .hud-schunk { display: none !important; }
+${G} .hud-shield > .hud-schunk, ${G} .hud-shield > .hud-sghost { display: none !important; }
 ${G} .hud-vital.low .hud-track { animation: grim-vlow 0.9s steps(1, end) infinite; }
 @keyframes grim-vlow { 0% { filter: drop-shadow(0 0 3px #ff2a14) drop-shadow(1px 2px 0 rgba(0,0,0,0.6)); } 50% { filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.6)); } }
 @media (prefers-reduced-motion: reduce) { ${G} .hud-vital.low .hud-track { animation: none; filter: drop-shadow(0 0 3px #ff2a14); } }
