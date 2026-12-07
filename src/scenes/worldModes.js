@@ -9498,6 +9498,7 @@ export function createWorldModes(host) {
    *  precomputed one so tryExit above does not pay for a second
    *  `exteriorLanding` call it already made. */
   function exitInteriorNow(landing = null, exitNormal = null) {
+    pendingInteriorExit = null;
     const caravanOut = isCaravanRoom(interiorCabin);   // WAGONS1: out of the caravan's door, onto the ground behind it
     const cabinLanding = interiorCabin ? (caravanOut ? host.caravanRoom?.returnToWagon(interiorCabin) : host.sailingCabin?.returnToDeck(interiorCabin, privateVisitOwner)) : null;
     if (interiorCabin && !cabinLanding) { say(caravanOut ? wagonRoomText(interiorCabin).notHere : 'Your ship is not available at this location.'); return false; }
@@ -10675,11 +10676,13 @@ export function createWorldModes(host) {
     }
     return exitDungeonNow();
   }
-  let pendingDungeonExit = false;   // F-A5: the wagon prompt's No, taken a frame later
+  /** @type {boolean | (() => void)} */
+  let pendingDungeonExit = false;
   /** AUDIT WB B2: the player alive underground - health, and no death screen standing in the dungeon's slot. */
   const aliveUnder = () => playerEntity.health > 0 && !dungeonCtx?.deathUp?.();
   let pendingDungeonWagonOpen = false;   // DISC21-B: its Yes, taken a frame later, once the box has left the slot
-  let pendingInteriorExit = false;   // UNSTUCK1: exitInteriorNow's own deferral, F-A5's twin - see unstuck() below
+  /** @type {boolean | (() => void) | null} */
+  let pendingInteriorExit = null;
   /** TransitionDungeonExterior(true): the exit itself, split from the
    *  activation so the wagon prompt's No can take it a frame later. */
   /** JAN1 (Janome: a fist under the torch on the way out): THE POSE IS THE PLAYER'S, NOT THE RIG'S - four
@@ -10690,7 +10693,9 @@ export function createWorldModes(host) {
   /** WB3b: where a dungeon's exit lands - the entrance door the player came in by (PositionPlayerToDungeonExit), or,
    *  out of the Burning Court, before its gate (the host's gateLanding - world/gate/gateArena.js gateLandingFor). */
   const returnLanding = () => (dungeonReturn.gate ? host.gateLanding?.(dungeonReturn.gate) ?? null : dungeonReturn.arena ? host.arenaLanding?.() ?? dungeonReturn.arenaFrom ?? null : dungeonEntranceLanding(dungeonReturn.sdHollow ? host.sdHollowDoors?.(dungeonReturn.sdHollow) ?? [] : dungeonReturn.candidates.map((e) => e.door)) ?? dungeonReturn.from ?? null);   // ARENA2: out of the floor, before the Herald (AUDIT PRE-MERGE 1003b C7: or back where it was entered)
-  function exitDungeonNow() {
+  /** @param {(() => void) | null} [onArrival] */
+  function exitDungeonNow(onArrival = null) {
+    pendingDungeonExit = false;
     unleveledLootPreTransition();   // UL1: OnPreTransition (TransitionDungeonExterior) - and NO OnTransitionExterior here, bug for bug
     // Verbatim PositionPlayerToDungeonExit; the camera faces the normal.
     const landing = returnLanding();   // WB3b: before the gate, out of the court
@@ -10740,6 +10745,7 @@ export function createWorldModes(host) {
     cam.pos = player.eyeAt();   // EV1: the interpolated render eye
     console.log('exterior: returned at dungeon entrance');
     host.onTransitionDungeonExterior?.();   // OH-D: RaiseOnTransitionDungeonExteriorEvent, the transition's last
+    if (landing) onArrival?.();
     return true;
   }
 
@@ -11277,7 +11283,11 @@ export function createWorldModes(host) {
 
     if (mode === 'dungeon') {
       if (pendingSifritArena) { const r = pendingSifritArena; pendingSifritArena = null; if (aliveUnder() && !isSifritArena(dungeonLoc)) { const l = dungeonLoc; exitDungeonNow(); setTimeout(() => { void enterSifritArena({ ...r, site: r.site ?? { regionIndex: l?.regionIndex, regionName: l?.regionName, climate: l?.climate } }); }, 0); return true; } }   // SIFRIT-ARENA: out of the hall, then through the rift
-      if (pendingDungeonExit) { pendingDungeonExit = false; if (aliveUnder()) { exitDungeonNow(); return true; } } else if (standFromVoid(dungeonCtx.voidRescue(), player)) dungeonCtx.hudSay(dungeonVoidText());   // F-A5: outside any overlay dispatch; AUDIT WB B2: a death taken since is the death's to resolve (the court's casts out before its gate) - never a dead player walked out; FIELD BUGS 2026-10-19f VOID-DUNGEON: VOID-ENTRY's failsafe underground - a body below everything the dungeon stands on stands again where the dungeon places one (dungeonContext.js voidRescue), and is told
+      if (pendingDungeonExit) {
+        const exit = pendingDungeonExit;
+        pendingDungeonExit = false;
+        if (aliveUnder()) { exitDungeonNow(typeof exit === 'function' ? exit : null); return true; }
+      } else if (standFromVoid(dungeonCtx.voidRescue(), player)) dungeonCtx.hudSay(dungeonVoidText());   // F-A5: outside any overlay dispatch; AUDIT WB B2: a death taken since is the death's to resolve (the court's casts out before its gate) - never a dead player walked out; FIELD BUGS 2026-10-19f VOID-DUNGEON: VOID-ENTRY's failsafe underground - a body below everything the dungeon stands on stands again where the dungeon places one (dungeonContext.js voidRescue), and is told
       if (pendingDungeonWagonOpen) { pendingDungeonWagonOpen = false; dungeonCtx.openInventoryWithWagon(); }   // DISC21-B: the box is off the slot now
       if (!overlayHeld) dungeonCtx.actions.update(dt, player);   // dungeon.js:"if (!overlayHeld) ctx.actions.update"'s `if (!held)` - a paused game advances no movers; MOVER-BODY: and the movers carry the body they meet, or hold (world/actionSystem.js _standMover)
       if (!overlayHeld) dungeonCtx.automapTick?.(dt, cam.pos, fwd);   // A1: the 5 Hz reveal probes ride the same gate
@@ -11465,7 +11475,12 @@ export function createWorldModes(host) {
     // just above: tearing the interior down from INSIDE a click/command
     // dispatch that is itself running off interiorCtx would pull the
     // rug out from under its own caller.
-    if (pendingInteriorExit) { pendingInteriorExit = false; exitInteriorNow(); return true; } else if (standFromVoid(interiorCtx.voidRescue, player)) { cam.pos = [...player.eye]; say(INTERIOR_VOID_TEXT); }   // FIELD BUGS 2026-10-04d VOID-ENTRY: THE FAILSAFE (enterExit.js standFromVoid) - a body below everything the building stands on fell for good, in the black ("Complete darkness and possibly stuck"); it stands again where the door landed it, and is told
+    if (pendingInteriorExit) {
+      const exit = pendingInteriorExit;
+      pendingInteriorExit = null;
+      if (playerEntity.health > 0 && exitInteriorNow() && typeof exit === 'function') exit();
+      return true;
+    } else if (standFromVoid(interiorCtx.voidRescue, player)) { cam.pos = [...player.eye]; say(INTERIOR_VOID_TEXT); }   // FIELD BUGS 2026-10-04d VOID-ENTRY: THE FAILSAFE (enterExit.js standFromVoid) - a body below everything the building stands on fell for good, in the black ("Complete darkness and possibly stuck"); it stands again where the door landed it, and is told
     if (interiorCtx.bazaarBetwixt) {
       bazaarIndoor.preFrame({
         renderer, ctx: interiorCtx, proj, view, eye: mwv.eye, cam, host,
@@ -13532,20 +13547,10 @@ export function createWorldModes(host) {
     // WD3 (AUDIT WD3 R7): the room's layouts of the homes' towns have landed - a home's room the player stands in, its
     // pieces unasked while they were unheard, asked now (loadHomeDecor: once a visit, the visit's own)
     homeLayoutsLanded() { loadHomeDecor(); },
-    // UNSTUCK1 (per-request, online-chat command): teleports the
-    // player to the door they came in by - the SAME exterior spot
-    // tryExit/tryExitDungeon land on, just reached with no ray and no
-    // wagon prompt. Deferred through the pending-exit flags rather than
-    // called straight (F-A5's own reasoning): the chat panel that will
-    // call this fires from a DOM key event, not from inside a frame's
-    // own dispatch, but draining at the safe point the dungeon arm
-    // already proved out costs nothing and keeps both exits on one
-    // rule. Answers false in the exterior - open air has no door to
-    // send the player back through, and the request is explicit that
-    // this is an indoors/underground command only.
-    unstuck: () => {
-      if (mode === 'dungeon' && dungeonCtx) { pendingDungeonExit = true; return true; }
-      if (mode === 'interior' && interiorCtx) { pendingInteriorExit = true; return true; }
+    // Let the frame finish the exit before running the arrival callback.
+    unstuck: (onArrival = null) => {
+      if (mode === 'dungeon' && dungeonCtx) { pendingDungeonExit = onArrival ?? true; return true; }
+      if (mode === 'interior' && interiorCtx) { pendingInteriorExit = onArrival ?? true; return true; }
       return false;
     },
     // SERVER-POST (AUDIT SERVER-POST: the classic skin's pause has no envelope): A PAUSE PAGE BY NAME wherever the player
@@ -14146,6 +14151,7 @@ export function createWorldModes(host) {
         pendingDungeonWagonOpen = false;   // DISC21-B: nor a loaded or teleported player's next dungeon's
       }
       pendingDungeonExit = false;   // WB6c: nor its exit - a way home asked through the fire (or a wagon prompt's No) that a death, a collapse or a load overtook would have walked the player out of the NEXT dungeon on its first frame
+      pendingInteriorExit = null;
       player.collider = baseCollider();
       host.horseCart?.()?.handleExteriorTransition();   // HCC: a load or a teleport out is an exterior transition too
       setMode('exterior');

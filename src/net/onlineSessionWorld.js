@@ -407,7 +407,7 @@ export function createOnlineSessionWorld(shared) {
           const say = (t) => shared.chatLog.push(tabId, { text: t, system: true });
           if (/cancel/i.test(text) || shared._unstuckWait) { if (shared._unstuckWait) { shared.unstuckCancel('You stay where you are.'); } else say('Nothing to cancel.'); return true; }
           const madeUnstuck = madeRuleHere('unstuck');
-          if (madeUnstuck === 'wayHome') { if (shared.sdWayHome()) say('You find your way back outside.'); return true; }
+          if (madeUnstuck === 'wayHome') { if (shared.sdWayHome({ unstuck: true })) say('You find your way back outside.'); return true; }
           if (madeUnstuck === 'refused') { say(madeSaysHere('unstuck')); return true; }
           const reach = wildHere() && cromwarkPeace(wildZoneKind());
           const inZone = wildHere() && !(TEST_GODMODE && staffPowers().god);

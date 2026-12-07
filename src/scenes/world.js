@@ -4074,8 +4074,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   let _unstreamedLanding = null;
   // modEvent is 'travel' for the popup, 'load' for a load, and null for any other jump, with no season event.
-  async function _teleportToPixel(px, py, localPos = null, { grounded = false, arriveMinutes = null, reposition = REPOSITION.None, travelStart = null, modEvent = null, resolveArrival = null } = {}) {
-    if (modEvent !== 'load') hccRuntimeOn()?.parkCargoWagon?.();   // BUNNYFALL: every instant jump (Recall, Anchor, teleports, respawns) leaves a loaded wagon where it stands
+  async function _teleportToPixel(px, py, localPos = null, { grounded = false, arriveMinutes = null, reposition = REPOSITION.None, travelStart = null, modEvent = null, resolveArrival = null, unstuck = false } = {}) {
+    if (modEvent !== 'load') hccRuntimeOn()?.parkCargoWagon?.({ quiet: unstuck });
     reachEvents.reset(); sealHost.clearSafe();
     cameraRecoiler.reset();
     climbFeel.reset();
@@ -6415,7 +6415,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     _wdunCrows, _wdunLocks, _wildHallKeys, _wildMarkAt, _wildMarkKeys, cam, campToWire, canvas, checkpointGateOpen,
     cityGuards, collider, droppedLoot, duelBody, duelEnemyNear, duelMgr, duelWorldOf, etherSea, exteriorFoes,
     gamePaused, hccOn, hccRuntime, heightAt, hitEffects, locationIndex, makeInventoryWindow, maps, myGuildTag,
-    NO_BODIES, onlineCheckpoint, peerName, player, playerTravelPixel, realmSession, seaVentures, socialLink, state,
+    NO_BODIES, onlineCheckpoint, peerName, player, playerTravelPixel, realmSession, saveSoon, seaVentures, socialLink, state,
     townTalk, tradeSay, wdunDayNow, weaponRig, wildAccount, wildActiveOf, wildHallFree, wildHallStandOf,
     worldMoveBusy, worldQuickSave,
     get UNSTUCK_ENEMY_M() { return UNSTUCK_ENEMY_M; },
@@ -7084,10 +7084,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const _sdEntered = sdSlotsKept(SD_ENTERED_KEY, () => _accountSds.me());
   const _sdFallen = sdSlotsKept(SD_FALLEN_KEY, () => _accountSds.me());
-  function sdWayHome() {
+  function sdWayHome({ unstuck = false } = {}) {
     if (!isSdRealm(modes?.dungeonLocation) || !(playerEntity.health > 0) || modes?.deathUp?.()) return false;
     gateVeil?.flash('hourHome');
-    if (!modes?.unstuck?.()) return false;
+    if (!(unstuck ? unstuckNow() : modes?.unstuck?.())) return false;
     sdSay(SD_HOME_TEXT.taken);
     return true;
   }
