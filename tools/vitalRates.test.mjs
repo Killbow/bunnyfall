@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatRate, canMove, createVitalRates, residualOf, MIN_SHOWN_RATE } from '../src/ui/vitalRates.js';
 import { shieldSecondsLeft, shieldTime } from '../src/ui/hudShield.js';
+import { SKILLS } from '../src/characters/skills.js';
 
 const FM = 64;
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
@@ -539,4 +540,47 @@ test('reset() forgets the measurement', () => {
   const { t } = run(g, m, { seconds: 15 });
   m.reset();
   assert.equal(m.update(p, t + 16).roundsPerSecond, null);
+});
+
+test('predict applies dupWeight, lowLevelMagCap, and schoolMult cleanly', () => {
+  const prevLoc = globalThis.location;
+  globalThis.location = { search: '?online' };
+  try {
+    const skills = Array(35).fill(50);
+    skills[SKILLS.Restoration] = 150;
+    const p = makePlayer({ health: 500, maxHealth: 5000, magicka: 500, maxMagicka: 5000 });
+    p.skills = skills;
+    p.masterSkills = true;
+    p.masteredSkills = [SKILLS.Restoration];
+    const g = makeGame(p);
+    // 3-slot DoT with dupWeight 1, 0.5, 0.25 -> 1.75x * 40 = 70/round -> -14/s at 0.2 rps.
+    p.activeEffects.push(
+      { kind: 'continuousDamage', effect: effectRecord({ lo: 40, hi: 40 }), casterLevel: 10, roundsRemaining: 50, dupWeight: 1 },
+      { kind: 'continuousDamage', effect: effectRecord({ lo: 40, hi: 40 }), casterLevel: 10, roundsRemaining: 50, dupWeight: 0.5 },
+      { kind: 'continuousDamage', effect: effectRecord({ lo: 40, hi: 40 }), casterLevel: 10, roundsRemaining: 50, dupWeight: 0.25 },
+    );
+    // Regenerate with lowLevelMagCap=200 on [300..300] and schoolMult=1.5 -> 200 * 1.5 = +300/round -> +60/s.
+    p.activeEffects.push({
+      kind: 'regenerate',
+      effect: effectRecord({ lo: 300, hi: 300 }),
+      casterLevel: 1,
+      caster: p,
+      school: SKILLS.Restoration,
+      lowLevelMagCap: 200,
+      roundsRemaining: 50,
+    });
+    // Expected net health rate: (300 - 70) * 0.2 = +46/s (predicted from activeEffects even with zero residual).
+    const m = createVitalRates();
+    let t = 0;
+    let state = m.update(p, t);
+    for (let i = 0; i < 3; i++) {
+      p.lastGameMinutes += 1;
+      p.health += 230;
+      t += 5000;
+      state = m.update(p, t);
+    }
+    assert.ok(near(state.rates.health, 46, 1e-6), `expected +46/s, got ${state.rates.health}`);
+  } finally {
+    globalThis.location = prevLoc;
+  }
 });

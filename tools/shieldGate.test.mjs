@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {
   SHIELD_GATE_ROUNDS, shieldGateReady, shieldGateRoundsLeft, shieldGateOutlined, shieldGateChips, _resetShieldGateForTests,
 } from '../src/combat/shieldGate.js';
-import { damageSpellShieldPool, damageAbilityShieldPool, damageShieldPool } from '../src/characters/playerEntity.js';
+import { damageSpellShieldPool, damageAbilityShieldPool, damageShieldPool, registerShieldSoakMod } from '../src/characters/playerEntity.js';
+import { readFileSync } from 'node:fs';
 import { applyPlayerDamage } from '../src/combat/core/playerDoor.js';
 import { shieldView } from '../src/ui/hudShield.js';
 import { statusTiles } from '../src/ui/hudStatus.js';
@@ -121,4 +122,38 @@ test('the status chip: the broken Shield\'s icon, Recovering, and seconds until 
   assert.deepEqual([tile.key, tile.recovering, tile.spell, tile.foot], ['set:shieldGate', true, 12, '8s']);
   minutes += 1.5;
   assert.deepEqual(shieldGateChips(e), []);
+});
+
+test('multi-shield break uses maxBrokenCap across broken shields and soak-scales startingShield', () => {
+  // 3000 personal + 20 ally shield hit for 3500: overflow 480 <= 2 * 3000 = 6000, not capped at 2 * 20 = 40.
+  const e = { activeEffects: [spell(3000), spell(20)] };
+  assert.equal(damageSpellShieldPool(e, 3500), 0);
+  assert.equal(shieldGateReady(e), false);
+
+  const e2 = { activeEffects: [spell(3000), spell(20)] };
+  _resetShieldGateForTests({ minutes: () => minutes });
+  assert.equal(damageSpellShieldPool(e2, 9500), 480, '9500 - 3020 = 6480 overflow, minus 2 * 3000 = 480');
+
+  const undo = registerShieldSoakMod('test-gate-k2', () => 2);
+  try {
+    const scaled = { activeEffects: [spell(100)] };
+    _resetShieldGateForTests({ minutes: () => minutes });
+    // k = 2 absorbs 200 and yields maxBrokenCap = 100 * 2 = 200, voiding 2 * 200 = 400 of the 450 overflow.
+    assert.equal(damageSpellShieldPool(scaled, 650), 50);
+  } finally {
+    if (typeof undo === 'function') undo();
+    else registerShieldSoakMod('test-gate-k2', null);
+  }
+});
+
+test('shieldGateChips with null icon renders a fallback tile without missing image', () => {
+  const e = { activeEffects: [spell(10)] };
+  damageSpellShieldPool(e, 50);
+  const chips = shieldGateChips(e, 'Shield Gate');
+  assert.deepEqual(chips, [{ key: 'shieldGate', name: 'Shield Gate', text: '10s', state: 'recovering', icon: null }]);
+  const [tile] = statusTiles({ powers: chips });
+  assert.deepEqual([tile.spell, tile.glyph, tile.set], [null, null, null]);
+  const hudSrc = readFileSync(new URL('../src/ui/enhancedHud.js', import.meta.url), 'utf8');
+  assert.match(hudSrc, /ALTERATION_GLYPH_SRC/);
+  assert.match(hudSrc, /pic\.src = ALTERATION_GLYPH_SRC/);
 });

@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { shieldTiers, shieldView, shieldEnding, shieldText, shieldTime, shieldSecondsLeft, createShieldBar, SHIELD_LAPSE_MS } from '../src/ui/hudShield.js';
 import { damageSpellShieldPool, damageAbilityShieldPool, registerShieldSoakMod, shieldAbsorbsLeft } from '../src/characters/playerEntity.js';
 import { shieldGateTakes } from '../src/combat/shieldGate.js';
+import { VITALS_CSS } from '../src/ui/enhancedPlusStyle.js';
+import { readFileSync } from 'node:fs';
 
 const spell = (left, start = left, rounds = 10, extra = {}) => ({ kind: 'shield', shieldRemaining: left, startingShield: start, roundsRemaining: rounds, ...extra });
 const ability = (left, start = left, rounds = 10) => spell(left, start, rounds, { abilityPool: start });
@@ -152,4 +154,74 @@ test('the Shield vial turns the magicka vial\'s blue violet and leaves the cork 
     const [r, g, b] = p.slice(at, at + 3);
     assert.ok(b > g && r > g && r < b, `${r},${g},${b} is not violet`);
   }
+});
+
+test('bar.on stays true during 320ms lapse fade, hide clears st.prev and shatter nodes, and st.cap decays when a large shield lapses', () => {
+  const doc = fakeDoc();
+  const track = doc.createElement('div');
+  const bar = createShieldBar(doc, track, 'Shield');
+  const root = track.children[0];
+  const [, fill, c1, c2] = root.children;
+
+  // 1. bar.on() stays true during 320ms .lapse fade, then turns false.
+  const s1 = spell(50, 50, 0);
+  bar.draw(shieldView({ activeEffects: [s1] }), [s1], 0, 0.016, 1, 0);
+  s1.ended = true;
+  bar.draw(null, [s1], 10, 0.016, 1, 0);
+  assert.equal(root.className, 'hud-shield on lapse');
+  assert.equal(bar.on(), true);
+  bar.draw(null, [], 10 + SHIELD_LAPSE_MS - 1, 0.016);
+  assert.equal(bar.on(), true);
+  bar.draw(null, [], 10 + SHIELD_LAPSE_MS, 0.016);
+  assert.equal(bar.on(), false);
+
+  // 2. hide() clears st.prev and .hud-shatter nodes; stow(true) stows shield chunks.
+  const s2 = spell(100, 100, 5);
+  const e2 = { activeEffects: [s2] };
+  bar.draw(shieldView(e2), e2.activeEffects, 1000, 0.016, 1, 0);
+  damageSpellShieldPool(e2, 50);
+  bar.draw(shieldView(e2), e2.activeEffects, 1016, 0.016, 1, 0);
+  assert.ok([c1, c2].some((c) => / f[ab]$/.test(c.className)), 'a chunk dropped');
+  damageSpellShieldPool(e2, 50);
+  bar.draw(null, e2.activeEffects, 1032, 0.016, 1, 0);
+  assert.equal(shards(track).length, 1);
+  bar.draw(shieldView({ activeEffects: [spell(100, 100, 5)] }), [], 1048, 0.016, 1, 0);
+  bar.hide();
+  assert.equal(shards(track).length, 0, 'hide() removes .hud-shatter DOM nodes');
+  assert.equal(bar.on(), false);
+  // After hide(), drawing null with the old list does not re-trigger lapse/shatter from stale st.prev.
+  bar.draw(null, [s2], 1064, 0.016, 1, 0);
+  assert.equal(bar.on(), false);
+  assert.equal(shards(track).length, 0);
+
+  // stow(true) stows active chunks and shatter nodes, and enhancedHud stowAllChunks calls shield.stow(true).
+  const s3 = spell(100, 100, 5);
+  const e3 = { activeEffects: [s3] };
+  bar.draw(shieldView(e3), e3.activeEffects, 2000, 0.016, 1, 0);
+  damageSpellShieldPool(e3, 40);
+  bar.draw(shieldView(e3), e3.activeEffects, 2016, 0.016, 1, 0);
+  assert.ok([c1, c2].some((c) => c.className !== 'hud-schunk'));
+  bar.stow(true);
+  assert.ok([c1, c2].every((c) => c.className === 'hud-schunk'));
+  const hudSrc = readFileSync(new URL('../src/ui/enhancedHud.js', import.meta.url), 'utf8');
+  assert.match(hudSrc, /p\.health\?\.shield\?\.stow\?\.\(true\)/);
+
+  // 3. st.cap decays cleanly when a large shield lapses/is dispelled while a smaller shield stays active.
+  const big = spell(3000, 3000, 1);
+  const small = spell(100, 100, 10);
+  const stack = { activeEffects: [big, small] };
+  bar.draw(shieldView(stack), stack.activeEffects, 3000, 0.016, 1, 0);
+  assert.equal(fill.style.width, '100.0%');
+  big.roundsRemaining = 0;
+  big.ended = true;
+  bar.draw(shieldView(stack), stack.activeEffects, 3016, 0.016, 1, 0);
+  assert.equal(fill.style.width, '100.0%', 'remaining 100/100 shield fills 100%, not 3.2%');
+});
+
+test('CSS rules: .hud-stime has no extra right padding, mobile .hud-snum zeroes padding, and Grimoire hides .hud-sghost', () => {
+  assert.doesNotMatch(VITALS_CSS, /\.hud-shield\s*>\s*\.hud-stime[^{]*\{[^}]*padding-right:\s*10px/);
+  assert.match(VITALS_CSS, /\.hud-num,\s*\.hud-shield\s*>\s*\.hud-snum\s*\{\s*padding-right:\s*10px;\s*\}/);
+  assert.match(VITALS_CSS, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.hud-num,\s*\.hud-shield\s*>\s*\.hud-snum\s*\{\s*padding-right:\s*0;\s*\}/);
+  const grimoireSrc = readFileSync(new URL('../src/ui/grimoireDress.js', import.meta.url), 'utf8');
+  assert.match(grimoireSrc, /\.hud-shield\s*>\s*\.hud-schunk,\s*\$\{G\}\s*\.hud-shield\s*>\s*\.hud-sghost\s*\{\s*display:\s*none\s*!important;\s*\}/);
 });
