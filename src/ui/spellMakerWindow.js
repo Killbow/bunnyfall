@@ -221,7 +221,7 @@ export class EffectSettingsEditorWindow {
   }
 
   cost() {
-    return editedEffectCost(this.deps.slot, this.deps.entity).sp;
+    return editedEffectCost(this.deps.slot, this.deps.entity, { rangeType: this.deps.rangeType ?? 0 }).sp;
   }
 
   descriptionRows() {
@@ -479,6 +479,7 @@ export class SpellMakerWindow {
       slot: s,
       effect: this.effectOf(s),
       entity: this.entity,
+      rangeType: this.rangeType,
       rows: this.rows,
       onSettingsChanged: () => this._updateSpellCosts(),
       onClose: () => { this.editor = null; this.editOrDeleteSlot = -1; this._updateAllowedButtons(); },
