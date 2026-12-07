@@ -17,13 +17,15 @@ export const WIDOW = Object.freeze({
   presentMs: 3000, emptyResetMs: 300000, actMs: 1800, gapMs: 1000, doorHalf: 0.45, hitMax: 8,
 });
 
-/** Her ore parts: leg plates (slow her when broken), abdomen crystals (stop her spit), the core (kills her). */
+/** Her ore parts at three-player health. */
 export const WIDOW_PARTS = Object.freeze([
   Object.freeze({ id: 0, key: 'legL', kind: 'leg', hp: 150 }), Object.freeze({ id: 1, key: 'legR', kind: 'leg', hp: 150 }),
   Object.freeze({ id: 2, key: 'crystalA', kind: 'crystal', hp: 120 }), Object.freeze({ id: 3, key: 'crystalB', kind: 'crystal', hp: 120 }),
   Object.freeze({ id: 4, key: 'core', kind: 'core', hp: 185 }),
 ]);
 const CORE = 4;
+const BASE_PARTY = 3;
+export const WIDOW_PARTY_MAX = 16;
 const TAU = 2 * Math.PI;
 const MIN_CHARGE_M = 2;
 const AIM_TRIES = 4;
@@ -33,7 +35,7 @@ const STEPS_MAX = 64;
  * @typedef {{ c: number[], r: number, doors: number[] }} WidowDen
  * @typedef {'sleep'|'wake'|'roam'|'windup'|'charge'|'stuck'|'free'|'spit'|'dead'} WidowPhase
  * @typedef {{ ph: WidowPhase, a: number, u: number, x: number, z: number, yaw: number, fx: number, fz: number,
- *   tx: number, tz: number, tg: string|null, hp: number[], hit: string[], pm: Record<string, number>, brood: number,
+ *   tx: number, tz: number, tg: string|null, hp: number[], party?: number, hit: string[], pm: Record<string, number>, brood: number,
  *   np: number, seen: number, paid: string[], rc: Record<string, string>, now?: number }} WidowState
  * @typedef {{ by: string, x: number, z: number }} WidowPresent
  */
@@ -53,10 +55,15 @@ export function widowDen(layout) {
   return { c: ch.c.slice(), r: Math.min(ch.rx, ch.rz), doors };
 }
 
+/** @param {{ hp: number }} part */
+export function widowPartMax(part, party = BASE_PARTY) {
+  return Math.round(part.hp * party / BASE_PARTY);
+}
+
 /** @param {WidowDen} den @returns {WidowState} */
 export function newWidow(den) {
-  const x = den.c[0], z = den.c[2];
-  return { ph: 'sleep', a: 0, u: 0, x, z, yaw: 0, fx: x, fz: z, tx: x, tz: z, tg: null, hp: WIDOW_PARTS.map((p) => p.hp), hit: [], pm: {}, brood: 0, np: 0, seen: 0, paid: [], rc: {} };
+  const x = den.c[0], z = den.c[2], party = 1;
+  return { ph: 'sleep', a: 0, u: 0, x, z, yaw: 0, fx: x, fz: z, tx: x, tz: z, tg: null, party, hp: WIDOW_PARTS.map((p) => widowPartMax(p, party)), hit: [], pm: {}, brood: 0, np: 0, seen: 0, paid: [], rc: {} };
 }
 
 const copy = (/** @type {WidowState} */ w) => ({ ...w, hp: w.hp.slice(), hit: w.hit.slice(), pm: { ...w.pm }, paid: w.paid.slice(), rc: { ...w.rc } });
@@ -101,7 +108,20 @@ export function widowPose(/** @type {WidowState} */ w, /** @type {number} */ now
 
 /** Heal the whole parts over `ms` she was not stuck. */
 function heal(/** @type {WidowState} */ w, /** @type {number} */ ms) {
-  for (const p of WIDOW_PARTS) if (w.hp[p.id] > 0 && w.hp[p.id] < p.hp) w.hp[p.id] = Math.min(p.hp, w.hp[p.id] + WIDOW.healPerS * ms / 1000);
+  for (const p of WIDOW_PARTS) {
+    const max = widowPartMax(p, w.party);
+    if (w.hp[p.id] > 0 && w.hp[p.id] < max) w.hp[p.id] = Math.min(max, w.hp[p.id] + WIDOW.healPerS * ms / 1000);
+  }
+}
+
+/** @param {WidowState} w @param {WidowPresent[]} present */
+function scaleParts(w, present) {
+  const party = Math.min(WIDOW_PARTY_MAX, new Set(present.map((p) => p.by)).size);
+  if (!party || party === w.party) return;
+  for (const p of WIDOW_PARTS) {
+    w.hp[p.id] = Math.min(1, w.hp[p.id] / widowPartMax(p, w.party)) * widowPartMax(p, party);
+  }
+  w.party = party;
 }
 
 /** Starts phase `ph` at `a` for `ms`, rounded to whole milliseconds (the wire's). */
@@ -160,15 +180,23 @@ export function widowStep(w0, { nowMs, den, present, anyone, roll }) {
   w.np = present.length;
   if (w.ph === 'dead') return { w, events };
   if (w.ph === 'sleep') {
-    if (present.length) { begin(w, 'wake', nowMs, WIDOW.wakeMs); events.push('w:wake'); }
+    if (present.length) {
+      scaleParts(w, present);
+      begin(w, 'wake', nowMs, WIDOW.wakeMs);
+      events.push('w:wake');
+    }
     return { w, events };
   }
   for (let i = 0; i < STEPS_MAX && nowMs >= w.u; i++) {
     const at = w.u;
     if (w.ph !== 'stuck') heal(w, w.u - w.a);
     if (w.ph === 'roam' || w.ph === 'charge') { w.x = w.tx; w.z = w.tz; }
-    if (w.ph === 'charge') { w.fx = w.x; w.fz = w.z; begin(w, 'stuck', at, WIDOW.stuckMs); events.push('w:stuck'); }
-    else if (w.ph === 'stuck') { begin(w, 'free', at, WIDOW.freeMs); events.push('w:free'); }
+    if (w.ph === 'charge') {
+      w.fx = w.x; w.fz = w.z;
+      scaleParts(w, present);
+      begin(w, 'stuck', at, WIDOW.stuckMs);
+      events.push('w:stuck');
+    } else if (w.ph === 'stuck') { begin(w, 'free', at, WIDOW.freeMs); events.push('w:free'); }
     else if (w.ph === 'windup') charge(w, den, at, roll, events);
     else if (w.ph === 'roam') hunt(w, den, at, present, roll, events);
     else roam(w, den, at, roll); // wake, free, spit

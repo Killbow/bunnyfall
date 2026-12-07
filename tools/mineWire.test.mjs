@@ -56,7 +56,9 @@ test('cavern boss: a state with her passes the wire; a broken one does not, and 
   assert.equal(boss.now, 1_800_000_000_000);
   assert.ok(boss.ph === 'sleep');
   assert.ok(validMineOut({ t: 'mn', k: 'st', st: { ...st, boss }, ev: ['w:charge', 'brood:4', 'part:4'] }));
-  for (const bad of [{ ph: 'nap' }, { hp: [1, 2, 3] }, { x: NaN }, { u: 'soon' }, { hit: Array(33).fill('a') }, { paid: [7] }, { now: null }, { rc: { a: 'b1.x.y' } }]) {
+  assert.ok(validMineOut({ t: 'mn', k: 'st', st: { ...st, boss: { ...boss, party: undefined } } }));
+  assert.ok(validMineOut({ t: 'mn', k: 'st', st: { ...st, boss: { ...boss, party: 16, hp: [800, 800, 640, 640, 987] } } }));
+  for (const bad of [{ ph: 'nap' }, { hp: [1, 2, 3] }, { party: 0 }, { party: 17 }, { party: 1.5 }, { x: NaN }, { u: 'soon' }, { hit: Array(33).fill('a') }, { paid: [7] }, { now: null }, { rc: { a: 'b1.x.y' } }]) {
     assert.equal(validMineOut({ t: 'mn', k: 'st', st: { ...st, boss: { ...boss, ...bad } } }), null, JSON.stringify(bad));
   }
 });

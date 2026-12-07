@@ -31,6 +31,7 @@ invariants:
   - "A fanned state carries `boss.now` (the relay clock) and never `boss.rc`; pages pose her at relay time, so everyone sees the same charge."
   - "A den word counts only within the den's radius + 1 m; a `bp` scores at most 8 (`hitMax`, an act at tier 5) and one account claims once per `gapMs` (1 s, under the fastest honest act), whichever socket."
   - "Parts are mined only while she is `stuck`; strikes on her cost no stability and make no noise, and while she is awake no stray or wave comes into the den."
+  - "Part health scales from one-third of the original values per distinct player in the den, up to 16. The relay samples presence at wake and at the start of each stun, preserving each part's health percentage and leaving broken parts at zero. Legacy states without `boss.party` use the original health until rescaled."
   - "At the kill each paid account gets a signed `b1.` receipt (minted and saved before any is sent, handed again at hello, minted afresh there within an hour of its 24 h expiry); `/v1/mine/widow` pays it once per account per kill: ore by the player's rank, XP, and an 8% mech part counted in `mine_mech_parts`."
 traps:
   - "A new her-word (`den`, `bp`) needs `widowOk` on the session, or `sendMine` drops it."
