@@ -115,7 +115,8 @@ const COUNTS = {
   styleSites: { what: 'style elements made by hand', raw: true, of: (text) => (text.match(/createElement\(\s*['"]style['"]\s*\)/g) ?? []).length },
   legacyNames: { what: 'pre-token colour names (--ink, --slate, --iron, --bone, --dim, --brass)', of: (css) => (css.match(/var\(\s*--(ink|slate|iron|bone|dim|brass)\b/g) ?? []).length },
   rawZIndex: { what: 'z-index written as a number', skip: [/^src\/ui\/kit\/layers\.js$/], of: (css) => (css.match(/z-index\s*:\s*-?\d+/g) ?? []).length },
-  roundCorners: { what: 'rounded corners', of: (css) => (css.match(/border-radius\s*:\s*(?!0\b|0px|var\(--ui-radius|var\(--r\)|inherit)[^;}]+/g) ?? []).length },
+  // The look-ahead stands after the colon's spaces, so `border-radius: var(--ui-radius)` reads as the token it is.
+  roundCorners: { what: 'rounded corners', of: (css) => (css.match(/border-radius\s*:(?!\s*(?:0\b|0px|var\(--ui-radius|var\(--r\)|inherit))[^;}]+/g) ?? []).length },
 };
 
 const now = {};

@@ -25,7 +25,8 @@ import { createChatPopout } from './chatPopout.js';
 import { mountChatLook, unmountChatLook, chatLookKey, chatScale, chatTextSize, stepChatTextSize, canStepChatTextSize } from './chatLook.js';
 import { pointerDrag, savedChatPlace, shownPlace, isBarGap, chatPopFeatures, createPopMemory } from './chatPlace.js';
 import { createChatDrawer, drawerSide, drawerWidth, DRAWER_SPLIT_MIN, CHAT_DRAWER_CSS, setChatDock, clearChatDock } from './chatDrawer.js';
-import { bindRpChat } from '../rp/rpChat.js';   // BUNNYFALL RP tab
+import { bindRpChat, chatExtraTab } from '../rp/rpChat.js';   // BUNNYFALL RP tab
+import { createTabCloser, tabMenuRows, closedTabs, keepTabClosed } from './chatTabs.js';   // BUNNYFALL chat tabs: open and close
 
 export const CHAT_OPEN_ACTION = 'ActivateCursor';
 
@@ -301,6 +302,17 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 .dfchat-chan-name { font-weight: 600; }
 .dfchat-chan-hint { color: var(--dim, var(--ui-text-dim)); font-size: 11px; }
 .dfchat.touch .dfchat-chan-row { padding: 10px 8px; }
+/* BUNNYFALL chat tabs (ui/chatTabs.js): the + menu's section heads, and the one extra tab (the DM tab) and its pane */
+.dfchat-chans-head { padding: 4px 8px 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-text-dim); }
+.dfchat-chans { max-height: min(60vh, 420px); overflow-y: auto; }
+.dfchat-extra-tab { display: none; }
+.dfchat-extra-tab.shown { display: inline-block; }
+.dfchat-extra { display: none; }
+.dfchat-box[data-view="extra"] .dfchat-listwrap { display: none; }
+.dfchat-box[data-view="extra"] .dfchat-extra { display: flex; flex-direction: column; gap: 6px; height: var(--dfchat-list-h, min(220px, 34vh));
+  overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px; }
+.dfchat-popwin .dfchat-box[data-view="extra"] .dfchat-extra { height: auto; flex: 1 1 0; min-height: 0; }
+.dfchat-input:disabled { opacity: .55; }
 /* a request waiting on YOU is not an unread line: its own colour, so the two badges never read as one count */
 .dfchat-social .dfchat-badge { background: #c8503c; color: #f6efe2; }
 
@@ -459,6 +471,14 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 ${CHAT_DRAWER_CSS}
 ${CHAT_MENU_CSS}
 `;
+
+/** The extra tab's own rules, added once to a document's chat sheet (the game's page, or the popped-out window). */
+function extraCss(doc) {
+  const x = chatExtraTab(), sheet = doc?.getElementById?.(CHAT_STYLE_ID);
+  if (!x?.css || !sheet || sheet.dataset.extra) return;
+  sheet.dataset.extra = x.id;
+  sheet.textContent += `\n${x.css}`;
+}
 
 export function injectChatStyle(doc = document) {
   if (doc.getElementById?.(CHAT_STYLE_ID)) return;
@@ -754,35 +774,40 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   lettersTab.append(lettersBadge);
   lettersTab.addEventListener('click', () => { menu.close(); setView('letters'); });
   tabList.append(lettersTab);
+  // BUNNYFALL DM tab (rp/rpChat.js chatExtraTab): a tab with a pane of its own over the chat lines; the input stays.
+  const extraBtn = el('button', 'dfchat-tab dfchat-extra-tab', '');
+  extraBtn.type = 'button'; extraBtn.dataset.tab = 'extra';
+  extraBtn.addEventListener('click', () => { menu.close(); setView('extra'); input.focus?.(); });
+  tabList.append(extraBtn);
+  const extraPane = el('div', 'dfchat-extra');
+  let extraMounted = null, extraSeen = false;
+  const extraOpen = () => { const x = chatExtraTab(); return !!x && x.shown() && !closedTabs().has(x.id) ? x : null; };
+  const closer = createTabCloser(log);
   tabs.append(tabList);
   let chanOpen = false;
-  const chanBtn = channels ? el('button', 'dfchat-chan-add', '+') : null;
-  const chanMenu = channels ? el('div', 'dfchat-chans') : null;
+  // The + menu: open or close any tab the game offers (ui/chatTabs.js), then join or leave the channels.
+  const chanBtn = el('button', 'dfchat-chan-add', '+');
+  const chanMenu = el('div', 'dfchat-chans');
   const chanRows = () => {
-    chanMenu.replaceChildren(...(channels.list?.() ?? []).map((c) => {
-      const row = el('button', 'dfchat-chan-row');
-      row.type = 'button'; row.dataset.chan = c.id;
-      row.setAttribute('aria-pressed', c.joined ? 'true' : 'false');
-      const text = el('span', 'dfchat-chan-text');
-      text.append(el('span', 'dfchat-chan-name', c.name), el('span', 'dfchat-chan-hint', c.hint ?? ''));
-      row.append(el('span', 'dfchat-chan-mark', c.joined ? '\u2713' : ''), text);
-      row.addEventListener('click', () => { channels.set?.(c.id, !c.joined); chanRows(); paint(true); input.focus?.(); });
-      return row;
+    const x = chatExtraTab();
+    chanMenu.replaceChildren(...tabMenuRows({
+      el, log, closer, channels,
+      extra: x && x.shown() ? { id: x.id, label: x.label, hint: x.hint, offered: true, open: !closedTabs().has(x.id), set: (on) => { keepTabClosed(x.id, !on); if (!on && view === 'extra') setView('chat'); } } : null,
+      after: () => { chanRows(); paint(true); input.focus?.(); },
     }));
   };
   const setChanOpen = (on) => {
-    if (!chanMenu) return;
     chanOpen = !!on;
     if (chanOpen) chanRows();
     const cls = chanOpen ? 'dfchat-chans on' : 'dfchat-chans';
     if (chanMenu.className !== cls) chanMenu.className = cls;
     chanBtn.setAttribute('aria-expanded', chanOpen ? 'true' : 'false');
   };
-  if (chanBtn) {
+  {
     chanBtn.type = 'button';
-    chanBtn.setAttribute('aria-label', t('net.chat.channels', 'Channels'));
+    chanBtn.setAttribute('aria-label', t('net.chat.tabsAndChannels', 'Tabs and channels'));
     chanBtn.setAttribute('aria-expanded', 'false');
-    chanBtn.title = t('net.chat.channelsTitle', 'Join or leave a chat channel');
+    chanBtn.title = t('net.chat.tabsTitle', 'Open or close chat tabs, and join or leave a channel');
     chanMenu.setAttribute('role', 'group');
     chanMenu.setAttribute('aria-label', t('net.chat.channels', 'Channels'));
     chanBtn.addEventListener('click', () => { setChanOpen(!chanOpen); input.focus?.(); });
@@ -825,7 +850,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   tabs.append(hide, close);
   const listWrap = el('div', 'dfchat-listwrap');
   listWrap.append(list, jump);
-  main.append(listWrap, emojiGrid, form, drawer.letters);
+  main.append(listWrap, extraPane, emojiGrid, form, drawer.letters);
   cols.append(main, drawer.node);
   const findRow = el('div', 'dfchat-find');
   const search = el('input', 'dfchat-search');
@@ -845,7 +870,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     menu.close();
     findIn = inWho;
     if (inWho) whoInner.replaceChildren(findRow, whoHead, whoList, whoMore);
-    else main.replaceChildren(findRow, listWrap, emojiGrid, form, drawer.letters);
+    else main.replaceChildren(findRow, listWrap, extraPane, emojiGrid, form, drawer.letters);
   };
   tabs.prepend(mover);
   box.append(tabs, cols, grip);
@@ -1242,6 +1267,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     root.dataset.hidden = hidden ? '1' : '0';
     root.dataset.colours = getPref('chatChannelColours') === false ? 'off' : 'on';
     if (popWrap && popWrap.dataset.colours !== root.dataset.colours) popWrap.dataset.colours = root.dataset.colours;
+    closer.sync();
     for (const tab of log.tabs) {
       const t = tabButtons.get(tab.id);
       const display = tab.shown ? '' : 'none';
@@ -1254,7 +1280,21 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       if (t.name !== name) { t.name = name; t.b.setAttribute('aria-label', name); }
     }
     const on = log.tab(log.active);
-    const ph = on ? `Say something: ${on.place ?? on.label}` : t('chat.sayPlaceholder', 'Say something');
+    const xt = extraOpen();
+    extraSeen = !!xt;
+    if (view === 'extra' && !xt) { view = 'chat'; box.dataset.view = 'chat'; input.maxLength = CHAT_MAX; input.disabled = false; }
+    {
+      const xcls = `dfchat-tab dfchat-extra-tab${xt ? ' shown' : ''}${view === 'extra' ? ' active on' : ''}`;
+      if (extraBtn.className !== xcls) extraBtn.className = xcls;
+      if (xt && extraBtn.textContent !== xt.label) { extraBtn.textContent = xt.label; extraBtn.title = xt.hint; }
+    }
+    const xin = view === 'extra' && xt ? xt.input() : null;
+    if (xin) {
+      if (input.maxLength !== xin.maxLength) input.maxLength = xin.maxLength;
+      if (input.disabled !== xin.disabled) input.disabled = xin.disabled;
+      xt?.paint?.();
+    }
+    const ph = xin ? xin.placeholder : on ? `Say something: ${on.place ?? on.label}` : t('chat.sayPlaceholder', 'Say something');
     if (input.placeholder !== ph) input.placeholder = ph;
     const unread = log.unreadTotal();
     badgeOut.textContent = unread ? String(unread) : '';
@@ -1313,7 +1353,12 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     return true;
   };
   const submit = ({ keep = false } = {}) => {
-    const text = String(input.value ?? '');
+    const typed = String(input.value ?? '');
+    const x = view === 'extra' ? extraOpen() : null;
+    // In the DM tab what is typed is shaped into the selected tool's line, and the box stays open for the next one.
+    const text = x && typed.trim() && !typed.trimStart().startsWith('/') ? x.shape(typed) : typed;
+    if (text === null) return;
+    if (x) keep = true;
     const find = findCommandOf(text);
     if (find) { input.value = ''; setQuery(find.query); input.focus?.(); return; }
     const items = takePending(text);
@@ -1521,10 +1566,31 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     if (!log.open && !popWrap) { if (!open()) return; drawer.setOpen(true); } else drawer.setOpen(!drawer.isOpen());
     layoutDrawer();
   };
+  // What the DM tab's pane may do with the chat box: send a line as if typed, read the Local lines, focus the input.
+  const extraApi = {
+    run: (/** @type {string} */ line) => onSend?.(log.tab('local')?.shown ? 'local' : log.active, String(line ?? ''), {}),
+    lines: (/** @type {number} */ n) => (log.tab('local')?.messages ?? []).slice(-n),
+    version: () => log.version,
+    focus: () => input.focus?.(),
+    repaint: () => paint(),
+    doc,
+  };
   const setView = (v) => {
-    view = v === 'letters' && dockLetters ? 'letters' : 'chat';
+    const was = view;
+    view = v === 'letters' && dockLetters ? 'letters' : v === 'extra' && extraOpen() ? 'extra' : 'chat';
     if (box.dataset.view !== view) box.dataset.view = view;
     if (view === 'letters') { input.blur?.(); setEmojiOpen(false); setChanOpen(false); clearSuggest(); menu.close(); }
+    if (view === 'extra') {
+      const x = /** @type {any} */ (extraOpen());
+      if (extraMounted !== x) {
+        extraMounted = x; extraPane.replaceChildren();
+        extraCss(doc);
+        x.mount(extraPane, extraApi);
+      }
+      // The DM tab's own words (narration, an NPC's lines, the answers to its commands) are Local lines.
+      if (log.tab('local')?.shown) log.select('local');
+    }
+    if (was === 'extra' && view !== 'extra') { input.maxLength = CHAT_MAX; input.disabled = false; }
     paint();
   };
   const placeOf = (x, y) => shownPlace(x, y, msgsW(), Math.max(40, root.offsetHeight || 40), win.innerWidth || 800, win.innerHeight || 600);
@@ -1612,13 +1678,14 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     popMem.sample(pw);
     syncLook();
     layoutDrawer();
-    if (log.version !== painted) paint();
+    if (log.version !== painted || extraSeen !== !!extraOpen()) paint();
     paintVoice(); paintWho(); paintSocial(); paintNames();
     pw.requestAnimationFrame?.(popFrame);
   };
   const mountPop = (pw, wrap) => {
     const pd = pw.document;
     injectChatStyle(pd);
+    extraCss(pd);
     dockStyle?.(pd);
     popDoc = pd;
     lookKey = null; syncLook();
@@ -1747,7 +1814,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       publishFit();
     placeFind();
       layoutDrawer();
-      if (log.version !== painted) paint();
+      if (log.version !== painted || extraSeen !== !!extraOpen()) paint();
       paintVoice();
       if (root.dataset.hidden !== (hidden ? '1' : '0')) root.dataset.hidden = hidden ? '1' : '0';
       if (log.open) paintWho();

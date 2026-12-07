@@ -5,6 +5,11 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-06
 
+- New: Storytellers and Dungeon Masters get a DM tab in the chat box. Pick a tool and press Enter: narrate to the players near you with no name attached, speak as a named NPC, set the scene, drop a note signed by an NPC, or write a handout in a letter form with a sender you choose (or none). The tab also plays sounds and music and lists the notes nearby, with buttons to read or remove them.
+- New: /narrate tells the players near you what happens, with no name attached. /npcnote Name: words leaves a note signed by an NPC. /handout takes an optional from "Name" to choose who the letter is from, and from "" sends it unsigned.
+- New: Dungeon Masters see who wrote each note left in the world, including unsigned and NPC-signed ones, and can remove any note.
+- New: Every player can open and close chat tabs from the + button in the chat box, so tabs you never use stay out of the way. The last tab stays open, and your choice is remembered.
+
 - Fixed: A spell blocked by an enemy's Spell Shield now shows "Spell was resisted." over the enemy, so daedroths no longer appear to dodge spells for no reason.
 - Changed: The ferrywoman of "Past the Reeds" is Edda Fenwick, and her rival is Hask Morrow. Townsfolk in Wayrest tell of her when you ask for news, which marks The Ferrywoman's House on your map. Her door shows its name, and opens day and night until you take her quest.
 - New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the north-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.

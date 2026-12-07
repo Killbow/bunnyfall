@@ -7,7 +7,7 @@
 import { counterRuns, counterGold, counterPriceCap, COUNTER_KINDS, COUNTER_NEXT_MIN_S, COUNTER_LEAGUE_FACTION } from '../../net/counterLaw.js';
 import { COUNTER_REOPEN_S } from '../../net/counterShopLaw.js';
 import { PATRON_OPEN_H } from '../../systems/livingWorld/patrons.js';
-import { VENDOR_COLD_LINE, sameVendor } from '../../net/vendorLaw.js';
+import { sameVendor } from '../../net/vendorLaw.js';
 import { isStallId } from '../../net/counterStallLaw.js';
 import { tallySkill, SKILLS } from '../../characters/skills.js';
 import { changeReputation } from '../../guilds/factionRep.js';
@@ -257,7 +257,7 @@ export function createCounterHost(deps) {
   }
 
   async function open() {
-    if (!deps.act) { deps.say(t('counter.cold', VENDOR_COLD_LINE)); return; }
+    if (!deps.act) { deps.say(t('counter.cold', 'The trader only deals with travelers online.')); return; }
     if (!runs()) { deps.say(refusal('counter-off')); return; }
     if (!deps.vendor()) { deps.say(refusal('counter-place')); return; }
     if (busy) return;

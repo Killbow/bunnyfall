@@ -1,10 +1,12 @@
 // @ts-check
 // BUNNYFALL WRITTEN WORLD: player-written books, notes left in the world, and rumours made of players' deeds.
-// The law is src/net/writtenLaw.js; the routes are routes/writtenRoutes.js; migrations 0245-0247.
+// The law is src/net/writtenLaw.js; the routes are routes/writtenRoutes.js; migrations 0245-0247 and 0259.
 import { accountKind, isMuted, overRate } from './accounts.js';
 import { canModerate, SPROUT_S } from './titles.js';
 import { staffOf } from './staffCommands.js';
 import { maskText } from '../../src/net/nameFilter.js';
+import { storySender } from '../../src/net/storytellerLaw.js';
+import { storytellerOf } from './storyteller.js';
 import { contractRegionOfRaid } from '../../src/net/writLaw.js';
 import {
   WRITTEN_ID_MAX, WRITTEN_TITLE_MAX, WRITTEN_BINDS_PER_DAY, WRITTEN_DAY_S, writtenTitleOf, writtenAuthorOf, writtenPageOf, writtenPagesOf,
@@ -15,6 +17,9 @@ import {
 
 const OPS_MAX = 60, OPS_WINDOW_S = 600;
 const isStaff = (/** @type {any} */ p, /** @type {any} */ env) => canModerate(p, env) || staffOf(p, env).staff;
+/** Who keeps the notes in the world: staff, and the /dm roles (as with closing a beacon), not a lent storyteller.
+ *  They see who left every note, hidden ones included, and remove any. */
+const noteKeeper = (/** @type {any} */ p, /** @type {any} */ env, /** @type {number} */ nowS) => isStaff(p, env) || storytellerOf(p, env, nowS).role;
 const charOk = (/** @type {unknown} */ c) => typeof c === 'string' && c.length > 0 && c.length <= 64;
 const pagesOfRow = (/** @type {unknown} */ s) => { try { const a = JSON.parse(String(s)); return Array.isArray(a) ? a.map((p) => String(p)) : []; } catch { return []; } };
 /** Writing anything others read: a linked account that is not muted. */
@@ -131,45 +136,55 @@ export async function reportWritten(ctx, player, kind, id) {
 
 // ---- Notes ----------------------------------------------------------------------------------------------------
 
-const noteFace = (/** @type {any} */ n, /** @type {string} */ me, /** @type {boolean} */ staff) => ({
-  id: Number(n.id), pos: [Number(n.x), Number(n.y), Number(n.z)], text: maskText(String(n.text)),
-  name: Number(n.signed) || staff ? maskText(String(n.name)) : null, signed: !!Number(n.signed), mine: n.player === me, at: Number(n.at),
-  ...(staff ? { hidden: !!Number(n.hidden) } : {}),
-});
+// A note signed with another name (`as_name`) shows that name as signed; a keeper also reads the author as `by`.
+const noteFace = (/** @type {any} */ n, /** @type {string} */ me, /** @type {boolean} */ staff) => {
+  const as = n.as_name == null ? null : String(n.as_name);
+  return {
+    id: Number(n.id), pos: [Number(n.x), Number(n.y), Number(n.z)], text: maskText(String(n.text)),
+    name: as != null ? maskText(as) : Number(n.signed) || staff ? maskText(String(n.name)) : null,
+    signed: as != null || !!Number(n.signed), mine: n.player === me, at: Number(n.at),
+    ...(as != null ? { npc: true } : {}),
+    ...(staff ? { hidden: !!Number(n.hidden), by: maskText(String(n.name)) } : {}),
+  };
+};
 
 /** @param {{ db: any, nowS: number }} ctx @param {any} player @param {any} env @param {{ room?: unknown }} body */
 export async function notesHere({ db, nowS }, player, env, { room } = {}) {
   if (!noteRoomOk(room)) return { error: 'note-room' };
-  const staff = isStaff(player, env);
-  const rows = await db.prepare(`SELECT id, x, y, z, player, name, signed, text, hidden, at FROM world_notes
+  const staff = noteKeeper(player, env, nowS);
+  const rows = await db.prepare(`SELECT id, x, y, z, player, name, signed, as_name, text, hidden, at FROM world_notes
     WHERE room = ? AND expires_at > ? ${staff ? '' : 'AND (hidden = 0 OR player = ?)'} ORDER BY id DESC LIMIT ?`)
     .bind(...(staff ? [room, nowS, NOTE_PER_ROOM] : [room, nowS, player.id, NOTE_PER_ROOM])).all();
   return { ok: true, staff, notes: (rows?.results ?? []).map((n) => noteFace(n, player.id, staff)) };
 }
 
-/** @param {{ db: any, nowS: number }} ctx @param {any} player
- *  @param {{ room?: unknown, pos?: unknown, text?: unknown, name?: unknown, signed?: unknown }} body */
-export async function leaveNote(ctx, player, { room, pos, text, name, signed } = {}) {
+/** `as`, from a storyteller alone, is the name the note is signed with instead of the author's (/npcnote).
+ *  @param {{ db: any, nowS: number }} ctx @param {any} player @param {any} env
+ *  @param {{ room?: unknown, pos?: unknown, text?: unknown, name?: unknown, signed?: unknown, as?: unknown }} body */
+export async function leaveNote(ctx, player, env, { room, pos, text, name, signed, as } = {}) {
   const { db, nowS } = ctx;
   const shut = writer(player, nowS);
   if (shut) return shut;
   if (!noteRoomOk(room)) return { error: 'note-room' };
   const at = notePosOf(pos), words = noteTextOf(text), who = writtenAuthorOf(name);
   if (!at || !words || !who || typeof signed !== 'boolean') return { error: 'note-text' };
+  const asName = as === undefined ? null : storySender(as);
+  if (as !== undefined && !storytellerOf(player, env, nowS).on) return { error: 'note-as-teller' };
+  if (as !== undefined && !asName) return { error: 'note-as-name' };
   const mine = await db.prepare('SELECT COUNT(*) AS n, MAX(at) AS last FROM world_notes WHERE player = ? AND expires_at > ?').bind(player.id, nowS).first();
   if (Number(mine?.last ?? 0) > nowS - NOTE_GAP_S) return { error: 'note-soon' };
   if (Number(mine?.n ?? 0) >= NOTE_PER_PLAYER) return { error: 'note-cap' };
   const here = await db.prepare('SELECT COUNT(*) AS n FROM world_notes WHERE room = ? AND expires_at > ?').bind(room, nowS).first();
   if (Number(here?.n ?? 0) >= NOTE_PER_ROOM) return { error: 'note-room-full' };
-  const r = await db.prepare('INSERT INTO world_notes (room, x, y, z, player, name, signed, text, at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(room, at[0], at[1], at[2], player.id, who, signed ? 1 : 0, words, nowS, nowS + NOTE_KEEP_S).run();
+  const r = await db.prepare('INSERT INTO world_notes (room, x, y, z, player, name, signed, as_name, text, at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(room, at[0], at[1], at[2], player.id, who, signed || asName ? 1 : 0, asName, words, nowS, nowS + NOTE_KEEP_S).run();
   return { ok: true, id: Number(r?.meta?.last_row_id ?? 0), expiresAt: nowS + NOTE_KEEP_S };
 }
 
-/** The author takes their note back; staff remove anyone's. @param {{ db: any }} ctx @param {any} player @param {any} env @param {{ id?: unknown }} body @param {boolean} asStaff */
-export async function takeNote({ db }, player, env, { id } = {}, asStaff = false) {
+/** The author takes their note back; keepers (staff, Dungeon Masters) remove anyone's. @param {{ db: any, nowS: number }} ctx @param {any} player @param {any} env @param {{ id?: unknown }} body @param {boolean} asStaff */
+export async function takeNote({ db, nowS }, player, env, { id } = {}, asStaff = false) {
   if (!noteIdOk(id)) return { error: 'written-gone' };
-  if (asStaff && !isStaff(player, env)) return { error: 'staff-only' };
+  if (asStaff && !noteKeeper(player, env, nowS)) return { error: 'staff-only' };
   const r = asStaff
     ? await db.prepare('DELETE FROM world_notes WHERE id = ?').bind(id).run()
     : await db.prepare('DELETE FROM world_notes WHERE id = ? AND player = ?').bind(id, player.id).run();

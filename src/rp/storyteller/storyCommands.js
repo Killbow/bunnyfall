@@ -2,12 +2,13 @@
 // BUNNYFALL RP suite: the storyteller's chat commands read into acts. Pure: no DOM, no network.
 //   /npc <name>: <words>      /npc <words> (the townsperson faced)
 //   /scene <words> | clear     /sound <name|number|list [letters]>     /music <song|off|list>
-//   /handout <player|here> [Title:] <words>  ("quotes" round a full name)
+//   /handout <player|here> [from "<name>"] [Title:] <words>  ("quotes" round a full name; from "" sends no sender)
+//   /narrate <words>          (the storyteller's own words to the players near them)
 //   /beacon [Nh] <words> | close [id] | list | hide <id>
 //   /storyteller [help] | <player> <hours>
 import { STORY_NPC_NAME_MAX, STORY_SOUND_ID_MAX, STORY_HANDOUT_TITLE_MAX } from '../../net/storytellerLaw.js';
 
-export const STORY_COMMANDS = Object.freeze(['npc', 'scene', 'sound', 'music', 'handout', 'beacon', 'storyteller']);
+export const STORY_COMMANDS = Object.freeze(['npc', 'narrate', 'scene', 'sound', 'music', 'handout', 'beacon', 'storyteller']);
 
 /**
  * @param {string} text
@@ -26,6 +27,7 @@ export function parseStoryCommand(text) {
     if (named && named[1].trim().length <= STORY_NPC_NAME_MAX) return { cmd, name: named[1].trim(), words: named[2].trim() };
     return { cmd, name: null, words: rest };
   }
+  if (cmd === 'narrate') return rest ? { cmd, words: rest } : { cmd, usage: true };
   if (cmd === 'scene') return !rest ? { cmd, usage: true } : { cmd, words: ['clear', 'off', 'end'].includes(low) ? '' : rest };
   if (cmd === 'sound') {
     if (!rest) return { cmd, usage: true };
@@ -42,10 +44,13 @@ export function parseStoryCommand(text) {
   if (cmd === 'handout') {
     const q = /^"([^"]{1,24})"\s+(.+)$/.exec(rest) ?? /^(\S{1,24})\s+(.+)$/.exec(rest);
     if (!q) return { cmd, usage: true };
-    const to = q[1].trim(), body = q[2].trim();
+    const to = q[1].trim();
+    const sent = /^from\s+"([^"]{0,64})"\s+(.+)$/i.exec(q[2].trim());
+    const from = sent ? sent[1].trim() : null;
+    const body = (sent ? sent[2] : q[2]).trim();
     const titled = /^([^:|]{1,64}):\s+(.+)$/.exec(body);
     const title = titled && titled[1].trim().length <= STORY_HANDOUT_TITLE_MAX ? titled[1].trim() : '';
-    return { cmd, to: to.toLowerCase() === 'here' ? '' : to, title, words: title && titled ? titled[2].trim() : body };
+    return { cmd, to: to.toLowerCase() === 'here' ? '' : to, title, words: title && titled ? titled[2].trim() : body, ...(from !== null ? { from } : {}) };
   }
   if (cmd === 'beacon') {
     if (!rest) return { cmd, usage: true };

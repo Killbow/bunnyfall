@@ -17,14 +17,18 @@ import { appStorage } from '../../platform/appStorage.js';
 import { serviceBase, storedSession } from '../../net/accountClient.js';
 import { CHAT_SAY_RANGE, inEarshot } from '../../net/chat.js';
 import { keptLetterTokens } from '../../net/journalPage.js';
-import { songOf, songWords, storyNpcName, STORY_HANDOUT_MAX, BEACON_TEXT_MAX } from '../../net/storytellerLaw.js';
+import { songOf, songWords, storyNpcName, storySender, STORY_GLYPHS, STORY_HANDOUT_MAX, STORY_NARRATE_MAX, BEACON_TEXT_MAX } from '../../net/storytellerLaw.js';
 import { storyGrant, beaconsList, beaconOpen, beaconClose, storyRefusalText } from '../../net/storytellerClient.js';
 import { nearestPerson } from '../../talk/townTalk.js';
 import { mobilePersonName } from '../../ui/worldTooltips.js';
 import { t } from '../../ui/textManager.js';
+import { ownGlyphs } from '../../characters/ownGlyphs.js';
 import { parseStoryCommand } from './storyCommands.js';
 import { createStoryParchment } from './storyParchment.js';
 import { takeBeacons, beaconsStanding, hideBeacon, dropBeacon, addBeacon, dropMine } from './storyBeacons.js';
+import { createDmPanel } from './dmPanel.js';
+import { setChatExtraTab } from '../rpChat.js';
+import { writtenNotesDesk } from '../../written/writtenWorld.js';
 
 export { beaconMarks } from './storyBeacons.js';
 
@@ -35,6 +39,8 @@ export const RELINK_GAP_MS = 60_000;
 export const SOUND_RANGE = CHAT_SAY_RANGE * 2;
 // How far ahead the townsperson faced may stand for /npc with no name.
 export const FACE_REACH = 12;
+// How far a storyteller's narration carries: as far as a sound, so a party spread round a scene hears it.
+export const NARRATE_RANGE = SOUND_RANGE;
 
 /** @type {Set<(line: any) => void>} */
 const npcListeners = new Set();
@@ -45,6 +51,11 @@ export function onNpcLine(/** @type {(line: any) => void} */ fn) { npcListeners.
 let active = null;
 /** The chat box's first ask: true when the line was a storyteller command (handled here). */
 export const storytellerCommand = (/** @type {string} */ text, /** @type {(s: string) => void} */ say) => active?.command(text, say) ?? false;
+
+// Whether this account holds the tools: a /dm role on the signed-in session, or a grant the account service last told
+// of (the beacon list carries it). Read by the chat box's DM bar (dmBar.js) to show its button.
+let tellerHeld = false;
+export const storytellerHeld = () => contentOn('storyteller') && (tellerHeld || ownGlyphs().some((g) => STORY_GLYPHS.includes(g)));
 
 const W = {
   off: () => t('story.off', 'The storyteller\'s tools are switched off on this server.'),
@@ -69,6 +80,9 @@ const W = {
   musicSet: (/** @type {string} */ s) => t('story.musicSet', 'Everyone here now hears {song} until /music off.', { song: s }),
   musicOff: () => t('story.musicOff', 'The scene\'s music is lifted.'),
   handout: (/** @type {string} */ by, /** @type {string} */ h) => t('story.handoutLine', '{name} hands you a letter: {title}', { name: by, title: h }),
+  handoutNobody: (/** @type {string} */ h) => t('story.handoutNobody', 'A letter finds its way into your hands: {title}', { title: h }),
+  badSender: () => t('story.badSender', 'That sender name is not allowed.'),
+  narrateLong: () => t('story.narrateLong', 'A narration holds at most {n} characters.', { n: STORY_NARRATE_MAX }),
   handoutLong: () => t('story.handoutLong', 'A handout holds at most {n} characters.', { n: STORY_HANDOUT_MAX }),
   beaconOpen: (/** @type {number} */ h) => t('story.beaconOpen', 'Your scene is marked on everyone\'s map for {h} hour(s). /beacon close takes it down.', { h }),
   beaconClosed: () => t('story.beaconClosed', 'Beacon taken down.'),
@@ -83,16 +97,19 @@ const W = {
 export const storyHelpLines = () => [
   t('story.help.head', 'Storyteller tools (developers, Dungeon Masters, and players lent them):'),
   t('story.help.npc', '/npc <name>: <words> speaks as an NPC to players nearby; /npc <words> speaks for the townsperson you face'),
+  t('story.help.narrate', '/narrate <words> tells the players near you what happens, in the Dungeon Master\'s colour, with no name on it'),
   t('story.help.scene', '/scene <words> pins a scene note to this place (anyone entering reads it once); /scene clear'),
   t('story.help.sound', '/sound <name or number> plays a Daggerfall sound for players nearby (/sound list [letters])'),
   t('story.help.music', '/music <song> plays a Daggerfall song for everyone here until /music off (/music list)'),
-  t('story.help.handout', '/handout <player|here> [Title:] <words> hands a letter to a player here, or to everyone nearby; " | " starts a new paragraph'),
+  t('story.help.handout', '/handout <player|here> [from "<name>"] [Title:] <words> hands a letter to a player here, or to everyone nearby, signed by you or by the name given (from "" signs nothing); " | " starts a new paragraph'),
+  t('story.help.npcnote', '/npcnote <name>: <words> leaves a note on the ground signed with that name; /notes lists the notes here with where they lie'),
+  t('story.help.bar', 'The DM button on the chat bar switches what Enter sends: narration, an NPC\'s words, a scene, a handout, a note, a sound or a song.'),
   t('story.help.beacon', 'Anyone: /beacon [Nh] <words> marks an open scene on everyone\'s map for 4 hours (storytellers up to 24h); /beacon close, /beacon list, /beacon hide <id>'),
   t('story.help.grant', 'Staff: /storyteller <player> <hours> lends these tools (0 takes them back)'),
 ];
 
 /** Every sound name a storyteller may type: the quest table's (Quests-Sounds) and the game's own clip names. */
-function soundNames() {
+export function soundNames() {
   /** @type {Map<string, number>} */
   const out = new Map();
   for (const [k, v] of Object.entries(SOUND)) if (v >= 0) out.set(k.toLowerCase(), v);
@@ -146,6 +163,12 @@ export function createStoryteller(deps) {
       for (const fn of npcListeners) { try { fn({ name: w.n, text: w.x, pos, by: w.by, at: w.at, line }); } catch { } }
       return;
     }
+    if (w.k === 'narrate') {
+      const pos = scenePos(w.p);
+      if (!near(pos, NARRATE_RANGE)) return;
+      local({ text: w.x, at: w.at || Date.now(), dm: true });
+      return;
+    }
     if (w.k === 'sound') {
       const pos = scenePos(w.p);
       if (!near(pos, SOUND_RANGE)) return;
@@ -153,9 +176,10 @@ export function createStoryteller(deps) {
       return;
     }
     if (w.k === 'handout') {
-      const keep = deps.notebook() ? () => { const nb = deps.notebook(); if (!nb) return false; nb.addNoteTokens(keptLetterTokens({ from: w.by || '?', subject: w.h || '', body: w.x.split(/\s+\|\s+/).join('\n') })); return true; } : null;
+      const keep = deps.notebook() ? () => { const nb = deps.notebook(); if (!nb) return false; nb.addNoteTokens(keptLetterTokens({ from: w.by || t('story.handout.unknown', 'Unknown'), subject: w.h || '', body: w.x.split(/\s+\|\s+/).join('\n') })); return true; } : null;
       parchment.handout(w, keep);
-      local({ text: W.handout(w.by || '?', w.h || t('story.handout.head', 'A letter')), system: true });
+      const head = w.h || t('story.handout.head', 'A letter');
+      local({ text: w.by ? W.handout(w.by, head) : W.handoutNobody(head), system: true });
       return;
     }
     if (w.k === 'sent') { note(W.sent(w.n)); return; }
@@ -235,7 +259,7 @@ export function createStoryteller(deps) {
     if (!door || !session()) return;
     polling = true;
     nextPoll = now + BEACON_POLL_MS;
-    try { const r = await beaconsList(door); if (r?.ok) takeBeacons(r.data?.beacons); } catch { } finally { polling = false; }
+    try { const r = await beaconsList(door); if (r?.ok) { takeBeacons(r.data?.beacons); tellerHeld = !!r.data?.teller?.on; } } catch { } finally { polling = false; }
   }
 
   function command(/** @type {string} */ text, /** @type {(s: string) => void} */ say) {
@@ -274,9 +298,17 @@ export function createStoryteller(deps) {
       if (send({ k: 'music', s: song })) say(song ? W.musicSet(song.slice('song_'.length)) : W.musicOff());
       return true;
     }
+    if (c.cmd === 'narrate') {
+      if (c.words.length > STORY_NARRATE_MAX) { say(W.narrateLong()); return true; }
+      const p = wire(deps.feet());
+      send({ k: 'narrate', x: c.words, ...(p ? { p } : {}) });
+      return true;
+    }
     // handout
     if (c.words.length > STORY_HANDOUT_MAX) { say(W.handoutLong()); return true; }
-    send({ k: 'handout', to: c.to, h: c.title, x: c.words });
+    const f = c.from === undefined ? undefined : storySender(c.from);
+    if (f === null) { say(W.badSender()); return true; }
+    send({ k: 'handout', to: c.to, h: c.title, x: c.words, ...(f !== undefined ? { f } : {}) });
     return true;
   }
 
@@ -291,5 +323,7 @@ export function createStoryteller(deps) {
   }
   const timer = setInterval(tick, STORY_TICK_MS);
   active = { command };
-  return { command, heard, tick, stop: () => { clearInterval(timer); if (active?.command === command) active = null; } };
+  // The chat box's DM tab, for storytellers (dmPanel.js).
+  setChatExtraTab(createDmPanel({ held: storytellerHeld, sounds: soundNames, songs: songWords, notes: writtenNotesDesk }));
+  return { command, heard, tick, stop: () => { clearInterval(timer); if (active?.command === command) active = null; setChatExtraTab(null); } };
 }
