@@ -88,7 +88,7 @@ test('the preview applies the same conditional racial accuracy in both combat co
   assert.deepEqual(racialModifiers(redguard, longsword), classic);
   redguard.peer = false;
   globalThis.location.search = '';
-  assert.deepEqual(racialModifiers(redguard, longsword), classic);
+  assert.deepEqual(racialModifiers(redguard, longsword), { damageMod: 0, toHitMod: 0 });
 });
 
 test('each race has a conditional preview movement perk and a defensive passive', (t) => {

@@ -1717,3 +1717,12 @@ test('Falling Moon takes over an airborne jump and a second leap redirects it im
   for (let i = 0; i < 80; i++) if (frame().includes('hit')) hits++;
   assert.equal(hits, 1);
 });
+
+test('a normal offline character can use an earned weapon ability without a preview URL', t => {
+  const location = globalThis.location;
+  globalThis.location = { search: '' };
+  t.after(() => { if (location === undefined) delete globalThis.location; else globalThis.location = location; });
+  const { entity, frame } = fighter(120, SKILLS.LongBlade, 25);
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
+});
