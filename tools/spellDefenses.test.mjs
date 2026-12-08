@@ -284,3 +284,15 @@ test('a player\'s allies take no Spell Armor, ward, or Attunement', () => {
   }
   assert.equal(innateWardOf({ mobileType: FIRE_DAEDRA }), 'flame');
 });
+
+test('an elite with no armor row takes no elite armor, and a copy tells a one-blow ward break', () => {
+  assert.equal(spellArmorPct({ mobileType: 9999, eliteFoe: true, maxHealth: 1000 }, Fire), 0);
+  assert.equal(spellArmorPct({ mobileType: BEAR, eliteFoe: true, maxHealth: 1000 }, Fire), 10, 'a listed type with no armor still takes the elite 10');
+  const said = [];
+  const copy = foe(FIRE_DAEDRA);
+  readTraitWire(copy, { i: 1, bv: 0 }, (l) => said.push(l), () => 'Fire Daedra');
+  assert.equal(said.length, 1, 'the first record an untouched ward sends is already broken');
+  assert.equal(said[0], 'The Flame Barrier on Fire Daedra breaks.');
+  readTraitWire(copy, { i: 1, bv: 0 }, (l) => said.push(l), () => 'Fire Daedra');
+  assert.equal(said.length, 1, 'once');
+});

@@ -68,7 +68,9 @@ export function spellArmorRow(entity, kitSlug = null) {
 export function spellArmorPct(entity, element, kitSlug = null) {
   if (!Number.isInteger(element) || /** @type {number} */ (element) < 0 || /** @type {number} */ (element) > 4) return 0;
   if (!ownRules(entity)) return 0;
-  return spellArmorRow(entity, kitSlug)[/** @type {number} */ (element)] + (entity.eliteFoe ? ELITE_SPELL_ARMOR : 0);
+  const listed = (kitSlug && KIT_ARMOR[/** @type {keyof typeof KIT_ARMOR} */ (kitSlug)]) || ARMOR[entity.mobileType];
+  if (!listed) return 0;
+  return listed[/** @type {number} */ (element)] + (entity.eliteFoe ? ELITE_SPELL_ARMOR : 0);
 }
 /** The share of a spell that lands after every reduction, never under 100 - SPELL_ARMOR_CAP percent.
  *  @param {number} armorPct @param {number} stacks @param {number} [otherShare] traits and kit share, multiplied */

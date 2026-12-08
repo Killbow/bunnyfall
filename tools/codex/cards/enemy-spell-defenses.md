@@ -24,6 +24,8 @@ invariants:
   - "Ward and Barrier rates sit outside the cap and apply only to the ward pool."
   - "Innate wards never set target.warded, so weapon powers stay active."
   - "A player's allies (team PlayerAlly) take none of these defenses."
+  - "A spell blow sent to the enemy's owner carries `el` (its element), `rd` (a DoT round), and `ks` (keeps stacks), so party casts build Attunement and meet ward rates."
+  - "The owner holds a peer's `pr: 1` proc pending until that striker's swing with the same `q` answers it; unanswered after 3 s it counts as a direct cast."
 traps:
   - "The enemy's owner holds Attunement and sends it as the `at` record field (element * 4 + stacks); copies only show it."
   - "A random 'warded' trait keeps 1.0x for every blow; an enemy with an innate ward re-rolls that trait."
