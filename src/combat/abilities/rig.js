@@ -214,7 +214,7 @@ function advanceAim(cast, chain, advance, { cam, collider }) {
 
 function startAdvance(cast, { rig, tc }, chain, advance) {
   const motor = tc.door?.motor?.();
-  const refusal = techniqueFlightRefusal(motor);
+  const refusal = techniqueFlightRefusal(motor, advance.mech === 'leap');
   if (refusal) { tc.say?.(refusal); return false; }
   if (!tc.cam || !tc.collider) return false;
   const targeted = advance.aim === 'target' || advance.aim === 'foe';
@@ -517,7 +517,7 @@ export function stepAbilityRig(dt, tc) {
   const canStart = tc.ready && !tc.blocked && pw.machine.state === 'Idle'
     && pw.machine.now >= pw.machine.cooldownUntil && !pw.techniqueBlow && !rig.shot;
   const ctx = {
-    enabled: true, entity, owner: rig, rig, tc, ready: canStart && !rig.follow && !rig.advance, interrupted,
+    enabled: true, entity, owner: rig, rig, tc, canStart, ready: canStart && !rig.follow && !rig.advance, interrupted,
     duel: sigilDueling(), weapon, fatigue: entity.fatigue,
     ammo: pw.machine.isBow ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0,
     canPlant: canPlant(tc), ranged: !!pw.machine.isBow,
@@ -709,7 +709,12 @@ export function requestHotbarAbility(entity, id, hand = null) {
   const target = { ...ctx, weapon, ranged, fatigue: entity.fatigue,
     ammo: ranged ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0 };
   const delivering = rig.blow || rig.shot || rig.follow || rig.advance;
-  if ((delivering || state.engine.committed()) && !ctx.interrupted) {
+  const motor = rig.advance?.motor;
+  const profile = motor && !motor.grounded && motor.techFlight ? deliveryFor(id, target) : null;
+  const replaceFlight = (profile?.stages?.[0]?.advance ?? profile?.advance)?.mech === 'leap'
+    && ctx.canStart && !rig.blow && !rig.shot;
+  if (replaceFlight) target.ready = true;
+  if (!replaceFlight && (delivering || state.engine.committed()) && !ctx.interrupted) {
     const why = state.engine.check(id, { ...target, ready: true });
     if (why) return { ok: false, why };
     rig.pending = { id, hand, source: pw.restingWeapon };
@@ -719,8 +724,11 @@ export function requestHotbarAbility(entity, id, hand = null) {
   if (why) return { ok: false, why };
   const oldLead = pw.usingRightHand;
   if (hand) pw.selectSkillHand(hand);
-  const result = state.engine.request(id, target);
-  if (result.ok) state.ctx = target;
+  const result = state.engine.request(id, target, replaceFlight);
+  if (result.ok) {
+    state.ctx = target;
+    if (replaceFlight) rig.pending = null;
+  }
   else if (hand) pw.selectSkillHand(oldLead ? 'R' : 'L');
   if (result.ok && rig.rhythm?.id !== id) rig.rhythm = null;
   return result;

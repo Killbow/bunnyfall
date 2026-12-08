@@ -1686,3 +1686,34 @@ test('a basic attack pressed during a skill takes the next window once', t => {
   for (let i = 0; i < 80; i++) if (frame().includes('hit')) hit = true;
   assert.equal(starts, 1);
 });
+
+test('Falling Moon takes over an airborne jump and a second leap redirects it immediately', t => {
+  offline(t);
+  t.after(() => setPlayerDoor(null));
+  const { entity, tc, frame } = fighter(123, SKILLS.LongBlade, 75);
+  entity.race = 'Lungaris';
+  const land = flatDelivery(entity, tc, [hostile(0, 4)]);
+  const motor = tc.door.motor();
+  motor.grounded = false;
+  tc.cam.feet[1] = 1;
+  tc.cam.pos[1] += 1;
+  frame();
+  assert.ok(requestHotbarAbility(entity, 'weapon.dai-katana.falling-moon').ok);
+  const first = motor.landing;
+  assert.ok(first);
+  frame();
+  const fatigue = entity.fatigue;
+  motor.swimming = true;
+  assert.equal(requestHotbarAbility(entity, 'racial.lungaris.harebound').ok, false);
+  assert.equal(entity.fatigue, fatigue);
+  assert.equal(motor.landing, first);
+  motor.swimming = false;
+  const second = requestHotbarAbility(entity, 'racial.lungaris.harebound');
+  assert.ok(second.ok && !second.queued);
+  assert.notEqual(motor.landing, first);
+  assert.ok(abilityCooldown(entity, 'weapon.dai-katana.falling-moon') > 0);
+  land();
+  let hits = 0;
+  for (let i = 0; i < 80; i++) if (frame().includes('hit')) hits++;
+  assert.equal(hits, 1);
+});

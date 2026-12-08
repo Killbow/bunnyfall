@@ -92,7 +92,7 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('dai-katana', [
     ['iron-draw', 'Commit to a slow downward cut that penetrates armor.', { ...wind(480, 680), strike: 'StrikeDown', armorPierce: .3, fx: 'execute' }],
-    ['falling-moon', 'Bound high onto the enemy under your aim and bring a heavy cut down through it and anyone in your landing lane.', { advance: leap(6.4, 2.5), rangeM: 4.1, targetCap: 2, strike: 'StrikeDown', fx: 'execute' }],
+    ['falling-moon', 'Launch from the ground or midair toward the enemy under your aim and bring a heavy cut down through it and anyone in your landing lane.', { advance: leap(6.4, 2.5), rangeM: 4.1, targetCap: 2, strike: 'StrikeDown', fx: 'execute' }],
     ['execution-stance', 'Stay planted until release, then deliver a heavy cut that punishes an enemy below 40% health.', { stance: rooted, ...wind(680, 750), lowHealthBonus: 1.1, armorPierce: .25, fx: 'execute' }],
     ['heaven-splitting-draw', 'Hold your ground through a long wind-up, then split the line with an armor-piercing strike.', { stance: rooted, ...wind(1280, 1550), rangeM: 5.4, halfWidthM: .55, targetCap: 3, strike: 'StrikeDown', armorPierce: .5, capstone: cap(55, 'strength'), fx: 'measureFinish' }],
   ]),
