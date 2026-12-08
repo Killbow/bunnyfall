@@ -26,7 +26,7 @@ import { setClairvoyanceProbe } from './clairvoyance.js';
 import { applySpell, spellReflectedText, spellResistedText, hasActiveEffect, looksBlending, isSoulTrapEffect, spellSways } from './effects.js';
 import { spellToFoeOwner } from './enchantments.js';
 import { localizedText, t } from '../ui/textManager.js';
-import { tellCombatNote, combatNotesHeard, withSpellSource } from '../combat/core/combatNotes.js';
+import { tellCombatNote, combatNotesHeard, withSpellSource, captureBlow } from '../combat/core/combatNotes.js';
 import { potionBundle } from '../items/potions.js';
 import { potentEffect, potentOk, scaleEffect } from '../net/alchemyLaw.js';
 import { SPELL_CAST_SOUND } from '../characters/enemySpells.js';
@@ -49,7 +49,7 @@ import { createHitEffects } from '../combat/hitEffects.js';
 import { duelSpellOf } from '../combat/duelCombat.js';
 import { markPlayerHarm } from '../combat/harmMark.js';
 import { knockedDown } from '../combat/blowEffects.js';
-import { showFoeWord, broadcastFoeIndicator, STATUS_WORDS, showFoeDamage } from '../ui/spellFeedbackIndicators.js';
+import { showFoeWord, broadcastFoeIndicator, STATUS_WORDS, showFoeDamage, foeHeadPos } from '../ui/spellFeedbackIndicators.js';
 import { sparedByPlayer, isShipmate, boutTeammates } from '../combat/friendlyFire.js';
 import { coverDistance, coverStep } from '../ai/cover.js';
 import { groundAt, groundHit, rayHit } from '../player/groundRay.js';
@@ -583,12 +583,16 @@ export function createPlayerMagic({
       hurt: (n, o) => {
         const d = o?.whole || o?.round ? n : blowTaken(n, striker, foe.entity, null, { kind: 'spell', element: spell?.element ?? null });
         if (mine && !o?.round) noteFeudHarm(foe.entity, elementFeudClass(spell?.element), d);
-        if (mine) showFoeDamage(d, 'health');
-        return sinks.hurt(d, { ...(o ?? {}), element: spell?.element ?? null, ...(spell?.proc ? { keepStacks: true } : {}) });
+        const opts = { ...(o ?? {}), element: spell?.element ?? null, ...(spell?.proc ? { keepStacks: true } : {}) };
+        if (!mine) return sinks.hurt(d, opts);
+        // The number shows what reached the enemy after its Ward and resistance, so it agrees with the labels under it.
+        const blow = captureBlow(() => sinks.hurt(d, opts));
+        showFoeDamage(blow.landed ?? d, 'health', foeHeadPos(foe, CAPSULE_HEIGHT));
+        return blow.result;
       },
-      drainMagicka: (n) => { if (mine && n > 0) showFoeDamage(n, 'magicka');
+      drainMagicka: (n) => { if (mine && n > 0) showFoeDamage(n, 'magicka', foeHeadPos(foe, CAPSULE_HEIGHT));
         return sinks.drainMagicka ? sinks.drainMagicka(n) : undefined; },
-      drainFatigue: (n, a) => { if (mine && n > 0) showFoeDamage(n, 'fatigue');
+      drainFatigue: (n, a) => { if (mine && n > 0) showFoeDamage(n, 'fatigue', foeHeadPos(foe, CAPSULE_HEIGHT));
         return sinks.drainFatigue ? sinks.drainFatigue(n, a) : undefined; },
     } : sinks;
     const healthBefore = foe?.entity?.health;

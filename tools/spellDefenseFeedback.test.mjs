@@ -6,7 +6,9 @@ import { EFFECT_FLAGS, ELEMENTS } from '../src/magic/spellcast.js';
 import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../src/combat/core/foeDoor.js';
 import { bossClockS, bossStrike, bossWardNow } from '../src/characters/bossTraits.js';
 import { attuneNow, spellArmorPct, innateWardOf, attunes } from '../src/combat/balance/spellArmor.js';
-import { registerCombatNotes } from '../src/combat/core/combatNotes.js';
+import { registerCombatNotes, captureBlow, combatNotesHeard } from '../src/combat/core/combatNotes.js';
+import { placeFor, hitTextMode, HIT_TEXT_MODES, showFoeWord, showFoeDamage, setFoeProjector } from '../src/ui/spellFeedbackIndicators.js';
+import { setPref } from '../src/ui/uiPrefs.js';
 import { defenseWordsOf } from '../src/ui/defenseWords.js';
 import { combatLines, takenLine, createCombatLog, COMBAT_TAB } from '../src/ui/combatLog.js';
 import { ChatLog } from '../src/net/chat.js';
@@ -54,6 +56,41 @@ test('the door tells each blow, and the floating words follow it', () => {
     applyFoeDamage(foeOf(LICH), 40, { fromPlayer: false, kind: 'melee', striker: companion }, { ...deps, between: () => true });
     assert.deepEqual([notes.at(-1).type, notes.at(-1).ally], ['sent', true]);
     assert.match(combatLines(notes.at(-1)).join('|'), /^Your ally hits Lich for \d+\.$/, 'an ally\'s blow on another player\'s enemy is the ally\'s');
+  } finally { registerCombatNotes('test', null); }
+});
+
+test('the spell number is what landed after the Ward and resistance', () => {
+  assert.equal(combatNotesHeard(), false, 'no listener is needed to capture a blow');
+  const warded = foeOf(FIRE_DAEDRA);
+  const whole = captureBlow(() => applyFoeDamage(warded, 8, { fromPlayer: true, kind: 'spell', element: Frost, cast: 1 }, deps));
+  assert.equal(whole.landed, 0, 'a bolt the Flame Barrier takes whole lands nothing, so no number shows');
+  assert.equal(warded.entity.health, 1000);
+  const through = captureBlow(() => applyFoeDamage(warded, 400, { fromPlayer: true, kind: 'spell', element: Frost, cast: 2 }, deps));
+  assert.ok(through.landed > 0 && through.landed < 400, 'a bolt that breaks the Barrier shows what got through, not the roll');
+  assert.equal(1000 - warded.entity.health, through.landed, 'the number equals the health the enemy lost');
+  assert.equal(through.result.damage, through.landed);
+  const plain = foeOf(DAEDROTH);
+  const armored = captureBlow(() => applyFoeDamage(plain, 100, { fromPlayer: true, kind: 'spell', element: 2, cast: 3 }, deps));
+  assert.equal(armored.landed, 1000 - plain.entity.health);
+  assert.equal(captureBlow(() => 7).landed, null, 'a blow no door told of has no landed amount, and the caller keeps the roll');
+  assert.equal(combatNotesHeard(), false, 'the capture ends with the blow');
+});
+
+test('the spell number and the Combat tab line are what the enemy lost after the split with a companion', () => {
+  const notes = [];
+  registerCombatNotes('test', (n) => notes.push(n));
+  try {
+    const f = foeOf(DAEDROTH);
+    const alone = captureBlow(() => applyFoeDamage(f, 100, { fromPlayer: true, kind: 'spell', element: Fire, cast: 11 }, deps));
+    assert.equal(alone.landed, 1000 - f.entity.health);
+    const companion = { entity: { team: 'PlayerAlly', weapon: null }, hurtFromFoe: () => {} };
+    applyFoeDamage(f, 10, { fromPlayer: false, kind: 'melee', striker: companion }, deps);
+    const before = f.entity.health;
+    const split = captureBlow(() => applyFoeDamage(f, 100, { fromPlayer: true, kind: 'spell', element: Fire, cast: 12 }, deps));
+    const lost = before - f.entity.health;
+    assert.ok(lost > 0 && lost < alone.landed, 'the companion\'s share of the fight lowers what the bolt takes');
+    assert.equal(split.landed, lost, 'the number is the health lost after the split');
+    assert.ok(combatLines(notes.at(-1)).some((l) => l.includes(`for ${lost} Fire`)), combatLines(notes.at(-1)).join(' | '));
   } finally { registerCombatNotes('test', null); }
 });
 

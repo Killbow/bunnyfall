@@ -9,10 +9,22 @@ export function registerCombatNotes(name, fn) {
   if (typeof fn === 'function') _listeners.set(name, fn);
   else _listeners.delete(name);
 }
-export const combatNotesHeard = () => _listeners.size > 0;
+/** @type {((note: any) => void) | null} */
+let _capture = null;
+export const combatNotesHeard = () => _listeners.size > 0 || _capture !== null;
 /** @param {any} note */
 export function tellCombatNote(note) {
+  if (_capture) { try { _capture(note); } catch { } }
   for (const fn of _listeners.values()) { try { fn(note); } catch { } }
+}
+/** Runs one blow and returns what it landed after the enemy's Ward and resistance, or null when no door told of it.
+ * @template T @param {() => T} run @returns {{ result: T, landed: number | null }} */
+export function captureBlow(run) {
+  const was = _capture;
+  /** @type {number | null} */
+  let landed = null;
+  _capture = (note) => { if (landed === null && (note?.type === 'hit' || note?.type === 'sent')) landed = Math.max(0, Number(note.dealt) || 0); };
+  try { return { result: run(), landed }; } finally { _capture = was; }
 }
 
 /** @type {{ name: string|null, element: number|null } | null} */

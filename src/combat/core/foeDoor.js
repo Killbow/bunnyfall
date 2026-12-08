@@ -140,8 +140,9 @@ function doorWrite(f, damage, o, deps) {
   const attune = (fromPlayer || ally) && !_whole && !bypassShield && damage > 0 ? attuneBlow(f.entity, o, by) : null;
   const wardNote = /** @type {any} */ ({});
   damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, nameOf, { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer, kind, element, note: wardNote });
-  if (told) tellCombatNote({ type: 'hit', by, peer: !!peer, ally, kind, element, round: !!o.round, cast: o.cast ?? null, whole: _whole, dealt: damage,
-    resisted: 1 - share, attune, ward: wardNote.ward ? wardNote : null, foe: f, name: nameOf() });
+  // The note goes out after the health write, so its amount is what the enemy lost after the split between fighters.
+  const tell = (/** @type {number} */ lost) => { if (told) tellCombatNote({ type: 'hit', by, peer: !!peer, ally, kind, element, round: !!o.round, cast: o.cast ?? null, whole: _whole, dealt: Math.max(0, lost),
+    resisted: 1 - share, attune, ward: wardNote.ward ? wardNote : null, foe: f, name: nameOf() }); };
   if (!street) {
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
     if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, deps.now());
@@ -149,8 +150,10 @@ function doorWrite(f, damage, o, deps) {
     // budget per fighter (the owner's copy: a puppet's blows left at `between`)
     const boss = !bypassShield && !_whole && (f.entity?.sifrit || f.entity?.staffBoss);
     if (ally) noteAllyFighter(f, striker, deps.now());
-    if (boss) budgetedWrite(f.entity, bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), healthDamage, deps.now(), ally ? FOES.ALLY.weight : 1));
-    else f.entity.health -= toughLoss(f, healthDamage, !bypassShield && !_whole, deps);
+    const lost = boss ? bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), healthDamage, deps.now(), ally ? FOES.ALLY.weight : 1) : toughLoss(f, healthDamage, !bypassShield && !_whole, deps);
+    if (boss) budgetedWrite(f.entity, lost);
+    else f.entity.health -= lost;
+    tell(lost);
     return { damage, healthDamage, whole: _whole };
   }
   const warded = !_whole && damage > 0 && f.circleWard?.() ? Math.max(1, Math.round(damage * STAR_CIRCLE_SHARE)) : damage;
@@ -163,7 +166,10 @@ function doorWrite(f, damage, o, deps) {
   const ward = !_whole && !bypassShield && loss > 0 ? cromwarkWardSource(f, deps.foes()) : null;
   const afterWard = ward ? cromwarkWardDamage(loss) : loss;
   if (ward) f.wardFlashUntil = performance.now() + 360;
-  if (f.entity?.bossBudget && !_whole && !bypassShield) budgetedWrite(f.entity, afterWard);
-  else f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : afterWard;
+  const budgeted = f.entity?.bossBudget && !_whole && !bypassShield;
+  const lost = !budgeted && !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : afterWard;
+  if (budgeted) budgetedWrite(f.entity, lost);
+  else f.entity.health -= lost;
+  tell(lost);
   return { damage, healthDamage, whole: _whole };
 }
