@@ -260,7 +260,7 @@ test('the ramp option survives saves and the wire', () => {
   if (frame) assert.equal('ramp' in frame.spell.effects[0], false);
 });
 
-test('smooth base28Rate, scoped Shield REF 20 + 0.35 taper, Chance propComponent, Necromancy rows, and editedEffectCost rangeType', () => {
+test('smooth base28Rate, delivered Shield points and rounds, Chance propComponent, Necromancy rows, and editedEffectCost rangeType', () => {
   const expectedRates = [6.80, 5.50, 4.50, 3.75, 3.10, 3.025, 2.95, 2.875, 2.80, 2.52, 25.2 / 11, 2.10, 25.2 / 13, 1.80, 1.68, 1.68];
   for (let lv = 1; lv <= 16; lv++) {
     assert.ok(Math.abs(base28Rate(lv) - expectedRates[lv - 1]) < 1e-9, `base28Rate(${lv})`);
@@ -269,8 +269,8 @@ test('smooth base28Rate, scoped Shield REF 20 + 0.35 taper, Chance propComponent
   assert.equal(base28Rate(60), 1.68);
 
   const shieldSlot = { type: 35, subType: 255, settings: { durationBase: 1, durationMod: 60, durationPerLevel: 1, magnitudeBaseLow: 1, magnitudeBaseHigh: 1, magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1 } };
-  assert.deepEqual([30, 45, 60].map((lv) => sp(spell(shieldSlot, 0), caster(lv, 100))), [222, 260, 298]);
-  assert.deepEqual([null, 20, 10, 3, 1].map((cap) => sp(spell(shieldSlot, 0, cap ? { maxScalingLevel: cap } : {}))), [222, 222, 222, 222, 219]);
+  assert.deepEqual([30, 45, 60].map((lv) => sp(spell(shieldSlot, 0), caster(lv, 100))), [292, 438, 584]);
+  assert.deepEqual([null, 20, 10, 3, 1].map((cap) => sp(spell(shieldSlot, 0, cap ? { maxScalingLevel: cap } : {}))), [292, 195, 98, 30, 10]);
 
   const disintegrate = spell({ type: 5, subType: 255, settings: { durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 5, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }, 2);
   const dispelDaedra = spell({ type: 33, subType: 2, settings: { durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 10, chanceMod: 4, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 } }, 0);

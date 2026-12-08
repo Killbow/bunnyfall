@@ -25,9 +25,10 @@ export const SPELL_ECONOMY = Object.freeze({
   HARD_CC_KEYS: Object.freeze(['0,255', '19,255']),
   HARD_CC_MAX_ROUNDS: 24,
   SHIELD_KEY: '35,255',
-  SHIELD_DUPLICATE_WEIGHT: 0.25,
-  // Shield spells pay this share of their level-scaled price; the classic price still holds where it is higher.
+  SHIELD_DUPLICATE_WEIGHT: 0,
+  // A stock or ready-made Shield pays this share of its level-scaled price, or the classic price where it is higher.
   SHIELD_LEVEL_PRICE: 0.9,
+  SHIELD_FLAT_RATE_LEVEL: 15,
   SOUL_LANCE_TRAP_WEIGHT: 0.20,
   DUPLICATE_WEIGHT: 0.5,
   REFUND: Object.freeze({ perSecondPct: 0.25, burstPct: 5 }),

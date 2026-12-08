@@ -254,14 +254,38 @@ function deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor = 
   return Math.min(uncap, Math.max(capped, goldAt(castLv, true)));
 }
 
+const shieldPartGold = (c, base, plus, per, castLv, realLv, atLeastOne, flatFloor) => {
+  const p = Math.max(1, per || 1);
+  const flatRate = (c.B / 28) * base28Rate(SPELL_ECONOMY.SHIELD_FLAT_RATE_LEVEL);
+  const perRate = (c.B / 28) * base28Rate(atLeastOne && realLv < p ? p : stepLevel(realLv, p));
+  const goldAt = (lv, rate) => c.offset + flatRate * base + rate * plus * rawSteps(lv, p, atLeastOne);
+  const uncap = goldAt(realLv, perRate);
+  if (castLv >= realLv) return uncap;
+  const capped = goldAt(castLv, perRate);
+  return flatFloor ? Math.min(uncap, Math.max(capped, goldAt(castLv, flatRate))) : capped;
+};
+
+function madeShieldGold(e, level, realLevel, flatFloor) {
+  const { magnitude, duration } = EFFECT_COST_TABLE[SPELL_ECONOMY.SHIELD_KEY];
+  const realLv = Math.max(1, Math.trunc(Number(realLevel) || 1));
+  const castLv = Math.max(1, Math.trunc(Number(level) || 1));
+  const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
+  const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
+  return shieldPartGold(magnitude, base, plus, e.magnitudePerLevel, castLv, realLv, false, flatFloor)
+    + shieldPartGold(duration, e.durationBase ?? 0, e.durationMod ?? 0, e.durationPerLevel, castLv, realLv, true, flatFloor);
+}
+
 /** Computes Rebalance gold and SP for one spell effect at `level` and duplicate `weight`. */
 export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom = true, realLevel = level, delivered = true, flatFloor = custom } = {}) {
   const key = `${e.type},${e.subType & 0xff}`;
   const entry = EFFECT_COST_TABLE[key];
   if (!entry) return { gold: 0, sp: 0, refSp: 0, castGold: 0 };
   const directKey = delivered ? deliveredPriceKey(key) : null;
-  if (directKey) {
-    const castGold = deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor) * weight;
+  const madeShield = custom && delivered && key === SPELL_ECONOMY.SHIELD_KEY;
+  if (directKey || madeShield) {
+    const castGold = (madeShield
+      ? madeShieldGold(e, level, realLevel, flatFloor)
+      : deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor)) * weight;
     const sp = castGold * castSkillFactor(casterSkillOf(entry.skill));
     const refSp = castGold * castSkillFactor(SPELL_COST_SKILL_REFERENCE);
     const gold = scribeGoldFromCastGold(castGold);

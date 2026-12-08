@@ -6,7 +6,7 @@ import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 import { skillValue } from '../characters/skills.js';
 import { MAGIC_ONLY_KEYS } from './effects.js';
 import { totalGoldAmount, deductGold } from '../justice/court.js';
-import { localizedText } from '../ui/textManager.js';
+import { localizedText, t } from '../ui/textManager.js';
 
 export const TARGET_FLAGS = Object.freeze({
   CasterOnly: 1, ByTouch: 2, SingleTargetAtRange: 4, AreaAroundCaster: 8, AreaAtRange: 16,
@@ -414,6 +414,8 @@ export const MUST_CHOOSE_NAME_ID = 1704;
 export const SPELL_INSCRIBED_ID = 1705;
 export const NO_EFFECTS_TEXT = 'You must add at least one effect to this spell.';
 export const noEffectsText = () => localizedText('noEffectsError', NO_EFFECTS_TEXT);
+export const oneShieldText = () => t('spellMaker.oneShield', 'A spell can have only one Shield effect.');
+const isShieldSlot = (s) => `${s.type},${(s.subType ?? -1) & 0xff}` === SPELL_ECONOMY.SHIELD_KEY;
 
 export const hasSpellbook = (entity) => (entity?.items ?? []).some(
   (it) => it.group === 'MiscItems' && it.templateIndex === SPELLBOOK_TEMPLATE_INDEX);
@@ -423,6 +425,7 @@ export function validateSpellPurchase({ entity, slots, goldCost, name }) {
   if (!hasSpellbook(entity)) return { ok: false, textId: NO_SPELLBOOK_ID };
   const used = (slots ?? []).filter((s) => s && s.type != null && s.type >= 0);
   if (!used.length) return { ok: false, text: noEffectsText() };
+  if (used.filter(isShieldSlot).length > 1) return { ok: false, text: oneShieldText() };
   // Counts coins plus letters of credit (DFU GetGoldAmount); the window's gold label shows coins only, as in DFU.
   if (totalGoldAmount(entity) < goldCost) return { ok: false, textId: SPELLMAKER_NOT_ENOUGH_GOLD_ID };
   if (!name || !String(name).trim()) return { ok: false, textId: MUST_CHOOSE_NAME_ID };

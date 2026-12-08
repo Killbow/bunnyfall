@@ -235,14 +235,14 @@ test('Rebalance direct damage, DoT, Regenerate, Shield, and unified Wizard Fire 
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(shield5m, { sp: 118, gold: 4700 });
+  assert.deepEqual(shield5m, { sp: 56, gold: 2207 });
 
   const shield10m = calculateCastCost(
     buildCustomSpell({ slots: [shieldSlot(120, 0, 1, 20, 20, 19, 20)], rangeType: 0, name: 'sh10m', index: -17 }),
     makeCaster(30, 100),
     { online: true },
   );
-  assert.deepEqual(shield10m, { sp: 160, gold: 6380 });
+  assert.deepEqual(shield10m, { sp: 56, gold: 2236 });
   assert.equal(scribeGoldFromRefSp(CAST_COST_FLOOR), 200);
   assert.ok(scribeGoldFromRefSp(0) === 0);
   assert.equal(scribeGoldFromCastGold(200), 200);
@@ -433,16 +433,15 @@ test('MANA-BUG-01, 02, 03 and 1-point-tweak DoT/Regen + 3x Shield pooled fixes',
   applySpell(r1b, 30, rTarget, { heal: (n) => { rHeal0 += n; } }, () => 0, { entity: player });
   assert.equal(rTarget.activeEffects.filter((a) => a.kind === 'regenerate').length, 1);
 
-  // 3-slot Shield combines weighted pool (500 + 125 + 31 = 656 with 0.25^i decay) with shieldPooled.
+  // 3-slot Shield: only the first Shield effect counts, so the pool is one effect's 500.
   const sSlot = shieldSlot(10, 0, 1, 500, 500, 0, 0);
   const s3 = buildCustomSpell({ slots: [sSlot, sSlot, sSlot], rangeType: 0, index: -44 });
   const shTarget = makeCaster(30, 100);
   applySpell(s3, 30, shTarget, {}, () => 0, { entity: player });
   const spellSh = shTarget.activeEffects.find((a) => a.kind === 'shield' && a.abilityPool == null);
   assert.ok(spellSh);
-  assert.equal(spellSh.shieldPooled, true);
-  assert.equal(spellSh.startingShield, 656);
-  assert.equal(spellSh.shieldRemaining, 656);
+  assert.equal(spellSh.startingShield, 500);
+  assert.equal(spellSh.shieldRemaining, 500);
 
   // Absorption needs room for the whole cost, as in DFU: a 60 sp bolt is absorbed with 60 room and lands with 59.
   const bolt = buildCustomSpell({ slots: [dhSlot(80, 80, 0, 0)], rangeType: 2, element: 0, name: 'ebolt', index: 10 });
