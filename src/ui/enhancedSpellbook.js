@@ -19,7 +19,7 @@ import {
 import { isCustomPriced } from '../magic/spellcost.js';
 
 const capFloorTip = () => t('spellbook.capFloorTip',
-  'A cap lowers this spell\'s strength. It costs less only when the capped spell would be cheaper as a fixed-strength spell.');
+  'Capping the scaling level limits this spell\'s strength. It costs less only when that same power would be cheaper without scaling.');
 /** The highest level the spellbook's level list offers. */
 export const CAP_PICK_MOST = 60;
 import { t } from './textManager.js';

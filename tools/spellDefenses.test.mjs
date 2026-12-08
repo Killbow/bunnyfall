@@ -296,3 +296,24 @@ test('an elite with no armor row takes no elite armor, and a copy tells a one-bl
   readTraitWire(copy, { i: 1, bv: 0 }, (l) => said.push(l), () => 'Fire Daedra');
   assert.equal(said.length, 1, 'once');
 });
+
+test('the Enemy bar icons setting has three layouts and Off, and the element pictures are 32 by 32', async () => {
+  const { FOE_ICON_MODES, foeIconsMode } = await import('../src/ui/hudFoeTarget.js');
+  const { setPref } = await import('../src/ui/uiPrefs.js');
+  const { statusGlyphColor32, statusGlyphSvg } = await import('../src/ui/hudStatus.js');
+  assert.deepEqual([...FOE_ICON_MODES], ['centered', 'name', 'left', 'off']);
+  try {
+    for (const mode of FOE_ICON_MODES) { setPref('foeIcons', mode); assert.equal(foeIconsMode(), mode); }
+    setPref('foeIcons', 'huge');
+    assert.equal(foeIconsMode(), 'centered', 'an unknown value reads as the default');
+  } finally { setPref('foeIcons', 'centered'); }
+  for (const name of ['elementFire', 'elementFrost', 'elementPoison', 'elementShock', 'elementMagic']) {
+    const art = statusGlyphColor32(name);
+    assert.deepEqual([art.width, art.height, art.colors.length], [32, 32, 32 * 32], `${name} is 32 by 32`);
+    assert.ok(art.colors.some((c) => c !== 0), `${name} has a picture`);
+    assert.match(statusGlyphSvg(name), /viewBox="0 0 32 32"/);
+  }
+  const own = statusGlyphColor32('cold');
+  assert.deepEqual([own.width, own.height], [16, 16], 'the player\'s own status pictures stay 16 by 16');
+  assert.match(statusGlyphSvg('cold'), /viewBox="0 0 16 16"/);
+});

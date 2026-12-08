@@ -6414,7 +6414,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     wildMapMask, wildMarksFrame, wildMeleeHit, wildNameMask, wildOutdoors, wildRefIn, wildRemainsMarks, wildRiseSite,
     wildSpellMarks, wildSpellOut, wildStrangerWithin, wildStrikeOut, wildTravelPaid, wildWalkRow,
   } = createWildWorld({
-    _canvasSize,
+    _canvasSize, get _lastProj() { return _lastProj; }, get _lastView() { return _lastView; },
     _crimeResponse, _giantFalls, _giantsDown, _giantsStood, _hiddenPeers, _inAnyLocationRect, _insideSpawn,
     _isPlayerInTownStrict, _mode, _onlineWorldSession, _peerMapPoses, _questRegionIndex, _teleportToPixel, _veils,
     _wdunCrows, _wdunLocks, _wildHallKeys, _wildMarkAt, _wildMarkKeys, cam, campToWire, canvas, checkpointGateOpen,

@@ -459,7 +459,7 @@ test('the spellbook explains the cap price rule on a custom spell only', () => {
       mounted.destroy();
       return tip;
     };
-    assert.equal(tipOf(custom), 'A cap lowers this spell\'s strength. It costs less only when the capped spell would be cheaper as a fixed-strength spell.');
+    assert.equal(tipOf(custom), 'Capping the scaling level limits this spell\'s strength. It costs less only when that same power would be cheaper without scaling.');
     assert.equal(tipOf(stock), undefined);
   } finally {
     globalThis.document = prevDoc;

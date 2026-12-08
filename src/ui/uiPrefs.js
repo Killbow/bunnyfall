@@ -21,6 +21,8 @@ export const PREF_DEFAULTS = Object.freeze({
   hudBarsSplit: false,
   hudSnap: true,
   foeBarStyle: 'bar',
+  hitText: 'above',
+  foeIcons: 'centered',
   // The one look pref (ui/theme/themeManager.js). The old skin, uiPack and plusDress are moved to it once, below.
   [THEME_PREF]: DEFAULT_THEME,
   plusTheme: 'slate',  plusCursor: true,

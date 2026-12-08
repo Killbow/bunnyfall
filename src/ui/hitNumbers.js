@@ -1,6 +1,8 @@
 import { setPlayerAttackHook } from '../combat/formulas.js';
+import { hitBlockFor } from './spellFeedbackIndicators.js';
 
 const RISE_MS = 950;
+const BELOW_RETICLE = new Set(['heal', 'perfect']);
 let layer = null;
 let seq = 0;
 
@@ -37,7 +39,7 @@ function ensureLayer() {
   return layer;
 }
 
-export function showNumber(n, { scatter01 = Math.random } = {}) {
+export function showNumber(n, { scatter01 = Math.random, target = null } = {}) {
   const host = ensureLayer();
   if (!host || !n) return null;
   const node = document.createElement('span');
@@ -49,10 +51,17 @@ export function showNumber(n, { scatter01 = Math.random } = {}) {
     tag.textContent = n.tag;
     node.append(tag);
   }
+  node.dataset.seq = String(++seq);
+  if (!BELOW_RETICLE.has(n.kind)) {
+    // The number is the first line of its hit's block: the block rises and fades as one piece and removes it.
+    const block = hitBlockFor(host, target);
+    if (!block) return null;
+    block.prepend(node);
+    return node;
+  }
   const dx = Math.round((scatter01() * 2 - 1) * 36);
   node.style.setProperty('--dx', `${dx}px`);
   node.style.setProperty('--rise', `${RISE_MS}ms`);
-  node.dataset.seq = String(++seq);
   host.append(node);
   const gone = () => { if (node.isConnected) node.remove(); };
   node.addEventListener('animationend', gone, { once: true });
@@ -95,7 +104,7 @@ export function retellHit(target, n, word, { now = Date.now() } = {}) {
 export function showFollowUp(damage, word, target = null) {
   const n = Math.max(0, Math.round(damage || 0));
   if (!registered || !(n > 0) || target?.landsByWord) return null;
-  return showNumber({ kind: 'hit', text: String(n), tag: word ? String(word) : null });
+  return showNumber({ kind: 'hit', text: String(n), tag: word ? String(word) : null }, { target });
 }
 
 let registered = false;
@@ -103,7 +112,7 @@ export function mountHitNumbers() {
   if (registered) return;
   registered = true;
   setPlayerAttackHook((r) => {
-    const node = showNumber(numberFor(r));
+    const node = showNumber(numberFor(r), { target: r?.target ?? null });
     _lastHit = node && r?.hit && !r.ineffective ? { target: r.target ?? null, node, at: Date.now() } : null;
   });
 }

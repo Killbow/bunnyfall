@@ -151,3 +151,51 @@ test('the Combat tab is a read-only chat tab whose lines raise no unread count',
     assert.equal(tab.unread, 0);
   } finally { off(); }
 });
+
+test('the Hit text setting picks the layout, and Off shows nothing', () => {
+  const view = { x: 600, y: 320, w: 1280, h: 720, front: true, meter: 100 };
+  const above = placeFor(view, 'above');
+  assert.deepEqual([above.x, above.y, above.side, above.mode], [600, 320, null, 'above']);
+  const beside = placeFor(view, 'beside');
+  assert.ok(beside.x > view.x && beside.y > view.y, 'beside the enemy is right of its head and lower');
+  assert.equal(beside.mode, 'beside');
+  const steps = [0, 1, 2, 3, 4].map((n) => placeFor(view, 'spread', n).x - view.x);
+  assert.deepEqual(steps.map(Math.sign), [0, 1, -1, 1, -1], 'each new hit steps out to the right, then to the left');
+  assert.ok(Math.abs(steps[3]) > Math.abs(steps[1]), 'and farther each time round');
+  assert.equal(placeFor({ ...view, y: 40 }, 'above').y, 270, 'text for a close enemy stays clear of the enemy\'s bar');
+  assert.equal(placeFor({ ...view, x: -50 }, 'above').side, 'left', 'an enemy off the left of the screen gets the left edge');
+  assert.equal(placeFor({ ...view, x: 200, front: false }, 'above').side, 'right', 'an enemy behind the camera projects mirrored');
+  assert.equal(placeFor(null, 'above'), null, 'no view: the text falls back to the column over the crosshair');
+  assert.deepEqual([...HIT_TEXT_MODES], ['above', 'beside', 'spread', 'off']);
+  try {
+    for (const mode of HIT_TEXT_MODES) { setPref('hitText', mode); assert.equal(hitTextMode(), mode); }
+    setPref('hitText', 'sideways');
+    assert.equal(hitTextMode(), 'above', 'an unknown value reads as the default');
+    const made = [];
+    const node = () => ({ className: '', dataset: {}, style: { setProperty() {} }, children: [], isConnected: true, classList: { contains: () => false },
+      append(c) { this.children.push(c); }, prepend(c) { this.children.unshift(c); }, remove() {}, addEventListener() {}, setAttribute() {},
+      get childElementCount() { return this.children.length; }, querySelector: () => null, querySelectorAll: () => [] });
+    const was = globalThis.document;
+    globalThis.document = { getElementById: () => null, createElement: () => { const n = node(); made.push(n); return n; }, body: node() };
+    try {
+      setFoeProjector(null);
+      setPref('hitText', 'off');
+      assert.equal(showFoeDamage(12, 'health', null), null, 'Off shows no damage number');
+      assert.equal(showFoeWord('held', 'Absorbed', {}), null, 'and no label');
+      assert.equal(made.length, 0, 'and builds nothing on the page');
+      setPref('hitText', 'above');
+      assert.equal(showFoeWord('held', 'Absorbed', {})?.textContent, 'Absorbed', 'switching it back on takes effect at once');
+    } finally { globalThis.document = was; }
+  } finally { setPref('hitText', 'above'); }
+});
+
+test('both settings sit with the other HUD switches and start on layout A', async () => {
+  const { whereIs, optionPath } = await import('../src/ui/settingsMap.js');
+  const { PREF_DEFAULTS } = await import('../src/ui/uiPrefs.js');
+  for (const item of ['port:hitText', 'port:foeIcons']) {
+    const at = whereIs(item);
+    assert.deepEqual([at?.tab.id, at?.section.id], ['interface', 'hud'], `${item} is under Interface, HUD`);
+    assert.equal(optionPath(item), optionPath('port:foeBarStyle'), 'beside the Target bar switch');
+  }
+  assert.deepEqual([PREF_DEFAULTS.hitText, PREF_DEFAULTS.foeIcons], ['above', 'centered']);
+});

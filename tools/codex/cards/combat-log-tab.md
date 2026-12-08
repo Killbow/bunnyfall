@@ -8,6 +8,7 @@ files:
   - src/combat/core/combatNotes.js
   - src/ui/combatLog.js
   - src/ui/defenseWords.js
+  - src/ui/hitTextPlace.js
   - src/combat/core/foeDoor.js
 routes: []
 tables: []
@@ -21,6 +22,7 @@ invariants:
 traps:
   - "The chat log exists only online, so the Combat tab does too."
   - "A strike spell (a proc) at another player's enemy logs 'You cast at ...': its owner works out the damage."
+  - "`wildWorld.js` mounts `src/ui/hitTextPlace.js` and clears its projector and locator on unmount; without them, rising hit text has no screen position."
   - "With the read-only Combat tab active the input is disabled; Escape and the open key close the panel."
 dfu: []
 tags:
