@@ -112,6 +112,7 @@ import { lateSolidsOf } from '../player/lateSolid.js';
 import { cromwarkDesolateAt } from './wild/cromwarkTowns.js';
 import { buildingRuinPlan, ruinBuildingMesh } from './wild/cromwarkRuins.js';
 import { wasteRing, burnTilemap, treeStandsDead, deadTreeOf, wasteScorch, wasteGroundCoverStands, DEAD_TREE_RECORDS } from './wild/cromwarkWaste.js';
+import { lighthouseGroundOf, inLighthouseClearing } from './lighthouseGround.js';
 import { sightMarksOf } from './signSolid.js';
 
 /** @param {any} host */
@@ -246,13 +247,21 @@ export function createPixelBuild(host) {
       }
     }
     const climate = getWorldClimateSettings(maps.getClimateIndex(px, py));
+    if (dfLocation) setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
+    const loc = dfLocation ? layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: windmillsOn() }) : null;
+    const yardTown = dfLocation && isYardTown(dfLocation), portTown = dfLocation && isPortTown(dfLocation, portOnSea(dfLocation));
+    const townPlaces = yardTown || portTown ? townPlacesFor(dfLocation, null, climate?.people, loc) : null;
+    const yardSites = yardTown ? townPlaces.yards : null;
+    const portSites = portTown ? townPlaces.ports : null;
+    const tilePos = dfLocation ? getLocationTerrainTileOrigin(dfLocation) : null;
+    const lighthouseGround = lighthouseGroundOf(portSites, tilePos, tileSide);
     const climateBase = climate.climateType;
     const near = ecotones ? climates3x3(px, py, climate) : null;
     const natureBorder = near && near.some((c) => c.natureArchive !== climate.natureArchive || c.climateType !== climateBase)
       ? { nature: near.map((c) => c.natureArchive), type: near.map((c) => c.climateType) } : null;
     const stride = strideFor(px, py);
     const { samples, tilemap, positions, normals, bed: carved, tilemapBytes, avg, nature, withRoads, paths, wodAverages, beach, roadside, canopy = null, fallen = [] } = await terrainGen.generate({
-      px, py, stride, tilemap: seedTilemap, locationRect, hasLocation: !!groundLocation, climateType: climateBase,
+      px, py, stride, tilemap: seedTilemap, locationRect, hasLocation: !!groundLocation, climateType: climateBase, lighthouseGround,
       bed: waterOn,
       wod: wodPicks ? { picks: wodPicks.map((p) => ({ flatten: p.flatten, rect: p.rect, hide: !wodPiecewise(p.prefabName), bounds: forests || jungle ? wodSiteFootprint(p.prefab, p.rect) : null })) } : null,
       forests: forests ? { archive: climate.natureArchive, hidden: FOREST_HIDDEN_LOCATION_TYPES.has(groundLocation?.mapTableData?.locationType), wild: !!wildForests } : null,
@@ -332,6 +341,7 @@ export function createPixelBuild(host) {
     const borderNature = new Map();
     const wasteTreeAt = (x, z) => treeStandsDead(wasteR, px * TERRAIN_SIZE + x, (499 - py) * TERRAIN_SIZE + z);
     const addFlat = (archive, record, x, y, z, skin = null) => {
+      if (lighthouseGround && isNatureArchive(archive) && inLighthouseClearing(lighthouseGround, x, z)) return;
       if (wasteR && isNatureArchive(archive)) {
         const base = archive >= 505 && (archive & 1) ? archive - 1 : archive;
         if (!isTreeRecord(base, record) && !wasteGroundCoverStands(wasteR, px, py, x, z)) return;
@@ -348,6 +358,7 @@ export function createPixelBuild(host) {
     };
     const scaledGroups = new Map();
     const addScaledFlat = (archive, record, scale, x, y, z) => {
+      if (lighthouseGround && isNatureArchive(archive) && inLighthouseClearing(lighthouseGround, x, z)) return;
       if (wasteR && isNatureArchive(archive)) {
         const base = archive >= 505 && (archive & 1) ? archive - 1 : archive;
         if (!isTreeRecord(base, record) && !wasteGroundCoverStands(wasteR, px, py, x, z)) return;
@@ -380,8 +391,6 @@ export function createPixelBuild(host) {
     let population = null;
     let locOrigin = null;
     let lefaySpot = null;
-    let yardSites = null;
-    let portSites = null;
     let personBatches = null;
     let locBlocks = null;
     let witchFloor = null;
@@ -396,14 +405,8 @@ export function createPixelBuild(host) {
     const pixelDungeonDoors = [];
     if (dfLocation) {
       setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
-      const loc = layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: windmillsOn() });
       locBlocks = loc.blocks;
       const lefayExitDoors = [];
-      const yardTown = isYardTown(dfLocation), portTown = isPortTown(dfLocation, portOnSea(dfLocation));
-      const places = yardTown || portTown ? townPlacesFor(dfLocation, lefaySpot, climate?.people, loc) : null;
-      if (yardTown) yardSites = places.yards;
-      if (portTown) portSites = places.ports;
-      const tilePos = getLocationTerrainTileOrigin(dfLocation);
       const locLocal = [tilePos.x * tileSide, avg * worldHeight + 2.0 * 0.025, tilePos.y * tileSide];
       witchFloor = locLocal[1] + BLOCK_FLATS_OFFSET_Y * GLOBAL_SCALE;
       locOrigin = [locLocal[0], locLocal[1], locLocal[2]];
@@ -806,8 +809,11 @@ export function createPixelBuild(host) {
       },
     });
     for (const b of landmarkBoxes) unionBox(b);
-    if (canopy && landmarkStood.length) {   // WILD FORESTS x LANDMARKS: no forest floor in a landmark's clearing
-      for (let k = 0; k < canopy.length; k++) if (inLandmarkClearing(landmarkStood, (k % 33) * 4 * 6.4, Math.floor(k / 33) * 4 * 6.4, 12.8)) canopy[k] = 0;
+    if (canopy && (landmarkStood.length || lighthouseGround)) {   // WILD FORESTS x LANDMARKS: no forest floor in a landmark's clearing
+      for (let k = 0; k < canopy.length; k++) {
+        const x = (k % 33) * 4 * 6.4, z = Math.floor(k / 33) * 4 * 6.4;
+        if (inLighthouseClearing(lighthouseGround, x, z) || inLandmarkClearing(landmarkStood, x, z, 12.8)) canopy[k] = 0;
+      }
     }
 
     if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks, keepOff: mouthFootprint(mouthClear) });   // WILD LANDS: rocks across the land
@@ -818,6 +824,7 @@ export function createPixelBuild(host) {
     for (const f of nature) {
       if (pointNearGate(gateClear, px, py, f.x, f.z, WOD_FLAT_GATE_CLEAR_M) || wet(f.x, f.z)) continue;
       if ((forests || (jungle && f.archive === JUNGLE_ARCHIVE)) && insideRocks(pixelRocks, f.x, f.z)) continue;
+      if (inLighthouseClearing(lighthouseGround, f.x, f.z)) continue;
       if (landmarkStood.length && inLandmarkClearing(landmarkStood, f.x, f.z)) continue;   // WILD LANDS PART 4: a clearing round a landmark
       const base = f.archive ?? climate.natureArchive;
       const jungleTree = jungleOk && f.jungle != null;
@@ -842,12 +849,12 @@ export function createPixelBuild(host) {
     if (fallen.length) {   // WILD FORESTS: fallen trees, off roads, places, gates and rocks (world/forest/deadfallPlace.js)
       const roadsNow = terrainGen.roads(), bucket = onFloatingFrame(host.state, () => host.state.pixelTranslation(px, py, [0, 0, 0]));
       const rects = [locationRect, wodSite].filter(Boolean).map((r) => ({ x0: (r.xMin - NATURE_CLEARANCE) * 6.4, z0: (r.yMin - NATURE_CLEARANCE) * 6.4, x1: (r.xMax + NATURE_CLEARANCE) * 6.4, z1: (r.yMax + NATURE_CLEARANCE) * 6.4 }));
-      const clear = (x, z, reach) => (!vergeNet || vergeClear(vergeNet, px, py, x, z, reach)) && !pointNearPath(roadsNow, px, py, x * UNITS_PER_METRE, z * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR + reach * UNITS_PER_METRE) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M + reach) && !inLandmarkClearing(landmarkStood, x, z, reach);
+      const clear = (x, z, reach) => (!vergeNet || vergeClear(vergeNet, px, py, x, z, reach)) && !pointNearPath(roadsNow, px, py, x * UNITS_PER_METRE, z * UNITS_PER_METRE, WOD_PIECE_ROAD_CLEAR + reach * UNITS_PER_METRE) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M + reach) && !inLandmarkClearing(landmarkStood, x, z, reach) && !inLighthouseClearing(lighthouseGround, x, z, reach);
       for (const d of placeDeadfall(fallen, { samples, clear, rects, rocks: pixelRocks })) {
         addStatic(d.cpu, d.matrix, false); late.add(key, d.cpu.solid.positions, d.cpu.solid.indices, d.matrix, { translation: bucket }); unionBox(d.box);
       }
     }
-    const allPairs = keptPairs(roadside, (x, z) => !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M) && !insideRocks(pixelRocks, x, z) && !wet(x, z));
+    const allPairs = keptPairs(roadside, (x, z) => !inLighthouseClearing(lighthouseGround, x, z) && !pointNearGate(gateClear, px, py, x, z, WOD_FLAT_GATE_CLEAR_M) && !insideRocks(pixelRocks, x, z) && !wet(x, z));
     const pairs = allPairs.filter((p) => !wasteR || !p.trees.some((t) => wasteTreeAt(t.x, t.z)));
     for (const p of allPairs) if (!pairs.includes(p)) for (const t of p.trees) {
       const archive = getNatureArchive(JUNGLE_ARCHIVE, pixelSeason);
@@ -1039,7 +1046,7 @@ export function createPixelBuild(host) {
       groundArchive, windmills, batches, flatAnims, texRemap, pixelLights, pixelHearths, pixelAnimals, pixelSprings,
       climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
       coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
-      stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, pixelNpcs,
+      stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, lighthouseGround, pixelNpcs,
       standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, rock, groundNear,
       natureArchive, forestGroups, lptGroups, lptHandles, jungleSet, jungleHandles, arenaOrigin, gateClear,
       gateLedger, pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage, landmarkStood
@@ -1068,7 +1075,7 @@ export function createPixelBuild(host) {
     groundArchive, windmills, batches, flatAnims, texRemap, pixelLights, pixelHearths, pixelAnimals, pixelSprings,
     climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
     coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
-    stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, pixelNpcs,
+    stride, bed, normals, population, locOrigin, personBatches, lefaySpot, yardSites, portSites, lighthouseGround, pixelNpcs,
     standFlats, pixelGraves, pixelBuildings, pixelWodLights, wodSite, pixelRocks, vergeOff, eco, rock, groundNear,
     natureArchive, forestGroups, lptGroups, lptHandles, jungleSet, jungleHandles, arenaOrigin, gateClear, gateLedger,
     pipeline, avg, dwResult, wasteR, pixelRuinKeys, cromwarkDamage, landmarkStood
@@ -1126,7 +1133,7 @@ export function createPixelBuild(host) {
       population, locOrigin, personBatches,
       lefay: lefaySpot,
       merchantYards: yardSites,
-      portSites,
+      portSites, lighthouseGround,
       wardenTown: dfLocation && isWardenTown(dfLocation.mapTableData?.locationType) ? (dfLocation.mapTableData?.mapId ?? 0) >>> 0 : null,
       npcs: pixelNpcs,
       standFlats,

@@ -12,6 +12,7 @@ import { paintRoads, smoothRoadHeights, pathCorners } from './roadPainter.js';
 import { MAP_W } from './roadNetwork.js';
 import { applyPicks } from './wodLocationLoader.js';
 import { createLandforms } from './landforms.js';
+import { levelLighthouseGround } from './lighthouseGround.js';
 import { waterBedOf, bedHalo, bedNearEdge } from './waterBed.js';
 
 /** @param {object} job
@@ -21,6 +22,7 @@ import { waterBedOf, bedHalo, bedNearEdge } from './waterBed.js';
  * @param {number} [job.stride]
  * @param {Uint8Array} job.tilemap
  * @param {?object} job.locationRect
+ * @param {import('./lighthouseGround.js').LighthouseGround|null} [job.lighthouseGround]
  * @param {boolean} job.hasLocation
  * @param {number} job.climateType
  * @param {?{picks:Array<{flatten:boolean, rect:object}>}} [job.wod]
@@ -31,7 +33,7 @@ import { waterBedOf, bedHalo, bedNearEdge } from './waterBed.js';
  * @param {?{nine:number[], hidden?:boolean}} [job.jungle]
  * @param {?{nature:number[], type:number[]}} [job.ecotone]
  * @returns {{samples: Float32Array, tilemap: Uint8Array, positions: Float32Array, normals: Float32Array, tilemapBytes: Uint8Array, avg: number, paths: ?Uint8Array, nature: Array<{record:number,x:number,y:number,z:number}>, beach: ?Float32Array, roadside: Array<any>}} */
-export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locationRect = null, hasLocation = false, climateType, roads = null, sites = null, climates = null, wod = null, forests = null, landform = false, ecotone = null, bed = false, jungle = null }) {
+export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locationRect = null, hasLocation = false, lighthouseGround = null, climateType, roads = null, sites = null, climates = null, wod = null, forests = null, landform = false, ecotone = null, bed = false, jungle = null }) {
   const landforms = landform ? createLandforms({ woods, roads, sites, climates }) : null;
   // Tiles are classified on DFU's own samples through DFU's own blend: landforms move the ground, never a tile.
   const classic = landforms && hasLocation ? new Float32Array(HEIGHTMAP_DIMENSION * HEIGHTMAP_DIMENSION) : null;
@@ -64,6 +66,7 @@ export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locat
   // Tiles keep the unflattened slope pattern; the grid, collision floor, and nature read the leveled ground.
   const wodResult = wod && wod.picks.length ? applyPicks(samples, wod.picks, hasLocation ? avg : 0) : null;
   if (classic && wodResult) applyPicks(classic, wod.picks);
+  if (lighthouseGround) levelLighthouseGround(samples, lighthouseGround);
   const tilemapBytes = convertTilemap(tilemap);
   const grid = restrideGrid({ woods, px, py, stride, samples, landforms, bed: bed ? tilemapBytes : null });
   const placesFor = (hidden) => [

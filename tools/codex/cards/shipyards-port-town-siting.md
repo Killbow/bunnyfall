@@ -8,6 +8,7 @@ files:
   - src/travel/portPlaces.js
   - src/travel/travelPorts.js
   - src/world/portSites.js
+  - src/world/lighthouseGround.js
   - src/net/fortLaw.js
   - src/world/merchantYards/merchantYardSites.js
   - src/world/townPlacesWorld.js
@@ -29,6 +30,7 @@ invariants:
   - "With no sea cells in the blocks, seaBearing scores from map pixels; off-middle distance costs LATERAL_K (0.25) per cell."
   - "PORT_FOOT half extents: shipyard { hx 11, hz 8 }, lighthouse { hx 6.5, hz 6.5 }."
   - "Placement penalties: FACE_K (2) per cell a front falls short of backing onto the sea; NO_ROAD_COST (12) for a front onto no street."
+  - "Lighthouse foundations are leveled before the terrain mesh is built, and a clearing keeps trees away from the courtyard."
   - "Lighthouse pays LIGHT_APART_K (0.5) of a cell per cell from the shipyard, up to LIGHT_APART_CAP (40)."
 traps:
   - "Region capitals carry 0x10 in the PortTownAndUnknown byte; trusting the byte alone puts ports on inland capitals."
