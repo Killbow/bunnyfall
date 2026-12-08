@@ -773,36 +773,39 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawBoatMarks(opts.boats ?? null, opts.playerXZ ?? null, heading01);
   drawNodeMarks(opts.nodes ?? null, opts.playerXZ ?? null, heading01);
 
-  const t = foeTarget();
-  if (!t) {
+  const target = foeTarget();
+  if (!target) {
     if (last.foe !== null) { last.foe = null; parts.foe.classList.remove('on'); }
     last.foeRef = null;
     if (last.foePoise !== null) { last.foePoise = null; last.foePoiseRef = null; parts.foe.classList.remove('poised'); parts.foePoise.className = 'hud-foepoise'; }
   } else {
-    if (last.foe !== t.name) { last.foe = t.name; parts.foe.classList.add('on'); }
+    if (last.foe !== target.name) { last.foe = target.name; parts.foe.classList.add('on'); }
     const ref = foeTargetRef();
-    const foePct = (t.health / t.maxHealth) * 100;
+    const foePct = (target.health / target.maxHealth) * 100;
     if (last.foeRef !== ref) {
       last.foeRef = ref;
       const was = Math.max(0, Math.min(100, (ref && foeSeen.get(ref)) ?? 100));
       ghosts.foe = { at: was, pct: was, hold: GHOST_HOLD };
     }
-    put(parts.foeName, 'foeName', t.name);
-    const traits = (t.traits ?? []).join(' \u00b7 ');
+    const label = target.level === null
+      ? target.name
+      : t('hud.foe.nameWithLevel', '{name} · Lv. {level, number}', { name: target.name, level: target.level });
+    put(parts.foeName, 'foeName', label);
+    const traits = (target.traits ?? []).join(' \u00b7 ');
     put(parts.foeTraits, 'foeTraits', traits);
-    const rules = (t.rules ?? []).join('\n');
+    const rules = (target.rules ?? []).join('\n');
     if (last.foeRules !== rules) { last.foeRules = rules; parts.foeTraits.title = rules; }
     if (last.foeTraited !== !!traits) { last.foeTraited = !!traits; parts.foe.classList.toggle('traited', !!traits); }
-    width(parts.foeWard, 'foeWard', Math.max(0, Math.min(100, ((t.ward ?? 0) / t.maxHealth) * 100)));
+    width(parts.foeWard, 'foeWard', Math.max(0, Math.min(100, ((target.ward ?? 0) / target.maxHealth) * 100)));
     width(parts.foeFill, 'foeFill', foePct);
     lossTick('foe', { ghost: parts.foeGhost, chunks: parts.foeChunks }, foePct, dt, FOE_CHUNK_MIN_LOSS);
     if (ref) foeSeen.set(ref, foePct);
     const blade = getPref('foeBarStyle') === 'blade';
     if (last.foeStyle !== blade) { last.foeStyle = blade; parts.foe.classList.toggle('blade', blade); }
     if (blade) clipInset(parts.foeBladeFull, 'foeBlade', bladeInset(foePct));
-    const o = t.fade < 1 ? String(t.fade.toFixed(2)) : '';
+    const o = target.fade < 1 ? String(target.fade.toFixed(2)) : '';
     if (parts.foe.style.opacity !== o) parts.foe.style.opacity = o;
-    const p = t.poise && t.poise.state && t.poise.state !== 'empty' ? t.poise : null;
+    const p = target.poise && target.poise.state && target.poise.state !== 'empty' ? target.poise : null;
     const pk = p ? p.state : '';
     if (last.foePoise !== pk || last.foePoiseRef !== ref) {
       const flash = pk === 'staggered' && last.foePoiseRef === ref && last.foePoise !== 'staggered';

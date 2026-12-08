@@ -51,6 +51,7 @@ export function foeTarget() {
   const max = e.maxHealth || e.health || 1;
   return {
     name: String(titled(e, e.name ?? e.career?.name ?? 'Foe')),
+    level: !e.relayHealth && Number.isFinite(e.level) ? e.level : null,
     health: share != null ? share * max : Math.max(0, e.health ?? 0),
     maxHealth: max,
     fade: Math.min(1, _left / 1.5),
