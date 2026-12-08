@@ -394,7 +394,7 @@ export class PlayerWeapon {
 
   update(dt) {
     this.syncWeaponMachine();
-    const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.techniqueBlow?.tempo);
+    const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.swingTempo);
     if (evs.includes('done')) { this._lastHand = this.strike?.hand ?? this.leadHand; this._lastEnd = this.machine.now; this.strike = null; }
     return evs;
   }
@@ -408,8 +408,15 @@ export class PlayerWeapon {
       : bowRecovery(this.liveSpeed, held);
   }
 
+  get swingTempo() {
+    if (this.techniqueBlow) return this.techniqueBlow.tempo;
+    const pairedFlurry = this.strike?.flurry && this.pairedShortBlade
+      && weaponSkillUsed(this.restingWeapon?.templateIndex) === SKILLS.ShortBlade;
+    return pairedFlurry ? 1.25 : 1;
+  }
+
   strikeSchedule(dt = 0) {
-    return blowSchedule(this.machine, this.liveSpeed, this.animCtx?.() ?? null, dt, this.techniqueBlow?.tempo);
+    return blowSchedule(this.machine, this.liveSpeed, this.animCtx?.() ?? null, dt, this.swingTempo);
   }
 
   pose() {

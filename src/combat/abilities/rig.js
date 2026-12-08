@@ -429,7 +429,7 @@ function cancelDelivery(rig) {
 
 export function combatAbilityBusy(entity) {
   const state = sessions.get(entity);
-  return !!state && state.load === abilityLoad(entity) && occupied(state);
+  return !!state && state.load === abilityLoad(entity) && (state.engine.busy() || occupied(state));
 }
 
 export function interruptCombatAbility(entity) {
@@ -438,7 +438,7 @@ export function interruptCombatAbility(entity) {
   state?.engine.cancel();
 }
 
-const occupied = (state) => state.engine.busy() || !!(state.rig?.pending || state.rig?.blow || state.rig?.shot || state.rig?.follow || state.rig?.advance);
+const occupied = (state) => state.engine.committed() || state.engine.windingUp() || !!(state.rig?.pending || state.rig?.blow || state.rig?.shot || state.rig?.follow || state.rig?.advance);
 
 export function stepAbilityRig(dt, tc) {
   const { entity, pw } = tc;
