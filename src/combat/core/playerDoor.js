@@ -129,8 +129,8 @@ export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = n
   const preShield = foe ? takePreShieldKeep(entity) : 1;
   if (portSays) {
     // Only a marked foe blow is evaded or carries the formula tail's guard (a champion's thorns are `blow` unmarked).
-    if (deps.gateVetoed?.(entity)) return null;
     if (foe && deps.evaded(entity)) return null;
+    if (deps.gateVetoed?.(entity)) return null;
     const raw = preShield > 0 && preShield < 1 ? Math.max(dmg, Math.round(dmg / preShield)) : dmg;
     const guarded = deps.mods(entity, dmg);
     if (!(guarded > 0)) return null;

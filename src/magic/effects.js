@@ -258,10 +258,10 @@ export const cureAllPoisons = (t) => cureAllOfKind(t, 'poison');
 export const cureParalyzation = (t) => cureAllOfKind(t, 'paralyze');
 const CURE_MARKER_KINDS = Object.freeze(['cureDisease', 'curePoison', 'cureParalyzation']);
 
-export function rollDuration(effect, casterLevel, { custom = false } = {}) {
+export function rollDuration(effect, casterLevel) {
   const per = Math.max(1, effect.durationPerLevel);
   let mult = Math.floor(casterLevel / per);
-  if (!custom && mult < 1) mult = 1;
+  if (mult < 1) mult = 1;
   const rounds = effect.durationBase + effect.durationMod * mult;
   const key = effect.type != null ? `${effect.type},${classicSub(effect)}` : '';
   if (SPELL_ECONOMY.HARD_CC_KEYS.includes(key)) return Math.min(SPELL_ECONOMY.HARD_CC_MAX_ROUNDS, rounds);
@@ -453,7 +453,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
   const chanceValue = (e, lvl) => weighed(plainChanceValue(e, lvl), e);
   const heldItem = ctx.heldItem ?? null;
   const customPlayerCast = !heldItem && !!caster?.entity?.isPlayer && (spell?.custom === true || spell?.index == null);
-  const durOf = (e) => rollDuration(e, casterLevel, { custom: customPlayerCast });
+  const durOf = (e) => rollDuration(e, casterLevel);
   const lowLevelMagCap = (e) => customPlayerCast && casterLevel <= 3
     && (isDamageHealth(e) || isHealHealth(e) || isShieldEffect(e) || isContinuousDamage(e) || isRegenerate(e))
     ? 100 + 100 * Math.max(1, casterLevel)

@@ -450,8 +450,10 @@ test('Combat Situation Suite: leveling, endgame 60s offense, Option B Shield, su
 
   // 4c: Custom durationPerLevel=20 gives 1 round at Lv 1 (not 61), while chancePerLevel=20 matches 1/lv.
   const wall20 = buildCustomSpell({ rangeType: 0, slots: [{ type: 52, subType: 255, settings: { durationBase: 1, durationMod: 60, durationPerLevel: 20 } }] });
-  assert.equal(rollDuration(wall20.effects[0], 1, { custom: true }), 1);
-  assert.equal(rollDuration(wall20.effects[0], 20, { custom: true }), 61);
+  // Every spell gets at least one per-level duration step, as in classic.
+  assert.equal(rollDuration(wall20.effects[0], 1), 61);
+  assert.equal(rollDuration(wall20.effects[0], 20), 61);
+  assert.equal(rollDuration(wall20.effects[0], 40), 121);
   const dis20 = buildCustomSpell({ rangeType: 4, slots: [{ type: 5, subType: 255, settings: { chanceBase: 1, chanceMod: 100, chancePerLevel: 20 } }] });
   const dis1 = buildCustomSpell({ rangeType: 4, slots: [{ type: 5, subType: 255, settings: { chanceBase: 1, chanceMod: 100, chancePerLevel: 1 } }] });
   const m30 = makeEntity(30, 100, 100, 3);

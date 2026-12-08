@@ -4,6 +4,7 @@
 import { MAX_EFFECTS_PER_SPELL, SPELL_ICON_TOTAL, clampCustomEffectMethodD } from './spellMaker.js';
 import { TOUCH_RANGE, TOUCH_SPHERE_CAST_RADIUS } from './spellcast.js';
 import { CAST_LEVEL_MAX, MAX_SCALING_LEVEL_WIRE_MAX } from '../net/wire.js';
+import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 
 // Matches PERSON_HIT_RADIUS in townTalk.js, copied so this module does not import a scene.
 export const PERSON_RADIUS = 0.45;
@@ -65,7 +66,12 @@ export const GIFT_CLAMPED_SETTINGS = Object.freeze(['durationBase', 'durationMod
   'magnitudeBaseLow', 'magnitudeBaseHigh', 'magnitudeLevelBase', 'magnitudeLevelHigh']);
 /** @param {any} e */
 export function giftEffectWithinSpellmaker(e) {
-  return clampCustomEffectMethodD(e, { preservePerLevel: true });
+  const out = clampCustomEffectMethodD(e, { preservePerLevel: true });
+  // A saved Regenerate under the Spell Maker's 5-round floor lands as its caster paid for it.
+  if (`${e.type},${(e.subType ?? -1) & 0xff}` === SPELL_ECONOMY.REGEN_KEY && Number.isFinite(e.durationBase) && e.durationBase >= 0 && e.durationBase < out.durationBase) {
+    out.durationBase = Math.trunc(e.durationBase);
+  }
+  return out;
 }
 
 export function allyCastSpell(d, { stranger = false, companion = false } = {}) {

@@ -219,6 +219,8 @@ const deliveredRate = (realLv, c) => {
   const flatRate = SPELL_ECONOMY.FLAT_POINT_SHARE * c.A;
   return Math.min(flatRate, (c.B / 28) * base28Rate(realLv));
 };
+/** The level the current per-level step was reached at, so a level with no new step never lowers the price. */
+const stepLevel = (lv, per) => { const p = Math.max(1, per || 1); return lv >= p ? p * Math.floor(lv / p) : lv; };
 
 function deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor = custom) {
   const c = EFFECT_COST_TABLE[directKey].magnitude;
@@ -227,12 +229,12 @@ function deliveredGold(e, key, directKey, level, realLevel, custom, flatFloor = 
   const base = ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2;
   const plus = ((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2;
   const flatRate = SPELL_ECONOMY.FLAT_POINT_SHARE * c.A;
-  const perRate = deliveredRate(realLv, c);
+  const perRate = deliveredRate(stepLevel(realLv, e.magnitudePerLevel), c);
   const isRegen = key === SPELL_ECONOMY.REGEN_KEY;
   const most = isRegen ? SPELL_ECONOMY.REGEN_MAX_ROUNDS : SPELL_ECONOMY.DOT_MAX_ROUNDS;
   const otf = (lv) => {
     if (key === directKey) return 1;
-    const durSteps = rawSteps(lv, e.durationPerLevel, !custom);
+    const durSteps = rawSteps(lv, e.durationPerLevel, true);
     const rounds = Math.min(most, Math.max(1, (e.durationBase ?? 0) + (e.durationMod ?? 0) * durSteps));
     return isRegen
       ? overTimeFactor(rounds, SPELL_ECONOMY.REGEN_DUR_EXP, false, SPELL_ECONOMY.REGEN_DELAY_MULT)
@@ -279,7 +281,7 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     : isRegen
       ? SPELL_ECONOMY.REGEN_MAX_ROUNDS
       : SPELL_ECONOMY.DOT_KEYS.includes(key) ? SPELL_ECONOMY.DOT_MAX_ROUNDS : Infinity;
-  const pDur = Math.min(maxDurRounds, Math.max(1, dBase + dMod * taperedSteps(castLv, dPer, durAtLeastOne)));
+  const pDur = Math.min(maxDurRounds, Math.max(1, dBase + dMod * taperedSteps(castLv, dPer, true)));
   let castGold = 0;
   let active = false;
   if (entry.duration) {
@@ -287,7 +289,11 @@ export function customEffectCost(e, casterSkillOf, level, { weight = 1, custom =
     const maxSteps = Number.isFinite(maxDurRounds)
       ? (dMod > 0 ? Math.max(0, (maxDurRounds - dBase) / dMod) : 0)
       : Infinity;
-    castGold += propComponent(entry.duration, Math.min(dBase, maxDurRounds), dMod, dPer, castLv, realLv, durAtLeastOne, maxSteps, levelShare, flatFloor);
+    const durGold = propComponent(entry.duration, Math.min(dBase, maxDurRounds), dMod, dPer, castLv, realLv, durAtLeastOne, maxSteps, levelShare, flatFloor);
+    // A made Paralyze or Silence pays at most for the rounds it lasts.
+    castGold += isHardCc && custom && dMod > 0
+      ? Math.min(durGold, propComponent(entry.duration, Math.min(maxDurRounds, dBase + dMod * rawSteps(castLv, dPer, true)), 0, dPer, castLv, realLv, true, 0, levelShare, flatFloor))
+      : durGold;
   }
   if (entry.chance) {
     active = true;

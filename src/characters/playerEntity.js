@@ -86,6 +86,7 @@ export function shieldAbsorbsLeft(entity, a) {
 }
 const liveSpellShield = (a) => a.kind === 'shield' && !a.ended && a.abilityPool == null && a.shieldRemaining > 0;
 function drainShieldList(entity, dmg, wantAbility) {
+  if (!(dmg > 0)) return dmg;
   let maxBrokenCap = 0;
   for (const a of entity?.activeEffects ?? []) {
     if (a.kind !== 'shield' || a.ended) continue;
@@ -121,6 +122,7 @@ export function damageSpellShieldPool(entity, dmg) { return drainShieldList(enti
 /** Drains martial ability Shield pools after Armor and guard DR. */
 export function damageAbilityShieldPool(entity, dmg) { return drainShieldList(entity, dmg, true); }
 export function damageShieldPool(entity, dmg) {
+  if (!(dmg > 0)) return dmg;
   const left = drainShieldList(entity, dmg, false);
   return left > 0 ? drainShieldList(entity, left, true) : 0;
 }
