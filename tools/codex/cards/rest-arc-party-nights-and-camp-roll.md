@@ -20,9 +20,9 @@ related:
   - room-engine-and-hub-sharding
 invariants:
   - "A night slept whole is broadcast as a pose stamp whose last three digits mark its kind (PARTY_NIGHT_MARKS rough 775, camp 776, bed 777). CAMP_MARKS open 774 and done 773 mark the camp channel."
-  - "createNightWatch answers one member's night stamp only above its high-water mark, no older than PARTY_NIGHT_FRESH_MS (30 s), and at most once per PARTY_NIGHT_GAP_MS (60 s) unless my own night is due."
+  - "createNightWatch accepts one member's night stamp only above its high-water mark, no older than PARTY_NIGHT_FRESH_MS (30 s), and at most once per PARTY_NIGHT_GAP_MS (60 s) unless my own night is due."
   - "carriedNightAction returns carry/busy/town/far/null. Nothing is carried when restWithParty is off, when the rester rests alone (nr), in a tavern, temple, or guild hall, or when dead."
-  - "carriedRestKind sleeps the better of my spot and the rester's (rough < camp < bed)."
+  - "carriedRestKind uses the better of my spot and the rester's (rough < camp < bed)."
   - "When several members open a rest at once, they elect the lowest account id as the single encounter roller. The others wait. After CAMP_WAIT_MS (15 s), a waiter rolls its own night (fail-open)."
 traps:
   - "Strangers (players not in the party) never block a rest (STRANGER-REST1). A party mate resting separately nearby gives REST_APART_TEXT."

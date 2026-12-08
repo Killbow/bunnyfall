@@ -16,11 +16,11 @@ files:
 routes: []
 tables: []
 invariants:
-  - "Only ordinary Rat selections can become a Wererat. Dungeon markers use their own stable seed, and grant-rolled exterior encounters use the member's species die."
-  - "The owner calls ten ordinary Rats once while the Wererat is alive, hostile, and at or below half health. The call is retained by saves and foe streams."
+  - "Only ordinary Rat selections can become a Wererat. Dungeon markers use their own stable seed, and grant-rolled exterior encounters use the member's species roll."
+  - "The owning client calls ten ordinary Rats once while the Wererat is alive, hostile, and at or below half health. The call is stored in saves and enemy streams."
 traps:
-  - "Spawn the swarm through the usual loose foe path and mark the Rats as summoned so corpse loot stays empty."
-  - "Place the Wererat in the original dungeon slot so saved and streamed foe indices keep their meaning."
+  - "Spawn the swarm through the usual loose enemy path and mark the Rats as summoned so corpse loot stays empty."
+  - "Place the Wererat in the original dungeon slot so saved and streamed enemy indices keep their meaning."
 tags:
   - wererat
   - encounters

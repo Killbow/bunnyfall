@@ -30,5 +30,5 @@ tags:
 `SPECIAL_ARTIFACT_HANDLERS` in `src/items/artifactEffects.js` holds the Mace's `strikes`, `magicRound` and `unequipped`
 hooks. Its state lives in one `maceState` active effect: `maxMagickaIncrease`, `statMods` and `statMaxMods`.
 `drainStrength` writes a real `drainAttribute` entry on the target through `increaseDrainMagnitude` and returns the
-amount actually drained. Before the cap, 200 strikes on one foe took Strength 100 to 530, and with it natural
+amount actually drained. Before the cap, 200 strikes on one enemy took Strength 100 to 530, and with it natural
 resistance and the damage term.

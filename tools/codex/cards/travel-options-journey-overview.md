@@ -34,16 +34,16 @@ invariants:
   - "`createTravelOptions().update` runs in this order: close the stopping window once it is on top; `H` shows help; town-key, sea-leg, and gates-shut checks; `TravelAutopilot.update` (returns early when `gamePaused`); HUD or other windows interrupt; the follow key; ring path crossing; cautious health then fatigue; `LOC_PAUSE_NEAR` location stop; ocean stop; enemies stop; new disease interrupts and shows health; steering stop; `applyRate`; idle follow key; junction map upkeep."
   - "`interruptTravel` calls `setTimeScale(1)`, restores mouse look and weather/sound, and keeps a named destination for resume. A spot route (no summary) is dropped."
   - "Save load calls `clearTravelDestination` (`src/world/worldSaveLoad.js`). No travel-options state goes into the save."
-  - "Online, `ONLINE_ROOM_MOD_KEYS['travel-options']` (`src/platform/onlineLane.js`) forces `Enabled`, `CautiousTravel.PlayerControlledCautiousTravel`, `StopAtInnsTravel.PlayerControlledInnsTravel`, and `ShipTravel.OnlyFromPorts`. A land fast travel online says `ONLINE_LAND_TRAVEL_REFUSAL` instead of teleporting."
+  - "Online, `ONLINE_ROOM_MOD_KEYS['travel-options']` (`src/platform/onlineLane.js`) forces `Enabled`, `CautiousTravel.PlayerControlledCautiousTravel`, `StopAtInnsTravel.PlayerControlledInnsTravel`, and `ShipTravel.OnlyFromPorts`. A land fast travel online shows `ONLINE_LAND_TRAVEL_REFUSAL` instead of teleporting."
   - "TravelPopUpWindow reads hasHorse, hasCart, and hasShip once in its constructor, so ownership gained while it is open does not change its trip time or cost."
   - "`freeTavernRooms` is read through the popup's deps on every refresh, so the free-rooms perk can change while the popup is open. The horse, cart, and ship flags do not change after construction."
-  - "enoughGoldCheck passes when gold covers trip.totalCost and gold pieces cover trip.piecesCost, the inn nights part of the fare."
+  - "enoughGoldCheck passes when gold covers trip.totalCost and gold pieces cover trip.piecesCost, the part of the fare for inn nights."
   - "For a coordinates-only or player-controlled trip without an immersive kind, callFastTravelGoldCheck calls onTravel before enoughGoldCheck, so a walked trip pays no fare and skips the gold check."
   - "The popup applies guildFastTravel to the travel time before it calls calculateTripCost, so a guild time reduction can also lower the cost. Daggerfall Unity uses this order on purpose; do not reorder."
 traps:
   - "Boot order (`BOOT-TDZ`/`BOOT-TDZ2`): `travelOptions`, `_travelRegionSeen`, `_travelWeatherOff`, and `_travelSoundsOff` are declared in `src/scenes/world.js` before the first pixel build, and `pixelBuild.js` checks `host.travelOptions && dfLocation` before calling `initLocationRects`. Moving them below the builder throws in the temporal dead zone."
   - "Fare haggling (`TO-FARE`) reads `skillValue(e, SKILLS.Mercantile)`, never a `'mercantile'` stat. Online, `scaleTripCost` also halves both fare halves via `essentialPrice` (`ESSENTIALS-HALF`)."
-  - "The ship laws read `travelOriginMapId()`: on the player ship, the boarding port is the origin (`SHIP-PORT`)."
+  - "The ship travel rules read `travelOriginMapId()`: on the player ship, the boarding port is the origin (`SHIP-PORT`)."
   - "toScreenOrder returns width, height, and colors with no tex, so loadVendorPng uploads it with uploadTexture before drawImg, which draws img.tex."
 dfu: []
 tags:
@@ -56,7 +56,7 @@ tags:
 
 Travel Options routes eligible overland journeys through real-time accelerated walking across the streamed exterior world rather than instant teleportation.
 
-## Entry Gate, Boot Order, and Online Laws
+## Entry Gate, Boot Order, and Online Rules
 
 When `isPlayerControlledTravel(settings, { speedCautious, sleepModeInn, travelShip })` in `src/ui/travelPopUp.js` holds (`travelShip` is false, `cautiousTravel` or not `speedCautious`, and `stopAtInnsTravel` or not `sleepModeInn`), `src/scenes/world.js` launches `beginAcceleratedTravel` instead of classic fast travel. To avoid temporal dead zone crashes (`BOOT-TDZ` and `BOOT-TDZ2`), `world.js` declares `travelOptions`, `_travelRegionSeen`, `_travelWeatherOff`, and `_travelSoundsOff` before initial terrain generation, and `src/world/pixelBuild.js` verifies `host.travelOptions && dfLocation` before calling `initLocationRects` or `setLocationRects`. Loading a save calls `clearTravelDestination` (`src/world/worldSaveLoad.js`); no journey state persists in saves.
 

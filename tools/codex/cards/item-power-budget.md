@@ -28,12 +28,12 @@ related:
 invariants:
   - "`ITEMS` (`src/combat/balance/items.js`, `BALANCE.ITEMS`) holds `ROLL_MOST` 2.0, the worn caps (`WEARER_CAPS`, read by `lootPowers.js`) and `REFLECT_MOST` 0.5."
   - "A weapon's roll stage (affix and gem damage x hardened template x heirloom) is at most `ROLL_MOST` over its template roll: `heirloomDamagePct` gives only what the other two leave."
-  - "One power to a Rare: `imprintChoices` keeps to the record's `templates`, `imprintRefusal` answers `enchanted` on a piece with Item Maker rows, and `enchantDecision` / `itemMakerRefuses` refuse an imprinted piece."
-  - "An imprint carries `imprintLaw` (`IMPRINT_LAW` 18). From law 18 the law refuses a stamped imprint off its record's list or beside a maker row, and a row stamped 18+ beside any imprint; unstamped imprints keep their pairs (`MAKER_ERA_IMPRINT`)."
+  - "One power to a Rare: `imprintChoices` stays within the record's `templates`, `imprintRefusal` returns `enchanted` on a piece with Item Maker rows, and `enchantDecision` / `itemMakerRefuses` refuse an imprinted piece."
+  - "An imprint carries `imprintLaw` (`IMPRINT_LAW` 18). From imprint version 18 the item validation rejects a stamped imprint that is not on its record's list or that sits beside a maker row, and rejects a row stamped 18+ beside any imprint; unstamped imprints keep their pairs (`MAKER_ERA_IMPRINT`)."
   - "`reforgesSpent` (count at `REFORGES_MAX` 31) refuses both reforge paths (`spent`)."
   - "Ring of Namira pays back at most half the blow through `paidBack`; Mehrunes' Razor slays no `razorProof` target (player, boss, elite)."
 traps:
-  - "A judge on law 17 refuses rows stamped 18: redeploy the account service with the client."
+  - "An item validator still on imprint version 17 rejects rows stamped 18: redeploy the account service with the client."
 dfu: []
 tags:
   - item-law
@@ -43,6 +43,6 @@ tags:
 
 # Item Power Budget
 
-Fix plan R5.3 (13 C7; EQP-05, 06, 08, 09, 10). The item card names each capped line's worn-together top
-(`wearerCapLine`) and tells an unidentified piece's lines work while worn. `itemBudgetJudge.mjs` mints every item kind
+Fix plan R5.3 (13 C7; EQP-05, 06, 08, 09, 10). The item card shows the worn-together maximum of each capped line
+(`wearerCapLine`) and says that an unidentified piece's lines work while it is worn. `itemBudgetJudge.mjs` mints every item kind
 in one tree and judges it in others (Review focus 1): pieces of the older client stay at 0 findings.

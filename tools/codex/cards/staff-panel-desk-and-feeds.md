@@ -30,7 +30,7 @@ related:
   - hidden-staff-uncounted-overview
 invariants:
   - "The watch reads only from the open panel, never from a login, a trade, or a checkpoint."
-  - "The audit log records a staff note act (`note-add`) but never the words of the note."
+  - "The audit log records a staff note act (`note-add`) but never the text of the note."
   - "`until` pins the pages of one watch read to one set: the first page returns it as `cursor`, later pages send it back, and the next poll sends it as `since`."
   - "A board notice carries the panel request id `rid`, so a repeated notice request returns the notice it already made."
   - "A staff settings document must fit in `STAFF_SETTINGS_BYTES` (`4000`), inside the 4 KiB service body limit (`MAX_BODY_BYTES`) with room for the request wrapper."

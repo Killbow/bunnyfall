@@ -18,11 +18,11 @@ related:
 invariants:
   - "Poses mode: five poses (idle, windup, strike, hurt, dead) x three views (front, side, back) at public/art/bestiary/<slug>/<pose>-<view>.png, laid out as mobile records walk 0-4, attack 5-9, hurt 10-14, idle 15-19, dead 20 and 21."
   - "The back view is exactly the facings a backstab lands on (isBackFacing: record % 5 > 2)."
-  - "Frames mode names its own archive, folder and images per record (the Sentinel)."
-  - "Base mode keeps its base enemy's sprites and archive; `wash` (an RGB tint) and `dye` (0-1) recolour it in the billboard shader (batch.tint, batch.dye; the Rattler's blue). A blight tint wins over a wash."
-  - "A picture that fails to load drops the file back to its base enemy's sprite, never an invisible foe."
+  - "Frames mode names its own archive, folder, and images per record (the Sentinel)."
+  - "Base mode keeps its base enemy's sprites and archive; `wash` (an RGB tint) and `dye` (0-1) recolor it in the billboard shader (batch.tint, batch.dye; the Rattler's blue). A blight tint takes priority over `wash`."
+  - "A picture that fails to load makes the enemy fall back to its base enemy's sprite, never an invisible enemy."
 traps:
-  - "Code motion (lean, lunge, bob, recoil) is for poses mode only; applyMotion is one line where each host sets a foe batch's origin."
+  - "Code motion (lean, lunge, bob, recoil) is for poses mode only; applyMotion is a single call where each host sets an enemy batch's origin."
 tags:
   - enemy
   - bestiary

@@ -46,5 +46,5 @@ The ruler canvas sits at height `RULER_H` above the map stage. `paintRuler` labe
 
 Label placement precomputes isle mark boxes once per pass:
 - The haunt plate selects the clear corner covering the fewest marks.
-- Ship pointer words evaluate candidate spots before lesser names, choosing the first clear spot or fewest collisions.
+- Ship pointer labels choose among candidate spots before lesser labels do, taking the first clear spot or the one with the fewest collisions.
 - Isle fallback labels respect canvas bounds, and the single-line isle note truncates with an ellipsis.

@@ -27,7 +27,7 @@ invariants:
 traps:
   - "`TELEPORT_SPEED` is a speed (`40 m/s * dt`), not a distance, so a frame hitch does not erase a running enemy trail."
   - "Player prints come from `footfall` (the footstep machine), never from strides, so each step prints once."
-  - "Daggerfall Unity flashes the screen only for an enemy blow or arrow, a dungeon trap, and fall damage, never for spell, poison, disease, or starvation damage. The port also calls `flashPlayerDamage` for its own setbacks, so do not add spell or poison callers. `shakePlayerDamage` reaches the same listener with no flash for the gate boss's elemental blows."
+  - "Daggerfall Unity flashes the screen only for an enemy blow or arrow, a dungeon trap, and fall damage, never for spell, poison, disease, or starvation damage. The game also calls `flashPlayerDamage` for its own setbacks, so do not add spell or poison callers. `shakePlayerDamage` reaches the same listener with no flash for the gate boss's elemental blows."
 dfu:
   - "Assets/Scripts/Game/Player/VitalsChangeDetector.cs"
 tags:
@@ -50,4 +50,4 @@ Enemies step every `STRIDE` (`0.7` m), guarded by `TELEPORT_SPEED` (`40 m/s * dt
 
 ## Screen Spatter
 
-`src/ui/bloodScreen.js`, `src/ui/hud.js`, and `src/ui/hudVitals.js` spatter only when `playerDamageFlash.takeBlow()` and `lastHealthLostPercent() >= SCREEN_SPATTER_MIN` hold (`resetVitalsDetector` un-primes on load, spells, or surrender). Hits add `1..5` drops (most at `SCREEN_DROPS_AT = 0.5`), capped at `12`, living `2.5` s and fading over the last `40%`.
+`src/ui/bloodScreen.js`, `src/ui/hud.js`, and `src/ui/hudVitals.js` spatter only when `playerDamageFlash.takeBlow()` and `lastHealthLostPercent() >= SCREEN_SPATTER_MIN` hold (`resetVitalsDetector` un-primes on load, spells, or surrender). Hits add `1..5` drops (most at `SCREEN_DROPS_AT = 0.5`), capped at `12`, lasting `2.5` s and fading over the last `40%`.

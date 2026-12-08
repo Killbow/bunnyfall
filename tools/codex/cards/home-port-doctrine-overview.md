@@ -1,6 +1,6 @@
 ---
 slug: home-port-doctrine-overview
-title: "Home: Port Doctrine and Process Laws"
+title: "Home: Porting Principles and Process Rules"
 domain: overview
 kind: overview
 files:
@@ -34,9 +34,9 @@ tags:
   - port
 ---
 
-# Home: Port Doctrine and Process Laws
+# Home: Porting Principles and Process Rules
 
-Bunnyfall is a framework-free WebGL2, Vite, and Node ESM browser client that translates Daggerfall Unity gameplay systems into JavaScript modules. Every translated C# member resides in a single canonical module that other systems import rather than duplicate.
+Bunnyfall is a framework-free WebGL2, Vite, and Node ESM browser client that translates Daggerfall Unity gameplay systems into JavaScript modules. Every translated C# member lives in a single canonical module that other systems import rather than duplicate.
 
 ## Core Architecture Links
 

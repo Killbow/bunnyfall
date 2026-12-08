@@ -1,6 +1,6 @@
 ---
 slug: integrity-pvp-duel-and-wild-referees
-title: "PvP Referees: Arms Bounds, Duels, and Wild Zone Falls"
+title: "PvP Referees: Weapon Limits, Duels, and Wild Zone Deaths"
 domain: multiplayer
 kind: subcard
 parent: integrity-arc-overview
@@ -32,11 +32,11 @@ related:
   - room-engine-and-hub-sharding
 invariants:
   - "Referee vitality equals `300 + 2 * renownLevel` from the signed relay token and never alters persistent character health."
-  - "Incoming blows are clipped to signed weapon bounds, capped by `ARMS_TOP_MAX` (`32`, pinned to `TOKEN_ARMS_TOP_MAX`)."
+  - "Incoming hits are limited to signed weapon bounds, capped by `ARMS_TOP_MAX` (`32`, pinned to `TOKEN_ARMS_TOP_MAX`)."
   - "`SIEGE_CASTS` permits at most `3` casts per `5000` ms window, with `damageMax = 60` and `healMax = 40`."
   - "Guildmates count as kin in the wild zone and cannot damage each other."
-  - "Wild falls settle through two-phase escrow so the victim loses the selected worn item only when the killer collects it."
-  - "A socket's zone is its own word, and a blow lands only where both fighters said they are in the zone. A death the referee did not see credits the last fair striker within `WILD_REF.creditMs`, and the killer has `WILD_REF.pickMs` to pick one worn piece before the fall is signed without one."
+  - "Wild zone deaths settle through two-phase escrow so the victim loses the selected worn item only when the killer collects it."
+  - "Each socket reports its own zone, and a hit lands only when both fighters report being in the same zone. A death the referee did not see credits the last fair attacker within `WILD_REF.creditMs`, and the killer has `WILD_REF.pickMs` to pick one worn piece before the death is signed without one."
 traps:
   - "A wild-zone death caused by an enemy rather than a player drops nothing."
   - "Player kills in the wild zone drop bag and cart items plus a tenth of the purse (`FOE-KEEPS`), while worn gear stays on the victim except for the single worn piece the killer picks."
@@ -50,11 +50,11 @@ tags:
 
 Relay referees in `server/src/index.js` and `src/net/online.js` validate player-versus-player combat across sieges, duels, and wild zones so clients cannot forge health, weapon reach, or loot drops.
 
-## Referee Vitality, Arms Bounds, and Duels
+## Referee Vitality, Weapon Limits, and Duels
 
-In `src/net/siegeRef.js`, each fighter receives referee vitality of `300 + 2 * renownLevel` from the signed token, leaving saved character health untouched. Weapon blows are clipped to token-signed reach and damage bounds up to `ARMS_TOP_MAX = 32` (pinned to `TOKEN_ARMS_TOP_MAX`). `SIEGE_CASTS` limits spell casts to 3 per 5,000 ms window (`damageMax: 60`, `healMax: 40`).
+In `src/net/siegeRef.js`, each fighter receives referee vitality of `300 + 2 * renownLevel` from the signed token, leaving saved character health untouched. Weapon hits are limited to token-signed reach and damage bounds up to `ARMS_TOP_MAX = 32` (pinned to `TOKEN_ARMS_TOP_MAX`). `SIEGE_CASTS` limits spell casts to 3 per 5,000 ms window (`damageMax: 60`, `healMax: 40`).
 
-Duels (`src/net/duelRef.js` and `src/net/duelSession.js`) enforce `DUEL_REF` timers (`startWaitMs: 8000` and `outMs: 2000`) and `ROYAL_RING` bounds (`radiusM: 12`, `countdownMs: 3000`, and `boutMs: 300000`). Completed bouts record outcomes in `duel_results` through `/v1/duel/claim` and `/v1/duel/loss`.
+Duels (`src/net/duelRef.js` and `src/net/duelSession.js`) enforce `DUEL_REF` timers (`startWaitMs: 8000` and `outMs: 2000`) and `ROYAL_RING` bounds (`radiusM: 12`, `countdownMs: 3000`, and `boutMs: 300000`). Completed bouts record outcomes in `duel_results` through `/v1/duel/claim`; `/v1/duel/loss` is retired and returns 410.
 
 ## Wild Zone Combat and Two-Phase Escrow
 

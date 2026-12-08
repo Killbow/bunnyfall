@@ -1,6 +1,6 @@
 ---
 slug: "ledger-law-pose-freshness-and-room-caps-overview"
-title: "Ledger Law Migration, Boss Pose Freshness, and Shared Dungeon Caps"
+title: "Ledger Validation Migration, Boss Pose Freshness, and Shared Dungeon Caps"
 domain: "integrity"
 kind: "overview"
 parent: null
@@ -34,12 +34,12 @@ related:
 invariants:
   - "Migration `0178_rpt1026_ledgerlaw.sql` adds `products.handed_to` and `realm_characters.law_v` (`server-account/src/service.js` and `server-account/src/ledger.js`), deploying independently of relay protocol bumps (`src/net/wire.js`)."
   - "Relay blows in Hour and Ketch boss fights drop whenever the striker pose is older than `SD_POSE_FRESH_MS` (`25` s in `src/net/sdRemnant.js`) or `KT_POSE_FRESH_MS` (`25` s in `src/net/ketch/ketchBrain.js`), enforced in `server/src/world/sdFight.js` and `server/src/world/ketch.js`."
-  - "Shared dungeon enemy bodies cap at `SHARED_FOES_MAX = 32` with `XF_STANDING = 2` (`src/scenes/dungeonContext.js`) so late joiners retain standing bodies."
+  - "Shared dungeon enemy bodies cap at `SHARED_FOES_MAX = 32` with `XF_STANDING = 2` (`src/scenes/dungeonContext.js`) so late joiners still see the existing enemies."
   - "One-shot audio voices cap at `REAL_VOICES = 32` (`src/audio/audio.js`), and Portal Stones and peer wagons are refused within `EVENT_GROUND_M = 40` m of active breaches, arches, and fallen stars (`src/worldEvents/eventGround.js`)."
 traps:
   - "Always read `ACCOUNT_VERSION` (`server-account/src/service.js`) and `RELAY_VERSION` (`src/net/wire.js`) live rather than hardcoding historical version tags."
   - "Absent boss-fight contributors retire after `ABSENT_RETIRE_MS = 30` s (`src/net/gateBrain.js`) and restore at current boss HP share upon landing a fresh blow."
-  - "Unlike Daggerfall Unity, the frame cap holds under VSync (`frameCapFps` in `src/platform/frameCap.js`). Off holds at `LIFTED_OFF_FPS` only where the desktop shell lifted the wait at launch (`installFramePacer`)."
+  - "Unlike Daggerfall Unity, the frame cap holds under VSync (`frameCapFps` in `src/platform/frameCap.js`). With the frame cap set to Off, the game holds at `LIFTED_OFF_FPS` only where the desktop shell lifted the wait at launch (`installFramePacer`)."
 dfu: []
 tags:
   - "ledger-law"
@@ -48,7 +48,7 @@ tags:
   - "integrity"
 ---
 
-# Ledger Law Migration, Boss Pose Freshness, and Shared Dungeon Caps
+# Ledger Validation Migration, Boss Pose Freshness, and Shared Dungeon Caps
 
 Migration `0178_rpt1026_ledgerlaw.sql` (`server-account/migrations/0178_rpt1026_ledgerlaw.sql`) adds `products.handed_to` and `realm_characters.law_v` in `server-account/src/service.js` and `server-account/src/ledger.js` independently of relay protocol bumps in `src/net/wire.js`. Callers always read `ACCOUNT_VERSION` and `RELAY_VERSION` live rather than hardcoding historical tags across `src/net/online.js`, `src/homes/decorGrants.js`, and `src/platform/frameCap.js`.
 

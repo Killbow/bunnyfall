@@ -28,10 +28,10 @@ related:
 invariants:
   - "`clampStatements` writes a `prof_carried_gate` row only when `seen` is `null` or equals the current total; when it fires, it cuts origins in `CLAMP_ORDER` (`gold`, `bought`, `own`) down to `held` and never raises the count."
   - "`DEPOSIT_ORDERS` maps `all` to `['gold', 'bought', 'own']`, and `spend` or `work` to `['bought', 'own']`; `DEPOSIT_MAX = WITHDRAW_MAX = 200` per deposit, refusing with `carried-short` or `stores-full` (`5000`)."
-  - "A repeated `rid` is answered idempotently from its `prof_deposits` row (`repeat: true`)."
+  - "A repeated `rid` returns the stored result from its `prof_deposits` row (`repeat: true`) and deposits nothing again."
 traps:
-  - "`depositMany` takes items via `takeCarried`, stamps each in `entity.bagTakes`, saves one checkpoint (`carry.flush`), and then posts each deposit; if the checkpoint fails, every take is rolled back (`deposit-unsaved`), while if one answer is kept, remaining deposits stay kept (`deposit-kept`) for the next settle."
-  - "`heldNow` reports `max(held, seenNow)` while another carried harvest or withdrawal is pending so the service never cuts units that have not been minted yet, and `strayStamps` re-asks unsettled deposits on reload."
+  - "`depositMany` takes items via `takeCarried`, stamps each in `entity.bagTakes`, saves one checkpoint (`carry.flush`), and then posts each deposit; if the checkpoint fails, every take is rolled back (`deposit-unsaved`), while if one deposit request is saved for a later retry because no reply arrived, the remaining deposits are saved too (`deposit-kept`) for the next settle."
+  - "`heldNow` reports `max(held, seenNow)` while another carried harvest or withdrawal is pending so the service never cuts units that have not been minted yet, and `strayStamps` resends unsettled deposits on reload."
 dfu: []
 tags:
   - materials-bag

@@ -28,8 +28,8 @@ tables:
   - rp_reports
 related: []
 invariants:
-  - "A profile is keyed by the realm character id; readers ask by that id or by the relay-vouched account (`sub`) plus the name the player shows."
-  - "Profile words and relationship notes are masked by `maskText` on save and capped per field by `RP_FIELDS`; writing them takes a linked account."
+  - "A profile is keyed by the realm character id; other players look a profile up by that id or by the relay-vouched account (`sub`) plus the name the player shows."
+  - "Profile text and relationship notes are masked by `maskText` on save and capped per field by `RP_FIELDS`; writing them takes a linked account."
   - "The pose's `rs` (1 IC, 2 OOC, 3 Looking for RP, 4 Busy, 5 AFK) is omitted at 0 and dropped by `validPose` when the `rpProfile` switch is off."
   - "Relationships are one-sided; `mutual` is shown only when both rows are public."
 traps:
@@ -51,9 +51,9 @@ faith, appearance, story, personality, likes, dislikes, hooks, and OOC notes (pr
 **Story tab.** `profileWindow.js` asks `setProfileStoryTab`'s provider (`rpProfileHost.js`) for a Story tab node. A
 view marked `storyOnly` (opened by `/story <name>` or Read their story) shows the story alone under the head.
 
-**Status.** `/status <word>` or the RP status row sets it, sends it on the pose and stores it with `/v1/rp/status`. The
-name layer draws it under the name. Looking for RP marks roster rows (`rpRoster.js`), from the pose nearby or the
-`/v1/rp/looking` list.
+**Status.** `/status <word>` or the RP status row sets it, sends it on the pose, and stores it with `/v1/rp/status`. The
+overhead name tag shows it under the name. Looking for RP marks roster rows (`rpRoster.js`), using the pose of nearby
+players or the `/v1/rp/looking` list.
 
 **Relationships** (`rp_relations`, 0242): added from another player's Story tab.
 

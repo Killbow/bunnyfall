@@ -40,7 +40,7 @@ Complementing `room-engine-and-hub-sharding`, this card covers the relay CPU and
 
 ## Socket Indexing, Lazy Attachments, and Wire 2 Poses
 
-Inside `Room` (`server/src/index.js` and `server/src/relayScale.js`), `_all` reuses its in-memory socket map for `IDX_TRUST_MS = 1000` between `state.getWebSockets()` reconciliation scans, and socket attachments flush lazily every `ATTACH_LAZY_MS = 2000` (or at once when movement stops). `_poseFrame` is kept separate from `_message` so V8 optimizes both methods, selecting the `POSE_FAN_MAX = 32` nearest peers (`src/net/wire.js`) in linear time. Halo peers receive pose updates only on welcome, map-pixel crossings, `HALO_STEP_M = 8` meter steps, stop, or heartbeat.
+Inside `Room` (`server/src/index.js` and `server/src/relayScale.js`), `_all` reuses its in-memory socket map for `IDX_TRUST_MS = 1000` between `state.getWebSockets()` reconciliation scans, and socket attachments flush lazily every `ATTACH_LAZY_MS = 2000` (or at once when movement stops). `_poseFrame` is a separate method from `_message` so V8 optimizes both methods; it selects the `POSE_FAN_MAX = 32` nearest peers (`src/net/wire.js`) in linear time. Halo peers receive pose updates only on welcome, map-pixel crossings, `HALO_STEP_M = 8` meter steps, stop, or heartbeat.
 
 Under Wire 2 (`src/net/wire.js` and `src/net/online.js`), `slimPose` quantizes `y` to centimeters everywhere, while `x` and `z` use whole world units in `nativePoseRoom` rooms and centimeters (`SLIM_SCENE_STEPS = 100`) in interior or local scenes. The relay batches outgoing poses every `POSE_BATCH_MS = 50` and roster diffs every `ROSTER_BATCH_MS = 1000`, flushing early if a batch reaches `WIRE2_BATCH_MAX = 512`.
 

@@ -19,12 +19,12 @@ related:
   - item-law-shop-rows
 invariants:
   - "A form-crafted piece carries its craft mods as claim `g` ([h, t, l, a]) and its look as claim `x` in its signed product record; `modsOf` and `lookOf` (`src/net/productRecord.js`) read them."
-  - "`temperPiece` (`server-account/src/profCraft.js`) re-signs the record with `x` and `g` kept, so the tempered piece mints with the same mods and look."
+  - "`temperPiece` (`server-account/src/profCraft.js`) re-signs the record and keeps `x` and `g`, so the tempered piece mints with the same mods and look."
   - "`pieceOf` (`server-account/src/marketShared.js`) sends `mods` and `look` from the record, and `mintPiece` (`smithItems.js`) applies them when the buyer's client mints the piece."
-  - "`temperItem` re-mints with `modsOf(record)`, else the piece's own `craftMods` (a record a temper re-signed before the fix has no `g`), and `craftMods` is in `TEMPER_MINTED`."
+  - "`temperItem` re-mints with `modsOf(record)`, else the piece's own `craftMods` (a record that a temper re-signed before the fix has no `g`), and `craftMods` is in `TEMPER_MINTED`."
 traps:
   - "A claim dropped from a re-signed record is lost for good: every later temper and every market sale mints from the record, not from the item."
-  - "Masterwork lines (`l`) are not passed on temper: a Masterwork cannot be tempered."
+  - "Masterwork lines (`l`) are not passed on when tempering: a Masterwork cannot be tempered."
 dfu: []
 tags:
   - professions

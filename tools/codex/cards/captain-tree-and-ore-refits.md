@@ -21,11 +21,11 @@ invariants:
   - "Captain level derives from `captainXpOf(log)` through `levelOf` and caps at `CAPTAIN_LEVEL_MAX` (`30`), with `starPoints(level)` granting `level - 1` points (at most `29`)."
   - "`xpForLevel(L)` evaluates `Math.round(100 * (L - 1) ** 1.6)`."
   - "`CAPTAIN_STARS` defines `38` stars (`1` Helm root, `19` Master stars, and `18` Commander stars), with `CAPTAIN_CROSS` linking neighboring branches."
-  - "`refundable(held, id)` permits refunding a star only when `takesBack(held, id).length === 1`, ensuring no remaining held star loses its connection to the Helm."
+  - "`refundable(held, id)` permits refunding a star only when `takesBack(held, id).length === 1`, ensuring no remaining allocated star loses its connection to the Helm."
   - "`meltable(item)` rejects items that are equipped, locked, bound, summoned, quest-flagged, artifacts, sigils, player-crafted (`provenance`), enchanted, magic, non-common, affixed, legendary, or socketed."
 traps:
   - "Ore refit tiers sit above `BASE_TIERS`; always index `ORE_TIERS` via `ORE_TIERS[tier - BASE_TIERS]` rather than the raw upgrade tier."
-  - "Saved skies store held stars by id and `heldStars` drops ids it does not know, so a star keeps its id even when its stats change."
+  - "Saved captain trees store allocated stars by id and `heldStars` drops ids it does not recognize, so a star keeps its id even when its stats change."
 tags:
   - naval
   - captain

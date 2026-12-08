@@ -1,6 +1,6 @@
 ---
 slug: "player-death-kept-and-arrival-holds"
-title: "Death Kept at Zero, Arrival Holds, and Enemy Fall Holds"
+title: "Death at Zero Health, Arrival Holds, and Enemy Fall Holds"
 domain: "player"
 kind: "overview"
 parent: null
@@ -38,11 +38,11 @@ invariants:
   - "Hosts supply `groundStands: (x, z) => Number.isFinite(heightAt(x, z))`; an enemy over unbuilt terrain calls `EnemyAI.holdFrame()`, clearing `inSight`, `detected`, and `wouldBeSpawned`."
   - "`restoreFall` must run after the placement's `spawn`, which clears every motion state. Calling it earlier loses the saved fall, and a fall saved just above the ground would load as a safe landing."
 traps:
-  - "`hurtPlayer`'s full-health guard against a lethal foe blow holds once per `ONE_SHOT_GUARD_S` (60 s), and `reviveForPlay` ends carried combat boons (`endDeathBoons`); see card `player-survival-guard-death-boons-and-saved-cooldowns`."
+  - "`hurtPlayer`'s full-health guard against a lethal enemy blow holds once per `ONE_SHOT_GUARD_S` (60 s), and `reviveForPlay` ends carried combat boons (`endDeathBoons`); see card `player-survival-guard-death-boons-and-saved-cooldowns`."
   - "Service windows mounted directly into a host slot can cover the death overlay, so keep the per-frame `presentPlayerDeath` check in `inputFrame.js` and keep `setDeathListener` callbacks idempotent."
   - "World of Daggerfall camp enemies spawn with `placed: true` (`standWodAction`) and never distance-cull, relying on `holdFrame()` while terrain builds."
   - "`AvoidDeath` restores `Math.trunc(maxHealth * 0.1)`, yielding `0` when `maxHealth < 10`."
-  - "`DeathScreen.loadsUnder` marks the only window a quickload is pressed from under (read in `src/scenes/world.js` and `src/ui/input.js`). Every other window keeps its keys, because a load from under a window that holds items it took off the old save would hand them back on close."
+  - "`DeathScreen.loadsUnder` marks the only window from under which a quickload can be pressed (read in `src/scenes/world.js` and `src/ui/input.js`). Every other window keeps its keys, because a load pressed from under a window that holds items taken off the old save would hand them back on close."
 dfu: []
 tags:
   - "death"
@@ -53,10 +53,10 @@ tags:
   - "come-sail-away"
 ---
 
-# Death Kept at Zero, Arrival Holds, and Enemy Fall Holds
+# Death at Zero Health, Arrival Holds, and Enemy Fall Holds
 
 Player death presentation, streaming arrival motor holds, and enemy terrain waits coordinate across `src/characters/playerEntity.js`, `src/scenes/frame/inputFrame.js`, `src/scenes/frame/motorFrame.js`, and `src/characters/enemyMotor.js`.
 
-- **Zero-health transitions and death presentation:** `hurtPlayer` (`src/characters/playerEntity.js`) triggers death only on the alive-to-zero transition (`wasAlive && entity.health === 0`), running `_avoidDeathHook` once (`Math.trunc(maxHealth * 0.1)`) before `hearDeath` and `_deathPresenter`. To recover if a window mounted into a host slot replaces `DeathScreen` (`src/ui/deathScreen.js`, `src/scenes/worldModes.js`), `src/scenes/frame/inputFrame.js` invokes `presentPlayerDeath(playerEntity)` whenever `shared.playerSpawned && health <= 0`, `worldMoveBusy()` is false, no `DeathScreen` holds `townTalk.overlay`, `modes.deathUp()` is false, and `successionOpen()` is false.
+- **Zero-health transitions and death presentation:** `hurtPlayer` (`src/characters/playerEntity.js`) triggers death only on the alive-to-zero transition (`wasAlive && entity.health === 0`), running `_avoidDeathHook` once (`Math.trunc(maxHealth * 0.1)`) before `hearDeath` and `_deathPresenter`. To recover when a window mounted into a host slot replaces `DeathScreen` (`src/ui/deathScreen.js`, `src/scenes/worldModes.js`), `src/scenes/frame/inputFrame.js` invokes `presentPlayerDeath(playerEntity)` whenever `shared.playerSpawned && health <= 0`, `worldMoveBusy()` is false, no `DeathScreen` holds `townTalk.overlay`, `modes.deathUp()` is false, and `successionOpen()` is false.
 - **Arrival and enemy terrain holds:** `_seasonStraightening` latches inside `_teleportToPixel` (`src/scenes/world.js`, `src/player/deathRespawn.js`) before its first `await` and clears in `finally`; `motorFrame.js` holds `src/player/motor.js` (`holdFrame`) while `_seasonStraightening`, `_seasonHoldKey`, or `_partyArrivalPending` is active. Exterior enemies and guards (`src/characters/exteriorFoes.js`, `src/characters/cityGuards.js`), including `placed: true` camp spawns (`standWodAction` in `src/world/wodSites.js`), test `groundStands: (x, z) => Number.isFinite(heightAt(x, z))` and call `EnemyAI.holdFrame()`, clearing `inSight`, `detected`, and `wouldBeSpawned`.
 - **Travel surf and regional banking:** `src/scenes/frame/sceneFrame.js` skips `csaDrawWaves()` during travel view, while `src/trade/banking.js` and `src/ui/enhancedPorts.js` keep offline deposits regional and fold online branches into one Empire account.

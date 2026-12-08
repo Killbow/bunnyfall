@@ -29,20 +29,20 @@ related:
   - "enemy-expansion-registry-sprites-and-bodies"
   - "enemy-expansion-troll-corpse-lifecycle"
 invariants:
-  - "Monster group checks (Detect, Dispel, Pacify, skeletal) go through the single leaf in src/combat/enemyGroups.js."
+  - "Monster group checks (Detect, Dispel, Pacify, skeletal) go through the single shared module in src/combat/enemyGroups.js."
   - "resetPlayerGpsState(jump) clears the in-rect state only for jumps in RESET_ON (load and fast travel), matching PlayerGPS.ResetState."
-  - "adaptBlowClass treats class IDs >= 128 as person classes; bare monster blows are not hands."
+  - "adaptBlowClass treats class IDs >= 128 as person classes; bare monster attacks do not count as hand strikes."
   - "Every corpse mint picks its texture through corpseTextureOf, so female variants get FemaleCorpseTexture."
   - "Street and interior corpse markers animate multi-frame corpses through tickCorpseMarkers."
   - "Troll un-death clears corpseDestroyed; room body fate persists through `validSharedFoe` on the dead record."
-  - "peerBodies honors the flat noShadow carried on `foeFx`."
+  - "peerBodies honors the noShadow flag carried on `foeFx`."
 traps:
-  - "The Barbarian (career 15) must not inherit the Skeletal Warrior rule through a shared door."
+  - "The Barbarian (career 15) must not inherit the Skeletal Warrior rule through a shared check."
   - "readCareerTable throws on a cell past a short line; it does not treat a missing cell as empty."
   - "Encounter-table names match case-insensitively (C# OrdinalIgnoreCase)."
   - "Overworld bands must be built through `setupFoeLook`, or spectral opacity and NoShadow break."
   - "mobileBillboardSize caches per texture and record; do not mint new objects every frame."
-  - "On a same-dungeon quickload, load the saved body again and clean up the ash flats on rebuild, or the troll comes back to life."
+  - "On a same-dungeon quickload, load the saved body again and clean up the ash billboards on rebuild, or the troll comes back to life."
 dfu:
   - "MeanerMonsters.cs"
   - "EnemyDeath.cs"
@@ -60,4 +60,4 @@ All fifty Enemy Expansion enemy names localize through `t()` in `src/mods/enemyE
 
 ## Visuals, Corpse Markers, and Troll Revival
 
-Overworld bands in `src/characters/exteriorFoes.js` build appearances through `setupFoeLook` (`src/characters/foeLook.js`) to preserve spectral opacity and shadow flags, while `src/net/peerBodies.js` honors `noShadow` on `foeFx`. Corpse creation in `src/characters/corpseMarker.js` and `src/characters/corpsePrefabHost.js` selects textures via `corpseTextureOf` (assigning `FemaleCorpseTexture` to female variants), uploads archive textures with `readOnly`, caches `mobileBillboardSize`, and animates multi-frame corpses via `tickCorpseMarkers`. In `src/mods/enemyExpansion/dexTroll.js` and `src/scenes/dungeonContext.js`, troll revival clears `corpseDestroyed`, persists body fate via `validSharedFoe`, and reloads saved bodies while clearing ash flats on same-dungeon quickloads.
+Overworld bands in `src/characters/exteriorFoes.js` build appearances through `setupFoeLook` (`src/characters/foeLook.js`) to preserve spectral opacity and shadow flags, while `src/net/peerBodies.js` honors `noShadow` on `foeFx`. Corpse creation in `src/characters/corpseMarker.js` and `src/characters/corpsePrefabHost.js` selects textures via `corpseTextureOf` (assigning `FemaleCorpseTexture` to female variants), uploads archive textures with `readOnly`, caches `mobileBillboardSize`, and animates multi-frame corpses via `tickCorpseMarkers`. In `src/mods/enemyExpansion/dexTroll.js` and `src/scenes/dungeonContext.js`, troll revival clears `corpseDestroyed`, persists body fate via `validSharedFoe`, and reloads saved bodies while clearing ash billboards on same-dungeon quickloads.

@@ -18,7 +18,7 @@ related:
 invariants:
   - "strideLength(v, h, style) = min(2.3 * h * (v^2 / (G * h))^0.3, style.strideMax * h), and it returns 0 when standing."
   - "dutyFactor lerps style.duty[0] to style.duty[1] by Froude number over style.frFull."
-  - "The gait is paced by ground actually crossed (`travel`). It comes on above GAIT_LIMITS.on 0.2 m/s and goes off below off 0.1 m/s, so a body pushing at a wall stands. A frame faster than placed 60 m/s counts as a placement, not a stride."
+  - "The gait is paced by ground actually crossed (`travel`). It comes on above GAIT_LIMITS.on 0.2 m/s and goes off below off 0.1 m/s, so a body pushing against a wall stays still. A frame faster than placed 60 m/s counts as a placement, not a stride."
   - "liftProfile(s) is 0 at both ends and peaks a third of the way in (LIFT_A 1, LIFT_B 1.7)."
 traps:
   - "A turn above TURN.snap 90 degrees in one frame, or faster than rate 9 rad/s, re-plants both feet. Otherwise a foot twisted past step 26 degrees steps back under the body, and one past max 70 steps at once."
