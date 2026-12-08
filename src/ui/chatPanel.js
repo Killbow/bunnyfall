@@ -1298,7 +1298,9 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       if (input.disabled !== xin.disabled) input.disabled = xin.disabled;
       xt?.paint?.();
     }
-    const ph = xin ? xin.placeholder : on ? `Say something: ${on.place ?? on.label}` : t('chat.sayPlaceholder', 'Say something');
+    const ro = !xin && !!on?.readOnly;
+    if (!xin && input.disabled !== ro) input.disabled = ro;
+    const ph = xin ? xin.placeholder : ro ? t('chat.readOnlyPlaceholder', 'This tab is read-only') : on ? `Say something: ${on.place ?? on.label}` : t('chat.sayPlaceholder', 'Say something');
     if (input.placeholder !== ph) input.placeholder = ph;
     const unread = log.unreadTotal();
     badgeOut.textContent = unread ? String(unread) : '';
@@ -1362,6 +1364,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     // In the DM tab what is typed is shaped into the selected tool's line, and the box stays open for the next one.
     const text = x && typed.trim() && !typed.trimStart().startsWith('/') ? x.shape(typed) : typed;
     if (text === null) return;
+    if (!x && log.tab(log.active)?.readOnly) return;
     if (x) keep = true;
     const find = findCommandOf(text);
     if (find) { input.value = ''; setQuery(find.query); input.focus?.(); return; }
@@ -1445,9 +1448,17 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       e.stopPropagation();
       return;
     }
+    // A read-only tab disables the input, so the panel's own Escape and the open key close it from anywhere.
+    if (log.open && input.disabled && e.code === 'Escape' && !e.isComposing) {
+      if (!popWrap && above()) { e.stopPropagation(); return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!menu.close()) closePanel();
+      return;
+    }
     if (!takesKey(e)) return;
     e.preventDefault(); e.stopPropagation();
-    if (log.open) input.focus?.();
+    if (log.open && input.disabled) closePanel();
+    else if (log.open) input.focus?.();
     else open();
   };
   const takesKey = (e) => {

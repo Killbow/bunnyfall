@@ -17,6 +17,7 @@ related:
   - boss-traits-overview
   - boss-traits-striker-and-owner-halves
   - damage-packet-and-foe-door
+  - combat-log-tab
 invariants:
   - "Classic career immunities cancel a spell in the saving throw first; immune elements carry 0% Spell Armor."
   - "One 70% cap covers Spell Armor, Attunement, element traits, and a kit spell share: a spell always lands at least 30%."
@@ -42,4 +43,4 @@ Three layers apply to a spell after the classic saving throw.
 - **Adaptive Attunement:** Daedra always, and elite Liches and human casters, gain 15% against an element per direct cast, up to 3 stacks. Each (caster, cast) counts once per enemy. Another element resets it, a weapon strike sheds a stack, and it falls away 10 seconds after the last cast. Procs and DoT ticks do not change it, but DoT ticks meet it.
 - **Innate Wards and Barriers:** 25% of health on normal enemies (one-shot) and 30% on elites (regrows after 10 seconds untouched). Weapons hit every kind at 2x. Arcane Wards take spells at 0.5x; a Flame, Frost, or Iron Barrier takes Frost, Fire, or Magic at 2x and other elements at 0.5x. The blow that breaks one carries its remainder to health.
 
-The HUD names the ward and shows `Attuned: <element> n/3`.
+The HUD names the ward and shows `Attuned: <element> n/3`. The door tells each blow to `combatNotes.js`, which feeds the floating defense words and the chat's Combat tab (`combat-log-tab`).

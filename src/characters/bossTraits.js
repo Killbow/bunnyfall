@@ -126,9 +126,9 @@ export function bossStrike(entity, damage, { kind = 'melee', weapon = null, elem
 /** An innate ward takes `kind` and `element` at its rate (spellArmor.js wardHitX); what breaks it carries on to health.
  * @param {any} entity
  * @param {number} damage
- * @param {{ whole?: boolean, nowS?: number, blow?: boolean, mine?: boolean, kind?: string, element?: number|null }} [o]
+ * @param {{ whole?: boolean, nowS?: number, blow?: boolean, mine?: boolean, kind?: string, element?: number|null, note?: any }} [o]
  * @returns {{ damage: number, ward: number, broke: boolean }} */
-export function bossTake(entity, damage, { whole = false, nowS = 0, blow = true, mine = true, kind = 'melee', element = null } = {}) {
+export function bossTake(entity, damage, { whole = false, nowS = 0, blow = true, mine = true, kind = 'melee', element = null, note = null } = {}) {
   const traits = bossTraitsOf(entity);
   const innate = innateWardOf(entity);
   if ((!traits.length && !innate) || whole || !blow || !(damage > 0)) return { damage, ward: 0, broke: false };
@@ -149,6 +149,7 @@ export function bossTake(entity, damage, { whole = false, nowS = 0, blow = true,
     entity.bossWard.at = nowS;
     broke = w.now > 0 && entity.bossWard.f <= 0;
     d = scaled > w.now ? Math.round(d * (1 - w.now / scaled)) : 0;
+    if (note && ward > 0) Object.assign(note, { ward: Math.round(ward), wardX: x, broke, wardKind: innate ?? 'ward' });
   }
   return { damage: d, ward, broke };
 }
@@ -267,9 +268,9 @@ export function bossStrikeAt(entity, damage, kind, weapon, element, whole, thorn
  * @param {number} nowS
  * @param {((line: string) => void) | null} say
  * @param {() => string} nameOf */
-export function bossTakeAt(entity, damage, whole, nowS, say, nameOf, { blow = true, mine = true, kind = 'melee', element = null } = {}) {
+export function bossTakeAt(entity, damage, whole, nowS, say, nameOf, { blow = true, mine = true, kind = 'melee', element = null, note = null } = {}) {
   if (!bossTraitsOf(entity).length && !innateWardOf(entity)) return damage;
-  const tk = bossTake(entity, damage, { whole, nowS, blow, mine, kind, element });
+  const tk = bossTake(entity, damage, { whole, nowS, blow, mine, kind, element, note });
   if (tk.broke) say?.(bossWardBrokeLine(nameOf(), entity));
   if (bossWrathDue(entity, nowS)) say?.(bossWrathLine(nameOf()));
   return tk.damage;

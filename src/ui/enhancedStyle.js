@@ -5188,6 +5188,41 @@ ${paceControlsCss('tview')}
 .hitnum-health { font-size: calc(30px * var(--hud-scale, 1)); font-weight: 700; color: #e8544a; text-shadow: 2px 2px 0 rgba(90,0,0,0.95), 0 0 10px rgba(232,60,50,0.5); }
 .hitnum-fatigue { font-size: calc(24px * var(--hud-scale, 1)); font-weight: 600; color: #8fe27f; text-shadow: 2px 2px 0 rgba(0,40,0,0.9), 0 0 8px rgba(120,220,100,0.35); }
 .hitnum-magicka { font-size: calc(24px * var(--hud-scale, 1)); font-weight: 600; color: #7ab6ff; text-shadow: 2px 2px 0 rgba(0,20,80,0.9), 0 0 8px rgba(90,150,255,0.4); }
+/* Hit text rises from the enemy it landed on. One hit is one block: the damage number, then its labels under it, and
+   the block rises and fades as one piece. The Hit text setting picks the layout: above the head with each new hit under
+   the last, beside the enemy as a list, or above the head with each new hit a step to the side. An enemy off screen or
+   behind the camera gets its text at the screen edge on its side, with an arrow. Where the enemy's place on screen is
+   not known, the text shows in the column over the crosshair. */
+.hitcol { position: absolute; left: 0; right: 0; bottom: 58%; display: flex; flex-direction: column; align-items: flex-start;
+  gap: calc(2px * var(--hud-scale, 1)); }
+.hitcol > .hitnum { position: relative; top: auto; flex: 0 0 auto; }
+.hitstack { position: relative; left: 50%; translate: -50% 0; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+  animation: hitstack-rise var(--rise, 1500ms) cubic-bezier(0.2, 0.7, 0.3, 1) forwards; will-change: transform, opacity; }
+.hitcol.placed { right: auto; bottom: auto; width: 360px; align-items: center; translate: -50% -100%; }
+.hitcol.placed > .hitstack { left: auto; translate: none; }
+.hitcol.placed > .hitnum { left: auto; }
+.hitcol.placed.beside { translate: 0 0; align-items: flex-start; }
+.hitcol.placed.beside > .hitstack { align-items: flex-start; }
+.hitcol.placed.off-left::before, .hitcol.placed.off-right::before { content: ''; position: absolute; bottom: 6px;
+  border: calc(7px * var(--hud-scale, 1)) solid transparent; filter: drop-shadow(1px 1px 0 #050608) drop-shadow(-1px -1px 0 #050608); }
+.hitcol.placed.off-left::before { left: calc(50% - 104px); border-right-color: #f1c04f; }
+.hitcol.placed.off-right::before { left: calc(50% + 90px); border-left-color: #f1c04f; }
+.hitstack > .hitnum { position: static; transform: none; animation: none; line-height: 1.1; white-space: nowrap; }
+.hitstack > .hitnum-crit { animation: hitnum-pop 360ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes hitnum-pop { 0% { transform: scale(0.6); } 45% { transform: scale(1.3); } 100% { transform: scale(1); } }
+/* The labels under the number are in the look's reading face, pale when the enemy's defense held and gold when it
+   gave way. */
+.hitstack > .hitnum-deftag { order: 2; }
+.hitnum-deftag { font-family: var(--ui-font); -webkit-font-smoothing: auto; font-size: calc(18px * var(--hud-scale, 1)); font-weight: 600;
+  letter-spacing: 0.02em; text-shadow: 0 1px 2px #000, 0 0 5px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.6); }
+.hitnum-held { color: #d8cfae; }
+.hitnum-broke { color: #f1c04f; }
+@keyframes hitstack-rise {
+  0%   { opacity: 0; transform: translateY(8px); }
+  8%   { opacity: 1; transform: translateY(0); }
+  78%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px); }
+}
 @keyframes hitnum-rise {
   0%   { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), 10px) scale(0.9); }
   12%  { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 0) scale(1); }
@@ -5202,7 +5237,8 @@ ${paceControlsCss('tview')}
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -80px) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hitnum, .hitnum-crit { animation-name: hitnum-still; }
+  .hitnum, .hitnum-crit, .hitstack { animation-name: hitnum-still; }
+  .hitstack > .hitnum { animation: none; }
   @keyframes hitnum-still { 0% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 .pack-win { position: relative; width: min(1040px, 95vw); height: min(660px, 94dvh);   /* PX22: a short viewport keeps its rows before its margins */

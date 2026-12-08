@@ -2,7 +2,7 @@
 // and a CasterOnly spell never rolls a save. Each effect runs its first round at assignment, and a like-kind
 // recast renews the incumbent's rounds instead of stacking them, unlike classic.
 import { foeDamageMult } from '../world/wild/cromwark.js';
-import { savingThrow, rollMagnitude, EFFECT_FLAGS, careerTolerance, isDamageHealthEffect } from './spellcast.js';
+import { savingThrow, savingChance, rollMagnitude, EFFECT_FLAGS, careerTolerance, isDamageHealthEffect } from './spellcast.js';
 import { spellPowerMult, spellPierce, schoolMult, castEfficiency } from './spellPower.js';
 import { castSchool, effectiveSpellLevel } from './spellcost.js';
 import { duplicateWeights, SPELL_ECONOMY, rampShare, rampPeakTick } from '../combat/balance/spells.js';
@@ -286,8 +286,9 @@ function effectMagnitude(e, casterLevel, saveScaled, element, flag, target, roll
   let n = rollMagnitude(e, casterLevel, rolls);
   if (magCap != null && n > magCap) n = magCap;
   if (saveScaled) {
-    const percent = savingThrow(element, flag, target, 0, rolls, isDamageHealthEffect(e) ? spellPierce(caster, target) : 0);
-    if (recordSave && typeof recordSave === 'function') recordSave(percent);
+    const pierce = isDamageHealthEffect(e) ? spellPierce(caster, target) : 0;
+    const percent = savingThrow(element, flag, target, 0, rolls, pierce);
+    if (recordSave && typeof recordSave === 'function') recordSave(percent, percent <= 0 && savingChance(element, flag, target, 0, pierce).immune);
     n = Math.trunc(n * percent / 100);
   }
   return n;
@@ -445,7 +446,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
   const saveElement = (e) => (savesAsMagic(e) ? 4 : spell.element);
   const saveFlag = () => flag;
   const isDirectDamage = (e) => isDamageHealth(e) || isDamageFatigue(e) || isDamageSpellPoints(e);
-  const saveFeedback = { saved: 0 };
+  const saveFeedback = { saved: 0, immune: 0 };
   const dupWeights = duplicateWeights(spell.effects);
   const dupW = new Map((spell.effects ?? []).map((e, i) => [e, dupWeights[i]]));
   const weighed = (n, e) => { const w = dupW.get(e) ?? 1; return w === 1 || !(n > 0) ? n : Math.round(n * w); };
@@ -457,7 +458,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     && (isDamageHealth(e) || isHealHealth(e) || isShieldEffect(e) || isContinuousDamage(e) || isRegenerate(e))
     ? 100 + 100 * Math.max(1, casterLevel)
     : null;
-  const magnitude = (e) => weighed(effectMagnitude(e, casterLevel, saveScaled, saveElement(e), saveFlag(e), target, rolls, caster?.entity ?? null, isDirectDamage(e) ? (p) => { if (p <= 0) saveFeedback.saved++; } : null, lowLevelMagCap(e)), e);
+  const magnitude = (e) => weighed(effectMagnitude(e, casterLevel, saveScaled, saveElement(e), saveFlag(e), target, rolls, caster?.entity ?? null, isDirectDamage(e) ? (p, immune) => { if (p <= 0) saveFeedback.saved++; if (immune) saveFeedback.immune++; } : null, lowLevelMagCap(e)), e);
   const schoolOf = (e) => castSchool(caster?.entity ?? null, spell, e);
   const castEff = castEfficiency(caster?.cast);
   const noSchool = heldItem != null || (ctx.reflectedCount ?? 0) > 0;
@@ -1059,6 +1060,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     sinks?.say?.(localizedText('spellAbsorbed', SPELL_ABSORBED_TEXT));
   }
   if (saveFeedback.saved > 0) out.damageSaved = saveFeedback.saved;
+  if (saveFeedback.immune > 0) out.damageImmune = saveFeedback.immune;
   return out;
 }
 

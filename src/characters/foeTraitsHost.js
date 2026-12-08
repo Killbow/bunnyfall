@@ -2,11 +2,13 @@
 import { bossTraitsOf, bossTraitMask, bossTraitsOfMask, giveBossTraits, markBossWrath, bossWardShare, standBossWard,
   bossClockS, tickBossClock, bossTraitsTick, bossStrikeAt, bossTraitsTaught, bossWardBrokeLine, bossWrathLine, relayBossTraits, bossTraitWords,
   bossTraitsMetLine, hasWard } from './bossTraits.js';
-import { innateWardOf, attuneWire, readAttuneWire, attuneCast, attuneShed } from '../combat/balance/spellArmor.js';
+import { innateWardOf, attuneWire, readAttuneWire, attuneCast, attuneShed, attuneNow } from '../combat/balance/spellArmor.js';
 import { promoteEliteFoe } from './eliteFoes.js';
 import { retellHit } from '../ui/hitNumbers.js';
 import { t } from '../ui/textManager.js';
 
+/** @param {number} share the part of a blow resisted, 0..1 */
+export const resistedTag = (share) => t('bossTraits.tag.resistedPct', 'Resisted {pct}%', { pct: Math.round(Math.max(0, Math.min(1, share)) * 100) });
 export function traitWire(entity, seeded = false) {
   const out = /** @type {Record<string, number>} */ ({});
   const traited = bossTraitsOf(entity).length > 0;
@@ -39,10 +41,19 @@ export function traitsAuthority(entity, on) {
   else { if (entity.bossWard) entity.bossWardShown = bossWardShare(entity, bossClockS()) / 100; entity.bossWard = undefined; }
 }
 /** The enemy owner's Attunement word on a blow that landed: a direct cast adds a stack, a weapon strike sheds one.
+ *  Returns the change: 'add', 'switch' (another element), or 'shed', with the stacks after it; null for none.
  * @param {any} entity @param {{ kind?: string, element?: number|null, cast?: any, round?: boolean, keepStacks?: boolean }} o @param {any} by */
 export function attuneBlow(entity, { kind, element = null, cast = null, round = false, keepStacks = false }, by) {
-  if (kind === 'spell') { if (!round && !keepStacks) attuneCast(entity, /** @type {number} */ (element), by, cast, bossClockS()); }
-  else if ((kind === 'melee' || kind === 'arrow') && entity?.attune) attuneShed(entity, bossClockS());
+  const now = bossClockS(), was = attuneNow(entity, now);
+  if (kind === 'spell') { if (!round && !keepStacks) attuneCast(entity, /** @type {number} */ (element), by, cast, now); }
+  else if ((kind === 'melee' || kind === 'arrow') && entity?.attune) attuneShed(entity, now);
+  const is = attuneNow(entity, now);
+  if (!is && !was) return null;
+  if (!is) return { change: 'shed', el: /** @type {any} */ (was).el, n: 0 };
+  if (!was || was.el !== is.el) return { change: was ? 'switch' : 'add', el: is.el, n: is.n };
+  if (is.n > was.n) return { change: 'add', el: is.el, n: is.n };
+  if (is.n < was.n) return { change: 'shed', el: is.el, n: is.n };
+  return null;
 }
 export function hostLordTraits(q, say) {
   if (!q?.lord || !q.entity || bossTraitsOf(q.entity).length) return;
@@ -51,7 +62,7 @@ export function hostLordTraits(q, say) {
 }
 export function strikeTraits(entity, damage, kind, weapon, element, whole, thorns, say, via = null) {
   const d = bossStrikeAt(entity, damage, kind, weapon, element, whole, thorns, via);
-  if (d !== damage) retellHit(entity, d, t('bossTraits.tag.resisted', 'Resisted'));
+  if (d !== damage && kind !== 'spell' && damage > 0) retellHit(entity, d, resistedTag(1 - d / damage));
   for (const l of bossTraitsTaught(entity)) say?.(l);
   return d;
 }

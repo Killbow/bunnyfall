@@ -25,7 +25,8 @@ import { RESCUE_TYPE, spellHas } from './bunnySpellLaw.js';
 import { setClairvoyanceProbe } from './clairvoyance.js';
 import { applySpell, spellReflectedText, spellResistedText, hasActiveEffect, looksBlending, isSoulTrapEffect, spellSways } from './effects.js';
 import { spellToFoeOwner } from './enchantments.js';
-import { localizedText } from '../ui/textManager.js';
+import { localizedText, t } from '../ui/textManager.js';
+import { tellCombatNote, combatNotesHeard, withSpellSource } from '../combat/core/combatNotes.js';
 import { potionBundle } from '../items/potions.js';
 import { potentEffect, potentOk, scaleEffect } from '../net/alchemyLaw.js';
 import { SPELL_CAST_SOUND } from '../characters/enemySpells.js';
@@ -608,6 +609,7 @@ export function createPlayerMagic({
     }
     // The pacified flag lives on the enemy record, and only an attack restores hostility, as in classic.
     if (r.pacify && foe.ai && !foe.entity?.pacifyImmune) foe.ai.isHostile = false;
+    if (r.damageImmune && (mine || peerCaster) && combatNotesHeard()) tellCombatNote({ type: 'immune', by: mine ? 'me' : peerCaster, element: spell?.element ?? null, foe, name: foe?.entity?.name ?? null });
     const _foePos = foe?.ai?.feet ? [foe.ai.feet[0], foe.ai.feet[1] + (foe.ai.height ?? CAPSULE_HEIGHT), foe.ai.feet[2]] : null;
     const _foeId = foe?.uid ?? foe?.seq ?? foe?.entity?.id ?? null;
     if (_foePos) {
@@ -616,7 +618,7 @@ export function createPlayerMagic({
       if (r.paralyzed || hasActiveEffect(foe.entity, 'paralyze')) { showFoeWord('word', STATUS_WORDS.paralyze, { position: _foePos }); broadcastFoeIndicator(_foeId, 'word', STATUS_WORDS.paralyze, _foePos); }
       if (r.pacify) { showFoeWord('word', STATUS_WORDS.pacify, { position: _foePos }); broadcastFoeIndicator(_foeId, 'word', STATUS_WORDS.pacify, _foePos); }
       if (r.saved) { showFoeWord('saved', 'Saved!', { position: _foePos }); broadcastFoeIndicator(_foeId, 'saved', 'Saved!', _foePos); }
-      if (r.damageSaved) { showFoeWord('saved', 'Saved!', { position: _foePos }); broadcastFoeIndicator(_foeId, 'saved', 'Saved!', _foePos); }
+      if (r.damageSaved) { const w = r.damageImmune ? t('spellDefense.word.immune', 'Immune') : 'Saved!'; showFoeWord('saved', w, { position: _foePos }); broadcastFoeIndicator(_foeId, 'saved', w, _foePos); }
       if (r.reflected) { showFoeWord('word', spellReflectedText(), { position: _foePos }); broadcastFoeIndicator(_foeId, 'word', spellReflectedText(), _foePos); }
       if (r.resisted) { showFoeWord('word', spellResistedText(), { position: _foePos }); broadcastFoeIndicator(_foeId, 'word', spellResistedText(), _foePos); }
       const _nowShield = (foe?.entity?.activeEffects ?? []).some((a) => a.kind === 'shield' && !a.ended);
@@ -639,7 +641,9 @@ export function createPlayerMagic({
     if (caster?.entity && caster.entity !== playerEntity && !caster.entity.isPlayer) noteSkillChallenge(playerEntity, caster.entity);
     // Mark the harm before the spell lands, since its damage may kill the player.
     if (caster?.entity && caster.entity !== playerEntity && !caster.entity.isPlayer) markPlayerHarm(caster.entity);
-    const r = applySpell(spell, casterLevel, playerEntity, playerSinks, rolls, caster, ctx);
+    const foeCaster = caster?.entity && caster.entity !== playerEntity && !caster.entity.isPlayer ? caster.entity : null;
+    const land = () => applySpell(spell, casterLevel, playerEntity, playerSinks, rolls, caster, ctx);
+    const r = foeCaster ? withSpellSource({ name: foeCaster.name ?? foeCaster.career?.name ?? null, element: spell?.element ?? null }, land) : land();
     if (caster?.entity === playerEntity && r) tellSpellLanded({ caster: playerEntity, target: playerEntity, spell, r, self: true, reflected: !!extraCtx?.reflectedCount, took: 0, cast: caster.cast ?? null });
     if (_doorFeet && !(r.saved || r.chanceFailed || r.reflected)) mwFx.hit(spell, _doorFeet);
     if (r.paralyzed) showFoeWord('word', STATUS_WORDS.paralyze);

@@ -23,9 +23,13 @@ const ELEMENT_WORDS = [
   () => t('spellDefense.element.poison', 'Poison'), () => t('spellDefense.element.shock', 'Shock'),
   () => t('spellDefense.element.magic', 'Magic'),
 ];
+const ELEMENT_PIPS = Object.freeze(['fire', 'frost', 'poison', 'shock', 'magic']);
+const ELEMENT_GLYPHS = Object.freeze(['elementFire', 'elementFrost', 'elementPoison', 'elementShock', 'elementMagic']);
+/** @param {number|null} el */
+export const elementWord = (el) => (Number.isInteger(el) ? ELEMENT_WORDS[/** @type {number} */ (el)]?.() ?? '' : '');
 /** @param {number} el @param {number} n */
 export const attunedTag = (el, n) => t('spellDefense.attuned', 'Attuned: {element} {n}/{most}', { element: ELEMENT_WORDS[el]?.() ?? '', n, most: ATTUNE_MOST });
-const ATTUNED_RULE = () => t('spellDefense.rule.attuned', 'Each cast of one element makes this enemy resist it more. Another element resets it, and weapon strikes wear it down.');
+const ATTUNED_RULE = () => t('spellDefense.rule.attuned', 'Each cast of one element makes this enemy resist it more. Casting another element resets the resistance, and weapon strikes wear it down.');
 const titled = (e, base) => foeTitle(e, base, { traits: false });
 
 let _foe = null;

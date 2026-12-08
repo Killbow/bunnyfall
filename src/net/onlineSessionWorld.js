@@ -1,4 +1,5 @@
 import { audio, setOneShotObserver } from '../audio/audio.js';
+import { createCombatLog } from '../ui/combatLog.js';
 import { PLAYER_HIT_VOLUME } from '../audio/soundClips.js';
 import { madeRuleHere, madeSaysHere } from '../characters/madeLevel.js';
 import { mentorStatusText } from '../characters/mentorMode.js';
@@ -312,6 +313,7 @@ export function createOnlineSessionWorld(shared) {
     globalThis.addEventListener?.('pagehide', () => caravanVisitLink.close());
   };
   shared.tavernBridge = null;
+  let combatLogOff = /** @type {(() => void) | null} */ (null);
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
@@ -321,6 +323,8 @@ export function createOnlineSessionWorld(shared) {
     shared.redChat = (line) => { if (!shared.chatLog) return false; shared.chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
     shared.chatLog.push(shared.chatLog.active, { text: CHAT_GREETING_TEXT, system: true }, { quiet: true });
     shared.staffHost = createStaffFreezeHost(shared.chatLog, socialLink, shared.online, shared.staffHost);
+    combatLogOff?.();
+    combatLogOff = createCombatLog(shared.chatLog, { peerName });
     const mutedOnce = mutedNotices();
     const onMuted = ({ until }) => {
       if (!mutedOnce(until, Date.now())) return;

@@ -9,7 +9,8 @@ import { partyFoeLoses, noteFighter, noteAllyFighter, foeAllyWeight, takeWholeBl
 import { sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../../systems/sifrit/sifritLaw.js';
 import { bossBudgetTake, allyBudgetTake, isAllyStriker, FOES } from '../balance/foes.js';
 import { strikeTraits, attuneBlow } from '../../characters/foeTraitsHost.js';
-import { bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
+import { bossStrike, bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
+import { combatNotesHeard, tellCombatNote } from './combatNotes.js';
 import { damageShieldPool } from '../../characters/playerEntity.js';
 import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwarkWards.js';
@@ -128,9 +129,19 @@ function doorWrite(f, damage, o, deps) {
     if (hitter != null) noteFighter(f, hitter, deps.now());
     damage = bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), damage, deps.now(), ally ? FOES.ALLY.weight : 1);   // R4.4: per fighter and second
   }
-  if (deps.between(f, damage, _whole, o)) { _diverted = damage; return null; }
-  if ((fromPlayer || ally) && !_whole && !bypassShield && damage > 0) attuneBlow(f.entity, o, by);
-  damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer, kind, element });
+  const nameOf = () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '';
+  const told = (fromPlayer || ally) && !bypassShield && combatNotesHeard();
+  if (deps.between(f, damage, _whole, o)) {
+    _diverted = damage;
+    if (told && !peer) tellCombatNote({ type: 'sent', ally, kind, element, round: !!o.round, dealt: damage, spell: !!o.spell, foe: f, name: nameOf() });
+    return null;
+  }
+  const share = told && kind === 'spell' && !_whole ? bossStrike(f.entity, 1e6, { kind, element, by, cast: o.cast ?? null }).damage / 1e6 : 1;
+  const attune = (fromPlayer || ally) && !_whole && !bypassShield && damage > 0 ? attuneBlow(f.entity, o, by) : null;
+  const wardNote = /** @type {any} */ ({});
+  damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, nameOf, { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer, kind, element, note: wardNote });
+  if (told) tellCombatNote({ type: 'hit', by, peer: !!peer, ally, kind, element, round: !!o.round, cast: o.cast ?? null, whole: _whole, dealt: damage,
+    resisted: 1 - share, attune, ward: wardNote.ward ? wardNote : null, foe: f, name: nameOf() });
   if (!street) {
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
     if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, deps.now());

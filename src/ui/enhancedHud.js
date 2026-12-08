@@ -2,6 +2,7 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { retroScreenRect } from '../render/retroMode.js';
 import { stepGhost, chunkFrame, GHOST_HOLD } from './barLoss.js';
 import { mountHitNumbers, healNumberFor, showNumber } from './hitNumbers.js';
+import { mountDefenseWords } from './defenseWords.js';
 import { mountSpellFeedback } from './spellFeedbackIndicators.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
@@ -454,6 +455,7 @@ function build(doc) {
   injectEnhancedFonts();
      mountHitNumbers();
    mountSpellFeedback();
+  mountDefenseWords();
   const root = doc.createElement('div');
   root.className = 'hud';
   root.setAttribute('aria-hidden', 'true');
