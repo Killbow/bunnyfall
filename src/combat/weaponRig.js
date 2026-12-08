@@ -2,7 +2,7 @@
 // Morrowind arm. The classic sprite stays the default; the arm draws whole or not at all, never both.
 import { poseStrikeRect, strikePose } from './abilities/strikeMotion.js';
 
-import { abilityRigBusy, interruptCombatAbility, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
+import { abilityRigBusy, requestBasicAttack, interruptCombatAbility, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
 import { artRaceOf } from '../characters/races.js';
 import { PlayerWeapon, WEAPON_REACH, setWeaponPoseProbe, weaponPoseOf, USING_RIGHT_HAND_TEXT, handDesc } from './playerWeapon.js';
 import { eotbBody } from '../player/eotbBody.js';
@@ -607,17 +607,26 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     noteShot(weapon) { noteShotHere(weapon); },
     attackInput(dx, dy, held) {
       // The latch mirrors the live button, so a release while sheathed still counts.
+      const pressed = held && !_held;
       _held = held;
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0) return;
+      if (pressed && playerWeapon.machine.isBow && abilityRigBusy(entity, _techRig)) {
+        requestBasicAttack(entity, _techRig, () => {
+          if (getBool('Controls', 'BowDrawback') && !_held) return;
+          const strike = playerWeapon.gesture(0, 0, true, 0, 1);
+          if (strike) fpAttack(strike);
+        });
+      }
       _dx += dx; _dy += dy;
     },
     clickAttack() {
-      if (abilityRigBusy(entity, _techRig)) return;
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0 || _climbing) return;
       if (armCannotDraw()) return;
       if (castPlaying() || (_spellHand && castPending())) return;
-      const strike = playerWeapon.clickAttack();
-      if (strike) fpAttack(strike);
+      requestBasicAttack(entity, _techRig, () => {
+        const strike = playerWeapon.clickAttack();
+        if (strike) fpAttack(strike);
+      });
     },
     toggleSheath() { rawToggleSheath(); },
     get toggleSheathCalls() { return _toggleSheathCalls; },
@@ -711,8 +720,16 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       tc.spellReadied = spellArmed();
       const abilityBusy = stepAbilityRig(dt, tc);
       if (abilityBusy) tc.ready = false;
-      const strike = !abilityBusy && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
-        ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), { cancelHeld: activateHeld() })
+      const strike = (!abilityBusy || !playerWeapon.machine.isBow) && !tc.blocked && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
+        ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), {
+          cancelHeld: activateHeld(),
+          startMelee: direction => {
+            requestBasicAttack(entity, _techRig, () => {
+              if (playerWeapon.basicSwing(direction)) fpAttack(direction, _techDt);
+            });
+            return false; // The callback presents both immediate and buffered swings.
+          },
+        })
         : null;
       if (strike) fpAttack(strike, dt);
       _dx = 0; _dy = 0;

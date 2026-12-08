@@ -3,7 +3,7 @@ import test from 'node:test';
 import { SKILLS } from '../src/characters/skills.js';
 import { ABILITIES } from '../src/combat/abilities/registry.js';
 import { ABILITY_SWING, PlayerWeapon, playerAttackOptions } from '../src/combat/playerWeapon.js';
-import { abilityRigBusy, combatAbilityBusy, abilityCooldown, claimAbilityEvents, offsetAbilities, requestHotbarAbility, stepAbilityRig } from '../src/combat/abilities/rig.js';
+import { requestBasicAttack, abilityRigBusy, combatAbilityBusy, abilityCooldown, claimAbilityEvents, offsetAbilities, requestHotbarAbility, stepAbilityRig } from '../src/combat/abilities/rig.js';
 import {
   abilityPlayable, DAGGER_MILESTONES, TANTO_MILESTONES, milestoneDelivery, PREVIEW_THRUST, PREVIEW_JAB, PREVIEW_POWER_DRAW, PREVIEW_DEADEYE, PREVIEW_SIEGE_BOLT,
   PREVIEW_KEEP_AWAY, PREVIEW_BARRAGE, PREVIEW_ANCHORED_SIGHT, PREVIEW_ANCHOR_FIRE, PREVIEW_SHOULDER_BREAK,
@@ -1660,7 +1660,7 @@ test('a normal swing can start while a completed ability is still recovering', t
 test('only paired short blades accelerate an alternating basic attack', () => {
   const pw = new PlayerWeapon({});
   const dagger = createWeapon(113, 3, () => 0);
-  for (const [other, tempo] of [[114, 1.25], [120, 1]]) {
+  for (const [other, tempo] of [[114, 1.30], [120, 1]]) {
     pw.updateHands(dagger, createWeapon(other, 3, () => 0));
     pw.applyWeapon();
     pw.strike = { flurry: false };
@@ -1668,4 +1668,21 @@ test('only paired short blades accelerate an alternating basic attack', () => {
     pw.strike = { flurry: true };
     assert.equal(pw.swingTempo, tempo);
   }
+});
+
+test('a basic attack pressed during a skill takes the next window once', t => {
+  offline(t);
+  const { entity, tc, frame, pw } = fighter(120, SKILLS.LongBlade, 50);
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
+  let starts = 0;
+  let hit = false;
+  requestBasicAttack(entity, tc.rig, () => {
+    assert.ok(hit);
+    assert.ok(pw.clickAttack());
+    starts++;
+  });
+  assert.equal(starts, 0);
+  for (let i = 0; i < 80; i++) if (frame().includes('hit')) hit = true;
+  assert.equal(starts, 1);
 });

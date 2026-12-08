@@ -531,10 +531,13 @@ export function stepAbilityRig(dt, tc) {
   state.engine.step(dt * 1000, { ...ctx, delivering: !!(rig.blow || rig.shot || rig.follow || rig.advance) });
   if (rig.pending && rig.pending.source !== weapon) rig.pending = null;
   if (rig.pending && ctx.ready && !state.engine.committed()) {
-    const { id, hand } = rig.pending;
+    const { id, hand, basic } = rig.pending;
     rig.pending = null;
-    const result = requestHotbarAbility(entity, id, hand);
-    if (!result.ok) tc.say?.(ABILITY_REFUSAL[result.why]);
+    if (basic) basic();
+    else {
+      const result = requestHotbarAbility(entity, id, hand);
+      if (!result.ok) tc.say?.(ABILITY_REFUSAL[result.why]);
+    }
   }
   return occupied(state);
 }
@@ -667,6 +670,19 @@ export function offsetAbilities(offset, entity) {
     move(rain?.centre);
     for (const shaft of rain?.shots ?? []) move(shaft.from);
   }
+}
+
+// A committed delivery owns its remaining beats. As with hotbar skills, the latest input
+// takes the next free action window. A wind-up can be replaced immediately.
+export function requestBasicAttack(entity, owner, start) {
+  const state = sessions.get(entity);
+  if (!state || state.rig !== rigs.get(owner) || state.load !== abilityLoad(entity) || !occupied(state)) return start();
+  if (state.ctx.interrupted) return;
+  if (state.engine.windingUp() && state.ctx.ready) {
+    interruptCombatAbility(entity);
+    return start();
+  }
+  state.rig.pending = { basic: start, source: state.ctx.tc.pw.restingWeapon };
 }
 
 export function abilityRigBusy(entity, owner) {
