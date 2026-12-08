@@ -68,13 +68,13 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
 
   const committed = () => cast?.phase === 'active';
 
-  function request(id, ctx) {
+  function request(id, ctx, replaceFlight = false) {
     const ability = abilityById(id);
     const delivery = ability && deliveryFor(id, ctx);
-    const why = check(id, ctx, ability, delivery) ?? (committed() ? 'busy' : null);
+    const why = check(id, ctx, ability, delivery) ?? (committed() && !replaceFlight ? 'busy' : null);
     if (why) return { ok: false, why };
     const previous = cast;
-    if (cast && cast.phase !== 'recovery') cancel();
+    if (cast && cast.phase !== 'recovery' && !replaceFlight) cancel();
     cast = {
       id: ++nextId, ability, delivery, acceptedAt: time, releaseAt: time + delivery.windUpMs,
       weapon: ctx.weapon, owner: ctx.owner, phase: 'wind-up', impact: 0,
@@ -84,7 +84,7 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
     if (delivery.windUpMs === 0) {
       step(0, ctx);
       if (!cast) {
-        cast = previous?.phase === 'recovery' ? previous : null;
+        cast = replaceFlight || previous?.phase === 'recovery' ? previous : null;
         return { ok: false, why: 'unavailable' };
       }
     }

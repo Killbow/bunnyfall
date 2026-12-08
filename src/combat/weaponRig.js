@@ -1,8 +1,9 @@
+import { attackStarted, forgetMovementRig, noteMovementRig } from './weaponMovement.js';
 // First-person weapon rig shared by the hosts: sheathe, hands, swings, bow ammo, the spellcasting hands, and the
 // Morrowind arm. The classic sprite stays the default; the arm draws whole or not at all, never both.
 import { poseStrikeRect, strikePose } from './abilities/strikeMotion.js';
 
-import { abilityRigBusy, interruptCombatAbility, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
+import { abilityRigBusy, requestBasicAttack, interruptCombatAbility, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
 import { artRaceOf } from '../characters/races.js';
 import { PlayerWeapon, WEAPON_REACH, setWeaponPoseProbe, weaponPoseOf, USING_RIGHT_HAND_TEXT, handDesc } from './playerWeapon.js';
 import { eotbBody } from '../player/eotbBody.js';
@@ -394,6 +395,15 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     _mwGen = g;
     fpArm.unload();
   };
+  const movementRig = {
+    pw: playerWeapon,
+    interrupt() {
+      interruptCombatAbility(entity);
+      if (playerWeapon.machine.state !== 'Idle') playerWeapon.endLoadoutAttack();
+      _heldHit = false;
+      _heldSound = false;
+    },
+  };
   let wornLoadout = entity ? loadoutNumber(entity) : 1;
   const syncWorn = () => {
     if (!bindWorn || !entity) return;
@@ -508,6 +518,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
   const cast = { n: 0, rangeType: 2, element: 4 };
   const shot = { n: 0 };
   function fpAttack(strike, dt = 0) {
+    attackStarted(entity);
     swing.n = (swing.n + 1) & 0xffff; swing.strike = strike; swing.hand = pairUp() ? playerWeapon.strike?.hand ?? null : null;
     tellSpellHand({ up: _spellHand, fits: spellHandFits(), busy: true });
     if (!fpArm.ready()) return;
@@ -607,17 +618,26 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     noteShot(weapon) { noteShotHere(weapon); },
     attackInput(dx, dy, held) {
       // The latch mirrors the live button, so a release while sheathed still counts.
+      const pressed = held && !_held;
       _held = held;
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0) return;
+      if (pressed && playerWeapon.machine.isBow && abilityRigBusy(entity, _techRig)) {
+        requestBasicAttack(entity, _techRig, () => {
+          if (getBool('Controls', 'BowDrawback') && !_held) return;
+          const strike = playerWeapon.gesture(0, 0, true, 0, 1);
+          if (strike) fpAttack(strike);
+        });
+      }
       _dx += dx; _dy += dy;
     },
     clickAttack() {
-      if (abilityRigBusy(entity, _techRig)) return;
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0 || _climbing) return;
       if (armCannotDraw()) return;
       if (castPlaying() || (_spellHand && castPending())) return;
-      const strike = playerWeapon.clickAttack();
-      if (strike) fpAttack(strike);
+      requestBasicAttack(entity, _techRig, () => {
+        const strike = playerWeapon.clickAttack();
+        if (strike) fpAttack(strike);
+      });
     },
     toggleSheath() { rawToggleSheath(); },
     get toggleSheathCalls() { return _toggleSheathCalls; },
@@ -673,6 +693,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
         entity.equipCountdown = Math.max(0, entity.equipCountdown - dt * 980);
       }
       const c = cv();
+      noteMovementRig(entity, movementRig);
       const camNow = camera?.() ?? null;
       const climbing = _climbing = !!camNow?.climbing;
       const handsLane = !fpArm.active() && !fpArm.thirdActive() && !eotbHidesWeapon();
@@ -711,8 +732,16 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       tc.spellReadied = spellArmed();
       const abilityBusy = stepAbilityRig(dt, tc);
       if (abilityBusy) tc.ready = false;
-      const strike = !abilityBusy && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
-        ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), { cancelHeld: activateHeld() })
+      const strike = (!abilityBusy || !playerWeapon.machine.isBow) && !tc.blocked && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
+        ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), {
+          cancelHeld: activateHeld(),
+          startMelee: direction => {
+            requestBasicAttack(entity, _techRig, () => {
+              if (playerWeapon.basicSwing(direction)) fpAttack(direction, _techDt);
+            });
+            return false; // The callback presents both immediate and buffered swings.
+          },
+        })
         : null;
       if (strike) fpAttack(strike, dt);
       _dx = 0; _dy = 0;
@@ -827,7 +856,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     shield,
     climbHands,
     handheld,
-    dispose() { handheld.dispose(); _handheldWasOn = false; cancelGrapple(); },
+    dispose() { forgetMovementRig(entity, movementRig); handheld.dispose(); _handheldWasOn = false; cancelGrapple(); },
     silenceTorch() { handheld.silence(); },
   };
   function drawInner(o) {

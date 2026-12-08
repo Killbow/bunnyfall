@@ -1,3 +1,4 @@
+import { movementGrip, movementStarted } from '../combat/weaponMovement.js';
 // Helpers shared across scenes: data fetch, texture archive names, season parsing, and the sky controller.
 // Laws every motor host needs live here and are called by name, so no host can miss one.
 
@@ -461,6 +462,8 @@ export function motorStats(entity, isOutdoors = () => false) {
     get speed() { return entity.stats?.speed != null ? liveStat(entity, 'speed') : 50; },
     get running() { return skillValue(entity, SKILLS.Running); },
     get swimming() { return skillValue(entity, SKILLS.Swimming); },
+    weaponGrip: motor => movementGrip(entity, motor),
+    movementStarted: () => movementStarted(entity),
     racialPace: (mode, motor) => racialPace(entity, mode, motor, isOutdoors()),
   };
 }

@@ -88,7 +88,7 @@ test('the preview applies the same conditional racial accuracy in both combat co
   assert.deepEqual(racialModifiers(redguard, longsword), classic);
   redguard.peer = false;
   globalThis.location.search = '';
-  assert.deepEqual(racialModifiers(redguard, longsword), classic);
+  assert.deepEqual(racialModifiers(redguard, longsword), { damageMod: 0, toHitMod: 0 });
 });
 
 test('each race has a conditional preview movement perk and a defensive passive', (t) => {
@@ -743,11 +743,11 @@ test('loadouts keep distinct items, restore both hands, and migrate old saves', 
 });
 
 test('directional double presses scale with Speed and stop at solid geometry', () => {
-  function travel(speed, directions, wall = false) {
+  function travel(speed, directions, wall = false, grip = 0) {
     const collider = new Collider(() => 0);
     if (wall) collider.addMesh('wall', [-3,0,1, 3,0,1, 3,4,1, -3,4,1], [0,2,1,0,3,2],
       [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-    const motor = new PlayerMotor(collider, { speed, running: 30, swimming: 30 });
+    const motor = new PlayerMotor(collider, { speed, running: 30, swimming: 30, weaponGrip: () => grip });
     motor.grounded = true;
     for (const dir of directions.concat(Array(18).fill(null))) {
       motor.update(1 / 60, { forward: 0, strafe: 0, directions: dir ? { [dir]: true } : {} }, 0);
@@ -758,7 +758,38 @@ test('directional double presses scale with Speed and stop at solid geometry', (
   assert.ok(Math.abs(travel(25, taps)[2] - 0.9) < 0.001);
   assert.ok(Math.abs(travel(100, taps)[2] - 1.8) < 0.001);
   assert.ok(travel(100, taps, true)[2] < 1);
+  assert.ok(Math.abs(travel(100, taps, false, 1)[2] - 3.6) < .001);
+  assert.ok(travel(100, taps, true, 1)[2] < 1);
   assert.equal(travel(100, ['forwards', 'forwards'])[2], 0);
   assert.equal(travel(100, ['left', null, 'right'])[0], 0);
   assert.ok(travel(50, ['left', null, 'left'])[0] < -1);
+});
+
+test('two-handed jumps charge on hold, release once, and yield to a dodge or attack', () => {
+  function run(holdFrames, cancel = false) {
+    const motor = new PlayerMotor(new Collider(() => 0), { speed: 50, running: 30, weaponGrip: () => 2 });
+    const frame = (jump, directions = {}) => motor.update(1 / 60, { forward: 0, strafe: 0, jump, directions }, 0);
+    for (let i = 0; i < 30; i++) frame(false);
+    for (let i = 0; i < holdFrames; i++) frame(true);
+    assert.ok(motor.grounded);
+    if (cancel) motor.interruptWeaponMovement();
+    frame(false);
+    return { motor, frame };
+  }
+  const tap = run(1), full = run(75);
+  const apex = ({ motor, frame }) => {
+    let high = motor.pos[1];
+    for (let i = 0; i < 120; i++) { frame(false); high = Math.max(high, motor.pos[1]); }
+    return high;
+  };
+  assert.ok(apex(full) / apex(tap) > 2.85);
+  assert.ok(run(30, true).motor.grounded);
+  const leap = run(75);
+  leap.frame(false, { right: true });
+  leap.frame(false);
+  leap.frame(false, { right: true });
+  assert.ok(leap.motor._dodge);
+  assert.ok(leap.motor.velY <= 0);
+  leap.motor.interruptWeaponMovement();
+  assert.equal(leap.motor._dodge, null);
 });
