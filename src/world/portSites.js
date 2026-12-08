@@ -5,6 +5,7 @@ import { NAV_CELL, NAV_CELLS_PER_BLOCK, tileWeight } from './cityNavigation.js';
 import { summed, frontStrip, closeSite, YARD_PAD_M, YARD_TURNS, NO_ROAD_COST } from './merchantYards/merchantYardSites.js';
 import { PORT_SITE_ORDER, portPlaceName, portTownByData } from '../travel/portPlaces.js';
 import { longitudeLatitudeToMapPixel } from '../formats/mapsFile.js';
+import { LIGHTHOUSE_FOOT } from './lighthouseGround.js';
 import { SEA_RING, seaBears } from '../net/fortLaw.js';
 
 export { SEA_RING, seaBears };
@@ -29,7 +30,7 @@ export function boardPortAt(ports, x, y) {
 
 export const PORT_FOOT = Object.freeze({
   shipyard: Object.freeze({ hx: 11, hz: 8 }),
-  lighthouse: Object.freeze({ hx: 6.5, hz: 6.5 }),
+  lighthouse: LIGHTHOUSE_FOOT,
 });
 export const SEA_CELLS_MIN = 48;
 export const SEA_RING_WEIGHT = Object.freeze([0, 2, 1]);
