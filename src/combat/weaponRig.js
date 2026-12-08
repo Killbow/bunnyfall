@@ -1,3 +1,4 @@
+import { attackStarted, forgetMovementRig, noteMovementRig } from './weaponMovement.js';
 // First-person weapon rig shared by the hosts: sheathe, hands, swings, bow ammo, the spellcasting hands, and the
 // Morrowind arm. The classic sprite stays the default; the arm draws whole or not at all, never both.
 import { poseStrikeRect, strikePose } from './abilities/strikeMotion.js';
@@ -394,6 +395,15 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     _mwGen = g;
     fpArm.unload();
   };
+  const movementRig = {
+    pw: playerWeapon,
+    interrupt() {
+      interruptCombatAbility(entity);
+      if (playerWeapon.machine.state !== 'Idle') playerWeapon.endLoadoutAttack();
+      _heldHit = false;
+      _heldSound = false;
+    },
+  };
   let wornLoadout = entity ? loadoutNumber(entity) : 1;
   const syncWorn = () => {
     if (!bindWorn || !entity) return;
@@ -508,6 +518,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
   const cast = { n: 0, rangeType: 2, element: 4 };
   const shot = { n: 0 };
   function fpAttack(strike, dt = 0) {
+    attackStarted(entity);
     swing.n = (swing.n + 1) & 0xffff; swing.strike = strike; swing.hand = pairUp() ? playerWeapon.strike?.hand ?? null : null;
     tellSpellHand({ up: _spellHand, fits: spellHandFits(), busy: true });
     if (!fpArm.ready()) return;
@@ -682,6 +693,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
         entity.equipCountdown = Math.max(0, entity.equipCountdown - dt * 980);
       }
       const c = cv();
+      noteMovementRig(entity, movementRig);
       const camNow = camera?.() ?? null;
       const climbing = _climbing = !!camNow?.climbing;
       const handsLane = !fpArm.active() && !fpArm.thirdActive() && !eotbHidesWeapon();
@@ -844,7 +856,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     shield,
     climbHands,
     handheld,
-    dispose() { handheld.dispose(); _handheldWasOn = false; cancelGrapple(); },
+    dispose() { forgetMovementRig(entity, movementRig); handheld.dispose(); _handheldWasOn = false; cancelGrapple(); },
     silenceTorch() { handheld.silence(); },
   };
   function drawInner(o) {

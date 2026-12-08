@@ -1,3 +1,4 @@
+import { attackStarted } from '../weaponMovement.js';
 import { weaponTypeForItem, WEAPON_TYPES } from '../fpsWeapon.js';
 import { showAbilityArt, showAbilityProc } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
@@ -384,6 +385,7 @@ function stateFor(entity) {
         state.rig.aimedRain = cast.rain;
         if (cast.rain) door?.fx?.('shock', cast.rain.centre, { ground: cast.rain.centre[1], r: cast.delivery.rain.radius });
       }
+      if (moment === 'release') attackStarted(entity);
       if (moment === 'wind-up') playAbilitySfx(cast.ability.id, 'wind-up');
       if (moment === 'release') playAbilitySfx(cast.ability.id, cast.delivery.kind === 'self' ? 'self' : 'release');
       if (moment === 'wind-up' || (moment === 'release' && cast.delivery.kind === 'self')) {
