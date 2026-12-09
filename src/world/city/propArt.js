@@ -21,6 +21,8 @@ export const PROP_TEX = Object.freeze({
   /** The yards (Part 5, props/yard.js): woven hazel, drystone, a woodpile's log ends and bark, a bed's crop rows,
    *  still water, washed linen. */
   wattle: 28, fieldstone: 29, logEnds: 30, bark: 31, crops: 32, water: 33, linen: 34, leaves: 35,
+  /** The streets' kerbs and gutters (Part 5, kerbBuild.js): dressed kerb stones, a channel of small setts. */
+  kerb: 36, gutter: 37,
 });
 /** The awning canvases, a stall's variant picks one. */
 export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, PROP_TEX.canvasGreen, PROP_TEX.canvasOchre]);
@@ -33,7 +35,7 @@ export const PROP_TILE = Object.freeze({
   [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
   [PROP_TEX.canvasRed]: 1.6, [PROP_TEX.canvasBlue]: 1.6, [PROP_TEX.canvasGreen]: 1.6, [PROP_TEX.canvasOchre]: 1.6,
   [PROP_TEX.wattle]: 1.2, [PROP_TEX.fieldstone]: 1.1, [PROP_TEX.logEnds]: 0.7, [PROP_TEX.bark]: 0.8, [PROP_TEX.crops]: 1.2,
-  [PROP_TEX.water]: 1,
+  [PROP_TEX.water]: 1, [PROP_TEX.kerb]: 2.4, [PROP_TEX.gutter]: 1.2,
 });
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
@@ -207,6 +209,39 @@ function leavesArt() {
   });
 }
 
+/**
+ * Kerb stones, the picture once along 2.4 m of kerb and once round its face (kerbBuild.js lays v by the profile: the
+ * outer face to 0.3, its chamfer, the top from 0.36 to 0.76, the inner face): three dressed blocks of their own
+ * length and tone, a joint between each, the foot of the outer face stained by the ground, the chamfer catching light.
+ */
+function kerbArt() {
+  const r = mulberry32(0xde5), n = noise(0xde6, S, S, 16, 16), cuts = [0, 17 + Math.floor(r() * 6), 40 + Math.floor(r() * 6), S];
+  const tones = [0.9 + r() * 0.16, 0.88 + r() * 0.16, 0.9 + r() * 0.16], GRANITE = [138, 136, 130], LIT = [186, 184, 176];
+  return paint(picture(S, S), (x, y) => {
+    const k = cuts.findIndex((c, i) => x >= c && x < cuts[i + 1]), v = y / S;
+    if (x - cuts[k] < 1 || cuts[k + 1] - x <= 1) return [52, 50, 46];
+    const speck = (Math.imul(x * 73 + y * 151, 2654435761) >>> 24) / 255;
+    let c = mix(GRANITE, LIT, 0.5 * n(x, y) + 0.25 * speck);
+    if (v < 0.1) c = mix(c, [86, 72, 54], 0.5 * (1 - v / 0.1));            // the ground's stain at its foot
+    else if (v >= 0.3 && v < 0.36) c = shade(c, 1.12);                     // the chamfer
+    else if (v >= 0.36 && v < 0.76) c = shade(c, 1.04);                    // the worn top
+    else if (v >= 0.76) c = shade(c, 0.9);                                 // the inner face, toward the gutter
+    return shade(c, tones[k]);
+  });
+}
+
+/** A gutter: two rows of small setts laid along the channel, dark and damp toward its middle. Once along 1.2 m. */
+function gutterArt() {
+  const r = mulberry32(0xde7), n = noise(0xde8, S, S, 16, 8), rows = [0, 1].map((j) => Array.from({ length: 8 }, (_, i) => [i * 8 + (j ? 4 : 0) + Math.floor(r() * 2), 0.82 + r() * 0.3]));
+  return paint(picture(S, S), (x, y) => {
+    const j = y < S / 2 ? 0 : 1, at = y % (S / 2), row = rows[j], xs = (x + S - row[0][0]) % S, k = Math.floor(xs / 8) % 8, along = xs % 8;
+    if (at < 2 || along < 1) return [40, 38, 36];
+    const damp = 1 - Math.min(1, Math.abs(y - S / 2) / (S / 2)) * 0.9;
+    const c = mix([112, 108, 102], [150, 146, 138], n(x, y) * (0.5 + 0.5 * Math.sin((at / (S / 2)) * Math.PI)));
+    return shade(mix(c, [58, 60, 62], 0.45 * damp), row[k][1]);
+  });
+}
+
 /** Still water: deep green-blue, lighter ripples, a little sky caught in it. */
 function waterArt() {
   const n = noise(0xdd1, S, S, 8, 8), m = noise(0xdd2, S, S, 4, 16);
@@ -373,6 +408,8 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.water]: waterArt,
   [PROP_TEX.linen]: linenArt,
   [PROP_TEX.leaves]: leavesArt,
+  [PROP_TEX.kerb]: kerbArt,
+  [PROP_TEX.gutter]: gutterArt,
   ...Object.fromEntries(SIGN_TRADES.map((trade, i) => [PROP_TEX.sign + i, () => signArt(trade)])),
 });
 /** Every record painted here. */

@@ -43,13 +43,14 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
  *   frame); `lights` the pixel's lantern list, the oil lanterns join it
- * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, yards: number, props: number, at: { lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][] } }}
+ * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][] } }}
  *   `at`: where the yards (x, y, z, kind: 0 garden, 1 yard, 2 well), houses (x, z, yaw), bridges (x, y, z, yaw,
  *   span), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe; `flues` the
- *   chimney pots with a fire under them (x, y, z, seed), for their smoke (chimneySmoke.js)
+ *   chimney pots with a fire under them (x, y, z, seed), for their smoke (chimneySmoke.js); `walls` the townhouses'
+ *   footprints (their corners [x, z]), for the kerbs (kerbBuild.js)
  */
 export function raiseCityStreets(o) {
-  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, yards: 0, props: 0, at: { lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
+  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, yards: 0, props: 0, at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
   const { loc, origin: O } = o;
   if (!loc?.blocks?.length || !(o.infill || o.props || o.yards)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
@@ -97,6 +98,7 @@ export function raiseCityStreets(o) {
       const seed = (houseHash(h.spec) ^ Math.imul(Math.round(h.x * 2), 73856093) ^ Math.imul(Math.round(h.z * 2), 19349663)) >>> 0;
       if (hasFire(seed)) for (const [fx, fy, fz] of mesh.flues ?? []) out.at.flues.push([M[0] * fx + M[8] * fz + M[12], fy + M[13], M[2] * fx + M[10] * fz + M[14], Math.imul(seed ^ fx * 1e3, 2654435761) >>> 0]);
       out.at.houses.push([h.x + O[0], h.z + O[2], h.yaw]);
+      out.at.walls.push(h.corners.map((c) => [c[0] + O[0], c[1] + O[2]]));
     }
     // Covered bridges over the street between facing houses, at their second floor; the street under them stays open.
     for (const br of planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots })) {

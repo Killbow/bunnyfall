@@ -177,6 +177,22 @@ check(stopped === true, 'a townhouse stops the player at its front');
   }
   check(inSquare?.record === 57, `stood in the middle of a square, on flags (${middles.length} middles; tile ${inSquare?.record ?? 'none'})`);
 }
+// The kerbs and gutters (kerbBuild.js): built along the paving's borders; then from the paving 3 m off one, 6 m back
+// along it, looking along it a little down.
+{
+  const k = towns.map((t) => t.kerbs).find((q) => q?.runs) ?? null;
+  check(k && k.runs > 200 && k.faces > k.runs, `the kerbs are laid (${k?.runs ?? 0} runs, ${k?.faces ?? 0} faces)`);
+  let at = null;
+  for (const [x, y, z, nx, nz] of near(k?.at ?? []).slice(0, 8)) {
+    const d = [-nz, nx], sx = x + nx * 3 - d[0] * 6, sz = z + nz * 3 - d[1] * 6, p = await warp(sx, sz);
+    if (Math.hypot(p[0] - sx, p[2] - sz) > 0.4 || Math.abs(p[1] - y) > 1) continue;
+    await look(Math.atan2(x + d[0] * 4 - sx, z + d[1] * 4 - sz), -0.32);
+    at = p;
+    await shot('kerb.png');
+    break;
+  }
+  check(!!at, 'stood by a kerb');
+}
 // A garden or yard from 8 m off, on its ground, looking a little down into it (walk mode: a pose in the air falls).
 {
   let at = null;

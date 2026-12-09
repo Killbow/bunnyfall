@@ -38,6 +38,7 @@ import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
 import { raiseCityStreets } from './city/cityStreetBuild.js';
 import { paveTownPixel } from './city/townPaving.js';
+import { raiseKerbs } from './city/kerbBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
 import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal } from './city/terraceBuild.js';
@@ -654,6 +655,7 @@ export function createPixelBuild(host) {
         cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at;
         console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.yards} yards, ${st.props} street pieces`);
       }
+      if (!wasteR && cityPavingOn()) made.cityKerbs = raiseKerbs({ dfLocation, loc, bytes: tilemapBytes, tileOrigin: tilePos, origin: locLocal, groundAt: terr.groundAt, frames: pixelHomeFrames, skip: pixelRuinKeys, walls: made.cityStreets?.walls, addStatic, unionBox });   // GRAND CITIES: kerbs and gutters (world/city/kerbBuild.js)
 
       if (populatesWanderingNpcs(dfLocation.mapTableData.locationType) && !cromwarkDesolateAt(maps, px, py)) {
         await ensurePersonTex();
@@ -1153,7 +1155,7 @@ export function createPixelBuild(host) {
     built.set(key, {
       staticBatch,
       ownMeshes: made.ownMeshes,
-      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null,
+      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, cityKerbs: made.cityKerbs ?? null,
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,

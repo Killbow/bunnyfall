@@ -5427,7 +5427,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     // GRAND CITIES probe: where each built town's townhouses, lanterns and stalls stand, in world terms (tools/streetsProbe.mjs)
     window.__streets = () => [...built.values()].filter((p) => p.cityStreets).map((p) => {
       const t = state.pixelTranslation(p.px, p.py), at = (l) => [l[0] + t[0], l[1] + t[1], l[2] + t[2]];
-      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at), bridges: (p.cityStreets.bridges ?? []).map((b) => [...at(b), b[3], b[4]]), flues: (p.cityStreets.flues ?? []).map(at), lots: (p.cityStreets.lots ?? []).map((l) => [...at(l), l[3]]) };
+      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at), bridges: (p.cityStreets.bridges ?? []).map((b) => [...at(b), b[3], b[4]]), flues: (p.cityStreets.flues ?? []).map(at), lots: (p.cityStreets.lots ?? []).map((l) => [...at(l), l[3]]), kerbs: p.cityKerbs ? { runs: p.cityKerbs.runs, faces: p.cityKerbs.faces, at: p.cityKerbs.at.map((k) => [...at(k), k[3], k[4]]) } : null };
     });
     window.__tileHere = () => {
       const p = built.get(`${state.current.x},${state.current.y}`);

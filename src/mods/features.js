@@ -668,9 +668,10 @@ export const FEATURES = Object.freeze([
     id: 'city-paving',
     group: 'world',
     title: 'Town paving',
-    note: 'Towns pave their ground by their size: cities lay their streets in setts with a row of kerb stones where the '
-      + 'paving meets the grass, and their squares in large flags; towns flag their squares; villages tread their paths '
-      + 'to packed earth. Off keeps the original paving everywhere.',
+    note: 'Towns pave their ground by their size: cities lay their streets in setts, edged with raised kerb stones and a '
+      + 'gutter where the paving meets the grass or dirt (a gutter alone along a wall), and their squares in large '
+      + 'flags; towns flag their squares; villages tread their paths to packed earth. Off keeps the original paving '
+      + 'everywhere.',
     effect: 'Takes effect when the world next loads.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'cityPaving', initial: true, online: true }),

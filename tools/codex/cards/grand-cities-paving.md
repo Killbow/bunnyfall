@@ -25,6 +25,7 @@ routes: []
 tables: []
 related:
   - grand-cities-streets
+  - grand-cities-kerbs
   - snow-ground-twin-winter-pairing
   - roads-painter-seam-and-paths-mask
 invariants:
@@ -50,7 +51,8 @@ Part 5's lanes and squares, behind the online-forced `city-paving` switch (Town 
 record of 6 bits, so a ground array has room for 64 layers. `withTownPavingSteps` (`pavingArt.js`) adds the towns'
 seven pictures after Daggerfall's 56, made from the set's own tiles: setts and flags in its paving's colours, as
 bright as record 46; packed earth from its dirt; and the edges 47 and 55 again, their dirt or grass kept and the new
-paving behind a row of kerb stones. The mask is found by colour, and each ground must reach the tile's side.
+paving behind a row of kerb stones. A city's edge is drawn straight, corner to corner, where its kerb runs
+(`grand-cities-kerbs`). The mask is found by colour, and each ground must reach the tile's side.
 
 After the layout, `paveTownPixel` (`townPaving.js`) reads the blocks as `setLocationTiles` does. Capitals and cities
 get setts in the streets, with their courses across the street, and flags in the squares. Towns get flags in their

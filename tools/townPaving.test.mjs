@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pavingPlan, keepTownPaving, PAVING_PLAN_LAW } from '../src/world/city/townPaving.js';
-import { withTownPaving, withTownMeans, meanColour, pavingSide, TOWN_PAVING as P, GROUND_LAYERS, GROUND_RECORDS, PAVING_SOURCE } from '../src/world/city/pavingArt.js';
+import { withTownPaving, withTownMeans, withTownMasks, meanColour, pavingSide, straightSide, TOWN_PAVING as P, GROUND_LAYERS, GROUND_RECORDS, PAVING_SOURCE } from '../src/world/city/pavingArt.js';
 import { RANK } from '../src/world/city/towerLaw.js';
 import { twoGroundRecords } from '../src/render/tileEdgeGlsl.js';
 import { TWIN_LAYERS } from '../src/render/snowCoverGlsl.js';
@@ -53,14 +53,17 @@ test('a town flags its squares only; a village treads its paving to earth; the s
   assert.deepEqual(plan(RANK.capital).bytes, plan(RANK.capital).bytes);
 });
 
-// A set of 56 layers, 32 texels: paving grey, dirt brown, grass green; 47 and 55 half paving (x < 16), half the other.
+// A set of 56 layers, 32 texels: paving grey, dirt brown, grass green; 47 and 55 paving above a jagged diagonal (as
+// Daggerfall draws them: x - y beyond a staircase two texels deep), the other below.
 const S = 32, solid = (c) => ({ width: S, height: S, colors: new Uint8Array(S * S * 4).map((_, i) => ((i & 3) === 3 ? 255 : c[i & 3] + ((i >> 2) % 7))) });
 const GREY = [120, 120, 124], BROWN = [150, 100, 50], GREEN = [50, 110, 40];
+const jag = (y) => [0, 2, 1, -2, -1, 2][y % 6];
+const drawnPaving = (x, y) => x - y + jag(y) >= 0;
 function half(other, hole = false) {
   const l = solid(GREY);
-  for (let y = 0; y < S; y++) for (let x = 16; x < S; x++) for (let k = 0; k < 3; k++) l.colors[(y * S + x) * 4 + k] = other[k];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (!drawnPaving(x, y)) for (let k = 0; k < 3; k++) l.colors[(y * S + x) * 4 + k] = other[k];
   // A dark patch nearer the other colour in the paving's middle: a hole the mask must fill.
-  if (hole) for (let y = 6; y < 12; y++) for (let x = 4; x < 10; x++) for (let k = 0; k < 3; k++) l.colors[(y * S + x) * 4 + k] = other[k];
+  if (hole) for (let y = 3; y < 9; y++) for (let x = 20; x < 26; x++) for (let k = 0; k < 3; k++) l.colors[(y * S + x) * 4 + k] = other[k];
   return l;
 }
 function set({ hole = false } = {}) {
@@ -81,17 +84,35 @@ test('every set is 64 deep: Daggerfall\'s 56 as they were, then the towns\', as 
   assert.deepEqual(withTownMeans(Array.from({ length: GROUND_RECORDS }, (_, r) => r)).slice(GROUND_RECORDS), Object.values(PAVING_SOURCE));
 });
 
-test('an edge keeps the set\'s own dirt or grass texel for texel, and its paving side has no holes', () => {
-  const L = set({ hole: true }), out = withTownPaving(L);
-  for (const [r, src] of [[P.settsDirt, 47], [P.settsGrass, 55], [P.earthDirt, 47], [P.earthGrass, 55]]) {
-    for (let y = 0; y < S; y++) for (let x = 20; x < S; x++) {
-      const i = (y * S + x) * 4;
-      assert.deepEqual([...out[r].colors.slice(i, i + 3)], [...L[src].colors.slice(i, i + 3)], `record ${r} at ${x},${y}`);
+test('a village edge keeps its dirt or grass texel for texel; a city edge is straight, corner to corner', () => {
+  const L = set({ hole: true }), out = withTownPaving(L), paving = meanColour(L[46]);
+  for (const [r, src, pure] of [[P.settsDirt, 47, 1], [P.settsGrass, 55, 2], [P.earthDirt, 47, 1], [P.earthGrass, 55, 2]]) {
+    const drawn = pavingSide(L[src], paving, meanColour(L[pure])), city = r === P.settsDirt || r === P.settsGrass;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = (y * S + x) * 4, got = [...out[r].colors.slice(i, i + 3)];
+      // The city's border is the diagonal through the texels' middles, x - y = 0, the paving above it.
+      const ground = city ? x - y < 0 : !drawn[y * S + x];
+      if (!ground) { if (city) assert.notDeepEqual(got, [...L[pure].colors.slice(i, i + 3)], `record ${r} at ${x},${y} is paved`); continue; }
+      const want = drawn[y * S + x] ? L[pure] : L[src];   // given up by the paving: the set's own plain dirt or grass
+      assert.deepEqual(got, [...want.colors.slice(i, i + 3)], `record ${r} at ${x},${y}`);
     }
   }
-  const side = pavingSide(L[55], meanColour(L[46]), meanColour(L[2]));
-  for (let y = 6; y < 12; y++) for (let x = 4; x < 10; x++) assert.equal(side[y * S + x], 1, `the hole at ${x},${y} is paving`);
-  assert.equal(side[5 * S + 28], 0, 'the grass is grass');
+  const side = pavingSide(L[55], paving, meanColour(L[2]));
+  for (let y = 3; y < 9; y++) for (let x = 20; x < 26; x++) assert.equal(side[y * S + x], 1, `the hole at ${x},${y} is paving`);
+  assert.equal(side[28 * S + 5], 0, 'the grass is grass');
+});
+
+test('a drawn border straightens to its own diagonal and side, whichever way the picture lies', () => {
+  const cases = [
+    [(x, y) => x - y + jag(y) >= 0, (x, y) => x - y >= 0],                    // paving above x = y
+    [(x, y) => y - x + jag(x) >= 0, (x, y) => y - x >= 0],                    // below it
+    [(x, y) => x + y + 1 - S + jag(y) >= 0, (x, y) => x + y + 1 - S >= 0],    // beyond x + y = S - 1
+    [(x, y) => S - 1 - x - y + jag(x) >= 0, (x, y) => S - 1 - x - y >= 0],    // before it
+  ];
+  for (const [k, [drawn, want]] of cases.entries()) {
+    const m = new Uint8Array(S * S).map((_, i) => (drawn(i % S, Math.floor(i / S)) ? 1 : 0)), got = straightSide(m, S, S);
+    for (let i = 0; i < S * S; i++) assert.equal(got[i], want(i % S, Math.floor(i / S)) ? 1 : 0, `case ${k} at ${i % S},${Math.floor(i / S)}`);
+  }
 });
 
 test('deep waters\' clipped copy keeps the paving; the edges hold their tile, the pure pictures repeat', () => {
@@ -108,16 +129,30 @@ test('deep waters\' clipped copy keeps the paving; the edges hold their tile, th
   for (const r of [P.setts, P.flags, P.earth]) assert.ok(!two.has(r), `${r} is one ground`);
 });
 
-test('snow lies on a town record as on the record it was laid over, turn for turn', async () => {
+test('snow lies on a town record as on the record it was laid over; on a city edge, by its straight border', async () => {
   const { SnowCoverage, SNOW_MASK_ARCHIVES, SNOW_MASK_BYTES } = await import('../src/weather/snowfall.js');
-  const masks = SNOW_MASK_ARCHIVES.map((_, a) => new Uint8Array(SNOW_MASK_BYTES).map((_, i) => (i * 37 + a * 11 + (i >> 12) * 53) & 255));
-  for (const [r, src] of [[46, 46], [47, 47], [55, 55]]) masks[0].fill(r === 46 ? 0 : 255, src * 4096, src * 4096 + (r === 46 ? 2048 : 0));
+  // Masks as the snow's assets are: 255 snow, 0 bare. The paving bare, dirt and grass snowed, 47 and 55 drawn about
+  // x = y two texels jagged (as Daggerfall's are), the rest noise.
+  const M = 64, n = M * M, masks = SNOW_MASK_ARCHIVES.map((_, a) => new Uint8Array(SNOW_MASK_BYTES).map((_, i) => (i * 37 + a * 11 + (i >> 12) * 53) & 255));
+  for (const m of masks) {
+    m.fill(0, 46 * n, 47 * n); m.fill(255, 1 * n, 3 * n);
+    for (const r of [47, 55]) for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) m[r * n + y * M + x] = x - y + jag(y) >= 0 ? 0 : 255;
+  }
+  const grown = withTownMasks(masks[0], GROUND_RECORDS, M);
+  assert.equal(grown.length, GROUND_LAYERS * n);
+  assert.deepEqual(grown.subarray(0, GROUND_RECORDS * n), masks[0].subarray(0, GROUND_RECORDS * n), 'Daggerfall\'s own as they were');
+  for (const [rec, src] of Object.entries(PAVING_SOURCE)) {
+    const got = grown.subarray(Number(rec) * n, (Number(rec) + 1) * n);
+    if (Number(rec) === P.settsDirt || Number(rec) === P.settsGrass) {
+      for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) assert.equal(got[y * M + x], x - y >= 0 ? 0 : 255, `record ${rec} at ${x},${y}: bare on the paving's half only`);
+    } else assert.deepEqual(got, masks[0].subarray(src * n, (src + 1) * n), `record ${rec} wears ${src}'s mask`);
+  }
   const cov = new SnowCoverage(masks), archive = SNOW_MASK_ARCHIVES[0];
   for (const [rec, src] of Object.entries(PAVING_SOURCE)) {
     for (let t = 0; t < 4; t++) {
-      const town = (Number(rec) << 2) | t, base = (src << 2) | t;
+      const town = (Number(rec) << 2) | t, base = (src << 2) | t, edge = Number(rec) === P.settsDirt || Number(rec) === P.settsGrass;
       for (const [u, v] of [[0.1, 0.2], [0.5, 0.5], [0.83, 0.37]]) {
-        assert.equal(cov.sample(archive, town, u, v), cov.sample(archive, base, u, v), `record ${rec} turn ${t} samples as ${src}`);
+        if (!edge) assert.equal(cov.sample(archive, town, u, v), cov.sample(archive, base, u, v), `record ${rec} turn ${t} samples as ${src}`);
         assert.equal(cov.roadDistance(archive, town, u, v), cov.roadDistance(archive, base, u, v));
       }
       assert.equal(cov.isFullySnowCovered(archive, town), cov.isFullySnowCovered(archive, base));

@@ -65,11 +65,38 @@ export function* withTownPavingSteps(layers) {
   const dirtSide = pavingSide(pDirt, pavingMean, meanColour(at(SRC.dirt))), grassSide = pavingSide(pGrass, pavingMean, meanColour(at(SRC.grass)));
   const kerb = (PAVING_ART.kerb / PAVING_ART.tile) * w, dirtNear = distanceIn(dirtSide, w, h, kerb + 1), grassNear = distanceIn(grassSide, w, h, kerb + 1);
   yield;
+  // The cities' edges: their border straight, corner to corner, where the kerb runs (kerbPlan.js); the ground the
+  // paving gives up is the set's own dirt or grass.
+  const dirtLine = straightSide(dirtSide, w, h), grassLine = straightSide(grassSide, w, h);
+  const dirtLineNear = distanceIn(dirtLine, w, h, kerb + 1), grassLineNear = distanceIn(grassLine, w, h, kerb + 1);
+  yield;
   const town = [setts, flags, earth];
-  town.push(edgeLayer(pDirt, dirtSide, dirtNear, setts, stone, seed + 3), edgeLayer(pGrass, grassSide, grassNear, setts, stone, seed + 4));
+  town.push(edgeLayer(pDirt, dirtLine, dirtLineNear, setts, stone, seed + 3, { ground: at(SRC.dirt), was: dirtSide }),
+    edgeLayer(pGrass, grassLine, grassLineNear, setts, stone, seed + 4, { ground: at(SRC.grass), was: grassSide }));
   yield;
   town.push(edgeLayer(pDirt, dirtSide, dirtNear, earth, null, seed + 5), edgeLayer(pGrass, grassSide, grassNear, earth, null, seed + 6), paving);
   return [...base, ...town];
+}
+
+/**
+ * A set's snow masks (one byte a texel, `records` square pictures `side` across, by record: snowfall.js) grown to the
+ * towns' records as the pictures are: each its Daggerfall record's, but the cities' edges (59, 60) straight as their
+ * pictures, the paving's mask on the paving half and the plain dirt's or grass's on the other.
+ * @param {Uint8Array} masks @param {number} records @param {number} side @returns {Uint8Array}
+ */
+export function withTownMasks(masks, records = GROUND_RECORDS, side = 64) {
+  const n = side * side, out = new Uint8Array(GROUND_LAYERS * n);
+  out.set(masks.subarray(0, records * n));
+  const of = (r) => masks.subarray(r * n, (r + 1) * n), mean = (m) => m.reduce((a, v) => a + v, 0) / m.length;
+  for (const [r, src] of Object.entries(PAVING_SOURCE)) out.set(of(src), Number(r) * n);
+  for (const [r, src, plain] of [[TOWN_PAVING.settsDirt, SRC.pavingDirt, SRC.dirt], [TOWN_PAVING.settsGrass, SRC.pavingGrass, SRC.grass]]) {
+    const edge = of(src), paving = of(SRC.paving), ground = of(plain), pm = mean(paving), gm = mean(ground);
+    if (Math.abs(pm - gm) < 1) continue;   // the same mask both sides: nothing to straighten
+    const drawn = new Uint8Array(n).map((_, i) => (Math.abs(edge[i] - pm) < Math.abs(edge[i] - gm) ? 1 : 0));
+    const line = straightSide(drawn, side, side);
+    for (let i = 0; i < n; i++) out[Number(r) * n + i] = line[i] ? paving[i] : ground[i];
+  }
+  return out;
 }
 
 /** A set's mean colours (by record, tileMeanColour) with the towns' records', each its Daggerfall record's. @template T @param {T[]} means @returns {T[]} */
@@ -260,6 +287,26 @@ export function pavingSide(l, paving, other) {
   return out;
 }
 
+/**
+ * An edge's paving side made straight: the half of the tile beyond one of its diagonals, corner to corner, the one
+ * (and the side of it) that keeps to the drawn border best. Daggerfall's edges are all drawn about a diagonal (to some
+ * 0.3 m), and a tile's turn names its paving corner (kerbPlan.js EDGE_CORNER), so the kerb lies on this border.
+ * @param {Uint8Array} side @param {number} w @param {number} h @returns {Uint8Array}
+ */
+export function straightSide(side, w, h) {
+  // At the texels' middles, scaled by w h so they are exact: u + v - 1 and u - v.
+  const lines = [(x, y) => (x + 0.5) * h + (y + 0.5) * w - w * h, (x, y) => (x + 0.5) * h - (y + 0.5) * w];
+  let best = lines[0], bestSign = 1, score = -1;
+  for (const f of lines) for (const sign of [1, -1]) {
+    let agree = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((sign * f(x, y) >= 0 ? 1 : 0) === side[y * w + x]) agree++;
+    if (agree > score) { score = agree; best = f; bestSign = sign; }
+  }
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[y * w + x] = bestSign * best(x, y) >= 0 ? 1 : 0;
+  return out;
+}
+
 /** The texels of value `v` joined to the tile's side through texels of `v` (four ways). */
 function touchingSide(m, w, h, v) {
   const held = new Uint8Array(w * h), stack = [];
@@ -316,13 +363,13 @@ export function distanceIn(side, w, h, cap) {
  * @param {GroundLayer} edge @param {Uint8Array} side @param {Float32Array} near each texel's distance to the other ground
  * @param {GroundLayer} paving @param {?{ dark: number[], mid: number[], light: number[] }} stone
  */
-function edgeLayer(edge, side, near, paving, stone, seed) {
+function edgeLayer(edge, side, near, paving, stone, seed, { ground = null, was = null } = {}) {
   const { width: w, height: h } = edge, A = PAVING_ART, kerb = (A.kerb / A.tile) * w;
   const colors = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, o = i * 4;
     let c;
-    if (!side[i]) c = [edge.colors[o], edge.colors[o + 1], edge.colors[o + 2]];
+    if (!side[i]) c = ground && was?.[i] ? [ground.colors[o], ground.colors[o + 1], ground.colors[o + 2]] : [edge.colors[o], edge.colors[o + 1], edge.colors[o + 2]];
     else if (stone && near[i] <= kerb) {
       // Kerb stones: their joints across the row on a coarse lattice, their inner edge a dark joint to the setts.
       const cell = Math.floor((x + y) / (w / A.tile)), t = hash(cell, seed), joint = ((x + y) % Math.max(2, Math.round(w / A.tile))) < Math.max(1, w / 256);

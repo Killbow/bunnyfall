@@ -6,7 +6,7 @@ import { modSetting } from '../mods/modSettings.js';
 import { roundToInt, lerpF } from '../world/mathf.js';
 import { bytesToBase64, base64ToBytes } from '../saves/saveTransfer.js';
 import { deflateRaw, inflateRaw } from '../formats/rawDeflate.js';
-import { pavingSourceTile } from '../world/city/pavingArt.js';
+import { pavingSourceTile, withTownMasks, GROUND_LAYERS } from '../world/city/pavingArt.js';
 
 const f32 = Math.fround;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -263,10 +263,11 @@ export class SnowCoverage {
     /** @type {Map<number, { pixels: Uint8Array, full: boolean[], roads: Map<number, Float32Array>, byTile?: Uint8Array }>} */
     this.archives = new Map();
     SNOW_MASK_ARCHIVES.forEach((archive, i) => {
-      const pixels = masks[i];
-      if (!pixels || pixels.length !== SNOW_MASK_BYTES) throw new Error('A winter surface-mask asset has an invalid size.');
+      if (!masks[i] || masks[i].length !== SNOW_MASK_BYTES) throw new Error('A winter surface-mask asset has an invalid size.');
+      // GRAND CITIES: grown to the towns' paving records (pavingArt.js), as the ground arrays are.
+      const pixels = withTownMasks(masks[i], MASK_RECORDS, MASK_TILE);
       const full = [];
-      for (let j = 0; j < MASK_RECORDS; j++) {
+      for (let j = 0; j < GROUND_LAYERS; j++) {
         let all = true;
         const o = j * MASK_PIXELS;
         for (let k = 0; k < MASK_PIXELS; k++) if (pixels[o + k] !== 255) { all = false; break; }
@@ -295,10 +296,9 @@ export class SnowCoverage {
   }
 
   sample(archive, tile, u, v) {
-    tile = pavingSourceTile(tile);
     const record = tile >> 2;
     const a = this.archives.get(archive);
-    if (!a || record < 0 || record >= MASK_RECORDS) return null;
+    if (!a || record < 0 || record >= GROUND_LAYERS) return null;
     const px = f32(clamp01(turnX(tile, u, v)) * 63), py = f32(f32(1 - clamp01(turnY(tile, u, v))) * 63);
     const x0 = floorToInt(px), y0 = floorToInt(py);
     const x1 = Math.min(x0 + 1, 63), y1 = Math.min(y0 + 1, 63);
@@ -310,9 +310,9 @@ export class SnowCoverage {
   }
 
   isFullySnowCovered(archive, tile) {
-    const record = pavingSourceTile(tile) >> 2;
+    const record = tile >> 2;
     const a = this.archives.get(archive);
-    return !!a && record >= 0 && record < MASK_RECORDS && a.full[record];
+    return !!a && record >= 0 && record < GROUND_LAYERS && a.full[record];
   }
   fullByTile(archive) {
     const a = this.archives.get(archive);
