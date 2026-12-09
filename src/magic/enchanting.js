@@ -12,6 +12,7 @@ import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { isAetheric } from '../items/aetheric.js';
 import { isGilded } from '../items/gilded.js';
 import { isCursed, lootRarityOn, RARE_FLAVOURS } from '../items/lootRarity.js';
+import { stampSpellLevel } from '../items/strikeLevel.js';
 
 export const MAX_ENCHANTMENTS = 10;
 
@@ -196,6 +197,11 @@ export function applyEnchantments(item, enchantments, { owner = null, ctx = null
   unequipItem(owner, item);
   // Runtime readers look an enchantment up by its classic type number, so stored rows must not keep their keys.
   item.enchantments = [...kept, ...applied.map((e) => ({ ...e, type: classicEnchantmentType(e.type), law: MAKER_ROW_LAW }))];
+  // A strike spell laid by the Item Maker is capped at the maker's level (strikeLevel.js).
+  if (Number.isFinite(owner?.level) && applied.some((e) => classicEnchantmentType(e.type) === ENCHANTMENT_TYPES.CastWhenStrikes)) {
+    delete item.spellLevel;
+    stampSpellLevel(item, owner.level);
+  }
   item.isIdentified = true;
   return item;
 }

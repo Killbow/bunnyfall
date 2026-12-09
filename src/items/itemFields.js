@@ -69,6 +69,9 @@ export const ITEM_FIELDS = Object.freeze({
   isIdentified: bool(),
   artifactIndexBitfield: int(),
   enchantments: list(validEnchantment),
+  // The level a Cast When Strikes spell is capped at, and the Attuned mark that lifts the cap (strikeLevel.js).
+  spellLevel: int({ min: 1, max: 30 }),
+  attuned: bool(),
   customEnchantments: list(validEnchantment),
   poisonType: int({ min: -1 }),
   trappedSoulType: int(),
