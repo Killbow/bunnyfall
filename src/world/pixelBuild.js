@@ -1190,7 +1190,8 @@ export function createPixelBuild(host) {
         const fx = Math.max(0, Math.min(TERRAIN_SIZE, x - t[0])) / heightCell, fz = Math.max(0, Math.min(TERRAIN_SIZE, z - t[2])) / heightCell;
         const ix = Math.min(HEIGHTMAP_DIMENSION - 2, Math.floor(fx)), iz = Math.min(HEIGHTMAP_DIMENSION - 2, Math.floor(fz)), sx = fx - ix, sz = fz - iz;
         const at = (a, b) => smp[a * HEIGHTMAP_DIMENSION + b];
-        return (at(ix, iz) * (1 - sx) * (1 - sz) + at(ix + 1, iz) * sx * (1 - sz) + at(ix, iz + 1) * (1 - sx) * sz + at(ix + 1, iz + 1) * sx * sz) * worldHeight;
+        const h00 = at(ix, iz), h10 = at(ix + 1, iz), h01 = at(ix, iz + 1), h11 = at(ix + 1, iz + 1);   // the walked floor's planes (terrainHeightWorld.js)
+        return (sz >= sx ? h00 + sz * (h01 - h00) + sx * (h11 - h01) : h00 + sx * (h10 - h00) + sz * (h11 - h10)) * worldHeight;
       };
       const moved = (x, z) => groundIn(now, x, z) - groundIn(groundWas, x, z);
       host.rideGround?.(t, key, moved);

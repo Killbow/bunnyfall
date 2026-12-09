@@ -6,6 +6,7 @@ kind: "subcard"
 parent: "player-arc-overview"
 files:
   - "src/player/motor.js"
+  - "src/scenes/shared.js"
   - "src/player/climbing.js"
   - "src/player/exteriorSurface.js"
   - "src/underwater/breath.js"
@@ -22,6 +23,7 @@ related:
   - "water-exhaustion-drain-and-net-fatigue"
   - "parkour-enhanced-climbing-overview"
 invariants:
+  - "No fall costs health in the overworld: the exterior hosts (scenes/frame/motorFrame.js, scenes/exterior.js) pass `overworld` to shared.js applyFallLanding, which plays only the hard-landing sound. Interiors and dungeons keep 5 HP a metre past 5 m (BUNNYFALL 2026-12-09)."
   - "Walk = (LiveSpeed + 150) / 39.5. Run = undragged base * (1.35 + Running / 200). Sneak = speed / 2 - 1 / CLASSIC_TO_UNITY_RATIO."
   - "Crouch uses CROUCH_HEIGHT = 0.9 and CROUCH_EYE_HEIGHT = 0.8, and the height change runs over HEIGHT_TIMER_FAST = 0.10 s."
   - "Climbing chance is clamped to 5..95. Climb speed = baseSpeed / 3, doubled when enhanced."

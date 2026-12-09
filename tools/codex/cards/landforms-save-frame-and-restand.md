@@ -6,6 +6,7 @@ kind: subcard
 parent: landforms-terrain-shaper-overview
 files:
   - src/world/landformLiftWorld.js
+  - src/world/terrainHeightWorld.js
   - src/world/landforms.js
   - src/scenes/world.js
   - src/scenes/worldModes.js
@@ -26,6 +27,7 @@ invariants:
   - "Every exterior height a record carries (save, scene cache, ship deck, anchor, or outer dungeon camp) is written in the DFU frame: `groundFrameHeight(y, x, z) = y - landformLiftAt(x, z)` while landforms are on."
   - "On read, restandHeight(y, x, z, was) puts the current lift back on and corrects for terrain-scale stamps, so saves cross landform on/off and builds without a fall."
   - "landformLiftField runs the shaped-minus-classic sample field through blendLocationTerrain, exact in towns and in the wild."
+  - "The walked floor (terrainHeightWorld.js heightAt), landformLiftField and pixelBuild.js groundIn split each heightmap cell into the drawn surface's two planes (terrainSurface.js surfaceHeightAt, stride 1), never a bilinear blend, so the floor is the drawn ground and ground-with-landforms less the lift is the classic ground exactly. Records saved under the old bilinear floor (before 2026-12-09) re-stand up to about 0.5 m off on classic slopes."
 traps:
   - "landformLiftAt for an unbuilt pixel must use the side-effect-free _liftLocationAt probe; reading the build path drifts camps during boot."
   - "The lift field cache key includes whether the road network has landed (terrainGen.roads()); a late network rebuilds cut pixels and rideGround calls groundMoved on loot, torches, camps, enemies and guards (world.js:5926-5927)."
