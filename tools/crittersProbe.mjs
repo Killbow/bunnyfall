@@ -29,9 +29,15 @@ let code = 0;
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
   page.on('pageerror', (e) => errors.push(String(e.message)));
-  page.on('console', (m) => { if (/critter/i.test(m.text())) console.log(`  [page] ${m.text()}`); });
+  page.on('console', (m) => { if (/critter/i.test(m.text()) || m.type() === 'error') console.log(`  [page ${m.type()}] ${m.text().slice(0, 300)}`); });
+  const t0 = Date.now(), stage = (what) => console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${what}`);
+  const beat = setInterval(() => {
+    page.evaluate(() => ({ ready: window.__shotReady === true, idle: window.__streamIdle?.() ?? null, built: window.__builtCount?.() ?? null })).then((v) => stage(`waiting ${JSON.stringify(v)}`), () => {});
+  }, 60000);
   const q = `world&shot&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(region)}&loc=${encodeURIComponent(loc)}`;
+  stage('loading');
   await page.goto(`http://localhost:${PORT}/play/?${q}`, { timeout: TIMEOUT });
+  stage('page loaded');
   await page.waitForFunction(() => window.__shotReady === true, null, { timeout: TIMEOUT, polling: 1000 });
   const picker = page.locator('#bf-name-picker');
   if (await picker.waitFor({ timeout: 6000 }).then(() => true, () => false)) {
@@ -42,8 +48,11 @@ try {
     });
     await picker.waitFor({ state: 'detached', timeout: 5000 });
   }
+  stage('world ready');
   await page.keyboard.press('Escape').catch(() => {});
   await page.waitForFunction(() => window.__streamIdle() === true, null, { timeout: TIMEOUT, polling: 1000 });
+  stage('streamed');
+  clearInterval(beat);
   await page.waitForTimeout(4000);
 
   // The kit registry module is the app's own instance: the dev server serves one module per URL.
