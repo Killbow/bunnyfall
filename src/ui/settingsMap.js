@@ -159,6 +159,8 @@ export const CATEGORIES = Object.freeze([
       "GUI/SwapHealthAndFatigueColors", "GUI/DimAlphaStrength", "GUI/SDFFontRendering"]),
     sec("danger", "Danger shapes", [
       "port:dangerPalette", "port:telegraphFill"]),
+    sec("presses", "Presses and timing", [
+      "port:bossTimingPress"]),
     sec("largehud", "Large status bar", [
       "GUI/LargeHUD", "GUI/LargeHUDDocked", "GUI/LargeHUDUndockedScale", "GUI/LargeHUDUndockedAlignment", "GUI/LargeHUDUndockedOffsetWeapon",
       "GUI/LargeHUDOffsetHorse"]),

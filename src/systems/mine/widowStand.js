@@ -12,9 +12,13 @@ import { createProfHud } from '../../ui/profHud.js';
 import { WIDOW_AUDIO } from '../../audio/widowAudio.js';
 import { WIDOW, WIDOW_PARTS } from '../../net/mine/mineWidowLaw.js';
 import { t } from '../../ui/textManager.js';
+import { getPref } from '../../ui/uiPrefs.js';
 
 export const WIDOW_KEY = 'mine:widow:';
 export const WIDOW_DEN_EVERY_MS = 1000;
+// BUNNYFALL (2026-12-09, accessible boss mining): the setting that mines her parts with one timed press (widowMining.js)
+export const WIDOW_TIMING_PREF = 'bossTimingPress';
+const WIDOW_PRESS_ACTION = 'ActivateCenterObject';
 const PART_BOX_M = 0.9;
 
 /** The yaw and pitch (degrees) from `eye` to `at` against the view's: the act's aim, as a vein's (gatherHost.js aimAt). */
@@ -33,7 +37,11 @@ export function createWidowStand({ renderer, ctx, layout, say, send, hurt = null
   const bar = doc?.body ? createWidowBar({ doc }) : null;
   const host = createWidowHost({ renderer, ctx, layout, say, hurt: (d, dir, k) => hurt?.(d, dir, k), audio, clock, bar, deps: dollDeps });
   const actHud = hud !== undefined ? hud : doc?.body ? createProfHud({ doc }) : null;
-  const mining = createWidowMining({ host, send, say, hud: actHud ?? { setMeter() {} }, pickHeld: () => pickHeld?.() === true });
+  // the key's name for the ring's line, read from the bindings on a page (the input modules stay out of node's tests)
+  let keyWord = () => '';
+  if (doc?.body) void import('../../ui/quickslotTags.js').then((m) => { keyWord = () => m.actionKeyWord(WIDOW_PRESS_ACTION); }, () => null);
+  const timing = () => getPref(WIDOW_TIMING_PREF) === true;
+  const mining = createWidowMining({ host, send, say, hud: actHud ?? { setMeter() {} }, pickHeld: () => pickHeld?.() === true, timing, keyWord: () => keyWord() });
   let denAt = -Infinity, last = -1;
   /** @type {number[] | null} */ let pointed = null;
 
@@ -65,7 +73,9 @@ export function createWidowStand({ renderer, ctx, layout, say, send, hurt = null
     },
     name(/** @type {string} */ key) {
       const id = Number(key.slice(WIDOW_KEY.length)), part = WIDOW_PARTS[id];
-      return part ? { title: WIDOW_BAR_TEXT[/** @type {keyof typeof WIDOW_BAR_TEXT} */ (part.key)](), sub: t('mine.widow.partHint', 'Mine it while she is stuck') } : null;
+      if (!part) return null;
+      const sub = timing() ? t('mine.widow.partHintTimed', 'Mine it while she is stuck: then one press as the ring meets the notch') : t('mine.widow.partHint', 'Mine it while she is stuck');
+      return { title: WIDOW_BAR_TEXT[/** @type {keyof typeof WIDOW_BAR_TEXT} */ (part.key)](), sub };
     },
     /** A press at one of her parts (its key): starts mining it. */
     press(/** @type {string} */ key) {

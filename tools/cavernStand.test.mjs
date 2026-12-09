@@ -108,7 +108,10 @@ test('ropes: a hall stood in is told; reached halls hang ropes that move the bod
   const ropes = targets().filter((t) => t.key.startsWith('mine:rope:'));
   assert.equal(ropes.length, 2);
   const ropeDraws = ctx.dynamicDraws.filter((d) => d.gpu?.subMeshes?.[0]?.textureRecord === MINE_ROPE_RECORD);
-  assert.equal(ropeDraws.length, 2);
+  // two ropes, and the hall's rope up drawn on to the roof (BUNNYFALL 2026-12-09)
+  assert.equal(ropeDraws.length, 3);
+  const line = ropeDraws.find((d) => d.object.matrix[5] > 1.5);
+  assert.ok(line, 'the line up, stretched');
   const name = (key) => namer.map((fn) => fn(key)).find(Boolean);
   assert.match(name('mine:rope:down:0').title, /Rope down to cavern 1/);
   assert.equal(host.press('mine:rope:down:0'), true);

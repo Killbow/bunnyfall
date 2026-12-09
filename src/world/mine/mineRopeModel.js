@@ -24,6 +24,14 @@ export function mineRopeModel() {
   return kit.pack(MINE_ART_ARCHIVE);
 }
 
+/** The line alone, 1 m from the origin up: a hall's rope up draws it stretched to the roof (systems/mine/mineRopes.js `up`). */
+export function mineRopeLineModel() {
+  const kit = createMeshKit();
+  kit.box(MINE_ROPE_RECORD, [-LINE_W, 0, -LINE_W], [LINE_W, 1, LINE_W]);
+  return kit.pack(MINE_ART_ARCHIVE);
+}
+export const MINE_ROPE_LINE_UP_M = LINE_UP_M;
+
 export function mineRopePicture() {
   const side = 16, colors = new Uint8Array(side * side * 4);
   for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {

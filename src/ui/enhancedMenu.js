@@ -2161,7 +2161,10 @@ function spireAccessRows() {
   const fill = choiceRow('telegraphFill', t('menu.spire.fill.name', 'Danger fill'), t('menu.spire.fill.note', 'How strongly incoming attack areas are filled in. The outline always stays visible.'),
     [[1, '100%'], [0.85, '85%'], [0.7, '70%'], [0.5, '50%']]);
   for (const [row, key] of [[palette, 'dangerPalette'], [fill, 'telegraphFill']]) if (row?.dataset) { row.dataset.opt = key; row.dataset.pref = key; }
-  return [motion, palette, fill];
+  // BUNNYFALL (2026-12-09, accessible boss mining): systems/mine/widowMining.js
+  const timed = prefRow('bossTimingPress', t('menu.access.bossTiming.name', 'One-press boss mining'),
+    t('menu.access.bossTiming.note', 'At Vaskarra, mine a stuck part with one well-timed press of the activate key instead of a run of quick strikes. A hit does the same damage, and the ring starts again while she stays stuck.'));
+  return [motion, palette, fill, timed];
 }
 
 export const SKIP_START_VIDEO_NAME = 'Skip start video';

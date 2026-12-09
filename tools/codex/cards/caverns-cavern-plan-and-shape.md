@@ -51,6 +51,6 @@ tags:
 
 `cavernField` turns the kit into signed distance (rooms and tunnels open, slabs, lips and stalactites rock) under warped noise, calm on floors, climb faces and lips. `meshCavern` runs surface nets in 32 m chunks inside a worker.
 
-Rock walls (`layout.rocks`) plug tunnels; a melee swing asks `mineHost.smash` and the relay wears the rock by weapon material. Standing on a hall's floor sends `reach`; each reached hall hangs a rope at the mouth and one back up (`mineRopes`).
+Rock walls (`layout.rocks`) plug tunnels; a melee swing asks `mineHost.smash` and the relay wears the rock by weapon material. Standing on a hall's floor sends `reach`; each reached hall hangs a rope at the mouth and one back up (`mineRopes`), its line drawn to the roof (`up`).
 
 `mineLeash` watches a walking foe after a player (its target, or the local player): one 2.5 m or more above or below, with no xz headway for 4 s, flees for 7 s (`ai.flee`), then gets its target back. With the walking map baked (`mineNavReach`), a foe on the player's island is never sent away. The mine adds nav hints (`ctx.addNavHints`) so the bake leaves out rock walls and anchors every hall.

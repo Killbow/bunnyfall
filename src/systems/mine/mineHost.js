@@ -21,7 +21,7 @@ import { createMineRocksHost } from './mineRocksHost.js';
 import { mineRockCentre } from '../../world/mine/mineRockModel.js';
 import { createMineLeash, mineNavReach } from './mineLeash.js';
 import { createMineRopes, MINE_ROPE_TEXT } from './mineRopes.js';
-import { mineRopeModel, mineRopePicture, MINE_ROPE_RECORD } from '../../world/mine/mineRopeModel.js';
+import { mineRopeModel, mineRopeLineModel, mineRopePicture, MINE_ROPE_RECORD, MINE_ROPE_LINE_UP_M } from '../../world/mine/mineRopeModel.js';
 import { mineSurfacePictures, mineTextures } from '../../world/mine/mineSurfaces.js';
 import { isMine, MINE_LAMP_M } from '../../world/mine/mineLocation.js';
 import { createMineDrillReadout } from '../../ui/mineDrillReadout.js';
@@ -100,7 +100,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   let building = /** @type {object|null} */ (null);
   let rocksHost = /** @type {ReturnType<typeof createMineRocksHost>|null} */ (null);
   let ropes = /** @type {ReturnType<typeof createMineRopes>|null} */ (null);
-  let ropeMesh = /** @type {any} */ (null);
+  let ropeMesh = /** @type {any} */ (null), ropeLineMesh = /** @type {any} */ (null);
   // BUNNYFALL (2026-12-03, cavern shapes): the stood mine's foes, backing off from a player they cannot reach (mineLeash.js)
   let leash = /** @type {ReturnType<typeof createMineLeash>|null} */ (null);
   let leashAt = -1;
@@ -119,9 +119,15 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       try {
         renderer.uploadTexture?.(MINE_ART_ARCHIVE, MINE_ROPE_RECORD, mineRopePicture());
         ropeMesh = renderer.createMesh(mineRopeModel());
+        ropeLineMesh = renderer.createMesh(mineRopeLineModel());
       } catch (e) { console.warn('[mine] the rope', /** @type {any} */ (e)?.message ?? e); return; }
     }
-    for (const r of ropes.shown()) ropeDraws.push({ gpu: ropeMesh, object: { matrix: trs(r.at[0], r.at[1], r.at[2], 0, (r.h * 53) % 360, 0) }, hidden: false, noShadow: true, texRemap: null });
+    for (const r of ropes.shown()) {
+      ropeDraws.push({ gpu: ropeMesh, object: { matrix: trs(r.at[0], r.at[1], r.at[2], 0, (r.h * 53) % 360, 0) }, hidden: false, noShadow: true, texRemap: null });
+      // a hall's rope up goes on to the roof (mineRopes.js `up`)
+      const more = (r.up ?? 0) - MINE_ROPE_LINE_UP_M;
+      if (more > 0 && ropeLineMesh) ropeDraws.push({ gpu: ropeLineMesh, object: { matrix: trs(r.at[0], r.at[1] + MINE_ROPE_LINE_UP_M, r.at[2], 0, (r.h * 53) % 360, 0, 1, more, 1) }, hidden: false, noShadow: true, texRemap: null });
+    }
     ctx.dynamicDraws?.push(...ropeDraws);
   }
   const fade = fadeSheet();
@@ -295,8 +301,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       ropes?.dispose(); ropes = null; ropeDraws = [];
       leash?.dispose(); leash = null;
       widowStand?.dispose(); widowStand = null; bossPh = null;
-      try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); } catch { }
-      ropeMesh = null;
+      try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); if (ropeLineMesh) renderer?.destroyMesh?.(ropeLineMesh); } catch { }
+      ropeMesh = null; ropeLineMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
     });
   }

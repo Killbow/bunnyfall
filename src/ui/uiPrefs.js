@@ -70,6 +70,8 @@ export const PREF_DEFAULTS = Object.freeze({
   acceptStrangerSpells: true,
   restWithParty: true,
   gentleActs: false,
+  // BUNNYFALL (2026-12-09): Vaskarra's parts mined with one timed press (systems/mine/widowMining.js)
+  bossTimingPress: false,
   showToTravellers: true,
   peerClassSprites: true,
   'graphics.paperdollback': true,
