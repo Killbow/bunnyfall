@@ -81,6 +81,7 @@ export function healOtherSpell(spellsByIndex) {
     icon: src.icon,
     index: HEAL_OTHER_INDEX,
     custom: true,
+    builtIn: true,
   };
 }
 

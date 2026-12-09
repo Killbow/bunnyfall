@@ -536,7 +536,7 @@ test('each value the Sentinel\'s old code used equals what the kit gives', () =>
   assert.deepEqual([...blowShapesOf(3144, ent)], ['sweep', 'slam', 'ring', 'charge']);
   assert.ok(throwsBlows(ent));
   for (const r of [0, 0.25, 1]) assert.equal(blowCooldown(ent, r), 2.6 + 1.4 * r);
-  assert.equal(bossStrike(ent, 40, { kind: 'spell', element: 2 }).damage, 20, 'spell share 0.5');
+  assert.equal(bossStrike(ent, 40, { kind: 'spell', element: 2 }).damage, 12, 'spell share 0.5 and 50% Spell Armor, at the 70% cap');
   assert.equal(bossStrike(ent, 40, { kind: 'melee' }).damage, 40);
   assert.equal(chargeRecordOf(S, { state: 'windup', blow: { kind: 'charge' } }, 0), 20);
   assert.equal(chargeRecordOf(S, { state: 'dash' }, 0), 21);

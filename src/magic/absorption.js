@@ -1,7 +1,7 @@
 // Spell absorption, ported from Daggerfall Unity's EntityEffectManager.TryAbsorption. Only Destruction effects
 // absorb, the target needs magicka room for the cost, and the sources are tried in DFU's order.
 import { SKILLS, skillValue } from '../characters/skills.js';
-import { effectCost, effectSchool, TARGET_COST_MULT, CAST_COST_FLOOR } from './spellcost.js';
+import { effectCost, effectSchool, effectiveSpellLevel, TARGET_COST_MULT, CAST_COST_FLOOR } from './spellcost.js';
 
 // specialAdvantages.js keeps its own copy of these values as ABSORPTION_FLAGS, so the two must stay identical.
 export const SPELL_ABSORPTION = Object.freeze({ None: 0, InLight: 1, InDarkness: 2, Always: 4 });
@@ -65,7 +65,8 @@ export function spellAbsorptionChance(target) {
   for (const a of target?.activeEffects ?? []) {
     if (a.kind !== 'spellAbsorption' || a.ended) continue;
     const per = Math.max(1, a.chancePerLevel ?? 1);
-    const chance = a.chanceBase == null ? (a.chance ?? 0) : (a.chanceBase ?? 0) + (a.chanceMod ?? 0) * Math.floor((target?.level ?? 1) / per);
+    const lv = effectiveSpellLevel(a, target?.level ?? 1);
+    const chance = a.chanceBase == null ? (a.chance ?? 0) : (a.chanceBase ?? 0) + (a.chanceMod ?? 0) * Math.floor(lv / per);
     if (chance > best) best = chance;
   }
   return Math.min(SPELL_ABSORPTION_CHANCE_CAP, best);

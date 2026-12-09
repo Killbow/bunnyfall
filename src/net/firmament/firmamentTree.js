@@ -34,7 +34,7 @@ const SKY = {
     start: { intelligence: 2 },
     roads: { s1: { intelligence: 2 }, s2: { intelligence: 2 }, g: { intelligence: 3 }, r1: { mp: 9 }, r2: { spellPower: 2 }, k1: { castCost: 2 } },
     combat: [
-      { id: 'c1', tpl: 'wheel', n: 5, small: { mp: 4 }, notables: [N('Deep Wells', { mp: 15, intelligence: 3 }), N('Font of Magnus', { mpRegen: 2, mp: 8 })] },
+      { id: 'c1', tpl: 'wheel', n: 5, small: { mp: 4 }, notables: [N('Deep Wells', { mp: 15, intelligence: 3 }), N('Font of Magnus', { mpRegen: 3, mp: 8 })] },
       { id: 'c2', tpl: 'fork', n: 3, small: { spellPower: 2 }, notables: [N('Searing Will', { spellPower: 5, 'skill.Destruction': 6 }), N('Sundering Word', { spellPower: 3, spellPierce: 4 })] },
       { id: 'c3', tpl: 'wheel', n: 5, small: { castCost: 2 }, notables: [N('Efficient Incantation', { castCost: 5 }), N('Synod Discipline', { 'castCost.Destruction': 6, 'skill.Destruction': 4 })] },
       { id: 'c4', tpl: 'chain', n: 4, small: { castSpeed: 2 }, notables: [N('Words Unspoken', { castSpeed: 5, intelligence: 3 })] },
@@ -148,7 +148,7 @@ const SKY = {
       { id: 'c2', tpl: 'fork', n: 3, small: [{ undeadDmg: 4 }, { daedraDmg: 4 }], notables: [N('Purifier', { undeadDmg: 10, daedraDmg: 5 }), N('Daedra-Bane', { daedraDmg: 10, undeadDmg: 5 })] },
       { id: 'c3', tpl: 'wheel', n: 5, small: [{ meleeDmg: 2 }, { spellPower: 2 }], notables: [N("Templar's Mace", { bluntDmg: 5, spellPower: 4 }), N('Runed Blade', { longDmg: 4, 'skill.Alteration': 5 })] },
       { id: 'c4', tpl: 'chain', n: 4, small: { 'skill.Alteration': 3 }, notables: [N('Stoneskin', { armor: 3, 'skill.Alteration': 5 })] },
-      { id: 'c5', tpl: 'wheel', n: 5, small: { willpower: 1 }, notables: [N('Unbreakable Will', { willpower: 5, 'resist.magic': 6 }), N('Clarity', { mpRegen: 2, mp: 8 })] },
+      { id: 'c5', tpl: 'wheel', n: 5, small: { willpower: 1 }, notables: [N('Unbreakable Will', { willpower: 5, 'resist.magic': 6 }), N('Clarity', { mpRegen: 3, mp: 8 })] },
       { id: 'c6', tpl: 'fork', n: 3, small: [{ 'resist.poison': 3 }, { 'resist.magic': 3 }], notables: [N('Antidote Blood', { 'resist.poison': 10 }), N('Spell Turning', { spellTaken: -4, 'resist.magic': 4 })] },
       { id: 'c7', tpl: 'wheel', n: 4, small: { willpower: 1 }, notables: [N("The Lord's Mail", { willpower: 3, hpRegen: 1, 'resist.magic': 3 })] },
     ],

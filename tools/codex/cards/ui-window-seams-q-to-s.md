@@ -164,7 +164,7 @@ invariants:
   - "Hosts forward the button-up edge to the spellbook's release(). While the icon picker is up, release() goes to the picker alone and leaves the book's thumb latch untouched."
   - "Answering the delete confirmation closes only the box; the spellbook stays open. Yes also removes the spell and refreshes the list."
   - "confirmSort sorts by shown name, then by raw spell point cost when the name sort changes nothing. It uses rawSpellPointCost, not the displayed cost, because the displayed lycanthropy spell shows a zero-cost quirk that would float it to the front."
-  - "editBookSpell replaces the book entry with a copy marked custom, since the entry may be a shared SPELLS.STD record. src/saves/save.js stores custom spells whole instead of by index."
+  - "editBookSpell replaces the book entry with a copy marked edited (keeping custom only on negative-index non-RRI made records), since the entry may be a shared SPELLS.STD or RRI record. src/saves/save.js stores custom, RRI, and edited spells whole instead of by index."
   - "Return uses the selected spell only outside buy mode; in the shop the keyboard path is B or the Buy button."
   - "The buy-mode cost label draws presentedCost, not tradePrice(). tradePrice() drives the gold check, the haggle ladder, the %a macro, and the gold deduction, and src/ui/enhancedPorts.js also reads it."
   - "The staff message box handles no key and takes no focus when it appears, so Space or Enter pressed in play never closes it unread. Only its OK button dismisses it, apart from a newer staff message replacing it."

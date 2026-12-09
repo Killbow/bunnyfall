@@ -3748,10 +3748,55 @@ ${paceControlsCss('tview')}
 .hud-foename { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; }
 /* BOSS-TRAITS (bible/05-Combat/Boss-Traits.md): a hard foe's traits under its name, and its ward - a pale blue sheen over
    its health from the left, its share of the whole */
-.hud-foetraits { display: none; margin-top: -3px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #a9c8ff; }
-.hud-foe.traited .hud-foetraits { display: block; }
+/* The enemy's defenses, as icons under its health bar: a Ward or Barrier as a shield in the Ward's color, and growing
+   resistance to an element as that element's picture with a digit from 1 to 3 in its corner. The names and rules are in
+   the tip card, on a hover with the mouse freed or a press on a touch screen. The Enemy bar icons setting picks the
+   layout (the bar's icons-* class). Older trait names stay as written tags. */
+.hud-foetraits { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; align-self: center;
+  width: max-content; max-width: min(440px, 94vw); margin-top: 3px; }
+.hud-foe.traited .hud-foetraits { display: flex; }
+.hud-foe.icons-off .hud-foetraits { display: none; }
+.hud-foetag { --pip: var(--ui-accent); position: relative; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  font-size: 12px; line-height: 16px; letter-spacing: 0.06em; color: #d8cfae;
+  text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
+.hud-foe.freed .hud-foetag { pointer-events: auto; }
+.hud-foepip { flex: 0 0 auto; width: 6px; height: 6px; background: var(--pip);
+  border: 1px solid; border-color: color-mix(in srgb, var(--pip) 45%, #fff) color-mix(in srgb, var(--pip) 45%, #000) color-mix(in srgb, var(--pip) 45%, #000) color-mix(in srgb, var(--pip) 45%, #fff);
+  box-shadow: 0 0 0 1px var(--ui-outline); }
+.hud-foetag.enemy-tile { --hst-hi: color-mix(in srgb, var(--pip) 60%, #fff); --hst-lo: color-mix(in srgb, var(--pip) 50%, #000); }
+.hud-foetag.enemy-tile::after { content: ''; position: absolute; inset: -6px -4px; }
+.hud-foetag.enemy-tile .hst-tile { width: 36px; height: 36px; }
+.hud-foetag.enemy-tile .hst-pic { width: 32px; height: 32px; }
+.foe-count { position: absolute; right: 1px; bottom: 0; font-size: 13px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0;
+  color: #fffaf0; text-shadow: -1px 0 0 var(--ui-text-edge), 1px 0 0 var(--ui-text-edge), 0 -1px 0 var(--ui-text-edge), 0 1px 0 var(--ui-text-edge), 1px 1px 0 var(--ui-text-edge); }
+.hud-foe.icons-name { position: relative; }
+.hud-foe.icons-name .hud-foetraits { position: absolute; right: 0; top: 0; margin: 0; gap: 0 6px; flex-wrap: nowrap; max-width: none; }
+.hud-foe.icons-name.traited .hud-foename { padding: 0 calc(var(--foe-tag-room, 0px) + 10px); white-space: nowrap; }
+.hud-foe.icons-name .hud-foetag.enemy-tile .hst-tile { width: 16px; height: 16px; border: 0; background: none; box-shadow: none; overflow: visible; }
+.hud-foe.icons-name .hud-foetag.enemy-tile .hst-pic { width: 16px; height: 16px; }
+.hud-foe.icons-name .foe-count { right: -4px; bottom: -4px; font-size: 10px; }
+@media (max-width: 560px) {
+  .hud-foe.icons-name .hud-foename { order: -2; }
+  .hud-foe.icons-name .hud-foetraits { position: static; order: -1; flex-wrap: wrap; max-width: 94vw; gap: 2px 6px; }
+  .hud-foe.icons-name.traited .hud-foename { padding: 0; }
+  /* A long name wraps between the touch buttons at the top left and their mirror on the right. */
+  body:has(#touch-ui) .hud-foe .hud-foename { max-width: calc((100vw - 240px - 2 * env(safe-area-inset-left, 0px)) / var(--hud-scale, 1));
+    white-space: normal; text-wrap: balance; text-align: center; }
+}
+.hud-foe.icons-left .hud-foetraits { align-self: flex-start; justify-content: flex-start; margin-top: 4px; }
+.hud-foe.icons-left .hud-foetag.enemy-tile .hst-tile { width: 42px; height: 42px; }
+.hud-foetag.pip-arcane, .hud-foetag.pip-magic { --pip: #b078ff; }
+.hud-foetag.pip-flame, .hud-foetag.pip-fire { --pip: #ff8c3c; }
+.hud-foetag.pip-frost { --pip: #96e6ff; }
+.hud-foetag.pip-iron { --pip: #a0a5af; }
+.hud-foetag.pip-poison { --pip: #8fe27f; }
+.hud-foetag.pip-shock { --pip: #ffe46a; }
 .hud-foeward { position: absolute; left: 0; top: 0; bottom: 0; width: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(214,232,255,0.85) 0 1px, rgba(120,170,255,0.6) 1px calc(100% - 1px), rgba(60,96,170,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-arcane { background: linear-gradient(180deg, rgba(236,214,255,0.85) 0 1px, rgba(176,120,255,0.6) 1px calc(100% - 1px), rgba(104,60,170,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-flame { background: linear-gradient(180deg, rgba(255,226,190,0.85) 0 1px, rgba(255,140,60,0.6) 1px calc(100% - 1px), rgba(170,70,30,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-frost { background: linear-gradient(180deg, rgba(236,252,255,0.9) 0 1px, rgba(150,230,255,0.6) 1px calc(100% - 1px), rgba(70,150,190,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-iron { background: linear-gradient(180deg, rgba(230,230,230,0.85) 0 1px, rgba(160,165,175,0.65) 1px calc(100% - 1px), rgba(90,94,104,0.75) calc(100% - 1px)); }
 .hud-track { position: relative; width: min(320px, 46vw); height: 10px;
   background: rgba(10,12,17,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .hud-fill { display: block; height: 100%; width: 100%; background: #d98074; }
@@ -3805,15 +3850,102 @@ ${paceControlsCss('tview')}
 .hud-vital .hud-track { width: min(190px, 23vw); height: 20px;
   display: flex; align-items: center; justify-content: space-between; }
 .hud-vital .hud-fill { position: absolute; inset: 0; width: 100%; }
-.hud-vlabel { position: relative; z-index: 1; padding-left: 8px;
+.hud-vlabel, .hud-shield > .hud-slabel { position: relative; z-index: 1; padding-left: 8px;
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
-.hud-num { position: relative; z-index: 1; padding-right: 8px;
+.hud-num, .hud-rate, .hud-shield > .hud-snum, .hud-shield > .hud-stime { position: relative; z-index: 1; padding-right: 8px;
   font-size: 12px; font-variant-numeric: tabular-nums;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
 .hud-health .hud-fill { background: #d98074; }
 .hud-magicka .hud-fill { background: #6f8fd9; }
 .hud-fatigue .hud-fill { background: #74d9a0; }
+/* VITAL RATES: the per-second change beside each bar's percent (ui/vitalRates.js), the middle item of the track's
+   row, in the percent's own face (.hud-num). It shrinks and clips before it would touch the label or the percent; a
+   phone's narrow bars drop the label and keep the rate beside the percent. */
+.hud-vital .hud-rate { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap;
+  pointer-events: none; }
+.hud-vital .hud-rate.off { display: none; }
+/* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield is active, the HUD's five banded tones
+   in purple; the track's border (and the low-health blink on it) stays visible around it, and the health bar's own
+   words step aside under it. A held loss strip and two falling chunks as the health bar has, six shards when a blow
+   breaks the stack, and a four-step fade when it lapses. Its pieces stack in document order. A violet outline goes
+   around the health track while the Shield gate is ready. */
+.hud-shield, .hud-shatter, .hud-vital.shield-gate {
+  --sh-hi: #e4d4ff; --sh-lite: #b894ec; --sh-body: #8660c6; --sh-lo: #62439a; --sh-deep: #3d2666; --sh-ground: #130b20;
+  --sh-bone: #fff6e4; --sh-edge: #050608; --sh-flash: #ffffff; --sh-band: rgba(0,0,0,0.6); }
+.hud-vital.shielded .hud-track > .hud-vlabel, .hud-vital.shielded .hud-track > .hud-num { visibility: hidden; }
+.hud-vital .hud-shield { position: absolute; inset: 0; display: none; align-items: center;
+  justify-content: space-between; pointer-events: none; isolation: isolate;
+  background: linear-gradient(180deg, var(--sh-band) 0 2px, transparent 2px), var(--sh-ground); }
+.hud-vital .hud-shield.on { display: flex; }
+.hud-shield > .hud-sghost { position: absolute; left: 0; top: 0; bottom: 0; width: 0; display: block;
+  background: var(--sh-body); opacity: 0.35; }
+.hud-shield > .hud-sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: block;
+  background: linear-gradient(180deg, var(--sh-hi) 0 2px, var(--sh-lite) 2px 6px, var(--sh-body) 6px 13px,
+    var(--sh-lo) 13px 17px, var(--sh-deep) 17px 100%); }
+.hud-shield > .hud-sfill::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0;
+  width: min(2px, 100%); background: var(--sh-hi); opacity: 0.85; }
+.hud-shield > .hud-slabel, .hud-shield > .hud-snum { white-space: nowrap; }
+.hud-shield > .hud-stime { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap; }
+.hud-shield > .hud-stime.off { display: none; }
+@media (max-width: 640px) {
+  .hud-vital .hud-shield { justify-content: center; }
+  .hud-shield > .hud-slabel { display: none; }
+  .hud-shield > .hud-snum { padding-right: 0; }
+}
+.hud-shield > .hud-schunk { position: absolute; top: 0; bottom: 0; display: none; pointer-events: none; }
+.hud-shield > .hud-schunk.fa, .hud-shield > .hud-schunk.fb { display: block; }
+.hud-schunk::before, .hud-schunk::after { content: ''; position: absolute; top: 0; bottom: 0; opacity: 0;
+  background: linear-gradient(180deg, var(--sh-bone) 0 2px, var(--sh-lite) 2px calc(100% - 3px), var(--sh-lo) calc(100% - 3px));
+  box-shadow: 0 0 0 1px var(--sh-edge); }
+.hud-schunk::before { left: 0; width: 55%; }
+.hud-schunk::after { left: 55%; right: 0; }
+.hud-schunk.fa::before { animation: hud-schunk-l 560ms steps(8, end) forwards; }
+.hud-schunk.fa::after { animation: hud-schunk-r 640ms steps(8, end) forwards; }
+.hud-schunk.fb::before { animation: hud-schunk-l2 560ms steps(8, end) forwards; }
+.hud-schunk.fb::after { animation: hud-schunk-r2 640ms steps(8, end) forwards; }
+@keyframes hud-schunk-l { 0% { opacity: 1; transform: translate(0, 0); } 25% { opacity: 1; transform: translate(-1px, 3px); }
+  100% { opacity: 0; transform: translate(-4px, 22px); } }
+@keyframes hud-schunk-l2 { 0% { opacity: 1; transform: translate(0, 0); } 25% { opacity: 1; transform: translate(-1px, 3px); }
+  100% { opacity: 0; transform: translate(-4px, 22px); } }
+@keyframes hud-schunk-r { 0% { opacity: 1; transform: translate(0, 0); } 35% { opacity: 1; transform: translate(2px, 5px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+@keyframes hud-schunk-r2 { 0% { opacity: 1; transform: translate(0, 0); } 35% { opacity: 1; transform: translate(2px, 5px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+.hud-vital .hud-shield.lapse { animation: hud-shield-lapse 320ms steps(4, end) forwards; }
+@keyframes hud-shield-lapse { from { opacity: 1; } to { opacity: 0; } }
+.hud-vital .hud-shatter { position: absolute; inset: 0; pointer-events: none; }
+.hud-vital.shield-gate .hud-track { outline: 2px solid var(--sh-lite); }
+.hud-shatter::before { content: ''; position: absolute; inset: -2px; border: 2px solid var(--sh-flash); opacity: 0;
+  animation: hud-shatter-flash 560ms step-end forwards; }
+.hud-shatter > .hud-shards { position: absolute; left: 0; top: 0; bottom: 0; display: flex; gap: 2px; }
+.hud-shatter > .hud-shards > i { flex: 1 1 0; min-width: 1px; opacity: 0;
+  background: linear-gradient(180deg, var(--sh-bone) 0 1px, var(--sh-lite) 1px calc(100% - 3px), var(--sh-lo) calc(100% - 3px));
+  box-shadow: 0 0 0 1px var(--sh-edge); }
+.hud-shards > i:nth-child(1) { animation: hud-shard-1 560ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(2) { animation: hud-shard-2 592ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(3) { animation: hud-shard-3 624ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(4) { animation: hud-shard-4 656ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(5) { animation: hud-shard-5 688ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(6) { animation: hud-shard-6 720ms steps(8, end) forwards; }
+@keyframes hud-shatter-flash { 0% { opacity: 1; } 25% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hud-shard-1 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-1px, 12px); }
+  100% { opacity: 0; transform: translate(-2px, 20px); } }
+@keyframes hud-shard-2 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(2px, 14px); }
+  100% { opacity: 0; transform: translate(4px, 26px); } }
+@keyframes hud-shard-3 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-2px, 13px); }
+  100% { opacity: 0; transform: translate(-3px, 23px); } }
+@keyframes hud-shard-4 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(1px, 16px); }
+  100% { opacity: 0; transform: translate(1px, 30px); } }
+@keyframes hud-shard-5 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-3px, 13px); }
+  100% { opacity: 0; transform: translate(-5px, 22px); } }
+@keyframes hud-shard-6 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(3px, 15px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hud-vital .hud-shatter { display: none; }
+  .hud-shield > .hud-schunk { display: none !important; }
+  .hud-vital .hud-shield.lapse { animation: none; opacity: 0; }
+}
 /* RENOWN4: MY RENOWN, under the vitals and as wide as their row (three tracks and two gaps) - the box every name
    wears (ui/nameLayer.js .dfname-renown) in this HUD's square 2px frame, a thin bar in the box's own gold with what
    is earned and not yet answered faint after the fill, and the numbers. Online only: \`.on\` while the page knows my
@@ -4249,6 +4381,14 @@ ${paceControlsCss('tview')}
 .sb-shell .sb-acts { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
 /* PX23b: the two icons the classic draws, as the words they mean. */
 .sb-shell .sb-frame, .cr-shell .sb-frame { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.sb-shell .sb-scalecap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; }
+/* The panel shrinks to its widest row, and the picker row is short, so a capped spell's panel takes the column's
+   width and its buttons keep two columns. */
+.sb-shell .sb-inline-parameters:has(> .sb-scalecap) { align-self: stretch; }
+.sb-shell .sb-scalecap .sb-renamelabel { white-space: nowrap; }
+.sb-shell .sb-cappick { min-width: 96px; min-height: 32px; padding: 2px 8px; color: var(--ui-input-text); background: var(--ui-input);
+  border: 2px solid var(--ui-input-line); border-radius: 0; }
+.sb-shell .sb-cappick:focus { outline: none; border-color: var(--ui-focus); }
 .sb-shell .sb-chip, .cr-shell .sb-chip { padding: 4px 10px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #a89f88; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
@@ -5048,6 +5188,41 @@ ${paceControlsCss('tview')}
 .hitnum-health { font-size: calc(30px * var(--hud-scale, 1)); font-weight: 700; color: #e8544a; text-shadow: 2px 2px 0 rgba(90,0,0,0.95), 0 0 10px rgba(232,60,50,0.5); }
 .hitnum-fatigue { font-size: calc(24px * var(--hud-scale, 1)); font-weight: 600; color: #8fe27f; text-shadow: 2px 2px 0 rgba(0,40,0,0.9), 0 0 8px rgba(120,220,100,0.35); }
 .hitnum-magicka { font-size: calc(24px * var(--hud-scale, 1)); font-weight: 600; color: #7ab6ff; text-shadow: 2px 2px 0 rgba(0,20,80,0.9), 0 0 8px rgba(90,150,255,0.4); }
+/* Hit text rises from the enemy it landed on. One hit is one block: the damage number, then its labels under it, and
+   the block rises and fades as one piece. The Hit text setting picks the layout: above the head with each new hit under
+   the last, beside the enemy as a list, or above the head with each new hit a step to the side. An enemy off screen or
+   behind the camera gets its text at the screen edge on its side, with an arrow. Where the enemy's place on screen is
+   not known, the text shows in the column over the crosshair. */
+.hitcol { position: absolute; left: 0; right: 0; bottom: 58%; display: flex; flex-direction: column; align-items: flex-start;
+  gap: calc(2px * var(--hud-scale, 1)); }
+.hitcol > .hitnum { position: relative; top: auto; flex: 0 0 auto; }
+.hitstack { position: relative; left: 50%; translate: -50% 0; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+  animation: hitstack-rise var(--rise, 1500ms) cubic-bezier(0.2, 0.7, 0.3, 1) forwards; will-change: transform, opacity; }
+.hitcol.placed { right: auto; bottom: auto; width: 360px; align-items: center; translate: -50% -100%; }
+.hitcol.placed > .hitstack { left: auto; translate: none; }
+.hitcol.placed > .hitnum { left: auto; }
+.hitcol.placed.beside { translate: 0 0; align-items: flex-start; }
+.hitcol.placed.beside > .hitstack { align-items: flex-start; }
+.hitcol.placed.off-left::before, .hitcol.placed.off-right::before { content: ''; position: absolute; bottom: 6px;
+  border: calc(7px * var(--hud-scale, 1)) solid transparent; filter: drop-shadow(1px 1px 0 #050608) drop-shadow(-1px -1px 0 #050608); }
+.hitcol.placed.off-left::before { left: calc(50% - 104px); border-right-color: #f1c04f; }
+.hitcol.placed.off-right::before { left: calc(50% + 90px); border-left-color: #f1c04f; }
+.hitstack > .hitnum { position: static; transform: none; animation: none; line-height: 1.1; white-space: nowrap; }
+.hitstack > .hitnum-crit { animation: hitnum-pop 360ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes hitnum-pop { 0% { transform: scale(0.6); } 45% { transform: scale(1.3); } 100% { transform: scale(1); } }
+/* The labels under the number are in the look's reading face, pale when the enemy's defense held and gold when it
+   gave way. */
+.hitstack > .hitnum-deftag { order: 2; }
+.hitnum-deftag { font-family: var(--ui-font); -webkit-font-smoothing: auto; font-size: calc(18px * var(--hud-scale, 1)); font-weight: 600;
+  letter-spacing: 0.02em; text-shadow: 0 1px 2px #000, 0 0 5px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.6); }
+.hitnum-held { color: #d8cfae; }
+.hitnum-broke { color: #f1c04f; }
+@keyframes hitstack-rise {
+  0%   { opacity: 0; transform: translateY(8px); }
+  8%   { opacity: 1; transform: translateY(0); }
+  78%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px); }
+}
 @keyframes hitnum-rise {
   0%   { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), 10px) scale(0.9); }
   12%  { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 0) scale(1); }
@@ -5062,7 +5237,8 @@ ${paceControlsCss('tview')}
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -80px) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hitnum, .hitnum-crit { animation-name: hitnum-still; }
+  .hitnum, .hitnum-crit, .hitstack { animation-name: hitnum-still; }
+  .hitstack > .hitnum { animation: none; }
   @keyframes hitnum-still { 0% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 .pack-win { position: relative; width: min(1040px, 95vw); height: min(660px, 94dvh);   /* PX22: a short viewport keeps its rows before its margins */

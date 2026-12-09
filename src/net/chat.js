@@ -115,7 +115,7 @@ export function findLines(tabs, query) {
 }
 
 // A tab is shown when the game wants it (`want`: a party, a joined channel) and the player has not closed it (`closed`).
-const tabOf = (t) => ({ id: t.id, label: t.label, room: t.room, link: t.link !== false, hint: t.hint ?? '', place: null, messages: [], unread: 0, pings: 0, want: t.hidden !== true, closed: false, shown: t.hidden !== true, peekAll: t.peekAll === true });
+const tabOf = (t) => ({ id: t.id, label: t.label, room: t.room, link: t.link !== false, hint: t.hint ?? '', place: null, messages: [], unread: 0, pings: 0, want: t.hidden !== true, closed: false, shown: t.hidden !== true, peekAll: t.peekAll === true, readOnly: t.readOnly === true });
 
 export class ChatLog {
   constructor({ tabs = CHAT_TABS, keep = CHAT_KEEP, now = () => Date.now() } = {}) {

@@ -101,8 +101,9 @@ export function createEnchantCtx({
       const f = foes().find((x) => !x.dead && x.entity === target);
       if (!f) return;
       // Another player's next update overwrites an enemy they run, so the player's spell goes to that player.
-      if (attacker === playerEntity && spellToOwner?.(f, record, Number.isFinite(level) ? level : playerEntity.level ?? 1)) return;
-      magic.applySpellToFoe(record, lv, f, casterOf(), undefined, foeSinks(f));
+      const proc = { ...record, proc: true };
+      if (attacker === playerEntity && spellToOwner?.(f, proc, Number.isFinite(level) ? level : playerEntity.level ?? 1)) return;
+      magic.applySpellToFoe(proc, lv, f, casterOf(), undefined, foeSinks(f));
     },
     nearbyFoes: (range) => {
       const pf = feet();

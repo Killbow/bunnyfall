@@ -2147,6 +2147,7 @@ function portRowsInterface({ pause = false } = {}) {
     row.append(ctl);
     out.push(row);
   }
+  out.push(hitTextRow(), foeIconsRow());
   out.push(prefRow('showFps', t('menu.hud.fps', 'FPS counter'),
     t('menu.hud.fpsNote', 'Frame rate in the top-right corner.')));
   if (!pause) out.push(prefRow('skipStartVideo', skipStartVideoName(), skipStartVideoNote()));
@@ -2202,6 +2203,22 @@ function portRowsGame({ pause = false } = {}) {
   ctl.append(b, el('span', `tier ${can ? 'live' : 'unavailable'}`));
   row.append(ctl);
   return [row, techniqueMotionRow()];
+}
+function hitTextRow() {
+  const row = choiceRow('hitText', t('menu.hud.hitText', 'Hit text'),
+    t('menu.hud.hitTextNote', 'Where the damage number and its labels appear when you hit an enemy.'),
+    [['above', t('menu.hud.hitTextAbove', 'Above the enemy')], ['beside', t('menu.hud.hitTextBeside', 'Beside the enemy')],
+      ['spread', t('menu.hud.hitTextSpread', 'Spread out')], ['off', t('menu.hud.hitTextOff', 'Off')]]);
+  if (row?.dataset) { row.dataset.opt = 'hitText'; row.dataset.pref = 'hitText'; }
+  return row;
+}
+function foeIconsRow() {
+  const row = choiceRow('foeIcons', t('menu.hud.foeIcons', 'Enemy bar icons'),
+    t('menu.hud.foeIconsNote', 'How an enemy\'s Ward and resistance icons appear on its health bar.'),
+    [['centered', t('menu.hud.foeIconsCentered', 'Under the bar')], ['name', t('menu.hud.foeIconsName', 'Beside the name')],
+      ['left', t('menu.hud.foeIconsLeft', 'Large, on the left')], ['off', t('menu.hud.foeIconsOff', 'Off')]]);
+  if (row?.dataset) { row.dataset.opt = 'foeIcons'; row.dataset.pref = 'foeIcons'; }
+  return row;
 }
 function peerSpellShakeRow() {
   const row = choiceRow('peerSpellShake', t('menu.motion.peerShake.name', "Shake from other players' spells"),

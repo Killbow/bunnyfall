@@ -4,7 +4,7 @@
 import { ENCHANTMENT_TYPES as T } from '../formats/magicDef.js';
 import { effectiveLevel } from '../characters/mentorMode.js';
 
-// Equal to CAST_LEVEL_MAX in net/wire.js: every door refuses a cast level above it.
+// At most CAST_LEVEL_MAX in net/wire.js: every door refuses a cast level above that.
 export const STRIKE_LEVEL_MAX = 30;
 // Chance per thousand that a rare weapon carrying a strike spell rolls Attuned (estimated, see the 2026-12-09 analysis).
 export const ATTUNED_PER_MILLE = 150;

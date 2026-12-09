@@ -1,11 +1,12 @@
 import { audio, setOneShotObserver } from '../audio/audio.js';
+import { createCombatLog } from '../ui/combatLog.js';
 import { PLAYER_HIT_VOLUME } from '../audio/soundClips.js';
 import { madeRuleHere, madeSaysHere } from '../characters/madeLevel.js';
 import { mentorStatusText } from '../characters/mentorMode.js';
 import { playerEntity, staffPowers, surfacePlayer } from '../characters/playerEntity.js';
 import { setSplashObserver } from '../combat/hitEffects.js';
 import { seatAtMapId } from '../guilds/townSeats.js';
-import { allyCastSpell, allyCastTargetLine } from '../magic/allyCast.js';
+import { allyCastSpell, allyCastTargetLine, ALLY_CAST_LEVEL_MAX } from '../magic/allyCast.js';
 import { receiveWaypointLine } from '../maps/mapWaypoints.js';
 import { restAloneText } from '../party/partyRestLaw.js';
 import { appStorage } from '../platform/appStorage.js';
@@ -206,7 +207,7 @@ export function createOnlineSessionWorld(shared) {
       const targetLine = allyCastTargetLine(who, spell.name);
       if (loud && (!mate || _mateGiftGate(targetLine))) townTalk.say(targetLine);
       const before = playerEntity.health;
-      magic.applySpellToPlayer(spell, d.level, null, { allyCast: true, strangerCast: !mate }); shared.egClient?.menderGrace?.(id, playerEntity.health - before);
+      magic.applySpellToPlayer(spell, Math.min(ALLY_CAST_LEVEL_MAX, d.level), null, { allyCast: true, strangerCast: !mate }); shared.egClient?.menderGrace?.(id, playerEntity.health - before);
       const healed = Math.max(0, Math.trunc(playerEntity.health - before));
       if (healed > 0 && loud) townTalk.say(`You are healed ${healed} points.`);
       if (healed > 0) shared.gateCourt?.healedBy?.(id, healed);
@@ -312,6 +313,7 @@ export function createOnlineSessionWorld(shared) {
     globalThis.addEventListener?.('pagehide', () => caravanVisitLink.close());
   };
   shared.tavernBridge = null;
+  let combatLogOff = /** @type {(() => void) | null} */ (null);
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
@@ -321,6 +323,8 @@ export function createOnlineSessionWorld(shared) {
     shared.redChat = (line) => { if (!shared.chatLog) return false; shared.chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
     shared.chatLog.push(shared.chatLog.active, { text: CHAT_GREETING_TEXT, system: true }, { quiet: true });
     shared.staffHost = createStaffFreezeHost(shared.chatLog, socialLink, shared.online, shared.staffHost);
+    combatLogOff?.();
+    combatLogOff = createCombatLog(shared.chatLog, { peerName });
     const mutedOnce = mutedNotices();
     const onMuted = ({ until }) => {
       if (!mutedOnce(until, Date.now())) return;

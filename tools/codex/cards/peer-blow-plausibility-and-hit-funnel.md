@@ -7,6 +7,7 @@ parent: damage-and-hit-resolution-across-modes
 files:
   - src/combat/abilities/rig.js
   - src/net/peerBlowLaw.js
+  - src/net/blowAnswer.js
   - src/net/wire.js
   - src/net/relayCfg.js
   - src/net/onlineFrames/roomWorld.js
@@ -34,6 +35,7 @@ invariants:
   - "The trait share bounds the blow alone: the purse counts a blow at blow / share and a strike spell's write at its face (the spell meets its own element at the sink)."
   - "Measure mode lands every blow exactly as before and only counts and logs; enforce refuses or clips."
   - "The relay meters hits per (striker, owner) pair with `hitPairGate`, then the owner's `HIT_ROOM_HZ_MAX` 160 (NET-08)."
+  - "The enemy's owner replies on the hit frame with `an` (omitting `dmg` so older clients ignore it); `blowAnswerOf` rejects non-finite or `> 1e6` values, outdoor answers require the owner within `SLAIN_WINDOW_MS` of `_struckAt`, and `landBlowAnswer` only displays combat text and damage numbers without changing health, loot, or XP."
 traps:
   - "Every bound must pass an honest older client (no `q`, no stamps): `netProbe.mjs` 1c (e) replays the extreme tier, bursts and a 16-body cleave under enforce."
   - "Outgoing frames carry `q` = the cast id or `blowSeqNow()`, drawn above the cast ids so the two never meet. An ability use keeps one `q` for every beat and arrow (R6.4: rig.js `markers` draws `newBlowSeq()`, `holdAbilitySeq` -> `holdBlowSeq` before the host sends); `abilityBeats.mjs` replays every damaging ability under enforce: no beat refused or clipped."

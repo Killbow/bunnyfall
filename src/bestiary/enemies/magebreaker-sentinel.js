@@ -1,5 +1,5 @@
 // @ts-check
-// The Magebreaker Sentinel: a level 10 shield-bearer that resists half of every spell, braces, sweeps, slams, rings
+// The Magebreaker Sentinel: a level 10 shield-bearer that resists spells, braces, sweeps, slams, rings
 // and shield-charges every 2.6 to 4 seconds. It moved into the kit with its play unchanged: its id (3144), archive
 // (9949), frames and its old slot-swap salt are kept. Card: tools/codex/cards/magebreaker-sentinel.md.
 

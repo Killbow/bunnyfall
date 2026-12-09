@@ -19,6 +19,7 @@ import {
   MAX_EFFECTS_PER_SPELL, MAX_SPELL_NAME, DEFAULT_SPELL_ICON,
   blankEffectSettings, stepSetting, setSetting, buildCustomSpell, spellMakerCost,
   validateSpellPurchase, purchaseSpell, editedEffectCost,
+  canRampEffect,
   NO_SPELLBOOK_ID, SPELLMAKER_NOT_ENOUGH_GOLD_ID, MUST_CHOOSE_NAME_ID,
   SPELL_INSCRIBED_ID, noEffectsText,
   updateAllowedButtons, enforceSelected, flagOfIndex,
@@ -26,8 +27,9 @@ import {
   TARGET_FLAGS_ALL, ELEMENT_FLAGS_MAGIC_ONLY, SPELL_ICON_TOTAL,
 } from '../magic/spellMaker.js';
 import { goldAmount } from '../justice/court.js';
+import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 import { firstHotkey, shortcutBinding, sequenceString, normalizeCode } from './dialogShortcuts.js';
-import { localizedStrings } from './textManager.js';
+import { localizedStrings, t } from './textManager.js';
 import { chapterPriced } from '../net/npcChapterLaw.js';
 import { noteFirstUse } from './tutorials.js';
 
@@ -169,6 +171,8 @@ export const EDITOR_COMPONENT = Object.freeze({
 // A fixed rect above the first spinner row, since an auto-sized, centered box would land on the spinners.
 export const EDITOR_DESCRIPTION_PANEL = Object.freeze([7, 19, 306, 69]);
 export const EDITOR_COST_LABEL = Object.freeze([275, 119]);
+// Damage over time has no chance row, so the ramp switch sits there.
+export const EDITOR_RAMP_RECT = Object.freeze([64, 114, 120, 16]);
 
 const inRect = ([rx, ry, rw, rh], x, y) => x >= rx && y >= ry && x < rx + rw && y < ry + rh;
 export const spinnerPart = ([cx, cy], [px, py, pw, ph]) => [cx + px, cy + py, pw, ph];
@@ -216,7 +220,9 @@ export class EffectSettingsEditorWindow {
     return !!this.deps.effect?.[comp];
   }
 
-  cost() { return editedEffectCost(this.deps.slot, this.deps.entity).sp; }
+  cost() {
+    return editedEffectCost(this.deps.slot, this.deps.entity, { rangeType: this.deps.rangeType ?? 0 }).sp;
+  }
 
   descriptionRows() {
     const id = spellMakerDescriptionId(this.deps.effect?.key ?? '');
@@ -228,7 +234,7 @@ export class EffectSettingsEditorWindow {
     if (!this.enabled(field)) return;
     const slot = this.deps.slot;
     if (!slot) return;
-    slot.settings = stepSetting(slot.settings ?? blankEffectSettings(), field, delta, slot.key);
+    slot.settings = stepSetting(slot.settings ?? blankEffectSettings(slot.key), field, delta, slot.key, slot.ramp === true);
     this.deps.onSettingsChanged?.();
   }
 
@@ -236,8 +242,29 @@ export class EffectSettingsEditorWindow {
     if (!this.enabled(field) || !Number.isFinite(Number(value))) return;
     const slot = this.deps.slot;
     if (!slot) return;
-    slot.settings = setSetting(slot.settings ?? blankEffectSettings(), field, value, slot.key);
+    slot.settings = setSetting(slot.settings ?? blankEffectSettings(slot.key), field, value, slot.key, slot.ramp === true);
     this.deps.onSettingsChanged?.();
+  }
+
+  canRamp() {
+    const slot = this.deps.slot;
+    return !!slot && canRampEffect(slot.type, slot.subType);
+  }
+
+  toggleRamp() {
+    const slot = this.deps.slot;
+    if (!this.canRamp()) return;
+    if (slot.ramp === true) delete slot.ramp;
+    else {
+      slot.ramp = true;
+      const st = slot.settings ?? blankEffectSettings(slot.key);
+      if ((st.durationBase ?? 1) < SPELL_ECONOMY.RAMP_MIN_ROUNDS) slot.settings = setSetting(st, 'durationBase', SPELL_ECONOMY.RAMP_MIN_ROUNDS, slot.key, true);
+    }
+    this.deps.onSettingsChanged?.();
+  }
+
+  rampText() {
+    return this.deps.slot?.ramp === true ? t('spellMaker.rampOn', 'Ramp up: On') : t('spellMaker.rampOff', 'Ramp up: Off');
   }
 
   _close() {
@@ -257,6 +284,7 @@ export class EffectSettingsEditorWindow {
       if (inRect(spinnerPart(cell, SPINNER_UP), vx, vy)) { this._step(field, 1); return true; }
       if (inRect(spinnerPart(cell, SPINNER_DOWN), vx, vy)) { this._step(field, -1); return true; }
     }
+    if (this.canRamp() && inRect(EDITOR_RAMP_RECT, vx, vy)) { this.toggleRamp(); return true; }
     if (inRect(EDITOR_RECTS.exit, vx, vy)) { this._close(); return true; }
     return true;
   }
@@ -275,6 +303,7 @@ export class EffectSettingsEditorWindow {
       shadowText(renderer, font, value, m, vx, vy, { align: 'center', w: vw });
     }
     shadowText(renderer, font, String(this.cost()), m, EDITOR_COST_LABEL[0], EDITOR_COST_LABEL[1]);
+    if (this.canRamp()) shadowText(renderer, font, this.rampText(), m, EDITOR_RAMP_RECT[0], EDITOR_RAMP_RECT[1] + 5);
 
     const rows = this.descriptionRows();
     this._boxLayout = layoutMessageBox(font, rows, [], { rect: EDITOR_DESCRIPTION_PANEL });
@@ -437,7 +466,7 @@ export class SpellMakerWindow {
     if (slot === -1) return;
     this.slots[slot] = {
       type: effect.type, subType: effect.subType, key: effect.key,
-      settings: blankEffectSettings(),
+      settings: blankEffectSettings(effect.key),
     };
     this._updateAllowedButtons();
     this.editOrDeleteSlot = slot;
@@ -450,6 +479,7 @@ export class SpellMakerWindow {
       slot: s,
       effect: this.effectOf(s),
       entity: this.entity,
+      rangeType: this.rangeType,
       rows: this.rows,
       onSettingsChanged: () => this._updateSpellCosts(),
       onClose: () => { this.editor = null; this.editOrDeleteSlot = -1; this._updateAllowedButtons(); },

@@ -372,8 +372,8 @@ export function setEnchantmentHooks({ onEquipChange = null, onItemBroken = null,
 const _equipListeners = [];
 export function addEquipChangeListener(fn) { if (typeof fn === 'function' && !_equipListeners.includes(fn)) _equipListeners.push(fn); }
 function fireEquipChange(entity) {
-  _hooks.onEquipChange?.(entity);
   for (const fn of _equipListeners) fn(entity);
+  _hooks.onEquipChange?.(entity);
 }
 let _heldTellings = null;
 function equipChanged(entity) {

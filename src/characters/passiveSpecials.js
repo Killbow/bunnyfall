@@ -81,6 +81,7 @@ export function passiveSpecialsMagicRound(entity, { nowMinutes = 0, clockMinutes
     if (darkness === 2) magery += Math.trunc(raw * MAGERY_REDUCED_FRACTION);
     else if (darkness === 1) magery += MAGERY_UNABLE;
   }
+  entity._mageryModifier = magery;
   entity.maxMagickaModifier = (entity._enchantMods?.maxMagicka ?? 0) + magery;
   if ((entity.magicka ?? 0) > (entity.maxMagicka ?? 0)) entity.magicka = entity.maxMagicka;
 }

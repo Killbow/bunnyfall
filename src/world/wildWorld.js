@@ -48,6 +48,7 @@ import { noteFirstUse } from '../ui/tutorials.js';
 import { playerMeleeCanHit } from '../combat/playerWeapon.js';
 import { playerPainVoice, playPlayerVoice } from '../combat/hostCombat.js';
 import { projectToScreen } from '../player/tapRay.js';
+import { mountHitTextPlace } from '../ui/hitTextPlace.js';
 import { QUICK_SAVE_NAME } from '../saves/saveSlots.js';
 import { readWildReceipt, wildFallGraceS } from '../net/wildReceipt.js';
 import { realmGoldAct } from '../saves/realmSaves.js';
@@ -82,6 +83,10 @@ export function createWildWorld(shared) {
     worldMoveBusy, worldQuickSave,
   } = shared;
   let _wildMarkKey = 0;
+  mountHitTextPlace({
+    view: () => ({ proj: shared._lastProj, view: shared._lastView }), size: () => shared._canvasSize(), rect: worldViewportRect,
+    foes: () => { const m = shared.modes, mode = m?.mode ?? 'exterior'; return mode === 'dungeon' ? m.dungeonCtx?.foes ?? [] : mode === 'exterior' ? exteriorFoes.foes : m.interiorFoes?.foes ?? []; },
+  });
   function wildMarksFrame(proj, view, eye) {
     if (typeof document === 'undefined') return;
     const covered = townTalk.overlayActive || gamePaused() || !!townTalk.hudHidden || _mode() !== 'exterior' || !!shared.travelView?.active;

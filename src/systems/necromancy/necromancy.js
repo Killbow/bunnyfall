@@ -11,6 +11,7 @@ import { registerModSaveData } from '../../saves/modSaveData.js';
 import { registerCompanionCount, registerCompanionRoster, companionSlotFree, COMPANION_SLOTS_FULL } from '../../characters/companionSlots.js';
 import { chanceValue } from '../../magic/effects.js';
 import { rollMagnitude } from '../../magic/spellcast.js';
+import { duplicateWeights } from '../../combat/balance/spells.js';
 import { skillValue, SKILLS } from '../../characters/skills.js';
 import { liveStat } from '../../characters/statMods.js';
 import { registerEnemyLootExtra, keepLoot } from '../../items/loot.js';
@@ -168,9 +169,13 @@ export const riseText = (m) => (m.mace != null ? `${MINIONS[m.type].name} create
  * @param {{ entity: any, level: number, say: (s: string) => void, rolls?: () => number }} ctx
  */
 export function necroCast(sp, { entity, level, say: speak, rolls = Math.random }) {
-  for (const e of sp?.effects ?? []) {
+  const weights = duplicateWeights(sp?.effects);
+  const fx = sp?.effects ?? [];
+  for (let i = 0; i < fx.length; i++) {
+    const e = fx[i];
     if (!e || !isNecroType(e.type)) continue;
-    const chance = chanceValue(e, level);
+    const w = weights[i] ?? 1;
+    const chance = Math.round(chanceValue(e, level) * w);
     if (e.type === NECRO_TYPES.recall) {
       if (!_minions.length) { speak('You have no minions to recall.'); continue; }
       if (d100(rolls) > chance) { speak('The recall fails.'); continue; }
@@ -183,7 +188,8 @@ export function necroCast(sp, { entity, level, say: speak, rolls = Math.random }
     if (lack) { speak(lack); continue; }
     if (d100(rolls) > chance) { speak('The dead do not answer.'); continue; }
     spendReagents(entity.items, e.type);
-    const m = raiseMinion(entity, e.type, rollMagnitude(e, level, rolls));
+    const mag = Math.max(1, Math.round(rollMagnitude(e, level, rolls) * w));
+    const m = raiseMinion(entity, e.type, mag);
     speak(riseText(m));
   }
 }

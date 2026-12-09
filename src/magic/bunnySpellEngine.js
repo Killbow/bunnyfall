@@ -7,6 +7,7 @@ import {
   RESCUE_SET_DOWN_M, WALL_REACH_M, WALL_SIZE, DECOY_REACH_M, DECOY_LURE_M, WELL_RADIUS_M, WELL_PULL,
 } from './bunnySpellLaw.js';
 import { hasActiveEffect, rollDuration } from './effects.js';
+import { effectiveSpellLevel } from './spellcost.js';
 import { t } from '../ui/textManager.js';
 import { decoyFxSprite } from './decoyFx.js';
 import { necroCast, isNecroSpell } from '../systems/necromancy/necromancy.js';
@@ -280,7 +281,7 @@ export function createBunnySpellEngine(deps) {
     }
   }
   function cast(sp, eye, dir) {
-    if (isNecroSpell(sp)) { try { necroCast(sp, { entity: playerEntity, level: deps.casterLevel(), say }); } catch (e) { console.warn('[necromancy] the cast', e?.message ?? e); } }
+    if (isNecroSpell(sp)) { try { necroCast(sp, { entity: playerEntity, level: effectiveSpellLevel(sp, deps.casterLevel()), say }); } catch (e) { console.warn('[necromancy] the cast', e?.message ?? e); } }
     if (!eye || !dir) return;
     if (spellHas(sp, WALL_TYPE) && hasActiveEffect(playerEntity, 'wallOfEarth')) raiseWall(eye, dir);
     if (spellHas(sp, DECOY_TYPE) && hasActiveEffect(playerEntity, 'decoy')) {

@@ -8,9 +8,9 @@
 import { partyFoeLoses, noteFighter, noteAllyFighter, foeAllyWeight, takeWholeBlow, PARTY_ME } from '../../party/partyScale.js';
 import { sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../../systems/sifrit/sifritLaw.js';
 import { bossBudgetTake, allyBudgetTake, isAllyStriker, FOES } from '../balance/foes.js';
-import { strikeTraits } from '../../characters/foeTraitsHost.js';
-import { bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
-import { kitSpellShare } from '../../bestiary/registry.js';
+import { strikeTraits, attuneBlow } from '../../characters/foeTraitsHost.js';
+import { bossStrike, bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
+import { combatNotesHeard, tellCombatNote } from './combatNotes.js';
 import { damageShieldPool } from '../../characters/playerEntity.js';
 import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwarkWards.js';
@@ -19,6 +19,9 @@ import { foeTitle } from '../../characters/foeTitle.js';
 import { enemyDisplayName } from '../../characters/enemyBasics.js';
 import { tellFoeHealthTaken } from './foeTaken.js';
 
+/** What a host's `between` step returns when the blow went to the player who runs the enemy, who answers with what
+ *  it landed (net/blowAnswer.js). */
+export const BLOW_TO_OWNER = 'owner';
 /** The street/wilds pool (exteriorFoes.js): staff bosses' budget, the starfall circle ward, Cromwark's wardkeepers and
  *  titanhearts. */
 export const FOE_DOOR_EXTERIOR = 'exterior';
@@ -72,8 +75,8 @@ const budgetKey = (fromPlayer, peer, peerId, striker) => (fromPlayer ? (peer ? `
  * @property {(foe: any) => number} [fightN]  how many players fight it
  * @property {() => any[]} [foes]  the pool's foes (exterior: Cromwark's wardkeepers)
  * @property {(foe: any, healthDamage: number) => void} [shieldWords]  exterior: "Shielded!" / "Shield broken!"
- * @property {(foe: any, damage: number, whole: boolean, o: any) => boolean} between  the host's step between the
- *   striker's side and the health side (mark, puppet divert, hostility); true when the blow leaves this door
+ * @property {(foe: any, damage: number, whole: boolean, o: any) => boolean | 'owner'} between  the host's step
+ *   between the striker's and health sides (mark, puppet divert, hostility); true or BLOW_TO_OWNER if the blow leaves
  */
 
 /**
@@ -119,16 +122,31 @@ function doorWrite(f, damage, o, deps) {
   const _whole = whole || takeWholeBlow(f.entity);
   // A peer's kill does nothing to her either (NET-14): only the striker is told.
   if (fromPlayer && sifritImmuneToKill(f.entity, _whole)) { if (!peer) deps.say?.(SIFRIT_IMMUNE_TEXT); return null; }
-  if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, deps.thorns, deps.say);
-  else if (ally) damage = strikeTraits(f.entity, damage, kind, striker.entity?.weapon ?? null, element, _whole || bypassShield, (n) => striker.hurtFromFoe?.(n, null, f), null);
-  else if (!fromPlayer && kind === 'spell' && kitSpellShare(f.entity) !== 1) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
+  const by = ally ? 'ally' : peer ? peerId : PARTY_ME;
+  const via = { by, cast: o.cast ?? null };
+  if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, deps.thorns, deps.say, via);
+  else if (ally) damage = strikeTraits(f.entity, damage, kind, striker.entity?.weapon ?? null, element, _whole || bypassShield, (n) => striker.hurtFromFoe?.(n, null, f), null, via);
+  else if (!fromPlayer && kind === 'spell') damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
   if (street && !f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
     const hitter = fromPlayer ? (peer ? peerId : PARTY_ME) : null;
     if (hitter != null) noteFighter(f, hitter, deps.now());
     damage = bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), damage, deps.now(), ally ? FOES.ALLY.weight : 1);   // R4.4: per fighter and second
   }
-  if (deps.between(f, damage, _whole, o)) { _diverted = damage; return null; }
-  damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer });
+  const nameOf = () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '';
+  const told = (fromPlayer || ally) && !bypassShield && combatNotesHeard();
+  const went = deps.between(f, damage, _whole, o);
+  if (went) {
+    _diverted = damage;
+    if (told && !peer) tellCombatNote({ type: 'sent', ally, kind, element, round: !!o.round, dealt: damage, spell: !!o.spell, answer: went === BLOW_TO_OWNER, foe: f, name: nameOf() });
+    return null;
+  }
+  const share = told && kind === 'spell' && !_whole ? bossStrike(f.entity, 1e6, { kind, element, by, cast: o.cast ?? null }).damage / 1e6 : 1;
+  const attune = (fromPlayer || ally) && !_whole && !bypassShield && damage > 0 ? attuneBlow(f.entity, o, by) : null;
+  const wardNote = /** @type {any} */ ({});
+  damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, nameOf, { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer, kind, element, note: wardNote });
+  // The note goes out after the health write, so its amount is what the enemy lost after the split between fighters.
+  const tell = (/** @type {number} */ lost) => { if (told) tellCombatNote({ type: 'hit', by, peer: !!peer, ally, kind, element, round: !!o.round, cast: o.cast ?? null, whole: _whole, dealt: Math.max(0, lost),
+    resisted: 1 - share, attune, ward: wardNote.ward ? wardNote : null, foe: f, name: nameOf() }); };
   if (!street) {
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
     if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, deps.now());
@@ -136,8 +154,10 @@ function doorWrite(f, damage, o, deps) {
     // budget per fighter (the owner's copy: a puppet's blows left at `between`)
     const boss = !bypassShield && !_whole && (f.entity?.sifrit || f.entity?.staffBoss);
     if (ally) noteAllyFighter(f, striker, deps.now());
-    if (boss) budgetedWrite(f.entity, bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), healthDamage, deps.now(), ally ? FOES.ALLY.weight : 1));
-    else f.entity.health -= toughLoss(f, healthDamage, !bypassShield && !_whole, deps);
+    const lost = boss ? bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), healthDamage, deps.now(), ally ? FOES.ALLY.weight : 1) : toughLoss(f, healthDamage, !bypassShield && !_whole, deps);
+    if (boss) budgetedWrite(f.entity, lost);
+    else f.entity.health -= lost;
+    tell(lost);
     return { damage, healthDamage, whole: _whole };
   }
   const warded = !_whole && damage > 0 && f.circleWard?.() ? Math.max(1, Math.round(damage * STAR_CIRCLE_SHARE)) : damage;
@@ -150,7 +170,10 @@ function doorWrite(f, damage, o, deps) {
   const ward = !_whole && !bypassShield && loss > 0 ? cromwarkWardSource(f, deps.foes()) : null;
   const afterWard = ward ? cromwarkWardDamage(loss) : loss;
   if (ward) f.wardFlashUntil = performance.now() + 360;
-  if (f.entity?.bossBudget && !_whole && !bypassShield) budgetedWrite(f.entity, afterWard);
-  else f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : afterWard;
+  const budgeted = f.entity?.bossBudget && !_whole && !bypassShield;
+  const lost = !budgeted && !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : afterWard;
+  if (budgeted) budgetedWrite(f.entity, lost);
+  else f.entity.health -= lost;
+  tell(lost);
   return { damage, healthDamage, whole: _whole };
 }

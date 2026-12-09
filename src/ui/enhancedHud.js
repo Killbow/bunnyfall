@@ -2,9 +2,13 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { retroScreenRect } from '../render/retroMode.js';
 import { stepGhost, chunkFrame, GHOST_HOLD } from './barLoss.js';
 import { mountHitNumbers, healNumberFor, showNumber } from './hitNumbers.js';
+import { mountDefenseWords } from './defenseWords.js';
 import { mountSpellFeedback } from './spellFeedbackIndicators.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
+import { createShieldBar, shieldView } from './hudShield.js';
+import { shieldGateOutlined, shieldGateChips } from '../combat/shieldGate.js';
+import { createVitalRates, formatRate, canMove } from './vitalRates.js';
 import { liveBundles, canEndBundle, endBundle, endedSpellText } from '../magic/mysticism.js'; import { shownSpellName } from '../items/loot.js';
 import { hudText } from './notify.js';
 import { t } from './textManager.js';
@@ -47,11 +51,12 @@ import { markSetFrame, setShades } from './setCard.js';
 import { setIdOf, setById } from '../items/sigilSets.js';
 import { controllerLook } from '../player/lookFilter.js';
 import { bindings } from './input.js';
-import { foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
+import { FOE_ICON_MODES, foeIconsMode, foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
 import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL } from './hudCrosshair.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { tickHudLayout, hudArranging } from './hudLayout.js';
 import { bindHudTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
+import { isTouchDevice } from './touchDevice.js';
 import { statusTip, madeRulesTile } from './statusTips.js';
 import { madeLevelHere } from '../characters/madeLevel.js';
 import { regenPausedMs } from '../worldEvents/courtRules.js';
@@ -429,6 +434,7 @@ function armChunks(chunks) {
 function stowAllChunks(p) {
   for (const k of ['magicka', 'health', 'fatigue']) for (const c of p[k]?.chunks ?? []) stowChunk(c);
   for (const c of p.foeChunks ?? []) stowChunk(c);
+  p.health?.shield?.stow?.(true);
 }
 function lossTick(key, part, pct, dt, minLoss) {
   const prev = ghosts[key] ?? null;
@@ -449,6 +455,7 @@ function build(doc) {
   injectEnhancedFonts();
      mountHitNumbers();
    mountSpellFeedback();
+  mountDefenseWords();
   const root = doc.createElement('div');
   root.className = 'hud';
   root.setAttribute('aria-hidden', 'true');
@@ -497,7 +504,24 @@ function build(doc) {
   const foeTraits = el('div', 'hud-foetraits');
   const foeWard = el('i', 'hud-foeward');
   foeTrack.append(foeWard);
-  foe.append(foeName, foeTraits, foeTrack, foeBlade, foePoise);
+  foe.append(foeName, foeTrack, foeBlade, foePoise, foeTraits);
+  const foeTipOf = (target) => {
+    const tag = foe.classList.contains('freed') ? target?.closest?.('.hud-foetag') : null;
+    return tag?._tip ? { node: tag, tip: tag._tip, key: `foe:${tag._tip.title}` } : null;
+  };
+  // A touch screen has no hover: a press on a tile shows its card for a few seconds. The browser follows a touch with
+  // mouse events that would close the card at once, so those are held back while it shows.
+  let foeTipTimer = 0, foeTipHeld = 0;
+  foe.addEventListener('mouseout', (e) => { if (performance.now() < foeTipHeld) e.stopImmediatePropagation(); }, true);
+  holds.push({ off: bindHudTips(foe, foeTipOf) });
+  foe.addEventListener('pointerdown', (e) => {
+    const hit = e.pointerType === 'touch' ? foeTipOf(e.target) : null;
+    if (!hit) return;
+    foeTipHeld = performance.now() + FOE_TIP_TAP_MS;
+    showHudTip(hit.node, hit.tip, hit.key);
+    clearTimeout(foeTipTimer);
+    foeTipTimer = setTimeout(() => { if (String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }, FOE_TIP_TAP_MS);
+  });
   top.append(foe);
   root.append(top);
 
@@ -532,17 +556,19 @@ function build(doc) {
     const track = el('div', 'hud-track');
     const fill = el('i', 'hud-fill');
     const num = el('span', 'hud-num');
-    track.append(fill, el('span', 'hud-vlabel', label), num);
+    const rate = el('span', 'hud-rate off');
+    track.append(fill, el('span', 'hud-vlabel', label), rate, num);
     const ghost = el('i', 'hud-ghost');
     const chunks = [el('i', 'hud-chunk'), el('i', 'hud-chunk')];
     track.append(ghost, ...chunks); armChunks(chunks);
     wrap.append(track);
     bars.append(wrap);
-    return { fill, num, ghost, chunks, wrap };
+    return { fill, num, rate, ghost, chunks, wrap, track };
   };
   const magicka = vital('magicka', 'Magicka');
   const health = vital('health', 'Health');
   const fatigue = vital('fatigue', 'Fatigue');
+  health.shield = createShieldBar(doc, health.track, t('hud.shield', 'Shield'));
   bottom.append(bars);
   const renown = el('div', 'hud-renown');
   const renownBox = el('span', 'hud-renownbox');
@@ -736,6 +762,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     if (hudTipShowing()) hideHudTip();
     // A hidden frame forgets the last health, so a window's restore (rest, load) floats no heal.
     last.hpSeen = null;
+    if (getPref(HUD_RATES_PREF) !== false || getPref(HUD_SHIELD_PREF) !== false) vitalRates.update(vitals, globalThis.performance?.now?.() ?? Date.now(), ownMinutes());
     return;
   }
   if (last.hidden !== false) { last.hidden = false; host.style.display = ''; }
@@ -791,13 +818,50 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     const label = target.level === null
       ? target.name
       : t('hud.foe.nameWithLevel', '{name} · Lv. {level, number}', { name: target.name, level: target.level });
-    put(parts.foeName, 'foeName', label);
-    const traits = (target.traits ?? []).join(' \u00b7 ');
-    put(parts.foeTraits, 'foeTraits', traits);
-    const rules = (target.rules ?? []).join('\n');
-    if (last.foeRules !== rules) { last.foeRules = rules; parts.foeTraits.title = rules; }
+        put(parts.foeName, 'foeName', label);
+    const tags = target.tags ?? [];
+    const icons = foeIconsMode();
+    if (last.foeIcons !== icons) {
+      last.foeIcons = icons;
+      for (const m of FOE_ICON_MODES) parts.foe.classList.toggle(`icons-${m}`, m === icons && m !== 'centered');
+      if (icons === 'off' && String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip();
+    }
+    const traits = tags.map((g) => `${g.kind}:${g.pip ?? ''}:${g.text}`).join('|');
+    if (last.foeTraits !== traits) {
+      last.foeTraits = traits;
+      if (String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip();
+      parts.foeTraits.replaceChildren(...tags.map((g) => {
+        const tip = { title: g.text, lines: g.lines ?? [] };
+        if (!g.icon) {
+          const tag = el('span', 'hud-foetag');
+          tag.append(el('i', 'hud-foepip'), g.text);
+          tag._tip = tip;
+          return tag;
+        }
+        const cell = el('span', `hud-foetag hst-cell enemy-tile${g.pip ? ` pip-${g.pip}` : ''}`);
+        cell.setAttribute('aria-label', g.text);
+        const tile = el('span', 'hst-tile');
+        const pic = el('img', 'hst-pic');
+        pic.alt = ''; pic.draggable = false;
+        pic.src = g.icon === 'ward' ? wardGlyphSrc(WARD_GLYPH_COLOURS[g.pip] ?? SHIELD_GLYPH_COLOUR) : statusGlyphSrc(g.icon) ?? '';
+        tile.append(pic);
+        if (g.count > 0) tile.append(el('span', 'foe-count', String(g.count)));
+        cell.append(tile);
+        cell._tip = tip;
+        return cell;
+      }));
+    }
     if (last.foeTraited !== !!traits) { last.foeTraited = !!traits; parts.foe.classList.toggle('traited', !!traits); }
+    // A hidden icon row measures 0, so the room beside the name is measured once the row shows.
+    const roomFor = `${icons}|${traits}`;
+    if (last.foeTagRoomFor !== roomFor) {
+      const room = icons === 'name' && traits ? parts.foeTraits.offsetWidth : 0;
+      if (room > 0 || icons !== 'name' || !traits) { last.foeTagRoomFor = roomFor; parts.foe.style.setProperty('--foe-tag-room', `${room}px`); }
+    }
+    const freed = !overlayOpen() && (FOE_TOUCH || (cursorActive() && !controllerLook()));
+    if (last.foeFreed !== freed) { last.foeFreed = freed; parts.foe.classList.toggle('freed', freed); if (!freed && String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }
     width(parts.foeWard, 'foeWard', Math.max(0, Math.min(100, ((target.ward ?? 0) / target.maxHealth) * 100)));
+    if (last.foeWardKind !== (target.wardKind ?? null)) { last.foeWardKind = target.wardKind ?? null; parts.foeWard.className = `hud-foeward${target.wardKind ? ` ward-${target.wardKind}` : ''}`; }
     width(parts.foeFill, 'foeFill', foePct);
     lossTick('foe', { ghost: parts.foeGhost, chunks: parts.foeChunks }, foePct, dt, FOE_CHUNK_MIN_LOSS);
     if (ref) foeSeen.set(ref, foePct);
@@ -840,8 +904,9 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     if (last[`${key}Low`] !== low) { last[`${key}Low`] = low; part.wrap.classList.toggle('low', low); }
   }
 
+  const shieldOn = drawVitalExtras(vitals, hp, rows, dt);
   const allFull = rows.every(([key, , now, max]) => (key === 'magicka' && !(Number(vitals.maxMagicka) > 0)) || now > max - 1);
-  const calm = getPref(HUD_CALM_PREF) !== false && !hudArranging() && allFull && !parts.foe?.classList?.contains?.('on');
+  const calm = getPref(HUD_CALM_PREF) !== false && !hudArranging() && allFull && !shieldOn && !parts.foe?.classList?.contains?.('on');
   last.calmFor = calm ? (last.calmFor ?? 0) + (dt > 0 ? dt : 0) : 0;
   const rest = calm && last.calmFor >= VITALS_REST_S;
   if (last.vitalsRest !== rest) { last.vitalsRest = rest; parts.bars?.classList?.toggle?.('rest', rest); }
@@ -960,6 +1025,39 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
 }
 
 export const HUD_CALM_PREF = 'hudCalm';
+export const HUD_RATES_PREF = 'hudVitalRates';
+export const HUD_SHIELD_PREF = 'hudShieldBar';
+
+const vitalRates = createVitalRates();
+// A duel's refereed health (duelVitality) is not predicted: its rate and the Shield bar stay off.
+function drawVitalExtras(vitals, hp, rows, dt) {
+  const now = globalThis.performance?.now?.() ?? Date.now();
+  const refereed = hp.from === 'referee';
+  const bar = parts.health.shield;
+  if (getPref(HUD_SHIELD_PREF) === false || refereed) { if (bar.on() || last.shieldShown) bar.hide(); last.shieldShown = false; }
+  const ratesOn = getPref(HUD_RATES_PREF) !== false;
+  const r = ratesOn || getPref(HUD_SHIELD_PREF) !== false ? vitalRates.update(vitals, now, ownMinutes()) : null;
+  let view = null;
+  if (getPref(HUD_SHIELD_PREF) !== false && !refereed) {
+    const since = r?.lastRoundAt != null ? r.now - r.lastRoundAt : 0;
+    view = shieldView(vitals);
+    bar.draw(view, vitals.activeEffects, now, dt, r?.roundsPerSecond ?? null, since);
+    last.shieldShown = true;
+  }
+  const covered = bar.on();
+  if (last.shielded !== covered) { last.shielded = covered; parts.health.wrap.classList.toggle('shielded', covered); }
+  const gate = covered && shieldGateOutlined(vitals, view);
+  if (last.shieldGate !== gate) { last.shieldGate = gate; parts.health.wrap.classList.toggle('shield-gate', gate); }
+  for (const [key, part, cur, max] of rows) {
+    const rate = r?.rates?.[key];
+    const show = ratesOn && r && !r.resting && !(key === 'health' && (covered || refereed)) && canMove(rate, cur, max);
+    const text = show ? formatRate(rate) : '';
+    put(part.rate, `${key}Rate`, text);
+    const cls = text ? `hud-rate ${rate > 0 ? 'gain' : 'loss'}` : 'hud-rate off';
+    if (last[`${key}RateC`] !== cls) { last[`${key}RateC`] = cls; part.rate.className = cls; }
+  }
+  return covered;
+}
 export const VITALS_REST_S = 4;
 export const TEMP_HUD_PREF = 'survivalTempHud';
 const TEMP_GLYPHS = Object.freeze({ cold: 'cold', hot: 'hot', mild: 'thermo' });
@@ -1096,6 +1194,20 @@ function refreshStatTip() {
   if (cell && parts.stat.classList.contains('ending')) showHudTip(cell, statTipOf(cell), up);
 }
 
+const SHIELD_GLYPH_COLOUR = '#b894ec';
+const ALTERATION_GLYPH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 18 18" shape-rendering="crispEdges">'
+  + `<path fill="${SHIELD_GLYPH_COLOUR}" fill-rule="evenodd" stroke="#050608" stroke-width="2" paint-order="stroke" `
+  + 'd="M3 2H13V4H14V8H13V10H12V12H10V13H9V15H7V13H6V12H4V10H3V8H2V4H3ZM7 5H9V7H10V9H9V11H7V9H6V7H7Z"/></svg>';
+const ALTERATION_GLYPH_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(ALTERATION_GLYPH_SVG)}`;
+const FOE_TIP_TAP_MS = 4000;
+const FOE_TOUCH = isTouchDevice();
+const WARD_GLYPH_COLOURS = Object.freeze({ arcane: '#b078ff', flame: '#ff8c3c', frost: '#96e6ff', iron: '#a0a5af' });
+const _wardGlyphs = new Map();
+function wardGlyphSrc(colour) {
+  if (!_wardGlyphs.has(colour)) _wardGlyphs.set(colour, `data:image/svg+xml;utf8,${encodeURIComponent(ALTERATION_GLYPH_SVG.replace(SHIELD_GLYPH_COLOUR, colour))}`);
+  return _wardGlyphs.get(colour);
+}
+
 function statTile(t, dpr, box) {
   const cell = el('div', `hst-cell ${t.kind}${t.blink ? ' blink' : ''}${t.item ? ' item' : ''}${t.recovering ? ' recovering' : ''}${t.cost ? ' hst-cost' : ''}`);
   if (t.endable && t.bundle != null) {
@@ -1125,6 +1237,9 @@ function statTile(t, dpr, box) {
   } else if (t.glyph) {
     cell.dataset.glyph = t.glyph;
     pic.src = statusGlyphSrc(t.glyph) ?? '';
+  } else {
+    for (const [k, v] of Object.entries(setShades(SHIELD_GLYPH_COLOUR))) cell.style.setProperty(k, v);
+    pic.src = ALTERATION_GLYPH_SRC;
   }
   tile.append(pic);
   if (t.foot) tile.append(el('span', 'hst-foot', t.foot));
@@ -1261,7 +1376,12 @@ export function setHudSetChips(fn) { _setChips = typeof fn === 'function' ? fn :
 let _zone = null;
 export function setHudZone(fn) { _zone = typeof fn === 'function' ? fn : null; }
 const zoneTile = () => { try { return _zone?.() ?? null; } catch { return null; } };
-const setPowerChips = (vitals) => { try { return _setChips?.(vitals) ?? []; } catch { return []; } };
+const setPowerChips = (vitals) => {
+  let out = [];
+  try { out = _setChips?.(vitals) ?? []; } catch { }
+  try { out = [...out, ...shieldGateChips(vitals, t('hud.status.shieldGate', 'Shield Gate'))]; } catch { }
+  return out;
+};
 let _techChips = null;
 export function setHudTechniqueChips(fn) { _techChips = typeof fn === 'function' ? fn : null; }
 const techniqueChips = (vitals) => { try { return _techChips?.(vitals) ?? []; } catch { return []; } };

@@ -1014,9 +1014,15 @@ ${G} .hud-magicka .hud-fill { background: ${tube('Magicka')}, var(--v-body); }
 ${G} .hud-fatigue .hud-fill { background: ${tube('Fatigue')}, var(--v-body); }
 ${G} .hud-vital .hud-fill::after { width: min(1px, 100%); opacity: 0.5; }
 ${G} .hud-vital .hud-chunk { display: none !important; }
-${G} .hud-vlabel { padding-left: ${px(VIAL_CUT.cork + 2, 'gq')}; color: #fff3cf; letter-spacing: 0; text-transform: none; font-size: 12px;
+${G} .hud-vlabel, ${G} .hud-shield > .hud-slabel { padding-left: ${px(VIAL_CUT.cork + 2, 'gq')}; color: #fff3cf; letter-spacing: 0; text-transform: none; font-size: 12px;
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
-${G} .hud-num { color: #fffbe6; font-size: 12px; text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
+${G} .hud-num, ${G} .hud-rate, ${G} .hud-shield > .hud-snum, ${G} .hud-shield > .hud-stime { color: #fffbe6; font-size: 12px; text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
+/* the Shield bar in the vials: the magicka glass turned violet, drained where the shield has gone; no falling chunks */
+${G} .hud-vital .hud-shield { background: none; }
+${G} .hud-vital .hud-shield::before { content: ''; position: absolute; inset: 0; background: ${tube('Shield', true)}, var(--sh-ground); }
+${G} .hud-shield > .hud-sfill { background: ${tube('Shield')}, var(--sh-body); }
+${G} .hud-shield > .hud-sfill::after { width: min(1px, 100%); opacity: 0.5; }
+${G} .hud-shield > .hud-schunk, ${G} .hud-shield > .hud-sghost { display: none !important; }
 ${G} .hud-vital.low .hud-track { animation: grim-vlow 0.9s steps(1, end) infinite; }
 @keyframes grim-vlow { 0% { filter: drop-shadow(0 0 3px #ff2a14) drop-shadow(1px 2px 0 rgba(0,0,0,0.6)); } 50% { filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.6)); } }
 @media (prefers-reduced-motion: reduce) { ${G} .hud-vital.low .hud-track { animation: none; filter: drop-shadow(0 0 3px #ff2a14); } }
@@ -1931,6 +1937,9 @@ ${G} .pack-shell .packtip > .card h3, ${G} .inv-tip > .card h3 { font-size: 32px
 /* HUD-TIP / STATUS-TIPS: the HUD's hover card is the pack's scroll - its name in red, a smaller hand than an item's; what
    it does in ink, the time left in the softer ink under a rule */
 ${G} .inv-tip.hud-tip > .card h3 { font-size: 22px !important; }
+/* the scroll's rolls are 15 art pixels wide each side, so the HUD card's words start past them */
+${G} .inv-tip.hud-tip { width: min(300px, 86vw); }
+${G} .inv-tip.hud-tip > .card { padding: 14px ${px(18, 'gq')} 12px !important; }
 ${G} .inv-tip.hud-tip .meta { color: ${T.inkSoft} !important; text-shadow: none !important; }
 ${G} .inv-tip.hud-tip .hud-tip-line { color: ${T.ink} !important; text-shadow: none !important; font-size: 15px; }
 ${G} .inv-tip.hud-tip .hud-tip-foot { color: ${T.inkSoft} !important; text-shadow: none !important; border-top-color: rgba(92,56,24,0.55) !important; box-shadow: none !important; }
@@ -2067,6 +2076,13 @@ ${SB} .px-qdetail > .sb-frame { position: absolute; left: ${pk(540)}; top: ${pk(
   display: grid; grid-template-columns: ${pk(86)} ${pk(60)}; column-gap: ${pk(38)}; flex-wrap: nowrap; gap: 0 ${pk(38)}; }
 ${SB} .sb-frame .sb-chip { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 !important; border: 0 !important; background: none !important;
   box-shadow: none !important; color: ${GRIM_YELLOW} !important; text-shadow: ${YELLOW_EDGE} !important; font-size: 16px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+${SB} .px-qdetail > .sb-scalecap { position: absolute; left: ${pk(430)}; top: ${pk(98)}; width: ${pk(312)}; height: ${pk(24)}; margin: 0;
+  display: flex; align-items: center; gap: ${pk(4)}; flex-wrap: nowrap; }
+${SB} .sb-scalecap .sb-renamelabel { display: none; }
+${SB} .sb-scalecap .act { font-size: 13px !important; line-height: 16px; min-height: 0 !important; padding: 0 ${pk(4)} !important; margin: 0 !important; white-space: nowrap; }
+${SB} .sb-scalecap .sb-capslider { flex: 1 1 auto; min-width: ${pk(40)}; height: ${pk(14)}; accent-color: ${T.red}; }
+${SB} .sb-scalecap .sb-capval { padding: 0 ${pk(4)} !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: ${T.ink} !important; text-shadow: none !important; font-size: 13px; line-height: 16px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 ${SB} .px-qdetail > .px-divider { display: none; }
 ${SB} .px-qdetail > .sb-effects, ${SB} .px-qdetail > .px-note { position: absolute; left: ${pk(430)}; top: ${pk(124)}; width: ${pk(312)}; height: ${pk(316)}; margin: 0;
   display: grid; grid-template-rows: repeat(3, ${pk(112)}); row-gap: ${pk(3)}; overflow: hidden; gap: ${pk(3)} 0; }
@@ -2099,13 +2115,30 @@ ${G}[data-grim-vitals="upright"] .hud-health { order: 1; } ${G}[data-grim-vitals
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-track { position: absolute; left: 0; bottom: 0; width: ${px(86, 'gq')} !important; height: ${px(11, 'gq')};
   transform-origin: 0 100%; transform: translateX(${px(11, 'gq')}) rotate(-90deg); box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline};
   filter: drop-shadow(calc(-1 * ${px(1, 'gq')}) ${px(1, 'gq')} 0 rgba(0,0,0,0.6)); }
+${G}[data-grim-vitals="upright"] .hud-vital .hud-shatter { display: none !important; }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-track { background: ${v('vialHealthUpEmpty')} 0 0 / 100% 100% no-repeat, #1a0a0a; }
+${G} .hud-vital.shield-gate .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital.shield-gate .hud-track {
+  box-shadow: 0 0 0 ${px(1, 'gq')} var(--sh-lite); outline: none; }
 ${G}[data-grim-vitals="upright"] .hud-magicka .hud-track { background: ${v('vialMagickaUpEmpty')} 0 0 / 100% 100% no-repeat, #0a0e18; }
 ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-track { background: ${v('vialFatigueUpEmpty')} 0 0 / 100% 100% no-repeat, #0a120a; }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-fill { background: ${v('vialHealthUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
 ${G}[data-grim-vitals="upright"] .hud-magicka .hud-fill { background: ${v('vialMagickaUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
 ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-fill { background: ${v('vialFatigueUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--v-body); }
-${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-num { display: none; }
+/* the words read up the glass, from the foot to the cork: the name, the rate, the percent (the Shield's name, time, points) */
+${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { padding-left: ${px(3, 'gq')}; }
+${G}[data-grim-vitals="upright"] .hud-num, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-snum { padding-right: ${px(VIAL_CUT.cork + 2, 'gq')}; }
+/* a phone's narrow bars drop the names, but the upright vials keep their length, so they keep theirs; the row vials'
+   words sit clear of the cork */
+@media (max-width: 640px) {
+  ${G}[data-grim-vitals="upright"] .hud-vlabel, ${G}[data-grim-vitals="upright"] .hud-shield > .hud-slabel { display: block; }
+  ${G}[data-grim-vitals="upright"] .hud-vital .hud-track, ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield { justify-content: space-between; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-track, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-shield { padding-left: ${px(VIAL_CUT.cork, 'gq')}; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime { margin: 0 4px 0 0; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-num,
+  ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-snum { font-size: 14px; }
+}
+${G}[data-grim-vitals="upright"] .hud-vital .hud-shield::before { background: ${v('vialShieldUpEmpty')} 0 0 / 100% 100% no-repeat, var(--sh-ground); }
+${G}[data-grim-vitals="upright"] .hud-shield > .hud-sfill { background: ${v('vialShieldUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--sh-body); }
 ${G}[data-grim-vitals="upright"] .hud-vital.low .hud-track { animation: grim-vlow-up 0.9s steps(1, end) infinite; }
 @keyframes grim-vlow-up { 0% { filter: drop-shadow(0 0 3px #ff2a14) drop-shadow(-2px 1px 0 rgba(0,0,0,0.6)); } 50% { filter: drop-shadow(-2px 1px 0 rgba(0,0,0,0.6)); } }
 /* the quick block (its caption, the mode word, and the status tiles) steps right of the vials */
@@ -2139,6 +2172,11 @@ ${G} .hud .hud-foe { gap: 0; align-items: stretch; margin-top: ${px(3, 'gq')}; }
 ${G} .hud .hud-foe .hud-foename { margin: 0 0 ${px(2, 'gq')}; line-height: 20px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: var(--grim-foe-w); align-self: center; }
 ${G} .hud .hud-foe[data-hm-len] .hud-foename { max-width: calc(var(--grim-foe-w) * var(--hml, 1)); }
+${G} .hud .hud-foe.icons-name.traited .hud-foename { max-width: none; overflow: visible; }
+@media (max-width: 560px) {
+  ${G} .hud .hud-foe.icons-name.traited .hud-foename { max-width: var(--grim-foe-w); white-space: normal; text-wrap: balance; }
+  ${G} .hud .hud-foe.icons-name .hud-foetraits { margin-bottom: 4px; }
+}
 ${G} .hud .hud-foe .hud-foetrack { width: var(--grim-foe-w); height: var(--grim-foe-h); container-type: inline-size; align-self: center;
   background: ${longVial('Health', true, 'gfoe')}, #1a0a0a; box-shadow: 0 0 0 1px ${T.outline}; filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.55)); }
 ${G} .hud .hud-foe .hud-foetrack .hud-fill { background: ${longVial('Health', false, 'gfoe')}, #8a1c18; }
@@ -2274,6 +2312,10 @@ ${['Health', 'Magicka', 'Fatigue'].map((k) => { const sel = (x) => `${G}[data-gr
     return `${sel('.hud-track')} { width: calc(${px(86, 'gq')} * var(--hml-g, 1) * var(--hml-b, 1)) !important; container-type: inline-size;
   background: ${longUp(k, true)}, #120a06; }
 ${sel('.hud-fill')} { background: ${longUp(k)}, var(--v-body); }`; }).join('\n')}
+${G}[data-grim-vitals="upright"] .hud .hud-bars[data-hm-len] .hud-health .hud-shield::before, ${G}[data-grim-vitals="upright"] .hud .hud-bars .hud-health[data-hm-len] .hud-shield::before {
+  background: ${longUp('Shield', true)}, var(--sh-ground); }
+${G}[data-grim-vitals="upright"] .hud .hud-bars[data-hm-len] .hud-health .hud-sfill, ${G}[data-grim-vitals="upright"] .hud .hud-bars .hud-health[data-hm-len] .hud-sfill {
+  background: ${longUp('Shield')}, var(--sh-body); }
 `;
 }
 
