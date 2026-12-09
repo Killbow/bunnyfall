@@ -9,34 +9,83 @@ import { sifritBarOf } from '../sifrit/sifritFight.js';
 import { sifritFxSpawn, SIFRIT_PORTAL_MS } from '../sifrit/sifritFx.js';
 import { setEliteDungeonInside } from '../../world/wild/cromwark.js';
 import { t } from '../../ui/textManager.js';
+import { edSummonSpot } from './edSummonSpot.js';
 
 const ASK_AGAIN_MS = 60_000;
 const CLAIM_RETRY_MS = 15_000;
 const CLAIM_TRIES = 30;
 const PORTAL_REOPEN_MS = 200_000;
 
-/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
+// The defenders a player has seen fall in an elite dungeon, by layout index, kept per dungeon key so a respawn or a
+// second visit does not take progress back. Kept in the browser: the portal is each client's own reading.
+export const ED_FALLEN_PREFIX = 'bunnyfall.ed.fallen.';
+const localStore = {
+  get: (/** @type {string} */ k) => { try { return globalThis.localStorage?.getItem(k) ?? null; } catch { return null; } },
+  set: (/** @type {string} */ k, /** @type {string} */ v) => { try { globalThis.localStorage?.setItem(k, v); } catch { } },
+  remove: (/** @type {string} */ k) => { try { globalThis.localStorage?.removeItem(k); } catch { } },
+  keys: () => { try { const ls = globalThis.localStorage; return ls ? Array.from({ length: ls.length }, (_, i) => ls.key(i) ?? '') : []; } catch { return []; } },
+};
+/** @param {string | null} text */
+export const edFallenOf = (text) => new Set(String(text ?? '').split(',').filter((x) => /^\d+$/.test(x)).map(Number).filter((n) => Number.isSafeInteger(n) && n >= 0 && n < 4096));
+
+/**
+ * The line at the top of the screen while a hall's defenders hold the way to Sifrit: how many are left to fall before
+ * the rift opens, then that the rift is open. Nothing in her court, while she stands, or once the dungeon is cleansed
+ * (her health bar and the chat say those). `dead` is the defenders fallen so far: a respawn does not take one back.
+ * @param {{ dead: number, need: number, met: boolean, claimed?: boolean, arena?: boolean, sifritUp?: boolean, defeated?: boolean }} s
+ * @returns {string | null}
+ */
+export function edPortalText({ dead, need, met, claimed = false, arena = false, sifritUp = false, defeated = false }) {
+  if (claimed || arena || sifritUp || defeated) return null;
+  if (met) return t('ed.bannerOpen', 'Sifrit\'s rift is open');
+  const left = Math.max(0, need - Math.max(0, dead | 0));
+  return t('ed.bannerLeft', '{left, plural, one {# defender} other {# defenders}} left to open Sifrit\'s rift ({dead} / {need})', { left, dead: Math.min(dead, need), need });
+}
+
+/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, collider?: () => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, banner?: (text: string | null) => void, giveTokens?: (n: number) => void, store?: typeof localStore, now?: () => number, nowMs?: () => number }} deps */
 export function createEliteDungeonFight(deps) {
   const now = deps.now ?? (() => performance.now() / 1000);
   const nowMs = deps.nowMs ?? Date.now;
   let run = null;
   let barUp = false;
+  /** @type {string | null} */
+  let bannerShown = null;
+  const store = deps.store ?? localStore;
+  /** @type {Map<string, Set<number>>} */
+  const fallenByKey = new Map();
+  /** @param {string} key */
+  function fallenFor(key) {
+    let set = fallenByKey.get(key);
+    if (!set) { set = edFallenOf(store.get(ED_FALLEN_PREFIX + key)); fallenByKey.set(key, set); }
+    return set;
+  }
+  /** Forget what is kept for dungeons no longer standing. */
+  function pruneFallen() {
+    const list = deps.book?.()?.list?.();
+    if (!Array.isArray(list) || !list.length) return;
+    const live = new Set(list.map((e) => e?.key));
+    for (const k of store.keys()) if (k.startsWith(ED_FALLEN_PREFIX) && !live.has(k.slice(ED_FALLEN_PREFIX.length))) store.remove(k);
+  }
 
   function begin(loc) {
     const e = loc.eliteDungeon;
-    run = { loc, key: e.key, name: e.name, portalAt: 0, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
+    run = { loc, key: e.key, name: e.name, fallen: fallenFor(e.key), portalAt: 0, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
     if (loc.sifritArena) { run.met = true; deps.say(t('ed.arena', 'Sifrit the Forbidden One waits in her court.')); return; }   // her arena: nothing left to clear, she is the fight
+    pruneFallen();
     deps.say(t('ed.enter', 'An elite dungeon held by Cromwark\'s creatures. Defeat them to draw out its keeper.'));
   }
 
-  function tally(foes, count) {
-    let total = 0, dead = 0;
+  /** Defenders in the layout, and those fallen: lying dead now, or seen dead before (a respawn keeps its count). */
+  function tally(foes, count, r) {
+    let total = 0, dead = 0, grew = false;
     for (let i = 0; i < count; i++) {
       const f = foes[i];
       if (!f?.entity?.edFoe || f.entity.edSummon || f.entity.allied) continue;
       total++;
-      if (f.dead) dead++;
+      if (f.dead && !r.fallen.has(i)) { r.fallen.add(i); grew = true; }
+      if (r.fallen.has(i)) dead++;
     }
+    if (grew) store.set(ED_FALLEN_PREFIX + r.key, [...r.fallen].join(','));
     return { total, dead };
   }
 
@@ -58,19 +107,35 @@ export function createEliteDungeonFight(deps) {
       r.told = true;
       deps.say(t('ed.stirs', 'The Forbidden One stirs. She answers another\'s call.'));
     } else if (res && !res.ok && res.error === 'ed-cleansed') {
-      cleansed(r, 0);
+      cleansed(r, 0, 0);
+      void claim(r);   // a fighter who was in her fight and never saw her fall: the claim pays their tokens all the same
     }
   }
 
-  function cleansed(r, argents) {
+  /** The fighter's Dusk Tokens into the pack, and a line saying so. @param {number} tokens */
+  function payTokens(tokens) {
+    const n = Math.max(0, Math.trunc(Number(tokens) || 0));
+    if (!n) return;
+    deps.giveTokens?.(n);
+    deps.say(t('ed.tokens', '+{n, plural, one {# Dusk Token} other {# Dusk Tokens}} for the fight against Sifrit.', { n }));
+  }
+
+  /** What is kept for a dungeon that is gone. @param {string} key */
+  function forget(key) {
+    fallenByKey.delete(key); store.remove(ED_FALLEN_PREFIX + key);
+    deps.book()?.drop?.(key);
+  }
+
+  function cleansed(r, argents, tokens) {
     r.claimed = true;
+    forget(r.key);
     deps.won?.();   // in her arena, the rift home carries everyone out a while after
-    deps.book()?.drop?.(r.key);
     if (r.loc) delete r.loc.eliteDungeon;
     setEliteDungeonInside(false);
     deps.say(argents > 0
       ? t('ed.cleansedArgents', 'Sifrit falls and {name} is cleansed. +{argents} Imperial Argents.', { name: r.name || t('ed.theDungeon', 'the dungeon'), argents })
       : t('ed.cleansed', 'Sifrit falls and {name} is cleansed.', { name: r.name || t('ed.theDungeon', 'the dungeon') }));
+    payTokens(tokens);
   }
 
   async function claim(r) {
@@ -78,8 +143,8 @@ export function createEliteDungeonFight(deps) {
     if (door) {
       const res = await eliteDungeonClear(door, r.key).catch(() => null);
       if (res?.ok && res.data?.cleansed) {
-        if (run === r) cleansed(r, Number(res.data.argents) || 0);
-        else deps.book()?.drop?.(r.key);
+        if (run === r && !r.claimed) cleansed(r, Number(res.data.argents) || 0, Number(res.data.tokens) || 0);
+        else { forget(r.key); payTokens(Number(res.data.tokens) || 0); }   // out of her court already, or told of the cleanse first: the tokens still land
         return;
       }
       if (res?.error === 'ed-unknown') return;
@@ -100,8 +165,8 @@ export function createEliteDungeonFight(deps) {
     const pool = ED_SIFRIT_HELPERS;
     const room = ED_SIFRIT_SUMMONS_MAX - r.summons.size;
     for (let i = 0; i < Math.min(ED_SIFRIT_SUMMON_N, room); i++) {
-      const [lo, hi] = ED_SIFRIT_SUMMON_RING, a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
-      const at = [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
+      const at = summonSpot(f);
+      if (!at) continue;   // no spot in the room this time: she calls again on her next turn
       r.pending++;
       sifritFxSpawn('portal', at);   // a rift opens, and the summon steps out of it
       const kind = pool[Math.floor(Math.random() * pool.length)];
@@ -114,6 +179,16 @@ export function createEliteDungeonFight(deps) {
     }
   }
 
+  // A summon's feet on her ring: with the level's collider, a spot the classic placement accepts (edSummonSpot.js);
+  // without one (a test's host), the ring alone.
+  function summonSpot(f) {
+    const [lo, hi] = ED_SIFRIT_SUMMON_RING;
+    const collider = deps.collider?.();
+    if (collider) return edSummonSpot({ collider, centre: f.ai.feet, lo, hi, foes: deps.foes(), player: deps.feet() });
+    const a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
+    return [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
+  }
+
   return {
     frame() {
       const loc = deps.loc?.();
@@ -122,16 +197,19 @@ export function createEliteDungeonFight(deps) {
       if (!loc) { run = null; } else if (on && run?.loc !== loc) begin(loc);
       const r = run;
       let b = null;
+      /** @type {string | null} */
+      let line = null;
       if (r && run.loc === loc) {
         const foes = deps.foes() ?? [];
         const t0 = now();
         if (!r.claimed) {
           const count = deps.layoutCount();
-          const { total, dead } = tally(foes, count ?? 0);
+          const { total, dead } = tally(foes, count ?? 0, r);
           const need = edKillsNeeded(total);
           if (!r.met && count != null && dead >= need) { r.met = true; deps.say(t('ed.met', 'Enough defenders have fallen. Something stirs in the dark...')); }
           let sifrit = null;
           for (const f of foes) if (f?.entity?.edSifrit) { if (!f.dead) { sifrit = f; break; } sifrit ??= f; }
+          if (on && count != null) line = edPortalText({ dead, need, met: r.met, arena: !!r.loc.sifritArena, sifritUp: !!sifrit && !sifrit.dead, defeated: !!r.defeated || !!sifrit?.dead });
           if (sifrit && !sifrit.dead) {
             r.seen = true;
             // The summon request records presence on the server, and the cleanse claim is refused without it.
@@ -150,6 +228,7 @@ export function createEliteDungeonFight(deps) {
         b = at ? sifritBarOf(foes, at) : null;
       }
       if (b || barUp) { deps.bar(b); barUp = !!b; }
+      if (line || bannerShown) { deps.banner?.(line); bannerShown = line; }   // every frame while shown, so the host's hidden state (a pause, a hidden HUD) is read
     },
     state: () => (run ? { key: run.key, met: run.met, seen: run.seen, claimed: run.claimed } : null),
   };

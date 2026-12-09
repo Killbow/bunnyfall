@@ -441,6 +441,8 @@ export class PlayerWeapon {
     const techOn = (foe) => !!tb && !playerBody(foe);
     const ordered = [];
     const off = this.offStrike;
+    // One swing token for every foe this hit strikes: Cast When Strikes takes one turn per swing (enchantments.js).
+    const swing = {};
     const offToHit = off ? offHandToHit(playerCombat ? liveStat(playerCombat, 'agility') : 50) : 0;
     const strike = (foe, distance) => {
       const secondary = (tb?.struck?.size ?? 0) > 0;
@@ -467,7 +469,7 @@ export class PlayerWeapon {
       const rolled = calculateAttackDamage(playerCombat, foe.entity, {
         ...opts, say, ...(repeatBeat ? { blowWeight: 0 } : {}),
         armorPierce: tb?.ability ? tb.armorPierce : undefined,
-        unaware, opening,
+        unaware, opening, swing,
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
         onInflictPoison: onPoison ? (att, tgt, pt) => onPoison(foe, pt) : null,
       });

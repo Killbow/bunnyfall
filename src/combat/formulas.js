@@ -301,7 +301,7 @@ export function damageEquipment(attacker, target, damage, weapon, struckBodyPart
   }
 }
 
-export function calculateAttackDamage(attacker, target, { weapon = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0, rolls = Math.random, dfRand = rand, onMonsterHit = null, onInflictPoison = null, say = null, enchantCtx = null, playerReflexes = null, unaware = false, blowInfo = null, blowShare = null, blowWeight = 1, armorPierce = 0, opening = null } = {}) {
+export function calculateAttackDamage(attacker, target, { weapon = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0, rolls = Math.random, dfRand = rand, onMonsterHit = null, onInflictPoison = null, say = null, enchantCtx = null, playerReflexes = null, unaware = false, blowInfo = null, blowShare = null, blowWeight = 1, armorPierce = 0, opening = null, swing = null } = {}) {
   if (!attacker || !target) return 0;
   // One opening pool per blow (S3a.8): a caller that passes `opening` reads back which opener landed and its factor.
   const pool = opening ? Object.assign(opening, newOpening(unaware)) : newOpening(unaware);
@@ -414,7 +414,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   // As in DFU, a player strike runs Strikes payloads even at 0 damage, and an enemy strike only above 0.
   if (weapon && isEnchantedItem(weapon) && (attacker.isPlayer || damage > 0) && whole) {
     damage = doItemEnchantmentPayloads(PAYLOAD.Strikes, weapon, {
-      entity: attacker, target, damage,
+      entity: attacker, target, damage, swing,
       nowMinutes: enchantCtx?.nowMinutes ?? null, ctx: enchantCtx,
     });
   }

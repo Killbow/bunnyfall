@@ -1,4 +1,5 @@
 // @ts-check
+import { NYX_EXCHANGE_WEEK_MAX, nyxExchangeWeek, nyxExchangeRoom } from '../../src/net/nyxExchangeLaw.js';
 
 export const NYX_FOUND_MAX = 5;
 
@@ -15,4 +16,29 @@ export async function nyxTotal({ db }, player) {
   const mine = player?.id ? await db.prepare('SELECT nyx_found, nyx_spent FROM players WHERE id = ?').bind(player.id).first() : null;
   const shots = await db.prepare('SELECT nyx_bonus FROM cannon WHERE id = 1').first().catch(() => null);
   return { ok: true, total: (Number(all?.total) || 0) + (Number(shots?.nyx_bonus) || 0), spent: Number(all?.spent) || 0, players: Number(all?.players) || 0, mine: { found: Number(mine?.nyx_found) || 0, spent: Number(mine?.nyx_spent) || 0 } };
+}
+
+/**
+ * Nyx's shard trade: `n` Dusk Tokens this week, at most NYX_EXCHANGE_WEEK_MAX. The client spends the shards only when
+ * this answers `given`. `n` 0 reads the week's count. The week's row and the ledger move in one batch, the ledger only
+ * by this trade's own nonce, so a race or a replay pays nothing twice.
+ * @param {{ db: any, nowS: number }} ctx
+ */
+export async function nyxExchange({ db, nowS }, player, body) {
+  const n = Math.trunc(Number(body?.n ?? 0));
+  if (!player?.id || !(n >= 0 && n <= NYX_EXCHANGE_WEEK_MAX)) return { error: 'bad-nyx' };
+  const week = nyxExchangeWeek(nowS);
+  const read = async () => Number((await db.prepare('SELECT tokens FROM nyx_exchange WHERE account = ? AND week = ?').bind(player.id, week).first())?.tokens) || 0;
+  const before = await read();
+  const want = nyxExchangeRoom(n, before);
+  if (!n || !want) return { ok: true, given: 0, taken: before, max: NYX_EXCHANGE_WEEK_MAX };
+  const nonce = `nx-${crypto.randomUUID()}`;
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO nyx_exchange (account, week, tokens, nonce) VALUES (?1, ?2, 0, \'\')').bind(player.id, week),
+    db.prepare('UPDATE nyx_exchange SET tokens = tokens + ?3, nonce = ?4 WHERE account = ?1 AND week = ?2 AND tokens + ?3 <= ?5').bind(player.id, week, want, nonce, NYX_EXCHANGE_WEEK_MAX),
+    db.prepare('UPDATE players SET nyx_found = nyx_found + ?2, last_seen = ?3 WHERE id = ?1 AND EXISTS (SELECT 1 FROM nyx_exchange WHERE account = ?1 AND week = ?4 AND nonce = ?5)').bind(player.id, want, nowS, week, nonce),
+  ]);
+  const row = await db.prepare('SELECT tokens, nonce FROM nyx_exchange WHERE account = ? AND week = ?').bind(player.id, week).first();
+  const given = row?.nonce === nonce ? want : 0;
+  return { ok: true, given, taken: Number(row?.tokens) || 0, max: NYX_EXCHANGE_WEEK_MAX };
 }
