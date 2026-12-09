@@ -141,7 +141,7 @@ const yards = !flags.get('yards') ? null : await (async () => {
   const kinds = {}; for (const l of plan.lots) kinds[l.kind] = (kinds[l.kind] ?? 0) + 1;
   console.log(`  yards: ${plan.lots.length} lots ${JSON.stringify(kinds)}, ${plan.pieces.length} pieces in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells; skipped ${JSON.stringify(stats)}`);
   for (const c of plan.cells) street.nav.grid[c] = 0;
-  doorView.lots = plan.lots;
+  doorView.lots = plan.lots.map((l) => ({ ...l, fence: plan.pieces.find((q) => /Fence|Wall$/.test(q.name) && Math.abs(q.x - l.x) <= l.w / 2 && Math.abs(q.z - l.z) <= l.d / 2)?.name ?? 'none' }));
   const meshes = new Map(), meshOf = (name) => { if (!meshes.has(name)) meshes.set(name, CITY_PROPS[name].build()); return meshes.get(name); };
   return plan.pieces.map((p) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [meshOf(p.name), [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, p.x, p.y, p.z, 1]]; });
 })();
@@ -208,7 +208,7 @@ const bridgePick = flags.get('bridge') != null && doorView.bridges?.length ? (()
 // --lot=<n>: the n-th yard from 9 m off its corner, 6 m up, looking down into it.
 const lotPick = flags.get('lot') != null && doorView.lots?.length ? (() => {
   const l = doorView.lots[Number(flags.get('lot')) % doorView.lots.length], g = terraces ? terraceHeight(terraces, l.x, l.z) : 0, d = Number(flags.get('dist') ?? 9);
-  console.log(`  lot #${flags.get('lot')}: ${l.kind} ${l.w.toFixed(1)} x ${l.d.toFixed(1)} m at ${l.x.toFixed(0)},${l.z.toFixed(0)}`);
+  console.log(`  lot #${flags.get('lot')}: ${l.kind} (${l.fence}) ${l.w.toFixed(1)} x ${l.d.toFixed(1)} m at ${l.x.toFixed(0)},${l.z.toFixed(0)}`);
   return { eye: [l.x - d, g + Number(flags.get('height') ?? 6), l.z - d], at: [l.x, g, l.z], fov: 1.0, hz: [40, 400] };
 })() : null;
 const view = lotPick ?? bridgePick ?? housePick ?? doorPick ?? (near

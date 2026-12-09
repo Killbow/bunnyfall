@@ -32,6 +32,7 @@ traps:
   - "Yards run after the townhouses and before the street pieces, so the pieces keep off the lots."
   - "A town is limited to 3 lots a block: a one-block test town holds 3 lots whatever its rank."
   - "The washing line does not collide: its cloths hang at head height."
+  - "A gate in a side two lengths long ends on a corner: the wall's piers are laid once per spot, never twice."
 dfu: []
 tags:
   - grand-cities
@@ -46,7 +47,8 @@ cells, each checked by summed-area tables (open, road, built cells) and for leve
 
 Each lot is a kitchen garden (beds of greens), a work yard (a woodpile against the back, a washing line, crates or
 barrels) or now and then a well with a trough. Gardens and yards are fenced in whole 2.4 m lengths of wattle, pickets
-or drystone, by the rank of the town, with a gate on the side nearest a road. Lots per town by rank: 6, 12, 18, 24, 30.
+or drystone, by the rank of the town, with a gate on the side nearest a road. A drystone wall is thick, so a `wallPier`
+stands on each corner and either side of its gate, over the ends of its lengths. Lots per town by rank: 6, 12, 18, 24, 30.
 
 The pieces are in `props/yard.js`, painted in `propArt.js` (records 28 to 35). Review: `node tools/cityPropSheet.mjs
 out.png yard`; offline `node tools/cityPlan.mjs <region> <town> --infill --yards --lot=<n>`; tests

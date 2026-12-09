@@ -47,7 +47,10 @@ test('no lots out in a field, and none in a village that has none to give', () =
 });
 
 test('a garden or a yard is fenced all round but for one gate, every piece inside its lot', () => {
-  const { lots, pieces } = plan(town());
+  // Every rank and a few towns, so both a wall (with its piers) and a fence are laid.
+  const seen = new Set();
+  for (const rank of [0, 1, 2, 3, 4]) for (const townId of [11, 12, 13, 14]) {
+  const { lots, pieces } = plan(town(), { rank, town: townId });
   const fenced = lots.filter((l) => l.kind !== 'well');
   assert.ok(fenced.length > 0);
   for (const l of lots) {
@@ -57,11 +60,25 @@ test('a garden or a yard is fenced all round but for one gate, every piece insid
     const nu = Math.floor((l.w - 2 * YARD_PLAN_LAW.inset) / YARD_LAW.run), nv = Math.floor((l.d - 2 * YARD_PLAN_LAW.inset) / YARD_LAW.run);
     assert.equal(fences.length, 2 * (nu + nv) - 1, `${l.kind} at ${l.x}, ${l.z}: ${fences.length} lengths of fence`);
     assert.equal(new Set(fences.map((p) => p.name)).size, 1, 'one kind of fence a lot');
+    seen.add(fences[0].name);
     assert.ok(l.gate, 'a gate');
+    // A wall's ends meet in piers: one on each corner of its run, one either side of the gate; a fence has none.
+    const piers = mine.filter((p) => p.name === 'wallPier'), hu = (nu * YARD_LAW.run) / 2, hv = (nv * YARD_LAW.run) / 2;
+    if (fences[0].name !== 'drystoneWall') assert.equal(piers.length, 0);
+    else {
+      assert.ok(piers.length >= 5 && piers.length <= 6, `${piers.length} piers`);
+      assert.ok(piers.every((p, i) => piers.slice(0, i).every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 0.5)), 'no two piers in one place');
+      const has = (x, z) => piers.some((p) => Math.hypot(p.x - x, p.z - z) < 1e-6);
+      for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) assert.ok(has(l.x + a * hu, l.z + c * hv), 'a pier on every corner');
+      const g = l.gate ?? [0, 0];
+      for (const k of [-1, 1]) assert.ok(piers.some((p) => Math.abs(Math.hypot(p.x - g[0], p.z - g[1]) - YARD_LAW.run / 2) < 1e-6 && Math.sign((p.x - g[0]) + (p.z - g[1])) === k), 'a pier either side of the gate');
+    }
     assert.ok(mine.length > fences.length, `${l.kind} holds something`);
   }
   // Every piece belongs to a lot.
   for (const p of pieces) assert.ok(lots.some((l) => Math.abs(p.x - l.x) <= l.w / 2 + 0.01 && Math.abs(p.z - l.z) <= l.d / 2 + 0.01), `${p.name} at ${p.x}, ${p.z} in a lot`);
+  }
+  assert.ok(seen.has('drystoneWall') && seen.size > 1, `walls and fences both laid (${[...seen]})`);
 });
 
 test('the same lots every time; another town lays them out otherwise', () => {

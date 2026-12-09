@@ -7,7 +7,8 @@
 //   - A lot is a rectangle of whole cells, every one walkable, not a road, not kept free (keptGround.js: door ways,
 //     flats, flights, yards and quays), in the town proper and on one level; no road touches it, a house or wall stands
 //     within two cells of it (between houses, never out in a field), and lots keep a cell apart.
-//   - Fences run round a garden or a yard in whole 2.4 m lengths, a gate left in the side nearest the street.
+//   - Fences run round a garden or a yard in whole 2.4 m lengths, a gate left in the side nearest the street; a
+//     drystone wall has a pier at each corner and either side of its gate.
 //   - Villages and hamlets have the most room and the most gardens; a few wells in every town.
 import { NAV_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
 import { keptGround } from './keptGround.js';
@@ -127,6 +128,13 @@ export function planYards({ loc, rank, town, nav, doors = [], groundAt = () => 0
         if (i === gateAt) { gate = [x, z]; continue; }
         put(fence, x, z, alongX ? 0 : Math.PI / 2);
       }
+    }
+    // A wall is thick: a pier at each corner (else the two ends leave a square bite out of it) and either side of the
+    // gate; a gate in a side two lengths long ends on a corner, whose pier it shares.
+    if (fence === 'drystoneWall') {
+      const at = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => [cx + a * hu, cz + c * hv]);
+      if (gate) for (const k of [-1, 1]) at.push([gate[0] + (gateSide.n[1] !== 0 ? (k * R) / 2 : 0), gate[1] + (gateSide.n[0] !== 0 ? (k * R) / 2 : 0)]);
+      at.forEach(([x, z], i) => { if (!at.slice(0, i).some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.01)) put('wallPier', x, z, 0); });
     }
     // What the lot holds: its long way `u`, its short way `v`; the back (away from the gate) for the woodpile.
     const longX = hu >= hv, u = longX ? [1, 0] : [0, 1], v = longX ? [0, 1] : [1, 0], Hu = longX ? hu : hv, Hv = longX ? hv : hu;

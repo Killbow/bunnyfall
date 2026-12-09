@@ -3,7 +3,7 @@
 // rules. `mount`: 'ground' pieces stand at their origin; 'wall' pieces hang from a wall at z = 0 (doorstep.js).
 import { marketStall, crateStack, barrelGroup, sackPile, handcart } from './market.js';
 import { hangingSign, bench, flowerTub, windowBox, shopAwning, lanternPost, runeLantern, wallLantern } from './doorstep.js';
-import { wattleFence, picketFence, drystoneWall, well, woodpile, kitchenBed, washingLine, waterTrough } from './yard.js';
+import { wattleFence, picketFence, drystoneWall, wallPier, well, woodpile, kitchenBed, washingLine, waterTrough } from './yard.js';
 import { SIGN_TRADES } from '../propArt.js';
 
 /** @typedef {{ family: 'market'|'doorstep'|'yard', mount: 'ground'|'wall', build: () => ReturnType<typeof bench> }} CityProp */
@@ -27,6 +27,7 @@ export const CITY_PROPS = Object.freeze({
   wattleFence: { family: 'yard', mount: 'ground', build: wattleFence },
   picketFence: { family: 'yard', mount: 'ground', build: picketFence },
   drystoneWall: { family: 'yard', mount: 'ground', build: drystoneWall },
+  wallPier: { family: 'yard', mount: 'ground', build: wallPier },
   well: { family: 'yard', mount: 'ground', build: well },
   woodpile: { family: 'yard', mount: 'ground', build: woodpile },
   kitchenBed: { family: 'yard', mount: 'ground', build: kitchenBed },

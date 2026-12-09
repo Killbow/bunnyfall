@@ -1,7 +1,7 @@
 // @ts-check
 // GRAND CITIES, Part 5: the yards' pieces (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Gardens and
 // yards"), so open ground between houses reads as used: a wattle fence, a picket fence and a drystone wall (each a
-// 2.4 m length, laid end to end along x), a well under a little roof, a woodpile under a lean-to, a kitchen bed, a
+// 2.4 m length, laid end to end along x) with its pier, a well under a little roof, a woodpile under a lean-to, a kitchen bed, a
 // washing line and a water trough. Each stands on the ground at its origin, its front toward -z. Pure.
 import { MeshBench } from '../../galleonMesh.js';
 import { meshOf, block, sphere } from '../../decorMeshKit.js';
@@ -63,6 +63,20 @@ export function drystoneWall() {
     b.poly(T.fieldstone, pts, pts.map((p) => [p[2] / s, p[1] / s]), [sx, 0, 0]);
   }
   return meshOf(b, 'drystoneWall');
+}
+
+/** A drystone wall's pier, where two lengths meet at a corner or either side of a gate: a square of fieldstone battered in
+ *  toward its top (it covers the walls' ends), under a flat capstone. */
+export function wallPier() {
+  const b = new MeshBench(PROP_ART_ARCHIVE), W = YARD_LAW.wall + 0.12, s = PROP_TILE[T.fieldstone], foot = 0.33, top = 0.27;
+  for (const [nx, nz] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    // A face's corners as (along, out, y), along it from one side to the other.
+    const side = (a, o, y) => [nx * o - nz * a, y, nz * o + nx * a];
+    const p = [side(-foot, foot, 0), side(foot, foot, 0), side(top, top, W), side(-top, top, W)];
+    b.quad(T.fieldstone, p[0], p[1], p[2], p[3], [[0, 0], [(2 * foot) / s, 0], [(foot + top) / s, W / s], [(foot - top) / s, W / s]], [nx, (foot - top) / W, nz]);
+  }
+  block(b, T.fieldstone, [-top - 0.06, W, -top - 0.06], [top + 0.06, W + 0.1, top + 0.06], tiled(T.fieldstone));
+  return meshOf(b, 'wallPier');
 }
 
 /** A round wall of `rec` from y0 to y1, `r` round, its picture laid by the metre round it; `inward` faces it in. @param {Bench} b */
