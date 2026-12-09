@@ -19,6 +19,13 @@ export const drillRuns = (/** @type {MineDrillState} */ d, /** @type {number} */
 
 export const drillRunning = (/** @type {MineDrillState} */ d, /** @type {number} */ nowS) => nowS >= d.from && nowS < d.until;
 
+/**
+ * The most a drill's hopper ever shows: its brim, or a whole seam's ore when that is less. A seam gives MINE_ORE_RUNS
+ * runs, so a Deep hopper's drill reaches 15 x (5 + 1) = 90 and never its brim of 100 (2026-12-09: the desk said 100).
+ * @param {boolean} deep a drill set by a Deep hopper miner (`dh`)
+ */
+export const drillHopperTop = (deep) => Math.min(deep ? MINE_DRILL.hopperDeep : MINE_DRILL.hopperMax, MINE_ORE_RUNS * (drillYield(3) + (deep ? 1 : 0)));
+
 export function drillHopper(/** @type {MineDrillState} */ d, /** @type {number} */ nowS) {
   const made = drillRuns(d, nowS) * drillYieldOf(d);
   return Math.max(0, Math.min(d.dh ? MINE_DRILL.hopperDeep : MINE_DRILL.hopperMax, made - d.took));

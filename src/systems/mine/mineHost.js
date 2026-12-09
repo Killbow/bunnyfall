@@ -281,7 +281,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     // BUNNYFALL (2026-12-03, deep caverns): a cavern's rope shortcuts
     ropes = layout.halls?.length ? createMineRopes({ layout, send: (k, f) => doors?.send?.(k, f) === true, moveTo: (feet) => moveTo?.(feet) === true, widowDead: () => bossPh === 'dead' }) : null;
     ctx.addActivationTargets?.(() => [...targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))), ...(ropes?.targets() ?? []), ...(widowStand?.targets() ?? [])]);
-    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? { title: MINE_TEXT.rock(), sub: MINE_TEXT.rockHint() } : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : key.startsWith(WIDOW_KEY) ? widowStand?.name(key) ?? null : client?.name(key) ?? null));
+    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? { title: MINE_TEXT.rock(), subs: [MINE_TEXT.rockHint()] } : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : key.startsWith(WIDOW_KEY) ? widowStand?.name(key) ?? null : client?.name(key) ?? null));
     // BUNNYFALL (2026-12-03, cavern shapes): the enhanced-AI bake leaves the breakable rock walls out of its soup (a wall
     // would end the walking map at the first one) and keeps every hall, where this mine's own foes stand (ai/navHints.js)
     if (layout.gen === 'cavern') {

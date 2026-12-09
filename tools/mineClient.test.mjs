@@ -181,3 +181,64 @@ test('the page claims a b1 receipt at the widow route and a haul at the haul rou
   assert.ok(said.some((x) => x.includes('12') && x.includes('Vaskarra')), said.join(' | '));
   assert.ok(said.some((x) => /mechanism/i.test(x)), said.join(' | '));
 });
+
+// 2026-12-09: the hover plaque draws a namer's `subs` (src/player/worldHover.js); the mine's namers gave `sub`, so a
+// hole read only "Minable Ore" and the ore under it showed nowhere until a drill was set.
+test('a drillable hole names its ore in the hover plaque before a drill is set, the ore the drill hauls', async () => {
+  const { resolveHover } = await import('../src/player/worldHover.js');
+  for (const cavern of [false, true]) {
+    const layout = mineLayout(398616, cavern ? 1000 : 0);
+    const holes = layout.sections.flatMap((sec, s) => sec.chambers.flatMap((ch, c) => ch.holes.map((h, k) => ({ s, c, k, h }))));
+    assert.ok(holes.length > 0);
+    const client = createMineClient({ layout, say: () => {}, send: () => true, planks: () => 0, spend: async () => true, shake: () => {}, fade: () => {}, closeWindows: () => {}, leave: () => {}, drillOk: () => true, me: () => 'acct-me-0001' });
+    const st = createMineState(layout, 1_800_000_000);
+    client.heard({ k: 'st', st });
+    for (const { s, c, k, h } of holes) {
+      const key = mineKey('hole', s, c, k);
+      const shown = resolveHover({ key, distance: 1, reach: 3 }, { name: (x) => client.name(x) });
+      const word = String(h.ore).split(':')[1];
+      assert.match(shown.subs.join(' '), new RegExp(`^${word[0].toUpperCase()}${word.slice(1)} - Set your drill here$`));
+      // the drill on that hole hauls the very ore the plaque named
+      const set = stepMine(st, { op: 'drill', s, c, k, by: 'acct-me-0001' }, 1_800_000_000);
+      const took = stepMine(set.state, { op: 'take', s, c, k, by: 'acct-me-0001' }, 1_800_000_060);
+      assert.equal(took.haul.ore, h.ore);
+    }
+  }
+  // the walls and lamps say their line too
+  const { client } = rig({ stores: { 'plank:oak': 2 } });
+  client.heard({ k: 'st', st: fresh() });
+  assert.deepEqual(client.name(mineKey('wall', 0, 0, 0)).subs, ['Shore this wall with Oak']);
+  assert.deepEqual(client.name(mineKey('lamp', 0, 0, 0)).subs, ['Set a Mine Lamp here']);
+});
+
+// BUNNYFALL (2026-12-09): your own running drill with an empty hopper is taken up by a second press within the window.
+test('a second press on your own drill’s empty hopper takes the drill up; one press only asks', () => {
+  const sent = [], said = [];
+  let ms = 0;
+  const client = createMineClient({ layout: L, say: (x) => said.push(x), send: (k, f) => { sent.push({ k, ...f }); return true; }, planks: () => 0, spend: async () => true, shake: () => {}, fade: () => {}, closeWindows: () => {}, leave: () => {}, drillOk: () => true, me: () => 'acct-me-0001', nowMs: () => ms });
+  const hole = L.sections.flatMap((sec, s) => sec.chambers.flatMap((ch, c) => ch.holes.map((_, k) => ({ s, c, k }))))[0];
+  const key = mineKey('hole', hole.s, hole.c, hole.k), nowS = Math.floor(Date.now() / 1000);
+  const drill = (took, by = 'acct-me-0001') => client.heard({ k: 'st', st: { ...fresh(), drills: [{ ...hole, by, crew: ['acct-you-002'], from: nowS - 30, until: nowS + 150, took, rich: 1 }] } });
+  // two whole runs in the hopper: a press empties it, as before
+  drill(0);
+  assert.ok(client.name(key).subs.includes('Press twice on an empty hopper to take the drill up'));
+  void client.press(key);
+  assert.deepEqual(sent.map((x) => x.k), ['take']);
+  // empty: the first press asks, a second within the window takes it up, a late one asks again
+  drill(1000);
+  void client.press(key);
+  assert.equal(sent.length, 1);
+  assert.match(said.at(-1), /Press again to stop your drill/);
+  ms += 6000;
+  void client.press(key);
+  assert.equal(sent.length, 1);
+  ms += 2000;
+  void client.press(key);
+  assert.deepEqual(sent.at(-1), { k: 'stop', s: hole.s, c: hole.c, h: hole.k });
+  assert.match(said.at(-1), /take it up/);
+  // a crewman's press on the same empty hopper never takes it up
+  sent.length = 0;
+  client.heard({ k: 'st', st: { ...fresh(), drills: [{ ...hole, by: 'acct-boss-003', crew: ['acct-me-0001'], from: nowS - 30, until: nowS + 150, took: 1000, rich: 1 }] } });
+  void client.press(key); void client.press(key);
+  assert.deepEqual(sent.map((x) => x.k), ['take', 'take']);
+});

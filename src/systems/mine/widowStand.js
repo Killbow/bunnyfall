@@ -75,7 +75,8 @@ export function createWidowStand({ renderer, ctx, layout, say, send, hurt = null
       const id = Number(key.slice(WIDOW_KEY.length)), part = WIDOW_PARTS[id];
       if (!part) return null;
       const sub = timing() ? t('mine.widow.partHintTimed', 'Mine it while she is stuck: then one press as the ring meets the notch') : t('mine.widow.partHint', 'Mine it while she is stuck');
-      return { title: WIDOW_BAR_TEXT[/** @type {keyof typeof WIDOW_BAR_TEXT} */ (part.key)](), sub };
+      // the hover draws `subs` (player/worldHover.js)
+      return { title: WIDOW_BAR_TEXT[/** @type {keyof typeof WIDOW_BAR_TEXT} */ (part.key)](), subs: [sub] };
     },
     /** A press at one of her parts (its key): starts mining it. */
     press(/** @type {string} */ key) {

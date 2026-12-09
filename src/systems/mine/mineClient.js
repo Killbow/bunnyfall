@@ -8,6 +8,8 @@ export const HAUL_RETRY_MS = Object.freeze([1500, 4000, 10000]);
 
 export const MINE_SHAKE = Object.freeze({ 'warn:dust': 0.02, 'warn:creak': 0.05, 'warn:rumble': 0.1, collapse: 0.3 });
 export const MINE_COLLAPSE_S = 2.5;
+/** How long a second press on your own drill's empty hopper counts as taking the drill up. */
+export const MINE_STOP_CONFIRM_MS = 5000;
 const RICH = Object.freeze(['a thin seam', 'a good seam', 'a rich seam']);
 
 export const MINE_CLIENT_TEXT = Object.freeze({
@@ -31,6 +33,10 @@ export const MINE_CLIENT_TEXT = Object.freeze({
     ? t('mine.myDrill', 'Your drill: {n} in the hopper, {m}:{s} left', { n, m: Math.floor(left / 60), s: String(left % 60).padStart(2, '0') })
     : t('mine.myDrillDone', 'Your drill has stopped: {n} in the hopper', { n })),
   theirDrill: () => t('mine.theirDrill', "Someone else's drill"),
+  // BUNNYFALL (2026-12-09): a drill taken up before its shift ends (mineBrain.js `stopped`)
+  stopHint: () => t('mine.stopHint', 'Press twice on an empty hopper to take the drill up'),
+  stopAsk: () => t('mine.stopAsk', 'The hopper is empty. Press again to stop your drill and take it up. Its fuel is spent, and the ore it has not reached stays in the seam.'),
+  drillTakenUp: () => t('mine.drillTakenUp', 'You stop your drill and take it up.'),
   crewDrill: () => t('mine.crewDrill', "Your party's drill"),
   needDrill: () => t('mine.needDrill', 'You need a Mining Drill. The Cartographers’ Society sells them.'),
   needFuel: () => t('mine.needFuel', 'You have no Drill Fuel. The Cartographers’ Society sells it.'),
@@ -84,6 +90,7 @@ export function createMineClient(deps) {
   const bestPlank = () => WOODS.map((w) => `plank:${w}`).find((k) => deps.planks(k) > 0) ?? null;
 
   let lastAsk = '';
+  let stopAsked = /** @type {{ key: string, at: number } | null} */ (null);
   const nowS = () => Math.floor(Date.now() / 1000);
   const lit = (/** @type {number} */ s, /** @type {number} */ c) => !!st?.lamps?.some((/** @type {any} */ l) => l.s === s && l.c === c);
   const depleted = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ k) =>
@@ -156,16 +163,18 @@ export function createMineClient(deps) {
         if (depleted(p.s, p.c, p.k) && !d) return null;
         const mineOrCrew = d && (d.by === me || (me && d.crew?.includes(me)));
         const drill = !deps.drillOk?.() ? null : !d ? MINE_CLIENT_TEXT.setDrill() : mineOrCrew ? (() => { const r = drillReading(d, nowS()); return d.by === me ? MINE_CLIENT_TEXT.myDrill(r.n, r.left) : `${MINE_CLIENT_TEXT.crewDrill()}: ${MINE_CLIENT_TEXT.myDrill(r.n, r.left).split(': ').slice(1).join(': ')}`; })() : MINE_CLIENT_TEXT.theirDrill();
-        return { title: depleted(p.s, p.c, p.k) ? t('mine.hopperTitle', 'Drill hopper') : t('mine.holeTitle', 'Minable Ore'), ...(h ? { sub: drill ? `${oreName(h.ore)} - ${drill}` : oreName(h.ore) } : {}) };
+        // the hover plaque reads `subs` (src/player/worldHover.js): the ore under the hole shows before a drill is set
+        const stoppable = !!d && d.by === me && deps.drillOk?.() && drillReading(d, nowS()).running;
+        return { title: depleted(p.s, p.c, p.k) ? t('mine.hopperTitle', 'Drill hopper') : t('mine.holeTitle', 'Minable Ore'), ...(h ? { subs: [drill ? `${oreName(h.ore)} - ${drill}` : oreName(h.ore), ...(stoppable ? [MINE_CLIENT_TEXT.stopHint()] : [])] } : {}) };
       }
-      if (p.kind === 'lamp') return chamber(p.s, p.c) ? { title: lit(p.s, p.c) ? MINE_CLIENT_TEXT.lampLit() : MINE_CLIENT_TEXT.lampSpot(), ...(lit(p.s, p.c) ? {} : { sub: MINE_CLIENT_TEXT.lampSet() }) } : null;
+      if (p.kind === 'lamp') return chamber(p.s, p.c) ? { title: lit(p.s, p.c) ? MINE_CLIENT_TEXT.lampLit() : MINE_CLIENT_TEXT.lampSpot(), ...(lit(p.s, p.c) ? {} : { subs: [MINE_CLIENT_TEXT.lampSet()] }) } : null;
       const w = chamber(p.s, p.c)?.walls[p.k];
       if (!w) return null;
       if (propped(p.s, p.c, p.k)) return { title: MINE_CLIENT_TEXT.shored() };
       const plank = bestPlank();
       const rod = (deps.kit?.('rod') ?? 1) > 0;
       const title = rod ? (w.weak ? MINE_CLIENT_TEXT.weak() : MINE_CLIENT_TEXT.sound()) : MINE_CLIENT_TEXT.rockWall();
-      return { title, ...(plank ? { sub: MINE_CLIENT_TEXT.shore(woodName(woodOf(plank))) } : !rod ? { sub: MINE_CLIENT_TEXT.rodHint() } : {}) };
+      return { title, ...(plank ? { subs: [MINE_CLIENT_TEXT.shore(woodName(woodOf(plank)))] } : !rod ? { subs: [MINE_CLIENT_TEXT.rodHint()] } : {}) };
     },
     async press(/** @type {string} */ key, mode = 'grab') {
       const p = parseKey(key);
@@ -178,6 +187,18 @@ export function createMineClient(deps) {
         if (mode === 'info' || !deps.drillOk?.()) { deps.say(MINE_CLIENT_TEXT.hole(oreName(h.ore), h.rich, st?.stab?.[p.s] ?? 100, st?.cap?.[p.s] ?? 100, mineOreLeft(st?.oreWork, mineOreKey(p.s, p.c, p.k), h.rich))); return true; }
         const d = drillAt(p.s, p.c, p.k), me = deps.me?.() ?? null;
         if (d && d.by !== me && !(me && d.crew?.includes(me))) { deps.say(MINE_CLIENT_TEXT.refused('not-yours') ?? ''); return true; }
+        // your own running drill with nothing in its hopper: a second press within MINE_STOP_CONFIRM_MS takes it up
+        if (d && d.by === me && drillReading(d, nowS()).running && drillReading(d, nowS()).n <= 0) {
+          if (stopAsked?.key === key && nowMs() - stopAsked.at <= MINE_STOP_CONFIRM_MS) {
+            stopAsked = null; lastAsk = 'stop';
+            if (deps.send('stop', { s: p.s, c: p.c, h: p.k })) deps.say(MINE_CLIENT_TEXT.drillTakenUp());
+            return true;
+          }
+          stopAsked = { key, at: nowMs() };
+          deps.say(MINE_CLIENT_TEXT.stopAsk());
+          return true;
+        }
+        stopAsked = null;
         if (d) { lastAsk = 'take'; deps.send('take', { s: p.s, c: p.c, h: p.k }); return true; }
         if (depleted(p.s, p.c, p.k)) { deps.say(MINE_CLIENT_TEXT.depleted()); return true; }
         // Run the local refusals before `useKit('fuel')`, so a refused drill never spends fuel.
