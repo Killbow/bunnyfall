@@ -25,6 +25,7 @@ invariants:
   - "A city edge picture's border is the diagonal through its corners (straightSide), the line the kerb lies on."
   - "The plan reads only the tilemap's records and turns, so every client lays the same kerbs."
   - "Kerbs have no collider: they are 0.13 m proud and walked over."
+  - "Only the town paving records (56, 57, 59, 60) take kerbs. A 46, 47 or 55 left in a city is a road the road painter laid through its open tiles: no kerb runs along it or across its mouth."
 traps:
   - "A run's ends are mitred against the run turning away at the same point. An outside turn is taken before an inside one, as two paving corners can touch."
   - "Stations are dropped where the ground is straight, and the kerb is cut where it jumps (a terrace wall)."

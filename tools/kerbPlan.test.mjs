@@ -8,9 +8,10 @@ import { RANK } from '../src/world/city/towerLaw.js';
 import { MeshBench } from '../src/world/galleonMesh.js';
 
 const T = 6.4, G = 2, P = 56;
-/** A plan of a little map: rows of records (top row y = 0), `.` ground, `#` setts, digits an edge (59) of that turn. */
+/** A plan of a little map: rows of records (top row y = 0), `.` ground, `#` setts, `r` a road's paving (46), digits an
+ *  edge (59) of that turn. */
 function plan(rows, o = {}) {
-  const h = rows.length, w = rows[0].length, rec = (x, y) => { const c = rows[y]?.[x]; return c === undefined ? -1 : c === '.' ? G : c === '#' ? P : 59; };
+  const h = rows.length, w = rows[0].length, rec = (x, y) => { const c = rows[y]?.[x]; return c === undefined ? -1 : c === '.' ? G : c === '#' ? P : c === 'r' ? 46 : 59; };
   return kerbPlan({ width: w, height: h, rank: RANK.city, recordAt: rec, turnAt: (x, y) => Number(rows[y]?.[x]) || 0, ...o });
 }
 /** A point of a run at offset `s` into the paving, at its start or end, mitred. */
@@ -71,6 +72,15 @@ test('an edge tile: its kerb corner to corner, toward its turn\'s paving corner,
   // A street running down a 45 degree slope: the edges' borders and the paving's sides close as one kerb.
   const p = plan(['##3...', '###3..', '.1###3', '..1###', '...1##']);
   assert.deepEqual(closes(p.runs).filter((q) => q[0] > 0 && q[1] > 0 && q[0] < 6 * T && q[1] < 5 * T), []);
+});
+
+test('a country road (Daggerfall\'s own paving, painted to the street) has no kerb along it, nor across its mouth', () => {
+  const p = plan(['.....', '.###.', '.###.', '.###.', '..r..', '..r..']);
+  // The street's square keeps its kerbs all round but where the road meets it; the road none.
+  assert.equal(p.seams, 11);
+  assert.ok(p.runs.every((r) => r.a[1] < 4 * T + 1e-6 && r.b[1] < 4 * T + 1e-6), 'no kerb beside the road');
+  const south = p.runs.filter((r) => r.n[1] < -0.5);
+  assert.deepEqual(south.map((r) => [Math.round(r.a[0] / T), Math.round(r.b[0] / T)].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), [[1, 2], [3, 4]], 'the south kerb stops either side of the road');
 });
 
 test('a wall across the border takes a gutter alone; a town below a city lays none; the same plan every time', () => {

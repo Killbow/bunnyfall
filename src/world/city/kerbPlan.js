@@ -2,8 +2,8 @@
 // GRAND CITIES, Part 5: where a city's kerbs run (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
 // squares": kerb stones and a gutter where paving meets a wall or the grass). Read from the town's ground tiles after
 // the paving (townPaving.js), the same on every client:
-//   - a paving tile (46, setts, flags) is paving to all four sides;
-//   - an edge tile (47, 55 and the cities' 59, 60) is paving in one corner's half, its border corner to corner: the
+//   - a paving tile (setts, flags) is paving to all four sides;
+//   - an edge tile (the cities' 59, 60) is paving in one corner's half, its border corner to corner: the
 //     corner is its turn's (Daggerfall's towns agree, 97% of the edges whose neighbours tell: t0 east-north, t1
 //     east-south, t2 west-south, t3 west-north; pavingArt.js draws the cities' edges with that straight border);
 //   - a kerb runs along every side of the paving that meets other ground (dirt, grass, a path, water, a building's
@@ -26,7 +26,10 @@ export const KERB_LAW = Object.freeze({
   mitre: 2.5,
 });
 
-const PAVING = new Set([46, 56, 57]), EDGE = new Set([47, 55, 59, 60]);
+// The town's own paving only (townPaving.js): setts, flags and the cities' edges. Daggerfall's 46, 47 and 55 left in a
+// city are a road's (the road painter lays them through a town's open tiles, to its streets): no kerb runs along a
+// road, nor across one where it meets a street.
+const PAVING = new Set([56, 57]), EDGE = new Set([59, 60]), ROAD = new Set([46, 47, 55]);
 /** An edge tile's paving corner by its turn, (x, y) in its tile, x east, y south. */
 export const EDGE_CORNER = Object.freeze([[1, 0], [1, 1], [0, 1], [0, 0]]);
 // The four sides: east, west, south, north (x east, y south): the neighbour, the side's ends, its normal into the tile.
@@ -51,7 +54,7 @@ const OPPOSITE = [1, 0, 3, 2];
 export function kerbPlan({ width, height, recordAt, turnAt, rank, tile = 6.4, wallAt = null }) {
   const out = { runs: /** @type {KerbRun[]} */ ([]), seams: 0, borders: 0 };
   if (rank < RANK.city) return out;
-  const kindAt = (x, y) => { const r = recordAt(x, y); return r < 0 ? 'off' : PAVING.has(r) ? 'paving' : EDGE.has(r) ? 'edge' : 'ground'; };
+  const kindAt = (x, y) => { const r = recordAt(x, y); return r < 0 || ROAD.has(r) ? 'off' : PAVING.has(r) ? 'paving' : EDGE.has(r) ? 'edge' : 'ground'; };
   /** The sides (0..3) of a tile that are paving. */
   const pavedSides = (x, y) => {
     const k = kindAt(x, y);
