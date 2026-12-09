@@ -2,8 +2,8 @@
 // binary transparency, a true low-resolution pixel grid, and only the ART_PAL.COL colours vanilla creature sprites use.
 //
 // Two layouts:
-//   --grid 4x3            a sprite sheet of equal cells (rows: front walk, back walk, idle + eat). Each frame is placed
-//                         by its cell (horizontal centre, baseline 8 px above the cell bottom), so a hop stays a hop.
+//   --grid 4x3            a sprite sheet of cells (rows: front walk, back walk, idle + eat). Each frame is placed on its
+//                         column's centre and its row's ground, so a sway or a hop inside a row stays as drawn.
 //   --lineup 7            a row of separate figures on one baseline, split by empty columns.
 //
 // One scale is used for the whole input, so every frame of a creature (front and back) keeps the same size.
@@ -21,9 +21,11 @@ import { PNG } from 'pngjs';
 // 0 is the transparent index. 15-31 appear on about 0.001% of the pixels of all TEXTURE files (TEXTURE.000 and a few
 // stray pixels) and never on a vanilla creature, so they stay out. Every other entry is a colour the game's art uses.
 const EXCLUDED = new Set([0, ...Array.from({ length: 17 }, (_, i) => 15 + i)]);
+// Colour differences count twice as much as lightness when matching: the palette has no white, and with equal
+// weights a cold near-white glint landed on its creams and yellows (2% of a pale-blue sheet) instead of a light grey.
+const CHROMA_WEIGHT = 2;
 const ALPHA_CUT = 128; // source alpha at or above this is solid
 const MIN_ISLAND = 40; // source components smaller than this (in pixels) are stray specks
-const SHEET_BASELINE = 8; // the prompt puts the lowest point 8 px above each cell's bottom
 // Heights in output pixels, measured from the model lineup at 112px for its tallest figure, so separate sheets keep the
 // sizes the lineup drew. Vanilla townsfolk are about 120-128px tall. Tritail sat in the lineup: check its walking height.
 const CREATURE_HEIGHTS = Object.freeze({ mosscap: 109, puddle: 108, wooly: 107, fledge: 112, dumpling: 44, tritail: 52, puddling: 34 });
@@ -77,7 +79,7 @@ function loadPalette() {
     const [L, A, B] = oklab(r, g, b);
     let best = entries[0], bd = Infinity;
     for (const e of entries) {
-      const d = (e.lab[0] - L) ** 2 + (e.lab[1] - A) ** 2 + (e.lab[2] - B) ** 2;
+      const d = (e.lab[0] - L) ** 2 + CHROMA_WEIGHT * ((e.lab[1] - A) ** 2 + (e.lab[2] - B) ** 2);
       if (d < bd) { bd = d; best = e; }
     }
     cache.set(key, best);
@@ -140,11 +142,23 @@ function sheetFrames(img, comps, grid) {
     const name = ROW_NAMES[row]?.[col] ?? `r${row}-${col}`;
     const list = owned[row * grid.cols + col];
     if (!list.length) { frames.push({ name, missing: true, warnings: ['empty cell'] }); continue; }
-    const f = frameFrom(img, list, name, (col + 0.5) * cw, (row + 1) * ch - SHEET_BASELINE * (ch / 256), { row, col });
+    const f = frameFrom(img, list, name, 0, 0, { row, col });
     if (crossing.some(([r, c]) => r === row && c === col)) f.warnings.push('art crosses the cell edge');
     if (f.box.x0 === 0 || f.box.y0 === 0 || f.box.x1 === img.width - 1 || f.box.y1 === img.height - 1) f.warnings.push('art touches the image edge and may be cut off');
     frames.push(f);
   }
+  // Generated sheets keep their own spacing rather than exact cells, but hold it steady: a column's figures share a
+  // centre and a row's figures share the ground. Each frame is anchored on its column's median centre and its row's
+  // median bottom, so a sway or a hop inside the row survives and the sheet's own spacing does not.
+  const real = frames.filter((f) => !f.missing);
+  const median = (v) => { const s = [...v].sort((a, b) => a - b); return s[(s.length - 1) >> 1]; };
+  const centres = Array.from({ length: grid.cols }, (_, c) => median(real.filter((f) => f.cell.col === c).map((f) => (f.box.x0 + f.box.x1 + 1) / 2)));
+  const grounds = Array.from({ length: grid.rows }, (_, r) => median(real.filter((f) => f.cell.row === r).map((f) => f.box.y1 + 1)));
+  for (const f of real) { f.ax = centres[f.cell.col]; f.ay = grounds[f.cell.row]; }
+  frames.layout = [
+    `columns centred at x ${centres.map((v) => Math.round(v)).join(', ')} (exact cells: ${centres.map((_, c) => Math.round((c + 0.5) * cw)).join(', ')})`,
+    `rows grounded at y ${grounds.join(', ')} (exact cells: ${grounds.map((_, r) => Math.round((r + 1) * ch - 8 * ch / 256)).join(', ')})`,
+  ];
   return frames;
 }
 
@@ -246,7 +260,7 @@ function main() {
     return { w: half * 2, h: up + down, half, up };
   };
   mkdirSync(o.out, { recursive: true });
-  const report = [`input ${o.input} ${img.width}x${img.height}`, `scale ${s.toFixed(4)} (${o.grid ? 'median' : 'tallest'} source ${tallest}px -> ${o.height}px)`, ''];
+  const report = [`input ${o.input} ${img.width}x${img.height}`, `scale ${s.toFixed(4)} (${o.grid ? 'median' : 'tallest'} source ${tallest}px -> ${o.height}px)`, ...(frames.layout ?? []), ''];
   // Per-frame measures in output pixels, and the sheet's medians to hold each frame against.
   const measure = (d) => {
     const ys = d.px.map((p) => p.y), xs = d.px.map((p) => p.x);
@@ -256,7 +270,7 @@ function main() {
   const med = (list) => { const v = [...list].sort((a, b) => a - b); return v.length ? v[(v.length - 1) >> 1] : 0; };
   const sizes = done.map(({ d }) => measure(d));
   const walk = done.map(({ d }, i) => [d.name, sizes[i]]).filter(([n]) => /^(front|back)-/.test(n)).map(([, m]) => m);
-  const typical = { h: med(walk.map((m) => m.h)), w: med(walk.map((m) => m.w)), centre: med(sizes.map((m) => m.centre)) };
+  const typical = { h: med(walk.map((m) => m.h)), w: med(walk.map((m) => m.w)) };
   const shared = o.grid ? extent(done) : null;
   const placed = [];
   for (const item of done) {
@@ -271,11 +285,11 @@ function main() {
     const line = [`${d.name.padEnd(12)} ${box.w}x${box.h}`, `art ${m.w}x${m.h}`, `colours ${colours}`];
     const warn = [...f.warnings];
     if (o.grid) {
-      line.push(`bottom ${sign(m.bottom)}px from baseline`, `centre ${sign(m.centre)}px`);
-      // A frame is held against the sheet, not a fixed rule: walk frames should not change size, and nothing should
-      // leave the baseline or the common centre unless the motion calls for it (a hop), which the reader decides.
-      if (Math.abs(m.bottom) > 1) warn.push(`off the baseline by ${sign(m.bottom)}px (fine only for a hop or jump)`);
-      if (Math.abs(m.centre - typical.centre) > 4) warn.push(`centre ${sign(m.centre - typical.centre)}px from the sheet's usual centre`);
+      line.push(`bottom ${sign(m.bottom)}px from its row`, `centre ${sign(m.centre)}px from its column`);
+      // A frame is held against its own row and column, not a fixed rule: walk frames should not change size, and
+      // nothing should leave the row's ground or the column's centre unless the motion calls for it (a hop or a sway).
+      if (Math.abs(m.bottom) > 2) warn.push(`${sign(m.bottom)}px off its row's ground (fine only for a hop or jump)`);
+      if (Math.abs(m.centre) > 4) warn.push(`${sign(m.centre)}px off its column's centre`);
       if (/^(front|back)-/.test(d.name) && Math.abs(m.h - typical.h) > 3) warn.push(`height ${m.h}px, walk frames are typically ${typical.h}px`);
       if (/^(front|back)-/.test(d.name) && Math.abs(m.w - typical.w) > 6) warn.push(`width ${m.w}px, walk frames are typically ${typical.w}px`);
     }
