@@ -27,14 +27,14 @@ const browser = await chromium.launch({
 const errors = [];
 let code = 0;
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+  const page = await browser.newPage({ viewport: { width: Number(process.env.SHOT_W || 960), height: Number(process.env.SHOT_H || 600) } });
   page.on('pageerror', (e) => errors.push(String(e.message)));
   page.on('console', (m) => { if (/critter/i.test(m.text()) || m.type() === 'error') console.log(`  [page ${m.type()}] ${m.text().slice(0, 300)}`); });
   const t0 = Date.now(), stage = (what) => console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${what}`);
   const beat = setInterval(() => {
-    page.evaluate(() => ({ ready: window.__shotReady === true, idle: window.__streamIdle?.() ?? null, built: window.__builtCount?.() ?? null })).then((v) => stage(`waiting ${JSON.stringify(v)}`), () => {});
+    page.evaluate(() => ({ ready: window.__shotReady === true, idle: window.__streamIdle?.() ?? null, built: window.__builtCount?.() ?? null, cam: window.__camPos?.().map((v) => Math.round(v)) ?? null })).then((v) => stage(`waiting ${JSON.stringify(v)}`), () => {});
   }, 60000);
-  const q = `world&shot&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(region)}&loc=${encodeURIComponent(loc)}`;
+  const q = `world&shot&play&class=1&novideo&nofoes=1&tod=12:00&season=summer&region=${encodeURIComponent(region)}&loc=${encodeURIComponent(loc)}`;
   stage('loading');
   await page.goto(`http://localhost:${PORT}/play/?${q}`, { timeout: TIMEOUT });
   stage('page loaded');
