@@ -234,7 +234,7 @@ import { egRecapsKept } from '../ui/eliteGates/egHud.js';
 import { registerEgFind, egFindThrow, egFindPlace } from '../systems/eliteGates/egFind.js';
 import { setSetPowersAllies, setSpireRecovery, spireRedoubtTaken } from '../items/sigilSetPowers.js';
 import { brokerOwedDoor, emberHands } from '../worldEvents/sigilBroker.js';
-import { drawGateBanner } from '../ui/gateBanner.js';
+import { drawGateBanner, drawEliteDungeonBanner } from '../ui/gateBanner.js';
 import { drawGateGround } from '../ui/gateGroundView.js';
 import { drawGateDamageChart } from '../ui/gateDamageChart.js';
 import { drawGateMarksCard } from '../ui/gateMarksView.js';
@@ -7266,6 +7266,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
     bar: (b) => drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden }),
+    banner: (text) => drawEliteDungeonBanner(text, { hidden: gamePaused() || !!townTalk.hudHidden, look: 'brass' }),   // the defenders left before Sifrit's rift opens
   });
   garrisonBook = createGarrisonBook({
     io: () => (isOnlinePage() ? insigniaIo() : null),
@@ -9091,7 +9092,7 @@ const _pixelOrder = [];
     if (frameCapSkip(now)) { requestAnimationFrame(frame); return; }
     frameBegin(now); _canvasSize();
     beginInputFrame(latch.edge); csaInputFrame();
-    if (frameHeld()) { frameAbort(); hideWorldPlaque(); last = now; requestAnimationFrame(frame); drawGateBanner(null); drawGateMarksCard(null); drawGateDamageChart(null); drawGateGround(null); travelView?.exit('video', true); if (spyglass.up) lowerGlass(); return; }
+    if (frameHeld()) { frameAbort(); hideWorldPlaque(); last = now; requestAnimationFrame(frame); drawGateBanner(null); drawEliteDungeonBanner(null); drawGateMarksCard(null); drawGateDamageChart(null); drawGateGround(null); travelView?.exit('video', true); if (spyglass.up) lowerGlass(); return; }
     bootFrameDrawn(bootLoading);
     const dt = Math.min(0.1, (now - last) / 1000);
     if (worldAddons.preModal()) { last = now; requestAnimationFrame(frame); return; }

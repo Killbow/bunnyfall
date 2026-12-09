@@ -7,6 +7,7 @@ parent: sifrit-forbidden-one-overview
 files:
   - src/systems/eliteDungeons/edFight.js
   - src/systems/eliteDungeons/edFoes.js
+  - src/ui/gateBanner.js
   - src/net/eliteDungeonLaw.js
   - server-account/src/eliteDungeons.js
 routes:
@@ -16,6 +17,7 @@ routes:
 invariants:
   - "`eliteDungeonClear` refuses with `ed-not-present` unless the account has called `eliteDungeonSummon` for that key, so the client sends a summon request as soon as it sees a living elite Sifrit."
   - "The kill tally counts dead layout defenders whoever killed it, excluding `edSummon` and allied entities, against `edKillsNeeded(total)`."
+  - "`edPortalText` is the top-of-screen line (`drawEliteDungeonBanner`, its own slot in `src/ui/gateBanner.js`): defenders left before the rift, then 'rift is open'; none in the court, while she stands, or once cleansed. It reads the same tally as `met`, so a respawn raises it again until `met` latches."
   - "`edLayoutFoes` seeds `wildHallFoes` from the dungeon's `locationId` (or `mapId`), so every client in a room builds the same enemy list."
 traps:
   - "The server names one summoner per dungeon and replaces it only after `ED_RESUMMON_S`; any client whose kill tally is met asks again every `ASK_AGAIN_MS` (60 s) while no Sifrit is alive."

@@ -15,12 +15,28 @@ const CLAIM_RETRY_MS = 15_000;
 const CLAIM_TRIES = 30;
 const PORTAL_REOPEN_MS = 200_000;
 
-/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
+/**
+ * The line at the top of the screen while a hall's defenders hold the way to Sifrit: how many are left to fall before
+ * the rift opens, then that the rift is open. Nothing in her court, while she stands, or once the dungeon is cleansed
+ * (her health bar and the chat say those). `dead` is the defenders lying dead now, so a respawn raises `left` again.
+ * @param {{ dead: number, need: number, met: boolean, claimed?: boolean, arena?: boolean, sifritUp?: boolean, defeated?: boolean }} s
+ * @returns {string | null}
+ */
+export function edPortalText({ dead, need, met, claimed = false, arena = false, sifritUp = false, defeated = false }) {
+  if (claimed || arena || sifritUp || defeated) return null;
+  if (met) return t('ed.bannerOpen', 'Sifrit\'s rift is open');
+  const left = Math.max(0, need - Math.max(0, dead | 0));
+  return t('ed.bannerLeft', '{left, plural, one {# defender} other {# defenders}} left to open Sifrit\'s rift ({dead} / {need})', { left, dead: Math.min(dead, need), need });
+}
+
+/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, banner?: (text: string | null) => void, now?: () => number, nowMs?: () => number }} deps */
 export function createEliteDungeonFight(deps) {
   const now = deps.now ?? (() => performance.now() / 1000);
   const nowMs = deps.nowMs ?? Date.now;
   let run = null;
   let barUp = false;
+  /** @type {string | null} */
+  let bannerShown = null;
 
   function begin(loc) {
     const e = loc.eliteDungeon;
@@ -122,6 +138,8 @@ export function createEliteDungeonFight(deps) {
       if (!loc) { run = null; } else if (on && run?.loc !== loc) begin(loc);
       const r = run;
       let b = null;
+      /** @type {string | null} */
+      let line = null;
       if (r && run.loc === loc) {
         const foes = deps.foes() ?? [];
         const t0 = now();
@@ -132,6 +150,7 @@ export function createEliteDungeonFight(deps) {
           if (!r.met && count != null && dead >= need) { r.met = true; deps.say(t('ed.met', 'Enough defenders have fallen. Something stirs in the dark...')); }
           let sifrit = null;
           for (const f of foes) if (f?.entity?.edSifrit) { if (!f.dead) { sifrit = f; break; } sifrit ??= f; }
+          if (on && count != null) line = edPortalText({ dead, need, met: r.met, arena: !!r.loc.sifritArena, sifritUp: !!sifrit && !sifrit.dead, defeated: !!r.defeated || !!sifrit?.dead });
           if (sifrit && !sifrit.dead) {
             r.seen = true;
             // The summon request records presence on the server, and the cleanse claim is refused without it.
@@ -150,6 +169,7 @@ export function createEliteDungeonFight(deps) {
         b = at ? sifritBarOf(foes, at) : null;
       }
       if (b || barUp) { deps.bar(b); barUp = !!b; }
+      if (line || bannerShown) { deps.banner?.(line); bannerShown = line; }   // every frame while shown, so the host's hidden state (a pause, a hidden HUD) is read
     },
     state: () => (run ? { key: run.key, met: run.met, seen: run.seen, claimed: run.claimed } : null),
   };

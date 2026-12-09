@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-09
+
+- New: Inside an elite dungeon, a line at the top of the screen counts the defenders still to fall before Sifrit's rift opens ("12 defenders left to open Sifrit's rift (18 / 30)"), then says when the rift is open. A defender that rises again counts again until the rift has opened.
+
 ## 2026-12-07
 
 - New: Controls can be bound to Shift, Ctrl or Alt plus another key or mouse button. Click a binding, hold the modifier and press the other key; press and let go of a modifier on its own to bind just that. A combination works with either the left or right modifier, and Shift + a key no longer clashes with Run on Shift: hold Shift first and only the combination fires.

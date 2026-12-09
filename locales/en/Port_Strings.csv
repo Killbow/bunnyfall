@@ -4445,6 +4445,8 @@ dungeonTraps.rockfall.info,"A flagstone sits loose in the floor. Cracks run acro
 dungeonTraps.spikes.info,"Small round holes pock the floor here."
 dungeonTraps.spikes.trigger,"spike trap"
 ed.arena,"Sifrit the Forbidden One waits in her court."
+ed.bannerLeft,"{left, plural, one {# defender} other {# defenders}} left to open Sifrit's rift ({dead} / {need})"
+ed.bannerOpen,"Sifrit's rift is open"
 ed.cleansed,"Sifrit falls and {name} is cleansed."
 ed.cleansedArgents,"Sifrit falls and {name} is cleansed. +{argents} Imperial Argents."
 ed.enter,"An elite dungeon held by Cromwark's creatures. Defeat them to draw out its keeper."

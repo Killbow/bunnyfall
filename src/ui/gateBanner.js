@@ -13,34 +13,48 @@ export const GATE_BANNER_CSS = `
 .wb-gate-banner.sd-brass { color: ${SD_BANNER_BRASS}; text-shadow: 0 0 3px #000, 0 0 8px rgba(0,0,0,0.9), 0 0 14px rgba(232,192,96,0.45); }
 `;
 
-let node = null;
-let shown = '', shownCls = 'wb-gate-banner';
-
-export function drawGateBanner(text, { hidden = false, look = 'gate', doc = globalThis.document } = {}) {
-  const want = !hidden && typeof text === 'string' && text ? text : '';
-  if (!node) {
-    if (!want || !doc?.createElement) return;
-    if (doc.getElementById && !doc.getElementById(GATE_BANNER_STYLE_ID)) {
-      const st = doc.createElement('style');
-      st.id = GATE_BANNER_STYLE_ID;
-      st.textContent = GATE_BANNER_CSS;
-      (doc.head ?? doc.body)?.append(st);
-      if (doc.head) injectEnhancedFonts(doc);
-    }
-    node = doc.createElement('div');
-    node.className = 'wb-gate-banner';
-    (doc.body ?? doc.documentElement)?.append(node);
-  }
-  const cls = look === 'brass' ? 'wb-gate-banner sd-brass' : 'wb-gate-banner';
-  if (cls !== shownCls) { shownCls = cls; node.className = cls; }
-  if (want === shown) return;
-  shown = want;
-  node.textContent = want;
-  node.style.display = want ? '' : 'none';
+// Each slot is its own node, so a caller that clears one (gatesWorld.js clears the gate banner every frame indoors)
+// never wipes another. They share the one sheet and stand in the same place; no two are meant to show at once.
+function bannerSlot() {
+  let node = null;
+  let shown = '', shownCls = 'wb-gate-banner';
+  return {
+    draw(text, { hidden = false, look = 'gate', doc = globalThis.document } = {}) {
+      const want = !hidden && typeof text === 'string' && text ? text : '';
+      if (!node) {
+        if (!want || !doc?.createElement) return;
+        if (doc.getElementById && !doc.getElementById(GATE_BANNER_STYLE_ID)) {
+          const st = doc.createElement('style');
+          st.id = GATE_BANNER_STYLE_ID;
+          st.textContent = GATE_BANNER_CSS;
+          (doc.head ?? doc.body)?.append(st);
+          if (doc.head) injectEnhancedFonts(doc);
+        }
+        node = doc.createElement('div');
+        node.className = 'wb-gate-banner';
+        node.setAttribute?.('role', 'status');
+        (doc.body ?? doc.documentElement)?.append(node);
+      }
+      const cls = look === 'brass' ? 'wb-gate-banner sd-brass' : 'wb-gate-banner';
+      if (cls !== shownCls) { shownCls = cls; node.className = cls; }
+      if (want === shown) return;
+      shown = want;
+      node.textContent = want;
+      node.style.display = want ? '' : 'none';
+    },
+    destroy() {
+      node?.remove?.();
+      node = null;
+      shown = ''; shownCls = 'wb-gate-banner';
+    },
+  };
 }
 
-export function destroyGateBanner() {
-  node?.remove?.();
-  node = null;
-  shown = ''; shownCls = 'wb-gate-banner';
-}
+const gateSlot = bannerSlot();
+const eliteDungeonSlot = bannerSlot();
+
+export const drawGateBanner = (/** @type {string | null} */ text, /** @type {{ hidden?: boolean, look?: string, doc?: any }} */ o = {}) => gateSlot.draw(text, o);
+export const destroyGateBanner = () => gateSlot.destroy();
+// An elite dungeon's portal progress (systems/eliteDungeons/edFight.js), in the gate banner's place at the top of the screen.
+export const drawEliteDungeonBanner = (/** @type {string | null} */ text, /** @type {{ hidden?: boolean, look?: string, doc?: any }} */ o = {}) => eliteDungeonSlot.draw(text, o);
+export const destroyEliteDungeonBanner = () => eliteDungeonSlot.destroy();
