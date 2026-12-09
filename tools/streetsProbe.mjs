@@ -156,12 +156,12 @@ check(stopped === true, 'a townhouse stops the player at its front');
   check(!!st, 'stood by a market stall');
   if (st) await shot('stall.png');
 }
-// A garden or yard from 9 m off and 7 m up, looking down into it.
+// A garden or yard from 8 m off, on its ground, looking a little down into it (walk mode: a pose in the air falls).
 {
-  const [x, y, z] = near(lots)[0] ?? [0, 0, 0];
-  await ev(([a, b, c, yaw]) => window.__pose(a, b, c, yaw, -0.55), [x - 7, y + 7, z - 7, Math.atan2(7, 7)]);
-  await settle(8);
-  await shot('yard.png');
+  let at = null;
+  for (const m of near(lots).slice(0, 8)) if ((at = await standBy(m[0], m[1], m[2], 8))) { await look(Math.atan2(m[0] - at[0], m[2] - at[2]), -0.22); break; }
+  check(!!at, 'stood by a garden or yard');
+  if (at) await shot('yard.png');
 }
 // Chimney smoke: from 16 m off the nearest smoking pot and a little above it, looking at it; the pass draws wisps.
 {
