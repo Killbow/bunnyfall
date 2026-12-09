@@ -3,6 +3,24 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-09
+
+- Fixed: A parked wagon that ended up inside one of the new rocks is moved to open ground nearby when you come back for it, with its cargo kept.
+- Fixed: Fast travel can no longer drop you from high in the air when you arrive at the edge of a large town.
+- Fixed: Companions and summons now take damage from Vaskarra's charge and spit and from the Orrery Heart's shards.
+- Fixed: The Clockwork Walker no longer bleeds; it throws sparks when hit.
+- New: No Mercy key (Controls > Combat, unbound until you set it): while it is on, your language skills do not calm the enemies you meet, so your abilities can hit them straight away. Enemies already calm stay calm.
+- New: Accessibility setting "One-press boss mining": mine Vaskarra's parts with one well-timed press as a ring closes, instead of a run of quick strikes. A hit does the same damage, and it is never faster than quick strikes.
+- Changed: The ropes back up in caverns, including the one in Vaskarra's den, now hang all the way from the roof.
+- Fixed: Ore veins in mines no longer stand on the spots where you shore a wall with planks, so both can be used from the front.
+- New: Looking at an ore hole in a mine now shows which ore it holds before you set a drill, and the wall, lamp, loose-rock and Vaskarra hints show again.
+- Fixed: The Deep hopper upgrade now says the hopper holds 90, which is the most a drill can fill.
+- New: You can take your drill up before its shift ends: empty the hopper, then press it twice. Finished runs are hauled to you, the fuel is spent, and the rest of the ore stays in the seam.
+- Fixed: Item cards: the comparison with what you wear no longer squeezes a row to one letter per line, and damage ranges and changes stay whole.
+- New: With hotbar sets on Shift, Ctrl and Alt, holding the modifier shows the set it reaches until you let go.
+- New: Option "Hotbar rows for Shift and Ctrl": shows those sets as rows above the bar, and the row of the modifier you hold lights up.
+- Fixed: A burnt-down torch or candle in your hand no longer pulses faster when the frame rate is not capped.
+
 ## 2026-12-07
 
 - New: Controls can be bound to Shift, Ctrl or Alt plus another key or mouse button. Click a binding, hold the modifier and press the other key; press and let go of a modifier on its own to bind just that. A combination works with either the left or right modifier, and Shift + a key no longer clashes with Run on Shift: hold Shift first and only the combination fires.
