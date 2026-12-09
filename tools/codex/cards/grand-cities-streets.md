@@ -35,6 +35,7 @@ tables: []
 related:
   - grand-cities-bridges
   - grand-cities-yards
+  - grand-cities-paving
   - grand-cities-terraces
   - grand-cities-ground-towers
 invariants:

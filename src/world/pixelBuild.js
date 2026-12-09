@@ -33,10 +33,11 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
 import { raiseCityStreets } from './city/cityStreetBuild.js';
+import { paveTownPixel } from './city/townPaving.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
 import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal } from './city/terraceBuild.js';
@@ -404,6 +405,8 @@ export function createPixelBuild(host) {
       setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
       const loc = layoutLocation(dfLocation, maps, blocks, { enhanced: true, windmills: windmillsOn() });
       locBlocks = loc.blocks;
+      // GRAND CITIES: setts, flags or packed earth for the town's paving, by its rank (world/city/townPaving.js)
+      if (cityPavingOn() && paveTownPixel({ dfLocation, maps, blocks, loc, bytes: tilemapBytes }).tiles) renderer.writeTilemapTexture(tilemapTex, tilemapBytes, TERRAIN_TILE_DIM);
       const lefayExitDoors = [];
       const yardTown = isYardTown(dfLocation), portTown = isPortTown(dfLocation, portOnSea(dfLocation));
       const places = yardTown || portTown ? townPlacesFor(dfLocation, lefaySpot, climate?.people, loc) : null;

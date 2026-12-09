@@ -580,6 +580,11 @@ export function cityYardsOn(search) {
   if (pageParam('yards', search) === 'off' && !isOnlinePage(search)) return false;
   return !!(onlineForcedPref('cityYards', search) ?? getPref('cityYards'));
 }
+// GRAND CITIES: setts, flags and packed earth for a town's paving (world/city/townPaving.js); `?paving=off` offline only.
+export function cityPavingOn(search) {
+  if (pageParam('paving', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityPaving', search) ?? getPref('cityPaving'));
+}
 // WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
 export function landmarksOn(search) {
   if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;

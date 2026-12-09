@@ -1,7 +1,7 @@
 // GRAND CITIES, Parts 6 and 7 in the real game: boots the streaming world in a town and checks its townhouses and
 // street pieces are built (cityStreetBuild.js, window.__streets), that a townhouse stops the player and the street under
-// a covered bridge does not, and takes pictures: down a street of townhouses, under a bridge, into a yard, by a
-// lantern, a market stall, and over the town. TOD=22:00 for the lanterns lit.
+// a covered bridge does not, and takes pictures: down a street of townhouses, under a bridge, in a square, into a yard,
+// by a lantern, a market stall, and over the town. TOD=22:00 for the lanterns lit.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/streetsProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -155,6 +155,15 @@ check(stopped === true, 'a townhouse stops the player at its front');
   for (const m of near(stalls).slice(0, 6)) if ((st = await standBy(m[0], m[1], m[2], 5))) break;
   check(!!st, 'stood by a market stall');
   if (st) await shot('stall.png');
+}
+// The town's paving (townPaving.js): setts in the streets and their edges, flags in the squares, in the pixels' tilemaps;
+// then from the middle of a square, looking across it.
+{
+  const tiles = await ev(() => window.__findTiles([56, 57, 59, 60], 20000));
+  const count = (r) => tiles.filter((t) => t.record === r).length;
+  check(count(56) > 200 && count(57) > 20, `the paving is laid (${count(56)} setts, ${count(57)} flags, ${count(59) + count(60)} edges)`);
+  const sq = [...tiles.filter((t) => t.record === 57)].sort((a, b) => Math.hypot(a.x - p0[0], a.z - p0[2]) - Math.hypot(b.x - p0[0], b.z - p0[2]))[0];
+  if (sq) { await warp(sq.x, sq.z); await look(0.6, -0.12); await shot('square.png'); }
 }
 // A garden or yard from 8 m off, on its ground, looking a little down into it (walk mode: a pose in the air falls).
 {
