@@ -186,9 +186,13 @@ check(stopped === true, 'a townhouse stops the player at its front');
   for (const [x, y, z, nx, nz] of near(k?.at ?? []).slice(0, 8)) {
     const d = [-nz, nx], sx = x + nx * 3 - d[0] * 6, sz = z + nz * 3 - d[1] * 6, p = await warp(sx, sz);
     if (Math.hypot(p[0] - sx, p[2] - sz) > 0.4 || Math.abs(p[1] - y) > 1) continue;
+    const here = JSON.parse(await ev(() => window.__tileHere()));
     await look(Math.atan2(x + d[0] * 4 - sx, z + d[1] * 4 - sz), -0.32);
     at = p;
     await shot('kerb.png');
+    const across = await warp(x - nx * 3, z - nz * 3), there = JSON.parse(await ev(() => window.__tileHere()));
+    console.log(`  kerb at ${[x, z].map((v) => v.toFixed(1))}, n ${[nx, nz].map((v) => v.toFixed(2))}: paving side ${here.tile} record ${here.record} turn ${here.transform}; ground side (${across.map((v) => v.toFixed(1))}) ${there.tile} record ${there.record}`);
+    check([56, 57, 59, 60].includes(here.record) && ![46, 56, 57].includes(there.record), `the kerb's paving side is the town's paving (${here.record}), its other side other ground (${there.record})`);
     break;
   }
   check(!!at, 'stood by a kerb');
