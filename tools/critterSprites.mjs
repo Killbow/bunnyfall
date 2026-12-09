@@ -7,7 +7,7 @@
 //   --lineup 7            a row of separate figures on one baseline, split by empty columns.
 //
 // One scale is used for the whole input, so every frame of a creature (front and back) keeps the same size.
-//   --creature mosscap    takes the height from CREATURE_HEIGHTS below
+//   --creature mosscap    takes its settings from CREATURES below
 //   --height 112          the target height in pixels of a sheet's median frame (or the tallest figure of a lineup)
 //   --names a,b,c         lineup names, left to right
 //   --out dir             output folder (frames as PNG, preview.png at 4x, report.txt)
@@ -26,17 +26,28 @@ const EXCLUDED = new Set([0, ...Array.from({ length: 17 }, (_, i) => 15 + i)]);
 const CHROMA_WEIGHT = 2;
 const ALPHA_CUT = 128; // source alpha at or above this is solid
 const MIN_ISLAND = 40; // source components smaller than this (in pixels) are stray specks
-// Heights in output pixels, measured from the model lineup at 112px for its tallest figure, so separate sheets keep the
-// sizes the lineup drew. Vanilla townsfolk are about 120-128px tall. Tritail sat in the lineup: check its walking height.
-const CREATURE_HEIGHTS = Object.freeze({ mosscap: 109, puddle: 108, wooly: 107, fledge: 112, dumpling: 44, tritail: 52, puddling: 34 });
-// Colours added to the palette for one creature only, where ART_PAL.COL has nothing close. Puddle is 89% muted blue and
-// the palette's nearest are greys and saturated blues (mean OKLab error 5.6); these five, the k-means centres of her own
-// sheet, halve it (2.9). Sprites load as RGBA PNGs, so colours outside the palette draw as they are.
-const CREATURE_EXTRA_COLOURS = Object.freeze({ puddle: [[36, 61, 96], [84, 109, 146], [119, 146, 181], [150, 176, 206], [187, 208, 232]] });
-const ROW_NAMES =[['front-0', 'front-1', 'front-2', 'front-3'], ['back-0', 'back-1', 'back-2', 'back-3'], ['idle-0', 'idle-1', 'eat-0', 'eat-1']];
+// Each creature's sheet settings.
+//   height  output pixels, measured from the model lineup at 112px for its tallest figure, so separate sheets keep the
+//           sizes the lineup drew (vanilla townsfolk are about 120-128px tall)
+//   extra   colours added to the palette for this creature only, where ART_PAL.COL has nothing close. Puddle is 89%
+//           muted blue and the palette's nearest are greys and saturated blues (mean OKLab error 5.6); five k-means
+//           centres of her own sheet halve it (2.9). Sprites load as RGBA PNGs, so colours outside the palette draw.
+//   hop     its walk rows squash, stretch and leave the ground on purpose, so their height and ground are not checked
+//   mirrorBack  its back row was drawn with a one-sided feature on the wrong side (Tritail's tails curl to the viewer's
+//           right from the front, so from behind they belong on the viewer's left), so the back row is mirrored
+const CREATURES = Object.freeze({
+  mosscap: { height: 109 },
+  puddle: { height: 108, extra: [[36, 61, 96], [84, 109, 146], [119, 146, 181], [150, 176, 206], [187, 208, 232]] },
+  wooly: { height: 107 },
+  fledge: { height: 112 },
+  dumpling: { height: 44 },
+  tritail: { height: 52, mirrorBack: true },
+  puddling: { height: 34, hop: true },
+});
+const ROW_NAMES = [['front-0', 'front-1', 'front-2', 'front-3'], ['back-0', 'back-1', 'back-2', 'back-3'], ['idle-0', 'idle-1', 'eat-0', 'eat-1']];
 
 function parseArgs(argv) {
-  const o = { input: null, grid: null, lineup: 0, height: 112, names: [], out: 'critter-out', extra: [] };
+  const o = { input: null, grid: null, lineup: 0, height: 112, names: [], out: 'critter-out', extra: [], hop: false, mirrorBack: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--grid') { const [c, r] = argv[++i].split('x').map(Number); o.grid = { cols: c, rows: r }; }
@@ -44,9 +55,9 @@ function parseArgs(argv) {
     else if (a === '--height') o.height = Number(argv[++i]);
     else if (a === '--creature') {
       const name = argv[++i];
-      if (!CREATURE_HEIGHTS[name]) throw new Error(`unknown creature ${name}: one of ${Object.keys(CREATURE_HEIGHTS).join(', ')}`);
-      o.height = CREATURE_HEIGHTS[name];
-      o.extra = CREATURE_EXTRA_COLOURS[name] ?? [];
+      const c = CREATURES[name];
+      if (!c) throw new Error(`unknown creature ${name}: one of ${Object.keys(CREATURES).join(', ')}`);
+      Object.assign(o, { height: c.height, extra: c.extra ?? [], hop: !!c.hop, mirrorBack: !!c.mirrorBack });
     }
     else if (a === '--names') o.names = argv[++i].split(',');
     else if (a === '--out') o.out = argv[++i];
@@ -258,6 +269,8 @@ function main() {
   const tallest = o.grid ? heights[(heights.length - 1) >> 1] : heights[heights.length - 1];
   const s = o.height / tallest;
   const done = real.map((f) => ({ f, d: downscale(img, f, s, nearest) }));
+  // Mirrored about the anchor: a pixel at x covers [x, x+1), so it lands at -x-1.
+  if (o.mirrorBack) for (const { d } of done) if (d.name.startsWith('back-')) d.px = d.px.map((p) => ({ ...p, x: -p.x - 1 }));
 
   // One canvas per input (sheet) or per figure (lineup): centred on the anchor, baseline on the bottom row.
   const extent = (list) => {
@@ -266,7 +279,8 @@ function main() {
     return { w: half * 2, h: up + down, half, up };
   };
   mkdirSync(o.out, { recursive: true });
-  const report = [`input ${o.input} ${img.width}x${img.height}`, `scale ${s.toFixed(4)} (${o.grid ? 'median' : 'tallest'} source ${tallest}px -> ${o.height}px)`, ...(frames.layout ?? []), ''];
+  const report = [`input ${o.input} ${img.width}x${img.height}`, `scale ${s.toFixed(4)} (${o.grid ? 'median' : 'tallest'} source ${tallest}px -> ${o.height}px)`, ...(frames.layout ?? []),
+    ...(o.hop ? ['hop: walk-row height and ground not checked'] : []), ...(o.mirrorBack ? ['back row mirrored'] : []), ''];
   // Per-frame measures in output pixels, and the sheet's medians to hold each frame against.
   const measure = (d) => {
     const ys = d.px.map((p) => p.y), xs = d.px.map((p) => p.x);
@@ -294,10 +308,11 @@ function main() {
       line.push(`bottom ${sign(m.bottom)}px from its row`, `centre ${sign(m.centre)}px from its column`);
       // A frame is held against its own row and column, not a fixed rule: walk frames should not change size, and
       // nothing should leave the row's ground or the column's centre unless the motion calls for it (a hop or a sway).
-      if (Math.abs(m.bottom) > 2) warn.push(`${sign(m.bottom)}px off its row's ground (fine only for a hop or jump)`);
+      const walkRow = /^(front|back)-/.test(d.name), hopping = o.hop && walkRow;
+      if (!hopping && Math.abs(m.bottom) > 2) warn.push(`${sign(m.bottom)}px off its row's ground (fine only for a hop or jump)`);
       if (Math.abs(m.centre) > 4) warn.push(`${sign(m.centre)}px off its column's centre`);
-      if (/^(front|back)-/.test(d.name) && Math.abs(m.h - typical.h) > 3) warn.push(`height ${m.h}px, walk frames are typically ${typical.h}px`);
-      if (/^(front|back)-/.test(d.name) && Math.abs(m.w - typical.w) > 6) warn.push(`width ${m.w}px, walk frames are typically ${typical.w}px`);
+      if (walkRow && !hopping && Math.abs(m.h - typical.h) > 3) warn.push(`height ${m.h}px, walk frames are typically ${typical.h}px`);
+      if (walkRow && !hopping && Math.abs(m.w - typical.w) > 6) warn.push(`width ${m.w}px, walk frames are typically ${typical.w}px`);
     }
     if (d.dropped) line.push(`${d.dropped} specks removed`);
     report.push(line.join('  '), ...warn.map((w) => `  ! ${w}`));
