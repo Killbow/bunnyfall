@@ -11,6 +11,8 @@ files:
   - src/party/mechDraw.js
   - src/world/mine/mechModel.js
   - src/guilds/societyMech.js
+  - src/characters/enemyAttack.js
+  - tools/mechCompanion.test.mjs
 routes:
   - /v1/society/mech
 tables:
@@ -22,7 +24,7 @@ related:
 invariants:
   - "Eight steps, bought in order, per character, with ore the character gathered (`origin = 'own'`) and, for steps 7 and 8, mech parts. One batch moves the step `n-1 -> n` and debits each ore and the parts, guarded, or nothing."
   - "No cost asks more than `STORES_MAX` (5000) of one material, or it could never be paid."
-  - "It fights as an allied Archer (mobile 141) stood by `createCrewAshore`: health, damage and arrow chance scale by step, but only up to the step its maker's level allows (`mechFights`); the ally damage cap still applies. The Archer's rules come whole: it shoots from 6 to 51 m and swings in melee inside 6 m."
+  - "It fights as an allied Archer (mobile 141) stood by `createCrewAshore`: health, damage and arrow chance scale by step, but only up to the step its maker's level allows (`mechFights`); the ally damage cap still applies. It never swings: `mechStood` sets `ai.rangedOnly`, so the attack choice (`enemyAttack.js`) shoots at any range up to 51 m and starts no melee strike, the motor stands to shoot instead of closing in, and tactics keep it a shooter that steps back when it can. Every other Archer is unchanged."
   - "It is bloodless: `mechStood` sets the body's `bloodIndex` to `BLOODLESS_INDEX`, which the pools' bleed views, a foe's blow on it (`applyDamageToNonPlayer`) and a fall read before the Archer row's red blood."
   - "It takes one companion slot while out, fallen or not, and while its step is still being read after a load; fallen, it rebuilds after `MECH_REBUILD_MIN` game minutes, a wait the save keeps (`down`)."
   - "A step bought or a level gained reaches a standing mech in place: `mechStood` works from the body's own rolled pool (`mechBase`)."

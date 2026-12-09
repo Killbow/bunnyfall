@@ -109,6 +109,8 @@ export function mechStood(/** @type {any} */ c, /** @type {any} */ rec, /** @typ
     e.damageScale = base.damageScale * dmgK;
   }
   if (rec.attack) { rec.attack.shotK = shotK; rec.attack.rangedAttack = true; }
+  // it fights as the Archer but never swings: up close it keeps shooting (characters/enemyAttack.js `rangedOnly`)
+  if (rec.ai) rec.ai.rangedOnly = true;
 }
 
 /**

@@ -51,24 +51,35 @@ export const EF_HIT_HZ_MAX = 6;
 export const EF_HIT_CAP_X = 8;
 export const EF_BUCKET_RATE_X = 1.5;
 export const EF_BUCKET_DEPTH_X = 20;
+// BUNNYFALL (2026-12-09): an account's companions and summons have their own, smaller purse (`ah` words): together they
+// add at most a quarter of the reference DPS (a solo Heart is 165 s of it, so they can shorten a solo kill by about a
+// fifth), and they never spend the player's own purse.
+export const EF_ALLY_HIT_HZ_MAX = 2;
+export const EF_ALLY_HIT_CAP_X = 1.5;
+export const EF_ALLY_BUCKET_RATE_X = 0.25;
+export const EF_ALLY_BUCKET_DEPTH_X = 3;
+export const EF_PLAYER_PURSE = Object.freeze({ hz: EF_HIT_HZ_MAX, cap: EF_HIT_CAP_X, rate: EF_BUCKET_RATE_X, depth: EF_BUCKET_DEPTH_X });
+export const EF_ALLY_PURSE = Object.freeze({ hz: EF_ALLY_HIT_HZ_MAX, cap: EF_ALLY_HIT_CAP_X, rate: EF_ALLY_BUCKET_RATE_X, depth: EF_ALLY_BUCKET_DEPTH_X });
 const UNITS_PER_M = PIXEL_UNITS / PIXEL_M;
 const FINISHED = new Set(['held', 'lost', 'faded']);
 
 /**
  * What a blow of `d` by `acct` lands: at most EF_HIT_HZ_MAX blows a second, at most EF_HIT_CAP_X seconds of the
  * reference a blow, from a purse holding EF_BUCKET_DEPTH_X seconds and refilling EF_BUCKET_RATE_X of it a second.
+ * `purse` gives other numbers (EF_ALLY_PURSE, for an account's allies, kept in their own `hb`).
  * @param {Record<string, { b: number, bAt: number, r: number, rAt: number }>} hb @param {string} acct
- * @param {number} d @param {number} ref @param {number} now
+ * @param {number} d @param {number} ref @param {number} now @param {{ hz: number, cap: number, rate: number, depth: number }} [purse]
  */
-export function efHitTake(hb, acct, d, ref, now) {
+export function efHitTake(hb, acct, d, ref, now, purse = EF_PLAYER_PURSE) {
   if (!(d > 0) || !(ref > 0)) return 0;
-  const p = Object.hasOwn(hb, acct) ? hb[acct] : (hb[acct] = { b: EF_BUCKET_DEPTH_X * ref, bAt: now, r: EF_HIT_HZ_MAX, rAt: now });
-  p.r = Math.min(EF_HIT_HZ_MAX, p.r + (Math.max(0, now - p.rAt) / 1000) * EF_HIT_HZ_MAX);
+  const { hz, cap, rate, depth } = purse;
+  const p = Object.hasOwn(hb, acct) ? hb[acct] : (hb[acct] = { b: depth * ref, bAt: now, r: hz, rAt: now });
+  p.r = Math.min(hz, p.r + (Math.max(0, now - p.rAt) / 1000) * hz);
   p.rAt = Math.max(p.rAt, now);
   if (!(p.r >= 1)) return 0;
   p.r -= 1;
-  const bucket = Math.min(EF_BUCKET_DEPTH_X * ref, p.b + (Math.max(0, now - p.bAt) / 1000) * EF_BUCKET_RATE_X * ref);
-  const got = Math.floor(Math.max(0, Math.min(d, EF_HIT_CAP_X * ref, bucket)));
+  const bucket = Math.min(depth * ref, p.b + (Math.max(0, now - p.bAt) / 1000) * rate * ref);
+  const got = Math.floor(Math.max(0, Math.min(d, cap * ref, bucket)));
   p.b = bucket - got;
   p.bAt = Math.max(p.bAt, now);
   return got;
@@ -399,7 +410,7 @@ export class EnginePart {
     if (led.ph === 'boss' && !rec.boss) {
       rec.boss = newEngineBoss({ lv: led.lv, n: Math.max(1, led.wz), seed: rand32() }, led.at);
       rec.ref = bossDpsRef(led.lv, true);
-      rec.hb = {}; rec.cs = 0; rec.hop = 0; rec.gc = null;
+      rec.hb = {}; rec.ab = {}; rec.cs = 0; rec.hop = 0; rec.gc = null;
     }
     const b = rec.boss;
     if (!b || led.ph !== 'boss') return;
@@ -494,6 +505,18 @@ export class EnginePart {
     if (b.ph === 'fallen') foldEngineWord(led, null, { k: 'fell' }, now);
     return true;
   }
+  /** An enrolled fighter's companions and summons strike the Heart: their own purse (`rec.ab`), no presence, no credit. */
+  _efAllyHit(rec, acct, d, now) {
+    const led = rec.led, b = rec.boss;
+    if (led.ph !== 'boss' || !b || !engineBossHurts(b)) return false;
+    if (!Object.hasOwn(led.fighters, acct) || !led.fighters[acct].in) return false;
+    const purse = rec.ab && typeof rec.ab === 'object' ? rec.ab : (rec.ab = {});
+    const got = efHitTake(purse, acct, d, rec.ref, now, EF_ALLY_PURSE);
+    if (!(got > 0)) return false;
+    engineBossTake(b, got);
+    if (b.ph === 'fallen') foldEngineWord(led, null, { k: 'fell' }, now);
+    return true;
+  }
   async _efCellWord(ws, a, m, now, fresh) {
     if (junkOutsideCover(this, ws, a, worldRoom(m.px, m.py))) return;
     if (a.ly) return;
@@ -513,7 +536,7 @@ export class EnginePart {
       rec = leds.get(id) ?? null;
       if (!rec) {
         if (leds.size >= EF_LEDGERS_MAX) return;
-        rec = { v: 1, led: newEngineLedger({ n: m.n, px: m.px, py: m.py }, now), boss: null, ref: 0, hb: {}, cs: 0, hop: 0, gc: null, rc: {}, said: false, told: false };
+        rec = { v: 1, led: newEngineLedger({ n: m.n, px: m.px, py: m.py }, now), boss: null, ref: 0, hb: {}, ab: {}, cs: 0, hop: 0, gc: null, rc: {}, said: false, told: false };
         leds.set(id, rec);
         made = true;
       }
@@ -528,11 +551,13 @@ export class EnginePart {
       if (near && !full) moved = foldEngineWord(led, acct, { k: 'in', lv }, now);
     } else if (m.k === 'here') { if (near) foldEngineWord(led, acct, { k: 'here' }, now); }
     else if (m.k === 'hit') { if (near) this._efHit(rec, acct, m.d, now); }
+    else if (m.k === 'ah') { if (near) this._efAllyHit(rec, acct, m.d, now); }
     else moved = foldEngineWord(led, acct, m.k === 'out' ? { k: 'out' } : { k: m.k, w: m.w }, now);
     if (made && !moved) { (await this._efLoad()).delete(id); return; }
     this._efAdvance(rec, now);
-    const fanned = await this._efSettle(rec, now, made || moved, m.k !== 'hit');
-    if (m.k !== 'hit' && !fanned) this._efStTo(ws, a, rec);
+    const blow = m.k === 'hit' || m.k === 'ah';
+    const fanned = await this._efSettle(rec, now, made || moved, !blow);
+    if (!blow && !fanned) this._efStTo(ws, a, rec);
     const casts = fresh ? this._efCastsOf(rec) : null;
     if (casts) this._send(ws, JSON.stringify({ t: 'ef', k: 'cast', n: led.n, px: led.px, py: led.py, casts }));
     const mem = this._efMem();

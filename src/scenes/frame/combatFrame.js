@@ -19,6 +19,7 @@ import { SHAFT_REACH_M, underwaterLookUniforms } from '../../world/underwaterLoo
 import { SKILLS, tallySkill } from '../../characters/skills.js';
 import { sunDirection } from '../../world/worldClock.js';
 import { engineBossArrow, engineBossBoxes, engineBossSwing } from '../../systems/engineFall/engineBossHits.js';
+import { allyOnlyArrowTargets } from '../../combat/allyExtraTargets.js';
 
 /** @param {any} shared */
 export function createCombatFrame(shared) {
@@ -53,7 +54,7 @@ export function createCombatFrame(shared) {
         addItem(playerEntity.items, bowDamageArrow());
       },
       foeTargets: [...[...exteriorFoes.foes, ...cityGuards.guards]
-        .filter((t) => !t.dead && t.ai).map((t) => ({ feet: t.ai.feet, ref: t })), ...duelArrowTargets()],
+        .filter((t) => !t.dead && t.ai).map((t) => ({ feet: t.ai.feet, ref: t })), ...duelArrowTargets(), ...allyOnlyArrowTargets()],
       onFoeHit: (m, t) => (t?.duel ? undefined : exteriorFoes.arrowHitFoe(m, t)),
       boxTargets: engineBossBoxes(shared.serpentHost?.handBoxes?.() ?? null),
       onPlayerArrowHitBox: (m, t) => (t?.engine ? engineBossArrow(m) : serpentArrowOn(m, t)),

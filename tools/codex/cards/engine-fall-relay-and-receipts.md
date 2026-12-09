@@ -24,9 +24,10 @@ related:
   - engine-fall-boss-and-shards
   - world-events-and-signed-receipts
 invariants:
-  - "`EnginePart` is installed on the relay `Room`; frames are `{t:'ef', k}` with k `call`, `site?`, `in`, `out`, `here`, `kill`, `clear`, `hit`; a socket is sent `ef` only after it sent one itself (`efh`)."
+  - "`EnginePart` is installed on the relay `Room`; frames are `{t:'ef', k}` with k `call`, `site?`, `in`, `out`, `here`, `kill`, `clear`, `hit`, `ah`; a socket is sent `ef` only after it sent one itself (`efh`)."
   - "Cell rooms keep `efl:<n>@<px>,<py>` and the social room `efs:<n>`; checkpoints are saved every 2 s and at every phase change."
   - "`hit` passes a rate bucket (purse of 20 s of reference DPS) before `engineBossTake`; the relay folds `fell` when the boss falls."
+  - "`ah` (the fighter's companions and summons) passes its own per-account purse `rec.ab` (`EF_ALLY_PURSE`: 2 a second, 1.5x ref a blow, 3x ref deep, 0.25x ref a second): at most a quarter of the reference DPS held up, never `hb`, no presence, no credit; only from an enrolled fighter inside the circle. Clients say it only to `world296`+ (`ENGINE_ALLY_RELAY_MIN`), through `engineAllyGate`."
   - "Receipts `n1.<body>.<sig>` carry `{n,px,py,s,w,b,exp}`, minted once at `held` or `lost`, `said` stored before sending; claims credit `3` per wave and `10` for the boss, a Heart Cinder at `25%`."
   - "Minted receipts are also POSTed to the hub (`/internal/ef/rc`, every 5 s until `told`); it keeps signed own ones under `efrc:<acct>` 24 h (`_sweepHub`) and hands them on arrival and at every hello."
 traps:

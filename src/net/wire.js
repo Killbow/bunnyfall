@@ -778,7 +778,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // server/src/world/bossSite.js). world294: the `qf` frame, a party's word on
 // a quest file (QF_RELAY_MIN).
 // world295: Party and Company chat carry character voices and private typing activity.
-export const RELAY_VERSION = 'world295';
+// world296: Engine Fall's `ah` word, a fighter's companions and summons striking the Orrery Heart from their own purse
+// (ENGINE_ALLY_RELAY_MIN, server/src/world/engineFall.js).
+export const RELAY_VERSION = 'world296';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -3331,6 +3333,9 @@ export const STAR_RC_KEEP_MS = 24 * 60 * 60 * 1000;
 // This module imports no law, so these bounds are written again and held equal to net/engineFall/.
 export const ENGINE_RELAY_MIN = 282;
 export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_RELAY_MIN; };
+// An `ah` word (allies' blows on the Orrery Heart) is said only to a relay at ENGINE_ALLY_RELAY_MIN.
+export const ENGINE_ALLY_RELAY_MIN = 296;
+export const relaySupportsEngineAllies = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_ALLY_RELAY_MIN; };
 // ROYAL_RELAY_MIN already names the Royal Tourney's floor (148), so the wagon's floor carries the word wagon.
 export const ROYAL_WAGON_RELAY_MIN = 283;
 export const relaySupportsRoyal = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ROYAL_WAGON_RELAY_MIN; };
@@ -3343,9 +3348,14 @@ export const CARAVAN_WHERE_BURST = 3;
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);
+// A page's `ah` words (its companions' and summons' blows on the Orrery Heart) on their own bucket, at the relay's
+// EF_ALLY_HIT_HZ_MAX (server/src/world/engineFall.js): more would be refused there, and they must not spend the bucket
+// the player's own `hit` words pass through.
+export const ENGINE_ALLY_HZ_MAX = 2;
+export const engineAllyGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_ALLY_HZ_MAX);
 export const bossRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, BOSS_HZ_MAX, BOSS_RELAY_BURST);
 export { validBossOut, relaySupportsBosses, BOSS_RELAY_MIN } from './bestiary/bossWire.js';
-export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit']);
+export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit', 'ah']);
 export const ENGINE_OUT_KINDS = Object.freeze(['site', 'st', 'cast', 'rc']);
 // EF_WAVES and EF_LEVEL_MAX in engineFallLaw.js.
 export const ENGINE_WAVES_WIRE_MAX = 4;
@@ -3375,7 +3385,7 @@ export function validEngineIn(m) {
   const at = { k: m.k, n: m.n, px: m.px, py: m.py };
   if (m.k === 'in') return intIn(m.lv, 1, ENGINE_LEVEL_WIRE_MAX) ? { ...at, lv: m.lv } : null;
   if (m.k === 'kill' || m.k === 'clear') return intIn(m.w, 1, ENGINE_WAVES_WIRE_MAX) ? { ...at, w: m.w } : null;
-  if (m.k === 'hit') return intIn(m.d, 1, ENGINE_HIT_WIRE_MAX) ? { ...at, d: m.d } : null;
+  if (m.k === 'hit' || m.k === 'ah') return intIn(m.d, 1, ENGINE_HIT_WIRE_MAX) ? { ...at, d: m.d } : null;
   return at;
 }
 const engineAim = (a) => a === null || (!!a && typeof a === 'object' && finite(a.x) && finite(a.z) && Math.abs(a.x) <= ENGINE_AIM_MAX_M && Math.abs(a.z) <= ENGINE_AIM_MAX_M);

@@ -738,7 +738,8 @@ export class EnemyAI {
   }
 
   _doRangedAttack(dx, dz) {
-    const inRange = this._dist > MIN_RANGED_DISTANCE && this._dist < MAX_RANGED_DISTANCE;
+    // a body that never swings (`rangedOnly`, enemyAttack.js) stands and shoots up close instead of closing to melee
+    const inRange = this._dist > (this.rangedOnly ? 0 : MIN_RANGED_DISTANCE) && this._dist < MAX_RANGED_DISTANCE;
     if (!(inRange && this.inSight && this.detected && (this.hasBowAttack || this.canCastRangedSpell()))) return false;
     if (!withinYaw(this.yaw, dx, dz, STOP_YAW_GATE_DEG)) this.yaw = turnTowards(this.yaw, dx, dz);
     this.moving = false;

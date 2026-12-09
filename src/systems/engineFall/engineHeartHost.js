@@ -16,6 +16,7 @@ import { setEngineTarget, engineShardHurts, engineSpellRounds, engineShareOf } f
 import { sendEngine, EF_OUT_SLACK_M, EF_WATCH_M } from './engineFallClient.js';
 import { EF_SHARD_HIT } from '../../net/engineFall/enginePatterns.js';
 import { localAllies, hurtAllyShare } from '../../combat/bossAllyHarm.js';
+import { engineAllyGate } from '../../net/wire.js';
 
 export const EF_DRAW_M = 400; // the Heart and its shards are drawn within this of the circle
 const THEME_RETRY_MS = 2000;
@@ -45,9 +46,17 @@ export function createEngineHeart(o) {
   const pushed = new Set();
   /** @type {any} */ let frame = null; // what the last step saw, for the draw
   /** @type {any} */ let live = null; // the fall blows go to, while they may
+  /** @type {any} */ let allyBucket = null; // the allies' own gate (net/wire.js engineAllyGate)
   const target = {
     body: () => (live ? boss.body(live.st, o.now(), live.heart) : null),
     land: (/** @type {number} */ n) => !!live && sendEngine(o.session(), { k: 'hit', n: live.site.n, px: live.site.px, py: live.site.py, d: n }, live.site.cell),
+    // the player's companions and summons: an `ah` word, only to a relay that keeps their own purse (net/wire.js)
+    landAlly: (/** @type {number} */ n) => {
+      if (!live || !o.session()?.engineAllyOk) return false;
+      const gate = engineAllyGate(allyBucket, o.now());
+      allyBucket = gate.bucket;
+      return gate.pass && sendEngine(o.session(), { k: 'ah', n: live.site.n, px: live.site.px, py: live.site.py, d: n }, live.site.cell);
+    },
     share: () => engineShareOf(live?.st), collider: o.collider, audio: () => o.audio, hitEffects: o.hitEffects,
   };
 

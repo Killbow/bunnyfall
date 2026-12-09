@@ -47,6 +47,7 @@ import { makeEnemyEntity, loadEnemyCareer, KNIGHT_CITYWATCH_ID, applyProgression
 import { foeShare, progressionScaling, placeVeteran, wildernessThreat } from './skillSoftcap.js';
 import { isNight } from '../world/worldClock.js';
 import { MobileUnit, MOBILE_DAEDRA_SEDUCER, SeducerTransformBehaviour } from './mobileUnit.js';
+import { allyExtraTargets } from '../combat/allyExtraTargets.js';
 import { spawnEnemyLoot, hasBowAttack, backstabChanceOf, zeroDamageHitSound, enemyMissSound, enemyAttackVoice, enemyPainVoice, playerAttackGrunt, tickEnemySound, playEnemyClip, tryLanguagePacification, applyDamageToNonPlayer, windupDoor, tellCues, takeAimedShot, aimedDirection, aimedArrowMeta, landBlowEffect } from '../combat/hostCombat.js';
 import { wildLootAfter } from '../combat/hostCombat.js';
 import { TELL } from '../ai/tells.js';
@@ -680,7 +681,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         // noTargetMode also drops peers; dropLocal drops only this player, so peers stay targets.
         // BUNNYFALL: foes that share a `holdTogether` (one Engine Fall's waves) never pick each other
         const kin = f.holdTogether, near = kin ? senses.candidates().filter((g) => g.holdTogether !== kin) : senses.candidates();
-        const result = runTargetMachine(f, [...near, PLAYER_TARGET, ...(f.placed && !f.site ? [] : _questLike(f) ? questPeerCandidates(f) : peerCandidates()), ...coopCandidates(f)], pf, cdt, {
+        const result = runTargetMachine(f, [...near, PLAYER_TARGET, ...(f.placed && !f.site ? [] : _questLike(f) ? questPeerCandidates(f) : peerCandidates()), ...coopCandidates(f), ...allyExtraTargets(f)], pf, cdt, {
           noTargetMode: campAsleep,
           dropLocal: wildUnaware,
           playerEntity: senses.playerEntity ?? null,
