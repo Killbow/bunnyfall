@@ -2,7 +2,7 @@
 // buildings as the pixel build does (box, walled footprint rects, building type), raises its storeys, runs the tower
 // law over them and draws the town from the air, before and after, with the software rasterizer: a check of the law on real towns that
 // needs no GPU. Flats (trees, people, signs) and the ground's pictures are not drawn; the ground is one plain colour.
-// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone] [--props] [--infill] [--door=<type>[:<n>]]
+// Run: ARENA2_PATH=/path/to/arena2 node tools/cityPlan.mjs "<region>" "<location>" [out.png] [--yaw=<deg>] [--near[=<kind>]] [--at=<x>,<z>] [--dist=<m>] [--height=<m>] [--no-storeys] [--no-terraces] [--only-after] [--city-stone] [--props] [--infill] [--door=<type>[:<n>]] [--house=<n>] [--bridge=<n>]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
@@ -71,7 +71,7 @@ const terraceStone = terraces ? dressInWall(terraceMesh(terraces), terraceWall) 
 
 // The walkers' grid as the game cuts it (the raised ground's edges, the towers' feet), the doors and the flats, for
 // --infill and --props. Yards and quays are not kept free here (the game does).
-const doorView = { list: [], houses: null };
+const doorView = { list: [], houses: null, bridges: null };
 const street = !(flags.get('props') || flags.get('infill')) ? null : await (async () => {
   const { CityNavigation } = await import('../src/world/cityNavigation.js');
   const { carveTerraces, terraceFlightCells } = await import('../src/world/city/terraceBuild.js');
@@ -101,20 +101,33 @@ const street = !(flags.get('props') || flags.get('infill')) ? null : await (asyn
 // --infill: townhouses along the town's streets (world/city/infill.js), each in the pictures of the nearest house.
 const infill = !flags.get('infill') ? null : await (async () => {
   const { planInfill } = await import('../src/world/city/infill.js');
-  const { townhouseMesh } = await import('../src/world/city/townhouse.js');
+  const { townhouseMesh, townhouseStorey, houseHash } = await import('../src/world/city/townhouse.js');
+  const { planBridges } = await import('../src/world/city/bridgePlan.js');
+  const { bridgeMesh } = await import('../src/world/city/skybridge.js');
   const { infillPicturesOf, infillAsBuildings } = await import('../src/world/city/infillBuild.js');
   const { townhouseDoor } = await import('../src/world/city/townhouse.js');
   const doors = street.buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
   const t0 = performance.now(), stats = {};
   const plan = planInfill({ stats, loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, doors, groundAt: street.groundAt, spots: street.spots, keep: street.keep });
   const picsAt = infillPicturesOf(list, probe);
-  const meshes = plan.houses.map((h) => { const pics = picsAt(h.x, h.z); return pics ? [townhouseMesh(h.spec, pics), h] : null; }).filter(Boolean);
+  const dressed = plan.houses.map((h) => { const pics = picsAt(h.x, h.z, houseHash(h.spec)); return pics ? { h, pics, mesh: townhouseMesh(h.spec, pics) } : null; }).filter(Boolean);
+  const meshes = dressed.map((d) => [d.mesh, d.h]);
   console.log(`  infill: ${plan.houses.length} houses (${meshes.length} dressed) in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells; skipped ${JSON.stringify(stats)}`);
   for (const c of plan.cells) street.nav.grid[c] = 0;
+  // The covered bridges between facing houses (world/city/bridgePlan.js), as the game raises them.
+  const bstats = {};
+  const bridges = planBridges({ houses: dressed.map((d) => d.h), storeyOf: (i) => townhouseStorey(dressed[i].pics), nav: street.nav, town: (loc.mapTableData?.mapId ?? 0) >>> 0, rank, spots: street.spots, stats: bstats });
+  console.log(`  bridges: ${bridges.length}; skipped ${JSON.stringify(bstats)}`);
+  for (const br of bridges) {
+    const c = Math.cos(br.yaw), s = Math.sin(br.yaw);
+    meshes.push([bridgeMesh(br, dressed[br.a].pics), { x: br.x, y: br.y, z: br.z, yaw: br.yaw, M: [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, br.x, br.y, br.z, 1] }]);
+    if (flags.get('debug')) console.log(`    bridge ${br.span.toFixed(1)} m at ${br.x.toFixed(0)},${br.z.toFixed(0)} y ${br.y.toFixed(1)} yaw ${(br.yaw * 180 / Math.PI).toFixed(0)} look ${br.look}`);
+  }
+  doorView.bridges = bridges;
   if (flags.get('debug')) for (const h of plan.houses.slice(0, 12)) console.log(`    townhouse ${h.spec.w}x${h.spec.d} x${h.spec.storeys} at ${h.x.toFixed(0)},${h.z.toFixed(0)} yaw ${(h.yaw * 180 / Math.PI).toFixed(0)}`);
   doorView.houses = plan.houses;
   street.buildings.push(...infillAsBuildings(plan.houses, townhouseDoor));
-  return meshes.map(([m, h]) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [m, [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, h.x, h.y, h.z, 1]]; });
+  return meshes.map(([m, h]) => { if (h.M) return [m, h.M]; const c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [m, [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, h.x, h.y, h.z, 1]]; });
 })();
 
 // --props: the street pieces where the game puts them (world/city/propPlan.js).
@@ -170,7 +183,13 @@ const housePick = flags.get('house') != null && doorView.houses?.length ? (() =>
   console.log(`  house #${flags.get('house')} at ${h.x.toFixed(0)},${h.z.toFixed(0)}`);
   return { eye, at: [h.x + f[0] * (out - 3) + t[0] * 12, h.y + 4, h.z + f[1] * (out - 3) + t[1] * 12], fov: 1.1, hz: [40, 400] };
 })() : null;
-const view = housePick ?? doorPick ?? (near
+// --bridge=<n>: down the street under the n-th covered bridge, from 14 m off its side and 3 m up.
+const bridgePick = flags.get('bridge') != null && doorView.bridges?.length ? (() => {
+  const br = doorView.bridges[Number(flags.get('bridge')) % doorView.bridges.length], side = [Math.cos(br.yaw), -Math.sin(br.yaw)], d = Number(flags.get('dist') ?? 14);
+  console.log(`  bridge #${flags.get('bridge')} at ${br.x.toFixed(0)},${br.z.toFixed(0)}, ${br.span.toFixed(1)} m`);
+  return { eye: [br.x + side[0] * d + Math.sin(br.yaw) * 3, br.y - 6 + Number(flags.get('height') ?? 3), br.z + side[1] * d + Math.cos(br.yaw) * 3], at: [br.x, br.y + 1, br.z], fov: 1.1, hz: [40, 400] };
+})() : null;
+const view = bridgePick ?? housePick ?? doorPick ?? (near
   ? { eye: [near.x + Math.sin(yaw) * Number(flags.get('dist') ?? 70), Number(flags.get('height') ?? 24), near.z + Math.cos(yaw) * Number(flags.get('dist') ?? 70)], at: [near.x, atXZ ? Number(flags.get('height') ?? 24) * 0.5 : Number(near.opts.h ?? 20) * 0.45, near.z], fov: 0.95, hz: [40, 600] }
   : { eye, at: [mid[0], 0, mid[2]], fov: 0.85, hz: [span * 0.3, span * 1.6] });
 const shot = (withTowers) => {

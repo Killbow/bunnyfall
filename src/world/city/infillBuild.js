@@ -8,7 +8,7 @@
  * (cityTowerBuild.js townBuildingsOf). Null where no house within 80 m wears a house's pictures.
  * @param {{ key: number, box: number[] }[]} buildings in the town's frame
  * @param {{ wallOf: (key: number) => any, roofOf: (key: number) => any }} probe
- * @returns {(x: number, z: number) => { wall: import('./buildingProbe.js').WallPicture, roof: import('./buildingProbe.js').WallPicture } | null}
+ * @returns {(x: number, z: number, seed?: number) => { wall: import('./buildingProbe.js').WallPicture, roof: import('./buildingProbe.js').WallPicture } | null}
  */
 export function infillPicturesOf(buildings, probe) {
   const dressed = [];
@@ -17,10 +17,14 @@ export function infillPicturesOf(buildings, probe) {
     if (!wall || !roof || wall.tileU < 1.2 || wall.tileU > 2.2 || wall.tileV < 2.6 || wall.tileV > 4.2) continue;
     dressed.push({ x: (b.box[0] + b.box[3]) / 2, z: (b.box[2] + b.box[5]) / 2, pics: { wall, roof } });
   }
-  return (x, z) => {
-    let best = null, bd = 80 * 80;
-    for (const d of dressed) { const dd = (d.x - x) ** 2 + (d.z - z) ** 2; if (dd < bd) { bd = dd; best = d.pics; } }
-    return best;
+  // The walls of the nearest dressed building, so a street keeps its look; the roof one of the distinct roofs of the
+  // four nearest, by `seed` (townhouse.js houseHash), so a row reads as several builders' work and not one stamp.
+  return (x, z, seed = 0) => {
+    const near = dressed.map((d) => ({ d, dd: (d.x - x) ** 2 + (d.z - z) ** 2 })).filter((o) => o.dd < 80 * 80).sort((a, b) => a.dd - b.dd).slice(0, 4);
+    if (!near.length) return null;
+    const roofs = [];
+    for (const { d } of near) if (!roofs.some((r) => r.archive === d.pics.roof.archive && r.record === d.pics.roof.record)) roofs.push(d.pics.roof);
+    return { wall: near[0].d.pics.wall, roof: roofs[(seed >>> 0) % roofs.length] };
   };
 }
 

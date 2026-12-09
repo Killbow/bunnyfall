@@ -45,3 +45,28 @@ test('only the bays wear the window record: gables and stacks wear the plain wal
   const blank = dressTownhouse(shape, { wall: { ...wall, archive: 172 }, roof });
   assert.ok(blank.subMeshes.every((sm) => sm.textureArchive !== 172 || sm.textureRecord === 1));
 });
+
+test('each chimney stack gives one flue at its pot, above the ridge; a house without a chimney gives none', async () => {
+  const { roofLook, TOWNHOUSE_LAW } = await import('../src/world/city/townhouse.js');
+  let seen = 0;
+  for (const gableToStreet of [true, false]) for (const bays of [3, 4, 5]) for (const storeys of [2, 3, 4]) for (const door of [-1.2, 0, 0.8]) {
+    const s = { w: bays * TOWNHOUSE_LAW.bay, d: 8.5, storeys, gableToStreet, door, chimney: 0.4 }, m = townhouseShape(s, 3.2), r = roofLook(s);
+    assert.equal(m.flues.length, r.stacks, `${JSON.stringify(s)}: ${r.stacks} stacks`);
+    let top = -Infinity;
+    for (let i = 1; i < m.positions.length; i += 3) top = Math.max(top, m.positions[i]);
+    for (const [x, y, z] of m.flues) {
+      assert.ok(Math.abs(x) <= s.w / 2 && Math.abs(z) <= s.d / 2 + storeys * TOWNHOUSE_LAW.jetty, `flue ${x}, ${z} over the house`);
+      assert.ok(y > storeys * 3.2 + 1 && y <= top + 1e-6, `flue ${y} above the eaves, at most the mesh's top ${top}`);
+      seen++;
+    }
+    assert.equal(townhouseShape({ ...s, chimney: -1 }, 3.2).flues.length, 0);
+  }
+  assert.ok(seen > 40, `${seen} flues`);
+});
+
+test('about the chosen share of houses have a fire in', async () => {
+  const { hasFire, FIRE_SHARE } = await import('../src/world/city/townhouse.js');
+  let n = 0;
+  for (let i = 0; i < 20000; i++) n += hasFire(Math.imul(i, 2654435761) >>> 0) ? 1 : 0;
+  assert.ok(Math.abs(n / 20000 - FIRE_SHARE) < 0.02, `${n / 200}% burning`);
+});

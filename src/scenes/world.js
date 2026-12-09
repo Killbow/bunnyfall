@@ -583,6 +583,7 @@ import { drawGateBossBar } from '../ui/gateBossBar.js';
 import { sifritBarModel } from '../ui/sifritBar.js';
 import { createWorldAddons } from './worldAddons.js';
 import { createCromwarkSealHost } from './cromwarkSealHost.js';
+import { createChimneySmoke } from '../world/city/chimneySmoke.js';
 import { createRoadSweep } from './roadSweep.js';
 import { createStreetRigs } from './streetRigs.js';
 import { createCromwarkBlight } from '../world/wild/cromwarkBlight.js';
@@ -5426,7 +5427,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     // GRAND CITIES probe: where each built town's townhouses, lanterns and stalls stand, in world terms (tools/streetsProbe.mjs)
     window.__streets = () => [...built.values()].filter((p) => p.cityStreets).map((p) => {
       const t = state.pixelTranslation(p.px, p.py), at = (l) => [l[0] + t[0], l[1] + t[1], l[2] + t[2]];
-      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at) };
+      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at), bridges: (p.cityStreets.bridges ?? []).map((b) => [...at(b), b[3], b[4]]), flues: (p.cityStreets.flues ?? []).map(at) };
     });
     window.__tileHere = () => {
       const p = built.get(`${state.current.x},${state.current.y}`);
@@ -7183,6 +7184,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     teleporting: () => _teleporting, modes: () => modes, mode: _mode, teleportToPixel: _teleportToPixel, beacons: () => reachEvents.beacons(),
   });
   worldAddons.register(sealHost);
+  worldAddons.register(createChimneySmoke({ renderer, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), mode: _mode }));   // GRAND CITIES: chimney smoke
   if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, starfall, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
   const reachEvents = createCromwarkReachHost({

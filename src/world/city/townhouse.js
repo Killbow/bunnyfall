@@ -22,6 +22,9 @@ export const TOWNHOUSE_LAW = Object.freeze({
   beam: 0.22, beamOut: 0.07,
   /** The shut door: width, height and how far it stands proud of the wall. */
   door: [1.05, 2.15, 0.04],
+  /** Roofscape: a dormer's face (width at most, height) and how far back of the wall it stands; a chimney pot's
+   *  width and height; the ridge cap's width; a bargeboard's depth; a finial's and a weather vane's height. */
+  dormer: [1.2, 1.25, 0.55], pot: [0.24, 0.42], ridgeCap: 0.24, barge: 0.22, finial: 0.95, vane: 1.6,
 });
 
 /**
@@ -84,7 +87,10 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
     block(b, T.darkWood, [-W - 0.02, y0 - L.beam / 2, z0 - L.beamOut], [W + 0.02, y0 + L.beam / 2, z0 + 0.02], { tile: [PROP_TILE[T.darkWood], PROP_TILE[T.darkWood]], skip: [[0, 0, 1]] });
   }
   // The roof: over the top storey, from its jettied front to the back.
-  const yr = n * storey, zf = front(n - 1), E = L.eave, tan = Math.tan(L.pitch);
+  const yr = n * storey, zf = front(n - 1), E = L.eave, tan = Math.tan(L.pitch), roof = roofLook(s);
+  /** The mouths of its chimney pots, [x, y, z] in its own frame: where smoke leaves (chimneySmoke.js). */
+  const flues = /** @type {number[][]} */ ([]);
+  const capRec = roof.cap === 'clay' ? T.clay : T.darkWood, capTile = { tile: [PROP_TILE[capRec], PROP_TILE[capRec]], skip: [[0, -1, 0]] }, cw = L.ridgeCap / 2;
   if (s.gableToStreet) {
     // The ridge runs front to back; slopes to the sides; gables front and back in the wall's picture.
     const rise = W * tan, ridge = yr + rise, za = zf - E, zb = Z1 + E, xe = W + E, ye = yr - E * tan, slope = Math.hypot(xe, ridge - ye);
@@ -97,7 +103,32 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
     for (const [z, nz] of [[zf, -1], [Z1, 1]]) b.poly(STAND_IN.wall, [[-W, yr, z], [W, yr, z], [0, ridge, z]], [[0, 0], [s.w, 0], [W, rise]], [0, 0, nz]);
     // A beam across the gable's foot at the front.
     block(b, T.darkWood, [-W - 0.02, yr - L.beam / 2, zf - L.beamOut], [W + 0.02, yr + L.beam / 2, zf + 0.02], { tile: [1, 1], skip: [[0, 0, 1]] });
-    if (s.chimney >= 0) stack(b, [W * 0.45, Z1 - 0.6 - (Z1 - zf - 1.2) * s.chimney], yr + (W - W * 0.45) * tan, ridge + 1.1);
+    if (roof.stacks) flues.push(stack(b, [W * 0.45, Z1 - 0.6 - (Z1 - zf - 1.2) * s.chimney], yr + (W - W * 0.45) * tan, ridge + 1.1, roof.pots));
+    block(b, capRec, [-cw, ridge - 0.12, za], [cw, ridge + 0.1, zb], capTile);
+    // Bargeboards down both verges of each gable, just proud of the roof's edge, and the front gable's crown.
+    for (const z of [za - 0.03, zb + 0.03]) for (const sx of [-1, 1]) {
+      // The board hangs below the verge: of the verge's two perpendiculars, the one pointing down.
+      const A = [sx * xe, ye], B = [0, ridge], v = [B[0] - A[0], B[1] - A[1]], l = Math.hypot(v[0], v[1]);
+      const d = v[0] / l > 0 ? [v[1] / l, -v[0] / l] : [-v[1] / l, v[0] / l];
+      const P = [[A[0], A[1], z], [B[0], B[1], z], [B[0] + d[0] * L.barge, B[1] + d[1] * L.barge, z], [A[0] + d[0] * L.barge, A[1] + d[1] * L.barge, z]];
+      const uv = [[0, 0], [l, 0], [l, L.barge], [0, L.barge]];
+      if (roof.barge) for (const nz of [-1, 1]) b.quad(T.darkWood, P[0], P[1], P[2], P[3], uv, [0, 0, nz]);
+    }
+    if (roof.crown === 'finial') {
+      block(b, T.darkWood, [-0.06, ridge, za - 0.09], [0.06, ridge + L.finial, za + 0.03], { tile: [1, 1] });
+      block(b, T.darkWood, [-0.11, ridge + L.finial - 0.24, za - 0.14], [0.11, ridge + L.finial - 0.02, za + 0.08], { tile: [1, 1] });
+    } else if (roof.crown === 'vane') {
+      const top = ridge + L.vane, zv = za + 0.25;
+      block(b, T.iron, [-0.03, ridge, zv - 0.03], [0.03, top, zv + 0.03], { tile: [1, 1] });
+      block(b, T.iron, [-0.45, top - 0.32, zv - 0.015], [0.45, top - 0.26, zv + 0.015], { tile: [1, 1] });   // the arrow's shaft
+      b.poly(T.iron, [[0.45, top - 0.42, zv], [0.62, top - 0.29, zv], [0.45, top - 0.16, zv]], [[0, 0], [0.17, 0.13], [0, 0.26]], [0, 0, -1]);
+      b.poly(T.iron, [[0.45, top - 0.42, zv], [0.62, top - 0.29, zv], [0.45, top - 0.16, zv]], [[0, 0], [0.17, 0.13], [0, 0.26]], [0, 0, 1]);
+      b.quad(T.iron, [-0.45, top - 0.44, zv], [-0.28, top - 0.44, zv], [-0.28, top - 0.14, zv], [-0.45, top - 0.14, zv], [[0, 0], [0.17, 0], [0.17, 0.3], [0, 0.3]], [0, 0, -1]);
+      b.quad(T.iron, [-0.45, top - 0.44, zv], [-0.28, top - 0.44, zv], [-0.28, top - 0.14, zv], [-0.45, top - 0.14, zv], [[0, 0], [0.17, 0], [0.17, 0.3], [0, 0.3]], [0, 0, 1]);
+      block(b, T.iron, [-0.015, top - 0.7, zv - 0.3], [0.015, top - 0.66, zv + 0.3], { tile: [1, 1] });   // the cross under it
+      block(b, T.iron, [-0.3, top - 0.7, zv - 0.015], [0.3, top - 0.66, zv + 0.015], { tile: [1, 1] });
+      block(b, T.iron, [-0.07, top - 0.06, zv - 0.07], [0.07, top + 0.08, zv + 0.07], { tile: [1, 1] });   // its ball
+    }
   } else {
     // The ridge runs along the street; slopes front and back; gables on the sides.
     const depth = Z1 - zf, half = depth / 2, zm = (zf + Z1) / 2, rise = half * tan, ridge = yr + rise, xa = -W - E, xb = W + E;
@@ -110,7 +141,15 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
     }
     for (const [x, nx] of [[-W, -1], [W, 1]]) b.poly(STAND_IN.wall, [[x, yr, zf], [x, yr, Z1], [x, ridge, zm]], [[0, 0], [depth, 0], [half, rise]], [nx, 0, 0]);
     block(b, T.darkWood, [-W - 0.02, yr - L.beam / 2, zf - L.beamOut], [W + 0.02, yr + L.beam / 2, zf + 0.02], { tile: [1, 1], skip: [[0, 0, 1]] });
-    if (s.chimney >= 0) stack(b, [-W + 0.6 + (s.w - 1.2) * s.chimney, zm + half * 0.45], yr + (half - half * 0.45) * tan, ridge + 1.1);
+    const x1 = -W + 0.6 + (s.w - 1.2) * s.chimney, foot = yr + (half - half * 0.45) * tan;
+    if (roof.stacks) flues.push(stack(b, [x1, zm + half * 0.45], foot, ridge + 1.1, roof.pots));
+    // A second stack on the far end wall's line, standing on the ridge.
+    if (roof.stacks > 1) flues.push(stack(b, [(x1 > 0 ? -1 : 1) * (W - 0.6), zm], ridge - 0.2, ridge + 0.95, 1 + (roof.pots % 2)));
+    block(b, capRec, [xa, ridge - 0.12, zm - cw], [xb, ridge + 0.1, zm + cw], capTile);
+    if (roof.dormers) {
+      const dh = Math.min(L.dormer[0] / 2, bw / 2 - 0.15);
+      for (let i = 0; i < bays; i++) if (rhythm[i]) dormer(b, -W + (i + 0.5) * bw, dh, { zf, yr, tan, ridge });
+    }
   }
   // The shut door: planks in an oak frame, a stone step before it.
   const [dw, dh, out] = L.door, dx = Math.max(-W + dw / 2 + 0.2, Math.min(W - dw / 2 - 0.2, s.door)), z0 = -Z1;
@@ -118,7 +157,7 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
   block(b, T.darkWood, [dx - dw / 2 - 0.12, dh, z0 - out - 0.03], [dx + dw / 2 + 0.12, dh + 0.16, z0 + 0.01], { tile: [1, 1], skip: [[0, 0, 1]] });
   for (const x of [dx - dw / 2 - 0.12, dx + dw / 2]) block(b, T.darkWood, [x, 0.18, z0 - out - 0.03], [x + 0.12, dh, z0 + 0.01], { tile: [1, 1], skip: [[0, 0, 1]] });
   block(b, STAND_IN.wall, [dx - dw / 2 - 0.2, 0, z0 - 0.45], [dx + dw / 2 + 0.2, 0.18, z0], { uv: (p, nn) => (Math.abs(nn[1]) > 0.5 ? [p[0], p[2]] : [p[0] + p[2], p[1]]), skip: [[0, 0, 1], [0, -1, 0]] });
-  return meshOf(b, 'townhouse');
+  return { ...meshOf(b, 'townhouse'), flues };
 }
 
 /**
@@ -126,8 +165,31 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
  * window rhythm, bit 2 whether its sides have a window. @param {TownhouseSpec} s
  */
 export function houseLook(s) {
-  const h = Math.imul(Math.round(s.w * 10) + 1, 73856093) ^ Math.imul(Math.round(s.d * 10) + 1, 19349663) ^ Math.imul(s.storeys + 1, 83492791) ^ Math.imul(Math.round(s.door * 10) + 1000, 2654435761);
-  return (h >>> 7) & 3;
+  return (houseHash(s) >>> 7) & 3;
+}
+
+/** A house's own number, from its measures alone (houseLook and roofLook read different bits). @param {TownhouseSpec} s */
+export function houseHash(s) {
+  return (Math.imul(Math.round(s.w * 10) + 1, 73856093) ^ Math.imul(Math.round(s.d * 10) + 1, 19349663) ^ Math.imul(s.storeys + 1, 83492791) ^ Math.imul(Math.round(s.door * 10) + 1000, 2654435761)) >>> 0;
+}
+
+/**
+ * A house's roof furniture, from its measures alone (the same on every client, and never moving the house):
+ * `dormers` over the front's window bays of three in four eave-to-street houses three bays or wider; `stacks` (0 with
+ * no chimney; a second at the far end of half the wide eave-to-street houses); `pots` on each stack; the ridge `cap`
+ * in clay or oak; on a gable to the street, `barge` boards along its verges and its `crown`: a finial, a weather vane
+ * or nothing. @param {TownhouseSpec} s
+ */
+export function roofLook(s) {
+  const h = houseHash(s) >>> 11, eave = !s.gableToStreet, bays = Math.max(1, Math.round(s.w / TOWNHOUSE_LAW.bay));
+  return {
+    dormers: eave && bays >= 3 && (h & 3) !== 0,
+    stacks: s.chimney < 0 ? 0 : eave && s.w >= 6 && h & 4 ? 2 : 1,
+    pots: 1 + ((h >> 3) & 1),
+    cap: (h >> 4) & 1 ? 'clay' : 'oak',
+    barge: !eave,
+    crown: eave ? 'none' : /** @type {const} */ (['finial', 'finial', 'vane', 'none'])[(h >> 5) & 3],
+  };
 }
 
 /**
@@ -161,17 +223,50 @@ export function townhouseDoor(s) {
   return { x: -s.w / 2 + (doorBayOf(s) + 0.5) * (s.w / bays), z: -s.d / 2, w, h };
 }
 
-/** A chimney stack from `foot` (where it leaves the roof) to `top`, at [x, z], in the wall's picture. @param {MeshBench} b */
-function stack(b, [x, z], foot, top) {
-  const r = 0.36;
+/**
+ * A chimney stack from `foot` (where it leaves the roof) to `top`, at [x, z], in the wall's picture; returns the mouth
+ * of its tallest pot (the cap's middle with none). @param {MeshBench} b
+ */
+function stack(b, [x, z], foot, top, pots = 0) {
+  const r = 0.36, [pw, ph] = TOWNHOUSE_LAW.pot;
   block(b, STAND_IN.wall, [x - r, foot - 0.6, z - r], [x + r, top, z + r], { uv: (p, nn) => (Math.abs(nn[1]) > 0.5 ? [p[0], p[2]] : [p[0] + p[2], p[1]]), skip: [[0, -1, 0]] });
   block(b, STAND_IN.wall, [x - r - 0.08, top, z - r - 0.08], [x + r + 0.08, top + 0.14, z + r + 0.08], { uv: (p, nn) => (Math.abs(nn[1]) > 0.5 ? [p[0], p[2]] : [p[0] + p[2], p[1]]), skip: [[0, -1, 0]] });
+  // Clay pots on the cap, one in the middle or two side by side; each a little taller than the last.
+  for (let i = 0; i < pots; i++) {
+    const px = pots === 1 ? x : x + (i ? 1 : -1) * (pw / 2 + 0.05), h = ph + i * 0.08;
+    block(b, T.clay, [px - pw / 2, top + 0.14, z - pw / 2], [px + pw / 2, top + 0.14 + h, z + pw / 2], { tile: [0.8, 0.8], skip: [[0, -1, 0]] });
+    block(b, T.clay, [px - pw / 2 - 0.03, top + 0.14 + h - 0.06, z - pw / 2 - 0.03], [px + pw / 2 + 0.03, top + 0.14 + h, z + pw / 2 + 0.03], { tile: [0.8, 0.8], skip: [[0, -1, 0]] });
+  }
+  const px = pots === 2 ? x + pw / 2 + 0.05 : x;
+  return [px, top + 0.14 + (pots ? ph + (pots - 1) * 0.08 : 0), z];
+}
+
+/**
+ * A dormer on the front slope of a roof whose ridge runs along the street: a gabled window standing up out of the slope
+ * over bay `cx`, its face `back` metres behind the wall it rises from (at z = zf, the roof's foot at height yr).
+ * Nothing when the slope is too short for it under the ridge.
+ */
+function dormer(b, cx, half, { zf, yr, tan, ridge }) {
+  const [, fh, back] = TOWNHOUSE_LAW.dormer, zface = zf + back, yb = yr + back * tan, yt = yb + fh, rise = half * 0.9, e = 0.12;
+  if (yt + rise > ridge - 0.35) return;
+  const zAt = (y) => zf + (y - yr) / tan, zt = zAt(yt), zr = zAt(yt + rise), x0 = cx - half, x1 = cx + half;
+  // Its face: the window band of the wall set's window bay (the middle of the picture, where the glazing is painted).
+  b.quad(STAND_IN.window, [x0, yb, zface], [x1, yb, zface], [x1, yt, zface], [x0, yt, zface], [[1, 0.27], [0, 0.27], [0, 0.73], [1, 0.73]], [0, 0, -1]);
+  b.poly(STAND_IN.wall, [[x0, yt, zface], [x1, yt, zface], [cx, yt + rise, zface]], [[0, 0], [2 * half, 0], [half, rise]], [0, 0, -1]);
+  for (const sx of [-1, 1]) {
+    const x = cx + sx * half, xe = cx + sx * (half + e), ye = yt - e * 0.9;
+    b.poly(STAND_IN.wall, [[x, yb, zface], [x, yt, zface], [x, yt, zt]], [[0, 0], [0, fh], [zt - zface, fh]], [sx, 0, 0]);
+    const len = zAt(ye) - (zface - 0.15), slope = Math.hypot(half + e, rise + e * 0.9);
+    b.quad(STAND_IN.roof, [xe, ye, zface - 0.15], [xe, ye, zAt(ye)], [cx, yt + rise, zr], [cx, yt + rise, zface - 0.15], [[0, 0], [len, 0], [len, slope], [0, slope]], [sx * 0.67, 0.74, 0]);
+  }
+  // A sill under the window.
+  block(b, T.darkWood, [x0 - 0.04, yb - 0.08, zface - 0.1], [x1 + 0.04, yb + 0.04, zface + 0.02], { tile: [1, 1], skip: [[0, 0, 1]] });
 }
 
 /**
  * The townhouse in its pictures: the stand-ins become the wall's and the roof's records, their metres the pictures'
  * repeats (v turned when the picture's v runs down); a bay wears its wall set's window (record 3) or plain picture.
- * @param {ReturnType<typeof townhouseShape>} mesh @param {{ wall: Picture, roof: Picture }} pics
+ * @param {ReturnType<typeof meshOf> & { flues?: number[][] }} mesh @param {{ wall: Picture, roof: Picture }} pics
  */
 export function dressTownhouse(mesh, { wall, roof }) {
   const uvs = Float32Array.from(mesh.uvs), windowed = !WINDOWLESS_WALLS.has(wall.archive);
@@ -195,8 +290,15 @@ export function dressTownhouse(mesh, { wall, roof }) {
   return { ...mesh, uvs, subMeshes };
 }
 
+/** The share of townhouses with a fire in, their chimneys smoking (chimneySmoke.js). */
+export const FIRE_SHARE = 0.45;
+/** Whether a house (by a seed of its own, its measures and its place) has a fire in. @param {number} seed */
+export const hasFire = (seed) => ((Math.imul(seed ^ 0x5bd1e995, 2654435761) >>> 0) % 1000) < FIRE_SHARE * 1000;
+
+/** The metres a townhouse's storey stands in these pictures: the wall picture's repeat, when it is a storey's. @param {{ wall: Picture }} pics */
+export const townhouseStorey = (pics) => (pics.wall.tileV >= 2.6 && pics.wall.tileV <= 4.2 ? pics.wall.tileV : TOWNHOUSE_LAW.storey);
+
 /** The townhouse, shaped and dressed: its storey the wall picture's repeat. @param {TownhouseSpec} s @param {{ wall: Picture, roof: Picture }} pics */
 export function townhouseMesh(s, pics) {
-  const storey = pics.wall.tileV >= 2.6 && pics.wall.tileV <= 4.2 ? pics.wall.tileV : TOWNHOUSE_LAW.storey;
-  return dressTownhouse(townhouseShape(s, storey), pics);
+  return dressTownhouse(townhouseShape(s, townhouseStorey(pics)), pics);
 }

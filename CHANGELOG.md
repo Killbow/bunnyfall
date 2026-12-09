@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-09
+
+- New: The townhouses' roofs vary: dormer windows, one or two chimney stacks with clay pots, clay or oak ridges, carved bargeboards on the gables, and a finial or an iron weather vane on top. Neighbouring houses no longer all share one roof. Smoke drifts up from the chimneys of houses with a fire in.
+- New: Covered bridges: in cities and capitals, timber-framed galleries cross the street at the second floor between some tall townhouses that face each other. The street stays open underneath. They come with Crowded streets in the settings.
+
 ## 2026-12-06
 
 - New: Towns, cities and capitals are no longer flat. Their ground climbs in terraces two storeys high, held up by stone retaining walls with a parapet along the top, toward the palace or great temple at the top of the town. Streets climb them by gentle ramps, or by stairs where there is no room. Castle Daggerfall now rises out of its moat on stone footings. Turn it off with Raised ground in the settings.

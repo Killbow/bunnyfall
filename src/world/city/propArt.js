@@ -16,6 +16,8 @@ export const PROP_TEX = Object.freeze({
   plank: 0, darkWood: 1, crate: 2, staves: 3, lid: 4, sack: 5, iron: 6,
   canvasRed: 7, canvasBlue: 8, canvasGreen: 9, canvasOchre: 10,
   produce: 11, cloth: 12, bread: 13, fish: 14, flowers: 15, glass: 16, rune: 17, sign: 18,
+  /** Past the signs (18 + SIGN_TRADES.length): fired clay, the roofscape's chimney pots and ridge tiles. */
+  clay: 27,
 });
 /** The awning canvases, a stall's variant picks one. */
 export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, PROP_TEX.canvasGreen, PROP_TEX.canvasOchre]);
@@ -25,7 +27,7 @@ export const GOODS = Object.freeze([PROP_TEX.produce, PROP_TEX.cloth, PROP_TEX.b
 export const signRecord = (trade) => PROP_TEX.sign + Math.max(0, SIGN_TRADES.indexOf(trade));
 /** Metres one tiling picture spans; face pictures are laid whole and have none. */
 export const PROP_TILE = Object.freeze({
-  [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
+  [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
   [PROP_TEX.canvasRed]: 1.6, [PROP_TEX.canvasBlue]: 1.6, [PROP_TEX.canvasGreen]: 1.6, [PROP_TEX.canvasOchre]: 1.6,
 });
 
@@ -95,6 +97,19 @@ function sackArt() {
 function ironArt() {
   const n = noise(0xd61, S, S, 16, 16), m = noise(0xd62, S, S, 8, 8);
   return paint(picture(S, S), (x, y) => { const c = mix(IRON, IRON_LIT, 0.6 * n(x, y)); return m(x, y) > 0.84 ? mix(c, [112, 62, 34], 0.5) : c; });
+}
+
+/** Fired clay: rows of rounded pantiles lapping down the picture, each its own burn, soot settled in the laps. */
+function clayArt() {
+  const n = noise(0xd71, S, S, 16, 16), r = mulberry32(0xd72), CLAY = [164, 82, 50], CLAY_LIT = [206, 122, 78], CLAY_DARK = [96, 46, 30];
+  const tones = Array.from({ length: 32 }, () => 0.82 + r() * 0.3);
+  return paint(picture(S, S), (x, y) => {
+    const row = Math.floor(y / 16), col = Math.floor((x + (row % 2) * 8) / 16), u = ((x + (row % 2) * 8) % 16) / 16, v = (y % 16) / 16;
+    const round = Math.sin(u * Math.PI), lap = v > 0.82 ? (v - 0.82) / 0.18 : 0;
+    let c = mix(CLAY_DARK, CLAY_LIT, 0.25 + 0.6 * round * (1 - lap) + 0.15 * n(x, y));
+    if (u < 0.06 || u > 0.94) c = mix(c, CLAY_DARK, 0.6);
+    return shade(mix(c, CLAY, 0.2), tones[(row * 4 + col) % 32]);
+  });
 }
 
 /** Striped awning canvas: stripes across u (down the slope), soft folds, the dirt of weather toward the foot. */
@@ -236,6 +251,7 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.flowers]: flowersArt,
   [PROP_TEX.glass]: glassArt,
   [PROP_TEX.rune]: runeArt,
+  [PROP_TEX.clay]: clayArt,
   ...Object.fromEntries(SIGN_TRADES.map((trade, i) => [PROP_TEX.sign + i, () => signArt(trade)])),
 });
 /** Every record painted here. */

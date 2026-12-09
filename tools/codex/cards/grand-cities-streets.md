@@ -17,6 +17,8 @@ files:
   - src/world/city/props/market.js
   - src/world/city/propArt.js
   - src/world/city/buildingProbe.js
+  - src/world/city/chimneySmoke.js
+  - src/render/riteSmoke.js
   - src/world/pixelBuild.js
   - src/world/staticPictures.js
   - src/scenes/frame/sceneFrame.js
@@ -27,9 +29,11 @@ files:
   - tools/townhouse.test.mjs
   - tools/staticPictures.test.mjs
   - tools/wallSetScan.mjs
+  - tools/townhouseSheet.mjs
 routes: []
 tables: []
 related:
+  - grand-cities-bridges
   - grand-cities-terraces
   - grand-cities-ground-towers
 invariants:
@@ -43,6 +47,7 @@ traps:
   - "Streets are nav weight 15 (ground tiles 46, 47, 55) in every climate; weight 7 is plain town ground."
   - "A classic wall picture's record 1 is plain: window bays use record 3, except the sets in WINDOWLESS_WALLS (wallSetScan.mjs)."
   - "Townhouse walls and roofs pass addStatic own = false (the climate's set); prop art passes own = true."
+  - "A smoke pillar that names no footR, color, alpha or glow is the rite pillar: keep those defaults when changing riteSmoke.js."
 dfu: []
 tags:
   - grand-cities
@@ -58,9 +63,12 @@ way the game does (yards, tower feet, terraces, Lefay's monument).
 Streets become lines (streetLines.js): runs of cells along a road's edge, each facing one of eight ways. `planInfill`
 sets townhouses along the frontage (towns none, cities half, capitals nine in ten), 2–5 bays, 2–4 storeys, gable or
 eave to the street, gardens between. The kit (`townhouse.js`) borrows the nearest classic house's wall and roof
-pictures. `planCityProps` stands lanterns along the kerbs (a share of them rune lanterns, lit blue through
+pictures (walls from the nearest, the roof seeded among the four nearest). Roofs vary by `roofLook`: dormers, one or
+two stacks with clay pots, a clay or oak ridge, bargeboards, a finial or a weather vane. A seeded share of houses has a
+fire in: their pots' `flues` go to `chimneySmoke.js`, a world addon drawing the nearest 16 as pale wisps on the rite's
+smoke pass. `planCityProps` stands lanterns along the kerbs (a share of them rune lanterns, lit blue through
 `runeLightsInto`), tubs, benches, crates and carts by shop fronts, signs, awnings and lamps on doors, and stalls in
 squares.
 
-Review offline: `node tools/cityPlan.mjs <region> <town> --infill --props`. In game: `node tools/streetsProbe.mjs`
+Review offline: `node tools/cityPlan.mjs <region> <town> --infill --props`; the kit's sheet `node tools/townhouseSheet.mjs`. In game: `node tools/streetsProbe.mjs`
 (`TOD=22:00` for the lanterns).

@@ -1,6 +1,7 @@
 // GRAND CITIES, Parts 6 and 7 in the real game: boots the streaming world in a town and checks its townhouses and
-// street pieces are built (cityStreetBuild.js, window.__streets), that a townhouse stops the player, and takes pictures:
-// down a street of townhouses, by a lantern, a market stall, and over the town. TOD=22:00 for the lanterns lit.
+// street pieces are built (cityStreetBuild.js, window.__streets), that a townhouse stops the player and the street under
+// a covered bridge does not, and takes pictures: down a street of townhouses, under a bridge, by a lantern, a market
+// stall, and over the town. TOD=22:00 for the lanterns lit.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/streetsProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -73,10 +74,12 @@ const front = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
 console.log(`  ${said.join('\n  ') || '(no [city] line)'}`);
 const towns = await ev(() => window.__streets());
 check(towns.length > 0, `a town with its streets dressed is built (${towns.length})`);
-const houses = towns.flatMap((t) => t.houses), lamps = towns.flatMap((t) => t.lamps), stalls = towns.flatMap((t) => t.stalls);
+const houses = towns.flatMap((t) => t.houses), lamps = towns.flatMap((t) => t.lamps), stalls = towns.flatMap((t) => t.stalls), bridges = towns.flatMap((t) => t.bridges), flues = towns.flatMap((t) => t.flues);
 check(houses.length > 100, `townhouses stand (${houses.length})`);
 check(lamps.length > 50, `lanterns stand (${lamps.length}, ${lamps.filter((l) => l[3]).length} rune)`);
 check(stalls.length > 0, `market stalls stand (${stalls.length})`);
+check(bridges.length > 0, `covered bridges cross the streets (${bridges.length})`);
+check(flues.length > 20, `chimneys have a fire in (${flues.length} flues)`);
 // Standing by a piece proves nothing if it draws nothing: the painted pictures must be on the GPU (staticPictures.js).
 const painted = await ev(() => [...window.__renderer.textures.keys()].map(String).filter((k) => /^99190_/.test(k)).length);
 check(painted >= 20, `the street pieces' pictures are uploaded (${painted})`);
@@ -119,6 +122,27 @@ check(stopped === true, 'a townhouse stops the player at its front');
   await look(Math.atan2(-f[1], f[0]) + 0.35, 0.08);   // along the frontage, turned a little toward it
   await shot('street.png');
 }
+// Under a covered bridge: 7 m up the street from it, walk through beneath it (the street stays open), then look back
+// up at it. Bridges are [x, y, z, yaw, span]: the street runs along (cos yaw, -sin yaw), the span across it.
+{
+  let through = null;
+  for (const [x, y, z, yaw] of near(bridges).slice(0, 4)) {
+    const along = [Math.cos(yaw), -Math.sin(yaw)], g = await H(x, z), s = await warp(x - along[0] * 7, z - along[1] * 7);
+    if (Math.abs(s[1] - g) > 1) continue;   // landed on something, or another level
+    await look(Math.atan2(along[0], along[1]), 0.05);
+    await page.keyboard.down('w');
+    for (let k = 0; k < 12; k++) await settle(10);
+    await page.keyboard.up('w');
+    const p = await pos(), past = (p[0] - x) * along[0] + (p[2] - z) * along[1];
+    console.log(`  bridge at ${[x, z].map((v) => v.toFixed(0))}, floor ${(y - g).toFixed(1)} m up: walked from 7 m before it to ${past.toFixed(1)} m past it`);
+    through = past > 2;
+    await warp(x - along[0] * 9, z - along[1] * 9);
+    await look(Math.atan2(along[0], along[1]), 0.42);
+    await shot('bridge.png');
+    break;
+  }
+  check(through === true, 'the street under a covered bridge stays open');
+}
 // By a lantern (a rune one if there is one) and a market stall, looking at each from a few metres.
 {
   const l = near(lamps).filter((m) => m[3]).concat(near(lamps)).slice(0, 12);
@@ -130,6 +154,15 @@ check(stopped === true, 'a townhouse stops the player at its front');
   for (const m of near(stalls).slice(0, 6)) if ((st = await standBy(m[0], m[1], m[2], 5))) break;
   check(!!st, 'stood by a market stall');
   if (st) await shot('stall.png');
+}
+// Chimney smoke: from 16 m off the nearest smoking pot and a little above it, looking at it; the pass draws wisps.
+{
+  const [x, y, z] = near(flues)[0] ?? [0, 0, 0];
+  await ev(([a, b, c, yaw]) => window.__pose(a, b, c, yaw, 0.12), [x - 11, y + 1, z - 11, Math.atan2(11, 11)]);
+  await settle(8);
+  const drawn = await ev(async () => (await import('/src/world/city/chimneySmoke.js')).chimneyWispsDrawn());
+  check(drawn > 0, `chimney smoke draws (${drawn} wisps)`);
+  await shot('chimneys.png');
 }
 // Over the town.
 {

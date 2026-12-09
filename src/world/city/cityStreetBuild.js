@@ -1,7 +1,7 @@
 // @ts-check
 // GRAND CITIES, Parts 6 and 7 in the game: a town's townhouses along its streets (infill.js, townhouse.js) and its
-// street pieces (propPlan.js, props/), raised by the pixel build after the towers and the raised ground, on the
-// walkers' grid as the game cuts it. Returns the grid cells they take, cut from the town walkers' grid too, and the
+// street pieces (propPlan.js, props/) and the covered bridges between facing houses (bridgePlan.js), raised by the
+// pixel build after the towers and the raised ground, on the walkers' grid as the game cuts it. Returns the grid cells they take, cut from the town walkers' grid too, and the
 // rune lanterns' lights (blue, `runeLightsInto`). Everything is in the pixel's local frame, the town's frame moved by
 // `origin`. Pure planning (the same on every client), then meshes into the static batch and the collider.
 import { CityNavigation } from '../cityNavigation.js';
@@ -13,7 +13,9 @@ import { townBuildingCount } from './storeys.js';
 import { townBuildingsOf } from './cityTowerBuild.js';
 import { planInfill } from './infill.js';
 import { infillPicturesOf, infillAsBuildings } from './infillBuild.js';
-import { townhouseMesh, townhouseDoor } from './townhouse.js';
+import { townhouseMesh, townhouseDoor, townhouseStorey, houseHash, hasFire } from './townhouse.js';
+import { planBridges } from './bridgePlan.js';
+import { bridgeMesh } from './skybridge.js';
 import { planCityProps } from './propPlan.js';
 import { CITY_PROPS } from './props/index.js';
 import { propTextures } from './propArt.js';
@@ -40,11 +42,13 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
  *   frame); `lights` the pixel's lantern list, the oil lanterns join it
- * @returns {{ cells: number[], runeLights: number[][], houses: number, props: number, at: { houses: number[][], lamps: number[][], stalls: number[][] } }}
- *   `at`: where the houses (x, z, yaw), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe
+ * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, props: number, at: { houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][] } }}
+ *   `at`: where the houses (x, z, yaw), bridges (x, y, z, yaw, span), lanterns (x, y, z, rune 1 / oil 0) and stalls
+ *   (x, y, z) stand, pixel-local, for the probe; `flues` the chimney pots with a fire under them (x, y, z, seed), for
+ *   their smoke (chimneySmoke.js)
  */
 export function raiseCityStreets(o) {
-  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, props: 0, at: { houses: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
+  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, props: 0, at: { houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
   const { loc, origin: O } = o;
   if (!loc?.blocks?.length || !(o.infill || o.props)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
@@ -78,9 +82,9 @@ export function raiseCityStreets(o) {
     const plan = planInfill({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
     const { list, probe } = townBuildingsOf(o.frames, o.skip);
     const picsAt = infillPicturesOf(list, probe);
-    const placed = [];
+    const placed = [], dress = [];
     for (const h of plan.houses) {
-      const pics = picsAt(h.x + O[0], h.z + O[2]);
+      const pics = picsAt(h.x + O[0], h.z + O[2], houseHash(h.spec));
       if (!pics) continue;
       const mesh = townhouseMesh(h.spec, pics), M = turned(h.x + O[0], h.y + O[1], h.z + O[2], h.yaw);
       // Classic wall and roof pictures take the town's climate; the kit's beams and door (prop art) pass untouched.
@@ -88,8 +92,19 @@ export function raiseCityStreets(o) {
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       take(h.cells);
-      placed.push(h);
+      placed.push(h); dress.push(pics);
+      const seed = (houseHash(h.spec) ^ Math.imul(Math.round(h.x * 2), 73856093) ^ Math.imul(Math.round(h.z * 2), 19349663)) >>> 0;
+      if (hasFire(seed)) for (const [fx, fy, fz] of mesh.flues ?? []) out.at.flues.push([M[0] * fx + M[8] * fz + M[12], fy + M[13], M[2] * fx + M[10] * fz + M[14], Math.imul(seed ^ fx * 1e3, 2654435761) >>> 0]);
       out.at.houses.push([h.x + O[0], h.z + O[2], h.yaw]);
+    }
+    // Covered bridges over the street between facing houses, at their second floor; the street under them stays open.
+    for (const br of planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots })) {
+      const mesh = bridgeMesh(br, dress[br.a]), M = turned(br.x + O[0], br.y + O[1], br.z + O[2], br.yaw);
+      o.addStatic(mesh, M, false);
+      o.collide(mesh, M);
+      o.unionBox(transformedAabb(localAabb(mesh.positions), M));
+      out.at.bridges.push([br.x + O[0], br.y + O[1], br.z + O[2], br.yaw, br.span]);
+      out.bridges++;
     }
     buildings.push(...infillAsBuildings(placed, townhouseDoor));
     out.houses = placed.length;
