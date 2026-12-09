@@ -1,7 +1,7 @@
 // GRAND CITIES, Parts 6 and 7 in the real game: boots the streaming world in a town and checks its townhouses and
 // street pieces are built (cityStreetBuild.js, window.__streets), that a townhouse stops the player and the street under
-// a covered bridge does not, and takes pictures: down a street of townhouses, under a bridge, by a lantern, a market
-// stall, and over the town. TOD=22:00 for the lanterns lit.
+// a covered bridge does not, and takes pictures: down a street of townhouses, under a bridge, into a yard, by a
+// lantern, a market stall, and over the town. TOD=22:00 for the lanterns lit.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/streetsProbe.mjs   (REGION=, LOC= for another town; SHOTS= the folder)
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -74,12 +74,13 @@ const front = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
 console.log(`  ${said.join('\n  ') || '(no [city] line)'}`);
 const towns = await ev(() => window.__streets());
 check(towns.length > 0, `a town with its streets dressed is built (${towns.length})`);
-const houses = towns.flatMap((t) => t.houses), lamps = towns.flatMap((t) => t.lamps), stalls = towns.flatMap((t) => t.stalls), bridges = towns.flatMap((t) => t.bridges), flues = towns.flatMap((t) => t.flues);
+const houses = towns.flatMap((t) => t.houses), lamps = towns.flatMap((t) => t.lamps), stalls = towns.flatMap((t) => t.stalls), bridges = towns.flatMap((t) => t.bridges), flues = towns.flatMap((t) => t.flues), lots = towns.flatMap((t) => t.lots);
 check(houses.length > 100, `townhouses stand (${houses.length})`);
 check(lamps.length > 50, `lanterns stand (${lamps.length}, ${lamps.filter((l) => l[3]).length} rune)`);
 check(stalls.length > 0, `market stalls stand (${stalls.length})`);
 check(bridges.length > 0, `covered bridges cross the streets (${bridges.length})`);
 check(flues.length > 20, `chimneys have a fire in (${flues.length} flues)`);
+check(lots.length > 10, `gardens and yards are laid out (${lots.filter((l) => l[3] === 0).length} gardens, ${lots.filter((l) => l[3] === 1).length} yards, ${lots.filter((l) => l[3] === 2).length} wells)`);
 // Standing by a piece proves nothing if it draws nothing: the painted pictures must be on the GPU (staticPictures.js).
 const painted = await ev(() => [...window.__renderer.textures.keys()].map(String).filter((k) => /^99190_/.test(k)).length);
 check(painted >= 20, `the street pieces' pictures are uploaded (${painted})`);
@@ -154,6 +155,13 @@ check(stopped === true, 'a townhouse stops the player at its front');
   for (const m of near(stalls).slice(0, 6)) if ((st = await standBy(m[0], m[1], m[2], 5))) break;
   check(!!st, 'stood by a market stall');
   if (st) await shot('stall.png');
+}
+// A garden or yard from 9 m off and 7 m up, looking down into it.
+{
+  const [x, y, z] = near(lots)[0] ?? [0, 0, 0];
+  await ev(([a, b, c, yaw]) => window.__pose(a, b, c, yaw, -0.55), [x - 7, y + 7, z - 7, Math.atan2(7, 7)]);
+  await settle(8);
+  await shot('yard.png');
 }
 // Chimney smoke: from 16 m off the nearest smoking pot and a little above it, looking at it; the pass draws wisps.
 {

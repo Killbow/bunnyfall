@@ -575,6 +575,11 @@ export function cityPropsOn(search) {
   if (pageParam('props', search) === 'off' && !isOnlinePage(search)) return false;
   return !!(onlineForcedPref('cityProps', search) ?? getPref('cityProps'));
 }
+// GRAND CITIES: gardens and yards on the open ground between houses (world/city/yardPlan.js); `?yards=off` offline only.
+export function cityYardsOn(search) {
+  if (pageParam('yards', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityYards', search) ?? getPref('cityYards'));
+}
 // WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
 export function landmarksOn(search) {
   if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;

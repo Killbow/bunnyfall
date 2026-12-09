@@ -33,7 +33,7 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
 import { raiseCityStreets } from './city/cityStreetBuild.js';
@@ -644,12 +644,12 @@ export function createPixelBuild(host) {
         }
       }
 
-      if (!wasteR && (cityInfillOn() || cityPropsOn())) {   // GRAND CITIES: townhouses and street pieces (world/city/)
+      if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
         const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
-          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), addStatic, unionBox, lights: pixelLights,
+          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
         cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at;
-        console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.props} street pieces`);
+        console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.yards} yards, ${st.props} street pieces`);
       }
 
       if (populatesWanderingNpcs(dfLocation.mapTableData.locationType) && !cromwarkDesolateAt(maps, px, py)) {

@@ -7,6 +7,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - New: The townhouses' roofs vary: dormer windows, one or two chimney stacks with clay pots, clay or oak ridges, carved bargeboards on the gables, and a finial or an iron weather vane on top. Neighbouring houses no longer all share one roof. Smoke drifts up from the chimneys of houses with a fire in.
 - New: Covered bridges: in cities and capitals, timber-framed galleries cross the street at the second floor between some tall townhouses that face each other. The street stays open underneath. They come with Crowded streets in the settings.
+- New: Gardens and yards. The open grass behind the houses of towns and villages is put to use: kitchen gardens with rows of cabbages and greens, work yards with a woodpile under a lean-to, a washing line and crates, each fenced with woven wattle, white pickets or a drystone wall with a gate toward the street, and the odd well with its trough. Turn them off with Gardens and yards in the settings.
 
 ## 2026-12-06
 

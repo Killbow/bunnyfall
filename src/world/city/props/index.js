@@ -1,11 +1,12 @@
 // @ts-check
-// GRAND CITIES, Part 7: every street piece by name, for the review sheet (tools/cityPropSheet.mjs) and the placement
+// GRAND CITIES, Parts 5 and 7: every street and yard piece by name, for the review sheet (tools/cityPropSheet.mjs) and the placement
 // rules. `mount`: 'ground' pieces stand at their origin; 'wall' pieces hang from a wall at z = 0 (doorstep.js).
 import { marketStall, crateStack, barrelGroup, sackPile, handcart } from './market.js';
 import { hangingSign, bench, flowerTub, windowBox, shopAwning, lanternPost, runeLantern, wallLantern } from './doorstep.js';
+import { wattleFence, picketFence, drystoneWall, well, woodpile, kitchenBed, washingLine, waterTrough } from './yard.js';
 import { SIGN_TRADES } from '../propArt.js';
 
-/** @typedef {{ family: 'market'|'doorstep', mount: 'ground'|'wall', build: () => ReturnType<typeof bench> }} CityProp */
+/** @typedef {{ family: 'market'|'doorstep'|'yard', mount: 'ground'|'wall', build: () => ReturnType<typeof bench> }} CityProp */
 /** @type {Readonly<Record<string, CityProp>>} */
 export const CITY_PROPS = Object.freeze({
   ...Object.fromEntries([0, 1, 2, 3].map((v) => [`stall${v}`, { family: 'market', mount: 'ground', build: () => marketStall(v) }])),
@@ -22,4 +23,13 @@ export const CITY_PROPS = Object.freeze({
   lanternPost: { family: 'doorstep', mount: 'ground', build: lanternPost },
   runeLantern: { family: 'doorstep', mount: 'ground', build: runeLantern },
   wallLantern: { family: 'doorstep', mount: 'wall', build: wallLantern },
+  // The yards (Part 5): fences and walls in 2.4 m lengths, and what a yard holds.
+  wattleFence: { family: 'yard', mount: 'ground', build: wattleFence },
+  picketFence: { family: 'yard', mount: 'ground', build: picketFence },
+  drystoneWall: { family: 'yard', mount: 'ground', build: drystoneWall },
+  well: { family: 'yard', mount: 'ground', build: well },
+  woodpile: { family: 'yard', mount: 'ground', build: woodpile },
+  kitchenBed: { family: 'yard', mount: 'ground', build: kitchenBed },
+  washingLine: { family: 'yard', mount: 'ground', build: washingLine },
+  waterTrough: { family: 'yard', mount: 'ground', build: waterTrough },
 });

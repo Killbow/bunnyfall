@@ -12,9 +12,10 @@
 //   - Every door keeps its way out: the shortest walk from each door to a road is kept free, three cells wide.
 //   - Capitals fill most and build tallest; villages and hamlets not at all. Gaps are left now and then: an alley, a
 //     garden.
-import { NAV_CELL, HALF_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
+import { NAV_CELL, HALF_CELL } from '../cityNavigation.js';
 import { TOWNHOUSE_LAW } from './townhouse.js';
 import { ROAD_WEIGHT, WAYS, streetRuns, wayToward } from './streetLines.js';
+import { keptGround } from './keptGround.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
 
 /** Every number infill uses, indexed by rank (hamlet, village, town, city, capital) where it is an array. */
@@ -61,48 +62,8 @@ export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 
   if (!(L.share[rank] > 0)) return { houses, cells };
   const no = (why) => { stats[why] = (stats[why] ?? 0) + 1; return null; };
   const rand = mulberry32((town ^ 0x1f111) >>> 0);
-  const wt = (i) => nav.grid[i] >> 4;
-  const cellOf = (v) => Math.floor(v / NAV_CELL);
-  const inside = (gx, gy) => gx >= 0 && gy >= 0 && gx < W && gy < H;
-  const isRoad = (i) => wt(i) === L.road;
-  // 0 open, 1 kept free, 2 taken by a house.
-  const state = new Uint8Array(W * H);
-  const reserve = (x0, z0, x1, z1) => {
-    for (let gy = cellOf(Math.min(z0, z1)); gy <= cellOf(Math.max(z0, z1)); gy++) for (let gx = cellOf(Math.min(x0, x1)); gx <= cellOf(Math.max(x0, x1)); gx++) if (inside(gx, gy)) state[gy * W + gx] = 1;
-  };
-  for (const [x0, z0, x1, z1] of avoid) reserve(x0, z0, x1, z1);
-  for (const [x, z, r] of spots) reserve(x - r, z - r, x + r, z + r);
-  for (const i of keep) if (i >= 0 && i < W * H) state[i] = 1;
-  // Never on the town's walls and farms, nor in a graveyard.
-  const townBlock = new Set(loc.blocks.filter((b) => !/^(WALL|FARM|GRVE)/i.test(b.blockName ?? '')).map((b) => `${b.x},${b.y}`));
-  const inTown = (gx, gy) => townBlock.has(`${Math.floor(gx / NAV_CELLS_PER_BLOCK)},${Math.floor(gy / NAV_CELLS_PER_BLOCK)}`);
-
-  // From every road cell outward over walkable ground: the distance in cells and the step back toward the road.
-  const dist = new Int32Array(W * H).fill(-1), back = new Int32Array(W * H).fill(-1), queue = new Int32Array(W * H);
-  let qh = 0, qt = 0;
-  for (let i = 0; i < W * H; i++) if (isRoad(i)) { dist[i] = 0; queue[qt++] = i; }
-  while (qh < qt) {
-    const i = queue[qh++], gx = i % W, gy = (i - gx) / W;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const x = gx + dx, y = gy + dy;
-      if (!inside(x, y)) continue;
-      const j = y * W + x;
-      if (dist[j] >= 0 || !wt(j)) continue;
-      dist[j] = dist[i] + 1; back[j] = i; queue[qt++] = j;
-    }
-  }
-  // Every door's way to the street, kept free.
-  for (const d of doors) {
-    const l = Math.hypot(d.nx, d.nz) || 1, gx = cellOf(d.x + (d.nx / l) * 1.0), gy = cellOf(d.z + (d.nz / l) * 1.0);
-    if (!inside(gx, gy)) continue;
-    let i = gy * W + gx, guard = 0;
-    while (i >= 0 && guard++ < 4096) {
-      const cx = i % W, cy = (i - cx) / W;
-      for (let y = cy - L.doorWay; y <= cy + L.doorWay; y++) for (let x = cx - L.doorWay; x <= cx + L.doorWay; x++) if (inside(x, y)) state[y * W + x] = 1;
-      if (dist[i] <= 0) break;
-      i = back[i];
-    }
-  }
+  // 0 open, 1 kept free (keptGround.js: yards, flats, flights, every door's way to the street), 2 taken by a house.
+  const { state, inTown, dist, wt, isRoad, inside, cellOf } = keptGround({ loc, nav, doors, avoid, spots, keep, doorWay: L.doorWay, road: L.road });
 
   /** The metres from a cell's middle along `r` to the first road cell's near side, or null. */
   const edgeFrom = (gx, gy, r) => {

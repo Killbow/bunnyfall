@@ -3,7 +3,7 @@
 // from street height and one from above), textured as the game textures it (dfLook in Daggerfall's palette when
 // ARENA2_PATH has ART_PAL.COL), lit by a low sun, on the ground beside a 1.8 m figure for scale.
 // The street pieces (Part 7, src/world/city/props/) draw three to a row from their front (-z), a wall piece hung on a
-// wall 3 m up. Name pieces or families (towers, market, doorstep; props for both of the last).
+// wall 3 m up. Name pieces or families (towers, market, doorstep, yard; props for the last three).
 // Run: [ARENA2_PATH=/path/to/arena2] node tools/cityPropSheet.mjs [out.png] [piece|family,...]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';

@@ -654,6 +654,17 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'cityProps', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'city-yards',
+    group: 'world',
+    title: 'Gardens and yards',
+    note: 'The open ground behind the houses of towns and villages is put to use: kitchen gardens of vegetable beds and '
+      + 'work yards with a woodpile, a washing line and crates, each fenced with wattle, pickets or a drystone wall, '
+      + 'and the odd well with its trough. Off leaves the grass bare as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityYards', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'landmarks',
     group: 'world',
     title: 'Landmarks',

@@ -18,6 +18,9 @@ export const PROP_TEX = Object.freeze({
   produce: 11, cloth: 12, bread: 13, fish: 14, flowers: 15, glass: 16, rune: 17, sign: 18,
   /** Past the signs (18 + SIGN_TRADES.length): fired clay, the roofscape's chimney pots and ridge tiles. */
   clay: 27,
+  /** The yards (Part 5, props/yard.js): woven hazel, drystone, a woodpile's log ends and bark, a bed's crop rows,
+   *  still water, washed linen. */
+  wattle: 28, fieldstone: 29, logEnds: 30, bark: 31, crops: 32, water: 33, linen: 34, leaves: 35,
 });
 /** The awning canvases, a stall's variant picks one. */
 export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, PROP_TEX.canvasGreen, PROP_TEX.canvasOchre]);
@@ -29,6 +32,8 @@ export const signRecord = (trade) => PROP_TEX.sign + Math.max(0, SIGN_TRADES.ind
 export const PROP_TILE = Object.freeze({
   [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
   [PROP_TEX.canvasRed]: 1.6, [PROP_TEX.canvasBlue]: 1.6, [PROP_TEX.canvasGreen]: 1.6, [PROP_TEX.canvasOchre]: 1.6,
+  [PROP_TEX.wattle]: 1.2, [PROP_TEX.fieldstone]: 1.1, [PROP_TEX.logEnds]: 0.7, [PROP_TEX.bark]: 0.8, [PROP_TEX.crops]: 1.2,
+  [PROP_TEX.water]: 1,
 });
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
@@ -109,6 +114,114 @@ function clayArt() {
     let c = mix(CLAY_DARK, CLAY_LIT, 0.25 + 0.6 * round * (1 - lap) + 0.15 * n(x, y));
     if (u < 0.06 || u > 0.94) c = mix(c, CLAY_DARK, 0.6);
     return shade(mix(c, CLAY, 0.2), tones[(row * 4 + col) % 32]);
+  });
+}
+
+/**
+ * Woven hazel: thin withies, eight to a picture's height, passing in front of one stake and behind the next (four
+ * stakes across, every 0.3 m): each is lit where it crosses in front and sinks into shadow where it goes behind, so
+ * the weave shows; a stake shows only where the withy passes behind it.
+ */
+function wattleArt() {
+  const n = noise(0xd81, S, S, 32, 8), r = mulberry32(0xd83), HAZEL = [132, 104, 70], LIT = [184, 154, 108], DARK = [40, 30, 20];
+  const tones = Array.from({ length: 8 }, () => 0.86 + r() * 0.24);
+  return paint(picture(S, S), (x, y) => {
+    const row = Math.floor(y / 8), at = (y % 8) / 8, round = Math.sin((at + 0.06) * Math.PI);
+    const k = Math.floor((x + 1) / 16), along = ((x + 1) % 16) / 16, front = (row + k) % 2 === 0;
+    // At a stake (its two columns), a withy passing behind leaves the stake showing.
+    if (along < 0.125 && !front) return shade(mix([76, 58, 40], [118, 94, 64], n(x, y)), along < 0.07 ? 1.15 : 0.85);
+    if (round < 0.3) return DARK;
+    // From a stake it passes in front of, the withy runs back toward the next, behind which it goes.
+    const depth = front ? along : 1 - along;
+    return shade(mix(HAZEL, LIT, 0.4 * n(x, y) + 0.35 * round), tones[row] * (1.12 - 0.42 * depth) * (0.75 + 0.3 * round));
+  });
+}
+
+/**
+ * Drystone: rounded fieldstones of many tones, packed (each pixel the nearest of scattered centres, wrapped so the
+ * picture tiles), dark gaps where two stones meet, lit from above.
+ */
+function fieldstoneArt() {
+  const r = mulberry32(0xd91), n = noise(0xd92, S, S, 16, 16), stones = [];
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) stones.push([(i + (j % 2) * 0.5 + (r() - 0.5) * 0.5) * (S / 5), (j + (r() - 0.5) * 0.4) * (S / 6), 0.72 + r() * 0.36, r() < 0.3]);
+  const wrap = (d) => { d = Math.abs(d) % S; return Math.min(d, S - d); };
+  return paint(picture(S, S), (x, y) => {
+    let a = Infinity, b = Infinity, k = 0;
+    for (let i = 0; i < stones.length; i++) {
+      const dx = wrap(x - stones[i][0]), dy = wrap(y - stones[i][1]) * 1.5, d = Math.hypot(dx, dy);
+      if (d < a) { b = a; a = d; k = i; } else if (d < b) b = d;
+    }
+    const gap = b - a;
+    if (gap < 1.6) return [48, 44, 38];
+    const [, , tone, warm] = stones[k], lit = Math.min(1.12, 0.86 + gap * 0.03);
+    return shade(mix(warm ? [150, 132, 104] : [128, 126, 118], [176, 170, 156], 0.5 * n(x, y)), tone * lit);
+  });
+}
+
+/** A woodpile's face: split log ends packed in rows, pale heartwood with rings, a dark bark rim, shadow between. */
+function logEndsArt() {
+  const r = mulberry32(0xda1), logs = [];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) logs.push([(i + (j % 2) * 0.5) * 16 + (r() - 0.5) * 3, j * 16 + 8 + (r() - 0.5) * 2, 6.2 + r() * 1.6, 0.85 + r() * 0.25]);
+  const wrap = (d) => { d = Math.abs(d) % S; return Math.min(d, S - d); };
+  return paint(picture(S, S), (x, y) => {
+    for (const [cx, cy, rad, tone] of logs) {
+      const d = Math.hypot(wrap(x - cx), wrap(y - cy));
+      if (d > rad) continue;
+      if (d > rad - 1.4) return shade([84, 60, 40], tone);
+      const ring = Math.floor(d * 1.3) % 2 ? 0.92 : 1.02, split = Math.abs(wrap(x - cx) - wrap(y - cy)) < 0.6 && d > 2 ? 0.7 : 1;
+      return shade(mix([214, 180, 126], [176, 132, 82], d / rad), tone * ring * split);
+    }
+    return [34, 26, 20];
+  });
+}
+
+/** Bark: grey-brown furrows running up the picture. */
+function barkArt() {
+  const n = noise(0xdb1, S, S, 12, 3), m = noise(0xdb2, S, S, 24, 8);
+  return paint(picture(S, S), (x, y) => {
+    const furrow = Math.abs(Math.sin((x + 6 * n(x, y)) * 0.55));
+    return shade(mix([70, 54, 40], [132, 112, 90], furrow * 0.8 + 0.2 * m(x, y)), furrow < 0.25 ? 0.7 : 1);
+  });
+}
+
+/** A kitchen bed: dark tilled soil in furrows across, leafy greens and cabbages in rows along them. */
+function cropsArt() {
+  const r = mulberry32(0xdc1), n = noise(0xdc2, S, S, 16, 16);
+  const img = paint(picture(S, S), (x, y) => shade(mix([66, 46, 32], [100, 74, 52], n(x, y)), y % 16 < 3 ? 0.78 : 1));
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) {
+    const cx = i * (S / 6) + 5 + r() * 2, cy = row * 16 + 9, rad = 3.6 + r() * 1.6, col = row % 2 ? [92, 150, 64] : [70, 128, 86];
+    for (let y = Math.floor(cy - rad); y <= cy + rad; y++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
+      const d = Math.hypot(x - cx, y - cy) / rad;
+      if (d <= 1) put(img, ((x % S) + S) % S, ((y % S) + S) % S, shade(col, 1.15 - 0.45 * d + (((x * 5 + y * 3) % 4) === 0 ? -0.2 : 0)));
+    }
+  }
+  return img;
+}
+
+/** Cabbage leaves: overlapping pale-veined greens, the picture once round a head. */
+function leavesArt() {
+  const n = noise(0xdc5, S, S, 8, 4);
+  return paint(picture(S, S), (x, y) => {
+    const leaf = (x + Math.floor(y / 16) * 11) % 16, vein = leaf === 8 || leaf === 7 ? 1.25 : 1, edge = leaf === 0 ? 0.7 : 1;
+    return shade(mix([58, 112, 52], [126, 176, 96], 0.6 * n(x, y) + 0.3 * (y / S)), vein * edge);
+  });
+}
+
+/** Still water: deep green-blue, lighter ripples, a little sky caught in it. */
+function waterArt() {
+  const n = noise(0xdd1, S, S, 8, 8), m = noise(0xdd2, S, S, 4, 16);
+  return paint(picture(S, S), (x, y) => {
+    const ripple = Math.sin((y + 5 * m(x, y)) * 0.8);
+    return mix(mix([34, 58, 62], [62, 96, 102], n(x, y)), [150, 176, 182], ripple > 0.88 ? 0.5 : 0);
+  });
+}
+
+/** Washed linen: cream cloth in soft folds hanging down the picture, a hem at its foot. */
+function linenArt() {
+  const n = noise(0xde9, S, S, 6, 2);
+  return paint(picture(S, S), (x, y) => {
+    if (y < 3) return shade(CREAM, 0.8);
+    return shade(CREAM, 0.84 + 0.14 * Math.sin((x + 8 * n(x, y)) * 0.35) + (y > S - 5 ? -0.1 : 0));
   });
 }
 
@@ -252,6 +365,14 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.glass]: glassArt,
   [PROP_TEX.rune]: runeArt,
   [PROP_TEX.clay]: clayArt,
+  [PROP_TEX.wattle]: wattleArt,
+  [PROP_TEX.fieldstone]: fieldstoneArt,
+  [PROP_TEX.logEnds]: logEndsArt,
+  [PROP_TEX.bark]: barkArt,
+  [PROP_TEX.crops]: cropsArt,
+  [PROP_TEX.water]: waterArt,
+  [PROP_TEX.linen]: linenArt,
+  [PROP_TEX.leaves]: leavesArt,
   ...Object.fromEntries(SIGN_TRADES.map((trade, i) => [PROP_TEX.sign + i, () => signArt(trade)])),
 });
 /** Every record painted here. */

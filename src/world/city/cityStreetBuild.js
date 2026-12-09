@@ -1,7 +1,7 @@
 // @ts-check
 // GRAND CITIES, Parts 6 and 7 in the game: a town's townhouses along its streets (infill.js, townhouse.js) and its
-// street pieces (propPlan.js, props/) and the covered bridges between facing houses (bridgePlan.js), raised by the
-// pixel build after the towers and the raised ground, on the walkers' grid as the game cuts it. Returns the grid cells they take, cut from the town walkers' grid too, and the
+// street pieces (propPlan.js, props/), the covered bridges between facing houses (bridgePlan.js) and the gardens and
+// yards between them (yardPlan.js), raised by the pixel build after the towers and the raised ground, on the walkers' grid as the game cuts it. Returns the grid cells they take, cut from the town walkers' grid too, and the
 // rune lanterns' lights (blue, `runeLightsInto`). Everything is in the pixel's local frame, the town's frame moved by
 // `origin`. Pure planning (the same on every client), then meshes into the static batch and the collider.
 import { CityNavigation } from '../cityNavigation.js';
@@ -17,6 +17,7 @@ import { townhouseMesh, townhouseDoor, townhouseStorey, houseHash, hasFire } fro
 import { planBridges } from './bridgePlan.js';
 import { bridgeMesh } from './skybridge.js';
 import { planCityProps } from './propPlan.js';
+import { planYards } from './yardPlan.js';
 import { CITY_PROPS } from './props/index.js';
 import { propTextures } from './propArt.js';
 import { collectBlockFlats } from '../rmbFlats.js';
@@ -36,21 +37,21 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  * @param {{ loc: { width: number, height: number, blocks: any[] }, town: number, origin: number[],
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
- *   avoid?: number[][], infill: boolean, props: boolean,
+ *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean,
  *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
  *   frame); `lights` the pixel's lantern list, the oil lanterns join it
- * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, props: number, at: { houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][] } }}
- *   `at`: where the houses (x, z, yaw), bridges (x, y, z, yaw, span), lanterns (x, y, z, rune 1 / oil 0) and stalls
- *   (x, y, z) stand, pixel-local, for the probe; `flues` the chimney pots with a fire under them (x, y, z, seed), for
- *   their smoke (chimneySmoke.js)
+ * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, yards: number, props: number, at: { lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][] } }}
+ *   `at`: where the yards (x, y, z, kind: 0 garden, 1 yard, 2 well), houses (x, z, yaw), bridges (x, y, z, yaw,
+ *   span), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe; `flues` the
+ *   chimney pots with a fire under them (x, y, z, seed), for their smoke (chimneySmoke.js)
  */
 export function raiseCityStreets(o) {
-  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, props: 0, at: { houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
+  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, yards: 0, props: 0, at: { lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
   const { loc, origin: O } = o;
-  if (!loc?.blocks?.length || !(o.infill || o.props)) return out;
+  if (!loc?.blocks?.length || !(o.infill || o.props || o.yards)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
   // The pixel build uploads them with the statics (staticPictures.js).
   if (!texturesAdded) { texturesAdded = true; addVendorTextures(propTextures()); }
@@ -108,6 +109,22 @@ export function raiseCityStreets(o) {
     }
     buildings.push(...infillAsBuildings(placed, townhouseDoor));
     out.houses = placed.length;
+  }
+
+  if (o.yards) {
+    // Gardens and yards on the open ground left between the houses (the townhouses' doors among the doors kept free),
+    // before the street pieces, which then keep off them.
+    const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
+    const plan = planYards({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
+    for (const p of plan.pieces) {
+      const mesh = propMesh(p.name), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
+      o.addStatic(mesh, M, true);
+      if (p.solid) o.collide(mesh, M);
+      o.unionBox(transformedAabb(localAabb(mesh.positions), M));
+    }
+    for (const l of plan.lots) out.at.lots.push([l.x + O[0], o.groundAt(l.x, l.z) + O[1], l.z + O[2], ['garden', 'yard', 'well'].indexOf(l.kind)]);
+    take(plan.cells);
+    out.yards = plan.lots.length;
   }
 
   if (o.props) {
