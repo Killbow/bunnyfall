@@ -5,7 +5,18 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-09
 
-- New: Small harmless creatures now wander the wilderness outside towns: Mosscap, Puddle, Wooly, Fledge, Dumpling, Puddling and Tritail, who prefers to sit and watch. Walk up and they stop to look at you. Press on one to feed it some fresh food from your pack, once a day each; every creature has a favourite, and a fed one follows you around for a little while.
+- New: Small, harmless critters now live in the wilderness outside towns. Mosscap, Puddle, Wooly, Fledge, Dumpling and Puddling wander around their spot, and Tritail sits and watches you. Walk up close and they stop to look at you. They move to new places each day, and everyone finds them in the same places.
+- New: You can feed the critters. Look at one and press to give it fresh food from your pack, once a day each. Every critter has a favourite food (try a mushroom, fish, bread, an apple or an orange), and a fed critter follows you around for a little while.
+
+## 2026-12-08
+
+- New: Combat chains now. Swings, skills, dodges and leaps can cut into one another, so you can string moves together instead of waiting for each one to finish.
+- New: Dual short blades. With a short blade in each hand, alternating swings come out 30% faster, so a dagger and a tanto turn into a rapid flurry of cuts.
+- New: Swing straight out of a skill. Press attack during a skill's wind-up to cancel it into a basic attack. If the skill is already hitting, it finishes and your swing comes out at the first opening. One press is enough: the attack waits for you, so there is no need to mash through recovery.
+- New: One-handed dodges. With a one-handed weapon drawn, double-tap a direction to dash twice as far, twice as fast. Dodge out of your own swing or skill, then attack mid-dodge to cut it short and strike.
+- New: Two-handed leaps. With a two-handed weapon drawn, hold Jump and let go: a tap jumps about as high as normal, and a full one-second charge launches you up to three times higher. Attack or dodge to break off the charge, and double-tap a direction mid-leap to dodge in the air.
+- New: Midair combos. Leap skills now go off while you are airborne, and each one changes your course on the spot. Try it as a Lungaris with a Dai-Katana: charge a leap, use Falling Moon in the air, then Harebound before you land, and the last leap comes down as the landing strike. If a follow-up can't go off, your current leap carries on.
+- Changed: Combat abilities are on in ordinary offline games too, not only online or with the Combat Preview character.
 
 ## 2026-12-07
 
