@@ -22,14 +22,17 @@ import { MOBILE_TYPES } from '../../characters/mobileTypes.js';
 import { wordShare } from '../../combat/healthShare.js';
 import { EF_SHARD_HIT } from '../../net/engineFall/enginePatterns.js';
 import { t } from '../../ui/textManager.js';
+import { addAllyTargetSource, isLocalAlly } from '../../combat/allyExtraTargets.js';
 
 export const EF_HIT_MAX = 100_000; // the wire's bound on one blow (net/wire.js validEngineIn)
 const MOBILE = MOBILE_TYPES.IronAtronach; // a construct: its sounds and blood (sparks) for the Heart
 
 /**
- * What a blow meets: the Heart's body in the world, how to send a blow's number and the relay's health share.
+ * What a blow meets: the Heart's body in the world, how to send a blow's number (`land`, the player's; `landAlly`, the
+ * player's companions' and summons') and the relay's health share.
  * @typedef {{ body: () => ({ feet: number[], height: number, radius: number } | null), land: (d: number) => boolean,
- *   share: () => number | null, collider: () => any, audio: () => any, hitEffects: () => any }} EngineTarget
+ *   landAlly?: (d: number) => boolean, share: () => number | null, collider: () => any, audio: () => any,
+ *   hitEffects: () => any }} EngineTarget
  */
 /** @type {EngineTarget | null} */ let target = null;
 /** @type {any} */ let standIn = null;
@@ -93,6 +96,46 @@ export function engineBossSwing(playerWeapon, eye, lookDir, inViewFn) {
   }
   return met;
 }
+
+// The Heart as the page's own allies meet it (combat/allyExtraTargets.js): one record while the fall lasts, alive only
+// while this player's blows may reach it. Their blows (a swing, a shaft) go through its damage door as `ah` words, on
+// the relay's smaller purse for allies; nothing is taken locally. Its stand-in is its own, so its health can read 0
+// (a target machine lets go of it) without touching the player's.
+/** @type {any} */ let allyIn = null;
+function allyEntity() {
+  if (!allyIn) {
+    const e = bossStandIn({ mobile: MOBILE }, t('engineFall.boss.name', 'The Orrery Heart'), () => target?.share() ?? null);
+    e.armor = 100; e.armorValues = new Array(7).fill(100); e.skills = 0; e.items = null;
+    const whole = e.maxHealth;
+    Object.defineProperty(e, 'health', { get: () => (bodyNow() ? whole : 0), set() {}, configurable: true });
+    allyIn = e;
+  }
+  return allyIn;
+}
+// Allies close to a foe by its middle, not its skin (enemyMotor.js CLASSIC_MELEE_DISTANCE_VS_AI): a middle at a
+// standing body's height keeps a swing's reach at the Heart's skin instead of inside it, and shafts are aimed there.
+const HEART_MIDDLE_M = 0.9;
+let heartFeet = [0, 0, 0];
+const heartAi = {
+  isHostile: true, yaw: 0, target: /** @type {any} */ (null), height: 3.4, radius: 1.4, centreOffset: HEART_MIDDLE_M,
+  get feet() {
+    const b = bodyNow();
+    if (b) { heartFeet = b.feet; heartAi.height = b.height; heartAi.radius = b.radius; }
+    return heartFeet;
+  },
+  set feet(_v) {},
+};
+const landAlly = (/** @type {number} */ d) => { const n = engineHitWord(d); return n > 0 && !!target?.landAlly?.(n); };
+export const engineHeartFoe = {
+  engineHeart: true, mobileType: MOBILE, bloodIndex: ENEMY_BASICS[MOBILE]?.bloodIndex ?? 0, ai: heartAi,
+  get dead() { return !bodyNow(); },
+  set dead(_v) {},
+  get entity() { return allyEntity(); },
+  set entity(_v) {},
+  /** A blow from one of this page's allies; anything else (a hostile foe, a peer's puppet) is ignored. */
+  hurtFromFoe(/** @type {number} */ d, /** @type {any} */ _dir, /** @type {any} */ striker) { return isLocalAlly(striker) ? landAlly(d) : false; },
+};
+addAllyTargetSource(() => (bodyNow() ? engineHeartFoe : null));
 
 /** The arrows' box targets, the Heart's added (scenes/frame/combatFrame.js). @param {any[] | null} others */
 export function engineBossBoxes(others) {

@@ -28,6 +28,7 @@ try {
       const { createHerbAct } = await import('/src/professions/herbAct.js');
       const { createTraceAct } = await import('/src/professions/traceAct.js');
       const { createFishAct } = await import('/src/professions/fishAct.js');
+      const { createBeatAct } = await import('/src/professions/beatAct.js');
       const { setProfCueSink } = await import('/src/professions/profSounds.js');
       setProfCueSink(() => {});
       window.__hud = createProfHud({ anchor: () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2, focal: window.innerHeight / 2 / Math.tan((65 * Math.PI) / 360) }) });
@@ -36,6 +37,9 @@ try {
       const acts = {
         mine: () => { const a = createMineAct({ tier: 2, rng: cycle() }); a.tick(0.1, { aim: { yaw: -4.6, pitch: 2.2 } }); a.tick(0.1, { attack: true, aim: { yaw: -4.6, pitch: 2.2 } }); a.tick(0.6, { aim: { yaw: 1, pitch: -1 } }); a.tick(0.05, { attack: true, aim: { yaw: 1, pitch: -1 } }); return [a, '', {}]; },
         chop: () => { const a = createChopAct({ tier: 2, rank: 40 }); a.tick(0.9, {}); a.tick(0.01, { attack: true }); a.tick(0.5, {}); return [a, '', {}]; },
+        beat: () => { const a = createBeatAct({ outcome: 7 }); a.tick(0.01, {}); a.tick(0.6, {}); return [a, 'E', {}]; },
+        beatNow: () => { const a = createBeatAct({ outcome: 7 }); a.tick(0.01, {}); a.tick(1.6, {}); return [a, 'LEFT CLICK', {}]; },
+        beatEarly: () => { const a = createBeatAct({ outcome: 7 }); a.tick(0.01, {}); a.tick(0.4, { attack: true }); a.tick(0.3, {}); return [a, 'E', {}]; },
         steady: () => { const a = createHerbAct({ kind: 'steady' }); run(10, () => a.tick(0.1, { held: true })); return [a, 'E', {}]; },
         bruised: () => { const a = createHerbAct({ kind: 'steady' }); a.tick(0.1, { held: true }); run(8, () => a.tick(0.1, { held: true, view: { yaw: 9, pitch: 0 } })); return [a, 'E', {}]; },
         basket: () => { let r = 0; const a = createHerbAct({ kind: 'basket', rng: () => ((r += 0.37) % 1) }); run(5, () => a.tick(0.1, {})); a.tick(0.05, { attack: true }); run(6, () => a.tick(0.1, {})); a.tick(0.3, {}); return [a, 'tap the glint', {}]; },
@@ -73,7 +77,7 @@ try {
       check(seen.hint.length > 0 && seen.hintL >= 0 && seen.hintR <= vw, `${at}: the hint on the screen (${seen.hintL}..${seen.hintR})`);
       check(seen.marks > 0 && seen.left >= 0 && seen.right <= vw, `${at}: the marks on the screen (${seen.marks}, ${seen.left}..${seen.right})`);
       check(seen.sw <= vw, `${at}: no sideways scroll (${seen.sw})`);
-      if (name === 'chop') check(reduced ? seen.ring === 'none' && seen.bar !== 'none' : seen.ring !== 'none' && seen.bar === 'none', `${at}: ${reduced ? 'the still bar' : 'the ring'}`);
+      if (name === 'chop' || name.startsWith('beat')) check(reduced ? seen.ring === 'none' && seen.bar !== 'none' : seen.ring !== 'none' && seen.bar === 'none', `${at}: ${reduced ? 'the still bar' : 'the ring'}`);
       const w = Math.min(vw, 420), h = 300;
       const file = `${out}/${tag}-${name}.png`;
       await page.screenshot({ path: file, clip: { x: (vw - w) / 2, y: vh / 2 - h / 2, width: w, height: h } });

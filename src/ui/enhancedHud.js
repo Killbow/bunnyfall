@@ -15,6 +15,7 @@ import { hudRenown } from './hudRenown.js';
 import { survivalHudChips } from '../systems/survival/status.js';
 import { vampireHudChips, vampireStatus } from '../systems/vampire/vitae.js';
 import { beastStageName } from '../systems/vampire/bloodLaw.js';
+import { noMercyOn } from '../combat/noMercy.js';
 import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR } from './hudStatus.js';
 import { sigilRuneTileSrc } from './sigilRune.js';
 import { techniqueGlyphTileSrc } from './techniqueGlyph.js';
@@ -1002,6 +1003,7 @@ function drawStatus(vitals, opts, live = null) {
   if (zone) all.unshift(...statusTiles({ zone }));
   const rules = madeRulesTile(madeLevelHere(), regenPausedMs());
   if (rules) all.unshift(...statusTiles({ rules }));
+  if (noMercyOn()) all.unshift(...statusTiles({ noMercy: true }));
   const vp = `${globalThis.innerWidth}x${globalThis.innerHeight}x${last.scale ?? 1}`;
   if (last.statVp !== vp) { last.statVp = vp; last.statTick = -1; }
   last.statTick = ((last.statTick ?? -1) + 1) % STAT_MEASURE_EVERY;

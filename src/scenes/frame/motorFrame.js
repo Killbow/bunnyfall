@@ -419,6 +419,7 @@ export function createMotorFrame(shared) {
         if (!_seasonHeld) applyFallLanding(playerEntity, player.landedFallDistance, {
           sound: immersiveFootsteps.fallSoundSink((id, vol) => audio.playOneShot(id, vol)),   // AUDIT 58: the caller's FootstepVolumeScale rides through; IF1: the mod's own landing when it owns the stride
           inOutdoorWater: isOutdoorWaterTile(playerGroundTile()),
+          overworld: true,   // BUNNYFALL (2026-12-09): no fall damage outdoors (shared.js applyFallLanding)
         });
         // ROAD-B (b3): the exterior surface model, recomputed every
         // frame exactly where PlayerMotor.Update recomputes it

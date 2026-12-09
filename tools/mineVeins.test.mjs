@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { cveinKey, mineVeins, mineVeinOf, MINE_RESET_MAX, MINE_VEINS_PER_DAY, MINE_VEINS_MAX } from '../src/net/mine/mineVeins.js';
+import { cveinKey, mineVeins, mineVeinOf, MINE_RESET_MAX, MINE_VEINS_PER_DAY, MINE_VEINS_MAX, VEIN_SIDE_M } from '../src/net/mine/mineVeins.js';
 import { mineLayout, mineOresAt, mineIsRich, MINE_RICH_ORES } from '../src/net/mine/mineLayout.js';
 import { parseNodeKey, NODE_KINDS } from '../src/net/nodeLaw.js';
 import { minedMaterial } from '../src/net/professionLaw.js';
@@ -37,7 +37,7 @@ test('veins stand by the walls, off the holes, with tiers from their ore', () =>
       const c = chambers.get(v.chamber);
       assert.ok(c, 'a vein belongs to a chamber');
       perChamber.set(v.chamber, (perChamber.get(v.chamber) ?? 0) + 1);
-      assert.ok(c.walls.some((w) => Math.hypot(w.at[0] - v.at[0], w.at[1] - v.at[1], w.at[2] - v.at[2]) <= 1.5), 'within 1.5 m of a wall slot');
+      assert.ok(c.walls.some((w) => Math.hypot(w.at[0] - v.at[0], w.at[1] - v.at[1], w.at[2] - v.at[2]) <= VEIN_SIDE_M + 0.5), 'within about VEIN_SIDE_M of a wall slot');
       for (const h of c.holes) assert.ok(Math.hypot(h.at[0] - v.at[0], h.at[2] - v.at[2]) >= 2, 'at least 2 m from a hole');
       assert.equal(v.tier, minedMaterial(v.material).tier);
       assert.equal(v.n[1], 0);
@@ -49,6 +49,40 @@ test('veins stand by the walls, off the holes, with tiers from their ore', () =>
       for (const v of veins) if (s.chambers.some((c) => c.id === v.chamber)) assert.ok(allowed.includes(v.material), `${v.material} in section ${i}`);
     });
   }
+});
+
+// A wall slot is also a plank (shoring) point. A vein on the slot itself took the looks aimed at the plank: the gather
+// look picks a node within 12 degrees and 2.5 m before the activation ray (src/professions/gatherHost.js findTarget,
+// hoverHit), and the vein stood 1.35 m in front of the plank point's marker (0.85 m out, src/systems/mine/mineHost.js).
+test('veins stand beside the plank points, so a look at a plank point from in front reaches the plank', () => {
+  const look = (eye, dir, p) => {
+    const lift = 0.4, top = 1.3, at = [p[0], p[1] + lift, p[2]];
+    const dx = at[0] - eye[0], dy = at[1] - eye[1], dz = at[2] - eye[2];
+    if (Math.hypot(dx, dz) > 2.5 || Math.abs(dy) > 2.5) return false;
+    const run = dir[0] * dx + dir[2] * dz;
+    const up = run > 0 ? Math.max(dy - lift, Math.min(dy - lift + top, (dir[1] * (dx * dx + dz * dz)) / run)) : dy;
+    const d = Math.hypot(dx, up, dz) || 1, dl = Math.hypot(...dir);
+    return Math.acos(Math.max(-1, Math.min(1, (dx * dir[0] + up * dir[1] + dz * dir[2]) / (d * dl)))) * 180 / Math.PI < 12;
+  };
+  let veins = 0, onSlot = 0, looks = 0, taken = 0;
+  for (const mine of MINES) for (const reset of [...RESETS, 1000, 1002, 1004]) {
+    const layout = mineLayout(mine, reset), all = mineVeins(layout);
+    for (const c of layout.sections.flatMap((s) => s.chambers)) {
+      const mine = all.filter((v) => v.chamber === c.id);
+      veins += mine.length;
+      onSlot += mine.filter((v) => c.walls.some((w) => Math.hypot(w.at[0] - v.at[0], w.at[2] - v.at[2]) < 0.5)).length;
+      const stands = mine.map((v) => [v.at[0] + v.n[0] * 1.35, c.c[1], v.at[2] + v.n[2] * 1.35]);
+      for (const w of c.walls) for (const th of [-30, -15, 0, 15, 30]) for (const D of [1.2, 1.8, 2.5]) {
+        const m = [w.at[0] + w.n[0] * 0.85, w.at[1] - 0.15, w.at[2] + w.n[2] * 0.85];
+        const a = Math.atan2(w.n[2], w.n[0]) + th * Math.PI / 180, eye = [m[0] + Math.cos(a) * D, c.c[1] + 1.6, m[2] + Math.sin(a) * D];
+        const dir = [m[0] - eye[0], m[1] - eye[1], m[2] - eye[2]];
+        looks++;
+        if (stands.some((p) => look(eye, dir, p))) taken++;
+      }
+    }
+  }
+  assert.ok(onSlot / veins < 0.04, `veins left on a plank point: ${onSlot} of ${veins}`);
+  assert.ok(taken / looks < 0.02, `looks at a plank point taken by a vein: ${taken} of ${looks}`);
 });
 
 test('veins are drawn per mine and reset', () => {

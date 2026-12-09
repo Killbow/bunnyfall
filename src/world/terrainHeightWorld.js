@@ -1,4 +1,4 @@
-// Terrain height for the world: the bilinear ground height the player walks on.
+// Terrain height for the world: the ground height the player walks on, the drawn surface's own triangles.
 // It reads through the floating-origin translation of the current pixel, with the height cell size and sail pad.
 import { HEIGHTMAP_DIMENSION, TERRAIN_SIZE } from './terrainSampler.js';
 
@@ -27,9 +27,13 @@ export function createTerrainHeightWorld(shared) {
       const sx = fx - ix;
       const sz = fz - iz;
       const at = (a, b) => p.samples[a * HEIGHTMAP_DIMENSION + b] * worldHeight;
-      const h =
-        at(ix, iz) * (1 - sx) * (1 - sz) + at(ix + 1, iz) * sx * (1 - sz) +
-        at(ix, iz + 1) * (1 - sx) * sz + at(ix + 1, iz + 1) * sx * sz;
+      // BUNNYFALL (2026-12-09): the drawn surface's two planes a cell (terrainSurface.js surfaceHeightAt, stride 1), not
+      // a bilinear blend: across a cliff cell the blend stood up to 6 m off the drawn face, a floor in the air beside the
+      // cliff. The landform lift (landforms.js landformLiftField) splits its cells the same way.
+      const h00 = at(ix, iz), h10 = at(ix + 1, iz), h01 = at(ix, iz + 1), h11 = at(ix + 1, iz + 1);
+      const h = sz >= sx
+        ? h00 + sz * (h01 - h00) + sx * (h11 - h01)
+        : h00 + sx * (h10 - h00) + sz * (h11 - h10);
       return h + t[1];
     }
     return -Infinity;

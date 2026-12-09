@@ -194,3 +194,33 @@ test('her top is a billboard handed to the draw at her waist, and gone when she 
   host.frame(at(0, 9), 0);
   assert.equal(host.batches().length, 0);
 });
+
+// BUNNYFALL (2026-12-09): her charge and spit land on this page's own companions and summons as on the player.
+test('a charge and a spit hurt this page\'s allies in her path, once each; peers\' puppets and foes are left alone', () => {
+  const hurtBy = /** @type {Map<string, number[]>} */ (new Map());
+  const mk = (/** @type {string} */ name, /** @type {number[]} */ feet, o = {}) => ({
+    name, ai: { feet }, entity: { team: 'PlayerAlly', health: 100, maxHealth: 100 }, ...o,
+    hurtFromFoe: (/** @type {number} */ n) => { hurtBy.set(name, [...(hurtBy.get(name) ?? []), n]); },
+  });
+  const foes = [
+    mk('mech', at(0, 0)), mk('summon', at(5, 5)),
+    mk('peer', at(0, 0), { puppet: true }),
+    mk('foe', at(0, 0), { entity: { team: 'PlayerEnemy', health: 100, maxHealth: 100 } }),
+    mk('beside', at(0, WIDOW.bodyR + 1.5)),
+  ];
+  let now = 10000;
+  const host = createWidowHost({
+    renderer: null, ctx: { dynamicDraws: [], foes }, layout, say: () => {}, hurt: () => {}, clock: () => now,
+    audio: { start() {}, stop() {}, playing: () => false },
+  });
+  host.state(boss({ ph: 'charge', a: 10000, u: 12000, fx: -10, fz: 0, tx: 10, tz: 0, x: 10, z: 0, yaw: Math.PI / 2, now: 10000 }));
+  for (; now <= 12000; now += 50) host.frame(at(0, 15), now);
+  assert.deepEqual(hurtBy.get('mech'), [Math.ceil(WIDOW_HURT.charge * 100)], 'the charge, once');
+  assert.equal(hurtBy.has('peer'), false, 'a peer\'s companion is judged on its owner\'s page');
+  assert.equal(hurtBy.has('foe'), false);
+  assert.equal(hurtBy.has('beside'), false);
+  host.state(boss({ ph: 'spit', a: 12000, u: 13400, x: -8, z: 0, tx: 5, tz: 5, now: 12000 }));
+  for (; now <= 13600; now += 50) host.frame(at(0, 15), now);
+  assert.deepEqual(hurtBy.get('summon'), [Math.ceil(WIDOW_HURT.spit * 100)], 'the spit where it landed');
+  assert.deepEqual(hurtBy.get('mech'), [Math.ceil(WIDOW_HURT.charge * 100)], 'nothing more where it did not');
+});

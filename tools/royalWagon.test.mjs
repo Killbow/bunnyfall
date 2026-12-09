@@ -90,7 +90,7 @@ test('park words carry kind 3 and six riders on world283', () => {
   assert.equal(validParkData({ ...word, r: { ...word.r, wk: 4 } }).r.wk, undefined);
   assert.ok(validPassengers(new Array(6).fill(0).map((_, i) => [`acct${i}`, i])));
   assert.equal(validPassengers(new Array(7).fill(0).map((_, i) => [`acct${i}`, i])), null);
-  assert.equal(RELAY_VERSION, 'world295');
+  assert.equal(RELAY_VERSION, 'world297');
   assert.equal(ROYAL_WAGON_RELAY_MIN, 283);
   assert.equal(relaySupportsRoyal('world282'), false);
   assert.equal(relaySupportsRoyal('world283'), true);

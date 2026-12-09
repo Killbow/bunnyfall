@@ -3166,6 +3166,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   box-shadow: inset 0 0 0 1px #ad8b535c;
 }
 .inv-tip > .card.card-illustrated > dl.stats,
+.inv-tip > .card.card-illustrated > .cmp > dl.stats,
 .card.card-illustrated .card-item-columns > dl.stats,
 .pack-shell .card.card-illustrated > dl.stats,
 .pack-shell .card.card-illustrated > .card-body > dl.stats {
@@ -3183,6 +3184,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   min-width: 0; overflow-wrap: anywhere; white-space: normal;
 }
 .card.card-illustrated dl.stats > .pair > dt { text-align: start; letter-spacing: .08em; }
+.inv-tip > .card.card-illustrated > .cmp > dl.stats > .pair { grid-template-columns: auto minmax(0, 1fr); }   /* a comparison's value (before, after, deltas) takes what its label leaves */
 .card.card-illustrated dl.stats > .pair > dd { text-align: end; font-variant-numeric: tabular-nums; }
 .card.card-illustrated { container-type: inline-size; }
 .card-item-columns { display: grid; gap: .5rem; }

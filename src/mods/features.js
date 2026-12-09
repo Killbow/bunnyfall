@@ -385,6 +385,15 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'hotbarModifiers', initial: false, online: 'player' }),
   }),
   Object.freeze({
+    id: 'hotbar-rows',
+    group: 'interface',
+    get title() { return t('features.hotbarRows.title', 'Hotbar rows for Shift and Ctrl'); },
+    get note() { return t('features.hotbarRows.note', 'With hotbar sets on Shift, Ctrl, and Alt on, shows set II (Shift) and set III (Ctrl) as rows above the bar. The row of the modifier you hold lights up. Off shows one row, which changes to the held set while a modifier is held.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'hotbarRows', initial: false, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'weapon-glow',
     group: 'sight',
     get title() { return t('features.weaponGlow.title', 'Weapon glow'); },

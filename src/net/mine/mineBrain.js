@@ -151,11 +151,11 @@ export function stepMine(state, op, nowS) {
   }
   if (op?.op === 'den' || op?.op === 'widow' || op?.op === 'bp') return widowOp(state, op, none);
   if (op?.op === 'smash' || op?.op === 'reach') return state.sealedUntil > 0 ? none('sealed') : op.op === 'smash' ? smashOp(state, op, nowS, none) : reachOp(state, op, none);
-  if (!['strike', 'prop', 'drill', 'take', 'lamp'].includes(op?.op)) return none('bad');
+  if (!['strike', 'prop', 'drill', 'take', 'stop', 'lamp'].includes(op?.op)) return none('bad');
   if (state.sealedUntil > 0) return none('sealed');
   const { s, c } = op;
   if (!valid(state, s, c)) return none('bad');
-  if (op.op === 'drill' || op.op === 'take') return drillOp(state, op, nowS, none);
+  if (op.op === 'drill' || op.op === 'take' || op.op === 'stop') return drillOp(state, op, nowS, none);
   if (op.op === 'lamp') {
     if ((state.lamps ?? []).some((l) => l.s === s && l.c === c)) return none('lit');
     const st = copy(state);
@@ -212,6 +212,7 @@ function drillOp(state, op, nowS, none) {
     return { state: st, events: [`drill:${s}:${c}:${op.k}`] };
   }
   if (!here) return none('no-drill');
+  if (op.op === 'stop') return here.by === by ? stopped(st, here, hole, nowS, by) : none('not-yours');
   if (here.by !== by && !(here.crew ?? []).includes(by)) return none('not-yours');
   const n = drillHopper(here, nowS);
   if (n <= 0) return none('empty');
@@ -219,6 +220,27 @@ function drillOp(state, op, nowS, none) {
   st.hauls = (st.hauls ?? 0) + 1;
   if (!drillRunning(here, nowS)) st.drills = /** @type {any[]} */ (st.drills).filter((d) => d !== here);
   return { state: st, events: [], haul: { s, c, k: op.k, ore: hole.ore, n, by, seq: st.hauls } };
+}
+
+/**
+ * BUNNYFALL (2026-12-09): a drill taken up by its setter before its shift ends. It stops now and leaves the mine; the
+ * whole runs it made are hauled from its hopper to the setter (the cycle's own rule, as when a setter leaves the mine:
+ * the run under way is lost, the fuel is spent) and the runs it never reached stay in the seam. Only the setter takes
+ * a drill up; a crewman still only empties the hopper. Once taken up there is no drill to stop or empty again.
+ * @param {MineState} st a copy, the drill `here` in it @param {import('./mineDrill.js').MineDrillState} here
+ * @param {{ ore: string }} hole @param {number} nowS @param {string} by the setter
+ */
+function stopped(st, here, hole, nowS, by) {
+  // the runs since the last tick, kept against the seam as the tick would (the relay ticks before every word, so there
+  // it is none): a drill gone from the mine is never ticked again
+  const key = mineOreKey(here.s, here.c, here.k), work = /** @type {Record<string, number>} */ (st.oreWork);
+  const runs = drillRuns(here, nowS) - drillRuns(here, Math.min(nowS, st.ticked ?? nowS));
+  if (runs > 0 && oreRunsLeft(work, key) > 0) work[key] = Math.min(MINE_ORE_RUNS, (work[key] ?? 0) + runs);
+  const n = drillHopper(here, nowS);
+  st.drills = /** @type {any[]} */ (st.drills).filter((d) => d !== here);
+  if (n <= 0) return { state: st, events: [] };
+  st.hauls = (st.hauls ?? 0) + 1;
+  return { state: st, events: [], haul: { s: here.s, c: here.c, k: here.k, ore: hole.ore, n, by, seq: st.hauls } };
 }
 
 /**

@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installParts } from '../server/src/room/install.js';
 import {
-  EnginePart, efHitTake, EF_HIT_CAP_X, EF_BUCKET_DEPTH_X, EF_LEDGER_PREFIX, efLedgerKey, EF_REST_MS, EF_INTERNAL_RC, EF_RC_PREFIX, efReceiptKeyOf,
+  EnginePart, efHitTake, EF_HIT_CAP_X, EF_BUCKET_DEPTH_X, EF_BUCKET_RATE_X, EF_ALLY_PURSE, EF_ALLY_HIT_CAP_X, EF_ALLY_BUCKET_DEPTH_X,
+  EF_ALLY_BUCKET_RATE_X, EF_ALLY_HIT_HZ_MAX, EF_HIT_HZ_MAX, EF_LEDGER_PREFIX, efLedgerKey, EF_REST_MS, EF_INTERNAL_RC, EF_RC_PREFIX, efReceiptKeyOf,
   EF_RC_KEEP_MS, EF_TELL_RETRY_MS,
 } from '../server/src/world/engineFall.js';
 import { AlarmPart } from '../server/src/room/alarm.js';
@@ -12,6 +13,7 @@ import { mintEngineReceipt } from '../src/net/engineFall/engineReceipt.js';
 import { DispatchPart } from '../server/src/message/dispatch.js';
 import {
   SOCIAL_ROOM, worldRoom, validEngineIn, validEngineOut, parseClient, RELAY_VERSION, ENGINE_RELAY_MIN, relaySupportsEngine,
+  ENGINE_ALLY_RELAY_MIN, relaySupportsEngineAllies, ENGINE_ALLY_HZ_MAX, engineAllyGate,
 } from '../src/net/wire.js';
 import { engineTimes, engineFallN, EF_CIRCLE_R, EF_GATHER_MS, EF_BREAK_MS, EF_WAVES, EF_LOST_MS } from '../src/net/engineFall/engineFallLaw.js';
 import { EF_CALL_MS, engineTally, engineNativeOf } from '../src/net/engineFall/engineSiteLaw.js';
@@ -369,7 +371,7 @@ test('switched off, every ef frame is ignored', async () => {
 });
 
 test('the wire carries engine frames, and only to a relay that knows them', () => {
-  assert.equal(RELAY_VERSION, 'world295');
+  assert.equal(RELAY_VERSION, 'world297');
   assert.equal(ENGINE_RELAY_MIN, 282);
   assert.equal(relaySupportsEngine('world282'), true);
   assert.equal(relaySupportsEngine('world281'), false);
@@ -387,6 +389,75 @@ test('the wire carries engine frames, and only to a relay that knows them', () =
   assert.deepEqual(validEngineOut({ k: 'rc', r: 'n1.abc.' }), { k: 'rc', r: 'n1.abc.' });
   assert.equal(validEngineOut({ k: 'cast', n: 5, px: 1, py: 2, casts: [{ key: 'boom', at: 1, seed: 1, node: 0 }] }), null);
   assert.deepEqual(validEngineOut({ k: 'cast', n: 5, px: 1, py: 2, casts: [{ key: 'slam', at: 1, seed: 1, node: 0, aim: { x: 1, z: -2 } }] }).casts[0].aim, { x: 1, z: -2 });
+});
+
+test('the allies\' `ah` word: validated like a hit, said only to a relay that keeps their purse', () => {
+  assert.equal(ENGINE_ALLY_RELAY_MIN, 296);
+  assert.ok(relaySupportsEngineAllies(RELAY_VERSION));
+  assert.equal(relaySupportsEngineAllies('world295'), false);
+  assert.equal(relaySupportsEngineAllies(null), false);
+  assert.deepEqual(validEngineIn({ k: 'ah', n: 5, px: 1, py: 2, d: 30, x: 1 }), { k: 'ah', n: 5, px: 1, py: 2, d: 30 });
+  for (const d of [0, -1, 1.5, 100_001, '30', null, undefined, NaN]) assert.equal(validEngineIn({ k: 'ah', n: 5, px: 1, py: 2, d }), null, `d=${d}`);
+  assert.equal(validEngineIn({ k: 'ah', n: 5, px: 1.5, py: 2, d: 3 }), null);
+  assert.deepEqual(parseClient(JSON.stringify({ t: 'ef', k: 'ah', n: 5, px: 1, py: 2, d: 30 }), { hasHello: true }), { t: 'ef', k: 'ah', n: 5, px: 1, py: 2, d: 30 });
+  assert.ok(parseClient(JSON.stringify({ t: 'ef', k: 'ah', n: 5, px: 1, py: 2, d: 0 }), { hasHello: true }).error);
+  assert.ok(parseClient(JSON.stringify({ t: 'ef', k: 'ah', n: 5, px: 1, py: 2, d: 1e9 }), { hasHello: true }).error);
+  // the page's own gate runs at the relay's rate, so a flood never reaches the wire
+  assert.equal(ENGINE_ALLY_HZ_MAX, EF_ALLY_HIT_HZ_MAX);
+  let bucket = null, passed = 0;
+  for (let i = 0; i < 100; i++) { const g = engineAllyGate(bucket, 1000 + i * 10); bucket = g.bucket; if (g.pass) passed++; }
+  assert.ok(passed <= ENGINE_ALLY_HZ_MAX + 2, `about two a second over one second, got ${passed}`);
+});
+
+test('the allies\' purse is small: at most a quarter of the reference rate held up, and far under the player\'s', () => {
+  assert.equal(EF_ALLY_PURSE.hz, EF_ALLY_HIT_HZ_MAX);
+  assert.ok(EF_ALLY_HIT_HZ_MAX < EF_HIT_HZ_MAX && EF_ALLY_HIT_CAP_X < EF_HIT_CAP_X);
+  assert.ok(EF_ALLY_BUCKET_DEPTH_X < EF_BUCKET_DEPTH_X && EF_ALLY_BUCKET_RATE_X <= EF_BUCKET_RATE_X / 6);
+  const ref = 40, t0 = 1_000_000, ab = {};
+  assert.equal(efHitTake(ab, 'x', 1e9, ref, t0, EF_ALLY_PURSE), Math.floor(EF_ALLY_HIT_CAP_X * ref), 'one blow is capped');
+  // a flood of a hundred blows a second for a minute takes no more than the depth plus the refill
+  let total = Math.floor(EF_ALLY_HIT_CAP_X * ref), n = 1;
+  for (let ms = 10; ms <= 60_000; ms += 10) { const got = efHitTake(ab, 'x', 1e9, ref, t0 + ms, EF_ALLY_PURSE); total += got; if (got > 0) n++; }
+  assert.ok(total <= (EF_ALLY_BUCKET_DEPTH_X + EF_ALLY_BUCKET_RATE_X * 60) * ref + 1, `took ${total}`);
+  assert.ok(n <= EF_ALLY_HIT_HZ_MAX * 60 + EF_ALLY_HIT_HZ_MAX, `${n} blows landed`);
+  // the player's purse for the same account is a different object, untouched
+  const hb = {};
+  assert.equal(efHitTake(hb, 'x', 1e9, ref, t0 + 60_000), Math.floor(EF_HIT_CAP_X * ref));
+});
+
+test('allies\' blows land on their own purse: never the player\'s, never from outside or from a stranger', async () => {
+  const w = await world();
+  w.join('a', { cl: 12 });
+  w.join('b');
+  await w.say('a', { k: 'in', lv: 12 });
+  await toBoss(w, 'a');
+  await pass(w, EF_ARRIVE_MS + EF_SKY_MS + 100);
+  const rec = recOf(w.cell);
+  assert.equal(rec.boss.ph, 'crash');
+  const ref = bossDpsRef(12, true), full = rec.boss.hp, said = rec.led.fighters.acctaxx.said;
+  // not enrolled (b), or outside the circle (a): nothing
+  await w.say('b', { k: 'ah', d: 50 });
+  assert.equal(rec.boss.hp, full);
+  assert.equal(rec.ab.acctbxx, undefined);
+  w.move('a', outside());
+  await w.say('a', { k: 'ah', d: 50 });
+  assert.equal(rec.boss.hp, full);
+  w.move('a', inside());
+  // a flood of allies' blows in one second takes at most the depth, and no presence and nothing of the player's purse
+  for (let i = 0; i < 40; i++) { w.clock.now += 25; await w.say('a', { k: 'ah', d: 100_000 }); }
+  const took = full - rec.boss.hp;
+  assert.ok(took > 0, 'allies hurt the Heart');
+  assert.ok(took <= Math.floor(EF_ALLY_HIT_CAP_X * ref) * (EF_ALLY_HIT_HZ_MAX + 1), `took ${took}`);
+  assert.ok(took <= (EF_ALLY_BUCKET_DEPTH_X + EF_ALLY_BUCKET_RATE_X) * ref, 'within the allies\' depth and one second of refill');
+  assert.equal(rec.hb.acctaxx, undefined, 'the player\'s own purse is never opened by an ally');
+  assert.ok(rec.ab.acctaxx, 'the allies\' purse is');
+  assert.equal(rec.led.fighters.acctaxx.said, said, 'an ally\'s blow is not the player\'s presence');
+  // the player's own blow still takes a full one
+  const before = rec.boss.hp;
+  await w.say('a', { k: 'hit', d: 100_000 });
+  assert.equal(before - rec.boss.hp, Math.floor(EF_HIT_CAP_X * ref));
+  // the checkpoint keeps the allies' purse with the record
+  await w.cell._efBeat(w.clock.now + 50);
 });
 
 test('a lost fall still pays the waves its fighters cleared, and nothing for the boss', async () => {

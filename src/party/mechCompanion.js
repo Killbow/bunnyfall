@@ -11,6 +11,7 @@ import { registerModSaveData } from '../saves/modSaveData.js';
 import { contentOn } from '../mods/contentOff.js';
 import { MECH_MOBILE, MECH_REBUILD_MIN, mechStep, mechStrength, mechFights } from '../net/mine/mineMech.js';
 import { t } from '../ui/textManager.js';
+import { BLOODLESS_INDEX } from '../combat/bloodDecals.js';
 
 export const MECH_SAVE_VENDOR = 'bunnyfall-mech';
 // a failed read of its step waits this long before the next
@@ -98,6 +99,9 @@ export function mechParty({ level, on = () => contentOn('mechCompanion'), say = 
 export function mechStood(/** @type {any} */ c, /** @type {any} */ rec, /** @type {number} */ level) {
   const { hpK, dmgK, shotK } = mechStrength(c.mech, level), e = rec.entity;
   rec.mech = mechStep(c.mech);
+  // a machine: it throws sparks, never blood, though it fights as the Archer (the pools' bleed views and the blow's
+  // splash read the body's own `bloodIndex` before its mobile's)
+  rec.bloodIndex = BLOODLESS_INDEX;
   if (e) {
     const base = rec.mechBase ??= { maxHealth: Number(e.maxHealth) || 1, damageScale: Number(e.damageScale) || 1 };
     e.maxHealth = Math.max(1, Math.round(base.maxHealth * hpK));
@@ -105,6 +109,8 @@ export function mechStood(/** @type {any} */ c, /** @type {any} */ rec, /** @typ
     e.damageScale = base.damageScale * dmgK;
   }
   if (rec.attack) { rec.attack.shotK = shotK; rec.attack.rangedAttack = true; }
+  // it fights as the Archer but never swings: up close it keeps shooting (characters/enemyAttack.js `rangedOnly`)
+  if (rec.ai) rec.ai.rangedOnly = true;
 }
 
 /**

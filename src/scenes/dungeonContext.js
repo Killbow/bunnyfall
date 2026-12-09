@@ -4079,7 +4079,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   // Two lifetimes, two bindings, and destroy() ends this one by name.
   const bloodMarks = createBloodMarks({ renderer, collider: () => collider, settings: bloodDecalDeps });
   /** BLOOD2c: how the bleeding ledger reads one of this dungeon's bodies. */
-  const foeBleedView = (f) => ({ feet: f.ai?.feet, health: f.entity?.health, maxHealth: f.entity?.maxHealth, bloodIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0, dead: !!f.dead, corpse: !!f.corpse });
+  const foeBleedView = (f) => ({ feet: f.ai?.feet, health: f.entity?.health, maxHealth: f.entity?.maxHealth, bloodIndex: f.bloodIndex ?? ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0, dead: !!f.dead, corpse: !!f.corpse });
   const hitEffects = createHitEffects({
     renderer, getTexture, uploadRecordFrame, marks: bloodMarks,
     onSpawn: (b) => billboardBatches.push(b),

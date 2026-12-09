@@ -165,6 +165,20 @@ export function raycastAllOver(col, origin, dir, maxDist, skip = [WAGON_BUCKET])
   return hits;
 }
 
+/** How far up a point looks for the solid it may stand inside (a rock is at most a few tens of metres tall). */
+export const SOLID_PROBE_UP = 80;
+/** Whether a point is inside a closed solid other than the wagon's own box: the first faces straight above and
+ * straight below it are both met from behind. A roof over open ground is met from the front, and a bridge deck has
+ * nothing under the ground beneath it, so a wagon under eaves or a bridge is not inside. */
+export function solidAround(col, point) {
+  if (!col?.raycastHit) return false;
+  const filter = { skip: [WAGON_BUCKET] };
+  const up = col.raycastHit(point, [0, 1, 0], SOLID_PROBE_UP, filter);
+  if (!(Number.isFinite(up?.dist) && up.back)) return false;
+  const down = col.raycastHit(point, [0, -1, 0], SOLID_PROBE_UP, filter);
+  return Number.isFinite(down?.dist) && !!down.back;
+}
+
 export function createHorseCartPool({
   renderer = null, meshes = null, collider = () => null, now = () => performance.now() / 1000, threats = () => [],
   fetchFn = null, decode = decodePng, selfId = () => null, peerName = (/** @type {string} */ _id) => null, onChanged = null,
@@ -365,6 +379,7 @@ export function createHorseCartPool({
     now,
     raycastAll: (origin, dir, maxDist) => raycastAllOver(collider(), origin, dir, maxDist),
     sphereCastClear: (origin, radius, dir, distance) => { const col = collider(); if (!col?.sphereCast) return true; const h = col.sphereCast(origin, radius, dir, distance, { skip: [WAGON_BUCKET] }); return !(h.dist < distance); },
+    inSolid: (point) => solidAround(collider(), point),
     threats: () => threats() ?? [],
   };
 

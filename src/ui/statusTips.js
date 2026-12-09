@@ -130,6 +130,10 @@ export function statusTip(tile, entity, extra = {}) {
     lines.push(String(tile.name ?? ''), zoneWord('chipTip'));
     return { title, meta: 'Zone', lines, foot: tile.foot ? `Ring ${tile.foot}` : null };
   }
+  if (tile.key === 'nomercy') {
+    lines.push(t('status.tip.noMercy', 'Your language skills will not calm the enemies you meet. Its key (Controls > Combat, No Mercy) switches it off.'));
+    return { title, meta: t('status.tip.noMercyMeta', 'Combat'), lines, foot: null };
+  }
   if (tile.key === 'rules') {
     lines.push(...madeRulesLines(tile.level));
     return { title, meta: t('madeRules.meta', 'Event rules'), lines, foot: tile.foot ? t('madeRules.foot', 'Regeneration resumes in {foot}', { foot: tile.foot }) : null };

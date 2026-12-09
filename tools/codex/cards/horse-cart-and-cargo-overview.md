@@ -35,6 +35,7 @@ traps:
   - "The code lives under src/travel/, not src/systems/horse/. Bible paths are stale."
   - "WAGON_MODEL_ID (41214) is the HCC wagon. WAGON_MODEL in src/player/eotbWagon.js is 41239 and belongs to Eye of the Beholder."
   - "Distance constants keep exact IL-derived names (`HORSE_MENU_MOUNT_DISTANCE`, `HORSE_WAGON_HITCH_DISTANCE`, `WAGON_INVENTORY_DISTANCE`, `DEFAULT_INTERIOR_ACCESS_DISTANCE`)."
+  - "A deployed wagon whose footprint lies inside a closed solid (`wagonBodyBuried`, through `phys.inSolid` = `solidAround` in src/travel/horseCartPool.js) is moved once per presentation to the first ring point that is clear (`WAGON_FREE_RINGS` 3 to 24 m, `WAGON_FREE_POINTS` 12) on the same map pixel, and the save takes the new anchor. Without a clear point it stays and logs; `/unstuck` still recovers it."
 dfu: []
 tags:
   - "horse-cart-and-cargo"

@@ -727,9 +727,15 @@ export function playerFallDamage(entity, distance) {
   return Math.trunc(FALL_HP_PER_METRE * (distance - FALL_DAMAGE_THRESHOLD) * (1 - less));
 }
 // hurt is injected: the dungeon host routes damage through hurtPlayer, the exterior hosts assign health directly.
-export function applyFallLanding(entity, distance, { hurt = null, sound = null, inOutdoorWater = false } = {}) {
+// BUNNYFALL (2026-12-09): `overworld` (the exterior hosts, wilds included): no fall costs health outdoors; a long fall
+// lands with the hard-landing sound. Dungeons and interiors keep the classic damage.
+export function applyFallLanding(entity, distance, { hurt = null, sound = null, inOutdoorWater = false, overworld = false } = {}) {
   // Classic returns before computing the fall distance, so a water landing costs no health and no hard-fall alert.
   if (inOutdoorWater) return;
+  if (overworld) {
+    if (distance > FALL_DAMAGE_THRESHOLD / 2) sound?.(SOUND.FallHard, FOOTSTEP_VOLUME);
+    return;
+  }
   if (distance > FALL_DAMAGE_THRESHOLD) {
     const dmg = playerFallDamage(entity, distance);
     // R5.5 (13 C11, GAP-04): a fall is the world's harm, not a spell (DEFENCE.KINDS env)

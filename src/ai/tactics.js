@@ -304,7 +304,8 @@ export function tacticsStep(ai, dx, dz) {
   const dive = enemyMoveProfile(v?.mobileType, 'leap')?.dive ? targetFeet(ai, key) : null;
   const diving = !!dive && now >= (s.speciesReady ?? 0)
     && gapCloses(ai, 'leap', dist, dive[0] - ai.feet[0], dive[2] - ai.feet[2], v);
-  s.kind = !diving && !(dive && s.state === 'recover') && shooter(ai) && now >= s.meleeUntil && (dist >= TACT.KITE_IN || s.kiting || now >= (s.kiteReady ?? 0)) ? 'ranged' : 'melee';
+  // a body that never swings (`ai.rangedOnly`, characters/enemyAttack.js) stays a shooter even when cornered
+  s.kind = !diving && !(dive && s.state === 'recover') && shooter(ai) && (ai.rangedOnly === true || (now >= s.meleeUntil && (dist >= TACT.KITE_IN || s.kiting || now >= (s.kiteReady ?? 0)))) ? 'ranged' : 'melee';
   if (s.kind === 'ranged') b.melee.delete(ai); else b.ranged.delete(ai);
   if (!b.waiting.has(ai) && !b.melee.has(ai) && !b.ranged.has(ai)) b.waiting.set(ai, now);
 
@@ -356,7 +357,8 @@ export function tacticsStep(ai, dx, dz) {
     const has = take(b, 'ranged', ai, now, TACT.RANGED_TOKENS + (group ? 1 : 0), group);
     if (has && !had) s.leased = now;
     ai._tacShoot = has;
-    if (s.kiting ? dist < TACT.KITE_OUT : dist < TACT.KITE_IN) {
+    // a cornered shooter that never swings stands and shoots until its kite cools, then steps back again
+    if ((s.kiting ? dist < TACT.KITE_OUT : dist < TACT.KITE_IN) && !(ai.rangedOnly === true && !s.kiting && now < (s.kiteReady ?? 0))) {
       if (!s.kiting) { s.kiting = true; s.kiteUntil = now + TACT.KITE_MAX; }
       if (ai._tacBlocked || now >= s.kiteUntil) {
         ai._tacBlocked = false; s.kiting = false; s.meleeUntil = now + TACT.KITE_CORNERED; s.kiteReady = now + TACT.KITE_COOLDOWN; s.faceUntil = now + TACT.FACE_BACK;

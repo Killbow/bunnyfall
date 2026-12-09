@@ -166,6 +166,22 @@ function chopMarks(k, rc, under, act) {
   };
 }
 
+// BUNNYFALL (2026-12-09, accessible boss mining): the one-press act (professions/beatAct.js) on the chop act's ring, its
+// line naming the key and saying whether the last press came too soon or too late.
+function beatMarks(k, rc, under, act) {
+  const ring = chopMarks(k, rc, under, act);
+  return {
+    update: ring.update,
+    hint: (st, label) => {
+      const key = label || useKey();
+      if (st.on) return t('prof.reticle.beat.now', 'Now: press {key}', { key });
+      if (st.last === 'early') return t('prof.reticle.beat.early', 'Too soon. Press {key} as the ring meets the notch', { key });
+      if (st.last === 'late') return t('prof.reticle.beat.late', 'Too late. Press {key} as the ring meets the notch', { key });
+      return t('prof.reticle.beat.wait', 'Press {key} as the ring meets the notch', { key });
+    },
+  };
+}
+
 function holdMarks(k, rc) {
   const hold = arc(k, rc, 'prof-hold');
   return {
@@ -317,7 +333,7 @@ export const marksOf = (act) => {
   if (st.kind === 'hand' || st.kind === 'steady') return 'hold';
   return st.kind;
 };
-const MARKS = { mine: mineMarks, chop: chopMarks, hold: holdMarks, basket: basketMarks, trace: traceMarks, fish: fishMarks };
+const MARKS = { mine: mineMarks, chop: chopMarks, beat: beatMarks, hold: holdMarks, basket: basketMarks, trace: traceMarks, fish: fishMarks };
 
 /**
  * @param {Document} doc

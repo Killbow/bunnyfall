@@ -35,7 +35,7 @@ export class DeployedWagonVisual {
     if (!parts) throw new Error('DFU returned no object for vanilla wagon model 41214');
     this.parts = parts; this.phys = phys;
     this.position = [...position]; this.rotation = quatLookRotation(normalizeHorizontalHeading(forward));
-    this.grounded = false; this.nextGroundRetryTime = 0; this.groundingFailureLogged = false;
+    this.grounded = false; this.buried = false; this.nextGroundRetryTime = 0; this.groundingFailureLogged = false;
     this.cargoTier = cargoTier(weight, limit);
     this.alive = true;
     this.tryApplyGrounding(position, forward, now);
@@ -59,7 +59,7 @@ export class DeployedWagonVisual {
   }
   tryApplyGrounding(position, forward, now) {
     if (!this.alive || !this.parts) return false;
-    this.grounded = false;
+    this.grounded = false; this.buried = false;
     this.position = [...position]; this.rotation = quatLookRotation(normalizeHorizontalHeading(forward));
     const leftHit = this.probeExternalGround(this.worldPivot(this.parts.wheelLeftPivot));
     const rightHit = this.probeExternalGround(this.worldPivot(this.parts.wheelRightPivot));
@@ -81,11 +81,30 @@ export class DeployedWagonVisual {
       return false;
     }
     this.grounded = true; this.nextGroundRetryTime = 0;
+    this.buried = wagonBodyBuried(this.phys, this.parts, this.position, this.rotation);
     return true;
   }
   release() { this.alive = false; this.grounded = false; }
   offset(d) { this.position = vadd(this.position, d); }
 }
+
+/** Whether a wagon posed at (position, rotation) has part of its body inside a closed solid (a rock that stands
+ * where the wagon was left): the ground pick then finds the land inside the rock, and the wagon cannot be reached.
+ * Samples its footprint, inset a little so a wagon that only grazes a rock is left alone, at axle height. Needs
+ * `phys.inSolid` (horseCartPool.js); without it nothing is buried. */
+export function wagonBodyBuried(phys, parts, position, rotation) {
+  if (typeof phys?.inSolid !== 'function' || !parts?.wheelLeftPivot || !parts?.wheelRightPivot) return false;
+  const y = parts.wheelLeftPivot[1], b = parts.bounds;
+  const points = [parts.wheelLeftPivot, parts.wheelRightPivot];
+  if (b) {
+    const cx = (b.min[0] + b.max[0]) / 2, hx = (b.max[0] - b.min[0]) * 0.4, z0 = b.min[2] * 0.9, z1 = b.max[2] * 0.9;
+    for (let k = 0; k <= 4; k++) { const z = z0 + (z1 - z0) * k / 4; points.push([cx - hx, y, z], [cx, y, z], [cx + hx, y, z]); }
+  } else points.push(vscale(vadd(parts.wheelLeftPivot, parts.wheelRightPivot), 0.5));
+  for (const local of points) if (phys.inSolid(vadd(position, quatRotate(rotation, local)))) return true;
+  return false;
+}
+export const WAGON_FREE_RINGS = Object.freeze([3, 5, 8, 12, 16, 24]);
+export const WAGON_FREE_POINTS = 12;
 
 export function solveTwoWheelPose(leftContact, rightContact, heading, wheelMidLocal, wheelRadius) {
   if (wheelRadius <= MATHF_EPSILON) return null;
@@ -1242,6 +1261,29 @@ export function createHorseCartRuntime(deps) {
     }
     refreshWagonParts();
     deployedVisual.tick(d.anchor, d.heading, weight, limit, now());
+    if (deployedVisual.isGrounded && deployedVisual.buried && !deployedVisual.relocationTried) moveBuriedWagonOut(d, weight, limit);
+  }
+  // A wagon left where a rock now stands grounds on the land inside it and cannot be reached. Move its saved anchor to
+  // the nearest ring point where it stands clear, once per presentation; the horse, if hitched, follows the wagon.
+  function moveBuriedWagonOut(d, weight, limit) {
+    deployedVisual.relocationTried = true;
+    for (const r of WAGON_FREE_RINGS) for (let i = 0; i < WAGON_FREE_POINTS; i++) {
+      const a = (i / WAGON_FREE_POINTS) * Math.PI * 2;
+      const [wx, wz] = toWorld([d.anchor[0] + Math.cos(a) * r, d.anchor[1], d.anchor[2] + Math.sin(a) * r]);
+      const saved = tryGetRelevantSavedWorldScene(wx, wz);   // the point as the save will hold it, in the loaded pixel
+      if (!saved) continue;
+      const at = [saved[0], d.anchor[1], saved[2]];
+      let v = null;
+      try { v = new DeployedWagonVisual(deployedVisual.parts, at, d.heading, weight, limit, phys, now()); } catch { return; }
+      if (!v.isGrounded || v.buried) { v.release(); continue; }
+      v.relocationTried = true;
+      deployedVisual.release(); deployedVisual = v;
+      wagonState.WorldX = wx; wagonState.WorldZ = wz;
+      log.info?.(`[TrailingWagon] deployed wagon stood inside a solid; moved its anchor ${r} m to open ground.`);
+      changed();
+      return;
+    }
+    log.warn?.('[TrailingWagon] deployed wagon stands inside a solid and no open ground was found nearby; use /unstuck to recover it.');
   }
   function updateStationaryHorsePresentation(dt) {
     if (pendingFastTravelHorseRelocation) tryCompleteFastTravelHorseRelocation();

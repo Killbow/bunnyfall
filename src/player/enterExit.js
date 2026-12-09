@@ -220,12 +220,16 @@ export function exteriorArrival(playerPos, buildingDoors) {
 }
 
 export function floorLanding(collider, pos, maxDist = 10, extraHeight = 0) {
+  const given = pos[1];
   pos = [pos[0], pos[1] + extraHeight, pos[2]];
   const bestFloorY = footprintFloorY(collider, pos, maxDist);
   if (bestFloorY === -Infinity) {
     const ground = collider.heightAt?.(pos[0], pos[2]);
     if (Number.isFinite(ground)) return [pos[0], ground, pos[2]];
-    return pos;
+    // BUNNYFALL (2026-12-09): no floor and no ground known (a pixel not built yet): the point as given, never lifted by
+    // `extraHeight`, which only widens the search for a floor. A fast-travel arrival at a town's edge point outside
+    // its pixel was stood 40 m up (ARRIVAL_LIFT) and fell to its death.
+    return [pos[0], given, pos[2]];
   }
   return [pos[0], bestFloorY, pos[2]];
 }

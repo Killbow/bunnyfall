@@ -230,6 +230,9 @@ export class ArrowFlight {
   update(dt, { playerFeet = null, playerHeight = CAPSULE_HEIGHT, onPlayerHit = null, foeTargets = null, onFoeHit = null,
     onPlayerArrowHitFoe = null, boxTargets = null, onPlayerArrowHitBox = null } = {}) {
     let live = 0;
+    // BUNNYFALL (2026-12-09): an `allyOnly` body (combat/allyExtraTargets.js) meets only a shaft one of the page's own
+    // allies aimed at it; the player's shafts, peers' drawn ones and the bursts never see it.
+    const playerTargets = (foeTargets ?? []).some((t) => t?.allyOnly) ? (foeTargets ?? []).filter((t) => !t?.allyOnly) : (foeTargets ?? []);
     const c = typeof this._collider === 'function' ? this._collider() : this._collider;
     if (this._loot) pruneStuckArrows(this._loot);
     for (const m of this.arrows) {
@@ -247,7 +250,7 @@ export class ArrowFlight {
         const end = m.pos.map((n, i) => n + unit[i] * travel);
         const ground = c && end[1] <= c.heightAt(end[0], end[2]) ? groundEntry(m.pos, end, c) : null;
         const stop = Math.min(cs?.stop ?? Infinity, ground ? Math.hypot(...ground.map((n, i) => n - m.pos[i])) : Infinity);
-        if (sweepLinearAbility(m, unit, travel, foeTargets ?? [], onPlayerArrowHitFoe, stop)) {
+        if (sweepLinearAbility(m, unit, travel, playerTargets, onPlayerArrowHitFoe, stop)) {
           m.dead = true;
           continue;
         }
@@ -276,7 +279,7 @@ export class ArrowFlight {
       // Another player's drawn shaft stops on contact and applies nothing; its owner already dealt the damage.
       if (m.visual) {
         if ((playerFeet && missileHitsCapsule(m.pos, playerFeet, playerHeight, PLAYER_BODY_RADIUS))
-          || (foeTargets ?? []).some((t) => t?.feet && !t.ref?.dead && missileHitsCapsule(m.pos, t.feet, t.ref?.ai?.height))) m.dead = true;
+          || playerTargets.some((t) => t?.feet && !t.ref?.dead && missileHitsCapsule(m.pos, t.feet, t.ref?.ai?.height))) m.dead = true;
         else if (c && m.pos[1] <= c.heightAt(m.pos[0], m.pos[2])) m.dead = true;
         continue;
       }
@@ -286,6 +289,7 @@ export class ArrowFlight {
         const order = from ? sweptOrder(from, m.pos, foeTargets) : foeTargets;
         for (const t of order) {
           if (!t?.feet || t.ref === m.shooterFoe || t.ref?.dead || !abilityArrowAllowed(m, t.ref)) continue;
+          if (t.allyOnly && (!m.enemy || t.ref !== m.aimFoe)) continue; // only the shaft an ally aimed at it
           if (m.fromPlayer && sparedByPlayer(t.ref)) continue;
           if (m.technique && (playerBody(t.ref) || m.technique.struck?.includes(t.ref))) continue;
           if (from ? t.at != null : missileHitsCapsule(m.pos, t.feet, t.ref?.ai?.height)) {
@@ -313,7 +317,7 @@ export class ArrowFlight {
       }
     }
     for (const m of this.arrows) if (m.dead) {
-      if (m.arc && !m.burst) ballistaBurst(m, { targets: foeTargets ?? [], hit: onPlayerArrowHitFoe, effects: this._effects, collider: c });
+      if (m.arc && !m.burst) ballistaBurst(m, { targets: playerTargets, hit: onPlayerArrowHitFoe, effects: this._effects, collider: c });
       settleAbilityArrow(m);
     }
     if (!live) this.arrows.length = 0;

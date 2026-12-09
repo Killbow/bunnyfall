@@ -98,7 +98,7 @@ export const CATEGORIES = Object.freeze([
   tab("interface", "Interface", [
     sec("language", "Language", ["port:language"]),
     sec("hud", "HUD", [
-      "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "port:foeBarStyle", "feat:quick-slots", "feat:hotbar-modifiers", "GUI/Crosshair",
+      "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "port:foeBarStyle", "feat:quick-slots", "feat:hotbar-modifiers", "feat:hotbar-rows", "GUI/Crosshair",
       "GUI/EnableVitalsIndicators", "GUI/InteractionModeIcon", "GUI/EnableArrowCounter", "GUI/IconsPositioningScheme", "feat:near-death-warning",
       "Enhancements/NearDeathWarning"]),
     sec("messages", "Messages & prompts", [
@@ -159,6 +159,8 @@ export const CATEGORIES = Object.freeze([
       "GUI/SwapHealthAndFatigueColors", "GUI/DimAlphaStrength", "GUI/SDFFontRendering"]),
     sec("danger", "Danger shapes", [
       "port:dangerPalette", "port:telegraphFill"]),
+    sec("presses", "Presses and timing", [
+      "port:bossTimingPress"]),
     sec("largehud", "Large status bar", [
       "GUI/LargeHUD", "GUI/LargeHUDDocked", "GUI/LargeHUDUndockedScale", "GUI/LargeHUDUndockedAlignment", "GUI/LargeHUDUndockedOffsetWeapon",
       "GUI/LargeHUDOffsetHorse"]),

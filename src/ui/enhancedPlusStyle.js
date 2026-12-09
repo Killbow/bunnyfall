@@ -2555,7 +2555,7 @@ export const ARMOUR_CSS = `
   text-transform: uppercase; text-align: center; color: #a89f88; }
 .inv-tip .cmp dl.stats { border-top: 0; box-shadow: none; padding-top: 2px; }
 .pack-shell .packtip.packdetail .card .cmp .stats { margin-top: 2px; }
-.card .cmp .cmp-d { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.card .cmp .cmp-d { margin-left: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* a delta (-4) never splits across lines */
 .card .cmp .cmp-sep { margin-left: 4px; color: var(--ui-text-dim); }
 .card .cmp .cmp-sep + .cmp-d { margin-left: 4px; }
 .card .cmp .cmp-d.up { color: #74d9a0; }

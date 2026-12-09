@@ -69,6 +69,9 @@ export class EnemyAttack {
     this.meleeTimer -= dt;
     if (this.meleeTimer < 0) this.meleeTimer = 0;
     const dist = ai._dist;
+    // BUNNYFALL (2026-12-09): a body that never swings (`ai.rangedOnly`, the Clockwork Walker, party/mechCompanion.js)
+    // shoots at any range up to the bow's longest and starts no melee strike; the classic roll is still drawn each tick.
+    const rangedOnly = ai.rangedOnly === true;
     this._classicTimer += dt;
     while (this._classicTimer >= CLASSIC_UPDATE_INTERVAL) {
       this._classicTimer -= CLASSIC_UPDATE_INTERVAL;
@@ -85,6 +88,7 @@ export class EnemyAttack {
       }
       if (ai._blowWind) {
         ai._blowWind = false;
+        if (rangedOnly) continue;
         if (oneShot) { this.machine.state = 'Idle'; this.machine.acc = 0; }
         const strike = STRIKES[Math.floor(this.rolls() * STRIKES.length)];
         if (machineAttack(this.machine, strike)) { this.firedRanged = false; this.swingSeq++; this._held = true; this._heldStrike = strike; }
@@ -94,6 +98,7 @@ export class EnemyAttack {
       if (this._held && ai._blowHold === 'cancel') { this._held = false; this.machine.state = 'Idle'; this.machine.acc = 0; }
       if (ai._blowSwing) {
         ai._blowSwing = false;
+        if (rangedOnly) { this._held = false; continue; }
         if (ai._blowAt != null && tacticsNow() - ai._blowAt > BLOW_SWING_LATE) { ai._blowVerdict = null; ai._blowMult = undefined; this._held = false; }
         else if (this._held) {
           this._held = false;
@@ -111,7 +116,7 @@ export class EnemyAttack {
         }
       }
       if (this.rangedAttack && ai.canAct !== false && ai.inSight && ai.detected && ai.giveUpTimer > 0
-          && dist > MIN_RANGED_DISTANCE && dist < MAX_RANGED_DISTANCE) {
+          && dist > (rangedOnly ? 0 : MIN_RANGED_DISTANCE) && dist < MAX_RANGED_DISTANCE) {
         if (!oneShot && withinYaw(ai.yaw, dx, dz, ATTACK_YAW_DEG) && ai._tacShoot !== false && bowShotRolls(this.rolls(), this.shotK ?? 1)) {
           if (ai._aimReady === true && this.rolls() < TELL.AIMED_SHARE) { ai._wantAimed = true; continue; }
           const strike = STRIKES[Math.floor(this.rolls() * STRIKES.length)];
@@ -119,7 +124,7 @@ export class EnemyAttack {
         }
         continue;
       }
-      if (!meleePass) continue;
+      if (rangedOnly || !meleePass) continue;
       const known = ai.lastKnownTargetPos;
       if (!ai.inSight || !known || !withinYaw(ai.yaw, known[0] - ai.feet[0], known[2] - ai.feet[2], ATTACK_YAW_DEG)) continue;
       const vsAI = ai._armedTargeting && ai.target && !ai.target.isPlayer;

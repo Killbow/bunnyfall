@@ -160,3 +160,85 @@ test('a drill haul takes the Firmament’s mining yield and pays a little mining
   assert.equal(drillHaulPaid(20, 'metal:iron', { 'xp.mining': 20 }, 0.5).xp, 60);
   assert.equal(drillHaulPaid(20, 'wood:oak', {}, 0.5).xp, 0);   // not an ore: no mining XP
 });
+
+// BUNNYFALL (2026-12-09): a drill taken up by its setter before its shift ends (mineBrain.js `stopped`, the `stop` word).
+test('a setter takes a running drill up: whole runs hauled, the run under way lost, the rest left in the seam', () => {
+  const key = mineOreKey(hole.s, hole.c, 0), y = drillYield(hole.h.rich);
+  let st = stepMine(createMineState(L, NOW), { op: 'drill', s: hole.s, c: hole.c, k: 0, by: ME, crew: [YOU] }, NOW).state;
+  // the crew empties the hopper, but only the setter takes the drill up; a stranger neither
+  assert.equal(stepMine(st, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: YOU }, NOW + 30).error, 'not-yours');
+  assert.equal(stepMine(st, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: 'acct-other-03' }, NOW + 30).error, 'not-yours');
+  // 30 s: two whole runs of 12 s (the six seconds of the third are lost), no tick in between
+  const r = stepMine(st, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 30);
+  assert.equal(r.error, undefined);
+  assert.deepEqual(r.haul, { s: hole.s, c: hole.c, k: 0, ore: hole.h.ore, n: 2 * y, by: ME, seq: 1 });
+  assert.deepEqual(r.state.drills, []);
+  assert.equal(r.state.oreWork[key], 2);
+  st = r.state;
+  // once taken up there is nothing to stop or empty again, whatever is sent, and a state saved and read back agrees
+  for (const s2 of [st, JSON.parse(JSON.stringify(st))]) {
+    assert.equal(stepMine(s2, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 31).error, 'no-drill');
+    assert.equal(stepMine(s2, { op: 'take', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 31).error, 'no-drill');
+    assert.equal(stepMine(s2, { op: 'take', s: hole.s, c: hole.c, k: 0, by: YOU }, NOW + 31).error, 'no-drill');
+  }
+  // the setter may set a drill again at once, and the seam gives only what is left: the whole seam, never more
+  const again = stepMine(st, { op: 'drill', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 40);
+  assert.equal(again.error, undefined);
+  const d = again.state.drills[0];
+  assert.equal(d.until - d.from, (15 - 2) * MINE_DRILL.perOreS);
+  const end = stepMine(again.state, { op: 'take', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 9999);
+  assert.equal(r.haul.n + end.haul.n, 15 * y);
+  assert.equal(end.haul.seq, 2);
+});
+
+test('taking a drill up with an empty hopper hauls nothing; after its shift it hauls the hopper, as emptying would', () => {
+  const y = drillYield(hole.h.rich);
+  const st = stepMine(createMineState(L, NOW), { op: 'drill', s: hole.s, c: hole.c, k: 0, by: ME }, NOW).state;
+  const emptied = stepMine(st, { op: 'take', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 24).state;
+  const r = stepMine(emptied, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 30);
+  assert.equal(r.haul, undefined);
+  assert.deepEqual(r.state.drills, []);
+  assert.equal(r.state.oreWork[mineOreKey(hole.s, hole.c, 0)], 2);
+  // after the shift: the same as emptying it, then gone
+  const done = stepMine(st, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 9999);
+  assert.equal(done.haul.n, 15 * y);
+  assert.deepEqual(done.state.drills, []);
+  assert.equal(stepMine(done.state, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 9999).error, 'no-drill');
+  // a minute's tick already counted the runs: taking the drill up counts none twice
+  const ticked = stepMine(st, { op: 'tick' }, NOW + 60).state;
+  assert.equal(ticked.oreWork[mineOreKey(hole.s, hole.c, 0)], 5);
+  assert.equal(stepMine(ticked, { op: 'stop', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 60).state.oreWork[mineOreKey(hole.s, hole.c, 0)], 5);
+});
+
+test('the stop word rides the wire, and the relay pays a taken-up drill once', async () => {
+  assert.deepEqual(validMineIn({ t: 'mn', k: 'stop', s: 1, c: 0, h: 2 }), { k: 'stop', s: 1, c: 0, h: 2 });
+  assert.equal(validMineIn({ t: 'mn', k: 'stop', s: 1, c: 0, h: 10 }), null);
+  const { MinePart } = await import('../server/src/world/mine.js');
+  const { mineRoomKey } = await import('../src/net/mine/mineSites.js');
+  const { mineRoomOf } = await import('../src/net/mine/mineWire.js');
+  const KEY = mineRoomKey(120, 140), LL = mineLayout(mineRoomOf(KEY)?.id ?? 0, 0);
+  const h0 = (() => { for (const [s, sec] of LL.sections.entries()) for (const [c, ch] of sec.chambers.entries()) if (ch.holes.length) return { s, c }; return null; })();
+  const kp = await webcrypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  let now = NOW * 1000;
+  const store = new Map([['mine', createMineState(LL, NOW)]]), socks = new Map(), sent = [];
+  const room = Object.assign(Object.create(MinePart.prototype), {
+    state: { storage: { get: async (k) => store.get(k) && structuredClone(store.get(k)), put: async (k, v) => { store.set(k, structuredClone(v)); }, getAlarm: async () => null, setAlarm: async () => {} } },
+    _mnNow: () => now, _send: (ws, f) => sent.push(JSON.parse(f)), _junk: () => {}, _spend: () => true, _meterOf: () => ({}),
+    _attach: (ws) => socks.get(ws) ?? {}, _setAttach: (ws, at) => { socks.set(ws, at); return true; }, _fanFrames: () => {}, _all: () => socks,
+    _receiptKeyOf: async () => kp.privateKey,
+  });
+  const ws = { id: 'p1' }, a = { id: 'p1', sub: ME, key: KEY };
+  socks.set(ws, a);
+  await room._mnFrameIn(ws, a, { t: 'mn', k: 'hi', r: 0 });
+  await room._mnFrameIn(ws, a, { t: 'mn', k: 'drill', s: h0.s, c: h0.c, h: 0 });
+  now += 50_000;
+  await room._mnFrameIn(ws, a, { t: 'mn', k: 'stop', s: h0.s, c: h0.c, h: 0 });
+  room._mn = undefined;   // the room woken from storage, as after a reload
+  await room._mnFrameIn(ws, a, { t: 'mn', k: 'stop', s: h0.s, c: h0.c, h: 0 });
+  await room._mnFrameIn(ws, a, { t: 'mn', k: 'take', s: h0.s, c: h0.c, h: 0 });
+  const receipts = sent.filter((m) => m.k === 'rc').map((m) => readMineReceipt(m.r));
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].n, 4 * drillYield(LL.sections[h0.s].chambers[h0.c].holes[0].rich));
+  assert.deepEqual(sent.filter((m) => m.k === 'no').map((m) => m.e), ['no-drill', 'no-drill']);
+  assert.deepEqual(store.get('mine').drills, []);
+});
