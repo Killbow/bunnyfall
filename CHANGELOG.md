@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-09
+
+- New: Small, harmless critters now live in the wilderness outside towns. Mosscap, Puddle, Wooly, Fledge, Dumpling and Puddling wander around their spot, and Tritail sits and watches you. Walk up close and they stop to look at you. They move to new places each day, and everyone finds them in the same places.
+- New: You can feed the critters. Look at one and press to give it fresh food from your pack, once a day each. Every critter has a favourite food (try a mushroom, fish, bread, an apple or an orange), and a fed critter follows you around for a little while.
+
 ## 2026-12-08
 
 - New: Combat chains now. Swings, skills, dodges and leaps can cut into one another, so you can string moves together instead of waiting for each one to finish.
