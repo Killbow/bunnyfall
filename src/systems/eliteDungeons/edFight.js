@@ -9,6 +9,7 @@ import { sifritBarOf } from '../sifrit/sifritFight.js';
 import { sifritFxSpawn, SIFRIT_PORTAL_MS } from '../sifrit/sifritFx.js';
 import { setEliteDungeonInside } from '../../world/wild/cromwark.js';
 import { t } from '../../ui/textManager.js';
+import { edSummonSpot } from './edSummonSpot.js';
 
 const ASK_AGAIN_MS = 60_000;
 const CLAIM_RETRY_MS = 15_000;
@@ -41,7 +42,7 @@ export function edPortalText({ dead, need, met, claimed = false, arena = false, 
   return t('ed.bannerLeft', '{left, plural, one {# defender} other {# defenders}} left to open Sifrit\'s rift ({dead} / {need})', { left, dead: Math.min(dead, need), need });
 }
 
-/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, banner?: (text: string | null) => void, giveTokens?: (n: number) => void, store?: typeof localStore, now?: () => number, nowMs?: () => number }} deps */
+/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, collider?: () => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, banner?: (text: string | null) => void, giveTokens?: (n: number) => void, store?: typeof localStore, now?: () => number, nowMs?: () => number }} deps */
 export function createEliteDungeonFight(deps) {
   const now = deps.now ?? (() => performance.now() / 1000);
   const nowMs = deps.nowMs ?? Date.now;
@@ -164,8 +165,8 @@ export function createEliteDungeonFight(deps) {
     const pool = ED_SIFRIT_HELPERS;
     const room = ED_SIFRIT_SUMMONS_MAX - r.summons.size;
     for (let i = 0; i < Math.min(ED_SIFRIT_SUMMON_N, room); i++) {
-      const [lo, hi] = ED_SIFRIT_SUMMON_RING, a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
-      const at = [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
+      const at = summonSpot(f);
+      if (!at) continue;   // no spot in the room this time: she calls again on her next turn
       r.pending++;
       sifritFxSpawn('portal', at);   // a rift opens, and the summon steps out of it
       const kind = pool[Math.floor(Math.random() * pool.length)];
@@ -176,6 +177,16 @@ export function createEliteDungeonFight(deps) {
           .finally(() => { r.pending--; });
       }, SIFRIT_PORTAL_MS);
     }
+  }
+
+  // A summon's feet on her ring: with the level's collider, a spot the classic placement accepts (edSummonSpot.js);
+  // without one (a test's host), the ring alone.
+  function summonSpot(f) {
+    const [lo, hi] = ED_SIFRIT_SUMMON_RING;
+    const collider = deps.collider?.();
+    if (collider) return edSummonSpot({ collider, centre: f.ai.feet, lo, hi, foes: deps.foes(), player: deps.feet() });
+    const a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
+    return [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
   }
 
   return {

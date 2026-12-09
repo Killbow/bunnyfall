@@ -130,6 +130,7 @@ import { isSdRealm, sdRealmLocation, sdRealmBlocks, buildRealmModel, realmCollid
 import { realmArt } from '../world/sdRealmArt.js';   // SD5a: its art, made in code
 import { isEgHall, egHallLocation, egHallBlocks, egLightsWith, egHallLighting, egHallFog, egHallGrade } from '../world/eliteGates/egHall.js';   // EG-PLAY: an Elite Breach's circle, a made level as the Hour is
 import { edAtmosFrame, edLampTint } from '../systems/eliteDungeons/edAtmos.js';   // BUNNYFALL: a daily elite dungeon's purple air and light
+import { edSummonSpot } from '../systems/eliteDungeons/edSummonSpot.js';   // the probe's __dungeonSpawn stands a foe where a summon of Sifrit's would
 import { egRoomKey } from '../net/eliteGates/egLaw.js';   // EG-PLAY: its room, its halls, its words
 import { createEgCircleHost } from '../systems/eliteGates/egCircleHost.js';   // HOST-SPLIT (EG-LOOK): an Elite Breach's circle on this screen, moved out of this host
 import { createKetchDeckHost, ketchShipHit } from '../systems/ketch/ketchDeckHost.js';   // KETCH (HOST-SPLIT): the sky-ketch on this screen's dungeon host - its set, its seams, its look, its door
@@ -9993,6 +9994,7 @@ export function createWorldModes(host) {
           // PARTY-REST28: forwarded straight from THIS host's own host.markPartyRestSpent (world.js's own
           // function), the same way partyRestGate itself already is - see its doc comment for the bug this closes.
           markPartyRestSpent: () => host.markPartyRestSpent?.(),
+          cromwarkImpact: (hazard, dir) => host.cromwarkImpact?.(hazard, dir),   // Cromwark: a pattern's slow and push on me (world.js, as on the street)
           csaDrawWindWidget: () => host.csaDrawWindWidget?.(),   // CSA-E: the wind widget over the dungeon's HUD
           csaOnPlayerDeath: () => host.csaOnPlayerDeath?.(),   // CSA-J (the audit): a death or a collapse underground leaves the helm
           csaDrawParticlesBlended: () => host.csaDrawParticlesBlended?.(),   // CSA-F: a kept boat's drops, after the dungeon's water
@@ -11408,6 +11410,7 @@ export function createWorldModes(host) {
       if (isEgHall(dungeonLoc)) host.drawEgSky?.({ proj, view, eye: mwv.eye });   // EG-PLAY; EG-G2: the Spire's own sky (render/eliteGates/egSkyPass.js - its band's void and the Spire's underside)
       dungeonCtx.flatAnims.tick(dt);   // FA1
       renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), player.pos), renderer));   // TACT4: a foe's wind-up on the ground
+      renderer.drawFoeTelegraphs?.(dungeonCtx.cromwarkMarks?.() ?? []);   // Cromwark: its patterns' marks (Sifrit's summons)
       if (isGateArena(dungeonLoc)) host.drawGateBodies?.(canvas, proj, view, mwv.eye, dt);   // MWNPC10: the court's creatures in their bodies (their batches ride extraBillboards)
       if (windowHoldsDungeon(dungeonCtx.uiOverlayActive, aliveUnder())) dungeonCtx.drawWindowBodies?.(canvas, { proj, view, eye: cam.pos });   // AUDIT MW-NPC C6, FB1015 LOOT-BODY: under a window drawFoes' last bodies, frozen
       dungeonCtx.bloodMarks?.draw?.(camRight, UP_Y);   // BLOOD1a: the dungeon's own marks, on this host's pass   // BLOOD1b: and its chunks, on this host's own basis
@@ -12382,7 +12385,18 @@ export function createWorldModes(host) {
       i, type: f.mobileType, dead: !!f.dead, health: f.entity?.health,
       corpse: !!f.corpseBatch,   // V1's DESTROY-vs-KILL discriminator
       pos: f.ai ? f.ai.feet.map((v) => +v.toFixed(2)) : null,
+      name: f.entity?.name ?? null, crom: !!f._crom, hostile: !!f.ai?.isHostile, detected: !!f.ai?.detected, inSight: !!f.ai?.inSight,
+      yaw: f.ai ? +f.ai.yaw.toFixed(2) : null, blocker: f.ai?._sightBlocker?.key ?? null, moving: !!f.ai?.moving, height: f.ai ? +f.ai.height.toFixed(2) : null, giveUp: f.ai?.giveUpTimer ?? null,
     }))) : null);
+    // The dungeon's twin of the street's __spawnEncounter: a loose foe `dist` ahead of the player (Sifrit's summons ride
+    // this chain - systems/eliteDungeons/edFight.js standAt).
+    // It stands where a summon of hers would (edSummonSpot.js), 2 to `dist` m from the player, in the player's room, or
+    // at `fixed` feet.
+    window.__dungeonSpawn = (type, dist = 5, fixed = null) => {
+      if (!dungeonCtx?.spawnLooseFoe) return null;
+      const at = fixed ?? edSummonSpot({ collider: dungeonCtx.collider, centre: player.pos, lo: 2, hi: dist, foes: dungeonCtx.foes });
+      return at ? Promise.resolve(dungeonCtx.spawnLooseFoe(type, at)).then((f) => (f ? dungeonCtx.foes.indexOf(f) : null)) : null;
+    };
     // The REAL damage door, where the Soul Trap intercept and the
     // corpse spawn sit (V3's seam, this host's copy).
     window.__damageFoe = (i, n) => {

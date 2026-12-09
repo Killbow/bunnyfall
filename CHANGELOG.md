@@ -11,6 +11,7 @@ the last release (scripts/changelogNotes.mjs).
 - New: Nyx trades Welkynd Shards for Dusk Tokens: 5 shards a token, up to 25 tokens a week for each account. The week turns on Monday.
 - Changed: A weapon with several Cast When Strikes spells casts them in turn, one per swing, instead of all at once. A swing that hits several enemies casts the same spell on each, and wears the weapon once. The same spell listed twice counts once. The tooltip reads "Cast when strikes, in turn: ...".
 - Changed: New weapons with Cast When Strikes carry a spell level: the level they dropped at, or the maker's level for the Item Maker. The spell casts at that level or yours, whichever is lower, so a high-level weapon no longer hits as hard in a low-level hand. Weapons you already own cast at your level, as before. Some rare weapons drop Attuned, and their spells always grow with you. The tooltip shows the level.
+- Fixed: The creatures Sifrit summons (Judge, Horror Mite, Gazadar, Bishop) were all named "Orc" and never used their attacks. They now carry their own names, sizes and health, and attack as they do in the wild, with the marks on the floor that warn where each blow will land. They also step out of her rifts inside the room, never inside a wall or past the edge of the floor.
 - Changed: Elite dungeons no longer appear in small dungeons. An elite dungeon open in one of them when this change goes live is retired, and a new one rises in its place.
 
 ## 2026-12-08

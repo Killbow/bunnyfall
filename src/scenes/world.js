@@ -3462,6 +3462,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     },
     warn: () => setMidScreenText('Rodney strikes from Cromwark!'),
   });
+  // A Cromwark pattern's slow and push on me, on the street and in a dungeon (worldModes.js cromwarkImpact).
+  function cromwarkImpact(hazard, dir) {
+    if (hazard.slow) player.blowRattle(powerKind(playerEntity, 'hazewalk') ? 2 : 4, .6);
+    if (hazard.push) player.blowPush(dir[0] * hazard.push, dir[1] * hazard.push);
+  }
   const exteriorFoes = createExteriorFoes({
     oneVoice: () => livingWorldOn(),
     inLocation: () => _musicInLocationRect(),
@@ -3469,10 +3474,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     renderer, collider, fetchBytes, getTexture, uploadRecordFrame, playerEntity, audio, hitEffects, groundStands: (x, z) => Number.isFinite(heightAt(x, z)),
     fates: true,
     cromwarkBlight: reachBlight.level,
-    onCromwarkImpact: (hazard, dir) => {
-      if (hazard.slow) player.blowRattle(powerKind(playerEntity, 'hazewalk') ? 2 : 4, .6);
-      if (hazard.push) player.blowPush(dir[0] * hazard.push, dir[1] * hazard.push);
-    },
+    onCromwarkImpact: cromwarkImpact,
     dropLoot: (items, feet) => droppedLoot.dropPile(items, feet, `${playerTravelPixel().x},${playerTravelPixel().y}`),
     shake: (k) => betterAmbience.weaponKick(k),
     playerWeaponSheathed: () => !!weaponRig.playerWeapon.sheathed,
@@ -7263,7 +7265,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     io: () => (isOnlinePage() ? insigniaIo() : null), book: () => eliteDungeonBook,
     loc: () => (_mode() === 'dungeon' ? modes?.dungeonLocation ?? null : null), foes: () => _dungeonPool()?.foes ?? [],
     layoutCount: () => _dungeonPool()?.layoutFoeCount,
-    standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
+    standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null, collider: () => _dungeonPool()?.collider ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
     portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
     bar: (b) => drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden }),
@@ -7821,6 +7823,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     royalYard: (mapId) => ({ capital: hubAtMapId(regionHubs, mapId) != null, royalRelay: !!online?.royalWagonOk }),   // ROYAL-WAGON: a regional capital's yard, on a relay that keeps it
     questBoxHoldsFoes: () => _questBoxHoldsFoes(),
     markPartyRestSpent: () => markPartyRestSpent(),
+    cromwarkImpact,
     cancelPartyRestStart: () => cancelPartyRestStart(),
     partyRestHere: () => partyRestHere(),
     strangerRestGate: () => strangerRestGate(),

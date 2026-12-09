@@ -361,7 +361,7 @@ import { lootPile } from '../player/lootStack.js';   // LOOT-STACK: the pile und
 import { rollLootRarity, pileSource, dungeonRarityTier, dungeonFamily, stampWonWeapons, lootRarityOn } from '../items/lootRarity.js';   // LR1: the item ladder over every list this host mints (a foe's through hostCombat.spawnEnemyLoot, RF2); BAL3: its switch, the place's threat's
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';   // HITFLASH1; TELL2: a wind-up's glint
 import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';
-import { createKitShots } from '../bestiary/kitShots.js';   // the bestiary kit's pattern shots and cleaves on me
+import { createDungeonFoeShots, standCromwark, isCromwark, cromwarkBodyScale, cromwarkPace, cromwarkAim } from '../world/wild/cromwarkIndoors.js';   // the bestiary kit's pattern shots and cleaves on me, and the Cromwark creatures' patterns (Sifrit's summons)
 import { applyMotion } from '../bestiary/motion.js';   // FEEL2: a slain foe falls over
 import { localizedText, getLocalizedLocationName, getLocalizedRegionName, t as tr } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { createCoverIndex, isCoverFlat, coverProxy } from '../ai/cover.js';   // TACT1: billboards are cover
@@ -1568,7 +1568,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const yawDeg = ((e.mobileType * 73 + Math.round(e.x + e.z)) % 8) * 45;   // deterministic facing, no engine PRNG (Ledger A rule)
       const archive = e.gender === 'female' ? basics.femaleTexture : basics.maleTexture;
       const t = await getTexture(archive);
-      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; INCIDENT 2026-09-04: SetupDemoEnemy.cs:104 - the capsule reads the idle sprite
+      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType) * cromwarkBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; INCIDENT 2026-09-04: SetupDemoEnemy.cs:104 - the capsule reads the idle sprite; a Cromwark creature's its kind's
       if (!puppet) freeLodgedFeet(collider, pos, { height: enemyControllerHeight(idleH, basics.behaviour ?? 'General') });   // FIELD BUGS 2026-10-04d CRATE-FREE: a marker or a spot inside a crate's model stands the foe beside it, never in it (characters/foeSpacing.js)
       // E3a: the real entity - career from CLASS{ID-128}.CFG (DEX1: or a mod's), level = player level, HP/skills/LiveSpeed verbatim (SetEnemyCareer)
       const entity = D.makeEnemyEntity(e.mobileType, basics, await D.loadEnemyCareer(e.mobileType, D.fetchBytes), e.level ?? _buildLevel);   // SOFTCAP1: a mentor's dungeon is built at the group's level; ARENA2: a bout fighter at its tier's; SD4a: a Super dungeon's class foe at its band
@@ -1576,6 +1576,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (!puppet && e.level == null) applyProgressionScalingTo(entity, basics, { ally: !!e.allied });   // SOFTCAP1: tougher high-tier foes against skills past 100 (a puppet is its owner's build); ARENA2: never a bout fighter (the ladder is a fixed mountain)
       else if (puppet && e.level == null) applyProgressionScalingTo(entity, basics, { puppet: true, ally: !!e.allied });   // AUDIT BAL: a puppet stands at this place too - its blows on me as on its owner (BAL3)
       if (_wildDungeon && !e.allied) applyWildFoe(entity, { ring: _wildRing });   // WILD1: a dungeon of the open zone - four times its health and its blows, over an elite's (every client builds the room's foes alike, so the maximum agrees)
+      standCromwark(entity, e.mobileType, { puppet });   // Cromwark: its kind's name, health and pace over the borrowed Orc row - after the elite and level scaling, as on the street (exteriorFoes.js), before the elite dungeon's (world/wild/cromwarkIndoors.js)
       edFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: Sifrit made hers (boosted in a daily elite dungeon), and the series' strength (systems/eliteDungeons/edFoes.js)
       applySpawnAlliance(entity, e);   // MT-ii / AUDIT OH-F C4
       entity._feudPlace = 'dungeon';   // RVN1 (Feud-Arc.md 12): where a fight with it is fought, for its ledger
@@ -1594,7 +1595,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
         // AUDIT 39: a THUNK, not a snapshot - TakeAction re-reads
         // Stats.LiveSpeed every FixedUpdate (EnemyMotor.cs:432).
-        liveSpeed: () => sifritSpeed(entity, liveStat(entity, 'speed')),
+        liveSpeed: () => cromwarkPace(e.mobileType, sifritSpeed(entity, liveStat(entity, 'speed'))),   // a Cromwark creature walks at its kind's pace
         // AUDIT 39: RDBLayout.AddEnemy :1519-1521 -> EnemyMotor.cs:122.
         // The marker's Passive action byte (99) was minted by
         // collectDungeonEnemies and dropped here, so a castle guard
@@ -1658,7 +1659,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // is in the ceiling. Walkers and swimmers ground (a fish lands
       // on its pool bed and swims up on pursuit).
       const behaviour = basics.behaviour ?? 'General';
-      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's
+      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType) * cromwarkBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; a Cromwark creature's its kind's
       // DISC28-H: a flyer hangs on its marker, never with its feet under the floor below it; a streamed puppet's position
       // is the owner's feet already, and re-hanging it built the flyer half a sprite low. AUDIT DISC28 MO-4: both through
       // the anchor's one door (enemyAnchor.js flyerStandFeet), whose floor read is pinned on the real collider
@@ -1670,6 +1671,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (!puppet && e.level == null) applyProgressionScalingTo(entity, basics, { ally: !!e.allied });   // SOFTCAP1: tougher high-tier foes against skills past 100 (a puppet is its owner's build); ARENA2: never a bout fighter
       else if (puppet && e.level == null) applyProgressionScalingTo(entity, basics, { puppet: true, ally: !!e.allied });   // AUDIT BAL: a puppet stands at this place too - its blows on me as on its owner (BAL3)
       if (_wildDungeon && !e.allied) applyWildFoe(entity, { ring: _wildRing });   // WILD1: a dungeon of the open zone - four times its health and its blows, over an elite's (every client builds the room's foes alike, so the maximum agrees)
+      standCromwark(entity, e.mobileType, { puppet });   // Cromwark: its kind's name, health and pace over the borrowed Orc row - after the elite and level scaling, as on the street (exteriorFoes.js), before the elite dungeon's (world/wild/cromwarkIndoors.js)
       edFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: Sifrit made hers (boosted in a daily elite dungeon), and the series' strength (systems/eliteDungeons/edFoes.js)
       applySpawnAlliance(entity, e);   // MT-ii / AUDIT OH-F C4
       entity._feudPlace = 'dungeon';   // RVN1 (Feud-Arc.md 12): where a fight with it is fought, for its ledger
@@ -1683,7 +1685,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // block water surface (beached = frozen, verbatim).
       const ai = new (getPref('enhancedAI') ? D.EnhancedEnemyAI : D.EnemyAI)(collider, pos, yawDeg * Math.PI / 180, {   // ENHANCED AI 4: the switch chooses the motor; the bake is read per step
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
-        liveSpeed: () => sifritSpeed(entity, liveStat(entity, 'speed')),   // AUDIT 39: EnemyMotor.cs:432 re-reads it per FixedUpdate
+        liveSpeed: () => cromwarkPace(e.mobileType, sifritSpeed(entity, liveStat(entity, 'speed'))),   // AUDIT 39: EnemyMotor.cs:432 re-reads it per FixedUpdate; a Cromwark creature walks at its kind's pace
         isHostile: e.reaction !== 'passive',          // AUDIT 39: RDBLayout.AddEnemy :1519-1521 -> EnemyMotor.cs:122
         seesThroughInvisibility: basics.seesThroughInvisibility ?? false,
         behaviour, mobileId: e.mobileType, waterSurfaceY: waterSurfaceYAt,
@@ -3299,7 +3301,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // 1 and the bout hears I am down: playerEntity.hurtPlayer's `spare`, the duel's own floor
     hurtEntity(playerEntity, dmg, opts.playerSpare?.() ?? {});
   }
-  const _kitShots = createKitShots({ collider, renderer, getTexture, uploadRecordFrame, hurt: (share) => { const d = Math.max(1, Math.min(32, Math.ceil((playerEntity.maxHealth || 100) * share))); hurtPlayer(d); flashPlayerDamage(d); } });
+  const _kitShots = createDungeonFoeShots({ collider, renderer, getTexture, uploadRecordFrame, player: playerEntity, hurtPlayer, flash: flashPlayerDamage, impact: (h, d) => opts.cromwarkImpact?.(h, d) });   // the kit's shots and the Cromwark patterns (world/wild/cromwarkIndoors.js)
   // S13 magicka sink (parallel to heal/hurt): the SpellPoints damage
   // family drives it. DecreaseMagicka floors at 0; surfaces for the
   // HUD/F8 readout. (The S13 restoreMagicka door left with the S15
@@ -5257,7 +5259,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (f.dead && typeof f._trapBy === 'string' && performance.now() - (f._killedAt ?? -Infinity) <= KILLED_BY_MS) { r.j = f._trapBy; r.q = f._trapQ | 0; }   // STRIKE-SHARED: whose soul trap was on it as it fell, and its chance - for KILLED_BY_MS, as `v`
     if (f.dead && f.corpseDestroyed) r.bg = f.corpseDestroyed;   // DEX5b: the body a mod's prefab destroyed (1 risen, 2 burnt) - every copy loses it too
     // FLAGGED (bible/12-Enhanced-AI/Feud-Arc.md 10.1, section 32): this stream carries none of the street record's z, nm, yd, ex or sp - FEUD adds its own fields alone (RVN13: so no band follower's rt either)
-    if (!f.dead && f.ai._tac && !f.ai._tac.puppet) Object.assign(r, blowWire(f.ai, tacticsNow()));   // TELL8 (10.1): its wind-up, its stagger, its overreach (the room's own frame) - a foe with a brain
+    if (!f.dead && isCromwark(f.mobileType)) Object.assign(r, _kitShots.wire(f, (p) => [q2(p[0]), q2(p[1]), q2(p[2])]));   // Cromwark: its pattern's warning (world/wild/cromwarkCombat.js), every copy plays it
+    else if (!f.dead && f.ai._tac && !f.ai._tac.puppet) Object.assign(r, blowWire(f.ai, tacticsNow()));   // TELL8 (10.1): its wind-up, its stagger, its overreach (the room's own frame) - a foe with a brain
     Object.assign(r, traitWire(f.entity, seeded));   // AUDIT WORLD-EVENTS L2-3: its wrath, its ward's share (an own lane's elite its mark and traits) - every joiner's copy as mine
     if (f.entity?.revenant) Object.assign(r, feudWire(f.entity.revenant));   // RVN13 (Feud-Arc.md 25): its adaptations, its weakness, its last stand (no name rides here, so no follower's `rt` - the gap the line above names); AUDIT FEUD: a new authority's too
     const key = `${r.f[0]},${r.f[1]},${r.f[2]},${r.y},${r.h},${r.d},${r.bg ?? 0},${r.a},${r.m},${r.g},${r.c},${r.s},${r.n},${r.j},${r.v},${r.ad ?? 0},${r.wq ?? -1},${r.p2 ?? 0},${r.rb ?? 0},${traitWireKey(r)}${r.wk !== undefined || r.ws !== undefined ? `,${blowWireKey(r)}` : ''}`;   // TELL8: and the wind-up's (never `wl`); RVN13: and a revenant's own
@@ -5894,7 +5897,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (r.a != null) { const a = r.a | 0; if (p.a != null && a !== p.a) p.strike = (a & 1) ? 'ranged' : 'melee'; p.a = a; }
     // TELL8 (10.1): the host's wind-up, stagger and overreach - the puppet's synthetic state (ai/puppetBlows.js); at ME by
     // the streamed target (the dungeon's record carries no `b` - its `g` is the blow's, WORLD3's law), judged on my feet
-    if (r.d !== 1 && (r.wk !== undefined || r.ws !== undefined || f.ai._tac?.puppet)) {   // a record that says none, on a puppet that holds none: nothing to do
+    if (isCromwark(f.mobileType)) _kitShots.hear(f, r.d === 1 ? {} : r, r.wo ?? null);   // Cromwark: the owner's pattern, played here and judged on my feet
+    else if (r.d !== 1 && (r.wk !== undefined || r.ws !== undefined || f.ai._tac?.puppet)) {   // a record that says none, on a puppet that holds none: nothing to do
       const _to = p.target === '.' ? (f._ownFrom ?? _foesFrom) : (p.target || null), _me = opts.selfId?.() ?? null;
       applyBlowRecord(f.ai, r, { origin: r.wo ?? null, me: _to != null && _me != null && _to === _me, entity: f.entity, collider, sig: f.entity.revenant ? SIG : null });   // GRANT0: a signature is a revenant's (ai/tactics.js sigBlow) - believed on a copy that stands as one
     }
@@ -7833,7 +7837,11 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     for (const f of foes) {
       _fi++;
       if (f.dead) continue;
-      _kitShots.frame(f, playerFeet, playerHeight, playerEntity.health > 0);
+      // Cromwark: a creature's pattern runs on every copy (an owner's starts it, a puppet's plays what it heard), and
+      // holds the motor while it plays, as on the street (exteriorFoes.js); any other foe takes the kit's frame.
+      const _cromHold = _kitShots.frame(f, dt, playerFeet, playerHeight, entityIsParalyzed(f.entity) || !!(f.yielded || f.executing || f.sparing || f.leaving) || f.ai.staggerUntil > tacticsNow(),
+        playerEntity.health > 0, cromwarkAim(f, playerFeet, (t) => !!foeDeps?.isPlayerTarget?.(t)), isPuppetFoe(f, _fi));
+      const _crom = isCromwark(f.mobileType);   // its blows are its patterns: no swing, no cast, no plain melee below
       if (_entryHeld && isRoomFoe(f, _fi)) continue;   // ENTRY-HOLD: not drawn and deciding nothing until the host's word
       if (revenantStale(f.entity)) { for (const g of foes) if (g.retinueOf === f.entity.revenant.id) questPoolOps.removeFoe(g); questPoolOps.removeFoe(f); continue; }   // LAIR-HOME (Field-Bugs-2026-10-19.md): a body its revenant left - a later stand stands it elsewhere - gone, its band with it
       // S19: a paralyzed foe freezes - EnemyMotor (CanAct = false,
@@ -7885,7 +7893,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // flyerFalls) - senses keep running, decisions stop, paralyzed
       // FLYERS fall out of the air, swimmers freeze.
       applyEnemyMotorEffectFlags(f.ai, f.entity);   // A5: Levitate.SetEnemyMotor's IsLevitating, folded from the effect's presence
-      f.ai.update(foeFrameDt(dt), _pf, _armed(f, _senses, _roomFoe), _fParalyzed, _fPaused);   // E2 senses + pursuit; P13: the stealth context; MT-iv: the target machine; AUDIT WORLD3 D1: the peers only for a foe the stream carries
+      f.ai.update(foeFrameDt(dt), _pf, _armed(f, _senses, _roomFoe), _fParalyzed, _fPaused || _cromHold);   // E2 senses + pursuit; P13: the stealth context; MT-iv: the target machine; AUDIT WORLD3 D1: the peers only for a foe the stream carries
       _tgt = _targetFeet(f);   // MT-iv: whatever it SELECTED
       if (f.mobileType === WERERAT && !_fParalyzed && !_fPaused && _tgt) callWereratRats(f, {
         collider, isOccupied: entityOccupancy((g) => g.ai?.feet, () => foes, _pf),
@@ -7999,7 +8007,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // it swinging is the senses' target drop, which now reads blind
       // in the motor. Skipping the component was a law left with the
       // host, and it desynced the shared stream.
-      f.events = (_fParalyzed || !_tgt) ? [] : f.attack.update(foeFrameDt(dt), f.ai, _tgt, _fPaused);   // MT-iv: at the SELECTED target (:199-209)   // AUDIT (pre-merge) P5: FOE-CATCHUP's step - the motor's clock, not the frame's (a 1 s hitch no longer swings at once)
+      f.events = (_fParalyzed || !_tgt || _crom) ? [] : f.attack.update(foeFrameDt(dt), f.ai, _tgt, _fPaused);   // MT-iv: at the SELECTED target (:199-209)   // AUDIT (pre-merge) P5: FOE-CATCHUP's step - the motor's clock, not the frame's (a 1 s hitch no longer swings at once)
       // C11 audit 08-17: the attack START edge (machine Idle -> swing
       // this frame) - MeleeAnimation fires ChangeEnemyState + the
       // attack sound ONCE at the start, not at the hit frame, and not
@@ -8036,7 +8044,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // spell branch and DoTouchSpell both sit BELOW TakeAction's
       // return at EnemyMotor.cs:466, so a transforming Seducer - which
       // carries a spell table - casts nothing.
-      if (_tgt && f.caster && !_fParalyzed && !_fPaused && f.ai.isHostile) {
+      if (_tgt && f.caster && !_crom && !_fParalyzed && !_fPaused && f.ai.isHostile) {
         // MT-iv: the decision aims at the SELECTED target and reads
         // that target's own entity, so a foe duelling another foe
         // neither picks its school off the player's effects nor
@@ -8138,7 +8146,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           // latched both would loose an arrow AND land a blow in one
           // frame, and would prefer the arrow. (Found by the wave-35
           // re-read.)
-          if ((_tgt || f._pupMine) && !_fParalyzed && f.mobile.doMeleeDamage) { f.mobile.doMeleeDamage = false; resolveFoeMelee(f, _pf, { vsPlayer: !!f._pupMine }); }   // MT-iv: gated on a live TARGET (:136-137), not the player alone; WORLD3: a puppet's blow at ME, my own reach
+          if ((_tgt || f._pupMine) && !_crom && !_fParalyzed && f.mobile.doMeleeDamage) { f.mobile.doMeleeDamage = false; resolveFoeMelee(f, _pf, { vsPlayer: !!f._pupMine }); }   // MT-iv: gated on a live TARGET (:136-137), not the player alone; WORLD3: a puppet's blow at ME, my own reach
           else if ((_tgt || f._pupTarget != null) && !_fParalyzed && f.mobile.shootArrow) {   // ROAD-H tail: gated on a live TARGET like the melee arm - BowDamage returns at `senses.Target == null` (EnemyAttack.cs:136-137); WORLD3: a puppet's at its streamed target
             f.mobile.shootArrow = false;
             const from = foeDeps.enemyArrowOrigin(f.ai);   // ROAD-H H1: GetAimPosition's ENEMY ARROW arm - the caster's TRANSFORM plus forward*0.6 plus height/3 (DaggerfallMissile.cs:528-539), through the ONE law in enemyTargets so the two pools' loose points cannot drift apart the way their aim points had. `feet + 1.2` was a guess in the player's scale with no forward lean at all
@@ -8188,7 +8196,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         // cache's own object, so every frame a caster spent casting grew
         // that record by another 35% for the rest of the session.
         const szK = f.mobileArchive === 475 && out.record >= 20 && out.record <= 24 ? 1.35 : 1;
-        const szE = eliteSize(f.entity) * lastStandSize(f.entity);   // ELITE FOES: a quarter larger; RVN4: phase two a tenth
+        const szE = eliteSize(f.entity) * lastStandSize(f.entity) * cromwarkBodyScale(f.mobileType);   // ELITE FOES: a quarter larger; RVN4: phase two a tenth; a Cromwark creature its kind's size
         const szW = sz.w * szK * szE, szH = sz.h * szK * szE;
         f.batch.size = { w: out.flip ? -szW : szW, h: szH };   // negative width = FlipLeftRight (UVs ride the corners)
         // INCIDENT 2026-09-04: the billboard shader bottom-anchors. A
@@ -9042,6 +9050,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  nowhere). FB1015 LOOT-BODY: and draws the bodies drawFoes last synced, frozen, each corpse flat cast-only where
      *  its body stands (characters/foeBodies.js drawBodiesUnderWindow) - the loot window no longer turns the body it was
      *  opened on into its classic corpse. drawFoes marks them anew. */
+    cromwarkMarks: () => _kitShots.marks(),   // Cromwark: its patterns' marks on the floor, drawn by the host beside the wind-ups (worldModes.js, dungeon.js)
     drawWindowBodies: (canvas, { proj, view, eye }) => drawBodiesUnderWindow(_npcLane, foes, _npcStood, { idOf: foeId, corpseFlat: (f) => f.corpseBatch, renderer, canvas, proj, view, eye }),
     hudSay: (t, delayInSeconds = undefined) => hudText.add(t, delayInSeconds),   // R1: the host's one-line channel (the F1-F4 mode line)   // AT2: AddHUDText's delay arg rides through, as townTalk.say's does - Ambient Text sets it per line (textDisplayTime)
     hudBox: (rows) => pushDungeonWindow(new ActionTextBox(rows)),   // AUDIT 63 F33: DaggerfallUI.MessageBox, for the enemy arm's success boxes
