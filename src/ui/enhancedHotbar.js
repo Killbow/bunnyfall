@@ -14,8 +14,9 @@ import {
   activeRankAbility, HOTBAR_SIZE, HOTBAR_TEXT, hotbarView, hotbarRevision, hotbarPress, hotbarReady,
   hotbarEntryForItem, hotbarEntryForSpell, setHotbarSlot, clearHotbarSlot, swapHotbarSlots, hotbarEntry,
   hotbarSlotOf, firstFreeHotbarSlot, hotbarKindOf,
-  switchHotbarPreset, hotbarPreset, HOTBAR_PRESETS, hotbarPressInSet,
+  switchHotbarPreset, hotbarPreset, HOTBAR_PRESETS, hotbarPressInSet, hotbarViewInSet,
 } from '../items/quickslots.js';
+import { modifierSet, slotOfActions, hotbarRoute, slotSetsHeld, heldModifiers } from './hotbarRoute.js';
 import { shownSpellName } from '../items/loot.js';
 import { modelIconUrl } from './itemIconUrl.js';
 import { fpArm } from '../combat/fpArm.js';
@@ -156,6 +157,7 @@ let xbOn = false;
 let xbFamily = null;
 let xbWrap = null;
 let rowHold = null;
+let mainRow = null;
 const xbSets = [];
 const XB_GRID = Object.freeze([['dpad', 1, 2], ['dpad', 3, 2], ['dpad', 2, 1], ['dpad', 2, 3],
   ['face', 1, 2], ['face', 2, 3], ['face', 3, 2], ['face', 2, 1]]);
@@ -195,7 +197,7 @@ function buildCrossbar() {
 function layout(shape) {
   if (!bar) return;
   refit();
-  const row = bar.querySelector('.hb-row');
+  const row = mainRow;
   const on = shape === 'xb';
   if (on) {
     if (!xbWrap) buildCrossbar();
@@ -274,6 +276,31 @@ function paintLeftBank(entity) {
   leftBank.hidden = leftButtons.every(button => button.hidden);
 }
 
+// One slot's picture; `at` keys its icon cache (the bar's own slots are 0-15, the extra rows' follow).
+function makeSlot(i, at) {
+  const node = el('div', 'hb-slot hb-empty');
+  node.dataset.slot = String(i);
+  const frame = el('i', 'hb-frame');
+  const face = el('div', 'hb-face');
+  const icon = el('img', 'hb-icon');
+  icon.alt = '';
+  icon.draggable = false;
+  const glyph = el('span', 'hb-glyph');
+  face.append(icon, glyph);
+  const key = el('span', 'hb-key', hotbarKeyOf(i) ?? '');
+  const count = el('span', 'hb-count');
+  const pip = el('span', 'hb-pip');
+  const wear = el('span', 'hb-wear');
+  const wearFill = el('i', 'hb-wearfill');
+  wear.append(wearFill);
+  const flash = el('i', 'hb-flash');
+  const badge = el('img', 'xb-badge');
+  badge.alt = ''; badge.draggable = false;
+  node.append(frame, face, wear, count, pip, key, flash, badge);
+  iconKeys[at] = null;
+  return { node, face, icon, glyph, count, key, wear, wearFill, pip, badge, at };
+}
+
 function build() {
   injectEnhancedStyle();
   injectEnhancedFonts();
@@ -283,32 +310,13 @@ function build() {
   bar.setAttribute('aria-label', 'Hotbar');
   caption = el('div', 'hb-caption');
   caption.setAttribute('aria-live', 'polite');
-  const row = el('div', 'hb-row');
+  const row = mainRow = el('div', 'hb-row');
   slots = [];
   for (let i = 0; i < HOTBAR_CAPACITY; i++) {
-    const node = el('div', 'hb-slot hb-empty');
-    node.dataset.slot = String(i);
-    const frame = el('i', 'hb-frame');
-    const face = el('div', 'hb-face');
-    const icon = el('img', 'hb-icon');
-    icon.alt = '';
-    icon.draggable = false;
-    const glyph = el('span', 'hb-glyph');
-    face.append(icon, glyph);
-    const key = el('span', 'hb-key', hotbarKeyOf(i) ?? '');
-    const count = el('span', 'hb-count');
-    const pip = el('span', 'hb-pip');
-    const wear = el('span', 'hb-wear');
-    const wearFill = el('i', 'hb-wearfill');
-    wear.append(wearFill);
-    const flash = el('i', 'hb-flash');
-    const badge = el('img', 'xb-badge');
-    badge.alt = ''; badge.draggable = false;
-    node.append(frame, face, wear, count, pip, key, flash, badge);
-    bindSlot(node, i);
-    if (i < HOTBAR_SIZE) row.append(node);
-    slots.push({ node, face, icon, glyph, count, key, wear, wearFill, pip, badge });
-    iconKeys[i] = null;
+    const s = makeSlot(i, i);
+    bindSlot(s.node, i);
+    if (i < HOTBAR_SIZE) row.append(s.node);
+    slots.push(s);
   }
   setBtn = el('button', 'hb-set');
   setBtn.type = 'button';
@@ -347,11 +355,14 @@ const homeDock = () => (hotbarDiamond() && quadDock ? quadDock : dock);
 function bindKeys() {
   if (keysBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
   keysBound = true;
+  for (const type of ['keydown', 'keyup']) window.addEventListener(type, onModifiers, true);
+  window.addEventListener('blur', onModifiers);
+  document.addEventListener('visibilitychange', onModifiers);
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('mousedown', onMouse, true);
   window.addEventListener('pointermove', onPointerAt, { capture: true, passive: true });
 }
-const onPointerAt = (e) => { pointerAt = { x: e.clientX, y: e.clientY }; };
+const onPointerAt = (e) => { pointerAt = { x: e.clientX, y: e.clientY }; onModifiers(e); };
 
 export function drawEnhancedHotbar(entity, opts = {}) {
   if (!bar) return;
@@ -409,18 +420,94 @@ function paint() {
   const view = hotbarView(entity, { readiedIndex, size: HOTBAR_CAPACITY });
   const fit = slotFit();
   const rev = bindings().rev;
-  if (rev !== keysRev) { keysRev = rev; slots.forEach((sl, i) => { const t = hotbarKeyOf(i) ?? ''; if (sl.key.textContent !== t) sl.key.textContent = t; }); }
-  const sig = `${hotbarRevision()}|${dropping ? 1 : 0}|${fit.box}x${fit.dpr}|${view.map((v) => (v.empty ? '-'
-    : `${v.name}|${v.count ?? ''}|${Number.isFinite(v.condition) ? Math.round(v.condition) : ''}|${v.ghost ? 1 : 0}|${v.active ? 1 : 0}|${v.item ? 1 : 0}|${v.icon ?? ''}|${v.noIcon ? 'n' : ''}`
-      + `|${v.item && v.type !== 'spell' ? `${rarityAttr(v.item) ?? ''}${validSigil(v.item.sigil) ? '*' : ''}${setIdOf(v.item) ?? ''}` : ''}`
-      + `|${v.item && v.type !== 'spell' ? itemDyeColor(v.item) ?? '' : ''}`)).join('~')}`;
+  const rowKeys = rev !== keysRev;
+  if (rowKeys) { keysRev = rev; slots.forEach((sl, i) => { const t = hotbarKeyOf(i) ?? ''; if (sl.key.textContent !== t) sl.key.textContent = t; }); }
+  // HOTBAR-HELD: while Shift, Ctrl, or Alt sends the bar's keys to another set, the bar shows that set; with the extra
+  // rows on, the row of the held set lights instead.
+  const preset = hotbarPreset();
+  const held = dropping ? null : heldSetsNow();
+  const heldSet = held ? modifierSet(modsHeld) : -1;
+  const rowSets = !dropping && shape === 'row' ? extraRowSets(preset) : [];
+  const rowHeld = rowSets.includes(heldSet);
+  const lent = new Map();
+  const setView = (k) => { let w = lent.get(k); if (!w) lent.set(k, w = hotbarViewInSet(k, entity, { readiedIndex, size: HOTBAR_CAPACITY })); return w; };
+  const shownView = held && !rowHeld ? view.map((v, i) => (held[i] && held[i].set !== preset ? setView(held[i].set)[i] : v)) : view;
+  // dimmed: on the bar, a slot no key reaches under the held modifiers; on the held set's row, one its key does not reach
+  const reachedOff = (i, k) => !!held && heldSet === k && !(held[i]?.reached && held[i].set === k);
+  bar.classList.toggle('hb-held', heldSet >= 0 && heldSet !== preset && !rowHeld);
+  paintPresetButton(bar.classList.contains('hb-held') ? heldSet : -1);
+  const sig = `${hotbarRevision()}|${dropping ? 1 : 0}|${fit.box}x${fit.dpr}|${heldSet}|${rowSets.join(',')}|${viewSig(shownView)}`
+    + `|${held ? held.map((h) => `${h.set}${h.reached ? '' : 'x'}`).join('') : ''}|${rowSets.map((k) => viewSig(setView(k).slice(0, HOTBAR_SIZE))).join('/')}`;
   if (sig === lastSig) return;
   lastSig = sig;
-  view.forEach((v) => paintSlot(slots[v.slot], v, entity));
+  shownView.forEach((v) => {
+    paintSlot(slots[v.slot], v, entity);
+    slots[v.slot].node.classList.toggle('hb-unreached', !!held && !held[v.slot]?.reached && !rowHeld);
+  });
+  paintExtraRows(rowSets, heldSet, setView, (i, k) => reachedOff(i, k), entity, rowKeys);
+  mainRow.classList.toggle('hb-dim', rowHeld);
+}
+const viewSig = (view) => view.map((v) => (v.empty ? '-'
+  : `${v.name}|${v.count ?? ''}|${Number.isFinite(v.condition) ? Math.round(v.condition) : ''}|${v.ghost ? 1 : 0}|${v.active ? 1 : 0}|${v.item ? 1 : 0}|${v.icon ?? ''}|${v.noIcon ? 'n' : ''}`
+    + `|${v.item && v.type !== 'spell' ? `${rarityAttr(v.item) ?? ''}${validSigil(v.item.sigil) ? '*' : ''}${setIdOf(v.item) ?? ''}` : ''}`
+    + `|${v.item && v.type !== 'spell' ? itemDyeColor(v.item) ?? '' : ''}`)).join('~');
+
+// HOTBAR-HELD: the modifiers held now, from every key and pointer event; let go when the window loses the keyboard.
+let modsHeld = heldModifiers(null);
+let heldSets = null, heldSetsKey = '';
+function onModifiers(e) {
+  const gone = e.type === 'blur' || (e.type === 'visibilitychange' && document.visibilityState !== 'visible');
+  const m = gone || (e.type.startsWith('key') && isTextEntryTarget(e.target)) ? heldModifiers(null) : heldModifiers(e);
+  if (m.shiftKey === modsHeld.shiftKey && m.ctrlKey === modsHeld.ctrlKey && m.altKey === modsHeld.altKey) return;
+  modsHeld = m;
+  if (bar) paint();
+}
+function heldSetsNow() {
+  if (modifierSet(modsHeld) < 0) return null;
+  const key = `${+modsHeld.shiftKey}${+modsHeld.ctrlKey}${+modsHeld.altKey}|${hotbarPreset()}|${hotbarSize()}|${bindings().rev}|${leftBank.hidden ? 0 : 1}`;
+  if (key !== heldSetsKey) {
+    heldSetsKey = key;
+    heldSets = slotSetsHeld(modsHeld, { leftShown: !leftBank.hidden, preset: hotbarPreset(), size: hotbarSize() });
+  }
+  return heldSets;
+}
+
+// HOTBAR-ROWS: the Shift and Ctrl sets as rows above the bar (Ctrl's on top), each a picture: its slots are pressed
+// with the modifier, or edited by switching to the set.
+const extraRows = [];
+export const HOTBAR_ROWS_PREF = 'hotbarRows';
+const extraRowSets = (preset) => (getPref(HOTBAR_ROWS_PREF) === true && getPref('hotbarModifiers') === true ? [2, 1].filter((k) => k !== preset) : []);
+const hotbarRowTitle = (k) => (k === 1 ? t('hotbar.row.shift', 'Set II: hold Shift with a slot key') : t('hotbar.row.ctrl', 'Set III: hold Ctrl with a slot key'));
+function paintExtraRows(sets, heldSet, setView, reachedOff, entity, relabel) {
+  const row = mainRow;
+  for (const r of extraRows) if (!sets.includes(r.set)) r.node.remove();
+  sets.forEach((k, n) => {
+    let r = extraRows.find((x) => x.set === k);
+    if (!r) {
+      const node = el('div', 'hb-row hb-xrow');
+      node.dataset.set = String(k);
+      node.setAttribute('aria-hidden', 'true');
+      const rs = [];
+      for (let i = 0; i < HOTBAR_SIZE; i++) { const s = makeSlot(i, HOTBAR_CAPACITY + k * HOTBAR_SIZE + i); rs.push(s); node.append(s.node); }
+      const tag = el('span', 'hb-set hb-rowtag', HOTBAR_SET_NAMES[k] ?? String(k + 1));
+      tag.title = hotbarRowTitle(k);
+      node.append(tag);
+      extraRows.push(r = { set: k, node, slots: rs });
+    }
+    if (relabel) r.slots.forEach((s, i) => { const t = hotbarKeyOf(i) ?? ''; if (s.key.textContent !== t) s.key.textContent = t; });
+    const before = n + 1 < sets.length ? extraRows.find((x) => x.set === sets[n + 1])?.node ?? row : row;
+    if (r.node.parentNode !== bar || r.node.nextSibling !== before) bar.insertBefore(r.node, before);
+    r.node.classList.toggle('hb-rowheld', heldSet === k);
+    setView(k).slice(0, HOTBAR_SIZE).forEach((v) => {
+      paintSlot(r.slots[v.slot], v, entity);
+      r.slots[v.slot].node.classList.toggle('hb-unreached', reachedOff(v.slot, k));
+    });
+  });
 }
 
 function paintSlot(s, v, entity) {
   const n = s.node;
+  const at = s.at ?? v.slot;
   const it = !v.empty && v.type !== 'spell' ? v.item : null;
   const rar = it ? rarityAttr(it) : null;
   if (rar) n.dataset.rarity = rar; else delete n.dataset.rarity;
@@ -433,7 +520,7 @@ function paintSlot(s, v, entity) {
   for (const c of ELEMENT_CLASS) n.classList.toggle(`el-${c}`, v.type === 'spell' && ELEMENT_CLASS[v.element] === c);
   n.title = v.empty ? `Slot ${v.slot + 1}` : `${v.name}${v.type === 'spell' && RANGE_WORD[v.rangeType] ? ` (${RANGE_WORD[v.rangeType]})` : ''}`;
   if (v.empty) {
-    iconFor(s, v.slot, null, entity);
+    iconFor(s, at, null, entity);
     s.glyph.textContent = '';
     s.count.textContent = '';
     s.pip.textContent = '';
@@ -442,8 +529,8 @@ function paintSlot(s, v, entity) {
   }
   if (v.type === 'ability') {
     const pixel = abilityIconsPixel(), key = (v.id ?? 'weapon-rank') + (pixel ? ':px' : '');
-    if (iconKeys[v.slot] !== key) {
-      iconKeys[v.slot] = key;
+    if (iconKeys[at] !== key) {
+      iconKeys[at] = key;
       const size = slotFit(true).box;
       if (v.id) showFitted(s.icon, { src: abilityIcon(v.id), w: size, h: size, smooth: !pixel });
       s.icon.style.display = v.id ? '' : 'none';
@@ -455,7 +542,7 @@ function paintSlot(s, v, entity) {
     return;
   }
   if (v.type === 'spell') {
-    const drew = iconFor(s, v.slot, null, entity, v.noIcon ? null : v.icon);
+    const drew = iconFor(s, at, null, entity, v.noIcon ? null : v.icon);
     const sig = v.noIcon ? spellInitials(v.name) : spellSigil(v.name);
     s.glyph.textContent = drew ? '' : sig;
     s.glyph.dataset.len = String(sig.length);
@@ -464,7 +551,7 @@ function paintSlot(s, v, entity) {
     n.classList.remove('hb-hasbar', 'hb-worn');
     return;
   }
-  const drew = iconFor(s, v.slot, v.item, entity);
+  const drew = iconFor(s, at, v.item, entity);
   s.glyph.textContent = drew ? '' : initialsOf(v.name);
   s.glyph.dataset.len = '2';
   s.count.textContent = v.count != null ? String(v.count) : '';
@@ -527,12 +614,7 @@ function slotPicture(img) {
   return src && w > 0 && h > 0 ? { src, w, h, smooth: !!img.classList?.contains('smooth') } : null;
 }
 
-export function modifierSet(e) {
-  if (getPref('hotbarModifiers') !== true) return -1;
-  const held = [e.shiftKey, e.ctrlKey, e.altKey];
-  if (held.filter(Boolean).length !== 1) return -1;
-  return held.indexOf(true) + 1;
-}
+export { modifierSet };
 function pressHotbarInSet(k, i) {
   if (!bar) return;
   if (k === hotbarPreset()) { pressHotbar(i); return; }
@@ -581,9 +663,9 @@ export const CAPTION_FADE = Object.freeze([{ opacity: 0, offset: 0 }, { opacity:
 let captionFade = null;
 export const HOTBAR_SET_NAMES = Object.freeze(['I', 'II', 'III', 'IV', 'V', 'VI']);
 const presetLabel = (k = hotbarPreset()) => HOTBAR_SET_NAMES[k] ?? String(k + 1);
-function paintPresetButton() {
+function paintPresetButton(held = -1) {
   if (!setBtn) return;
-  const word = presetLabel();
+  const word = presetLabel(held >= 0 ? held : hotbarPreset());
   if (setBtn.textContent !== word) setBtn.textContent = word;
   const tag = hotbarPresetKey();
   const title = `Hotbar set ${hotbarPreset() + 1} of ${HOTBAR_PRESETS}. Click${tag ? ` or press ${tag}` : ''} for the next set.`;
@@ -615,7 +697,6 @@ function showCaption(text, bad = false) {
   captionTimer = setTimeout(() => caption?.classList.remove(CAPTION_ON), CAPTION_MS);
 }
 
-const slotOfActions = (acts) => acts.map((a) => HOTBAR_SLOT_ACTIONS.indexOf(a)).find((i) => i >= 0) ?? -1;
 const keyHolds = new Set();
 const visibilityHolds = new Set();
 export const hotbarHeld = () => visibilityHolds.size > 0;
@@ -640,25 +721,14 @@ function onKey(e) {
   if (keysPaused()) return;
   if (keyHolds.size) return;
   if (e.metaKey || isTextEntryTarget(e.target)) return;
-  const actions = eventActions(e);
-  const left = LEFT_SKILL_ACTIONS.findIndex(action => actions.includes(action));
-  if (left >= 0 && !leftBank.hidden) {
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (!e.repeat) useLeftSkill(left);
-    return;
-  }
-  if (actions.includes('HotbarPreset')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) nextHotbarPreset(); return; }
-  const k = modifierSet(e);
-  if (k >= 0) {
-    const j = slotOfActions(eventActions({ code: e.code }));
-    if (j >= 0 && j < hotbarSize()) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pressHotbarInSet(k, j); return; }
-  }
-  const i = slotOfActions(eventActions(e));
-  if (i < 0 || i >= hotbarSize()) return;
+  const r = hotbarRoute(e, { leftShown: !leftBank.hidden, preset: hotbarPreset(), size: hotbarSize() });
+  if (!r) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   if (e.repeat) return;
-  pressHotbar(i);
+  if (r.kind === 'left') useLeftSkill(r.left);
+  else if (r.kind === 'preset') nextHotbarPreset();
+  else pressHotbarInSet(r.set, r.slot);
 }
 
 function onMouse(e) {
@@ -1203,4 +1273,14 @@ ${GEM_CSS}
 .hb-set:hover, .hb-set:focus-visible { border-color: var(--ui-accent-hi); color: #fff3cf; }
 .hb-left-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--hb-gap); }
 .hb-left-skills[hidden], .hb.xb .hb-row .hb-set { display: none; }
+/* HOTBAR-HELD: a held modifier's set on the bar (its button lit), and a slot its key does not reach under it dimmed */
+.hb.hb-held .hb-row .hb-set { border-color: var(--ui-accent-hi); color: var(--ui-text); }
+.hb.hb-held .hb-row:not(.hb-xrow) .hb-frame { border-color: color-mix(in srgb, var(--ui-accent-hi) 70%, transparent); }
+.hb-slot.hb-unreached { opacity: 0.4; }
+/* HOTBAR-ROWS: the Shift and Ctrl sets above the bar, quieter until their modifier is held */
+.hb-xrow { margin-bottom: var(--hb-gap); opacity: 0.62; }
+.hb-xrow .hb-rowtag { cursor: default; pointer-events: none; }
+.hb-xrow.hb-rowheld { opacity: 1; }
+.hb-xrow.hb-rowheld .hb-frame, .hb-xrow.hb-rowheld .hb-rowtag { border-color: var(--ui-accent-hi); }
+.hb-row.hb-dim { opacity: 0.55; }
 `;

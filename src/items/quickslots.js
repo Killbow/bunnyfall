@@ -529,6 +529,15 @@ export function hotbarPressInSet(k, i, opts = {}) {
   hotbar[i] = lent ? { ...lent } : null;
   try { return hotbarPress(i, opts); } finally { hotbar[i] = keep; }
 }
+// What set k would show on the bar: its entries lent to the bar for one view, as hotbarPressInSet lends one to a press.
+export function hotbarViewInSet(k, entity, opts = {}) {
+  if (!Number.isInteger(k) || k < 0 || k >= HOTBAR_PRESETS || k === hotbarPresetAt) return hotbarView(entity, opts);
+  if (_oldBookKeys) rekeyOldBooks(entity);   // the bar's own books are rekeyed before its entries step aside
+  const keep = hotbar.slice();
+  const lent = hotbarPresets[k];
+  for (let i = 0; i < HOTBAR_CAPACITY; i++) hotbar[i] = lent?.[i] ? { ...lent[i] } : null;
+  try { return hotbarView(entity, opts); } finally { keep.forEach((e, i) => { hotbar[i] = e; }); }
+}
 
 export const HOTBAR_TEXT = Object.freeze({
   emptySlot: 'That hotbar slot is empty.',
