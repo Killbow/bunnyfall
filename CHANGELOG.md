@@ -20,6 +20,15 @@ the last release (scripts/changelogNotes.mjs).
 - New: With hotbar sets on Shift, Ctrl and Alt, holding the modifier shows the set it reaches until you let go.
 - New: Option "Hotbar rows for Shift and Ctrl": shows those sets as rows above the bar, and the row of the modifier you hold lights up.
 - Fixed: A burnt-down torch or candle in your hand no longer pulses faster when the frame rate is not capped.
+## 2026-12-08
+
+- New: Combat chains now. Swings, skills, dodges and leaps can cut into one another, so you can string moves together instead of waiting for each one to finish.
+- New: Dual short blades. With a short blade in each hand, alternating swings come out 30% faster, so a dagger and a tanto turn into a rapid flurry of cuts.
+- New: Swing straight out of a skill. Press attack during a skill's wind-up to cancel it into a basic attack. If the skill is already hitting, it finishes and your swing comes out at the first opening. One press is enough: the attack waits for you, so there is no need to mash through recovery.
+- New: One-handed dodges. With a one-handed weapon drawn, double-tap a direction to dash twice as far, twice as fast. Dodge out of your own swing or skill, then attack mid-dodge to cut it short and strike.
+- New: Two-handed leaps. With a two-handed weapon drawn, hold Jump and let go: a tap jumps about as high as normal, and a full one-second charge launches you up to three times higher. Attack or dodge to break off the charge, and double-tap a direction mid-leap to dodge in the air.
+- New: Midair combos. Leap skills now go off while you are airborne, and each one changes your course on the spot. Try it as a Lungaris with a Dai-Katana: charge a leap, use Falling Moon in the air, then Harebound before you land, and the last leap comes down as the landing strike. If a follow-up can't go off, your current leap carries on.
+- Changed: Combat abilities are on in ordinary offline games too, not only online or with the Combat Preview character.
 
 ## 2026-12-07
 
