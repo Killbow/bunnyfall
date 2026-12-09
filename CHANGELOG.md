@@ -5,29 +5,23 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-09
 
-- Changed: Direct damage and healing spells are now priced by the points they deliver at your level. Flat points cost half their classic price, and per-level points cost 90% of their classic price from level 10, with a smooth curve below.
-- Changed: Damage-over-time spells now cost 80% as much as a matching direct bolt, scaled by their rounds to the 0.45 power. Per point, they cost less than a direct bolt and never more than before.
-- Changed: Regenerate now has a 5-round minimum in the Spellmaker and costs 2/7 as much as a matching heal, scaled by its rounds to the 0.85 power. It never costs more than before.
-- Changed: In the Spellmaker, a spell's base magnitude plus four times its per-level gain can now reach 500 (such as 500 flat or 100 plus 100 per level). In the spellbook, you can cast any scaling spell at a lower level, but a custom spell never drops below its flat-point price.
-- Changed: Stock spells keep their classic cast and shop prices. Custom spells cost their full gold price at the buyer's level, never more than before.
-- Changed: Custom Shield spells are now priced by the points they give and the rounds they last at your level, with stock Shield spells unchanged.
-- Changed: Fixed Shield points and rounds cost a low flat rate at every level, far less than classic. Scaling ones keep a level-based rate, and no custom Shield costs more than before.
-- Changed: Other utility spells keep their level-based prices, which climb gently past level 30.
-- Added: Each vital bar shows how fast it is filling or draining, such as "+1.2/s", between its name and percentage, counting repeated and boosted spell effects. This can be switched off in Settings, under Interface, HUD.
-- Changed: Damage-over-time spells now last at most 60 rounds (5 minutes), like Regenerate, and the Spellmaker caps base duration at 60. Paralyze and Silence last at most 24 rounds, and a spell set longer than its limit only charges for the rounds it lasts.
-- Changed: Additional Shield effects on the same spell add nothing to its Shield and cost nothing, and the Spellmaker allows one Shield effect per spell.
-- Changed: A Shield spell now inherits up to 50% of your damage resistance, even when your armor and guards would stop more. Martial ability shields still soak after armor.
-- Added: While a shield is active, a purple Shield bar above your health bar shows how much damage it can still take and its time left. It shatters when a blow breaks it and fades when it runs out, and it can be switched off in Settings, under Interface, HUD.
-- Added: Daedra, elite Liches, and human casters resist an element more each time you cast it at them, up to three times. Casting another element resets it, and weapon strikes wear it down.
-- Added: The target bar shows a color-coded Ward or Barrier icon and an icon for the enemy's attuned element. Hover over an icon, or tap it on a touchscreen, to read its name and rule.
-- Added: Hits on enemies show a rising damage number with labels for the amount resisted and "Immune." Against a Ward or Barrier, labels show "x2" when a blow wears it down twice as fast, "Shatter" when it breaks, and "Absorbed" when it takes the whole hit.
-- Added: The number on an attuned element's icon shows how far the enemy's resistance has grown. Two settings under Interface, HUD let you change or hide the hit text and icons.
-- Added: The chat window has a Combat tab. It lists your hits and spells, enemy wards and resistance changes, party members' hits on enemies your game is running, and the damage you take.
-- Added: Enemies resist spell elements by type, and elite enemies resist 10% more. Enemies immune to an element stay immune, and no mix of resistances blocks more than 70% of a spell.
-- Added: Liches, most Daedra and atronachs, and spellcasting enemies carry an Arcane Ward or a Flame, Frost, or Iron Barrier. Weapons break any of them twice as fast, as do Frost spells on a Flame Barrier, Fire on a Frost Barrier, and Magic on an Iron Barrier.
-- Added: The Spellmaker has a Ramp up option for damage-over-time effects: damage starts at zero and reaches full strength with 40% of the duration left, for a lower cost. Recasting keeps the build-up for up to 60 rounds on one target.
-- Changed: Necromancy spells are priced by the minion they raise, so a Zombie costs far less than before and an Ancient Lich a little less.
-- Added: When your last Shield spell breaks, it also blocks the rest of that blow, up to twice its strength, and enemy Shield spells work the same way. This effect has a 10-second cooldown shown by a Shield Gate icon, and a thin outline around the Shield bar shows when it is ready.
+- Changed: Custom damage, healing and Shield spells you make in the Spellmaker are priced by how much they actually do. Most cost less to cast and to buy, and none cost more than before. Stock spells keep their old prices.
+- Changed: Damage-over-time spells cost less for the damage they do than a direct bolt. They last at most 60 rounds (5 minutes), and Paralyze and Silence at most 24. Regenerate lasts at least 5 rounds.
+- New: Spellmaker option "Ramp up" for damage-over-time spells: the damage starts at zero and builds to full strength, and the spell costs less. Recasting it on the same enemy keeps the build-up.
+- Changed: The Spellmaker lets you make stronger spells, up to 500 points (for example 500 flat, or 100 plus 100 per level). In the spellbook you can pick a lower level for a spell that grows with you, to make it cheaper to cast.
+- Changed: Necromancy spells are priced by the minion they raise: a Zombie costs far less than before, an Ancient Lich a little less.
+- Changed: Custom Shield spells with fixed points cost far less than before. A spell can have only one Shield effect, and a Shield now also uses up to half of your own damage resistance.
+- New: When your last Shield breaks, it also blocks the rest of that blow, up to twice its strength. This then rests for 10 seconds, shown by a Shield Gate icon. Enemy Shields work the same way.
+- New: A purple Shield bar above your health bar shows how much damage your Shield can still take and how long it lasts.
+- New: Your health, magicka and fatigue bars show how fast they are filling or draining, such as "+1.2/s".
+- Changed: Enemies resist spell elements by their kind, elite enemies a little more, but no enemy blocks more than 70% of a spell. Enemies immune to an element stay immune.
+- New: Daedra, elite Liches and enemy spellcasters resist an element more each time you cast it at them, up to three times. Switch elements or hit them with a weapon to wear it off.
+- New: Liches, most Daedra and atronachs, and many spellcasters carry an Arcane Ward or a Flame, Frost or Iron Barrier that soaks up damage. Weapons break them twice as fast, and so do Frost spells on Flame, Fire on Frost, and Magic on Iron.
+- New: An enemy's health bar shows icons for its Ward or Barrier and for the element it resists more. Hover or tap an icon to read what it does.
+- New: Your hits show rising damage numbers, with how much was resisted, "Immune", "x2" against a Ward, "Shatter" when one breaks, and "Absorbed" when it takes the whole hit.
+- New: Settings "Hit text" and "Enemy bar icons" (Interface, HUD) move or hide the damage numbers and the enemy icons. The Shield bar and the fill rates can also be switched off there.
+- New: The chat window has a Combat tab listing your hits and spells, enemy Wards and resistances, your party's hits, and the damage you take.
+- Fixed: Online, your damage numbers on an enemy another player's game is running now show what it really lost, not your roll.
 - Fixed: A parked wagon that ended up inside one of the new rocks is moved to open ground nearby when you come back for it, with its cargo kept.
 - Fixed: Fast travel can no longer drop you from high in the air when you arrive at the edge of a large town.
 - Fixed: The ground you walk on now matches the ground you see. Near cliffs, such as those around Orsinium, you no longer walk up thin air beside a cliff face or get caught against the rocks there.
