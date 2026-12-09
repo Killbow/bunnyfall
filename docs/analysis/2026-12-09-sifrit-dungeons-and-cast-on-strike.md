@@ -386,3 +386,23 @@ anyone up to level 30, so nothing already owned is weakened. New drops carry the
 6. Cast When Strikes: a spell level on new items, the `min` rule, migration to level 30, `effectiveLevel`, and the
    clamp at 30.
 7. Cast When Strikes: whether to add the Attuned affix.
+
+## 3. Implemented (2026-12-09)
+
+All seven decisions were approved and implemented on this branch.
+
+- **Progress.** The fallen set only grows and is kept per dungeon key in localStorage (`edFight.js`, `ED_FALLEN_PREFIX`).
+- **Tokens.** 30 Dusk Tokens per account with a presence row, paid once by its own claim into `players.nyx_found` and
+  into the pack (`eliteDungeons.js` `payTokens`). The cleanser keeps the 5 Argents.
+- **Exchange.** 5 Welkynd Shards per token, 25 tokens a week per account, the week turning Monday 00:00 UTC
+  (`src/net/nyxExchangeLaw.js`, `/v1/nyx/exchange`, migration 0260).
+- **Small dungeons.** `ED_SITE_MIN_INTERIOR` = 3 leaves 1,909 of 2,874 sites. Migration 0261 retires open rows at the
+  965 removed sites, and picks now match taken sites by place (`edTakenSites`).
+- **Cycle.** One spell per swing, from a runtime cursor; duplicates fold; wear once per swing (`enchantments.js`).
+- **Spell level.** `src/items/strikeLevel.js`: stamped at mint (regular magic items at the player level, rarity loot at
+  the roller level, the Item Maker at the maker's level); legendary shop offers and older items carry none and read as
+  30.
+- **Attuned.** An item mark (`attuned`), not an affix line, so no affix pool or crafted-record replay changes. A rare
+  weapon carrying a strike spell rolls it at `ATTUNED_PER_MILLE` = 150 (estimated) in a pass that runs last in
+  `rollLootRarity`, so earlier draws at a seeded door are unchanged. World-event spoils that skip `rollLootRarity` do
+  not roll it.

@@ -235,6 +235,7 @@ import { registerEgFind, egFindThrow, egFindPlace } from '../systems/eliteGates/
 import { setSetPowersAllies, setSpireRecovery, spireRedoubtTaken } from '../items/sigilSetPowers.js';
 import { brokerOwedDoor, emberHands } from '../worldEvents/sigilBroker.js';
 import { drawGateBanner, drawEliteDungeonBanner } from '../ui/gateBanner.js';
+import { giveNyxCoins } from '../world/wild/nyxShop.js';
 import { drawGateGround } from '../ui/gateGroundView.js';
 import { drawGateDamageChart } from '../ui/gateDamageChart.js';
 import { drawGateMarksCard } from '../ui/gateMarksView.js';
@@ -7267,6 +7268,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
     bar: (b) => drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden }),
     banner: (text) => drawEliteDungeonBanner(text, { hidden: gamePaused() || !!townTalk.hudHidden, look: 'brass' }),   // the defenders left before Sifrit's rift opens
+    giveTokens: (n) => { giveNyxCoins((playerEntity.items = playerEntity.items || []), n); audio.playOneShot(SOUND.GoldPieces, 1); surfacePlayer(); },   // her fighters' Dusk Tokens
   });
   garrisonBook = createGarrisonBook({
     io: () => (isOnlinePage() ? insigniaIo() : null),

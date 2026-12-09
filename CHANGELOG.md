@@ -5,7 +5,13 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-09
 
-- New: Inside an elite dungeon, a line at the top of the screen counts the defenders still to fall before Sifrit's rift opens ("12 defenders left to open Sifrit's rift (18 / 30)"), then says when the rift is open. A defender that rises again counts again until the rift has opened.
+- New: Inside an elite dungeon, a line at the top of the screen counts the defenders still to fall before Sifrit's rift opens ("12 defenders left to open Sifrit's rift (18 / 30)"), then says when the rift is open.
+- Changed: Progress toward Sifrit's rift no longer slips back. A defender you have slain stays counted when it rises again, and when you leave the dungeon and come back later.
+- Changed: Cleansing an elite dungeon pays 30 Dusk Tokens, straight into the pack, to every player who fought there, whether they stayed in Sifrit's court or not. The cleanser still gets the 5 Imperial Argents.
+- New: Nyx trades Welkynd Shards for Dusk Tokens: 5 shards a token, up to 25 tokens a week for each account. The week turns on Monday.
+- Changed: A weapon with several Cast When Strikes spells casts them in turn, one per swing, instead of all at once. A swing that hits several enemies casts the same spell on each, and wears the weapon once. The same spell listed twice counts once. The tooltip reads "Cast when strikes, in turn: ...".
+- Changed: New weapons with Cast When Strikes carry a spell level: the level they dropped at, or the maker's level for the Item Maker. The spell casts at that level or yours, whichever is lower, so a high-level weapon no longer hits as hard in a low-level hand. Weapons you already own cast at your level, as before. Some rare weapons drop Attuned, and their spells always grow with you. The tooltip shows the level.
+- Changed: Elite dungeons no longer appear in small dungeons. An elite dungeon open in one of them when this change goes live is retired, and a new one rises in its place.
 
 ## 2026-12-07
 

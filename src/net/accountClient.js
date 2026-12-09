@@ -978,6 +978,7 @@ export const equipIcon = (io, icon) => call(io, '/v1/account/icon', { icon: icon
 export const equipGlyph = (io, glyph, on) => call(io, '/v1/account/glyph', { glyph, on: !!on });
 export const chooseNameAs = (io, as) => call(io, '/v1/account/name', { as });
 export const nyxFound = (io, n = 1) => call(io, '/v1/nyx/found', { n });
+export const nyxExchange = (io, n = 0) => call(io, '/v1/nyx/exchange', { n });
 export const territoriesRead = (io) => call(io, '/v1/territories', {});
 export const charterFound = (io, body) => call(io, '/v1/charters/found', body);
 export const charterInvite = (io, body) => call(io, '/v1/charters/invite', body);
