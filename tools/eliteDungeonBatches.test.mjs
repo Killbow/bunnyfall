@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { eliteDungeonsRead, eliteDungeonSummon, eliteDungeonClear } from '../server-account/src/eliteDungeons.js';
 import {
-  ED_BATCH_MIN, ED_BATCH_MAX, ED_BATCH_S, ED_BATCHES_PER_DAY, ED_ACTIVE_MAX, ED_FIGHT_MIN_S, edBatchOf, edBatchSize, edBatchSlot0, edKeyOf,
+  ED_BATCH_MIN, ED_BATCH_MAX, ED_BATCH_S, ED_BATCHES_PER_DAY, ED_ACTIVE_MAX, ED_FIGHT_MIN_S, ED_REWARD_TOKENS, ED_TOKEN_CLAIM_S, edBatchOf, edBatchSize, edBatchSlot0, edKeyOf,
 } from '../src/net/eliteDungeonLaw.js';
 
 function fixture() {
   const sql = new DatabaseSync(':memory:');
   sql.exec(readFileSync(new URL('../server-account/migrations/0216_elite_dungeons.sql', import.meta.url), 'utf8').replace(/--[^\n\r]*/g, ''));
-  sql.exec("CREATE TABLE players (id TEXT PRIMARY KEY, handle TEXT, guest_name TEXT, nyx_found INTEGER NOT NULL DEFAULT 0); INSERT INTO players (id, handle) VALUES ('p1', 'Tester'); CREATE TABLE guilds (id TEXT PRIMARY KEY, treasury INTEGER NOT NULL DEFAULT 0)");
+  sql.exec("CREATE TABLE players (id TEXT PRIMARY KEY, handle TEXT, guest_name TEXT, nyx_found INTEGER NOT NULL DEFAULT 0); INSERT INTO players (id, handle) VALUES ('p1', 'Tester'), ('p2', 'Second'), ('p3', 'Late'); CREATE TABLE guilds (id TEXT PRIMARY KEY, treasury INTEGER NOT NULL DEFAULT 0)");
   for (const m of ['0025_marks.sql', '0208_event_pay.sql']) sql.exec(readFileSync(new URL(`../server-account/migrations/${m}`, import.meta.url), 'utf8'));
   const prepare = (text, args = []) => ({
     bind: (...a) => prepare(text, a),
@@ -70,7 +70,8 @@ test('they stay until cleansed; at the cap nothing rises; a cleansing lets an em
   const cleared = await eliteDungeonClear({ db: f.db, nowS: now + ED_FIGHT_MIN_S + 1 }, { id: 'p1', handle: 'Tester' }, { key }, { MARKS_OPEN: 'on' });
   assert.ok(cleared.cleansed && cleared.argents === 5, 'the cleanser is paid five Imperial Argents');
   assert.equal(f.sql.prepare("SELECT balance FROM marks WHERE account = 'p1'").get().balance, 5);
-  assert.equal(f.sql.prepare('SELECT nyx_found FROM players WHERE id = ?').get('p1').nyx_found, 0, 'and no Dusk Tokens go to the counter');
+  assert.equal(cleared.tokens, ED_REWARD_TOKENS, 'and the fighter\'s Dusk Tokens');
+  assert.equal(f.sql.prepare('SELECT nyx_found FROM players WHERE id = ?').get('p1').nyx_found, ED_REWARD_TOKENS, 'the tokens are on the ledger too');
   const after = await read(f, now + ED_FIGHT_MIN_S + 2);
   assert.ok(after.list.length > ED_ACTIVE_MAX - 1 && after.list.length <= ED_ACTIVE_MAX, `the freed place is filled in the same window: ${after.list.length}`);
   assert.ok(!after.list.some((e) => e.key === key), 'a cleansed one is gone');
@@ -140,4 +141,89 @@ test('a replicated Sifrit death can finish after missing presence and leaving th
   t.mock.timers.tick(15000);
   await new Promise(setImmediate);
   assert.deepEqual(dropped, ['1:2']);
+});
+
+test('every fighter with a presence is paid the tokens once; the Argents stay the cleanser\'s', async () => {
+  const f = fixture();
+  const { list } = await read(f, T0);
+  const key = list[0].key;
+  const nyx = (id) => f.sql.prepare('SELECT nyx_found FROM players WHERE id = ?').get(id).nyx_found;
+  await eliteDungeonSummon({ db: f.db, nowS: T0 }, { id: 'p1' }, { key });
+  await eliteDungeonSummon({ db: f.db, nowS: T0 + 5 }, { id: 'p2' }, { key });
+  const won = T0 + ED_FIGHT_MIN_S + 30;
+  const first = await eliteDungeonClear({ db: f.db, nowS: won }, { id: 'p1', handle: 'Tester' }, { key }, { MARKS_OPEN: 'on' });
+  assert.equal(first.argents, 5); assert.equal(first.tokens, ED_REWARD_TOKENS);
+  const second = await eliteDungeonClear({ db: f.db, nowS: won + 2 }, { id: 'p2', handle: 'Second' }, { key }, { MARKS_OPEN: 'on' });
+  assert.ok(second.cleansed && second.repeat); assert.equal(second.argents, 0, 'one cleanser, one Argent purse'); assert.equal(second.tokens, ED_REWARD_TOKENS, 'the second fighter is paid too');
+  const again = await eliteDungeonClear({ db: f.db, nowS: won + 4 }, { id: 'p2', handle: 'Second' }, { key }, { MARKS_OPEN: 'on' });
+  assert.equal(again.tokens, 0, 'a replay pays nothing');
+  assert.equal(nyx('p1'), ED_REWARD_TOKENS); assert.equal(nyx('p2'), ED_REWARD_TOKENS);
+  const stranger = await eliteDungeonClear({ db: f.db, nowS: won + 6 }, { id: 'p3', handle: 'Late' }, { key }, { MARKS_OPEN: 'on' });
+  assert.equal(stranger.tokens, 0, 'no presence, no tokens'); assert.equal(nyx('p3'), 0);
+  // A presence recorded after the cleanse (a summon refused as cleansed records none) and a claim past the window.
+  await f.db.prepare('INSERT INTO elite_dungeon_presence (key, account, at) VALUES (?, ?, ?)').bind(key, 'p3', T0 - 7200).run();
+  assert.equal((await eliteDungeonClear({ db: f.db, nowS: won + 8 }, { id: 'p3' }, { key })).tokens, 0, 'a presence from long before her fight pays nothing');
+  await f.db.prepare('UPDATE elite_dungeon_presence SET at = ? WHERE key = ? AND account = ?').bind(won - 10, key, 'p3').run();
+  assert.equal((await eliteDungeonClear({ db: f.db, nowS: won + ED_TOKEN_CLAIM_S + 1 }, { id: 'p3' }, { key })).tokens, 0, 'a claim past the window pays nothing');
+  f.sql.close();
+});
+
+test('a dungeon retired by a reset pays no tokens', async () => {
+  const f = fixture();
+  const { list } = await read(f, T0);
+  const key = list[0].key;
+  await eliteDungeonSummon({ db: f.db, nowS: T0 }, { id: 'p1' }, { key });
+  f.sql.exec(readFileSync(new URL('../server-account/migrations/0227_reset_active_crystal_dungeons.sql', import.meta.url), 'utf8'));
+  await eliteDungeonSummon({ db: f.db, nowS: T0 + 1 }, { id: 'p1' }, { key });
+  assert.equal((await eliteDungeonClear({ db: f.db, nowS: T0 + 100 }, { id: 'p1' }, { key })).tokens ?? 0, 0);
+  f.sql.close();
+});
+
+test('the client puts the tokens in the pack, in her court or after leaving it', async (t) => {
+  const { createEliteDungeonFight } = await import('../src/systems/eliteDungeons/edFight.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const run = async (leaveFirst) => {
+    let loc = { eliteDungeon: { key: '1:3' }, sifritArena: true };
+    const given = [], said = [];
+    let answer = null;
+    const io = { base: 'https://test.invalid', fetch: async () => (answer ? Response.json(answer) : Response.json({ error: 'ed-too-soon' }, { status: 409 })) };
+    const fight = createEliteDungeonFight({
+      loc: () => loc, io: () => io, book: () => ({ drop() {} }), foes: () => [{ dead: true, entity: { edSifrit: true } }], layoutCount: () => 0,
+      feet: () => null, say: (x) => said.push(x), giveTokens: (n) => given.push(n), store: { get: () => null, set() {}, remove() {}, keys: () => [] },
+    });
+    fight.frame();
+    await new Promise(setImmediate);
+    if (leaveFirst) { loc = null; fight.frame(); }
+    answer = { cleansed: true, argents: 0, tokens: 30, repeat: true };
+    t.mock.timers.tick(15000);
+    await new Promise(setImmediate); await new Promise(setImmediate);
+    return { given, said };
+  };
+  const stayed = await run(false);
+  assert.deepEqual(stayed.given, [30]);
+  assert.ok(stayed.said.some((x) => /\+30 Dusk Tokens/.test(x)), stayed.said.join(' | '));
+  const left = await run(true);
+  assert.deepEqual(left.given, [30], 'the tokens land after the court is left');
+});
+
+test('a small dungeon, two interior blocks or fewer, is no site; the generated list holds none', async () => {
+  const { edSiteOk, ED_SITE_MIN_INTERIOR } = await import('../src/net/eliteDungeonLaw.js');
+  const site = { regionIndex: 1, wildRegion: 99, locationType: 4, dungeonType: 0, blocks: 12, interior: ED_SITE_MIN_INTERIOR, mainStory: false };
+  assert.equal(edSiteOk(site), true);
+  assert.equal(edSiteOk({ ...site, interior: ED_SITE_MIN_INTERIOR - 1 }), false);
+  assert.equal(edSiteOk({ ...site, interior: undefined }), false, 'a caller that counts no interior blocks finds no site');
+  const { edSites } = await import('../server-account/src/eliteDungeons.js');
+  assert.ok(edSites().length > 1500, `${edSites().length} sites`);
+  const mig = readFileSync(new URL('../server-account/migrations/0261_elite_dungeons_small_sites.sql', import.meta.url), 'utf8');
+  const small = new Set([...mig.matchAll(/\((\d+)\)/g)].map((m) => Number(m[1])));
+  assert.ok(small.size > 900, `${small.size} retired places`);
+  assert.ok(!edSites().some((s) => small.has(s.region * 65536 + s.location)), 'no listed site is one the migration retires');
+});
+
+test('an open row taken under an older site list still keeps its place from being picked again', async () => {
+  const { edTakenSites } = await import('../server-account/src/eliteDungeons.js');
+  const sites = [{ region: 1, location: 5 }, { region: 2, location: 7 }, { region: 3, location: 9 }];
+  // Stored indices from an older list: 0 and 2 no longer point at these places.
+  const open = [{ site: 0, region: 3, location: 9 }, { site: 2, region: 9, location: 9 }];
+  assert.deepEqual([...edTakenSites(sites, open)], [2]);
 });

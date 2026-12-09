@@ -1,7 +1,7 @@
 // @ts-check
 import { ED_SITES_TEXT } from './eliteDungeonSites.js';
 import {
-  ED_FIGHT_MIN_S, ED_RESUMMON_S, ED_REWARD_ARGENTS, ED_BATCH_MAX, edKey, edKeyOf, edPickSites, edBatchOf, edBatchSlot0, edWantBatch, edSpreadPx,
+  ED_FIGHT_MIN_S, ED_RESUMMON_S, ED_REWARD_ARGENTS, ED_REWARD_TOKENS, ED_TOKEN_CLAIM_S, ED_TOKEN_PRESENCE_S, ED_BATCH_MAX, edKey, edKeyOf, edPlaceKey, edPickSites, edBatchOf, edBatchSlot0, edWantBatch, edSpreadPx,
 } from '../../src/net/eliteDungeonLaw.js';
 import { contentOn } from '../../src/mods/contentOff.js';
 import { eventStrikeStatement, eventStrikeLine } from './marks.js';
@@ -20,6 +20,16 @@ export function edSites() {
     if ([row.region, row.location, row.px, row.py].every(Number.isSafeInteger)) _sites.push(row);
   }
   return _sites;
+}
+
+// The site indices open rows stand on, matched by place, not by the stored site index: that index points into the site
+// list as it stood at the pick, and the list changes when the site rule does (0261).
+/** @param {Array<{ region: number, location: number }>} sites @param {any[]} open */
+export function edTakenSites(sites, open) {
+  const places = new Set(open.map((r) => edPlaceKey(Number(r.region), Number(r.location))));
+  const taken = new Set();
+  sites.forEach((s, i) => { if (places.has(edPlaceKey(s.region, s.location))) taken.add(i); });
+  return taken;
 }
 
 async function seedOf(db) {
@@ -45,7 +55,7 @@ async function standing(db, nowS) {
   const want = edWantBatch(batch, seed, open.length);
   if (!want) return { today, open };
   const sites = edSites();
-  const taken = new Set(open.map((r) => Number(r.site)));
+  const taken = edTakenSites(sites, open);
   const picks = edPickSites(batch, seed, sites.length, taken, want);
   for (let i = 0; i < picks.length; i++) {
     const s = sites[picks[i]];
@@ -103,16 +113,41 @@ async function payArgents(ctx, player, env, key) {
   return line ? Number(line.amount) : 0;
 }
 
+/**
+ * The fighters' Dusk Tokens: ED_REWARD_TOKENS to each account with a presence in the fight, once a dungeon (event_pay's
+ * one row an event and account). The ledger (`players.nyx_found`) moves only with this claim's own row, so a replay
+ * pays nothing; the reply's `tokens` is what the client adds to the pack.
+ * @param {{ db: any, nowS: number }} ctx @param {any} player @param {string} key @param {number} clearedAt @param {number} presentAt
+ */
+async function payTokens({ db, nowS }, player, key, clearedAt, presentAt) {
+  if (!(ED_REWARD_TOKENS > 0)) return 0;
+  if (nowS - clearedAt > ED_TOKEN_CLAIM_S || presentAt < clearedAt - ED_TOKEN_PRESENCE_S) return 0;
+  const id = `edt:${key}`, nonce = `edt-${crypto.randomUUID()}`;
+  try {
+    await db.batch([
+      db.prepare('INSERT OR IGNORE INTO event_pay (event, account, nonce, silver, at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, player.id, nonce, ED_REWARD_TOKENS, nowS),
+      db.prepare('UPDATE players SET nyx_found = nyx_found + ?2 WHERE id = ?1 AND EXISTS (SELECT 1 FROM event_pay WHERE event = ?3 AND account = ?1 AND nonce = ?4)').bind(player.id, ED_REWARD_TOKENS, id, nonce),
+    ]);
+  } catch { return 0; }
+  const mine = await db.prepare('SELECT 1 FROM event_pay WHERE event = ? AND account = ? AND nonce = ?').bind(id, player.id, nonce).first().catch(() => null);
+  return mine ? ED_REWARD_TOKENS : 0;
+}
+
 /** @param {{ db: any, nowS: number }} ctx */
 export async function eliteDungeonClear({ db, nowS }, player, { key } = {}, env = null) {
   if (!player?.id) return { error: 'ed-need-account' };
   const row = await openRow(db, key);
   if (!row) return { error: 'ed-unknown' };
-  if (row.cleared_at != null) return { ok: true, cleansed: true, repeat: true, argents: 0 };
   const here = await db.prepare('SELECT at FROM elite_dungeon_presence WHERE key = ? AND account = ?').bind(key, player.id).first();
+  // Cleansed already (another fighter's claim landed first, or this one's reply was lost): the fighter's tokens all the same.
+  if (row.cleared_at != null) return { ok: true, cleansed: true, repeat: true, argents: 0, tokens: here ? await payTokens({ db, nowS }, player, key, Number(row.cleared_at), Number(here.at)) : 0 };
   if (!here) return { error: 'ed-not-present' };
   if (row.summoned_at == null || Number(row.summoned_at) > nowS - ED_FIGHT_MIN_S) return { error: 'ed-too-soon' };
   const r = await db.prepare('UPDATE elite_dungeons SET cleared_at = ?1, cleared_by = ?2 WHERE key = ?3 AND cleared_at IS NULL').bind(nowS, player.id, key).run();
-  if (!r?.meta?.changes) return { ok: true, cleansed: true, repeat: true, argents: 0 };
-  return { ok: true, cleansed: true, argents: await payArgents({ db, nowS }, player, env, key), name: String(row.name ?? '') };
+  if (!r?.meta?.changes) {
+    const now = await openRow(db, key);
+    return { ok: true, cleansed: true, repeat: true, argents: 0, tokens: await payTokens({ db, nowS }, player, key, Number(now?.cleared_at ?? nowS), Number(here.at)) };
+  }
+  const argents = await payArgents({ db, nowS }, player, env, key);
+  return { ok: true, cleansed: true, argents, tokens: await payTokens({ db, nowS }, player, key, nowS, Number(here.at)), name: String(row.name ?? '') };
 }

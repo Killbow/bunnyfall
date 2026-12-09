@@ -2,6 +2,7 @@
 // Magic item rolls need the MAGIC.DEF registry from setMagicItemTemplates; without it that category stays empty.
 import { randomMaterial, randomArmorMaterial, createWeapon, WEAPONS_ENUM, ARMOR_ENUM } from '../combat/enemyEquipment.js';
 import { customItemsForGroup } from './itemTemplates.js';
+import { stampSpellLevel } from './strikeLevel.js';
 import { ARROW_TEMPLATE } from './inventory.js';
 import { dice100 } from '../combat/formulas.js';
 import { goldStack } from './inventory.js';
@@ -196,7 +197,7 @@ export function createRegularMagicItem(templates, playerLevel, gender, rolls = M
     if (!wearableItem(base)) base = createRandomArmor(playerLevel, rolls);
   }
   // As in classic, the enchantment value replaces the base item's value, and the MAGIC.DEF row's value is unused.
-  return {
+  const item = {
     ...base,
     name: magicItem.name,
     magic: true,
@@ -205,6 +206,8 @@ export function createRegularMagicItem(templates, playerLevel, gender, rolls = M
     maxCondition: magicItem.uses,
     currentCondition: magicItem.uses,
   };
+  stampSpellLevel(item, playerLevel);
+  return item;
 }
 
 export const ITEM_GROUP_NAME_BY_CLASS = Object.freeze([

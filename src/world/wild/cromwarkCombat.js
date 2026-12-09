@@ -52,7 +52,9 @@ export function createCromwarkCombat({ collider, hurt, impact, renderer, getText
     kit.begin(elapsed, foes);
     for (const s of states) if (!foes.includes(s.f) || s.f.dead) cancel(s.f);
   }
-  function frame(f, dt, feet, height, disabled, playerAlive = true, target = feet) {
+  // `puppet`: whether another client runs this foe. The street's pool marks its puppets on the record (`f.puppet`); a
+  // dungeon decides it per frame (isPuppetFoe), so it passes the answer. A puppet never starts a pattern of its own.
+  function frame(f, dt, feet, height, disabled, playerAlive = true, target = feet, puppet = !!f.puppet) {
     const p = cromwarkProfile(f.mobileType);
     if (!p) { kit.frame(f, feet, height, playerAlive); return false; }
     if (p.key === 'judge') {
@@ -62,7 +64,7 @@ export function createCromwarkCombat({ collider, hurt, impact, renderer, getText
     if (disabled || f.dead || f.entity.team === 'PlayerAlly') { cancel(f); return false; }
     let s = f._crom;
     if (s && now - s.started > s.pattern.duration) { cancel(f); f._cromNext = now + p.cooldown * (f.entity.eliteFoe ? .85 : 1); s = null; }
-    if (!s && !f.puppet && target && now >= (f._cromNext ?? 1) && f.ai.isHostile && f.ai.detected && f.ai.inSight
+    if (!s && !puppet && target && now >= (f._cromNext ?? 1) && f.ai.isHostile && f.ai.detected && f.ai.inSight
       && Math.hypot(target[0] - f.ai.feet[0], target[2] - f.ai.feet[2]) < p.range) {
       const pressure = [...states].reduce((n, x) => n + (cromwarkProfile(x.f.mobileType)?.weight ?? 0), 0);
       if (pressure + p.weight <= 4 && states.size < 3) {
@@ -88,7 +90,7 @@ export function createCromwarkCombat({ collider, hurt, impact, renderer, getText
       marks.push({ blow: { ...m, start: s.started + m.start, land: s.started + m.land },
         phase: { t: Math.max(0, Math.min(1, (age - m.start) / (m.land - m.start))), flash: age >= m.land ? 1 : 0 } });
       if (age >= m.land && !s.hit.has(i) && inCromwarkMark(m, feet)) { s.hit.add(i); hit(m, m.origin); }
-      if (m.dash && age >= m.land && !f.puppet && dt > 0) {
+      if (m.dash && age >= m.land && !puppet && dt > 0) {
         // The dash moves through the collision capsule like walking and never teleports.
         const step = Math.min(dt, .05) * m.dim.len / m.duration;
         collider.move(f.ai.feet, Math.sin(m.yaw) * step, -.05, Math.cos(m.yaw) * step, f.ai.controllerHeight, true);

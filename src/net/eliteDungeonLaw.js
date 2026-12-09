@@ -13,9 +13,17 @@ export const ED_SPREAD_MAX_PX = 6;
 export const ED_CORRUPT_FOE_MULT = 1.15;
 // The cleanser is paid Imperial Argents (the Marks), once a dungeon - it paid 50 Dusk Tokens to the counter before.
 export const ED_REWARD_ARGENTS = 5;
+// Every account that stood in her fight (a presence row) is paid this many Dusk Tokens once, the cleanser too; a claim
+// is heard up to ED_TOKEN_CLAIM_S after the cleanse, from a presence no older than ED_TOKEN_PRESENCE_S before it.
+export const ED_REWARD_TOKENS = 30;
+export const ED_TOKEN_CLAIM_S = 3600;
+export const ED_TOKEN_PRESENCE_S = 3600;
 export const ED_FIGHT_MIN_S = 60;
 export const ED_RESUMMON_S = 600;
 export const ED_SITE_MIN_BLOCKS = 8;
+// Interior blocks are the dungeon's blocks other than its border ("B") blocks. A dungeon with two interior blocks is
+// too small to hold the fight (2026-12-09 analysis, decision 6).
+export const ED_SITE_MIN_INTERIOR = 3;
 export const ED_SITE_TYPES = Object.freeze([4, 7, 10]);
 
 export const ED_FOE_RING = 3;
@@ -52,10 +60,11 @@ export const edPlaceKey = (/** @type {number} */ region, /** @type {number} */ l
 
 /**
  * @param {{ regionIndex: number, wildRegion: number, locationType: number,
- *  dungeonType: number, blocks: number, mainStory: boolean }} s
+ *  dungeonType: number, blocks: number, interior: number, mainStory: boolean }} s
  */
 export function edSiteOk(s) {
-  return !!s && s.regionIndex !== s.wildRegion && ED_SITE_TYPES.includes(s.locationType) && s.dungeonType !== 18 && s.blocks >= ED_SITE_MIN_BLOCKS && !s.mainStory;
+  return !!s && s.regionIndex !== s.wildRegion && ED_SITE_TYPES.includes(s.locationType) && s.dungeonType !== 18 && s.blocks >= ED_SITE_MIN_BLOCKS
+    && s.interior >= ED_SITE_MIN_INTERIOR && !s.mainStory;
 }
 
 export function edHash(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) {

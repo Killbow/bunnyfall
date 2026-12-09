@@ -21,6 +21,7 @@ import { survivalOn } from '../systems/survival/switch.js';
 import { hoodCapable } from '../systems/survival/temperature.js';
 import { rareGate, legendaryGate, rollerLevel, gateLevel } from './lootLevelGate.js';
 import { ROLLED_TIERS } from './rarityTier.js';
+import { attunedPass, stampSpellLevel, strikeLevelNote, ATTUNED_LINE } from './strikeLevel.js';
 import { ITEMS } from '../combat/balance/items.js';
 import { GEM_IDS, GEM_GRADES, GEM_GRADE_WORDS, GEM_ROW_GRADES, GEM_GRADE_TEMPLATE_BASE, GEM_GRADE_TEMPLATES, gemId, ALL_GEM_IDS, isGemId, gemKind, gemGrade, GEM_NAMES, gemTemplateOf } from './gemGrades.js';
 import { setPieceKind, rollSetSigil, rollSetJoin, setLines, setSigilLines } from './sigilSets.js';
@@ -1080,6 +1081,8 @@ export function rollLootRarity(items, sourceIn, { rolls = Math.random, luck = 50
   damnPass(minted, rolls);
   techniquePass(minted, rolls);
   items.push(...rollFinalFinds({ ...source, luck }, rolls));
+  attunedPass(minted, rolls);
+  for (const it of items) stampSpellLevel(it, source.rollerLevel);
   return items;
 }
 // gems.js registers its find here because it imports this file.
@@ -1745,12 +1748,26 @@ export function rarityLines(item, { sigil = true, set = true, lore = true } = {}
     if (d) out.push(d);
   });
   if (item.rarity && Array.isArray(item.enchantments)) {
+    // Cast When Strikes rows fold into one line, cast in turn (enchantments.js strikeSpells).
+    let strikeAt = -1;
+    const strikeNames = [];
     for (const e of item.enchantments) {
       if (!e || e.type === T.None) continue;
       const key = Object.keys(T).find((k) => T[k] === e.type);
       const param = key ? enchantmentParamName(key, e.param) : null;
+      if (e.type === T.CastWhenStrikes) {
+        if (strikeAt < 0) { strikeAt = out.length; out.push(''); }
+        if (param && !strikeNames.includes(param)) strikeNames.push(param);
+        continue;
+      }
       out.push(param && param !== 'None' ? `${enchantmentName(key)}: ${param}` : enchantmentName(key ?? ''));
     }
+    if (strikeAt >= 0) {
+      out[strikeAt] = (strikeNames.length > 1
+        ? `Cast When Strikes, in turn: ${strikeNames.join(', ')}`
+        : `${enchantmentName('CastWhenStrikes')}: ${strikeNames[0] ?? ''}`) + strikeLevelNote(item);
+    }
+    if (item.attuned === true) out.push(ATTUNED_LINE);
   }
   { const s = socketLine(item); if (s) out.push(s); }
   { const c = gemCapLine(item); if (c) out.push(c); }
