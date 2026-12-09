@@ -29,10 +29,14 @@ const MIN_ISLAND = 40; // source components smaller than this (in pixels) are st
 // Heights in output pixels, measured from the model lineup at 112px for its tallest figure, so separate sheets keep the
 // sizes the lineup drew. Vanilla townsfolk are about 120-128px tall. Tritail sat in the lineup: check its walking height.
 const CREATURE_HEIGHTS = Object.freeze({ mosscap: 109, puddle: 108, wooly: 107, fledge: 112, dumpling: 44, tritail: 52, puddling: 34 });
+// Colours added to the palette for one creature only, where ART_PAL.COL has nothing close. Puddle is 89% muted blue and
+// the palette's nearest are greys and saturated blues (mean OKLab error 5.6); these five, the k-means centres of her own
+// sheet, halve it (2.9). Sprites load as RGBA PNGs, so colours outside the palette draw as they are.
+const CREATURE_EXTRA_COLOURS = Object.freeze({ puddle: [[36, 61, 96], [84, 109, 146], [119, 146, 181], [150, 176, 206], [187, 208, 232]] });
 const ROW_NAMES =[['front-0', 'front-1', 'front-2', 'front-3'], ['back-0', 'back-1', 'back-2', 'back-3'], ['idle-0', 'idle-1', 'eat-0', 'eat-1']];
 
 function parseArgs(argv) {
-  const o = { input: null, grid: null, lineup: 0, height: 112, names: [], out: 'critter-out' };
+  const o = { input: null, grid: null, lineup: 0, height: 112, names: [], out: 'critter-out', extra: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--grid') { const [c, r] = argv[++i].split('x').map(Number); o.grid = { cols: c, rows: r }; }
@@ -42,6 +46,7 @@ function parseArgs(argv) {
       const name = argv[++i];
       if (!CREATURE_HEIGHTS[name]) throw new Error(`unknown creature ${name}: one of ${Object.keys(CREATURE_HEIGHTS).join(', ')}`);
       o.height = CREATURE_HEIGHTS[name];
+      o.extra = CREATURE_EXTRA_COLOURS[name] ?? [];
     }
     else if (a === '--names') o.names = argv[++i].split(',');
     else if (a === '--out') o.out = argv[++i];
@@ -61,7 +66,7 @@ function oklab(r, g, b) {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
-function loadPalette() {
+function loadPalette(extra = []) {
   const root = process.env.ARENA2_PATH;
   if (!root) throw new Error('set ARENA2_PATH (sh tools/fetch-data.sh)');
   const bytes = readFileSync(join(root, 'ART_PAL.COL')).subarray(8);
@@ -71,6 +76,7 @@ function loadPalette() {
     const rgb = [bytes[i * 3], bytes[i * 3 + 1], bytes[i * 3 + 2]];
     entries.push({ index: i, rgb, lab: oklab(...rgb) });
   }
+  extra.forEach((rgb, i) => entries.push({ index: 256 + i, rgb, lab: oklab(...rgb) }));
   const cache = new Map();
   return (r, g, b) => {
     const key = (r << 16) | (g << 8) | b;
@@ -242,7 +248,7 @@ function writePng(path, w, h, fill) {
 function main() {
   const o = parseArgs(process.argv.slice(2));
   const img = PNG.sync.read(readFileSync(o.input));
-  const nearest = loadPalette();
+  const nearest = loadPalette(o.extra);
   const comps = components(img);
   const frames = (o.grid ? sheetFrames(img, comps, o.grid) : lineupFrames(img, comps, o.lineup, o.names));
   const real = frames.filter((f) => !f.missing);
