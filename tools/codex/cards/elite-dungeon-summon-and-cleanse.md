@@ -10,6 +10,7 @@ files:
   - src/ui/gateBanner.js
   - src/net/eliteDungeonLaw.js
   - server-account/src/eliteDungeons.js
+  - server-account/src/eliteDungeonSites.js
   - server-account/migrations/0261_elite_dungeons_small_sites.sql
   - tools/eliteDungeonSites.mjs
 routes:
