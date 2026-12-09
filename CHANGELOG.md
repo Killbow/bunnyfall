@@ -25,6 +25,9 @@ the last release (scripts/changelogNotes.mjs).
 - New: Option "Hotbar rows for Shift and Ctrl": shows those sets as rows above the bar, and the row of the modifier you hold lights up.
 - Changed: The left-hand skill bank is gone. Your left weapon's skills now go in any hotbar slot of any set, like your other skills. They were moved onto your hotbar for you, and a message says where.
 - Fixed: A burnt-down torch or candle in your hand no longer pulses faster when the frame rate is not capped.
+- New: Small, harmless critters now live in the wilderness outside towns. Mosscap, Puddle, Wooly, Fledge, Dumpling and Puddling wander around their spot, and Tritail sits and watches you. Walk up close and they stop to look at you. They move to new places each day, and everyone finds them in the same places.
+- New: You can feed the critters. Look at one and press to give it fresh food from your pack, once a day each. Every critter has a favourite food (try a mushroom, fish, bread, an apple or an orange), and a fed critter follows you around for a little while.
+
 ## 2026-12-08
 
 - New: Combat chains now. Swings, skills, dodges and leaps can cut into one another, so you can string moves together instead of waiting for each one to finish.
