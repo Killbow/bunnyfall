@@ -298,7 +298,8 @@ import { setupFoeLook } from '../characters/foeLook.js';   // DEX2: SetupDemoEne
 import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a revenant, a champion or an elite is called
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
 import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame, hitDefenseFields, hitDefenseOf, peerSwingSeen, peerProcClaim } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
-import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
+import { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
+import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
 import { revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSlain, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantSlainEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
 import { revenantMayYield, beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, revenantWillHolds, beginTearAway, revenantLastStandDue, beginLastStand, roarStep, ownersWholeKill } from '../revenants/revenantFate.js';   // REVENANT-FATE: beaten, it yields - kill it or spare it (the open world's law, one home); RVN-OWNERS-CHOICE: a whole blow closes it only as its owner's
@@ -5842,6 +5843,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   function applyOwnHit(id, data, via = null) {   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     if (!data || typeof data !== 'object' || (data.k != null && data.k !== _locationKey)) return false;
     const i = data.i | 0, dmg = Number(data.dmg);
+    if (data.an !== undefined) {
+      const mine = data.ol === 1 ? _ownPups.get(ownPupKey(id, i)) : _authority ? null : data.xs === 1 ? _sharedById.get(i) : foes.find((x) => x._surI === i) ?? (i < _layoutFoes && foes[i]?._surI == null ? foes[i] : null);
+      return !!mine && landBlowAnswer(mine, data.an);
+    }
     const f = foes.find((x) => x._ownFrom == null && x._ownSeq === i) ?? null;
     if (f?.dead && data.cs === 1) { if (f.entity?.team === 'PlayerAlly' || !(ownLoose(f) || (!!ownQuestTag(f) && ownPeerMayHit(id, f)))) return false; const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }   // DEX5b: a copy's missile on my loose foe's prefab body; AUDIT DEX D7: through the gate a living blow on it passes (the street's quest gate's twin)
     // AUDIT CC-E1: a foe on another client mauled MY companion - the blow lands here, where he is real: the foe's, not a
@@ -6014,7 +6019,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     }
     if (pt != null) inflictPoison(f.entity, pt, false, { currentMinute: Math.floor(classicMinutesRef.value) });   // WORLD6b-iii(e): the dose lands on the host's foe as FormulaHelper lands it - inside the blow, before the health moves, the foe's own saving throw rolled here; AUDIT WORLD6b-iii(e) A3: on the striker's word, whatever the number
     if ((kind === 'melee' || kind === 'arrow') && data.al !== 1) peerSwingSeen(f.entity, id, data.q);
-    damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, cast: kind === 'spell' ? peerCastOf(id, data) : null, ...(kind === 'spell' ? hitDefenseOf(data) : {}), ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
+    // The striker's own blow is answered with what it landed; a companion's blow is not.
+    const answer = (an) => opts.onFoeHit?.({ own: 1, to: id, k: _locationKey, i: data.i | 0, ...(data.xs === 1 ? { xs: 1 } : {}), ...(data.own === 1 ? { ol: 1 } : {}), an });
+    const answered = (o, run) => (data.al === 1 ? run() : answerPeerBlow({ from: id, ...o }, run, answer));
+    answered({ q: data.q, entity: f.entity, kind, ...(kind === 'spell' ? hitDefenseOf(data) : {}) }, () => damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, cast: kind === 'spell' ? peerCastOf(id, data) : null, ...(kind === 'spell' ? hitDefenseOf(data) : {}), ...(data.wc != null ? { wc: hitClassOf(data) } : {}) }));   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
     if (data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);   // RVN13 (Feud-Arc.md 25): a joiner's blow of my revenant's weakness reveals it to me
     if (data.ar === 1 && kind === 'arrow' && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());   // WORLD3: the shaft, where BowDamage puts it (MAC-N1: minted) (:145-147) - the corpse's items are the record's; AUDIT WORLD6b-iii(e) A1: HIT_ARROWS_MAX a body from peers' shafts
     // STRIKE-SHARED (2026-09-29, Mac: "Do #1"): the striker's strike spell, landed on MY foe - the real one - through the
@@ -6027,10 +6035,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (hs) {
       const cap = judged.budget;   // NET-14: the blow and its spell share the frame's one bound (R5.1: the judge's, from the signed level)
       const lv = judged.level(hs.level);   // R5.1: tied to the striker's signed level while enforcing
-      magic.applySpellToFoe(hs.spell, lv, f, { entity: { level: lv } }, { peerCaster: id }, {
+      answered({}, () => magic.applySpellToFoe(hs.spell, lv, f, { entity: { level: lv } }, { peerCaster: id }, {
         ...foeSinks(f),
         hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null, { by: id, cast: o?.cast ?? null }), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null, round: !!o?.round, keepStacks: !!o?.keepStacks || data.pr === 1 }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
-      });
+      }));
     }
     return true;
   }
@@ -6926,6 +6934,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
               ...hitDefenseFields({ kind, element, round, keepStacks }),
               q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: its cast; R5.1: else the swing's (one action, every body it meets)
               ...(_whole ? { z: 1 } : {}) });
+            return BLOW_TO_OWNER;
           } else {
             // AUDIT CC-E1: a companion's fight across the room's clients - a foe of mine mauling another's companion (`fb`),
             // or my companion's blow on another's loose stand (`al`) - goes to the puppet's owner, where it is real
@@ -6974,7 +6983,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
             // fallible rebuild clearing the flag, and any rebuild that refused left that
             // foe invulnerable to that client for the life of the context.
             // DESYNC-ZERO: a host foe past my own layout run (a surplus puppet) is struck by the host's number for it
-            if (fromPlayer && damage >= 0) opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), dmg: damage, kind,
+            if (fromPlayer && damage >= 0) { opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), dmg: damage, kind,
               ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
               ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
               ...(_pt != null ? { pt: _pt } : {}),   // WORLD6b-iii(e): the striker's poison rides to the host's foe; AUDIT WORLD6b-iii(e) A3: the calc's word, whatever the number (the Strikes payload can zero it after the dose)
@@ -6983,7 +6992,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
               ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the host lands the whole spell
               ...hitDefenseFields({ kind, element, round, keepStacks }),
               q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: its cast; R5.1: else the swing's (one action, every body it meets)
-              ...(_whole ? { z: 1 } : {}) });
+              ...(_whole ? { z: 1 } : {}) }); return BLOW_TO_OWNER; }
             else if (striker) roomCoop(foe, pi, damage, knockDir, kind, striker);   // AUDIT CC-E1: my companion's blow on the room's foe - out to the host as an ally's
             return true;
           }

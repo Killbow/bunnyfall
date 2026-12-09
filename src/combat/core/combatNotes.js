@@ -23,8 +23,18 @@ export function captureBlow(run) {
   const was = _capture;
   /** @type {number | null} */
   let landed = null;
-  _capture = (note) => { if (landed === null && (note?.type === 'hit' || note?.type === 'sent')) landed = Math.max(0, Number(note.dealt) || 0); };
+  // A blow sent to the player who runs the enemy shows nothing until that player's answer arrives.
+  _capture = (note) => { if (landed === null && (note?.type === 'hit' || note?.type === 'sent')) landed = note.answer ? 0 : Math.max(0, Number(note.dealt) || 0); };
   try { return { result: run(), landed }; } finally { _capture = was; }
+}
+/** @param {() => void} run @returns {any[]} the notes told while `run` ran */
+export function captureNotes(run) {
+  const was = _capture;
+  /** @type {any[]} */
+  const notes = [];
+  _capture = (note) => { notes.push(note); };
+  try { run(); } finally { _capture = was; }
+  return notes;
 }
 
 /** @type {{ name: string|null, element: number|null } | null} */

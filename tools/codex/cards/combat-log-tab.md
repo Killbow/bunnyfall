@@ -19,9 +19,9 @@ related:
 invariants:
   - "The damage door (foeDoor.js) tells a 'hit' note on the enemy's owner and a 'sent' note when it hands a blow to another player."
   - "Combat tab lines are pushed quiet, so they never raise the unread badge, and the tab is read-only."
+  - "A strike spell (proc) on another player's enemy logs `'You cast at ...'` first, and the enemy's owner then sends back what the blow did to add the outcome lines to the Combat tab."
 traps:
   - "The chat log exists only online, so the Combat tab does too."
-  - "A strike spell (a proc) at another player's enemy logs 'You cast at ...': its owner works out the damage."
   - "`wildWorld.js` mounts `src/ui/hitTextPlace.js` and clears its projector and locator on unmount; without them, rising hit text has no screen position."
   - "With the read-only Combat tab active the input is disabled; Escape and the open key close the panel."
 dfu: []

@@ -19,6 +19,9 @@ import { foeTitle } from '../../characters/foeTitle.js';
 import { enemyDisplayName } from '../../characters/enemyBasics.js';
 import { tellFoeHealthTaken } from './foeTaken.js';
 
+/** What a host's `between` step returns when the blow went to the player who runs the enemy, who answers with what
+ *  it landed (net/blowAnswer.js). */
+export const BLOW_TO_OWNER = 'owner';
 /** The street/wilds pool (exteriorFoes.js): staff bosses' budget, the starfall circle ward, Cromwark's wardkeepers and
  *  titanhearts. */
 export const FOE_DOOR_EXTERIOR = 'exterior';
@@ -72,8 +75,8 @@ const budgetKey = (fromPlayer, peer, peerId, striker) => (fromPlayer ? (peer ? `
  * @property {(foe: any) => number} [fightN]  how many players fight it
  * @property {() => any[]} [foes]  the pool's foes (exterior: Cromwark's wardkeepers)
  * @property {(foe: any, healthDamage: number) => void} [shieldWords]  exterior: "Shielded!" / "Shield broken!"
- * @property {(foe: any, damage: number, whole: boolean, o: any) => boolean} between  the host's step between the
- *   striker's side and the health side (mark, puppet divert, hostility); true when the blow leaves this door
+ * @property {(foe: any, damage: number, whole: boolean, o: any) => boolean | 'owner'} between  the host's step
+ *   between the striker's and health sides (mark, puppet divert, hostility); true or BLOW_TO_OWNER if the blow leaves
  */
 
 /**
@@ -131,9 +134,10 @@ function doorWrite(f, damage, o, deps) {
   }
   const nameOf = () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '';
   const told = (fromPlayer || ally) && !bypassShield && combatNotesHeard();
-  if (deps.between(f, damage, _whole, o)) {
+  const went = deps.between(f, damage, _whole, o);
+  if (went) {
     _diverted = damage;
-    if (told && !peer) tellCombatNote({ type: 'sent', ally, kind, element, round: !!o.round, dealt: damage, spell: !!o.spell, foe: f, name: nameOf() });
+    if (told && !peer) tellCombatNote({ type: 'sent', ally, kind, element, round: !!o.round, dealt: damage, spell: !!o.spell, answer: went === BLOW_TO_OWNER, foe: f, name: nameOf() });
     return null;
   }
   const share = told && kind === 'spell' && !_whole ? bossStrike(f.entity, 1e6, { kind, element, by, cast: o.cast ?? null }).damage / 1e6 : 1;

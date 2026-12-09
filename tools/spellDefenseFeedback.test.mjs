@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applySpell } from '../src/magic/effects.js';
 import { EFFECT_FLAGS, ELEMENTS } from '../src/magic/spellcast.js';
-import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../src/combat/core/foeDoor.js';
+import * as foeDoor from '../src/combat/core/foeDoor.js';
 import { bossClockS, bossStrike, bossWardNow } from '../src/characters/bossTraits.js';
 import { attuneNow, spellArmorPct, innateWardOf, attunes } from '../src/combat/balance/spellArmor.js';
 import { registerCombatNotes, captureBlow, combatNotesHeard } from '../src/combat/core/combatNotes.js';
@@ -13,6 +13,7 @@ import { defenseWordsOf } from '../src/ui/defenseWords.js';
 import { combatLines, takenLine, createCombatLog, COMBAT_TAB } from '../src/ui/combatLog.js';
 import { ChatLog } from '../src/net/chat.js';
 
+const { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } = foeDoor;
 const { Fire, Frost } = ELEMENTS;
 const DAEDROTH = 27, FIRE_DAEDRA = 26, LICH = 32;
 const effect = (type, subType, mag) => ({ type, subType, durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1,
@@ -91,6 +92,21 @@ test('the spell number and the Combat tab line are what the enemy lost after the
     assert.ok(lost > 0 && lost < alone.landed, 'the companion\'s share of the fight lowers what the bolt takes');
     assert.equal(split.landed, lost, 'the number is the health lost after the split');
     assert.ok(combatLines(notes.at(-1)).some((l) => l.includes(`for ${lost} Fire`)), combatLines(notes.at(-1)).join(' | '));
+  } finally { registerCombatNotes('test', null); }
+});
+
+test('a blow sent to the player who runs the enemy shows nothing until the answer', () => {
+  const notes = [];
+  registerCombatNotes('test', (n) => notes.push(n));
+  try {
+    const copy = foeOf(LICH);
+    const sent = captureBlow(() => applyFoeDamage(copy, 30, { fromPlayer: true, kind: 'spell', element: Fire, cast: 21 }, { ...deps, between: () => BLOW_TO_OWNER }));
+    assert.equal(sent.landed, 0, 'no number before the owner answers');
+    assert.deepEqual([notes.at(-1).type, notes.at(-1).answer], ['sent', true]);
+    assert.deepEqual(combatLines(notes.at(-1)), [], 'and no Combat tab line');
+    const arena = captureBlow(() => applyFoeDamage(copy, 30, { fromPlayer: true, kind: 'spell', element: Fire, cast: 22 }, { ...deps, between: () => true }));
+    assert.equal(arena.landed, 30, 'a blow sent where no player answers still shows its number');
+    assert.deepEqual(combatLines(notes.at(-1)), ['You hit Lich for 30 Fire.']);
   } finally { registerCombatNotes('test', null); }
 });
 

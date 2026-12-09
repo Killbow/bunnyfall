@@ -26,7 +26,8 @@ export function combatLines(note, peerName = () => null) {
   if (note?.type === 'immune') return [t('chat.combat.immune', '{enemy} is immune to {element}.', { enemy, element: elementWord(note.element) })];
   if (note?.type === 'sent') {
     if (note.spell) return [note.ally ? t('chat.combat.allyCastAt', 'Your ally casts at {enemy}.', { enemy }) : t('chat.combat.castAt', 'You cast at {enemy}.', { enemy })];
-    if (!(note.dealt > 0)) return [];
+    // A blow the enemy's owner answers is written when the answer arrives, with what it landed.
+    if (!(note.dealt > 0) || note.answer) return [];
     const amount = amountOf(note.dealt, note.kind === 'spell' ? note.element : null);
     if (note.round) return [t('chat.combat.overTime', '{enemy} takes {amount} over time.', { enemy, amount })];
     return [note.ally ? t('chat.combat.otherHit', '{who} hits {enemy} for {amount}.', { who: t('chat.combat.yourAlly', 'Your ally'), enemy, amount })

@@ -26,6 +26,7 @@ invariants:
   - "A player's allies (team PlayerAlly) take none of these defenses."
   - "A spell blow sent to the enemy's owner carries `el` (its element), `rd` (a DoT round), and `ks` (keeps stacks), so party casts build Attunement and meet ward rates."
   - "The owner holds a peer's `pr: 1` proc pending until that striker's swing with the same `q` answers it; unanswered after 3 s it counts as a direct cast."
+  - "The owner answers each peer blow on a hit frame's `an` field (net/blowAnswer.js): health lost after the Ward and the split between fighters, what the Ward took, resistance, and Attunement changes. The striker shows nothing for that blow until the answer arrives."
 traps:
   - "The enemy's owner holds Attunement and sends it as the `at` record field (element * 4 + stacks); copies only show it."
   - "A random 'warded' trait keeps 1.0x for every blow; an enemy with an innate ward re-rolls that trait."
