@@ -102,6 +102,8 @@ export const CONTENT = Object.freeze({
   'quests.mods': true,
   // The main quest and Daggerfall's own starters (S*, _BRISIEN, the tutorial).
   'quests.main': true,
+  // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
+  critters: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

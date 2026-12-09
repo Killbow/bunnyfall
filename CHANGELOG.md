@@ -13,6 +13,8 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: New weapons with Cast When Strikes carry a spell level: the level they dropped at, or the maker's level for the Item Maker. The spell casts at that level or yours, whichever is lower, so a high-level weapon no longer hits as hard in a low-level hand. Weapons you already own cast at your level, as before. Some rare weapons drop Attuned, and their spells always grow with you. The tooltip shows the level.
 - Fixed: The creatures Sifrit summons (Judge, Horror Mite, Gazadar, Bishop) were all named "Orc" and never used their attacks. They now carry their own names, sizes and health, and attack as they do in the wild, with the marks on the floor that warn where each blow will land. They also step out of her rifts inside the room, never inside a wall or past the edge of the floor.
 - Changed: Elite dungeons no longer appear in small dungeons. An elite dungeon open in one of them when this change goes live is retired, and a new one rises in its place.
+- New: Small, harmless critters now live in the wilderness outside towns. Mosscap, Puddle, Wooly, Fledge, Dumpling and Puddling wander around their spot, and Tritail sits and watches you. Walk up close and they stop to look at you. They move to new places each day, and everyone finds them in the same places.
+- New: You can feed the critters. Look at one and press to give it fresh food from your pack, once a day each. Every critter has a favourite food (try a mushroom, fish, bread, an apple or an orange), and a fed critter follows you around for a little while.
 
 ## 2026-12-08
 

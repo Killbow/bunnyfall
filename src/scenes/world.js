@@ -425,6 +425,7 @@ import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
+import { createCritters } from '../world/critters/critterHost.js';   // BUNNYFALL: harmless wilderness critters
 import { createCounterStallWorld } from '../trade/counter/counterStallWorld.js';   // COUNTER C: the market stall
 import { worldMapThisOpen, worldMapExtras, heldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
 import { gazeSkyMinute } from '../systems/royalWagon/royalRoomDraw.js';   // ROYAL CARAVAN: the dome's night sky while Stargazing
@@ -7390,6 +7391,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiTest() { return poiTest; },
   });
   const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntimeOn(), prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w), say: (text) => townTalk.say(text) });   // BUNNYFALL: the Trade window at the Wagon Yard
+  worldAddons.register(createCritters({ renderer, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: wilderness critters (world/critters/critterHost.js)
+    sceneOf: (nx, nz) => { const [x, z] = state.localFromWorld(nx, nz), y = surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; }, inTown: (p) => _inAnyLocationRect(p),
+    wet: (nx, nz, y) => { const t = waterTopAt(nx, nz); return !!t && t.y + state.compensation[1] > y + 0.05; }, items: () => playerEntity.items ?? (playerEntity.items = []), saved: () => saveSoon.changed(), hint: (l) => setMidScreenText(l) }));
   worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
     entity: () => playerEntity, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', pixel: playerTravelPixel, here: () => state.worldCoords(player.pos),
     driving: () => player.transportMode === TRANSPORT_MODES.Cart || hccRuntimeOn()?.view?.().teamFollowing === true, roads: () => terrainGen.roads(), towns: () => _townOfMapId,
