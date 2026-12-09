@@ -87,7 +87,7 @@ export function createEngineFallHost(host) {
   });
   const heart = createEngineHeart({
     renderer, groundAt: (x, z) => host.surfaceAt?.(x, z) ?? NaN, audio, player: () => host.player ?? null, collider: () => host.collider ?? null,
-    hitEffects: () => host.hitEffects ?? null, session, hidden: hudHidden, now,
+    hitEffects: () => host.hitEffects ?? null, session, hidden: hudHidden, now, allies: () => host.exteriorFoes?.foes ?? null,
   });
   /** @type {Map<number, { n: number, px: number, py: number }>} */ const heardSites = new Map();
   const rewards = createEngineRewards(host, { say: (text) => (host.chatNotice ? host.chatNotice(text) : (host.eventNotice ?? eventNotice)('engine', text)), nowS: () => Math.floor((Date.now() + (host._sharedOffsetMs ?? 0)) / 1000) });

@@ -420,7 +420,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     }
   }
 
-  const foeBleedView = (f) => ({ feet: f.ai?.feet, health: f.entity?.health, maxHealth: f.entity?.maxHealth, bloodIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0, dead: !!f.dead, corpse: !!f.corpse });
+  const foeBleedView = (f) => ({ feet: f.ai?.feet, health: f.entity?.health, maxHealth: f.entity?.maxHealth, bloodIndex: f.bloodIndex ?? ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0, dead: !!f.dead, corpse: !!f.corpse });
   const questPoolOps = {
     removeFoe: (f) => {
       if (f.dead || f.puppet) return;

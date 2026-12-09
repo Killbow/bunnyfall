@@ -59,6 +59,7 @@ export const ACTIONS = Object.freeze([
   'Discipline',
   'GrapplingHook', ...LEFT_SKILL_ACTIONS,
   'SwitchLoadout',
+  'NoMercy',
 ]);
 
 // The classic controls windows pass these to checkDuplicates as `yield`: their art cannot draw the rows.
@@ -67,7 +68,7 @@ export const PORT_ACTIONS = Object.freeze(['SocialInteract', 'QuickUse1', 'Quick
   'TorchToggleLight', 'TorchDrop', 'TorchThrow', 'ShoulderSwitch', 'AutoPerspective', 'FollowPaths', 'HorseMount', 'HorseSummon', 'DebugOverlay',
   'BoatDisembark', 'BoatToggleLight', 'BoatToggleSail', 'BoatTrimRight', 'BoatTrimLeft', 'BoatTrimModifier',
   'BoatTimeScaleUp', 'BoatTimeScaleDown', 'BoatTimeScaleReset', 'TravelView', 'WalkMode', 'TogglePerspective', 'ActChoice', 'BoatSailUp', 'BoatSailDown', 'Professions',
-  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', ...LEFT_SKILL_ACTIONS, 'SwitchLoadout']);
+  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', ...LEFT_SKILL_ACTIONS, 'SwitchLoadout', 'NoMercy']);
 
 const ACTION_SET = new Set(ACTIONS);
 
@@ -233,6 +234,7 @@ export const ACTION_GROUPS = Object.freeze([
   g('Combat', [
     ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'], ['SwitchLoadout', 'Switch loadout'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
+    ['NoMercy', t('input.action.noMercy', 'No Mercy on / off (language skills do not calm enemies)')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),
   g('Magic', [

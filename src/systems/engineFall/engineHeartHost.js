@@ -14,17 +14,31 @@ import {
 import { engineShardsTick, newShardJudge, engineShardQuads } from './engineShards.js';
 import { setEngineTarget, engineShardHurts, engineSpellRounds, engineShareOf } from './engineBossHits.js';
 import { sendEngine, EF_OUT_SLACK_M, EF_WATCH_M } from './engineFallClient.js';
+import { EF_SHARD_HIT } from '../../net/engineFall/enginePatterns.js';
+import { localAllies, hurtAllyShare } from '../../combat/bossAllyHarm.js';
 
 export const EF_DRAW_M = 400; // the Heart and its shards are drawn within this of the circle
 const THEME_RETRY_MS = 2000;
 
 /**
  * @param {{ renderer: any, groundAt: (x: number, z: number) => number, audio: any, player: () => any, collider: () => any,
- *   hitEffects: () => any, session: () => any, hidden: () => boolean, now: () => number }} o
+ *   hitEffects: () => any, session: () => any, hidden: () => boolean, now: () => number, allies?: () => any }} o
  */
 export function createEngineHeart(o) {
   const boss = createEngineBoss({ groundAt: o.groundAt });
   const J = newShardJudge();
+  // each of this page's allies (companions, summons) has its own judge: shards hurt them inside the circle as they hurt
+  // an enrolled fighter, while their player fights there
+  /** @type {WeakMap<object, ReturnType<typeof newShardJudge>>} */ let allyJudges = new WeakMap();
+  function hurtAllies(/** @type {any} */ f, /** @type {number[]} */ heart) {
+    for (const a of localAllies(o.allies?.())) {
+      const x = a.ai.feet[0] - heart[0], z = a.ai.feet[2] - heart[2];
+      if (Math.hypot(x, z) > EF_CIRCLE_R) continue;
+      let judge = allyJudges.get(a);
+      if (!judge) allyJudges.set(a, judge = newShardJudge());
+      if (engineShardsTick(f.casts, f.t, { x, z, enrolled: true, alive: true }, judge).hit) hurtAllyShare(a, EF_SHARD_HIT, [0, 1, 0]);
+    }
+  }
   /** @type {EngineHeartPass | null} */ let pass = null;
   let passTried = false, barUp = false, themeAskedAt = -Infinity, warmed = false, key = '';
   /** @type {{ from: { x: number, z: number }, to: { x: number, z: number }, t0: number } | null} */ let push = null;
@@ -78,7 +92,7 @@ export function createEngineHeart(o) {
     step(f) {
       const { t, site, st, heart } = f;
       const k = site ? site.key : '';
-      if (k !== key) { key = k; boss.reset(); pushed.clear(); J.spent.clear(); J.lastT = null; }
+      if (k !== key) { key = k; boss.reset(); pushed.clear(); J.spent.clear(); J.lastT = null; allyJudges = new WeakMap(); }
       // the Heart stands while the fall's boss phase runs; once fallen it cools where it fell; a lost fall takes it away
       const bp = engineBossPhase(st) && (f.phase === 'boss' || engineBossPhase(st) === 'fallen') ? engineBossPhase(st) : null;
       const d = heart && f.feet ? Math.hypot(f.feet[0] - heart[0], f.feet[2] - heart[2]) : Infinity;
@@ -89,6 +103,7 @@ export function createEngineHeart(o) {
       const held = d <= EF_CIRCLE_R + EF_OUT_SLACK_M, enrolled = f.me && held;
       // the shards hurt only an enrolled fighter, never a watcher, and nothing hurts once the Heart has fallen
       if (engineShardsTick(f.casts, t, { x, z, enrolled: enrolled && bp !== 'fallen', alive: f.alive }, J).hit) engineShardHurts(o.audio);
+      if (enrolled && f.alive && bp !== 'fallen') hurtAllies(f, heart);
       // the arrival slam throws every enrolled fighter back to the edge
       const slamAt = engineSlamAt(st);
       if (slamAt != null && t >= slamAt && t - slamAt < 1000 && !pushed.has(slamAt)) {

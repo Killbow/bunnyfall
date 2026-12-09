@@ -174,3 +174,15 @@ test('a save keeps the rebuild wait: a reload does not rebuild a fallen mech ear
   assert.equal(p.party.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(mechSaveData())), { out: true, down: null }, 'standing, no wait is kept');
 });
+
+// BUNNYFALL (2026-12-09): it fights as the Archer, but it is a machine: its hits and wounds show sparks, not blood.
+test('a stood mech is bloodless though its mobile is the Archer', async () => {
+  const { BLOODLESS_INDEX, marksBlood } = await import('../src/combat/bloodDecals.js');
+  const { ENEMY_BASICS } = await import('../src/characters/enemyBasics.js');
+  const { MECH_MOBILE } = await import('../src/net/mine/mineMech.js');
+  assert.equal(marksBlood(ENEMY_BASICS[MECH_MOBILE]?.bloodIndex), true, 'the Archer row itself bleeds');
+  const rec = { entity: { maxHealth: 200, health: 200 }, attack: {} };
+  mechStood({ mech: 1, healthK: null }, rec, 1);
+  assert.equal(rec.bloodIndex, BLOODLESS_INDEX);
+  assert.equal(marksBlood(rec.bloodIndex), false);
+});
