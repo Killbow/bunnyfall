@@ -11,6 +11,8 @@
 //   --height 112          the target height in pixels of a sheet's median frame (or the tallest figure of a lineup)
 //   --names a,b,c         lineup names, left to right
 //   --out dir             output folder (frames as PNG, preview.png at 4x, report.txt)
+//   --strip file.png      also writes a sheet's frames side by side on its shared canvas, in ROW_NAMES order (the game's
+//                         file: public/art/bunnyfall-critters/<creature>.png, read by src/world/critters/critterArt.js)
 //
 // Run: ARENA2_PATH=/home/claude/dfdata/arena2 node tools/critterSprites.mjs sheet.png --grid 4x3 --creature mosscap --out out/mosscap
 
@@ -47,7 +49,7 @@ const CREATURES = Object.freeze({
 const ROW_NAMES = [['front-0', 'front-1', 'front-2', 'front-3'], ['back-0', 'back-1', 'back-2', 'back-3'], ['idle-0', 'idle-1', 'eat-0', 'eat-1']];
 
 function parseArgs(argv) {
-  const o = { input: null, grid: null, lineup: 0, height: 112, names: [], out: 'critter-out', extra: [], hop: false, mirrorBack: false };
+  const o = { input: null, grid: null, lineup: 0, height: 112, names: [], out: 'critter-out', strip: null, extra: [], hop: false, mirrorBack: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--grid') { const [c, r] = argv[++i].split('x').map(Number); o.grid = { cols: c, rows: r }; }
@@ -61,6 +63,7 @@ function parseArgs(argv) {
     }
     else if (a === '--names') o.names = argv[++i].split(',');
     else if (a === '--out') o.out = argv[++i];
+    else if (a === '--strip') o.strip = argv[++i];
     else o.input = a;
   }
   if (!o.input || (!o.grid && !o.lineup)) throw new Error('usage: critterSprites.mjs <in.png> (--grid CxR | --lineup N) [--height H] [--names a,b] [--out dir]');
@@ -336,6 +339,17 @@ function main() {
       ox += box.w + gap;
     }
   });
+  if (o.strip) {
+    if (!shared) throw new Error('--strip needs --grid');
+    const order = ROW_NAMES.flat().map((n) => placed.find((q) => q.d.name === n));
+    if (order.some((q) => !q)) throw new Error('--strip needs every frame of the sheet');
+    writePng(o.strip, shared.w * order.length, shared.h, (data, w) => {
+      order.forEach(({ d }, k) => {
+        for (const p of d.px) { const i = ((p.y + shared.up) * w + k * shared.w + p.x + shared.half) * 4; data[i] = p.e.rgb[0]; data[i + 1] = p.e.rgb[1]; data[i + 2] = p.e.rgb[2]; data[i + 3] = 255; }
+      });
+    });
+    report.push(`strip ${o.strip}: ${order.length} frames of ${shared.w}x${shared.h}`);
+  }
   writeFileSync(join(o.out, 'report.txt'), report.join('\n') + '\n');
   console.log(report.join('\n'));
 }
