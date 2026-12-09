@@ -6,7 +6,9 @@ import { tryLanguagePacification } from '../src/combat/hostCombat.js';
 import { noMercyOn, setNoMercy, toggleNoMercy, NO_MERCY_SAVE_VENDOR, NO_MERCY_ACTION } from '../src/combat/noMercy.js';
 import { modSaveRecords, restoreModSaveRecords, newGameModSaveRecords } from '../src/saves/modSaveData.js';
 import { abilityMayStrike } from '../src/combat/abilities/previewHits.js';
-import { ACTIONS, ACTION_GROUPS, PORT_ACTIONS } from '../src/ui/inputActions.js';
+import { ACTIONS, ACTION_GROUPS, PORT_ACTIONS, DEFAULT_BINDINGS } from '../src/ui/inputActions.js';
+import { statusTiles } from '../src/ui/hudStatus.js';
+import { statusTip } from '../src/ui/statusTips.js';
 import { SKILLS } from '../src/characters/skills.js';
 
 const meet = (/** @type {number} */ lang, { rollPasses = true } = {}) => {
@@ -66,4 +68,20 @@ test('its key is an action in Controls > Combat', () => {
   assert.ok(ACTIONS.includes(NO_MERCY_ACTION));
   assert.ok(PORT_ACTIONS.includes(NO_MERCY_ACTION));
   assert.ok(ACTION_GROUPS.find((g) => g.title === 'Combat')?.rows.some((r) => r.action === NO_MERCY_ACTION));
+});
+
+test('its default key is Numpad7, which no other default action holds', () => {
+  const held = DEFAULT_BINDINGS.filter(([code]) => code === 'Numpad7');
+  assert.deepEqual(held.map(([, action]) => action), [NO_MERCY_ACTION]);
+});
+
+test('while it is on, the HUD status row gets a warning tile with a tip; off, none', () => {
+  assert.deepEqual(statusTiles({ noMercy: false }), []);
+  const [tile] = statusTiles({ noMercy: true });
+  assert.equal(tile.key, 'nomercy');
+  assert.equal(tile.kind, 'warn');
+  assert.equal(tile.glyph, 'wild');
+  const tip = statusTip(tile, {});
+  assert.equal(tip.title, 'No Mercy');
+  assert.match(tip.lines[0], /will not calm/);
 });

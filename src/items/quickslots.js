@@ -102,7 +102,7 @@ export function assignQuickslot(slot, item) {
 }
 
 export function clearQuickslot(slot) { assertSlot(slot); state[slot] = null; }
-export function clearQuickslots() { for (const s of QUICKSLOTS) state[s] = null; spellState = null; hotbar.fill(null); hotbarPresets.fill(null); hotbarPresetAt = 0; hotbarRev++; }
+export function clearQuickslots() { for (const s of QUICKSLOTS) state[s] = null; spellState = null; hotbar.fill(null); hotbarPresets.fill(null); hotbarPresetAt = 0; leftBankMoved = false; hotbarRev++; }
 
 export function quickslotOf(item) {
   const key = quickslotKey(item);
@@ -462,6 +462,7 @@ export function quickslotSaveData() {
     out.hotbarPreset = hotbarPresetAt;
     out.hotbarPresets = hotbarPresets.map((p) => (p ? p.map((e) => (e ? { ...e } : null)) : null));
   }
+  if (leftBankMoved) out.leftBank = 1;
   return out;
 }
 
@@ -478,6 +479,7 @@ export function restoreQuickslotSaveData(data) {
     data.hotbar.slice(0, HOTBAR_CAPACITY).forEach((e, i) => { hotbar[i] = savedHotbarEntry(e); });
   }
   if (Number.isInteger(data.hotbarPreset) && data.hotbarPreset >= 0 && data.hotbarPreset < HOTBAR_PRESETS) hotbarPresetAt = data.hotbarPreset;
+  leftBankMoved = data.leftBank === 1;
   if (Array.isArray(data.hotbarPresets)) {
     data.hotbarPresets.slice(0, HOTBAR_PRESETS).forEach((p, k) => {
       if (k === hotbarPresetAt || !Array.isArray(p)) return;
@@ -597,6 +599,45 @@ export function hotbarEntryForSpell(sp) {
 export function hotbarEntryForAbility(id) {
   const ability = abilityById(id);
   return ability ? { type: 'ability', id, name: ability.name } : null;
+}
+
+// BUNNYFALL (2026-12-09): THE LEFT-HAND BANK, RETIRED. Its four buttons showed the held left weapon's rank 25-100
+// skills; those are now hotbar entries (`weapon-rank`, hand 'L') placed in any slot of any set. The first time a
+// character holds a weapon in each hand after the change (when the bank would have shown), each rank the bank would
+// have shown is placed once in the first free keyboard slot of the current set, then of the next sets in turn,
+// unless that entry is already in a set. The save keeps `leftBank: 1` so it never runs twice. A rank with no free
+// slot anywhere is reported back, and can be placed from the Abilities codex (its Left weapon binding).
+export const LEFT_BANK_RANKS = Object.freeze([25, 50, 75, 100]);
+let leftBankMoved = false;
+export const leftBankMovedIn = () => leftBankMoved;
+/** @returns {{ placed: Array<{ rank: number, set: number, slot: number }>, left: number[] } | null} null when nothing ran */
+export function moveLeftBankIn(entity, { size = HOTBAR_SIZE } = {}) {
+  if (leftBankMoved || !entity || !abilitiesEnabled()) return null;
+  const ranks = LEFT_BANK_RANKS.filter((rank) => activeRankAbility(entity, { rank, hand: 'L' }));
+  if (!ranks.length) return null;
+  leftBankMoved = true;
+  const order = Array.from({ length: HOTBAR_PRESETS }, (_, n) => (hotbarPresetAt + n) % HOTBAR_PRESETS);
+  const setOf = (k) => (k === hotbarPresetAt ? hotbar : hotbarPresets[k]);
+  const held = (entry) => order.some((k) => setOf(k)?.some((e) => sameEntry(e, entry)));
+  const placed = [], left = [];
+  for (const rank of ranks) {
+    const entry = hotbarEntryForWeaponRank(rank, 'L');
+    if (held(entry)) continue;
+    let done = false;
+    for (const k of order) {
+      const row = setOf(k) ?? new Array(HOTBAR_CAPACITY).fill(null);
+      const i = row.findIndex((e, j) => j < size && !e);
+      if (i < 0) continue;
+      row[i] = { ...entry };
+      if (k !== hotbarPresetAt) hotbarPresets[k] = row;
+      placed.push({ rank, set: k, slot: i });
+      done = true;
+      break;
+    }
+    if (!done) left.push(rank);
+  }
+  hotbarRev++;
+  return { placed, left };
 }
 
 export function hotbarEntryForWeaponRank(rank, hand = null) {

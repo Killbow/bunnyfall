@@ -139,8 +139,8 @@ button.ui-row, .ui-row[role="option"], .ui-row[tabindex] { cursor: pointer; }
 
 .ui-toasts { position: fixed; right: 16px; bottom: 16px; z-index: var(--ui-z-toast); display: flex; flex-direction: column;
   align-items: flex-end; gap: 6px; pointer-events: none; }
-.ui-toast { box-sizing: border-box; max-width: min(380px, calc(100vw - 32px)); padding: 8px 12px; border: 2px solid transparent;
-  border-left-width: 4px; font-family: var(--ui-font); font-size: var(--ui-fs-sm); color: var(--ui-text); gap: 2px; }
+.ui-toast { box-sizing: border-box; display: flex; flex-direction: column; max-width: min(380px, calc(100vw - 32px));
+  padding: 8px 12px; border: 2px solid transparent; border-left-width: 4px; font-family: var(--ui-font); font-size: var(--ui-fs-sm); color: var(--ui-text); gap: 2px; }
 .ui-toast[data-kind="ok"] { border-left-color: var(--ui-ok); }
 .ui-toast[data-kind="warn"] { border-left-color: var(--ui-warn); }
 .ui-toast[data-kind="danger"] { border-left-color: var(--ui-danger); }

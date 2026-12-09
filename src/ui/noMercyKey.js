@@ -1,6 +1,7 @@
 // @ts-check
-// BUNNYFALL (2026-12-09): the No Mercy key (combat/noMercy.js): each press flips it for the loaded character and says the
-// new state in the notice line.
+// BUNNYFALL (2026-12-09): the No Mercy key (combat/noMercy.js; the `NoMercy` action, Numpad7 by default): each press
+// flips it for the loaded character and says the new state in the notice line. The HUD status row shows a tile while
+// it is on (ui/hudStatus.js).
 import { eventActions, isTextEntryTarget, hostPaused } from './input.js';
 import { NO_MERCY_ACTION, toggleNoMercy, noMercyLine } from '../combat/noMercy.js';
 

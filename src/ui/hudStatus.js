@@ -214,14 +214,17 @@ export function needGlyph(chip) {
 }
 
 /** @typedef {{ key: string, kind: 'buff'|'debuff'|'set'|'warn'|'danger'|'more', name: string, foot: string|null, blink: boolean, item: boolean, recovering: boolean, spell: number|null, glyph: string|null, set: string|null, tier?: number|null, bundle: number|null, endable: boolean, say: string|null, cost: boolean, level?: string }} StatusTile */
-/** @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null }} lists
+/** @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null, noMercy?: boolean }} lists
  * @returns {StatusTile[]} */
-export function statusTiles({ spells = [], powers = [], afflictions = [], needs = [], rested = null, zone = null, rules = null } = {}) {
+export function statusTiles({ spells = [], powers = [], afflictions = [], needs = [], rested = null, zone = null, rules = null, noMercy = false } = {}) {
   /** @type {StatusTile[]} */
   const out = [];
   const tile = (t) => out.push({ foot: null, blink: false, item: false, recovering: false, spell: null, glyph: null, set: null, bundle: null, endable: false, say: null, cost: false, ...t });
   if (zone) tile({ key: 'wild', kind: 'danger', name: String(zone.name ?? ''), glyph: 'wild', foot: zone.foot ?? null });
   if (rules) tile({ key: 'rules', kind: 'warn', name: String(rules.name ?? ''), glyph: 'rules', foot: rules.foot ?? null, level: String(rules.level ?? '') });
+  // BUNNYFALL (2026-12-09): No Mercy on (combat/noMercy.js): the crossed blades, as a warning tile; its tip
+  // (ui/statusTips.js) says what it does
+  if (noMercy) tile({ key: 'nomercy', kind: 'warn', name: t('hud.status.noMercy', 'No Mercy'), glyph: 'wild' });
   spells.forEach((e, i) => tile({
     key: `spell${i}`, kind: e.self || e.ally ? 'buff' : 'debuff', name: String(e.name ?? ''),
     foot: Number.isFinite(e.rounds) && !e.item ? String(e.rounds) : null,

@@ -2,7 +2,7 @@
 // shows while Shift, Ctrl, or Alt is held is the set a press uses (remapped and combo-bound slot keys included).
 import { getPref } from './uiPrefs.js';
 import { eventActions, bindings } from './input.js';
-import { HOTBAR_SLOT_ACTIONS, LEFT_SKILL_ACTIONS, dictEntries, getCombo } from './inputActions.js';
+import { HOTBAR_SLOT_ACTIONS, dictEntries, getCombo } from './inputActions.js';
 
 export const MODIFIER_FLAGS = Object.freeze(['shiftKey', 'ctrlKey', 'altKey']);
 const FLAG_OF_MODIFIER = Object.freeze({
@@ -19,12 +19,11 @@ export function modifierSet(e) {
 
 export const slotOfActions = (acts) => acts.map((a) => HOTBAR_SLOT_ACTIONS.indexOf(a)).find((i) => i >= 0) ?? -1;
 
-// A key press, in the order the hotbar's key handler reads it: the left-hand bank (when shown), the next-set key, a
-// slot in the held modifier's set, then a slot in the bar's own set. null when the hotbar does not take the key.
-export function hotbarRoute(e, { leftShown = false, preset = 0, size = HOTBAR_SLOT_ACTIONS.length } = {}) {
+// A key press, in the order the hotbar's key handler reads it: the next-set key, a slot in the held modifier's set,
+// then a slot in the bar's own set. null when the hotbar does not take the key. (A left weapon's skills are hotbar
+// entries like any other since the left-hand bank was retired, 2026-12-09.)
+export function hotbarRoute(e, { preset = 0, size = HOTBAR_SLOT_ACTIONS.length } = {}) {
   const actions = eventActions(e);
-  const left = LEFT_SKILL_ACTIONS.findIndex((a) => actions.includes(a));
-  if (left >= 0 && leftShown) return { kind: 'left', left };
   if (actions.includes('HotbarPreset')) return { kind: 'preset' };
   const k = modifierSet(e);
   if (k >= 0) {
@@ -55,7 +54,7 @@ function slotPresses(store, i) {
 
 // For each slot, the set its own key reaches while these modifiers are held: the bar shows that set's entry there.
 // A slot whose keys do not reach it under these modifiers keeps the bar's own set, and is marked unreached.
-export function slotSetsHeld(mods, { leftShown = false, preset = 0, size = HOTBAR_SLOT_ACTIONS.length, store = bindings() } = {}) {
+export function slotSetsHeld(mods, { preset = 0, size = HOTBAR_SLOT_ACTIONS.length, store = bindings() } = {}) {
   const held = {};
   for (const f of MODIFIER_FLAGS) held[f] = !!mods?.[f];
   const out = [];
@@ -63,7 +62,7 @@ export function slotSetsHeld(mods, { leftShown = false, preset = 0, size = HOTBA
     let reach = null;
     for (const p of slotPresses(store, i)) {
       if (p.need && !held[p.need]) continue;
-      const r = hotbarRoute({ code: p.code, ...held }, { leftShown, preset, size });
+      const r = hotbarRoute({ code: p.code, ...held }, { preset, size });
       if (r?.kind === 'slot' && r.slot === i) { reach = r.set; break; }
     }
     out.push({ set: reach ?? preset, reached: reach != null });
