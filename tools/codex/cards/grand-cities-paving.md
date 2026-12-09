@@ -12,6 +12,8 @@ files:
   - src/render/snowCoverGlsl.js
   - src/render/tileEdgeGlsl.js
   - src/underwater/deepWatersHost.js
+  - src/weather/snowfall.js
+  - src/homes/homeYards.js
   - src/world/pixelBuild.js
   - src/scenes/shared.js
   - src/mods/features.js
@@ -33,6 +35,7 @@ invariants:
 traps:
   - "exterior.js uploads the ground array under the same key as the world's sets, so it pads to 64 too."
   - "Deep waters clips a copy of the tilemap made before the paving: keepTownPaving puts the paving back on it."
+  - "Snowfall's surface masks and the home yards' path test know records up to 55 only: they read a town byte through pavingSourceTile, or snow buries the streets."
   - "A square is a 4 by 4 window of paving: at 3, a main avenue three tiles wide turns to flags."
 dfu: []
 tags:

@@ -6,6 +6,7 @@ import { modSetting } from '../mods/modSettings.js';
 import { roundToInt, lerpF } from '../world/mathf.js';
 import { bytesToBase64, base64ToBytes } from '../saves/saveTransfer.js';
 import { deflateRaw, inflateRaw } from '../formats/rawDeflate.js';
+import { pavingSourceTile } from '../world/city/pavingArt.js';
 
 const f32 = Math.fround;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -278,6 +279,7 @@ export class SnowCoverage {
   }
 
   roadDistance(archive, tile, u, v) {
+    tile = pavingSourceTile(tile);
     const a = this.archives.get(archive);
     const field = a?.roads.get(tile >> 2);
     if (!field) return Infinity;
@@ -293,6 +295,7 @@ export class SnowCoverage {
   }
 
   sample(archive, tile, u, v) {
+    tile = pavingSourceTile(tile);
     const record = tile >> 2;
     const a = this.archives.get(archive);
     if (!a || record < 0 || record >= MASK_RECORDS) return null;
@@ -307,7 +310,7 @@ export class SnowCoverage {
   }
 
   isFullySnowCovered(archive, tile) {
-    const record = tile >> 2;
+    const record = pavingSourceTile(tile) >> 2;
     const a = this.archives.get(archive);
     return !!a && record >= 0 && record < MASK_RECORDS && a.full[record];
   }

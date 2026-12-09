@@ -11,6 +11,7 @@ import { createDecorTool } from './decorTool.js';
 import { decorYardPieceOf, DECOR_YARD_CAP, decorYardHighOk, DECOR_YARD_HIGH_WHY } from '../net/decorLaw.js';
 import { homeLookRecords } from '../world/homeLook.js';
 import { onPathTile } from '../player/exteriorSurface.js';
+import { pavingSourceTile } from '../world/city/pavingArt.js';   // GRAND CITIES: a paved street is still a path
 import { RMB_TILE_SIDE } from '../world/locationEntrance.js';
 import { TERRAIN_TILE_DIM } from '../world/terrainSurface.js';
 import { homeOutsideKept, homeYardWhere, homeCandidate } from './onlineHomes.js';
@@ -259,7 +260,7 @@ export function yardRoadsOf(p, at, lot) {
   for (let tz = tz0; tz <= tz1; tz++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const i = tz * N + tx;
-      if (!onPathTile(bytes[i] >> 2) && !p.paths?.[i]) continue;
+      if (!onPathTile(pavingSourceTile(bytes[i]) >> 2) && !p.paths?.[i]) continue;
       out.push([tx * S - at[0], tz * S - at[2], (tx + 1) * S - at[0], (tz + 1) * S - at[2]]);
     }
   }

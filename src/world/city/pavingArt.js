@@ -18,6 +18,11 @@ export const GROUND_RECORDS = 56;
 /** The Daggerfall record each town record stands for (the walkers, the far view's colour, the grass all read it). */
 export const PAVING_SOURCE = Object.freeze({ 56: 46, 57: 46, 58: 46, 59: 47, 60: 55, 61: 47, 62: 55, 63: 46 });
 /** The pictures' measures, metres: a tile is 6.4 m across. */
+/** A tile byte with a town record turned back into the record it was laid over (turn bits kept); other bytes pass. */
+export function pavingSourceTile(tile) {
+  const source = PAVING_SOURCE[tile >> 2];
+  return source === undefined ? tile : (source << 2) | (tile & 3);
+}
 export const PAVING_ART = Object.freeze({ tile: 6.4, sett: 0.2, settLength: [0.2, 0.34], flag: 0.8, flagLength: [0.6, 1.3], kerb: 0.28, joint: 0.028, minTexels: 4 });
 const SRC = Object.freeze({ paving: 46, pavingDirt: 47, pavingGrass: 55, dirt: 1, grass: 2 });
 

@@ -107,3 +107,21 @@ test('deep waters\' clipped copy keeps the paving; the edges hold their tile, th
   for (const r of [P.settsDirt, P.settsGrass, P.earthDirt, P.earthGrass]) assert.ok(two.has(r), `${r} holds two grounds`);
   for (const r of [P.setts, P.flags, P.earth]) assert.ok(!two.has(r), `${r} is one ground`);
 });
+
+test('snow lies on a town record as on the record it was laid over, turn for turn', async () => {
+  const { SnowCoverage, SNOW_MASK_ARCHIVES, SNOW_MASK_BYTES } = await import('../src/weather/snowfall.js');
+  const masks = SNOW_MASK_ARCHIVES.map((_, a) => new Uint8Array(SNOW_MASK_BYTES).map((_, i) => (i * 37 + a * 11 + (i >> 12) * 53) & 255));
+  for (const [r, src] of [[46, 46], [47, 47], [55, 55]]) masks[0].fill(r === 46 ? 0 : 255, src * 4096, src * 4096 + (r === 46 ? 2048 : 0));
+  const cov = new SnowCoverage(masks), archive = SNOW_MASK_ARCHIVES[0];
+  for (const [rec, src] of Object.entries(PAVING_SOURCE)) {
+    for (let t = 0; t < 4; t++) {
+      const town = (Number(rec) << 2) | t, base = (src << 2) | t;
+      for (const [u, v] of [[0.1, 0.2], [0.5, 0.5], [0.83, 0.37]]) {
+        assert.equal(cov.sample(archive, town, u, v), cov.sample(archive, base, u, v), `record ${rec} turn ${t} samples as ${src}`);
+        assert.equal(cov.roadDistance(archive, town, u, v), cov.roadDistance(archive, base, u, v));
+      }
+      assert.equal(cov.isFullySnowCovered(archive, town), cov.isFullySnowCovered(archive, base));
+      assert.notEqual(cov.sample(archive, town, 0.5, 0.5), null, `record ${rec} has a mask`);
+    }
+  }
+});

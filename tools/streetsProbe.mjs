@@ -162,8 +162,20 @@ check(stopped === true, 'a townhouse stops the player at its front');
   const tiles = await ev(() => window.__findTiles([56, 57, 59, 60], 20000));
   const count = (r) => tiles.filter((t) => t.record === r).length;
   check(count(56) > 200 && count(57) > 20, `the paving is laid (${count(56)} setts, ${count(57)} flags, ${count(59) + count(60)} edges)`);
-  const sq = [...tiles.filter((t) => t.record === 57)].sort((a, b) => Math.hypot(a.x - p0[0], a.z - p0[2]) - Math.hypot(b.x - p0[0], b.z - p0[2]))[0];
-  if (sq) { await warp(sq.x, sq.z); await look(0.6, -0.12); await shot('square.png'); }
+  // The middle of a square: a flag tile with flags all round it (8 neighbours), the nearest first; the warp must land.
+  const flags = tiles.filter((t) => t.record === 57), key = (t) => `${Math.floor(t.x / 6.4)},${Math.floor(t.z / 6.4)}`, have = new Set(flags.map(key));
+  const ring = (t) => [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => have.has(`${Math.floor(t.x / 6.4) + i},${Math.floor(t.z / 6.4) + j}`))).filter(Boolean).length;
+  const middles = flags.filter((t) => ring(t) === 9).sort((a, b) => Math.hypot(a.x - p0[0], a.z - p0[2]) - Math.hypot(b.x - p0[0], b.z - p0[2]));
+  let inSquare = null;
+  for (const t of middles.slice(0, 8)) {
+    const p = await warp(t.x, t.z);
+    if (Math.hypot(p[0] - t.x, p[2] - t.z) > 0.4 || Math.abs(p[1] - t.y) > 0.4) continue;
+    inSquare = JSON.parse(await ev(() => window.__tileHere()));
+    await look(0.6, -0.3);
+    await shot('square.png');
+    break;
+  }
+  check(inSquare?.record === 57, `stood in the middle of a square, on flags (${middles.length} middles; tile ${inSquare?.record ?? 'none'})`);
 }
 // A garden or yard from 8 m off, on its ground, looking a little down into it (walk mode: a pose in the air falls).
 {
