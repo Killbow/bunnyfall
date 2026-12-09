@@ -12,6 +12,8 @@ files:
   - src/bestiary/kitTargets.js
   - tools/critterSprites.mjs
   - tools/critters.test.mjs
+  - src/tools/critterLab.js
+  - tools/crittersLabProbe.mjs
 routes: []
 tables: []
 replacesBible: []
@@ -42,7 +44,7 @@ Seven small creatures wander the wilderness outside towns (switch `critters` in 
 
 ## Pictures (`critterArt.js`, `tools/critterSprites.mjs`)
 
-Each kind is one strip, `public/art/bunnyfall-critters/<kind>.png`: twelve frames (front walk, back walk, idle, blink, eat), uploaded under `CRITTER_ARCHIVE` (900700) as `<kind>:<frame>`. The back picture shows when the viewer is behind the facing (`seenFromBehind`, with a margin). The tool's `--strip` option writes these strips from generated sheets, mapped to the game's palette.
+Each kind is one strip, `public/art/bunnyfall-critters/<kind>.png`: twelve frames (front walk, back walk, idle, blink, eat), uploaded under `CRITTER_ARCHIVE` (900700) as `<kind>:<frame>`. The back picture shows when the viewer is behind the facing (`seenFromBehind`, with a margin). The tool's `--strip` option writes these strips from generated sheets, mapped to the game's palette. The lab page `critters.html` (`src/tools/critterLab.js`, screenshots by `tools/crittersLabProbe.mjs`) draws every kind in every pose with the game's renderer and no game data.
 
 ## World (`critterHost.js`)
 
