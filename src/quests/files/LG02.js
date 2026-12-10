@@ -35,7 +35,11 @@ export default {
       'candles. She looks at you as if she has only just seen you.',
       '"Odile," she says. "My name is Odile Thrane." She sings the last line once more, alone. "It rode the red star',
       'up. That is how it ends. I could never find that line on my own."',
-      'She writes the song out for you, the whole of it, and signs it.',
+      'She writes the song out for you, the whole of it, and signs it. Wren Ashby is waiting for it at _tav_ in __tav_.',
+    ],
+    1004: [
+      'The last Echo comes apart, and for a moment you hear the whole song, far off and clear. It comes from _hall_,',
+      'in __hall_. You mark the town on your map.',
     ],
     1010: [
       'Wren Ashby copies the song into the College\'s ledger under its composer\'s name, Odile Thrane, and hands the',
@@ -90,6 +94,7 @@ export default {
     {
       id: 'hall',
       text: 'Find the hall where Odile sings',
+      tasks: [{ do: ['reveal _hall_', 'say 1004'] }],
       objectives: [{ id: 'reach', kind: 'go', ref: '_hall_', text: 'Go to _hall_ in __hall_' }],
       talk: {
         _odile_: [

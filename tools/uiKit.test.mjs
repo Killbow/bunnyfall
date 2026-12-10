@@ -208,3 +208,20 @@ test('the codemod moves a tone by what it is used for, and leaves what it does n
   assert.ok(out.src.includes('--ink: #0e1013; color: #e9e4d9'), 'the old names\' own block keeps its values');
   assert.equal(tokenizeSource(out.src).n, 0, 'run twice, it changes nothing more');
 });
+
+test('a press on a modal layer stays in it; a plain window lets it through', () => {
+  const doc = fakeDoc();
+  const heard = (node) => {
+    const on = new Map();
+    node.addEventListener = (type, fn) => { if (!on.has(type)) on.set(type, []); on.get(type).push(fn); };
+    return (type) => { const e = { type, stopped: false, stopPropagation() { this.stopped = true; } }; for (const fn of on.get(type) ?? []) fn(e); return e.stopped; };
+  };
+  const modalNode = fakeNode(doc), plainNode = fakeNode(doc);
+  const pressModal = heard(modalNode), pressPlain = heard(plainNode);
+  const m = openLayer({ node: modalNode, modal: true });
+  const p = openLayer({ node: plainNode });
+  assert.equal(pressModal('mousedown'), true, 'the world under a modal window does not hear the press');
+  assert.equal(pressModal('mouseup'), false, 'the release goes through, so a held button lets go');
+  assert.equal(pressPlain('mousedown'), false);
+  m.close(); p.close();
+});
