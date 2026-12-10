@@ -16,6 +16,7 @@ the last release (scripts/changelogNotes.mjs).
 - New: A covered market hall stands in the largest square of each city and capital: open stone arches you can walk under, a timber-framed hall above, a tall tiled roof and a clock lantern on top. It comes with Street dressing in the settings.
 - New: The long walls of towns and cities get covered wall walks: a timber hoarding on the outer parapet and a slate roof over the walk, from tower to tower. The walk stays open underneath. They come with Town towers in the settings.
 - New: Market crowds. By day, customers stand before the market stalls and people talk in small groups in the squares, more in cities and capitals. They come out in the morning, are thickest at midday and are gone by nightfall. Turn them off with Market crowds in the settings.
+- Fixed: A Travel Options journey no longer gets stuck going back and forth across a bridge or ford; it crosses once and goes on.
 - Changed: With a two-handed weapon, only a fully charged leap (Jump held for about a second) cuts off the swing you are making. Tapping Jump or a shorter leap no longer cancels the swing, so you can't skip a heavy swing's recovery by hopping.
 - Fixed: The Honor Shop tab now shows in the Decorate window in your home, your guild hall and your caravan rooms. It was missing because the window never received your Honor.
 - Fixed: Setting "Who may use" on a placed piece to Friends or Party now lets your friends or party use it. Until now it was saved with nobody on the list.

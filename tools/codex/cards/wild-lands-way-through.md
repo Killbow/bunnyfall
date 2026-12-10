@@ -25,6 +25,7 @@ invariants:
 traps:
   - "A Travel Options journey is never stopped as 'at the ocean' while the traveller is on a river (`onRiver`)."
   - "Foes turn to a pass only after 3 s without progress, and hold it for 25 s, or they dither at a wall's foot."
+  - "A Travel Options detour goes to a crossing's near end, then its far end, and ends there (`stage`), because calling `crossingToward` from the far end points back. Crossings already taken are recorded per journey in `_usedCrossings` and are not offered again."
 dfu: []
 tags:
   - wild-lands
