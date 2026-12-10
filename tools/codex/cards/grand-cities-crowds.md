@@ -12,6 +12,8 @@ files:
   - src/scenes/world.js
   - src/scenes/shared.js
   - src/mods/features.js
+  - src/world/townProbes.js
+  - src/systems/livingWorld/livingTown.js
   - tools/crowdPlan.test.mjs
   - tools/streetsProbe.mjs
 routes: []
@@ -43,3 +45,4 @@ from 7 to 10 in the morning until 16 to 20 in the evening.
 
 Switch: Market crowds (`city-crowds`, the player's own online, `?crowds=off` offline). Check:
 `node --test tools/crowdPlan.test.mjs`; in game `node tools/streetsProbe.mjs` checks the crowd drawn is the crowd due.
+It also logs the walkers LivingTown wants near the player against its cap (`want` in `__townDebug`, townProbes.js).
