@@ -22,6 +22,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: The menu's Save page says why you can't save (such as standing on a ship at sea, a card game in progress or an arena bout) instead of always telling you to step outside.
 - Fixed: Your standing page no longer shows two "Guilds" headings: the guilds you belong to are now under "Memberships", and Zenithar's temple is no longer listed as "Zen".
 - Fixed: The Storyteller page under Roleplay explains who can use its tools in a sentence that reads properly.
+- Changed: The Character Reset window at the Bazaar Betwixt now looks like the rest of the interface in every look, with the same buttons, tabs and chosen marking.
 
 ## 2026-12-09
 

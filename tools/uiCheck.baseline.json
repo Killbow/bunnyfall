@@ -1,6 +1,6 @@
 {
   "counts": ["literalColours","styleSites","legacyNames","rawZIndex","roundCorners"],
-  "total": [3914,155,1101,331,290],
+  "total": [3808,155,1101,329,281],
   "frameSelectors": 465,
   "files": {
     "src/characters/chargenSession.js": [1,0,0,2,0],
@@ -33,7 +33,7 @@
     "src/ui/cardPanelKit.js": [6,1,0,1,0],
     "src/ui/cardTableHud.js": [8,1,0,0,0],
     "src/ui/charSheetDoor.js": [2,0,0,2,0],
-    "src/ui/characterRespecWindow.js": [106,1,0,3,9],
+    "src/ui/characterRespecWindow.js": [0,1,0,1,0],
     "src/ui/chatDrawer.js": [9,0,4,3,2],
     "src/ui/chatLook.js": [0,1,0,0,0],
     "src/ui/chatMenu.js": [6,0,5,1,2],

@@ -98,7 +98,8 @@ the book spreads, and the talk topics' order. Move one into a neutral sheet when
 
 An older window joins the kit without a rewrite by giving its pieces role classes where they are built. The crafting
 window does this with one table (`dress()` in `src/ui/craftWindow.js`: `cw-btn` also wears `ui-btn`, and so on), so its
-own sheet holds layout alone.
+own sheet holds layout alone. The Character Reset window (`src/ui/characterRespecWindow.js`) does the same with
+`ROLE` and `dress()` in `el()`; its picked class and skill slots are kit rows with the chosen state.
 
 ## The kit
 
