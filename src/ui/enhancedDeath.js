@@ -156,7 +156,7 @@ export const DEATH_CSS = `
 
 .dth-count { margin: 2px 0 0; font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; font-size: 13px;
   letter-spacing: 0.18em; text-transform: uppercase; color: #9c917b; text-shadow: 2px 2px 0 #000;   /* FONT3: the keys' own tone - #7d6f5e read at 3.6:1 */
-  font-variant-numeric: tabular-nums; animation: dth-in 700ms ease-out 1500ms both; }
+  font-variant-numeric: lining-nums tabular-nums; animation: dth-in 700ms ease-out 1500ms both; }
 .dth-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; margin-top: 10px;
   animation: dth-in 700ms ease-out 1700ms both; }
 .dth-key { display: inline-flex; align-items: center; gap: 9px; font-family: ${PIXEL_STACK};

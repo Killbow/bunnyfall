@@ -51,7 +51,7 @@ const STYLE = `
 .society-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px clamp(14px,4vw,30px) 14px;background:#232b29}
 .society-modal h1,.society-modal h2,.society-modal h3,.society-modal p{margin:0}
 .society-modal h1{font:600 clamp(22px,4vw,32px)/1.16 Georgia,serif}
-.society-wallet{margin-top:7px;color:#e9ca86;font-variant-numeric:tabular-nums}
+.society-wallet{margin-top:7px;color:#e9ca86;font-variant-numeric: lining-nums tabular-nums}
 .society-nav{display:flex;flex-wrap:wrap;gap:5px;padding:8px clamp(14px,4vw,30px);border-block:1px solid #4c4c3f}
 .society-modal button{cursor:pointer;padding:7px 11px;border:1px solid #807154;border-radius:5px;color:inherit;background:#33362e;font:inherit}
 .society-nav button{border-color:transparent;background:none}

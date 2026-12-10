@@ -49,7 +49,7 @@ export const EVENT_BOARD_CSS = `
 .evrow::before { content: '\\25c6'; position: absolute; left: 0; top: 6px; font-size: 8px; color: var(--ev-kind, var(--ui-text-dim)); }
 .evrow-top { display: flex; align-items: baseline; gap: 8px; }
 .evrow-title { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.25; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.evrow-clock { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ui-accent-hi); }
+.evrow-clock { flex: none; font-size: 13px; font-variant-numeric: lining-nums tabular-nums; color: var(--ui-accent-hi); }
 .evrow.live .evrow-clock { color: #9fe8b4; }
 .evrow-where, .evrow-detail { font-size: 12px; line-height: 1.3; color: #b7ae97; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .evrow-detail { color: var(--ui-text-dim); }
@@ -63,7 +63,7 @@ export const EVENT_BOARD_CSS = `
 .evnews-top { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
 .evnews-title { flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 1.25; color: #ffffff; }
 .evnews-where { font-size: 12px; line-height: 1.3; margin-top: 2px; color: #c9c0a8; }
-.evnews-clock { flex: none; font-size: 13px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; }
+.evnews-clock { flex: none; font-size: 13px; color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; }
 .evnews.live .evnews-clock { color: #9fe8b4; }
 .evnews-detail { font-size: 12px; line-height: 1.3; margin-top: 2px; color: var(--ui-text-dim); }
 .evnews-note { font-size: 13px; line-height: 1.35; margin-top: 4px; color: var(--ui-text); }

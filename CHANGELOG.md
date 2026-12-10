@@ -3,6 +3,28 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-10
+
+- Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
+- Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.
+- Fixed: In the Bunnyfall Grimoire and GrimoireUI looks, choices you can't use (such as Horse or Ship when you own none) now look unavailable instead of like normal buttons.
+- Fixed: The character sheet and the spellbook no longer cover the date and time or the Sign in mark at the edges of the screen.
+- Fixed: The Overhauls page's choices are easier to read in the Bunnyfall Grimoire look, and the theme name "Bunnyfall Grimoire" is no longer cut off.
+- Changed: In the Bunnyfall Grimoire and GrimoireUI looks, the red button is now each window's main action (such as Buy, Sell or Enchant), and Close, Cancel and Back are plain buttons. Buttons that cost you something, such as Steal, have a red outline instead.
+- Changed: In the Bunnyfall Grimoire and GrimoireUI looks, a chosen tab, filter, setting or switch is marked the same way everywhere: framed and underlined in red on parchment, in gold on wood.
+- Changed: The Rest window shows its four choices two by two in every look.
+- Fixed: The pack's category tabs have edges, and each count sits next to its own name, so "0 Clothing" no longer reads as one tab.
+- Fixed: The pack's Looks button now matches the rest of the interface in every look.
+- Changed: New game asks only whether to start inside the first dungeon. The starting map square is still under Settings, now named "Starting Square, West To East" and "North To South", with a note on what the numbers mean.
+- Changed: The main quest is listed as "The Emperor's Mission" instead of "Main Quest Backbone", in your quest list and in its notice, including in saved games.
+- Changed: An empty spellbook says where spells come from: any Mages Guild sells them, and members can make their own.
+- Fixed: On a phone, the main menu shows the whole tagline, and the mark in the corner says Sign in (or your name) instead of being a blank circle.
+- Fixed: The menu's Save page says why you can't save (such as standing on a ship at sea, a card game in progress or an arena bout) instead of always telling you to step outside.
+- Fixed: Your standing page no longer shows two "Guilds" headings: the guilds you belong to are now under "Memberships", and Zenithar's temple is no longer listed as "Zen".
+- Fixed: The Storyteller page under Roleplay explains who can use its tools in a sentence that reads properly.
+- Changed: The Character Reset window at the Bazaar Betwixt now looks like the rest of the interface in every look, with the same buttons, tabs and chosen marking.
+- Changed: The Growth pages and the Firmament take their colours from the chosen look, so their badges, warnings and notes match the rest of the interface. The Master Skills warning is easier to read on parchment.
+
 ## 2026-12-09
 
 - Changed: Custom damage, healing and Shield spells you make in the Spellmaker are priced by how much they actually do. Most cost less to cast and to buy, and none cost more than before. Stock spells keep their old prices.

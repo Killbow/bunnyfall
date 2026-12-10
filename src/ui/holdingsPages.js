@@ -73,7 +73,7 @@ export const HOLDINGS_CSS = `
 .px-sys .hld-meter { display: grid; grid-template-columns: 96px minmax(0, 1fr) 104px; align-items: center; gap: 10px; max-width: 400px; }
 .px-sys .hld-meter.hld-stat { grid-template-columns: 96px minmax(0, 1fr) 104px; }
 .px-sys .hld-mk { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #cfc7b1; }
-.px-sys .hld-mn { font-size: 13px; color: #ddd5bd; font-variant-numeric: tabular-nums; }
+.px-sys .hld-mn { font-size: 13px; color: #ddd5bd; font-variant-numeric: lining-nums tabular-nums; }
 .px-sys .hld-why { font-size: 13px; color: #e0a54a; }
 .px-sys .hld-said { font-size: 13px; color: #8fc7a0; }
 .px-sys .hld-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }

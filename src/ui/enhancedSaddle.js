@@ -172,7 +172,7 @@ export const SADDLE_CSS = `
   align-items: stretch; gap: 8px; padding: 10px 12px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; border: 2px solid; border-radius: 0; }
 .saddlepanel-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
 .saddlepanel-name { font-size: 16px; letter-spacing: 0.04em; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
-.saddlepanel-gait { font-size: 14px; letter-spacing: 0.04em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: tabular-nums; }
+.saddlepanel-gait { font-size: 14px; letter-spacing: 0.04em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: lining-nums tabular-nums; }
 .saddlepanel-gait:empty { display: none; }
 .saddlepanel-hint { font-size: 13px; letter-spacing: 0.03em; color: #bdb4a0; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .saddlepanel-hint:empty { display: none; }
@@ -184,7 +184,7 @@ export const SADDLE_CSS = `
 .saddlepanel-meter > * { font-size: 13px; letter-spacing: 0.04em; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .saddlepanel-meter:not(:has(.saddlepanel-track)) .saddlepanel-mtext { grid-column: 2 / -1; }
 .saddlepanel-mlabel { color: #bdb4a0; }
-.saddlepanel-mtext { color: #e6dec6; font-variant-numeric: tabular-nums; }
+.saddlepanel-mtext { color: #e6dec6; font-variant-numeric: lining-nums tabular-nums; }
 .saddlepanel-track { position: relative; width: 100%; height: 8px; background: rgba(5,6,8,0.75); border: 1px solid var(--ui-edge-lo); box-sizing: border-box; }
 .saddlepanel-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #7fae5a; }
 .saddlepanel-meter.ok .saddlepanel-fill { background: #7fae5a; }

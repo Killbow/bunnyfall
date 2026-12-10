@@ -622,9 +622,8 @@ function paneNew(body) {
 
   const opts = el('div', 'card');
   opts.append(el('h3', null, t('menu.new.wake', 'Starting location')));
-  for (const key of ['Startup/StartInDungeon', 'Startup/StartCellX', 'Startup/StartCellY']) {
-    put(opts, settingRow(key, { compact: true }));
-  }
+  // The start's map square (Startup/StartCellX, StartCellY) is numbers on the world map: it stays under Settings.
+  put(opts, settingRow('Startup/StartInDungeon', { compact: true }));
   body.append(opts);
 }
 
@@ -1075,10 +1074,12 @@ function transferCard(count) {
 }
 
 function paneSave(body) {
+  // savingPrevented may answer with the reason in words; the page shows it rather than guessing one.
   const prevented = hooks.savingPrevented?.() || typeof hooks.quickSave !== 'function';
   if (prevented) {
-    body.append(empty(localizedText('cannotSaveNow', 'You cannot save now.'),
-      t('menu.save.notHereWhy', 'You can\u2019t save here. Step back outside to save again.')));
+    const why = typeof prevented === 'string' ? prevented
+      : t('menu.save.notNowWhy', 'Saving is closed here for now. Finish what you are doing or leave this place to save again.');
+    body.append(empty(localizedText('cannotSaveNow', 'You cannot save now.'), why));
     return;
   }
   const me = hooks.playerName?.() ?? savedGame()?.name ?? '';
@@ -1605,7 +1606,8 @@ function settingRow(key, { compact = false, home = false } = {}) {
   } else if (widget === 'switch') {
     const b = el('button', 'act', formatValue(key, raw));
     b.classList.add('rowact');
-    if (raw === 'True') b.classList.add('primary');
+    b.classList.toggle('on', raw === 'True');
+    b.setAttribute('aria-pressed', String(raw === 'True'));
     b.onclick = () => write(key, stepValue(key, raw, 1));
     if (onlineForcedSetting(_sec, _k) !== undefined) lockOnline(b, null, { note: ONLINE_SETTING_NOTE, value: raw === 'True' });
     ctl.append(b);
@@ -1678,7 +1680,8 @@ function lockDial(ctl, note) {
 }
 function lockOnline(b, main, { note = ONLINE_LOCK_NOTE, value = true } = {}) {
   b.textContent = value ? t('menu.online.lockedOn', 'On (online)') : t('menu.online.lockedOff', 'Off (online)');
-  b.classList.toggle('primary', !!value);
+  b.classList.toggle('on', !!value);
+  b.setAttribute('aria-pressed', String(!!value));
   b.disabled = true;
   b.title = noteText(note);
   b.setAttribute('aria-disabled', 'true');
@@ -1696,7 +1699,7 @@ function prefRow(key, name, note, { onChange = null, home = false } = {}) {
   main.onclick = () => { setPref(key, !on); onChange?.(!on); render(); };
   row.append(main);
   const ctl = el('div', 'ctl');
-  const b = el('button', `act${on ? ' primary' : ''}`, on ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
+  const b = el('button', `act${on ? ' on' : ''}`, on ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
   b.classList.add('rowact');
   b.setAttribute('aria-pressed', String(on));
   b.onclick = () => { setPref(key, !on); onChange?.(!on); render(); };
@@ -1916,7 +1919,7 @@ function hudLayoutRows() {
   main.onclick = flip;
   lockRow.append(main);
   const ctl = el('div', 'ctl');
-  const b = el('button', `act rowact${locked ? ' primary' : ''}`, locked ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
+  const b = el('button', `act rowact${locked ? ' on' : ''}`, locked ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
   b.setAttribute('aria-pressed', String(locked));
   b.onclick = flip;
   ctl.append(b, el('span', 'tier live'));
@@ -1933,7 +1936,7 @@ function hudLayoutRows() {
   bmain.onclick = bflip;
   barsRow.append(bmain);
   const bctl = el('div', 'ctl');
-  const bb = el('button', `act rowact${split ? ' primary' : ''}`, split ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
+  const bb = el('button', `act rowact${split ? ' on' : ''}`, split ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
   bb.setAttribute('aria-pressed', String(split));
   bb.onclick = bflip;
   bctl.append(bb, el('span', 'tier live'));
@@ -2622,7 +2625,8 @@ function modRow(vendor, key, def, { name = null, note = null, home = false } = {
   } else {
     const on = modSetting(vendor, key);
     const b = el('button', 'act rowact', on ? t('menu.toggle.on', 'On') : t('menu.toggle.off', 'Off'));
-    if (on) b.classList.add('primary');
+    b.classList.toggle('on', !!on);
+    b.setAttribute('aria-pressed', String(!!on));
     b.onclick = () => { setModSetting(vendor, key, !modSetting(vendor, key)); render(); };
     const ground = onlineModSetting(vendor, key);
     if (ground !== undefined) lockOnline(b, null, { note: modLockNote(vendor, key), value: ground });
@@ -4229,10 +4233,11 @@ export function lawRows(entity, worldNow) {
 }
 
 export function statsGuilds(detail, entity) {
-  detail.append(pxDivider(t('pause.guilds.title', 'Guilds')));
+  // Called Memberships so it is not a second "Guilds" over the every-faction list below (statsEveryStanding).
+  detail.append(pxDivider(t('pause.guilds.memberships', 'Memberships')));
   const book = affiliations(entity, { now: dateFromClassicMinutes(Math.floor(ownMinutes())), online: isOnlinePage() });
   if (!book.length) {
-    detail.append(el('p', 'px-note', t('pause.guilds.none', 'You have no affiliations.')));
+    detail.append(el('p', 'px-note', t('pause.guilds.noneYet', 'You have not joined a guild, temple or order yet.')));
     return;
   }
   for (const a of book) {

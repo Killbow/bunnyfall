@@ -61,6 +61,22 @@ import { undergroundWakeSpot, undergroundWakeText } from '../player/deathRespawn
 import { worldCoordToMapPixel } from './streamingWorld.js';
 import { wrapAngle } from './mat4.js';
 
+/**
+ * Why the world cannot be saved right now, in the words the player reads, or null when it can. The quick save and
+ * the pause menu's Save page both read this, so the page names the same reason the save gives.
+ * @param {any} shared
+ * @returns {string|null}
+ */
+export function worldSaveRefusal(shared) {
+  if (shared.ohAbyss?.entering || shared._traveling) return localizedText('cannotSaveNow', 'You cannot save now.');
+  if (shared.poiTest?.active()) return t('poi.test.noSave', 'You cannot save while testing a POI.');
+  if (shared.naval?.saveRefused?.()) return t('save.refused.sea', 'You cannot save on a ship at sea or during a boarding. Go ashore to save.');
+  if (shared.modes?.cardTableLive?.()) return t('save.refused.chips', 'You cannot save with chips on the table.');
+  if (shared.modes?.iliacStaked?.()) return t('save.refused.iliacStake', 'You cannot save with a card staked on the table.');
+  if (shared.modes?.gambitStaked?.()) return stakedSaveRefusal();
+  return null;
+}
+
 /** @param {any} shared */
 export function createWorldSaveLoad(shared) {
   const {
@@ -79,13 +95,8 @@ export function createWorldSaveLoad(shared) {
   const bootLoad = (deps) => (_bootLoad ??= bootLoadPlan(bootLoadPick ? bootSnap() : null, deps));
 
   function worldQuickSave(saveName = QUICK_SAVE_NAME, { quiet = false, sink = null } = {}) {
-    if (shared.ohAbyss?.entering) { if (!quiet) shared.townTalk.say('You cannot save now.'); return false; }
-    if (shared._traveling) { if (!quiet) shared.townTalk.say('You cannot save now.'); return false; }
-    if (shared.poiTest?.active()) { if (!quiet) shared.townTalk.say(t('poi.test.noSave', 'You cannot save while testing a POI.')); return false; }
-    if (shared.naval?.saveRefused?.()) { if (!quiet) shared.townTalk.say('You cannot save now.'); return false; }
-    if (shared.modes?.cardTableLive?.()) { if (!quiet) shared.townTalk.say('You cannot save with chips on the table.'); return false; }
-    if (shared.modes?.iliacStaked?.()) { if (!quiet) shared.townTalk.say('You cannot save with a card staked on the table.'); return false; }
-    if (shared.modes?.gambitStaked?.()) { if (!quiet) shared.townTalk.say(stakedSaveRefusal()); return false; }
+    const refused = worldSaveRefusal(shared);
+    if (refused) { if (!quiet) shared.townTalk.say(refused); return false; }
     const pf = shared.walkMode && shared.playerSpawned ? shared.player.pos : shared.cam.pos;
     const wc = shared.state.worldCoords(pf);
     const interior = shared.modes?.interiorSaveData?.() ?? null;

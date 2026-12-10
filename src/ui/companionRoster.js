@@ -54,7 +54,7 @@ export const COMPANION_PAGE_CSS = `
 .px-sys .cmp-state.is-resting { color: #e0a54a; }
 .px-sys .cmp-sub { font-size: 11px; color: #8b8578; }
 .px-sys .cmp-hp { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; max-width: 260px; }
-.px-sys .cmp-hpn { font-size: 11px; color: #b8b0a0; font-variant-numeric: tabular-nums; }
+.px-sys .cmp-hpn { font-size: 11px; color: #b8b0a0; font-variant-numeric: lining-nums tabular-nums; }
 .px-sys .cmp-loyw { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
 .px-sys .cmp-loyw.is-devoted { color: #8fc7a0; }
 .px-sys .cmp-loyw.is-wavering { color: #e0a54a; }

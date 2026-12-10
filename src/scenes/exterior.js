@@ -350,7 +350,7 @@ import { keptOffArenaGround, ARENA_GROUND_M } from '../arena/arenaGround.js';   
 import { registerAttackResolutionListener } from '../combat/formulas.js';
 import { registerPlayerSwingListener } from '../combat/playerWeapon.js';
 import { raceDisplayName } from '../talk/talkSession.js';   // MACRO-ONE: %ra's display name, as world.js reads it
-import { localizedText, getLocalizedLocationName, getLocalizedRegionName, getLocalizedFactionName } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
+import { localizedText, getLocalizedLocationName, getLocalizedRegionName, getLocalizedFactionName, t } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { startTutorialTour } from '../ui/tutorialPopup.js';   // TUT1: the welcome tour - and the popups' handler, registered by this host (the four hosts' rule)
 import { stepWalkAxes } from '../player/autorunCancel.js';
 import { registerPlace } from '../weather/placeClimate.js';
@@ -3315,7 +3315,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     openSpellbook: () => { const w = makeSpellbookWindow(); if (w) townTalk.showOverlay(w); return !!w; },
     openChronicle: () => { const w = makeJournalWindow('notebook'); if (w) townTalk.showOverlay(w); return !!w; },
     openArena: () => arenaGate.openWindow('team'), arenaJoined: () => arenaGate.joined(),   // ARENA3: the Arena window, once a banner is worn (ARENA4b: online the account's)
-    savingPrevented: () => true,
+    savingPrevented: () => t('menu.save.testTown', 'This test town keeps no saves. Start or continue a game from the main menu to save.'),
     relock: () => requestLook(canvas),   // MAC1 J: the pointer comes back with the resume gesture (ui/pauseDoor.js:"return (action) =>")
     exitToMenu: exitToTitleMenu,
     textLines: (id) => townTalk.lines(id),

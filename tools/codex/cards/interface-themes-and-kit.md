@@ -50,11 +50,14 @@ tags:
 
 # Interface Themes, Tokens, and the Kit
 
-Bunnyfall has one interface and four themes for it: `classic`, `enhanced`, `grimoire`, and `bunnyfall-grimoire` (the default). `docs/UI.md` is the guide.
+One interface, four themes: `classic`, `enhanced`, `grimoire`, and `bunnyfall-grimoire` (the default). `docs/UI.md` is the guide.
 
-- **Theme manager:** `src/ui/theme/themeManager.js` is the one keeper. `applyTheme` writes the token sheet and sets `data-ui-theme`, `data-ui-family`, and `data-ui-palette` on the root. `setTheme` saves and applies. `followTheme` keeps another document (the staff page, a popped-out window) in step.
+- **Theme manager:** `themeManager.js` is the one keeper: `applyTheme` writes the token sheet and the root's `data-ui-*`; `setTheme` saves and applies; `followTheme` keeps another document in step.
 - **Tokens and contexts:** `tokens.js` names each meaning. A parchment theme has three contexts: over the world, on a page, and on a control. Game colours (rarity, health, danger) keep their meaning in every theme.
-- **Kit:** `src/ui/kit/kit.js` builds windows, buttons, dialogs, lists, tabs, menus, tips, and toasts from role classes (`roles.js`) that the frame sheet (`enhancedFrame.js`) paints. `layerStack.js` owns order, focus, Escape, and the controller's back. `motion.js` owns movement and honors reduced motion.
+- **Kit:** `kit.js` builds windows, buttons, dialogs, lists, tabs, menus, tips, and toasts from role classes (`roles.js`) that `enhancedFrame.js` paints. `layerStack.js` owns order, focus and Escape; `motion.js` honors reduced motion.
 - **Layout:** theme-neutral sheets hold it. `actionRows.js` makes a bar of buttons even columns; `packLayout.js` holds the inventory's layout, the player's choice (pref `packLayout`, `centered` or `side`).
+- **Figures:** `textFont.js` gives the body `lining-nums` (old-style 0 read as o); a rule setting `font-variant-numeric` names `lining-nums` too.
+- **Parchment disabled presses:** a disabled rule must match the plate rules' three `:not()`s to win (`grimoireDress.js`, DISABLED PLATES).
+- **Button weight:** only a window's `primary` is filled; Close and Cancel are plain; a switch that is on is `.on` with `aria-pressed`, never `.primary`. Chosen things share `CHOSEN_PAGE` / `CHOSEN_WOOD` (`docs/UI.md`).
 - **Other pages:** the staff panel calls `wearTheme`; a small page calls `wearKit` (`kit/page.js`).
 - **Checks:** `tools/uiCheck.mjs` (in `npm run check`), `tools/uiTheme.test.mjs`, `tools/uiKit.test.mjs`, and `tools/uiLayout.test.mjs`. `tools/uiTokenize.mjs` moves a tone that has a token onto it.

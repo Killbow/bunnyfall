@@ -50,15 +50,15 @@ export const EG_CHROME_CSS = `
 .eg-k-btn[data-kind="quiet"] ~ .eg-k-btn[data-kind="quiet"] { margin-left: 0; }
 .eg-k-btn[aria-disabled="true"] { color: var(--egk-dim); cursor: default; }
 .eg-k-chip { display: inline-block; padding: 1px 7px; border-width: 2px; border-style: solid; font-size: 12px; line-height: 18px; white-space: nowrap;
-  font-variant-numeric: tabular-nums; color: var(--ui-text); }
+  font-variant-numeric: lining-nums tabular-nums; color: var(--ui-text); }
 .eg-k-chip.gold { color: ${FRAME_TONES.brassHi}; }
 .eg-k-chip.red { color: var(--egk-red); }
 .eg-k-chip.blue { color: var(--egk-blue); }
 .eg-k-row { display: flex; align-items: baseline; gap: 8px; padding: 5px 4px 5px 8px; border-bottom-width: 1px; border-bottom-style: solid; font-size: 14px; line-height: 1.4; }
-.eg-k-row .eg-k-rank { flex: none; min-width: 28px; color: ${FRAME_TONES.brassHi}; font-variant-numeric: tabular-nums; }
+.eg-k-row .eg-k-rank { flex: none; min-width: 28px; color: ${FRAME_TONES.brassHi}; font-variant-numeric: lining-nums tabular-nums; }
 .eg-k-row .eg-k-who { flex: 1 1 auto; min-width: 0; }
 .eg-k-row .eg-k-sub { display: block; font-size: 12px; color: var(--egk-dim); }
-.eg-k-row .eg-k-val { flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--egk-word); }
+.eg-k-row .eg-k-val { flex: none; text-align: right; font-variant-numeric: lining-nums tabular-nums; color: var(--egk-word); }
 .eg-k-row.on .eg-k-who { color: #fff2cc; }
 .eg-k-tabs { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 10px; }
 .eg-k-tab { margin: 0; padding: 6px 10px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--egk-word); cursor: pointer; }

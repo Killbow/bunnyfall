@@ -1129,7 +1129,7 @@ export const HOTBAR_CSS = `
 .hb-key { position: absolute; left: 3px; top: 1px; font-size: 11px; color: #a89f88;
   text-shadow: 1px 1px 0 #000; pointer-events: none; }
 .hb-count { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: var(--bone, var(--ui-text));
-  font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 #000, -1px 0 0 #000; pointer-events: none; }
+  font-variant-numeric: lining-nums tabular-nums; text-shadow: 1px 1px 0 #000, -1px 0 0 #000; pointer-events: none; }
 .hb-pip { position: absolute; right: 3px; top: 1px; font-size: 11px; opacity: 0.85; pointer-events: none; }
 .hb-wear { display: none; position: absolute; left: 5px; right: 5px; bottom: 4px; height: 3px; background: rgba(0,0,0,0.65); }
 .hb-slot.hb-hasbar .hb-wear { display: block; }

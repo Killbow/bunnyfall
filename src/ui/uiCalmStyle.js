@@ -153,7 +153,7 @@ ${P} .wizard .dcard .cprof-way { color: var(--ui-accent-hi); }
 .wizard .cprof-name { white-space: nowrap; }
 .wizard .cprof-bar { position: relative; height: 8px; box-sizing: border-box; border: 1px solid transparent; }
 .wizard .cprof-fill { position: absolute; left: 0; top: 0; bottom: 0; }
-.wizard .cprof-v { text-align: right; font-variant-numeric: tabular-nums; }
+.wizard .cprof-v { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .wizard .cprof-skills { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 10px; margin: 0; font-size: 13px; line-height: 1.4; }
 .wizard .cprof-label { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
 ${P} .wizard .cprof-name, ${P} .wizard .cprof-label { color: #bdb4a0; }

@@ -414,23 +414,21 @@ function pathDetail(el, fam, p, rerender, askCard, on) {
 }
 
 export const SPEC_GUIDE_CSS = `
-.px-sys .gr-lead { font-size: 14px; line-height: 1.45; color: #cfc7b1; margin: 4px 0 10px; }
-.px-sys .gr-warn { font-size: 14px; color: #e0a54a; margin: 0 0 10px; }
+.px-sys .gr-lead { font-size: 14px; line-height: 1.45; color: var(--ui-text-dim); margin: 4px 0 10px; }
+.px-sys .gr-warn { font-size: 14px; color: var(--ui-text); border-left: 3px solid var(--ui-warn); padding-left: 8px; margin: 0 0 10px; }
 .px-sys .gr-switch { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
 .px-sys .gr-fam { font: inherit; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 14px; min-height: 36px;
-  color: #cfc7b1; background: rgba(15,17,22,0.55); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-.px-sys .gr-fam.on { color: var(--ui-accent-hi); border-color: #c9a45a; background: rgba(60,48,26,0.55); }
+  color: var(--ui-text-dim); background: var(--ui-surface-sunk); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.px-sys .gr-fam.on { color: var(--ui-mark); border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 15%, transparent); }
 .px-sys .gr-count { box-sizing: border-box; min-width: 24px; height: 22px; padding: 0 6px; font-size: 16px; line-height: 20px; letter-spacing: 0; text-align: center;
-  color: #0f1a12; text-shadow: none; background: #8fc7a0; border: 1px solid #0c120e; box-shadow: inset 0 1px 0 #c4e6cd, inset 0 -2px 0 #5d9370; }   /* GROWTH-BOOK: the rail's plaque, in the path's green */
-:root[data-plus-dress="grimoire"] .px-sys .gr-count { color: #f3e2b8; background: #2f6a3c; border-color: #10261a; font-family: inherit;
-  box-shadow: inset 0 1px 0 rgba(200,240,200,0.35), inset 0 -2px 0 #1d4527; }
+  color: var(--ui-ok); font-weight: 700; font-family: inherit; text-shadow: none; background: transparent; border: 2px solid var(--ui-ok); }   /* GROWTH-BOOK: the rail's plaque, in the theme's green */
 .px-sys .gr-head { padding: 10px 12px; }
 .px-sys .gr-headline { font-size: 15px; line-height: 1.4; color: var(--ui-text); margin-bottom: 8px; }
 .px-sys .gr-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
 .px-sys .gr-skill { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .px-sys .gr-skilltop { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; height: 20px; line-height: 20px; }   /* GROWTH-BOOK: one height, so a mastered skill's mark never lifts its row */
 .px-sys .gr-skilltop .k { color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.px-sys .gr-skilltop .v { color: #ddd5bd; font-variant-numeric: tabular-nums; }
+.px-sys .gr-skilltop .v { color: #ddd5bd; font-variant-numeric: lining-nums tabular-nums; }
 .px-sys .gr-skillstate { font-size: 12px; color: var(--ui-text-dim); }
 .px-sys .gr-skill.is-mastered .gr-skillstate { color: var(--ui-accent-hi); }
 .px-sys .gr-skill.is-ready .gr-skillstate { color: #8fc7a0; }

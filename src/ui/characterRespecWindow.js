@@ -65,14 +65,12 @@ const STAT_LABELS = Object.freeze({
 });
 
 const RESPEC_CSS = `
-#crespec.broker-shell { z-index: 39; }
+#crespec.broker-shell { z-index: var(--ui-z-window-over); }
 #crespec .broker-win { width: min(980px, 95vw); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
 #crespec .broker-head { flex: 0 0 auto; }
 #crespec .cr-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.45; }
 #crespec .cr-foot { flex: 0 0 auto; position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px 14px; flex-wrap: wrap; }
 #crespec .cr-steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
-#crespec .cr-step { padding: 3px 8px; border: 1px solid rgba(212, 180, 108, 0.35); opacity: 0.72; color: #e8d8b5; }
-#crespec .cr-step.active { opacity: 1; border-color: var(--ui-accent-hi); background: rgba(224, 190, 114, 0.22); color: #fff4d2; font-weight: 600; }
 #crespec .cr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; align-items: start; }
 #crespec .cr-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 #crespec .cr-card h3 { margin: 0; font-size: 15px; letter-spacing: 0.04em; }
@@ -88,83 +86,33 @@ const RESPEC_CSS = `
 #crespec .cr-stat-row { display: grid; grid-template-columns: minmax(126px, 1fr) auto 40px auto; align-items: center; gap: 8px; padding: 4px 0; }
 #crespec .cr-stat-val { text-align: center; font-weight: 700; font-size: 14px; }
 #crespec .cr-stat-btns { display: flex; gap: 4px; }
-#crespec .cr-btn.cr-mini { padding: 3px 8px; min-width: 30px; font-size: 12px; }
+#crespec .cr-btn.cr-mini { padding: 3px 8px; min-width: 30px; min-height: 0; font-size: 12px; }
 #crespec .cr-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; }
 #crespec .cr-slot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; font-family: inherit; font-size: 13px; text-align: left; }
 #crespec .cr-note { font-size: 12.5px; line-height: 1.4; }
 #crespec .cr-chip { font-size: 12px; white-space: nowrap; }
 #crespec .cr-master { display: inline-block; margin-left: 5px; padding: 1px 5px; font-size: 11px; font-weight: 600; }
 #crespec .cr-gauge { height: 10px; position: relative; overflow: hidden; margin: 4px 0; }
-#crespec .cr-gauge-fill { height: 100%; background: linear-gradient(90deg, #3e8a4f, #c4962c, #9e261b); }
+#crespec .cr-gauge-fill { height: 100%; background: linear-gradient(90deg, var(--ui-ok), var(--ui-warn), var(--ui-danger)); }
 #crespec .cr-kv { display: grid; grid-template-columns: minmax(120px, 152px) minmax(0, 1fr); gap: 5px 12px; font-size: 13px; }
 #crespec .cr-kv b { font-weight: 600; }
 #crespec .cr-taglist { display: flex; flex-wrap: wrap; gap: 6px; }
 #crespec .cr-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 12px; }
 
-/* Dark Stone Dress: Enhanced Plus (Slate, Stone, Iron, Ember, Forest, Night), Classic UI, and Original GrimoireUI */
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-body { color: var(--ui-text); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-foot { border-top: 2px solid var(--ui-outline); background: rgba(0, 0, 0, 0.34); box-shadow: inset 0 1px 0 rgba(194, 183, 154, 0.22); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-card { background: rgba(8, 10, 14, 0.56); border: 2px solid; border-color: var(--ui-edge-mid) var(--ui-edge-dark) #1b1914 var(--ui-edge-lo); color: var(--ui-text); box-shadow: 0 0 0 1px var(--ui-outline); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-card h3 { color: var(--ui-accent-hi); text-shadow: 1px 1px 0 var(--ui-text-edge); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-list { color: var(--ui-text); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-banner { background: rgba(12, 14, 18, 0.72); border: 1px solid color-mix(in srgb, var(--ui-accent-hi) 45%, transparent); color: #f5ebd4; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-banner.bad { background: rgba(112, 22, 18, 0.68); border-color: #e67a6e; color: #ffe8e4; font-weight: 600; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-banner.good { background: rgba(24, 78, 40, 0.68); border-color: #78db92; color: #eaffef; font-weight: 600; }
-:root:not([data-plus-dress="grimoire"]) #crespec input[type="text"],
-:root:not([data-plus-dress="grimoire"]) #crespec select { background: rgba(6, 8, 12, 0.82); color: #f5efe0; border: 2px solid; border-color: var(--ui-edge-dark) var(--ui-edge-mid) var(--ui-edge-lit) var(--ui-edge-dim); border-radius: 0; }
-:root:not([data-plus-dress="grimoire"]) #crespec select option { background: #14171e; color: #f5efe0; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-btn { border: 2px solid; border-color: var(--ui-edge-lit) var(--ui-edge-dim) var(--ui-edge-dark) var(--ui-edge-mid); border-radius: 0; background: linear-gradient(180deg, #2a2f3a 0%, #1b1e26 100%); color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); box-shadow: 0 0 0 1px var(--ui-outline); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-btn:hover:not(:disabled):not(.is-disabled) { border-color: var(--ui-accent-hi) var(--ui-accent-lo) #5c3f1a var(--ui-accent); background: linear-gradient(180deg, #363c4a 0%, #242934 100%); color: #fff4d2; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-btn.primary,
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-btn.cr-tab.on { border-color: var(--ui-accent-hi) var(--ui-accent-lo) #3d2a12 var(--ui-accent); background: linear-gradient(180deg, #6b491f 0%, #442d11 100%); color: #fff6dc; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-btn.primary:hover:not(:disabled):not(.is-disabled) { background: linear-gradient(180deg, #7e5725 0%, #543815 100%); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-class-btn { border: 1px solid rgba(154, 144, 121, 0.45); background: rgba(10, 12, 16, 0.68); color: var(--ui-text); border-radius: 0; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-class-btn:hover { background: color-mix(in srgb, var(--ui-accent) 18%, transparent); border-color: var(--ui-accent-hi); color: #fff4d2; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-class-btn.on { border-color: var(--ui-accent-hi); background: color-mix(in srgb, var(--ui-accent) 34%, transparent); color: #fff7df; font-weight: 600; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-stat-row { border-bottom: 1px solid rgba(154, 144, 121, 0.22); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-stat-val { color: #fff4d2; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-slot { border: 1px solid rgba(154, 144, 121, 0.45); background: rgba(10, 12, 16, 0.68); color: var(--ui-text); border-radius: 0; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-slot:hover { border-color: var(--ui-accent-hi); background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-slot.picked { border-color: var(--ui-accent-hi); background: color-mix(in srgb, var(--ui-accent) 34%, transparent); box-shadow: 0 0 0 1px rgba(243, 207, 134, 0.45); color: #fff7df; font-weight: 600; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-note,
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-chip { color: #d8cfae; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-master { background: #8c261d; border: 1px solid #e68a7e; color: #fff4e8; }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-gauge { background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(154, 144, 121, 0.45); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-kv { color: var(--ui-text); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-kv b { color: var(--ui-accent-hi); }
-:root:not([data-plus-dress="grimoire"]) #crespec .cr-tag { background: rgba(10, 12, 16, 0.72); border: 1px solid rgba(154, 144, 121, 0.45); color: var(--ui-text); }
-
-/* DFO Bunnyfall Grimoire Dress (Cream Page and Tan Scroll) */
-:root[data-plus-dress="grimoire"] #crespec .cr-body { color: #241608; }
-:root[data-plus-dress="grimoire"] #crespec .cr-foot { border-top: 1px solid rgba(84, 52, 22, 0.42); background: rgba(110, 76, 36, 0.14); }
-:root[data-plus-dress="grimoire"] #crespec .cr-card { background: rgba(120, 84, 36, 0.11); border: 1px solid rgba(88, 56, 24, 0.4); border-radius: 3px; color: #241608; }
-:root[data-plus-dress="grimoire"] #crespec .cr-card h3 { color: #5e140b; }
-:root[data-plus-dress="grimoire"] #crespec .cr-list { color: #241608; }
-:root[data-plus-dress="grimoire"] #crespec .cr-banner { border-radius: 3px; border: 1px solid rgba(104, 68, 28, 0.46); background: rgba(132, 92, 38, 0.15); color: #241608; }
-:root[data-plus-dress="grimoire"] #crespec .cr-banner.bad { border-color: rgba(148, 30, 22, 0.72); background: rgba(164, 38, 28, 0.16); color: #4e0c07; font-weight: 600; }
-:root[data-plus-dress="grimoire"] #crespec .cr-banner.good { border-color: rgba(38, 102, 50, 0.68); background: rgba(46, 118, 60, 0.17); color: #13381a; font-weight: 600; }
-:root[data-plus-dress="grimoire"] #crespec input[type="text"],
-:root[data-plus-dress="grimoire"] #crespec select { background: rgba(255, 250, 238, 0.92); color: #201306; border: 1px solid rgba(88, 56, 24, 0.6); border-radius: 3px; }
-:root[data-plus-dress="grimoire"] #crespec .cr-btn { border-radius: 3px; border: 1px solid #6b4923; background: linear-gradient(180deg, #f3e4c3 0%, #dcc18e 100%); color: #281808; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
-:root[data-plus-dress="grimoire"] #crespec .cr-btn:hover:not(:disabled):not(.is-disabled) { border-color: #4d3112; background: linear-gradient(180deg, #fff1d4 0%, #e5cb98 100%); }
-:root[data-plus-dress="grimoire"] #crespec .cr-btn.primary,
-:root[data-plus-dress="grimoire"] #crespec .cr-btn.cr-tab.on { border-color: #6b1913; background: linear-gradient(180deg, #8f261d 0%, #681710 100%); color: #fff3db; box-shadow: inset 0 1px 0 rgba(255, 210, 180, 0.3); }
-:root[data-plus-dress="grimoire"] #crespec .cr-btn.primary:hover:not(:disabled):not(.is-disabled) { background: linear-gradient(180deg, #a42d23 0%, #7a1c14 100%); }
-:root[data-plus-dress="grimoire"] #crespec .cr-class-btn { border: 1px solid rgba(88, 56, 24, 0.45); background: rgba(255, 249, 235, 0.78); color: #241608; border-radius: 3px; }
-:root[data-plus-dress="grimoire"] #crespec .cr-class-btn:hover { background: rgba(255, 252, 242, 0.96); border-color: #6e1d13; }
-:root[data-plus-dress="grimoire"] #crespec .cr-class-btn.on { border-color: #6e1d13; background: #7b2017; color: #fff4dc; font-weight: 600; }
-:root[data-plus-dress="grimoire"] #crespec .cr-stat-row { border-bottom: 1px solid rgba(88, 56, 24, 0.2); }
-:root[data-plus-dress="grimoire"] #crespec .cr-stat-val { color: #201306; }
-:root[data-plus-dress="grimoire"] #crespec .cr-slot { border-radius: 3px; border: 1px solid rgba(88, 56, 24, 0.45); background: rgba(255, 249, 235, 0.82); color: #201306; }
-:root[data-plus-dress="grimoire"] #crespec .cr-slot:hover { border-color: #6e1d13; background: rgba(255, 252, 244, 0.96); }
-:root[data-plus-dress="grimoire"] #crespec .cr-slot.picked { border-color: #7b2017; background: rgba(196, 134, 42, 0.3); box-shadow: 0 0 0 1px rgba(123, 32, 23, 0.5); font-weight: 600; }
-:root[data-plus-dress="grimoire"] #crespec .cr-note,
-:root[data-plus-dress="grimoire"] #crespec .cr-chip { color: #3d2610; }
-:root[data-plus-dress="grimoire"] #crespec .cr-master { border-radius: 3px; background: #7b2017; color: #fff2d6; }
-:root[data-plus-dress="grimoire"] #crespec .cr-gauge { border-radius: 5px; background: rgba(84, 58, 29, 0.22); border: 1px solid rgba(84, 58, 29, 0.4); }
-:root[data-plus-dress="grimoire"] #crespec .cr-kv { color: #241608; }
-:root[data-plus-dress="grimoire"] #crespec .cr-kv b { color: #54120a; }
-:root[data-plus-dress="grimoire"] #crespec .cr-tag { border-radius: 3px; background: rgba(255, 249, 235, 0.84); border: 1px solid rgba(88, 56, 24, 0.42); color: #201306; }
+/* Paint comes from the kit roles each piece wears (ROLE below), so every theme dresses this window the same way it
+   dresses the others. What is left here reads tokens only. */
+#crespec .cr-body { color: var(--ui-text); }
+#crespec .cr-step { padding: 3px 8px; color: var(--ui-text-dim); border-bottom: 2px solid transparent; }
+#crespec .cr-step.active { color: var(--ui-mark); border-bottom-color: var(--ui-accent); font-weight: 600; }
+#crespec .cr-card h3, #crespec .cr-kv b { color: var(--ui-heading); }
+#crespec .cr-banner { border: 1px solid var(--ui-line); border-left-width: 4px; background: var(--ui-surface-sunk); color: var(--ui-text); }
+#crespec .cr-banner.bad { border-color: var(--ui-danger); font-weight: 600; }
+#crespec .cr-banner.good { border-color: var(--ui-ok); font-weight: 600; }
+#crespec .cr-stat-row { border-bottom: 1px solid var(--ui-line-soft); }
+#crespec .cr-stat-val { color: var(--ui-text); }
+#crespec .cr-chip { color: var(--ui-text-dim); }
+#crespec .cr-pick { flex-direction: row; min-height: 0; text-align: left; border: 1px solid var(--ui-line-soft); }
+#crespec .cr-pick.on { border: 2px solid var(--ui-accent); font-weight: 600; }   /* the chosen look: framed in the theme's accent */
 
 @media (max-width: 640px) {
   #crespec .broker-win { width: 98vw; max-height: 94dvh; }
@@ -176,14 +124,32 @@ const RESPEC_CSS = `
 }
 @media (pointer: coarse) {
   #crespec .cr-btn, #crespec .cr-class-btn, #crespec .cr-slot, #crespec input[type="text"], #crespec select { min-height: 44px; }
-  #crespec .cr-btn.cr-mini { min-width: 40px; padding: 6px 10px; }
+  #crespec .cr-btn.cr-mini { min-width: 40px; min-height: 44px; padding: 6px 10px; }
 }
 `;
+
+// Each of the window's own classes wears the kit role of its kind, so every theme paints it (docs/UI.md, as in
+// craftWindow.js). A tab is a tab, not a button; a class or skill slot is a pickable row, and a picked one wears the
+// kit's chosen state.
+const ROLE = Object.freeze({
+  'cr-btn': 'ui-btn', primary: 'ui-btn--primary', 'cr-card': 'ui-panel', 'cr-note': 'ui-note', 'cr-foot': 'ui-foot',
+  'cr-class-btn': 'ui-row cr-pick', 'cr-slot': 'ui-row cr-pick', picked: 'on', 'cr-tag': 'ui-chip', 'cr-master': 'ui-chip',
+  'cr-gauge': 'ui-meter', 'cr-gauge-fill': 'ui-meter-fill',
+});
+const dress = (cls, tag) => {
+  const own = String(cls).split(/\s+/).filter(Boolean);
+  const out = own.includes('cr-tab') ? [...own.filter((c) => c !== 'cr-btn'), 'ui-tab']
+    : own.flatMap((c) => [c, ...(ROLE[c] ?? '').split(' ')]);
+  if (tag === 'select') out.push('ui-select');
+  if (tag === 'input') out.push('ui-input');
+  return [...new Set(out.filter(Boolean))].join(' ');
+};
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 function el(tag, cls = null, text = null) {
   const n = document.createElement(tag);
-  if (cls) n.className = cls;
+  const c = dress(cls ?? '', tag);
+  if (c) n.className = c;
   if (text != null) n.textContent = text;
   return n;
 }
@@ -266,7 +232,7 @@ export function createCharacterRespecWindow(deps) {
 
   try { document.exitPointerLock?.(); } catch { }
   const host = el('div');
-  host.style.cssText = 'position:fixed;inset:0;z-index:39;background:transparent;display:flex;align-items:center;justify-content:center;padding:12px;';
+  host.style.cssText = 'position:fixed;inset:0;z-index:var(--ui-z-window-over);background:transparent;display:flex;align-items:center;justify-content:center;padding:12px;';
   document.body.append(host);
 
   const shell = el('div', 'broker-shell');

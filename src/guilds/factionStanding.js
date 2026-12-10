@@ -1,7 +1,7 @@
 // @ts-check
 import { FACTION_TYPES } from '../formats/factionFile.js';
 import { getReputation } from './factionRep.js';
-import { DIVINES, ORDERS } from './guildVariants.js';
+import { DIVINES, getDivine, getDivineLocalized, isDivine, ORDERS } from './guildVariants.js';
 import { GUILDS } from './guilds.js';
 import { affiliations } from './affiliations.js';
 import { RANDOM_RULER } from '../talk/npcSession.js';
@@ -33,7 +33,9 @@ export function standingGroups(entity) {
     for (const id of ids) {
       const f = dict.get(id);
       if (!f || member.has(id)) continue;
-      rows.push({ factionId: id, name: String(f.name ?? id), rep: getReputation(store, id) });
+      // FACTION.TXT names Zenithar's temple "Zen"; a temple row shows its god's full name.
+      const divine = isDivine(id) ? getDivine(dict, id) : null;
+      rows.push({ factionId: id, name: divine ? getDivineLocalized(divine) : String(f.name ?? id), rep: getReputation(store, id) });
     }
     if (rows.length) out.push({ id: g.id, title: g.title, rows });
   }

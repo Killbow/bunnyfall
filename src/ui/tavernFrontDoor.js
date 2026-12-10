@@ -73,7 +73,7 @@ const CSS = `
   .td-hero .td-nm { font-size: 56px; }
   .td-build { position: static; padding: 0 16px 16px; }
 }
-@media (max-width: 560px) { .td-nm { font-size: 34px; } .td-hero .td-nm { font-size: 44px; } .td-menu { padding: 20px 14px; } }
+@media (max-width: 560px) { .td-sub { white-space: normal; font-size: 12px; line-height: 15px; top: 74px; max-width: calc(100vw - 110px); } .td-nm { font-size: 34px; } .td-hero .td-nm { font-size: 44px; } .td-menu { padding: 20px 14px; } }
 `;
 
 function ensureStyle(/** @type {Document} */ doc) {

@@ -120,7 +120,7 @@ body:has(.hud-foe.on) .helmpanel { --hp-top: calc(18px + 28px * var(--hud-scale,
   align-items: center; gap: 6px; padding: 8px 12px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; border: 2px solid; border-radius: 0; }
 .helmpanel-title { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; }
 .helmpanel-name { font-size: 15px; letter-spacing: 0.06em; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
-.helmpanel-speed { font-size: 13px; letter-spacing: 0.06em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: tabular-nums; }
+.helmpanel-speed { font-size: 13px; letter-spacing: 0.06em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: lining-nums tabular-nums; }
 .helmpanel-speed:empty { display: none; }
 .helmpanel-hint { font-size: 11px; letter-spacing: 0.08em; color: #a89f88; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .helmpanel-hint:empty { display: none; }
@@ -131,7 +131,7 @@ body:has(.hud-foe.on) .helmpanel { --hp-top: calc(18px + 28px * var(--hud-scale,
   text-shadow: 1px 1px 0 var(--ui-text-edge); touch-action: none; user-select: none; -webkit-user-select: none; }
 .helmpanel-btn[disabled] { opacity: 0.45; cursor: default; }
 .helmpanel-btn.held { color: var(--ui-mark); text-shadow: 1px 1px 0 rgb(93,77,12); }
-.helmpanel-accel { min-width: 52px; justify-content: center; font-variant-numeric: tabular-nums; color: var(--ui-mark);
+.helmpanel-accel { min-width: 52px; justify-content: center; font-variant-numeric: lining-nums tabular-nums; color: var(--ui-mark);
   text-shadow: 1px 1px 0 rgb(93,77,12); }
 .helmpanel-key { font-size: 11px; letter-spacing: 0.04em; color: #a89f88; }
 .helmpanel-key:empty { display: none; }
