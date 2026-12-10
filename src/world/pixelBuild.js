@@ -1071,8 +1071,9 @@ export function createPixelBuild(host) {
         const t = await getTexture(archive);
         if (!t || record >= t.recordCount) continue;
         uploadRecord(archive, record);
-        // A walker stands as the walkers do: their size, their idle's pace (mobilePerson.js).
-        const walker = archive !== CROWD_ARCHIVE, size = walker ? mobileBillboardSize(t, record) : billboardSize(t, record), centers = [[x, y + size.h / 2, z]];
+        // A walker stands as the walkers do: their size, their idle's pace (mobilePerson.js). A billboard is anchored at
+        // its foot (the renderer's vertex shader, flatBatchAabb): its centre given is where it stands, on the ground.
+        const walker = archive !== CROWD_ARCHIVE, size = walker ? mobileBillboardSize(t, record) : billboardSize(t, record), centers = [[x, y, z]];
         const batch = renderer.createBillboardBatch(archive, record, size, centers);
         batch._box = flatBatchAabb(centers, size);
         unionBox(batch._box);

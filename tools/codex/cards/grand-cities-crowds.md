@@ -22,10 +22,13 @@ related:
   - grand-cities-streets
 invariants:
   - "planCrowd is pure: the same people, records and hours on every client."
+  - "A person stands clear of every body on the ground by CROWD_LAW.half plus clear, on open walkers' grid under their whole width."
   - "A crowd is its region's people: the walkers of its race standing idle (PERSON_IDLE_RECORD), and the TEXTURE.182 folk of that race."
   - "The crowd is flats only: no collider, no talk, no LivingTown resident; walkers and their days are unchanged."
   - "A person out of hours is neither drawn nor casts a shadow (castOnly and noShadow, set by crowdFrame each frame)."
 traps:
+  - "A billboard is anchored at its foot (the renderer's vertex shader, flatBatchAabb): pass the ground point, never the ground plus half a height, or the crowd floats at counter height."
+  - "PROP_FOOT misses yard pieces, stairs and the classic flats: the game passes each piece's body (`blocks`) and the flats (`spots`)."
   - "Raising the walkers' cap does nothing: midday in Daggerfall the plans place 32 walkers near the player against a cap of 96."
   - "The pixel record is built from a named list in pixelBuild: a field set on `made` and not listed there never reaches the frame."
 dfu: []

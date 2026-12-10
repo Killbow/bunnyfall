@@ -72,3 +72,25 @@ test('out by day, home by night; the frame hides those away from view and shadow
   crowdFrame([{ crowdBatches: [b] }], 12 * 60);
   assert.equal(b.castOnly, false); assert.equal(b.noShadow, false);
 });
+
+test("nobody stands on what stands on the ground: clear of every body and every classic flat by a person's width", () => {
+  // A crate stack turned 30 degrees by the first stall's customers, and a classic flat in the square.
+  const yaw = Math.PI / 6, c = Math.cos(yaw), s = Math.sin(yaw);
+  const blocks = [
+    ...props.map((p) => { const f = PROP_FOOT[p.name.startsWith('stall') ? 'stall' : p.name], cc = Math.cos(p.yaw), ss = Math.sin(p.yaw); return { x: p.x, z: p.z, a: [cc, -ss], b: [ss, cc], r: [f.c[0] - f.h[0], f.c[1] - f.h[1], f.c[0] + f.h[0], f.c[1] + f.h[1]] }; }),
+    { x: 60, z: 51.5, a: [c, -s], b: [s, c], r: [-0.6, -0.6, 0.6, 0.6] },
+  ];
+  const spots = [[64, 62, 0.9]];
+  for (const town of [11, 12, 13, 14, 15]) {
+    const people = plan({ town, blocks, spots });
+    assert.ok(people.length > 0);
+    for (const p of people) {
+      for (const k of blocks) {
+        const dx = p.x - k.x, dz = p.z - k.z, u = dx * k.a[0] + dz * k.a[1], v = dx * k.b[0] + dz * k.b[1];
+        const gap = Math.hypot(Math.max(k.r[0] - u, 0, u - k.r[2]), Math.max(k.r[1] - v, 0, v - k.r[3]));
+        assert.ok(gap >= CROWD_LAW.half + CROWD_LAW.clear - 1e-9, `town ${town}: ${gap.toFixed(2)} m from a body at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+      }
+      for (const [x, z, r] of spots) assert.ok(Math.hypot(p.x - x, p.z - z) >= r + CROWD_LAW.half - 1e-9, `town ${town}: on a classic flat`);
+    }
+  }
+});

@@ -31,13 +31,16 @@ export const CROWD_LAW = Object.freeze({
   out: Object.freeze([2.2, 2.8]), spread: 1.3,
   /** A knot stands round a point this far across; knots keep this far apart, and this far in from the square's edge. */
   ring: 0.8, apart: 6, edge: 0.65,
-  /** Two people keep this far apart, and this far off any piece's footprint. */
-  body: 0.7, clear: 0.35,
+  /** Two people keep this far apart; a person is this wide either side of where they stand (the widest standing
+   *  flats), and keeps this much more off anything on the ground. */
+  body: 0.7, half: 0.4, clear: 0.15,
   /** The hours, minutes of the day: out between these (each person their own, seeded), at the latest and earliest. */
   from: Object.freeze([7 * 60, 10 * 60]), until: Object.freeze([16 * 60, 20 * 60]),
 });
 
 /**
+ * @typedef {{ x: number, z: number, a: number[], b: number[], r: number[] }} CrowdBlock  something on the ground a
+ *   person keeps off: a rect r = [a0, b0, a1, b1] along its axes a and b (unit [x, z]) from (x, z), the town's frame
  * @typedef {{ x: number, y: number, z: number, archive: number, record: number, from: number, until: number }} CrowdPerson
  *   in the town's frame on the ground (y the ground), `record` in `archive` (CROWD_ARCHIVE or a walker's, at
  *   PERSON_IDLE_RECORD), out from `from` until `until` (minutes of the day)
@@ -46,26 +49,34 @@ export const CROWD_LAW = Object.freeze({
 /**
  * @param {{ props: { name: string, x: number, z: number, yaw: number }[], squares: { x: number, z: number, r: number }[],
  *   nav: { grid: Uint8Array, width: number, height: number }, groundAt?: (x: number, z: number) => number, town: number,
- *   rank: number, race?: string }} o
- *   `race` the region's walkers' (mobilePerson.js walkerRace), whose people the crowd is
+ *   rank: number, race?: string, blocks?: CrowdBlock[], spots?: number[][] }} o
+ *   `race` the region's walkers' (mobilePerson.js walkerRace), whose people the crowd is; `blocks` everything on the
+ *   ground to keep off (cityStreetBuild.js gives each piece's body, the yards' pieces and the stairs; by default the
+ *   props' PROP_FOOT); `spots` [x, z, r] the classic flats
  * @returns {CrowdPerson[]}
  */
-export function planCrowd({ props, squares, nav, groundAt = () => 0, town, rank, race = 'Breton' }) {
+export function planCrowd({ props, squares, nav, groundAt = () => 0, town, rank, race = 'Breton', blocks = null, spots = [] }) {
   const L = CROWD_LAW, out = /** @type {CrowdPerson[]} */ ([]);
   if (!(L.perStall[rank] > 0 || L.knots[rank] > 0)) return out;
   const rand = mulberry32((town ^ 0xc40d5) >>> 0);
-  const walkable = (x, z) => {
+  const cellOpen = (x, z) => {
     const gx = Math.floor(x / NAV_CELL), gz = Math.floor(z / NAV_CELL);
     return gx >= 0 && gz >= 0 && gx < nav.width && gz < nav.height && nav.grid[gz * nav.width + gx] >> 4 > 0;
   };
-  /** Off every ground piece's footprint, by `clear`. */
-  const offProps = (x, z) => props.every((p) => {
-    const f = PROP_FOOT[p.name.startsWith('stall') ? 'stall' : p.name];   // a stall's look (stall0..3) shares one foot
-    if (!f) return true;
-    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), dx = x - p.x, dz = z - p.z;
-    const lx = dx * c - dz * s - f.c[0], lz = dx * s + dz * c - f.c[1];
-    return Math.abs(lx) > f.h[0] + L.clear || Math.abs(lz) > f.h[1] + L.clear;
+  /** The walkers' grid open under the whole of a person: where they stand and at their four sides. */
+  const walkable = (x, z) => cellOpen(x, z) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([u, v]) => cellOpen(x + u * L.half, z + v * L.half));
+  // What stands on the ground: the given bodies, else each prop's planned foot (a stall's looks share 'stall').
+  const keep = blocks ?? props.flatMap((p) => {
+    const f = PROP_FOOT[p.name.startsWith('stall') ? 'stall' : p.name];
+    if (!f) return [];
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    return [{ x: p.x, z: p.z, a: [c, -s], b: [s, c], r: [f.c[0] - f.h[0], f.c[1] - f.h[1], f.c[0] + f.h[0], f.c[1] + f.h[1]] }];
   });
+  /** Clear of everything on the ground: a person's half width and `clear` more from each body's rect, and each flat. */
+  const offProps = (x, z) => keep.every((k) => {
+    const dx = x - k.x, dz = z - k.z, u = dx * k.a[0] + dz * k.a[1], v = dx * k.b[0] + dz * k.b[1];
+    return Math.hypot(Math.max(k.r[0] - u, 0, u - k.r[2]), Math.max(k.r[1] - v, 0, v - k.r[3])) >= L.half + L.clear;
+  }) && spots.every(([sx, sz, r]) => Math.hypot(x - sx, z - sz) >= r + L.half);
   const free = (x, z) => walkable(x, z) && offProps(x, z) && out.every((q) => Math.hypot(q.x - x, q.z - z) >= L.body);
   const folk = CROWD_RACE_RECORDS[race] ?? CROWD_RECORDS, walkers = PERSON_TEXTURES[race] ?? PERSON_TEXTURES.Breton;
   const own = CROWD_OWN[race] ?? CROWD_OWN.Breton, walkerArchives = [...walkers.male, ...walkers.female];

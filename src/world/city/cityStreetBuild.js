@@ -20,7 +20,7 @@ import { buntingString } from './props/square.js';
 import { bridgeMesh } from './skybridge.js';
 import { planCityProps } from './propPlan.js';
 import { planYards } from './yardPlan.js';
-import { doorsOf, planStairs, stairMesh, framesBlock } from './outerStairs.js';
+import { doorsOf, planStairs, stairMesh, framesBlock, STAIR_LAW } from './outerStairs.js';
 import { dressInWall } from './towerKit.js';
 import { CITY_PROPS } from './props/index.js';
 import { cityStyle } from './biomeLook.js';
@@ -60,6 +60,40 @@ const footOf = (mesh) => {
   feet.set(mesh, f);
   return f;
 };
+
+/** How deep a piece is set into its lowest ground, so no edge of its foot shows daylight under it. */
+const SEAT = 0.02;
+/**
+ * Where a ground piece stands: its foot's lowest ground (the rect its bottom takes, footOf, turned as turned() turns it,
+ * sampled every half metre at most and at its edges), less SEAT. A piece set by its middle on uneven ground (a yard's
+ * lot may slope 25 cm) floated at its low end.
+ * @param {(x: number, z: number) => number} groundAt
+ */
+const seat = (mesh, x, z, yaw, groundAt) => {
+  const [, x0, z0, x1, z1] = footOf(mesh), c = Math.cos(yaw), s = Math.sin(yaw);
+  const nx = Math.max(1, Math.ceil((x1 - x0) / 0.5)), nz = Math.max(1, Math.ceil((z1 - z0) / 0.5));
+  let g = Infinity;
+  for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) {
+    const lx = x0 + ((x1 - x0) * i) / nx, lz = z0 + ((z1 - z0) * k) / nz;
+    g = Math.min(g, groundAt(x + c * lx + s * lz, z - s * lx + c * lz));
+  }
+  // The mesh's own floor is y 0 (the hall's plinth runs on below it, into the ground): that floor on the lowest ground.
+  return (Number.isFinite(g) ? g : groundAt(x, z)) - SEAT;
+};
+
+/** A mesh's body where a person would stand in it: the rect [x0, z0, x1, z1] its vertices take up to a head over its
+ *  foot (an awning or a gallery overhead leaves the ground under it to the crowd), in its own frame. */
+const bodies = new WeakMap();
+const bodyOf = (mesh) => {
+  if (bodies.has(mesh)) return bodies.get(mesh);
+  const P = mesh.positions, lo = footOf(mesh)[0], r = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) if (P[i + 1] < lo + 1.9) { r[0] = Math.min(r[0], P[i]); r[1] = Math.min(r[1], P[i + 2]); r[2] = Math.max(r[2], P[i]); r[3] = Math.max(r[3], P[i + 2]); }
+  bodies.set(mesh, r);
+  return r;
+};
+/** A piece's body as the crowd keeps off it (crowdPlan.js CrowdBlock), in the town's frame: turned() takes the
+ *  piece's x to (cos, -sin) and its z to (sin, cos). */
+const blockOf = (mesh, x, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return { x, z, a: [c, -s], b: [s, c], r: bodyOf(mesh) }; };
 
 const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, x, y, z, 1]; };
 
@@ -113,6 +147,8 @@ export function raiseCityStreets(o) {
   for (const b of loc.blocks) for (const fl of collectBlockFlats(b.dfBlock, 504)) spots.push([b.originX + fl.x, b.originZ + fl.z, 0.9]);
   const keep = terraceFlightCells(o.terracePlan ?? null, nav.width), avoid = o.avoid ?? [];
   const take = (cells) => { for (const c of cells) { nav.grid[c] = 0; out.cells.push(c); } };
+  /** Everything on the ground the crowd keeps off (crowdPlan.js): the stairs, the yards' pieces, the street pieces. */
+  const crowdKeep = [];
   /** @type {ReturnType<typeof townBuildingsOf> | null} */
   let townList = null;
   const townOf = () => (townList ??= townBuildingsOf(o.frames, o.skip));
@@ -128,6 +164,8 @@ export function raiseCityStreets(o) {
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       out.at.stairs.push([st.mid[0] + O[0], st.sill + O[1], st.mid[2] + O[2], st.n[0], st.n[2], st.d[0], st.d[2], st.ground + O[1], st.half, st.run]);
+      const ub = st.half + STAIR_LAW.pad;
+      crowdKeep.push({ x: st.mid[0], z: st.mid[2], a: [st.d[0], st.d[2]], b: [st.n[0], st.n[2]], r: [-ub, 0, ub + st.run, STAIR_LAW.gap + STAIR_LAW.width] });
     }
     take(plan.cells);
     keep.push(...plan.cells);
@@ -182,9 +220,12 @@ export function raiseCityStreets(o) {
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
     const plan = planYards({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
     for (const p of plan.pieces) {
-      const mesh = propMesh(p.name, style), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
+      const mesh = propMesh(p.name, style);
+      p.y = seat(mesh, p.x, p.z, p.yaw, o.groundAt);
+      const M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
       o.addStatic(mesh, M, true);
       out.at.pieces.push([p.x + O[0], p.y + O[1], p.z + O[2], p.yaw, p.name, ...footOf(mesh)]);
+      crowdKeep.push(blockOf(mesh, p.x, p.z, p.yaw));
       if (p.solid) o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
     }
@@ -196,9 +237,19 @@ export function raiseCityStreets(o) {
   if (o.props) {
     const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots, stats: out.propsRefused });
     for (const p of plan.props) {
-      const mesh = propMesh(p.name, style), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
+      const mesh = propMesh(p.name, style);
+      if (p.mount === 'ground') {
+        const y = seat(mesh, p.x, p.z, p.yaw, o.groundAt);
+        if (p.light) p.light.at[1] += y - p.y;
+        p.y = y;
+      }
+      const M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
       o.addStatic(mesh, M, true);
-      if (p.mount === 'ground') { o.collide(mesh, M); out.at.pieces.push([p.x + O[0], p.y + O[1], p.z + O[2], p.yaw, p.name, ...footOf(mesh)]); }
+      if (p.mount === 'ground') {
+        o.collide(mesh, M);
+        out.at.pieces.push([p.x + O[0], p.y + O[1], p.z + O[2], p.yaw, p.name, ...footOf(mesh)]);
+        crowdKeep.push(blockOf(mesh, p.x, p.z, p.yaw));
+      }
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       if (p.light?.kind === 'oil') o.lights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
       if (p.light?.kind === 'rune') out.runeLights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
@@ -208,8 +259,9 @@ export function raiseCityStreets(o) {
     }
     take(plan.cells);
     out.props = plan.props.length;
-    // The crowd by day (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until), shown by the hour.
-    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: o.groundAt, town: o.town, rank, race: o.race })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
+    // The crowd by day (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until, archive), shown by the
+    // hour, standing clear of every piece's body, the stairs and the classic flats.
+    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: o.groundAt, town: o.town, rank, race: o.race, blocks: crowdKeep, spots })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
   }
   return out;
 }

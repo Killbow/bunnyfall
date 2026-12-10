@@ -1,12 +1,14 @@
 // GRAND CITIES float audit: whether the town's own pieces stand on the ground the game draws (window.__heightAt), not
 // over it. Reads window.__streets() (cityStreetBuild.js `at`): each ground piece's foot (its mesh's lowest y and the rect
 // its bottom takes, turned by its yaw), each outside stair's footprint down to its foot (outerStairs.js stairMesh: the
-// stone runs STAIR_LAW.foot under the ground before the door), each person of the crowd (a flat stood on the ground).
+// stone runs STAIR_LAW.foot under the ground before the door), each person of the crowd as drawn (the foot of its
+// batch's box, which is where the renderer stands the billboard: flatBatchAabb), and whether a person stands on a piece
+// or a stair (within a body's half width of its foot).
 // Used by tools/cityCompare.mjs (MODE=find); returns its lines and the count of pieces that float.
 import { STAIR_LAW } from '../../src/world/city/outerStairs.js';
 
 /** A gap this wide under a foot is a float; a person this far off the ground floats or sinks. */
-export const FLOAT_LAW = Object.freeze({ gap: 0.05, person: 0.08 });
+export const FLOAT_LAW = Object.freeze({ gap: 0.05, person: 0.08, half: 0.35 });
 
 /**
  * @param {(fn: Function, ...args: any[]) => Promise<any>} ev  page.evaluate
@@ -19,7 +21,8 @@ export async function floatAudit(ev, towns) {
   for (const t of towns) {
     for (const [x, y, z, yaw, name, lo, x0, z0, x1, z1] of t.pieces ?? []) {
       // The turned() frame: world x = c lx + s lz, world z = -s lx + c lz (cityStreetBuild.js).
-      const c = Math.cos(yaw), s = Math.sin(yaw), base = y + lo, who = { kind: 'piece', name, at: [x, z], base, worst: -Infinity };
+      // Its floor: the mesh's y 0, or its foot where that is higher (the hall's plinth runs on below 0, into the ground).
+      const c = Math.cos(yaw), s = Math.sin(yaw), base = y + Math.max(lo, 0), who = { kind: 'piece', name, at: [x, z], base, worst: -Infinity };
       for (const fx of [0, 0.5, 1]) for (const fz of [0, 0.5, 1]) {
         const lx = x0 + (x1 - x0) * fx, lz = z0 + (z1 - z0) * fz;
         add(x + c * lx + s * lz, z - s * lx + c * lz, who);
@@ -33,7 +36,19 @@ export async function floatAudit(ev, towns) {
         add(x + dx * u + nx * w, z + dz * u + nz * w, who);
       }
     }
-    for (const [x, y, z] of t.people ?? []) add(x, z, { kind: 'person', name: 'person', at: [x, z], base: y, worst: -Infinity });
+    for (const [x, y, z] of t.crowdDrawn ?? []) add(x, z, { kind: 'person', name: 'person', at: [x, z], base: y, worst: -Infinity });
+  }
+  // A person on a piece or a stair: their feet within half a body of its foot's rect.
+  const on = [];
+  for (const t of towns) for (const [px, , pz] of t.crowdDrawn ?? []) {
+    for (const [x, , z, yaw, name, , x0, z0, x1, z1] of t.pieces ?? []) {
+      const c = Math.cos(yaw), s = Math.sin(yaw), dx = px - x, dz = pz - z, lx = c * dx - s * dz, lz = s * dx + c * dz;
+      if (Math.hypot(Math.max(x0 - lx, 0, lx - x1), Math.max(z0 - lz, 0, lz - z1)) < L.half) on.push(`${name} at ${[px, pz].map((v) => v.toFixed(1))}`);
+    }
+    for (const [x, , z, nx, nz, dx, dz, , half, run] of t.stairs ?? []) {
+      const ub = half + S.pad, u = (px - x) * dx + (pz - z) * dz, w = (px - x) * nx + (pz - z) * nz;
+      if (Math.hypot(Math.max(-ub - u, 0, u - ub - run), Math.max(-w, 0, w - S.gap - S.width)) < L.half) on.push(`stair at ${[px, pz].map((v) => v.toFixed(1))}`);
+    }
   }
   const ground = await ev((pts) => pts.map(([x, z]) => window.__heightAt(x, z)), samples);
   const people = owners.filter((o) => o.kind === 'person');
@@ -57,6 +72,7 @@ export async function floatAudit(ev, towns) {
     floats += r.floats;
     lines.push(`${r.floats ? 'FLOAT' : 'ok   '} ${name}: ${r.n} placed, ${r.floats} over the ground, worst ${r.worst.toFixed(3)} m at ${r.where?.map((v) => v.toFixed(1))}`);
   }
-  lines.push(`${people.length} people, ${samples.length} samples`);
-  return { lines, floats };
+  lines.push(`${on.length ? 'FLOAT' : 'ok   '} people on a piece or a stair: ${on.length}${on.length ? ` (${on.slice(0, 8).join('; ')})` : ''}`);
+  lines.push(`${people.length} people drawn of ${towns.reduce((n, t) => n + (t.people?.length ?? 0), 0)} planned, ${samples.length} samples`);
+  return { lines, floats: floats + on.length };
 }

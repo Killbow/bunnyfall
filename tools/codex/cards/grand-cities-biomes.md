@@ -30,6 +30,7 @@ invariants:
   - "Pictures swap at upload (biomeRemap through withBiome), so a season's turn re-dresses the same meshes without rebuilding them."
   - "A swapped picture spans what the one it replaces spans (PROP_TILE), since the swap keeps the mesh's UVs."
   - "No snow in the desert, whatever the season."
+  - "Every ground piece is seated on the lowest ground under its foot, 2 cm in (cityStreetBuild.js seat): none floats on a slope."
 traps:
   - "Wrap both key resolvers (own and climate) and the reskin path in pixelBuild, or a season's turn drops the biome swap."
   - "A piece with a shape of its own per climate takes `style` in its build; propMesh caches by name and style."
