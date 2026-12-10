@@ -63,15 +63,21 @@ export function createLegendShow({
 }) {
   /** @type {{ kind: string, at: number, until: number, kicker?: string, main: string, sub?: string, color?: string | null } | null} */
   let beat = null;
-  let openUntil = 0, stingUntil = 0, boxUntil = 0, barUp = false, closed = false;
+  let openUntil = 0, stingUntil = 0, boxUntil = 0, barUp = false, closed = false, pendingOpen = false;
   /** @type {'open'|'win'|'lose'|null} */ let sting = null;
   /** @type {{ set: (v: boolean) => void, dispose: () => void } | null} */ let box = null;
   const boxOf = () => (box ??= letterbox());
 
   const show = {
     chapter, name, epithet,
-    /** The opening: letterbox, title card, sting. */
-    open(/** @type {number} */ t) {
+    /**
+     * The opening: letterbox, title card, sting. Asked when the level stands, it starts on the first frame drawn, so a
+     * slow load never eats it.
+     */
+    open(/** @type {number} */ t) { pendingOpen = true; openUntil = Infinity; void t; },
+    /** @param {number} t */
+    _start(t) {
+      pendingOpen = false;
       openUntil = t + SHOW_OPEN_MS; boxUntil = openUntil; stingUntil = t + LEGEND_STING_MS.open; sting = 'open';
       beat = { kind: 'legend-open', at: t + 600, until: t + SHOW_OPEN_MS, kicker: SHOW_TEXT.kicker(chapter), main: name, sub: epithet };
     },
@@ -111,6 +117,7 @@ export function createLegendShow({
      */
     frame(t, v) {
       if (closed) return;
+      if (pendingOpen) show._start(t);
       const hide = hidden();
       const opening = t < openUntil;
       const model = opening || v.barOff ? null : legendBarModel({ name, title: v.title ?? epithet, theme, ring, chapter, frac: v.frac, ticks: v.ticks, callout: v.callout ?? null, fallen: v.fallen, fallenText: v.fallenText, now: t });

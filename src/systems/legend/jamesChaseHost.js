@@ -168,6 +168,7 @@ export function createJamesChaseHost({
         if (town !== here || !b) return;
         here.james = b;
         b.tint = JAMES_WASH;
+        b.ghost = true;   // drawn as Daggerfall draws its ghosts: a see-through figure, the lantern light through him
       }, () => {});
       void Promise.resolve(ctx.standProfFlats?.(LETTER_FLAT.archive, LETTER_FLAT.record, LETTER_FLAT.scale, [AWAY, AWAY], { dynamic: true })).then((b) => { if (town === here) here.letters = b ?? null; }, () => {});
       void Promise.resolve(ctx.standProfFlats?.(LETTER_FLAT.archive, LETTER_FLAT.record, LETTER_FLAT.scale * 0.45, Array.from({ length: HALO_N }, () => AWAY), { dynamic: true })).then((b) => {
