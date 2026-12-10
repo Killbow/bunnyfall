@@ -64,8 +64,8 @@ import { createMwMagicFx } from './mwMagicFx.js';
 import { egAllyLook } from '../ui/eliteGates/egAccess.js';
 import { CONCEAL_MODE } from '../combat/combatVisuals.js';
 import { fpsSpellCasting } from '../combat/fpsSpellCasting.js';
-import { spellHandUp, spellHandBusy, tellCastPending, CAST_PRESS } from '../combat/twoHands/spellHand.js';
-export { CAST_PRESS };
+import { spellHandUp, spellHandBusy, tellCastPending, CAST_PRESS, QUEUED_CAST_PRESS } from '../combat/twoHands/spellHand.js';
+export { CAST_PRESS, QUEUED_CAST_PRESS };
 
 export const SKY_FIRE_SCALE = 3;
 export const SKY_FIRE_HEARD_M = 48;
@@ -411,7 +411,9 @@ export function createPlayerMagic({
     return names.length;
   }
   let pendingClickCast = false;
-  const setPending = (on) => { pendingClickCast = !!on; tellCastPending(pendingClickCast); };
+  // A queued press (the hotbar's, or a self spell readied mid-cast) waits out the hands' recovery instead of being dropped.
+  let pendingQueued = false;
+  const setPending = (on, { queue = false } = {}) => { pendingClickCast = !!on; pendingQueued = !!on && !!queue; tellCastPending(pendingClickCast); };
   let readiedSpell = null;
   let readiedFree = false;
   // As in DFU, the spell is priced once at the ready; every writer of readiedSpell also sets readiedCost.
@@ -971,7 +973,7 @@ export function createPlayerMagic({
       if (!free && allyCastable(sp) && allyNear(lastAim?.eye ?? null, sp)) { sayArm('mate-near', prevArm, pressButtonToFireSpellText(), ALLY_ARMED_LINE); return true; }
       if (companionNear(lastAim?.eye ?? null, sp)) { sayArm('mine-near', prevArm, pressButtonToFireSpellText(), COMPANION_ARMED_LINE); return true; }
       if (!free && hasResurrect(sp)) { const f = fallenInReach(lastAim?.eye ?? null, lastAim?.dir ?? null); say(f?.gone ? RESURRECT_TEXT.forGood(f.name) : f ? pressButtonToFireSpellText() : RESURRECT_TEXT.aim); return true; }
-      if (spellHandBusy()) { setPending(true); return true; }
+      if (spellHandBusy() || castInProgress || castBusy()) { setPending(true, { queue: true }); return true; }
       return castInput(null, null) !== false;
     }
     say(pressButtonToFireSpellText());
@@ -1209,9 +1211,9 @@ export function createPlayerMagic({
     },
     spellArmed: () => readiedSpell != null || pendingClickCast,
     // With a spell in the free hand beside a drawn weapon, only a cast's own press fires the spell.
-    interceptAttack(held, { cast = false } = {}) {
+    interceptAttack(held, { cast = false, queue = false } = {}) {
       if (!cast && spellHandUp()) return false;
-      if (held && readiedSpell != null && !pendingClickCast) { setPending(true); return true; }
+      if (held && readiedSpell != null && !pendingClickCast) { setPending(true, { queue }); return true; }
       return false;
     },
     firePending(eye, dir, held = false) {
@@ -1219,6 +1221,7 @@ export function createPlayerMagic({
       if (!pendingClickCast) return false;
       if (spellHandBusy()) return false;
       if (held) return false;
+      if (pendingQueued && (castInProgress || castBusy())) return false;
       setPending(false);
       return castInput(eye, dir);
     },
