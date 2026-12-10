@@ -23,6 +23,7 @@ import { planYards } from './yardPlan.js';
 import { doorsOf, planStairs, stairMesh, framesBlock } from './outerStairs.js';
 import { dressInWall } from './towerKit.js';
 import { CITY_PROPS } from './props/index.js';
+import { cityStyle } from './biomeLook.js';
 import { propTextures } from './propArt.js';
 import { collectBlockFlats } from '../rmbFlats.js';
 import { addVendorTextures } from '../../render/textureReplacement.js';
@@ -34,11 +35,31 @@ export const RUNE_LIGHT = Object.freeze({ color: Object.freeze([0.42, 0.66, 1.35
 
 let texturesAdded = false;
 const propMeshes = new Map();
-const propMesh = (name) => { if (!propMeshes.has(name)) propMeshes.set(name, CITY_PROPS[name].build()); return propMeshes.get(name); };
+/** A piece's mesh in a town's look (biomeLook.js cityStyle), built once for each. */
+const propMesh = (name, style = 'temperate') => {
+  const k = `${name}:${style}`;
+  if (!propMeshes.has(k)) propMeshes.set(k, CITY_PROPS[name].build(style));
+  return propMeshes.get(k);
+};
 /** The squares' landmarks the probes find (x, y, z, kind: this order). */
 const LANDMARKS = new Map(
   ['fountain', 'statue', 'marketCross', 'pillory', 'well', 'bannerPole', 'marketHall', 'marketHallSmall'].map((n, i) => /** @type {[string, number]} */ ([n, Math.min(i, 6)])),
 );
+
+/** A mesh's foot, for the float audit (tools/cityFloatProbe.mjs): its lowest y and the rect [x0, z0, x1, z1] its
+ *  vertices within 5 cm of that take, in its own frame. */
+const feet = new WeakMap();
+const footOf = (mesh) => {
+  if (feet.has(mesh)) return feet.get(mesh);
+  const P = mesh.positions;
+  let lo = Infinity;
+  for (let i = 1; i < P.length; i += 3) lo = Math.min(lo, P[i]);
+  const r = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) if (P[i + 1] < lo + 0.05) { r[0] = Math.min(r[0], P[i]); r[1] = Math.min(r[1], P[i + 2]); r[2] = Math.max(r[2], P[i]); r[3] = Math.max(r[3], P[i + 2]); }
+  const f = [lo, ...r];
+  feet.set(mesh, f);
+  return f;
+};
 
 const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, x, y, z, 1]; };
 
@@ -46,23 +67,26 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  * @param {{ loc: { width: number, height: number, blocks: any[] }, town: number, origin: number[],
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
- *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean,
+ *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
  *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
- *   frame); `lights` the pixel's lantern list, the oil lanterns join it
- * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, bunting: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][], stairs: number[][], bunting: number[][], landmarks: number[][], people: number[][] }, stairs: number, hung: number, refused: Record<string, number>, propsRefused: Record<string, number> }}
+ *   frame); `lights` the pixel's lantern list, the oil lanterns join it; `climate` the town's climate base, its pieces'
+ *   look (biomeLook.js); `race` its walkers' (mobilePerson.js walkerRace), its crowd's people
+ * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, bunting: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][], stairs: number[][], bunting: number[][], landmarks: number[][], people: number[][], pieces: Array<Array<number|string>> }, stairs: number, hung: number, refused: Record<string, number>, propsRefused: Record<string, number> }}
  *   `at`: where the yards (x, y, z, kind: 0 garden, 1 yard, 2 well), houses (x, z, yaw), bridges (x, y, z, yaw,
  *   span), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe; `flues` the
  *   chimney pots with a fire under them (x, y, z, seed), for their smoke (chimneySmoke.js); `walls` the townhouses'
  *   footprints (their corners [x, z]), for the kerbs (kerbBuild.js); `stairs` each hung door's stair (x, sill y, z of the
- *   door, its outward nx, nz, the flight's way down dx, dz); `refused` why the hung doors without a stair have none
+ *   door, its outward nx, nz, the flight's way down dx, dz, the ground it stands on, its half width and its flight's
+ *   run); `pieces` every piece on the ground (x, y, z, yaw, name, then its mesh's foot: lowest y and the rect it takes,
+ *   footOf), for the float audit (tools/cityFloatProbe.mjs); `refused` why the hung doors without a stair have none
  */
 export function raiseCityStreets(o) {
   const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, bunting: 0, yards: 0, props: 0, stairs: 0, hung: 0, refused: /** @type {Record<string, number>} */ ({}), propsRefused: /** @type {Record<string, number>} */ ({}),
-    at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]), stairs: /** @type {number[][]} */ ([]), bunting: /** @type {number[][]} */ ([]), landmarks: /** @type {number[][]} */ ([]), people: /** @type {number[][]} */ ([]) } };
-  const { loc, origin: O } = o;
+    at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]), stairs: /** @type {number[][]} */ ([]), bunting: /** @type {number[][]} */ ([]), landmarks: /** @type {number[][]} */ ([]), people: /** @type {number[][]} */ ([]), pieces: /** @type {Array<Array<number|string>>} */ ([]) } };
+  const { loc, origin: O } = o, style = cityStyle(o.climate);
   if (!loc?.blocks?.length || !(o.infill || o.props || o.yards || o.stairs)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
   // The pixel build uploads them with the statics (staticPictures.js).
@@ -103,7 +127,7 @@ export function raiseCityStreets(o) {
       o.addStatic(mesh, M, !wall);
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
-      out.at.stairs.push([st.mid[0] + O[0], st.sill + O[1], st.mid[2] + O[2], st.n[0], st.n[2], st.d[0], st.d[2]]);
+      out.at.stairs.push([st.mid[0] + O[0], st.sill + O[1], st.mid[2] + O[2], st.n[0], st.n[2], st.d[0], st.d[2], st.ground + O[1], st.half, st.run]);
     }
     take(plan.cells);
     keep.push(...plan.cells);
@@ -158,8 +182,9 @@ export function raiseCityStreets(o) {
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
     const plan = planYards({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
     for (const p of plan.pieces) {
-      const mesh = propMesh(p.name), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
+      const mesh = propMesh(p.name, style), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
       o.addStatic(mesh, M, true);
+      out.at.pieces.push([p.x + O[0], p.y + O[1], p.z + O[2], p.yaw, p.name, ...footOf(mesh)]);
       if (p.solid) o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
     }
@@ -171,9 +196,9 @@ export function raiseCityStreets(o) {
   if (o.props) {
     const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots, stats: out.propsRefused });
     for (const p of plan.props) {
-      const mesh = propMesh(p.name), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
+      const mesh = propMesh(p.name, style), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
       o.addStatic(mesh, M, true);
-      if (p.mount === 'ground') o.collide(mesh, M);
+      if (p.mount === 'ground') { o.collide(mesh, M); out.at.pieces.push([p.x + O[0], p.y + O[1], p.z + O[2], p.yaw, p.name, ...footOf(mesh)]); }
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       if (p.light?.kind === 'oil') o.lights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
       if (p.light?.kind === 'rune') out.runeLights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
@@ -184,7 +209,7 @@ export function raiseCityStreets(o) {
     take(plan.cells);
     out.props = plan.props.length;
     // The crowd by day (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until), shown by the hour.
-    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: o.groundAt, town: o.town, rank })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until]);
+    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: o.groundAt, town: o.town, rank, race: o.race })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
   }
   return out;
 }

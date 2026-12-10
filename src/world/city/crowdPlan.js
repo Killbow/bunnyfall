@@ -9,11 +9,19 @@
 import { NAV_CELL } from '../cityNavigation.js';
 import { PROP_FOOT } from './propPlan.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
+import { PERSON_TEXTURES, PERSON_IDLE_RECORD } from '../../characters/mobilePerson.js';
 
 /** The standing townsfolk's archive, and the records of it that stand up in everyday clothes (no jesters, sitters,
  *  sleepers, wizards or the unclothed): shopkeepers, a barmaid, a water carrier, merchants, travellers. */
 export const CROWD_ARCHIVE = 182;
 export const CROWD_RECORDS = Object.freeze([0, 1, 4, 7, 8, 9, 10, 11, 12, 15, 17, 19, 20, 22, 23, 25, 26, 27, 28, 35, 37, 39, 42, 45, 47, 51, 52, 53]);
+/** Of those, the ones a region's people would be (CROWD_ARCHIVE's folk are mostly Breton): the Redguards' three. A race
+ *  not listed draws on all of CROWD_RECORDS. */
+export const CROWD_RACE_RECORDS = Object.freeze({ Redguard: Object.freeze([1, 20, 51]) });
+/** The share of a crowd that is the region's own walkers standing idle (mobilePerson.js PERSON_TEXTURES, their idle
+ *  record), by race: the rest are CROWD_ARCHIVE's folk. The Redguards' crowd is mostly their own, three of the classic
+ *  folk being too few to fill a square. */
+export const CROWD_OWN = Object.freeze({ Redguard: 0.75, Nord: 0.4, Breton: 0.4 });
 
 /** Every number the crowd uses, by rank (hamlet, village, town, city, capital) where it is an array. */
 export const CROWD_LAW = Object.freeze({
@@ -30,18 +38,19 @@ export const CROWD_LAW = Object.freeze({
 });
 
 /**
- * @typedef {{ x: number, y: number, z: number, record: number, from: number, until: number }} CrowdPerson
- *   in the town's frame on the ground (y the ground), `record` in CROWD_ARCHIVE, out from `from` until `until`
- *   (minutes of the day)
+ * @typedef {{ x: number, y: number, z: number, archive: number, record: number, from: number, until: number }} CrowdPerson
+ *   in the town's frame on the ground (y the ground), `record` in `archive` (CROWD_ARCHIVE or a walker's, at
+ *   PERSON_IDLE_RECORD), out from `from` until `until` (minutes of the day)
  */
 
 /**
  * @param {{ props: { name: string, x: number, z: number, yaw: number }[], squares: { x: number, z: number, r: number }[],
  *   nav: { grid: Uint8Array, width: number, height: number }, groundAt?: (x: number, z: number) => number, town: number,
- *   rank: number }} o
+ *   rank: number, race?: string }} o
+ *   `race` the region's walkers' (mobilePerson.js walkerRace), whose people the crowd is
  * @returns {CrowdPerson[]}
  */
-export function planCrowd({ props, squares, nav, groundAt = () => 0, town, rank }) {
+export function planCrowd({ props, squares, nav, groundAt = () => 0, town, rank, race = 'Breton' }) {
   const L = CROWD_LAW, out = /** @type {CrowdPerson[]} */ ([]);
   if (!(L.perStall[rank] > 0 || L.knots[rank] > 0)) return out;
   const rand = mulberry32((town ^ 0xc40d5) >>> 0);
@@ -58,9 +67,13 @@ export function planCrowd({ props, squares, nav, groundAt = () => 0, town, rank 
     return Math.abs(lx) > f.h[0] + L.clear || Math.abs(lz) > f.h[1] + L.clear;
   });
   const free = (x, z) => walkable(x, z) && offProps(x, z) && out.every((q) => Math.hypot(q.x - x, q.z - z) >= L.body);
+  const folk = CROWD_RACE_RECORDS[race] ?? CROWD_RECORDS, walkers = PERSON_TEXTURES[race] ?? PERSON_TEXTURES.Breton;
+  const own = CROWD_OWN[race] ?? CROWD_OWN.Breton, walkerArchives = [...walkers.male, ...walkers.female];
   const add = (x, z) => {
     const from = L.from[0] + rand() * (L.from[1] - L.from[0]), until = L.until[0] + rand() * (L.until[1] - L.until[0]);
-    out.push({ x, y: groundAt(x, z), z, record: CROWD_RECORDS[Math.floor(rand() * CROWD_RECORDS.length)], from: Math.round(from), until: Math.round(until) });
+    const mine = rand() < own, pick = rand();
+    const [archive, record] = mine ? [walkerArchives[Math.floor(pick * walkerArchives.length)], PERSON_IDLE_RECORD] : [CROWD_ARCHIVE, folk[Math.floor(pick * folk.length)]];
+    out.push({ x, y: groundAt(x, z), z, archive, record, from: Math.round(from), until: Math.round(until) });
   };
   // Customers before each stall: its front faces its local -z, (-sin yaw, -cos yaw).
   const stalls = props.filter((p) => p.name.startsWith('stall')).sort((a, b) => a.x - b.x || a.z - b.z);

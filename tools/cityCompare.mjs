@@ -1,13 +1,14 @@
 // GRAND CITIES, before and after: the same views of a town from two checkouts. `MODE=find` (in the newer checkout)
 // boots the town, picks the views from what it built (a street under bunting, the market hall, a square's landmark, the
 // market crowd, a covered wall walk from the town and on it, an outside stair, the town from its wall) and writes them to
-// POSES; `MODE=shoot` (in either checkout) boots the same town, stands at each view and takes its picture into SHOTS.
+// POSES, and audits whether the town's pieces float over the ground (tools/lib/floatAudit.mjs); `MODE=shoot` (in either checkout) boots the same town, stands at each view and takes its picture into SHOTS.
 // tools/cityCompareSheet.mjs lays the two sets side by side.
 // Run: ARENA2_PATH=... MODE=find POSES=poses.json SHOTS=after node tools/cityCompare.mjs
 //      ARENA2_PATH=... MODE=shoot POSES=poses.json SHOTS=before PORT=5245 node tools/cityCompare.mjs   (in the older tree)
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { floatAudit } from './lib/floatAudit.mjs';
 
 const MODE = process.env.MODE ?? 'shoot', POSES = process.env.POSES ?? 'city-poses.json', SHOTS = process.env.SHOTS ?? 'city-compare';
 const PORT = Number(process.env.PORT ?? 5244), LOC = process.env.LOC ?? 'Daggerfall', REGION = process.env.REGION ?? 'Daggerfall';
@@ -55,6 +56,11 @@ const only = process.env.ONLY?.split(',') ?? null, wanted = (name) => !only || o
 if (MODE === 'find') {
   const towns = await ev(() => window.__streets());
   const all = (k) => towns.flatMap((t) => t[k] ?? []);
+  // The float audit first, while the town is fresh: every piece's foot, stair and person against the drawn ground.
+  console.log(`  ${LOC} (${towns.map((t) => t.style).join(', ')}): float audit`);
+  const audit = await floatAudit(ev, towns);
+  for (const l of audit.lines) console.log(`  ${l}`);
+  console.log(`FLOATS ${audit.floats}`);
   const p0 = await pos(), near = (list) => [...list].sort((a, b) => Math.hypot(a[0] - p0[0], a[2] - p0[2]) - Math.hypot(b[0] - p0[0], b[2] - p0[2]));
   const poses = [];
   /** Stands on open ground `r` m from (x, z), facing it: the first of eight ways the warp lands. */

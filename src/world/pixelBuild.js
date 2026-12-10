@@ -5,7 +5,7 @@ import { SEA_LEVEL_M } from '../weather/airTemperature.js';
 import { ARENA_BLOCK } from './arenaCity.js';
 import { armFlatAnim, FlatAnimator } from '../render/flatAnimation.js';
 import { memorialFlatsFor } from './emperorMemorial.js';
-import { billboardSize, BLOCK_FLATS_OFFSET_Y, centredBase, collectBlockFlats, isNatureArchive, NATURE_FLATS_Y } from './rmbFlats.js';
+import { billboardSize, mobileBillboardSize, BLOCK_FLATS_OFFSET_Y, centredBase, collectBlockFlats, isNatureArchive, NATURE_FLATS_Y } from './rmbFlats.js';
 import { blockHillPatch, blockHillSeat, seatNatureFlat } from './townStandIns.js';
 import { blockSolids } from './flatFields.js';
 import { BODY } from './windmillMesh.js';
@@ -76,6 +76,7 @@ import { isWardenTown } from '../travel/wagonWarden.js';
 import { hangsOffCleared, isWodShrub, rockSeatDrop, supportsFirst, WOD_ROCK_SITES, wodLightPosition, wodLightProperties } from './wodLocationObjects.js';
 import { isYardTown } from './merchantYards/merchantYards.js';
 import { keyResolver, StaticBatchBuilder } from '../render/staticBatch.js';
+import { biomeRemap, withBiome, cityStyle } from './city/biomeLook.js';
 import { knownCriminal } from '../justice/standing.js';
 import { layoutLocation } from './locationLayout.js';
 import { legalRepOf } from '../justice/court.js';
@@ -94,7 +95,7 @@ import { lptFitCap, lptTrunkCap, natureReach, pathTileMask, vergeClear } from '.
 import { makeBuildingKey } from '../talk/talkTopics.js';
 import { makeCityGate } from './cityGate.js';
 import { markRemapLaw, remapAsked, remapLawOf, remapSubMeshes, reskinRemap } from './texRemap.js';
-import { MobilePerson, PERSON_MOVE_SPEED, walkerRace } from '../characters/mobilePerson.js';
+import { MobilePerson, PERSON_MOVE_SPEED, PERSON_IDLE_FPS, walkerRace } from '../characters/mobilePerson.js';
 import { multiply, trs } from './mat4.js';
 import { naturePicture, junglePicture } from './naturePicture.js';
 import { onFloatingFrame } from '../player/collider.js';
@@ -372,8 +373,9 @@ export function createPixelBuild(host) {
     const pixelRuinKeys = new Set();
     const models = [];
     const staticBuilder = new StaticBatchBuilder();
-    const resolveTexKey = keyResolver(texRemap);
-    const ownTexKey = keyResolver(NO_CLIMATE_REMAP);
+    const biome = biomeRemap(townClimateBase, pixelSeason === SEASON.Winter);   // the town's own pieces by climate (biomeLook.js)
+    const resolveTexKey = withBiome(keyResolver(texRemap), biome);
+    const ownTexKey = withBiome(keyResolver(NO_CLIMATE_REMAP), biome);
     const statics = [];
     const addStatic = (cpu, local, own, nm = null) => { statics.push([cpu, local, own, nm]); staticBuilder.add(cpu, local, own ? ownTexKey : resolveTexKey, nm); };
     const pixelGates = [];
@@ -652,9 +654,9 @@ export function createPixelBuild(host) {
 
       if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
         const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
-          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), addStatic, unionBox, lights: pixelLights,
+          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), climate: townClimateBase, race: walkerRace(climate?.people, dfLocation.regionIndex), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
-        cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at;
+        cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
         console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.bunting} bunting, ${st.yards} yards, ${st.props} street pieces, ${st.stairs} of ${st.hung} hung doors stepped ${JSON.stringify(st.refused)}, ${st.at.landmarks.filter((m) => m[3] === 6).length} market hall ${JSON.stringify(Object.fromEntries(Object.entries(st.propsRefused).filter(([k]) => k.startsWith('marketHall'))))}`);
       }
       if (!wasteR && cityPavingOn()) made.cityKerbs = raiseKerbs({ dfLocation, loc, bytes: tilemapBytes, tileOrigin: tilePos, origin: locLocal, groundAt: terr.groundAt, frames: pixelHomeFrames, skip: pixelRuinKeys, walls: made.cityStreets?.walls, addStatic, unionBox });   // GRAND CITIES: kerbs and gutters (world/city/kerbBuild.js)
@@ -1064,15 +1066,17 @@ export function createPixelBuild(host) {
     // GRAND CITIES: the crowd by day (world/city/crowdPlan.js), flats nobody talks to, shown by the hour (crowdFrame).
     const crowdBatches = [];
     if (made.cityStreets?.people?.length) {
-      const t = await getTexture(CROWD_ARCHIVE);
-      for (const [x, y, z, record, from, until] of t ? made.cityStreets.people : []) {
-        if (record >= t.recordCount) continue;
-        uploadRecord(CROWD_ARCHIVE, record);
-        const size = billboardSize(t, record), centers = [[x, y + size.h / 2, z]];
-        const batch = renderer.createBillboardBatch(CROWD_ARCHIVE, record, size, centers);
+      // Each in its own archive: the classic townsfolk (CROWD_ARCHIVE) or the region's walkers standing idle.
+      for (const [x, y, z, record, from, until, archive = CROWD_ARCHIVE] of made.cityStreets.people) {
+        const t = await getTexture(archive);
+        if (!t || record >= t.recordCount) continue;
+        uploadRecord(archive, record);
+        // A walker stands as the walkers do: their size, their idle's pace (mobilePerson.js).
+        const walker = archive !== CROWD_ARCHIVE, size = walker ? mobileBillboardSize(t, record) : billboardSize(t, record), centers = [[x, y + size.h / 2, z]];
+        const batch = renderer.createBillboardBatch(archive, record, size, centers);
         batch._box = flatBatchAabb(centers, size);
         unionBox(batch._box);
-        armFlatAnim(batch, t, CROWD_ARCHIVE, record, flatAnims, uploadRecordFrame);
+        armFlatAnim(batch, t, archive, record, flatAnims, uploadRecordFrame, walker ? { fps: PERSON_IDLE_FPS } : {});
         batch.crowd = { from, until };
         batches.push(batch);
         crowdBatches.push(batch);
@@ -1302,7 +1306,8 @@ export function createPixelBuild(host) {
       let table = turns ? await reskinRemap(p.texRemap, law, lawOf, pipeline) : p.texRemap;
       if (table !== p.texRemap && sameTable(table, p.texRemap)) table = p.texRemap;
       if (table !== p.texRemap && sk.statics) {
-        const merge = new StaticBatchBuilder(), resolve = keyResolver(table), own = keyResolver(NO_CLIMATE_REMAP);
+        const merge = new StaticBatchBuilder(), biome = biomeRemap(p.townClimate, pixelSeason === SEASON.Winter);
+        const resolve = withBiome(keyResolver(table), biome), own = withBiome(keyResolver(NO_CLIMATE_REMAP), biome);
         await uploadStaticPictures(sk.statics, (o) => (o ? own : resolve), { getTexture: pipeline.getTexture, uploadRecord: pipeline.uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });
         for (const [cpu, local, isOwn, nm] of sk.statics) { merge.add(cpu, local, isOwn ? own : resolve, nm); await breather.breathe(); }
         const merged = await merge.finishSliced(() => breather.breathe());

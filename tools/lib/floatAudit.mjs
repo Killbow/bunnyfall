@@ -1,0 +1,62 @@
+// GRAND CITIES float audit: whether the town's own pieces stand on the ground the game draws (window.__heightAt), not
+// over it. Reads window.__streets() (cityStreetBuild.js `at`): each ground piece's foot (its mesh's lowest y and the rect
+// its bottom takes, turned by its yaw), each outside stair's footprint down to its foot (outerStairs.js stairMesh: the
+// stone runs STAIR_LAW.foot under the ground before the door), each person of the crowd (a flat stood on the ground).
+// Used by tools/cityCompare.mjs (MODE=find); returns its lines and the count of pieces that float.
+import { STAIR_LAW } from '../../src/world/city/outerStairs.js';
+
+/** A gap this wide under a foot is a float; a person this far off the ground floats or sinks. */
+export const FLOAT_LAW = Object.freeze({ gap: 0.05, person: 0.08 });
+
+/**
+ * @param {(fn: Function, ...args: any[]) => Promise<any>} ev  page.evaluate
+ * @param {any[]} towns  window.__streets()
+ * @returns {Promise<{ lines: string[], floats: number }>}
+ */
+export async function floatAudit(ev, towns) {
+  const L = FLOAT_LAW, S = STAIR_LAW, samples = [], owners = [];
+  const add = (x, z, who) => { samples.push([x, z]); owners.push(who); };
+  for (const t of towns) {
+    for (const [x, y, z, yaw, name, lo, x0, z0, x1, z1] of t.pieces ?? []) {
+      // The turned() frame: world x = c lx + s lz, world z = -s lx + c lz (cityStreetBuild.js).
+      const c = Math.cos(yaw), s = Math.sin(yaw), base = y + lo, who = { kind: 'piece', name, at: [x, z], base, worst: -Infinity };
+      for (const fx of [0, 0.5, 1]) for (const fz of [0, 0.5, 1]) {
+        const lx = x0 + (x1 - x0) * fx, lz = z0 + (z1 - z0) * fz;
+        add(x + c * lx + s * lz, z - s * lx + c * lz, who);
+      }
+    }
+    for (const [x, , z, nx, nz, dx, dz, ground, half, run] of t.stairs ?? []) {
+      if (ground == null) continue;
+      const ub = half + S.pad, who = { kind: 'stair', name: 'stair', at: [x, z], base: ground - S.foot, worst: -Infinity };
+      for (const fu of [0, 0.25, 0.5, 0.75, 1]) for (const w of [S.gap, S.gap + S.width]) {
+        const u = -ub + (2 * ub + run) * fu;
+        add(x + dx * u + nx * w, z + dz * u + nz * w, who);
+      }
+    }
+    for (const [x, y, z] of t.people ?? []) add(x, z, { kind: 'person', name: 'person', at: [x, z], base: y, worst: -Infinity });
+  }
+  const ground = await ev((pts) => pts.map(([x, z]) => window.__heightAt(x, z)), samples);
+  const people = owners.filter((o) => o.kind === 'person');
+  for (let i = 0; i < samples.length; i++) {
+    const o = owners[i], g = ground[i];
+    if (!Number.isFinite(g)) continue;
+    // A piece or stair floats by how far its foot stands over the ground; a person by how far off it either way.
+    const gap = o.kind === 'person' ? Math.abs(o.base - g) : o.base - g;
+    o.worst = Math.max(o.worst, gap);
+  }
+  const lines = [], byName = new Map();
+  for (const o of new Set(owners)) {
+    if (!byName.has(o.name)) byName.set(o.name, { n: 0, floats: 0, worst: -Infinity, where: null });
+    const r = byName.get(o.name), limit = o.kind === 'person' ? L.person : L.gap;
+    r.n++;
+    if (o.worst > limit) r.floats++;
+    if (o.worst > r.worst) { r.worst = o.worst; r.where = o.at; }
+  }
+  let floats = 0;
+  for (const [name, r] of [...byName].sort((a, b) => b[1].worst - a[1].worst)) {
+    floats += r.floats;
+    lines.push(`${r.floats ? 'FLOAT' : 'ok   '} ${name}: ${r.n} placed, ${r.floats} over the ground, worst ${r.worst.toFixed(3)} m at ${r.where?.map((v) => v.toFixed(1))}`);
+  }
+  lines.push(`${people.length} people, ${samples.length} samples`);
+  return { lines, floats };
+}

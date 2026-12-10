@@ -14,11 +14,15 @@ export const CITY_ART_ARCHIVE = 99189;
 export const CITY_TEX = Object.freeze({
   stone: 0, stoneDark: 1, slate: 2, slateDark: 3, lead: 4, copper: 5, timber: 6, belfry: 7, lancet: 8, clock: 9,
   plaster: 10, gilt: 11,
+  /** The covered wall walks (wallWalk.js): their own roof (slate, a record of its own so a town's climate can lay it
+   *  in turf, biomeLook.js), the desert's shade canvas; slate under snow, for the winter (biomeLook.js). */
+  walkRoof: 12, walkCanvas: 13, slateSnow: 14, slateDarkSnow: 15,
 });
 /** Metres one tiling picture spans (u and v); face pictures are laid whole and have none. */
 export const CITY_TILE = Object.freeze({
   [CITY_TEX.stone]: 3, [CITY_TEX.stoneDark]: 3, [CITY_TEX.slate]: 2.4, [CITY_TEX.slateDark]: 2.4, [CITY_TEX.lead]: 2,
   [CITY_TEX.copper]: 2, [CITY_TEX.timber]: 2, [CITY_TEX.plaster]: 3, [CITY_TEX.gilt]: 1,
+  [CITY_TEX.walkRoof]: 2.4, [CITY_TEX.walkCanvas]: 2, [CITY_TEX.slateSnow]: 2.4, [CITY_TEX.slateDarkSnow]: 2.4,
 });
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
@@ -96,6 +100,34 @@ function plasterArt() {
     let c = mix([214, 206, 186], [236, 230, 214], n(x, y));
     if (m(x, y) > 0.86) c = mix(c, LIME_DARK, 0.6);
     put(img, x, y, shade(c, 0.96 + 0.06 * n(y, x)));
+  }
+  return img;
+}
+
+/**
+ * Snow lying on a roof's picture: drifts in the courses, thin on the highs, the darkest lines (a course's shadow, a
+ * joint) showing through as dents. Painted over a copy of `base`. Shared with propArt.js.
+ * @param {Picture} base @param {number} seed
+ */
+export function snowOver(base, seed) {
+  const S = base.width, img = picture(S, base.height), n = noise(seed, S, base.height, 8, 8), m = noise(seed ^ 0x3c3c, S, base.height, 32, 32);
+  for (let y = 0; y < base.height; y++) for (let x = 0; x < S; x++) {
+    const i = (y * S + x) * 4, c = [base.data[i], base.data[i + 1], base.data[i + 2]], luma = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    let lie = Math.min(1, Math.max(0, 0.62 + 0.55 * (n(x, y) - 0.5) + 0.25 * (m(x, y) - 0.5)));
+    if (luma < 70) lie *= 0.45;   // the dents: a course's shadow, a joint
+    const snow = mix([196, 206, 222], [238, 242, 248], 0.4 + 0.6 * m(x, y));
+    put(img, x, y, mix(c, snow, lie));
+  }
+  return img;
+}
+
+// Desert shade canvas: broad stripes of cream and madder across u, soft sags along v, sun-bleached toward the high edge.
+function walkCanvasArt() {
+  const S = 64, img = picture(S, S), n = noise(0xc91, S, S, 8, 2), f = noise(0xc92, S, S, 2, 6);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const stripe = Math.floor(x / 16) % 2 ? [226, 214, 184] : [168, 58, 40], edge = x % 16 === 0 ? 0.84 : 1;
+    const c = mix(stripe, [236, 226, 204], 0.25 * (1 - y / S));
+    put(img, x, y, shade(mix(c, shade(c, 0.72), 0.3 * n(x, y)), edge * (0.9 + 0.14 * f(x, y))));
   }
   return img;
 }
@@ -180,6 +212,10 @@ const PAINTERS = Object.freeze({
   [CITY_TEX.clock]: clockArt,
   [CITY_TEX.plaster]: plasterArt,
   [CITY_TEX.gilt]: giltArt,
+  [CITY_TEX.walkRoof]: () => slates(0xc21, SLATE, SLATE_LIT, SLATE_DARK, { round: true }),
+  [CITY_TEX.walkCanvas]: walkCanvasArt,
+  [CITY_TEX.slateSnow]: () => snowOver(slates(0xc21, SLATE, SLATE_LIT, SLATE_DARK, { round: true }), 0xca1),
+  [CITY_TEX.slateDarkSnow]: () => snowOver(slates(0xc31, [62, 64, 76], [96, 98, 110], [30, 30, 38], { round: false }), 0xca2),
 });
 
 const cache = new Map();

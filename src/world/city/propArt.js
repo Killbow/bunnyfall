@@ -7,6 +7,7 @@
 import { picture, put, mix, shade, paintNoise as noise } from '../galleonArt.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
 import { dfLook, lookSeed } from '../dfLook.js';
+import { snowOver } from './cityArt.js';
 
 /** The pictures' archive (registered in world/eliteGates/pseudoArchives.js). */
 export const PROP_ART_ARCHIVE = 99190;
@@ -28,6 +29,12 @@ export const PROP_TEX = Object.freeze({
   ashlar: 38, bronze: 39, bunting: 40, banner: 41,
   /** The market hall (props/hall.js): fired roof tiles in overlapping courses, a limewashed wall. */
   roofTiles: 42, plaster: 43,
+  /** Each climate's own (biomeLook.js lays them in place of ashlar, plaster, roof tiles and bunting): the desert's
+   *  honey sandstone, whitewash, glazed tiles and its bunting; the mountains' grey granite and straw thatch; the
+   *  swamps' mossy stone and turf. */
+  sandstone: 44, whitewash: 45, zellige: 46, buntingDesert: 47, granite: 48, thatch: 49, mossStone: 50, turf: 51,
+  /** The roofs under snow, for the winter (biomeLook.js): tiles, thatch, turf. */
+  roofTilesSnow: 52, thatchSnow: 53, turfSnow: 54,
 });
 /** The pennant colours of PROP_TEX.bunting, left to right (a pennant's u picks one). */
 export const BUNTING_COLOURS = 5;
@@ -44,6 +51,9 @@ export const PROP_TILE = Object.freeze({
   [PROP_TEX.wattle]: 1.2, [PROP_TEX.fieldstone]: 1.1, [PROP_TEX.logEnds]: 0.7, [PROP_TEX.bark]: 0.8, [PROP_TEX.crops]: 1.2,
   [PROP_TEX.water]: 1, [PROP_TEX.kerb]: 2.4, [PROP_TEX.gutter]: 1.2, [PROP_TEX.ashlar]: 1.2, [PROP_TEX.bronze]: 1,
   [PROP_TEX.roofTiles]: 1.6, [PROP_TEX.plaster]: 1.6,
+  // Each climate's picture spans what the one it stands in for spans (biomeLook.js swaps them without new UVs).
+  [PROP_TEX.sandstone]: 1.2, [PROP_TEX.granite]: 1.2, [PROP_TEX.mossStone]: 1.2, [PROP_TEX.whitewash]: 1.6, [PROP_TEX.zellige]: 1,
+  [PROP_TEX.thatch]: 1.6, [PROP_TEX.turf]: 1.6, [PROP_TEX.roofTilesSnow]: 1.6, [PROP_TEX.thatchSnow]: 1.6, [PROP_TEX.turfSnow]: 1.6,
 });
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
@@ -250,16 +260,19 @@ function gutterArt() {
   });
 }
 
-/** Ashlar: pale dressed blocks in courses, each its own tone, fine joints, a little weather at the foot of each course. */
-function ashlarArt() {
-  const r = mulberry32(0xdf1), n = noise(0xdf2, S, S, 16, 16), rows = 4, h = S / rows, tones = [];
+/** Ashlar: dressed blocks in courses, each its own tone, fine joints, a little weather at the foot of each course.
+ *  Pale limestone by default; `lo`, `hi` and `joint` give each climate's stone, `speckle` its grain, `moss` green
+ *  creeping up from the foot of each course (the swamps'). */
+function ashlarArt({ seed = 0xdf1, lo = [184, 176, 158], hi = [214, 208, 192], joint = [96, 90, 80], speckle = 0.2, moss = 0 } = {}) {
+  const r = mulberry32(seed), n = noise(seed + 1, S, S, 16, 16), g = noise(seed + 2, S, S, 8, 8), rows = 4, h = S / rows, tones = [];
   for (let j = 0; j < rows; j++) tones.push([Math.floor(r() * 32), 0.88 + r() * 0.16, 0.88 + r() * 0.16]);
   return paint(picture(S, S), (x, y) => {
     const j = Math.floor(y / h), at = y % h, [off, t0, t1] = tones[j], xs = (x + off) % S, half = xs < S / 2;
-    if (at === 0 || xs % (S / 2) === 0) return [96, 90, 80];
+    if (at === 0 || xs % (S / 2) === 0) return moss && g(x, y) > 0.55 ? [58, 78, 40] : joint;
     const speck = (Math.imul(x * 97 + y * 61, 2654435761) >>> 24) / 255;
-    let c = mix([184, 176, 158], [214, 208, 192], 0.55 * n(x, y) + 0.2 * speck);
+    let c = mix(lo, hi, 0.55 * n(x, y) + speckle * speck);
     if (at === 1) c = shade(c, 1.08); else if (at >= h - 2) c = shade(c, 0.86);
+    if (moss && g(x, y) * (at / h) > 1 - moss) c = mix(c, [64, 92, 44], 0.75);
     return shade(c, half ? t0 : t1);
   });
 }
@@ -277,6 +290,54 @@ function roofTilesArt() {
     const c = mix([150, 66, 40], [184, 96, 58], 0.6 * n(x, y) + 0.3 * Math.sin(u * Math.PI));
     const edge = u < 0.06 || u > 0.94 ? 0.78 : 1, top = at < 2 ? 0.8 : 1;
     return shade(c, tone[j * cols + i] * edge * top * (0.9 + 0.12 * (at / h)));
+  });
+}
+
+/** Straw thatch: bundles laid down the slope (v), each course's butt ends shadowed at its foot, the straw lighter
+ *  where it has weathered. */
+function thatchArt() {
+  const n = noise(0xe01, S, S, 32, 2), m = noise(0xe02, S, S, 8, 8), rows = 4, h = S / rows;
+  return paint(picture(S, S), (x, y) => {
+    const at = y % h, strand = Math.sin(x * 0.8 + 4 * n(x, y)) * 0.5 + 0.5;   // strands ~8 px wide: finer ones shimmer far off
+    let c = mix([150, 116, 58], [206, 176, 104], 0.3 + 0.35 * strand + 0.15 * n(x, y) + 0.2 * m(x, y));
+    if (at >= h - 3) c = shade(c, 0.78 + 0.05 * (h - at));   // the course's butts, in its own shadow
+    else if (at < 2) c = shade(c, 1.08);
+    return c;
+  });
+}
+
+/** Turf: a roof of moss and grass over sods, tufts catching the light, the odd bare brown patch and a sod's edge. */
+function turfArt() {
+  const n = noise(0xe11, S, S, 16, 16), m = noise(0xe12, S, S, 4, 4), rows = 4, h = S / rows;
+  return paint(picture(S, S), (x, y) => {
+    const tuft = (Math.imul(x * 71 + y * 113, 2654435761) >>> 24) / 255;
+    let c = mix([52, 76, 36], [106, 136, 66], 0.6 * n(x, y) + 0.3 * tuft);
+    if (m(x, y) > 0.78) c = mix(c, [96, 74, 46], 0.55);
+    if (y % h === h - 1 && n(y, x) > 0.4) c = shade(c, 0.7);   // a sod's edge
+    return c;
+  });
+}
+
+/** Whitewash over mud brick: warm white, a soft blush of the brick where it wears thin, dust streaks at the foot. */
+function whitewashArt() {
+  const n = noise(0xe21, S, S, 8, 8), m = noise(0xe22, S, S, 32, 4), k = noise(0xe23, S, S, 4, 4);
+  return paint(picture(S, S), (x, y) => {
+    const speck = (Math.imul(x * 131 + y * 71, 2654435761) >>> 24) / 255;
+    let c = mix([228, 220, 204], [246, 242, 232], n(x, y));
+    if (k(x, y) > 0.8) c = mix(c, [196, 150, 110], 0.4);
+    return shade(c, 0.92 + 0.06 * speck - 0.08 * m(x, y) * m(x, y));
+  });
+}
+
+/** Glazed tiles (zellige): a lattice of deep blue and turquoise diamonds on cream joints, each tile's glaze its own
+ *  shade, a glint across its upper corner, as the domes of Sentinel's palace are laid. */
+function zelligeArt() {
+  const r = mulberry32(0xe31), tone = Array.from({ length: 64 }, () => 0.86 + r() * 0.22), d = 16;
+  return paint(picture(S, S), (x, y) => {
+    const u = x + y, v = x - y + S, i = Math.floor(u / d), j = Math.floor(v / d), au = u % d, av = v % d;
+    if (au === 0 || av === 0) return [214, 204, 176];
+    const c = (i + j) % 2 ? [34, 68, 146] : [36, 132, 140], glint = au < 3 && av < 3 ? 1.25 : 1;
+    return shade(c, tone[(i * 8 + j) % 64] * glint);
   });
 }
 
@@ -305,6 +366,12 @@ function buntingArt() {
     const c = C[Math.min(C.length - 1, Math.floor((x / S) * C.length))];
     return shade(c, (y < 4 ? 0.7 : 0.9) + 0.14 * n(x, y));
   });
+}
+
+/** The desert's pennants: saffron, indigo, madder, turquoise and white, a darker hem at the top. */
+function buntingDesertArt() {
+  const n = noise(0xe41, S, S, 4, 8), C = [[222, 150, 30], [52, 48, 130], [160, 34, 40], [30, 128, 132], [236, 228, 212]];
+  return paint(picture(S, S), (x, y) => shade(C[Math.min(C.length - 1, Math.floor((x / S) * C.length))], (y < 4 ? 0.7 : 0.9) + 0.14 * n(x, y)));
 }
 
 /** A banner: a crimson field, a gilt border, a gilt sun in the middle of its upper half, a fringe at its foot. */
@@ -488,12 +555,23 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.leaves]: leavesArt,
   [PROP_TEX.kerb]: kerbArt,
   [PROP_TEX.gutter]: gutterArt,
-  [PROP_TEX.ashlar]: ashlarArt,
+  [PROP_TEX.ashlar]: () => ashlarArt(),
   [PROP_TEX.bronze]: bronzeArt,
   [PROP_TEX.bunting]: buntingArt,
   [PROP_TEX.banner]: bannerArt,
   [PROP_TEX.roofTiles]: roofTilesArt,
   [PROP_TEX.plaster]: plasterArt,
+  [PROP_TEX.sandstone]: () => ashlarArt({ seed: 0xe51, lo: [190, 150, 98], hi: [226, 192, 138], joint: [122, 92, 60], speckle: 0.25 }),
+  [PROP_TEX.whitewash]: whitewashArt,
+  [PROP_TEX.zellige]: zelligeArt,
+  [PROP_TEX.buntingDesert]: buntingDesertArt,
+  [PROP_TEX.granite]: () => ashlarArt({ seed: 0xe61, lo: [104, 104, 110], hi: [146, 146, 152], joint: [52, 52, 58], speckle: 0.4 }),
+  [PROP_TEX.thatch]: thatchArt,
+  [PROP_TEX.mossStone]: () => ashlarArt({ seed: 0xe71, lo: [100, 104, 92], hi: [134, 136, 118], joint: [58, 62, 52], speckle: 0.3, moss: 0.45 }),
+  [PROP_TEX.turf]: turfArt,
+  [PROP_TEX.roofTilesSnow]: () => snowOver(roofTilesArt(), 0xe81),
+  [PROP_TEX.thatchSnow]: () => snowOver(thatchArt(), 0xe82),
+  [PROP_TEX.turfSnow]: () => snowOver(turfArt(), 0xe83),
   ...Object.fromEntries(SIGN_TRADES.map((trade, i) => [PROP_TEX.sign + i, () => signArt(trade)])),
 });
 /** Every record painted here. */

@@ -34,7 +34,7 @@ export const GROUND_LAW = Object.freeze({
   /** Wall towers keep one pier in `every` (by rank), and stay `keepFrom` metres from gates and corners. */
   wall: Object.freeze({ every: [0, 0, 0, 3, 2], r: [0, 0, 0, 3.6, 4], over: [0, 0, 0, 4, 5], keepFrom: 30, fromRank: RANK.city }),
   corner: Object.freeze({ fromRank: RANK.town, post: 1.1 }),
-  /** A covered wall walk (wallWalk.js) on every long run of the walls, from this rank, outside the desert. */
+  /** A covered wall walk (wallWalk.js) on every long run of the walls, from this rank (the desert's shaded in canvas). */
   walk: Object.freeze({ fromRank: RANK.town }),
   clock: Object.freeze({ fromRank: RANK.city, s: [0, 0, 0, 5, 6], h: [0, 0, 0, 24, 30], clear: 9, paved: 0.6, pavedWeight: 6 }),
   /** Clearances, metres: from ground models' boxes, from flats, between towers. */
@@ -134,12 +134,12 @@ export function groundTowers(loc, { rank, desert = false, modelBox, keyOf = () =
   }
   // Covered wall walks: on each run's open stretch, the roof's high side out of the town. The run's own x turned so
   // that x, up and z (out) make a right-handed frame; a mirrored placement walks the stretch the other way.
-  if (rank >= L.walk.fromRank && !desert) for (const { M, key } of runs) {
+  if (rank >= L.walk.fromRank) for (const { M, key } of runs) {
     const s = outward(M), ex = [M[0], M[2]], l = Math.hypot(ex[0], ex[1]), away = [M[8] * s, M[10] * s];
     if (!(l > 1e-6)) continue;
     const flip = -ex[1] * away[0] + ex[0] * away[1] < 0 ? -1 : 1, x = [(ex[0] / l) * flip, (ex[1] / l) * flip];
     const [a, c] = RUN_445.open, [u0, u1] = flip > 0 ? [a, c] : [-c, -a], w = at(M, 0, RUN_445.walk, 0);
-    out.push({ kind: 'wallWalk', key, x: w[0], y: w[1], z: w[2], opts: { u0, u1, yaw: Math.atan2(-x[1], x[0]) }, foot: 0 });
+    out.push({ kind: 'wallWalk', key, x: w[0], y: w[1], z: w[2], opts: { u0, u1, yaw: Math.atan2(-x[1], x[0]), desert }, foot: 0 });
   }
   // Gate towers: outside the wall, either side of the passage.
   const towerAt = (M, mx, r) => { const s = outward(M), w = at(M, mx, 0, s * (S.run.walk + r)); return [w[0], w[2]]; };

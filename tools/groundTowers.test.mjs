@@ -129,7 +129,7 @@ test('real towns: gates, corners and walls get their towers, clear of everything
     if (pairs) assert.equal(count('gateTower'), 2 * gateCount, `${name}: a pair at every gate`);
     else assert.ok(count('gateTower') >= gateCount / 2 && count('gateTower') < 2 * gateCount, `${name}: some gates hemmed in (${count('gateTower')})`);
     assert.ok(count('wallTower') >= 8, `${name}: wall towers (${count('wallTower')})`);
-    assert.equal(count('wallWalk'), desert ? 0 : pieces.filter((p) => p.id === WALL_PIECES.run).length, `${name}: a covered walk on every run in the north`);
+    assert.equal(count('wallWalk'), pieces.filter((p) => p.id === WALL_PIECES.run).length, `${name}: a covered walk (a canvas shade in the desert) on every run`);
     assert.equal(count('clockTower'), desert ? 0 : 1, `${name}: a clock tower in the north, none in the desert`);
     for (const t of g) {
       assert.ok(towerMesh(t)?.positions.length > 0, `${name}: ${t.kind} builds`);
@@ -146,7 +146,9 @@ test('real towns: gates, corners and walls get their towers, clear of everything
           far = Math.max(far, out); near = Math.min(near, out);
           assert.ok(Math.abs(lx) <= 12.8 + 1e-3, `${name}: a wall walk past its run (${lx.toFixed(2)})`);
         }
-        assert.ok(far > RUN_445.outer && near > 0, `${name}: the walk's roof out over the outer parapet, in over the walk (${near.toFixed(2)}..${far.toFixed(2)})`);
+        assert.equal(t.opts.desert, desert);
+        // The north's roof out over the outer parapet; the desert's canvas to the middle of the parapet's slope.
+        assert.ok(far > (desert ? RUN_445.inner : RUN_445.outer) && near > 0, `${name}: the walk's roof out over the parapet, in over the walk (${near.toFixed(2)}..${far.toFixed(2)})`);
         continue;
       }
       const r = t.foot;

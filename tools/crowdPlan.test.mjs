@@ -2,7 +2,8 @@
 // open ground, off every piece, apart from each other, the same every time, by rank, and out only in their hours.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planCrowd, crowdOut, crowdFrame, CROWD_LAW, CROWD_RECORDS } from '../src/world/city/crowdPlan.js';
+import { planCrowd, crowdOut, crowdFrame, CROWD_LAW, CROWD_RECORDS, CROWD_ARCHIVE, CROWD_RACE_RECORDS } from '../src/world/city/crowdPlan.js';
+import { PERSON_TEXTURES, PERSON_IDLE_RECORD } from '../src/characters/mobilePerson.js';
 import { PROP_FOOT } from '../src/world/city/propPlan.js';
 
 const W = 80, H = 80;
@@ -22,7 +23,8 @@ test('a capital fills its square: people by the stalls and in knots, off every p
   const people = plan();
   assert.ok(people.length >= 6, `${people.length} people`);
   for (const p of people) {
-    assert.ok(CROWD_RECORDS.includes(p.record));
+    const walker = [...PERSON_TEXTURES.Breton.male, ...PERSON_TEXTURES.Breton.female].includes(p.archive);
+    assert.ok(walker ? p.record === PERSON_IDLE_RECORD : p.archive === CROWD_ARCHIVE && CROWD_RECORDS.includes(p.record), `${p.archive}_${p.record}`);
     for (const q of props) assert.ok(!inside(p, q), `someone stands in a ${q.name} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
     for (const o of people) if (o !== p) assert.ok(Math.hypot(o.x - p.x, o.z - p.z) >= CROWD_LAW.body - 1e-9, 'two people in one place');
     assert.ok(p.from >= CROWD_LAW.from[0] && p.until <= CROWD_LAW.until[1] && p.from < p.until);
@@ -31,6 +33,18 @@ test('a capital fills its square: people by the stalls and in knots, off every p
   const before = (st) => people.some((p) => { const f = [-Math.sin(st.yaw), -Math.cos(st.yaw)], d = (p.x - st.x) * f[0] + (p.z - st.z) * f[1]; return d >= CROWD_LAW.out[0] - 1e-9 && d <= CROWD_LAW.out[1] + 1e-9 && Math.hypot(p.x - st.x, p.z - st.z) < 3.5; });
   assert.ok(before(props[0]) || before(props[1]), 'a customer at a stall');
   assert.deepEqual(plan(), people, 'the same every time');
+});
+
+test("a crowd is its region's people: the Redguards' own walkers and the classic folk who are Redguards", () => {
+  const people = [11, 12, 13, 14].flatMap((town) => plan({ town, race: 'Redguard' })), mine = [...PERSON_TEXTURES.Redguard.male, ...PERSON_TEXTURES.Redguard.female];
+  assert.ok(people.length >= 20, `${people.length} people`);
+  for (const p of people) assert.ok(mine.includes(p.archive) ? p.record === PERSON_IDLE_RECORD : p.archive === CROWD_ARCHIVE && CROWD_RACE_RECORDS.Redguard.includes(p.record), `${p.archive}_${p.record}`);
+  const own = people.filter((p) => p.archive !== CROWD_ARCHIVE).length / people.length;
+  assert.ok(own > 0.5 && own < 0.95, `mostly their own walkers (${own.toFixed(2)})`);
+  // The Nords: their own walkers among the folk.
+  const nords = [11, 12, 13, 14].flatMap((town) => plan({ town, race: 'Nord' })), nordWalkers = [...PERSON_TEXTURES.Nord.male, ...PERSON_TEXTURES.Nord.female];
+  assert.ok(nords.some((p) => nordWalkers.includes(p.archive)) && nords.some((p) => p.archive === CROWD_ARCHIVE));
+  assert.ok(nords.every((p) => p.archive === CROWD_ARCHIVE || nordWalkers.includes(p.archive)));
 });
 
 test('a stall of any look keeps its own ground', () => {

@@ -4,7 +4,9 @@
 // ARENA2_PATH has ART_PAL.COL), lit by a low sun, on the ground beside a 1.8 m figure for scale.
 // The street pieces (Part 7, src/world/city/props/) draw three to a row from their front (-z), a wall piece hung on a
 // wall 3 m up. Name pieces or families (towers, market, doorstep, yard; props for the last three).
-// Run: [ARENA2_PATH=/path/to/arena2] node tools/cityPropSheet.mjs [out.png] [piece|family,...]
+// STYLE= (desert, mountain, swamp; temperate by default) builds the pieces in that climate's look and lays its pictures
+// (biomeLook.js), WINTER=1 its snow; the wall walks (walls) draw with the towers.
+// Run: [ARENA2_PATH=/path/to/arena2] [STYLE=desert] node tools/cityPropSheet.mjs [out.png] [piece|family,...]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
@@ -13,6 +15,8 @@ import { CITY_TOWERS } from '../src/world/city/towerKit.js';
 import { CITY_ART_ARCHIVE, cityPainting } from '../src/world/city/cityArt.js';
 import { PROP_ART_ARCHIVE, propPainting } from '../src/world/city/propArt.js';
 import { CITY_PROPS } from '../src/world/city/props/index.js';
+import { wallWalkMesh } from '../src/world/city/wallWalk.js';
+import { biomeRemap } from '../src/world/city/biomeLook.js';
 import { dfLook, lookSeed, setDfLookPalette } from '../src/world/dfLook.js';
 import { DFPalette } from '../src/formats/dfPalette.js';
 
@@ -22,10 +26,13 @@ const A = process.env.ARENA2_PATH;
 if (A && existsSync(`${A}/ART_PAL.COL`)) { const p = new DFPalette(); p.load(readFileSync(`${A}/ART_PAL.COL`), 'ART_PAL.COL'); setDfLookPalette(p); }
 else console.log('no ARENA2_PATH: pictures drawn as painted, before the palette snap');
 
+const STYLE = process.env.STYLE ?? 'temperate', BASE = { desert: 0, mountain: 100, temperate: 300, swamp: 400 }[STYLE] ?? 300;
+const biome = biomeRemap(BASE, process.env.WINTER === '1');
 const pics = new Map();
 /** The game's picture of a record (dfLook applied), top-down. */
 export const cityPictureOf = (archive, record) => {
-  const k = `${archive}_${record}`;
+  const k0 = `${archive}_${record}`, k = biome.get(k0) ?? k0;
+  [archive, record] = k.split('_').map(Number);
   if (!pics.has(k)) { const p = archive === CITY_ART_ARCHIVE ? cityPainting(record) : archive === PROP_ART_ARCHIVE ? propPainting(record) : null; pics.set(k, p && dfLook(p, lookSeed(archive, record))); }
   return pics.get(k);
 };
@@ -46,8 +53,9 @@ function figureMesh(fx, fz) {
 }
 
 const wants = (name, family) => !only || only.has(name) || only.has(family) || (family !== 'towers' && only.has('props'));
-const towers = Object.entries(CITY_TOWERS).filter(([name]) => wants(name, 'towers')).map(([name, build]) => ({ name, build, mount: 'ground', prop: false }));
-const props = Object.entries(CITY_PROPS).filter(([name, p]) => wants(name, p.family)).map(([name, p]) => ({ name, build: p.build, mount: p.mount, prop: true }));
+const walks = { wallWalk: () => wallWalkMesh({ u0: -6, u1: 6, yaw: 0, desert: STYLE === 'desert' }) };
+const towers = Object.entries({ ...CITY_TOWERS, ...walks }).filter(([name]) => wants(name, 'towers')).map(([name, build]) => ({ name, build, mount: 'ground', prop: false }));
+const props = Object.entries(CITY_PROPS).filter(([name, p]) => wants(name, p.family)).map(([name, p]) => ({ name, build: () => p.build(STYLE), mount: p.mount, prop: true }));
 // Towers alone keep their tall rows; with any street piece, the sheet is the street pieces' grid.
 const pieces = props.length ? props : towers, grid = props.length > 0;
 const CW = grid ? 300 : 360, CH = grid ? 300 : 520, PER = grid ? 3 : 1, WALL_Y = 3;

@@ -9,6 +9,7 @@ import { MeshBench, prism } from '../../galleonMesh.js';
 import { meshOf, block, sphere } from '../../decorMeshKit.js';
 import { PROP_ART_ARCHIVE, PROP_TEX as T, PROP_TILE, BUNTING_COLOURS } from '../propArt.js';
 import { lathe, post } from './propKit.js';
+import { dome, finial } from './hall.js';
 
 /** @typedef {import('../../galleonMesh.js').MeshBench} Bench */
 const tiled = (rec) => ({ tile: [PROP_TILE[rec] ?? 1, PROP_TILE[rec] ?? 1] });
@@ -77,8 +78,9 @@ export function statue() {
   return meshOf(b, 'statue');
 }
 
-/** A market cross: three eight-sided steps, a tapering shaft, a little gabled head and its cross. */
-export function marketCross() {
+/** A market cross: three eight-sided steps, a tapering shaft, a little gabled head and its cross; in the desert
+ *  (`style`, biomeLook.js) the head carries a little dome of glazed tiles and a bronze finial instead. */
+export function marketCross(style = 'temperate') {
   const C = SQUARE_LAW.cross, b = new MeshBench(PROP_ART_ARCHIVE);
   for (let i = 0; i < C.steps; i++) ringWall(b, T.ashlar, 8, 0, C.base * (1 - i * 0.24) / 2 + 0.01, i * 0.24, (i + 1) * 0.24);
   const y0 = C.steps * 0.24;
@@ -86,6 +88,11 @@ export function marketCross() {
   prism(b, T.ashlar, [0, y0 + 0.4, 0], [0, y0 + 0.4 + C.shaft, 0], 0.2, 0.15, 8, { caps: [false, true], tileV: 1.2 });
   const yh = y0 + 0.4 + C.shaft;
   block(b, T.ashlar, [-0.26, yh, -0.26], [0.26, yh + 0.5, 0.26], tiled(T.ashlar));
+  if (style === 'desert') {
+    dome(b, T.zellige, [0, yh + 0.5, 0], 0.3, 0.55, 10);
+    finial(b, yh + 1, 0.45);
+    return meshOf(b, 'marketCross');
+  }
   block(b, T.bronze, [-0.05, yh + 0.5, -0.05], [0.05, yh + 1.25, 0.05], tiled(T.bronze));
   block(b, T.bronze, [-0.3, yh + 0.92, -0.05], [0.3, yh + 1.02, 0.05], tiled(T.bronze));
   return meshOf(b, 'marketCross');
