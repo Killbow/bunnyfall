@@ -60,6 +60,7 @@ export const ONLINE_PLAYERS_OWN_PREFS = [
   'language', 'languageOffered',
   'restWithParty',
   'gentleActs',
+  'bossTimingPress',
   'acceptStrangerSpells',
   'showToTravellers',
   'chatChannelColours', 'chatPingSound',

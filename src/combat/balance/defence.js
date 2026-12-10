@@ -10,6 +10,8 @@ export const DEFENCE = Object.freeze({
   // stays whole; below it the curve bends towards `floor` and reaches it only when nothing would get through.
   // The curve works on -ln(keep), where multiplying guards add, with the same hyperbola as the offence composite.
   GUARD: Object.freeze({ floor: 0.15, kneeKeep: 0.40 }),
+  // A player's Shield spell takes a blow after armor and guards, but always at least this share of the unguarded blow.
+  SPELL_SHIELD_LEAST_SHARE: 0.5,
   // R4.2 (13 A3, C4): PCAAO armour against a player. Today's rows keep 18-19% of a blow on end-game plate; the target is
   // ~35%. A keep down to `kneeKeep` (leather, chain, low plate) is whole; below it the keep bends towards `leastKeep`.
   ARMOUR: Object.freeze({ kneeKeep: 0.55, leastKeep: 0.25 }),

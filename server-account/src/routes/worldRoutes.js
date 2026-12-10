@@ -9,7 +9,7 @@ import {
   FEST_STATUS
 } from '../festival.js';
 import { accountVaultOf, accountVaultPut, accountVaultTake, accountVaultGold } from '../accountVault.js';
-import { nyxFound, nyxTotal } from '../nyx.js';
+import { nyxFound, nyxTotal, nyxExchange } from '../nyx.js';
 import { territoriesRead } from '../territory.js';
 import { foundCharter, inviteToCharter, answerCharter, leaveCharter } from '../charters.js';
 import { blightRead, blightPush } from '../blight.js';
@@ -161,9 +161,9 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
     return 'error' in r ? no(r.error, r.error === 'staff-only' || r.error === 'staff-admin' ? 403 : r.error === 'greed-no-player' || r.error === 'greed-gone' ? 404 : 400, origin) : json(r, 200, origin);
   }
 
-  if (path === '/v1/nyx/found' || path === '/v1/nyx/total') {
+  if (path === '/v1/nyx/found' || path === '/v1/nyx/total' || path === '/v1/nyx/exchange') {
     if (request.method !== 'POST') return no('method', 405, origin);
-    const r = path.endsWith('/found') ? await nyxFound(ctx, who.player, body) : await nyxTotal(ctx, who.player);
+    const r = path.endsWith('/found') ? await nyxFound(ctx, who.player, body) : path.endsWith('/exchange') ? await nyxExchange(ctx, who.player, body) : await nyxTotal(ctx, who.player);
     return 'error' in r ? no(r.error, 400, origin) : json(r, 200, origin);
   }
 

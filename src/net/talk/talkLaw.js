@@ -5,6 +5,10 @@
 import { contentOn } from '../../mods/contentOff.js';
 
 export const talkOn = () => contentOn('rpTalk');
+export const isTalkGroup = (/** @type {unknown} */ ch) => ch === 'party' || ch === 'guild';
+export const GROUP_TALK_RELAY_MIN = 295;
+export const relaySupportsGroupTalk = (/** @type {string|null} */ v) => Number(/^world(\d+)$/.exec(v ?? '')?.[1]) >= GROUP_TALK_RELAY_MIN;
+export const TALK_TYPING_MS = 6000;
 
 // Daggerfall's nine language skills (characters/skills.js SKILLS: Orcish 4 ... Impish 12), each with the syllables its
 // gibberish is made of. The wire's `lg` is the index plus 1.
@@ -67,9 +71,10 @@ export function defaultVoiceFor(look) {
 
 // The wire. Each answers only the fields it admits, and nothing while the switch is off.
 /** A chat line's talk fields (client in, relay out, client in again). @param {any} m */
-export function talkChatOf(m) {
+export function talkChatOf(m, ch = m?.ch ?? null) {
   if (!talkOn() || !m || typeof m !== 'object') return {};
-  return { ...(validVoiceCode(m.vo) ? { vo: m.vo } : {}), ...(langOf(m.lg) ? { lg: m.lg } : {}) };
+  if (ch !== null && !isTalkGroup(ch)) return {};
+  return { ...(validVoiceCode(m.vo) ? { vo: m.vo } : {}), ...(ch === null && langOf(m.lg) ? { lg: m.lg } : {}) };
 }
 /** A pose's typing mark. @param {any} p */
 export const talkPoseOf = (p) => (talkOn() && p?.ty === 1 ? { ty: 1 } : {});

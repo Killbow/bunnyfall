@@ -1,6 +1,7 @@
 import { DISEASE_NAMES, DISEASE_DATA } from '../afflictions/diseases.js';
 import { BOON } from '../systems/survival/needs.js';
 import { t } from './textManager.js';
+import { shieldAbsorbsLeft } from '../characters/playerEntity.js';
 import { LEVEL_WORDS } from '../systems/survival/status.js';
 import { STIFF_PENALTY } from '../systems/survival/rest.js';
 import { WILD_TEXT, zoneWord } from '../world/wildZone.js';
@@ -31,7 +32,10 @@ export const ENTRY_WORDS = Object.freeze({
   continuousDamageSpellPoints: () => t('status.tip.drainMagicka', 'Drains your magicka every round.'),
   regenerate: () => (regenHeldNow() ? t('madeRules.regenTip', 'Restores health every round. Here: half as much, and none for {s} seconds after you’re hurt.', { s: REGEN_HELD_HURT_MS / 1000 }) : t('status.tip.restoreHealth', 'Restores health every round.')),
   paralyze: () => t('status.tip.paralyzed', 'You cannot move.'),
-  shield: (a) => (Number.isFinite(a.shieldRemaining) ? `Absorbs ${Math.max(0, Math.round(a.shieldRemaining))} more damage.` : t('status.tip.absorbDamage', 'Absorbs damage.')),
+  // The damage it still takes, soak mods included, as the HUD's Shield bar shows.
+  shield: (a, entity) => (Number.isFinite(a.shieldRemaining)
+    ? t('status.tip.absorbsMore', 'Absorbs {n} more damage.', { n: Math.max(0, Math.round(entity ? shieldAbsorbsLeft(entity, a) : a.shieldRemaining)) })
+    : t('status.tip.absorbDamage', 'Absorbs damage.')),
   elementalResistance: (a) => `Resists ${RESIST_WORDS[a.element] ?? t('status.tip.theElement', 'the element')}${Number.isFinite(a.chance) ? ` (${a.chance}% chance)` : ''}.`,
   slowfall: () => t('status.tip.slowfall', 'You fall slowly and take no damage from a fall.'),
   waterWalking: () => t('status.tip.waterWalk', 'You can walk on water.'),
@@ -65,7 +69,7 @@ export function spellTipLines(entity, bundleId) {
   if (bundleId == null) return out;
   for (const a of entity?.activeEffects ?? []) {
     if (!a || a.ended || a.bundleId !== bundleId || a.instant) continue;
-    const say = Object.hasOwn(ENTRY_WORDS, a.kind) ? ENTRY_WORDS[a.kind](a) : kindSaid(a.kind);
+    const say = Object.hasOwn(ENTRY_WORDS, a.kind) ? ENTRY_WORDS[a.kind](a, entity) : kindSaid(a.kind);
     if (say && !out.includes(say)) out.push(say);
   }
   return out;
@@ -130,6 +134,10 @@ export function statusTip(tile, entity, extra = {}) {
     lines.push(String(tile.name ?? ''), zoneWord('chipTip'));
     return { title, meta: 'Zone', lines, foot: tile.foot ? `Ring ${tile.foot}` : null };
   }
+  if (tile.key === 'nomercy') {
+    lines.push(t('status.tip.noMercy', 'Your language skills will not calm the enemies you meet. Its key (Controls > Combat, No Mercy) switches it off.'));
+    return { title, meta: t('status.tip.noMercyMeta', 'Combat'), lines, foot: null };
+  }
   if (tile.key === 'rules') {
     lines.push(...madeRulesLines(tile.level));
     return { title, meta: t('madeRules.meta', 'Event rules'), lines, foot: tile.foot ? t('madeRules.foot', 'Regeneration resumes in {foot}', { foot: tile.foot }) : null };
@@ -166,7 +174,9 @@ export function statusTip(tile, entity, extra = {}) {
     return { title, meta, lines, foot: tile.foot && /\//.test(tile.foot) ? `Stage ${tile.foot}` : null };
   }
   if (String(tile.key).startsWith('set:')) {
-    const said = extra.setLine?.(tile) ?? null;
+    const said = tile.key === 'set:shieldGate'
+      ? t('status.tip.shieldGate', 'When your last Shield spell breaks, it absorbs the remaining damage from that blow, up to twice its strength. Until the Shield Gate is ready again, the rest of the blow passes through.')
+      : extra.setLine?.(tile) ?? null;
     if (said) lines.push(said);
     lines.push(tile.recovering ? t('status.tip.recovering', 'Recovering.') : t('status.tip.active', 'Active.'));
     return { title, meta: tile.set === 'technique' ? t('status.tip.metaTechnique', 'Weapon technique') : tile.set === 'martial' ? t('status.tip.metaSpecialization', 'Specialization') : meta, lines, foot: tile.foot ? (tile.recovering ? `Ready in ${tile.foot}` : tile.foot) : null };

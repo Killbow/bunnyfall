@@ -84,7 +84,9 @@ export function createEnchantCtx({
     spellToOwner: (f, record, level) => !!spellToOwner?.(f, record, level),
     castBarred: () => magic.barCast?.() === true,
     setReadySpell: (record) => magic.readySpell(record, { free: true }),
-    applySpellToTarget: (record, attacker, target) => {
+    // `level` is the item's cast level (items/strikeLevel.js); without one the caster's own level is used.
+    applySpellToTarget: (record, attacker, target, level) => {
+      const lv = Number.isFinite(level) ? level : attacker?.level ?? 1;
       const af = attacker && attacker !== playerEntity
         ? foes().find((x) => x.entity === attacker) : null;
       // The caster carries its sinks so Spell Reflection can land damage back on it.
@@ -93,14 +95,15 @@ export function createEnchantCtx({
         if (attacker === playerEntity) return { entity: playerEntity, sinks: playerSpellSinks ?? sinks };
         return af ? { entity: attacker, sinks: foeSinks(af) } : { entity: attacker };
       };
-      if (target === playerEntity) { magic.applySpellToPlayer(record, attacker?.level ?? 1, casterOf()); return; }
+      if (target === playerEntity) { magic.applySpellToPlayer(record, lv, casterOf()); return; }
       // A boss stand-in body is not in the enemy list, so the host's boss spell handler takes it.
       if (target?.spareGear) { bossSpell?.(record, target); return; }
       const f = foes().find((x) => !x.dead && x.entity === target);
       if (!f) return;
       // Another player's next update overwrites an enemy they run, so the player's spell goes to that player.
-      if (attacker === playerEntity && spellToOwner?.(f, record, playerEntity.level ?? 1)) return;
-      magic.applySpellToFoe(record, attacker?.level ?? 1, f, casterOf(), undefined, foeSinks(f));
+      const proc = { ...record, proc: true };
+      if (attacker === playerEntity && spellToOwner?.(f, proc, Number.isFinite(level) ? level : playerEntity.level ?? 1)) return;
+      magic.applySpellToFoe(proc, lv, f, casterOf(), undefined, foeSinks(f));
     },
     nearbyFoes: (range) => {
       const pf = feet();

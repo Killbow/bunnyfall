@@ -158,12 +158,17 @@ test('the bar shows her five parts from the state', () => {
   assert.equal(bar.node.style.display, 'none', 'hidden even under a sheet that sets display');
   bar.set(boss({ ph: 'sleep' }), true);
   assert.equal(bar.node.style.display, 'none', 'asleep, no bar');
-  bar.set(boss({ ph: 'roam', hp: [75, 150, 0, 120, 185] }), true);
+  const solo = boss({ ph: 'roam', hp: [25, 50, 0, 40, 62] });
+  bar.set(solo, true);
   assert.equal(bar.node.hidden, false);
   assert.equal(bar.node.style.display, '');
   assert.match(text(bar.node), /Vaskarra/);
   const meters = all(bar.node).filter((k) => k.getAttribute?.('role') === 'progressbar');
   assert.equal(meters.length, 5);
+  assert.deepEqual(meters.map((m) => m.style.props['--ui-meter']), ['0.5', '1', '0', '1', '1']);
+  bar.set({ ...solo, party: 2 }, true);
+  assert.equal(meters[0].style.props['--ui-meter'], '0.25');
+  bar.set({ ...solo, party: undefined, hp: [75, 150, 0, 120, 185] }, true);
   assert.deepEqual(meters.map((m) => m.style.props['--ui-meter']), ['0.5', '1', '0', '1', '1']);
   bar.set(boss({ ph: 'roam' }), false);
   assert.equal(bar.node.hidden, true, 'out of the den');
@@ -188,4 +193,34 @@ test('her top is a billboard handed to the draw at her waist, and gone when she 
   host.state(boss({ ph: 'dead', now: 0 }));
   host.frame(at(0, 9), 0);
   assert.equal(host.batches().length, 0);
+});
+
+// BUNNYFALL (2026-12-09): her charge and spit land on this page's own companions and summons as on the player.
+test('a charge and a spit hurt this page\'s allies in her path, once each; peers\' puppets and foes are left alone', () => {
+  const hurtBy = /** @type {Map<string, number[]>} */ (new Map());
+  const mk = (/** @type {string} */ name, /** @type {number[]} */ feet, o = {}) => ({
+    name, ai: { feet }, entity: { team: 'PlayerAlly', health: 100, maxHealth: 100 }, ...o,
+    hurtFromFoe: (/** @type {number} */ n) => { hurtBy.set(name, [...(hurtBy.get(name) ?? []), n]); },
+  });
+  const foes = [
+    mk('mech', at(0, 0)), mk('summon', at(5, 5)),
+    mk('peer', at(0, 0), { puppet: true }),
+    mk('foe', at(0, 0), { entity: { team: 'PlayerEnemy', health: 100, maxHealth: 100 } }),
+    mk('beside', at(0, WIDOW.bodyR + 1.5)),
+  ];
+  let now = 10000;
+  const host = createWidowHost({
+    renderer: null, ctx: { dynamicDraws: [], foes }, layout, say: () => {}, hurt: () => {}, clock: () => now,
+    audio: { start() {}, stop() {}, playing: () => false },
+  });
+  host.state(boss({ ph: 'charge', a: 10000, u: 12000, fx: -10, fz: 0, tx: 10, tz: 0, x: 10, z: 0, yaw: Math.PI / 2, now: 10000 }));
+  for (; now <= 12000; now += 50) host.frame(at(0, 15), now);
+  assert.deepEqual(hurtBy.get('mech'), [Math.ceil(WIDOW_HURT.charge * 100)], 'the charge, once');
+  assert.equal(hurtBy.has('peer'), false, 'a peer\'s companion is judged on its owner\'s page');
+  assert.equal(hurtBy.has('foe'), false);
+  assert.equal(hurtBy.has('beside'), false);
+  host.state(boss({ ph: 'spit', a: 12000, u: 13400, x: -8, z: 0, tx: 5, tz: 5, now: 12000 }));
+  for (; now <= 13600; now += 50) host.frame(at(0, 15), now);
+  assert.deepEqual(hurtBy.get('summon'), [Math.ceil(WIDOW_HURT.spit * 100)], 'the spit where it landed');
+  assert.deepEqual(hurtBy.get('mech'), [Math.ceil(WIDOW_HURT.charge * 100)], 'nothing more where it did not');
 });

@@ -175,7 +175,7 @@ ${PIXELIFY_FIVE_FACE}
 .dfprofile-fact { font-size: 12px; line-height: 1.35; padding: 3px 8px; color: var(--bone, var(--ui-text));
   background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; }
 .dfprofile-renown { flex: none; font-size: 13px; line-height: 1.3; padding: 1px 5px; border-radius: 2px; min-width: 1.4em;
-  text-align: center; font-variant-numeric: tabular-nums; color: #f2c46b;
+  text-align: center; font-variant-numeric: lining-nums tabular-nums; color: #f2c46b;
   background: rgba(242, 196, 107, .1); border: 1px solid rgba(242, 196, 107, .8); }
 .dfprofile-renown:empty { display: none; }
 /* LEGACY7: the house under the name - the name layer's own parchment */

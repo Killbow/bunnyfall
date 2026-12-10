@@ -777,3 +777,105 @@ test('importing a mod translates its quests, all or none', async () => {
   assert.deepEqual(bad.written, []);
   assert.deepEqual(fs.readdirSync(into), []);
 });
+
+// Fixed names, named houses and town rumours (src/quests/fileSites.js).
+import { fileSiteAt, fileRumour, namedPlaces, FILE_RUMOUR_CHANCE } from '../src/quests/fileSites.js';
+import { questTaken } from '../src/quests/offers.js';
+import { TopicTree } from '../src/talk/topicTree.js';
+import { MAX_ANSWERS_TELL_ME_ABOUT_OR_RUMORS } from '../src/talk/rumorMill.js';
+import ferry from '../src/quests/files/FERRY01.js';
+
+test('the law takes a fixed name on a person and a building place, and up to six rumours', () => {
+  const named = tinyQuest({ placed: false });
+  /** @type {any} */ (named.cast._keeper_).name = 'Orla Brine';
+  assert.deepEqual(questProblems(named), []);
+  assert.deepEqual(questProblems(ferry), []);
+  const bad = tinyQuest({ placed: false });
+  /** @type {any} */ (bad.cast._keeper_).name = 'x<script>';
+  /** @type {any} */ (bad.cast._inn_).name = 'The Tavern';
+  /** @type {any} */ (bad.cast._ring_).name = 'Ring';
+  /** @type {any} */ (bad).rumours = ['one', '', 'three'];
+  const got = questProblems(bad);
+  assert.ok(got.some((p) => p.includes('is not a name')), got.join('\n'));
+  assert.equal(got.filter((p) => p.includes('only a person or a building place')).length, 2, got.join('\n'));
+  assert.ok(got.some((p) => p.startsWith('shape: rumours')), got.join('\n'));
+});
+
+test('a fixed name is the person\'s from the start, and stays through a save', () => {
+  const file = tinyQuest({ placed: false });
+  /** @type {any} */ (file.cast._keeper_).name = 'Orla Brine';
+  const lines = compileQuest(file);
+  assert.ok(lines.findIndex((l) => l.trim() === 'name npc _keeper_ Orla Brine') >= 0);
+  const m = fileMachine([file]);
+  const q = quiet(() => m.startQuestByName('TINY01'));
+  quiet(() => ticks(m));
+  const keeper = () => m.getQuest(q.uid).getPerson(new QuestSymbol('_keeper_'));
+  assert.equal(keeper().displayName, 'Orla Brine');
+  const m2 = fileMachine([file]);
+  quiet(() => m2.restoreSaveData(JSON.parse(JSON.stringify(m.getSaveData()))));
+  quiet(() => ticks(m2));
+  assert.equal(m2.getQuest(q.uid).getPerson(new QuestSymbol('_keeper_')).displayName, 'Orla Brine');
+});
+
+test('a named house goes by its name, and is ringed while its quest waits there', () => {
+  const [home] = namedPlaces(ferry);
+  assert.deepEqual(home, { sym: '_home_', mapId: 630439035, buildingKey: 67074, name: 'The Ferrywoman\'s House' });
+  const at = (o) => fileSiteAt({ files: [ferry], isOn: () => true, mapId: 630439035, buildingKey: 67074, taken: () => false, ...o });
+  assert.deepEqual(at({}), { slug: 'FERRY01', sym: '_home_', name: 'The Ferrywoman\'s House', waits: true });
+  assert.equal(at({ taken: () => true }).waits, false, 'taken: still named, no longer ringed');
+  assert.equal(at({ isOn: () => false }), null, 'switched off');
+  assert.equal(at({ buildingKey: 67075 }), null);
+  // The talk's building answer carries it, on top of what the running quests say.
+  const tree = new TopicTree({ getAllActiveQuestIds: () => [], fileSite: (mapId, buildingKey) => at({ mapId, buildingKey }) });
+  const r = tree.isBuildingQuestResource(630439035, 67074);
+  assert.equal(r.isQuestResource, true);
+  assert.equal(r.pcLearnedAboutExistence, true);
+  assert.equal(r.overrideBuildingName, 'The Ferrywoman\'s House');
+  assert.equal(r.locationWasMarkedOnMapByNPC, true);
+  assert.equal(tree.isBuildingQuestResource(630439035, 1).isQuestResource, false);
+});
+
+test('Wayrest\'s townsfolk tell the ferrywoman\'s rumours until the player takes her quest', () => {
+  const session = { numAnswersGivenTellMeAboutOrRumors: 0 };
+  const ask = (o) => fileRumour({ files: [ferry], isOn: () => true, mapId: 630439035, taken: () => false, session, rolls: () => 0, ...o });
+  const r = ask({});
+  assert.equal(r.text, ferry.rumours[0]);
+  assert.deepEqual(r.at, { mapId: 630439035, buildingKey: 67074 });
+  assert.equal(r.name, 'The Ferrywoman\'s House');
+  assert.equal(session.numAnswersGivenTellMeAboutOrRumors, 1, 'counted as a rumour answer');
+  assert.equal(ask({ rolls: () => FILE_RUMOUR_CHANCE }), null, 'only on a roll');
+  assert.equal(ask({ mapId: 1 }), null, 'only in her town');
+  assert.equal(ask({ taken: () => true }), null, 'not once taken');
+  assert.equal(ask({ isOn: () => false }), null, 'not switched off');
+  session.numAnswersGivenTellMeAboutOrRumors = MAX_ANSWERS_TELL_ME_ABOUT_OR_RUMORS;
+  assert.equal(ask({}), null, 'not past the session\'s rumour answers');
+});
+
+test('a quest is taken while it runs, and after, by its one-time record', () => {
+  const lists = { once: new Set(), hasAcceptedOneTime(s) { return this.once.has(s); } };
+  const m = { quests: new Map([[1, { questName: 'FERRY01', questTombstoned: false }]]) };
+  assert.equal(questTaken(m, lists)('FERRY01'), true);
+  assert.equal(questTaken({ quests: new Map() }, lists)('FERRY01'), false);
+  lists.once.add('FERRY01');
+  assert.equal(questTaken({ quests: new Map() }, lists)('FERRY01'), true);
+});
+
+import { giverWaitsAt } from '../src/quests/offers.js';
+import { buildingIsUnlocked } from '../src/world/buildingLocks.js';
+
+test('her house opens at any hour while she waits, and keeps its hours once her quest is taken and done', () => {
+  let taken = false;
+  const waits = (mapId, buildingKey) => giverWaitsAt({ files: [ferry], isOn: () => true, mapId, buildingKey, taken: () => taken });
+  assert.equal(waits(630439035, 67074), true);
+  assert.equal(waits(630439035, 1), false);
+  assert.equal(giverWaitsAt({ files: [ferry], isOn: () => false, mapId: 630439035, buildingKey: 67074, taken: () => false }), false);
+  const m = fileMachine([], { giverWaitsAt: waits });
+  const house = { buildingKey: 67074, buildingType: 18, quality: 12 };   // her House2 in Wayrest
+  const door = (hour) => buildingIsUnlocked(house, { hour, online: false,
+    isActiveQuestBuilding: (b) => m.isActiveQuestBuilding(630439035, b.buildingKey, b.buildingType) });
+  assert.equal(door(23), true, 'open at night while she waits');
+  assert.equal(door(12), true);
+  taken = true;   // taken and (in this machine) not running: a home's hours again
+  assert.equal(door(23), false, 'locked at night once taken, unless the quest runs');
+  assert.equal(door(12), true, 'open by day');
+});

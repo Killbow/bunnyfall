@@ -23,6 +23,7 @@ related:
   - four-hosts-and-modal-frame
 invariants:
   - Clear active overlay slots (`slot = null`) before calling `dispose()` on a `makeWindowStack` overlay so synchronous `onClose` callbacks cannot re-enter `dispose()`.
+  - "A kit modal with keyboard focus traversal registers with `tabCloses: false` so the layer stack can handle Tab. Other overlays keep Quick Dial dismissal."
   - Route all player-facing UI strings through `t(key, fallback)` (`src/ui/textManager.js`) with dotted keys and ICU plurals, and keep `locales/en/Port_Strings.csv` synced via `tools/l10nExtract.mjs`.
   - "A spinner emits its acts in the order down, set, up, and `collectActs` must walk them in the same order, because the DOM stores an index into that flat list."
 traps:

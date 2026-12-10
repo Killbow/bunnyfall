@@ -351,7 +351,7 @@ import { keptOffArenaGround, ARENA_GROUND_M } from '../arena/arenaGround.js';   
 import { registerAttackResolutionListener } from '../combat/formulas.js';
 import { registerPlayerSwingListener } from '../combat/playerWeapon.js';
 import { raceDisplayName } from '../talk/talkSession.js';   // MACRO-ONE: %ra's display name, as world.js reads it
-import { localizedText, getLocalizedLocationName, getLocalizedRegionName, getLocalizedFactionName } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
+import { localizedText, getLocalizedLocationName, getLocalizedRegionName, getLocalizedFactionName, t } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { startTutorialTour } from '../ui/tutorialPopup.js';   // TUT1: the welcome tour - and the popups' handler, registered by this host (the four hosts' rule)
 import { stepWalkAxes } from '../player/autorunCancel.js';
 import { registerPlace } from '../weather/placeClimate.js';
@@ -2695,7 +2695,7 @@ export async function bootExterior(canvas, renderer, params, status) {
    *  them, and so does the broker fan-out below - one set of doors per
    *  entity, exactly as one EntityEffectManager per entity. */
   const foeSinks = (g, fromPlayer = true) => ({   // AUDIT WORLD6b-iii(a) B2: the engine's provenance, world.js's line
-    hurt: (n, o) => { const fp = o?.fromPlayer ?? fromPlayer; if (n > 0) (g._encounter ? exteriorFoes.damageFoe(g, n, player.pos, null, { fromPlayer: fp, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null }) : cityGuards.hurtGuard(g, n, player.pos, null, { fromPlayer: fp, kind: 'spell', round: !!o?.round })); },   // RVN3: a Disintegrate's kill a kill here too (world.js's line), a landing's element   // AUDIT 68 review: a round's tick says whose it is, world.js's line   // ROAD-G G2: route by pool, world.js's line
+    hurt: (n, o) => { const fp = o?.fromPlayer ?? fromPlayer; if (n > 0) (g._encounter ? exteriorFoes.damageFoe(g, n, player.pos, null, { fromPlayer: fp, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks }) : cityGuards.hurtGuard(g, n, player.pos, null, { fromPlayer: fp, kind: 'spell', round: !!o?.round })); },   // RVN3: a Disintegrate's kill a kill here too (world.js's line), a landing's element   // AUDIT 68 review: a round's tick says whose it is, world.js's line   // ROAD-G G2: route by pool, world.js's line
     heal: (n) => { if (n > 0) g.entity.health = Math.min(g.entity.maxHealth ?? Infinity, g.entity.health + n); },
     drainMagicka: (n) => { if (n > 0) g.entity.magicka = Math.max(0, (g.entity.magicka ?? 0) - n); },
     restoreMagicka: (n) => { if (n > 0) g.entity.magicka = Math.min(g.entity.maxMagicka ?? Infinity, (g.entity.magicka ?? 0) + n); },
@@ -3317,7 +3317,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     openSpellbook: () => { const w = makeSpellbookWindow(); if (w) townTalk.showOverlay(w); return !!w; },
     openChronicle: () => { const w = makeJournalWindow('notebook'); if (w) townTalk.showOverlay(w); return !!w; },
     openArena: () => arenaGate.openWindow('team'), arenaJoined: () => arenaGate.joined(),   // ARENA3: the Arena window, once a banner is worn (ARENA4b: online the account's)
-    savingPrevented: () => true,
+    savingPrevented: () => t('menu.save.testTown', 'This test town keeps no saves. Start or continue a game from the main menu to save.'),
     relock: () => requestLook(canvas),   // MAC1 J: the pointer comes back with the resume gesture (ui/pauseDoor.js:"return (action) =>")
     exitToMenu: exitToTitleMenu,
     textLines: (id) => townTalk.lines(id),
@@ -5409,6 +5409,7 @@ export async function bootExterior(canvas, renderer, params, status) {
       playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage(n); surfacePlayer(); } });   // TELL6e: a landing's push, rattle, knockdown and bleed
       if (_overlayHeld) player.holdFrame();   // DISC8-G: a held motor reports no landing and no jump
       if (!_overlayHeld) player.update(dt, paralyzed ? { forward: 0, strafe: 0, run: held(keys, 'Run'), autoRun: held(keys, 'AutoRun'), back: mv.backwards, sneak: held(keys, 'Sneak') || walkModeOn(), jump: false, up: false, down: false, crouch: crouchPress } : {
+        directions: mv,
         forward: axes.forward,   // AUDIT 28 W8: InputManager's axes - accelerated under MovementAcceleration, the held difference without
         strafe: axes.strafe,
         run: held(keys, 'Run'),
@@ -5431,10 +5432,8 @@ export async function bootExterior(canvas, renderer, params, status) {
       }, cam.yaw, cam.pitch);
       // C9: ReadyWeapon (Z) - the sheathe toggle, host parity.
       if (pressed(latch.edge, keys, 'ReadyWeapon')) weaponRig.readyWeapon();   // MAC-O1: the KEY takes WeaponManager.Update's arm (:229-269), not HUDLarge's raw ToggleSheath
-      // a12: SwitchHand (H) - ActionComplete's RELEASE edge
-      // (WeaponManager.cs:272), so it reads the UP ring where Z reads
-      // the down one.
-      if (released(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
+      if (pressed(latch.edge, keys, 'SwitchHand')) weaponRig.switchHand();
+      if (pressed(latch.edge, keys, 'SwitchLoadout')) weaponRig.switchLoadout();
       tickQuickHold(dt);   // QS6: the quickslot holds, beside the two latches they are modelled on
       // P14 fall damage (host parity). FD1: the outdoor-water
       // exemption is live here too - playerGroundTileRaw below is this
@@ -5445,6 +5444,7 @@ export async function bootExterior(canvas, renderer, params, status) {
       applyFallLanding(playerEntity, player.landedFallDistance, {
         sound: immersiveFootsteps.fallSoundSink((id, vol) => audio.playOneShot(id, vol)),   // AUDIT 58: the caller's FootstepVolumeScale rides through; IF1: the mod's own landing when it owns the stride
         inOutdoorWater: isOutdoorWaterTile(playerGroundTileRaw()),
+        overworld: true,   // BUNNYFALL (2026-12-09): no fall damage outdoors (shared.js applyFallLanding)
       });
       // ROAD-B (b3): the exterior surface model, recomputed where
       // PlayerMotor.Update recomputes it (:367-369) and before the

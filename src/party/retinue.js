@@ -18,6 +18,7 @@ import { setMechFoes } from './mechDraw.js';
 import { hubOfRegion } from '../world/regionHubs.js';
 import { installBeastOverlay } from '../ui/vampire/beastOverlay.js';
 import { installDisciplineKey } from '../ui/vampire/disciplineWheel.js';
+import { installNoMercyKey } from '../ui/noMercyKey.js';
 import { setBloodlineHost } from '../systems/vampire/bloodlineLeaf.js';
 import { createPartyPanel } from '../ui/partyPanel.js';
 import { HULL_NAMES as CSA_HULL_NAMES } from '../systems/naval/comeSailAwayBoat.js';
@@ -199,6 +200,7 @@ export function createRetinue(shared) {
       return shared._mode() === 'exterior' ? near(shared._livePersons) : shared._mode() === 'interior' ? near(shared.livingIndoors?.seats?.() ?? []) : 0;
     },
   });
+  installNoMercyKey({ say: (l) => townTalk.say(l) });
   const noteRevenantArrival = (id) => _revenantArrivals.add(id);
   const _revenantDepartures = [];
   setRetinueListener((kind, r, extra) => {

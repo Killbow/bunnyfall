@@ -83,6 +83,8 @@ export function createAirFrame(shared) {
         if (!hit) return null;
         const { p, t, grass } = hit;
         const lx = x - t[0]; const lz = z - t[2];
+        const light = p.lighthouseGround;
+        if (light && Math.abs(lx - light.x) <= light.hx && Math.abs(lz - light.z) <= light.hz) return null;
         if (p.wasteR && !wasteGroundCoverStands(p.wasteR, p.px, p.py, lx, lz)) return null;
         const tx = Math.floor(lx / 6.4); const tz = Math.floor(lz / 6.4);
         const ti = tz * TERRAIN_TILE_DIM + tx;

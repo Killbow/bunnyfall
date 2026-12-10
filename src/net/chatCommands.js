@@ -173,7 +173,7 @@ export const HELP_LINES = lazyLines([
   '/ready: how party resting works online (resting at a fire rests the whole party)',
   '/leader: travel to your party leader',
   '/travel: get ready for the leader\'s journey (as leader, call it off)',
-  '/unstuck: leave by the door you came in, or outdoors go to the nearest town (/unstuck cancel stops it)',
+  () => t('net.chat.unstuckHelp', '/unstuck returns you to the entrance or nearest town. Your wagon comes with you and loses its trade goods. Use /unstuck cancel to stop a countdown.'),
   '/mentor: shows the party level that enemies and loot are built for',
   '/mail: your mailbox, with messages from the developers and items to claim',
   () => t('rp.help.lines', '/story: write your character’s story (/story <name> reads another’s); /status ic, ooc, looking, busy, afk or off: your RP status under your name'),

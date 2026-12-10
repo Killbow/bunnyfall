@@ -2,6 +2,7 @@
 // BUNNYFALL (2026-12-04, kit ladder): THE DESK'S UPGRADES TAB, as rows (src/guilds/societyDesk.js draws them). The law is
 // src/net/mine/mineLadder.js: four rungs, bought once each and in order with the Stores' own ore.
 import { MINE_LADDER, MINE_LADDER_FX } from '../net/mine/mineLadder.js';
+import { drillHopperTop } from '../net/mine/mineDrill.js';
 import { t } from '../ui/textManager.js';
 
 const oreName = (/** @type {string} */ ore) => { const id = String(ore).split(':')[1] ?? ore; return t('society.ore', '{name} Ore', { name: `${id[0].toUpperCase()}${id.slice(1)}` }); };
@@ -14,7 +15,7 @@ export const MINE_LADDER_TEXT = Object.freeze({
   rockbreaker: () => t('society.ladder.rockbreaker', 'Rockbreaker'),
   rockbreakerFx: () => t('society.ladder.rockbreakerFx', 'Your blows on cavern rock walls do half as much again.'),
   hopper: () => t('society.ladder.hopper', 'Deep hopper'),
-  hopperFx: () => t('society.ladder.hopperFx', 'Your drill gives one more ore each run and holds 100, not 75.'),
+  hopperFx: () => t('society.ladder.hopperFx', 'Your drill gives one more ore each run and holds {n}, not {from}.', { n: drillHopperTop(true), from: drillHopperTop(false) }),
 });
 
 const REFILLS = new Set(['/v1/society/turnin', '/v1/society/sell-ore', '/v1/society/ladder', '/v1/society/mech']);

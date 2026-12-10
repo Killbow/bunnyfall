@@ -1,5 +1,6 @@
 // The ferrywoman of Wayrest. Three boats went out past the reeds and two came back.
-// Offered by the ferrywoman herself, the first time a player walks into her house by the south-west wall of Wayrest.
+// Offered by the ferrywoman herself, the first time a player walks into her house by the north-west wall of Wayrest.
+// Her house goes by its name on its door and the town map, and Wayrest's townsfolk tell of her (src/quests/fileSites.js).
 
 export default {
   slug: 'FERRY01',
@@ -7,14 +8,19 @@ export default {
   switch: 'quests.ferry01',
   note: 'The stand-in quest for quest files: talk with skill gates, a search, a fight, a party choice, a shared moment and two endings.',
   cast: {
-    _edda_: { person: 'group Resident2 female local', at: '_home_' },
-    _home_: { place: 'building 630439035:67074' },
-    _hask_: { person: 'group Resident1 male local', at: '_shed_' },
+    _edda_: { person: 'group Resident2 female local', at: '_home_', name: 'Edda Fenwick' },
+    _home_: { place: 'building 630439035:67074', name: 'The Ferrywoman\'s House' },
+    _hask_: { person: 'group Resident1 male local', at: '_shed_', name: 'Hask Morrow' },
     _shed_: { place: 'local house2' },
     _lantern_: { item: 'lantern' },
     _men_: { foe: 'is 2 Thief' },
   },
   pickup: { by: 'giver', who: '_edda_' },
+  rumours: [
+    'Three boats went out past the reeds at dusk, and only two came back. The lost one was the Wren, Edda Fenwick\'s boat. She lives by the north-west wall.',
+    'Edda Fenwick has not rowed since the Wren went down with her son. The Ferrywoman\'s House is by the north-west wall, if you want the story from her.',
+    'Hask Morrow takes every ferry fare in Wayrest now. A lucky thing for Hask, some say. Edda Fenwick does not say so.',
+  ],
   messages: {
     1010: [
       'The ferry runs again at dawn.',

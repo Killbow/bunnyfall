@@ -21,7 +21,7 @@ import { ITEM_RECTS, TAB_PAGES } from './itemMakerWindow.js';
 import { enchantmentName, enchantmentParams, enchantmentParamName, PARAM_NONE } from '../magic/enchantmentCatalogue.js';
 import {
   SPELL_MAKER_RECTS, SPELL_MAKER_TIPS, EFFECT_NAME_PANELS, TARGET_BUTTONS, ELEMENT_BUTTONS,
-  EDITOR_RECTS, SPINNER_UP, SPINNER_DOWN, spinnerPart,
+  EDITOR_RECTS, EDITOR_RAMP_RECT, SPINNER_UP, SPINNER_DOWN, spinnerPart,
 } from './spellMakerWindow.js';
 import { flagOfIndex, spinnerRange } from '../magic/spellMaker.js';
 import { SPELLBOOK_RECTS, spellPointCost, spellEffects } from './spellbookWindow.js';
@@ -287,14 +287,19 @@ function spellEditorView(w) {
   const ed = w.editor;
   const slot = ed.deps.slot;
   const live = (fn) => (...a) => (w.editor === ed ? fn(...a) : undefined);
-  const spin = (field, label) => ({ type: 'spinner', label, value: slot?.settings?.[field] ?? 0, disabled: !ed.enabled(field),
-    down: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_DOWN))), up: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_UP))),
-    set: live((v) => ed.setValue(field, v)), min: spinnerRange(field, slot?.key)?.[0], max: spinnerRange(field, slot?.key)?.[1] });
+  const spin = (field, label) => {
+    const range = spinnerRange(field, slot?.key, slot?.settings, slot?.ramp === true);
+    return { type: 'spinner', label, value: slot?.settings?.[field] ?? 0, disabled: !ed.enabled(field),
+      down: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_DOWN))), up: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_UP))),
+      set: live((v) => ed.setValue(field, v)), min: range?.[0], max: range?.[1] };
+  };
   return {
     title: ed.deps.effect?.name ?? t('enhancedPorts.spellMaker.effect', 'Effect'), sub: t('enhancedPorts.spellMaker.effectSettings', 'Effect settings'), size: 'medium',
     blocks: [
       { type: 'text', rows: ed.descriptionRows().map((r) => (typeof r === 'string' ? r : r?.text ?? '')) },
-      ...EDITOR_ROWS.map(([title, fields]) => ({ type: 'group', title, cls: 'port-spins', blocks: fields.map(([f, l]) => spin(f, l)) })),
+      ...EDITOR_ROWS.map(([title, fields]) => ({ type: 'group', title, cls: 'port-spins', blocks: [...fields.map(([f, l]) => spin(f, l)),
+        ...(title === 'Duration' && ed.canRamp() ? [{ type: 'check', label: t('spellMaker.rampLabel', 'Ramp up'), on: slot?.ramp === true, act: live(at(w, EDITOR_RAMP_RECT)),
+          title: t('spellMaker.rampTip', 'Damage starts at zero and climbs to full strength with 40% of the duration remaining. Costs less than steady damage.') }] : [])] })),
       { type: 'stats', items: [[t('enhancedPorts.spellMaker.spellPointCost', 'Spell point cost'), String(ed.cost())]] },
     ],
     foot: [{ label: 'Done', primary: true, act: at(w, EDITOR_RECTS.exit) }],

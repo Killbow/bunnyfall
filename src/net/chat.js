@@ -114,7 +114,8 @@ export function findLines(tabs, query) {
   return [...out.values()].sort((a, b) => a.seq - b.seq);
 }
 
-const tabOf = (t) => ({ id: t.id, label: t.label, room: t.room, link: t.link !== false, hint: t.hint ?? '', place: null, messages: [], unread: 0, pings: 0, shown: t.hidden !== true, peekAll: t.peekAll === true });
+// A tab is shown when the game wants it (`want`: a party, a joined channel) and the player has not closed it (`closed`).
+const tabOf = (t) => ({ id: t.id, label: t.label, room: t.room, link: t.link !== false, hint: t.hint ?? '', place: null, messages: [], unread: 0, pings: 0, want: t.hidden !== true, closed: false, shown: t.hidden !== true, peekAll: t.peekAll === true, readOnly: t.readOnly === true });
 
 export class ChatLog {
   constructor({ tabs = CHAT_TABS, keep = CHAT_KEEP, now = () => Date.now() } = {}) {
@@ -230,18 +231,38 @@ export class ChatLog {
     return true;
   }
 
+  /** The game's word on a tab: wanted (a party, a joined channel) or not. */
   setShown(id, shown) {
     const tab = this.tab(id);
-    shown = !!shown;
-    if (!tab || tab.shown === shown) return false;
+    if (!tab) return false;
+    tab.want = !!shown;
+    return this._showIt(tab);
+  }
+
+  /** The player's word on a tab: closed or open again. The last tab shown cannot be closed. */
+  setClosed(id, closed) {
+    const tab = this.tab(id);
+    if (!tab) return false;
+    closed = !!closed;
+    if (closed && tab.shown && this.tabs.filter((t) => t.shown).length <= 1) return false;
+    if (tab.closed === closed) return false;
+    tab.closed = closed;
+    if (!this._showIt(tab)) this.version++;
+    return true;
+  }
+
+  _showIt(tab) {
+    const shown = tab.want && !tab.closed;
+    if (tab.shown === shown) return false;
     tab.shown = shown;
+    const id = tab.id;
     if (!shown) {
       tab.unread = 0; tab.pings = 0;
       if (this.active === id) {
         this.active = this.tabs.find((t) => t.shown)?.id ?? null;
         if (this.open && this.active) this.markRead(this.active);
       }
-    }
+    } else if (!this.active) this.active = id;
     this.version++;
     return true;
   }

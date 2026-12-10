@@ -9,7 +9,8 @@
 //   - nothing reads the old look prefs (skin, uiPack, plusDress) but their migration, and nothing calls isEnhanced();
 //   - no sheet still writes a tone tools/uiTokenize.mjs can move onto a token;
 //   - every var(--ui-*) names something that exists; every kit role is in the frame's role table.
-// Counts, which may fall and may not rise (tools/uiCheck.baseline.json): literal colours in the old sheets, style
+// Counts, which may fall and may not rise (tools/uiCheck.baseline.json): literal colours in the old sheets (inline
+// style.cssText and setAttribute('style') strings included), style
 // elements made by hand, the pre-token colour names, z-index written as a number, rounded corners, and the
 // selectors listed by hand in the frame's role table.
 
@@ -101,6 +102,16 @@ function cssOf(text) {
   (function walk(node) {
     if (!node || typeof node.type !== 'string') return;
     if (node.type === 'TemplateLiteral') for (const q of node.quasis) { const s = text.slice(q.start, q.end); if (/[a-z-]+\s*:/.test(s)) out.push(s.replace(SEALED, '')); }
+    // A style written inline (el.style.cssText = '...', el.setAttribute('style', '...')) is a sheet too: its plain
+    // strings are read here, as a template's text is above.
+    const inline = node.type === 'AssignmentExpression' && node.left?.type === 'MemberExpression' && node.left.property?.name === 'cssText' ? node.right
+      : node.type === 'CallExpression' && node.callee?.property?.name === 'setAttribute' && node.arguments?.[0]?.value === 'style' ? node.arguments[1] : null;
+    if (inline) (function strings(n) {
+      if (!n) return;
+      if (n.type === 'Literal' && typeof n.value === 'string') out.push(n.value.replace(SEALED, ''));
+      else if (n.type === 'BinaryExpression') { strings(n.left); strings(n.right); }
+      else if (n.type === 'ConditionalExpression') { strings(n.consequent); strings(n.alternate); }
+    })(inline);
     for (const k of Object.keys(node)) {
       const c = node[k];
       if (Array.isArray(c)) c.forEach(walk); else if (c && typeof c.type === 'string') walk(c);
@@ -115,7 +126,8 @@ const COUNTS = {
   styleSites: { what: 'style elements made by hand', raw: true, of: (text) => (text.match(/createElement\(\s*['"]style['"]\s*\)/g) ?? []).length },
   legacyNames: { what: 'pre-token colour names (--ink, --slate, --iron, --bone, --dim, --brass)', of: (css) => (css.match(/var\(\s*--(ink|slate|iron|bone|dim|brass)\b/g) ?? []).length },
   rawZIndex: { what: 'z-index written as a number', skip: [/^src\/ui\/kit\/layers\.js$/], of: (css) => (css.match(/z-index\s*:\s*-?\d+/g) ?? []).length },
-  roundCorners: { what: 'rounded corners', of: (css) => (css.match(/border-radius\s*:\s*(?!0\b|0px|var\(--ui-radius|var\(--r\)|inherit)[^;}]+/g) ?? []).length },
+  // The look-ahead stands after the colon's spaces, so `border-radius: var(--ui-radius)` reads as the token it is.
+  roundCorners: { what: 'rounded corners', of: (css) => (css.match(/border-radius\s*:(?!\s*(?:0\b|0px|var\(--ui-radius|var\(--r\)|inherit))[^;}]+/g) ?? []).length },
 };
 
 const now = {};

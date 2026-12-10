@@ -20,6 +20,7 @@ invariants:
   - "Pure and seeded: a pixel gives the same rocks on every client."
   - "A river's bed rocks keep a lane of 1.5 beams of the widest hull that floats there (`riverLaneOf`, `HULL_BEAMS`) down its middle."
 traps:
+  - "A land rock is seated through rockFormations.js `formationSeat` with its yaw, so the ground grid is read in the rock's own frame."
   - "Come Sail Away lists drafts, not beams: `HULL_BEAMS` [1.6, 2.4, 5, 7, 9] m are this module's own and must follow the hull list."
   - "Boulders, and basalt with no kind, skip the formation's detail pass: they are single blocks."
 dfu: []

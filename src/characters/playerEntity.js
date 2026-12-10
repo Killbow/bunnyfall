@@ -3,8 +3,9 @@ import { SKILL_COUNT, SKILLS_RECENTLY_RAISED_WORDS } from './skills.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
-import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot } from '../combat/core/playerDoor.js';
+import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot, forgetDoorNotes } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
+import { shieldGateTakes, shieldGateLeft } from '../combat/shieldGate.js';
 
 export const playerEntity = {
   isPlayer: true,
@@ -77,24 +78,53 @@ function shieldSoakOf(entity, a) {
   for (const fn of _shieldSoaks.values()) { try { const v = fn(entity, a); if (Number.isFinite(v) && v > 1) k *= v; } catch { } }
   return k;
 }
-export function damageShieldPool(entity, dmg) {
+/** The damage a live shield entry still takes before it breaks: its points times any soak mod on it (Shieldweaver). */
+export function shieldAbsorbsLeft(entity, a) {
+  const left = Number(a?.shieldRemaining);
+  if (!(left > 0)) return 0;
+  return _shieldSoaks.size ? left * shieldSoakOf(entity, a) : left;
+}
+const liveSpellShield = (a) => a.kind === 'shield' && !a.ended && a.abilityPool == null && a.shieldRemaining > 0;
+function drainShieldList(entity, dmg, wantAbility) {
+  if (!(dmg > 0)) return dmg;
+  let maxBrokenCap = 0;
   for (const a of entity?.activeEffects ?? []) {
     if (a.kind !== 'shield' || a.ended) continue;
     if (!(a.shieldRemaining > 0)) continue;
+    if (wantAbility != null && (a.abilityPool != null) !== wantAbility) continue;
     const k = _shieldSoaks.size ? shieldSoakOf(entity, a) : 1;
     a.shieldRemaining -= k === 1 ? dmg : dmg / k;
     if (a.shieldRemaining <= 0) {
       const overflow = Math.abs(a.shieldRemaining);
       a.shieldRemaining = 0;
+      const nextDmg = k === 1 ? overflow : Math.round(overflow * k);
       // A spent ability shield waits out its rounds empty, so recasting cannot refill it before then (ABL-05).
-      if (a.abilityPool != null) return k === 1 ? overflow : Math.round(overflow * k);
+      if (a.abilityPool != null) {
+        if (!(nextDmg > 0)) return 0;
+        dmg = nextDmg;
+        continue;
+      }
       a.ended = true;
       a.roundsRemaining = 0;
-      return k === 1 ? overflow : Math.round(overflow * k);
+      const start = Number(a.startingShield);
+      if (Number.isFinite(start) && start > 0) maxBrokenCap = Math.max(maxBrokenCap, start * k);
+      if (!(nextDmg > 0)) return 0;
+      if (maxBrokenCap > 0 && !entity.activeEffects.some(liveSpellShield) && shieldGateTakes(entity, nextDmg, a.bundleIcon)) return shieldGateLeft(nextDmg, maxBrokenCap);
+      dmg = nextDmg;
+      continue;
     }
     return 0;
   }
   return dmg;
+}
+/** Drains spell Shield pools only (the player door charges them spellShieldCost). */
+export function damageSpellShieldPool(entity, dmg) { return drainShieldList(entity, dmg, false); }
+/** Drains martial ability Shield pools after Armor and guard DR. */
+export function damageAbilityShieldPool(entity, dmg) { return drainShieldList(entity, dmg, true); }
+export function damageShieldPool(entity, dmg) {
+  if (!(dmg > 0)) return dmg;
+  const left = drainShieldList(entity, dmg, false);
+  return left > 0 ? drainShieldList(entity, left, true) : 0;
 }
 
 let _damageVeto = null;
@@ -216,16 +246,27 @@ export function presentHeardDeath(entity) {
   return true;
 }
 
+const INVULN_MOD_KEYS = ['poi-editor', 'eg-witness', 'kt-down'];
+function playerDamageGateVetoed(entity) {
+  for (const key of INVULN_MOD_KEYS) {
+    const fn = _damageMods.get(key);
+    try { if (fn && !(fn(entity, 1) > 0)) return true; } catch { }
+  }
+  return false;
+}
 // R2.4 (13 WP-20): the evasion, guard registries and Shield pool are the player door's (src/combat/core/playerDoor.js);
 // R4.1: the door floors the guard composite (evasion chances count) and applies the hit caps after the floor
-const _playerDoorDeps = { foeBlow: () => _foeBlow(), evaded: playerBlowEvaded, evadeChance: playerEvadeChance, mods: playerDamageMods, cap: playerBlowCaps, shield: damageShieldPool };
+const _playerDoorDeps = {
+  foeBlow: () => _foeBlow(), gateVetoed: playerDamageGateVetoed, evaded: playerBlowEvaded,
+  evadeChance: playerEvadeChance, mods: playerDamageMods, cap: playerBlowCaps,
+  spellShield: damageSpellShieldPool, abilityShield: damageAbilityShieldPool,
+};
 // R5.5 (13 C11, GAP-04): `kind` ('blow' | 'spell' | 'env', DEFENCE.KINDS) books the hurt; absent, the source's
 // withPlayerDamageKind scope or the blow mark decides. The kind stays open for the guard registries, the death saves
 // and the hurt listeners, and decides the hit caps and the one-shot guard.
 export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null, kind = null } = {}) {
   tellDoorOpen(entity);
-  if (playerDamageWithheld()) return false;
-  if (!(dmg > 0)) return false;
+  if (playerDamageWithheld() || !(dmg > 0)) { forgetDoorNotes(); return false; }
   const k = resolvePlayerDamageKind(kind, _foeBlow());
   const was = enterPlayerDamageKind(k);
   try { return hurtThroughDoor(entity, dmg, bypassShield, spare, k); } finally { enterPlayerDamageKind(was); }

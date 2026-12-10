@@ -9,10 +9,10 @@ there is no new room, population, table UI or mouse-look mode. Orders are person
 1. Ask the innkeeper for a shift. A tavern needs at least one available adult talk-only NPC. Quest actors and service
    NPCs are excluded. The shift assigns six distinct drinks to the existing patrons.
 2. Each customer calls out their order in the HUD message line. Look at the innkeeper and activate **Mix a drink**:
-   the counter window pours one dose per bottle click (or 1/2/3). Three doses fill a cup; the third lifts the cup
-   into the player's hand and the counter closes by itself. Each dose is final.
-3. Read the recipe book when needed. It has three pages and a line of lore per drink, with no automatic crafting,
-   recipe matching or highlighted answer. The order names the drink, not its ingredients.
+   the counter shows the current drink and customer. Click a bottle or press 1, 2, or 3 to pour one dose. The third
+   dose lifts the cup into the player's hand and closes the counter. Each dose is final.
+3. Read the recipe book when needed. It has three pages and a line of lore per drink. Use the page buttons or the
+   left and right arrow keys. Escape returns to the counter if you opened the book while mixing.
 4. Walk to the named NPC and activate **Serve the prepared drink**. One action pays the wage, tips and one Favor
    Token, and the customer calls the next order. A wrong recipe stays in hand: **Discard the mixture** at the
    innkeeper and start again. No individual-dose undo exists. After six orders the shift ends. **End this shift**
@@ -28,13 +28,15 @@ there is no new room, population, table UI or mouse-look mode. Orders are person
 Shifts saved under the earlier flow (separate carry, collect and return steps) still finish with those steps.
 
 All new player-facing strings, recipe names and PR text are English. Text remains registered through the game's normal
-localization system. The inn screen uses `tavernDoor`, the book/actions use `ChoiceWindow`, and both select the active
-UI skin. The service readout uses the shared `wplaque` skin and active Enhanced Plus theme; Classic draws the same
+localization system. The inn screen uses `tavernDoor`, and the action chooser uses `ChoiceWindow`. The service
+readout uses the shared `wplaque` skin and active Enhanced Plus theme. Classic draws the same
 model with the game's native bitmap font and standard shadow. No service-specific font or panel palette is injected.
 Changing skin during a shift switches the readout on the next frame. The cup is drawn in the game's native viewport.
 
-Touch/classic clients get the same explicit action chooser when the world plaque is unavailable. Inn services and
-normal conversation remain available. NPC activation uses the existing distance and occlusion checks, so the player
+The counter, recipe book, and cleaning panels use the shared interface kit and follow the active theme. Tab moves
+between controls, and Escape dismisses the active panel. Touch and Classic clients get the same explicit action
+chooser when the world plaque is unavailable. Inn services and normal conversation remain available.
+NPC activation uses the existing distance and occlusion checks, so the player
 cannot serve a customer through a wall. The carried cup is a first-person HUD graphic; the NPC art is unchanged.
 
 ## Recipes
@@ -67,6 +69,7 @@ were assigned; shifts expire after one hour. These are initial values for playte
 - `src/net/tavernServiceLaw.js`: shared recipes, order generation and immutable state transitions.
 - `src/scenes/tavernServiceHost.js`: NPC actions, recipe book and response application.
 - `src/ui/tavernServiceHud.js`: order readout and first-person cup, without a cursor surface.
+- `src/ui/tavernServiceWindow.js` and `src/ui/tavernChoreWindow.js`: the mixing counter, recipe book, and chore panels.
 - `server-account/src/tavernService.js`: authenticated `/v1/tavern/service` actions, leased character validation,
   saved-room identity, revision checks, minimum service time and payments.
 - Migration `0210_tavern_service.sql`: one shift per character and per-request receipts. Gold/reputation, the shift

@@ -4,7 +4,7 @@
 // it from each state; a broken part's meter is empty, and the core's is marked shut until every other part is gone.
 import { h, uiMeter, uiPanel } from './kit/kit.js';
 import { t } from './textManager.js';
-import { WIDOW_PARTS, widowCoreOpen } from '../net/mine/mineWidowLaw.js';
+import { WIDOW_PARTS, widowCoreOpen, widowPartMax } from '../net/mine/mineWidowLaw.js';
 
 export const WIDOW_BAR_TEXT = Object.freeze({
   name: () => t('mine.widow.name', 'Vaskarra, the Ore-Widow'),
@@ -37,12 +37,12 @@ export function createWidowBar({ doc = globalThis.document } = {}) {
       const on = !!boss && show && boss.ph !== 'sleep' && boss.ph !== 'dead';
       reveal(on);
       if (!on) return;
-      const open = widowCoreOpen(boss), k = `${boss.hp.map((v) => Math.round(v)).join(',')}|${open}`;
+      const open = widowCoreOpen(boss), k = `${boss.hp.map((v) => Math.round(v)).join(',')}|${open}|${boss.party}`;
       if (k === key) return;
       key = k;
       for (const m of meters) {
         const hp = Math.max(0, boss.hp[m.part.id] ?? 0);
-        m.set(hp, m.part.hp);
+        m.set(hp, widowPartMax(m.part, boss.party));
         m.node.dataset.kind = hp <= 0 ? 'broken' : m.part.kind === 'core' && !open ? 'shut' : m.part.kind;
       }
     },

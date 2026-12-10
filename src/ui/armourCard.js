@@ -157,15 +157,17 @@ export function compareBlock(entity, item, nameOf = (it) => String(it?.name ?? '
     g.append(el('dt', null, key), dd);
     dl.append(g);
   };
+  // a damage range wraps whole, never as "1 -" over "6": a break after a hyphen before a no-break space is still allowed
+  const span = (lo, hi) => `${lo}\u00a0-\u2060\u00a0${hi}`;
   if (cmp.hands) {
     for (const h of cmp.hands) {
       const [a0, a1] = h.after;
-      if (h.before) { const [b0, b1] = h.before; row(`vs ${h.label}`, `${b0} - ${b1} → ${a0} - ${a1}`, delta(a0 - b0), delta(a1 - b1)); }
-      else row(`vs ${h.label}`, `${h.held ? nameOf(h.held) : 'empty'} → ${a0} - ${a1}`);
+      if (h.before) { const [b0, b1] = h.before; row(`vs ${h.label}`, `${span(b0, b1)} → ${span(a0, a1)}`, delta(a0 - b0), delta(a1 - b1)); }
+      else row(`vs ${h.label}`, `${h.held ? nameOf(h.held) : 'empty'} → ${span(a0, a1)}`);
     }
   } else if (cmp.damage) {
     const [b0, b1] = cmp.damage.before, [a0, a1] = cmp.damage.after;
-    row('Damage', `${b0} - ${b1} → ${a0} - ${a1}`, delta(a0 - b0), delta(a1 - b1));
+    row('Damage', `${span(b0, b1)} → ${span(a0, a1)}`, delta(a0 - b0), delta(a1 - b1));
   }
   if (cmp.overall) {
     const b = tenth(cmp.overall.before), a = tenth(cmp.overall.after);

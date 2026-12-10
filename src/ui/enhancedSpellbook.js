@@ -12,6 +12,16 @@ import {
   VAMPIRE_SPELL_TAG, LYCANTHROPY_SPELL_TAG, editBookSpell,
 } from './spellbookWindow.js';
 import { effectByKey, classicEffectSettings } from '../magic/spellEffects.js';
+import {
+  canCapSpellScaling, normalizeMaxScalingLevel,
+  MAX_SCALING_LEVEL_MIN,
+} from '../magic/spellMaker.js';
+import { isCustomPriced } from '../magic/spellcost.js';
+
+const capFloorTip = () => t('spellbook.capFloorTip',
+  'Capping the scaling level limits this spell\'s strength. It costs less only when that same power would be cheaper without scaling.');
+/** The highest level the spellbook's level list offers. */
+export const CAP_PICK_MOST = 60;
 import { t } from './textManager.js';
 import { shownSpellName } from '../items/loot.js';
 import { spellQuickslot, setSpellQuickslot, clearSpellQuickslot } from '../items/quickslots.js';
@@ -58,6 +68,7 @@ export function effectWords(effect) {
     parts.push(t('spellbook.effect.magnitude', 'Magnitude: {baseMin} to {baseMax}, plus {plusMin} to {plusMax} per {per} level(s)',
       { baseMin: s.magnitudeBaseMin, baseMax: s.magnitudeBaseMax, plusMin: s.magnitudePlusMin, plusMax: s.magnitudePlusMax, per: s.magnitudePerLevel }));
   }
+  if (effect.ramp === true) parts.push(t('spellbook.effect.ramp', 'Ramps up'));
   return { group: template.group, subgroup: template.subgroup ?? '', parts };
 }
 
@@ -73,6 +84,8 @@ export function bookModel(spells, castCost) {
     i,
     name: shownSpellName(sp) ?? '',
     cost: spellPointCost(sp, castCost),
+    canCap: canCapSpellScaling(sp),
+    maxScalingLevel: Number.isInteger(sp?.maxScalingLevel) && sp.maxScalingLevel >= 1 ? sp.maxScalingLevel : null,
     undeletable: sp?.tag === VAMPIRE_SPELL_TAG ? cannotDeleteVampText()
       : sp?.tag === LYCANTHROPY_SPELL_TAG ? cannotDeleteWereText() : null,
     effects: spellEffects(sp).map(effectWords).filter(Boolean),
@@ -158,6 +171,8 @@ function paint() {
   const rows = bookModel(deps.spells?.() ?? [], deps.castCost);
   if (!rows.length) {
     body.append(el('p', 'px-note', t('spellbook.noSpells', 'No spells yet.')));
+    // Where spells come from (DFU MagesGuild.CanAccessService: anyone may buy spells, members may make them).
+    body.append(el('p', 'px-note', t('spellbook.noSpellsHow', 'Any Mages Guild sells spells to anyone. Join the guild to make your own at its Spellmaker.')));
     win.append(body);
     shell.append(win);
     host.append(shell);
@@ -261,6 +276,38 @@ function paint() {
     if (sel.frame.target) frame.append(el('span', 'sb-chip', sel.frame.target));
     if (sel.frame.element) frame.append(el('span', 'sb-chip', sel.frame.element));
     parameters.append(frame);
+  }
+  if (sel.canCap) {
+    const applyCap = (next) => {
+      const cur = normalizeMaxScalingLevel(sel.spell?.maxScalingLevel);
+      if (next === cur) return next;
+      const list = deps.spells?.();
+      const idx = Array.isArray(list) ? (list[sel.i] === sel.spell ? sel.i : list.indexOf(sel.spell)) : -1;
+      const updated = idx >= 0 ? editBookSpell(list, idx, { maxScalingLevel: next }) : null;
+      if (updated) sel.spell = updated;
+      else sel.spell.maxScalingLevel = next;
+      sel.maxScalingLevel = next;
+      return next;
+    };
+    const capRow = el('div', 'sb-scalecap');
+    capRow.append(el('span', 'sb-renamelabel', t('spellbook.maxScalingLevel', 'Max scaling level')));
+    if (isCustomPriced(sel.spell)) capRow.title = capFloorTip();
+    const pick = document.createElement('select');
+    pick.className = 'sb-cappick';
+    pick.setAttribute('data-focus', 'scale-pick');
+    pick.setAttribute('aria-label', t('spellbook.maxScalingLevel', 'Max scaling level'));
+    const option = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; pick.append(o); };
+    option('', t('spellbook.capAuto', 'Auto'));
+    for (let lv = MAX_SCALING_LEVEL_MIN; lv <= CAP_PICK_MOST; lv++) option(String(lv), t('spellbook.capLevelOption', 'Lv {level}', { level: lv }));
+    if (sel.maxScalingLevel > CAP_PICK_MOST) option(String(sel.maxScalingLevel), t('spellbook.capLevelOption', 'Lv {level}', { level: sel.maxScalingLevel }));
+    pick.value = sel.maxScalingLevel != null ? String(sel.maxScalingLevel) : '';
+    pick.onchange = () => {
+      applyCap(pick.value === '' ? null : normalizeMaxScalingLevel(Number(pick.value)));
+      notice = null;
+      render();
+    };
+    capRow.append(pick);
+    parameters.append(capRow);
   }
   detail.append(illustrated ? el('h3', 'sb-inline-heading', t('spellbook.effects', 'Effects')) : pxDivider(t('spellbook.effects', 'Effects')));
   if (!sel.effects.length) {

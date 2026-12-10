@@ -6,7 +6,7 @@ import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { createMineState, stepMine, MINE_SEAL_S } from '../src/net/mine/mineBrain.js';
 import { mineWidowFor } from '../src/net/mine/mineWidowOps.js';
-import { WIDOW, WIDOW_PARTS, widowDen } from '../src/net/mine/mineWidowLaw.js';
+import { WIDOW, widowDen } from '../src/net/mine/mineWidowLaw.js';
 import { CONTENT } from '../src/mods/contentOff.js';
 
 const NOW = 1_800_000_000, MS = NOW * 1000;
@@ -37,7 +37,7 @@ test('a cavern mine carries a sleeping Vaskarra; a dome mine and a switched-off 
   assert.equal(CONTENT.cavernBoss, true);
   const st = createMineState(L, NOW);
   assert.equal(st.boss?.ph, 'sleep');
-  assert.deepEqual(st.boss?.hp, WIDOW_PARTS.map((p) => p.hp));
+  assert.deepEqual(st.boss?.hp, [50, 50, 40, 40, 62]);
   assert.equal(createMineState(mineLayout(101, 0), NOW).boss, undefined);
   assert.equal(mineWidowFor(L, false), undefined);
   assert.equal(mineWidowFor(mineLayout(101, 0), true), undefined);
@@ -70,7 +70,7 @@ test('mining her costs no stability and makes no noise', () => {
   assert.equal(r.error, undefined);
   assert.deepEqual(r.state.stab, st.stab);
   assert.deepEqual(r.state.alarm, st.alarm);
-  assert.equal(r.state.boss?.hp[0], WIDOW_PARTS[0].hp - 7);
+  assert.equal(r.state.boss?.hp[0], 50 - 7);
   assert.ok(!r.events.some((e) => e.startsWith('wave:') || e.startsWith('warn:')));
   // her law's refusals come back as the op's
   assert.equal(stepMine(st, { op: 'bp', by: 'A', p: 4, n: 7, ms: mid(st), present: ['A'] }, NOW + 60).error, 'core-shut');
@@ -104,7 +104,7 @@ test('a collapse ends the fight: the turnover brings her back whole and asleep',
   const r = stepMine(sealed, { op: 'tick' }, NOW + MINE_SEAL_S);
   assert.deepEqual(r.events, ['reset']);
   assert.equal(r.state.boss?.ph, 'sleep');
-  assert.deepEqual(r.state.boss?.hp, WIDOW_PARTS.map((p) => p.hp));
+  assert.deepEqual(r.state.boss?.hp, [50, 50, 40, 40, 62]);
   assert.deepEqual(r.state.boss?.hit, []);
 });
 

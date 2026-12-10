@@ -31,7 +31,7 @@ export const EG_HUD_CSS = `
   color: var(--ui-text); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); --egk-dim: #b9ab93; }
 .eg-hud-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
 .eg-hud-title { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #fff2cc; }
-.eg-hud-count { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; margin-top: 4px; color: #ffffff; }
+.eg-hud-count { font-size: 20px; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.06em; margin-top: 4px; color: #ffffff; }
 .eg-hud-count.gold { color: #e8c473; }
 .eg-hud-count.held { color: #e8c473; }
 .eg-hud-count.low { color: #ff6a4a; }

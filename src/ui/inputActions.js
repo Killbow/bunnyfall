@@ -5,6 +5,12 @@ import { domCodeForKeyCode, KEYCODE_NONE } from './keyCodes.js';
 
 import { AXIS_ACTIONS, JOYSTICK_UI_ACTIONS, DEFAULT_AXIS_BINDINGS, DEFAULT_JOYSTICK_UI, axisOfKey, parseAxisKeyName } from './gamepad.js';
 
+// BUNNYFALL (2026-12-09): the left-hand skill bank's four keys (Numpad2-5) are retired: a left weapon's rank skills go
+// in hotbar slots (items/quickslots.js hotbarEntryForWeaponRank, hand 'L') like any other. A saved binding to one of
+// these names is dropped on load (loadActionKeybinds), so its key comes free.
+export const RETIRED_ACTIONS = Object.freeze(['LeftWeapon25', 'LeftWeapon50', 'LeftWeapon75', 'LeftWeapon100']);
+const RETIRED_SET = new Set(RETIRED_ACTIONS);
+
 export const ACTIONS = Object.freeze([
   'Escape', 'ToggleConsole',
   'MoveForwards', 'MoveBackwards', 'TurnLeft', 'MoveLeft', 'TurnRight', 'MoveRight',
@@ -56,6 +62,8 @@ export const ACTIONS = Object.freeze([
   'EventBoard',
   'Discipline',
   'GrapplingHook',
+  'SwitchLoadout',
+  'NoMercy',
 ]);
 
 // The classic controls windows pass these to checkDuplicates as `yield`: their art cannot draw the rows.
@@ -64,7 +72,7 @@ export const PORT_ACTIONS = Object.freeze(['SocialInteract', 'QuickUse1', 'Quick
   'TorchToggleLight', 'TorchDrop', 'TorchThrow', 'ShoulderSwitch', 'AutoPerspective', 'FollowPaths', 'HorseMount', 'HorseSummon', 'DebugOverlay',
   'BoatDisembark', 'BoatToggleLight', 'BoatToggleSail', 'BoatTrimRight', 'BoatTrimLeft', 'BoatTrimModifier',
   'BoatTimeScaleUp', 'BoatTimeScaleDown', 'BoatTimeScaleReset', 'TravelView', 'WalkMode', 'TogglePerspective', 'ActChoice', 'BoatSailUp', 'BoatSailDown', 'Professions',
-  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook']);
+  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', 'SwitchLoadout', 'NoMercy']);
 
 const ACTION_SET = new Set(ACTIONS);
 
@@ -92,6 +100,7 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['KeyZ', 'ReadyWeapon'],
   ['Mouse1', 'SwingWeapon'],
   ['KeyH', 'SwitchHand'],
+  ['F1', 'SwitchLoadout'],
   ['KeyI', 'Status'],
   ['F5', 'CharacterSheet'],
   ['F6', 'Inventory'],
@@ -127,6 +136,7 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['Equal', 'EventBoard'],
   ['Numpad1', 'GrapplingHook'],
   ['Numpad0', 'Discipline'],
+  ['Numpad7', 'NoMercy'],
   ['Minus', 'HotbarPreset'],
   ['KeyO', 'TorchToggleLight'],
   ['KeyG', 'TorchDrop'],
@@ -226,8 +236,9 @@ export const ACTION_GROUPS = Object.freeze([
     ['Sneak', 'Sneak (held, no crouch)'], ['WalkMode', 'Walk mode on / off'], ['FloatUp', 'Float up (levitate, swim)'], ['FloatDown', 'Float down (levitate, swim)'],
   ]),
   g('Combat', [
-    ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'],
+    ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'], ['SwitchLoadout', 'Switch loadout'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
+    ['NoMercy', t('input.action.noMercy', 'No Mercy on / off (language skills do not calm enemies)')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),
   g('Magic', [
@@ -684,6 +695,7 @@ function loadActionKeybinds(store, saved, primary) {
   const dict = primary ? store.primary : store.secondary;
   const unknown = primary ? store.unknown : store.secondaryUnknown;
   for (const [code, name] of Object.entries(saved)) {
+    if (RETIRED_SET.has(name)) continue;
     const action = parseActionName(name);
     if (!dict.has(code) && action !== 'Unknown') dict.set(code, action);
     else unknown.set(code, name);
@@ -697,7 +709,7 @@ function loadSharedKeybinds(store, saved, primary) {
   const unknown = primary ? store.unknown : store.secondaryUnknown;
   const carried = primary ? store.sharedUnknown : store.secondarySharedUnknown;
   for (const [code, names] of Object.entries(saved)) {
-    const list = (Array.isArray(names) ? names : []).filter((n) => typeof n === 'string');
+    const list = (Array.isArray(names) ? names : []).filter((n) => typeof n === 'string' && !RETIRED_SET.has(n));
     if (!dict.has(code) && unknown.has(code)) { if (list.length) carried.set(code, { owner: unknown.get(code), names: list }); continue; }
     const kept = [];
     for (const name of list) {

@@ -8,7 +8,9 @@ import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
 import { NYX_GEAR, NYX_GARMENTS, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
 import { wildMaskOf } from '../wildZone.js';
 import { INSIGNIA } from '../../net/insignia.js';
-import { nyxFound, nyxTotal, buyInsignia, equipTitle, equipAura } from '../../net/accountClient.js';
+import { nyxFound, nyxTotal, nyxExchange, buyInsignia, equipTitle, equipAura } from '../../net/accountClient.js';
+import { NYX_SHARDS_PER_TOKEN, NYX_EXCHANGE_WEEK_MAX, NYX_EXCHANGE_LOTS } from '../../net/nyxExchangeLaw.js';
+import { shardsHeld, spendShards, shardsText } from '../../items/reforge.js';
 import { registerPlayerKillListener } from '../../player/playerKills.js';
 import { powerKind } from '../../items/lootPowers.js';
 import { TITLE_TEXT, AURA_TEXT } from '../../ui/playerBadge.js';
@@ -157,6 +159,36 @@ export function createCromwarkHost(deps) {
     if (r.ok) { deps.clink?.(); deps.saved?.(); }
     return r;
   }
+  /** The week's shard trade as the account service last told it. @type {{ taken: number, max: number } | null} */
+  let week = null;
+  async function readWeek() {
+    const io = deps.io?.();
+    if (!io) return;
+    const r = await nyxExchange(io, 0).catch(() => null);
+    if (r?.ok) week = { taken: Number(r.data?.taken) || 0, max: Number(r.data?.max) || NYX_EXCHANGE_WEEK_MAX };
+  }
+  /** Welkynd Shards for `n` Dusk Tokens: the account service agrees the week's room first, then the shards go. @param {number} n */
+  async function trade(n) {
+    const items = deps.items?.() ?? [];
+    const io = deps.io?.();
+    if (!io) return { ok: false, text: t('nyx.tradeOffline', 'Sign in to trade shards with Nyx.') };
+    const cost = n * NYX_SHARDS_PER_TOKEN;
+    if (shardsHeld(items) < cost) return { ok: false, text: t('nyx.short', 'You need {coins}.', { coins: shardsText(cost) }) };
+    if (busy) return { ok: false, text: t('nyx.busy', 'Nyx is busy.') };
+    busy = true;
+    try {
+      const r = await nyxExchange(io, n).catch(() => null);
+      if (!r?.ok) return { ok: false, text: t('nyx.tradeFailed', 'Nyx could not trade right now.') };
+      week = { taken: Number(r.data?.taken) || 0, max: Number(r.data?.max) || NYX_EXCHANGE_WEEK_MAX };
+      const given = Math.max(0, Math.trunc(Number(r.data?.given) || 0));
+      if (!given) return { ok: false, text: t('nyx.tradeWeek', 'Nyx takes no more shards from you this week.') };
+      if (!spendShards(items, given * NYX_SHARDS_PER_TOKEN)) return { ok: false, text: t('nyx.tradeGone', 'Your shards were gone before Nyx could take them.') };
+      giveNyxCoins(items, given);
+      deps.clink?.(); deps.saved?.();
+      return { ok: true, text: t('nyx.traded', 'Traded {shards} for {coins}.', { shards: shardsText(given * NYX_SHARDS_PER_TOKEN), coins: nyxCoinsText(given) }) };
+    } finally { busy = false; }
+  }
+
   async function buyTitle(id) {
     const o = nyxTitles().find((x) => x.id === id);
     const io = deps.io?.();
@@ -206,7 +238,9 @@ export function createCromwarkHost(deps) {
       gear: () => NYX_GEAR.map((g) => ({ id: g.id, name: g.name, brief: `${g.power.name}: ${g.power.brief}`, price: g.price })),
       garments: () => NYX_GARMENTS.map((g) => ({ id: g.id, name: g.name, price: g.price })),
       titles: titleRows, buy, buyTitle, wearTitle, busy: () => busy,
-      load: () => deps.loadWardrobe?.(),
+      shards: () => ({ held: shardsHeld(deps.items?.() ?? []), per: NYX_SHARDS_PER_TOKEN, lots: NYX_EXCHANGE_LOTS, taken: week?.taken ?? null, max: week?.max ?? NYX_EXCHANGE_WEEK_MAX, online: !!deps.io?.() }),
+      trade,
+      load: () => Promise.all([deps.loadWardrobe?.(), readWeek()]).then(() => {}),
       onClose: () => { win = null; },
     });
     if (win) deps.show?.(win);

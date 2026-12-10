@@ -3,6 +3,8 @@
 // journeys and teleport rules, and what the maps show of players there.
 
 import { setMidScreenText } from '../ui/midScreenText.js';
+import { CARGO_TEXT, wagonHasTradeGoods } from '../trade/overland/cargoLock.js';
+import { isLandGood } from '../trade/overland/landGoods.js';
 import { areEnemiesNearby, foeAlerted } from '../characters/encounters.js';
 import { audio } from '../audio/audio.js';
 import { betterAmbience } from '../audio/betterAmbience.js';
@@ -46,6 +48,7 @@ import { noteFirstUse } from '../ui/tutorials.js';
 import { playerMeleeCanHit } from '../combat/playerWeapon.js';
 import { playerPainVoice, playPlayerVoice } from '../combat/hostCombat.js';
 import { projectToScreen } from '../player/tapRay.js';
+import { mountHitTextPlace } from '../ui/hitTextPlace.js';
 import { QUICK_SAVE_NAME } from '../saves/saveSlots.js';
 import { readWildReceipt, wildFallGraceS } from '../net/wildReceipt.js';
 import { realmGoldAct } from '../saves/realmSaves.js';
@@ -75,11 +78,15 @@ export function createWildWorld(shared) {
     _wdunCrows, _wdunLocks, _wildHallKeys, _wildMarkAt, _wildMarkKeys, cam, campToWire, canvas, checkpointGateOpen,
     cityGuards, collider, droppedLoot, duelBody, duelEnemyNear, duelMgr, duelWorldOf, etherSea, exteriorFoes,
     gamePaused, hccOn, hccRuntime, heightAt, hitEffects, locationIndex, makeInventoryWindow, maps, myGuildTag,
-    NO_BODIES, onlineCheckpoint, peerName, player, playerTravelPixel, realmSession, seaVentures, socialLink, state,
+    NO_BODIES, onlineCheckpoint, peerName, player, playerTravelPixel, realmSession, saveSoon, seaVentures, socialLink, state,
     townTalk, tradeSay, wdunDayNow, weaponRig, wildAccount, wildActiveOf, wildHallFree, wildHallStandOf,
     worldMoveBusy, worldQuickSave,
   } = shared;
   let _wildMarkKey = 0;
+  mountHitTextPlace({
+    view: () => ({ proj: shared._lastProj, view: shared._lastView }), size: () => shared._canvasSize(), rect: worldViewportRect,
+    foes: () => { const m = shared.modes, mode = m?.mode ?? 'exterior'; return mode === 'dungeon' ? m.dungeonCtx?.foes ?? [] : mode === 'exterior' ? exteriorFoes.foes : m.interiorFoes?.foes ?? []; },
+  });
   function wildMarksFrame(proj, view, eye) {
     if (typeof document === 'undefined') return;
     const covered = townTalk.overlayActive || gamePaused() || !!townTalk.hudHidden || _mode() !== 'exterior' || !!shared.travelView?.active;
@@ -755,9 +762,20 @@ export function createWildWorld(shared) {
     return false;
   };
 
+  const recoverUnstuckWagon = () => {
+    if (!hccOn() || !hccRuntime.recoverWagonAfterUnstuck()) return;
+    if (wagonHasTradeGoods(playerEntity)) {
+      const items = playerEntity.wagonItems;
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (isLandGood(items[i])) items.splice(i, 1);
+      }
+      townTalk.say(CARGO_TEXT.unstuckLoss);
+    }
+    saveSoon.changed();
+  };
   const unstuckNow = () => {
     // Unstuck can run before the modes machine exists, so read it optionally.
-    let moved = shared.modes?.unstuck?.();
+    let moved = shared.modes?.unstuck?.(recoverUnstuckWagon);
     if (!moved && (shared.modes?.mode ?? 'exterior') === 'exterior') moved = unstuckOutdoors();
     return moved;
   };
@@ -809,10 +827,11 @@ export function createWildWorld(shared) {
     (async () => {
       try {
         shared.modes?.forceExitToExterior();
-        await _teleportToPixel(town.mapPixel.x, town.mapPixel.y, null, { reposition: REPOSITION.RandomStartMarker });
+        await _teleportToPixel(town.mapPixel.x, town.mapPixel.y, null, { reposition: REPOSITION.RandomStartMarker, unstuck: true });
         surfacePlayer();
         hudFade.fadeHUDFromBlack();
         townTalk.say('You find your way to the nearest town.');
+        recoverUnstuckWagon();
       } catch (e) { console.error('[unstuck] the road to town failed:', e?.message ?? e); hudFade.clearFade(); } finally { shared._teleporting = false; }
     })();
     return true;

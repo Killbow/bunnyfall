@@ -25,6 +25,7 @@ import { cancelHeldAttacks, releaseHeldOnFocusLoss } from './focusRelease.js';
 import { releaseLook, requestLook, setCursorActive } from '../player/pointerLock.js';
 import { survivalOn } from '../systems/survival/switch.js';
 import { toggleStatusReadout } from './statusBox.js';
+import { worldSaveRefusal } from '../world/worldSaveLoad.js';
 
 /** @param {any} shared */
 export function createWorldKeys(shared) {
@@ -66,7 +67,8 @@ export function createWorldKeys(shared) {
     quickSave: worldQuickSave,
     quickLoad: worldQuickLoad,
     relock: () => requestLook(canvas),
-    savingPrevented: () => !!shared.naval?.saveRefused?.() || !!shared.modes?.cardTableLive?.() || !!shared.modes?.gambitStaked?.() || !!shared.modes?.iliacStaked?.() || !!shared.poiTest?.active(),
+    // A string is the reason, which the pause menu's Save page shows.
+    savingPrevented: () => worldSaveRefusal(shared),
     loadingPrevented: () => !!shared.online,
     timers: timersSource,
     post: postSource,

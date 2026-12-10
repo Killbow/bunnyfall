@@ -1,4 +1,4 @@
-import { loadImg, nativeMetrics, drawImg, drawImgSub, drawImgCrop, shadowText, DEFAULT_TEXT_COLOR } from './nativePanel.js';
+import { loadImg, nativeMetrics, drawImg, drawImgSub, drawImgCrop, drawRect, shadowText, DEFAULT_TEXT_COLOR } from './nativePanel.js';
 import { getBool } from '../platform/settings.js';
 import { bindings } from './input.js';
 import { getBinding } from './inputActions.js';
@@ -37,7 +37,7 @@ import {
   storeCapacityOf,
   theftTarget,
 } from '../items/inventorySession.js';
-import { isEquipped, equipItem, unequipSlot, isForbiddenEquip, isBrokenItem, EQUIP_SLOTS, FORBIDDEN_EQUIPMENT_TEXT_ID, ITEM_BROKEN_TEXT_ID, equipDelaySnapshot, billEquipDelayOnClose } from '../characters/equip.js';
+import { isEquipped, equipItem, unequipSlot, isForbiddenEquip, isBrokenItem, EQUIP_SLOTS, FORBIDDEN_EQUIPMENT_TEXT_ID, ITEM_BROKEN_TEXT_ID, equipDelaySnapshot, billEquipDelayOnClose, loadoutNumber, switchLoadout } from '../characters/equip.js';
 import { drawPaperDoll, refreshPaperDoll, slotAtPaperDoll, ARMOR_LABEL_POS } from './paperDoll.js';
 import { getPref } from './uiPrefs.js';
 import { LIST_SLOTS, scrollerHit, applyScroll, makeIconDrawer, preloadIconRecord, drawStackLabel, safeScrollIndex, beginScrollerDrag, dragScrollerIndex,
@@ -81,6 +81,7 @@ export const INV_RECTS = Object.freeze({
   itemInfoPanel: [223, 145, 37, 32],
   infoCutout: [196, 68, 50, 37],
 });
+const LOADOUT_RECTS = [[50, 184, 54, 13], [104, 184, 54, 13]];
 export const ACCESSORY_SLOT_MIN = EQUIP_SLOTS.Amulet0;
 export const ACCESSORY_SLOT_MAX = EQUIP_SLOTS.Crystal1;
 export const ACCESSORY_RECTS = Object.freeze(
@@ -852,6 +853,14 @@ export class NativeInventoryWindow {
     if (!right) {
       if (inRect(R.exit, vx, vy)) { this._close(); return true; }
       for (const t of TABS) if (inRect(TAB_RECT[t], vx, vy)) { this._setTab(t); return true; }
+      const loadout = LOADOUT_RECTS.findIndex(rect => inRect(rect, vx, vy)) + 1;
+      if (loadout && this.hooks.entity) {
+        if (loadout !== loadoutNumber(this.hooks.entity)) {
+          switchLoadout(this.hooks.entity);
+          refreshPaperDoll(this.hooks.entity);
+        }
+        return true;
+      }
       for (const mode of MODES) {
         if (!inRect(R[mode], vx, vy)) continue;
         audio.playOneShot(SOUND.ButtonClick, 1);
@@ -931,6 +940,15 @@ export class NativeInventoryWindow {
     const av = showPaperdoll ? this.hooks.entity?.armorValues : null;
     if (av) ARMOR_LABEL_POS.forEach(([lx, ly], i) =>
       shadowText(renderer, font, String(armorLabelValue(av[i] ?? 100, entityArmorDisplayMod(this.hooks.entity, i))), m, 49 + lx, 13 + ly));
+    if (this.hooks.entity) {
+      const active = loadoutNumber(this.hooks.entity);
+      LOADOUT_RECTS.forEach(([x, y, w, h], index) => {
+        const number = index + 1;
+        drawRect(renderer, m, x, y, w, h, number === active ? [0.26, 0.21, 0.1, 1] : [0.08, 0.07, 0.05, 1]);
+        shadowText(renderer, font, t('inventory.loadout', 'Loadout {number}', { number }), m, x, y + 3,
+          { align: 'center', w, scale: 0.65 });
+      });
+    }
     const wornSlots = this.hooks.entity?.equip?.slots;
     if (wornSlots) {
       for (let slot = ACCESSORY_SLOT_MIN; slot <= ACCESSORY_SLOT_MAX; slot++) {

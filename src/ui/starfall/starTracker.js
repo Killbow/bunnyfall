@@ -61,7 +61,7 @@ ${partyUnder()}
 .star-hud.held .star-hud-phase { color: ${STAR_GOLD_CSS}; }
 @keyframes star-low { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .star-hud.low .star-hud-fill { animation: none; } }
-.star-hud-left { font-size: 13px; margin-top: 4px; color: #c9bde0; font-variant-numeric: tabular-nums; }
+.star-hud-left { font-size: 13px; margin-top: 4px; color: #c9bde0; font-variant-numeric: lining-nums tabular-nums; }
 .star-hud-left:empty, .star-hud-coven:empty { display: none; }
 @media (max-width: 640px) {
   .star-hud, .star-hud.touch { --star-floor: 16%; top: max(var(--star-floor), ${under(PARTY_TOUCH_TOP)}); padding: 7px 10px 8px; }

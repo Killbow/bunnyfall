@@ -1,11 +1,12 @@
 import { audio, setOneShotObserver } from '../audio/audio.js';
+import { createCombatLog } from '../ui/combatLog.js';
 import { PLAYER_HIT_VOLUME } from '../audio/soundClips.js';
 import { madeRuleHere, madeSaysHere } from '../characters/madeLevel.js';
 import { mentorStatusText } from '../characters/mentorMode.js';
 import { playerEntity, staffPowers, surfacePlayer } from '../characters/playerEntity.js';
 import { setSplashObserver } from '../combat/hitEffects.js';
 import { seatAtMapId } from '../guilds/townSeats.js';
-import { allyCastSpell, allyCastTargetLine } from '../magic/allyCast.js';
+import { allyCastSpell, allyCastTargetLine, ALLY_CAST_LEVEL_MAX } from '../magic/allyCast.js';
 import { receiveWaypointLine } from '../maps/mapWaypoints.js';
 import { restAloneText } from '../party/partyRestLaw.js';
 import { appStorage } from '../platform/appStorage.js';
@@ -206,7 +207,7 @@ export function createOnlineSessionWorld(shared) {
       const targetLine = allyCastTargetLine(who, spell.name);
       if (loud && (!mate || _mateGiftGate(targetLine))) townTalk.say(targetLine);
       const before = playerEntity.health;
-      magic.applySpellToPlayer(spell, d.level, null, { allyCast: true, strangerCast: !mate }); shared.egClient?.menderGrace?.(id, playerEntity.health - before);
+      magic.applySpellToPlayer(spell, Math.min(ALLY_CAST_LEVEL_MAX, d.level), null, { allyCast: true, strangerCast: !mate }); shared.egClient?.menderGrace?.(id, playerEntity.health - before);
       const healed = Math.max(0, Math.trunc(playerEntity.health - before));
       if (healed > 0 && loud) townTalk.say(`You are healed ${healed} points.`);
       if (healed > 0) shared.gateCourt?.healedBy?.(id, healed);
@@ -312,15 +313,18 @@ export function createOnlineSessionWorld(shared) {
     globalThis.addEventListener?.('pagehide', () => caravanVisitLink.close());
   };
   shared.tavernBridge = null;
+  let combatLogOff = /** @type {(() => void) | null} */ (null);
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
-    shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt() });   // BUNNYFALL RP-TALK: bubbles, voices, languages, typing dots
+    shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt(), socialLink });
     shared.tavernBridge = realmSession ? discordTavern(shared.chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
     shared.chatLinks = new Map();
     shared.redChat = (line) => { if (!shared.chatLog) return false; shared.chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
     shared.chatLog.push(shared.chatLog.active, { text: CHAT_GREETING_TEXT, system: true }, { quiet: true });
     shared.staffHost = createStaffFreezeHost(shared.chatLog, socialLink, shared.online, shared.staffHost);
+    combatLogOff?.();
+    combatLogOff = createCombatLog(shared.chatLog, { peerName });
     const mutedOnce = mutedNotices();
     const onMuted = ({ until }) => {
       if (!mutedOnce(until, Date.now())) return;
@@ -337,7 +341,14 @@ export function createOnlineSessionWorld(shared) {
     for (const tab of shared.chatLog.tabs) {
       if (!tab.link) continue;
       const link = new OnlineSession({ url: shared.online.url, name: shared.online.name, look: shared.online.look, id: shared.online.id, secret: shared.online.secret, presence: false, wave: pageWave, wire2: true });
-      link.onChat = (line) => (tab.room === SOCIAL_ROOM && line.ch === 'whisper' && whispers.heard(line)) || (tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') && receiveWaypointLine(line)) || shared.chatLog.push(tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') ? line.ch : tab.id, line);
+      link.onChat = (line) => {
+        if (tab.room === SOCIAL_ROOM && line.ch === 'whisper' && whispers.heard(line)) return;
+        if (tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild')) {
+          if (!receiveWaypointLine(line) && shared.chatLog.push(line.ch, line)) shared.talk?.groupHeard(line);
+          return;
+        }
+        shared.chatLog.push(tab.id, line);
+      };
       link.onRoll = (line) => shared.chatLog.push(tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') ? line.ch : tab.id, line);
       link.onRed = (line) => shared.chatLog.pushAll({ text: line.text, at: line.at, red: true });
       link.onMuted = onMuted;
@@ -347,6 +358,8 @@ export function createOnlineSessionWorld(shared) {
       shared.chatLinks.set(tab.id, link);
       shared.staffHost.wire(link);
       if (tab.room === SOCIAL_ROOM) {
+        link.onChatTyping = (frame) => shared.talk?.groupTyping.receive(frame);
+        link.talkOut = shared.talk?.groupOut ?? null;
         shared.relayCfgLink = link;
         link.onRelayCfg = (m) => shared.chatLog.push(shared.relayCfgTab ?? tab.id, { text: m.error ? `Relay: ${m.error}.` : `Relay: ${m.k} is now ${m.v === '' ? 'unset' : m.v}.`, system: true });
         link.onFound = (f) => shared.chatLog.push(shared.findTab ?? tab.id, { text: foundText(f), system: true });
@@ -407,7 +420,7 @@ export function createOnlineSessionWorld(shared) {
           const say = (t) => shared.chatLog.push(tabId, { text: t, system: true });
           if (/cancel/i.test(text) || shared._unstuckWait) { if (shared._unstuckWait) { shared.unstuckCancel('You stay where you are.'); } else say('Nothing to cancel.'); return true; }
           const madeUnstuck = madeRuleHere('unstuck');
-          if (madeUnstuck === 'wayHome') { if (shared.sdWayHome()) say('You find your way back outside.'); return true; }
+          if (madeUnstuck === 'wayHome') { if (shared.sdWayHome({ unstuck: true })) say('You find your way back outside.'); return true; }
           if (madeUnstuck === 'refused') { say(madeSaysHere('unstuck')); return true; }
           const reach = wildHere() && cromwarkPeace(wildZoneKind());
           const inZone = wildHere() && !(TEST_GODMODE && staffPowers().god);

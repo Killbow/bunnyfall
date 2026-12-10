@@ -33,6 +33,7 @@ export function createTownProbes(host) {
       return JSON.stringify(out);
     };
     window.__talk = () => JSON.stringify(townTalk._debug());
+    window.__askNews = () => townTalk._askNews?.() ?? null;
     window.__heldPose = (spec) => (spec ? weaponRig?.setHeldPose?.(spec) : weaponRig?.heldPose?.());
     window.__chargenRace = () => townTalk._debug().overlayFlow?.race?.key ?? null;
     window.__chargenConfirm = () => townTalk._debug().overlayFlow?.raceConfirm ?? null;

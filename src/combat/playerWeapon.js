@@ -191,7 +191,7 @@ export class PlayerWeapon {
     return strikeHandOf({ mode: this.handsMode, lead: this.leadHand, last: this._lastHand, sinceLast: this.machine.now - this._lastEnd });
   }
 
-  _attack(state, { lead = false } = {}) {
+  basicSwing(state, { lead = false } = {}) {
     return this._swing(state, lead ? { hand: this.leadHand, flurry: false, off: false } : this._nextStrike());
   }
 
@@ -245,6 +245,7 @@ export class PlayerWeapon {
     attackThreshold = getFloat('Controls', 'WeaponAttackThreshold', 0.001, 1.0),
     swingMode = getInt('Controls', 'WeaponSwingMode', 0, 2),
     bowDrawback = getBool('Controls', 'BowDrawback'),
+    startMelee = strike => this.basicSwing(strike),
     cancelHeld = false,
     rolls = Math.random,
   } = {}) {
@@ -285,7 +286,7 @@ export class PlayerWeapon {
       if (!held) { this._gestureClear(); return null; }
       if (!(rise || swingMode === 2)) { this._gestureClear(); return null; }
       const strike = this._rollClickStrike(rolls);
-      return this._attack(strike) ? strike : null;
+      return startMelee(strike) ? strike : null;
     }
     this._clickHeld = false;
     if (!held) { this._tracking = false; this._gestureClear(); return null; }
@@ -296,7 +297,7 @@ export class PlayerWeapon {
     const angle = Math.atan2(-sum[1], sum[0]) * 180 / Math.PI;
     const strike = DIRECTION_TO_STRIKE[gestureDirection(angle)];
     this._gestureClear();
-    if (strike && this._attack(strike)) return strike;
+    if (strike && startMelee(strike)) return strike;
     return null;
   }
 
@@ -350,7 +351,7 @@ export class PlayerWeapon {
   techniqueStrike(strike, offhand = false) {
     const started = offhand ? this.pairedShortBlade && this._swing(strike, {
       hand: this.leadHand === 'L' ? 'R' : 'L', flurry: false, off: true,
-    }) : this._attack(strike, { lead: true });
+    }) : this.basicSwing(strike, { lead: true });
     if (!started) return false;
     if (this.machine.isBow) this.lastDrawMs = this._bowAnimTimeMs();
     return true;
@@ -364,17 +365,37 @@ export class PlayerWeapon {
       return 'StrikeDown';
     }
     const strike = this._rollClickStrike(rolls);
-    return this._attack(strike) ? strike : null;
+    return this.basicSwing(strike) ? strike : null;
   }
 
   // Read every step because syncWorn swaps the weapon whenever the player sheathes.
-  update(dt) {
+  endLoadoutAttack() {
+    this.cancelHold();
+    const { now, cooldownUntil } = this.machine;
+    Object.assign(this.machine, createWeaponMachine(false), { now, cooldownUntil });
+    this.techniqueBlow = null;
+    this.strike = null;
+    this._lastHand = null;
+    this._lastEnd = -Infinity;
+  }
+
+  selectSkillHand(hand) {
+    this.usingRightHand = hand === 'R';
+    this.applyWeapon();
+    this.syncWeaponMachine();
+  }
+
+  syncWeaponMachine() {
     const t = weaponTypeForItem(this.weapon);
     this.machine.isUnarmed = t === WEAPON_TYPES.Melee || t === WEAPON_TYPES.Werecreature;
     this.machine.isBow = t === WEAPON_TYPES.Bow;
     this.machine.bowIdleDrawn = this.machine.isBow && !getBool('Controls', 'BowDrawback');
     this._tuneClassic(t, this.weapon);
-    const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.techniqueBlow?.tempo);
+  }
+
+  update(dt) {
+    this.syncWeaponMachine();
+    const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.swingTempo);
     if (evs.includes('done')) { this._lastHand = this.strike?.hand ?? this.leadHand; this._lastEnd = this.machine.now; this.strike = null; }
     return evs;
   }
@@ -388,8 +409,15 @@ export class PlayerWeapon {
       : bowRecovery(this.liveSpeed, held);
   }
 
+  get swingTempo() {
+    if (this.techniqueBlow) return this.techniqueBlow.tempo;
+    const pairedFlurry = this.strike?.flurry && this.pairedShortBlade
+      && weaponSkillUsed(this.restingWeapon?.templateIndex) === SKILLS.ShortBlade;
+    return pairedFlurry ? 1.30 : 1;
+  }
+
   strikeSchedule(dt = 0) {
-    return blowSchedule(this.machine, this.liveSpeed, this.animCtx?.() ?? null, dt, this.techniqueBlow?.tempo);
+    return blowSchedule(this.machine, this.liveSpeed, this.animCtx?.() ?? null, dt, this.swingTempo);
   }
 
   pose() {
@@ -413,6 +441,8 @@ export class PlayerWeapon {
     const techOn = (foe) => !!tb && !playerBody(foe);
     const ordered = [];
     const off = this.offStrike;
+    // One swing token for every foe this hit strikes: Cast When Strikes takes one turn per swing (enchantments.js).
+    const swing = {};
     const offToHit = off ? offHandToHit(playerCombat ? liveStat(playerCombat, 'agility') : 50) : 0;
     const strike = (foe, distance) => {
       const secondary = (tb?.struck?.size ?? 0) > 0;
@@ -439,7 +469,7 @@ export class PlayerWeapon {
       const rolled = calculateAttackDamage(playerCombat, foe.entity, {
         ...opts, say, ...(repeatBeat ? { blowWeight: 0 } : {}),
         armorPierce: tb?.ability ? tb.armorPierce : undefined,
-        unaware, opening,
+        unaware, opening, swing,
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
         onInflictPoison: onPoison ? (att, tgt, pt) => onPoison(foe, pt) : null,
       });

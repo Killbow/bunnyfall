@@ -18,6 +18,8 @@ import { WEAPONS } from '../characters/weapons.js';
 import { repoolWeapon } from '../items/conditionRepair.js';
 import { creditOwnMend } from '../items/foundMark.js';
 import { stampedTier } from '../items/rarityTier.js';
+import { strikeCastLevel } from '../items/strikeLevel.js';
+import { extraSpellPointsCap } from '../combat/balance/items.js';
 export { ENCHANTMENT_TYPES };
 
 export const classicEnchantmentType = (type) =>
@@ -238,10 +240,10 @@ const REGISTRY = new Map([
   }],
   [T.CastWhenStrikes, {
     flags: PAYLOAD.Strikes,
-    strikes({ param, entity, target, damage, ctx }) {
+    strikes({ param, entity, target, damage, ctx, item }) {
       if (!target || damage === 0 || target.warded) return null;
       const record = ctx?.spellsByIndex?.()?.get?.(param);
-      if (record) ctx?.applySpellToTarget?.(record, entity, target);
+      if (record) ctx?.applySpellToTarget?.(record, entity, target, strikeCastLevel(item, entity));
       return { durabilityLoss: DURABILITY_LOSS_ON_STRIKE };
     },
   }],
@@ -253,7 +255,7 @@ const REGISTRY = new Map([
       if (param < 4) apply = ctx?.season?.() === param;
       else if (param <= 6) apply = ctx?.moonPhase?.(param) ?? false;
       else apply = anyNearbyOfAffinity(ctx, param - 7, EXTRA_SPELL_PTS_NEARBY_RADIUS);
-      if (apply) mods.maxMagicka += EXTRA_SPELL_PTS_MAX_INCREASE;
+      if (apply) mods.extraSpellPoints = (mods.extraSpellPoints ?? 0) + EXTRA_SPELL_PTS_MAX_INCREASE;
     },
   }],
   [T.PotentVs, {
@@ -444,7 +446,31 @@ export function anyNearbyOfAffinity(ctx, affinityParam, range) {
   return nearby.some((f) => f.team !== 'PlayerAlly' && !f.spared && mobileAffinityMatches(f.mobileType, affinityParam));
 }
 
-export function doItemEnchantmentPayloads(flags, item, { entity = null, target = null, damage = 0, round = 0, nowMinutes = null, ctx = null, collection = null } = {}) {
+// Cast When Strikes takes turns: the item's distinct strike spells, in stored row order up to the first unknown row,
+// fire one per swing. Duplicate rows fold into one entry (DECISIONS D9). The cursor is runtime-only, keyed by item.
+// A swing that strikes several foes (one `swing` token) casts the same spell on each and wears the item once.
+const strikeTurns = new WeakMap();
+export function strikeSpells(enchantments) {
+  const out = [];
+  for (const e of enchantments ?? []) {
+    if (!REGISTRY.get(e?.type)) break;
+    if (e.type === T.CastWhenStrikes && !out.includes(e.param)) out.push(e.param);
+  }
+  return out;
+}
+function strikeTurn(item, spells, swing) {
+  let s = strikeTurns.get(item);
+  if (!s) strikeTurns.set(item, (s = { next: 0, swing: null, param: null }));
+  if (swing != null && s.swing === swing && spells.includes(s.param)) return { s, param: s.param, again: true };
+  return { s, param: spells[s.next % spells.length], again: false };
+}
+// The spell the item's next swing casts, for tooltips and tests.
+export function nextStrikeSpell(item) {
+  const spells = strikeSpells(itemEnchantments(item));
+  return spells.length ? strikeTurn(item, spells, null).param : null;
+}
+
+export function doItemEnchantmentPayloads(flags, item, { entity = null, target = null, damage = 0, round = 0, nowMinutes = null, ctx = null, collection = null, swing = null } = {}) {
   let damageOut = damage;
   ctx = mergeCtx(ctx);
   // Leech stamps are read back against the absolute minute, so a caller with no clock takes the host clock, not 0.
@@ -453,6 +479,9 @@ export function doItemEnchantmentPayloads(flags, item, { entity = null, target =
   if (!enchantments) return damageOut;
   if (flags & PAYLOAD.Unequipped) _fx.removeItemPinnedEffects?.(entity, item);
   const seen = new Set();
+  const spells = (flags & PAYLOAD.Strikes) ? strikeSpells(enchantments) : [];
+  const turn = spells.length ? strikeTurn(item, spells, swing) : null;
+  let turnTaken = false;
   for (const e of enchantments) {
     const row = REGISTRY.get(e.type);
     if (!row) {
@@ -464,8 +493,17 @@ export function doItemEnchantmentPayloads(flags, item, { entity = null, target =
     if ((flags & PAYLOAD.Equipped) && (row.flags & PAYLOAD.Equipped)) row.equipped?.(env);
     if (flags & PAYLOAD.Unequipped) row.unequipped?.(env);
     if ((flags & PAYLOAD.Used) && (row.flags & PAYLOAD.Used)) applyResults(row.used?.(env), env);
-    if ((flags & PAYLOAD.Strikes) && (row.flags & PAYLOAD.Strikes)) {
-      const r = row.strikes?.(env);
+    const turnRow = e.type === T.CastWhenStrikes;
+    if ((flags & PAYLOAD.Strikes) && (row.flags & PAYLOAD.Strikes) && !(turnRow && (turnTaken || e.param !== turn?.param))) {
+      if (turnRow) turnTaken = true;
+      let r = row.strikes?.(env);
+      if (turnRow && r) {
+        const { s, param, again } = turn;
+        s.next = spells.indexOf(param) + 1;
+        s.swing = swing;
+        s.param = param;
+        if (again) r = { ...r, durabilityLoss: 0 };
+      }
       if (r?.strikesModulateDamage) damageOut += r.strikesModulateDamage;
       applyResults(target?.spareGear && r?.durabilityLoss ? { ...r, durabilityLoss: 0 } : r, env);
     }
@@ -504,7 +542,7 @@ function applyResults(r, env) {
 export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true } = {}) {
   ctx = mergeCtx(ctx);
   const mods = {
-    maxMagicka: 0, increasedArmorMod: 0, decreasedArmorMod: 0, chanceToHitMod: 0, absorbsSpells: false,
+    maxMagicka: 0, extraSpellPoints: 0, increasedArmorMod: 0, decreasedArmorMod: 0, chanceToHitMod: 0, absorbsSpells: false,
     weightAllowanceMult: 0, skillMods: {},
     improvedAcuteHearing: false, improvedAthleticism: false, improvedAdrenalineRush: false,
   };
@@ -516,8 +554,11 @@ export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true
       if ((row.flags & PAYLOAD.Held) && firstOfKind(seen, e)) row.constant?.({ param: e.param, entity, item, ctx, mods });
     }
   }
+  if (mods.extraSpellPoints > 0) {
+    mods.maxMagicka += Math.min(mods.extraSpellPoints, extraSpellPointsCap(entity?.level ?? 1));
+  }
   entity._enchantMods = mods;
-  entity.maxMagickaModifier = mods.maxMagicka;
+  entity.maxMagickaModifier = mods.maxMagicka + (entity._mageryModifier ?? 0);
   if (clampMagicka && (entity.magicka ?? 0) > (entity.maxMagicka ?? 0) && typeof entity.maxMagicka === 'number') entity.magicka = entity.maxMagicka;
   return mods;
 }
@@ -593,7 +634,7 @@ export const liveMaxMagicka = (entity) => {
 };
 
 setEnchantmentHooks({
-  onEquipChange: (entity) => { if (entity?._enchantMods || equippedEnchantedItems(entity).length) computeEnchantmentMods(entity); },
+  onEquipChange: (entity) => { if (entity?.isPlayer || entity?._enchantMods || equippedEnchantedItems(entity).length) computeEnchantmentMods(entity); },
   onItemBroken: (item, owner, say) => doItemEnchantmentPayloads(PAYLOAD.Breaks, item, { entity: owner, ctx: { say } }),
   onItemEquipped: (entity, item) => {
     if (!isEnchantedItem(item)) return;

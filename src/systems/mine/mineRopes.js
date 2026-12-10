@@ -5,12 +5,17 @@
 // collapse) a rope hangs at the mouth for that hall - a row along the mouth tunnel's first metres, pairs on either side
 // - and one in the hall, at its landing, that goes back up. Pressing a rope moves the body (`moveTo`, the host's
 // action teleport). Rope spots stand on the rock field's floor (cavernField.js).
+// BUNNYFALL (2026-12-09): a hall's rope back up hangs from the roof over its spot (`up`, the line's height above the
+// floor, found in the rock field), so the den's rope reads as the way up it is; the rope still takes the body to the
+// mouth tunnel's start, as before.
 import { t } from '../../ui/textManager.js';
 import { cavernField, cavernFloorAt } from '../../world/mine/cavernField.js';
 import { MINE_START_UP_M } from '../../world/mine/mineLocation.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 
 export const MINE_ROPE_IN_M = 3;
+// a hall's rope up looks for its roof this far over the floor, in these steps
+export const MINE_ROPE_ROOF = Object.freeze({ most: 48, step: 0.25 });
 export const MINE_ROPE_ROW = Object.freeze({ from: 1.5, apart: 0.8, side: 0.5 });
 export const MINE_ROPE_TEXT = Object.freeze({
   ropeDown: (/** @type {number} */ n, /** @type {number} */ depth) => t('mine.ropeDown', 'Rope down to cavern {n} ({depth} m down)', { n, depth }),
@@ -51,6 +56,14 @@ export function createMineRopes({ layout, send, moveTo, widowDead = () => false 
   };
   const chamberOf = (/** @type {{ s: number, c: number }} */ h) => layout.sections[h.s]?.chambers[h.c] ?? null;
   const hallSpots = halls.map((h) => settle(h.at) ?? h.at);
+  /** The rock's underside over floor spot `p`: how far up it is, or 0 (no field, or no roof within reach). */
+  const roofOver = (/** @type {number[]} */ p) => {
+    if (!field) return 0;
+    for (let d = 0.5; d <= MINE_ROPE_ROOF.most; d += MINE_ROPE_ROOF.step) if (field.sample(p[0], p[1] + d, p[2]) >= 0) return d - MINE_ROPE_ROOF.step / 2;
+    return 0;
+  };
+  const hallUps = halls.map(() => /** @type {number|null} */ (null));
+  const upOf = (/** @type {number} */ h) => (hallUps[h] ??= roofOver(hallSpots[h]));
 
   /** Whether feet stand on one of the hall's floors (see the head). */
   const onFloors = (/** @type {any} */ ch, /** @type {number[]} */ feet) => (ch.floors ?? [{ at: ch.c }]).some((/** @type {any} */ f, /** @type {number} */ k) => {
@@ -62,7 +75,7 @@ export function createMineRopes({ layout, send, moveTo, widowDead = () => false 
   let reached = /** @type {number[]} */ ([]);
   let gone = false;
   const sent = new Set();
-  /** @type {Array<{ key: string, kind: 'down'|'up', h: number, at: number[] }>} */
+  /** @type {Array<{ key: string, kind: 'down'|'up', h: number, at: number[], up?: number }>} */
   let shown = [];
   const restand = () => {
     shown = [];
@@ -70,7 +83,7 @@ export function createMineRopes({ layout, send, moveTo, widowDead = () => false 
       const at = onWay(MINE_ROPE_ROW.from + MINE_ROPE_ROW.apart * Math.floor(k / 2), MINE_ROPE_ROW.side * (k % 2 ? -1 : 1));
       if (at) shown.push({ key: `mine:rope:down:${h}`, kind: 'down', h, at });
     });
-    for (const h of reached) shown.push({ key: `mine:rope:up:${h}`, kind: 'up', h, at: hallSpots[h] });
+    for (const h of reached) shown.push({ key: `mine:rope:up:${h}`, kind: 'up', h, at: hallSpots[h], up: upOf(h) });
   };
   const parse = (/** @type {string} */ key) => { const m = KEY_RE.exec(String(key ?? '')); return m ? { kind: m[1], h: Number(m[2]) } : null; };
 

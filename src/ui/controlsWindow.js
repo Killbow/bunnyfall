@@ -8,7 +8,7 @@ import {
   createUnsavedKeybinds, currentDict, setUnsavedBinding, checkDuplicates,
   applyUnsavedKeybinds, resetUnsavedToDefaults, buttonText, ELONGATED_TEXT,
   INTERNAL_DUPE_COLOR, CROSS_DUPE_COLOR, comboFromEvent, removeKeybindPromptRows,
-  bindingHolders, stageReplace,
+  bindingHolders, stageReplace, createKeyCapture, captureDown, captureUp, captureWaitingOn, captureWaitText,
   canShareKey, stageShare, replacePromptRows, SHARED_KEY_COLOR,
 } from './controlsConfig.js';
 import { ToolTip } from './toolTip.js';
@@ -78,6 +78,7 @@ export class ControlsWindow {
     this.unsaved.joystick = createJoystickUnsaved(bindings());
     this.buttons = gridButtons().filter((b) => !HIDDEN_ACTIONS.includes(b.action));
     this.capture = null;
+    this._cap = createKeyCapture();
     this.top = null;
     this._noteRows = null;
     this._removeAction = null;
@@ -124,8 +125,8 @@ export class ControlsWindow {
       return;
     }
     if (this.capture) {
-      const combo = comboFromEvent(code, e);
-      this._bindCaptured(combo ?? code);
+      const next = captureDown(this._cap, code, e);
+      if (next != null) this._bindCaptured(next);
       return;
     }
     if (this.top && e?.repeat) return;
@@ -168,6 +169,13 @@ export class ControlsWindow {
       this._click();
       this._close();
     }
+  }
+
+  keyup(code, e = null) {
+    if (this._popup) { this._popup.keyup?.(code, e); this._popupDone(); return; }
+    if (!this.capture) return;
+    const mod = captureUp(this._cap, code);
+    if (mod != null) this._bindCaptured(mod);
   }
 
   hover(vx, vy) {
@@ -214,7 +222,7 @@ export class ControlsWindow {
       return true;
     }
     if (this.capture) {
-      const code = mouseCode(right ? 2 : (middle ? 1 : 0));
+      const code = captureDown(this._cap, mouseCode(right ? 2 : (middle ? 1 : 0)));
       this._bindCaptured(code);
       return true;
     }
@@ -235,7 +243,7 @@ export class ControlsWindow {
           if (currentDict(this.unsaved).get(b.action) == null) return true;
           this.top = 'remove';
           this._removeAction = b.action;
-        } else this.capture = b.action;
+        } else { this.capture = b.action; this._cap = createKeyCapture(); }
         return true;
       }
     }
@@ -304,7 +312,7 @@ export class ControlsWindow {
       m.ox + (TAB_RECTS.whichDict[0] + 2) * m.s, m.oy + (TAB_RECTS.whichDict[1] + 1) * m.s,
       m.s, DIM);
     if (this.capture) {
-      drawText(renderer, font, t('controls.pressKey', 'Press a key...'), m.ox + 4 * m.s, m.oy + 180 * m.s, m.s, TEXT_COLOR);
+      drawText(renderer, font, captureWaitingOn(this._cap) ? captureWaitText(this._cap) : t('controls.pressKey', 'Press a key...'), m.ox + 4 * m.s, m.oy + 180 * m.s, m.s, TEXT_COLOR);
     }
     if (this.top) {
       const rows = this.promptRows();

@@ -41,7 +41,7 @@ import { KT_WATCH_WAVES } from './ketch/ketchLaw.js';
 import { validWireAppearance } from './appearanceLaw.js';
 import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
-import { talkPoseOf, talkPoseChanged, talkChatOf } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
+import { talkPoseOf, talkPoseChanged, talkChatOf, isTalkGroup } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
 import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
@@ -481,8 +481,9 @@ export const POSE_NATIVES_PER_M = 40;
 export const nativePoseRoom = (key) => isCellRoom(key) || isBattleRoom(key) || !!privateInteriorOf(key);
 // A hello in a ground room says its ground number (gl), and the relay refuses less or none while groundGate is on.
 // A change to the ground moves this number, and RELAY_VERSION with it. 2: the baked river carving (world/erosionField.js).
-// 3: cliffs and pass lanes (world/cliffForms.js).
-export const GROUND_LAW = 3;
+// 3: cliffs and pass lanes (world/cliffForms.js). 4: the walked floor on the drawn surface's triangles, not a bilinear
+// blend (world/terrainHeightWorld.js).
+export const GROUND_LAW = 4;
 export const GROUND_LAW_WIRE_MAX = 65535;
 export const groundRoom = (key) => isLayered(key) || nativePoseRoom(key);
 // A close reason is at most 123 bytes, so the words for the player ride the error frame before it.
@@ -535,15 +536,37 @@ const HIT_SPELL_RANGE_TYPES = Object.freeze([0, 1, 2, 3, 4]);
 // relay bundle imports no system, and netProbe.mjs checks the two agree). The *PerLevel fields are divisors, so a
 // larger one only weakens a spell (Fenrik's Door Jam carries 25) and they keep the wire's own bound.
 export const HIT_SPELL_SETTING_TOPS = Object.freeze({
-  durationBase: 60, durationMod: 60, chanceBase: 100, chanceMod: 100,
-  magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 100, magnitudeLevelHigh: 100,
+  durationBase: 120, durationMod: 60, chanceBase: 100, chanceMod: 100,
+  magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 100, magnitudeLevelHigh: 100,
 });
-const withinSpellmaker = (spell) => spell.effects.every((e) => Object.entries(HIT_SPELL_SETTING_TOPS).every(([k, top]) => e[k] <= top));
+export const MAX_SCALING_LEVEL_WIRE_MAX = 100;
+export const validMaxScalingLevel = (v) => v === undefined || v === null || v === 0
+  || (Number.isInteger(v) && v >= 1 && v <= MAX_SCALING_LEVEL_WIRE_MAX);
+const DUR_BASE_CAP_WIRE_KEYS = new Set(['0,255', '1,0', '1,1', '1,2', '18,255', '19,255', '52,255', '53,255']);
+const isClassicMagWireEffect = (type, sub) => type === 7 || type === 9 || (type === 11 && sub <= 7) || (type >= 56 && type <= 63);
+export const withinSpellmaker = (spell) => !!spell && validMaxScalingLevel(spell.maxScalingLevel)
+  && Array.isArray(spell.effects)
+  && spell.effects.length > 0
+  && spell.effects.every((e) => {
+    if (!e || !Object.entries(HIT_SPELL_SETTING_TOPS).every(([k, top]) => (e[k] ?? 0) >= 0 && (e[k] ?? 0) <= top)) return false;
+    if ((e.magnitudeBaseLow ?? 0) > (e.magnitudeBaseHigh ?? 0)) return false;
+    if ((e.magnitudeLevelBase ?? 0) > (e.magnitudeLevelHigh ?? 0)) return false;
+    const sub = (e.subType ?? -1) & 0xff;
+    const key = `${e.type},${sub}`;
+    if ((e.durationBase ?? 0) + (e.durationMod ?? 0) > 120) return false;
+    if (DUR_BASE_CAP_WIRE_KEYS.has(key) && (e.durationBase ?? 0) > 60) return false;
+    if (e.ramp && (e.type !== 1 || sub > 2 || (e.durationBase ?? 0) < 5)) return false;
+    if (key === '20,255' && (e.chanceBase ?? 0) > 50) return false;
+    if (isClassicMagWireEffect(e.type, sub)) return (e.magnitudeBaseLow ?? 0) <= 100 && (e.magnitudeBaseHigh ?? 0) <= 100;
+    return (e.magnitudeBaseHigh ?? 0) + 4 * (e.magnitudeLevelHigh ?? 0) <= 500;
+  });
 export function hitSpellOf(data) {
   if (!data || data.sp == null) return null;
   const spell = castSpellOf(data.sp, HIT_SPELL_RANGE_TYPES);
   const level = Number.isInteger(data.lv) && data.lv >= 1 && data.lv <= CAST_LEVEL_MAX ? data.lv : null;
-  return spell && level !== null && withinSpellmaker(spell) ? { spell, level } : null;
+  if (!spell || level === null || !withinSpellmaker(spell)) return null;
+  const capped = spell.maxScalingLevel ? Math.min(level, spell.maxScalingLevel) : level;
+  return { spell, level: capped };
 }
 /**
  * One bound per peer hit frame: its blow (`dmg`) and its strike spell's damage share `max`, which an honest top spell
@@ -563,13 +586,16 @@ export function peerFrameBudget(blow, max) {
   };
 }
 export function hitSpellFields(record, level) {
-  if (!record || typeof record !== 'object') return null;
+  if (!record || typeof record !== 'object' || !validMaxScalingLevel(record.maxScalingLevel)) return null;
+  const cap = Number.isInteger(record.maxScalingLevel) && record.maxScalingLevel >= 1 ? record.maxScalingLevel : null;
   const sp = castSpellOf({
     name: String(record.name ?? ''), element: record.element, rangeType: record.rangeType, icon: 0,
+    ...(cap !== null ? { maxScalingLevel: cap } : {}),
     effects: (Array.isArray(record.effects) ? record.effects : []).filter((e) => e && Number.isInteger(e.type) && e.type >= 0),
   }, HIT_SPELL_RANGE_TYPES);
   if (!sp) return null;
-  return { sp, lv: Math.min(CAST_LEVEL_MAX, Math.max(1, Math.trunc(Number(level) || 1))) };
+  const rawLv = Math.max(1, Math.trunc(Number(level) || 1));
+  return { sp, lv: Math.min(CAST_LEVEL_MAX, cap !== null ? Math.min(rawLv, cap) : rawLv) };
 }
 export const whoIdOf = (m) => (m && typeof m.id === 'string' && ID_RE.test(m.id) ? m.id : null);
 // A cell frame comes from anyone and mints an enemy per record, so it carries at most CELL_FRAME_RECORDS_MAX
@@ -604,6 +630,8 @@ const bitsOf = (v) => { let n = 0; for (let x = v; x; x &= x - 1) n++; return n;
 // A u16 in MobileTypes' own space, where a mod's enemies join the classic 0-42 and 128-146.
 export const FOE_TYPE_MAX = 0xffff;
 export const SPELL_INDEX_MAX = 0xffff;
+/** An enemy's Attunement, element * 4 + stacks (combat/balance/spellArmor.js ATTUNE_WIRE_MAX). */
+export const FOE_ATTUNE_MAX = 19;
 // A record with any present field outside its law is refused whole, never half landed.
 export function validFoeRecord(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
@@ -616,6 +644,7 @@ export function validFoeRecord(r) {
   if (r.crs !== undefined) { if (!intIn(r.crs, 0, 24)) return null; out.crs = r.crs; }
   if (r.bt !== undefined) { if (!Number.isInteger(r.bt) || r.bt < 0 || r.bt > FOE_TRAITS_MAX) return null; out.bt = r.bt; }
   if (r.bv !== undefined) { if (!Number.isInteger(r.bv) || r.bv < 0 || r.bv > 100) return null; out.bv = r.bv; }
+  if (r.at !== undefined) { if (!intIn(r.at, 0, FOE_ATTUNE_MAX)) return null; out.at = r.at; }
   if (r.f !== undefined) {
     if (!Array.isArray(r.f) || r.f.length !== 3 || !r.f.every(Number.isFinite)) return null;
     if (Math.abs(r.f[0]) > POSE_BOUND || Math.abs(r.f[2]) > POSE_BOUND || Math.abs(r.f[1]) > POSE_Y_BOUND) return null;
@@ -777,7 +806,11 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // bounds) and its hidden bosses' `bw` and `bk` frames (BOSS_RELAY_MIN, src/net/bestiary/bossWire.js,
 // server/src/world/bossSite.js). world294: the `qf` frame, a party's word on
 // a quest file (QF_RELAY_MIN).
-export const RELAY_VERSION = 'world294';
+// world295: Party and Company chat carry character voices and private typing activity.
+// world296: Engine Fall's `ah` word, a fighter's companions and summons striking the Orrery Heart from their own purse
+// (ENGINE_ALLY_RELAY_MIN, server/src/world/engineFall.js).
+// world297: ground law 4, the walked floor on the drawn surface's triangles (world/terrainHeightWorld.js).
+export const RELAY_VERSION = 'world298';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1325,6 +1358,10 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'pose before hello' };
     const p = validPose(m.p);
     return p ? { t: 'pose', p } : { error: 'bad pose' };
+  }
+  if (m.t === 'chatTyping') {
+    if (!hasHello || !isTalkGroup(m.ch) || typeof m.on !== 'boolean') return { error: 'bad chat typing' };
+    return { t: 'chatTyping', ch: m.ch, on: m.on };
   }
   if (m.t === 'chat') {
     if (!hasHello) return { error: 'chat before hello' };
@@ -2030,9 +2067,9 @@ export const CAST_FRAME_MAX = 2 * 1024;
 export const CAST_HZ_MAX = 4;
 export const CAST_DEST_SENDERS_MAX = 8;
 export const CAST_IN_HZ_MAX = CAST_HZ_MAX * 2;
-export const CAST_LEVEL_MAX = 30;
+export const CAST_LEVEL_MAX = 45;
 export const CAST_EFFECTS_MAX = 3;
-export const CAST_SETTING_MAX = 255;
+export const CAST_SETTING_MAX = 500;
 export const CAST_ICON_MAX = 222;
 export const CAST_NAME_MAX = 32;
 // A relay closes the socket on an unknown frame type, so each *_RELAY_MIN gates sending until the welcome's relay
@@ -2087,11 +2124,15 @@ export function validCastData(d) {
   const level = Number.isInteger(d.level) && d.level >= 1 && d.level <= CAST_LEVEL_MAX ? d.level : null;
   if (level === null) return null;
   const spell = castSpellOf(d.spell, CAST_RANGE_TYPES);
-  return spell ? { to, level, spell } : null;
+  if (!spell) return null;
+  const capped = spell.maxScalingLevel ? Math.min(level, spell.maxScalingLevel) : level;
+  return { to, level: capped, spell };
 }
 const CAST_RANGE_TYPES = Object.freeze([1, 2]);
 function castSpellOf(sp, rangeTypes) {
   if (!sp || typeof sp !== 'object' || Array.isArray(sp)) return null;
+  if (!validMaxScalingLevel(sp.maxScalingLevel)) return null;
+  const maxScalingLevel = Number.isInteger(sp.maxScalingLevel) && sp.maxScalingLevel >= 1 ? sp.maxScalingLevel : null;
   const element = Number.isInteger(sp.element) && sp.element >= 0 && sp.element <= 4 ? sp.element : null;
   const rangeType = rangeTypes.includes(sp.rangeType) ? sp.rangeType : null;
   if (element === null || rangeType === null) return null;
@@ -2110,10 +2151,11 @@ function castSpellOf(sp, rangeTypes) {
       if (!Number.isInteger(v) || v < 0 || v > CAST_SETTING_MAX) return null;
       out[k] = v;
     }
+    if (e.ramp === true && e.type === 1) out.ramp = true;
     effects.push(out);
   }
   const name = typeof sp.name === 'string' ? sanitizeLabel(sp.name).slice(0, CAST_NAME_MAX) : '';
-  return { name, element, rangeType, icon, effects };
+  return { name, element, rangeType, icon, effects, ...(maxScalingLevel !== null ? { maxScalingLevel } : {}) };
 }
 
 export const CARD_FRAME_MAX = 4 * 1024;
@@ -3326,6 +3368,9 @@ export const STAR_RC_KEEP_MS = 24 * 60 * 60 * 1000;
 // This module imports no law, so these bounds are written again and held equal to net/engineFall/.
 export const ENGINE_RELAY_MIN = 282;
 export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_RELAY_MIN; };
+// An `ah` word (allies' blows on the Orrery Heart) is said only to a relay at ENGINE_ALLY_RELAY_MIN.
+export const ENGINE_ALLY_RELAY_MIN = 296;
+export const relaySupportsEngineAllies = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_ALLY_RELAY_MIN; };
 // ROYAL_RELAY_MIN already names the Royal Tourney's floor (148), so the wagon's floor carries the word wagon.
 export const ROYAL_WAGON_RELAY_MIN = 283;
 export const relaySupportsRoyal = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ROYAL_WAGON_RELAY_MIN; };
@@ -3338,9 +3383,14 @@ export const CARAVAN_WHERE_BURST = 3;
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);
+// A page's `ah` words (its companions' and summons' blows on the Orrery Heart) on their own bucket, at the relay's
+// EF_ALLY_HIT_HZ_MAX (server/src/world/engineFall.js): more would be refused there, and they must not spend the bucket
+// the player's own `hit` words pass through.
+export const ENGINE_ALLY_HZ_MAX = 2;
+export const engineAllyGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_ALLY_HZ_MAX);
 export const bossRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, BOSS_HZ_MAX, BOSS_RELAY_BURST);
 export { validBossOut, relaySupportsBosses, BOSS_RELAY_MIN } from './bestiary/bossWire.js';
-export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit']);
+export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit', 'ah']);
 export const ENGINE_OUT_KINDS = Object.freeze(['site', 'st', 'cast', 'rc']);
 // EF_WAVES and EF_LEVEL_MAX in engineFallLaw.js.
 export const ENGINE_WAVES_WIRE_MAX = 4;
@@ -3370,7 +3420,7 @@ export function validEngineIn(m) {
   const at = { k: m.k, n: m.n, px: m.px, py: m.py };
   if (m.k === 'in') return intIn(m.lv, 1, ENGINE_LEVEL_WIRE_MAX) ? { ...at, lv: m.lv } : null;
   if (m.k === 'kill' || m.k === 'clear') return intIn(m.w, 1, ENGINE_WAVES_WIRE_MAX) ? { ...at, w: m.w } : null;
-  if (m.k === 'hit') return intIn(m.d, 1, ENGINE_HIT_WIRE_MAX) ? { ...at, d: m.d } : null;
+  if (m.k === 'hit' || m.k === 'ah') return intIn(m.d, 1, ENGINE_HIT_WIRE_MAX) ? { ...at, d: m.d } : null;
   return at;
 }
 const engineAim = (a) => a === null || (!!a && typeof a === 'object' && finite(a.x) && finite(a.z) && Math.abs(a.x) <= ENGINE_AIM_MAX_M && Math.abs(a.z) <= ENGINE_AIM_MAX_M);

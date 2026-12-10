@@ -10,7 +10,6 @@ export const TALK_HOLD_MS = 4500;
 export const TALK_HOLD_PER_CHAR_MS = 40;
 export const TALK_HOLD_MAX_MS = 8000;
 export const TALK_FADE_MS = 1200;
-export const TALK_DOTS_QUIET_MS = 1500;
 export const TALK_NEAR = 12;
 export const TALK_FAR = 60;
 export const TALK_FAR_ALPHA = 0.35;
@@ -39,8 +38,6 @@ export function talkDepthFade(depth) {
 export function createTalkBubbles({ now = () => Date.now(), typingOf = () => false, shown = () => true, dotsShown = () => true } = {}) {
   /** @type {Map<string, TalkLine[]>} */
   const stacks = new Map();
-  /** @type {Map<string, number>} */
-  const saidAt = new Map();
   /** @type {WeakMap<object, string>} */
   const painted = new WeakMap();
   let seq = 0;
@@ -66,11 +63,11 @@ export function createTalkBubbles({ now = () => Date.now(), typingOf = () => fal
     list.push({ seq: ++seq, text: body, score: score && score.at?.length === [...body].length ? score : null, action: !!action, lang, at, life });
     while (list.length > TALK_STACK) list.shift();
     stacks.set(id, list);
-    saidAt.set(id, at);
     return true;
   };
 
   const off = (/** @type {any} */ node) => {
+    if (!node) return false;
     if (node.className !== 'dfname-bubble off') node.className = 'dfname-bubble off';
     painted.delete(node);
     return false;
@@ -78,16 +75,14 @@ export function createTalkBubbles({ now = () => Date.now(), typingOf = () => fal
 
   /** Writes `id`'s bubble into `node`; answers whether it shows. @param {any} node @param {{ id: string, depth?: number }} p @param {number} [t] */
   const paint = (node, p, t = now()) => {
-    if (!node || !p?.id || !shown()) return off(node);
+    if (!node || !p?.id) return off(node);
     let list = stacks.get(p.id) ?? null;
     if (list) {
       list = list.filter((l) => t - l.at < l.life);
       if (list.length) stacks.set(p.id, list); else stacks.delete(p.id);
     }
-    const lines = list ?? [];
-    const last = lines[lines.length - 1];
-    const lastTyping = !!last?.score && t - last.at < last.score.ms;
-    const dots = !lastTyping && dotsShown() && typingOf(p.id) && !(t - (saidAt.get(p.id) ?? -Infinity) < TALK_DOTS_QUIET_MS);
+    const lines = shown() && list ? list : [];
+    const dots = dotsShown() && typingOf(p.id);
     if (!lines.length && !dots) return off(node);
     const rows = lines.map((l, i) => {
       const typed = l.score ? typedAt(l.score, t - l.at) : Infinity;
@@ -126,7 +121,7 @@ export function createTalkBubbles({ now = () => Date.now(), typingOf = () => fal
     say,
     paint,
     /** @param {string} id */
-    forget: (id) => { stacks.delete(id); saidAt.delete(id); },
+    forget: (id) => { stacks.delete(id); },
     count: () => stacks.size,
   };
 }

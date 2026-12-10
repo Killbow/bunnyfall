@@ -131,3 +131,31 @@ test('the den rope is named for her, and says so once she has fallen', () => {
   assert.equal(ropes.name(`mine:rope:down:${d}`).title, 'Rope down to the den (Vaskarra has fallen)');
   assert.equal(ropes.name('mine:rope:up:' + d).title, 'Rope up to the mouth');
 });
+
+// BUNNYFALL (2026-12-09): a hall's rope up hangs from the roof over it; the den's included.
+test('a hall\'s rope up runs through open air to the roof over it', async () => {
+  const { MINE_ROPE_LINE_UP_M } = await import('../src/world/mine/mineRopeModel.js');
+  const { MINE_ROPE_ROOF } = await import('../src/systems/mine/mineRopes.js');
+  const field = cavernField(L);
+  const { ropes } = rig();
+  ropes.state(L.halls.map((_, h) => h));
+  const ups = ropes.shown().filter((r) => r.kind === 'up');
+  assert.equal(ups.length, L.halls.length);
+  for (const r of ups) {
+    const [x, y, z] = r.at;
+    assert.ok(r.up > MINE_ROPE_LINE_UP_M, `${r.key} roof ${r.up} m up`);
+    for (let d = 0.5; d < r.up - MINE_ROPE_ROOF.step; d += 0.25) assert.ok(field.sample(x, y + d, z) < 0, `${r.key} meets rock ${d} m up`);
+    assert.ok(field.sample(x, y + r.up + MINE_ROPE_ROOF.step, z) >= 0, `${r.key} ends short of the roof`);
+  }
+  const den = ups.find((r) => L.halls[r.h].den);
+  assert.ok(den, 'the den has its rope up');
+});
+
+test('the rope line\'s own model is 1 m up, to be stretched', async () => {
+  const { mineRopeLineModel, MINE_ROPE_RECORD } = await import('../src/world/mine/mineRopeModel.js');
+  const m = mineRopeLineModel();
+  assert.deepEqual(m.subMeshes.map((s) => s.textureRecord), [MINE_ROPE_RECORD]);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 1; i < m.positions.length; i += 3) { lo = Math.min(lo, m.positions[i]); hi = Math.max(hi, m.positions[i]); }
+  assert.equal(lo, 0); assert.equal(hi, 1);
+});

@@ -11,7 +11,8 @@ function fakeDom() {
   const all = (n) => n.children.flatMap(c => [c, ...all(c)]);
   const node = (tagName) => {
     const n = {
-      tagName: tagName.toUpperCase(), children: [], parentNode: null, className: '', textContent: '', hidden: false,
+      nodeType: 1, ownerDocument: doc, tagName: tagName.toUpperCase(), children: [], parentNode: null, className: '', textContent: '', hidden: false,
+      getContext: () => null,
       attributes: {}, dataset: {}, style: { setProperty() {} }, events: {},
       setAttribute(k, v) { this.attributes[k] = String(v); },
       getAttribute(k) { return this.attributes[k] ?? null; },
@@ -41,6 +42,7 @@ function fakeDom() {
   const doc = {
     scrolled: [], activeElement: null, pointed: null,
     createElement: node,
+    createTextNode: (text) => ({ children: [], className: '', textContent: text }),
     getElementById: () => ({}),
     elementFromPoint() { return doc.pointed; },
     addEventListener() {}, removeEventListener() {},
@@ -90,6 +92,8 @@ test('a row pointed at with a slot key binds what the binding buttons chose, as 
   const row = rowOf(panel, 'Veil Cut');
   row.onclick();
   assert.equal(row._hotbarEntry.type, hotbarEntryForWeaponRank(25).type);
+  buttonText(panel, 'Left weapon').onclick();
+  assert.deepEqual(row._hotbarEntry, hotbarEntryForWeaponRank(25, 'L'));
   buttonText(panel, 'This ability').onclick();
   assert.deepEqual(row._hotbarEntry, hotbarEntryForAbility(VEIL_CUT));
   assert.equal(dom.doc.activeElement?.textContent, 'This ability', 'focus stays on the pressed button');

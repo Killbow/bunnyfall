@@ -42,7 +42,7 @@ export const CREDITS = Object.freeze({
     Object.freeze({
       get title() { return t('credits.pixelifyGlyphs.title', 'The 2 and the Z'); },
       author: 'DFO',
-      get what() { return t('credits.pixelifyGlyphs.what', 'Custom 2 and Z glyphs drawn on the Pixelify Sans grid for the Enhanced skin so they cannot be mistaken for each other.'); },
+      get what() { return t('credits.pixelifyGlyphs.what', 'Custom 2, Z, C, B, G and c glyphs drawn on the Pixelify Sans grid for the Enhanced skin so they cannot be mistaken for other letters.'); },
       get terms() { return t('credits.pixelifyGlyphs.terms', 'The game\'s own work (vendor/pixelify-glyphs/, built by tools/pixelifyGlyphs.py).'); },
       vendor: Object.freeze(['pixelify-glyphs']),
     }),

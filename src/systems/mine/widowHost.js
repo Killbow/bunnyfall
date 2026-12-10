@@ -14,6 +14,7 @@ import { MINE_ART_ARCHIVE } from '../../world/mine/mineArt.js';
 import { MOBILE_TYPES } from '../../characters/mobileTypes.js';
 import { trs, transformPoint as tp } from '../../world/mat4.js';
 import { t } from '../../ui/textManager.js';
+import { localAllies, hurtAllyShare } from '../../combat/bossAllyHarm.js';
 
 // her blows as shares of the player's health (the world turns a share into damage, as Sifrit's): a charge takes near half,
 // so two in a row put a careless player down whatever their level
@@ -68,6 +69,8 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
   const den = widowDen(layout), floorY = den ? den.c[1] : 0;
   /** @type {any} */ let boss = null;
   let offset = 0, chargeHit = -1, glancedAt = -Infinity, themeOn = false, gone = false;
+  // the charge each of this page's allies was last caught by (companions and summons take her blows as the player does)
+  /** @type {WeakMap<object, number>} */ const allyCaught = new WeakMap();
   /** @type {{ key: number, x: number, z: number, at: number } | null} */ let spit = null;
   /** @type {{ x: number, z: number, yaw: number, ph: string, t: number } | null} */ let pose = null;
   /** @type {any} */ let meshes = null, doll = null;
@@ -148,10 +151,21 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
           hurt(WIDOW_HURT.charge, unit([s + dx * 0.3, 0.4, c + dz * 0.3]), 'charge');
         }
       }
+      const allies = pose && (pose.ph === 'charge' || (spit && rNow >= spit.at)) ? localAllies(ctx?.foes).filter((f) => host.inDen(f.ai.feet)) : [];
+      if (pose && pose.ph === 'charge') {
+        const s = Math.sin(pose.yaw), c = Math.cos(pose.yaw);
+        for (const f of allies) {
+          const dx = f.ai.feet[0] - pose.x, dz = f.ai.feet[2] - pose.z;
+          if (allyCaught.get(f) === boss.a || Math.hypot(dx, dz) > WIDOW_HOST.catchM) continue;
+          allyCaught.set(f, boss.a);
+          hurtAllyShare(f, WIDOW_HURT.charge, unit([s + dx * 0.3, 0.4, c + dz * 0.3]));
+        }
+      }
       if (spit && rNow >= spit.at) {
         const s = spit;
         spit = null;
         if (inside && Math.hypot(feet[0] - s.x, feet[2] - s.z) <= WIDOW_HOST.splashM) hurt(WIDOW_HURT.spit, [0, 1, 0], 'spit');
+        for (const f of allies) if (Math.hypot(f.ai.feet[0] - s.x, f.ai.feet[2] - s.z) <= WIDOW_HOST.splashM) hurtAllyShare(f, WIDOW_HURT.spit, [0, 1, 0]);
       }
       const want = awake() && near(feet);
       if (want && !themeOn) { themeOn = true; audio.start(); } else if (!want && themeOn) { themeOn = false; audio.stop(); }

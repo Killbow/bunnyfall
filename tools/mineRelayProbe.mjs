@@ -33,7 +33,7 @@ import { MINE_CAVERN_PLAN } from '../src/net/mine/mineWire.js';
 import { ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
 import { MINE_DRILL } from '../src/net/mine/mineDrill.js';
 import { readMineReceipt } from '../src/net/mine/mineReceipt.js';
-import { widowDen, WIDOW_PARTS, WIDOW } from '../src/net/mine/mineWidowLaw.js';
+import { widowDen, widowPartMax, WIDOW_PARTS, WIDOW } from '../src/net/mine/mineWidowLaw.js';
 const WIDOW_ACT_MS = WIDOW.actMs + 100;
 
 const PX = 616, PY = 398;
@@ -95,12 +95,13 @@ try {
       check(!!(await until(() => evs(A.heard).includes('w:wake') && evs(B.heard).includes('w:wake'), 10000)), 'both in the den: she wakes, and both hear it');
       const stuck = await until(() => evs(A.heard).includes('w:stuck') && evs(B.heard).includes('w:stuck'), 60000, 100);
       check(!!stuck, 'she charges and jams in the wall, and both hear it');
-      const hp0 = WIDOW_PARTS[0].hp;
+      const hp0 = widowPartMax(WIDOW_PARTS[0], 2);
+      check([...A.heard].reverse().find((x) => x.k === 'st')?.st.boss?.hp[0] === hp0, 'her starting health scales for two miners in the den');
       A.s.sendMine('bp', { p: 0, n: 7 });
       await sleep(150);
       B.s.sendMine('bp', { p: 0, n: 7 });
       const fell = (h) => [...h].reverse().find((x) => x.k === 'st' && x.st.boss)?.st.boss.hp[0];
-      check(!!(await until(() => fell(A.heard) < hp0 - 7 && fell(B.heard) < hp0 - 7, 5000)), `both mine her left leg plate, both hear it fall: ${hp0} -> ${fell(A.heard)}`);
+      check(!!(await until(() => fell(A.heard) === hp0 - 14 && fell(B.heard) === hp0 - 14, 5000)), `both mine her left leg plate, both hear it fall: ${hp0} -> ${fell(A.heard)}`);
       check([...A.heard].reverse().find((x) => x.k === 'st')?.st.boss?.rc === undefined, 'a fanned state carries no receipts');
       check(!!(await until(() => evs(A.heard).includes('w:free'), 12000)), `she tears free (heard: ${evs(A.heard).filter((e) => !e.startsWith('brood')).join(', ')})`);
       await sleep(WIDOW_ACT_MS);

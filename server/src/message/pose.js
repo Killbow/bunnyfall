@@ -9,6 +9,7 @@ import { wildPose } from '../../../src/net/wildRef.js';
 import { isGateRoom } from '../../../src/net/gateLaw.js';
 import { isArenaFloorRoom, isArenaPrivateRoom } from '../../../src/net/arenaLaw.js';
 import { poseOf } from '../../../src/net/arenaBrain.js';
+import { talkPoseChanged } from '../../../src/net/talk/talkLaw.js';
 import { inCover } from '../cellNodes.js';
 
 export class PosePart {
@@ -20,6 +21,7 @@ export class PosePart {
     // into the attachment.
     const unmoved = posed && !!a.pose && !poseChanged(a.pose, m.p);
     const stopped = posed && !!a.pose && (a.pose.mv | 0) !== 0 && (m.p.mv | 0) === 0;
+    const typingChanged = posed && talkPoseChanged(a.pose, m.p);
     const still = (unmoved || stopped) && now - (a.kept ?? 0) >= KEEPALIVE_FAN_MS;
     const battle = posed && isBattleRoom(a.key) && a.sub;
     if (battle && !this._spend(ws, now, poseGate, 'bucket', 'drops', 'too many poses')) return;
@@ -58,7 +60,8 @@ export class PosePart {
     }
     // A keepalive or stop fans untiered: HEARTBEAT_MS * POSE_FAR_SHARE equals PEER_TIMEOUT_MS
     // (src/net/wire.js, src/net/online.js), so a tiered one lands just as far peers time out.
-    for (const [other, b] of (still ? heard : poseFan(heard, m.p, (e) => e[1].pose, met.turn, (e) => e[1].id))) {
+    // A stationary typist may send no follow-up pose until the dots clear, so both edges reach the full fan.
+    for (const [other, b] of (still || typingChanged ? heard : poseFan(heard, m.p, (e) => e[1].pose, met.turn, (e) => e[1].id))) {
       if (b.w2) this._owe(other, entry ??= JSON.stringify([a.id, slimPose(m.p, a.key)]));
       else this._send(other, out ??= JSON.stringify({ t: 'pose', id: a.id, p: m.p }));
     }

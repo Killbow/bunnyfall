@@ -7,7 +7,9 @@ import { webcrypto } from 'node:crypto';
 import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { createMineState, stepMine, MINE_PROP } from '../src/net/mine/mineBrain.js';
-import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillYield } from '../src/net/mine/mineDrill.js';
+import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillHopperTop, drillYield } from '../src/net/mine/mineDrill.js';
+import { drillHaulPaid } from '../src/net/mine/mineHaulLaw.js';
+import { MINE_LADDER_TEXT } from '../src/guilds/societyLadder.js';
 import { mintMineReceipt, readMineReceipt } from '../src/net/mine/mineReceipt.js';
 import { validMineOut } from '../src/net/mine/mineWire.js';
 import { rockDamage } from '../src/net/mine/mineRocks.js';
@@ -57,6 +59,25 @@ test('Deep hopper: the drill gives one more a run and holds 100, whoever empties
   const plain = stepMine(createMineState(D, NOW), { op: 'drill', s: hole.s, c: hole.c, k: 0, by: ME, mk: 3 }, NOW).state.drills[0];
   assert.equal(plain.dh, undefined);
   assert.ok(drillHopper(plain, NOW + 99999) <= MINE_DRILL.hopperMax);
+});
+
+// 2026-12-09: the desk said a Deep hopper holds 100, but a seam gives 15 runs of at most 5 + 1, so the most a hopper
+// ever shows is 90. The desk now says the hopper's real top; Firmament mining yield moves neither, only the haul banked.
+test('the desk names the hopper top a drill reaches: 90 with Deep hopper, 75 without', () => {
+  assert.equal(drillHopperTop(true), 90);
+  assert.equal(drillHopperTop(false), 75);
+  assert.match(MINE_LADDER_TEXT.hopperFx(), /holds 90, not 75/);
+  // a rich seam (3), a drill set with the rung (`dh` kept on the drill, as on a drill set before this change), run out
+  const st = createMineState(D, NOW);
+  const d = { s: hole.s, c: hole.c, k: 0, by: ME, crew: [], from: NOW, until: NOW + MINE_ORE_RUNS * MINE_DRILL.perOreS, took: 0, rich: 3, dh: 1 };
+  assert.equal(drillHopper(d, NOW + 99999), drillHopperTop(true));
+  assert.equal(drillHopper({ ...d, dh: undefined }, NOW + 99999), drillHopperTop(false));
+  const r = stepMine({ ...st, drills: [d] }, { op: 'take', s: hole.s, c: hole.c, k: 0, by: ME }, NOW + 99999);
+  assert.equal(r.haul.n, 90);
+  // Firmament: without stars the haul banks the hopper's count; +17% mining yield banks more, from the same 90
+  assert.equal(drillHaulPaid(90, 'metal:iron', {}, 0.5).qty, 90);
+  const starred = drillHaulPaid(90, 'metal:iron', { 'yield.mining': 17 }, 0.5).qty;
+  assert.ok(starred === 105 || starred === 106, String(starred));
 });
 
 test('the wire carries dh', () => {

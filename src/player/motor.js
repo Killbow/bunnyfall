@@ -353,6 +353,7 @@ export class PlayerMotor {
     if (this.swimming || this.levitating || (this.slowFalling && !this.grounded) || this.climb?.isClimbing || this._wall || this._pkMove) return false;
     if (this.riding || this.isDown() || this.freezeMotor > 0 || this.paralyzed) return false;
     if (!Array.isArray(dir) || !(Number.isFinite(along) && Number.isFinite(up))) return false;
+    this.interruptWeaponMovement();
     this.velY = up;
     this._airVelX = dir[0] * along;
     this._airVelZ = dir[2] * along;
@@ -369,6 +370,73 @@ export class PlayerMotor {
     const into = this._downFor - this._downLeft;
     return this._downDrop * Math.min(1, into / 0.15, this._downLeft / 0.3);
   }
+  interruptWeaponMovement() {
+    this._dodge = null;
+    this._jumpCharge = null;
+    this._leapReady = null;
+    if (this._weaponLeap && this.velY > 0) this.velY = 0;
+    this._weaponLeap = false;
+  }
+
+  _captureWeaponJump(dt, input, grip) {
+    const held = !!input.jump;
+    const pressed = held && !this._weaponJumpHeld;
+    this._weaponJumpHeld = held;
+    if (this.grounded) this._weaponLeap = false;
+    if (grip !== 2 || !this.grounded || this.swimming || this.riding || this.levitating || this.paralyzed
+        || this.freezeMotor || this.isDown() || this.climb?.isClimbing || this._wall || this._pkMove || this.onExteriorWater) {
+      this._jumpCharge = this._leapReady = null;
+      return input;
+    }
+    if (pressed) {
+      this.interruptWeaponMovement();
+      this.stats.movementStarted?.();
+      this._jumpCharge = 0;
+    }
+    if (this._jumpCharge != null) {
+      if (held) this._jumpCharge = Math.min(1, this._jumpCharge + dt);
+      else {
+        this._leapReady = this._jumpCharge;
+        this._jumpCharge = null;
+      }
+    }
+    return { ...input, jump: false };
+  }
+
+  _captureDodge(keys, yaw, grip) {
+    const allowed = (this.grounded || this._weaponLeap || this._airDodge && this._dodge) && !this.swimming && !this.levitating && !this.riding && !this.paralyzed
+      && !this.freezeMotor && !this.isDown() && !this._wall && !this._pkMove && !this.climb?.isClimbing;
+    if (!keys || !allowed) {
+      this._dodgeTap = null;
+      this._dodgeHeld = keys;
+      this._dodge = null;
+      return;
+    }
+    const now = performance.now();
+    for (const dir of ['forwards', 'backwards', 'left', 'right']) {
+      if (!keys[dir] || this._dodgeHeld?.[dir]) continue;
+      if (this._dodgeTap?.dir === dir && now - this._dodgeTap.time <= 250) {
+        const angle = yaw + { forwards: 0, backwards: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[dir];
+        const distance = (0.6 + Math.min(150, Math.max(0, this.stats.speed ?? 50)) * 0.012) * (grip === 1 ? 2 : 1);
+        this._airDodge = !!this._weaponLeap;
+        this.interruptWeaponMovement();
+        if (grip || this._airDodge) this.stats.movementStarted?.();
+        this._dodge = { x: Math.sin(angle) * distance, z: Math.cos(angle) * distance, left: 0.16 };
+        this._dodgeTap = null;
+      } else this._dodgeTap = { dir, time: now };
+    }
+    this._dodgeHeld = keys;
+  }
+
+  _stepDodge(dt) {
+    const dodge = this._dodge;
+    if (!dodge) return;
+    const step = Math.min(dt, dodge.left);
+    this.collider.move(this.pos, dodge.x * step / 0.16, 0, dodge.z * step / 0.16, this.height, this.grounded);
+    dodge.left -= step;
+    if (dodge.left <= 0) this._dodge = null;
+  }
+
   _pushStep(dt) {
     const v = Math.hypot(this._pushX, this._pushZ);
     if (!(v > 0)) return;
@@ -636,6 +704,12 @@ export class PlayerMotor {
   }
 
   holdFrame() {
+    this._dodgeTap = null;
+    this._dodgeHeld = null;
+    this.interruptWeaponMovement();
+    this._weaponJumpHeld = false;
+    this._airDodge = false;
+    this._dodge = null;
     this.jumped = false;
     this.parkoured = null;
     this.landedFallDistance = 0;
@@ -783,6 +857,9 @@ export class PlayerMotor {
     // MAX_FRAME_DT bounds the real frame before the time scale applies, as Unity's maximumDeltaTime does.
     const scale = timeScale();
     const frameDt = Math.min(dt, MAX_FRAME_DT) * scale;
+    const grip = this.stats.weaponGrip?.(this) ?? 0;
+    input = this._captureWeaponJump(frameDt, input, grip);
+    this._captureDodge(input.directions, yaw, grip);
     this._captureInputActions(input);
     this._heightAction(frameDt, input);
     if (!this.levitating) this._captureSpeedAdjustment(input);
@@ -798,6 +875,7 @@ export class PlayerMotor {
       this._prevPos[0] = this.pos[0]; this._prevPos[1] = this.pos[1]; this._prevPos[2] = this.pos[2];
       this._travelPrev[0] = this.travel[0]; this._travelPrev[1] = this.travel[1]; this._travelPrev[2] = this.travel[2];
       this._step(step, moveInput, yaw, pitch);
+      this._stepDodge(step);
       this._pushStep(step);
       if (this.arena) this._keepInArena();
       keepOffBodies(this, CAPSULE_RADIUS);
@@ -1840,14 +1918,16 @@ export class PlayerMotor {
     if (this.grounded) this._jfAir = 0; else if (this._jfAir !== Infinity) this._jfAir += dt;
     const jBuffered = fBuf > 0 && this.grounded && this._jfBuf <= fBuf;
     const jLate = fLate > 0 && !this.grounded && !this.jumping && jFresh && this._jfAir <= fLate;
-    if (((this.grounded && input.jump && (this.climb?.wasClimbing || this.groundedTime >= GROUNDED_JUMP_GATE_S)) || jBuffered || jLate)
+    if (((this.grounded && (input.jump || this._leapReady != null) && (this.climb?.wasClimbing || this.groundedTime >= GROUNDED_JUMP_GATE_S)) || jBuffered || jLate)
         && !this._pkJumpLatch
         && !this.onExteriorWater
         && this.transportMode !== TRANSPORT_MODES.Cart) {
       const boost = this.transportMode === TRANSPORT_MODES.Horse
         ? HORSE_JUMP_MULTIPLIER
         : (this.jumpBoost ? this.jumpBoost() : 1) * (this.stats.racialPace?.('jump', this) ?? 1);
-      this.velY = JUMP_SPEED * boost;
+      this._weaponLeap = this._leapReady != null;
+      this.velY = JUMP_SPEED * boost * Math.sqrt(1 + 2 * (this._leapReady ?? 0));
+      this._leapReady = null;
       if (this.crouching) this.velY *= CROUCH_JUMP_DELTA;
       if (input.forward !== 0 || input.strafe !== 0) {
         vx += sin * JUMP_SPEED * JUMP_FWD_BOOST;

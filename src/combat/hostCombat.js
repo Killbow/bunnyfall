@@ -38,6 +38,7 @@ import { blowK, blowWeight, behind, poiseOf, TELL } from '../ai/tells.js';
 import { noteFeud, feudWeakBlow } from '../revenants/feudLedger.js';
 import { BLOW } from '../ai/blowShapes.js';
 import { blowEffectOf, queueBlowEffect, drainBlowEffects, tickBleed } from './blowEffects.js';
+import { noMercyOn } from './noMercy.js';
 import { BLOW_VERDICT_LIFE } from '../ai/foeBlows.js';
 import { markFoeThreat, setFoePoiseReader } from '../ui/hudFoeTarget.js';
 import { HIT_TAGS, tagHit, showWord } from '../ui/hitNumbers.js';
@@ -287,7 +288,7 @@ export function applyDamageToNonPlayer(attacker, target, {
   const mid = [at[0], at[1] + (target.ai?.height ?? 1.8) / 2, at[2]];
   if (damage > 0) {
     audio?.play3d?.(hitSoundFor(weapon), at, ENEMY_HIT_VOLUME, { maxDistance: 16 });
-    hitEffects?.showBloodSplash?.(tEnt?.basics?.bloodIndex ?? 0, bloodCentre(at, target.ai?.height ?? 1.8), null, bloodHit(damage, tEnt));
+    hitEffects?.showBloodSplash?.(target.bloodIndex ?? tEnt?.basics?.bloodIndex ?? 0, bloodCentre(at, target.ai?.height ?? 1.8), null, bloodHit(damage, tEnt));
     if (target.ai && !tEnt?.staffBoss && !windupHolds(target.ai) && enemyKnockbackApplies(target.ai.knockbackSpeed ?? 0, aEnt?.isClass,
       tEnt?.basics?.weight)) {
       const w = enemyWeightClassicUnits(tEnt?.isClass, tEnt?.gender, tEnt?.basics?.weight, tEnt?.items);
@@ -459,6 +460,11 @@ export function tryLanguagePacification(ai, entity, mobileType, playerEntity, {
   if (entity?.pacifyImmune) return null;
   const lang = enemyLanguageSkill(entity);
   if (lang === -1) return null;
+  // BUNNYFALL (2026-12-09): No Mercy (./noMercy.js): no roll, the enemy stays hostile; the meeting practises as a failed roll.
+  if (noMercyOn()) {
+    if (lang !== SKILLS.Etiquette && lang !== SKILLS.Streetwise) tallySkill(playerEntity, lang, 1);
+    return { pacified: false, lang, noMercy: true };
+  }
   // Handed in because formulas.js cannot import effects.js without a cycle.
   const comprehend = comprehendLanguagesChance(playerEntity);
   if (calculateEnemyPacification(playerEntity, lang, sheathed, undefined, comprehend)) {

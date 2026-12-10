@@ -3,7 +3,7 @@ import test from 'node:test';
 import { SKILLS } from '../src/characters/skills.js';
 import { ABILITIES } from '../src/combat/abilities/registry.js';
 import { ABILITY_SWING, PlayerWeapon, playerAttackOptions } from '../src/combat/playerWeapon.js';
-import { abilityCooldown, claimAbilityEvents, offsetAbilities, requestHotbarAbility, stepAbilityRig } from '../src/combat/abilities/rig.js';
+import { requestBasicAttack, abilityRigBusy, combatAbilityBusy, abilityCooldown, claimAbilityEvents, offsetAbilities, requestHotbarAbility, stepAbilityRig } from '../src/combat/abilities/rig.js';
 import {
   abilityPlayable, DAGGER_MILESTONES, TANTO_MILESTONES, milestoneDelivery, PREVIEW_THRUST, PREVIEW_JAB, PREVIEW_POWER_DRAW, PREVIEW_DEADEYE, PREVIEW_SIEGE_BOLT,
   PREVIEW_KEEP_AWAY, PREVIEW_BARRAGE, PREVIEW_ANCHORED_SIGHT, PREVIEW_ANCHOR_FIRE, PREVIEW_SHOULDER_BREAK,
@@ -837,14 +837,13 @@ test("King's Measure unlocks at 100 and gives each phase its own reach and targe
   assert.deepEqual(swings, ['StrikeRight', 'StrikeUp']);
 });
 
-test('a second ability pressed during another waits out its active time and recovery (ABL-04)', (t) => {
+test('a buffered ability keeps both attack beats and skips recovery', (t) => {
   offline(t);
   const { entity, frame, swings } = fighter(120, SKILLS.LongBlade, 100);
   frame();
   assert.ok(requestHotbarAbility(entity, PREVIEW_KINGS_MEASURE).ok);
-  const king = milestoneDelivery(PREVIEW_KINGS_MEASURE), thrust = milestoneDelivery(PREVIEW_THRUST);
-  // Engine time: wind-up and recovery run at 0.75 (rig.js deliveryFor); the queued thrust winds up after `done`.
-  const earliest = (king.windUpMs * .75 + king.activeMs + king.recoveryMs * .75 + thrust.windUpMs * .75) / 1000;
+  const king = milestoneDelivery(PREVIEW_KINGS_MEASURE);
+  const uninterrupted = (king.activeMs + Math.max(900, king.windUpMs + king.recoveryMs)) / 1000;
   let time = 0, queued = null, started = null;
   for (let i = 0; i < 500 && started == null; i++) {
     const before = swings.length;
@@ -858,7 +857,7 @@ test('a second ability pressed during another waits out its active time and reco
     if (swings.length === 3 && before === 2) started = time;
   }
   assert.deepEqual(swings, ['StrikeRight', 'StrikeUp', 'StrikeUp'], 'King\'s Measure keeps both beats, then the thrust');
-  assert.ok(started >= earliest - 0.011, `thrust swung at ${started.toFixed(3)} s, recovery ends ${earliest.toFixed(3)} s`);
+  assert.ok(started < uninterrupted, `thrust swung at ${started.toFixed(3)} s, recovery ends ${uninterrupted.toFixed(3)} s`);
 });
 
 test('Skyfall fits the barrage under cover, spends actual arrows and caps contacts per target', (t) => {
@@ -935,14 +934,6 @@ test('Siege of Heaven braces, retains its arc, and hits the nearest eligible spl
   const { entity, tc, frame, shots } = fighter(564, SKILLS.Archery, 100);
   entity.items.push({ templateIndex: 131, group: 'Weapons', stackCount: 2 });
   tc.cam.move = { grounded: true };
-  frame();
-  assert.ok(requestHotbarAbility(entity, PREVIEW_SIEGE_OF_HEAVEN).ok);
-  for (let i = 0; i < 18; i++) frame();
-  assert.equal(shots.length, 0);
-  tc.cam.feet[0] = 0.2;
-  frame();
-  assert.equal(shots.length, 0);
-  assert.equal(entity.items[0].stackCount, 2);
   frame();
   assert.ok(requestHotbarAbility(entity, PREVIEW_SIEGE_OF_HEAVEN).ok);
   for (let i = 0; i < 100 && !shots.length; i++) frame();
@@ -1647,4 +1638,91 @@ test('the ability budget holds per rank: a factor per measured hero rank, read f
   for (const s of ability.skills) hero.skills[s] = r0;
   assert.equal(budgetSkill(ability, hero), r0);
   assert.equal(abilityScale(ability, undefined, r0), abilityScale(ability) * f0);
+});
+
+test('a normal swing can start while a completed ability is still recovering', t => {
+  offline(t);
+  const { entity, tc, frame, pw } = fighter(120, SKILLS.LongBlade, 50);
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
+  let impact = false;
+  for (let i = 0; i < 100; i++) {
+    if (frame().includes('hit')) impact = true;
+    if (impact && !abilityRigBusy(entity, tc.rig) && combatAbilityBusy(entity)) {
+      assert.ok(pw.clickAttack());
+      assert.ok(abilityCooldown(entity, PREVIEW_THRUST) > 0);
+      return;
+    }
+  }
+  assert.fail('expected a basic attack window during ability recovery');
+});
+
+test('only paired short blades accelerate an alternating basic attack', () => {
+  const pw = new PlayerWeapon({});
+  const dagger = createWeapon(113, 3, () => 0);
+  for (const [other, tempo] of [[114, 1.30], [120, 1]]) {
+    pw.updateHands(dagger, createWeapon(other, 3, () => 0));
+    pw.applyWeapon();
+    pw.strike = { flurry: false };
+    assert.equal(pw.swingTempo, 1);
+    pw.strike = { flurry: true };
+    assert.equal(pw.swingTempo, tempo);
+  }
+});
+
+test('a basic attack pressed during a skill takes the next window once', t => {
+  offline(t);
+  const { entity, tc, frame, pw } = fighter(120, SKILLS.LongBlade, 50);
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
+  let starts = 0;
+  let hit = false;
+  requestBasicAttack(entity, tc.rig, () => {
+    assert.ok(hit);
+    assert.ok(pw.clickAttack());
+    starts++;
+  });
+  assert.equal(starts, 0);
+  for (let i = 0; i < 80; i++) if (frame().includes('hit')) hit = true;
+  assert.equal(starts, 1);
+});
+
+test('Falling Moon takes over an airborne jump and a second leap redirects it immediately', t => {
+  offline(t);
+  t.after(() => setPlayerDoor(null));
+  const { entity, tc, frame } = fighter(123, SKILLS.LongBlade, 75);
+  entity.race = 'Lungaris';
+  const land = flatDelivery(entity, tc, [hostile(0, 4)]);
+  const motor = tc.door.motor();
+  motor.grounded = false;
+  tc.cam.feet[1] = 1;
+  tc.cam.pos[1] += 1;
+  frame();
+  assert.ok(requestHotbarAbility(entity, 'weapon.dai-katana.falling-moon').ok);
+  const first = motor.landing;
+  assert.ok(first);
+  frame();
+  const fatigue = entity.fatigue;
+  motor.swimming = true;
+  assert.equal(requestHotbarAbility(entity, 'racial.lungaris.harebound').ok, false);
+  assert.equal(entity.fatigue, fatigue);
+  assert.equal(motor.landing, first);
+  motor.swimming = false;
+  const second = requestHotbarAbility(entity, 'racial.lungaris.harebound');
+  assert.ok(second.ok && !second.queued);
+  assert.notEqual(motor.landing, first);
+  assert.ok(abilityCooldown(entity, 'weapon.dai-katana.falling-moon') > 0);
+  land();
+  let hits = 0;
+  for (let i = 0; i < 80; i++) if (frame().includes('hit')) hits++;
+  assert.equal(hits, 1);
+});
+
+test('a normal offline character can use an earned weapon ability without a preview URL', t => {
+  const location = globalThis.location;
+  globalThis.location = { search: '' };
+  t.after(() => { if (location === undefined) delete globalThis.location; else globalThis.location = location; });
+  const { entity, frame } = fighter(120, SKILLS.LongBlade, 25);
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
 });

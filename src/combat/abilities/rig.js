@@ -1,3 +1,5 @@
+import { attackStarted } from '../weaponMovement.js';
+import { weaponTypeForItem, WEAPON_TYPES } from '../fpsWeapon.js';
 import { showAbilityArt, showAbilityProc } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
 import { ABILITY_REFUSAL, createAbilityEngine } from './engine.js';
@@ -65,7 +67,7 @@ function deliveryFor(id, ctx) {
   if (!profile) return null;
   const spend = profile.spend * FATIGUE_MULTIPLIER;
   const swings = profile.kind === 'self' ? 0 : (profile.beats ?? 1);
-  return { ...profile, windUpMs: profile.windUpMs * .75, recoveryMs: profile.recoveryMs * .75, spend, fatigue: spend + SWING_FATIGUE_COST * swings + 1, impactsMs: [] };
+  return { ...profile, windUpMs: 0, recoveryMs: Math.max(900, profile.recoveryMs + profile.windUpMs), spend, fatigue: spend + SWING_FATIGUE_COST * swings + 1, impactsMs: [] };
 }
 
 // `seq`: the use's one blow sequence (R6.4): every beat and arrow of this cast leaves online under the same `q`.
@@ -212,7 +214,7 @@ function advanceAim(cast, chain, advance, { cam, collider }) {
 
 function startAdvance(cast, { rig, tc }, chain, advance) {
   const motor = tc.door?.motor?.();
-  const refusal = techniqueFlightRefusal(motor);
+  const refusal = techniqueFlightRefusal(motor, advance.mech === 'leap');
   if (refusal) { tc.say?.(refusal); return false; }
   if (!tc.cam || !tc.collider) return false;
   const targeted = advance.aim === 'target' || advance.aim === 'foe';
@@ -383,6 +385,7 @@ function stateFor(entity) {
         state.rig.aimedRain = cast.rain;
         if (cast.rain) door?.fx?.('shock', cast.rain.centre, { ground: cast.rain.centre[1], r: cast.delivery.rain.radius });
       }
+      if (moment === 'release') attackStarted(entity);
       if (moment === 'wind-up') playAbilitySfx(cast.ability.id, 'wind-up');
       if (moment === 'release') playAbilitySfx(cast.ability.id, cast.delivery.kind === 'self' ? 'self' : 'release');
       if (moment === 'wind-up' || (moment === 'release' && cast.delivery.kind === 'self')) {
@@ -428,7 +431,7 @@ function cancelDelivery(rig) {
 
 export function combatAbilityBusy(entity) {
   const state = sessions.get(entity);
-  return !!state && state.load === abilityLoad(entity) && occupied(state);
+  return !!state && state.load === abilityLoad(entity) && (state.engine.busy() || occupied(state));
 }
 
 export function interruptCombatAbility(entity) {
@@ -437,7 +440,7 @@ export function interruptCombatAbility(entity) {
   state?.engine.cancel();
 }
 
-const occupied = (state) => state.engine.busy() || !!(state.rig?.pending || state.rig?.blow || state.rig?.shot || state.rig?.follow || state.rig?.advance);
+const occupied = (state) => state.engine.committed() || state.engine.windingUp() || !!(state.rig?.pending || state.rig?.blow || state.rig?.shot || state.rig?.follow || state.rig?.advance);
 
 export function stepAbilityRig(dt, tc) {
   const { entity, pw } = tc;
@@ -514,27 +517,30 @@ export function stepAbilityRig(dt, tc) {
   const canStart = tc.ready && !tc.blocked && pw.machine.state === 'Idle'
     && pw.machine.now >= pw.machine.cooldownUntil && !pw.techniqueBlow && !rig.shot;
   const ctx = {
-    enabled: true, entity, owner: rig, rig, tc, ready: canStart && !rig.follow && !rig.advance, interrupted,
+    enabled: true, entity, owner: rig, rig, tc, canStart, ready: canStart && !rig.follow && !rig.advance, interrupted,
     duel: sigilDueling(), weapon, fatigue: entity.fatigue,
     ammo: pw.machine.isBow ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0,
     canPlant: canPlant(tc), ranged: !!pw.machine.isBow,
   };
   state.rig = rig;
   state.ctx = ctx;
-  if (rig.pending && rig.pending.weapon !== weapon) rig.pending = null;
-  if (rig.pending && ctx.ready && !state.engine.busy()) {
-    const id = rig.pending.id;
-    rig.pending = null;
-    const result = state.engine.request(id, ctx);
-    if (!result.ok) tc.say?.(ABILITY_REFUSAL[result.why]);
-  }
   if (rig.follow && canStart && !interrupted) {
     const chain = rig.follow;
     const advance = chain.cast.delivery.stages?.[chain.next]?.advance;
     if (!(advance ? startAdvance(chain.cast, ctx, chain, advance) : startMelee(chain, ctx))) cancelDelivery(rig);
   }
   if (!interrupted) stepAdvance(dt, ctx, canStart);
-  state.engine.step(dt * 1000, ctx);
+  state.engine.step(dt * 1000, { ...ctx, delivering: !!(rig.blow || rig.shot || rig.follow || rig.advance) });
+  if (rig.pending && rig.pending.source !== weapon) rig.pending = null;
+  if (rig.pending && ctx.ready && !state.engine.committed()) {
+    const { id, hand, basic } = rig.pending;
+    rig.pending = null;
+    if (basic) basic();
+    else {
+      const result = requestHotbarAbility(entity, id, hand);
+      if (!result.ok) tc.say?.(ABILITY_REFUSAL[result.why]);
+    }
+  }
   return occupied(state);
 }
 
@@ -668,6 +674,19 @@ export function offsetAbilities(offset, entity) {
   }
 }
 
+// A committed delivery owns its remaining beats. As with hotbar skills, the latest input
+// takes the next free action window. A wind-up can be replaced immediately.
+export function requestBasicAttack(entity, owner, start) {
+  const state = sessions.get(entity);
+  if (!state || state.rig !== rigs.get(owner) || state.load !== abilityLoad(entity) || !occupied(state)) return start();
+  if (state.ctx.interrupted) return;
+  if (state.engine.windingUp() && state.ctx.ready) {
+    interruptCombatAbility(entity);
+    return start();
+  }
+  state.rig.pending = { basic: start, source: state.ctx.tc.pw.restingWeapon };
+}
+
 export function abilityRigBusy(entity, owner) {
   const state = sessions.get(entity);
   return !!state && state.rig === rigs.get(owner) && occupied(state);
@@ -678,22 +697,40 @@ export function activeAbilityWeapon(entity) {
   return state?.ctx && state.load === abilityLoad(entity) ? state.ctx.tc.pw.restingWeapon ?? null : undefined;
 }
 
-export function requestHotbarAbility(entity, id) {
+export function requestHotbarAbility(entity, id, hand = null) {
   if (!abilitiesEnabled()) return { ok: false, why: 'unavailable' };
   const state = sessions.get(entity);
   if (!state?.ctx || state.load !== abilityLoad(entity)) return { ok: false, why: 'busy' };
   const { ctx, rig } = state;
-  // A press while an ability is under way waits for it: the queued ability starts once the cast is done (its active
-  // time and recovery spent, ABL-04). Only a cast still winding up, with nothing delivered, is replaced at once.
-  const delivering = !!(rig.pending || rig.blow || rig.shot || rig.follow || rig.advance);
-  if (occupied(state) && (delivering || state.engine.committed()) && !ctx.interrupted) {
-    const why = state.engine.check(id, { ...ctx, ready: true });
+  const pw = ctx.tc.pw;
+  const weapon = hand ? pw.handItem(hand) : pw.restingWeapon;
+  if (hand === 'L' && !weapon) return { ok: false, why: 'weapon' };
+  const ranged = hand ? weaponTypeForItem(weapon) === WEAPON_TYPES.Bow : ctx.ranged;
+  const target = { ...ctx, weapon, ranged, fatigue: entity.fatigue,
+    ammo: ranged ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0 };
+  const delivering = rig.blow || rig.shot || rig.follow || rig.advance;
+  const motor = rig.advance?.motor;
+  const profile = motor && !motor.grounded && motor.techFlight ? deliveryFor(id, target) : null;
+  const replaceFlight = (profile?.stages?.[0]?.advance ?? profile?.advance)?.mech === 'leap'
+    && ctx.canStart && !rig.blow && !rig.shot;
+  if (replaceFlight) target.ready = true;
+  if (!replaceFlight && (delivering || state.engine.committed()) && !ctx.interrupted) {
+    const why = state.engine.check(id, { ...target, ready: true });
     if (why) return { ok: false, why };
-    rig.pending = { id, weapon: ctx.weapon };
+    rig.pending = { id, hand, source: pw.restingWeapon };
     return { ok: true, queued: true };
   }
-  const result = state.engine.request(id, ctx);
-  if (result.ok && state.rig.rhythm?.id !== id) state.rig.rhythm = null;
+  const why = state.engine.check(id, target);
+  if (why) return { ok: false, why };
+  const oldLead = pw.usingRightHand;
+  if (hand) pw.selectSkillHand(hand);
+  const result = state.engine.request(id, target, replaceFlight);
+  if (result.ok) {
+    state.ctx = target;
+    if (replaceFlight) rig.pending = null;
+  }
+  else if (hand) pw.selectSkillHand(oldLead ? 'R' : 'L');
+  if (result.ok && rig.rhythm?.id !== id) rig.rhythm = null;
   return result;
 }
 

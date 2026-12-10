@@ -234,7 +234,8 @@ import { egRecapsKept } from '../ui/eliteGates/egHud.js';
 import { registerEgFind, egFindThrow, egFindPlace } from '../systems/eliteGates/egFind.js';
 import { setSetPowersAllies, setSpireRecovery, spireRedoubtTaken } from '../items/sigilSetPowers.js';
 import { brokerOwedDoor, emberHands } from '../worldEvents/sigilBroker.js';
-import { drawGateBanner } from '../ui/gateBanner.js';
+import { drawGateBanner, drawEliteDungeonBanner } from '../ui/gateBanner.js';
+import { giveNyxCoins } from '../world/wild/nyxShop.js';
 import { drawGateGround } from '../ui/gateGroundView.js';
 import { drawGateDamageChart } from '../ui/gateDamageChart.js';
 import { drawGateMarksCard } from '../ui/gateMarksView.js';
@@ -424,6 +425,7 @@ import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
+import { createCritters } from '../world/critters/critterHost.js';   // BUNNYFALL: harmless wilderness critters
 import { createCounterStallWorld } from '../trade/counter/counterStallWorld.js';   // COUNTER C: the market stall
 import { worldMapThisOpen, worldMapExtras, heldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
 import { gazeSkyMinute } from '../systems/royalWagon/royalRoomDraw.js';   // ROYAL CARAVAN: the dome's night sky while Stargazing
@@ -500,7 +502,7 @@ import { clearVendorWaypoint, vendorWaypoint, vendorWaypointKey } from '../maps/
 import { setVendorPage } from '../ui/vendorPage.js';
 import { setSigilOnline } from '../items/sigil.js';
 import { setSetsWearer } from '../items/sigilSets.js';
-import { lootHudChips, powerKind } from '../items/lootPowers.js'; import { setSetPowersVoice, setHudChips, heldPlayerBlow, remarkPlayerBlow } from '../items/sigilSetPowers.js'; import '../items/lootDrought.js'; import '../items/lootCodex.js'; import { createLootLines } from '../items/lootLines.js'; import { createNpcMarks } from '../characters/npcMarksHost.js';
+import { lootHudChips, powerKind } from '../items/lootPowers.js'; import { setShieldGateClock } from '../combat/shieldGate.js'; import { setSetPowersVoice, setHudChips, heldPlayerBlow, remarkPlayerBlow } from '../items/sigilSetPowers.js'; import '../items/lootDrought.js'; import '../items/lootCodex.js'; import { createLootLines } from '../items/lootLines.js'; import { createNpcMarks } from '../characters/npcMarksHost.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { SPELL_CAST_SOUND } from '../characters/enemySpells.js';
 import { itemLongName } from '../items/itemInfo.js';
@@ -956,6 +958,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   setFirmamentOnline(params.has('online'));
   setSetsWearer(() => playerEntity);
   setHudSetChips((e) => [...setHudChips(e), ...lootHudChips(e)]);
+  setShieldGateClock(ownMinutes);
   setSetPowersVoice({ sound: (name) => {
     if (name === 'unbroken') audio.playOneShot(SOUND.Parry6, 1);
     else if (name === 'wrath') audio.playOneShotId(SPELL_CAST_SOUND[0], 1);
@@ -2311,7 +2314,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     jungle, lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
     seasons, siegeFieldsByTown, snowCover, snowfall, standPixelNpcs, standWodPile, strideFor, terrainGen, tileSide,
     townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
-    worldHeight, landmarkSites,
+    worldHeight, landmarkSites, mineMouthsOn: (params.has('online') && bunnyGuildsOn()) || params.has('shot'),   // the mouths' own test below
     get _gateClearNow() { return _gateClearNow; },
     get _homeLookV() { return _homeLookV; }, set _homeLookV(v) { _homeLookV = v; },
     get _lookPreviewGen() { return _lookPreviewGen; },
@@ -3465,6 +3468,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     },
     warn: () => setMidScreenText('Rodney strikes from Cromwark!'),
   });
+  // A Cromwark pattern's slow and push on me, on the street and in a dungeon (worldModes.js cromwarkImpact).
+  function cromwarkImpact(hazard, dir) {
+    if (hazard.slow) player.blowRattle(powerKind(playerEntity, 'hazewalk') ? 2 : 4, .6);
+    if (hazard.push) player.blowPush(dir[0] * hazard.push, dir[1] * hazard.push);
+  }
   const exteriorFoes = createExteriorFoes({
     oneVoice: () => livingWorldOn(),
     inLocation: () => _musicInLocationRect(),
@@ -3472,10 +3480,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     renderer, collider, fetchBytes, getTexture, uploadRecordFrame, playerEntity, audio, hitEffects, groundStands: (x, z) => Number.isFinite(heightAt(x, z)),
     fates: true,
     cromwarkBlight: reachBlight.level,
-    onCromwarkImpact: (hazard, dir) => {
-      if (hazard.slow) player.blowRattle(powerKind(playerEntity, 'hazewalk') ? 2 : 4, .6);
-      if (hazard.push) player.blowPush(dir[0] * hazard.push, dir[1] * hazard.push);
-    },
+    onCromwarkImpact: cromwarkImpact,
     dropLoot: (items, feet) => droppedLoot.dropPile(items, feet, `${playerTravelPixel().x},${playerTravelPixel().y}`),
     shake: (k) => betterAmbience.weaponKick(k),
     playerWeaponSheathed: () => !!weaponRig.playerWeapon.sheathed,
@@ -4078,8 +4083,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   let _unstreamedLanding = null;
   // modEvent is 'travel' for the popup, 'load' for a load, and null for any other jump, with no season event.
-  async function _teleportToPixel(px, py, localPos = null, { grounded = false, arriveMinutes = null, reposition = REPOSITION.None, travelStart = null, modEvent = null, resolveArrival = null } = {}) {
-    if (modEvent !== 'load') hccRuntimeOn()?.parkCargoWagon?.();   // BUNNYFALL: every instant jump (Recall, Anchor, teleports, respawns) leaves a loaded wagon where it stands
+  async function _teleportToPixel(px, py, localPos = null, { grounded = false, arriveMinutes = null, reposition = REPOSITION.None, travelStart = null, modEvent = null, resolveArrival = null, unstuck = false } = {}) {
+    if (modEvent !== 'load') hccRuntimeOn()?.parkCargoWagon?.({ quiet: unstuck });
     reachEvents.reset(); sealHost.clearSafe();
     cameraRecoiler.reset();
     climbFeel.reset();
@@ -6439,13 +6444,13 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     wildMapMask, wildMarksFrame, wildMeleeHit, wildNameMask, wildOutdoors, wildRefIn, wildRemainsMarks, wildRiseSite,
     wildSpellMarks, wildSpellOut, wildStrangerWithin, wildStrikeOut, wildTravelPaid, wildWalkRow,
   } = createWildWorld({
-    _canvasSize,
+    _canvasSize, get _lastProj() { return _lastProj; }, get _lastView() { return _lastView; },
     _crimeResponse, _giantFalls, _giantsDown, _giantsStood, _hiddenPeers, _inAnyLocationRect, _insideSpawn,
     _isPlayerInTownStrict, _mode, _onlineWorldSession, _peerMapPoses, _questRegionIndex, _teleportToPixel, _veils,
     _wdunCrows, _wdunLocks, _wildHallKeys, _wildMarkAt, _wildMarkKeys, cam, campToWire, canvas, checkpointGateOpen,
     cityGuards, collider, droppedLoot, duelBody, duelEnemyNear, duelMgr, duelWorldOf, etherSea, exteriorFoes,
     gamePaused, hccOn, hccRuntime, heightAt, hitEffects, locationIndex, makeInventoryWindow, maps, myGuildTag,
-    NO_BODIES, onlineCheckpoint, peerName, player, playerTravelPixel, realmSession, seaVentures, socialLink, state,
+    NO_BODIES, onlineCheckpoint, peerName, player, playerTravelPixel, realmSession, saveSoon, seaVentures, socialLink, state,
     townTalk, tradeSay, wdunDayNow, weaponRig, wildAccount, wildActiveOf, wildHallFree, wildHallStandOf,
     worldMoveBusy, worldQuickSave,
     get UNSTUCK_ENEMY_M() { return UNSTUCK_ENEMY_M; },
@@ -7114,10 +7119,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const _sdEntered = sdSlotsKept(SD_ENTERED_KEY, () => _accountSds.me());
   const _sdFallen = sdSlotsKept(SD_FALLEN_KEY, () => _accountSds.me());
-  function sdWayHome() {
+  function sdWayHome({ unstuck = false } = {}) {
     if (!isSdRealm(modes?.dungeonLocation) || !(playerEntity.health > 0) || modes?.deathUp?.()) return false;
     gateVeil?.flash('hourHome');
-    if (!modes?.unstuck?.()) return false;
+    if (!(unstuck ? unstuckNow() : modes?.unstuck?.())) return false;
     sdSay(SD_HOME_TEXT.taken);
     return true;
   }
@@ -7293,10 +7298,12 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     io: () => (isOnlinePage() ? insigniaIo() : null), book: () => eliteDungeonBook,
     loc: () => (_mode() === 'dungeon' ? modes?.dungeonLocation ?? null : null), foes: () => _dungeonPool()?.foes ?? [],
     layoutCount: () => _dungeonPool()?.layoutFoeCount,
-    standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
+    standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null, collider: () => _dungeonPool()?.collider ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
     portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
     bar: (b) => drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden }),
+    banner: (text) => drawEliteDungeonBanner(text, { hidden: gamePaused() || !!townTalk.hudHidden, look: 'brass' }),   // the defenders left before Sifrit's rift opens
+    giveTokens: (n) => { giveNyxCoins((playerEntity.items = playerEntity.items || []), n); audio.playOneShot(SOUND.GoldPieces, 1); surfacePlayer(); },   // her fighters' Dusk Tokens
   });
   garrisonBook = createGarrisonBook({
     io: () => (isOnlinePage() ? insigniaIo() : null),
@@ -7416,6 +7423,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiTest() { return poiTest; },
   });
   const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntimeOn(), prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w), say: (text) => townTalk.say(text) });   // BUNNYFALL: the Trade window at the Wagon Yard
+  worldAddons.register(createCritters({ renderer, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: wilderness critters (world/critters/critterHost.js)
+    sceneOf: (nx, nz) => { const [x, z] = state.localFromWorld(nx, nz), y = surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; }, inTown: (p) => _inAnyLocationRect(p),
+    wet: (nx, nz, y) => { const t = waterTopAt(nx, nz); return !!t && t.y + state.compensation[1] > y + 0.05; }, items: () => playerEntity.items ?? (playerEntity.items = []), saved: () => saveSoon.changed(), hint: (l) => setMidScreenText(l) }));
   worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
     entity: () => playerEntity, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', pixel: playerTravelPixel, here: () => state.worldCoords(player.pos),
     driving: () => player.transportMode === TRANSPORT_MODES.Cart || hccRuntimeOn()?.view?.().teamFollowing === true, roads: () => terrainGen.roads(), towns: () => _townOfMapId,
@@ -7849,6 +7859,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     royalYard: (mapId) => ({ capital: hubAtMapId(regionHubs, mapId) != null, royalRelay: !!online?.royalWagonOk }),   // ROYAL-WAGON: a regional capital's yard, on a relay that keeps it
     questBoxHoldsFoes: () => _questBoxHoldsFoes(),
     markPartyRestSpent: () => markPartyRestSpent(),
+    cromwarkImpact,
     cancelPartyRestStart: () => cancelPartyRestStart(),
     partyRestHere: () => partyRestHere(),
     strangerRestGate: () => strangerRestGate(),
@@ -9122,7 +9133,7 @@ const _pixelOrder = [];
     if (frameCapSkip(now)) { requestAnimationFrame(frame); return; }
     frameBegin(now); _canvasSize();
     beginInputFrame(latch.edge); csaInputFrame();
-    if (frameHeld()) { frameAbort(); hideWorldPlaque(); last = now; requestAnimationFrame(frame); drawGateBanner(null); drawGateMarksCard(null); drawGateDamageChart(null); drawGateGround(null); travelView?.exit('video', true); if (spyglass.up) lowerGlass(); return; }
+    if (frameHeld()) { frameAbort(); hideWorldPlaque(); last = now; requestAnimationFrame(frame); drawGateBanner(null); drawEliteDungeonBanner(null); drawGateMarksCard(null); drawGateDamageChart(null); drawGateGround(null); travelView?.exit('video', true); if (spyglass.up) lowerGlass(); return; }
     bootFrameDrawn(bootLoading);
     const dt = Math.min(0.1, (now - last) / 1000);
     if (worldAddons.preModal()) { last = now; requestAnimationFrame(frame); return; }

@@ -225,9 +225,9 @@ test('corners picks a point with walls on two sides', () => {
 });
 
 test('an enemy with no kit file keeps today\'s random blow pick', () => {
-  const ent = { mobileType: 16, level: 12, health: 100, maxHealth: 100, elite: true };
+  const ent = { mobileType: 36, level: 12, health: 100, maxHealth: 100, elite: true };
   assert.equal(kitPick({}, ent, { dist: 2, near: true, canThrow: () => true }), undefined);
-  assert.deepEqual(blowPool({ feet: [0, 0, 0] }, ent, 2, true, 0, 2), blowShapesOf(16, ent).filter((k) => k !== 'charge' && k !== 'leap'));
+  assert.deepEqual(blowPool({ feet: [0, 0, 0] }, ent, 2, true, 0, 2), blowShapesOf(ent.mobileType, ent).filter((k) => k !== 'charge' && k !== 'leap'));
 });
 
 test('the brain runs a kit combo through its chain: charge, sweep, sweep, then the recovery', () => {
@@ -536,7 +536,7 @@ test('each value the Sentinel\'s old code used equals what the kit gives', () =>
   assert.deepEqual([...blowShapesOf(3144, ent)], ['sweep', 'slam', 'ring', 'charge']);
   assert.ok(throwsBlows(ent));
   for (const r of [0, 0.25, 1]) assert.equal(blowCooldown(ent, r), 2.6 + 1.4 * r);
-  assert.equal(bossStrike(ent, 40, { kind: 'spell', element: 2 }).damage, 20, 'spell share 0.5');
+  assert.equal(bossStrike(ent, 40, { kind: 'spell', element: 2 }).damage, 12, 'spell share 0.5 and 50% Spell Armor, at the 70% cap');
   assert.equal(bossStrike(ent, 40, { kind: 'melee' }).damage, 40);
   assert.equal(chargeRecordOf(S, { state: 'windup', blow: { kind: 'charge' } }, 0), 20);
   assert.equal(chargeRecordOf(S, { state: 'dash' }, 0), 21);

@@ -288,7 +288,7 @@ export const EG_SPIRE_CSS = `
 .eg-col { position: absolute; top: 18px; left: calc(50% + min(260px, 30vw) * var(--s) + 14px); transform: scale(var(--s)); transform-origin: top left;
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 300px; }
 .eg-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.eg-chip { padding: 2px 7px; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eg-chip { padding: 2px 7px; font-size: 13px; line-height: 20px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .eg-spire.enhanced .eg-chip { border-width: 2px; border-style: solid; }   /* EG-PLUS: the kit's chip paints it (ui/enhanced/enhancedFrame.js FRAME_ROLES) */
 .eg-spire.classic .eg-chip { background: rgba(0,0,0,0.55); border: 1px solid ${EG_CLASSIC_SHADOW_CSS}; }
 .eg-chip:empty { display: none; }
@@ -316,7 +316,7 @@ export const EG_SPIRE_CSS = `
 .eg-marks { color: var(--eg-danger); display: flex; gap: 5px; align-items: center; }
 .eg-sig { display: inline-flex; align-items: center; gap: 2px; }
 .eg-sig svg { width: 18px; height: 18px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 3px rgba(0,0,0,0.8)); }
-.eg-sig b { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.eg-sig b { font-size: 11px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 .eg-eclipse { color: var(--eg-danger); }
 .eg-heldrow { display: contents; }
 .eg-chip.eg-held { color: #6f9dff; }

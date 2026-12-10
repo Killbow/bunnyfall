@@ -38,7 +38,7 @@ invariants:
   - "routeKey and routeAction (src/ui/input.js) unify keyboard input and HUDLarge clicks (routeLargeHudClick in src/ui/hudLarge.js) through src/ui/inputActions.js."
   - "beginInputFrame rotates key edges once per frame at the head of world.js, exterior.js, and dungeon.js; worldModes.js reads the shared ring without rotating."
   - "BROWSER_STEALS (F1, F3, F5, F6, F11) is checked first by every host keydown handler."
-  - "routeKey declines POLLED_ACTIONS (ReadyWeapon, SwitchHand, QuickUse1, QuickUse2, QuickSpell) so polled actions do not double-fire."
+  - "routeKey declines POLLED_ACTIONS (ReadyWeapon, SwitchHand, SwitchLoadout, QuickUse1, QuickUse2, QuickSpell) so polled actions do not double-fire."
   - "`swingKeyHeld` counts only non-mouse codes bound to `SwingWeapon`, because the mouse handlers already feed their own press; counting mouse codes here would feed one swing twice."
   - "`routeKeyAction` returns true for an auto-repeated keydown (`e.repeat`) without routing it, so a held key fires once, as Daggerfall Unity dispatches on the press edge. `QuickDial` and polled actions are handled before that check."
   - "`saveKeyBinds` raises `onSavedKeyBinds` even when the storage write fails, because the advanced controls window saves its settings in that handler and must not lose them with the keybind blob."

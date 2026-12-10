@@ -135,7 +135,7 @@ export const NAME_CSS = `${PIXELIFY_FIVE_FACE}
    carried no level (an older build) wears exactly the label it wore
    before. */
 .dfname-renown { font-size: .78em; line-height: 1; padding: .14em .3em .1em; border-radius: .12em;
-  min-width: 1.2em; text-align: center; font-variant-numeric: tabular-nums;
+  min-width: 1.2em; text-align: center; font-variant-numeric: lining-nums tabular-nums;
   color: #f2c46b; background: rgba(14, 16, 19, .78); border: 1px solid rgba(242, 196, 107, .8); }
 .dfname-renown:empty { display: none; }
 .dfname-glyph { width: .95em; height: .95em; display: block;

@@ -86,7 +86,7 @@ export class MinePart {
         if (now - (meter.smashMs ?? -Infinity) < ROCK_SWING_MS) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'slow' })); return; }
         meter.smashMs = now;
       }
-      const drilling = w.k === 'drill' || w.k === 'take' || w.k === 'lamp';
+      const drilling = w.k === 'drill' || w.k === 'take' || w.k === 'stop' || w.k === 'lamp';
       if (drilling && !a.sub) { this._send(ws, JSON.stringify({ t: 'mn', k: 'no', e: 'guest' })); return; }   // a drill's ore is an account's: no account, no drill
       // BUNNYFALL (2026-12-04, kit ladder): the socket's rung (`mk`, from its identity token) for props, walls and drills
       const mk = ladderRung(a.mk);

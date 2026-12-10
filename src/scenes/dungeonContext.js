@@ -297,8 +297,9 @@ import { ENEMY_BASICS, enemyDisplayName, enemyEntityType, isClassEnemyId } from 
 import { setupFoeLook } from '../characters/foeLook.js';   // DEX2: SetupDemoEnemy.cs:129-151, the mobile's renderer
 import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a revenant, a champion or an elite is called
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
-import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
-import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
+import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame, hitDefenseFields, hitDefenseOf, peerSwingSeen, peerProcClaim } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
+import { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
+import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
 import { revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSlain, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantSlainEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
 import { revenantMayYield, beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, revenantWillHolds, beginTearAway, revenantLastStandDue, beginLastStand, roarStep, ownersWholeKill } from '../revenants/revenantFate.js';   // REVENANT-FATE: beaten, it yields - kill it or spare it (the open world's law, one home); RVN-OWNERS-CHOICE: a whole blow closes it only as its owner's
@@ -361,7 +362,7 @@ import { lootPile } from '../player/lootStack.js';   // LOOT-STACK: the pile und
 import { rollLootRarity, pileSource, dungeonRarityTier, dungeonFamily, stampWonWeapons, lootRarityOn } from '../items/lootRarity.js';   // LR1: the item ladder over every list this host mints (a foe's through hostCombat.spawnEnemyLoot, RF2); BAL3: its switch, the place's threat's
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';   // HITFLASH1; TELL2: a wind-up's glint
 import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';
-import { createKitShots } from '../bestiary/kitShots.js';   // the bestiary kit's pattern shots and cleaves on me
+import { createDungeonFoeShots, standCromwark, isCromwark, cromwarkBodyScale, cromwarkPace, cromwarkAim } from '../world/wild/cromwarkIndoors.js';   // the bestiary kit's pattern shots and cleaves on me, and the Cromwark creatures' patterns (Sifrit's summons)
 import { applyMotion } from '../bestiary/motion.js';   // FEEL2: a slain foe falls over
 import { localizedText, getLocalizedLocationName, getLocalizedRegionName, t as tr } from '../ui/textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; L10N3e: and the place names shown
 import { createCoverIndex, isCoverFlat, coverProxy } from '../ai/cover.js';   // TACT1: billboards are cover
@@ -1568,7 +1569,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const yawDeg = ((e.mobileType * 73 + Math.round(e.x + e.z)) % 8) * 45;   // deterministic facing, no engine PRNG (Ledger A rule)
       const archive = e.gender === 'female' ? basics.femaleTexture : basics.maleTexture;
       const t = await getTexture(archive);
-      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; INCIDENT 2026-09-04: SetupDemoEnemy.cs:104 - the capsule reads the idle sprite
+      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType) * cromwarkBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; INCIDENT 2026-09-04: SetupDemoEnemy.cs:104 - the capsule reads the idle sprite; a Cromwark creature's its kind's
       if (!puppet) freeLodgedFeet(collider, pos, { height: enemyControllerHeight(idleH, basics.behaviour ?? 'General') });   // FIELD BUGS 2026-10-04d CRATE-FREE: a marker or a spot inside a crate's model stands the foe beside it, never in it (characters/foeSpacing.js)
       // E3a: the real entity - career from CLASS{ID-128}.CFG (DEX1: or a mod's), level = player level, HP/skills/LiveSpeed verbatim (SetEnemyCareer)
       const entity = D.makeEnemyEntity(e.mobileType, basics, await D.loadEnemyCareer(e.mobileType, D.fetchBytes), e.level ?? _buildLevel);   // SOFTCAP1: a mentor's dungeon is built at the group's level; ARENA2: a bout fighter at its tier's; SD4a: a Super dungeon's class foe at its band
@@ -1576,6 +1577,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (!puppet && e.level == null) applyProgressionScalingTo(entity, basics, { ally: !!e.allied });   // SOFTCAP1: tougher high-tier foes against skills past 100 (a puppet is its owner's build); ARENA2: never a bout fighter (the ladder is a fixed mountain)
       else if (puppet && e.level == null) applyProgressionScalingTo(entity, basics, { puppet: true, ally: !!e.allied });   // AUDIT BAL: a puppet stands at this place too - its blows on me as on its owner (BAL3)
       if (_wildDungeon && !e.allied) applyWildFoe(entity, { ring: _wildRing });   // WILD1: a dungeon of the open zone - four times its health and its blows, over an elite's (every client builds the room's foes alike, so the maximum agrees)
+      standCromwark(entity, e.mobileType, { puppet });   // Cromwark: its kind's name, health and pace over the borrowed Orc row - after the elite and level scaling, as on the street (exteriorFoes.js), before the elite dungeon's (world/wild/cromwarkIndoors.js)
       edFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: Sifrit made hers (boosted in a daily elite dungeon), and the series' strength (systems/eliteDungeons/edFoes.js)
       applySpawnAlliance(entity, e);   // MT-ii / AUDIT OH-F C4
       entity._feudPlace = 'dungeon';   // RVN1 (Feud-Arc.md 12): where a fight with it is fought, for its ledger
@@ -1594,7 +1596,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
         // AUDIT 39: a THUNK, not a snapshot - TakeAction re-reads
         // Stats.LiveSpeed every FixedUpdate (EnemyMotor.cs:432).
-        liveSpeed: () => sifritSpeed(entity, liveStat(entity, 'speed')),
+        liveSpeed: () => cromwarkPace(e.mobileType, sifritSpeed(entity, liveStat(entity, 'speed'))),   // a Cromwark creature walks at its kind's pace
         // AUDIT 39: RDBLayout.AddEnemy :1519-1521 -> EnemyMotor.cs:122.
         // The marker's Passive action byte (99) was minted by
         // collectDungeonEnemies and dropped here, so a castle guard
@@ -1658,7 +1660,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // is in the ceiling. Walkers and swimmers ground (a fish lands
       // on its pool bed and swims up on pursuit).
       const behaviour = basics.behaviour ?? 'General';
-      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's
+      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType) * cromwarkBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; a Cromwark creature's its kind's
       // DISC28-H: a flyer hangs on its marker, never with its feet under the floor below it; a streamed puppet's position
       // is the owner's feet already, and re-hanging it built the flyer half a sprite low. AUDIT DISC28 MO-4: both through
       // the anchor's one door (enemyAnchor.js flyerStandFeet), whose floor read is pinned on the real collider
@@ -1670,6 +1672,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (!puppet && e.level == null) applyProgressionScalingTo(entity, basics, { ally: !!e.allied });   // SOFTCAP1: tougher high-tier foes against skills past 100 (a puppet is its owner's build); ARENA2: never a bout fighter
       else if (puppet && e.level == null) applyProgressionScalingTo(entity, basics, { puppet: true, ally: !!e.allied });   // AUDIT BAL: a puppet stands at this place too - its blows on me as on its owner (BAL3)
       if (_wildDungeon && !e.allied) applyWildFoe(entity, { ring: _wildRing });   // WILD1: a dungeon of the open zone - four times its health and its blows, over an elite's (every client builds the room's foes alike, so the maximum agrees)
+      standCromwark(entity, e.mobileType, { puppet });   // Cromwark: its kind's name, health and pace over the borrowed Orc row - after the elite and level scaling, as on the street (exteriorFoes.js), before the elite dungeon's (world/wild/cromwarkIndoors.js)
       edFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: Sifrit made hers (boosted in a daily elite dungeon), and the series' strength (systems/eliteDungeons/edFoes.js)
       applySpawnAlliance(entity, e);   // MT-ii / AUDIT OH-F C4
       entity._feudPlace = 'dungeon';   // RVN1 (Feud-Arc.md 12): where a fight with it is fought, for its ledger
@@ -1683,7 +1686,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // block water surface (beached = frozen, verbatim).
       const ai = new (getPref('enhancedAI') ? D.EnhancedEnemyAI : D.EnemyAI)(collider, pos, yawDeg * Math.PI / 180, {   // ENHANCED AI 4: the switch chooses the motor; the bake is read per step
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
-        liveSpeed: () => sifritSpeed(entity, liveStat(entity, 'speed')),   // AUDIT 39: EnemyMotor.cs:432 re-reads it per FixedUpdate
+        liveSpeed: () => cromwarkPace(e.mobileType, sifritSpeed(entity, liveStat(entity, 'speed'))),   // AUDIT 39: EnemyMotor.cs:432 re-reads it per FixedUpdate; a Cromwark creature walks at its kind's pace
         isHostile: e.reaction !== 'passive',          // AUDIT 39: RDBLayout.AddEnemy :1519-1521 -> EnemyMotor.cs:122
         seesThroughInvisibility: basics.seesThroughInvisibility ?? false,
         behaviour, mobileId: e.mobileType, waterSurfaceY: waterSurfaceYAt,
@@ -3299,7 +3302,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // 1 and the bout hears I am down: playerEntity.hurtPlayer's `spare`, the duel's own floor
     hurtEntity(playerEntity, dmg, opts.playerSpare?.() ?? {});
   }
-  const _kitShots = createKitShots({ collider, renderer, getTexture, uploadRecordFrame, hurt: (share) => { const d = Math.max(1, Math.min(32, Math.ceil((playerEntity.maxHealth || 100) * share))); hurtPlayer(d); flashPlayerDamage(d); } });
+  const _kitShots = createDungeonFoeShots({ collider, renderer, getTexture, uploadRecordFrame, player: playerEntity, hurtPlayer, flash: flashPlayerDamage, impact: (h, d) => opts.cromwarkImpact?.(h, d) });   // the kit's shots and the Cromwark patterns (world/wild/cromwarkIndoors.js)
   // S13 magicka sink (parallel to heal/hurt): the SpellPoints damage
   // family drives it. DecreaseMagicka floors at 0; surfaces for the
   // HUD/F8 readout. (The S13 restoreMagicka door left with the S15
@@ -3394,7 +3397,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   }
   const playerSinks = { hurt: hurtPlayer, heal: healPlayer, drainMagicka, drainFatigue, restoreFatigue, restoreMagicka, say: (l) => hudText.add(l) };   // S21: concealment start messages
   const foeSinks = (f, fromPlayer = true) => ({
-    hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
+    hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
     heal: (n) => healFoe(f, n),   // AUDIT PSCALE1 DOORS-5: a heal on a shared foe is a heal of the bigger pool
     drainMagicka: foeDrainMagicka(f.entity),
     restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },
@@ -4077,7 +4080,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   // Two lifetimes, two bindings, and destroy() ends this one by name.
   const bloodMarks = createBloodMarks({ renderer, collider: () => collider, settings: bloodDecalDeps });
   /** BLOOD2c: how the bleeding ledger reads one of this dungeon's bodies. */
-  const foeBleedView = (f) => ({ feet: f.ai?.feet, health: f.entity?.health, maxHealth: f.entity?.maxHealth, bloodIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0, dead: !!f.dead, corpse: !!f.corpse });
+  const foeBleedView = (f) => ({ feet: f.ai?.feet, health: f.entity?.health, maxHealth: f.entity?.maxHealth, bloodIndex: f.bloodIndex ?? ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0, dead: !!f.dead, corpse: !!f.corpse });
   const hitEffects = createHitEffects({
     renderer, getTexture, uploadRecordFrame, marks: bloodMarks,
     onSpawn: (b) => billboardBatches.push(b),
@@ -5257,7 +5260,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (f.dead && typeof f._trapBy === 'string' && performance.now() - (f._killedAt ?? -Infinity) <= KILLED_BY_MS) { r.j = f._trapBy; r.q = f._trapQ | 0; }   // STRIKE-SHARED: whose soul trap was on it as it fell, and its chance - for KILLED_BY_MS, as `v`
     if (f.dead && f.corpseDestroyed) r.bg = f.corpseDestroyed;   // DEX5b: the body a mod's prefab destroyed (1 risen, 2 burnt) - every copy loses it too
     // FLAGGED (bible/12-Enhanced-AI/Feud-Arc.md 10.1, section 32): this stream carries none of the street record's z, nm, yd, ex or sp - FEUD adds its own fields alone (RVN13: so no band follower's rt either)
-    if (!f.dead && f.ai._tac && !f.ai._tac.puppet) Object.assign(r, blowWire(f.ai, tacticsNow()));   // TELL8 (10.1): its wind-up, its stagger, its overreach (the room's own frame) - a foe with a brain
+    if (!f.dead && isCromwark(f.mobileType)) Object.assign(r, _kitShots.wire(f, (p) => [q2(p[0]), q2(p[1]), q2(p[2])]));   // Cromwark: its pattern's warning (world/wild/cromwarkCombat.js), every copy plays it
+    else if (!f.dead && f.ai._tac && !f.ai._tac.puppet) Object.assign(r, blowWire(f.ai, tacticsNow()));   // TELL8 (10.1): its wind-up, its stagger, its overreach (the room's own frame) - a foe with a brain
     Object.assign(r, traitWire(f.entity, seeded));   // AUDIT WORLD-EVENTS L2-3: its wrath, its ward's share (an own lane's elite its mark and traits) - every joiner's copy as mine
     if (f.entity?.revenant) Object.assign(r, feudWire(f.entity.revenant));   // RVN13 (Feud-Arc.md 25): its adaptations, its weakness, its last stand (no name rides here, so no follower's `rt` - the gap the line above names); AUDIT FEUD: a new authority's too
     const key = `${r.f[0]},${r.f[1]},${r.f[2]},${r.y},${r.h},${r.d},${r.bg ?? 0},${r.a},${r.m},${r.g},${r.c},${r.s},${r.n},${r.j},${r.v},${r.ad ?? 0},${r.wq ?? -1},${r.p2 ?? 0},${r.rb ?? 0},${traitWireKey(r)}${r.wk !== undefined || r.ws !== undefined ? `,${blowWireKey(r)}` : ''}`;   // TELL8: and the wind-up's (never `wl`); RVN13: and a revenant's own
@@ -5839,6 +5843,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   function applyOwnHit(id, data, via = null) {   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     if (!data || typeof data !== 'object' || (data.k != null && data.k !== _locationKey)) return false;
     const i = data.i | 0, dmg = Number(data.dmg);
+    if (data.an !== undefined) {
+      const mine = data.ol === 1 ? _ownPups.get(ownPupKey(id, i)) : _authority ? null : data.xs === 1 ? _sharedById.get(i) : foes.find((x) => x._surI === i) ?? (i < _layoutFoes && foes[i]?._surI == null ? foes[i] : null);
+      return !!mine && landBlowAnswer(mine, data.an);
+    }
     const f = foes.find((x) => x._ownFrom == null && x._ownSeq === i) ?? null;
     if (f?.dead && data.cs === 1) { if (f.entity?.team === 'PlayerAlly' || !(ownLoose(f) || (!!ownQuestTag(f) && ownPeerMayHit(id, f)))) return false; const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }   // DEX5b: a copy's missile on my loose foe's prefab body; AUDIT DEX D7: through the gate a living blow on it passes (the street's quest gate's twin)
     // AUDIT CC-E1: a foe on another client mauled MY companion - the blow lands here, where he is real: the foe's, not a
@@ -5894,7 +5902,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (r.a != null) { const a = r.a | 0; if (p.a != null && a !== p.a) p.strike = (a & 1) ? 'ranged' : 'melee'; p.a = a; }
     // TELL8 (10.1): the host's wind-up, stagger and overreach - the puppet's synthetic state (ai/puppetBlows.js); at ME by
     // the streamed target (the dungeon's record carries no `b` - its `g` is the blow's, WORLD3's law), judged on my feet
-    if (r.d !== 1 && (r.wk !== undefined || r.ws !== undefined || f.ai._tac?.puppet)) {   // a record that says none, on a puppet that holds none: nothing to do
+    if (isCromwark(f.mobileType)) _kitShots.hear(f, r.d === 1 ? {} : r, r.wo ?? null);   // Cromwark: the owner's pattern, played here and judged on my feet
+    else if (r.d !== 1 && (r.wk !== undefined || r.ws !== undefined || f.ai._tac?.puppet)) {   // a record that says none, on a puppet that holds none: nothing to do
       const _to = p.target === '.' ? (f._ownFrom ?? _foesFrom) : (p.target || null), _me = opts.selfId?.() ?? null;
       applyBlowRecord(f.ai, r, { origin: r.wo ?? null, me: _to != null && _me != null && _to === _me, entity: f.entity, collider, sig: f.entity.revenant ? SIG : null });   // GRANT0: a signature is a revenant's (ai/tactics.js sigBlow) - believed on a copy that stands as one
     }
@@ -6009,7 +6018,11 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (pain && pain.clip >= 0) audio.play3d(pain.clip, [f.ai.feet[0], f.ai.feet[1] + 0.9, f.ai.feet[2]], monsterVolume(), { maxDistance: 16, pitch: 1 + pain.pitchLift });
     }
     if (pt != null) inflictPoison(f.entity, pt, false, { currentMinute: Math.floor(classicMinutesRef.value) });   // WORLD6b-iii(e): the dose lands on the host's foe as FormulaHelper lands it - inside the blow, before the health moves, the foe's own saving throw rolled here; AUDIT WORLD6b-iii(e) A3: on the striker's word, whatever the number
-    damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, cast: kind === 'spell' ? peerCastOf(id, data) : null, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
+    if ((kind === 'melee' || kind === 'arrow') && data.al !== 1) peerSwingSeen(f.entity, id, data.q);
+    // The striker's own blow is answered with what it landed; a companion's blow is not.
+    const answer = (an) => opts.onFoeHit?.({ own: 1, to: id, k: _locationKey, i: data.i | 0, ...(data.xs === 1 ? { xs: 1 } : {}), ...(data.own === 1 ? { ol: 1 } : {}), an });
+    const answered = (o, run) => (data.al === 1 ? run() : answerPeerBlow({ from: id, ...o }, run, answer));
+    answered({ q: data.q, entity: f.entity, kind, ...(kind === 'spell' ? hitDefenseOf(data) : {}) }, () => damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, cast: kind === 'spell' ? peerCastOf(id, data) : null, ...(kind === 'spell' ? hitDefenseOf(data) : {}), ...(data.wc != null ? { wc: hitClassOf(data) } : {}) }));   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
     if (data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);   // RVN13 (Feud-Arc.md 25): a joiner's blow of my revenant's weakness reveals it to me
     if (data.ar === 1 && kind === 'arrow' && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());   // WORLD3: the shaft, where BowDamage puts it (MAC-N1: minted) (:145-147) - the corpse's items are the record's; AUDIT WORLD6b-iii(e) A1: HIT_ARROWS_MAX a body from peers' shafts
     // STRIKE-SHARED (2026-09-29, Mac: "Do #1"): the striker's strike spell, landed on MY foe - the real one - through the
@@ -6018,13 +6031,14 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // the gauntlet (absorb, reflect, resist) runs against the foe as it does for any caster, and a reflected bundle
     // has no body here to go back to.
     const hs = f.dead ? null : hitSpellOf(data);
+    if (hs && data.pr === 1) peerProcClaim(f.entity, id, data.q, Number.isInteger(hs.spell?.element) ? hs.spell.element : null);
     if (hs) {
       const cap = judged.budget;   // NET-14: the blow and its spell share the frame's one bound (R5.1: the judge's, from the signed level)
       const lv = judged.level(hs.level);   // R5.1: tied to the striker's signed level while enforcing
-      magic.applySpellToFoe(hs.spell, lv, f, { entity: { level: lv } }, { peerCaster: id }, {
+      answered({}, () => magic.applySpellToFoe(hs.spell, lv, f, { entity: { level: lv } }, { peerCaster: id }, {
         ...foeSinks(f),
-        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
-      });
+        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null, { by: id, cast: o?.cast ?? null }), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null, round: !!o?.round, keepStacks: !!o?.keepStacks || data.pr === 1 }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
+      }));
     }
     return true;
   }
@@ -6041,7 +6055,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (pi < 0 || !(f._ownFrom != null || (!_authority && isRoomFoe(f, pi)))) return false;
     const spell = hitSpellFields(record, level);
     if (!spell) return false;
-    damageFoe(f, 0, null, null, { kind: 'spell', spell });
+    damageFoe(f, 0, null, null, { kind: 'spell', spell: record.proc ? { ...spell, pr: 1 } : spell });
     if (record.effects.some((e) => e && isSoulTrapEffect(e))) f._trapSent = true;   // the runner names me on the body if my trap was on it (applyFoeRecord's `j`)
     return true;
   }
@@ -6881,7 +6895,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   function _foeDoorDeps() {
     return (_foeDoorDeps.made ??= {
       mode: FOE_DOOR_DUNGEON, say: (l) => hudText.add(l), thorns: (n) => hurtPlayer(n), now: () => performance.now(), tough: _sharedFoe, fightN,
-      between: (foe, damage, _whole, { fromPlayer, kind, peer, peerId, spell, striker, weapon, round, element, cast, playerFeet, knockDir }) => {
+      between: (foe, damage, _whole, { fromPlayer, kind, peer, peerId, spell, striker, weapon, round, element, cast, keepStacks, playerFeet, knockDir }) => {
         // TELL8 (10.4): MY blow on a puppet winding up rides to its owner with its class - its K, my feet against its facing;
         // AUDIT FEUD: a blow of its weakness rides winding up or not (RVN13: the host's reveal)
         const _wc = fromPlayer && !peer && foe._ownFrom !== ARENA_PUPPET_OWNER ? blowClassOf(foe.ai, { kind, weapon, claws: !weapon && !!playerEntity?.isInBeastForm, round }, playerFeet, !round && damage > 0 && feudWeakBlow(foe.entity, { kind, weapon, element, attacker: playerEntity })) : null;   // AUDIT TELL: from behind judged from the blow's own feet, as the local door judges it (windupDoor's `from`) - a round with none is never from behind
@@ -6917,8 +6931,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
               ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
               ...(kind === 'arrow' ? { ar: 1 } : {}),
               ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the owner lands the whole spell
+              ...hitDefenseFields({ kind, element, round, keepStacks }),
               q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: its cast; R5.1: else the swing's (one action, every body it meets)
               ...(_whole ? { z: 1 } : {}) });
+            return BLOW_TO_OWNER;
           } else {
             // AUDIT CC-E1: a companion's fight across the room's clients - a foe of mine mauling another's companion (`fb`),
             // or my companion's blow on another's loose stand (`al`) - goes to the puppet's owner, where it is real
@@ -6967,15 +6983,16 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
             // fallible rebuild clearing the flag, and any rebuild that refused left that
             // foe invulnerable to that client for the life of the context.
             // DESYNC-ZERO: a host foe past my own layout run (a surplus puppet) is struck by the host's number for it
-            if (fromPlayer && damage >= 0) opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), dmg: damage, kind,
+            if (fromPlayer && damage >= 0) { opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), dmg: damage, kind,
               ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
               ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
               ...(_pt != null ? { pt: _pt } : {}),   // WORLD6b-iii(e): the striker's poison rides to the host's foe; AUDIT WORLD6b-iii(e) A3: the calc's word, whatever the number (the Strikes payload can zero it after the dose)
               ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
               ...(kind === 'arrow' ? { ar: 1 } : {}),
               ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the host lands the whole spell
+              ...hitDefenseFields({ kind, element, round, keepStacks }),
               q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: its cast; R5.1: else the swing's (one action, every body it meets)
-              ...(_whole ? { z: 1 } : {}) });
+              ...(_whole ? { z: 1 } : {}) }); return BLOW_TO_OWNER; }
             else if (striker) roomCoop(foe, pi, damage, knockDir, kind, striker);   // AUDIT CC-E1: my companion's blow on the room's foe - out to the host as an ally's
             return true;
           }
@@ -6999,7 +7016,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       },
     });
   }
-  function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
+  function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null, keepStacks = false } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
     // AUDIT 68 S19-damagefoe-dead-reentry: a corpse takes no blow. EnemyDeath runs once; the round sinks tick on
     // after the killing tick inside one window, and each re-ran the whole death arm (trap, chime, OnEnemyDeath).
     if (foe.dead || (fromPlayer && !peer && foe.companion != null)) return;   // CREW-COMPANIONS: and my companion takes no blow of mine (exteriorFoes' AUDIT NAV2 F55 gate) - it turned him
@@ -7010,7 +7027,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // Razor's whole-health strike (its mark on the foe) - and no fighters' toughness divides it, here or at the host
     // R2: the door (src/combat/core/foeDoor.js) - BOSS-TRAITS' resisted blow and thorns, the divert below (`between`), her
     // court's spell share, the boss's take, AUDIT 58's shield pool, PSCALE1's fighters and toughness, SIFRIT's cap per cast
-    const door = applyFoeDamage(foe, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, playerFeet, knockDir }, _foeDoorDeps());
+    const door = applyFoeDamage(foe, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, keepStacks, playerFeet, knockDir }, _foeDoorDeps());
     if (!door) return;
     damage = door.damage;
     const { healthDamage, whole: _whole } = door;
@@ -7833,7 +7850,11 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     for (const f of foes) {
       _fi++;
       if (f.dead) continue;
-      _kitShots.frame(f, playerFeet, playerHeight, playerEntity.health > 0);
+      // Cromwark: a creature's pattern runs on every copy (an owner's starts it, a puppet's plays what it heard), and
+      // holds the motor while it plays, as on the street (exteriorFoes.js); any other foe takes the kit's frame.
+      const _cromHold = _kitShots.frame(f, dt, playerFeet, playerHeight, entityIsParalyzed(f.entity) || !!(f.yielded || f.executing || f.sparing || f.leaving) || f.ai.staggerUntil > tacticsNow(),
+        playerEntity.health > 0, cromwarkAim(f, playerFeet, (t) => !!foeDeps?.isPlayerTarget?.(t)), isPuppetFoe(f, _fi));
+      const _crom = isCromwark(f.mobileType);   // its blows are its patterns: no swing, no cast, no plain melee below
       if (_entryHeld && isRoomFoe(f, _fi)) continue;   // ENTRY-HOLD: not drawn and deciding nothing until the host's word
       if (revenantStale(f.entity)) { for (const g of foes) if (g.retinueOf === f.entity.revenant.id) questPoolOps.removeFoe(g); questPoolOps.removeFoe(f); continue; }   // LAIR-HOME (Field-Bugs-2026-10-19.md): a body its revenant left - a later stand stands it elsewhere - gone, its band with it
       // S19: a paralyzed foe freezes - EnemyMotor (CanAct = false,
@@ -7885,7 +7906,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // flyerFalls) - senses keep running, decisions stop, paralyzed
       // FLYERS fall out of the air, swimmers freeze.
       applyEnemyMotorEffectFlags(f.ai, f.entity);   // A5: Levitate.SetEnemyMotor's IsLevitating, folded from the effect's presence
-      f.ai.update(foeFrameDt(dt), _pf, _armed(f, _senses, _roomFoe), _fParalyzed, _fPaused);   // E2 senses + pursuit; P13: the stealth context; MT-iv: the target machine; AUDIT WORLD3 D1: the peers only for a foe the stream carries
+      f.ai.update(foeFrameDt(dt), _pf, _armed(f, _senses, _roomFoe), _fParalyzed, _fPaused || _cromHold);   // E2 senses + pursuit; P13: the stealth context; MT-iv: the target machine; AUDIT WORLD3 D1: the peers only for a foe the stream carries
       _tgt = _targetFeet(f);   // MT-iv: whatever it SELECTED
       if (f.mobileType === WERERAT && !_fParalyzed && !_fPaused && _tgt) callWereratRats(f, {
         collider, isOccupied: entityOccupancy((g) => g.ai?.feet, () => foes, _pf),
@@ -7999,7 +8020,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // it swinging is the senses' target drop, which now reads blind
       // in the motor. Skipping the component was a law left with the
       // host, and it desynced the shared stream.
-      f.events = (_fParalyzed || !_tgt) ? [] : f.attack.update(foeFrameDt(dt), f.ai, _tgt, _fPaused);   // MT-iv: at the SELECTED target (:199-209)   // AUDIT (pre-merge) P5: FOE-CATCHUP's step - the motor's clock, not the frame's (a 1 s hitch no longer swings at once)
+      f.events = (_fParalyzed || !_tgt || _crom) ? [] : f.attack.update(foeFrameDt(dt), f.ai, _tgt, _fPaused);   // MT-iv: at the SELECTED target (:199-209)   // AUDIT (pre-merge) P5: FOE-CATCHUP's step - the motor's clock, not the frame's (a 1 s hitch no longer swings at once)
       // C11 audit 08-17: the attack START edge (machine Idle -> swing
       // this frame) - MeleeAnimation fires ChangeEnemyState + the
       // attack sound ONCE at the start, not at the hit frame, and not
@@ -8036,7 +8057,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // spell branch and DoTouchSpell both sit BELOW TakeAction's
       // return at EnemyMotor.cs:466, so a transforming Seducer - which
       // carries a spell table - casts nothing.
-      if (_tgt && f.caster && !_fParalyzed && !_fPaused && f.ai.isHostile) {
+      if (_tgt && f.caster && !_crom && !_fParalyzed && !_fPaused && f.ai.isHostile) {
         // MT-iv: the decision aims at the SELECTED target and reads
         // that target's own entity, so a foe duelling another foe
         // neither picks its school off the player's effects nor
@@ -8138,7 +8159,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           // latched both would loose an arrow AND land a blow in one
           // frame, and would prefer the arrow. (Found by the wave-35
           // re-read.)
-          if ((_tgt || f._pupMine) && !_fParalyzed && f.mobile.doMeleeDamage) { f.mobile.doMeleeDamage = false; resolveFoeMelee(f, _pf, { vsPlayer: !!f._pupMine }); }   // MT-iv: gated on a live TARGET (:136-137), not the player alone; WORLD3: a puppet's blow at ME, my own reach
+          if ((_tgt || f._pupMine) && !_crom && !_fParalyzed && f.mobile.doMeleeDamage) { f.mobile.doMeleeDamage = false; resolveFoeMelee(f, _pf, { vsPlayer: !!f._pupMine }); }   // MT-iv: gated on a live TARGET (:136-137), not the player alone; WORLD3: a puppet's blow at ME, my own reach
           else if ((_tgt || f._pupTarget != null) && !_fParalyzed && f.mobile.shootArrow) {   // ROAD-H tail: gated on a live TARGET like the melee arm - BowDamage returns at `senses.Target == null` (EnemyAttack.cs:136-137); WORLD3: a puppet's at its streamed target
             f.mobile.shootArrow = false;
             const from = foeDeps.enemyArrowOrigin(f.ai);   // ROAD-H H1: GetAimPosition's ENEMY ARROW arm - the caster's TRANSFORM plus forward*0.6 plus height/3 (DaggerfallMissile.cs:528-539), through the ONE law in enemyTargets so the two pools' loose points cannot drift apart the way their aim points had. `feet + 1.2` was a guess in the player's scale with no forward lean at all
@@ -8188,7 +8209,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         // cache's own object, so every frame a caster spent casting grew
         // that record by another 35% for the rest of the session.
         const szK = f.mobileArchive === 475 && out.record >= 20 && out.record <= 24 ? 1.35 : 1;
-        const szE = eliteSize(f.entity) * lastStandSize(f.entity);   // ELITE FOES: a quarter larger; RVN4: phase two a tenth
+        const szE = eliteSize(f.entity) * lastStandSize(f.entity) * cromwarkBodyScale(f.mobileType);   // ELITE FOES: a quarter larger; RVN4: phase two a tenth; a Cromwark creature its kind's size
         const szW = sz.w * szK * szE, szH = sz.h * szK * szE;
         f.batch.size = { w: out.flip ? -szW : szW, h: szH };   // negative width = FlipLeftRight (UVs ride the corners)
         // INCIDENT 2026-09-04: the billboard shader bottom-anchors. A
@@ -9042,6 +9063,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  nowhere). FB1015 LOOT-BODY: and draws the bodies drawFoes last synced, frozen, each corpse flat cast-only where
      *  its body stands (characters/foeBodies.js drawBodiesUnderWindow) - the loot window no longer turns the body it was
      *  opened on into its classic corpse. drawFoes marks them anew. */
+    cromwarkMarks: () => _kitShots.marks(),   // Cromwark: its patterns' marks on the floor, drawn by the host beside the wind-ups (worldModes.js, dungeon.js)
     drawWindowBodies: (canvas, { proj, view, eye }) => drawBodiesUnderWindow(_npcLane, foes, _npcStood, { idOf: foeId, corpseFlat: (f) => f.corpseBatch, renderer, canvas, proj, view, eye }),
     hudSay: (t, delayInSeconds = undefined) => hudText.add(t, delayInSeconds),   // R1: the host's one-line channel (the F1-F4 mode line)   // AT2: AddHUDText's delay arg rides through, as townTalk.say's does - Ambient Text sets it per line (textDisplayTime)
     hudBox: (rows) => pushDungeonWindow(new ActionTextBox(rows)),   // AUDIT 63 F33: DaggerfallUI.MessageBox, for the enemy arm's success boxes
@@ -9348,7 +9370,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         timers: (o) => opts.timers?.(o) ?? null,   // TIMERS1: the world host's source, through worldModes
         post: () => opts.post?.() ?? null,   // SERVER-POST: the mailbox's box, the world host's through worldModes
         season: (o) => opts.season?.(o) ?? null,   // SEASON-BOOK: the laurel's boards, the same way
-        savingPrevented: () => madeLevelRule(_made, 'save') === 'refused' || isArenaFloor(dfLocation),   // ARENA2: nor on the arena's sand   // WB3b: the pause's Save says why, in the court   // EG-H2: a made level's saves are the law's - the Spire's pause greys its Save too (it never asked the Spire)
+        savingPrevented: () => (madeLevelRule(_made, 'save') === 'refused' ? (madeLevelSays(_made, 'save') || true) : isArenaFloor(dfLocation) ? ARENA_TEXT.refuse.save : false),   // the reason in words, as the quick save says it   // ARENA2: nor on the arena's sand   // WB3b: the pause's Save says why, in the court   // EG-H2: a made level's saves are the law's - the Spire's pause greys its Save too (it never asked the Spire)
         // SAV4: the slot window's seams over the same two verbs.
         playerName: () => playerEntity.name, playerId: () => playerEntity.characterId ?? null,
         saveAs: (saveName) => ctx.quickSave?.(saveName),
@@ -9488,7 +9510,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     quickOffHand: () => quickOffHand(),
     quickSpell: () => quickSpell(),   // QS6: the spell slot's press
     tickQuickHold,                    // QS6: ...and the hold machine, for whichever host owns the frame
-    switchHand: weaponRig.switchHand, readyWeapon: weaponRig.readyWeapon,   // a12: SwitchHand (H) - the same one door as the sheathe toggle; MAC-O1: and the ReadyWeapon KEY's own door (WeaponManager.Update:229-269), beside the panel's raw ToggleSheath above
+    switchHand: weaponRig.switchHand, switchLoadout: weaponRig.switchLoadout, readyWeapon: weaponRig.readyWeapon,   // a12: SwitchHand (H) - the same one door as the sheathe toggle; MAC-O1: and the ReadyWeapon KEY's own door (WeaponManager.Update:229-269), beside the panel's raw ToggleSheath above
     // S24 probe seam: drive a real spell record onto the player
     // through the host's own absorption path (the same function the
     // foe-cast and missile-impact sites call).

@@ -53,6 +53,27 @@ export function noteMineState(/** @type {number} */ px, /** @type {number} */ py
 export const mineRelayFits = (online) => !online || (online.mnOk === true && (!contentOn('deepCaverns') || online.cavernOk === true));
 export const mineHeardReset = (/** @type {number} */ px, /** @type {number} */ py) => _heard.get(`${px},${py}`)?.reset ?? mineFirstReset(contentOn('deepCaverns'));
 export const mineSealLeft = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ nowS) => Math.max(0, (_heard.get(`${px},${py}`)?.sealedUntil ?? 0) - nowS);
+/**
+ * BUNNYFALL (2026-12-06, mine clearing): no rock stands within this many metres of a mine's door. The entrance model
+ * reaches about 16 m from it (13 m back into the hill, 8.6 m to either side), and mines roll in mountain and desert
+ * pixels, where World of Daggerfall rock fields and the land's rocks stood over the mouth and walled it in.
+ */
+export const MOUTH_CLEAR_M = 20;
+/**
+ * The clearing round a pixel's mine mouth, in the shape world/gateClearance.js boxNearGate reads (metres in the pixel,
+ * the door at its middle, as mouthLocal puts it), or null where no mine stands. Pure: the same on every client.
+ * @param {{ px: number, py: number, climate: number, occupied: boolean }} p
+ */
+export const mouthClearing = (p) => (mineAt(p) ? Object.freeze({ px: p.px, py: p.py, x: TERRAIN_SIZE / 2, z: TERRAIN_SIZE / 2, r: MOUTH_CLEAR_M }) : null);
+/**
+ * The clearing as a footprint in the pixel's samples (world/landRocks.js landRocksIn reads it), or null.
+ * @param {ReturnType<typeof mouthClearing>} c
+ */
+export const mouthFootprint = (c) => {
+  if (!c) return null;
+  const S = 6.4, r = c.r / S;
+  return { xMin: Math.floor(c.x / S - r), xMax: Math.ceil(c.x / S + r) - 1, yMin: Math.floor(c.z / S - r), yMax: Math.ceil(c.z / S + r) - 1 };
+};
 export const mouthLocal = (/** @type {any} */ entry) => {
   const x = TERRAIN_SIZE / 2, z = TERRAIN_SIZE / 2;
   const y = entry?.samples ? groundAt(entry.samples, x, z) : 0;

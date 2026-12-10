@@ -26,7 +26,7 @@ export function applyFoeFallDamage(foe, { audio, hitEffects, damage, mark = fals
     if (dmg > 0) {
       if (strictAudio) audio.play3d(SOUND.FallDamage, [foe.ai.feet[0], foe.ai.feet[1], foe.ai.feet[2]], 1, { maxDistance: 16 });
       else audio?.play3d?.(SOUND.FallDamage, [foe.ai.feet[0], foe.ai.feet[1], foe.ai.feet[2]], 1, { maxDistance: 16 });
-      hitEffects?.showBloodSplash(0, foe.ai._centre(), null, mark ? { ...bloodHit(dmg, foe.entity), markIndex: ENEMY_BASICS[foe.mobileType]?.bloodIndex ?? 0 } : bloodHit(dmg, foe.entity));
+      hitEffects?.showBloodSplash(0, foe.ai._centre(), null, mark ? { ...bloodHit(dmg, foe.entity), markIndex: foe.bloodIndex ?? ENEMY_BASICS[foe.mobileType]?.bloodIndex ?? 0 } : bloodHit(dmg, foe.entity));
       damage(foe, dmg, null, null, { fromPlayer: false });
       return !!foe.dead;
     }

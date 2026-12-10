@@ -187,7 +187,7 @@ select, input, textarea { font: inherit; }
 .svsync .acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .stats { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; margin: 0 0 18px; }
 .stats dt { color: var(--dim); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
-.stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.stats dd { margin: 0; font-variant-numeric: lining-nums tabular-nums; }
 
 /* ── TILE1: THE SAVE TILE (ui/saveTile.js) ─────────────────────────
    Mac: "a detailed tile based design for your saves... showing your
@@ -391,7 +391,7 @@ select, input, textarea { font: inherit; }
 }
 .subbtn:hover { color: var(--bone); }
 .subbtn.on { color: var(--brass); border-left-color: var(--brass); background: #12161b; }
-.subbtn .count { float: right; font-size: 11px; color: #8b8578; font-variant-numeric: tabular-nums; }
+.subbtn .count { float: right; font-size: 11px; color: #8b8578; font-variant-numeric: lining-nums tabular-nums; }
 /* The affordance for "tap me again to read about this group and reset
    it" - the only way to the category card on a phone (AUDIT F8). It
    shows on the ACTIVE tab only, because that is the only tab the
@@ -435,7 +435,7 @@ select, input, textarea { font: inherit; }
    now, which is the only place a responsive law can see. */
 .rowact { min-height: 38px; padding: 8px 16px; }
 .val {
-  min-width: 76px; text-align: right; font-variant-numeric: tabular-nums;
+  min-width: 76px; text-align: right; font-variant-numeric: lining-nums tabular-nums;
   color: var(--brass); font-size: 14px;
 }
 .row.blocked .val { color: #8b8578; }
@@ -493,7 +493,7 @@ select, input, textarea { font: inherit; }
   letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; text-align: left;
 }
 .group-head:hover { color: var(--bone); }
-.group-head .count { color: #8b8578; font-variant-numeric: tabular-nums; }
+.group-head .count { color: #8b8578; font-variant-numeric: lining-nums tabular-nums; }
 .group-head .group-chev { margin-left: auto; color: var(--brass); font-size: 16px; line-height: 1; }
 .group.open .group-head { color: var(--bone); }
 
@@ -660,7 +660,7 @@ select, input, textarea { font: inherit; }
    bare integers make you do the comparing. */
 .meter { margin-bottom: 13px; }
 .meter-k { font-size: 14px; }
-.meter-v { float: right; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.meter-v { float: right; color: var(--dim); font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
 .meter-track { clear: both; height: 4px; background: #0b0e12; margin-top: 6px; }
 .meter-fill { height: 100%; }
 .meter-fill.brass { background: var(--brass); }
@@ -682,7 +682,7 @@ select, input, textarea { font: inherit; }
   padding: 7px 0; border-bottom: 1px solid #1b2027; color: var(--dim); font-size: 14px;
 }
 .skillrow.career { color: var(--bone); }
-.skill-v { font-variant-numeric: tabular-nums; }
+.skill-v { font-variant-numeric: lining-nums tabular-nums; }
 .act.more { width: 100%; margin-top: 18px; text-align: center; }
 
 /* THE FOUR NAVIGATION BUTTONS, in the thumb's arc on a phone and along
@@ -721,7 +721,7 @@ select, input, textarea { font: inherit; }
   padding: 26px 30px 18px; border-bottom: 1px solid var(--iron); background: var(--ink);
 }
 .pack-id h2 { font-family: var(--display); font-weight: 300; font-size: 30px; margin: 0; }
-.pack-id .meta { color: var(--dim); font-size: 13px; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.pack-id .meta { color: var(--dim); font-size: 13px; margin: 6px 0 0; font-variant-numeric: lining-nums tabular-nums; }
 
 .pack {
   flex: 1; min-height: 0; display: grid; gap: var(--gap);
@@ -758,7 +758,7 @@ select, input, textarea { font: inherit; }
 .equipped { display: flex; flex-direction: column; }
 .equippedhead { margin: 0 2px 8px; }
 .equippedhead h3 { font-family: var(--display); font-weight: 300; font-size: 17px; margin: 0; }
-.equippedhead .meta { color: var(--dim); font-size: 11.5px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.equippedhead .meta { color: var(--dim); font-size: 11.5px; margin: 4px 0 0; font-variant-numeric: lining-nums tabular-nums; }
 .wornrow {
   display: flex; align-items: baseline; gap: 10px; width: 100%;
   padding: 9px 8px; min-height: 44px; text-align: left;
@@ -810,7 +810,7 @@ select, input, textarea { font: inherit; }
 }
 .packtab.on { color: var(--brass); border-bottom-color: var(--brass); }
 .packtab.empty { opacity: 0.45; }   /* PX31: an empty page keeps its place, dimmed */
-.packtab .count { display: block; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.packtab .count { display: block; font-size: 11px; color: var(--dim); font-variant-numeric: lining-nums tabular-nums; }
 
 .itemrow {
   display: flex; align-items: center; gap: 11px; width: 100%;
@@ -944,14 +944,14 @@ img.fit { image-rendering: pixelated; }   /* AUDIT UI A1: a fitted picture drawn
 .packdetail ul.rarity { list-style: none; margin: 4px 0 10px; padding: 0; font-family: var(--data); font-size: 13px; line-height: 1.5; }
 .packdetail ul.rarity li:first-child { text-transform: uppercase; letter-spacing: 0.16em; font-size: 11px; color: var(--dim); }
 .packdetail ul.rarity li.lore { color: var(--dim); font-style: italic; }   /* CARD-FIT: by its own class - the card's list carries no lore now, and its last AFFIX wore the lore's dim italic */
-.itemwt { flex: 0 0 auto; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.itemwt { flex: 0 0 auto; color: var(--dim); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; }
 /* QS2: THE ROW'S CHIP - '1', '2' or SWAP at the row's right end, on the rows
    whose KIND is in a slot. The HUD's readied chip's label (.hud-readykind)
    is the face it borrows, because it is the same fact in the same words one
    surface over: 10px, letter-spaced, uppercase, brass, in a 2px frame. */
 .qs-mark { flex: 0 0 auto; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); color: var(--brass);
   font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
-  padding: 1px 5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  padding: 1px 5px; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
 .packempty { color: var(--dim); font-size: 14px; margin: 10px 2px; }
 .packdetail .sheet-close { display: none; }
 
@@ -973,7 +973,7 @@ img.fit { image-rendering: pixelated; }   /* AUDIT UI A1: a fitted picture drawn
   font-family: var(--display); font-weight: 300; font-size: 19px; margin: 0;
 }
 .remotewho .meta {
-  color: var(--dim); font-size: 12px; margin: 5px 0 0; font-variant-numeric: tabular-nums;
+  color: var(--dim); font-size: 12px; margin: 5px 0 0; font-variant-numeric: lining-nums tabular-nums;
 }
 .remoteacts { display: flex; gap: 6px; flex-wrap: wrap; }
 .goldfield {
@@ -983,7 +983,7 @@ img.fit { image-rendering: pixelated; }   /* AUDIT UI A1: a fitted picture drawn
 .goldfield input {
   flex: 1 1 90px; min-width: 0; min-height: 44px; padding: 0 12px;
   background: #0b0e12; border: 1px solid var(--iron); color: var(--bone);
-  font: inherit; font-size: 15px; font-variant-numeric: tabular-nums;
+  font: inherit; font-size: 15px; font-variant-numeric: lining-nums tabular-nums;
 }
 .goldfield input:focus-visible { outline: none; border-color: var(--brass); }
 /* GOLD-ALL: the verb and its "all", stacked in the 44px the box beside them already stands - one column of two equal
@@ -1003,7 +1003,7 @@ img.fit { image-rendering: pixelated; }   /* AUDIT UI A1: a fitted picture drawn
 .qtyfield input {
   width: 64px; min-height: 36px; padding: 0 8px;
   background: #0b0e12; border: 1px solid var(--iron); color: var(--bone);
-  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums;
+  font: inherit; font-size: 14px; font-variant-numeric: lining-nums tabular-nums;
 }
 .qtyfield input:focus-visible { outline: none; border-color: var(--brass); }
 /* ONLINE1: the Online card's two fields */
@@ -1162,7 +1162,7 @@ ${badgeCss()}
    plate the name over a head wears (ui/nameLayer.js .dfname-renown), at the
    heading's scale. */
 .card h3 .acctrenown { display: inline-block; vertical-align: middle; font-size: 0.6em; line-height: 1.2;
-  padding: 1px 5px; border-radius: 2px; min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums;
+  padding: 1px 5px; border-radius: 2px; min-width: 1.4em; text-align: center; font-variant-numeric: lining-nums tabular-nums;
   color: #f2c46b; background: rgba(242, 196, 107, 0.1); border: 1px solid rgba(242, 196, 107, 0.8); margin-right: 0.35em; }
 .card h3 .acctrenown:empty { display: none; }   /* AUDIT RENOWN1 UI-8: an empty box is never drawn, whatever the script above it does */
 
@@ -1484,7 +1484,7 @@ ${badgeCss()}
    it was before the total joined it; two share the row in halves. */
 .poolcell { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex: 1 1 auto; }
 .poolk { color: var(--dim); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
-.poolv { color: var(--brass); font-size: 19px; font-variant-numeric: tabular-nums; }
+.poolv { color: var(--brass); font-size: 19px; font-variant-numeric: lining-nums tabular-nums; }
 @media (max-width: 520px) {
   /* two figures do not fit a phone's width side by side - they stack,
      rather than squeezing the total's now-arrow-final onto two lines */
@@ -1845,7 +1845,9 @@ ${badgeCss()}
 .px-win { position: relative; width: min(920px, 94vw); height: min(620px, 74dvh);
   display: flex; flex-direction: column;
   background: rgba(10,12,17,0.72); border: 2px solid var(--ui-edge-mid); }   /* PX4: slight transparency, per the reference */
-.px-win.px-win-pause-wide { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 64px)); }
+/* The wide page leaves the profile mark (top, 58px) and the clock (bottom, 56px) their own strips of scrim, as the
+   narrow page does: at 100dvh - 64px it stood under both, and the clock and the mark were drawn over its frame. */
+.px-win.px-win-pause-wide { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 136px)); }
 /* Each gem CENTERS on its corner: the core is 2px with 4px shadow
    arms, so a translate by half its own size puts the diamond's heart
    exactly on the frame's corner point. SCOPED under .px-win because
@@ -2089,7 +2091,7 @@ ${badgeCss()}
    HERE: the .shell and .px-win rules already put Pixelify over
    everything inside them, and a second declaration would be the drift
    FIX-D closed. */
-.ctl-key { min-width: 154px; text-align: center; font-variant-numeric: tabular-nums; }
+.ctl-key { min-width: 154px; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .ctl-key.ctl-arm { color: var(--brass); border-color: var(--brass); }
 .ctl-key.ctl-dupe { color: var(--blood); border-color: var(--blood); }
 .ctl-key.ctl-cross { color: #4a9ae8; border-color: #4a9ae8; }
@@ -2165,7 +2167,7 @@ ${badgeCss()}
 /* UXB1-F: the keys this page names and cannot move - drawn as a key's face,
    dashed and dim, so nobody reads one as a button to press. */
 .ctl-fixedkey { display: inline-block; min-width: 154px; padding: 8px 12px; text-align: center;
-  border: 1px dashed var(--iron); color: var(--dim); font-variant-numeric: tabular-nums; }
+  border: 1px dashed var(--iron); color: var(--dim); font-variant-numeric: lining-nums tabular-nums; }
 .px-sys .ctl-fixedkey { font-size: 15px; letter-spacing: 0.08em; padding: 6px 12px; min-width: 150px; }
 @media (max-width: 480px) { .ctl-fixedkey, .px-sys .ctl-fixedkey { min-width: 104px; } }
 /* ...and the window's face, where the same markup is drawn in whole
@@ -2718,7 +2720,7 @@ ${SUPPORT_MARKS_CSS}
 .px-timerswin .tm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; min-height: 30px; font-size: 12px;
   letter-spacing: 0.08em; text-transform: uppercase; }
 .px-timerswin .tm-chip.on { color: #0a0c11; background: var(--brass); border-color: var(--brass); }
-.px-timerswin .tm-chip-n { font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+.px-timerswin .tm-chip-n { font-variant-numeric: lining-nums tabular-nums; min-width: 2ch; text-align: right; }
 .px-timerswin .tm-chip.live { box-shadow: inset 0 -3px 0 #9fe8b4; }
 .px-timerswin .tm-chip.on.live { box-shadow: inset 0 -3px 0 #0a0c11; }
 /* AUDIT TIMERS2 H2: a thumb's 44px (the sheet's law, AUDIT UI 2026-08-27's query) - the buttons measured 30px on a phone */
@@ -2742,7 +2744,7 @@ ${SUPPORT_MARKS_CSS}
 .px-timerswin .tm-where { font-size: 12px; color: #a89f88; overflow-wrap: anywhere; }
 .px-timerswin .tm-detail { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .px-timerswin .tm-clock { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.px-timerswin .tm-count { font-size: 18px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.px-timerswin .tm-count { font-size: 18px; color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.04em; }
 .px-timerswin .tm-row.live .tm-count { color: #9fe8b4; }
 .px-timerswin .tm-when { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .px-timerswin .tm-empty { color: var(--dim); font-size: 13px; }
@@ -2783,7 +2785,7 @@ ${SUPPORT_MARKS_CSS}
 .px-postmark:hover .px-envelope, .px-postmark:focus-visible .px-envelope { transform: translateY(-2px); transition: transform 160ms steps(2); }
 .px-postbadge { position: absolute; top: 2px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
   background: #b8322b; color: #fff4e0; font-size: 11px; line-height: 18px; text-align: center; letter-spacing: 0;
-  box-shadow: 0 0 0 2px #0a0c11; font-variant-numeric: tabular-nums; }
+  box-shadow: 0 0 0 2px #0a0c11; font-variant-numeric: lining-nums tabular-nums; }
 .px-postbadge:empty { display: none; }
 @keyframes pm-nudge { 0%, 70%, 100% { transform: rotate(0deg); } 80% { transform: rotate(-8deg); } 90% { transform: rotate(8deg); } }
 .px-postmark.waiting .px-envelope { animation: pm-nudge 2.4s steps(6) infinite; }
@@ -2850,7 +2852,7 @@ ${SUPPORT_MARKS_CSS}
 .px-postwin .pr-more[hidden] { display: none; }
 .px-postwin .pr-field input:focus-visible, .px-postwin .pr-field textarea:focus-visible { outline: none; border-color: var(--brass); }
 .px-postwin .pr-field input:disabled, .px-postwin .pr-field textarea:disabled { opacity: 0.6; }
-.px-postwin .pr-count { align-self: flex-end; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.px-postwin .pr-count { align-self: flex-end; font-size: 11px; color: var(--dim); font-variant-numeric: lining-nums tabular-nums; }
 .px-postwin .pr-minehead { margin: 14px 0 0; font-size: 13px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .px-postwin .pr-mrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--ui-edge-mid) 25%, transparent); }
 .px-postwin .pr-state { flex: 0 0 auto; text-align: right; }
@@ -2858,7 +2860,7 @@ ${SUPPORT_MARKS_CSS}
 .px-postwin .pr-tabs { display: flex; gap: 8px; }
 .px-postwin .pr-tab.on { border-color: var(--brass); color: var(--brass); }
 .px-postwin .pr-acts { flex-wrap: wrap; justify-content: flex-start; }
-.px-postwin .pr-context { font-variant-numeric: tabular-nums; }
+.px-postwin .pr-context { font-variant-numeric: lining-nums tabular-nums; }
 :root[data-plus-theme="stone"] .px-postwin .pr-state.pr-fixed { color: #c8ffd6; }
 @media (max-width: 560px) {
   .px-win.px-postwin .px-body { padding: 16px 14px 18px; }
@@ -2887,7 +2889,7 @@ ${SUPPORT_MARKS_CSS}
 .px-seasonwin .sb-stitle { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); overflow-wrap: break-word; }
 .px-seasonwin .sb-ssub { font-size: 12px; color: var(--dim); }
 .px-seasonwin .sb-clock { flex: 0 0 auto; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.px-seasonwin .sb-count { font-size: 18px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.px-seasonwin .sb-count { font-size: 18px; color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.04em; }
 .px-seasonwin .sb-when { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .px-seasonwin .sb-lead { margin: 6px 0 2px; font-size: 12px; line-height: 1.45; color: #cfc6ad; }
 .px-seasonwin .sb-row { display: flex; align-items: center; gap: 12px; padding: 7px 0 7px 14px; position: relative;
@@ -2897,7 +2899,7 @@ ${SUPPORT_MARKS_CSS}
 .px-seasonwin .sb-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .px-seasonwin .sb-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 .px-seasonwin .sb-name { font-size: 14px; color: var(--ui-text); }
-.px-seasonwin .sb-standing { font-size: 13px; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.px-seasonwin .sb-standing { font-size: 13px; color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
 .px-seasonwin .sb-about { margin: 0; font-size: 12px; line-height: 1.4; color: var(--dim); }
 .px-seasonwin .sb-door { flex: 0 0 auto; min-height: 44px; padding: 0 14px; font-size: 13px; }   /* AUDIT SEASON-BOOK U10: the 44px target on every screen - a landscape phone's too */
 .px-seasonwin .sb-foot { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: var(--dim); font-style: italic; }
@@ -2914,11 +2916,12 @@ ${SUPPORT_MARKS_CSS}
 @media (max-height: 560px) { .px-win.px-seasonwin { max-height: calc(100dvh - 20px); } }   /* a short screen's window, as the timers' */
 .px-over .px-win.px-acctwin { align-self: center; max-height: min(640px, 86dvh); }
 @media (max-width: 480px) {
-  /* On a phone the wordmark owns the top, so the mark loses its caption
-     and keeps its portrait and gem - a 48px target, over the 44px floor. */
+  /* On a phone the wordmark owns the top, so the mark keeps its portrait and gem - a 48px target, over the 44px floor -
+     and the first line of its caption (Sign in, or the name) small, so a player signed out knows what it is. */
   .px-profile { top: 10px; right: 10px; }
   .px-portrait { width: 48px; height: 48px; }
-  .px-profiletext { display: none; }
+  .px-profilesub { display: none; }
+  .px-profiletext .px-profilename { max-width: 9ch; font-size: 11px; letter-spacing: 0.06em; }
   .px-support { top: 10px; left: 10px; }   /* SUPPORT1: the asks mirror it, the opposite corner */
 }
 @media (max-width: 480px) {
@@ -3166,6 +3169,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   box-shadow: inset 0 0 0 1px #ad8b535c;
 }
 .inv-tip > .card.card-illustrated > dl.stats,
+.inv-tip > .card.card-illustrated > .cmp > dl.stats,
 .card.card-illustrated .card-item-columns > dl.stats,
 .pack-shell .card.card-illustrated > dl.stats,
 .pack-shell .card.card-illustrated > .card-body > dl.stats {
@@ -3183,7 +3187,8 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   min-width: 0; overflow-wrap: anywhere; white-space: normal;
 }
 .card.card-illustrated dl.stats > .pair > dt { text-align: start; letter-spacing: .08em; }
-.card.card-illustrated dl.stats > .pair > dd { text-align: end; font-variant-numeric: tabular-nums; }
+.inv-tip > .card.card-illustrated > .cmp > dl.stats > .pair { grid-template-columns: auto minmax(0, 1fr); }   /* a comparison's value (before, after, deltas) takes what its label leaves */
+.card.card-illustrated dl.stats > .pair > dd { text-align: end; font-variant-numeric: lining-nums tabular-nums; }
 .card.card-illustrated { container-type: inline-size; }
 .card-item-columns { display: grid; gap: .5rem; }
 .card-item-effects { min-width: 0; padding: .5rem; border: 1px solid #987548; }
@@ -3206,7 +3211,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-rail-head { flex: none; display: flex; flex-direction: column; gap: .3rem; padding: .3rem .55rem .45rem .2rem;
   border-bottom: 1px solid rgba(125,96,56,.35); }
 .sb-rail-top { display: flex; align-items: center; gap: .4rem; }
-.sb-rail-count { flex: 1 1 auto; font-size: 13px; letter-spacing: .06em; opacity: .85; font-variant-numeric: tabular-nums; }
+.sb-rail-count { flex: 1 1 auto; font-size: 13px; letter-spacing: .06em; opacity: .85; font-variant-numeric: lining-nums tabular-nums; }
 .sb-abilities .sb-filter { padding: .15rem .5rem; font-size: 13px; }
 .sb-abilities .sb-filter[aria-pressed="true"] { background: rgba(160,110,50,.28); outline: 1px solid currentColor; }
 .sb-abilities .sb-ability-search { margin: 0; width: 100%; box-sizing: border-box; padding: .3rem .45rem; font-size: 14px;
@@ -3219,7 +3224,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-fold-head::before { content: "+"; font-size: 13px; width: .7rem; opacity: .7; }
 .sb-fold[open] > .sb-fold-head::before { content: "-"; }
 .sb-fold-name { flex: 1 1 auto; }
-.sb-fold-count { flex: none; font-size: 12px; font-weight: normal; opacity: .75; font-variant-numeric: tabular-nums; }
+.sb-fold-count { flex: none; font-size: 12px; font-weight: normal; opacity: .75; font-variant-numeric: lining-nums tabular-nums; }
 .sb-fold-sub { padding: .35rem .3rem .1rem 1.1rem; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
 .sb-arow { display: flex; align-items: center; gap: .45rem; width: 100%; box-sizing: border-box; margin: 0; padding: .16rem .3rem .16rem 1rem;
   font: inherit; font-size: 15px; line-height: 1.2; color: inherit; text-align: left; background: none; border: 0;
@@ -3228,7 +3233,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-arow.on { background: rgba(160,110,50,.26); border-left-color: currentColor; font-weight: bold; }
 .sb-arow-icon { width: 24px; height: 24px; flex: none; }
 .sb-arow-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-arow-rank { flex: none; font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
+.sb-arow-rank { flex: none; font-size: 12px; opacity: .7; font-variant-numeric: lining-nums tabular-nums; }
 .sb-arow.sb-locked { opacity: .55; }
 .sb-arow.sb-locked .sb-arow-icon { filter: grayscale(.9); }
 .sb-arow.sb-capstone .sb-arow-name { letter-spacing: .02em; }
@@ -3242,7 +3247,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-achip { display: flex; gap: .3rem; align-items: baseline; padding: .12rem .45rem; font-size: 13px;
   border: 1px solid rgba(125,96,56,.45); border-radius: 2px; background: rgba(255,250,235,.14); }
 .sb-achip dt { opacity: .75; }
-.sb-achip dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+.sb-achip dd { margin: 0; font-weight: bold; font-variant-numeric: lining-nums tabular-nums; }
 .sb-adetail-text { margin: 0 0 .7rem; font-size: 15px; line-height: 1.45; }
 .sb-bind { padding-top: .55rem; border-top: 1px solid rgba(125,96,56,.35); }
 .sb-hands { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
@@ -3253,7 +3258,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-slots { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 2.9rem)); gap: .3rem; }
 .sb-abilities .sb-slotkey { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1;
   min-height: 0 !important; min-width: 0; padding: 0 !important; font-size: 14px; line-height: 1; text-align: center; }
-.sb-slotnum { position: absolute; top: 2px; left: 4px; font-size: 11px; opacity: .8; font-variant-numeric: tabular-nums; }
+.sb-slotnum { position: absolute; top: 2px; left: 4px; font-size: 11px; opacity: .8; font-variant-numeric: lining-nums tabular-nums; }
 .sb-slotkey:not(.full):not(.on) .sb-slotnum { position: static; font-size: 15px; opacity: .55; }
 .sb-slotimg { width: 62%; height: 62%; margin-top: 18%; image-rendering: pixelated; }
 .sb-slotmark { margin-top: 14%; font-size: 12px; font-weight: bold; text-transform: uppercase; opacity: .7; }
@@ -3321,7 +3326,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 }
 
 .sb-shell .sb-cost, .cr-shell .sb-cost { margin-left: auto; color: var(--brass); font-size: 13px;
-  font-variant-numeric: tabular-nums; }
+  font-variant-numeric: lining-nums tabular-nums; }
 .sb-shell .sb-row.on .sb-cost { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .sb-shell .sb-effects { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; }
 .sb-shell .sb-effect { display: flex; align-items: baseline; gap: 10px; font-size: 15px;
@@ -3620,7 +3625,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .tview-filter.on .tview-fdot { opacity: 1; }
 .tview-fdot-towns { background: #e9e4d9; } .tview-fdot-distant { background: var(--ui-accent); } .tview-fdot-dungeons { background: #b0443a; }
 .tview-fdot-enemies { background: #e0503c; } .tview-fdot-travellers { background: #4e7f72; } .tview-fdot-gathering { background: linear-gradient(135deg, #e586ec, #d9894a 50%, #d4e157); }
-.tview-fnum { min-width: 2ch; text-align: right; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.tview-fnum { min-width: 2ch; text-align: right; font-size: 11px; color: var(--dim); font-variant-numeric: lining-nums tabular-nums; }
 /* OW-WHO / OW-NODE-KM (FIELD BUGS 2026-10-04e): the players by kin - each switch's dot the colour their names wear
    (systems/travel/travelViewFilters.js TV_KIN_COLORS; a stranger the traveller's verdigris) - and the two steps, pressed round */
 .tview-fdot-kin-friends { background: #8fd0ff; } .tview-fdot-kin-guild { background: #c9a6ff; } .tview-fdot-kin-others { background: #4e7f72; }
@@ -3678,7 +3683,7 @@ ${paceControlsCss('tview')}
   padding: 3px 4px 3px 7px; background: rgba(43,50,59,0.6); border: 1px solid color-mix(in srgb, var(--ui-accent) 25%, transparent); border-radius: 2px; }
 .tview-wp-flag { width: 11px; height: 9px; box-shadow: 0 0 0 1px rgba(0,0,0,0.7); clip-path: polygon(0 0, 100% 0, 68% 50%, 100% 100%, 0 100%); }
 .tview-wp-name { min-width: 0; font-size: 11.5px; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tview-wp-dist { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tview-wp-dist { font-size: 11px; color: var(--dim); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .tview-mode.tview-wp-go, .tview-mode.tview-wp-x { min-width: 0; min-height: 24px; height: 24px; padding: 0 8px; line-height: 1; border-left: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 2px; }
 .tview-mode.tview-wp-x { width: 24px; padding: 0; font-size: 14px; }
 @media (pointer: coarse) { .tview-side { left: 10px; bottom: 14px; max-height: 45vh; } }
@@ -3724,7 +3729,7 @@ ${paceControlsCss('tview')}
 .hud-temp[data-level="warn"] { border-color: var(--ui-accent-hi) var(--ui-accent-lo) var(--ui-accent-lo) var(--ui-accent-hi); }
 .hud-temp[data-level="danger"] { border-color: #ff9a7a #b53a2e #b53a2e #ff9a7a; }
 .hud-tempglyph { display: block; width: 16px; height: 16px; image-rendering: pixelated; }
-.hud-tempnum { min-width: 4ch; font-size: 14px; line-height: 1; text-align: right; color: #efe6cf; font-variant-numeric: tabular-nums; }
+.hud-tempnum { min-width: 4ch; font-size: 14px; line-height: 1; text-align: right; color: #efe6cf; font-variant-numeric: lining-nums tabular-nums; }
 .hud-tempword { font-size: 11px; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase; color: #d8cfae; }
 .hud-temp[data-side="cold"] .hud-tempword { color: #9ec3ff; }
 .hud-temp[data-side="hot"] .hud-tempword { color: #ffc35a; }
@@ -3746,10 +3751,55 @@ ${paceControlsCss('tview')}
 .hud-foename { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; }
 /* BOSS-TRAITS (bible/05-Combat/Boss-Traits.md): a hard foe's traits under its name, and its ward - a pale blue sheen over
    its health from the left, its share of the whole */
-.hud-foetraits { display: none; margin-top: -3px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #a9c8ff; }
-.hud-foe.traited .hud-foetraits { display: block; }
+/* The enemy's defenses, as icons under its health bar: a Ward or Barrier as a shield in the Ward's color, and growing
+   resistance to an element as that element's picture with a digit from 1 to 3 in its corner. The names and rules are in
+   the tip card, on a hover with the mouse freed or a press on a touch screen. The Enemy bar icons setting picks the
+   layout (the bar's icons-* class). Older trait names stay as written tags. */
+.hud-foetraits { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; align-self: center;
+  width: max-content; max-width: min(440px, 94vw); margin-top: 3px; }
+.hud-foe.traited .hud-foetraits { display: flex; }
+.hud-foe.icons-off .hud-foetraits { display: none; }
+.hud-foetag { --pip: var(--ui-accent); position: relative; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  font-size: 12px; line-height: 16px; letter-spacing: 0.06em; color: #d8cfae;
+  text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
+.hud-foe.freed .hud-foetag { pointer-events: auto; }
+.hud-foepip { flex: 0 0 auto; width: 6px; height: 6px; background: var(--pip);
+  border: 1px solid; border-color: color-mix(in srgb, var(--pip) 45%, #fff) color-mix(in srgb, var(--pip) 45%, #000) color-mix(in srgb, var(--pip) 45%, #000) color-mix(in srgb, var(--pip) 45%, #fff);
+  box-shadow: 0 0 0 1px var(--ui-outline); }
+.hud-foetag.enemy-tile { --hst-hi: color-mix(in srgb, var(--pip) 60%, #fff); --hst-lo: color-mix(in srgb, var(--pip) 50%, #000); }
+.hud-foetag.enemy-tile::after { content: ''; position: absolute; inset: -6px -4px; }
+.hud-foetag.enemy-tile .hst-tile { width: 36px; height: 36px; }
+.hud-foetag.enemy-tile .hst-pic { width: 32px; height: 32px; }
+.foe-count { position: absolute; right: 1px; bottom: 0; font-size: 13px; line-height: 1; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0;
+  color: #fffaf0; text-shadow: -1px 0 0 var(--ui-text-edge), 1px 0 0 var(--ui-text-edge), 0 -1px 0 var(--ui-text-edge), 0 1px 0 var(--ui-text-edge), 1px 1px 0 var(--ui-text-edge); }
+.hud-foe.icons-name { position: relative; }
+.hud-foe.icons-name .hud-foetraits { position: absolute; right: 0; top: 0; margin: 0; gap: 0 6px; flex-wrap: nowrap; max-width: none; }
+.hud-foe.icons-name.traited .hud-foename { padding: 0 calc(var(--foe-tag-room, 0px) + 10px); white-space: nowrap; }
+.hud-foe.icons-name .hud-foetag.enemy-tile .hst-tile { width: 16px; height: 16px; border: 0; background: none; box-shadow: none; overflow: visible; }
+.hud-foe.icons-name .hud-foetag.enemy-tile .hst-pic { width: 16px; height: 16px; }
+.hud-foe.icons-name .foe-count { right: -4px; bottom: -4px; font-size: 10px; }
+@media (max-width: 560px) {
+  .hud-foe.icons-name .hud-foename { order: -2; }
+  .hud-foe.icons-name .hud-foetraits { position: static; order: -1; flex-wrap: wrap; max-width: 94vw; gap: 2px 6px; }
+  .hud-foe.icons-name.traited .hud-foename { padding: 0; }
+  /* A long name wraps between the touch buttons at the top left and their mirror on the right. */
+  body:has(#touch-ui) .hud-foe .hud-foename { max-width: calc((100vw - 240px - 2 * env(safe-area-inset-left, 0px)) / var(--hud-scale, 1));
+    white-space: normal; text-wrap: balance; text-align: center; }
+}
+.hud-foe.icons-left .hud-foetraits { align-self: flex-start; justify-content: flex-start; margin-top: 4px; }
+.hud-foe.icons-left .hud-foetag.enemy-tile .hst-tile { width: 42px; height: 42px; }
+.hud-foetag.pip-arcane, .hud-foetag.pip-magic { --pip: #b078ff; }
+.hud-foetag.pip-flame, .hud-foetag.pip-fire { --pip: #ff8c3c; }
+.hud-foetag.pip-frost { --pip: #96e6ff; }
+.hud-foetag.pip-iron { --pip: #a0a5af; }
+.hud-foetag.pip-poison { --pip: #8fe27f; }
+.hud-foetag.pip-shock { --pip: #ffe46a; }
 .hud-foeward { position: absolute; left: 0; top: 0; bottom: 0; width: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(214,232,255,0.85) 0 1px, rgba(120,170,255,0.6) 1px calc(100% - 1px), rgba(60,96,170,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-arcane { background: linear-gradient(180deg, rgba(236,214,255,0.85) 0 1px, rgba(176,120,255,0.6) 1px calc(100% - 1px), rgba(104,60,170,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-flame { background: linear-gradient(180deg, rgba(255,226,190,0.85) 0 1px, rgba(255,140,60,0.6) 1px calc(100% - 1px), rgba(170,70,30,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-frost { background: linear-gradient(180deg, rgba(236,252,255,0.9) 0 1px, rgba(150,230,255,0.6) 1px calc(100% - 1px), rgba(70,150,190,0.7) calc(100% - 1px)); }
+.hud-foeward.ward-iron { background: linear-gradient(180deg, rgba(230,230,230,0.85) 0 1px, rgba(160,165,175,0.65) 1px calc(100% - 1px), rgba(90,94,104,0.75) calc(100% - 1px)); }
 .hud-track { position: relative; width: min(320px, 46vw); height: 10px;
   background: rgba(10,12,17,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); }
 .hud-fill { display: block; height: 100%; width: 100%; background: #d98074; }
@@ -3803,15 +3853,102 @@ ${paceControlsCss('tview')}
 .hud-vital .hud-track { width: min(190px, 23vw); height: 20px;
   display: flex; align-items: center; justify-content: space-between; }
 .hud-vital .hud-fill { position: absolute; inset: 0; width: 100%; }
-.hud-vlabel { position: relative; z-index: 1; padding-left: 8px;
+.hud-vlabel, .hud-shield > .hud-slabel { position: relative; z-index: 1; padding-left: 8px;
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
-.hud-num { position: relative; z-index: 1; padding-right: 8px;
-  font-size: 12px; font-variant-numeric: tabular-nums;
+.hud-num, .hud-rate, .hud-shield > .hud-snum, .hud-shield > .hud-stime { position: relative; z-index: 1; padding-right: 8px;
+  font-size: 12px; font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
 .hud-health .hud-fill { background: #d98074; }
 .hud-magicka .hud-fill { background: #6f8fd9; }
 .hud-fatigue .hud-fill { background: #74d9a0; }
+/* VITAL RATES: the per-second change beside each bar's percent (ui/vitalRates.js), the middle item of the track's
+   row, in the percent's own face (.hud-num). It shrinks and clips before it would touch the label or the percent; a
+   phone's narrow bars drop the label and keep the rate beside the percent. */
+.hud-vital .hud-rate { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap;
+  pointer-events: none; }
+.hud-vital .hud-rate.off { display: none; }
+/* THE SHIELD BAR (ui/hudShield.js): over the health track's inside while a shield is active, the HUD's five banded tones
+   in purple; the track's border (and the low-health blink on it) stays visible around it, and the health bar's own
+   words step aside under it. A held loss strip and two falling chunks as the health bar has, six shards when a blow
+   breaks the stack, and a four-step fade when it lapses. Its pieces stack in document order. A violet outline goes
+   around the health track while the Shield gate is ready. */
+.hud-shield, .hud-shatter, .hud-vital.shield-gate {
+  --sh-hi: #e4d4ff; --sh-lite: #b894ec; --sh-body: #8660c6; --sh-lo: #62439a; --sh-deep: #3d2666; --sh-ground: #130b20;
+  --sh-bone: #fff6e4; --sh-edge: #050608; --sh-flash: #ffffff; --sh-band: rgba(0,0,0,0.6); }
+.hud-vital.shielded .hud-track > .hud-vlabel, .hud-vital.shielded .hud-track > .hud-num { visibility: hidden; }
+.hud-vital .hud-shield { position: absolute; inset: 0; display: none; align-items: center;
+  justify-content: space-between; pointer-events: none; isolation: isolate;
+  background: linear-gradient(180deg, var(--sh-band) 0 2px, transparent 2px), var(--sh-ground); }
+.hud-vital .hud-shield.on { display: flex; }
+.hud-shield > .hud-sghost { position: absolute; left: 0; top: 0; bottom: 0; width: 0; display: block;
+  background: var(--sh-body); opacity: 0.35; }
+.hud-shield > .hud-sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: block;
+  background: linear-gradient(180deg, var(--sh-hi) 0 2px, var(--sh-lite) 2px 6px, var(--sh-body) 6px 13px,
+    var(--sh-lo) 13px 17px, var(--sh-deep) 17px 100%); }
+.hud-shield > .hud-sfill::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0;
+  width: min(2px, 100%); background: var(--sh-hi); opacity: 0.85; }
+.hud-shield > .hud-slabel, .hud-shield > .hud-snum { white-space: nowrap; }
+.hud-shield > .hud-stime { flex: 0 1 auto; min-width: 0; overflow: hidden; margin: 0 4px; padding: 0; white-space: nowrap; }
+.hud-shield > .hud-stime.off { display: none; }
+@media (max-width: 640px) {
+  .hud-vital .hud-shield { justify-content: center; }
+  .hud-shield > .hud-slabel { display: none; }
+  .hud-shield > .hud-snum { padding-right: 0; }
+}
+.hud-shield > .hud-schunk { position: absolute; top: 0; bottom: 0; display: none; pointer-events: none; }
+.hud-shield > .hud-schunk.fa, .hud-shield > .hud-schunk.fb { display: block; }
+.hud-schunk::before, .hud-schunk::after { content: ''; position: absolute; top: 0; bottom: 0; opacity: 0;
+  background: linear-gradient(180deg, var(--sh-bone) 0 2px, var(--sh-lite) 2px calc(100% - 3px), var(--sh-lo) calc(100% - 3px));
+  box-shadow: 0 0 0 1px var(--sh-edge); }
+.hud-schunk::before { left: 0; width: 55%; }
+.hud-schunk::after { left: 55%; right: 0; }
+.hud-schunk.fa::before { animation: hud-schunk-l 560ms steps(8, end) forwards; }
+.hud-schunk.fa::after { animation: hud-schunk-r 640ms steps(8, end) forwards; }
+.hud-schunk.fb::before { animation: hud-schunk-l2 560ms steps(8, end) forwards; }
+.hud-schunk.fb::after { animation: hud-schunk-r2 640ms steps(8, end) forwards; }
+@keyframes hud-schunk-l { 0% { opacity: 1; transform: translate(0, 0); } 25% { opacity: 1; transform: translate(-1px, 3px); }
+  100% { opacity: 0; transform: translate(-4px, 22px); } }
+@keyframes hud-schunk-l2 { 0% { opacity: 1; transform: translate(0, 0); } 25% { opacity: 1; transform: translate(-1px, 3px); }
+  100% { opacity: 0; transform: translate(-4px, 22px); } }
+@keyframes hud-schunk-r { 0% { opacity: 1; transform: translate(0, 0); } 35% { opacity: 1; transform: translate(2px, 5px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+@keyframes hud-schunk-r2 { 0% { opacity: 1; transform: translate(0, 0); } 35% { opacity: 1; transform: translate(2px, 5px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+.hud-vital .hud-shield.lapse { animation: hud-shield-lapse 320ms steps(4, end) forwards; }
+@keyframes hud-shield-lapse { from { opacity: 1; } to { opacity: 0; } }
+.hud-vital .hud-shatter { position: absolute; inset: 0; pointer-events: none; }
+.hud-vital.shield-gate .hud-track { outline: 2px solid var(--sh-lite); }
+.hud-shatter::before { content: ''; position: absolute; inset: -2px; border: 2px solid var(--sh-flash); opacity: 0;
+  animation: hud-shatter-flash 560ms step-end forwards; }
+.hud-shatter > .hud-shards { position: absolute; left: 0; top: 0; bottom: 0; display: flex; gap: 2px; }
+.hud-shatter > .hud-shards > i { flex: 1 1 0; min-width: 1px; opacity: 0;
+  background: linear-gradient(180deg, var(--sh-bone) 0 1px, var(--sh-lite) 1px calc(100% - 3px), var(--sh-lo) calc(100% - 3px));
+  box-shadow: 0 0 0 1px var(--sh-edge); }
+.hud-shards > i:nth-child(1) { animation: hud-shard-1 560ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(2) { animation: hud-shard-2 592ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(3) { animation: hud-shard-3 624ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(4) { animation: hud-shard-4 656ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(5) { animation: hud-shard-5 688ms steps(8, end) forwards; }
+.hud-shards > i:nth-child(6) { animation: hud-shard-6 720ms steps(8, end) forwards; }
+@keyframes hud-shatter-flash { 0% { opacity: 1; } 25% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hud-shard-1 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-1px, 12px); }
+  100% { opacity: 0; transform: translate(-2px, 20px); } }
+@keyframes hud-shard-2 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(2px, 14px); }
+  100% { opacity: 0; transform: translate(4px, 26px); } }
+@keyframes hud-shard-3 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-2px, 13px); }
+  100% { opacity: 0; transform: translate(-3px, 23px); } }
+@keyframes hud-shard-4 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(1px, 16px); }
+  100% { opacity: 0; transform: translate(1px, 30px); } }
+@keyframes hud-shard-5 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-3px, 13px); }
+  100% { opacity: 0; transform: translate(-5px, 22px); } }
+@keyframes hud-shard-6 { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(3px, 15px); }
+  100% { opacity: 0; transform: translate(5px, 28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hud-vital .hud-shatter { display: none; }
+  .hud-shield > .hud-schunk { display: none !important; }
+  .hud-vital .hud-shield.lapse { animation: none; opacity: 0; }
+}
 /* RENOWN4: MY RENOWN, under the vitals and as wide as their row (three tracks and two gaps) - the box every name
    wears (ui/nameLayer.js .dfname-renown) in this HUD's square 2px frame, a thin bar in the box's own gold with what
    is earned and not yet answered faint after the fill, and the numbers. Online only: \`.on\` while the page knows my
@@ -3842,14 +3979,14 @@ ${paceControlsCss('tview')}
 .hud-renown.adv-only:not(.on) { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; visibility: hidden; }
 .hud-renown.adv-only:not(.on) .hud-adv.on { visibility: visible; }
 .hud-renownbox { flex: 0 0 auto; min-width: 1.6em; padding: 1px 5px; text-align: center;
-  font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums;
+  font-size: 13px; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums;
   color: #f2c46b; background: rgba(14,16,19,0.78); border: 2px solid rgba(242,196,107,0.8); }
 .hud-renown .hud-renowntrack { width: auto; height: 20px; display: flex; align-items: center; justify-content: center; }   /* UI3: the vitals' height, the XP inside */
 .hud-renown .hud-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; height: auto; background: #f2c46b; }
 .hud-renownghost { position: absolute; left: 0; top: 0; bottom: 0; width: 0; display: block; background: rgba(242,196,107,0.35); }
 .hud-renown.nobar .hud-renowntrack { display: none; }
 .hud-renownnum { position: relative; z-index: 1; max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
+  white-space: nowrap; font-size: 12px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; text-shadow: 2px 2px 0 rgba(0,0,0,0.9); }
 
 /* PX30b: THE BREATH, above the vitals - drawn only while held, and
    red below DFU's own short-on-breath line. */
@@ -4001,7 +4138,7 @@ ${paceControlsCss('tview')}
 .hud-qcell.worn .hud-qwfill { stroke: #d98074; }
 /* The count, inside the lower-right face of a consumable cell. */
 .hud-qcount { position: absolute; right: 26px; bottom: 18px; font-size: 12px;
-  font-variant-numeric: tabular-nums; color: #d8cfae; }
+  font-variant-numeric: lining-nums tabular-nums; color: #d8cfae; }
 /* THE STATES, all of them a class the HUD toggles only on change.
    A sheathed weapon is HALF THERE; a ghost - a slot whose kind has run
    out of the pack, or a swap weapon that left it - keeps its place in
@@ -4121,7 +4258,7 @@ ${paceControlsCss('tview')}
 .hst-cell.item .hst-tile { border-style: dashed; }
 .hst-cell.recovering .hst-tile { border-style: dashed; box-shadow: 0 0 0 1px var(--ui-outline); opacity: 0.72; }
 .hst-foot { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 1px 3px;   /* inside a short screen's 6px gap too */
-  font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fffaf0;
+  font-size: 11px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: #fffaf0;
   background: rgba(5,6,8,0.9); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .hst-name { font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; max-width: 120px; overflow: hidden;
   text-overflow: ellipsis; color: #d8cfae; }
@@ -4247,6 +4384,14 @@ ${paceControlsCss('tview')}
 .sb-shell .sb-acts { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
 /* PX23b: the two icons the classic draws, as the words they mean. */
 .sb-shell .sb-frame, .cr-shell .sb-frame { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.sb-shell .sb-scalecap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; }
+/* The panel shrinks to its widest row, and the picker row is short, so a capped spell's panel takes the column's
+   width and its buttons keep two columns. */
+.sb-shell .sb-inline-parameters:has(> .sb-scalecap) { align-self: stretch; }
+.sb-shell .sb-scalecap .sb-renamelabel { white-space: nowrap; }
+.sb-shell .sb-cappick { min-width: 96px; min-height: 32px; padding: 2px 8px; color: var(--ui-input-text); background: var(--ui-input);
+  border: 2px solid var(--ui-input-line); border-radius: 0; }
+.sb-shell .sb-cappick:focus { outline: none; border-color: var(--ui-focus); }
 .sb-shell .sb-chip, .cr-shell .sb-chip { padding: 4px 10px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent);
   color: #a89f88; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
@@ -4255,7 +4400,7 @@ ${paceControlsCss('tview')}
 .sb-shell .sb-effline { display: flex; align-items: baseline; gap: 10px; }
 .sb-shell .sb-nums { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0 26px; }
 .sb-shell .sb-num { color: var(--brass); font-size: 12px; letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
+  font-variant-numeric: lining-nums tabular-nums; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 /* SB-ICON: the icon grid under the spell's buttons - the spell maker's picker, in the book. 12 to a row, as the classic grid. */
 .sb-shell .sb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin: 16px 0 0; max-height: 260px; overflow-y: auto; padding: 8px; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(0,0,0,0.25); }
 .sb-shell .sb-icon { pointer-events: auto; display: grid; place-items: center; width: 100%; aspect-ratio: 1; min-height: 40px; padding: 0; cursor: pointer; background: rgba(43,50,59,0.9); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
@@ -4318,7 +4463,7 @@ ${paceControlsCss('tview')}
 .trade-shell .trade-footer { padding: 14px 26px;
   border-top: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); background: rgba(10,12,17,0.4); }
 .trade-shell .trade-cost { flex: 1 1 auto; color: var(--brass); font-size: 13px;
-  font-variant-numeric: tabular-nums; align-self: center; }
+  font-variant-numeric: lining-nums tabular-nums; align-self: center; }
 /* MENU-ORDER (2026-10-12): the footer's two figures, each under its own name; the theft set apart from the sale */
 .trade-shell .trade-cost { display: flex; flex-wrap: wrap; gap: 4px 26px; }
 .trade-shell .trade-fig { display: flex; flex-direction: column; gap: 1px; }
@@ -4328,7 +4473,7 @@ ${paceControlsCss('tview')}
 .trade-shell .trade-steal { margin-right: 18px; }
 .trade-shell .trade-ownhead { margin-bottom: 8px; }
 /* MENU-ORDER: a row's own price; the lists as lines or as pictures - the header's switch */
-.trade-shell .itemprice { flex: 0 0 auto; margin-left: 12px; font-size: 13px; color: var(--ui-mark); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trade-shell .itemprice { flex: 0 0 auto; margin-left: 12px; font-size: 13px; color: var(--ui-mark); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .trade-shell .trade-view { display: flex; gap: 4px; justify-self: start; }
 .trade-shell .trade-view .act { min-height: 32px; padding: 4px 10px; font-size: 12px; }
 /* AUDIT MENU-ORDER U7: on a phone the title has the header's first row whole, the switch and Close the second - beside
@@ -4372,13 +4517,13 @@ ${paceControlsCss('tview')}
 .trade-shell .trade-detail-info .meta { margin: 0; font-size: 12px; color: #a99b7a;
   overflow-wrap: break-word; }
 .trade-shell .trade-detail-info .trade-quote { margin: 4px 0 0; font-size: 13px;
-  color: var(--brass); font-variant-numeric: tabular-nums; }
+  color: var(--brass); font-variant-numeric: lining-nums tabular-nums; }
 /* UXB1-K (2026-09-25, the UX backlog): the repair counter's clock - each
    job's countdown at the row's end, where the weight sits, in the brass a
    finished job wears and the dim of one still on the bench; and the hour
    and day it is ready on the strip. */
 .trade-shell .itemrepair { flex: 0 0 auto; margin-left: 10px; font-size: 12px; color: var(--dim);
-  font-variant-numeric: tabular-nums; white-space: nowrap; }
+  font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .trade-shell .itemrepair.done { color: var(--brass); }
 .trade-shell .itemrow.ghost .itemrepair { opacity: 1; }
 .trade-shell .trade-detail-info .trade-ready { color: #d8cfae; }
@@ -4388,7 +4533,7 @@ ${paceControlsCss('tview')}
 .trade-shell .trade-qtyk { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #a99b7a; }
 .trade-shell .trade-qtyin { width: 64px; min-height: 32px; padding: 4px 6px; text-align: center;
   font: inherit; font-size: 14px; color: #e8e0c8; background: rgba(0,0,0,0.35);
-  border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 60%, transparent); font-variant-numeric: tabular-nums; }
+  border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 60%, transparent); font-variant-numeric: lining-nums tabular-nums; }
 .trade-shell .trade-qtyin:focus { outline: none; border-color: var(--brass); }
 .trade-shell .trade-qtyall { padding: 4px 10px; min-height: 32px; }
 /* THE CONFIRM/REFUSAL BOX, over the counter it interrupts - Buy/Sell's
@@ -4426,7 +4571,7 @@ ${paceControlsCss('tview')}
 .rest-shell .hours-field { display: block; width: 140px; margin: 4px auto 22px; font-family: inherit;
   font-size: 34px; text-align: center; background: #0e1013; color: var(--bone, var(--ui-text));
   border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; padding: 6px 8px; }
-.rest-shell .vitals-line { margin: 10px 0 0; font-size: 14px; color: var(--dim, var(--ui-text-dim)); font-variant-numeric: tabular-nums; }
+.rest-shell .vitals-line { margin: 10px 0 0; font-size: 14px; color: var(--dim, var(--ui-text-dim)); font-variant-numeric: lining-nums tabular-nums; }
 .rest-shell .clock-line { margin: 8px 0 0; font-size: 13px; color: var(--dim, var(--ui-text-dim)); text-align: center; }   /* AUDIT LIVED1b U7 */
 .rest-shell .clock-line:empty { display: none; }
 .tavern-shell .px-body { flex: 0 1 auto; overflow-y: auto; padding: 18px 22px 22px; }
@@ -4460,7 +4605,7 @@ ${paceControlsCss('tview')}
   max-height: min(340px, 50dvh); overflow-y: auto; margin-bottom: 14px; }
 .tavern-shell .tavern-row { display: flex; align-items: center; justify-content: space-between;
   gap: 12px; width: 100%; text-align: left; }
-.tavern-shell .tavern-price { color: var(--brass); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.tavern-shell .tavern-price { color: var(--brass); font-variant-numeric: lining-nums tabular-nums; flex: 0 0 auto; }
 .tavern-shell .tavern-menu-header { margin: 10px 0 2px; font-size: 11px; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--ui-text-dim); }
 .tavern-shell .tavern-menu-header:first-child { margin-top: 0; }
@@ -4801,7 +4946,7 @@ ${paceControlsCss('tview')}
 .skillgroup .attrhelp { padding: 8px 18px 0; margin: 0; }
 .dagger { padding: 10px 18px 6px; }
 .dagger-head { display: flex; justify-content: space-between; align-items: baseline; }
-.dagger-val { color: var(--brass); font-size: 18px; font-variant-numeric: tabular-nums;
+.dagger-val { color: var(--brass); font-size: 18px; font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 .dagger.red .dagger-val { color: var(--blood); }
 .dagger-track { position: relative; height: 44px; margin: 6px 8px 2px; border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
@@ -5046,6 +5191,41 @@ ${paceControlsCss('tview')}
 .hitnum-health { font-size: calc(30px * var(--hud-scale, 1)); font-weight: 700; color: #e8544a; text-shadow: 2px 2px 0 rgba(90,0,0,0.95), 0 0 10px rgba(232,60,50,0.5); }
 .hitnum-fatigue { font-size: calc(24px * var(--hud-scale, 1)); font-weight: 600; color: #8fe27f; text-shadow: 2px 2px 0 rgba(0,40,0,0.9), 0 0 8px rgba(120,220,100,0.35); }
 .hitnum-magicka { font-size: calc(24px * var(--hud-scale, 1)); font-weight: 600; color: #7ab6ff; text-shadow: 2px 2px 0 rgba(0,20,80,0.9), 0 0 8px rgba(90,150,255,0.4); }
+/* Hit text rises from the enemy it landed on. One hit is one block: the damage number, then its labels under it, and
+   the block rises and fades as one piece. The Hit text setting picks the layout: above the head with each new hit under
+   the last, beside the enemy as a list, or above the head with each new hit a step to the side. An enemy off screen or
+   behind the camera gets its text at the screen edge on its side, with an arrow. Where the enemy's place on screen is
+   not known, the text shows in the column over the crosshair. */
+.hitcol { position: absolute; left: 0; right: 0; bottom: 58%; display: flex; flex-direction: column; align-items: flex-start;
+  gap: calc(2px * var(--hud-scale, 1)); }
+.hitcol > .hitnum { position: relative; top: auto; flex: 0 0 auto; }
+.hitstack { position: relative; left: 50%; translate: -50% 0; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+  animation: hitstack-rise var(--rise, 1500ms) cubic-bezier(0.2, 0.7, 0.3, 1) forwards; will-change: transform, opacity; }
+.hitcol.placed { right: auto; bottom: auto; width: 360px; align-items: center; translate: -50% -100%; }
+.hitcol.placed > .hitstack { left: auto; translate: none; }
+.hitcol.placed > .hitnum { left: auto; }
+.hitcol.placed.beside { translate: 0 0; align-items: flex-start; }
+.hitcol.placed.beside > .hitstack { align-items: flex-start; }
+.hitcol.placed.off-left::before, .hitcol.placed.off-right::before { content: ''; position: absolute; bottom: 6px;
+  border: calc(7px * var(--hud-scale, 1)) solid transparent; filter: drop-shadow(1px 1px 0 #050608) drop-shadow(-1px -1px 0 #050608); }
+.hitcol.placed.off-left::before { left: calc(50% - 104px); border-right-color: #f1c04f; }
+.hitcol.placed.off-right::before { left: calc(50% + 90px); border-left-color: #f1c04f; }
+.hitstack > .hitnum { position: static; transform: none; animation: none; line-height: 1.1; white-space: nowrap; }
+.hitstack > .hitnum-crit { animation: hitnum-pop 360ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes hitnum-pop { 0% { transform: scale(0.6); } 45% { transform: scale(1.3); } 100% { transform: scale(1); } }
+/* The labels under the number are in the look's reading face, pale when the enemy's defense held and gold when it
+   gave way. */
+.hitstack > .hitnum-deftag { order: 2; }
+.hitnum-deftag { font-family: var(--ui-font); -webkit-font-smoothing: auto; font-size: calc(18px * var(--hud-scale, 1)); font-weight: 600;
+  letter-spacing: 0.02em; text-shadow: 0 1px 2px #000, 0 0 5px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.6); }
+.hitnum-held { color: #d8cfae; }
+.hitnum-broke { color: #f1c04f; }
+@keyframes hitstack-rise {
+  0%   { opacity: 0; transform: translateY(8px); }
+  8%   { opacity: 1; transform: translateY(0); }
+  78%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px); }
+}
 @keyframes hitnum-rise {
   0%   { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), 10px) scale(0.9); }
   12%  { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 0) scale(1); }
@@ -5060,7 +5240,8 @@ ${paceControlsCss('tview')}
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -80px) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hitnum, .hitnum-crit { animation-name: hitnum-still; }
+  .hitnum, .hitnum-crit, .hitstack { animation-name: hitnum-still; }
+  .hitstack > .hitnum { animation: none; }
   @keyframes hitnum-still { 0% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 .pack-win { position: relative; width: min(1040px, 95vw); height: min(660px, 94dvh);   /* PX22: a short viewport keeps its rows before its margins */
@@ -5111,15 +5292,17 @@ ${paceControlsCss('tview')}
   border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); overflow-x: auto; padding: 0 8px; }
 .pack-shell .packtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; margin: 0; }   /* PX31: nine pages, three by three */
 .pack-shell .packtab { display: flex; align-items: center; gap: 6px; text-align: left; min-width: 0; overflow: hidden;
-  min-height: 44px; padding: 8px 6px; border: 0; background: none; cursor: pointer;
+  min-height: 44px; padding: 8px 6px; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); background: none; cursor: pointer;
   color: #a89f88; font-family: inherit; font-size: 12px; letter-spacing: 0.06em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); white-space: nowrap; text-overflow: ellipsis; }
 .pack-shell .packtab .count { font-family: inherit; font-size: 11px; color: var(--ui-text-dim);
-  background: none; border: 0; margin-left: auto; }
+  background: none; border: 0; margin-left: 0; }   /* a page's count stands beside its own name, never against the next tab */
 .pack-shell .packtab:hover, .pack-shell .packtab:focus-visible { outline: none; color: #d8cfae; }
 .pack-shell .packtab.on { color: var(--ui-mark);
   box-shadow: inset 0 -2px 0 var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .pack-shell .packtab.on::after { content: '\\25c6'; font-size: 10px; margin-left: 8px; }
+/* The Looks press (a kit button) stands in the figure's lower left corner, above the Stats press (statsCard.js). */
+.pack-shell .looksbtn.ui-btn { position: absolute; bottom: 38px; left: 4px; min-height: 0; padding: 2px 6px; font-size: var(--ui-fs-sm); letter-spacing: 0; }
 .pack-shell .packlists { display: block; background: transparent; overflow-y: auto;
   flex: 1 1 auto; min-height: 0; }   /* PX22: the dock's scroll viewport - min-height 0 is what makes overflow clip */
 /* LOOT-BULK: Stash all sits on the bottom edge of the item list, centred, and does not scroll away with the tiles. */
@@ -5157,8 +5340,8 @@ ${paceControlsCss('tview')}
 .pack-shell .walletsheet .wallet-k { color: var(--dim); }
 .pack-shell .walletsheet .wallet-row[data-key="silver"] .wallet-k::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px;
   background: url("${argentUrl()}") center / contain no-repeat; image-rendering: pixelated; }   /* BUNNYFALL: the Imperial Argent's own coin */
-.pack-shell .walletsheet .wallet-kg { margin-left: 4px; font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; white-space: pre; }
-.pack-shell .walletsheet .wallet-v { color: var(--bone); text-align: right; font-variant-numeric: tabular-nums; }
+.pack-shell .walletsheet .wallet-kg { margin-left: 4px; font-size: 12px; opacity: 0.75; font-variant-numeric: lining-nums tabular-nums; white-space: pre; }
+.pack-shell .walletsheet .wallet-v { color: var(--bone); text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .pack-shell .walletsheet .wallet-row.none .wallet-v, .pack-shell .walletsheet .wallet-v.why { color: var(--dim); opacity: 0.75; }
 .pack-shell .walletsheet .wallet-v.why { font-size: 12px; }
 .pack-shell .walletsheet .wallet-note { margin: -2px 0 3px; text-align: right; font-size: 12px; color: var(--dim); }
@@ -5712,7 +5895,7 @@ ${paceControlsCss('tview')}
 .piletab:hover, .piletab:focus-visible { outline: none; color: #d8cfae; border-color: var(--brass); }
 .piletab.on { color: var(--ui-mark); border-color: var(--brass); cursor: default; }
 .piletabname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.piletabn { color: #d8cfae; font-variant-numeric: tabular-nums; }
+.piletabn { color: #d8cfae; font-variant-numeric: lining-nums tabular-nums; }
 /* WAGON-FILTER (2026-10-04, Mac: "The wagon needs a filter option"): the player's own store - the wagon, their
    storage, the Materials Bag - carries a search and a category menu between the head and the rows, in ONE row of
    fixed furniture (PX21e: the rows scroll, never the frame). AUDIT WAGON-FILTER C1: the first cut's wrapping chips and
@@ -5763,7 +5946,7 @@ ${paceControlsCss('tview')}
 .loot-win .itemrow .itemname small { font-size: 11px; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--ui-text-dim); }
 .loot-win .itemrow .itemwt { display: block; flex: 0 0 auto; font-size: 12px;
-  color: var(--ui-text-dim); font-variant-numeric: tabular-nums; }
+  color: var(--ui-text-dim); font-variant-numeric: lining-nums tabular-nums; }
 .loot-win .itemrow .rowcount, .loot-win .itemrow .count { position: static;
   font-size: 12px; margin-left: 4px; }
 .loot-win .itemrow:hover, .loot-win .itemrow:focus-visible { background: rgba(125,116,96,0.12); }
@@ -5800,7 +5983,7 @@ ${paceControlsCss('tview')}
 /* RENOWN1 - a player's Renown on the plaque: the number in the box it wears over their head (ui/nameLayer.js
    .dfname-renown), left of the name on the title's first line. */
 .wplaque-renown { display: inline-block; margin-right: 0.4em; padding: 0 0.3em; min-width: 1.2em; text-align: center;
-  font-size: 0.85em; line-height: 1.3; vertical-align: 1px; font-variant-numeric: tabular-nums;
+  font-size: 0.85em; line-height: 1.3; vertical-align: 1px; font-variant-numeric: lining-nums tabular-nums;
   color: #f2c46b; background: rgba(14, 16, 19, 0.6); border: 1px solid rgba(242, 196, 107, 0.8); border-radius: 2px; }
 .wplaque-sub { font-size: 12px; line-height: 1.4; text-align: center; color: var(--ui-text-dim); }
 /* UXB1-N (2026-09-25, the UX backlog): somebody else's container - its
@@ -6030,7 +6213,8 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .px-setwrap .act:hover, .px-setwrap .act:focus-visible { color: var(--ui-mark);
   border-color: var(--brass); background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-setwrap .act.primary { color: var(--ui-mark); border-color: var(--brass);
+/* A switch that is on wears the chosen look (aria-pressed), as the main action does in this sheet. */
+.px-setwrap .act.primary, .px-setwrap .act.rowact.on { color: var(--ui-mark); border-color: var(--brass);
   background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-setwrap .swatch { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; }
 .px-setwrap .legend i, .px-setwrap .row i { border-radius: 0; }
@@ -6151,7 +6335,7 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .hmwild-sw { grid-row: 1 / span 2; width: 14px; height: 14px; border: 2px solid; box-shadow: 0 0 0 1px rgba(0,0,0,0.8); }
 .hmwild-rname { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-text); }
 .hmwild-rname b { color: var(--ui-mark); font-weight: 400; margin-right: 2px; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hmwild-bonus { font-size: 14px; color: #f08a6a; font-variant-numeric: tabular-nums; }
+.hmwild-bonus { font-size: 14px; color: #f08a6a; font-variant-numeric: lining-nums tabular-nums; }
 .hmwild-depth { grid-column: 2 / span 2; font-size: 11px; color: var(--ui-text-dim); letter-spacing: 0.06em; }
 .hmwild-rules { margin: 0 0 12px; padding-left: 16px; font-size: 12px; line-height: 1.4; color: #c5bda2; }
 .hmwild-rules li { margin: 0 0 3px; }
@@ -6232,7 +6416,7 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
 .sec-head { padding: 22px 18px 8px; scroll-margin-top: 100px; border-bottom: 1px solid #20262e; }
 .sec-title { display: flex; align-items: baseline; gap: 8px; }
 .sec-head h3 { margin: 0; font-family: var(--data); font-size: 13px; letter-spacing: 0.08em; color: var(--brass); font-weight: 600; }
-.sec-head .count { font-size: 11px; color: #8b8578; font-variant-numeric: tabular-nums; }
+.sec-head .count { font-size: 11px; color: #8b8578; font-variant-numeric: lining-nums tabular-nums; }
 .row.changed .row-name::after, .ft-tile.changed .ft-tile-name::after { content: 'Changed'; margin-left: 8px; padding: 1px 5px;
   font-family: var(--data); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass);
   border: 1px solid rgba(201,162,39,0.6); vertical-align: 2px; }

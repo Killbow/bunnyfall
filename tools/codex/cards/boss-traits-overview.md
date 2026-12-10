@@ -18,6 +18,7 @@ related:
   - boss-traits-carriers-wire-and-hud
   - combat-formulas-and-power-ceiling
   - balance-arc-place-threat-elites-and-death
+  - enemy-spell-defenses
 invariants:
   - "BOSS_TRAITS bit order is append-only because the mask goes over the wire."
   - "bladeturning and stoneskin never stand together: rollBossTraits removes the partner from the pool, and bossTraitsOfMask drops the later bit."

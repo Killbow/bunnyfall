@@ -66,22 +66,29 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
     return refusal(ability, delivery, ctx) ?? (cooldown(id) > 0 && !canRepeat(id, ctx) ? 'cooldown' : cast?.ability.id === id ? 'busy' : null);
   }
 
-  // A new cast may replace one still winding up (nothing is spent before release), never one that has released: its
-  // active time and recovery run out first (ABL-04). The rig queues such a press until the cast is done.
-  const committed = () => !!cast && cast.phase !== 'wind-up';
+  const committed = () => cast?.phase === 'active';
 
-  function request(id, ctx) {
+  function request(id, ctx, replaceFlight = false) {
     const ability = abilityById(id);
     const delivery = ability && deliveryFor(id, ctx);
-    const why = check(id, ctx, ability, delivery) ?? (committed() ? 'busy' : null);
+    const why = check(id, ctx, ability, delivery) ?? (committed() && !replaceFlight ? 'busy' : null);
     if (why) return { ok: false, why };
-    if (cast) cancel();
+    const previous = cast;
+    if (cast && cast.phase !== 'recovery' && !replaceFlight) cancel();
     cast = {
       id: ++nextId, ability, delivery, acceptedAt: time, releaseAt: time + delivery.windUpMs,
       weapon: ctx.weapon, owner: ctx.owner, phase: 'wind-up', impact: 0,
     };
     event('wind-up', cast);
-    return { ok: true, castId: cast.id };
+    const castId = cast.id;
+    if (delivery.windUpMs === 0) {
+      step(0, ctx);
+      if (!cast) {
+        cast = replaceFlight || previous?.phase === 'recovery' ? previous : null;
+        return { ok: false, why: 'unavailable' };
+      }
+    }
+    return { ok: true, castId };
   }
 
   function step(dt, ctx) {
@@ -118,11 +125,12 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
       const beat = cast.impact++;
       event('impact-cue', cast, beat);
     }
-    if (cast.phase === 'active' && elapsed >= delivery.activeMs) {
+    if (cast.phase === 'active' && !ctx.delivering && elapsed >= delivery.activeMs) {
       cast.phase = 'recovery';
+      cast.recoveredAt = time + delivery.recoveryMs;
       event('recovery', cast);
     }
-    if (elapsed >= delivery.activeMs + delivery.recoveryMs) {
+    if (cast.phase === 'recovery' && time >= cast.recoveredAt) {
       const completed = cast;
       cast = null;
       event('done', completed);

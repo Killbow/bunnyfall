@@ -685,12 +685,14 @@ export function landformLiftField(woods, px, py, locationRect = null, hDim = HEI
     blendLocationTerrain(field, sum / field.length, locationRect, hDim);
     f = (x, y) => field[x * hDim + y];
   }
-  // Bilinear between samples, matching the collider floor read in heightAt.
+  // The drawn surface's two planes a cell, matching the collider floor read in heightAt (terrainHeightWorld.js): the
+  // ground with landforms less this lift is then the ground without them, exactly.
   return (sx, sy) => {
     const cx = Math.max(0, Math.min(span, sx)), cy = Math.max(0, Math.min(span, sy));
     const ix = Math.min(span - 1, Math.floor(cx)), iy = Math.min(span - 1, Math.floor(cy));
     const fx = cx - ix, fy = cy - iy;
-    return f(ix, iy) * (1 - fx) * (1 - fy) + f(ix + 1, iy) * fx * (1 - fy) + f(ix, iy + 1) * (1 - fx) * fy + f(ix + 1, iy + 1) * fx * fy;
+    const h00 = f(ix, iy), h10 = f(ix + 1, iy), h01 = f(ix, iy + 1), h11 = f(ix + 1, iy + 1);
+    return fy >= fx ? h00 + fy * (h01 - h00) + fx * (h11 - h01) : h00 + fx * (h10 - h00) + fy * (h11 - h10);
   };
 }
 

@@ -102,7 +102,7 @@ export function assignQuickslot(slot, item) {
 }
 
 export function clearQuickslot(slot) { assertSlot(slot); state[slot] = null; }
-export function clearQuickslots() { for (const s of QUICKSLOTS) state[s] = null; spellState = null; hotbar.fill(null); hotbarPresets.fill(null); hotbarPresetAt = 0; hotbarRev++; }
+export function clearQuickslots() { for (const s of QUICKSLOTS) state[s] = null; spellState = null; hotbar.fill(null); hotbarPresets.fill(null); hotbarPresetAt = 0; leftBankMoved = false; hotbarRev++; }
 
 export function quickslotOf(item) {
   const key = quickslotKey(item);
@@ -462,6 +462,7 @@ export function quickslotSaveData() {
     out.hotbarPreset = hotbarPresetAt;
     out.hotbarPresets = hotbarPresets.map((p) => (p ? p.map((e) => (e ? { ...e } : null)) : null));
   }
+  if (leftBankMoved) out.leftBank = 1;
   return out;
 }
 
@@ -478,6 +479,7 @@ export function restoreQuickslotSaveData(data) {
     data.hotbar.slice(0, HOTBAR_CAPACITY).forEach((e, i) => { hotbar[i] = savedHotbarEntry(e); });
   }
   if (Number.isInteger(data.hotbarPreset) && data.hotbarPreset >= 0 && data.hotbarPreset < HOTBAR_PRESETS) hotbarPresetAt = data.hotbarPreset;
+  leftBankMoved = data.leftBank === 1;
   if (Array.isArray(data.hotbarPresets)) {
     data.hotbarPresets.slice(0, HOTBAR_PRESETS).forEach((p, k) => {
       if (k === hotbarPresetAt || !Array.isArray(p)) return;
@@ -496,7 +498,7 @@ let hotbarRev = 0;
 function savedHotbarEntry(e) {
   if (!e || typeof e !== 'object' || typeof e.name !== 'string') return null;
   if (e.type === 'ability') return hotbarEntryForAbility(e.id);
-  if (e.type === 'weapon-rank' || e.type === 'hand-ability') return hotbarEntryForWeaponRank(e.rank);
+  if (e.type === 'weapon-rank' || e.type === 'hand-ability') return hotbarEntryForWeaponRank(e.rank, e.hand);
   if (e.type === 'spell' && Number.isFinite(e.index)) return { type: 'spell', index: e.index, name: e.name, ...iconOf(e) };
   if (e.type === 'item' && typeof e.key === 'string' && !retiredItemKey(e.key) && !hookItemKey(e.key) && HOTBAR_KINDS.includes(e.kind)) {
     if (OLD_BOOK_KEY.test(e.key)) _oldBookKeys = true;
@@ -528,6 +530,15 @@ export function hotbarPressInSet(k, i, opts = {}) {
   const keep = hotbar[i];
   hotbar[i] = lent ? { ...lent } : null;
   try { return hotbarPress(i, opts); } finally { hotbar[i] = keep; }
+}
+// What set k would show on the bar: its entries lent to the bar for one view, as hotbarPressInSet lends one to a press.
+export function hotbarViewInSet(k, entity, opts = {}) {
+  if (!Number.isInteger(k) || k < 0 || k >= HOTBAR_PRESETS || k === hotbarPresetAt) return hotbarView(entity, opts);
+  if (_oldBookKeys) rekeyOldBooks(entity);   // the bar's own books are rekeyed before its entries step aside
+  const keep = hotbar.slice();
+  const lent = hotbarPresets[k];
+  for (let i = 0; i < HOTBAR_CAPACITY; i++) hotbar[i] = lent?.[i] ? { ...lent[i] } : null;
+  try { return hotbarView(entity, opts); } finally { keep.forEach((e, i) => { hotbar[i] = e; }); }
 }
 
 export const HOTBAR_TEXT = Object.freeze({
@@ -590,16 +601,67 @@ export function hotbarEntryForAbility(id) {
   return ability ? { type: 'ability', id, name: ability.name } : null;
 }
 
-export function hotbarEntryForWeaponRank(rank) {
+// BUNNYFALL (2026-12-09): THE LEFT-HAND BANK, RETIRED. Its four buttons showed the held left weapon's rank 25-100
+// skills; those are now hotbar entries (`weapon-rank`, hand 'L') placed in any slot of any set. The first time a
+// character holds a weapon in each hand after the change (when the bank would have shown), each rank the bank would
+// have shown is placed once in the first free keyboard slot of the current set, then of the next sets in turn,
+// unless that entry is already in a set. The save keeps `leftBank: 1` so it never runs twice. A rank with no free
+// slot anywhere is reported back, and can be placed from the Abilities codex (its Left weapon binding).
+export const LEFT_BANK_RANKS = Object.freeze([25, 50, 75, 100]);
+let leftBankMoved = false;
+export const leftBankMovedIn = () => leftBankMoved;
+/** @returns {{ placed: Array<{ rank: number, set: number, slot: number }>, left: number[] } | null} null when nothing ran */
+export function moveLeftBankIn(entity, { size = HOTBAR_SIZE } = {}) {
+  if (leftBankMoved || !entity || !abilitiesEnabled()) return null;
+  const ranks = LEFT_BANK_RANKS.filter((rank) => activeRankAbility(entity, { rank, hand: 'L' }));
+  if (!ranks.length) return null;
+  leftBankMoved = true;
+  const order = Array.from({ length: HOTBAR_PRESETS }, (_, n) => (hotbarPresetAt + n) % HOTBAR_PRESETS);
+  const setOf = (k) => (k === hotbarPresetAt ? hotbar : hotbarPresets[k]);
+  const held = (entry) => order.some((k) => setOf(k)?.some((e) => sameEntry(e, entry)));
+  const placed = [], left = [];
+  for (const rank of ranks) {
+    const entry = hotbarEntryForWeaponRank(rank, 'L');
+    if (held(entry)) continue;
+    let done = false;
+    for (const k of order) {
+      const row = setOf(k) ?? new Array(HOTBAR_CAPACITY).fill(null);
+      const i = row.findIndex((e, j) => j < size && !e);
+      if (i < 0) continue;
+      row[i] = { ...entry };
+      if (k !== hotbarPresetAt) hotbarPresets[k] = row;
+      placed.push({ rank, set: k, slot: i });
+      done = true;
+      break;
+    }
+    if (!done) left.push(rank);
+  }
+  hotbarRev++;
+  return { placed, left };
+}
+
+export function hotbarEntryForWeaponRank(rank, hand = null) {
   if (![25, 50, 75, 100].includes(rank)) return null;
+  if (hand === 'L') return { type: 'weapon-rank', hand, rank, key: 'left-rank:' + rank, name: 'Left weapon rank ' + rank };
   return { type: 'weapon-rank', rank, key: 'weapon-rank:' + rank,
     name: rank === 100 ? 'Weapon Capstone' : 'Weapon Rank ' + rank };
 }
 
-function activeRankAbility(entity, entry) {
+function rankHand(entity, entry) {
+  if (entry.hand === 'L') return 'L';
+  const slots = equipTableOf(entity);
+  return slots[EQUIP_SLOTS.RightHand] && slots[EQUIP_SLOTS.LeftHand] ? 'R' : null;
+}
+
+export function activeRankAbility(entity, entry) {
   if (!entity) return null;
-  const active = activeAbilityWeapon(entity);
-  const item = active === undefined ? equipTableOf(entity)[EQUIP_SLOTS.RightHand] : active;
+  const slots = equipTableOf(entity);
+  const hand = rankHand(entity, entry);
+  const left = slots[EQUIP_SLOTS.LeftHand];
+  const right = slots[EQUIP_SLOTS.RightHand];
+  if (hand === 'L' && (!left || right?.group !== 'Weapons')) return null;
+  const active = hand === 'R' ? right : activeAbilityWeapon(entity);
+  const item = hand === 'L' ? left : active === undefined ? right : active;
   if (item && (item.group !== 'Weapons' || isBrokenItem(item))) return null;
   const template = item?.templateIndex ?? 'bare';
   return ABILITIES.find(ability => ability.category === 'weapon' && ability.rank === entry.rank
@@ -741,7 +803,7 @@ export function hotbarPress(i, { entity = null, doors = {}, say = null } = {}) {
   if (e.type === 'weapon-rank') {
     const ability = activeRankAbility(entity, e);
     const result = ability && learnedAbility(entity, ability.id)
-      ? requestHotbarAbility(entity, ability.id) : { ok: false, why: 'unavailable' };
+      ? requestHotbarAbility(entity, ability.id, rankHand(entity, e)) : { ok: false, why: 'unavailable' };
     if (!result.ok) say?.(result.message ?? abilityRefusalText(result.why));
     return { kind: result.ok ? 'ability' : 'refused', name: ability?.name ?? e.name };
   }

@@ -16,6 +16,26 @@ the last release (scripts/changelogNotes.mjs).
 - New: A covered market hall stands in the largest square of each city and capital: open stone arches you can walk under, a timber-framed hall above, a tall tiled roof and a clock lantern on top. It comes with Street dressing in the settings.
 - New: The long walls of towns and cities get covered wall walks: a timber hoarding on the outer parapet and a slate roof over the walk, from tower to tower. The walk stays open underneath. They come with Town towers in the settings.
 - New: Market crowds. By day, customers stand before the market stalls and people talk in small groups in the squares, more in cities and capitals. They come out in the morning, are thickest at midday and are gone by nightfall. Turn them off with Market crowds in the settings.
+- Fixed: With the Shift and Ctrl hotbar rows turned on, closing the pack or the spellbook (for example after changing weapons) no longer crashes the game.
+- Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
+- Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.
+- Fixed: In the Bunnyfall Grimoire and GrimoireUI looks, choices you can't use (such as Horse or Ship when you own none) now look unavailable instead of like normal buttons.
+- Fixed: The character sheet and the spellbook no longer cover the date and time or the Sign in mark at the edges of the screen.
+- Fixed: The Overhauls page's choices are easier to read in the Bunnyfall Grimoire look, and the theme name "Bunnyfall Grimoire" is no longer cut off.
+- Changed: In the Bunnyfall Grimoire and GrimoireUI looks, the red button is now each window's main action (such as Buy, Sell or Enchant), and Close, Cancel and Back are plain buttons. Buttons that cost you something, such as Steal, have a red outline instead.
+- Changed: In the Bunnyfall Grimoire and GrimoireUI looks, a chosen tab, filter, setting or switch is marked the same way everywhere: framed and underlined in red on parchment, in gold on wood.
+- Changed: The Rest window shows its four choices two by two in every look.
+- Fixed: The pack's category tabs have edges, and each count sits next to its own name, so "0 Clothing" no longer reads as one tab.
+- Fixed: The pack's Looks button now matches the rest of the interface in every look.
+- Changed: New game asks only whether to start inside the first dungeon. The starting map square is still under Settings, now named "Starting Square, West To East" and "North To South", with a note on what the numbers mean.
+- Changed: The main quest is listed as "The Emperor's Mission" instead of "Main Quest Backbone", in your quest list and in its notice, including in saved games.
+- Changed: An empty spellbook says where spells come from: any Mages Guild sells them, and members can make their own.
+- Fixed: On a phone, the main menu shows the whole tagline, and the mark in the corner says Sign in (or your name) instead of being a blank circle.
+- Fixed: The menu's Save page says why you can't save (such as standing on a ship at sea, a card game in progress or an arena bout) instead of always telling you to step outside.
+- Fixed: Your standing page no longer shows two "Guilds" headings: the guilds you belong to are now under "Memberships", and Zenithar's temple is no longer listed as "Zen".
+- Fixed: The Storyteller page under Roleplay explains who can use its tools in a sentence that reads properly.
+- Changed: The Character Reset window at the Bazaar Betwixt now looks like the rest of the interface in every look, with the same buttons, tabs and chosen marking.
+- Changed: The Growth pages and the Firmament take their colours from the chosen look, so their badges, warnings and notes match the rest of the interface. The Master Skills warning is easier to read on parchment.
 
 ## 2026-12-09
 
@@ -23,6 +43,68 @@ the last release (scripts/changelogNotes.mjs).
 - New: The townhouses' roofs vary: dormer windows, one or two chimney stacks with clay pots, clay or oak ridges, carved bargeboards on the gables, and a finial or an iron weather vane on top. Neighbouring houses no longer all share one roof. Smoke drifts up from the chimneys of houses with a fire in.
 - New: Covered bridges: in cities and capitals, timber-framed galleries cross the street at the second floor between some tall townhouses that face each other. The street stays open underneath. They come with Crowded streets in the settings.
 - New: Gardens and yards. The open grass behind the houses of towns and villages is put to use: kitchen gardens with rows of cabbages and greens, work yards with a woodpile under a lean-to, a washing line and crates, each fenced with woven wattle, white pickets or a drystone wall with stone piers, with a gate toward the street, and the odd well with its trough. Turn them off with Gardens and yards in the settings.
+- Changed: Custom damage, healing and Shield spells you make in the Spellmaker are priced by how much they actually do. Most cost less to cast and to buy, and none cost more than before. Stock spells keep their old prices.
+- Changed: Damage-over-time spells cost less for the damage they do than a direct bolt. They last at most 60 rounds (5 minutes), and Paralyze and Silence at most 24. Regenerate lasts at least 5 rounds.
+- New: Spellmaker option "Ramp up" for damage-over-time spells: the damage starts at zero and builds to full strength, and the spell costs less. Recasting it on the same enemy keeps the build-up.
+- Changed: The Spellmaker lets you make stronger spells, up to 500 points (for example 500 flat, or 100 plus 100 per level). In the spellbook you can pick a lower level for a spell that grows with you, to make it cheaper to cast.
+- Changed: Necromancy spells are priced by the minion they raise: a Zombie costs far less than before, an Ancient Lich a little less.
+- Changed: Custom Shield spells with fixed points cost far less than before. A spell can have only one Shield effect, and a Shield now also uses up to half of your own damage resistance.
+- New: When your last Shield breaks, it also blocks the rest of that blow, up to twice its strength. This then rests for 10 seconds, shown by a Shield Gate icon. Enemy Shields work the same way.
+- New: A purple Shield bar above your health bar shows how much damage your Shield can still take and how long it lasts.
+- New: Your health, magicka and fatigue bars show how fast they are filling or draining, such as "+1.2/s".
+- Changed: Enemies resist spell elements by their kind, elite enemies a little more, but no enemy blocks more than 70% of a spell. Enemies immune to an element stay immune.
+- New: Daedra, elite Liches and enemy spellcasters resist an element more each time you cast it at them, up to three times. Switch elements or hit them with a weapon to wear it off.
+- New: Liches, most Daedra and atronachs, and many spellcasters carry an Arcane Ward or a Flame, Frost or Iron Barrier that soaks up damage. Weapons break them twice as fast, and so do Frost spells on Flame, Fire on Frost, and Magic on Iron.
+- New: An enemy's health bar shows icons for its Ward or Barrier and for the element it resists more. Hover or tap an icon to read what it does.
+- New: Your hits show rising damage numbers, with how much was resisted, "Immune", "x2" against a Ward, "Shatter" when one breaks, and "Absorbed" when it takes the whole hit.
+- New: Settings "Hit text" and "Enemy bar icons" (Interface, HUD) move or hide the damage numbers and the enemy icons. The Shield bar and the fill rates can also be switched off there.
+- New: The chat window has a Combat tab listing your hits and spells, enemy Wards and resistances, your party's hits, and the damage you take.
+- Fixed: Online, your damage numbers on an enemy another player's game is running now show what it really lost, not your roll.
+- Fixed: A parked wagon that ended up inside one of the new rocks is moved to open ground nearby when you come back for it, with its cargo kept.
+- Fixed: Fast travel can no longer drop you from high in the air when you arrive at the edge of a large town.
+- Fixed: The ground you walk on now matches the ground you see. Near cliffs, such as those around Orsinium, you no longer walk up thin air beside a cliff face or get caught against the rocks there.
+- Changed: Falling no longer hurts anywhere outdoors. Falls in dungeons and buildings still do.
+- Fixed: Companions and summons now take damage from Vaskarra's charge and spit and from the Orrery Heart's shards.
+- New: Companions and summons fight the Orrery Heart alongside you. Their blows count on their own small allowance and never use up yours.
+- Fixed: The Clockwork Walker no longer bleeds; it throws sparks when hit.
+- Changed: The Clockwork Walker no longer swings in melee. Up close it keeps shooting, and it steps back when it can.
+- New: No Mercy key (Controls > Combat, Numpad 7 by default): while it is on, your language skills do not calm the enemies you meet, so your abilities can hit them straight away. A crossed-blades tile on your HUD shows it is on. Enemies already calm stay calm.
+- New: Accessibility setting "One-press boss mining": mine Vaskarra's parts with one well-timed press as a ring closes, instead of a run of quick strikes. A hit does the same damage, and it is never faster than quick strikes.
+- Changed: The ropes back up in caverns, including the one in Vaskarra's den, now hang all the way from the roof.
+- Fixed: Ore veins in mines no longer stand on the spots where you shore a wall with planks, so both can be used from the front.
+- New: Looking at an ore hole in a mine now shows which ore it holds before you set a drill, and the wall, lamp, loose-rock and Vaskarra hints show again.
+- Fixed: The Deep hopper upgrade now says the hopper holds 90, which is the most a drill can fill.
+- New: You can take your drill up before its shift ends: empty the hopper, then press it twice. Finished runs are hauled to you, the fuel is spent, and the rest of the ore stays in the seam.
+- Fixed: Item cards: the comparison with what you wear no longer squeezes a row to one letter per line, and damage ranges and changes stay whole.
+- New: With hotbar sets on Shift, Ctrl and Alt, holding the modifier shows the set it reaches until you let go.
+- New: Option "Hotbar rows for Shift and Ctrl": shows those sets as rows above the bar, and the row of the modifier you hold lights up.
+- Changed: The left-hand skill bank is gone. Your left weapon's skills now go in any hotbar slot of any set, like your other skills. They were moved onto your hotbar for you, and a message says where.
+- Fixed: A burnt-down torch or candle in your hand no longer pulses faster when the frame rate is not capped.
+- New: Inside an elite dungeon, a line at the top of the screen counts the defenders still to fall before Sifrit's rift opens ("12 defenders left to open Sifrit's rift (18 / 30)"), then says when the rift is open.
+- Changed: Progress toward Sifrit's rift no longer slips back. A defender you have slain stays counted when it rises again, and when you leave the dungeon and come back later.
+- Changed: Cleansing an elite dungeon pays 30 Dusk Tokens, straight into the pack, to every player who fought there, whether they stayed in Sifrit's court or not. The cleanser still gets the 5 Imperial Argents.
+- New: Nyx trades Welkynd Shards for Dusk Tokens: 5 shards a token, up to 25 tokens a week for each account. The week turns on Monday.
+- Changed: A weapon with several Cast When Strikes spells casts them in turn, one per swing, instead of all at once. A swing that hits several enemies casts the same spell on each, and wears the weapon once. The same spell listed twice counts once. The tooltip reads "Cast when strikes, in turn: ...".
+- Changed: New weapons with Cast When Strikes carry a spell level: the level they dropped at, or the maker's level for the Item Maker. The spell casts at that level or yours, whichever is lower, so a high-level weapon no longer hits as hard in a low-level hand. Weapons you already own cast at your level, as before. Some rare weapons drop Attuned, and their spells always grow with you. The tooltip shows the level.
+- Fixed: The creatures Sifrit summons (Judge, Horror Mite, Gazadar, Bishop) were all named "Orc" and never used their attacks. They now carry their own names, sizes and health, and attack as they do in the wild, with the marks on the floor that warn where each blow will land. They also step out of her rifts inside the room, never inside a wall or past the edge of the floor.
+- Changed: Elite dungeons no longer appear in small dungeons. An elite dungeon open in one of them when this change goes live is retired, and a new one rises in its place.
+- New: Small, harmless critters now live in the wilderness outside towns. Mosscap, Puddle, Wooly, Fledge, Dumpling and Puddling wander around their spot, and Tritail sits and watches you. Walk up close and they stop to look at you. They move to new places each day, and everyone finds them in the same places.
+- New: You can feed the critters. Look at one and press to give it fresh food from your pack, once a day each. Every critter has a favourite food (try a mushroom, fish, bread, an apple or an orange), and a fed critter follows you around for a little while.
+
+## 2026-12-08
+
+- New: Combat chains now. Swings, skills, dodges and leaps can cut into one another, so you can string moves together instead of waiting for each one to finish.
+- New: Dual short blades. With a short blade in each hand, alternating swings come out 30% faster, so a dagger and a tanto turn into a rapid flurry of cuts.
+- New: Swing straight out of a skill. Press attack during a skill's wind-up to cancel it into a basic attack. If the skill is already hitting, it finishes and your swing comes out at the first opening. One press is enough: the attack waits for you, so there is no need to mash through recovery.
+- New: One-handed dodges. With a one-handed weapon drawn, double-tap a direction to dash twice as far, twice as fast. Dodge out of your own swing or skill, then attack mid-dodge to cut it short and strike.
+- New: Two-handed leaps. With a two-handed weapon drawn, hold Jump and let go: a tap jumps about as high as normal, and a full one-second charge launches you up to three times higher. Attack or dodge to break off the charge, and double-tap a direction mid-leap to dodge in the air.
+- New: Midair combos. Leap skills now go off while you are airborne, and each one changes your course on the spot. Try it as a Lungaris with a Dai-Katana: charge a leap, use Falling Moon in the air, then Harebound before you land, and the last leap comes down as the landing strike. If a follow-up can't go off, your current leap carries on.
+- Changed: Combat abilities are on in ordinary offline games too, not only online or with the Combat Preview character.
+
+## 2026-12-07
+
+- New: Controls can be bound to Shift, Ctrl or Alt plus another key or mouse button. Click a binding, hold the modifier and press the other key; press and let go of a modifier on its own to bind just that. A combination works with either the left or right modifier, and Shift + a key no longer clashes with Run on Shift: hold Shift first and only the combination fires.
+- Fixed: Switch hand (H) changes hands again, as do the off-hand quickslot, the HUD hand and the controller's Swap hands. Switching weapon loadouts has its own key, Switch loadout (F1 by default), and stays on the equipment panel.
 
 ## 2026-12-06
 
@@ -30,7 +112,14 @@ the last release (scripts/changelogNotes.mjs).
 - New: Cities fill in. Rows of narrow, timber-framed townhouses, two to four storeys with overhanging upper floors, line the streets of cities and capitals between the old houses, built of the town's own plaster and roofs. Their doors stay shut. Streets are dressed too: lanterns along the kerbs (glowing blue rune lanterns in the great cities), flower tubs and benches, crates, barrels and handcarts outside shops, signs, awnings and lamps over doors, and market stalls in the squares. Turn them off with Crowded streets and Street dressing in the settings.
 - New: Towns grow taller. About a third of the houses, shops and taverns in towns and half in cities are a storey or two higher, more of them toward the middle, so a town rises toward its heart. Doors, signs and the rooms inside stay as they were. Turn it off with Taller houses in the settings.
 - New: Towns have skylines. Temples raise bell towers, palaces a keep, guild halls a cupola, and the biggest halls of cities a corner turret, each built of its own building's stone. Town walls get towers too: a pair beside each gate, more along the long walls of cities, and a spire on every corner. Northern cities raise a clock tower in their widest square. Desert towns raise whitewashed minarets instead, and crown their walls with sandstone domes. They never stand in a street, in front of a door or on the wall walk. Turn them off with Town towers in the settings.
-- New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the south-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
+- New: Storytellers and Dungeon Masters get a DM tab in the chat box. Pick a tool and press Enter: narrate to the players near you with no name attached, speak as a named NPC, set the scene, drop a note signed by an NPC, or write a handout in a letter form with a sender you choose (or none). The tab also plays sounds and music and lists the notes nearby, with buttons to read or remove them.
+- New: /narrate tells the players near you what happens, with no name attached. /npcnote Name: words leaves a note signed by an NPC. /handout takes an optional from "Name" to choose who the letter is from, and from "" sends it unsigned.
+- New: Dungeon Masters see who wrote each note left in the world, including unsigned and NPC-signed ones, and can remove any note.
+- New: Every player can open and close chat tabs from the + button in the chat box, so tabs you never use stay out of the way. The last tab stays open, and your choice is remembered.
+
+- Fixed: A spell blocked by an enemy's Spell Shield now shows "Spell was resisted." over the enemy, so daedroths no longer appear to dodge spells for no reason.
+- Changed: The ferrywoman of "Past the Reeds" is Edda Fenwick, and her rival is Hask Morrow. Townsfolk in Wayrest tell of her when you ask for news, which marks The Ferrywoman's House on your map. Her door shows its name, and opens day and night until you take her quest.
+- New: A quest in Wayrest, "Past the Reeds": walk into the ferrywoman's house by the north-west wall and she tells you three boats went out past the reeds and only two came back. Quests like it talk with you in a window of replies (some need a skill, like Streetwise), and a party plays them together: everyone nearby joins the talk, picks a reply, and a few choices need the whole party to agree.
 - New: Some quest choices are shared by the whole world, and the first one made stands. In "Past the Reeds", the first party to let the ferryman go closes the ferry for everyone.
 - New: A hidden boss for a group of friends: a drowned knight who wakes only for the right person at the right hour, with his own fight music and the sea rising round him. Listen to the rumours in Daggerfall, read the old books, and look for a carving in the wilds. The first to lay him to rest get his title, his helm and his sword, and their names on his stone.
 - New: The Rattler, a blue skeleton that sometimes stands in for a Skeletal Warrior in dungeons and the wilds once you reach level 6. It keeps its distance, circling you, and hurls fans of orbs; step out of the lit lane on the ground. Close in on it and it sweeps at you.
@@ -38,6 +127,11 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: No cliff or river gorge walls a town in any more: cliffs keep back past the land a town levels, and a deep river near a town has gentle banks you can climb.
 - Fixed: With Weeberfall or another attached art mod, the person standing beside a conversation or shop window shows their modded picture instead of the vanilla sprite.
 - Fixed: Towns no longer stand on a sheer pillar above the carved land around them (Knightshead and others): the ground under a town settles with the valley, and you can walk in and out again.
+- Fixed: An Engine Fall now lands on level ground where it can. Its crater no longer sits in a mountainside with the circle running up the slope.
+- Fixed: Rock formations sit down on the ground instead of hovering a little above it, so you can no longer slip in under one and get stuck inside.
+- Fixed: A mine entrance is no longer buried inside a rock formation: the rocks keep clear of it.
+- Fixed: The Light spell no longer makes the walls shimmer in mines and dark dungeons. The little flame still bobs, but its light holds steady.
+- Fixed: In first person, your own Light spell no longer shows its flame and halo flickering at the top of your view. Its light still fills the room, and other players and the third-person view still see the flame over your head.
 - Fixed: Streets under snow no longer show blocky, coarse paving beside the fine paving around them. With Enhanced environments on, snowy ground now uses the winter textures of Vanilla Enhanced, so the ground has the same detail in and out of the snow.
 
 ## 2026-12-05

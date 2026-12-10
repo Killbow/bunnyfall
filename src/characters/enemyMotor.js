@@ -738,7 +738,8 @@ export class EnemyAI {
   }
 
   _doRangedAttack(dx, dz) {
-    const inRange = this._dist > MIN_RANGED_DISTANCE && this._dist < MAX_RANGED_DISTANCE;
+    // a body that never swings (`rangedOnly`, enemyAttack.js) stands and shoots up close instead of closing to melee
+    const inRange = this._dist > (this.rangedOnly ? 0 : MIN_RANGED_DISTANCE) && this._dist < MAX_RANGED_DISTANCE;
     if (!(inRange && this.inSight && this.detected && (this.hasBowAttack || this.canCastRangedSpell()))) return false;
     if (!withinYaw(this.yaw, dx, dz, STOP_YAW_GATE_DEG)) this.yaw = turnTowards(this.yaw, dx, dz);
     this.moving = false;
@@ -1116,8 +1117,9 @@ export class EnemyAI {
       this.velY = 0;
       this._restGrounded = false;
       if (!this.moving) { this.lastGroundedY = this.feet[1]; return; }
+      const diving = this._tac?.state === 'windup' && this._tac.blow?.jumping && this._tac.blow.dim?.dive;
       const d = this._dir3(this.destination);
-      if (this.flies && !this._following && this.avoidObstaclesTimer <= 0 && d[1] < 0) {
+      if (!diving && this.flies && !this._following && this.avoidObstaclesTimer <= 0 && d[1] < 0) {
         const hit = this.collider.raycast(
           this._centre(), [0, -1, 0],
           this.height / 2 + FLYER_FLOOR_CLEARANCE);
@@ -1125,8 +1127,14 @@ export class EnemyAI {
       }
       this._obstacleCheck(d);
       this._fallCheck(d);
-      if (this.fallDetected || this.obstacleDetected) { this._findDetour(d); this.lastGroundedY = this.feet[1]; return; }
-      const moveResult = this.collider.move(this.feet, d[0] * this.speed * dt, d[1] * this.speed * dt, d[2] * this.speed * dt, this.controllerHeight, true, FOE_KEEPS_FLOOR);
+      if (this.fallDetected || this.obstacleDetected) {
+        if (diving) this.moving = false;
+        else this._findDetour(d);
+        this.lastGroundedY = this.feet[1];
+        return;
+      }
+      const speed = this.speed * (diving ? this._tacSpeed : 1);
+      const moveResult = this.collider.move(this.feet, d[0] * speed * dt, d[1] * speed * dt, d[2] * speed * dt, this.controllerHeight, true, FOE_KEEPS_FLOOR);
       this.isGrounded = moveResult.grounded;
       this.collidedSides = !!moveResult.sides;
       this.lastGroundedY = this.feet[1];

@@ -330,11 +330,11 @@ export function testMissileSpells(spellsByIndex = null) {
     if (String(sp?.name ?? '').trim().toLowerCase() === 'fireball' && sp.rangeType >= 2) { fireball = sp; break; }
   }
   fireball ??= {
-    name: 'Fireball', element: 0, rangeType: 4, icon: 0, cost: 0, index: TEST_FIREBALL_INDEX, custom: true,
+    name: 'Fireball', element: 0, rangeType: 4, icon: 0, cost: 0, index: TEST_FIREBALL_INDEX, custom: true, builtIn: true,
     effects: [TEST_MISSILE_EFFECT(4, 0, 10, 20)],
   };
   const healBolt = {
-    name: 'Healing Bolt', element: 4, rangeType: 2, icon: 0, cost: 0, index: TEST_HEAL_BOLT_INDEX, custom: true,
+    name: 'Healing Bolt', element: 4, rangeType: 2, icon: 0, cost: 0, index: TEST_HEAL_BOLT_INDEX, custom: true, builtIn: true,
     effects: [TEST_MISSILE_EFFECT(10, 8, 5, 10)],
   };
   return [fireball, healBolt];

@@ -9,7 +9,8 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false } });
+const server = await createServer({ root, configFile: false, logLevel: 'error', optimizeDeps: { noDiscovery: true },
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 await server.listen();
 let browser;
 try {
@@ -21,6 +22,8 @@ try {
   await page.goto(server.resolvedUrls.local[0] + '__tavern_chore_probe');
   await page.evaluate(async () => {
     const { createTavernChoreWindow } = await import('/src/ui/tavernChoreWindow.js');
+    const { injectEnhancedStyle } = await import('/src/ui/enhancedStyle.js');
+    injectEnhancedStyle();
     const p = window.probe = { log: [], finishes: 0, restores: 0, view: null, ok: true };
     p.open = (kind) => {
       p.log = []; p.view = createTavernChoreWindow({ kind, who: 'Marek the Cooper',
@@ -55,7 +58,11 @@ try {
   await page.evaluate(() => window.probe.open('spill'));
   await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Escape');
   await page.evaluate(() => window.probe.open('table'));
-  await page.keyboard.press('Space'); await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('.ts-chore').count(), 1);
+  await page.getByRole('button', { name: 'Gather cup 3' }).click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.ts-cup.ts-taken')).visibility === 'hidden');
+  await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => window.probe.restores), 2);
   assert.equal(await page.locator('.ts-chore').count(), 0);
 
@@ -63,7 +70,7 @@ try {
   for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowRight'); }
   await page.waitForFunction(() => /did not go through/.test(document.querySelector('.ts-chore .ts-status')?.textContent ?? ''));
   await page.evaluate(() => { window.probe.ok = true; });
-  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await page.waitForFunction(() => !document.querySelector('.ts-chore'));
 
   for (const [width, height] of [[360, 740], [736, 414]]) {
@@ -73,5 +80,5 @@ try {
     await page.keyboard.press('Escape');
   }
   assert.deepEqual(errors, []);
-  console.log('PASS: sweep alternation and shrink, table gather and circular wipe, single finish, retry after refusal, restore on Escape/Tab, phone and landscape layout.');
+  console.log('PASS: sweep alternation and shrink, table gather and circular wipe, single finish, retry after refusal, Tab focus, restore on Escape, phone and landscape layout.');
 } finally { await browser?.close(); await server.close(); }

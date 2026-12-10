@@ -24,7 +24,7 @@ import { createSceneCache, snapshotSceneCache, restoreSceneCache } from '../worl
 import { seedCustomSpellIndex } from '../magic/spellMaker.js';
 import { isPathId, pathWitnessed, pathFindings } from '../characters/arcanePaths.js';
 import { retiredMartialOf } from '../characters/martialPaths.js';
-import { seedBundleSeq, effectKindLoaded } from '../magic/effects.js';
+import { seedBundleSeq, effectKindLoaded, setPlayerCasterRef } from '../magic/effects.js';
 import { repairLostCurses } from '../afflictions/curseRepair.js';
 import { normalizeFedToday } from '../systems/vampire/fedToday.js';
 import { clearSkippedSpans } from '../world/skippedTime.js';
@@ -127,6 +127,11 @@ export const copyEffectEntry = (a) => {
   if (a.statMods) c.statMods = { ...a.statMods };
   if (a.statMaxMods) c.statMaxMods = { ...a.statMaxMods };
   if (a.skillMods) c.skillMods = { ...a.skillMods };
+  if (a.caster?.isPlayer === true && !a.caster.peer) c.casterIsPlayer = true;
+  else if (a.caster && a.caster.isPlayer !== true) {
+    c.casterIsPlayer = false;
+    if (Number.isFinite(a.caster.damageScale) && a.caster.damageScale !== 1) c.casterDamageScale = a.caster.damageScale;
+  }
 
   // The caster is a live scene reference, so it never goes into the save.
   delete c.caster;
@@ -180,6 +185,8 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
     snap.career.arcaneMirror = { path: snap.arcanePath, prompted: snap.pathPrompted, of: snap.characterId };
   }
   snap.items = [...(entity.items ?? []), ...heldOutOf(entity)].map((it) => ({ ...it }));
+  snap.activeLoadout = entity.activeLoadout === 2 ? 2 : 1;
+  snap.reserveHands = (entity.reserveHands ?? []).map(item => item ? entity.items.indexOf(item) : -1);
   snap.goldPieces = entity.goldPieces ?? 0;
   snap.wagonItems = (entity.wagonItems ?? []).map((it) => ({ ...it }));
   snap.bagItems = (entity.bagItems ?? []).map((it) => ({ ...it }));
@@ -209,7 +216,7 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
   if (entity.wayfarerAnchor) snap.wayfarerAnchor = { ...entity.wayfarerAnchor };
   snap.racialOverridePending = entity.racialOverridePending ? { ...entity.racialOverridePending } : null;
   snap.spells = [
-    ...(entity.spells ?? []).map((sp) => ((sp?.custom || sp?.rri) ? JSON.parse(JSON.stringify(sp)) : sp.index)),
+    ...(entity.spells ?? []).map((sp) => ((sp?.custom || sp?.rri || sp?.edited || sp?.builtIn) ? JSON.parse(JSON.stringify(sp)) : sp.index)),
     ...(entity.spellsPending ?? []),
   ];
   snap.activeEffects = (entity.activeEffects ?? []).filter((a) => !a.heldItem && !a.bundleDuel).map(copyEffectEntry);
@@ -379,6 +386,36 @@ export function repairItemLists(repairLists) {
   }
 }
 
+export const SAVED_SPELL_SCALING_LEVEL_MAX = 100;
+
+const sameEffect = (/** @type {any} */ a, /** @type {any} */ b) => !!a && !!b
+  && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => a[k] === b[k]);
+const sameEffects = (/** @type {any} */ a, /** @type {any} */ b) => {
+  const x = Array.isArray(a) ? a : [], y = Array.isArray(b) ? b : [];
+  return x.length === y.length && x.every((e, i) => sameEffect(e, y[i]));
+};
+
+/** @param {any} s @param {Map<number, any> | null} [stockByIndex] */
+export function sanitizeSavedSpell(s, stockByIndex = null) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  const out = { ...s };
+  if (Array.isArray(s.effects)) out.effects = s.effects.map((/** @type {any} */ e) => (e && typeof e === 'object' ? { ...e } : e));
+  if (out.maxScalingLevel === 0) out.maxScalingLevel = null;
+  else if (out.maxScalingLevel !== undefined && out.maxScalingLevel !== null) {
+    if (!Number.isInteger(out.maxScalingLevel) || out.maxScalingLevel < 1 || out.maxScalingLevel > SAVED_SPELL_SCALING_LEVEL_MAX) {
+      delete out.maxScalingLevel;
+    }
+  }
+  // An older save marks a renamed stock spell custom. It becomes `edited` only when its effects are the stock record's:
+  // a classic import shares the index, and vampire and werebeast spells carry a tag and a minimum cost.
+  const stock = Number.isInteger(out.index) && out.index >= 0 ? stockByIndex?.get?.(out.index) : null;
+  if (out.custom && !out.tag && !out.minimumCastingCost && !out.builtIn && (out.rri || (stock && sameEffects(out.effects, stock.effects)))) {
+    delete out.custom;
+    out.edited = true;
+  }
+  return out;
+}
+
 let _restores = 0;
 export const restoresSoFar = () => _restores;
 export function restorePlayer(entity, snap, spellsByIndex = null, { load = true } = {}) {
@@ -434,6 +471,11 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   entity.career = snap.career ? { ...snap.career } : entity.career;
   if (snap.career) { delete entity.career.martialMirror; delete entity.career.arcaneMirror; }
   entity.items = snap.items.map((it) => setItemFields(it));
+  entity.activeLoadout = snap.activeLoadout === 2 ? 2 : 1;
+  entity.reserveHands = [0, 1].map(i => {
+    const index = snap.reserveHands?.[i];
+    return Number.isInteger(index) ? entity.items[index] ?? null : null;
+  });
   entity.wagonItems = (snap.wagonItems ?? []).map((it) => setItemFields(it));
   entity.bagItems = (snap.bagItems ?? []).map((it) => setItemFields(it));
   entity.bagTakes = bagTakesSaved(snap.bagTakes);
@@ -500,6 +542,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   giveBinderGift(entity);
   giveLockpickGift(entity);
   entity.activeEffects = (snap.activeEffects ?? []).filter((a) => !a.heldItem && !a.bundleDuel).filter((a) => effectKindLoaded(a.kind)).map(copyEffectEntry);
+  setPlayerCasterRef(entity);
   // The dream and death flags restore false until played or deployed, or a save made under a video stalls the turn.
   for (const a of entity.activeEffects) if (a.infection && !a.dreamPlayed) a.dreamScheduled = false;
   for (const a of entity.activeEffects) if (a.infection && !a.deployed) a.deathScheduled = false;
@@ -560,7 +603,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   // An id that cannot resolve is held, not dropped, because the spell table may not be loaded yet.
   const _pending = [];
   entity.spells = (snap.spells ?? []).map((s) => {
-    if (typeof s === 'object' && s !== null) return s;
+    if (typeof s === 'object' && s !== null) return sanitizeSavedSpell(s, spellsByIndex);
     const found = spellsByIndex ? spellsByIndex.get(s) : null;
     if (!found) { _pending.push(s); return null; }
     return found;

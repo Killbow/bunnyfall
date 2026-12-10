@@ -1,4 +1,5 @@
 // @ts-check
+import { applyEnemyMove, enemyMoveProfile } from './enemyMoves.js';
 import { BLOW, TELL_IRON_EXTRA } from './blowShapes.js';
 import { MOVE_WIRE, classicOf } from '../bestiary/moves.js';
 import { kitBlowPattern } from '../bestiary/kitWire.js';
@@ -70,10 +71,12 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
       if (!landedThere && n !== s.wn) {
         const iron = (r.wk & WIRE_IRON) !== 0, feint = (r.wk & WIRE_FEINT) !== 0, signature = (r.wk & WIRE_SIG) !== 0 && !!sig;
         const left = Math.max(0.001, r.wl / 1000);
-        const total = Math.max(BLOW[kind].windup + (iron ? TELL_IRON_EXTRA : 0), left);
+        const profile = (r.wk & WIRE_SIG) === 0 ? enemyMoveProfile(entity?.mobileType, kind) : null;
+        const total = Math.max((profile?.windup ?? BLOW[kind].windup) + (iron ? TELL_IRON_EXTRA : 0), left);
         const b = makeBlow(kind, origin, r.wy, now + left - total, signature ? sig.COLOR : iron ? IRON_COLOR : BLOW_COLOR, iron ? 'iron' : 'poise', total);
         b.n = n;
         bossifyBlow(b, entity?.mobileType ?? -1, true);
+        if (profile) applyEnemyMove(b, entity?.mobileType);
         if (signature) { b.sig = true; b.mult = sig.MULT; b.windPitch = sig.WIND_PITCH; }
         if (feint) b.feint = true;
         if (Number.isFinite(r.wp)) b.ahead = r.wp;

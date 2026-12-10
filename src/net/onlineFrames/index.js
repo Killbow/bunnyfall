@@ -5,7 +5,7 @@ import { hostFrame, worldFrame, foesFrame, ownFrame, hitFrame, actFrame, joinFra
 import { tradeFrame, castFrame, cardFrame, pageFrame, duelFrame, drefFrame, wedFrame, wildFrame, wrefFrame } from './peers.js';
 import { arenaFrame, gateFrame, siegeFrame, raidFrame, sevFrame, serpentFrame, wdunFrame, riteFrame, starFrame, efFrame, sdFrame, mnFrame, ktFrame, egFrame, watchFrame, grantFrame, owFrame, parkFrame, parksFrame, parkYeetFrame, caravanFrame, cwFrame } from './cells.js';
 import { renownFrame, guildFrame } from './standing.js';
-import { chatFrame } from './chat.js';
+import { chatFrame, chatTypingFrame } from './chat.js';
 import { holdemFrame, iliacFrame, gambitFrame, rollFrame, bardFrame } from './tables.js';
 import { redFrame, smsgFrame, restartFrame, eventFrame, homeFrame, dmFrame, frozenFrame, mutedFrame, lawFrame, leaseFrame } from './staff.js';
 import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
@@ -62,6 +62,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['guild', guildFrame],
   ['pose', poseFrame],
   ['chat', chatFrame],
+  ['chatTyping', chatTypingFrame],
   ['holdem', holdemFrame],
   ['iliac', iliacFrame],
   ['gambit', gambitFrame],

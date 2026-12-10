@@ -39,12 +39,15 @@ export function equipDelayFor(item) {
 
 export function equipDelaySnapshot(entity) {
   const slots = equipTableOf(entity);
-  return { right: slots[EQUIP_SLOTS.RightHand] ?? null, left: slots[EQUIP_SLOTS.LeftHand] ?? null };
+  const number = loadoutNumber(entity);
+  const [right, left] = loadoutHands(entity, 3 - number);
+  return { number, alternate: { right, left }, right: slots[EQUIP_SLOTS.RightHand] ?? null, left: slots[EQUIP_SLOTS.LeftHand] ?? null };
 }
 
 export function billEquipDelayOnClose(entity, snap) {
   if (!snap) return { delay: 0, equipping: [] };
   const slots = equipTableOf(entity);
+  if (snap.alternate && snap.number !== loadoutNumber(entity)) snap = snap.alternate;
   const current = { right: slots[EQUIP_SLOTS.RightHand] ?? null, left: slots[EQUIP_SLOTS.LeftHand] ?? null };
   let delay = 0;
   const equipping = [];
@@ -113,8 +116,11 @@ export const ITEM_BROKEN_TEXT_ID = 29;
 export const isBrokenItem = (item) => item?.currentCondition != null && item.currentCondition < 1;
 
 export function equipItem(entity, item) {
+  return equipInSlot(entity, item, getEquipSlot(entity, item));
+}
+
+function equipInSlot(entity, item, slot) {
   const slots = equipTableOf(entity);
-  const slot = getEquipSlot(entity, item);
   if (slot === EQUIP_SLOTS.None) return null;
   if (item.group === 'Weapons' && item.templateIndex === WEAPONS.Arrow) return null;
   if ((item.stackCount ?? 1) > 1) {
@@ -127,6 +133,7 @@ export function equipItem(entity, item) {
     for (const s of wearLeavers(entity, item, slot)) {
       const it = unequipSlot(entity, s); if (it) unequipped.push(it);
     }
+    if (entity.reserveHands) entity.reserveHands = entity.reserveHands.map(held => held === item ? null : held);
     item.equipSlot = slot;
     slots[slot] = item;
     updateEquippedArmorValues(entity, item, true);
@@ -138,6 +145,43 @@ export function equipItem(entity, item) {
 }
 
 export const isEquipped = (item) => item.equipSlot != null;
+
+const handSlots = [EQUIP_SLOTS.RightHand, EQUIP_SLOTS.LeftHand];
+
+export const loadoutNumber = entity => entity.activeLoadout === 2 ? 2 : 1;
+
+export function loadoutHands(entity, number) {
+  const slots = equipTableOf(entity);
+  if (number === loadoutNumber(entity)) return handSlots.map(slot => slots[slot]);
+  return handSlots.map((_, i) => {
+    const item = entity.reserveHands?.[i];
+    return item && entity.items?.includes(item) && !isEquipped(item) ? item : null;
+  });
+}
+
+export function switchLoadout(entity) {
+  const number = 3 - loadoutNumber(entity);
+  const incoming = loadoutHands(entity, number);
+  const outgoing = loadoutHands(entity, loadoutNumber(entity));
+  oneEquipAct(() => {
+    for (const slot of handSlots) unequipSlot(entity, slot);
+    entity.activeLoadout = number;
+    entity.reserveHands = outgoing;
+    for (const [index, item] of incoming.entries()) {
+      if (!item || isBrokenItem(item) || isForbiddenEquip(entity.career, item)) continue;
+      const hands = getItemHands(item);
+      const slot = handSlots[index];
+      const legal = hands === ITEM_HANDS.Either || (index === 0
+        ? hands === ITEM_HANDS.RightOnly || hands === ITEM_HANDS.Both
+        : hands === ITEM_HANDS.LeftOnly);
+      if (legal && !isEquipped(item) && !(index && incoming[0] && getItemHands(incoming[0]) === ITEM_HANDS.Both)) {
+        equipInSlot(entity, item, slot);
+      }
+    }
+    equipChanged(entity);
+  });
+  return number;
+}
 
 export function canSwapHands(entity) {
   const slots = equipTableOf(entity);
@@ -328,8 +372,8 @@ export function setEnchantmentHooks({ onEquipChange = null, onItemBroken = null,
 const _equipListeners = [];
 export function addEquipChangeListener(fn) { if (typeof fn === 'function' && !_equipListeners.includes(fn)) _equipListeners.push(fn); }
 function fireEquipChange(entity) {
-  _hooks.onEquipChange?.(entity);
   for (const fn of _equipListeners) fn(entity);
+  _hooks.onEquipChange?.(entity);
 }
 let _heldTellings = null;
 function equipChanged(entity) {

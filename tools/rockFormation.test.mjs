@@ -52,3 +52,44 @@ for (const kind of ['crag', 'slab', 'tor']) {
   // a tor is mostly its main blocks; a crag's and a slab's faces carry most of their detail
   assert.ok(less.indices.length < full.indices.length * (kind === 'tor' ? 0.95 : 0.85), `${kind}: ${less.indices.length} against ${full.indices.length}`);
 }
+
+// Seated (formationSeat): little daylight shows under the rock near the ground, on the flat and on slopes. The foot of
+// a block is chipped up by up to 0.15 x chip x its height, so a base sunk a fixed 1.5 m let a body walk in under it.
+{
+  const { formationSeat } = await import('../src/world/rockFormations.js');
+  // the lowest rock over each metre of ground the formation covers, less the ground there
+  const cracks = (mesh, cx, cz, gC, g) => {
+    const P = mesh.positions, I = mesh.indices, lo = new Map();
+    for (let t = 0; t < I.length; t += 3) {
+      const v = [0, 1, 2].map((k) => [P[I[t + k] * 3] + cx, P[I[t + k] * 3 + 1] + gC, P[I[t + k] * 3 + 2] + cz]);
+      const [A, B, C] = v, den = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]);
+      if (Math.abs(den) < 1e-9) continue;
+      for (let x = Math.floor(Math.min(A[0], B[0], C[0])); x <= Math.max(A[0], B[0], C[0]); x++) {
+        for (let z = Math.floor(Math.min(A[2], B[2], C[2])); z <= Math.max(A[2], B[2], C[2]); z++) {
+          const l1 = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / den, l2 = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / den, l3 = 1 - l1 - l2;
+          if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+          const y = l1 * A[1] + l2 * B[1] + l3 * C[1], k = x * 100000 + z;
+          if (!(lo.get(k) <= y)) lo.set(k, y);
+        }
+      }
+    }
+    let n = 0;
+    for (const [k, y] of lo) { const x = Math.round(k / 100000), z = k - x * 100000, gap = y - g(x, z); if (gap > 0.3 && gap < 2.5) n++; }
+    return { n, of: lo.size };
+  };
+  for (const [name, g] of [['flat', () => 100], ['slope', (x) => 100 + 0.7 * x], ['bumpy', (x, z) => 100 + 0.3 * x + 8 * Math.sin(x / 9) * Math.cos(z / 11)]]) {
+    let n = 0, of = 0;
+    for (let s = 0; s < 12; s++) {
+      const w = 15 + (s * 37) % 120, d = 12 + (s * 53) % 100, h = 10 + (s * 29) % 90;
+      const { gC, root, ground } = formationSeat(w, d, h, 400, 400, g);
+      assert.equal(gC, g(400, 400));
+      const c = cracks(buildFormation({ w, d, h, layer: s % 6, seed: 1000 + s, root, ground }).solid, 400, 400, gC, g);
+      n += c.n; of += c.of;
+    }
+    assert.ok(n / of < 0.008, `${name}: ${n} of ${of} metres of ground under the rock show a low crack`);
+  }
+  // with no ground grid a formation is the same bytes as before the grid existed (its loose stones on the flat)
+  const a = buildFormation({ w: 30, d: 20, h: 25, layer: 0, seed: 5, root: 3 }), b = buildFormation({ w: 30, d: 20, h: 25, layer: 0, seed: 5, root: 3, ground: null });
+  assert.deepEqual(a.positions, b.positions);
+  console.log('rockFormation seating: ok');
+}

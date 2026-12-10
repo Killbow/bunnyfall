@@ -10,7 +10,8 @@ import { t } from '../../ui/textManager.js';
 import { getPref } from '../../ui/uiPrefs.js';
 import { playerEntity } from '../../characters/playerEntity.js';
 import { skillValue, tallySkill, SKILL_NAMES } from '../../characters/skills.js';
-import { TALK_LANGS, TALK_SPEAK_MIN, TALK_PRACTICE_MS, talkOn, langOf, langCodeOf, understoodOf, scrambleLine, defaultVoiceFor, validVoiceCode } from './talkLaw.js';
+import { TALK_LANGS, TALK_SPEAK_MIN, TALK_PRACTICE_MS, TALK_TYPING_MS, isTalkGroup, talkOn, langOf, langCodeOf, understoodOf, scrambleLine, defaultVoiceFor, validVoiceCode } from './talkLaw.js';
+import { createGroupTyping } from './groupTyping.js';
 import { babbleScore } from './talkBabble.js';
 import { savedVoice, savedLang, keepVoice, keepLang } from './talkBook.js';
 import { playBabble } from '../../audio/talkBlips.js';
@@ -21,27 +22,27 @@ import { bubbleSaid } from '../../ui/nameLayer.js';
 import { isOocText, isRpText, sayRangeOf, inEarshot, CHAT_SAY_RANGE } from '../chat.js';
 
 // A draft left alone this long stops showing the dots.
-export const TALK_TYPING_MS = 6000;
-// The commands that speak to players nearby (net/chatCommands.js CHANNEL_COMMANDS, WHISPER_HELP_LINES).
+export { TALK_TYPING_MS } from './talkLaw.js';
+// The commands that explicitly send to Local.
 const SAY_VOL = Object.freeze({ say: null, s: null, l: null, local: null, y: 'shout', yell: 'shout', shout: 'shout', low: 'low', mutter: 'low' });
-const NEAR_CMDS = Object.freeze(new Set([...Object.keys(SAY_VOL), 'ooc', 'me', 'rp', 'w', 'whisper', 'tell', 'msg', 'reply', 're']));
 const BRACKET = /^\[([A-Za-z]+)\]\s*([\s\S]*)$/;
 
 export const talkLangName = (/** @type {number} */ lg) => { const l = langOf(lg); return l ? String(SKILL_NAMES[l.skill] ?? l.id) : ''; };
-/** True when a chat draft is a line players nearby would see. @param {string} draft @param {string|null} tab */
+/** True when a draft is addressed to Local. @param {string} draft @param {string|null} tab */
 export function nearbyDraft(draft, tab) {
-  const s = String(draft ?? '').trimStart();
-  if (!s.trim()) return false;
-  if (s.startsWith('//')) return tab === 'local' || tab === 'whisper';
-  if (s.startsWith('/')) { const name = (/^\/([A-Za-z]+)/.exec(s)?.[1] ?? '').toLowerCase(); return NEAR_CMDS.has(name) || langCodeOf(name) > 0; }
-  return tab === 'local' || tab === 'whisper';
+  const s = draft.trim();
+  if (!s) return false;
+  if (!s.startsWith('/') || s.startsWith('//')) return tab === 'local';
+  const name = /^\/([A-Za-z]+)(?=\s|$)/.exec(s)?.[1].toLowerCase() ?? '';
+  return Object.hasOwn(SAY_VOL, name) || name === 'ooc' || langCodeOf(name) > 0
+    || (tab === 'local' && (name === 'me' || name === 'rp'));
 }
 
-/** @param {{ shared: any, peersNear: () => any[]|null, feet: () => number[]|null, now?: () => number }} o */
-export function startTalk({ shared, peersNear, feet, now = () => Date.now() }) {
+/** @param {{ shared: any, peersNear: () => any[]|null, feet: () => number[]|null, socialLink?: () => any, now?: () => number }} o */
+export function startTalk({ shared, peersNear, feet, socialLink = () => null, now = () => Date.now() }) {
   if (!talkOn()) return null;
   let pending = 0;
-  let lastDraft = '', draftAt = 0;
+  let lastDraft = '', draftAt = -Infinity;
   /** @type {Map<number, number>} */
   const practisedAt = new Map();
 
@@ -56,9 +57,10 @@ export function startTalk({ shared, peersNear, feet, now = () => Date.now() }) {
   };
   const langRows = () => TALK_LANGS.map((l, i) => ({ lg: i + 1, name: talkLangName(i + 1), skill: skillOf(i + 1), ok: skillOf(i + 1) >= TALK_SPEAK_MIN }));
 
+  const groupTyping = createGroupTyping({ shared, link: socialLink, now });
   const bubbles = createTalkBubbles({
     now,
-    typingOf: (id) => { const p = peerOf(id); return (p?.pose?.ty ?? p?.shown?.ty) === 1; },
+    typingOf: (id) => peerOf(id)?.pose?.ty === 1 || groupTyping.typingOf(id),
     shown: () => getPref('talkBubbles') !== false,
     dotsShown: () => getPref('talkDots') !== false,
   });
@@ -101,6 +103,14 @@ export function startTalk({ shared, peersNear, feet, now = () => Date.now() }) {
 
   const talk = {
     bubbles,
+    groupTyping,
+    groupOut: (me, ch) => isTalkGroup(ch) ? { vo: myVoice() } : {},
+    /** @param {any} line */
+    groupHeard(line) {
+      if (line.system || line.me || !validVoiceCode(line.vo) || isOocText(line.text) || isRpText(line.text)) return;
+      const text = bubbleSaid(line.text);
+      if (text && getPref(line.mine ? 'talkHearMine' : 'talkHearOthers') !== false) playScore(babbleScore(text, line.vo), volume());
+    },
     /** A Local line, as this listener hears it (the chat log keeps what this answers). @param {any} line */
     heard(line) {
       if (!line || line.system || typeof line.text !== 'string') return line;
@@ -167,10 +177,11 @@ export function startTalk({ shared, peersNear, feet, now = () => Date.now() }) {
     poseField() {
       const input = shared.chatPanel?.input ?? null;
       chip.frame(input);
-      const draft = shared.chatLog?.open && input ? String(input.value ?? '') : '';
+      const draft = String(input?.value ?? '');
       const at = now();
       if (draft !== lastDraft) { lastDraft = draft; draftAt = at; }
-      return at - draftAt < TALK_TYPING_MS && nearbyDraft(draft, shared.chatLog?.active ?? null) ? { ty: 1 } : {};
+      if (!shared.chatLog?.open || !nearbyDraft(draft, shared.chatLog?.active ?? null)) draftAt = -Infinity;
+      return at - draftAt < TALK_TYPING_MS ? { ty: 1 } : {};
     },
     openVoice,
   };

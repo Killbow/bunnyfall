@@ -136,6 +136,97 @@ export const STATUS_GLYPHS = Object.freeze({
     '....kkabbakk....', '...kkabkkbakk...', '.kkkabkkkkbakkk.', '.kgggkk..kkgggk.',
     '.kkckk....kkckk.', '.kcck......kcck.', '.kkkk......kkkk.', '................',
   ] }),
+  // The five spell elements, for the icon under an enemy's bar. These are 32 by 32; the others are 16 by 16.
+  elementFire: Object.freeze({ pal: { w: '#fffbe6', h: '#fff0a8', l: '#ffd24a', m: '#ffae38', a: '#ff8c3c', s: '#e65322', d: '#a82414' }, rows: [
+    '................................', '.................kkkkk..kkkkkk..',
+    '...............kkksaskkkkssask..', '.............kkkammskssaamaskk..',
+    '...........kkkammmsaaammmadkk...', '.........kkkalllmaammmmmakkk....',
+    '........kkamlllmmmmllmmakk......', '.......kkamlhlmmllllmmakk..kkkk.',
+    '......kkmllhhllllhllmakkkkkkddk.', '.....kkmlhhhllhhhllmaksssaaaadk.',
+    '....kkmlhwwhhhhhhlmaaammmmaskkk.', '....kslhwwhhhhhhlmmmmllmmaskk...',
+    '...kkalhwwhwwwhlllllllmmadkk....', '...ksamlhhwwwhhhhhhllmaskkk.....',
+    '...ksamlhwwwwhhhhhllmasddsk.....', '...kamlhwwwwwwwhhllmaaaaask.....',
+    '...ksamlhwwhwwwhllllmmaskkk.....', '...ksamllhhwwwhhhllmmskkk.......',
+    '...kkaammlhwwhhllllskkk.........', '....ksaaamlhhmmmaskkk...........',
+    '....kkdssammmmakkkk.............', '.....kkkdddddkkk................',
+    '.......kkkkkkk..................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+  ] }),
+  elementFrost: Object.freeze({ pal: { w: '#ffffff', h: '#e4f9ff', l: '#bcefff', a: '#96e6ff', m: '#66c7f0', s: '#3d98cc', d: '#216496' }, rows: [
+    '....kkkkkkkkkkkkkkkkkkkkkkkk....', '..kkkwwwwwwwwwwwwwwwwwwwwwhkkk..',
+    '..kwwwwwwhhhhhhhhhhhhhhhhhlhhk..', '..khhhhhhlllllllllllllllllallk..',
+    '..klllllllaaaaaaaaammmaaaammmk..', '..kkwwhassdkwwhhassdkkwhasskkk..',
+    '...kwwhassdkwwhhassdkkwhasdk....', '...kkwhasdkkwwhhassdkkwhasdk....',
+    '....kwwssdkkkwwllsdkkkwwssdk....', '....kwwasdk.kwhhasdk.kkwaskk....',
+    '....kwwasdk.kwhhasdk..kwask.....', '....kkwaskk.kwwhasdk..kwwdk.....',
+    '.....kwwdk..kwwllsdk..kklkk.....', '.....kwmdk..kwwhasdk...kmk......',
+    '.....khmdk..kkwhaskk...kmk......', '.....kkmkk...kwhask....kkk......',
+    '......kmk....kwwhdk.............', '......kkk....kwhsdk.............',
+    '.............kkhskk.............', '..............khsk..............',
+    '..............khsk..............', '..............kkkk..............',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+  ] }),
+  elementPoison: Object.freeze({ pal: { w: '#f2ffe8', h: '#d6ffbe', l: '#b2f298', a: '#8fe27f', m: '#63c458', s: '#3c9638', d: '#206322' }, rows: [
+    '................................', '....................kkkkkk......',
+    '...................kkhhlakk.....', '..................kkhwhllakk....',
+    '..................khwwhllamk....', '.................kkhwwhlaamkk...',
+    '........kkkkk....klhhhllamldk...', '......kkkhllkkk..kalllaammldk...',
+    '.....kkhhhhllakk.kkaaaammsakk...', '....kkhwwhhllamkk.kmmmmsladk....',
+    '....khwwwwhllamsk.kkssaaddkk....', '...kkhwwwhllaamskk.kkkkkkkk.....',
+    '...klhhhhhllaamadk..............', '...klhhhlllaammldk..............',
+    '...kllllllaammsadk.kkkkkk.......', '...kklllaaammslakkkkhhlakk......',
+    '....kaaaaammssldk.khwhlask......', '....kkmmmmmslldkk.khwhlask......',
+    '.....kkssalaadkk..klllamlk......', '......kkkdddkkk...kaaamsak......',
+    '........kkkkk.....kkmmlakk......', '...................kkkkkk.......',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+  ] }),
+  elementShock: Object.freeze({ pal: { w: '#ffffff', h: '#ffffcc', l: '#fff096', a: '#ffe46a', m: '#f7c236', s: '#d9921c', d: '#965810' }, rows: [
+    '................................', '................kkkkkkkkkkkkk...',
+    '...............kklalhwwhlmsdk...', '..............kklalhwwwhsddkk...',
+    '.............kklalhwwwhsddkk....', '............kklalhwwhhsdkkk.....',
+    '...........kklalhwwhlsdkk.......', '..........kklalhwwhssdkk........',
+    '.........kklalhwwhsddkk.........', '........kklahhwwhsddkkkkkkkk....',
+    '.......kklahwwwhlhhhhlmmsddk....', '......kklmhwwwwwwwwwwhsddkkk....',
+    '.....kkssshwwwwwwwwwwhdkkk......', '.....kdddddhhhhhhwwwhdkk........',
+    '.....kkkkkkkkkhhwwhhkkk.........', '...........kkhwwwhkkk...........',
+    '..........kkhwwwkkk.............', '.........kkwwwhkk...............',
+    '........kkwwwkkk................', '.......kkwwkkk..................',
+    '......kkwkkk....................', '......kwkk......................',
+    '......kkk.......................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+  ] }),
+  elementMagic: Object.freeze({ pal: { w: '#fcf2ff', h: '#ead4ff', l: '#ce9eff', a: '#b078ff', m: '#9155e6', s: '#6c35bd', d: '#471e87' }, rows: [
+    '................................', '.......................kkk......',
+    '..........kkk..........khk......', '..........khk..........khk......',
+    '..........khk.........kkwkk.....', '..........khk......kkkklwlkkkk..',
+    '.........kkhkk.....khhwwwwlmmk..', '.........klwlk.....kkkkawskkkk..',
+    '........kklwlkk.......kklkk.....', '.......kkllwllkk.......kmk......',
+    '.....kkklhhwhhakkk.....kmk......', '.kkkkklllhwwwhaaakkkkk.kkk......',
+    '.khhhhwwwwwwwwwlllmmmk..........', '.kkkkkaaahwwwhsddkkkkk..........',
+    '.....kkkahhwhhdkkk..............', '.......kkmmwsdkk................',
+    '........kkmldkk.................', '.........kmldk..................',
+    '.........kklkk..................', '..........kmk...................',
+    '..........kmk...................', '..........kmk...................',
+    '..........kkk...................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+    '................................', '................................',
+  ] }),
 });
 const OUTLINE = '#050608';
 
@@ -152,23 +243,24 @@ export function statusGlyphSvg(name) {
       x = end;
     }
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.rows[0].length} ${g.rows.length}" shape-rendering="crispEdges">${body}</svg>`;
 }
 export function statusGlyphColor32(name) {
   const g = Object.hasOwn(STATUS_GLYPHS, name) ? STATUS_GLYPHS[name] : null;
   if (!g) return null;
-  const colors = new Uint32Array(16 * 16);
+  const width = g.rows[0].length, height = g.rows.length;
+  const colors = new Uint32Array(width * height);
   const u8 = new Uint8Array(colors.buffer);
   g.rows.forEach((row, y) => {
-    for (let x = 0; x < 16; x++) {
+    for (let x = 0; x < width; x++) {
       const ch = row[x];
       if (!ch || ch === '.') continue;
       const hex = ch === 'k' ? OUTLINE : g.pal[ch];
-      const n = parseInt(hex.slice(1), 16), o = (y * 16 + x) * 4;
+      const n = parseInt(hex.slice(1), 16), o = (y * width + x) * 4;
       u8[o] = n >> 16; u8[o + 1] = (n >> 8) & 255; u8[o + 2] = n & 255; u8[o + 3] = 255;
     }
   });
-  return { width: 16, height: 16, colors };
+  return { width, height, colors };
 }
 const _srcs = new Map();
 export function statusGlyphSrc(name) {
@@ -214,14 +306,17 @@ export function needGlyph(chip) {
 }
 
 /** @typedef {{ key: string, kind: 'buff'|'debuff'|'set'|'warn'|'danger'|'more', name: string, foot: string|null, blink: boolean, item: boolean, recovering: boolean, spell: number|null, glyph: string|null, set: string|null, tier?: number|null, bundle: number|null, endable: boolean, say: string|null, cost: boolean, level?: string }} StatusTile */
-/** @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null }} lists
+/** @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null, noMercy?: boolean }} lists
  * @returns {StatusTile[]} */
-export function statusTiles({ spells = [], powers = [], afflictions = [], needs = [], rested = null, zone = null, rules = null } = {}) {
+export function statusTiles({ spells = [], powers = [], afflictions = [], needs = [], rested = null, zone = null, rules = null, noMercy = false } = {}) {
   /** @type {StatusTile[]} */
   const out = [];
   const tile = (t) => out.push({ foot: null, blink: false, item: false, recovering: false, spell: null, glyph: null, set: null, bundle: null, endable: false, say: null, cost: false, ...t });
   if (zone) tile({ key: 'wild', kind: 'danger', name: String(zone.name ?? ''), glyph: 'wild', foot: zone.foot ?? null });
   if (rules) tile({ key: 'rules', kind: 'warn', name: String(rules.name ?? ''), glyph: 'rules', foot: rules.foot ?? null, level: String(rules.level ?? '') });
+  // BUNNYFALL (2026-12-09): No Mercy on (combat/noMercy.js): the crossed blades, as a warning tile; its tip
+  // (ui/statusTips.js) says what it does
+  if (noMercy) tile({ key: 'nomercy', kind: 'warn', name: t('hud.status.noMercy', 'No Mercy'), glyph: 'wild' });
   spells.forEach((e, i) => tile({
     key: `spell${i}`, kind: e.self || e.ally ? 'buff' : 'debuff', name: String(e.name ?? ''),
     foot: Number.isFinite(e.rounds) && !e.item ? String(e.rounds) : null,
@@ -229,7 +324,7 @@ export function statusTiles({ spells = [], powers = [], afflictions = [], needs 
     item: !!e.item, spell: Number.isInteger(e.icon) && e.icon >= 0 ? e.icon : null,
     bundle: e.bundleId ?? null, endable: !!e.endable && e.bundleId != null,
   }));
-  for (const c of powers) tile({ key: `set:${c.key}`, kind: 'set', name: String(c.name ?? ''), foot: c.text ? String(c.text) : null, recovering: c.state === 'recovering', set: c.set ?? null, tier: Number.isInteger(c.tier) ? c.tier : null });
+  for (const c of powers) tile({ key: `set:${c.key}`, kind: 'set', name: String(c.name ?? ''), foot: c.text ? String(c.text) : null, recovering: c.state === 'recovering', set: c.set ?? null, tier: Number.isInteger(c.tier) ? c.tier : null, spell: Number.isInteger(c.icon) && c.icon >= 0 ? c.icon : null });
   for (const a of afflictions) tile({ key: a.key, kind: 'debuff', name: a.name, glyph: a.glyph, foot: a.foot ?? null, blink: !!a.blink });
   for (const c of needs) {
     tile({ key: `need:${c.key}`, kind: c.level === 'boon' ? 'buff' : c.level === 'danger' ? 'danger' : 'warn', name: String(c.text ?? ''), glyph: needGlyph(c), foot: c.foot != null ? String(c.foot) : c.tier ? `${c.tier}/${c.of}` : null,

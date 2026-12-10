@@ -1,3 +1,4 @@
+import { uiButton, uiTabs } from './kit/kit.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { isRestItem } from '../systems/survival/restItems.js';
 import { getPref, setPref } from './uiPrefs.js';
@@ -35,7 +36,7 @@ import {
 import {
   equipItem, unequipSlot, equipTableOf, isEquipped,
   isForbiddenEquip, isBrokenItem, getEquipSlot, bodyPartForSlot,
-  swapHands, canSwapHands,
+  swapHands, canSwapHands, switchLoadout, loadoutNumber, loadoutHands,
 } from '../characters/equip.js';
 import { armourBadge, armourPlaque, compareBlock, lineCompareBlock, wearComparison } from './armourCard.js';
 import { statFlip } from './statsCard.js';
@@ -1217,10 +1218,9 @@ function equippedList() {
   } else {
     dollFrame.append(el('span', 'worntile', '\u25c7'), el('span', 'wornslot', t('inventory.doll.avatar', 'Avatar')));
   }
-  const looksBtn = el('button', 'looksbtn', t('skins.looks.button', 'Looks'));
-  looksBtn.type = 'button';
-  looksBtn.style.cssText = 'position:absolute;bottom:4px;left:4px;z-index:2;cursor:pointer;font:12px monospace;color:#d9b45a;background:rgba(10,12,17,.7);border:1px solid #7d7460;padding:3px 6px';
-  looksBtn.addEventListener('click', (e) => { e.stopPropagation(); openSkinLooks(); });
+  // A kit button, so every theme dresses it; where it stands on the figure is the pack's own sheet (.looksbtn).
+  const looksBtn = uiButton({ label: t('skins.looks.button', 'Looks'), kind: 'quiet', className: 'looksbtn',
+    onPress: (e) => { e.stopPropagation(); openSkinLooks(); } });
   dollFrame.style.position = 'relative';
   dollFrame.append(looksBtn);
   map.append(dollFrame);
@@ -1230,6 +1230,17 @@ function equippedList() {
   const temp = temperaturePlaque(deps.entity);
   if (temp) plaques.append(temp);
   map.append(plaques);
+  const sets = uiTabs({
+    value: loadoutNumber(deps.entity),
+    label: t('inventory.loadouts', 'Weapon loadouts'),
+    tabs: [1, 2].map(number => ({
+      id: number,
+      label: t('inventory.loadout', 'Loadout {number}', { number }),
+      title: loadoutHands(deps.entity, number).map(item => item?.name ?? t('inventory.emptyHand', 'Empty')).join(' / '),
+    })),
+    onChange: () => { switchLoadout(deps.entity); refresh(); refreshFigure(); render(); },
+  });
+  wrap.append(sets.node);
   wrap.append(statFlip(map, deps.entity, deps.usingRightHand));
   const byLabel = new Map();
   for (const row of worn.rows) {

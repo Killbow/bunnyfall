@@ -92,9 +92,10 @@ export const THEME_PICKER_CSS = `
 .theme-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px;
   padding: 8px; text-align: left; min-width: 0; }
 .theme-tile .theme-pv { overflow: hidden; pointer-events: none; border: 1px solid var(--ui-line); }
-.theme-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.theme-name { flex: 1; min-width: 0; font-family: var(--ui-font-title); font-size: var(--ui-fs-md); text-transform: var(--ui-title-case);
-  letter-spacing: var(--ui-title-track); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+/* The name wraps rather than ending in an ellipsis: beside the In use chip, "Bunnyfall Grimoire" was cut to "Bunnyfall Grim...". */
+.theme-name { flex: 1 1 auto; min-width: 0; font-family: var(--ui-font-title); font-size: var(--ui-fs-md); text-transform: var(--ui-title-case);
+  letter-spacing: var(--ui-title-track); overflow-wrap: anywhere; }
 .theme-by { font-size: var(--ui-fs-xs); opacity: 0.75; }
 .theme-blurb { font-size: var(--ui-fs-sm); line-height: 1.4; opacity: 0.9; white-space: normal; }
 .theme-swatches { display: flex; gap: 3px; margin-top: auto; }

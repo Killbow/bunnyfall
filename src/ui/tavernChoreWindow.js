@@ -1,5 +1,7 @@
 import { t } from './textManager.js';
 import { windowShell, el } from './tavernServiceWindow.js';
+import { h, uiButton, uiMeter } from './kit/kit.js';
+import { motionReduced } from './kit/motion.js';
 
 export const SWEEP_STROKES = 8;
 export const WIPE_STEPS = 8;
@@ -25,28 +27,50 @@ export function createTavernChoreWindow({ kind, who, progress, restore, finish }
   if (typeof document === 'undefined') return null;
   const sweeping = kind === 'spill';
   const title = sweeping ? t('tavern.chore.sweepTitle', 'Sweep up the spill') : t('tavern.chore.tableTitle', 'Clear the table');
-  let finished = false, sending = false;
-  // However the panel goes away, unfinished work puts the mess back as it was.
-  const w = windowShell('ts-chore', title, KEYS, () => { if (!finished) restore(); });
+  let finished = false, sending = false, completion = null;
+  const pads = h('div', { class: 'ts-chore-pads' });
+  const w = windowShell('ts-chore', title, { keys: KEYS, foot: pads, onClose: () => { if (!finished) restore(); } });
   w.shell.classList.add('ts-low');
-  const head = el('header', '', undefined, w.body);
-  el('p', 'ts-kicker', sweeping ? t('tavern.chore.spillBy', 'Knocked over by {name}', { name: who }) : t('tavern.chore.leftBy', 'Left by {name}', { name: who }), head);
-  el('h1', '', title, head);
-  const rule = el('p', 'ts-rule', '', head);
-  const stage = el('div', 'ts-chore-stage', undefined, w.body);
-  const meter = el('div', 'ts-chore-meter', undefined, w.body); const fill = el('i', '', undefined, meter);
-  meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '100');
-  const status = el('p', 'ts-status', '', w.body); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-  const pads = el('footer', 'ts-chore-pads', undefined, w.body);
-  const setMeter = (k) => { fill.style.width = `${Math.round(k * 100)}%`; meter.setAttribute('aria-valuenow', String(Math.round(k * 100))); };
-  const puff = (cls) => { const p = el('span', `ts-puff ${cls}`, undefined, stage); setTimeout(() => p.remove(), 700); };
+  el('p', 'ui-note', sweeping ? t('tavern.chore.spillBy', 'Knocked over by {name}', { name: who }) :
+    t('tavern.chore.leftBy', 'Left by {name}', { name: who }), w.body);
+  const rule = el('p', 'ts-chore-rule', '', w.body);
+  const stage = el('div', 'ui-well ts-chore-stage', undefined, w.body);
+  const meter = uiMeter({ label: title });
+  w.body.append(meter.node);
+  const status = el('p', 'ui-note ts-status', '', w.body);
+  status.setAttribute('role', 'status');
+  const retry = uiButton({ label: t('tavern.chore.retryButton', 'Retry'), kind: 'primary',
+    onPress: () => { void complete(completion); } });
+  retry.hidden = true;
+  pads.append(retry);
+
+  const puff = (cls) => {
+    if (motionReduced()) return;
+    const p = el('span', `ts-puff ${cls}`, undefined, stage);
+    setTimeout(() => p.remove(), 700);
+  };
   async function complete(done) {
     if (sending || finished) return;
-    sending = true; status.textContent = t('tavern.chore.checking', 'Done. Letting the innkeeper know...');
+    completion = done;
+    sending = true;
+    retry.disabled = true;
+    status.dataset.kind = '';
+    status.textContent = t('tavern.chore.checking', 'Done. Letting the innkeeper know...');
     const ok = await finish().catch(() => false);
     sending = false;
-    if (ok) { finished = true; stage.classList.add('ts-clean'); status.textContent = done; setTimeout(() => w.close(), 900); }
-    else status.textContent = t('tavern.chore.retry', 'That did not go through. Try the last stroke again.');
+    if (w.overlay.done) return;
+    if (ok) {
+      finished = true;
+      stage.classList.add('ts-clean');
+      status.dataset.kind = 'ok';
+      status.textContent = done;
+      setTimeout(() => w.close(), 750);
+    } else {
+      retry.hidden = false;
+      retry.disabled = false;
+      status.dataset.kind = 'warn';
+      status.textContent = t('tavern.chore.retry', 'That did not go through. Try the last stroke again.');
+    }
   }
 
   if (sweeping) {
@@ -59,59 +83,105 @@ export function createTavernChoreWindow({ kind, who, progress, restore, finish }
     const pile = svg(stage, '0 0 140 40', [['ellipse', { cx: 70, cy: 26, rx: 64, ry: 12, fill: '#3b2a1c' }], ['ellipse', { cx: 58, cy: 22, rx: 30, ry: 8, fill: '#5a3d24' }],
       ['circle', { cx: 96, cy: 22, r: 4, fill: '#9fc4c8' }], ['circle', { cx: 40, cy: 28, r: 3, fill: '#9fc4c8' }]], 'ts-pile');
     let strokes = 0, last = '';
+    const left = uiButton({ label: t('tavern.chore.sweepLeft', 'Sweep left'), hint: '←', onPress: () => stroke('L') });
+    const right = uiButton({ label: t('tavern.chore.sweepRight', 'Sweep right'), hint: '→', onPress: () => stroke('R') });
+    left.setAttribute('aria-keyshortcuts', 'ArrowLeft A');
+    right.setAttribute('aria-keyshortcuts', 'ArrowRight D');
+    pads.prepend(left, right);
     const stroke = (side) => {
       if (finished || sending) return;
+      if (strokes >= SWEEP_STROKES) { void complete(completion); return; }
       broom.classList.remove('ts-left', 'ts-right'); void broom.getBoundingClientRect(); broom.classList.add(side === 'L' ? 'ts-left' : 'ts-right');
       if (side === last) { status.textContent = t('tavern.chore.sweepAlternate', 'Switch sides to sweep.'); return; }
       last = side; strokes++; puff(side === 'L' ? 'ts-puff-left' : 'ts-puff-right');
+      left.classList.toggle('ts-next', side === 'R');
+      right.classList.toggle('ts-next', side === 'L');
       const k = strokes / SWEEP_STROKES;
-      pile.style.transform = `scale(${1 - .85 * k})`; setMeter(k); status.textContent = '';
+      pile.style.transform = `scale(${1 - .85 * k})`; meter.set(k); status.textContent = '';
       progress({ scale: 1 - .85 * k });
       if (strokes >= SWEEP_STROKES) void complete(t('tavern.chore.swept', 'Swept clean.'));
     };
-    w.button(pads, t('tavern.chore.left', '◀ Sweep'), () => stroke('L'));
-    w.button(pads, t('tavern.chore.right', 'Sweep ▶'), () => stroke('R'));
     w.overlay.input = (code) => {
-      if (code === 'Escape') { w.close(); return; }
+      if (code === 'Escape') { w.close('escape'); return; }
       if (code === 'ArrowLeft' || code === 'KeyA') stroke('L');
       if (code === 'ArrowRight' || code === 'KeyD') stroke('R');
     };
   } else {
     const cups = el('div', 'ts-cups', undefined, stage);
-    const cupEls = [0, 1, 2].map(() => svg(cups, '0 0 40 48', [['path', { d: 'M6 6h24v34q0 4-4 4H10q-4 0-4-4z', fill: '#a9a397', stroke: '#4d473e', 'stroke-width': 2 }],
-      ['path', { d: 'M30 14h5q3 0 3 4v10q0 4-3 4h-5', fill: 'none', stroke: '#4d473e', 'stroke-width': 3 }], ['path', { d: 'M6 12h24M6 34h24', stroke: '#4d473e', 'stroke-width': 2 }]], 'ts-cup'));
+    const cupEls = Array.from({ length: 3 }, (_, i) => {
+      const cup = uiButton({ label: '', className: 'ts-cup', onPress: () => gather(i) });
+      cup.setAttribute('aria-label', t('tavern.chore.cup', 'Gather cup {n}', { n: i + 1 }));
+      svg(cup, '0 0 40 48', [
+        ['path', { d: 'M6 6h24v34q0 4-4 4H10q-4 0-4-4z', fill: '#a9a397', stroke: '#4d473e', 'stroke-width': 2 }],
+        ['path', { d: 'M30 14h5q3 0 3 4v10q0 4-3 4h-5', fill: 'none', stroke: '#4d473e', 'stroke-width': 3 }],
+        ['path', { d: 'M6 12h24M6 34h24', stroke: '#4d473e', 'stroke-width': 2 }],
+      ]);
+      cups.append(cup);
+      return cup;
+    });
     const board = svg(stage, '0 0 160 60', [['rect', { x: 2, y: 8, width: 156, height: 44, rx: 4, fill: '#7a5230', stroke: '#3d2716', 'stroke-width': 3 }],
       ['ellipse', { cx: 80, cy: 30, rx: 34, ry: 12, fill: '#4a3015', class: 'ts-stain' }]], 'ts-board');
     const rag = svg(stage, '0 0 40 30', [['path', { d: 'M4 8q10-8 20 0t14 2l-4 16q-10 4-26-2z', fill: '#e8dcc0', stroke: '#8d7a55', 'stroke-width': 2 }]], 'ts-rag');
-    const hint = el('div', 'ts-arrows', undefined, stage); const hints = ARROWS.map((a) => el('span', '', a, hint));
     let taken = 0, step = 0;
-    const showStep = () => hints.forEach((h, i) => h.classList.toggle('ts-next', taken >= 3 && i === step % 4));
-    const gather = () => {
-      if (finished || sending || taken >= 3) return;
-      cupEls[taken].classList.add('ts-taken'); taken++;
-      progress({ taken }); setMeter(taken / 3 * .4);
-      if (taken === 3) { rule.textContent = t('tavern.chore.wipeRule', 'Now wipe in circles: ↑ → ↓ ←, or W D S A. Two full circles.'); stage.classList.add('ts-wiping'); }
-      showStep();
+    const gatherBtn = uiButton({ label: t('tavern.chore.gatherCup', 'Gather a cup'), kind: 'primary', hint: 'E', onPress: () => gather() });
+    gatherBtn.setAttribute('aria-keyshortcuts', 'E Space');
+    const directions = [t('tavern.chore.wipeUp', 'Wipe up'), t('tavern.chore.wipeRight', 'Wipe right'),
+      t('tavern.chore.wipeDown', 'Wipe down'), t('tavern.chore.wipeLeft', 'Wipe left')];
+    const wipePads = h('div', { class: 'ts-wipe-pads', hidden: true });
+    const wipeButtons = CIRCLE.map(([code, key], i) => {
+      const b = uiButton({ label: ARROWS[i], onPress: () => wipe(code) });
+      b.setAttribute('aria-label', directions[i]);
+      b.setAttribute('aria-keyshortcuts', `${code} ${key.slice(-1)}`);
+      wipePads.append(b);
+      return b;
+    });
+    pads.prepend(gatherBtn, wipePads);
+    const showStep = () => {
+      wipeButtons.forEach((b, i) => b.classList.toggle('ts-next', step < WIPE_STEPS && i === step % 4));
     };
-    const wipe = (code) => {
+    function gather(i = cupEls.findIndex((c) => !c.disabled)) {
+      if (i < 0 || cupEls[i].disabled) return;
+      const cup = cupEls[i], focused = document.activeElement;
+      cup.disabled = true;
+      cup.classList.add('ts-taken');
+      taken++;
+      progress({ taken });
+      meter.set(taken / 3 * .4);
+      if (taken === 3) {
+        rule.textContent = t('tavern.chore.wipeRule', 'Now wipe in circles: ↑ → ↓ ←, or W D S A. Two full circles.');
+        stage.classList.add('ts-wiping');
+        wipePads.hidden = false;
+        gatherBtn.hidden = true;
+        showStep();
+        if (focused === cup || focused === gatherBtn) wipeButtons[0].focus({ preventScroll: true });
+      } else if (focused === cup) {
+        cupEls.find((c) => !c.disabled)?.focus({ preventScroll: true });
+      }
+    }
+    function wipe(code) {
       if (finished || sending || taken < 3) return;
-      if (!CIRCLE[step % 4].includes(code)) { rag.classList.remove('ts-slip'); void rag.getBoundingClientRect(); rag.classList.add('ts-slip'); return; }
-      step++; rag.dataset.q = String(step % 4); puff('ts-puff-shine');
+      if (step >= WIPE_STEPS) { void complete(completion); return; }
+      if (!CIRCLE[step % 4].includes(code)) {
+        rag.classList.remove('ts-slip'); void rag.getBoundingClientRect(); rag.classList.add('ts-slip');
+        return;
+      }
+      step++;
+      rag.dataset.q = String(step % 4);
+      puff('ts-puff-shine');
       const k = step / WIPE_STEPS;
-      board.querySelector('.ts-stain')?.setAttribute('opacity', String(1 - k)); setMeter(.4 + .6 * k); showStep();
+      board.querySelector('.ts-stain')?.setAttribute('opacity', String(1 - k));
+      meter.set(.4 + .6 * k);
+      showStep();
       if (step >= WIPE_STEPS) void complete(t('tavern.chore.wiped', 'The table shines.'));
-    };
+    }
     rule.textContent = t('tavern.chore.gatherRule', 'Gather the empties: press E or Space for each cup, or click them.');
-    cupEls.forEach((c) => c.addEventListener('click', gather));
-    const quadrant = [['ArrowUp', '↑'], ['ArrowRight', '→'], ['ArrowDown', '↓'], ['ArrowLeft', '←']];
-    for (const [code, label] of quadrant) w.button(pads, label, () => (taken < 3 ? gather() : wipe(code)));
     w.overlay.input = (code) => {
-      if (code === 'Escape') { w.close(); return; }
+      if (code === 'Escape') { w.close('escape'); return; }
       if (taken < 3 && ['KeyE', 'Space', 'Enter'].includes(code)) gather();
       else wipe(code);
     };
   }
-  // The shell takes focus so Space and Enter are moves here, never a press of a focused pad.
-  w.shell.tabIndex = -1; setMeter(0); w.shell.focus({ preventScroll: true });
+  w.body.tabIndex = -1;
+  w.body.focus({ preventScroll: true });
   return w.overlay;
 }

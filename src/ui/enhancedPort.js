@@ -148,6 +148,17 @@ function blockNode(doc, b, acts, canvases) {
       n.append(buttonNode(doc, { label: '+', act: b.up, disabled: b.disabled }, acts, ' port-spinbtn'));
       return n;
     }
+    case 'check': {
+      const n = el(doc, 'div', 'port-spin port-check');
+      n.append(el(doc, 'span', 'port-spinlabel', b.label));
+      const box = buttonNode(doc, { label: b.on ? '\u2713' : '', on: b.on, act: b.act, title: b.title }, acts, ' port-checkbox');
+      box.setAttribute('role', 'checkbox');
+      box.setAttribute('aria-checked', b.on ? 'true' : 'false');
+      box.setAttribute('aria-label', b.label);
+      if (b.title) n.title = b.title;
+      n.append(box);
+      return n;
+    }
     case 'group': {
       const n = el(doc, 'section', `port-group${b.cls ? ` ${b.cls}` : ''}`);
       if (b.title) n.append(el(doc, 'h3', 'port-heading', b.title));
@@ -369,6 +380,7 @@ export function portWindow(win, spec, doc = globalThis.document) {
         case 'tiles': for (const t of b.items) if (t.act && !t.disabled) out.push(t.act); return;
         case 'rows': for (const r of b.items) if (r.act && !r.disabled) out.push(r.act); return;
         case 'field': if (b.button?.act && !b.button.disabled) out.push(b.button.act); return;
+        case 'check': if (b.act) out.push(b.act); return;
         case 'spinner': if (!b.disabled) { if (b.down) out.push(b.down); if (b.set) out.push(b.set); if (b.up) out.push(b.up); } return;
         case 'iconGrid': for (const it of b.items) out.push(it.act); return;
         case 'group': for (const c of b.blocks) walk(c); return;

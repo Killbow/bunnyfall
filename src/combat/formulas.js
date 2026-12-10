@@ -23,7 +23,7 @@ import { liveVampirism } from '../afflictions/racialLive.js';
 import { breakNormalPowerConcealment } from '../magic/concealment.js';
 import { localizedText } from '../ui/textManager.js';
 import { blowTaken, blowTakenGuardScale } from './blowTaken.js';
-import { noteTailGuard } from './core/playerDoor.js';
+import { noteTailGuard, notePreShieldKeep } from './core/playerDoor.js';
 import { glanceBlow } from './glance.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
@@ -301,7 +301,7 @@ export function damageEquipment(attacker, target, damage, weapon, struckBodyPart
   }
 }
 
-export function calculateAttackDamage(attacker, target, { weapon = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0, rolls = Math.random, dfRand = rand, onMonsterHit = null, onInflictPoison = null, say = null, enchantCtx = null, playerReflexes = null, unaware = false, blowInfo = null, blowShare = null, blowWeight = 1, armorPierce = 0, opening = null } = {}) {
+export function calculateAttackDamage(attacker, target, { weapon = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0, rolls = Math.random, dfRand = rand, onMonsterHit = null, onInflictPoison = null, say = null, enchantCtx = null, playerReflexes = null, unaware = false, blowInfo = null, blowShare = null, blowWeight = 1, armorPierce = 0, opening = null, swing = null } = {}) {
   if (!attacker || !target) return 0;
   // One opening pool per blow (S3a.8): a caller that passes `opening` reads back which opener landed and its factor.
   const pool = opening ? Object.assign(opening, newOpening(unaware)) : newOpening(unaware);
@@ -405,18 +405,28 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   addTerm(tail, { id: TAIL.registries, op: 'fn', fn: (d) => blowTaken(d, attacker, target, weapon, takenInfo) });
   addTerm(tail, { id: TAIL.racialGuard, op: 'fn', fn: (d) => racialGuardDamage(d, attacker, target, takenInfo.kind) });
   damage = resolveDamage(tail);
-  // R4.1: a foe blow at the player tells the player door what the tail's guards kept, for the guard floor.
-  if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
-    noteTailGuard(target, damage > 0 ? blowTakenGuardScale(attacker, target, weapon, takenInfo) * racialGuardKeep(attacker, target, takenInfo.kind) : 1);
-  }
+  const meleeDamage = damage;
   if (damage > 0) breakNormalPowerConcealment(attacker);
   const whole = !(blowWeight < 1) || rolls() < blowWeight;
   // As in DFU, a player strike runs Strikes payloads even at 0 damage, and an enemy strike only above 0.
   if (weapon && isEnchantedItem(weapon) && (attacker.isPlayer || damage > 0) && whole) {
     damage = doItemEnchantmentPayloads(PAYLOAD.Strikes, weapon, {
-      entity: attacker, target, damage,
+      entity: attacker, target, damage, swing,
       nowMinutes: enchantCtx?.nowMinutes ?? null, ctx: enchantCtx,
     });
+  }
+  if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
+    const racialKeep = racialGuardKeep(attacker, target, takenInfo.kind);
+    const guardScale = blowTakenGuardScale(attacker, target, weapon, takenInfo);
+    const scalePostStrikesKeep = (keep) => (
+      !(damage > 0 && keep > 0 && keep < 1) ? 1
+        : damage > meleeDamage ? (meleeDamage > 0 ? damage / (meleeDamage / keep + (damage - meleeDamage)) : 1)
+        : keep
+    );
+    noteTailGuard(target, scalePostStrikesKeep(guardScale * racialKeep));
+    const armourKeep = notes?.armourKeep > 0 && notes.armourKeep < 1 ? notes.armourKeep : 1;
+    const passiveKeep = guardScale > 0 && guardScale < 1 ? guardScale : 1;
+    notePreShieldKeep(target, scalePostStrikesKeep(armourKeep * racialKeep * passiveKeep));
   }
   // The struck hooks are registered, not imported: artifactEffects.js imports this file.
   if (target?.isPlayer && !attacker.isPlayer && damage > 0) {

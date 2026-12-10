@@ -44,4 +44,6 @@ tags:
 - **Details:** the icon and name, then chips from `abilityStatChips` (cost, recovery, hits, shield, movement, and damage per hit against a plain swing from `damage.js`, left out for capstones, whose flat bonus damage it would understate), the description, and the binding.
 - **Hotbar:** a grid of tiles, five per row for a ten-slot bar, each showing what its slot holds.
 
+Weapon rank bindings can follow the right or left weapon in the current loadout. Dual wielders also have four dedicated left-hand rank buttons.
+
 The Combat Preview test character (`testRoom.js`) also gets Fireball, Healing Bolt, Resurrection, and eight random spells, so both pages can be tried.

@@ -10,12 +10,22 @@ import { NOTE_TEXT_MAX, noteRoomOk, writtenBookIdOf, isWrittenBook } from '../ne
 import { writtenApi, writtenOn, writtenRefusal, setWrittenRegion } from './writtenClient.js';
 import { createWrittenNotes, showNoteCard, noteCardOpen, NOTE_DROP_AHEAD_M } from './writtenNotes.js';
 import { refreshRumours, heldRumours, rumourWords, rumourOptedOut, forgetRumours } from './writtenRumours.js';
+import { sceneCompassWord } from '../ui/compassWords.js';
 
 export const WRITTEN_HELP = () => [
   t('written.help.note', '/note <words> leaves a signed note at your feet; /anonnote <words> leaves it unsigned. Others read it with the activate key.'),
   t('written.help.notes', '/notes lists the notes here. /rumours off keeps this character out of gossip; /rumours on lets them back in.'),
   t('written.help.books', '/books lists the player-written books you carry; /book report <number> reports one.'),
 ];
+
+// How many notes a keeper's list shows, nearest first, and how much of each note's words.
+export const NOTES_LISTED_MAX = 15;
+export const NOTE_GIST_MAX = 60;
+
+/** @type {any} */
+let desk = null;
+/** The notes here for the chat box's DM tab (rp/storyteller/dmPanel.js): null until the online world is up. */
+export const writtenNotesDesk = () => desk;
 
 const fwdOf = (/** @type {any} */ cam) => [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
 const near = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
@@ -30,18 +40,43 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
   };
   let sayLast = (/** @type {string} */ l) => { try { shared.chatNotice?.(l); } catch { } };
 
-  const press = () => {
-    if (!writtenOn() || noteCardOpen() || !shared.online?.room || !shared.cam) return false;
-    const n = notes.pick(shared.cam.pos, fwdOf(shared.cam), wall);
-    if (!n) return false;
+  const card = (/** @type {any} */ n) => {
     showNoteCard(n, {
       staff: notes.staff(),
       take: () => void writtenApi.takeNote(n.id).then((r) => { if (r?.ok) { notes.forget(n.id); sayLast(t('written.note.taken', 'You take your note back.')); } else sayLast(writtenRefusal(r?.error)); }),
       report: () => void writtenApi.reportNote(n.id).then((r) => sayLast(r?.ok ? t('written.note.reported', 'Thank you. Staff will look at the note.') : writtenRefusal(r?.error))),
-      remove: () => void writtenApi.removeNote(n.id).then((r) => { if (r?.ok) { notes.forget(n.id); sayLast(t('written.note.removed', 'Note removed.')); } else sayLast(writtenRefusal(r?.error)); }),
+      remove: () => void remove(n.id),
     });
+  };
+  const remove = async (/** @type {number} */ id) => {
+    const r = await writtenApi.removeNote(id);
+    if (r?.ok) { notes.forget(id); sayLast(t('written.note.removed', 'Note removed.')); } else sayLast(writtenRefusal(r?.error));
+    return !!r?.ok;
+  };
+  const press = () => {
+    if (!writtenOn() || noteCardOpen() || !shared.online?.room || !shared.cam) return false;
+    const n = notes.pick(shared.cam.pos, fwdOf(shared.cam), wall);
+    if (!n) return false;
+    card(n);
     return true;
   };
+
+  /** The notes here, nearest first, each with how far and which way it lies from the camera. */
+  function ranked() {
+    const eye = shared.cam?.pos ?? null;
+    return notes.list().map((n) => {
+      const s = n.scene, dx = s && eye ? s[0] - eye[0] : 0, dz = s && eye ? s[2] - eye[2] : 0;
+      const d = s && eye ? Math.hypot(dx, s[1] - eye[1], dz) : Infinity;
+      return { n, d, way: Number.isFinite(d) && Math.hypot(dx, dz) >= 1 ? sceneCompassWord(dx, dz) : '' };
+    }).sort((a, b) => a.d - b.d);
+  }
+  const whereWords = (/** @type {{ d: number, way: string }} */ r) => (!Number.isFinite(r.d) ? t('written.notes.whereUnknown', 'somewhere here')
+    : r.d < 2 ? t('written.notes.whereFeet', 'at your feet')
+      : t('written.notes.where', '{n} m {way}', { n: Math.round(r.d), way: r.way }));
+  const signWords = (/** @type {any} */ n) => (n.npc ? t('written.notes.signedAs', 'signed "{name}" by {by}', { name: n.name, by: n.by ?? '?' })
+    : n.signed ? t('written.notes.signedBy', 'by {name}', { name: n.by ?? n.name ?? '?' })
+      : t('written.notes.unsignedBy', 'unsigned, by {name}', { name: n.by ?? n.name ?? '?' }));
+  const gist = (/** @type {string} */ s) => (s.length > NOTE_GIST_MAX ? `${s.slice(0, NOTE_GIST_MAX - 1)}\u2026` : s);
   const unclaim = claimActivation(press);
   if (shared.remotePlayers) shared.remotePlayers.extras = () => notes.batches();
 
@@ -56,15 +91,16 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
     return [pose.x + Math.sin(yaw) * a, pose.y, pose.z + Math.cos(yaw) * a];
   }
 
-  async function leave(/** @type {string} */ text, /** @type {boolean} */ signed, /** @type {(l: string) => void} */ say) {
+  async function leave(/** @type {string} */ text, /** @type {boolean} */ signed, /** @type {(l: string) => void} */ say, /** @type {string|undefined} */ as = undefined) {
     const room = shared.online?.room;
     if (!noteRoomOk(room)) { say(writtenRefusal('note-room')); return; }
     const pos = dropPos();
     if (!pos) { say(writtenRefusal('note-room')); return; }
     if (!text.trim() || text.length > NOTE_TEXT_MAX) { say(writtenRefusal('note-text')); return; }
-    const r = await writtenApi.leaveNote({ room, pos, text, name: String(playerEntity?.name ?? ''), signed });
+    const r = await writtenApi.leaveNote({ room, pos, text, name: String(playerEntity?.name ?? ''), signed, ...(as !== undefined ? { as } : {}) });
     if (!r?.ok) { say(writtenRefusal(r?.error)); return; }
     notes.refresh();
+    if (as !== undefined) { say(t('written.note.leftAs', 'You leave a note here signed "{name}". It stays for two weeks, or until you take it back.', { name: as })); return; }
     say(signed ? t('written.note.left', 'You leave a note here. It stays for two weeks, or until you take it back.') : t('written.note.leftUnsigned', 'You leave an unsigned note here. It stays for two weeks, or until you take it back.'));
   }
 
@@ -73,7 +109,7 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
   /** @param {string} raw @param {(l: string) => void} say */
   function command(raw, say) {
     const s = String(raw ?? '').trim();
-    const m = /^\/(note|anonnote|notes|rumours|rumors|books|book)\b\s*([\s\S]*)$/i.exec(s);
+    const m = /^\/(note|anonnote|npcnote|notes|rumours|rumors|books|book)\b\s*([\s\S]*)$/i.exec(s);
     if (!m) return false;
     sayLast = say;
     if (!writtenOn()) { say(t('written.off', 'Written notes, books and gossip are switched off on this server.')); return true; }
@@ -83,10 +119,32 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
       void leave(arg, cmd === 'note', say);
       return true;
     }
+    if (cmd === 'npcnote') {
+      const named = /^([^:]{1,64}):\s*([\s\S]+)$/.exec(arg);
+      if (!named) { say(t('written.help.npcnote', '/npcnote <name>: <words> leaves a note signed with that name (storytellers).')); return true; }
+      void leave(named[2].trim(), true, say, named[1].trim());
+      return true;
+    }
     if (cmd === 'notes') {
       const list = notes.list();
       if (!notes.room()) { say(writtenRefusal('note-room')); return true; }
       if (!list.length) { say(t('written.notes.none', 'There are no notes here.')); return true; }
+      if (notes.staff()) {
+        const rows = ranked();
+        const read = /^read\s+(\d{1,3})$/i.exec(arg);
+        if (read) {
+          const r = rows[Number(read[1]) - 1];
+          if (!r) say(t('written.notes.noSuch', 'There is no note {n} here. /notes lists them.', { n: Number(read[1]) }));
+          else if (!noteCardOpen()) card(r.n);
+          return true;
+        }
+        say(t('written.notes.keeperHead', '{n, plural, one {# note} other {# notes}} here, nearest first:', { n: rows.length }));
+        rows.slice(0, NOTES_LISTED_MAX).forEach((r, i) => say(t('written.notes.keeperRow', '{i}. {where}: "{gist}" ({sign}){hidden}', {
+          i: i + 1, where: whereWords(r), gist: gist(r.n.text), sign: signWords(r.n), hidden: r.n.hidden ? t('written.notes.hiddenTag', ', hidden after reports') : '',
+        })));
+        say(t('written.notes.keeperFoot', '/notes read <number> opens one, wherever it lies.'));
+        return true;
+      }
       say(t('written.notes.count', '{n, plural, one {# note} other {# notes}} here, {mine} of them yours. Walk up to one and press activate to read it.', { n: list.length, mine: list.filter((n) => n.mine).length }));
       return true;
     }
@@ -124,6 +182,15 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
     return true;
   }
 
+  desk = {
+    keeper: () => notes.staff(),
+    here: () => !!notes.room(),
+    rows: () => ranked().map((r) => ({ id: r.n.id, text: r.n.text, where: whereWords(r), sign: signWords(r.n), hidden: !!r.n.hidden, mine: !!r.n.mine, npc: !!r.n.npc })),
+    open: (/** @type {number} */ id) => { const n = notes.list().find((x) => x.id === id); if (n && !noteCardOpen()) card(n); return !!n; },
+    remove,
+    refresh: () => notes.refresh(),
+  };
+
   return {
     frame() {
       if (!writtenOn()) { notes.sync(null, toScene, null); return; }
@@ -134,6 +201,6 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
     },
     command,
     press,
-    destroy() { unclaim(); notes.destroy(); if (shared.remotePlayers?.extras) shared.remotePlayers.extras = null; },
+    destroy() { desk = null; unclaim(); notes.destroy(); if (shared.remotePlayers?.extras) shared.remotePlayers.extras = null; },
   };
 }

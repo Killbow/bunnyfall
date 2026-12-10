@@ -1,14 +1,15 @@
+import { attackStarted, forgetMovementRig, noteMovementRig } from './weaponMovement.js';
 // First-person weapon rig shared by the hosts: sheathe, hands, swings, bow ammo, the spellcasting hands, and the
 // Morrowind arm. The classic sprite stays the default; the arm draws whole or not at all, never both.
 import { poseStrikeRect, strikePose } from './abilities/strikeMotion.js';
 
-import { abilityRigBusy, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
+import { abilityRigBusy, requestBasicAttack, interruptCombatAbility, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
 import { artRaceOf } from '../characters/races.js';
 import { PlayerWeapon, WEAPON_REACH, setWeaponPoseProbe, weaponPoseOf, USING_RIGHT_HAND_TEXT, handDesc } from './playerWeapon.js';
 import { eotbBody } from '../player/eotbBody.js';
 import { eotbCamera } from '../player/eotbCamera.js';
 import { racialFpsWeapon } from '../afflictions/lycanthropy.js';
-import { EQUIP_SLOTS, equipTableOf, fillEquipTable } from '../characters/equip.js';
+import { EQUIP_SLOTS, loadoutNumber, switchLoadout, equipTableOf, fillEquipTable } from '../characters/equip.js';
 import { setItemFields } from '../items/itemTemplates.js';
 import { dfWornEquipment } from '../formats/mwItemMap.js';
 import { ownWerewolfSkin } from '../characters/ownGlyphs.js';
@@ -394,16 +395,37 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     _mwGen = g;
     fpArm.unload();
   };
+  const movementRig = {
+    pw: playerWeapon,
+    interrupt() {
+      interruptCombatAbility(entity);
+      if (playerWeapon.machine.state !== 'Idle') playerWeapon.endLoadoutAttack();
+      _heldHit = false;
+      _heldSound = false;
+    },
+  };
+  let wornLoadout = entity ? loadoutNumber(entity) : 1;
   const syncWorn = () => {
     if (!bindWorn || !entity) return;
+    const number = loadoutNumber(entity);
+    const changed = wornLoadout !== number;
+    if (changed) {
+      wornLoadout = number;
+      interruptCombatAbility(entity);
+      playerWeapon.endLoadoutAttack();
+      playerWeapon.usingRightHand = true;
+      _heldHit = false;
+      _heldSound = false;
+    }
     // The wereclaws apply first, so they win over both hands without touching either cache.
     const claws = racialFpsWeapon(entity);
     const slots = entity.equip?.slots;
     if (!slots) { if (claws) playerWeapon.weapon = claws; return; }
     playerWeapon.updateHands(slots[EQUIP_SLOTS.RightHand] ?? null, slots[EQUIP_SLOTS.LeftHand] ?? null);
-    if (fpArm.ready()) playerWeapon.followHeldHand();
+    if (changed || fpArm.ready()) playerWeapon.followHeldHand();
     playerWeapon.leftBusy = lightInHand();
     playerWeapon.applyWeapon(claws);
+    if (changed) playerWeapon.syncWeaponMachine();
   };
   const cv = () => uiCanvas(typeof canvas === 'function' ? canvas() : canvas);
   const cache = new Map();
@@ -496,6 +518,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
   const cast = { n: 0, rangeType: 2, element: 4 };
   const shot = { n: 0 };
   function fpAttack(strike, dt = 0) {
+    attackStarted(entity);
     swing.n = (swing.n + 1) & 0xffff; swing.strike = strike; swing.hand = pairUp() ? playerWeapon.strike?.hand ?? null : null;
     tellSpellHand({ up: _spellHand, fits: spellHandFits(), busy: true });
     if (!fpArm.ready()) return;
@@ -595,17 +618,26 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     noteShot(weapon) { noteShotHere(weapon); },
     attackInput(dx, dy, held) {
       // The latch mirrors the live button, so a release while sheathed still counts.
+      const pressed = held && !_held;
       _held = held;
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0) return;
+      if (pressed && playerWeapon.machine.isBow && abilityRigBusy(entity, _techRig)) {
+        requestBasicAttack(entity, _techRig, () => {
+          if (getBool('Controls', 'BowDrawback') && !_held) return;
+          const strike = playerWeapon.gesture(0, 0, true, 0, 1);
+          if (strike) fpAttack(strike);
+        });
+      }
       _dx += dx; _dy += dy;
     },
     clickAttack() {
-      if (abilityRigBusy(entity, _techRig)) return;
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0 || _climbing) return;
       if (armCannotDraw()) return;
       if (castPlaying() || (_spellHand && castPending())) return;
-      const strike = playerWeapon.clickAttack();
-      if (strike) fpAttack(strike);
+      requestBasicAttack(entity, _techRig, () => {
+        const strike = playerWeapon.clickAttack();
+        if (strike) fpAttack(strike);
+      });
     },
     toggleSheath() { rawToggleSheath(); },
     get toggleSheathCalls() { return _toggleSheathCalls; },
@@ -624,18 +656,23 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       rawToggleSheath();
       return true;
     },
-    // The hand never changes mid-swing. Hosts poll this key on its release edge, unlike the ready key.
+    // Switch hand (H) changes which hand holds or leads the weapon; Switch loadout swaps both hands for the other set.
     switchHand() {
       const m = playerWeapon.machine;
-      if (m.isBow && m.now < m.cooldownUntil) return false;
-      if (m.state !== 'Idle' || _heldHit) return false;
-      if (castPlaying()) return false;
+      if ((m.isBow && m.now < m.cooldownUntil) || m.state !== 'Idle' || _heldHit || castPlaying()) return false;
       syncWorn();
       if (bindWorn && fpArm.ready() && !(playerWeapon.currentRightHandWeapon && playerWeapon.currentLeftHandWeapon) && playerWeapon.handsMode !== HANDS_MODE.Fists) return false;
       const line = playerWeapon.toggleHand({ entity, apply: bindWorn });
       if (line === null) return false;
       if (twoHanded(playerWeapon.handsMode)) say(line === USING_RIGHT_HAND_TEXT ? t('combat.leadRightHand', 'Leading with the right hand.') : t('combat.leadLeftHand', 'Leading with the left hand.'));
       else say(line === USING_RIGHT_HAND_TEXT ? localizedText('usingRightHand', 'Using weapon in right hand.') : localizedText('usingLeftHand', 'Using weapon in left hand.'));
+      return true;
+    },
+    switchLoadout() {
+      if (!bindWorn || !entity) return false;
+      const number = switchLoadout(entity);
+      syncWorn();
+      say(t('combat.loadoutReady', 'Loadout {number}', { number }));
       return true;
     },
     /** @returns */
@@ -656,6 +693,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
         entity.equipCountdown = Math.max(0, entity.equipCountdown - dt * 980);
       }
       const c = cv();
+      noteMovementRig(entity, movementRig);
       const camNow = camera?.() ?? null;
       const climbing = _climbing = !!camNow?.climbing;
       const handsLane = !fpArm.active() && !fpArm.thirdActive() && !eotbHidesWeapon();
@@ -694,8 +732,16 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       tc.spellReadied = spellArmed();
       const abilityBusy = stepAbilityRig(dt, tc);
       if (abilityBusy) tc.ready = false;
-      const strike = !abilityBusy && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
-        ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), { cancelHeld: activateHeld() })
+      const strike = (!abilityBusy || !playerWeapon.machine.isBow) && !tc.blocked && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
+        ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), {
+          cancelHeld: activateHeld(),
+          startMelee: direction => {
+            requestBasicAttack(entity, _techRig, () => {
+              if (playerWeapon.basicSwing(direction)) fpAttack(direction, _techDt);
+            });
+            return false; // The callback presents both immediate and buffered swings.
+          },
+        })
         : null;
       if (strike) fpAttack(strike, dt);
       _dx = 0; _dy = 0;
@@ -810,7 +856,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     shield,
     climbHands,
     handheld,
-    dispose() { handheld.dispose(); _handheldWasOn = false; cancelGrapple(); },
+    dispose() { forgetMovementRig(entity, movementRig); handheld.dispose(); _handheldWasOn = false; cancelGrapple(); },
     silenceTorch() { handheld.silence(); },
   };
   function drawInner(o) {

@@ -175,7 +175,7 @@ function kneeOf(/** @type {number[]} */ hip, /** @type {number[]} */ foot0) {
 /**
  * Leg `legIndex`'s pose (0-3 her left, front to back; 4-7 her right) in phase `ph`, `t` through it, at charge speed
  * `speed` (m/s): a shuffling walk while she roams or charges (feet on the floor), reared front legs in the wind-up,
- * splayed and twitching while stuck, tucked asleep, curled up over her when dead (her host turns her over).
+ * splayed and still while stuck, tucked asleep, curled up over her when dead (her host turns her over).
  * @param {string} ph @param {number} t @param {number} legIndex @param {number} speed
  * @returns {{ hip: number[], knee: number[], foot: number[] }}
  */
@@ -189,7 +189,7 @@ export function widowLegPose(ph, t, legIndex, speed) {
     foot = at(WIDOW_LEG.reach, FOOT_ANG[k] + swing, 0);
   } else if (ph === 'sleep') foot = at(WIDOW_LEG.tucked, FOOT_ANG[k], 0);
   else if (ph === 'windup' && k <= 1) foot = at(1.6, FOOT_ANG[k] + 0.2, 1.6 * smooth(0, 0.5, t));
-  else if (ph === 'stuck') foot = at(WIDOW.bodyR - 0.02, FOOT_ANG[k] * 0.8, k <= 1 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 60 + i * 1.7)) : 0);
+  else if (ph === 'stuck') foot = at(WIDOW.bodyR - 0.02, FOOT_ANG[k] * 0.8, 0);
   // dead she lies on her back (her host turns her over): her feet below her hips here point at the roof there
   else if (ph === 'dead') foot = [s * 1.1, 0.4, WIDOW_BODY.thorax.c[2] + HIP_Z[k] * 0.8];
   else foot = at(WIDOW_LEG.reach, FOOT_ANG[k], 0);

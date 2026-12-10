@@ -100,7 +100,13 @@ const REPLAYABLE_ONE_TIME_ACTIONS = new Set(['TeleportPc', 'GivePc', 'TrainPc', 
 
 const BEHAVIOUR_SWEEP_MIN = 64;
 
+// Quests shown under a player-facing title instead of their script's DisplayName. The quest files must match their
+// translated scripts (tools/quests.test.mjs), so the title changes here, for new quests and restored saves alike.
+const RETITLED_QUESTS = new Map([['S0000999', { was: 'Main Quest Backbone', now: "The Emperor's Mission" }]]);
+
 function localizeDisplayName(quest) {
+  const re = quest ? RETITLED_QUESTS.get(quest.questName) : null;
+  if (re && quest.displayName === re.was) quest.displayName = re.now;
   if (quest) quest.localizeDisplayName(localizedQuestDisplayName(quest.questName));
   return quest;
 }
@@ -1273,7 +1279,8 @@ export class QuestMachine {
 
   isActiveQuestBuilding(mapId, buildingKey, buildingType, residencesOnly = true) {
     if (residencesOnly && !(buildingType >= HOUSE1 && buildingType <= HOUSE6)) return false;
-    return this.getAllActiveQuestSites().some((site) => site.buildingKey === buildingKey && site.mapId === mapId);
+    return this.getAllActiveQuestSites().some((site) => site.buildingKey === buildingKey && site.mapId === mapId)
+      || !!this.deps.giverWaitsAt?.(mapId, buildingKey);   // BUNNYFALL (quest files): a giver waiting there (quests/offers.js)
   }
 
   activeFactionPersons(factionID) {

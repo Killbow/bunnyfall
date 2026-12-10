@@ -20,6 +20,7 @@ import { HULL_DRAFTS } from '../systems/naval/comeSailAwayHulls.js';
 import { SCALED_BEACH_ELEVATION, TERRAIN_SIZE } from './terrainSampler.js';
 import { surfaceHeightAt } from './terrainSurface.js';
 import { buildFormationOffThread } from './rockFormationClient.js';
+import { formationSeat } from './rockFormations.js';
 import { rockFootprint } from './terrainNature.js';
 import { onFloatingFrame } from '../player/collider.js';
 import { roadRoom } from './roadBand.js';
@@ -153,11 +154,12 @@ export function landRocksIn(px, py, groundAt, climateAt, { footprints = [], road
 /**
  * Builds a pixel's rocks into its batch, its colliders and its rock footprints (trees keep off them).
  * @param {{ px: number, py: number, key: any, samples: any, addStatic: Function, late: { add: Function }, state: any,
- *   maps: any, layer?: number | null, locationRect?: any, wodPicks?: any[] | null, roads?: any, rocks: any[] }} at
- *   layer: the pixel's rock-paint stone (the cliffs' own); locationRect and wodPicks' rects in the pixel's tiles
+ *   maps: any, layer?: number | null, locationRect?: any, wodPicks?: any[] | null, roads?: any, rocks: any[], keepOff?: any }} at
+ *   layer: the pixel's rock-paint stone (the cliffs' own); locationRect and wodPicks' rects in the pixel's tiles;
+ *   keepOff: one more footprint in the pixel's samples no rock stands on (a mine mouth's clearing)
  */
-export async function placeLandRocks({ px, py, key, samples, addStatic, late, state, maps, layer = null, locationRect = null, wodPicks = null, roads = null, rocks }) {
-  const footprints = [locationRect, ...(wodPicks ?? []).map((p) => ({ xMin: p.rect.x, xMax: p.rect.x + p.rect.width, yMin: p.rect.y, yMax: p.rect.y + p.rect.height }))].filter(Boolean);
+export async function placeLandRocks({ px, py, key, samples, addStatic, late, state, maps, layer = null, locationRect = null, wodPicks = null, roads = null, rocks, keepOff = null }) {
+  const footprints = [locationRect, keepOff, ...(wodPicks ?? []).map((p) => ({ xMin: p.rect.x, xMax: p.rect.x + p.rect.width, yMin: p.rect.y, yMax: p.rect.y + p.rect.height }))].filter(Boolean);
   const roadClear = roads ? (x, z, r) => roadRoom(roads, px, py, x, z, r) >= r : null;
   const climateOf = (x, y) => maps.getClimateIndex(x, y);
   const ox = px * 128, oy = (500 - py) * 128;
@@ -168,13 +170,8 @@ export async function placeLandRocks({ px, py, key, samples, addStatic, late, st
   const list = landRocksIn(px, py, ground, climateAt, { footprints, roadClear });
   for (const r of list) {
     const x = (r.gx - ox) * SAMPLE, z = (r.gy - oy) * SAMPLE, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
-    let gMin = Infinity;
-    for (const fx of [-0.45, 0, 0.45]) for (const fz of [-0.45, 0, 0.45]) {
-      const lx = fx * r.w, lz = fz * r.d;
-      gMin = Math.min(gMin, metres(x + lx * c - lz * s, z + lx * s + lz * c));
-    }
-    const gC = metres(x, z);
-    const cpu = await buildFormationOffThread({ w: r.w, d: r.d, h: r.h, layer: layer ?? r.stone, root: Math.max(1.5, gC - gMin + 1.5), seed: r.seed, kind: r.kind, detail: ROCK_DETAIL });
+    const { gC, root, ground } = formationSeat(r.w, r.d, r.h, x, z, metres, r.yaw);
+    const cpu = await buildFormationOffThread({ w: r.w, d: r.d, h: r.h, layer: layer ?? r.stone, root, ground, seed: r.seed, kind: r.kind, detail: ROCK_DETAIL });
     // y up; the formation's x turned to the yaw (x toward +z as yaw grows), not mirrored
     const matrix = new Float32Array([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, x, gC, z, 1]);
     const solid = cpu.solid ?? cpu;

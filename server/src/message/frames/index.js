@@ -43,7 +43,7 @@ import { amapFrame } from './amap.js';
 import { qfFrame } from './qf.js';
 import { whoFrame } from './who.js';
 import { bardFrame } from './bard.js';
-import { chatFrame } from './chat.js';
+import { chatFrame, chatTypingFrame } from './chat.js';
 import { holdemFrame } from './holdem.js';
 import { iliacFrame } from './iliac.js';
 import { gambitFrame } from './gambit.js';
@@ -108,6 +108,7 @@ export const FRAMES = new Map([
   ['who', whoFrame],
   ['bard', bardFrame],
   ['chat', chatFrame],
+  ['chatTyping', chatTypingFrame],
   ['holdem', holdemFrame],
   ['iliac', iliacFrame],
   ['gambit', gambitFrame],

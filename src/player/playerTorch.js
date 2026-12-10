@@ -12,6 +12,9 @@ export const GUTTER_BASE = 0.85;
 export const GUTTER_SWING = 0.2;
 export const GUTTER_STEP_LOW = -0.02;
 export const GUTTER_STEP_HIGH = 0.06;
+// BUNNYFALL (2026-12-09, frame-rate gutter): DFU steps the gutter once a frame at 60 frames a second; the step is scaled
+// by the frame's time so the swell keeps that pace at any frame rate (it pulsed five times as fast at 300).
+export const GUTTER_STEP_FPS = 60;
 export const TORCH_OFFSET = Object.freeze({ left: 0.3, up: 1.2, forward: 0.2 });
 export const LIGHT_DIES_TEXT = 'Your %it flickers and dies.';
 export const LANTERN_TEMPLATE = 248;
@@ -59,7 +62,7 @@ export function tickPlayerTorch(entity, dtSeconds, { fromItems = null, say = nul
   let mod = ITEM_BASED_TORCH_INTENSITY;
   if (!lantern && (source.currentCondition ?? 0) < GUTTERING_CONDITION) {
     mod = GUTTER_BASE + Math.cos(st.guttering) * GUTTER_SWING;
-    st.guttering += GUTTER_STEP_LOW + rolls() * (GUTTER_STEP_HIGH - GUTTER_STEP_LOW);
+    st.guttering += (GUTTER_STEP_LOW + rolls() * (GUTTER_STEP_HIGH - GUTTER_STEP_LOW)) * Math.max(0, dtSeconds) * GUTTER_STEP_FPS;
   } else {
     st.guttering = 0;
   }

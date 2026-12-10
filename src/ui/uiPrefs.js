@@ -21,6 +21,8 @@ export const PREF_DEFAULTS = Object.freeze({
   hudBarsSplit: false,
   hudSnap: true,
   foeBarStyle: 'bar',
+  hitText: 'above',
+  foeIcons: 'centered',
   // The one look pref (ui/theme/themeManager.js). The old skin, uiPack and plusDress are moved to it once, below.
   [THEME_PREF]: DEFAULT_THEME,
   plusTheme: 'slate',  plusCursor: true,
@@ -53,6 +55,10 @@ export const PREF_DEFAULTS = Object.freeze({
   chatLeft: null, chatTop: null,
   chatFont: '', chatTextSize: 100,
   chatDrawer: false, chatDrawerTab: 'online', chatDrawerW: null,
+  // The chat tabs the player closed (ui/chatTabs.js).
+  chatTabsClosed: [],
+  // The chat box's DM tab (rp/storyteller/dmPanel.js): the tool Enter sends with, and the names and sounds used last.
+  dmMode: 'narrate', dmNames: [], dmSounds: [],
   touchLookSensitivity: 1,
   touchAnalogStick: true,
   touchStickAnchor: 'float',
@@ -66,6 +72,8 @@ export const PREF_DEFAULTS = Object.freeze({
   acceptStrangerSpells: true,
   restWithParty: true,
   gentleActs: false,
+  // BUNNYFALL (2026-12-09): Vaskarra's parts mined with one timed press (systems/mine/widowMining.js)
+  bossTimingPress: false,
   showToTravellers: true,
   peerClassSprites: true,
   'graphics.paperdollback': true,

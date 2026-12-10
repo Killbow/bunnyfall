@@ -32,7 +32,7 @@ export const PORT_CSS = `
 .port-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 2px;
   border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
 .port-stat dt { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #8f8670; }
-.port-stat dd { margin: 0; font-size: 16px; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.port-stat dd { margin: 0; font-size: 16px; color: var(--ui-text); font-variant-numeric: lining-nums tabular-nums; }
 .port-stat.warn dd { color: #e0584a; }
 .port-heading { margin: 0 0 8px; font: inherit; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: #a89f88; }
 .port-argent > .port-heading::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px;
@@ -84,11 +84,13 @@ button.port-row:hover .port-rowmark, .port-row.on .port-rowmark { visibility: vi
 
 .port-group.port-spins { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; }
 .port-group.port-spins > .port-heading { grid-column: 1 / -1; margin-bottom: 0; }
+.port-spin.port-check { grid-template-columns: minmax(0, 1fr) 36px; }
+.port-btn.port-checkbox { min-width: 36px; min-height: 32px; padding: 0; text-indent: 0; letter-spacing: 0; font-size: 18px; line-height: 1; }
 .port-spin { display: grid; grid-template-columns: minmax(0, 1fr) 36px 52px 36px; align-items: center; gap: 6px; }
 .port-spin.off { opacity: 0.4; }
 .port-spinlabel { font-size: 13px; color: #a89f88; }
 .port-btn.port-spinbtn { min-width: 36px; min-height: 32px; padding: 0; text-indent: 0; letter-spacing: 0; font-size: 18px; }
-.port-spinvalue { text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; color: var(--ui-text); }
+.port-spinvalue { text-align: center; font-size: 17px; font-variant-numeric: lining-nums tabular-nums; color: var(--ui-text); }
 /* HOLD-STEP: the value is a field - type a number, Enter (or leave it) to set it; and a held button is a hold, never a
    scroll a finger started */
 .port-spinfield { width: 100%; min-width: 0; box-sizing: border-box; padding: 3px 0; font: inherit; font-size: 17px;

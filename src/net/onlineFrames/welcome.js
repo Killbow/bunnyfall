@@ -1,9 +1,10 @@
 // @ts-check
+import { relaySupportsGroupTalk } from '../talk/talkLaw.js';
 // The welcome frame: the roster, the host, the relay clock, and what the relay supports.
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
 import { relaySupportsMine, relaySupportsDrill, relaySupportsCaverns, relaySupportsWidow } from '../mine/mineWire.js';
 import { relaySupportsStaffEvents } from '../staffEvent/staffEventLaw.js';
-import { relaySupportsFoeInventory, isLayered, LAYERS_MAX, relaySupportsBan, relaySupportsCaravan, isCellRoom, relaySupportsDm, streamsFoes, relayVersionOf, relaySupportsCast, relaySupportsTrade, relaySupportsPark, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, relaySupportsRoll, relaySupportsEmote, relaySupportsCard, relaySupportsPage, relaySupportsBossRef, relaySupportsDuelRef, relaySupportsWed, relaySupportsRenown, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, validLiveEvent, isSocialRoom, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, relaySupportsGuild, relaySupportsRaid, isRegionRoom, validTravellerFrame, relaySupportsTravellers, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, relaySupportsQuestFiles, relayFightsBattles, relayRunsRoyal, relaySupportsRite, relaySupportsStar, relaySupportsArena, relaySupportsWildRef, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, relaySupportsWildCollect, relaySupportsHome, relaySupportsSeaPvp, relaySupportsHoldem, relaySupportsIliac, relaySupportsGambit, relaySupportsSd, relaySupportsEg, relaySupportsEgLand, relaySupportsKetch, validOwOut, relaySupportsOverworld, relaySupportsOwGraves, relaySupportsSerpent, relaySupportsSerpentSite, relaySupportsEngine, relaySupportsBosses, relaySupportsRoyal, relaySupportsCaravanWhere } from '../wire.js';
+import { relaySupportsFoeInventory, isLayered, LAYERS_MAX, relaySupportsBan, relaySupportsCaravan, isCellRoom, relaySupportsDm, streamsFoes, relayVersionOf, relaySupportsCast, relaySupportsTrade, relaySupportsPark, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, relaySupportsRoll, relaySupportsEmote, relaySupportsCard, relaySupportsPage, relaySupportsBossRef, relaySupportsDuelRef, relaySupportsWed, relaySupportsRenown, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, validLiveEvent, isSocialRoom, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, relaySupportsGuild, relaySupportsRaid, isRegionRoom, validTravellerFrame, relaySupportsTravellers, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, relaySupportsQuestFiles, relayFightsBattles, relayRunsRoyal, relaySupportsRite, relaySupportsStar, relaySupportsArena, relaySupportsWildRef, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, relaySupportsWildCollect, relaySupportsHome, relaySupportsSeaPvp, relaySupportsHoldem, relaySupportsIliac, relaySupportsGambit, relaySupportsSd, relaySupportsEg, relaySupportsEgLand, relaySupportsKetch, validOwOut, relaySupportsOverworld, relaySupportsOwGraves, relaySupportsSerpent, relaySupportsSerpentSite, relaySupportsEngine, relaySupportsEngineAllies, relaySupportsBosses, relaySupportsRoyal, relaySupportsCaravanWhere } from '../wire.js';
 import { staffTeleportSupported } from '../staffTeleport.js';
 import { followSupported } from '../staffFollow.js';
 import { relayCfgSupported } from '../relayCfg.js';
@@ -41,6 +42,7 @@ export function welcomeFrame(m, room, now, primary) {
   // a welcome carries - a relay is the PLAYER'S choice (`?server=`,
   // the menu's Relay field), so its deploy name is not our word.
   const relayV = relayVersionOf(m.v);
+  if (primary) this.groupTalkOk = relaySupportsGroupTalk(relayV);
   if (primary) this.foeInventoryOk = relaySupportsFoeInventory(relayV);
   if (primary) { this.seatLiveOk = relaySupportsSeatLive(relayV); this._seatHeardAt = this._now(); }   // SEAT-LIVE: the welcome is the seat's word
   else { const h = this._halo.get(room); if (h) h.foeInventoryOk = relaySupportsFoeInventory(relayV); }
@@ -93,6 +95,7 @@ export function welcomeFrame(m, room, now, primary) {
   else { const h = this._halo.get(room); if (h) h.riteOk = relaySupportsRite(relayV); }
   if (primary) this.royalWagonOk = relaySupportsRoyal(relayV);   // ROYAL-WAGON: the yards sell it only to a relay that keeps it (royalOk is the Royal Tourney's)
   if (primary) this.engineOk = relaySupportsEngine(relayV);   // BUNNYFALL (2026-12-02, engine fall): an `ef` word only to a relay that knows it
+  if (primary) this.engineAllyOk = relaySupportsEngineAllies(relayV);   // BUNNYFALL (2026-12-09): an `ah` word likewise
   if (primary) this.kitBossOk = relaySupportsBosses(relayV);   // BUNNYFALL (2026-12-06): a `bw`/`bk` word only to a relay that knows it
   if (primary) this.starOk = relaySupportsStar(relayV);   // STAR3: the cell keeps a fallen star - an older relay closes the socket on `star`
   else { const h = this._halo.get(room); if (h) h.starOk = relaySupportsStar(relayV); }

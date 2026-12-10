@@ -11,7 +11,7 @@ export const telegraphContrastOn = () => getPref('telegraphContrast') === true;
 export const BLOW_KIND = Object.freeze({ lunge: 0, sweep: 1, slam: 2, ring: 3, charge: 0, leap: 2, aimed: 0, pyre: 2, cleave: 1, hurl: 0 });
 const REACH = Object.freeze({ lunge: BLOW.lunge.len, sweep: BLOW.sweep.r, cleave: BLOW.cleave.r, slam: BLOW.slam.ahead + BLOW.slam.r, ring: BLOW.ring.rOut, charge: BLOW.charge.len, leap: BLOW.leap.range + BLOW.leap.r, aimed: 0, hurl: 0, pyre: BLOW.pyre.range + BLOW.pyre.r });
 export const quadHalf = (kind, ahead = null) => (Number.isFinite(ahead) && (kind === 'leap' || kind === 'aimed' || kind === 'hurl' || kind === 'pyre') ? ahead + (kind === 'leap' ? BLOW.leap.r : kind === 'pyre' ? BLOW.pyre.r : 0) : REACH[kind] ?? BLOW_QUAD_HALF) + 0.6;
-export const dimQuadHalf = (b) => { const P = blowDimOf(b); return (b.kind === 'lunge' ? Math.max(P.len, P.halfW) : b.kind === 'sweep' || b.kind === 'cleave' ? P.r : b.kind === 'ring' ? P.rOut : 4) + 0.6; };
+export const dimQuadHalf = (b) => { const P = blowDimOf(b); if (b.kind === 'leap') return (b.ahead ?? 0) + P.r + 0.6; return (b.kind === 'lunge' ? Math.max(P.len, P.halfW) : b.kind === 'sweep' || b.kind === 'cleave' ? P.r : b.kind === 'ring' ? P.rOut : 4) + 0.6; };
 export const BLOW_QUAD_HALF = Math.max(...Object.values(REACH)) + 0.3;
 
 export function techniqueUniform(b) {

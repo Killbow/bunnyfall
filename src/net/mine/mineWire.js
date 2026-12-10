@@ -63,6 +63,8 @@ export function validMineIn(m) {
   if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;
   if (m.k === 'strike') return { k: 'strike', s: m.s, c: m.c };
   if (m.k === 'take') return int(m.h, 0, 9) ? { k: 'take', s: m.s, c: m.c, h: m.h } : null;
+  // BUNNYFALL (2026-12-09): a drill taken up by its setter before its shift ends (mineBrain.js `stopped`)
+  if (m.k === 'stop') return int(m.h, 0, 9) ? { k: 'stop', s: m.s, c: m.c, h: m.h } : null;
   if (m.k === 'drill') {
     if (!int(m.h, 0, 9)) return null;
     const crew = m.crew === undefined ? [] : m.crew;
@@ -120,6 +122,7 @@ function widowOk(/** @type {any} */ b) {
   if (!b || typeof b !== 'object' || Array.isArray(b) || b.rc !== undefined || !WIDOW_PHASES.includes(b.ph)) return false;
   if (!['a', 'u', 'x', 'z', 'yaw', 'fx', 'fz', 'tx', 'tz', 'brood', 'np', 'seen', 'now'].every((k) => typeof b[k] === 'number' && Number.isFinite(b[k]))) return false;
   if (!(Array.isArray(b.hp) && b.hp.length === 5 && b.hp.every((/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= 1000))) return false;
+  if (b.party !== undefined && !int(b.party, 1, 16)) return false;
   const names = (/** @type {any} */ a) => Array.isArray(a) && a.length <= WIDOW_NAMES_MAX && a.every((x) => typeof x === 'string' && x.length >= 1 && x.length <= 64);
   if (!names(b.hit) || !names(b.paid) || !(b.tg === null || (typeof b.tg === 'string' && b.tg.length <= 64))) return false;
   if (!b.pm || typeof b.pm !== 'object' || Array.isArray(b.pm)) return false;

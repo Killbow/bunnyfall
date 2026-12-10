@@ -55,7 +55,7 @@ ${PIXELIFY_FIVE_FACE}
 @media (min-width: 561px) and (max-width: 980px) { body:has(.arena-hud.on) .dfparty { visibility: hidden; } }
 .dfparty-title { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; text-align: right;
   color: var(--dim, var(--ui-text-dim)); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.dfparty-count { margin-left: 6px; letter-spacing: 0; color: var(--bone, var(--ui-text)); font-variant-numeric: tabular-nums; }
+.dfparty-count { margin-left: 6px; letter-spacing: 0; color: var(--bone, var(--ui-text)); font-variant-numeric: lining-nums tabular-nums; }
 /* AUDIT WK-U6: MY COMPANIONS ARE NEVER THE FIRST CUT. Under the height cap (a phone held sideways, a short window under
    the quest card) the panel cuts at its foot what does not fit, and my companions' cards stood last - a full party cut
    them whole, every time. They stand in a list of their own after the seats', never shrunk; the seats' list shrinks
@@ -91,7 +91,7 @@ ${PIXELIFY_FIVE_FACE}
 .dfparty-lead.off { display: none; }
 /* the health digits, at the row's right edge: drawn ONLY while the seat is under half health (.low), in the
    health's own red - a healthy party is names and bars and nothing else. The node is written for every pose. */
-.dfparty-hp { margin-left: auto; flex: none; font-size: 11px; line-height: 1.2; color: #e2554c; font-variant-numeric: tabular-nums; }
+.dfparty-hp { margin-left: auto; flex: none; font-size: 11px; line-height: 1.2; color: #e2554c; font-variant-numeric: lining-nums tabular-nums; }
 .dfparty-hp.off { display: none; }
 .dfparty-hp.blank { color: var(--dim, var(--ui-text-dim)); }   /* AUDIT PARTY8: a seat with no pose yet - dashes, dim */
 /* the health is the one real bar; stamina and magicka are two hairlines under it, side by side - their shape, not
@@ -133,7 +133,7 @@ ${PIXELIFY_FIVE_FACE}
 .dfparty-fxe img { display: block; width: 16px; height: 16px; image-rendering: pixelated; }
 .dfparty-fxw { display: block; font-size: 7px; line-height: 16px; text-align: center; color: var(--bone, var(--ui-text)); overflow: hidden; }
 .dfparty-fxr { position: absolute; right: -1px; bottom: -2px; font-size: 7px; line-height: 1; color: #fff;
-  text-shadow: 1px 1px 0 #000, -1px 0 0 #000; font-variant-numeric: tabular-nums; }
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000; font-variant-numeric: lining-nums tabular-nums; }
 /* ...and a heal the member gained: "+N" in green, rising off the health bar and gone (Tabitha: "floating Heal numbers") */
 @keyframes dfparty-heal { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 .dfparty-heal { position: absolute; left: ${FACE_BOX_W + 8}px; top: 2px; font-size: 11px; font-weight: 600; color: #7ee07a;
