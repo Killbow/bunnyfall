@@ -102,12 +102,12 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
  *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
- *   floorAt?: (x: number, z: number) => number,
- *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
+ *   floorAt?: (x: number, z: number) => number, roofOf?: (key: number) => any,
+ *   addStatic: (mesh: any, M: number[], own: boolean, nm?: any, roof?: any) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
- *   frame); `lights` the pixel's lantern list, the oil lanterns join it; `climate` the town's climate base, its pieces'
+ *   frame); `roofOf` a building's roof material (roofLaw.js), which the townhouses borrowing its roof take; `lights` the pixel's lantern list, the oil lanterns join it; `climate` the town's climate base, its pieces'
  *   look (biomeLook.js); `race` its walkers' (mobilePerson.js walkerRace), its crowd's people; `floorAt` the ground as
  *   drawn in the town's frame (the terrain's own triangles and the raised ground, over `origin`), which the pieces and
  *   the crowd stand on (`groundAt` by default; the town's base stands a little over the terrain)
@@ -185,8 +185,9 @@ export function raiseCityStreets(o) {
       const pics = picsAt(h.x + O[0], h.z + O[2], houseHash(h.spec));
       if (!pics) continue;
       const mesh = townhouseMesh(h.spec, pics, style), M = turned(h.x + O[0], h.y + O[1], h.z + O[2], h.yaw);
-      // Classic wall and roof pictures take the town's climate; the kit's beams and door (prop art) pass untouched.
-      o.addStatic(mesh, M, false);
+      // Classic wall and roof pictures take the town's climate, and the roof the material of the building it is borrowed
+      // from (roofLaw.js); the kit's beams and door (prop art) pass untouched.
+      o.addStatic(mesh, M, false, null, o.roofOf?.(pics.roof.key) ?? null);
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       take(h.cells);
@@ -200,7 +201,7 @@ export function raiseCityStreets(o) {
     const bridges = planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots, jetty: jettyOf(style) });
     for (const br of bridges) {
       const mesh = bridgeMesh({ ...br, style }, dress[br.a]), M = turned(br.x + O[0], br.y + O[1], br.z + O[2], br.yaw);
-      o.addStatic(mesh, M, false);
+      o.addStatic(mesh, M, false, null, o.roofOf?.(dress[br.a].roof.key) ?? null);
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       out.at.bridges.push([br.x + O[0], br.y + O[1], br.z + O[2], br.yaw, br.span]);

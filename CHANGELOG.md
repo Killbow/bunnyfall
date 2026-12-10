@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- New: Town roofs. Each town lays its roofs by its size and land: villages keep their thatch and sod, market towns go to cedar shingle and red tile, cities and capitals to blue and dark slate. Mountain towns roof in dark slate, swamp towns in grey tile and the desert cities' flat roofs in lime plaster. Temples, palaces and guild halls take the finest, a street keeps a family look and snow lies on the roofs in winter. A roof you chose for your home stays yours. Turn it off with Town roofs in the settings.
+- New: Roof dressing. Town houses get ridge caps along their roofs and chimney stacks with clay pots on the ridge, and smoke rises from the chimneys of houses with a fire in. Turn it off with Roof dressing in the settings.
+- New: Settings, World has a Grand cities section with every city switch in one place: Town towers, Taller houses, Raised ground, Crowded streets, Street dressing, Gardens and yards, Outside stairs, Market crowds, Town paving, Town roofs and Roof dressing. Before, they could not be found there.
 - New: City streets dress for their climate. Desert cities build in honey sandstone and whitewash, with a domed souk of pointed arches and blue glazed tiles for a market hall, little domes on the market crosses, desert-coloured bunting and striped canvas shades over the wall walks. Mountain towns use grey granite and straw thatch, swamp towns mossy stone and turf roofs. In winter, snow lies on the roofs of the halls, the town towers and the wall walks.
 - New: Market crowds are the region's own people: mostly Redguards in the south, Nords in the mountains of the north.
 - New: Desert cities build their townhouses their own way: flat roofs behind a parapet with merlons and water spouts, stair huts on the roofs and plain sandstone and mud-brick fronts, no timber framing. Their covered bridges are stone, and their gardens and yards are walled in stone.

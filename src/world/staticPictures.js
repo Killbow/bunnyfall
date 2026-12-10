@@ -7,8 +7,9 @@
 import { PSEUDO_ARCHIVE_FLOOR } from './eliteGates/pseudoArchives.js';
 
 /**
- * @param {Iterable<[any, any, boolean, any]>} statics the pixel's statics: [mesh, matrix, own, ...] (pixelBuild.js)
- * @param {(own: boolean) => (archive: number, record: number) => string} keyOf the batch's texture key for a piece
+ * @param {Iterable<any[]>} statics the pixel's statics: [mesh, matrix, own, name, roof] (pixelBuild.js)
+ * @param {(own: boolean, roof: any) => (archive: number, record: number) => string} keyOf the batch's texture key for a
+ *   piece: its own pictures or the town's, and a classic building's roof material (city/roofLaw.js)
  * @param {{ getTexture: (archive: number) => Promise<any>, uploadRecord: (archive: number, record: number, opts?: any) => any,
  *   has: (key: string) => boolean }} pipe
  * @returns {Promise<number>} the pictures uploaded
@@ -16,8 +17,9 @@ import { PSEUDO_ARCHIVE_FLOOR } from './eliteGates/pseudoArchives.js';
 export async function uploadStaticPictures(statics, keyOf, { getTexture, uploadRecord, has }) {
   const seen = new Set();
   let n = 0;
-  for (const [mesh, , own] of statics) for (const sm of mesh?.subMeshes ?? []) {
-    const key = keyOf(!!own)(sm.textureArchive, sm.textureRecord);
+  for (const entry of statics) for (const sm of entry[0]?.subMeshes ?? []) {
+    const own = entry[2];
+    const key = keyOf(!!own, entry[4] ?? null)(sm.textureArchive, sm.textureRecord);
     if (seen.has(key)) continue;
     seen.add(key);
     const [archive, record] = key.split('_').map(Number);

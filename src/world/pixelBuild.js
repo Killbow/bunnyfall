@@ -33,7 +33,7 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn, cityStepsOn, cityCrowdsOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn, cityStepsOn, cityCrowdsOn, cityRoofsOn, cityRoofDressingOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
 import { raiseCityStreets } from './city/cityStreetBuild.js';
@@ -59,8 +59,8 @@ import { groundOffPlane, lowestGroundUnder, surfaceHeightAt, TERRAIN_SKIRT_DEPTH
 import { hasPort, maskMapId } from '../travel/travelPorts.js';
 import { HEIGHTMAP_DIMENSION, TERRAIN_SIZE } from './terrainSampler.js';
 import { HOLD_FLATS, HOLD_MODELS, holdFireLights, holdModelMatrix, PRIVATEERS_HOLD_BLOCK } from './wodPrivateersHold.js';
-import { HOME_LOOK_BUILD_WAIT_MS, homeLookRemap } from './homeLook.js';
-import { homeLookSig } from '../net/homeLaw.js';
+import { HOME_LOOK_BUILD_WAIT_MS } from './homeLook.js';
+import { homeLookSig, homeLookOf } from '../net/homeLaw.js';
 import { noteTown as noteMagicTown } from '../scenes/magicTavernRoom.js';
 import { magicOutsideRemap } from '../render/magicTavernLook.js';
 import { insideRocks, rockFootprint, NATURE_CLEARANCE } from './terrainNature.js';
@@ -77,6 +77,9 @@ import { hangsOffCleared, isWodShrub, rockSeatDrop, supportsFirst, WOD_ROCK_SITE
 import { isYardTown } from './merchantYards/merchantYards.js';
 import { keyResolver, StaticBatchBuilder } from '../render/staticBatch.js';
 import { biomeRemap, withBiome, cityStyle } from './city/biomeLook.js';
+import { townRoofs, withRoof, homeRemapWithRoof } from './city/roofLaw.js';
+import { dressBuilding } from './city/roofDress.js';
+import { hasFire } from './city/townhouse.js';
 import { knownCriminal } from '../justice/standing.js';
 import { layoutLocation } from './locationLayout.js';
 import { legalRepOf } from '../justice/court.js';
@@ -377,7 +380,9 @@ export function createPixelBuild(host) {
     const resolveTexKey = withBiome(keyResolver(texRemap), biome);
     const ownTexKey = withBiome(keyResolver(NO_CLIMATE_REMAP), biome);
     const statics = [];
-    const addStatic = (cpu, local, own, nm = null) => { statics.push([cpu, local, own, nm]); staticBuilder.add(cpu, local, own ? ownTexKey : resolveTexKey, nm); };
+    // `roof`: a classic building's roof material (city/roofLaw.js), laid through its own resolver; kept for the reskin.
+    const winterNow = pixelSeason === SEASON.Winter, keyFor = (own, roof) => (own ? ownTexKey : withRoof(resolveTexKey, roof, winterNow));
+    const addStatic = (cpu, local, own, nm = null, roof = null) => { statics.push([cpu, local, own, nm, roof]); staticBuilder.add(cpu, local, keyFor(own, roof), nm); };
     const pixelGates = [];
     made.cityGates = pixelGates;
     made.ownMeshes = [];
@@ -397,6 +402,8 @@ export function createPixelBuild(host) {
     let locBlocks = null;
     let witchFloor = null;
     let homeTown = 0;
+    let roofAt = null, roofDressOn = false;
+    const roofFlues = [], roofByKey = new Map();
     let homeLookRead = -1;
     /** @type {Map<number, any>|null} */
     let townHomes = null;
@@ -421,6 +428,9 @@ export function createPixelBuild(host) {
       witchFloor = locLocal[1] + BLOCK_FLATS_OFFSET_Y * GLOBAL_SCALE;
       locOrigin = [locLocal[0], locLocal[1], locLocal[2]];
       homeTown = (dfLocation.mapTableData?.mapId ?? 0) >>> 0;
+      roofAt = cityRoofsOn() && !wasteR ? townRoofs(loc, { town: homeTown, climate: townClimateBase }) : null;   // GRAND CITIES: roofs (world/city/roofLaw.js)
+      roofDressOn = cityRoofDressingOn() && !wasteR;
+      made.roofFlues = roofFlues;
       if (onlineHomes && homeTown) {
         if (onlineHomes.known(homeTown)) onlineHomes.ensure(homeTown).catch(() => {});
         else { try { await onlineHomes.waitFor(homeTown, HOME_LOOK_BUILD_WAIT_MS); } catch { } }
@@ -501,9 +511,18 @@ export function createPixelBuild(host) {
           }
           const homeRow = homeKey != null ? townHomes?.get(homeKey) ?? null : null;
           const homeLook = homeRow ? lookOfHome(homeTown, homeKey, homeRow) : null;
+          const bType = homeKey != null ? b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[placed.recordIndex]?.buildingType ?? null : null;
+          const roof = roofAt && homeKey != null && !climateFree && !ruinPlan ? roofAt(b, placed.recordIndex, bType) : null;
+          if (roof) roofByKey.set(homeKey, roof);
+          // GRAND CITIES: ridge caps and chimneys (world/city/roofDress.js), not over a roof the home's owner chose.
+          if (roofDressOn && homeKey != null && !climateFree && !ruinPlan && !isCityGate(placed.modelIdNum) && cpu.normals && !homeLookOf(homeLook)?.roof) {
+            dressBuilding({ cpu, local, seed: Math.imul((homeKey * 31 + modelIndex) ^ homeTown, 2654435761) >>> 0, desert: cityStyle(townClimateBase) === 'desert', temple: bType === TALK_BUILDING_TYPES.Temple,
+              roof, addStatic, box: (m, M) => unionBox(transformedAabb(localAabb(m.positions), M)), fire: hasFire, flues: roofFlues });
+          }
           if (!ruinPlan && homeRow && (homeLook || homeRow.mine || homeRow.keeper)) {
             entry._home = { bk: homeKey, sig: homeLookSig(homeLook), seq: 0 };
-            entry.texRemap = homeLook ? await homeLookRemap(gpu.subMeshes, texRemap, homeLook, pixelSeason, pipeline) : null;
+            entry._roof = roof;   // the town's roof where the owner chose none (roofLaw.js)
+            entry.texRemap = await homeRemapWithRoof(gpu.subMeshes, texRemap, homeLook, pixelSeason, pipeline, roof);
             pixelHomeKeys.add(homeKey);
           }
           if (magicTavernKey != null && homeKey === magicTavernKey && !entry._home && !ruinPlan) {
@@ -515,7 +534,7 @@ export function createPixelBuild(host) {
             if (!climateFree) await remapSubMeshes(entry.gpu.subMeshes, texRemap, townClimateArchive, pipeline, townClimateBase);
           }
           models.push(entry);
-          if (!entry._home && !entry._magic && !isCityGate(placed.modelIdNum) && cpu.normals && cpu.uvs) { addStatic(cpu, local, climateFree); entry._batched = true; }
+          if (!entry._home && !entry._magic && !isCityGate(placed.modelIdNum) && cpu.normals && cpu.uvs) { addStatic(cpu, local, climateFree, null, roof); entry._batched = true; }
           await breather.breathe();
           if (placed.recordIndex != null) {
             const rk = placed.recordIndex;
@@ -657,7 +676,7 @@ export function createPixelBuild(host) {
         // buildings do): a raised top's slab, else the terrain mesh's own triangles. The pieces and the crowd stand on it.
         const clampT = (v) => Math.max(0, Math.min(TERRAIN_SIZE, v));
         const floorAt = (x, z) => drawnFloor(terracePlan, x, z, 0, surfaceHeightAt(samples, clampT(x + locLocal[0]), clampT(z + locLocal[2])) - locLocal[1]);
-        const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
+        const st = raiseCityStreets({ loc, town: homeTown, roofOf: (k) => roofByKey.get(k) ?? null, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
           avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), climate: townClimateBase, race: walkerRace(climate?.people, dfLocation.regionIndex), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
         cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
@@ -1108,7 +1127,7 @@ export function createPixelBuild(host) {
     }
 
     models.sort((a, b) => a._order - b._order);
-    await uploadStaticPictures(statics, (own) => (own ? ownTexKey : resolveTexKey), { getTexture, uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });   // hand-built statics' pictures
+    await uploadStaticPictures(statics, keyFor, { getTexture, uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });   // hand-built statics' pictures
     const staticMerged = await staticBuilder.finishSliced(() => breather.breathe());
     const staticBatch = staticMerged ? renderer.createMesh(staticMerged, { bounds: staticMerged.bounds }) : null;
     made.staticBatch = staticBatch;
@@ -1184,7 +1203,7 @@ export function createPixelBuild(host) {
     built.set(key, {
       staticBatch,
       ownMeshes: made.ownMeshes,
-      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, cityKerbs: made.cityKerbs ?? null, cityWalks: made.cityWalks ?? null, crowdBatches: made.crowdBatches ?? null,
+      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, roofFlues: made.roofFlues ?? null, cityKerbs: made.cityKerbs ?? null, cityWalks: made.cityWalks ?? null, crowdBatches: made.crowdBatches ?? null,
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,
@@ -1312,9 +1331,10 @@ export function createPixelBuild(host) {
       if (table !== p.texRemap && sameTable(table, p.texRemap)) table = p.texRemap;
       if (table !== p.texRemap && sk.statics) {
         const merge = new StaticBatchBuilder(), biome = biomeRemap(p.townClimate, pixelSeason === SEASON.Winter);
-        const resolve = withBiome(keyResolver(table), biome), own = withBiome(keyResolver(NO_CLIMATE_REMAP), biome);
-        await uploadStaticPictures(sk.statics, (o) => (o ? own : resolve), { getTexture: pipeline.getTexture, uploadRecord: pipeline.uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });
-        for (const [cpu, local, isOwn, nm] of sk.statics) { merge.add(cpu, local, isOwn ? own : resolve, nm); await breather.breathe(); }
+        const resolve = withBiome(keyResolver(table), biome), own = withBiome(keyResolver(NO_CLIMATE_REMAP), biome), winter = pixelSeason === SEASON.Winter;
+        const keyFor = (o, roof) => (o ? own : withRoof(resolve, roof, winter));
+        await uploadStaticPictures(sk.statics, keyFor, { getTexture: pipeline.getTexture, uploadRecord: pipeline.uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });
+        for (const [cpu, local, isOwn, nm, roof] of sk.statics) { merge.add(cpu, local, keyFor(isOwn, roof), nm); await breather.breathe(); }
         const merged = await merge.finishSliced(() => breather.breathe());
         made.mesh = merged ? renderer.createMesh(merged, { bounds: merged.bounds }) : null;
       }
@@ -1323,7 +1343,7 @@ export function createPixelBuild(host) {
         for (const m of p.models) {
           if (!m._home) continue;
           const look = onlineHomes && p.homeTown ? lookOfHome(p.homeTown, m._home.bk, onlineHomes.homesIn(p.homeTown)?.get(m._home.bk) ?? null) : null;
-          homes.push([m, look ? await homeLookRemap(m.gpu.subMeshes, table, look, pixelSeason, pipeline) : null]);
+          homes.push([m, await homeRemapWithRoof(m.gpu.subMeshes, table, look, pixelSeason, pipeline, m._roof ?? null)]);
         }
         for (const m of p.models) if (m._magic) homes.push([m, await magicOutsideRemap(m.gpu.subMeshes, table, { getTexture: pipeline.getTexture, renderer })]);
       }

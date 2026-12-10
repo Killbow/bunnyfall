@@ -25,7 +25,7 @@ const ev = (fn, ...args) => page.evaluate(fn, ...args);
 const settle = async (n = 4) => { const f0 = await ev(() => window.__frame ?? 0); await page.waitForFunction((k) => (window.__frame ?? 0) > k, f0 + n, { timeout: 120000 }).catch(() => {}); };
 const idle = async () => { for (let k = 0; k < 120 && !(await ev(() => (window.__streamIdle ? window.__streamIdle() : true))); k++) await page.waitForTimeout(500); };
 
-await page.goto(`http://localhost:${PORT}/play/?world&shot&play&region=${encodeURIComponent(REGION)}&loc=${encodeURIComponent(LOC)}&class=1&novideo&tod=${TOD}&season=${SEASON}`);
+await page.goto(`http://localhost:${PORT}/play/?world&shot&play&region=${encodeURIComponent(REGION)}&loc=${encodeURIComponent(LOC)}&class=1&novideo&tod=${TOD}&season=${SEASON}${process.env.QUERY ?? ''}`);
 for (const until = Date.now() + 300000; Date.now() < until;) {
   const mode = await ev(() => (window.__mode ? window.__mode() : null)), ok = await ev(() => (window.__streamIdle ? window.__streamIdle() : false));
   if (mode && ok) break;
@@ -58,7 +58,7 @@ if (MODE === 'find') {
   const all = (k) => towns.flatMap((t) => t[k] ?? []);
   // The float audit first, while the town is fresh: every piece's foot, stair and person against the drawn ground.
   console.log(`  ${LOC} (${towns.map((t) => t.style).join(', ')}): float audit`);
-  const audit = await floatAudit(ev, towns);
+  const audit = process.env.AUDIT === 'off' ? { lines: ['(audit off)'], floats: 0 } : await floatAudit(ev, towns);
   for (const l of audit.lines) console.log(`  ${l}`);
   console.log(`FLOATS ${audit.floats}`);
   const p0 = await pos(), near = (list) => [...list].sort((a, b) => Math.hypot(a[0] - p0[0], a[2] - p0[2]) - Math.hypot(b[0] - p0[0], b[2] - p0[2]));
@@ -136,6 +136,36 @@ if (MODE === 'find') {
       if (Math.hypot(p[0] - sx, p[2] - sz) > 0.5 || Math.abs(p[1] - sg) > 0.4) continue;
       poses.push({ name: '8-outside-stair', p, yaw: Math.atan2(door[0] - sx, door[2] - sz) + 0.12, pitch: Math.atan2(y - (p[1] + 1.6), Math.hypot(door[0] - sx, door[2] - sz)) * 0.6 });
       break stair;
+    }
+  }
+  // The roofs: up on the highest roof within 40 m of the town's middle that the warp holds, looking out over the town
+  // four ways, a little down.
+  if (wanted('9')) {
+    // One trip into the page for the whole scan: each one waits for a frame.
+    const hs = all('houses'), mid = hs.length ? [hs.reduce((n, h) => n + h[0], 0) / hs.length, p0[1], hs.reduce((n, h) => n + h[1], 0) / hs.length] : p0;
+    const { tops, rays, hits, grounds } = await ev(([x0, y0, z0]) => {
+      const out = [];
+      let rays = 0, hits = 0, grounds = 0;
+      for (let dx = -150; dx <= 150; dx += 6) for (let dz = -150; dz <= 150; dz += 6) {
+        const x = x0 + dx, z = z0 + dz, g = window.__heightAt(x, z);
+        if (!Number.isFinite(g)) continue;
+        grounds++;
+        const top = g + 60, hit = window.__rayDist([x, top, z], [0, -1, 0], 70);
+        rays++;
+        if (!Number.isFinite(hit)) continue;
+        hits++;
+        if (top - hit - g > 6 && top - hit - g < 30) out.push([x, top - hit, z]);
+      }
+      return { tops: out, rays, hits, grounds };
+    }, mid);
+    tops.sort((a, b) => b[1] - a[1]);
+    console.log(`  roofs: ${tops.length} tops, ${hits} hits of ${rays} rays (${grounds} on ground) round ${mid.map((v) => v.toFixed(1)).join(', ')}${tops.length ? `, highest ${tops[0].map((v) => v.toFixed(1)).join(', ')}` : ''}`);
+    for (const [x, y, z] of tops.slice(0, 12)) {
+      const p = await stand(x, y + 0.3, z);
+      console.log(`  roofs: stood ${p.map((v) => v.toFixed(2)).join(', ')} for a top at ${y.toFixed(2)}`);
+      if (Math.abs(p[1] - y) > 1) continue;
+      for (let k = 0; k < 4; k++) poses.push({ name: `9-roofs-${k}`, p, yaw: (k * Math.PI) / 2 + 0.3, pitch: -0.22 });
+      break;
     }
   }
   const kept = only && existsSync(POSES) ? JSON.parse(readFileSync(POSES, 'utf8')).filter((q) => !wanted(q.name)) : [];

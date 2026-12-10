@@ -88,6 +88,8 @@ export const CATEGORIES = Object.freeze([
       "feat:weather-events", "feat:air-life", "feat:mod-better-ambience"]),
     sec("towns", "Towns & people", [
       "feat:living-world", "feat:mod-beautiful-villages", "feat:mod-beautiful-cities", "feat:mod-windmills-kamer", "feat:mod-kings-gambit", "feat:town-watch"]),
+    sec("cities", "Grand cities", [
+      "feat:city-towers", "feat:city-storeys", "feat:city-terraces", "feat:city-infill", "feat:city-props", "feat:city-yards", "feat:city-steps", "feat:city-crowds", "feat:city-paving", "feat:city-roofs", "feat:city-roof-dressing"]),
     sec("encounters", "Wilderness & encounters", [
       "feat:mod-world-of-daggerfall", "feat:wilderness-camps", "feat:road-encounters", "feat:mod-world-events-raiding-parties"]),
     sec("travel", "Travel", [

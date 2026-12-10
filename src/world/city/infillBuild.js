@@ -12,17 +12,18 @@
  * @param {{ key: number, box: number[] }[]} buildings in the town's frame
  * @param {{ wallOf: (key: number) => any, roofOf: (key: number) => any }} probe
  * @param {{ flat?: boolean }} [o]
- * @returns {(x: number, z: number, seed?: number) => { wall: import('./buildingProbe.js').WallPicture, roof: import('./buildingProbe.js').WallPicture } | null}
+ * @returns {(x: number, z: number, seed?: number) => { wall: import('./buildingProbe.js').WallPicture, roof: import('./buildingProbe.js').WallPicture & { key: number } } | null}
  */
 export function infillPicturesOf(buildings, probe, { flat = false } = {}) {
   const dressed = [];
   for (const b of buildings) {
     const wall = probe.wallOf(b.key), roof = probe.roofOf(b.key) ?? (flat && wall ? { ...wall, record: 1 } : null);
     if (!wall || !roof || wall.tileU < 1.2 || wall.tileU > 2.2 || wall.tileV < 2.6 || wall.tileV > 4.2) continue;
-    dressed.push({ x: (b.box[0] + b.box[3]) / 2, z: (b.box[2] + b.box[5]) / 2, pics: { wall, roof } });
+    dressed.push({ x: (b.box[0] + b.box[3]) / 2, z: (b.box[2] + b.box[5]) / 2, pics: { wall, roof: { ...roof, key: b.key } } });
   }
   // The walls of the nearest dressed building, so a street keeps its look; the roof one of the distinct roofs of the
-  // four nearest, by `seed` (townhouse.js houseHash), so a row reads as several builders' work and not one stamp.
+  // four nearest, by `seed` (townhouse.js houseHash), so a row reads as several builders' work and not one stamp. The
+  // roof carries the `key` of the building it is borrowed from, whose roof material (roofLaw.js) the house takes too.
   return (x, z, seed = 0) => {
     const near = dressed.map((d) => ({ d, dd: (d.x - x) ** 2 + (d.z - z) ** 2 })).filter((o) => o.dd < 80 * 80).sort((a, b) => a.dd - b.dd).slice(0, 4);
     if (!near.length) return null;

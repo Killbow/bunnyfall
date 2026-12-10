@@ -585,6 +585,16 @@ export function cityPavingOn(search) {
   if (pageParam('paving', search) === 'off' && !isOnlinePage(search)) return false;
   return !!(onlineForcedPref('cityPaving', search) ?? getPref('cityPaving'));
 }
+// GRAND CITIES: each building's roof laid by the town's rank and climate (world/city/roofLaw.js); `?roofs=off` offline only.
+export function cityRoofsOn(search) {
+  if (pageParam('roofs', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityRoofs', search) ?? getPref('cityRoofs'));
+}
+// GRAND CITIES: ridge caps and chimneys on the classic roofs (world/city/roofDress.js); `?roofdress=off` offline only.
+export function cityRoofDressingOn(search) {
+  if (pageParam('roofdress', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityRoofDressing', search) ?? getPref('cityRoofDressing'));
+}
 // GRAND CITIES: stone stairs up to the doors that hang a storey up (world/city/outerStairs.js); `?steps=off` offline only.
 export function cityStepsOn(search) {
   if (pageParam('steps', search) === 'off' && !isOnlinePage(search)) return false;

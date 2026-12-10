@@ -17,6 +17,11 @@ export const CITY_TEX = Object.freeze({
   /** The covered wall walks (wallWalk.js): their own roof (slate, a record of its own so a town's climate can lay it
    *  in turf, biomeLook.js), the desert's shade canvas; slate under snow, for the winter (biomeLook.js). */
   walkRoof: 12, walkCanvas: 13, slateSnow: 14, slateDarkSnow: 15,
+  /** The classic buildings' roofs (roofLaw.js), laid on their own UVs: one picture spans what a classic roof picture
+   *  spans there, about 3.36 m across and 2.27 m up the slope (measured over Daggerfall, Wrothgaria and Satakalaam),
+   *  so each is painted stretched to that and has no CITY_TILE. Their snow twins follow. */
+  roofSlate: 16, roofSlateDark: 17, roofPantile: 18, roofGreyTile: 19, roofShingle: 20, roofPlaster: 21,
+  roofSlateSnow: 22, roofSlateDarkSnow: 23, roofPantileSnow: 24, roofGreyTileSnow: 25, roofShingleSnow: 26,
 });
 /** Metres one tiling picture spans (u and v); face pictures are laid whole and have none. */
 export const CITY_TILE = Object.freeze({
@@ -48,16 +53,69 @@ function ashlar(seed, base, lit, dark, S = 64) {
 
 // Slate: rows of overlapping slates, rounded at the foot (fish-scale) or square, each slate a little darker at its
 // foot where the next row's shadow falls. Rows run across u; the rounded edge points down the roof.
-function slates(seed, base, lit, dark, { round = true } = {}) {
-  const S = 64, img = picture(S, S), n = noise(seed, S, S, 16, 16), r = mulberry32(seed), row = 8, w = 8;
+// `w` and `row`: a slate's width and a course's depth in pixels (a whole number of them across 64), narrower on the
+// classic roofs, whose pictures stretch across.
+function slates(seed, base, lit, dark, { round = true, w = 8, row = 8 } = {}) {
+  const S = 64, img = picture(S, S), n = noise(seed, S, S, 16, 16), r = mulberry32(seed);
   const tones = Array.from({ length: 128 }, () => 0.84 + r() * 0.3);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const ri = Math.floor(y / row), off = ri % 2 ? w / 2 : 0, ci = Math.floor((x + off) / w), lx = ((x + off) % w) - (w - 1) / 2;
+    const ri = Math.floor(y / row), off = ri % 2 ? w / 2 : 0, ci = Math.floor((x + off) / w) % Math.round(S / w), lx = ((x + off) % w) - (w - 1) / 2;
     const ly = y % row, foot = round ? (row - 1) - 2.2 * (1 - (lx * lx) / ((w / 2) * (w / 2))) : row - 1;
     let c = mix(base, lit, 0.3 * n(x, y) + 0.5 * (1 - ly / row));
     if (ly > foot || Math.abs(Math.abs(lx) - w / 2) < 0.6) c = dark;
     else if (ly > foot - 1.5) c = mix(c, dark, 0.45);
     put(img, x, y, shade(c, tones[(ri * 8 + ci) % 128]));
+  }
+  return img;
+}
+
+// Pantiles: rows of S-curved clay tiles, each column a rounded channel (lit on its crest, dark in its trough), each
+// course's foot overlapping the one below in a shadow line; a seeded tone a tile, the odd darker replacement.
+function pantiles(seed, base, lit, dark) {
+  const S = 64, img = picture(S, S), n = noise(seed, S, S, 16, 16), r = mulberry32(seed), w = 6.4, row = 8;
+  const tones = Array.from({ length: 80 }, () => (r() < 0.06 ? 0.82 : 0.9 + r() * 0.18));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const ri = Math.floor(y / row), ci = Math.floor(x / w) % 10, f = (x % w) / w, ly = y % row;
+    const curve = Math.sin(f * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5;   // 0 in the trough, 1 on the crest
+    let c = mix(dark, lit, 0.15 + 0.7 * curve);
+    c = mix(c, base, 0.35 + 0.25 * n(x, y));
+    if (ly >= row - 1) c = mix(c, dark, 0.75);
+    else if (ly >= row - 2) c = mix(c, dark, 0.35);
+    else if (ly === 0) c = mix(c, lit, 0.25);
+    put(img, x, y, shade(c, tones[(ri * 10 + ci) % 80]));
+  }
+  return img;
+}
+
+// Cedar shingles: narrow split boards of uneven widths, their grain down the slope, weathered from honey toward silver,
+// each course's foot a shadow line; the joints stagger course to course.
+function shingles(seed) {
+  const S = 64, img = picture(S, S), n = noise(seed, S, S, 32, 4), m = noise(seed ^ 0x77, S, S, 8, 8), r = mulberry32(seed), row = 8;
+  const edges = Array.from({ length: S / row }, () => {
+    const out = [];
+    for (let x = Math.floor(r() * 4); x < S; x += 4 + Math.floor(r() * 4)) out.push(x);
+    return out;
+  });
+  const tones = Array.from({ length: 256 }, () => 0.84 + r() * 0.26);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const ri = Math.floor(y / row), ly = y % row, e = edges[ri], ci = e.filter((v) => v <= x).length;
+    let c = mix([112, 80, 52], [150, 116, 80], 0.25 + 0.6 * n(x, y));
+    c = mix(c, [128, 122, 112], 0.45 * m(x, y));   // silvered by weather
+    if (e.includes(x)) c = shade(c, 0.6);
+    if (ly >= row - 1) c = mix(c, [40, 28, 20], 0.8);
+    else if (ly >= row - 2) c = mix(c, [40, 28, 20], 0.35);
+    put(img, x, y, shade(c, tones[(ri * 16 + ci) % 256]));
+  }
+  return img;
+}
+
+// A flat roof's lime plaster, the desert's: warm sand-white, patched and stained, a darker skim where it was relaid.
+function roofPlasterArt() {
+  const S = 64, img = picture(S, S), n = noise(0xd71, S, S, 8, 8), m = noise(0xd72, S, S, 4, 4), k = noise(0xd73, S, S, 32, 32);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let c = mix([198, 178, 146], [226, 212, 184], n(x, y));
+    if (m(x, y) > 0.8) c = mix(c, [176, 156, 124], 0.3);
+    put(img, x, y, shade(c, 0.94 + 0.1 * k(x, y)));
   }
   return img;
 }
@@ -216,7 +274,21 @@ const PAINTERS = Object.freeze({
   [CITY_TEX.walkCanvas]: walkCanvasArt,
   [CITY_TEX.slateSnow]: () => snowOver(slates(0xc21, SLATE, SLATE_LIT, SLATE_DARK, { round: true }), 0xca1),
   [CITY_TEX.slateDarkSnow]: () => snowOver(slates(0xc31, [62, 64, 76], [96, 98, 110], [30, 30, 38], { round: false }), 0xca2),
+  [CITY_TEX.roofSlate]: () => roofSlateArt(),
+  [CITY_TEX.roofSlateDark]: () => roofSlateDarkArt(),
+  [CITY_TEX.roofPantile]: () => pantiles(0xd31, [176, 92, 58], [214, 132, 88], [104, 50, 32]),
+  [CITY_TEX.roofGreyTile]: () => pantiles(0xd41, [118, 120, 122], [156, 158, 160], [64, 66, 70]),
+  [CITY_TEX.roofShingle]: () => shingles(0xd51),
+  [CITY_TEX.roofPlaster]: roofPlasterArt,
+  [CITY_TEX.roofSlateSnow]: () => snowOver(roofSlateArt(), 0xda1),
+  [CITY_TEX.roofSlateDarkSnow]: () => snowOver(roofSlateDarkArt(), 0xda2),
+  [CITY_TEX.roofPantileSnow]: () => snowOver(pantiles(0xd31, [176, 92, 58], [214, 132, 88], [104, 50, 32]), 0xda3),
+  [CITY_TEX.roofGreyTileSnow]: () => snowOver(pantiles(0xd41, [118, 120, 122], [156, 158, 160], [64, 66, 70]), 0xda4),
+  [CITY_TEX.roofShingleSnow]: () => snowOver(shingles(0xd51), 0xda5),
 });
+
+function roofSlateArt() { return slates(0xd11, SLATE, SLATE_LIT, SLATE_DARK, { round: true, w: 6.4, row: 8 }); }
+function roofSlateDarkArt() { return slates(0xd21, [62, 64, 76], [96, 98, 110], [30, 30, 38], { round: false, w: 6.4, row: 8 }); }
 
 const cache = new Map();
 /** A record's picture, top-down RGBA, before dfLook (the sheet tool and the upload both start here). */

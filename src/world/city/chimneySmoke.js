@@ -24,7 +24,8 @@ export const chimneyWispsDrawn = () => drawnLast;
 
 /**
  * @param {{ renderer: any, built: () => Iterable<any>, translation: (px: number, py: number) => ArrayLike<number>,
- *   mode: () => string }} d `built` the streamed pixels (their `cityStreets.flues`: [x, y, z, seed], pixel-local)
+ *   mode: () => string }} d `built` the streamed pixels (their `cityStreets.flues` and the classic roofs' `roofFlues`
+ *   (roofDress.js): [x, y, z, seed], pixel-local)
  */
 export function createChimneySmoke({ renderer, built, translation, mode }) {
   const C = CHIMNEY_SMOKE, gl = renderer?.gl ?? null;
@@ -36,10 +37,9 @@ export function createChimneySmoke({ renderer, built, translation, mode }) {
   function wisps(eye) {
     const out = [];
     for (const p of built()) {
-      const flues = p.cityStreets?.flues;
-      if (!flues?.length) continue;
+      if (!p.cityStreets?.flues?.length && !p.roofFlues?.length) continue;
       const t = translation(p.px, p.py);
-      for (const f of flues) {
+      for (const f of [...(p.cityStreets?.flues ?? []), ...(p.roofFlues ?? [])]) {
         const x = f[0] + t[0], y = f[1] + t[1], z = f[2] + t[2], d = Math.hypot(x - eye[0], z - eye[2]);
         if (d >= C.far) continue;
         const seed = f[3] >>> 0, h = C.height * (1 + C.spread * (((seed >>> 4) & 255) / 255 - 0.5));

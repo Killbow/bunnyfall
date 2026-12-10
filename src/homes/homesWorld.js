@@ -8,7 +8,7 @@ import { characterIdOf } from '../characters/characterId.js';
 import { createOnlineHomes } from './onlineHomes.js';
 import { ensureWorldDataPack, worldDataPacksMissing } from '../mods/modWorldData.js';
 import { homeDecorShown } from '../net/homeVoteLaw.js';
-import { homeLookRemap } from '../world/homeLook.js';
+import { homeRemapWithRoof } from '../world/city/roofLaw.js';
 import { homeLookSig } from '../net/homeLaw.js';
 import { playerEntity } from '../characters/playerEntity.js';
 import { pruneDiscoveryLayouts } from '../maps/discovery.js';
@@ -60,8 +60,8 @@ export function createHomesWorld(shared) {
         if (sig === m._home.sig) continue;
         m._home.sig = sig;
         const seq = ++m._home.seq;
-        if (!look) { m.texRemap = null; continue; }
-        homeLookRemap(m.gpu.subMeshes, p.texRemap, look, p.season, shared.pipeline).then((map) => { if (m._home.seq === seq) m.texRemap = map; }, () => {});
+        if (!look && !m._roof) { m.texRemap = null; continue; }
+        homeRemapWithRoof(m.gpu.subMeshes, p.texRemap, look, p.season, shared.pipeline, m._roof ?? null).then((map) => { if (m._home.seq === seq) m.texRemap = map; }, () => {});
       }
     }
   }

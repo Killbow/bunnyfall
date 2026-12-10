@@ -70,7 +70,7 @@ eave to the street, gardens between. The kit (`townhouse.js`) borrows the neares
 pictures (walls from the nearest, the roof seeded among the four nearest). Roofs vary by `roofLook`: dormers, one or
 two stacks with clay pots, a clay or oak ridge, bargeboards, a finial or a weather vane. A seeded share of houses has a
 fire in: their pots' `flues` go to `chimneySmoke.js`, a world addon drawing the nearest 16 as pale wisps on the rite's
-smoke pass. `planCityProps` stands lanterns along the kerbs (a share of them rune lanterns, lit blue through
+smoke pass, with the classic roofs' stacks (`roofFlues`, grand-cities-roofs). `planCityProps` stands lanterns along the kerbs (a share of them rune lanterns, lit blue through
 `runeLightsInto`), tubs, benches, crates and carts by shop fronts, signs, awnings and lamps on doors, and stalls in
 squares.
 

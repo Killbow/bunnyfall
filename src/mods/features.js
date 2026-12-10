@@ -703,6 +703,28 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'cityPaving', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'city-roofs',
+    group: 'world',
+    title: 'Town roofs',
+    note: 'Towns lay their roofs by their size and land: villages keep thatch and sod, market towns go to cedar shingle '
+      + 'and red tile, cities and capitals to blue and dark slate, the mountains to dark slate, the swamps to grey tile, '
+      + 'the desert cities\' flat roofs to lime plaster; temples, palaces and guild halls take the best. Neighbours '
+      + 'differ, a street keeps a family look, and snow lies on them in winter. Off keeps the original roofs.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityRoofs', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-roof-dressing',
+    group: 'world',
+    title: 'Roof dressing',
+    note: 'Town houses get ridge caps along their roofs and chimney stacks with clay pots, smoking where a fire is lit. '
+      + 'Off keeps the original bare roofs.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityRoofDressing', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'landmarks',
     group: 'world',
     title: 'Landmarks',
