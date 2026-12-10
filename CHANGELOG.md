@@ -15,6 +15,13 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: The Rest window shows its four choices two by two in every look.
 - Fixed: The pack's category tabs have edges, and each count sits next to its own name, so "0 Clothing" no longer reads as one tab.
 - Fixed: The pack's Looks button now matches the rest of the interface in every look.
+- Changed: New game asks only whether to start inside the first dungeon. The starting map square is still under Settings, now named "Starting Square, West To East" and "North To South", with a note on what the numbers mean.
+- Changed: The main quest is listed as "The Emperor's Mission" instead of "Main Quest Backbone", in your quest list and in its notice, including in saved games.
+- Changed: An empty spellbook says where spells come from: any Mages Guild sells them, and members can make their own.
+- Fixed: On a phone, the main menu shows the whole tagline, and the mark in the corner says Sign in (or your name) instead of being a blank circle.
+- Fixed: The menu's Save page says why you can't save (such as standing on a ship at sea, a card game in progress or an arena bout) instead of always telling you to step outside.
+- Fixed: Your standing page no longer shows two "Guilds" headings: the guilds you belong to are now under "Memberships", and Zenithar's temple is no longer listed as "Zen".
+- Fixed: The Storyteller page under Roleplay explains who can use its tools in a sentence that reads properly.
 
 ## 2026-12-09
 

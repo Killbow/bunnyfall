@@ -2916,11 +2916,12 @@ ${SUPPORT_MARKS_CSS}
 @media (max-height: 560px) { .px-win.px-seasonwin { max-height: calc(100dvh - 20px); } }   /* a short screen's window, as the timers' */
 .px-over .px-win.px-acctwin { align-self: center; max-height: min(640px, 86dvh); }
 @media (max-width: 480px) {
-  /* On a phone the wordmark owns the top, so the mark loses its caption
-     and keeps its portrait and gem - a 48px target, over the 44px floor. */
+  /* On a phone the wordmark owns the top, so the mark keeps its portrait and gem - a 48px target, over the 44px floor -
+     and the first line of its caption (Sign in, or the name) small, so a player signed out knows what it is. */
   .px-profile { top: 10px; right: 10px; }
   .px-portrait { width: 48px; height: 48px; }
-  .px-profiletext { display: none; }
+  .px-profilesub { display: none; }
+  .px-profiletext .px-profilename { max-width: 9ch; font-size: 11px; letter-spacing: 0.06em; }
   .px-support { top: 10px; left: 10px; }   /* SUPPORT1: the asks mirror it, the opposite corner */
 }
 @media (max-width: 480px) {

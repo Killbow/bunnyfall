@@ -622,9 +622,8 @@ function paneNew(body) {
 
   const opts = el('div', 'card');
   opts.append(el('h3', null, t('menu.new.wake', 'Starting location')));
-  for (const key of ['Startup/StartInDungeon', 'Startup/StartCellX', 'Startup/StartCellY']) {
-    put(opts, settingRow(key, { compact: true }));
-  }
+  // The start's map square (Startup/StartCellX, StartCellY) is numbers on the world map: it stays under Settings.
+  put(opts, settingRow('Startup/StartInDungeon', { compact: true }));
   body.append(opts);
 }
 
@@ -1075,10 +1074,12 @@ function transferCard(count) {
 }
 
 function paneSave(body) {
+  // savingPrevented may answer with the reason in words; the page shows it rather than guessing one.
   const prevented = hooks.savingPrevented?.() || typeof hooks.quickSave !== 'function';
   if (prevented) {
-    body.append(empty(localizedText('cannotSaveNow', 'You cannot save now.'),
-      t('menu.save.notHereWhy', 'You can\u2019t save here. Step back outside to save again.')));
+    const why = typeof prevented === 'string' ? prevented
+      : t('menu.save.notNowWhy', 'Saving is closed here for now. Finish what you are doing or leave this place to save again.');
+    body.append(empty(localizedText('cannotSaveNow', 'You cannot save now.'), why));
     return;
   }
   const me = hooks.playerName?.() ?? savedGame()?.name ?? '';
@@ -4232,10 +4233,11 @@ export function lawRows(entity, worldNow) {
 }
 
 export function statsGuilds(detail, entity) {
-  detail.append(pxDivider(t('pause.guilds.title', 'Guilds')));
+  // Called Memberships so it is not a second "Guilds" over the every-faction list below (statsEveryStanding).
+  detail.append(pxDivider(t('pause.guilds.memberships', 'Memberships')));
   const book = affiliations(entity, { now: dateFromClassicMinutes(Math.floor(ownMinutes())), online: isOnlinePage() });
   if (!book.length) {
-    detail.append(el('p', 'px-note', t('pause.guilds.none', 'You have no affiliations.')));
+    detail.append(el('p', 'px-note', t('pause.guilds.noneYet', 'You have not joined a guild, temple or order yet.')));
     return;
   }
   for (const a of book) {

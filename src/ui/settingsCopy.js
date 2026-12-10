@@ -143,9 +143,9 @@ export const LABELS = Object.freeze({
   "MeleeAttacks/MeleeAttackFriendlyProtection": "Protect Bystanders",
   "Spells/EnableSpellLighting": "Spell Lighting",
   "Spells/EnableSpellShadows": "Spell Shadows",
-  "Startup/StartCellX": "Start Map Square X",
-  "Startup/StartCellY": "Start Map Square Y",
-  "Startup/StartInDungeon": "Start In The Dungeon",
+  "Startup/StartCellX": "Starting Square, West To East",
+  "Startup/StartCellY": "Starting Square, North To South",
+  "Startup/StartInDungeon": "Start Inside The First Dungeon",
   "Video/AmbientLitInteriors": "Lit Interiors",
   "Video/DungeonLightShadows": "Dungeon Light Shadows",
   "Video/DungeonShadowDistance": "Dungeon Shadow Range",
@@ -229,9 +229,10 @@ const PAGE_TIPS = localizedTable({
   'Video/RetroRenderingMode': ['retroModeTip', 'Renders world at lower resolutions'],
 });
 
+const START_SQUARE_TIP = () => t('menu.settings.tip.startSquare', 'Where on the world map a new character begins, counted in map squares. 109 and 158 is Privateer\u2019s Hold, the classic start.');
 const portTip = (/** @type {string} */ key) => (key === 'Video/TargetFrameRate'
   ? t('menu.settings.tip.frameCap', 'Limits how many frames per second the game renders. Off matches your display refresh rate, or caps at {max} frames per second in the desktop app when Wait For Screen Refresh is off.', { max: LIFTED_OFF_FPS })
-  : '');
+  : key === 'Startup/StartCellX' || key === 'Startup/StartCellY' ? START_SQUARE_TIP() : '');
 
 export function helpOf(key) {
   return SETTINGS_INFO[dfuTextKey(key)] ?? PAGE_TIPS[key] ?? portTip(key);

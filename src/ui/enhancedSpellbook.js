@@ -171,6 +171,8 @@ function paint() {
   const rows = bookModel(deps.spells?.() ?? [], deps.castCost);
   if (!rows.length) {
     body.append(el('p', 'px-note', t('spellbook.noSpells', 'No spells yet.')));
+    // Where spells come from (DFU MagesGuild.CanAccessService: anyone may buy spells, members may make them).
+    body.append(el('p', 'px-note', t('spellbook.noSpellsHow', 'Any Mages Guild sells spells to anyone. Join the guild to make your own at its Spellmaker.')));
     win.append(body);
     shell.append(win);
     host.append(shell);

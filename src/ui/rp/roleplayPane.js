@@ -269,7 +269,7 @@ function drawSocial(host, ui) {
 }
 
 function drawStoryteller(host, ui) {
-  const intro = ui.card(host, t('rp.pane.tellerHead', 'Storyteller'), t('rp.pane.teller', 'For developers, Dungeon Masters, and players staff lend the tools to for an evening. Others get a polite no.'));
+  const intro = ui.card(host, t('rp.pane.tellerHead', 'Storyteller'), t('rp.pane.tellerWho', 'These tools are for developers, Dungeon Masters, and players a staff member has lent them to for an evening. For anyone else the server says no.'));
   intro.append(ui.acts([[t('rp.pane.tellerHelp', 'What I can do'), ui.say('/storyteller')]]));
   const npc = ui.card(host, t('rp.pane.npcHead', 'Speak as an NPC'));
   const name = ui.input(t('rp.pane.npcName', 'NPC name (empty: the townsperson you face)'), 'rp-wide', 40);
