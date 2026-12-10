@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: With the Shift and Ctrl hotbar rows turned on, closing the pack or the spellbook (for example after changing weapons) no longer crashes the game.
 - Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
 - Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.
 - Fixed: In the Bunnyfall Grimoire and GrimoireUI looks, choices you can't use (such as Horse or Ship when you own none) now look unavailable instead of like normal buttons.

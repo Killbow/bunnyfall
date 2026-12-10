@@ -460,7 +460,11 @@ const hotbarRowTitle = (k) => (k === 1 ? t('hotbar.row.shift', 'Set II: hold Shi
 function paintExtraRows(sets, heldSet, setView, reachedOff, entity, relabel) {
   const row = mainRow;
   for (const r of extraRows) if (!sets.includes(r.set)) r.node.remove();
-  sets.forEach((k, n) => {
+  // Placed from the bottom up: each row goes in above the one placed before it (the main row first), so the anchor is
+  // always already in the bar. A row taken out earlier (pack open, another set or shape) stays in extraRows detached,
+  // and must never be the reference node of insertBefore.
+  let below = row;
+  [...sets].reverse().forEach((k) => {
     let r = extraRows.find((x) => x.set === k);
     if (!r) {
       const node = el('div', 'hb-row hb-xrow');
@@ -474,8 +478,8 @@ function paintExtraRows(sets, heldSet, setView, reachedOff, entity, relabel) {
       extraRows.push(r = { set: k, node, slots: rs });
     }
     if (relabel) r.slots.forEach((s, i) => { const t = hotbarKeyOf(i) ?? ''; if (s.key.textContent !== t) s.key.textContent = t; });
-    const before = n + 1 < sets.length ? extraRows.find((x) => x.set === sets[n + 1])?.node ?? row : row;
-    if (r.node.parentNode !== bar || r.node.nextSibling !== before) bar.insertBefore(r.node, before);
+    if (r.node.parentNode !== bar || r.node.nextSibling !== below) bar.insertBefore(r.node, below);
+    below = r.node;
     r.node.classList.toggle('hb-rowheld', heldSet === k);
     setView(k).slice(0, HOTBAR_SIZE).forEach((v) => {
       paintSlot(r.slots[v.slot], v, entity);
