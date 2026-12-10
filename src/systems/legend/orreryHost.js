@@ -17,6 +17,7 @@ import { noteAct } from '../questlines/qlActs.js';
 import { setLegendArena, legendRoomKey } from './legendBus.js';
 import { createOrreryPlate } from '../../ui/legend/orreryPlate.js';
 import { t } from '../../ui/textManager.js';
+import { createOrreryDressing } from './orreryShow.js';
 import {
   ORRERY_IDS, ORRERY_CENTRE, ORRERY_R, ORRERY_ARRIVE, ORRERY_ARRIVE_YAW, ORRERY_EXIT_AT, ORRERY_EXIT, ORRERY_RINGS,
   RING_R, RING_LIFT, RING_TUBE, RING_FALL_S, HUB_H, AXLE_TOP, SLICE_HURT, SLICE_COOL_S, DIM_EASE, SHARD_FIRST_S,
@@ -48,12 +49,13 @@ export function orreryBlock() {
 /**
  * @param {{ renderer: any, say: (text: string) => void, enter: (r: any) => void, leave: () => void, loc?: () => any,
  *   hurt?: (share: number) => void, now?: () => number, clock?: () => number,
- *   note?: (act: string) => void, rand?: () => number, lowPass?: (hz: number) => void, sound?: (id: number) => void, plate?: () => any }} deps
+ *   note?: (act: string) => void, rand?: () => number, lowPass?: (hz: number) => void, sound?: (id: number) => void, plate?: () => any,
+ *   shake?: (k: number) => void, hidden?: () => boolean, dress?: () => any }} deps
  */
 export function createOrreryHost({
   renderer, say, enter, leave, loc = () => null, hurt = () => {}, now = () => performance.now(), clock = () => Date.now(),
   note = (act) => { noteAct(act); }, rand = Math.random, lowPass = (hz) => { audio.setListenerLowPass(hz); }, sound = (id) => { try { audio.playOneShot(id, 1); } catch { } },
-  plate = () => createOrreryPlate(),
+  plate = () => createOrreryPlate(), shake = () => {}, hidden = () => false, dress = () => createOrreryDressing({ shake, hidden }),
 }) {
   /** @type {any} */ let here = null;
   /** @type {any} */ let hud = null;
@@ -77,6 +79,24 @@ export function createOrreryHost({
     });
   };
 
+  /** Ring k cracks and falls; the last one ends the fight. */
+  const crack = (/** @type {any} */ st, /** @type {number} */ k, /** @type {number} */ s, /** @type {number} */ wall) => {
+    st.broken[k] = true;
+    st.fallAt[k] = s;
+    st.frozen[k] = ringAngle(k, wall);
+    sound(SOUND.FallHard);
+    say(word(ORRERY_TEXT.cracked));
+    st.dress?.ringFalls(now(), k, st.frozen[k], st.broken.filter((/** @type {boolean} */ b) => !b).length);
+    if (st.broken.every(Boolean)) {
+      st.phase = 'settling';
+      st.endAt = s;
+      st.falls.length = 0;
+      for (const d of [...st.tells, ...st.shards]) d.hidden = true;
+      say(word(ORRERY_TEXT.settle));
+      note('corvin-orrery');
+    }
+  };
+
   /** @type {import('./legendStages.js').LegendStageHost} */
   const api = {
     name: ORRERY_IDS.stage,
@@ -84,8 +104,13 @@ export function createOrreryHost({
     hit: (r, blocks) => legendStageHit(ORRERY_IDS, r, blocks, orreryBlock),
     arriveYaw: ORRERY_ARRIVE_YAW,
     look: LOOK,
-    ask(_ask) {
-      if (here && isHere(loc())) return true;
+    /** Into the orrery; inside, the probe can crack the next ring as a swing would (`crack`). */
+    ask(ask) {
+      if (here && isHere(loc())) {
+        const k = here.broken.indexOf(false);
+        if (ask?.part === 'crack' && k >= 0 && here.phase === 'turning') crack(here, k, now() / 1000, clock() / 1000);
+        return true;
+      }
       const key = legendRoomKey() ?? 'solo';
       enter({ stage: ORRERY_IDS.stage, key, ...legendStagePixel(key) });
       return true;
@@ -110,14 +135,16 @@ export function createOrreryHost({
         watch: { watch: 0, marks: 0 }, dim: 0, veil: 0, saidWatched: false, sliceUntil: 0, struckSaid: 0,
         /** @type {Array<{ spot: number[], land: number, hit: boolean, slot: number }>} */ falls: [], nextShard: t0 + SHARD_FIRST_S,
         phase: /** @type {'turning'|'settling'|'done'} */ ('turning'), endAt: 0, said: 0, rose: false, left: false, last: now(),
+        dress: dress(), opening: true,
       };
       here = st;
+      st.dress?.open(now());
       hud ??= plate();
       void Promise.resolve(ctx.standProfFlats?.(CORVIN_FLAT.archive, CORVIN_FLAT.record, 1, [[ORRERY_CENTRE[0], HUB_H + CORVIN_FLAT.h / 2, ORRERY_CENTRE[2] + 1.2]], { dynamic: true }))
         .then((b) => { if (here === st) st.corvin = b ?? null; }, () => {});
       say(word(ORRERY_TEXT.enter));
       say(word(ORRERY_TEXT.hint));
-      ctx.addTeardown?.(() => { if (here !== st) return; here = null; quiet(); });
+      ctx.addTeardown?.(() => { if (here !== st) return; here = null; st.dress?.close(); quiet(); });
     },
     frame(where, at, view) {
       const st = here;
@@ -125,6 +152,8 @@ export function createOrreryHost({
       const ms = now(), dt = Math.min(0.25, Math.max(0, (ms - st.last) / 1000)), s = ms / 1000, wall = clock() / 1000;
       st.last = ms;
       const brokenN = st.broken.filter(Boolean).length;
+      // The title card first: no shard and no watch until the opening ends.
+      if (st.opening && !st.dress?.show.opening(ms)) { st.opening = false; st.nextShard = s + SHARD_FIRST_S; }
       // The rings: turning by the wall clock, or falling flat where they cracked.
       ORRERY_RINGS.forEach((r, k) => {
         const a = st.broken[k] ? st.frozen[k] : ringAngle(k, wall), cy = RING_R + RING_LIFT;
@@ -150,20 +179,20 @@ export function createOrreryHost({
       });
       // Eyes down: the watch, the dimming and the sound going away.
       let dimTo = 0;
-      if (st.phase === 'turning') {
+      if (st.phase === 'turning' && !st.opening) {
         const w = watchStep(st.watch, dt, view?.pitch ?? 0, brokenN);
         st.watch = { watch: w.watch, marks: w.marks };
         if (w.up && !st.saidWatched) { st.saidWatched = true; say(word(ORRERY_TEXT.watched)); }
-        if (w.mark) { hurt(w.hurt); say(word(ORRERY_TEXT.mark)); }
+        if (w.mark) { hurt(w.hurt); say(word(ORRERY_TEXT.mark)); st.dress?.marked(); }
         dimTo = w.up ? 1 : 0;
       } else if (st.phase === 'settling') dimTo = s - st.endAt < LOOK_UP_AT_S ? 1 : 0;
       st.dim += (dimTo - st.dim) * Math.min(1, dt * DIM_EASE);
       st.veil = st.phase === 'turning' ? Math.min(1, 0.3 * st.dim + 0.7 * st.watch.watch) : st.dim * 0.85;
       setCut(st.dim > 0.02 ? 300 + 12000 * (1 - st.dim) * (1 - st.dim) : 0);
       // Shards: a mark on the floor, then the shard.
-      if (st.phase === 'turning' && at && s >= st.nextShard) {
+      if (st.phase === 'turning' && !st.opening && at && s >= st.nextShard) {
         const free = [...Array(SHARD_POOL).keys()].find((i) => !st.falls.some((f) => f.slot === i));
-        if (free !== undefined) st.falls.push({ spot: shardSpot(at, rand(), rand()), land: s + SHARD_TELL_S, hit: false, slot: free });
+        if (free !== undefined) { const spot = shardSpot(at, rand(), rand()); st.falls.push({ spot, land: s + SHARD_TELL_S, hit: false, slot: free }); st.dress?.shardTell(spot); }
         st.nextShard = s + shardEvery(brokenN);
       }
       for (const f of st.falls) {
@@ -176,6 +205,7 @@ export function createOrreryHost({
         if (left <= 0 && !f.hit) {
           f.hit = true;
           sound(SOUND.Hit2);
+          st.dress?.shardLands(f.spot, at);
           if (at && st.phase === 'turning' && shardHits(f.spot, at)) hurt(SHARD_HURT);
         }
       }
@@ -189,8 +219,9 @@ export function createOrreryHost({
         if (rise >= 1 && !st.rose) { st.rose = true; st.phase = 'done'; say(word(ORRERY_TEXT.gone)); }
         if (since >= DONE_HOLD_S && !st.left) { st.left = true; quiet(); leave(); }
       }
-      hud?.set({ left: ORRERY_RINGS.length - brokenN, of: ORRERY_RINGS.length, marks: st.watch.marks });
+      hud?.set(st.opening ? null : { left: ORRERY_RINGS.length - brokenN, of: ORRERY_RINGS.length, marks: st.watch.marks });
       hud?.dim(st.veil);
+      st.dress?.frame(st, ms, s, wall, ringAngle);
     },
     swing(eye, fwd) {
       const st = here;
@@ -199,23 +230,14 @@ export function createOrreryHost({
       for (const [k, i] of joinsStruck(eye, fwd, st.broken, wall)) {
         if (st.broken[k]) continue;
         sound(SOUND.Parry6);
+        const joins = ringJoins(k, ringAngle(k, wall));
         if (!strikeJoin(st.struckAt, k, i, s)) {
+          st.dress?.joinStruck(joins[i], joins[1 - i]);
           if (s - st.struckSaid > 4) { st.struckSaid = s; say(word(ORRERY_TEXT.struck)); }
           continue;
         }
-        st.broken[k] = true;
-        st.fallAt[k] = s;
-        st.frozen[k] = ringAngle(k, wall);
-        sound(SOUND.FallHard);
-        say(word(ORRERY_TEXT.cracked));
-        if (st.broken.every(Boolean)) {
-          st.phase = 'settling';
-          st.endAt = s;
-          st.falls.length = 0;
-          for (const d of [...st.tells, ...st.shards]) d.hidden = true;
-          say(word(ORRERY_TEXT.settle));
-          note('corvin-orrery');
-        }
+        st.dress?.joinStruck(joins[i], null);
+        crack(st, k, s, wall);
       }
     },
     /** For tests and the probe: the rings, the watch and the phase. */

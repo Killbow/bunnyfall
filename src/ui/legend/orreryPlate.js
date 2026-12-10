@@ -19,11 +19,13 @@ export function createOrreryPlate({ doc = globalThis.document } = {}) {
   const marks = h('div', { doc, class: 'orrery-plate-marks' });
   const hint = h('div', { doc, class: 'orrery-plate-hint', style: { color: 'var(--ui-text-dim)', fontSize: 'var(--ui-fs-sm)' } }, ORRERY_PLATE_TEXT.down());
   const node = uiPanel({ heading: ORRERY_PLATE_TEXT.title(), doc, className: 'orrery-plate' }, [rings, marks, hint]);
-  Object.assign(node.style, { position: 'fixed', top: '58px', left: '50%', transform: 'translateX(-50%)', width: 'min(320px, 80vw)', pointerEvents: 'none', zIndex: 'var(--ui-z-hud)' });
-  // The dimming: the theme's own overlay drawn in from the edges, twice over at its strongest.
+  // Low on the screen, as Odile's plate: the top belongs to the fight's boss bar (systems/legend/legendShow.js).
+  Object.assign(node.style, { position: 'fixed', bottom: '104px', left: '50%', transform: 'translateX(-50%)', width: 'min(320px, 80vw)', pointerEvents: 'none', zIndex: 'var(--ui-z-hud)' });
+  // The dimming: the theme's own overlay drawn in from the edges, twice over at its strongest. It stands on the world's
+  // rung, over the game and under the HUD, so the vitals and the bar stay readable while it darkens the view.
   const veil = h('div', { doc, class: 'orrery-veil', 'aria-hidden': 'true' });
   Object.assign(veil.style, {
-    position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: 'var(--ui-z-hud)', opacity: '0',
+    position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: 'var(--ui-z-world)', opacity: '0',
     background: 'radial-gradient(ellipse at center, transparent 22%, var(--ui-overlay) 58%, var(--ui-overlay) 100%), radial-gradient(ellipse at center, transparent 38%, var(--ui-overlay) 82%, var(--ui-overlay) 100%)',
   });
   const reveal = (/** @type {boolean} */ on) => { node.hidden = !on; node.style.display = on ? '' : 'none'; };
