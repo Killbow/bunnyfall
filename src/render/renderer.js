@@ -1376,6 +1376,8 @@ export class Renderer {
     /** @type {Map<string, { tex: WebGLTexture, depth: number }>} WILD LANDS: relief maps by material (uploadReliefTexture) */
     this.reliefTextures = new Map();
     this._cutoutArt = new WeakSet();
+    /** Pictures that are a light's own glass or crystal (_markEmitter): their faces cast no shadow. */
+    this._emitterArt = new WeakSet();
     this._rw = { rooms: false, watch: false, live: false, rect: new Float32Array(4), rectGen: 0 };
     this._rwAcc = { n: 0, holes: false, rect: [1, 1, -1, -1], panes: [], np: 0 };
     this.outsideViewDraws = new Set();
