@@ -57,5 +57,5 @@ opposite ways top out on one line. `dressRoof` caps each ridge in the roof's own
 in the building's wall picture with clay pots on the main ridge (not temples, not the desert). Pots of houses with a
 fire in go to `roofFlues` for the smoke.
 
-Check: `node --test tools/roofLaw.test.mjs`, `node tools/roofDressAudit.mjs`, and `MODE=find ONLY=9` in cityCompare
+Check: `node --test tools/roofLaw.test.mjs`, `node tools/roofDressAudit.mjs` (`--all` for every town), and `MODE=find ONLY=9` in cityCompare
 for views from the roofs. Both switches sit under Settings, World, Grand cities.
