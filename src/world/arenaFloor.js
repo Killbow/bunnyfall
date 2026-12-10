@@ -171,7 +171,7 @@ export function arenaGroundModel(tiles, c = floorCentre()) {
   return { positions: Float32Array.from(pos), normals: Float32Array.from(nor), uvs: Float32Array.from(uv), indices: Uint32Array.from(idx), subMeshes, doors: [], colliderOnlyFrom };
 }
 // Must match the terrain shader's ROT and TRANS tables in render/renderer.js, indexed by rotated + 2 x flipped.
-const LAY = Object.freeze([(s, t) => [s, t], (s, t) => [t, 1 - s], (s, t) => [1 - s, 1 - t], (s, t) => [1 - t, s]]);
+export const LAY = Object.freeze([(s, t) => [s, t], (s, t) => [t, 1 - s], (s, t) => [1 - s, 1 - t], (s, t) => [1 - t, s]]);
 
 export function arenaFloorBlocks(real, kind = 'ladder', banners = null) {
   const made = arenaFloorBlock(kind, ARENA_BLOCK_JSON, banners);

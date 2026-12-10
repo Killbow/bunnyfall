@@ -60,7 +60,7 @@ Progression integrity pairs account-server seat and play-hour gates (`server-acc
 
 ## Seated Progression and Play-Hour Buckets
 
-Every endpoint in `PROGRESS_ROUTES` checks `seatRefusalOf` against `realm_characters` and returns `403` if the character lacks an active seat or carries a hold. `PROGRESS_LINE` (`enforce: false` by default in `realm_config`, inspected via `/v1/mod/realm-progress`) tracks eight streams in `progress_play` and `progress_hours`: `renown`, `raid`, `bounty`, `camp`, `watch`, `find`, `gather`, and `prof` (where `prof` refills at `rate: 10000` up to `cap: 20000` per play hour). When enforcement is active, empty buckets return `429 progress-play`, except `/v1/renown/xp` trims the award to the available room.
+Every endpoint in `PROGRESS_ROUTES` checks `seatRefusalOf` against `realm_characters` and returns `403` if the character lacks an active seat or carries a hold. `PROGRESS_LINE` (`enforce: false` by default in `realm_config`, inspected via `/v1/mod/realm-progress`) tracks eight streams in `progress_play` and `progress_hours`: `renown`, `raid`, `bounty`, `camp`, `watch`, `find`, `gather`, and `prof` (where `prof` refills at `rate: 10000` up to `cap: 20000` per play hour). When enforcement is active, empty buckets return `429 progress-play`; the `renown` stream is recorded but never enforced (no Renown bound since 2026-12-10).
 
 ## Lineage Validation and Peer Enemy Caps
 

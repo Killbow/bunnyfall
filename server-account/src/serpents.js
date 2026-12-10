@@ -2,13 +2,12 @@
 
 import { verifySerpentReceipt } from '../../src/net/serpentReceipt.js';
 import { SERPENT_EMBERS } from '../../src/net/serpentHoardLaw.js';
-import { renownForXp, renownSerpentXp, RENOWN_XP_MAX, RENOWN_XP_HOUR_MAX, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
+import { renownForXp, renownSerpentXp, RENOWN_XP_KEEP, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
 import { renownCharacterOk, renownNameOf, renownTrackOf, renownHeldSql } from './renownTracks.js';
 import { seededRng } from '../../src/weather/wind.js';
 
 export const SERPENT_CID_RE = /^[0-9a-f]{16}$/;
 export const SERPENT_STOOD_RENOWN = 0.5;
-const HOUR_S = 3600;
 export const SERPENT_HONOUR_TITLE = 1;
 export const SERPENT_HONOUR_AURA = 2;
 export const SERPENT_TITLE_CHANCE = 1 / 20;
@@ -50,7 +49,6 @@ export async function claimSerpent({ db, nowS, subtle, rand }, player, { receipt
     return { recorded: false, why: 'guest', ...(await serpentRecordOf({ db }, player.id)), spoils };
   }
   if (typeof character !== 'string' || !renownCharacterOk(character)) return { error: 'renown-character' };
-  const hour = Math.floor(nowS / HOUR_S);
   const before = await renownTrackOf({ db }, player.id, character);
   const xp = Math.floor(renownSerpentXp(before?.level ?? 1) * (c.x === 'stood' ? SERPENT_STOOD_RENOWN : 1));
   const nonce = hex(rand(new Uint8Array(8)));
@@ -65,10 +63,9 @@ export async function claimSerpent({ db, nowS, subtle, rand }, player, { receipt
   // that row exists. A receipt claimed twice at once pays once.
   const mine = 'EXISTS (SELECT 1 FROM serpent_kills WHERE day = ?3 AND account = ?1 AND nonce = ?4)';
   const track = 'SELECT xp FROM renown_tracks WHERE player = ?1 AND char_id = ?2';
-  const refused = `(NOT EXISTS (${track}) AND ${renownHeldSql('?1')} >= ?9)`;
+  const refused = `(NOT EXISTS (${track}) AND ${renownHeldSql('?1')} >= ?7)`;
   const want = `CASE WHEN ${refused} THEN 0 ELSE MIN(?5, MAX(0, ?6 - COALESCE((${track}), 0))) END`;
-  const room = 'CASE WHEN renown_hour >= ?8 THEN MAX(0, ?7 - renown_hour_xp) ELSE ?7 END';
-  const credit = `CASE WHEN ${mine} THEN MIN(${want}, ${room}) ELSE 0 END`;
+  const credit = `CASE WHEN ${mine} THEN ${want} ELSE 0 END`;
   const res = await db.batch([
     db.prepare(
       `INSERT OR IGNORE INTO serpent_kills (day, account, boss, hull, char_id, xp, nonce, at, stones, body, title, aura)
@@ -78,16 +75,14 @@ export async function claimSerpent({ db, nowS, subtle, rand }, player, { receipt
     db.prepare(
       `UPDATE players SET
          renown_last_credit = ${credit},
-         renown_hour_xp = CASE WHEN ${mine} THEN (CASE WHEN renown_hour >= ?8 THEN renown_hour_xp + ${credit} ELSE ${credit} END) ELSE renown_hour_xp END,
-         renown_hour = CASE WHEN ${mine} THEN MAX(renown_hour, ?8) ELSE renown_hour END,
-         serpent_honours = CASE WHEN ${mine} THEN serpent_honours | ?10 ELSE serpent_honours END
+         serpent_honours = CASE WHEN ${mine} THEN serpent_honours | ?8 ELSE serpent_honours END
        WHERE id = ?1
        RETURNING renown_last_credit AS credit`,
-    ).bind(player.id, character, c.d, nonce, xp, RENOWN_XP_MAX, RENOWN_XP_HOUR_MAX, hour, RENOWN_TRACKS_MAX, bits),
+    ).bind(player.id, character, c.d, nonce, xp, RENOWN_XP_KEEP, RENOWN_TRACKS_MAX, bits),
     db.prepare(
       `UPDATE renown_tracks SET xp = MIN(?5, xp + (SELECT renown_last_credit FROM players WHERE id = ?1)), name = COALESCE(?6, name), updated_at = ?7
        WHERE player = ?1 AND char_id = ?2 AND ${mine}`,
-    ).bind(player.id, character, c.d, nonce, RENOWN_XP_MAX, renownNameOf(name), nowS),
+    ).bind(player.id, character, c.d, nonce, RENOWN_XP_KEEP, renownNameOf(name), nowS),
     db.prepare(
       `INSERT INTO renown_tracks (player, char_id, name, xp, created_at, updated_at)
        SELECT ?1, ?2, ?5, renown_last_credit, ?6, ?6 FROM players

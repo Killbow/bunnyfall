@@ -3,7 +3,6 @@
 import { DB_ROOT } from './service.js';
 import { stepBudget } from './budget.js';
 import { RAID_CLAIMS_DAY_MAX } from './raids.js';
-import { RENOWN_XP_HOUR_MAX } from '../../src/net/renown.js';
 import { WATCH_DAY_CAP, BOUNTY_CAMPS_DAY } from '../../src/net/townSeatLaw.js';
 import { WATCH_TICK_MS } from '../../src/net/watchReceipt.js';
 import { TIDE_EFFECTS } from '../../src/net/tideLaw.js';
@@ -12,10 +11,13 @@ import { writXp } from '../../src/net/professionLaw.js';
 // Must match GAME_DAY_REAL_HOURS in src/worldEvents/raidingParties.js.
 const RAID_GAME_DAY_HOURS = 2;
 
+// The hourly Renown bound was removed on 2026-12-10; this line only records the rate it used to hold for the ledger.
+const RENOWN_XP_HOUR_LEDGER = 15_000;
+
 export const PROGRESS_LINE = Object.freeze({
   enforce: false,
   streams: Object.freeze({
-    renown: Object.freeze({ rate: RENOWN_XP_HOUR_MAX, cap: RENOWN_XP_HOUR_MAX }),
+    renown: Object.freeze({ rate: RENOWN_XP_HOUR_LEDGER, cap: RENOWN_XP_HOUR_LEDGER }),
     raid: Object.freeze({ rate: RAID_CLAIMS_DAY_MAX / RAID_GAME_DAY_HOURS, cap: RAID_CLAIMS_DAY_MAX }),
     bounty: Object.freeze({ rate: BOUNTY_CAMPS_DAY, cap: BOUNTY_CAMPS_DAY }),
     camp: Object.freeze({ rate: TIDE_EFFECTS.orcsCampsDay, cap: TIDE_EFFECTS.orcsCampsDay }),

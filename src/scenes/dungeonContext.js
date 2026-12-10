@@ -383,6 +383,7 @@ import { createSearchRoom } from '../items/searchRoom.js';   // GRAVE-PARTY: who
 import { monsterVolume } from '../audio/monsterVolume.js';   // MONSTER-VOL: a monster's pain cry rides the Audio tab's Monster Volume
 import { prefetchDungeonAssets } from './dungeonPrefetch.js';
 import { applyFoeFallDamage, foeFrameSpeedDivisor } from '../characters/foeFall.js';
+import { legendSwing } from '../systems/legend/legendBus.js';   // Legend arenas hear a melee hit frame here (a beat on Odile's stage, a blow at an orrery join)
 
 
 
@@ -7779,6 +7780,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         // swing sound is ArrowShoot at frame 4 of the release.
         if (ev === 'bowSound') { audio.playOneShot(SOUND.ArrowShoot, 1.1); continue; }
         if (ev !== 'hit' || !playerFeet) continue;
+        if (!isBowWeapon(playerWeapon.weapon)) legendSwing(eye, [-aimed[2], -aimed[6], -aimed[10]]);   // Legend arenas: the hit frame of a melee swing
         // AUDIT 17k / Mac's report: null weapon = fists, never a bow
         // (the ?. is load-bearing - this raw deref threw on EVERY
         // bare-handed strike frame, the fist crash)

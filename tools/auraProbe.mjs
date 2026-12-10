@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { DAWN_R, DAWN_INNER_M, DAWN_HZ, DAWN_CLIMB, DAWN_START, DAWN_SPIRE_H, dawnMarkAngle } from '../src/render/auraRing.js';
 import { SAGE_RUNE_R, SAGE_ROOTS, SAGE_ROOT_M, SAGE_ROOT_PAD, SAGE_PUFFS, SAGE_PUFF_A, sagePuff, sageRoot, sageClock } from '../src/render/auraRing.js';
 import { glyphEdges, CLOAK_GLYPH, RESONANCE_R, RESONANCE_COLUMNS, RESONANCE_CELLS, RESONANCE_PITCH_M, AURA_LIFT_M, resonanceLit, resonanceClock, MAELSTROM_R, MAELSTROM_ARMS, maelstromArmAngle, auraClock, WARREN_R, WARREN_RING_IN, WARREN_BUNNIES, WARREN_BUNNY_M, WARREN_BUNNY, WARREN_LEAN, WARREN_PRINTS, warrenBunny, warrenClock, warrenPrintsInto } from '../src/render/auraRing.js';
+import { ORRERY_RINGS, ORRERY_W, CLOAK_SHOULDER_Y, orreryPoint, orreryRatesWhole, AURA_LOOK } from '../src/render/auraRing.js';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -450,6 +451,25 @@ try {
   check('Sentinel\'s Banner stays crimson-led', tints.sentinelbanner[1] < tints.sentinelbanner[0] * 0.85, tints.sentinelbanner.map(Math.round).join(','));
   const paleness = (c) => c[2] / Math.max(1, c[0]);
   check('Golden Scales run paler (whiter) than Gilded Ledger', paleness(tints.goldenscales) > paleness(tints.gildedledger) + 0.05, `${tints.gildedledger.map(Math.round)} / ${tints.goldenscales.map(Math.round)}`);
+  // ORRERY'S TURNING (Legend 3): three thin tilted rings about the chest, no wall, a faint pool
+  check("Orrery's Turning: every rate whole over the clock", orreryRatesWhole());
+  check("Orrery's Turning: its cards are its rings", AURA_LOOK.orreryturning.glyphs === ORRERY_RINGS.length * 32 && AURA_LOOK.orreryturning.flameH === ORRERY_W);
+  const orT = 7.25, orEye = [0.4, 1.3, 3.2], orAt = [0, 1.0, 0];
+  const orOn = ORRERY_RINGS.flatMap((_, k) => [0.4, 1.9, 3.4, 4.9].map((th) => orreryPoint(k, th, orT, CLOAK_SHOULDER_Y)));
+  const orOff = [[0, 0.3, 0.75], [0.75, 0.25, 0], [-0.75, 0.6, 0], [0, 2.3, 0]];
+  const or = (t, k, pts, none = false) => page.evaluate(([e, tt, kk, ps, a, n]) => window.draw(e, tt, kk, ps, 'orreryturning', a, 0, 1, -1, null, { strict: true, none: n }), [orEye, t, k, pts, orAt, none]);
+  const orBare = await or(orT, 1, [...orOn, ...orOff], true), orGot = await or(orT, 1, [...orOn, ...orOff]);
+  if (shotsAt) await page.locator('#c').screenshot({ path: join(shotsAt, 'aura-orreryturning.png') });
+  check("Orrery's Turning: draws with no GL error", orGot.error === 0 && orGot.drawn === 1, `error ${orGot.error}, drawn ${orGot.drawn}`);
+  const orLit = orGot.px.slice(0, orOn.length).filter((c, i) => lum(c) - lum(orBare.px[i]) > 60).length;
+  check("Orrery's Turning: the rings stand about the chest", orLit >= orOn.length * 0.75, `${orLit} of ${orOn.length} lit`);
+  const orStray = orGot.px.slice(orOn.length).map((c, i) => lum(c) - lum(orBare.px[orOn.length + i]));
+  check("Orrery's Turning: no wall at the feet, nothing over the head", orStray.every((d) => d < 30), orStray.join(','));
+  const orB = await or(p.period - 1 / 240, 1, orOn), orA = await or(1 / 240, 1, orOn);
+  const orJump = Math.max(...orB.px.map((c, i) => Math.abs(lum(c) - lum(orA.px[i]))));
+  check("Orrery's Turning: no jump where the clock wraps", orJump <= 45, `${orJump}`);
+  const orCold = await or(orT, 0, orOn);
+  check("Orrery's Turning: unkindled, no ring stands", orCold.px.every((c, i) => Math.abs(lum(c) - lum(orBare.px[i])) < 6));
   check('no page error', errs.length === 0, errs.join('; '));
 } finally {
   await browser.close();

@@ -33,6 +33,7 @@ import { egSink } from '../egEconomy.js';
 import { startsEg } from '../egStarts.js';
 import { claimLamp } from '../lamp.js';
 import { claimQl, QL_STATUS } from '../questlines.js';
+import { claimLegendChapter, LEGEND_STATUS } from '../legend.js';
 import { creditTerritory } from '../territory.js';
 import { creditGate, creditRenown } from '../seatInfluence.js';
 import {
@@ -257,6 +258,13 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     return json(r, 200, origin);
   }
 
+  // BUNNYFALL: Legend ranks - a finished chapter raises the seated character's rank (legend.js)
+  if (path === '/v1/legend/chapter' && request.method === 'POST') {
+    const r = await claimLegendChapter(ctx, who.player, { character: body.character, chapter: body.chapter });
+    if ('error' in r) return json(r, LEGEND_STATUS[/** @type {keyof typeof LEGEND_STATUS} */ (r.error)] ?? 400, origin);
+    return json(r, 200, origin);
+  }
+
   if (path === '/v1/arena/claim' && request.method === 'POST') {
     const r = await claimArena(ctx, who.player, body.receipt, await gatePublicKey(env, subtle), { character: body.character ?? null, name: body.name ?? null });
     if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' || r.error === 'busy' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
@@ -338,6 +346,7 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
   if (path === '/v1/renown/xp' && request.method === 'POST') {
     const r = await reportRenownXp(ctx, who.player, { character: body.character, xp: body.xp, name: body.name ?? null, rid: body.rid ?? null });
     if (r.error) return no(r.error, r.error === 'renown-full' ? 409 : 400, origin);
+    // Every credited point moves seats and territory, XP kept past Renown 50 included (owner's call, 2026-12-10).
     if (body.region != null && r.credited > 0 && !r.repeat) await creditRenown(ctx, who.player, env, { character: body.character, region: body.region, xp: r.credited });
     if (body.region != null && r.credited > 0 && !r.repeat) await creditTerritory(ctx, who.player, { character: body.character, region: body.region, xp: r.credited }).catch((e) => console.warn('[territory] credit failed', e?.message ?? e));
     await progressSpent(ctx, who.player.id, path, r);
