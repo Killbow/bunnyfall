@@ -78,11 +78,11 @@ export function withPlayerLights(base, ...lights) {
   const keep = (base.length / 4) * 4;
   const out = lightList(keep / 4 + live.length);
   // The carried mask has one byte per light in list order, because dropped and thrown torches share this list
-  // and keep their glare.
+  // and keep their glare. A 2 is a carried light that also casts no fog glow (the caster's own candle in first person).
   const carried = new Uint8Array(keep / 4 + live.length);
   live.forEach((l, i) => {
     packLight(out, i, l);
-    if (l.carried) carried[i] = 1;
+    if (l.carried) carried[i] = l.noFogGlow ? 2 : 1;
   });
   copyLights(out, live.length, base, 0, keep / 4);
   if (base.carried) carried.set(base.carried.subarray(0, keep / 4), live.length);

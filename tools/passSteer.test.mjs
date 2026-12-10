@@ -3,7 +3,7 @@
 // crossing that takes them (a cart never a footbridge, nor water deeper than a ford).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { passToward, crossesWater, lineBlocked } from '../src/travel/passSteer.js';
+import { passToward, crossesWater, lineBlocked, passSteerTarget } from '../src/travel/passSteer.js';
 import { passLane, CLIFF_DIALS } from '../src/world/cliffForms.js';
 import { setRiverSource, indexRivers } from '../src/world/riverField.js';
 
@@ -52,4 +52,36 @@ test('ground steeper than the walk limit blocks a line, gentle ground does not',
   const wall = (gx, gy) => (gy > 1000 ? 80 : 20);
   assert.ok(lineBlocked(500, 990, 500, 1010, wall, { cart: false }));
   assert.ok(!lineBlocked(500, 990, 500, 1010, (gx, gy) => gy * 0.5, { cart: false }));
+});
+
+/** A cart walked straight at passSteerTarget's target: where it ends, and the most visits to one pass point. */
+function walk(from, to, steps = 6000) {
+  const steer = { reset() {} }, key = {}, visits = new Map();
+  let [gx, gy] = from, last = null;
+  for (let k = 0; k < steps && Math.hypot(to[0] - gx, to[1] - gy) >= 3; k++) {
+    const t = passSteerTarget(steer, key, gx * 256, (gy - 128) * 256, { x: to[0] * 256, z: (to[1] - 128) * 256 }, true);
+    if (steer._pass && steer._pass !== last) { const id = `${steer._pass.gx},${steer._pass.gy}`; visits.set(id, (visits.get(id) ?? 0) + 1); }
+    last = steer._pass;
+    const dx = t.x / 256 - gx, dy = t.z / 256 + 128 - gy, L = Math.hypot(dx, dy);
+    if (L > 0) { const m = Math.min(0.5, L); gx += (dx / L) * m; gy += (dy / L) * m; }
+  }
+  return { at: [gx, gy], most: Math.max(0, ...visits.values()) };
+}
+
+test('a cart crosses a bridge once and goes on, even where the river bends back across its way', () => {
+  const gx0 = 40000, gy0 = 30000, pt = (x, y) => [x, y, 24, 50, 54];
+  // A U: west to east along gy0, north, then back west along gy0 + 60.
+  const reach = { id: 0, cls: 2, down: -1, pts: Float32Array.from([pt(gx0 - 300, gy0), pt(gx0 + 100, gy0), pt(gx0 + 100, gy0 + 60), pt(gx0 - 300, gy0 + 60)].flat()) };
+  const crossings = [
+    { gx: gx0 - 120, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 },
+    { gx: gx0 - 200, gy: gy0 + 60, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 },
+  ];
+  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [], crossings }));
+  const one = walk([gx0 - 120, gy0 - 40], [gx0 - 120, gy0 + 30]);
+  assert.ok(Math.hypot(one.at[0] - (gx0 - 120), one.at[1] - (gy0 + 30)) < 3, `arrives past one crossing: ${one.at}`);
+  assert.equal(one.most, 1, 'each end of the bridge once');
+  const two = walk([gx0 - 120, gy0 - 40], [gx0 - 120, gy0 + 100]);
+  assert.ok(Math.hypot(two.at[0] - (gx0 - 120), two.at[1] - (gy0 + 100)) < 3, `arrives past both arms: ${two.at}`);
+  assert.equal(two.most, 1, 'the first bridge is not taken back');
+  setRiverSource(null);
 });

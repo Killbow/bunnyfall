@@ -536,6 +536,7 @@ uniform mat3 uViewRot;              // world from view: the view's rotation, tra
 uniform vec4 uPointLights[${maxLights}];
 uniform vec3 uPointColors[${maxLights}];
 uniform int uPointCount;
+uniform ivec2 uNoFogGlow;           // bit i set: light i casts no fog glow
 uniform float uScatter;             // the lane's gain x the fog's density (uELScatter's own value)
 uniform float uExposure;
 ${shadow}
@@ -555,6 +556,7 @@ void main() {
     vec4 Lr = uPointLights[i];
     vec3 rel = Lr.xyz - uCamPos;
     float range = Lr.w;
+    if (((i < 32 ? uNoFogGlow.x : uNoFogGlow.y) >> (i & 31) & 1) != 0) continue;
     if (length(rel) > dist + range) continue;   // EL6: a lantern farther than the ray reaches plus its range glows on no part of it
     int k = uCasterOf[i];
     if (k < 0) { acc += elScatter(rel, range, dir, dist) * uPointColors[i]; continue; }   // no map (the hand's light, a far lantern): the closed form, as before
@@ -965,7 +967,7 @@ export class AirPass {
     this.volLinear = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     if (opts.glsl) {
       try {
-        const vol = P(QUAD_VS, volFs(opts.glsl, opts.maxLights ?? 48, this.volLinear), ['uDepth', 'uProjInfo', 'uRect', 'uCanvas', 'uCamPos', 'uViewRot', 'uPointLights', 'uPointColors', 'uPointCount', 'uScatter', 'uExposure', 'uAdapt']);
+        const vol = P(QUAD_VS, volFs(opts.glsl, opts.maxLights ?? 48, this.volLinear), ['uDepth', 'uProjInfo', 'uRect', 'uCanvas', 'uCamPos', 'uViewRot', 'uPointLights', 'uPointColors', 'uPointCount', 'uNoFogGlow', 'uScatter', 'uExposure', 'uAdapt']);
         if (this.volLinear) this.programs.volTone = P(QUAD_VS, volToneFs(opts.glsl), ['uSrc', 'uScatter', 'uExposure', 'uAdapt']);
         const p = vol.p;
         // These uniform names must match the ones ShadowPass.upload binds by.
@@ -1380,6 +1382,7 @@ export class AirPass {
     gl.uniform4fv(P.vol.uPointLights, L);
     gl.uniform3fv(P.vol.uPointColors, f.pointColors ?? this._ones.subarray(0, n * 3));
     gl.uniform1i(P.vol.uPointCount, n);
+    gl.uniform2i(P.vol.uNoFogGlow, f.noFogGlow[0], f.noFogGlow[1]);
     gl.uniform1f(P.vol.uScatter, f.scatter);
     gl.uniform1f(P.vol.uExposure, f.exposure ?? 1);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.adapt[this.adaptIndex].tex); gl.uniform1i(P.vol.uAdapt, 1);
