@@ -5,9 +5,9 @@ import { isExteriorWindow } from '../world/climateSwaps.js';
 import { interiorGlassMask, interiorWindowOf } from '../world/interiorGlass.js';
 import { homeLookPart } from '../world/homeLook.js';
 
-// Pseudo-archives for the generated pictures; keep them clear of the other generated archives, such as 38192.
-export const MAGIC_OUTSIDE_ARCHIVE = 38340;
-export const MAGIC_STARS_ARCHIVE = 38341;
+// Keep these pseudo-archive numbers registered in world/eliteGates/pseudoArchives.js.
+export const MAGIC_OUTSIDE_ARCHIVE = 38361;
+export const MAGIC_STARS_ARCHIVE = 38362;
 
 const clamp8 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 255 ? 255 : v | 0);
 function hash2(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ seed) {
