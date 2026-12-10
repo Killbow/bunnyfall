@@ -107,6 +107,8 @@ export const CONTENT = Object.freeze({
   'quests.main': true,
   // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
   critters: true,
+  // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).
+  critterPals: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
