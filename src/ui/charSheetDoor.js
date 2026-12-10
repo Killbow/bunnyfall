@@ -1,6 +1,6 @@
 import { PIXEL_FAMILIES } from './pixelifyFive.js';
 import { eventActions } from './input.js';
-import { mountEnhancedChunk, paintChunkNotice } from './enhancedChunk.js';
+import { mountEnhancedChunk, paintChunkNotice, loadEnhancedMenu } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { revenantStarsOver } from './firmamentOver.js';
 import { pauseMenuHooks, pauseMenuAct, openPauseFlow } from './pauseDoor.js';
@@ -121,7 +121,7 @@ function enhancedSheetPageOverlay(hooks, entity = null, pause = null) {
   function remountPage(at = 'stats') {
     landing = at;
     mountEnhancedChunk({
-      load: () => import('./enhancedMenu.js'),
+      load: loadEnhancedMenu,
       alive: () => !fired, host, onDismiss: close, label: 'charsheet',
       mount: (mod) => { seams = mod; view = mod.mountEnhancedMenu(host, pageOpts()); },
     });
@@ -129,7 +129,7 @@ function enhancedSheetPageOverlay(hooks, entity = null, pause = null) {
 
   globalThis.addEventListener?.('keydown', onSheetKey, true);
   mountEnhancedChunk({
-    load: () => import('./enhancedMenu.js'),
+    load: loadEnhancedMenu,
     alive: () => !fired, host, onDismiss: close, label: 'charsheet',
     mount: (mod) => { seams = mod; view = mod.mountEnhancedMenu(host, pageOpts()); },
   });

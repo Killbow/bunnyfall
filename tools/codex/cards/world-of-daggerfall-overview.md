@@ -13,6 +13,8 @@ files:
   - "src/world/terrainSampler.js"
   - "src/scenes/world.js"
   - "tools/worldOfDaggerfallAssets.mjs"
+  - "src/world/wodPrefabBundle.js"
+  - "src/world/wodRegionIndex.js"
 routes: []
 tables: []
 replacesBible:
