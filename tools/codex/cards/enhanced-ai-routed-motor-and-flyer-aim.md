@@ -27,7 +27,7 @@ invariants:
   - "Waypoints set x and z only. The enemy keeps its own y, so flyers do not stall on waypoint height."
   - "The routed final leg aims y through EnemyAI._aimY(predictedFeetY) (src/characters/enemyMotor.js:1366), the same height classic destination targeting uses (AUDIT 62 F1)."
   - "_stuckWatch runs _fallCheck along its heading before nudging, and moves feet only through collider.move."
-  - "The stuck nudge probes `_fallCheck` with `obstacleDetected`, `foundUpwardSlope`, and `foundDoor` cleared, because `_fallCheck` (`src/characters/enemyMotor.js`) answers no fall while any of them is set. It restores all three afterward."
+  - "The stuck nudge probes `_fallCheck` with `obstacleDetected`, `foundUpwardSlope`, and `foundDoor` cleared, because `_fallCheck` (`src/characters/enemyMotor.js`) reports no fall while any of them is set. It restores all three afterward."
   - "`EnhancedGuardEnemyAI` keeps routed movement and adds the same wanted-only wall climb as the classic `GuardEnemyAI`; it never grants climbing to ordinary enemies or allied defenders."
   - "A wanted guard's roof jump can cross a gap between disconnected navmesh islands. Stuck nudges yield while the guard lines up a jump, is in flight, or climbs."
   - "Searching guards route to the current search point and discard that path when the point changes or the guard regains contact."

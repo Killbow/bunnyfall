@@ -25,7 +25,7 @@ invariants:
   - "Sun shafts lean along the sun of the clock, tilted south by sunTiltNow (worldClock.js), so they agree with the shadows of the outdoor daylight lane."
 traps:
   - "?atmoSeason= pins the season of the air only; the ground and trees keep the calendar season."
-  - "A frame or draw that throws stills the air for the session (broken) and logs [atmo] once, so a bug never takes the frame down."
+  - "A frame or draw that throws an error stops the air for the session (broken) and logs [atmo] once, so a bug never takes the frame down."
 dfu: []
 tags:
   - atmosphere
@@ -35,4 +35,4 @@ tags:
 
 # Life in the Air (AIR1)
 
-`src/render/atmosphere.js` is one instanced draw of up to 700 sprites: drift on the wind, butterflies that shy from the player, fireflies near the ground, bird flocks every 14 to 26 seconds, and sun shafts while the sun stands between heights 0.1 and 0.4. `atmosphereHost.js` steps it from `skyFrame.js` and draws it in `airFrame.js`; `?atmoDebug` exposes it as `window.__atmo`.
+`src/render/atmosphere.js` is one instanced draw of up to 700 sprites: drift on the wind, butterflies that shy from the player, fireflies near the ground, bird flocks every 14 to 26 seconds, and sun shafts while the sun is between heights 0.1 and 0.4. `atmosphereHost.js` steps it from `skyFrame.js` and draws it in `airFrame.js`; `?atmoDebug` exposes it as `window.__atmo`.

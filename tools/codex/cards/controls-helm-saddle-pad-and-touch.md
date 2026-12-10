@@ -57,7 +57,7 @@ traps:
   - "Tap buttons call `preventDefault` on `mousedown` so they never take keyboard focus; a focused button is clicked again by the next Space or Enter, such as the keyup that leaves the helm."
   - "Saddle panel buttons cancel `mousedown` so they never keep keyboard focus; a focused button is clicked again by the next Space or Enter that look keys send through."
   - "`synth` dispatches pad key events on `document` (on `window` only when there is no document), because a window-targeted event never reaches document listeners, including the capture listener in `src/ui/enhancedControls.js` that binds buttons."
-  - "Under Plus, buttons held when a window opens or closes go into `P.stale` and are ignored until released, so the press that opened a window is not read again as Back, or the closing press as Inventory."
+  - "Under Plus, buttons held when a window opens or closes go into `P.stale` and are ignored until released, so the button press that opened a window is not read again as Back, and the press that closed it is not read as Inventory."
   - "`src/ui/hudPlacer.js` stays import-free so modules on the quest herald path, such as `src/ui/enhancedNotice.js`, can request a layout sweep through `placeHudPieces` without importing `src/ui/hudLayout.js`, which seats its sweep through `seatHudPlacer`."
   - "attachGamepad calls noteHostInput before it returns null for a missing Gamepad API, so hostPaused in src/ui/input.js, read by the hotbar keys, still sees the host's paused hook when no pad is present."
   - "src/ui/enhancedControls.js is imported dynamically after attach; paneCapturing reads false until the import resolves and stays false if it fails."

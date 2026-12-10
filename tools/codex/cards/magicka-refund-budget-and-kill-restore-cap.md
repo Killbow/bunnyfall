@@ -23,7 +23,7 @@ related:
 invariants:
   - "Magicka handed back by a hit or a cast goes through `refundMana(entity, amount)`: one budget per caster that refills `REFUND.perSecondPct` (0.25%) of max magicka a second and holds at most `REFUND.burstPct` (5%)."
   - "Soul Lance refunds `min(damage x 1/4, paid x SOUL_LANCE_PAID_MOST)`; the Panoply refunds once per cast (its `lastCost` clears); Unravel, Beguile and Conduit use the same budget."
-  - "Kill restores go through `killMana(entity, foe, pct)`: all restores for one foe together at most `KILL_RESTORE_MOST` (15) percent of max magicka."
+  - "Kill restores go through `killMana(entity, foe, pct)`: all restores for one enemy together at most `KILL_RESTORE_MOST` (15) percent of max magicka."
   - "Online, Inability To Regen Spell Points is worth 0 class points (`advDisAdjustment`), because resting ignores it there."
   - "In-fight regeneration (F2, M16, M20): online only the Firmament `mpRegen` (at most 1% of max magicka a magic round); offline `offlineManaRound` gives `SPELL_ECONOMY.OFFLINE_REGEN_PCT` (8%) every round, except to a class with Inability To Regen Spell Points. The 25% income budget is relaxed offline (M20)."
 traps:

@@ -20,11 +20,11 @@ replacesBible: []
 related:
   - royal-wagon
 invariants:
-  - "Furniture stands anywhere in the room, as in a house (the owner, 2026-12-02): the royal host has no `placeOk` and the decorator's deps in worldModes.js carry none, so only the house rules apply."
-  - "Royal pieces are models `991840`..`991844` (desk, bookcase, telescope, star hanging, chaise), pictures on archive `99184`, listed after the catalogue and offered wherever furniture is (homes too), at the size price, grouped by `decorNames.js`."
-  - "No templates, no Decorators row and no paint menu in the royal room; the Caravan's `CARAVAN_TEXT` and catalogue are unchanged. The Honor Shop shows in both caravan rooms (honorShopRoom, card online-party-honor)."
+  - "Furniture can be placed anywhere in the room, as in a house (project owner's ruling, 2026-12-02): the royal host has no `placeOk` and the decorator's dependencies in worldModes.js supply none, so only the house rules apply."
+  - "Royal pieces are models `991840`..`991844` (desk, bookcase, telescope, star hanging, chaise), pictures on archive `99184`, listed after the catalog and offered wherever furniture can be placed (homes too), priced by size, and grouped by `decorNames.js`."
+  - "The royal room has no templates, no Decorators row, and no paint menu; the Caravan's `CARAVAN_TEXT` and catalog are unchanged. The Honor Shop shows in both caravan rooms (honorShopRoom, card online-party-honor)."
 traps:
-  - "Nothing keeps the walkway, the door or the Star Reader clear: a piece can block them, as in a house."
+  - "Nothing keeps the walkway, the door, or the Star Reader clear, so a piece can block them, as in a house."
 dfu: []
 tags:
   - royal-wagon
@@ -33,15 +33,15 @@ tags:
 
 # Royal Caravan: Furnishing Its Room
 
-The owner furnishes the Royal Caravan's room with the ordinary decorator. The whole catalogue is offered, plus five
-royal pieces built by code (`royalDecorModels.js`) and painted from `ROYAL_PALETTE` (`royalDecorArt.js`).
+The owner furnishes the Royal Caravan's room with the ordinary decorator. The whole catalog is offered, plus five
+royal pieces built in code (`royalDecorModels.js`) and painted from `ROYAL_PALETTE` (`royalDecorArt.js`).
 
-**Storage** is as in the Caravan. Pieces go in the save's scene cache under `ROYAL_SCENE_NAME`, unturned
-(`turnCaravanScene`), and paid from the purse. Guests stand the owner's list from the relay's `caravan` document,
+**Storage** works as in the Caravan. Pieces are stored in the save's scene cache under `ROYAL_SCENE_NAME` without being turned
+(`turnCaravanScene`) and are paid for from the purse. Guests see the owner's list from the relay's `caravan` document,
 which only the owner writes. The account service stores nothing.
 
-**No rule of its own.** Phase C kept furniture in zones A and B; the owner found that too tight (2026-12-02), so
-`royalFurnish.js` is gone and a piece stands anywhere the house rules allow. `ROYAL_ZONES` and `ROYAL_DOOR_CLEAR` now
+**No rule of its own.** Phase C limited furniture to zones A and B; the project owner found that too tight (2026-12-02), so
+`royalFurnish.js` is gone and a piece can be placed anywhere the house rules allow. `ROYAL_ZONES` and `ROYAL_DOOR_CLEAR` now
 only place the lanterns.
 
 A brass lantern hangs over zone B (`royalRoomDraw.js`), drawn per frame with no id or collider. Furniture sync and

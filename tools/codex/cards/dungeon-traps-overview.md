@@ -19,8 +19,8 @@ related:
   - online-coop-shared-dungeon-and-interior-rooms
   - dungeon-exploration-aids-overview
 invariants:
-  - "Traps are laid on the first dungeon frame from editor markers 199.15 and 199.19, seeded by the map id, with every layout ray filtered to the static `dungeon` collider bucket, so every client lays the same traps whatever doors stand open."
-  - "Doors and movers stay 3 m clear by their rest matrix (`object.base`) and bounding sphere, never their live matrix."
+  - "Traps are laid on the first dungeon frame from editor markers 199.15 and 199.19, seeded by the map id, with every layout ray filtered to the static `dungeon` collider bucket, so every client lays the same traps whichever doors are open."
+  - "Traps are placed at least 3 m from doors and movers, measured from their rest matrix (`object.base`) and bounding sphere, never their live matrix."
   - "Online `dungeon-traps` is a whole room mod (ONLINE_WHOLE_MODS): every key reads its shipped default."
   - "Each client runs its own traps for its own player; no trap state goes on the wire, and monsters neither trigger nor take trap damage."
   - "Trap meshes live in pseudo-archive 112396 (TRAP_ARCHIVE) and join the level's `dynamicDraws` only while shown."
@@ -37,6 +37,6 @@ tags:
 
 # Dungeon Traps Port
 
-GoatBoy-11's Dungeon Traps 1.2.1, ten of its twenty kinds: spikes, arrows, darts, blades, bear traps, rockfall, glyphs, gas, alarms, flame jets. `trapLaw.js` holds the pure rules (`pickSites`, `detectChance`, `disarmResult`, `trapDamage`); `dungeonTraps.js` lays and runs them; `dungeonTrapsHost.js` reads the settings and lends poison, fire saves, glyph spells (cast with `bypassChance`, saves kept) and the movement hold (`registerPlayerHold('dungeonTraps')`).
+GoatBoy-11's Dungeon Traps 1.2.1, ten of its twenty kinds: spikes, arrows, darts, blades, bear traps, rockfall, glyphs, gas, alarms, flame jets. `trapLaw.js` holds the pure rules (`pickSites`, `detectChance`, `disarmResult`, `trapDamage`); `dungeonTraps.js` lays and runs them; `dungeonTrapsHost.js` reads the settings and lends poison, fire saves, glyph spells (cast with `bypassChance`, saves still apply) and the movement hold (`registerPlayerHold('dungeonTraps')`).
 
-The dungeon host wires it with `TRAPS1` lines: the frame tick in `drawFoes`, `targets()`, the `trap:<i>` arm of `takeLoot` (grab presses, steal disarms, info describes), the hover namer, `reset()` on load and `dispose()` on destroy.
+The dungeon host wires it with `TRAPS1` lines: the frame tick in `drawFoes`, `targets()`, the `trap:<i>` arm of `takeLoot` (Grab presses the trigger, Steal tries to disarm it, and Info describes it), the hover namer, `reset()` on load and `dispose()` on destroy.

@@ -27,7 +27,7 @@ invariants:
   - "Walk = (LiveSpeed + 150) / 39.5. Run = undragged base * (1.35 + Running / 200). Sneak = speed / 2 - 1 / CLASSIC_TO_UNITY_RATIO."
   - "Crouch uses CROUCH_HEIGHT = 0.9 and CROUCH_EYE_HEIGHT = 0.8, and the height change runs over HEIGHT_TIMER_FAST = 0.10 s."
   - "Climbing chance is clamped to 5..95. Climb speed = baseSpeed / 3, doubled when enhanced."
-  - "Minute fatigue drains scale by FATIGUE_DRAIN_SCALE = 0.75 (src/characters/statMods.js). Standing still on the ground pays no drain (FATIGUE-IDLE)."
+  - "Per-minute fatigue drain is scaled by FATIGUE_DRAIN_SCALE = 0.75 (src/characters/statMods.js). Standing still on the ground does not drain fatigue (FATIGUE-IDLE)."
   - "Running clears the toggled sneak mode, and it does not return when the run stops, as in DFU's input speed adjustment. A held sneak key latches again on the next frame."
 traps:
   - "isSneaking must also latch while crouched, otherwise crouched movement fails the stealth half-speed check (IsMovingLessThanHalfSpeed)."
@@ -59,4 +59,4 @@ Locomotion speeds, stance height transitions, swimming, drowning, classic wall c
 - **Swimming, levitation, and breath:** `LEVITATE_MOVE_SPEED` is `4.0`. Swim speed equals `base * (Swimming / 200) + base / 4` with vertical look zeroed; `exteriorSwimLatch` and `exteriorSwimming` drive outdoor swimming and waive fall damage. `breathStep` and `deepBreath` read `maxBreath` from `statMods` and apply the Argonian refund plus the Kynareth temple bonus.
 - **Climbing and stealth:** Classic climbing moves at `baseSpeed / 3` (doubled when enhanced), clamps skill checks to `5..95` at cadences `START_CLIMB_SKILL_CHECK_FREQUENCY = 14` and `CONTINUE_CLIMBING_SKILL_CHECK_FREQUENCY = 15`, and derives `CLIMB_CAP_LOW` from `CLIMB_SIDE_REACH = CAPSULE_RADIUS + 0.1`. Stealth uses `2 * ((trunc(dist / GLOBAL_SCALE) * liveStealth) >> 10)`, while `blockedByIllusionEffect` rolls `8%` see-through against chameleon, `4%` against shade, and honors `seesThroughInvisibility` across 13 enemy kinds.
 
-On the ground, double-tap a direction within 250 ms to dash. Speed sets the distance, and the capsule collider handles obstacles.
+On the ground, double-tap a direction within 250 ms to dash. Dash distance depends on speed, and the capsule collider handles obstacles.

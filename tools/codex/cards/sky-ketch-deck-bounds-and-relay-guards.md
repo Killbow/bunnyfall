@@ -27,14 +27,14 @@ related:
   - "tonal-warden-fight-and-downed-crew"
   - "sky-ketch-receipts-spoils-and-claims"
 invariants:
-  - "Own-cast deck bodies (lid and engine-house roof via `ketchOnRoof`) land through `ketchSkyLanding` at the active checkpoint, Sailwalk span, or `KT_ARRIVE`."
+  - "A player the ship casts back from the lid or engine-house roof (via `ketchOnRoof`) lands through `ketchSkyLanding` at the active checkpoint, Sailwalk span, or `KT_ARRIVE`."
   - "`KT_BOW` (`{ tip: 4, beam: 8, at: 6 }`) and `ketchBowHalf` in `src/net/ketch/ketchDeck.js` define the bow floor boundary enforced by `keepOnFloor`, and Sentries back off for `KT_KEEP_BACK_MS` (`2500` ms) before firing in place."
   - "Server-side ``rez`` stamps `players[sub].rzAt` (`server/src/world/ketch.js`) so poses at or before `rzAt` are not treated as dead, and hub receipt delivery retries every `KT_TELL_RETRY_MS` (`30` s) up to `KT_RECEIPT_VOYAGE_MAX` (`0xffffffff`)."
   - "Stand-in boss target bars (`src/ui/hudFoeTarget.js`, `src/world/gateBoss.js`) read `relayShare` via `src/combat/healthShare.js` and record hits through `markHostStruck`."
 traps:
   - "Rotten Rigging wind gusts (`src/worldEvents/sdSteps.js`) must gate on `sdBreathBand` (`SD_BREATH_BAND_M = 3`), never on `z` coordinate alone."
   - "Stand-in target bars must read `relayShare` through `healthShare`, never `STAND_IN_WHOLE`."
-  - "The ketch collider is two-sided, so a solid face blocks from both sides and an undrawn solid underside is an invisible ceiling; `quad(null, ...)` lays a collider-only face."
+  - "The ketch collider is two-sided, so a solid face blocks from both sides and an undrawn solid underside is an invisible ceiling; `quad(null, ...)` adds a collider-only face."
 dfu: []
 tags:
   - "sky-ketch"
@@ -45,7 +45,7 @@ tags:
 
 # Sky-Ketch Deck Bounds, Roof Cast-Back, Rez Timestamps, and Stand-In Bars
 
-Sky-Ketch deck geometry, roof cast-back landings, relay resurrection timestamps, receipt retries, and stand-in boss target bars keep raid state synchronized.
+Sky-Ketch deck geometry, roof cast-back landings, relay resurrection timestamps, receipt retries, and stand-in boss target bars (health bars for a relay-owned boss, drawn through a local placeholder enemy) keep raid state synchronized.
 
 ## Deck Boundaries, Roof Landings, and Sentries
 

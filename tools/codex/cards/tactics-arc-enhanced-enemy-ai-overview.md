@@ -25,7 +25,7 @@ related:
   - doorway-clearance-and-enemy-spacing
   - enemy-telegraphs-poise-and-punish
 invariants:
-  - "With the `enhancedAI` pref off (`tacticsSwitchOn`, `coverSwitchOn`), enemies run the classic DFU tick (`_classicTick`) unchanged: no cover index, tokens, or telegraphs for ordinary foes. The Magebreaker Sentinel keeps its attack patterns."
+  - "With the `enhancedAI` pref off (`tacticsSwitchOn`, `coverSwitchOn`), enemies run the classic DFU tick (`_classicTick`) unchanged: no cover index, tokens, or telegraphs for ordinary enemies. The Magebreaker Sentinel keeps its attack patterns."
   - "Doorway clearance (`clearDoorways`) and cross-pool spacing (`spaceAcross`/`spaceFoes`) run on both lanes, classic and enhanced."
   - "Tactics timers read the enemies' own simulation clock (`tacticsNow` from src/ai/tacticsClock.js), never wall-clock time, so frame hitches and pauses do not skip states."
 traps:

@@ -35,8 +35,8 @@ invariants:
   - "Active portents draw from a six-slot shuffle bag `PORTENT_BAG` (`vanguard` x2, `sunder` x2, `captive`, and `dire`) shuffled on stream `PORTENT_BAG_KEY` (`16`)."
   - "The Dire Breach is `GATE_DIRE` (Vanguard plus Sundering), and `validGatePortents` accepts either a single portent or that exact pair (`GATE_PORTENTS_MAX` = `2`)."
 traps:
-  - "Door compatibility checks `relaySupportsPortents` against `GATE_PORTENTS_RELAY_MIN` (`src/net/wire.js`), blocking only portent nights on older relays while allowing plain nights."
-  - "Portent messages (`sdh`, `kn`, `kr`, `rj`, `vgw`, `cpf`, `cpw`, `tithe`, `ad`, and `adie`) are sub-words inside the `gate` WebSocket room frame, not HTTP routes."
+  - "Gate entry checks `relaySupportsPortents` against `GATE_PORTENTS_RELAY_MIN` (`src/net/wire.js`), blocking only portent nights on older relays while allowing plain nights."
+  - "Portent messages (`sdh`, `kn`, `kr`, `rj`, `vgw`, `cpf`, `cpw`, `tithe`, `ad`, and `adie`) are sub-messages inside the `gate` WebSocket room frame, not HTTP routes."
 dfu: []
 tags:
   - dagons-breach
@@ -52,7 +52,7 @@ Breach Portents add deterministic encounter rules to Dagon's Breach (`src/net/ga
 
 `marksCarryPortent` excludes all portents whenever the daily modifier cycle rolls a Legion-Lord night. Across the remaining eligible gates, every other encounter draws from the six-slot `PORTENT_BAG` (`vanguard` twice, `sunder` twice, `captive` once, and `dire` once) using stream `PORTENT_BAG_KEY` (`16`). `GATE_PORTENTS` encodes bitmasks for `vanguard` (`1`), `sunder` (`2`), and `captive` (`4`), while `GATE_DIRE` combines Vanguard and Sundering (`GATE_PORTENTS_MAX` = `2`).
 
-Before entering a portent gate, `src/net/online.js` checks `relaySupportsPortents` against `GATE_PORTENTS_RELAY_MIN` (`src/net/wire.js`), and the client passes brain protocol version `GATE_BRAIN_V` (`GATE_BRAIN_MIN` = `7`) as `bv` on `in`. Inside the arena, `src/net/gateBrain.js`, `server/src/index.js`, and `src/net/gateLink.js` mirror fight fields (`f.pt` portents, `f.xa` walkway crossings, `f.sd` sundering, and `f.cp` captive) and broadcast sub-words (`atk`, `hit`, `sdh`, `kn`, `kr`, `rj`, `vgw`, `cpf`, `cpw`, `tithe`, `ad`, and `adie`) over the `gate` room frame.
+Before entering a portent gate, `src/net/online.js` checks `relaySupportsPortents` against `GATE_PORTENTS_RELAY_MIN` (`src/net/wire.js`), and the client passes brain protocol version `GATE_BRAIN_V` (`GATE_BRAIN_MIN` = `7`) as `bv` on `in`. Inside the arena, `src/net/gateBrain.js`, `server/src/index.js`, and `src/net/gateLink.js` mirror fight fields (`f.pt` portents, `f.xa` walkway crossings, `f.sd` sundering, and `f.cp` captive) and broadcast sub-messages (`atk`, `hit`, `sdh`, `kn`, `kr`, `rj`, `vgw`, `cpf`, `cpw`, `tithe`, `ad`, and `adie`) over the `gate` room frame.
 
 ## Receipt Bitmasks and Bonus Spoils
 

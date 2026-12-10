@@ -25,10 +25,10 @@ related:
   - pixel-streaming-and-origin-shift
   - room-engine-and-hub-sharding
 invariants:
-  - "Each spawner's enemies belong to one owner, who streams them on the cell's `foes` frame. Peers render puppets, capped at CELL_PUPPETS_MAX (8 + CELL_LOOSE_PUPPETS = 12)."
+  - "Each spawner's enemies belong to one owner, who streams them in the cell's `foes` frame. Peers render puppets, capped at CELL_PUPPETS_MAX (8 + CELL_LOOSE_PUPPETS = 12)."
   - "cellHaloFor(px, py) chooses neighboring cell sockets to keep open, so enemies across a border stay visible. A crossing defers its full join up to HALO_WAIT_MS (BACKOFF_MAX_MS = 8000) while the halo socket connects."
   - "Refused hits wait in makeHitPend for at most 64 entries and 2000 ms, and the queue clears on room change."
-  - "Party toughness divides damage at the authority by partyToughness(n) = 1 + 0.5 * (n - 1) without changing max health. Damage scales by 1 + 0.1 * (n - 1). Fighters count only if they struck the enemy within PARTY_FIGHT_WINDOW_MS (30 s); since R4.5 an ally that struck it adds 0.5 a fighter to the toughness (D17, `ally-budget-and-fighter-weight`)."
+  - "Party toughness divides damage at the authority by partyToughness(n) = 1 + 0.5 * (n - 1) without changing max health. Damage scales by 1 + 0.1 * (n - 1). Fighters count only if they struck the enemy within PARTY_FIGHT_WINDOW_MS (30 s); since R4.5 an ally that struck it adds half a fighter to the toughness (D17, `ally-budget-and-fighter-weight`)."
   - "World-quest enemies (isWorldQuestFoe) count as shared cell encounters, and private quest enemies never enter room authority."
   - "A heal on a shared enemy is divided by the same party toughness as damage (`partyFoeHeals`), and a blow marked whole (`markWholeBlow`, read once by `takeWholeBlow`) is never divided."
 traps:

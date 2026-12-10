@@ -22,9 +22,9 @@ related:
   - homes-camps-guilds-and-territories
   - webgl2-renderer-and-textures
 invariants:
-  - "decorCullVerdict(planes, box, reaches) answers DECOR_DRAW, DECOR_SHADOW, or DECOR_SKIP each frame from planes built off the current frame's view."
-  - "YARD_RANGE_TIERS = [0, 75, 150, YARD_DRAW_M]; YARD_DRAW_M = 300 and one's own yard always draws to YARD_DRAW_M."
-  - "Shadow instance memo goes spatial past SHADOW_INSTANCE_LINEAR = 64 placements, capped at SHADOW_INSTANCE_MAX = 1024, cubes of SHADOW_INSTANCE_REACH = 2 offset by SHADOW_INSTANCE_PHASE."
+  - "decorCullVerdict(planes, box, reaches) returns DECOR_DRAW, DECOR_SHADOW, or DECOR_SKIP each frame from planes built off the current frame's view."
+  - "YARD_RANGE_TIERS = [0, 75, 150, YARD_DRAW_M]; YARD_DRAW_M = 300 and the player's own yard always draws to YARD_DRAW_M."
+  - "The shadow instance memo switches to a spatial lookup past SHADOW_INSTANCE_LINEAR = 64 placements, capped at SHADOW_INSTANCE_MAX = 1024, cubes of SHADOW_INSTANCE_REACH = 2 offset by SHADOW_INSTANCE_PHASE."
 traps:
   - "A decor model with no geometry yet has no box and is not culled."
   - "The per-face `_faceDyn` flag (PERF-FACE) must be reset when a point light cache slot is dropped."

@@ -32,7 +32,7 @@ invariants:
   - "Each account holds at most one seat per guild across all regions, and each character at most one Master seat. A seat with no Merit-earning candidate stays vacant."
 traps:
   - "`seatedBook` raises the rank only at that seat's own chapter halls, and only for a book row DFU already holds at rank 7."
-  - "A client re-asks the Roll about its seats after `ROLL_SEATS_MS` (10 min), the same interval as `SHEET_KEPT_MS`."
+  - "A client asks the Roll for its seats again after `ROLL_SEATS_MS` (10 min), the same interval as `SHEET_KEPT_MS`."
   - "The Chronicle (`npc_chapter_history`) returns `CHAPTER_CHRONICLE_ROWS` (60) rows. A roll name is at most `CHAPTER_ROLL_NAME_MAX` (32) characters."
 dfu:
   - Guild.cs
@@ -54,5 +54,5 @@ Ranks above `ROLL_BOOK_RANK_MAX` (`7`) come only from contested regional chapter
 
 ## In-Hall Rank Boost, Titles, and Chronicle
 
-- **Hall scope (`seatedBook`):** Holding a seat raises the character's book rank above `7` only at that seat's own chapter halls, and only when the local book row already stands at rank `7`. Clients re-query `/v1/chapters/roll` after `ROLL_SEATS_MS` (`10` min, matching `SHEET_KEPT_MS`), capping roll names at `CHAPTER_ROLL_NAME_MAX` (`32`).
+- **Hall scope (`seatedBook`):** Holding a seat raises the character's book rank above `7` only at that seat's own chapter halls, and only when the local book row is already at rank `7`. Clients re-query `/v1/chapters/roll` after `ROLL_SEATS_MS` (`10` min, matching `SHEET_KEPT_MS`), capping roll names at `CHAPTER_ROLL_NAME_MAX` (`32`).
 - **Titles and Chronicle:** `CHAPTER_TITLES` (`src/net/identityToken.js`) defines `'chaptermaster'`, `'chapterofficer'`, `'formermaster'`, and `'highmaster'` keyed by `chapterTitleKey` (`faction * 100 + region`). Each weekly change from `seatChangesOf` writes one `npc_chapter_history` row (`/v1/chapters/history`, returning `CHAPTER_CHRONICLE_ROWS = 60` rows in `src/ui/hallOfRecords.js`).

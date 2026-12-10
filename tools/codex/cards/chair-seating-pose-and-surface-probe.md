@@ -23,7 +23,7 @@ invariants:
   - "`chairProbeOver` probes against a physics `Collider`."
 traps:
   - "Chairs in dungeon interiors are geometry only."
-  - "Touch swings and spell casting stand the player up."
+  - "Touch swings and spell casting make the player leave the seat."
   - "While seated, the third-person orbit centers on the chair."
 dfu: []
 tags:
@@ -42,4 +42,4 @@ Interactive seating applies to the six furniture models in `CHAIR_MODELS` (`4110
 
 ## Bench Facing, Rig Pose, and Seated Orbit
 
-Because benches lack a backrest, `src/world/chairSeat.js` aligns the sitter along whichever bench axis lies closest to the approach direction. In `src/player/seatPose.js`, `seatRigInput(feet, yaw, top, race)` computes the seated articulation for the player model. While seated, the third-person camera orbit centers on the chair rather than the standing capsule, and any touch swing or spell cast stands the player up.
+Because benches lack a backrest, `src/world/chairSeat.js` aligns the sitter along whichever bench axis lies closest to the approach direction. In `src/player/seatPose.js`, `seatRigInput(feet, yaw, top, race)` computes the seated articulation for the player model. While seated, the third-person camera orbit centers on the chair rather than the standing capsule, and any touch swing or spell cast makes the player leave the seat.

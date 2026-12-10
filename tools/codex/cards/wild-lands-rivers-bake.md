@@ -24,7 +24,7 @@ invariants:
   - "Water never rises downstream and sits under both banks; a drop of more than 8 m at once is a fall, smaller steps spread upstream as rapids."
   - "A river crossed by no road runs at most 2.5 km without a crossing; great rivers get high arches, never fords."
 traps:
-  - "Both bakes sample past the map's edge through `mapCell` (tools/bakeGrid.mjs), which clamps to the nearest edge pixel: reading 0 there raised 300 m mesas round the northern towns."
+  - "Both bakes sample past the map's edge through `mapCell` (tools/bakeGrid.mjs), which clamps to the nearest edge pixel: reading 0 there raised 300 m mesas around the northern towns."
   - "A lake needs water on at least 16 of its sides (`lakesOf`), or a bowl open on one side floods as a tilted lake."
   - "The bake reuses the windows in its `--temp` folder: delete the ones a change touches before rebaking."
 dfu: []
@@ -38,15 +38,15 @@ tags:
 # Wild Lands River Bake
 
 `ARENA2_PATH=... node tools/bakeRivers.mjs` reads the erosion tiles and writes `public/rivers/rivers.bin`, then cuts
-the rivers into `public/erosion/horizon.bin`. Drainage over a grid of 8 cells a map pixel makes streams, rivers and
+the rivers into `public/erosion/horizon.bin`. Drainage over a grid of 8 cells per map pixel makes streams, rivers and
 great rivers (classes 0, 1, 2; depths 0.6, 2 and 4 units). Hazelnut's own courses (`tools/riverSeeds.mjs`) stay at
 least what Hazelnut drew, and water inside a town's keep-out is dropped.
 
 Each reach is resampled every 2 samples onto the lowest finished ground across its flow, then its water is settled
 from upstream down. Falls, lakes in pooled bowls and crossings (stone, timber and high bridges, footbridges, fords)
-complete the file. `src/world/riverField.js` decodes it (`decodeRivers`), indexes it a map pixel a tile and answers
+complete the file. `src/world/riverField.js` decodes it (`decodeRivers`), indexes it with one tile per map pixel and provides
 `riverAt`, `riverCarve`, `fallsAt` and `riversNearPixel`.
 
-The water settles on ground whose cliffs stand back from the courses (`setCliffCorridors`). It adds into
-`horizon.bin`: run the erosion bake first. The full bake took 30.2 MB: 13,712 streams, 4,411 rivers, 1,040 great
+The water settles on ground whose cliffs sit back from the river courses (`setCliffCorridors`). It adds to
+`horizon.bin`: run the erosion bake first. The full bake file is 30.2 MB: 13,712 streams, 4,411 rivers, 1,040 great
 rivers, 10,858 falls, 4,456 lakes and 11,796 crossings.

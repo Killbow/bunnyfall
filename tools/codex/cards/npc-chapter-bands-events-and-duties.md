@@ -41,7 +41,7 @@ invariants:
 traps:
   - "Retired or unknown event ids in `npc_chapter_history` fail `chapterEventOk` and resolve to Calm (`null`) in `chapterSeasonOf` without mutating historical rows."
   - "When a hall is shut at the end of a Crackdown, `chapterBandEffectsLine` with `shut` suppresses price, shelf, and writ modifiers and prints only the Failing decay or Ascendant High Master clause."
-  - "The `'highmaster'` title (`CHAPTER_TITLES` in `src/net/identityToken.js` and `src/ui/playerBadge.js`) applies to the Master's chair holder only while the chapter stands at `CHAPTER_ASCENDANT_FROM` (`90`) or higher, and never for a hidden guild."
+  - "The `'highmaster'` title (`CHAPTER_TITLES` in `src/net/identityToken.js` and `src/ui/playerBadge.js`) applies to the Master's chair holder only while the chapter is at `CHAPTER_ASCENDANT_FROM` (`90`) or higher, and never for a hidden guild."
 dfu: []
 tags:
   - chapters
@@ -58,7 +58,7 @@ tags:
 
 ## Strength Bands, Failing Decay, and Patron Pricing
 
-`CHAPTER_BANDS` maps chapter Strength (`0..100`) across four floors (`0` Failing, `20` Steady, `70` Thriving, and `90` Ascendant (`CHAPTER_ASCENDANT_FROM`)). Under `failingWeekAfter`, a chapter starting the week in Failing loses an additional `CHAPTER_FAILING_FALL` (`2`) Strength unless members earn `CHAPTER_FAILING_MEETS` (`2`) times the weekly Merit target. While a chapter stands in Ascendant, the holder of the Master's chair (`npc_chapter_seats`) bears the `'highmaster'` title (`CHAPTER_TITLES`). Patron Companies (`POST /v1/chapters/patron`) receive `chapterHallFactor`, paying `Math.min(ownBandPrice, CHAPTER_PATRON_PRICE)`. `CHAPTER_NEWS` supplies town rumors for non-Steady bands.
+`CHAPTER_BANDS` maps chapter Strength (`0..100`) across four floors (`0` Failing, `20` Steady, `70` Thriving, and `90` Ascendant (`CHAPTER_ASCENDANT_FROM`)). Under `failingWeekAfter`, a chapter starting the week in Failing loses an additional `CHAPTER_FAILING_FALL` (`2`) Strength unless members earn `CHAPTER_FAILING_MEETS` (`2`) times the weekly Merit target. While a chapter is in Ascendant, the holder of the Master's chair (`npc_chapter_seats`) bears the `'highmaster'` title (`CHAPTER_TITLES`). Patron Companies (`POST /v1/chapters/patron`) receive `chapterHallFactor`, paying `Math.min(ownBandPrice, CHAPTER_PATRON_PRICE)`. `CHAPTER_NEWS` supplies town rumors for non-Steady bands.
 
 ## Weighted Season Events and Notice-Board Duties
 

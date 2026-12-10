@@ -26,7 +26,7 @@ invariants:
   - "runSurvivalMinutes caps catch-up at MAX_CATCHUP_MINUTES (two days); jumps over ROAD_MINUTES (60) that are not rests replay under a fair sky."
   - "AUTO_EAT_STAGES is ['hungry', 'starving'] (RATIONS-HUNGRY)."
   - "Casual borrows stamina into s.borrowed; settleLoan runs only when the pool rose since loanPool."
-  - "In `runSurvivalMinutes`, replayed minutes and the landing minute of a jump wound only down to `HEALTH_FLOOR` and leave at least one fatigue point (`FATIGUE_MULTIPLIER`), so neither death nor a collapse fires inside a replay; the next minute lived is the first that may."
+  - "In `runSurvivalMinutes`, replayed minutes and the landing minute of a jump wound only down to `HEALTH_FLOOR` and leave at least one fatigue point (`FATIGUE_MULTIPLIER`), so neither death nor a collapse fires inside a replay; the first minute played after the replay is the first in which either can fire."
 traps:
   - "Collapse damage goes through hurtPlayer with bypassShield so the death screen fires (AUDIT-DEATH1); never assign health = 0."
   - "Exhaustion in water or near enemies costs EXHAUSTED_SPENT_SHARE (0.1) of max health, not instant death (SWIM-SPENT, SPENT-ASHORE)."

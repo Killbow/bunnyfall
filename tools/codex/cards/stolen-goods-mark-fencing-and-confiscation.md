@@ -27,15 +27,15 @@ related:
   - naval-plunder-prize-deeds-and-raid-gate
   - town-economy-resale-cap-and-sea-trade
 invariants:
-  - "`stolen: true` (`STOLEN_MARK`, declared in src/items/itemFields.js) rides the save, the wire and realm trades."
+  - "`stolen: true` (`STOLEN_MARK`, declared in src/items/itemFields.js) is stored in the save, sent over the wire, and carried in realm trades."
   - "`stacksWith` requires `isStolen(a) === isStolen(b)`; `splitStack` re-marks the picked part with `markStolen`."
   - "The mark is written before the item lands (`applyTransfer` with `stolenFrom`), because an addItem merge would otherwise swallow it."
   - "`landSold` removes a sold stolen piece from play; only honest pieces land on the shelf."
   - "`confiscateStolen` takes every stolen piece from `items` and `bagItems` (unequipping it and putting out a lit torch); if no bag is left, the honest bag contents go into the pack."
-  - "`patronTakes` refuses stolen items; a counter purchase clears the mark (`clearStolen` in src/trade/tradeModes.js)."
+  - "`patronTakes` rejects stolen items; a counter purchase clears the mark (`clearStolen` in src/trade/tradeModes.js)."
 traps:
   - "Marking at window close (a diff) loses the mark when the item merges into an existing stack."
-  - "An honest piece put into a stranger's cupboard and taken back is checked against the keeping set (`takenFromKeeping`, `returnedToKeeping`); it must not come back stolen."
+  - "An honest piece put into a stranger's cupboard and taken back is checked against the set of items tracked for that container (`takenFromKeeping`, `returnedToKeeping`); it must not come back stolen."
   - "Lawful ships' holds and casks (`lawfulGoods`, `stolenCasks`) are stolen; pirate ships and ships beyond the Veil (`entry.ether`) are fair prize."
 dfu:
   - Assets/Scripts/Game/UserInterfaceWindows/DaggerfallTradeWindow.cs

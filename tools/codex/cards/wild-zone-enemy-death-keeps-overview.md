@@ -1,6 +1,6 @@
 ---
 slug: wild-zone-enemy-death-keeps-overview
-title: "Wild Zone Enemy Death Keeps, Rise Sites, and Kill Credit"
+title: "Wild Zone Enemy Deaths: Items Kept, Rise Sites, and Kill Credit"
 domain: multiplayer
 kind: overview
 parent: null
@@ -35,8 +35,8 @@ invariants:
   - "Referee kill state (`wildDeathAtHand` in `src/world/wildZone.js`) marks `kill: true`, and `wildRise` checks `Boolean(wildDeath()) || wildDeathKill()` so player kills rise outside the zone while enemy deaths rise at the nearest town or temple inside the ring (`wildRisePicks` / `wildRiseSite`)."
   - "Dying to an enemy or environment in combat credits the last fair player who struck within `WILD_REF.creditMs` (`WILD_KILL_CREDIT_MS`, 10 s) via relay `_wildCredit` / `wildCredit`."
 traps:
-  - "Charging the tenth on both the first dead frame and the delayed socket receipt double-charges."
-  - "Resurrect after a kill must read spared loss before death ends, or gold lying in remains is falsely reported kept."
+  - "Charging the gold tenth on both the first dead frame and the delayed socket receipt double-charges."
+  - "Resurrect after a kill must read spared loss before death ends, or gold lying in remains is falsely reported as spared."
 dfu: []
 tags:
   - wild-zone
@@ -46,9 +46,9 @@ tags:
   - kill-credit
 ---
 
-# Wild Zone Enemy Death Keeps, Rise Sites, and Kill Credit
+# Wild Zone Enemy Deaths: Items Kept, Rise Sites, and Kill Credit
 
-Wild-zone enemy death keeps, combat kill credit, and respawn site selection span `src/world/wildZone.js`, `src/world/wild/wildDropLaw.js`, `src/player/wildDeath.js`, `src/systems/legacy/legacyWorld.js`, `src/net/wildRef.js`, `server/src/world/wild.js`, and `server-account/src/wild.js`.
+Wild-zone item retention on enemy deaths, combat kill credit, and respawn site selection span `src/world/wildZone.js`, `src/world/wild/wildDropLaw.js`, `src/player/wildDeath.js`, `src/systems/legacy/legacyWorld.js`, `src/net/wildRef.js`, `server/src/world/wild.js`, and `server-account/src/wild.js`.
 
 ## Player Kill Credit vs. Enemy Falls
 

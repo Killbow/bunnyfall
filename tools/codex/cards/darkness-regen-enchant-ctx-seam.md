@@ -22,11 +22,11 @@ invariants:
   - "playerInDarkness(nowMinutes) is true when either `_host` or `nowMinutes` is non-null and `playerInSunlight(nowMinutes)` is false."
   - "playerInSunlight is isDayFromMinutes(now) and not isInside and not inPrison, read from the setPassiveSpecialsHost host."
   - "The RegensHealth enchantment heals 1 every REGEN_PER_ROUNDS rounds when param 2 is set and ctx.inDarkness() is true."
-  - "The career's Regenerate Health In Darkness (passiveSpecialsMagicRound) uses its own law, at night or inside a dungeon, and heals separately from the enchantment."
+  - "The career's Regenerate Health In Darkness (passiveSpecialsMagicRound) uses its own rule (night, or inside a dungeon) and heals separately from the enchantment."
 traps:
-  - "With no host registered and no clock passed, playerInDarkness is false. An unregistered clock reads minute 0 (midnight) and would otherwise answer dark."
+  - "With no host registered and no clock passed, playerInDarkness is false. An unregistered clock reads minute 0 (midnight) and would otherwise read as dark."
   - "Enchantment darkness is not career darkness: a lit shop at noon is dark for the enchantment (inside) but not for the career (day, not a dungeon)."
-  - "Every host ctx must answered inDarkness, so the enchantment's In Darkness arm never healed in any host."
+  - "Every host ctx must define inDarkness. Without it, the enchantment's In Darkness branch never heals in that host."
   - "Raw max magicka is read with `maxMagickaModifier` set to zero and then restored, never by subtracting the modifier, because the accessor floors at 0 and the unable value of -10000000 would corrupt a subtraction."
 dfu:
   - Assets/Scripts/Game/PlayerEnterExit.cs
@@ -50,4 +50,4 @@ Item enchantments with the `In Darkness` regeneration condition (`RegensHealth` 
 
 ## Enchantment Healing vs Career Darkness
 
-- **Separate laws and stacking (`src/magic/enchantments.js`, `src/characters/passiveSpecials.js`):** The `RegensHealth` item enchantment heals `1` HP every `REGEN_PER_ROUNDS` rounds when param `2` is selected and `ctx.inDarkness()` holds. Career `Regenerate Health In Darkness` (`passiveSpecialsMagicRound`) checks night or dungeon interior instead, so a building interior at noon counts as dark for the item enchantment (`isInside`) but not for the career advantage. Both sources stack independently through their own `regenShare` (`'career'` or `'item'`).
+- **Separate rules and stacking (`src/magic/enchantments.js`, `src/characters/passiveSpecials.js`):** The `RegensHealth` item enchantment heals `1` HP every `REGEN_PER_ROUNDS` rounds when param `2` is selected and `ctx.inDarkness()` returns true. Career `Regenerate Health In Darkness` (`passiveSpecialsMagicRound`) checks night or dungeon interior instead, so a building interior at noon counts as dark for the item enchantment (`isInside`) but not for the career advantage. Both sources stack independently through their own `regenShare` (`'career'` or `'item'`).

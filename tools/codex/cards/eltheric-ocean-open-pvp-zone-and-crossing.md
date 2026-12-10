@@ -20,7 +20,7 @@ related:
   - naval-and-come-sail-away
   - world-modes-and-transitions
 invariants:
-  - "When online, every box pixel outside Veilhaven's peace is a Wrothgarian-law wild zone; `etherWildRingAt` maps the four depth bands to rings 1 to 4 with `WILD_RING_LOOT = [1.25, 1.5, 1.75, 2]`."
+  - "When online, every box pixel outside Veilhaven's peace is a wild zone under Wrothgarian rules; `etherWildRingAt` maps the four depth bands to rings 1 to 4 with `WILD_RING_LOOT = [1.25, 1.5, 1.75, 2]`."
   - "`etherInPeace` covers the Veil, water within `ETHER_PEACE_PX` (`12`) pixels of Veilhaven, and the 12-pixel corridor running east from Veilhaven to the Veil."
   - "A death past the Veil respawns at the nearest port isle (`etherRisePort`), searching from `ETHER_RISE_PX` (`60`) and doubling outward before falling back to Veilhaven."
   - "A Veil crossing takes `CROSS_DAYS` (`3`) days, and party members follow within `VEIL_FOLLOW_MS` (`60_000`) ms if they remain within `VEIL_STAY_PX` (`1`) pixel."

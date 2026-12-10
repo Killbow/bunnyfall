@@ -30,7 +30,7 @@ invariants:
   - "public/art/sands-of-the-alikr/ holds exactly the 47 loose TEXTURE.002 records."
   - "public/art/snowfall/ holds the 168 winter records (TEXTURE.103, .303, .403), the snow albedo, and three surface-mask .bytes files."
   - "Only REPAINTED_ARCHIVES in tools/dexExtract.mjs ship (Bounty Hunter 1504, riders 1530-1533, King Lysandus 1609, and others); records identical to the player TEXTURE data are rebuilt at runtime via composeDerivedPicture in src/formats/derivedTexture.js."
-  - "every shipped picture is measured by outline; an archive following Daggerfall silhouettes outside REPAINTED_ARCHIVES and SILHOUETTE_ALLOWED is rejected."
+  - "Every shipped image has its outline checked: an archive that follows Daggerfall silhouettes outside REPAINTED_ARCHIVES and SILHOUETTE_ALLOWED is rejected."
   - "tools/layered-armor/listing.mjs records each vendor/layered-armor file sha256."
 traps:
   - "Do not hand-edit these directories; regenerate via the extract tools so the generated listings stay authoritative."
@@ -55,7 +55,7 @@ Approved redistributable art packs live in dedicated `public/art/` and `vendor/`
 ## Environment and Enemy Archives
 
 - **Vanilla Enhanced and environment mods:** `tools/vanillaEnhancedVendor.mjs` exports `VE_COMMIT` (manifests `3.4.7`) and copies files byte for byte into `public/art/vanilla-enhanced/`. `tools/environmentModsExtract.mjs` populates `public/art/sands-of-the-alikr/` with 47 loose `TEXTURE.002` records (omitting mod screenshots) and `public/art/snowfall/` with 168 winter records (`TEXTURE.103`, `.303`, and `.403`), the snow albedo, and three surface-mask `.bytes` files.
-- **Enemy Expansion (`tools/dexExtract.mjs`):** Only `REPAINTED_ARCHIVES` ship in `public/art/daggerfall-enemy-expansion-repainted/` (774 entries, including Bounty Hunter `1504`, riders `1530-1533`, and King Lysandus `1609`). Every shipped image is measured by outline so any archive following classic silhouettes outside `REPAINTED_ARCHIVES` and `SILHOUETTE_ALLOWED` is rejected, while records identical to player `TEXTURE` data rebuild at runtime via `composeDerivedPicture` in `src/formats/derivedTexture.js`.
+- **Enemy Expansion (`tools/dexExtract.mjs`):** Only `REPAINTED_ARCHIVES` ship in `public/art/daggerfall-enemy-expansion-repainted/` (774 entries, including Bounty Hunter `1504`, riders `1530-1533`, and King Lysandus `1609`). Every shipped image has its outline checked, so any archive that follows classic silhouettes outside `REPAINTED_ARCHIVES` and `SILHOUETTE_ALLOWED` is rejected, while records identical to player `TEXTURE` data rebuild at runtime via `composeDerivedPicture` in `src/formats/derivedTexture.js`.
 
 ## Layered Armor and Class Skins
 

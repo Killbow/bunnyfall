@@ -27,7 +27,7 @@ related:
 invariants:
   - "Each createFpArm rig owns one createBodyMotion instance (fpArm.js), stepped every frame with motionWord (fpArm.js) and laid on through poseAssembly's `motion` slot (src/formats/mwFirstPerson.js)."
   - "bodyKindOf(path) walks only base_anim skeletons: 'beast' for kna, 'female', or 'male'. Any wolf path or non-base_anim path returns null, and those bodies keep the clips."
-  - "The layer eases off (MOTION_EASE.out 0.1 s, or outFast 0.05 s for 'dead'/'hit') whenever the word is busy ('climb', 'seat', 'dead', 'hit'), not grounded, swimming, or levitating."
+  - "The layer eases off (MOTION_EASE.out 0.1 s, or outFast 0.05 s for 'dead'/'hit') whenever the motion state is busy ('climb', 'seat', 'dead', 'hit'), not grounded, swimming, or levitating."
   - "The clip machine still runs every group. Draws, sheathes, casts, bow draws, hit recoils, deaths, jumps and swims stay clip-owned."
   - "Rig state resets via `reset()` on activation, and peer bodies feed drawn-feet travel into gait (`src/net/peerBodies.js`)."
 traps:

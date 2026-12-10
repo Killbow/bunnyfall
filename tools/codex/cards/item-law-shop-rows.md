@@ -1,6 +1,6 @@
 ---
 slug: item-law-shop-rows
-title: "Item Law Shop Rows: Nyx, Sentinel, Hoper's Hold, Corpse and Vial"
+title: "Item Validation Shop Rows: Nyx, Sentinel, Hoper's Hold, Corpse and Vial"
 domain: integrity
 kind: subcard
 parent: economy-ledger-and-item-judge
@@ -27,7 +27,7 @@ invariants:
   - "`itemLaw.js` imports the leaf, so the account service's judge knows every shop piece and reward template without loading the UI modules."
   - "The shop modules import their rows from the leaf (`nyxShop.js` re-exports `NYX_GEAR`, `NYX_COIN_TEMPLATE`; `sentinelShop.js` `SENTINEL_GEAR`; `necromancy.js` `CORPSE_ROW`; `thralls.js` `VIAL_TEMPLATE`, `VIAL_ROW`)."
 traps:
-  - "A new shop piece, reward imprint or template registered only in a UI or world module draws `template`, `legendary` or `imprint` findings on the account service, which hold the honest buyer's trade (`verdict.js` `holdOf`)."
+  - "A new shop piece, reward imprint or template registered only in a UI or world module draws `template`, `legendary` or `imprint` findings on the account service, which put the honest buyer's trade on hold (`verdict.js` `holdOf`)."
   - "The leaf must stay UI-free: it may import only modules already in the account service's graph (`itemTemplates.js`, `lootRarity.js`, `enemyEquipment.js`, `weapons.js`, `skills.js`, `net/hopersHold.js`, `necroLaw.js`)."
   - "An untimed `law` hold lifts at the next checkpoint once its findings are gone; strikes and a timed hold already served stay until they fade or staff clear them."
 dfu: []
@@ -37,7 +37,7 @@ tags:
   - shops
 ---
 
-# Item Law Shop Rows
+# Item Validation Shop Rows
 
 The account service judges every save with `itemFindings` (`src/items/itemLaw.js`), but it loads none of the game's UI or
 world. Rows a shop or reward module registers at import are invisible to it unless they live in a headless leaf.
@@ -53,6 +53,6 @@ world. Rows a shop or reward module registers at import are invisible to it unle
 
 ## Rule
 
-Data move only, no rule change: `ITEM_LAW_VERSION` stayed 16. A save holding every shop piece, both imprints, a coin, a
-corpse and a vial judges with 0 findings (21 before). An untimed hold lifts at the next checkpoint; strikes and
+Only data moved and no rule changed: `ITEM_LAW_VERSION` stayed 16. A save holding every shop piece, both imprints, a coin, a
+corpse and a vial is judged with 0 findings (21 before). An untimed hold lifts at the next checkpoint; strikes and
 timed holds stay until they fade or staff clear them (`lawExcused`, staff clear act).

@@ -34,8 +34,8 @@ invariants:
   - "Gameplay (cover, Logging nodes, wind sway shares, colliders) reads classic flat data, never the mod toggle."
   - "Wild flat positions never depend on the toggle: VERGE1 reads LPT_CROWNS footprints on every client."
   - "Road and trunk clearance only scales a tree down (lptFitCap / lptTrunkCap, floor LPT_FIT_FLOOR). It never moves the root."
-  - "A record the player lacks yields no tree: farPicture answers null and the classic flat stands."
-  - "Every allocation has an owner: a pixel acquires its handles and releases them when it goes, including failed builds via releasedBuild."
+  - "A record the player lacks yields no tree: farPicture returns null and the classic flat is used."
+  - "Every allocation has an owner: a pixel acquires its handles and releases them when it is removed, including failed builds via releasedBuild."
 traps:
   - "There is no lowPolyTreesFrame function. The frame entry is createTreesHost().frame."
   - "The mod switch is read once at world load (lowPolyTreesOn). Toggling mid-session does not rebuild."

@@ -1,6 +1,6 @@
 ---
 slug: "weapon-widget-swings-recoil-and-draw-seam"
-title: "Weapon Widget Swings, Recoil, Sounds, and the Draw Seam"
+title: "Weapon Widget Swings, Recoil, Sounds, and Draw Handoff"
 domain: "combat"
 kind: "subcard"
 parent: "weapon-widget-overview"
@@ -44,9 +44,9 @@ tags:
   - "draw-seam"
 ---
 
-# Weapon Widget Swings, Recoil, Sounds, and the Draw Seam
+# Weapon Widget Swings, Recoil, Sounds, and Draw Handoff
 
-`src/combat/weaponWidget.js` and `src/combat/weaponRig.js` coordinate swings, recoil, and the draw seam with `src/combat/playerWeapon.js` and `src/characters/weaponStates.js`.
+`src/combat/weaponWidget.js` and `src/combat/weaponRig.js` coordinate swings, recoil, and the draw handoff with `src/combat/playerWeapon.js` and `src/characters/weaponStates.js`.
 
 ## Swings, Overrides, and Recoil
 
@@ -54,6 +54,6 @@ tags:
 
 `overrideAlignment` centers `StrikeDown` and `StrikeUp` except on Bow, `Melee`, Dagger, and Warhammer (including werecreatures); `offsetOverride` excludes bare hands and werecreatures, `recoveryOverride` covers non-dagger `StrikeUp`, and `mirrorOverride` requires `getItemHands(...) === ITEM_HANDS.Both`. `playerWeapon.onAttackResult` calls `onAttackDamageCalculated` on the striking widget (`recoilChance`, `RECOIL_CONDITION`), spawning `MISS_VFX` (`TEXTURE.380` record `2`, `20` fps, `vfxAt` `0.75` or `MISS_VFX_AT.Crosshair`) via `checkForEnvDamage` (`WEAPON_REACH`, `1.25x` on `StrikeUp`).
 
-## Draw Seam and Off-Hand
+## Draw Handoff and Off-Hand
 
 `draw()` returns `true` (blank) for frame `-1`, `hideWeapon`, third person, or unshown `Offset`, and `false` only when inapplicable; `changeWeaponState(Idle)` lifts melee frame `-1` to `0`. `offWidget` (`handedness: false`) shares `clockOf`, mirrors `pairHand` UVs (`src/combat/twoHands/twoHands.js`), and drops by `guardDrop` (`GUARD.LOWER = 0.12`, `src/combat/twoHands/spellHand.js`) opposite `widget.flipHorizontal` during casts.
