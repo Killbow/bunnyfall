@@ -116,6 +116,7 @@ export function compileQuest(file) {
     for (const [sym, entry] of Object.entries(file.cast ?? {})) {
       const named = /** @type {any} */ (entry).name;
       if (castKind(entry) === 'person' && named) startup.push(indent(`name npc ${sym} ${named}`));
+      if (castKind(entry) === 'place' && named) startup.push(indent(`name place ${sym} ${named}`));
     }
     for (const [sym, entry] of Object.entries(file.cast ?? {})) {
       const at = /** @type {any} */ (entry).at;

@@ -10,7 +10,8 @@ export const MARK_BOB_M = 0.06;
 // Whole cycles over the duel wall's wrapped clock, so the wrap never jumps the bob.
 export const MARK_BOB_HZ = 1;
 export const MARK_GRID = 16;
-export const NPC_MARK_KINDS = Object.freeze({ quest: 0, merchant: 1, service: 2 });
+// `unique`: a person of a hand-written quest (a quest file of Bunnyfall's own, not a translated script).
+export const NPC_MARK_KINDS = Object.freeze({ quest: 0, merchant: 1, service: 2, unique: 3 });
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -44,6 +45,14 @@ void main() {
     // "!": a bar over a dot, both square to the pixel grid
     d = min(box(p - vec2(0.0, 0.3), vec2(0.21, 0.52)), box(p - vec2(0.0, -0.62), vec2(0.21, 0.2)));
     fill = vec3(1.0, 0.93, 0.3);   // a lemon yellow, apart from the coin's amber where both are a few pixels
+  } else if (uKind == ${NPC_MARK_KINDS.unique}) {
+    // the quest's "!" with a four-point sparkle at its shoulder: its shape, not only its colour, sets it apart
+    vec2 q = p - vec2(-0.3, 0.0);
+    float bang = min(box(q - vec2(0.0, 0.3), vec2(0.21, 0.52)), box(q - vec2(0.0, -0.62), vec2(0.21, 0.2)));
+    vec2 s = p - vec2(0.55, 0.62);
+    float spark = min(box(s, vec2(0.06, 0.3)), box(s, vec2(0.3, 0.06)));
+    d = min(bang, spark > 0.0 ? spark + 0.1 : spark);   // the sparkle's dark rim is thinner, so it stays a star
+    fill = vec3(1.0, 0.5, 0.78);   // a rose, apart from the quest's lemon, the coin's amber and the gem's blue
   } else if (uKind == ${NPC_MARK_KINDS.merchant}) {
     // a coin: a disc, a ring stamped inside its rim
     float r = length(p);
