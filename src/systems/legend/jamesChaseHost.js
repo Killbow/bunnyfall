@@ -33,6 +33,8 @@ export const JAMES_FLAT = Object.freeze({ archive: 182, record: 25, h: 1.95 });
 export const LETTER_FLAT = Object.freeze({ archive: 209, record: 6, scale: 0.8 });
 // The letters that wheel about him: how many, how far out, how fast.
 const HALO_N = 3, HALO_R = 0.85, HALO_SPIN = 1.6;
+// How long he takes to fade once the last letter is taken.
+const JAMES_FADE_MS = 3500;
 // His ghost-light: a cold wash over the picture and the elite rim's pulse (ui: characters/eliteFoes.js).
 const JAMES_WASH = Object.freeze([0.74, 0.86, 1]);
 const AWAY = Object.freeze([0, -500, 0]);
@@ -89,7 +91,7 @@ export function createJamesChaseHost({
   /** The leg asked for before the town stood. @type {string|null} */
   let asked = null;
   /** @type {{ ctx: any, mesh: any, st: import('./jamesChaseLaw.js').JamesState, james: any, letters: any, halo: any, last: number, slowUntil: number, doneAt: number, done: boolean,
-   *   show: any, zones: any, flingAt: number, woke: boolean, got: number, calloutUntil: number, callout: string | null } | null} */
+   *   show: any, zones: any, flingAt: number, woke: boolean, got: number, calloutUntil: number, callout: string | null, fadeAt: number, fadeSpot: number[] | null } | null} */
   let town = null;
 
   const legWord = (/** @type {string} */ leg) => (leg === 'roofs' ? JAMES_TEXT.roofs : leg === 'stable' ? JAMES_TEXT.stable : JAMES_TEXT.market);
@@ -160,7 +162,7 @@ export function createJamesChaseHost({
       const show = makeShow({ chapter: 1, name: JAMES_SHOW.name(), epithet: JAMES_SHOW.epithet(), theme: 'sea', ring: '#a9d4ff', shake, hidden });
       const here = {
         ctx, mesh, st: jamesStart(leg), james: null, letters: null, halo: null, last: now(), slowUntil: 0, doneAt: 0, done: false,
-        show, zones: createLegendZones({ onLand: landed }), flingAt: 0, woke: false, got: takenBefore(leg), calloutUntil: 0, callout: null,
+        show, zones: createLegendZones({ onLand: landed }), flingAt: 0, woke: false, got: takenBefore(leg), calloutUntil: 0, callout: null, fadeAt: 0, fadeSpot: /** @type {number[] | null} */ (null),
       };
       town = here;
       show.open(now());
@@ -168,7 +170,6 @@ export function createJamesChaseHost({
         if (town !== here || !b) return;
         here.james = b;
         b.tint = JAMES_WASH;
-        b.ghost = true;   // drawn as Daggerfall draws its ghosts: a see-through figure, the lantern light through him
       }, () => {});
       void Promise.resolve(ctx.standProfFlats?.(LETTER_FLAT.archive, LETTER_FLAT.record, LETTER_FLAT.scale, [AWAY, AWAY], { dynamic: true })).then((b) => { if (town === here) here.letters = b ?? null; }, () => {});
       void Promise.resolve(ctx.standProfFlats?.(LETTER_FLAT.archive, LETTER_FLAT.record, LETTER_FLAT.scale * 0.45, Array.from({ length: HALO_N }, () => AWAY), { dynamic: true })).then((b) => {
@@ -234,6 +235,7 @@ export function createJamesChaseHost({
           const last = leg.id === JAMES_LEG_ORDER[JAMES_LEG_ORDER.length - 1];
           if (last) {
             here.done = true;
+            here.fadeAt = t0; here.fadeSpot = was;
             here.doneAt = t0 + JAMES_DONE_HOLD_S * 1000;
             here.zones.clear();
             say(word(JAMES_TEXT.done));
@@ -262,8 +264,13 @@ export function createJamesChaseHost({
       const f = jamesFeet(here.st);
       const run = here.st.phase === 'run' || here.st.phase === 'stand';
       if (here.james) {
-        renderer?.moveBillboardBatch?.(here.james, [f ? [f.at[0], f.at[1] + JAMES_FLAT.h / 2, f.at[2]] : AWAY]);
+        // Once the last letter is taken he has no place on the route; he stays where he knelt while he fades.
+        const fading = here.fadeAt && here.fadeSpot && t0 - here.fadeAt < JAMES_FADE_MS ? here.fadeSpot : null;
+        const spot = f?.at ?? fading;
+        renderer?.moveBillboardBatch?.(here.james, [spot ? [spot[0], spot[1] + JAMES_FLAT.h / 2, spot[2]] : AWAY]);
         setBatchEliteGlow(here.james, f ? 0.55 + 0.35 * Math.sin(t0 / (run ? 140 : 420)) : 0, t0 / 1000);
+        // The last letter taken, he fades: the see-through shimmer of a concealed figure, thinning to nothing.
+        if (here.fadeAt) here.james.conceal = { mode: 1, alpha: Math.max(0, 0.85 * (1 - (t0 - here.fadeAt) / JAMES_FADE_MS)), t: t0 / 1000, phase: 0 };
       }
       if (here.halo) {
         const s = t0 / 1000 * HALO_SPIN * (run ? 2 : 1);
