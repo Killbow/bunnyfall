@@ -664,6 +664,82 @@ export class SpellImpactFx {
 
   clear() { this.parts.length = 0; this.decals.length = 0; this.bolts.length = 0; this.lights.length = 0; this.count = 0; }
 
+  // What a flying spell sheds along its path, per element. `dt` paces the emission, so the trail is as dense at
+  // any frame rate; the core glow is one short flare a frame that rides on the missile.
+  trail(kind, at, dir, dt, { scale = 1, density = 1 } = {}) {
+    if (!vec3(at) || !(dt > 0)) return false;
+    const look = this.looks[kind] ?? this.looks.magic;
+    const s = Math.max(0.3, Math.min(4, Number.isFinite(scale) ? scale : 1));
+    const d = Math.min(dt, 0.1), R = (a, b) => this.r(a, b);
+    const dl = vec3(dir) ? Math.hypot(dir[0], dir[1], dir[2]) : 0;
+    const b = dl > 1e-6 ? [-dir[0] / dl, -dir[1] / dl, -dir[2] / dl] : [0, 0, 0];
+    const emit = (rate, fn) => { const k = rate * d * Math.max(0, density); const n = Math.floor(k) + (this.rng() < k % 1 ? 1 : 0); for (let i = 0; i < n; i++) fn(); };
+    const near = (r) => [at[0] + R(-r, r) * s, at[1] + R(-r, r) * s, at[2] + R(-r, r) * s];
+    const drift = (back, spread, up = 0) => [b[0] * back + R(-spread, spread), b[1] * back + R(-spread, spread) + up, b[2] * back + R(-spread, spread)];
+    const F = FX_SHAPE.flare;
+    this._part(look, at, [0, 0, 0], { life: 0.07, w: 0.34 * s, w1: 1.15, g: 0, drag: 0, shape: F, streak: 0, I: 0.85 });
+    switch (kind) {
+      case 'fire':
+        emit(80, () => this._part(look, near(0.08), drift(R(1, 3), 0.7, R(0.3, 1.4)), { life: R(0.35, 0.7), w: R(0.014, 0.028) * s, g: -1.6, drag: 1.4, streak: 0.03, maxLen: 0.25, flick: 0.6, I: R(1.2, 2.0) }));
+        emit(28, () => this._part(look, near(0.06), drift(R(0.3, 0.9), 0.25, 0.4), { life: R(0.25, 0.45), w: R(0.09, 0.16) * s, w1: 2.2, g: -1, drag: 2, streak: 0, shape: F, I: 0.5 }));
+        break;
+      case 'frost':
+        emit(42, () => this._part(look, near(0.12), drift(R(0.3, 1), 0.5), { life: R(0.5, 0.9), w: 0.05 * s, g: 1.2, drag: 1.2, streak: 0, shape: FX_SHAPE.star, flick: 0.9, I: 1.1 }));
+        emit(36, () => this._part(look, near(0.08), drift(R(0.5, 2), 1), { life: R(0.3, 0.6), w: R(0.012, 0.02) * s, g: 4, drag: 1, streak: 0.04, maxLen: 0.2, I: R(1, 1.5) }));
+        emit(20, () => this._part(look, near(0.05), drift(R(0.2, 0.6), 0.2), { life: R(0.45, 0.7), w: R(0.1, 0.16) * s, w1: 2.4, g: 0, drag: 2, streak: 0, shape: F, I: 0.3 }));
+        break;
+      case 'poison':
+        emit(32, () => this._part(look, near(0.1), drift(R(0.3, 1), 0.4, -0.5), { life: R(0.5, 0.9), w: R(0.03, 0.045) * s, g: 9.8, drag: 0.4, streak: 0.02, maxLen: 0.1, I: R(0.8, 1.1) }));
+        emit(24, () => this._part(look, near(0.06), drift(R(0.2, 0.5), 0.3, 0.2), { life: R(0.6, 0.9), w: R(0.12, 0.2) * s, w1: 2.5, g: -0.3, drag: 1.6, streak: 0, shape: F, I: 0.33 }));
+        break;
+      case 'shock':
+        emit(60, () => this._part(look, near(0.06), drift(R(0, 1), 4), { life: R(0.15, 0.35), w: R(0.01, 0.018) * s, g: 6, drag: 0.8, streak: 0.03, maxLen: 0.3, flick: 0.8, I: R(1.6, 2.4) }));
+        emit(12, () => this._bolt(look, at, near(0.55), { life: R(0.05, 0.11), w: 0.03 * s }));
+        break;
+      default: {
+        emit(44, () => {
+          const a = R(0, TAU), r = R(0.6, 1.4);
+          this._part(look, near(0.05), [b[0] * 0.5 + Math.cos(a) * r, b[1] * 0.5 + R(-0.4, 0.6), b[2] * 0.5 + Math.sin(a) * r], { life: R(0.6, 1), w: 0.045 * s, g: -0.4, drag: 1.6, streak: 0, shape: FX_SHAPE.star, flick: 0.7, I: 1.2 });
+        });
+        emit(36, () => this._part(look, near(0.06), drift(R(0.8, 2), 0.6), { life: R(0.3, 0.55), w: R(0.012, 0.02) * s, g: 0.5, drag: 1.2, streak: 0.05, maxLen: 0.3, I: R(1.1, 1.6) }));
+      }
+    }
+    return true;
+  }
+
+  // The burst at the caster's hands on the release: a flare and a cone of sparks along the aim.
+  castFlash(kind, at, dir, { scale = 1 } = {}) {
+    if (!vec3(at)) return false;
+    const look = this.looks[kind] ?? this.looks.magic;
+    const s = Math.max(0.3, Math.min(2, Number.isFinite(scale) ? scale : 1)), R = (a, b) => this.r(a, b);
+    const dl = vec3(dir) ? Math.hypot(dir[0], dir[1], dir[2]) : 0;
+    const f = dl > 1e-6 ? [dir[0] / dl, dir[1] / dl, dir[2] / dl] : [0, 1, 0];
+    this._part(look, at, [0, 0, 0], { life: 0.14, w: 0.09 * s, w1: 1.8, g: 0, drag: 0, shape: FX_SHAPE.flare, streak: 0, I: 0.9 });
+    this._part(look, at, [f[0] * 2.5, f[1] * 2.5, f[2] * 2.5], { life: 0.3, w: 0.08 * s, w1: 2.6, g: kind === 'fire' ? -1 : 0, drag: 3, shape: FX_SHAPE.flare, streak: 0, I: 0.45 });
+    const N = kind === 'shock' ? 14 : 10;
+    for (let i = 0; i < N; i++) {
+      const sp = R(3, 6);
+      this._part(look, at, [f[0] * sp + R(-1.2, 1.2), f[1] * sp + R(-0.8, 1.2), f[2] * sp + R(-1.2, 1.2)], { life: R(0.18, 0.35), w: R(0.004, 0.007) * s, g: kind === 'fire' ? -2 : 3,
+        drag: 2.5, streak: 0.02, maxLen: 0.12, flick: 0.5, I: R(1.2, 1.8) });
+    }
+    if (kind === 'shock') for (let i = 0; i < 3; i++) this._bolt(look, at, [at[0] + f[0] * R(0.4, 0.9) + R(-0.3, 0.3), at[1] + f[1] * R(0.4, 0.9) + R(-0.3, 0.3), at[2] + f[2] * R(0.4, 0.9) + R(-0.3, 0.3)], { life: R(0.06, 0.12), w: 0.02 * s });
+    return true;
+  }
+
+  // The strongest few landing lights, for hosts that light more than one spell at a time.
+  topLights(intensity = 1, max = 2) {
+    const out = [];
+    for (const l of this.lights) {
+      const opacity = l.weapon ? 1 : intensity;
+      if (!opacity || l.age < 0) continue;
+      const u = l.age / l.life;
+      let k = Math.pow(1 - u, 1.5) * (l.fadeIn > 0 ? Math.min(1, l.age / l.fadeIn) : 1);
+      if (l.flick) k *= 1 - l.flick * 0.5 * this.rng();
+      out.push({ k: k * l.range * opacity, light: { x: l.at[0], y: l.at[1], z: l.at[2], range: l.range * (0.45 + 0.55 * k), color: l.color.map((c) => c * k * opacity), carried: true } });
+    }
+    return out.sort((a, b) => b.k - a.k).slice(0, max).map((o) => o.light);
+  }
+
   light(intensity = 1) {
     let best = null, bestK = 0;
     for (const l of this.lights) {
