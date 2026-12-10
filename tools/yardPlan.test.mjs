@@ -85,3 +85,12 @@ test('the same lots every time; another town lays them out otherwise', () => {
   assert.deepEqual(plan(town()), plan(town()));
   assert.notDeepEqual(plan(town()).lots, plan(town(), { town: 12 }).lots);
 });
+
+test('the desert walls its yards in stone: the same lots and what they hold, no timber fence', () => {
+  const t = town(), green = plan(t), dry = plan(t, { style: 'desert' });
+  assert.deepEqual(dry.lots, green.lots);
+  const fences = new Set(['wattleFence', 'picketFence', 'drystoneWall', 'wallPier']);
+  assert.ok(!dry.pieces.some((p) => p.name === 'wattleFence' || p.name === 'picketFence'), 'no timber fence');
+  assert.ok(dry.pieces.some((p) => p.name === 'drystoneWall') && dry.pieces.some((p) => p.name === 'wallPier'), 'walls and their piers');
+  assert.deepEqual(dry.pieces.filter((p) => !fences.has(p.name)), green.pieces.filter((p) => !fences.has(p.name)), 'what the lots hold');
+});

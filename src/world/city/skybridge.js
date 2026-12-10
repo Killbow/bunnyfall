@@ -7,7 +7,7 @@
 // the span along z (its ends `span / 2` out, each sunk `BRIDGE_LAW.sink` into its house's wall), the street along x. Pure.
 import { MeshBench } from '../galleonMesh.js';
 import { meshOf, block } from '../decorMeshKit.js';
-import { PROP_ART_ARCHIVE, PROP_TEX as T } from './propArt.js';
+import { PROP_ART_ARCHIVE, PROP_TEX as T, PROP_TILE } from './propArt.js';
 import { STAND_IN, dressTownhouse, windowRhythm } from './townhouse.js';
 
 /** Every number the covered bridge uses. */
@@ -38,10 +38,12 @@ const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((c) => c / l
 
 /**
  * The bridge in the kit's stand-ins. `span` the metres from wall to wall; `look` picks its sides' rhythm: bit 1 a window in
- * every bay (a gallery), else windowRhythm's (bit 2 picks which).
- * @param {{ span: number, look?: number }} o
+ * every bay (a gallery), else windowRhythm's (bit 2 picks which). In the desert (`style` 'desert') it is masonry, as the
+ * houses it joins: no oak, its floor's edge and soffit in the wall's stone, a plastered flat roof behind a low parapet.
+ * @param {{ span: number, look?: number, style?: string }} o
  */
-export function bridgeShape({ span, look = 0 }) {
+export function bridgeShape({ span, look = 0, style = 'temperate' }) {
+  if (style === 'desert') return sabatShape({ span, look });
   const L = BRIDGE_LAW, b = new MeshBench(PROP_ART_ARCHIVE), hw = L.width / 2, z0 = -span / 2 - L.sink, z1 = span / 2 + L.sink;
   const bays = Math.max(1, Math.round(span / L.bay)), bl = span / bays, [v0, v1] = L.band, rhythm = windowRhythm(bays, look >> 1);
   // The sides: whole bays between the walls, each the window band of a storey's picture; the sunk ends plain.
@@ -76,7 +78,29 @@ export function bridgeShape({ span, look = 0 }) {
   return meshOf(b, 'skybridge');
 }
 
-/** The bridge dressed in the houses' pictures. @param {{ span: number, look?: number }} o @param {{ wall: any, roof: any }} pics */
+/** The desert's covered bridge: bridgeShape's sides, the rest in the wall's stone. @param {{ span: number, look: number }} o */
+function sabatShape({ span, look }) {
+  const L = BRIDGE_LAW, b = new MeshBench(PROP_ART_ARCHIVE), hw = L.width / 2, z0 = -span / 2 - L.sink, z1 = span / 2 + L.sink;
+  const bays = Math.max(1, Math.round(span / L.bay)), bl = span / bays, [v0, v1] = L.band, rhythm = windowRhythm(bays, look >> 1);
+  const uv = (p, nn) => (Math.abs(nn[1]) > 0.5 ? [p[0], p[2]] : [p[0] + p[2], p[1]]), wall = { uv };
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < bays; i++) {
+      const za = -span / 2 + i * bl, zb = za + bl, glazed = look & 1 ? true : rhythm[i], [p, q] = sx < 0 ? [za, zb] : [zb, za];
+      b.quad(glazed ? STAND_IN.window : STAND_IN.bay, [sx * hw, 0, p], [sx * hw, 0, q], [sx * hw, L.wall, q], [sx * hw, L.wall, p], [[0, v0], [1, v0], [1, v1], [0, v1]], [sx, 0, 0]);
+    }
+    for (const [za, zb] of [[z0, -span / 2], [span / 2, z1]]) b.quad(STAND_IN.wall, [sx * hw, 0, za], [sx * hw, 0, zb], [sx * hw, L.wall, zb], [sx * hw, L.wall, za], [[0, 0], [zb - za, 0], [zb - za, L.wall], [0, L.wall]], [sx, 0, 0]);
+    // The floor's edge, a course of stone along the sill, and the parapet over the roof.
+    block(b, STAND_IN.wall, [sx * hw - (sx < 0 ? 0.06 : 0), -L.floor, z0], [sx * hw + (sx > 0 ? 0.06 : 0), 0.1, z1], { ...wall, skip: [[-sx, 0, 0]] });
+    block(b, STAND_IN.wall, [sx < 0 ? -hw : hw - 0.2, L.wall, z0], [sx < 0 ? -hw + 0.2 : hw, L.wall + 0.55, z1], wall);
+    block(b, STAND_IN.wall, [sx < 0 ? -hw - 0.05 : hw - 0.25, L.wall + 0.55, z0], [sx < 0 ? -hw + 0.25 : hw + 0.05, L.wall + 0.63, z1], wall);
+  }
+  b.quad(STAND_IN.wall, [-hw, -L.floor, z0], [hw, -L.floor, z0], [hw, -L.floor, z1], [-hw, -L.floor, z1], [[0, 0], [L.width, 0], [L.width, z1 - z0], [0, z1 - z0]], [0, -1, 0]);
+  const tw = (L.width - 0.4) / PROP_TILE[T.plaster], tl = (z1 - z0) / PROP_TILE[T.plaster];
+  b.quad(T.plaster, [-hw + 0.2, L.wall, z0], [hw - 0.2, L.wall, z0], [hw - 0.2, L.wall, z1], [-hw + 0.2, L.wall, z1], [[0, 0], [tw, 0], [tw, tl], [0, tl]], [0, 1, 0]);
+  return meshOf(b, 'skybridge');
+}
+
+/** The bridge dressed in the houses' pictures. @param {{ span: number, look?: number, style?: string }} o @param {{ wall: any, roof: any }} pics */
 export function bridgeMesh(o, pics) {
   return dressTownhouse(bridgeShape(o), pics);
 }

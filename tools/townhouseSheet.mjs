@@ -3,7 +3,8 @@
 // above, in a town's own wall and roof pictures (the classic records, through its climate, as cityPlan.mjs draws them),
 // beside a 1.8 m figure. The townhouses are picked to show every roof the kit makes (roofLook): dormers, one and two
 // stacks, clay and oak ridges, bargeboards, a finial, a weather vane.
-// Run: ARENA2_PATH=/path/to/arena2 node tools/townhouseSheet.mjs [out.png] [region] [town]
+// Run: ARENA2_PATH=/path/to/arena2 [STYLE=desert|mountain|temperate|swamp] node tools/townhouseSheet.mjs [out.png] [region] [town]
+// (STYLE: the town's style, cityStyle; the desert's houses are flat-roofed. The town's own by default.)
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { writePng } from './pngIO.mjs';
@@ -13,22 +14,27 @@ import { openWorld } from './lib/townModel.mjs';
 const A = process.env.ARENA2_PATH;
 if (!A) { console.error('set ARENA2_PATH'); process.exit(2); }
 const [out = 'tools/shots/city/townhouses.png', regionName = 'Daggerfall', locName = 'Daggerfall'] = process.argv.slice(2);
-const { townhouseMesh, roofLook, TOWNHOUSE_LAW } = await import('../src/world/city/townhouse.js');
+const { townhouseMesh, roofLook, TOWNHOUSE_LAW, jettyOf } = await import('../src/world/city/townhouse.js');
+const { cityStyle } = await import('../src/world/city/biomeLook.js');
 const { townBuildingsOf } = await import('../src/world/city/cityTowerBuild.js');
 const bridges = await import('../src/world/city/skybridge.js').catch(() => null);
 
 const world = await openWorld(A), town = world.openTown(regionName, locName);
 if (!town) { console.error(`no ${locName} in ${regionName}`); process.exit(2); }
+const style = process.env.STYLE ?? cityStyle(town.climate);
+console.log(`  style ${style}`);
 const { list, probe } = townBuildingsOf(town.frames);
 // The town's most worn wall that fits the kit, and its roof.
 const tally = new Map();
+// The desert's flat-roofed houses have no roof picture: dressed by their walls alone (infillBuild.js).
 for (const b of list) {
-  const wall = probe.wallOf(b.key), roof = probe.roofOf(b.key);
+  const wall = probe.wallOf(b.key), roof = probe.roofOf(b.key) ?? (style === 'desert' && wall ? { ...wall, record: 1 } : null);
   if (!wall || !roof || wall.tileU < 1.2 || wall.tileU > 2.2 || wall.tileV < 2.6 || wall.tileV > 4.2) continue;
   const k = `${wall.archive}_${wall.record}`;
   tally.set(k, { pics: { wall, roof }, n: (tally.get(k)?.n ?? 0) + 1 });
 }
 const sets = [...tally.values()].sort((a, b) => b.n - a.n).map((t) => t.pics);
+console.log("  sets", sets.slice(0, 4).map((p) => `${p.wall.archive}:${p.wall.record}/${p.roof.archive}:${p.roof.record}`).join(" "));
 if (!sets.length) { console.error('no wall picture the kit can wear'); process.exit(1); }
 
 // Houses that show each roof: the first spec (of a small walk over widths, depths, storeys and doors) whose look fits.
@@ -50,15 +56,15 @@ for (const [name, fits] of want) {
     if (fits(s, roofLook(s))) found = s;
   }
   if (!found) { console.log(`  (no spec shows ${name})`); continue; }
-  pieces.push({ name, parts: [[townhouseMesh(found, sets[pieces.length % sets.length]), null]], spec: found });
+  pieces.push({ name, parts: [[townhouseMesh(found, sets[pieces.length % sets.length], style), null]], spec: found });
 }
 // The bridges as the street sees them: across a street of `span` metres between two three-storey houses facing each
 // other, at their second floor (their walls there stand two jetties out over the street).
 const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), sn = Math.sin(yaw); return [c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, x, y, z, 1]; };
 if (bridges?.bridgeMesh) for (const [span, look] of [[4.8, 0], [8, 1]]) {
   const pics = sets[0], storey = pics.wall.tileV, d = 7, a = { w: 3 * L.bay, d, storeys: 3, gableToStreet: true, door: 0, chimney: 0.4 }, c = { ...a, w: 4 * L.bay, gableToStreet: false, chimney: 0.6 };
-  const out = span / 2 + 2 * L.jetty + d / 2;   // a house's middle from the street's
-  const parts = [[townhouseMesh(a, pics), turned(0, 0, -out, Math.PI)], [townhouseMesh(c, sets[1 % sets.length]), turned(0, 0, out, 0)], [bridges.bridgeMesh({ span, look }, pics), turned(0, 2 * storey, 0, 0)]];
+  const out = span / 2 + 2 * jettyOf(style) + d / 2;   // a house's middle from the street's
+  const parts = [[townhouseMesh(a, pics, style), turned(0, 0, -out, Math.PI)], [townhouseMesh(c, sets[1 % sets.length], style), turned(0, 0, out, 0)], [bridges.bridgeMesh({ span, look, style }, pics), turned(0, 2 * storey, 0, 0)]];
   pieces.push({ name: `covered bridge, ${span} m street`, parts, spec: null });
 }
 

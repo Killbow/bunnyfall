@@ -109,18 +109,19 @@ const infill = !flags.get('infill') ? null : await (async () => {
   const doors = street.buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
   const t0 = performance.now(), stats = {};
   const plan = planInfill({ stats, loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, doors, groundAt: street.groundAt, spots: street.spots, keep: street.keep });
-  const picsAt = infillPicturesOf(list, probe);
-  const dressed = plan.houses.map((h) => { const pics = picsAt(h.x, h.z, houseHash(h.spec)); return pics ? { h, pics, mesh: townhouseMesh(h.spec, pics) } : null; }).filter(Boolean);
+  const { cityStyle } = await import('../src/world/city/biomeLook.js'), { jettyOf } = await import('../src/world/city/townhouse.js'), style = cityStyle(climate);
+  const picsAt = infillPicturesOf(list, probe, { flat: style === 'desert' });
+  const dressed = plan.houses.map((h) => { const pics = picsAt(h.x, h.z, houseHash(h.spec)); return pics ? { h, pics, mesh: townhouseMesh(h.spec, pics, style) } : null; }).filter(Boolean);
   const meshes = dressed.map((d) => [d.mesh, d.h]);
   console.log(`  infill: ${plan.houses.length} houses (${meshes.length} dressed) in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells; skipped ${JSON.stringify(stats)}`);
   for (const c of plan.cells) street.nav.grid[c] = 0;
   // The covered bridges between facing houses (world/city/bridgePlan.js), as the game raises them.
   const bstats = {};
-  const bridges = planBridges({ houses: dressed.map((d) => d.h), storeyOf: (i) => townhouseStorey(dressed[i].pics), nav: street.nav, town: (loc.mapTableData?.mapId ?? 0) >>> 0, rank, spots: street.spots, stats: bstats });
+  const bridges = planBridges({ houses: dressed.map((d) => d.h), storeyOf: (i) => townhouseStorey(dressed[i].pics), nav: street.nav, town: (loc.mapTableData?.mapId ?? 0) >>> 0, rank, spots: street.spots, jetty: jettyOf(style), stats: bstats });
   console.log(`  bridges: ${bridges.length}; skipped ${JSON.stringify(bstats)}`);
   for (const br of bridges) {
     const c = Math.cos(br.yaw), s = Math.sin(br.yaw);
-    meshes.push([bridgeMesh(br, dressed[br.a].pics), { x: br.x, y: br.y, z: br.z, yaw: br.yaw, M: [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, br.x, br.y, br.z, 1] }]);
+    meshes.push([bridgeMesh({ ...br, style }, dressed[br.a].pics), { x: br.x, y: br.y, z: br.z, yaw: br.yaw, M: [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, br.x, br.y, br.z, 1] }]);
     if (flags.get('debug')) console.log(`    bridge ${br.span.toFixed(1)} m at ${br.x.toFixed(0)},${br.z.toFixed(0)} y ${br.y.toFixed(1)} yaw ${(br.yaw * 180 / Math.PI).toFixed(0)} look ${br.look}`);
   }
   doorView.bridges = bridges;
@@ -137,7 +138,7 @@ const yards = !flags.get('yards') ? null : await (async () => {
   const { CITY_PROPS } = await import('../src/world/city/props/index.js');
   const doors = street.buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
   const t0 = performance.now(), stats = {};
-  const plan = planYards({ stats, loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, doors, groundAt: street.groundAt, spots: street.spots, keep: street.keep });
+  const plan = planYards({ stats, loc: layout, rank, town: (loc.mapTableData?.mapId ?? 0) >>> 0, nav: street.nav, doors, groundAt: street.groundAt, spots: street.spots, keep: street.keep, style: (await import('../src/world/city/biomeLook.js')).cityStyle(climate) });
   const kinds = {}; for (const l of plan.lots) kinds[l.kind] = (kinds[l.kind] ?? 0) + 1;
   console.log(`  yards: ${plan.lots.length} lots ${JSON.stringify(kinds)}, ${plan.pieces.length} pieces in ${(performance.now() - t0).toFixed(0)} ms, ${plan.cells.length} cells; skipped ${JSON.stringify(stats)}`);
   for (const c of plan.cells) street.nav.grid[c] = 0;

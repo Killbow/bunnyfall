@@ -24,7 +24,7 @@ const prop = (r) => `${PROP_ART_ARCHIVE}_${r}`, city = (r) => `${CITY_ART_ARCHIV
 /** Each climate's swaps, as [the temperate record's key, the one laid in its place]. */
 const SWAPS = {
   temperate: [],
-  desert: [[prop(P.ashlar), prop(P.sandstone)], [prop(P.plaster), prop(P.whitewash)], [prop(P.bunting), prop(P.buntingDesert)]],
+  desert: [[prop(P.ashlar), prop(P.sandstone)], [prop(P.fieldstone), prop(P.sandstone)], [prop(P.plaster), prop(P.whitewash)], [prop(P.bunting), prop(P.buntingDesert)]],
   mountain: [[prop(P.ashlar), prop(P.granite)], [prop(P.roofTiles), prop(P.thatch)]],
   swamp: [[prop(P.ashlar), prop(P.mossStone)], [prop(P.roofTiles), prop(P.turf)], [city(C.walkRoof), prop(P.turf)]],
 };

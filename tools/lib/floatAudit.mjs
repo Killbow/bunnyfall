@@ -4,12 +4,15 @@
 // its bottom takes, turned by its yaw), each outside stair's footprint down to its foot (outerStairs.js stairMesh: the
 // stone runs STAIR_LAW.foot under the ground before the door), each person of the crowd as drawn (the foot of its
 // batch's box, which is where the renderer stands the billboard: flatBatchAabb), and whether a person stands on a piece
-// or a stair (within a body's half width of its foot).
+// or a stair (within a body's half width of its foot), and each townhouse's ground floor (townhouse.js: its walls run
+// TOWNHOUSE_LAW.footing on below its floor, so ground lower than that under any edge is a gap; ground over its door's
+// sill buries the door).
 // Used by tools/cityCompare.mjs (MODE=find); returns its lines and the count of pieces that float.
 import { STAIR_LAW } from '../../src/world/city/outerStairs.js';
+import { TOWNHOUSE_LAW } from '../../src/world/city/townhouse.js';
 
 /** A gap this wide under a foot is a float; a person this far off the ground floats or sinks. */
-export const FLOAT_LAW = Object.freeze({ gap: 0.05, person: 0.08, half: 0.35 });
+export const FLOAT_LAW = Object.freeze({ gap: 0.05, person: 0.08, half: 0.35, sill: 0.18 });
 
 /**
  * @param {(fn: Function, ...args: any[]) => Promise<any>} ev  page.evaluate
@@ -38,6 +41,15 @@ export async function floatAudit(ev, towns) {
       }
     }
     for (const [x, y, z] of t.crowdDrawn ?? []) add(x, z, { kind: 'person', name: 'person', at: [x, z], base: y, worst: -Infinity });
+    for (const [x, z, yaw, y, w, d] of t.houses ?? []) {
+      if (!Number.isFinite(y) || !(w > 0)) continue;
+      const c = Math.cos(yaw), s = Math.sin(yaw), who = { kind: 'house', name: 'townhouse', at: [x, z], base: y - TOWNHOUSE_LAW.footing, floor: y, worst: -Infinity, above: -Infinity };
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+        if (i > 0 && i < 4 && j > 0 && j < 4) continue;   // the edges, where the walls stand
+        const lx = (i / 4 - 0.5) * w, lz = (j / 4 - 0.5) * d;
+        add(x + c * lx + s * lz, z - s * lx + c * lz, who);
+      }
+    }
   }
   // A person on a piece or a stair: their feet within half a body of its foot's rect.
   const on = [];
@@ -59,7 +71,11 @@ export async function floatAudit(ev, towns) {
     // A piece or stair floats by how far its foot stands over the ground; a person by how far off it either way.
     const gap = o.kind === 'person' ? Math.abs(o.base - g) : o.base - g;
     o.worst = Math.max(o.worst, gap);
+    if (o.kind === 'house') o.above = Math.max(o.above, g - o.floor);
   }
+  // A townhouse whose ground stands over its floor by more than the door's step buries its door's foot.
+  const houses = [...new Set(owners)].filter((o) => o.kind === 'house'), buried = houses.filter((o) => o.above > L.sill);
+  const shown = houses.reduce((m, o) => Math.max(m, o.worst + TOWNHOUSE_LAW.footing), -Infinity);
   const lines = [], byName = new Map();
   for (const o of new Set(owners)) {
     if (!byName.has(o.name)) byName.set(o.name, { n: 0, floats: 0, worst: -Infinity, where: null });
@@ -74,6 +90,7 @@ export async function floatAudit(ev, towns) {
     lines.push(`${r.floats ? 'FLOAT' : 'ok   '} ${name}: ${r.n} placed, ${r.floats} over the ground, worst ${r.worst.toFixed(3)} m at ${r.where?.map((v) => v.toFixed(1))}`);
   }
   lines.push(`${on.length ? 'FLOAT' : 'ok   '} people on a piece or a stair: ${on.length}${on.length ? ` (${on.slice(0, 8).join('; ')})` : ''}`);
+  if (houses.length) lines.push(`${buried.length ? 'BURY ' : 'ok   '} townhouses: ${houses.length}, footing shown at most ${shown.toFixed(3)} m of ${TOWNHOUSE_LAW.footing}, ground over the floor at most ${Math.max(...houses.map((o) => o.above)).toFixed(3)} m${buried.length ? ` (${buried.length} over the step)` : ''}`);
   lines.push(`${people.length} people drawn of ${towns.reduce((n, t) => n + (t.people?.length ?? 0), 0)} planned, ${samples.length} samples`);
   return { lines, floats: floats + on.length };
 }

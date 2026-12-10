@@ -25,7 +25,20 @@ export const TOWNHOUSE_LAW = Object.freeze({
   /** Roofscape: a dormer's face (width at most, height) and how far back of the wall it stands; a chimney pot's
    *  width and height; the ridge cap's width; a bargeboard's depth; a finial's and a weather vane's height. */
   dormer: [1.2, 1.25, 0.55], pot: [0.24, 0.42], ridgeCap: 0.24, barge: 0.22, finial: 0.95, vane: 1.6,
+  /** The footing: how far every wall runs on below the floor, in its own stone, so ground a little lower than the
+   *  house's middle (a slope, the drawn ground's triangles) shows wall and never a gap. */
+  footing: 0.6,
+  /** The desert's house (cityStyle 'desert'): no jetty and no timber; a flat roof behind a parapet (its height and
+   *  thickness), a coping on it (depth, how far proud), merlons along half the fronts (width, height, spacing), a
+   *  string course at every floor (depth, how far proud), oak water spouts (side, reach), and on half the houses of two
+   *  storeys or more a stair hut on the roof (side, height). */
+  flat: Object.freeze({
+    parapet: 0.95, wallT: 0.22, coping: [0.1, 0.05], merlon: [0.32, 0.38, 0.8], course: [0.14, 0.05], spout: [0.12, 0.55], hut: [1.9, 2.25],
+  }),
 });
+
+/** How far each upper storey stands out over the one below, in a town of this style (cityStyle): none in the desert. @param {string} [style] */
+export const jettyOf = (style) => (style === 'desert' ? 0 : TOWNHOUSE_LAW.jetty);
 
 /**
  * The kit's stand-in records, swapped for the house's own pictures by `dressTownhouse`: `wall` and `roof` laid by the
@@ -48,16 +61,23 @@ export const WINDOWLESS_WALLS = Object.freeze(new Set([6, 11, 35, 42, 79, 80, 13
 
 /**
  * A townhouse's mesh in the kit's stand-in pictures: wall and roof UVs in metres (u across, v up), ready for
- * `dressTownhouse`. @param {TownhouseSpec} s @param {number} [storey] the metres a storey stands
+ * `dressTownhouse`. In the desert (`style` 'desert') it stands flat-roofed behind a parapet, unjettied and untimbered.
+ * @param {TownhouseSpec} s @param {number} [storey] the metres a storey stands @param {string} [style] cityStyle
  */
-export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
+export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey, style = 'temperate') {
   const L = TOWNHOUSE_LAW, b = new MeshBench(PROP_ART_ARCHIVE), W = s.w / 2, Z1 = s.d / 2, n = Math.max(1, s.storeys);
+  const desert = style === 'desert', jetty = jettyOf(style);
   const wallQuad = (a, c, y0, y1, n3) => {
     // a, c: [x, z] the wall's ends; the picture's u runs along it from a, its v up from the storey's foot.
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
     b.quad(STAND_IN.wall, [a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], [[0, 0], [len, 0], [len, y1 - y0], [0, y1 - y0]], n3);
   };
-  const front = (k) => -Z1 - k * L.jetty;
+  const front = (k) => -Z1 - k * jetty;
+  // The footing, under the ground floor all round, in the wall's stone.
+  for (const [a, c, nrm] of [[[W, -Z1], [-W, -Z1], [0, 0, -1]], [[-W, Z1], [W, Z1], [0, 0, 1]], [[-W, -Z1], [-W, Z1], [-1, 0, 0]], [[W, Z1], [W, -Z1], [1, 0, 0]]]) {
+    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    b.quad(STAND_IN.wall, [a[0], -L.footing, a[1]], [c[0], -L.footing, c[1]], [c[0], 0, c[1]], [a[0], 0, a[1]], [[0, 0], [len, 0], [len, L.footing], [0, L.footing]], nrm);
+  }
   // Front and back: whole bays, windows in the house's rhythm (windowRhythm), lined up storey over storey; the door's
   // bay plain, and the back's ground floor.
   const bays = Math.max(1, Math.round(s.w / L.bay)), bw = s.w / bays, doorBay = doorBayOf(s), look = houseLook(s);
@@ -81,6 +101,13 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
       b.quad(k > 0 && i === sideWindow ? STAND_IN.window : STAND_IN.bay, [sx * W, y0, p], [sx * W, y0, q], [sx * W, y1, q], [sx * W, y1, p], [[0, 0], [1, 0], [1, 1], [0, 1]], [sx, 0, 0]);
     }
     if (k === 0) continue;
+    if (desert) {
+      // A string course of the wall's stone along the front and the back at the floor.
+      const [cd, co] = L.flat.course;
+      block(b, STAND_IN.wall, [-W - 0.01, y0 - cd / 2, z0 - co], [W + 0.01, y0 + cd / 2, z0 + 0.02], { uv: metricUv, skip: [[0, 0, 1]] });
+      block(b, STAND_IN.wall, [-W - 0.01, y0 - cd / 2, Z1 - 0.02], [W + 0.01, y0 + cd / 2, Z1 + co], { uv: metricUv, skip: [[0, 0, -1]] });
+      continue;
+    }
     // The jetty: the floor's underside where it stands out, and a beam along the front at the floor.
     const zp = front(k - 1);
     b.quad(T.plank, [-W, y0, zp], [W, y0, zp], [W, y0, z0], [-W, y0, z0], [[0, 0], [s.w / 1.2, 0], [s.w / 1.2, L.jetty / 1.2], [0, L.jetty / 1.2]], [0, -1, 0]);
@@ -91,7 +118,8 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
   /** The mouths of its chimney pots, [x, y, z] in its own frame: where smoke leaves (chimneySmoke.js). */
   const flues = /** @type {number[][]} */ ([]);
   const capRec = roof.cap === 'clay' ? T.clay : T.darkWood, capTile = { tile: [PROP_TILE[capRec], PROP_TILE[capRec]], skip: [[0, -1, 0]] }, cw = L.ridgeCap / 2;
-  if (s.gableToStreet) {
+  if (desert) flatRoof(b, s, yr, roof, flues);
+  else if (s.gableToStreet) {
     // The ridge runs front to back; slopes to the sides; gables front and back in the wall's picture.
     const rise = W * tan, ridge = yr + rise, za = zf - E, zb = Z1 + E, xe = W + E, ye = yr - E * tan, slope = Math.hypot(xe, ridge - ye);
     for (const sx of [-1, 1]) {
@@ -151,13 +179,63 @@ export function townhouseShape(s, storey = TOWNHOUSE_LAW.storey) {
       for (let i = 0; i < bays; i++) if (rhythm[i]) dormer(b, -W + (i + 0.5) * bw, dh, { zf, yr, tan, ridge });
     }
   }
-  // The shut door: planks in an oak frame, a stone step before it.
+  // The shut door: planks in an oak frame, a stone step before it.  (The same in every style.)
   const [dw, dh, out] = L.door, dx = Math.max(-W + dw / 2 + 0.2, Math.min(W - dw / 2 - 0.2, s.door)), z0 = -Z1;
   b.quad(T.darkWood, [dx + dw / 2, 0.18, z0 - out], [dx - dw / 2, 0.18, z0 - out], [dx - dw / 2, dh, z0 - out], [dx + dw / 2, dh, z0 - out], [[0, 0], [dw, 0], [dw, dh - 0.18], [0, dh - 0.18]], [0, 0, -1]);
   block(b, T.darkWood, [dx - dw / 2 - 0.12, dh, z0 - out - 0.03], [dx + dw / 2 + 0.12, dh + 0.16, z0 + 0.01], { tile: [1, 1], skip: [[0, 0, 1]] });
   for (const x of [dx - dw / 2 - 0.12, dx + dw / 2]) block(b, T.darkWood, [x, 0.18, z0 - out - 0.03], [x + 0.12, dh, z0 + 0.01], { tile: [1, 1], skip: [[0, 0, 1]] });
   block(b, STAND_IN.wall, [dx - dw / 2 - 0.2, 0, z0 - 0.45], [dx + dw / 2 + 0.2, 0.18, z0], { uv: (p, nn) => (Math.abs(nn[1]) > 0.5 ? [p[0], p[2]] : [p[0] + p[2], p[1]]), skip: [[0, 0, 1], [0, -1, 0]] });
   return { ...meshOf(b, 'townhouse'), flues };
+}
+
+/** Wall-picture UVs by the metre on a block: the top by its plan, the sides along and up. */
+const metricUv = (p, nn) => (Math.abs(nn[1]) > 0.5 ? [p[0], p[2]] : [p[0] + p[2], p[1]]);
+
+/**
+ * The desert's roof over the top storey (whose top stands at `yr`): a lime-plastered deck (the kit's plaster, whitewash
+ * in the desert: biomeLook.js) behind a parapet of the
+ * wall's stone with a coping, merlons along the front of half the houses, oak spouts through the front, a stack where the
+ * house has a chimney (its mouth pushed to `flues`) and on half the taller houses a stair hut. @param {MeshBench} b
+ * @param {TownhouseSpec} s @param {number} yr @param {ReturnType<typeof roofLook>} roof @param {number[][]} flues
+ */
+function flatRoof(b, s, yr, roof, flues) {
+  const F = TOWNHOUSE_LAW.flat, W = s.w / 2, Z1 = s.d / 2, t = F.wallT, yt = yr + F.parapet, h = houseHash(s) >>> 13;
+  const [cd, co] = F.coping, [mw, mh, me] = F.merlon;
+  const dw = (s.w - 2 * t) / PROP_TILE[T.plaster], dd = (s.d - 2 * t) / PROP_TILE[T.plaster];
+  b.quad(T.plaster, [-W + t, yr, -Z1 + t], [W - t, yr, -Z1 + t], [W - t, yr, Z1 - t], [-W + t, yr, Z1 - t], [[0, 0], [dw, 0], [dw, dd], [0, dd]], [0, 1, 0]);
+  const wall = { uv: metricUv, skip: [[0, -1, 0]] };
+  block(b, STAND_IN.wall, [-W, yr, -Z1], [W, yt, -Z1 + t], wall);
+  block(b, STAND_IN.wall, [-W, yr, Z1 - t], [W, yt, Z1], wall);
+  for (const sx of [-1, 1]) block(b, STAND_IN.wall, [sx < 0 ? -W : W - t, yr, -Z1 + t], [sx < 0 ? -W + t : W, yt, Z1 - t], wall);
+  // The coping all round, a little proud both ways.
+  block(b, STAND_IN.wall, [-W - co, yt, -Z1 - co], [W + co, yt + cd, -Z1 + t + co], wall);
+  block(b, STAND_IN.wall, [-W - co, yt, Z1 - t - co], [W + co, yt + cd, Z1 + co], wall);
+  for (const sx of [-1, 1]) block(b, STAND_IN.wall, [sx < 0 ? -W - co : W - t - co, yt, -Z1 + t + co], [sx < 0 ? -W + t + co : W + co, yt + cd, Z1 - t - co], wall);
+  if (h & 1) {
+    // Merlons along the front, centred on it.
+    const count = Math.max(1, Math.floor((s.w - mw) / me) + 1), x0 = -((count - 1) * me) / 2;
+    for (let i = 0; i < count; i++) block(b, STAND_IN.wall, [x0 + i * me - mw / 2, yt + cd, -Z1 - co], [x0 + i * me + mw / 2, yt + cd + mh, -Z1 + t + co], wall);
+  }
+  // Oak spouts through the front's parapet, at the deck.
+  const [ss, sr] = F.spout;
+  for (const sx of [-1, 1]) {
+    const x = sx * (W - 0.7);
+    block(b, T.darkWood, [x - ss / 2, yr + 0.06, -Z1 - sr], [x + ss / 2, yr + 0.06 + ss, -Z1 + t], { tile: [1, 1] });
+  }
+  // The stair hut in a back corner, and the stack clear of it.
+  const [hs, hh] = F.hut, hut = s.storeys >= 2 && s.w >= hs + 2.4 && h & 2, hx = h & 4 ? 1 : -1;
+  if (hut) {
+    const x0 = hx > 0 ? W - t - hs : -W + t, x1 = x0 + hs, z1 = Z1 - t, z0 = z1 - hs;
+    block(b, STAND_IN.wall, [x0, yr, z0], [x1, yr + hh, z1], wall);
+    block(b, STAND_IN.wall, [x0 - co, yr + hh, z0 - co], [x1 + co, yr + hh + cd, z1 + co], wall);
+    const dx = (x0 + x1) / 2;
+    b.quad(T.darkWood, [dx + 0.4, yr, z0 - 0.02], [dx - 0.4, yr, z0 - 0.02], [dx - 0.4, yr + 1.85, z0 - 0.02], [dx + 0.4, yr + 1.85, z0 - 0.02], [[0, 0], [0.8, 0], [0.8, 1.85], [0, 1.85]], [0, 0, -1]);
+  }
+  if (roof.stacks) {
+    const lo = -W + 0.6, hi = hut && hx > 0 ? W - t - hs - 0.5 : W - 0.6, lo2 = hut && hx < 0 ? -W + t + hs + 0.5 : lo;
+    const x = Math.max(lo2, Math.min(hi, lo2 + (hi - lo2) * s.chimney)), z = Z1 - t - 0.36;
+    if (hi > lo2) flues.push(stack(b, [x, z], yr + 0.6, yt + 0.8, roof.pots));
+  }
 }
 
 /**
@@ -298,7 +376,10 @@ export const hasFire = (seed) => ((Math.imul(seed ^ 0x5bd1e995, 2654435761) >>> 
 /** The metres a townhouse's storey stands in these pictures: the wall picture's repeat, when it is a storey's. @param {{ wall: Picture }} pics */
 export const townhouseStorey = (pics) => (pics.wall.tileV >= 2.6 && pics.wall.tileV <= 4.2 ? pics.wall.tileV : TOWNHOUSE_LAW.storey);
 
-/** The townhouse, shaped and dressed: its storey the wall picture's repeat. @param {TownhouseSpec} s @param {{ wall: Picture, roof: Picture }} pics */
-export function townhouseMesh(s, pics) {
-  return dressTownhouse(townhouseShape(s, townhouseStorey(pics)), pics);
+/**
+ * The townhouse, shaped and dressed: its storey the wall picture's repeat, its shape the town's style (cityStyle).
+ * @param {TownhouseSpec} s @param {{ wall: Picture, roof: Picture }} pics @param {string} [style]
+ */
+export function townhouseMesh(s, pics, style = 'temperate') {
+  return dressTownhouse(townhouseShape(s, townhouseStorey(pics), style), pics);
 }

@@ -47,10 +47,10 @@ export const YARD_PLAN_LAW = Object.freeze({
  * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
  *   nav: { grid: Uint8Array, width: number, height: number }, doors?: { x: number, z: number, nx: number, nz: number }[],
  *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][], keep?: Iterable<number>,
- *   stats?: Record<string, number> }} o
+ *   style?: string, stats?: Record<string, number> }} o  `style` the town's (biomeLook.js cityStyle): the desert's yards are walled in stone
  * @returns {{ pieces: YardPiece[], lots: YardLot[], cells: number[] }} `cells` the grid cells the lots take
  */
-export function planYards({ loc, rank, town, nav, doors = [], groundAt = () => 0, avoid = [], spots = [], keep = [], stats = {} }) {
+export function planYards({ loc, rank, town, nav, doors = [], groundAt = () => 0, avoid = [], spots = [], keep = [], style = 'temperate', stats = {} }) {
   const L = YARD_PLAN_LAW, W = nav.width, H = nav.height, pieces = /** @type {YardPiece[]} */ ([]), lots = /** @type {YardLot[]} */ ([]), cells = [];
   const want = L.lots[rank] ?? 0;
   if (!(want > 0)) return { pieces, lots, cells };
@@ -111,7 +111,9 @@ export function planYards({ loc, rank, town, nav, doors = [], groundAt = () => 0
     }
     // The fence: whole lengths that fit inside the lot, round its middle.
     const R = YARD_LAW.run, nu = Math.floor((x1m - x0m - 2 * L.inset) / R), nv = Math.floor((z1m - z0m - 2 * L.inset) / R), hu = (nu * R) / 2, hv = (nv * R) / 2;
-    const choices = L.fences[rank] ?? L.fences[2], fence = choices[Math.floor(rand() * choices.length)];
+    // The desert walls its yards in stone (no timber to fence with): the draw is taken all the same, so the lots and
+    // what they hold stay those of any other town.
+    const choices = L.fences[rank] ?? L.fences[2], drawn = choices[Math.floor(rand() * choices.length)], fence = style === 'desert' ? 'drystoneWall' : drawn;
     // The gate in the side whose outside lies nearest a road (the fewest steps over walkable ground).
     const sides = [
       { n: [0, -1], cellsOut: range(gx, gx + cw).map((x) => (gy - 1) * W + x) },

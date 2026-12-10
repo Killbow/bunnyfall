@@ -94,3 +94,24 @@ test('a house holds two strings at most', () => {
   const across = [-12, -4, 4, 12].map((dx) => ({ ...C, x: 80 + dx, spec: spec({ w: 4.8 }) }));
   assert.equal(strings([A, ...across]).length, BUNTING_PLAN_LAW.perHouse);
 });
+
+// The desert's houses stand unjettied (townhouse.js jettyOf): their bridges and strings meet their fronts as built, not
+// a jetty's width out in the air.
+test('with no jetty, a bridge spans front to front and a string ties to the front', async () => {
+  const { jettyOf } = await import('../src/world/city/townhouse.js');
+  const flatPair = (street = 12.3, a = {}, c = {}) => [
+    { x: 80, y: 0, z: 80 - street / 2 - 4, yaw: Math.PI, spec: spec(a), cells: [], corners: [] },
+    { x: 80, y: 0, z: 80 + street / 2 + 4, yaw: 0, spec: spec(c), cells: [], corners: [] },
+  ];
+  const [b] = plan(flatPair(), { jetty: jettyOf('desert') });
+  assert.ok(Math.abs(b.span - 12.3) < 1e-6, `span ${b.span}`);
+  const [s] = strings(flatPair(12.3, { storeys: 2 }, { storeys: 2 }), { jetty: jettyOf('desert') });
+  assert.ok(Math.abs(s.a[2] - (80 - 12.3 / 2)) < 1e-6 && Math.abs(s.c[2] - (80 + 12.3 / 2)) < 1e-6, `${s.a} -> ${s.c}`);
+  // The masonry bridge: no oak, the same reach.
+  const { PROP_TEX: T } = await import('../src/world/city/propArt.js');
+  const m = bridgeShape({ ...b, style: 'desert' });
+  assert.ok(!m.subMeshes.some((sm) => sm.textureRecord === T.darkWood || sm.textureRecord === T.plank), 'no timber');
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 2; i < m.positions.length; i += 3) { lo = Math.min(lo, m.positions[i]); hi = Math.max(hi, m.positions[i]); }
+  assert.ok(Math.abs(lo + b.span / 2 + BRIDGE_LAW.sink) < 1e-6 && Math.abs(hi - b.span / 2 - BRIDGE_LAW.sink) < 1e-6, `z ${lo}..${hi}`);
+});

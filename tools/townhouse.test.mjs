@@ -70,3 +70,41 @@ test('about the chosen share of houses have a fire in', async () => {
   for (let i = 0; i < 20000; i++) n += hasFire(Math.imul(i, 2654435761) >>> 0) ? 1 : 0;
   assert.ok(Math.abs(n / 20000 - FIRE_SHARE) < 0.02, `${n / 200}% burning`);
 });
+
+// The desert's townhouse (style 'desert'): unjettied, untimbered, flat-roofed behind a parapet; and every house's walls
+// run on below its floor (TOWNHOUSE_LAW.footing), so ground a little low under an edge shows wall, never a gap.
+test('the desert house stands straight up, no timber, a flat roof behind its parapet; every house has its footing', async () => {
+  const { TOWNHOUSE_LAW: L, jettyOf, townhouseShape: shape } = await import('../src/world/city/townhouse.js');
+  const { PROP_TEX: T } = await import('../src/world/city/propArt.js');
+  assert.equal(jettyOf('desert'), 0);
+  assert.equal(jettyOf('mountain'), L.jetty);
+  for (const gableToStreet of [true, false]) for (const storeys of [1, 2, 3, 4]) for (const w of [3.2, 4.8, 6.4]) {
+    const s = { w, d: 8, storeys, gableToStreet, door: 0.3, chimney: 0.5 }, storey = 3.2;
+    for (const style of ['desert', 'temperate']) {
+      const m = shape(s, storey, style);
+      let lo = Infinity;
+      for (let i = 1; i < m.positions.length; i += 3) lo = Math.min(lo, m.positions[i]);
+      assert.ok(Math.abs(lo + L.footing) < 1e-6, `${style}: lowest ${lo}, the footing's foot`);
+    }
+    const m = shape(s, storey, 'desert'), F = L.flat, top = storeys * storey;
+    // Every wall of the house (the stand-ins) stands within its ground floor's plan, give or take a course's proud
+    // (but the doorstep, out before the door to 0.18 m).
+    const recs = new Set([STAND_IN.wall, STAND_IN.bay, STAND_IN.window, STAND_IN.roof]);
+    let hi = -Infinity, deck = 0;
+    for (const sm of m.subMeshes) {
+      for (let q = sm.startIndex; q < sm.startIndex + sm.primitiveCount * 3; q++) {
+        const v = m.indices[q], x = m.positions[v * 3], y = m.positions[v * 3 + 1], z = m.positions[v * 3 + 2];
+        hi = Math.max(hi, y);
+        if (recs.has(sm.textureRecord) && y > 0.18 + 1e-6) assert.ok(Math.abs(x) <= w / 2 + 0.06 && Math.abs(z) <= 4 + 0.06, `${w}x${storeys}: wall vertex at ${x}, ${z}`);
+        if (sm.textureRecord === T.plaster) { assert.ok(Math.abs(y - top) < 1e-6, 'the deck at the top storey'); deck++; }
+        // No timber but the door and its frame (to 2.4 m), and on the roof the spouts and the stair hut's door: no
+        // floor beams between, nothing over a man's height on the roof (no bargeboards, ridge or finial).
+        if (sm.textureRecord === T.darkWood) assert.ok(y <= 2.4 || (y >= top && y <= top + 1.9), `${w}x${storeys}: oak at ${y.toFixed(2)} (top ${top})`);
+      }
+      assert.notEqual(sm.textureRecord, T.plank, 'no plank soffits');
+    }
+    assert.ok(deck > 0, 'a deck');
+    // Nothing over the parapet but its coping and merlons, a stair hut and a stack.
+    assert.ok(hi <= top + Math.max(F.parapet + F.coping[0] + F.merlon[1], F.hut[1] + F.coping[0], F.parapet + 0.8 + 0.14 + 0.6) + 1e-6, `${hi} over ${top}`);
+  }
+});

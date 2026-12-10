@@ -13,7 +13,7 @@ import { townBuildingCount } from './storeys.js';
 import { townBuildingsOf } from './cityTowerBuild.js';
 import { planInfill } from './infill.js';
 import { infillPicturesOf, infillAsBuildings } from './infillBuild.js';
-import { townhouseMesh, townhouseDoor, townhouseStorey, houseHash, hasFire } from './townhouse.js';
+import { townhouseMesh, townhouseDoor, townhouseStorey, houseHash, hasFire, jettyOf } from './townhouse.js';
 import { planBridges, planBunting } from './bridgePlan.js';
 import { planCrowd } from './crowdPlan.js';
 import { buntingString } from './props/square.js';
@@ -179,12 +179,12 @@ export function raiseCityStreets(o) {
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
     const plan = planInfill({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
     const { list, probe } = townOf();
-    const picsAt = infillPicturesOf(list, probe);
+    const picsAt = infillPicturesOf(list, probe, { flat: style === 'desert' });
     const placed = [], dress = [];
     for (const h of plan.houses) {
       const pics = picsAt(h.x + O[0], h.z + O[2], houseHash(h.spec));
       if (!pics) continue;
-      const mesh = townhouseMesh(h.spec, pics), M = turned(h.x + O[0], h.y + O[1], h.z + O[2], h.yaw);
+      const mesh = townhouseMesh(h.spec, pics, style), M = turned(h.x + O[0], h.y + O[1], h.z + O[2], h.yaw);
       // Classic wall and roof pictures take the town's climate; the kit's beams and door (prop art) pass untouched.
       o.addStatic(mesh, M, false);
       o.collide(mesh, M);
@@ -193,13 +193,13 @@ export function raiseCityStreets(o) {
       placed.push(h); dress.push(pics);
       const seed = (houseHash(h.spec) ^ Math.imul(Math.round(h.x * 2), 73856093) ^ Math.imul(Math.round(h.z * 2), 19349663)) >>> 0;
       if (hasFire(seed)) for (const [fx, fy, fz] of mesh.flues ?? []) out.at.flues.push([M[0] * fx + M[8] * fz + M[12], fy + M[13], M[2] * fx + M[10] * fz + M[14], Math.imul(seed ^ fx * 1e3, 2654435761) >>> 0]);
-      out.at.houses.push([h.x + O[0], h.z + O[2], h.yaw]);
+      out.at.houses.push([h.x + O[0], h.z + O[2], h.yaw, h.y + O[1], h.spec.w, h.spec.d]);
       out.at.walls.push(h.corners.map((c) => [c[0] + O[0], c[1] + O[2]]));
     }
     // Covered bridges over the street between facing houses, at their second floor; the street under them stays open.
-    const bridges = planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots });
+    const bridges = planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots, jetty: jettyOf(style) });
     for (const br of bridges) {
-      const mesh = bridgeMesh(br, dress[br.a]), M = turned(br.x + O[0], br.y + O[1], br.z + O[2], br.yaw);
+      const mesh = bridgeMesh({ ...br, style }, dress[br.a]), M = turned(br.x + O[0], br.y + O[1], br.z + O[2], br.yaw);
       o.addStatic(mesh, M, false);
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
@@ -207,7 +207,7 @@ export function raiseCityStreets(o) {
       out.bridges++;
     }
     // Bunting across the street, from first floor to first floor: drawn, never in the way (no collider).
-    for (const st of planBunting({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, bridges, spots })) {
+    for (const st of planBunting({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, bridges, spots, jetty: jettyOf(style) })) {
       const M = turned(O[0], O[1], O[2], 0);
       o.addStatic(buntingString(st.a, st.c, st.seed), M, true);
       out.at.bunting.push([...st.a.map((v, k) => v + O[k]), ...st.c.map((v, k) => v + O[k])]);
@@ -221,7 +221,7 @@ export function raiseCityStreets(o) {
     // Gardens and yards on the open ground left between the houses (the townhouses' doors among the doors kept free),
     // before the street pieces, which then keep off them.
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
-    const plan = planYards({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
+    const plan = planYards({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep, style });
     for (const p of plan.pieces) {
       const mesh = propMesh(p.name, style);
       p.y = seat(mesh, p.x, p.z, p.yaw, floorAt);

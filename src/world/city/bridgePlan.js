@@ -44,12 +44,13 @@ export const BRIDGE_PLAN_LAW = Object.freeze({
 
 /**
  * @param {{ houses: InfillHouse[], storeyOf: (i: number) => number, nav: { grid: Uint8Array, width: number, height: number },
- *   town: number, rank: number, spots?: number[][], stats?: Record<string, number> }} o
- *   `storeyOf` the metres a house's storey stands (its wall picture's repeat); `spots` points [x, z, r] kept clear
+ *   town: number, rank: number, spots?: number[][], jetty?: number, stats?: Record<string, number> }} o
+ *   `storeyOf` the metres a house's storey stands (its wall picture's repeat); `spots` points [x, z, r] kept clear;
+ *   `jetty` how far each upper storey of these houses stands out (townhouse.js jettyOf: none in the desert)
  * @returns {Bridge[]}
  */
-export function planBridges({ houses, storeyOf, nav, town, rank, spots = [], stats = {} }) {
-  const P = BRIDGE_PLAN_LAW, B = BRIDGE_LAW, J = TOWNHOUSE_LAW.jetty, cap = P.cap[rank] ?? 0, out = /** @type {Bridge[]} */ ([]);
+export function planBridges({ houses, storeyOf, nav, town, rank, spots = [], jetty = TOWNHOUSE_LAW.jetty, stats = {} }) {
+  const P = BRIDGE_PLAN_LAW, B = BRIDGE_LAW, J = jetty, cap = P.cap[rank] ?? 0, out = /** @type {Bridge[]} */ ([]);
   if (!(cap > 0)) return out;
   const no = (why) => { stats[why] = (stats[why] ?? 0) + 1; };
   const frame = houses.map((h, i) => {
@@ -140,11 +141,12 @@ export const BUNTING_PLAN_LAW = Object.freeze({
  * Strings of bunting across the street, from one townhouse's first-floor front to the facing one's, as Calpheon and
  * Hernand hang them. Pure, as planBridges: the same strings on every client.
  * @param {{ houses: InfillHouse[], storeyOf: (i: number) => number, nav: { grid: Uint8Array, width: number, height: number },
- *   town: number, rank: number, bridges?: Bridge[], spots?: number[][], stats?: Record<string, number> }} o
+ *   town: number, rank: number, bridges?: Bridge[], spots?: number[][], jetty?: number, stats?: Record<string, number> }} o
+ *   `jetty` as planBridges: the strings tie to the fronts as built
  * @returns {{ a: number[], c: number[], seed: number }[]} the two ends (x, y, z in the town's frame), and a seed for the colours
  */
-export function planBunting({ houses, storeyOf, nav, town, rank, bridges = [], spots = [], stats = {} }) {
-  const P = BUNTING_PLAN_LAW, J = TOWNHOUSE_LAW.jetty, cap = P.cap[rank] ?? 0, out = [];
+export function planBunting({ houses, storeyOf, nav, town, rank, bridges = [], spots = [], jetty = TOWNHOUSE_LAW.jetty, stats = {} }) {
+  const P = BUNTING_PLAN_LAW, J = jetty, cap = P.cap[rank] ?? 0, out = [];
   if (!(cap > 0)) return out;
   const no = (why) => { stats[why] = (stats[why] ?? 0) + 1; };
   const open = walkable(nav);
