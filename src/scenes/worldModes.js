@@ -9872,7 +9872,7 @@ export function createWorldModes(host) {
     return ok;
   }
   // BUNNYFALL (2026-12-10, Legend of the Bay): an arena's ask takes the player out of a building or a dungeon first, then into the arena
-  const legendArenas = createLegendArenas({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), peers: () => (host.peers?.() ?? []).map((p) => p?.feet),
+  const legendArenas = createLegendArenas({ renderer, say: (x) => say(x), loc: () => dungeonLoc, shake: (k) => host.shakeCamera?.(k), hidden: () => !!townTalk?.hudHidden, feet: () => (playerEntity.health > 0 ? player.pos : null), peers: () => (host.peers?.() ?? []).map((p) => p?.feet),
     hurt: (share) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); },
     enter: (r) => { const go = () => { setTimeout(() => { void enterLegendArena(r); }, 0); }; if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)?.name !== r.stage) pendingDungeonExit = go; },
     leave: () => { if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)) pendingDungeonExit = true; } });

@@ -1,4 +1,6 @@
 import { bazaarScoreFrame } from '../../audio/bazaarAudio.js';
+import { legendScoreFrame } from '../../audio/legendScore.js';
+import { music } from '../../audio/music.js';
 import { closeBrokerDoor } from '../../ui/brokerDoor.js';
 import { COURT_TEXT, courtRing } from '../../world/gateArena.js';
 import { DeathScreen } from '../../ui/deathScreen.js';
@@ -135,7 +137,8 @@ export function createInputFrame(shared) {
 
     // The modal return also freezes streaming, so the music context is fed before it, not after.
     const frameMusic = () => {
-    if (!hourScoreFrame() && !gateScoreFrame() && !arenaScoreFrame() && !soundscape.scoreFrame() && !bazaarScoreFrame(!!modes?.inBazaarBetwixt?.())) musicDirector.update({
+    // The Legend fights' scores (audio/legendScore.js) come first: a chapter's boss holds the music while it lasts.
+    if (!legendScoreFrame(music) && !hourScoreFrame() && !gateScoreFrame() && !arenaScoreFrame() && !soundscape.scoreFrame() && !bazaarScoreFrame(!!modes?.inBazaarBetwixt?.())) musicDirector.update({
       inside: false,
       inLocationRect: _musicInLocationRect(),
       locationType: _musicLocationType(),
