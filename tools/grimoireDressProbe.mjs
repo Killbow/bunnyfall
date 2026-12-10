@@ -60,11 +60,11 @@ const pack = await page.evaluate(() => {
   const closeBtn = [...document.querySelectorAll('#enhanced-inventory button')].find((b) => b.textContent.trim() === 'Close');
   const card = wear?.closest('.card');
   return { tabsOneRow: new Set(tabs).size === 1 && tabs.length === 9, order: shelf.right <= doll.left && doll.right <= list.left,
-    wearOn: wear?.dataset.grimOn, wearBg: wear && getComputedStyle(wear).backgroundImage, exit: closeBtn?.dataset.grimExit != null && /^url\("data/.test(getComputedStyle(closeBtn).borderImageSource),
+    wearOn: wear?.dataset.grimOn, wearBg: wear && getComputedStyle(wear).backgroundImage, exit: closeBtn?.dataset.grimExit != null && getComputedStyle(closeBtn).borderImageSource === 'none',
     scroll: card && /^url\("data/.test(getComputedStyle(card).borderImageSource), tab: getComputedStyle(document.querySelector('#enhanced-inventory .packtab.on'), '::after').content };
 });
 check('the pack stands in GrimoireUI\'s roster: the nine tab plates in one row, the jewellery left of the body, the goods right of it', pack.tabsOneRow && pack.order, JSON.stringify(pack));
-check('a press on a page is written there (no plate), the way out wears the red Exit, the item\'s card is a scroll, the chosen tab has no diamond', pack.wearOn === 'page' && pack.wearBg === 'none' && pack.exit && pack.scroll && /none|normal/.test(pack.tab), JSON.stringify(pack));
+check('a press on a page is written there (no plate), the way out is a plain press (the red plate is the primary's), the item\'s card is a scroll, the chosen tab has no diamond', pack.wearOn === 'page' && pack.wearBg === 'none' && pack.exit && pack.scroll && /none|normal/.test(pack.tab), JSON.stringify(pack));
 await page.screenshot({ path: `${OUT}/grim-pack.png` });
 
 await page.goto(`${BASE}/levelup.html?lane=door`, { waitUntil: 'load', timeout: 180000 });

@@ -603,9 +603,20 @@ const TAB_CSS = `background: #8e7048 !important; ${TAB_EDGE}
   color: #2a1a0a !important; text-shadow: 0 1px 0 rgba(255,232,180,0.32) !important; opacity: 1;`;
 const TAB_ON_CSS = `background: #c8a874 !important; ${TAB_EDGE}
   border-image: ${v('plateOn')} ${PT} ${PS} ${PB} ${PS} fill / ${PLATE_W} stretch !important;
-  color: ${T.red} !important; text-shadow: 0 1px 0 rgba(255,244,210,0.45) !important;
-  text-decoration: underline solid ${T.red} !important; text-decoration-thickness: ${px(1, 'gk')} !important; text-underline-offset: 0.22em !important;`;
+  color: ${T.ink} !important; text-shadow: 0 1px 0 rgba(255,244,210,0.45) !important;
+  text-decoration: underline solid ${T.red} !important; text-decoration-thickness: 2px !important; text-underline-offset: 0.22em !important;`;
 const TAB_HOVER = `color: #120a04 !important; filter: brightness(1.14);`;
+/* CHOSEN (2026-12-10, the owner): one look for a chosen tab, chip, segment, filter or switch. On a page: the word in ink
+   on a lit plate, inside a red line, with a red line under it. On wood: the word in the pack's bright yellow on a sunk
+   plank, inside a gold line, with a gold line under it. */
+const CHOSEN_PAGE = `background: linear-gradient(180deg, #e2c590 0%, #d6b47a 100%) !important; color: ${T.ink} !important;
+  border: 2px solid ${T.red} !important; border-image: none !important;
+  box-shadow: inset 0 0 0 1px ${T.red} !important; text-shadow: 0 1px 0 rgba(255,244,210,0.45) !important;
+  text-decoration: underline solid ${T.red} !important; text-decoration-thickness: 2px !important; text-underline-offset: 0.22em !important;`;
+const CHOSEN_WOOD = `background: rgba(10,6,2,0.45) !important; color: #fff27a !important;
+  border: 2px solid ${T.goldLeaf} !important; border-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(216,176,74,0.45), inset 0 1px 3px rgba(0,0,0,0.5) !important; text-shadow: 1px 1px 0 ${T.outline} !important;
+  text-decoration: underline solid ${T.goldLeaf} !important; text-decoration-thickness: 2px !important; text-underline-offset: 0.22em !important;`;
 const SB_INK = 'rgba(74,44,18,0.38)', SB_INK_HI = 'rgba(74,44,18,0.68)', SB_RED = 'rgba(142,26,16,0.78)';
 const SB_PALE = 'rgba(232,207,152,0.3)', SB_PALE_HI = 'rgba(232,207,152,0.6)';
 const SB_WOOD = `:is([data-grim="wood"], [data-grim="wood"] *, [data-grim-desk] *, .shell .list, .shell .pane, .shell .panes)`;
@@ -698,13 +709,9 @@ ${G} [data-grim-on="page"] { background: none !important; border-color: transpar
 ${G} [data-grim-on="page"].primary { color: ${T.red} !important; }
 /* HUD-CLASS: a chosen press (\`.on\` - a word the HUD writes too) is named by its own press root, so no rule of the dress
    can reach the HUD's \`.on\` (test/ui/naval/hudclass_sheets.test.js); at rest only, so the hover after it still wins as it did */
-${at(PRESS_ROOTS, '[data-grim-on="page"].on:not(:hover):not(:focus-visible)')} { color: ${T.red} !important; }
+${at(PRESS_ROOTS, '[data-grim-on="page"].on:not(:hover):not(:focus-visible)')} { color: ${T.ink} !important; }
 ${G} [data-grim-on="page"]:hover, ${G} [data-grim-on="page"]:focus-visible { color: ${T.redHi} !important; background: none !important;
   text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; outline: none; }
-/* CANCEL - the way back out of a question: the pack's red word over its red rule */
-${G} [data-grim-cancel][data-grim-on="page"] { color: ${T.red} !important; padding-left: 18px !important; padding-right: 18px !important;
-  background: linear-gradient(${T.red}, ${T.red}) center bottom / calc(100% - 24px) 3px no-repeat,
-    radial-gradient(circle, ${T.red} 1px, transparent 1.6px) left bottom / 6px 3px repeat-x !important; }
 ${G} [data-grim-on="wood"] { background: none !important; border-color: transparent !important; box-shadow: none !important; border-radius: 0;
   color: ${T.yellow} !important; text-shadow: 1px 1px 0 ${T.outline}, 2px 2px 0 rgba(0,0,0,0.5) !important; }
 ${G} [data-grim-on="wood"].primary { color: #fff27a !important; text-decoration: underline solid rgba(255,242,122,0.6); text-underline-offset: 0.22em; }
@@ -740,8 +747,7 @@ ${G} [data-grim-on="page"].primary:not([data-grim-exit]):not([data-grim-cancel])
 ${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:hover, :focus-visible) {
   background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important; border-color: ${T.red} !important; text-decoration: none !important; }
 ${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):focus-visible { outline: 2px solid ${T.red} !important; outline-offset: 1px; }
-${at(PRESS_ROOTS, '[data-grim-on="page"].on:not([data-grim-exit])')} { background: linear-gradient(180deg, #d0a869 0%, #c39855 100%) !important;
-  border-color: ${T.red} !important; box-shadow: inset 0 1px 2px rgba(60,34,14,0.35) !important; }
+${at(PRESS_ROOTS, '[data-grim-on="page"].on:not([data-grim-exit]):not(:disabled):not([disabled])')} { ${CHOSEN_PAGE} }
 ${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary) {
   background: linear-gradient(180deg, #74502e 0%, #553619 100%) !important; border-color: ${T.outline} !important; border-style: solid !important;
   border-radius: 2px !important; box-shadow: inset 0 1px 0 rgba(255,214,150,0.32), inset 0 -1px 0 rgba(0,0,0,0.35), 0 1px 0 rgba(0,0,0,0.45) !important; }
@@ -749,12 +755,22 @@ ${G} [data-grim-on="wood"].primary:not([data-grim-exit]):not([data-grim-cancel])
 ${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:hover, :focus-visible) {
   background: linear-gradient(180deg, #8a6038 0%, #64411f 100%) !important; border-color: ${T.goldLeaf} !important; }
 ${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):focus-visible { outline: 2px solid ${T.yellow} !important; outline-offset: 1px; }
-${at(PRESS_ROOTS, '[data-grim-on="wood"].on:not([data-grim-exit])')} { border-color: ${T.goldLeaf} !important; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5) !important; }
-${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]) { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important;
-  border-color: ${T.red} !important; border-style: solid !important; border-radius: 2px !important; color: ${T.red} !important;
-  box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), 0 1px 0 rgba(20,11,4,0.35) !important; text-shadow: none !important; }
-${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]):is(:hover, :focus-visible) { background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important;
-  color: ${T.redHi} !important; text-decoration: none !important; }
+${at(PRESS_ROOTS, '[data-grim-on="wood"].on:not([data-grim-exit]):not(:disabled):not([disabled])')} { ${CHOSEN_WOOD} }
+/* BUTTON HIERARCHY (2026-12-10, the owner): a way out (Close, Exit, Done, Leave) and a way back (Cancel, Back, No) are
+   plain presses - the plate every press wears - so the loudest press of a window is the one it is for (its primary,
+   in the red plate below), not the way out of it. */
+${G} [data-grim-on="page"]:is([data-grim-exit], [data-grim-cancel]):not(.primary):not(.ui-btn--primary) {
+  background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border: 2px solid rgba(60,34,14,0.78) !important; border-image: none !important;
+  color: ${T.ink} !important; text-shadow: 0 1px 0 rgba(255,240,205,0.4) !important; text-decoration: none !important;
+  box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), inset 0 -1px 0 rgba(120,80,36,0.25), 0 1px 0 rgba(20,11,4,0.35) !important; }
+${G} [data-grim-on="page"]:is([data-grim-exit], [data-grim-cancel]):not(.primary):not(.ui-btn--primary):is(:hover, :focus-visible) {
+  background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important; border-color: ${T.red} !important; color: ${T.redHi} !important; filter: none; }
+${G} [data-grim-on="wood"]:is([data-grim-exit], [data-grim-cancel]):not(.primary):not(.ui-btn--primary) {
+  background: linear-gradient(180deg, #74502e 0%, #553619 100%) !important; border: 2px solid ${T.outline} !important; border-image: none !important;
+  color: ${T.yellow} !important; text-shadow: 1px 1px 0 ${T.outline}, 2px 2px 0 rgba(0,0,0,0.5) !important; text-decoration: none !important;
+  box-shadow: inset 0 1px 0 rgba(255,214,150,0.32), inset 0 -1px 0 rgba(0,0,0,0.35), 0 1px 0 rgba(0,0,0,0.45) !important; }
+${G} [data-grim-on="wood"]:is([data-grim-exit], [data-grim-cancel]):not(.primary):not(.ui-btn--primary):is(:hover, :focus-visible) {
+  background: linear-gradient(180deg, #8a6038 0%, #64411f 100%) !important; border-color: ${T.goldLeaf} !important; color: #fff8b0 !important; filter: none; }
 ${G} [data-grim-on]:not([data-grim-exit]):active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0,0,0,0.35) !important; }
 ${G} [data-grim-on]:not([data-grim-exit]):is(:disabled, [disabled]) { background: rgba(120,90,50,0.12) !important; border-color: rgba(60,34,14,0.35) !important;
   box-shadow: none !important; }
@@ -765,10 +781,15 @@ ${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui
   background: none !important; border-style: dashed !important; border-color: ${T.inkFaint} !important; box-shadow: none !important; }
 ${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:disabled, [disabled]) {
   background: none !important; border-style: dashed !important; box-shadow: none !important; opacity: 0.6; }
-/* EVEN BUTTONS: buttons that share a bar share a size. The arrangement is every theme's (ui/actionRows.js); only the
-   rest scroll's one-choice-to-a-line is the book's own. */
-${G} .rest-win .acts.selection-acts.selection-acts { grid-template-columns: minmax(0, 17em) !important; justify-content: center; }
-${G} .rest-win .acts.selection-acts.selection-acts > .act:last-child:nth-child(4) { grid-column: auto; justify-self: stretch; margin-top: 6px !important; }
+/* ...and a primary that waits (Buy with nothing on the counter) is as flat as any dead press: no red plate until it can
+   be pressed. */
+${G} [data-grim-on][data-grim-on]:is(.primary, .ui-btn--primary):is(:disabled, [disabled]) {
+  background: none !important; border: 2px dashed ${T.inkFaint} !important; border-image: none !important; box-shadow: none !important;
+  text-shadow: none !important; text-decoration: none !important; filter: none !important; }
+${G} [data-grim-on="page"][data-grim-on]:is(.primary, .ui-btn--primary):is(:disabled, [disabled]) { color: ${T.inkSoft} !important; }
+${G} [data-grim-on="wood"][data-grim-on]:is(.primary, .ui-btn--primary):is(:disabled, [disabled]) { color: ${T.yellow} !important; opacity: 0.6; border-color: rgba(244,224,76,0.45) !important; }
+/* EVEN BUTTONS: buttons that share a bar share a size. The arrangement is every theme's (ui/actionRows.js), the rest
+   scroll's two by two included (2026-12-10: its one-choice-to-a-line was the last arrangement this dress held). */
 /* SETTINGS (2026-12-02, the owner: "the settings menu is genuinely an unreadable mess"): the categories are the book's
    tab plates in even columns, the filters small plates, each section's name a heading over a rule, a row ruled off from
    the next, and the chosen step of a scale the book's red, not Plus's green. */
@@ -778,11 +799,15 @@ ${G} .px-setwrap .subrail .subbtn { ${TAB_CSS} justify-content: center; min-heig
   letter-spacing: 0 !important; text-transform: none !important; }
 ${G} .px-setwrap .subrail .subbtn:hover:not(.on) { ${TAB_HOVER} }
 ${G} .px-setwrap .subrail .subbtn.on { ${TAB_ON_CSS} }
+/* ...and the menu's rails keep their diamond, the chosen word in ink over the red line every chosen thing wears */
+${G} .shell :is(.railbtn, .subbtn).on { color: ${T.ink} !important; text-decoration: underline solid ${T.red} !important;
+  text-decoration-thickness: 2px !important; text-underline-offset: 0.28em !important; }
 ${G} .px-setwrap .subrail .subbtn .count { color: #2a1a0a !important; opacity: 0.8; font-size: 12px !important; margin-left: 6px; }
 ${G} .px-setwrap .opt-tools .chip { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border: 1px solid rgba(60,34,14,0.7) !important;
   border-radius: 2px !important; color: ${T.ink} !important; font-size: 13px !important; padding: 4px 10px !important;
   box-shadow: inset 0 1px 0 rgba(255,244,214,0.5), 0 1px 0 rgba(20,11,4,0.3) !important; }
 ${G} .px-setwrap .opt-tools .chip.on { border-color: ${T.red} !important; color: ${T.red} !important; box-shadow: inset 0 1px 2px rgba(60,34,14,0.35) !important; }
+${G} .opt-filters .chip.on { ${CHOSEN_WOOD} }
 ${G} .px-setwrap .opt-tools .chip:is(:hover, :focus-visible) { border-color: ${T.red} !important; }
 ${G} .px-setwrap .sec-head { margin-top: 14px; border-bottom: 2px solid rgba(142,26,16,0.55) !important; padding-bottom: 4px; }
 ${G} .px-setwrap.px-setwrap .opt-body .sec-head .sec-title h3 { color: ${T.ink} !important; font-size: 17px !important; letter-spacing: 0.06em !important; text-shadow: none !important; }
@@ -793,32 +818,35 @@ ${G} .px-setwrap .row-note, ${G} .px-setwrap .row-sub { color: #3d240e !importan
 ${G} .px-setwrap .ft-seg { background: rgba(40,22,8,0.12) !important; border: 1px solid rgba(60,34,14,0.7) !important; border-radius: 2px !important; padding: 2px !important; gap: 2px; }
 ${G} .px-setwrap .ft-seg .ft-segb { color: ${T.ink} !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px !important; text-shadow: none !important; }
 ${G} .px-setwrap .ft-seg .ft-segb:is(:hover, :focus-visible) { background: rgba(255,236,190,0.35) !important; border-color: rgba(60,34,14,0.5) !important; }
-${G} .px-setwrap .ft-seg .ft-segb[aria-pressed="true"]:not(.off) { background: ${T.red} !important; color: #f6e4b8 !important;
-  border-color: ${T.redDeep} !important; box-shadow: inset 0 1px 0 rgba(255,200,160,0.35) !important; }
+${G} .px-setwrap .ft-seg .ft-segb[aria-pressed="true"]:not(.off) { ${CHOSEN_WOOD} }
 ${G} .px-setwrap .opt-body .card { background: rgba(40,22,8,0.1) !important; }
 ${G} .px-setwrap .subrail .subbtn { white-space: nowrap; font-size: 14px !important; }
-/* EXIT - the way out of a window (its Close) and the one press a screen is for, in the pack's own red Exit frame: cut
-   from its inventory's Exit press (ui/grimoireArt.js), the pack's yellow lettering set in it */
-${G} [data-grim-exit], ${at([...R.primary, '.px-winclose', '.lv-ok'])} {
+/* PRIMARY - the one press a window is for, in the pack's own red Exit frame: cut from its inventory's Exit press
+   (ui/grimoireArt.js), the pack's yellow lettering set in it. Until 2026-12-10 the way out wore it too; now it is the
+   window's main action alone (a \`.primary\` press or the kit's primary). */
+${G} [data-grim-on].primary.primary:not(:disabled):not([disabled]), ${at([...R.primary, '.lv-ok'])} {
   background: linear-gradient(180deg, #6a0404, #4a0202) !important; color: ${T.yellow} !important;
   border: 2px solid #8a0c08 !important; border-image: ${v('exit')} 7 6 7 7 / ${px(7, 'gq')} ${px(6, 'gq')} ${px(7, 'gq')} ${px(7, 'gq')} stretch !important; border-radius: 0 !important;
   box-shadow: ${px(1, 'gq')} ${px(1, 'gq')} 0 rgba(0,0,0,0.55) !important;
   text-shadow: 1px 1px 0 #2a0000, 2px 2px 0 rgba(0,0,0,0.4) !important; text-decoration: none !important; }
-${G} [data-grim-exit]:hover, ${G} [data-grim-exit]:focus-visible, ${at([...R.primary, '.px-winclose', '.lv-ok'], ':hover')}, ${at([...R.primary, '.px-winclose', '.lv-ok'], ':focus-visible')} {
+${G} [data-grim-on].primary.primary:not(:disabled):not([disabled]):is(:hover, :focus-visible), ${at([...R.primary, '.lv-ok'], ':hover')}, ${at([...R.primary, '.lv-ok'], ':focus-visible')} {
   background: linear-gradient(180deg, #8a0806, #5a0302) !important; color: #fff27a !important; filter: brightness(1.12); outline: none; }
-/* WARN - a press that costs something: written in the pack's red, struck under with a hard line */
-${at(R.warn)} { color: ${T.red} !important; text-decoration: underline solid rgba(142,26,16,0.6) !important; text-underline-offset: 0.22em; }
-${G} [data-grim-on="wood"]:is(${list(R.warn)}) { color: #ff8a6a !important; }
+/* WARN - a press that costs something (Steal, Disband, Scuttle): its word in the pack's red inside a red line, on the
+   plain plate - no fill, so it never reads as the window's primary (2026-12-10, the owner) */
+${at(R.warn)} { color: ${T.red} !important; text-decoration: none !important; border: 2px solid ${T.red} !important; border-image: none !important; }
+${G} [data-grim-on][data-grim-on]:is(${list(R.warn)}) { border: 2px solid ${T.red} !important; border-image: none !important; }
+${G} [data-grim-on="wood"]:is(${list(R.warn)}), ${G} [data-grim-on="wood"][data-grim-on]:is(${list(R.warn)}) { color: #ff8a6a !important; border-color: #ff8a6a !important; }
 /* AUDIT CARDS-PLUS (lane B): ...and it answers the pointer and the keyboard as every press does - its own red outweighed
    the hover's, so a Concede, a Leave or a Disband never changed under either */
-${at(R.warn, ':hover:not(:disabled)')}, ${at(R.warn, ':focus-visible')} { color: ${T.redHi} !important; text-decoration: underline double ${T.redHi} !important; }
+${at(R.warn, ':hover:not(:disabled)')}, ${at(R.warn, ':focus-visible')} { color: ${T.redHi} !important; border-color: ${T.redHi} !important; text-decoration: none !important; }
 ${G} [data-grim-on="wood"]:is(${list(R.warn)}):is(:hover, :focus-visible) { color: #ffb08f !important; }
 /* UI-CALM II (a player: "the close button is not yellow highlighted when hovering over it ... and it has this damn
-   dotted line"): a way out that is ALSO a warn press (the Firmament's Close) is the Exit plate first - its yellow word,
-   no line under it, the brighter yellow and the lit plate under the pointer, as every other Close */
-${G} [data-grim-exit]:is(${list(R.warn)}), ${G} [data-grim-on="wood"][data-grim-exit]:is(${list(R.warn)}) { color: ${T.yellow} !important; text-decoration: none !important; }
-${G} [data-grim-exit]:is(${list(R.warn)}):is(:hover, :focus-visible), ${G} [data-grim-on="wood"][data-grim-exit]:is(${list(R.warn)}):is(:hover, :focus-visible) {
-  color: #fff27a !important; text-decoration: none !important; background: linear-gradient(180deg, #8a0806, #5a0302) !important; filter: brightness(1.12); }
+   dotted line"): a way out that is ALSO a warn press (the Firmament's Close) is a way out first - the plain plate's
+   word, no line under it, as every other Close */
+${G} [data-grim-on="page"][data-grim-exit]:is(${list(R.warn)}) { color: ${T.ink} !important; text-decoration: none !important; }
+${G} [data-grim-on="wood"][data-grim-exit]:is(${list(R.warn)}) { color: ${T.yellow} !important; text-decoration: none !important; }
+${G} [data-grim-on="page"][data-grim-exit]:is(${list(R.warn)}):is(:hover, :focus-visible) { color: ${T.redHi} !important; text-decoration: none !important; }
+${G} [data-grim-on="wood"][data-grim-exit]:is(${list(R.warn)}):is(:hover, :focus-visible) { color: #fff8b0 !important; text-decoration: none !important; }
 
 /* TILE - the inventory's wooden shelf box: what you pick sits IN it. Chosen, it is framed in the pack's yellow. */
 ${at(R.tile)} { background: rgba(14,8,3,0.92); color: ${T.cream}; text-shadow: ${WORD_ON_WOOD};
@@ -985,9 +1013,8 @@ ${G} .look-colour[aria-pressed="true"] { border-color: ${T.red} !important; colo
   text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; }
 ${G} .look-panel .theme-fixed { color: ${T.ink} !important; background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%); padding: 4px 8px; }
 
-/* THE CHOSEN OPTION - the pack's green wax seal (the Options window's Continue) */
-${at(R.chosen)} { background: linear-gradient(180deg, #4fa064 0 1px, #2f7a46 1px calc(100% - 2px), #1d5530 calc(100% - 2px)); color: #f6efd0;
-  text-shadow: 1px 1px 0 #0a2010; box-shadow: 0 0 0 1px ${T.outline}, inset 0 0 0 1px rgba(255,255,255,0.12); }
+/* THE CHOSEN OPTION - a segment's chosen part wears the one chosen look (CHOSEN), no longer the pack's green seal */
+${at(R.chosen)} { ${CHOSEN_WOOD} }
 
 /* SCROLLBARS - GRIM3: a scroll's wooden rod in a groove ruled into the page, every line a whole pixel of the grid: the
    groove a dark channel with a lit far lip, the rod turned wood with a lit left face, a shaded right one and its two
@@ -1868,7 +1895,6 @@ ${G} .dlg-win .dlg-acts { background: none !important; border-color: rgba(92,56,
 ${G} .dlg-win .dlg-btn { background: none !important; border-color: transparent !important; box-shadow: none !important; border-radius: 0;
   color: #f4e04c !important; text-shadow: ${YELLOW_EDGE} !important; font-size: 16px !important; line-height: 24px !important; }
 ${G} .dlg-win .dlg-btn:hover, ${G} .dlg-win .dlg-btn:focus-visible { color: #fff27a !important; background: none !important; }
-${G} .dlg-win .dlg-btn[data-grim-cancel] { color: ${T.red} !important; text-shadow: none !important; }
 /* a line of a list on a page is written in ink; the chosen one in the pack's red, never Plus's gold */
 ${G} [data-grim="ink"] .port-row:not(.on) .port-rowname, ${G} [data-grim="ink"] .port-row:not(.on) .port-rowvalue { color: ${T.ink} !important; text-shadow: none !important; }
 ${G} [data-grim="ink"] .port-row.on, ${G} [data-grim="ink"] .port-row.on *, ${G} [data-grim="ink"] .pick-row.on, ${G} [data-grim="ink"] .pick-row.on * { color: ${T.red} !important; text-shadow: none !important; }
@@ -2006,15 +2032,11 @@ ${G} .rest-win > .px-body, ${G} .dlg-win > .px-body { background: none; border-c
 ${G} .rest-win h2 { color: ${T.ink} !important; text-shadow: none !important; text-align: center; font-size: 32px !important; line-height: 34px;
   padding-bottom: 4px; margin-bottom: 2px; ${RULE_UNDER} }
 /* the rest scroll is a short question, not a window (Dudey: "the resting window is pretty big") */
-${G} .rest-win { max-width: min(92vw, 420px) !important; }
 ${G} .rest-win .card { padding: 6px 10px !important; }
 ${G} .rest-win h2::first-letter { color: ${T.red}; }
 ${G} .rest-win .acts.selection-acts { border-top: 0 !important; box-shadow: none !important; }
-/* one choice to a line, like the Transport scroll: three side by side broke each into a column of words */
-${G} .rest-win .acts.selection-acts { display: grid; grid-template-columns: 1fr; gap: 2px 0; align-items: stretch; justify-items: center; }
 ${G} .rest-win .acts.selection-acts { margin-top: 6px !important; padding-top: 4px !important; }
-${G} .rest-win .acts.selection-acts .act { width: auto; min-height: 0; white-space: nowrap; line-height: 24px; padding: 4px 8px; font-size: 24px; }
-${G} .rest-win .acts.selection-acts .act:last-child:nth-child(4) { grid-column: 1 / -1; justify-self: center; margin-top: 4px; color: ${T.red} !important; }
+${G} .rest-win .acts.selection-acts .act { line-height: 22px; padding: 6px 8px; font-size: 18px; }
 
 /* THE TALK WINDOW - as the pack lays it: what you can ask down a scroll on the LEFT (its "Tell me about... / Where
    is..." page), the conversation on the right-hand page, the speaker's name and the tone on the plank above; what the

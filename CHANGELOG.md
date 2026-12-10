@@ -10,6 +10,11 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: In the Bunnyfall Grimoire and GrimoireUI looks, choices you can't use (such as Horse or Ship when you own none) now look unavailable instead of like normal buttons.
 - Fixed: The character sheet and the spellbook no longer cover the date and time or the Sign in mark at the edges of the screen.
 - Fixed: The Overhauls page's choices are easier to read in the Bunnyfall Grimoire look, and the theme name "Bunnyfall Grimoire" is no longer cut off.
+- Changed: In the Bunnyfall Grimoire and GrimoireUI looks, the red button is now each window's main action (such as Buy, Sell or Enchant), and Close, Cancel and Back are plain buttons. Buttons that cost you something, such as Steal, have a red outline instead.
+- Changed: In the Bunnyfall Grimoire and GrimoireUI looks, a chosen tab, filter, setting or switch is marked the same way everywhere: framed and underlined in red on parchment, in gold on wood.
+- Changed: The Rest window shows its four choices two by two in every look.
+- Fixed: The pack's category tabs have edges, and each count sits next to its own name, so "0 Clothing" no longer reads as one tab.
+- Fixed: The pack's Looks button now matches the rest of the interface in every look.
 
 ## 2026-12-09
 

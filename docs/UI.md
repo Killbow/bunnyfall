@@ -84,8 +84,17 @@ It does not write `display`, `grid-template-*`, `order`, `width`, `flex`, or `po
 Both are part of `enhancedPlusStyle.js` and name no theme and no tone (`tools/uiLayout.test.mjs` holds that). To offer
 another layout choice, follow `packLayout.js`: a pref, a root attribute, and a sheet keyed on that attribute alone.
 
+### Button weight and the chosen look
+
+The owner's rules (2026-12-10). A window's main action is its one `primary` (`kind: 'primary'`, or `.primary` on an
+older window's press) and is the only filled press. A way out or back (Close, Exit, Done, Leave, Cancel, Back, No) is a
+plain press, never a primary. A press that costs something is `danger`: in parchment themes a red outline and red word,
+no fill. A switch that is on is chosen, not primary: it carries `.on` and `aria-pressed="true"`. Every chosen tab, chip,
+segment, filter or switch wears one look per context (`CHOSEN_PAGE` and `CHOSEN_WOOD` in `grimoireDress.js`); stone
+themes keep their gold.
+
 Still to move: the Grimoire dress (`src/ui/grimoireDress.js`) keeps layout rules for the level-up page, the spellbook,
-the book spreads, the talk topics' order, and the rest scroll. Move one into a neutral sheet when you touch its window.
+the book spreads, and the talk topics' order. Move one into a neutral sheet when you touch its window.
 
 An older window joins the kit without a rewrite by giving its pieces role classes where they are built. The crafting
 window does this with one table (`dress()` in `src/ui/craftWindow.js`: `cw-btn` also wears `ui-btn`, and so on), so its

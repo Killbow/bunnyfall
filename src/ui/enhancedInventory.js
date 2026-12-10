@@ -1,4 +1,4 @@
-import { uiTabs } from './kit/kit.js';
+import { uiButton, uiTabs } from './kit/kit.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { isRestItem } from '../systems/survival/restItems.js';
 import { getPref, setPref } from './uiPrefs.js';
@@ -1218,10 +1218,9 @@ function equippedList() {
   } else {
     dollFrame.append(el('span', 'worntile', '\u25c7'), el('span', 'wornslot', t('inventory.doll.avatar', 'Avatar')));
   }
-  const looksBtn = el('button', 'looksbtn', t('skins.looks.button', 'Looks'));
-  looksBtn.type = 'button';
-  looksBtn.style.cssText = 'position:absolute;bottom:4px;left:4px;z-index:2;cursor:pointer;font:12px monospace;color:#d9b45a;background:rgba(10,12,17,.7);border:1px solid #7d7460;padding:3px 6px';
-  looksBtn.addEventListener('click', (e) => { e.stopPropagation(); openSkinLooks(); });
+  // A kit button, so every theme dresses it; where it stands on the figure is the pack's own sheet (.looksbtn).
+  const looksBtn = uiButton({ label: t('skins.looks.button', 'Looks'), kind: 'quiet', className: 'looksbtn',
+    onPress: (e) => { e.stopPropagation(); openSkinLooks(); } });
   dollFrame.style.position = 'relative';
   dollFrame.append(looksBtn);
   map.append(dollFrame);

@@ -5291,15 +5291,17 @@ ${paceControlsCss('tview')}
   border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); overflow-x: auto; padding: 0 8px; }
 .pack-shell .packtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; margin: 0; }   /* PX31: nine pages, three by three */
 .pack-shell .packtab { display: flex; align-items: center; gap: 6px; text-align: left; min-width: 0; overflow: hidden;
-  min-height: 44px; padding: 8px 6px; border: 0; background: none; cursor: pointer;
+  min-height: 44px; padding: 8px 6px; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); background: none; cursor: pointer;
   color: #a89f88; font-family: inherit; font-size: 12px; letter-spacing: 0.06em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); white-space: nowrap; text-overflow: ellipsis; }
 .pack-shell .packtab .count { font-family: inherit; font-size: 11px; color: var(--ui-text-dim);
-  background: none; border: 0; margin-left: auto; }
+  background: none; border: 0; margin-left: 0; }   /* a page's count stands beside its own name, never against the next tab */
 .pack-shell .packtab:hover, .pack-shell .packtab:focus-visible { outline: none; color: #d8cfae; }
 .pack-shell .packtab.on { color: var(--ui-mark);
   box-shadow: inset 0 -2px 0 var(--brass); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .pack-shell .packtab.on::after { content: '\\25c6'; font-size: 10px; margin-left: 8px; }
+/* The Looks press (a kit button) stands in the figure's lower left corner, above the Stats press (statsCard.js). */
+.pack-shell .looksbtn.ui-btn { position: absolute; bottom: 38px; left: 4px; min-height: 0; padding: 2px 6px; font-size: var(--ui-fs-sm); letter-spacing: 0; }
 .pack-shell .packlists { display: block; background: transparent; overflow-y: auto;
   flex: 1 1 auto; min-height: 0; }   /* PX22: the dock's scroll viewport - min-height 0 is what makes overflow clip */
 /* LOOT-BULK: Stash all sits on the bottom edge of the item list, centred, and does not scroll away with the tiles. */
@@ -6210,7 +6212,8 @@ ${tierMarkCss({ wash: (k) => TIER_MARKS[k], washAlpha: 0.2, edge: '#0b0805', sel
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8); transition: none; }
 .px-setwrap .act:hover, .px-setwrap .act:focus-visible { color: var(--ui-mark);
   border-color: var(--brass); background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
-.px-setwrap .act.primary { color: var(--ui-mark); border-color: var(--brass);
+/* A switch that is on wears the chosen look (aria-pressed), as the main action does in this sheet. */
+.px-setwrap .act.primary, .px-setwrap .act.rowact.on { color: var(--ui-mark); border-color: var(--brass);
   background: none; text-shadow: 2px 2px 0 rgb(93,77,12); }
 .px-setwrap .swatch { border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); border-radius: 0; }
 .px-setwrap .legend i, .px-setwrap .row i { border-radius: 0; }
