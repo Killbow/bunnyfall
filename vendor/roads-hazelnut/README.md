@@ -19,6 +19,9 @@ Mac (Lattymoy) on 2026-09-02. Record of the permission:
 
 > [Mac: paste the text of the permission, or the link to it, here.]
 
+`roads.pack` is the four files, in that order, gzipped into one file the game reads in one request.
+`node tools/roadsPack.mjs` writes it; `node tools/roadsPack.mjs --check` fails when it is not the four files' pack.
+
 Integrity (sha256, verified against github.com/ajrb/dfunity-mods master
 on 2026-09-08 and pinned by `test/tooling/vendorIntegrity.test.js`):
 

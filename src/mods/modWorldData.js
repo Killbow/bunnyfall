@@ -12,6 +12,7 @@ import { loadEditorModels } from '../world/editorModels.js';
 import { installImmersiveTravelGates } from '../world/immersiveTravelGates.js';
 import { IMMERSIVE_TRAVEL_VENDOR, immersiveTravelLoaded } from '../travel/immersiveTravel.js';
 import { afterFirstFrame } from '../systems/afterFirstFrame.js';
+import { startPackReads, takePackRead } from './packPrefetch.js';
 
 const globFiles = () => import.meta.glob('../../vendor/*/WorldData/*.json', { import: 'default' });
 const globPatches = () => import.meta.glob('../../vendor/*/WorldDataPatches/*.json', { import: 'default' });
@@ -60,6 +61,15 @@ export async function loadModWorldData() {
   return _loaded;
 }
 
+/** Starts reading the packs of the mods that are on, before the boot has the game data that opens them. */
+export function prefetchWorldDataPacks() {
+  if (_loaded) return;
+  try {
+    if (!worldDataDoorOpen()) return;
+    startPackReads(Object.entries(globPacks()).filter(([path]) => modSetting(vendorOf(path), 'Enabled') === true).map(([, url]) => url), PACK_FETCH_TIMEOUT_MS);
+  } catch { /* the loader reads them itself */ }
+}
+
 export async function ensureWorldDataPack(vendor) {
   if (!worldDataDoorOpen()) return false;
   if (_packs.has(vendor)) return true;
@@ -82,9 +92,13 @@ async function loadPackFrom(vendor, url, isOn) {
   const blocks = boundWorldDataBlocks();
   if (!blocks) { console.warn(`[worlddata] ${vendor}: no BLOCKS.BSA bound - pack not opened`); return 0; }
   try {
-    const res = await fetch(url, typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(PACK_FETCH_TIMEOUT_MS) } : undefined);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await readPackText(new Uint8Array(await res.arrayBuffer()));
+    let bytes = await takePackRead(url);
+    if (!bytes) {
+      const res = await fetch(url, typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(PACK_FETCH_TIMEOUT_MS) } : undefined);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      bytes = new Uint8Array(await res.arrayBuffer());
+    }
+    const text = await readPackText(bytes);
     const pack = openWorldDataPack(JSON.parse(text), { blocks, onRebuilt: spotCheck(vendor) });
     _packs.set(vendor, pack);
     quietLocationOverrides(true);

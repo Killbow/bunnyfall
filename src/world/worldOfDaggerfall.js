@@ -3,6 +3,7 @@
 import { modSetting } from '../mods/modSettings.js';
 import { loadLocationPrefab, validateValue } from './wodLocationData.js';
 import { decodeRegionPack } from './wodLocationPack.js';
+import { decodeRegionIndex } from './wodRegionIndex.js';
 import {
   LocationSession, pickLocations, placeObjects, WOD_AWAKE_REGION, WOD_REFUSED_REGION,
 } from './wodLocationLoader.js';
@@ -16,9 +17,9 @@ const IN_BROWSER = typeof window !== 'undefined';
 const PACK_URLS = IN_BROWSER
   ? import.meta.glob('../../vendor/world-of-daggerfall/Locations/*.bin', { eager: true, query: '?url', import: 'default' })
   : {};
-const PREFAB_TEXT = IN_BROWSER
-  ? import.meta.glob('../../vendor/world-of-daggerfall/LocationPrefab/*.txt', { query: '?raw', import: 'default' })
-  : {};
+const INDEX_URL = IN_BROWSER
+  ? Object.values(import.meta.glob('../../vendor/world-of-daggerfall/regionIndex.bin', { eager: true, query: '?url', import: 'default' }))[0] ?? null
+  : null;
 
 const baseName = (p) => p.split('/').pop();
 
@@ -76,10 +77,15 @@ export const browserWodSources = Object.freeze({
   },
   prefabs: async () => {
     const out = new Map();
-    await Promise.all(Object.entries(PREFAB_TEXT).map(async ([p, load]) => {
-      out.set(baseName(p).replace(/\.txt$/, ''), await load().catch(() => null));
-    }));
+    for (const [p, text] of Object.entries((await import('./wodPrefabBundle.js')).default)) out.set(baseName(p).replace(/\.txt$/, ''), text);
     return out;
+  },
+  index: async () => {
+    if (!INDEX_URL) return null;
+    try { return await fetchPackBytes(INDEX_URL); } catch (e) {
+      console.warn(`[wod] region index did not load: ${e?.message ?? e}`);
+      return null;
+    }
   },
 });
 
@@ -97,7 +103,7 @@ const wodPyramid = (name, formations) => WOD_MOUNTAIN_PREFAB.test(name ?? '') ||
 export class WodWorld {
   /**
    * @param {{regions:() => number[], pack:(r:number) => Promise<?Uint8Array>,
-   *   prefabs:() => Promise<Map<string,?string>>}} sources
+   *   prefabs:() => Promise<Map<string,?string>>, index?:() => Promise<?Uint8Array>}} sources
    * @param {{online?:boolean, warn?:(m:string) => void, schedule?:(fn:() => void, ms:number) => void}} [opts]
    */
   constructor(sources, { online = false, mountains = false, formations = false, warn = (m) => console.warn(m), schedule = (fn, ms) => { setTimeout(fn, ms); } } = {}) {
@@ -117,6 +123,8 @@ export class WodWorld {
     this._order = [];
     this._bytes = new Map();
     this._schedule = schedule;
+    this._index = null;
+    this._packs = new Map();
     /** @type {?(region:number, pixelKeys:Set<string>) => void} */
     this.onLate = null;
   }
@@ -132,8 +140,11 @@ export class WodWorld {
         }
       }
       if (this.online) {
-        const order = [WOD_AWAKE_REGION, ...this.sources.regions().filter((r) => r !== WOD_AWAKE_REGION)];
-        for (const r of order) this._announce(r);
+        const bytes = await this.sources.index?.().catch(() => null);
+        try { this._index = bytes ? decodeRegionIndex(bytes) : null; } catch (e) {
+          this.warn(`[wod] region index did not read: ${e?.message ?? e}`);
+        }
+        if (!this._index) for (const r of this._canonical(this.sources.regions())) this._announce(r);
       } else {
         this._announce(WOD_AWAKE_REGION);
       }
@@ -142,6 +153,22 @@ export class WodWorld {
       await this._chain;
     })();
     return this._opened;
+  }
+
+  _canonical(regions) {
+    return [WOD_AWAKE_REGION, ...regions.filter((r) => r !== WOD_AWAKE_REGION).sort((a, b) => a - b)];
+  }
+
+  /** Announces the pixel's packs and waits on all announced packs (settle without the index). */
+  settleFor(x, y) {
+    if (this.online && this._index) for (const r of this._index.regionsAt(x, y)) this._announce(r);
+    return this._chain;
+  }
+
+  _rebuildOnline() {
+    const session = new LocationSession();
+    for (const r of this._canonical([...this._packs.keys()])) if (this._packs.has(r)) session.appendRegion(r, this._packs.get(r));
+    this.session = session;
   }
 
   _announce(region) {
@@ -158,7 +185,10 @@ export class WodWorld {
       if (b === FAILED) { this._retryLater(region, 0); return; }
       if (!b) return;
       await new Promise((r) => setTimeout(r, 0));
-      try { this.session.appendRegion(region, decodeRegionPack(b)); this._bytes.set(region, b); } catch (e) {
+      try {
+        if (this._index) { this._packs.set(region, decodeRegionPack(b)); this._rebuildOnline(); } else this.session.appendRegion(region, decodeRegionPack(b));
+        this._bytes.set(region, b);
+      } catch (e) {
         this.warn(`[wod] region ${region} did not read: ${e?.message ?? e}`);
         this._retryLater(region, 0);
       }
@@ -185,14 +215,19 @@ export class WodWorld {
       return;
     }
     this._bytes.set(region, b);
-    const session = new LocationSession();
-    for (const r of this._order) {
-      const rb = this._bytes.get(r);
-      if (!rb) continue;
-      await new Promise((res) => setTimeout(res, 0));
-      session.appendRegion(r, r === region ? pack : decodeRegionPack(rb));
+    if (this._index) {
+      this._packs.set(region, pack);
+      this._rebuildOnline();
+    } else {
+      const session = new LocationSession();
+      for (const r of this._order) {
+        const rb = this._bytes.get(r);
+        if (!rb) continue;
+        await new Promise((res) => setTimeout(res, 0));
+        session.appendRegion(r, r === region ? pack : decodeRegionPack(rb));
+      }
+      this.session = session;
     }
-    this.session = session;
     const keys = new Set();
     for (let i = 0; i < pack.count; i++) keys.add(`${pack.worldX[i]},${pack.worldY[i]}`);
     this.warn(`[wod] region ${region} landed late - the list is in its order again (${keys.size} pixel(s) named)`);
@@ -228,6 +263,14 @@ export class WodWorld {
    * @param {number[]} averages
    */
   mountainPixels() {
+    if (this._index) {
+      if (!this._mountains || this._mountains.session !== this._index) {
+        const table = new Uint8Array(WOD_MAP_W * WOD_MAP_H);
+        if (this.mountains) for (const slot of this._index.mountainSlots) table[slot] = 1;
+        this._mountains = { session: this._index, count: 0, table };
+      }
+      return this._mountains.table;
+    }
     const s = this.session;
     if (this._mountains && this._mountains.session === s && this._mountains.count === s.count) return this._mountains.table;
     const table = new Uint8Array(WOD_MAP_W * WOD_MAP_H);

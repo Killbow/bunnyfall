@@ -31,7 +31,6 @@ import { fetchBytes, realmSaveSink } from '../scenes/shared.js';
 import { floorLanding } from '../player/enterExit.js';
 import { getInt } from '../platform/settings.js';
 import { importClimateWeathers } from '../weather/weatherSim.js';
-import { inEther } from './ethericSea.js';
 import { layoutStampOfPixel, stampLayout } from './layoutPins.js';
 import { legacyOn } from '../systems/legacy/settings.js';
 import { loadSpellIndex } from '../characters/chargenSession.js';
@@ -40,7 +39,7 @@ import { longitudeLatitudeToMapPixel } from '../formats/mapsFile.js';
 import { messageBox } from '../ui/notify.js';
 import { modSaveRecords, restoreModSaveRecords } from '../saves/modSaveData.js';
 import { mwViewLoadPose, mwViewSaveCamera } from '../player/mwView.js';
-import { OCEAN_HOLES_VENDOR } from './oceanHoles.js';
+import { wakeSpotFor } from './wakeSpot.js';
 import { offlineExitSave } from '../saves/exitSave.js';
 import { ownWalkWaiting, setWorldMinutes, worldMinutes } from './worldTick.js';
 import { parkedCaravanAt } from '../travel/caravanRoomHost.js';
@@ -57,7 +56,7 @@ import { stakedSaveRefusal } from '../ui/gambitTableWords.js';
 import { stampItemIds } from '../items/itemIds.js';
 import { STREAMING_TERRAIN_SCALE } from './terrainSampler.js';
 import { successionOpen } from '../ui/legacyDoor.js';
-import { undergroundWakeSpot, undergroundWakeText } from '../player/deathRespawn.js';
+import { undergroundWakeText } from '../player/deathRespawn.js';
 import { worldCoordToMapPixel } from './streamingWorld.js';
 import { wrapAngle } from './mat4.js';
 
@@ -254,9 +253,7 @@ export function createWorldSaveLoad(shared) {
         csaElsewhere = !pixel;
         if (!pixel) shared.townTalk.say('(the dungeon you saved in couldn’t be found. Your character is restored, so travel there yourself)');
         else if (shared.onlineOn && !(pixel.x === getInt('Startup', 'StartCellX') && pixel.y === getInt('Startup', 'StartCellY'))) {
-          const ohSaved = extras.modData?.[OCEAN_HOLES_VENDOR];
-          const from = ohSaved?.Active && Number.isFinite(ohSaved.PitMapX) && Number.isFinite(ohSaved.PitMapY) ? { x: ohSaved.PitMapX, y: ohSaved.PitMapY } : pixel;
-          const wake = inEther(from.x, from.y) ? { kind: 'dungeon', mapPixel: { x: from.x, y: from.y } } : undergroundWakeSpot(shared.maps.getRegion(shared.maps.getRegionIndexAt(from.x, from.y))?.mapTable ?? [], from);
+          const wake = wakeSpotFor(shared.maps, pixel, extras.modData);
           await _teleportToPixel(wake.mapPixel.x, wake.mapPixel.y, null, { modEvent: 'load', reposition: REPOSITION.RandomStartMarker });
           { const s = shared.walkMode && shared.playerSpawned; const f = s ? shared.player.pos : shared.cam.pos; shared.wodOnLoad([f[0], f[1] + (s ? shared.player.height / 2 : 0), f[2]]); }
           shared.townTalk.say(undergroundWakeText(wake.kind));
