@@ -139,9 +139,9 @@ const GROWTH_CSS = `
 /* GROWTH-BOOK: the counts on the rail - the pixel font at its own 16px (12px blurred it), no shadow (the row's doubled
    it), a gold plaque in whole pixels */
 .px-qrow .gr-due { margin-left: auto; flex: none; box-sizing: border-box; min-width: 26px; height: 22px; padding: 0 6px; font-size: 16px; line-height: 20px;
-  letter-spacing: 0; text-align: center; color: #15120a; text-shadow: none; background: #e0c36a; border: 1px solid #10120f;
-  box-shadow: inset 0 1px 0 #f6e6a6, inset 0 -2px 0 #a8892f, 0 0 0 1px rgba(224,195,106,0.25); }
-.px-qrow.on .gr-due { background: rgb(243,239,44); box-shadow: inset 0 1px 0 #fffbb0, inset 0 -2px 0 #b5a414, 0 0 0 1px rgba(243,239,44,0.3); }
+  letter-spacing: 0; text-align: center; color: var(--ui-on-accent); text-shadow: none; background: var(--ui-accent); border: 1px solid var(--ui-accent-dark);
+  box-shadow: inset 0 -2px 0 var(--ui-accent-dark); font-family: inherit; }
+.px-qrow.on .gr-due { filter: brightness(1.15); }
 /* GROWTH-BOOK: one window for every page of the tab - the size never changes as the rail is pressed */
 .px-win.px-win-growth { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 64px)); }
 .px-win-growth > .px-body { padding: 10px 14px 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
@@ -171,11 +171,7 @@ const GROWTH_CSS = `
 :root[data-plus-dress="grimoire"] .px-journal.gr-book > .px-qdetail.gr-pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 :root[data-plus-dress="grimoire"] .px-journal.gr-book > .gr-pane.gr-staged { overflow: hidden; }
 :root[data-plus-dress="grimoire"] .px-journal.gr-book > .gr-pane.gr-scrolls { overflow-y: auto; display: block; }
-:root[data-plus-dress="grimoire"] .gr-book .gr-railsub { color: rgba(60,36,18,0.72); }
-:root[data-plus-dress="grimoire"] .px-qrow .gr-due { color: #f3e2b8; background: #8e1a10; border-color: #3a0904; font-family: inherit;
-  box-shadow: inset 0 1px 0 rgba(255,190,150,0.35), inset 0 -2px 0 #5c0f08, 0 1px 0 rgba(0,0,0,0.25); }
-:root[data-plus-dress="grimoire"] .px-qrow.on .gr-due { background: #a8231a; box-shadow: inset 0 1px 0 rgba(255,200,160,0.45), inset 0 -2px 0 #6b120a, 0 1px 0 rgba(0,0,0,0.25); }
-:root[data-plus-dress="grimoire"] .gr-book .px-qrow.on .gr-railsub { color: rgba(122,30,18,0.8); }
+.gr-book .px-qrow.on .gr-railsub { color: var(--ui-mark); opacity: 0.8; }
 @media (max-width: 480px) { :root[data-plus-dress="grimoire"] .px-journal.gr-book > .px-qrail { width: auto; max-width: none; max-height: 34%; } }
 ${SPEC_GUIDE_CSS}
 ${STAGE_CSS}

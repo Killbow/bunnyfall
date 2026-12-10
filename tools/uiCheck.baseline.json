@@ -1,6 +1,6 @@
 {
   "counts": ["literalColours","styleSites","legacyNames","rawZIndex","roundCorners"],
-  "total": [3808,155,1101,329,281],
+  "total": [3765,155,1101,329,281],
   "frameSelectors": 465,
   "files": {
     "src/characters/chargenSession.js": [1,0,0,2,0],
@@ -93,9 +93,9 @@
     "src/ui/gateMarksView.js": [15,1,0,2,0],
     "src/ui/gateTitleCard.js": [4,1,0,1,0],
     "src/ui/grimoireDress.js": [0,2,0,16,6],
-    "src/ui/growth/growthStage.js": [19,0,0,4,0],
-    "src/ui/growth/growthTab.js": [14,1,0,0,0],
-    "src/ui/growth/specGuide.js": [30,0,0,0,0],
+    "src/ui/growth/growthStage.js": [4,0,0,4,0],
+    "src/ui/growth/growthTab.js": [0,1,0,0,0],
+    "src/ui/growth/specGuide.js": [16,0,0,0,0],
     "src/ui/holdingsPages.js": [23,1,0,0,0],
     "src/ui/hopersHoldStyle.js": [24,1,0,1,4],
     "src/ui/hudLayout.js": [28,2,0,2,0],
