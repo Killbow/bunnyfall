@@ -221,3 +221,15 @@ test('real towns: one level a building, its doors on it, stone under what hangs 
   assert.equal(planTerraces({ width: 1, height: 1, blocks: [{}] }, opts(1, RANK.village, [0, 0])), null);
   assert.equal(planTerraces({ width: 1, height: 1, blocks: [{}] }, opts(1, RANK.hamlet, [0, 0])), null);
 });
+
+test('the ground as drawn: a raised top is a slab on the town base, the ground outside the terrain itself', async () => {
+  const { drawnFloor } = await import('../src/world/city/terraceBuild.js');
+  const plan = handPlan(['001'], { 1: { axis: 0, lo: 0, hi: S, kind: 'ramp' } }), base = 10, terrain = 9.93;
+  assert.equal(drawnFloor(plan, 0.5 * T, 0.5 * T, base, terrain), terrain, 'level 0: the terrain, not the base 7 cm over it');
+  assert.equal(drawnFloor(plan, 2.5 * T, 0.5 * T, base, terrain), base + S, 'a raised top: its slab');
+  assert.equal(drawnFloor(plan, 1.25 * T, 0.5 * T, base, terrain), base + S / 4, 'up a ramp: its slope');
+  assert.equal(drawnFloor(null, 1, 1, base, terrain), terrain);
+  // The tops mesh is laid exactly there: every vertex of it at the base (0 here) plus the plan's height.
+  const tops = terraceTops(plan), P = tops.positions;
+  for (let i = 0; i < P.length; i += 3) assert.ok(Math.abs(P[i + 1] - drawnFloor(plan, Math.min(P[i], 3 * T - 1e-6), Math.min(P[i + 2], T - 1e-6), 0, NaN)) < 1e-6 || P[i + 1] === 0);
+});

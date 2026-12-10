@@ -439,6 +439,7 @@ import { restrideGrid, gridBed } from '../world/terrainGen.js';
 import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
 import { locationArrivalLanding, locationStartMarkers } from '../world/locationEntrance.js';
 import { preloadPrisonScreenArt, preloadCourtScreenArt } from '../ui/prisonScreen.js';
+import { drawnFloor } from '../world/city/terraceBuild.js';   // GRAND CITIES float audit: the ground as drawn
 import { TerrainGenClient } from '../world/terrainGenClient.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { registerBlowDodgedListener } from '../ai/foeBlows.js';
@@ -5148,6 +5149,16 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
+    // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
+    // mesh's own triangles (surfaceHeightAt; __heightAt reads them bilinearly), terraceBuild.js drawnFloor.
+    window.__groundDrawnAt = (x, z) => {
+      const c = state.compensation, px = state.mapOrigin.x + Math.floor((x - c[0]) / TERRAIN_SIZE), py = state.mapOrigin.y - Math.floor((z - c[2]) / TERRAIN_SIZE);
+      const p = built.get(`${px},${py}`);
+      if (!p?.samples) return -Infinity;
+      const t = state.pixelTranslation(p.px, p.py), lx = x - t[0], lz = z - t[2];
+      const ground = surfaceHeightAt(p.samples, lx, lz, p._stride ?? 1), T = p.terraces;
+      return t[1] + (T ? drawnFloor(T.plan, lx - T.x, lz - T.z, T.y, ground) : ground);
+    };
     window.__rayDist = (o, d, m) => collider.raycast(o, d, m);   // GRAND CITIES probes: a clear line of sight for a picture
     window.__camPos = () => [...cam.pos];
     window.__rockOf = () => [...built.values()].map((p) => (p.rock ? [...p.rock] : null));

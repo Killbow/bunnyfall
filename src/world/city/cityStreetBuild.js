@@ -102,12 +102,15 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
  *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
+ *   floorAt?: (x: number, z: number) => number,
  *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
  *   frame); `lights` the pixel's lantern list, the oil lanterns join it; `climate` the town's climate base, its pieces'
- *   look (biomeLook.js); `race` its walkers' (mobilePerson.js walkerRace), its crowd's people
+ *   look (biomeLook.js); `race` its walkers' (mobilePerson.js walkerRace), its crowd's people; `floorAt` the ground as
+ *   drawn in the town's frame (the terrain's own triangles and the raised ground, over `origin`), which the pieces and
+ *   the crowd stand on (`groundAt` by default; the town's base stands a little over the terrain)
  * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, bunting: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][], stairs: number[][], bunting: number[][], landmarks: number[][], people: number[][], pieces: Array<Array<number|string>> }, stairs: number, hung: number, refused: Record<string, number>, propsRefused: Record<string, number> }}
  *   `at`: where the yards (x, y, z, kind: 0 garden, 1 yard, 2 well), houses (x, z, yaw), bridges (x, y, z, yaw,
  *   span), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe; `flues` the
@@ -120,7 +123,7 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
 export function raiseCityStreets(o) {
   const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, bunting: 0, yards: 0, props: 0, stairs: 0, hung: 0, refused: /** @type {Record<string, number>} */ ({}), propsRefused: /** @type {Record<string, number>} */ ({}),
     at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]), stairs: /** @type {number[][]} */ ([]), bunting: /** @type {number[][]} */ ([]), landmarks: /** @type {number[][]} */ ([]), people: /** @type {number[][]} */ ([]), pieces: /** @type {Array<Array<number|string>>} */ ([]) } };
-  const { loc, origin: O } = o, style = cityStyle(o.climate);
+  const { loc, origin: O } = o, style = cityStyle(o.climate), floorAt = o.floorAt ?? o.groundAt;
   if (!loc?.blocks?.length || !(o.infill || o.props || o.yards || o.stairs)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
   // The pixel build uploads them with the statics (staticPictures.js).
@@ -221,7 +224,7 @@ export function raiseCityStreets(o) {
     const plan = planYards({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
     for (const p of plan.pieces) {
       const mesh = propMesh(p.name, style);
-      p.y = seat(mesh, p.x, p.z, p.yaw, o.groundAt);
+      p.y = seat(mesh, p.x, p.z, p.yaw, floorAt);
       const M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
       o.addStatic(mesh, M, true);
       out.at.pieces.push([p.x + O[0], p.y + O[1], p.z + O[2], p.yaw, p.name, ...footOf(mesh)]);
@@ -239,7 +242,7 @@ export function raiseCityStreets(o) {
     for (const p of plan.props) {
       const mesh = propMesh(p.name, style);
       if (p.mount === 'ground') {
-        const y = seat(mesh, p.x, p.z, p.yaw, o.groundAt);
+        const y = seat(mesh, p.x, p.z, p.yaw, floorAt);
         if (p.light) p.light.at[1] += y - p.y;
         p.y = y;
       }
@@ -261,7 +264,7 @@ export function raiseCityStreets(o) {
     out.props = plan.props.length;
     // The crowd by day (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until, archive), shown by the
     // hour, standing clear of every piece's body, the stairs and the classic flats.
-    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: o.groundAt, town: o.town, rank, race: o.race, blocks: crowdKeep, spots })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
+    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: floorAt, town: o.town, rank, race: o.race, blocks: crowdKeep, spots })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
   }
   return out;
 }

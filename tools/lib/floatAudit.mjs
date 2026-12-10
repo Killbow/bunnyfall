@@ -1,4 +1,5 @@
-// GRAND CITIES float audit: whether the town's own pieces stand on the ground the game draws (window.__heightAt), not
+// GRAND CITIES float audit: whether the town's own pieces stand on the ground the game draws (window.__groundDrawnAt:
+// the terrain mesh's own triangles and the raised ground), not
 // over it. Reads window.__streets() (cityStreetBuild.js `at`): each ground piece's foot (its mesh's lowest y and the rect
 // its bottom takes, turned by its yaw), each outside stair's footprint down to its foot (outerStairs.js stairMesh: the
 // stone runs STAIR_LAW.foot under the ground before the door), each person of the crowd as drawn (the foot of its
@@ -50,7 +51,7 @@ export async function floatAudit(ev, towns) {
       if (Math.hypot(Math.max(-ub - u, 0, u - ub - run), Math.max(-w, 0, w - S.gap - S.width)) < L.half) on.push(`stair at ${[px, pz].map((v) => v.toFixed(1))}`);
     }
   }
-  const ground = await ev((pts) => pts.map(([x, z]) => window.__heightAt(x, z)), samples);
+  const ground = await ev((pts) => pts.map(([x, z]) => window.__groundDrawnAt(x, z)), samples);
   const people = owners.filter((o) => o.kind === 'person');
   for (let i = 0; i < samples.length; i++) {
     const o = owners[i], g = ground[i];

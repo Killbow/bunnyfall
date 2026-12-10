@@ -167,3 +167,15 @@ export function terraceFlightCells(plan, width) {
 export function terraceLiftLocal(t, lx, lz) {
   return t ? terraceHeight(t.plan, lx - t.x, lz - t.z) : 0;
 }
+
+/**
+ * The ground as drawn at a point (`x`, `z` in the terraces' own frame): a raised top's slab where one is drawn (the
+ * town's base `baseY` plus its rise: terraceTops lays them flat on the base, not on the terrain), else the terrain
+ * `terrainY` under it. What a piece or a person stands on (cityStreetBuild.js, tools/lib/floatAudit.mjs).
+ * @param {TerracePlan | null | undefined} plan @param {number} x @param {number} z
+ * @param {number} baseY @param {number} terrainY
+ */
+export function drawnFloor(plan, x, z, baseY, terrainY) {
+  const rise = plan ? terraceHeight(plan, x, z) : 0;
+  return rise > 1e-4 ? baseY + rise : terrainY;
+}

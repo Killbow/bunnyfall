@@ -42,7 +42,7 @@ import { paveTownPixel } from './city/townPaving.js';
 import { raiseKerbs } from './city/kerbBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
-import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal } from './city/terraceBuild.js';
+import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal, drawnFloor } from './city/terraceBuild.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
@@ -441,7 +441,7 @@ export function createPixelBuild(host) {
         clock: cityTowersOn() ? { modelBox: towerModelBox, avoidCells: keepCells } : null,
       }) : null;
       const terr = terraceSite(terracePlan);
-      if (terracePlan) made.terraces = { plan: terracePlan, x: locLocal[0], z: locLocal[2] };
+      if (terracePlan) made.terraces = { plan: terracePlan, x: locLocal[0], y: locLocal[1], z: locLocal[2] };
       for (const b of loc.blocks) {
         const originMatrix = trs(
           locLocal[0] + b.originX, locLocal[1], locLocal[2] + b.originZ, 0, 0, 0);
@@ -653,7 +653,11 @@ export function createPixelBuild(host) {
       }
 
       if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
-        const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
+        // The ground as drawn, in the town's frame over its base (locLocal[1] stands 5 cm over the terrain, as the
+        // buildings do): a raised top's slab, else the terrain mesh's own triangles. The pieces and the crowd stand on it.
+        const clampT = (v) => Math.max(0, Math.min(TERRAIN_SIZE, v));
+        const floorAt = (x, z) => drawnFloor(terracePlan, x, z, 0, surfaceHeightAt(samples, clampT(x + locLocal[0]), clampT(z + locLocal[2])) - locLocal[1]);
+        const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
           avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), climate: townClimateBase, race: walkerRace(climate?.people, dfLocation.regionIndex), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
         cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
