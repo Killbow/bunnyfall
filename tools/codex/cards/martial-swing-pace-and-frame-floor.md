@@ -23,11 +23,11 @@ invariants:
   - "`registerSwingPaceMod(name, fn)` registers a named `fn(ctx, w) -> percent` modifier. Passing a non-function removes the name."
   - "`swingPacePct` sums only finite positive results and ignores modifiers that throw. The sum is capped at `SWING_PACE_MOST` (50)."
   - "A paced frame takes `max(SWING_FRAME_MIN, t / (1 + pct/100))`, with `SWING_FRAME_MIN = 0.09` s per frame (0.45 s for a 5-frame swing) and `SWING_FRAME_MAX = 0.4`."
-  - "Pacing applies only when `ctx.entity` is set, i.e. to a wielder the port knows."
+  - "Pacing applies only when `ctx.entity` is set, i.e. to a wielder the game recognizes."
 traps:
   - "`readSwing` and `swingFamily` (swingLaw.js) provide the weapon reader, registered by `installSwingLaw`. weaponStates.js stays a leaf module and does not import the equip table."
   - "`swingHandling` multiplies by `SWING_HANDLING[weaponType]`. Short blades use `SWING_SHORT_BLADE` (`SWING_HANDLING[4]`), and two-handed weapons add `SWING_TWO_HANDED` (1.06)."
-  - "Pace contributors are Short Blade past 100 (weaponMastery.js) and any other registered mod; the martial War Rhythm, Frenzy and Cyclone windows went with the paths (R6.2b). The cap applies to the combined total."
+  - "Pace contributors are Short Blade past 100 (weaponMastery.js) and any other registered mod; the martial War Rhythm, Frenzy and Cyclone windows were removed along with the paths (R6.2b). The cap applies to the combined total."
   - "The classic weapon machine steps at most once per frame and drops the leftover time. Carrying it lets the machine outrun the weapon widget's clone, which then misses the bow's hit frame. Only a machine with `m.tick` keeps its remainder."
 dfu: []
 tags:

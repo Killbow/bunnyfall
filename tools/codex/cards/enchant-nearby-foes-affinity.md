@@ -1,6 +1,6 @@
 ---
 slug: enchant-nearby-foes-affinity
-title: "Enchantments Near Foes: Extra Spell Points and Bad Reactions From"
+title: "Enchantments Near Enemies: Extra Spell Points and Bad Reactions From"
 domain: magic
 kind: subcard
 parent: item-maker-identified-rare-keeps-and-curse-lift
@@ -27,8 +27,9 @@ tags:
   - necromancy
 ---
 
-# Enchantments Near Foes
+# Enchantments Near Enemies
 
-Fix plan S1.8 (MAG-21). Extra Spell Points "near undead" and its siblings read the foes around the player, and before
-the fix so did the player's own necromancy minions: a Skeletal Warrior minion standing by kept +75 max magicka on all the
-time. Bad Reactions From shares the helper. Both now count only foes that are hostile and not spared.
+Fix plan S1.8 (MAG-21). Extra Spell Points "near undead" and the related enchantments read the enemies around the player. Before
+the fix they also counted the player's own necromancy minions, so a Skeletal Warrior minion nearby gave the player +75
+max magicka all the time. Bad Reactions From shares the helper. Both now count only enemies that are hostile and not
+spared.

@@ -27,7 +27,7 @@ related:
   - economy-ledger-and-item-judge
 invariants:
   - "Online, `markCounterBought` stamps each counter purchase with `counterPaid` (`COUNTER_PAID_MARK`) and `counterValue` (`COUNTER_VALUE_MARK`). `tradeCost` then caps the resale payout at what was paid (`LAW-3`)."
-  - "A gem bought at a counter and socketed records `[index, paid]` in `socketBought`, and reforge extraction keeps that record. Only the counter-sold share of the item value is capped (`PRICE-2`, `PRICE-6`)."
+  - "A gem bought at a counter and socketed records `[index, paid]` in `socketBought`, and reforge extraction preserves that record. Only the counter-sold share of the item value is capped (`PRICE-2`, `PRICE-6`)."
   - "Counter-marked pieces never enter Stores, writs, or the market (`counterPiece` in `src/professions/materialsBag.js`)."
 traps:
   - "Port exchanges use `townExchangeFactors` (`ask` = buy factor, `pay` = sale factor) with no seat discount. Exchange goods carry the counter mark and no shop buys them."

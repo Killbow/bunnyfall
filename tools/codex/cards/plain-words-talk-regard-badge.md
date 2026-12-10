@@ -30,7 +30,7 @@ invariants:
   - "Standing labels come from STANDING_NAMES: friend 'Friend', neutral 'Known', enemy 'Enemy', hostile 'Hostile'. Tiers follow `regardStanding`: Friend at r >= FRIEND_AT (40), Hostile at r <= HOSTILE_AT (-70), Enemy at r <= ENEMY_AT (-40), otherwise Known."
   - "`LivingTown.refuses` refuses Enemy and Hostile residents before the panel opens. townTalk then shows the refusal with `(label, value)` appended from `livingTalk.regard`."
 traps:
-  - "Only the enhanced talk panel draws the badge (a `talk-regard` button whose words open on press or tap via `regardOpen`, with a hover title too). The classic `nativeTalk.js` keeps DFU's native rects and draws no badge."
+  - "Only the enhanced talk panel draws the badge (a `talk-regard` button whose explanation text opens on press or tap via `regardOpen`, with a hover title too). The classic `nativeTalk.js` keeps DFU's native rects and draws no badge."
   - "DFU native walkers and static NPCs carry no living regard. The exterior benchmark scene runs without the living world, so its NPCs have no regard data."
   - "Road and indoor residents reach the badge through `_livingRoadsDoor.regardCard` / `_livingIndoorsDoor` and world.js `livingTalk`, not through separate townTalk instances."
 dfu: []

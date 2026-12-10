@@ -46,7 +46,7 @@ Classic Daggerfall fights with one active hand at a time (`usingRightHand`, togg
 
 `handsModeOf({ right, left, claws, leftBusy })` returns `'single'` immediately if `claws` (lycanthrope transformation) or `leftBusy` (hand-carried light) is truthy. When both `.item` fields are null and neither hand carries a shield, it returns `'fists'`. When both hands pass `dualEligible` (non-shield item, `hands !== 4`, and `type` in `DUAL_TYPES` `[0, 1, 4..13]`), it returns `'dual'`. All remaining loadouts fall back to `'single'`.
 
-## Shared Law Across Both Visual Lanes
+## Shared Rules Across Both Visual Lanes
 
 Both first-person presentation lanes and the combat state machine consume `handsLaw.js`:
 

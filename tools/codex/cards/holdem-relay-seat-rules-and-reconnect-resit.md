@@ -30,7 +30,7 @@ invariants:
   - "Reopening a table at different chairs or big blind is refused with 'table differs'."
   - "One seat per account per room: 'account seated' refusal."
   - "Room sits spend the `holdemSitRoomGate` budget of HOLDEM_SIT_ROOM_HZ_MAX (4/s); excess refused 'busy'."
-  - "A refused sit elsewhere leaves the current seat intact; only a successful sit stands you up."
+  - "A refused sit elsewhere leaves the current seat intact; only a successful sit takes you out of your current seat."
   - "Run-out streets add HOLDEM_RUNOUT_MS (1400 ms) each to nextDealAt."
 traps:
   - "OnlineSession timestamps with Date.now(); cloth and panel read performance.now() - never mix clocks."

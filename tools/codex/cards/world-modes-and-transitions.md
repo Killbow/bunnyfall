@@ -39,5 +39,5 @@ tags:
 
 - **RMB vs RDB rotation order:** Exterior RMB models (`src/world/rmbLayout.js`) compose `trs` rotations as `Ry * Rx * Rz`, whereas dungeon RDB models (`src/world/rdbLayout.js`) multiply `T * Rz * Rx * Ry`. Mixing the two misaligns dungeon corridors and doors.
 - **Base vs center flats:** `Renderer` bottom-anchors every billboard batch (`AlignToBase`), lifting sprites by half height. Center-anchored effects such as spell missiles and hit splashes must pass through `centredBase` (`src/world/rmbFlats.js`) to subtract `h / 2`.
-- **Archive `199` editor flats:** Skipped on RMB building subrecords, kept as non-rendered marker/action records (`editor: true`) on RMB misc and RDB blocks, and never drawn.
+- **Archive `199` editor flats:** Skipped on RMB building subrecords, retained as non-rendered marker/action records (`editor: true`) on RMB misc and RDB blocks, and never drawn.
 - **Teardown discipline:** Exits must cache scene state, reconcile and dispose window/overlay stacks (`interiorWindows`, `interiorOverlay`, `destroyWorldPlaque`), and null `interiorCtx` or `dungeonCtx` before returning to `'exterior'`.

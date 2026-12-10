@@ -41,10 +41,10 @@ invariants:
   - "Drop chances: `REGALIA_CHANCE` 1/6, `RAID_SET_CHANCE` 1/4 (and `SERPENT_SET_CHANCE`, `STARSPUN_SET_CHANCE`), `NUMIDIUM_SET_CHANCE` 1/3, `ELTHERIC_CHANCE` per source/band table."
 traps:
   - "`REGALIA_FIRE_RESIST` is 10 per piece (lowered from band top so two pieces no longer reach fire immunity)."
-  - "Blows with zero damage never trigger set procs (`sigilSetPowers.js`), and `target.warded` (the gate Warden's stand-in) turns blows whole."
-  - "World-boss blows (`setBossStruck`, Brass Remnant) carry no enemy mark, so only Gearward answers them. Spire blows (`setSpireStruck`) wake only Shed Skin and Reprieve."
-  - "In an Elite Breach (`setSpireRecovery`), Unbroken, The Hour Turns, Shed Skin, and Reprieve recover at the next Redoubt (`spireRedoubtTaken`), not on their timers. Mephala's Veil keeps its own timer and wakes even at the 1-HP full-health guard."
-  - "Off-hand partial-weight blows do not lay Bound in Silk strands."
+  - "Hits with zero damage never trigger set procs (`sigilSetPowers.js`), and `target.warded` (the gate Warden's stand-in) passes the damage through unchanged, so no set power applies."
+  - "World-boss hits (`setBossStruck`, Brass Remnant) carry no enemy mark, so only Gearward triggers on them. Spire hits (`setSpireStruck`) trigger only Shed Skin and Reprieve."
+  - "In an Elite Breach (`setSpireRecovery`), Unbroken, The Hour Turns, Shed Skin, and Reprieve recover at the next Redoubt (`spireRedoubtTaken`), not on their timers. Mephala's Veil keeps its own timer and triggers even at the 1-HP full-health guard."
+  - "Off-hand partial-weight hits do not add Bound in Silk strands."
 dfu: []
 tags:
   - aetheric
@@ -63,7 +63,7 @@ Aetheric sets are fixed-template rewards minted whole from boss, raid, Spire, fe
 - **Stamped catalog (`aetheric.js`, `rarityTier.js`, `egPay.js`):** `Aetheric` sits outside `ROLLED_TIERS` (`magic`, `rare`, `legendary`) as a `stampedTier` adding `AETHERIC_WORTH` (`2500` gold). `AETHERIC_RECORDS` concatenates Regalia (`ruhn`, with `REGALIA_FIRE_RESIST = 10`), `RAID_SET_PIECES` (`oath`, `thieftaker`, `orcsbane` via `raidSetOf`), `SERPENT_SET_PIECES` (`coilscale`), `NUMIDIUM_SET_PIECES` (`numidium`), `PANOPLY_SET_PIECES` (`panoply`, `EG_PANOPLY_IDS`), `WYRD_SET_PIECES` (`wyrd`), `STARSPUN_SET_PIECES` (`starspun`), and `ELTHERIC_SET_PIECES` (`eltheric`). `mintAetheric` mints each record whole.
 - **Drop odds and validation (`aetheric.js`, `itemLaw.js`, `loot.js`):** Drops use `REGALIA_CHANCE` (`1/6`), `RAID_SET_CHANCE` (`1/4`), `SERPENT_SET_CHANCE` (`1/4`), `STARSPUN_SET_CHANCE` (`1/4`), `NUMIDIUM_SET_CHANCE` (`1/3`), and `ELTHERIC_CHANCE`. `validSetMarks` rejects set sigils on non-pieces, powers on non-weapons, Aetheric sets on non-Aetheric items, and affixes above the record.
 
-## Set Power Guards and Encounter Doors
+## Set Power Guards and Encounter Hooks
 
-- **Hit guards (`sigilSetPowers.js`):** Zero-damage blows never fire set procs, `target.warded` turns blows whole, and off-hand partial-weight blows never lay Bound in Silk strands.
-- **Encounter doors (`sigilSetPowers.js`, `sigilSets.js`):** Enemyless world-boss blows (`setBossStruck`) wake only Gearward; Spire blows (`setSpireStruck`) wake only Shed Skin and Reprieve. Under `setSpireRecovery`, Unbroken, The Hour Turns, Shed Skin, and Reprieve recover at `spireRedoubtTaken` instead of timers, while Mephala's Veil keeps its timer and wakes at the 1-HP full-health guard. `setSetPowersAllies` routes ally casts for Battlemage's Reprieve, and `captainsDue` exposes the Eltheric ship bonus.
+- **Hit guards (`sigilSetPowers.js`):** Zero-damage hits never fire set procs, `target.warded` passes the damage through unchanged, and off-hand partial-weight hits never add Bound in Silk strands.
+- **Encounter hooks (`sigilSetPowers.js`, `sigilSets.js`):** World-boss hits (`setBossStruck`) carry no enemy and trigger only Gearward; Spire hits (`setSpireStruck`) trigger only Shed Skin and Reprieve. Under `setSpireRecovery`, Unbroken, The Hour Turns, Shed Skin, and Reprieve recover at `spireRedoubtTaken` instead of timers, while Mephala's Veil keeps its timer and triggers at the 1-HP full-health guard. `setSetPowersAllies` routes ally casts for Battlemage's Reprieve, and `captainsDue` exposes the Eltheric ship bonus.

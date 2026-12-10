@@ -21,8 +21,8 @@ invariants:
   - "The first-update backdate stays a single unconditional `_range(first)` draw, so the quest's roll stream is not shifted."
   - "`ONLINE_DELAY_SECONDS = 24 * 60` (24 character minutes, about two real minutes of play)."
 traps:
-  - "Until the first arrival, `lastSpawnTime` is clamped each tick (outside `spawnInProgress`) so a failed roll, a hidden enemy, a wave kept off or a wave lost in flight never pushes the wave past the short wait (AUDIT WAITS W7)."
-  - "A re-set re-arms the wave whole (`InitialiseOnSet`, for example N0B20Y02's guard stepping out). 'Has come' must outlive that through `spawnCounter`, `_arrived` and `Foe.killCount`, or the short wait would repeat (AUDIT WAITS W3)."
+  - "Until the first arrival, `lastSpawnTime` is clamped each tick (outside `spawnInProgress`) so a failed roll, a hidden enemy, a wave switched off or a wave lost in flight never pushes the wave past the short wait (AUDIT WAITS W7)."
+  - "A re-set re-arms the entire wave (`InitialiseOnSet`, for example N0B20Y02's guard stepping out). The 'has come' state must survive that through `spawnCounter`, `_arrived` and `Foe.killCount`, or the short wait would repeat (AUDIT WAITS W3)."
   - "`_awaited` is transient and read once. Waves after the first, and unawaited harasser waves, keep the script interval."
 dfu:
   - Assets/Scripts/Game/Questing/Actions/CreateFoe.cs
@@ -36,7 +36,7 @@ tags:
 
 # Awaited Quest Waves: Short First Arrival Online
 
-`src/systems/quest/clock.js` and `src/systems/quest/actions.js` shorten the first arrival of progression-blocking enemy waves online so quests with long `CreateFoe` intervals (such as `S0000021` at `1410` minutes and `N0B20Y02` Nightblades) do not stall behind unrestable clocks.
+`src/systems/quest/clock.js` and `src/systems/quest/actions.js` shorten the first arrival of progression-blocking enemy waves online so quests with long `CreateFoe` intervals (such as `S0000021` at `1410` minutes and `N0B20Y02` Nightblades) do not stall behind clocks that resting cannot skip.
 
 ## Awaited Detection and First-Arrival Clamping
 

@@ -36,9 +36,9 @@ invariants:
   - "Only witnessed acts count, never gold: watch ticks, trader or patron sales, cleansed raids, and sea dealings (`TOWN_ECON_SOURCES`)."
   - "Per-account, per-town, per-UTC-day caps (`TOWN_ECON_CAPS`) are watch 30, trade 10, raid 1, and sea 10, enforced inside the `INSERT ... ON CONFLICT` write."
   - "Activity `A` sums `weight * n * 0.8^age` over `TOWN_ECON_DAYS` (14) days, and `share = 30 * A / (A + 150)`. The service returns only shares of at least `TOWN_ECON_SHARE_LEAST` (1), rounded to one decimal."
-  - "A town is confirmed by three agreeing reports from accounts registered at least one week, each with its own signed Watch tick at the town pixel. `townReportOf` requires `townPixelIdOf(map)` to equal `py * 1000 + px`."
+  - "A town is confirmed by three agreeing reports from accounts registered for at least one week, each with its own signed Watch tick at the town pixel. `townReportOf` requires `townPixelIdOf(map)` to equal `py * 1000 + px`."
 traps:
-  - "A struck map id (`town_econ_struck`) is never witnessed again. A report blocked because the map, pixel, or place is already held returns `why: 'taken'`, its witness rows are deleted, and the next day's report tries again."
+  - "A map id removed by the developer strike command (`town_econ_struck`) is never witnessed again. A report blocked because the map, pixel, or place is already held returns `why: 'taken'`, its witness rows are deleted, and the next day's report tries again."
   - "`TOWN_WITNESS_HOUR` caps witness reports at 12 per account per hour, `TOWN_WATCH_CLAIM_MAX` caps claims at 12 receipts, and each tick counts once (`town_econ_seen`)."
 dfu: []
 tags:

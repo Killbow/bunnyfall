@@ -57,11 +57,11 @@ tags:
 
 Elite Breach (the Spire) is a co-op dungeon mode (`src/net/eliteGates/egLaw.js`, `src/net/eliteGates/egBrain.js`, and `src/systems/eliteGates/egClient.js`) where a staked company climbs procedural circles under a ticking Count.
 
-## Architecture, Relay Rooms, and Spec Law
+## Architecture, Relay Rooms, and Spec Version
 
 Opening a breach (`/v1/eg/open` and `/internal/eg/open` across `server-account/src/eg.js`, `server-account/src/index.js`, and `server/src/index.js`) stakes a Weir Key (`eg_stakes`), freezes the company roster up to `EG_PARTY_MAX` (`8`, pinned equal to `PARTY_MAX` in `src/net/wire.js`), and allocates a Durable Object room keyed `eg:<16hex>` (`EG_ROOM`). The hub caps active breaches at `EG_LIVE_MAX` (`64` in `src/net/eliteGates/egDurable.js`), tracks active runs through `/v1/eg/live`, `/internal/eg/live`, and `/internal/eg/herald`, and admits roster members via `/v1/eg/admit`.
 
-Current procedural generation targets spec law `EG_SPEC` (`10` in `egLaw.js`). Older laws stay registered in `EG_LAWS` (`egDurable.js`) so active 7-day breaches continue building deterministically across updates. Version compatibility gates on `EG_RELAY_MIN`, `EG_BRAIN_V`, and `EG_BRAIN_MIN` symbols rather than literal version strings.
+Current procedural generation targets spec version `EG_SPEC` (`10` in `egLaw.js`). Older spec versions stay registered in `EG_LAWS` (`egDurable.js`) so active 7-day breaches continue building deterministically across updates. Version compatibility gates on `EG_RELAY_MIN`, `EG_BRAIN_V`, and `EG_BRAIN_MIN` symbols rather than literal version strings.
 
 ## Settlement, Schema, and Subcards
 

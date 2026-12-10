@@ -34,15 +34,15 @@ related:
   - npc-chapter-bands-events-and-duties
 invariants:
   - "Hall, member, and court writs share `COURT_WRITS_PER_DAY` (3) per account per UTC day: `writsStatement` counts every `writs` row filled that day. Receipt writs (`receiptWritRef`, `wgate:`/`wraid:`) are outside the three."
-  - "`hallWritCount` = 2 * ceil(active / 100), at least 2. A delivered hall writ credits `HALL_WRIT_REP` (2). A receipt credits `RECEIPT_REP` (1) to each member guild that keeps a chapter in the region."
+  - "`hallWritCount` = 2 * ceil(active / 100), at least 2. A delivered hall writ credits `HALL_WRIT_REP` (2). A receipt credits `RECEIPT_REP` (1) to each member guild that has a chapter in the region."
   - "Merit comes only from `MERIT_SOURCES` ('writ', 'gate', 'raid'): `MERIT_WRIT` 100 for an own-unit member writ (`meritOfWrit`, bought units earn none), and `MERIT_RECEIPT` 50 split by `meritOfReceipt` across the chapters reached."
   - "Merit requires `MERIT_TENURE_S` (7 days) on the Roll and `dormant = 0`. It is capped at `MERIT_CAP_WEEK` (600) per account per chapter per week, and an account earns in one chapter per guild per week."
   - "Gate Merit counts only in the region on which `GATE_REGION_AGREE` (3) of the day's claims agree (`agreedGateRegions`). A gate from another week is refused 'old-week'."
 traps:
   - "`hallHidden` (Thieves Guild, Dark Brotherhood) withholds halls and writs from non-members. The Thieves Guild asks for no receipts (`hallReceiptKindsOf`)."
   - "A member writ (`memberWritId` `m:<day>:<region>:<faction>:<char>`) is drawn per member, not raced for. `isChapterWrit` covers 'hall' and 'member'."
-  - "Hall reports: `HALL_REPORT_V` 1 and `HALL_WITNESS_HOUR` 24 per account per hour. The client keeps `HALL_REPORTED_KEY` 'chap2.halls' (max `HALL_REPORTED_MAX` 200)."
-  - "A receipt credit moves the Roll head (`npc_roll_heads`) under its own tag, so a claim that read the Roll earlier is refused with `roll-busy` and asked again. The gate or raid claim row is written first and stands even when the credit fails (`counted: false`)."
+  - "Hall reports: `HALL_REPORT_V` 1 and `HALL_WITNESS_HOUR` 24 per account per hour. The client saves reports under `HALL_REPORTED_KEY` 'chap2.halls' (max `HALL_REPORTED_MAX` 200)."
+  - "A receipt credit moves the Roll head (`npc_roll_heads`) under its own tag, so a claim that read the Roll earlier is refused with `roll-busy` and must ask again. The gate or raid claim row is written first and stays saved even when the credit fails (`counted: false`)."
 dfu: []
 tags:
   - hall-writs

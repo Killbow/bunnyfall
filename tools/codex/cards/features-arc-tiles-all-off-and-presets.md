@@ -22,13 +22,13 @@ related:
   - performance-priority-overview
 invariants:
   - "tileStates(f) turns a resolved control into segments with set(i) through the owning store; online-forced prefs come back locked; a control it cannot segment returns null and falls back to its own row builder."
-  - "All off presses the classic or Off segment on each unlocked tile and keeps the values from the first press in pref featuresRestore (FEATURES_RESTORE_PREF); featuresRestore() brings them back."
-  - "A row may declare inactive(), its reason it has no effect now (Retro Mip Bias while Retro Mip Maps is off); featureTile draws its bar refusing a press with that reason. Only the drawing changes: All off, Restore and Reset test `locked` alone, as for any other row."
-  - "featuresDefaults uses defaultSegment and defaultOf(section, key) = PORT_DEFAULTS over DEFAULTS, so Defaults returns to how the port ships, not the raw DFU ini."
+  - "All off presses the classic or Off segment on each unlocked tile and saves the values from the first press in pref featuresRestore (FEATURES_RESTORE_PREF); featuresRestore() brings them back."
+  - "A row may declare inactive() to give the reason it has no effect right now (Retro Mip Bias while Retro Mip Maps is off); featureTile then draws its bar so that it refuses a press and shows that reason. Only the drawing changes: All off, Restore and Reset test `locked` alone, as for any other row."
+  - "featuresDefaults uses defaultSegment and defaultOf(section, key) = PORT_DEFAULTS over DEFAULTS, so Defaults returns to how the game ships, not the raw DFU ini."
   - "Settings keys owned by a feature row are filtered out of the settings pane (paneKeys uses featureForControl); movedRow returns null."
 traps:
   - "PORT_DEFAULTS overrides DFU ini (PlayerTorchFromItems True, WeaponSwingMode 2, AllowMagicRepairs True, InstantRepairs True); reading DEFAULTS directly gives the wrong shipped value."
-  - "loadPrefs keeps enhancedAI Off when a featuresRestore keep stands and the shelf stores no enhancedAI, so the default flip to On does not undo a prior All off."
+  - "loadPrefs sets enhancedAI Off when a featuresRestore snapshot exists and the shelf stores no enhancedAI, so the default flip to On does not undo a prior All off."
 dfu: []
 tags:
   - features

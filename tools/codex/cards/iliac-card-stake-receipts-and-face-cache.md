@@ -22,8 +22,8 @@ related:
   - "holdem-relay-tables-and-gold-escrow"
   - "tavern-card-tables-seating-and-physics"
 invariants:
-  - "`CARD_RECEIPT_DEAD` never includes `'sum'`: an unpaid sum remains on the relay word and is kept."
-  - "stake() keeps a request unless the service refused it or it was never asked (stakeNeverAsked)."
+  - "`CARD_RECEIPT_DEAD` never includes `'sum'`: a receipt rejected with the reason `'sum'` stays in the client's saved list, so an unpaid sum is not lost."
+  - "stake() retains a saved request unless the service refused it or it was never sent (stakeNeverAsked)."
   - "deleteRealm refuses with cards-held while any card_stakes row for the character is 'held'."
 traps:
   - "A stake row is written 'held' and settled to 'paid' only from 'held'; repeats return the prior held order."

@@ -33,10 +33,10 @@ invariants:
   - "LEFAY_TOWN = Privateer's Hold; the monument search starts at the exit landing (dungeonEntranceLanding) and keeps MONUMENT_LANDING_M 3.2 m on each side of the exit line, from MONUMENT_DOOR_BACK_M 4 m behind it to MONUMENT_WALK_M 8 m ahead."
   - "Camp clearance: MONUMENT_RUIN_KEEP_M 8 m around ruins, MONUMENT_CAMP_KEEP_M 4 m around HOLD_MODELS (33 models)."
   - "Honor banners fire only on newly earned honors (titleNew/auraNew)."
-  - "Saves store `lefayTribute` through `normalTribute` as `{count, laid}`, each laid entry `[deg, kind, ring, across]`, so reordering `FLOWER_RINGS` or `LEFAY_FLOWERS` moves or changes saved flowers."
+  - "Saves store `lefayTribute` through `normalTribute` as `{count, laid}`, each placed entry `[deg, kind, ring, across]`, so reordering `FLOWER_RINGS` or `LEFAY_FLOWERS` moves or changes saved flowers."
 traps:
   - "Changing RESPAWN_MS is a wire change and needs a relay protocol bump."
-  - "dungeonContext.js stands no monument."
+  - "dungeonContext.js places no monument."
   - "Removing the exit-line keep-out lets the monument block the exit landing."
 dfu:
   - LocationHelper.cs
@@ -58,5 +58,5 @@ In `src/world/dungeonRespawn.js` and `src/net/wire.js`, `dungeonRespawnMs` retur
 
 ## Monument Placement and Honor Banners
 
-- **Exterior monument (`src/world/lefayMonument.js`, `src/world/wodPrivateersHold.js`, `src/world/startDungeon.js`, `src/player/enterExit.js`, `src/world/rmbFlats.js`, `src/scenes/world.js`, `src/scenes/exterior.js`, `LocationHelper.cs`):** Only exterior scenes stand the monument; `src/scenes/dungeonContext.js` stands none. Search starts at `dungeonEntranceLanding` (falling back to `collectMiscFlats` start-marker flats if no door is measured) with `MONUMENT_CLEAR_M` (`5.8` m), keeping `MONUMENT_LANDING_M` (`3.2` m) on each side of the exit line from `MONUMENT_DOOR_BACK_M` (`4` m) behind to `MONUMENT_WALK_M` (`8` m) ahead, `MONUMENT_RUIN_KEEP_M` (`8` m) from ruins, and `MONUMENT_CAMP_KEEP_M` (`4` m) from `HOLD_MODELS` (`33` models).
+- **Exterior monument (`src/world/lefayMonument.js`, `src/world/wodPrivateersHold.js`, `src/world/startDungeon.js`, `src/player/enterExit.js`, `src/world/rmbFlats.js`, `src/scenes/world.js`, `src/scenes/exterior.js`, `LocationHelper.cs`):** Only exterior scenes place the monument; `src/scenes/dungeonContext.js` places none. Search starts at `dungeonEntranceLanding` (falling back to `collectMiscFlats` start-marker flats if no door is measured) with `MONUMENT_CLEAR_M` (`5.8` m), keeping `MONUMENT_LANDING_M` (`3.2` m) on each side of the exit line from `MONUMENT_DOOR_BACK_M` (`4` m) behind to `MONUMENT_WALK_M` (`8` m) ahead, `MONUMENT_RUIN_KEEP_M` (`8` m) from ruins, and `MONUMENT_CAMP_KEEP_M` (`4` m) from `HOLD_MODELS` (`33` models).
 - **Honor banners (`src/ui/lootBanner.js`, `src/net/sdClaims.js`):** `announceHonour(kind, key)` fires only on newly earned honors (`titleNew` and `auraNew`) for `SD_HONOUR_KEYS` (`title: 'hourbreaker'`, `aura: 'turninghour'`).

@@ -27,7 +27,7 @@ invariants:
   - "Tutorial text names keys as {Action} placeholders using action names from src/ui/inputActions.js; fillKeys in src/ui/tutorials.js prints the key bound now in brackets, or [unbound]."
 traps:
   - "Tutorial pages never name the old game or its capital; the game is DFO."
-  - "page() copies the property descriptors, so getters for title, body, and points stay live and call t() each time they are read; a plain spread would call t() at module load and fix the words in English."
+  - "page() copies the property descriptors, so getters for title, body, and points stay live and call t() each time they are read; a plain spread would call t() at module load and fix the text in English."
 dfu: []
 tags:
   - voice

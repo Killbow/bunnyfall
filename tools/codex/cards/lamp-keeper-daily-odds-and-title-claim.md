@@ -30,7 +30,7 @@ related:
 invariants:
   - "LAMP_KEEPER_ODDS = 25: each shop keeper has a 1-in-25 daily chance, seeded by isLampKeeper."
   - "LAMP_ARCHIVE = 38232 (classic 197_6 texture)."
-  - "The claim runs UPDATE players SET lamp_title = 1 WHERE lamp_title = 0, so the title is granted once and kept."
+  - "The claim runs UPDATE players SET lamp_title = 1 WHERE lamp_title = 0, so the title is granted once and saved."
   - "`/v1/lamp/claim` must stay registered in `service.js` `ROUTES` so claims do not return 404."
   - "Deploy the relay whose token TITLES knows the lamp title before the account service that issues it."
 traps:

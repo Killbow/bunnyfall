@@ -28,12 +28,12 @@ related:
   - world-events-and-signed-receipts
   - room-engine-and-hub-sharding
 invariants:
-  - "Only accounts with role 'admin' may use the event doors (server-account/src/staffEvents.js returns 'staff-admin' otherwise)."
+  - "Only accounts with role 'admin' may use the event endpoints (server-account/src/staffEvents.js returns 'staff-admin' otherwise)."
   - "At most STAFF_EVENTS_MAX (4) events are live at once."
   - "src/net/staffEvent/staffEventLaw.js is pure and imports nothing, so the worker's dependency graph stays flat."
   - "An event's place is a town (loc >= 0, ct 1 for a city) or an area (loc -1, a map pixel alone). Announcements say which one."
 traps:
-  - "Players are never told the kill meter. Only staff read it, through /v1/staff/events."
+  - "Players never see the kill meter. Only staff read it, through /v1/staff/events."
   - "The game skips staff events when the relay is older than STAFF_EVENT_RELAY_MIN (relaySupportsStaffEvents)."
 dfu: []
 tags:

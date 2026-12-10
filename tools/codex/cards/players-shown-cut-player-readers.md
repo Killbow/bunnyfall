@@ -1,6 +1,6 @@
 ---
 slug: players-shown-cut-player-readers
-title: "Crowd Count Cut-Player Hiding for Mounts, Boats, and Readers"
+title: "Hiding Mounts, Boats, and UI Entries for Players Removed by the Crowd Limit"
 domain: multiplayer
 kind: subcard
 parent: players-shown-crowd-count-overview
@@ -23,7 +23,7 @@ invariants:
   - "`hcc.setPeerLook` and `csaPeers.setPeerLook` return `hidden` when `gateCrowd.shows(id)` is false, so no wagon, team, or boat appears without its rider."
   - "`crowdKinHidden` hides revenants, bands, and companions of a cut player (`crowdCutsPeer`), while keeping enemies marked `_pupMine`."
 traps:
-  - "Pick, plaque, page and social readers must filter through crowdDrawnHere (gateCrowd.shows && peerRange.shows)."
+  - "Pick, plaque, page, and social readers must filter through crowdDrawnHere (gateCrowd.shows && peerRange.shows)."
 dfu: []
 tags:
   - crowd
@@ -31,7 +31,7 @@ tags:
   - invisnet
 ---
 
-# Crowd Count Cut-Player Hiding for Mounts, Boats, and Readers
+# Hiding Mounts, Boats, and UI Entries for Players Removed by the Crowd Limit
 
 Downstream rendering and UI readers (`src/net/gateCrowd.js`, `src/scenes/world.js`, `src/travel/horseCartWorld.js`, `src/characters/foesWorld.js`, `src/combat/combatVisuals.js`, and `src/systems/naval/comeSailAwayPeers.js`) suppress secondary visuals and interaction targets attached to count-culled peers.
 

@@ -24,11 +24,11 @@ related:
   - "landforms-save-frame-and-restand"
   - "body-motion-overview"
 invariants:
-  - "Every solid a late build files (home decor, yard decor, pixelBuild rocks/mountains/camps/ruins/town models) passes the collider's lateSolidsOf gate and is withheld until lateSolidCloses says the body is clear."
+  - "Every solid that a late build registers (home decor, yard decor, pixelBuild rocks/mountains/camps/ruins/town models) passes the collider's lateSolidsOf gate and is withheld until lateSolidCloses says the body is clear."
   - "A mover is stepped in at most MOVER_STEPS_MAX = 16 sub-steps (MOVER_STEP = CAPSULE_RADIUS / 2); if a body would be pinned, the mover holds at its last clear pose."
-  - "A body more than INTERIOR_VOID_DROP = 10 m below the lowest dungeon triangle is stood again at the dungeon's spawn and told why."
+  - "A body more than INTERIOR_VOID_DROP = 10 m below the lowest dungeon triangle is placed back at the dungeon's spawn point and shown a message saying why."
 traps:
-  - "Pixel solids live under the pixel's own bucket key and leave via Collider.removeBucket; filing one outside lateSolidsOf reintroduces ROCK-CLEAR."
+  - "Pixel solids live under the pixel's own bucket key and leave via Collider.removeBucket; registering one outside lateSolidsOf reintroduces ROCK-CLEAR."
   - "MOVER_PRESS = 1e-3 is the overlap tolerance for moverPresses; do not widen it to hide pinning."
 dfu:
   - "Assets/Scripts/Game/Player/PlayerGroundMotor.cs"

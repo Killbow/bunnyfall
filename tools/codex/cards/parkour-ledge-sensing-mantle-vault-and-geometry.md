@@ -16,7 +16,7 @@ related:
   - parkour-enhanced-climbing-overview
   - parkour-hang-grip-free-climb-and-leaps
 invariants:
-  - "Walkable tops and landings need normal Y >= PARKOUR_TOP_MIN_NY (cos 50 deg). PARKOUR_WALL_MAX_NY reuses the same bound, so nothing steeper than 50 deg is stood, landed, or mantled on."
+  - "Walkable tops and landings need normal Y >= PARKOUR_TOP_MIN_NY (cos 50 deg). PARKOUR_WALL_MAX_NY reuses the same bound, so nothing steeper than 50 deg can be stood on, landed on, or mantled."
   - "Trajectory clearance is checked every PARKOUR_PATH_STEP = 0.08 m (`pathClear`, `capsuleFits`, `bandsClear`)."
   - "A failed sense waits PARKOUR_QUIET_STEPS = 3 steps before querying again."
   - "A vault needs ground behind within PARKOUR_SAFE_DROP = 5 m. PARKOUR_VAULT_MAX = 1.2 m and PARKOUR_VAULT_DEPTH = 0.9 m."
@@ -42,8 +42,8 @@ tags:
 
 ## Surface Bounds, Reach, and Sensors
 
-- **Slopes and cracks:** Walkable tops and landings require normal Y at or above `PARKOUR_TOP_MIN_NY` (`cos(50 deg)`). `PARKOUR_WALL_MAX_NY` reuses that bound so nothing steeper than `50 deg` is stood, landed, or mantled on. Wall seams under `PARKOUR_CRACK` (`0.03` m) are ignored.
-- **Reach and clearance:** `parkourReach(skill, load)` lerps `PARKOUR_REACH_MIN` (`1.5` m) to `PARKOUR_REACH_MAX` (`2.1` m), minus up to `PARKOUR_LOAD_CUT` (`0.3` m) above half load. Paths from `senseLedge`, `senseOver`, `senseVault`, `senseDrop`, and `senseEdge` check clearance every `PARKOUR_PATH_STEP` (`0.08` m) via `pathClear`, `capsuleFits`, and `bandsClear`. Failed queries wait `PARKOUR_QUIET_STEPS` (`3`) steps.
+- **Slopes and cracks:** Walkable tops and landings require normal Y at or above `PARKOUR_TOP_MIN_NY` (`cos(50 deg)`). `PARKOUR_WALL_MAX_NY` reuses that bound so nothing steeper than `50 deg` can be stood on, landed on, or mantled. Wall seams under `PARKOUR_CRACK` (`0.03` m) are ignored.
+- **Reach and clearance:** `parkourReach(skill, load)` interpolates from `PARKOUR_REACH_MIN` (`1.5` m) to `PARKOUR_REACH_MAX` (`2.1` m), minus up to `PARKOUR_LOAD_CUT` (`0.3` m) above half load. Paths from `senseLedge`, `senseOver`, `senseVault`, `senseDrop`, and `senseEdge` check clearance every `PARKOUR_PATH_STEP` (`0.08` m) via `pathClear`, `capsuleFits`, and `bandsClear`. Failed queries wait `PARKOUR_QUIET_STEPS` (`3`) steps.
 - **Hostile geometry:** Landing probes fan across `PARKOUR_NUDGE` (`[0, +/-0.15, +/-0.3]` m) near corners. Eaves out to `PARKOUR_EAVE_OUT` (`0.8` m) resolve via `senseEave`, `senseEaveAhead`, and `senseEaveLedge`, while overhead jambs route around up to `PARKOUR_SIDESTEP_MAX` (`0.45` m) via `_fcSidestep`.
 
 ## Planners and Move Timing

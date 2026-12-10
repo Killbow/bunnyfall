@@ -22,15 +22,15 @@ related:
 invariants:
   - "`pcaaoSuccessfulHit` clamps final hit chance to `PCAAO_HIT_CHANCE_MIN = 3` through `PCAAO_HIT_CHANCE_MAX = 97` in both directions."
   - "`pcaaoDamageModifier` equals `floor((STR - 50) / 10)`, and `pcaaoWeaponToHit` equals `materialModifier * 2 + 2` (giving Daedric `+14` rather than stock `+60`)."
-  - "The defender's Dodging subtracts `pcaaoDodgeToHit` (`trunc(s / 2)` to 100, then `0.28` a point bending towards 90 in all, R3.4); since R4.2 Dodging and Agility also make a landed foe blow glance (`src/combat/glance.js`, weight-gated); against a player, Dodging cannot push an elite, staff boss, Sifrit or relay stand-in under 50%."
-  - "A player striker adds `lowSkillToHit(skill)` (`src/combat/balance/offence.js`, R3.3) after `ceil(skill * 1.5)`; foes do not."
+  - "The defender's Dodging subtracts `pcaaoDodgeToHit` (`trunc(s / 2)` to 100, then `0.28` a point bending towards 90 in all, R3.4); since R4.2 Dodging and Agility also make a landed enemy blow glance (`src/combat/glance.js`, weight-gated); against a player, Dodging cannot push an elite, staff boss, Sifrit or relay stand-in under 50%."
+  - "A player striker adds `lowSkillToHit(skill)` (`src/combat/balance/offence.js`, R3.3) after `ceil(skill * 1.5)`; enemies do not."
   - "Every striker computes skill to-hit as `ceil(skill * 1.5)` and rolls critical strike at `pcaaoCritChance` = `crit / (4 - luckTerm)`, `pcaaoLuckTerm` continuous and clamped to -2..2 (divisor 2..6), at most `OFFENCE.CRIT.chanceMost` 60% (R3.2, D3); the multiplier is `pcaaoCritMultiplier` (x2.0 at 100, bending towards x2.8), and a critical on an opened blow adds its bonus into the opening pool (`criticalOpening`). `combatStats.criticalModel` reads the same two functions."
 traps:
   - "In `pcaaoArmorToHit`, players use `100 + entityEnchantArmorMod - entityArmorPoints` (the stock core's enchant sign; since F1 the fold points only on a part with no piece worn), class enemies use flat `60`, and monsters read the struck slot in `armorValues`."
   - "Unarmed class enemies throw the fist roll from their own Hand-to-Hand plus `damageModifier`; monsters keep their attack spans."
-  - "Career rules (skeletal halving, silver double) apply to monsters only (`isMonster`): a class foe sharing a career index (Barbarian 15, Acrobat 9, Ranger 14) takes neither. The skeletal test is the shared registry `isSkeletalTarget` (formulas.js), as in the stock core: the Skeletal Warrior 15 or an Enemy Expansion `isSkeletal` kind. Blunt weapons are halved too: DFU tests a `0x10` flag no weapon carries (MEL-14, kept)."
+  - "Career rules (skeletal halving, silver double) apply to monsters only (`isMonster`): a class enemy sharing a career index (Barbarian 15, Acrobat 9, Ranger 14) takes neither. The skeletal test is the shared registry `isSkeletalTarget` (formulas.js), as in the stock core: the Skeletal Warrior 15 or an Enemy Expansion `isSkeletal` kind. Blunt weapons are halved too: DFU tests a `0x10` flag no weapon carries (MEL-14, preserved from DFU)."
   - "`pcaaoBonusOrPenaltyByEnemyType` draws its career bonus and adds the term only to a blow that landed; the stats card (`combatStats.js`) adds its mean (`pcaaoEnemyTypeMean`, MEL-15)."
-  - "`revenantFeud.js` `SILVER_DOUBLED_KINDS` mirrors `SILVER_DOUBLED_CAREERS` plus the Skeletal Warrior (Silver-scarred is learnt only by those kinds); change both together."
+  - "`revenantFeud.js` `SILVER_DOUBLED_KINDS` mirrors `SILVER_DOUBLED_CAREERS` plus the Skeletal Warrior (Silver-scarred is learned only by those kinds); change both together."
   - "When `equipmentDamageEnhanced` is off, `pcaaoAlterDamageBasedOnWepCondition` returns unmodified `1.0x` damage at `>= 76%` condition while preserving worn penalties below `76%`."
   - "In `rrAdjustWeaponHitChanceMod` (`src/mods/rrRealism.js`), the `> 8000` ms bow draw branch sits unreachable behind `> 5000` ms to preserve upstream parity."
 dfu:
