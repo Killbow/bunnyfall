@@ -38,6 +38,7 @@ import { sdBrassLight } from '../../worldEvents/sdOmen.js';
 import { SEASON } from '../../world/climateSwaps.js';
 import { seaStormShown } from '../../systems/naval/seaVenturesHost.js';
 import { SEATED_EYE_HEIGHT } from '../../player/seatPose.js';
+import { legendSkyWatch } from '../../systems/legend/legendSkyWatch.js';
 import { setFlatLean } from '../../render/bounds.js';
 import { skyMinutes, worldMinutes } from '../../world/worldTick.js';
 import { sunbabyKey, sunbabyLight } from '../../world/sunbabySky.js';
@@ -178,6 +179,7 @@ export function createSkyFrame(shared) {
       heading: wd.on ? wd.dir : null, feet: walkMode && shared.playerSpawned ? player.pos : cam.pos, height: player.height });
     atmosphere.frame({ dt: gamePaused() ? 0 : dt * worldTimeScale(), outside: true, desolate: _desolateAir, weather: shared.weather, minutes: skyMinutes(), dayMinute: minute, windV: [wd.windV[0] * wd.gust, wd.windV[1] * wd.gust], gust: Math.max(0, wd.gust - 0.8), feet: walkMode && shared.playerSpawned ? player.pos : cam.pos });
     soundscape.frame(dt, { desolate: _desolateAir, wd, weather: shared.ambientWord, minute, climate: maps.getClimateIndex(_wfPx.x, _wfPx.y), winter: shared.season === SEASON.Winter, paused: gamePaused() });
+    legendSkyWatch({ dt: gamePaused() ? 0 : dt, night: isNight(minute), pitch: cam.pitch, outside: !modes?.mode || modes.mode === 'exterior' });   // Legend chapter 3: Corvin's chart read against the night sky
     meterFor(renderer.gl)?.markCpu('snow');
     _snowPixels.clear();
     snowfall.frame({ now: now / 1000, inside: false, player: snowPlayer(), weather: shared.weather, seconds: worldMinutes() * 60, winter: snowCover.winterNear(shared.season === SEASON.Winter), climate: maps.getClimateIndex(_wfPx.x, _wfPx.y), overworld: !!tvf, npcs: snowNpcs, corpses: snowBodies });

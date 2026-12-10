@@ -3,6 +3,7 @@ import { dfmodGroundLayers, groundSource } from '../mods/dfmodTextures.js';
 import { grassRecordsOf, floorRecordsOf, tileMeanColour } from '../render/labGrass.js';
 import { markPuddleWaterSteps, carryPuddleMaskSteps, stepsBreathing } from './puddleMask.js';
 import { twinKey, twinLayers } from '../weather/snowCoverHost.js';
+import { withTownPavingSteps, withTownMeans } from './city/pavingArt.js';
 
 /** @param {{ renderer: any, getTexture: (archive: number) => Promise<any>, labGrass: any, breathe: () => Promise<void>, grassRecords: Map<number, any>, floorRecords: Map<number, any>, groundPuddles: Map<number, any>, groundMeanColour: Map<number, any>, groundDrawnMeans: Map<number, any> }} deps */
 export function createGroundSets({ renderer, getTexture, labGrass, breathe, grassRecords, floorRecords, groundPuddles, groundMeanColour, groundDrawnMeans }) {
@@ -12,7 +13,9 @@ export function createGroundSets({ renderer, getTexture, labGrass, breathe, gras
     for (let r = 0; r < tex.recordCount; r++) classic.push(tex.getColor32(tex.getDFBitmap(r, 0), 0));
     const marked = await stepsBreathing(markPuddleWaterSteps(classic), breathe);
     if (!groundPuddles.has(archive)) groundPuddles.set(archive, marked);
-    return { modLayers, layers: modLayers ? await stepsBreathing(carryPuddleMaskSteps(modLayers, marked), breathe) : marked };
+    const layers = modLayers ? await stepsBreathing(carryPuddleMaskSteps(modLayers, marked), breathe) : marked;
+    // GRAND CITIES: every set 64 deep, the towns' paving after Daggerfall's records (city/pavingArt.js).
+    return { modLayers, layers: await stepsBreathing(withTownPavingSteps(layers), breathe) };
   };
   const _loading = new Map();
   const makeSet = async (key, groundArchive, groundTex, winter) => {
@@ -67,7 +70,7 @@ export function createGroundSets({ renderer, getTexture, labGrass, breathe, gras
       grassRecords.set(groundArchive, grassRecordsOf(layers)); floorRecords.set(groundArchive, floorRecordsOf(layers));
       // Means come from the drawn tiles when a texture mod dresses the archive; which records are grass still comes
       // from the classic texels.
-      groundMeanColour.set(groundArchive, drawnMeans ?? layers.map(tileMeanColour));
+      groundMeanColour.set(groundArchive, withTownMeans(drawnMeans ?? layers.map(tileMeanColour)));
     }
   };
   return { groundLayersOf, loadGroundSet, get loading() { return _loading.size; } };

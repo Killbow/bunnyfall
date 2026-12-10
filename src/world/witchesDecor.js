@@ -147,11 +147,14 @@ export async function witchesDressingBreathing(/** @type {DressedTown} */ town, 
 }
 /**
  * @typedef {{ frames: Map<number, any>|null, taverns?: number[], temples?: number[], mapId?: number, climateIndex?: number|null,
- *   region?: number|null, floorY?: number, nowMs?: number, blocked?: (a: number[], b: number[]) => boolean,
+ *   region?: number|null, floorY?: number, rise?: (x: number, z: number) => number, nowMs?: number, blocked?: (a: number[], b: number[]) => boolean,
  *   ground?: (x: number, z: number) => boolean, taken?: Iterable<ArrayLike<number>> }} DressedTown
+ *   `rise`: the raised ground over `floorY` at a point (GRAND CITIES terraces), 0 on a flat town.
  */
-function* dressTown(/** @type {DressedTown} */ { frames, taverns = [], temples = [], mapId = 0, climateIndex = null, region = null, floorY = 0, nowMs = Date.now(), blocked = () => false, ground = () => true, taken = [] }) {
+function* dressTown(/** @type {DressedTown} */ { frames, taverns = [], temples = [], mapId = 0, climateIndex = null, region = null, floorY = 0, rise = () => 0, nowMs = Date.now(), blocked = () => false, ground = () => true, taken = [] }) {
   if (!frames?.size || !festivalOpen(nowMs)) return null;
+  /** The town's floor at a point: its flat floor and the raised ground there. */
+  const floorAt = (/** @type {number} */ x, /** @type {number} */ z) => floorY + rise(x, z);
   const kit = WITCH_KITS[witchCulture(climateIndex, region)];
   const S = WITCH_SPOTS;
   /** @type {Map<string, number[][]>} */
@@ -173,18 +176,20 @@ function* dressTown(/** @type {DressedTown} */ { frames, taverns = [], temples =
         for (const [x, z, q, room] of grid.get(`${gx + i},${gz + j}`) ?? []) if (Math.hypot(xz[0] - x, xz[1] - z) < r + q + room) return false;
       }
     }
-    const from = front.spot(0, S.rayFrom), fromY = Math.max(floorY, Number.isFinite(front.foot) ? front.foot : floorY);
-    const dx = xz[0] - from[0], dz = xz[1] - from[1], l = Math.hypot(dx, dz) || 1;
-    for (const h of S.rayHeights) if (blocked([from[0], fromY + h, from[1]], [xz[0] + (dx / l) * r, floorY + h, xz[1] + (dz / l) * r])) return false;
+    const from = front.spot(0, S.rayFrom), fromFloor = floorAt(from[0], from[1]), fromY = Math.max(fromFloor, Number.isFinite(front.foot) ? front.foot : fromFloor);
+    const dx = xz[0] - from[0], dz = xz[1] - from[1], l = Math.hypot(dx, dz) || 1, at = floorAt(xz[0], xz[1]);
+    // A spot on other ground than the door's (over a terrace's edge) is no spot.
+    if (Math.abs(at - fromFloor) > 0.5) return false;
+    for (const h of S.rayHeights) if (blocked([from[0], fromY + h, from[1]], [xz[0] + (dx / l) * r, at + h, xz[1] + (dz / l) * r])) return false;
     const tx = front.c[0] - xz[0], tz = front.c[1] - xz[1], tl = Math.hypot(tx, tz) || 1;
-    for (const [x, z] of [xz, [xz[0] + (tx / tl) * r, xz[1] + (tz / tl) * r]]) if (blocked([x, floorY + S.downFrom, z], [x, floorY + S.lip, z])) return false;
+    for (const [x, z] of [xz, [xz[0] + (tx / tl) * r, xz[1] + (tz / tl) * r]]) if (blocked([x, at + S.downFrom, z], [x, at + S.lip, z])) return false;
     return true;
   };
   const stand = (/** @type {any} */ front, /** @type {any} */ p, /** @type {number} */ s, /** @type {number} */ o) => {
     const xz = front.spot(s, o);
     if (!clear(front, xz, p.r)) return false;
     file(xz[0], xz[1], p.r);
-    flats.push({ archive: p.archive, record: p.record, c: [xz[0], floorY, xz[1]] });
+    flats.push({ archive: p.archive, record: p.record, c: [xz[0], floorAt(xz[0], xz[1]), xz[1]] });
     return true;
   };
   const pair = (/** @type {any} */ front, /** @type {any} */ p) => { for (const s of [-1, 1]) stand(front, p, s * (front.half + S.pairAlong), S.pairOut); };
@@ -199,7 +204,7 @@ function* dressTown(/** @type {DressedTown} */ { frames, taverns = [], temples =
       if (!clear(front, xz, SISTER_R)) continue;
       file(xz[0], xz[1], SISTER_R);
       sisters.push({
-        archive: WYRD_SISTER_FLAT.archive, record: WYRD_SISTER_FLAT.record, x: xz[0], y: floorY, z: xz[1],
+        archive: WYRD_SISTER_FLAT.archive, record: WYRD_SISTER_FLAT.record, x: xz[0], y: floorAt(xz[0], xz[1]), z: xz[1],
         factionID: 0, flags: 0, rawX: 0, rawY: 0, rawZ: 0, recordPosition: key, witch: Object.freeze({ key }),
       });
       side = s;
@@ -227,7 +232,7 @@ function* dressTown(/** @type {DressedTown} */ { frames, taverns = [], temples =
       const xz = offeringSpot(f, mapId, key, far);
       if (!xz || !clear(front, xz, S.offeringR)) continue;
       file(xz[0], xz[1], S.offeringR);
-      homes.set(key, [xz[0], floorY, xz[1]]);
+      homes.set(key, [xz[0], floorAt(xz[0], xz[1]), xz[1]]);
       break;
     }
     yield;

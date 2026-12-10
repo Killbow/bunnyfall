@@ -10,6 +10,8 @@ files:
   - server-account/src/titles.js
   - server-account/src/seatTurning.js
   - server-account/src/egHonours.js
+  - src/net/legendLaw.js
+  - src/render/auraRing.js
 routes: []
 tables:
   - players
@@ -28,6 +30,8 @@ invariants:
   - "High Master (`highmaster`, `via: 'chaptermaster'`) is held exactly when Chapter Master is held, is never worn on its own, and is not counted."
   - "Seat glyphs (`tower`, `crownDF`, `crownWR`, `crownSN`) are `PER_CHARACTER`: minted beside the character's name through `seatGlyphsOf` and never stored in the account wardrobe."
   - "`TABLE_CHAMPION_FLOOR` must match `ILIAC_CHAMPION_MIN_GAMES` and `ILIAC_CHAMPION_MIN_FOES` in `server-account/src/iliac.js` and the `GAMBIT_CHAMPION_MIN_GAMES` and `GAMBIT_CHAMPION_MIN_FOES` minimums in `server-account/src/gambit.js`. It only feeds the title text, not the award."
+  - "Legend auras (`LEGEND_AURAS` in `src/net/legendLaw.js`, rank 3 grants `orreryturning`) are held by an account with a handle whose `players.legend_best` reaches the rank; `aurasHeld` reads them through `legendAurasFor`."
+  - "A new aura is appended to `AURAS` in `src/net/identityToken.js`, never inserted, and needs `AURA_TEXT`, `AURA_PAINT`, a catalog entry, and an `AURA_LOOK` kind of its own in `src/render/auraRing.js` whose rates are whole cycles over `AURA_CLOCK_PERIOD` (120 s), so the loop has no jump."
 traps:
   - "`AVAIL_NOW` is open, chance, ranked, seasonal, and patron; dormant entries such as Apostle and the chapter titles stay listed as 'Not yet available'."
   - "Crowned and Keeper are earnable only from Season 1 on (`seasonTitles`: Season 0 crowns no one)."

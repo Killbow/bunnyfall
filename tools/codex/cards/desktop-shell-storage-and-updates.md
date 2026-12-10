@@ -10,6 +10,7 @@ files:
   - app/lib/fileStorage.cjs
   - app/lib/launcherState.cjs
   - app/lib/gameChannel.cjs
+  - app/lib/gamePermissions.cjs
 routes: []
 tables: []
 replacesBible: []
@@ -23,6 +24,7 @@ invariants:
 traps:
   - "The packaged game keeps DevTools on purpose: the View menu in `app/main.cjs` has `toggleDevTools`, and no shell code removes it."
   - "Writing a save key with a leading zero (`dagger.save.03`) stores it as a pref file, not as a save slot."
+  - "The game window gets only the permissions in `GAME_PERMISSIONS` (`app/lib/gamePermissions.cjs`): pointer lock, fullscreen, clipboard, and MIDI without sysex. The launcher gets none. A new browser API that needs a permission must be added there, or the desktop app refuses it while the browser build allows it."
 dfu: []
 tags:
   - desktop

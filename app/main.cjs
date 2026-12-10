@@ -44,6 +44,7 @@ const CONFIG_FILE = () => path.join(app.getPath('userData'), 'config.json');
 
 const { GAME_ENTRY, parseManifestFile, routeFor, gameAssetsOf, versionOfTag } = require('./lib/gameChannel.cjs');
 const { openGameStore, loadSeed } = require('./lib/gameStore.cjs');
+const { gameMayUse } = require('./lib/gamePermissions.cjs');
 const { switchesReadyGame } = require('./lib/readyGameSwitch.cjs');
 const GAME_SEED = path.join(__dirname, 'game-seed.json');
 const GAME_ROOT = () => path.join(app.getPath('userData'), 'Game');
@@ -1318,9 +1319,9 @@ app.whenReady().then(() => {
   openGame();
   protocol.handle('dagger', handleDagger);
   // Chromium asks permission twice, as a request and as a check (Notification.permission, permissions.query).
-  // Both are refused for the launcher; every other page keeps Electron's default.
-  session.defaultSession.setPermissionRequestHandler((wc, _permission, callback, details) => callback(!isLauncherPage(wc, details?.requestingUrl)));
-  session.defaultSession.setPermissionCheckHandler((wc, permission, requestingOrigin) => !isLauncherPage(wc, requestingOrigin) && permission !== 'deprecated-sync-clipboard-read');
+  // Both are refused for the launcher. Electron grants every permission by default, so the game gets only what it uses.
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => callback(!isLauncherPage(wc, details?.requestingUrl) && gameMayUse(permission)));
+  session.defaultSession.setPermissionCheckHandler((wc, permission, requestingOrigin) => !isLauncherPage(wc, requestingOrigin) && gameMayUse(permission));
 
   const direct = directPlay(process.argv, loadConfig());
   if (direct === null) runLauncher();

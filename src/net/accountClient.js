@@ -714,6 +714,12 @@ const REFUSAL_WORDS = {
   'sea-held': () => t('account.refusal.seaHeld', 'Bounties, prizes, or hold goods are waiting for this character at a freeport. Collect them before deleting this character.'),
   'trade-held': () => tradeHeldSaid() ?? t('account.refusal.tradeHeld', 'This character\'s trading, gathering, and crafting are frozen. The notice shown when they were frozen explains why and until when.'),
   'record-unjudged': () => t('account.refusal.recordUnjudged', 'The realm has not checked this character\'s latest save yet. Play a moment and try again.'),
+  // BUNNYFALL: Legend ranks (server-account/src/legend.js)
+  'legend-guest': () => t('account.refusal.legendGuest', 'Legend ranks need a registered account. Add a username and password first.'),
+  'legend-character': () => t('account.refusal.legendCharacter', 'The account service could not tell which character finished that chapter.'),
+  'legend-chapter': () => t('account.refusal.legendChapter', 'The account service does not know that chapter of The Legend of the Bay.'),
+  'legend-order': () => t('account.refusal.legendOrder', 'This character has not finished the chapter before that one.'),
+  'legend-gate': () => t('account.refusal.legendGate', 'This character has not reached that chapter\'s Renown yet. Helping a party through it is fine; your own rank waits until you have.'),
   'progress-seat': () => t('account.refusal.progressSeat', 'Only your active realm character can earn that, and this character is now open on another device. Reopen the character here to keep earning.'),
   'lineage-law': () => t('account.refusal.lineageLaw', 'The realm rejected that family record update because it was invalid. The realm will use its saved copy.'),
   'progress-play': () => t('account.refusal.progressPlay', 'You have reached the earning limit for your current playtime. Keep playing to unlock more.'),
@@ -1203,6 +1209,7 @@ export function accountTokenMinter({ fetch, storage, onIssued = null, character 
       if (token) {
         const who = { name: answer.data.name, kind: answer.data.kind, title: answer.data.title ?? null, ts: Array.isArray(answer.data.ts) ? answer.data.ts : null, glyphs: Array.isArray(answer.data.glyphs) ? answer.data.glyphs : [], level: Number.isSafeInteger(answer.data.level) ? answer.data.level : null,
           xp: Number.isSafeInteger(answer.data.xp) && answer.data.xp >= 0 ? answer.data.xp : null,
+          ...(Number.isSafeInteger(answer.data.legend) && answer.data.legend >= 0 ? { legend: answer.data.legend } : {}),
           ...('guild' in answer.data ? { guild: typeof answer.data.guild === 'string' ? answer.data.guild : null } : {}),
           ...(Array.isArray(answer.data.glyphsOff) ? { glyphsOff: answer.data.glyphsOff } : {}),
           ...('aura' in answer.data ? { aura: typeof answer.data.aura === 'string' ? answer.data.aura : null } : {}),
@@ -1389,6 +1396,20 @@ export function accountLamp({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   return {
     claim: async () => { const r = await post('/v1/lamp/claim', {}); if (r?.error === 'auth') forgetSession(storage); return r; },
     account: () => storedSession(storage)?.id ?? null,
+  };
+}
+
+// BUNNYFALL: Legend ranks - a finished chapter of The Legend of the Bay raises the character's rank (server-account/src/legend.js).
+export const legendChapter = (io, character, chapter) => call(io, '/v1/legend/chapter', { character, chapter });
+export function accountLegend({ fetch, storage }) {
+  return {
+    chapter: async (/** @type {string} */ character, /** @type {number} */ chapter) => {
+      const s = storedSession(storage);
+      if (!s) return { ok: false, error: 'no-session' };
+      const a = await legendChapter({ fetch, base: serviceBase(storage), secret: s.secret }, character, chapter);
+      if (/** @type {any} */ (a)?.error === 'auth') forgetSession(storage);
+      return a;
+    },
   };
 }
 

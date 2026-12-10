@@ -793,3 +793,27 @@ test('two-handed jumps charge on hold, release once, and yield to a dodge or att
   leap.motor.interruptWeaponMovement();
   assert.equal(leap.motor._dodge, null);
 });
+
+test('only a fully charged two-handed leap interrupts the attack in progress', () => {
+  function run(holdFrames) {
+    let interrupts = 0;
+    const motor = new PlayerMotor(new Collider(() => 0), {
+      speed: 50, running: 30, weaponGrip: () => 2, movementStarted: () => { interrupts++; },
+    });
+    const frame = (jump) => motor.update(1 / 60, { forward: 0, strafe: 0, jump, directions: {} }, 0);
+    for (let i = 0; i < 30; i++) frame(false);
+    for (let i = 0; i < holdFrames; i++) frame(true);
+    const beforeRelease = interrupts;
+    frame(false);
+    return { beforeRelease, interrupts, launched: !motor.grounded };
+  }
+  for (const hold of [1, 10, 30, 55]) {
+    const r = run(hold);
+    assert.ok(r.launched, `a ${hold}-frame hold still leaps`);
+    assert.equal(r.interrupts, 0, `a ${hold}-frame hold leaves the attack running`);
+  }
+  const full = run(75);
+  assert.equal(full.beforeRelease, 0, 'holding the charge does not interrupt');
+  assert.equal(full.interrupts, 1, 'the full-charge launch interrupts once');
+  assert.ok(full.launched);
+});

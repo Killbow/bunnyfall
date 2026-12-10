@@ -1,0 +1,160 @@
+// @ts-check
+// GRAND CITIES, Part 6: built density (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Crowding"). The empty
+// lots along a town's streets fill with townhouses (townhouse.js) standing shoulder to shoulder, so a street reads as a
+// continuous frontage. Outside only: no interior, the door shut for good (owner's call). Pure: from the town's blocks,
+// its walkers' grid and what already stands, the same houses on every client. In the town's frame (x, z in metres,
+// the grid's cells NAV_CELL across).
+//   - Streets are the grid's road cells (ground tiles 46, 47 and 55: weight 15 in cityNavigation.js), the same in every
+//     climate. Each street's edge is traced into straight runs (the cells beside it on one line, one of eight ways);
+//     along a run the houses are set side by side, their fronts a step back from the street, their doors to it.
+//   - A house stands on open ground: walkable, never a road, never a door's way to the street, a flat or quest marker,
+//     a yard or quay (`avoid`), a flight of the raised ground (`keep`), and one level all under it.
+//   - Every door keeps its way out: the shortest walk from each door to a road is kept free, three cells wide.
+//   - Capitals fill most and build tallest; villages and hamlets not at all. Gaps are left now and then: an alley, a
+//     garden.
+import { NAV_CELL, HALF_CELL } from '../cityNavigation.js';
+import { TOWNHOUSE_LAW } from './townhouse.js';
+import { ROAD_WEIGHT, WAYS, streetRuns, wayToward } from './streetLines.js';
+import { keptGround } from './keptGround.js';
+import { mulberry32 } from '../../combat/bloodArt.js';
+
+/** Every number infill uses, indexed by rank (hamlet, village, town, city, capital) where it is an array. */
+export const INFILL_LAW = Object.freeze({
+  /** The share of a street's frontage built, by rank (the rest stays gardens and alleys). */
+  share: Object.freeze([0, 0, 0.5, 0.75, 0.9]),
+  /** Storeys a townhouse may have, by rank: the pick is seeded among these. */
+  storeys: Object.freeze([[], [], [2, 2, 3], [2, 2, 3, 3], [2, 3, 3, 4]]),
+  /** A house two bays wide (a filler) rises no higher than this. */
+  narrowStoreys: 3,
+  /** A house's width in window bays, preferred first, and its depths (metres), deepest tried first. */
+  bays: Object.freeze([3, 4, 5, 2]), depths: Object.freeze([10, 8.5, 7, 5.6]),
+  /** The share of houses that turn their eave to the street rather than a gable (five bays always do). */
+  eaveShare: 0.25,
+  /** The road's weight in the walkers' grid (ground tiles 46, 47, 55). */
+  road: ROAD_WEIGHT,
+  /** A house's front stands this far back from the road's edge, metres. */
+  setback: 0.6,
+  /** The ground a house takes is its footprint and this much round it, metres (kept off older walls). */
+  clear: 0.2,
+  /** After a house: the chance of an alley (one bay) before the next. */
+  alley: 0.18,
+  /** Door ways: the kept walk is this many cells either side of its line. */
+  doorWay: 1,
+});
+
+/**
+ * @typedef {import('./townhouse.js').TownhouseSpec} TownhouseSpec
+ * @typedef {{ x: number, y: number, z: number, yaw: number, spec: TownhouseSpec, cells: number[], corners: number[][] }} InfillHouse
+ *   at the middle of its ground floor; `corners` its footprint's four corners [x, z]
+ */
+
+/**
+ * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
+ *   nav: { grid: Uint8Array, width: number, height: number },
+ *   doors?: { x: number, z: number, nx: number, nz: number }[], groundAt?: (x: number, z: number) => number,
+ *   avoid?: number[][], spots?: number[][], keep?: Iterable<number>, stats?: Record<string, number> }} o
+ *   `doors` every door of the town (middle and outward normal, the town's frame); `avoid` rects [x0, z0, x1, z1] kept
+ *   free; `spots` points [x, z, r] kept free (flats, quest markers); `keep` grid cells kept free (flights)
+ * @returns {{ houses: InfillHouse[], cells: number[] }} `cells`: the grid cells the houses stand on
+ */
+export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 0, avoid = [], spots = [], keep = [], stats = {} }) {
+  const L = INFILL_LAW, W = nav.width, H = nav.height, houses = /** @type {InfillHouse[]} */ ([]), cells = [];
+  if (!(L.share[rank] > 0)) return { houses, cells };
+  const no = (why) => { stats[why] = (stats[why] ?? 0) + 1; return null; };
+  const rand = mulberry32((town ^ 0x1f111) >>> 0);
+  // 0 open, 1 kept free (keptGround.js: yards, flats, flights, every door's way to the street), 2 taken by a house.
+  const { state, inTown, dist, wt, isRoad, inside, cellOf } = keptGround({ loc, nav, doors, avoid, spots, keep, doorWay: L.doorWay, road: L.road });
+
+  /** The metres from a cell's middle along `r` to the first road cell's near side, or null. */
+  const edgeFrom = (gx, gy, r) => {
+    for (let s = 0; s <= 4; s += 0.1) { const x = gx * NAV_CELL + HALF_CELL + r[0] * s, z = gy * NAV_CELL + HALF_CELL + r[1] * s; if (inside(cellOf(x), cellOf(z)) && isRoad(cellOf(z) * W + cellOf(x))) return s; }
+    return null;
+  };
+
+  // The runs: the cells beside a road (one step off it), facing it.
+  const beside = [];
+  for (let i = 0; i < W * H; i++) if (dist[i] === 1 && !state[i] && inTown(i % W, (i - (i % W)) / W)) beside.push(i);
+  const runs = streetRuns(beside, W, (gx, gy) => wayToward(gx, gy, W, H, isRoad));
+
+  const placed = /** @type {number[][][]} */ ([]);
+  /** Which house (index into `placed`, plus one) stands over each cell: the near ones are all an overlap test needs. */
+  const owner = new Int32Array(W * H);
+  for (const run of runs) {
+    const r = WAYS[run.k], t = [-r[1], r[0]];
+    // The street's edge along r: the median over the run's cells, in the run's own (along r) coordinate.
+    const edges = run.cells.map((c) => { const e = edgeFrom(c.gx, c.gy, r); return e == null ? null : c.gx * NAV_CELL * r[0] + HALF_CELL * (r[0] + r[1]) + c.gy * NAV_CELL * r[1] + e; }).filter((e) => e != null).sort((p, q) => p - q);
+    if (!edges.length) continue;
+    const front = edges[Math.floor(edges.length / 2)] - L.setback, half = run.step / 2;
+    const t0 = run.cells[0].t - half, t1 = run.cells[run.cells.length - 1].t + half;
+    let s = t0;
+    while (s + L.bays.reduce((m, b) => Math.min(m, b), 9) * TOWNHOUSE_LAW.bay <= t1 + 0.5) {
+      if (rand() >= L.share[rank]) { s += 2 * TOWNHOUSE_LAW.bay; no('garden'); continue; }
+      const house = fitAt(s, front, r, t, t1);
+      if (!house) { s += TOWNHOUSE_LAW.bay / 2; continue; }
+      houses.push(house);
+      placed.push(house.corners);
+      for (const c of house.cells) { state[c] = 2; cells.push(c); owner[c] = placed.length; }
+      s += house.spec.w + (rand() < L.alley ? TOWNHOUSE_LAW.bay : 0.02);
+    }
+  }
+  return { houses, cells };
+
+  /** The widest, deepest townhouse whose side starts at `s` along the run, its front on the line `front`, that fits. */
+  function fitAt(s, front, r, t, tEnd) {
+    const order = [...L.bays], first = Math.floor(rand() * 3);
+    const tries = [...order.slice(first, 3), ...order.slice(0, first), ...order.slice(3)];
+    for (const bays of tries) {
+      const w = bays * TOWNHOUSE_LAW.bay;
+      if (s + w > tEnd + 1.2) { no('runEnd'); continue; }
+      for (const d of L.depths) {
+        const got = footprint(s, w, d, front, r, t);
+        if (!got) continue;
+        const list = L.storeys[rank], storeys = Math.min(list[Math.floor(rand() * list.length)], bays < 3 ? L.narrowStoreys : 9);
+        const gableToStreet = bays < 5 && rand() >= L.eaveShare;
+        /** @type {TownhouseSpec} */
+        const spec = { w, d, storeys, gableToStreet, door: (rand() - 0.5) * w * 0.8, chimney: rand() < 0.75 ? rand() : -1 };
+        return { x: got.c[0], y: got.y, z: got.c[1], yaw: Math.atan2(-r[0], -r[1]), spec, cells: got.cells, corners: got.corners };
+      }
+    }
+    return null;
+  }
+
+  /** The ground a w x d house would take, its side at `s` along t and its front on `front` along r, if it is free. */
+  function footprint(s, w, d, front, r, t) {
+    const a = front - d / 2, b = s + w / 2, c = [r[0] * a + t[0] * b, r[1] * a + t[1] * b], hw = w / 2, hd = d / 2, pad = L.clear;
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sa, sb]) => [c[0] + r[0] * sa * hd + t[0] * sb * hw, c[1] + r[1] * sa * hd + t[1] * sb * hw]);
+    const ex = Math.abs(r[0]) * hd + Math.abs(t[0]) * hw + pad, ez = Math.abs(r[1]) * hd + Math.abs(t[1]) * hw + pad, out = [];
+    // Other infill: no overlap past a hair (they may touch, that is the frontage); only the houses over the cells
+    // round it can overlap it.
+    const near = new Set();
+    for (let y = cellOf(c[1] - ez) - 1; y <= cellOf(c[1] + ez) + 1; y++) for (let x = cellOf(c[0] - ex) - 1; x <= cellOf(c[0] + ex) + 1; x++) if (inside(x, y) && owner[y * W + x]) near.add(owner[y * W + x] - 1);
+    for (const k of near) if (overlaps(corners, placed[k], 0.05)) return no('infill');
+    for (let y = cellOf(c[1] - ez); y <= cellOf(c[1] + ez); y++) for (let x = cellOf(c[0] - ex); x <= cellOf(c[0] + ex); x++) {
+      const px = x * NAV_CELL + HALF_CELL - c[0], pz = y * NAV_CELL + HALF_CELL - c[1];
+      const pa = Math.abs(px * r[0] + pz * r[1]), pb = Math.abs(px * t[0] + pz * t[1]);
+      if (pa > hd + pad || pb > hw + pad) continue;
+      if (!inside(x, y)) return no('edge');
+      const j = y * W + x;
+      if (!wt(j)) return no('wall');
+      if (isRoad(j)) return no('road');
+      if (state[j] === 1) return no('kept');
+      if (!inTown(x, y)) return no('town');
+      if (pa <= hd && pb <= hw) out.push(j);
+    }
+    if (!out.length) return null;
+    const y0 = groundAt(c[0], c[1]);
+    for (const [x, z] of corners) if (Math.abs(groundAt(x, z) - y0) > 0.05) return no('level');
+    return { c, y: y0, cells: out, corners };
+  }
+}
+
+/** Whether two convex quads (corners [x, z] in order) overlap by more than `tol` metres (separating axes). */
+function overlaps(p, q, tol) {
+  for (const poly of [p, q]) for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], n = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(n[0], n[1]) || 1;
+    const proj = (pts) => pts.map(([x, z]) => (x * n[0] + z * n[1]) / l);
+    const pp = proj(p), qq = proj(q);
+    if (Math.min(...pp) >= Math.max(...qq) - tol || Math.min(...qq) >= Math.max(...pp) - tol) return false;
+  }
+  return true;
+}

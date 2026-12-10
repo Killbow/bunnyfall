@@ -103,6 +103,7 @@ export async function accountRoutes({ request, env, subtle, rand, nowS, origin, 
       conduct: conductAgreed(who.player),
       level: lv ?? null,
       xp: track ? track.xp : null,
+      legend: track ? (track.legend ?? 0) : null,   // BUNNYFALL: the seated character's Legend rank (legend.js)
       guild: guild ? guild.gt : null,
       aura: wardrobe.au ?? null,
       icon: wardrobe.pi ?? null,

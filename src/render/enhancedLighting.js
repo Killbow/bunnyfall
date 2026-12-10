@@ -197,6 +197,7 @@ export const EL_ATTEN_GLSL = `float elAttenuation(float d, float range) {
 }`;
 export const EL_GLSL = `
 uniform float uELExposure;   // EL1: scene exposure before the tonemap
+uniform ivec2 uNoFogGlow;    // bit i set: light i casts no fog glow
 uniform float uELScatter;    // EL1: in-scatter gain x the fog's density (0 = no fog, no glow; VOL1: 0 on a world frame the air pass glows for)
 ${BAYER_GLSL}
 ${AIR_ADAPT_GLSL}
@@ -337,6 +338,7 @@ vec3 elInScatter(vec3 wp) {
     if (i >= uPointCount) break;
     vec3 rel = uPointLights[i].xyz - uCamPos;
     if (length(rel) > dist + uPointLights[i].w) continue;   // EL6: a lantern farther than the ray reaches plus its range glows on no part of it
+    if (((i < 32 ? uNoFogGlow.x : uNoFogGlow.y) >> (i & 31) & 1) != 0) continue;
     acc += elScatter(rel, uPointLights[i].w, dir, dist) * uPointColors[i];
   }
   return acc * uELScatter;

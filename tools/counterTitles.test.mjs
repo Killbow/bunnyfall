@@ -54,5 +54,5 @@ test('ledger auras are registered, with a name and their own look', () => {
     }
   }
   assert.deepEqual(AURAS.slice(0, 19), ['dagonfire', 'oblivionward', 'radiance', 'shadowcloak', 'seraphwings', 'resonance', 'turninghour', 'firsthour', 'maelstrom', 'beaconlight', 'burningstair', 'firstlight', 'lilacwarren', 'witchfire', 'sagesmoke', 'nyxveil', 'islandhero', 'sentinelbanner', 'hearthfire']);
-  assert.deepEqual(AURAS.slice(19), ['gildedledger', 'goldenscales']);
+  assert.deepEqual(AURAS.slice(19, 21), ['gildedledger', 'goldenscales']);
 });

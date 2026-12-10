@@ -1263,7 +1263,13 @@ export function createPlayerMagic({
       mwFx.clear();
     },
     fxColours: () => fx.artColours(),
-    candleLight: () => candle.light() ?? fx.light(spellIntensity()),
+    // The own candle sits just above the eye, so its fog glow would veil the whole first-person view.
+    candleLight() {
+      const l = candle.light();
+      if (!l) return fx.light(spellIntensity());
+      l.noFogGlow = !mwViewThirdPerson();
+      return l;
+    },
     techniqueFx: (recipe, at, o) => fx.weaponTechnique(recipe, at, o),
     // Hosts call this right after this engine's billboards, in their world pass.
     drawFx() {

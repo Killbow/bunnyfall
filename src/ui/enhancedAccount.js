@@ -4,6 +4,7 @@ import { profileIconNode, ICON_TEXT } from './profileIcons.js';
 import { TITLE_TEXT, AURA_TEXT, glyphBadges, glyphArtNode, badgeClass } from './playerBadge.js';
 import { duelRecordText } from '../net/duelRecord.js';
 import { renownText, renownProgressText, renownProgress } from '../net/renown.js';
+import { legendXpProgress, legendXpText } from '../net/legendLaw.js';
 import { gateRecordText } from '../net/gateClaims.js';
 import { marksText } from '../net/marksLaw.js';
 import { raidRecordText } from '../net/raidClaims.js';
@@ -459,9 +460,12 @@ export function accountCard(doc, flow, { onClose = null, face = null, character 
 
       const chars = section(t('account.card.characters', 'Characters'), 'acctchars');
       for (const tr of tracks) {
-        row(t('account.card.renown', 'Renown'), t('account.card.renownRow', '{name} · Renown {level}, {progress}', { name: typeof tr.name === 'string' && tr.name ? tr.name : t('account.card.aCharacter', 'A character'), level: tr.level, progress: renownProgressText(tr.xp) }));
-        const p = renownProgress(tr.xp);
-        bar(p.need > 0 ? p.into : 1, p.need > 0 ? p.need : 1, renownProgressText(tr.xp));
+        // Past Renown 50 a track shows the XP it has banked toward the next Legend gate.
+        const g = legendXpProgress(tr.xp);
+        const p = g ?? renownProgress(tr.xp);
+        const progress = (g && legendXpText(tr.xp)) || renownProgressText(tr.xp);
+        row(t('account.card.renown', 'Renown'), t('account.card.renownRow', '{name} · Renown {level}, {progress}', { name: typeof tr.name === 'string' && tr.name ? tr.name : t('account.card.aCharacter', 'A character'), level: tr.level, progress }));
+        bar(p.need > 0 ? p.into : 1, p.need > 0 ? p.need : 1, progress);
       }
       keep(deeds, chars);
 

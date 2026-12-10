@@ -1,5 +1,6 @@
 // @ts-check
-import { RENOWN_REPORT_MS, RENOWN_COALESCE_MS, RENOWN_XP_REPORT_MAX, renownProgress } from './renown.js';
+import { RENOWN_REPORT_MS, RENOWN_COALESCE_MS, RENOWN_XP_REPORT_MAX } from './renown.js';
+import { renownNextMarkXp } from './legendLaw.js';
 import { KNIGHT_CITY_WATCH } from '../characters/mobileTypes.js';
 
 export const RENOWN_ASSIST_MS = 30_000;
@@ -55,23 +56,20 @@ export function renownAnswer(data, sent, said = null) {
   const level = Number.isSafeInteger(data?.level) && data.level >= 1 ? data.level : null;
   const order = typeof data?.order === 'string' && data.order ? data.order : null;
   const announce = level !== null && data?.rose === true && (said === null || level > said) ? level : null;
-  const capped = Number.isSafeInteger(data?.credited) && data.credited < sent && !data?.max && !data?.repeat;
   const xp = Number.isSafeInteger(data?.xp) && data.xp >= 0 ? data.xp : null;
-  const room = Number.isSafeInteger(data?.room) && data.room >= 0 ? data.room : null;
-  return { level, order, announce, capped, xp, room };
+  return { level, order, announce, xp };
 }
 
+// A report goes out within RENOWN_REPORT_MS when the XP held back would cross a Renown level or a Legend gate, and
+// is otherwise gathered for RENOWN_COALESCE_MS. There is no hourly bound to race (removed 2026-12-10).
 /**
- * @param {{ xp: number|null, pending: number, room: number|null, capped: boolean, hourLeftMs?: number|null }} o
+ * @param {{ xp: number|null, pending: number }} o
  */
-export function renownReportSoon({ xp, pending, room, capped, hourLeftMs = null }) {
-  if (capped) return true;
-  if (Number.isFinite(hourLeftMs) && /** @type {number} */ (hourLeftMs) <= RENOWN_REPORT_MS) return true;
-  if (!Number.isSafeInteger(xp) || !Number.isSafeInteger(room)) return true;
+export function renownReportSoon({ xp, pending }) {
+  if (!Number.isSafeInteger(xp)) return true;
   const n = Number.isFinite(pending) && pending > 0 ? pending : 0;
-  if (n >= /** @type {number} */ (room)) return true;
-  const p = renownProgress(/** @type {number} */ (xp));
-  return p.need > 0 && n >= p.need - p.into;
+  const mark = renownNextMarkXp(/** @type {number} */ (xp));
+  return mark !== null && /** @type {number} */ (xp) + n >= mark;
 }
 
 const PERMANENT = new Set(['renown-character', 'renown-xp', 'renown-full', 'progress-seat', 'trade-held']);

@@ -55,6 +55,7 @@ export function createTownProbes(host) {
         pixels.push({
           pixel: `${p.px},${p.py}`, loc: p.location, pool: p.population.pool.length,
           max: p.population.maxPopulation,
+          want: p.population._wanted ?? null,
           act: p.population.pool.filter((it) => it.active).length,
           vis: p.population.pool.filter((it) => it.visible).length,
           pgx, pgy, w: p.population.nav.weightAt(pgx, pgy),

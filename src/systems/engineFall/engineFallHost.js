@@ -27,6 +27,7 @@ import { createEngineCrater } from './engineCrater.js';
 import { createEngineWaves } from './engineWaves.js';
 import { createEngineHeart } from './engineHeartHost.js';
 import { createEngineRewards } from './engineRewards.js';
+import { noteAct } from '../questlines/qlActs.js';
 import {
   engineSiteId, engineFallKey, engineLocalPhase, engineFinished, engineCircleLook, engineSkyAt, engineBearing, engineWordNow,
   engineTrackerModel, engineTimerRows, engineMapMarks, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, engineRejoins, engineOmenAsks, EF_TEXT,
@@ -197,6 +198,7 @@ export function createEngineFallHost(host) {
     if (b === 'break' && a === 'wave') sayNear(`break${st.w}`, EF_TEXT.breakSay(), d);
     if (b === 'boss' && a !== 'boss') sayNear('boss', EF_TEXT.bossSay(), d);
     if (b === 'held' && a !== 'held') sayNear('held', EF_TEXT.heldSay(), d);
+    if (b === 'held' && a !== 'held' && st.me === 1) noteAct('engine-held');   // Legend chapter 3: a fall held by a fighter in its circle
     if (b === 'lost' && a !== 'lost') sayNear('lost', EF_TEXT.lostSay(), d);
   }
   /** A relay word (`session.onEngine`): the hub's site, a cell's state, casts and my receipt. */
