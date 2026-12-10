@@ -69,23 +69,26 @@ export function shopAwning(variant = 0) {
   return meshOf(b, `shopAwning${variant}`);
 }
 
-/** A lantern's cage at `c` (its foot): four lit panes, iron corners, a pyramid cap and a ring. @param {Bench} b */
+/** A lantern's cage at `c` (its foot): four lit panes, iron corners, a pyramid cap and a ring, in lampIron (propArt.js):
+ *  a frame a few centimetres from the flame would throw shadows metres wide. @param {Bench} b */
 function lanternCage(b, c, w = 0.3, h = 0.42) {
   const [x, y, z] = c, r = w / 2;
   const pane = (a, d, n) => b.quad(T.glass, [a[0], y, a[1]], [d[0], y, d[1]], [d[0], y + h, d[1]], [a[0], y + h, a[1]], [[0, 0], [1, 0], [1, 1], [0, 1]], n);
   pane([x - r, z - r], [x + r, z - r], [0, 0, -1]); pane([x + r, z + r], [x - r, z + r], [0, 0, 1]);
   pane([x - r, z + r], [x - r, z - r], [-1, 0, 0]); pane([x + r, z - r], [x + r, z + r], [1, 0, 0]);
-  cuboid(b, T.iron, [x, y - 0.04, z], [r + 0.03, 0.02, r + 0.03], 0, { skipBottom: false });
-  prism(b, T.iron, [x, y + h, z], [x, y + h + 0.2, z], (r + 0.06) * Math.SQRT2, 0.02, 4, { twist: Math.PI / 4, caps: [true, false] });
-  bead(b, T.iron, [x, y + h + 0.26, z], [0, 1, 0], 0.05, 0.05, 6);
+  cuboid(b, T.lampIron, [x, y - 0.04, z], [r + 0.03, 0.02, r + 0.03], 0, { skipBottom: false });
+  prism(b, T.lampIron, [x, y + h, z], [x, y + h + 0.2, z], (r + 0.06) * Math.SQRT2, 0.02, 4, { twist: Math.PI / 4, caps: [true, false] });
+  bead(b, T.lampIron, [x, y + h + 0.26, z], [0, 1, 0], 0.05, 0.05, 6);
 }
 
 /** A street lantern: an iron post on a stepped foot, the lantern on top. */
 export function lanternPost() {
   const b = new MeshBench(PROP_ART_ARCHIVE);
   lathe(b, T.iron, [0, 0, 0], [0, 1, 0], 0.5, [[0, 0.17], [0.3, 0.15], [0.4, 0.09], [1, 0.06]], 8, { caps: [false, true] });
-  post(b, T.iron, [0, 0.5, 0], [0, 3.0, 0], 0.05, 8);
-  bead(b, T.iron, [0, 2.6, 0], [0, 1, 0], 0.08, 0.06, 8);
+  // The post's top, from its collar up under the cage, is the head's (lampIron): a quarter metre under the flame.
+  post(b, T.iron, [0, 0.5, 0], [0, 2.6, 0], 0.05, 8);
+  post(b, T.lampIron, [0, 2.6, 0], [0, 3.0, 0], 0.05, 8);
+  bead(b, T.lampIron, [0, 2.6, 0], [0, 1, 0], 0.08, 0.06, 8);
   lanternCage(b, [0, 3.04, 0]);
   return meshOf(b, 'lanternPost');
 }
@@ -98,12 +101,12 @@ export function runeLantern() {
   const b = new MeshBench(PROP_ART_ARCHIVE);
   lathe(b, T.iron, [0, 0, 0], [0, 1, 0], 0.5, [[0, 0.17], [0.3, 0.15], [0.4, 0.09], [1, 0.06]], 8, { caps: [false, true] });
   post(b, T.iron, [0, 0.5, 0], [0, 2.9, 0], 0.05, 8);
-  lathe(b, T.iron, [0, 2.9, 0], [0, 1, 0], 0.12, [[0, 0.06], [1, 0.14]], 8, { caps: [false, true] });
+  lathe(b, T.lampIron, [0, 2.9, 0], [0, 1, 0], 0.12, [[0, 0.06], [1, 0.14]], 8, { caps: [false, true] });
   for (let k = 0; k < 3; k++) {
     const a = (k / 3) * Math.PI * 2, out = (r) => [Math.cos(a) * r, 0, Math.sin(a) * r];
     const p0 = [out(0.12)[0], 3.02, out(0.12)[2]], p1 = [out(0.34)[0], 3.42, out(0.34)[2]], p2 = [out(0.2)[0], 3.95, out(0.2)[2]];
-    post(b, T.iron, p0, p1, 0.026, 4); post(b, T.iron, p1, p2, 0.02, 4);
-    bead(b, T.iron, p2, [0, 1, 0], 0.035, 0.05, 4);
+    post(b, T.lampIron, p0, p1, 0.026, 4); post(b, T.lampIron, p1, p2, 0.02, 4);
+    bead(b, T.lampIron, p2, [0, 1, 0], 0.035, 0.05, 4);
   }
   // The crystal floats free of the claws, big enough to read from down the street; two shards ride beside it.
   crystal(b, T.rune, [0, 3.5, 0], 0.2, 0.74);
@@ -112,12 +115,13 @@ export function runeLantern() {
   return meshOf(b, 'runeLantern');
 }
 
-/** A lantern on a wall bracket (wall): an iron arm with a scroll beneath, the cage hanging from its end. */
+/** A lantern on a wall bracket (wall): an iron arm with a scroll beneath, the cage hanging from its end; all of it the
+ *  head's iron (lampIron), the bracket a hand's width over the flame. */
 export function wallLantern() {
   const b = new MeshBench(PROP_ART_ARCHIVE);
-  post(b, T.iron, [0, 0, 0], [0, 0, -0.5], 0.02, 4);
-  post(b, T.iron, [0, -0.3, 0], [0, -0.01, -0.32], 0.016, 4);
-  post(b, T.iron, [0, 0, -0.46], [0, -0.1, -0.46], 0.012, 4);
+  post(b, T.lampIron, [0, 0, 0], [0, 0, -0.5], 0.02, 4);
+  post(b, T.lampIron, [0, -0.3, 0], [0, -0.01, -0.32], 0.016, 4);
+  post(b, T.lampIron, [0, 0, -0.46], [0, -0.1, -0.46], 0.012, 4);
   lanternCage(b, [0, -0.48, -0.46], 0.22, 0.3);
   return meshOf(b, 'wallLantern');
 }
