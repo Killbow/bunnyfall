@@ -45,7 +45,7 @@ tags:
 
 # Port Ledger: Departures, Quirks, and Routed Gaps
 
-The Port Ledger tracks every difference from Daggerfall Unity across four classifications: approved departures (Section A), verbatim real-data quirks (Section B), routed unported features (Section C), and Board items (Section D). Any unrecorded departure counts as a defect. New Section A entries append at the tail so existing citations stay stable, while closing a Section C or D entry strikes the row and records the closing slice without deleting the entry.
+The Port Ledger lists every difference from Daggerfall Unity in four classifications: approved departures (Section A), verbatim real-data quirks (Section B), routed unported features (Section C), and Board items (Section D). Any unrecorded departure counts as a defect. New Section A entries append at the tail so existing citations stay stable, while closing a Section C or D entry strikes the row and records the closing slice without deleting the entry.
 
 ## Deterministic Randomness and Cache Keys
 

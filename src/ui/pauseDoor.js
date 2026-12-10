@@ -1,4 +1,5 @@
-import { mountEnhancedChunk } from './enhancedChunk.js';
+import { mountEnhancedChunk, loadEnhancedMenu } from './enhancedChunk.js';
+import { pauseFlowShowing, rememberPauseWindow } from './pauseFlowState.js';
 import { growthPageAt } from './growth/growthPages.js';
 import { revenantStarsOver } from './firmamentOver.js';
 import { levelUpScreenFor } from './charSheetDoor.js';
@@ -55,9 +56,8 @@ export const profPagesClosedLine = () => t('pause.profPagesClosed', PROF_PAGES_C
 export const profPageAt = (at) => PROF_PAGE_SECTIONS.some(([id]) => id === at);
 export const familyPageAt = (at) => at === 'family' || FAMILY_PAGE_SECTIONS.some(([id]) => id === at);
 
-let _pauseShown = null;
-export const pauseFlowShowing = () => !!_pauseShown && !_pauseShown.done;
-const shown = (win) => { if (win) _pauseShown = win; return win; };
+export { pauseFlowShowing };
+const shown = rememberPauseWindow;
 const openClassicPauseFlow = (show, hooks) => shown(openClassicPauseWindow(show, hooks));
 
 export function openPauseFlow(show, hooks = {}) {
@@ -151,7 +151,7 @@ function enhancedPauseOverlay(show, base) {
   show(overlay);
 
   mountEnhancedChunk({
-    load: () => import('./enhancedMenu.js'),
+    load: loadEnhancedMenu,
     mount: (mod) => {
       const { mountEnhancedMenu } = mod;
       seams = mod;

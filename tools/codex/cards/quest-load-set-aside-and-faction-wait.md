@@ -28,6 +28,6 @@ tags:
 
 # Quest Restore: Set-Aside Quests and the Faction Wait
 
-Each saved quest restores under its own catch in `machine.js`. One that cannot rebuild (unknown action or resource type, unknown Person faction, duplicate UID) says so on the HUD and is kept whole in `unrestored`, so its progress is never dropped and a later build that knows the type takes it back.
+Each saved quest restores under its own catch in `machine.js`. One that cannot rebuild (unknown action or resource type, unknown Person faction, duplicate UID) says so on the HUD and is preserved intact in `unrestored`, so its progress is never dropped and a later build that knows the type takes it back.
 
 A Person restores its faction from the live store, which is `townTalk.factionDict`, read from FACTION.TXT on its own timer. `worldSaveLoad.js` waits for that read before the quests restore.

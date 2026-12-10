@@ -37,7 +37,7 @@ invariants:
   - "Dice: the client sends {t:'roll', n, m, k}. The relay (server/src/message/frames/roll.js) rolls with crypto-backed rand32 through drawBelow rejection sampling. Muted players are refused."
   - "Roll bounds: ROLL_DICE_MAX = 10, ROLL_SIDES_MAX = 1000, ROLL_MOD_MAX = 1000. A bare /roll is a d20. Rate: ROLL_HZ_MAX = 1 per socket, with strikes up to CHAT_STRIKES_MAX = 20."
   - "chat:trade and chat:lfg are unsharded, each capped at CHAT_SOCKETS_MAX = 2048. CHAT_LANGS lists 15 language rooms (chat:lang.<code>)."
-  - "Name colors from `nameColor` depend on party state that changes with no chat line, so they are re-asked on every `paintNames` pass and never baked in at build time. Answers are cached per peer id only within one pass."
+  - "Name colors from `nameColor` depend on party state that changes with no chat line, so they are recomputed on every `paintNames` pass and never baked in at build time. Each result is cached per peer id only within one pass."
   - "`paintWho` repaints only when its key changes, so what the rows draw must be in the key: names, glyphs, guild tag, search query, and heading. A missing term leaves stale rows on screen."
 traps:
   - "Framed tab rows (enhancedFrame and grimoireDress R.tabs, which lists body .dfchat-tab) light the tab with class `on`: the open chat tab carries `active on`, and Letters is docked with `shown`, never `on`, or it reads as always open."

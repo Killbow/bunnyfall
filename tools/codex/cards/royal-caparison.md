@@ -17,10 +17,10 @@ related:
   - royal-wagon
   - horse-coats-3d-courser-and-saddle
 invariants:
-  - "Only a royal team's hitched horses are dressed (pose3dTeam); the lone horse ridden away and the 2D billboards stay plain."
+  - "Only a royal team's hitched horses wear the caparison (pose3dTeam); the lone horse ridden away and the 2D billboards stay plain."
   - "dressedLookKey(code) = -1 - code: a dressed look never shares a cache key with a coat code."
   - "Dressed looks count in HORSE3D_LOOKS_KEPT and are freed like any look."
-  - "Colours come only from ROYAL_PALETTE: purple #291C40, gold #C5A05A."
+  - "Colors come only from ROYAL_PALETTE: purple #291C40, gold #C5A05A."
 traps:
   - "No skirt mesh: the cloth is painted on the horse's own texture, so it follows the body's UVs and the mane hides most of the crinet."
 dfu: []
@@ -40,7 +40,7 @@ hanging cloth mesh: `src/world/horseCaparison.js` paints the cloth into the 3D h
   down to the belly line (0.45); the crinet along the neck's top; a 0.03 border; stars on a 0.08 lattice.
 - **`dressHorseTexelRows`** shades purple and gold by the source texel's value, so the folds still show, and leaves
   every other texel untouched.
-- **The rig (`horseRig.js`)**: `step(h, { dressed })` asks for `dressedLookKey(code)`. The tick's job dyes the coat,
+- **The rig (`horseRig.js`)**: `step(h, { dressed })` asks for `dressedLookKey(code)`. The tick dyes the coat,
   then dresses it, `DYE_ROWS` rows a frame, and caches the result like any look.
 - **The pool (`horseCartPool.js`)**: `pose3dTeam` passes `dressed` for each hitched horse of a royal team: pulled, in
-  harness, or standing by the parked caravan.
+  harness, or waiting beside the parked caravan.

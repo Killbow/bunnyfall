@@ -23,11 +23,11 @@ related:
   - homes-camps-guilds-and-territories
 invariants:
   - "CAMPFIRE_USES = 8 charges (Campfire hitPoints, basePrice 40). Placing a Campfire spends nothing. spendCampNight spends one charge only when its owner sleeps there, and the last charge leaves the fire cold."
-  - "A placed fire stays lit for FIRE_MINUTES = 480. A cold Campfire with fuel stands until its owner picks it up (packCamp returns its charges) or relights it. campExpired sweeps only fires without fuel of their own (Ember Jar, old-save kit fires)."
+  - "A placed fire stays lit for FIRE_MINUTES = 480. A cold Campfire with fuel stays in place until its owner picks it up (packCamp returns its charges) or relights it. campExpired sweeps only fires without fuel of their own (Ember Jar, old-save kit fires)."
   - "fieldCookKeeps: a Field Cook's night at their own fueled Campfire (not an Ember Jar) spends no charge."
-  - "CAMPS_PER_OWNER = 4: a new placing strikes the owner's oldest camps instead of being refused."
-  - "dungeonFireCount = clamp(round(nonBorderBlocks / 3), 2, 7), halved (minimum 1) for elite dungeons. Online, no wandering spawn stands within DFIRE.wardM = 15 m of a placed fire (inFireWard)."
-  - "`dungeonFirePlan` is pure over layout data and collider answers, compares squared distances only, and reads the classic flat height (`lawFoot`), so every client places the same dungeon fires with nothing on the wire."
+  - "CAMPS_PER_OWNER = 4: a new placing removes the owner's oldest camps instead of being refused."
+  - "dungeonFireCount = clamp(round(nonBorderBlocks / 3), 2, 7), halved (minimum 1) for elite dungeons. Online, no wandering spawn appears within DFIRE.wardM = 15 m of a placed fire (inFireWard)."
+  - "`dungeonFirePlan` is pure over layout data and collider query results, compares squared distances only, and reads the classic flat height (`lawFoot`), so every client places the same dungeon fires with nothing on the wire."
 traps:
   - "Leaving a dungeon returns the owner's fueled Campfires to the pack. Kit fires and Ember Jars stay behind with the dungeon."
   - "A deck camp whose ship is gone for DECK_GONE_S = 2 seconds is packed back to its owner (camps.js; validDeck bounds DECK_LOCAL_BOUND = 120)."

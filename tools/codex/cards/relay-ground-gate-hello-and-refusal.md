@@ -30,7 +30,7 @@ invariants:
   - "_groundRefusal refuses only when groundGate setting is 'on'."
   - "A cold room awaits its first relay settings fetch before admitting; later fetches are unawaited (RELAY_CFG_TTL_MS)."
 traps:
-  - "Close reason is the short GROUND_OLD_REASON 'old ground' (WebSocket reason <= 123 bytes); player-facing GROUND_OLD_WORDS rides the error frame first."
+  - "Close reason is the short GROUND_OLD_REASON 'old ground' (WebSocket reason <= 123 bytes); the player-facing GROUND_OLD_WORDS message is sent first in the error frame."
   - "groundGate defaults off; enable after deploy with /relay groundGate on."
   - "A ground change must bump GROUND_LAW and the relay version together."
   - "`relayCfgSupported` sends a setting only to a relay at `RELAY_CFG_RELAY_MIN` or `RELAY_CFG_KEY_MIN[key]` or later, because an older relay closes the hub link on an unknown setting."
@@ -44,7 +44,7 @@ tags:
 
 # Relay Ground Gate Hello Field and Old-Ground Refusal
 
-Relay hello ground-law framing, cold-room configuration fetches, and old-ground refusal handling coordinate across `src/net/wire.js`, `src/net/online.js`, `src/net/relayCfg.js`, `server/src/world/lease.js`, `server/src/room/constants.js`, and `server/src/worker/relayCfg.js`.
+Relay hello ground-rule framing, cold-room configuration fetches, and old-ground refusal handling coordinate across `src/net/wire.js`, `src/net/online.js`, `src/net/relayCfg.js`, `server/src/world/lease.js`, `server/src/room/constants.js`, and `server/src/worker/relayCfg.js`.
 
 ## Wire Framing and Ground Room Scope
 
@@ -53,4 +53,4 @@ Relay hello ground-law framing, cold-room configuration fetches, and old-ground 
 
 ## Relay Gate Settings and Refusal Frames
 
-In `server/src/world/lease.js` and `server/src/worker/relayCfg.js` (mirrored by `src/net/relayCfg.js`), `groundGate` defaults to off and is enabled after deployment via `/relay groundGate on`. A cold room awaits its initial relay settings fetch before admitting a client, whereas subsequent refreshes under `RELAY_CFG_TTL_MS` run unawaited. When `groundGate` is `'on'`, `_groundRefusal` (checked inside `_doorRefused` ahead of grant, loot, and lease doors) sends the player-facing `GROUND_OLD_WORDS` (`server/src/room/constants.js`) on the error frame first and closes the socket with the compact `GROUND_OLD_REASON` (`'old ground'`, fitting the 123-byte WebSocket close limit).
+In `server/src/world/lease.js` and `server/src/worker/relayCfg.js` (mirrored by `src/net/relayCfg.js`), `groundGate` defaults to off and is enabled after deployment via `/relay groundGate on`. A cold room awaits its initial relay settings fetch before admitting a client, whereas subsequent refreshes under `RELAY_CFG_TTL_MS` run unawaited. When `groundGate` is `'on'`, `_groundRefusal` (checked inside `_doorRefused` ahead of the grant, loot, and lease checks) sends the player-facing `GROUND_OLD_WORDS` (`server/src/room/constants.js`) on the error frame first and closes the socket with the compact `GROUND_OLD_REASON` (`'old ground'`, fitting the 123-byte WebSocket close limit).

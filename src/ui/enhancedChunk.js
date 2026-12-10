@@ -66,8 +66,10 @@ export async function mountEnhancedChunk({ load, mount, alive = () => true, host
   return false;
 }
 
+export const loadEnhancedMenu = () => import('./enhancedMenu.js').then((mod) => mod.ensurePauseTabs().then(() => mod));
+
 export const WARM_CHUNKS = Object.freeze([
-  () => import('./enhancedMenu.js'),
+  loadEnhancedMenu,
   () => import('./enhancedInventory.js'),
   () => import('./enhancedSpellbook.js'),
   () => import('./enhancedTalk.js'),

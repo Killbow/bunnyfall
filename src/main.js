@@ -78,8 +78,6 @@ async function boot() {
   let choice;
   if (params.has('begin')) choice = 'begin';
   else {
-    // Warm the world host's chunks; the catch is required because a deploy can rename every chunk before Play.
-    import('./scenes/world.js').catch(() => {});
     import('./render/bootPrograms.js').then((m) => m.startBootPrograms(renderer, params)).catch(() => {});
     // Clear stale door keys, then publish, so a stale URL never reaches the online lane.
     for (const k of BOOT_DOOR_KEYS) params.delete(k);
@@ -93,7 +91,9 @@ async function boot() {
     import('./ui/uiClickSound.js').then((m) => m.wakeUiClickSound(getBytes)).catch(() => {});
     status('introduction');
     const freeze = import.meta.env.DEV && params.has('introat') ? Number(params.get('introat')) : null;
-    choice = await runCinematicFrontDoor(() => {
+    // Warm the world chunks two frames after the door starts. A deploy can rename chunks, so catch.
+    const warmWorld = () => requestAnimationFrame(() => requestAnimationFrame(() => { import('./scenes/world.js').catch(() => {}); }));
+    const door = runCinematicFrontDoor(() => {
       status('main menu');
       return runEnhancedMenu();
     }, {
@@ -102,6 +102,8 @@ async function boot() {
       debug: import.meta.env.DEV && params.has('introdebug'),
       freezeAt: freeze !== null && Number.isFinite(freeze) ? Math.max(0, freeze) : null,
     }).finally(detachMenuPad);
+    warmWorld();
+    choice = await door;
   }
   if (choice !== 'begin') {
     await ensureData();

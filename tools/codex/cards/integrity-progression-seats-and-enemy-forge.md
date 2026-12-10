@@ -1,6 +1,6 @@
 ---
 slug: integrity-progression-seats-and-enemy-forge
-title: "Progression Seats, Play-Hour Lines, Lineage Law, and Enemy Forge Caps"
+title: "Progression Seats, Play-Hour Lines, Lineage Rules, and Enemy Forge Caps"
 domain: multiplayer
 kind: subcard
 parent: integrity-arc-overview

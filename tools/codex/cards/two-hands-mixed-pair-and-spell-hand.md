@@ -40,7 +40,7 @@ tags:
 
 A `dualEligible` one-handed weapon can hold a readied spell in the free hand, while `blowWeaponOf` (`src/combat/twoHands/mixedArm.js`) selects `offWeapon` when `hand === 'L'` and falls back to the main `weapon`.
 
-## Spell Hand Law and 2D Drawing (`spellHand.js`)
+## Spell Hand Rules and 2D Drawing (`spellHand.js`)
 
 In `src/combat/twoHands/spellHand.js`, `spellHandOf({ lead, right, left, leftBusy })` returns `{ weaponHand, spellHand }` when `leftBusy` is false, the lead weapon is `dualEligible`, and the opposite hand holds no item or shield (`free?.item` falsy). Dual-wielding pairs, fists, bows, staffs, shields, and held lights leave `spellHandOf` returning `null` for Daggerfall Unity two-handed casting.
 

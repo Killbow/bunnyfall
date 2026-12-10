@@ -52,7 +52,7 @@ When `/v1/prof/harvest` (`carry: true`) or `/v1/stores/withdraw` settles, `src/p
 2. **Pack second:** Remaining units mint into `entity.items` up to `entityMaxEncumbrance`.
 3. **Over-weight pack fallback:** Any leftover counted units are placed into `entity.items` past max encumbrance via `withdrawIntoPack`, so units recorded in `prof_carried` are never lost.
 
-`goodsWhere` reports how many units went to the bag, pack, or over-weight pack, and what was left where it was gathered. When station output exceeds `WITHDRAW_MAX` (`200`), `carryOut` (`src/net/profBook.js`) runs multiple withdrawals bounded by `carry.room(material)`. Carried harvest rows (`node_harvests.carry = 1`) are kept `CARRIED_ROW_DAYS` (`30` days) by `sweepHarvests`.
+`goodsWhere` reports how many units went to the bag, pack, or over-weight pack, and what was left where it was gathered. When station output exceeds `WITHDRAW_MAX` (`200`), `carryOut` (`src/net/profBook.js`) runs multiple withdrawals bounded by `carry.room(material)`. Carried harvest rows (`node_harvests.carry = 1`) are stored for `CARRIED_ROW_DAYS` (`30` days) before `sweepHarvests` removes them.
 
 ## Campfire Cooking from Pack and Bag
 

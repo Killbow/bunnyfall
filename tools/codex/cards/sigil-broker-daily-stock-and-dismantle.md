@@ -29,7 +29,7 @@ related:
 invariants:
   - "`brokerStock(day)` is seeded from the UTC day alone (`brokerDay`, `BROKER_DAY_MS`) and yields six offers: one armor piece per world set (slots 0-3), one world-set weapon (slot 4), one Ruhn's Regalia piece (slot 5)."
   - "`BROKER_PRICES` are rare 4, legendary 6, weapon 6, regalia 12 (doubled by SS2); a Legendary appears one time in `BROKER_LEGENDARY_IN` (4)."
-  - "Each offer is buyable once per character per day; the record rides the `SigilBroker` modSaveData vendor."
+  - "Each offer is buyable once per character per day; the record is saved in the `SigilBroker` modSaveData vendor."
   - "Every ware is `bound` and stamped with `stonesPaid`; `dismantleStones` returns floor(paid * `BROKER_DISMANTLE_SHARE` 0.5), minimum 1."
 traps:
   - "`brokerSale` re-mints the offer from `brokerStock(offer.day)` and rejects a forged id or price ('gone')."

@@ -26,13 +26,13 @@ related:
   - chat-safety-overview
 invariants:
   - "Far-tier pose slicing buckets listeners by hashKey(id) mod POSE_FAR_SHARE (4), not by volatile distance rank."
-  - "Keepalive and stop poses bypass far-tier slicing on a KEEPALIVE_FAN_MS floor (HEARTBEAT_MS / 2), so standing peers never outlive PEER_TIMEOUT_MS (4 * HEARTBEAT_MS)."
+  - "Keepalive and stop poses bypass far-tier slicing on a KEEPALIVE_FAN_MS floor (HEARTBEAT_MS / 2), so stationary peers never outlive PEER_TIMEOUT_MS (4 * HEARTBEAT_MS)."
   - "Every per-socket rate meter lives in the Room's in-memory WeakMap (_meters, read through _meterOf in server/src/room/meters.js), never on the 2 KiB hibernatable attachment."
   - "Hello chooses the nearest ROSTER_MAX peers before one batched storage.get of looks, so ROSTER_MAX must stay at or below 128."
   - "One Seat: a newer tab claims the account's seat. The older tab closes with CLOSE_REPLACED (4000), and BroadcastChannel provides a client-side fast path (src/net/oneSeat.js)."
 traps:
-  - "If HEARTBEAT_MS equals PEER_TIMEOUT_MS / POSE_FAR_SHARE, far-tier standing peers blink out."
-  - "A meter kept on the attachment fails silently past 2 KiB and opens every rate gate (AUDIT ATTACH)."
+  - "If HEARTBEAT_MS equals PEER_TIMEOUT_MS / POSE_FAR_SHARE, stationary far-tier peers blink out."
+  - "A meter stored on the attachment fails silently past 2 KiB and opens every rate gate (AUDIT ATTACH)."
 dfu: []
 tags:
   - poses

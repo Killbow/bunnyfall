@@ -1,6 +1,6 @@
 ---
 slug: travel-options-steering-feelers-and-budgets
-title: "Travel Steering Feelers, Detours, and Stop Budgets"
+title: "Travel Steering Probes, Detours, and Stop Budgets"
 domain: world
 kind: subcard
 parent: travel-options-journey-overview
@@ -21,9 +21,9 @@ related:
   - travel-view-roaming-bands-and-threat
 invariants:
   - "`TRAVEL_STEER` (`src/travel/travelSteer.js`) has `body: 0.45` (corridor `0.9`), `standoff: 1.0`, `pursuit: 8`, `onLine: 0.25`, `detourBudget: 200`, `headwayBudget: 400`, `jumpMin: 64`, `jumpReaches: 4`, and `maxFeelers: 16`."
-  - "Feelers run at `FEELER_HEIGHT = STEP_OFFSET + 0.1` in `FEELER_LEG = 8` m legs through the motor collider (`createColliderProbe`). They ride up to `FEELER_RIDES = 4` walkable faces per leg (`TRAVEL-NAV2`)."
+  - "Probes run at `FEELER_HEIGHT = STEP_OFFSET + 0.1` in `FEELER_LEG = 8` m legs through the motor collider (`createColliderProbe`). They follow up to `FEELER_RIDES = 4` walkable faces per leg (`TRAVEL-NAV2`)."
   - "`travelFrameReach` bounds a frame as `speed * min(dt, MAX_FRAME_DT) * scale` plus one fixed step. `MAX_FRAME_DT = 0.25` (`src/player/motor.js`) is applied before scaling."
-  - "Steering runs only when `settings.avoidObstacles` is on and the traveller is not at sea. A `'stuck'` or `'blocked'` stop shows `MsgStuck`/`MsgBlocked` and interrupts."
+  - "Steering runs only when `settings.avoidObstacles` is on and the traveler is not at sea. A `'stuck'` or `'blocked'` stop shows `MsgStuck`/`MsgBlocked` and interrupts."
   - "A leg with a `lane` or `path` aims every frame at a point `LANE_LOOK_STEPS` frame steps ahead along the line, clamped to `lookMin`..`lookMax`, instead of the mod's once-per-pixel re-aim."
   - "With `limitedRangeInSmallDocks` on, `seafarerRefusal` still allows any dock destination when `borderingRegionIndex` returns -1, as the mod does."
 traps:
@@ -42,9 +42,9 @@ tags:
 
 `src/travel/travelSteer.js` and `src/travel/travelAutopilot.js` steer overland journeys around obstacles while enforcing detour, headway, grind, and streaming lookahead guards.
 
-## Feelers, Fan Geometry, and Detour Line
+## Probes, Fan Geometry, and Detour Line
 
-Steering runs when `settings.avoidObstacles` is on and the player is ashore. `TRAVEL_STEER` sets `body: 0.45` (corridor `0.9`), `standoff: 1.0`, `pursuit: 8`, `onLine: 0.25`, and `maxFeelers: 16`. Probes cast via the motor collider (`createColliderProbe`) at `FEELER_HEIGHT = STEP_OFFSET+0.1` in `FEELER_LEG` (`8` m) legs, riding up to `FEELER_RIDES` (`4`) walkable faces per leg (`TRAVEL-NAV2`).
+Steering runs when `settings.avoidObstacles` is on and the player is ashore. `TRAVEL_STEER` sets `body: 0.45` (corridor `0.9`), `standoff: 1.0`, `pursuit: 8`, `onLine: 0.25`, and `maxFeelers: 16`. Probes cast via the motor collider (`createColliderProbe`) at `FEELER_HEIGHT = STEP_OFFSET+0.1` in `FEELER_LEG` (`8` m) legs, following up to `FEELER_RIDES` (`4`) walkable faces per leg (`TRAVEL-NAV2`).
 
 When blocked, the fan tests `[5,10,20,30,45,60,75,90,105,120,150,180]` degrees (`sideSpan: 5`) and holds a side for `commitMetres` (`40` m). A detour ends only past its start along the line so it cannot cycle behind obstacles.
 

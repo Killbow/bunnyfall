@@ -24,7 +24,7 @@ invariants:
   - "Enhanced spellbook and chronicle screens repaint via `repaintKeepingScroll(host, paint)` (`src/ui/domRepaint.js`), preserving scroll positions per `data-scroll-key` (`spell catalog` on the list rail, `spell ${index}` on detail panes, and section names on chronicle panes)."
   - "Dungeon `hideHudText` invokes `hideHudTextSurfaces` -> `hideEnhancedHud` so modal dialog digit choices are not intercepted by the quickbar."
   - "Hotbar key presses query `hostPaused()` (`src/ui/input.js`) live at press time before falling back to the last rendered pause flag."
-  - "With `focus: true`, `repaintKeepingScroll` restores focus after a rebuild by `data-focus` key, else by element path with the same tag (a button also needs the same words), and restores a field's caret."
+  - "With `focus: true`, `repaintKeepingScroll` restores focus after a rebuild by `data-focus` key, else by element path with the same tag (a button also needs the same label text), and restores a field's caret."
 traps:
   - "Key spell detail scroll state by spell index rather than list row index so filtering or sorting does not jump scroll offsets."
 dfu:

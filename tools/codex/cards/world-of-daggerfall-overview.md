@@ -13,6 +13,8 @@ files:
   - "src/world/terrainSampler.js"
   - "src/scenes/world.js"
   - "tools/worldOfDaggerfallAssets.mjs"
+  - "src/world/wodPrefabBundle.js"
+  - "src/world/wodRegionIndex.js"
 routes: []
 tables: []
 replacesBible:
@@ -28,7 +30,7 @@ invariants:
   - "Offline, region 17 (`WOD_AWAKE_REGION`) loads at open and others on entry; online, every folder loads at once, 17 first then ascending, so all peers flatten identically."
   - "Global terrain height scale is `STREAMING_TERRAIN_SCALE = 1.25`, overriding the prefab `DEFAULT_TERRAIN_SCALE = 1.5`; legacy saves are rescaled in `src/world/worldSaveLoad.js`."
 traps:
-  - "Pixels named by a region that lands late are destroyed and rebuilt via `destroyPixel` so list order stays the law; never patch them in place."
+  - "Pixels named by a region that lands late are destroyed and rebuilt via `destroyPixel` so list order stays fixed; never patch them in place."
   - "Do not compute site heights with 1.5; the height factor is `MAX_TERRAIN_HEIGHT * STREAMING_TERRAIN_SCALE` (1923.75)."
   - "`picksFor` reads each instance's name, prefab, and id from the session it picked from, because a late region landing swaps the list and a build awaits between pick and placement."
 dfu: []

@@ -28,7 +28,7 @@ related:
 invariants:
   - "The enhanced skin's travel door builds HeldMapWindow only when heldMapWorn() (isEnhanced() && getPref('heldMap') && a DOM). Otherwise it builds the classic TravelMapWindow, or null without TRAV0I00 art (src/ui/travelMapDoor.js createTravelMapWindow)."
   - "travelMapDoorReady() is heldMapChosen() || travelMapArtLoaded(). The held map reads no ARENA2 art, so it is ready wherever it is chosen."
-  - "The only picture shipped is the port's own sprite, public/art/held-map.png, resolved as HELD_MAP_URL against APP_ROOT from appRootFrom(import.meta.url) (src/platform/appRoot.js) so /play/index.html resolves it correctly."
+  - "The only image shipped is the game's own sprite, public/art/held-map.png, resolved as HELD_MAP_URL against APP_ROOT from appRootFrom(import.meta.url) (src/platform/appRoot.js) so /play/index.html resolves it correctly."
   - "The window sets holdsScreen = true and hidesHud = true. windowStack.hidesHud hides the vitals without pausing the world."
   - "Hosts call mwViewFirstPerson() before the window's first tick so the Morrowind arm can take the sheet. Close does not restore third person."
   - "The three map doors (travel, town, automap) share one switch: heldMapWorn in src/ui/mapSkin.js (MAP-TOGGLE, Features 'enhanced-map', pref 'heldMap', on by default)."
@@ -36,7 +36,7 @@ invariants:
   - "The card refusal and the info box notices arm no watchdog, so they stay up until a later noticeHold call clears them or noticeRelease in _teardown removes them."
   - "The tab strip layout is computed even without a 2D context, because the tab hit test uses that layout and a headless window still has tabs a press can reach."
   - "The travel view button starts a close with kind 'travelView'. deps.onTravelView fires from _fireCommit after the sheet is lowered, or on dispose."
-  - "_hoverLabel answers in a fixed order: waypoint flag, party member, quest diamond, raid, star, festival, quest place, ring core, marks, then gate rings and plain ground. A press picks the marker first, ignoring raid, star, and festival cards."
+  - "_hoverLabel checks in a fixed order: waypoint flag, party member, quest diamond, raid, star, festival, quest place, ring core, marks, then gate rings and plain ground. A press picks the marker first, ignoring raid, star, and festival cards."
 traps:
   - "The 3D relief map module `overworldMap.js` was retired (MAP1, the previous owner's choice). Its successor is the World Map (world-map-3d-overview), a separate window in front of this one; do not bring back the old render pass, cloud veil or camera flight."
   - "isTravelMap initializes false and derives as this._slot.ids.includes('world'); screen-holding questions read holdsScreen (EM-BUG1)."
@@ -46,7 +46,7 @@ traps:
   - "_teardown deletes globalThis.__heldMap only when it still holds this window probe function. An unconditional delete would remove the probe of a newer window."
   - "The tip card sits inside chrome zoomed by --hm-ui, so _showTip divides its left and top by paper.k. Outside the hands lane, _paperPoint divides client offsets by k the same way."
   - "While the info shows on the panel, .hmbox stays display:none and the root keeps hmmodal, because an empty .hmbox would paint a bordered blank over the map."
-  - "The root pointerdown capture handler closes an open info box, stops propagation, and cancels the default, so the press neither pans, picks, nor focuses the search field."
+  - "The root pointerdown capture handler closes an open info box, stops propagation, and cancels the default, so the click neither pans, picks, nor focuses the search field."
   - "After a press closes the info box, _swallowClick makes the root click capture handler eat the click that follows, so Close, Begin, and the ports button do not fire."
   - "Touch and pen pointerleave keeps a tap's card while _tipUntil is set, because a finger leaves the stage as it lifts. The tick hides the card when _tipUntil passes."
   - "The held map exits any pointer lock when it mounts, so mouselook's lock never survives the map."

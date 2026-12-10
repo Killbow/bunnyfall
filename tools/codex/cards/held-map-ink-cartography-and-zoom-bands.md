@@ -32,7 +32,7 @@ invariants:
   - "`GLYPH_R` holds path geometry only; a stroked glyph reaches up to 0.75px past it, so the `+ 1` added with `markReach` in name placement covers the pen and must stay."
   - "paintStatic builds one markOpts object for the baked marks layer and the inline ink path, so the two paths cannot draw different marks."
   - "Zone giants paint before _paintWaypoints, so a waypoint flag set on a giant draws over it."
-  - "After the key finds the thumbs, _staticKey is cleared so the cached static ink lays out again against them, because the static key does not include the hands."
+  - "After the key finds the thumbs, _staticKey is cleared so the cached static ink lays out again against them, because the static key does not include the hand placement."
   - "A stroked halo of width W extends W/2 from its path, so a halo stroke over an ink line uses 2 * HALO_PEN plus the ink's width to extend exactly HALO_PEN past the ink."
   - "NAME_FACE in src/ui/inkMap.js repeats the default --display font stack in src/ui/enhancedStyle.js; change both together."
   - "`boundarySegments` emits no edge along the outer edge of the grid, so a coast or border that runs off the data ends as an open chain, not a box drawn around the whole sheet."
@@ -40,7 +40,7 @@ invariants:
   - "`linkSegments` starts chains at junctions and open ends before walking leftover loops, so every arm begins at its junction and an open chain comes back whole."
   - "placeNames adds a box for every shown, on-sheet mark (sized by markReach, which includes the hub circle) and every carriage wheel to the collision list before it places any name, so the first name is bound by them as much as the last."
   - "marksLayerHolds tests the rounded device-pixel rectangle that blitMarksLayer draws, and syncMarksLayer rounds the bitmap size up, so a layer a device pixel short fails the hold and is baked again."
-  - "Static ink (paintInkStatic) is a kept layer redrawn only on view, band, discovery or filter change. Pulses and rings go on paintInkOverlay."
+  - "Static ink (paintInkStatic) is a cached layer redrawn only on view, band, discovery or filter change. Pulses and rings go on paintInkOverlay."
   - "isWaterPixel tests water as climate Ocean or a height byte of 3 or less. src/worldEvents/gateSite.js gateSeaPixel repeats the test and must match; src/ui/inkMap.js and src/render/farRing.js call isWaterPixel."
 traps:
   - "Plain Chaikin cuts long straight border runs into diagonals. roundCorners(line, maxCut = 1.5) bounds each cut."

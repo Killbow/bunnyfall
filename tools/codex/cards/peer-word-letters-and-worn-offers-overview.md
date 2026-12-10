@@ -1,6 +1,6 @@
 ---
 slug: peer-word-letters-and-worn-offers-overview
-title: "Peer-Word Limits, Letters of Credit, and Worn-Only Offers"
+title: "Peer Message Limits, Letters of Credit, and Worn-Only Offers"
 domain: economy
 kind: overview
 parent: null
@@ -41,16 +41,16 @@ related:
   - integrity-item-law-holds-and-wealth-budget
   - market-vendors-and-professions
 invariants:
-  - "A peer's word never carries a letter of credit or bound item (peerHanded)."
+  - "A peer message never carries a letter of credit or bound item (peerHanded)."
   - "A peer's item price is clamped to worthCeiling (loot.js lawPriced)."
-  - "Purse, item value and stack counts never exceed GOLD_INT_MAX."
+  - "Gold, item value, and stack counts never exceed GOLD_INT_MAX."
   - "isLetterOfCredit/neverPeerHanded/peerHanded strip letters from incoming and outgoing wire lists (lootRecords, interiorLootRecords, enemy heirs)."
   - "Online (isOnlinePage), letterRefusesPut refuses a letter into non-owned containers; letterPutText explains; owned storage and offline are allowed."
   - "setItemLaw(itemFindings, worthCeiling) registers the ceiling; VALUE_IS_IDENTITY_TEMPLATES, BOAT_TEMPLATES and letters are identity-valued and exempt."
   - "wildBodyArrived offers pass through wornOffer (equipped, losable, capped) using wearableItem."
-  - "A peer word comes from a client, so a letter of credit never rides it. Letters pass only through the realm trade."
+  - "A peer message comes from a client, so a letter of credit is never sent in it. Letters pass only through the realm trade."
 traps:
-  - "Coin piles on peer word stay allowed (party loot); budget is measured, not enforced."
+  - "Coin piles in peer messages stay allowed (party loot); budget is measured, not enforced."
   - "grantCorpse (bodyLootHost.js) must order non-peer-handed items last so front-count reservation does not truncate."
   - "Letters already in room containers are dropped: rooms track no depositor and expire after WORLD_TTL_MS."
   - "scenes/exterior.js is intentionally unwired (offline fixed cities)."
@@ -67,9 +67,9 @@ tags:
   - worn-offer
 ---
 
-# Peer-Word Limits, Letters of Credit, and Worn-Only Offers
+# Peer Message Limits, Letters of Credit, and Worn-Only Offers
 
-Peer-word loot filtering, letter-of-credit transfer boundaries, item price ceilings, and worn-only corpse offers are enforced across `src/net/peerWord.js`, `src/items/loot.js`, `src/items/itemLaw.js`, and the shared loot hosts (`src/items/bodyLootHost.js`, `src/items/roomLootHost.js`, `src/world/interiorRoomLoot.js`, and `src/net/bodyLoot.js`).
+Peer-message loot filtering, letter-of-credit transfer boundaries, item price ceilings, and worn-only corpse offers are enforced across `src/net/peerWord.js`, `src/items/loot.js`, `src/items/itemLaw.js`, and the shared loot hosts (`src/items/bodyLootHost.js`, `src/items/roomLootHost.js`, `src/world/interiorRoomLoot.js`, and `src/net/bodyLoot.js`).
 
 ## Letters of Credit and Container Rules
 

@@ -26,7 +26,7 @@ related:
 invariants:
   - "Voyage `n` arrives at `KT_EPOCH_MS + n * KT_EVERY_MS` on real UTC time rather than the in-game calendar: `'sighted'` starts `KT_SIGHT_MS` before arrival, `'docked'` lasts `KT_STATION_MS`, `'departing'` runs `KT_LAST_MS`, and `'away'` fills the remainder."
   - "`ketchAdmits` readmits existing crew while `ketchHolds` is true, admits new crew with owner, party, or staff authority only while `'docked'` (`ketchBoards`), and rejects a ninth account with `'full'`; hidden staff spectators do not consume a crew slot."
-  - "When a ship is full, `_ktFreePlace` evicts only a non-captain member unseen for `KT_PLACE_KEEP_MS` (`5 min`) who dealt no Warden participation and is no longer in the captain's party."
+  - "When a ship is full, `_ktFreePlace` evicts only a non-captain member unseen for `KT_PLACE_KEEP_MS` (`5 min`) who took no part in the Warden fight and is no longer in the captain's party."
   - "The client stores its active room and party ID under `KT_SHIP_KEY`, rejoining the same vessel until the player switches parties."
   - "A terminal refusal equal to `KT_TEXT.refuse.crew` clears `KT_SHIP_KEY`, so the next ride up boards the ship of the party leader, or else the ship of the player."
   - "`ketchSkyPose` derives the ship's place, turn, and lift only from the shared clock through `ketchVoyageAt`, so every client shows one ship in one place without exchanging messages."
@@ -46,7 +46,7 @@ Sky-Ketch voyages run on a real-time 10-hour UTC cycle (`KT_EVERY_MS = 36000000`
 
 ## Boarding and Crew Slots
 
-The ship stations at `KT_STATION` (`{ x: 700, z: -140 }`) with `KT_GROUND.y = -260` below deck (`src/world/ketch/ketchModel.js`). Players board by remaining within `KT_LIFT_NEAR_M` (`14 m`) of the lowered anchor-lift for `KT_BOARD_HOLD_MS` (`2.5 s`) in `src/systems/ketch/ketchSky.js`.
+The ship is stationed at `KT_STATION` (`{ x: 700, z: -140 }`) with `KT_GROUND.y = -260` below deck (`src/world/ketch/ketchModel.js`). Players board by remaining within `KT_LIFT_NEAR_M` (`14 m`) of the lowered anchor-lift for `KT_BOARD_HOLD_MS` (`2.5 s`) in `src/systems/ketch/ketchSky.js`.
 
 `ketchAdmits` allows returning crew to re-enter until `endAt`, while newcomers with captain, party, or staff access can join only before `departAt` up to `KT_CREW_MAX` (`8`). Hidden staff spectators occupy no slot. If full, `idlePlaces` and `freePlace` (`src/net/ketch/ketchBrain.js`, called by `_ktFreePlace` in `server/src/index.js`) reclaim a slot only from a non-captain absent for `KT_PLACE_KEEP_MS` (`5 min`) who has left the captain's party and has not fought the Warden. Clients cache their boarded ship and party ID in `KT_SHIP_KEY` to return to the same instance across reconnects.
 

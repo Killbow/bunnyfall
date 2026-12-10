@@ -27,7 +27,7 @@ invariants:
   - "While a family holds a chosen path, every sibling path in that family evaluates to `'closed'` unless its skill pair already evaluates to `'never'` or `'slots'`; resetting a path does not refund any spent mastery slot."
   - "Since R6.2b (M15) `SPEC_FAMILIES` is `['arcane']`: the martial family, its paths and its reset are retired (`martial-specializations-overview`)."
   - "`SPEC_RESET_GOLD` (`200000` in `src/characters/arcanePaths.js`) is charged via `payUndoable` in `resetSpec` (`src/characters/specReset.js`), which clears `arcanePath` to `null`, sets the family prompted flag to `true`, and recalculates `computeEntityMods`."
-  - "chooseNow calls computeEntityMods right after a successful choose so a passive's stats apply at once; the reset in src/characters/specReset.js recalculates its own."
+  - "chooseNow calls computeEntityMods right after a successful choose so a passive's stats apply at once; the reset in src/characters/specReset.js does its own recalculation."
 traps:
   - "The guard that blocks resetting when no alternative path could ever open (`growth.spec.reset.only`) is enforced only in the UI model (`resetModel` and `afterReset` in `src/ui/growth/specGuide.js`); `specResetRefusal` in `src/characters/specReset.js` checks only the family, held path, and gold."
   - "Offline resets draw only from inventory coins and letters of credit (`src/justice/court.js`), whereas online realm resets also draw from the Empire account (`REALM_EMPIRE_ACCOUNT` via `accountOfSave` in `src/net/realmGoldLaw.js`)."
@@ -46,7 +46,7 @@ tags:
 
 `src/ui/growth/specGuide.js` and `src/characters/specReset.js` drive the Specializations page on the Growth tab, evaluating Arcane (`src/characters/arcanePaths.js`) path eligibility (the Martial family was retired in R6.2b) against mastered class skills (`src/characters/masterSkills.js`) and executing paid per-family path resets.
 
-## Unified Family Law and Path States
+## Unified Family Rules and Path States
 
 `FAMILY_LAW` (`src/ui/growth/specGuide.js`) holds the Arcane family behind an interface covering family skills, path definitions, the currently held path, currently open choices, reachability (`pathPossible`, requiring `masterableCount >= 2`), and selection (`choosePath`).
 

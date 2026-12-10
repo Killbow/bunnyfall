@@ -37,7 +37,7 @@ invariants:
   - "Slow-shed triggers when at least `SLOW_SHED_MIN` (`16`) D1 queries within `SLOW_SHED_SPAN_MS` (`30000`) average at least `SLOW_SHED_WAIT_MS` (`1000`), with each sample capped at `SLOW_SHED_TRIP_CAP_MS` (`5000`) in `noteD1Wait`."
   - "Session passes (`PASS_TTL_S = 300`, `PASS_RENEW_S = 60`, and `PASS_MAX_CHARS = 1024`) are minted only from primary D1 lookups."
 traps:
-  - "Unconstrained polled replica reads (`ANY_REPLICA_ROUTES`, kept empty) cause a bookmark spiral where slow primary responses advance `_d1Era` and force subsequent reads back to primary."
+  - "Unconstrained polled replica reads (`ANY_REPLICA_ROUTES`, left empty) cause a bookmark spiral where slow primary responses advance `_d1Era` and force subsequent reads back to primary."
   - "`d1Overloaded` matches error code `7429`, which also fires on Worker CPU-limit resets."
   - "The blob and double positions of each Analytics Engine data point are the dataset columns, so new fields are appended and existing ones never move."
 tags:

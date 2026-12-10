@@ -46,6 +46,6 @@ marked. The `landmarks` row (on by default) switches them.
 Each kind has a generator in `gen/` building on `Kit` (hulls, lathes, extrusions, figures, ribs, shards, ships): a near
 mesh with its coarse solid and a coarse twin for distance. Builds run on a worker (`landmarkClient.js`), one per site.
 In its pixel a landmark sits at the lowest ground under its footprint, collides, keeps trees and World of Daggerfall
-sites off, and has a rest spot: three benches round a campfire. From afar it stands on the horizon. Reaching one shows
+sites off, and has a rest spot: three benches round a campfire. From afar it is visible on the horizon. Reaching one shows
 its name once and marks it on the travel map, the held map and the Land View. The Beacon burns at night and in rain;
 ravens circle the Crown by day.

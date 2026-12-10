@@ -24,11 +24,11 @@ related:
   - performance-priority-overview
 invariants:
   - "precipLawOn() is true only when snowGroundLawOn(), weatherMapOn(), and non-null airGround() all hold, and the page is online or ?biomeprecip is not 'off'. setPrecipLaw overrides it in tests."
-  - "snowGroundLawOn() requires ?snowground not 'off', isEnhanced() and the enhancedEnvironments pref."
-  - "src/scenes/world.js calls setAirGround(lawAirGround(...)) and createSnowCoverHost({ owns: precipLawOn, ... }). src/scenes/exterior.js calls setAirGround(null), so fixed cities keep DFU's seasonal law."
-  - "The classic lane keeps DFU's calendar word and ground archive swap 1:1."
+  - "snowGroundLawOn() requires ?snowground not 'off', isEnhanced(), and the enhancedEnvironments pref."
+  - "src/scenes/world.js calls setAirGround(lawAirGround(...)) and createSnowCoverHost({ owns: precipLawOn, ... }). src/scenes/exterior.js calls setAirGround(null), so fixed cities keep DFU's seasonal rule."
+  - "The classic lane keeps DFU's calendar weather type and ground archive swap 1:1."
 traps:
-  - "?biomeprecip=off is refused online (one room, one sky, one ground), so do not rely on it to disable the law in multiplayer."
+  - "?biomeprecip=off is refused online (one room, one sky, one ground), so do not rely on it to disable biome precipitation in multiplayer."
   - "Code comments still cite systems/weather/ and scenes/snowCoverHost.js. The live modules are under src/weather/ and src/world/."
 dfu:
   - Assets/Scripts/Terrain/TerrainMaterialProvider.cs
@@ -47,6 +47,6 @@ In Daggerfall Unity (`TerrainMaterialProvider.GetClimateInfo`), winter advances 
 
 ## Activation Gates and Scene Wiring
 
-- **Law gates (`src/weather/weatherSim.js`, `src/weather/snowCoverHost.js`):** `precipLawOn()` holds only when `snowGroundLawOn()`, `weatherMapOn()`, and a non-null `airGround()` (`src/weather/airGround.js`) are active, and either the session is online or `?biomeprecip` is not `'off'` (`setPrecipLaw` overrides this in tests). Online sessions ignore `?biomeprecip=off` so all peers share identical sky and ground state. `snowGroundLawOn()` requires `isEnhanced()`, the `enhancedEnvironments` preference, and `?snowground` not set to `'off'`.
-- **World versus fixed exterior scenes (`src/scenes/world.js`, `src/scenes/exterior.js`):** Streaming overworld sessions wire `setAirGround(lawAirGround(...))` and `createSnowCoverHost({ owns: precipLawOn, ... })`. Fixed exterior scenes call `setAirGround(null)`, retaining the classic seasonal calendar law, and the classic lane preserves the calendar weather word and archive swap of Daggerfall Unity 1:1.
-- **Continuous share versus discrete word:** Snow share is continuous, whereas the discrete weather word is its rounded summary for flags and music.
+- **Precipitation gates (`src/weather/weatherSim.js`, `src/weather/snowCoverHost.js`):** `precipLawOn()` holds only when `snowGroundLawOn()`, `weatherMapOn()`, and a non-null `airGround()` (`src/weather/airGround.js`) are active, and either the session is online or `?biomeprecip` is not `'off'` (`setPrecipLaw` overrides this in tests). Online sessions ignore `?biomeprecip=off` so all peers share identical sky and ground state. `snowGroundLawOn()` requires `isEnhanced()`, the `enhancedEnvironments` preference, and `?snowground` not set to `'off'`.
+- **World versus fixed exterior scenes (`src/scenes/world.js`, `src/scenes/exterior.js`):** Streaming overworld sessions wire `setAirGround(lawAirGround(...))` and `createSnowCoverHost({ owns: precipLawOn, ... })`. Fixed exterior scenes call `setAirGround(null)`, retaining the classic seasonal calendar rule, and the classic lane preserves the calendar weather type and archive swap of Daggerfall Unity 1:1.
+- **Continuous share versus discrete weather type:** Snow share is continuous, whereas the discrete weather type is its rounded summary for flags and music.

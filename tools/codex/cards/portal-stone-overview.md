@@ -34,14 +34,14 @@ invariants:
   - "`PORTAL_STONE_TEMPLATE = 572` (beside `WELKYND_SHARD_TEMPLATE = 571`) is `bound: true, stackable: true`, group `UselessItems2` (not Gems), Diamond art archive 254 record 3, `baseWeight` 0.25; it is listed in `BOUND_TEMPLATES` in `src/net/realmTradeLaw.js`."
   - "`portalHold` checks in order: dead or busy (`'busy'`), `duel`, `siege`, `enemies`, `journey`; `portalDoorRefusal` asks it at the door and at the pick, and `portalGates.tick` asks it at the step (a `'busy'` step refusal is silent)."
   - "`openPortalStone` opens the travel map in teleport mode with `travelOptions: () => null` (no fee); `standPortal` spends exactly one stone (`spendPortalStone`) from the source list only after a pick and a successful `portalStonePlace`."
-  - "`portalPlace` stands the portal `PORTAL_AHEAD = 2` m along camera yaw, pulled `PORTAL_WALL_GAP = 0.6` m short of a wall, refused `'room'` under `PORTAL_MIN_AHEAD = 1.2` m and `'ground'` with no ground within `PORTAL_GROUND_PROBE = 3` m below a point 1 m over the feet."
-  - "A portal stands `PORTAL_OPEN_MS = 30000`; entry is only an outside-to-inside step (`portalStepIn`) within `PORTAL_REACH = 0.9` m horizontal and `PORTAL_REACH_Y = 2` m vertical; arrival is `teleportTo` (`portalArrive`)."
+  - "`portalPlace` places the portal `PORTAL_AHEAD = 2` m along camera yaw, pulled `PORTAL_WALL_GAP = 0.6` m short of a wall, refused `'room'` under `PORTAL_MIN_AHEAD = 1.2` m and `'ground'` with no ground within `PORTAL_GROUND_PROBE = 3` m below a point 1 m over the feet."
+  - "A portal stays open for `PORTAL_OPEN_MS = 30000`; entry is only an outside-to-inside step (`portalStepIn`) within `PORTAL_REACH = 0.9` m horizontal and `PORTAL_REACH_Y = 2` m vertical; arrival is `teleportTo` (`portalArrive`)."
 traps:
   - "Steps are forgotten across ticks more than `PORTAL_STEP_GAP_MS = 250` ms apart or feet jumping more than `PORTAL_STEP_JUMP = 1.5` m, so a portal opened on someone or outside a door takes nobody."
   - "A sealing portal (last `PORTAL_MS.close` ms of its life, `src/travel/portalFx.js`) refuses entry."
   - "Only the streaming world (`src/scenes/world.js`) wires `openPortal`; interiors and dungeons refuse with `PORTAL_TEXT.notHere`, and standalone `src/scenes/exterior.js` refuses with `PORTAL_TEXT.noStreet`. A made level rule `portalStone: 'refused'` also refuses."
-  - "Any load (`restoresSoFar` changing) clears every standing portal in `src/scenes/frame/inputFrame.js`."
-  - "A second own portal is refused at the door (`PORTAL_TEXT.standing`) while `portalGates.mine()` stands."
+  - "Any load (`restoresSoFar` changing) clears every open portal in `src/scenes/frame/inputFrame.js`."
+  - "A second own portal is refused at the door (`PORTAL_TEXT.standing`) while `portalGates.mine()` returns an open portal."
 dfu: []
 tags:
   - "portal-stone"

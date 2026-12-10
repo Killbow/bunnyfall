@@ -32,9 +32,9 @@ invariants:
   - "`STAR_ROCK_M` (28 m) strips World of Daggerfall rocks around the impact center to clear the `STAR_BARE_R` (9.6 m) inner crater, the `STAR_STAND_R` (14-20 m) outer ring, and a walkable perimeter."
   - "The local encounter owner spawns at most `STAR_LIVE_MAX` (45) concurrent enemies, matching the `WOD_STAR_PUPPETS_MAX` (45) remote puppet budget tracked separately from camp populations."
 traps:
-  - "The client presence and leash boundary `STAR_SAY_M` (55 m) is intentionally tighter than the relay validation radius `STAR_REACH_M` (60 m) so departing owners hand off before their words go out of range."
+  - "The client presence and leash boundary `STAR_SAY_M` (55 m) is intentionally tighter than the relay validation radius `STAR_REACH_M` (60 m) so departing owners hand off before their messages go out of range."
   - "Unprovoked melee attackers flagged with `huntsStar` prioritize the star core at `STAR_HUNT_PRIORITY` (+40) until struck by a defender, which redirects their aggro onto the attacker."
-  - "Each `starRoll` use takes its own index block (gate spot under 100, sites 100+, rosters 300+, circle 500+, ring angle 700 + w, night sky 900+, and stand places from `STAR_STAND_ROLLS` (1000) with radii 200 past it), so no two rolls of a star overlap."
+  - "Each `starRoll` use takes its own index block (gate spot under 100, sites 100+, rosters 300+, circle 500+, ring angle 700 + w, night sky 900+, and standing positions from `STAR_STAND_ROLLS` (1000) with radii 200 past it), so no two rolls of a star overlap."
 dfu: []
 tags:
   - starfall

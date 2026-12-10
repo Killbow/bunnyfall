@@ -115,6 +115,29 @@ function buildTagMeta() {
 // base is './' - RELATIVE, so the same build serves from a project path
 // (lattymoy.github.io/daggerfall-js-source/) and from the apex of the
 // custom domain (daggerfalljs.dev, U64) without a rebuild.
+const LAB_PAGES = {
+  viewer: 'viewer.html',
+  sky: 'sky.html',
+  water: 'water.html',
+  ketch: 'ketch.html',
+  abyss: 'abyss.html',
+  spire: 'spire.html',
+  critters: 'critters.html',
+  cards: 'cards.html',
+  mwInspect: 'mw-inspect.html',
+  mwViewer: 'mw-viewer.html',
+  enhanced: 'enhanced.html',
+  menu: 'menu.html',
+  chargen: 'chargen.html',
+  menuRedesign: 'menu-redesign.html',
+  menuPixel: 'menu-pixel.html',
+  grassProto: 'grass-proto.html',
+  levelUp: 'levelup.html',
+  firmament: 'firmament.html',
+  growth: 'growth.html',
+};
+const BUILD_LABS = process.env.BUNNYFALL_BUILD_LABS === '1';
+
 export default defineConfig({
   base: './',
   // BUNNYFALL: the local test (selfhost/start.mjs) answers here as the box's Caddy does in production.
@@ -183,11 +206,8 @@ export default defineConfig({
     // statically joins the host's chunk - pixelBuild.js is in it. Only a
     // dynamic import takes code out; lower this when one does.)
     chunkSizeWarningLimit: 2_750,
-    // EVERY ROOT PAGE: the game, the voxel editor (viewer.html), the labs
-    // and the prototypes. None carries game data - a page that draws the
-    // game's art asks for the user's own ARENA2. AUDIT 68: a root page
-    // missing here works under `npm run dev` and silently never ships;
-    // test/tooling/audit68_repo.test.js holds every tracked root *.html to a key.
+    // Every root page that ships. The labs and prototypes (LAB_PAGES) ship only with BUNNYFALL_BUILD_LABS=1, and
+    // every root page still works under `npm run dev`.
     rollupOptions: {
       // BUILD-LEFTOVERS: one warning is the design, not a fault. hudLayout.js
       // loads revenantCard.js dynamically (the HUD preview's ghost) because
@@ -223,69 +243,13 @@ export default defineConfig({
         guide: 'guide/index.html',
         terms: 'terms/index.html',
         privacy: 'privacy/index.html',
-        viewer: 'viewer.html',
-        sky: 'sky.html',   // ES1: the enhanced sky lab
-        water: 'water.html', // WATER1: the enhanced water lab (src/tools/waterLab.js)
-        ketch: 'ketch.html', // KETCH: the sky-ketch Mzunthar, made in code, drawn by the game's renderer (src/tools/ketchLab.js)
-        abyss: 'abyss.html', // SD-LAB: the Shattered Hour and the Rift, made in code, drawn by the game's renderer (src/tools/abyssLab.js)
-        spire: 'spire.html', // EG-G2: an Elite Breach's circle in its band's dress, made in code (src/tools/spireLab.js) - tools/spireLabProbe.mjs
-        critters: 'critters.html', // the wild critters lab (src/tools/critterLab.js) - tools/crittersLabProbe.mjs
-        cards: 'cards.html', // CARDS3: the card table lab (src/tools/cardsLab.js) - tools/cardsProbe.mjs
-        // MW-D: the Morrowind data inspector. Reads a player's own
-        // archives and reports what is IN them; it draws nothing, stores
-        // nothing and is wired to nothing the game runs. It exists
-        // because the reverted first-person arc asked for a skeleton
-        // file that is not in Morrowind.bsa and never said so.
-        mwInspect: 'mw-inspect.html',
-        // MW-IMPORT SLICE 2: the Morrowind mesh viewer - user-supplied
-        // Morrowind.bsa / loose NIFs through a picker, nothing baked in.
-        // Doubles as the record-coverage scout for the strict NIF reader,
-        // and as the visual proving ground the first-person rig has to
-        // pass before it goes anywhere near the game.
-        mwViewer: 'mw-viewer.html',
-        // A PROTOTYPE, and deployed on purpose: a design that claims to
-        // adapt to a phone has to be opened on one.
-        enhanced: 'enhanced.html',
-        // The same, for the FRONT DOOR - the four boot screens
-        // (title, launcher, splash, PICK03I0) as one menu.
-        menu: 'menu.html',
-        // And for the wizard behind it, one stage at a time.
-        chargen: 'chargen.html',
-        // THE MODERN DIRECTION (Mac, 2026-08-27): the Skyrim-esque
-        // main-menu redesign, self-contained, deployed for phone eyes.
-        menuRedesign: 'menu-redesign.html',
-        // The same direction cut in Daggerfall's own pixel idiom.
-        menuPixel: 'menu-pixel.html',
-        // THE GROUND PROTOTYPE (Mac, 2026-08-31: prototype the new
-        // ground textures and the 3D grass before any code change).
-        // Deployed on purpose - a look has to be judged on a real
-        // screen, and this one runs on the phone too. It touches
-        // nothing the game runs: its own page, its own shaders, and
-        // the tileset tools/groundProto.mjs writes into
-        // public/prototype/ground/.
-        grassProto: 'grass-proto.html',
-        // LV1: THE ASCENSION LAB - the enhanced level-up window over a
-        // made-up character, so the screen a player sees once a level
-        // can be opened on demand, at any size, with no ARENA2 on disk.
-        // tools/levelUpProbe.mjs drives this page.
-        levelUp: 'levelup.html',
-        // FIRM1: THE FIRMAMENT LAB - the passive tree's window over made-up purses, no service and no ARENA2, in either
-        // dress (`?dress=grimoire`), so the sky can be judged and driven by hand
-        firmament: 'firmament.html',
         staff: 'staff.html',
         skins: 'skins.html',   // BUNNYFALL: custom paperdolls (src/tools/skinsPage.js)   // BUNNYFALL: the staff page (src/tools/staffPanel.js)
-        // GROWTH: THE GROWTH TAB'S LAB - the pause window on its Growth tab over a made-up character, Firmament book and
-        // captain, no ARENA2 and no service, so the guide and the skies drawn in the pane can be driven by hand;
-        // tools/growthProbe.mjs drives this page.
-        growth: 'growth.html',
-        // The texture-archive contact sheet: every record of one
-        // TEXTURE.nnn laid out and numbered, to read off which record
-        // an item template points at. The player's own ARENA2 through
-        // a picker, like mw-inspect - nothing baked in.
-        archiveSheet: 'archive-sheet.html',
         // STUDIO1: THE STUDIO - every picture the port paints itself, as worn, each with its template to download, and the
         // artists' own pictures beside them (src/tools/studioLab.js; public/art/studio/README.md). No game data.
         studio: 'studio.html',
+        archiveSheet: 'archive-sheet.html',
+        ...(BUILD_LABS ? LAB_PAGES : {}),
       },
     },
   },
