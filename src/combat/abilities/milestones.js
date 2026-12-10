@@ -38,7 +38,7 @@ const loadout = new Map([
     description: `Cut while invoking a blessing that grants 8% Speed and a shield worth 12% of maximum health for ${rounds(25)} magic rounds.` }],
   [TANTO_MILESTONES[1], { kind: 'self', edgeRitual: true, fx: 'measure',
     spend: 6, cooldownMs: 15000, windUpMs: 230, activeMs: 250, recoveryMs: 350,
-    description: `Empower your next three damaging short-blade strikes for ${rounds(50) * ROUND_SECONDS} seconds. Stand for 25% extra damage or crouch as the ritual completes to recover 2% of maximum fatigue on hit.` }],
+    description: `Empower your next three damaging short-blade strikes for ${rounds(50) * ROUND_SECONDS} seconds. Stand for 25% extra damage, or crouch as the ritual completes to win back a third of its fatigue cost on each hit.` }],
   [TANTO_MILESTONES[2], { kind: 'self', fx: 'rally',
     selfEffect: [{ type: 9, subType: 4, rounds: 2, combatPercent: 8, companionRange: 8 }, { type: 35, subType: 255, rounds: 2, combatPercent: 24 }],
     spend: 8, cooldownMs: 18000, windUpMs: 370, activeMs: 370, recoveryMs: 560,

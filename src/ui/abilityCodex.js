@@ -55,8 +55,14 @@ export function abilityStatChips(ability, profile = null) {
     chips.push([t('abilities.chip.lasts', 'Lasts'), t('abilities.chip.lastsValue', '{rounds} magic rounds ({s} s)',
       { rounds: buffRounds(ability), s: buffRounds(ability) * ROUND_SECONDS })]);
   }
-  const shield = [].concat(delivery?.selfEffect ?? []).find(effect => effect?.type === 35);
-  if (shield) chips.push([t('abilities.chip.shield', 'Shield'), t('abilities.chip.shieldPoints', '{magnitude} points', { magnitude: shield.magnitude })]);
+  const shield = [].concat(delivery?.selfEffect ?? [], delivery?.crouchEffect ?? []).find(effect => effect?.type === 35);
+  // Every ability shield is a share of maximum health (combatPercent), and they share one pool (effects.js, ABL-05).
+  if (shield?.combatPercent != null) {
+    chips.push([t('abilities.chip.shield', 'Shield'), t('abilities.chip.shieldPercent', '{pct}% of maximum health', { pct: shield.combatPercent })]);
+    chips.push([t('abilities.chip.shieldBroken', 'If broken'), t('abilities.chip.shieldBrokenValue', 'no new shield until it runs out')]);
+  } else if (shield?.magnitude != null) {
+    chips.push([t('abilities.chip.shield', 'Shield'), t('abilities.chip.shieldPoints', '{magnitude} points', { magnitude: shield.magnitude })]);
+  }
   const recovery = (delivery ?? profile)?.cooldownMs;
   if (recovery) chips.push([t('abilities.chip.recovers', 'Recovers'), t('abilities.chip.seconds', '{s} s', { s: Math.round(recovery / 100) / 10 })]);
   if (delivery?.kind === 'melee') {

@@ -32,6 +32,7 @@ import { budgetedDelivery, meleeBeatMult, shotMult } from './damage.js';
 import { withBuffDuration } from './buffDuration.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
+import { abilityShieldGained, abilityShieldNote, abilityShieldState } from './abilityShieldNote.js';
 
 export { PREVIEW_THRUST } from './milestones.js';
 export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPlayable(id) || !!racialDelivery(id);
@@ -299,7 +300,7 @@ function release(cast, ctx) {
   const door = effects.length ? playerDoor() : null;
   if (effects.length && (!door?.castOnPlayer || door.player?.() !== ctx.entity)) return false;
   const applyEffect = () => {
-    if (!effects.length) return;
+    if (!effects.length) return null;
     const cam = ctx.tc.cam;
     const placement = effects.some(effect => effect.placed) && cam ? { eye: cam.pos, dir: abilityLook(cam) } : undefined;
     const payload = effects.map(effect => ({
@@ -308,21 +309,28 @@ function release(cast, ctx) {
         combatPercent: effect.combatPercent,
       }),
     }));
-    const icon = effects.some(effect => effect.type === 35) ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
+    const shields = effects.some(effect => effect.type === 35);
+    const icon = shields ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
+    const before = shields ? abilityShieldState(ctx.entity) : null;
     door.castOnPlayer({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
       { placement, companionRange: effects[0].companionRange });
+    // Ability shields share one pool (ABL-05): a recast can add nothing, and then it says so instead of showing a shield.
+    const after = before ? abilityShieldState(ctx.entity) : null;
+    const gained = !!before && !!after && abilityShieldGained(before, after);
     if (cam?.feet) {   // R8: the shield or buff it grants (a self cast already shows its buff at release)
-      const kind = effects.some(effect => effect.type === 35) ? 'shield' : delivery.kind === 'self' ? null : 'buff';
+      const kind = gained ? 'shield' : delivery.kind === 'self' ? null : 'buff';
       if (kind) showAbilityProc(cast.ability.id, kind, [cam.feet[0], cam.feet[1] + 1.1, cam.feet[2]], { yaw: cam.yaw });
     }
+    return before && after ? abilityShieldNote(before, after) : null;
   };
   if (delivery.kind === 'self') {
     if (delivery.accuracy) setRacialAccuracy(ctx.entity, delivery.accuracy);
     if (delivery.edgeRitual) beginEdgeRitual(ctx.entity, crouching, delivery.edgeRitualSeconds, delivery.spend);
-    applyEffect();
+    const shieldNote = applyEffect();
     const feet = ctx.tc.cam?.feet;
     if (feet) cue(delivery.fx === 'rally' ? 'rally' : 'markTarget', 'hit', ctx.tc.door, { at: [...feet], ground: feet[1] });
-    ctx.tc.say?.(delivery.edgeRitual ? (crouching ? 'Edge Ritual · Fatigue recovery' : 'Edge Ritual · Bonus damage') : cast.ability.name);
+    const line = delivery.edgeRitual ? (crouching ? 'Edge Ritual · Fatigue recovery' : 'Edge Ritual · Bonus damage') : cast.ability.name;
+    ctx.tc.say?.(shieldNote ? line + ' · ' + shieldNote : line);
     return true;
   }
   if (delivery.capstone) {
@@ -335,7 +343,8 @@ function release(cast, ctx) {
     const advance = delivery.stages?.[0]?.advance ?? delivery.advance;
     const started = advance ? startAdvance(cast, ctx, chain, advance) : startMelee(chain, ctx);
     if (started && cast.link) ctx.rig.link = null;
-    if (started) applyEffect();
+    const shieldNote = started ? applyEffect() : null;
+    if (shieldNote) ctx.tc.say?.(cast.ability.name + ' · ' + shieldNote);
     return started;
   }
   const { rig, tc } = ctx;
@@ -343,7 +352,8 @@ function release(cast, ctx) {
   const rain = cast.rain;
   if (delivery.rain && !rain) { tc.say?.('Aim at visible ground in range'); return false; }
   if (!tc.door?.fireArrow || !tc.cam || !tc.pw.machine.isBow || !tc.startSwing(cast.delivery.strike)) return false;
-  applyEffect();
+  const shotNote = applyEffect();
+  if (shotNote) tc.say?.(cast.ability.name + ' · ' + shotNote);
   rig.shot = { cast, load: abilityLoad(ctx.entity), rain };
   const profile = cast.delivery.rhythm;
   if (profile) {
