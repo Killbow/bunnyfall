@@ -181,6 +181,12 @@ export function planTerraces(loc, o) {
     const i = t % tw, j = (t - i) / tw;
     for (let y = Math.max(0, j - R0); y <= Math.min(th - 1, j + R0); y++) for (let x = Math.max(0, i - R0); x <= Math.min(tw - 1, i + R0); x++) rootFixed[find(x + y * tw)] = 1;
   }
+  // The town's own border stays on the ground too: a town without a wall has temples and shops at its edge, and the land
+  // past the border is not the plan's, so a level raised there would end in a drop with no retaining wall.
+  for (let t = 0; t < N; t++) {
+    const i = t % tw, j = (t - i) / tw;
+    if (i <= R0 || j <= R0 || i >= tw - 1 - R0 || j >= th - 1 - R0) rootFixed[find(t)] = 1;
+  }
 
   // The field: the crown's hill, leant by the land, roughened.
   let mx0 = Infinity, mz0 = Infinity, mx1 = -Infinity, mz1 = -Infinity;

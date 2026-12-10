@@ -233,3 +233,29 @@ test('the ground as drawn: a raised top is a slab on the town base, the ground o
   const tops = terraceTops(plan), P = tops.positions;
   for (let i = 0; i < P.length; i += 3) assert.ok(Math.abs(P[i + 1] - drawnFloor(plan, Math.min(P[i], 3 * T - 1e-6), Math.min(P[i + 2], T - 1e-6), 0, NaN)) < 1e-6 || P[i + 1] === 0);
 });
+
+test('real towns without a wall: their border stays on the ground, the raised ground inside', { skip: !A && 'set ARENA2_PATH', timeout: 300_000 }, async () => {
+  // Gothway Garden and Newtower rank as cities and have no wall: temples and shops stand at their edge. The land past
+  // the border is not the plan's, so a level raised there ended in a drop with no retaining wall.
+  const { openWorld } = await import('./lib/townModel.mjs');
+  const { makeBuildingKey } = await import('../src/talk/talkTopics.js');
+  const { townRank } = await import('../src/world/city/towerLaw.js');
+  const { townBuildingCount } = await import('../src/world/city/storeys.js');
+  const W = await openWorld(A);
+  const bd = (b, r) => b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[r];
+  for (const name of ['Gothway Garden', 'Newtower']) {
+    const town = W.openTown('Daggerfall', name), loc = town.layout;
+    assert.ok(!loc.blocks.some((b) => /^WALL/i.test(b.blockName ?? '')), `${name} has no wall`);
+    const rank = townRank({ buildings: townBuildingCount(loc) });
+    const plan = planTerraces(loc, { rank, town: (town.loc.mapTableData?.mapId ?? 0) >>> 0, lean: [0.5, 0.5], modelOf: W.modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r), typeOf: (b, r) => bd(b, r)?.buildingType ?? null });
+    assert.ok(plan, `${name} is raised`);
+    const { tw, th, level } = plan, R0 = TERRACE_LAW.rim;
+    let raised = 0;
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const l = level[i + j * tw];
+      if (l) raised++;
+      if (i <= R0 || j <= R0 || i >= tw - 1 - R0 || j >= th - 1 - R0) assert.equal(l, 0, `${name}: border tile ${i},${j} stays down`);
+    }
+    assert.ok(raised > 300, `${name}: ${raised} raised tiles inside`);
+  }
+});
