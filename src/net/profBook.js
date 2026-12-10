@@ -945,6 +945,7 @@ export function createProfBook({ door, storage = null, character = () => null, n
       ...(typeof h.watch === 'string' ? { watch: h.watch } : {}),
       ...(h.carry === true ? { carry: true, ...heldBody(h) } : {}),
       ...(h.territory === true ? { territory: true } : {}),
+      ...(typeof h.pal === 'string' ? { pal: h.pal, palLv: h.palLv } : {}),   // BUNNYFALL: a critter friend's help (world/critters/pals.js)
     };
     let r;
     sending.add(h.rid);

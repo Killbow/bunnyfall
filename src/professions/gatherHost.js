@@ -1,4 +1,5 @@
 // @ts-check
+import { palHarvestField, cheerPal } from '../world/critters/pals.js';
 import { utcDayOfMs, pixelKey, parseNodeKey, groundConfirmed } from '../net/nodeLaw.js';
 import { t } from '../ui/textManager.js';
 import { TERRAIN_SIZE } from '../world/terrainSampler.js';
@@ -572,7 +573,8 @@ export function createGatherHost(deps) {
       at: Math.floor(deps.nowMs() / 1000), ...((typeof a.ask === 'function' ? a.ask() : a.ask) ?? {}),
       ...(actMaterial(a) ? { material: actMaterial(a) } : {}),
       ...(deps.inTerritory?.() ? { territory: true } : {}),
-    }).then((r) => answered(a, r, before), () => {});
+      ...palHarvestField(a.profession, a.harvest),   // BUNNYFALL: a critter friend's help (world/critters/pals.js)
+    }).then((r) => { if (r?.ok && palHarvestField(a.profession, a.harvest).pal) cheerPal(); answered(a, r, before); }, () => {});
     // The node goes with the act, not the service's answer; a blow still in the air takes it as it lands.
     if (lands > 0) a.landing = true;
     else fallNow(a);

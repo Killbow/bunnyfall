@@ -3160,6 +3160,12 @@ export function createWorldModes(host) {
       return;
     }
     if (questBridge && person?.isPerson) questBridge.machine.setLastNPCClicked(npcData());
+    // QUEST-FILES (quests/talkDoor.js): a quest file's character stood here speaks its conversation first, as a building's
+    // own NPC does in openStaticNpc; without this a stage-format guide (LG01's Hollis Grane) took the click and said nothing.
+    if (person?.isPerson) {
+      const data = { ...npcData(), billboardArchiveIndex: s.archive, billboardRecordIndex: s.record };
+      if (questTalkFirst(data, { behaviour: s.behaviour, face: staticNpcPortrait(data), other: () => popupTalkToStaticNpc(data, { questFirst: false }) })) return;
+    }
     // AUDIT 24 (wave 25): PlayerActivate keeps DoClick's bool. The
     // quest-resource arm (:326-339) calls it and FALLS THROUGH to the
     // building/door/NPC checks either way, and StaticNPCClick
@@ -9872,7 +9878,7 @@ export function createWorldModes(host) {
     return ok;
   }
   // BUNNYFALL (2026-12-10, Legend of the Bay): an arena's ask takes the player out of a building or a dungeon first, then into the arena
-  const legendArenas = createLegendArenas({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), peers: () => (host.peers?.() ?? []).map((p) => p?.feet),
+  const legendArenas = createLegendArenas({ renderer, say: (x) => say(x), loc: () => dungeonLoc, shake: (k) => host.shakeCamera?.(k), hidden: () => !!townTalk?.hudHidden, feet: () => (playerEntity.health > 0 ? player.pos : null), peers: () => (host.peers?.() ?? []).map((p) => p?.feet),
     hurt: (share) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); },
     enter: (r) => { const go = () => { setTimeout(() => { void enterLegendArena(r); }, 0); }; if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)?.name !== r.stage) pendingDungeonExit = go; },
     leave: () => { if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)) pendingDungeonExit = true; } });
@@ -11393,7 +11399,8 @@ export function createWorldModes(host) {
         // carries the composition and why that order).
         _dgNear,   // EL1: the installed set's cap
         abyssCandle(dungeonCtx.candleLight(), _abyss), _abyss?.torchOff ? null : _dgTint(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.peerLights?.({ torches: !_abyss?.torchOff }) ?? []).map((l) => abyssCandle(_dgTint(l), _abyss)), ...dungeonCtx.campLights().map(_dgTint), ...dungeonCtx.torchLights().map(_dgTint), ...(_mineLighting ? mineHost.lampLights(cam.pos) : []), ...(dungeonCtx.sdEndLights?.() ?? []), ...(host.modeLights?.() ?? []));   // OH-E: the abyss's candle at half, its torch put out; AUDIT PRE-MERGE 0928 M4: and the others' (PEERLIGHT1/2), as on their own screens; X11 the Light effect's candle; T1 the torch. DISC19-B: the DUNGEON's engine's candle - every cast down here is the context's engine's, and this host's own `magic` is not updated underground (its candle stood dark, or lit at the street it was cast on); HT1 the dropped lights; SURV3 the campfires; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does
-      renderer.setPointLights(_dgLit.data, null, (_dgFade && capFadePairs(_dgLit.data, _dgLit.data.length / 4 - _dgNear.data.length / 4, cam.pos, renderer.maxPointLights, _dgLit.colors)) || _dgLit.colors);   // LA-AUDIT A5
+      const _dgCols = (_dgFade && capFadePairs(_dgLit.data, _dgLit.data.length / 4 - _dgNear.data.length / 4, cam.pos, renderer.maxPointLights, _dgLit.colors)) || _dgLit.colors;   // LA-AUDIT A5
+      renderer.setPointLights(_dgLit.data, null, legendArenas.lamps(dungeonLoc, { data: _dgLit.data, colors: _dgCols }) ?? _dgCols);   // Legend arenas: a fight's turn colours the lamps
       // WB3b: the braziers, in their own fire's colour, after the player's lights; WB4: and the glow on the boss - WB9b: the
       // fight's own lights first (his glow, the crystals, the spoils), then the braziers nearest first, so the renderer's
       // cap drops a far court's fire, never him

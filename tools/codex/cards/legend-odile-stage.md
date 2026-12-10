@@ -14,9 +14,12 @@ files:
   - src/guilds/bunnyServices.js
   - src/scenes/dungeonContext.js
   - tools/odileStage.test.mjs
+  - src/systems/legend/odileShow.js
+  - src/audio/legendBand.js
 routes: []
 tables: []
 related:
+  - legend-fight-staging
   - legend-james-chase
   - legend-corvin-orrery
   - quest-system-overview
@@ -26,6 +29,7 @@ invariants:
   - "A strike is a melee swing's hit frame (`legendSwing` in `dungeonContext.js`), judged against the nearest mark: `PERFECT_MS`, `GOOD_MS`; an off strike within `SPOIL_MS` spends that mark."
   - "`VERSE_WIN` of 8 marks wins a verse; `LOSE_MAX` lost verses restart the song; five verses note `odile-song`, then `leave()` after `DONE_HOLD_S`."
   - "Rushers jostle the player (push plus one hit off the verse, then `JOSTLE_COOL_MS`). A swing within `SHOVE_REACH_M` in the cone shoves and stuns; nobody is hurt."
+  - "The probe can start the song at a verse (`__legendArena('odile', 'verse4')`); a restart resets the staging (`dress.reset`)."
 traps:
   - "Each client runs its own hall: crowd, marks and verses are not shared, and only party credit shares the win."
   - "The crowd walks through tables and steps straight up the stage front."

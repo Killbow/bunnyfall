@@ -16,6 +16,7 @@ import { blightRead, blightPush } from '../blight.js';
 import { eliteDungeonsRead, eliteDungeonSummon, eliteDungeonClear } from '../eliteDungeons.js';
 import { garrisonsRead, garrisonRecruit, garrisonOrders, garrisonDismiss } from '../garrisons.js';
 import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore } from '../farms.js';
+import { farmPal } from '../farmPals.js';   // BUNNYFALL: critter friends' treats and baskets
 import { farmGarden } from '../farmGardens.js';
 import { farmMarket } from '../farmMarkets.js';
 import { vanishSet, greedGive, greedMine, greedClaim } from '../staffCommands.js';
@@ -124,9 +125,9 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
     if (request.method !== 'POST') return no('method', 405, origin);
     return json(await territoriesRead(ctx), 200, origin);
   }
-  if (path === '/v1/farms' || path === '/v1/farms/buy' || path === '/v1/farms/crop' || path === '/v1/farms/release' || path === '/v1/farms/chore' || path === '/v1/farms/garden' || path === '/v1/farms/market') {
+  if (path === '/v1/farms' || path === '/v1/farms/buy' || path === '/v1/farms/crop' || path === '/v1/farms/release' || path === '/v1/farms/chore' || path === '/v1/farms/garden' || path === '/v1/farms/market' || path === '/v1/farms/pal') {
     if (request.method !== 'POST') return no('method', 405, origin);
-    const act = { '/v1/farms': farmsRead, '/v1/farms/buy': farmBuy, '/v1/farms/crop': farmCrop, '/v1/farms/release': farmRelease, '/v1/farms/chore': farmChore, '/v1/farms/garden': farmGarden, '/v1/farms/market': farmMarket }[path];
+    const act = { '/v1/farms': farmsRead, '/v1/farms/buy': farmBuy, '/v1/farms/crop': farmCrop, '/v1/farms/release': farmRelease, '/v1/farms/chore': farmChore, '/v1/farms/garden': farmGarden, '/v1/farms/market': farmMarket, '/v1/farms/pal': farmPal }[path];
     const r = await act({ ...ctx, env, bucket: env.SAVES }, who.player, body ?? {});
     if (r.error === 'seq') return json({ error: 'seq', seq: r.seq }, 409, origin);
     return 'error' in r ? no(r.error, r.error === 'guilds-need-account' ? 403 : r.error === 'lease' || r.error === 'realm-gold' ? 409 : r.error === 'no-guild' ? 404 : 409, origin) : json(r, 200, origin);

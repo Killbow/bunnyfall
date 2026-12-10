@@ -47,6 +47,7 @@ import { shownEquipTable } from '../characters/lookHidden.js';
 import { peerHeard } from './peerFx.js';
 import { PeerGatherSounds, peerGatherSwing, peerKneeling } from './peerGather.js';
 import { skinSeatOrigin } from './skinRiders.js';
+import { palOut } from '../world/critters/pals.js';   // BUNNYFALL: critter friends, the look's `pa`
 
 export const CORPSE_MS = 60_000;
 export const CORPSES_MAX = 32;
@@ -197,7 +198,7 @@ export function ownLayeredGear(entity = null) {
   } catch { return null; }
 }
 
-export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayeredGear(entity), skin = lookSkinId() } = {}) {
+export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayeredGear(entity), skin = lookSkinId(), pal = palOut() } = {}) {
   const items = [];
   const table = entity ? shownEquipTable(equipTableOf(entity)) : [];
   for (let slot = 0; slot < table.length; slot++) {
@@ -215,7 +216,7 @@ export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayer
   // so a look without them keeps the serialized bytes the cache key and hello already used.
   const klass = careerName(entity);
   const dr = dollRaceOf(entity);
-  return { race: artRaceOf(entity), gender: entity?.gender ?? 'male', faceIndex: entity?.faceIndex ?? 0, ...(dr !== artRaceOf(entity) ? { dr } : {}), ...(klass ? { class: klass } : {}), ...(Number.isInteger(eotbSet) ? { eo: eotbSet } : {}), ...(layered === 1 || layered === 2 ? { lg: layered } : {}), ...(skin ? { sk: skin } : {}), items };
+  return { race: artRaceOf(entity), gender: entity?.gender ?? 'male', faceIndex: entity?.faceIndex ?? 0, ...(dr !== artRaceOf(entity) ? { dr } : {}), ...(klass ? { class: klass } : {}), ...(Number.isInteger(eotbSet) ? { eo: eotbSet } : {}), ...(layered === 1 || layered === 2 ? { lg: layered } : {}), ...(skin ? { sk: skin } : {}), ...(pal ? { pa: pal } : {}), items };
 }
 
 const _keyOf = new WeakMap();

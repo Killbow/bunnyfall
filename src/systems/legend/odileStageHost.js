@@ -15,6 +15,7 @@ import { createOdilePlate } from '../../ui/legend/odilePlate.js';
 import { noteAct } from '../questlines/qlActs.js';
 import { setLegendArena, legendRoomKey } from './legendBus.js';
 import { t } from '../../ui/textManager.js';
+import { createOdileDressing } from './odileShow.js';
 import {
   ODILE_ARRIVE_YAW, ODILE_AMBIENT, ODILE_FOG, ODILE_EXIT_AT, ODILE_EXIT, ODILE_AT, ODILE_TEXT, ODILE_VERSE_TEXT, ODILE_DONE_HOLD_S,
   PEOPLE_ARCHIVE, ODILE_RECORD, JOSTLE_PUSH, personHeight, odileStart, odileStep, odileStrike, odileShove, odileVerseTune, onOdileStage,
@@ -29,15 +30,17 @@ const word = (/** @type {readonly string[]} */ [en, key]) => t(`legend.odile.${k
  * A Legend arena host (legendStages.js): `enter` asks the world for the made level named `stage: 'odile'`.
  * @param {{ renderer: any, say: (text: string) => void, enter: (r: any) => void, leave: () => void, loc?: () => any,
  *   feet?: () => number[] | null, peers?: () => Array<number[] | null | undefined>, now?: () => number,
- *   note?: (act: string) => void, synth?: any, plate?: () => any, push?: (dir: number[]) => void }} deps
+ *   note?: (act: string) => void, synth?: any, plate?: () => any, push?: (dir: number[]) => void,
+ *   shake?: (k: number) => void, hidden?: () => boolean, dress?: () => any }} deps
  */
 export function createOdileStageHost({
   renderer, say, enter, leave, loc = () => null, feet = () => null, peers = () => [], now = () => performance.now(),
   note = (act) => { noteAct(act); }, synth = null, plate = () => createOdilePlate(), push = (dir) => { queueBlowEffect({ ...blowEffectOf('lunge'), push: JOSTLE_PUSH }, 0, dir, null); },
+  shake = () => {}, hidden = () => false, dress = () => createOdileDressing({ shake, hidden }),
 }) {
   /** @type {any} */ let voice = synth;
   /** @type {any} */ let hud = null;
-  /** @type {{ ctx: any, st: import('./odileStageLaw.js').OdileState, odile: any, crowd: any[], last: number, doneAt: number, saidJostle: number, jostles: number, shoves: number } | null} */
+  /** @type {{ ctx: any, st: import('./odileStageLaw.js').OdileState, odile: any, crowd: any[], last: number, doneAt: number, saidJostle: number, jostles: number, shoves: number, dress: any } | null} */
   let hall = null;
   const sing = (/** @type {number} */ verse) => {
     try {
@@ -53,10 +56,17 @@ export function createOdileStageHost({
     isHere: isOdileStage,
     hit: (r, blocks) => odileStageHit(r, blocks),
     arriveYaw: ODILE_ARRIVE_YAW,
-    look: Object.freeze({ ambient: ODILE_AMBIENT, fog: ODILE_FOG, night: false, sky: false, gazing: false }),
-    /** The duel stage began: start the song over here, or take the player into the hall for it. */
-    ask() {
-      if (hall && isOdileStage(loc())) { hush(); hall.st = odileStart(); hall.doneAt = 0; say(word(ODILE_TEXT.begin)); return true; }
+    // The stage light changes with the verses and pulses on the beat (odileShow.js); the lamplight outside a duel.
+    look: Object.freeze({ get ambient() { return hall?.dress?.ambient ?? ODILE_AMBIENT; }, get lamp() { return hall?.dress?.lamp ?? null; }, fog: ODILE_FOG, night: false, sky: false, gazing: false }),
+    /** The duel stage began: start the song over here (the probe can name a verse, `verse4`), or take the player into the hall for it. */
+    ask(ask) {
+      if (hall && isOdileStage(loc())) {
+        hush(); hall.st = odileStart(); hall.doneAt = 0; hall.dress?.reset(hall.crowd);
+        const from = /^verse([1-5])$/.exec(String(/** @type {any} */ (ask)?.part ?? ''));
+        if (from) hall.st.verse = Number(from[1]) - 1;
+        say(word(ODILE_TEXT.begin));
+        return true;
+      }
       const key = legendRoomKey() ?? 'solo';
       enter({ stage: 'odile', key, ...legendStagePixel(key) });
       return true;
@@ -69,8 +79,9 @@ export function createOdileStageHost({
       if (Array.isArray(ctx.exitDoors)) ctx.exitDoors.length = 0;
       ctx.exitDoors?.push(legendStageExitDoor(ODILE_EXIT_AT, ODILE_EXIT, { x: 0, y: 0, z: -1 }));
       ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: word(ODILE_TEXT.wayOut) } : null));
-      const here = { ctx, st: odileStart(), odile: null, crowd: /** @type {any[]} */ ([]), last: now(), doneAt: 0, saidJostle: 0, jostles: 0, shoves: 0 };
+      const here = { ctx, st: odileStart(), odile: null, crowd: /** @type {any[]} */ ([]), last: now(), doneAt: 0, saidJostle: 0, jostles: 0, shoves: 0, dress: dress() };
       hall = here;
+      here.dress?.open(now());
       const flat = (/** @type {number} */ rec) => Promise.resolve(ctx.standProfFlats?.(PEOPLE_ARCHIVE, rec, 1, [AWAY], { dynamic: true }));
       void flat(ODILE_RECORD).then((b) => { if (hall === here) here.odile = b ?? null; }, () => {});
       here.st.crowd.forEach((c, i) => { void flat(c.rec).then((b) => { if (hall === here) here.crowd[i] = b ?? null; }, () => {}); });
@@ -80,6 +91,7 @@ export function createOdileStageHost({
         if (hall !== here) return;
         hush();
         hud?.hide();
+        here.dress?.close();
         hall = null;
       });
     },
@@ -89,10 +101,13 @@ export function createOdileStageHost({
       const t0 = now(), dt = Math.min(0.25, Math.max(0, (t0 - hall.last) / 1000));
       hall.last = t0;
       const others = (peers() ?? []).filter((p) => Array.isArray(p)).map((p) => /** @type {number[]} */ (p));
-      const st = hall.st;
+      const st = hall.st, dressing = hall.dress;
+      // The title card first: the song waits for the opening to end.
+      const opening = !!dressing?.opening(t0);
       if (st.phase !== 'done') {
-        for (const ev of odileStep(st, t0, dt, { me: at, others })) {
-          if (ev.kind === 'verse') { sing(ev.verse ?? 0); say(word(ODILE_VERSE_TEXT[ev.verse ?? 0])); }
+        for (const ev of odileStep(st, t0, dt, { me: opening && st.phase === 'idle' ? null : at, others })) {
+          dressing?.event(ev, t0, at);
+          if (ev.kind === 'verse') { sing(ev.verse ?? 0); dressing?.verse(st, t0); say(word(ODILE_VERSE_TEXT[ev.verse ?? 0])); }
           else if (ev.kind === 'won') say(word(ODILE_TEXT.won));
           else if (ev.kind === 'lost') say(word(ODILE_TEXT.lost));
           else if (ev.kind === 'restart') say(word(ODILE_TEXT.restart));
@@ -111,14 +126,18 @@ export function createOdileStageHost({
       st.crowd.forEach((c, i) => { const b = hall?.crowd[i]; if (b) renderer?.moveBillboardBatch?.(b, [[c.at[0], c.at[1] + personHeight(c.rec) / 2, c.at[2]]]); });
       hud ??= plate();
       hud?.set(st, t0);
+      dressing?.frame(st, t0, { odile: hall.odile, crowd: hall.crowd, me: at });
       if (hall.doneAt && t0 >= hall.doneAt) { hall.doneAt = 0; leave(); }
     },
     /** A swing's hit frame in the hall: a strike on the song, and a shove for whoever stands in its way. */
     swing(eye, fwd) {
       if (!hall || !isOdileStage(loc())) return;
       const t0 = now();
-      odileStrike(hall.st, t0, onOdileStage(feet()));
-      hall.shoves += odileShove(hall.st, eye, fwd, t0);
+      const me = feet();
+      hall.dress?.strike(odileStrike(hall.st, t0, onOdileStage(me)), me);
+      const shoved = odileShove(hall.st, eye, fwd, t0);
+      hall.shoves += shoved;
+      if (shoved) hall.dress?.shoved(hall.st, t0);
     },
     /** For tests and the probe: the duel's phase, verse, score and the crowd's feet. */
     state: () => (hall ? {
@@ -128,6 +147,6 @@ export function createOdileStageHost({
       crowd: hall.st.crowd.map((c) => [Math.round(c.at[0] * 10) / 10, Math.round(c.at[1] * 10) / 10, Math.round(c.at[2] * 10) / 10]),
     } : null),
   };
-  setLegendArena('odile', () => api.ask({}));
+  setLegendArena('odile', (ask) => api.ask(ask ?? {}));
   return api;
 }

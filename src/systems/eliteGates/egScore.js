@@ -475,3 +475,6 @@ export function createSpireScoreHost({ music, now = () => Date.now() }) {
     get held() { return held; },
   };
 }
+
+/** The score writer the Spire's songs use, shared with the Legend fights' scores (src/audio/legendScore.js): the same voices, kit and mix. */
+export { makeSong as makeScoreSong };
