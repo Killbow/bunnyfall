@@ -23,6 +23,7 @@ related:
 invariants:
   - "A cast `name` is allowed only on a person or a `building` place, and must match `CAST_NAME`; a file holds at most `RUMOURS_MAX = 6` rumours."
   - "A person's fixed name is set by the compiled `name npc <symbol> <name>` line, the startup task's first, so nothing shows the drawn name; the save keeps it."
+  - "A named `building` place's name is set by `name place <symbol> <name>` (the site's `buildingName`, through the plaque's t() key), so the quest's messages, topics and log use it and not the drawn residence name."
   - "`topicTree.isBuildingQuestResource` lays a named place over the running quests' answer: its name always, and `locationWasMarkedOnMapByNPC` while its quest waits there."
   - "`machine.isActiveQuestBuilding` also answers true where a quest file's giver waits (`giverWaitsAt`), so that house opens at any hour and is not for sale until the player takes the quest."
 traps:
