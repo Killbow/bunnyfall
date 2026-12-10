@@ -5,6 +5,10 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: The Honor Shop tab now shows in the Decorate window in your home, your guild hall and your caravan rooms. It was missing because the window never received your Honor.
+- Fixed: Setting "Who may use" on a placed piece to Friends or Party now lets your friends or party use it. Until now it was saved with nobody on the list.
+- Changed: The Honor Shop is a page of its own: your Honor to spend, how you earn it, and each reward as a card with its picture, what it does, its cost and how much more Honor you need.
+- Changed: The Decorate window is tidier. Close and Decorators sit beside the window's name, the views are tabs with their counts, the Sort, Size and Show only filters fold behind a Filters button, the favourite star sits in each picture's corner, and the room tools no longer overlap their labels.
 - Fixed: With the Shift and Ctrl hotbar rows turned on, closing the pack or the spellbook (for example after changing weapons) no longer crashes the game.
 - Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
 - Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.
