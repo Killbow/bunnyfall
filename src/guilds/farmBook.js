@@ -1,5 +1,5 @@
 // @ts-check
-import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore, farmGardenAct, farmMarketAct } from '../net/accountClient.js';
+import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore, farmPalAct, farmGardenAct, farmMarketAct } from '../net/accountClient.js';
 import { marketToday, saleOf } from '../net/farm/marketLaw.js';
 import { walletReserve } from '../net/realmGoldLaw.js';
 import { inTerritory } from '../net/territoryLaw.js';
@@ -132,6 +132,7 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
     crop: (mapId, crop) => act(farmCrop, { mapId, crop }),
     release: (mapId) => act(farmRelease, { mapId }),
     chore: (mapId) => act(farmChore, { mapId }),
+    pal: (mapId, op, kind) => act(farmPalAct, { mapId, op, kind }),   // critter friends (world/critters/palFarm.js)
     garden: (mapId, action = {}) => {
       const door = io?.(), ch = character?.();
       return door && (ch || !action.op || action.op === 'read') ? farmGardenAct(door, { ...action, mapId, character: ch }) : Promise.resolve({ ok: false, error: 'offline' });

@@ -16,6 +16,8 @@ import {
   seenFromBehind, spotsNear, stepCritter, takeOne,
 } from './critterLaw.js';
 import { createCritterArt, critterRecord } from './critterArt.js';
+import { palTryRecruit, palTreats, palIsFriend } from './pals.js';
+import { PAL_TREATS } from './palLaw.js';
 
 const KEY = `${KIT_TARGET_PREFIX}critter|`;
 const REFRESH_S = 1;
@@ -30,6 +32,9 @@ export const CRITTER_TEXT = Object.freeze({
   already: (/** @type {string} */ name) => t('critter.already', '{name} is already full.'),
   nothing: (/** @type {string} */ name) => t('critter.nothing', '{name} sniffs at your hands hopefully. You have nothing to eat.'),
   spoiled: (/** @type {string} */ name) => t('critter.spoiled', '{name} sniffs your food and turns away. It has gone off.'),
+  give: (/** @type {string} */ treat) => t('critter.give', 'Give the {treat}', { treat }),
+  befriended: (/** @type {string} */ name, /** @type {string} */ treat) => t('critter.befriended', '{name} devours the {treat}, then takes your hand. She wants to come along with you!', { name, treat }),
+  treat: (/** @type {string} */ kind) => PAL_TREAT_NAMES[kind]?.() ?? PAL_TREATS[kind]?.name ?? kind,
   name: (/** @type {string} */ kind) => CRITTER_NAMES[kind]?.() ?? CRITTERS[kind]?.name ?? kind,
   blurb: (/** @type {string} */ kind) => CRITTER_BLURBS[kind]?.() ?? CRITTERS[kind]?.blurb ?? '',
 });
@@ -41,6 +46,13 @@ const CRITTER_NAMES = Object.freeze({
   puddling: () => t('critter.name.puddling', 'Puddling'),
 });
 /** @type {Readonly<Record<string, () => string>>} */
+const PAL_TREAT_NAMES = Object.freeze({
+  mosscap: () => t('pal.treat.mosscap', 'Mushroom Pie'), puddle: () => t('pal.treat.puddle', 'Smoked Fish Supper'),
+  wooly: () => t('pal.treat.wooly', 'Oat Cake'), fledge: () => t('pal.treat.fledge', 'Candied Apples'),
+  dumpling: () => t('pal.treat.dumpling', 'Seed Cake'), tritail: () => t('pal.treat.tritail', 'Meat Pie'),
+  puddling: () => t('pal.treat.puddling', 'Honey Pudding'),
+});
+/** @type {Readonly<Record<string, () => string>>} */
 const CRITTER_BLURBS = Object.freeze({
   mosscap: () => t('critter.blurb.mosscap', 'A shy forest girl with a mushroom cap.'),
   puddle: () => t('critter.blurb.puddle', 'A girl made of clear water, humming to herself.'),
@@ -50,6 +62,8 @@ const CRITTER_BLURBS = Object.freeze({
   tritail: () => t('critter.blurb.tritail', 'A three-tailed fox cat, watching you closely.'),
   puddling: () => t('critter.blurb.puddling', 'A wobbly pudding slime. It smells of caramel.'),
 });
+
+const carriesTreat = (/** @type {string} */ kind) => !palIsFriend(kind) && palTreats().some((x) => x.kind === kind);
 
 /** Fresh food is true, spoiled food false, anything else null. @param {any} item */
 export function freshFood(item) {
@@ -74,6 +88,8 @@ export function createCritters(w) {
   const live = new Map();
   /** Critters fed today (critterDayKey). */
   const fed = new Set();
+  /** Critters that left their spot today to come along as a friend (critterDayKey). */
+  const gone = new Set();
   let refresh = 0;
 
   /** @param {number} nx @param {number} nz */
@@ -92,12 +108,13 @@ export function createCritters(w) {
   function restock(here) {
     const d = day();
     for (const s of spotsNear(here, d)) {
-      if (live.has(s.cell) || !walkable(s.x, s.z)) continue;
+      if (live.has(s.cell) || gone.has(`${s.cell}@${s.day}`) || !walkable(s.x, s.z)) continue;
       live.set(s.cell, { c: critterOf(s), batch: null, at: null, aabb: { min: [0, 0, 0], max: [0, 0, 0] } });
     }
     const keep = KEEP_METRES * NATIVE_PER_METRE;
     for (const [cell, e] of live) if (Math.hypot(e.c.x - here.x, e.c.z - here.z) > keep) drop(cell);
     if (fed.size > 256) fed.clear();
+    if (gone.size > 64) gone.clear();
   }
 
   /** @param {any[]} batches @param {number[] | null} eye @param {number} dt */
@@ -143,6 +160,7 @@ export function createCritters(w) {
       const e = ofKey(key);
       if (!e) return null;
       const full = fed.has(critterDayKey(e.c));
+      if (carriesTreat(e.c.kind)) return { title: CRITTER_TEXT.name(e.c.kind), subs: [CRITTER_TEXT.hungry()], actions: [{ id: 'feed', label: CRITTER_TEXT.give(CRITTER_TEXT.treat(e.c.kind)) }] };
       return { title: CRITTER_TEXT.name(e.c.kind), subs: [full ? CRITTER_TEXT.full() : CRITTER_TEXT.hungry()], actions: full ? [] : [{ id: 'feed', label: CRITTER_TEXT.feed() }] };
     },
     activate(key, mode) {
@@ -150,6 +168,14 @@ export function createCritters(w) {
       if (!e) return false;
       const c = e.c, name = CRITTER_TEXT.name(c.kind);
       if (mode === 'info') { w.hint(CRITTER_TEXT.blurb(c.kind)); return true; }
+      // Her treat, traded at a Company farm, wins her over whatever else she ate today: she leaves her spot for the
+      // day to walk beside the player (pals.js, palHost.js).
+      if (palTryRecruit(c.kind).befriended) {
+        gone.add(critterDayKey(c)); drop(c.cell);
+        w.saved();
+        w.hint(CRITTER_TEXT.befriended(name, CRITTER_TEXT.treat(c.kind).toLowerCase()));
+        return true;
+      }
       if (fed.has(critterDayKey(c))) { w.hint(CRITTER_TEXT.already(name)); return true; }
       const list = w.items() ?? [];
       const pick = pickFood(list, c.kind, freshFood);

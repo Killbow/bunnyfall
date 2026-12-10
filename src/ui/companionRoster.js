@@ -20,6 +20,11 @@ import { minionRows, setMinionWaiting, releaseMinion } from '../systems/necroman
 import { servants as thrallServants, socials as thrallSocials, setDuty as setThrallDuty } from '../systems/vampire/thralls.js';
 import { thrallRank, DUTIES as THRALL_DUTIES } from '../systems/vampire/thrallLaw.js';
 import { archetypeName } from '../systems/vampire/bloodLaw.js';
+import { palFriends, palTreats, palOut, setPalOut } from '../world/critters/pals.js';   // BUNNYFALL: critter friends
+import { PAL_LEVEL_MAX, PAL_LEVEL_XP } from '../world/critters/palLaw.js';
+import { CRITTER_TEXT } from '../world/critters/critterHost.js';
+import { PAL_TEXT } from '../world/critters/palHost.js';
+import { critterArtUrl } from '../world/critters/critterArt.js';
 
 export const COMPANION_PAGE_SECTIONS = Object.freeze([(() => { const row = ['companions']; Object.defineProperty(row, 1, { enumerable: true, get: () => t('rvn.roster.rail', 'Companions') }); return Object.freeze(row); })()]);
 export const COMPANION_PAGE_STYLE_ID = 'companion-roster-css';
@@ -28,7 +33,7 @@ const SLOT_BOX = 40;
 let _icon = (p, box, onReady) => requestFittedIcon(p.archive, p.record, { box, dpr: Number(globalThis.devicePixelRatio) || 1, cap: 8, onReady });
 export function _setCompanionRosterIconForTests(fn) { _icon = fn ?? ((p, box, onReady) => requestFittedIcon(p.archive, p.record, { box, dpr: Number(globalThis.devicePixelRatio) || 1, cap: 8, onReady })); }
 
-export const companionPageShown = () => retinue().length > 0 || companionsWithYou() > 0 || thrallServants().length > 0;
+export const companionPageShown = () => retinue().length > 0 || companionsWithYou() > 0 || thrallServants().length > 0 || palFriends().length > 0 || palTreats().length > 0;
 
 export const COMPANION_PAGE_CSS = `
 .px-sys .cmp-slots { display: flex; gap: 8px; margin: 6px 0 4px; }
@@ -90,6 +95,7 @@ export const COMPANION_PAGE_CSS = `
 .px-sys .cmp-odds.is-good { color: #8fc7a0; }
 .px-sys .cmp-odds.is-fair { color: #e9c46a; }
 .px-sys .cmp-odds.is-grim { color: #ff8a78; }
+.px-sys .cmp-pal { height: ${FACE_BOX}px; background-repeat: no-repeat; background-size: 1200% 100%; background-position: 72.7273% 0; image-rendering: pixelated; }
 :root[data-plus-theme="stone"] .px-sys .cmp-sub, :root[data-plus-theme="stone"] .px-sys .cmp-foot, :root[data-plus-theme="stone"] .px-sys .cmp-slotline, :root[data-plus-theme="stone"] .px-sys .cmp-glabel, :root[data-plus-theme="stone"] .px-sys .cmp-gname.is-none, :root[data-plus-theme="stone"] .px-sys .cmp-gcond { color: #e2d9c4; }
 :root[data-plus-theme="stone"] .px-sys .cmp-gcond.is-off { color: #ff9b84; }
 :root[data-plus-theme="stone"] .px-sys .cmp-stars { color: #e2d9c4; }
@@ -398,6 +404,36 @@ function thrallRow(el, sv, { rerender, meter }) {
   return item;
 }
 
+// The idle frame's width over its height, per critter strip (public/art/bunnyfall-critters/<kind>.png, 12 frames).
+const PAL_ASPECT = Object.freeze({ mosscap: 56 / 111, puddle: 54 / 110, wooly: 60 / 109, fledge: 68 / 114, tritail: 50 / 54, dumpling: 40 / 47, puddling: 38 / 39 });
+function palRow(el, p, { rerender, meter }) {
+  const item = el('div', 'cmp-row');
+  const f = el('div', 'cmp-face');
+  f.setAttribute('aria-hidden', 'true');
+  const pic = el('div', 'cmp-pal');
+  pic.style.width = `${Math.round(FACE_BOX * (PAL_ASPECT[p.kind] ?? 0.5))}px`;
+  pic.style.backgroundImage = `url("${critterArtUrl(p.kind)}")`;
+  f.append(pic);
+  const text = el('div', 'cmp-text');
+  const head = el('div', 'cmp-head');
+  const out = palOut() === p.kind;
+  head.append(el('span', 'cmp-name', CRITTER_TEXT.name(p.kind)), el('span', `cmp-state${out ? '' : ' is-away'}`, out ? t('pal.roster.with', 'At your side') : t('pal.roster.home', 'At home')));
+  text.append(head, el('span', 'cmp-sub', `${PAL_TEXT.level(p.level)}. ${PAL_TEXT.helps(p.kind, p.level)}`));
+  if (p.level < PAL_LEVEL_MAX && typeof meter === 'function') {
+    const from = PAL_LEVEL_XP[p.level - 1], to = PAL_LEVEL_XP[p.level];
+    const hp = el('div', 'cmp-hp');
+    hp.append(meter(p.xp - from, to - from, 'verdigris'), el('span', 'cmp-hpn', `${p.xp - from} / ${to - from}`));
+    text.append(hp);
+  }
+  const acts = el('div', 'cmp-acts');
+  const b = keyed(el('button', `act${out ? '' : ' primary'}`, out ? t('pal.roster.sendHome', 'Send home') : t('pal.roster.call', 'Bring along')), `cmp-pal:${p.kind}`);
+  b.onclick = () => { setPalOut(out ? null : p.kind); rerender(); };
+  acts.append(b);
+  text.append(acts);
+  item.append(f, text);
+  return item;
+}
+
 export function drawCompanionsPage(detail, rerender, { el, divider, meter = null, here = null, kindName = null, stars = null } = /** @type {any} */ ({})) {
   ensureStyle(typeof document === 'undefined' ? null : document);
   const now = Math.floor(ownMinutes());
@@ -448,6 +484,15 @@ export function drawCompanionsPage(detail, rerender, { el, divider, meter = null
     detail.append(list);
     if (held.length) detail.append(el('p', 'cmp-slotline', t('thrall.roster.socials', 'Enthralled in town: {names}.', { names: held.map((x) => `${x.name} (${x.townName || '?'})`).join(', ') })));
     detail.append(el('p', 'cmp-foot', t('thrall.roster.haven', 'Prisoners, errands and kit are kept at your Haven: the door of a home you own.')));
+  }
+  const pals = palFriends(), treats = palTreats();
+  if (pals.length || treats.length) {
+    detail.append(divider(t('pal.roster.title', 'Critter friends')));
+    const list = el('div', 'cmp-list');
+    for (const p of pals) list.append(palRow(el, p, { rerender, meter }));
+    detail.append(list);
+    if (treats.length) detail.append(el('p', 'cmp-slotline', t('pal.roster.treats', 'Treats in your pack: {list}. Offer one to a wild critter of her kind.', { list: treats.map((x) => `${CRITTER_TEXT.treat(x.kind)}${x.n > 1 ? ` x${x.n}` : ''}`).join(', ') })));
+    detail.append(el('p', 'cmp-foot', t('pal.roster.foot', 'One friend walks with you at a time and takes no companion slot. Feed her from your pack, or bring her a basket of her crop at your Company\'s farm, to level her up.')));
   }
   if (!withYou.length && !away.length) {
     detail.append(el('p', 'px-note', t('rvn.roster.noneSworn', 'No revenant is sworn to you. Defeat one of your revenants and it will yield. Spare it, and it is yours.')));

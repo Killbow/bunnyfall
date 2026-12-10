@@ -43,6 +43,7 @@ import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
 import { talkPoseOf, talkPoseChanged, talkChatOf, isTalkGroup } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
 import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
+import { isPalKind } from '../world/critters/palLaw.js';   // BUNNYFALL: critter friends, the look's `pa`
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
 export { validIliacIn, validIliacOut };
@@ -1075,7 +1076,9 @@ export function validLook(look) {
   const sk = skinIdOk(look.sk) ? look.sk : null;
   // dr: the race the paperdoll is drawn as when it has its own art (race stays the race it borrows art from).
   const dr = typeof look.dr === 'string' && /^[A-Za-z]{1,16}$/.test(look.dr) ? look.dr : null;
-  return { race, gender, faceIndex, ...(klass ? { class: klass } : {}), ...(eo != null ? { eo } : {}), ...(lg ? { lg } : {}), ...(sk ? { sk } : {}), ...(dr ? { dr } : {}), items };
+  // pa: the critter friend walking with the player (world/critters/palLaw.js), a kind's id.
+  const pa = isPalKind(look.pa) ? look.pa : null;
+  return { race, gender, faceIndex, ...(klass ? { class: klass } : {}), ...(eo != null ? { eo } : {}), ...(lg ? { lg } : {}), ...(sk ? { sk } : {}), ...(dr ? { dr } : {}), ...(pa ? { pa } : {}), items };
 }
 export const FOOT_SKINS = 36;
 
