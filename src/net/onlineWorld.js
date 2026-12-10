@@ -452,42 +452,27 @@ export function createOnlineWorld(shared) {
     return dest ? { dest } : { error: 'unavailable' };
   }
 
-  let _renownCapHour = null;
-  // The service counts its bound by its own clock hour, so the hour is read on the shared clock,
-  // not this machine's.
-  const renownHour = () => Math.floor((Date.now() + shared._sharedOffsetMs) / 3_600_000);
-  const renownHourLeftMs = () => (renownHour() + 1) * 3_600_000 - (Date.now() + shared._sharedOffsetMs);
-  let _renownSentHour = null;
-
   const renownRose = (level) => {
     const was = shared.renownSaid ?? level - 1;
     shared.renownSaid = level;
     announceRenownRise(level, { stars: starsFor(level) - starsFor(was), say: (t) => townTalk.say(t) });
   };
-  let _renownRoom = null;
   const renownTracker = onlineOn ? createRenownTracker({
-    report: (c, xp, name, rid, region) => { _renownSentHour = renownHour(); return renownAccount.report(c, xp, name, rid, region); },
+    report: (c, xp, name, rid, region) => renownAccount.report(c, xp, name, rid, region),
     leave: (c, xp, name, rid, region) => renownAccount.leave(c, xp, name, rid, region),
     character: () => characterIdOf(playerEntity),
     region: () => { const px = playerTravelPixel(); const r = maps.getRegionIndexAt(px.x, px.y); return Number.isSafeInteger(r) ? r : null; },
     name: () => (typeof playerEntity?.name === 'string' ? playerEntity.name : null),
-    earning: () => !!shared.online && !seatOut() && _renownCapHour !== renownHour(),
+    earning: () => !!shared.online && !seatOut(),
     onAnswer: (data, sent) => {
       const a = renownAnswer(data, sent, shared.renownSaid);
       renownXpAdopt(a.xp);
-      if (a.room !== null) _renownRoom = { room: a.room, hour: renownHour(), xp: shared.renownXp };
       renownAdopt(a.level);
       if (a.order) shared.online?.sendRenownOrder?.(a.order, a.level);
       if (a.announce !== null) renownRose(a.announce);
-      // A cap is held only while the hour its report was sent in is still the page's hour.
-      if (a.capped) {
-        const hour = renownHour();
-        if (_renownSentHour === hour && _renownCapHour !== hour) { _renownCapHour = hour; tradeSay('You have earned the most Renown allowed this hour. Fighting still raises your skills.'); }
-      }
     },
     onStop: (error) => tradeSay(`${accountRefusalText(error)} This character is earning no Renown.`),
-    soon: () => renownReportSoon({ xp: shared.renownXp, pending: renownTracker?.pending() ?? 0, capped: _renownCapHour === renownHour(), hourLeftMs: renownHourLeftMs(),
-      room: _renownRoom && _renownRoom.hour === renownHour() && _renownRoom.xp === shared.renownXp ? _renownRoom.room : null }),
+    soon: () => renownReportSoon({ xp: shared.renownXp, pending: renownTracker?.pending() ?? 0 }),
   }) : null;
   const rollTracker = onlineOn && realmSession ? createRollTracker({
     io: accountRoll({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }),
@@ -510,14 +495,13 @@ export function createOnlineWorld(shared) {
     return seatRankAt(rollTracker.seats, faction, region);
   };
   const sigilDrinks = (xp) => {
-    if (_renownCapHour === renownHour()) return;
     const held = (shared.modes?.liveArm?.()?.rig ?? weaponRig).playerWeapon?.strikingWeapon ?? null;
     const drank = drinkWorn(playerEntity, held, xp, itemLongName);
     for (const line of drank.lines) townTalk.say(line);
     if (drank.rose) computeEntityMods(playerEntity);
   };
   if (renownTracker) {
-    setHudRenown(() => ({ level: renownNow, xp: shared.renownXp, pending: _renownCapHour === renownHour() ? 0 : renownTracker.pending() }));
+    setHudRenown(() => ({ level: renownNow, xp: shared.renownXp, pending: renownTracker.pending() }));
     globalThis.addEventListener?.('pagehide', () => { renownTracker.leave(); });
     setRenownKillHandler((foe) => { const party = 1 + (shared.partyNear()?.length ?? 0); const xp = renownPartyXp(renownKillXp(renownFoeLevel(foe), renownNow), Number.isInteger(foe?._fightN) ? Math.min(party, foe._fightN) : party); renownTracker.earn(xp); sigilDrinks(xp); seatEdicts.campCleared(foe?.site).catch(() => {}); });
     const paid = new Set();

@@ -5,7 +5,7 @@ import { mintId, overRate } from './accounts.js';
 import { renownHeldSql } from './renownTracks.js';
 import { marksOpenFor, balanceOf } from './marks.js';
 import { MARKS_MAX, utcDay } from '../../src/net/marksLaw.js';
-import { renownForXp, RENOWN_XP_MAX, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
+import { renownForXp, RENOWN_XP_KEEP, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
 import { writXp, PROF_OPS_MAX, PROF_OPS_WINDOW_S, PROF_XP_MAX, professionOfFamily, courtWritCount, COURT_WRITS_PER_DAY } from '../../src/net/professionLaw.js';
 import { daySeason, regionOk, witnessedFact, factConfirmed, groundWitnessed, climateOk, material, regionWritTable, courtWrits } from '../../src/net/nodeLaw.js';
 import { seasonZeroOf } from '../../src/net/townSeatLaw.js';
@@ -160,7 +160,7 @@ export async function listWrits({ db, nowS }, player, env, { character, region, 
 export function renownAnswer(character, before, after) {
   return {
     character, xp: after, level: renownForXp(after), credited: Math.max(0, after - before), rose: renownForXp(after) > renownForXp(before),
-    ...(after >= RENOWN_XP_MAX ? { max: true } : {}),
+    ...(after >= RENOWN_XP_KEEP ? { max: true } : {}),
   };
 }
 
@@ -231,11 +231,11 @@ export async function deliverWrit(ctx, player, env, { character, id, rid } = {})
       ON CONFLICT (player, char_id, profession) DO UPDATE SET xp = MIN(?8, prof_tracks.xp + excluded.xp), updated_at = excluded.updated_at`)
       .bind(player.id, character, nowS, rid, id, nonce, prof ?? 'herbalism', PROF_XP_MAX, writXp(Number(w.pay))),
     db.prepare(`UPDATE renown_tracks SET xp = MIN(?7, xp + (SELECT renown FROM writs WHERE id = ?5 AND n = ?6)), updated_at = ?3
-      WHERE player = ?1 AND char_id = ?2 AND ${filled}`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_MAX),
+      WHERE player = ?1 AND char_id = ?2 AND ${filled}`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_KEEP),
     db.prepare(`INSERT INTO renown_tracks (player, char_id, name, xp, last_rid, created_at, updated_at)
       SELECT ?1, ?2, NULL, MIN(?7, renown), NULL, ?3, ?3 FROM writs WHERE id = ?5 AND n = ?6 AND renown > 0
         AND NOT EXISTS (SELECT 1 FROM renown_tracks WHERE player = ?1 AND char_id = ?2)
-        AND ${renownHeldSql('?1')} < ?8`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_MAX, RENOWN_TRACKS_MAX),
+        AND ${renownHeldSql('?1')} < ?8`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_KEEP, RENOWN_TRACKS_MAX),
     ...(w.kind !== 'court' ? [
       // Moving the roll head under this nonce refuses any claim that read the roll before it (roll-busy).
       db.prepare(`UPDATE npc_roll_heads SET seq = seq + 1, tag = ?3, updated_at = ?4 WHERE char_id = ?2 AND player = ?1 AND EXISTS (SELECT 1 FROM writs WHERE id = ?5 AND n = ?3)

@@ -345,10 +345,10 @@ const service = {
         const seat = seatRefusalOf(read.seat, { named, character: body.character });
         if (seat) return json(seat, 403, origin);
         const line = await progressConfig(db);
-        if (line.enforce) {
+        // Renown has no bound since 2026-12-10 (Legend ranks); its stream is still recorded by progressSpent.
+        if (line.enforce && stream !== 'renown') {
           const room = await progressRoom(db, who.player.id, stream, line, read.bucket);
           if (room < 1) return no('progress-play', 429, origin);
-          if (stream === 'renown' && Number.isSafeInteger(body.xp)) body.xp = Math.min(body.xp, room);
         }
       }
 

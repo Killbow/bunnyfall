@@ -32,7 +32,7 @@ invariants:
   - "A minted relay token is reused across rooms for the same sign-in and character for `TOKEN_REUSE_MS` (`60000`) in `accountTokenMinter` (`src/net/accountClient.js`), and concurrent socket opens share a single in-flight mint."
   - "Reconnect waves spread when two or more sockets drop within `WAVE_WINDOW_MS` (`2000`) while online, capped at `WAVE_SPREAD_MAX_MS` (`40000`) via `waveSpreadMs` (`src/net/reconnectWave.js`)."
   - "Heartbeat parts attach to an outgoing beat due within `RIDE_EARLY_MS` (`5000`), while play beats wait up to `BEAT_RIDE_MS` (`120000`) minus `BEAT_GRACE_MARGIN_MS` (`15000`)."
-  - "Renown XP reports coalesce for `RENOWN_COALESCE_MS` (`300000`) unless `renownReportSoon` indicates an approaching hour boundary (`RENOWN_REPORT_MS = 60000`)."
+  - "Renown XP reports coalesce for `RENOWN_COALESCE_MS` (`300000`) unless `renownReportSoon` sees the held XP crossing the next Renown level or Legend gate (`RENOWN_REPORT_MS = 60000`)."
 traps:
   - "Every relay deploy drops all open WebSockets; batch relay changes into announced maintenance windows."
   - "Browsers emit `error` before `close` on a failed WebSocket; record socket status before `error` so wave detection and fallback handling do not misfire."
@@ -51,7 +51,7 @@ The Scale Arc cuts request fan-out, D1 primary load, and Durable Object hot-path
 
 `accountTokenMinter` (`src/net/accountClient.js`) reuses `/v1/auth/token` grants for `TOKEN_REUSE_MS = 60000` across rooms sharing a sign-in and character, sharing one in-flight mint. `src/player/doorTokenHost.js` prefetches tokens near exits (`DOOR_SOON_MS = 2000`, `EXIT_WALK_MS = 8000`, `EXIT_NEAR_M = 16`, `EXIT_ARM_M = 32`, and `DOOR_PENDING_MS = 30000`).
 
-When two or more sockets drop within `WAVE_WINDOW_MS = 2000` (`src/net/online.js` and `src/net/reconnectWave.js`), `waveSpreadMs` spreads reconnects up to `WAVE_SPREAD_MAX_MS = 40000`. Outgoing `/v1/heartbeat` calls (`src/net/heartbeat.js`: `createHeartbeat`, `whileLive`, and `partAnswer`) attach parts due within `RIDE_EARLY_MS = 5000` and hold play beats up to `BEAT_RIDE_MS = 120000` less `BEAT_GRACE_MARGIN_MS = 15000`. In `src/net/renown.js` and `src/net/renownTracker.js`, `/v1/renown/xp` coalesces for `RENOWN_COALESCE_MS = 300000` unless `renownReportSoon` nears the hour mark (`RENOWN_REPORT_MS = 60000`).
+When two or more sockets drop within `WAVE_WINDOW_MS = 2000` (`src/net/online.js` and `src/net/reconnectWave.js`), `waveSpreadMs` spreads reconnects up to `WAVE_SPREAD_MAX_MS = 40000`. Outgoing `/v1/heartbeat` calls (`src/net/heartbeat.js`: `createHeartbeat`, `whileLive`, and `partAnswer`) attach parts due within `RIDE_EARLY_MS = 5000` and hold play beats up to `BEAT_RIDE_MS = 120000` less `BEAT_GRACE_MARGIN_MS = 15000`. In `src/net/renown.js` and `src/net/renownTracker.js`, `/v1/renown/xp` coalesces for `RENOWN_COALESCE_MS = 300000` unless `renownReportSoon` sees the held XP crossing the next Renown level or Legend gate (`RENOWN_REPORT_MS = 60000`).
 
 ## Placement, Deploys, and Subcards
 

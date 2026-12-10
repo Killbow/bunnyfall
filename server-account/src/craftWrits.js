@@ -7,7 +7,7 @@ import { prepareRealmRecord, realmActFirst, recordMovedOf, mustChange, dropObjec
 import { chaptersOpenFor } from './npcRoll.js';
 import { renownHeldSql } from './renownTracks.js';
 import { utcDay, MARKS_MAX } from '../../src/net/marksLaw.js';
-import { RENOWN_XP_MAX, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
+import { RENOWN_XP_KEEP, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
 import { PROF_OPS_MAX, PROF_OPS_WINDOW_S, PROF_XP_MAX, rankOfXp } from '../../src/net/professionLaw.js';
 import { halfXp } from '../../src/net/craft/craftLaw.js';
 import { HALL_WRIT_REP } from '../../src/net/npcChapterLaw.js';
@@ -160,11 +160,11 @@ export async function deliverCraftWrit(ctx, player, env, { character, id, rid, r
       ON CONFLICT (player, char_id, profession) DO UPDATE SET xp = MAX(prof_tracks.xp, MIN(${cap}, prof_tracks.xp + excluded.xp)), updated_at = excluded.updated_at`)
       .bind(player.id, character, nowS, id, nonce),
     db.prepare(`UPDATE renown_tracks SET xp = MIN(?7, xp + (SELECT renown FROM craft_writs WHERE id = ?5 AND n = ?6)), updated_at = ?3
-      WHERE player = ?1 AND char_id = ?2 AND ${filled}`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_MAX),
+      WHERE player = ?1 AND char_id = ?2 AND ${filled}`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_KEEP),
     db.prepare(`INSERT INTO renown_tracks (player, char_id, name, xp, last_rid, created_at, updated_at)
       SELECT ?1, ?2, NULL, MIN(?7, renown), NULL, ?3, ?3 FROM craft_writs WHERE id = ?5 AND n = ?6 AND renown > 0
         AND NOT EXISTS (SELECT 1 FROM renown_tracks WHERE player = ?1 AND char_id = ?2)
-        AND ${renownHeldSql('?1')} < ?8`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_MAX, RENOWN_TRACKS_MAX),
+        AND ${renownHeldSql('?1')} < ?8`).bind(player.id, character, nowS, rid, id, nonce, RENOWN_XP_KEEP, RENOWN_TRACKS_MAX),
     ...(chaptersOpenFor(player, env) ? [
       db.prepare(`UPDATE npc_roll_heads SET seq = seq + 1, tag = ?3, updated_at = ?4 WHERE char_id = ?2 AND player = ?1 AND EXISTS (SELECT 1 FROM craft_writs WHERE id = ?5 AND n = ?3)
         AND EXISTS (SELECT 1 FROM realm_characters WHERE id = ?2 AND player = ?1 AND dead_at IS NULL)`)

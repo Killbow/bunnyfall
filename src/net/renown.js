@@ -12,6 +12,19 @@ export function renownXpFor(level) {
 
 export const RENOWN_XP_MAX = renownXpFor(RENOWN_MAX);
 
+// XP earned past Renown 50 is kept for Legend ranks 6 to 10 (src/net/legendLaw.js): each costs what Renown 40 to 50
+// costs. A track stores at most RENOWN_XP_KEEP; the level still stops at RENOWN_MAX.
+export const RENOWN_XP_PER_LEGEND = RENOWN_XP_MAX - renownXpFor(RENOWN_MAX - 10);
+export const RENOWN_LEGEND_PAST_MAX = 5;
+export const RENOWN_XP_KEEP = RENOWN_XP_MAX + RENOWN_LEGEND_PAST_MAX * RENOWN_XP_PER_LEGEND;
+
+// The XP a track holds past Renown 50.
+export const renownXpPastMax = (xp) => (Number.isFinite(xp) ? Math.max(0, Math.min(RENOWN_XP_KEEP, Math.trunc(xp)) - RENOWN_XP_MAX) : 0);
+
+// The part of a credit that moved the track below Renown 50, so what counted only below the cap before XP was kept
+// past it (seat influence, Company territory) still counts only that part.
+export const renownCreditBelowMax = (before, after) => Math.max(0, Math.min(RENOWN_XP_MAX, Math.trunc(Number(after) || 0)) - Math.min(RENOWN_XP_MAX, Math.max(0, Math.trunc(Number(before) || 0))));
+
 export function renownForXp(xp) {
   const x = Number.isFinite(xp) ? Math.max(0, Math.trunc(xp)) : 0;
   let L = 1;
@@ -69,7 +82,6 @@ export function renownBonus(level) {
 }
 
 export const RENOWN_XP_REPORT_MAX = 5_000;
-export const RENOWN_XP_HOUR_MAX = 15_000;
 export const RENOWN_TRACKS_MAX = 60;
 export const RENOWN_NAME_MAX = 32;
 export const RENOWN_REPORT_MS = 60_000;

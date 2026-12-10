@@ -14,7 +14,7 @@ import { utcDay, MARKS_MAX } from '../../src/net/marksLaw.js';
 import { mintSiegeOrder, siegeFieldValid } from '../../src/net/identityToken.js';
 import { SIEGE_RAMS_MAX } from '../../src/net/siegeRef.js';
 import { verifySiegeReceipt, SIEGE_RECEIPT_TTL_S } from '../../src/net/siegeReceipt.js';
-import { RENOWN_XP_MAX, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
+import { RENOWN_XP_KEEP, RENOWN_TRACKS_MAX } from '../../src/net/renown.js';
 import {
   seatWeekOf, seatKeyOk, settleField, passWindowEnds, passOpens, siegeWinner, siegeAftermath, spoilsOf, SIEGE_HONOURS,
   CLAIM_FEE, STANDING_START, STANDING_MAX, seasonFloor, seasonZeroOf, siegeMinutes, seatWeekStartMs, seasonOf, STANDING_CHANGES,
@@ -261,12 +261,12 @@ export async function claimSiege({ db, nowS, subtle }, player, env, { receipt, c
   if (give.xp > 0) {
     stmts.push(
       db.prepare(`UPDATE renown_tracks SET xp = MIN(?5, xp + ?6), updated_at = ?7 WHERE player = ?3 AND char_id = ?8 AND ${mine}`)
-        .bind(c.sw, c.sk, player.id, rid, RENOWN_XP_MAX, give.xp, nowS, character),
+        .bind(c.sw, c.sk, player.id, rid, RENOWN_XP_KEEP, give.xp, nowS, character),
       db.prepare(`INSERT INTO renown_tracks (player, char_id, name, xp, last_rid, created_at, updated_at)
         SELECT ?3, ?8, ?9, MIN(?5, ?6), NULL, ?7, ?7 WHERE ${mine}
           AND NOT EXISTS (SELECT 1 FROM renown_tracks WHERE player = ?3 AND char_id = ?8)
           AND ${renownHeldSql('?3')} < ?10`)
-        .bind(c.sw, c.sk, player.id, rid, RENOWN_XP_MAX, give.xp, nowS, character, displayName(player), RENOWN_TRACKS_MAX),
+        .bind(c.sw, c.sk, player.id, rid, RENOWN_XP_KEEP, give.xp, nowS, character, displayName(player), RENOWN_TRACKS_MAX),
     );
   }
   if (spoil) {

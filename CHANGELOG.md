@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Changed: There is no longer a limit on how much Renown you can earn in an hour.
+- New: Renown earned past Renown 50 is no longer lost. It is saved toward the coming Legend ranks, and at Renown 50 the Renown bar and your account page show it filling toward the next Legend rank (1,345,890 XP each). Renown earned past 50 before this change was not kept.
 - Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
 - Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.
 - Fixed: In the Bunnyfall Grimoire and GrimoireUI looks, choices you can't use (such as Horse or Ship when you own none) now look unavailable instead of like normal buttons.
