@@ -44,6 +44,8 @@ export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, 
 export const GOODS = Object.freeze([PROP_TEX.produce, PROP_TEX.cloth, PROP_TEX.bread, PROP_TEX.fish]);
 /** A trade's sign record. @param {string} trade */
 export const signRecord = (trade) => PROP_TEX.sign + Math.max(0, SIGN_TRADES.indexOf(trade));
+/** A lamp's own source, uploaded as an emitter so it never shadows its light: a lantern's glass, the rune crystal. */
+export const propEmitter = (/** @type {number} */ archive, /** @type {number} */ record) => archive === PROP_ART_ARCHIVE && (record === PROP_TEX.glass || record === PROP_TEX.rune);
 /** Metres one tiling picture spans; face pictures are laid whole and have none. */
 export const PROP_TILE = Object.freeze({
   [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,

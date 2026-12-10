@@ -37,3 +37,13 @@ test('an archive that will not load, or a record past its end, is left out', asy
   await uploadStaticPictures([[mesh([404, 0], [99190, 40], [99190, 3]), null, true]], keyOf, pipe);
   assert.deepEqual(uploaded, ['99190_3#opaque']);
 });
+
+test("a lamp's own glass and rune crystal go up as emitters, under whatever key the batch draws, and nothing else does", async () => {
+  const { PROP_ART_ARCHIVE: A, PROP_TEX } = await import('../src/world/city/propArt.js');
+  const flags = new Map();
+  const pipe = { getTexture: async () => ({ recordCount: 64 }), uploadRecord: (a, r, o) => flags.set(`${a}_${r}`, !!o?.emitter), has: () => false };
+  // The rune crystal drawn under a swapped key (a climate's look): the flag follows the picture, not the key.
+  const swap = () => (a, r) => (r === PROP_TEX.rune ? `${a}_60` : `${a}_${r}`);
+  await uploadStaticPictures([[mesh([A, PROP_TEX.glass], [A, PROP_TEX.rune], [A, PROP_TEX.iron], [128, 1]), null, true]], swap, pipe);
+  assert.deepEqual(Object.fromEntries(flags), { [`${A}_${PROP_TEX.glass}`]: true, [`${A}_60`]: true, [`${A}_${PROP_TEX.iron}`]: false, '128_1': false });
+});
