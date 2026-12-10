@@ -20,7 +20,9 @@ related:
   - quests-macros-and-main-spine
   - mw-gpu-skinning-and-sprite-batch
 invariants:
-  - "`NPC_MARK_KINDS`: `quest` `0`, `merchant` `1`, `service` `2`; drawn by `NpcMarkRenderer` as a yellow quest exclamation glyph, amber coin, or blue gem."
+  - "`NPC_MARK_KINDS`: `quest` `0`, `merchant` `1`, `service` `2`, `unique` `3`; drawn by `NpcMarkRenderer` as a yellow quest exclamation glyph, amber coin, blue gem, or a rose exclamation glyph with a sparkle."
+  - "`unique` marks a person of a hand-written quest file (`uniqueQuest`: `questFileFor` finds the quest's file and it is not translated), e.g. FERRY01, the Legend chapters and the regional quests; other quest persons keep `quest`."
+  - "Marks hover over a Morrowind body's head; a `unique` holder with no body (a classic billboard) is marked over its picture's top instead (`billboardTop`: base `x,y,z` plus `off`, and `height`)."
   - "Marks hover `MARK_OVER_HEAD_M = 0.2` m over the head and bob `MARK_BOB_M = 0.06` m at `MARK_BOB_HZ = 1`, with a per-holder phase; reduced motion removes the bob."
   - "A mark is chosen by `staticNpcRouteIn`/`staticNpcRoute`, the same routing `openStaticNpc` uses for a click."
   - "Close bodies use `cropPicture`/`cropQuad` and `pictureDepth` so the camera near plane crops the mesh instead of distorting the quad."

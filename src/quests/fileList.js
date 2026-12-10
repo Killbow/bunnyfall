@@ -275,6 +275,16 @@ import q_R0C20Y22 from './files/R0C20Y22.js';
 import q_R0C30Y25 from './files/R0C30Y25.js';
 import q_R0C4XY23 from './files/R0C4XY23.js';
 import q_R0C60Y24 from './files/R0C60Y24.js';
+import q_RQDF01 from './files/RQDF01.js';
+import q_RQDF02 from './files/RQDF02.js';
+import q_RQDF03 from './files/RQDF03.js';
+import q_RQDF04 from './files/RQDF04.js';
+import q_RQDF05 from './files/RQDF05.js';
+import q_RQDF06 from './files/RQDF06.js';
+import q_RQDF07 from './files/RQDF07.js';
+import q_RQDF08 from './files/RQDF08.js';
+import q_RQDF09 from './files/RQDF09.js';
+import q_RQDF10 from './files/RQDF10.js';
 import q_RRMSTARM0 from './files/RRMSTARM0.js';
 import q_RRMSTARM1 from './files/RRMSTARM1.js';
 import q_RRMSTARM2 from './files/RRMSTARM2.js';
@@ -622,6 +632,16 @@ export const FILE_LIST = Object.freeze([
   q_R0C30Y25,
   q_R0C4XY23,
   q_R0C60Y24,
+  q_RQDF01,
+  q_RQDF02,
+  q_RQDF03,
+  q_RQDF04,
+  q_RQDF05,
+  q_RQDF06,
+  q_RQDF07,
+  q_RQDF08,
+  q_RQDF09,
+  q_RQDF10,
   q_RRMSTARM0,
   q_RRMSTARM1,
   q_RRMSTARM2,

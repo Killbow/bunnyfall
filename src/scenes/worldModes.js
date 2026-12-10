@@ -12065,6 +12065,8 @@ export function createWorldModes(host) {
       { i, pos: doorWorldPosition(e.door), normal: doorWorldNormal(e.door), record: e.recordIndex, block: e.dfBlock.name, type: e.door.doorType }));
     window.__enter = () => tryEnter();
     window.__exit = () => tryExit();
+    // A quest's stood persons in the room, where their marks hover (the regional quests' giver probe).
+    window.__questStands = () => JSON.stringify(questFlats.map((st) => ({ feet: st._mwFeet ? [...st._mwFeet] : [st.x, st.y, st.z], active: st.active !== false })));
     // E2: the shop probe surface
     window.__buildingAt = (i) => JSON.stringify(buildingDataForDoor?.(doorTargets()[i]) ?? null);
     window.__shelves = () => interiorCtx ? JSON.stringify({
