@@ -1,5 +1,6 @@
 // @ts-check
 import { honorArtUrl } from '../homes/honorShopArt.js';
+import { HONOR_POINT_MS } from '../party/honorLaw.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { isTextEntryTarget } from './input.js';
 import { registerOverlay } from './enhancedOverlays.js';
@@ -25,24 +26,25 @@ ${PIXELIFY_FIVE_FACE}
 ${DFICON_CSS}
 .dfdecor-open { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);
   z-index: 6; display: none; pointer-events: auto; min-height: 32px; padding: 6px 12px; border-radius: 3px;
-  border: 1px solid var(--iron, var(--ui-line)); background: rgba(14, 16, 19, .9); color: var(--bone, var(--ui-text));
+  border: 1px solid var(--iron, var(--ui-line)); background: var(--ui-surface); color: var(--bone, var(--ui-text));
   ${PIXEL_FONT_CSS} font-size: 14px; cursor: pointer; }
 .dfdecor-open[data-up="1"] { display: block; }
-.dfdecor-open:hover { border-color: #b8943f; color: #f2c46b; }
+.dfdecor-open:hover { border-color: var(--ui-accent); color: var(--ui-mark); }
 .dfdecor-open.touch { min-height: 44px; padding: 10px 14px; }
 .dfdecor { position: fixed; inset: 0; z-index: 13; display: none; align-items: center; justify-content: center;
   pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfdecor-access { position: fixed; z-index: 20; left: 50%; top: 18%; width: min(360px, calc(100vw - 24px));
   display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box;
-  background: rgba(14, 16, 19, .97); border: 1px solid #b8943f; border-radius: 6px;
+  background: var(--ui-surface); border: 1px solid var(--ui-accent); border-radius: 6px;
   color: var(--bone, var(--ui-text)); pointer-events: auto; }
-.dfdecor-access button, .dfdecor-access input { font: inherit; color: inherit; background: #1a1e24; border: 1px solid var(--ui-line); padding: 6px 8px; cursor: pointer; }
-.dfdecor-access button[data-on="1"] { border-color: #b8943f; color: #f2c46b; }
+.dfdecor-access button, .dfdecor-access input { font: inherit; color: inherit; background: var(--ui-btn); border: 1px solid var(--ui-line); padding: 6px 8px; cursor: pointer; }
+.dfdecor-access button[data-on="1"] { border-color: var(--ui-accent); color: var(--ui-mark); }
 .dfdecor-access input { width: 100%; box-sizing: border-box; cursor: text; }
 .dfdecor[data-state="open"] { display: flex; }
+.dfdecor-card [hidden] { display: none !important; }
 .dfdecor-card { pointer-events: auto; width: min(960px, calc(100vw - 24px)); height: min(720px, calc(100vh - 24px));
   display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 12px 14px;   /* MENU-ORDER: a column - a hidden row takes no place */
-  background: rgba(14, 16, 19, .95); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; }
+  background: var(--ui-surface); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px; }
 .dfdecor-card > * { flex: none; }   /* MENU-ORDER: only the body gives way to a short screen */
 .dfdecor-card[data-mode="room"] .dfdecor-filters, .dfdecor-card[data-mode="room"] .dfdecor-place,
 .dfdecor-card[data-mode="room"] .dfdecor-place-row { display: none; }
@@ -70,55 +72,61 @@ ${DFICON_CSS}
 .dfdecor-card[data-mode="look"] .dfdecor-room-actions, .dfdecor-card[data-mode="look"] .dfdecor-fg-kinds,
 .dfdecor-card[data-mode="look"] .dfdecor-fg-has { display: none; }
 .dfdecor-room-actions { display: flex; flex-direction: column; gap: 10px; }
-.dfdecor-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--iron, var(--ui-line)); padding-bottom: 6px; }
-.dfdecor-where { flex: 1 0 100%; font-size: 14px; color: var(--bone, var(--ui-text)); }
+.dfdecor-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 12px;
+  border-bottom: 1px solid var(--iron, var(--ui-line)); }
+/* The window's name and its way out share the first line; the views are the second */
+.dfdecor-where { grid-row: 1; grid-column: 1; font-family: var(--ui-font-title); font-size: var(--ui-fs-lg); color: var(--ui-title); }
+.dfdecor-head > .dfdecor-close { grid-row: 1; grid-column: 3; margin-left: 0; }
+.dfdecor-head > .dfdecor-doors { grid-row: 1; grid-column: 2; }
+.dfdecor-head > .dfdecor-tabs { grid-row: 2; grid-column: 1 / -1; }
 .dfdecor-where[hidden] { display: none; }
 .dfdecor-tip { position: fixed; z-index: 39; transform: translate(-50%, calc(-100% - 6px)); padding: 2px 8px;
-  border: 1px solid #b8943f; background: rgba(14, 16, 19, .96); color: var(--bone, var(--ui-text)); font-size: 13px;
+  border: 1px solid var(--ui-accent); background: var(--ui-tip); color: var(--bone, var(--ui-text)); font-size: 13px;
   line-height: 1.3; white-space: nowrap; pointer-events: none; }
 .dfdecor-tip[hidden] { display: none; }
-.dfdecor-head > .dfdecor-tabs { flex: 1 1 auto; min-width: 0; padding-bottom: 0; border-bottom: 0; }
-/* MENU-ORDER: the views are a tab bar of their own - never one more row of filters */
-.dfdecor-tabs { gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
-body .dfdecor-tabs .dfdecor-chip { min-height: 34px; padding: 4px 14px; font-size: 14px; }
-body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shadow: inset 0 -3px 0 #c08a3e; }
+/* MENU-ORDER: the views are a tab bar of their own (the kit's tabs) - never one more row of filters */
+.dfdecor-tabs { gap: 2px; min-width: 0; }
+.dfdecor-tab[data-dficon]::before { width: 14px; height: 14px; margin-right: 2px; }
+.dfdecor-tab .ui-count { margin-left: 2px; color: inherit; opacity: .8; }
 .dfdecor-roomsbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .dfdecor-roomsbar:empty { display: none; }
 /* MENU-ORDER: every row of choices says what it chooses */
 .dfdecor-filters { display: flex; flex-direction: column; gap: 6px; }
 .dfdecor-fline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .dfdecor-fgroup { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.dfdecor-fg-search { flex: 1 1 220px; align-items: center; }
+.dfdecor-fg-search { flex: 1 1 100%; align-items: center; flex-wrap: wrap; }
 .dfdecor-fg-kinds { flex: 1 1 100%; }
 .dfdecor-flabel, .dfdecor-rooms-label { flex: none; min-width: 4.5em; padding-top: 6px; font-size: 12px; letter-spacing: .06em;
   text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
-.dfdecor-ftoggle { display: none; }
+.dfdecor-ftoggle { display: inline-flex; align-items: center; flex: none; }
+.dfdecor-filters:not([data-open="1"]) .dfdecor-fline-more { display: none; }
+.dfdecor-fg-search > .dfdecor-layout { margin-left: auto; }
 .dfdecor-search { flex: 1 1 180px; min-width: 0; min-height: 32px; padding: 3px 8px; box-sizing: border-box; border-radius: 3px;
-  border: 1px solid var(--iron, var(--ui-line)); background: #0b0d10; color: var(--bone, var(--ui-text)); font: inherit; font-size: 15px; }
+  border: 1px solid var(--iron, var(--ui-line)); background: var(--ui-input); color: var(--bone, var(--ui-text)); font: inherit; font-size: 15px; }
 .dfdecor-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .dfdecor-chip { min-height: 28px; padding: 2px 10px; border-radius: 3px; border: 1px solid var(--iron, var(--ui-line));
   background: transparent; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 13px; cursor: pointer; }
 .dfdecor-kinds .dfdecor-kicon { padding-left: 6px; padding-right: 6px; }
 .dfdecor-kinds .dfdecor-kicon[data-dficon]::before { margin-right: 0; }
-.dfdecor-chip[aria-pressed="true"] { color: #f2c46b; border-color: #b8943f; background: rgba(242, 196, 107, .08); }
+.dfdecor-chip[aria-pressed="true"] { color: var(--ui-mark); border-color: var(--ui-accent); background: var(--ui-surface-selected); }
 .dfdecor-card > .dfdecor-body { flex: 1 1 auto; }
 .dfdecor-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
 .dfdecor-list { overflow-y: auto; min-height: 0; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; contain: layout; }
 .dfdecor-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center;
-  padding: 4px 8px; cursor: pointer; border-bottom: 1px solid rgba(43, 50, 59, .5); }
-.dfdecor-row:hover { background: rgba(242, 196, 107, .06); }
-.dfdecor-row[aria-selected="true"] { background: rgba(242, 196, 107, .14); }
-.dfdecor-row.dim .dfdecor-row-price { color: #b8483f; }
+  padding: 4px 8px; cursor: pointer; border-bottom: 1px solid var(--ui-line-soft); }
+.dfdecor-row:hover { background: var(--ui-surface-hover); }
+.dfdecor-row[aria-selected="true"] { background: var(--ui-surface-selected); }
+.dfdecor-row.dim .dfdecor-row-price { color: var(--ui-danger); }
 .dfdecor-thumb { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  font-size: 11px; color: var(--dim, var(--ui-text-dim)); border: 1px solid rgba(43, 50, 59, .7); border-radius: 2px; }
+  font-size: 11px; color: var(--dim, var(--ui-text-dim)); border: 1px solid var(--ui-line-soft); border-radius: 2px; }
 .dfdecor-thumb img { max-width: 32px; max-height: 32px; image-rendering: pixelated; }
 .dfdecor-row-name { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
 .dfdecor-row-sub { font-size: 12px; color: var(--dim, var(--ui-text-dim)); line-height: 1.35; }
-.dfdecor-row-price { font-size: 14px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: #f2c46b; }
+.dfdecor-row-price { font-size: 14px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: var(--ui-mark); }
 .dfdecor-row-end { display: flex; align-items: center; gap: 6px; }
 .dfdecor-marks { display: flex; align-items: stretch; gap: 4px; }
 .dfdecor-mark { min-height: 24px; padding: 2px 8px; font-size: 12px; line-height: 1.15; }
-.dfdecor-mark[aria-pressed="true"] { background: #b8943f; color: #0e1013; }
+.dfdecor-mark[aria-pressed="true"] { background: var(--ui-accent); color: var(--ui-on-accent); }
 .dfdecor-place-row { display: flex; align-items: stretch; gap: 4px; }
 .dfdecor-place-row > .dfdecor-place { flex: 1 1 auto; }
 .dfdecor-place-row > .dfdecor-mark { flex: 0 0 auto; }
@@ -133,29 +141,30 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-pick-name { font-size: 18px; overflow-wrap: anywhere; }
 .dfdecor-pick-line, .dfdecor-pick-why { font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
 .dfdecor-pick-line:empty, .dfdecor-pick-price:empty, .dfdecor-pick-why:empty { display: none; }
-.dfdecor-pick-why { color: #d9a441; }
-.dfdecor-pick-price { font-size: 15px; font-variant-numeric: lining-nums tabular-nums; color: #f2c46b; }
+.dfdecor-pick-why { color: var(--ui-warn); }
+.dfdecor-pick-price { font-size: 15px; font-variant-numeric: lining-nums tabular-nums; color: var(--ui-mark); }
 /* MENU-ORDER: a side's presses in groups, each named - what it moves, what it switches, what it costs */
 .dfdecor-acts { display: flex; flex-direction: column; gap: 4px; }
 .dfdecor-acts-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim));
-  padding-bottom: 3px; border-bottom: 1px solid rgba(43, 50, 59, .8); }
+  padding-bottom: 3px; border-bottom: 1px solid var(--ui-line-soft); }
 .dfdecor-acts-label:empty { display: none; }
-.dfdecor-acts-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+.dfdecor-acts-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; }
 .dfdecor-acts-btns:empty { display: none; }
-.dfdecor-acts-btns > .dfdecor-btn { flex: 1 1 auto; }
-.dfdecor-btn { min-height: 32px; padding: 4px 14px; border-radius: 3px; border: 1px solid #b8943f; background: #2c2412;
+.dfdecor-acts-btns > .dfdecor-btn { min-width: 0; overflow-wrap: anywhere; }
+.dfdecor-acts-btns > .dfdecor-btn.flat { grid-column: 1 / -1; }
+.dfdecor-btn { min-height: 32px; padding: 4px 14px; border-radius: 3px; border: 1px solid var(--ui-accent); background: var(--ui-btn);
   color: var(--bone, var(--ui-text)); font: inherit; font-size: 14px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; text-align: center; }
-.dfdecor-btn:hover { background: #b8943f; color: #0e1013; }
-.dfdecor-btn[disabled] { opacity: .45; cursor: default; background: #2c2412; color: var(--bone, var(--ui-text)); }
-.dfdecor-btn.warn:not([disabled]) { border-color: #b83a2e; }
+.dfdecor-btn:hover { background: var(--ui-accent); color: var(--ui-on-accent); }
+.dfdecor-btn[disabled] { opacity: .45; cursor: default; background: var(--ui-btn); color: var(--bone, var(--ui-text)); }
+.dfdecor-btn.warn:not([disabled]) { border-color: var(--ui-danger); }
 .dfdecor-close { margin-left: auto; border-color: var(--iron, var(--ui-line)); background: transparent; }
 .dfdecor-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--dim, var(--ui-text-dim));
   padding-top: 6px; border-top: 1px solid var(--iron, var(--ui-line)); }
 .dfdecor-foot > span:empty { display: none; }
 .dfdecor-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 8; display: none; flex-direction: column; gap: 6px; padding: 8px 12px; width: max-content; max-width: min(1120px, calc(100vw - 24px));
-  box-sizing: border-box; background: rgba(14, 16, 19, .92); border: 1px solid #b8943f; border-radius: 6px;
+  box-sizing: border-box; background: var(--ui-surface); border: 1px solid var(--ui-accent); border-radius: 6px;
   pointer-events: none; ${PIXEL_FONT_CSS} color: var(--bone, var(--ui-text)); }
 .dfdecor-bar[data-up="1"] { display: flex; }
 .dfdecor-bar-what { font-size: 15px; }
@@ -166,10 +175,10 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
   font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
 .dfdecor-key b { font-weight: normal; color: var(--bone, var(--ui-text)); }
 .dfdecor-bar[data-keys="0"] .dfdecor-bar-keys { display: none; }
-.dfdecor-bar-why { font-size: 13px; color: #d9a441; }
+.dfdecor-bar-why { font-size: 13px; color: var(--ui-warn); }
 .dfdecor-bar-why:empty { display: none; }
 .dfdecor-bar-btns { display: flex; flex-wrap: wrap; gap: 4px; }
-.dfdecor-bar-sep { flex: none; width: 1px; align-self: stretch; margin: 2px 4px; background: rgba(154, 148, 134, .35); }
+.dfdecor-bar-sep { flex: none; width: 1px; align-self: stretch; margin: 2px 4px; background: var(--ui-line); }
 .dfdecor-bar .dfdecor-chip, .dfdecor-bar .dfdecor-btn { pointer-events: auto; }
 .dfdecor-bar button[hidden] { display: none !important; }   /* CAMP-CONFIRM: a press hidden by the attribute stays hidden - .dfdecor-btn's display: inline-flex outweighed it, so a camp (no draft to confirm) showed a Confirm that did nothing */
 .dfdecor-bar.touch .dfdecor-chip, .dfdecor-bar.touch .dfdecor-btn { min-height: 44px; min-width: 44px; touch-action: none; }
@@ -187,13 +196,13 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
    tile over the letters, which stay for a reader. */
 .dfdecor-thumb { position: relative; }
 .dfdecor-thumb[data-dficon] { color: transparent; }
-.dfdecor-thumb[data-dficon]::before { position: absolute; inset: 0; margin: auto; width: 62%; height: 62%; color: #c9bba1; }
+.dfdecor-thumb[data-dficon]::before { position: absolute; inset: 0; margin: auto; width: 62%; height: 62%; color: var(--ui-text-dim); }
 /* ...and the model's own picture over it once the host has turned it small (decorTool.js modelPicture) */
 .dfdecor-thumb img.dfdecor-modelpic { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; max-width: none; max-height: none;
   object-fit: contain; image-rendering: auto; }   /* AUDIT MENU-ORDER U6: over the whole tile - in its flow, the letters it keeps pushed it 7px right and cut it */
 .dfdecor-thumb img.dfdecor-modelpic:not([src]) { display: none; }
 .dfdecor-row-main { min-width: 0; }
-.dfdecor-badges { display: flex; gap: 6px; color: #c9bba1; }
+.dfdecor-badges { display: flex; gap: 6px; color: var(--ui-text-dim); }
 .dfdecor-badges:empty, .dfdecor-card:not([data-view="grid"]) .dfdecor-badges { display: none; }
 .dfdecor-badge::before { margin: 0; }
 .dfdecor-layout { flex: none; }
@@ -202,9 +211,9 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
   grid-auto-rows: max-content; gap: 6px; padding: 6px; align-content: start; }
 .dfdecor-card[data-view="grid"] .dfdecor-row { display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   gap: 5px; min-height: 148px; padding: 8px 6px 6px; text-align: center; box-sizing: border-box;
-  border: 1px solid rgba(43, 50, 59, .9); background: rgba(10, 12, 15, .55); }
-.dfdecor-card[data-view="grid"] .dfdecor-row[aria-selected="true"] { border-color: #b8943f; background: rgba(242, 196, 107, .12); }
-.dfdecor-card[data-view="grid"] .dfdecor-thumb { flex: none; width: 76px; height: 76px; border-color: rgba(43, 50, 59, .5); background: rgba(0, 0, 0, .25); }
+  border: 1px solid var(--ui-line); background: var(--ui-surface-sunk); }
+.dfdecor-card[data-view="grid"] .dfdecor-row[aria-selected="true"] { border-color: var(--ui-accent); background: var(--ui-surface-selected); }
+.dfdecor-card[data-view="grid"] .dfdecor-thumb { flex: none; width: 76px; height: 76px; border-color: var(--ui-line-soft); background: var(--ui-surface-sunk); }
 .dfdecor-card[data-view="grid"] .dfdecor-thumb img { width: 76px; height: 76px; max-width: none; max-height: none; object-fit: contain; }
 .dfdecor-card[data-view="grid"] .dfdecor-thumb[data-dficon]::before { width: 46%; height: 46%; }
 .dfdecor-card[data-view="grid"] .dfdecor-row-main { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
@@ -213,8 +222,12 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-card[data-view="grid"] .dfdecor-row-sub { display: none; }
 .dfdecor-card[data-view="grid"] .dfdecor-row-price { font-size: 13px; }
 .dfdecor-card[data-view="grid"] .dfdecor-row-end { flex-direction: column; align-items: stretch; width: 100%; margin-top: auto; gap: 4px; }
-.dfdecor-card[data-view="grid"] .dfdecor-marks { width: 100%; }
-.dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-mark:not(.dfdecor-fav) { flex: 1 1 auto; min-width: 0; padding: 2px 3px; font-size: 11px; white-space: normal; }
+.dfdecor-card[data-view="grid"] .dfdecor-row { position: relative; }
+.dfdecor-card[data-view="grid"] .dfdecor-marks { position: absolute; top: 4px; right: 4px; width: auto; }
+.dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-mark:not(.dfdecor-fav) { display: none; }
+.dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-fav { flex-basis: 26px; width: 26px; height: 26px; min-width: 26px; max-width: 26px; min-height: 26px; font-size: 14px; }
+.dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-fav[aria-pressed="false"] { opacity: .6; }
+.dfdecor-card[data-view="grid"] .dfdecor-row { min-height: 132px; }
 .dfdecor-marks > .dfdecor-fav { flex: 0 0 32px; width: 32px; height: 32px; min-width: 32px; max-width: 32px; min-height: 32px;
   padding: 0; aspect-ratio: 1; font-size: 16px; line-height: 1; }
 .dfdecor-card[data-view="grid"] .dfdecor-empty { grid-column: 1 / -1; }
@@ -227,6 +240,30 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-place[data-dficon]::before { width: 16px; height: 16px; }
 .dfdecor-bar [data-dficon]::before { width: 14px; height: 14px; margin-right: 5px; }
 .dfdecor-open[data-dficon]::before { width: 16px; height: 16px; }
+/* THE HONOR SHOP: what you hold to spend and how it is earned, then each reward as a card with its picture */
+.dfdecor-card[data-mode="honor"] .dfdecor-body, .dfdecor-card[data-mode="flex"] .dfdecor-body { grid-template-columns: minmax(0, 1fr); }
+.dfdecor-honor { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.dfdecor-honor-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 16px;
+  padding: 10px 14px; border: 1px solid var(--ui-line); background: var(--ui-surface-sunk); }
+.dfdecor-honor-points { grid-row: 1 / span 2; font-family: var(--ui-font-data); font-size: 40px; line-height: 1; color: var(--ui-mark);
+  font-variant-numeric: lining-nums tabular-nums; }
+.dfdecor-honor-label { font-family: var(--ui-font-title); font-size: var(--ui-fs-lg); color: var(--ui-title); }
+.dfdecor-honor-how { font-size: var(--ui-fs-sm); color: var(--ui-text-dim); line-height: 1.4; }
+.dfdecor-honor-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.dfdecor-honor-card { display: grid; grid-template-rows: 112px auto 1fr auto; gap: 6px; padding: 10px; min-width: 0;
+  border: 1px solid var(--ui-line); background: var(--ui-surface-sunk); }
+.dfdecor-honor-card[data-owned="1"] { border-color: var(--ui-accent); }
+.dfdecor-honor-art { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid var(--ui-line-soft); background: transparent; }
+.dfdecor-honor-art img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
+.dfdecor-honor-art[data-dficon]::before { width: 44px; height: 44px; margin: 0; color: var(--ui-text-dim); }
+.dfdecor-honor-name { font-size: var(--ui-fs-md); color: var(--ui-text); overflow-wrap: anywhere; }
+.dfdecor-honor-what { font-size: var(--ui-fs-sm); color: var(--ui-text-dim); line-height: 1.35; }
+.dfdecor-honor-buy { display: flex; flex-direction: column; gap: 4px; }
+.dfdecor-honor-state { font-size: var(--ui-fs-sm); font-variant-numeric: lining-nums tabular-nums; color: var(--ui-text-dim); }
+.dfdecor-honor-card[data-owned="1"] .dfdecor-honor-state { color: var(--ui-ok); }
+.dfdecor-honor-buy > .dfdecor-btn { width: 100%; }
+@media (max-width: 640px) { .dfdecor-honor-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .dfdecor-honor-points { font-size: 30px; } }
 @media (max-height: 480px) { .dfdecor-preview { min-height: 60px; } }   /* AUDIT HOME-STATIONS S5: a landscape phone keeps the acts on the card */
 /* MENU-ORDER: a piece's own presses leave its picture smaller - the groups stand on the card, not below it */
 .dfdecor-card:not([data-mode="catalogue"]):not([data-mode="look"]):not([data-mode="own"]) .dfdecor-preview { flex: none; min-height: 0; height: 92px; }
@@ -244,19 +281,14 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
      MENU-ORDER U11: its views' tabs wrap, as they always did - scrolled, "Your things" and "Built in" stood off the screen */
   .dfdecor-roomsbar { flex-wrap: nowrap; overflow-x: auto; }
   .dfdecor-roomsbar > .dfdecor-chip { flex: none; }
-  .dfdecor-ftoggle { display: inline-block; flex: none; }
-  .dfdecor-filters:not([data-open="1"]) .dfdecor-fline-more { display: none; }
   .dfdecor-bar-keys { grid-template-columns: minmax(0, 1fr); }
   .dfdecor-card[data-view="grid"] .dfdecor-list { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
   .dfdecor-card[data-view="grid"] .dfdecor-row { min-height: 120px; }
   .dfdecor-card[data-view="grid"] .dfdecor-thumb, .dfdecor-card[data-view="grid"] .dfdecor-thumb img { width: 56px; height: 56px; }
-  .dfdecor-layout { display: none; }
 }
 /* AUDIT MENU-ORDER U1: a short screen - a phone held landscape, as the touch layer asks - folds the filters as a narrow one
    does: every line open left a 390px-high screen's catalogue 36px, and the side's Place below its edge */
 @media (max-height: 500px) {
-  .dfdecor-ftoggle { display: inline-block; flex: none; }
-  .dfdecor-filters:not([data-open="1"]) .dfdecor-fline-more { display: none; }
   .dfdecor-fgroup > .dfdecor-chips { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
   .dfdecor-fgroup > .dfdecor-chips > .dfdecor-chip { flex: none; }
 }
@@ -355,6 +387,18 @@ export function decorRowSub(entry, radius, dims = null) {
     .filter(Boolean).join(' - ');
 }
 
+/** The picture each Honor reward wears in the shop, where it has one (public/art/honor). */
+export const honorPicture = (offer) => (offer.portrait ? `${offer.portrait}-0` : offer.id === 'wayfarer-lantern' ? 'wayfarer-lantern' : null);
+/** What each Honor reward does, in a line. */
+export function honorWhat(offer) {
+  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'Marks the home it stands in on your travel map. Travel there is free.');
+  if (offer.id === 'party-map-table') return t('decor.honor.what.mapTable', 'A table map of the Bay that shows where your friends are.');
+  if (offer.aura) return t('decor.honor.what.aura', 'A glow around your character, added to your wardrobe.');
+  if (offer.id === 'fox-tea-maid') return t('decor.honor.what.teaMaid', 'A tea maid to stand in your home.');
+  if (offer.id === 'lungaris-coffee-maid') return t('decor.honor.what.coffeeMaid', 'A coffee maid to stand in your home.');
+  return '';
+}
+
 function injectStyle(doc) {
   if (!doc?.getElementById || doc.getElementById(DECOR_STYLE_ID)) return;
   const s = doc.createElement('style');
@@ -429,8 +473,14 @@ export function createDecorPanel({
   const close = el('button', 'dfdecor-btn dfdecor-close', t('decor.panel.close', 'Close'));
   close.type = 'button';
   const layoutChips = el('div', 'dfdecor-chips dfdecor-layout');
-  const tabs = el('div', 'dfdecor-chips dfdecor-tabs');
-  head.append(whereLine, tabs, layoutChips, close);
+  const tabs = el('div', 'dfdecor-tabs ui-tabs');
+  // The Decorators open a window of their own: a door beside Close, not one of this window's views
+  const doorsBtn = el('button', 'dfdecor-btn dfdecor-doors', '');
+  doorsBtn.type = 'button';
+  doorsBtn.dataset.dficon = 'list';
+  doorsBtn.hidden = true;
+  doorsBtn.addEventListener('click', () => onDecorators());
+  head.append(whereLine, doorsBtn, close, tabs);
   tabs.setAttribute('role', 'tablist');
   const roomsBar = el('div', 'dfdecor-roomsbar');
   const filters = el('div', 'dfdecor-filters');
@@ -448,7 +498,7 @@ export function createDecorPanel({
   filterToggle.setAttribute('aria-expanded', 'false');
   filterToggle.addEventListener('click', () => { filters.dataset.open = filters.dataset.open === '1' ? '0' : '1'; filterToggle.setAttribute('aria-expanded', filters.dataset.open === '1' ? 'true' : 'false'); });
   const searchGroup = el('div', 'dfdecor-fgroup dfdecor-fg-search');
-  searchGroup.append(search, filterToggle);
+  searchGroup.append(search, filterToggle, layoutChips);
   const lineOne = el('div', 'dfdecor-fline');
   lineOne.append(searchGroup);
   // The groups lead: they are what a player looks for ("a fireplace"), so they never fold away.
@@ -665,6 +715,19 @@ export function createDecorPanel({
       c.addEventListener('blur', hideKindTip);
     }
     c.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    if (pressed) c.classList.add('on');
+    c.addEventListener('click', onClick);
+    return c;
+  }
+  /** A view of the panel: the kit's tab, with its count apart from its name. */
+  function tab(label, chosen, onClick, icon = null, count = null) {
+    const c = el('button', 'dfdecor-tab ui-tab', label);
+    c.type = 'button';
+    c.setAttribute('role', 'tab');
+    c.setAttribute('aria-selected', chosen ? 'true' : 'false');
+    if (chosen) c.classList.add('on');
+    if (icon) c.dataset.dficon = icon;
+    if (count != null) c.append(el('span', 'ui-count', String(count)));
     c.addEventListener('click', onClick);
     return c;
   }
@@ -677,25 +740,29 @@ export function createDecorPanel({
     return b;
   }
   function drawTabs() {
+    doorsBtn.hidden = !view?.decorators;
+    if (view?.decorators && doorsBtn.textContent !== view.decorators) doorsBtn.textContent = view.decorators;
     if (card.dataset.yard !== (view?.yard ? '1' : '0')) card.dataset.yard = view?.yard ? '1' : '0';
     if (view?.yard) {
-      tabs.replaceChildren(chip('Catalog', mode === 'catalogue', () => setMode('catalogue'), 'all'), chip(`In this yard (${(view.placed ?? []).length})`, mode === 'room', () => setMode('room'), 'nature'),
-        ...(view.paint ? [chip('Exterior', mode === 'paint', () => setMode('paint'), 'paint')] : []),
-        ...(view.decorators ? [chip(view.decorators, false, () => onDecorators(), 'list')] : []));
+      tabs.replaceChildren(tab(t('decor.panel.tab.catalog', 'Catalog'), mode === 'catalogue', () => setMode('catalogue'), 'all'),
+        tab(t('decor.panel.tab.yard', 'In this yard'), mode === 'room', () => setMode('room'), 'nature', (view.placed ?? []).length),
+        ...(view.paint ? [tab(t('decor.panel.tab.exterior', 'Exterior'), mode === 'paint', () => setMode('paint'), 'paint')] : []),
+      );
       roomsBar.replaceChildren();
       return;
     }
     const n = roomed(view?.placed ?? []).length;
     const m = view?.own?.length ?? 0;
     const k = roomed(view?.base ?? []).length;
-    tabs.replaceChildren(chip('Catalog', mode === 'catalogue', () => setMode('catalogue'), 'all'), chip(`In this room (${n})`, mode === 'room', () => setMode('room'), 'room'),
-      ...(view?.template ? [] : [chip(`Your things (${m})`, mode === 'own' || mode === 'look', () => setMode('own'), 'own'),
-        chip(`Built in (${k})`, mode === 'base', () => setMode('base'), 'furniture')]),
-      ...(view?.honor ? [chip(t('decor.honor.shop', 'Honor Shop'), mode === 'honor', () => setMode('honor'), 'treasure')] : []),
-      ...(view?.flex ? [chip(t('decor.flex.tab', 'League pieces'), mode === 'flex', () => setMode('flex'), 'treasure')] : []),
-      ...(view?.rent ? [chip(`Rooms to rent (${(view.rent.rows ?? []).filter((r) => r.offer).length})`, mode === 'rent', () => setMode('rent'), 'rent')] : []),
-      ...(view?.paint?.caravan ? [chip('Paint', mode === 'paint', () => setMode('paint'), 'paint')] : []),
-      ...(view?.decorators ? [chip(view.decorators, false, () => onDecorators(), 'list')] : []));
+    tabs.replaceChildren(tab(t('decor.panel.tab.catalog', 'Catalog'), mode === 'catalogue', () => setMode('catalogue'), 'all'),
+      tab(t('decor.panel.tab.room', 'In this room'), mode === 'room', () => setMode('room'), 'room', n),
+      ...(view?.template ? [] : [tab(t('decor.panel.tab.own', 'Your things'), mode === 'own' || mode === 'look', () => setMode('own'), 'own', m),
+        tab(t('decor.panel.tab.base', 'Built in'), mode === 'base', () => setMode('base'), 'furniture', k)]),
+      ...(view?.honor ? [tab(t('decor.honor.shop', 'Honor Shop'), mode === 'honor', () => setMode('honor'), 'treasure', view.honor.balance)] : []),
+      ...(view?.flex ? [tab(t('decor.flex.tab', 'League pieces'), mode === 'flex', () => setMode('flex'), 'treasure')] : []),
+      ...(view?.rent ? [tab(t('decor.panel.tab.rent', 'Rooms to rent'), mode === 'rent', () => setMode('rent'), 'rent', (view.rent.rows ?? []).filter((r) => r.offer).length)] : []),
+      ...(view?.paint?.caravan ? [tab(t('decor.panel.tab.paint', 'Paint'), mode === 'paint', () => setMode('paint'), 'paint')] : []),
+    );
     roomsBar.replaceChildren(...roomChips());
   }
   function roomChips() {
@@ -859,6 +926,36 @@ export function createDecorPanel({
     r.addEventListener('click', () => { rentKey = rentKeyOf(it); redraw(); });
     return r;
   }
+  function honorPage(honor) {
+    const page = el('div', 'dfdecor-honor');
+    const head = el('div', 'dfdecor-honor-head');
+    head.append(el('div', 'dfdecor-honor-points', String(honor.balance)), el('div', 'dfdecor-honor-label', t('decor.honor.toSpend', 'Honor to spend')),
+      el('div', 'dfdecor-honor-how', t('decor.honor.how', 'Earn Honor by adventuring with your party: one point for every {minutes} minutes spent together. What you unlock is yours on every character.',
+        { minutes: Math.round(HONOR_POINT_MS / 60_000) })));
+    const cards = el('div', 'dfdecor-honor-cards');
+    for (const offer of honor.rewards) {
+      const card = el('div', 'dfdecor-honor-card');
+      card.dataset.owned = offer.owned ? '1' : '0';
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', offer.name);
+      const art = el('div', 'dfdecor-honor-art');
+      const picture = honorPicture(offer);
+      if (picture) { const image = el('img', ''); image.alt = ''; image.src = honorArtUrl(picture); art.append(image); }
+      else art.dataset.dficon = offer.aura ? 'fire' : offer.model != null ? 'chart' : 'treasure';
+      const buy = el('div', 'dfdecor-honor-buy');
+      const short = Math.max(0, offer.cost - honor.balance);
+      buy.append(el('div', 'dfdecor-honor-state', offer.owned ? t('decor.honor.owned', 'Unlocked')
+        : short ? t('decor.honor.short', '{cost} Honor - {short} more needed', { cost: offer.cost, short }) : t('decor.honor.cost', '{cost} Honor', { cost: offer.cost })));
+      const label = offer.owned ? (offer.aura ? t('decor.honor.equip', 'Equip') : t('decor.panel.place', 'Place')) : t('decor.honor.unlock', 'Unlock for {cost} Honor', { cost: offer.cost });
+      const button = act(label, () => { if (offer.owned && !offer.aura) hide(); onHonor(offer); });
+      button.disabled = !offer.owned && short > 0;
+      buy.append(button);
+      card.append(art, el('div', 'dfdecor-honor-name', offer.name), el('div', 'dfdecor-honor-what', honorWhat(offer)), buy);
+      cards.append(card);
+    }
+    page.append(head, cards);
+    return page;
+  }
   function drawChips() {
     const counts = new Map();
     for (const e of view?.entries ?? []) counts.set(e.group, (counts.get(e.group) ?? 0) + 1);
@@ -986,27 +1083,16 @@ export function createDecorPanel({
       filters.hidden = true;
       side.hidden = true;
       card.dataset.view = 'list';
-      list.replaceChildren(el('div', 'dfdecor-empty', t('decor.honor.balance', '{points} Honor available', { points: view.honor.balance })), ...view.honor.rewards.map((offer) => {
-        const row = el('div', 'dfdecor-row');
-        if (offer.flat) {
-          const image = el('img', 'dfdecor-thumb');
-          image.alt = '';
-          image.src = honorArtUrl(offer.portrait ? `${offer.portrait}-0` : 'wayfarer-lantern');
-          image.style.objectFit = 'contain';
-          row.append(image);
-        }
-        row.append(el('span', 'dfdecor-row-name', offer.name));
-        const label = offer.owned ? (offer.aura ? t('decor.honor.equip', 'Equip') : t('decor.panel.place', 'Place')) : t('decor.honor.unlock', 'Unlock for {cost} Honor', { cost: offer.cost });
-        const button = act(label, () => { if (offer.owned && !offer.aura) hide(); onHonor(offer); });
-        button.disabled = !offer.owned && view.honor.balance < offer.cost;
-        row.append(button);
-        return row;
-      }));
+      list.setAttribute('role', 'region');
+      list.setAttribute('aria-label', t('decor.honor.shop', 'Honor Shop'));
+      list.replaceChildren(honorPage(view.honor));
       listSig = signature();
       return;
     }
     filters.hidden = false;
     side.hidden = false;
+    list.setAttribute('role', 'listbox');
+    list.removeAttribute('aria-label');
     layoutChips.replaceChildren(chip(DECOR_LAYOUT_WORDS.grid, layout === 'grid', () => { layout = 'grid'; redraw(); }, 'all'),
       chip(DECOR_LAYOUT_WORDS.list, layout === 'list', () => { layout = 'list'; redraw(); }, 'list'));
     const shape = layout === 'grid' && DECOR_GRID_MODES.includes(mode) ? 'grid' : 'list';

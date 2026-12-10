@@ -7812,6 +7812,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   var modes = createWorldModes({
     exteriorWatch: cityGuards,
     honorLantern,
+    // The decorator's Honor Shop tab and its Friends/Party access lists read the social state through this.
+    social: () => social,
     honorAura: (proof) => wearHonorAura(proof, { io: insigniaIo(), adopt: insigniaAdopt, refresh: insigniaSelf, say: (line) => townTalk.say(line) }).catch(() => townTalk.say(t('honor.aura.unavailable', 'Hearthfire could not be added to your wardrobe.'))),
     honorMap: () => {
       if (performance.now() - honorFriendsAt >= 9_000 && social?.askHonorFriends?.()) honorFriendsAt = performance.now();

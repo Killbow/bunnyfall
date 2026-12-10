@@ -16,6 +16,11 @@ the last release (scripts/changelogNotes.mjs).
 - New: A covered market hall stands in the largest square of each city and capital: open stone arches you can walk under, a timber-framed hall above, a tall tiled roof and a clock lantern on top. It comes with Street dressing in the settings.
 - New: The long walls of towns and cities get covered wall walks: a timber hoarding on the outer parapet and a slate roof over the walk, from tower to tower. The walk stays open underneath. They come with Town towers in the settings.
 - New: Market crowds. By day, customers stand before the market stalls and people talk in small groups in the squares, more in cities and capitals. They come out in the morning, are thickest at midday and are gone by nightfall. Turn them off with Market crowds in the settings.
+- Changed: With a two-handed weapon, only a fully charged leap (Jump held for about a second) cuts off the swing you are making. Tapping Jump or a shorter leap no longer cancels the swing, so you can't skip a heavy swing's recovery by hopping.
+- Fixed: The Honor Shop tab now shows in the Decorate window in your home, your guild hall and your caravan rooms. It was missing because the window never received your Honor.
+- Fixed: Setting "Who may use" on a placed piece to Friends or Party now lets your friends or party use it. Until now it was saved with nobody on the list.
+- Changed: The Honor Shop is a page of its own: your Honor to spend, how you earn it, and each reward as a card with its picture, what it does, its cost and how much more Honor you need.
+- Changed: The Decorate window is tidier. Close and Decorators sit beside the window's name, the views are tabs with their counts, the Sort, Size and Show only filters fold behind a Filters button, the favourite star sits in each picture's corner, and the room tools no longer overlap their labels.
 - Fixed: With the Shift and Ctrl hotbar rows turned on, closing the pack or the spellbook (for example after changing weapons) no longer crashes the game.
 - Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
 - Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.

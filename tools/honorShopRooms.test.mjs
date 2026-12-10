@@ -19,3 +19,15 @@ test('the decorator asks honorShopRoom for its Honor Shop tab', () => {
   const src = readFileSync(new URL('../src/homes/decorTool.js', import.meta.url), 'utf8');
   assert.match(src, /const honor = honorShopRoom\(r\) && social\?\.honorShop \? \{/);
 });
+
+// The owner (2026-12-10): the Honor Shop tab still did not show. The decorator reads `deps.social`, which
+// worldModes takes from `host.social`; world.js never passed it, so the tab's view was always null.
+test('world.js hands the social state to the world modes, where the decorator reads it', () => {
+  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
+  const start = world.indexOf('var modes = createWorldModes({');
+  assert.ok(start > 0);
+  const call = world.slice(start, world.indexOf('\n  });', start));
+  assert.match(call, /\n {4}social: \(\) => social,/);
+  const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
+  assert.match(modes, /social: \(\) => host\.social\?\.\(\) \?\? null/);
+});

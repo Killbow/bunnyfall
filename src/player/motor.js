@@ -8,6 +8,10 @@ export const DF_CROUCH_BASE = 50;
 export const JUMP_SPEED = 4.5;
 export const SYSTEM_TIMER_UPDATES_DIVISOR = 0.0549254;
 export const GROUNDED_JUMP_GATE_S = 0.1;
+// A two-handed leap charges from 0 to 1 over one second of held Jump. Only a leap launched at this charge or more
+// (a full charge: launch speed JUMP_SPEED * sqrt(3), about three times the normal height) cuts off the swing or
+// ability in progress; a smaller leap leaves it running, as a one-handed jump does.
+export const WEAPON_LEAP_INTERRUPT_CHARGE = 1;
 let _jfBufferOf = null, _jfLateOf = null;
 export function registerJumpForgiveness(buffer, late) {
   _jfBufferOf = typeof buffer === 'function' ? buffer : null;
@@ -390,7 +394,6 @@ export class PlayerMotor {
     }
     if (pressed) {
       this.interruptWeaponMovement();
-      this.stats.movementStarted?.();
       this._jumpCharge = 0;
     }
     if (this._jumpCharge != null) {
@@ -1926,6 +1929,7 @@ export class PlayerMotor {
         ? HORSE_JUMP_MULTIPLIER
         : (this.jumpBoost ? this.jumpBoost() : 1) * (this.stats.racialPace?.('jump', this) ?? 1);
       this._weaponLeap = this._leapReady != null;
+      if (this._weaponLeap && this._leapReady >= WEAPON_LEAP_INTERRUPT_CHARGE) this.stats.movementStarted?.();
       this.velY = JUMP_SPEED * boost * Math.sqrt(1 + 2 * (this._leapReady ?? 0));
       this._leapReady = null;
       if (this.crouching) this.velY *= CROUCH_JUMP_DELTA;
