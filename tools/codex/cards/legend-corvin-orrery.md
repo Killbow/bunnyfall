@@ -14,9 +14,11 @@ files:
   - src/ui/legend/orreryPlate.js
   - src/systems/engineFall/engineFallHost.js
   - tools/orrery.test.mjs
+  - src/systems/legend/orreryShow.js
 routes: []
 tables: []
 related:
+  - legend-fight-staging
   - legend-james-chase
   - quest-system-overview
 invariants:
@@ -25,6 +27,8 @@ invariants:
   - "The orrery is the made level `0x7ffff900` (block index 900900, salt 14). Three hoops sweep the floor by wall clock; striking both joins of one within `JOIN_WINDOW_S` cracks it."
   - "A view raised past `LOOK_UP_RAD` builds a measure into marks that hurt; the sound low-pass is set back to 0 on every way out."
   - "The last crack notes `corvin-orrery`; Corvin looks up, and `leave()` follows after `DONE_HOLD_S`."
+  - "No shard falls and the watch does not build until the opening card ends. The probe's `crack` part breaks the next ring through the same `crack()` a swing uses."
+  - "The dimming veil stands on the world's z rung, under the HUD."
 traps:
   - "Each client runs its own orrery: rings, shards and cracks are not shared, and only party credit shares the win."
   - "All numbers in `orreryLaw.js` and the sky watch are unplaytested balance."

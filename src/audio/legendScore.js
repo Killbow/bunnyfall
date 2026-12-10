@@ -1,0 +1,229 @@
+// @ts-check
+// THE LEGEND OF THE BAY's music: a generated score for each chapter's boss fight, written with the Spire's score writer
+// (src/systems/eliteGates/egScore.js `makeScoreSong`), so it plays through the game's own synth and music volume and a
+// music pack can replace any song by name. Each fight asks for one song a frame through `setLegendScore`; the frame's
+// music chain (src/scenes/frame/inputFrame.js) gives `legendScoreFrame` the first say, before the dungeon's own music.
+//
+//   LGOPEN   the sting under a chapter's title card
+//   LGJAMES1 James's chase through the market; LGJAMES2 over the roofs; LGJAMES3 his last stand in the stable
+//   LGODILE  the empty hall between Odile's verses (the verses themselves are her song and its band, not this)
+//   LGORRY3, LGORRY2, LGORRY1 Corvin's orrery with three, two and one ring still turning; LGORRYE when it has stopped
+//   LGWIN    a boss beaten; LGLOSE a fight lost
+import { makeScoreSong } from '../systems/eliteGates/egScore.js';
+import { midiNote } from '../worldEvents/gateScore.js';
+
+// Music packs replace songs by name, so the names keep the 8-character stem of the other made songs.
+export const LEGEND_SONGS = Object.freeze({
+  open: 'LGOPEN.HMI', win: 'LGWIN.HMI', lose: 'LGLOSE.HMI',
+  james1: 'LGJAMES1.HMI', james2: 'LGJAMES2.HMI', james3: 'LGJAMES3.HMI',
+  odile: 'LGODILE.HMI',
+  orrery3: 'LGORRY3.HMI', orrery2: 'LGORRY2.HMI', orrery1: 'LGORRY1.HMI', orreryEnd: 'LGORRYE.HMI',
+});
+/** How long a sting plays before the score lets it fade: about its own length. */
+export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
+
+const PRESS = (/** @type {number} */ out) => Object.freeze({ threshold: -18, knee: 12, ratio: 3, attack: 0.012, release: 0.25, ceiling: -1, out });
+
+// A chord as the parts play it: the bass, a pad, the strings' voicing and an arpeggio for the plucked parts.
+/** @typedef {{ bass: string, pad: string[], str: string[], arp: string[] }} Chord */
+/** @type {Record<string, Chord>} */
+const CH = {
+  Dm: { bass: 'D2', pad: ['D3', 'F3', 'A3'], str: ['D4', 'F4', 'A4'], arp: ['D4', 'F4', 'A4', 'D5'] },
+  Bb: { bass: 'Bb1', pad: ['Bb2', 'D3', 'F3'], str: ['D4', 'F4', 'Bb4'], arp: ['Bb3', 'D4', 'F4', 'Bb4'] },
+  C: { bass: 'C2', pad: ['C3', 'E3', 'G3'], str: ['E4', 'G4', 'C5'], arp: ['C4', 'E4', 'G4', 'C5'] },
+  Gm: { bass: 'G1', pad: ['G2', 'Bb2', 'D3'], str: ['D4', 'G4', 'Bb4'], arp: ['G3', 'Bb3', 'D4', 'G4'] },
+  A: { bass: 'A1', pad: ['A2', 'C#3', 'E3'], str: ['C#4', 'E4', 'A4'], arp: ['A3', 'C#4', 'E4', 'A4'] },
+  D: { bass: 'D2', pad: ['D3', 'F#3', 'A3'], str: ['D4', 'F#4', 'A4'], arp: ['D4', 'F#4', 'A4', 'D5'] },
+  G: { bass: 'G1', pad: ['G2', 'B2', 'D3'], str: ['D4', 'G4', 'B4'], arp: ['G3', 'B3', 'D4', 'G4'] },
+  Em: { bass: 'E2', pad: ['E3', 'G3', 'B3'], str: ['E4', 'G4', 'B4'], arp: ['E4', 'G4', 'B4', 'E5'] },
+  F: { bass: 'F2', pad: ['F3', 'A3', 'C4'], str: ['F4', 'A4', 'C5'], arp: ['F4', 'A4', 'C5', 'F5'] },
+  Fsus: { bass: 'F2', pad: ['F3', 'Bb3', 'C4'], str: ['F4', 'Bb4', 'C5'], arp: ['F4', 'Bb4', 'C5', 'F5'] },
+  Dmo: { bass: 'D2', pad: ['D3', 'F3', 'C4'], str: ['F4', 'A4', 'C5'], arp: ['D4', 'F4', 'A4', 'C5'] },
+  Am: { bass: 'A1', pad: ['A2', 'C3', 'E3'], str: ['C4', 'E4', 'A4'], arp: ['A3', 'C4', 'E4', 'A4'] },
+  Bdim: { bass: 'B1', pad: ['B2', 'D3', 'F3'], str: ['B3', 'D4', 'F4'], arp: ['B3', 'D4', 'F4', 'B4'] },
+};
+
+/** Writes a melody of [note | 'R', beats] pairs from a bar on, one bar of four beats after another. */
+function melody(/** @type {any} */ w, /** @type {string} */ voice, /** @type {number} */ bar0, /** @type {Array<[string, number]>} */ notes, /** @type {number} */ vel, octave = 0) {
+  let beat = 0;
+  for (const [n, beats] of notes) {
+    if (n !== 'R') w.note(voice, bar0 + Math.floor(beat / 4), beat % 4, beats * 0.92, midiNote(n) + 12 * octave, vel + (beat % 4 === 0 ? 8 : 0));
+    beat += beats;
+  }
+}
+const chordOf = (/** @type {string[]} */ prog, /** @type {number} */ bar) => CH[prog[bar % prog.length]];
+const pad = (/** @type {any} */ w, /** @type {string} */ voice, /** @type {number} */ bar, /** @type {string[]} */ notes, /** @type {number} */ vel, beats = 4, beat = 0) => { for (const n of notes) w.note(voice, bar, beat, beats, n, vel); };
+
+// ── James, the Forgotten Messenger: a night chase in D minor ──
+// The messenger's call: a post-horn's figure, the thing he still carries, played by the horns and answered by the bells.
+const CALL = /** @type {Array<[string, number]>} */ ([['D4', 0.5], ['A4', 0.5], ['D5', 1], ['C5', 0.5], ['A4', 0.5], ['F4', 1], ['G4', 0.5], ['A4', 0.5], ['Bb4', 1], ['A4', 1.5], ['R', 0.5]]);
+const CALL_ANSWER = /** @type {Array<[string, number]>} */ ([['F5', 0.5], ['E5', 0.5], ['D5', 1], ['C5', 1], ['A4', 1], ['Bb4', 0.5], ['A4', 0.5], ['G4', 1], ['C#5', 1], ['D5', 1]]);
+const JAMES_PROG = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Gm', 'A', 'A'];
+
+function jamesSong(/** @type {1|2|3} */ leg) {
+  const name = leg === 1 ? LEGEND_SONGS.james1 : leg === 2 ? LEGEND_SONGS.james2 : LEGEND_SONGS.james3;
+  const bpm = leg === 2 ? 162 : leg === 3 ? 144 : 150;
+  const bars = 8;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(JAMES_PROG, bar), last = bar === bars - 1;
+      if (leg < 3) {
+        // The running pulse: plucked eighths over the chord, the bass on the beat and its push.
+        for (let i = 0; i < 8; i++) w.note('pizz', bar, i * 0.5, 0.4, c.arp[[0, 1, 2, 1, 3, 1, 2, 1][i]], i % 2 ? 70 : 88);
+        for (const [b, v] of [[0, 104], [1.5, 88], [2, 96], [3.5, 84]]) w.note('bass', bar, b, 0.45, c.bass, v);
+        w.hit('kick', bar, 0, 108); w.hit('kick', bar, 1.5, 92); w.hit('kick', bar, 2.5, 96);
+        w.hit('snare', bar, 1, 96); w.hit('snare', bar, 3, 104);
+        for (let i = 0; i < 8; i++) w.hit('hat', bar, i * 0.5, i % 2 ? 52 : 70);
+        if (last) for (let i = 0; i < 8; i++) w.hit('snare', bar, 2 + i * 0.25, 60 + i * 6);
+        if (bar % 4 === 0) w.hit('crash', bar, 0, bar === 0 ? 96 : 80);
+        if (leg === 2) {
+          // Over the roofs: the strings saw, the brass kicks on the offbeats, the kick runs in eighths.
+          for (let i = 0; i < 16; i++) w.note('trem', bar, i * 0.25, 0.22, c.str[i % 3], 52);
+          for (const b of [0.5, 1.5, 2.5, 3.5]) pad(w, 'brass', bar, c.pad, 74, 0.3, b);
+          for (let i = 0; i < 8; i++) w.hit('kick', bar, i * 0.5, i % 2 ? 72 : 96);
+          w.hit('openHat', bar, 3.5, 70);
+        } else pad(w, 'strings', bar, c.str, 58);
+      } else {
+        // The stable: half time and heavy, timpani and choir, the call in the low brass.
+        w.note('timpani', bar, 0, 1, c.bass, 112); w.note('timpani', bar, 2, 1, c.bass, 96);
+        if (bar % 2) for (let i = 0; i < 4; i++) w.note('timpani', bar, 3 + i * 0.25, 0.2, c.bass, 70 + i * 10);
+        pad(w, 'choir', bar, c.pad, 72); pad(w, 'strings', bar, c.str, 70);
+        w.note('bass', bar, 0, 3.6, c.bass, 104);
+        w.hit('surdo', bar, 0, 118); w.hit('surdo', bar, 2.5, 104); w.hit('snare', bar, 2, 108);
+        for (let i = 0; i < 4; i++) w.hit('hat', bar, i, 56);
+        if (bar % 4 === 0) { w.hit('crash2', bar, 0, 104); pad(w, 'hit', bar, c.pad, 104, 1); }
+        for (let i = 0; i < 8; i++) w.note('ostinato', bar, i * 0.5, 0.4, c.bass, i % 2 ? 60 : 78);
+      }
+    }
+    // The call, over bars 0-1 and 4-5; its answer, from the bells, over bars 2-3 on the first two legs.
+    melody(w, leg === 3 ? 'brass' : 'horn', 0, CALL, leg === 3 ? 96 : 92, leg === 3 ? -1 : 0);
+    melody(w, leg === 3 ? 'brass' : 'horn', 4, CALL, leg === 3 ? 100 : 96, leg === 3 ? -1 : 0);
+    if (leg < 3) melody(w, leg === 2 ? 'bells' : 'harp', 2, CALL_ANSWER, 78);
+    else melody(w, 'strings', 2, CALL_ANSWER, 84, -1);
+  }, leg === 3 ? 1.55 : 1.5, PRESS(leg === 2 ? 5.6 : 5.2));
+}
+
+// ── Corvin Ashgale's orrery: clockwork in E phrygian ──
+// The rings: a three-note figure in dotted eighths against the four-beat bar, so the pattern turns over the bar line
+// as the rings turn over the floor; the ticks are the orrery's own gears.
+const ORRERY_PROG = ['Em', 'F', 'Em', 'Dmo', 'Em', 'F', 'G', 'F'];
+function orrerySong(/** @type {0|1|2|3} */ broken, /** @type {boolean} */ end) {
+  const name = end ? LEGEND_SONGS.orreryEnd : broken >= 2 ? LEGEND_SONGS.orrery1 : broken === 1 ? LEGEND_SONGS.orrery2 : LEGEND_SONGS.orrery3;
+  const bpm = end ? 60 : 88 + broken * 6, bars = 8;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(ORRERY_PROG, bar);
+      if (end) {
+        // Stopped: one held chord a bar, a bell now and then, the choir very low. Something is listening.
+        pad(w, 'choir', bar, c.pad, 54); pad(w, 'swell', bar, [c.bass], 60);
+        if (bar % 2 === 0) w.note('bells', bar, 0, 3, c.arp[3], 64);
+        if (bar % 4 === 3) w.note('bells', bar, 2.5, 1.5, c.arp[1], 50);
+        continue;
+      }
+      // The gears: tick and tock on the eighths.
+      for (let i = 0; i < 8; i++) w.hit(i % 2 ? 'woodLo' : 'woodHi', bar, i * 0.5, i % 2 ? 54 : 66);
+      // The rings: three notes in dotted eighths, so the figure lands somewhere new on each beat.
+      for (let k = 0; k < 6; k++) w.note('bells', bar, k * 0.75, 0.6, c.arp[k % 3], 70 - (k % 3) * 6);
+      w.note('harp', bar, 0, 1.6, c.arp[0], 72); w.note('harp', bar, 2, 1.6, c.arp[2], 64);
+      w.note('bass', bar, 0, 3.8, c.bass, 92);
+      pad(w, 'swell', bar, c.pad, 58);
+      if (broken >= 1) {
+        // Two rings left: the strings tremble and the timpani walks.
+        for (let i = 0; i < 16; i++) w.note('trem', bar, i * 0.25, 0.22, c.str[i % 3], 50);
+        w.note('timpani', bar, 0, 0.8, c.bass, 98); w.note('timpani', bar, 1.5, 0.6, c.bass, 78); w.note('timpani', bar, 3, 0.8, c.bass, 88);
+      }
+      if (broken >= 2) {
+        // One ring left: the brass holds the chord, the choir rises, a kick drives the gears.
+        pad(w, 'brass', bar, c.pad, 78); pad(w, 'choir', bar, c.str, 66);
+        for (let i = 0; i < 4; i++) w.hit('kick', bar, i, i ? 88 : 104);
+        w.hit('snare', bar, 1, 84); w.hit('snare', bar, 3, 92);
+        if (bar % 4 === 0) w.hit('crash', bar, 0, 88);
+      }
+    }
+    if (!end) {
+      // The orrery's theme, in the horn: a slow climb that keeps falling back a step.
+      const THEME = /** @type {Array<[string, number]>} */ ([['E4', 2], ['F4', 1], ['G4', 1], ['F4', 2], ['E4', 2], ['G4', 1.5], ['A4', 0.5], ['B4', 1], ['C5', 1], ['B4', 4]]);
+      melody(w, broken >= 2 ? 'brass' : 'horn', 0, THEME, 80 + broken * 6);
+      melody(w, broken >= 1 ? 'strings' : 'horn', 4, THEME, 74 + broken * 6, broken >= 1 ? 1 : 0);
+    }
+  }, end ? 1.3 : 1.4 + broken * 0.08, PRESS(end ? 4.2 : 4.8 + broken * 0.4));
+}
+
+// ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
+function odileHallSong() {
+  const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
+  return makeScoreSong(LEGEND_SONGS.odile, 64, 8, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < 8; bar++) {
+      const c = chordOf(prog, bar);
+      pad(w, 'strings', bar, c.pad, 54);
+      for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[[0, 2, 1, 3][i]], 58);
+      w.note('bass', bar, 0, 3.8, c.bass, 72);
+    }
+    melody(w, 'horn', 2, [['A4', 1.5], ['G4', 0.5], ['F4', 1], ['E4', 1], ['D4', 3], ['R', 1]], 58);
+  }, 1.1, PRESS(3.8));
+}
+
+// ── The stings ──
+function openSting() {
+  return makeScoreSong(LEGEND_SONGS.open, 80, 3, (/** @type {any} */ w) => {
+    w.note('hit', 0, 0, 1.5, 'D2', 118); w.note('hit', 0, 0, 1.5, 'A2', 112);
+    w.hit('crash2', 0, 0, 110);
+    for (let i = 0; i < 12; i++) w.note('timpani', 1, i * 0.25, 0.2, 'D2', 60 + i * 5);
+    pad(w, 'swell', 0, ['D3', 'A3'], 80, 8);
+    pad(w, 'choir', 1, ['D3', 'A3', 'F4'], 84, 8);
+    pad(w, 'brass', 2, ['D3', 'A3', 'D4'], 96, 4);
+    w.note('timpani', 2, 0, 2, 'D2', 120); w.hit('crash', 2, 0, 104);
+  }, 1.5, PRESS(5));
+}
+function winSting() {
+  return makeScoreSong(LEGEND_SONGS.win, 96, 8, (/** @type {any} */ w) => {
+    // A fanfare in D major, the minor of the fights resolved: the call again, its last note raised.
+    melody(w, 'brass', 0, [['D4', 0.5], ['A4', 0.5], ['D5', 1], ['C#5', 0.5], ['A4', 0.5], ['F#4', 1], ['G4', 0.5], ['A4', 0.5], ['B4', 1], ['D5', 2]], 104);
+    for (let i = 0; i < 8; i++) w.note('timpani', 0, 3 + i * 0.125, 0.12, 'D2', 70 + i * 6);
+    w.hit('crash2', 1, 0, 112);
+    const prog = ['D', 'D', 'G', 'D', 'Bb', 'C', 'D', 'D'];
+    for (let bar = 1; bar < 8; bar++) {
+      const c = chordOf(prog, bar);
+      pad(w, 'strings', bar, c.str, 84); pad(w, 'choir', bar, c.pad, 76); w.note('bass', bar, 0, 3.8, c.bass, 96);
+      for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[i], 66);
+    }
+    melody(w, 'horn', 2, [['F#4', 2], ['A4', 2], ['G4', 1.5], ['F#4', 0.5], ['E4', 1], ['D4', 1], ['F4', 2], ['G4', 2], ['A4', 4], ['D5', 4]], 88);
+    w.note('timpani', 6, 0, 2, 'D2', 110); w.hit('crash', 6, 0, 96);
+  }, 1.5, PRESS(5));
+}
+function loseSting() {
+  return makeScoreSong(LEGEND_SONGS.lose, 60, 3, (/** @type {any} */ w) => {
+    pad(w, 'strings', 0, ['D3', 'F3', 'A3'], 70, 4); pad(w, 'strings', 1, ['C#3', 'E3', 'Bb3'], 66, 4); pad(w, 'strings', 2, ['D3', 'F3', 'A3'], 56, 4);
+    w.note('bass', 0, 0, 12, 'D2', 84);
+    melody(w, 'horn', 0, [['A4', 1], ['G4', 1], ['F4', 2], ['E4', 2], ['C#4', 2], ['D4', 4]], 64);
+  }, 1.1, PRESS(3.8));
+}
+
+/** Every Legend song, built once. */
+export function legendScoreSongs() {
+  return [openSting(), winSting(), loseSting(), jamesSong(1), jamesSong(2), jamesSong(3), odileHallSong(), orrerySong(0, false), orrerySong(1, false), orrerySong(2, false), orrerySong(3, true)];
+}
+
+// ── The fights ask; the frame's music chain answers ──
+/** @type {string | null} */ let want = null;
+let made = false, held = false;
+
+/** A fight's song for this frame, by its key in LEGEND_SONGS, or null for the place's own music. */
+export function setLegendScore(/** @type {keyof typeof LEGEND_SONGS | null} */ key) { want = key ? LEGEND_SONGS[key] ?? null : null; }
+/** The song asked for now, by name, or null. */
+export const legendScoreWanted = () => want;
+
+/**
+ * The music chain's Legend link (src/scenes/frame/inputFrame.js): true while a Legend fight holds the music.
+ * @param {{ registerSong: (name: string, song: any) => void, playSong: (name: string) => any, fadeOut: () => void }} music
+ */
+export function legendScoreFrame(music) {
+  if (!want) {
+    if (held) { held = false; try { music.fadeOut(); } catch { } }
+    return false;
+  }
+  if (!made) { made = true; for (const song of legendScoreSongs()) music.registerSong(song.name, song); }
+  held = true;
+  try { music.playSong(want); } catch { }
+  return true;
+}

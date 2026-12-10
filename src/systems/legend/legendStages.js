@@ -7,7 +7,9 @@
 // and nothing to the world's own files.
 
 /**
- * @typedef {{ ambient: readonly number[], fog: any, night: boolean, sky: boolean, gazing: boolean }} LegendStageLook
+ * `lamp`, when an arena has one, colours the level's lamps (and the player's own light) for a turn of the fight: an
+ * [r, g, b] multiplier the world applies after it gathers the point lights (`lamps` below).
+ * @typedef {{ ambient: readonly number[], fog: any, night: boolean, sky: boolean, gazing: boolean, lamp?: readonly number[] | null }} LegendStageLook
  * @typedef {{ yaw: number, pitch: number, eye: number[] }} LegendStageView
  * @typedef {{
  *   name: string,
@@ -39,6 +41,17 @@ export function createLegendStages(hosts) {
     stand: (/** @type {any} */ ctx, /** @type {any} */ where) => { hostOf(where)?.stand(ctx, where); },
     /** The arena's look, or null outside every arena. */
     look: (/** @type {any} */ loc) => hostOf(loc)?.look ?? null,
+    /**
+     * The point lights' colours under the arena's `lamp`, or null when it has none (the world keeps its own then).
+     * @param {any} loc @param {{ data: ArrayLike<number>, colors?: ArrayLike<number> | null }} lit
+     */
+    lamps: (loc, lit) => {
+      const lamp = hostOf(loc)?.look?.lamp;
+      if (!lamp || !lit?.data) return null;
+      const n = Math.floor(lit.data.length / 4), out = new Float32Array(n * 3);
+      for (let i = 0; i < n * 3; i++) out[i] = (lit.colors?.[i] ?? 1) * lamp[i % 3];
+      return out;
+    },
     /** @param {any} where @param {number[]|null} at @param {LegendStageView} view */
     frame: (where, at, view) => { hostOf(where)?.frame(where, at, view); },
     /** A melee swing's hit frame inside an arena (scenes/dungeonContext.js, through legendBus.js legendSwing). */

@@ -9,7 +9,8 @@ import { createOrreryHost } from './orreryHost.js';
 
 /**
  * @param {{ renderer: any, say: (text: string) => void, enter: (r: any) => void, leave: () => void, loc: () => any,
- *   feet: () => number[]|null, peers: () => Array<number[]|null|undefined>, hurt: (share: number) => void }} deps
+ *   feet: () => number[]|null, peers: () => Array<number[]|null|undefined>, hurt: (share: number) => void,
+ *   shake?: (k: number) => void, hidden?: () => boolean }} deps
  */
 export function createLegendArenas(deps) {
   return createLegendStages([createJamesChaseHost(deps), createOdileStageHost(deps), createOrreryHost(deps)]);

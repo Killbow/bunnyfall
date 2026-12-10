@@ -111,7 +111,44 @@ export function routePoint(/** @type {ReadonlyArray<ReadonlyArray<number>>} */ r
   return { at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) };
 }
 
-/** @typedef {{ leg: string, phase: 'wait'|'run'|'corner'|'taken'|'gone', d: number, t: number, cool: number }} JamesState */
+// The last stand (unplaytested): cornered in the stable at last, James turns, and the Dead Letters storm round him in
+// waves drawn on the ground before they land; when the storm is spent he kneels, and only then can he be caught.
+export const JAMES_STAND_S = 12;
+// While he runs he flings letters back down his road at whoever is closest (unplaytested): a lane on the ground first.
+export const JAMES_FLING_EVERY_S = 4.5;
+export const JAMES_FLING_REACH_M = 14;
+export const JAMES_FLING_LEN_M = 11;
+export const JAMES_FLING_SHOW_S = 1.1;
+// A storm or a fling that lands on a body (unplaytested): a share of health, a shove away from him, and the Dead
+// Letters' own drag (LETTER_SLOW for LETTER_SLOW_S).
+export const LETTER_HURT = 0.04;
+export const LETTER_KNOCK = 3;
+
+/**
+ * The storm's waves, in seconds from the stand's start, round James's feet `at` (x, z) facing `yaw`: a ring (run in to
+ * him), a cross of lanes (stand between them), a ring with its middle burning (keep to the band), and the cross again,
+ * turned, with his feet burning.
+ * @returns {Array<{ shape: 'circle'|'donut'|'line', at: number[], yaw?: number, r?: number, rIn?: number, rOut?: number, len?: number, halfW?: number, show: number, land: number }>}
+ */
+export function jamesStandWaves(/** @type {readonly number[]} */ at, yaw = 0) {
+  const c = [at[0], at[1]];
+  const cross = (/** @type {number} */ turn, /** @type {number} */ show) => [0, 1, 2, 3].map((k) => ({ shape: /** @type {const} */ ('line'), at: c, yaw: yaw + turn + (k * Math.PI) / 2, len: 12, halfW: 1.3, show, land: show + 1.6 }));
+  return [
+    { shape: 'donut', at: c, rIn: 2.6, rOut: 11, show: 0.8, land: 2.4 },
+    ...cross(0, 4),
+    { shape: 'circle', at: c, r: 3.2, show: 7.2, land: 8.8 },
+    { shape: 'donut', at: c, rIn: 6.5, rOut: 12, show: 7.2, land: 8.8 },
+    ...cross(Math.PI / 4, 9.6),
+    { shape: 'circle', at: c, r: 2, show: 9.6, land: 11.2 },
+  ];
+}
+
+/** A flung letter's lane: from James's feet `from` toward the chaser's feet `to` (both x, y, z). */
+export function jamesFling(/** @type {readonly number[]} */ from, /** @type {readonly number[]} */ to) {
+  return { shape: /** @type {const} */ ('line'), at: [from[0], from[2]], yaw: Math.atan2(to[0] - from[0], to[2] - from[2]), len: JAMES_FLING_LEN_M, halfW: 1.1, show: 0, land: JAMES_FLING_SHOW_S };
+}
+
+/** @typedef {{ leg: string, phase: 'wait'|'run'|'stand'|'corner'|'taken'|'gone', d: number, t: number, cool: number }} JamesState */
 
 /** A fresh leg: James waiting at its start. @returns {JamesState} */
 export const jamesStart = (/** @type {string} */ leg) => ({ leg, phase: 'wait', d: 0, t: 0, cool: 0 });
@@ -119,9 +156,10 @@ export const jamesStart = (/** @type {string} */ leg) => ({ leg, phase: 'wait', 
 /**
  * One step of the chase. `chasers` are feet positions (mine first); `mine` says whether the first is the local player.
  * Answers the new state and what happened: `caught` when the local player took the letter, `taken` when someone else
- * did, `slipped` when he slipped ahead, `escaped` when his corner time ran out.
+ * did, `slipped` when he slipped ahead, `escaped` when his corner time ran out, `stand` when he turns in the stable
+ * (the last leg's end), `kneels` when his storm is spent and he can be caught.
  * @param {JamesState} st @param {number} dt @param {ReadonlyArray<ReadonlyArray<number>>} chasers
- * @returns {{ st: JamesState, event: 'caught'|'taken'|'slipped'|'escaped'|null }}
+ * @returns {{ st: JamesState, event: 'caught'|'taken'|'slipped'|'escaped'|'stand'|'kneels'|null }}
  */
 export function jamesStep(st, dt, chasers, { mine = true } = {}) {
   const leg = jamesLegOf(st.leg);
@@ -137,7 +175,7 @@ export function jamesStep(st, dt, chasers, { mine = true } = {}) {
     return { st: next, event: null };
   }
   if (st.phase === 'run') {
-    /** @type {'slipped'|null} */
+    /** @type {'slipped'|'stand'|null} */
     let event = null;
     next.d = Math.min(length, st.d + JAMES_RUN_MS * dt);
     if (nearest <= JAMES_SLIP_NEAR_M && st.cool <= 0 && next.d < length) {
@@ -145,8 +183,15 @@ export function jamesStep(st, dt, chasers, { mine = true } = {}) {
       next.cool = JAMES_SLIP_COOL_S;
       event = 'slipped';
     }
-    if (next.d >= length) { next.phase = 'corner'; next.t = 0; }
+    if (next.d >= length) {
+      next.t = 0;
+      if (leg.id === 'stable') { next.phase = 'stand'; event = 'stand'; } else next.phase = 'corner';
+    }
     return { st: next, event };
+  }
+  if (st.phase === 'stand') {
+    if (next.t >= JAMES_STAND_S) return { st: { ...next, phase: 'corner', t: 0 }, event: 'kneels' };
+    return { st: next, event: null };
   }
   if (st.phase === 'corner') {
     const close = (/** @type {ReadonlyArray<number>} */ p) => flat(p) <= JAMES_CATCH_M && Math.abs(p[1] - me[1]) <= JAMES_CATCH_DY;
@@ -199,6 +244,10 @@ export const JAMES_TEXT = Object.freeze({
   caught: ['You catch James by the sleeve. He gives up a letter without a word.', 'legend.james.caught'],
   taken: ['Someone has James cornered. He gives up a letter.', 'legend.james.taken'],
   escaped: ['James slips past and is gone. He is waiting where he started.', 'legend.james.escaped'],
+  stand: ['James turns in the stable door. The satchel tears open and the Dead Letters rise round him.', 'legend.james.stand'],
+  kneels: ['The storm falls still. James sinks to his knees among the letters. Take the last one.', 'legend.james.kneels'],
+  wakes: ['James sees you and runs.', 'legend.james.wakes'],
+  fling: ['James flings a handful of letters back at you.', 'legend.james.fling'],
   slowed: ['A Dead Letter wraps round your legs.', 'legend.james.slowed'],
   done: ['The last letter is yours. The town fades back into the night road.', 'legend.james.done'],
   wayOut: ['The road out of town', 'legend.james.wayOut'],

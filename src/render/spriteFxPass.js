@@ -30,10 +30,12 @@ const FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uTex;
+uniform vec4 uTint;   // a recolour: the sheet's brightness in this colour, by the share in .a (0 leaves the sheet as drawn)
 out vec4 oColor;
 void main() {
   vec4 c = texture(uTex, vUv);
-  oColor = vec4(c.rgb * c.a, c.a);
+  vec3 rgb = mix(c.rgb, min(vec3(1.0), dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.7 * uTint.rgb), uTint.a);
+  oColor = vec4(rgb * c.a, c.a);
 }`;
 
 const QUAD = new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]);
@@ -45,7 +47,7 @@ export class SpriteFxPass {
     this.program = buildProgram(gl, VS, FS, 'spriteFx');
     /** @type {Record<string, WebGLUniformLocation | null>} */
     this.u = {};
-    for (const n of ['uVP', 'uOrigin', 'uRight', 'uCam', 'uCell', 'uPivot', 'uSheet', 'uSlot', 'uM', 'uFlip', 'uBias', 'uTex']) this.u[n] = gl.getUniformLocation(this.program, n);
+    for (const n of ['uVP', 'uOrigin', 'uRight', 'uCam', 'uCell', 'uPivot', 'uSheet', 'uSlot', 'uM', 'uFlip', 'uBias', 'uTex', 'uTint']) this.u[n] = gl.getUniformLocation(this.program, n);
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -82,7 +84,7 @@ export class SpriteFxPass {
   }
 
   /**
-   * @param {{ url: string, cell: number[], cols: number, frame: number, pivot: number[], m: number, at: number[], flip: boolean, yaw?: number }[]} list
+   * @param {{ url: string, cell: number[], cols: number, frame: number, pivot: number[], m: number, at: number[], flip: boolean, yaw?: number, tint?: number[] }[]} list   `tint` [r, g, b]: draws the sheet in that colour (the Legend fights' own, systems/legend/legendFx.js)
    * @param {ArrayLike<number>} proj @param {ArrayLike<number>} view @param {{ camPos?: ArrayLike<number> } | null} fog
    */
   draw(list, proj, view, fog) {
@@ -117,6 +119,7 @@ export class SpriteFxPass {
       gl.uniform1f(U.uM, e.m);
       if (e.yaw != null) gl.uniform3f(U.uRight, Math.sin(e.yaw), 0, Math.cos(e.yaw)); else gl.uniform3f(U.uRight, rx, 0, rz);   // a beam lies along its own heading; the rest face the camera
       gl.uniform1f(U.uFlip, e.flip ? -1 : 1);
+      if (e.tint) gl.uniform4f(U.uTint, e.tint[0], e.tint[1], e.tint[2], 1); else gl.uniform4f(U.uTint, 1, 1, 1, 0);
       gl.uniform1f(U.uBias, Math.min(2.5, Math.max(0.3, (e.cell[1] - e.pivot[1]) * e.m)));
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       n++;

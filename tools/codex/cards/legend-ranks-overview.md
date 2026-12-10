@@ -51,6 +51,7 @@ traps:
   - "Asking one arena from inside another must leave the first (`enter` compares `hostOf(dungeonLoc).name` with the asked stage)."
   - "`renownProgress` still clamps to `RENOWN_XP_MAX`; use `legendXpProgress` for the XP past 50."
   - "A `max: true` answer now means the track reached `RENOWN_XP_KEEP`, not Renown 50."
+  - "A chapter's guide is never cast `group Questor`: the host starts a chapter with no click, so a Questor binds to whichever NPC was clicked last and the guide stands nowhere. Cast a faction or a Resident placed with `at`; the host retires a running copy saved with a Questor guide and starts the chapter again (`tools/legendQuests.test.mjs`)."
 dfu: []
 tags:
   - legend

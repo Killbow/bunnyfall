@@ -11,7 +11,7 @@ export default {
   note: 'The Legend of the Bay, chapter 1. Boss: James, the Forgotten Messenger, a night chase in his own arena.',
   cast: {
     _fg_: { place: 'local fighters' },
-    _hollis_: { person: 'group Questor male', at: '_fg_', name: 'Hollis Grane' },
+    _hollis_: { person: 'faction The_Fighters_Guild male local', at: '_fg_', name: 'Hollis Grane' },
     _h1_: { place: 'local house2' },
     _h2_: { place: 'local house3' },
     _h3_: { place: 'local house4' },
