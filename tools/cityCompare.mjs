@@ -7,7 +7,7 @@
 //      ARENA2_PATH=... MODE=shoot POSES=poses.json SHOTS=before PORT=5245 node tools/cityCompare.mjs   (in the older tree)
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const MODE = process.env.MODE ?? 'shoot', POSES = process.env.POSES ?? 'city-poses.json', SHOTS = process.env.SHOTS ?? 'city-compare';
 const PORT = Number(process.env.PORT ?? 5244), LOC = process.env.LOC ?? 'Daggerfall', REGION = process.env.REGION ?? 'Daggerfall';
@@ -50,6 +50,8 @@ const stand = async (x, y, z) => { await ev(([a, b, c]) => window.__player.warp(
 const look = async (yaw, pitch) => { await ev(([a, b]) => window.__look(a, b), [yaw, pitch]); await settle(6); };
 const shoot = async (name) => { await idle(); await settle(20); await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
+// ONLY=4,8 finds (or takes) just the views whose names start with those; a find merges them into POSES.
+const only = process.env.ONLY?.split(',') ?? null, wanted = (name) => !only || only.some((o) => name.startsWith(o));
 if (MODE === 'find') {
   const towns = await ev(() => window.__streets());
   const all = (k) => towns.flatMap((t) => t[k] ?? []);
@@ -59,9 +61,10 @@ if (MODE === 'find') {
   const walksAll = all('walks'), lampsAll = all('lamps');
   /** Stands on open ground `r` m from (x, z) (or the first of several `r`), facing it, where nothing stands between the
    *  eye and the piece closer than `size` m to its middle: the first of eight ways the warp lands. */
-  const from = async (name, x, y, z, rs, pitch, { turn = 0, lift = 0, size = 1.5 } = {}) => {
+  const from = async (name, x, y, z, rs, pitch, { turn = 0, lift = 0, size = 1.5, side = 0 } = {}) => {
+    if (!wanted(name)) return true;
     for (const r of [rs].flat()) for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4, sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r, g = await H(sx, sz);
+      const a = (k * Math.PI) / 4, sx = x + Math.cos(a) * r - Math.sin(a) * side, sz = z + Math.sin(a) * r + Math.cos(a) * side, g = await H(sx, sz);
       if (!Number.isFinite(g) || Math.abs(g - y) > 1.2) continue;
       // Not up on the town wall, where the walk's roof would fill the picture.
       if (walksAll.some((q) => Math.hypot(q[0] - sx, q[2] - sz) < 8)) continue;
@@ -80,7 +83,7 @@ if (MODE === 'find') {
     return false;
   };
   // A street under bunting: 10 m up the street from a string's middle, looking along it under the string.
-  for (const q of near(all('bunting').map((s) => [(s[0] + s[3]) / 2, (s[1] + s[4]) / 2, (s[2] + s[5]) / 2, s]))) {
+  if (wanted('1')) for (const q of near(all('bunting').map((s) => [(s[0] + s[3]) / 2, (s[1] + s[4]) / 2, (s[2] + s[5]) / 2, s]))) {
     const s = q[3], span = Math.hypot(s[3] - s[0], s[5] - s[2]), along = [-(s[5] - s[2]) / span, (s[3] - s[0]) / span];
     const sx = q[0] + along[0] * 10, sz = q[2] + along[1] * 10, g = await H(sx, sz), p = await stand(sx, g + 0.1, sz);
     if (Math.hypot(p[0] - sx, p[2] - sz) > 0.4 || Math.abs(p[1] - g) > 0.5) continue;
@@ -94,11 +97,11 @@ if (MODE === 'find') {
   const stalls = near(all('stalls')), people = all('people');
   for (const st of stalls) {
     if (!people.some((q) => Math.hypot(q[0] - st[0], q[2] - st[2]) < 4)) continue;
-    if (await from('4-market-crowd', st[0], st[1], st[2], 11, 0.02)) break;
+    if (await from('4-market-crowd', st[0], st[1], st[2], 11, 0.02, { side: 2.5 })) break;
   }
   // A covered wall walk from the town, and on it looking along it, and the town from it.
   const walks = near(all('walks'));
-  for (const [x, y, z, yaw] of walks.slice(0, 16)) {
+  if (wanted('5') || wanted('6') || wanted('7')) for (const [x, y, z, yaw] of walks.slice(0, 16)) {
     const out = [Math.sin(yaw), Math.cos(yaw)], sx = x - out[0] * 38, sz = z - out[1] * 38, g = await H(sx, sz), p = await stand(sx, g + 0.1, sz);
     if (Math.hypot(p[0] - sx, p[2] - sz) > 0.5 || Math.abs(p[1] - g) > 0.5) continue;
     poses.push({ name: '5-wall-from-town', p, yaw: Math.atan2(x - sx, z - sz) + 0.4, pitch: 0.16 });
@@ -110,28 +113,32 @@ if (MODE === 'find') {
     }
     break;
   }
-  // An outside stair: from its open side, in front of its door and at an angle (as tools/stairsProbe.mjs frames it),
-  // nothing between the eye and its landing. Stairs are [x, sill y, z, nx, nz, dx, dz].
-  stair: for (const [x, y, z, nx, nz, dx, dz] of near(all('stairs'))) {
-    const g = await H(x + nx * 2, z + nz * 2), cx = x + dx * 2 + nx * 0.6, cy = (y + g) / 2, cz = z + dz * 2 + nz * 0.6;
-    for (const r of [9, 7, 12]) for (const a of [0.5, 0.8, 0.2]) {
-      const ux = nx * Math.cos(a) + dx * Math.sin(a), uz = nz * Math.cos(a) + dz * Math.sin(a), sx = cx + ux * r, sz = cz + uz * r, sg = await H(sx, sz);
+  // An outside stair, up its flight: from beyond its foot along the way it runs down, looking at its door, so the treads
+  // face the camera; away from the town walls, nothing between the eye and the door. Stairs are [x, sill y, z, nx, nz, dx, dz].
+  if (wanted('8')) stair: for (const [x, y, z, nx, nz, dx, dz] of near(all('stairs'))) {
+    if (walksAll.some((q) => Math.hypot(q[0] - x, q[2] - z) < 20)) continue;
+    const g = await H(x + nx * 2, z + nz * 2), run = (y - g) * 1.6;
+    if (y - g < 1.5) continue;
+    for (const back of [6, 8, 4.5]) for (const out of [1.2, 2.5, 0.6]) {
+      const sx = x + dx * (run + back) + nx * out, sz = z + dz * (run + back) + nz * out, sg = await H(sx, sz);
       if (!Number.isFinite(sg) || Math.abs(sg - g) > 0.6) continue;
-      const eye = [sx, sg + 1.7, sz], to = [cx - sx, cy - eye[1], cz - sz], L = Math.hypot(...to);
+      if (walksAll.some((q) => Math.hypot(q[0] - sx, q[2] - sz) < 12)) continue;
+      const eye = [sx, sg + 1.7, sz], door = [x + nx * 0.3, y + 1.1, z + nz * 0.3], to = door.map((v, i) => v - eye[i]), L = Math.hypot(...to);
       const hit = await ev(([o, d, m]) => window.__rayDist(o, d, m), [eye, to.map((v) => v / L), L]);
-      if (Number.isFinite(hit) && hit < L - 1.2) continue;
+      if (Number.isFinite(hit) && hit < L - 1.5) continue;
       const p = await stand(sx, sg + 0.1, sz);
       if (Math.hypot(p[0] - sx, p[2] - sz) > 0.5 || Math.abs(p[1] - sg) > 0.4) continue;
-      poses.push({ name: '8-outside-stair', p, yaw: Math.atan2(cx - sx, cz - sz), pitch: Math.atan2(cy + 1 - (p[1] + 1.6), Math.hypot(cx - sx, cz - sz)) });
+      poses.push({ name: '8-outside-stair', p, yaw: Math.atan2(door[0] - sx, door[2] - sz) + 0.12, pitch: Math.atan2(y - (p[1] + 1.6), Math.hypot(door[0] - sx, door[2] - sz)) * 0.6 });
       break stair;
     }
   }
-  writeFileSync(POSES, JSON.stringify(poses, null, 1));
+  const kept = only && existsSync(POSES) ? JSON.parse(readFileSync(POSES, 'utf8')).filter((q) => !wanted(q.name)) : [];
+  writeFileSync(POSES, JSON.stringify([...kept, ...poses.filter((q) => wanted(q.name))].sort((a, b) => a.name.localeCompare(b.name)), null, 1));
   console.log(`found ${poses.length} views: ${poses.map((p) => p.name).join(', ')}`);
 }
 
 const poses = JSON.parse(readFileSync(POSES, 'utf8'));
-for (const v of poses) {
+for (const v of poses.filter((q) => wanted(q.name))) {
   await stand(v.p[0], v.p[1] + 0.05, v.p[2]);
   await look(v.yaw, v.pitch);
   await shoot(v.name);
