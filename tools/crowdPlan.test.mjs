@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { planCrowd, crowdOut, crowdFrame, CROWD_LAW, CROWD_RECORDS, CROWD_ARCHIVE, CROWD_RACE_RECORDS } from '../src/world/city/crowdPlan.js';
 import { PERSON_TEXTURES, PERSON_IDLE_RECORD } from '../src/characters/mobilePerson.js';
 import { PROP_FOOT } from '../src/world/city/propPlan.js';
+import { BUILDING_TYPES } from '../src/world/buildingNames.js';
 
 const W = 80, H = 80;
 const openNav = () => ({ width: W, height: H, grid: new Uint8Array(W * H).fill(15 << 4) });
@@ -54,18 +55,46 @@ test('a stall of any look keeps its own ground', () => {
   for (const p of people) assert.ok(!inside(p, stall), `on the stall at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
 });
 
-test('no crowd in a hamlet or a village, nobody on closed ground', () => {
-  assert.equal(plan({ rank: 0 }).length, 0);
-  assert.equal(plan({ rank: 1 }).length, 0);
+// A hamlet's ground: two buildings closed on the walkers' grid, a home and a tavern, each with its door on the south
+// wall; the home's normal points in and the tavern's out (classic doors give either), the street open all round.
+const hamlet = () => {
+  const nav = openNav(), cell = 1.6;
+  const close = (x0, z0, x1, z1) => { for (let gz = Math.floor(z0 / cell); gz < Math.ceil(z1 / cell); gz++) for (let gx = Math.floor(x0 / cell); gx < Math.ceil(x1 / cell); gx++) nav.grid[gz * W + gx] = 0; };
+  close(20, 20, 32, 30); close(50, 20, 62, 30);
+  const doors = [{ x: 26, z: 30, nx: 0, nz: -1, type: BUILDING_TYPES.House2 }, { x: 56, z: 30, nx: 0, nz: 1, type: BUILDING_TYPES.Tavern }];
+  return { nav, doors };
+};
+
+test('a hamlet has no market, but neighbours on the doorsteps by day and a knot outside the tavern in the evening', () => {
+  const { nav, doors } = hamlet();
+  const people = planCrowd({ props: [], squares: [], nav, doors, town: 21, rank: 0 });
+  const day = people.filter((p) => p.from < 12 * 60), eve = people.filter((p) => p.from >= CROWD_LAW.eveFrom[0]);
+  assert.ok(day.length >= 2 && eve.length >= 2, `${day.length} by day, ${eve.length} in the evening`);
+  // Each stands on the street side of a door, a few metres out, never in a building.
+  for (const p of people) {
+    const d = doors.reduce((a, b) => (Math.hypot(p.x - a.x, p.z - a.z) < Math.hypot(p.x - b.x, p.z - b.z) ? a : b));
+    assert.ok(p.z > 30 && Math.hypot(p.x - d.x, p.z - d.z) < CROWD_LAW.doorOut[1] + CROWD_LAW.doorSide + CROWD_LAW.ring + 0.5, `at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+  }
+  // The evening knot is the tavern's, out till past midnight.
+  for (const p of eve) assert.ok(Math.abs(p.x - 56) < 4 && p.until > 23 * 60 - 1 && crowdOut(p, 22 * 60), `${p.x.toFixed(1)}: ${p.from}-${p.until}`);
+  assert.deepEqual(planCrowd({ props: [], squares: [], nav, doors, town: 21, rank: 0 }), people, 'the same every time');
+});
+
+test('a village has knots in its squares; nobody stands on closed ground or with no street to stand on', () => {
+  assert.ok(plan({ rank: 1 }).length >= 2);
   const nav = openNav();
   nav.grid.fill(0);
-  assert.equal(plan({ nav }).length, 0);
+  assert.equal(plan({ nav, doors: hamlet().doors }).length, 0);
+  assert.equal(planCrowd({ props: [], squares: [], nav: openNav(), town: 21, rank: 0 }).length, 0, 'no doors, no squares: nobody');
 });
 
 test('out by day, home by night; the frame hides those away from view and shadow', () => {
   const p = { from: 8 * 60, until: 18 * 60 };
   assert.ok(crowdOut(p, 12 * 60) && !crowdOut(p, 22 * 60) && !crowdOut(p, 6 * 60));
   assert.ok(crowdOut(p, 3 * 1440 + 12 * 60), 'any day');
+  // A tavern's evening runs past midnight: out from 19:00 until 01:00.
+  const late = { from: 19 * 60, until: 25 * 60 };
+  assert.ok(crowdOut(late, 22 * 60) && crowdOut(late, 30) && !crowdOut(late, 90) && !crowdOut(late, 12 * 60) && crowdOut(late, 5 * 1440 + 30));
   const b = { crowd: p };
   crowdFrame([{ crowdBatches: [b] }], 23 * 60);
   assert.equal(b.castOnly, true); assert.equal(b.noShadow, true);

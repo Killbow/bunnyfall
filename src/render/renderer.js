@@ -1376,6 +1376,8 @@ export class Renderer {
     /** @type {Map<string, { tex: WebGLTexture, depth: number }>} WILD LANDS: relief maps by material (uploadReliefTexture) */
     this.reliefTextures = new Map();
     this._cutoutArt = new WeakSet();
+    /** Pictures that are a light's own glass or crystal (_markEmitter): their faces cast no shadow. */
+    this._emitterArt = new WeakSet();
     this._rw = { rooms: false, watch: false, live: false, rect: new Float32Array(4), rectGen: 0 };
     this._rwAcc = { n: 0, holes: false, rect: [1, 1, -1, -1], panes: [], np: 0 };
     this.outsideViewDraws = new Set();
@@ -4032,6 +4034,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     if (opts.placeholder) (this._placeholders ??= new Set()).add(key);
     if (opts.alpha && tex) (this._alphaArt ??= new WeakSet()).add(tex);
     if (opts.cutout) this._markCutout(tex);
+    if (opts.emitter) this._markEmitter(tex);
     const base = `${archive}_${record}`;
     let keys = this._texKeysByBase.get(base);
     if (!keys) this._texKeysByBase.set(base, keys = new Set());
@@ -4044,6 +4047,14 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
   _markCutout(tex) {
     if (!tex || this._cutoutArt?.has(tex)) return;
     (this._cutoutArt ??= new WeakSet()).add(tex);
+    this._texGen++;
+  }
+
+  // A picture that is a light's own source (a street lantern's glass, a rune crystal): the shadow pass leaves its faces
+  // out, as it leaves out the light flats, since a lamp inside its own glass would shadow itself (shadowPass.js).
+  _markEmitter(tex) {
+    if (!tex || this._emitterArt?.has(tex)) return;
+    (this._emitterArt ??= new WeakSet()).add(tex);
     this._texGen++;
   }
 
@@ -6713,6 +6724,8 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
           if (glassMask) sm._evEmis = glassMask;
           sm._evWin = glassMask ? GLASS_INTERIOR : this.windowMasks?.has(resolved) ? GLASS_EXTERIOR : GLASS_NONE;
           sm._evCut = !!this._cutoutArt?.has(tex);
+          sm._evEmit = !!this._emitterArt?.has(tex);
+          if (sm._evEmit) mesh._evAnyEmit = true;
           sm._evRelief = this.reliefTextures?.get(resolved) ?? null;
           if (sm._evCut) mesh._evAnyCut = true;
           sm._evGen = this._texGen;

@@ -5,6 +5,11 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: Towns without a wall no longer raise their streets right up to their edge. Houses at the edge of towns such as Gothway Garden, Newtower and Ipsfort stood on posts over bare ground, with trees and walls hanging in the air.
+- Fixed: A pond in a raised town no longer sits sunk in a walled pit with no way down, as ones in Chesterlech and Knightsmore did.
+- Fixed: Stairs and ramps between raised streets no longer climb into a wall or end at a drop, as some in Chesterlech and Chesterwark did.
+- Fixed: Street lanterns, the blue rune lanterns and the lanterns on walls no longer throw hard dark bands, wedges and squares across the walls and paving around them, and now light the street they stand in.
+- Changed: Towns are livelier. Every town and hamlet now has neighbours talking on their doorsteps by day and a few people outside each tavern in the evening until past midnight, villages have people in their squares, and market crowds stay out an hour later.
 - New: Thirty more hand-placed quests, ten in each of three regions, one to a town, each with its own giver, house and gossip.
 - New: Sentinel: carry a captain's ashes by ship to two harbours, win arena bouts to learn a swordsinger's last song, test an old general's Kings' Gambit opening, keep a sea contract for a spice merchant, make a reaver ship strike its colours, bring back an Ansei's blade from a ruin, race a press-ganged boy's release to his ship before the tide, set a gem to judge two apprentices, carry a poet's song to three taverns, and gather hill herbs for a grandmother's funeral fire.
 - New: Wayrest: bring one of your own revenants to its knees for a graveyard keeper, reforge a piece for an old smith's son, clear rats out of a town's grain, talk three objectors out of stopping a wedding, hold the Warway bridge against Orcs until the moon is down, hunt an outlaw who tries to buy his way out, carry a saint's relic to a sick town and use it there, catch fish for a harvest supper before the bell, win Kings' Gambit games in a dead friend's name, and find a widow's three keepsakes in her neighbours' houses.

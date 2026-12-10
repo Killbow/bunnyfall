@@ -5,7 +5,7 @@
 // tiles, every place the flat town could walk to still reachable, ramps where streets have room, the crown on top.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planTerraces, terraceHeight, terraceLift, tileEdge, crosses, modelId, TERRACE_TILE, TERRACE_LAW } from '../src/world/city/terraces.js';
+import { planTerraces, sealedWater, terraceHeight, terraceLift, tileEdge, crosses, modelId, TERRACE_TILE, TERRACE_LAW } from '../src/world/city/terraces.js';
 import { terraceMesh, terraceTops } from '../src/world/city/terraceKit.js';
 import { RANK } from '../src/world/city/towerLaw.js';
 
@@ -232,4 +232,99 @@ test('the ground as drawn: a raised top is a slab on the town base, the ground o
   // The tops mesh is laid exactly there: every vertex of it at the base (0 here) plus the plan's height.
   const tops = terraceTops(plan), P = tops.positions;
   for (let i = 0; i < P.length; i += 3) assert.ok(Math.abs(P[i + 1] - drawnFloor(plan, Math.min(P[i], 3 * T - 1e-6), Math.min(P[i + 2], T - 1e-6), 0, NaN)) < 1e-6 || P[i + 1] === 0);
+});
+
+test('real towns without a wall: their border stays on the ground, the raised ground inside', { skip: !A && 'set ARENA2_PATH', timeout: 300_000 }, async () => {
+  // Gothway Garden and Newtower rank as cities and have no wall: temples and shops stand at their edge. The land past
+  // the border is not the plan's, so a level raised there ended in a drop with no retaining wall.
+  const { openWorld } = await import('./lib/townModel.mjs');
+  const { makeBuildingKey } = await import('../src/talk/talkTopics.js');
+  const { townRank } = await import('../src/world/city/towerLaw.js');
+  const { townBuildingCount } = await import('../src/world/city/storeys.js');
+  const W = await openWorld(A);
+  const bd = (b, r) => b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[r];
+  for (const name of ['Gothway Garden', 'Newtower']) {
+    const town = W.openTown('Daggerfall', name), loc = town.layout;
+    assert.ok(!loc.blocks.some((b) => /^WALL/i.test(b.blockName ?? '')), `${name} has no wall`);
+    const rank = townRank({ buildings: townBuildingCount(loc) });
+    const plan = planTerraces(loc, { rank, town: (town.loc.mapTableData?.mapId ?? 0) >>> 0, lean: [0.5, 0.5], modelOf: W.modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r), typeOf: (b, r) => bd(b, r)?.buildingType ?? null });
+    assert.ok(plan, `${name} is raised`);
+    const { tw, th, level } = plan, R0 = TERRACE_LAW.rim;
+    let raised = 0;
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const l = level[i + j * tw];
+      if (l) raised++;
+      if (i <= R0 || j <= R0 || i >= tw - 1 - R0 || j >= th - 1 - R0) assert.equal(l, 0, `${name}: border tile ${i},${j} stays down`);
+    }
+    assert.ok(raised > 300, `${name}: ${raised} raised tiles inside`);
+  }
+});
+
+test('real towns: no pond is sealed in a pit by the raised ground', { skip: !A && 'set ARENA2_PATH', timeout: 300_000 }, async () => {
+  // A temple's pond (Knightsmore, Daggerfall, Chesterlech) or a yard's was left down among raised ground: the water and
+  // the tower in it walled in on every side, with no way down. The pond's rim now starts low, and stairs reach it.
+  const { openWorld } = await import('./lib/townModel.mjs');
+  const { makeBuildingKey } = await import('../src/talk/talkTopics.js');
+  const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
+  const { townRank } = await import('../src/world/city/towerLaw.js');
+  const { townBuildingCount } = await import('../src/world/city/storeys.js');
+  const { landLean } = await import('../src/world/city/terraces.js');
+  const { WoodsFile } = await import('../src/formats/woodsFile.js');
+  const { longitudeLatitudeToMapPixel } = await import('../src/formats/mapsFile.js');
+  const { readFileSync } = await import('node:fs');
+  const W = await openWorld(A), woods = new WoodsFile();
+  woods.load(new Uint8Array(readFileSync(`${A}/WOODS.WLD`)));
+  const bd = (b, r) => b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[r];
+  // Each town on its own land's lean, as the game plans it (terraceBuild.js).
+  for (const [region, name] of [['Wrothgarian Mountains', 'Knightsmore'], ['Daggerfall', 'Daggerfall'], ['Dwynnen', 'Chesterlech'], ['Daggerfall', 'Chesterwark'], ['Daggerfall', 'Gothway Garden'], ['Wayrest', 'Wayrest'], ['Dragontail Mountains', 'Mesettuara'], ["Alik'r Desert", "Alik'ra"]]) {
+    const town = W.openTown(region, name), loc = town.layout;
+    const px = longitudeLatitudeToMapPixel(town.loc.mapTableData.longitude, town.loc.mapTableData.latitude);
+    const lean = landLean((x, y) => woods.getHeightMapValue(x, y), px.x, px.y);
+    const plan = planTerraces(loc, { rank: townRank({ buildings: townBuildingCount(loc) }), town: (town.loc.mapTableData?.mapId ?? 0) >>> 0, lean, modelOf: W.modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r), typeOf: (b, r) => bd(b, r)?.buildingType ?? null, crownTypes: [[BUILDING_TYPES.Palace], [BUILDING_TYPES.Temple]] });
+    assert.ok(plan, `${name} is raised`);
+    assert.deepEqual(sealedWater(/** @type {any} */ (plan)), [], `${name}: no water sealed in a pit`);
+  }
+});
+
+test('real towns: every flight lands on open ground at its own height, foot and head', { skip: !A && 'set ARENA2_PATH', timeout: 300_000 }, async () => {
+  // Chesterlech and Chesterwark had stairs that climbed into a retaining wall and ramps that ended over a drop: a
+  // flight was placed where its own tiles stood level, whatever stood past its ends.
+  const { openWorld } = await import('./lib/townModel.mjs');
+  const { makeBuildingKey } = await import('../src/talk/talkTopics.js');
+  const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
+  const { townRank } = await import('../src/world/city/towerLaw.js');
+  const { townBuildingCount } = await import('../src/world/city/storeys.js');
+  const { landLean } = await import('../src/world/city/terraces.js');
+  const { WoodsFile } = await import('../src/formats/woodsFile.js');
+  const { longitudeLatitudeToMapPixel } = await import('../src/formats/mapsFile.js');
+  const { readFileSync } = await import('node:fs');
+  const W = await openWorld(A), woods = new WoodsFile();
+  woods.load(new Uint8Array(readFileSync(`${A}/WOODS.WLD`)));
+  const bd = (b, r) => b.dfBlock?.rmbBlock?.fldHeader?.buildingDataList?.[r];
+  for (const [region, name] of [['Dwynnen', 'Chesterlech'], ['Daggerfall', 'Chesterwark'], ['Daggerfall', 'Daggerfall']]) {
+    const town = W.openTown(region, name), loc = town.layout;
+    const px = longitudeLatitudeToMapPixel(town.loc.mapTableData.longitude, town.loc.mapTableData.latitude);
+    const plan = planTerraces(loc, { rank: townRank({ buildings: townBuildingCount(loc) }), town: (town.loc.mapTableData?.mapId ?? 0) >>> 0, lean: landLean((x, y) => woods.getHeightMapValue(x, y), px.x, px.y), modelOf: W.modelOf, keyOf: (b, r) => makeBuildingKey(b.x, b.y, r), typeOf: (b, r) => bd(b, r)?.buildingType ?? null, crownTypes: [[BUILDING_TYPES.Palace], [BUILDING_TYPES.Temple]] });
+    const { tw, th, level, ramps, pass } = plan;
+    // A tile's height at its edge across `axis`: a flight along the axis by its end, else its level.
+    const edge = (u, axis, high) => { const r = ramps.get(u); return r && r.axis === axis ? (high ? r.hi : r.lo) : r ? NaN : level[u] * S; };
+    let columns = 0;
+    for (const f of plan.flights) {
+      const d = f.axis === 0 ? 1 : tw, cols = new Map();
+      for (const u of f.tiles) { const c = f.axis === 0 ? Math.floor(u / tw) : u % tw; if (!cols.has(c)) cols.set(c, []); cols.get(c).push(u); }
+      for (const col of cols.values()) {
+        columns++;
+        col.sort((a, b) => a - b);
+        const first = col[0], last = col[col.length - 1], plus = ramps.get(last).hi > ramps.get(first).lo;
+        // Past each end: the tile before `first` meets first's low edge, the tile after `last` meets last's high edge.
+        for (const [u, end, h, high] of [[first - d, first, ramps.get(first).lo, true], [last + d, last, ramps.get(last).hi, false]]) {
+          const where = `${name}: flight ${plus ? 'up' : 'down'} along ${f.axis ? 'z' : 'x'} at tile ${end}`;
+          assert.ok(u >= 0 && u < tw * th && (f.axis === 1 || Math.floor(u / tw) === Math.floor(end / tw)), `${where} ends at the town's edge`);
+          assert.ok(pass[u] || ramps.has(u), `${where} ends against a building`);
+          assert.ok(Math.abs(edge(u, f.axis, high) - h) < 0.05, `${where} meets ground ${(edge(u, f.axis, high) - h).toFixed(1)} m off`);
+        }
+      }
+    }
+    assert.ok(columns > 40, `${name}: ${columns} flight columns checked`);
+  }
 });

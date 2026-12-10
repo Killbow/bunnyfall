@@ -21,6 +21,7 @@ files:
   - src/render/riteSmoke.js
   - src/world/pixelBuild.js
   - src/world/staticPictures.js
+  - src/render/shadowPass.js
   - src/scenes/frame/sceneFrame.js
   - src/scenes/shared.js
   - src/mods/features.js
@@ -46,12 +47,14 @@ invariants:
   - "Townhouses have no interiors: their doors are shut for good."
   - "Only a townhouse's bays wear the window record (3), in a rhythm; gables, stacks and party walls wear record 1."
   - "The cells a townhouse or a ground piece takes are cut from the town walkers' grid."
+  - "No face that casts a shadow stands within 0.55 m of a lamp's flame (tools/staticPictures.test.mjs)."
 traps:
   - "A mesh made in code has no model to upload its pictures: the pixel build uploads every static's painted pictures (uploadStaticPictures) before the merge, or they draw nothing."
   - "Streets are nav weight 15 (ground tiles 46, 47, 55) in every climate; weight 7 is plain town ground."
   - "A classic wall picture's record 1 is plain: window bays use record 3, except the sets in WINDOWLESS_WALLS (wallSetScan.mjs)."
   - "Townhouse walls and roofs pass addStatic own = false (the climate's set); prop art passes own = true."
   - "A smoke pillar that names no footR, color, alpha or glow is the rite pillar: keep those defaults when changing riteSmoke.js."
+  - "A lamp's whole head counts as its light: glass, rune and lampIron (propEmitter) cast no shadow. A plain iron face near a flame throws shadow metres wide."
 dfu: []
 tags:
   - grand-cities
