@@ -29,6 +29,7 @@ traps:
   - "The clock tower reads the people's grid with enhancedWater on, whatever this client's water switch says."
   - "A covered walk sits on a run's open stretch (x -12.8 to 6.4 in model 445); a mirrored run walks it the other way."
   - "No clock tower in the desert: it clashed, and the widest square there is a palace's forecourt (Sentinel, Bubissidata)."
+  - "The run's parapet is one sloped face: the hoarding and the desert's poles stand on parapetAt(z), or they hang in the air."
 dfu: []
 tags:
   - grand-cities
@@ -47,6 +48,6 @@ goes without.
 `planCityTowers` adds them to the buildings' towers, shifted by the town's origin. They wear their wall piece's stone.
 `pixelBuild.js` passes the yards and ports as `avoidCells` and carves the grid with the returned `ground`.
 
-Covered wall walks (wallWalk.js): from towns up, outside the desert, each long run gets a timber hoarding on its outer
-parapet and a slate lean-to roof over the walk, high side out, on posts along the walk's inner side; `RUN_445` holds the
-run's measures, checked against ARENA2.
+Covered wall walks (wallWalk.js): from towns up, each long run gets a timber hoarding rising off its outer parapet and
+a lean-to roof over the walk (walkRoof, slate or turf by climate), high side out, on posts along the walk's inner side;
+in the desert a striped canvas shade on poles instead. `RUN_445` holds the run's measures, checked against ARENA2.

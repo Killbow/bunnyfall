@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- New: City streets dress for their climate. Desert cities build in honey sandstone and whitewash, with a domed souk of pointed arches and blue glazed tiles for a market hall, little domes on the market crosses, desert-coloured bunting and striped canvas shades over the wall walks. Mountain towns use grey granite and straw thatch, swamp towns mossy stone and turf roofs. In winter, snow lies on the roofs of the halls, the town towers and the wall walks.
+- New: Market crowds are the region's own people: mostly Redguards in the south, Nords in the mountains of the north.
 - New: Outside stairs. A door that hangs a storey up a house wall with nothing under it gets a stone stair: a landing before the door and a flight down along the wall, with a parapet on its open side, in the house's own stone. Turn them off with Outside stairs in the settings.
 - New: Squares get landmarks: a fountain, a bronze statue on a stepped plinth or a market cross in the middle, a pillory and banner poles round the edge of the market. Strings of coloured bunting hang across the streets between the houses. They come with Street dressing in the settings.
 - New: A covered market hall stands in the largest square of each city and capital: open stone arches you can walk under, a timber-framed hall above, a tall tiled roof and a clock lantern on top. It comes with Street dressing in the settings.

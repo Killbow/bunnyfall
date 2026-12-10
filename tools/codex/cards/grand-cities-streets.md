@@ -39,6 +39,7 @@ related:
   - grand-cities-kerbs
   - grand-cities-terraces
   - grand-cities-ground-towers
+  - grand-cities-biomes
 invariants:
   - "planInfill and planCityProps are pure: the same houses and pieces on every client, from the town's data alone."
   - "Every classic door keeps a 3-cell lane to a road; flats, quest markers, flights, yards and boards stay free."

@@ -21,6 +21,7 @@ tables: []
 related:
   - grand-cities-streets
   - grand-cities-bridges
+  - grand-cities-biomes
 invariants:
   - "The landmarks, the hall and the bunting are pure: the same pieces on every client."
   - "Bunting has no collider and keeps BUNTING_PLAN_LAW headroom (3.2 m) under its lowest pennant."
@@ -30,6 +31,7 @@ traps:
   - "The hall is planned before the landmarks; the square it takes passes its landmark to the next square."
   - "Both hall lengths are landmark kind 6 in the probes; count marketHall and marketHallSmall together."
   - "PROP_FOOT keys a stall as 'stall', its looks are stall0 to stall3."
+  - "The desert souk must stay within the hall's footprint: both share PROP_FOOT."
 dfu: []
 tags:
   - grand-cities
@@ -48,6 +50,7 @@ poles 9 m apart.
 first floor under the jetty, over open street, kept off the covered bridges, two strings to a house at most and capped
 by rank. `buntingString` lays the sagging cord and pennants.
 
-The pictures are in archive 99190: ashlar, bronze, bunting, banner, roof tiles and plaster. Check:
+The pictures are in archive 99190: ashlar, bronze, bunting, banner, roof tiles and plaster, each climate's own swapped
+in (grand-cities-biomes). In the desert the hall is a domed souk and the market cross ends in a dome. Check:
 `node --test tools/bridgePlan.test.mjs`; the sheet `node tools/cityPropSheet.mjs out.png square`; offline
 `node tools/cityPlan.mjs <region> <town> --infill --yards --props`; in game `node tools/streetsProbe.mjs`.

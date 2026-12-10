@@ -22,6 +22,7 @@ related:
   - grand-cities-streets
 invariants:
   - "planCrowd is pure: the same people, records and hours on every client."
+  - "A crowd is its region's people: the walkers of its race standing idle (PERSON_IDLE_RECORD), and the TEXTURE.182 folk of that race."
   - "The crowd is flats only: no collider, no talk, no LivingTown resident; walkers and their days are unchanged."
   - "A person out of hours is neither drawn nor casts a shadow (castOnly and noShadow, set by crowdFrame each frame)."
 traps:
@@ -37,10 +38,12 @@ tags:
 
 `planCrowd` (crowdPlan.js) stands customers before each market stall (up to three in capitals, 2.2-2.8 m before its
 front) and knots of two to four round points in the squares, apart from each other and off every piece's footprint.
-Each wears a standing townsfolk record of TEXTURE.182 (no jesters, sitters or sleepers) and keeps seeded hours: out
-from 7 to 10 in the morning until 16 to 20 in the evening.
+Each is one of the region's walkers standing idle (`CROWD_OWN` by race: three in four for Redguards) or a standing
+townsfolk record of TEXTURE.182 (no jesters, sitters or sleepers; only the three Redguard ones in Redguard lands,
+`CROWD_RACE_RECORDS`), and keeps seeded hours: out from 7 to 10 in the morning until 16 to 20 in the evening. A walker
+stands as tall as a walker and idles at a walker's pace.
 
-`raiseCityStreets` returns them as `at.people`. `pixelBuild.js` draws each as a flat batch in `crowdBatches`, and
+`raiseCityStreets` returns them as `at.people` (the archive last), the race from `walkerRace`. `pixelBuild.js` draws each as a flat batch in `crowdBatches`, and
 `crowdFrame` (sceneFrame.js) shows each by the world's minute.
 
 Switch: Market crowds (`city-crowds`, the player's own online, `?crowds=off` offline). Check:
