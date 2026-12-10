@@ -10,6 +10,7 @@ import { OBJECTIVE_KINDS, ENDINGS, MOMENT_VALUE_MAX } from './questLaw.js';
 import { momentKnown, setMoment } from './moments.js';
 import { qsOf } from './questState.js';
 import { noteObjectiveDone } from './partyCredit.js';
+import { t } from '../ui/textManager.js';
 
 export { freshQs, qsOf, readQs, writeQs } from './questState.js';
 
@@ -142,22 +143,29 @@ export class QsMoment extends ActionTemplate {
 }
 
 // A fixed name (the cast's `name`), set as the quest starts and before anyone shows it: a person's name is drawn once,
-// when the machine sets them up, and kept in the save from then on.
+// when the machine sets them up, and kept in the save from then on. A named building place goes by its name in the
+// quest's own words too (`_home_` in a message, its "Where is" topic, the quest log), as it does on its door.
 export class QsName extends ActionTemplate {
   static typeName = 'QsName';
-  get saveShape() { return [['target'], ['name']]; }
-  constructor(parentQuest) { super(parentQuest); this.target = ''; this.name = ''; }
-  get pattern() { return new RegExp(`^\\s*name npc (?<sym>_${SYM}_) (?<name>[A-Za-z][A-Za-z' .-]*[A-Za-z.])\\s*$`); }
+  get saveShape() { return [['target'], ['name'], ['kind']]; }
+  constructor(parentQuest) { super(parentQuest); this.target = ''; this.name = ''; this.kind = 'npc'; }
+  get pattern() { return new RegExp(`^\\s*name (?<kind>npc|place) (?<sym>_${SYM}_) (?<name>[A-Za-z][A-Za-z' .-]*[A-Za-z.])\\s*$`); }
   createNew(source, parentQuest) {
     const m = this.test(source);
     if (!m) return null;
     const a = new QsName(parentQuest);
-    a.target = m.groups.sym; a.name = m.groups.name;
+    a.target = m.groups.sym; a.name = m.groups.name; a.kind = m.groups.kind;
     return a;
   }
   update(_caller) {
-    const person = this.parentQuest.getPerson(sym(this.target));
-    if (person) person.displayName = this.name;
+    if (this.kind === 'place') {
+      const sd = this.parentQuest.getPlace?.(sym(this.target))?.siteDetails;
+      // The key is fileTextKey(slug, 'place', sym), the one the door's plaque reads (src/quests/fileSites.js).
+      if (sd) sd.buildingName = t(`QF.${this.parentQuest.questName}.place.${this.target}`, this.name);
+    } else {
+      const person = this.parentQuest.getPerson(sym(this.target));
+      if (person) person.displayName = this.name;
+    }
     this.setComplete();
   }
 }

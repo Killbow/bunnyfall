@@ -26,7 +26,7 @@ invariants:
   - "`parkourSwitchOn(search)` returns false whenever `pageParam('parkour') === 'off'`, then requires (online page OR enhanced skin) AND the `enhancedClimbing` pref, which `onlineForcedPref` forces on online."
   - "Features row `enhanced-climbing` has `initial: true, online: true`, and the classic skin keeps DFU's classic climb offline."
   - "No new keys: Jump catches/mantles/vaults, Forward climbs, strafe shimmies, Crouch drops or lowers."
-  - "All pure geometry and skill laws live in src/player/parkour.js. The PlayerMotor in src/player/motor.js owns state and input."
+  - "All pure geometry and skill rules live in src/player/parkour.js. The PlayerMotor in src/player/motor.js owns state and input."
   - "Every move except the vault asks `parkourRefusal()`, the Roleplay & Realism gate registered via `registerParkourGate` when `climbingRestriction` is on (\"You can't climb whilst holding your weapon.\")."
 traps:
   - "Do not read the skin offline for online play: online the row alone decides, so every peer shares the same traversal."

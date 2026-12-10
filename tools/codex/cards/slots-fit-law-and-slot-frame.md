@@ -1,6 +1,6 @@
 ---
 slug: slots-fit-law-and-slot-frame
-title: "Sprite Fit Law, Slot Boxes, and Armor Plaque"
+title: "Sprite Fit Rule, Slot Boxes, and Armor Plaque"
 domain: ui
 kind: subcard
 parent: slots-hotbar-status-overview
@@ -22,7 +22,7 @@ related:
   - hotbar-icons-item-slotting-and-key-gate
 invariants:
   - "`fitIcon` trims transparent margins first (`opaqueBounds`, alpha > `TRIM_ALPHA = 8` in `src/ui/bitmapCanvas.js` `fitCanvas`), then scales the longest side to the box in device pixels."
-  - "`clampDpr` keeps the ratio in `[0.5, 8]`; `ICON_CAP = 4` CSS px per source px; a whole-number scale is taken when it keeps at least `SNAP = 0.75` of the size."
+  - "`clampDpr` keeps the ratio in `[0.5, 8]`; `ICON_CAP = 4` CSS px per source px; a whole-number scale is used when it keeps at least `SNAP = 0.75` of the size."
   - "A scale above `1` that is not whole uses sharp bilinear scaling (nearest-neighbor prescale, then a smooth resample); a scale below `1` uses a smooth reduction, never pixelated."
 traps:
   - "`SLOT_BOX` is a frozen JS constant, not a table: `grid: 48`, `gridPhone: 40`, `worn: 28`, `wornHalf: 22`, `wornWide: 48`, `wornHalfWide: 38`, `loot: 30`, `row: 26`, `socket: 32`, `card: 96`, and `broker: 32`."
@@ -38,7 +38,7 @@ tags:
   - armor
 ---
 
-# Sprite Fit Law, Slot Boxes, and Armor Plaque
+# Sprite Fit Rule, Slot Boxes, and Armor Plaque
 
 `src/ui/iconFit.js` and `src/ui/bitmapCanvas.js` standardize how item and spell sprites fit into Enhanced Plus UI slots (`src/ui/enhancedInventory.js`, `src/ui/enhancedStyle.js`).
 

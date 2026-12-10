@@ -1,6 +1,6 @@
 ---
 slug: quest-files-law
-title: "Quest File Law: Shape, Slugs, and Problems"
+title: "Quest File Rules: Shape, Slugs, and Problems"
 domain: quests
 kind: subcard
 parent: quest-system-overview
@@ -19,7 +19,7 @@ invariants:
   - "`questProblems(file)` returns problems as `code: detail` with codes from `PROBLEM_CODES`; a translated file is checked for shape only."
 traps:
   - "Two translated files may share a `Quest:` line (the DFU demos do): `questCheck` keys files by `sourceName`, the script file name."
-  - "A translated file may keep lines no action reads as `{ raw }` and a message with no lines; `questCheck` notes them as kept as shipped, never as problems."
+  - "A translated file may keep lines no action reads as `{ raw }` and a message with no lines; `questCheck` notes them as left as shipped, never as problems."
 dfu: []
 tags:
   - quests
@@ -29,6 +29,6 @@ tags:
 
 `src/quests/questLaw.js` is pure: the compiler, `tools/questCheck.mjs`, the translator and the tests all read it. A file is `{ slug, title, switch, cast, stages, messages }`, plus `pickup`, `outcomes`, `from`, `order` and `sheet` where used.
 
-A new-format stage has an `id` (`STAGE_ID`), `objectives`, `talk` (a tree per speaker) and `ends` (`{ when, to }`). A translated file's stages are script tasks `{ head, do }`, kept in the machine's grammar.
+A new-format stage has an `id` (`STAGE_ID`), `objectives`, `talk` (a tree per speaker) and `ends` (`{ when, to }`). A translated file's stages are script tasks `{ head, do }`, left in the classic script grammar.
 
-`questCheck` also compiles and parses each file headless with the game's actions installed (`installGameActions` in `tools/fixtures/quests/nodeQuests.mjs`), checks foes against the foes table, reads building addresses (with `ARENA2_PATH`, in the game's maps), and lists every shared moment. A translated script the machine never could read (RRMSTARM0, RRMSTARM1) is listed, not refused.
+`questCheck` also compiles and parses each file headless with the game's actions installed (`installGameActions` in `tools/fixtures/quests/nodeQuests.mjs`), checks enemies against the enemies table, reads building addresses (with `ARENA2_PATH`, in the game's maps), and lists every shared moment. A translated script the compiler could never read (RRMSTARM0, RRMSTARM1) is listed, not refused.

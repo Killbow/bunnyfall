@@ -39,7 +39,7 @@ invariants:
   - "shared.claimFrame() returns a monotonic generation token checked at the top of every host rAF frame and claimed before endRunToTitleMenu unwinds."
   - "pauseMenuAct in src/ui/pauseDoor.js closes the window before running save, load, or exit, matching the classic order, so a HUD line from the hook is not hidden under the opaque window. Its callers are pauseDoor.js and src/ui/charSheetDoor.js."
   - "enhancedPauseOverlay in src/ui/pauseDoor.js unmounts the view and removes the host before setting fired, which done reports, so done is never true while the host is still in the DOM."
-  - "The look is one pref, interfaceTheme, kept by src/ui/theme/themeManager.js; no window branches on it (see interface-themes-and-kit)."
+  - "The look is one pref, interfaceTheme, saved by src/ui/theme/themeManager.js; no window branches on it (see interface-themes-and-kit)."
 traps:
   - "Wiring a window door into one host only breaks four-host parity; import the shared door module instead."
   - "A host or window without a backing subsystem must state the limitation rather than show empty or false data."

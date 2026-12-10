@@ -1,6 +1,6 @@
 ---
 slug: professions-marks-and-silver-finds
-title: "Marks Currency, Faucets, Bank, and Silver Finds"
+title: "Marks Currency, Earning Sources, Bank, and Silver Finds"
 domain: economy
 kind: subcard
 parent: professions-arc-overview
@@ -50,10 +50,10 @@ Personal (`marks`) and guild (`guild_marks`) balances cap at `MARKS_MAX` (10,000
 
 Nominal valuation sets `MARK_WORTH_GOLD` at 10, while `/v1/marks/exchange` (`MARKS_BANK`) converts Marks into gold one-way at 8 gold per Mark without a daily cap. Gold never buys Marks.
 
-## Faucets and Silver Finds
+## Earning Sources and Silver Finds
 
 `MARKS_FAUCETS` and `src/items/silverFinds.js` govern online earnings without daily caps on combat, gathering, motherlodes, guild deeds, or loot finds:
 
-- **Combat (`MARKS_COMBAT`, `/v1/marks/report`):** Oblivion Gates (`gate` 50), town raids (`raid` 30), sea serpents (`serpent` 40), Elite Breach Redoubts (`eg`), and fallen stars (`star` 30) strike once per witnessed event and account (`deed` strikes 25 to a guild treasury once 3 tenured members claim the same raid or gate).
+- **Combat (`MARKS_COMBAT`, `/v1/marks/report`):** Oblivion Gates (`gate` 50), town raids (`raid` 30), sea serpents (`serpent` 40), Elite Breach Redoubts (`eg`), and fallen stars (`star` 30) pay out once per witnessed event and account (`deed` pays 25 to a guild treasury once 3 tenured members claim the same raid or gate).
 - **Gathering and contracts:** Counted harvests roll `MARKS_FAUCETS.gather` (10% chance, 2 to 5 Marks) and Motherlode strikes pay 10 Marks per witnessed node, while Court writs (`writ`) and crafting writs (`craftWrit`) each allow 3 fills per UTC day.
 - **Silver finds (`/v1/marks/find`):** Looting and searching roll `FIND_KINDS` (`corpse` 5%, `pile` 12%, and `search` 15%) for 1 to 4 Marks per unique `rid`.

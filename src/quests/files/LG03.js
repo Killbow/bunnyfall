@@ -32,6 +32,7 @@ export default {
       'to a stop on the floor of stars.',
       'You remember what he told you: a staff that laughed, thrown up from the road, caught, and dropped again inside',
       'a falling engine, into the mountains. Out in the world, the red stars still fall.',
+      'Maudry Fenn is waiting to hear what he saw, at _mg_ in __mg_.',
     ],
     1010: [
       'Maudry Fenn writes Corvin Ashgale\'s name at the end of his papers, under the last entry, and closes the book.',

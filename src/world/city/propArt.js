@@ -35,6 +35,9 @@ export const PROP_TEX = Object.freeze({
   sandstone: 44, whitewash: 45, zellige: 46, buntingDesert: 47, granite: 48, thatch: 49, mossStone: 50, turf: 51,
   /** The roofs under snow, for the winter (biomeLook.js): tiles, thatch, turf. */
   roofTilesSnow: 52, thatchSnow: 53, turfSnow: 54,
+  /** A street lantern's head (the cage, its plate and roof, the rune lantern's cup and claws): iron, painted as iron,
+   *  but part of the light (propEmitter), so a lamp's own frame throws no shadow of it. */
+  lampIron: 55,
 });
 /** The pennant colours of PROP_TEX.bunting, left to right (a pennant's u picks one). */
 export const BUNTING_COLOURS = 5;
@@ -44,9 +47,11 @@ export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, 
 export const GOODS = Object.freeze([PROP_TEX.produce, PROP_TEX.cloth, PROP_TEX.bread, PROP_TEX.fish]);
 /** A trade's sign record. @param {string} trade */
 export const signRecord = (trade) => PROP_TEX.sign + Math.max(0, SIGN_TRADES.indexOf(trade));
+/** A lamp's own source, uploaded as an emitter so it never shadows its light: a lantern's glass, the rune crystal. */
+export const propEmitter = (/** @type {number} */ archive, /** @type {number} */ record) => archive === PROP_ART_ARCHIVE && (record === PROP_TEX.glass || record === PROP_TEX.rune || record === PROP_TEX.lampIron);
 /** Metres one tiling picture spans; face pictures are laid whole and have none. */
 export const PROP_TILE = Object.freeze({
-  [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
+  [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.lampIron]: 1, [PROP_TEX.flowers]: 0.8,
   [PROP_TEX.canvasRed]: 1.6, [PROP_TEX.canvasBlue]: 1.6, [PROP_TEX.canvasGreen]: 1.6, [PROP_TEX.canvasOchre]: 1.6,
   [PROP_TEX.wattle]: 1.2, [PROP_TEX.fieldstone]: 1.1, [PROP_TEX.logEnds]: 0.7, [PROP_TEX.bark]: 0.8, [PROP_TEX.crops]: 1.2,
   [PROP_TEX.water]: 1, [PROP_TEX.kerb]: 2.4, [PROP_TEX.gutter]: 1.2, [PROP_TEX.ashlar]: 1.2, [PROP_TEX.bronze]: 1,
@@ -533,6 +538,7 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.lid]: lidArt,
   [PROP_TEX.sack]: sackArt,
   [PROP_TEX.iron]: ironArt,
+  [PROP_TEX.lampIron]: ironArt,
   [PROP_TEX.canvasRed]: () => canvasArt(0xde1, [168, 36, 34]),
   [PROP_TEX.canvasBlue]: () => canvasArt(0xde2, [40, 70, 150]),
   [PROP_TEX.canvasGreen]: () => canvasArt(0xde3, [44, 110, 60]),

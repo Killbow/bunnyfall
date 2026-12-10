@@ -28,7 +28,7 @@ invariants:
 traps:
   - "The pref key 'gateCrowd' default in uiPrefs.js is duplicated rather than imported, to keep gateCrowd.js off the boot path."
   - "social can be null when online without a hub or account; always use optional chaining."
-  - "No undrawn player can harm another: the count is off wherever a stranger can fight, and duel opponents are kept."
+  - "No undrawn player can harm another: the count is off wherever a stranger can fight, and duel opponents are always shown."
 dfu: []
 tags:
   - crowd

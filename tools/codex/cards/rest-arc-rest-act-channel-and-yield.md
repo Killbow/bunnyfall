@@ -22,9 +22,9 @@ related:
   - rest-arc-overview
   - rest-arc-campfires-charges-and-dungeon-fires
 invariants:
-  - "channelBroken ends the hold every frame on a stood enemy (pending latch), an enemy in reach, a blow (hpNow < hpAtOpen), or a fire, tent, or Bedroll point that disappears (restActNow() has no point). A Meditation Candle kneel ignores blows."
-  - "actAtChannelEnd re-asks the point and health at the end. A vanished fire point or a lower health returns null (interrupted)."
-  - "REST-CHANNEL-HEAL: openChannelHeal and stepChannelHeal raise health, fatigue, and magicka with the bar and never lower them. Whatever the bar has paid is kept even if the hold breaks."
+  - "channelBroken ends the hold every frame on a latched enemy (pending latch), an enemy in reach, damage (hpNow < hpAtOpen), or a fire, tent, or Bedroll point that disappears (restActNow() has no point). A Meditation Candle kneel ignores damage."
+  - "actAtChannelEnd rechecks the point and health at the end. A vanished fire point or a lower health returns null (interrupted)."
+  - "REST-CHANNEL-HEAL: openChannelHeal and stepChannelHeal raise health, fatigue, and magicka with the bar and never lower them. Whatever the bar has already paid out is retained even if the hold breaks."
   - "topUpRest: a rest priced whole (bed, camp, or a tier whose roughRest.recovery >= 1) ends full. A half-priced short rest heals half of what is missing. A half-priced night keeps what its hours gave."
   - "A short rest moves no clock and rolls no encounter. sleepShortRest pays the sleep need through paySleep for NIGHT_MINUTES at the rest kind's rate. Vampires and arc-off characters pay nothing."
   - "spendRoomNight spends one of room.nights. On the last night, the room's expiryMinutes is pulled to now. roomNightsLeft derives nights for old saves as ceil(hours / 24)."
@@ -49,7 +49,7 @@ tags:
 
 # Rest Channel, Interruptions, Recovery Yield, and Rooms
 
-Online rest holds stream vital recovery across the channel bar and finalize clock advancement, sleep debt, and room nights on completion (`src/systems/survival/restAct.js`, `src/ui/enhancedRest.js`).
+Online rest holds restore vitals along the channel bar, then advance the clock and settle sleep debt and room nights on completion (`src/systems/survival/restAct.js`, `src/ui/enhancedRest.js`).
 
 ## Channel Guards and Sub-Ticks
 

@@ -33,7 +33,7 @@ invariants:
   - "decorStandOf returns null and revenantMayTake returns false for pack-only pieces."
   - "The wallet weighs 0.00 kg; held pieces count once where they lie in the pack."
 traps:
-  - "Do not move held currency into entity.bagItems; banking, fines, reforge, saves and realm gold law read entity.items directly."
+  - "Do not move held currency into entity.bagItems; banking, fines, reforge, saves, and realm gold validation read entity.items directly."
   - "Shown wallet weight (walletKg of held pieces) is display only; never add it to carried weight."
 dfu: []
 tags:
@@ -54,4 +54,4 @@ The wallet item (`src/items/walletItem.js` and subcard `wallet-sheet-ledger-and-
 
 ## In-Place Pack Storage and Display Weight
 
-Held pieces stay in `entity.items` rather than `entity.bagItems` because banking, fines, reforge, saves, and realm gold law read `entity.items` directly. The wallet weighs `0.00 kg` and held pieces (including Welkynd Shard, `baseWeight` 0.1 in `src/worldEvents/gateSpoils.js`) count once in the pack; `walletKg` (`src/items/itemInfo.js`, `toFixed(2) + ' kg'`) is display-only.
+Held pieces stay in `entity.items` rather than `entity.bagItems` because banking, fines, reforge, saves, and realm gold validation read `entity.items` directly. The wallet weighs `0.00 kg` and held pieces (including Welkynd Shard, `baseWeight` 0.1 in `src/worldEvents/gateSpoils.js`) count once in the pack; `walletKg` (`src/items/itemInfo.js`, `toFixed(2) + ' kg'`) is display-only.

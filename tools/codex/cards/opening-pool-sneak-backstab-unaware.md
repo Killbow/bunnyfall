@@ -21,14 +21,14 @@ related:
   - pcaao-hit-damage-and-condition-bands
   - combat-formulas-and-power-ceiling
 invariants:
-  - "A landed blow's opening factor is `openingComposite(lead + lines)` = `1 + hyperbolicAboveKnee(sum, 1.0, 1.0)` (R3.1, D2; `src/combat/balance/offence.js`): lead is `+2` for a backstab, else `+1` for an unaware foe (never both); lines are the unaware bonuses as fractions. A sneak attack stays x2, a backstab lands x2.5, and the pool bends towards x3.0 (it was a hard x4)."
-  - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armour row (a critical on an opened blow adds its bonus into the pool through `criticalOpening`, R3.2); `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
+  - "A landed blow's opening factor is `openingComposite(lead + lines)` = `1 + hyperbolicAboveKnee(sum, 1.0, 1.0)` (R3.1, D2; `src/combat/balance/offence.js`): lead is `+2` for a backstab, else `+1` for an unaware enemy (never both); lines are the unaware bonuses as fractions. A sneak attack stays x2, a backstab lands x2.5, and the pool bends towards x3.0 (it was a hard x4)."
+  - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armor row (a critical on an opened blow adds its bonus into the pool through `criticalOpening`, R3.2); `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
   - "Unaware lines call `poolOpening(info, share)`; without `info.opening` (estimates) they multiply on their own as before."
 traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."
   - "An ability blow (R6.3, 13 A6 category 6) is one multiplier; its conditional bonuses (rear, unaware, weak point, execution, counter, low health, marks, weapon openings and exploits, the archer's-axe opening) join the pool, and `abilityOpening` passes pool + `mult - 1` through the curve: never below the ability's own `mult` (times a critical pooled into the opening), never above the old product. A capstone already past x3 alone gains nothing from an opening (ABL-02)."
   - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; a repeat of the blow takes only what `openingRoom` says the curve still gives inside `withLanding` (the martial Cheap Shot and Blackjack were its first users, retired in R6.2b)."
-  - "The hit number is retold (`retellHit`) with the final number after technique and edge ritual."
+  - "The floating damage number is updated (`retellHit`) to the final damage after technique and edge ritual."
   - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage`, `info.opening.crit` the multiplier a pooled critical would have had on a plain blow (cleave divides out `factor / crit`)."
 dfu:
   - Assets/Scripts/Game/Formulas/FormulaHelper.cs
@@ -41,8 +41,8 @@ tags:
 
 # One Opening Pool: Backstab, Sneak Attack, and Unaware Lines
 
-`src/combat/openingPool.js` (fix plan R1 S3a.8, interim until R3's opening cap) folds everything that rewards hitting a
-foe that faces away or has not noticed you into one additive pool. `OPENING` holds `BACKSTAB 2`, `SNEAK 1`, `MOST 3`.
+`src/combat/openingPool.js` (fix plan R1 S3a.8, interim until R3's opening cap) combines everything that rewards hitting an
+enemy that faces away or has not noticed you into one additive pool. `OPENING` holds `BACKSTAB 2`, `SNEAK 1`, `MOST 3`.
 The short blade's x1.5 (`+0.5`), Silent Death (`+1.0`), Nocturnal's set line, Cheap Shot (`+0.25`) and Firmament
 `unawareDmg` pay into `info.opening.lines` instead of multiplying. `openingBlow` rolls the backstab as DFU does (only
-above level 1), says the backstab or sneak-attack line, and multiplies the plain hit once.
+above level 1), shows the backstab or sneak-attack line, and multiplies the plain hit once.

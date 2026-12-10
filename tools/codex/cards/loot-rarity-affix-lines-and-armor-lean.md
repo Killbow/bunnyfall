@@ -23,13 +23,13 @@ related:
   - weapon-technique-roster-and-affix-line
 invariants:
   - "`AFFIX_COUNTS` magic [1, 2], rare [3, 4]; Legendary lines come from its record; no kind (or kind:param) repeats."
-  - "AFFIX-LINES: `pickByLines` weighs each kind by `kindLines` (free params), times `ARMOR_LEAN` kind weight via `drawWeight`; Rare names follow whatever lines fell (`nameAround`)."
-  - "Non-weapon affixes fold onto entity mods via `affixFold` under `LOOT_RARITY_FOLD`; armor points land only on `armorBodyParts` the piece covers; weapon `damage` goes through `affixWeaponDamage` via `registerWeaponDamageMod`, which also names `affixDamagePct`, so the blow composite counts the line in its gear category (R3.1)."
+  - "AFFIX-LINES: `pickByLines` weighs each kind by `kindLines` (free params), times `ARMOR_LEAN` kind weight via `drawWeight`; Rare names follow whichever lines were rolled (`nameAround`)."
+  - "Non-weapon affixes fold onto entity mods via `affixFold` under `LOOT_RARITY_FOLD`; armor points apply only to `armorBodyParts` the piece covers; weapon `damage` goes through `affixWeaponDamage` via `registerWeaponDamageMod`, which also names `affixDamagePct`, so the blow composite counts the line in its gear category (R3.1)."
   - "`validAffix` requires an own `AFFIX_KINDS` row, a legal param, and an integer value in [1, Legendary max]."
 traps:
   - "Never renumber `MINT_V_LINES` (2) or `MINT_V_ARMOR_LEAN` (3) in `src/net/productRecord.js`; older records re-mint with `byLines`/`lean` false."
   - "`rareKeeps` lets only an identified Rare (not magic, not artifact) into the item maker keeping its flavor free; unidentified Rares, Legendaries and Artifacts are refused."
-  - "`counterValueOf` halves Daedric weapons, plate and shields (`DAEDRIC_SALE_SHARE` 0.5) on the sell side only; shop asking price stands."
+  - "`counterValueOf` halves Daedric weapons, plate and shields (`DAEDRIC_SALE_SHARE` 0.5) on the sell side only; shop asking price is unchanged."
   - "A product record mints by its stamped version in `src/professions/smithItems.js`. Records before `MINT_V_LINES`, `MINT_V_ARMOR_LEAN`, `MINT_V_JEWEL_KIN`, or `MINT_V_LAST_PASS` mint as they always did, so re-minting at the market or a temper never changes older pieces."
 dfu: []
 tags:

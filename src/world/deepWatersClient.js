@@ -28,6 +28,36 @@ export function deepWatersLocationRects(woods, locations, maps, blocks) {
   return rows;
 }
 
+/**
+ * deepWatersLocationRects in slices of about `sliceMs` each, with the same rows in the same order.
+ * The returned function gives the rows and finishes any slices left. Its `ready()` starts the slices.
+ * @returns {{ (): Array<number[]>, ready: () => Promise<Array<number[]>> }}
+ */
+export function slicedDeepWatersRects(woods, locations, maps, blocks, { sliceMs = 6, now = () => performance.now(), later = (/** @type {() => void} */ fn) => setTimeout(fn, 0) } = {}) {
+  const rectOf = locationRectReader(maps, blocks);
+  const list = [...locations];
+  /** @type {Array<number[]>} */
+  const rows = [];
+  let i = 0, done = false, started = false, resolve = (/** @type {Array<number[]>} */ _r) => {};
+  const ready = new Promise((r) => { resolve = r; });
+  const step = (/** @type {number} */ until) => {
+    for (; i < list.length; i++) {
+      if (now() > until) return;
+      const [px, py, loc] = list[i];
+      if (!loc || loc.spawned) continue;
+      if (classifyPixel(woods, px, py) !== PIXEL_MIXED) continue;
+      const r = rectOf(loc);
+      rows.push([py * 1000 + px, r.xMin, r.xMax, r.yMin, r.yMax]);
+    }
+    done = true;
+    resolve(rows);
+  };
+  const pump = () => { if (!done) { step(now() + sliceMs); if (!done) later(pump); } };
+  const rects = () => { if (!done) step(Infinity); return rows; };
+  rects.ready = () => { if (!started) { started = true; pump(); } return ready; };
+  return rects;
+}
+
 const etherGround = (woods) => (woods?.isEtherGround ? woods : etherWoods(woods));
 
 async function buildHere(woods, rows, { store = bakeStore(), sliceMs = 8, woodsBytes = null } = {}) {
@@ -53,11 +83,11 @@ async function buildHere(woods, rows, { store = bakeStore(), sliceMs = 8, woodsB
  * @param {object} deps.woods
  * @param {?object|Function|boolean} [deps.ether]
  * @param {?Uint8Array} deps.woodsBytes
- * @param {Array<number[]>} deps.rects
+ * @param {Array<number[]> | { ready: () => Promise<Array<number[]>> }} deps.rects
  * @param {?Function} [deps.workerFactory]
  * @param {?object} [deps.store]
  * @returns {{ready: Promise<?DeepWatersBake>, buildPixel: (job: object, centre?: number[]) => Promise<?object>, dispose: () => void, readonly onWorker: boolean}} */
-export function openDeepWaters({ woods, woodsBytes = null, rects = [], ether = null, workerFactory = undefined, store = undefined } = {}) {
+export function openDeepWaters({ woods, woodsBytes = null, rects: rectsIn = [], ether = null, workerFactory = undefined, store = undefined } = {}) {
   if (!woods) return { ready: Promise.resolve(null), buildPixel: async () => null, dispose() {}, get onWorker() { return false; } };
   const factory = workerFactory === undefined
     ? ((typeof Worker === 'undefined' || !woodsBytes) ? null : defaultWorkerFactory)
@@ -68,6 +98,7 @@ export function openDeepWaters({ woods, woodsBytes = null, rects = [], ether = n
   let warned = false;
   const pending = new Map();
   let nextId = 1;
+  let rects = typeof rectsIn === 'function' ? null : rectsIn;
   const etherRects = typeof ether?.ready === 'function' ? ether.ready : async () => (typeof ether === 'function' ? ether() : ether === true ? null : ether);
   let etherGate = null;
   const sendEther = async () => {
@@ -97,6 +128,7 @@ export function openDeepWaters({ woods, woodsBytes = null, rects = [], ether = n
 
   const ready = (async () => {
     let record = null;
+    if (!rects) rects = await rectsIn.ready();
     if (factory) {
       record = await new Promise((resolve) => {
         try {

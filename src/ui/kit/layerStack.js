@@ -113,6 +113,10 @@ export function openLayer({ node, host = null, modal = false, escape = true, out
     if (!node.getAttribute('role')) node.setAttribute('role', 'dialog');
     // What is typed in a modal layer is the layer's: the game under it hears none of it.
     for (const type of ['keydown', 'keyup', 'keypress']) node.addEventListener(type, (e) => { if (!isEscape(e)) e.stopPropagation(); });
+    // And so is a press on it: the game hears the mouse on the window itself (ui/worldKeys.js), so a press on a reply
+    // reached the world under the window, which used whatever stood under the crosshair (a quest character's
+    // conversation opened again behind its own window). The release still goes through, so a held button lets go.
+    node.addEventListener('mousedown', (e) => { e.stopPropagation(); });
   }
   place();
   listen(doc, s);

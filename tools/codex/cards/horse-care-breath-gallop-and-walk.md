@@ -23,10 +23,10 @@ related:
 invariants:
   - "A caring tier walks by default (DF_WALK_BASE 150) and gallops only with Run held through transport.js canRunUnlessRiding -> gallopGate (not winded, not starving, after the mod decision)."
   - "A refused gallop walks only where refusedRunWalks is set (Hard). Boons rides it at DFU DF_RIDE_BASE 375 pace, so holding Run is never slower than DFU horse."
-  - "world.js wraps setRideWalk with `rideOnTheRoad()` is false, so the travel view and autopilot journeys keep DFU ride pace."
+  - "world.js wraps setRideWalk so the care walk applies only while `rideOnTheRoad()` is false, so the travel view and autopilot journeys keep DFU ride pace."
 traps:
   - "When horse care pays the gallop in breath, riderPaysGallop is false, and the rider takes no running fatigue."
-  - "TOWN-GALLOP: the port ships EnhancedRiding.GallopingInTowns ON (the mod default is OFF). TrampleCivilians, default true, rides with it and charges a crime."
+  - "TOWN-GALLOP: the game ships EnhancedRiding.GallopingInTowns ON (the mod default is OFF). TrampleCivilians, default true, is enabled with it and charges a crime."
 dfu:
   - Assets/Scripts/Game/Player/PlayerSpeedChanger.cs
   - Assets/Scripts/Game/PlayerMotor.cs

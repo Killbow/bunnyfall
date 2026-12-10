@@ -1,6 +1,6 @@
 ---
 slug: travel-view-traveller-marks-and-hud
-title: "Region Traveller Marks, Badges, and Edge Markers"
+title: "Region Traveler Marks, Badges, and Edge Markers"
 domain: multiplayer
 kind: subcard
 parent: travel-view-overworld-overview
@@ -25,9 +25,9 @@ related:
   - identity-tokens-and-relay-seam
   - room-engine-and-hub-sharding
 invariants:
-  - "A traveller mark contains exactly `{px, py, fx, fy, h, m, tv}` (`TRAV_KEYS`), validated by `validTravellerMark`; player names come from the relay's verified identity token rather than the payload."
+  - "A traveler mark contains exactly `{px, py, fx, fy, h, m, tv}` (`TRAV_KEYS`), validated by `validTravellerMark`; player names come from the relay's verified identity token rather than the payload."
   - "Marks publish on the region WebSocket channel (`chat:region.N`, `CHAT_REGION_PREFIX`) at most once per `TRAV_SEND_MIN_MS` (`10` s), refresh every `TRAV_KEEPALIVE_MS` (`120` s) while stationary, and expire after `TRAV_STALE_MS` (`300` s)."
-  - "Clients alone in a region or inside interiors and dungeons transmit zero traveller marks."
+  - "Clients alone in a region or inside interiors and dungeons transmit zero traveler marks."
   - "`TRAV_MODES` encodes `foot`, `horse`, `cart`, and `ship`, with sub-pixel coordinates quantized in 256ths of a map pixel (`TRAV_FRACTION`)."
   - "TV_PLUS_SHEET_ID must equal PLUS_STYLE_ID in src/ui/enhancedPlusStyle.js; the pixel label face turns on only while that style element is in the page."
   - "TRAVEL_VIEW_NAME_COLORS and the back color and shield size in TRAVEL_VIEW_ARMS copy the .dfname CSS in src/ui/nameLayer.js, and its party color equals PARTY_GREEN_CSS in src/net/social.js. Change them together."
@@ -46,7 +46,7 @@ traps:
   - "drawMarks builds each badge sprite after declutterTravellers folds crowds and drops badges past TV_BADGES_MAX, and before spreadHeld lays out boxes, so layout uses the drawn widths and no builds go to dropped badges."
   - "A badge past the BADGE_BUILDS_PER_FRAME cap draws its name alone, and drawMarks then clears canvasSig so the next frame repaints and builds the rest."
   - "measureFurniture is a layout read: it returns early within FURNITURE_EVERY_MS unless the screen size changed, and callers set furniture.at to -Infinity to force a read when the view opens or its panels change."
-  - "When the quick-slot block overlaps the side panel, measureFurniture shifts it with an inline translate, cleared before each measurement and in hideTravelViewHud. src/ui/hudLayout.js also moves pieces by translate, so the inline value overrides a moved block until cleared."
+  - "When the quick-slot panel overlaps the side panel, measureFurniture shifts it with an inline translate, cleared before each measurement and in hideTravelViewHud. src/ui/hudLayout.js also moves pieces by translate, so the inline value overrides a moved panel until cleared."
   - "spreadHeld processes the top and foot edges before the sides, because cornersOf narrows each side's stretch by the top and foot labels already placed near its corners."
 tags:
   - relay
@@ -56,12 +56,12 @@ tags:
   - hud
 ---
 
-Region traveller marks let players in the same Daggerfall region see each other across the Overworld before entering near-field peer-to-peer room range.
+Region traveler marks let players in the same Daggerfall region see each other across the Overworld before entering near-field peer-to-peer room range.
 
 ## Wire Contract and Broadcast Cadence
 
-`src/travel/travellerMarks.js` and `src/net/wire.js` publish compact mark payloads over the region WebSocket topic (`chat:region.N`, `CHAT_REGION_PREFIX`). `validTravellerMark` enforces the exact key set `TRAV_KEYS` (`{px, py, fx, fy, h, m, tv}`), where sub-pixel offsets `fx` and `fy` are quantized to `TRAV_FRACTION` (`1/256` of a map pixel) and `m` indexes `TRAV_MODES` (`foot`, `horse`, `cart`, `ship`). The relay attaches the sender's verified display name from the session token. Moving clients broadcast at most once every `TRAV_SEND_MIN_MS` (`10` s), idle exterior clients send a keepalive every `TRAV_KEEPALIVE_MS` (`120` s), and receivers drop marks older than `TRAV_STALE_MS` (`300` s). Clients that are indoors or alone in their region send nothing. Optional region-chase words (`bd`, `sr`) sit beside the mark in the outer frame and validate via `validTravWords`.
+`src/travel/travellerMarks.js` and `src/net/wire.js` publish compact mark payloads over the region WebSocket topic (`chat:region.N`, `CHAT_REGION_PREFIX`). `validTravellerMark` enforces the exact key set `TRAV_KEYS` (`{px, py, fx, fy, h, m, tv}`), where sub-pixel offsets `fx` and `fy` are quantized to `TRAV_FRACTION` (`1/256` of a map pixel) and `m` indexes `TRAV_MODES` (`foot`, `horse`, `cart`, `ship`). The relay attaches the sender's verified display name from the session token. Moving clients broadcast at most once every `TRAV_SEND_MIN_MS` (`10` s), idle exterior clients send a keepalive every `TRAV_KEEPALIVE_MS` (`120` s), and receivers drop marks older than `TRAV_STALE_MS` (`300` s). Clients that are indoors or alone in their region send nothing. Optional region-chase fields (`bd`, `sr`) sit beside the mark in the outer frame and validate via `validTravWords`.
 
 ## HUD Decluttering and Edge Pinning
 
-`src/ui/travelViewHud.js` and `src/travel/travelViewMarks.js` project active marks onto the Overworld HUD. `declutterTravellers` merges nearby players within `TV_CROWD_PX` (`36` px on screen, or `TV_CROWD_EDGE_PX = 56` px along the screen perimeter), renders up to `TV_BADGES_MAX` (`6`) nearest badges with `NAME_STACK_GAP` (`2` px) vertical spacing, and throttles DOM/canvas creation to `BADGE_BUILDS_PER_FRAME` (`16`). Off-screen travellers clamp inside `TV_EDGE_MARGIN` (`28` px) via `edgeHold`, dodging active HUD panels measured by `measureFurniture`.
+`src/ui/travelViewHud.js` and `src/travel/travelViewMarks.js` project active marks onto the Overworld HUD. `declutterTravellers` merges nearby players within `TV_CROWD_PX` (`36` px on screen, or `TV_CROWD_EDGE_PX = 56` px along the screen perimeter), renders up to `TV_BADGES_MAX` (`6`) nearest badges with `NAME_STACK_GAP` (`2` px) vertical spacing, and throttles DOM/canvas creation to `BADGE_BUILDS_PER_FRAME` (`16`). Off-screen travelers clamp inside `TV_EDGE_MARGIN` (`28` px) via `edgeHold`, dodging active HUD panels measured by `measureFurniture`.

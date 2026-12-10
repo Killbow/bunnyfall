@@ -1,6 +1,6 @@
 ---
 slug: defence-guard-floor-and-glance
-title: "Defence: Guard Floor, Armour Curve and Glance (R4.1-R4.2)"
+title: "Defense: Guard Floor, Armor Curve and Glance (R4.1-R4.2)"
 domain: combat
 kind: subcard
 parent: combat-formulas-and-power-ceiling
@@ -44,10 +44,10 @@ tags:
   - r4
 ---
 
-# Defence: Guard Floor, Armour Curve and Glance
+# Defense: Guard Floor, Armor Curve and Glance
 
-Fix plan R4.1 (STA-03): every guard multiplies and the composite passes one smooth floor. R4.2 (13 C4, STA-02): heavy armour keeps ~35%, and Dodging/Agility glance, gated by armour weight.
+Fix plan R4.1 (STA-03): every guard multiplies and the composite passes one smooth floor. R4.2 (13 C4, STA-02): heavy armor keeps ~35%, and Dodging/Agility glance, gated by armor weight.
 
 - **Numbers:** `DEFENCE` in `defence.js`, shown by `balanceConfig.js`.
-- **Door:** `guardFloor(dmg, guarded, tail, evade)` raises a blow so that tail x guards x (1 - evade) reads `guardComposite` of itself; a blow that is not evaded carries the floor's share of the evaded ones.
+- **Floor function:** `guardFloor(dmg, guarded, tail, evade)` raises a blow so that tail x guards x (1 - evade) reads `guardComposite` of itself; a blow that is not evaded carries the floor's share of the evaded ones.
 - **Proof:** `staEhp.mjs` writes `guardKeepRaw` / `guardKeep` per build (raw 3.0-3.4%, floored ~19.7%) and the glance columns (end light glances ~25% of landed blows); `characterScaling.mjs` `pcaaoKeepVsIronSword` (plate L40 0.35) and `glanceChance`; `staProbes.mjs` `STA-guard-floor`, `STA-cap-after-floor`, `STA-glance`, `STA-armour-curve`, `STA-fold-armour`; `staEhp.mjs` build `light+fold20` (F1).

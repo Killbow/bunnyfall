@@ -1,6 +1,6 @@
 ---
 slug: tavern-cards-holdem-and-iliac-hand
-title: "Tavern Cards Overview: Hold'em, Iliac Hand, and the Shared Law"
+title: "Tavern Cards Overview: Hold'em, Iliac Hand, and the Shared Rule Code"
 domain: multiplayer
 kind: overview
 parent: null
@@ -41,7 +41,7 @@ tags:
   - architecture
 ---
 
-Tavern card tables support two shared-law card games, Hold'em (`src/net/cardLaw.js`) and the collectible Iliac Hand (`src/net/iliacHand.js`), alongside a third table game, King's Gambit (`gambit` WebSocket frame, `/v1/gambit/claim`, and `/v1/gambit/board`, reusing `card_stakes` via `GAMBIT_STAKE_BB` at the gold table).
+Tavern card tables support two card games with shared rule code, Hold'em (`src/net/cardLaw.js`) and the collectible Iliac Hand (`src/net/iliacHand.js`), alongside a third table game, King's Gambit (`gambit` WebSocket frame, `/v1/gambit/claim`, and `/v1/gambit/board`, reusing `card_stakes` via `GAMBIT_STAKE_BB` at the gold table).
 
 ## Hold'em Rules and Offline Patrons
 

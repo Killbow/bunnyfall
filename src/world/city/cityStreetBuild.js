@@ -124,7 +124,7 @@ export function raiseCityStreets(o) {
   const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, bunting: 0, yards: 0, props: 0, stairs: 0, hung: 0, refused: /** @type {Record<string, number>} */ ({}), propsRefused: /** @type {Record<string, number>} */ ({}),
     at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]), stairs: /** @type {number[][]} */ ([]), bunting: /** @type {number[][]} */ ([]), landmarks: /** @type {number[][]} */ ([]), people: /** @type {number[][]} */ ([]), pieces: /** @type {Array<Array<number|string>>} */ ([]) } };
   const { loc, origin: O } = o, style = cityStyle(o.climate), floorAt = o.floorAt ?? o.groundAt;
-  if (!loc?.blocks?.length || !(o.infill || o.props || o.yards || o.stairs)) return out;
+  if (!loc?.blocks?.length || !(o.infill || o.props || o.yards || o.stairs || o.crowds)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
   // The pixel build uploads them with the statics (staticPictures.js).
   if (!texturesAdded) { texturesAdded = true; addVendorTextures(propTextures()); }
@@ -238,6 +238,8 @@ export function raiseCityStreets(o) {
     out.yards = plan.lots.length;
   }
 
+  /** The street pieces and squares the crowd stands by (none without the pieces). */
+  let market = /** @type {{ props: { name: string, x: number, z: number, yaw: number }[], squares: { x: number, z: number, r: number }[] }} */ ({ props: [], squares: [] });
   if (o.props) {
     const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots, stats: out.propsRefused });
     for (const p of plan.props) {
@@ -263,9 +265,14 @@ export function raiseCityStreets(o) {
     }
     take(plan.cells);
     out.props = plan.props.length;
-    // The crowd by day (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until, archive), shown by the
-    // hour, standing clear of every piece's body, the stairs and the classic flats.
-    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: floorAt, town: o.town, rank, race: o.race, blocks: crowdKeep, spots })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
+    market = plan;
+  }
+  // The crowd (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until, archive), shown by the hour,
+  // standing clear of every piece's body, the stairs and the classic flats: by the stalls and in the squares, on
+  // doorsteps in every town, and outside the taverns in the evening.
+  if (o.crowds) {
+    const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2], type: b.type ?? null }));
+    for (const q of planCrowd({ props: market.props, squares: market.squares, nav, groundAt: floorAt, town: o.town, rank, race: o.race, blocks: crowdKeep, spots, doors })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
   }
   return out;
 }

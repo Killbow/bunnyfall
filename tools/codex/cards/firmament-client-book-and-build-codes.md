@@ -24,7 +24,7 @@ related:
   - growth-stage-and-embedded-skies
 invariants:
   - "`commit` coalesces: while a set is sending, only the newest confirmed tree waits in `queued` and is sent after the answer."
-  - "A change whose answer is lost is kept under `FIRM_KEPT_KEY` with its rid and resent with the same rid on the next read."
+  - "A change whose answer is lost is saved under `FIRM_KEPT_KEY` with its rid and resent with the same rid on the next read."
   - "Unanswered reads retry after `FIRM_READ_RETRY_MS` (15 s), doubling to `FIRM_READ_RETRY_MAX_MS` (120 s)."
   - "`firm-busy` blocks a commit while a respec is in flight and a respec while a set is sending."
   - "`firmamentStatus` returns `seat`, `unread`, `no-sign`, `duel`, or `active`, in that precedence order (`mentoring` was removed in R7, STA-09)."

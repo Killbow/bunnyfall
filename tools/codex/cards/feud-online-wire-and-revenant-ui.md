@@ -25,8 +25,8 @@ related:
   - revenant-lairs-thefts-and-companions
   - wire-protocol-and-frame-dispatch
 invariants:
-  - "Each client judges its own feet on incoming puppet telegraphs (`applyBlowRecord`, `puppetBlowTurn`, and `puppetGapLanded`), while the owner view opens only the owner `overreach` or `chain` states and never forces peer damage."
-  - "`WIRE_LANDED` (+32 on `wk` for `WIRE_LANDED_S` = 0.5 s) plus 1-byte serial `wn` (0 to 255) lets behind-clock peers land blows rather than misreading vanished wind-ups as canceled breaks."
+  - "Each client checks its own player position against incoming puppet telegraphs (`applyBlowRecord`, `puppetBlowTurn`, and `puppetGapLanded`), while the owner view opens only the owner `overreach` or `chain` states and never forces peer damage."
+  - "`WIRE_LANDED` (+32 on `wk` for `WIRE_LANDED_S` = 0.5 s) plus 1-byte serial `wn` (0 to 255) lets peers with lagging clocks land hits instead of treating vanished wind-ups as canceled breaks."
   - "`validFoeRecord` accepts wind-up fields only when all five (`wk`, `wy`, `wl`, `wo`, and `wn`) appear together (`wp` optional only with them), enforcing `wk` 0 to 127 with `(wk & 7) <= 6`, `wl` 0 to 3000 ms, `wp` 0 to 64 m, `ws` 1 or 2, `ad` `1..0xffff` with <= 3 bits, `wq` 0 to 13, `p2 === 1`, `rb` 1000 to 4000, and `rt` `0..FOE_SEQ_MAX`."
   - "`voiceLine` filters out dialogue templates containing any unfilled placeholder among `{p}`, `{how}`, `{item}`, `{move}`, or `{ally}`."
 traps:

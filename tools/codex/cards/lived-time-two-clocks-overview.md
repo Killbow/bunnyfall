@@ -34,7 +34,7 @@ traps:
   - "Character-time actions (rest, fast travel, training, prison) must call advanceOwnMinutes and must not move the world clock."
   - "Do not reintroduce _onlineSimMinutes or restSimMinutes; LIVED1 retired them."
   - "A raise made inside a tick (tickInFlight()) is walked as a second pass after the current window, not nested."
-  - "Death and absence stand the character clock; skipDeadMinutes skips the dead span, and payAbsenceWhenHeard credits absence only once hearSharedClock has run."
+  - "Death and absence stop the character clock; skipDeadMinutes skips the dead span, and payAbsenceWhenHeard credits absence only once hearSharedClock has run."
 dfu: []
 tags:
   - "lived-time"
