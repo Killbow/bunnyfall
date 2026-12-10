@@ -1949,6 +1949,26 @@ ${G} .port-win:has(.port-property-art) .port-foot .port-btn.primary:not(:disable
   background: #5c2d17 !important; text-shadow: none !important; font-weight: 700;
 }
 
+/* THE FIRMAMENT'S SCROLLS (the lead dev, 2026-10-13: "give the tooltips when hovering a scroll look the upper message also a
+   scroll look"; "dont use a scroll tooltip for enhanced plus"): a star's card and the words under the bar are written on a
+   little scroll, its wooden rods down the sides - once the art is read, the pack's own side scroll; until then, this one.
+   The ink inside is the page's (the boxes are [data-grim="ink"]). Moved here from firmamentWindow.js, which keeps no
+   theme rules of its own. */
+${G} :is(.fmt-tip, .fmt-say, .fmt-owe) { background: radial-gradient(ellipse at 50% 45%, #f1deb1 0%, #e6cb93 62%, #d2ae72 100%) !important;
+  border: 0 !important; border-image: none !important; border-radius: 2px !important; outline: none !important;
+  box-shadow: inset 0 0 0 1px rgba(92,56,24,0.35), inset 0 0 14px rgba(120,76,30,0.35) !important;
+  filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.45)) drop-shadow(3px 7px 8px rgba(0,0,0,0.45)); text-shadow: none !important; }
+${G} :is(.fmt-tip, .fmt-say, .fmt-owe)::before, ${G} :is(.fmt-tip, .fmt-say, .fmt-owe)::after { content: ''; position: absolute; top: -7px; bottom: -7px; width: 13px;
+  border-radius: 7px; background: linear-gradient(90deg, #2a170a 0%, #6b4220 30%, #a8743d 48%, #6b4220 70%, #2a170a 100%);
+  box-shadow: 0 -3px 0 -1px #1d0f05, 0 3px 0 -1px #1d0f05; pointer-events: none; }
+${G} :is(.fmt-tip, .fmt-say, .fmt-owe)::before { left: -11px; }
+${G} :is(.fmt-tip, .fmt-say, .fmt-owe)::after { right: -11px; }
+${G} .fmt-tip .ft { border-top: 1px solid rgba(92,56,24,0.4); padding-top: 5px; }
+${G} .fmt-say { padding: 7px 20px !important; }
+${G}[data-grim-art="ready"] :is(.fmt-tip, .fmt-say, .fmt-owe) { background: none !important; border: 2px solid transparent !important; border-radius: 0 !important;
+  box-shadow: none !important; border-image: ${v('sideScroll')} 15 fill / ${px(15, 'gq')} / 0 round !important; padding: ${px(6, 'gq')} ${px(16, 'gq')} !important; }
+${G}[data-grim-art="ready"] :is(.fmt-tip, .fmt-say, .fmt-owe)::before, ${G}[data-grim-art="ready"] :is(.fmt-tip, .fmt-say, .fmt-owe)::after { display: none; }
+
 /* THE ITEM SCROLLS - what an item is and what you can do with it (the hover card, the right-click menu, the Info box,
    the bindings card) is a little scroll of the list picker's, its rods drawn smaller, held over the shelves */
 /* (one picture edge to edge - its own parchment filled in, no second paper laid inside it: Dudey, "in both of them is

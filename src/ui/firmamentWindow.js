@@ -10,9 +10,9 @@ import { firmamentStatus, onFirmamentChange } from '../characters/firmamentLive.
 import { sigilDueling } from '../items/sigil.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { FRAME_HEX } from './enhancedFrame.js';
-import { GRIM_TONES, GRIMOIRE_STACK, px } from './grimoireDress.js';
-import { artVar } from './grimoireArt.js';
+import { GRIM_TONES, GRIMOIRE_STACK } from './grimoireDress.js';
 import { wrapAngle } from '../world/mat4.js';
+import { themeFamily } from './theme/themeManager.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { audio } from '../audio/audio.js';
@@ -41,7 +41,8 @@ export const GRIM_SKY = Object.freeze({
   text: G.ink, textDim: G.inkSoft, textLit: G.redDeep, search: '#1f4f9e', refuse: G.redHi, figure: 'rgba(91,59,31,0.16)',
   plate: 'rgba(43,26,12,0.4)', halo: 'rgba(239,220,174,0.95)',
 });
-const grimoireWorn = (doc) => doc?.documentElement?.dataset?.plusDress === 'grimoire';
+// The sky's palette is the theme family's (themes.js), not a check of the dress.
+const grimoireWorn = (_doc) => themeFamily() === 'parchment';
 
 export const NODE_R = Object.freeze({ small: 9, road: 9, notable: 16, keystone: 25, start: 30 });
 
@@ -67,54 +68,56 @@ export const FIRM_CSS = `
 .fmt-root canvas.fmt-sky.over { cursor: pointer; }
 .fmt-bar { position: absolute; left: 16px; right: 16px; margin-inline: auto; width: fit-content; top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   justify-content: center; padding: 8px 14px; max-width: calc(100vw - 32px); box-sizing: border-box; font-family: var(--data); color: var(--ui-text); }
-.fmt-bar h2 { margin: 0 6px 0 0; font-family: var(--brand); font-weight: 400; font-size: 26px; letter-spacing: 0.02em; color: var(--ui-accent-hi); line-height: 1; }
+.fmt-bar h2 { margin: 0 6px 0 0; font-family: var(--brand); font-weight: 400; font-size: 26px; letter-spacing: 0.02em; color: var(--ui-heading); line-height: 1; }
 .fmt-purse { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; font-size: 14px; white-space: nowrap; }
 .fmt-purse b { font-size: 18px; font-weight: 600; color: var(--ui-accent-hi); }
-.fmt-purse.life b { color: #9fe8cc; }
-.fmt-purse .of { color: #b9b2a1; font-size: 12px; }
-.fmt-purse.owe b { color: #ff8a78; }
-.fmt-owe { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); pointer-events: none; padding: 7px 16px; font-family: var(--data); font-size: 14px; color: #ffb4a6;
+.fmt-purse.life b { color: var(--ui-ok); }
+.fmt-purse .of { color: var(--ui-text-mute); font-size: 12px; }
+.fmt-purse.owe b { color: var(--ui-danger); }
+.fmt-owe { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); pointer-events: none; padding: 7px 16px; font-family: var(--data); font-size: 14px; color: var(--ui-danger);
   display: none; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; line-height: 1.4; }
 .fmt-owe.on { display: block; }
 @media (min-width: 761px) { .fmt-owe { max-width: calc(100vw - 680px); min-width: 280px; } }
 .fmt-btn { font: inherit; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 12px; cursor: pointer; color: var(--ui-text); }
 .fmt-btn[disabled] { opacity: 0.45; cursor: default; }
+/* A theme's primary plate may force itself opaque; a disabled Accept still reads as off. */
+:root .fmt-root .fmt-btn.fmt-go.fmt-go.fmt-go:is(:disabled, [disabled]) { opacity: 0.45 !important; filter: grayscale(0.7) !important; cursor: default; }
 .fmt-find { font: inherit; font-size: 13px; padding: 5px 8px; width: 180px; color: var(--ui-text); background: transparent; }
 .fmt-side { position: absolute; right: 12px; top: 74px; bottom: 54px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px 14px;
   overflow-y: auto; font-family: var(--data); color: var(--ui-text); font-size: 13px; }
 .fmt-side.shut { display: none; }
-.fmt-side h3 { margin: 10px 0 6px; font-family: var(--display); font-size: 17px; font-weight: 600; color: var(--ui-accent-hi); }
+.fmt-side h3 { margin: 10px 0 6px; font-family: var(--display); font-size: 17px; font-weight: 600; color: var(--ui-heading); }
 .fmt-side h3:first-child { margin-top: 0; }
-.fmt-side .fmt-sign { font-family: var(--display); font-size: 15px; color: #c2b79a; margin: 0 0 8px; }
+.fmt-side .fmt-sign { font-family: var(--display); font-size: 15px; color: var(--ui-text-dim); margin: 0 0 8px; }
 .fmt-side ul { list-style: none; margin: 0; padding: 0; }
 .fmt-side li { padding: 2px 0; line-height: 1.35; }
 .fmt-side li.capped { color: var(--ui-accent-hi); }
-.fmt-side li.capped::after { content: ' ' attr(data-cap); color: #b9b2a1; font-size: 12px; }   /* AUDIT UICALM-FIRM1 L5 M8: UI-CALM's type floor and quiet ink */
-.fmt-side li.neg { color: #e08a7a; }
-.fmt-side .none { color: #b9b2a1; font-style: italic; }
-.fmt-side .fmt-note { color: #b9b2a1; font-size: 12px; margin: 10px 0 0; line-height: 1.4; }
-.fmt-side .fmt-live { color: var(--ui-accent-hi); font-size: 14px; margin: 0 0 8px; line-height: 1.4; }
-.fmt-side .fmt-live.off { color: #e08a7a; }
+.fmt-side li.capped::after { content: ' ' attr(data-cap); color: var(--ui-text-dim); font-size: 12px; }   /* AUDIT UICALM-FIRM1 L5 M8: UI-CALM's type floor and quiet ink */
+.fmt-side li.neg { color: var(--ui-danger); }
+.fmt-side .none { color: var(--ui-text); font-style: italic; }
+.fmt-side .fmt-note { color: var(--ui-text); font-size: 12px; margin: 10px 0 0; line-height: 1.4; }
+.fmt-side .fmt-live { color: var(--ui-text); font-size: 14px; margin: 0 0 8px; line-height: 1.4; }
+.fmt-side .fmt-live.off { color: var(--ui-danger); }
 .fmt-tip { position: absolute; z-index: 2; pointer-events: none; min-width: 200px; max-width: 320px; padding: 10px 12px; font-family: var(--data); color: var(--ui-text); font-size: 13px; display: none; }
 .fmt-tip.on { display: block; }
-.fmt-tip .nm { font-family: var(--display); font-size: 18px; font-weight: 600; color: var(--ui-accent-hi); line-height: 1.15; }
-.fmt-tip .nm.life { color: #9fe8cc; }
-.fmt-tip .kd { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #b9b2a1; margin: 2px 0 6px; }
+.fmt-tip .nm { font-family: var(--display); font-size: 18px; font-weight: 600; color: var(--ui-heading); line-height: 1.15; }
+.fmt-tip .nm.life { color: var(--ui-ok); }
+.fmt-tip .kd { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-text-dim); margin: 2px 0 6px; }
 .fmt-tip ul { list-style: none; margin: 0; padding: 0; }
 .fmt-tip li { padding: 1px 0; }
-.fmt-tip li.neg { color: #e08a7a; }
-.fmt-tip .tx { margin: 6px 0 0; font-style: italic; color: #c2b79a; line-height: 1.35; }
-.fmt-tip .ft { margin: 8px 0 0; font-size: 12px; color: #c2b79a; }
-.fmt-tip .ft.no { color: #e08a7a; }
-.fmt-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: none; padding: 6px 14px; font-family: var(--data); font-size: 12px; color: #c2b79a;
+.fmt-tip li.neg { color: var(--ui-danger); }
+.fmt-tip .tx { margin: 6px 0 0; font-style: italic; color: var(--ui-text-dim); line-height: 1.35; }
+.fmt-tip .ft { margin: 8px 0 0; font-size: 12px; color: var(--ui-text-dim); }
+.fmt-tip .ft.no { color: var(--ui-danger); }
+.fmt-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: none; padding: 6px 14px; font-family: var(--data); font-size: 12px; color: var(--ui-text-dim);
   white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 .fmt-say { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); pointer-events: none; padding: 7px 16px; font-family: var(--display); font-size: 16px; color: var(--ui-text); display: none; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; }
 .fmt-say.on { display: block; }
-.fmt-say.no { color: #ffb4a6; }
+.fmt-say.no { color: var(--ui-danger); }
 .fmt-confirmbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 16px 20px; min-width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box;
   font-family: var(--data); color: var(--ui-text); display: none; z-index: 3; }
 .fmt-confirmbox.on { display: block; }
-.fmt-confirmbox h3 { margin: 0 0 8px; font-family: var(--display); font-size: 20px; color: var(--ui-accent-hi); }
+.fmt-confirmbox h3 { margin: 0 0 8px; font-family: var(--display); font-size: 20px; color: var(--ui-heading); }
 .fmt-confirmbox p { margin: 4px 0; font-size: 14px; }
 .fmt-confirmbox .fmt-code { width: 100%; box-sizing: border-box; margin: 2px 0 8px; user-select: text; -webkit-user-select: text; }
 .fmt-confirmbox .row.share { justify-content: flex-start; margin-top: 2px; }
@@ -124,54 +127,6 @@ export const FIRM_CSS = `
   .fmt-bar h2 { font-size: 20px; }
   .fmt-find { width: 110px; }
 }
-/* Bunnyfall Grimoire: the words in its face and ink - the frames are the kit's, which the dress repaints */
-:root[data-plus-dress="grimoire"] .fmt-root { font-family: ${GRIMOIRE_STACK}; }
-:root[data-plus-dress="grimoire"] .fmt-bar h2 { font-family: ${GRIMOIRE_STACK}; color: ${G.redDeep}; font-size: 32px; }
-:root[data-plus-dress="grimoire"] .fmt-tip .nm, :root[data-plus-dress="grimoire"] .fmt-side h3, :root[data-plus-dress="grimoire"] .fmt-confirmbox h3 { color: ${G.red}; font-family: ${GRIMOIRE_STACK}; }
-:root[data-plus-dress="grimoire"] .fmt-tip .nm.life { color: #2f6a22; }
-:root[data-plus-dress="grimoire"] .fmt-purse b { color: ${G.yellow}; }
-:root[data-plus-dress="grimoire"] .fmt-purse.life b { color: #c8f0a0; }
-:root[data-plus-dress="grimoire"] .fmt-purse.owe b { color: #ff9a86; }
-:root[data-plus-dress="grimoire"] .fmt-owe { font-family: ${GRIMOIRE_STACK}; }
-:root[data-plus-dress="grimoire"] .fmt-root .fmt-owe { color: #a3200f !important; }
-:root[data-plus-dress="grimoire"] .fmt-btn.fmt-go, :root[data-plus-dress="grimoire"] .fmt-btn.fmt-exit { color: ${G.yellow}; }
-/* Properly dims the Accept button */
-:root[data-plus-dress="grimoire"] .fmt-btn.fmt-go:is(:disabled, [disabled]) { opacity: 0.45 !important; filter: grayscale(0.7) !important; cursor: default; }
-:root[data-plus-dress="grimoire"] .fmt-side li.capped { color: ${G.red}; }
-:root[data-plus-dress="grimoire"] .fmt-side .fmt-live { color: inherit; }
-:root[data-plus-dress="grimoire"] .fmt-side .fmt-live.off { color: ${G.redHi}; }
-:root[data-plus-dress="grimoire"] .fmt-tip li.neg, :root[data-plus-dress="grimoire"] .fmt-side li.neg, :root[data-plus-dress="grimoire"] .fmt-tip .ft.no { color: ${G.redHi}; }
-:root[data-plus-dress="grimoire"] .fmt-say { font-family: ${GRIMOIRE_STACK}; }
-/* THE SCROLLS (the lead dev, 2026-10-13: "give the tooltips when hovering a scroll look the upper message also a scroll
-   look"; "dont use a scroll tooltip for enhanced plus"): under the Bunnyfall Grimoire a star's card and the word under the bar
-   are written on a little scroll, its wooden rods down the sides - once its art is read, the pack's own (REPR01I0, the
-   item scroll the shelves hold out - grimoireDress.js THE ITEM SCROLLS); until then, this one. Enhanced Plus keeps its
-   stone panels. */
-:root[data-plus-dress="grimoire"] .fmt-tip, :root[data-plus-dress="grimoire"] .fmt-say, :root[data-plus-dress="grimoire"] .fmt-owe { background: radial-gradient(ellipse at 50% 45%, #f1deb1 0%, #e6cb93 62%, #d2ae72 100%) !important;
-  border: 0 !important; border-image: none !important; border-radius: 2px !important; outline: none !important;
-  box-shadow: inset 0 0 0 1px rgba(92,56,24,0.35), inset 0 0 14px rgba(120,76,30,0.35) !important;
-  filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.45)) drop-shadow(3px 7px 8px rgba(0,0,0,0.45));
-  color: #2b1a0c !important; text-shadow: none !important; }
-:root[data-plus-dress="grimoire"] .fmt-tip::before, :root[data-plus-dress="grimoire"] .fmt-tip::after, :root[data-plus-dress="grimoire"] .fmt-say::before, :root[data-plus-dress="grimoire"] .fmt-say::after,
-:root[data-plus-dress="grimoire"] .fmt-owe::before, :root[data-plus-dress="grimoire"] .fmt-owe::after { content: ''; position: absolute; top: -7px; bottom: -7px; width: 13px; border-radius: 7px;
-  background: linear-gradient(90deg, #2a170a 0%, #6b4220 30%, #a8743d 48%, #6b4220 70%, #2a170a 100%);
-  box-shadow: 0 -3px 0 -1px #1d0f05, 0 3px 0 -1px #1d0f05; pointer-events: none; }
-:root[data-plus-dress="grimoire"] .fmt-tip::before, :root[data-plus-dress="grimoire"] .fmt-say::before, :root[data-plus-dress="grimoire"] .fmt-owe::before { left: -11px; }
-:root[data-plus-dress="grimoire"] .fmt-tip::after, :root[data-plus-dress="grimoire"] .fmt-say::after, :root[data-plus-dress="grimoire"] .fmt-owe::after { right: -11px; }
-:root[data-plus-dress="grimoire"] .fmt-tip .nm { color: #8e1b10 !important; }
-:root[data-plus-dress="grimoire"] .fmt-tip .nm.life { color: #2f5f1e !important; }
-:root[data-plus-dress="grimoire"] .fmt-tip .kd { color: #6a4a2a !important; }
-:root[data-plus-dress="grimoire"] .fmt-tip li { color: #2b1a0c; }
-:root[data-plus-dress="grimoire"] .fmt-tip li.neg, :root[data-plus-dress="grimoire"] .fmt-tip .ft.no, :root[data-plus-dress="grimoire"] .fmt-say.no { color: #a3200f !important; }
-:root[data-plus-dress="grimoire"] .fmt-tip .tx { color: #4a3420 !important; }
-:root[data-plus-dress="grimoire"] .fmt-tip .ft { color: #5a3e22 !important; border-top: 1px solid rgba(92,56,24,0.4); padding-top: 5px; }
-:root[data-plus-dress="grimoire"] .fmt-say { color: #2b1a0c !important; padding: 7px 20px !important; }
-:root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-tip, :root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-say, :root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-owe {
-  background: none !important; border: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important;
-  border-image: var(${artVar('sideScroll')}, none) 15 fill / ${px(15, 'gq')} / 0 round !important; padding: ${px(6, 'gq')} ${px(16, 'gq')} !important; }
-:root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-tip::before, :root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-tip::after,
-:root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-say::before, :root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-say::after,
-:root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-owe::before, :root[data-plus-dress="grimoire"][data-grim-art="ready"] .fmt-owe::after { display: none; }
 `;
 function ensureStyle(doc) {
   if (!doc?.getElementById || doc.getElementById(FIRM_STYLE_ID)) return;

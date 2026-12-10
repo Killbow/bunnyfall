@@ -101,6 +101,10 @@ window does this with one table (`dress()` in `src/ui/craftWindow.js`: `cw-btn` 
 own sheet holds layout alone. The Character Reset window (`src/ui/characterRespecWindow.js`) does the same with
 `ROLE` and `dress()` in `el()`; its picked class and skill slots are kit rows with the chosen state.
 
+A look that needs its own art for a window keeps it in the look's dress, not in the window: the Firmament's scroll
+tooltips are in `grimoireDress.js`, and its sky asks `themeFamily()` for its palette. The Growth tab still keeps the
+Grimoire book spread's layout and the level page's door rule on the dress (still to move).
+
 ## The kit
 
 ```js
