@@ -39,6 +39,7 @@ export default {
       'In the margins, the messenger has written his own notes. In the first: "Road clear. Will deliver by',
       'nightfall." In the second: "They will not open the door. Why will they not open the door?" In the third,',
       'nothing but laughter, written out, line after line.',
+      'The letters came in by the west road. Whoever walks that road drinks at _tav_.',
     ],
     1003: [
       'James stops at the stable door with the last letter gone from his satchel, and for the first time he is',
@@ -46,6 +47,21 @@ export default {
       'It is the end of the plea, in the reeve\'s hand: "We are still here."',
       '"Read it to me," he says. You do. "James," he says. "My name was James." Then the lantern light goes',
       'through him, and there is nobody at the stable door but you. His badge lies on the cobbles.',
+      'Hollis Grane will want to hear of it, at _fg_ in __fg_.',
+    ],
+    1004: [
+      'Hollis copies the three addresses out of the ledger for you, one under the other. All three are houses in',
+      'this town, and anyone in the street can point you to them. The first letter went to _h1_.',
+    ],
+    1005: [
+      'You mark the coaching inn on your map: _inn_, in __inn_. If Orrin is right, James stops in its yard every',
+      'night with one letter left.',
+    ],
+    1006: [
+      'One letter read. The second address on Hollis\'s list is _h2_.',
+    ],
+    1007: [
+      'Two letters read. The last address on Hollis\'s list is _h3_.',
     ],
     1010: [
       'The Fighters Guild ledger has a line for James now. The round he set out on is finished.',
@@ -85,12 +101,24 @@ export default {
     {
       id: 'letters',
       text: 'Find the three letters to the dead',
-      tasks: [{ do: ['place item _l1_ at _h1_', 'place item _l2_ at _h2_', 'place item _l3_ at _h3_'] }],
-      objectives: [
-        { id: 'first', kind: 'find', ref: '_l1_', text: 'Find the letter at the first house' },
-        { id: 'second', kind: 'find', ref: '_l2_', text: 'Find the letter at the second house' },
-        { id: 'third', kind: 'find', ref: '_l3_', text: 'Find the letter at the third house' },
-      ],
+      // One house at a time, so the quest log, the map and the compass always point at the next one. All three letters
+      // are placed now, and a letter picked up early counts when its stage comes.
+      tasks: [{ do: ['place item _l1_ at _h1_', 'place item _l2_ at _h2_', 'place item _l3_ at _h3_', 'say 1004'] }],
+      objectives: [{ id: 'first', kind: 'find', ref: '_l1_', text: 'Find the letter at _h1_' }],
+      ends: [{ when: 'done', to: 'letters-2' }],
+    },
+    {
+      id: 'letters-2',
+      text: 'Find the second letter to the dead',
+      tasks: [{ do: ['say 1006'] }],
+      objectives: [{ id: 'second', kind: 'find', ref: '_l2_', text: 'Find the letter at _h2_' }],
+      ends: [{ when: 'done', to: 'letters-3' }],
+    },
+    {
+      id: 'letters-3',
+      text: 'Find the last letter to the dead',
+      tasks: [{ do: ['say 1007'] }],
+      objectives: [{ id: 'third', kind: 'find', ref: '_l3_', text: 'Find the letter at _h3_' }],
       ends: [{ when: 'done', to: 'trail' }],
     },
     {
@@ -113,7 +141,7 @@ export default {
     {
       id: 'road',
       text: 'The Dead Letters drift off the road at you',
-      tasks: [{ do: ['create foe _dead_ every 0 minutes 1 times with 100% success'] }],
+      tasks: [{ do: ['reveal _inn_', 'say 1005', 'create foe _dead_ every 0 minutes 1 times with 100% success'] }],
       objectives: [{ id: 'scraps', kind: 'defeat', ref: '_dead_', n: 3, text: 'Put the Dead Letters to rest' }],
       ends: [{ when: 'done', to: 'inn' }],
     },

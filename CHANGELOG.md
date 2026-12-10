@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: The Legend of the Bay now points you at every place it sends you, like other quests: the quest log names it, the map and compass mark it, and townsfolk can tell you where it is. In "The Last Plea", Hollis gives you the three houses one at a time, and the coaching inn and Odile's hall are marked on your travel map. A chapter that was already running starts again from its beginning so it picks this up.
 - Fixed: The Legend of the Bay's guides (Hollis Grane at the Fighters Guild, Wren Ashby at the tavern, Maudry Fenn at the Mages Guild) now stand where the chapter sends you. Clicking a quest character who stands in a building now opens their conversation, as it does for the building's own people. A chapter that was already running when this update arrives starts again from its beginning.
 - New: The Legend of the Bay's boss fights open like the climax they are: the screen closes in, the chapter's title card names the boss, and each fight has its own music that changes as it goes. A boss bar shows how far along you are and what to do right now, and beating the boss ends on a victory card and fanfare.
 - New: James's chase. James glows with a cold ghost-light and letters circle him. While he runs he flings letters at you, and you see on the ground where they will land. In the stable he makes a last stand with a storm of letters on the ground around him: read the floor, step to the gaps, and take the last letter when he kneels. Then he fades away.
