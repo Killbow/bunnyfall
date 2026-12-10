@@ -88,6 +88,10 @@ export const CONTENT = Object.freeze({
   // Off: the regional quests of the Daggerfall region (src/quests/files/RQDF*.js), ten givers in ten of its towns, are
   // not offered and do not load. One switch per region.
   'quests.daggerfall': true,
+  // Off: the regional quests of Sentinel (RQSE*.js), Wayrest (RQWR*.js) and the Alik'r Desert (RQAK*.js).
+  'quests.sentinel': true,
+  'quests.wayrest': true,
+  'quests.alikr': true,
   // Off: the 46 questline quests (src/quests/files/QL*.js) do not load, so none of them is offered or started.
   'quests.questlines': true,
   // Off: that batch of Daggerfall's quests (src/quests/files/, tools/questBatches.mjs) does not load, so none of it is
