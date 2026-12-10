@@ -9093,6 +9093,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  engine is not updated underground - reading that one lit
      *  nothing, or a candle left at the street it was cast on. */
     candleLight: () => magic.candleLight(),
+    spellLights: () => magic.spellLights(),
     /** X11 probe seams: the FOE cast door and the per-foe sinks. Both
      *  halves of a reflection live here - the spell going out and the
      *  caster's own vitals doors it comes back through. */

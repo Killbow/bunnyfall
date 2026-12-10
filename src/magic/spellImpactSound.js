@@ -207,6 +207,99 @@ export function buildImpactSound(kind, voices = {}, seed = IMPACT_SOUND_SEED) {
   return finish(out);
 }
 const FX_INDEX = Object.freeze({ fire: 0, frost: 1, poison: 2, shock: 3, magic: 4, heal: 5 });
+// The release: a short whoosh per element, played over the classic cast sound rather than in its place.
+export const CAST_SOUND_SECONDS = 0.55;
+export const CAST_SOUND_LEVEL = Object.freeze({ fire: 0.55, frost: 0.5, poison: 0.5, shock: 0.55, magic: 0.5, heal: 0.4 });
+export function buildCastSound(kind, seed = IMPACT_SOUND_SEED) {
+  const rng = seededRng((seed ^ 0x2c1b) ^ (FX_INDEX[kind] ?? 4) * 0x85ebca6b);
+  const out = new Float32Array(Math.floor(CAST_SOUND_SECONDS * R));
+  const r = (a, b) => a + rng() * (b - a);
+  const swell = (atk, dec) => (t) => env(t, atk, dec);
+  switch (kind) {
+    case 'fire':
+      addShaped(out, bandpass(noise(out.length, rng), (t) => 250 + 900 * Math.min(1, t / 0.06) * Math.exp(-t / 0.25), 0.9), swell(0.03, 0.16), 1.0);
+      addTone(out, (t) => 55 + 40 * Math.exp(-t / 0.05), swell(0.01, 0.12), 0.45);
+      addCrackle(out, rng, (t) => 90 * Math.exp(-t / 0.2), (t) => 0.22 * Math.exp(-t / 0.25), 2400, CAST_SOUND_SECONDS - 0.05);
+      break;
+    case 'frost':
+      addShaped(out, lowCut(noise(out.length, rng), 2200), swell(0.04, 0.18), 0.55);
+      for (let i = 0; i < 6; i++) { const t0 = 0.01 + i * 0.035, f = 1600 + i * 260 + r(-60, 60); addTone(out, () => f, (t) => env(t - t0, 0.002, 0.09), 0.12, t0, t0 + 0.4); }
+      break;
+    case 'poison':
+      addShaped(out, bandpass(noise(out.length, rng), (t) => 500 + 500 * Math.exp(-t / 0.15), 2.5), swell(0.02, 0.15), 0.9);
+      for (let i = 0; i < 4; i++) {
+        const t0 = r(0.02, 0.3), f0 = r(260, 520), d = r(0.04, 0.07);
+        addTone(out, (t) => f0 * (1 + Math.min(1, (t - t0) / d)), (t) => (t < t0 || t > t0 + d ? 0 : Math.sin((Math.PI * (t - t0)) / d) ** 2), 0.16, t0, t0 + d);
+      }
+      break;
+    case 'shock': {
+      addShaped(out, noise(out.length, rng), (t) => env(t, 0.0005, 0.01), 0.8);
+      let ph = 0, f = 140, hop = 0;
+      for (let i = 0; i < out.length; i++) {
+        if (i >= hop) { f = r(90, 220); hop = i + Math.floor(r(0.01, 0.025) * R); }
+        ph += f / R;
+        out[i] += (Math.sin(TAU * ph) >= 0 ? 1 : -1) * 0.22 * env(i / R, 0.002, 0.11);
+      }
+      addCrackle(out, rng, (t) => 300 * Math.exp(-t / 0.1), (t) => 0.3 * Math.exp(-t / 0.15), 3400, CAST_SOUND_SECONDS - 0.05);
+      break;
+    }
+    default:
+      addShaped(out, bandpass(noise(out.length, rng), (t) => 400 + 2200 * Math.min(1, t / 0.12), 1.4), swell(0.03, 0.17), 0.8);
+      for (const [f, a] of [[660, 0.12], [990, 0.09], [1320, 0.06]]) addTone(out, (t) => f * (1 + 0.004 * Math.sin(TAU * 6 * t)), swell(0.02, 0.2), a);
+  }
+  return finish(out);
+}
+
+// A missile's hum in flight, built to loop: the last stretch is crossfaded into the start.
+export const FLIGHT_LOOP_SECONDS = 1.2;
+export const FLIGHT_LOOP_LEVEL = Object.freeze({ fire: 0.5, frost: 0.35, poison: 0.35, shock: 0.4, magic: 0.35, heal: 0.25 });
+export function buildFlightLoop(kind, seed = IMPACT_SOUND_SEED) {
+  const rng = seededRng((seed ^ 0x77a1) ^ (FX_INDEX[kind] ?? 4) * 0xc2b2ae35);
+  const X = 0.2, n = Math.floor((FLIGHT_LOOP_SECONDS + X) * R);
+  const raw = new Float32Array(n);
+  const flat = () => 1;
+  switch (kind) {
+    case 'fire':
+      addShaped(raw, bandpass(noise(n, rng), () => 380, 0.7), flat, 1.0);
+      addShaped(raw, lowpass(noise(n, rng), R, 160), (t) => 0.7 + 0.3 * Math.sin(TAU * 3 * t), 1.6);
+      addCrackle(raw, rng, () => 45, () => 0.2, 2200, n / R);
+      break;
+    case 'frost':
+      addShaped(raw, bandpass(noise(n, rng), (t) => 2600 + 400 * Math.sin(TAU * 1.7 * t), 6), flat, 0.9);
+      addShaped(raw, lowCut(noise(n, rng), 3000), flat, 0.2);
+      break;
+    case 'poison':
+      addShaped(raw, bandpass(noise(n, rng), () => 700, 3), flat, 0.6);
+      for (let i = 0; i < 16; i++) {
+        const t0 = (i / 16) * (n / R) + seededJitter(rng), f0 = 240 + rng() * 260, d = 0.05;
+        addTone(raw, (t) => f0 * (1 + Math.min(1, (t - t0) / d)), (t) => (t < t0 || t > t0 + d ? 0 : Math.sin((Math.PI * (t - t0)) / d) ** 2), 0.2, t0, t0 + d);
+      }
+      break;
+    case 'shock': {
+      let ph = 0;
+      const nz = noise(n, rng);
+      for (let i = 0; i < n; i++) { ph += 110 / R; raw[i] += ((Math.sin(TAU * ph) >= 0 ? 1 : -1) * 0.5 + nz[i] * 0.3) * (0.75 + 0.25 * Math.sin(TAU * 13 * i / R)); }
+      lowpass(raw, R, 1800);
+      addCrackle(raw, rng, () => 120, () => 0.35, 3200, n / R);
+      break;
+    }
+    default:
+      for (const [f, a] of [[220, 0.25], [330, 0.18], [440, 0.1]]) addTone(raw, (t) => f * (1 + 0.006 * Math.sin(TAU * 5 * t)), flat, a);
+      addShaped(raw, bandpass(noise(n, rng), () => 1600, 2), (t) => 0.6 + 0.4 * Math.sin(TAU * 2.5 * t), 0.35);
+  }
+  lowCut(raw, 30);
+  const L = Math.floor(FLIGHT_LOOP_SECONDS * R), x = n - L;
+  const out = new Float32Array(L);
+  for (let i = 0; i < L; i++) out[i] = raw[i];
+  for (let i = 0; i < x; i++) { const u = i / x; out[i] = raw[i + L] * (1 - u) + raw[i] * u; }
+  let peak = 0;
+  for (let i = 0; i < L; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const g = peak > 1e-6 ? 0.85 / peak : 0;
+  for (let i = 0; i < L; i++) out[i] = Math.round(out[i] * g * 127) / 127;
+  return out;
+}
+const seededJitter = (rng) => (rng() - 0.5) * 0.04;
+
 
 export function impactVoices(audio, kind) {
   const at = (i) => { try { return audio?.samplesOf?.(i) ?? null; } catch { return null; } };
@@ -268,7 +361,39 @@ export function createSpellImpactSounds(audio, { now = () => (typeof performance
     registered.add(kind);
     return true;
   }
+  const castLast = new Map();
+  function ensureExtra(key, build) {
+    if (registered.has(key)) return true;
+    if (!audio?.registerSamples || (audio.snd == null && audio.samplesOf)) return false;
+    let x = built.get(key);
+    if (!x) { x = build(); built.set(key, x); }
+    if (!audio.registerSamples(key, x, IMPACT_SOUND_RATE)) return false;
+    registered.add(key);
+    return true;
+  }
   return {
+    // The release's whoosh, beside the caster's hands.
+    playCast(kind, pos, { volume = 1, heard = 24 } = {}) {
+      const k = CAST_SOUND_LEVEL[kind] ? kind : 'magic', key = `spellfx:cast-${k}`;
+      if (!Array.isArray(pos) || !pos.every(Number.isFinite)) return false;
+      const t = now();
+      if (t - (castLast.get(k) ?? -Infinity) < IMPACT_GAP_MS) return false;
+      castLast.set(k, t);
+      try {
+        if (!ensureExtra(key, () => buildCastSound(k))) return false;
+        audio.play3d(key, pos, volume * CAST_SOUND_LEVEL[k], { refDistance: 2, maxDistance: heard, pitch: 0.95 + Math.random() * 0.1 });
+        return true;
+      } catch { return false; }
+    },
+    // A looping hum that follows a missile; the caller moves it and stops it.
+    flightLoop(kind, pos, { volume = 1, heard = 18 } = {}) {
+      const k = FLIGHT_LOOP_LEVEL[kind] ? kind : 'magic', key = `spellfx:fly-${k}`;
+      if (!Array.isArray(pos) || !pos.every(Number.isFinite) || typeof audio?.loop3d !== 'function') return null;
+      try {
+        if (!ensureExtra(key, () => buildFlightLoop(k))) return null;
+        return audio.loop3d(key, pos, volume * FLIGHT_LOOP_LEVEL[k], { refDistance: 1.5, maxDistance: heard, distanceModel: 'linear' }) ?? null;
+      } catch { return null; }
+    },
     play(kind, pos, { volume = 1, heard = 40 } = {}) {
       const k = IMPACT_SOUND_KEYS[kind] || REMIXED[kind] ? kind : 'magic';
       if (!Array.isArray(pos) || !pos.every(Number.isFinite)) return false;
