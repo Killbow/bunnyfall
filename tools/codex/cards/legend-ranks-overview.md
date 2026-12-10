@@ -27,7 +27,7 @@ invariants:
   - "`RENOWN_XP_PER_LEGEND` is what Renown 40 to 50 costs (1,345,890). Legend 1 to 5 open at Renown 10, 20, 30, 40, 50; Legend 6 to 10 at `RENOWN_XP_MAX` + n x `RENOWN_XP_PER_LEGEND` (`legendGateXp`)."
   - "A Legend rank is earned only by finishing its chapter; `legendChapterOpen(xp, held)` names the one chapter a track may play next."
   - "There is no hourly Renown bound (removed 2026-12-10). `players.renown_hour` and `renown_hour_xp` are no longer written; the progress line records the `renown` stream but never enforces it."
-  - "Seat influence and Company territory are credited only with `belowMax`, the part of a report that moved the track below Renown 50, so XP kept past 50 changes nothing there."
+  - "Seat influence and Company territory are credited with every point a report credits, XP kept past Renown 50 included; a track already at `RENOWN_XP_KEEP` credits nothing."
 traps:
   - "`renownProgress` still clamps to `RENOWN_XP_MAX`; use `legendXpProgress` for the XP past 50."
   - "A `max: true` answer now means the track reached `RENOWN_XP_KEEP`, not Renown 50."

@@ -1,7 +1,7 @@
 // @ts-check
 
 import {
-  renownForXp, RENOWN_XP_KEEP, RENOWN_XP_REPORT_MAX, RENOWN_TRACKS_MAX, renownCreditBelowMax, RENOWN_NAME_MAX, renownRidOf,
+  renownForXp, RENOWN_XP_KEEP, RENOWN_XP_REPORT_MAX, RENOWN_TRACKS_MAX, RENOWN_NAME_MAX, renownRidOf,
 } from '../../src/net/renown.js';
 import { CHAR_ID_RE } from './service.js';
 
@@ -75,7 +75,7 @@ export async function reportRenownXp({ db, nowS }, player, { character, xp, name
   const total = int(after?.results?.[0]?.xp);
   const level = renownForXp(total);
   return {
-    character, xp: total, level, credited, belowMax: renownCreditBelowMax(before, total), rose: level > renownForXp(before),
+    character, xp: total, level, credited, rose: level > renownForXp(before),
     ...(total >= RENOWN_XP_KEEP ? { max: true } : {}),
     ...(Number(d.repeat) === 1 ? { repeat: true } : {}),
   };

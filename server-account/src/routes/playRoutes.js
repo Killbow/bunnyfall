@@ -260,7 +260,7 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
   if (path === '/v1/arena/claim' && request.method === 'POST') {
     const r = await claimArena(ctx, who.player, body.receipt, await gatePublicKey(env, subtle), { character: body.character ?? null, name: body.name ?? null });
     if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' || r.error === 'busy' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
-    if (r.renown && r.renown.belowMax > 0 && !r.renown.repeat) await creditRenown(ctx, who.player, env, { character: body.character, region: ARENA_RENOWN_REGION, xp: r.renown.belowMax });
+    if (r.renown && r.renown.credited > 0 && !r.renown.repeat) await creditRenown(ctx, who.player, env, { character: body.character, region: ARENA_RENOWN_REGION, xp: r.renown.credited });
     if (r.renown?.rose) {
       const key = await signingKey(env, subtle);
       const order = key ? await mintRenownOrder({ s: who.player.id, lv: r.renown.level }, key, { subtle, nowS }) : null;
@@ -338,9 +338,9 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
   if (path === '/v1/renown/xp' && request.method === 'POST') {
     const r = await reportRenownXp(ctx, who.player, { character: body.character, xp: body.xp, name: body.name ?? null, rid: body.rid ?? null });
     if (r.error) return no(r.error, r.error === 'renown-full' ? 409 : 400, origin);
-    // Only XP below Renown 50 moves seats and territory, as before XP was kept past 50 for Legend ranks.
-    if (body.region != null && r.belowMax > 0 && !r.repeat) await creditRenown(ctx, who.player, env, { character: body.character, region: body.region, xp: r.belowMax });
-    if (body.region != null && r.belowMax > 0 && !r.repeat) await creditTerritory(ctx, who.player, { character: body.character, region: body.region, xp: r.belowMax }).catch((e) => console.warn('[territory] credit failed', e?.message ?? e));
+    // Every credited point moves seats and territory, XP kept past Renown 50 included (owner's call, 2026-12-10).
+    if (body.region != null && r.credited > 0 && !r.repeat) await creditRenown(ctx, who.player, env, { character: body.character, region: body.region, xp: r.credited });
+    if (body.region != null && r.credited > 0 && !r.repeat) await creditTerritory(ctx, who.player, { character: body.character, region: body.region, xp: r.credited }).catch((e) => console.warn('[territory] credit failed', e?.message ?? e));
     await progressSpent(ctx, who.player.id, path, r);
     let order = null;
     if (r.rose || (r.repeat && r.level > 1)) {

@@ -21,10 +21,6 @@ export const RENOWN_XP_KEEP = RENOWN_XP_MAX + RENOWN_LEGEND_PAST_MAX * RENOWN_XP
 // The XP a track holds past Renown 50.
 export const renownXpPastMax = (xp) => (Number.isFinite(xp) ? Math.max(0, Math.min(RENOWN_XP_KEEP, Math.trunc(xp)) - RENOWN_XP_MAX) : 0);
 
-// The part of a credit that moved the track below Renown 50, so what counted only below the cap before XP was kept
-// past it (seat influence, Company territory) still counts only that part.
-export const renownCreditBelowMax = (before, after) => Math.max(0, Math.min(RENOWN_XP_MAX, Math.trunc(Number(after) || 0)) - Math.min(RENOWN_XP_MAX, Math.max(0, Math.trunc(Number(before) || 0))));
-
 export function renownForXp(xp) {
   const x = Number.isFinite(xp) ? Math.max(0, Math.trunc(xp)) : 0;
   let L = 1;
