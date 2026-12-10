@@ -104,6 +104,7 @@ export const TITLE_TEXT = Object.freeze({
   tradesmerchant: 'Merchant of the League',
   merchantprince: 'Merchant Prince',
   coinsovereign: 'Coin Sovereign',
+  unsealed: 'Unsealed',   // BUNNYFALL: Legend 1, The Legend of the Bay
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -275,6 +276,7 @@ export const TITLE_RGBA = Object.freeze({
   tradesmerchant: Object.freeze([0.85, 0.68, 0.25, 1]),
   merchantprince: Object.freeze([0.95, 0.78, 0.20, 1]),
   coinsovereign: Object.freeze([1, 0.86, 0.10, 1]),
+  unsealed: Object.freeze([0.80, 0.30, 0.26, 1]),   // BUNNYFALL: sealing-wax red, a letter opened
 });
 
 export const TITLE_GRADIENT = Object.freeze({

@@ -29,6 +29,10 @@ export const ACT_KINDS = Object.freeze({
   'ketch-boarded': 'endgame',
   'ketch-cell-banked': 'endgame',
   'warden-felled': 'endgame',
+  // Legend chapter 1: the three times James is caught in his night chase (src/systems/legend/jamesChase*.js).
+  'james-market': 'legend',
+  'james-roofs': 'legend',
+  'james-stable': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

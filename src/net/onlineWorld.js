@@ -4,7 +4,7 @@
 // trade and duel managers stay in the world.
 import { wireQuestParty } from '../quests/partyWire.js';
 import {
-  accountGuilds, accountRefusalText, accountRoll, accountVaultDoor, serviceBase, storedSession,
+  accountGuilds, accountLegend, accountRefusalText, accountRoll, accountVaultDoor, serviceBase, storedSession,
 } from './accountClient.js';
 import { mountOnlinePsijicSeals } from './psijicSealsClient.js';
 import {
@@ -17,6 +17,7 @@ import { addItem, carriedWeight } from '../items/inventory.js';
 import { allyCastable, allyCastPlaqueLine, allyReachFor, strangerCastable } from '../magic/allyCast.js';
 import { announceRenownRise } from '../ui/levelNotice.js';
 import { appStorage } from '../platform/appStorage.js';
+import { installLegendHost } from '../systems/legend/legendHost.js';
 import { arenaFloorRoomOf } from './arenaLaw.js';
 import { audio } from '../audio/audio.js';
 import {
@@ -501,6 +502,8 @@ export function createOnlineWorld(shared) {
     if (drank.rose) computeEntityMods(playerEntity);
   };
   if (renownTracker) {
+    // BUNNYFALL: Legend ranks - starts chapters once their gate is reached and claims finished ones (systems/legend)
+    installLegendHost({ chapter: accountLegend({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }).chapter, character: () => characterIdOf(playerEntity), xp: () => shared.renownXp, machine: () => shared.questBridge?.machine, questLists: () => shared.questBridge?.questLists, say: (text) => chatNotice(text), online: () => !!shared.online && !seatOut(), room: () => shared.social?.party?.leader ?? shared.social?.acct ?? null });
     setHudRenown(() => ({ level: renownNow, xp: shared.renownXp, pending: renownTracker.pending() }));
     globalThis.addEventListener?.('pagehide', () => { renownTracker.leave(); });
     setRenownKillHandler((foe) => { const party = 1 + (shared.partyNear()?.length ?? 0); const xp = renownPartyXp(renownKillXp(renownFoeLevel(foe), renownNow), Number.isInteger(foe?._fightN) ? Math.min(party, foe._fightN) : party); renownTracker.earn(xp); sigilDrinks(xp); seatEdicts.campCleared(foe?.site).catch(() => {}); });

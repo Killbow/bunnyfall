@@ -484,6 +484,7 @@ import { settleBrokerSale } from '../net/accountClient.js';
 import { setFirmamentOnline } from '../characters/firmamentLive.js';
 import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
 import { renownAnswer, renownStruckAt } from '../net/renownTracker.js';
+import { legendAdopt } from '../systems/legend/legendHost.js';
 import { createHallBook } from '../net/npcHallBook.js';
 import { createChapterSheet } from '../net/chapterSheet.js';
 import { rollPaceOf } from '../net/npcRollTracker.js';
@@ -5127,6 +5128,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   status(`streaming world - ${locationName}`);
   if (!params.has('load') && !(params.has('classicload') && peekPendingClassicSave())) setLoadingPlace(startLoc?.name || locationName);
 
+  if (shotMode) window.__jamesChase = (what, pose) => (what === 'state' ? modes?.jamesChaseState?.() ?? null : what === 'pose' ? modes?.jamesChasePose?.(...pose) : modes?.jamesChaseAsk?.(what ?? 'market'));   // Legend chapter 1: a probe - into James's town at a leg, or his state
   if (shotMode || params.has('sifritlab')) {   // SIFRIT-ARENA: the probe, and the lab's way straight into her court (?world&sifritlab)
     window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : what === 'crack' ? modes?.sifritCrackOpen?.({ key: '1:1', name: 'Test Hall', px: 100, py: 100 }, egSiteNow()) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
   }
@@ -5812,6 +5814,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let renownXp = null, _auraHeard;
   const adoptIssued = (who) => {
     renownXpAdopt(who?.xp);
+    legendAdopt(who?.legend);
     who = { ...who, level: renownAdopt(who?.level) };
     _staffGlyphs = Array.isArray(who?.glyphs) ? who.glyphs : [];
     if (!isStaffT(_staffGlyphs)) setStaffPowers({ god: false, fly: false });
@@ -7997,7 +8000,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     onLootClaimed: () => { _worldPublishedAt = -Infinity; },
     partyLevels: () => partyMateLevels(),
     roomHost: () => online?.host ?? null,
-    peers: peersNear,
+    peers: peersNear, legendSite: () => egSiteNow(),   // Legend chapter 1: the climate and region James's town takes from where it was entered
     postItem: (text, item) => postItemInChat(text, item), linkItem: (item) => linkItemInChat(item), canPostItem: () => canPostItemInChat(),
     partyNear: () => partyOnMaps(), professionMarks: (feet) => professionMarks(feet),
     allyMarks: (sp) => allyMarksNear(sp),

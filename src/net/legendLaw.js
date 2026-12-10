@@ -64,3 +64,9 @@ export function renownNextMarkXp(/** @type {number} */ xp) {
   const p = legendXpProgress(x);
   return p && p.need > 0 ? x - p.into + p.need : null;
 }
+
+// The titles an account holds for the highest Legend rank any of its characters reached (players.legend_best), read by
+// titlesHeld (server-account/src/titles.js). Each rank's chapter adds its title here when it is built.
+/** @type {ReadonlyArray<readonly [number, string]>} */
+export const LEGEND_TITLES = Object.freeze([Object.freeze(/** @type {const} */ ([1, 'unsealed']))]);
+export const legendTitlesFor = (/** @type {unknown} */ best) => LEGEND_TITLES.filter(([rank]) => legendRankOf(best) >= rank).map(([, id]) => id);

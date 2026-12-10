@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- New: The Legend of the Bay begins. When a character reaches Renown 10, its first chapter, "The Last Plea", starts on its own: a Fighters Guild contract leads you to James, a messenger still carrying letters from a fallen city, and a chase across a town at night to take them from him. Party members can help, even below Renown 10.
+- New: Finishing a chapter of The Legend of the Bay raises that character's Legend rank. Legend 1 gives the title "Unsealed".
 - Changed: There is no longer a limit on how much Renown you can earn in an hour.
 - New: Renown earned past Renown 50 is no longer lost. It is saved toward the coming Legend ranks, and at Renown 50 the Renown bar and your account page show it filling toward the next Legend rank (1,345,890 XP each). Renown earned past 50 before this change was not kept.
 - Changed: Renown earned past Renown 50 now also counts toward seat influence and your Company's territory.

@@ -33,6 +33,7 @@ import { egSink } from '../egEconomy.js';
 import { startsEg } from '../egStarts.js';
 import { claimLamp } from '../lamp.js';
 import { claimQl, QL_STATUS } from '../questlines.js';
+import { claimLegendChapter, LEGEND_STATUS } from '../legend.js';
 import { creditTerritory } from '../territory.js';
 import { creditGate, creditRenown } from '../seatInfluence.js';
 import {
@@ -254,6 +255,13 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
   if (path === '/v1/ql/claim' && request.method === 'POST') {
     const r = await claimQl({ ...ctx, env }, who.player, body, nowS);
     if ('error' in r) return no(r.error, QL_STATUS[/** @type {keyof typeof QL_STATUS} */ (r.error)] ?? 400, origin);
+    return json(r, 200, origin);
+  }
+
+  // BUNNYFALL: Legend ranks - a finished chapter raises the seated character's rank (legend.js)
+  if (path === '/v1/legend/chapter' && request.method === 'POST') {
+    const r = await claimLegendChapter(ctx, who.player, { character: body.character, chapter: body.chapter });
+    if ('error' in r) return json(r, LEGEND_STATUS[/** @type {keyof typeof LEGEND_STATUS} */ (r.error)] ?? 400, origin);
     return json(r, 200, origin);
   }
 

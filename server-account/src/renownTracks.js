@@ -19,16 +19,16 @@ const int = (v) => (Number.isSafeInteger(Number(v)) ? Number(v) : 0);
 
 export async function renownTrackOf({ db }, playerId, charId) {
   if (!renownCharacterOk(charId)) return null;
-  const row = await db.prepare('SELECT xp FROM renown_tracks WHERE player = ?1 AND char_id = ?2').bind(playerId, charId).first();
+  const row = await db.prepare('SELECT xp, legend FROM renown_tracks WHERE player = ?1 AND char_id = ?2').bind(playerId, charId).first();
   if (!row) return null;
   const xp = int(row.xp);
-  return { xp, level: renownForXp(xp) };
+  return { xp, level: renownForXp(xp), legend: int(row.legend) };
 }
 
 export async function renownTracksOf({ db }, playerId, limit = RENOWN_CARD_TRACKS) {
-  const r = await db.prepare('SELECT char_id, name, xp, updated_at FROM renown_tracks WHERE player = ?1 ORDER BY updated_at DESC, char_id LIMIT ?2')
+  const r = await db.prepare('SELECT char_id, name, xp, legend, updated_at FROM renown_tracks WHERE player = ?1 ORDER BY updated_at DESC, char_id LIMIT ?2')
     .bind(playerId, limit).all();
-  return (r?.results ?? []).map((t) => ({ character: t.char_id, name: t.name ?? null, xp: int(t.xp), level: renownForXp(int(t.xp)), updatedAt: int(t.updated_at) }));
+  return (r?.results ?? []).map((t) => ({ character: t.char_id, name: t.name ?? null, xp: int(t.xp), level: renownForXp(int(t.xp)), legend: int(t.legend), updatedAt: int(t.updated_at) }));
 }
 
 export const renownHeldSql = (/** @type {string} */ p) => `(SELECT COUNT(*) FROM renown_tracks t WHERE t.player = ${p} AND NOT EXISTS (SELECT 1 FROM realm_characters r WHERE r.id = t.char_id AND r.player = ${p} AND r.dead_at IS NOT NULL))`;

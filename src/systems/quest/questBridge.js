@@ -31,6 +31,7 @@ import { questHerald, heraldOn } from '../../ui/questHerald.js';
 import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
+import { legendActionTemplates } from '../legend/legendActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
 import { hearActs } from '../questlines/qlActs.js';
@@ -340,6 +341,7 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   // Registered here, so every host's machine has them before a save or script that names them is read.
   for (const template of questlineActionTemplates()) machine.registerAction(template);
   for (const template of vampireActionTemplates()) machine.registerAction(template);
+  for (const template of legendActionTemplates()) machine.registerAction(template);
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);
