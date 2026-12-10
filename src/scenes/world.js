@@ -416,7 +416,8 @@ import { setFamilyProvider } from '../ui/familyPages.js';
 import { createFaceLoader } from '../ui/partyPanel.js';
 import { goldPiecesOf as legacyGold, addItem as legacyAddItem, letterOfCredit } from '../items/inventory.js';
 import { tabStorage } from '../platform/appStorage.js';
-import { createWorldPartyPing } from '../party/partyPingHost.js';
+import { createWorldPartyPing, kneeClear } from '../party/partyPingHost.js';
+import { createObjectiveLine, objectiveTargetOf } from '../player/objectiveLine.js';
 import { pingSubject, pingCrowd } from '../party/partyPingCaption.js';
 import { PING_TRAVEL_M } from '../party/partyPing.js';
 import { questBoardIndices } from '../guilds/bountyBoard.js';
@@ -5158,6 +5159,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
     // mesh's own triangles (surfaceHeightAt; __heightAt reads them bilinearly), terraceBuild.js drawnFloor.
@@ -5722,7 +5724,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _walkStopWhy = null;
   let bountyHost = null;
   let social = null, _partyComposedAt = -Infinity, _partyPose = null;
-  let partyPing = null, _partyPingTry = -Infinity;
+  let partyPing = null, _partyPingTry = -Infinity, objectiveLine = null;
   const whispers = createWhisperHost({ log: () => chatLog, link: () => socialLink() });
   let touchFx = null, emoteWheel = null;
   const chatSafety = createChatSafetyHost({ log: () => chatLog, links: () => [...(chatLinks?.values?.() ?? []), online].filter(Boolean), social: () => social, minter: () => identityMinter, panel: () => chatPanel, glyphs: () => _staffGlyphs, teleport: (id) => runStaffCommand(chatLog?.active, { cmd: 'tp', player: { id } }), follow: () => staffFollow.follow });
@@ -6144,6 +6146,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get partyNear() { return partyNear; },
     get partyPanel() { return partyPanel; },
     get partyPing() { return partyPing; },
+    get objectiveLine() { return objectiveLine; },
     get partyRestFollowTick() { return partyRestFollowTick; },
     get partyTravel() { return partyTravel; },
     get peerBodies() { return peerBodies; },
@@ -7752,6 +7755,15 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     travel: () => !!travelView?.active,
     author: () => (typeof playerEntity?.name === 'string' ? playerEntity.name : ''),
     mateName: (acct) => social?.party?.members?.find((m) => m.acct === acct)?.name ?? '',
+  });
+  // OBJECTIVE-LINE: the optional red line to where the quest compass points (player/objectiveLine.js).
+  objectiveLine = createObjectiveLine({
+    hidden: () => !playerSpawned || !!travelView?.active,
+    feet: () => player.feetAt?.() ?? player.pos,
+    target: (feet) => objectiveTargetOf(modes?.mode ?? 'exterior', { outdoors: () => townQuestCompassMark() ?? questCompassMark(), dungeon: () => modes?.questLineMark?.(feet)?.at ?? null }),
+    ground: (x, z) => surfaceAt(x, z),
+    clear: (a, b) => kneeClear(csaModeCollider(), a, b),
+    navMesh: () => modes?.dungeonCtx?.navMesh?.() ?? null,
   });
   let _pingHeard = 0, _pingRangAt = -Infinity, _chimeHeard = 0, _chimeAt = -Infinity;
   const _peerHeights = new Map();

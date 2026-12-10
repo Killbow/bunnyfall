@@ -246,7 +246,7 @@ import { announceLevelUp, levelOwed } from '../ui/levelNotice.js';   // LV2: the
 import { createCharSheetWindow } from '../ui/charSheetDoor.js';   // AUDIT 21 hosts F3: levelling in a building; LV1: through the ONE seam, so this host wears the skin's face like the other three
 import { NativeTradeWindow, preloadTradeArt, TRADE_RECTS } from '../ui/nativeTrade.js';   // U8c
 import { createTradeWindow, tradeDoorReady } from '../ui/tradeDoor.js';   // the enhanced/native fork, same law as ui/inventoryDoor.js
-import { guidanceTier, dungeonQuestMarks, questCompassPick } from '../systems/quest/questGuidance.js';   // GUIDE8 (the delve arc): the Exact tier, underground (AUDIT DELVE: and indoors)
+import { guidanceTier, dungeonQuestMarks, questCompassPick, questMarkPick } from '../systems/quest/questGuidance.js';   // GUIDE8 (the delve arc): the Exact tier, underground (AUDIT DELVE: and indoors)
 import { questTracker } from '../ui/questTracker.js';   // GUIDE8: the quest the player follows - its marks filled
 // U23: the static-NPC seam and the guild service popup.
 import { STATIC_NPC_ACTIVATION_DISTANCE, DEFAULT_ACTIVATION_DISTANCE, RAY_DISTANCE } from '../talk/talk.js';
@@ -14418,6 +14418,8 @@ export function createWorldModes(host) {
     get dungeonCtx() { return dungeonCtx; },
     /** PARTY-PING: the plaque's list and its words, so a coffin, a shelf and a door are named as the plaque names them. */
     pingLook() { return mode === 'dungeon' ? { targets: dungeonCtx?.dungeonActivationTargets?.() ?? [], name: (k) => dungeonCtx?.hoverName?.(k)?.title ?? '' } : mode === 'interior' ? { targets: interiorActivationTargets(), name: (k) => interiorHoverName(k)?.title ?? '' } : mode === 'exterior' ? { targets: exteriorActivationTargets().targets, name: (k) => exteriorHoverName(k)?.title ?? '' } : null; },
+    /** OBJECTIVE-LINE (player/objectiveLine.js): in a dungeon, the quest mark its compass shows (the Exact tier's). */
+    questLineMark(feet) { return mode === 'dungeon' ? questMarkPick(dungeonQuestMarksHere(), feet) : null; },
     buildingBoxes() { return buildingTargets?.() ?? []; },
     /** BUILDING-NAMES: a static building's directory record (the Overworld's name marks, scenes/buildingNameMarks.js). */
     buildingIdentity(b) { return buildingDataForDoor?.({ dfBlock: b.dfBlock, recordIndex: b.recordIndex, pixelKey: b.pixelKey, door: { matrix: b.matrix }, pixelLocal: true }) ?? null; },
