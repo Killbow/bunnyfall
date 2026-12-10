@@ -585,6 +585,16 @@ export function cityPavingOn(search) {
   if (pageParam('paving', search) === 'off' && !isOnlinePage(search)) return false;
   return !!(onlineForcedPref('cityPaving', search) ?? getPref('cityPaving'));
 }
+// GRAND CITIES: stone stairs up to the doors that hang a storey up (world/city/outerStairs.js); `?steps=off` offline only.
+export function cityStepsOn(search) {
+  if (pageParam('steps', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('citySteps', search) ?? getPref('citySteps'));
+}
+// GRAND CITIES: people standing at the stalls and in the squares by day (world/city/crowdPlan.js); `?crowds=off` offline only.
+export function cityCrowdsOn(search) {
+  if (pageParam('crowds', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityCrowds', search) ?? getPref('cityCrowds'));
+}
 // WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
 export function landmarksOn(search) {
   if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;

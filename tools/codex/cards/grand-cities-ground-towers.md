@@ -6,6 +6,7 @@ kind: subcard
 parent: grand-cities-tower-kit
 files:
   - src/world/city/groundTowers.js
+  - src/world/city/wallWalk.js
   - src/world/city/cityTowerBuild.js
   - src/world/city/towerKit.js
   - src/world/pixelBuild.js
@@ -26,6 +27,7 @@ traps:
   - "Banners (42520) hang on a gate's outer face: obstacles are models whose box starts below modelY, not only on the ground."
   - "Flats above groundY (a gate room's props, wall-walk torches) do not block: counting them left gates bare."
   - "The clock tower reads the people's grid with enhancedWater on, whatever this client's water switch says."
+  - "A covered walk sits on a run's open stretch (x -12.8 to 6.4 in model 445); a mirrored run walks it the other way."
   - "No clock tower in the desert: it clashed, and the widest square there is a palace's forecourt (Sentinel, Bubissidata)."
 dfu: []
 tags:
@@ -44,3 +46,7 @@ goes without.
 
 `planCityTowers` adds them to the buildings' towers, shifted by the town's origin. They wear their wall piece's stone.
 `pixelBuild.js` passes the yards and ports as `avoidCells` and carves the grid with the returned `ground`.
+
+Covered wall walks (wallWalk.js): from towns up, outside the desert, each long run gets a timber hoarding on its outer
+parapet and a slate lean-to roof over the walk, high side out, on posts along the walk's inner side; `RUN_445` holds the
+run's measures, checked against ARENA2.

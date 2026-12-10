@@ -156,6 +156,75 @@ check(stopped === true, 'a townhouse stops the player at its front');
   check(!!st, 'stood by a market stall');
   if (st) await shot('stall.png');
 }
+// Bunting across a street (bridgePlan.js planBunting): 9 m up the street from a string, looking at it a little up; and a
+// square's landmark (a fountain, a statue, a market cross) from 8 m.
+{
+  const strings = towns.flatMap((t) => t.bunting ?? []), marks = towns.flatMap((t) => t.landmarks ?? []);
+  check(strings.length > 10, `bunting hangs across the streets (${strings.length})`);
+  check(marks.filter((m) => m[3] <= 2 || m[3] === 6).length > 0, `squares have a landmark (${['fountain', 'statue', 'marketCross', 'pillory', 'well', 'bannerPole', 'marketHall'].map((n, i) => `${marks.filter((m) => m[3] === i).length} ${n}`).join(', ')})`);
+  const mids = strings.map((q) => [(q[0] + q[3]) / 2, (q[1] + q[4]) / 2, (q[2] + q[5]) / 2, q]);
+  let hung = null;
+  for (const [x, y, z, q] of near(mids).slice(0, 8)) {
+    const span = Math.hypot(q[3] - q[0], q[5] - q[2]), along = [-(q[5] - q[2]) / span, (q[3] - q[0]) / span];
+    for (const sgn of [1, -1]) {
+      const sx = x + along[0] * 9 * sgn, sz = z + along[1] * 9 * sgn, g = await H(sx, sz), p = await warp(sx, sz);
+      if (Math.hypot(p[0] - sx, p[2] - sz) > 0.4 || Math.abs(p[1] - g) > 0.4) continue;
+      await look(Math.atan2(x - sx, z - sz), 0.22);
+      await shot(`bunting-${hung === null ? 'a' : 'b'}.png`);
+      hung = (hung ?? 0) + 1;
+      break;
+    }
+    if (hung >= 2) break;
+  }
+  check(!!hung, 'stood under a string of bunting');
+  let seen = 0;
+  for (const m of near(marks.filter((k) => k[3] <= 2)).slice(0, 10)) {
+    if (!(await standBy(m[0], m[1], m[2], 8))) continue;
+    await shot(`landmark-${['fountain', 'statue', 'cross'][m[3]]}-${++seen}.png`);
+    if (seen >= 3) break;
+  }
+  check(seen > 0, `stood by a square's landmark (${seen})`);
+  // The market hall (props/hall.js), in a city's largest square: from 16 m, looking up at its clock lantern; then from
+  // under its arcade.
+  const halls = marks.filter((m) => m[3] === 6);
+  console.log(`  market halls: ${halls.length}`);
+  for (const m of halls) {
+    if (!(await standBy(m[0], m[1], m[2], 17))) continue;
+    const [px, , pz] = await pos();
+    await look(Math.atan2(m[0] - px, m[2] - pz), 0.2);
+    await shot('hall.png');
+    const p = await warp(m[0] + 1.6, m[2] + 0.8);
+    if (Math.abs(p[1] - m[1]) < 0.6) { await look(0.5, 0.15); await shot('hall-under.png'); }
+    console.log(`  under the hall: stood at y ${(p[1] - m[1]).toFixed(2)} over its ground`);
+    break;
+  }
+}
+// The covered wall walks (wallWalk.js): from the town 40 m in from a run, looking up at its roof line; then on the walk
+// under its roof, looking along it. And the market crowd (crowdPlan.js): standing by day, from 9 m off a knot.
+{
+  const walks = towns.flatMap((t) => t.walks ?? []), people = towns.flatMap((t) => t.people ?? []);
+  check(walks.length > 20, `the walls have covered walks (${walks.length})`);
+  for (const [x, y, z, yaw] of near(walks).slice(0, 12)) {
+    const out = [Math.sin(yaw), Math.cos(yaw)], sx = x - out[0] * 40, sz = z - out[1] * 40, g = await H(sx, sz), p = await warp(sx, sz);
+    if (Math.hypot(p[0] - sx, p[2] - sz) > 0.5 || Math.abs(p[1] - g) > 0.5) continue;
+    await look(Math.atan2(x - sx, z - sz) + 0.35, 0.14);
+    await shot('wallwalk.png');
+    await ev(([a, b, c]) => window.__player.warp(a, b, c), [x + Math.cos(yaw) * -3 + out[0] * 2.4, y + 0.2, z - Math.sin(yaw) * -3 + out[1] * 2.4]);
+    await settle(8);
+    const q = await pos();
+    console.log(`  on the wall walk: stood at ${(q[1] - y).toFixed(2)} m over its walk`);
+    await look(Math.atan2(Math.cos(yaw), -Math.sin(yaw)), 0.05);
+    await shot('wallwalk-on.png');
+    check(Math.abs(q[1] - y) < 0.6, 'stood on a covered wall walk, under its roof');
+    break;
+  }
+  const out = people.filter((q) => q[5] > 13 * 60 && q[4] < 11 * 60);
+  check(people.length > 20, `the market crowd stands (${people.length}; ${out.length} out at noon and after)`);
+  const shown = towns.reduce((n, t) => n + (t.crowdShown ?? 0), 0), due = people.filter((q) => { const m = Number(TOD.split(':')[0]) * 60 + Number(TOD.split(':')[1] ?? 0); return m >= q[4] && m < q[5]; }).length;
+  check(shown === due, `the crowd out at ${TOD} is the crowd drawn (${shown} drawn, ${due} due)`);
+  const knots = near(people);
+  for (const [x, y, z] of knots.slice(0, 10)) if (await standBy(x, y, z, 9)) { await shot('crowd.png'); break; }
+}
 // The town's paving (townPaving.js): setts in the streets and their edges, flags in the squares, in the pixels' tilemaps;
 // then from the middle of a square, looking across it.
 {
@@ -221,6 +290,11 @@ check(stopped === true, 'a townhouse stops the player at its front');
   await settle(8); await shot('over.png');
 }
 console.log(errors.length ? `errors:\n${errors.slice(0, 8).join('\n')}` : 'no page errors');
+// The walkers (Part 6 crowds): how many the plans place near the player, the cap, and how many stand drawn.
+{
+  const d = JSON.parse(await ev(() => window.__townDebug?.() ?? '{"pixels":[]}'));
+  for (const q of d.pixels) console.log(`  walkers in ${q.loc ?? q.pixel}: ${q.want ?? '?'} wanted near, cap ${q.max}, ${q.act} out, ${q.vis} drawn`);
+}
 check(errors.length === 0, 'no page errors');
 await browser.close(); await server.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');

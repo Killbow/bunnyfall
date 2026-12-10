@@ -5,8 +5,9 @@
 //   - Doors: a shop's trade sign on a bracket beside its door, a striped awning over half of them, a wall lantern
 //     beside a tavern's, temple's, bank's or hall's; a bench and barrels by a tavern, barrels by a merchant, a tub of
 //     flowers by a house. A door's lane (3 m out from it) is never used.
-//   - Squares: the town's largest open paved grounds (by rank) get market stalls ringed round their middle, facing it,
-//     the stock of each beside it, a handcart, benches, tubs and lanterns (rune lanterns in cities and capitals).
+//   - Squares: the town's largest open paved grounds (by rank) get a landmark at their middle (a fountain, a statue, a
+//     market cross or a well), market stalls ringed round it, facing it, the stock of each beside it, a handcart,
+//     benches, tubs and lanterns (rune lanterns in cities and capitals), a pillory and banner poles at the edge.
 //   - Streets: along each kerb (streetLines.js), lanterns at a steady pace; in wide streets, tubs and benches before
 //     houses and crates, barrels and sacks before shops between them, backs to the houses, never in a narrow lane.
 // Every ground piece stands on open, walkable, level ground (one terrace level, off a flight), clear of flats, yards,
@@ -27,6 +28,15 @@ export const PROP_LAW = Object.freeze({
   /** A street lantern stands this far in from the road's edge. */
   kerbIn: 0.45,
   squareCore: 5, squarePaved: 6, doorLane: 3, awningShare: 0.55, tubShare: 0.3,
+  /** A square's landmark at its middle, by rank: the market squares' first, then the others' in turn (squares past the
+   *  markets get one too, up to `landmarks` squares). A pillory at the largest square's edge, banner poles round each
+   *  market square's edge. */
+  landmarks: [0, 1, 2, 3, 5], centre: [[], ['well'], ['marketCross', 'well'], ['fountain', 'statue', 'marketCross'], ['fountain', 'statue', 'fountain', 'marketCross', 'statue']],
+  pillory: [0, 0, 1, 1, 1], banners: [0, 0, 0, 2, 4],
+  /** A covered market hall (props/hall.js) in the largest square, by rank; it keeps `hallPad` metres of square round it. */
+  hall: [0, 0, 0, 1, 1], hallPad: 1.2, hallReach: 6,
+  /** A landmark or the hall tries the cells within this many of its square's middle. */
+  reach: 4,
 });
 
 /** The trade a building's sign shows. */
@@ -43,6 +53,9 @@ export const PROP_FOOT = Object.freeze({
   stall: { c: [-0.2, -0.15], h: [2.1, 1.25] }, crates: { c: [0, -0.15], h: [0.75, 0.75] }, barrels: { c: [0, 0.05], h: [0.8, 1.0] },
   sacks: { c: [0, 0.15], h: [0.6, 0.6] }, handcart: { c: [0, -0.6], h: [0.62, 1.45] }, bench: { c: [0, 0], h: [0.85, 0.25] },
   flowerTub: { c: [0, 0], h: [0.45, 0.45] }, lanternPost: { c: [0, 0], h: [0.2, 0.2] }, runeLantern: { c: [0, 0], h: [0.2, 0.2] },
+  fountain: { c: [0, 0], h: [2.15, 2.15] }, statue: { c: [0, 0], h: [1.2, 1.2] }, marketCross: { c: [0, 0], h: [1.25, 1.25] },
+  well: { c: [0, 0], h: [1.15, 0.85] }, pillory: { c: [0, -0.15], h: [1.25, 1.1] }, bannerPole: { c: [0, 0], h: [0.3, 0.3] },
+  marketHall: { c: [0, 0], h: [5.8, 3.8] }, marketHallSmall: { c: [0, 0], h: [4.45, 3.8] },
 });
 
 /**
@@ -54,14 +67,15 @@ export const PROP_FOOT = Object.freeze({
 /**
  * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
  *   nav: { grid: Uint8Array, width: number, height: number }, buildings: PropBuilding[],
- *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][] }} o
+ *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][], stats?: Record<string, number> | null }} o
  *   `nav`: the walkers' grid (cityNavigation.js, the terraces already cut); `avoid`: rects [x0, z0, x1, z1] kept free;
- *   `spots`: points [x, z, r] kept free (flats, boards, lights).
- * @returns {{ props: PropPlacement[], cells: number[] }} `cells`: the grid cells the ground pieces stand on
+ *   `spots`: points [x, z, r] kept free (flats, boards, lights); `stats` counts each piece's refusals by reason.
+ * @returns {{ props: PropPlacement[], cells: number[], squares: { x: number, z: number, r: number }[] }} `cells`: the grid
+ *   cells the ground pieces stand on; `squares` the open paved grounds, largest first (middle, reach)
  */
-export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () => 0, avoid = [], spots = [] }) {
+export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () => 0, avoid = [], spots = [], stats = null }) {
   const L = PROP_LAW, W = nav.width, H = nav.height, props = /** @type {PropPlacement[]} */ ([]), taken = new Uint8Array(W * H);
-  if (rank < RANK.village) return { props, cells: [] };
+  if (rank < RANK.village) return { props, cells: [], squares: [] };
   const rand = mulberry32((town ^ 0x5eed7) >>> 0);
   const weight = (gx, gy) => (gx >= 0 && gy >= 0 && gx < W && gy < H ? nav.grid[gy * W + gx] >> 4 : 0);
   const cellOf = (v) => Math.floor(v / NAV_CELL);
@@ -97,6 +111,8 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
   /** The yaw that turns a piece's front (-z) toward (dx, dz). */
   const facing = (dx, dz) => Math.atan2(-dx, -dz);
 
+  /** A refusal, counted by piece and reason in `stats` when given. @returns {null} */
+  const no = (name, why) => { if (stats) stats[`${name} ${why}`] = (stats[`${name} ${why}`] ?? 0) + 1; return null; };
   /** The cells a ground piece would stand on, or null where it does not fit. */
   const fit = (name, x, z, yaw, { pad = 0.3 } = {}) => {
     const f = PROP_FOOT[name], cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -105,12 +121,12 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
     for (let gy = cellOf(cz - ez); gy <= cellOf(cz + ez); gy++) for (let gx = cellOf(cx - ex); gx <= cellOf(cx + ex); gx++) {
       const mx = gx * NAV_CELL + HALF_CELL - cx, mz = gy * NAV_CELL + HALF_CELL - cz, lx = mx * cs - mz * sn, lz = mx * sn + mz * cs;
       if (Math.abs(lx) > hx + HALF_CELL || Math.abs(lz) > hz + HALF_CELL) continue;
-      if (!weight(gx, gy) || taken[gy * W + gx]) return null;
+      if (!weight(gx, gy) || taken[gy * W + gx]) return no(name, !weight(gx, gy) ? 'closed' : taken[gy * W + gx] === 2 ? 'kept' : 'taken');
       out.push(gy * W + gx);
     }
     // One level: the raised ground the same under its corners and middle (never astride an edge or on a flight).
     const y = groundAt(cx, cz);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (Math.abs(groundAt(cx + sx * (hx * cs + 0) + sz * hz * sn, cz - sx * hx * sn + sz * hz * cs) - y) > 0.05) return null;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (Math.abs(groundAt(cx + sx * (hx * cs + 0) + sz * hz * sn, cz - sx * hx * sn + sz * hz * cs) - y) > 0.05) return no(name, 'uneven');
     return out.length ? { cells: out, y } : null;
   };
   const cells = [];
@@ -176,6 +192,32 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
     squares.push({ n: comp.length, gx: sx / comp.length, gy: sz / comp.length });
   }
   squares.sort((a, b) => b.n - a.n || a.gx - b.gx || a.gy - b.gy);
+  // Each square's landmark at its middle (the cell nearest its middle where it fits), before its market rings round it.
+  const centres = L.centre[rank] ?? [];
+  // The market hall first, four bays long in the largest square it fits, else three, along its longer way where both
+  // fit; that square's landmark goes to the next square. Each piece tries the cells round its square's middle, nearest
+  // first: a door's lane or a flat often takes the very middle.
+  const around = (cx, cz, reach) => {
+    const out = [];
+    for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) if (i * i + j * j <= reach * reach) out.push([cx + i * NAV_CELL, cz + j * NAV_CELL, i * i + j * j]);
+    return out.sort((a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1]);
+  };
+  let hallAt = -1;
+  if (L.hall[rank]) {
+    const turn = Math.floor(rand() * 2) * (Math.PI / 2);
+    found: for (const hall of ['marketHall', 'marketHallSmall']) for (const [k, sq] of squares.entries()) {
+      const cx = sq.gx * NAV_CELL + HALF_CELL, cz = sq.gy * NAV_CELL + HALF_CELL;
+      for (const [x, z] of around(cx, cz, L.hallReach)) for (const yaw of [turn, turn + Math.PI / 2]) {
+        if (put(hall, x, z, yaw, { pad: L.hallPad })) { hallAt = k; break found; }
+      }
+    }
+  }
+  squares.filter((_, k) => k !== hallAt).slice(0, L.landmarks[rank]).forEach((sq, k) => {
+    const name = centres[k % Math.max(1, centres.length)];
+    if (!name) return;
+    const cx = sq.gx * NAV_CELL + HALF_CELL, cz = sq.gy * NAV_CELL + HALF_CELL, yaw = Math.floor(rand() * 4) * (Math.PI / 2);
+    for (const [x, z] of around(cx, cz, L.reach)) if (put(name, x, z, yaw, { pad: 0.6 })) break;
+  });
   let stallsLeft = L.stalls[rank];
   for (const sq of squares.slice(0, L.markets[rank])) {
     const cx = sq.gx * NAV_CELL + HALF_CELL, cz = sq.gy * NAV_CELL + HALF_CELL, reach = Math.sqrt(sq.n / Math.PI) + L.squareCore + 2;
@@ -206,8 +248,13 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
     stallsLeft -= n;
     const edge = ring(1, 2.2), mid = ring(2, 3.5), lamps = [];
     for (const [x, z] of mid) if (far(x, z, 6) && put('handcart', x, z, inward(x, z) + Math.PI / 2 + (rand() - 0.5) * 0.5)) break;
-    let benches = 0, tubs = 0;
+    let benches = 0, tubs = 0, pillories = squares.indexOf(sq) === 0 ? L.pillory[rank] : 0, banners = L.banners[rank];
     for (const [x, z] of edge) {
+      if (pillories > 0 && far(x, z, 6)) { const p = put('pillory', x, z, inward(x, z), { pad: 0.4 }); if (p) { placed.push(p); pillories--; continue; } }
+      if (banners > 0 && far(x, z, 9, placed.filter((p) => p.name === 'bannerPole')) && far(x, z, 2.5)) {
+        const p = put('bannerPole', x, z, inward(x, z) + Math.PI / 2);
+        if (p) { placed.push(p); banners--; continue; }
+      }
       if (lamps.length < 4 && far(x, z, 12, lamps) && far(x, z, 3)) {
         const p = put(rank >= RANK.city ? 'runeLantern' : 'lanternPost', x, z, inward(x, z));
         if (p) { lamps.push(p); continue; }
@@ -260,7 +307,9 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
       put(name, x, z, name === 'handcart' ? yaw + Math.PI / 2 : yaw + (name === 'bench' ? 0 : (rand() - 0.5) * 0.5), { pad: 0.1 });
     }
   }
-  return { props, cells };
+  // The squares, largest first, for the crowd (crowdPlan.js): each one's middle and the reach of its paving.
+  const open = squares.map((sq) => ({ x: sq.gx * NAV_CELL + HALF_CELL, z: sq.gy * NAV_CELL + HALF_CELL, r: (Math.sqrt(sq.n / Math.PI) + L.squareCore) * NAV_CELL }));
+  return { props, cells, squares: open };
 }
 
 /** A door's middle, top, half width, the way along its wall and out of it. @param {PropBuilding} b */

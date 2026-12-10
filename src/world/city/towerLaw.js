@@ -75,7 +75,7 @@ export function towerHash(...k) {
  *   `box` is [minX, minY, minZ, maxX, maxY, maxZ], `rects` the footprint's walled rects [x0, z0, x1, z1] and `doors`
  *   its doors' middles [x, z], all in the town's own frame (the pixel build's home frames give exactly these).
  * @typedef {{ archive: number, record: number, tileU: number, tileV: number }} WallPicture
- * @typedef {{ kind: 'bellTower'|'chapelSpire'|'keep'|'turret'|'cupola'|'minaret'|'crown'|'gateTower'|'wallTower'|'clockTower',
+ * @typedef {{ kind: 'bellTower'|'chapelSpire'|'keep'|'turret'|'cupola'|'minaret'|'crown'|'wallWalk'|'gateTower'|'wallTower'|'clockTower',
  *   key: number|null, x: number, y: number, z: number, opts: Record<string, number|boolean|string>, wall: WallPicture|null }} TowerPlacement
  *   `x, y, z` is the tower's foot (its origin); `opts` go to the kit's builder as they are; `wall` is the building's
  *   wall picture, which the kit dresses the tower in (towerKit.js dressInWall).

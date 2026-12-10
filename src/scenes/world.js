@@ -5148,6 +5148,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
+    window.__rayDist = (o, d, m) => collider.raycast(o, d, m);   // GRAND CITIES probes: a clear line of sight for a picture
     window.__camPos = () => [...cam.pos];
     window.__rockOf = () => [...built.values()].map((p) => (p.rock ? [...p.rock] : null));
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
@@ -5427,7 +5428,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     // GRAND CITIES probe: where each built town's townhouses, lanterns and stalls stand, in world terms (tools/streetsProbe.mjs)
     window.__streets = () => [...built.values()].filter((p) => p.cityStreets).map((p) => {
       const t = state.pixelTranslation(p.px, p.py), at = (l) => [l[0] + t[0], l[1] + t[1], l[2] + t[2]];
-      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at), bridges: (p.cityStreets.bridges ?? []).map((b) => [...at(b), b[3], b[4]]), flues: (p.cityStreets.flues ?? []).map(at), lots: (p.cityStreets.lots ?? []).map((l) => [...at(l), l[3]]), kerbs: p.cityKerbs ? { runs: p.cityKerbs.runs, faces: p.cityKerbs.faces, at: p.cityKerbs.at.map((k) => [...at(k), k[3], k[4]]) } : null };
+      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at), bridges: (p.cityStreets.bridges ?? []).map((b) => [...at(b), b[3], b[4]]),
+        bunting: (p.cityStreets.bunting ?? []).map((q) => [...at(q), ...at(q.slice(3))]), landmarks: (p.cityStreets.landmarks ?? []).map((q) => [...at(q), q[3]]), people: (p.cityStreets.people ?? []).map((q) => [...at(q), q[3], q[4], q[5]]), walks: (p.cityWalks ?? []).map((q) => [...at(q), q[3]]), crowdShown: (p.crowdBatches ?? []).filter((b) => !b.castOnly).length, flues: (p.cityStreets.flues ?? []).map(at), lots: (p.cityStreets.lots ?? []).map((l) => [...at(l), l[3]]), stairs: (p.cityStreets.stairs ?? []).map((q) => [...at(q), q[3], q[4], q[5], q[6]]), kerbs: p.cityKerbs ? { runs: p.cityKerbs.runs, faces: p.cityKerbs.faces, at: p.cityKerbs.at.map((k) => [...at(k), k[3], k[4]]) } : null };
     });
     window.__tileHere = () => {
       const p = built.get(`${state.current.x},${state.current.y}`);

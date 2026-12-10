@@ -14,10 +14,14 @@ import { townBuildingsOf } from './cityTowerBuild.js';
 import { planInfill } from './infill.js';
 import { infillPicturesOf, infillAsBuildings } from './infillBuild.js';
 import { townhouseMesh, townhouseDoor, townhouseStorey, houseHash, hasFire } from './townhouse.js';
-import { planBridges } from './bridgePlan.js';
+import { planBridges, planBunting } from './bridgePlan.js';
+import { planCrowd } from './crowdPlan.js';
+import { buntingString } from './props/square.js';
 import { bridgeMesh } from './skybridge.js';
 import { planCityProps } from './propPlan.js';
 import { planYards } from './yardPlan.js';
+import { doorsOf, planStairs, stairMesh, framesBlock } from './outerStairs.js';
+import { dressInWall } from './towerKit.js';
 import { CITY_PROPS } from './props/index.js';
 import { propTextures } from './propArt.js';
 import { collectBlockFlats } from '../rmbFlats.js';
@@ -31,28 +35,35 @@ export const RUNE_LIGHT = Object.freeze({ color: Object.freeze([0.42, 0.66, 1.35
 let texturesAdded = false;
 const propMeshes = new Map();
 const propMesh = (name) => { if (!propMeshes.has(name)) propMeshes.set(name, CITY_PROPS[name].build()); return propMeshes.get(name); };
+/** The squares' landmarks the probes find (x, y, z, kind: this order). */
+const LANDMARKS = new Map(
+  ['fountain', 'statue', 'marketCross', 'pillory', 'well', 'bannerPole', 'marketHall', 'marketHallSmall'].map((n, i) => /** @type {[string, number]} */ ([n, Math.min(i, 6)])),
+);
+
 const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, x, y, z, 1]; };
 
 /**
  * @param {{ loc: { width: number, height: number, blocks: any[] }, town: number, origin: number[],
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
- *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean,
+ *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean,
  *   addStatic: (mesh: any, M: number[], own: boolean) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
  *   `frames` the pixel build's home frames (pixel-local); `keepSites` the yards' and quays' cells (merchantYardSites.js);
  *   `carve` cuts anything else kept free (Lefay's monument); `avoid` rects [x0, z0, x1, z1] kept free (the town's
  *   frame); `lights` the pixel's lantern list, the oil lanterns join it
- * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][] } }}
+ * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, bunting: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][], stairs: number[][], bunting: number[][], landmarks: number[][], people: number[][] }, stairs: number, hung: number, refused: Record<string, number>, propsRefused: Record<string, number> }}
  *   `at`: where the yards (x, y, z, kind: 0 garden, 1 yard, 2 well), houses (x, z, yaw), bridges (x, y, z, yaw,
  *   span), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe; `flues` the
  *   chimney pots with a fire under them (x, y, z, seed), for their smoke (chimneySmoke.js); `walls` the townhouses'
- *   footprints (their corners [x, z]), for the kerbs (kerbBuild.js)
+ *   footprints (their corners [x, z]), for the kerbs (kerbBuild.js); `stairs` each hung door's stair (x, sill y, z of the
+ *   door, its outward nx, nz, the flight's way down dx, dz); `refused` why the hung doors without a stair have none
  */
 export function raiseCityStreets(o) {
-  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, yards: 0, props: 0, at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]) } };
+  const out = { cells: /** @type {number[]} */ ([]), runeLights: /** @type {number[][]} */ ([]), houses: 0, bridges: 0, bunting: 0, yards: 0, props: 0, stairs: 0, hung: 0, refused: /** @type {Record<string, number>} */ ({}), propsRefused: /** @type {Record<string, number>} */ ({}),
+    at: { walls: /** @type {number[][][]} */ ([]), lots: /** @type {number[][]} */ ([]), houses: /** @type {number[][]} */ ([]), bridges: /** @type {number[][]} */ ([]), flues: /** @type {number[][]} */ ([]), lamps: /** @type {number[][]} */ ([]), stalls: /** @type {number[][]} */ ([]), stairs: /** @type {number[][]} */ ([]), bunting: /** @type {number[][]} */ ([]), landmarks: /** @type {number[][]} */ ([]), people: /** @type {number[][]} */ ([]) } };
   const { loc, origin: O } = o;
-  if (!loc?.blocks?.length || !(o.infill || o.props || o.yards)) return out;
+  if (!loc?.blocks?.length || !(o.infill || o.props || o.yards || o.stairs)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
   // The pixel build uploads them with the statics (staticPictures.js).
   if (!texturesAdded) { texturesAdded = true; addVendorTextures(propTextures()); }
@@ -78,11 +89,31 @@ export function raiseCityStreets(o) {
   for (const b of loc.blocks) for (const fl of collectBlockFlats(b.dfBlock, 504)) spots.push([b.originX + fl.x, b.originZ + fl.z, 0.9]);
   const keep = terraceFlightCells(o.terracePlan ?? null, nav.width), avoid = o.avoid ?? [];
   const take = (cells) => { for (const c of cells) { nav.grid[c] = 0; out.cells.push(c); } };
+  /** @type {ReturnType<typeof townBuildingsOf> | null} */
+  let townList = null;
+  const townOf = () => (townList ??= townBuildingsOf(o.frames, o.skip));
+
+  if (o.stairs) {
+    // Stairs up to the doors that hang a storey up (outerStairs.js), first: the townhouses, yards and pieces keep off them.
+    const { hung, standing } = doorsOf(o.frames, { skip: o.skip ?? null, origin: O, groundAt: o.groundAt });
+    const plan = planStairs({ doors: hung, standing, blocked: framesBlock(o.frames, O, o.groundAt), nav, groundAt: o.groundAt, spots, avoid, town: o.town });
+    const M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, O[0], O[1], O[2], 1];
+    for (const st of plan.stairs) {
+      const wall = townOf().probe.wallOf(st.key), mesh = dressInWall(stairMesh(st), wall);
+      o.addStatic(mesh, M, !wall);
+      o.collide(mesh, M);
+      o.unionBox(transformedAabb(localAabb(mesh.positions), M));
+      out.at.stairs.push([st.mid[0] + O[0], st.sill + O[1], st.mid[2] + O[2], st.n[0], st.n[2], st.d[0], st.d[2]]);
+    }
+    take(plan.cells);
+    keep.push(...plan.cells);
+    out.stairs = plan.stairs.length; out.hung = hung.length; out.refused = plan.refused;
+  }
 
   if (o.infill) {
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
     const plan = planInfill({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
-    const { list, probe } = townBuildingsOf(o.frames, o.skip);
+    const { list, probe } = townOf();
     const picsAt = infillPicturesOf(list, probe);
     const placed = [], dress = [];
     for (const h of plan.houses) {
@@ -101,13 +132,21 @@ export function raiseCityStreets(o) {
       out.at.walls.push(h.corners.map((c) => [c[0] + O[0], c[1] + O[2]]));
     }
     // Covered bridges over the street between facing houses, at their second floor; the street under them stays open.
-    for (const br of planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots })) {
+    const bridges = planBridges({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, spots });
+    for (const br of bridges) {
       const mesh = bridgeMesh(br, dress[br.a]), M = turned(br.x + O[0], br.y + O[1], br.z + O[2], br.yaw);
       o.addStatic(mesh, M, false);
       o.collide(mesh, M);
       o.unionBox(transformedAabb(localAabb(mesh.positions), M));
       out.at.bridges.push([br.x + O[0], br.y + O[1], br.z + O[2], br.yaw, br.span]);
       out.bridges++;
+    }
+    // Bunting across the street, from first floor to first floor: drawn, never in the way (no collider).
+    for (const st of planBunting({ houses: placed, storeyOf: (i) => townhouseStorey(dress[i]), nav, town: o.town, rank, bridges, spots })) {
+      const M = turned(O[0], O[1], O[2], 0);
+      o.addStatic(buntingString(st.a, st.c, st.seed), M, true);
+      out.at.bunting.push([...st.a.map((v, k) => v + O[k]), ...st.c.map((v, k) => v + O[k])]);
+      out.bunting++;
     }
     buildings.push(...infillAsBuildings(placed, townhouseDoor));
     out.houses = placed.length;
@@ -130,7 +169,7 @@ export function raiseCityStreets(o) {
   }
 
   if (o.props) {
-    const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots });
+    const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots, stats: out.propsRefused });
     for (const p of plan.props) {
       const mesh = propMesh(p.name), M = turned(p.x + O[0], p.y + O[1], p.z + O[2], p.yaw);
       o.addStatic(mesh, M, true);
@@ -140,9 +179,12 @@ export function raiseCityStreets(o) {
       if (p.light?.kind === 'rune') out.runeLights.push([p.light.at[0] + O[0], p.light.at[1] + O[1], p.light.at[2] + O[2]]);
       if (p.light && p.mount === 'ground') out.at.lamps.push([p.x + O[0], p.y + O[1], p.z + O[2], p.light.kind === 'rune' ? 1 : 0]);
       if (p.name.startsWith('stall')) out.at.stalls.push([p.x + O[0], p.y + O[1], p.z + O[2]]);
+      if (LANDMARKS.has(p.name)) out.at.landmarks.push([p.x + O[0], p.y + O[1], p.z + O[2], LANDMARKS.get(p.name)]);
     }
     take(plan.cells);
     out.props = plan.props.length;
+    // The crowd by day (crowdPlan.js): flats the pixel build draws (x, y, z, record, from, until), shown by the hour.
+    if (o.crowds) for (const q of planCrowd({ props: plan.props, squares: plan.squares, nav, groundAt: o.groundAt, town: o.town, rank })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until]);
   }
   return out;
 }

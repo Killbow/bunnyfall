@@ -3,6 +3,7 @@
 // Each builder returns a custom model in metres, y up, standing on the ground at its origin (the plinth runs 2 m into
 // the ground for slopes), symmetric about y so it may face any way. Painted from cityArt.js; v runs up every face, so
 // slates point down the roof and arches stand upright. Pure: the same numbers give the same mesh on every client.
+import { wallWalkMesh } from './wallWalk.js';
 import { MeshBench } from '../galleonMesh.js';
 import { meshOf, bead } from '../decorMeshKit.js';
 import { CITY_ART_ARCHIVE, CITY_TEX as T, CITY_TILE } from './cityArt.js';
@@ -410,6 +411,7 @@ function towerShape(kind, opts) {
     case 'minaret': return minaret(o);
     case 'gateTower': return wallTower({ ...o, roof: o.desert ? 0 : T.slate });
     case 'crown': return crown(o);
+    case 'wallWalk': return wallWalkMesh(o);
     default: return null;
   }
 }

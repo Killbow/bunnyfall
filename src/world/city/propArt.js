@@ -23,7 +23,14 @@ export const PROP_TEX = Object.freeze({
   wattle: 28, fieldstone: 29, logEnds: 30, bark: 31, crops: 32, water: 33, linen: 34, leaves: 35,
   /** The streets' kerbs and gutters (Part 5, kerbBuild.js): dressed kerb stones, a channel of small setts. */
   kerb: 36, gutter: 37,
+  /** The squares' landmarks and the lanes' flags (props/square.js): dressed pale ashlar, bronze gone green, a string's
+   *  pennants (five colours side by side, one to a pennant), a banner's field and device. */
+  ashlar: 38, bronze: 39, bunting: 40, banner: 41,
+  /** The market hall (props/hall.js): fired roof tiles in overlapping courses, a limewashed wall. */
+  roofTiles: 42, plaster: 43,
 });
+/** The pennant colours of PROP_TEX.bunting, left to right (a pennant's u picks one). */
+export const BUNTING_COLOURS = 5;
 /** The awning canvases, a stall's variant picks one. */
 export const CANVASES = Object.freeze([PROP_TEX.canvasRed, PROP_TEX.canvasBlue, PROP_TEX.canvasGreen, PROP_TEX.canvasOchre]);
 /** The goods a stall's table shows, a variant picks one. */
@@ -35,7 +42,8 @@ export const PROP_TILE = Object.freeze({
   [PROP_TEX.plank]: 1.2, [PROP_TEX.darkWood]: 1, [PROP_TEX.clay]: 0.8, [PROP_TEX.sack]: 0.8, [PROP_TEX.iron]: 1, [PROP_TEX.flowers]: 0.8,
   [PROP_TEX.canvasRed]: 1.6, [PROP_TEX.canvasBlue]: 1.6, [PROP_TEX.canvasGreen]: 1.6, [PROP_TEX.canvasOchre]: 1.6,
   [PROP_TEX.wattle]: 1.2, [PROP_TEX.fieldstone]: 1.1, [PROP_TEX.logEnds]: 0.7, [PROP_TEX.bark]: 0.8, [PROP_TEX.crops]: 1.2,
-  [PROP_TEX.water]: 1, [PROP_TEX.kerb]: 2.4, [PROP_TEX.gutter]: 1.2,
+  [PROP_TEX.water]: 1, [PROP_TEX.kerb]: 2.4, [PROP_TEX.gutter]: 1.2, [PROP_TEX.ashlar]: 1.2, [PROP_TEX.bronze]: 1,
+  [PROP_TEX.roofTiles]: 1.6, [PROP_TEX.plaster]: 1.6,
 });
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
@@ -242,6 +250,76 @@ function gutterArt() {
   });
 }
 
+/** Ashlar: pale dressed blocks in courses, each its own tone, fine joints, a little weather at the foot of each course. */
+function ashlarArt() {
+  const r = mulberry32(0xdf1), n = noise(0xdf2, S, S, 16, 16), rows = 4, h = S / rows, tones = [];
+  for (let j = 0; j < rows; j++) tones.push([Math.floor(r() * 32), 0.88 + r() * 0.16, 0.88 + r() * 0.16]);
+  return paint(picture(S, S), (x, y) => {
+    const j = Math.floor(y / h), at = y % h, [off, t0, t1] = tones[j], xs = (x + off) % S, half = xs < S / 2;
+    if (at === 0 || xs % (S / 2) === 0) return [96, 90, 80];
+    const speck = (Math.imul(x * 97 + y * 61, 2654435761) >>> 24) / 255;
+    let c = mix([184, 176, 158], [214, 208, 192], 0.55 * n(x, y) + 0.2 * speck);
+    if (at === 1) c = shade(c, 1.08); else if (at >= h - 2) c = shade(c, 0.86);
+    return shade(c, half ? t0 : t1);
+  });
+}
+
+/** Fired roof tiles: six courses, each overlapping the one under it, the tiles' lower edges rounded and shadowed, each
+ *  tile its own red-brown, a few gone dark with weather. */
+function roofTilesArt() {
+  const r = mulberry32(0xdf7), n = noise(0xdf8, S, S, 16, 16), rows = 6, cols = 5, h = S / rows, w = S / cols, tone = [];
+  for (let k = 0; k < rows * cols; k++) tone.push(r() < 0.07 ? 0.78 + r() * 0.08 : 0.9 + r() * 0.18);
+  return paint(picture(S, S), (x, y) => {
+    const j = Math.floor(y / h), at = y % h, xs = (x + (j % 2 ? w / 2 : 0)) % S, i = Math.floor(xs / w), u = (xs % w) / w;
+    // v runs down the tile: its rounded foot is lower in the middle.
+    const foot = h - 1 - Math.round(2.2 * (1 - (2 * u - 1) ** 2));
+    if (at > foot) return shade([70, 34, 24], 0.8 + 0.2 * n(x, y));
+    const c = mix([150, 66, 40], [184, 96, 58], 0.6 * n(x, y) + 0.3 * Math.sin(u * Math.PI));
+    const edge = u < 0.06 || u > 0.94 ? 0.78 : 1, top = at < 2 ? 0.8 : 1;
+    return shade(c, tone[j * cols + i] * edge * top * (0.9 + 0.12 * (at / h)));
+  });
+}
+
+/** Limewash over plaster: warm cream, patchy where it was laid on, faint grey weathering running down. */
+function plasterArt() {
+  const n = noise(0xdf9, S, S, 8, 8), m = noise(0xdfa, S, S, 32, 4);
+  return paint(picture(S, S), (x, y) => {
+    const speck = (Math.imul(x * 131 + y * 71, 2654435761) >>> 24) / 255;
+    return shade(mix([222, 210, 184], [238, 230, 210], n(x, y)), 0.9 + 0.08 * speck - 0.1 * m(x, y) * m(x, y));
+  });
+}
+
+/** Bronze gone green: verdigris over dark metal, the green pooled in streaks running down, the metal showing on the highs. */
+function bronzeArt() {
+  const n = noise(0xdf3, S, S, 8, 8), m = noise(0xdf4, S, S, 32, 4);
+  return paint(picture(S, S), (x, y) => {
+    const streak = m(x, y), green = Math.min(1, 0.35 + 0.65 * streak * n(x, y) * 1.6);
+    return mix(mix([92, 68, 40], [140, 106, 62], n(x, y)), mix([70, 128, 108], [120, 176, 150], streak), green);
+  });
+}
+
+/** A string of pennants: five bright cloths side by side (red, ochre, blue, green, cream), a darker hem at the top. */
+function buntingArt() {
+  const n = noise(0xdf5, S, S, 4, 8), C = [[176, 36, 32], [214, 158, 44], [44, 76, 152], [52, 120, 62], [222, 210, 180]];
+  return paint(picture(S, S), (x, y) => {
+    const c = C[Math.min(C.length - 1, Math.floor((x / S) * C.length))];
+    return shade(c, (y < 4 ? 0.7 : 0.9) + 0.14 * n(x, y));
+  });
+}
+
+/** A banner: a crimson field, a gilt border, a gilt sun in the middle of its upper half, a fringe at its foot. */
+function bannerArt() {
+  const n = noise(0xdf6, S, S, 4, 12);
+  return paint(picture(S, S), (x, y) => {
+    if (y >= S - 5) return (x % 3) ? GILT : shade(GILT, 0.6);
+    const fold = 0.86 + 0.16 * Math.sin((x + 6 * n(x, y)) * 0.4);
+    if (x < 4 || x >= S - 4 || y < 4) return shade(GILT, fold);
+    const dx = x - S / 2, dy = y - S * 0.38, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (d < 7 || (d < 15 && Math.cos(a * 12) > 0.55)) return shade(GILT, fold);
+    return shade([132, 22, 28], fold);
+  });
+}
+
 /** Still water: deep green-blue, lighter ripples, a little sky caught in it. */
 function waterArt() {
   const n = noise(0xdd1, S, S, 8, 8), m = noise(0xdd2, S, S, 4, 16);
@@ -410,6 +488,12 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.leaves]: leavesArt,
   [PROP_TEX.kerb]: kerbArt,
   [PROP_TEX.gutter]: gutterArt,
+  [PROP_TEX.ashlar]: ashlarArt,
+  [PROP_TEX.bronze]: bronzeArt,
+  [PROP_TEX.bunting]: buntingArt,
+  [PROP_TEX.banner]: bannerArt,
+  [PROP_TEX.roofTiles]: roofTilesArt,
+  [PROP_TEX.plaster]: plasterArt,
   ...Object.fromEntries(SIGN_TRADES.map((trade, i) => [PROP_TEX.sign + i, () => signArt(trade)])),
 });
 /** Every record painted here. */

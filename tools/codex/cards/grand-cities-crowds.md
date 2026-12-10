@@ -1,0 +1,45 @@
+---
+slug: grand-cities-crowds
+title: "Grand Cities: Market Crowds"
+domain: world
+kind: subcard
+parent: grand-cities-streets
+files:
+  - src/world/city/crowdPlan.js
+  - src/world/city/cityStreetBuild.js
+  - src/world/pixelBuild.js
+  - src/scenes/frame/sceneFrame.js
+  - src/scenes/world.js
+  - src/scenes/shared.js
+  - src/mods/features.js
+  - tools/crowdPlan.test.mjs
+  - tools/streetsProbe.mjs
+routes: []
+tables: []
+related:
+  - grand-cities-streets
+invariants:
+  - "planCrowd is pure: the same people, records and hours on every client."
+  - "The crowd is flats only: no collider, no talk, no LivingTown resident; walkers and their days are unchanged."
+  - "A person out of hours is neither drawn nor casts a shadow (castOnly and noShadow, set by crowdFrame each frame)."
+traps:
+  - "Raising the walkers' cap does nothing: midday in Daggerfall the plans place 32 walkers near the player against a cap of 96."
+  - "The pixel record is built from a named list in pixelBuild: a field set on `made` and not listed there never reaches the frame."
+dfu: []
+tags:
+  - grand-cities
+  - people
+---
+
+# Grand Cities: Market Crowds
+
+`planCrowd` (crowdPlan.js) stands customers before each market stall (up to three in capitals, 2.2-2.8 m before its
+front) and knots of two to four round points in the squares, apart from each other and off every piece's footprint.
+Each wears a standing townsfolk record of TEXTURE.182 (no jesters, sitters or sleepers) and keeps seeded hours: out
+from 7 to 10 in the morning until 16 to 20 in the evening.
+
+`raiseCityStreets` returns them as `at.people`. `pixelBuild.js` draws each as a flat batch in `crowdBatches`, and
+`crowdFrame` (sceneFrame.js) shows each by the world's minute.
+
+Switch: Market crowds (`city-crowds`, the player's own online, `?crowds=off` offline). Check:
+`node --test tools/crowdPlan.test.mjs`; in game `node tools/streetsProbe.mjs` checks the crowd drawn is the crowd due.

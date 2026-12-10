@@ -33,10 +33,11 @@ import { festivalBannerAnchors, festivalLanternsOf } from '../guilds/seatFestiva
 import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js';
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
-import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn } from '../scenes/shared.js';
+import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn, cityStepsOn, cityCrowdsOn } from '../scenes/shared.js';
 import { raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
 import { raiseCityStreets } from './city/cityStreetBuild.js';
+import { CROWD_ARCHIVE } from './city/crowdPlan.js';
 import { paveTownPixel } from './city/townPaving.js';
 import { raiseKerbs } from './city/kerbBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
@@ -614,6 +615,7 @@ export function createPixelBuild(host) {
         }
       }
       if (cityTowersOn()) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: towerModelBox, avoidCells: keepCells, liftAt: terr.groundAt, town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
+      if (cityTowerGround?.ground.length) made.cityWalks = cityTowerGround.ground.filter((g) => g.kind === 'wallWalk').map((g) => [g.x + locLocal[0], g.y + locLocal[1] + terr.groundAt(g.x, g.z), g.z + locLocal[2], /** @type {number} */ (g.opts.yaw)]);   // the covered wall walks, for the probes
       if (terracePlan) {   // GRAND CITIES: the raised ground's stone, solid, and its tops in the ground's own picture
         const tops = raiseTerraces(terracePlan, { origin: locLocal, loc, frames: pixelHomeFrames, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), addStatic, unionBox,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }),
@@ -648,12 +650,12 @@ export function createPixelBuild(host) {
         }
       }
 
-      if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
+      if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
         const st = raiseCityStreets({ loc, town: homeTown, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
-          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), addStatic, unionBox, lights: pixelLights,
+          avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
         cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at;
-        console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.yards} yards, ${st.props} street pieces`);
+        console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.bunting} bunting, ${st.yards} yards, ${st.props} street pieces, ${st.stairs} of ${st.hung} hung doors stepped ${JSON.stringify(st.refused)}, ${st.at.landmarks.filter((m) => m[3] === 6).length} market hall ${JSON.stringify(Object.fromEntries(Object.entries(st.propsRefused).filter(([k]) => k.startsWith('marketHall'))))}`);
       }
       if (!wasteR && cityPavingOn()) made.cityKerbs = raiseKerbs({ dfLocation, loc, bytes: tilemapBytes, tileOrigin: tilePos, origin: locLocal, groundAt: terr.groundAt, frames: pixelHomeFrames, skip: pixelRuinKeys, walls: made.cityStreets?.walls, addStatic, unionBox });   // GRAND CITIES: kerbs and gutters (world/city/kerbBuild.js)
 
@@ -1059,6 +1061,24 @@ export function createPixelBuild(host) {
       batches.push(batch);
       standFlats.push(standFlatRecord(sf, batch, standFlatId(`${px},${py}`, sf.x, sf.z)));
     }
+    // GRAND CITIES: the crowd by day (world/city/crowdPlan.js), flats nobody talks to, shown by the hour (crowdFrame).
+    const crowdBatches = [];
+    if (made.cityStreets?.people?.length) {
+      const t = await getTexture(CROWD_ARCHIVE);
+      for (const [x, y, z, record, from, until] of t ? made.cityStreets.people : []) {
+        if (record >= t.recordCount) continue;
+        uploadRecord(CROWD_ARCHIVE, record);
+        const size = billboardSize(t, record), centers = [[x, y + size.h / 2, z]];
+        const batch = renderer.createBillboardBatch(CROWD_ARCHIVE, record, size, centers);
+        batch._box = flatBatchAabb(centers, size);
+        unionBox(batch._box);
+        armFlatAnim(batch, t, CROWD_ARCHIVE, record, flatAnims, uploadRecordFrame);
+        batch.crowd = { from, until };
+        batches.push(batch);
+        crowdBatches.push(batch);
+      }
+    }
+    if (crowdBatches.length) made.crowdBatches = crowdBatches;
     collider.cover.remove(key);
     const coverT = ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]);
     for (let i = 0; i < coverItems.length; i += COVER_SLICE) {
@@ -1155,7 +1175,7 @@ export function createPixelBuild(host) {
     built.set(key, {
       staticBatch,
       ownMeshes: made.ownMeshes,
-      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, cityKerbs: made.cityKerbs ?? null,
+      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, cityKerbs: made.cityKerbs ?? null, cityWalks: made.cityWalks ?? null, crowdBatches: made.crowdBatches ?? null,
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,

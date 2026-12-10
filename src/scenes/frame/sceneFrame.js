@@ -4,6 +4,7 @@ import { advanceRotor, MILL_SOUND, millSoundPosition, mountRotor, ROTOR_HUB } fr
 import { audio } from '../../audio/audio.js';
 import { capFadeColors, fillLanternPool, nearestLights } from '../../world/cityLights.js';
 import { runeLightsInto } from '../../world/city/cityStreetBuild.js';
+import { crowdFrame } from '../../world/city/crowdPlan.js';
 import { CROMWARK_ON } from '../../world/wild/cromwark.js';
 import { clearCrimeOnLocationExit } from '../../justice/court.js';
 import { discoverBuilding } from '../../maps/discovery.js';
@@ -89,6 +90,7 @@ export function createSceneFrame(shared) {
     try { shared.poiEditor?.frame(); shared.poiHost?.frame(); } catch (e) { console.warn('[poi] host', e?.message ?? e); }
     try { shared.merchantYards?.frame(); } catch (e) { console.warn('[yards] the yards', e?.message ?? e); }
     portFrame();
+    crowdFrame(built.values(), minute);   // GRAND CITIES: the market crowd by the hour
     shared.witches?.frame();
     meterFor(renderer.gl)?.markCpu('lamps');
     const wodLit = wod ? _wodLitCount() : 0;

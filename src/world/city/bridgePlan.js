@@ -13,6 +13,9 @@ import { NAV_CELL } from '../cityNavigation.js';
 import { TOWNHOUSE_LAW } from './townhouse.js';
 import { BRIDGE_LAW } from './skybridge.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
+import { SQUARE_LAW } from './props/square.js';
+
+const SAG = SQUARE_LAW.bunting.sag, DROP = SQUARE_LAW.bunting.drop;
 
 /** Every number the bridge planner uses, by rank (hamlet, village, town, city, capital) where it is an array. */
 export const BRIDGE_PLAN_LAW = Object.freeze({
@@ -54,11 +57,7 @@ export function planBridges({ houses, storeyOf, nav, town, rank, spots = [], sta
     // The front (local -z) and the right (local +x) in the town's frame; the second floor's front, out from the middle.
     return { f: [-s, -c], r: [c, -s], st, floorY: h.y + P.floor * st, eaveY: h.y + h.spec.storeys * st, out: h.spec.d / 2 + P.floor * J };
   });
-  const open = (x, z) => {
-    const gx = Math.floor(x / NAV_CELL), gz = Math.floor(z / NAV_CELL);
-    if (gx < 0 || gz < 0 || gx >= nav.width || gz >= nav.height) return false;
-    return nav.grid[gz * nav.width + gx] >> 4 > 0;
-  };
+  const open = walkable(nav);
   const candidates = [];
   for (let i = 0; i < houses.length; i++) {
     const A = houses[i], fa = frame[i];
@@ -106,6 +105,95 @@ export function planBridges({ houses, storeyOf, nav, town, rank, spots = [], sta
     used.add(c.a); used.add(c.b);
     const { order, ...bridge } = c;
     out.push(bridge);
+  }
+  return out;
+}
+
+/** Whether the walkers' grid lets a walker stand at (x, z), in the town's frame. */
+function walkable(nav) {
+  return (x, z) => {
+    const gx = Math.floor(x / NAV_CELL), gz = Math.floor(z / NAV_CELL);
+    if (gx < 0 || gz < 0 || gx >= nav.width || gz >= nav.height) return false;
+    return nav.grid[gz * nav.width + gx] >> 4 > 0;
+  };
+}
+
+/** Every number the bunting planner uses, by rank where it is an array. */
+export const BUNTING_PLAN_LAW = Object.freeze({
+  /** Strings a town may have, by rank (hamlet, village, town, city, capital). */
+  cap: Object.freeze([0, 2, 8, 24, 40]),
+  /** A house's storeys, at least; the string hangs from the first floor's front (storey 1), `under` metres below the next floor. */
+  storeys: 2, floor: 1, under: 0.45,
+  /** The fronts face each other within this (the cosine of 12 degrees); the two ends lie level within `level` metres. */
+  face: Math.cos((12 * Math.PI) / 180), level: 1.2,
+  /** The street between the two fronts, metres. */
+  span: Object.freeze([3, 14]),
+  /** Along the fronts, the houses overlap by this much at least, metres; a house holds two strings at most. */
+  overlap: 1, perHouse: 2,
+  /** Two strings stand this far apart at least, metres; a string keeps this far from a bridge's middle. */
+  spacing: 5, bridge: 4,
+  /** The cord sags this much of its span (props/square.js); the lowest pennant tip keeps this much over the street, metres. */
+  headroom: 3.2,
+});
+
+/**
+ * Strings of bunting across the street, from one townhouse's first-floor front to the facing one's, as Calpheon and
+ * Hernand hang them. Pure, as planBridges: the same strings on every client.
+ * @param {{ houses: InfillHouse[], storeyOf: (i: number) => number, nav: { grid: Uint8Array, width: number, height: number },
+ *   town: number, rank: number, bridges?: Bridge[], spots?: number[][], stats?: Record<string, number> }} o
+ * @returns {{ a: number[], c: number[], seed: number }[]} the two ends (x, y, z in the town's frame), and a seed for the colours
+ */
+export function planBunting({ houses, storeyOf, nav, town, rank, bridges = [], spots = [], stats = {} }) {
+  const P = BUNTING_PLAN_LAW, J = TOWNHOUSE_LAW.jetty, cap = P.cap[rank] ?? 0, out = [];
+  if (!(cap > 0)) return out;
+  const no = (why) => { stats[why] = (stats[why] ?? 0) + 1; };
+  const open = walkable(nav);
+  const frame = houses.map((h, i) => {
+    const s = Math.sin(h.yaw), c = Math.cos(h.yaw), st = storeyOf(i);
+    return { f: [-s, -c], r: [c, -s], y: h.y + (P.floor + 1) * st - P.under, ground: h.y, out: h.spec.d / 2 + P.floor * J };
+  });
+  const candidates = [];
+  for (let i = 0; i < houses.length; i++) {
+    const A = houses[i], fa = frame[i];
+    if (A.spec.storeys < P.storeys) continue;
+    for (let j = i + 1; j < houses.length; j++) {
+      const C = houses[j], fc = frame[j];
+      if (C.spec.storeys < P.storeys) continue;
+      const dx = C.x - A.x, dz = C.z - A.z;
+      if (Math.hypot(dx, dz) > P.span[1] + fa.out + fc.out + Math.max(A.spec.w, C.spec.w)) continue;
+      const facing = fa.f[0] * fc.f[0] + fa.f[1] * fc.f[1];
+      if (facing > -P.face) { no('not facing'); continue; }
+      if (dx * fa.f[0] + dz * fa.f[1] <= 0) { no('behind'); continue; }
+      if (Math.abs(fa.y - fc.y) > P.level) { no('uneven'); continue; }
+      const off = dx * fa.r[0] + dz * fa.r[1], lo = Math.max(-A.spec.w / 2, off - C.spec.w / 2), hi = Math.min(A.spec.w / 2, off + C.spec.w / 2);
+      if (hi - lo < P.overlap) { no('overlap'); continue; }
+      const m = (lo + hi) / 2;
+      const p0 = [A.x + fa.f[0] * fa.out + fa.r[0] * m, A.z + fa.f[1] * fa.out + fa.r[1] * m];
+      const span = (fc.out - ((p0[0] - C.x) * fc.f[0] + (p0[1] - C.z) * fc.f[1])) / facing;
+      if (!(span >= P.span[0] && span <= P.span[1])) { no('span'); continue; }
+      const p1 = [p0[0] + fa.f[0] * span, p0[1] + fa.f[1] * span];
+      // The cord's lowest point, a pennant's length under it, keeps headroom over the higher of the two streets.
+      const low = Math.min(fa.y, fc.y) - SAG * span - DROP;
+      if (low - Math.max(fa.ground, fc.ground) < P.headroom) { no('low'); continue; }
+      let clear = true;
+      for (let t = 0.5; t <= span - 0.5 && clear; t += NAV_CELL / 2) if (!open(p0[0] + fa.f[0] * t, p0[1] + fa.f[1] * t)) clear = false;
+      if (!clear) { no('ground'); continue; }
+      const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+      if (bridges.some((b) => nearSegment(b.x, b.z, p0, fa.f, span) < P.bridge)) { no('bridge'); continue; }
+      if (spots.some(([sx, sz, r]) => nearSegment(sx, sz, p0, fa.f, span) < r)) { no('spot'); continue; }
+      const seed = (town ^ Math.imul(Math.round(mid[0] * 4) * 73856093 ^ Math.round(mid[1] * 4) * 19349663, 2654435761)) >>> 0;
+      candidates.push({ a: [p0[0], fa.y, p0[1]], c: [p1[0], fc.y, p1[1]], mid, seed, i, j, order: mulberry32(seed)() });
+    }
+  }
+  candidates.sort((p, q) => p.order - q.order || p.mid[0] - q.mid[0] || p.mid[1] - q.mid[1]);
+  const used = new Map(), took = [];
+  for (const c of candidates) {
+    if (out.length >= cap) break;
+    if ((used.get(c.i) ?? 0) >= P.perHouse || (used.get(c.j) ?? 0) >= P.perHouse) { no('house taken'); continue; }
+    if (took.some((m) => Math.hypot(m[0] - c.mid[0], m[1] - c.mid[1]) < P.spacing)) { no('too near'); continue; }
+    used.set(c.i, (used.get(c.i) ?? 0) + 1); used.set(c.j, (used.get(c.j) ?? 0) + 1);
+    took.push(c.mid);
+    out.push({ a: c.a, c: c.c, seed: c.seed });
   }
   return out;
 }

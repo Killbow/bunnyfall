@@ -3,6 +3,14 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-10
+
+- New: Outside stairs. A door that hangs a storey up a house wall with nothing under it gets a stone stair: a landing before the door and a flight down along the wall, with a parapet on its open side, in the house's own stone. Turn them off with Outside stairs in the settings.
+- New: Squares get landmarks: a fountain, a bronze statue on a stepped plinth or a market cross in the middle, a pillory and banner poles round the edge of the market. Strings of coloured bunting hang across the streets between the houses. They come with Street dressing in the settings.
+- New: A covered market hall stands in the largest square of each city and capital: open stone arches you can walk under, a timber-framed hall above, a tall tiled roof and a clock lantern on top. It comes with Street dressing in the settings.
+- New: The long walls of towns and cities get covered wall walks: a timber hoarding on the outer parapet and a slate roof over the walk, from tower to tower. The walk stays open underneath. They come with Town towers in the settings.
+- New: Market crowds. By day, customers stand before the market stalls and people talk in small groups in the squares, more in cities and capitals. They come out in the morning, are thickest at midday and are gone by nightfall. Turn them off with Market crowds in the settings.
+
 ## 2026-12-09
 
 - New: Town paving. Cities and capitals lay their streets in setts (cobbles set in rows across the street), edged with raised kerb stones and a gutter where the paving meets grass or dirt (a gutter alone along a wall), and their squares in large square flags; towns flag their squares; villages tread their paths to packed earth. Each climate's paving keeps its own stone and colour. Turn it off with Town paving in the settings.

@@ -604,7 +604,8 @@ export const FEATURES = Object.freeze([
     title: 'Town towers',
     note: 'Temples raise bell towers, palaces keeps, guild halls cupolas and the largest halls of cities a turret, each '
       + 'in its own building\'s stone; desert towns raise minarets. Town walls gain towers at their gates, corners and '
-      + 'along their length, and northern cities a clock tower. Off leaves the skylines as in the original.',
+      + 'along their length, and northern cities a clock tower. Their long walls get covered walks, a timber hoarding '
+      + 'and a slate roof over the walk from tower to tower. Off leaves the skylines as in the original.',
     effect: 'Takes effect when the world next loads.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'cityTowers', initial: true, online: true }),
@@ -648,7 +649,9 @@ export const FEATURES = Object.freeze([
     title: 'Street dressing',
     note: 'Towns dress their streets: trade signs, awnings and lanterns at shop and tavern doors, market stalls and carts '
       + 'in the squares, lanterns along the streets (rune lanterns burning blue in cities), and benches, flower tubs, '
-      + 'barrels and crates along the kerbs. Off leaves the streets bare as in the original.',
+      + 'barrels and crates along the kerbs. Squares get a fountain, a statue or a market cross, banner poles and a '
+      + 'pillory, the largest square of a city a covered market hall, and bunting hangs across the streets. Off leaves '
+      + 'the streets bare as in the original.',
     effect: 'Takes effect when the world next loads.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'cityProps', initial: true, online: true }),
@@ -663,6 +666,29 @@ export const FEATURES = Object.freeze([
     effect: 'Takes effect when the world next loads.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'cityYards', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-steps',
+    group: 'world',
+    title: 'Outside stairs',
+    note: 'A door that hangs a storey up a house\'s wall with nothing outside it gets a stone stair: a landing before it '
+      + 'and a flight down along the wall, with a parapet on its open side, in the house\'s own stone. Off leaves those '
+      + 'doors hanging as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'citySteps', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-crowds',
+    group: 'world',
+    title: 'Market crowds',
+    note: 'Towns are busy by day: customers stand before the market stalls and people talk in knots of two to four in '
+      + 'the squares, more in cities and capitals. They come out in the morning, are thickest at midday and are gone by '
+      + 'nightfall. They only stand there (the walkers and townsfolk you meet are unchanged). Off leaves the squares as '
+      + 'empty as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityCrowds', initial: true, online: 'player' }),
   }),
   Object.freeze({
     id: 'city-paving',

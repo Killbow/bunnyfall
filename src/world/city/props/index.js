@@ -4,9 +4,11 @@
 import { marketStall, crateStack, barrelGroup, sackPile, handcart } from './market.js';
 import { hangingSign, bench, flowerTub, windowBox, shopAwning, lanternPost, runeLantern, wallLantern } from './doorstep.js';
 import { wattleFence, picketFence, drystoneWall, wallPier, well, woodpile, kitchenBed, washingLine, waterTrough } from './yard.js';
+import { fountain, statue, marketCross, pillory, bannerPole, buntingString } from './square.js';
+import { marketHall } from './hall.js';
 import { SIGN_TRADES } from '../propArt.js';
 
-/** @typedef {{ family: 'market'|'doorstep'|'yard', mount: 'ground'|'wall', build: () => ReturnType<typeof bench> }} CityProp */
+/** @typedef {{ family: 'market'|'doorstep'|'yard'|'square', mount: 'ground'|'wall', build: () => ReturnType<typeof bench> }} CityProp */
 /** @type {Readonly<Record<string, CityProp>>} */
 export const CITY_PROPS = Object.freeze({
   ...Object.fromEntries([0, 1, 2, 3].map((v) => [`stall${v}`, { family: 'market', mount: 'ground', build: () => marketStall(v) }])),
@@ -33,4 +35,14 @@ export const CITY_PROPS = Object.freeze({
   kitchenBed: { family: 'yard', mount: 'ground', build: kitchenBed },
   washingLine: { family: 'yard', mount: 'ground', build: washingLine },
   waterTrough: { family: 'yard', mount: 'ground', build: waterTrough },
+  // The squares' landmarks and the lanes' flags (Part 7): a pennant string drawn here 8 m long, 3.5 m up.
+  fountain: { family: 'square', mount: 'ground', build: fountain },
+  statue: { family: 'square', mount: 'ground', build: statue },
+  marketCross: { family: 'square', mount: 'ground', build: marketCross },
+  pillory: { family: 'square', mount: 'ground', build: pillory },
+  bannerPole: { family: 'square', mount: 'ground', build: bannerPole },
+  bunting: { family: 'square', mount: 'ground', build: () => buntingString([-4, 3.5, 0], [4, 3.5, 0], 7) },
+  // The skyline (Part 7): the market hall in a city's largest square.
+  marketHall: { family: 'square', mount: 'ground', build: () => marketHall(4) },
+  marketHallSmall: { family: 'square', mount: 'ground', build: () => marketHall(3) },
 });
