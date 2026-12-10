@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Changed: The Honor Shop is now in the Decorate window in a house you bought and on your ship too. The Wayfarer Lantern marks the travel map only from your online home or guild hall.
 - New: The Legend of the Bay begins. When a character reaches Renown 10, its first chapter, "The Last Plea", starts on its own: a Fighters Guild contract leads you to James, a messenger still carrying letters from a fallen city, and a chase across a town at night to take them from him. Party members can help, even below Renown 10.
 - New: Chapter 2 of The Legend of the Bay, "The Unfinished Song", starts at Renown 20 after Legend 1. A tavern's master of songs asks you to play for the crowd or buy a round in three taverns, one a day, then you face Odile Thrane in an empty hall: she sings, her crowd tries to push you off the stage, and you answer five verses by striking on her beat. Finishing it gives Legend 2 and the title "Last Verse".
 - New: Chapter 3, "Do Not Look Up", starts at Renown 30 after Legend 2. The Mages Guild sends you to hold an old star chart up to the night sky and to hold an Engine Fall, which leads to Corvin Ashgale's orrery: break its brass rings by striking both joins of each ring, and keep your eyes on the floor. Finishing it gives Legend 3, the title "Starbreaker" and the aura "Orrery's Turning", three slow brass rings around you.
