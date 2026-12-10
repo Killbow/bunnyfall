@@ -16,31 +16,37 @@ const regional = await Promise.all(readdirSync(FILES).filter((f) => /^RQ[A-Z]{2}
   .map(async (f) => ({ f, file: (await import(new URL(f, FILES).href)).default })));
 const ACT = /^(?:act|go|talk|find|defeat|use|choose|survive|protect)$/;
 
-test('the Daggerfall region has ten regional quests, switched on, each offered by a named giver in its own town', () => {
-  const df = regional.filter(({ file }) => file.slug.startsWith('RQDF'));
-  assert.equal(df.length, 10);
+const REGIONS = Object.freeze({ RQDF: 'quests.daggerfall', RQSE: 'quests.sentinel', RQWR: 'quests.wayrest', RQAK: 'quests.alikr' });
+
+test('each region has ten regional quests, switched on, each offered by a named giver in its own town', () => {
   const towns = new Set();
-  for (const { f, file } of df) {
-    assert.equal(file.switch, 'quests.daggerfall', f);
-    assert.equal(/** @type {any} */ (CONTENT)[file.switch], true, `${f}: its switch is on`);
-    assert.deepEqual(questProblems(file), [], f);
-    const at = giverBuilding(file);
-    assert.ok(at, `${f}: a giver waits in a fixed building`);
-    const home = file.cast[file.cast[file.pickup.who].at];
-    assert.ok(home.name, `${f}: the giver's house has a name for its plaque`);
-    assert.ok((file.rumours ?? []).length >= 2, `${f}: its town gossips about it`);
-    assert.ok(!towns.has(at.mapId), `${f}: one regional quest a town`);
-    towns.add(at.mapId);
+  for (const [prefix, sw] of Object.entries(REGIONS)) {
+    const rq = regional.filter(({ file }) => file.slug.startsWith(prefix));
+    assert.equal(rq.length, 10, prefix);
+    for (const { f, file } of rq) {
+      assert.equal(file.switch, sw, f);
+      assert.equal(/** @type {any} */ (CONTENT)[file.switch], true, `${f}: its switch is on`);
+      assert.deepEqual(questProblems(file), [], f);
+      const at = giverBuilding(file);
+      assert.ok(at, `${f}: a giver waits in a fixed building`);
+      const home = file.cast[file.cast[file.pickup.who].at];
+      assert.ok(home.name, `${f}: the giver's house has a name for its plaque`);
+      assert.ok((file.rumours ?? []).length >= 2, `${f}: its town gossips about it`);
+      assert.ok(!towns.has(at.mapId), `${f}: one regional quest a town`);
+      towns.add(at.mapId);
+    }
   }
+  assert.equal(regional.length, Object.keys(REGIONS).length * 10, 'every regional file belongs to a listed region');
 });
 
-test('no two regional quests rest on the same mechanic', () => {
+// Within a region every quest plays differently; a mechanic may come back in another region.
+test('no two regional quests of one region rest on the same mechanic', () => {
   const seen = new Map();
   for (const { f, file } of regional) {
     const note = String(file.note ?? '');
     const m = /Mechanic: ([^.(,;]+)/.exec(note);
     assert.ok(m, `${f}: the note names its mechanic`);
-    const key = m[1].trim().toLowerCase();
+    const key = `${file.slug.slice(0, 4)} ${m[1].trim().toLowerCase()}`;
     assert.ok(!seen.has(key), `${f} repeats the mechanic of ${seen.get(key)}: ${key}`);
     seen.set(key, f);
   }
