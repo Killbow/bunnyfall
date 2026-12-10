@@ -6,6 +6,8 @@ abilities.bind.followNote,"The slot uses the rank {rank} ability of whatever wea
 abilities.bind.left,"Left weapon · Rank {rank}"
 abilities.bind.this,"This ability"
 abilities.bind.thisNote,"The slot always uses this ability."
+abilities.chip.afterimages,"Afterimages"
+abilities.chip.afterimagesValue,"{n}, each stops one enemy blow"
 abilities.chip.arrows,"Arrows"
 abilities.chip.cost,"Cost"
 abilities.chip.costSelf,"{n} fatigue"

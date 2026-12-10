@@ -9,6 +9,7 @@ import { skillValue, SKILLS } from '../characters/skills.js';
 import { liveStat } from '../characters/statMods.js';
 import { equipTableOf } from '../characters/equip.js';
 import { effectiveUnitWeightInKg } from '../items/inventory.js';
+import { afterimageGlance } from './abilities/afterimages.js';
 
 /** Kilograms of armour (shields included) the entity wears. @param {any} entity */
 export function wornArmourKg(entity) {
@@ -36,5 +37,6 @@ export function glanceBlow(attacker, target, damage, rolls = Math.random, notes 
   const chance = playerGlanceChance(target);
   if (!(chance > 0) || !(rolls() < chance)) return damage;
   if (notes) notes.glanced = true;
+  afterimageGlance(target);   // a glance gives back a short blade afterimage (afterimages.js)
   return Math.max(1, Math.round(damage * DEFENCE.GLANCE.share));
 }

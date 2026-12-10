@@ -29,15 +29,17 @@ import { bodyRadius } from '../technique/techniqueBlow.js';
 import { AUTOAIM, advanceReach, autoaimFoe, camToward, shotAimToward, huntableFoes, lockedLanding, lockedReach, sideHop, sideOf,
   yawToward } from './autoaim.js';
 import { budgetedDelivery, meleeBeatMult, shotMult } from './damage.js';
-import { withBuffDuration } from './buffDuration.js';
+import { ROUND_SECONDS, withBuffDuration } from './buffDuration.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
 import { abilityShieldGained, abilityShieldNote, abilityShieldState } from './abilityShieldNote.js';
+import { afterimageCharges, clearAfterimages, grantAfterimages, setAfterimageSay, stepAfterimages } from './afterimages.js';
 
 export { PREVIEW_THRUST } from './milestones.js';
 export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPlayable(id) || !!racialDelivery(id);
 
 const rigs = new WeakMap();
+let afterimageSayFor = null;
 const sessions = new WeakMap();
 // R6.5: ability cooldowns outlive a reload (savedCooldowns.js, seconds left). A restore bumps the ability load, so the
 // waits wait here until the new session's engine exists; a restored wait only lengthens a live one.
@@ -303,25 +305,37 @@ function release(cast, ctx) {
     if (!effects.length) return null;
     const cam = ctx.tc.cam;
     const placement = effects.some(effect => effect.placed) && cam ? { eye: cam.pos, dir: abilityLook(cam) } : undefined;
-    const payload = effects.map(effect => ({
+    const toPayload = list => list.map(effect => ({
       type: effect.type, subType: effect.subType, durationBase: effect.rounds, durationMod: 0, durationPerLevel: 1,
       ...(effect.combatPercent == null ? {} : {
         combatPercent: effect.combatPercent,
       }),
     }));
-    const shields = effects.some(effect => effect.type === 35);
-    const icon = shields ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
+    // Short blade guards grant afterimages instead of their shield (afterimages.js); companions keep the shield.
+    const charges = afterimageCharges(cast.ability.id);
+    const imaged = charges ? effects.find(effect => effect.type === 35) : null;
+    const own = imaged ? effects.filter(effect => effect !== imaged) : effects;
+    const shields = own.some(effect => effect.type === 35);
+    const icon = shields || imaged ? 12 : own.some(effect => effect.type === 23) ? 23 : 0;
+    const bundle = list => ({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: toPayload(list) });
     const before = shields ? abilityShieldState(ctx.entity) : null;
-    door.castOnPlayer({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
-      { placement, companionRange: effects[0].companionRange });
+    const companionRange = effects[0].companionRange;
+    if (own.length || companionRange) {
+      door.castOnPlayer(bundle(own), { placement, companionRange, companionBundle: imaged && companionRange ? bundle(effects) : null });
+    }
+    let imageNote = null;
+    if (imaged) {
+      const held = grantAfterimages(ctx.entity, charges, imaged.rounds * ROUND_SECONDS, abilityLoad(ctx.entity));
+      imageNote = 'Afterimages: ' + held;
+    }
     // Ability shields share one pool (ABL-05): a recast can add nothing, and then it says so instead of showing a shield.
     const after = before ? abilityShieldState(ctx.entity) : null;
-    const gained = !!before && !!after && abilityShieldGained(before, after);
+    const gained = !!imaged || (!!before && !!after && abilityShieldGained(before, after));
     if (cam?.feet) {   // R8: the shield or buff it grants (a self cast already shows its buff at release)
       const kind = gained ? 'shield' : delivery.kind === 'self' ? null : 'buff';
       if (kind) showAbilityProc(cast.ability.id, kind, [cam.feet[0], cam.feet[1] + 1.1, cam.feet[2]], { yaw: cam.yaw });
     }
-    return before && after ? abilityShieldNote(before, after) : null;
+    return imageNote ?? (before && after ? abilityShieldNote(before, after) : null);
   };
   if (delivery.kind === 'self') {
     if (delivery.accuracy) setRacialAccuracy(ctx.entity, delivery.accuracy);
@@ -372,6 +386,7 @@ function stateFor(entity) {
   if (state?.load === load) return state;
   clearRacialAccuracy(entity);
   clearEdgeRitual(entity);
+  clearAfterimages(entity);
   clearWeaponOpenings(entity);
   if (state?.rig) {
     cancelDelivery(state.rig);
@@ -465,6 +480,7 @@ export function stepAbilityRig(dt, tc) {
     state?.engine.cancel();
     clearRacialAccuracy(entity);
     clearEdgeRitual(entity);
+    clearAfterimages(entity);
     clearWeaponOpenings(entity);
     return false;
   }
@@ -481,6 +497,8 @@ export function stepAbilityRig(dt, tc) {
     clearWeaponOpenings(entity);
   }
   stepEdgeRitual(entity, dt);
+  stepAfterimages(entity, dt, localAbilityActor(entity, state.load) ? state.load : null);
+  if (afterimageSayFor !== tc) { afterimageSayFor = tc; setAfterimageSay(line => tc.say?.(line)); }
   stepWeaponOpenings(entity, dt, playerDoor()?.hurtFoe);
   if (rig.takedown) {
     const { foe, id, ms } = rig.takedown;

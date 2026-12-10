@@ -7,6 +7,7 @@ import { raceByKey } from '../characters/races.js';
 import { ABILITIES, PHYSICAL_SKILLS } from '../combat/abilities/registry.js';
 import { learnedAbility } from '../combat/abilities/progress.js';
 import { milestoneDelivery } from '../combat/abilities/milestones.js';
+import { afterimageCharges } from '../combat/abilities/afterimages.js';
 import { utilityProfile } from '../combat/abilities/utilityProfiles.js';
 import { racialDelivery, racialKey, RACIAL_TRAITS } from '../combat/abilities/racialProfiles.js';
 import { combinationDelivery, combinationDescription } from '../combat/abilities/combinations.js';
@@ -57,7 +58,11 @@ export function abilityStatChips(ability, profile = null) {
   }
   const shield = [].concat(delivery?.selfEffect ?? [], delivery?.crouchEffect ?? []).find(effect => effect?.type === 35);
   // Every ability shield is a share of maximum health (combatPercent), and they share one pool (effects.js, ABL-05).
-  if (shield?.combatPercent != null) {
+  // A short blade guard grants afterimages instead (afterimages.js).
+  const images = afterimageCharges(ability.id);
+  if (shield && images) {
+    chips.push([t('abilities.chip.afterimages', 'Afterimages'), t('abilities.chip.afterimagesValue', '{n}, each stops one enemy blow', { n: images })]);
+  } else if (shield?.combatPercent != null) {
     chips.push([t('abilities.chip.shield', 'Shield'), t('abilities.chip.shieldPercent', '{pct}% of maximum health', { pct: shield.combatPercent })]);
     chips.push([t('abilities.chip.shieldBroken', 'If broken'), t('abilities.chip.shieldBrokenValue', 'no new shield until it runs out')]);
   } else if (shield?.magnitude != null) {

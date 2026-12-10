@@ -5,8 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
-- Fixed: A shield ability that adds no shield now says why. Ability shields (Battle Prayer, Shared Resolve, Twin Guard and the others) share one shield: once it breaks, recasting gives no new shield until its time runs out, and a smaller shield cast over a bigger one only renews it. The cast used to show the shield effect anyway; now it reads "Shield spent: it returns in about 40 s" or "Shield already up".
-- Fixed: The Abilities page shows a shield ability's size as a share of your maximum health (it read "{magnitude} points") and notes that a broken shield does not come back until it runs out.
+- Changed: Short blade guards give afterimages instead of a shield. Battle Prayer and Twin Guard give 2, Shared Resolve 3 and Hundredfold Blessing 4. Each afterimage stops one enemy blow whole, however hard it hits, and a blow that glances off brings one back. Recasting tops them up. Shared Resolve still gives your companions a shield.
+- Fixed: A shield ability that adds no shield now says why. Ability shields share one shield: once it breaks, recasting gives no new shield until its time runs out, and a smaller shield cast over a bigger one only renews it. The cast used to show the shield effect anyway; now it reads "Shield spent: it returns in about 40 s" or "Shield already up".
+- Fixed: The Abilities page shows a shield ability's size as a share of your maximum health (it read "{magnitude} points") and notes that a broken shield does not come back until it runs out, and shows a short blade guard's afterimages.
 - Fixed: Edge Ritual's description now says what crouching gives: each of the three hits wins back a third of the ritual's fatigue cost. It used to promise 2% of maximum fatigue a hit.
 - Fixed: Towns without a wall no longer raise their streets right up to their edge. Houses at the edge of towns such as Gothway Garden, Newtower and Ipsfort stood on posts over bare ground, with trees and walls hanging in the air.
 - Fixed: A pond in a raised town no longer sits sunk in a walled pit with no way down, as ones in Chesterlech and Knightsmore did.

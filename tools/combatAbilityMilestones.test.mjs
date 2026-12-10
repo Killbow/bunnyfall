@@ -40,6 +40,7 @@ import { buffRounds, buffRoundsForRank, ROUND_SECONDS, utilityBuffRounds, withBu
 import { racialDelivery } from '../src/combat/abilities/racialProfiles.js';
 import { utilityProfile } from '../src/combat/abilities/utilityProfiles.js';
 import { BLADE_WEAVE, THOUSAND_CUTS, HUNTING_LINE, PREDATORS_CROSSING, KNOCKOUT_CHAIN, TITANS_HANDS, combinationDelivery } from '../src/combat/abilities/combinations.js';
+import { afterimagesLeft } from '../src/combat/abilities/afterimages.js';
 
 function offline(t) {
   const location = globalThis.location;
@@ -1553,7 +1554,9 @@ test('a buff cast from an ability reaches the spell system at its rank length', 
   assert.ok(requestHotbarAbility(entity, TANTO_MILESTONES[3]).ok);
   for (let i = 0; i < 80 && !casts.length; i++) frame();
   assert.ok(casts.length, 'the capstone casts its buffs');
-  assert.deepEqual(casts[0].effects.map(effect => effect.durationBase), [20, 20, 20]);
+  // Its shield becomes short blade afterimages (afterimages.js): Speed and Strength reach the spell system.
+  assert.deepEqual(casts[0].effects.map(effect => effect.durationBase), [20, 20]);
+  assert.equal(afterimagesLeft(entity), 4);
 });
 
 test('utility buffs last ten rounds or more, rising with rank, and instant effects stay instant', () => {
