@@ -27,7 +27,7 @@ export const WORLD_MAP_CSS = `
 .wm-lt { display: grid; grid-template-columns: 22px 1fr auto 26px; align-items: center; gap: 8px; background: none; border: 0; padding: 5px 4px; cursor: pointer; text-align: left; border-radius: 3px; }
 .wm-lt:hover { background: var(--slate, var(--ui-rail)); }
 .wm-lt svg { width: 18px; height: 18px; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.wm-lt .wm-n { color: var(--dim, var(--ui-text-dim)); font-size: 13px; font-variant-numeric: tabular-nums; }
+.wm-lt .wm-n { color: var(--dim, var(--ui-text-dim)); font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
 .wm-sw { width: 26px; height: 14px; border-radius: 7px; background: var(--iron, var(--ui-line)); position: relative; }
 .wm-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--dim, #9a9486); transition: transform .15s; }
 .wm-lt[aria-pressed="true"] .wm-sw { background: #5a4220; }
@@ -91,7 +91,7 @@ export const WORLD_MAP_CSS = `
 .wm-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0 8px; }
 .wm-way { background: var(--slate, var(--ui-rail)); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; padding: 7px 8px; }
 .wm-way .wm-k { font-size: 12px; color: var(--dim, var(--ui-text-dim)); text-transform: uppercase; letter-spacing: .1em; }
-.wm-way .wm-v { font: 600 21px/1.1 var(--display, serif); font-variant-numeric: tabular-nums; }
+.wm-way .wm-v { font: 600 21px/1.1 var(--display, serif); font-variant-numeric: lining-nums tabular-nums; }
 .wm-opt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--dim, var(--ui-text-dim)); margin: 6px 0 2px; cursor: pointer; }
 .wm-legs { list-style: none; margin: 12px 0 0; padding: 0; }
 .wm-legs li { position: relative; padding: 0 0 10px 22px; font-size: 14px; }

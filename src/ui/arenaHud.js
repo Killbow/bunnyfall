@@ -45,7 +45,7 @@ export const ARENA_HUD_CSS = `${PIXELIFY_FIVE_FACE}
 .arena-hud { position: fixed; left: 50%; top: ${ARENA_HUD_TOP}; transform: translateX(-50%);
   width: ${ARENA_HUD_WIDTH}px; max-width: 94vw; pointer-events: none; z-index: 30; ${PIXEL_FONT_CSS}
   font-size: 13px; letter-spacing: 0.04em; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7);
-  font-variant-numeric: tabular-nums; }
+  font-variant-numeric: lining-nums tabular-nums; }
 /* AUDIT PRE-MERGE 1003 U3: THE TARGET FRAME stands under the compass while a struck foe's bar shows (ui/enhanced/enhancedHud.js
    .hud-foe) - the bar steps under it as the travel panel and the helm panel do (ui/enhanced/enhancedPlusStyle.js TRAVEL_CSS,
    ui/enhanced/enhancedHelm.js), the blade face's taller frame its own step; it stood on the frame's name and track */

@@ -61,6 +61,9 @@ export function fontFaceCss(id) {
   return '';
 }
 
+// Vollkorn and Alegreya draw old-style figures by default, so a 0 reads as the letter o in counts and prices ("o items",
+// "GOLD o"). The page asks for lining figures once, on the body, and every element inherits them; a rule that sets its
+// own font-variant-numeric names lining-nums with it.
 export function textFontCss(id = textFont(), system = textFontSystem()) {
   const words = wordStack(id, system);
   const keep = [...KEEP_SELECTORS, ...KEEP_SELECTORS.map((q) => `${q} *`)].join(', ');
@@ -69,6 +72,7 @@ export function textFontCss(id = textFont(), system = textFontSystem()) {
   if (words) {
     css += `:root { --dfo-text-font: ${words}; }
 body, body *:not(:is(${keep})) { font-family: var(--dfo-text-font) !important; -webkit-font-smoothing: auto !important; font-synthesis: weight style !important; }
+body { font-variant-numeric: lining-nums; }
 `;
   }
   return css;

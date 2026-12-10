@@ -3,6 +3,14 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-10
+
+- Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
+- Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.
+- Fixed: In the Bunnyfall Grimoire and GrimoireUI looks, choices you can't use (such as Horse or Ship when you own none) now look unavailable instead of like normal buttons.
+- Fixed: The character sheet and the spellbook no longer cover the date and time or the Sign in mark at the edges of the screen.
+- Fixed: The Overhauls page's choices are easier to read in the Bunnyfall Grimoire look, and the theme name "Bunnyfall Grimoire" is no longer cut off.
+
 ## 2026-12-09
 
 - Changed: Custom damage, healing and Shield spells you make in the Spellmaker are priced by how much they actually do. Most cost less to cast and to buy, and none cost more than before. Stock spells keep their old prices.

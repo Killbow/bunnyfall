@@ -114,7 +114,7 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-thumb img { max-width: 32px; max-height: 32px; image-rendering: pixelated; }
 .dfdecor-row-name { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
 .dfdecor-row-sub { font-size: 12px; color: var(--dim, var(--ui-text-dim)); line-height: 1.35; }
-.dfdecor-row-price { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #f2c46b; }
+.dfdecor-row-price { font-size: 14px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: #f2c46b; }
 .dfdecor-row-end { display: flex; align-items: center; gap: 6px; }
 .dfdecor-marks { display: flex; align-items: stretch; gap: 4px; }
 .dfdecor-mark { min-height: 24px; padding: 2px 8px; font-size: 12px; line-height: 1.15; }
@@ -134,7 +134,7 @@ body .dfdecor-tabs .dfdecor-chip[aria-pressed="true"] { color: #f2c46b; box-shad
 .dfdecor-pick-line, .dfdecor-pick-why { font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
 .dfdecor-pick-line:empty, .dfdecor-pick-price:empty, .dfdecor-pick-why:empty { display: none; }
 .dfdecor-pick-why { color: #d9a441; }
-.dfdecor-pick-price { font-size: 15px; font-variant-numeric: tabular-nums; color: #f2c46b; }
+.dfdecor-pick-price { font-size: 15px; font-variant-numeric: lining-nums tabular-nums; color: #f2c46b; }
 /* MENU-ORDER: a side's presses in groups, each named - what it moves, what it switches, what it costs */
 .dfdecor-acts { display: flex; flex-direction: column; gap: 4px; }
 .dfdecor-acts-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim));

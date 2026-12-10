@@ -1,4 +1,4 @@
-# Builds vendor/pixelify-glyphs/pixelify-glyphs.woff2: the enhanced skin's own 2 and Z (see that folder's README).
+# Builds vendor/pixelify-glyphs/pixelify-glyphs.woff2: the enhanced skin's own 2, Z, C, B, G and c (see that folder's README).
 # Run: python3 tools/pixelifyGlyphs.py   (needs fontTools and brotli)
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -14,6 +14,18 @@ TWO = {6: [1, 2, 3], 5: [0, 4], 4: [3, 4], 3: [2, 3], 2: [1, 2], 1: [0, 1], 0: [
 ZED = {6: [0, 1, 2, 3, 4], 0: [0, 1, 2, 3, 4]}
 ZED_DIAGONAL = ((531, 544), (60, 77))
 STROKE = 150
+# The C: open on the right for three rows, so it cannot close into an O at small sizes. Pixelify's own C leaves a gap
+# narrower than one of its pixels.
+CEE = {6: [1, 2, 3], 5: [0, 4], 4: [0], 3: [0], 2: [0], 1: [0, 4], 0: [1, 2, 3]}
+# The B: a straight left stem with square top and bottom corners and a bar that meets the stem, so it reads apart from
+# the 8 and the G. Pixelify's own middle bar starts away from the stem.
+BEE = {6: [0, 1, 2, 3], 5: [0, 4], 4: [0, 4], 3: [0, 1, 2, 3], 2: [0, 4], 1: [0, 4], 0: [0, 1, 2, 3]}
+# The G: the C's open top right, with a bar that steps in from the right side, so it reads apart from the S and the 6.
+# The small c, on Pixelify's own x-height rows (its c runs from -12 to 450): flat ends that reach the right edge and an
+# opening three rows tall. Pixelify's own small c closes all but one row, so it read as an o ("account" read "aoount").
+XROWS = [(-12, 78), (78, 169), (169, 260), (260, 359), (359, 450)]
+SMALL_CEE = {4: [1, 2, 3, 4], 3: [0], 2: [0], 1: [0], 0: [1, 2, 3, 4]}
+GEE = {6: [1, 2, 3], 5: [0, 4], 4: [0], 3: [0, 2, 3, 4], 2: [0, 4], 1: [0, 4], 0: [1, 2, 3]}
 
 
 def runs(cells):
@@ -26,13 +38,13 @@ def runs(cells):
     return out
 
 
-def draw(rows, diagonal=None):
+def draw(rows, diagonal=None, grid=ROWS):
     pen = TTGlyphPen(None)
     if diagonal:
         (xt, yt), (xb, yb) = diagonal
         pen.moveTo((xb, yb)); pen.lineTo((xt - STROKE, yt)); pen.lineTo((xt, yt)); pen.lineTo((xb + STROKE, yb)); pen.closePath()
     for r, cells in rows.items():
-        y0, y1 = ROWS[r]
+        y0, y1 = grid[r]
         for a, b in runs(cells):
             x0, x1 = COLS[a][0], COLS[b][1]
             pen.moveTo((x0, y0)); pen.lineTo((x0, y1)); pen.lineTo((x1, y1)); pen.lineTo((x1, y0)); pen.closePath()
@@ -40,10 +52,11 @@ def draw(rows, diagonal=None):
 
 
 fb = FontBuilder(1000, isTTF=True)
-fb.setupGlyphOrder(['.notdef', 'two', 'Z'])
-fb.setupCharacterMap({0x32: 'two', 0x5A: 'Z'})
-fb.setupGlyf({'.notdef': TTGlyphPen(None).glyph(), 'two': draw(TWO), 'Z': draw(ZED, ZED_DIAGONAL)})
-fb.setupHorizontalMetrics({'.notdef': (500, 0), 'two': (592, 60), 'Z': (592, 60)})
+fb.setupGlyphOrder(['.notdef', 'two', 'Z', 'C', 'B', 'G', 'c'])
+fb.setupCharacterMap({0x32: 'two', 0x5A: 'Z', 0x43: 'C', 0x42: 'B', 0x47: 'G', 0x63: 'c'})
+fb.setupGlyf({'.notdef': TTGlyphPen(None).glyph(), 'two': draw(TWO), 'Z': draw(ZED, ZED_DIAGONAL),
+              'C': draw(CEE), 'B': draw(BEE), 'G': draw(GEE), 'c': draw(SMALL_CEE, grid=XROWS)})
+fb.setupHorizontalMetrics({'.notdef': (500, 0), 'two': (592, 60), 'Z': (592, 60), 'C': (592, 60), 'B': (592, 60), 'G': (592, 60), 'c': (592, 60)})
 fb.setupHorizontalHeader(ascent=920, descent=-280)
 fb.setupNameTable({'familyName': 'DFO Glyphs', 'styleName': 'Regular'})
 fb.setupOS2(sTypoAscender=920, sTypoDescender=-280, usWinAscent=922, usWinDescent=289, sCapHeight=631, sxHeight=450)

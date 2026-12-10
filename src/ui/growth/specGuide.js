@@ -430,7 +430,7 @@ export const SPEC_GUIDE_CSS = `
 .px-sys .gr-skill { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .px-sys .gr-skilltop { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; height: 20px; line-height: 20px; }   /* GROWTH-BOOK: one height, so a mastered skill's mark never lifts its row */
 .px-sys .gr-skilltop .k { color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.px-sys .gr-skilltop .v { color: #ddd5bd; font-variant-numeric: tabular-nums; }
+.px-sys .gr-skilltop .v { color: #ddd5bd; font-variant-numeric: lining-nums tabular-nums; }
 .px-sys .gr-skillstate { font-size: 12px; color: var(--ui-text-dim); }
 .px-sys .gr-skill.is-mastered .gr-skillstate { color: var(--ui-accent-hi); }
 .px-sys .gr-skill.is-ready .gr-skillstate { color: #8fc7a0; }

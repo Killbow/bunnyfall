@@ -84,7 +84,7 @@ export function egPartyDeco(rows, { tap = null } = {}) {
 }
 
 export const EG_PARTY_CSS = `
-.dfparty-egn { flex: none; font-size: 11px; line-height: 1.2; color: #6f9dff; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); font-variant-numeric: tabular-nums; }
+.dfparty-egn { flex: none; font-size: 11px; line-height: 1.2; color: #6f9dff; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); font-variant-numeric: lining-nums tabular-nums; }
 .dfparty-egn:empty, .dfparty-egm:empty { display: none; }
 .dfparty-egm { flex: none; font-size: 11px; line-height: 1.2; color: #e8c473; }
 .dfparty-card.eg-wit { opacity: .6; filter: grayscale(1); }

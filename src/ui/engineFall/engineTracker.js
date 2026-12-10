@@ -22,7 +22,7 @@ export const ENGINE_TRACKER_CSS = `
 .ef-hud-title { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${ENGINE_RED_CSS}; }
 .ef-hud-near { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #ffffff; }
 .ef-hud-phase { font-size: 15px; margin-top: 6px; }
-.ef-hud-wave, .ef-hud-fighters, .ef-hud-you, .ef-hud-left, .ef-hud-cinders { font-size: 13px; margin-top: 2px; color: #e3c9c2; font-variant-numeric: tabular-nums; }
+.ef-hud-wave, .ef-hud-fighters, .ef-hud-you, .ef-hud-left, .ef-hud-cinders { font-size: 13px; margin-top: 2px; color: #e3c9c2; font-variant-numeric: lining-nums tabular-nums; }
 .ef-hud.open .ef-hud-you { color: ${ENGINE_RED_CSS}; }
 .ef-hud.me .ef-hud-you { color: #ffd0a8; }
 .ef-hud.edge .ef-hud-you { color: #ffd23c; }

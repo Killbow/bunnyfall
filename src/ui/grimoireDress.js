@@ -758,6 +758,13 @@ ${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]):is(:hover, :focus-vi
 ${G} [data-grim-on]:not([data-grim-exit]):active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0,0,0,0.35) !important; }
 ${G} [data-grim-on]:not([data-grim-exit]):is(:disabled, [disabled]) { background: rgba(120,90,50,0.12) !important; border-color: rgba(60,34,14,0.35) !important;
   box-shadow: none !important; }
+/* DISABLED PLATES (2026-12-10): the plate rules above name three :not()s, so they outranked the disabled rule just
+   above and a press that cannot be pressed (Transport's Horse with no horse) wore the same raised plate as one that can.
+   A dead press is flat: no plate, no shadow, a dashed line and the softer ink. */
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:disabled, [disabled]) {
+  background: none !important; border-style: dashed !important; border-color: ${T.inkFaint} !important; box-shadow: none !important; }
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):not(.ui-btn--primary):is(:disabled, [disabled]) {
+  background: none !important; border-style: dashed !important; box-shadow: none !important; opacity: 0.6; }
 /* EVEN BUTTONS: buttons that share a bar share a size. The arrangement is every theme's (ui/actionRows.js); only the
    rest scroll's one-choice-to-a-line is the book's own. */
 ${G} .rest-win .acts.selection-acts.selection-acts { grid-template-columns: minmax(0, 17em) !important; justify-content: center; }
@@ -969,8 +976,14 @@ ${G} .notice:not(.notice-toast) .notice-hint { color: ${T.inkSoft} !important; b
 
 /* THE UI OVERHAUL CARD's own little rows, legible on their page */
 ${G} .look-colours-label { color: ${T.ink} !important; text-shadow: none !important; font-size: 12px; }
-${G} .look-colour { background: none !important; border-color: rgba(92,56,24,0.45) !important; color: ${T.ink} !important; text-shadow: none !important; }
-${G} .look-colour[aria-pressed="true"] { border-color: ${T.red} !important; color: ${T.red} !important; background: rgba(142,26,16,0.08) !important; }
+/* OVERHAULS CONTRAST (2026-12-10): the choices sat as bare words on the Overhauls panel, whose scroll is darker than a
+   page: the ink measured 3.8:1 and the chosen one's red 1.6 to 1.9:1. Each choice is now a plate of fresher paper, as
+   every press on a page is, and the chosen one keeps the ink and wears the red line twice. */
+${G} .look-colour { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border-color: rgba(60,34,14,0.78) !important;
+  color: ${T.ink} !important; text-shadow: none !important; }
+${G} .look-colour[aria-pressed="true"] { border-color: ${T.red} !important; color: ${T.ink} !important; box-shadow: inset 0 0 0 1px ${T.red} !important;
+  text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; }
+${G} .look-panel .theme-fixed { color: ${T.ink} !important; background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%); padding: 4px 8px; }
 
 /* THE CHOSEN OPTION - the pack's green wax seal (the Options window's Continue) */
 ${at(R.chosen)} { background: linear-gradient(180deg, #4fa064 0 1px, #2f7a46 1px calc(100% - 2px), #1d5530 calc(100% - 2px)); color: #f6efd0;
@@ -1986,6 +1999,7 @@ ${G} .sb-ask > .card .sb-acts { background: none !important; border: 0 !importan
 ${G} .port-win.size-narrow .port-head :is(h1, h2, h3, p, span), ${G} .sb-ask > .card :is(p, span, h3) { color: ${T.ink} !important; text-shadow: none !important; }
 ${G} .port-win.size-narrow .port-head h2::first-letter { color: ${T.red}; }
 ${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]) { color: ${T.ink} !important; text-shadow: 0 1px 0 rgba(255,240,205,0.4) !important; }
+${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]):is(:disabled, [disabled]) { color: ${T.inkSoft} !important; }
 ${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on].primary:not([data-grim-exit]) { color: ${T.red} !important; }
 ${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]):hover { color: ${T.redHi} !important; text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; }
 ${G} .rest-win > .px-body, ${G} .dlg-win > .px-body { background: none; border-color: transparent; box-shadow: none; }

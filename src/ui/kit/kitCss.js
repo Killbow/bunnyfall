@@ -99,7 +99,7 @@ button.ui-row, .ui-row[role="option"], .ui-row[tabindex] { cursor: pointer; }
 .ui-row.on, .ui-row[aria-selected="true"] { background-color: var(--ui-surface-selected); color: var(--ui-mark); }
 .ui-row > .ui-row-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-row > .ui-row-note { flex: none; font-size: var(--ui-fs-sm); color: var(--ui-text-dim); }
-.ui-row > .ui-row-value { flex: none; font-family: var(--ui-font-data); font-variant-numeric: tabular-nums; }
+.ui-row > .ui-row-value { flex: none; font-family: var(--ui-font-data); font-variant-numeric: lining-nums tabular-nums; }
 
 .ui-tile { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   min-height: 64px; padding: 8px; border: 2px solid transparent; font: inherit; color: var(--ui-btn-text); cursor: pointer; text-align: center; }

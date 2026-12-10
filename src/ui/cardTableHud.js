@@ -167,7 +167,7 @@ body .dfcards .seat.won{border-color:var(--ui-accent-hi) var(--ui-accent-lo) #5c
 .dfcards .seat.folded,.dfcards .seat.gone,.dfcards .seat.out{opacity:.5}
 .dfcards .seat .nm{font-size:13px;color:var(--ui-text);overflow-wrap:anywhere;text-shadow:1px 1px 0 var(--ui-text-edge)}
 .dfcards .seat.you .nm,.dfcards .seat.won .nm{color:var(--ui-accent-hi)}
-.dfcards .seat .st{font-size:12px;color:var(--cp-word);font-variant-numeric:tabular-nums}
+.dfcards .seat .st{font-size:12px;color:var(--cp-word);font-variant-numeric: lining-nums tabular-nums}
 .dfcards .cards{display:flex;gap:4px;align-items:center;min-height:45px;margin-top:3px}
 .dfcards .card-face{display:inline-block;min-width:26px;padding:3px 4px;background:#f4ecd8;color:#1a1a1a;text-align:center;font-size:14px;box-shadow:0 0 0 1px var(--ui-outline)}
 .dfcards .card-face.painted{padding:0;min-width:0;width:32px;height:45px;background:none;line-height:0;box-shadow:0 0 0 1px var(--ui-outline),2px 2px 0 rgba(0,0,0,.45)}
@@ -177,7 +177,7 @@ body .dfcards .seat.won{border-color:var(--ui-accent-hi) var(--ui-accent-lo) #5c
 .dfcards .board .cards{margin:0}
 .dfcards .board .pot{margin-left:auto;padding:2px 8px;border-width:2px;border-style:solid;font-size:13px;color:var(--ui-accent-hi);white-space:nowrap;text-shadow:1px 1px 0 var(--ui-text-edge)}
 .dfcards .slide{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 100%}
-.dfcards .slide .amt{min-width:72px;color:var(--ui-accent-hi);font-variant-numeric:tabular-nums;text-shadow:1px 1px 0 var(--ui-text-edge)}
+.dfcards .slide .amt{min-width:72px;color:var(--ui-accent-hi);font-variant-numeric: lining-nums tabular-nums;text-shadow:1px 1px 0 var(--ui-text-edge)}
 .dfcards button.pick{padding:1px 8px;font-size:12px}
 .dfcards input[type=range]{width:min(160px,40vw);flex:1 1 120px}
 `;

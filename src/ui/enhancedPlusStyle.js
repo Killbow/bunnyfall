@@ -80,7 +80,7 @@ export const VITALS_CSS = `
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text);
   text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
 .hud-num, .hud-rate, .hud-shield > .hud-snum, .hud-shield > .hud-stime { position: relative; z-index: 1;
-  font-size: 12px; font-variant-numeric: tabular-nums; color: #fffaf0;
+  font-size: 12px; font-variant-numeric: lining-nums tabular-nums; color: #fffaf0;
   text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.7); }
 .hud-num, .hud-shield > .hud-snum { padding-right: 10px; }
 /* UI3: A PHONE'S VITALS SAY THEIR NUMBERS ALONE. A 23vw track holds "MAGICKA" or "70%" but not both - on a phone the
@@ -355,7 +355,7 @@ body .dfchat-form .dfchat-close { min-width: 32px; padding: 4px 8px; }
 .rest-shell .vitals-line .rv { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px;
   background: rgba(0,0,0,0.22); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-outline) 60%, transparent), inset 0 2px 0 rgba(0,0,0,0.3); }
 .rest-shell .rv-k { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #a89f88; }
-.rest-shell .rv-v { font-size: 16px; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: tabular-nums; }
+.rest-shell .rv-v { font-size: 16px; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: lining-nums tabular-nums; }
 .rest-shell .card .acts { margin-top: 20px; padding-top: 16px; border-top: 2px solid color-mix(in srgb, var(--ui-outline) 50%, transparent);
   box-shadow: inset 0 1px 0 rgba(163,152,128,0.2); justify-content: center; }
 .rest-shell .act { min-width: 130px; text-align: center; justify-content: center; color: #e6dec6; text-transform: uppercase; letter-spacing: 0.14em; }
@@ -395,7 +395,7 @@ body .dfchat-form .dfchat-close { min-width: 32px; padding: 4px 8px; }
 .inv-tip dl.stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; padding-top: 8px;
   border-top: 2px solid color-mix(in srgb, var(--ui-outline) 45%, transparent); box-shadow: inset 0 1px 0 rgba(163,152,128,0.16); }
 .inv-tip dt { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #a89f88; align-self: center; }
-.inv-tip dd { margin: 0; font-size: 14px; color: var(--ui-text); text-align: right; font-variant-numeric: tabular-nums; }
+.inv-tip dd { margin: 0; font-size: 14px; color: var(--ui-text); text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 /* HUD-TIP / STATUS-TIPS (ui/hud/hudTip.js): the HUD's hover card is the pack's card - a narrower one, its lines plain words */
 .inv-tip.hud-tip { width: min(260px, 80vw); z-index: 39; }   /* over the HUD (z 4), under the asset picker (dataSource.js ASSET_PICKER_Z, MWFIX 1) */
 .inv-tip.hud-tip .hud-tip-line { margin: 0 0 4px; font-size: 14px; line-height: 1.3; color: var(--ui-text); }
@@ -551,7 +551,7 @@ body:has(.hud-foe.on.blade) .travelpanel { --tp-top: calc(18px + 28px * var(--hu
 .hmroot .hmtool:hover, .hmroot .hmtool:focus-visible, .hmroot .hmtool.on { outline: none; color: var(--ui-mark); text-shadow: 1px 1px 0 rgb(93,77,12); }
 .hmroot .hmtool:disabled { color: #6c6552; text-shadow: none; cursor: default; opacity: 0.7; }
 .hmroot .hmfloor { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 92px; padding: 0 6px;
-  font-variant-numeric: tabular-nums; }
+  font-variant-numeric: lining-nums tabular-nums; }
 .hmroot .hmfloornum { font-size: 19px; letter-spacing: 0.04em; color: var(--ui-mark); text-shadow: 1px 1px 0 rgb(93,77,12); }
 .hmroot .hmfloorof { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #a89f88; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .hmroot .hmflooryou { font-size: 11px; letter-spacing: 0.06em; color: #d8cfae; text-shadow: 1px 1px 0 var(--ui-text-edge); white-space: nowrap; }
@@ -564,14 +564,14 @@ body:has(.hud-foe.on.blade) .travelpanel { --tp-top: calc(18px + 28px * var(--hu
   text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.5); }
 .travelpanel.following .travelpanel-name, .travelpanel-bar.following .travelpanel-name { color: ${FRAME_TONES.brassHi}; }
 .travelpanel-sub { font-size: 12px; letter-spacing: 0.06em; color: #c9bfa4; text-shadow: 1px 1px 0 var(--ui-text-edge);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: lining-nums tabular-nums; }
 /* the parting rules: a dark cut with the light catching beside it, the kit's engraved line stood on end */
 .travelpanel-speed, .travelpanel-acts { border-left: 2px solid color-mix(in srgb, var(--ui-outline) 55%, transparent); box-shadow: inset 1px 0 0 rgba(163,152,128,0.18); }
 .travelpanel-speed { align-items: center; gap: 6px; padding: 8px 18px; }
 .travelpanel-speed > .travelpanel-label { text-indent: 0.2em; }
 .travelpanel-accel { min-width: 64px; height: 30px; box-sizing: border-box; display: grid; place-items: center; padding: 0 8px;
   border: 2px solid; background: rgba(0,0,0,0.38); font-family: inherit; font-size: 17px; letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums; color: var(--ui-mark); text-shadow: 1px 1px 0 rgb(93,77,12); }
+  font-variant-numeric: lining-nums tabular-nums; color: var(--ui-mark); text-shadow: 1px 1px 0 rgb(93,77,12); }
 /* TV2: the clock held under the ground's rate while the land loads (systems/travel/travelGovernor.js; OW6: or an alerted enemy
    near) - the rate that runs first */
 .travelpanel-accel.held { min-width: 92px; color: rgb(236,160,60); }
@@ -764,7 +764,7 @@ export const SIGIL_BLOCK_CSS = `/* the block on the card */
 .sigilbox[data-stage="dormant"] .sigil-meter { border-color: #0f1312 #5e6b69 #5e6b69 #0f1312; }
 .sigilbox[data-stage="dormant"] .sigil-progress, .sigilbox[data-stage="dormant"] .sigil-effect { color: #9aa6a3; }
 .sigil-progress { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 0;
-  font-size: 11px; letter-spacing: 0.06em; color: #9fded2; font-variant-numeric: tabular-nums; }
+  font-size: 11px; letter-spacing: 0.06em; color: #9fded2; font-variant-numeric: lining-nums tabular-nums; }
 .sigil-party { color: #85a8a1; font-style: italic; letter-spacing: 0.02em; }
 .sigil-note { margin: 3px 0 0; font-size: 11px; color: #85a8a1; font-style: italic; }
 /* AUDIT SET U9: the pack card's own paragraph rule (.pack-shell .card p: centred, 14px, its parchment colour) outranks
@@ -796,7 +796,7 @@ export const SET_BLOCK_CSS = `.setbox { position: relative; margin: 8px 0 10px; 
 .set-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .set-name { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--set);
   text-shadow: 1px 1px 0 var(--ui-text-edge), 0 0 8px rgba(var(--set-rgb),0.5); }
-.set-count { font-size: 12px; color: var(--set-hi); font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.set-count { font-size: 12px; color: var(--set-hi); font-variant-numeric: lining-nums tabular-nums; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 /* the card's own paragraph rule (.pack-shell .card p: centred, 14px) outranks a bare class - the block's lines say
    whose they are */
 .pack-shell .card .setbox p.set-role, .inv-info .setbox p.set-role, .setbox p.set-role { margin: 1px 0 6px; font-size: 11px;
@@ -833,7 +833,7 @@ export const SET_BLOCK_CSS = `.setbox { position: relative; margin: 8px 0 10px; 
 .setbox.compact .set-tier-text { flex: 1 0 100%; font-size: 12px; line-height: 1.3; }
 /* a power's recovery, on its name's line, in the dashed frame the HUD's recovering chip wears */
 .setbox.compact .set-tier-every { flex: 0 0 auto; margin-left: auto; padding: 0 3px; font-size: 11px;
-  line-height: 13px; color: var(--set-hi); border: 1px dashed var(--set-lo); font-variant-numeric: tabular-nums; }`;
+  line-height: 13px; color: var(--set-hi); border: 1px dashed var(--set-lo); font-variant-numeric: lining-nums tabular-nums; }`;
 export const TECH_BLOCK_CSS = `.techbox { --tech: #59c7ff; --tech-hi: #c4ecff; --tech-mid: #2f8fc8; --tech-lo: #12405e; --tech-rgb: 89,199,255;
   position: relative; margin: 8px 0 10px; padding: 8px 10px 7px; text-align: left; border: 2px solid;
   border-color: #4fb0e6 var(--tech-lo) var(--tech-lo) #4fb0e6;
@@ -849,14 +849,14 @@ export const TECH_BLOCK_CSS = `.techbox { --tech: #59c7ff; --tech-hi: #c4ecff; -
 .tech-word { grid-area: word; font-size: 11px; line-height: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: #9fd3f0; }
 .tech-name { grid-area: name; min-width: 0; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tech);
   text-shadow: 1px 1px 0 var(--ui-text-edge), 0 0 8px rgba(var(--tech-rgb),0.55); }
-.tech-roll { grid-area: roll; white-space: nowrap; font-size: 11px; color: var(--tech-hi); font-variant-numeric: tabular-nums;
+.tech-roll { grid-area: roll; white-space: nowrap; font-size: 11px; color: var(--tech-hi); font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .tech-band { color: #7fa9c2; }
 .tech-effect { margin: 0 0 6px; font-size: 13px; line-height: 1.35; color: #e6f6ff; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 /* the foot: the key as a keycap and how it is pressed, then the price - the fatigue and the recovery, in the dashed
    frame the HUD's recovering chip wears (the set block's .set-tier-every) - one group at the right that wraps whole */
 .tech-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: #9fc4da;
-  font-variant-numeric: tabular-nums; }
+  font-variant-numeric: lining-nums tabular-nums; }
 .tech-key { padding: 0 4px; line-height: 14px; letter-spacing: 0.04em; color: #050608; background: var(--tech); border: 1px solid;
   border-color: var(--tech-hi) var(--tech-lo) var(--tech-lo) var(--tech-hi); box-shadow: 0 0 0 1px var(--ui-outline); }
 .tech-key.unbound { color: #9fc4da; background: rgba(0,0,0,0.5); border-color: #3c5566 #121c22 #121c22 #3c5566; box-shadow: none; }
@@ -957,7 +957,7 @@ export const BROKER_CSS = `/* ── SET7: THE SIGIL BROKER'S WINDOW (ui/brokerW
 .broker-offer-body { display: flex; flex-direction: column; min-width: 0; }
 .broker-name { font-size: 14px; color: var(--rar, #e8dcc6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .broker-set { font-size: 11px; color: #b9ab93; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.broker-price { font-size: 12px; color: #ffcfc8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.broker-price { font-size: 12px; color: #ffcfc8; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .broker-buy { width: 100%; min-width: 0; white-space: nowrap; }   /* one column's width in every row: the prices stand in a line */
 .broker-close { flex: 0 0 auto; }
 .broker-offer.no-bought .broker-name, .broker-offer.no-bought .broker-price { opacity: 0.5; }
@@ -1383,7 +1383,7 @@ export const ARENA_WINDOW_CSS = `/* ── ARENA3: THE ARENA WINDOW ── */
 .aw-fbill, .aw-fkind { font-size: 11px; color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aw-fnums { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .aw-fighter[data-banner="blue"] .aw-fnums { justify-content: flex-end; }
-.aw-odds { color: var(--brass-hi); border-color: var(--ui-accent-lo); font-variant-numeric: tabular-nums; }
+.aw-odds { color: var(--brass-hi); border-color: var(--ui-accent-lo); font-variant-numeric: lining-nums tabular-nums; }
 .aw-fav { color: #d9f0a8; border-color: #6f8a32; text-transform: uppercase; }
 .aw-vs { align-self: center; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--brass-hi); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .aw-wagerline { margin: 8px 0 0; font-size: 12px; color: var(--brass-hi); }
@@ -1409,7 +1409,7 @@ export const ARENA_WINDOW_CSS = `/* ── ARENA3: THE ARENA WINDOW ── */
 .aw-livemeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; grid-column: 1; font-size: 11px; color: var(--mute); }
 .aw-liveb .aw-acts { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 .aw-offer { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 8px 10px; border: 1px solid #e05a3a; background: rgba(224,90,58,0.08); }
-.aw-rating { color: #cfe3ff; border-color: #4a6a98; font-variant-numeric: tabular-nums; }
+.aw-rating { color: #cfe3ff; border-color: #4a6a98; font-variant-numeric: lining-nums tabular-nums; }
 .aw-rankchip { color: var(--brass-hi); border-color: var(--ui-accent-lo); }
 .aw-rankchip.champ { color: #d9f0a8; border-color: #6f8a32; }
 .aw-champline { padding: 4px 8px; border-left: 2px solid #6f8a32; background: rgba(111,138,50,0.1); }
@@ -1417,7 +1417,7 @@ export const ARENA_WINDOW_CSS = `/* ── ARENA3: THE ARENA WINDOW ── */
 @media (max-width: 520px) { .aw-liveb { grid-template-columns: minmax(0, 1fr); } .aw-liveb .aw-acts { grid-column: 1; grid-row: auto; } }
 /* ARENA6: a private session - its code large enough to read off a stream, its members (the Red's and the Blue's marked in
    words and at the edge), its results, and the join field */
-.aw-privcode { margin: 8px 0 2px; font-size: 26px; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; color: var(--brass-hi);
+.aw-privcode { margin: 8px 0 2px; font-size: 26px; letter-spacing: 0.3em; font-variant-numeric: lining-nums tabular-nums; color: var(--brass-hi);
   text-shadow: 1px 1px 0 var(--ui-text-edge); overflow-wrap: anywhere; }
 .aw-privmembers { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
 .aw-privm { display: grid; grid-template-columns: minmax(12ch, 1fr) auto; gap: 4px 10px; align-items: center; padding: 5px 8px;   /* AUDIT PRE-MERGE 1003b U1: a name keeps twelve characters */
@@ -1475,7 +1475,7 @@ export const ARENA_WINDOW_CSS = `/* ── ARENA3: THE ARENA WINDOW ── */
 .aw-tb.next .aw-tbm { color: #ffb08e; }
 .aw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 /* the team: the season's split, the banner, the roster */
-.aw-split-nums { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.aw-split-nums { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-size: 14px; font-variant-numeric: lining-nums tabular-nums; }
 .aw-split-n { display: inline-flex; align-items: center; gap: 6px; }
 .aw-split-n.b-red { color: var(--red-hi); }
 .aw-split-n.b-blue { color: var(--blue-hi); flex-direction: row-reverse; }
@@ -1491,16 +1491,16 @@ export const ARENA_WINDOW_CSS = `/* ── ARENA3: THE ARENA WINDOW ── */
 .aw-bannercard[data-banner="blue"] { box-shadow: inset 3px 0 0 var(--blue); }
 .aw-mini { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .aw-mini li { display: flex; justify-content: space-between; gap: 8px; }
-.aw-pts { color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.aw-pts { color: var(--brass-hi); font-variant-numeric: lining-nums tabular-nums; }
 .aw-stats { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 .aw-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--ui-edge-dim); background: rgba(5,6,8,0.45); }
 .aw-stat .k { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
-.aw-stat .v { font-size: 18px; color: var(--bone); font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.aw-stat .v { font-size: 18px; color: var(--bone); font-variant-numeric: lining-nums tabular-nums; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 /* the boards */
 .aw-subtabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .aw-subtab { font-size: 12px; }
 .aw-boardsub { margin: 2px 0 10px; font-size: 12px; color: var(--mute); }
-.aw-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.aw-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
 .aw-table th { padding: 4px 8px; text-align: left; font-size: 11px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute);
   border-bottom: 1px solid color-mix(in srgb, var(--ui-accent-hi) 25%, transparent); }
 .aw-table td { padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); white-space: nowrap; }
@@ -1652,7 +1652,7 @@ export const PROF_CSS = `/* ── PROF1: THE PROFESSIONS ── */
 .prof-mat { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; padding: 6px 8px; text-align: left; font: inherit; font-size: 12px;
   color: var(--bone, var(--ui-text)); background: rgba(10,8,6,0.6); border: 1px solid color-mix(in srgb, var(--ui-accent) 25%, transparent); cursor: pointer; }
 .prof-mat.on { border-color: var(--brass, var(--ui-accent)); background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
-.prof-count { color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; }
+.prof-count { color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; }
 .prof-split { grid-column: 1 / -1; font-size: 11px; color: var(--bone); }
 /* MENU-ORDER (2026-10-12): THE STATIONS AS TILES - a picture, a name, Here (lit) or Away; an away station's words under
    the tiles while its tile is pressed */
@@ -1687,7 +1687,7 @@ button.prof-track:hover, button.prof-track:focus-visible { border-color: var(--b
 .prof-track-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .prof-track-top b { color: #efe0b8; font-weight: normal; letter-spacing: 0.06em; }
 .prof-track .px-meter { height: 6px; }
-.prof-track-xp { font-size: 11px; color: #b9ab93; font-variant-numeric: tabular-nums; }
+.prof-track-xp { font-size: 11px; color: #b9ab93; font-variant-numeric: lining-nums tabular-nums; }
 .prof-track-firsts, .prof-firsts { font-size: 11px; color: #e8b872; }
 .prof-firsts { margin: 4px 0; font-size: 12px; }
 .prof-trackstrip { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin: 4px 0 8px; }
@@ -2248,7 +2248,7 @@ ${TECH_BLOCK_CSS}
 .setline:hover, .setline:focus-visible { background: linear-gradient(90deg, rgba(var(--set-rgb),0.36), rgba(10,8,6,0.82) 76%); outline: none; }
 .setline-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--set);
   letter-spacing: 0.04em; text-shadow: 1px 1px 0 var(--ui-text-edge); }
-.setline-count { font-variant-numeric: tabular-nums; color: var(--set-hi); }
+.setline-count { font-variant-numeric: lining-nums tabular-nums; color: var(--set-hi); }
 .setline-pips { display: inline-flex; gap: 4px; padding: 0 2px; }
 .setline-pips i { width: 7px; height: 7px; transform: rotate(45deg); background: rgba(0,0,0,0.6); border: 1px solid #5d5245; }
 .setline-pips i.on { background: var(--set); border-color: var(--set-hi); box-shadow: 0 0 4px rgba(var(--set-rgb),0.7); }
@@ -2505,7 +2505,7 @@ body .arena-hint { color: ${FRAME_TONES.brassHi}; }
 export const ARMOUR_CSS = `
 .pack-shell .equipped .wornac { position: absolute; right: 3px; top: 3px; z-index: 2; min-width: 16px; height: 15px; padding: 0 3px;
   display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; color: var(--ui-text);
-  font-variant-numeric: tabular-nums; background: rgba(5,6,8,0.8); border: 1px solid color-mix(in srgb, var(--ui-accent) 80%, transparent);
+  font-variant-numeric: lining-nums tabular-nums; background: rgba(5,6,8,0.8); border: 1px solid color-mix(in srgb, var(--ui-accent) 80%, transparent);
   border-radius: 1px 1px 7px 7px; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .pack-shell .equipped .wornrow[data-sigil] > .wornac { right: 17px; }
 .pack-shell .equipped .wornac.nil { color: var(--ui-text-dim); border-color: color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); }
@@ -2535,7 +2535,7 @@ export const ARMOUR_CSS = `
   align-items: center; gap: 1px; padding: 2px 5px 3px; white-space: nowrap; background: rgba(5,6,8,0.8);
   border: 2px solid color-mix(in srgb, var(--ui-accent) 80%, transparent); box-shadow: 0 0 0 1px var(--ui-outline); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .pack-shell .wornac-total .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #a89f88; }
-.pack-shell .wornac-total .v { font-size: 16px; line-height: 1; color: var(--ui-accent-hi); font-variant-numeric: tabular-nums; }
+.pack-shell .wornac-total .v { font-size: 16px; line-height: 1; color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; }
 /* TEMP-UI: THE FELT TEMPERATURE, the Armour plaque's twin at the row's other end (ui/temperatureCard.js) - its number in
    the way the reading runs (bone comfortable, ice cold, amber hot) and its frame in the strip's levels (amber felt, red
    where the live tier charges for it - AUDIT C&C S5), as the HUD's plate, and marked where it costs (AUDIT C&C S14) */
@@ -2548,7 +2548,7 @@ export const ARMOUR_CSS = `
   padding: 1px 2px; font-size: 11px; line-height: 1; text-align: center; color: var(--ui-mark); background: rgba(5,6,8,0.92);
   border: 1px solid #ff9a7a; text-shadow: 1px 1px 0 rgb(93,77,12); }
 .pack-shell .worntemp-total .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #a89f88; }
-.pack-shell .worntemp-total .v { font-size: 16px; line-height: 1; color: #efe6cf; font-variant-numeric: tabular-nums; }
+.pack-shell .worntemp-total .v { font-size: 16px; line-height: 1; color: #efe6cf; font-variant-numeric: lining-nums tabular-nums; }
 .pack-shell .worntemp-total[data-side="cold"] .v { color: #9ec3ff; }
 .pack-shell .worntemp-total[data-side="hot"] .v { color: #ffc35a; }
 .card .cmp { margin: 8px 0 0; padding-top: 6px; border-top: 2px solid color-mix(in srgb, var(--ui-outline) 45%, transparent); box-shadow: inset 0 1px 0 rgba(163,152,128,0.16); }
@@ -2556,7 +2556,7 @@ export const ARMOUR_CSS = `
   text-transform: uppercase; text-align: center; color: #a89f88; }
 .inv-tip .cmp dl.stats { border-top: 0; box-shadow: none; padding-top: 2px; }
 .pack-shell .packtip.packdetail .card .cmp .stats { margin-top: 2px; }
-.card .cmp .cmp-d { margin-left: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* a delta (-4) never splits across lines */
+.card .cmp .cmp-d { margin-left: 6px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }   /* a delta (-4) never splits across lines */
 .card .cmp .cmp-sep { margin-left: 4px; color: var(--ui-text-dim); }
 .card .cmp .cmp-sep + .cmp-d { margin-left: 4px; }
 .card .cmp .cmp-d.up { color: #74d9a0; }

@@ -144,7 +144,7 @@ export const KT_HUD_CSS = `
 .kt-hud-line { font-size: 15px; margin-top: 6px; }
 .kt-hud-sub, .kt-hud-tally { font-size: 13px; margin-top: 3px; color: #c9b993; }
 .kt-hud-carry { font-size: 13px; margin-top: 6px; color: #9ce8ff; }
-.kt-hud-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: 12px; color: #b9ab93; font-variant-numeric: tabular-nums; }
+.kt-hud-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: 12px; color: #b9ab93; font-variant-numeric: lining-nums tabular-nums; }
 .kt-hud-clock.low { color: #ff8a5a; }
 .kt-hud-clock.pulse { color: #ff5a3a; animation: kt-pulse 1s steps(2, jump-none) infinite; }
 @keyframes kt-pulse { 50% { opacity: 0.55; } }

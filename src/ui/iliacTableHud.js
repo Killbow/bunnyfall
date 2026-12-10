@@ -266,7 +266,7 @@ ${cardPanelChromeCss('.dfiliac')}
 .dfiliac .verdict.lost{color:var(--cp-red);background:linear-gradient(90deg,transparent,rgba(184,58,46,.26),transparent)}
 .dfiliac .ilbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 14px;margin:0 0 6px}
 .dfiliac .track{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cp-dim)}
-.dfiliac .track b{font-weight:inherit;letter-spacing:0;color:var(--ui-text);font-variant-numeric:tabular-nums;text-shadow:1px 1px 0 var(--ui-text-edge)}
+.dfiliac .track b{font-weight:inherit;letter-spacing:0;color:var(--ui-text);font-variant-numeric: lining-nums tabular-nums;text-shadow:1px 1px 0 var(--ui-text-edge)}
 .dfiliac .pips,.dfiliac .gems{display:inline-flex;align-items:center;gap:4px}
 .dfiliac .pip{width:8px;height:8px;transform:rotate(45deg);background:rgba(4,5,7,.8);box-shadow:0 0 0 1px var(--ui-outline),inset 0 0 0 1px #5a5446}
 .dfiliac .pip.past{background:#7a5424;box-shadow:0 0 0 1px var(--ui-outline)}
@@ -297,7 +297,7 @@ body .dfiliac .hold.target{box-shadow:0 0 0 1px var(--ui-outline),0 0 0 3px #f3c
 .dfiliac .duel{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-dim)}
 .dfiliac .duelpart{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .dfiliac .duel .duelside{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dfiliac .pw{flex:none;min-width:24px;padding:0 4px;border-width:2px;border-style:solid;text-align:center;font-size:13px;letter-spacing:0;color:var(--ui-text);font-variant-numeric:tabular-nums}
+.dfiliac .pw{flex:none;min-width:24px;padding:0 4px;border-width:2px;border-style:solid;text-align:center;font-size:13px;letter-spacing:0;color:var(--ui-text);font-variant-numeric: lining-nums tabular-nums}
 body .dfiliac .pw.ahead{border-color:var(--ui-accent-hi) var(--ui-accent-lo) #5c3f1a var(--ui-accent);color:var(--ui-accent-hi)}
 .dfiliac .ic{position:relative;flex:none;display:inline-block;line-height:0;box-shadow:0 0 0 1px var(--ui-outline),2px 2px 0 rgba(0,0,0,.4)}
 .dfiliac .lane .ic canvas{display:block;width:${LANE_W}px;height:${ILIAC_LANE_CARD_H}px}
