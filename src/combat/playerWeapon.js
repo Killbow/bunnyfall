@@ -62,6 +62,8 @@ export function playerMeleeCanHit(dist, inView, losClear) {
 
 import { BOW_SWITCH_DIVISOR, getBowCooldownTime } from '../characters/weaponStates.js';
 import { noteFirstUse } from '../ui/tutorials.js';
+import { playerDoor } from '../player/playerDoor.js';
+import { foeUnawareOf } from './foeAwareness.js';
 export { BOW_SWITCH_DIVISOR };
 
 export const USING_RIGHT_HAND_TEXT = 'Using weapon in right hand.';
@@ -529,7 +531,11 @@ export class PlayerWeapon {
 const _swingListeners = new Map();
 export function registerPlayerSwingListener(name, fn) { if (typeof fn === 'function') _swingListeners.set(name, fn); else _swingListeners.delete(name); }
 
-export const foeUnaware = (foe) => !!foe?.ai && !foe.puppet && foe.ai.detected === false && foe.entity?.revenant?.edge?.watchful !== true;
+// A foe another player's game runs (a puppet) is judged locally (foeAwareness.js): it used to be never unaware.
+export const foeUnaware = (foe) => {
+  const door = playerDoor();
+  return foeUnawareOf(foe, { puppet: !!door?.isPuppet?.(foe), player: door?.player?.() ?? null, feet: door?.feet?.() ?? null });
+};
 
 // CalculateAttackDamage takes the same player entry for a swing and a loosed arrow, so swing mods and backstab
 // apply to bow shots too; a bow release resolves as StrikeDown.

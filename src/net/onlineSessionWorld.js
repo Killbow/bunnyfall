@@ -82,6 +82,7 @@ import { parseSeatCommand, parseSiegeCommand } from './townSeatBook.js';
 import { trustedServerParam } from './trustedServer.js';
 import { storytellerCommand } from '../rp/storyteller/storytellerHost.js';   // BUNNYFALL RP
 import { CHAT_LANGS, chatLangRoom, isCellRoom, isWorldRoom, relayKnowsLiveEvent, SOCIAL_ROOM } from './wire.js';
+import { setAwarenessSelfId } from '../combat/foeAwareness.js';
 
 const dmBanner = createDmBanner();
 
@@ -154,6 +155,7 @@ export function createOnlineSessionWorld(shared) {
     setOneShotObserver((clip, volume) => { if (isHurtClip(clip, volume, PLAYER_HIT_VOLUME)) noteMyHurt(peerFxHurtShare()); });
     shared.online.onHit = (id, data, via) => { if (isCellRoom(shared.online.room) && data?.nv) { shared.naval?.applyPeerHit(id, data); return; } if (isCellRoom(shared.online.room)) exteriorFoes.applyHit(id, data, via); else if (data?.own === 1) shared.modes?.applyOwnHit?.(id, data, via); else shared.modes?.applyDungeonHit?.(id, data, via); };   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     shared.online.onOwnFoes = (id, data) => { shared.modes?.applyOwnFoes?.(id, data); };
+    setAwarenessSelfId(() => shared.online?.id ?? null);   // a puppet fighting me stays aware (combat/foeAwareness.js)
     exteriorFoes.setNet({
       room: () => shared.online?.room ?? null,
       inRoom: (k) => shared.online?.inRoom?.(k) ?? false,
