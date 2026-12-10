@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: A Travel Options journey no longer gets stuck going back and forth across a bridge or ford; it crosses once and goes on.
 - Changed: With a two-handed weapon, only a fully charged leap (Jump held for about a second) cuts off the swing you are making. Tapping Jump or a shorter leap no longer cancels the swing, so you can't skip a heavy swing's recovery by hopping.
 - Fixed: The Honor Shop tab now shows in the Decorate window in your home, your guild hall and your caravan rooms. It was missing because the window never received your Honor.
 - Fixed: Setting "Who may use" on a placed piece to Friends or Party now lets your friends or party use it. Until now it was saved with nobody on the list.
