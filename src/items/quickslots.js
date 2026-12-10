@@ -27,7 +27,7 @@ import { racialSuppressInventory, LYCANTHROPY_SPELL_TAG } from '../afflictions/l
 import { BOOK_TEMPLATE } from './books.js';
 import { hotbarInForce } from '../ui/hotbarStyle.js';
 import { noteFirstUse } from '../ui/tutorials.js';
-import { CAST_PRESS } from '../combat/twoHands/spellHand.js';
+import { QUEUED_CAST_PRESS } from '../combat/twoHands/spellHand.js';
 export const QUICKSLOTS = Object.freeze(['c1', 'c2', 'swap']);
 const CONSUMABLE_SLOTS = Object.freeze(['c1', 'c2']);
 const ARROW = 131;
@@ -346,7 +346,7 @@ function spellQuickslotPressNow({ entity = null, magic = null, say = null } = {}
   if (hotbarCasting) {
     const took = magic?.readiedIndex?.() === r.index ? true : magic?.readySpell?.(r.spell, freeReady(r.spell));
     const armed = magic?.readiedIndex?.() === r.index;
-    const fired = armed && magic?.interceptAttack?.(true, CAST_PRESS) === true;
+    const fired = armed && magic?.interceptAttack?.(true, QUEUED_CAST_PRESS) === true;
     return { kind: fired ? 'cast' : took === false ? 'refused' : 'pressed', name: r.name, readied: armed };
   }
   if (magic?.readiedIndex?.() === r.index) {
