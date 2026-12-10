@@ -14,6 +14,7 @@ const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./a
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { registerFormulaOverride, calculateAttackDamage } = await import('../../src/combat/formulas.js');
 const { backstabChanceOf } = await import('../../src/combat/hostCombat.js');
+const { FAMILY, STRENGTH } = await import('../../src/combat/meleeRework.js');
 const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
 await import('../../src/items/lootPowers.js');
 // Registers the weapon mastery blow mod, as weaponRig.js does in the game.
@@ -55,7 +56,8 @@ function plainMean(hero, weapon, foeOpts, seed = 11) {
 // opening passes the opening curve jointly (openingPool.abilityOpening). Per landed hit, against the hero's plain swing of
 // the same weapon on a neutral foe and against the same ability on a neutral foe. Accept: every opened hit <= x3 a neutral
 // swing, or, for a hit already past x3 on its own (One Perfect Stroke, its R6.1 capstone budget), no more than its own
-// neutral hit: the opening adds nothing to it.
+// neutral hit: the opening adds nothing to it. A short blade's ceiling is x3 times its Opportunist lift, which sits after the
+// curve by owner decision (2026-12-11, meleeRework.js STRENGTH.OPPORTUNIST).
 function abilityChains() {
   const hero = heroWith({ rank: 120, mastered: [SKILLS.LongBlade, SKILLS.ShortBlade, SKILLS.Archery] });
   const bs = (foe) => backstabChanceOf(hero, foe.ai.yaw === 0, foe);
@@ -92,7 +94,8 @@ function abilityChains() {
       if (m.refused) { refusals++; console.log(`${(id + ', ' + label).padEnd(78)} refused: ${m.refused}`); continue; }
       if (label === 'neutral') neutral = m.mean;
       const vsSwing = m.mean / swing, vsOwn = neutral ? m.mean / neutral : 0;
-      worst = Math.max(worst, m.mean / Math.max(3 * swing, neutral));
+      const lift = FAMILY.short.includes(tpl) ? STRENGTH.OPPORTUNIST : 1;
+      worst = Math.max(worst, m.mean / Math.max(3 * lift * swing, neutral));
       console.log(`${(id + ', ' + label).padEnd(78)} ${m.mean.toFixed(1).padStart(8)}  x${vsSwing.toFixed(2)}  own x${vsOwn.toFixed(2)}`);
     }
   }
