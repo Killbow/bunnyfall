@@ -677,7 +677,7 @@ export function createPixelBuild(host) {
         }
       }
 
-      if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
+      if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn() || cityCrowdsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
         // The ground as drawn, in the town's frame over its base (locLocal[1] stands 5 cm over the terrain, as the
         // buildings do): a raised top's slab, else the terrain mesh's own triangles. The pieces and the crowd stand on it.
         const clampT = (v) => Math.max(0, Math.min(TERRAIN_SIZE, v));
