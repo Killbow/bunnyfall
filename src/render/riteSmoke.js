@@ -64,6 +64,7 @@ uniform vec3 uOrigin;   // the circle's heart, on its ground
 uniform vec3 uEye;
 uniform float uTime;
 uniform float uScale;   // BUNNYFALL: a smaller pillar (a raid's camp, a burning house - scenes/raidMusterHost.js); the rite's is 1
+uniform float uFootR;   // BUNNYFALL: its foot's radius, metres (a chimney's flue, world/city/chimneySmoke.js); the rite's SMOKE_FOOT_R
 out vec2 vUV;
 out vec3 vWorld;
 out vec3 vNormal;
@@ -77,7 +78,7 @@ vec3 axisAt(float h) { return uOrigin + vec3(${f1(SMOKE_LEAN[0])} * h * h, h * $
 float radiusAt(vec2 uv) {
   vec2 per = vec2(${f1(SMOKE_TILES_AROUND)}, ${f1(SMOKE_TILES_UP)});
   float lump = tnoise(vec2(uv.x * per.x, (clamp(uv.y, 0.0, 1.0) - uTime / ${f1(SMOKE_CLOCK_PERIOD)} * ${f1(SMOKE_CLIMB_HEIGHTS[0])}) * per.y), per);
-  float r = mix(${f1(SMOKE_FOOT_R)}, ${f1(SMOKE_TOP_R)} * uScale, pow(heightOf(uv.y), ${f1(SMOKE_SWELL)})) * (1.0 + ${f1(SMOKE_LUMP)} * (lump - 0.5));
+  float r = mix(uFootR, ${f1(SMOKE_TOP_R)} * uScale, pow(heightOf(uv.y), ${f1(SMOKE_SWELL)})) * (1.0 + ${f1(SMOKE_LUMP)} * (lump - 0.5));
   return max(r, length(uEye.xz - uOrigin.xz) * ${f1(SMOKE_WIDEN)});
 }
 vec3 placeAt(vec2 uv) {
@@ -105,6 +106,9 @@ uniform float uTime;
 uniform float uFade;
 uniform float uScale;
 uniform float uLight;   // the frame's light on it, 0..1
+uniform vec3 uColor;    // BUNNYFALL: its colour, its opacity and its fire's glow (a chimney's pale wisp, no fire); the rite's
+uniform float uAlpha;   // SMOKE_COLOR, SMOKE_ALPHA and 1
+uniform float uGlow;
 ${FOG_UNIFORMS}out vec4 o;
 ${FOG_FACTOR_GLSL}
 ${NOISE}void main() {
@@ -124,13 +128,13 @@ ${NOISE}void main() {
   float core = smoothstep(0.0, 0.55, abs(dot(normalize(vNormal), normalize(uCamPos - vWorld))));
   float puff = smoothstep(${f1(SMOKE_COVER[0])}, ${f1(SMOKE_COVER[1])}, n) * core;
   float body = smoothstep(0.0, ${f1(SMOKE_FOOT_FADE_M / SMOKE_HEIGHT_M)} / uScale, h) * (1.0 - smoothstep(0.5, 1.0, h));
-  float a = clamp(puff * body * ${f1(SMOKE_ALPHA)}, 0.0, 1.0);
+  float a = clamp(puff * body * uAlpha, 0.0, 1.0);
   // the floor in a clear day's distance alone - weather's fog takes it whole (AUDIT WB12d G9)
   float f = fogFactorAt(vWorld);
   a *= (uFogMode == 1 ? max(f, ${f1(SMOKE_FOG_FLOOR)}) : f) * uFade;
   // lit as the frame is (AUDIT WB12d G8); the fire under it a glow in its first metres, light added (G3)
-  vec3 glow = ${v3(SMOKE_EMBER)} * (${f1(SMOKE_GLOW)} * exp(-h * uScale * ${f1(SMOKE_HEIGHT_M / SMOKE_EMBER_M)}) * puff * f * uFade);
-  o = vec4(${v3(SMOKE_COLOR)} * max(uLight, ${f1(SMOKE_LIGHT_MIN)}) * a + glow, a);
+  vec3 glow = ${v3(SMOKE_EMBER)} * (${f1(SMOKE_GLOW)} * uGlow * exp(-h * uScale * ${f1(SMOKE_HEIGHT_M / SMOKE_EMBER_M)}) * puff * f * uFade);
+  o = vec4(uColor * max(uLight, ${f1(SMOKE_LIGHT_MIN)}) * a + glow, a);
 }`;
 
 export function smokeVertices(segments = SMOKE_SEGMENTS, rows = SMOKE_ROWS) {
@@ -162,15 +166,15 @@ const ORIGIN = new Float32Array([0, 0, 0]);
 export const RITE_SMOKE_PROGRAMS = /** @type {ReadonlyArray<readonly [string, string]>} */ (Object.freeze([[SMOKE_VS, SMOKE_FS]]));
 
 export class RiteSmokeRenderer {
-  /** @param {WebGL2RenderingContext} gl @param {{ max?: number }} [opts] */
-  constructor(gl, { max = SMOKE_MAX } = {}) {
+  /** @param {WebGL2RenderingContext} gl @param {{ max?: number, segments?: number, rows?: number }} [opts] */
+  constructor(gl, { max = SMOKE_MAX, segments = SMOKE_SEGMENTS, rows = SMOKE_ROWS } = {}) {
     this.gl = gl;
     this.max = max;
     const [[vs, fs]] = RITE_SMOKE_PROGRAMS;
     this.program = buildProgram(gl, vs, fs, 'rite smoke');
     this.u = {};
-    for (const n of ['uVP', 'uOrigin', 'uEye', 'uTime', 'uFade', 'uLight', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze', 'uScale']) this.u[n] = gl.getUniformLocation(this.program, n);
-    const verts = smokeVertices();
+    for (const n of ['uVP', 'uOrigin', 'uEye', 'uTime', 'uFade', 'uLight', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze', 'uScale', 'uFootR', 'uColor', 'uAlpha', 'uGlow']) this.u[n] = gl.getUniformLocation(this.program, n);
+    const verts = smokeVertices(segments, rows);
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     const b = gl.createBuffer();
@@ -195,7 +199,6 @@ export class RiteSmokeRenderer {
     gl.disable(gl.CULL_FACE);
     gl.useProgram(this.program);
     gl.uniformMatrix4fv(U.uVP, false, this._vp);
-    gl.uniform1f(U.uTime, smokeClock(seconds));
     gl.uniform1f(U.uLight, Number.isFinite(fog?.light) ? Math.max(0, Math.min(1, fog.light)) : 1);
     gl.uniform3fv(U.uEye, eye ?? fog?.camPos ?? ORIGIN);
     gl.uniform1i(U.uFogMode, fog ? fog.mode : 0);
@@ -209,6 +212,13 @@ export class RiteSmokeRenderer {
       gl.uniform3f(U.uOrigin, s.origin[0], s.origin[1], s.origin[2]);
       gl.uniform1f(U.uFade, Math.min(1, s.fade));
       gl.uniform1f(U.uScale, Number.isFinite(s.scale) && s.scale > 0 ? s.scale : 1);
+      // A chimney's wisp names its own foot, colour, opacity and glow; a pillar that names none is the rite's.
+      gl.uniform1f(U.uFootR, Number.isFinite(s.footR) && s.footR > 0 ? s.footR : SMOKE_FOOT_R);
+      const c = Array.isArray(s.color) && s.color.length === 3 ? s.color : SMOKE_COLOR;
+      gl.uniform3f(U.uColor, c[0], c[1], c[2]);
+      gl.uniform1f(U.uAlpha, Number.isFinite(s.alpha) ? s.alpha : SMOKE_ALPHA);
+      gl.uniform1f(U.uGlow, Number.isFinite(s.glow) ? s.glow : 1);
+      gl.uniform1f(U.uTime, smokeClock(seconds + (Number.isFinite(s.phase) ? s.phase : 0)));   // wisps side by side out of step
       gl.drawArrays(gl.TRIANGLES, 0, this.count);
       this.drawn++;
     }

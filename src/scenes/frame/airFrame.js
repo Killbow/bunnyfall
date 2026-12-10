@@ -1,5 +1,6 @@
 import { createGrassField, LAB_GRASS, pieceIndex } from '../../render/labGrass.js';
 import { canopyAt } from '../../render/forestFloorGlsl.js';
+import { terraceLiftLocal } from '../../world/city/terraceBuild.js';
 import { curtainsOf } from '../../render/rainCurtains.js';
 import { floraSwayOn } from '../../weather/windDrive.js';
 import { getPref } from '../../ui/uiPrefs.js';
@@ -99,7 +100,7 @@ export function createAirFrame(shared) {
           const puddle = PUDDLE_RECORDS.includes(rec) ? groundPuddles.get(ga)?.[rec] : null;
           if (!puddle || puddleWetAt(puddle, byte, lx / 6.4 - tx, lz / 6.4 - tz)) return null;
         }
-        const h = surfaceHeightAt(p.samples, lx, lz, p._stride ?? 1);
+        const h = surfaceHeightAt(p.samples, lx, lz, p._stride ?? 1) + (p.terraces ? terraceLiftLocal(p.terraces, lx, lz) : 0);   // GRAND CITIES: raised ground
         if (h <= sea) return null;
         if (snowCover.on && snowCover.buries(p, lx, lz, h + t[1])) return null;
         return h + t[1];

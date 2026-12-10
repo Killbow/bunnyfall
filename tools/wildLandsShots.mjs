@@ -1,6 +1,9 @@
 // Wild Lands probe: boots the world at each spot in tools/wildLandsSpots.json, frames the view and saves a screenshot
 // to tools/shots/wild/<spot>-<tag>.png. Exits non-zero on a page error or a shader compile message.
 // Run: ARENA2_PATH=/path/to/arena2 node tools/wildLandsShots.mjs <tag> [extraQuery] [spotName,...]
+// SHOT_SPOTS and SHOT_OUT pick another spots file and folder: the towns' bench is
+// SHOT_SPOTS=tools/citySpots.json SHOT_OUT=tools/shots/city (GRAND CITIES). SHOT_EXE runs a given browser binary
+// (a cloud box: SHOT_EXE=/opt/pw-browsers/chromium SHOT_HEADLESS=1).
 
 import { ROCK_PAINT } from '../src/world/rockPaint.js';
 import { createServer } from 'vite';
@@ -11,9 +14,9 @@ import { probeTransforms } from './frameProbe.mjs';
 const tag = process.argv[2] || 'shot';
 const extra = process.argv[3] ? `&${process.argv[3]}` : '';
 const only = process.argv[4] ? new Set(process.argv[4].split(',')) : null;
-const OUT = 'tools/shots/wild';
+const OUT = process.env.SHOT_OUT || 'tools/shots/wild';
 mkdirSync(OUT, { recursive: true });
-const spots = JSON.parse(readFileSync('tools/wildLandsSpots.json', 'utf8')).filter((s) => !only || only.has(s.name));
+const spots = JSON.parse(readFileSync(process.env.SHOT_SPOTS || 'tools/wildLandsSpots.json', 'utf8')).filter((s) => !only || only.has(s.name));
 const TIMEOUT = Number(process.env.SHOT_TIMEOUT || 900000);
 const PORT = Number(process.env.SHOT_PORT || 5251);   // another session may be probing on the default
 
@@ -24,7 +27,7 @@ await server.listen();
 // headless Chrome on Windows falls back to SwiftShader (under 1 fps). SHOT_HEADLESS=1 for a box with no screen.
 const browser = await chromium.launch({
   headless: process.env.SHOT_HEADLESS === '1',
-  channel: process.env.SHOT_CHANNEL || 'chrome',
+  ...(process.env.SHOT_EXE ? { executablePath: process.env.SHOT_EXE } : { channel: process.env.SHOT_CHANNEL || 'chrome' }),
   args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--js-flags=--expose-gc'],
 });
 
@@ -52,7 +55,13 @@ for (const s of spots) {
         ins.forEach((el, i) => { if (!el.value.trim()) { el.value = i ? 'Probe' : 'Spellsword'; el.dispatchEvent(new Event('input')); } });
         ins.at(-1)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       });
-      await picker.waitFor({ state: 'detached', timeout: 5000 });
+      // A software-rendered page (SwiftShader on a cloud box) can take far longer than 5 s to close it: SHOT_PICK_MS,
+      // and the Done button as a second try.
+      const pickMs = Number(process.env.SHOT_PICK_MS || 5000);
+      if (!await picker.waitFor({ state: 'detached', timeout: pickMs }).then(() => true, () => false)) {
+        await page.locator('#bf-name-picker button').last().click({ timeout: pickMs }).catch(() => {});
+        await picker.waitFor({ state: 'detached', timeout: pickMs });
+      }
     }
     await page.keyboard.press('Escape').catch(() => {});
     await page.mouse.click(1100, 400).catch(() => {});

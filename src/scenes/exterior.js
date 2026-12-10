@@ -12,6 +12,7 @@ import { effectiveLevel } from '../characters/mentorMode.js';   // SOFTCAP2: men
 import { dfmodGroundLayers } from '../mods/dfmodTextures.js';   // GROUND1: an attached mod's terrain tile set
 import { getFloat } from '../platform/settings.js';   // AUDIT 28 W1: NightAmbientLightScale
 import { markPuddleWater, carryPuddleMask } from '../world/puddleMask.js';   // WATER-PUDDLE: the puddle is the art's
+import { withTownPaving } from '../world/city/pavingArt.js';
 import { dilateCoastalClimate } from '../world/terrainHelper.js';   // AUDIT C&C (lens T): ReadyCheck's coastal repair, as the streaming host runs it
 import { WORLD_FRAME } from '../render/renderer.js';   // AUDIT-EL F5
 import { windmillsOn } from '../world/windmills.js';   // WM3: the Windmills pack's switch
@@ -1005,7 +1006,8 @@ export async function bootExterior(canvas, renderer, params, status) {
     }
     // GROUND1-W: a mod's tile set takes its puddles' shapes from the classic records (carryPuddleMask)
     const layers = modLayers ? carryPuddleMask(modLayers, markPuddleWater(classic)) : classic;
-    renderer.uploadTileArray(groundArchive, modLayers ? layers : markPuddleWater(layers));   // WATER-PUDDLE: a puddle record's water in its layer's alpha
+    // WATER-PUDDLE: a puddle record's water in its layer's alpha. GRAND CITIES: 64 deep, as the world's sets under this key.
+    renderer.uploadTileArray(groundArchive, withTownPaving(modLayers ? layers : markPuddleWater(layers)));
   }
   renderer.applyGroundSharpness();   // GRAIN AUDIT 1: the tier lands on this load, cached archive or not
   const tilemapBytes = convertTilemap(locationTilemap);

@@ -608,6 +608,132 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'rockPaint', initial: true, online: true }),
   }),
   Object.freeze({
+    id: 'city-towers',
+    group: 'world',
+    title: 'Town towers',
+    note: 'Temples raise bell towers, palaces keeps, guild halls cupolas and the largest halls of cities a turret, each '
+      + 'in its own building\'s stone; desert towns raise minarets. Town walls gain towers at their gates, corners and '
+      + 'along their length, and northern cities a clock tower. Their long walls get covered walks, a timber hoarding '
+      + 'and a slate roof over the walk from tower to tower. Off leaves the skylines as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityTowers', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-storeys',
+    group: 'world',
+    title: 'Taller houses',
+    note: 'A share of the houses, shops and taverns of towns and cities is a storey or two taller, more toward the '
+      + 'middle, so a town rises toward its heart. Outside only: doors and rooms stay as they are. Off keeps every '
+      + 'house as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityStoreys', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-terraces',
+    group: 'world',
+    title: 'Raised ground',
+    note: 'Towns, cities and capitals climb in terraces two storeys high, held by stone retaining walls with parapets, '
+      + 'their palace or great temple on top; ramps and stairs carry the streets up. Off keeps every town flat as in '
+      + 'the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityTerraces', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-infill',
+    group: 'world',
+    title: 'Crowded streets',
+    note: 'The empty lots along the streets of towns and cities fill with narrow townhouses of two to four storeys, '
+      + 'their upper floors jutting over the street, in the walls and roofs of their neighbours, so a street reads as a '
+      + 'row. Outside only: their doors stay shut. Off leaves the lots empty as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityInfill', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-props',
+    group: 'world',
+    title: 'Street dressing',
+    note: 'Towns dress their streets: trade signs, awnings and lanterns at shop and tavern doors, market stalls and carts '
+      + 'in the squares, lanterns along the streets (rune lanterns burning blue in cities), and benches, flower tubs, '
+      + 'barrels and crates along the kerbs. Squares get a fountain, a statue or a market cross, banner poles and a '
+      + 'pillory, the largest square of a city a covered market hall, and bunting hangs across the streets. Off leaves '
+      + 'the streets bare as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityProps', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-yards',
+    group: 'world',
+    title: 'Gardens and yards',
+    note: 'The open ground behind the houses of towns and villages is put to use: kitchen gardens of vegetable beds and '
+      + 'work yards with a woodpile, a washing line and crates, each fenced with wattle, pickets or a drystone wall, '
+      + 'and the odd well with its trough. Off leaves the grass bare as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityYards', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-steps',
+    group: 'world',
+    title: 'Outside stairs',
+    note: 'A door that hangs a storey up a house\'s wall with nothing outside it gets a stone stair: a landing before it '
+      + 'and a flight down along the wall, with a parapet on its open side, in the house\'s own stone. Off leaves those '
+      + 'doors hanging as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'citySteps', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-crowds',
+    group: 'world',
+    title: 'Market crowds',
+    note: 'Towns are busy by day: customers stand before the market stalls and people talk in knots of two to four in '
+      + 'the squares, more in cities and capitals. They come out in the morning, are thickest at midday and are gone by '
+      + 'nightfall. They only stand there (the walkers and townsfolk you meet are unchanged). Off leaves the squares as '
+      + 'empty as in the original.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityCrowds', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
+    id: 'city-paving',
+    group: 'world',
+    title: 'Town paving',
+    note: 'Towns pave their ground by their size: cities lay their streets in setts, edged with raised kerb stones and a '
+      + 'gutter where the paving meets the grass or dirt (a gutter alone along a wall), and their squares in large '
+      + 'flags; towns flag their squares; villages tread their paths to packed earth. Off keeps the original paving '
+      + 'everywhere.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityPaving', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-roofs',
+    group: 'world',
+    title: 'Town roofs',
+    note: 'Towns lay their roofs by their size and land: villages keep thatch and sod, market towns go to cedar shingle '
+      + 'and red tile, cities and capitals to blue and dark slate, the mountains to dark slate, the swamps to grey tile, '
+      + 'the desert cities\' flat roofs to lime plaster; temples, palaces and guild halls take the best. Neighbours '
+      + 'differ, a street keeps a family look, and snow lies on them in winter. Off keeps the original roofs.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityRoofs', initial: true, online: true }),
+  }),
+  Object.freeze({
+    id: 'city-roof-dressing',
+    group: 'world',
+    title: 'Roof dressing',
+    note: 'Town houses get ridge caps along their roofs and chimney stacks with clay pots, smoking where a fire is lit. '
+      + 'Off keeps the original bare roofs.',
+    effect: 'Takes effect when the world next loads.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'cityRoofDressing', initial: true, online: true }),
+  }),
+  Object.freeze({
     id: 'landmarks',
     group: 'world',
     title: 'Landmarks',
