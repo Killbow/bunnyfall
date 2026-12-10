@@ -48,7 +48,9 @@ cells, each checked by summed-area tables (open, road, built cells) and for leve
 Each lot is a kitchen garden (beds of greens), a work yard (a woodpile against the back, a washing line, crates or
 barrels) or now and then a well with a trough. Gardens and yards are fenced in whole 2.4 m lengths of wattle, pickets
 or drystone, by the rank of the town, with a gate on the side nearest a road. A drystone wall is thick, so a `wallPier`
-stands on each corner and either side of its gate, over the ends of its lengths. Lots per town by rank: 6, 12, 18, 24, 30.
+stands on each corner and either side of its gate, over the ends of its lengths. In the desert (`style`) every lot is
+walled in drystone, its fieldstone swapped for sandstone; the fence's draw is still taken, so the lots match. Lots per
+town by rank: 6, 12, 18, 24, 30.
 
 The pieces are in `props/yard.js`, painted in `propArt.js` (records 28 to 35). Review: `node tools/cityPropSheet.mjs
 out.png yard`; offline `node tools/cityPlan.mjs <region> <town> --infill --yards --lot=<n>`; tests

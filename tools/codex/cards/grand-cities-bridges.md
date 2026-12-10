@@ -40,7 +40,8 @@ the bridge's width and 0.3 m a side). Candidates are taken in a seeded order, on
 
 `bridgeMesh` (skybridge.js) builds a timber-framed gallery in the stand-ins of the townhouse kit, dressed in the first house's
 wall and roof: window bays along its sides (all glazed, or in the rhythm of `windowRhythm`), a gabled roof, a plank soffit and oak
-braces under each end, the ends sunk 0.35 m into both walls. It collides like the houses.
+braces under each end, the ends sunk 0.35 m into both walls. It collides like the houses. In the desert (`style`)
+it is masonry with a plastered flat roof, and the plans take `jetty: jettyOf(style)` (no jetty there).
 
 Check: `node --test tools/bridgePlan.test.mjs`; offline `node tools/cityPlan.mjs <region> <town> --infill --bridge=<n>`;
 in game `node tools/streetsProbe.mjs` walks under one.
