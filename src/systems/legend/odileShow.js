@@ -2,12 +2,14 @@
 // ODILE'S STAGE, the staging (Legend chapter 2): what the duel looks and sounds like around its rules
 // (odileStageLaw.js). The host (odileStageHost.js) makes one dressing when the hall stands and hands it the duel's
 // events; this keeps the Legend show (legendShow.js: title card, letterbox, boss bar, score), the band under her song
-// (audio/legendBand.js), the stage light that changes with every verse and pulses on the beat, the beat ring that
-// closes round Odile on every mark (legendZones.js), the crowd's colours (pale while the song holds them, red while
-// they rush, with a warning over a rusher about to reach the player), the strike sparks and the ending, where the
-// crowd crumbles away and the hall is empty again.
+// (audio/legendBand.js), the stage light and lamps that change with every verse and pulse on the beat, the beat ring
+// that closes round Odile on every mark (the foes' ground telegraph, laid out on the song's clock), the crowd's colours
+// (pale while the song holds them, red while they rush, with a warning over a rusher about to reach the player), the
+// strike sparks and the ending, where the crowd crumbles away and the hall is empty again.
 import { createLegendShow } from './legendShow.js';
-import { createLegendZones } from './legendZones.js';
+import { setLiveBlow } from '../../ai/foeBlows.js';
+import { tacticsNow } from '../../ai/tacticsClock.js';
+import { zoneBlow } from '../sifrit/sifritDirector.js';
 import { legendFx, clearLegendFx, LEGEND_TINT } from './legendFx.js';
 import { createLegendBand, bandHits } from '../../audio/legendBand.js';
 import { setBatchEliteGlow } from '../../characters/eliteFoes.js';
@@ -15,7 +17,7 @@ import { setBatchDissolve } from '../../render/dissolve.js';
 import { t as tr } from '../../ui/textManager.js';
 import {
   ODILE_AT, ODILE_AMBIENT, ODILE_BEAT_MS, ODILE_LEAD_BEATS, ODILE_VERSE_BEATS, ODILE_MARK_EVERY, ODILE_VERSES, ODILE_VERSE_WIN,
-  ODILE_VERSE_MS, ODILE_LOSE_MAX, CROWD_CONTACT_M, odileMarkOffset, odileMood, isRusher,
+  ODILE_VERSE_MS, ODILE_LOSE_MAX, CROWD_CONTACT_M, odileMood, isRusher,
 } from './odileStageLaw.js';
 
 export const ODILE_SHOW = Object.freeze({
@@ -104,16 +106,35 @@ const ODILE_GOLD = Object.freeze([1, 0.88, 0.64]);
 /** How close a rusher comes before its warning shows: a little more than a second at its run. */
 export const RUSH_WARN_M = CROWD_CONTACT_M + 2.4;
 const WARN_EVERY_MS = 1100;
+const RING_KEY = Object.freeze({ id: 'odile-beat' });
+const RING_HOLD_MS = 140;
+
+/**
+ * The beat ring: a circle round Odile that fills toward the next mark and lands on it, drawn with the foes' ground
+ * telegraph. It is laid out again every frame from the song's own clock, so it never drifts from the music while the
+ * telegraph's clock (the tactics clock, which a long frame holds back) runs its own pace. None in the weeping verse.
+ * @param {import('./odileStageLaw.js').OdileState} st @param {number} t the song's clock (ms) @param {number} tn the tactics clock (s)
+ */
+export function beatRing(st, t, tn) {
+  if (st.phase !== 'verse' || odileMood(st).hide) return null;
+  const next = st.marks.find((m) => m.at >= t - RING_HOLD_MS);
+  if (!next) return null;
+  const gap = (ODILE_MARK_EVERY * ODILE_BEAT_MS) / 1000, toLand = (next.at - t) / 1000;
+  const final = st.verse >= ODILE_VERSES - 1;
+  return zoneBlow({ shape: 'circle', at: [ODILE_AT[0], ODILE_AT[2]], r: 1.8, color: final ? [1, 0.55, 0.45] : [0.8, 0.92, 1] }, ODILE_AT[1], tn + toLand - gap, tn + toLand);
+}
 const CRUMBLE_S = 2.6;
 
 /**
  * @param {{ hidden?: () => boolean, shake?: (k: number) => void, sound?: (id: number, vol?: number) => void,
- *   makeShow?: (o: any) => any, band?: () => any, zones?: () => any }} [o]
+ *   makeShow?: (o: any) => any, band?: () => any, ring?: (blow: any) => void, tactics?: () => number }} [o]
  */
-export function createOdileDressing({ hidden = () => false, shake = () => {}, sound, makeShow = (o) => createLegendShow(o), band = () => createLegendBand(), zones = () => createLegendZones({}) } = {}) {
+export function createOdileDressing({
+  hidden = () => false, shake = () => {}, sound, makeShow = (o) => createLegendShow(o), band = () => createLegendBand(),
+  ring = (blow) => setLiveBlow(RING_KEY, blow), tactics = tacticsNow,
+} = {}) {
   const show = makeShow({ chapter: 2, name: ODILE_SHOW.name(), epithet: ODILE_SHOW.epithet(), theme: 'brass', ring: '#ffc870', shake, hidden, ...(sound ? { sound } : {}) });
   /** @type {any} */ let drums = null;
-  const beats = zones();
   /** @type {number[]} */ let light = [...ODILE_AMBIENT];
   /** @type {number[]} */ let lit = [...ODILE_AMBIENT];
   /** @type {number[]} */ let lamp = [1, 1, 1];
@@ -138,12 +159,6 @@ export function createOdileDressing({ hidden = () => false, shake = () => {}, so
         drums ??= band();
         drums?.play(bandHits(mood, { beatMs: ODILE_BEAT_MS, lead: ODILE_LEAD_BEATS, beats: ODILE_VERSE_BEATS, markEvery: ODILE_MARK_EVERY }), mood === 'weep' ? 0.4 : 0.5);
       } catch (e) { console.warn('[odile] the band would not play', /** @type {any} */ (e)?.message ?? e); }
-      beats.clear();
-      const hide = odileMood(st).hide, gap = (ODILE_MARK_EVERY * ODILE_BEAT_MS) / 1000;
-      for (let k = 0; k < st.marks.length; k++) {
-        const land = odileMarkOffset(k) / 1000;
-        beats.add({ id: 'beat', shape: 'circle', at: [ODILE_AT[0], ODILE_AT[2]], r: 1.8, color: mood === 'final' ? [1, 0.55, 0.45] : [0.8, 0.92, 1], show: Math.max(0, land - gap + 0.08), land, hidden: hide }, ODILE_AT[1]);
-      }
       show.moment(t, { kicker: ODILE_SHOW.verse(st.verse + 1), main: moodTitle(mood), sub: moodSub(mood), color: mood === 'final' ? '#ff8a70' : '#ffc870', sound: mood === 'weep' ? 1 : 85, ms: 2600 });
       legendFx('circle', ODILE_AT, { scale: 0.8, tint: mood === 'final' ? LEGEND_TINT.red : LEGEND_TINT.odile });
     },
@@ -159,10 +174,10 @@ export function createOdileDressing({ hidden = () => false, shake = () => {}, so
     event(/** @type {import('./odileStageLaw.js').OdileEvent} */ ev, /** @type {number} */ t, /** @type {readonly number[] | null} */ me) {
       if (ev.kind === 'won') { show.cue({ flash: 'rgba(255,214,140,0.35)', sound: 96, vol: 0.6 }); legendFx('burst', head(ODILE_AT, 1), { scale: 0.4, tint: LEGEND_TINT.odile }); }
       else if (ev.kind === 'lost') show.cue({ flash: 'rgba(40,40,80,0.4)', sound: 66, vol: 0.7 });
-      else if (ev.kind === 'restart') { drums?.stop(); beats.clear(); show.lose(t, { main: ODILE_SHOW.fallsApart(), sub: ODILE_SHOW.fromTheTop() }); }
+      else if (ev.kind === 'restart') { drums?.stop(); ring(null); show.lose(t, { main: ODILE_SHOW.fallsApart(), sub: ODILE_SHOW.fromTheTop() }); }
       else if (ev.kind === 'jostle') { show.cue({ flash: 'rgba(170,30,20,0.45)', shake: 1.3, sound: 109, vol: 0.8 }); if (ev.from) legendFx('spark', head(ev.from, 1.2), { scale: 1.2, tint: LEGEND_TINT.red }); }
       else if (ev.kind === 'finished') {
-        drums?.stop(); beats.clear();
+        drums?.stop(); ring(null);
         show.win(t, { main: ODILE_SHOW.finished(), sub: ODILE_SHOW.herName(), sound: 32 });
         endAt = t;
         for (let k = 0; k < 6; k++) legendFx('star', [ODILE_AT[0] + Math.cos(k) * 3, ODILE_AT[1] + 2.2, ODILE_AT[2] + Math.sin(k) * 1.5 + 1], { scale: 0.32, delay: k * 0.18, tint: LEGEND_TINT.odile });
@@ -190,7 +205,7 @@ export function createOdileDressing({ hidden = () => false, shake = () => {}, so
       const lampGoal = /** @type {readonly number[]} */ (ODILE_LAMPS[/** @type {keyof typeof ODILE_LAMPS} */ (mood)] ?? ODILE_LAMPS.idle);
       lamp = lamp.map((v, i) => v + (lampGoal[i] - v) * ease);
       lampLit = lamp.map((v) => v * (1 + pulse * 1.4));
-      beats.frame(null);
+      ring(beatRing(st, t, tactics()));
       if (odile) {
         odile.tint = ODILE_GOLD;
         setBatchEliteGlow(odile, st.phase === 'verse' ? 0.35 + beatPulse(st, t) * 0.65 : st.phase === 'done' ? 0 : 0.3, t / 1000);
@@ -213,8 +228,8 @@ export function createOdileDressing({ hidden = () => false, shake = () => {}, so
       show.frame(t, { frac: bar.frac, ticks: [3 / 5, 1 / 5], callout: bar.callout, fallen: bar.fallen, fallenText: ODILE_SHOW.finished(), song: st.phase === 'verse' ? null : 'odile' });
     },
     /** The song started over from the stage's ask: the ending undone, the band and the ring stopped. */
-    reset(/** @type {any[]} */ crowd = []) { endAt = 0; drums?.stop(); beats.clear(); for (const b of crowd) if (b) setBatchDissolve(b, 0); },
+    reset(/** @type {any[]} */ crowd = []) { endAt = 0; drums?.stop(); ring(null); for (const b of crowd) if (b) setBatchDissolve(b, 0); },
     /** The hall torn down. */
-    close() { drums?.stop(); beats.clear(); show.close(); clearLegendFx(); },
+    close() { drums?.stop(); ring(null); show.close(); clearLegendFx(); },
   };
 }
