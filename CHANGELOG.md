@@ -6,6 +6,8 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-10
 
 - New: The Legend of the Bay begins. When a character reaches Renown 10, its first chapter, "The Last Plea", starts on its own: a Fighters Guild contract leads you to James, a messenger still carrying letters from a fallen city, and a chase across a town at night to take them from him. Party members can help, even below Renown 10.
+- New: Chapter 2 of The Legend of the Bay, "The Unfinished Song", starts at Renown 20 after Legend 1. A tavern's master of songs asks you to play for the crowd or buy a round in three taverns, one a day, then you face Odile Thrane in an empty hall: she sings, her crowd tries to push you off the stage, and you answer five verses by striking on her beat. Finishing it gives Legend 2 and the title "Last Verse".
+- New: Chapter 3, "Do Not Look Up", starts at Renown 30 after Legend 2. The Mages Guild sends you to hold an old star chart up to the night sky and to hold an Engine Fall, which leads to Corvin Ashgale's orrery: break its brass rings by striking both joins of each ring, and keep your eyes on the floor. Finishing it gives Legend 3, the title "Starbreaker" and the aura "Orrery's Turning", three slow brass rings around you.
 - New: Finishing a chapter of The Legend of the Bay raises that character's Legend rank. Legend 1 gives the title "Unsealed".
 - Changed: There is no longer a limit on how much Renown you can earn in an hour.
 - New: Renown earned past Renown 50 is no longer lost. It is saved toward the coming Legend ranks, and at Renown 50 the Renown bar and your account page show it filling toward the next Legend rank (1,345,890 XP each). Renown earned past 50 before this change was not kept.

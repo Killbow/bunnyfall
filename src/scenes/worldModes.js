@@ -141,7 +141,7 @@ import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
 import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
 import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
-import { createJamesChaseHost } from '../systems/legend/jamesChaseHost.js'; import { jamesChaseHit, isJamesChase } from '../world/jamesChase/jamesChaseLocation.js'; import { JAMES_ARRIVE_YAW, JAMES_NIGHT_AMBIENT, JAMES_NIGHT_FOG } from '../systems/legend/jamesChaseLaw.js';   // BUNNYFALL (2026-12-10, Legend chapter 1): James's night chase, a made town
+import { createLegendArenas } from '../systems/legend/legendArenaHosts.js'; import { setLegendSwing } from '../systems/legend/legendBus.js';   // BUNNYFALL (2026-12-10, Legend of the Bay): the chapters' boss arenas, made levels (systems/legend/legendStages.js)
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
 import { KT_ARRIVE } from '../net/ketch/ketchDeck.js';   // KETCH: where the anchor-lift sets a crew down, and its facing
 import { EG_OCCLUDE_CHEST_M } from '../systems/eliteGates/egOcclude.js';   // EG-ZN (section 11.8): the occluders between the camera and the body dithered out
@@ -9871,14 +9871,16 @@ export function createWorldModes(host) {
     if (ok) { cam.yaw = Math.PI; cam.pitch = 0; }   // facing her, as the crack's view showed
     return ok;
   }
-  // BUNNYFALL (2026-12-10, Legend chapter 1): a chase stage's ask takes the player out of a building or a dungeon first, then into the town
-  const jamesChaseHost = createJamesChaseHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), peers: () => (host.peers?.() ?? []).map((p) => p?.feet),
-    enter: (r) => { const go = () => { setTimeout(() => { void enterJamesChase(r); }, 0); }; if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx && !isJamesChase(dungeonLoc)) pendingDungeonExit = go; },
-    leave: () => { if (mode === 'dungeon' && dungeonCtx && isJamesChase(dungeonLoc)) pendingDungeonExit = true; } });
-  async function enterJamesChase(r) {
-    const hit = mode === 'exterior' && playerEntity.health > 0 ? jamesChaseHit({ ...r, site: r.site ?? host.legendSite?.() ?? null }, blocks) : null;
+  // BUNNYFALL (2026-12-10, Legend of the Bay): an arena's ask takes the player out of a building or a dungeon first, then into the arena
+  const legendArenas = createLegendArenas({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), peers: () => (host.peers?.() ?? []).map((p) => p?.feet),
+    hurt: (share) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); },
+    enter: (r) => { const go = () => { setTimeout(() => { void enterLegendArena(r); }, 0); }; if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)?.name !== r.stage) pendingDungeonExit = go; },
+    leave: () => { if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)) pendingDungeonExit = true; } });
+  setLegendSwing((eye, fwd) => { if (mode === 'dungeon') legendArenas.swing(dungeonLoc, eye, fwd); });
+  async function enterLegendArena(r) {
+    const hit = mode === 'exterior' && playerEntity.health > 0 ? legendArenas.hit({ ...r, site: r.site ?? host.legendSite?.() ?? null }, blocks) : null;
     const ok = hit ? await gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;
-    if (ok) { cam.yaw = JAMES_ARRIVE_YAW; cam.pitch = 0; }
+    if (ok) { cam.yaw = legendArenas.host(r.stage)?.arriveYaw ?? 0; cam.pitch = 0; }
     return ok;
   }
   const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
@@ -10285,7 +10287,7 @@ export function createWorldModes(host) {
       if (hit.egHall) standEgHall(ctx, hit.egHall);   // EG-PLAY: an Elite Breach's circle, the same
       if (hit.ketch) ketchDeck.stand(ctx);   // KETCH: a crew's ship, the same
       if (hit.sifritArena) sifritArenaHost.stand(ctx, hit.dfLocation);   // SIFRIT-ARENA: her court's floor, wall and way out, before the start marker is read
-      if (hit.jamesChase) jamesChaseHost.stand(ctx, hit.dfLocation);   // Legend chapter 1: the town's timber, its gate and James, the same
+      if (hit.legendStage) legendArenas.stand(ctx, hit.dfLocation);   // Legend arenas: James's town, Odile's hall, Corvin's orrery, the same
       if (hit.mine) { const p = mineHost.stand(ctx, hit.dfLocation); if (p?.then) { await p.catch((e) => console.warn('[mine] the cavern would not build', e?.message ?? e)); if (!live()) { abandonContext(ctx); dungeonCtx = null; return false; } } }   // BUNNYFALL (2026-11-25, caverns): a mine, the same - BUNNYFALL (2026-12-03, deep caverns): a cavern waits for its build
       if (hit.arenaFloor) standArenaFloor(ctx);   // ARENA2: the floor's gates, before any namer
       // OH-D: DaggerfallDungeon.OnSetDungeon - SetDungeon raises it after LayoutDungeon, before TransitionDungeonInterior
@@ -11341,7 +11343,7 @@ export function createWorldModes(host) {
       if (isGateArena(dungeonLoc)) { const _cl = courtLighting(deadlandsFlash(_deadS)); const _ct = dungeonTrilight(!!renderer.lightingLane, _cl.tri); renderer.setLighting(courtEquatorOf(_ct), 0, undefined, _ct); renderer.setMoonlight(_cl.key); }   // WB6a: the court is no dungeon - lit red from the sky, orange from the fire under it, and by the vortex's fire from behind the boss (the moon's term: the one directional light a dungeon frame leaves dark); the lane's dark rides the trilight as the fog's does   // WB6b: a strike in the sky flares over it, the moment the sky draws it
       if (isSdRealm(dungeonLoc)) { const _rl = realmLighting(); const _rt = dungeonTrilight(!!renderer.lightingLane, _rl.tri, _hourTri); renderer.setLighting(courtEquatorOf(_rt), 0, undefined, _rt); renderer.setMoonlight(_rl.key); }   // SD5a: the Hour's brass light and its clock-face's key, the court's way
       if (isEgHall(dungeonLoc)) { const _el = egHallLighting(dungeonLoc.egCircle); const _et = dungeonTrilight(!!renderer.lightingLane, _el.tri, _hourTri); renderer.setLighting(courtEquatorOf(_et), 0, undefined, _et); renderer.setMoonlight(_el.key); }   // EG-PLAY: the Spire's light, the Hour's way
-      if (isJamesChase(dungeonLoc)) renderer.setLighting(new Float32Array(JAMES_NIGHT_AMBIENT), 0);   // Legend chapter 1: the town under the moon
+      const _lgLook = legendArenas.look(dungeonLoc); if (_lgLook) renderer.setLighting(new Float32Array(_lgLook.ambient), 0);   // Legend arenas: each its own light
       if (isArenaFloor(dungeonLoc)) renderer.setLighting(new Float32Array(ARENA_FLOOR_AMBIENT), 0);   // ARENA2: an open sky over the sand at the torches' hour - the stands seen across it, not a dungeon's dark
       // AUDIT 26 F001: a dungeon mesh is textured by SetDungeonTextures
       // (DaggerfallMesh.cs:153-169), which calls GetMaterial with NO
@@ -11351,7 +11353,7 @@ export function createWorldModes(host) {
       // emission tint is one renderer global: before this every
       // non-exterior host simply inherited whatever the exterior last
       // wrote, so a dungeon entered at night glowed amber.
-      renderer.setWindowEmission(windowEmissionRGB(isJamesChase(dungeonLoc) ? 'night' : 'day'));   // Legend chapter 1: the town's windows lit at night
+      renderer.setWindowEmission(windowEmissionRGB(_lgLook?.night ? 'night' : 'day'));   // Legend arenas: James's town's windows lit at night
       // ROAD-B (b3): UnderwaterFog.UpdateFog (UnderwaterFog.cs:39-81),
       // called where PlayerEnterExit.Update calls it - every frame the
       // player is inside a dungeon and over a block (:349-352). The
@@ -11359,7 +11361,7 @@ export function createWorldModes(host) {
       // BASE it hands the fog, which backs it up on the dry frames and
       // restores it on surfacing.
       { const _fog = dungeonFog(!!renderer.lightingLane, betterAmbience.dungeonFog() ?? DUNGEON_FOG); applyFog(renderer, dungeonCtx.underwaterFogSettings?.(cam.pos[1], player.pos, _fog) ?? _fog); }
-      if (isJamesChase(dungeonLoc)) applyFog(renderer, dungeonFog(!!renderer.lightingLane, JAMES_NIGHT_FOG));   // Legend chapter 1: the night haze over the town
+      if (_lgLook) applyFog(renderer, dungeonFog(!!renderer.lightingLane, _lgLook.fog));   // Legend arenas: each its own haze
       if (isArenaFloor(dungeonLoc)) applyFog(renderer, dungeonFog(!!renderer.lightingLane, ARENA_FLOOR_FOG));   // ARENA2: the night air over the colosseum, thin enough to see the far tiers
       if (isSdRealm(dungeonLoc)) { applyFog(renderer, dungeonFog(!!renderer.lightingLane, SD_REALM_FOG, _hourFog), _hourFogColor); renderer.setSceneGrade?.(SD_HOUR_GRADE); }   // SD5a: the Hour's brass haze over the dungeon's; SD-LOOK: and its grade - the eye held down, the void black   // AUDIT SD IV (R5): into kept ones, nothing made
       if (isEgHall(dungeonLoc)) { applyFog(renderer, dungeonFog(!!renderer.lightingLane, egHallFog(dungeonLoc.egCircle), _hourFog), _hourFogColor); renderer.setSceneGrade?.(egHallGrade(dungeonLoc.egCircle)); egCircleFrame(mwv.eye); }   // EG-PLAY: the Spire's haze; EG-LOOK: its band's own haze and grade (world/eliteGates/egAtmos.js); its portcullises stood or sunk, its ruin and wreck placed about the eye (scenes/eliteGates/egCircleHost.js)
@@ -11398,7 +11400,7 @@ export function createWorldModes(host) {
       if (isGateArena(dungeonLoc)) { const _court = withCourtLights(_dgLit, [...(host.gateCourtLights?.() ?? []), ...courtLightsNear(cam.pos, planOfDay(dungeonLoc.gate))]); renderer.setPointLights(_court.data, null, _court.colors); }
       if (isSdRealm(dungeonLoc)) { const _hour = realmLightsWith(_dgLit, host.sdRealmLights?.() ?? NO_LIGHTS, cam.pos, host.sdLampDim?.() ?? null); renderer.setPointLights(_hour.data, null, _hour.colors); }   // SD5a: the Hour's lamps, after the player's own lights, nearest first; SD9e: the spoils' light before them, as the court's; AUDIT SD II (L2 F9): into the realm's own arrays, made once; SD-LOOK S7: the arena's dimmed through the Reset
       if (isEgHall(dungeonLoc)) { const _sp = egLightsWith(_dgLit, host.egLights?.() ?? NO_LIGHTS, egCircle.lamps(), cam.pos); renderer.setPointLights(_sp.data, null, _sp.colors); }   // EG-PLAY: the Spire's lamps after the player's own lights, the fight's glows before them
-      if (isJamesChase(dungeonLoc)) jamesChaseHost.frame(dungeonLoc, playerEntity.health > 0 ? player.pos : null);   // Legend chapter 1: James, the Dead Letters, the catch
+      if (_lgLook) legendArenas.frame(dungeonLoc, playerEntity.health > 0 ? player.pos : null, { yaw: cam.yaw, pitch: cam.pitch, eye: cam.pos });   // Legend arenas: James's run, Odile's verses, Corvin's rings
       sifritArenaHost.frame(dungeonLoc, player.pos); sifritDirector.frame(isSifritArena(dungeonLoc) ? 'court' : null);   // SIFRIT-ARENA: the hall's rift to walk into, the court's rift home
       if (isMine(dungeonLoc)) mineHost.frame(player.pos);   // BUNNYFALL (2026-11-25, caverns): the mine's hello and its collapse - (2026-12-03, deep caverns): and the halls the feet reach
       const _ktLook = isKetchShip(dungeonLoc) ? ketchDeck.frameLook(mwv.eye, _dgLit, skyMinutes() % 1440) : null;   // KETCH: the deck's hour (its light, its haze, its sun) or below decks' lamps; the ship's lamps and the fight's glows after my own lights
@@ -11419,7 +11421,7 @@ export function createWorldModes(host) {
       drawDungeonMovers(renderer, dungeonCtx);   // AUDIT SD II (L2 F11): a draw that says it is hidden (the Hour's gone steps and bodies) is no draw, and no shadow's record; SD-LOOK: a draw's own texRemap (a state's records), `noShadow` (a part that turns rebuilds no cube) and `culled` (a stage out of sight) - each read only where a draw carries it
       host.drawModeMeshes?.();   // CSA-C: a boat on the dungeon's water
       drawCrownHall({ proj, view, eye: mwv.eye });   // CROWN-HALL: the throne room's board, chest and banners - opaque, before the flats
-      drawArenaWall(); if (isArenaFloor(dungeonLoc) || isKetchShip(dungeonLoc) || isJamesChase(dungeonLoc)) host.drawSky?.(cam.yaw, cam.pitch + (host.climbFeel?.pitch?.() ?? 0), fieldOfView() + (host.climbFeel?.fovRad() ?? 0), largeHudWorldAspect(canvas.clientWidth, canvas.clientHeight), renderer.worldViewportPx ?? [0, 0, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight], isJamesChase(dungeonLoc));   // ARENA5: the Hall of Champions' plaques - opaque, before the flats; HOTFIX 1003l (live: "the private sessions are missing the sky and the entrance is black"): the floor is drawn as a dungeon, cleared to black - the world's own sky over it now, after the opaque level (it shades only what nothing nearer claimed) and before the flats
+      drawArenaWall(); if (isArenaFloor(dungeonLoc) || isKetchShip(dungeonLoc) || legendArenas.look(dungeonLoc)?.sky) host.drawSky?.(cam.yaw, cam.pitch + (host.climbFeel?.pitch?.() ?? 0), fieldOfView() + (host.climbFeel?.fovRad() ?? 0), largeHudWorldAspect(canvas.clientWidth, canvas.clientHeight), renderer.worldViewportPx ?? [0, 0, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight], !!legendArenas.look(dungeonLoc)?.gazing);   // ARENA5: the Hall of Champions' plaques - opaque, before the flats; HOTFIX 1003l (live: "the private sessions are missing the sky and the entrance is black"): the floor is drawn as a dungeon, cleared to black - the world's own sky over it now, after the opaque level (it shades only what nothing nearer claimed) and before the flats
       if (isGateArena(dungeonLoc)) host.drawGateBackdrop?.({ proj, view, eye: mwv.eye });   // WB6a: the Deadlands' sea and sky - after the court's solid geometry, so they burn only where they show (PERF2's law), before its flats, so a flat blended over the sky lands on it
       if (isSdRealm(dungeonLoc)) host.drawSdSky?.({ proj, view, eye: mwv.eye });   // SD5b: the Hour's sky - after its islands, before its flats (PERF2's law)
       if (isEgHall(dungeonLoc)) host.drawEgSky?.({ proj, view, eye: mwv.eye });   // EG-PLAY; EG-G2: the Spire's own sky (render/eliteGates/egSkyPass.js - its band's void and the Spire's underside)
@@ -13754,8 +13756,8 @@ export function createWorldModes(host) {
     sifritCrackOpen: (entry, site) => (mode === 'exterior' ? sifritArenaHost.open(null, entry, player.pos, cam.yaw, site) : false),   // SIFRIT-ARENA: a crack in the open world (the lab's test, in front of Privateer's Hold)
     sifritArenaHere: () => mode === 'dungeon' && isSifritArena(dungeonLoc), sifritArenaWon: () => sifritArenaHost.won(),   // SIFRIT-ARENA: her court stood in, and her fall
     sifritArenaCentre: () => sifritArenaHost.centre(), enterSifritArena,
-    jamesChaseHere: () => mode === 'dungeon' && isJamesChase(dungeonLoc), jamesChaseState: () => jamesChaseHost.state(), jamesChaseAsk: (part) => jamesChaseHost.ask({ part }),
-    jamesChasePose: (x, y, z, yaw, pitch) => { if (mode !== 'dungeon' || !isJamesChase(dungeonLoc)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(x, y, z); cam.pos = [...player.eye]; cam.yaw = yaw; cam.pitch = pitch; return true; },   // Legend chapter 1: the town stood in, James's state, a leg asked, a pose (the probe's)
+    legendArenaState: () => (mode === 'dungeon' ? legendArenas.state(dungeonLoc) : null), legendArenaAsk: (name, part) => legendArenas.host(name)?.ask({ part }) ?? false,
+    legendArenaPose: (x, y, z, yaw, pitch) => { if (mode !== 'dungeon' || !legendArenas.hostOf(dungeonLoc)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(x, y, z); cam.pos = [...player.eye]; cam.yaw = yaw; cam.pitch = pitch; return true; },   // Legend arenas: the arena stood in and its state, a part asked, a pose (the probe's)
     mineHere: () => (mode === 'dungeon' && isMine(dungeonLoc) ? mineHost.here() : null),   // BUNNYFALL (2026-11-25, caverns): the mine stood in
     mineStruck: (n) => mineHost.struck(n), mineHeard: (w) => mineHost.heard(w),
     ktShip: () => (mode === 'dungeon' && isKetchShip(dungeonLoc) ? dungeonLoc.ketch : null),   // KETCH: the crew's ship under this player - its voyage, its captain, its room

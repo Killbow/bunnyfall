@@ -32,6 +32,7 @@ import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
 import { legendActionTemplates } from '../legend/legendActions.js';
+import { legendWatchTemplates } from '../legend/legendWatchActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
 import { hearActs } from '../questlines/qlActs.js';
@@ -342,6 +343,7 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   for (const template of questlineActionTemplates()) machine.registerAction(template);
   for (const template of vampireActionTemplates()) machine.registerAction(template);
   for (const template of legendActionTemplates()) machine.registerAction(template);
+  for (const template of legendWatchTemplates()) machine.registerAction(template);   // Legend chapter 3: `legend watch sky`
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);

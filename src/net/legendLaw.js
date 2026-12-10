@@ -68,5 +68,15 @@ export function renownNextMarkXp(/** @type {number} */ xp) {
 // The titles an account holds for the highest Legend rank any of its characters reached (players.legend_best), read by
 // titlesHeld (server-account/src/titles.js). Each rank's chapter adds its title here when it is built.
 /** @type {ReadonlyArray<readonly [number, string]>} */
-export const LEGEND_TITLES = Object.freeze([Object.freeze(/** @type {const} */ ([1, 'unsealed']))]);
+export const LEGEND_TITLES = Object.freeze([
+  Object.freeze(/** @type {const} */ ([1, 'unsealed'])),
+  Object.freeze(/** @type {const} */ ([2, 'lastverse'])),
+  Object.freeze(/** @type {const} */ ([3, 'starbreaker'])),
+]);
 export const legendTitlesFor = (/** @type {unknown} */ best) => LEGEND_TITLES.filter(([rank]) => legendRankOf(best) >= rank).map(([, id]) => id);
+
+// The auras the same rank grants (aurasHeld, server-account/src/titles.js): Legend 3, 5, 8, 9 and 10 each add one when
+// their chapter is built.
+/** @type {ReadonlyArray<readonly [number, string]>} */
+export const LEGEND_AURAS = Object.freeze([Object.freeze(/** @type {const} */ ([3, 'orreryturning']))]);
+export const legendAurasFor = (/** @type {unknown} */ best) => LEGEND_AURAS.filter(([rank]) => legendRankOf(best) >= rank).map(([, id]) => id);

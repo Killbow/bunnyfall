@@ -105,6 +105,8 @@ export const TITLE_TEXT = Object.freeze({
   merchantprince: 'Merchant Prince',
   coinsovereign: 'Coin Sovereign',
   unsealed: 'Unsealed',   // BUNNYFALL: Legend 1, The Legend of the Bay
+  lastverse: 'Last Verse',   // BUNNYFALL: Legend 2
+  starbreaker: 'Starbreaker',   // BUNNYFALL: Legend 3
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -129,6 +131,7 @@ export const AURA_TEXT = Object.freeze({
   sagesmoke: "Sage's Smoke",
   gildedledger: 'Gilded Ledger',
   goldenscales: 'Golden Scales',
+  orreryturning: "Orrery's Turning",   // BUNNYFALL: Legend 3
 });
 
 const SHADOW_BLACK = Object.freeze([0.051, 0.027, 0.035, 1]);
@@ -277,6 +280,8 @@ export const TITLE_RGBA = Object.freeze({
   merchantprince: Object.freeze([0.95, 0.78, 0.20, 1]),
   coinsovereign: Object.freeze([1, 0.86, 0.10, 1]),
   unsealed: Object.freeze([0.80, 0.30, 0.26, 1]),   // BUNNYFALL: sealing-wax red, a letter opened
+  lastverse: Object.freeze([0.62, 0.50, 0.86, 1]),   // BUNNYFALL: a song's violet
+  starbreaker: Object.freeze([0.86, 0.66, 0.30, 1]),   // BUNNYFALL: an orrery's brass
 });
 
 export const TITLE_GRADIENT = Object.freeze({
@@ -457,7 +462,7 @@ export function glyphBadges(peer) {
 }
 
 export const badgeClass = (kind, key) => `${kind}-${key}`;
-export const AURA_PAINT = Object.freeze({ dagonfire: 'gatebreaker', oblivionward: 'aegis', radiance: 'primarch', shadowcloak: 'shadowfang', seraphwings: 'founder', resonance: 'crystalfist', turninghour: 'hourbreaker', firsthour: 'hoursfirst', maelstrom: 'coilbreaker', islandhero: 'lonebeacon', beaconlight: 'kynbane', burningstair: 'wellheadwalker', firstlight: 'spirefirst', lilacwarren: 'wikimaid', witchfire: 'witchwarden', sagesmoke: 'nirnrootsage', nyxveil: 'heartwarden', sentinelbanner: 'bannerbearer' });
+export const AURA_PAINT = Object.freeze({ dagonfire: 'gatebreaker', oblivionward: 'aegis', radiance: 'primarch', shadowcloak: 'shadowfang', seraphwings: 'founder', resonance: 'crystalfist', turninghour: 'hourbreaker', firsthour: 'hoursfirst', maelstrom: 'coilbreaker', islandhero: 'lonebeacon', beaconlight: 'kynbane', burningstair: 'wellheadwalker', firstlight: 'spirefirst', lilacwarren: 'wikimaid', witchfire: 'witchwarden', sagesmoke: 'nirnrootsage', nyxveil: 'heartwarden', sentinelbanner: 'bannerbearer', orreryturning: 'starbreaker' });
 const CSS_NAME = { backgroundImage: 'background-image', webkitBackgroundClip: '-webkit-background-clip', backgroundClip: 'background-clip', webkitTextFillColor: '-webkit-text-fill-color', webkitTextStroke: '-webkit-text-stroke', fontWeight: 'font-weight', textShadow: 'text-shadow', filter: 'filter' };
 const wordCss = (t) => {
   const p = titlePaint(titleBadge({ title: t }));

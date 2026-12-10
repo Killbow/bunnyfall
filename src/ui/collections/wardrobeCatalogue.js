@@ -165,6 +165,8 @@ export const WARDROBE = Object.freeze({
     merchantprince: E('world', 'open', () => t('coll.how.merchantprince', 'Earn 2,000,000 gold selling at your own shop counter.')),
     coinsovereign: E('world', 'open', () => t('coll.how.coinsovereign', 'Earn 10,000,000 gold selling at your own shop counter.')),
     unsealed: E('legend', 'open', () => t('coll.how.unsealed', 'Finish chapter 1 of The Legend of the Bay.')),
+    lastverse: E('legend', 'open', () => t('coll.how.lastverse', 'Finish chapter 2 of The Legend of the Bay.')),
+    starbreaker: E('legend', 'open', () => t('coll.how.starbreaker', 'Finish chapter 3 of The Legend of the Bay.'), { with: ['aura:orreryturning'] }),
     spirewalker: E('spire', 'open', redoubt('spirewalker')),
     beaconlighter: E('spire', 'open', redoubt('beaconlighter')),
     kynbane: E('spire', 'open', redoubt('kynbane'), { with: ['aura:beaconlight'] }),
@@ -224,6 +226,7 @@ export const WARDROBE = Object.freeze({
     goldenscales: E('world', 'open', () => t('coll.how.goldenscales', 'Earn 10,000,000 gold selling at your own shop counter.'), { look: () => t('coll.look.goldenscales', 'A wider, paler ring of flame, bright gold shading to white, as if a merchant’s scales were weighing the air around you.') }),
     witchfire: E('festival', 'seasonal', wyrd('aura:witchfire'), { look: () => t('coll.look.witchfire', 'A coven’s green fire around your feet, with tallow candles burning in its ring.') }),
     sagesmoke: E('bestowed', 'bestowed', bestowed, { with: ['title:nirnrootsage', 'glyph:nirnrootsage'], look: () => t('coll.look.sagesmoke', 'Smoke billowing around you, nirnroots circling your waist, and small green runes glowing around your feet.') }),
+    orreryturning: E('legend', 'open', () => t('coll.how.orreryturning', 'Finish chapter 3 of The Legend of the Bay.'), { with: ['title:starbreaker'], look: () => t('coll.look.orreryturning', 'Three thin brass rings turning slowly around your chest, each with a bead of light riding it.') }),
   }),
   icon: Object.freeze({
     tallowskull: E('festival', 'seasonal', wyrd('icon:tallowskull')),

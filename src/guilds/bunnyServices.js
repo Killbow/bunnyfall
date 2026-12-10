@@ -12,6 +12,7 @@ import { tavernWords, TIP_CHOICES } from '../trade/tavern/tavernLaw.js';
 import { fortuneTavernRows } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 import { counterRuns } from '../net/counterLaw.js';
 import { counterMembersLine } from '../trade/counter/counterWords.js';
+import { noteAct } from '../systems/questlines/qlActs.js';
 
 export const QUEST_REP = 2;
 export const BARD_NOTE_GOLD = 12;
@@ -114,6 +115,16 @@ export function bunnyHallServices(doors) {
   };
 }
 
+// Legend chapter 2 (src/quests/files/LG02.js): a crowd that heard you play or drank your round talks about the song.
+// Counted once per tavern per game day, so one tavern cannot stand in for three. Kept for this session only.
+const crowdHeardOn = new Map();
+export function noteTavernCrowd(/** @type {string} */ where, /** @type {number} */ day) {
+  if (!where || crowdHeardOn.get(where) === day) return false;
+  crowdHeardOn.set(where, day);
+  noteAct('tavern-crowd');
+  return true;
+}
+
 /**
  * @param {{ entity: any, where: string, day: number, perform: (onDone: (hits: number, song?: { perfect: number, good: number, total: number, seconds?: number } | null) => string[], hooks?: { keepAlive: () => void, onCancel: () => void }) => void, notes: number,
  *   tavern?: any, say?: (s: string) => void, festival?: any, region?: number, city?: string, roomShare?: (() => number) | null }} o
@@ -141,7 +152,7 @@ export function bunnyTavernRows({ entity, where, day, perform, notes, tavern = n
           gainRep(entity, 'bards', rep);
           const favor = songFavor(song?.seconds ?? 0);
           tavernProgress().favor += favor;
-          if (hits > 0) tavernReputation(entity, tavernProgress(), region, city);
+          if (hits > 0) { tavernReputation(entity, tavernProgress(), region, city); noteTavernCrowd(where, day); }
           return [
             song ? t('bguild.bards.resultSong', 'You struck {hits} of {notes} notes.', { hits: song.perfect + song.good, notes: song.total }) : t('bguild.bards.result', 'You struck {hits} of {notes} notes.', { hits, notes }),
             ...crowd.lines,
@@ -154,7 +165,11 @@ export function bunnyTavernRows({ entity, where, day, perform, notes, tavern = n
     }
   }
   if (social) {
-    rows.push({ code: 'KeyB', label: tavernWords.buy(social.price()), action: later(() => { for (const l of social.buyRound()) say(l); }) });
+    rows.push({ code: 'KeyB', label: tavernWords.buy(social.price()), action: later(() => {
+      const lines = social.buyRound();
+      if (lines[0] !== tavernWords.poor()) noteTavernCrowd(where, day);
+      for (const l of lines) say(l);
+    }) });
     social.bardsNear().slice(0, 2).forEach((/** @type {{ id: string, name: string }} */ b, /** @type {number} */ i) => {
       const gold = TIP_CHOICES[1] ?? TIP_CHOICES[0];
       rows.push({ code: `Digit${i + 1}`, label: tavernWords.tip(b.name, gold, String(i + 1)), action: later(() => { for (const l of social.tipBard(b.id, gold)) say(l); }) });

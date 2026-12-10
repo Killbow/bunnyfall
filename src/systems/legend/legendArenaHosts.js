@@ -1,0 +1,16 @@
+// @ts-check
+// BUNNYFALL: the Legend arenas the world holds, one host each (legendStages.js): James's night town (chapter 1),
+// Odile's empty hall (chapter 2) and Corvin's orrery (chapter 3). Built once by the world (scenes/worldModes.js) with
+// what every arena may ask of it.
+import { createLegendStages } from './legendStages.js';
+import { createJamesChaseHost } from './jamesChaseHost.js';
+import { createOdileStageHost } from './odileStageHost.js';
+import { createOrreryHost } from './orreryHost.js';
+
+/**
+ * @param {{ renderer: any, say: (text: string) => void, enter: (r: any) => void, leave: () => void, loc: () => any,
+ *   feet: () => number[]|null, peers: () => Array<number[]|null|undefined>, hurt: (share: number) => void }} deps
+ */
+export function createLegendArenas(deps) {
+  return createLegendStages([createJamesChaseHost(deps), createOdileStageHost(deps), createOrreryHost(deps)]);
+}

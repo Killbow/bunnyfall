@@ -7,7 +7,7 @@ import { patreonTitlesOf } from './patreon.js';
 import { SD_HONOUR_TITLE, SD_HONOUR_AURA } from './sds.js';
 import { SERPENT_HONOUR_TITLE, SERPENT_HONOUR_AURA } from './serpents.js';
 import { counterTitlesFor } from '../../src/net/counterLaw.js';
-import { legendTitlesFor } from '../../src/net/legendLaw.js';
+import { legendTitlesFor, legendAurasFor } from '../../src/net/legendLaw.js';
 import { counterAurasFor } from '../../src/net/counterShopLaw.js';
 import { farmTitlesFor, FARM_TITLE_AURA } from '../../src/net/farm/farmWorkLaw.js';
 import { EG_HONOUR, EG_HONOUR_TITLES, EG_HONOUR_AURA, EG_CHAMPION_TITLE, EG_FIRST_TITLE, EG_FIRST_AURA } from './egHonours.js';
@@ -168,6 +168,7 @@ export function aurasHeld(player, env) {
   if (typeof player?.handle === 'string' && player.handle) for (const t of farmTitlesFor(player?.farm_work)) { const a = FARM_TITLE_AURA[t]; if (a && !held.includes(a)) held.push(a); }
   if (typeof player?.handle === 'string' && player.handle) for (const a of counterAurasFor(player?.counter_ledger)) if (!held.includes(a)) held.push(a);   // Merchant's Counter ledger auras
   if (typeof player?.handle === 'string' && player.handle && Number(player?.sentinel_given) >= SENTINEL_DONOR_PIECES) held.push(SENTINEL_DONOR_AURA);   // BUNNYFALL: Sentinel's Banner with its title
+  if (typeof player?.handle === 'string' && player.handle) for (const a of legendAurasFor(Number(player?.legend_best))) if (!held.includes(a)) held.push(a);   // BUNNYFALL: Legend rank auras
   return held;
 }
 

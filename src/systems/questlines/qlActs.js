@@ -33,6 +33,15 @@ export const ACT_KINDS = Object.freeze({
   'james-market': 'legend',
   'james-roofs': 'legend',
   'james-stable': 'legend',
+  // Legend chapter 2: a tavern crowd got talking (a song played or a round bought, once a tavern a day), and Odile's
+  // song finished on her stage (src/systems/legend/odileStage*.js).
+  'tavern-crowd': 'legend',
+  'odile-song': 'legend',
+  // Legend chapter 3: the night sky read through Corvin's chart (legendSkyWatch.js), an Engine Fall held by a fighter
+  // in its circle, and Corvin's orrery stilled (src/systems/legend/orrery*.js).
+  'stars-read': 'legend',
+  'engine-held': 'legend',
+  'corvin-orrery': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

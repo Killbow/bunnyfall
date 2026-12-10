@@ -163,5 +163,5 @@ export function jamesChaseHit(r, blocks) {
   if (!r || typeof r.key !== 'string' || !Number.isInteger(r.px) || !Number.isInteger(r.py)) return null;
   const site = r.site ?? null;
   const dfLocation = jamesChaseLocation({ key: r.key, px: r.px, py: r.py, regionIndex: site?.regionIndex ?? -1, regionName: site?.regionName ?? '', climate: site?.climate ?? undefined });
-  return { dfLocation, blocksFile: jamesChaseBlocks(blocks), jamesChase: dfLocation.jamesChase, climateBase: site?.climateBase ?? 2, season: site?.season ?? 0, group: `james:${r.key}`, door: null, dfBlock: null, recordIndex: -1 };
+  return { dfLocation, blocksFile: jamesChaseBlocks(blocks), jamesChase: dfLocation.jamesChase, legendStage: 'james', climateBase: site?.climateBase ?? 2, season: site?.season ?? 0, group: `james:${r.key}`, door: null, dfBlock: null, recordIndex: -1 };
 }

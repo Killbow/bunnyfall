@@ -4,7 +4,7 @@
 // (world/jamesChase/), the later ones switch the leg in place. James runs by the rules of jamesChaseLaw.js, drawn as a
 // billboard; a catch notes the stage's act (systems/questlines/qlActs.js), which party credit shares. After the last
 // letter the gate carries everyone out. The way out is the palisade's gate, pressed like a dungeon exit.
-import { isJamesChase } from '../../world/jamesChase/jamesChaseLocation.js';
+import { isJamesChase, jamesChaseHit } from '../../world/jamesChase/jamesChaseLocation.js';
 import { buildJamesTimber, jamesTimberPictures, JAMES_TIMBER_ART } from '../../world/jamesChase/jamesChaseModel.js';
 import { identity } from '../../world/mat4.js';
 import { registerRunSpeedMod, registerFootSpeedMod } from '../../player/motor.js';
@@ -12,7 +12,7 @@ import { noteAct } from '../questlines/qlActs.js';
 import { setLegendArena, legendRoomKey } from './legendBus.js';
 import { t } from '../../ui/textManager.js';
 import {
-  JAMES_EXIT_AT, JAMES_EXIT, JAMES_TEXT, JAMES_LEG_ORDER, JAMES_DONE_HOLD_S, LETTER_SLOW, LETTER_SLOW_S,
+  JAMES_EXIT_AT, JAMES_EXIT, JAMES_TEXT, JAMES_LEG_ORDER, JAMES_DONE_HOLD_S, LETTER_SLOW, LETTER_SLOW_S, JAMES_ARRIVE_YAW, JAMES_NIGHT_AMBIENT, JAMES_NIGHT_FOG,
   jamesLegOf, jamesStart, jamesStep, jamesFeet, lettersAt, letterTouches, jamesChasePixel,
 } from './jamesChaseLaw.js';
 
@@ -37,7 +37,8 @@ export function jamesChaseExitDoor() {
 }
 
 /**
- * @param {{ renderer: any, say: (text: string) => void, enter: (r: { key: string, px: number, py: number }) => void, leave: () => void,
+ * A Legend arena host (legendStages.js): `enter` asks the world for the made level named `stage: 'james'`.
+ * @param {{ renderer: any, say: (text: string) => void, enter: (r: { stage: string, key: string, px: number, py: number }) => void, leave: () => void,
  *   loc?: () => any, feet?: () => number[] | null, peers?: () => Array<number[] | null | undefined>, now?: () => number, clock?: () => number,
  *   note?: (act: string) => void }} deps
  */
@@ -50,10 +51,15 @@ export function createJamesChaseHost({ renderer, say, enter, leave, loc = () => 
   const legWord = (/** @type {string} */ leg) => (leg === 'roofs' ? JAMES_TEXT.roofs : leg === 'stable' ? JAMES_TEXT.stable : JAMES_TEXT.market);
   const setSlow = (/** @type {boolean} */ on) => { const f = on ? () => LETTER_SLOW : null; registerRunSpeedMod(SLOW, f); registerFootSpeedMod(SLOW, f); };
 
-  /** @type {any} */
+  /** @type {import('./legendStages.js').LegendStageHost} */
   const api = {
+    name: 'james',
+    isHere: isJamesChase,
+    hit: (r, blocks) => jamesChaseHit(r, blocks),
+    arriveYaw: JAMES_ARRIVE_YAW,
+    look: Object.freeze({ ambient: JAMES_NIGHT_AMBIENT, fog: JAMES_NIGHT_FOG, night: true, sky: true, gazing: true }),
     /** A chase stage began: switch the leg here, or take the player into the town for it. */
-    ask(/** @type {{ part?: string|null }} */ ask) {
+    ask(ask) {
       const leg = jamesLegOf(ask?.part ?? 'market')?.id ?? 'market';
       if (town && isJamesChase(loc())) {
         if (town.st.leg !== leg || town.st.phase === 'taken') { town.st = jamesStart(leg); town.done = false; say(word(legWord(leg))); }
@@ -61,11 +67,11 @@ export function createJamesChaseHost({ renderer, say, enter, leave, loc = () => 
       }
       asked = leg;
       const key = legendRoomKey() ?? 'solo';
-      enter({ key, ...jamesChasePixel(key) });
+      enter({ stage: 'james', key, ...jamesChasePixel(key) });
       return true;
     },
     /** Stand the town's timber into a built context, before the start marker is read. */
-    stand(/** @type {any} */ ctx, /** @type {any} */ where) {
+    stand(ctx, where) {
       if (!ctx || !isJamesChase(where)) return;
       const model = buildJamesTimber(), pics = jamesTimberPictures();
       let mesh = null;
@@ -97,7 +103,7 @@ export function createJamesChaseHost({ renderer, say, enter, leave, loc = () => 
       });
     },
     /** Every frame in the town: James's step, the Dead Letters, the catch and the way home after the last one. */
-    frame(/** @type {any} */ where, /** @type {number[] | null} */ at) {
+    frame(where, at) {
       if (!town || !isJamesChase(where)) return;
       const t0 = now(), dt = Math.min(0.25, Math.max(0, (t0 - town.last) / 1000));
       town.last = t0;
@@ -124,7 +130,6 @@ export function createJamesChaseHost({ renderer, say, enter, leave, loc = () => 
       setSlow(t0 < town.slowUntil);
       if (town.done && town.doneAt && t0 >= town.doneAt) { town.doneAt = 0; leave(); }
     },
-    here: () => !!town,
     /** For tests and the probe: James's state, his feet and the leg. */
     state: () => (town ? { ...town.st, feet: jamesFeet(town.st)?.at ?? null, done: town.done } : null),
   };

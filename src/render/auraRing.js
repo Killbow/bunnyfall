@@ -455,6 +455,40 @@ export function sageCardsInto(cards, looks, t, kindle, at, eye) {
   return cards;
 }
 
+// BUNNYFALL (Legend 3): ORRERY'S TURNING - an armillary of three thin brass rings about the chest, each tilted off level
+// by its own angle and turned slowly about the vertical, a bead riding round each and a gleam running along them. It
+// has no wall and only a faint pool at the feet: the rings are its cards (ORRERY_RINGS.length * ORRERY_SEGS of them).
+// `r` the ring's radius (m), `tilt` its angle off level (rad), `phase` where its turn starts (rad), `dir` which way.
+// The steepest ring keeps under 1.6 m and stays 0.35 m or more out from the body's axis where it passes the shoulders,
+// so no ring crosses the head.
+export const ORRERY_RINGS = Object.freeze([
+  Object.freeze({ r: 0.5, tilt: 0.25, phase: 0, dir: 1 }),
+  Object.freeze({ r: 0.55, tilt: 0.55, phase: 2.1, dir: -1 }),
+  Object.freeze({ r: 0.6, tilt: 0.85, phase: 4.2, dir: 1 }),
+]);
+export const ORRERY_SEGS = 32;
+export const ORRERY_W = 0.03;
+export const ORRERY_DROP_M = 0.32;
+export const ORRERY_BOB_M = 0.02;
+export const ORRERY_BEAD_M = 0.035;
+export const ORRERY_POOL_R = 0.7;
+// The rings' turns and beads, one rate a ring; the gleam and the bob shared.
+export const ORRERY_HZ = Object.freeze({ turn: Object.freeze([1 / 40, 1 / 60, 1 / 30]), bead: Object.freeze([1 / 10, 1 / 8, 1 / 12]), gleam: 1 / 6, bob: 1 / 4 });
+export const orreryRatesWhole = () => [...ORRERY_HZ.turn, ...ORRERY_HZ.bead, ORRERY_HZ.gleam, ORRERY_HZ.bob]
+  .every((r) => r > 0 && Number.isInteger(Math.round(r * AURA_CLOCK_PERIOD * 1e6) / 1e6));
+export const ORRERY_RGB = Object.freeze({ brass: Object.freeze([0.78, 0.56, 0.24]), gold: Object.freeze([1, 0.8, 0.42]), light: Object.freeze([1, 0.95, 0.8]) });
+/**
+ * A point on ring k at angle th (rad) about the feet, at time t (the aura clock) and with the shoulders at height y: the
+ * same sum the vertex shader makes (ORRERY_VS_GLSL), for the tests.
+ * @param {number} k @param {number} th @param {number} t @param {number} shouldersY
+ */
+export function orreryPoint(k, th, t, shouldersY) {
+  const g = ORRERY_RINGS[k], TAU = Math.PI * 2;
+  const p = [Math.cos(th) * g.r, Math.sin(th) * g.r * Math.sin(g.tilt), Math.sin(th) * g.r * Math.cos(g.tilt)];
+  const psi = g.phase + g.dir * TAU * ORRERY_HZ.turn[k] * t, c = Math.cos(psi), sn = Math.sin(psi);
+  return [p[0] * c - p[2] * sn, shouldersY - ORRERY_DROP_M + ORRERY_BOB_M * Math.sin(TAU * ORRERY_HZ.bob * t) + p[1], p[0] * sn + p[2] * c];
+}
+
 export const NYX_VEIL_R = 0.6;
 export const NYX_VEIL_H = 2.1;
 export const AURA_LOOK = Object.freeze({
@@ -481,6 +515,7 @@ export const AURA_LOOK = Object.freeze({
   gildedledger: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0, tint: 1 }),
   goldenscales: Object.freeze({ kind: 17, ringR: AURA_RING_R * 1.15, flameH: AURA_FLAME_H, glyphs: 0, tint: 2 }),
   sagesmoke: Object.freeze({ kind: 14, ringR: SAGE_RUNE_R, flameH: SAGE_WALL_H, glyphs: SAGE_CARDS, shade: true }),
+  orreryturning: Object.freeze({ kind: 18, ringR: ORRERY_POOL_R, flameH: ORRERY_W, glyphs: ORRERY_RINGS.length * ORRERY_SEGS }),   // BUNNYFALL (Legend 3): the armillary, drawn as cards
 });
 export const SERAPH_WINGS_LOOK = Object.freeze({ kind: 4, ringR: WING_POOL_R, flameH: WING_REACH[1], glyphs: WING_CARDS, mesh: 'wings' });
 export const auraLookOf = (aura) => (typeof aura === 'string' && Object.hasOwn(AURA_LOOK, aura) ? AURA_LOOK[aura] : AURA_LOOK.dagonfire);
@@ -1777,6 +1812,20 @@ vec4 warrenBunny(vec2 uv, vec3 s) {
   return vec4(col * cover, cover);
 }
 `;
+const orV = (k) => { const g = ORRERY_RINGS[k]; return `vec4(${g3(g.r)}, ${g3(g.tilt)}, ${g3(g.phase)}, ${g1(g.dir)})`; };
+// BUNNYFALL (Legend 3): ORRERY'S TURNING - ring k's radius, tilt, start and way (ORRERY_RINGS), the turns it has made,
+// and a point on it about the chest (the pose's shoulders, uCapeS, less ORRERY_DROP_M), as orreryPoint sums it
+const ORRERY_VS_GLSL = `
+const float OR_TAU = 6.283185307179586;
+vec4 orreryRing(float k) { return k < 0.5 ? ${orV(0)} : k < 1.5 ? ${orV(1)} : ${orV(2)}; }
+float orreryTurns(float k) { return k < 0.5 ? uTime ${hzGlsl(ORRERY_HZ.turn[0])} : k < 1.5 ? uTime ${hzGlsl(ORRERY_HZ.turn[1])} : uTime ${hzGlsl(ORRERY_HZ.turn[2])}; }
+vec3 orreryAt(float k, float th) {
+  vec4 g = orreryRing(k);
+  vec3 p = vec3(cos(th) * g.x, sin(th) * g.x * sin(g.y), sin(th) * g.x * cos(g.y));
+  float psi = g.z + g.w * OR_TAU * orreryTurns(k), c = cos(psi), s = sin(psi);
+  return uAt + vec3(p.x * c - p.z * s, uCapeS.y - ${g3(ORRERY_DROP_M)} + ${g3(ORRERY_BOB_M)} * sin(OR_TAU * uTime ${hzGlsl(ORRERY_HZ.bob)}) + p.y, p.x * s + p.z * c);
+}
+`;
 export const AURA_VS = HEAD + `layout(location = 0) in vec2 aP;   // the ground: a corner -1..1; the flames: x the step round 0..1, y up 0..1; a symbol: x its number * 2 + the corner's u, y its v
 uniform mat4 uVP;
 uniform int uKind;      // 0 the ground, 1 the flames, 2 the ward's floating symbols (AEGIS)
@@ -1799,7 +1848,7 @@ uniform vec3 uCamPos;   // AEGIS: the eye a symbol faces
 out vec2 vP;            // the ground: metres about the feet; the flames: (the angle's share, the height's); a symbol: its card's uv
 out vec3 vWorld;
 out vec3 vS;            // AEGIS: a symbol's age, its rune's place in the script and its number
-${WARD_FLIGHT_GLSL}${CLOAK_SHAPE_GLSL}${CLOAK_VS_GLSL}${WING_SHARED_GLSL}${WING_VS_GLSL}
+${WARD_FLIGHT_GLSL}${CLOAK_SHAPE_GLSL}${CLOAK_VS_GLSL}${WING_SHARED_GLSL}${WING_VS_GLSL}${ORRERY_VS_GLSL}
 void main() {
   vec3 w;
   vS = vec3(0.0);
@@ -1825,6 +1874,10 @@ void main() {
     w = c + side * (across - 0.5) * width;
     vP = vec2(across, t);
     vS = vec3(k, fine, st.w);
+  } else if (uKind == 1 && uAura == 18) {
+    // BUNNYFALL (Legend 3): ORRERY'S TURNING has no wall - its strip folds to the feet and draws nothing
+    vP = aP;
+    w = uAt;
   } else if (uKind == 1 && uAura == 15) {
     // BUNNYFALL: THE HALO - the strip laid round over the head (the pose's head, \`uCapeH\`), a ribbon of uFlameH turned to
     // the eye all round, bobbing a little
@@ -1899,6 +1952,20 @@ void main() {
       w = c + r * o.x + cross(e, r) * o.y;
       vS = vec3(smoothstep(${g3(WING_HALO_NEAR[0])}, ${g3(WING_HALO_NEAR[1])}, el), 2.0, k);   // AUDIT 4: gone with the eye near its middle (the wearer's own first person, looking down: it washed the floor gold)
     }
+  } else if (uAura == 18) {
+    // BUNNYFALL (Legend 3): ORRERY'S TURNING - A SEGMENT of a ring, its number giving the ring and its share of the
+    // round; a ribbon laid along the ring and turned to the eye about its length, as the halo's is
+    float k = floor(aP.x * 0.5), u = aP.x - k * 2.0;
+    float ring = floor(k / ${g1(ORRERY_SEGS)}), seg = k - ring * ${g1(ORRERY_SEGS)};
+    float th = (seg + u) / ${g1(ORRERY_SEGS)} * OR_TAU;
+    vec3 c = orreryAt(ring, th);
+    vec3 along = orreryAt(ring, th + 0.02) - c;
+    vec3 side = cross(along, uCamPos - c);
+    float sl = length(side);
+    side = sl > 1e-6 ? side / sl : vec3(0.0, 1.0, 0.0);
+    w = c + side * (aP.y - 0.5) * uFlameH;
+    vP = vec2((seg + u) / ${g1(ORRERY_SEGS)}, aP.y);
+    vS = vec3(ring, 0.0, 0.0);
   } else if (uAura == 12) {
     // WIKIMAID: A RABBIT - its card where node's law has it (uWarren), its feet on the ground at its hop's height,
     // stretched up as it flies and squashed as it lands (its width the inverse root, so it keeps its bulk), half its size
@@ -1968,7 +2035,7 @@ export const AURA_FS = HEAD + `in vec2 vP;
 in vec3 vWorld;
 in vec3 vS;             // AEGIS: a floating symbol's age, rune and number
 uniform int uKind;
-uniform int uAura;      // AEGIS: 0 Dagon's Fire, 1 the Oblivion Ward, 2 the Golden Radiance (AURA_LOOK - PRIMARCH), 3 the Holo Shadow Cloak (SHADOW-CLOAK), 4 the Seraph Wings (SERAPH-WINGS), 5 the Crystal Resonance (CRYSTAL-FIST), 6 The Turning Hour (SD9c), 7 The First Hour (HOURS-FIRST), 8 The Maelstrom (SERPENT5), 9 Beaconlight, 10 The Burning Stair, 11 Firstlight (EG-E2), 12 the Lilac Warren (WIKIMAID), 13 Witchfire (WITCH1), 14 Sage's Smoke (NIRNROOT-SAGE)
+uniform int uAura;      // AEGIS: 0 Dagon's Fire, 1 the Oblivion Ward, 2 the Golden Radiance (AURA_LOOK - PRIMARCH), 3 the Holo Shadow Cloak (SHADOW-CLOAK), 4 the Seraph Wings (SERAPH-WINGS), 5 the Crystal Resonance (CRYSTAL-FIST), 6 The Turning Hour (SD9c), 7 The First Hour (HOURS-FIRST), 8 The Maelstrom (SERPENT5), 9 Beaconlight, 10 The Burning Stair, 11 Firstlight (EG-E2), 12 the Lilac Warren (WIKIMAID), 13 Witchfire (WITCH1), 14 Sage's Smoke (NIRNROOT-SAGE), 18 Orrery's Turning (Legend 3)
 uniform vec3 uAt;       // PRIMARCH: the feet - the axis the radiance's column stands on
 uniform float uYaw;     // SHADOW-CLOAK: the wearer's facing - the cloak's opening is at their front
 uniform int uSide;      // SHADOW-CLOAK: which side of the cloth this draw lays - 0 its lining (front faces culled), 1 its outside (back faces culled)
@@ -2042,8 +2109,29 @@ vec3 nyxWall(vec2 q) {
   vec3 col = mix(NYX_DEEP, NYX_LILAC, n2) * mist * body * 0.5 + NYX_STAR * star * 0.9;
   return col * clamp((uKindle * 1.25 - v) / 0.15, 0.0, 1.0);
 }
+// BUNNYFALL (Legend 3): ORRERY'S TURNING's light - brass along each ring, brightest at its middle, a gleam running round
+// it and a bead riding it, each ring drawn in round from its start as the aura kindles; at the feet only a faint warm pool
+const vec3 OR_BRASS = ${v3(ORRERY_RGB.brass)}, OR_GOLD = ${v3(ORRERY_RGB.gold)}, OR_LIGHT = ${v3(ORRERY_RGB.light)};
+float orreryBeadTurns(float k) { return k < 0.5 ? uTime ${hzGlsl(ORRERY_HZ.bead[0])} : k < 1.5 ? uTime ${hzGlsl(ORRERY_HZ.bead[1])} : uTime ${hzGlsl(ORRERY_HZ.bead[2])}; }
+float orreryRadius(float k) { return k < 0.5 ? ${g3(ORRERY_RINGS[0].r)} : k < 1.5 ? ${g3(ORRERY_RINGS[1].r)} : ${g3(ORRERY_RINGS[2].r)}; }
+vec3 orreryCard(vec2 q, vec3 s) {
+  float k = s.x, across = abs(q.y - 0.5) * 2.0;
+  float body = 1.0 - smoothstep(0.45, 1.0, across);
+  float core = 1.0 - smoothstep(0.0, 0.4, across);
+  float gleam = pow(max(cos(fract(q.x - uTime ${hzGlsl(ORRERY_HZ.gleam)} + k / 3.0) * TAU), 0.0), 30.0);
+  float b = fract(q.x - orreryBeadTurns(k) - k * 0.37), bm = min(b, 1.0 - b) * TAU * orreryRadius(k);
+  float bead = exp(-bm * bm / ${g3(ORRERY_BEAD_M * ORRERY_BEAD_M)});
+  float drawn = clamp((uKindle * 1.2 - q.x) / 0.1, 0.0, 1.0);
+  return (OR_BRASS * body * 0.5 + OR_GOLD * core * 0.35 + OR_LIGHT * gleam * core * 0.9 + OR_LIGHT * bead * body * 1.3) * drawn;
+}
+vec3 orreryGround(vec2 q) {
+  float r = length(q);
+  float pool = exp(-r * r / 0.18) * 0.07 * (0.85 + 0.15 * sin(uTime * TAU ${hzGlsl(ORRERY_HZ.bob)}));
+  return OR_BRASS * pool * uKindle * (1.0 - smoothstep(uGroundR - 0.2, uGroundR, r));
+}
 uniform float uOpacity;
 void paintAura() {
+  if (uAura == 18) { vec3 c = uKind == 0 ? orreryGround(vP) : uKind == 1 ? vec3(0.0) : orreryCard(vP, vS); o = vec4(c * fogFactorAt(vWorld), 1.0); return; }   // BUNNYFALL (Legend 3): Orrery's Turning, added whole
   if (uAura == 16) { vec3 c = uKind == 0 ? nyxGround(vP) : nyxWall(vP); o = vec4(c * fogFactorAt(vWorld), 1.0); return; }   // BUNNYFALL: Nyx's Veil, added whole
   if (uAura == 15) { vec3 c = uKind == 0 ? vec3(0.0) : haloRing(vP); o = vec4(c * fogFactorAt(vWorld), 1.0); return; }   // BUNNYFALL: the halo, added whole
   if (uAura == 14) { vec4 c = uKind == 0 ? sageGround(vP) : uKind == 1 ? sageWall(vP) : sageCard(vP, vS); float f = fogFactorAt(vWorld); o = vec4(c.rgb * f, c.a * f); return; }   // NIRNROOT-SAGE: premultiplied (AURA_LOOK shade), fogged to nothing; kindled within (the shade and the runes fade in, the low smoke rises, the puffs and the nirnroots by node's law)

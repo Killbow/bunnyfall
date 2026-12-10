@@ -17,6 +17,7 @@ import { QuestMachine } from '../src/systems/quest/machine.js';
 import { Symbol as QuestSymbol } from '../src/systems/quest/symbol.js';
 import { loadTables, repoPath } from './fixtures/quests/nodeQuests.mjs';
 import { legendActionTemplates } from '../src/systems/legend/legendActions.js';
+import { legendWatchTemplates } from '../src/systems/legend/legendWatchActions.js';
 
 const args = process.argv.slice(2);
 const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
@@ -54,6 +55,7 @@ const machine = new QuestMachine({ getQuestSourceLines: (n) => sources.get(n) ??
 installQuestActions(machine);
 // Legend chapters say `legend arena` and `legend chapter`: nothing hears them here, and the walk goes on.
 for (const template of legendActionTemplates()) machine.registerAction(template);
+for (const template of legendWatchTemplates()) machine.registerAction(template);
 const warn = console.warn;
 console.warn = process.env.WALK_DEBUG ? warn : () => {};
 const settle = async (n = 4) => { for (let i = 0; i < n; i++) { machine.tick(); await new Promise((r) => setImmediate(r)); } };

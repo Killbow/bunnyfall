@@ -34,12 +34,14 @@ export function ticks(machine, n = 3) { for (let i = 0; i < n; i++) machine.tick
 import { questlineActionTemplates } from '../../../src/systems/questlines/qlActions.js';
 import { vampireActionTemplates } from '../../../src/systems/vampire/vampireActions.js';
 import { legendActionTemplates } from '../../../src/systems/legend/legendActions.js';
+import { legendWatchTemplates } from '../../../src/systems/legend/legendWatchActions.js';
 import { LeaveShip } from '../../../src/systems/naval/warmAshesShips.js';
 import { questActionsExtensionTemplates } from '../../../src/systems/quest/questActionsExtension.js';
 export function installGameActions(machine) {
   for (const template of questlineActionTemplates()) machine.registerAction(template);
   for (const template of vampireActionTemplates()) machine.registerAction(template);
   for (const template of legendActionTemplates()) machine.registerAction(template);
+  for (const template of legendWatchTemplates()) machine.registerAction(template);
   installQuestActions(machine);
   machine.registerAction(new LeaveShip(null));
   for (const template of questActionsExtensionTemplates()) machine.registerAction(template);

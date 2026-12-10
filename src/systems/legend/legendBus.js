@@ -40,3 +40,14 @@ export function setLegendRoomKey(/** @type {(() => string|null)|null} */ fn) { _
 export function legendRoomKey() {
   try { const k = _room?.(); return typeof k === 'string' && k ? k : null; } catch { return null; }
 }
+
+/** @type {((eye: number[], fwd: number[]) => void)|null} */
+let _swing = null;
+
+/** The world names who hears a melee swing's hit frame: the Legend arena the player stands in, if any. */
+export function setLegendSwing(/** @type {((eye: number[], fwd: number[]) => void)|null} */ fn) { _swing = typeof fn === 'function' ? fn : null; }
+
+/** A melee swing reached its hit frame (scenes/dungeonContext.js). An arena may count it as a beat or a blow. */
+export function legendSwing(/** @type {number[]} */ eye, /** @type {number[]} */ fwd) {
+  try { _swing?.(eye, fwd); } catch (e) { console.warn(`[legend] a swing was not heard (${/** @type {any} */ (e)?.message ?? e})`); }
+}
