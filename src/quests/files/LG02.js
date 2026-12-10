@@ -13,7 +13,7 @@ export default {
   note: 'The Legend of the Bay, chapter 2. Boss: Odile Thrane, the Unfinished Song, a rhythm duel on her stage.',
   cast: {
     _tav_: { place: 'local tavern' },
-    _wren_: { person: 'group Questor female', at: '_tav_', name: 'Wren Ashby' },
+    _wren_: { person: 'group Resident2 female local', at: '_tav_', name: 'Wren Ashby' },
     _echo_: { foe: 'is 3 Wraith' },
     _hall_: { place: 'remote tavern' },
     _odile_: { person: 'group Resident1 female remote', at: '_hall_', name: 'Odile Thrane' },

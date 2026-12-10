@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: The Legend of the Bay's guides (Hollis Grane at the Fighters Guild, Wren Ashby at the tavern, Maudry Fenn at the Mages Guild) now stand where the chapter sends you. Clicking a quest character who stands in a building now opens their conversation, as it does for the building's own people. A chapter that was already running when this update arrives starts again from its beginning.
 - New: The Legend of the Bay's boss fights open like the climax they are: the screen closes in, the chapter's title card names the boss, and each fight has its own music that changes as it goes. A boss bar shows how far along you are and what to do right now, and beating the boss ends on a victory card and fanfare.
 - New: James's chase. James glows with a cold ghost-light and letters circle him. While he runs he flings letters at you, and you see on the ground where they will land. In the stable he makes a last stand with a storm of letters on the ground around him: read the floor, step to the gaps, and take the last letter when he kneels. Then he fades away.
 - New: Odile's duel. Drums play under her song and a ring on the stage closes toward each beat, so you can see the rhythm as well as hear it. The hall's lights change with every verse: warm for the dance, cold blue while the crowd weeps, red when they rush the stage and nearly dark for the last verse. Rushers turn red and a warning shows over anyone about to reach you. When the song is finished, the crowd crumbles away.

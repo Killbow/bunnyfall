@@ -3160,6 +3160,12 @@ export function createWorldModes(host) {
       return;
     }
     if (questBridge && person?.isPerson) questBridge.machine.setLastNPCClicked(npcData());
+    // QUEST-FILES (quests/talkDoor.js): a quest file's character stood here speaks its conversation first, as a building's
+    // own NPC does in openStaticNpc; without this a stage-format guide (LG01's Hollis Grane) took the click and said nothing.
+    if (person?.isPerson) {
+      const data = { ...npcData(), billboardArchiveIndex: s.archive, billboardRecordIndex: s.record };
+      if (questTalkFirst(data, { behaviour: s.behaviour, face: staticNpcPortrait(data), other: () => popupTalkToStaticNpc(data, { questFirst: false }) })) return;
+    }
     // AUDIT 24 (wave 25): PlayerActivate keeps DoClick's bool. The
     // quest-resource arm (:326-339) calls it and FALLS THROUGH to the
     // building/door/NPC checks either way, and StaticNPCClick

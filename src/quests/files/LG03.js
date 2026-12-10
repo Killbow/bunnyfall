@@ -12,7 +12,7 @@ export default {
   note: 'The Legend of the Bay, chapter 3. Boss: Corvin Ashgale, the Orrery Wright, in his orrery between the Bay and the sky.',
   cast: {
     _mg_: { place: 'local magery' },
-    _maudry_: { person: 'group Questor female', at: '_mg_', name: 'Maudry Fenn' },
+    _maudry_: { person: 'faction The_Mages_Guild female local', at: '_mg_', name: 'Maudry Fenn' },
     _chart_: { item: 'letter' },
   },
   messages: {

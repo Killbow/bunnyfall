@@ -58,6 +58,18 @@ export function installLegendHost({ chapter, character, xp, machine, say, online
   const running = (/** @type {any} */ m, /** @type {string} */ slug) => [...(m?.quests?.values?.() ?? [])]
     .some((q) => q.questName === slug && !q.questComplete && !q.questTombstoned);
 
+  // Chapters 1 to 3 first cast their guide as a Questor, which binds to whichever NPC the player clicked last, so a
+  // chapter started on its own had its guide nowhere to be found. A copy saved with that cast is ended here and the
+  // fixed quest file starts again from the top.
+  const retireStale = (/** @type {any} */ m, /** @type {string} */ slug) => {
+    for (const q of [...(m?.quests?.values?.() ?? [])]) {
+      if (q.questName !== slug || q.questComplete || q.questTombstoned) continue;
+      const stale = [...(q.resources?.values?.() ?? [])].some((r) => r?.isPerson && (r.isQuestor || /^questor$/i.test(String(r.factionTableKey ?? ''))));
+      if (!stale) continue;
+      try { m.tombstoneQuest(q); } catch (e) { console.warn(`[legend] ${slug} could not be retired: ${/** @type {any} */ (e)?.message ?? e}`); }
+    }
+  };
+
   // Starts the next chapter's quest once its gate is reached, if that chapter has a quest file switched on and is not
   // already running.
   const check = () => {
@@ -70,7 +82,9 @@ export function installLegendHost({ chapter, character, xp, machine, say, online
     if (!n) return;
     const slug = legendQuestSlug(n);
     const m = machine();
-    if (!m || !questFileFor(slug) || running(m, slug)) return;
+    if (!m || !questFileFor(slug)) return;
+    retireStale(m, slug);
+    if (running(m, slug)) return;
     try {
       m.startQuestByName(slug);
     } catch (e) { console.warn(`[legend] ${slug} did not start: ${/** @type {any} */ (e)?.message ?? e}`); }
