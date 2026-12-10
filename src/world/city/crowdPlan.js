@@ -34,6 +34,8 @@ export const CROWD_LAW = Object.freeze({
   /** Two people keep this far apart; a person is this wide either side of where they stand (the widest standing
    *  flats), and keeps this much more off anything on the ground. */
   body: 0.7, half: 0.4, clear: 0.15,
+  /** Nobody within this of another wears the same look, where the looks allow. */
+  near: 3,
   /** The hours, minutes of the day: out between these (each person their own, seeded), at the latest and earliest. */
   from: Object.freeze([7 * 60, 10 * 60]), until: Object.freeze([16 * 60, 20 * 60]),
 });
@@ -79,11 +81,22 @@ export function planCrowd({ props, squares, nav, groundAt = () => 0, town, rank,
   }) && spots.every(([sx, sz, r]) => Math.hypot(x - sx, z - sz) >= r + L.half);
   const free = (x, z) => walkable(x, z) && offProps(x, z) && out.every((q) => Math.hypot(q.x - x, q.z - z) >= L.body);
   const folk = CROWD_RACE_RECORDS[race] ?? CROWD_RECORDS, walkers = PERSON_TEXTURES[race] ?? PERSON_TEXTURES.Breton;
-  const own = CROWD_OWN[race] ?? CROWD_OWN.Breton, walkerArchives = [...walkers.male, ...walkers.female];
+  const own = CROWD_OWN[race] ?? CROWD_OWN.Breton;
+  // Each look dealt from a shuffled deck in turn, so the people of a knot and those standing next to each other are
+  // never the same figure twice over (a roll each left three of one walker side by side).
+  const deck = (list) => { const d = [...list]; for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } let k = 0; return () => d[k++ % d.length]; };
+  const nextWalker = deck([...walkers.male, ...walkers.female]), nextFolk = deck(folk);
+  /** The next look from a deck not already worn within `near` metres (a deck of n tries each once, then gives in). */
+  const fresh = (next, n, x, z, look) => {
+    let a = next();
+    for (let t = 1; t < n && out.some((q) => Math.hypot(q.x - x, q.z - z) < L.near && look(a)(q)); t++) a = next();
+    return a;
+  };
   const add = (x, z) => {
     const from = L.from[0] + rand() * (L.from[1] - L.from[0]), until = L.until[0] + rand() * (L.until[1] - L.until[0]);
-    const mine = rand() < own, pick = rand();
-    const [archive, record] = mine ? [walkerArchives[Math.floor(pick * walkerArchives.length)], PERSON_IDLE_RECORD] : [CROWD_ARCHIVE, folk[Math.floor(pick * folk.length)]];
+    const [archive, record] = rand() < own
+      ? [fresh(nextWalker, walkers.male.length + walkers.female.length, x, z, (a) => (q) => q.archive === a), PERSON_IDLE_RECORD]
+      : [CROWD_ARCHIVE, fresh(nextFolk, folk.length, x, z, (r) => (q) => q.archive === CROWD_ARCHIVE && q.record === r)];
     out.push({ x, y: groundAt(x, z), z, archive, record, from: Math.round(from), until: Math.round(until) });
   };
   // Customers before each stall: its front faces its local -z, (-sin yaw, -cos yaw).

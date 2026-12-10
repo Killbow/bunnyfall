@@ -94,3 +94,15 @@ test("nobody stands on what stands on the ground: clear of every body and every 
     }
   }
 });
+
+test('no two people side by side wear the same look', () => {
+  for (const town of [11, 12, 13, 14, 15, 16]) for (const race of ['Redguard', 'Nord', 'Breton']) {
+    const people = plan({ town, race });
+    for (const p of people) for (const q of people) {
+      if (p === q || Math.hypot(p.x - q.x, p.z - q.z) >= CROWD_LAW.near) continue;
+      // The Redguards' own folk are three looks: only the walkers' eight are held to it.
+      if (p.archive === CROWD_ARCHIVE && CROWD_RACE_RECORDS[race]) continue;
+      assert.ok(p.archive !== q.archive || p.record !== q.record, `town ${town}, ${race}: two of ${p.archive}_${p.record} side by side`);
+    }
+  }
+});
