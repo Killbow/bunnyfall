@@ -1,0 +1,19 @@
+[
+  {"name": "dag-street", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 0, "pitch": 0.02, "eye": 1.7},
+  {"name": "dag-roof", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "dag-high", "region": "Daggerfall", "loc": "Daggerfall", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70},
+  {"name": "wayrest-street", "region": "Wayrest", "loc": "Wayrest", "move": [0, 0, 0], "yaw": 0, "pitch": 0.02, "eye": 1.7},
+  {"name": "wayrest-roof", "region": "Wayrest", "loc": "Wayrest", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "wayrest-high", "region": "Wayrest", "loc": "Wayrest", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70},
+  {"name": "sentinel-street", "region": "Sentinel", "loc": "Sentinel", "move": [0, 0, 0], "yaw": 0, "pitch": 0.02, "eye": 1.7},
+  {"name": "sentinel-roof", "region": "Sentinel", "loc": "Sentinel", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "sentinel-high", "region": "Sentinel", "loc": "Sentinel", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70},
+  {"name": "midbury-roof", "region": "Daggerfall", "loc": "Midbury", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "midbury-high", "region": "Daggerfall", "loc": "Midbury", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70},
+  {"name": "arkbridge-roof", "region": "Daggerfall", "loc": "Arkbridge", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "arkbridge-high", "region": "Daggerfall", "loc": "Arkbridge", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70},
+  {"name": "alikra-roof", "region": "Alik'r Desert", "loc": "Alik'ra", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "alikra-high", "region": "Alik'r Desert", "loc": "Alik'ra", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70},
+  {"name": "wrothgaria-roof", "region": "Wrothgarian Mountains", "loc": "Wrothgaria", "move": [0, 0, 0], "yaw": 0.6, "pitch": -0.18, "eye": 24},
+  {"name": "wrothgaria-high", "region": "Wrothgarian Mountains", "loc": "Wrothgaria", "move": [0, 0, 0], "yaw": 2.4, "pitch": -0.28, "eye": 70}
+]

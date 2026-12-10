@@ -3,6 +3,8 @@ import { adoptLight } from '../../render/lightId.js';
 import { advanceRotor, MILL_SOUND, millSoundPosition, mountRotor, ROTOR_HUB } from '../../world/windmills.js';
 import { audio } from '../../audio/audio.js';
 import { capFadeColors, fillLanternPool, nearestLights } from '../../world/cityLights.js';
+import { runeLightsInto } from '../../world/city/cityStreetBuild.js';
+import { crowdFrame } from '../../world/city/crowdPlan.js';
 import { CROMWARK_ON } from '../../world/wild/cromwark.js';
 import { clearCrimeOnLocationExit } from '../../justice/court.js';
 import { discoverBuilding } from '../../maps/discovery.js';
@@ -88,6 +90,7 @@ export function createSceneFrame(shared) {
     try { shared.poiEditor?.frame(); shared.poiHost?.frame(); } catch (e) { console.warn('[poi] host', e?.message ?? e); }
     try { shared.merchantYards?.frame(); } catch (e) { console.warn('[yards] the yards', e?.message ?? e); }
     portFrame();
+    crowdFrame(built.values(), minute);   // GRAND CITIES: the market crowd by the hour
     shared.witches?.frame();
     meterFor(renderer.gl)?.markCpu('lamps');
     const wodLit = wod ? _wodLitCount() : 0;
@@ -100,6 +103,7 @@ export function createSceneFrame(shared) {
     if (lightsOnAt(minute)) {
       worldLightAnimator.tick(dt);
       if (yards) yardLampRows(yards.lamps(), _yardRows, worldLightAnimator.ranges, CITY_LIGHT_COLOR_F32, csaLit);
+      runeLightsInto(built.values(), (p) => state.pixelTranslation(p.px, p.py, _lightT), csaLit);   // GRAND CITIES: rune lanterns, blue
       // A lantern's flicker slot comes from its pixel and its place in that pixel's list, not the pool index.
       const _pool = fillLanternPool(built.values(), (p) => state.pixelTranslation(p.px, p.py, _lightT), _sceneLights, shared._litRanges, worldLightAnimator.ranges, festivalStage ? festivalStage.lanterns : null);
       const n = _pool.n;
@@ -243,6 +247,7 @@ export function createSceneFrame(shared) {
         }
       } else if (pixelCasts) {
         if (!p.deepWaters?.hide) renderer.recordShadowTerrain(p.dwTerrain ?? p.terrain, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4);
+        if (p.terraceTops) renderer.recordShadowTerrain(p.terraceTops, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4);
         if (p.staticBatch) renderer.recordShadowMesh(p.staticBatch, pixelMatrix, null);
         for (const m of p.models) {
           if (m._batched || !renderer.shadowReach(m._box, t[0], t[1], t[2])) continue;
@@ -320,6 +325,8 @@ export function createSceneFrame(shared) {
       const pixelMatrix = p._pixelMatrix;
       renderer.drawTerrain(p.dwTerrain ?? p.terrain, pixelMatrix,
         snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, !!p._dwBytes, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null, p.floor ?? null);
+      // GRAND CITIES: a town's raised ground, in the same picture (world/city/terraceBuild.js)
+      if (p.terraceTops) renderer.drawTerrain(p.terraceTops, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4, false, ecoDraw(p), snowCover.drawOf(p), p.rock ?? null, p.floor ?? null);
     }
     if (deepWaters) drawDeepWatersFloors(groundQueue);
     if (shared.oceanHoles) drawOceanHolesOpaque(groundQueue);

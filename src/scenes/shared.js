@@ -552,6 +552,62 @@ export function rockPaintOn(search) {
   const row = onlineForcedPref('rockPaint', search) ?? getPref('rockPaint');
   return !!row;
 }
+// GRAND CITIES: houses a storey or two taller (world/city/storeys.js); `?storeys=off` offline only.
+export function cityStoreysOn(search) {
+  if (pageParam('storeys', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityStoreys', search) ?? getPref('cityStoreys'));
+}
+// GRAND CITIES: raised ground, terraces and their stairs (world/city/terraces.js); `?terraces=off` offline only.
+export function cityTerracesOn(search) {
+  if (pageParam('terraces', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityTerraces', search) ?? getPref('cityTerraces'));
+}
+// GRAND CITIES: towers over the towns (world/city/); `?towers=off` offline only.
+export function cityTowersOn(search) {
+  if (pageParam('towers', search) === 'off' && !isOnlinePage(search)) return false;
+  const row = onlineForcedPref('cityTowers', search) ?? getPref('cityTowers');
+  return !!row;
+}
+// GRAND CITIES: townhouses along the streets of towns and cities (world/city/infill.js); `?infill=off` offline only.
+export function cityInfillOn(search) {
+  if (pageParam('infill', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityInfill', search) ?? getPref('cityInfill'));
+}
+// GRAND CITIES: street pieces, signs, lanterns and markets (world/city/propPlan.js); `?props=off` offline only.
+export function cityPropsOn(search) {
+  if (pageParam('props', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityProps', search) ?? getPref('cityProps'));
+}
+// GRAND CITIES: gardens and yards on the open ground between houses (world/city/yardPlan.js); `?yards=off` offline only.
+export function cityYardsOn(search) {
+  if (pageParam('yards', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityYards', search) ?? getPref('cityYards'));
+}
+// GRAND CITIES: setts, flags and packed earth for a town's paving (world/city/townPaving.js); `?paving=off` offline only.
+export function cityPavingOn(search) {
+  if (pageParam('paving', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityPaving', search) ?? getPref('cityPaving'));
+}
+// GRAND CITIES: each building's roof laid by the town's rank and climate (world/city/roofLaw.js); `?roofs=off` offline only.
+export function cityRoofsOn(search) {
+  if (pageParam('roofs', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityRoofs', search) ?? getPref('cityRoofs'));
+}
+// GRAND CITIES: ridge caps and chimneys on the classic roofs (world/city/roofDress.js); `?roofdress=off` offline only.
+export function cityRoofDressingOn(search) {
+  if (pageParam('roofdress', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityRoofDressing', search) ?? getPref('cityRoofDressing'));
+}
+// GRAND CITIES: stone stairs up to the doors that hang a storey up (world/city/outerStairs.js); `?steps=off` offline only.
+export function cityStepsOn(search) {
+  if (pageParam('steps', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('citySteps', search) ?? getPref('citySteps'));
+}
+// GRAND CITIES: people standing at the stalls and in the squares by day (world/city/crowdPlan.js); `?crowds=off` offline only.
+export function cityCrowdsOn(search) {
+  if (pageParam('crowds', search) === 'off' && !isOnlinePage(search)) return false;
+  return !!(onlineForcedPref('cityCrowds', search) ?? getPref('cityCrowds'));
+}
 // WILD LANDS PART 4: named landmarks in the wilds (world/landmarks/); `?landmarks=off` offline only.
 export function landmarksOn(search) {
   if (pageParam('landmarks', search) === 'off' && !isOnlinePage(search)) return false;

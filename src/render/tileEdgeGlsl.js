@@ -11,16 +11,18 @@
 import { createLookupTable } from '../world/terrainTiles.js';
 import { SHORE_FAMILIES } from '../world/waterCorners.js';
 import { ROAD_TILES, TILE, TRACK_TILES } from '../world/roadPainter.js';
+import { TOWN_PAVING } from '../world/city/pavingArt.js';
 
 const RECORDS = 64;
 
 /** The ground records whose picture holds two grounds: every record the terrain's marching squares, the river and the
- *  road and track painters write, except the four pure grounds and the road's paving. */
+ *  road and track painters write, except the four pure grounds and the road's paving; and the towns' paving edges. */
 export function twoGroundRecords() {
   const written = new Set();
   for (const raw of createLookupTable()) written.add(raw & 0x3f);
   for (const family of SHORE_FAMILIES) for (const r of family) written.add(r);
   for (const table of [ROAD_TILES, TRACK_TILES]) for (const row of table) for (const r of row ?? []) written.add(r);
+  for (const r of [TOWN_PAVING.settsDirt, TOWN_PAVING.settsGrass, TOWN_PAVING.earthDirt, TOWN_PAVING.earthGrass]) written.add(r);
   const pure = new Set([TILE.water, TILE.dirt, TILE.grass, TILE.stone, TILE.road]);
   return [...written].filter((r) => r < RECORDS && !pure.has(r)).sort((a, b) => a - b);
 }

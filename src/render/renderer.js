@@ -5471,9 +5471,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     return entry;
   }
 
-  createTerrainSurface(positions, normals, indices) {
+  /** @param {boolean} [own] its indices its own, freed with it (a patch, not the shared terrain grid) */
+  createTerrainSurface(positions, normals, indices, own = false) {
     const gl = this.gl;
-    const indexSet = this._terrainIndices(indices);
+    if (own) this._bindVao(null);
+    const indexSet = own ? { buffer: gl.createBuffer(), count: indices.length } : this._terrainIndices(indices);
+    if (own) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexSet.buffer); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); }
     const vao = gl.createVertexArray();
     this._bindVao(vao);
     const buffers = [];
@@ -5490,6 +5493,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     buf(normals, 1);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexSet.buffer);
     this._bindVao(null);
+    if (own) buffers.push(indexSet.buffer);
     return { vao, buffers, indexCount: indexSet.count, bounds: boundsOf(positions) };
   }
 

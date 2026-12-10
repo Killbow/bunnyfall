@@ -1,6 +1,7 @@
 // Terrain height for the world: the ground height the player walks on, the drawn surface's own triangles.
 // It reads through the floating-origin translation of the current pixel, with the height cell size and sail pad.
 import { HEIGHTMAP_DIMENSION, TERRAIN_SIZE } from './terrainSampler.js';
+import { terraceLiftLocal } from './city/terraceBuild.js';
 
 /** @param {any} shared */
 export function createTerrainHeightWorld(shared) {
@@ -34,7 +35,8 @@ export function createTerrainHeightWorld(shared) {
       const h = sz >= sx
         ? h00 + sz * (h01 - h00) + sx * (h11 - h01)
         : h00 + sx * (h10 - h00) + sz * (h11 - h10);
-      return h + t[1];
+      // GRAND CITIES: a town's raised ground (world/city/terraceBuild.js)
+      return h + t[1] + (p.terraces ? terraceLiftLocal(p.terraces, lx, lz) : 0);
     }
     return -Infinity;
   };

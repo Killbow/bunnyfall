@@ -441,6 +441,7 @@ import { restrideGrid, gridBed } from '../world/terrainGen.js';
 import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
 import { locationArrivalLanding, locationStartMarkers } from '../world/locationEntrance.js';
 import { preloadPrisonScreenArt, preloadCourtScreenArt } from '../ui/prisonScreen.js';
+import { drawnFloor } from '../world/city/terraceBuild.js';   // GRAND CITIES float audit: the ground as drawn
 import { TerrainGenClient } from '../world/terrainGenClient.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { registerBlowDodgedListener } from '../ai/foeBlows.js';
@@ -585,6 +586,7 @@ import { drawGateBossBar } from '../ui/gateBossBar.js';
 import { sifritBarModel } from '../ui/sifritBar.js';
 import { createWorldAddons } from './worldAddons.js';
 import { createCromwarkSealHost } from './cromwarkSealHost.js';
+import { createChimneySmoke } from '../world/city/chimneySmoke.js';
 import { createRoadSweep } from './roadSweep.js';
 import { createStreetRigs } from './streetRigs.js';
 import { createCromwarkBlight } from '../world/wild/cromwarkBlight.js';
@@ -2277,6 +2279,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       if (m.water) renderer.destroyWaterSurface(m.water);
       if (m.terrain) renderer.destroyMesh(m.terrain);
       if (m.staticBatch) renderer.destroyMesh(m.staticBatch);
+      for (const o of m.ownMeshes ?? []) renderer.destroyMesh(o);
       if (m.tilemapTex) renderer.gl.deleteTexture(m.tilemapTex);
       for (const b of m.batches ?? []) renderer.destroyBatch(b);
       trees.releasedBuild(m);
@@ -2401,6 +2404,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (p.water) { renderer.destroyWaterSurface(p.water); p.water = null; }
     renderer.destroyMesh(p.terrain);
     if (p.staticBatch) { renderer.destroyMesh(p.staticBatch); p.staticBatch = null; }
+    for (const m of p.ownMeshes ?? []) renderer.destroyMesh(m);
     renderer.gl.deleteTexture(p.tilemapTex);
     gatherHost?.onDestroyed(p);
     for (const b of p.batches) renderer.destroyBatch(b);
@@ -5150,6 +5154,17 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
+    // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
+    // mesh's own triangles (surfaceHeightAt; __heightAt reads them bilinearly), terraceBuild.js drawnFloor.
+    window.__groundDrawnAt = (x, z) => {
+      const c = state.compensation, px = state.mapOrigin.x + Math.floor((x - c[0]) / TERRAIN_SIZE), py = state.mapOrigin.y - Math.floor((z - c[2]) / TERRAIN_SIZE);
+      const p = built.get(`${px},${py}`);
+      if (!p?.samples) return -Infinity;
+      const t = state.pixelTranslation(p.px, p.py), lx = x - t[0], lz = z - t[2];
+      const ground = surfaceHeightAt(p.samples, lx, lz, p._stride ?? 1), T = p.terraces;
+      return t[1] + (T ? drawnFloor(T.plan, lx - T.x, lz - T.z, T.y, ground) : ground);
+    };
+    window.__rayDist = (o, d, m) => collider.raycast(o, d, m);   // GRAND CITIES probes: a clear line of sight for a picture
     window.__camPos = () => [...cam.pos];
     window.__rockOf = () => [...built.values()].map((p) => (p.rock ? [...p.rock] : null));
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
@@ -5417,6 +5432,21 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__standing = () => JSON.stringify({
       spawned: playerSpawned, y: +player.pos[1].toFixed(2),
       ground: heightAt(player.pos[0], player.pos[2]), built: built.has(`${state.current.x},${state.current.y}`),
+    });
+    // GRAND CITIES probe: each built town's raised ground in world terms (tools/terracesProbe.mjs)
+    window.__terraces = () => [...built.values()].filter((p) => p.terraces).map((p) => {
+      const t = state.pixelTranslation(p.px, p.py), { plan, x, z } = p.terraces, T = plan.tile;
+      const at = (tile) => [x + t[0] + (tile % plan.tw + 0.5) * T, z + t[2] + (Math.floor(tile / plan.tw) + 0.5) * T];
+      return { px: p.px, py: p.py, origin: [x + t[0], t[1], z + t[2]], tile: T, tw: plan.tw, th: plan.th, step: plan.step,
+        levels: [0, 1, 2, 3].map((l) => plan.level.filter((v) => v === l).length), tops: !!p.terraceTops,
+        flights: plan.flights.map((f) => ({ kind: f.kind, axis: f.axis, up: f.up, tiles: f.tiles.map(at) })) };
+    });
+    // GRAND CITIES probe: where each built town's townhouses, lanterns and stalls stand, in world terms (tools/streetsProbe.mjs)
+    window.__streets = () => [...built.values()].filter((p) => p.cityStreets).map((p) => {
+      const t = state.pixelTranslation(p.px, p.py), at = (l) => [l[0] + t[0], l[1] + t[1], l[2] + t[2]];
+      return { px: p.px, py: p.py, houses: p.cityStreets.houses.map((h) => [h[0] + t[0], h[1] + t[2], h[2], (h[3] ?? NaN) + t[1], h[4], h[5]]), lamps: p.cityStreets.lamps.map((l) => [...at(l), l[3]]), stalls: p.cityStreets.stalls.map(at), bridges: (p.cityStreets.bridges ?? []).map((b) => [...at(b), b[3], b[4]]),
+        bunting: (p.cityStreets.bunting ?? []).map((q) => [...at(q), ...at(q.slice(3))]), landmarks: (p.cityStreets.landmarks ?? []).map((q) => [...at(q), q[3]]), people: (p.cityStreets.people ?? []).map((q) => [...at(q), q[3], q[4], q[5]]), walks: (p.cityWalks ?? []).map((q) => [...at(q), q[3]]), crowdShown: (p.crowdBatches ?? []).filter((b) => !b.castOnly).length,
+        crowdDrawn: (p.crowdBatches ?? []).filter((b) => b._box).map((b) => at([(b._box[0] + b._box[3]) / 2, b._box[1], (b._box[2] + b._box[5]) / 2])), flues: (p.cityStreets.flues ?? []).map(at), roofFlues: (p.roofFlues ?? []).map(at), lots: (p.cityStreets.lots ?? []).map((l) => [...at(l), l[3]]), stairs: (p.cityStreets.stairs ?? []).map((q) => [...at(q), q[3], q[4], q[5], q[6], q[7] + t[1], q[8], q[9]]), pieces: (p.cityStreets.pieces ?? []).map((q) => [...at(q), ...q.slice(3)]), style: p.cityStyle ?? null, kerbs: p.cityKerbs ? { runs: p.cityKerbs.runs, faces: p.cityKerbs.faces, at: p.cityKerbs.at.map((k) => [...at(k), k[3], k[4]]) } : null };
     });
     window.__tileHere = () => {
       const p = built.get(`${state.current.x},${state.current.y}`);
@@ -7173,6 +7203,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     teleporting: () => _teleporting, modes: () => modes, mode: _mode, teleportToPixel: _teleportToPixel, beacons: () => reachEvents.beacons(),
   });
   worldAddons.register(sealHost);
+  worldAddons.register(createChimneySmoke({ renderer, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), mode: _mode }));   // GRAND CITIES: chimney smoke
   if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, starfall, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
   const reachEvents = createCromwarkReachHost({

@@ -1,4 +1,5 @@
 // @ts-check
+import { terraceLiftLocal } from '../world/city/terraceBuild.js';
 import {
   bindFestival, festivalLive, festivalShut, festivalAccount, festivalState, festivalFindsToday, festivalWardrobe, hearFestival, offeringMove, townOfferings,
   refreshFestival, buyWare, wearWare, wearAccount, wareItem, loadWardrobe,
@@ -62,7 +63,7 @@ export function createWitchesHost(deps) {
   function spotOf(/** @type {any} */ entry, /** @type {number} */ mapId, /** @type {number} */ bk) {
     if (entry.witchHomes instanceof Map) return entry.witchHomes.get(bk) ?? null;
     const xz = offeringSpot(entry.homeFrames?.get?.(bk), mapId, bk);
-    return xz ? [xz[0], entry.witchFloor ?? entry.avgY ?? 0, xz[1]] : null;
+    return xz ? [xz[0], (entry.witchFloor ?? entry.avgY ?? 0) + terraceLiftLocal(entry.terraces, xz[0], xz[1]), xz[1]] : null;
   }
   function unstand(/** @type {string} */ key) {
     const s = stood.get(key);

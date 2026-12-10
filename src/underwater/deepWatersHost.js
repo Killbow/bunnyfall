@@ -12,6 +12,7 @@ import { scaledSliderValue } from '../world/deepWaterLook.js';
 import { POPULATE_RADIUS } from './deepWatersEncounters.js';
 import { amGroupRollOwner } from '../characters/campEncounters.js';
 import { onFloatingFrame } from '../player/collider.js';
+import { keepTownPaving } from '../world/city/townPaving.js';   // GRAND CITIES: a clipped tilemap keeps the town's paving
 
 export const DEEP_WATERS_VENDOR = 'iliac-puddle-no-more';
 
@@ -213,7 +214,7 @@ export function createDeepWatersHost({ woods, woodsBytes = null, locations = [],
   }
   function applyNow(entry, result) {
     release(entry);
-    if (result?.cap?.tilemap) { gpu?.setTilemap?.(entry, result.cap.tilemap); entry._dwPatched = true; }
+    if (result?.cap?.tilemap) { keepTownPaving(result.cap.tilemap, entry.tilemapBytes); gpu?.setTilemap?.(entry, result.cap.tilemap); entry._dwPatched = true; }
     else restoreTilemap(entry);
     if (!result || (!result.floor && !result.surface && !result.ocean)) return;
     const state = {

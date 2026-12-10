@@ -1007,6 +1007,7 @@ export class LivingTown {
       }
     }
     const keep = keepUnits(wanted, (id) => this._inCircle.get(id)?.circle ?? this._inStir.get(id)?.pair, this.maxPopulation);
+    this._wanted = wanted.length;   // GRAND CITIES probe: how many the plans place near the player, before the cap
     for (const r of this.pool) if (r.active && r.res) r.scheduleRecycle = !keep.has(r.res);
     if (this.o.suppressSpawns?.()) return;
     for (const res of keep) {

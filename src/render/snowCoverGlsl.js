@@ -14,7 +14,7 @@ export const SNOW_GROUND = Object.freeze({
   salt: 0x534e4f57,
   fade: Object.freeze([2, 2]),
 });
-export const TWIN_LAYERS = 56;
+export const TWIN_LAYERS = 64;   // a ground set's depth: Daggerfall's 56 records, then the towns' (world/city/pavingArt.js GROUND_LAYERS)
 export const SNOW_LINES_UNIT = 23;
 export const SNOW_TILE_M = 6.4;
 const TILE_M = SNOW_TILE_M;
