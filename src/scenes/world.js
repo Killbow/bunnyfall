@@ -426,6 +426,9 @@ import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYF
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
 import { createCritters } from '../world/critters/critterHost.js';   // BUNNYFALL: harmless wilderness critters
+import { createCritterArt } from '../world/critters/critterArt.js';
+import { createPalHost } from '../world/critters/palHost.js';
+import { createPalFarm } from '../world/critters/palFarm.js';   // BUNNYFALL: critter friends walking with their players
 import { createCounterStallWorld } from '../trade/counter/counterStallWorld.js';   // COUNTER C: the market stall
 import { worldMapThisOpen, worldMapExtras, heldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
 import { gazeSkyMinute } from '../systems/royalWagon/royalRoomDraw.js';   // ROYAL CARAVAN: the dome's night sky while Stargazing
@@ -7392,7 +7395,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiTest() { return poiTest; },
   });
   const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntimeOn(), prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w), say: (text) => townTalk.say(text) });   // BUNNYFALL: the Trade window at the Wagon Yard
-  worldAddons.register(createCritters({ renderer, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: wilderness critters (world/critters/critterHost.js)
+  const critterArt = createCritterArt({ renderer });
+  worldAddons.register(createPalHost({ renderer, art: critterArt, ready: () => walkMode && playerSpawned && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: critter friends (world/critters/palHost.js)
+    sceneOf: (nx, nz) => { const [x, z] = state.localFromWorld(nx, nz), y = surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; }, worldOf: (p) => state.worldCoords(p), peers: () => peersNear(), items: () => playerEntity.items ?? (playerEntity.items = []), saved: () => saveSoon.changed(), hint: (l) => setMidScreenText(l) }));
+  worldAddons.register(createCritters({ renderer, art: critterArt, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: wilderness critters (world/critters/critterHost.js)
     sceneOf: (nx, nz) => { const [x, z] = state.localFromWorld(nx, nz), y = surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; }, inTown: (p) => _inAnyLocationRect(p),
     wet: (nx, nz, y) => { const t = waterTopAt(nx, nz); return !!t && t.y + state.compensation[1] > y + 0.05; }, items: () => playerEntity.items ?? (playerEntity.items = []), saved: () => saveSoon.changed(), hint: (l) => setMidScreenText(l) }));
   worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
@@ -8366,7 +8372,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
     witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
-    farmDoor: createFarmDoor({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), begin: (f) => farmingMode.enter(f) }),
+    farmDoor: createFarmDoor({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), begin: (f) => farmingMode.enter(f), pals: createPalFarm({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w) }) }),   // BUNNYFALL: critter treats at the farm door (world/critters/palFarm.js)
     boardTargets: () => {
       const out = [];
       for (const p of built.values()) {

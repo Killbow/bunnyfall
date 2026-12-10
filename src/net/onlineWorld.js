@@ -1311,7 +1311,7 @@ export function createOnlineWorld(shared) {
       if (!shared.online.visible(p, undefined, true)) continue;
       const h = shared.peerBodies?.heightOf(p.id) || 0;
       if (h > 0) shared._peerHeights.set(p.id, h);
-      out.push({ id: p.id, feet: shared.onlineToScene(p.shown), height: shared._peerHeights.get(p.id), cv: p.shown?.cv | 0, ...(p.vn ? { vn: true } : {}) });
+      out.push({ id: p.id, feet: shared.onlineToScene(p.shown), height: shared._peerHeights.get(p.id), cv: p.shown?.cv | 0, ...(p.vn ? { vn: true } : {}), ...(p.look?.pa ? { pa: p.look.pa } : {}) });
     }
     if (shared._peerHeights.size > shared.online.peers.size) for (const id of [...shared._peerHeights.keys()]) if (!shared.online.peers.has(id)) shared._peerHeights.delete(id);
     return out;

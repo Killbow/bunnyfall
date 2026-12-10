@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- New: The wild critters can become your companions. At the door of your Company's farm, choose Critter treats to trade a pile of one crop from the Company Stores for a critter's favourite treat, then offer it to a wild critter of that kind and she comes along with you. Feeding a critter ordinary food still only makes her follow you for a while.
+- New: A critter friend walks beside you outdoors (other players see her too) and helps you gather: Mosscap with herbs, Dumpling with foraging baskets, Puddle with fishing, Tritail with hunting, Fledge with logging and Puddling with mining, for a bit more of what you gather. Wooly just keeps you company. She never fights.
+- New: Critter friends level up from 1 to 10, and help more as they do. Point at her to feed her food from your pack, or bring her a basket of her crop at your Company's farm. Choose who walks with you on the Companions page; she takes no companion slot.
 - Fixed: With the Shift and Ctrl hotbar rows turned on, closing the pack or the spellbook (for example after changing weapons) no longer crashes the game.
 - Fixed: In the pixel lettering (Classic and Enhanced Plus), C no longer reads as O, B as G or G as S, so words like "Create account", "Bracelets" and "Leg armor" read correctly.
 - Fixed: In the book lettering, numbers use full-height figures, so a 0 no longer looks like the letter o in counts, prices and gold.

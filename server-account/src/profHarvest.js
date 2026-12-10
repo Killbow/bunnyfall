@@ -17,6 +17,8 @@ import { tideYield } from '../../src/net/tideLaw.js';
 import { firmStatement, firmStatsFrom } from './firmament.js';
 import { yieldPct, xpPct, scaleQty, scaleXp } from '../../src/net/firmament/firmamentLaw.js';
 import { TERRITORY_YIELD_PCT } from '../../src/net/territoryLaw.js';
+import { palHelps, palYieldPct } from '../../src/world/critters/palLaw.js';
+import { contentOn } from '../../src/mods/contentOff.js';
 import { SURVEYOR } from '../../src/net/professionLaw.js';
 import { trophyHunted } from '../../src/net/professionLaw.js';
 import { CARRIED_MAX, heldOk, seenOk } from '../../src/net/bagLaw.js';
@@ -370,6 +372,9 @@ export async function harvestNode(ctx, player, env, body = {}) {
   const firmYield = yieldPct(firm, profession);
   if (firmYield) qty = scaleQty(qty, firmYield, dice(rand));
   if (body?.territory === true) qty = scaleQty(qty, TERRITORY_YIELD_PCT, dice(rand));
+  // A critter friend out with the player helps with her own trade (src/world/critters/palLaw.js). Her die is drawn
+  // only when she helps, so a harvest without one draws what it always drew.
+  if (contentOn('critterPals') && palHelps(body?.pal, profession, kind)) qty = scaleQty(qty, palYieldPct(body?.palLv), dice(rand));
   const xp = scaleXp(harvestXp(xpTier ?? tier, rank, clean), xpPct(firm, profession));
   const nonce = mintId(rand);
   const levy = levyKey == null ? 0 : Math.max(0, Math.min(levyOf(qty, dice(rand)), qty - 1));
