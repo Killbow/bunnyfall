@@ -25,7 +25,7 @@ related:
   - dungeon-sizing-and-online-quest-relay
 invariants:
   - "While a gathering act plays, hoverHit returns ACT_OWNS_LOOK ({key:null}), never null, so no plaque or tooltip is named behind it."
-  - "Automap records keep up to AUTOMAP_LAYOUTS_KEPT (2) layouts per dungeon key. A saved game writes 'layouts' only when one is kept."
+  - "Automap records store up to 2 layouts per dungeon key (AUTOMAP_LAYOUTS_KEPT). A saved game writes 'layouts' only when at least one is stored."
   - "relaySupportsInstances requires a worldNNN relay version >= INSTANCE_RELAY_MIN (208)."
 traps:
   - "Older save readers ignore 'layouts'. Keep the field optional."

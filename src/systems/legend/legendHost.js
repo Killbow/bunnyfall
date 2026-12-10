@@ -58,13 +58,17 @@ export function installLegendHost({ chapter, character, xp, machine, say, online
   const running = (/** @type {any} */ m, /** @type {string} */ slug) => [...(m?.quests?.values?.() ?? [])]
     .some((q) => q.questName === slug && !q.questComplete && !q.questTombstoned);
 
-  // Chapters 1 to 3 first cast their guide as a Questor, which binds to whichever NPC the player clicked last, so a
-  // chapter started on its own had its guide nowhere to be found. A copy saved with that cast is ended here and the
-  // fixed quest file starts again from the top.
+  // A running chapter keeps the script it was saved with, so a copy older than its quest file is ended here and the
+  // file starts again from the top. A copy is older when it casts a guide as a Questor (chapters 1 to 3 first did,
+  // and a Questor binds to whichever NPC the player clicked last) or lacks a message the file has: a message added to
+  // a chapter file therefore restarts every running copy of it.
   const retireStale = (/** @type {any} */ m, /** @type {string} */ slug) => {
+    const said = Object.keys(questFileFor(slug)?.messages ?? {});
     for (const q of [...(m?.quests?.values?.() ?? [])]) {
       if (q.questName !== slug || q.questComplete || q.questTombstoned) continue;
-      const stale = [...(q.resources?.values?.() ?? [])].some((r) => r?.isPerson && (r.isQuestor || /^questor$/i.test(String(r.factionTableKey ?? ''))));
+      const questor = [...(q.resources?.values?.() ?? [])].some((r) => r?.isPerson && (r.isQuestor || /^questor$/i.test(String(r.factionTableKey ?? ''))));
+      const held = new Set([...(q.messages?.keys?.() ?? [])].map(String));
+      const stale = questor || (held.size > 0 && said.some((id) => !held.has(id)));
       if (!stale) continue;
       try { m.tombstoneQuest(q); } catch (e) { console.warn(`[legend] ${slug} could not be retired: ${/** @type {any} */ (e)?.message ?? e}`); }
     }

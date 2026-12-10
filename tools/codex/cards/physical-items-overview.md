@@ -31,19 +31,19 @@ related:
   - loot-arc-drop-rates-renown-and-loot-lines
   - loot-ii-junk-quick-loot-and-ayleid-stones
 invariants:
-  - "Port of the vendored PhysicalItems.dll (IL dump under vendor/physical-items/il); IL offsets cited in comments are the law."
+  - "Port of the vendored PhysicalItems.dll (IL dump under vendor/physical-items/il); IL offsets cited in comments are authoritative."
   - "Pure logic lives in src/items/physicalItems.js; the per-scene layer in src/items/physicalItemsLayer.js is attached via droppedLoot.physical.attach in world.js, exterior.js, worldModes.js (interiorDropped) and dungeonContext.js."
-  - "The body keeps the item; the proxy is only its picture, so body window, quick loot and online room still see the item."
+  - "The body still holds the item; the proxy is only its picture, so body window, quick loot and online room still see the item."
   - "Online, physical items are local per player (ONLINE_PLAYERS_OWN_MODS in src/platform/onlineLane.js)."
   - "Press order (TryPickup): summoned refusal, map read and spend, quest click, whole stack or nothing (CanCarryWholeStack via takeOneItem wholeStack), gold to purse."
-  - "PI_REACH = 3 m regardless of host pile reach; any armed quick-loot key is spent on the press (quickLootSpend)."
+  - "PI_REACH = 3 m regardless of host pile reach; any armed quick-loot key is spent on the key press (quickLootSpend)."
   - "Transformed lycanthropes CAN pick up items."
   - "Picture: Morrowind ground picture via mountPicture at PI_MW_PX = 64 with bleedEdges, else classic art under PI_ICON_ARCHIVE = 38161; retry PI_RETRY_MS 5000 doubling up to PI_RETRY_MAX 3 (5/10/20 s)."
   - "Press box: PI_BOX_MIN_HALF 0.2, PI_BOX_MIN_H 0.25; visible texels alpha >= 128 (PI_ALPHA_VISIBLE)."
 traps:
   - "Corpse proxies are not saved; on reload bodies re-scatter with the small nudge launch. Shift-dropped piles are saved and restore settled."
   - "Mod placement (hold Activate to carry/throw/scale) and contact shadows are intentionally not ported."
-  - "A pile keeps its bag until its picture batch stands (`presents` checks for a non-null `p.batch`), and textures ref-count across layers via `holdTexture` and `letTexture` until `heldTextureCount` reaches zero."
+  - "A pile keeps its bag until its picture batch exists (`presents` checks for a non-null `p.batch`), and textures ref-count across layers via `holdTexture` and `letTexture` until `heldTextureCount` reaches zero."
   - "The first item taken from a corpse rolls `silverFindAt('corpse', g.silver)` once (`g.silvered`)."
   - "Items do not chime again; the body's playRareDrop chimed at the kill."
 dfu: []

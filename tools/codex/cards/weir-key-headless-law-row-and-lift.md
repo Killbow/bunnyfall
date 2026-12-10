@@ -1,6 +1,6 @@
 ---
 slug: weir-key-headless-law-row-and-lift
-title: "Weir Key Zero-Import Law Row and Migration 0125 Hold Lift"
+title: "Weir Key Zero-Import Validation Row and Migration 0125 Hold Lift"
 domain: integrity
 kind: subcard
 parent: reforge-essence-press-layout-overview
@@ -29,7 +29,7 @@ invariants:
   - "`LAW_ONLY` in `src/items/itemLaw.js` includes `WEIR_KEY_LAW_ROW` so `lawTemplate` resolves template `575` inside the headless account judge (`server-account/src/judge.js`), while `weirKey.js` overlays UI name and art as `WEIR_KEY_ROW`."
   - "Migration `0125_key_law.sql` writes a staff clear act (`by = 'key-law'`) on `realm_findings` while leaving `law_sig` unchanged."
 traps:
-  - "Any law-checked custom item row that imports browser UI or Spire art (`egLaw.js`, `egKeyArt.js`) fails to register in the headless account Worker and triggers false `template` findings."
+  - "Any custom item row checked by item validation that imports browser UI or Spire art (`egLaw.js`, `egKeyArt.js`) fails to register in the headless account Worker and triggers false `template` findings."
   - "Migration `0125_key_law.sql` skips staff accounts and characters carrying non-key findings or truncated past `FINDINGS_KEPT`."
 dfu: []
 tags:
@@ -39,13 +39,13 @@ tags:
   - migration
 ---
 
-# Weir Key Zero-Import Law Row and Migration 0125 Hold Lift
+# Weir Key Zero-Import Validation Row and Migration 0125 Hold Lift
 
 Weir Key template registration for the headless account judge and its initial hold remediation span `src/systems/eliteGates/weirKeyRow.js`, `src/systems/eliteGates/weirKey.js`, `src/items/itemLaw.js`, `server-account/src/judge.js`, `server-account/src/verdict.js`, `server-account/src/service.js`, and `server-account/migrations/0125_key_law.sql`.
 
-## Zero-Import Law Row Registration
+## Zero-Import Validation Row Registration
 
-- **Headless Worker boundary:** Any law-checked custom item row that imports browser UI or Spire art modules such as `src/net/eliteGates/egLaw.js` or `src/world/eliteGates/egKeyArt.js` fails to register inside the headless account Worker and triggers false `template` findings.
+- **Headless Worker boundary:** Any custom item row checked by item validation that imports browser UI or Spire art modules such as `src/net/eliteGates/egLaw.js` or `src/world/eliteGates/egKeyArt.js` fails to register inside the headless account Worker and triggers false `template` findings.
 - **Split row definitions:** `src/systems/eliteGates/weirKeyRow.js` maintains zero imports and defines `WEIR_KEY_TEMPLATE = 575` (`WEIR_KEY_LAW_ROW`). In `src/items/itemLaw.js`, `LAW_ONLY` includes `WEIR_KEY_LAW_ROW` so `lawTemplate` resolves template `575` inside `server-account/src/judge.js`, while `src/systems/eliteGates/weirKey.js` overlays browser UI naming and art as `WEIR_KEY_ROW`. Callers should read `ITEM_LAW_VERSION` and `ACCOUNT_VERSION` from live source rather than hardcoding historical bump values.
 
 ## Migration 0125 Hold Lift (`0125_key_law.sql`)

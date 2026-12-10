@@ -1,6 +1,6 @@
 ---
 slug: guild-seat-line-and-standing-words-overview
-title: "Guild Seat Line, Rank Needs, and Standing Words"
+title: "Guild Seat Line, Rank Needs, and Standing Messages"
 domain: guilds
 kind: overview
 parent: null
@@ -30,7 +30,7 @@ invariants:
   - "Offline (DFU rules) the ceiling is null and every rank stays reachable by review."
   - "ROLL_SEAT_LINE = RANK_REQ_REPUTATION[8] (80)."
   - "seatEligibleAt requires SEAT_TENURE_S (14 real days) of guild tenure and SEAT_ACCOUNT_AGE_S (7 real days) of account age; chairs go to the most Merit over SEAT_MERIT_WEEKS (4)."
-  - "A seat holder in the hall of their own chapter is read through seatedBook and is asked for nothing more."
+  - "A seat holder in the hall of their own chapter is handled through seatedBook and no further requirement is checked."
 traps:
   - "openGuildService and openServiceFlow are wired only in src/scenes/worldModes.js."
   - "rollNoticeHost.js is wired from src/net/onlineWorld.js, not from world.js."
@@ -48,7 +48,7 @@ tags:
   - rollBookCap
 ---
 
-# Guild Seat Line, Rank Needs, and Standing Words
+# Guild Seat Line, Rank Needs, and Standing Messages
 
 Online guild rank ceilings, chapter seat prompts, and standing review messages are governed by `src/guilds/guilds.js`, `src/guilds/guildServiceFlow.js`, `src/net/npcChapterLaw.js`, and `src/guilds/rollNoticeHost.js` (wired from `src/net/onlineWorld.js`, while `openGuildService` and `openServiceFlow` run through `src/scenes/worldModes.js`).
 

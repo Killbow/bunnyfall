@@ -11,8 +11,10 @@ export const HONOR_REWARDS = Object.freeze([
   { id: 'lungaris-coffee-maid', name: 'Lungaris Coffee Maid', cost: 30, flat: [HONOR_MAID_ARCHIVE, 1], portrait: 'lungaris', drink: 'coffee' },
 ].map((reward) => Object.freeze(reward)));
 
-/** Rooms whose decorator shows the Honor Shop: a home or a caravan room, never a yard or a template. @param {any} room */
-export const honorShopRoom = (room) => (room?.kind === 'home' || room?.kind === 'caravan') && !room.yard && !room.template;
+const HONOR_SHOP_KINDS = Object.freeze(['home', 'caravan', 'house', 'ship']);
+/** Rooms whose decorator shows the Honor Shop: an online home or hall, a caravan room, a bought house or a ship; never a
+ *  yard or a template. Houses, ships and caravans keep honor pieces in the save. @param {any} room */
+export const honorShopRoom = (room) => HONOR_SHOP_KINDS.includes(room?.kind) && !room.yard && !room.template;
 
 export const honorRewardOf = (id) => HONOR_REWARDS.find((reward) => reward.id === id);
 export const honorRewardForPiece = (piece) => piece && HONOR_REWARDS.find((reward) => reward.flat

@@ -1,13 +1,6 @@
-import { statsHunt } from './huntRank.js';
 import { fpArm, hasDaggerfallArrows } from '../combat/fpArm.js';
-import { dressStanding } from '../justice/clothingStanding.js';
 import { questRail, shelvedRail, unloggedRail, journalLines, questTitleOf, QUEST_URGENT_SECONDS, remainWords } from './questRail.js';
-import { qlObjectivesBlock, qlOfferDetail, offerRowWords, qlLineDetail, lineStateWords, qlLadderDetail } from './questlines/qlJournal.js';
-import { lineStepOf } from '../systems/questlines/qlLines.js';
-import { TITLE_TEXT } from './playerBadge.js';
-import { filedOutcome } from './notebook.js';
 import { entryTarget, targetWords, WHERE_TEXT } from './questLens.js';
-import { questTracker, followOn, trackButton } from './questTracker.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { drawTutorialsPane, releaseTutorialsPane } from './tutorialsPane.js';
 import { noteFirstUse } from './tutorials.js';
@@ -18,7 +11,6 @@ import { PLAYABLE_RACE_TEMPLATES } from '../characters/races.js';
 import { COMBAT_PREVIEW_POWER, TEST_PRESETS, TEST_RIDE, TEST_SEA, TEST_LOOT } from '../characters/testRoom.js';
 import { mwRaceId } from '../formats/mwNpc.js';
 import { EQUIP_SLOTS, equipTableOf } from '../characters/equip.js';
-import { boonStatRows } from './temperatureCard.js';
 import { dfWornEquipment } from '../formats/mwItemMap.js';
 import { ARMOR_ENUM } from '../combat/enemyEquipment.js';
 import { morrowindDataCount, morrowindDataCounted, countMorrowindArchives, assetPickerOpen, textureStoreRegistered, textureStoreSettled } from '../scenes/dataSource.js';
@@ -29,7 +21,7 @@ import { labelOf, helpOf, INSTEAD, TIER_TEXT } from './settingsCopy.js';
 import {
   effectiveSettings, setValue, saveSettings, resetToDefaults, tierOf, DEFAULTS, defaultOf,
 } from '../platform/settings.js';
-import { mostRecentRestorable, restorableSaves, firstRestorable, deleteSave, QUICK_SAVE_NAME, loadSlot, saveSlot } from '../saves/saveSlots.js';
+import { mostRecentRestorable, restorableCards, firstRestorable, deleteSave, QUICK_SAVE_NAME, loadSlot, saveSlot } from '../saves/saveSlots.js';
 import { offlineCopyOf, onlineCopyOf } from '../saves/offlineCopy.js';
 import { sharedClassicMinutes } from '../net/wire.js';
 import { SKY_SEGMENTS, skyClassicMinutes, wallMsForSkyMinutes } from '../net/skyLaw.js';
@@ -37,9 +29,12 @@ import {
   realmIo, realmList, realmCustoms, realmPut, realmDelete, realmUndo, realmFetch, realmRowAsSave, realmSummaryOf, realmRefusalText, takeRealmNotice,
   sweepUnsent,
 } from '../saves/realmSaves.js';
-import { applyCustoms, customsLines, crossLeveling, LEVELING_CROSS_LINE } from '../saves/realmCustoms.js';
+const customsKit = () => import('../saves/realmCustoms.js');
+/** The skin card's module once loaded, so a repaint draws the card in the same pass. */
+let skinCardMod = null;
 import { REALM_COPY_SAVE_NAME, realmCopyIds } from '../saves/realmCopyMark.js';
 import { bringOnlineButton } from './bringOnlineButton.js';
+import { summaryOf, cardFieldsOf } from '../saves/saveSummary.js';
 import { createRealmLine } from '../systems/legacy/realmLine.js';
 import { loadFamily } from '../systems/legacy/store.js';
 import { waitingHouses, takeUpLine, houseWaitsTitle, houseWaitsLine, heirButtonLabel, newbornButtonLabel } from '../systems/legacy/waitingHouses.js';
@@ -74,38 +69,10 @@ import { repaintKeepingScroll } from './domRepaint.js';
 import { patchInPlace, UNIT_INPUTS } from './domPatch.js';
 import { NAV_MARK } from './menuNav.js';
 import { drawPixelGround } from './pixelGround.js';
-import { sheetModel } from './enhancedCharSheet.js';
-import { resetProfPages, profActUnderWay, setDownProfAct } from './profPages.js';
-import { drawCraftTab, resetCraftTab, setCraftSection, craftPageAt, craftTabShown, craftWorkshopBusy, setDownCraftWorkshop } from './crafting/craftTab.js';
-import { boundKeyName } from './tutorialPopup.js';
-import { vendorPageShown, VENDOR_PAGE_SECTIONS, drawVendorPage } from './vendorPage.js';
-import { REVENANT_PAGE_SECTIONS, revenantPageShown, drawRevenantsPage } from './revenantPage.js';
-import { COMPANION_PAGE_SECTIONS, companionPageShown, drawCompanionsPage, resetCompanionRoster } from './companionRoster.js';
-import { STABLE_PAGE_SECTIONS, stablePageShown, drawStablePage, resetHoldingsPages, holdingsProvider } from './holdingsPages.js';
-import { FAMILY_PAGE_SECTIONS, drawTreePage, drawHousePage, drawHallPage, drawGuidePage, resetFamilyPages, disarmFamilyPages, sheetHouse, familyTabShown } from './familyPages.js';
-import { FLEET_PAGE_SECTIONS, fleetPageShown, drawFleetPage, resetFleetPage } from './fleetPage.js';
-import { CAMPS_PAGE_SECTIONS, campsPageShown, drawCampsPage } from './campsPage.js';
-import { CAPTAIN_PAGE_SECTIONS, captainPageShown, drawCaptainPage } from './captainPage.js';
-import { drawGrowthTab, resetGrowthTab, releaseGrowthTab, growthBack, growthAsks, growthPageAt, setGrowthSection, growthDue } from './growth/growthTab.js';
-import { stageLive } from './growth/growthStage.js';
-import { COLLECTION_PAGE_SECTIONS, COLLECTION_PARTS, collectionsPageShown, drawCollectionsPage, resetCollectionsPage, disarmCollectionsPage, setCollectionsPart, rereadCollectionsAccount } from './collectionsPage.js';
-import { swornBodyOf } from '../revenants/revenantCompanions.js';
-import { enemyDisplayName } from '../characters/enemyBasics.js';
-import { affiliations } from '../guilds/affiliations.js';
-import { ROLL_GAIN_DAY_MAX } from '../net/npcChapterLaw.js';
-import { legalRepOf } from '../justice/court.js';
-import { banishmentLeft, banishmentDaysLeft, KNOWN_CRIMINAL_BELOW, pardonPrice, challengeFine } from '../justice/standing.js';
-import { legalStandingWord } from '../justice/legalBands.js';
-import { REGION_NAMES } from '../formats/mapsTables.js';
 import { hudLocked, setHudLocked, resetHudLayout, hudBarsSplit, setHudBarsSplit } from './hudLayout.js';
 import { enhancedHudScale as hudScaleNow, HUD_SCALE_MIN, HUD_SCALE_MAX } from './enhancedHud.js';
 import { mapScaleLabel, nextMapScale } from './mapScale.js';
-import { standingGroups } from '../guilds/factionStanding.js';
-import { wayBackQuestLine } from '../guilds/guildServiceFlow.js';
-import { activeMemberships, guildOfFaction } from '../guilds/guilds.js';
-import { resolveVariantGuild } from '../guilds/guildVariants.js';
 import { playerEntity } from '../characters/playerEntity.js';
-import { SKILLS, SKILL_NAMES } from '../characters/skills.js';
 import { overlayAction, bindings, eventMeans } from './input.js';
 import { bindings as liveBindings } from './input.js';
 import { resetPlusPadLayout } from './plusPad.js';
@@ -113,7 +80,6 @@ import { hdGlyphSvg, hdGlyphName } from './padGlyphsHD.js';
 import { padFamily as livePadFamily } from './padGlyphs.js';
 import { openPlusPadBinds, plusPadLegend } from './plusPadBinds.js';
 import { plusBindsOpen, resetPlusDpad } from './plusPad.js';
-import { workstationOpen } from './workstation/workstationModal.js';
 import { peerBindBusy } from './peerMenuBindCard.js';
 import { modKeyRows } from './controlsConfig.js';
 import { MOD_SETTINGS, modSetting, setModSetting, onlineModSetting, isIntKey, isFloatKey, isChoiceKey, isTextKey, isTupleKey } from '../mods/modSettings.js';
@@ -151,7 +117,6 @@ import '../world/outdoors.js';
 import '../mods/featureLanes.js';
 import { AccountFlow } from './accountFlow.js';
 import { accountCard } from './enhancedAccount.js';
-import { skinCard } from './skinCard.js';
 import { saveTile, cloudStateOf, saveFromCard, newerBackup } from './saveTile.js';
 import { loadFace } from './facePortrait.js';
 import { timersMark, timersWindow, anchorBeside } from './enhancedTimers.js';
@@ -162,10 +127,38 @@ import { profileIconNode } from './profileIcons.js';
 import { ownIcon } from '../characters/ownGlyphs.js';
 import { cloudIo, cloudList, pushSlot, pullSlot, removeCloudSlot, cloudOnly, slotKeyOf, cloudRefusalText } from '../saves/cloudSaves.js';
 import { serviceBase, storedSession } from '../net/accountClient.js';
-import { isBountyQuestId, abandonBountyQuest, shareBountyQuest, bountyQuestShareable } from '../guilds/bountyJournal.js';
-import { isHuntQuestId, abandonHuntQuest } from '../revenants/huntJournal.js';
-import { liveBundles, canEndBundle, endBundle } from '../magic/mysticism.js';
-import { maxRoundsRemaining } from './hudActiveSpells.js';
+
+// The pause window's pages load with the first pause window (enhancedPauseTabs.js); the boot menu draws none of them.
+const none = () => {};
+const no = () => false;
+let pauseTabsLoaded = false;
+let workstationOpen = no;
+let statsHunt = none, dressStanding = none;
+let qlObjectivesBlock = none, qlOfferDetail = none, offerRowWords = none, qlLineDetail = none, lineStateWords = none;
+let qlLadderDetail = none, lineStepOf = none, TITLE_TEXT = null, filedOutcome = none, questTracker = none, followOn = none;
+let trackButton = none, boonStatRows = none, sheetModel = none, resetProfPages = none, profActUnderWay = no, setDownProfAct = none;
+let drawCraftTab = none, resetCraftTab = none, setCraftSection = none, craftPageAt = no, craftTabShown = no, craftWorkshopBusy = no;
+let setDownCraftWorkshop = none, boundKeyName = none, vendorPageShown = no, VENDOR_PAGE_SECTIONS = [], drawVendorPage = none, REVENANT_PAGE_SECTIONS = [];
+let revenantPageShown = no, drawRevenantsPage = none, COMPANION_PAGE_SECTIONS = [], companionPageShown = no, drawCompanionsPage = none, resetCompanionRoster = none;
+let STABLE_PAGE_SECTIONS = [], stablePageShown = no, drawStablePage = none, resetHoldingsPages = none, holdingsProvider = none, FAMILY_PAGE_SECTIONS = [];
+let drawTreePage = none, drawHousePage = none, drawHallPage = none, drawGuidePage = none, resetFamilyPages = none, disarmFamilyPages = none;
+let sheetHouse = none, familyTabShown = no, FLEET_PAGE_SECTIONS = [], fleetPageShown = no, drawFleetPage = none, resetFleetPage = none;
+let CAMPS_PAGE_SECTIONS = [], campsPageShown = no, drawCampsPage = none, CAPTAIN_PAGE_SECTIONS = [], captainPageShown = no, drawCaptainPage = none;
+let drawGrowthTab = none, resetGrowthTab = none, releaseGrowthTab = none, growthBack = no, growthAsks = no, growthPageAt = no;
+let setGrowthSection = none, growthDue = no, stageLive = no, COLLECTION_PAGE_SECTIONS = [], COLLECTION_PARTS = [], collectionsPageShown = no;
+let drawCollectionsPage = none, resetCollectionsPage = none, disarmCollectionsPage = none, setCollectionsPart = none, rereadCollectionsAccount = none, swornBodyOf = none;
+let enemyDisplayName = none, affiliations = none, ROLL_GAIN_DAY_MAX = null, legalRepOf = none, banishmentLeft = none, banishmentDaysLeft = none;
+let KNOWN_CRIMINAL_BELOW = null, pardonPrice = none, challengeFine = none, legalStandingWord = none, REGION_NAMES = null, standingGroups = none;
+let wayBackQuestLine = none, activeMemberships = none, guildOfFaction = none, resolveVariantGuild = none, SKILLS = null, SKILL_NAMES = null;
+let isBountyQuestId = none, abandonBountyQuest = none, shareBountyQuest = none, bountyQuestShareable = none, isHuntQuestId = none, abandonHuntQuest = none;
+let liveBundles = none, canEndBundle = none, endBundle = none, maxRoundsRemaining = none;
+/** Loads the pause window's pages once; the pause doors await it before they mount. */
+export async function ensurePauseTabs() {
+  if (pauseTabsLoaded) return;
+  const mod = await import('./enhancedPauseTabs.js');
+  ({ workstationOpen, statsHunt, dressStanding, qlObjectivesBlock, qlOfferDetail, offerRowWords, qlLineDetail, lineStateWords, qlLadderDetail, lineStepOf, TITLE_TEXT, filedOutcome, questTracker, followOn, trackButton, boonStatRows, sheetModel, resetProfPages, profActUnderWay, setDownProfAct, drawCraftTab, resetCraftTab, setCraftSection, craftPageAt, craftTabShown, craftWorkshopBusy, setDownCraftWorkshop, boundKeyName, vendorPageShown, VENDOR_PAGE_SECTIONS, drawVendorPage, REVENANT_PAGE_SECTIONS, revenantPageShown, drawRevenantsPage, COMPANION_PAGE_SECTIONS, companionPageShown, drawCompanionsPage, resetCompanionRoster, STABLE_PAGE_SECTIONS, stablePageShown, drawStablePage, resetHoldingsPages, holdingsProvider, FAMILY_PAGE_SECTIONS, drawTreePage, drawHousePage, drawHallPage, drawGuidePage, resetFamilyPages, disarmFamilyPages, sheetHouse, familyTabShown, FLEET_PAGE_SECTIONS, fleetPageShown, drawFleetPage, resetFleetPage, CAMPS_PAGE_SECTIONS, campsPageShown, drawCampsPage, CAPTAIN_PAGE_SECTIONS, captainPageShown, drawCaptainPage, drawGrowthTab, resetGrowthTab, releaseGrowthTab, growthBack, growthAsks, growthPageAt, setGrowthSection, growthDue, stageLive, COLLECTION_PAGE_SECTIONS, COLLECTION_PARTS, collectionsPageShown, drawCollectionsPage, resetCollectionsPage, disarmCollectionsPage, setCollectionsPart, rereadCollectionsAccount, swornBodyOf, enemyDisplayName, affiliations, ROLL_GAIN_DAY_MAX, legalRepOf, banishmentLeft, banishmentDaysLeft, KNOWN_CRIMINAL_BELOW, pardonPrice, challengeFine, legalStandingWord, REGION_NAMES, standingGroups, wayBackQuestLine, activeMemberships, guildOfFaction, resolveVariantGuild, SKILLS, SKILL_NAMES, isBountyQuestId, abandonBountyQuest, shareBountyQuest, bountyQuestShareable, isHuntQuestId, abandonHuntQuest, liveBundles, canEndBundle, endBundle, maxRoundsRemaining } = mod);
+  pauseTabsLoaded = true;
+}
 
 const SECTIONS_BOOT = ['Online', 'Continue', 'New Game', 'Load Game', 'Test Room', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About'];
 const SECTIONS_PAUSE = ['Resume', 'Save Game', 'Load Game', 'Settings', 'Overhauls', 'Tutorials', 'Screenshots', 'About', 'Exit'];
@@ -327,34 +320,33 @@ let realmLinesAsked = false;
 export function takePickedSaveName() { const n = _pickedSaveName; _pickedSaveName = null; return n; }
 
 function saveOf(entry) {
-  const snap = entry.snap;
-  const date = Number.isFinite(snap.classicMinutes) ? dateFromClassicMinutes(snap.classicMinutes) : null;
+  const f = cardFieldsOf(entry.summary ?? summaryOf(entry.snap));
+  const date = Number.isFinite(f.classicMinutes) ? dateFromClassicMinutes(f.classicMinutes) : null;
   return {
     key: entry.key,
     saveName: entry.info?.saveName ?? QUICK_SAVE_NAME,
-    characterName: entry.info?.characterName ?? snap.name ?? '',
+    characterName: entry.info?.characterName ?? f.name ?? '',
     characterId: entry.info?.characterId ?? null,
     dateAndTime: entry.info?.dateAndTime ?? null,
-    name: snap.name || t('menu.save.unnamed', 'Unnamed'),
-    race: typeof snap.race === 'string' ? snap.race : null,
-    gender: snap.gender === 'female' ? 'female' : 'male',
-    faceIndex: Number.isInteger(snap.faceIndex) ? snap.faceIndex : 0,
-    career: snap.career?.name ?? null,
-    level: snap.level ?? null,
-    health: snap.health, maxHealth: snap.maxHealth,
-    // Gold is the goldPieces counter, not an item row, and stays null for a save that predates it.
-    gold: snap.goldPieces ?? null,
+    name: f.name || t('menu.save.unnamed', 'Unnamed'),
+    race: f.race,
+    gender: f.gender,
+    faceIndex: f.faceIndex,
+    career: f.career,
+    level: f.level,
+    health: f.health, maxHealth: f.maxHealth,
+    gold: f.gold,
     when: date ? dateString(date) : null,
     hour: date ? `${String(date.hour).padStart(2, '0')}:${String(date.minute).padStart(2, '0')}` : null,
-    chargenDone: snap.chargenDone !== false,
-    testRoom: snap.testRoom === true,
-    realmCopy: snap.realmCopy === true,
+    chargenDone: f.chargenDone,
+    testRoom: f.testRoom,
+    realmCopy: f.realmCopy,
   };
 }
 
 function savedGames() {
   rescanSaves();
-  try { return restorableSaves().map(saveOf); } catch { return []; }
+  try { return restorableCards().map(saveOf); } catch { return []; }
 }
 
 export function newestPortraitSave(storage) {
@@ -487,9 +479,18 @@ function tileOf(save, { actions, current = false, restore = false }) {
   return saveTile(document, save, {
     actions,
     cloud: cloudFor(save, { restore }),
-    face: loadFace(save, { scale: 2, copy: true }),
+    face: faceOf(save),
     current,
   });
+}
+
+/** Faces drawn this visit, by who they show: a repaint hands the same canvas back to the new tile. */
+const faceKeep = new Map();
+function faceOf(save) {
+  const id = `${save.key}|${save.race}|${save.gender}|${save.faceIndex}`;
+  const kept = faceKeep.get(id);
+  if (kept && !kept.isConnected) return Promise.resolve(kept);
+  return loadFace(save, { scale: 2, copy: true }).then((canvas) => { if (canvas) faceKeep.set(id, canvas); return canvas; });
 }
 
 function tileGrid(saves, forSave) {
@@ -778,7 +779,11 @@ function accountWindow() {
   for (const c of ['tl', 'tr', 'bl', 'br']) win.append(el('span', `px-gem px-corner px-${c}`));
   const body = el('div', 'px-body');
   body.append(accountBody());
-  body.append(skinCard(document, { gender: () => playerEntity?.gender }).root);
+  const skinSlot = el('div');
+  body.append(skinSlot);
+  const putSkin = (mod) => skinSlot.append(mod.skinCard(document, { gender: () => playerEntity?.gender }).root);
+  if (skinCardMod) putSkin(skinCardMod);
+  else import('./skinCard.js').then((mod) => { skinCardMod = mod; putSkin(mod); }, () => {});
   win.append(body);
   return win;
 }
@@ -912,22 +917,26 @@ function realmAct(run, words) {
     realmWords = r?.ok === false ? [realmRefusalText(r.error)] : (typeof words === 'function' ? words(r) : words);
   }).catch(() => { realmWords = [realmRefusalText('server')]; }).finally(() => { realmBusy = false; realmAsked = false; realmRows = null; render(); });
 }
-function bringOnline(save) {
+async function bringOnline(save) {
   const snap = realmIoNow() ? loadSlot(save.key) : null;
-  if (!snap || typeof snap.characterId !== 'string' || !snap.characterId || snap.testRoom === true) return customsNow(save);
+  if (!snap || typeof snap.characterId !== 'string' || !snap.characterId || snap.testRoom === true) return customsNow(save, snap);
+  const kit = await customsKit().catch(() => null);
+  if (!kit) return customsNow(save, snap);
+  const { applyCustoms, customsLines, crossLeveling, LEVELING_CROSS_LINE } = kit;
   const trial = JSON.parse(JSON.stringify(snap));
   const leveling = crossLeveling(trial);
   const preview = [...(leveling ? [LEVELING_CROSS_LINE.before] : []), ...customsLines(applyCustoms(trial), { before: true })];
   return ask(t('menu.online.bringAsk', 'Bring {name} online?', { name: save.name }), preview.join(' '), t('menu.online.bring', 'Bring online'), () => { customsNow(save); });
 }
-function customsNow(save) {
+function customsNow(save, read = null) {
   return realmAct(async () => {
     const io = realmIoNow();
     if (!io) return { ok: false, error: 'signed-out' };
-    const snap = loadSlot(save.key);
+    const snap = read ?? loadSlot(save.key);
     if (!snap) return { ok: false, error: 'no-data' };
     if (typeof snap.characterId !== 'string' || !snap.characterId) return { ok: false, error: 'customs-load-once' };
     if (snap.testRoom === true) return { ok: false, error: 'test-room' };
+    const { applyCustoms, customsLines, crossLeveling, LEVELING_CROSS_LINE } = await customsKit();
     const copy = onlineCopyOf(snap, sharedClassicMinutes(Date.now()));
     const leveling = crossLeveling(copy);
     const report = applyCustoms(copy);
@@ -3679,6 +3688,10 @@ const pauseLabel = (id, label) => PAUSE_TEXT[id]?.() ?? label;
 
 function pauseWindow() {
   const win = el('div', 'px-win px-win-pause-wide');
+  if (!pauseTabsLoaded) {
+    ensurePauseTabs().then(() => { if (app?.isConnected) render(); }, () => {});
+    return win;
+  }
   for (const c of ['tl', 'tr', 'bl', 'br']) win.append(el('span', `px-gem px-corner px-${c}`));
 
   const tabs = el('div', 'px-tabs');
@@ -4794,6 +4807,7 @@ export function mountEnhancedMenu(host, {
     countMorrowindArchives().then(() => { if (app === host && host.isConnected) render(); }).catch(() => {});
   }
   cloudAsked = false;
+  faceKeep.clear();
   cloudArm = null;
   cloudWhy = null;
   realmAsked = false; realmRows = null; realmBusy = false; realmLinesAsked = false; realmLineIds = null;

@@ -21,9 +21,9 @@ related:
 invariants:
   - "walletLedger yields sections 'Coin' and 'In the wallet'; walletLines renders the same rows so classic and enhanced views agree."
   - "refreshWalletSilver keeps at most one request in flight (_asking)."
-  - "SILVER_WHY: offline 'held in your online account', asking 'checking your account', none 'none'."
+  - "SILVER_WHY shows 'held in your online account' while offline, 'checking your account' while a request is in flight (asking), and 'none' when the online balance is zero (none)."
 traps:
-  - "packPages files letters of credit (MiscItems 275) under Valuables; group alone would send them to Misc."
+  - "packPages puts letters of credit (MiscItems 275) under Valuables; group alone would send them to Misc."
 dfu: []
 tags:
   - wallet
@@ -37,7 +37,7 @@ Inventory windows, pack tabs, and hotbar slots (`src/items/walletItem.js`, `src/
 
 ## Unified Ledger Sections and Valuables Tab Routing
 
-In `src/items/walletItem.js`, `walletLedger` yields sections `'Coin'` and `'In the wallet'`, while `walletLines` renders those same rows so classic (`src/ui/nativeInventory.js`), enhanced (`src/ui/enhancedInventory.js`), and quickslot (`src/items/quickslots.js`) views agree. In `src/ui/packPages.js`, letters of credit (`MiscItems` `275`) file under Valuables because item group alone would send them to Misc.
+In `src/items/walletItem.js`, `walletLedger` yields sections `'Coin'` and `'In the wallet'`, while `walletLines` renders those same rows so classic (`src/ui/nativeInventory.js`), enhanced (`src/ui/enhancedInventory.js`), and quickslot (`src/items/quickslots.js`) views agree. In `src/ui/packPages.js`, letters of credit (`MiscItems` `275`) go under Valuables because item group alone would send them to Misc.
 
 ## Online Silver Balance Query and Status Reasons
 

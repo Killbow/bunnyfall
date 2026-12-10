@@ -391,7 +391,7 @@ export function decorRowSub(entry, radius, dims = null) {
 export const honorPicture = (offer) => (offer.portrait ? `${offer.portrait}-0` : offer.id === 'wayfarer-lantern' ? 'wayfarer-lantern' : null);
 /** What each Honor reward does, in a line. */
 export function honorWhat(offer) {
-  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'Marks the home it stands in on your travel map. Travel there is free.');
+  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'In your online home or guild hall, marks it on your travel map. Travel there is free.');
   if (offer.id === 'party-map-table') return t('decor.honor.what.mapTable', 'A table map of the Bay that shows where your friends are.');
   if (offer.aura) return t('decor.honor.what.aura', 'A glow around your character, added to your wardrobe.');
   if (offer.id === 'fox-tea-maid') return t('decor.honor.what.teaMaid', 'A tea maid to stand in your home.');

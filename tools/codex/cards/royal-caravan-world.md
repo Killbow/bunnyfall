@@ -40,6 +40,6 @@ tags:
 
 # Royal Caravan in the World
 
-Phase D puts the Royal Caravan on the road. It stands level on its leg with the pole near the ground, and in harness the pole rises to the four horses' collars. Its 18.45 m rig is judged at a walled city's gate (`royalGateVerdict`): it fits with 5 cm headroom, else it is parked at the edge.
+Phase D puts the Royal Caravan on the road. It rests level on its leg with the pole near the ground, and in harness the pole rises to the four horses' collars. Its 18.45 m rig is judged at a walled city's gate (`royalGateVerdict`): it fits with 5 cm headroom, otherwise it is parked at the edge.
 
-The dome is glowing star glass, part of the body, and far away the pool draws a plainer body. The relay refuses a stranger a private or moving royal room, and asks the account service which player owns a royal. Tests: `tools/royalRelay.test.mjs`, `tools/royalCaravanWorld.test.mjs`.
+The dome is glowing star glass, part of the body, and far away the horse and cart pool draws a plainer body. The relay refuses strangers entry to a private or moving royal room, and asks the account service which player owns a royal. Tests: `tools/royalRelay.test.mjs`, `tools/royalCaravanWorld.test.mjs`.

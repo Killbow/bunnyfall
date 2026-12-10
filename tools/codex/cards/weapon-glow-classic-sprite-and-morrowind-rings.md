@@ -24,10 +24,10 @@ related:
   - mw-gpu-skinning-and-sprite-batch
 invariants:
   - "The glow clock (glowSeconds) wraps at GLOW_CLOCK_PERIOD 240 s, and every noise and pulse rate completes a whole number of cycles in that period, so the wrap never jumps."
-  - "Classic hand: while spriteGlow is non-null, heldType swings plainWeaponType instead of the *_Magic sheet. drawScreenQuadGlow draws the outline over the whole frame silhouette, hand included."
+  - "Classic hand: while spriteGlow is non-null, heldType picks plainWeaponType instead of the *_Magic sheet. drawScreenQuadGlow draws the outline over the whole frame silhouette, hand included."
   - "Classic distance fields (GLOW_FIELD_FS) are baked per frame and cached LRU up to GLOW_FIELDS_MAX 128. Reach is clamped by GLOW_REACH_MAX, and the search uses GLOW_SPRITE_WINDOW."
   - "Morrowind rings are drawn before the body: GLOW_RINGS [4.75, 3.25, 2, 1] glow units, shifted in GLOW_DIRS 12 directions, at depth GLOW_RING_FAR 0.999 plus ring times GLOW_RING_STEP 1e-4. All rings and embers go in one drawArraysInstanced call (glowRingDraws, at most GLOW_DRAWS_MAX 64)."
-  - "Morrowind charge is drawn after the body: additive ONE/ONE blending, LEQUAL depth, nudged toward the eye by GLOW_CHARGE_PULL -1e-5."
+  - "Morrowind charge is drawn after the body: additive ONE/ONE blending, LEQUAL depth, nudged toward the camera by GLOW_CHARGE_PULL -1e-5."
   - "Glow draws only through glowShown/offGlowShown: the spec's key must match the worn weapon, the weapon must be in hand, and the player must not be climbing."
 traps:
   - "On a D16 sprite target, rings closer than GLOW_DEPTH_STEPS 2 depth steps collapse into each other. GLOW_RING_STEP keeps them apart."

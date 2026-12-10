@@ -5,7 +5,7 @@ import { tutorialById, tutorialDue, tutorialRows, markTutorialsSeen, setTutorial
 import { bindings } from './input.js';
 import { codeForAction } from './inputActions.js';
 import { buttonText } from './controlsConfig.js';
-import { pauseFlowShowing } from './pauseDoor.js';
+import { pauseFlowShowing } from './pauseFlowState.js';
 import { loadingHeld } from './loadingScreen.js';
 import { t } from './textManager.js';
 

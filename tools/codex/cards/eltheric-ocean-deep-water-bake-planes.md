@@ -20,7 +20,7 @@ related:
 invariants:
   - "adoptPlanes is bounded by PLANE_KEEP_MAX and PLANE_KEEP_RADIUS (read live values from deepWatersBake.js)."
   - "Host dry check reads only sea bits the thread holds (holdsSea); flooding fresh cells is the worker's job."
-  - "readLargeWindow reads raw bytes directly for Bay pixels instead of the allocating sea door."
+  - "readLargeWindow reads raw bytes directly for Bay pixels instead of the sea lookup that allocates memory."
   - "Bake frames read through waterFrameOf."
 traps:
   - "Unbounded adoptPlanes grows main-thread planes over long voyages."
@@ -44,4 +44,4 @@ tags:
 ## Non-Allocating Sea Reads and Worker Flooding
 
 - **Thread-local dry check (`src/underwater/deepWatersHost.js`):** The main-thread dry check inspects only the sea bits already held in memory on that thread via `holdsSea`; flooding fresh isle cells is delegated exclusively to the background worker (`src/world/deepWatersWorker.js`).
-- **Direct Bay window reads (`readLargeWindow`):** Within `src/world/deepWatersBake.js` and `src/world/etherWatersBake.js`, `readLargeWindow` reads raw underlying bytes directly for Bay pixels rather than routing through the allocating sea door.
+- **Direct Bay window reads (`readLargeWindow`):** Within `src/world/deepWatersBake.js` and `src/world/etherWatersBake.js`, `readLargeWindow` reads raw underlying bytes directly for Bay pixels rather than going through the sea lookup that allocates memory.

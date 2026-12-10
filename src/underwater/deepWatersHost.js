@@ -1,4 +1,4 @@
-import { openDeepWaters, deepWatersLocationRects } from '../world/deepWatersClient.js';
+import { openDeepWaters, slicedDeepWatersRects } from '../world/deepWatersClient.js';
 import { inFrame } from '../world/deepWatersBake.js';
 import { waterFrameOf } from '../world/etherWatersBake.js';
 import { modSetting, modSettingsGeneration, MOD_SETTINGS } from '../mods/modSettings.js';
@@ -135,7 +135,7 @@ export function wallColliderIndices(floor) {
  * @param {?object|Function|boolean} [deps.ether] */
 export function createDeepWatersHost({ woods, woodsBytes = null, locations = [], maps = null, blocks = null, built, climateAt, currentPixel, collider = null, pixelTranslation = null, floatingFrame = null, gpu = null, client = null,
   canRunHeavy = () => true, onFloorRefreshed = null, onSeafloorBuilt = null, canMutateTerrainData = () => true, clock = () => performance.now(), ether = null }) {
-  const dw = client ?? openDeepWaters({ woods, woodsBytes, rects: deepWatersLocationRects(woods, locations, maps, blocks), ether });
+  const dw = client ?? openDeepWaters({ woods, woodsBytes, rects: slicedDeepWatersRects(woods, locations, maps, blocks), ether });
   let bake = null;
   let disposed = false;
   const deferred = new Map();

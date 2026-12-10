@@ -247,7 +247,7 @@ export function createPixelBuild(host) {
       try {
         const here = host.state.current ?? { x: px, y: py };
         wod.noteRegion(maps.getRegionIndexAt(here.x, here.y));
-        await wod.settle();
+        await wod.settleFor(px, py);
         const picks = wod.picksFor({
           mapPixelX: px, mapPixelY: py, hasLocation: !!groundLocation,
           worldHeight: host.woods.getHeightMapValue(px, py),

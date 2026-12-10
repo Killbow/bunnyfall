@@ -35,12 +35,12 @@ related:
   - seats-arc-overview
   - economy-ledger-and-item-judge
 invariants:
-  - "Each online town has one Prosperity value from 0 to 100 (`townProsperity`). The law module is pure: no clock, no network, and no DOM."
+  - "Each online town has one Prosperity value from 0 to 100 (`townProsperity`). The rules module is pure: no clock, no network, and no DOM."
   - "Only MAPS location types 0-2 (`TownCity`, `TownHamlet`, and `TownVillage`) have an economy (`TOWN_ECON_TYPES`, `isEconTown`)."
   - "The economy runs online only. Offline, counters price as DFU does by region and no town card is shown."
 traps:
   - "Never route town pricing through `regionPriceAdjustment`, because quest gold reads that index."
-  - "`TOWNS_OPEN` set to `'off'` closes the `/v1/towns/*` doors and the minute share keeping, but the hourly sweep keeps running."
+  - "`TOWNS_OPEN` set to `'off'` closes the `/v1/towns/*` routes and the minute share job, but the hourly sweep keeps running."
 dfu:
   - SaveVars.cs
   - FormulaHelper.cs

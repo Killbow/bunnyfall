@@ -24,15 +24,15 @@ related:
   - scene-router-and-boot-doors
 invariants:
   - "`createDoorToken` asks `minter.ahead(room, withinMs)` on entering, leaving and jumping with `DOOR_SOON_MS` (2 s), and on approaching an exit with `EXIT_WALK_MS` (8 s), once per visit."
-  - "A place change stays pending, re-asked each frame, for at most `DOOR_PENDING_MS` (30 s)."
-  - "`ahead` mints only when the token already held could not open the next room by the time its socket asks."
-  - "A hello refused for lack of a token (`CLOSE_POLICY` with `tokenRetryable`) sets `_tokenRetry` and retries on the frame `minter.holds(room)` becomes true, skipping the backoff."
+  - "A place change stays pending, and `ahead` is asked again each frame, for at most `DOOR_PENDING_MS` (30 s)."
+  - "`ahead` mints only when the token it already holds could not open the next room by the time its socket asks."
+  - "A hello message refused for lack of a token (`CLOSE_POLICY` with `tokenRetryable`) sets `_tokenRetry` and retries on the frame `minter.holds(room)` becomes true, skipping the backoff."
   - "On the online lane, arena `shut()` returns 'wait' (no session, or no primary welcome yet: `arenaHeard` false), 'seat' (superseded) or 'gone' (terminal). It returns null only when live, off the lane, or after a welcome that said `arenaOk` false."
-  - "While shut, `ladderPageWaiting` and `ladderCardWaiting` draw placeholders with no title, banner or purse."
+  - "While the arena is shut (`shut()` returns a value), `ladderPageWaiting` and `ladderCardWaiting` draw placeholders with no title, banner, or purse."
   - "`DOOR_PENDING_MS` must stay below `TOKEN_REUSE_MS` in `src/net/accountClient.js`, so a place change that stays pending across frames mints one door token."
 traps:
-  - "Never fall back to the offline save ladder or a local bout during the welcome wait; it paid purses into the realm save."
-  - "A single wide ahead-margin double-minted on slow walks; keep the door and walk margins separate."
+  - "Never fall back to the offline save ladder or a local bout during the welcome wait, because that would pay purses into the realm save."
+  - "A single wide ahead margin minted two tokens on slow walks; keep the door and walk margins separate."
   - "Do not hardcode relay version strings; arena support comes from `relaySupportsArena`."
 dfu: []
 tags:

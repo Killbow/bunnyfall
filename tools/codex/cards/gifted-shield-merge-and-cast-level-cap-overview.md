@@ -1,6 +1,6 @@
 ---
 slug: "gifted-shield-merge-and-cast-level-cap-overview"
-title: "Gifted Spell Incumbent Merging, Cast Level Cap, and Exact Quest Marks"
+title: "Merging Gifted Spells Into Existing Effects, Cast Level Cap, and Exact Quest Marks"
 domain: "magic"
 kind: "overview"
 parent: null
@@ -42,7 +42,7 @@ tags:
   - "quest-marks"
 ---
 
-# Gifted Spell Incumbent Merging, Cast Level Cap, and Exact Quest Marks
+# Merging Gifted Spells Into Existing Effects, Cast Level Cap, and Exact Quest Marks
 
 Gifted spell bundling, cast level clamping, and quest marker filtering coordinate across `src/magic/effects.js`, `src/magic/allyCast.js`, `src/net/wire.js`, and `src/ui/questMarks.js`, alongside peer sprite bounds (`peer-art-lru-sweep-and-boat-arc-glide`) and revenant lair relocation (`doorless-graveyard-check-and-revenant-lair-mending`).
 

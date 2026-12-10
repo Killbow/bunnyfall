@@ -19,7 +19,7 @@ related:
   - "raiding-parties-kinds-and-held-towns"
   - "npc-populations-wardrobe-and-creatures"
 invariants:
-  - "Stood-down town defenders (`dismissDefenders` setting `g.leaving = true`) walk away in `DEFENDER_LEAVE_LEG_SECONDS = 3` s `flee` legs and despawn only when `popAllowChange(dx, dz, viewYaw, dist)` in `src/characters/townPopulation.js` permits (`dist > POP_VISIBLE_RANGE` at `120` m or behind `viewYaw`)."
+  - "Dismissed town defenders (`dismissDefenders` setting `g.leaving = true`) walk away in `DEFENDER_LEAVE_LEG_SECONDS = 3` s `flee` legs and despawn only when `popAllowChange(dx, dz, viewYaw, dist)` in `src/characters/townPopulation.js` permits (`dist > POP_VISIBLE_RANGE` at `120` m or behind `viewYaw`)."
   - "`defenderCount` excludes dead, leaving, and raid Standard-Bearer guards while counting active defenders, pending mints, and `5` to `10` s summon countdowns."
   - "Street walkers, `livingTown._hidden`, and city guards share `popAllowChange`, and a despawned leaving defender sets `g.dead` and releases its batch without spawning a corpse."
 traps:

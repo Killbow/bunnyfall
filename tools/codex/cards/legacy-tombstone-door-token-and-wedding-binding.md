@@ -31,7 +31,7 @@ invariants:
   - "Identity token claim `ci` is valid only alongside `rc === 1` (`rc: 0` is sent explicitly, never omitted), and both token minting and relay `hello` enforce `TOKEN_BODY_MAX` (`864` in `src/net/identityToken.js`)."
   - "`entombLineDead` tombstones a realm character when lineage records their death, `afterTomb` transfers guild seats via `guildMemberDead`, and `renownHeldSql` excludes tombstoned characters."
   - "Online weddings bind `partner_char` from the relay-stamped character in `realm_unions` and `realm_wed_halves`, while `wedAsk` waits for `overlayHeld` to clear and `wedCan` reports busy while dead."
-  - "A wedding frame never makes a union: only the two halves posted to the account service do, each naming the other player's verified account and character. A half is withdrawn whenever the player sees the wedding did not happen, and a union that already stood is recorded instead."
+  - "A wedding frame never makes a union: only the two halves posted to the account service do, each naming the other player's verified account and character. A half is withdrawn whenever the player sees the wedding did not happen, and a union that already existed is recorded instead."
 traps:
   - "Tombstone `dead_why` allows transitioning only from `retired` to `fell` and never clears back to alive."
   - "Read `TOKEN_BODY_MAX` from `src/net/identityToken.js` rather than hardcoding an older byte ceiling."

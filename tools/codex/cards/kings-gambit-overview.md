@@ -33,8 +33,8 @@ related:
 invariants:
   - "`src/net/kingsGambit.js` is the single pure, DOM-free rules engine shared by offline tavern regulars and the relay; every transition returns a new `structuredClone`-safe state or `{refused}` without mutating inputs."
   - "All randomness flows through the caller-supplied `rand32` wrapped in `checkedRand32`, which throws on non-uint32 values or after `KG_RAND_DRAWS_MAX` (`100_000`) draws; online matches draw from the relay CSPRNG."
-  - "Side `0` is the host (moves first, deployed in foot rows `10..12`), and side `1` is the guest mirrored across `(c, r) -> (14 - c, 12 - r)`; the guest client rotates its view with `flipGambitState` and `unflipCommand` outside the law."
-  - "The board reads its keys through gambitBoardKey, not through bound keys: src/scenes/worldModes.js and src/cards/gambitTableGame.js both ask it, so the arrows, Enter, Space, Escape and the pad codes act as the panel's while a battle is on."
+  - "Side `0` is the host (moves first, deployed in foot rows `10..12`), and side `1` is the guest mirrored across `(c, r) -> (14 - c, 12 - r)`; the guest client rotates its view with `flipGambitState` and `unflipCommand` outside the rules engine."
+  - "The board reads its keys through gambitBoardKey, not through bound keys: src/scenes/worldModes.js and src/cards/gambitTableGame.js both ask it, so the arrows, Enter, Space, Escape, and the pad codes control the panel while a battle is on."
 traps:
   - "King's Gambit is gated by the `kingsGambit` preference (`KINGS_GAMBIT_KEY` in `src/mods/features.js`, checked by `gambitTableOn`)."
   - "Each tavern table index hosts one game at a time; Hold'em or Iliac Hand sit requests return `'other game'` while a King's Gambit seat is occupied, and vice versa."
@@ -50,7 +50,7 @@ tags:
 
 King's Gambit is a turn-based tactical board game played on the tavern card tables alongside Hold'em and Iliac Hand, gated by `KINGS_GAMBIT_KEY` (`kingsGambit` in `src/mods/features.js`, read via `gambitTableOn`).
 
-## Shared Law and Table Presentation
+## Shared Rules and Table Presentation
 
 `src/net/kingsGambit.js` defines the deterministic, DOM-free game rules shared by offline AI sessions (`src/cards/gambit/gambitTableSession.js` and `src/cards/gambit/gambitPatrons.js`) and relay tables (`src/net/gambit/gambitTable.js` and `src/cards/gambit/gambitRemoteTable.js`). Every transition draws through `checkedRand32` (`KG_RAND_DRAWS_MAX` `100_000`) and leaves inputs untouched. Side `0` (host) deploys in rows `10..12` and acts first; side `1` (guest) mirrors across `(14 - c, 12 - r)` via client-side `flipGambitState` and `unflipCommand`.
 

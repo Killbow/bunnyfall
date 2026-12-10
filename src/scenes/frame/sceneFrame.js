@@ -112,13 +112,13 @@ export function createSceneFrame(shared) {
       const _lanterns = wodSel ? null : nearestLights(_sceneLights, cam.pos, renderer.maxPointLights + (renderer.lightingLane ? 1 : 0), shared._litRanges, null, 0, n);
       meterFor(renderer.gl)?.markCpu('lightset');
       const lit = withPlayerLights(wodSel ? wodSel.data : _lanterns,
-        magic?.candleLight(), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights(), ...(shared.farmingMode?.lights() ?? []));
+        ...(magic?.spellLights?.() ?? []), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights(), ...(shared.farmingMode?.lights() ?? []));
       if (wodSel) _wodSetLights(lit, wodSel);
       else renderer.setPointLights(lit, CITY_LIGHT_COLOR_F32, renderer.lightingLane ? capFadeColors(lit, lit.length / 4 - _lanterns.length / 4, cam.pos, renderer.maxPointLights, CITY_LIGHT_COLOR_F32) : null);
     } else {
       const wodSel = wodLit || csaLit.length ? _wodSelect(0, _csaFill(wodLit ? _wodFill(0) : 0, csaLit)) : null;
       const lit = withPlayerLights(wodSel ? wodSel.data : new Float32Array(0),
-        magic?.candleLight(), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights());
+        ...(magic?.spellLights?.() ?? []), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights());
       if (wodSel) _wodSetLights(lit, wodSel);
       else renderer.setPointLights(lit, CITY_LIGHT_COLOR_F32);
     }

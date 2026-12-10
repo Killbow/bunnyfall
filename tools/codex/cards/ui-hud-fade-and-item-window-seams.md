@@ -136,19 +136,19 @@ invariants:
   - "_refuseForbidden tests for a broken item before the career prohibition chain, as Daggerfall Unity does, and the broken refusal uses its own text record."
   - "touchBrace resets to false when the naval HUD hides, the brace button turns off, or the HUD is built or destroyed, so a lost press never leaves Brace held for src/systems/naval/seasWorld.js."
   - "navalTouchGlass clears the pending Glass taps on every read, so only one reader per frame sees a tap; src/travel/travelAidsWorld.js is the one reader."
-  - "The make-whole payable total rounds each row's cost up to whole gold, so a discounted bill's fractions never leave a purse that covers everything a coin short."
+  - "The make-whole payable total rounds each row's cost up to whole gold, so the fractions of a discounted bill never leave a player whose purse covers everything one coin short."
   - "nodeMarks.js imports nothing, so the HUD skins and the node glow can both import it without importing each other or forming an import cycle."
   - "withFireMarks puts fire points ahead of the node points so nodes stay last and draw on top, returns points itself when no fire is in reach, and reuses a pooled list."
   - "The face CIF loader takes the DFPalette object while bitmapCanvas takes the index-to-rgb function, and both come from artPalette; a null palette passed to the CIF returns frames with no palette, so no colors."
   - "The freeze notice uses z-index 34, below ASSET_PICKER_Z (40) in src/scenes/dataSource.js, so the asset picker covers it."
   - "unityDead sets any axis value with absolute value under 0.19 to 0 and passes larger values through unscaled."
   - "controllerLookDegrees returns axis times 2 times the joystick look sensitivity times 60 times dt degrees, so the turn does not depend on frame rate. The formula has no mouse look term."
-  - "buildGrimoireArt cuts the crops once; every later call returns the first call's promise, which resolves to an empty list when there is no canvas or the main crop pictures fail to load."
-  - "Ink and wood scopes are data-grim marks stamped on surfaces, not selector lists spelled into every re-said rule. patchInPlace in src/ui/enhancedMenu.js skips these attributes through isDressMark."
+  - "buildGrimoireArt cuts the crops once; every later call returns the first call's promise, which resolves to an empty list when there is no canvas or the main crop images fail to load."
+  - "Ink and wood scopes are data-grim marks stamped on surfaces, not selector lists written into every repeated rule. patchInPlace in src/ui/enhancedMenu.js skips these attributes through isDressMark."
   - "reink learns the colors of every changed sheet before any sheet is re-inked, so a variable defined in one sheet and named in another resolves in either order."
   - "reink keeps the dress kit and ink sheets as the last two children of the head, so at equal specificity they win over every other sheet."
   - "The host rows(id) callback returns plain strings in some hosts and { text, center } objects in others. statusInfoRows reads both and returns each row in the shape it came in."
-  - "loadHud starts preloadSpellIcons without awaiting it so the buff icon rows have their sheet without the spellbook or spell maker opening first; frames before it lands draw no icons."
+  - "loadHud starts preloadSpellIcons without awaiting it so the buff icon rows have their sheet without the spellbook or spell maker opening first; frames before it loads draw no icons."
   - "activeSpellIconsPlaced returns the last icon rects only for one second after they were drawn, and drawHud empties them on frames where the HUD is not drawn, so routeSpellIconClick in src/ui/hudLarge.js does not end a spell under an icon that is off screen."
   - "drawCompassStrip owns the compass scroll, outline inset, and strip height for src/ui/hud.js, the dungeon automap in src/ui/automapWindow.js, and the exterior automap in src/ui/exteriorAutomapWindow.js; keep that math there and return the box's drawn size."
   - "In the large HUD branch drawHud returns before drawHudLarge when the HUD is not drawn, so lastLargeHudBar keeps its last rect for click routing and viewport sizing. The small HUD branch resets it to null."
@@ -174,7 +174,7 @@ traps:
   - "Icon drawers get `identityOf`, which returns the wearer entity, so clothing and armor icons use the wearer's race and gender archive. Without it `playerArchiveFor` falls back to a male Breton."
   - "The name button opens the rename box whether or not an item is selected, seeded from the current label."
   - "The rename label is written to the item only when it differs from `shownItemName`, so an untouched label keeps the item's canonical name."
-  - "A click on a forced child row or a crafted piece's kept row removes nothing; only the parent row's click removes it along with its children."
+  - "A click on a forced child row or a crafted piece's `kept` row removes nothing; only the parent row's click removes it along with its children."
   - "`playScrollerArrowClick` plays the button click only for the up and down arrows; page and thumb hits in the inventory, trade, and item-maker windows scroll silently."
   - "`drawInCell` draws icon quads with v0 at 1 and v1 at 0, flipped vertically. Archive record icons and baked model pictures both go through it."
   - "The succession overlay's `close` sets `fired` after the view unmounts and the host node is removed, so `done` never reads true while the window is still on screen."
@@ -191,7 +191,7 @@ traps:
   - "`input` in both merchant popups, src/ui/merchantRepairWindow.js and src/ui/merchantServiceWindow.js, ignores repeated keydowns, so a key held down as the popup opens does not press a button."
   - "Archive model textures are read with alpha index -1 so palette index 0 stays opaque, matching the opaque upload in `uploadRecord` in src/scenes/dataPipeline.js."
   - "While a replace or remove prompt is up, `input` ignores repeated keydowns, because a key held after the capture that raised the prompt, such as Escape, Y, or N, would answer it at once."
-  - "`put` and the tag fields `inked`, `banded`, `armed`, and `titled` compare against the last value this layer wrote, not a style read, because reading a style back makes the browser serialize it every frame for every label."
+  - "`put` and the tag fields `inked`, `banded`, `armed`, and `titled` compare against the last value this layer wrote, not a read of the style, because reading a style back makes the browser serialize it every frame for every label."
   - "`pump` keys its read watermark to the `ChatLog` instance. Each `ChatLog` numbers lines from 1, so after a replaced log a stale watermark would mute the new log's first lines."
   - "`render` skips points whose x or y is not finite, because the browser drops `translate(NaNpx)` and the tag would stay at its last position, labeling the wrong head."
   - "The name color is compared with the last value this layer wrote, not read back from the DOM, because browsers return a hex color as `rgb()` and a DOM compare would rewrite it every frame."
@@ -208,10 +208,10 @@ traps:
   - "closeTopOverlay pops the entry before calling the closer, so a window whose tryClose refuses re-registers the closer through the again callback unless the window has already fired."
   - "In openNavalWindow, close() sets fired after the view unmounts and the host div is removed, so done never reads true while the window DOM is still up. This holds for every naval window slot."
   - "nodeCompassPoints returns one reused list refilled on every call, with hunting animals first and the marks added in reverse order, so the first mark lands last; read the list in the frame it is made and do not keep it."
-  - "In the lockpick door's `close()`, `fired` is set after the view unmounts and the host is removed, then the open slot empties, and `onClose(self)` runs last."
-  - "In the notice door close(), fired is set after the view unmounts and the host div is removed, so done never reads true while the board DOM is still up; onClose runs last."
+  - "In `close()` in `lockpickDoor.js`, `fired` is set after the view unmounts and the host is removed, then the open slot empties, and `onClose(self)` runs last."
+  - "In `close()` in `noticeDoor.js`, fired is set after the view unmounts and the host div is removed, so done never reads true while the board DOM is still up; onClose runs last."
   - "The family tree captures the pointer only once a drag moves more than four pixels (horizontal plus vertical), because capture at the press sends the click to the view and no plate or zoom button can be pressed."
-  - "After a home press the page rebuilds, so the said line takes focus on the next timeout; otherwise the browser focuses the same button on another row and the next press undoes the first."
+  - "After a home press the page rebuilds, so the status message takes focus on the next timeout; otherwise the browser focuses the same button on another row and the next press undoes the first."
   - "The exit callback clears host and view and removes the page before calling back, so up() reads false when the door reacts."
   - "refocus looks up the Stars button when it runs, now and again after 60 ms, because a lazy page chunk can mount the button after the call; a page already gone focuses nothing."
   - "pointerleave clears the hover card only for non-touch pointers and not mid-drag, because a lifted finger fires pointerleave and the card must stay for the second tap."
@@ -247,7 +247,7 @@ tags:
 
 # UI HUD, Fade, Dress, and Item Window Seams
 
-UI HUD, Fade, Dress, and Item Window Seams: rules that the code alone does not show, kept for the files below.
+UI HUD, Fade, Dress, and Item Window Seams: rules that the code alone does not show, recorded for the files below.
 
 - `src/ui/facePortrait.js`
 - `src/ui/fadeLayer.js`

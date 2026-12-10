@@ -21,7 +21,7 @@ invariants:
   - "`VG_STAGES` runs across two platforms (Bridgehead, then Muster) with three waves each; the final Muster wave includes its Markynaz lord, and clearing each stage forms the next lava walkway."
   - "Boss health shares scale by `VG_SHARE_X = (BOSS_TTK_S - VG_TEAM_S) / BOSS_TTK_S`, deducting `VG_TEAM_S` (`61`) team seconds of Vanguard wave combat from Valkynaz Ruhn's pool."
 traps:
-  - "Wave health equals team seconds of reference damage across living challengers on the platform, weighted by `VG_KIND_W`; `vanguardCountFor(n)` picks 3 to 10 bodies per wave while capping active enemies at `VG_STANDING_MAX` (`12`)."
+  - "Wave health equals team seconds of reference damage across living challengers on the platform, weighted by `VG_KIND_W`; `vanguardCountFor(n)` picks 3 to 10 enemies per wave while capping active enemies at `VG_STANDING_MAX` (`12`)."
   - "Once `VG_PATIENCE_MS` (`240` s) elapse after the opening wave, Valkynaz Ruhn hurls an Oblivion Meteor at a platform challenger every `VG_PATIENCE_EVERY_MS` (`15` s)."
 dfu: []
 tags:
@@ -35,7 +35,7 @@ Under the Vanguard portent, challengers fight across two outer platforms before 
 
 ## Stage Progression and Wave Scaling
 
-The gauntlet spans two `VG_STAGES` platforms (Bridgehead, then Muster) with three waves each. The first Bridgehead wave spawns `VG_OPEN_MS` (`6000` ms) after a fighter steps onto the platform. Later waves arrive when the active wave drops to `VG_WAVE_LEFT` (`0.25`) or `VG_WAVE_MAX_MS` (`30` seconds) elapse, while an empty platform waits for a challenger. The relay announces wave progress via `vgw` sub-words and enemy spawns or deaths via `ad` and `adie`.
+The gauntlet spans two `VG_STAGES` platforms (Bridgehead, then Muster) with three waves each. The first Bridgehead wave spawns `VG_OPEN_MS` (`6000` ms) after a fighter steps onto the platform. Later waves arrive when the active wave drops to `VG_WAVE_LEFT` (`0.25`) or `VG_WAVE_MAX_MS` (`30` seconds) elapse, while an empty platform waits for a challenger. The relay announces wave progress via `vgw` sub-messages and enemy spawns or deaths via `ad` and `adie`.
 
 Wave health equals team seconds of `dpsRef` across living challengers on that platform, split across enemy kinds by `VG_KIND_W`. `vanguardCountFor(n)` spawns `3` to `10` enemies per wave while capping active enemies at `VG_STANDING_MAX` (`12`). A Markynaz lord leads the final Muster wave, and clearing each platform raises the next walkway (`f.xa`).
 

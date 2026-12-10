@@ -30,6 +30,8 @@ export const castPending = () => live.pending;
 export function tellSpellHand({ up = false, fits = false, busy = false } = {}) { live.up = !!up; live.fits = !!fits || !!up; live.busy = !!busy; }
 // One shared frozen value, so no host adds its own entry for it.
 export const CAST_PRESS = Object.freeze({ cast: true });
+// A hotbar press: fired as soon as the hands are free, rather than dropped while the last cast recovers.
+export const QUEUED_CAST_PRESS = Object.freeze({ cast: true, queue: true });
 export function tellCastPending(on) { live.pending = !!on; }
 export function _resetSpellHand() { live.up = false; live.fits = false; live.busy = false; live.pending = false; }
 

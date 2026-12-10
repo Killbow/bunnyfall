@@ -24,7 +24,7 @@ invariants:
   - "The plate copies `--hud-scale` from `.hud`."
   - "Hidden kinds (`eventKindShown`, pref `eventBoard-<kind>` via `eventKindPref`) are dropped before the cut, so they never count toward 'more'."
 traps:
-  - "If even the news cannot fit, each card goes to `eventHudLine` and the plate stands down until room returns."
+  - "If even the news cannot fit, each card goes to `eventHudLine` and the plate hides until there is room again."
   - "A plate moved in the HUD editor (`data-hm-moved`) skips measurement (room = Infinity)."
   - "Only `enhancedHud.js` writes `--ui-pillar`, so under a classic-skin retro pillarbox the plate sits over the black bars."
   - "Distance is drawn before the place name, so truncation never cuts direction or km. 'Nearby' means the same map pixel (`PIXEL_M` 819.2)."

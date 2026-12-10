@@ -185,6 +185,11 @@ export const ONLINE_DEADLINES = Object.freeze({
   K0C00Y07: Object.freeze(['2ransom']),
   B0B71Y03: Object.freeze(['finddaughter']),
   N0B20Y02: Object.freeze(['S.12']),
+  // Quest files whose clock ends in a stage that fails the quest (the reading cannot follow a stage change).
+  RQDF03: Object.freeze(['fever']),
+  RQSE07: Object.freeze(['tide']),
+  RQWR08: Object.freeze(['feast']),
+  RQAK08: Object.freeze(['moon']),
 });
 
 export const questWaitsShort = (quest) => !!quest?.hooks?.sharedClock?.();

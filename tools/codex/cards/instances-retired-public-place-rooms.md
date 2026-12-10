@@ -29,7 +29,7 @@ invariants:
   - "`WORLD_ROOM` in src/net/wire.js admits only public dungeon and interior keys; an `.i<owner>.<epoch>` key is not a world room."
   - "`worldTtlMsFor()` returns `WORLD_TTL_MS` (30 days) for every world room; there is no shorter instance TTL."
   - "worldModes `enterDungeonDoor` and `enterBuildingDoor` call `tryEnterDungeon` / `enterInteriorCore` directly; no door popup is shown."
-  - "Quest people, items and enemies mount in the public room as private stands for the quest holder only (dungeonContext.js), after `relayBuiltDungeon` (QUEST-VOID) re-lays unreachable markers."
+  - "Quest people, items, and enemies appear in the public room as private copies visible only to the quest holder (dungeonContext.js), after `relayBuiltDungeon` (QUEST-VOID) re-lays unreachable markers."
   - "Privateer Hold is an ordinary public dungeon online; `HOLD-ONCE` is retired."
 traps:
   - "Do not reintroduce per-quest rooms by composing `instanceRoomOf` into `roomKeyFor`; the relay `WORLD_ROOM` regex would reject the key and no memory or enemy stream would exist."
@@ -52,9 +52,9 @@ Owner-epoch instance rooms, door popups, and per-quest room admission were super
 
 - **Public room minting (`src/net/online.js`, `src/net/wire.js`, `src/world/outsideViewWorld.js`):** `roomKeyFor` mints only `dungeon:m<id>` with the `.m` or `.s` size tag (`dungeonRoomTag`) and `interior:m<id>.<key>`. `WORLD_ROOM` rejects `.i<owner>.<epoch>` suffixes, and `worldTtlMsFor()` returns `WORLD_TTL_MS` (`30` days).
 - **Direct door transitions (`src/scenes/worldModes.js`, `src/net/instanceRoom.js`):** `enterDungeonDoor` and `enterBuildingDoor` call `tryEnterDungeon` and `enterInteriorCore` directly without any popup. Privateer Hold is a public dungeon online, retiring `HOLD-ONCE`.
-- **Private quest stands (`src/scenes/dungeonContext.js`, `src/world/smallerDungeons.js`, `src/systems/quest/questRepair.js`):** Online quests carry the `ONLINE_DUNGEONS_STATE` (`4`) stamp. After `relayBuiltDungeon` (`QUEST-VOID`) re-lays unreachable markers, quest people, items, and enemies mount as private stands for the quest holder.
+- **Private quest copies (`src/scenes/dungeonContext.js`, `src/world/smallerDungeons.js`, `src/systems/quest/questRepair.js`):** Online quests carry the `ONLINE_DUNGEONS_STATE` (`4`) stamp. After `relayBuiltDungeon` (`QUEST-VOID`) re-lays unreachable markers, quest people, items, and enemies appear as private copies visible only to the quest holder.
 
 ## Surviving Subsystems
 
 - **Owner digest and kin door (`instance-owner-digest-and-party-kin-door`):** `instanceOwnerOf` and `/internal/instance/kin` remain active for Sky-Ketch boarding.
-- **Legacy layout words (`legacy-instance-words-in-saves-anchors-and-staff`):** Recorded `whole` and `ins` flags still select full public geometry for older saves, anchors, and staff landings.
+- **Legacy layout flags (`legacy-instance-words-in-saves-anchors-and-staff`):** Recorded `whole` and `ins` flags still select full public geometry for older saves, anchors, and staff landings.

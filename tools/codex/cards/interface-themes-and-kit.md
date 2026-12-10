@@ -37,6 +37,7 @@ invariants:
   - "New CSS reads var(--ui-*) tokens and ui- role classes; tools/uiCheck.mjs fails when a count of literal colours, hand-made style elements, raw z-index, or rounded corners rises."
   - "A theme paints and never moves or resizes a piece: a sheet keyed on a theme, family, or dress writes no layout."
   - "A promise returned by a kit button's onPress holds it busy, so one press sends one request, and success shows only after the answer."
+  - "A modal layer (layerStack.js openLayer modal) keeps its keys and its mouse presses from the game under it; only Escape and the release of a button pass through."
 traps:
   - "A custom property that reads a token is resolved where it is declared: a page with names of its own re-declares them per context (contextCss)."
   - "Older cards that say a behavior is gated on isEnhanced() or the classic skin are out of date: the feature's own switch decides."

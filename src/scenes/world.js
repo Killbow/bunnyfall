@@ -602,7 +602,7 @@ import { AuraRingRenderer } from '../render/auraRing.js';  import { compiledPass
 import { PageOffers } from '../net/journalPage.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
 import { createCardAnswerGate } from '../net/profileCard.js';
-import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn } from './bootReads.js';
+import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn, roadsBeforeFirstBuild } from './bootReads.js';
 import { getReputation } from '../guilds/factionRep.js';
 import { CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
 import { isEquipped, unequipItem } from '../characters/equip.js';
@@ -1486,13 +1486,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (!startLoc) throw new Error(`location not found: ${regionName}/${locationName}`);
   const startPixel = longitudeLatitudeToMapPixel(
     startLoc.mapTableData.longitude, startLoc.mapTableData.latitude);
-  if (bootLoad({ locationIndex, toPixel: (mt) => longitudeLatitudeToMapPixel(mt.longitude, mt.latitude),
+  if (bootLoad({ locationIndex, toPixel: (mt) => longitudeLatitudeToMapPixel(mt.longitude, mt.latitude), startLoc, maps,
     online: params.has('online') && !realmNew, startCell: { x: getInt('Startup', 'StartCellX'), y: getInt('Startup', 'StartCellY') } }).place) setLoadingPlace(bootLoad().place);
   if (onlineHomes && realmBoot && bootSnapRead) {
-    const at = bootSnapRead.locationKey === 'world' ? bootSnapRead.world?.pixel : null;
-    const saved = at ? locationIndex.get(`${at.x},${at.y}`) : null;
     const as = typeof bootSnapRead.characterId === 'string' ? bootSnapRead.characterId : null;
-    for (const loc of new Set(bootLoad().teleports ? [saved] : [startLoc, saved])) if (loc?.mapTableData) onlineHomes.ensure(loc.mapTableData.mapId, { character: as }).catch(() => {});
+    for (const loc of new Set(bootLoad().homeTowns)) if (loc?.mapTableData) onlineHomes.ensure(loc.mapTableData.mapId, { character: as }).catch(() => {});
   }
 
   const CITY_LIGHT_COLOR_F32 = lanternColor(lightingOn, new Float32Array(CITY_LIGHT_COLOR));
@@ -2514,6 +2512,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   let _seasonHoldKey = null;
 
+  await roadsBeforeFirstBuild();
   const first = bootLoad().teleports ? null : queue.shift();
   if (first) status(`building player pixel ${startPixel.x},${startPixel.y}`);
   const playerPixel = first ? await awaitedBuild(first.px, first.py) : null;

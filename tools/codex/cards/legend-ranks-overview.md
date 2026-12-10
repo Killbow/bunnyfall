@@ -51,6 +51,7 @@ traps:
   - "Asking one arena from inside another must leave the first (`enter` compares `hostOf(dungeonLoc).name` with the asked stage)."
   - "`renownProgress` still clamps to `RENOWN_XP_MAX`; use `legendXpProgress` for the XP past 50."
   - "A `max: true` answer now means the track reached `RENOWN_XP_KEEP`, not Renown 50."
+  - "A stage that sends the player somewhere is entered with a message whose last named place (`_place_` or `__place_`) is that destination: the quest log, map diamond and compass follow the last place in the latest message, and a named place gets a \"Where is\" topic. A place in another town is also revealed with `reveal _place_`. Talk-tree and objective text reveal nothing. Running copies keep their saved script, so the host restarts a copy that lacks a message its file has (`tools/legendQuests.test.mjs`)."
   - "A chapter's guide is never cast `group Questor`: the host starts a chapter with no click, so a Questor binds to whichever NPC was clicked last and the guide stands nowhere. Cast a faction or a Resident placed with `at`; the host retires a running copy saved with a Questor guide and starts the chapter again (`tools/legendQuests.test.mjs`)."
 dfu: []
 tags:
