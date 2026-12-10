@@ -1427,6 +1427,7 @@ export class Renderer {
     this._flashColorScratch = new Float32Array(CLASSIC_MAX_LIGHTS * 3);
     this._flashCarriedScratch = new Uint8Array(CLASSIC_MAX_LIGHTS);
     this._pointCarried = null;
+    this._noGlow = new Int32Array(2);
     this._pointIds = null;
     this._everyLightNow = false;
     this._everyLightPrev = false;
@@ -1911,7 +1912,7 @@ export class Renderer {
     this.bbLpt = Object.fromEntries(['uMesh', 'uMeshScale', 'uMeshColor', 'uMeshAlpha', 'uLptCut', 'uLptBand', 'uLptSun', 'uSunLift'].map((n) => [n, gl.getUniformLocation(this.bbProgram, n)]));
     this.bbColumn = Object.fromEntries(['uColumnOn', 'uSurfaceTex', 'uDwCamFwd', 'uSeaY', 'uTopColor', 'uTopVision', 'uSurfaceScroll', 'uPixelOrigin'].map((n) => [n, gl.getUniformLocation(this.bbProgram, n)]));
     const elLocs = (p) => {
-      /** @type {any[] & { shadow?: object, ao?: object, contact?: object, cluster?: object }} */
+      /** @type {any[] & { shadow?: object, ao?: object, contact?: object, cluster?: object, noGlow?: WebGLUniformLocation | null }} */
       const a = [gl.getUniformLocation(p, 'uELExposure'), gl.getUniformLocation(p, 'uELScatter')];
       a.shadow = {
         sunShadow: gl.getUniformLocation(p, 'uSunShadow'), sunVP: gl.getUniformLocation(p, 'uSunVP'), sunParams: gl.getUniformLocation(p, 'uSunShadowParams'), sunTexel: gl.getUniformLocation(p, 'uSunTexel'), sunOrigin: gl.getUniformLocation(p, 'uSunOrigin'),
@@ -1919,6 +1920,7 @@ export class Renderer {
         casterOf: gl.getUniformLocation(p, 'uCasterOf'),
         pointShadowLo: gl.getUniformLocation(p, 'uPointShadowLo'),
       };
+      a.noGlow = gl.getUniformLocation(p, 'uNoFogGlow');
       a.ao = { adapt: gl.getUniformLocation(p, 'uAdapt') };
       a.cluster = { grid: gl.getUniformLocation(p, 'uClusterGrid'), list: gl.getUniformLocation(p, 'uClusterList'), rect: gl.getUniformLocation(p, 'uClusterRect'), z: gl.getUniformLocation(p, 'uClusterZ'), fwd: gl.getUniformLocation(p, 'uCamFwd'), on: gl.getUniformLocation(p, 'uClusterOn') };
       a.contact = { prevDepth: gl.getUniformLocation(p, 'uPrevDepth'), prevVP: gl.getUniformLocation(p, 'uPrevVP'), prevProjInfo: gl.getUniformLocation(p, 'uPrevProjInfo'), prevRect: gl.getUniformLocation(p, 'uPrevRect'), contactParams: gl.getUniformLocation(p, 'uContactParams') };
@@ -2118,12 +2120,22 @@ export class Renderer {
     return this._lane ? this._lane.decode3(src, scratch) : src;
   }
 
+  // Bit i of the two words is set when light i casts no fog glow (a carried mask value of 2).
+  _noFogGlowWords() {
+    const w = this._noGlow, c = this._pointCarried;
+    w[0] = 0; w[1] = 0;
+    if (c) for (let i = 0, n = Math.min(c.length, 64); i < n; i++) if (c[i] === 2) w[i >> 5] |= 1 << (i & 31);
+    return w;
+  }
+
   _uploadEl(key) {
     const lane = this._lane;
     if (!lane) return;
     const gl = this.gl, [expLoc, scLoc] = this._el[key];
     gl.uniform1f(expLoc, this._exposure);
     gl.uniform1f(scLoc, this._airGlows() ? 0 : this._scatterGain());
+    const ng = this._noFogGlowWords();
+    gl.uniform2i(this._el[key].noGlow, ng[0], ng[1]);
     if (this._shadows) this._shadows.upload(this._el[key].shadow);
     this._uploadAdapt(this._el[key].ao);
     // World-frame draws only: a sprite pass, bake, or panel is another view and would read the wrong depth.
@@ -2316,7 +2328,7 @@ export class Renderer {
       this._air.aoParams[0] = this._aoReach?.[0] ?? AIR_AO_RADIUS; this._air.aoParams[1] = this._aoReach?.[1] ?? AIR_AO_STRENGTH; this._aoReach = null;   // LIGHT1: one frame's outdoor reach, else the default
       this._air.prepare({
         proj, view, lightDir, eye: this._camPos, sunScale: this._sunScale, sunColor: this._sunColor,
-        pointLights: this._pointLights, pointColors: count > 0 ? this._pointColorData(count) : null, carried: this._pointCarried,
+        pointLights: this._pointLights, pointColors: count > 0 ? this._pointColorData(count) : null, carried: this._pointCarried, noFogGlow: this._noFogGlowWords(),
         viewport: this._worldViewportPx ?? [0, 0, this.canvas.width, this.canvas.height],
         shadows: sp, textures: this.textures, emissionTextures: this.emissionTextures, blackTex: this._blackTex,
         windowEmission: this._windowEmission, isSpectral: isSpectralArchive, bindVao, clearColor: this._clearColor,

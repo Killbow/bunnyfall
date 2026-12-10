@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Fixed: With the Light spell active in first person, a gray haze no longer covers dark areas or flickers as you move. Your candle still lights your surroundings.
 - New: Town roofs. Each town lays its roofs by its size and land: villages keep their thatch and sod, market towns go to cedar shingle and red tile, cities and capitals to blue and dark slate. Mountain towns roof in dark slate, swamp towns in grey tile and the desert cities' flat roofs in lime plaster. Temples, palaces and guild halls take the finest, a street keeps a family look and snow lies on the roofs in winter. A roof you chose for your home stays yours. Turn it off with Town roofs in the settings.
 - New: Roof dressing. Town houses get ridge caps along their roofs and chimney stacks with clay pots on the ridge, and smoke rises from the chimneys of houses with a fire in. Turn it off with Roof dressing in the settings.
 - New: Settings, World has a Grand cities section with every city switch in one place: Town towers, Taller houses, Raised ground, Crowded streets, Street dressing, Gardens and yards, Outside stairs, Market crowds, Town paving, Town roofs and Roof dressing. Before, they could not be found there.
