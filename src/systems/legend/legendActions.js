@@ -3,11 +3,12 @@
 //   legend chapter <n>    the chapter is finished: the Legend host claims rank n (legendBus.js legendChapterFinished)
 //   legend arena <name> [<part>]   take the player into the chapter's boss arena, at one part of it (legendBus.js openLegendArena)
 //   legend keep <branch> / legend recall <branch>   carry a choice from one chapter to a later one (legendMemory.js)
+//   legend weave <n> <branch>   take n Dusk Tokens from the player for Nyx; the branch is chosen `given`, or `short` if they carry fewer
 // Registered by the quest bridge (src/systems/quest/questBridge.js) beside the classic and questline templates.
 
 import { ActionTemplate } from '../quest/actions.js';
 import { LEGEND_MAX } from '../../net/legendLaw.js';
-import { legendChapterFinished, openLegendArena } from './legendBus.js';
+import { legendChapterFinished, openLegendArena, legendSpendTokens, legendTokensHeld } from './legendBus.js';
 import { legendRemember, legendRecall, LEGEND_UNKNOWN } from './legendMemory.js';
 import { qsOf } from '../../quests/questState.js';
 import './legendFoes.js';
@@ -78,4 +79,27 @@ export class LegendMemory extends ActionTemplate {
   }
 }
 
-export const legendActionTemplates = () => [new LegendChapter(null), new LegendArena(null), new LegendMemory(null)];
+export class LegendWeave extends ActionTemplate {
+  static typeName = 'LegendWeave';
+  constructor(/** @type {any} */ parentQuest) { super(parentQuest); this.count = 0; this.branch = ''; }
+  get saveShape() { return [['count'], ['branch']]; }
+  get pattern() { return /^\s*legend weave (?<count>\d+) (?<branch>[a-z][a-z0-9-]*)\s*$/; }
+  createNew(source, parentQuest) {
+    const m = this.test(source);
+    if (!m) return null;
+    const a = new LegendWeave(parentQuest);
+    a.count = Number(m.groups?.count ?? 0);
+    a.branch = String(m.groups?.branch ?? '');
+    return a;
+  }
+  update(_caller) {
+    // Read before the spend, so the line the quest says next can follow what was carried.
+    const qs = qsOf(this.parentQuest), n = Math.max(0, Math.trunc(Number(this.count)) || 0);
+    qs.choices[String(this.branch)] = legendTokensHeld() >= n && legendSpendTokens(n) ? LEGEND_GIVEN : LEGEND_SHORT;
+    this.setComplete();
+  }
+}
+export const LEGEND_GIVEN = 'given';
+export const LEGEND_SHORT = 'short';
+
+export const legendActionTemplates = () => [new LegendChapter(null), new LegendArena(null), new LegendMemory(null), new LegendWeave(null)];

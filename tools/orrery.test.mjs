@@ -144,6 +144,7 @@ test('each made level paints into its own texture archive', async () => {
   const { ALDOUS_ART } = await import('../src/world/aldous/aldousModel.js');
   const { EDRIN_ART } = await import('../src/world/edrin/edrinModel.js');
   const { VEYL_ART } = await import('../src/world/veyl/veylModel.js');
-  const arts = [SIFRIT_ARENA_ART, JAMES_TIMBER_ART, ODILE_HALL_ART, ORRERY_ART, HULDA_ART, ALDOUS_ART, EDRIN_ART, VEYL_ART];
+  const { YSMAY_ART } = await import('../src/world/ysmay/ysmayModel.js');
+  const arts = [SIFRIT_ARENA_ART, JAMES_TIMBER_ART, ODILE_HALL_ART, ORRERY_ART, HULDA_ART, ALDOUS_ART, EDRIN_ART, VEYL_ART, YSMAY_ART];
   assert.equal(new Set(arts).size, arts.length, `shared archive among ${arts.join(', ')}`);
 });

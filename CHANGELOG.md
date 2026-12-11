@@ -13,6 +13,8 @@ the last release (scripts/changelogNotes.mjs).
 - New: The title Relief of the Garrison, for finishing chapter 6 of The Legend of the Bay.
 - New: The Legend of the Bay, chapter 7, "The Mageslayers" (Legend 7). A burned Mages Guild hall guarded by Magebreaker Sentinels, a demand Selantha refuses, and the causeway to the barrier, where Brannoc Veyl duels you inside a null circle where no spell can be cast. Wait for his blow to land, then strike; step out of the circle when your breath runs out. Partway through, the sky goes wrong, and things come out of the marsh at his men: keep them standing until the light comes back.
 - New: The title Spellsworn, for finishing chapter 7 of The Legend of the Bay.
+- New: The Legend of the Bay, chapter 8, "The Veil of Nyxaratah" (Legend 8). Nyx's runner tells you what Dusk Tokens really are: slivers of the barrier. Bring ten, and Nyx weaves a door into it. Inside, Ysmay Arden, Cromwark's court mage, is bound at the barrier's heart, and the barrier fights for her with spirals of light, lanes, a flood and a verdict: stand in her gold, never in its violet. Cut the six threads that bind her, one bright thread at a time, and strike down what comes to mend them.
+- New: The title Veilbreaker, for finishing chapter 8 of The Legend of the Bay.
 
 ## 2026-12-10
 

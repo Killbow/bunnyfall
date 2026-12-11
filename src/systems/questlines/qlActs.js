@@ -53,6 +53,7 @@ export const ACT_KINDS = Object.freeze({
   'edrin-dawn': 'legend',
   // Legend chapter 7: Brannoc Veyl stopped on the causeway, his men kept through the dark (src/systems/legend/veyl*.js).
   'veyl-stopped': 'legend',
+  'ysmay-door': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

@@ -1,6 +1,6 @@
 // @ts-check
 // BUNNYFALL: the Legend arenas the world holds, one host each (legendStages.js): James's night town (chapter 1),
-// Odile's empty hall (chapter 2), Corvin's orrery (chapter 3), Grimsbane's deep hall (chapter 4), Sifrit's grey hall (chapter 5), Hale's post (chapter 6) and Veyl's causeway (chapter 7). Built once by the world (scenes/worldModes.js) with
+// Odile's empty hall (chapter 2), Corvin's orrery (chapter 3), Grimsbane's deep hall (chapter 4), Sifrit's grey hall (chapter 5), Hale's post (chapter 6), Veyl's causeway (chapter 7) and the veil (chapter 8). Built once by the world (scenes/worldModes.js) with
 // what every arena may ask of it.
 import { createLegendStages } from './legendStages.js';
 import { createJamesChaseHost } from './jamesChaseHost.js';
@@ -10,6 +10,8 @@ import { createHuldaHost } from './huldaHost.js';
 import { createAldousHost } from './aldousHost.js';
 import { createEdrinHost } from './edrinHost.js';
 import { createVeylHost } from './veylHost.js';
+import { createYsmayHost } from './ysmayHost.js';
+import './legendPurse.js';
 
 /**
  * @param {{ renderer: any, say: (text: string) => void, enter: (r: any) => void, leave: () => void, loc: () => any,
@@ -17,5 +19,5 @@ import { createVeylHost } from './veylHost.js';
  *   shake?: (k: number) => void, hidden?: () => boolean }} deps
  */
 export function createLegendArenas(deps) {
-  return createLegendStages([createJamesChaseHost(deps), createOdileStageHost(deps), createOrreryHost(deps), createHuldaHost(deps), createAldousHost(deps), createEdrinHost(deps), createVeylHost(deps)]);
+  return createLegendStages([createJamesChaseHost(deps), createOdileStageHost(deps), createOrreryHost(deps), createHuldaHost(deps), createAldousHost(deps), createEdrinHost(deps), createVeylHost(deps), createYsmayHost(deps)]);
 }

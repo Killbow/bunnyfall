@@ -9,7 +9,8 @@
 //   LGODILE  the empty hall between Odile's verses (the verses themselves are her song and its band, not this)
 //   LGORRY3, LGORRY2, LGORRY1 Corvin's orrery with three, two and one ring still turning; LGORRYE when it has stopped
 //   LGHULD1-3, LGHULDE Grimsbane's deep hall; LGALDR/G/C/M/T/E the Wabbajack's forms; LGEDRG, LGEDRT, LGEDRN1/2, LGEDRD
-//   Hale's post (the gate, the truce, the night and dawn)
+//   Hale's post (the gate, the truce, the night and dawn); LGVEYD1/2, LGVEYK, LGVEYB, LGVEYY Veyl's causeway;
+//   LGYSMW1-3 the veil as it fights harder, LGYSMR Ysmay remembering
 //   LGWIN    a boss beaten; LGLOSE a fight lost
 import { makeScoreSong } from '../systems/eliteGates/egScore.js';
 import { midiNote } from '../worldEvents/gateScore.js';
@@ -24,6 +25,7 @@ export const LEGEND_SONGS = Object.freeze({
   aldousRats: 'LGALDR.HMI', aldousGiant: 'LGALDG.HMI', aldousCopy: 'LGALDC.HMI', aldousMan: 'LGALDM.HMI', aldousTurn: 'LGALDT.HMI', aldousEnd: 'LGALDE.HMI',
   edrinGate: 'LGEDRG.HMI', edrinTruce: 'LGEDRT.HMI', edrinNight1: 'LGEDRN1.HMI', edrinNight2: 'LGEDRN2.HMI', edrinDawn: 'LGEDRD.HMI',
   veylDuel1: 'LGVEYD1.HMI', veylDuel2: 'LGVEYD2.HMI', veylDark: 'LGVEYK.HMI', veylBeasts: 'LGVEYB.HMI', veylYield: 'LGVEYY.HMI',
+  ysmayWeave1: 'LGYSMW1.HMI', ysmayWeave2: 'LGYSMW2.HMI', ysmayWeave3: 'LGYSMW3.HMI', ysmayRemember: 'LGYSMR.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -50,6 +52,8 @@ const CH = {
   Cm: { bass: 'C2', pad: ['C3', 'Eb3', 'G3'], str: ['Eb4', 'G4', 'C5'], arp: ['C4', 'Eb4', 'G4', 'C5'] },
   Eb: { bass: 'Eb2', pad: ['Eb3', 'G3', 'Bb3'], str: ['Eb4', 'G4', 'Bb4'], arp: ['Eb4', 'G4', 'Bb4', 'Eb5'] },
   B: { bass: 'B1', pad: ['B2', 'D#3', 'F#3'], str: ['D#4', 'F#4', 'B4'], arp: ['B3', 'D#4', 'F#4', 'B4'] },
+  E: { bass: 'E2', pad: ['E3', 'G#3', 'B3'], str: ['E4', 'G#4', 'B4'], arp: ['E4', 'G#4', 'B4', 'E5'] },
+  Fsm: { bass: 'F#2', pad: ['F#3', 'A3', 'C#4'], str: ['F#4', 'A4', 'C#5'], arp: ['F#4', 'A4', 'C#5', 'F#5'] },
 };
 
 /** Writes a melody of [note | 'R', beats] pairs from a bar on, one bar of four beats after another. */
@@ -345,6 +349,47 @@ function veylSong(/** @type {'duel1'|'duel2'|'dark'|'beasts'|'yield'} */ part) {
   }, part === 'dark' || part === 'yield' ? 1.1 : 1.35, PRESS(part === 'dark' || part === 'yield' ? 3.8 : 4.6));
 }
 
+// ── Ysmay Arden's veil: A minor, a spell that has been held too long ──
+// The weave is the harp running sixteenths up and down each chord, a choir holding the chord and plucked strings on
+// the beat; as threads are cut it grows: the tremolo strings and the timpani, then the brass and the toms, the barrier
+// fighting harder. Her figure is played by the choir, as if half remembered. When she remembers her name the harp and
+// choir play the figure slowly in A major.
+const YSMAY_PROG = ['Am', 'Am', 'F', 'E', 'Am', 'Dm', 'E', 'E'];
+const YSMAY_REMEMBER_PROG = ['A', 'E', 'Fsm', 'D', 'A', 'D', 'E', 'A'];
+const YSMAY_FIGURE = /** @type {Array<[string, number]>} */ ([['A4', 1], ['C5', 1], ['B4', 0.5], ['A4', 0.5], ['E5', 2], ['R', 1], ['D5', 1], ['C5', 1], ['B4', 1], ['G#4', 3], ['R', 1], ['A4', 2], ['R', 2]]);
+function ysmaySong(/** @type {1|2|3|0} */ tierN) {
+  const end = tierN === 0;
+  const name = end ? LEGEND_SONGS.ysmayRemember : tierN === 1 ? LEGEND_SONGS.ysmayWeave1 : tierN === 2 ? LEGEND_SONGS.ysmayWeave2 : LEGEND_SONGS.ysmayWeave3;
+  const bpm = end ? 64 : [0, 96, 104, 112][tierN], bars = 8;
+  const prog = end ? YSMAY_REMEMBER_PROG : YSMAY_PROG;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(prog, bar);
+      if (end) {
+        for (let i = 0; i < 8; i++) w.note('harp', bar, i * 0.5, 0.9, c.arp[[0, 1, 2, 3, 2, 1, 2, 1][i]], 52);
+        pad(w, 'choir', bar, c.pad, 58); pad(w, 'strings', bar, c.str, 46); w.note('bass', bar, 0, 3.8, c.bass, 62);
+        continue;
+      }
+      // The weave: sixteenths up and down the chord on the harp.
+      for (let i = 0; i < 16; i++) { const j = i < 8 ? i : 15 - i; w.note('harp', bar, i * 0.25, 0.4, midiNote(c.arp[j % 4]) + 12 * Math.floor(j / 4), 50 + (i % 4 === 0 ? 10 : 0)); }
+      pad(w, 'choir', bar, c.pad, 52); w.note('bass', bar, 0, 3.8, c.bass, 78);
+      for (let i = 0; i < 4; i++) w.note('pizz', bar, i, 0.4, c.arp[0], 60);
+      if (tierN >= 2) {
+        pad(w, 'trem', bar, c.str, 56);
+        if (bar % 2 === 0) w.note('timpani', bar, 0, 2, c.bass, 90);
+      }
+      if (tierN >= 3) {
+        pad(w, 'brass', bar, c.pad, 70, 2, 2);
+        w.hit('lowTom', bar, 0, 92); w.hit('tom', bar, 2.5, 78); w.hit('hiMidTom', bar, 3.5, 74);
+      }
+    }
+    const lead = end ? 'choir' : tierN === 3 ? 'brass' : 'choir';
+    const fig = end ? YSMAY_FIGURE.map(([n, d]) => /** @type {[string, number]} */ ([n === 'C5' ? 'C#5' : n, d])) : YSMAY_FIGURE;
+    melody(w, lead, 0, fig, end ? 64 : 74);
+    melody(w, end ? 'harp' : lead, 4, fig, end ? 58 : 70);
+  }, end ? 1.1 : 1.35, PRESS(end ? 3.8 : 4.6));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -401,7 +446,8 @@ export function legendScoreSongs() {
     huldaSong(1, false), huldaSong(2, false), huldaSong(3, false), huldaSong(1, true),
     aldousSong('rats'), aldousSong('giant'), aldousSong('copy'), aldousSong('man'), aldousSong('turn'), aldousSong('end'),
     edrinSong('gate'), edrinSong('truce'), edrinSong('night1'), edrinSong('night2'), edrinSong('dawn'),
-    veylSong('duel1'), veylSong('duel2'), veylSong('dark'), veylSong('beasts'), veylSong('yield')];
+    veylSong('duel1'), veylSong('duel2'), veylSong('dark'), veylSong('beasts'), veylSong('yield'),
+    ysmaySong(1), ysmaySong(2), ysmaySong(3), ysmaySong(0)];
 }
 
 // ── The fights ask; the frame's music chain answers ──
