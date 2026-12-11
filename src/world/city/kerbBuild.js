@@ -27,14 +27,18 @@ const KERB_ROUND = 0.5;
 export function layRun(b, r, groundAt) {
   const prof = r.gutter ? GUTTER_PROFILE : KERB_PROFILE, faces = r.gutter ? GUTTER_FACES : KERB_FACES, m = prof.length;
   const n0 = Math.max(1, Math.ceil(r.len / L.step));
-  // Each station's points: along = its share between the mitred ends at the point's offset.
+  // Sample groundAt once per station inside the paving so a terrace step along the border never stretches a profile.
+  const sSample = 0.12, diag = Math.abs(r.n[0]) > 0.1 && Math.abs(r.n[1]) > 0.1;
+  const inset = Math.min((diag ? sSample : 0) + 0.02, r.len * 0.45);
   const P = [];
   for (let i = 0; i <= n0; i++) {
+    const alongSample = Math.max(inset, Math.min(r.len - inset, (r.len * i) / n0));
+    const y0 = groundAt(r.a[0] + r.d[0] * alongSample + r.n[0] * sSample, r.a[1] + r.d[1] * alongSample + r.n[1] * sSample);
     const row = [];
     for (const [s, dy] of prof) {
       const a0 = -r.k0 * s, a1 = r.len + r.k1 * s, along = a0 + ((a1 - a0) * i) / n0;
       const x = r.a[0] + r.d[0] * along + r.n[0] * s, z = r.a[1] + r.d[1] * along + r.n[1] * s;
-      row.push({ p: [x, groundAt(x, z) + dy, z], along });
+      row.push({ p: [x, y0 + dy, z], along });
     }
     P.push(row);
   }
@@ -107,7 +111,7 @@ export function raiseKerbs(o) {
   }
   for (const r of plan.runs.filter((q) => !q.gutter).sort((p, q) => q.len - p.len).slice(0, 24)) {
     const x = (r.a[0] + r.b[0]) / 2, z = (r.a[1] + r.b[1]) / 2;
-    got.at.push([x + O[0], o.groundAt(x, z) + O[1], z + O[2], r.n[0], r.n[1]]);
+    got.at.push([x + O[0], o.groundAt(x + r.n[0] * 0.12, z + r.n[1] * 0.12) + O[1], z + O[2], r.n[0], r.n[1]]);
   }
   const M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, O[0], O[1], O[2], 1];
   for (const [k, b] of benches) {

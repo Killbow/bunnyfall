@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Fixed: Stone kerbs next to terrace steps in Grand Cities no longer jut up as tall spikes.
 - Fixed: Grand City roofs, towers, and raised ground are no longer invisible when you log in at a home inside the city.
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.
 - New: Company callings. Each of the six story Companies (TACC, TWC, FRAT, STAR, ORC and HOS) now has its own calling, shown on the Company page. A calling is bound to the Company's tag, so those six tags can no longer be changed (the name still can).
