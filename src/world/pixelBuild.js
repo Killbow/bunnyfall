@@ -810,7 +810,7 @@ export function createPixelBuild(host) {
         let box = transformedAabb(archAabb(m.modelId, cpu.positions), m.matrix);
         const formed = !!rock && rockPick(m.pick) && takesFormation(m.modelId, box);
         if (formed) {   // WILD LANDS: a generated formation for the pyramid
-          const f = await formationAt(box, rock[0], groundAt, px, py);
+          const f = await breather.wait(formationAt(box, rock[0], groundAt, px, py));
           cpu = f.cpu; m.matrix = f.matrix; m.normalMatrix = f.normalMatrix; box = f.box;
         }
         if (!formed && isWodShrub(m.modelId, stood[m.pick]?.name)) {   // a formation seats itself (formationAt)

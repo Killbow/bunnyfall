@@ -34,7 +34,7 @@ export function frameFitBudget({ intervalMs, busyMs, streamingMs = 0, awaited = 
 // An await on a settled promise resumes as a microtask and never frees the frame, so the build breathes here.
 /**
  * @param {{now?: () => number, raf?: (fn: () => void) => unknown, sliceMs?: number, budget?: ?(() => number), onSlice?: ?((ms: number) => void), frames?: ?(() => number), booting?: ?(() => boolean), post?: (fn: () => void) => unknown, hidden?: () => boolean}} [opts]
- * @returns {{breathe: () => Promise<void>, reset: () => void, left: () => number, yields: number}}
+ * @returns {{breathe: () => Promise<void>, wait: <T>(p: Promise<T>) => Promise<T>, reset: () => void, left: () => number, yields: number}}
  */
 export function createBreather({
   now = () => performance.now(),
@@ -69,6 +69,9 @@ export function createBreather({
       sliceFrame = framesNow();
       sliceBudget = budgetNow();
     },
+    // Time spent waiting on a worker is not build work, so it does not use up the slice and cost a frame.
+    /** @template T @param {Promise<T>} p @returns {Promise<T>} */
+    async wait(p) { const t = now(); try { return await p; } finally { sliceStart += now() - t; } },
     reset() { sliceStart = now(); sliceFrame = null; sliceBudget = budgetNow(); },
     left() { return Math.max(0, sliceBudget - (now() - sliceStart)); },
   };
