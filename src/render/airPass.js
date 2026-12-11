@@ -12,6 +12,7 @@ import { billboardKey } from './billboardKey.js';
 import { windfallLawOn, swayShare } from './windfallSway.js';
 import { pageParam } from '../platform/pageQuery.js';
 import { GLASS_INTERIOR, GLASS_EXTERIOR, RW_SEED_GLSL } from './realWindows.js';
+import { activeLook, lookUniforms, LOOK_GLSL, LOOK_UNIFORMS } from './lookGrade.js';
 
 export function airOn(search = globalThis.location?.search ?? '') {
   return pageParam('air', search) !== 'off';
@@ -380,7 +381,7 @@ void main() {
 }`;
 
 // The resolve is built per set of images the frame holds, not gated by a uniform if, which compilers flatten.
-const resolveFs = (glow, shafts) => `#version 300 es
+const resolveFs = (glow, shafts, look = false) => `#version 300 es
 precision highp float;
 in vec2 vUV;
 uniform sampler2D uFrame;
@@ -394,9 +395,10 @@ uniform float uAOMix;
 uniform sampler2D uVol;  // VOL1: the lanterns' glow, tonemapped, through their shadows
 ${CODEC_GLSL}
 ${BAYER_GLSL}
+${look ? LOOK_GLSL : ''}
 out vec4 outColor;
 void main() {
-  vec3 c = airDecode(texture(uFrame, vUV).rgb);
+  vec3 c = airDecode(${look ? 'lookSmooth(vUV)' : 'texture(uFrame, vUV).rgb'});
   vec2 wuv = (vUV * uCanvas - uRect.xy) / uRect.zw;
   if (wuv.x >= 0.0 && wuv.x <= 1.0 && wuv.y >= 0.0 && wuv.y <= 1.0) {
     c *= mix(1.0, texture(uAO, wuv).r, uAOMix);   // EL6: the crevice loses its light here, once, whole
@@ -410,7 +412,7 @@ ${glow ? '    c += airDecode(texture(uVol, wuv).rgb);   // VOL1: what elFinish a
   // Around mid-grey of the encoded value the same 1.04 is a grade, not a gate.
   vec3 e = airEncode(max(c, vec3(0.0)));
   e = (e - 0.5) * uGrade.w + 0.5;
-  e += (bayer4(gl_FragCoord.xy) - ${BAYER_MEAN}) / 255.0;   // EL6: the dither, at the byte, zero-mean
+${look ? '  if (wuv.x >= 0.0 && wuv.x <= 1.0 && wuv.y >= 0.0 && wuv.y <= 1.0) e = lookApply(e, gl_FragCoord.xy);   // art direction prototype (lookGrade.js)\n' : ''}  e += (bayer4(gl_FragCoord.xy) - ${BAYER_MEAN}) / 255.0;   // EL6: the dither, at the byte, zero-mean
   outColor = vec4(clamp(e, 0.0, 1.0), 1.0);
 }`;
 
@@ -926,6 +928,8 @@ export class AirPass {
   }
 
   constructor(gl, opts) {
+    this.look = activeLook();   // art direction prototype (lookGrade.js): null unless ?look= names one
+    this.lookU = this.look ? lookUniforms(this.look) : null;
     this.gl = gl;
     this.meter = null;
     this._glowPlanes = new Float32Array(24);
@@ -942,7 +946,7 @@ export class AirPass {
       lum: P(QUAD_VS, LUM_FS, ['uFrame', 'uPrev', 'uRect', 'uCanvas', 'uVol']),
       adapt: P(QUAD_VS, ADAPT_FS, ['uPrev', 'uLum', 'uAdaptParams', 'uAdaptRates']),
       bright: [0, 1].map((glow) => P(QUAD_VS, brightFs(glow), ['uFrame', 'uRect', 'uCanvas', 'uThreshold', 'uBloomSize', 'uVol'])),
-      resolve: [0, 1].map((glow) => [0, 1].map((shafts) => P(QUAD_VS, resolveFs(glow, shafts), ['uFrame', 'uBloom', 'uShaft', 'uRect', 'uCanvas', 'uGrade', 'uAO', 'uAOMix', 'uVol']))),
+      resolve: [0, 1].map((glow) => [0, 1].map((shafts) => P(QUAD_VS, resolveFs(glow, shafts, !!this.look), ['uFrame', 'uBloom', 'uShaft', 'uRect', 'uCanvas', 'uGrade', 'uAO', 'uAOMix', 'uVol', ...(this.look ? LOOK_UNIFORMS : [])]))),
       volBlur: P(QUAD_VS, VOLBLUR_FS, ['uSrc', 'uTexel', 'uDepth', 'uProjInfo', 'uRect', 'uCanvas']),
       vol: null, volTone: null,
     };
@@ -1010,6 +1014,7 @@ export class AirPass {
     this.grade = new Float32Array([AIR_BLOOM_STRENGTH, 1, AIR_VIGNETTE, AIR_CONTRAST]);
     this.adaptParams = new Float32Array([0, AIR_ADAPT_KEY, AIR_ADAPT_MIN, AIR_ADAPT_MAX]);
     this.adaptRates = new Float32Array([AIR_ADAPT_OPEN, AIR_ADAPT_CLOSE]); /** @type {Float32Array|null} */ this._calmRates = null;
+    if (this.look) this.setGrade(null);
     this.canvas = new Float32Array(2);
     this.rect = new Float32Array(4);
     this._fullRect = new Float32Array(4);
@@ -1247,6 +1252,7 @@ export class AirPass {
   setCloudShadow(deck) { this.cloudShadow = deck ?? null; }
   setGrade(g) {
     this.grade[0] = g?.bloom ?? AIR_BLOOM_STRENGTH; this.grade[2] = g?.vignette ?? AIR_VIGNETTE; this.grade[3] = g?.contrast ?? AIR_CONTRAST;
+    if (this.look) { this.grade[0] *= this.look.bloom; this.grade[2] = Math.min(this.grade[2], this.look.vignette); this.grade[3] = this.look.contrast; }
     this.adaptParams[1] = g?.adaptKey ?? AIR_ADAPT_KEY; this.adaptParams[3] = g?.adaptMax ?? AIR_ADAPT_MAX;
   }
 
@@ -1633,6 +1639,14 @@ export class AirPass {
     gl.uniform4fv(PR.uRect, rect);
     gl.uniform2fv(PR.uCanvas, this.canvas);
     gl.uniform4fv(PR.uGrade, this.grade);
+    if (this.look) {
+      const U = this.lookU;
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, F.depth); gl.uniform1i(PR.uDepth, 5); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform4fv(PR.uProjInfo, this.projInfo);
+      gl.uniform4fv(PR.uLookA, U.a); gl.uniform4fv(PR.uLookB, U.b);
+      gl.uniform3fv(PR.uLookLift, U.lift); gl.uniform3fv(PR.uLookGain, U.gain);
+      gl.uniform3fv(PR.uLookInk, U.inkColor); gl.uniform3fv(PR.uLookSky, U.skyTint); gl.uniform1f(PR.uLookSmooth, U.smooth);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
     gl.depthMask(true);
