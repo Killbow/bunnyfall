@@ -162,3 +162,13 @@ test('the Council votes for next week\'s Work, fills it from the Stores, and the
   assert.equal(next.filled, 0);
   f.sql.close();
 });
+
+test('calling doors use model ids no other custom piece uses', async () => {
+  const { CALLING_PIECES } = await import('../src/net/callingLaw.js');
+  const { COUNTER_FLEX, COUNTER_SIGN_MODEL } = await import('../src/net/counterShopLaw.js');
+  const { HONOR_MAP_TABLE_MODEL } = await import('../src/homes/honorShopLaw.js');
+  const { COUNTER_STALL_MODEL } = await import('../src/trade/counter/counterStallArt.js');
+  const taken = new Set([...COUNTER_FLEX.map((f) => f.model), COUNTER_SIGN_MODEL, HONOR_MAP_TABLE_MODEL, COUNTER_STALL_MODEL]);
+  for (let m = 991863; m < 991893; m++) taken.add(m);
+  for (const c of CALLING_PIECES) assert.ok(!taken.has(c.model), `${c.id} model ${c.model} is taken`);
+});
