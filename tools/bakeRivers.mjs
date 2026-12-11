@@ -28,8 +28,9 @@ import { bowlsIn } from '../src/world/cliffForms.js';
 import { setErosionSource, erosionTileName, EROSION_TILE_PX, HORIZON_R, decodeHorizon, encodeHorizon } from '../src/world/erosionField.js';
 import { encodeRivers, decodeRivers, setRiverSource, riverCarve, setCliffCorridors, indexRivers, cliffQuiet } from '../src/world/riverField.js';
 import { loadWorld, landformsOf, SPAN, MAP_W, MAP_H } from './groundHarness.mjs';
+import { mapCell } from './bakeGrid.mjs';
 import { hazelnutPolylines, keepOutRects, SEED_RIVER, SEED_STREAM, KEEP_RAISE } from './riverSeeds.mjs';
-import { drainage, traceNetwork, settleSurfaces, crossingsOf, lakesOf } from './riverTrace.mjs';
+import { boundedDrainage, traceNetwork, settleSurfaces, crossingsOf, dedupeCrossings, lakesOf } from './riverTrace.mjs';
 
 /** Grid cells per map pixel, and samples per cell. */
 const G = 8, CS = SPAN / G;
@@ -49,6 +50,11 @@ const HB = EROSION_TILE_PX * HORIZON_R;   // horizon cells per tile side
 const TILES_U = Math.ceil(MAP_W / EROSION_TILE_PX), TILES_V = Math.ceil((MAP_H + 1) / EROSION_TILE_PX);
 const KNEE = LANDFORM_KNEE;
 
+const readF32 = (file) => {
+  const buf = fs.readFileSync(file);
+  return new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+};
+
 function erosionFrom(dir) {
   setErosionSource((tu, tv) => {
     const f = path.join(dir, erosionTileName(tu, tv));
@@ -56,12 +62,11 @@ function erosionFrom(dir) {
   });
 }
 
-/** A ground sampler over many pixels: kernels made once per pixel, the oldest dropped past `max`. */
+/** A ground sampler over many pixels: kernels made once per pixel, clamping past the map edge via mapCell. */
 function groundSampler(world, lf, max = 4096) {
   const ks = new Map();
   return (gx, gy) => {
-    const px = Math.floor(gx / SPAN), r = Math.floor(gy / SPAN), py = MAP_H - r;
-    if (px < 0 || py < 0 || px >= MAP_W || py >= MAP_H) return 0;
+    const { px, py, lx, ly } = mapCell(gx, gy, SPAN, SPAN);
     const key = py * MAP_W + px;
     let f = ks.get(key);
     if (!f) {
@@ -69,7 +74,7 @@ function groundSampler(world, lf, max = 4096) {
       ks.set(key, f);
       if (ks.size > max) ks.delete(/** @type {number} */ (ks.keys().next().value));
     }
-    return f(gx - px * SPAN, gy - r * SPAN) * MAX_TERRAIN_HEIGHT;
+    return f(lx, ly) * MAX_TERRAIN_HEIGHT;
   };
 }
 
@@ -78,14 +83,16 @@ if (!isMainThread) {
   const world = loadWorld(workerData.dir);
   const off = groundSampler(world, landformsOf(world, { cliffs: false }), 64), on = groundSampler(world, landformsOf(world), 64);
   parentPort.on('message', ({ tu, tv }) => {
-    const t = Date.now(), g = new Float32Array(TB * TB), d = new Float32Array(HB * HB);
+    const t = Date.now(), g = new Float32Array(TB * TB), base = new Float32Array(HB * HB), d = new Float32Array(HB * HB);
     for (let y = 0; y < TB; y++) for (let x = 0; x < TB; x++) g[y * TB + x] = off((tu * TB + x) * CS, (tv * TB + y) * CS);
     const hs = SPAN / HORIZON_R;
     for (let y = 0; y < HB; y++) for (let x = 0; x < HB; x++) {
-      const gx = (tu * HB + x) * hs, gy = (tv * HB + y) * hs;
-      d[y * HB + x] = on(gx, gy) - off(gx, gy);
+      const gx = (tu * HB + x) * hs, gy = (tv * HB + y) * hs, h0 = off(gx, gy);
+      base[y * HB + x] = h0;
+      d[y * HB + x] = on(gx, gy) - h0;
     }
     fs.writeFileSync(path.join(workerData.temp, `g${tu}_${tv}.f32`), Buffer.from(g.buffer));
+    fs.writeFileSync(path.join(workerData.temp, `b${tu}_${tv}.f32`), Buffer.from(base.buffer));
     fs.writeFileSync(path.join(workerData.temp, `c${tu}_${tv}.f32`), Buffer.from(d.buffer));
     parentPort.postMessage({ tu, tv, ms: Date.now() - t });
   });
@@ -96,6 +103,7 @@ if (!isMainThread) {
   if (!dir) { console.error('Set ARENA2_PATH'); process.exit(1); }
   const ero = opt('--ero', 'public/erosion'), outDir = opt('--out', 'public/rivers'), hzDir = opt('--horizon', ero);
   const temp = opt('--temp', path.join(os.tmpdir(), 'bunnyfall-rivers'));
+  const maxBreach = Number(opt('--max-breach', '0'));
   const jobs = Number(opt('--jobs', Math.max(1, os.cpus().length - 2)));
   const [tu0, tv0, tu1, tv1] = opt('--tiles', `0,0,${TILES_U - 1},${TILES_V - 1}`).split(',').map(Number);
   fs.mkdirSync(outDir, { recursive: true }); fs.mkdirSync(temp, { recursive: true });
@@ -103,7 +111,9 @@ if (!isMainThread) {
 
   // 1. The grid, in workers.
   const want = [];
-  for (let tv = tv0; tv <= tv1; tv++) for (let tu = tu0; tu <= tu1; tu++) if (!fs.existsSync(path.join(temp, `c${tu}_${tv}.f32`))) want.push([tu, tv]);
+  for (let tv = tv0; tv <= tv1; tv++) for (let tu = tu0; tu <= tu1; tu++) {
+    if (!fs.existsSync(path.join(temp, `c${tu}_${tv}.f32`)) || !fs.existsSync(path.join(temp, `b${tu}_${tv}.f32`))) want.push([tu, tv]);
+  }
   if (want.length) await new Promise((done, fail) => {
     let left = want.length, live = 0;
     for (let j = 0; j < Math.min(jobs, want.length); j++) {
@@ -119,7 +129,7 @@ if (!isMainThread) {
   const GW = (tu1 - tu0 + 1) * TB, GH = (tv1 - tv0 + 1) * TB, u0 = tu0 * TB, v0 = tv0 * TB;
   const h = new Float32Array(GW * GH);
   for (let tv = tv0; tv <= tv1; tv++) for (let tu = tu0; tu <= tu1; tu++) {
-    const g = new Float32Array(fs.readFileSync(path.join(temp, `g${tu}_${tv}.f32`)).buffer.slice(0));
+    const g = readF32(path.join(temp, `g${tu}_${tv}.f32`));
     for (let y = 0; y < TB; y++) h.set(g.subarray(y * TB, (y + 1) * TB), ((tv - tv0) * TB + y) * GW + (tu - tu0) * TB);
   }
   console.log(`grid ${GW} x ${GH} (${secs()})`);
@@ -155,8 +165,10 @@ if (!isMainThread) {
   // 2. Drainage and the trace.
   const sea = (i) => !(h[i] > KNEE);
   const outlet = (i) => sea(i) || i < GW || i >= GW * (GH - 1) || i % GW === 0 || i % GW === GW - 1;
-  const drain = drainage(h, GW, GH, outlet);
-  console.log(`drained (${secs()})`);
+  const protectedCells = new Uint8Array(GW * GH);
+  for (let i = 0; i < GW * GH; i++) if (floor[i] >= 1) protectedCells[i] = 1;
+  const drain = boundedDrainage(h, GW, GH, outlet, maxBreach, protectedCells);
+  console.log(`drained (maxBreach ${maxBreach}, ${secs()})`);
   const at = (i) => [(u0 + (i % GW)) * CS, (v0 + Math.floor(i / GW)) * CS];
   // Hazelnut's class holds only on the cells its water runs through (the seed band is wider), and carries downstream.
   for (let i = 0; i < GW * GH; i++) if (floor[i] >= 0 && drain.area[i] < FORCED_AREA) floor[i] = -1;
@@ -253,16 +265,27 @@ if (!isMainThread) {
   for (const i of byUp) {
     const p = parts[i], s = settleSurfaces({ id: i, cls: p.cls, pts: refined[i], down: p.down }, ground, SEA_LEVEL, p.sea, startMax[i]);
     settled[i] = s;
-    const last = s.reaches[s.reaches.length - 1].pts;
-    if (p.down >= 0) startMax[p.down] = Math.min(startMax[p.down], last[last.length - 1]);
+    const endSurf = s.reaches.length ? s.reaches[s.reaches.length - 1].pts[s.reaches[s.reaches.length - 1].pts.length - 1] : s.endSurf;
+    if (p.down >= 0) startMax[p.down] = Math.min(startMax[p.down], endSurf);
     if (++done % 2000 === 0) console.log(`settled ${done} / ${parts.length} (${secs()})`);
   }
-  // Ids: every piece in order; a piece drains to the next piece of its part, the last to the first piece below.
-  const reaches = [], falls = [], firstId = new Int32Array(parts.length);
-  for (let i = 0; i < parts.length; i++) { firstId[i] = reaches.length; reaches.length += settled[i].reaches.length; }
+  // Ids: every piece in order; skip empty settled parts cleanly when wiring downstream links.
+  const reaches = [], falls = [], firstId = new Int32Array(parts.length).fill(-1);
+  for (let i = 0; i < parts.length; i++) {
+    if (!settled[i].reaches.length) continue;
+    firstId[i] = reaches.length;
+    reaches.length += settled[i].reaches.length;
+  }
+  const downOf = (pIdx) => {
+    let cur = pIdx;
+    while (cur >= 0) { if (firstId[cur] >= 0) return firstId[cur]; cur = parts[cur].down; }
+    return -1;
+  };
   for (let i = 0; i < parts.length; i++) {
     const s = settled[i], base = firstId[i];
-    s.reaches.forEach((r, k) => { reaches[base + k] = { id: base + k, cls: r.cls, pts: r.pts, down: k + 1 < s.reaches.length ? base + k + 1 : parts[i].down >= 0 ? firstId[parts[i].down] : -1 }; });
+    if (base < 0) continue;
+    const nextDown = downOf(parts[i].down);
+    s.reaches.forEach((r, k) => { reaches[base + k] = { id: base + k, cls: r.cls, pts: r.pts, down: k + 1 < s.reaches.length ? base + k + 1 : nextDown }; });
     for (const f of s.falls) falls.push({ ...f, reach: base + f.reach });
   }
   console.log(`settled ${reaches.length} reaches, ${falls.length} falls (${secs()})`);
@@ -282,11 +305,12 @@ if (!isMainThread) {
   const box = (pts, step) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let k = 0; k < pts.length; k += step) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); y0 = Math.min(y0, pts[k + 1]); y1 = Math.max(y1, pts[k + 1]); } return [x0, y0, x1, y1]; };
   const roadBoxes = roads.map((l) => box(l, 2)), trackBoxes = tracks.map((l) => box(l, 2));
   const meets = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
-  const crossings = [];
+  const rawCrossings = [];
   for (const r of reaches) {
     const b = box(r.pts, 5);
-    crossings.push(...crossingsOf([r], roads.filter((_, i) => meets(b, roadBoxes[i])), tracks.filter((_, i) => meets(b, trackBoxes[i])), SPACING, ground));
+    rawCrossings.push(...crossingsOf([r], roads.filter((_, i) => meets(b, roadBoxes[i])), tracks.filter((_, i) => meets(b, trackBoxes[i])), SPACING, ground));
   }
+  const crossings = dedupeCrossings(rawCrossings, 12);
   const net = { reaches, falls, lakes, crossings };
   const bytes = encodeRivers(net, (raw) => new Uint8Array(zlib.deflateRawSync(raw, { level: 9 })));
   fs.writeFileSync(path.join(outDir, 'rivers.bin'), bytes);
@@ -296,25 +320,34 @@ if (!isMainThread) {
   for (const c of crossings) kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
   console.log(`wrote ${path.join(outDir, 'rivers.bin')}, ${(bytes.length / 1e6).toFixed(2)} MB: reaches ${per.join(' / ')} (stream / river / great), ${falls.length} falls, ${lakes.length} lakes, crossings ${JSON.stringify(kinds)} (${secs()})`);
 
-  // 5. The far ring: the cliffs' change and the rivers cut in.
+  // 5. The far ring: rebuilt idempotently from pre-cliff base tiles plus river-quieted cliffs and river carving.
   if (hzDir !== 'none') {
-    const file = path.join(hzDir, 'horizon.bin'), hz = decodeHorizon(new Uint8Array(fs.readFileSync(file)));
-    if (!hz) throw new Error(`no horizon at ${file}`);
+    const file = path.join(hzDir, 'horizon.bin');
+    const existing = fs.existsSync(file) ? decodeHorizon(new Uint8Array(fs.readFileSync(file))) : null;
+    const hw = existing?.w ?? (TILES_U * HB + 1), hh = existing?.h ?? (TILES_V * HB + 1), hr = existing?.r ?? HORIZON_R;
+    const hd = existing ? Float32Array.from(existing.d) : new Float32Array(hw * hh);
     setRiverSource(decodeRivers(bytes, (b) => new Uint8Array(zlib.inflateRawSync(b))));
     setCliffCorridors(null);
-    const hs = SPAN / HORIZON_R;
+    const hs = SPAN / hr;
     for (let tv = tv0; tv <= tv1; tv++) for (let tu = tu0; tu <= tu1; tu++) {
-      const d = new Float32Array(fs.readFileSync(path.join(temp, `c${tu}_${tv}.f32`)).buffer.slice(0));
+      const base = readF32(path.join(temp, `b${tu}_${tv}.f32`));
+      const d = readF32(path.join(temp, `c${tu}_${tv}.f32`));
       for (let y = 0; y < HB; y++) for (let x = 0; x < HB; x++) {
         const u = tu * HB + x, v = tv * HB + y;
-        if (u >= hz.w || v >= hz.h) continue;
-        // the cliffs' change, stood back from the rivers as the near ground does (the grid's tiles hold it without)
-        const i = v * hz.w + u, g = hz.d[i] + d[y * HB + x] * cliffQuiet(u * hs, v * hs);
-        hz.d[i] = riverCarve(u * hs, v * hs, g);
+        if (u >= hw || v >= hh) continue;
+        const g = base[y * HB + x] + d[y * HB + x] * cliffQuiet(u * hs, v * hs);
+        hd[v * hw + u] = riverCarve(u * hs, v * hs, g);
       }
     }
-    const hb = encodeHorizon(hz.d, hz.w, hz.h, hz.r, 1, (raw) => new Uint8Array(zlib.deflateRawSync(raw, { level: 9 })));
+    // Fill the trailing 1-cell border column and row from their adjacent cells when baking the full map.
+    if (tu1 === TILES_U - 1 && TILES_U * HB < hw) {
+      for (let v = 0; v < hh; v++) hd[v * hw + (hw - 1)] = hd[v * hw + (hw - 2)];
+    }
+    if (tv1 === TILES_V - 1 && TILES_V * HB < hh) {
+      for (let u = 0; u < hw; u++) hd[(hh - 1) * hw + u] = hd[(hh - 2) * hw + u];
+    }
+    const hb = encodeHorizon(hd, hw, hh, hr, 1, (raw) => new Uint8Array(zlib.deflateRawSync(raw, { level: 9 })));
     fs.writeFileSync(file, hb);
-    console.log(`rewrote ${file} with cliffs and rivers (${secs()})`);
+    console.log(`rewrote ${file} idempotently with cliffs and rivers (${secs()})`);
   }
 }

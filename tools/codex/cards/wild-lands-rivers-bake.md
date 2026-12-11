@@ -47,6 +47,9 @@ from upstream down. Falls, lakes in pooled bowls and crossings (stone, timber an
 complete the file. `src/world/riverField.js` decodes it (`decodeRivers`), indexes it with one tile per map pixel and provides
 `riverAt`, `riverCarve`, `fallsAt` and `riversNearPixel`.
 
-The water settles on ground whose cliffs sit back from the river courses (`setCliffCorridors`). It adds to
-`horizon.bin`: run the erosion bake first. The full bake file is 30.2 MB: 13,712 streams, 4,411 rivers, 1,040 great
-rivers, 10,858 falls, 4,456 lakes and 11,796 crossings.
+The water settles on ground whose cliffs sit back from the river courses (`setCliffCorridors`). Drainage fills every
+hollow by default (`--max-breach 0`), keeping deep mountain valleys; `--max-breach N` gives a hollow filled deeper
+than N units a sink (`boundedDrainage`). Steep drops in a row merge into one fall, mouths ease only within
+`MOUTH_MAX_DROP` (20 m) of the sea, deep-gorge track fords become timber bridges, and crossings within 12 samples are
+merged. Step 1 keeps pre-cliff `b*.f32` tiles, so step 5 rewrites `horizon.bin` the same on every run. The full bake
+file is 30.26 MB: 11,354 streams, 4,259 rivers, 1,024 great rivers, 8,327 falls, 4,457 lakes and 11,696 crossings.

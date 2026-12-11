@@ -371,7 +371,7 @@ test('switched off, every ef frame is ignored', async () => {
 });
 
 test('the wire carries engine frames, and only to a relay that knows them', () => {
-  assert.equal(RELAY_VERSION, 'world298');
+  assert.equal(RELAY_VERSION, 'world299');
   assert.equal(ENGINE_RELAY_MIN, 282);
   assert.equal(relaySupportsEngine('world282'), true);
   assert.equal(relaySupportsEngine('world281'), false);

@@ -3,7 +3,7 @@
 // spacing and a pooled bowl becomes a flat lake.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drainage, traceNetwork, settleSurfaces, crossingsOf, lakesOf, RAPID_SLOPE } from './riverTrace.mjs';
+import { drainage, boundedDrainage, traceNetwork, settleSurfaces, crossingsOf, dedupeCrossings, lakesOf, RAPID_SLOPE } from './riverTrace.mjs';
 
 // A plane tilted down to the south (y = 0 is the outlet edge) with a V valley along x = 32.
 const W = 64, H = 64;
@@ -131,4 +131,55 @@ test('lakes: each shore point stands clear over the water, even read back from a
     const g = ground(l.outline[k], l.outline[k + 1]);
     if (Math.hypot(l.outline[k] - l.gx, l.outline[k + 1] - l.gy) < l.r * 1.2 - 0.3) assert.ok(g >= l.level + 0.05, `shore ${g} over level ${l.level}`);
   }
+});
+
+test('boundedDrainage caps deep closed hollows at an interior sink unless protected', () => {
+  const w = 16, h = 16, grid = new Float32Array(w * h).fill(200);
+  for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) grid[y * w + x] = 80 + Math.hypot(x - 8, y - 8) * 10;
+  const out = (i) => i < w || i >= w * (h - 1) || i % w === 0 || i % w === w - 1;
+  const d = boundedDrainage(grid, w, h, out, 40);
+  const sinkIdx = 8 * w + 8;
+  assert.equal(d.sinks[sinkIdx], 1, 'deepest cell becomes an interior sink');
+  assert.equal(d.rec[sinkIdx], -1, 'sink drains nowhere');
+  assert.ok(d.h[sinkIdx] - grid[sinkIdx] < 1, 'hollow is not filled 120 units over the rim');
+  const keep = new Uint8Array(w * h);
+  keep[sinkIdx] = 1;
+  const dKeep = boundedDrainage(grid, w, h, out, 40, keep);
+  assert.equal(dKeep.sinks[sinkIdx], 0, 'protected corridor is not sunk');
+});
+
+test('surfaces: consecutive steep drops merge into one waterfall with no 1-point reaches', () => {
+  const pts = [];
+  for (let x = 0; x <= 40; x += 2) pts.push(x, 0, 3, 0, 0);
+  const ground = (gx) => (gx < 10 ? 200 : gx < 12 ? 170 : gx < 14 ? 140 : gx < 16 ? 110 : 90);
+  const { reaches, falls } = settleSurfaces({ id: 0, cls: 1, pts: Float32Array.from(pts), down: -1 }, ground, 20, false);
+  assert.equal(falls.length, 1, 'consecutive cliff drops merge into one fall');
+  assert.ok(falls[0].top - falls[0].foot > 100, `merged fall height ${falls[0].top - falls[0].foot}`);
+  for (const r of reaches) assert.ok(r.pts.length >= 10, `no 1-point reach: len=${r.pts.length}`);
+});
+
+test('mouth: a high coastal cliff drops as a waterfall instead of carving 1.5 km inland', () => {
+  const pts = [];
+  for (let x = 0; x <= 400; x += 4) pts.push(x, 0, 6, 0, 0);
+  const ground = (gx) => (gx < 396 ? 200 : 18);
+  const { reaches, falls } = settleSurfaces({ id: 0, cls: 1, pts: Float32Array.from(pts), down: -1 }, ground, 18, true);
+  assert.equal(falls.length, 1, 'coastal cliff becomes a waterfall');
+  assert.ok(reaches[0].pts[reaches[0].pts.length - 1] > 190, 'clifftop water stays near 200');
+  assert.ok(reaches[0].pts[reaches[0].pts.length - 3] < 7, 'clifftop width is not doubled');
+});
+
+test('crossings: high bridge respects gorge banks, gorge tracks get timber bridges, and dedupe drops stacked duplicates', () => {
+  const pts = Float32Array.from([0, 0, 6, 40, 44, 100, 0, 6, 40, 44]);
+  const road = Float32Array.from([50, -30, 50, 30]);
+  const high = crossingsOf([{ id: 0, cls: 2, pts, down: -1 }], [road], [], 500, () => 80);
+  assert.ok(high[0].deck >= 80, `high bridge deck ${high[0].deck} clears gorge bank 80`);
+  const gorgeTrack = crossingsOf([{ id: 0, cls: 0, pts, down: -1 }], [], [road], 500, () => 60);
+  assert.equal(gorgeTrack[0].kind, 'bridge-timber', 'gorge track upgraded from ford to bridge-timber');
+  const deduped = dedupeCrossings([
+    { gx: 50, gy: 0, dirX: 0, dirY: 1, kind: 'ford', span: 10, deck: 44 },
+    { gx: 53, gy: 2, dirX: 0, dirY: 1, kind: 'bridge-stone', span: 12, deck: 50 },
+    { gx: 80, gy: 0, dirX: 0, dirY: 1, kind: 'bridge-timber', span: 12, deck: 50 },
+  ], 12);
+  assert.equal(deduped.length, 2);
+  assert.equal(deduped[0].kind, 'bridge-stone');
 });
