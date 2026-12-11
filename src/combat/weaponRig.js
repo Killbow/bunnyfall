@@ -73,6 +73,7 @@ import { spellHandOf, tellSpellHand, castPending, drawSpellHand, guardDrop } fro
 import '../characters/weaponMastery.js';
 import { techniqueHands, techniqueMotion } from './technique/techniqueFx.js';
 import { drawnPiece } from '../net/appearanceLaw.js';
+import { kitShotFired } from './kits/kitHooks.js';
 
 export function isMwWerewolf(entity) {
   return !!entity && isTransformedLycanthrope(entity) && ((liveLycanthropy(entity)?.infectionType | 0) === 1);
@@ -526,7 +527,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     fpArm.attack(strike, { hold: m.isBow && m.state === 'StrikeUp', blow: playerWeapon.strikeSchedule(dt), hand: pairUp() ? playerWeapon.strike?.hand ?? null : null });
   }
 
-  const noteShotHere = (weapon) => { shot.n = (shot.n + 1) & 0xffff; noteHeavyShot(weapon, shot, { audio }); };
+  const noteShotHere = (weapon) => { shot.n = (shot.n + 1) & 0xffff; noteHeavyShot(weapon, shot, { audio }); kitShotFired(weapon); };
   const _techRig = {};
   let _techCtx = null;
   let _armDip = 0, _dipPx = 0;

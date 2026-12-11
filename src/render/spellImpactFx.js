@@ -43,7 +43,7 @@ const abilityMaterials = {
   ember: FX_LOOK.fire, leaf: FX_LOOK.heal, wind: FX_LOOK.magic, tide: FX_LOOK.frost,
 };
 const vec3 = (v) => v != null && v.length >= 3 && Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2]);
-export const TECH_FX_RECIPES = Object.freeze(['shock', 'land', 'sweep', 'arc', 'star', 'chop', 'punch', 'vanish', 'trail', 'tracer', 'flare', 'shaft', 'close', 'capstone-bloom', 'ability-art', 'strike-sweep', 'strike-thrust', 'strike-jab', 'strike-lash', 'strike-chop', 'frost-rush', 'ash-rush', 'wayfarer-lantern', 'smoke', 'seal-burst']);
+export const TECH_FX_RECIPES = Object.freeze(['shock', 'land', 'sweep', 'arc', 'star', 'chop', 'punch', 'vanish', 'trail', 'tracer', 'flare', 'shaft', 'close', 'capstone-bloom', 'ability-art', 'strike-sweep', 'strike-thrust', 'strike-jab', 'strike-lash', 'strike-chop', 'frost-rush', 'ash-rush', 'wayfarer-lantern', 'smoke', 'seal-burst', 'edge-line', 'ground-crack', 'blood-fountain', 'daze-stars', 'dragon-rise']);
 
 
 export function artLook(rgb, base) {
@@ -611,6 +611,78 @@ export class SpellImpactFx {
           this._part(L, [at[0], gy + R(0.2, 1), at[2]], [Math.cos(a) * sp, R(0.5, 2.5), Math.sin(a) * sp], { life: R(0.3, 0.55), w: R(0.02, 0.04), g: 3, drag: 1.1, streak: 0.08, maxLen: 0.6, gy: gy + 0.02, I: R(1.3, 1.9) });
         }
         this._light(L, floor, 1, { life: 0.4 });
+        return true;
+      }
+      case 'edge-line': {
+        // Weapon kits: a straight cut of light along `dir` for `len` metres (Sword Light, Comet).
+        const L = abilityMaterials[material] ?? E;
+        const span = Math.max(1, Math.min(32, Number.isFinite(len) && len > 0 ? len : 4));
+        const end = [at[0] + D[0] * span, at[1] + D[1] * span, at[2] + D[2] * span];
+        this._ribbon(L, at, end, 0.07, 0, 0.45);
+        this._ribbon(L, [at[0], at[1] + 0.12, at[2]], [end[0], end[1] + 0.12, end[2]], 0.03, 0.04, 0.35);
+        const n = Math.min(24, Math.max(6, Math.round(span / 0.5)));
+        for (let i = 0; i < n; i++) {
+          const u = i / (n - 1), p = [at[0] + D[0] * span * u, at[1] + D[1] * span * u, at[2] + D[2] * span * u];
+          this._part(L, p, [R(-0.4, 0.4), R(0.3, 1.2), R(-0.4, 0.4)], { delay: u * 0.1, life: R(0.3, 0.5), w: R(0.016, 0.03), g: -0.5, drag: 1.4, streak: 0.05, maxLen: 0.3, I: R(1.2, 1.8) });
+        }
+        flare(at, 0.5, 0.16, 1.5);
+        this._light(L, [at[0] + D[0] * span * 0.5, at[1], at[2] + D[2] * span * 0.5], 0.8, { life: 0.35 });
+        return true;
+      }
+      case 'ground-crack': {
+        // Weapon kits: cracks running out over the floor, with a pool and thrown stones (Aftershock, Earthshaker).
+        const L = abilityMaterials[material] ?? S;
+        const arms = 7;
+        for (let k = 0; k < arms; k++) {
+          let a = yaw + k * TAU / arms + R(-0.25, 0.25), from = [at[0], gy + 0.05, at[2]], d = 0;
+          const steps = 4;
+          for (let i = 1; i <= steps; i++) {
+            d = reach * i / steps; a += R(-0.35, 0.35);
+            const to = [at[0] + Math.sin(a) * d, gy + 0.05, at[2] + Math.cos(a) * d];
+            this._ribbon(L, from, to, 0.05 * (1.2 - i / steps), i * 0.03, 0.7);
+            from = to;
+          }
+        }
+        this._decal(L, floor, { shape: FX_SHAPE.pool, r0: 0.2, r1: reach * 0.5, life: 0.9, I: 0.7 });
+        this._decal(L, floor, { shape: FX_SHAPE.ring, r0: 0.2, r1: reach, life: 0.45, band: 0.12, I: 1.2, hot: true });
+        debris(20, reach, 6);
+        this._light(L, floor, 0.9, { life: 0.4 });
+        return true;
+      }
+      case 'blood-fountain': {
+        // Weapon kits: Headsman, a dark red burst thrown up and out from the struck foe.
+        const L = abilityMaterials[material] ?? FX_LOOK.fire;
+        const B = { ...L, hot: [0.9, 0.2, 0.15], main: [0.62, 0.04, 0.05], end: [0.2, 0.0, 0.01] };
+        for (let i = 0; i < 36; i++) {
+          const a = R(0, TAU), sp = R(1.5, 4);
+          this._part(B, at, [Math.cos(a) * sp, R(3, 7), Math.sin(a) * sp], { delay: R(0, 0.08), life: R(0.6, 1), w: R(0.03, 0.06), g: 12, drag: 0.4, streak: 0.06, maxLen: 0.4, gy: gy + 0.02, linger: R(0.3, 0.8), I: R(1, 1.4) });
+        }
+        this._decal(B, floor, { shape: FX_SHAPE.pool, r0: 0.2, r1: 1.4, life: 1.6, I: 0.8, fadeIn: 0.1 });
+        this._part(B, at, [0, 0, 0], { life: 0.2, w: 0.9, w1: 1.6, g: 0, shape: FX_SHAPE.flare, streak: 0, I: 1.6 });
+        return true;
+      }
+      case 'daze-stars': {
+        // Weapon kits: Daze, small stars circling over a foe's head.
+        const L = abilityMaterials[material] ?? S;
+        for (let i = 0; i < 5; i++) {
+          const a = i * TAU / 5, rr = 0.35;
+          this._part(L, [at[0] + Math.cos(a) * rr, at[1], at[2] + Math.sin(a) * rr], [-Math.sin(a) * 1.4, 0, Math.cos(a) * 1.4],
+            { delay: i * 0.03, life: 1.2, w: 0.07, w1: 1, g: 0, drag: 0, shape: FX_SHAPE.star, streak: 0, sway: 1.5, I: 1.6 });
+        }
+        this._decal(L, [at[0], at[1], at[2]], { shape: FX_SHAPE.ring, r0: 0.1, r1: 0.5, life: 0.5, band: 0.06, I: 1 });
+        return true;
+      }
+      case 'dragon-rise': {
+        // Weapon kits: Rising Dragon, a column of fire spiralling up from the landing.
+        const L = abilityMaterials[material] ?? E;
+        for (let i = 0; i < 40; i++) {
+          const u = i / 40, a = u * TAU * 3, rr = 0.6 + u * 0.4;
+          this._part(L, [at[0] + Math.cos(a) * rr, gy + 0.1 + u * 0.3, at[2] + Math.sin(a) * rr], [-Math.sin(a) * 2, R(5, 8), Math.cos(a) * 2],
+            { delay: u * 0.25, life: R(0.45, 0.7), w: R(0.03, 0.05), g: -1, drag: 1.2, streak: 0.1, maxLen: 0.7, I: R(1.3, 1.9) });
+        }
+        this._decal(L, floor, { shape: FX_SHAPE.ring, r0: 0.2, r1: reach, life: 0.55, band: 0.14, I: 1.5, hot: true });
+        flare([at[0], gy + 1.4, at[2]], 1.2, 0.3, 1.6);
+        this._light(L, floor, 1.2, { life: 0.5 });
         return true;
       }
       case 'close':

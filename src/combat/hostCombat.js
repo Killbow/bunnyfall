@@ -1,5 +1,6 @@
 // Combat and spawn rules shared by the four scene hosts, ported from DFU, with no scene state of their own.
 import { plainFoeLootRule, capFoeLoot, plainFoeRarityWeights, capLootList } from '../items/foeLootCap.js';
+import { kitFoeBarOf } from './kits/kitHooks.js';
 import { renownLootQuarters, lootEased } from '../items/renownLoot.js';
 import { SKILLS, tallySkill, skillValue, SKILL_NAMES } from '../characters/skills.js';
 import { effectiveLevel } from '../characters/mentorMode.js';
@@ -348,7 +349,12 @@ export function windupTag(word, f, open) {
   if (tag) tagHit(f?.entity ?? null, tag);
   return tag;
 }
-setFoePoiseReader((f) => poiseTrack(f?.ai));
+// The foe bar shows a wind-up's poise; between wind-ups (or with the enhanced AI off) a blunt weapon's Daze (kits).
+setFoePoiseReader((f) => {
+  const p = poiseTrack(f?.ai);
+  if (p && p.state !== 'empty') return p;
+  return kitFoeBarOf(f) ?? p;
+});
 export function windupFeedback(word, f, { audio = null, hitEffects = null, shake = null, rolls = Math.random } = {}) {
   if (!word || !f?.ai) return;
   const at = bloodCentre(f.ai.feet, f.ai.height ?? 1.8);

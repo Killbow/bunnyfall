@@ -54,6 +54,12 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
   const shortenCooldown = (id, remaining) => {
     if (cooldowns.has(id)) cooldowns.set(id, Math.min(cooldowns.get(id), time + remaining));
   };
+  // Takes `ms` off a running cooldown (the axe's Bloodrush, kits/axe.js); a capstone's shared wait shrinks with it.
+  const reduceCooldown = (id, ms) => {
+    if (!(ms > 0) || !cooldowns.has(id)) return;
+    cooldowns.set(id, cooldowns.get(id) - ms);
+    if (isCapstone(abilityById(id)) && capstoneReady > time) capstoneReady = Math.max(time, capstoneReady - ms);
+  };
 
   function cancel() {
     if (!cast) return;
@@ -152,5 +158,5 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
     else if (abilityById(id)) cooldowns.set(id, Math.max(cooldowns.get(id) ?? 0, time + ms));
   };
 
-  return { request, check, step, cancel, cooldown, shortenCooldown, busy: () => !!cast, committed, windingUp: () => cast?.phase === 'wind-up', waits, holdWait };
+  return { request, check, step, cancel, cooldown, shortenCooldown, reduceCooldown, busy: () => !!cast, committed, windingUp: () => cast?.phase === 'wind-up', waits, holdWait };
 }

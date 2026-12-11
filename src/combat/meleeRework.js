@@ -12,6 +12,7 @@ import { weaponMinDamage, weaponMaxDamage, itemMinDamage, itemMaxDamage } from '
 import { CROSSBOW_TEMPLATE } from '../characters/crossbowIds.js';
 import { BALLISTA_TEMPLATE } from '../characters/heavyGearIds.js';
 import { openingAfter } from './openingPool.js';
+import { kitArmorPierce, kitSwingPace } from './kits/kitHooks.js';
 
 export const MELEE_REWORK = { on: true };
 
@@ -151,13 +152,16 @@ registerWeaponDamageMod('melee-steady', (weapon, roll, attacker) => {
 });
 registerArmorPierce((attacker, _target, weapon) => {
   if (!MELEE_REWORK.on || !attacker?.isPlayer) return 0;
-  return inFamily('breaker', weapon) ? STRENGTH.BREAKER : inFamily('pierce', weapon) ? STRENGTH.PIERCE : 0;
+  const own = inFamily('breaker', weapon) ? STRENGTH.BREAKER : inFamily('pierce', weapon) ? STRENGTH.PIERCE : 0;
+  // A Shattered foe (kits/blunt.js) gives up more of its armor to every player blow.
+  return Math.min(1, own + kitArmorPierce(attacker, _target));
 });
 registerBlowTakenMod('shield-block', (_attacker, target, _weapon, info) => (info?.kind === 'spell' ? 1 : 1 - shieldBlockShare(target)), { guard: true });
 registerSwingBurden((ctx) => {
   if (!MELEE_REWORK.on || !ctx?.entity?.isPlayer) return 1;
   // Weapon type 15 is the bare hand.
-  if (ctx.weaponType === 15) return heldShield(ctx.entity) ? FISTS_SHIELD_SLOW : 1;
+  // Momentum (kits/handToHand.js) quickens bare-handed swings.
+  if (ctx.weaponType === 15) return (heldShield(ctx.entity) ? FISTS_SHIELD_SLOW : 1) * kitSwingPace(ctx.entity);
   const held = equipTableOf(ctx.entity)?.[ctx.usingRightHand === false ? EQUIP_SLOTS.LeftHand : EQUIP_SLOTS.RightHand];
   return inFamily('quick', held) ? STRENGTH.LIGHT_FLAIL_PACE : 1;
 });

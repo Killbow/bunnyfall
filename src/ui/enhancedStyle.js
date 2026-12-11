@@ -4214,8 +4214,9 @@ ${paceControlsCss('tview')}
   border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
 .hud-stealth.hidden .hud-stealtheye { height: 6px; border-top: 0; border-radius: 0 0 50% 50%; }
 .hud-stealth.hidden .hud-stealtheye::after { display: none; }
-.hud-opp { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); display: flex;
+.hud-counters { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); display: flex;
   flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.hud-opp, .hud-kit { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .hud-opp-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; background: var(--ui-overlay);
   border: 1px solid var(--ui-line-soft); font-size: 10px; line-height: 1; letter-spacing: 0.12em;
   text-transform: uppercase; white-space: nowrap; color: var(--ui-text-dim); text-shadow: 1px 1px 0 var(--ui-text-edge); }
@@ -4225,6 +4226,20 @@ ${paceControlsCss('tview')}
 .hud-opp.full .hud-opp-seals { border-color: var(--ui-accent); color: var(--ui-accent-hi); }
 .hud-opp-image { width: 5px; height: 11px; border: 1px solid var(--ui-info); background: var(--ui-info); opacity: 0.85;
   box-shadow: 2px 0 0 var(--ui-line-soft); }
+/* Weapon kit counters (hudKits.js): one row per resource, pips by shape. */
+.hud-kit-pip { width: 7px; height: 7px; border: 1px solid var(--ui-accent); opacity: 0.9; }
+.hud-kit-pip.on { background: var(--ui-accent); box-shadow: 0 0 4px var(--ui-accent-hi); }
+.hud-kit-pip.blade { width: 3px; height: 12px; transform: skewX(-18deg); }
+.hud-kit-pip.arrow { width: 0; height: 0; border: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-bottom: 9px solid var(--ui-line-soft); }
+.hud-kit-pip.arrow.on { border-bottom-color: var(--ui-accent); background: none; box-shadow: none; }
+.hud-kit-pip.drop { transform: rotate(45deg) scale(0.85); border-color: var(--ui-danger); }
+.hud-kit-pip.drop.on { background: var(--ui-danger); box-shadow: 0 0 4px var(--ui-danger); }
+.hud-kit-bar { display: block; width: 48px; height: 5px; border: 1px solid var(--ui-line-soft); background: var(--ui-overlay); }
+.hud-kit-fill { display: block; height: 100%; background: var(--ui-danger); }
+.hud-kit-num { color: var(--ui-accent-hi); font-weight: bold; letter-spacing: 0; }
+.hud-kit-tag { color: var(--ui-text); }
+.hud-kit-row.full { border-color: var(--ui-accent); color: var(--ui-accent-hi); }
 /* QS3: the mode word is the quickslot diamond's caption now - it stood
    at left 24 / bottom 24, which is exactly where the diamond goes, so
    rather than move one out of the other's way it moved INTO it. Its

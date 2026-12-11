@@ -33,14 +33,27 @@ import { ROUND_SECONDS, withBuffDuration } from './buffDuration.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
 import { abilityShieldGained, abilityShieldNote, abilityShieldState } from './abilityShieldNote.js';
-import { afterimageCharges, clearAfterimages, grantAfterimages, setAfterimageSay, stepAfterimages } from './afterimages.js';
+import { GUARD_IDS, afterimageCharges, clearAfterimages, grantAfterimages, setAfterimageSay, stepAfterimages } from './afterimages.js';
 import { clearSeals, sealFinish, sealKind, sealPower, sealsHeld, spendSeals } from '../shortBlades/seals.js';
 import { shortBladeRelease } from '../shortBlades/shortBlades.js';
+import { kitRelease, kitStep, clearKits, HOLD_LINE_IDS, holdTheLine } from '../kits/kits.js';
+import { ABILITIES } from './registry.js';
+import { BOW_DRAWN_HOLD_FRAME } from '../../characters/weaponStates.js';
+import { SKILLS } from '../../characters/skills.js';
 
 export { PREVIEW_THRUST } from './milestones.js';
 export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPlayable(id) || !!racialDelivery(id);
 
 const rigs = new WeakMap();
+// A bow held at full draw: the drawback hold frame, or resting drawn when drawback is off.
+const bowDrawn = m => !!m?.isBow && (m.state === 'StrikeUp' ? m.frame === BOW_DRAWN_HOLD_FRAME : m.state === 'Idle' && !!m.bowIdleDrawn);
+// The weapon ability ids of a kit family (Bloodrush cuts every axe ability's cooldown).
+const KIT_SKILL = Object.freeze({ axe: SKILLS.Axe });
+const familyIds = new Map();
+const familyAbilityIds = (fam) => {
+  if (!familyIds.has(fam)) familyIds.set(fam, ABILITIES.filter(a => a.id.startsWith('weapon.') && a.skills?.includes(KIT_SKILL[fam])).map(a => a.id));
+  return familyIds.get(fam);
+};
 let afterimageSayFor = null;
 const sessions = new WeakMap();
 // R6.5: ability cooldowns outlive a reload (savedCooldowns.js, seconds left). A restore bumps the ability load, so the
@@ -146,6 +159,7 @@ function startMelee(chain, { rig, tc, entity }) {
       [feet[0], feet[1] + (foe.ai.height ?? 1.6) * .55, feet[2]], { yaw });
     if (profile.takedownCooldownMs) rig.takedown = { foe, id: cast.ability.id, ms: profile.takedownCooldownMs };
     if (final && cast.sealed && !chain.sealDone && damage > 0) { chain.sealDone = true; sealFinish(cast.weapon, cast.sealed, foe, damage); }
+    if (damage > 0) cast.kitLand?.(foe, damage, final);
   };
   if (profile.targetMark) {
     blow.markDamage = (foe) => {
@@ -314,10 +328,13 @@ function release(cast, ctx) {
         combatPercent: effect.combatPercent,
       }),
     }));
-    // Short blade guards grant afterimages instead of their shield (afterimages.js); companions keep the shield.
+    // Short blade guards grant afterimages, broadsword and staff guards guard charges, instead of their shield
+    // (afterimages.js); companions keep the shield.
     const charges = afterimageCharges(cast.ability.id);
     const imaged = charges ? effects.find(effect => effect.type === 35) : null;
-    const own = imaged ? effects.filter(effect => effect !== imaged) : effects;
+    // War axe guards hold the line instead of their shield (kits/axe.js).
+    const lined = HOLD_LINE_IDS.has(cast.ability.id) ? effects.find(effect => effect.type === 35) ?? null : null;
+    const own = effects.filter(effect => effect !== imaged && effect !== lined);
     const shields = own.some(effect => effect.type === 35);
     const icon = shields || imaged ? 12 : own.some(effect => effect.type === 23) ? 23 : 0;
     const bundle = list => ({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: toPayload(list) });
@@ -327,13 +344,18 @@ function release(cast, ctx) {
       door.castOnPlayer(bundle(own), { placement, companionRange, companionBundle: imaged && companionRange ? bundle(effects) : null });
     }
     let imageNote = null;
+    if (lined) {
+      holdTheLine(ctx.entity, lined.rounds * ROUND_SECONDS);
+      imageNote = 'Hold the Line';
+    }
     if (imaged) {
-      const held = grantAfterimages(ctx.entity, charges, imaged.rounds * ROUND_SECONDS, abilityLoad(ctx.entity));
-      imageNote = 'Afterimages: ' + held;
+      const guard = GUARD_IDS.has(cast.ability.id);
+      const held = grantAfterimages(ctx.entity, charges, imaged.rounds * ROUND_SECONDS, abilityLoad(ctx.entity), guard);
+      imageNote = (guard ? 'Guard: ' : 'Afterimages: ') + held;
     }
     // Ability shields share one pool (ABL-05): a recast can add nothing, and then it says so instead of showing a shield.
     const after = before ? abilityShieldState(ctx.entity) : null;
-    const gained = !!imaged || (!!before && !!after && abilityShieldGained(before, after));
+    const gained = !!imaged || !!lined || (!!before && !!after && abilityShieldGained(before, after));
     if (cam?.feet) {   // R8: the shield or buff it grants (a self cast already shows its buff at release)
       const kind = gained ? 'shield' : delivery.kind === 'self' ? null : 'buff';
       if (kind) showAbilityProc(cast.ability.id, kind, [cam.feet[0], cam.feet[1] + 1.1, cam.feet[2]], { yaw: cam.yaw });
@@ -362,13 +384,20 @@ function release(cast, ctx) {
     const seals = sealKind(cast.weapon) ? sealsHeld(ctx.entity) : 0;
     const power = cast.powerMultiplier ?? 1;
     if (seals) cast.powerMultiplier = power * sealPower(seals);
+    // The other families spend their kit resource (kits/kits.js): Edge, Fury, Momentum.
+    const kit = kitRelease({ entity: ctx.entity, weapon: cast.weapon, abilityId: cast.ability.id, capstone: !!delivery.capstone,
+      endsInS: ((delivery.activeMs ?? 0) + (delivery.recoveryMs ?? 0)) / 1000, feet: ctx.tc.cam?.feet ? [...ctx.tc.cam.feet] : null,
+      yaw: ctx.tc.cam?.yaw ?? 0, ranged: false });
+    if (kit.power !== 1) cast.powerMultiplier = (cast.powerMultiplier ?? 1) * kit.power;
+    cast.kitLand = kit.land;
     const started = advance ? startAdvance(cast, ctx, chain, advance) : startMelee(chain, ctx);
     if (started && cast.link) ctx.rig.link = null;
     if (seals) {
       if (started) cast.sealed = spendSeals(ctx.entity, cast.weapon);
       else cast.powerMultiplier = power;
     }
-    const notes = started ? [applyEffect(), ...shortBladeRelease(cast, delivery, ctx.entity, abilityLoad(ctx.entity))].filter(Boolean) : [];
+    if (!started) { kit.undo?.(); cast.powerMultiplier = power; cast.kitLand = null; }
+    const notes = started ? [applyEffect(), ...shortBladeRelease(cast, delivery, ctx.entity, abilityLoad(ctx.entity)), ...kit.notes].filter(Boolean) : [];
     if (notes.length) ctx.tc.say?.(cast.ability.name + ' · ' + notes.join(' · '));
     return started;
   }
@@ -379,6 +408,9 @@ function release(cast, ctx) {
   if (!tc.door?.fireArrow || !tc.cam || !tc.pw.machine.isBow || !tc.startSwing(cast.delivery.strike)) return false;
   const shotNote = applyEffect();
   if (shotNote) tc.say?.(cast.ability.name + ' · ' + shotNote);
+  const kit = kitRelease({ entity: ctx.entity, weapon: cast.weapon, abilityId: cast.ability.id, capstone: !!delivery.capstone,
+    endsInS: 0, feet: tc.cam?.feet ? [...tc.cam.feet] : null, yaw: tc.cam?.yaw ?? 0, ranged: true });
+  cast.kitLand = kit.land;
   rig.shot = { cast, load: abilityLoad(ctx.entity), rain };
   const profile = cast.delivery.rhythm;
   if (profile) {
@@ -399,6 +431,7 @@ function stateFor(entity) {
   clearEdgeRitual(entity);
   clearAfterimages(entity);
   clearSeals(entity);
+  clearKits(entity);
   clearWeaponOpenings(entity);
   if (state?.rig) {
     cancelDelivery(state.rig);
@@ -494,6 +527,7 @@ export function stepAbilityRig(dt, tc) {
     clearEdgeRitual(entity);
     clearAfterimages(entity);
     clearSeals(entity);
+    clearKits(entity);
     clearWeaponOpenings(entity);
     return false;
   }
@@ -527,6 +561,12 @@ export function stepAbilityRig(dt, tc) {
     state.lastSkills = skills;
   }
   const weapon = pw.restingWeapon;
+  if (localAbilityActor(entity, state.load)) kitStep(entity, dt, {
+    weapon, feet: tc.cam?.feet ?? null, yaw: tc.cam?.yaw ?? 0, drawn: bowDrawn(pw.machine),
+    // No Tumble in the middle of an ability's own volley.
+    motor: state.engine.busy() || occupied(state) ? null : tc.door?.motor?.() ?? null,
+    shortenCooldowns: (fam, ms) => { for (const id of familyAbilityIds(fam)) state.engine.reduceCooldown(id, ms); },
+  });
   if (rig.daggerMark) {
     rig.daggerMark.remaining -= Math.min(.25, Math.max(0, dt));
     if (rig.daggerMark.remaining <= 0 || rig.daggerMark.target.health <= 0 || !localAbilityActor(entity, state.load)) rig.daggerMark = null;
@@ -642,6 +682,7 @@ export function claimAbilityEvents(events, tc) {
     } : null;
   const onResolve = (damage, foe) => {
     resolveGameplay?.(damage, foe);
+    if (damage > 0 && foe) cast.kitLand?.(foe, damage, true);
     if (damage > 0) playAbilitySfx(cast.ability.id, 'impact');
     if (damage > 0 && foe?.ai?.feet) {
       const [x,y,z] = foe.ai.feet;

@@ -71,6 +71,7 @@ import { SD_RING_MAP_CSS } from './sdMapMark.js';
 import { noteFirstUse } from './tutorials.js';
 import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
 import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
+import { createKitReadout, kitsView } from './hudKits.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 
 export const HUD_SCALE_MIN = 0.5;
@@ -593,7 +594,10 @@ function build(doc) {
   stealth.append(stealthEye, stealthWord);
   stealth.style.display = 'none';
   const opp = createOpportunistReadout(doc);   // short blade seals and afterimages
-  reticle.append(cross, centreWord, stealth, opp.el);
+  const kits = createKitReadout(doc);          // the other weapon families' counters
+  const counters = el('div', 'hud-counters');
+  counters.append(opp.el, kits.el);
+  reticle.append(cross, centreWord, stealth, counters);
   root.append(reticle);
 
   const quick = el('div', 'hud-quick');
@@ -706,7 +710,7 @@ function build(doc) {
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
     breath, breathFill, grip, gripFill, gripLabel, vitaeBar, vitaeFill, vitaeLabel, readied, reticle, cross, centreWord, cornerWord,
-    stealth, stealthWord, opp,
+    stealth, stealthWord, opp, kits,
     quick, quickCells: cells, quickTags: tags, hotDock, gemDock,
     spellChip: { chip: spellChip, tag: spellTag, img: spellGlyph, text: spellText, name: spellName, icon: spellIcon } };
 }
@@ -1021,6 +1025,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     parts.stealthWord.textContent = stealthIndicatorLabel(stealth);
   }
   parts.opp.update(opportunistView(vitals), !aim);
+  parts.kits.update(kitsView(vitals), !aim);
 
   const live = survivalOn() ? feltNow(vitals) : null;
   drawStatus(vitals, opts, live);

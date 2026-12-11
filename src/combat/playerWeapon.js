@@ -16,6 +16,7 @@ import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
 import { shortBladeStruck } from './shortBlades/shortBlades.js';
+import { kitStruck } from './kits/kits.js';
 // R2.4: a swing's terms after calculateAttackDamage (arrowFlight.js registers the same technique term for a shaft)
 const STRIKE = Object.freeze({
   technique: registerModifier('strike.ability-or-technique', 'ability', 'resolveHit / arrow hit: previewDamage (an ability) or scaleBlowDamage (a technique)'),
@@ -491,6 +492,8 @@ export class PlayerWeapon {
       if (damage > 0) tb?.noteDamage?.(foe, damage);
       // Short blades: seals and the vanish after a killing backstab (shortBlades/shortBlades.js).
       shortBladeStruck(playerCombat, this.strikingWeapon, foe, damage, opening, { off, paired: !!this.pairedShortBlade, before: foe.entity.health, ability: !!tb?.ability });
+      // The other families' kits: Edge, Rend and Fury, Daze, Momentum (kits/kits.js).
+      kitStruck(playerCombat, this.strikingWeapon, foe, damage, { ability: !!tb?.ability, abilityId: tb?.ability ? tb.id ?? null : null, strike: tb?.ability ? null : this.machine.state });
       results.push({ foe, damage });
       this.onAttackResult?.({ foe, damage });
     };
