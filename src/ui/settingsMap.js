@@ -107,7 +107,7 @@ export const CATEGORIES = Object.freeze([
       "feat:event-board", "feat:mod-world-tooltips", "feat:mod-ambient-text", "GUI/ShowQuestJournalClocksAsCountdown", "GUI/DungeonExitWagonPrompt",
       "GUI/IllegalRestWarning", "GUI/DisableEnemyDeathAlert"]),
     sec("quests", "Quest help", [
-      "feat:quest-herald", "feat:quest-tracker", "feat:quest-marks", "feat:quest-guidance"]),
+      "feat:quest-herald", "feat:quest-tracker", "feat:quest-marks", "feat:quest-guidance", "feat:quest-objective-line"]),
     sec("dungeons", "Dungeon help", [
       "feat:dungeon-sense", "feat:dungeon-echoes", "feat:dungeon-way-out", "feat:dungeon-route-line"]),
     sec("maps", "Maps", [

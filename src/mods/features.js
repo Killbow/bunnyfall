@@ -1143,6 +1143,16 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'questGuidance', initial: 'journal', online: 'player', classic: 'journal', tiers: Object.freeze([['journal', 'Journal'], ['town', 'Town'], ['exact', 'Exact']]) }),
   }),
   Object.freeze({
+    id: 'quest-objective-line',
+    group: 'interface',
+    title: 'Objective line',
+    note: 'Draw a red line on the ground toward the place your quest\u2019s compass mark points to: the place its latest '
+      + 'journal entry names, or with Town guidance the building in this town. In a dungeon it needs Exact guidance.',
+    effect: 'Takes effect at once.',
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'questObjectiveLine', initial: false, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'dungeon-sense',
     group: 'interface',
     title: 'Look around',

@@ -19,7 +19,7 @@ export const SKY_TEXT = Object.freeze({
   begin: () => t('legend.sky.begin', 'You hold the chart up against the stars and look along it, not past it.'),
   half: () => t('legend.sky.half', 'The red stars on the chart line up with marks in the sky.'),
   done: () => t('legend.sky.done', 'You mark where the red stars came down. The chart points to the Engine Falls.'),
-  watched: () => t('legend.sky.watched', 'You look straight up, and feel the weight of being watched. You look back down at the chart.'),
+  watched: () => t('legend.sky.watched', 'You look straight up and feel something looking back. You drop your eyes to the chart.'),
   day: () => t('legend.sky.day', 'The red stars show only at night.'),
 });
 
