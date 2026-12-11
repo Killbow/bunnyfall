@@ -21,7 +21,7 @@ import { setLocationVariant, setNewLocationVariant, setBlockVariant, setBuilding
 import { ONLINE_GUARD_WINDOWS, guardWindowStep } from './onlineGuard.js';
 import { localizedText } from '../../ui/textManager.js';
 import { raisedSince } from './questStamps.js';
-import { waveIsAwaited, questWaitsShort, ONLINE_DELAY_SECONDS } from './clock.js';
+import { waveIsAwaited, questWaitsShort, ONLINE_DELAY_SECONDS, killsOwed, stageDefeats } from './clock.js';
 import { stringHash } from '../../formats/netRuntime.js';
 import { seededFirst } from '../../weather/wind.js';
 const skySecondsOf = (quest) => (quest?.skySeconds ?? quest?.nowSeconds)?.() ?? 0;
@@ -1845,6 +1845,10 @@ export class CreateNpc extends ActionTemplate {
   }
 }
 
+// BUNNYFALL: quest seconds a spent wave's enemies must be missing from the world, with kills still owed on them, before
+// the owed ones are raised again (about half a real minute of play).
+export const LOST_WAVE_SECONDS = 5 * 60;
+
 export class CreateFoe extends ActionTemplate {
   static typeName = 'CreateFoe';
   get saveShape() { return [['foeSymbol', 'sym'], ['lastSpawnTime'], ['spawnInterval'], ['spawnMaxTimes'], ['spawnChance'], ['spawnCounter'], ['isSendAction'], ['msgMessageID']]; }
@@ -1866,6 +1870,8 @@ export class CreateFoe extends ActionTemplate {
     this.spawnInProgress = false;
     this.pendingFoes = null;
     this.pendingFoesSpawned = 0;
+    this._lostSince = null;
+    this._reraised = false;
   }
 
   get pattern() {
@@ -1884,11 +1890,13 @@ export class CreateFoe extends ActionTemplate {
   onTransitionExterior() {
     this.pendingFoes = null;
     this.spawnInProgress = false;
+    this._reraised = false;
   }
 
   onInitWorld() {
     this.pendingFoes = null;
     this.spawnInProgress = false;
+    this._reraised = false;
   }
 
   createNew(source, parentQuest) {
@@ -1941,11 +1949,13 @@ export class CreateFoe extends ActionTemplate {
     if (first < this.spawnInterval && !this.spawnInProgress) this.lastSpawnTime = Math.min(this.lastSpawnTime, gameSeconds - (this.spawnInterval - first));
     this._lastRaised = raisedNow;
 
-    if (this.spawnCounter >= this.spawnMaxTimes && this.spawnMaxTimes !== -1) return;
+    if (this.spawnCounter >= this.spawnMaxTimes && this.spawnMaxTimes !== -1 && !this._raiseLost(world, gameSeconds)) return;
 
     if (this.spawnInProgress && this.pendingFoesSpawned >= this.pendingFoes.length) {
       this.spawnInProgress = false;
-      this.spawnCounter++;
+      // A lost wave raised again is not a new wave, so it leaves the count of waves as it was.
+      if (this._reraised) this._reraised = false;
+      else this.spawnCounter++;
       this._arrived = true;
       return;
     }
@@ -1981,11 +1991,33 @@ export class CreateFoe extends ActionTemplate {
     if (this.lastSpawnTime === 0) this.lastSpawnTime = this.parentQuest?.nowSeconds?.() ?? 0;
   }
 
-  _createPendingFoeSpawn(world, foe) {
-    this.pendingFoes = world.createFoeGameObjects(foe, foe.spawnCount) ?? null;
-    if (!this.pendingFoes || this.pendingFoes.length !== foe.spawnCount) {
+  // BUNNYFALL: a spent wave whose enemies are all gone from the world while the quest still waits on their kills (left
+  // in a room the player walked out of, or not brought back by a load) is raised again for the kills owed, once they
+  // have been missing for LOST_WAVE_SECONDS. Without this the quest can never reach its next step. True while such a
+  // wave is being placed.
+  _raiseLost(world, gameSeconds) {
+    if (this._reraised) return this.spawnInProgress;
+    const quest = this.parentQuest;
+    const foe = this.spawnCounter > 0 && !this.spawnInProgress ? quest?.getFoe?.(this.foeSymbol) : null;
+    const live = quest?.hooks?.questFoeInstances;
+    const owed = foe && !foe.isHidden && typeof live === 'function' ? killsOwed(quest, foe) : 0;
+    if (owed <= 0 || live(this.foeSymbol).length > 0 || world.foeKeptOff?.(foe) || !(waveIsAwaited(quest, foe.symbol?.name) || stageDefeats(quest, foe.symbol?.name))) {
+      this._lostSince = null;
+      return false;
+    }
+    if (this._lostSince == null || gameSeconds < this._lostSince) this._lostSince = gameSeconds;
+    if (gameSeconds - this._lostSince < LOST_WAVE_SECONDS) return false;
+    this._lostSince = null;
+    this._createPendingFoeSpawn(world, foe, Math.min(owed, foe.spawnCount));
+    this._reraised = true;
+    return true;
+  }
+
+  _createPendingFoeSpawn(world, foe, count = foe.spawnCount) {
+    this.pendingFoes = world.createFoeGameObjects(foe, count) ?? null;
+    if (!this.pendingFoes || this.pendingFoes.length !== count) {
       this.setComplete();
-      throw new Error(`create foe attempted to create ${foe.spawnCount}x${foe.foeType} GameObjects and failed.`);
+      throw new Error(`create foe attempted to create ${count}x${foe.foeType} GameObjects and failed.`);
     }
     this.spawnInProgress = true;
     this.pendingFoesSpawned = 0;

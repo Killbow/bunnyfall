@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Fix: quest enemies that go missing before you kill them (left in a room you walked out of, or not brought back after a reload) now come back after a short while if the quest still needs them. A quest can no longer get stuck waiting on them, as The Last Plea could at the Dead Letters.
 - New: The Legend of the Bay, chapter 4, "What the Miners Woke" (Legend 4, opens at Renown 40). A Cartographers' Society surveyor, a seam to dig for, and Hulda Grimsbane, the Seam-Eater, in the deep hall of her mine. Weapons cannot reach her in the rock: shore the bays with planks, call her out with ore, keep the lamps lit against her brood, and strike while the timbers pin her. Three bays caved and the hall comes down.
 - New: The title Shorer of the Deep, for finishing chapter 4 of The Legend of the Bay.
 - New: The Legend of the Bay, chapter 5, "The Lost Staff" (Legend 5, opens at Renown 50). A Mages Guild ledger with one name not crossed out, an elite dungeon to cleanse, and Sifrit's rift into a grey hall where Aldous Vane holds the Wabbajack. The staff decides what he is, in a new order each attempt: herd a swarm of rats into the sigil, trip a giant on the hall's chains, outwit a copy of yourself that answers every swing a beat late, and keep Sifrit's mummies off a frightened man for thirty seconds.
