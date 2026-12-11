@@ -24,7 +24,8 @@ related:
   - webgl2-renderer-and-textures
 invariants:
   - "SNOW-YEAR: `yearOriginOf(t)` (snowpack.js) computes `eventMinuteOfSky(Math.round(sky - since))` before flooring onto `SNOWPACK.stepMinutes` (three hours), so each snow year has exactly one origin."
-  - "`snowCoverHost.js` re-reads the clock's minute on every pass of a build's `settle` wait, so a pixel build waiting on snow (pixelBuild.js `await snowCover.settle(breather)`) completes across a year boundary."
+  - "`snowCoverHost.js` re-reads the clock's minute on every pass of a build's `settle` wait, so a pixel build waiting on snow (pixelBuild.js `await snowCover.settle(breather, px, py)`) completes across a year boundary."
+  - "A build passes its pixel to `settle`. After the first settle it skips the wait when the points it reads (`pixelReady`) are stepped to the minute's step; those points are only read, never stepped, so it reads what the whole window's catch-up gives."
   - "SNOW-HOLD: `_blanketPrune` (snowfallRuntime.js, every `BLANKET.pruneSeconds`, the mod's 5 s) filters `B.queue` to tiles still in the live rings and rebuilds `B.queued`. Deactivating the blanket lets the queue go."
   - "snowfallHost.js marks a rebuilt tile only with `replaced = true` and hands the old tile to the runtime through `promotions` (`terrainPromoted`). Tiles never hold the tile they replaced."
   - "The snow track save record in `src/weather/snowfall.js` is `FormatVersion` 1, `CellCount`, and `PackedCells`: nine bytes per cell (x and z as little-endian int32, then the snow remaining), deflated and base64, in `SlotMap` order. An unchanged field reuses the last packed text."

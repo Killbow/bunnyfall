@@ -22,6 +22,8 @@ const pageHidden = () => typeof document !== 'undefined' && document.hidden === 
  */
 export function frameFitBudget({ intervalMs, busyMs, streamingMs = 0, awaited = false, overworld = false }) {
   if (overworld) {
+    // Under 30 fps the frame has no room to lend, so the build takes the floor slice and the frame rate holds.
+    if (intervalMs > BUILD_OVERWORLD_FRAME_MS) return BUILD_SLICE_FLOOR_MS;
     const left = BUILD_OVERWORLD_FRAME_MS - busyMs - BUILD_SLICE_MARGIN_MS;
     return Number.isNaN(left) ? BUILD_SLICE_MS : Math.max(BUILD_SLICE_MS, Math.min(BUILD_SLICE_OVERWORLD_MS, left));
   }
@@ -53,6 +55,13 @@ export function createBreather({
   let paintedAt = sliceStart;
   const framesNow = frames ?? (() => 0);
   let sliceFrame = null;
+  let gen = 0;
+  const begin = (/** @type {?number} */ frame) => { gen++; sliceStart = now(); sliceFrame = frame; sliceBudget = budgetNow(); };
+  const resumeAfter = (/** @type {number} */ f, /** @type {number} */ t) => {
+    if (f === framesNow()) { sliceStart += now() - t; return; }
+    if (sliceFrame !== null && sliceFrame === f) onSlice?.(t - sliceStart);
+    begin(framesNow());
+  };
   const b = {
     yields: 0,
     async breathe() {
@@ -64,15 +73,17 @@ export function createBreather({
       if (sliceFrame !== null && sliceFrame === framesNow()) onSlice?.(spent);
       const toTask = booting?.() && (hidden() || now() + BOOT_SLICE_MS - paintedAt <= BOOT_PAINT_INTERVAL_MS);
       await new Promise((resolve) => (toTask ? post(resolve) : raf(resolve)));
-      sliceStart = now();
+      begin(framesNow());
       if (!toTask) paintedAt = sliceStart;
-      sliceFrame = framesNow();
-      sliceBudget = budgetNow();
     },
     // Time spent waiting on a worker is not build work, so it does not use up the slice and cost a frame.
+    // A slice another task began during the wait stays as it is; a frame that ran during it ends the old slice.
     /** @template T @param {Promise<T>} p @returns {Promise<T>} */
-    async wait(p) { const t = now(); try { return await p; } finally { sliceStart += now() - t; } },
-    reset() { sliceStart = now(); sliceFrame = null; sliceBudget = budgetNow(); },
+    async wait(p) {
+      const g = gen, f = framesNow(), t = now();
+      try { return await p; } finally { if (g === gen) resumeAfter(f, t); }
+    },
+    reset() { begin(null); },
     left() { return Math.max(0, sliceBudget - (now() - sliceStart)); },
   };
   return b;

@@ -143,6 +143,8 @@ export function createPixelBuild(host) {
     townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
     worldHeight, landmarkSites
   } = host;
+  /** @type {Set<string>} built pixels whose collider tree waits for the player to come near */
+  const unsettled = new Set();
   const late = lateSolidsOf(collider);
   /**
    * @param {{ px: number, py: number, groups: Map<string, number[][]>, wild: Set<string>, natureSet: Set<number>,
@@ -273,7 +275,7 @@ export function createPixelBuild(host) {
     const natureBorder = near && near.some((c) => c.natureArchive !== climate.natureArchive || c.climateType !== climateBase)
       ? { nature: near.map((c) => c.natureArchive), type: near.map((c) => c.climateType) } : null;
     const stride = strideFor(px, py);
-    const { samples, tilemap, positions, normals, bed: carved, tilemapBytes, avg, nature, withRoads, paths, wodAverages, beach, roadside, canopy = null, fallen = [] } = await terrainGen.generate({
+    const { samples, tilemap, positions, normals, bed: carved, tilemapBytes, avg, nature, withRoads, paths, wodAverages, beach, roadside, canopy = null, fallen = [] } = await breather.wait(terrainGen.generate({
       px, py, stride, tilemap: seedTilemap, locationRect, hasLocation: !!groundLocation, climateType: climateBase, lighthouseGround,
       bed: waterOn,
       wod: wodPicks ? { picks: wodPicks.map((p) => ({ flatten: p.flatten, rect: p.rect, hide: !wodPiecewise(p.prefabName), bounds: forests || jungle ? wodSiteFootprint(p.prefab, p.rect) : null })) } : null,
@@ -281,12 +283,12 @@ export function createPixelBuild(host) {
       ecotone: natureBorder,
       jungle: jungle ? jungle.job(px, py, FOREST_HIDDEN_LOCATION_TYPES.has(groundLocation?.mapTableData?.locationType)) : null,
       landform,
-    });
+    }));
     const dwNear = deepWaters ? deepWaters.promoteNear({ px, py, samples, tilemap, tilemapBytes }) : null;
     let groundLo = Infinity, groundHi = -Infinity;
     for (let i = 1; i < positions.length; i += 3) { if (positions[i] < groundLo) groundLo = positions[i]; if (positions[i] > groundHi) groundHi = positions[i]; }
     const groundMid = dfLocation ? avg * worldHeight : (groundLo + groundHi) / 2;
-    if (snowCover?.on) await snowCover.settle(breather);
+    if (snowCover?.on) await snowCover.settle(breather, px, py);
     const snowRec = snowCover?.recorder(px, py) ?? null;
     const pixelSeason = snowRec ? snowRec.pixel(groundMid - SEA_LEVEL_M, host.season) : host.season;
     const climateArchive = (archive, record) => applyClimate(archive, record, climateBase, pixelSeason);
@@ -803,16 +805,24 @@ export function createPixelBuild(host) {
       if (place.stopped) console.warn(`[wod] pixel ${key}: a negative model name stopped the loader here, as uint.Parse throws in the C#`);
       const wodBucket = onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]));
       const groundAt = (x, z) => surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, x)), Math.max(0, Math.min(TERRAIN_SIZE, z)));
+      // Every formation is asked for before the first is placed, so the workers build them side by side.
+      const pieces = [];
       for (const m of supportsFirst(place.models)) {
         const gpu = await getGpuMesh(m.modelId);
         if (!gpu) continue;
-        let cpu = wodRockUvs(wodRockFloor(cpuModels.get(m.modelId), m.modelId), m.matrix, m.modelId);
-        let box = transformedAabb(archAabb(m.modelId, cpu.positions), m.matrix);
+        const raw = cpuModels.get(m.modelId), box = transformedAabb(archAabb(m.modelId, raw.positions), m.matrix);
         const formed = !!rock && rockPick(m.pick) && takesFormation(m.modelId, box);
+        const f = formed ? formationAt(box, rock[0], groundAt, px, py) : null;
+        f?.catch(() => {});   // a build that throws first leaves the rest unread; each is awaited below
+        pieces.push({ m, gpu, raw, box, formed, f });
+        if (formed) await breather.breathe();
+      }
+      for (const { m, gpu, raw, formed, f: formation, box: rawBox } of pieces) {
+        let cpu, box = rawBox;
         if (formed) {   // WILD LANDS: a generated formation for the pyramid
-          const f = await breather.wait(formationAt(box, rock[0], groundAt, px, py));
+          const f = await breather.wait(formation);
           cpu = f.cpu; m.matrix = f.matrix; m.normalMatrix = f.normalMatrix; box = f.box;
-        }
+        } else cpu = wodRockUvs(wodRockFloor(raw, m.modelId), m.matrix, m.modelId);
         if (!formed && isWodShrub(m.modelId, stood[m.pick]?.name)) {   // a formation seats itself (formationAt)
           const dy = lowestGroundUnder(samples, box) - box[1];
           m.matrix[13] += dy; box[1] += dy; box[4] += dy;
@@ -900,7 +910,7 @@ export function createPixelBuild(host) {
       }
     }
 
-    if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks, keepOff: mouthFootprint(mouthClear) });   // WILD LANDS: rocks across the land
+    if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks, keepOff: mouthFootprint(mouthClear), breather });   // WILD LANDS: rocks across the land
     placeCrossings({ px, py, key, samples, addStatic, late, state: host.state });   // WILD LANDS: bridges and fords
     const pixelTrees = [];
     const jungleGroups = new Map();
@@ -980,7 +990,8 @@ export function createPixelBuild(host) {
       privateersHold = { origins: holdBlocks.map((o) => [o[12], o[13], o[14]]), state: { rolled: false, foes: [], gone: false } };
     }
 
-    collider.settle(key);
+    // A pixel the player can reach next files its collider tree now; one further out waits until it is near.
+    if (Math.max(Math.abs(px - host.state.current.x), Math.abs(py - host.state.current.y)) <= 1) { unsettled.delete(key); collider.settle(key); } else unsettled.add(key);
     await breather.breathe();
 
     if (await host.seasonsReady) await seasons.onTerrainInstantiated();
@@ -1318,7 +1329,7 @@ export function createPixelBuild(host) {
     breather.reset();
     const p = built.get(key), sk = p?._skin;
     if (!sk || !snowCover?.on) return false;
-    await snowCover.settle(breather);
+    await snowCover.settle(breather, p.px, p.py);
     if (built.get(key) !== p) return false;
     const { px, py } = p, pipeline = p.placeHold;
     const rec = snowCover.recorder(px, py);
@@ -1429,7 +1440,22 @@ export function createPixelBuild(host) {
     }
   }
   _reskin.skinWith(reskinPixelNow);
-  return { buildPixelNow };
+  /**
+   * Files the collider tree of at most one built pixel next to the player, so a tree a build left is ready before the
+   * player steps there. Called once a frame.
+   * @param {{ x: number, y: number }} cur the player's pixel
+   */
+  function settleNear(cur) {
+    for (const key of unsettled) {
+      const p = built.get(key);
+      if (!p) { unsettled.delete(key); continue; }
+      if (Math.max(Math.abs(p.px - cur.x), Math.abs(p.py - cur.y)) > 1) continue;
+      unsettled.delete(key);
+      collider.settle(key);
+      return;
+    }
+  }
+  return { buildPixelNow, settleNear };
 }
 
 /**

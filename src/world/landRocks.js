@@ -154,11 +154,12 @@ export function landRocksIn(px, py, groundAt, climateAt, { footprints = [], road
 /**
  * Builds a pixel's rocks into its batch, its colliders and its rock footprints (trees keep off them).
  * @param {{ px: number, py: number, key: any, samples: any, addStatic: Function, late: { add: Function }, state: any,
- *   maps: any, layer?: number | null, locationRect?: any, wodPicks?: any[] | null, roads?: any, rocks: any[], keepOff?: any }} at
+ *   maps: any, layer?: number | null, locationRect?: any, wodPicks?: any[] | null, roads?: any, rocks: any[],
+ *   keepOff?: any, breather?: any }} at
  *   layer: the pixel's rock-paint stone (the cliffs' own); locationRect and wodPicks' rects in the pixel's tiles;
  *   keepOff: one more footprint in the pixel's samples no rock stands on (a mine mouth's clearing)
  */
-export async function placeLandRocks({ px, py, key, samples, addStatic, late, state, maps, layer = null, locationRect = null, wodPicks = null, roads = null, rocks, keepOff = null }) {
+export async function placeLandRocks({ px, py, key, samples, addStatic, late, state, maps, layer = null, locationRect = null, wodPicks = null, roads = null, rocks, keepOff = null, breather = null }) {
   const footprints = [locationRect, keepOff, ...(wodPicks ?? []).map((p) => ({ xMin: p.rect.x, xMax: p.rect.x + p.rect.width, yMin: p.rect.y, yMax: p.rect.y + p.rect.height }))].filter(Boolean);
   const roadClear = roads ? (x, z, r) => roadRoom(roads, px, py, x, z, r) >= r : null;
   const climateOf = (x, y) => maps.getClimateIndex(x, y);
@@ -168,10 +169,17 @@ export async function placeLandRocks({ px, py, key, samples, addStatic, late, st
   const climateAt = (gx, gy) => climateOf(Math.floor(gx / 128), 500 - Math.floor(gy / 128));
   const translation = onFloatingFrame(state, () => state.pixelTranslation(px, py, [0, 0, 0]));
   const list = landRocksIn(px, py, ground, climateAt, { footprints, roadClear });
+  // Every rock is asked for before the first is placed, so the workers build them side by side.
+  const asked = [];
   for (const r of list) {
-    const x = (r.gx - ox) * SAMPLE, z = (r.gy - oy) * SAMPLE, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+    const x = (r.gx - ox) * SAMPLE, z = (r.gy - oy) * SAMPLE;
     const { gC, root, ground } = formationSeat(r.w, r.d, r.h, x, z, metres, r.yaw);
-    const cpu = await buildFormationOffThread({ w: r.w, d: r.d, h: r.h, layer: layer ?? r.stone, root, ground, seed: r.seed, kind: r.kind, detail: ROCK_DETAIL });
+    asked.push({ x, z, gC, cpu: buildFormationOffThread({ w: r.w, d: r.d, h: r.h, layer: layer ?? r.stone, root, ground, seed: r.seed, kind: r.kind, detail: ROCK_DETAIL }) });
+    await breather?.breathe();
+  }
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i], { x, z, gC } = asked[i], c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+    const cpu = await (breather ? breather.wait(asked[i].cpu) : asked[i].cpu);
     // y up; the formation's x turned to the yaw (x toward +z as yaw grows), not mirrored
     const matrix = new Float32Array([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, x, gC, z, 1]);
     const solid = cpu.solid ?? cpu;
@@ -179,6 +187,7 @@ export async function placeLandRocks({ px, py, key, samples, addStatic, late, st
     late.add(key, solid.positions, solid.indices, matrix, { translation });
     const foot = rockFootprint(solid.positions, solid.indices, matrix, samples);
     if (foot) rocks.push(foot);
+    await breather?.breathe();
   }
   return list.length;
 }

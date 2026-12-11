@@ -2307,7 +2307,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   const landmarkSites = landmarks ? createWorldLandmarks({ maps, woods, roads: () => terrainGen.roads() }) : null;   // WILD LANDS PART 4
   const landmarkMapMarks = landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : null;
-  const { buildPixelNow } = createPixelBuild({
+  const { buildPixelNow, settleNear } = createPixelBuild({
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
     breather, buildingDoors, built, chapterSheet, climates3x3, collider, cpuModels, deepWaters, destroyPixel,
@@ -8932,8 +8932,8 @@ const _pixelOrder = [];
     csaSyncColliders, deepWaters, destroyPixel, droppedLoot, droppedTorches, dwDecor, dwFish, dwFishFrame, dwLoot,
     dwPlaying, exteriorFoes, folkStreet, footsteps, harbourBook, hazeGl, hcc, heatHaze, hitEffects, inFlight,
     legacyStep, magic, maps, minuteNow, modes, navalCrew, navalFlames, noticeBook, noticeTownHere, ohFrame, peersNear,
-    player, playerTicker, pump, pumpDeepWatersLoot, queue, reachBlight, renderer, restridePending, restrideTerrain, sky, snowfall,
-    spendRestrides, state, streetPeople, strideFor, terrainGen, walkMode, windfall, wod, wodCarry, wodOpened,
+    player, playerTicker, pump, pumpDeepWatersLoot, queue, reachBlight, renderer, restridePending, restrideTerrain, settleNear, sky,
+    snowfall, spendRestrides, state, streetPeople, strideFor, terrainGen, walkMode, windfall, wod, wodCarry, wodOpened,
     wodSlots, yards,
     get _dwFishInside() { return _dwFishInside; }, set _dwFishInside(v) { _dwFishInside = v; },
     get _dwTerrainPass() { return _dwTerrainPass; }, set _dwTerrainPass(v) { _dwTerrainPass = v; },

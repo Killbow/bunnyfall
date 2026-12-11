@@ -1,8 +1,8 @@
-// WILD LANDS: rock formations are built on two module workers (rockFormationWorker.js), so a detailed formation never
-// stalls a frame. With no Worker, or a worker that fails, the same pure builder runs here.
+// WILD LANDS: rock formations are built on two to four module workers (rockFormationWorker.js), half the machine's
+// cores, so a detailed formation never stalls a frame. With no Worker, or one that fails, the builder runs here.
 import { buildFormation } from './rockFormationMesh.js';
 
-const POOL = 2;
+const POOL = Math.min(4, Math.max(2, Math.floor((globalThis.navigator?.hardwareConcurrency || 4) / 2)));
 /** @type {Worker[] | null} */
 let _pool = null;
 let _next = 0, _seq = 0;
