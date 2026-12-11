@@ -11,7 +11,7 @@ import { setTamrielFit } from './tamrielFrame.js';
 import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
 import { cachedNetwork, roadsCacheKey } from './roadsCache.js';
-import { setErosionSource, erosionFetcher } from './erosionField.js';
+import { setErosionSource, erosionFetcher, setErosionAhead, prefetchErosion } from './erosionField.js';
 import { setRiverSource, decodeRiversRaw } from './riverField.js';
 
 let woods = null;
@@ -20,12 +20,15 @@ let roads = null;
 let sites = null;
 let climates = null;
 let pendingRoads = null;
-globalThis.onmessage = (ev) => handle(ev.data ?? {});
+// Messages run one after another, so a job that waits for its erosion tiles never lets a later reply pass it.
+let turn = Promise.resolve();
+globalThis.onmessage = (ev) => { turn = turn.then(() => handle(ev.data ?? {})); };
 
-function handle(m) {
+async function handle(m) {
   try {
     if (m.t === 'init') {
       setErosionSource(m.erosion ? erosionFetcher(m.erosion) : null);
+      setErosionAhead(m.erosion);
       const w = new WoodsFile();
       if (!w.load(m.woodsBytes)) throw new Error('WOODS.WLD failed to load in the terrain worker');
       woods = m.tamriel ? groundWoods(w) : w;
@@ -56,10 +59,15 @@ function handle(m) {
       }
       return;
     }
-    if (m.t === 'grid' && m.landform && pendingRoads) { pendingRoads.then(() => handle(m)); return; }
-    if (m.t === 'grid') { answerGrid(m); return; }
-    if (m.t === 'job' && pendingRoads) { pendingRoads.then(() => handle(m)); return; }
+    if (m.t === 'grid') {
+      if (m.landform && pendingRoads) await pendingRoads;
+      await prefetchErosion(m.px, m.py);
+      answerGrid(m);
+      return;
+    }
     if (m.t !== 'job') return;
+    if (pendingRoads) await pendingRoads;
+    await prefetchErosion(m.px, m.py);
     if (!woods) throw new Error('terrain worker got a job before init');
     // The job crosses whole, as a spread, so a new kernel input cannot be dropped at the wire.
     const out = generatePixelTerrain({ ...m, woods, roads, sites, climates });

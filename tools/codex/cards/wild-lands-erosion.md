@@ -46,8 +46,8 @@ swamp none), blended across windows and stored at `EROSION_R` cells per pixel, d
 
 `erosionField.js` reads tiles synchronously on first use (page and terrain worker, set up by `TerrainGenClient`) and
 `landforms.js` adds the change to the hills. The bake knows no towns, so over a site's footprint the change is the
-site's mean (`siteCarve`, also in its level), easing to the local one across the site's pull, so no town sits on a raised plate. The page fetches a pixel's tiles ahead when it asks the worker for it
-(`prefetchErosion`), so its own reads rarely wait. The bake also writes `horizon.bin`, the finished land at 205 m: the
+site's mean (`siteCarve`, also in its level), easing to the local one across the site's pull, so no town sits on a raised plate. The page and the worker fetch a pixel's tiles ahead
+(`prefetchErosion`), so their own reads rarely wait. The bake also writes `horizon.bin`, the finished land at 205 m: the
 far ring's first `horizonGen()` fetches it in the background, it replaces the classic lumps (`horizonAt`), and
 the ring rebuilds when it arrives. A page without landforms never downloads it.
 

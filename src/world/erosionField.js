@@ -3,8 +3,8 @@
 // tiles of 16 x 16 map pixels at EROSION_R cells a pixel, added to the hills before towns and roads take their ground.
 // Grid: u = mapPixelX * R + x east, v = (500 - mapPixelY) * R + y north; a tile's last row and column repeat its
 // neighbours' first. Tiles load synchronously on first read and stay in a small cache; a page fetches them ahead
-// (prefetchErosion). A missing tile reads as no change; a failed fetch is tried again later, never kept. Off until
-// setErosionSource is called. More: tools/codex/cards/wild-lands-erosion.md.
+// (prefetchErosion), as does the terrain worker. A missing tile reads as no change; a failed fetch is tried again
+// later, never kept. Off until setErosionSource is called. More: tools/codex/cards/wild-lands-erosion.md.
 
 import { inflateRaw } from '../formats/rawDeflate.js';
 import { APP_ROOT } from '../platform/appRoot.js';
@@ -20,6 +20,8 @@ export const EROSION_TILE = EROSION_R * EROSION_TILE_PX;
 export const EROSION_MAGIC = 'ERO1';
 const HEAD = 20;
 const CACHE_MAX = 48;
+// Map pixels either side of a pixel whose tiles are fetched ahead: the ground reads a pixel past its own edge.
+const AHEAD_PX = 2;
 // The bay's extent in cells (1000 map pixels east, 501 rows north); outside it nothing is fetched.
 const BAY_U = 1000 * EROSION_R, BAY_V = 501 * EROSION_R;
 
@@ -29,8 +31,8 @@ let source = null;
 const tiles = new Map();
 /** Tiles fetched ahead (prefetchErosion), bytes or null for none, waiting for their first read. @type {Map<number, Uint8Array | null>} */
 const ahead = new Map();
-/** @type {Set<number>} */
-const asking = new Set();
+/** Tiles being fetched ahead, each settling when its request does. @type {Map<number, Promise<void>>} */
+const asking = new Map();
 /** When a failed tile may be asked for again (ms). @type {Map<number, number>} */
 const failed = new Map();
 const RETRY_MS = 15000;
@@ -91,25 +93,29 @@ export function erosionFetcher(base) {
 export function setErosionAhead(base) { aheadBase = base; }
 
 /**
- * Fetches, in the background, the tiles a map pixel and its neighbours read, so the page's own reads find them
- * without a synchronous request.
+ * Fetches, in the background, the tiles a map pixel and its neighbors read, so the caller's own reads find them
+ * without a synchronous request. The promise settles when those tiles have arrived or failed (a worker waits on it).
  * @param {number} px @param {number} py
+ * @returns {Promise<void>}
  */
 export function prefetchErosion(px, py) {
-  if (!aheadBase || !source || typeof fetch === 'undefined') return;
-  const base = aheadBase;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+  if (!aheadBase || !source || typeof fetch === 'undefined') return Promise.resolve();
+  const base = aheadBase, waits = [];
+  for (let dy = -AHEAD_PX; dy <= AHEAD_PX; dy++) for (let dx = -AHEAD_PX; dx <= AHEAD_PX; dx++) {
     const u = (px + dx) * EROSION_R, v = (500 - (py + dy)) * EROSION_R;
     if (!(u >= 0 && v >= 0 && u <= BAY_U && v <= BAY_V)) continue;
     const tu = Math.floor(u / EROSION_TILE), tv = Math.floor(v / EROSION_TILE), key = tu * 4096 + tv;
-    if (tiles.has(key) || ahead.has(key) || asking.has(key) || (failed.get(key) ?? 0) > Date.now()) continue;
-    asking.add(key);
-    fetch(base + erosionTileName(tu, tv))
+    if (asking.has(key)) { waits.push(/** @type {Promise<void>} */ (asking.get(key))); continue; }
+    if (tiles.has(key) || ahead.has(key) || (failed.get(key) ?? 0) > Date.now()) continue;
+    const load = fetch(base + erosionTileName(tu, tv))
       .then((r) => (r.status === 404 ? null : r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((b) => { if (aheadBase === base) ahead.set(key, b ? new Uint8Array(b) : null); })
       .catch(() => {})   // the read itself tries again
       .finally(() => asking.delete(key));
+    asking.set(key, load);
+    waits.push(load);
   }
+  return waits.length ? Promise.all(waits).then(() => {}) : Promise.resolve();
 }
 
 /**
