@@ -99,3 +99,64 @@ test('vendor stand-in recordCount updates live and roofRemap registers city art 
     clearVendorTextures();
   }
 });
+
+test('StaticBatchBuilder skipShadow strips emitter triangles from shadowCells and renderer marks emitters before shadow recording', async () => {
+  const { StaticBatchBuilder, SHADOW_CELL_SIZE } = await import('../src/render/staticBatch.js');
+  const { Renderer } = await import('../src/render/renderer.js');
+  const { CITY_PROPS } = await import('../src/world/city/props/index.js');
+  const { propEmitter, PROP_ART_ARCHIVE, PROP_TEX } = await import('../src/world/city/propArt.js');
+  const lamp = CITY_PROPS.lanternPost.build('temperate');
+  const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const b = new StaticBatchBuilder({ shadowCell: SHADOW_CELL_SIZE, skipShadow: propEmitter });
+  b.add(lamp, I, (a, r) => `${a}_${r}`);
+  const merged = b.finish();
+  assert.ok(merged.shadowCells?.length > 0, 'shadowCells built for batched prop mesh');
+  assert.equal(merged.shadowCellsNoEmit, true, 'shadowCells marked emitter-free');
+  const emitTris = merged.subMeshes.filter((sm) => propEmitter(sm.textureArchive, sm.textureRecord)).reduce((n, sm) => n + sm.primitiveCount, 0);
+  assert.ok(emitTris > 0, 'lamp has emitter triangles');
+  assert.equal(merged.shadowIndices.length / 3, merged.triangles - emitTris, 'emitter triangles removed from shadowIndices');
+  // Renderer cache hit with emitter: true marks the cached texture and recordShadowMesh syncs _evEmit before recording.
+  const tex = {};
+  const recorded = [];
+  const fake = {
+    textures: new Map([[`${PROP_ART_ARCHIVE}_${PROP_TEX.glass}#opaque`, tex]]),
+    _texGen: 1,
+    _casting: true,
+    _dissolve: 1,
+    _worldHit: (t) => t,
+    _markCutout: Renderer.prototype._markCutout,
+    _markEmitter: Renderer.prototype._markEmitter,
+    _syncShadowFlags: Renderer.prototype._syncShadowFlags,
+    _shadows: { recordMesh: (m) => recorded.push({ anyEmit: m._evAnyEmit, smEmit: m.subMeshes[0]._evEmit }) },
+  };
+  Renderer.prototype.uploadTexture.call(fake, PROP_ART_ARCHIVE, PROP_TEX.glass, { width: 1, height: 1, colors: new Uint8Array(4) }, { opaque: true, emitter: true });
+  assert.equal(fake._emitterArt.has(tex), true, 'cache hit uploadTexture marks emitter');
+  const fakeMesh = { vao: {}, subMeshes: [{ textureArchive: PROP_ART_ARCHIVE, textureRecord: PROP_TEX.glass, startIndex: 0, primitiveCount: 2 }] };
+  Renderer.prototype.recordShadowMesh.call(fake, fakeMesh, I, null);
+  assert.deepEqual(recorded, [{ anyEmit: true, smEmit: true }], 'recordShadowMesh resolves emitter flags before first draw');
+});
+
+test('the shadow flag cache and the shadow pass origin shift keep separate stamps on one mesh', async () => {
+  const { Renderer } = await import('../src/render/renderer.js');
+  const { ShadowPass } = await import('../src/render/shadowPass.js');
+  let lookups = 0;
+  const textures = new Map([['5_0', {}]]);
+  const fake = {
+    textures: { get: (k) => { lookups++; return textures.get(k); } },
+    _texGen: 7, _cutoutArt: new Set(), _emitterArt: new Set(),
+  };
+  const sp = { _shiftGen: 1, _shiftNow: [0, 0, 0], _shiftD: [0, 0, 0], frameNo: 1, _shiftDelta: ShadowPass.prototype._shiftDelta,
+    _shiftSeen: ShadowPass.prototype._shiftSeen, _movedFiled: ShadowPass.prototype._movedFiled };
+  const mesh = { vao: {}, subMeshes: [{ textureArchive: 5, textureRecord: 0, startIndex: 0, primitiveCount: 2 }] };
+  const M = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 4, 1]);
+  const record = () => { Renderer.prototype._syncShadowFlags.call(fake, mesh, null); ShadowPass.prototype._moved.call(sp, mesh, M); };
+  record();
+  const firstLookups = lookups;
+  record();
+  assert.equal(lookups, firstLookups, 'a second record reuses the flags');
+  sp._shiftGen = 2; sp._shiftNow = [10, 0, 0];
+  record(); record();
+  assert.equal(lookups, firstLookups, 'an origin shift does not drop the flag cache');
+  assert.equal(mesh._shInst[0].m[12], 13, 'the placement shifts once, by the origin move');
+  assert.equal(mesh._shGen, 2, 'the shadow pass keeps its own generation');
+});

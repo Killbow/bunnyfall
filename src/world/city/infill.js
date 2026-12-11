@@ -53,9 +53,8 @@ export const INFILL_LAW = Object.freeze({
  *   nav: { grid: Uint8Array, width: number, height: number },
  *   doors?: { x: number, z: number, nx: number, nz: number }[], groundAt?: (x: number, z: number) => number,
  *   avoid?: number[][], spots?: number[][], keep?: Iterable<number>, classicBoxes?: number[][], stats?: Record<string, number> }} o
- *   `doors` every door of the town (middle and outward normal, the town's frame); `avoid` rects [x0, z0, x1, z1] kept
- *   free; `spots` points [x, z, r] kept free (flats, quest markers); `keep` grid cells kept free (flights);
- *   `classicBoxes` 3D classic model XZ boxes [x0, z0, x1, z1] kept clear of townhouses
+ *   `doors` lists every town door (middle and outward normal, town frame). `avoid` rects [x0, z0, x1, z1], `spots`
+ *   points [x, z, r], `keep` grid cells, and `classicBoxes` (classic 3D model XZ boxes) stay clear of houses.
  * @returns {{ houses: InfillHouse[], cells: number[] }} `cells`: the grid cells the houses stand on
  */
 export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 0, avoid = [], spots = [], keep = [], classicBoxes = [], stats = {} }) {

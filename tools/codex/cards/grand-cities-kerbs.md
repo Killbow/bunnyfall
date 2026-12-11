@@ -28,6 +28,7 @@ invariants:
   - "Only the town paving records (56, 57, 59, 60) take kerbs. A 46, 47 or 55 left in a city is a road the road painter laid through its open tiles: no kerb runs along it or across its mouth."
 traps:
   - "A run's ends are mitred against the run turning away at the same point. An outside turn is taken before an inside one, as two paving corners can touch."
+  - "Stations sample groundAt once strictly inside the paving (0.12 m along n, inset along d) so a terrace discontinuity along the border never stretches profile vertices."
   - "Stations are dropped where the ground is straight, and the kerb is cut where it jumps (a terrace wall)."
   - "The wall test reads the buildings' boxes and the townhouses' footprints, so the kerbs are raised after the streets."
 dfu: []

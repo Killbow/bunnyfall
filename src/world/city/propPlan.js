@@ -67,11 +67,9 @@ export const PROP_FOOT = Object.freeze({
 /**
  * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
  *   nav: { grid: Uint8Array, width: number, height: number }, buildings: PropBuilding[],
- *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][], classicBoxes?: number[][],
- *   stats?: Record<string, number> | null }} o
- *   `nav`: the walkers' grid (cityNavigation.js, the terraces already cut); `avoid`: rects [x0, z0, x1, z1] kept free;
- *   `spots`: points [x, z, r] kept free (flats, boards, lights); `classicBoxes`: 3D classic model XZ boxes [x0, z0, x1, z1]
- *   kept clear of overhanging eaves and non-automap geometry; `stats` counts each piece's refusals by reason.
+ *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][], classicBoxes?: number[][], stats?: Record<string, number> | null }} o
+ *   `nav`: the walkers' grid (cityNavigation.js, terraces already cut). `avoid` rects [x0, z0, x1, z1], `spots`
+ *   points [x, z, r], and `classicBoxes` (classic 3D XZ boxes) stay clear; `stats` counts refusals by reason.
  * @returns {{ props: PropPlacement[], cells: number[], squares: { x: number, z: number, r: number }[] }} `cells`: the grid
  *   cells the ground pieces stand on; `squares` the open paved grounds, largest first (middle, reach)
  */

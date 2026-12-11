@@ -105,7 +105,7 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  * @param {{ loc: { width: number, height: number, blocks: any[] }, town: number, origin: number[],
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
- *   avoid?: number[][], classicBoxes?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
+ *   avoid?: number[][], classicBoxes?: number[][], townBuildings?: ReturnType<typeof townBuildingsOf> | null, infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
  *   floorAt?: (x: number, z: number) => number, roofOf?: (key: number) => any,
  *   addStatic: (mesh: any, M: number[], own: boolean, nm?: any, roof?: any) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
@@ -115,7 +115,7 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  *   look (biomeLook.js); `race` its walkers' (mobilePerson.js walkerRace), its crowd's people; `floorAt` the ground as
  *   drawn in the town's frame (the terrain's own triangles and the raised ground, over `origin`), which the pieces and
  *   the crowd stand on (`groundAt` by default; the town's base stands a little over the terrain)
- * @returns {{ cells: number[], runeLights: number[][], houses: number, bridges: number, bunting: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][], stairs: number[][], bunting: number[][], landmarks: number[][], people: number[][], pieces: Array<Array<number|string>> }, stairs: number, hung: number, refused: Record<string, number>, propsRefused: Record<string, number> }}
+ * @returns {{ cells: number[], nav?: CityNavigation, runeLights: number[][], houses: number, bridges: number, bunting: number, yards: number, props: number, at: { walls: number[][][], lots: number[][], houses: number[][], bridges: number[][], lamps: number[][], stalls: number[][], flues: number[][], stairs: number[][], bunting: number[][], landmarks: number[][], people: number[][], pieces: Array<Array<number|string>> }, stairs: number, hung: number, refused: Record<string, number>, propsRefused: Record<string, number> }}
  *   `at`: where the yards (x, y, z, kind: 0 garden, 1 yard, 2 well), houses (x, z, yaw), bridges (x, y, z, yaw,
  *   span), lanterns (x, y, z, rune 1 / oil 0) and stalls (x, y, z) stand, pixel-local, for the probe; `flues` the
  *   chimney pots with a fire under them (x, y, z, seed), for their smoke (chimneySmoke.js); `walls` the townhouses'
@@ -169,7 +169,7 @@ export function raiseCityStreets(o) {
   /** Everything on the ground the crowd keeps off (crowdPlan.js): the stairs, the yards' pieces, the street pieces. */
   const crowdKeep = [];
   /** @type {ReturnType<typeof townBuildingsOf> | null} */
-  let townList = null;
+  let townList = o.townBuildings ?? null;
   const townOf = () => (townList ??= townBuildingsOf(o.frames, o.skip));
 
   if (o.stairs) {
@@ -290,6 +290,7 @@ export function raiseCityStreets(o) {
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2], type: b.type ?? null }));
     for (const q of planCrowd({ props: market.props, squares: market.squares, nav, groundAt: floorAt, town: o.town, rank, race: o.race, blocks: crowdKeep, spots, doors })) out.at.people.push([q.x + O[0], q.y + O[1], q.z + O[2], q.record, q.from, q.until, q.archive]);
   }
+  out.nav = nav;
   return out;
 }
 

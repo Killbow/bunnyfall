@@ -31,6 +31,7 @@ traps:
   - "The hall is planned before the landmarks; the square it takes passes its landmark to the next square."
   - "Both hall lengths are landmark kind 6 in the probes; count marketHall and marketHallSmall together."
   - "PROP_FOOT keys a stall as 'stall', its looks are stall0 to stall3."
+  - "PROP_FOOT covers the full 3D roof eaves and bargeboards of marketHall and marketHallSmall, and planCityProps checks classicBoxes so halls never clip overhanging or non-automap classic models."
   - "The desert souk must stay within the hall's footprint: both share PROP_FOOT."
 dfu: []
 tags:

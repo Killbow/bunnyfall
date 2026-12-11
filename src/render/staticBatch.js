@@ -86,12 +86,15 @@ export function shadowCells(positions, indices, size) {
 export const SHADOW_CELL_SIZE = 16;
 
 export class StaticBatchBuilder {
-  /** @param {{ shadowCell?: number, pieces?: boolean, fill?: boolean }} [opts] fill: the slits between the models
-   *  added with `{ fill: true }` are filled with thin strips (render/seamFill.js). */
-  constructor({ shadowCell = 0, pieces = false, fill = false } = {}) {
+  /** @param {{ shadowCell?: number, pieces?: boolean, fill?: boolean, skipShadow?: ((archive: number, record: number) => boolean) | null }} [opts]
+   *  fill: the slits between the models added with `{ fill: true }` are filled with thin strips (render/seamFill.js);
+   *  skipShadow: excludes matching source sub-meshes from `shadowCells` (emitter faces that must cast no shadow). */
+  constructor({ shadowCell = 0, pieces = false, fill = false, skipShadow = null } = {}) {
     this.pieces = !!pieces;
     this.fill = !!fill;
     this.fillRuns = new Set();
+    this.skipShadow = typeof skipShadow === 'function' ? skipShadow : null;
+    this.noShadowRuns = new Set();
     this.chunks = [];
     this.groups = new Map();
     this.vertexCount = 0;
@@ -135,6 +138,7 @@ export class StaticBatchBuilder {
       if (!g) { g = []; this.groups.set(key, g); }
       g.push(run);
       if (fill) this.fillRuns.add(run);
+      if (this.skipShadow?.(sm.textureArchive, sm.textureRecord)) this.noShadowRuns.add(run);
       this.triangles += sm.primitiveCount;
     }
     this.vertexCount += n;
@@ -175,12 +179,14 @@ export class StaticBatchBuilder {
     const subMeshes = [];
     const subs = [];
     const fillMask = this.fill && this.fillRuns.size ? new Uint8Array(this.triangles) : null;
+    const noShadowMask = this.shadowCell > 0 && this.noShadowRuns.size ? new Uint8Array(this.triangles) : null;
     let at = 0;
     for (const [key, runs] of this.groups) {
       const start = at;
       for (const run of runs) {
         indices.set(run, at);
         if (fillMask && this.fillRuns.has(run)) fillMask.fill(1, at / 3, (at + run.length) / 3);
+        if (noShadowMask && this.noShadowRuns.has(run)) noShadowMask.fill(1, at / 3, (at + run.length) / 3);
         at += run.length;
       }
       // The resolved key is archive_record, spelled as drawMesh spells it.
@@ -205,8 +211,26 @@ export class StaticBatchBuilder {
     }
     if (this.shadowCell > 0) {
       yield;
-      const c = shadowCells(merged.positions, merged.indices, this.shadowCell);
-      merged.shadowIndices = c.indices; merged.shadowCells = c.cells;
+      let shadowSrc = merged.indices;
+      if (noShadowMask) {
+        const totalTris = merged.indices.length / 3;
+        let keep = 0;
+        for (let t = 0; t < totalTris; t++) if (t >= noShadowMask.length || !noShadowMask[t]) keep++;
+        const filtered = new Uint32Array(keep * 3);
+        let out = 0;
+        for (let t = 0; t < totalTris; t++) {
+          if (t < noShadowMask.length && noShadowMask[t]) continue;
+          filtered[out++] = merged.indices[t * 3];
+          filtered[out++] = merged.indices[t * 3 + 1];
+          filtered[out++] = merged.indices[t * 3 + 2];
+        }
+        shadowSrc = filtered;
+      }
+      if (shadowSrc.length) {
+        const c = shadowCells(merged.positions, shadowSrc, this.shadowCell);
+        merged.shadowIndices = c.indices; merged.shadowCells = c.cells;
+        if (this.skipShadow) merged.shadowCellsNoEmit = true;
+      }
     }
     this._spend();
     return merged;
@@ -217,6 +241,7 @@ export class StaticBatchBuilder {
     this.chunks = [];
     this.groups = new Map();
     this.fillRuns = new Set();
+    this.noShadowRuns = new Set();
     this.vertexCount = 0;
     this.triangles = 0;
     this.models = 0;
