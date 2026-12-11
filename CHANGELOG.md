@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Changed: Grand City terraces now keep small moat islands at ground level, smooth jagged steps, keep trees and rocks off stairs and walls, and raise snow with the ground.
 - Fixed: Stone kerbs next to terrace steps in Grand Cities no longer jut up as tall spikes.
 - Fixed: Grand City roofs, towers, and raised ground are no longer invisible when you log in at a home inside the city.
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.

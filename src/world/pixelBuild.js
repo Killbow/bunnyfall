@@ -43,7 +43,7 @@ import { paveTownPixel } from './city/townPaving.js';
 import { raiseKerbs } from './city/kerbBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
-import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal, drawnFloor } from './city/terraceBuild.js';
+import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal, drawnFloor, onTerraceStep } from './city/terraceBuild.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
@@ -616,7 +616,9 @@ export function createPixelBuild(host) {
           });
         }
         for (const [n, flat] of blockFlats.entries()) {
-          const up = terr.groundAt(b.originX + flat.x, b.originZ + flat.z);
+          const tx = b.originX + flat.x, tz = b.originZ + flat.z;
+          if (terracePlan && isNatureArchive(flat.archive) && onTerraceStep(terracePlan, tx, tz)) continue;
+          const up = terr.groundAt(tx, tz);
           if (desolate && (isStandFlat(flat.archive, flat.record) || flat.archive === ANIMALS_ARCHIVE || flat.archive === LIGHTS_ARCHIVE || flat.archive === 301)) continue;
           if (flat.archive === ANIMALS_ARCHIVE && ANIMAL_SOUND_BY_RECORD[flat.record] != null) {
             pixelAnimals.push({
