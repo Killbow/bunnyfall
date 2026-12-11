@@ -5544,7 +5544,7 @@ export function createWorldModes(host) {
     // AUDIT DECOR-SHELL 2: and a list that did not stand leaves the room without the service's pieces and without its
     // owner's taken-out furniture, whose whole list the first piece taken out would write over the service's
     if ((interiorHome || interiorSeatHall) && _decorListed !== _decorVisit) return null;
-    if (interiorHome?.hall) return { kind: 'home', hall: true, where: "Your guild's hall", mapId: homeTownOf(b), buildingKey: b.buildingKey };   // GUILD1d
+    if (interiorHome?.hall) return { kind: 'home', hall: true, tag: interiorHome.hall.tag ?? '', where: "Your guild's hall", mapId: homeTownOf(b), buildingKey: b.buildingKey };   // GUILD1d; the tag finds its calling (net/callingLaw.js)
     if (interiorHome) return { kind: 'home', where: 'Your home', mapId: homeTownOf(b), buildingKey: b.buildingKey };
     // SEAT-HALL (7.2): the palace's Charter Room - its keepers', DECOR's catalogue, at most a hundred pieces, in its
     // largest room and clear of the court (decorTool.js charterWhyNot; charterClear below)

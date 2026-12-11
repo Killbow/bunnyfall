@@ -11,6 +11,7 @@ import { createDecorHoldHost } from './decorHoldHost.js';
 import { decorRoomAhead } from './decorWallStop.js';
 import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn } from './decorPlacer.js';
 import { HONOR_REWARDS, honorRewardForPiece, honorShopRoom } from './honorShopLaw.js';
+import { callingPieceOf, callingPiecesOf, callingOfTag } from '../net/callingLaw.js';
 import { counterFlexForPiece } from '../net/counterShopLaw.js';
 import { createDecorButton, createDecorPanel, createDecorBar, createDecorHotbar, decorWhyNot } from '../ui/decorPanel.js';
 import { DecisionBoxWindow } from '../ui/decisionBox.js';
@@ -98,7 +99,7 @@ export const DECOR_LOT_MARKS = 192;
 export const DECOR_DEFAULT_LIGHT = Object.freeze({ color: Object.freeze([1, 0.85, 0.6]), range: 6, intensity: 1 });
 
 export function decorEditPrice(radius, was, scale) {
-  if (was?.item || honorRewardForPiece(was) || counterFlexForPiece(was)) return { pay: 0, refund: 0, paid: 0 };
+  if (was?.item || honorRewardForPiece(was) || counterFlexForPiece(was) || callingPieceOf(was)) return { pay: 0, refund: 0, paid: 0 };
   const priced = decorRescale(radius, was.paid, scale);
   // A figure grown back to its own size by a move pays nothing, because nobody can change a figure's size.
   return decorIsFigure(was) && priced.pay > 0 ? { pay: 0, refund: 0, paid: was.paid } : priced;
@@ -393,6 +394,7 @@ export function createDecorTool(deps) {
         }
       },
       onFlex: (offer) => { if (flexAllowed(offer)) beginPlacing(offer); },
+      onCalling: (c) => { if (!c.placed) beginPlacing(callingEntry(c)); },
       onHot: (key) => toggleHot(key),
       onPlaceLook: (furn, look) => beginPlacing(decorLookEntry(furn, look)),
       thumbOf: (entry) => {
@@ -577,6 +579,15 @@ export function createDecorTool(deps) {
     return (kept ? itemLongName(kept) : null) || decorItemName(piece.item) || DECOR_KINDS.decor;
   };
   const honorEntry = (reward) => ({ ...reward, key: `honor:${reward.id}`, kind: 'decor', model: reward.model ?? null, flat: reward.flat ?? null, storage: false, fixedName: reward.name });
+  // BUNNYFALL: a calling's own pieces (net/callingLaw.js), free, one of each, in its Company's hall.
+  const callingEntry = (c) => ({ ...c, key: `calling:${c.id}`, kind: 'decor', model: c.model, flat: null, storage: false, fixedName: c.name });
+  function callingShelf(r) {
+    const calling = r?.hall && !r.seat ? callingOfTag(r.tag) : null;
+    const pieces = calling ? callingPiecesOf(r.tag) : [];
+    if (!pieces.length) return null;
+    const placed = roomPieces();
+    return { name: calling?.name ?? '', pieces: pieces.map((c) => ({ ...c, placed: placed.some((p) => callingPieceOf(p)?.id === c.id) })) };
+  }
   // MERCHANT'S COUNTER B: a League piece (net/counterShopLaw.js COUNTER_FLEX, or the shop sign) is placed free, as an Honor
   // Shop piece is: in a home of the account, never a yard, a hall or a hired decorator's draft; the sign only in a house
   // with the Shop sign upgrade (deps.counterFlex says which, from the League clerk's books).
@@ -589,7 +600,7 @@ export function createDecorTool(deps) {
     return list.length ? list.map(flexEntry) : null;
   }
   const flexAllowed = (piece) => { const f = counterFlexForPiece(piece); return !f || !!flexOffers()?.some((e) => e.model === f.model); };
-  const catalogued = (piece) => (piece.item ? null : honorRewardForPiece(piece) ? honorEntry(honorRewardForPiece(piece))
+  const catalogued = (piece) => (piece.item ? null : callingPieceOf(piece) ? callingEntry(callingPieceOf(piece)) : honorRewardForPiece(piece) ? honorEntry(honorRewardForPiece(piece))
     : counterFlexForPiece(piece) ? flexEntry({ name: deps.names?.get(decorKey(piece)) ?? DECOR_KINDS.decor, ...counterFlexForPiece(piece) })
       : scan?.entries()?.find((x) => x.key === decorKey(piece)) ?? null);
   function entryOf(piece, known = catalogued(piece)) {
@@ -651,6 +662,7 @@ export function createDecorTool(deps) {
     const flex = flexOffers();
     return {
       honor,
+      calling: callingShelf(r),
       flex: flex ? { pieces: flex } : null,
       placed: roomPieces().filter(mayEdit).map((piece) => {
         const known = catalogued(piece);
@@ -834,7 +846,7 @@ export function createDecorTool(deps) {
     const yard = !!deps.room?.()?.yard;
     const entry0 = editing ? { ...catalogueEntry, light: editing.light ?? null, storage: !!editing.storage, station: editing.station ?? null } : catalogueEntry;
     const entry = yard ? { ...entry0, storage: false, light: null, station: null } : deps.room?.()?.template ? { ...entry0, storage: false, station: null } : entry0;
-    const free = entry.kind === 'own' || !!honorRewardForPiece(entry) || !!counterFlexForPiece(entry);
+    const free = entry.kind === 'own' || !!honorRewardForPiece(entry) || !!counterFlexForPiece(entry) || !!callingPieceOf(entry);
     const gratis = free || !!deps.room?.()?.free;
     const priced = editing ?? (Number.isSafeInteger(pose?.paid) && pose.paid > 0 && pose.scale > 0 ? pose : null);
     // A move or a copy already paid for its size, so its radius comes from the price until the scan reaches it.
@@ -1032,7 +1044,7 @@ export function createDecorTool(deps) {
     if (!piece || piece.item) return false;
     const honor = honorRewardForPiece(piece);
     if (honor && !deps.social?.()?.honorShop?.[honor.id]) return false;
-    if (!flexAllowed(piece)) return false;
+    if (!flexAllowed(piece) || callingPieceOf(piece)) return false;
     const known = entryOf(piece);
     const light = piece.light ? { color: [...piece.light.color], range: piece.light.range, intensity: piece.light.intensity } : null;
     const eye = at ?? (placing?.fly ? [...placing.fly] : null);

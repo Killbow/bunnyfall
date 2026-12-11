@@ -2,6 +2,7 @@
 // Online home decor lives here, so every visitor sees the room its owner furnished. Every write checks the
 // home's owner in its own WHERE clause, so a piece in another home reads as missing.
 import { honorDecorAllowed } from './honorDecor.js';
+import { callingDecorAllowed } from './callings.js';   // BUNNYFALL: a calling's pieces, only in its Company's hall
 import { counterFlexDecorAllowed } from './counterFlexDecor.js';
 import { accountKind, displayName, overRate } from './accounts.js';
 import { CHAR_ID_RE, DB_ROOT, replicaDb, bookmarkOf } from './service.js';
@@ -319,6 +320,7 @@ export async function placeDecor(ctx, player, { mapId, buildingKey, character, p
   if (yard === true && sent && !decorYardHighOk(sent)) return { error: 'yard-high' };
   if (!sent || !decorScaleOk(sent) || !await honorDecorAllowed(ctx, player, sent, honorProofs, { yard })) return { error: 'bad-decor' };
   if (!await counterFlexDecorAllowed(ctx, player, sent, { yard: yard === true, house: S.seat ? null : { map: mapId, building: buildingKey } })) return { error: 'bad-decor' };
+  if (!await callingDecorAllowed(db, sent, { mapId, buildingKey, yard: yard === true, seat: !!S.seat })) return { error: 'calling-piece' };
   const guildHall = !S.seat && !!(await hallGuildOf(db, mapId, buildingKey));
   if (S.seat || guildHall) {
     if (yard === true && S.seat) return { error: 'hall-yard' };

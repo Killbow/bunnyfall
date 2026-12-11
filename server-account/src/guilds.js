@@ -18,7 +18,8 @@ import {
 import { vaultStanding, guildVaultSlots } from '../../src/net/guildVaultLaw.js';
 import { checkName, normaliseName, standsAlone, IMPERSONATION, textCaught } from '../../src/net/nameFilter.js';
 import { seatWeekOf } from '../../src/net/townSeatLaw.js';
-import { callingOfTag, callingPublic, tagLocked, WEB_WEEKS, WEB_THREAD_XP, WEB_THREADS_SHOWN } from '../../src/net/callingLaw.js';
+import { callingOfTag, callingPublic, tagLocked } from '../../src/net/callingLaw.js';
+import { webOf } from './companyWeb.js';
 
 const charOk = (c) => typeof c === 'string' && CHAR_ID_RE.test(c);
 const memberIdOf = (m) => (typeof m === 'string' && GUILD_MEMBER_RE.test(m) ? Number(m.slice(1)) : null);
@@ -72,14 +73,6 @@ async function actorOf(db, player, character) {
   if (!first) return { error: 'no-guild' };
   await succeed(db, first.guild_id);
   return { me: first.rank === GUILD_RANK_MASTER ? first : await memberRow(db, player.id, character) };
-}
-
-// The Open Web's threads: the regions where members earned Renown XP in the last WEB_WEEKS seat weeks.
-async function webOf(db, guildId, nowS) {
-  const week = seatWeekOf(nowS * 1000);
-  const r = await db.prepare(`SELECT region, SUM(xp) AS xp FROM company_territory WHERE guild_id = ?1 AND week > ?2 AND week <= ?3
-    GROUP BY region HAVING SUM(xp) >= ?4 ORDER BY SUM(xp) DESC LIMIT ?5`).bind(guildId, week - WEB_WEEKS, week, WEB_THREAD_XP, WEB_THREADS_SHOWN).all();
-  return (r?.results ?? []).map((x) => ({ region: Number(x.region), xp: Number(x.xp) }));
 }
 
 async function viewOf(db, guildId, me, nowS, marksOpen = false, env = null) {

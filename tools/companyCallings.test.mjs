@@ -88,3 +88,54 @@ test('the farmhouse door offers an open farm\'s plain chore to a visitor, never 
   assert.equal(chores, 1);
   assert.ok(said.some((s) => /Web farm/.test(s)));
 });
+
+test('a calling door stands only in its own Company\'s hall, once, free', async () => {
+  const { callingDecorAllowed } = await import('../server-account/src/callings.js');
+  const { CALLING_PIECES, callingPieceOf } = await import('../src/net/callingLaw.js');
+  const door = CALLING_PIECES.find((c) => c.tag === 'HOS');
+  assert.equal(callingPieceOf({ model: door.model })?.id, 'open-web-door');
+  const sql = new DatabaseSync(':memory:');
+  sql.exec(`CREATE TABLE guilds (id TEXT PRIMARY KEY, tag TEXT);
+    CREATE TABLE homes (map_id INTEGER, building_key INTEGER, guild_id TEXT);
+    CREATE TABLE home_decor (map_id INTEGER, building_key INTEGER, id TEXT, model INTEGER, flat_archive INTEGER, flat_record INTEGER);
+    INSERT INTO guilds VALUES ('g1', 'HOS'), ('g2', 'ABC');
+    INSERT INTO homes VALUES (7, 1, 'g1'), (7, 2, 'g2'), (7, 3, NULL);`);
+  const prepare = (text, args = []) => ({ bind: (...a) => prepare(text, a), first: async () => sql.prepare(text).get(...args) ?? null });
+  const db = { prepare };
+  const piece = { model: door.model, paid: 0 };
+  assert.equal(await callingDecorAllowed(db, piece, { mapId: 7, buildingKey: 1 }), true);
+  assert.equal(await callingDecorAllowed(db, piece, { mapId: 7, buildingKey: 2 }), false, 'another Company\'s hall');
+  assert.equal(await callingDecorAllowed(db, piece, { mapId: 7, buildingKey: 3 }), false, 'a home');
+  assert.equal(await callingDecorAllowed(db, { ...piece, paid: 10 }, { mapId: 7, buildingKey: 1 }), false, 'paid');
+  assert.equal(await callingDecorAllowed(db, piece, { mapId: 7, buildingKey: 1, yard: true }), false, 'a yard');
+  sql.exec(`INSERT INTO home_decor VALUES (7, 1, 'p1', ${door.model}, NULL, NULL)`);
+  assert.equal(await callingDecorAllowed(db, piece, { mapId: 7, buildingKey: 1 }), false, 'one per hall');
+  assert.equal(await callingDecorAllowed(db, { model: 100 }, { mapId: 7, buildingKey: 2 }), true, 'any other piece passes');
+  sql.close();
+});
+
+test('the Chronicle advances once per chapter and keeps only the facts a chapter may record', async () => {
+  const { callingChapter } = await import('../server-account/src/callings.js');
+  const { readFileSync } = await import('node:fs');
+  const sql = new DatabaseSync(':memory:');
+  sql.exec(`CREATE TABLE guild_members (player TEXT, char_id TEXT, guild_id TEXT, rank INTEGER, name TEXT, joined_at INTEGER);
+    CREATE TABLE guilds (id TEXT PRIMARY KEY, tag TEXT);
+    INSERT INTO guilds VALUES ('g1', 'HOS');
+    INSERT INTO guild_members VALUES ('a', 'charA', 'g1', 0, 'Ana', 1), ('b', 'charB', 'g1', 2, 'Bo', 1);`);
+  sql.exec(readFileSync(new URL('../server-account/migrations/0263_company_chronicles.sql', import.meta.url), 'utf8'));
+  const prepare = (text, args = []) => ({ bind: (...a) => prepare(text, a),
+    first: async () => sql.prepare(text).get(...args) ?? null,
+    all: async () => ({ results: sql.prepare(text).all(...args) }),
+    run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...args).changes) } }) });
+  const ctx = { db: { prepare }, nowS: 1000 };
+  const ana = { id: 'a', handle: 'Ana' }, bo = { id: 'b', handle: 'Bo' };
+  assert.equal((await callingChapter(ctx, ana, { character: 'charA', chapter: 2 })).error, 'calling-chapter');
+  const first = await callingChapter(ctx, ana, { character: 'charA', chapter: 1, facts: { ledger: 'burned', gold: 'lots' } });
+  assert.equal(first.first, true);
+  assert.deepEqual(first.chronicle.facts, { ledger: 'burned' });
+  const second = await callingChapter(ctx, bo, { character: 'charB', chapter: 1, facts: { ledger: 'kept' } });
+  assert.equal(second.first, false);
+  assert.deepEqual(second.chronicle.facts, { ledger: 'burned' }, 'the first finisher\'s choice stands');
+  assert.equal(second.chronicle.log[0].name, 'Ana');
+  sql.close();
+});

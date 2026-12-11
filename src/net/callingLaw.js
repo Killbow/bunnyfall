@@ -57,3 +57,58 @@ export const WEB_THREADS_SHOWN = 62;
 
 /** @param {Calling|null} c */
 export const callingPublic = (c) => (c ? { key: c.key, name: c.name, path: c.path, says: c.says, built: c.built } : null);
+
+// THE CHRONICLE. Each calling's story, one chapter at a time. A chapter is a quest file (src/quests/files/<slug>.js)
+// started for a member by the calling host (src/systems/callings/callingHost.js) once the Company has finished the
+// chapter before it. The first member to finish a chapter advances the Company and records its choices as Company
+// facts (`calling fact <key> <value>` in the file); every member can still play each chapter for themselves.
+// To continue a story: write the next quest file, then add its line here. `facts` lists the keys and values the
+// chapter may record; anything else is dropped by the account service.
+/** @typedef {{ n: number, slug: string, title: string, facts?: Readonly<Record<string, readonly string[]>> }} ChronicleChapter */
+
+/** @type {Readonly<Record<string, readonly ChronicleChapter[]>>} */
+export const CHRONICLES = Object.freeze({
+  HOS: Object.freeze([
+    Object.freeze({ n: 1, slug: 'CCHOS01', title: 'Blessings of the Three', facts: Object.freeze({ ledger: Object.freeze(['kept', 'burned', 'sent']) }) }),
+  ]),
+});
+
+/** @param {unknown} tag @returns {readonly ChronicleChapter[]} */
+export const chronicleOf = (tag) => (typeof tag === 'string' && Object.hasOwn(CHRONICLES, tag) ? CHRONICLES[tag] : []);
+/** @param {unknown} tag @param {number} n */
+export const chronicleChapter = (tag, n) => chronicleOf(tag).find((c) => c.n === n) ?? null;
+/** @param {unknown} slug */
+export const chronicleOfSlug = (slug) => {
+  for (const [tag, list] of Object.entries(CHRONICLES)) { const c = list.find((x) => x.slug === slug); if (c) return { tag, chapter: c }; }
+  return null;
+};
+export const CHRONICLE_LOG_SHOWN = 20;
+export const FACT_RE = /^[a-z][a-z0-9-]{0,23}$/;
+
+/** The facts a chapter may record, from what its quest said: unknown keys and values are dropped.
+ * @param {ChronicleChapter|null} chapter @param {unknown} raw @returns {Record<string, string>} */
+export function chapterFacts(chapter, raw) {
+  /** @type {Record<string, string>} */
+  const out = {};
+  if (!chapter?.facts || !raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw)) {
+    const allowed = Object.hasOwn(chapter.facts, k) ? chapter.facts[k] : null;
+    if (allowed && typeof v === 'string' && allowed.includes(v)) out[k] = v;
+  }
+  return out;
+}
+
+// THE CALLING DOOR. Each calling has a room of its own (its place, its person), entered through a door its Company's
+// members set against a wall of their hall: one decor piece (the decorator's Calling tab), free, one per hall, placed
+// only in that Company's own hall, so the room never crowds the hall's decorating. Ids sit beside the Honor Shop's.
+export const CALLING_MODEL_BASE = 991900;
+/** @typedef {{ id: string, tag: string, name: string, what: string, model: number }} CallingPiece */
+/** @type {readonly CallingPiece[]} */
+export const CALLING_PIECES = Object.freeze(CALLINGS.map((c, i) => Object.freeze({
+  id: `${c.key}-door`, tag: c.tag, name: `${c.name}: the door`,
+  what: `Set it against a wall of the hall. It opens on ${c.name}'s own room.`, model: CALLING_MODEL_BASE + i,
+})));
+/** @param {any} piece @returns {CallingPiece|null} */
+export const callingPieceOf = (piece) => (piece && piece.model != null ? CALLING_PIECES.find((c) => piece.model === c.model) ?? null : null);
+/** @param {unknown} tag */
+export const callingPiecesOf = (tag) => CALLING_PIECES.filter((c) => c.tag === tag && callingOfTag(tag)?.built);
