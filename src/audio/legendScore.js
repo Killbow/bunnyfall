@@ -10,7 +10,8 @@
 //   LGORRY3, LGORRY2, LGORRY1 Corvin's orrery with three, two and one ring still turning; LGORRYE when it has stopped
 //   LGHULD1-3, LGHULDE Grimsbane's deep hall; LGALDR/G/C/M/T/E the Wabbajack's forms; LGEDRG, LGEDRT, LGEDRN1/2, LGEDRD
 //   Hale's post (the gate, the truce, the night and dawn); LGVEYD1/2, LGVEYK, LGVEYB, LGVEYY Veyl's causeway;
-//   LGYSMW1-3 the veil as it fights harder, LGYSMR Ysmay remembering
+//   LGYSMW1-3 the veil as it fights harder, LGYSMR Ysmay remembering; LGILSD, LGILSL, LGILSS, LGILSA the Heart (dark,
+//   lanterns lit, Ilsabet seen, the city answering)
 //   LGWIN    a boss beaten; LGLOSE a fight lost
 import { makeScoreSong } from '../systems/eliteGates/egScore.js';
 import { midiNote } from '../worldEvents/gateScore.js';
@@ -26,6 +27,7 @@ export const LEGEND_SONGS = Object.freeze({
   edrinGate: 'LGEDRG.HMI', edrinTruce: 'LGEDRT.HMI', edrinNight1: 'LGEDRN1.HMI', edrinNight2: 'LGEDRN2.HMI', edrinDawn: 'LGEDRD.HMI',
   veylDuel1: 'LGVEYD1.HMI', veylDuel2: 'LGVEYD2.HMI', veylDark: 'LGVEYK.HMI', veylBeasts: 'LGVEYB.HMI', veylYield: 'LGVEYY.HMI',
   ysmayWeave1: 'LGYSMW1.HMI', ysmayWeave2: 'LGYSMW2.HMI', ysmayWeave3: 'LGYSMW3.HMI', ysmayRemember: 'LGYSMR.HMI',
+  ilsabetDark: 'LGILSD.HMI', ilsabetLamps: 'LGILSL.HMI', ilsabetSeen: 'LGILSS.HMI', ilsabetAnswer: 'LGILSA.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -390,6 +392,39 @@ function ysmaySong(/** @type {1|2|3|0} */ tierN) {
   }, end ? 1.1 : 1.35, PRESS(end ? 3.8 : 4.6));
 }
 
+// ── The Heart, Ilsabet Corrow's square: D minor, a lullaby ──
+// No fight music: a lullaby on the bells over a drone and a slow heartbeat, the watching presence. As lanterns are lit
+// the harp and strings come in under it; when she can be seen the choir and organ take it up over the timpani. When
+// she answers it turns to D major in the strings and choir, the harp carrying the tune.
+const ILSABET_PROG = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Gm', 'A'];
+const ILSABET_ANSWER_PROG = ['D', 'G', 'Em', 'A', 'D', 'G', 'A', 'D'];
+const LULLABY = /** @type {Array<[string, number]>} */ ([['A4', 1], ['F4', 1], ['G4', 1], ['A4', 1], ['D5', 2], ['C5', 1], ['A4', 1], ['Bb4', 1], ['A4', 1], ['G4', 1], ['F4', 1], ['E4', 3], ['R', 1]]);
+function ilsabetSong(/** @type {'dark'|'lamps'|'seen'|'answer'} */ part) {
+  const name = { dark: LEGEND_SONGS.ilsabetDark, lamps: LEGEND_SONGS.ilsabetLamps, seen: LEGEND_SONGS.ilsabetSeen, answer: LEGEND_SONGS.ilsabetAnswer }[part];
+  const bpm = { dark: 58, lamps: 64, seen: 70, answer: 66 }[part], bars = 8;
+  const prog = part === 'answer' ? ILSABET_ANSWER_PROG : ILSABET_PROG;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(prog, bar);
+      if (part === 'answer') {
+        pad(w, 'strings', bar, c.str, 60); pad(w, 'choir', bar, c.pad, 56); w.note('bass', bar, 0, 3.8, c.bass, 70);
+        for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[i], 50);
+        continue;
+      }
+      // The drone and the heartbeat: a low note held, two soft beats.
+      w.note('bass', bar, 0, 3.9, c.bass, part === 'dark' ? 52 : 62);
+      w.hit('muteSurdo', bar, 0, part === 'seen' ? 84 : 64); w.hit('muteSurdo', bar, 0.6, part === 'seen' ? 66 : 48);
+      pad(w, 'swell', bar, c.pad, part === 'dark' ? 40 : 46);
+      if (part !== 'dark') { pad(w, 'strings', bar, c.pad, 48); for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[i], 44); }
+      if (part === 'seen') { pad(w, 'choir', bar, c.pad, 54); pad(w, 'organ', bar, c.pad, 40); if (bar % 2 === 0) w.note('timpani', bar, 0, 2, c.bass, 78); }
+    }
+    const lead = { dark: 'bells', lamps: 'bells', seen: 'choir', answer: 'harp' }[part];
+    const tune = part === 'answer' ? LULLABY.map(([n, d]) => /** @type {[string, number]} */ ([n === 'F4' ? 'F#4' : n === 'C5' ? 'C#5' : n === 'Bb4' ? 'B4' : n, d])) : LULLABY;
+    melody(w, lead, 0, tune, part === 'dark' ? 54 : 62);
+    melody(w, part === 'seen' ? 'strings' : lead, 4, tune, part === 'dark' ? 50 : 60);
+  }, 1.1, PRESS(3.8));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -447,7 +482,8 @@ export function legendScoreSongs() {
     aldousSong('rats'), aldousSong('giant'), aldousSong('copy'), aldousSong('man'), aldousSong('turn'), aldousSong('end'),
     edrinSong('gate'), edrinSong('truce'), edrinSong('night1'), edrinSong('night2'), edrinSong('dawn'),
     veylSong('duel1'), veylSong('duel2'), veylSong('dark'), veylSong('beasts'), veylSong('yield'),
-    ysmaySong(1), ysmaySong(2), ysmaySong(3), ysmaySong(0)];
+    ysmaySong(1), ysmaySong(2), ysmaySong(3), ysmaySong(0),
+    ilsabetSong('dark'), ilsabetSong('lamps'), ilsabetSong('seen'), ilsabetSong('answer')];
 }
 
 // ── The fights ask; the frame's music chain answers ──

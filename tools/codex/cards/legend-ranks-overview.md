@@ -83,7 +83,7 @@ gate ("500,000 / 1,345,890 Legend XP").
 file. The quest lines `legend arena <name> [<part>]` and `legend chapter <n>` (`legendActions.js`) reach the arena hosts and
 the host through `legendBus.js` (party room: `legendRoomKey`).
 Each chapter's arena is a host registered in `legendArenaHosts.js`, with its own `legend-*` subcard (chapter 1
-`legend-james-chase`, 2 `legend-odile-stage`, 3 `legend-corvin-orrery`, 4 `legend-hulda-hall`, 5 `legend-aldous-hall`, 6 `legend-edrin-post`, 7 `legend-veyl-causeway`, 8 `legend-ysmay-veil`). The dungeon melee hit
+`legend-james-chase`, 2 `legend-odile-stage`, 3 `legend-corvin-orrery`, 4 `legend-hulda-hall`, 5 `legend-aldous-hall`, 6 `legend-edrin-post`, 7 `legend-veyl-causeway`, 8 `legend-ysmay-veil`, 9 `legend-ilsabet-heart`). The dungeon melee hit
 frame calls `legendSwing`, which the registry hands to the arena the player stands in. In `?shot` pages,
 `window.__legendArena(stage, part)` enters an arena, `('state')` reads it and `('pose', [x,y,z,yaw,pitch])` moves the
 player.

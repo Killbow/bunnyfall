@@ -23,7 +23,7 @@ test('a Legend chapter casts no Questor', async () => {
 });
 
 test('chapters 1 to 4 compile, and each guide is placed at the chapter\'s building', async () => {
-  for (const [slug, guide, place] of [['LG01', '_hollis_', '_fg_'], ['LG02', '_wren_', '_tav_'], ['LG03', '_maudry_', '_mg_'], ['LG04', '_tamsin_', '_tav_'], ['LG05', '_ilse_', '_mg_'], ['LG06', '_reeve_', '_fg_'], ['LG07', '_ilse_', '_mg_'], ['LG08', '_runner_', '_tav_']]) {
+  for (const [slug, guide, place] of [['LG01', '_hollis_', '_fg_'], ['LG02', '_wren_', '_tav_'], ['LG03', '_maudry_', '_mg_'], ['LG04', '_tamsin_', '_tav_'], ['LG05', '_ilse_', '_mg_'], ['LG06', '_reeve_', '_fg_'], ['LG07', '_ilse_', '_mg_'], ['LG08', '_runner_', '_tav_'], ['LG09', '_hollis_', '_fg_']]) {
     const file = (await import(new URL(`${slug}.js`, FILES).href)).default;
     const lines = compileQuest(file);
     const text = Array.isArray(lines) ? lines.join('\n') : String(lines?.script ?? lines?.lines?.join?.('\n') ?? JSON.stringify(lines));

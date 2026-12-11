@@ -15,6 +15,8 @@ the last release (scripts/changelogNotes.mjs).
 - New: The title Spellsworn, for finishing chapter 7 of The Legend of the Bay.
 - New: The Legend of the Bay, chapter 8, "The Veil of Nyxaratah" (Legend 8). Nyx's runner tells you what Dusk Tokens really are: slivers of the barrier. Bring ten, and Nyx weaves a door into it. Inside, Ysmay Arden, Cromwark's court mage, is bound at the barrier's heart, and the barrier fights for her with spirals of light, lanes, a flood and a verdict: stand in her gold, never in its violet. Cut the six threads that bind her, one bright thread at a time, and strike down what comes to mend them.
 - New: The title Veilbreaker, for finishing chapter 8 of The Legend of the Bay.
+- New: The Legend of the Bay, chapter 9, "Those Who Stayed" (Legend 9). A Fighters Guild man with a plea James carried and never delivered, a walk into the Heart of Cromwark, and a square of boarded houses where nothing can be fought. Break the doors for lanterns and light the posts round the ring. Stand still beside the frightened people who come to put the light out, lead the creatures away from the cellars, and when every lantern burns, read her own plea back to Ilsabet Corrow, reeve of the dead city. Strike no one who is hers.
+- New: The title Cromwark's Mourner, for finishing chapter 9 of The Legend of the Bay.
 
 ## 2026-12-10
 

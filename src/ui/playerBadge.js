@@ -112,6 +112,7 @@ export const TITLE_TEXT = Object.freeze({
   relief: 'Relief of the Garrison',   // BUNNYFALL: Legend 6
   spellsworn: 'Spellsworn',   // BUNNYFALL: Legend 7
   veilbreaker: 'Veilbreaker',   // BUNNYFALL: Legend 8
+  mourner: 'Cromwark\'s Mourner',   // BUNNYFALL: Legend 9
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -292,6 +293,7 @@ export const TITLE_RGBA = Object.freeze({
   relief: Object.freeze([0.72, 0.86, 1.0, 1]),   // BUNNYFALL: frost on a garrison's steel
   spellsworn: Object.freeze([0.86, 0.84, 0.78, 1]),   // BUNNYFALL: the ash of a null circle
   veilbreaker: Object.freeze([0.74, 0.62, 0.96, 1]),   // BUNNYFALL: the violet of the barrier
+  mourner: Object.freeze([1, 0.8, 0.48, 1]),   // BUNNYFALL: lantern light in the haze
 });
 
 export const TITLE_GRADIENT = Object.freeze({
