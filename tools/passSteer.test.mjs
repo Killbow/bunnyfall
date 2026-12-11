@@ -3,7 +3,8 @@
 // crossing that takes them (a cart never a footbridge, nor water deeper than a ford).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { passToward, crossesWater, lineBlocked, passSteerTarget } from '../src/travel/passSteer.js';
+import { passToward, crossesWater, lineBlocked, passSteerTarget, passSteerStop } from '../src/travel/passSteer.js';
+import { createTravelSteer, steerDrive } from '../src/travel/travelSteer.js';
 import { passLane, CLIFF_DIALS } from '../src/world/cliffForms.js';
 import { setRiverSource, indexRivers } from '../src/world/riverField.js';
 
@@ -83,5 +84,89 @@ test('a cart crosses a bridge once and goes on, even where the river bends back 
   const two = walk([gx0 - 120, gy0 - 40], [gx0 - 120, gy0 + 100]);
   assert.ok(Math.hypot(two.at[0] - (gx0 - 120), two.at[1] - (gy0 + 100)) < 3, `arrives past both arms: ${two.at}`);
   assert.equal(two.most, 1, 'the first bridge is not taken back');
+  setRiverSource(null);
+});
+
+test('passSteerStop skips already-used crossings and lakes do not divert to river bridges', () => {
+  const gx0 = 40000, gy0 = 30000;
+  const reach = { id: 0, cls: 2, down: -1, pts: Float32Array.from([gx0 - 300, gy0, 24, 50, 54, gx0 + 300, gy0, 24, 50, 54]) };
+  const crossings = [
+    { gx: gx0, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 },
+    { gx: gx0 + 80, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 },
+  ];
+  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [], crossings }));
+  const steer = { reset() {}, _usedCrossings: new Set([crossings[0]]), _passTries: 0 };
+  const kept = passSteerStop(steer, 'blocked', gx0 * 256, (gy0 - 15 - 128) * 256, { x: gx0 * 256, z: (gy0 + 30 - 128) * 256 }, true);
+  assert.equal(kept, null);
+  assert.equal(steer._pass?.c, crossings[1], 'recovery skips the already-used bridge');
+  setRiverSource(null);
+});
+
+test('steerDrive turns toward a river crossing on frame 1 in both free and pathed travel', () => {
+  const gx0 = 40000, gy0 = 30000;
+  const reach = { id: 0, cls: 2, down: -1, pts: Float32Array.from([gx0 - 300, gy0, 24, 50, 54, gx0 + 300, gy0, 24, 50, 54]) };
+  const crossings = [{ gx: gx0 + 80, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 }];
+  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [], crossings }));
+  const worldX = gx0 * 256, worldZ = (gy0 - 20 - 128) * 256;
+  const dest = { x: gx0 * 256, z: (gy0 + 80 - 128) * 256 };
+  const rect = { xMin: dest.x - 1024, xMax: dest.x + 1024, zMin: dest.z - 1024, zMax: dest.z + 1024 };
+  const frame = { ratio: 40, speed: 6, dt: 1 / 60, scale: 60, asked: 6, cart: false, strafe: false };
+  const clearProbe = () => Infinity;
+
+  for (const path of [null, [[worldX, worldZ], [dest.x, dest.z]]]) {
+    const steer = createTravelSteer();
+    const autopilot = { destinationCentre: dest, destinationWorldRect: rect, steerTarget: dest, path, runYaw: 0 };
+    const drive = { yaw: 0, forward: 1 };
+    const stop = steerDrive(steer, drive, worldX, worldZ, autopilot, frame, clearProbe);
+    assert.equal(stop, null);
+    // Crossing lies east (+90 deg); frame 1 must turn east instead of keeping yaw = 0 straight over the river.
+    assert.ok(drive.yaw > 45 && drive.yaw < 120, `expected east turn toward bridge, got yaw=${drive.yaw}`);
+  }
+  setRiverSource(null);
+});
+
+test('crossingToward prefers a forward crossing and clears detours if already across the river', () => {
+  const gx0 = 40000, gy0 = 30000;
+  const reach = { id: 0, cls: 2, down: -1, pts: Float32Array.from([gx0 - 300, gy0, 24, 50, 54, gx0 + 300, gy0, 24, 50, 54]) };
+  const back = { gx: gx0, gy: gy0 - 60, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 };
+  const ahead = { gx: gx0 + 60, gy: gy0 + 10, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 };
+  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [], crossings: [back, ahead] }));
+  const picked = passToward(gx0, gy0 - 20, 0, 1, { cart: false });
+  assert.equal(picked.c, ahead, 'forward crossing beats a closer crossing behind the traveler');
+
+  // A traveler already past the river with clear ground ahead drops the crossing detour instead of turning back.
+  const steer = { reset() {} }, key = {};
+  const to = { x: gx0 * 256, z: (gy0 + 80 - 128) * 256 };
+  passSteerTarget(steer, key, gx0 * 256, (gy0 - 20 - 128) * 256, to, false);
+  assert.equal(steer._pass?.why, 'crossing');
+  const after = passSteerTarget(steer, key, gx0 * 256, (gy0 + 18 - 128) * 256, to, false);
+  assert.equal(after, to, 'clears stale crossing detour once past the river');
+  assert.equal(steer._pass, null);
+  setRiverSource(null);
+});
+
+test('steerDrive refreshes autopilot yaw when a river detour ends in free travel', () => {
+  const gx0 = 40000, gy0 = 30000;
+  const reach = { id: 0, cls: 2, down: -1, pts: Float32Array.from([gx0 - 300, gy0, 24, 50, 54, gx0 + 300, gy0, 24, 50, 54]) };
+  const crossings = [{ gx: gx0 + 80, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 }];
+  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [], crossings }));
+  const dest = { x: gx0 * 256, z: (gy0 + 80 - 128) * 256 };
+  const rect = { xMin: dest.x - 1024, xMax: dest.x + 1024, zMin: dest.z - 1024, zMax: dest.z + 1024 };
+  const frame = { ratio: 40, speed: 6, dt: 1 / 60, scale: 60, asked: 6, cart: false, strafe: false };
+  const steer = createTravelSteer();
+  let refreshed = 0;
+  const autopilot = {
+    destinationCentre: dest, destinationWorldRect: rect, steerTarget: dest, path: null, yaw: 0,
+    setNewYaw(wx, wz) { refreshed++; this.yaw = (Math.atan2(dest.x - wx, dest.z - wz) * 180) / Math.PI; },
+  };
+  const drive = { yaw: 0, forward: 1 };
+  // Frame 1 starts the detour to the near end, reaching it moves on to the far end, and reaching that ends the detour.
+  steerDrive(steer, drive, gx0 * 256, (gy0 - 20 - 128) * 256, autopilot, frame, () => Infinity);
+  assert.equal(refreshed, 0, 'no refresh while detour starts');
+  steerDrive(steer, drive, (gx0 + 80) * 256, (gy0 - 19 - 128) * 256, autopilot, frame, () => Infinity);
+  assert.equal(refreshed, 0, 'no refresh at near end before crossing');
+  steerDrive(steer, drive, (gx0 + 80) * 256, (gy0 + 19 - 128) * 256, autopilot, frame, () => Infinity);
+  assert.equal(refreshed, 1, 'autopilot.setNewYaw called on detour exit');
+  assert.ok(drive.yaw < -20, `refreshed drive yaw points west toward dest, got ${drive.yaw}`);
   setRiverSource(null);
 });

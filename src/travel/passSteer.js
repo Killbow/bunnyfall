@@ -64,18 +64,39 @@ export function lineBlocked(gx0, gy0, gx1, gy1, groundAt, { cart = false } = {})
   return false;
 }
 
-function crossingToward(gx, gy, cart, used = null) {
-  let best = null, bd = Infinity;
+function crossingEnd(c, gx, gy, forceStage = null, startSide = null) {
+  const L = Math.hypot(c.dirX, c.dirY) || 1, dx = c.dirX / L, dy = c.dirY / L;
+  const s = startSide ?? ((gx - c.gx) * dx + (gy - c.gy) * dy >= 0 ? 1 : -1);
+  const r = c.span / 2 + 1, near = [c.gx + dx * s * r, c.gy + dy * s * r], far = [c.gx - dx * s * r, c.gy - dy * s * r];
+  const toFar = forceStage === 'far' || (forceStage === null && Math.hypot(gx - near[0], gy - near[1]) < 3);
+  return { gx: toFar ? far[0] : near[0], gy: toFar ? far[1] : near[1], stage: /** @type {'near' | 'far'} */ (toFar ? 'far' : 'near'), side: s, c, why: /** @type {'crossing'} */ ('crossing') };
+}
+
+function crossingToward(gx, gy, cart, used = null, ux = 0, uy = 0) {
+  let best = null, bs = Infinity;
   for (const c of crossingsNear(gx, gy)) {
     if ((cart && !CART_KINDS.has(c.kind)) || used?.has(c)) continue;
     const d = Math.hypot(gx - c.gx, gy - c.gy);
-    if (d < bd) { bd = d; best = c; }
+    const ahead = (c.gx - gx) * ux + (c.gy - gy) * uy;
+    const score = d + (ahead < 0 ? -2 * ahead : 0);
+    if (score < bs) { bs = score; best = c; }
   }
   if (!best) return null;
-  const L = Math.hypot(best.dirX, best.dirY) || 1, dx = best.dirX / L, dy = best.dirY / L, s = (gx - best.gx) * dx + (gy - best.gy) * dy >= 0 ? 1 : -1;
-  const r = best.span / 2 + 1, near = [best.gx + dx * s * r, best.gy + dy * s * r], far = [best.gx - dx * s * r, best.gy - dy * s * r];
-  const there = Math.hypot(gx - near[0], gy - near[1]) < 3;
-  return { gx: there ? far[0] : near[0], gy: there ? far[1] : near[1], stage: there ? 'far' : 'near', c: best, why: /** @type {'crossing'} */ ('crossing') };
+  return crossingEnd(best, gx, gy);
+}
+
+function riverBehindClearAhead(gx, gy, ux, uy, L, cart) {
+  if (!(L > 1) || !riversOnField()) return false;
+  let behind = false;
+  for (let d = 1; d <= 8; d++) {
+    const x = gx - ux * d, y = gy - uy * d;
+    if (blocksAt(x, y, cart) && riverAt(x, y)?.kind === 'river') { behind = true; break; }
+  }
+  if (!behind) return false;
+  for (let d = 0; d <= Math.min(16, L); d++) {
+    if (blocksAt(gx + ux * d, gy + uy * d, cart)) return false;
+  }
+  return true;
 }
 
 function laneToward(gx, gy, ux, uy) {
@@ -100,11 +121,17 @@ function laneToward(gx, gy, ux, uy) {
 
 /**
  * Where a traveller at (gx, gy) heading (headX, headY) and blocked should make for.
- * @returns {{ gx: number, gy: number, why: 'lane' | 'crossing' | 'none' }}
+ * @returns {{ gx: number, gy: number, why: 'lane' | 'crossing' | 'none', stage?: 'near' | 'far', c?: any }}
  */
-export function passToward(gx, gy, headX, headY, { cart = false } = {}) {
+export function passToward(gx, gy, headX, headY, { cart = false, used = null } = {}) {
   const L = Math.hypot(headX, headY) || 1, ux = headX / L, uy = headY / L;
-  for (let d = 1; d <= 8; d++) if (blocksAt(gx + ux * d, gy + uy * d, cart)) return crossingToward(gx, gy, cart) ?? { gx, gy, why: 'none' };
+  for (let d = 1; d <= 8; d++) {
+    const x = gx + ux * d, y = gy + uy * d;
+    if (blocksAt(x, y, cart)) {
+      if (riverAt(x, y)?.kind === 'river') return crossingToward(gx, gy, cart, used, ux, uy) ?? { gx, gy, why: 'none' };
+      break;
+    }
+  }
   return laneToward(gx, gy, ux, uy) ?? { gx, gy, why: 'none' };
 }
 
@@ -122,20 +149,32 @@ const toNative = (p) => ({ x: p.gx * NATIVE, z: (p.gy - 128) * NATIVE });
 export function passSteerTarget(steer, key, worldX, worldZ, to, cart) {
   if (steer._passFor !== key) { steer._passFor = key; steer._pass = null; steer._passTries = 0; steer._usedCrossings = new Set(); }
   const g = groundOfWorld(worldX, worldZ);
-  if (steer._pass) {
-    if (Math.hypot(g.gx - steer._pass.gx, g.gy - steer._pass.gy) > 2) return toNative(steer._pass);
-    // Move from the near end to the far end, then end the detour; asking for a crossing at the far end points back.
-    const next = steer._pass.why === 'crossing' && steer._pass.stage === 'near' ? crossingToward(g.gx, g.gy, cart) : null;
-    if (steer._pass.c) steer._usedCrossings.add(steer._pass.c);
-    steer._pass = next && Math.hypot(g.gx - next.gx, g.gy - next.gy) > 2 ? next : null;
-    if (steer._pass) return toNative(steer._pass);
-  }
   const t = groundOfWorld(to.x, to.z), hx = t.gx - g.gx, hy = t.gy - g.gy, L = Math.hypot(hx, hy);
+  const ux = L > 0 ? hx / L : 0, uy = L > 0 ? hy / L : 0;
+  if (steer._pass) {
+    if (steer._pass.why === 'crossing' && riverBehindClearAhead(g.gx, g.gy, ux, uy, L, cart)) {
+      if (steer._pass.c) steer._usedCrossings.add(steer._pass.c);
+      steer._pass = null;
+    } else if (Math.hypot(g.gx - steer._pass.gx, g.gy - steer._pass.gy) > 3) {
+      return toNative(steer._pass);
+    } else {
+      // Move from the near end to the far end of the same crossing, keeping its approach side, then end the detour.
+      const next = steer._pass.why === 'crossing' && steer._pass.stage === 'near' && steer._pass.c
+        ? crossingEnd(steer._pass.c, g.gx, g.gy, 'far', steer._pass.side) : null;
+      if (steer._pass.c) steer._usedCrossings.add(steer._pass.c);
+      steer._pass = next && Math.hypot(g.gx - next.gx, g.gy - next.gy) > 3 ? next : null;
+      if (steer._pass) return toNative(steer._pass);
+    }
+  }
   if (L > 1 && riversOnField()) {
-    for (let d = 1; d <= Math.min(8, L); d++) if (blocksAt(g.gx + (hx / L) * d, g.gy + (hy / L) * d, cart)) {
-      const c = crossingToward(g.gx, g.gy, cart, steer._usedCrossings);
-      if (c) { steer._pass = c; steer.reset(); return toNative(c); }
-      break;
+    for (let d = 1; d <= Math.min(8, L); d++) {
+      const x = g.gx + ux * d, y = g.gy + uy * d;
+      if (blocksAt(x, y, cart)) {
+        if (riverAt(x, y)?.kind !== 'river') break;
+        const c = crossingToward(g.gx, g.gy, cart, steer._usedCrossings, ux, uy);
+        if (c) { steer._pass = c; steer.reset(); return toNative(c); }
+        break;
+      }
     }
   }
   return to;
@@ -147,8 +186,9 @@ export function passSteerTarget(steer, key, worldX, worldZ, to, cart) {
  */
 export function passSteerStop(steer, stop, worldX, worldZ, to, cart) {
   if (!stop || (steer._passTries ?? 0) >= 6) return stop;
+  if (steer._pass?.c) (steer._usedCrossings ??= new Set()).add(steer._pass.c);
   const g = groundOfWorld(worldX, worldZ), t = groundOfWorld(to.x, to.z);
-  const p = passToward(g.gx, g.gy, t.gx - g.gx, t.gy - g.gy, { cart });
+  const p = passToward(g.gx, g.gy, t.gx - g.gx, t.gy - g.gy, { cart, used: steer._usedCrossings ?? null });
   if (p.why === 'none') return stop;
   steer._passTries = (steer._passTries ?? 0) + 1;
   steer._pass = p;

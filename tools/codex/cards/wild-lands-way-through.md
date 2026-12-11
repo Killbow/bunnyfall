@@ -25,7 +25,8 @@ invariants:
 traps:
   - "A Travel Options journey is never stopped as 'at the ocean' while the traveler is on a river (`onRiver`)."
   - "Enemies turn to a pass only after 3 s without progress, and hold it for 25 s, or they dither at a wall's foot."
-  - "A Travel Options detour goes to a crossing's near end, then its far end, and ends there (`stage`), because calling `crossingToward` from the far end points back. Crossings already taken are recorded per journey in `_usedCrossings` and are not offered again."
+  - "A Travel Options detour goes to a crossing's near end, then its far end on the same crossing and approach side (`crossingEnd`, `stage`, `side`), and ends there, because calling `crossingToward` from the near end can pick another crossing or flip sides. Crossings already taken are recorded per journey in `_usedCrossings` (also honored by `passSteerStop`) and are not offered again."
+  - "When `passSteerTarget` returns a detour target different from `goal`, `steerDrive` aims `inp.yaw` at `to` immediately and clears `inp.pathed`, otherwise frame 1 keeps driving straight over the river and frame 2 reverses back toward the crossing behind the traveler. When the detour ends in free travel, `steerDrive` calls `autopilot.setNewYaw` so the heading updates immediately instead of waiting for the next pixel boundary."
 dfu: []
 tags:
   - wild-lands
