@@ -236,26 +236,50 @@ const lancetArt = () => archFace(0xca1, {
   inner: (x, y) => ((x + y) % 9 === 0 || (x - y + 900) % 9 === 0 ? [30, 32, 36] : mix([46, 62, 78], [82, 104, 120], ((x * 7 + y * 3) % 13) / 13)),
 });
 
-// The clock: a pale dial ringed in gilt, twelve marks, two black hands at ten past ten, on ashlar.
-function clockArt() {
-  const S = 128, img = ashlar(0xcb1, LIME, LIME_LIT, LIME_DARK, S), c = (S - 1) / 2, R = S * 0.4;
+// The clock: a pale dial ringed in gilt and twelve marks on the hours, on ashlar. The hands go on per minute.
+const CLOCK_S = 128, CLOCK_C = (CLOCK_S - 1) / 2, CLOCK_R = CLOCK_S * 0.4;
+/** @type {Picture|null} */
+let clockBase = null;
+/** The dial without hands, top-down RGBA before dfLook; one shared picture, never changed. */
+export function clockFace() {
+  if (clockBase) return clockBase;
+  const S = CLOCK_S, img = ashlar(0xcb1, LIME, LIME_LIT, LIME_DARK, S), c = CLOCK_C, R = CLOCK_R;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const d = Math.hypot(x - c, y - c), a = Math.atan2(y - c, x - c);
     if (d > R + 4) continue;
     let col = d > R ? [176, 136, 56] : d > R - 2 ? [228, 196, 104] : mix([226, 220, 200], [244, 240, 226], 1 - d / R);
-    const mark = ((a / (Math.PI * 2)) * 12 + 12.5) % 1;
+    const mark = ((a / (Math.PI * 2)) * 12 + 12) % 1;
     if (d < R - 3 && d > R - 13 && (mark < 0.07 || mark > 0.93)) col = BLACK;
     put(img, x, y, col);
   }
-  // Hands: `t` from 12 o'clock, clockwise, as a fraction of a turn.
-  const hand = (t, len, wide) => {
+  return (clockBase = img);
+}
+
+/** The hands as fractions of a turn from 12 o'clock, clockwise, for a minute of the day. */
+export function clockHands(/** @type {number} */ minuteOfDay) {
+  return { hour: (minuteOfDay % 720) / 720, minute: (minuteOfDay % 60) / 60 };
+}
+
+/** The clock's picture at a minute of the day (0 to 1439): the dial with both hands. */
+export function clockPicture(/** @type {number} */ minuteOfDay) {
+  const face = clockFace(), img = { width: face.width, height: face.height, data: face.data.slice() }, c = CLOCK_C, R = CLOCK_R;
+  const hand = (/** @type {number} */ t, /** @type {number} */ len, /** @type {number} */ wide) => {
     const a = t * Math.PI * 2;
-    for (let s = 0; s < len; s += 0.5) for (let k = -wide; k <= wide; k++) put(img, Math.round(c + Math.sin(a) * s + Math.cos(a) * k * 0.6), Math.round(c - Math.cos(a) * s + Math.sin(a) * k * 0.6), BLACK);
+    // Painted reversed left to right: the game shows a face picture mirrored.
+    for (let s = 0; s < len; s += 0.5) for (let k = -wide; k <= wide; k++) put(img, Math.round(c - Math.sin(a) * s - Math.cos(a) * k * 0.6), Math.round(c - Math.cos(a) * s + Math.sin(a) * k * 0.6), BLACK);
   };
-  hand(10 / 12 + 10 / 720, R * 0.55, 2);
-  hand(10 / 60, R * 0.82, 1);
+  const h = clockHands(minuteOfDay);
+  hand(h.hour, R * 0.55, 2);
+  hand(h.minute, R * 0.82, 1);
   return img;
 }
+
+// The minute the next clock picture is painted at, and whether any clock mesh has been built (townClock.js).
+const clockState = { loaded: false, minute: 610 };
+export const noteClock = () => { clockState.loaded = true; };
+export const clockLoaded = () => clockState.loaded;
+export const shownClock = () => clockState.minute;
+export const setShownClock = (/** @type {number} */ m) => { clockState.minute = m; };
 
 const PAINTERS = Object.freeze({
   [CITY_TEX.stone]: () => ashlar(0xc01, LIME, LIME_LIT, LIME_DARK),
@@ -267,7 +291,7 @@ const PAINTERS = Object.freeze({
   [CITY_TEX.timber]: timberArt,
   [CITY_TEX.belfry]: belfryArt,
   [CITY_TEX.lancet]: lancetArt,
-  [CITY_TEX.clock]: clockArt,
+  [CITY_TEX.clock]: () => clockPicture(clockState.minute),
   [CITY_TEX.plaster]: plasterArt,
   [CITY_TEX.gilt]: giltArt,
   [CITY_TEX.walkRoof]: () => slates(0xc21, SLATE, SLATE_LIT, SLATE_DARK, { round: true }),
@@ -293,6 +317,7 @@ function roofSlateDarkArt() { return slates(0xd21, [62, 64, 76], [96, 98, 110], 
 const cache = new Map();
 /** A record's picture, top-down RGBA, before dfLook (the sheet tool and the upload both start here). */
 export function cityPainting(/** @type {number} */ record) {
+  if (record === CITY_TEX.clock) return clockPicture(clockState.minute);
   if (!cache.has(record)) cache.set(record, PAINTERS[record]?.() ?? null);
   return /** @type {Picture|null} */ (cache.get(record));
 }

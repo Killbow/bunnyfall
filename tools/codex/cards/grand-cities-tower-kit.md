@@ -7,8 +7,10 @@ parent: null
 files:
   - src/world/city/towerKit.js
   - src/world/city/cityArt.js
+  - src/world/city/townClock.js
   - src/world/eliteGates/pseudoArchives.js
   - tools/towerKit.test.mjs
+  - tools/townClock.test.mjs
   - tools/cityPropSheet.mjs
   - tools/citySpots.json
   - tools/wildLandsShots.mjs
@@ -47,6 +49,8 @@ parapet, merlons, corner turrets), `turretTower`, `wallTower`, `clockTower`, `cu
 
 `cityArt.js` paints limestone, dark stone, fish-scale and square slate, lead, verdigris copper, timber, plaster and
 gilt (64 px tiles), and the belfry, lancet and clock faces (128 px). `cityTextures()` gives the vendor entries.
+
+In townClock.js, tickTownClock(renderer, classicMinutes) runs each outdoor sky frame once clockTower or marketHall calls noteClock. When the game minute changes, it repaints clockPicture(minute) (the clockFace() dial with mirrored hands, since face pictures render mirrored) for CITY_TEX.clock and PROP_TEX.clock, swaps the decoded copy via replaceVendorPicture, and updates the textures in place with renderer.refreshTexture.
 
 `node tools/cityPropSheet.mjs [out.png]` draws every piece from two views on the ground beside a 1.8 m figure, with a
 software rasterizer that samples pictures as the game does: the owner approves models here, before placement.

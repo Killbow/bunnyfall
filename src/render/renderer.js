@@ -3988,6 +3988,25 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._uploadSink?.(false, key);
     return true;
   }
+  hasTexture(archive, record) { return this._texKeysByBase.has(`${archive}_${record}`); }
+  // New pixels, same size, into every live texture of a record; the mips follow. Returns how many it reached.
+  refreshTexture(archive, record, color32) {
+    const keys = this._texKeysByBase.get(`${archive}_${record}`);
+    if (!keys) return 0;
+    const gl = this.gl, bytes = color32Bytes(color32, `refreshTexture(${archive}, ${record})`);
+    let n = 0;
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    for (const key of keys) {
+      const tex = this.textures.get(key);
+      if (!tex || this._placeholders?.has(key)) continue;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, color32.width, color32.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      n++;
+    }
+    this._tex0Bound = null;
+    return n;
+  }
   uploadTexture(archive, record, color32, opts = {}) {
     // The sampling mode is part of the key, so a smooth request never gets a cached NEAREST texture.
     const key = textureKeyOf(archive, record, opts);

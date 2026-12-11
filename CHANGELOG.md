@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Fixed: Clock towers and the market hall clock now show the current game time instead of fixed hands, and the twelve marks sit on the hours.
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.
 - New: Company callings. Each of the six story Companies (TACC, TWC, FRAT, STAR, ORC and HOS) now has its own calling, shown on the Company page. A calling is bound to the Company's tag, so those six tags can no longer be changed (the name still can).
 - New: Calling rooms. Each story Company's hall offers a calling door in the decorator's new Calling tab, free and one per hall. Set it against a wall and it opens on the Company's own room. In the House of Spiders' parlour where the Loom shows a red thread from the hall to every region where a member earned Renown in the last two weeks, and Rena Telvayn, the House's contact, talks about the House and passes on rumours from those regions. Anyone who walks into the hall can use the door.
