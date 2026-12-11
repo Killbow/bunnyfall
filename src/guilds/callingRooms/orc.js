@@ -80,7 +80,7 @@ function forgeDialog(api) {
   const w = councilWork(work.work);
   if (!w || work.done) { api.dialog([t('calling.orc.rest', 'This week\'s Work is done. The forge rests until the vote.'), ...logLines(work, 4)]); return; }
   const left = work.units - work.filled, give = (n) => () => api.act({ act: 'give', units: n }).then((d) => d && forgeDialog(api));
-  api.dialog([t('calling.orc.give', `${w.name} needs ${left} more from the Company Stores.`), ...logLines(work, 3)],
+  api.dialog([t('calling.orc.give', `${w.name} needs ${left} more ${w.needs} from the Company Stores.`), ...logLines(work, 3)],
     numbered([{ label: 'give 10', action: give(10) }, { label: 'give 50', action: give(50) }, { label: `give all ${left}`, action: give(left) }]));
 }
 

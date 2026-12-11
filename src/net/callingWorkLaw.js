@@ -131,11 +131,11 @@ export function pleaBoard(guildId, day) {
 // ORC, The Council Vote: each seat week the members vote on next week's Work; the Work's project is filled from the
 // Company Stores at the Council Stone, and a finished Mountain raises the stronghold a stage.
 export const WORKS = Object.freeze([
-  Object.freeze({ key: 'forge', name: 'The Forge', calls: 'Forgewives', prefixes: Object.freeze(['ingot:', 'metal:', 'ore:']), units: 120 }),
-  Object.freeze({ key: 'hunt', name: 'The Hunt', calls: 'Huntswives', prefixes: Object.freeze(['hide:', 'food:meat', 'food:boar', 'food:bear']), units: 120 }),
-  Object.freeze({ key: 'hearth', name: 'The Hearth', calls: 'Hearthwives', prefixes: Object.freeze(['food:']), units: 200 }),
-  Object.freeze({ key: 'shield', name: 'The Shield', calls: 'Shieldwives', prefixes: Object.freeze(['leather:', 'ingot:']), units: 100 }),
-  Object.freeze({ key: 'mountain', name: 'The Mountain', calls: 'Everyone', prefixes: Object.freeze(['stone:', 'plank:', 'log:']), units: 300 }),
+  Object.freeze({ key: 'forge', name: 'The Forge', calls: 'Forgewives', needs: 'ingots, metal, and ore', prefixes: Object.freeze(['ingot:', 'metal:', 'ore:']), units: 120 }),
+  Object.freeze({ key: 'hunt', name: 'The Hunt', calls: 'Huntswives', needs: 'hides and meat', prefixes: Object.freeze(['hide:', 'food:meat', 'food:boar', 'food:bear']), units: 120 }),
+  Object.freeze({ key: 'hearth', name: 'The Hearth', calls: 'Hearthwives', needs: 'food', prefixes: Object.freeze(['food:']), units: 200 }),
+  Object.freeze({ key: 'shield', name: 'The Shield', calls: 'Shieldwives', needs: 'leather and ingots', prefixes: Object.freeze(['leather:', 'ingot:']), units: 100 }),
+  Object.freeze({ key: 'mountain', name: 'The Mountain', calls: 'Everyone', needs: 'stone, planks, and logs', prefixes: Object.freeze(['stone:', 'plank:', 'log:']), units: 300 }),
 ]);
 export const STRONGHOLD_STAGES = Object.freeze(['A hall', 'A wall', 'A gate', 'A hall of votes', 'A stronghold']);
 export const workOf = (/** @type {unknown} */ key) => WORKS.find((w) => w.key === key) ?? null;
