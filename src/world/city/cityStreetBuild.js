@@ -24,16 +24,20 @@ import { doorsOf, planStairs, stairMesh, framesBlock, STAIR_LAW } from './outerS
 import { dressInWall } from './towerKit.js';
 import { CITY_PROPS } from './props/index.js';
 import { cityStyle } from './biomeLook.js';
-import { propTextures } from './propArt.js';
+import { PROP_ART_ARCHIVE, propTextures } from './propArt.js';
 import { collectBlockFlats } from '../rmbFlats.js';
-import { addVendorTextures } from '../../render/textureReplacement.js';
+import { addVendorTextures, isVendorArchive } from '../../render/textureReplacement.js';
 import { localAabb, transformedAabb } from '../../render/frustum.js';
 import { adoptLight } from '../../render/lightId.js';
 
 /** The rune lanterns' light: cold blue, a little shorter reach than a flame. */
 export const RUNE_LIGHT = Object.freeze({ color: Object.freeze([0.42, 0.66, 1.35]), range: 14 });
 
-let texturesAdded = false;
+/** Registers the street props' pictures once (the pseudo-archive PROP_ART_ARCHIVE). */
+export function addPropTextures() {
+  if (isVendorArchive(PROP_ART_ARCHIVE)) return 0;
+  return addVendorTextures(propTextures());
+}
 const propMeshes = new Map();
 /** A piece's mesh in a town's look (biomeLook.js cityStyle), built once for each. */
 const propMesh = (name, style = 'temperate') => {
@@ -127,7 +131,7 @@ export function raiseCityStreets(o) {
   if (!loc?.blocks?.length || !(o.infill || o.props || o.yards || o.stairs || o.crowds)) return out;
   // The prop art's pictures, before any mesh that wears them (the townhouses' beams and doors too), as the towers do.
   // The pixel build uploads them with the statics (staticPictures.js).
-  if (!texturesAdded) { texturesAdded = true; addVendorTextures(propTextures()); }
+  addPropTextures();
   const rank = townRank({ buildings: townBuildingCount(loc) });
   const nav = new CityNavigation(loc.width, loc.height);
   for (const b of loc.blocks) {

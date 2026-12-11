@@ -9,16 +9,14 @@ import { groundTowers } from './groundTowers.js';
 import { makeBuildingKey } from '../../talk/talkTopics.js';
 import { towerMesh } from './towerKit.js';
 import { buildingProbe } from './buildingProbe.js';
-import { cityTextures } from './cityArt.js';
-import { addVendorTextures } from '../../render/textureReplacement.js';
+import { CITY_ART_ARCHIVE, cityTextures } from './cityArt.js';
+import { addVendorTextures, isVendorArchive } from '../../render/textureReplacement.js';
 import { doorCornersOf } from '../../guilds/hallBanners.js';
 import { localAabb, transformedAabb } from '../../render/frustum.js';
 
-let texturesAdded = false;
 /** Registers the city art's pictures once (the pseudo-archive CITY_ART_ARCHIVE). */
 export function addCityTextures() {
-  if (texturesAdded) return 0;
-  texturesAdded = true;
+  if (isVendorArchive(CITY_ART_ARCHIVE)) return 0;
   return addVendorTextures(cityTextures());
 }
 

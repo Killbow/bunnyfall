@@ -35,9 +35,9 @@ import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js'
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn, cityStepsOn, cityCrowdsOn, cityRoofsOn, cityRoofDressingOn } from '../scenes/shared.js';
-import { raiseCityTowers } from './city/cityTowerBuild.js';
+import { addCityTextures, raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
-import { raiseCityStreets } from './city/cityStreetBuild.js';
+import { addPropTextures, raiseCityStreets } from './city/cityStreetBuild.js';
 import { CROWD_ARCHIVE } from './city/crowdPlan.js';
 import { paveTownPixel } from './city/townPaving.js';
 import { raiseKerbs } from './city/kerbBuild.js';
@@ -434,6 +434,10 @@ export function createPixelBuild(host) {
       witchFloor = locLocal[1] + BLOCK_FLATS_OFFSET_Y * GLOBAL_SCALE;
       locOrigin = [locLocal[0], locLocal[1], locLocal[2]];
       homeTown = (dfLocation.mapTableData?.mapId ?? 0) >>> 0;
+      if (!wasteR && (cityRoofsOn() || cityRoofDressingOn() || cityTowersOn() || cityTerracesOn() || cityInfillOn() || cityPropsOn() || cityYardsOn() || cityPavingOn() || cityStepsOn() || cityCrowdsOn())) {
+        addCityTextures();
+        addPropTextures();
+      }
       roofAt = cityRoofsOn() && !wasteR ? townRoofs(loc, { town: homeTown, climate: townClimateBase }) : null;   // GRAND CITIES: roofs (world/city/roofLaw.js)
       roofDressOn = cityRoofDressingOn() && !wasteR;
       made.roofFlues = roofFlues;

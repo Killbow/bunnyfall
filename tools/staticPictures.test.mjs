@@ -66,3 +66,36 @@ test("a lamp's own head casts no shadow of its light: every face within 0.55 m o
     assert.equal(near, 0, `${name}: ${near} corners of shadow-casting faces within 0.55 m of its light`);
   }
 });
+
+test('vendor stand-in recordCount updates live and roofRemap registers city art before getTexture', async () => {
+  const { clearVendorTextures, vendorTextureStandIn, isVendorArchive } = await import('../src/render/textureReplacement.js');
+  const { CITY_ART_ARCHIVE, CITY_TEX } = await import('../src/world/city/cityArt.js');
+  const { addCityTextures } = await import('../src/world/city/cityTowerBuild.js');
+  const { roofRemap } = await import('../src/world/city/roofLaw.js');
+  clearVendorTextures();
+  try {
+    const standIn = vendorTextureStandIn(CITY_ART_ARCHIVE);
+    assert.equal(standIn.recordCount, 0);
+    assert.deepEqual(standIn.getSize(CITY_TEX.roofSlate), { width: 0, height: 0 });
+    let seenBeforeGet = false;
+    const uploaded = [];
+    await roofRemap([{ textureArchive: 369, textureRecord: 0 }], new Map(), 'slate', false, {
+      getTexture: async (a) => { seenBeforeGet = isVendorArchive(a); return standIn; },
+      uploadRecord: (a, r) => uploaded.push(`${a}_${r}`),
+    });
+    assert.equal(seenBeforeGet, true, 'roofRemap registers archive 99189 before getTexture');
+    assert.ok(standIn.recordCount > CITY_TEX.roofSlate, 'stand-in recordCount reflects later vendor registration');
+    assert.deepEqual(uploaded, [`${CITY_ART_ARCHIVE}_${CITY_TEX.roofSlate}`]);
+    const staticUploaded = [];
+    const n = await uploadStaticPictures(
+      [[mesh([369, 0]), null, false, null, 'slate']],
+      () => () => `${CITY_ART_ARCHIVE}_${CITY_TEX.roofSlate}`,
+      { getTexture: async () => standIn, uploadRecord: (a, r) => staticUploaded.push(`${a}_${r}`), has: () => false },
+    );
+    assert.equal(n, 1);
+    assert.deepEqual(staticUploaded, [`${CITY_ART_ARCHIVE}_${CITY_TEX.roofSlate}`]);
+    assert.equal(addCityTextures(), 0, 'addCityTextures stays idempotent once registered');
+  } finally {
+    clearVendorTextures();
+  }
+});

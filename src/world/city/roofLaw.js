@@ -9,6 +9,7 @@
 // building (texture family 69, 70 in winter, at a climate base) takes the material's picture on its own UVs, which the
 // pictures are painted to fit (CITY_TEX.roofSlate). Pure: the same roofs on every client.
 import { CITY_ART_ARCHIVE, CITY_TEX as C } from './cityArt.js';
+import { addCityTextures } from './cityTowerBuild.js';
 import { towerHash, townRank } from './towerLaw.js';
 import { townBuildingCount } from './storeys.js';
 import { cityStyle } from './biomeLook.js';
@@ -90,6 +91,7 @@ export function withRoof(base, material, winter) {
  * @returns {(block: { x: number, y: number }, record: number, type?: number | null) => RoofMaterial | null}
  */
 export function townRoofs(loc, { town, climate }) {
+  addCityTextures();
   const rank = townRank({ buildings: townBuildingCount(loc) });
   return (block, record, type = null) => roofOf({ town, block: [block.x, block.y], record, type, climate, rank });
 }
@@ -103,6 +105,7 @@ export function townRoofs(loc, { town, climate }) {
  * @param {Map<string, string> | null} [into]
  */
 export async function roofRemap(subMeshes, base, material, winter, { getTexture, uploadRecord }, into = null) {
+  addCityTextures();
   const out = into ?? new Map(), key = roofKey(material, winter), [a, r] = key.split('_').map(Number);
   let roofs = false;
   for (const sm of subMeshes ?? []) {
