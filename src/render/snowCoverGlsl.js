@@ -16,6 +16,7 @@ export const SNOW_GROUND = Object.freeze({
 });
 export const TWIN_LAYERS = 64;   // a ground set's depth: Daggerfall's 56 records, then the towns' (world/city/pavingArt.js GROUND_LAYERS)
 export const SNOW_LINES_UNIT = 23;
+export const RIVER_MASK_UNIT = 24;   // 19 is taken by relief stone and the far snowfall map
 export const SNOW_TILE_M = 6.4;
 const TILE_M = SNOW_TILE_M;
 // Must match world/ecotone.js ecoOrigin: a pixel's first tile north is (SNOW_TILE_ROW0 - py) * 128.
@@ -95,6 +96,12 @@ float snowLaid(vec2 local, float y, vec2 gx, vec2 gy) {
 /** @param {string} decode */
 export function snowCoverGlsl(decode = '') {
   return `${snowCoreGlsl()}
+uniform float uRiverMaskOn;
+uniform sampler2D uRiverMask;
+float riverSnowHold(vec2 local, float tileSize) {
+  if (uRiverMaskOn < 0.5) return 1.0;
+  return 1.0 - texture(uRiverMask, (clamp(local / tileSize, vec2(0.0), vec2(128.0)) + vec2(0.5)) / 129.0).r;
+}
 vec3 snowGround(vec3 bare, vec4 ew, float c, vec3 tl, vec2 gx, vec2 gy) {
   if (c <= 0.0) return bare;
   vec3 white = ${decode}(textureGrad(uTileArr, vec3(tl.xy, tl.z + float(uSnowArr.x)), gx, gy).rgb);

@@ -94,11 +94,17 @@ test('passSteerStop skips already-used crossings and lakes do not divert to rive
     { gx: gx0, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 },
     { gx: gx0 + 80, gy: gy0, dirX: 0, dirY: 1, kind: 'bridge-high', span: 35, deck: 66 },
   ];
-  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [], crossings }));
+  const lx = gx0 + 200, ly = gy0 + 200;
+  const lake = { gx: lx, gy: ly, r: 20, level: 54, outline: Float32Array.from([lx - 20, ly - 20, lx + 20, ly - 20, lx + 20, ly + 20, lx - 20, ly + 20]) };
+  setRiverSource(indexRivers({ reaches: [reach], falls: [], lakes: [lake], crossings }));
   const steer = { reset() {}, _usedCrossings: new Set([crossings[0]]), _passTries: 0 };
   const kept = passSteerStop(steer, 'blocked', gx0 * 256, (gy0 - 15 - 128) * 256, { x: gx0 * 256, z: (gy0 + 30 - 128) * 256 }, true);
   assert.equal(kept, null);
   assert.equal(steer._pass?.c, crossings[1], 'recovery skips the already-used bridge');
+  const lakeSteer = { reset() {} }, lakeKey = {}, to = { x: lx * 256, z: (ly + 40 - 128) * 256 };
+  const lakeTarget = passSteerTarget(lakeSteer, lakeKey, lx * 256, (ly - 25 - 128) * 256, to, false);
+  assert.equal(lakeTarget, to, 'lake ahead does not divert to a river bridge');
+  assert.equal(lakeSteer._pass, null);
   setRiverSource(null);
 });
 

@@ -827,10 +827,16 @@ void main() {
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
   tex *= landTone(vLocalXZ / 6.4);   // WILD LANDS: a slow tone so the tiles' repeat does not read (render/rockPaintGlsl.js)
-  float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
-  snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
+  float rawSnow = snowCover(vLocalXZ, vWorldPos.y, gx, gy) * riverSnowHold(vLocalXZ, uTileSize);
+  float snowC = rawSnow * snowSlopeHold(normalize(vNormal).y);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
   tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
+  if (uRockOn > 0.5 && rawSnow > 0.05) {
+    float nyS = normalize(vNormal).y;
+    float ledge = 0.55 + 0.45 * ecoNoise(vLocalXZ / 6.4, 2, 0x534e4f58u);
+    float drape = rawSnow * smoothstep(0.32, 0.78, nyS * ledge + 0.12) * (1.0 - snowC);
+    if (drape > 0.0) tex = snowGround(tex, ew, drape, vec3(tuv, float(layer)), gx, gy);
+  }
   tex = forestFloor(tex, vLocalXZ, normalize(vNormal).y);   // WILD FORESTS: dark litter under a thick stand (render/forestFloorGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix((t) => `elDecode(${t})`)}

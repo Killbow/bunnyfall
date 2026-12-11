@@ -50,8 +50,8 @@ export async function createOutsideViewWorld(shared) {
       }
     }
     for (const cell of ground) if (!cell.deepWaters?.hide) {
-      r.drawTerrain(cell.dwTerrain ?? cell.terrain, cell._pixelMatrix, snowCover.arrayOf(cell.groundArchive), cell.tilemapTex, 6.4, !!cell._dwBytes, ecoDraw(cell), snowCover.drawOf(cell), cell.rock ?? null, cell.floor ?? null);
-      if (cell.terraceTops) r.drawTerrain(cell.terraceTops, cell._pixelMatrix, snowCover.arrayOf(cell.groundArchive), cell.tilemapTex, 6.4, false, ecoDraw(cell), snowCover.drawOf(cell), cell.rock ?? null, cell.floor ?? null);   // GRAND CITIES: raised ground
+      r.drawTerrain(cell.dwTerrain ?? cell.terrain, cell._pixelMatrix, snowCover.arrayOf(cell.groundArchive), cell.tilemapTex, 6.4, !!cell._dwBytes, ecoDraw(cell), snowCover.drawOf(cell), cell.rock ?? null, cell.floor ?? null, cell.riverMaskTex ?? null);
+      if (cell.terraceTops) r.drawTerrain(cell.terraceTops, cell._pixelMatrix, snowCover.arrayOf(cell.groundArchive), cell.tilemapTex, 6.4, false, ecoDraw(cell), snowCover.drawOf(cell), cell.rock ?? null, cell.floor ?? null, cell.riverMaskTex ?? null);   // GRAND CITIES: raised ground
     }
     if (deepWaters) { drawDeepWatersFloors(ground); r.markForeignPass(); }
     if (waterOn && shared._waterU) {

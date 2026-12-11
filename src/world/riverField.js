@@ -384,3 +384,57 @@ export function riversNearPixel(px, py) {
   for (const i of [...seen.crossings].sort((a, b) => a - b)) if (inBox(net.crossings[i].gx, net.crossings[i].gy, 0)) out.crossings.push(net.crossings[i]);
   return out;
 }
+
+/**
+ * A pixel's 129 x 129 vertex-aligned river and lake mask (0 dry ground, 255 snow-free water and wet bank), or null on
+ * dry pixels. Sampling grid vertices 0..128 makes adjacent pixel seams identical.
+ * @param {number} px @param {number} py @returns {Uint8Array | null}
+ */
+export function buildRiverSnowMask(px, py) {
+  const net = field;
+  if (!net) return null;
+  const ox = px * 128, oy = (500 - py) * 128;
+  const segs = new Set(), lakes = new Set();
+  for (let dv = -1; dv <= 1; dv++) for (let du = -1; du <= 1; du++) {
+    const t = net.tiles.get(tileKey(px + du, 500 - py + dv));
+    if (!t) continue;
+    for (let i = 0; i < t.segs.length; i++) segs.add(t.segs[i]);
+    for (let i = 0; i < t.lakes.length; i++) lakes.add(t.lakes[i]);
+  }
+  if (!segs.size && !lakes.size) return null;
+  const DIM = 129;
+  const out = new Uint8Array(DIM * DIM);
+  const INNER = 0.15, OUTER = 0.7;
+  let any = false;
+  for (const code of segs) {
+    const r = net.reaches[code >>> 16], p = r.pts, a = 5 * (code & 65535), b = a + 5;
+    const ax = p[a] - ox, ay = p[a + 1] - oy, bx = p[b] - ox, by = p[b + 1] - oy;
+    const maxH = Math.max(p[a + 2], p[b + 2]) * 0.5 + OUTER;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - maxH)), x1 = Math.min(128, Math.ceil(Math.max(ax, bx) + maxH));
+    const y0 = Math.max(0, Math.floor(Math.min(ay, by) - maxH)), y1 = Math.min(128, Math.ceil(Math.max(ay, by) + maxH));
+    if (x0 > x1 || y0 > y1) continue;
+    const ux = bx - ax, uy = by - ay, L2 = ux * ux + uy * uy;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        let s = L2 > 0 ? ((x - ax) * ux + (y - ay) * uy) / L2 : 0;
+        if (s < 0) s = 0; else if (s > 1) s = 1;
+        const d = Math.hypot(x - ax - ux * s, y - ay - uy * s);
+        const half = (p[a + 2] + (p[b + 2] - p[a + 2]) * s) * 0.5;
+        if (d >= half + OUTER) continue;
+        const w = d <= half + INNER ? 255 : Math.round(255 * (1 - smooth01((d - (half + INNER)) / (OUTER - INNER))));
+        const idx = y * DIM + x;
+        if (w > out[idx]) { out[idx] = w; any = true; }
+      }
+    }
+  }
+  for (const li of lakes) {
+    const l = net.lakes[li], cx = l.gx - ox, cy = l.gy - oy, R = l.r + OUTER;
+    const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(128, Math.ceil(cx + R));
+    const y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(128, Math.ceil(cy + R));
+    if (x0 > x1 || y0 > y1) continue;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (inLake(l, ox + x, oy + y)) { out[y * DIM + x] = 255; any = true; }
+    }
+  }
+  return any ? out : null;
+}

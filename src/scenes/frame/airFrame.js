@@ -15,6 +15,7 @@ import { wispsOn } from '../../render/windWisps.js';
 import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { wasteGroundCoverStands } from '../../world/wild/cromwarkWaste.js';
 import { keepOffRock } from '../../world/rockPaint.js';
+import { riversOnField, waterNear } from '../../world/riverField.js';
 
 /** @param {any} shared */
 export function createAirFrame(shared) {
@@ -102,6 +103,7 @@ export function createAirFrame(shared) {
         }
         const h = surfaceHeightAt(p.samples, lx, lz, p._stride ?? 1) + (p.terraces ? terraceLiftLocal(p.terraces, lx, lz) : 0);   // GRAND CITIES: raised ground
         if (h <= sea) return null;
+        if (riversOnField() && waterNear(p.px * 128 + lx / 6.4, (500 - p.py) * 128 + lz / 6.4, 0.75)) return null;
         if (snowCover.on && snowCover.buries(p, lx, lz, h + t[1])) return null;
         return h + t[1];
       };

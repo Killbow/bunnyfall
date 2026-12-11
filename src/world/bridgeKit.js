@@ -15,6 +15,9 @@
 
 import { MeshBench, colliderOf, planarUv, prism } from './galleonMesh.js';
 import { meshOf } from './decorMeshKit.js';
+import { RAMP_SLOPE, MAX_RAMP_RUN, traceRamp } from './crossingPlan.js';
+
+export { RAMP_SLOPE, MAX_RAMP_RUN, traceRamp };
 
 /** The pictures' archive (render/bridgeArt.js): ashlar, paving, planks, beams, river stones. */
 export const BRIDGE_ARCHIVE = 9310;
@@ -23,8 +26,8 @@ export const BRIDGE_TEX = Object.freeze({ ashlar: 0, paving: 1, plank: 2, beam: 
 export const MAST_CLEAR_M = 14;
 export const BRIDGE_KINDS = Object.freeze(['bridge-stone', 'bridge-timber', 'bridge-high', 'footbridge', 'ford']);
 
-const RAMP_SLOPE = Math.tan((12 * Math.PI) / 180);
-const ARCH_MAX = 12, BENT_MAX = 6, STRIDE = 0.85, TILE = [2, 2];
+const ARCH_MAX = 12, BENT_MAX = 6, STRIDE = 0.85, TILE = [2, 2], TILE_ROAD = [6.4, 6.4];
+const ROAD_DECK_SLOT = 99, ROAD_TILE_RECORD = 46;
 
 /** @param {number} seed */
 function rng(seed) {
@@ -38,7 +41,7 @@ function rng(seed) {
  */
 function boxer(b, c) {
   /** An axis-aligned block; `top` its upper face's picture, `rec` the rest's; `solid` false keeps it out of the colliders. */
-  return (rec, lo, hi, { top = rec, solid = true, skip = /** @type {number[][]} */ ([]) } = {}) => {
+  return (rec, lo, hi, { top = rec, topTile = TILE, solid = true, skip = /** @type {number[][]} */ ([]) } = {}) => {
     const [x0, y0, z0] = lo, [x1, y1, z1] = hi, P = (i, j, k) => [[x0, x1][i], [y0, y1][j], [z0, z1][k]];
     /** @type {Array<[number[], number[][]]>} */
     const sides = [
@@ -47,7 +50,7 @@ function boxer(b, c) {
       [[0, 0, 1], [P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)]], [[0, 0, -1], [P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)]],
     ];
     for (const [n, pts] of sides) {
-      const uvs = pts.map((p) => planarUv(p, n, TILE));
+      const uvs = pts.map((p) => planarUv(p, n, n[1] > 0 ? topTile : TILE));
       if (solid && c) c.poly(0, pts, uvs, n);
       if (skip.some((s) => s[0] === n[0] && s[1] === n[1] && s[2] === n[2])) continue;
       b.poly(n[1] > 0 ? top : rec, pts, uvs, n);
@@ -59,17 +62,20 @@ function boxer(b, c) {
  * A ramp from the end of the span (x = `x0`, at the deck) out and down to `bank`, `s` the way out (-1 or 1).
  * @param {MeshBench} b @param {MeshBench} c
  */
-function ramp(b, c, s, x0, bank, hw, recTop, recSide) {
-  const run = -bank / RAMP_SLOPE, x1 = x0 + s * run, foot = bank - 3;
-  const put = (rec, pts, n, solid = true) => {
-    const uvs = pts.map((p) => planarUv(p, n, TILE));
+function ramp(b, c, s, x0, bank, hw, recTop, recSide, traced = null, topTile = TILE) {
+  const run = traced ? traced.run : -bank / RAMP_SLOPE;
+  const y1 = traced ? traced.y1 : bank;
+  const x1 = x0 + s * run, foot = traced ? traced.foot : bank - 3;
+  const put = (rec, pts, n, solid = true, tile = TILE) => {
+    const uvs = pts.map((p) => planarUv(p, n, tile));
     b.poly(rec, pts, uvs, n);
     if (solid) c.poly(0, pts, uvs, n);
   };
   const up = [-s * RAMP_SLOPE, 1, 0], L = Math.hypot(up[0], 1);
-  put(recTop, [[x0, 0, -hw], [x1, bank, -hw], [x1, bank, hw], [x0, 0, hw]], [up[0] / L, 1 / L, 0]);
-  for (const z of [-hw, hw]) put(recSide, [[x0, 0, z], [x1, bank, z], [x1, foot, z], [x0, foot, z]], [0, 0, Math.sign(z)]);
-  put(recSide, [[x1, bank, -hw], [x1, bank, hw], [x1, foot, hw], [x1, foot, -hw]], [s, 0, 0]);
+  put(recTop, [[x0, 0, -hw], [x1, y1, -hw], [x1, y1, hw], [x0, 0, hw]], [up[0] / L, 1 / L, 0], true, topTile);
+  for (const z of [-hw, hw]) put(recSide, [[x0, 0, z], [x1, y1, z], [x1, foot, z], [x0, foot, z]], [0, 0, Math.sign(z)]);
+  put(recSide, [[x1, y1, -hw], [x1, y1, hw], [x1, foot, hw], [x1, foot, -hw]], [s, 0, 0]);
+  put(recSide, [[x0, 0, -hw], [x0, 0, hw], [x0, foot, hw], [x0, foot, -hw]], [-s, 0, 0], false);
   put(recSide, [[x0, foot, -hw], [x1, foot, -hw], [x1, foot, hw], [x0, foot, hw]], [0, -1, 0]);
 }
 
@@ -95,9 +101,19 @@ function arches(b, put, openings, hw, T, ring, bed) {
       // the soffit (facing into the opening) and the two faces from the arch up to the deck
       const soffit = [[xa, ya, -hw], [xb, yb, -hw], [xb, yb, hw], [xa, ya, hw]];
       b.poly(BRIDGE_TEX.ashlar, soffit, soffit.map((p) => [p[2] / TILE[0], p[0] / TILE[1]]), [nx, ny, 0]);
+      const top = [[xa, -T, -hw], [xb, -T, -hw], [xb, -T, hw], [xa, -T, hw]];
+      b.poly(BRIDGE_TEX.ashlar, top, top.map((p) => planarUv(p, [0, 1, 0], TILE)), [0, 1, 0]);
       for (const z of [-hw, hw]) {
         const face = [[xa, ya, z], [xb, yb, z], [xb, -T, z], [xa, -T, z]];
         b.poly(BRIDGE_TEX.ashlar, face, face.map((p) => planarUv(p, [0, 0, Math.sign(z)], TILE)), [0, 0, Math.sign(z)]);
+      }
+      if (k === 0) {
+        const cap = [[xa, ya, -hw], [xa, ya, hw], [xa, -T, hw], [xa, -T, -hw]];
+        b.poly(BRIDGE_TEX.ashlar, cap, cap.map((p) => planarUv(p, [-1, 0, 0], TILE)), [-1, 0, 0]);
+      }
+      if (k === N - 1) {
+        const cap = [[xb, yb, hw], [xb, yb, -hw], [xb, -T, -hw], [xb, -T, hw]];
+        b.poly(BRIDGE_TEX.ashlar, cap, cap.map((p) => planarUv(p, [1, 0, 0], TILE)), [1, 0, 0]);
       }
     }
   }
@@ -110,12 +126,15 @@ function arches(b, put, openings, hw, T, ring, bed) {
  * @param {number} span  m, bank to bank
  * @param {number} width  m, the deck's width
  * @param {number} seed
- * @param {{ water: number, banks: [number, number] }} at  the water's surface and the two banks' ground (m, the deck 0)
+ * @param {{ water: number, banks: [number, number], ramps?: [({ run: number, y1: number, foot: number } | null), ({ run: number, y1: number, foot: number } | null)] | null, roadArchive?: number | null }} at
  * @returns {{ mesh: any, colliders: { positions: Float32Array, indices: Uint32Array }, channel: number }}
  */
-export function buildBridge(kind, span, width, seed, { water, banks }) {
+export function buildBridge(kind, span, width, seed, { water, banks, ramps = null, roadArchive = null }) {
   const b = new MeshBench(BRIDGE_ARCHIVE), c = new MeshBench(BRIDGE_ARCHIVE), put = boxer(b, c), rand = rng(seed);
   const half = span / 2, hw = width / 2;
+  const useRoad = roadArchive != null && (kind === 'bridge-stone' || kind === 'bridge-high');
+  const deckTop = useRoad ? ROAD_DECK_SLOT : BRIDGE_TEX.paving;
+  const deckTile = useRoad ? TILE_ROAD : TILE;
   let channel = 0;
   if (kind === 'ford') {
     // stones a stride apart along the line, a little to either side of it, their tops 15 cm out of the water
@@ -163,15 +182,26 @@ export function buildBridge(kind, span, width, seed, { water, banks }) {
     arches(b, put, openings, hw, T, ring, bed);
     put(BRIDGE_TEX.ashlar, [-half, bed, -hw], [x0, -T, hw]);
     put(BRIDGE_TEX.ashlar, [x1, bed, -hw], [half, -T, hw]);
-    put(BRIDGE_TEX.ashlar, [-half, -T, -hw], [half, 0, hw], { top: BRIDGE_TEX.paving });
+    put(BRIDGE_TEX.ashlar, [-half, -T, -hw], [half, 0, hw], { top: deckTop, topTile: deckTile });
     const pt = width <= 2.5 ? 0.25 : 0.4;
     for (const z of [-hw, hw - pt]) put(BRIDGE_TEX.ashlar, [-half, 0, z], [half, 1, z + pt]);
   }
-  for (const [s, bank] of /** @type {Array<[number, number]>} */ ([[-1, banks[0]], [1, banks[1]]])) {
-    if (kind === 'ford' || !(bank < -0.3)) continue;
+  for (const [idx, s, bank] of /** @type {Array<[number, number, number]>} */ ([[0, -1, banks[0]], [1, 1, banks[1]]])) {
+    if (kind === 'ford') continue;
+    const traced = ramps ? ramps[idx] : null;
+    if (ramps ? !traced : !(bank < -0.3)) continue;
     const timber = kind === 'bridge-timber';
-    ramp(b, c, s, s * half, bank, hw, timber ? BRIDGE_TEX.plank : BRIDGE_TEX.paving, timber ? BRIDGE_TEX.beam : BRIDGE_TEX.ashlar);
+    ramp(b, c, s, s * half, bank, hw, timber ? BRIDGE_TEX.plank : deckTop, timber ? BRIDGE_TEX.beam : BRIDGE_TEX.ashlar, traced, timber ? TILE : deckTile);
+  }
+  const mesh = meshOf(b, kind);
+  if (useRoad) {
+    for (const sm of mesh.subMeshes) {
+      if (sm.textureRecord === ROAD_DECK_SLOT) {
+        sm.textureArchive = roadArchive;
+        sm.textureRecord = ROAD_TILE_RECORD;
+      }
+    }
   }
   const solid = colliderOf(c.finish());
-  return { mesh: meshOf(b, kind), colliders: { positions: solid.positions, indices: solid.indices }, channel };
+  return { mesh, colliders: { positions: solid.positions, indices: solid.indices }, channel };
 }

@@ -6,6 +6,7 @@
 // the pixel's pipeline, which holds each picture for the pixel and can make it again after the texture cache drops it.
 import { PSEUDO_ARCHIVE_FLOOR } from './eliteGates/pseudoArchives.js';
 import { propEmitter } from './city/propArt.js';
+import { BRIDGE_ARCHIVE } from './bridgeKit.js';
 
 /**
  * @param {Iterable<any[]>} statics the pixel's statics: [mesh, matrix, own, name, roof] (pixelBuild.js)
@@ -26,7 +27,7 @@ export async function uploadStaticPictures(statics, keyOf, { getTexture, uploadR
     const [archive, record] = key.split('_').map(Number);
     if (!Number.isFinite(archive) || !Number.isFinite(record)) continue;
     // A classic picture already up belongs to a model of the pixel that holds it; a painted one is this pixel's.
-    if (archive <= PSEUDO_ARCHIVE_FLOOR && has(key)) continue;
+    if ((archive <= PSEUDO_ARCHIVE_FLOOR || archive === BRIDGE_ARCHIVE) && has(key)) continue;
     const t = await getTexture(archive).catch(() => null);
     if (!t || (Number.isFinite(t.recordCount) && record >= t.recordCount)) continue;
     // A lantern's glass or crystal holds its own light: it casts no shadow (render/renderer.js _markEmitter).

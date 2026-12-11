@@ -5,6 +5,7 @@ import { authoredTiles, createSnowfallHost, settlementsIn, snowfallNetwork } fro
 import { BOAT_STIR, BOAT_WAKE_SPEED, RIPPLE_CELLS, RIPPLE_SPAN } from '../world/waterRipples.js';
 import { BODY_CAPSULE_RADIUS } from '../magic/spellcast.js';
 import { carvedFloorLocalY } from '../underwater/deepWatersHost.js';
+import { riversOnField, waterNear } from '../world/riverField.js';
 import { cellOfField } from '../render/volumetricClouds.js';
 import { climateSeasonFromMinutes, SEASON } from '../world/climateSwaps.js';
 import { createAtmosphereHost } from './atmosphereHost.js';
@@ -90,7 +91,8 @@ export function createWorldWeather(shared) {
     climate: (p) => maps.getClimateIndex(p.px, p.py),
     mapPixel: (p) => ({ x: p.px, y: p.py }),
     stamp: (p) => `${p._stride ?? 1}/${snowIdOf(p._dwBytes ?? p.tilemapBytes)}/${snowIdOf(p.deepWaters)}/${snowIdOf(p._bed?.depths)}`,
-    bare: (p, lx, lz) => !!p.deepWaters && carvedFloorLocalY(p.deepWaters, lx, lz) != null,
+    bare: (p, lx, lz) => (!!p.deepWaters && carvedFloorLocalY(p.deepWaters, lx, lz) != null)
+      || (riversOnField() && waterNear(p.px * 128 + lx / 6.4, (500 - p.py) * 128 + lz / 6.4, 0.5)),
     roads(p) {
       const raw = terrainGen.roads();
       const net = raw?.source === 'basic-roads' ? snowfallNetwork(raw, p.px, p.py) : null;
