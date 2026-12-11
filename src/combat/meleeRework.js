@@ -11,7 +11,7 @@ import { registerArmorPierce } from './armorPierce.js';
 import { weaponMinDamage, weaponMaxDamage, itemMinDamage, itemMaxDamage } from '../characters/weapons.js';
 import { CROSSBOW_TEMPLATE } from '../characters/crossbowIds.js';
 import { BALLISTA_TEMPLATE } from '../characters/heavyGearIds.js';
-import { poolOpening } from './openingPool.js';
+import { openingAfter } from './openingPool.js';
 
 export const MELEE_REWORK = { on: true };
 
@@ -67,7 +67,7 @@ export const STRENGTH = Object.freeze({
   FLOW_STEP: 0.05,
   FLOW_MOST: 0.25,
   FLOW_SECONDS: 3,
-  UNAWARE: 1.5,
+  OPPORTUNIST: 1.25,   // short blades: x after the opening curve on a backstab or sneak attack (owner review)
   FINISHER_BELOW: 0.5,
   FINISHER: 1.25,
   PIERCE: 1 / 3,
@@ -132,8 +132,9 @@ export function familyBlow(weapon, damage, target, info, attacker = null) {
   if (inFamily('hewer', weapon) && unarmoured(target)) d *= STRENGTH.HEWER;
   if (inFamily('drawCut', weapon) && target && !target.isPlayer && healthOf(target) >= 1) d *= STRENGTH.DRAW_CUT;
   if (inFamily('flow', weapon) && target && !target.isPlayer) d *= flowBlow(attacker, target, !!info?.estimate);
-  // Inside a blow, the short blade's unaware bonus pays into the one opening pool (S3a.8) instead of multiplying.
-  if (inFamily('short', weapon) && info?.unaware && !poolOpening(info, STRENGTH.UNAWARE - 1)) d *= STRENGTH.UNAWARE;
+  // Opportunist: inside a blow the short blade asks the pool for an after-curve lift on any opener (openingAfter);
+  // outside one (estimates) an unaware blow takes it directly.
+  if (inFamily('short', weapon) && !openingAfter(info, STRENGTH.OPPORTUNIST) && info?.unaware) d *= STRENGTH.OPPORTUNIST;
   if (inFamily('axe', weapon) && target && healthOf(target) < STRENGTH.FINISHER_BELOW) d *= STRENGTH.FINISHER;
   if (inFamily('flail', weapon)) d *= info?.estimate ? 1 + STRENGTH.WHIP_CHANCE : ((info?.rolls ?? Math.random)() < STRENGTH.WHIP_CHANCE ? 2 : 1);
   return d;

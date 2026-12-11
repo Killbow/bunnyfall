@@ -68,7 +68,8 @@ export function weaponOpening(actor, foe, { opening, exploit, woundDamage = 0 } 
 
 // Edge Ritual (ABL-12): standing, each of the next three short-blade hits gains +0.25 inside its multiplier (an ability
 // blow adds it to its weight in previewDamage, a plain swing lands x1.25); crouching, each hit gives back a third of the
-// ritual's fatigue cost (never more than 2% of maximum fatigue), so the ritual never makes fatigue.
+// ritual's fatigue cost (never more than 2% of maximum fatigue), so the ritual never makes fatigue, and lands as if
+// the foe had not seen the player (edgeRitualUnseen: the unaware lines and the short blade Opportunist apply).
 export const EDGE_RITUAL = Object.freeze({ strikes: 3, standBonus: .25, refundShareMost: .02 });
 
 export function beginEdgeRitual(entity, crouching, seconds = 8, cost = 0) {
@@ -90,6 +91,13 @@ export function edgeRitualStand(entity, weapon, foe) {
   if (weaponSkillUsed(weapon?.templateIndex) !== SKILLS.ShortBlade) return 0;
   const ritual = edgeRituals.get(entity);
   return ritual && !ritual.crouching && localAbilityActor(entity, ritual.load) && abilityMayStrike(foe) ? EDGE_RITUAL.standBonus : 0;
+}
+
+/** Whether a crouching ritual makes this short-blade hit count as on an unaware foe. Spends nothing. */
+export function edgeRitualUnseen(entity, weapon, foe) {
+  if (weaponSkillUsed(weapon?.templateIndex) !== SKILLS.ShortBlade) return false;
+  const ritual = edgeRituals.get(entity);
+  return !!ritual && ritual.crouching && localAbilityActor(entity, ritual.load) && abilityMayStrike(foe);
 }
 
 /** Spends one ritual strike on a damaging short-blade hit. `folded`: the stand bonus already sits in the blow's weight. */

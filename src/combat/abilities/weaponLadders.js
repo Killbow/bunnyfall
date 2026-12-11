@@ -1,3 +1,4 @@
+import { AFTERIMAGES, STRIKE_IMAGES } from './afterimages.js';
 const dash = (length, halfW = .55) => ({ mech: 'dash', aim: 'lane', length, halfW });
 const leap = (length, apex = 1.3) => ({ ...dash(length), mech: 'leap', apex });
 // A side hop lands beside the locked enemy (or sideways from the view), alternating sides unless `side` is set.
@@ -33,7 +34,7 @@ function ladder(style, rows) {
 export const expandedWeaponLadders = [
   ...ladder('shortsword', [
     ['quickstep-slash', 'Dash a short distance and cut along your path.', { advance: dash(2.7), rangeM: 2.7, fx: 'lunge' }],
-    ['vaulting-riposte', 'Vault to the side of the enemy under your aim and punish an interruptible wind-up or an overextended enemy.', { advance: hop(2.8, 1, .7), rangeM: 2.4, counterBonus: .85, fx: 'shadowstep' }],
+    ['vaulting-riposte', `Vault to the side of the enemy under your aim and punish an interruptible wind-up or an overextended enemy. Leaves ${STRIKE_IMAGES.ids['weapon.shortsword.vaulting-riposte']} afterimage that stops one enemy blow.`, { advance: hop(2.8, 1, .7), rangeM: 2.4, counterBonus: .85, fx: 'shadowstep' }],
     ['dancing-route', 'Dash through up to two enemies, then change direction for a second dash.', { beats: 2, redirect: true, fx: 'lunge', stages: [
       { strike: 'StrikeRight', advance: dash(3.1), rangeM: 3.1, targetCap: 2, share: .46, tempo: 1.45, fx: 'lunge' },
       { strike: 'StrikeLeft', advance: dash(2.8), rangeM: 2.8, targetCap: 2, share: .54, tempo: 1.45, fx: 'lunge' },
@@ -46,7 +47,7 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('wakizashi', [
     ['crosscut', 'Cut twice. Pair with a second short blade to use the offhand on the second hit.', { ...combo(2), alternateHands: true, fx: 'flurry' }],
-    ['twin-guard', 'Gain a shield worth 12% of maximum health with any offhand setup and answer with a cut that punishes an exposed enemy.', { alternateHands: true, openOffhand: true, selfEffect: shield(12), counterBonus: .65, fx: 'measure' }],
+    ['twin-guard', `Gain ${AFTERIMAGES['weapon.wakizashi.twin-guard']} afterimages with any offhand setup and answer with a cut that punishes an exposed enemy. Each afterimage stops one enemy blow, and a blow that glances off brings one back.`, { alternateHands: true, openOffhand: true, selfEffect: shield(12), counterBonus: .65, fx: 'measure' }],
     ['mirrored-tempo', 'Alternate hands with a second short blade. The final cut carries the largest share of damage.', { ...combo(3, 1.45), alternateHands: true, fx: 'flurry', stages: [
       { strike: 'StrikeRight', rangeM: 2, share: .23, tempo: 1.3, fx: 'flurry' },
       { strike: 'StrikeLeft', rangeM: 2, share: .32, tempo: 1.48, fx: 'flurry' },

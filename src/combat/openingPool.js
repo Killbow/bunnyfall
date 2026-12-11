@@ -1,12 +1,13 @@
 // @ts-check
 // ONE OPENING POOL (fix plan R1 S3a.8; the curve is R3.1, owner decision D2). What rewards a blow on a foe that faces
 // away or has not noticed you adds into one pool, applied once at the core's backstab step: backstab +2, else sneak
-// attack +1, never both; the unaware lines (short blades, Silent Death, Nocturnal's set, Cheap Shot, Firmament
+// attack +1, never both; the unaware lines (Silent Death, Nocturnal's set, Cheap Shot, Firmament
 // unawareDmg) add their share instead of multiplying. The pool's sum passes one smooth curve (balance/offence.js
 // openingComposite: whole to +100%, bending towards x3.0), so a sneak attack stays x2 and a backstab lands x2.5. A
 // critical on an opened blow adds its bonus into the same pool (R3.2, D3); a weapon technique's multiplier counts
 // inside it when an opener landed (the lead's ruling, never below its own value); Blackjack's "takes the blow twice"
-// rider takes only what the curve still gives.
+// rider takes only what the curve still gives. One weapon lift sits after the curve: the short blade's Opportunist
+// (openingAfter), which multiplies an opened blow so the bend cannot flatten it.
 import { openingComposite, OPENING_MOST } from './balance/offence.js';
 
 /** Bonuses above one: backstab, sneak, and the pool's asymptote (MOST, never reached). */
@@ -16,13 +17,28 @@ export const OPENING = Object.freeze({ BACKSTAB: 2, SNEAK: 1, MOST: OPENING_MOST
  * `factor` is the core's opening (with an opening critical's share); `bonus` the pool's sum behind it; `mult` the
  * technique's multiplier and `total` the whole blow over the plain hit. `crit` is the multiplier a critical pooled
  * into `factor` would have had on a plain blow (1 without one), so `factor / crit` is what the opening alone added.
- * @typedef {{ unaware: boolean, lines: number, backstab: boolean, sneak: boolean, bonus: number, factor: number, mult: number, total: number, crit: number }} Opening
+ * `after` is an after-curve multiplier a weapon asked for (openingAfter); `lift` is that multiplier once an opener landed.
+ * @typedef {{ unaware: boolean, lines: number, backstab: boolean, sneak: boolean, bonus: number, factor: number, mult: number, total: number, crit: number, after?: number, lift?: number }} Opening
  */
 
 /** @param {boolean} unaware @returns {Opening} */
 export function newOpening(unaware = false) {
-  return { unaware: !!unaware, lines: 0, backstab: false, sneak: false, bonus: 0, factor: 1, mult: 1, total: 1, crit: 1 };
+  return { unaware: !!unaware, lines: 0, backstab: false, sneak: false, bonus: 0, factor: 1, mult: 1, total: 1, crit: 1, after: 1, lift: 1 };
 }
+
+/**
+ * A multiplier that applies AFTER the curve once an opener (backstab or sneak attack) lands: the short blade's
+ * Opportunist (meleeRework.js). Unlike a pooled line it is never flattened by the x3 bend. The largest asked wins.
+ * @param {any} info the blow info the weapon blow mods receive @param {number} mult
+ */
+export function openingAfter(info, mult) {
+  const o = info?.opening;
+  if (!o || !(mult > 1)) return false;
+  o.after = Math.max(o.after ?? 1, mult);
+  return true;
+}
+// The curve as an opened blow sees it: the bend, then the after-curve lift (1 until an opener lands).
+const curve = (/** @type {Opening} */ o, /** @type {number} */ bonus) => openingComposite(bonus) * (o.lift ?? 1);
 
 /**
  * An "unaware" line pays into the blow's pool when the blow carries one, and returns true; with no pool (estimates,
@@ -61,8 +77,9 @@ export function openingBlow(damage, backstabbingLevel, rolls, say, o, texts) {
   }
   if (!(damage > 0)) return damage;
   o.sneak = !o.backstab && o.unaware;
+  o.lift = o.backstab || o.sneak ? (o.after ?? 1) : 1;
   o.bonus = openingBonus(o);
-  o.factor = openingComposite(o.bonus);
+  o.factor = curve(o, o.bonus);
   o.total = o.factor * o.mult;
   if (o.sneak) say?.(texts.sneak());
   return o.factor === 1 ? damage : damage * o.factor;
@@ -78,7 +95,7 @@ export function criticalOpening(critMult, o) {
   const was = o.factor;
   o.crit = critMult;
   o.bonus += critMult - 1;
-  o.factor = Math.max(was, openingComposite(o.bonus));
+  o.factor = Math.max(was, curve(o, o.bonus));
   o.total = o.factor * o.mult;
   return o.factor / was;
 }
@@ -93,7 +110,7 @@ export function techniqueOpening(mult, o) {
   if (!o) return mult;
   o.mult = mult;
   const raw = mult * o.factor;
-  o.total = o.factor > 1 ? Math.min(raw, Math.max(mult, openingComposite(o.bonus + Math.max(0, mult - 1)))) : raw;
+  o.total = o.factor > 1 ? Math.min(raw, Math.max(mult, curve(o, o.bonus + Math.max(0, mult - 1)))) : raw;
   return o.total / o.factor;
 }
 
@@ -113,7 +130,8 @@ export function abilityOpening(mult, situational, o) {
   const pooled = core + s;
   // A critical the core pooled into this opening keeps its own channel here (D3): the floor is the unopened hit.
   const floor = mult * (factor > 1 && o && o.crit > 1 ? o.crit : 1);
-  const total = pooled > 0 ? Math.max(floor, Math.min(raw, openingComposite(pooled + Math.max(0, mult - 1)))) : raw;
+  const lift = factor > 1 && o ? (o.lift ?? 1) : 1;
+  const total = pooled > 0 ? Math.max(floor, Math.min(raw, openingComposite(pooled + Math.max(0, mult - 1)) * lift)) : raw;
   if (o) { o.mult = mult; o.total = total; }
   return total / factor;
 }
@@ -140,7 +158,7 @@ export function openingRoom(share) {
   if (!_landing || !(share > 0)) return share;
   const o = _landing;
   const m = o.mult > 0 ? o.mult : 1;
-  const pooled = openingComposite(o.bonus + Math.max(0, o.mult - 1) + share * m);
+  const pooled = curve(o, o.bonus + Math.max(0, o.mult - 1) + share * m);
   return Math.max(0, Math.min(share, (pooled - o.total) / m));
 }
 

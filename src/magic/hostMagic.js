@@ -243,17 +243,18 @@ export function createPlayerMagic({
     bodyHeight: () => doorHeight,
     facingYaw: () => doorForward ? Math.atan2(doorForward[0], doorForward[2]) : 0,
     hurtFoe: (t, n) => { if (t && !t.dead && n > 0) foeSinks(t, true)?.hurt?.(Math.round(n), { fromPlayer: true }); },
-    castOnPlayer: (bundle, { power = false, placement = null, companionRange = 0 } = {}) => {
+    castOnPlayer: (bundle, { power = false, placement = null, companionRange = 0, companionBundle = null } = {}) => {
       if (!bundle) return;
-      applySpellToPlayer(bundle, effectiveLevel(playerEntity) ?? 1, null, {
+      // `companionBundle`: what companions get when it differs from the caster's (a short blade guard's shield).
+      if (bundle.effects?.length) applySpellToPlayer(bundle, effectiveLevel(playerEntity) ?? 1, null, {
         bypassSavingThrows: true, bypassChance: true, ...(power ? { powerCast: true } : {}),
       });
       if (placement) bunny.cast(bundle, placement.eye, placement.dir);
       if (companionRange > 0 && _doorFeet) {
-        const nearby = companionMarksFor(bundle, false).filter(({ ai }) =>
+        const nearby = companionMarksFor(companionBundle ?? bundle, false).filter(({ ai }) =>
           Math.hypot(ai.feet[0] - _doorFeet[0], ai.feet[1] - _doorFeet[1], ai.feet[2] - _doorFeet[2]) <= companionRange
           && burstClear(collider, _doorFeet, ai.feet));
-        giveToCompanions(nearby, bundle);
+        giveToCompanions(nearby, companionBundle ?? bundle);
       }
     },
     utilityTravel: (action) => {

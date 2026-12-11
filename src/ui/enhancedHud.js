@@ -70,6 +70,7 @@ import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
 import { SD_RING_MAP_CSS } from './sdMapMark.js';
 import { noteFirstUse } from './tutorials.js';
 import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
+import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 
 export const HUD_SCALE_MIN = 0.5;
@@ -591,7 +592,8 @@ function build(doc) {
   const stealthWord = el('span', 'hud-stealthword');
   stealth.append(stealthEye, stealthWord);
   stealth.style.display = 'none';
-  reticle.append(cross, centreWord, stealth);
+  const opp = createOpportunistReadout(doc);   // short blade seals and afterimages
+  reticle.append(cross, centreWord, stealth, opp.el);
   root.append(reticle);
 
   const quick = el('div', 'hud-quick');
@@ -704,7 +706,7 @@ function build(doc) {
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
     breath, breathFill, grip, gripFill, gripLabel, vitaeBar, vitaeFill, vitaeLabel, readied, reticle, cross, centreWord, cornerWord,
-    stealth, stealthWord,
+    stealth, stealthWord, opp,
     quick, quickCells: cells, quickTags: tags, hotDock, gemDock,
     spellChip: { chip: spellChip, tag: spellTag, img: spellGlyph, text: spellText, name: spellName, icon: spellIcon } };
 }
@@ -1018,6 +1020,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     parts.stealth.className = `hud-stealth${stealth ? ` ${stealth}` : ''}`;
     parts.stealthWord.textContent = stealthIndicatorLabel(stealth);
   }
+  parts.opp.update(opportunistView(vitals), !aim);
 
   const live = survivalOn() ? feltNow(vitals) : null;
   drawStatus(vitals, opts, live);

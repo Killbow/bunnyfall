@@ -13,6 +13,8 @@ files:
   - "src/magic/effects.js"
   - "src/characters/playerEntity.js"
   - "src/characters/statMods.js"
+  - "src/combat/abilities/abilityShieldNote.js"
+  - "src/ui/abilityCodex.js"
 routes: []
 tables: []
 related:
@@ -23,6 +25,8 @@ invariants:
   - "A standing Edge Ritual adds +0.25 inside an ability blow's weight (previewDamage ritual) and x1.25 to a plain swing; crouching refunds a third of its cost per hit, never more than it cost (ABL-12)."
   - "An ability shield (a type 35 effect with combatPercent) merges into the active ability shield (`abilityPool` set), separated from spell Shields (`abilityPool` unset): it refreshes the rounds and adds only what its pool exceeds `abilityPool`, the largest ability pool that shield has taken. Spell Shields take the guarded blow but at least half the unguarded blow (`spellShieldCost`, `damageSpellShieldPool`), while ability Shields absorb mitigated overflow after hit caps (`damageAbilityShieldPool`) (ABL-05)."
   - "`damageAbilityShieldPool` leaves a spent shield that carries `abilityPool` in place, empty, until its rounds run out; a recast neither refills nor lengthens it. `damageSpellShieldPool` ends spent spell Shields normally."
+  - "rig.js release reads the ability shield before and after a shield cast (abilityShieldNote.js): when the cast added no points it shows no shield proc and says why (spent, with the seconds until it runs out, or already up). The Abilities page shows ability shields as a percent of maximum health and that a broken one waits out its time."
+  - "Edge Ritual crouching refunds a third of the tuned spend per hit (0.67 shown fatigue at spend 2), capped at 2% of maximum fatigue; its description says a third of the cost, not 2%."
   - "Ability percent fortifies (fortifyAttribute with combatPercent) keep one entry per value, each with its own rounds, and liveStat applies only the largest live one per stat (ABL-06, STA-05)."
   - "On-strike procs fire once per ability use per enemy (ABL-19): a later hit (chain.procked) or arrow (technique.procked, one Set per use) on the same enemy passes blowWeight 0, so Strikes payloads skip and listeners see info.blow false."
   - "The archer's-axe opening adds: on an ability arrow it is a situational bonus in the opening pool (previewDamage situational), rolled x share on any other shaft (ABL-11). Ability arrows take the unaware opening in the core like plain ones (ABL-10, closed by S3a.8)."
