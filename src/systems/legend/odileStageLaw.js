@@ -264,16 +264,16 @@ export function odileShove(/** @type {OdileState} */ st, /** @type {readonly num
 
 // The words of the duel, English with their keys (tools/l10nExtract.mjs reads the `legend.odile.` prefix).
 export const ODILE_TEXT = Object.freeze({
-  enter: Object.freeze(['The hall is full of people who should not be here. On the stage, Odile Thrane sings to none of them.', 'legend.odile.enter']),
+  enter: Object.freeze(['The hall is full of people who shouldn\'t be here. On the stage, Odile Thrane sings to none of them.', 'legend.odile.enter']),
   begin: Object.freeze(['Step onto the stage and play with her: strike on the marks, on the beat.', 'legend.odile.begin']),
   verse1: Object.freeze(['"A staff fell laughing from a sorcerer\'s hand, and the road ran west to meet it." The crowd begins to dance, slow and wrong.', 'legend.odile.verse1']),
-  verse2: Object.freeze(['"I picked it up, and it sang to me, and I have sung it ever since." The crowd weeps. The marks are lost in it: play by ear.', 'legend.odile.verse2']),
+  verse2: Object.freeze(['"I picked it up, and it sang to me, and I\'ve sung it ever since." The crowd weeps, and the marks are lost under it. Play by ear.', 'legend.odile.verse2']),
   verse3: Object.freeze(['"Every town I sang it in gave up a little of itself." Half the crowd rushes the stage. Shove them back.', 'legend.odile.verse3']),
-  verse4: Object.freeze(['"They laugh, they cannot sleep, they forget the names beside them." The crowd laughs and surges forward.', 'legend.odile.verse4']),
+  verse4: Object.freeze(['"They laugh, they can\'t sleep, they forget the names of the people beside them." The crowd laughs and surges forward.', 'legend.odile.verse4']),
   verse5: Object.freeze(['"And the last verse, the one I never found..." The whole hall rushes the stage.', 'legend.odile.verse5']),
   won: Object.freeze(['The verse is yours. Odile turns toward you for the first time.', 'legend.odile.won']),
   lost: Object.freeze(['The verse slips away from you. The crowd sings it louder.', 'legend.odile.lost']),
-  restart: Object.freeze(['The song falls apart and Odile starts it again from the top, as if you were never there.', 'legend.odile.restart']),
+  restart: Object.freeze(['The song falls apart, and Odile starts again from the top as if you were never there.', 'legend.odile.restart']),
   jostle: Object.freeze(['The crowd shoves into you and knocks you off the beat.', 'legend.odile.jostle']),
   finished: Object.freeze(['You sing the last line with her: "...and it rode the red star up." The hall is still.', 'legend.odile.finished']),
   wayOut: Object.freeze(['The doors to the street', 'legend.odile.wayOut']),

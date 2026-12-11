@@ -8,12 +8,12 @@ import { t } from '../textManager.js';
 
 export const RODNEY_PLATE_TEXT = Object.freeze({
   title: () => t('legend.rodney.plate.title', 'The Throne Room'),
-  ward: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.rodney.plate.ward', 'Ward: {n} of {of} hoops', { n, of }),
-  bare: () => t('legend.rodney.plate.bare', 'Nyxaratah is bare. Loose the Wabbajack.'),
-  me: (/** @type {number} */ pct) => t('legend.rodney.plate.me', 'The Wabbajack is in your hands, turning you: {pct}%', { pct }),
+  ward: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.rodney.plate.ward', 'Ward: {n} of {of} rings', { n, of }),
+  bare: () => t('legend.rodney.plate.bare', 'Nyxaratah is unguarded. Swing the Wabbajack at Rodney.'),
+  me: (/** @type {number} */ pct) => t('legend.rodney.plate.me', 'You hold the Wabbajack. It\'s changing you: {pct}%', { pct }),
   selantha: () => t('legend.rodney.plate.selantha', 'The Wabbajack is with Selantha, by the way in.'),
   ally: () => t('legend.rodney.plate.ally', 'The Wabbajack is with your ally in this room.'),
-  rule: () => t('legend.rodney.plate.rule', 'Stand by a holder to take the staff or give it back. Swing it at Rodney to loose it.'),
+  rule: () => t('legend.rodney.plate.rule', 'Stand next to whoever holds the staff to take it, or to give it back. Swing it at Rodney to use it.'),
   fate: () => t('legend.rodney.plate.fate', 'Strike the Guild\'s banner, the reeve\'s lantern, or his cracked throne.'),
   meet: () => t('legend.rodney.plate.meet', 'Nyxaratah cracks.'),
   end: () => t('legend.rodney.plate.end', 'Rodney of Cromwark is a man again.'),

@@ -182,16 +182,16 @@ export const onOrreryFloor = (/** @type {number[]} */ at) => {
 
 // The template form `legend.orrery.${...}` lets tools/l10nExtract.mjs read the keys' prefix.
 export const ORRERY_TEXT = Object.freeze({
-  enter: Object.freeze(['Brass rings the size of houses turn over a floor of stars. At the centre an old man keeps them turning.', 'legend.orrery.enter']),
+  enter: Object.freeze(['Brass rings the size of houses turn above a floor of stars. In the middle, an old man keeps them turning.', 'legend.orrery.enter']),
   hint: Object.freeze(['Strike both joins of a ring before it carries them away. Keep your eyes on the floor.', 'legend.orrery.hint']),
   struck: Object.freeze(['The join rings under your blow. Strike its twin.', 'legend.orrery.struck']),
   cracked: Object.freeze(['The ring cracks at its joins and falls.', 'legend.orrery.cracked']),
   sliced: Object.freeze(['A ring sweeps through you.', 'legend.orrery.sliced']),
-  watched: Object.freeze(['Something above the dome is paying attention. You look down.', 'legend.orrery.watched']),
+  watched: Object.freeze(['Something above the dome is watching. You look down.', 'legend.orrery.watched']),
   mark: Object.freeze(['You feel marked.', 'legend.orrery.mark']),
-  settle: Object.freeze(['The last ring falls, and the attention above the dome settles on all of you at once.', 'legend.orrery.settle']),
+  settle: Object.freeze(['The last ring falls, and whatever is above the dome turns its full attention on all of you.', 'legend.orrery.settle']),
   corvin1: Object.freeze(['"Corvin," the old man says. "Corvin Ashgale. I had forgotten I was anyone."', 'legend.orrery.corvin1']),
-  corvin2: Object.freeze(['"I saw it. A staff that laughed, thrown up from the road, caught in the sky, and dropped again inside a falling engine. Into the mountains."', 'legend.orrery.corvin2']),
+  corvin2: Object.freeze(['"I saw it. A staff that laughed, thrown up from the road, caught in the sky, and dropped again inside a falling engine, into the mountains."', 'legend.orrery.corvin2']),
   corvin3: Object.freeze(['"It is looking at you now. Let it look at me." He turns his face up.', 'legend.orrery.corvin3']),
   gone: Object.freeze(['Corvin does not come back down. The orrery is quiet.', 'legend.orrery.gone']),
   wayOut: Object.freeze(['The way back', 'legend.orrery.wayOut']),

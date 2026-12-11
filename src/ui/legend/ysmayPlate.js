@@ -8,7 +8,7 @@ import { t } from '../textManager.js';
 export const YSMAY_PLATE_TEXT = Object.freeze({
   title: () => t('legend.ysmay.plate.title', 'The Veil'),
   threads: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.ysmay.plate.threads', 'Threads cut: {n} of {of}', { n, of }),
-  rule: () => t('legend.ysmay.plate.rule', 'Gold is her voice: stand in it. Violet lies. Strike only the bright anchor.'),
+  rule: () => t('legend.ysmay.plate.rule', 'Gold is her voice: stand in it. Violet is a lie. Strike only the bright thread\'s anchor.'),
   menders: (/** @type {number} */ n) => t('legend.ysmay.plate.menders', 'Mending a thread: {n}', { n }),
   door: () => t('legend.ysmay.plate.door', 'Ysmay Arden stays, as a door.'),
 });

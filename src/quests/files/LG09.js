@@ -21,25 +21,26 @@ export default {
   },
   messages: {
     1001: [
-      'A courier in the green of the Adventurers Guild finds you, with Selantha Virelith\'s note. "Ysmay Arden has sent',
-      'word back through her door. Inside the veil, on the doors of the dead city, someone paints the same mark that',
-      'stands at the foot of the plea James carried: the reeve\'s. Hollis Grane at _fg_ in __fg_ keeps James\'s',
-      'letters, and the plea with them."',
+      'A Guild courier brings a note from Selantha Virelith. "Ysmay Arden has sent word back through her door.',
+      'Inside the veil, someone is painting a mark on the doors of the dead city, the same mark that is at the',
+      'bottom of the plea James carried: the reeve\'s. Hollis Grane copied James\'s letters, the plea among them. He',
+      'is at _fg_ in __fg_."',
     ],
     1002: [
-      'The reeve\'s marks lead to the Heart of the Cromwark reach, high in the Wrothgarian Mountains, where the haze is',
-      'thickest. Walk into the Heart, and Ysmay will open her door for you there.',
+      'The reeve\'s marks lead to the Heart of the Cromwark reach, high in the Wrothgarian Mountains, where the haze',
+      'is thickest. Walk into the Heart, and Ysmay will open her door for you there.',
     ],
     1003: [
-      'In the Heart, the haze parts like a curtain, and a door of woven light stands where Ysmay said it would.',
+      'In the Heart, the haze parts like a curtain, and a door of woven light stands where Ysmay said it would be.',
     ],
     1004: [
-      'The square is quiet behind you. Hollis Grane is waiting at _fg_ in __fg_, with James\'s line still open in the ledger.',
+      'The square is quiet behind you. The plea James carried has finally reached the person who wrote it. Hollis',
+      'Grane will want to hear, at _fg_ in __fg_.',
     ],
     1010: [
-      'Hollis Grane closes James\'s line in the ledger at last: delivered. Selantha\'s couriers go into the veil with',
-      'bread and blankets, and come back with the names of everyone in the square. In the halls of the Guild, someone',
-      'adds a page to your account.',
+      'Hollis Grane writes one more word next to James\'s name in the ledger: delivered. Selantha\'s couriers go into',
+      'the veil with bread and blankets, and come back with the names of everyone in the square. Selantha adds',
+      'every one of them to her account of Cromwark.',
     ],
     1011: [
       'Somewhere in the haze, someone is still watching the dark for the people she hides.',
@@ -59,11 +60,11 @@ export default {
       objectives: [{ id: 'ask', kind: 'talk', ref: '_hollis_', text: 'Ask _hollis_ about the plea' }],
       talk: {
         _hollis_: [
-          { id: 'plea', by: '_hollis_', say: 'I copied every letter James carried into the ledger before they went to the Guild. Here is the plea. Read the foot of it.', replies: [
+          { id: 'plea', by: '_hollis_', say: 'I copied every letter James carried into the ledger before they went to the Guild. Here\'s the plea. Read the bottom of it.', replies: [
             { text: '"We are still here. Ilsabet Corrow, reeve."', to: 'reeve' },
           ] },
-          { id: 'reeve', by: '_hollis_', say: 'The reeve of the city. If her mark is on doors in there, then someone answered for her all these years. Go and see who. And take the plea: it was always meant to be read to someone.', replies: [
-            { text: 'I will take it to her.', do: [{ choose: ['plea', 'taken'] }] },
+          { id: 'reeve', by: '_hollis_', say: 'The reeve of the city. If her mark is on doors in there, then someone\'s been answering for her all these years. Go and see who. And take the plea. It was always meant to be read to someone.', replies: [
+            { text: 'I\'ll take it to her.', do: [{ choose: ['plea', 'taken'] }] },
           ] },
         ],
       },
@@ -80,10 +81,10 @@ export default {
       id: 'square',
       text: 'Go through Ysmay\'s door to the square at the heart of the city',
       tasks: [{ do: ['say 1003', 'legend arena ilsabet'] }],
-      objectives: [{ id: 'answered', kind: 'act', ref: 'ilsabet-answered', text: 'Light the lanterns round the Heart, and read the plea to the one who watches.' }],
+      objectives: [{ id: 'answered', kind: 'act', ref: 'ilsabet-answered', text: 'Light the lanterns around the square, then read the plea to the one who watches over it.' }],
       talk: {
         _hollis_: [
-          { id: 'back', by: '_hollis_', say: 'You came back with the plea still in your hand. Will you go in again?', replies: [
+          { id: 'back', by: '_hollis_', say: 'You came back with the plea still in your hand. Will you try again?', replies: [
             { text: 'Take me back through Ysmay\'s door.', do: [{ stage: 'square' }] },
             { text: 'Not yet.' },
           ] },
@@ -99,7 +100,7 @@ export default {
       talk: {
         _hollis_: [
           { id: 'end', by: '_hollis_', say: 'Well? Was anyone there?', replies: [
-            { text: 'Ilsabet Corrow, and her people. She heard her own plea read, and they came out of the haze.', do: [{ choose: ['square', 'told'] }, { gold: 1200 }, { stage: 'success' }] },
+            { text: 'Ilsabet Corrow and her people. She heard her own plea read out, and they came out of the haze.', do: [{ choose: ['square', 'told'] }, { gold: 1200 }, { stage: 'success' }] },
           ] },
         ],
       },

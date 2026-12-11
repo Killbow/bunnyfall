@@ -20,25 +20,25 @@ export default {
   },
   messages: {
     1001: [
-      'A courier in the green of the Adventurers Guild finds you. "Ilsabet\'s people know the servants\' ways into',
-      'Rodney\'s castle. Selantha Virelith is gathering everyone you have met, in the back room of _tav_ in __tav_.',
-      'She has the Wabbajack out of the vault."',
+      'A Guild courier finds you. "Ilsabet\'s people know the servants\' ways into Rodney\'s castle. Selantha Virelith',
+      'has taken the Wabbajack out of the vault, and she\'s gathering everyone you\'ve met in the back room of _tav_',
+      'in __tav_."',
     ],
     1002: [
-      'Ilsabet\'s people will meet you in the Heart of the Cromwark reach, high in the Wrothgarian Mountains, and take',
-      'you up the servants\' stair. Walk into the Heart.',
+      'Ilsabet\'s people will meet you in the Heart of the Cromwark reach, high in the Wrothgarian Mountains, and',
+      'take you up the servants\' stair. Walk into the Heart.',
     ],
     1003: [
-      'In the Heart, Ilsabet\'s people are waiting with their lanterns, and Ysmay\'s door opens on a narrow stair.',
+      'In the Heart, Ilsabet\'s people are waiting with their lanterns, and Ysmay\'s door opens onto a narrow stair.',
       'Selantha carries the Wabbajack up it in a case, as if it might bite.',
     ],
     1004: [
-      'The castle is coming apart behind you. Selantha will wait at _tav_ in __tav_ to write the last page.',
+      'The castle is coming apart behind you. Selantha will be waiting to write the last page, at _tav_ in __tav_.',
     ],
     1010: [
-      'Selantha reads your last page aloud in the back room of _tav_, and has it copied for every Guild hall in the',
-      'Bay. The first true account of Cromwark ends with your name. In the halls, they already call you a Legend of',
-      'the Bay.',
+      'Selantha reads your last page aloud in the back room of _tav_ and has it copied for every Guild hall in the',
+      'Bay. Her account of Cromwark, the first true one, ends with your name. In the Guild halls, they\'re already',
+      'calling you a Legend of the Bay.',
     ],
     1011: [
       'High in the Wrothgarian Mountains, Rodney still waits on his throne for someone to come.',
@@ -54,22 +54,22 @@ export default {
     },
     {
       id: 'gather',
-      text: 'Hear what everyone sent for the last fight',
+      text: 'Hear who is coming to the last fight',
       objectives: [{ id: 'ask', kind: 'talk', ref: '_selantha_', text: 'Talk to _selantha_ in the back room' }],
       talk: {
         _selantha_: [
-          { id: 'all', by: '_selantha_', say: 'Everyone came, or sent word. Odile will sing, if the staff gives her a stage. Corvin left one line in his papers for whoever went after Rodney: do not look up while it turns. The Society sent the names of Hulda\'s crew. And Aldous wrote, from wherever he ran to.', replies: [
+          { id: 'all', by: '_selantha_', say: 'Everyone came, or sent word. Odile will sing, if the staff gives her a stage. Corvin left a line in his papers for whoever went after Rodney: don\'t look up while it turns. The Society sent the names of Hulda\'s crew. And Aldous wrote, from wherever he ran to.', replies: [
             { text: 'What did Aldous write?', to: 'aldous' },
           ] },
-          { id: 'aldous', by: '_selantha_', say: '"Do not hold it long. It turns whoever holds it. Pass it on before it decides what you are." He signed it with his own name. I think that is the bravest thing he has done.', replies: [
+          { id: 'aldous', by: '_selantha_', say: '"Don\'t hold it long. It changes whoever holds it. Pass it on before it decides what you are." He signed it with his own name. I think that\'s the bravest thing he\'s ever done.', replies: [
             { text: 'And Hale\'s Post?', to: 'post-guild', gate: { choice: ['road', 'guild'] } },
             { text: 'And Hale\'s Post?', to: 'post-me', gate: { choice: ['road', 'me'] } },
             { text: 'And Hale\'s Post?', to: 'post-unknown', gate: { choice: ['road', 'unknown'] } },
           ] },
-          { id: 'post-guild', by: '_selantha_', say: 'You told Edrin the Guild holds the road, so the Guild sent its crossbowmen from the Post. They will stand where the staff puts their wall.', replies: [{ text: 'And Veyl?', to: 'veyl' }] },
-          { id: 'post-me', by: '_selantha_', say: 'You told Edrin you hold the road. The crossbowmen at the Post took that to heart: they will come for you, not for the Guild.', replies: [{ text: 'And Veyl?', to: 'veyl' }] },
-          { id: 'post-unknown', by: '_selantha_', say: 'The Guild holds Hale\'s Post now. Its crossbowmen will come.', replies: [{ text: 'And Veyl?', to: 'veyl' }] },
-          { id: 'veyl', by: '_selantha_', say: 'Brannoc Veyl says his Mageslayers will stand in that hall and starve Rodney\'s magic, if you ask him. He wants to see the Wabbajack with his own eyes. You know what he will do with that one day.', replies: [
+          { id: 'post-guild', by: '_selantha_', say: 'You told Edrin the Guild holds the road, so the Guild is sending its crossbowmen from the Post. They\'ll stand wherever the staff puts their wall.', replies: [{ text: 'And Veyl?', to: 'veyl' }] },
+          { id: 'post-me', by: '_selantha_', say: 'You told Edrin you hold the road, and the crossbowmen at the Post took it to heart. They\'re coming for you, not for the Guild.', replies: [{ text: 'And Veyl?', to: 'veyl' }] },
+          { id: 'post-unknown', by: '_selantha_', say: 'The Guild holds Hale\'s Post now. Its crossbowmen are coming.', replies: [{ text: 'And Veyl?', to: 'veyl' }] },
+          { id: 'veyl', by: '_selantha_', say: 'Brannoc Veyl says his Mageslayers will stand in that hall and smother Rodney\'s magic, if you ask him. He wants to see the Wabbajack with his own eyes. You know he\'ll come for it one day.', replies: [
             { text: 'Ask Veyl to come.', do: [{ choose: ['slayers', 'asked'] }] },
             { text: 'We go without the Mageslayers.', do: [{ choose: ['slayers', 'refused'] }] },
           ] },
@@ -88,10 +88,10 @@ export default {
       id: 'castle',
       text: 'Go up the servants\' stair to Rodney\'s throne room',
       tasks: [{ do: ['say 1003', 'legend arena rodney'] }],
-      objectives: [{ id: 'fallen', kind: 'act', ref: 'rodney-fallen', text: 'Loose the Wabbajack at Rodney until Nyxaratah cracks, and say what becomes of him.' }],
+      objectives: [{ id: 'fallen', kind: 'act', ref: 'rodney-fallen', text: 'Turn the Wabbajack on Rodney until Nyxaratah cracks, then decide what becomes of him.' }],
       talk: {
         _selantha_: [
-          { id: 'back', by: '_selantha_', say: 'He is still up there, and so is the staff. Will you go back?', replies: [
+          { id: 'back', by: '_selantha_', say: 'He\'s still up there, and so is the staff. Will you go back?', replies: [
             { text: 'Take me back up the stair.', do: [{ stage: 'castle' }] },
             { text: 'Not yet.' },
           ] },
@@ -107,10 +107,10 @@ export default {
       talk: {
         _selantha_: [
           { id: 'end', by: '_selantha_', say: 'Sit down. Tell me all of it, from the first letter. Then tell me what became of him.', replies: [
-            { text: 'The Guild has him. He will write it all down, every room.', gate: { choice: ['fate', 'guild'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
-            { text: 'I gave him to Ilsabet\'s people. They will feed him, and he will see them every day.', gate: { choice: ['fate', 'city'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
+            { text: 'The Guild has him. He\'ll write it all down, every room.', gate: { choice: ['fate', 'guild'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
+            { text: 'I gave him to Ilsabet\'s people. They\'ll feed him, and he\'ll have to look at them every day.', gate: { choice: ['fate', 'city'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
             { text: 'I left him on the steps of his throne, and the castle came down.', gate: { choice: ['fate', 'left'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
-            { text: 'He is a man again. That is all he is.', gate: { choice: ['fate', 'unknown'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
+            { text: 'He\'s a man again. That\'s all he is.', gate: { choice: ['fate', 'unknown'] }, do: [{ choose: ['told', 'yes'] }, { gold: 2000 }, { stage: 'success' }] },
           ] },
         ],
       },

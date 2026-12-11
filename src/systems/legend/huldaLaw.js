@@ -296,17 +296,17 @@ export const onHuldaFloor = (/** @type {number[]} */ at) => Math.hypot(at[0] - H
 
 // The template form `legend.hulda.${...}` lets tools/l10nExtract.mjs read the keys' prefix.
 export const HULDA_TEXT = Object.freeze({
-  enter: Object.freeze(['The survey ends in a round hall cut deep under the mountain. Six bays, six shore posts, six lamps, and the rock is listening.', 'legend.hulda.enter']),
-  hint: Object.freeze(['Planks from the stack shore a bay. Ore from the heap, laid at a post, calls her there. Keep the lamps lit.', 'legend.hulda.hint']),
+  enter: Object.freeze(['The survey ends in a round hall cut deep under the mountain: six bays, six shore posts, six lamps. Something is moving in the rock.', 'legend.hulda.enter']),
+  hint: Object.freeze(['Carry planks from the stack to shore up a bay. Ore from the heap, laid at a post, draws her to that bay. Keep the lamps lit.', 'legend.hulda.hint']),
   plank: Object.freeze(['You shoulder a plank.', 'legend.hulda.plank']),
   ore: Object.freeze(['You take up a chunk of ore. It is warm.', 'legend.hulda.ore']),
   shored: Object.freeze(['You wedge the plank in. The bay creaks and holds.', 'legend.hulda.shored']),
-  holds: Object.freeze(['The bay is braced. If she comes out here, the timbers will pin her.', 'legend.hulda.holds']),
-  bait: Object.freeze(['You lay the ore at the foot of the post. Somewhere in the rock, something turns towards it.', 'legend.hulda.bait']),
+  holds: Object.freeze(['The bay is braced. If she comes out here, she\'ll get stuck in the timbers.', 'legend.hulda.holds']),
+  bait: Object.freeze(['You lay the ore at the foot of the post. Somewhere in the rock, something turns toward it.', 'legend.hulda.bait']),
   relit: Object.freeze(['The lamp catches again.', 'legend.hulda.relit']),
   dark: Object.freeze(['A lamp gutters out. Something small moves in the dark there.', 'legend.hulda.dark']),
   tell: Object.freeze(['The rock groans. She is coming out.', 'legend.hulda.tell']),
-  stall: Object.freeze(['She tears out of the rock into the timbers, and the timbers hold her. Strike now!', 'legend.hulda.stall']),
+  stall: Object.freeze(['She tears out of the rock into the timbers, and they hold her fast. Strike now!', 'legend.hulda.stall']),
   tear: Object.freeze(['She wrenches free and sinks back into the rock, splintering the shoring.', 'legend.hulda.tear']),
   wound: Object.freeze(['The pick bites. She screams and pulls back into the stone.', 'legend.hulda.wound']),
   cave: Object.freeze(['The bay caves in with a roar and she charges out across the hall!', 'legend.hulda.cave']),
@@ -314,7 +314,7 @@ export const HULDA_TEXT = Object.freeze({
   rock: Object.freeze(['Your weapon rings off bare rock. She is in the stone, where steel cannot follow.', 'legend.hulda.rock']),
   collapse: Object.freeze(['The hall comes down. You are dragged out through the dust, coughing, alive.', 'legend.hulda.collapse']),
   death1: Object.freeze(['Hulda Grimsbane lets go of the seam. The rock gives her back, and she is only a tired woman in a miner\'s coat.', 'legend.hulda.death1']),
-  death2: Object.freeze(['"We dug where the survey said not to," she says. "It was the staff. It was laughing under the rock." She sinks into the stone and is still.', 'legend.hulda.death2']),
-  death3: Object.freeze(['On the far wall, names are cut into the rock: her crew, every one, and hers at the bottom. Below them is a hollow the shape of a staff, and pressed into it, Sifrit\'s sigil.', 'legend.hulda.death3']),
+  death2: Object.freeze(['"We dug where the survey said not to," she says. "It was the staff. It was laughing under the rock." She sinks back into the stone and is still.', 'legend.hulda.death2']),
+  death3: Object.freeze(['On the far wall, names are cut into the rock: her whole crew, with hers at the bottom. Below them is an empty hollow the shape of a staff, with Sifrit\'s mark pressed into it.', 'legend.hulda.death3']),
   wayOut: Object.freeze(['The way back up', 'legend.hulda.wayOut']),
 });

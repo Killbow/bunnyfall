@@ -325,7 +325,7 @@ export function skipTo(/** @type {Veil} */ f, /** @type {string} */ part) {
 
 // The template form `legend.ysmay.${...}` lets tools/l10nExtract.mjs read the keys' prefix.
 export const YSMAY_TEXT = Object.freeze({
-  enter: Object.freeze(['Through Nyx\'s door the haze closes behind you. Towers of the old city stand close, rising and falling as if something were still deciding them. At the heart of it a woman stands in a ring of light, threads of it running out of her to the ground.', 'legend.ysmay.enter']),
+  enter: Object.freeze(['Through Nyx\'s door, the haze closes behind you. Towers of the old city crowd close, rising and sinking as if they can\'t settle. In the middle, a woman stands in a ring of light, with threads of it running from her into the ground.', 'legend.ysmay.enter']),
   hint: Object.freeze(['Cut the bright thread at its anchor. Stand in gold, never in violet. Hide behind the stones when the flood comes.', 'legend.ysmay.hint']),
   warded: Object.freeze(['That thread holds. Only the bright one will cut.', 'legend.ysmay.warded']),
   cut1: Object.freeze(['A thread parts. The woman in the light says something too faint to hear.', 'legend.ysmay.cut1']),
@@ -335,12 +335,12 @@ export const YSMAY_TEXT = Object.freeze({
   cut5: Object.freeze(['"...Ysmay. That was it. Ysmay."', 'legend.ysmay.cut5']),
   mender: Object.freeze(['Something comes through the haze toward a cut thread, to mend it.', 'legend.ysmay.mender']),
   mended: Object.freeze(['A cut thread draws tight again.', 'legend.ysmay.mended']),
-  verdict: Object.freeze(['Gold and violet bloom on the floor. The gold is her voice.', 'legend.ysmay.verdict']),
-  flood: Object.freeze(['Stones of the city rise out of the floor. The barrier gathers itself.', 'legend.ysmay.flood']),
-  remember1: Object.freeze(['The last thread parts. The light round the woman steadies, and she looks at you as if she had only now seen you.', 'legend.ysmay.remember1']),
+  verdict: Object.freeze(['Gold and violet light spreads across the floor. The gold is her voice: stand in it.', 'legend.ysmay.verdict']),
+  flood: Object.freeze(['Stones of the old city rise out of the floor. The barrier is about to break over you.', 'legend.ysmay.flood']),
+  remember1: Object.freeze(['The last thread parts. The light around the woman steadies, and for the first time she really looks at you.', 'legend.ysmay.remember1']),
   remember2: Object.freeze(['"I am Ysmay Arden. I was court mage of Cromwark. Rodney asked me to hold the veil one night, and I have held it ever since."', 'legend.ysmay.remember2']),
-  remember3: Object.freeze(['"It holds because I do. If I step out, it falls: on Rodney, and on everyone still alive inside it."', 'legend.ysmay.remember3']),
+  remember3: Object.freeze(['"The veil holds because I hold it. If I step out, it falls, on Rodney and on everyone still alive inside."', 'legend.ysmay.remember3']),
   remember4: Object.freeze(['"So I will stay. But not as a wall." The light round her opens, like a door left ajar.', 'legend.ysmay.remember4']),
-  remember5: Object.freeze(['"Whoever has stood here may come through. Tell them inside that someone is coming."', 'legend.ysmay.remember5']),
+  remember5: Object.freeze(['"Anyone who has stood here may come through. Tell the people inside that someone is coming."', 'legend.ysmay.remember5']),
   wayOut: Object.freeze(['Nyx\'s door', 'legend.ysmay.wayOut']),
 });

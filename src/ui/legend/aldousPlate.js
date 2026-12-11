@@ -7,7 +7,7 @@ import { t } from '../textManager.js';
 
 export const ALDOUS_PLATE_TEXT = Object.freeze({
   title: () => t('legend.aldous.plate.title', "The Wabbajack's game"),
-  forms: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.aldous.plate.forms', 'Forms answered: {n} of {of}', { n, of }),
+  forms: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.aldous.plate.forms', 'Shapes beaten: {n} of {of}', { n, of }),
   rats: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.aldous.plate.rats', 'Rats in the sigil: {n} of {of}', { n, of }),
   giant: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.aldous.plate.giant', 'Times tripped and beaten: {n} of {of}', { n, of }),
   copy: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.aldous.plate.copy', 'Blows on your copy: {n} of {of}', { n, of }),

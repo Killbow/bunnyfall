@@ -215,7 +215,7 @@ test('the host stands the causeway, refuses spells in the circle, plays the duel
   const inside = [C[0], 0, C[2] + 1.5];
   tick(0.2, inside);
   assert.equal(host.state().c.phase, 'duel');
-  assert.ok(host.castRefusal() && /null circle/.test(host.castRefusal()));
+  assert.ok(host.castRefusal() && /No magic works inside the circle/.test(host.castRefusal()));
   tick(0.1, VEYL_ARRIVE);
   assert.equal(host.castRefusal(), null);
   // A real blow while he guards is parried.

@@ -22,32 +22,31 @@ export default {
   },
   messages: {
     1001: [
-      'A courier in the green of the Adventurers Guild finds you again, with a note in Selantha Virelith\'s own hand.',
-      '"Corvin\'s chart puts the falling engine down in the mountains, over a mine the Cartographers\' Society',
-      'surveyed and then struck off its maps. Their surveyor Tamsin Rook drinks at _tav_ in __tav_. She will not',
-      'talk about that mine. Make her."',
+      'A Guild courier finds you again with a note from Selantha Virelith. "Corvin\'s chart puts the falling engine',
+      'down in the mountains, over a mine the Cartographers\' Society surveyed and then struck off its maps. Their',
+      'surveyor, Tamsin Rook, drinks at _tav_ in __tav_. She won\'t talk about that mine. Get her to."',
     ],
     1002: [
-      'Tamsin\'s survey is a column of depths in a careful hand, and at the bottom a line ruled across the page:',
-      '"Do not dig past here." Under it, in someone else\'s writing: "Grimsbane\'s crew, 14 souls, went past it."',
-      'The seam they followed runs under every mine in the Bay. Dig, and listen for the rock to answer.',
+      'Tamsin\'s survey is a column of depths in a careful hand. At the bottom, a line is ruled across the page: "Do',
+      'not dig past here." Under it, in someone else\'s writing: "Grimsbane\'s crew, fourteen of them, went past it."',
+      'The seam they followed runs under every mine in the Bay. Dig, and listen for the rock to sound hollow.',
     ],
     1003: [
-      'The last load of ore comes away and the rock behind it is hollow. Cold air comes up out of the hole, and',
-      'the smell of lamp oil, and somewhere far down a sound like a pick striking, slow, the way a crew works.',
+      'The last load of ore comes away, and the rock behind it is hollow. Cold air comes up out of the hole, with',
+      'the smell of lamp oil, and from somewhere far below comes the slow knock of picks, the way a crew works.',
     ],
     1004: [
-      'Hulda Grimsbane is still, and the hall is only a hall. On the far wall the names of her crew are cut into',
-      'the rock, fourteen of them and hers at the bottom. Under the names is a hollow the shape of a staff, empty,',
-      'and pressed into it a sigil you know from the elite dungeons: Sifrit\'s.',
-      'Tamsin Rook is waiting at _tav_ in __tav_ to hear what you found.',
+      'Hulda Grimsbane is still, and the hall is only a hall again. On the far wall the names of her crew are cut',
+      'into the rock, all fourteen, with hers at the bottom. Under the names is an empty hollow the shape of a',
+      'staff, and pressed into it is a mark you know from the elite dungeons: Sifrit\'s. Tamsin Rook is waiting to',
+      'hear what you found, at _tav_ in __tav_.',
     ],
     1010: [
-      'Tamsin Rook rules a new line under the old one on her survey and writes fourteen names beneath it.',
-      'In the halls of the Adventurers Guild, someone adds a page to your account.',
+      'Tamsin Rook rules a new line under the old one on her survey and writes the crew\'s names beneath it, Hulda\'s',
+      'last. Selantha Virelith adds them to her account of Cromwark.',
     ],
     1011: [
-      'Somewhere under the mountains a crew is still digging.',
+      'Somewhere under the mountains, a crew is still digging.',
     ],
   },
   stages: [
@@ -64,14 +63,14 @@ export default {
       objectives: [{ id: 'ask', kind: 'talk', ref: '_tamsin_', text: 'Ask _tamsin_ about the mine the Society struck off its maps' }],
       talk: {
         _tamsin_: [
-          { id: 'mine', by: '_tamsin_', say: 'Grimsbane\'s mine? We struck it off because there is nothing left to map. The crew dug past my last line and the mountain closed behind them.', replies: [
+          { id: 'mine', by: '_tamsin_', say: 'Grimsbane\'s mine? We struck it off because there\'s nothing left to map. Her crew dug past my last line, and the mountain closed behind them.', replies: [
             { text: 'Why did they dig past it?', to: 'why' },
           ] },
-          { id: 'why', by: '_tamsin_', say: 'Hulda said she heard laughing under the rock. A red star had come down on the slope that spring. She said the seam was calling her and she was going to find out what for.', replies: [
+          { id: 'why', by: '_tamsin_', say: 'Hulda said she could hear laughing under the rock. A red star had come down on the slope that spring. She said the seam was calling her, and she meant to find out why.', replies: [
             { text: 'I need to see where they went.', to: 'survey' },
           ] },
-          { id: 'survey', by: '_tamsin_', say: 'Then take the survey. The seam she followed runs under every mine in the Bay. Dig in any of them and it will find you. When the rock sounds hollow, stop digging and go down.', replies: [
-            { text: 'I will follow it down.', do: [{ give: '_survey_' }, { choose: ['survey', 'taken'] }] },
+          { id: 'survey', by: '_tamsin_', say: 'Then take the survey. The seam she followed runs under every mine in the Bay. Dig in any of them and it\'ll find you. When the rock sounds hollow, stop digging and go down.', replies: [
+            { text: 'I\'ll follow it down.', do: [{ give: '_survey_' }, { choose: ['survey', 'taken'] }] },
           ] },
         ],
       },
@@ -88,10 +87,10 @@ export default {
       id: 'hall',
       text: 'Go down into Grimsbane\'s deep hall',
       tasks: [{ do: ['say 1003', 'legend arena hulda'] }],
-      objectives: [{ id: 'still', kind: 'act', ref: 'hulda-seam', text: 'Shore the bays and keep the lamps lit. Break her stall four times before three bays cave in.' }],
+      objectives: [{ id: 'still', kind: 'act', ref: 'hulda-seam', text: 'Shore up the bays and keep the lamps lit. Wound her four times while she is stuck in the timbers, before three bays cave in.' }],
       talk: {
         _tamsin_: [
-          { id: 'closed', by: '_tamsin_', say: 'The hall came down on you and you walked out of it? Then the seam is not done with you. Hold the survey and the way down opens again.', replies: [
+          { id: 'closed', by: '_tamsin_', say: 'The hall came down on you and you walked out? Then the seam isn\'t done with you. Hold up the survey, and the way down will open again.', replies: [
             { text: 'Show me the way back down.', do: [{ stage: 'hall' }] },
             { text: 'Not yet.' },
           ] },
@@ -106,8 +105,8 @@ export default {
       objectives: [{ id: 'told', kind: 'choose', ref: 'crew', text: 'Tell _tamsin_ what you found at the bottom of the mine' }],
       talk: {
         _tamsin_: [
-          { id: 'back', by: '_tamsin_', say: 'You smell of lamp oil and old rock. You went past the line. What is down there?', replies: [
-            { text: 'Fourteen names on the wall, and Hulda\'s. And the shape of a staff someone took, with Sifrit\'s mark on it.', do: [{ choose: ['crew', 'told'] }, { gold: 700 }, { stage: 'success' }] },
+          { id: 'back', by: '_tamsin_', say: 'You smell of lamp oil and old rock. You went past the line. What\'s down there?', replies: [
+            { text: 'Fourteen names cut in the wall, and Hulda\'s under them. And an empty hollow the shape of a staff, with Sifrit\'s mark in it.', do: [{ choose: ['crew', 'told'] }, { gold: 700 }, { stage: 'success' }] },
           ] },
         ],
       },

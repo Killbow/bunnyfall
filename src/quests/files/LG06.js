@@ -23,31 +23,31 @@ export default {
   },
   messages: {
     1001: [
-      'A courier in the green of the Adventurers Guild finds you again, with a note in Selantha Virelith\'s own hand.',
-      '"The staff is in the vault. Now the barrier. There was one road into Cromwark anyone ever held, past the',
-      'outpost where Captain Edrin Hale kept the gate two winters after the city fell. None of my scouts come back',
-      'from it. The Fighters Guild fed his garrison. Their quartermaster Dunstan Reeve is at _fg_ in __fg_."',
+      'A Guild courier brings another note from Selantha Virelith. "The staff is in the vault. Now for the barrier.',
+      'Only one road into Cromwark was ever held: the one past the outpost where Captain Edrin Hale kept the gate',
+      'for two winters after the city fell. None of my scouts come back from it. The Fighters Guild fed his',
+      'garrison, and their quartermaster, Dunstan Reeve, is at _fg_ in __fg_."',
     ],
     1002: [
-      'The roll of Hale\'s Post: forty names in a quartermaster\'s hand, rations struck to half in the first winter,',
-      'and at the bottom Edrin Hale\'s own seal. The road to the post runs through Rodney\'s blight. Turn back a',
-      'raiding party anywhere in the Bay, and the blight falls back far enough to walk it.',
+      'The roll of Hale\'s Post: forty names in a quartermaster\'s hand, rations cut to half in the first winter, and',
+      'Edrin Hale\'s own seal at the bottom. The road to the post runs through Rodney\'s blight. Turn back a raiding',
+      'party anywhere in the Bay, and the blight will pull back far enough for you to walk it.',
     ],
     1003: [
-      'The town holds, and the blight draws back from the roads around it. Far up one of them, in snow that never',
-      'melts, you see a wall with a gate in it, and on the wall a man in a frosted helm, still on watch.',
+      'The town holds, and the blight pulls back from the roads around it. Far up one of them, in snow that never',
+      'melts, you see a wall with a gate in it. On the wall, a man in a frosted helm is still keeping watch.',
     ],
     1004: [
-      'The night comes down the road out of the blight. The braziers are lit and Edrin Hale stands at his gate.',
+      'Night comes down the road out of the blight. The braziers are lit, and Edrin Hale stands at his gate.',
     ],
     1005: [
-      'The garrison of Hale\'s Post lies under the snow by its gate, finished. The Guild will hold the road from here.',
-      'Dunstan Reeve keeps the roll at _fg_ in __fg_, and should hear how the watch ended.',
+      'The garrison of Hale\'s Post lies under the snow by its gate, at rest at last, and the road out of Cromwark',
+      'is open. Dunstan Reeve should hear how the watch ended. He keeps the roll at _fg_ in __fg_.',
     ],
     1010: [
-      'Dunstan Reeve writes "relieved" across the roll of Hale\'s Post, and seals it under Edrin\'s own seal.',
-      'The Adventurers Guild takes the outpost as its foothold at the barrier, and Edrin\'s last report goes to',
-      'Selantha Virelith: the barrier has an anchor. In the halls of the Guild, someone adds a page to your account.',
+      'Dunstan Reeve writes "relieved" across the roll of Hale\'s Post and seals it under Edrin\'s own seal. The',
+      'Adventurers Guild takes the outpost as its foothold at the barrier. Edrin\'s last report goes to Selantha',
+      'Virelith: the barrier has an anchor, something that holds it up. She adds it to her account of Cromwark.',
     ],
     1011: [
       'Somewhere on the road out of Cromwark, a garrison is still on watch.',
@@ -67,16 +67,16 @@ export default {
       objectives: [{ id: 'ask', kind: 'talk', ref: '_reeve_', text: 'Ask _reeve_ about the garrison of Hale\'s Post' }],
       talk: {
         _reeve_: [
-          { id: 'post', by: '_reeve_', say: 'Hale\'s Post? We fed it for two winters. Half rations, then less. Every cart came back with refugees in it, and Edrin never once asked to come off the wall.', replies: [
-            { text: 'Selantha\'s scouts do not come back from it.', to: 'scouts' },
+          { id: 'post', by: '_reeve_', say: 'Hale\'s Post? We fed it for two winters. Half rations, then less. Every cart came back full of refugees, and Edrin never once asked to come off the wall.', replies: [
+            { text: 'Selantha\'s scouts don\'t come back from it.', to: 'scouts' },
           ] },
-          { id: 'scouts', by: '_reeve_', say: 'No. The last cart came back empty. The driver said the garrison was still at the gate, and they were all dead, and they challenged him anyway.', replies: [
+          { id: 'scouts', by: '_reeve_', say: 'No. The last cart came back empty. The driver said the garrison was still at the gate, all of them dead, and they challenged him anyway.', replies: [
             { text: 'Did a messenger called James come from there?', to: 'james', gate: { choice: ['badge', 'returned'] } },
-            { text: 'I carry a Fighters Guild badge. James\'s. He came from there.', to: 'james', gate: { choice: ['badge', 'kept'] } },
+            { text: 'I carry a Fighters Guild badge. It was James\'s. He came from there.', to: 'james', gate: { choice: ['badge', 'kept'] } },
             { text: 'A messenger called James came from there, once.', to: 'james', gate: { choice: ['badge', 'unknown'] } },
           ] },
-          { id: 'james', by: '_reeve_', say: 'James. Edrin sent him with the garrison\'s plea, the night the city closed. If Edrin hears that name from you, he may stop long enough to listen. Take the roll, and get up that road.', replies: [
-            { text: 'I will relieve the garrison.', do: [{ give: '_roll_' }, { choose: ['roll', 'taken'] }] },
+          { id: 'james', by: '_reeve_', say: 'James. Edrin sent him out with the garrison\'s plea the night the city closed. If Edrin hears that name from you, he may stop long enough to listen. Take the roll, and get up that road.', replies: [
+            { text: 'I\'ll relieve the garrison.', do: [{ give: '_roll_' }, { choose: ['roll', 'taken'] }] },
           ] },
         ],
       },
@@ -96,7 +96,7 @@ export default {
       objectives: [{ id: 'trust', kind: 'act', ref: 'edrin-trust', text: 'Make the four crossbowmen kneel without killing them.' }],
       talk: {
         _reeve_: [
-          { id: 'back', by: '_reeve_', say: 'You came back down the road? Edrin is still on his wall, then. Hold the roll up where he can see it and go again.', replies: [
+          { id: 'back', by: '_reeve_', say: 'You came back down the road? Then Edrin\'s still on his wall. Hold the roll up where he can see it, and try again.', replies: [
             { text: 'Show me the road again.', do: [{ stage: 'gate' }] },
             { text: 'Not yet.' },
           ] },
@@ -111,7 +111,7 @@ export default {
       objectives: [{ id: 'watch', kind: 'act', ref: 'edrin-dawn', text: 'Keep the braziers lit and hold the gate until dawn, then answer Edrin.' }],
       talk: {
         _reeve_: [
-          { id: 'back', by: '_reeve_', say: 'The night drove you off the gate? It comes every night. Go back up before the next one.', replies: [
+          { id: 'back', by: '_reeve_', say: 'The night drove you off the gate? It comes every night. Get back up there before the next one.', replies: [
             { text: 'Show me the road again.', do: [{ stage: 'dawn' }] },
             { text: 'Not yet.' },
           ] },
@@ -126,8 +126,8 @@ export default {
       objectives: [{ id: 'told', kind: 'choose', ref: 'watch', text: 'Tell _reeve_ how the watch at Hale\'s Post ended' }],
       talk: {
         _reeve_: [
-          { id: 'end', by: '_reeve_', say: 'You have snow on you that has no business being on anyone in this season. Is it done?', replies: [
-            { text: 'It is done. They held until dawn, and then they lay down. The road is the Guild\'s now.', do: [{ choose: ['watch', 'told'] }, { gold: 900 }, { stage: 'success' }] },
+          { id: 'end', by: '_reeve_', say: 'There\'s snow on you, and it\'s not the season for it. Is it done?', replies: [
+            { text: 'It\'s done. They held the gate until dawn, and then they lay down to rest.', do: [{ choose: ['watch', 'told'] }, { gold: 900 }, { stage: 'success' }] },
           ] },
         ],
       },

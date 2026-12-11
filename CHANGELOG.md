@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Changed: the text of The Legend of the Bay, chapters 1 to 10, reads more naturally: plainer dialogue, clearer goals in the quest log and the fight panels, and a few lines that contradicted each other fixed.
 - Fix: quest enemies that go missing before you kill them (left in a room you walked out of, or not brought back after a reload) now come back after a short while if the quest still needs them. A quest can no longer get stuck waiting on them, as The Last Plea could at the Dead Letters.
 - New: The Legend of the Bay, chapter 4, "What the Miners Woke" (Legend 4, opens at Renown 40). A Cartographers' Society surveyor, a seam to dig for, and Hulda Grimsbane, the Seam-Eater, in the deep hall of her mine. Weapons cannot reach her in the rock: shore the bays with planks, call her out with ore, keep the lamps lit against her brood, and strike while the timbers pin her. Three bays caved and the hall comes down.
 - New: The title Shorer of the Deep, for finishing chapter 4 of The Legend of the Bay.

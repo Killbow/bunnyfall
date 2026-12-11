@@ -8,7 +8,7 @@ import { t } from '../textManager.js';
 export const EDRIN_PLATE_TEXT = Object.freeze({
   title: () => t('legend.edrin.plate.title', "Hale's Post"),
   kneel: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.edrin.plate.kneel', 'Crossbowmen kneeling: {n} of {of}', { n, of }),
-  spare: () => t('legend.edrin.plate.spare', 'Beat them until they kneel. Do not strike a man who kneels.'),
+  spare: () => t('legend.edrin.plate.spare', 'Beat them until they kneel. Don\'t strike a man who is kneeling.'),
   truce: () => t('legend.edrin.plate.truce', 'Edrin Hale is listening.'),
   hold: () => t('legend.edrin.plate.hold', 'The gate'),
   dawn: (/** @type {number} */ s) => t('legend.edrin.plate.dawn', 'Dawn in {s} s', { s }),

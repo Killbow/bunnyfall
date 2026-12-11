@@ -10,8 +10,8 @@ export const ILSABET_PLATE_TEXT = Object.freeze({
   lit: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.ilsabet.plate.lit', 'Lanterns lit: {n} of {of}', { n, of }),
   carry: (/** @type {number} */ n) => t('legend.ilsabet.plate.carry', 'Carrying: {n}', { n }),
   haze: (/** @type {string} */ clock, /** @type {number} */ pct) => (pct > 0 ? t('legend.ilsabet.plate.hazeFaster', 'Haze {clock} · lanterns burn {pct}% faster', { clock, pct }) : t('legend.ilsabet.plate.haze', 'Haze {clock}', { clock })),
-  rule: () => t('legend.ilsabet.plate.rule', 'Break doors for lanterns. Stand still by her people. Lead creatures from the cellars. Strike no one who is hers.'),
-  read: () => t('legend.ilsabet.plate.read', 'Stand before her while every lantern burns.'),
+  rule: () => t('legend.ilsabet.plate.rule', 'Break doors for lanterns. Stand still near her people. Lead creatures away from the cellars. Don\'t strike anyone who is hers.'),
+  read: () => t('legend.ilsabet.plate.read', 'Stand in front of her while every lantern burns.'),
   reading: (/** @type {number} */ pct) => t('legend.ilsabet.plate.reading', 'The plea: {pct}% read', { pct }),
   answered: () => t('legend.ilsabet.plate.answered', 'Ilsabet Corrow remembers her name.'),
 });

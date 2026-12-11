@@ -7,11 +7,11 @@ import { t } from '../textManager.js';
 
 export const HULDA_PLATE_TEXT = Object.freeze({
   title: () => t('legend.hulda.plate.title', 'The deep hall'),
-  carryNone: () => t('legend.hulda.plate.carryNone', 'Hands free: planks and ore are by the hoist'),
-  carryPlank: () => t('legend.hulda.plate.carryPlank', 'Carrying a plank: strike a shore post to wedge it'),
-  carryOre: () => t('legend.hulda.plate.carryOre', 'Carrying ore: strike a shore post to lay it for her'),
-  stalls: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.hulda.plate.stalls', 'Stalls broken: {n} of {of}', { n, of }),
-  caved: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.hulda.plate.caved', 'Bays caved: {n} of {of}', { n, of }),
+  carryNone: () => t('legend.hulda.plate.carryNone', 'Hands free. Planks and ore are by the hoist.'),
+  carryPlank: () => t('legend.hulda.plate.carryPlank', 'Carrying a plank. Strike a shore post to wedge it in.'),
+  carryOre: () => t('legend.hulda.plate.carryOre', 'Carrying ore. Strike a shore post to lay it there as bait.'),
+  stalls: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.hulda.plate.stalls', 'Wounds: {n} of {of}', { n, of }),
+  caved: (/** @type {number} */ n, /** @type {number} */ of) => t('legend.hulda.plate.caved', 'Bays caved in: {n} of {of}', { n, of }),
   bay: (/** @type {number} */ n) => t('legend.hulda.plate.bay', 'Bay {n}', { n }),
 });
 
