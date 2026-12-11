@@ -28,44 +28,43 @@ export default {
   messages: {
     1001: [
       'A courier in the green of the Adventurers Guild finds you and presses a sealed contract into your hand.',
-      '"From the halls of Selantha Virelith. The Guild has watched your name rise, and it has work worthy of it.',
-      'Travellers on the roads report a messenger delivering letters to people long dead. The letters smell of',
-      'Cromwark. He wears a Fighters Guild badge. Start with _fg_ in __fg_: someone there',
-      'keeps the ledger of every messenger they ever sent out."',
+      '"From Selantha Virelith, at the Adventurers Guild. Your name keeps coming up, and she has work for you.',
+      'Travellers on the roads have seen a messenger delivering letters to people who are long dead. The letters',
+      'come from Cromwark, and he wears a Fighters Guild badge. Start at _fg_ in __fg_. They keep a ledger of every',
+      'messenger they ever sent out."',
     ],
     1002: [
-      'Three letters, three dead addressees, one hand. Each is a piece of the same plea, signed by the reeve of',
-      'the city near Cromwark: send soldiers, send healers, send anyone.',
-      'In the margins, the messenger has written his own notes. In the first: "Road clear. Will deliver by',
-      'nightfall." In the second: "They will not open the door. Why will they not open the door?" In the third,',
-      'nothing but laughter, written out, line after line.',
-      'The letters came in by the west road. Whoever walks that road drinks at _tav_.',
+      'Three letters to three dead people, all in the same hand. Together they make one plea, signed by the reeve',
+      'of the city near Cromwark: send soldiers, send healers, send anyone. The messenger has written his own notes',
+      'in the margins. On the first: "Road clear. Will deliver by nightfall." On the second: "They won\'t open the',
+      'door. Why won\'t they open the door?" On the third there is only laughter, written out line after line. The',
+      'letters came in along the west road, and the people who walk that road drink at _tav_.',
     ],
     1003: [
-      'James stops at the stable door with the last letter gone from his satchel, and for the first time he is',
-      'standing still. He watches you break the seal.',
-      'It is the end of the plea, in the reeve\'s hand: "We are still here."',
-      '"Read it to me," he says. You do. "James," he says. "My name was James." Then the lantern light goes',
-      'through him, and there is nobody at the stable door but you. His badge lies on the cobbles.',
-      'Hollis Grane will want to hear of it, at _fg_ in __fg_.',
+      'James stops at the stable door with his satchel empty, and for the first time he stands still. He watches',
+      'you break the seal of the last letter. It is the end of the plea, in the reeve\'s hand: "We are still here."',
+      '"Read it to me," he says. You do. "James," he says. "My name was James." Then the lantern light shines',
+      'straight through him, and there is nobody at the stable door but you. His badge lies on the cobbles. Hollis',
+      'Grane will want to hear about it, at _fg_ in __fg_.',
     ],
     1004: [
-      'Hollis copies the three addresses out of the ledger for you, one under the other. All three are houses in',
-      'this town, and anyone in the street can point you to them. The first letter went to _h1_.',
+      'Hollis copies the three addresses out of the ledger for you. All three are houses in this town, and anyone',
+      'in the street can point the way. The first letter went to _h1_.',
     ],
     1005: [
       'You mark the coaching inn on your map: _inn_, in __inn_. If Orrin is right, James stops in its yard every',
-      'night with one letter left.',
+      'night with one letter left. But first, the Dead Letters on the road behind you.',
     ],
     1006: [
-      'One letter read. The second address on Hollis\'s list is _h2_.',
+      'One letter found. The second address on Hollis\'s list is _h2_.',
     ],
     1007: [
-      'Two letters read. The last address on Hollis\'s list is _h3_.',
+      'Two letters found. The last address on Hollis\'s list is _h3_.',
     ],
     1010: [
-      'The Fighters Guild ledger has a line for James now. The round he set out on is finished.',
-      'In the halls of the Adventurers Guild, someone opens a new page for you.',
+      'Hollis writes two words next to James\'s name in the Fighters Guild ledger: round finished. At the',
+      'Adventurers Guild, Selantha Virelith starts a new book, an account of Cromwark, and writes your name on the',
+      'first page.',
     ],
     1011: [
       'The roads are quiet. Whatever was carrying the last plea has stopped.',
@@ -85,14 +84,14 @@ export default {
       objectives: [{ id: 'ask', kind: 'talk', ref: '_hollis_', text: 'Talk to _hollis_, who keeps the ledger' }],
       talk: {
         _hollis_: [
-          { id: 'badge', by: '_hollis_', say: 'A messenger with our badge, delivering to the dead? Every messenger we send out has a line in this book. Let me look.', replies: [
-            { text: 'He carries letters that smell of Cromwark.', to: 'found' },
+          { id: 'badge', by: '_hollis_', say: 'A messenger with our badge, delivering letters to the dead? Every messenger we\'ve ever sent out has a line in this book. Let me look.', replies: [
+            { text: 'His letters come from Cromwark.', to: 'found' },
           ] },
-          { id: 'found', by: '_hollis_', say: 'Here. Sent out of the city near Cromwark with its call for help, on the day it fell. Never heard from again. The family name is water-stained away. All that is left is James.', replies: [
+          { id: 'found', by: '_hollis_', say: 'Here. Sent out of the city near Cromwark with its call for help, the day it fell. Never heard from again. The water got to the family name. All that\'s left is James.', replies: [
             { text: 'Where would he go now?', to: 'houses' },
           ] },
-          { id: 'houses', by: '_hollis_', say: 'Three houses in this town have had a letter this month, each addressed to someone long buried. Read them. If James is still on his round, his letters will say where.', replies: [
-            { text: 'I will find them.', do: [{ choose: ['ledger', 'read'] }] },
+          { id: 'houses', by: '_hollis_', say: 'Three houses in this town have had a letter this month, each one addressed to someone long buried. Find those letters. If James is still on his round, they\'ll tell you where he\'s headed.', replies: [
+            { text: 'I\'ll find them.', do: [{ choose: ['ledger', 'read'] }] },
           ] },
         ],
       },
@@ -128,11 +127,11 @@ export default {
       objectives: [{ id: 'heard', kind: 'talk', ref: '_orrin_', text: 'Ask the travellers at _tav_ about the messenger' }],
       talk: {
         _orrin_: [
-          { id: 'road', by: '_orrin_', say: 'The messenger? I walked the west road with him once, years back, when he was still a man. Pale as paper, said he had crossed paths with a staff that laughed, out on the road from the city. Nyx at the blue tavern says he still comes by her door. Never drinks.', replies: [
+          { id: 'road', by: '_orrin_', say: 'The messenger? I walked the west road with him once, years back, when he was still alive. Pale as paper. Said he\'d crossed paths with a staff that laughed, out on the road from the city. Nyx at the blue tavern says he still comes by her door, but he never drinks.', replies: [
             { text: 'Where is he headed?', to: 'inn' },
           ] },
-          { id: 'inn', by: '_orrin_', say: 'The coaching inn, _inn_, in __inn_. Every night he stops in its yard with one letter left, and every night he runs before anyone can take it. And the scraps of paper on that road bite.', replies: [
-            { text: 'Then I will be in that yard.', do: [{ choose: ['trail', 'heard'] }] },
+          { id: 'inn', by: '_orrin_', say: 'The coaching inn, _inn_, in __inn_. Every night he stops in its yard with one letter left, and every night he runs before anyone can take it. Watch yourself on that road, too. The loose pages out there bite.', replies: [
+            { text: 'Then I\'ll be waiting in that yard.', do: [{ choose: ['trail', 'heard'] }] },
           ] },
         ],
       },
@@ -140,9 +139,16 @@ export default {
     },
     {
       id: 'road',
-      text: 'The Dead Letters drift off the road at you',
+      text: 'The Dead Letters come at you off the road',
       tasks: [{ do: ['reveal _inn_', 'say 1005', 'create foe _dead_ every 0 minutes 1 times with 100% success'] }],
-      objectives: [{ id: 'scraps', kind: 'defeat', ref: '_dead_', n: 3, text: 'Put the Dead Letters to rest' }],
+      objectives: [{ id: 'scraps', kind: 'defeat', ref: '_dead_', n: 3, text: 'Put all three Dead Letters to rest' }],
+      talk: {
+        _james_: [
+          { id: 'wait', by: '_james_', say: 'You brought the dead with you. Put them to rest first. Then come and take my letter.', replies: [
+            { text: 'I\'ll be back.' },
+          ] },
+        ],
+      },
       ends: [{ when: 'done', to: 'inn' }],
     },
     {
@@ -151,7 +157,7 @@ export default {
       objectives: [{ id: 'yard', kind: 'go', ref: '_inn_', text: 'Go to _inn_ in __inn_' }],
       talk: {
         _james_: [
-          { id: 'last', by: '_james_', say: 'One letter left. Addressed to you. I have carried it a long way. Take it, if you can.', replies: [
+          { id: 'last', by: '_james_', say: 'One letter left. It\'s addressed to you. I\'ve carried it a long way. Take it, if you can.', replies: [
             { text: 'Give it here.', party: true, do: [{ choose: ['letter', 'taken'] }] },
             { text: 'Not yet.' },
           ] },
@@ -181,7 +187,7 @@ export default {
       objectives: [{ id: 'caught', kind: 'act', ref: 'james-roofs', text: 'Cut James off on the rooftops and take a letter' }],
       talk: {
         _james_: [
-          { id: 'again', by: '_james_', say: 'Two letters left. You will not get them on the ground.', replies: [
+          { id: 'again', by: '_james_', say: 'Two letters left. You won\'t get them on the ground.', replies: [
             { text: 'Run, then.', do: [{ stage: 'chase-roofs' }] },
             { text: 'Not yet.' },
           ] },
@@ -196,7 +202,7 @@ export default {
       objectives: [{ id: 'caught', kind: 'act', ref: 'james-stable', text: 'Corner James at the inn\'s stable and take the last letter' }],
       talk: {
         _james_: [
-          { id: 'again', by: '_james_', say: 'The last one. The last one is the one that matters.', replies: [
+          { id: 'again', by: '_james_', say: 'The last one. The last one\'s the one that matters.', replies: [
             { text: 'Run, then.', do: [{ stage: 'chase-stable' }] },
             { text: 'Not yet.' },
           ] },
@@ -212,15 +218,15 @@ export default {
       talk: {
         _hollis_: [
           { id: 'back', by: '_hollis_', say: 'You found him. I can see it on you. Did he finish his round?', replies: [
-            { text: 'He did. Here is his badge, for the ledger.', do: [{ take: '_badge_' }, { choose: ['badge', 'returned'] }, { gold: 400 }, { stage: 'success' }] },
-            { text: 'He did. I will keep his badge.', do: [{ choose: ['badge', 'kept'] }, { gold: 400 }, { stage: 'success' }] },
+            { text: 'He did. Here\'s his badge, for the ledger.', do: [{ take: '_badge_' }, { choose: ['badge', 'returned'] }, { gold: 400 }, { stage: 'success' }] },
+            { text: 'He did. I\'m keeping his badge.', do: [{ choose: ['badge', 'kept'] }, { gold: 400 }, { stage: 'success' }] },
           ] },
         ],
       },
     },
   ],
   outcomes: {
-    success: { say: 1010, do: ['legend chapter 1'] },
+    success: { say: 1010, do: ['legend keep badge', 'legend chapter 1'] },
     failure: { say: 1011 },
   },
 };

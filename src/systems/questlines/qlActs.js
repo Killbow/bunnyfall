@@ -42,6 +42,21 @@ export const ACT_KINDS = Object.freeze({
   'stars-read': 'legend',
   'engine-held': 'legend',
   'corvin-orrery': 'legend',
+  // Legend chapter 4: Hulda Grimsbane's stall broken for the last time in her deep hall (src/systems/legend/hulda*.js).
+  'hulda-seam': 'legend',
+  // Legend chapter 5: Sifrit felled and an elite dungeon cleansed (src/systems/eliteDungeons/edFight.js), and the
+  // Wabbajack dropped in her grey hall (src/systems/legend/aldous*.js).
+  'sifrit-felled': 'legend',
+  'wabbajack-found': 'legend',
+  // Legend chapter 6: Edrin Hale's crossbowmen all kneeling, and dawn over his gate (src/systems/legend/edrin*.js).
+  'edrin-trust': 'legend',
+  'edrin-dawn': 'legend',
+  // Legend chapter 7: Brannoc Veyl stopped on the causeway, his men kept through the dark (src/systems/legend/veyl*.js).
+  'veyl-stopped': 'legend',
+  'ysmay-door': 'legend',
+  'cromwark-heart': 'legend',
+  'ilsabet-answered': 'legend',
+  'rodney-fallen': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

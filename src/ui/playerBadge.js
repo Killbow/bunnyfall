@@ -107,6 +107,13 @@ export const TITLE_TEXT = Object.freeze({
   unsealed: 'Unsealed',   // BUNNYFALL: Legend 1, The Legend of the Bay
   lastverse: 'Last Verse',   // BUNNYFALL: Legend 2
   starbreaker: 'Starbreaker',   // BUNNYFALL: Legend 3
+  shorer: 'Shorer of the Deep',   // BUNNYFALL: Legend 4
+  wabbajack: 'Who Found the Wabbajack',   // BUNNYFALL: Legend 5
+  relief: 'Relief of the Garrison',   // BUNNYFALL: Legend 6
+  spellsworn: 'Spellsworn',   // BUNNYFALL: Legend 7
+  veilbreaker: 'Veilbreaker',   // BUNNYFALL: Legend 8
+  mourner: 'Cromwark\'s Mourner',   // BUNNYFALL: Legend 9
+  legendofthebay: 'Legend of the Bay',   // BUNNYFALL: Legend 10
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -282,6 +289,13 @@ export const TITLE_RGBA = Object.freeze({
   unsealed: Object.freeze([0.80, 0.30, 0.26, 1]),   // BUNNYFALL: sealing-wax red, a letter opened
   lastverse: Object.freeze([0.62, 0.50, 0.86, 1]),   // BUNNYFALL: a song's violet
   starbreaker: Object.freeze([0.86, 0.66, 0.30, 1]),   // BUNNYFALL: an orrery's brass
+  shorer: Object.freeze([0.92, 0.58, 0.30, 1]),   // BUNNYFALL: a mine lamp's amber
+  wabbajack: Object.freeze([0.78, 0.56, 1.0, 1]),   // BUNNYFALL: the staff's violet
+  relief: Object.freeze([0.72, 0.86, 1.0, 1]),   // BUNNYFALL: frost on a garrison's steel
+  spellsworn: Object.freeze([0.86, 0.84, 0.78, 1]),   // BUNNYFALL: the ash of a null circle
+  veilbreaker: Object.freeze([0.74, 0.62, 0.96, 1]),   // BUNNYFALL: the violet of the barrier
+  mourner: Object.freeze([1, 0.8, 0.48, 1]),   // BUNNYFALL: lantern light in the haze
+  legendofthebay: Object.freeze([1, 0.86, 0.42, 1]),   // BUNNYFALL: the gold of the Guild's last page
 });
 
 export const TITLE_GRADIENT = Object.freeze({

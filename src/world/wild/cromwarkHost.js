@@ -17,6 +17,7 @@ import { TITLE_TEXT, AURA_TEXT } from '../../ui/playerBadge.js';
 import { createNyxOverlay } from '../../ui/nyxWindow.js';
 import { createCannonHost } from '../../systems/naval/cannonHost.js';
 import { createSentinelHost } from './sentinelHost.js';
+import { noteAct } from '../../systems/questlines/qlActs.js';
 import { createWorldEventsBoard } from '../../ui/worldEventsBoard.js';
 import { markEventWaypoint, listWaypoints, removeWaypoint } from '../../maps/mapWaypoints.js';
 import { t } from '../../ui/textManager.js';
@@ -44,7 +45,7 @@ export function createCromwarkHost(deps) {
   const cannon = createCannonHost(deps);
   const sentinel = createSentinelHost(deps);
   const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), sentinel: () => sentinel.progress(), askSentinel: () => sentinel.ask(), ready: () => !!deps.boardReady?.() });
-  let lastT = null, heartS = 0;
+  let lastT = null, heartS = 0, inHeart = false;
   let hud = null, hudShown = false, hudText = '';
 
   const hazeRing = () => (cromwarkPeace(deps.kind?.()) && deps.alive?.() ? (deps.ring?.() ?? 0) : 0);
@@ -73,6 +74,9 @@ export function createCromwarkHost(deps) {
     clock.frame(ring, walk?.step > 0 ? (dt * 60) / walk.step : dt);
     setHazeMult(clock.mult);
     if (clock.on && clock.minutes > was) deps.mid?.(t('cromwark.hazeRises', 'The haze thickens. Enemies hit {pct}% harder.', { pct: Math.round((clock.mult - 1) * 100) }));
+    // Walking into the Heart is an act (Legend chapter 9 waits for it, src/quests/files/LG09.js).
+    if (ring === 4 && !inHeart) noteAct('cromwark-heart');
+    inHeart = ring === 4;
     if (ring === 4) { heartS = clock.seconds; if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
     hudFrame();
     campFrame();
