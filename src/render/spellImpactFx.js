@@ -43,7 +43,7 @@ const abilityMaterials = {
   ember: FX_LOOK.fire, leaf: FX_LOOK.heal, wind: FX_LOOK.magic, tide: FX_LOOK.frost,
 };
 const vec3 = (v) => v != null && v.length >= 3 && Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2]);
-export const TECH_FX_RECIPES = Object.freeze(['shock', 'land', 'sweep', 'arc', 'star', 'chop', 'punch', 'vanish', 'trail', 'tracer', 'flare', 'shaft', 'close', 'capstone-bloom', 'ability-art', 'strike-sweep', 'strike-thrust', 'strike-jab', 'strike-lash', 'strike-chop', 'frost-rush', 'ash-rush', 'wayfarer-lantern']);
+export const TECH_FX_RECIPES = Object.freeze(['shock', 'land', 'sweep', 'arc', 'star', 'chop', 'punch', 'vanish', 'trail', 'tracer', 'flare', 'shaft', 'close', 'capstone-bloom', 'ability-art', 'strike-sweep', 'strike-thrust', 'strike-jab', 'strike-lash', 'strike-chop', 'frost-rush', 'ash-rush', 'wayfarer-lantern', 'smoke', 'seal-burst']);
 
 
 export function artLook(rgb, base) {
@@ -587,6 +587,32 @@ export class SpellImpactFx {
         this._decal(E, floor, { shape: FX_SHAPE.ring, r0: 0.1, r1: 0.5, life: 0.25, band: 0.05, I: 0.9 });
         debris(5, 1, 3);
         return true;
+      case 'smoke': {
+        // Short blade vanish: a low cloud that spreads over the radius and hangs for a second or two.
+        const L = abilityMaterials[material] ?? abilityMaterials.shadow;
+        this._decal(L, floor, { shape: FX_SHAPE.ring, r0: 0.2, r1: reach, life: 0.6, band: 0.18, I: 1.1 });
+        this._decal(L, floor, { shape: FX_SHAPE.pool, r0: 0.4, r1: reach * 0.85, life: 1.6, I: 0.55 });
+        for (let i = 0; i < 44; i++) {
+          const a = R(0, TAU), rr = reach * Math.sqrt(R(0, 1)), sp = R(0.3, 1.2);
+          this._part(L, [at[0] + Math.cos(a) * rr * 0.3, gy + R(0.1, 0.9), at[2] + Math.sin(a) * rr * 0.3], [Math.cos(a) * sp * (rr / 1.5), R(0.2, 0.8), Math.sin(a) * sp * (rr / 1.5)],
+            { delay: R(0, 0.12), life: R(1, 1.8), w: R(0.06, 0.12), w1: 2.4, g: -0.3, drag: 1.6, streak: 0, fadeIn: 0.12, I: R(0.5, 0.9) });
+        }
+        flare([at[0], gy + 1, at[2]], 0.9, 0.25, 1.1);
+        return true;
+      }
+      case 'seal-burst': {
+        // A short blade finisher spending its seals: a coloured ring and a spray in the seal's material.
+        const L = abilityMaterials[material] ?? E;
+        this._part(L, [at[0], gy + 0.6, at[2]], [0, 0, 0], { life: 0.22, w: 1.1, w1: 1.8, g: 0, shape: FX_SHAPE.flare, streak: 0, I: 1.8 });
+        this._decal(L, floor, { shape: FX_SHAPE.ring, r0: 0.2, r1: reach, life: 0.5, band: 0.15, I: 1.5, hot: true });
+        this._decal(L, floor, { shape: FX_SHAPE.pool, r0: 0.3, r1: reach * 0.6, life: 0.8, I: 0.6 });
+        for (let i = 0; i < 30; i++) {
+          const a = R(0, TAU), sp = R(4, 8) * (reach / 3);
+          this._part(L, [at[0], gy + R(0.2, 1), at[2]], [Math.cos(a) * sp, R(0.5, 2.5), Math.sin(a) * sp], { life: R(0.3, 0.55), w: R(0.02, 0.04), g: 3, drag: 1.1, streak: 0.08, maxLen: 0.6, gy: gy + 0.02, I: R(1.3, 1.9) });
+        }
+        this._light(L, floor, 1, { life: 0.4 });
+        return true;
+      }
       case 'close':
         this._decal(E, floor, { shape: FX_SHAPE.ring, r0: reach * 0.2, r1: reach, life: 0.45, band: 0.1, I: 1.3, hot: true });
         this._decal(E, floor, { shape: FX_SHAPE.pool, r0: 0.3, r1: reach * 0.6, life: 0.5, I: 0.45 });

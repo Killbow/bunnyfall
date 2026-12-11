@@ -31,6 +31,7 @@ import { MOBILE_TYPES } from './mobileTypes.js';
 import { coverDistance } from '../ai/cover.js';
 import { groundHit } from '../player/groundRay.js';
 import { tacticsStep, tacticsNow, breakWindup } from '../ai/tactics.js';
+import { vanishedFrom } from '../combat/shortBlades/vanish.js';
 
 const KB = (v) => v / (CLASSIC_TO_UNITY_RATIO / 10);
 export const KNOCKBACK_STORE_CAP = 40;
@@ -337,7 +338,8 @@ export class EnemyAI {
     const dx = playerFeet[0] - this.feet[0], dz = playerFeet[2] - this.feet[2];
     this._dist = Math.hypot(dx, (playerFeet[1] + this._targetCentreOffset()) - (this.feet[1] + this.centreOffset), dz);
     if (!this._armedTargeting) { this._distLocal = this._dist; this.targetIsLocalPlayer = true; }
-    if (senses?.playerUnseen && this.targetIsLocalPlayer) { this.inSight = false; this.detected = false; this.giveUpTimer = 0; return; }
+    // A short blade's Vanish (combat/shortBlades/vanish.js) hides the player from this foe as a staff-hidden player is.
+    if ((senses?.playerUnseen || (senses && vanishedFrom(this))) && this.targetIsLocalPlayer) { this.inSight = false; this.detected = false; this.giveUpTimer = 0; return; }
     const _targetHeight = this._targetHeight();
     if (rays) {
       this._sightBlocker.key = null;

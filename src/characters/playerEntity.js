@@ -6,6 +6,7 @@ import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
 import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot, forgetDoorNotes } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 import { shieldGateTakes, shieldGateLeft } from '../combat/shieldGate.js';
+import { afterimageTakes } from '../combat/abilities/afterimages.js';
 
 export const playerEntity = {
   isPlayer: true,
@@ -259,7 +260,7 @@ function playerDamageGateVetoed(entity) {
 const _playerDoorDeps = {
   foeBlow: () => _foeBlow(), gateVetoed: playerDamageGateVetoed, evaded: playerBlowEvaded,
   evadeChance: playerEvadeChance, mods: playerDamageMods, cap: playerBlowCaps,
-  spellShield: damageSpellShieldPool, abilityShield: damageAbilityShieldPool,
+  spellShield: damageSpellShieldPool, abilityShield: damageAbilityShieldPool, afterimage: afterimageTakes,
 };
 // R5.5 (13 C11, GAP-04): `kind` ('blow' | 'spell' | 'env', DEFENCE.KINDS) books the hurt; absent, the source's
 // withPlayerDamageKind scope or the blow mark decides. The kind stays open for the guard registries, the death saves

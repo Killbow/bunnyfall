@@ -29,14 +29,19 @@ import { bodyRadius } from '../technique/techniqueBlow.js';
 import { AUTOAIM, advanceReach, autoaimFoe, camToward, shotAimToward, huntableFoes, lockedLanding, lockedReach, sideHop, sideOf,
   yawToward } from './autoaim.js';
 import { budgetedDelivery, meleeBeatMult, shotMult } from './damage.js';
-import { withBuffDuration } from './buffDuration.js';
+import { ROUND_SECONDS, withBuffDuration } from './buffDuration.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
+import { abilityShieldGained, abilityShieldNote, abilityShieldState } from './abilityShieldNote.js';
+import { afterimageCharges, clearAfterimages, grantAfterimages, setAfterimageSay, stepAfterimages } from './afterimages.js';
+import { clearSeals, sealFinish, sealKind, sealPower, sealsHeld, spendSeals } from '../shortBlades/seals.js';
+import { shortBladeRelease } from '../shortBlades/shortBlades.js';
 
 export { PREVIEW_THRUST } from './milestones.js';
 export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPlayable(id) || !!racialDelivery(id);
 
 const rigs = new WeakMap();
+let afterimageSayFor = null;
 const sessions = new WeakMap();
 // R6.5: ability cooldowns outlive a reload (savedCooldowns.js, seconds left). A restore bumps the ability load, so the
 // waits wait here until the new session's engine exists; a restored wait only lengthens a live one.
@@ -133,13 +138,14 @@ function startMelee(chain, { rig, tc, entity }) {
     beatShare: stage.share ?? (1 / profile.beats),
     armorPierce: stage.armorPierce, toHit: stage.toHit, opening: stage.opening, exploit: stage.exploit,
   };
-  blow.noteDamage = foe => {
+  blow.noteDamage = (foe, damage = 0) => {
     chain.target ??= foe.entity;
     playAbilitySfx(cast.ability.id, 'impact');
     const feet = foe.ai?.feet;
     if (feet) showAbilityArt(tc.door, cast.ability.id, 'impact',
       [feet[0], feet[1] + (foe.ai.height ?? 1.6) * .55, feet[2]], { yaw });
     if (profile.takedownCooldownMs) rig.takedown = { foe, id: cast.ability.id, ms: profile.takedownCooldownMs };
+    if (final && cast.sealed && !chain.sealDone && damage > 0) { chain.sealDone = true; sealFinish(cast.weapon, cast.sealed, foe, damage); }
   };
   if (profile.targetMark) {
     blow.markDamage = (foe) => {
@@ -299,30 +305,49 @@ function release(cast, ctx) {
   const door = effects.length ? playerDoor() : null;
   if (effects.length && (!door?.castOnPlayer || door.player?.() !== ctx.entity)) return false;
   const applyEffect = () => {
-    if (!effects.length) return;
+    if (!effects.length) return null;
     const cam = ctx.tc.cam;
     const placement = effects.some(effect => effect.placed) && cam ? { eye: cam.pos, dir: abilityLook(cam) } : undefined;
-    const payload = effects.map(effect => ({
+    const toPayload = list => list.map(effect => ({
       type: effect.type, subType: effect.subType, durationBase: effect.rounds, durationMod: 0, durationPerLevel: 1,
       ...(effect.combatPercent == null ? {} : {
         combatPercent: effect.combatPercent,
       }),
     }));
-    const icon = effects.some(effect => effect.type === 35) ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
-    door.castOnPlayer({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
-      { placement, companionRange: effects[0].companionRange });
+    // Short blade guards grant afterimages instead of their shield (afterimages.js); companions keep the shield.
+    const charges = afterimageCharges(cast.ability.id);
+    const imaged = charges ? effects.find(effect => effect.type === 35) : null;
+    const own = imaged ? effects.filter(effect => effect !== imaged) : effects;
+    const shields = own.some(effect => effect.type === 35);
+    const icon = shields || imaged ? 12 : own.some(effect => effect.type === 23) ? 23 : 0;
+    const bundle = list => ({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: toPayload(list) });
+    const before = shields ? abilityShieldState(ctx.entity) : null;
+    const companionRange = effects[0].companionRange;
+    if (own.length || companionRange) {
+      door.castOnPlayer(bundle(own), { placement, companionRange, companionBundle: imaged && companionRange ? bundle(effects) : null });
+    }
+    let imageNote = null;
+    if (imaged) {
+      const held = grantAfterimages(ctx.entity, charges, imaged.rounds * ROUND_SECONDS, abilityLoad(ctx.entity));
+      imageNote = 'Afterimages: ' + held;
+    }
+    // Ability shields share one pool (ABL-05): a recast can add nothing, and then it says so instead of showing a shield.
+    const after = before ? abilityShieldState(ctx.entity) : null;
+    const gained = !!imaged || (!!before && !!after && abilityShieldGained(before, after));
     if (cam?.feet) {   // R8: the shield or buff it grants (a self cast already shows its buff at release)
-      const kind = effects.some(effect => effect.type === 35) ? 'shield' : delivery.kind === 'self' ? null : 'buff';
+      const kind = gained ? 'shield' : delivery.kind === 'self' ? null : 'buff';
       if (kind) showAbilityProc(cast.ability.id, kind, [cam.feet[0], cam.feet[1] + 1.1, cam.feet[2]], { yaw: cam.yaw });
     }
+    return imageNote ?? (before && after ? abilityShieldNote(before, after) : null);
   };
   if (delivery.kind === 'self') {
     if (delivery.accuracy) setRacialAccuracy(ctx.entity, delivery.accuracy);
     if (delivery.edgeRitual) beginEdgeRitual(ctx.entity, crouching, delivery.edgeRitualSeconds, delivery.spend);
-    applyEffect();
+    const shieldNote = applyEffect();
     const feet = ctx.tc.cam?.feet;
     if (feet) cue(delivery.fx === 'rally' ? 'rally' : 'markTarget', 'hit', ctx.tc.door, { at: [...feet], ground: feet[1] });
-    ctx.tc.say?.(delivery.edgeRitual ? (crouching ? 'Edge Ritual · Fatigue recovery' : 'Edge Ritual · Bonus damage') : cast.ability.name);
+    const line = delivery.edgeRitual ? (crouching ? 'Edge Ritual · Unseen strikes' : 'Edge Ritual · Bonus damage') : cast.ability.name;
+    ctx.tc.say?.(shieldNote ? line + ' · ' + shieldNote : line);
     return true;
   }
   if (delivery.capstone) {
@@ -333,9 +358,18 @@ function release(cast, ctx) {
   if (delivery.kind === 'melee') {
     const chain = { cast, target: cast.link?.target ?? null, next: 0 };
     const advance = delivery.stages?.[0]?.advance ?? delivery.advance;
+    // A short blade ability spends the seals held (shortBlades/seals.js): more power now, the finish on its last beat.
+    const seals = sealKind(cast.weapon) ? sealsHeld(ctx.entity) : 0;
+    const power = cast.powerMultiplier ?? 1;
+    if (seals) cast.powerMultiplier = power * sealPower(seals);
     const started = advance ? startAdvance(cast, ctx, chain, advance) : startMelee(chain, ctx);
     if (started && cast.link) ctx.rig.link = null;
-    if (started) applyEffect();
+    if (seals) {
+      if (started) cast.sealed = spendSeals(ctx.entity, cast.weapon);
+      else cast.powerMultiplier = power;
+    }
+    const notes = started ? [applyEffect(), ...shortBladeRelease(cast, delivery, ctx.entity, abilityLoad(ctx.entity))].filter(Boolean) : [];
+    if (notes.length) ctx.tc.say?.(cast.ability.name + ' · ' + notes.join(' · '));
     return started;
   }
   const { rig, tc } = ctx;
@@ -343,7 +377,8 @@ function release(cast, ctx) {
   const rain = cast.rain;
   if (delivery.rain && !rain) { tc.say?.('Aim at visible ground in range'); return false; }
   if (!tc.door?.fireArrow || !tc.cam || !tc.pw.machine.isBow || !tc.startSwing(cast.delivery.strike)) return false;
-  applyEffect();
+  const shotNote = applyEffect();
+  if (shotNote) tc.say?.(cast.ability.name + ' · ' + shotNote);
   rig.shot = { cast, load: abilityLoad(ctx.entity), rain };
   const profile = cast.delivery.rhythm;
   if (profile) {
@@ -362,6 +397,8 @@ function stateFor(entity) {
   if (state?.load === load) return state;
   clearRacialAccuracy(entity);
   clearEdgeRitual(entity);
+  clearAfterimages(entity);
+  clearSeals(entity);
   clearWeaponOpenings(entity);
   if (state?.rig) {
     cancelDelivery(state.rig);
@@ -455,6 +492,8 @@ export function stepAbilityRig(dt, tc) {
     state?.engine.cancel();
     clearRacialAccuracy(entity);
     clearEdgeRitual(entity);
+    clearAfterimages(entity);
+    clearSeals(entity);
     clearWeaponOpenings(entity);
     return false;
   }
@@ -471,6 +510,8 @@ export function stepAbilityRig(dt, tc) {
     clearWeaponOpenings(entity);
   }
   stepEdgeRitual(entity, dt);
+  stepAfterimages(entity, dt, localAbilityActor(entity, state.load) ? state.load : null);
+  if (afterimageSayFor !== tc) { afterimageSayFor = tc; setAfterimageSay(line => tc.say?.(line)); }
   stepWeaponOpenings(entity, dt, playerDoor()?.hurtFoe);
   if (rig.takedown) {
     const { foe, id, ms } = rig.takedown;

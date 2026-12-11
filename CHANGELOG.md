@@ -6,6 +6,13 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-11
 
 - Fixed: The clock towers in city squares no longer show their tall window running up into the clock face, where the two flickered through each other as a checked patch. The window now stands below the clock.
+- Fixed: In a party, enemies run by another player's game can now be caught unaware: sneak attacks and every "unaware" bonus land on them when they face away from you, fight someone else or cannot see through your invisibility. Before, only enemies your own game ran could ever be unaware, so a party member almost never saw a sneak attack.
+- Changed: Short blades' Opportunist bonus replaces their "unaware enemies take half as much again": every backstab and sneak attack with a short blade now hits 25% harder on top of the sneak attack limit, and so does a hit on an unaware enemy.
+- New: Vanish. A backstab that kills with a short blade makes the enemies within 8 meters lose sight of you for 2 seconds, so you can pick the next one. Veil Cut now does the same within 6 meters before it lands, so its cut counts as a strike on an unaware enemy (it used to blend you for a moment).
+- New: Seals. Hitting with a short blade builds seals, up to three: with two short blades each blow from your other hand builds one, with one short blade every second blow does. They fade after 6 seconds without a hit. Your next short blade ability spends them all: it hits 15% harder for each seal, and its last strike sets off your weapon's seal. Dagger: smoke, and the enemies around you lose sight of you. Tanto: fire, which burns the enemies around your target for part of the blow. Shortsword: lightning, which jumps to the two nearest enemies. Wakizashi: caltrops, which slow the enemies around you.
+- New: Seals and afterimages show under the crosshair while you hold any: a diamond for each seal (out of three, lit up when full) and a mark for each afterimage.
+- Changed: Veil Cut, Kidney Step and Vaulting Riposte each leave an afterimage behind (up to four held) that stops one enemy blow.
+- Changed: Edge Ritual's crouching side now makes its three strikes land as if the enemy had not seen you, and each still wins back a third of the ritual's fatigue cost. Its description used to promise 2% of maximum fatigue a hit.
 - Changed: the text of The Legend of the Bay, chapters 1 to 10, reads more naturally: plainer dialogue, clearer goals in the quest log and the fight panels, and a few lines that contradicted each other fixed.
 - Fix: quest enemies that go missing before you kill them (left in a room you walked out of, or not brought back after a reload) now come back after a short while if the quest still needs them. A quest can no longer get stuck waiting on them, as The Last Plea could at the Dead Letters.
 - New: The Legend of the Bay, chapter 4, "What the Miners Woke" (Legend 4, opens at Renown 40). A Cartographers' Society surveyor, a seam to dig for, and Hulda Grimsbane, the Seam-Eater, in the deep hall of her mine. Weapons cannot reach her in the rock: shore the bays with planks, call her out with ore, keep the lamps lit against her brood, and strike while the timbers pin her. Three bays caved and the hall comes down.
@@ -25,7 +32,11 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Changed: Short blade guards give afterimages instead of a shield. Battle Prayer and Twin Guard give 2, Shared Resolve 3 and Hundredfold Blessing 4. Each afterimage stops one enemy blow whole, however hard it hits, and a blow that glances off brings one back. Recasting tops them up. Shared Resolve still gives your companions a shield.
+- Fixed: A shield ability that adds no shield now says why. Ability shields share one shield: once it breaks, recasting gives no new shield until its time runs out, and a smaller shield cast over a bigger one only renews it. The cast used to show the shield effect anyway; now it reads "Shield spent: it returns in about 40 s" or "Shield already up".
+- Fixed: The Abilities page shows a shield ability's size as a share of your maximum health (it read "{magnitude} points") and notes that a broken shield does not come back until it runs out, and shows a short blade guard's afterimages.
 - New: Objective line, a new Quest help setting (off unless you switch it on). It draws a red line on the ground toward the place your quest compass points to, around walls and buildings, like the blue line that leads out of a dungeon. In a dungeon it shows with Exact quest guidance.
+- Fixed: The Nowhere Tavern no longer shows glowing pink banners or a white carpet when entered from some towns.
 - Fixed: Towns without a wall no longer raise their streets right up to their edge. Houses at the edge of towns such as Gothway Garden, Newtower and Ipsfort stood on posts over bare ground, with trees and walls hanging in the air.
 - Fixed: A pond in a raised town no longer sits sunk in a walled pit with no way down, as ones in Chesterlech and Knightsmore did.
 - Fixed: Stairs and ramps between raised streets no longer climb into a wall or end at a drop, as some in Chesterlech and Chesterwark did.

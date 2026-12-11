@@ -1,7 +1,7 @@
 // Player melee, ported from DFU WeaponManager.cs and FormulaHelper.cs: reach, the hit rule, swing modifiers,
 // the two hands, and the drag gesture.
 import { playBasicImpact } from '../audio/abilitySfx.js';
-import { abilityMayStrike, applyEdgeRitual, edgeRitualStand, holdAbilitySeq, localAbilityActor, previewDamage } from './abilities/previewHits.js';
+import { abilityMayStrike, applyEdgeRitual, edgeRitualStand, edgeRitualUnseen, holdAbilitySeq, localAbilityActor, previewDamage } from './abilities/previewHits.js';
 import { createWeaponMachine, machineAttack, machineStep, gestureDirection, strikeTicks, getMeleeWeaponAnimTime, MAX_GESTURE_SECONDS, BOW_DRAWN_HOLD_FRAME, machineCancelBowDraw, CLASSIC_UPDATE_INTERVAL, blowSchedule } from '../characters/weaponStates.js';
 import { DIRECTION_TO_STRIKE, ATTACKS_FP, sampleClip } from '../characters/anims.js';
 import { combinePose } from '../characters/animate.js';
@@ -15,6 +15,7 @@ import { calculateAttackDamage } from './formulas.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
+import { shortBladeStruck } from './shortBlades/shortBlades.js';
 // R2.4: a swing's terms after calculateAttackDamage (arrowFlight.js registers the same technique term for a shaft)
 const STRIKE = Object.freeze({
   technique: registerModifier('strike.ability-or-technique', 'ability', 'resolveHit / arrow hit: previewDamage (an ability) or scaleBlowDamage (a technique)'),
@@ -62,6 +63,8 @@ export function playerMeleeCanHit(dist, inView, losClear) {
 
 import { BOW_SWITCH_DIVISOR, getBowCooldownTime } from '../characters/weaponStates.js';
 import { noteFirstUse } from '../ui/tutorials.js';
+import { playerDoor } from '../player/playerDoor.js';
+import { foeUnawareOf } from './foeAwareness.js';
 export { BOW_SWITCH_DIVISOR };
 
 export const USING_RIGHT_HAND_TEXT = 'Using weapon in right hand.';
@@ -458,7 +461,7 @@ export class PlayerWeapon {
       if (off) { opts.toHitMod += offToHit; Object.assign(opts, OFF_HAND_BLOW); }
       if (techOn(foe) && Number.isFinite(tb.toHit)) opts.toHitMod += tb.toHit;
       if (tb?.ability && tb.damageMod) opts.damageMod += tb.damageMod;
-      const unaware = foeUnaware(foe);
+      const unaware = foeUnaware(foe) || edgeRitualUnseen(playerCombat, this.strikingWeapon, foe);
       // The sneak double, the backstab and the unaware lines land inside the core as one opening pool (S3a.8).
       const opening = newOpening(unaware);
       // ABL-19: an ability's on-strike procs (Strikes payloads, blow-counting listeners) fire once per use per foe: its
@@ -485,7 +488,9 @@ export class PlayerWeapon {
       // The hit number shows what lands, after the technique and the ritual (MEL-10).
       if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);
-      if (damage > 0) tb?.noteDamage?.(foe);
+      if (damage > 0) tb?.noteDamage?.(foe, damage);
+      // Short blades: seals and the vanish after a killing backstab (shortBlades/shortBlades.js).
+      shortBladeStruck(playerCombat, this.strikingWeapon, foe, damage, opening, { off, paired: !!this.pairedShortBlade, before: foe.entity.health, ability: !!tb?.ability });
       results.push({ foe, damage });
       this.onAttackResult?.({ foe, damage });
     };
@@ -529,7 +534,11 @@ export class PlayerWeapon {
 const _swingListeners = new Map();
 export function registerPlayerSwingListener(name, fn) { if (typeof fn === 'function') _swingListeners.set(name, fn); else _swingListeners.delete(name); }
 
-export const foeUnaware = (foe) => !!foe?.ai && !foe.puppet && foe.ai.detected === false && foe.entity?.revenant?.edge?.watchful !== true;
+// A foe another player's game runs (a puppet) is judged locally (foeAwareness.js): it used to be never unaware.
+export const foeUnaware = (foe) => {
+  const door = playerDoor();
+  return foeUnawareOf(foe, { puppet: !!door?.isPuppet?.(foe), player: door?.player?.() ?? null, feet: door?.feet?.() ?? null });
+};
 
 // CalculateAttackDamage takes the same player entry for a swing and a loosed arrow, so swing mods and backstab
 // apply to bow shots too; a bow release resolves as StrikeDown.
