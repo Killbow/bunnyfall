@@ -25,10 +25,12 @@ export const RT = Object.freeze({
 export const RT_LIGHT = Object.freeze([RT.fire, RT.coals, RT.haze]);
 /** Records painted live (not as vendor stand-ins). */
 export const RT_LIVE = Object.freeze([RT.board, RT.map, RT.names]);
+/** Records with see-through texels (a hide's outline, a banner's fringe), drawn cut out. */
+const RT_CUTOUT = new Set([RT.hide, RT.crimson]);
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
 const CRIMSON = [128, 22, 26], CRIMSON_DARK = [74, 12, 16], SAND = [196, 160, 112], SAND_DARK = [150, 116, 78];
-const VIOLET = [120, 70, 190], VIOLET_LIT = [196, 150, 255], VIOLET_DARK = [40, 22, 64];
+const VIOLET = [131, 43, 212], VIOLET_LIT = [195, 112, 255], VIOLET_DARK = [91, 47, 139];
 const CREAM = [226, 214, 186], INK = [52, 40, 36];
 
 const tile = (S, f) => { const img = picture(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(img, x, y, f(x, y)); return img; };
@@ -197,7 +199,23 @@ const doorOrcArt = () => door((img) => {
   fillPoly(img, [[26, 12], [38, 12], [38, 20], [26, 20]], () => [120, 122, 130]);
   stroke(img, [32, 20], [32, 28], [110, 76, 46]); stroke(img, [33, 20], [33, 28], [110, 76, 46]);
 }, [84, 66, 52]);
-const hideArt = () => { const n = noise(0x41d, 32, 32, 4, 4); return tile(32, (x, y) => shade([132, 100, 70], 0.75 + 0.4 * n(x, y))); };
+/** A hide stretched on sinew, the Council's anvil and hammer painted on it in ochre and soot. */
+function hideArt() {
+  const W = 64, H = 96, n = noise(0x41d, W, H, 4, 6), img = picture(W, H);
+  const edge = (a) => 1 + 0.08 * Math.sin(a * 5 + 1) + 0.06 * Math.sin(a * 9);
+  for (const [x0, y0, x1, y1] of [[1, 1, 12, 14], [62, 1, 52, 14], [1, 94, 12, 82], [62, 94, 52, 82], [32, 1, 32, 8], [32, 94, 32, 88]]) stroke(img, [x0, y0], [x1, y1], [176, 150, 112]);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = Math.atan2(y - 48, x - 32), r = (((x + 0.5 - 32) / 27) ** 2 + ((y + 0.5 - 48) / 43) ** 2) / edge(a) ** 2;
+    if (r <= 1) put(img, x, y, shade(r > 0.82 ? [96, 66, 42] : [150, 112, 76], 0.78 + 0.34 * n(x, y)));
+  }
+  const SOOT = [34, 26, 22], OCHRE = [150, 46, 28];
+  fillPoly(img, [[16, 62], [48, 62], [44, 70], [20, 70]], () => SOOT);
+  fillPoly(img, [[22, 54], [42, 54], [48, 62], [16, 62]], () => SOOT);
+  fillPoly(img, [[28, 70], [36, 70], [38, 78], [26, 78]], () => SOOT);
+  fillPoly(img, [[24, 20], [40, 20], [40, 30], [24, 30]], () => OCHRE);
+  for (let y = 30; y < 50; y++) { put(img, 31, y, OCHRE); put(img, 32, y, OCHRE); put(img, 33, y, OCHRE); }
+  return img;
+}
 
 const PAINTERS = Object.freeze({
   [RT.sandstone]: sandstoneArt, [RT.rug]: rugArt, [RT.board]: () => boardArt(), [RT.coins]: coinsArt, [RT.crimson]: crimsonArt, [RT.doorTacc]: doorTaccArt, [RT.crate]: crateArt,
@@ -223,6 +241,6 @@ export function paintCallingRooms(renderer) {
   for (const rec of Object.values(RT)) {
     if (renderer.heldTexture?.(CALLING_ROOM_ARCHIVE, rec, { opaque: true })) continue;
     const p = roomPainting(rec);
-    if (p) renderer.uploadTexture(CALLING_ROOM_ARCHIVE, rec, toColor32(dfLook(p, lookSeed(CALLING_ROOM_ARCHIVE, rec))), { opaque: true });
+    if (p) renderer.uploadTexture(CALLING_ROOM_ARCHIVE, rec, toColor32(dfLook(p, lookSeed(CALLING_ROOM_ARCHIVE, rec))), { opaque: true, cutout: RT_CUTOUT.has(rec) });
   }
 }

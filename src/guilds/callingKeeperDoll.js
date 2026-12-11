@@ -7,6 +7,7 @@ import { composePaperDollPixels } from '../ui/paperDoll.js';
 import { PEER_ARCHIVE, peerStubEntity, alphaBounds, cropRgba } from '../net/remotePlayers.js';
 import { DYE_COLORS as D } from '../characters/dyes.js';
 import { ARMOR_MATERIAL as M } from '../items/armorMaterials.js';
+import { FEMALE_FIRST } from '../net/callingWorkLaw.js';
 
 // Equip slots (characters/paperdoll.js EQUIP_SLOTS) as the templates below take them.
 const CHEST = 17, CHEST_ARMOR = 18, CLOAK = 16, LEGS = 24, LEGS_ARMOR = 23, FEET = 26;
@@ -38,7 +39,7 @@ export const KEEPERS = Object.freeze({
 export function residentLook(/** @type {string} */ name, /** @type {string} */ role) {
   let h = 7;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const female = h % 2 === 0, races = ['Breton', 'Redguard', 'Nord', 'HighElf', 'WoodElf'];
+  const female = FEMALE_FIRST.has(name.split(' ')[0]), races = ['Breton', 'Redguard', 'Nord', 'HighElf', 'WoodElf'];
   const race = races[(h >>> 3) % races.length], faceIndex = (h >>> 7) % 8;
   const dye = role === 'healer' ? D.White : role === 'priest' ? D.Yellow : D.LightBrown;
   const items = female

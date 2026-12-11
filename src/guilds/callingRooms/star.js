@@ -17,9 +17,9 @@ import { maxFatigue } from '../../characters/statMods.js';
 import { t } from '../../ui/textManager.js';
 
 const HEARTH = 'calling:hearth', BOOK = 'calling:names';
-const BOOK_AT = [2.5, 0, 2.3];
-/** Where resident i's bed lies: six down each side wall, their foot toward the middle. */
-const bedAt = (i) => { const s = i % 2 ? 1 : -1, z = -2.0 + Math.floor(i / 2) * 0.9; return { s, z }; };
+const BOOK_AT = [2.5, 0, 2.95];
+/** Where resident i's bed lies: six down each side wall, their foot toward the middle, filled from the fire outward. */
+const bedAt = (i) => { const s = i % 2 ? 1 : -1, z = 1.9 - Math.floor(i / 2) * 0.9; return { s, z }; };
 
 function starRoomModel() {
   const b = new MeshBench(CALLING_ROOM_ARCHIVE);

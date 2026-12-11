@@ -120,7 +120,7 @@ export const TWC_ROOM = Object.freeze({
   model: twcRoomModel,
   stateModel: twcState,
   sprites: Object.freeze([SPECIMEN]),
-  lights: Object.freeze([...DOOR_LIGHTS, light([0, 1.5, 2.4], 8, 1.3, [0.72, 0.46, 1.0]), light([2.6, 1.15, -1.1], 6, 0.8, [1.0, 0.86, 0.6]), light([-2.3, 1.4, 1.0], 4, 0.6, [0.7, 0.5, 1.0])]),
+  lights: Object.freeze([...DOOR_LIGHTS, light([0, 2.1, 1.0], 8, 1.4, [0.72, 0.46, 1.0]), light([2.6, 1.15, -1.1], 6, 0.8, [1.0, 0.86, 0.6]), light([-2.3, 1.4, 1.0], 4, 0.6, [0.7, 0.5, 1.0])]),
   keeperAt: Object.freeze([1.4, 0, 3.4]),
   pieces: Object.freeze([
     Object.freeze({ key: BELL, title: 'The bell of haze', box: Object.freeze({ min: [-0.9, 0, 1.5], max: [0.9, 2.7, 3.3] }) }),

@@ -116,6 +116,8 @@ export const FOOD_PER_RESIDENT = 1;
 export const SERVICE_COOLDOWN_S = 3600;
 export const RESIDENT_ROLES = Object.freeze(['healer', 'priest', 'cook']);
 const FIRST = Object.freeze(['Aldric', 'Bera', 'Calla', 'Dorin', 'Elsa', 'Faris', 'Gwen', 'Hamid', 'Ines', 'Jorund', 'Kesha', 'Lorne', 'Maeve', 'Nadir', 'Orla', 'Pell', 'Quinta', 'Rafi', 'Sella', 'Tomas', 'Una', 'Varek', 'Wren', 'Yusra']);
+/** The first names above that belong to women; the rest are men's. Resident figures are dressed by it. */
+export const FEMALE_FIRST = Object.freeze(new Set(['Bera', 'Calla', 'Elsa', 'Gwen', 'Ines', 'Kesha', 'Maeve', 'Orla', 'Quinta', 'Sella', 'Una', 'Wren', 'Yusra']));
 const LAST = Object.freeze(['Ashby', 'Brightwater', 'Corran', 'Dunmore', 'Evenhand', 'Farrow', 'Greyhill', 'Hale', 'Ironwood', 'Kell', 'Lark', 'Moorfield', 'Northcott', 'Orrin', 'Pike', 'Reed', 'Stoke', 'Thorne', 'Vale', 'Weller']);
 /** The day's pleas. @param {string} guildId @param {number} day */
 export function pleaBoard(guildId, day) {

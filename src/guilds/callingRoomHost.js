@@ -84,13 +84,14 @@ export function createCallingRoom(deps) {
     return m;
   }
 
-  /** Stand a figure composed by the paperdoll in `look`, unless the room has gone by then. */
+  /** Stand a figure composed by the paperdoll in `look`, unless the room has gone by then. Billboards are drawn from
+   *  their foot (render/bounds.js), so `at` is where the feet stand. */
   async function standFigure(st, look, rec, at, height) {
     try {
       const tex = await lookDollTexture(deps.dollDeps?.(), deps.renderer, look, rec, height);
       if (here !== st || !tex || !deps.renderer?.createBillboardBatch) return null;
       const p = local(at);
-      const batch = deps.renderer.createBillboardBatch(tex.archive, tex.rec, { w: tex.w, h: tex.h }, [[p[0], p[1] + tex.h / 2, p[2]]]);
+      const batch = deps.renderer.createBillboardBatch(tex.archive, tex.rec, { w: tex.w, h: tex.h }, [[p[0], p[1], p[2]]]);
       st.ctx.billboardBatches.push(batch);
       st.batches.push(batch);
       return batch;
@@ -105,7 +106,7 @@ export function createCallingRoom(deps) {
       deps.uploadRecord(archive, record);
       const base = billboardSize(tex, record), k = base.h > 0 ? height / base.h : 1, size = { w: base.w * k, h: base.h * k };
       const p = local(at);
-      const batch = deps.renderer.createBillboardBatch(archive, record, size, [[p[0], p[1] + size.h / 2, p[2]]]);
+      const batch = deps.renderer.createBillboardBatch(archive, record, size, [[p[0], p[1], p[2]]]);
       st.ctx.billboardBatches.push(batch);
       st.batches.push(batch);
     } catch (e) { console.warn('[calling] a sprite would not stand', e?.message ?? e); }
