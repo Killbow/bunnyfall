@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Changed: Status tiles over the quick slots and the hover label skip per-frame checks when nothing has changed.
 - Changed: Crossing into a new world tile updates collision data in place on most crossings instead of rebuilding it from scratch.
 - Changed: The main loop reuses temporary memory across frames instead of allocating new objects every frame.
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.

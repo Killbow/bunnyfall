@@ -11,7 +11,7 @@ import { shieldGateOutlined, shieldGateChips } from '../combat/shieldGate.js';
 import { createVitalRates, formatRate, canMove } from './vitalRates.js';
 import { liveBundles, canEndBundle, endBundle, endedSpellText } from '../magic/mysticism.js'; import { shownSpellName } from '../items/loot.js';
 import { hudText } from './notify.js';
-import { t } from './textManager.js';
+import { t, textRevision } from './textManager.js';
 import { cursorActive } from '../player/pointerLock.js';
 import { overlayOpen } from './enhancedOverlays.js';
 import { getPref } from './uiPrefs.js';
@@ -1089,6 +1089,19 @@ const STAT_MEASURE_EVERY = 30;
 const STAT_DEFAULT_ROOM = 5 * STAT_TILE + 4 * STAT_GAP;
 const STAT_ABOVE = '.dfchat, .dfsocial[data-open="1"]:not([data-mode="guild"]), .wb-boss-bar, .travelpanel-bar, .hudstatus, .dftouch-btn';
 
+const SPELL_SIG = ['name', 'rounds', 'expiring', 'item', 'icon', 'self', 'ally', 'bundleId', 'endable'];
+const POWER_SIG = ['key', 'name', 'text', 'state', 'set', 'tier', 'icon'];
+const NEED_SIG = ['key', 'text', 'level', 'glyph', 'foot', 'tier', 'of'];
+const AFFLICT_SIG = ['key', 'name', 'glyph', 'foot', 'blink'];
+let sigAt = 0, sigDirty = false;
+const sig = (v) => { const a = last.statSig; if (a[sigAt] !== v) { a[sigAt] = v; sigDirty = true; } sigAt++; };
+function sigRows(rows, fields) {
+  sig(rows.length);
+  for (let i = 0; i < rows.length; i++) for (let j = 0; j < fields.length; j++) sig(rows[i]?.[fields[j]]);
+}
+function sigStart(force) { last.statSig ??= []; sigAt = 0; sigDirty = force || last.statSig.length === 0; }
+function sigEnd() { if (last.statSig.length !== sigAt) { last.statSig.length = sigAt; sigDirty = true; } return sigDirty; }
+
 function drawStatus(vitals, opts, live = null) {
   last.statEntity = vitals;
   const ending = cursorActive() && !overlayOpen() && !controllerLook();
@@ -1099,17 +1112,27 @@ function drawStatus(vitals, opts, live = null) {
   const needs = [...vampireHudChips(vitals, Math.floor(ownMinutes())), ...(survivalOn() ? survivalHudChips(vitals, Math.floor(ownMinutes()), { vampire: !!liveVampirism(vitals), endurance: liveStat(vitals, 'endurance'), rules: survivalRules(), live }) : [])];
   if (vitals?.chargenDone && needs.some((c) => c.level !== 'boon' && c.key !== 'vitae')) noteFirstUse('survival');
   const rested = sharedClockOn() ? { minutes: nightRealMinutesLeft(vitals, ownMinutes()) } : null;
-  const all = statusTiles({ spells, powers, afflictions: afflictionRows(vitals), needs, rested });
   const zone = zoneTile();
-  if (zone) all.unshift(...statusTiles({ zone }));
   const rules = madeRulesTile(madeLevelHere(), regenPausedMs());
-  if (rules) all.unshift(...statusTiles({ rules }));
-  if (noMercyOn()) all.unshift(...statusTiles({ noMercy: true }));
+  const noMercy = noMercyOn();
   const vp = `${globalThis.innerWidth}x${globalThis.innerHeight}x${last.scale ?? 1}`;
   if (last.statVp !== vp) { last.statVp = vp; last.statTick = -1; }
   last.statTick = ((last.statTick ?? -1) + 1) % STAT_MEASURE_EVERY;
   if (last.statTick === 0) measureStatBand(opts);
   const metrics = last.statShort ? STAT_METRICS.short : STAT_METRICS.full;
+  const dpr = clampDpr(screenDpr() * (last.scale ?? 1));
+  // Every value the tiles and their placement read goes in this key, so a frame that changes none builds nothing.
+  const afflictions = afflictionRows(vitals);
+  sigStart(last.stat == null || last.statOk !== true);
+  sigRows(spells, SPELL_SIG); sigRows(powers, POWER_SIG); sigRows(needs, NEED_SIG); sigRows(afflictions, AFFLICT_SIG);
+  sig(rested?.minutes); sig(zone?.name); sig(zone?.foot); sig(rules?.level); sig(rules?.name); sig(rules?.foot); sig(noMercy); sig(textRevision());
+  sig(last.statRoom); sig(last.statSideRoom); sig(last.statAboveWidth); sig(last.statSideWidth); sig(last.statSideOffset); sig(last.statShort); sig(dpr);
+  if (!sigEnd()) return;
+  last.statOk = false;
+  const all = statusTiles({ spells, powers, afflictions, needs, rested });
+  if (zone) all.unshift(...statusTiles({ zone }));
+  if (rules) all.unshift(...statusTiles({ rules }));
+  if (noMercy) all.unshift(...statusTiles({ noMercy: true }));
   const { side, rows, columns, tight, none } = statPlace({ room: last.statRoom ?? STAT_DEFAULT_ROOM, sideRoom: last.statSideRoom ?? 0, count: all.length, metrics,
     aboveWidth: last.statAboveWidth ?? Infinity, sideWidth: last.statSideWidth ?? Infinity });
   const tiles = statOverflow(all, { rows, columns });
@@ -1120,12 +1143,12 @@ function drawStatus(vitals, opts, live = null) {
   if (last.statNone !== none) { last.statNone = none; parts.stat.classList.toggle('stat-noroom', none); }
   const top = side ? `${last.statSideOffset ?? 0}px` : '';
   if (last.statTop !== top) { last.statTop = top; parts.stat.style.top = top; }
-  const dpr = clampDpr(screenDpr() * (last.scale ?? 1));
   const key = `${tiles.map((t) => `${t.key}:${t.kind}:${t.name}:${t.foot ?? ''}:${t.blink ? 1 : 0}:${t.item ? 1 : 0}:${t.recovering ? 1 : 0}:${t.spell ?? ''}:${t.glyph ?? ''}:${t.set ?? ''}:${t.endable ? t.bundle : ''}`).join('|')}#${dpr}#${metrics.pic}`;
-  if (last.stat === key) return;
+  if (last.stat === key) { last.statOk = true; return; }
   last.stat = key;
   parts.stat.replaceChildren(...tiles.map((t) => statTile(t, dpr, metrics.pic)));
   refreshStatTip();
+  last.statOk = true;
 }
 
 export const END_SPELL_HINT = 'Right-click to end this spell';
