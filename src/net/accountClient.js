@@ -589,6 +589,7 @@ const REFUSAL_WORDS = {
   'guild-rank-word': () => t('account.refusal.guildRankWord', 'That rank name contains a word that is not allowed.'),
   'guild-rename-soon': () => t('account.refusal.guildRenameSoon', 'The company was renamed too recently. You can rename it again 2 weeks after the last change.'),
   'guild-rename-siege': () => t('account.refusal.guildRenameSiege', 'The company is in a siege or a Tourney this week. It cannot be renamed until the battle is over.'),
+  'guild-tag-calling': () => t('account.refusal.guildTagCalling', 'The company\'s calling is bound to its tag, so the tag cannot change. The name still can.'),
   'guild-rename-gold': () => t('account.refusal.guildRenameGold', 'A new name costs {cost, number} gold from treasury funds deposited by realm characters, and the treasury does not have enough.', { cost: GUILD_RENAME_GOLD }),
   'guild-rename-moved': () => t('account.refusal.guildRenameMoved', 'The company changed while you were renaming it. No gold was charged. Check the company and try again.'),
   'guild-vault-rank': () => t('account.refusal.guildVaultRank', 'The captain has not granted you that permission for the company vault.'),

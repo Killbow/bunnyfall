@@ -1,11 +1,12 @@
 // @ts-check
 import { keptWorld, dropWorld } from './worldCache.js';
 import { guildActorOf } from './guilds.js';
-import { displayName } from './accounts.js';
+import { displayName, accountKind } from './accounts.js';
 import { mustChange } from './realm.js';
 import { heraldryOfRow } from './halls.js';
 import { farmInReach } from './territory.js';
 import { GUILD_RANK_OFFICER } from '../../src/net/guildLaw.js';
+import { farmsOpenToAll } from '../../src/net/callingLaw.js';
 import { FARMS_MAX, FARM_PRICE, FARM_DAYS_MAX, CROP_KEYS, cropMaterial, dayYield } from '../../src/net/farmLaw.js';
 
 const DAY_S = 86400;
@@ -173,9 +174,22 @@ export async function farmRelease({ db, nowS }, player, { character, mapId, laps
 
 /** @param {{ db: any, nowS: number }} ctx */
 export async function farmChore({ db, nowS }, player, { character, mapId } = {}) {
-  const o = await ownFarm(db, player, character, mapId, nowS, false);
-  if ('error' in o) return o;
+  let o = await ownFarm(db, player, character, mapId, nowS, false);
+  if ('error' in o) {
+    const open = await openFarmChore(db, player, character, mapId);
+    if (!open) return o;
+    o = open;
+  }
   const r = await db.prepare('INSERT OR IGNORE INTO company_farm_chores (map_id, day, account, name) VALUES (?, ?, ?, ?)').bind(mapId, todayOf(nowS), player.id, o.a.name || displayName(player)).run();
   if (!r?.meta?.changes) return { error: 'farm-chore-done' };
   return { ok: true };
+}
+
+// BUNNYFALL: a Company whose calling opens its farms (src/net/callingLaw.js, the House of Spiders) takes the daily
+// chore from any signed-in character, member or not. The chore counts toward the harvest as a member's does.
+async function openFarmChore(db, player, character, mapId) {
+  if (!mapIdOk(mapId) || typeof character !== 'string' || !character || accountKind(player) !== 'linked') return null;
+  const f = await db.prepare('SELECT f.map_id, g.tag FROM company_farms f JOIN guilds g ON g.id = f.guild_id WHERE f.map_id = ?').bind(mapId).first();
+  if (!f || !farmsOpenToAll(f.tag)) return null;
+  return { a: { name: displayName(player) } };
 }

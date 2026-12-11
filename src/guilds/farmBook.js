@@ -3,6 +3,7 @@ import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore, farmPalAct, farmG
 import { marketToday, saleOf } from '../net/farm/marketLaw.js';
 import { walletReserve } from '../net/realmGoldLaw.js';
 import { inTerritory } from '../net/territoryLaw.js';
+import { farmsOpenToAll } from '../net/callingLaw.js';
 
 export const FARM_REFRESH_MS = 2 * 60_000;
 export const FARM_RETRY_MS = 30_000;
@@ -107,6 +108,14 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
       refresh();
       const f = all.find((x) => (x.mapId >>> 0) === (mapId >>> 0));
       return f ? { ...f, name: place(mapId)?.name ?? 'A farm', visitor: true } : null;
+    },
+    // BUNNYFALL: another Company's farm whose calling lets anyone do the daily chore (net/callingLaw.js).
+    openHere: (mapId) => {
+      if (!place(mapId) || !atFarm(mapId)) return null;
+      refresh();
+      if (mine?.farms?.some((x) => (x.mapId >>> 0) === (mapId >>> 0))) return null;
+      const f = all.find((x) => (x.mapId >>> 0) === (mapId >>> 0));
+      return f && farmsOpenToAll(f.tag) ? { ...f, name: place(mapId)?.name ?? 'A farm', visitor: true, open: true } : null;
     },
     // Buy and collect move gold on the realm record: the purse is reserved first and given back on a refusal.
     market: async (mapId, body = {}) => {

@@ -18,6 +18,7 @@ import {
 import { vaultStanding, guildVaultSlots } from '../../src/net/guildVaultLaw.js';
 import { checkName, normaliseName, standsAlone, IMPERSONATION, textCaught } from '../../src/net/nameFilter.js';
 import { seatWeekOf } from '../../src/net/townSeatLaw.js';
+import { callingOfTag, callingPublic, tagLocked, WEB_WEEKS, WEB_THREAD_XP, WEB_THREADS_SHOWN } from '../../src/net/callingLaw.js';
 
 const charOk = (c) => typeof c === 'string' && CHAR_ID_RE.test(c);
 const memberIdOf = (m) => (typeof m === 'string' && GUILD_MEMBER_RE.test(m) ? Number(m.slice(1)) : null);
@@ -73,6 +74,14 @@ async function actorOf(db, player, character) {
   return { me: first.rank === GUILD_RANK_MASTER ? first : await memberRow(db, player.id, character) };
 }
 
+// The Open Web's threads: the regions where members earned Renown XP in the last WEB_WEEKS seat weeks.
+async function webOf(db, guildId, nowS) {
+  const week = seatWeekOf(nowS * 1000);
+  const r = await db.prepare(`SELECT region, SUM(xp) AS xp FROM company_territory WHERE guild_id = ?1 AND week > ?2 AND week <= ?3
+    GROUP BY region HAVING SUM(xp) >= ?4 ORDER BY SUM(xp) DESC LIMIT ?5`).bind(guildId, week - WEB_WEEKS, week, WEB_THREAD_XP, WEB_THREADS_SHOWN).all();
+  return (r?.results ?? []).map((x) => ({ region: Number(x.region), xp: Number(x.xp) }));
+}
+
 async function viewOf(db, guildId, me, nowS, marksOpen = false, env = null) {
   const g = await db.prepare('SELECT * FROM guilds WHERE id = ?').bind(guildId).first();
   if (!g) return null;
@@ -102,6 +111,8 @@ async function viewOf(db, guildId, me, nowS, marksOpen = false, env = null) {
   const marks = marksOpen ? await db.prepare('SELECT balance FROM guild_marks WHERE guild_id = ?').bind(guildId).first() : null;
   const marksLines = marksOpen ? await db.prepare(`SELECT at, who, kind, amount, src_kind, src_id FROM marks_ledger
     WHERE (dst_kind = 'guild' AND dst_id = ?1) OR (src_kind = 'guild' AND src_id = ?1) ORDER BY seq DESC LIMIT ?2`).bind(guildId, MARKS_LEDGER_SHOWN).all() : null;
+  const calling = callingOfTag(g.tag);
+  const web = calling?.web ? await webOf(db, guildId, nowS) : null;
   let ranks = GUILD_RANK_NAMES;
   try { ranks = guildRankNamesOf(JSON.parse(g.ranks)) ?? GUILD_RANK_NAMES; } catch { }
   if (ranks[0] === 'Guildmaster') ranks = [GUILD_RANK_NAMES[0], ...ranks.slice(1)];
@@ -109,6 +120,7 @@ async function viewOf(db, guildId, me, nowS, marksOpen = false, env = null) {
     id: g.id, name: g.name, tag: g.tag, ranks: [...ranks], treasury: g.treasury, foundedAt: g.founded_at, rank: me.rank,
     hallGold: Number(g.realm_gold ?? 0),
     hall, heraldry: heraldryOfRow(g.heraldry),
+    calling: callingPublic(calling), ...(web ? { web } : {}),
     renamedAt: g.renamed_at == null ? null : Number(g.renamed_at), renameAt: guildRenameAt(g.renamed_at == null ? null : Number(g.renamed_at)),
     ...(me.rank === GUILD_RANK_MASTER ? { keeps: (await guildHolds(db, guildId, me.player)) ?? [] } : {}),
     vault: (() => {
@@ -178,6 +190,7 @@ export async function renameGuild(ctx, player, { character, name = null, tag = n
   const t = tag == null || tag === '' ? g.tag : guildTagOf(tag);
   if (!n || !t) return { error: 'bad-guild' };
   if (n === g.name && t === g.tag) return { error: 'guild-rename-same' };
+  if (t !== g.tag && tagLocked(g.tag)) return { error: 'guild-tag-calling' };
   const caught = guildWordRefusal(n, t);
   if (caught) return { error: 'guild-name-word', word: caught };
   const renamedAt = g.renamed_at == null ? null : Number(g.renamed_at);
