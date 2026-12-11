@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- New: Company callings. Each of the six story Companies (TACC, TWC, FRAT, STAR, ORC and HOS) now has its own calling, shown on the Company page. A calling is bound to the Company's tag, so those six tags can no longer be changed (the name still can).
+- New: The House of Spiders' calling, The Open Web. The House's hall offers a calling door in the decorator's new Calling tab, free and one per hall. Set it against a wall and it opens on the House's parlour, where the Loom shows a red thread from the hall to every region where a member earned Renown in the last two weeks, and Rena Telvayn, the House's contact, talks about the House and passes on rumours from those regions. Anyone who walks into the hall can use the door.
+- New: Anyone with a character can do the daily chore at the House of Spiders' farms, not only its members. A visitor gets the plain chore, not Farming Mode.
 - Fixed: The clock towers in city squares no longer show their tall window running up into the clock face, where the two flickered through each other as a checked patch. The window now stands below the clock.
 - Fixed: In a party, enemies run by another player's game can now be caught unaware: sneak attacks and every "unaware" bonus land on them when they face away from you, fight someone else or cannot see through your invisibility. Before, only enemies your own game ran could ever be unaware, so a party member almost never saw a sneak attack.
 - Changed: Short blades' Opportunist bonus replaces their "unaware enemies take half as much again": every backstab and sneak attack with a short blade now hits 25% harder on top of the sneak attack limit, and so does a hit on an unaware enemy.

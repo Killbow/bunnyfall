@@ -4,6 +4,7 @@
 // selectable with ?region=<name>&loc=<name>. Ground archive comes from the
 // location's climate (CLIMATE.PAK -> GetWorldClimateSettings).
 
+import { createCallingWorld } from '../guilds/callingWorld.js';
 import { dollRaceOf } from '../characters/raceDolls.js';   // BUNNYFALL: the race a character's paperdoll is drawn as
 import { setAirGround } from '../weather/airTemperature.js';   // PRECIP1: the air's map (none here)
 import { walkModeOn, bindWalkMode } from '../player/walkMode.js';   // PADWALK: walk mode, one button on and off
@@ -4389,6 +4390,7 @@ export async function bootExterior(canvas, renderer, params, status) {
   // sunlight/holy-place seam) for THIS page - THE FOUR HOSTS RULE.
   var modes = createWorldModes({
     exteriorWatch: cityGuards,
+    callingWorld: createCallingWorld({ io: () => null, character: () => null, woods: () => null, maps, townOfMapId: new Map() }),   // BUNNYFALL: a calling room's Loom, offline (guilds/callingWorld.js)
     climbFeel,   // AUDIT CLIMB-ARC F11 (THE FOUR HOSTS RULE): the interiors and dungeons of ?exterior take the climb's camera as the world host's do
     shakeCamera: (k) => betterAmbience.weaponKick(k),   // AUDIT TELL H6: the stagger's kick indoors and underground (and an execution's), as the world host gives its modes
     outsideView,   // RW1: the street through a building's glass (render/realWindows.js)

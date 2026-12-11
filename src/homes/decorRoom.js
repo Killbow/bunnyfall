@@ -561,6 +561,7 @@ export function createDecorRoom({
   const showSaved = (fn) => { savedList = typeof fn === 'function' ? fn : null; };
 
   const pieceOf = (id) => standing.get(id)?.piece ?? null;
+  const matrixOf = (id) => standing.get(id)?.matrix ?? null;
   const list = () => (savedList ? savedList() : live());
   function hearths() {
     const out = [];
@@ -601,7 +602,7 @@ export function createDecorRoom({
   }
 
   return {
-    put, remove, honorReaction, hold, set, restand, destroyAll, draw, batches, batchesSeen, figures, drawMounts, lights, pushLights, targets, pieceOf, list, live, showSaved, hearths, size: () => standing.size,
+    put, remove, honorReaction, hold, set, restand, destroyAll, draw, batches, batchesSeen, figures, drawMounts, lights, pushLights, targets, pieceOf, matrixOf, list, live, showSaved, hearths, size: () => standing.size,
     itemsOf, holdsAny, itemsSnapshot, setItems, takeUnserved, keep, kept: () => kept,
     ownOf, keepOwn, takeOwn, ownSnapshot, setOwn, ownIds, refreshMounts, mountPicture, standPicture, onRefresh,
   };

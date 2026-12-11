@@ -1005,6 +1005,9 @@ export const farmBuy = (io, body) => call(io, '/v1/farms/buy', body);
 export const farmCrop = (io, body) => call(io, '/v1/farms/crop', body);
 export const farmRelease = (io, body) => call(io, '/v1/farms/release', body);
 export const farmChore = (io, body) => call(io, '/v1/farms/chore', body);
+export const callingRead = (io, character) => call(io, '/v1/calling', { character });   // BUNNYFALL: Company callings (net/callingLaw.js)
+export const callingHallRead = (io, tag) => call(io, '/v1/calling/hall', { tag });
+export const callingChapterDone = (io, body) => call(io, '/v1/calling/chapter', body);
 export const farmGardenAct = (io, body) => call(io, '/v1/farms/garden', body);
 export const farmMarketAct = (io, body) => call(io, '/v1/farms/market', body);
 export const farmPalAct = (io, body) => call(io, '/v1/farms/pal', body);   // BUNNYFALL: critter friends (world/critters/palFarm.js)
