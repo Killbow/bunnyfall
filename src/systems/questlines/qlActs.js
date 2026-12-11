@@ -56,6 +56,7 @@ export const ACT_KINDS = Object.freeze({
   'ysmay-door': 'legend',
   'cromwark-heart': 'legend',
   'ilsabet-answered': 'legend',
+  'rodney-fallen': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

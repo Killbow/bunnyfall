@@ -28,6 +28,7 @@ export const LEGEND_SONGS = Object.freeze({
   veylDuel1: 'LGVEYD1.HMI', veylDuel2: 'LGVEYD2.HMI', veylDark: 'LGVEYK.HMI', veylBeasts: 'LGVEYB.HMI', veylYield: 'LGVEYY.HMI',
   ysmayWeave1: 'LGYSMW1.HMI', ysmayWeave2: 'LGYSMW2.HMI', ysmayWeave3: 'LGYSMW3.HMI', ysmayRemember: 'LGYSMR.HMI',
   ilsabetDark: 'LGILSD.HMI', ilsabetLamps: 'LGILSL.HMI', ilsabetSeen: 'LGILSS.HMI', ilsabetAnswer: 'LGILSA.HMI',
+  rodneyCourt: 'LGRODC.HMI', rodneyBare: 'LGRODB.HMI', rodneyEnd: 'LGRODE.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -425,6 +426,46 @@ function ilsabetSong(/** @type {'dark'|'lamps'|'seen'|'answer'} */ part) {
   }, 1.1, PRESS(3.8));
 }
 
+// ── Rodney's throne room: D minor, the key every Legend fight began in ──
+// His court is a processional: organ and low brass on a slow march, the choir carrying a falling figure, the snare of
+// a court that thinks it is grand. Each room the staff rebuilds plays its own chapter's song instead (rodneyShow.js).
+// With Nyxaratah bare it runs faster on toms and trembling strings, the brass taking the figure. When the staves meet
+// it turns to D major and slows, strings and choir under the harp, the figure raised at its end.
+const RODNEY_PROG = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'F', 'Gm', 'A'];
+const RODNEY_END_PROG = ['D', 'G', 'Em', 'A', 'D', 'G', 'A', 'D'];
+const PROCESSION = /** @type {Array<[string, number]>} */ ([['D5', 1.5], ['C5', 0.5], ['Bb4', 1], ['A4', 1], ['G4', 1.5], ['A4', 0.5], ['Bb4', 1], ['A4', 1], ['F4', 1], ['E4', 1], ['D4', 2]]);
+function rodneySong(/** @type {'court'|'bare'|'end'} */ part) {
+  const name = { court: LEGEND_SONGS.rodneyCourt, bare: LEGEND_SONGS.rodneyBare, end: LEGEND_SONGS.rodneyEnd }[part];
+  const bpm = { court: 84, bare: 108, end: 70 }[part], bars = 8;
+  const prog = part === 'end' ? RODNEY_END_PROG : RODNEY_PROG;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(prog, bar);
+      if (part === 'end') {
+        pad(w, 'strings', bar, c.str, 62); pad(w, 'choir', bar, c.pad, 58); w.note('bass', bar, 0, 3.8, c.bass, 72);
+        for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[i], 52);
+        continue;
+      }
+      w.note('bass', bar, 0, 1.8, c.bass, 84); w.note('bass', bar, 2, 1.8, c.bass, 78);
+      pad(w, 'organ', bar, c.pad, part === 'bare' ? 58 : 52);
+      if (part === 'court') {
+        pad(w, 'brass', bar, c.pad, 50, 2, 2);
+        w.hit('muteSurdo', bar, 0, 80); w.hit('muteSurdo', bar, 2, 70);
+        for (const b of [1, 3, 3.5]) w.hit('tom', bar, b, 52);
+      } else {
+        pad(w, 'trem', bar, c.str, 64);
+        if (bar % 2 === 0) w.note('timpani', bar, 0, 2, c.bass, 96);
+        w.hit('lowTom', bar, 0, 96); w.hit('tom', bar, 1.5, 84); w.hit('hiMidTom', bar, 2.5, 80); w.hit('tom', bar, 3, 82);
+        if (bar % 4 === 0) w.hit('crash2', bar, 0, 90);
+      }
+    }
+    const tune = part === 'end' ? PROCESSION.map(([n, d], i) => /** @type {[string, number]} */ ([i === PROCESSION.length - 1 ? 'D5' : n === 'F4' ? 'F#4' : n === 'C5' ? 'C#5' : n === 'Bb4' ? 'B4' : n, d])) : PROCESSION;
+    const lead = { court: 'choir', bare: 'brass', end: 'harp' }[part];
+    melody(w, lead, 0, tune, part === 'end' ? 60 : 76);
+    melody(w, part === 'court' ? 'horn' : part === 'bare' ? 'choir' : 'strings', 4, tune, part === 'end' ? 56 : 72);
+  }, part === 'end' ? 1.2 : 1.4, PRESS(part === 'end' ? 4 : 4.8));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -483,7 +524,8 @@ export function legendScoreSongs() {
     edrinSong('gate'), edrinSong('truce'), edrinSong('night1'), edrinSong('night2'), edrinSong('dawn'),
     veylSong('duel1'), veylSong('duel2'), veylSong('dark'), veylSong('beasts'), veylSong('yield'),
     ysmaySong(1), ysmaySong(2), ysmaySong(3), ysmaySong(0),
-    ilsabetSong('dark'), ilsabetSong('lamps'), ilsabetSong('seen'), ilsabetSong('answer')];
+    ilsabetSong('dark'), ilsabetSong('lamps'), ilsabetSong('seen'), ilsabetSong('answer'),
+    rodneySong('court'), rodneySong('bare'), rodneySong('end')];
 }
 
 // ── The fights ask; the frame's music chain answers ──

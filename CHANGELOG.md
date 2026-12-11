@@ -17,6 +17,8 @@ the last release (scripts/changelogNotes.mjs).
 - New: The title Veilbreaker, for finishing chapter 8 of The Legend of the Bay.
 - New: The Legend of the Bay, chapter 9, "Those Who Stayed" (Legend 9). A Fighters Guild man with a plea James carried and never delivered, a walk into the Heart of Cromwark, and a square of boarded houses where nothing can be fought. Break the doors for lanterns and light the posts round the ring. Stand still beside the frightened people who come to put the light out, lead the creatures away from the cellars, and when every lantern burns, read her own plea back to Ilsabet Corrow, reeve of the dead city. Strike no one who is hers.
 - New: The title Cromwark's Mourner, for finishing chapter 9 of The Legend of the Bay.
+- New: The Legend of the Bay, chapter 10, "The Sorcerer of Cromwark" (Legend 10), the last chapter. Selantha gathers everyone you met, and what you chose with James's badge and at Hale's Post changes what they send. Ilsabet's people take you up the servants' stair to Rodney's throne room, which his staff keeps rebuilding into the places you fought through, each with its own danger and its own song. Only the Wabbajack can reach him through Nyxaratah's ward: take it from Selantha, loose it at him, and hand it on before it turns you, because nobody knows what it will do. When the staves meet, you decide what becomes of Rodney.
+- New: The title Legend of the Bay, for finishing The Legend of the Bay.
 
 ## 2026-12-10
 
