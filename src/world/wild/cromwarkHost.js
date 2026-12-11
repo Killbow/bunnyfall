@@ -2,7 +2,7 @@
 import { createHoldHost } from './hopersHold.js';
 import { createCampHost } from './hopersCamp.js';
 import { createFerryHost } from './hopersFerry.js';
-import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
+import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, setHazeWard, HAZE_RING, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
 import { NYX_GEAR, NYX_GARMENTS, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
@@ -73,6 +73,7 @@ export function createCromwarkHost(deps) {
     const walk = powerKind(deps.entity, 'hazewalk');
     clock.frame(ring, walk?.step > 0 ? (dt * 60) / walk.step : dt);
     setHazeMult(clock.mult);
+    setHazeWard(ring >= HAZE_RING ? deps.hazeWard?.() ?? 0 : 0);   // BUNNYFALL: the Coalition's Steady Breath (guilds/callingWorld.js)
     if (clock.on && clock.minutes > was) deps.mid?.(t('cromwark.hazeRises', 'The haze thickens. Enemies hit {pct}% harder.', { pct: Math.round((clock.mult - 1) * 100) }));
     // Walking into the Heart is an act (Legend chapter 9 waits for it, src/quests/files/LG09.js).
     if (ring === 4 && !inHeart) noteAct('cromwark-heart');
@@ -284,7 +285,7 @@ export function createCromwarkHost(deps) {
     },
     ours: (key) => hold.ours(key) || camp.ours(key) || ferry.ours(key) || cannon.ours(key) || sentinel.ours(key) || !!deps.poiNpcs?.()?.ours(key),
     state: () => ({ haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
-    died() { clock.reset(); setHazeMult(1); },
+    died() { clock.reset(); setHazeMult(1); setHazeWard(0); },
     get hazeOn() { return clock.on; },
   };
 }

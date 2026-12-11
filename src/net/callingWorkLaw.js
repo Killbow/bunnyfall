@@ -65,7 +65,7 @@ export function contractBoard(guildId, day, word) {
   });
 }
 /** Whether the client walks when a member names `price` for `slot`: fixed per Company, day, slot and price. */
-export const clientWalks = (/** @type {string} */ guildId, /** @type {number} */ day, /** @type {number} */ slot, /** @type {keyof PRICES} */ price) =>
+export const clientWalks = (/** @type {string} */ guildId, /** @type {number} */ day, /** @type {number} */ slot, /** @type {"fair" | "high" | "ruinous"} */ price) =>
   seeded(`walk:${guildId}:${day}:${slot}:${price}`)() < PRICES[price].walk;
 
 // ---------------------------------------------------------------------------------------------------------------

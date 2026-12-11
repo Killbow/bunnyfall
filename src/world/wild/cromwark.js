@@ -34,6 +34,12 @@ export const setCromwarkCombatHere = (on, ring = 1) => { _combatRing = on ? ring
 export const cromwarkCombatRing = () => _combatRing;
 export const setHazeMult = (/** @type {number} */ m) => { _hazeMult = Number.isFinite(m) && m >= 1 ? m : 1; };
 export const hazeMult = () => _hazeMult;
+// BUNNYFALL: a calling's ward (net/callingWorkLaw.js STEADY_BREATH_CUT): the share of foes' harm a Wrothgarian Coalition
+// member is spared in the reach's inner rings once the Coalition's research found Steady Breath. Set each frame by
+// cromwarkHost.js; 0 everywhere else.
+let _ward = 0;
+export const setHazeWard = (/** @type {number} */ cut) => { _ward = Number.isFinite(cut) && cut > 0 && cut < 1 ? cut : 0; };
+export const hazeWard = () => _ward;
 
 export const BLIGHT_FOE_MULT = 1.25;
 const BLIGHT_PROBE_MS = 500;
@@ -53,7 +59,7 @@ export function corruptHere() {
   if (now - _corruptAt >= BLIGHT_PROBE_MS) { _corruptAt = now; try { _corrupt = _corruptProbe() === true; } catch { _corrupt = false; } }
   return _corrupt;
 }
-export const foeDamageMult = () => _combatRing ? 1 : _hazeMult * (blightHere() ? BLIGHT_FOE_MULT : 1) * (corruptHere() ? CORRUPT_FOE_MULT : 1);
+export const foeDamageMult = () => _combatRing ? 1 : _hazeMult * (1 - _ward) * (blightHere() ? BLIGHT_FOE_MULT : 1) * (corruptHere() ? CORRUPT_FOE_MULT : 1);
 export const blightFoeTint = (/** @type {boolean} */ hostile) => (hostile && !_combatRing && (_edInside || blightHere() || corruptHere()) ? CROMWARK_FOE_TINT : null);
 export const hazeClockText = (/** @type {number} */ s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 

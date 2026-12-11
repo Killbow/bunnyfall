@@ -12,23 +12,23 @@
 export const CALLINGS = Object.freeze([
   Object.freeze({
     key: 'free-blades', tag: 'TACC', company: "Alik'r Crimson Company", name: 'Free Contracts', path: "The Free Blades of Alik'ra",
-    says: 'Escorts at the Company\'s own rate, a Word that merchants trust, and provisions sold to the border camp.', built: false,
+    says: 'Escorts at the Company\'s own rate, a Word that merchants trust, and provisions sold to the border camp.', built: true,
   }),
   Object.freeze({
     key: 'haze-research', tag: 'TWC', company: 'Wrothgarian Coalition', name: 'Haze Research', path: 'Master the Unknown',
-    says: 'Samples gathered in the Purple Haze, studied at the hall to learn to bear and wield it.', built: false,
+    says: 'Samples gathered in the Purple Haze, studied at the hall to learn to bear and wield it.', built: true,
   }),
   Object.freeze({
     key: 'eyes', tag: 'FRAT', company: 'The Fraternity', name: 'The Eyes', path: 'The Eyes of the Fraternity',
-    says: 'Informants placed in towns, reports and forbidden texts, and an investigation into the Mageslayers.', built: false,
+    says: 'Informants placed in towns, reports and forbidden texts, and an investigation into the Mageslayers.', built: true,
   }),
   Object.freeze({
     key: 'hearth', tag: 'STAR', company: 'House Dioran', name: 'The Hearth', path: 'The Hearth of Grace',
-    says: 'People brought home to the Hearth, whose healers, priests and artists serve every visitor.', built: false,
+    says: 'People brought home to the Hearth, whose healers, priests and artists serve every visitor.', built: true,
   }),
   Object.freeze({
     key: 'council-vote', tag: 'ORC', company: 'Orsinium-Reytry Council', name: 'The Council Vote', path: 'The New Code of Orsinium',
-    says: 'A weekly vote on the Council\'s work, and a stronghold carved at Reytry.', built: false,
+    says: 'A weekly vote on the Council\'s work, and a stronghold carved at Reytry.', built: true,
   }),
   Object.freeze({
     key: 'open-web', tag: 'HOS', company: 'House of Spiders', name: 'The Open Web', path: 'A web of free agents',

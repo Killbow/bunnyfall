@@ -1876,7 +1876,7 @@ export function createWorldModes(host) {
   const decorBuiltInDoors = () => [...(interiorCtx?.actions?.objects?.values?.() ?? [])]
     .filter((o) => o.kind === 'door' && !String(o.key).startsWith('act:decor:') && o.base)
     .map((o) => [o.base[12], o.base[13], o.base[14]]);
-  const callingRoom = createCallingRoom({ ctx: () => interiorCtx, renderer, getTexture, uploadRecord, say, show: (w) => townTalk?.showOverlay?.(w), choice: (lines, options) => new ChoiceWindow({ lines, options }), world: () => host.callingWorld ?? null,
+  const callingRoom = createCallingRoom({ ctx: () => interiorCtx, renderer, getTexture, uploadRecord, say, show: (w) => townTalk?.showOverlay?.(w), choice: (lines, options) => new ChoiceWindow({ lines, options }), world: () => host.callingWorld ?? null, dollDeps: () => ({ fetchBytes, palette, getTexture }), entity: () => playerEntity,
     place: (at, yaw) => { player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; cam.yaw = yaw; } });
   let honorDecorAt = 0;
   const interiorDecor = createDecorRoom({
@@ -12069,7 +12069,7 @@ export function createWorldModes(host) {
     window.__doors = () => doorTargets().map((e, i) => (
       { i, pos: doorWorldPosition(e.door), normal: doorWorldNormal(e.door), record: e.recordIndex, block: e.dfBlock.name, type: e.door.doorType }));
     window.__enter = () => tryEnter();
-    window.__callingRoom = (tag = 'HOS', key = null, yaw = null) => (Number.isFinite(yaw) ? ((cam.yaw = yaw), (cam.pitch = 0), true) : key?.web ? callingRoom.showWeb(key.web, key.hall) : key === 'door' ? (interiorDecor.set([decorPieceOf(probeDoorPiece(tag, buildingOrigin(), player.feetAt(), cam.yaw))].filter(Boolean)), true) : key ? callingRoom.press(key) : !!interiorCtx && callingRoom.stand(interiorCtx, tag) && callingRoom.visit());   // BUNNYFALL: a calling room in whatever building stands, for screenshots
+    window.__callingRoom = (tag = 'HOS', key = null, yaw = null) => (Number.isFinite(yaw) ? ((cam.yaw = yaw), (cam.pitch = 0), true) : key?.state ? callingRoom.showState(key.state) : key === 'door' ? (interiorDecor.set([decorPieceOf(probeDoorPiece(tag, buildingOrigin(), player.feetAt(), cam.yaw))].filter(Boolean)), true) : key ? callingRoom.press(key) : !!interiorCtx && callingRoom.stand(interiorCtx, tag) && callingRoom.visit());   // BUNNYFALL: a calling room in whatever building stands, for screenshots
     window.__exit = () => tryExit();
     // A quest's stood persons in the room, where their marks hover (the regional quests' giver probe).
     window.__questStands = () => JSON.stringify(questFlats.map((st) => ({ feet: st._mwFeet ? [...st._mwFeet] : [st.x, st.y, st.z], active: st.active !== false })));

@@ -8,7 +8,12 @@ files:
   - src/net/callingLaw.js
   - server-account/src/callings.js
   - server-account/src/companyWeb.js
+  - server-account/src/callingWork.js
+  - src/net/callingWorkLaw.js
   - server-account/migrations/0263_company_chronicles.sql
+  - server-account/migrations/0264_company_calling_work.sql
+  - src/guilds/callingRooms/index.js
+  - src/guilds/callingKeeperDoll.js
   - src/guilds/callingRoomHost.js
   - src/guilds/callingRoomModel.js
   - src/guilds/callingRoomArt.js
@@ -19,7 +24,9 @@ routes:
   - /v1/calling
   - /v1/calling/chapter
   - /v1/calling/hall
+  - /v1/calling/act
 tables:
+  - company_calling
   - company_chronicle
   - company_chronicle_log
 related:
@@ -29,9 +36,12 @@ invariants:
   - "A calling door (`CALLING_PIECES`, model 991900 + index) is placed only in its own Company's hall, free, not stored, once per building (`callingDecorAllowed`)."
   - "The calling room stands in the hall's own interior, `CALLING_ROOM_DROP` metres below the first landing, and is stood before the fall failsafe reads the collider's bounds; `stand` also lowers an existing failsafe."
   - "A Chronicle chapter advances only from n - 1 to n in one UPDATE, so members finishing together advance it once; the first finisher is logged."
+  - "A calling's work state is one JSON row (`company_calling`) written only where `rev` is unchanged, in one batch with any treasury or Stores move; a lost race is `calling-busy`."
+  - "Calling work reads only server records: Renown XP per region and week (`company_territory`), the treasury, and the Company's own Stores rows (`dep_player = ''`)."
 traps:
   - "Moving the room's origin rule (`ctx.landing`) moves every visitor's position in it: peers and saves read the room by its coordinates."
-  - "The Loom picture (record `ROOM_TEX.loom`) is uploaded live and is not a vendor texture; an archive load would otherwise replace it."
+  - "Live pictures (the Loom, the Crimson Ledger's board, the map table, the book of names) are uploaded with `paintLive` and are not vendor textures; an archive load would otherwise replace them."
+  - "Keepers and Hearth residents are paperdoll billboards on `PEER_ARCHIVE` (`lookDollTexture`), so the doll art must be loaded (`dollDeps`)."
 dfu: []
 tags:
   - company
@@ -42,6 +52,8 @@ tags:
 
 # Company Callings, the Calling Door and Room, and the Chronicle
 
-`src/net/callingLaw.js` gives each of six player Companies a calling, found by its tag. Only built callings offer a door; the House of Spiders (HOS, The Open Web) is the first. Its farms take a daily chore from any linked character (`server-account/src/farms.js` open chore), and its web is the regions where members earned Renown in the last `WEB_WEEKS` seat weeks (`companyWeb.js`).
+`src/net/callingLaw.js` gives each of six player Companies a calling, found by its tag. Each calling's hall offers a free door (decorator Calling tab); pressing it calls `createCallingRoom().pressDoor` from `activateDecor` in `worldModes.js`. The room is stood into the same interior context (own collider bucket, draws, lights), so the step needs no load and peers see each other.
 
-The hall's decorator lists the calling door under a Calling tab (`src/homes/decorTool.js`, `src/ui/decorPanel.js`). Pressing the placed door calls `createCallingRoom().pressDoor` from `activateDecor` in `worldModes.js`: the room, built by code (`callingRoomModel.js`, pictures in `callingRoomArt.js` archives 99193 and 99194), was stood into the same interior context with its own collider bucket, draws and lights, so the step needs no load and peers in the room see each other. The way out lands in front of the door. The room's targets are the way out, the Loom (map painted from `/v1/calling/hall` and the political map, `callingWorld.js`), Rena Telvayn (a billboard; a supplied `art/bunnyfall-npcs/rena-telvayn.png` replaces her painted sprite) and the House Ledger (`/v1/calling`). `tools/callingRoomProbe.mjs` takes screenshots.
+A room is one definition in `src/guilds/callingRooms/` (model, lights, pieces, `stateModel` for what grows, `figures`, `talk`, `press`), built from `callingRoomModel.js`. Keepers (`KEEPERS`) and House Dioran's residents are composed by the paperdoll (`callingKeeperDoll.js`).
+
+Work (`callingWorkLaw.js`, numbers for review; `server-account/src/callingWork.js`): TACC contracts with a price and Word, TWC haze jars banked from Wrothgarian Renown and studied, FRAT Eyes and signatures, STAR pleas and fed residents, ORC weekly vote and Works from the Stores. HOS keeps its web (`companyWeb.js`). `/v1/calling/hall` returns `work` to any visitor; members act through `/v1/calling/act`. `tools/callingRoomProbe.mjs` screenshots every room.
