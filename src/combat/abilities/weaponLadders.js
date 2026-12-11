@@ -1,4 +1,4 @@
-import { AFTERIMAGES } from './afterimages.js';
+import { AFTERIMAGES, STRIKE_IMAGES } from './afterimages.js';
 const dash = (length, halfW = .55) => ({ mech: 'dash', aim: 'lane', length, halfW });
 const leap = (length, apex = 1.3) => ({ ...dash(length), mech: 'leap', apex });
 // A side hop lands beside the locked enemy (or sideways from the view), alternating sides unless `side` is set.
@@ -34,7 +34,7 @@ function ladder(style, rows) {
 export const expandedWeaponLadders = [
   ...ladder('shortsword', [
     ['quickstep-slash', 'Dash a short distance and cut along your path.', { advance: dash(2.7), rangeM: 2.7, fx: 'lunge' }],
-    ['vaulting-riposte', 'Vault to the side of the enemy under your aim and punish an interruptible wind-up or an overextended enemy.', { advance: hop(2.8, 1, .7), rangeM: 2.4, counterBonus: .85, fx: 'shadowstep' }],
+    ['vaulting-riposte', `Vault to the side of the enemy under your aim and punish an interruptible wind-up or an overextended enemy. Leaves ${STRIKE_IMAGES.ids['weapon.shortsword.vaulting-riposte']} afterimage that stops one enemy blow.`, { advance: hop(2.8, 1, .7), rangeM: 2.4, counterBonus: .85, fx: 'shadowstep' }],
     ['dancing-route', 'Dash through up to two enemies, then change direction for a second dash.', { beats: 2, redirect: true, fx: 'lunge', stages: [
       { strike: 'StrikeRight', advance: dash(3.1), rangeM: 3.1, targetCap: 2, share: .46, tempo: 1.45, fx: 'lunge' },
       { strike: 'StrikeLeft', advance: dash(2.8), rangeM: 2.8, targetCap: 2, share: .54, tempo: 1.45, fx: 'lunge' },

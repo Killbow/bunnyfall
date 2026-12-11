@@ -2,7 +2,7 @@ import { ARROW_FLIGHT_SPEED } from '../../magic/spellcast.js';
 import { expandedWeaponLadders } from './weaponLadders.js';
 import { buffRoundsForRank as rounds, ROUND_SECONDS } from './buffDuration.js';
 import { budgetedDelivery, tunedDelivery } from './damage.js';
-import { AFTERIMAGES } from './afterimages.js';
+import { AFTERIMAGES, STRIKE_IMAGES } from './afterimages.js';
 
 export const PREVIEW_THRUST = 'weapon.longsword.extended-thrust';
 export const PREVIEW_JAB = 'weapon.hand-to-hand.jab-chain';
@@ -27,6 +27,8 @@ export const PREVIEW_HUNDRED_FIST = 'weapon.hand-to-hand.hundred-fist-ascension'
 export const DAGGER_MILESTONES = Object.freeze([
   'weapon.dagger.veil-cut', 'weapon.dagger.kidney-step', 'weapon.dagger.marked-for-silence', 'weapon.dagger.nightfall',
 ]);
+/** Veil Cut's vanish (shortBlades/vanish.js). Placeholder numbers: owner review. */
+const VEIL_CUT_VANISH = Object.freeze({ radiusM: 6, seconds: 2 });
 export const TANTO_MILESTONES = Object.freeze([
   'weapon.tanto.battle-prayer', 'weapon.tanto.edge-ritual', 'weapon.tanto.shared-resolve', 'weapon.tanto.hundredfold-blessing',
 ]);
@@ -39,7 +41,7 @@ const loadout = new Map([
     description: `Cut while invoking a blessing that grants 8% Speed and ${AFTERIMAGES[TANTO_MILESTONES[0]]} afterimages for ${rounds(25)} magic rounds. Each afterimage stops one enemy blow, and a blow that glances off brings one back.` }],
   [TANTO_MILESTONES[1], { kind: 'self', edgeRitual: true, fx: 'measure',
     spend: 6, cooldownMs: 15000, windUpMs: 230, activeMs: 250, recoveryMs: 350,
-    description: `Empower your next three damaging short-blade strikes for ${rounds(50) * ROUND_SECONDS} seconds. Stand for 25% extra damage, or crouch as the ritual completes to win back a third of its fatigue cost on each hit.` }],
+    description: `Empower your next three damaging short-blade strikes for ${rounds(50) * ROUND_SECONDS} seconds. Stand for 25% extra damage, or crouch as the ritual completes so each of those strikes lands as if the enemy had not seen you and wins back a third of the ritual's fatigue cost.` }],
   [TANTO_MILESTONES[2], { kind: 'self', fx: 'rally',
     selfEffect: [{ type: 9, subType: 4, rounds: 2, combatPercent: 8, companionRange: 8 }, { type: 35, subType: 255, rounds: 2, combatPercent: 24 }],
     spend: 8, cooldownMs: 18000, windUpMs: 370, activeMs: 370, recoveryMs: 560,
@@ -54,13 +56,13 @@ const loadout = new Map([
     spend: 14, cooldownMs: 30000, windUpMs: 510, activeMs: 1000, recoveryMs: 750,
     description: `Strike three times and gain 12% Speed, 10% Strength, and ${AFTERIMAGES[TANTO_MILESTONES[3]]} afterimages for ${rounds(100)} magic rounds. Each afterimage stops one enemy blow, and a blow that glances off brings one back.` }],
   [DAGGER_MILESTONES[0], { kind: 'melee', strike: 'StrikeRight', rangeM: 1.9, potency: 0.65, beats: 1,
-    unawareBonus: 0.8, fx: 'shadowstep', selfEffect: { type: 23, subType: 0, rounds: 1 },
+    unawareBonus: 0.8, fx: 'shadowstep', vanish: VEIL_CUT_VANISH,
     spend: 4, cooldownMs: 6500, windUpMs: 140, activeMs: 180, recoveryMs: 330,
-    description: 'Briefly blend as you strike. Deal extra damage if the enemy has yet to detect you.' }],
+    description: `Vanish as you strike: enemies within ${VEIL_CUT_VANISH.radiusM} meters lose sight of you for ${VEIL_CUT_VANISH.seconds} seconds, so the cut lands on an enemy that has yet to detect you for extra damage. Leaves ${STRIKE_IMAGES.ids[DAGGER_MILESTONES[0]]} afterimage that stops one enemy blow.` }],
   [DAGGER_MILESTONES[1], { kind: 'melee', strike: 'StrikeRight', rangeM: 1.85, potency: 0.9, beats: 1,
     advance: { mech: 'dash', aim: 'foe', range: [0.5, 4.5], behind: 1.1 }, rearBonus: 0.55, fx: 'shadowstep',
     spend: 6, cooldownMs: 9000, windUpMs: 175, activeMs: 350, recoveryMs: 410,
-    description: 'Aim at a nearby enemy and dash to a clear position around it. A strike from behind deals extra damage.' }],
+    description: `Aim at a nearby enemy and dash to a clear position around it. A strike from behind deals extra damage. Leaves ${STRIKE_IMAGES.ids[DAGGER_MILESTONES[1]]} afterimage that stops one enemy blow.` }],
   [DAGGER_MILESTONES[2], { kind: 'melee', strike: 'StrikeDown', rangeM: 2, potency: 1.1, beats: 1,
     targetMark: { seconds: 6, bonus: 0.95 }, fx: 'measureFinish',
     spend: 7, cooldownMs: 12000, windUpMs: 200, activeMs: 220, recoveryMs: 400,

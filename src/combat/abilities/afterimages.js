@@ -14,6 +14,12 @@ export const AFTERIMAGES = Object.freeze({
   'weapon.tanto.hundredfold-blessing': 4,
 });
 
+/** Strikes that leave one more charge behind them (up to STRIKE_IMAGES.cap), held STRIKE_IMAGES.seconds. Placeholders. */
+export const STRIKE_IMAGES = Object.freeze({
+  ids: Object.freeze({ 'weapon.dagger.veil-cut': 1, 'weapon.dagger.kidney-step': 1, 'weapon.shortsword.vaulting-riposte': 1 }),
+  cap: 4, seconds: 15,
+});
+
 /** @type {WeakMap<object, { charges: number, most: number, seconds: number, load: unknown }>} */
 const images = new WeakMap();
 /** @type {((line: string) => void) | null} */
@@ -36,6 +42,21 @@ export function grantAfterimages(entity, charges, seconds, load) {
   const state = { charges: Math.max(charges, live?.charges ?? 0), most, seconds: Math.max(seconds, live?.seconds ?? 0), load };
   images.set(entity, state);
   return state.charges;
+}
+
+/**
+ * A strike that leaves afterimages adds its charges on top of those held, up to STRIKE_IMAGES.cap. Returns the charges
+ * now held, or 0 when this ability leaves none.
+ * @param {object} entity @param {string} id @param {unknown} load
+ */
+export function strikeAfterimages(entity, id, load) {
+  const n = STRIKE_IMAGES.ids[/** @type {keyof typeof STRIKE_IMAGES.ids} */ (id)] ?? 0;
+  if (!n) return 0;
+  const was = images.get(entity);
+  const live = was && was.load === load && was.charges > 0 ? was : null;
+  const charges = Math.min(STRIKE_IMAGES.cap, (live?.charges ?? 0) + n);
+  images.set(entity, { charges, most: Math.max(charges, live?.most ?? 0), seconds: Math.max(STRIKE_IMAGES.seconds, live?.seconds ?? 0), load });
+  return charges;
 }
 
 /** @param {object} entity */

@@ -41,6 +41,8 @@ import { racialDelivery } from '../src/combat/abilities/racialProfiles.js';
 import { utilityProfile } from '../src/combat/abilities/utilityProfiles.js';
 import { BLADE_WEAVE, THOUSAND_CUTS, HUNTING_LINE, PREDATORS_CROSSING, KNOCKOUT_CHAIN, TITANS_HANDS, combinationDelivery } from '../src/combat/abilities/combinations.js';
 import { afterimagesLeft } from '../src/combat/abilities/afterimages.js';
+import { vanishedFrom } from '../src/combat/shortBlades/vanish.js';
+import { noteSealHit, SEALS, sealPower, sealsHeld } from '../src/combat/shortBlades/seals.js';
 
 function offline(t) {
   const location = globalThis.location;
@@ -558,20 +560,48 @@ test('Marked for Silence primes Nightfall on one foe and its five beats share th
   assert.deepEqual(damage, Array(5).fill(19));
 });
 
-test('Veil Cut applies concealment and adds damage against an unaware target', (t) => {
+test('Veil Cut makes nearby foes lose the player, leaves an afterimage and adds damage against an unaware target', (t) => {
   offline(t);
   t.after(() => setPlayerDoor(null));
   const { entity, pw, frame } = fighter(113, SKILLS.ShortBlade, 25);
-  setPlayerDoor({ player: () => entity, castOnPlayer: bundle => applySpell(bundle, 1, entity, {}, () => 0) });
+  const near = hostile(0, 3), far = hostile(0, 12);
+  setPlayerDoor({ player: () => entity, feet: () => [0, 0, 0], foes: () => [near, far] });
   frame();
   assert.ok(requestHotbarAbility(entity, DAGGER_MILESTONES[0]).ok);
   let hit;
   for (let i = 0; i < 60 && !hit; i++) if (frame().includes('hit')) hit = pw.techniqueBlow;
   assert.ok(hit);
-  assert.ok(hasActiveEffect(entity, 'chameleonNormal'));
+  assert.equal(vanishedFrom(near.ai), true);
+  assert.equal(vanishedFrom(far.ai), false);
+  assert.equal(afterimagesLeft(entity), 1);
   const foe = hostile(0, 1);
   assert.equal(previewDamage(hit, 100, foe), Math.round(100 * hit.mult));
   assert.equal(previewDamage(hit, 100, foe, { unaware: true }), pooled(hit.mult, .8));
+});
+
+test('A short blade ability spends the seals held for power, and its blow sets off the seal finish', (t) => {
+  offline(t);
+  t.after(() => setPlayerDoor(null));
+  const cast = (seals) => {
+    const { entity, pw, frame } = fighter(114, SKILLS.ShortBlade, 25);
+    const said = [], hurt = [];
+    const other = hostile(1.5, 1);
+    setPlayerDoor({ player: () => entity, castOnPlayer: () => {}, feet: () => [0, 0, 0], foes: () => [other], say: l => said.push(l), hurtFoe: (f, n) => hurt.push(n) });
+    frame();
+    for (let i = 0; i < seals; i++) noteSealHit(entity, { off: i % 2 === 1, paired: true });
+    assert.equal(sealsHeld(entity), seals);
+    assert.ok(requestHotbarAbility(entity, TANTO_MILESTONES[0]).ok);
+    let hit;
+    for (let i = 0; i < 60 && !hit; i++) if (frame().includes('hit')) hit = pw.techniqueBlow;
+    assert.equal(sealsHeld(entity), 0);
+    hit.noteDamage(hostile(0, 1), 100);
+    return { mult: hit.mult, said, hurt };
+  };
+  const plain = cast(0), sealed = cast(3);
+  assert.ok(Math.abs(sealed.mult / plain.mult - sealPower(3)) < 1e-9);
+  assert.deepEqual(plain.hurt, []);
+  assert.deepEqual(sealed.hurt, [100 * SEALS.fire.share]);
+  assert.ok(sealed.said.includes('Fire seal · 1 foe'));
 });
 
 test('Kidney Step aims at a hostile foe and uses its rear landing for the strike', (t) => {

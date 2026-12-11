@@ -17,7 +17,7 @@ related:
   - "defence-guard-floor-and-glance"
 invariants:
   - "AFTERIMAGES (afterimages.js) names the short blade abilities whose type 35 shield becomes charges: rig.js release drops that shield from the caster's bundle and calls grantAfterimages for the shield's rounds x ROUND_SECONDS."
-  - "Charges never stack: a grant tops up to max(held, granted) and renews the time. They end when the time runs out, the charges are spent, or the ability load changes (stepAfterimages)."
+  - "A guard grant never stacks: it tops up to max(held, granted) and renews the time. A strike in STRIKE_IMAGES (Veil Cut, Kidney Step, Vaulting Riposte) adds its charge on top, up to STRIKE_IMAGES.cap. They end when the time runs out, the charges are spent, or the ability load changes (stepAfterimages)."
   - "applyPlayerDamage asks deps.afterimage only for a marked enemy blow, after evasion and before guards: a charge takes the whole blow. Spells, hazards and falls never spend one."
   - "glanceBlow gives one charge back on a glance while charges last, up to the largest count granted."
   - "Shared Resolve's companions still get the shield: castOnPlayer takes `companionBundle`."

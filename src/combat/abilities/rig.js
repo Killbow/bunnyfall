@@ -34,6 +34,8 @@ import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
 import { abilityShieldGained, abilityShieldNote, abilityShieldState } from './abilityShieldNote.js';
 import { afterimageCharges, clearAfterimages, grantAfterimages, setAfterimageSay, stepAfterimages } from './afterimages.js';
+import { clearSeals, sealFinish, sealKind, sealPower, sealsHeld, spendSeals } from '../shortBlades/seals.js';
+import { shortBladeRelease } from '../shortBlades/shortBlades.js';
 
 export { PREVIEW_THRUST } from './milestones.js';
 export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPlayable(id) || !!racialDelivery(id);
@@ -136,13 +138,14 @@ function startMelee(chain, { rig, tc, entity }) {
     beatShare: stage.share ?? (1 / profile.beats),
     armorPierce: stage.armorPierce, toHit: stage.toHit, opening: stage.opening, exploit: stage.exploit,
   };
-  blow.noteDamage = foe => {
+  blow.noteDamage = (foe, damage = 0) => {
     chain.target ??= foe.entity;
     playAbilitySfx(cast.ability.id, 'impact');
     const feet = foe.ai?.feet;
     if (feet) showAbilityArt(tc.door, cast.ability.id, 'impact',
       [feet[0], feet[1] + (foe.ai.height ?? 1.6) * .55, feet[2]], { yaw });
     if (profile.takedownCooldownMs) rig.takedown = { foe, id: cast.ability.id, ms: profile.takedownCooldownMs };
+    if (final && cast.sealed && !chain.sealDone && damage > 0) { chain.sealDone = true; sealFinish(cast.weapon, cast.sealed, foe, damage); }
   };
   if (profile.targetMark) {
     blow.markDamage = (foe) => {
@@ -343,7 +346,7 @@ function release(cast, ctx) {
     const shieldNote = applyEffect();
     const feet = ctx.tc.cam?.feet;
     if (feet) cue(delivery.fx === 'rally' ? 'rally' : 'markTarget', 'hit', ctx.tc.door, { at: [...feet], ground: feet[1] });
-    const line = delivery.edgeRitual ? (crouching ? 'Edge Ritual · Fatigue recovery' : 'Edge Ritual · Bonus damage') : cast.ability.name;
+    const line = delivery.edgeRitual ? (crouching ? 'Edge Ritual · Unseen strikes' : 'Edge Ritual · Bonus damage') : cast.ability.name;
     ctx.tc.say?.(shieldNote ? line + ' · ' + shieldNote : line);
     return true;
   }
@@ -355,10 +358,18 @@ function release(cast, ctx) {
   if (delivery.kind === 'melee') {
     const chain = { cast, target: cast.link?.target ?? null, next: 0 };
     const advance = delivery.stages?.[0]?.advance ?? delivery.advance;
+    // A short blade ability spends the seals held (shortBlades/seals.js): more power now, the finish on its last beat.
+    const seals = sealKind(cast.weapon) ? sealsHeld(ctx.entity) : 0;
+    const power = cast.powerMultiplier ?? 1;
+    if (seals) cast.powerMultiplier = power * sealPower(seals);
     const started = advance ? startAdvance(cast, ctx, chain, advance) : startMelee(chain, ctx);
     if (started && cast.link) ctx.rig.link = null;
-    const shieldNote = started ? applyEffect() : null;
-    if (shieldNote) ctx.tc.say?.(cast.ability.name + ' · ' + shieldNote);
+    if (seals) {
+      if (started) cast.sealed = spendSeals(ctx.entity, cast.weapon);
+      else cast.powerMultiplier = power;
+    }
+    const notes = started ? [applyEffect(), ...shortBladeRelease(cast, delivery, ctx.entity, abilityLoad(ctx.entity))].filter(Boolean) : [];
+    if (notes.length) ctx.tc.say?.(cast.ability.name + ' · ' + notes.join(' · '));
     return started;
   }
   const { rig, tc } = ctx;
@@ -387,6 +398,7 @@ function stateFor(entity) {
   clearRacialAccuracy(entity);
   clearEdgeRitual(entity);
   clearAfterimages(entity);
+  clearSeals(entity);
   clearWeaponOpenings(entity);
   if (state?.rig) {
     cancelDelivery(state.rig);
@@ -481,6 +493,7 @@ export function stepAbilityRig(dt, tc) {
     clearRacialAccuracy(entity);
     clearEdgeRitual(entity);
     clearAfterimages(entity);
+    clearSeals(entity);
     clearWeaponOpenings(entity);
     return false;
   }

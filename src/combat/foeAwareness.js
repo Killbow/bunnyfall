@@ -9,6 +9,7 @@
 // fighting someone else; a foe fighting this player stays aware unless concealment hides the player from it.
 import { FIELD_OF_VIEW, SIGHT_RADIUS, withinYaw } from '../characters/enemyMotor.js';
 import { concealmentFlags } from '../magic/effects.js';
+import { vanishedFrom } from './shortBlades/vanish.js';
 
 /** @type {() => string | null} */
 let _selfId = () => null;
@@ -43,6 +44,7 @@ export function puppetUnaware(foe, player, playerFeet) {
  */
 export function foeUnawareOf(foe, { puppet = false, player = null, feet = null } = {}) {
   if (!foe?.ai || watchful(foe)) return false;
+  if (vanishedFrom(foe.ai)) return true;   // a short blade's Vanish: this foe has lost the player
   if (puppet || foe.puppet) return puppetUnaware(foe, player, feet);
   return foe.ai.detected === false;
 }
