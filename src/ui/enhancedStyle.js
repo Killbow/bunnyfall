@@ -4214,6 +4214,17 @@ ${paceControlsCss('tview')}
   border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
 .hud-stealth.hidden .hud-stealtheye { height: 6px; border-top: 0; border-radius: 0 0 50% 50%; }
 .hud-stealth.hidden .hud-stealtheye::after { display: none; }
+.hud-opp { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); display: flex;
+  flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.hud-opp-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; background: var(--ui-overlay);
+  border: 1px solid var(--ui-line-soft); font-size: 10px; line-height: 1; letter-spacing: 0.12em;
+  text-transform: uppercase; white-space: nowrap; color: var(--ui-text-dim); text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.hud-opp-pips { display: flex; align-items: center; gap: 5px; }
+.hud-opp-seal { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--ui-accent); }
+.hud-opp-seal.on { background: var(--ui-accent); box-shadow: 0 0 4px var(--ui-accent-hi); }
+.hud-opp.full .hud-opp-seals { border-color: var(--ui-accent); color: var(--ui-accent-hi); }
+.hud-opp-image { width: 5px; height: 11px; border: 1px solid var(--ui-info); background: var(--ui-info); opacity: 0.85;
+  box-shadow: 2px 0 0 var(--ui-line-soft); }
 /* QS3: the mode word is the quickslot diamond's caption now - it stood
    at left 24 / bottom 24, which is exactly where the diamond goes, so
    rather than move one out of the other's way it moved INTO it. Its

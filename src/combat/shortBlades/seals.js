@@ -3,7 +3,7 @@
 // short blades each blow from the other hand than the last one builds a seal, with a single short blade every second
 // blow does. Seals fade when no blow lands for SEALS.fadeSeconds. The next short blade ability spends them all
 // (rig.js release): it hits SEALS.powerPerSeal harder per seal, and its last beat's first landed blow sets off the
-// weapon's seal finish around the foe it struck (sealFinish):
+// weapon's seal finish around the foe it struck (sealFinish). The HUD shows the seals held (ui/hudOpportunist.js).
 //   dagger     smoke: the foes around lose the player (vanish.js)
 //   tanto      fire: a share of the blow burns the foes around the target
 //   shortsword lightning: a share of the blow jumps to the nearest foes
@@ -55,12 +55,10 @@ export function noteSealHit(actor, { off = false, paired = false, ability = fals
   const s = held.get(actor) ?? { n: 0, half: 0, lastOff: null, at: 0 };
   if (now() - s.at > SEALS.fadeSeconds * 1000) { s.n = 0; s.half = 0; s.lastOff = null; }
   s.at = now();
-  const before = s.n;
   if (paired) {
     if (s.lastOff !== off) { s.n = Math.min(SEALS.max, s.n + 1); s.lastOff = off; }
   } else if (++s.half >= 2) { s.half = 0; s.n = Math.min(SEALS.max, s.n + 1); }
   held.set(actor, s);
-  if (s.n > before) playerDoor()?.say?.(s.n >= SEALS.max ? 'Seals: ' + s.n + ' (full)' : 'Seals: ' + s.n);
   return s.n;
 }
 

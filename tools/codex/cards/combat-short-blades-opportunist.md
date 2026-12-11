@@ -15,6 +15,7 @@ files:
   - "src/combat/abilities/previewHits.js"
   - "src/characters/enemyMotor.js"
   - "src/render/spellImpactFx.js"
+  - "src/ui/hudOpportunist.js"
 routes: []
 tables: []
 related:
@@ -26,6 +27,7 @@ invariants:
   - "rig.js release reads seals before starting a short blade melee ability, multiplies cast.powerMultiplier by sealPower, spends them only if the strike started, and fires sealFinish on the last beat's first damaging blow (blow.noteDamage gets the damage)."
   - "Seals, afterimages and openings clear when the ability load changes (rig.js stateFor)."
   - "A crouching Edge Ritual makes its short blade strikes count as unaware (edgeRitualUnseen)."
+  - "The HUD counters (hudOpportunist.js, built into enhancedHud.js's reticle) read sealsHeld and afterimagesLeft every frame and hide when both are 0; seals say nothing on the message line."
 traps:
   - "vanish.js and afterimages.js have no imports: enemyMotor.js, playerEntity.js and glance.js import them."
   - "Seal finish damage goes through the player door's hurtFoe, outside the opening pool and the hit cap."
