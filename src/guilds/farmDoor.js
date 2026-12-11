@@ -13,18 +13,28 @@ export const farmChoreDoneText = (name) => t('farm.chore.done', 'You did today\'
 export function createFarmDoor({ farms, say, show, begin, pals = null }) {
   let busy = false;
   const declined = new Set();
-  const farmOf = (/** @type {any} */ bd) => (bd?.townMapId ? farms()?.mineHere(bd.townMapId) ?? (begin ? farms()?.marketHere?.(bd.townMapId) ?? null : null) : null);
+  const farmOf = (/** @type {any} */ bd) => {
+    const F = bd?.townMapId ? farms() : null;
+    if (!F) return null;
+    return F.mineHere(bd.townMapId) ?? (begin ? F.marketHere?.(bd.townMapId) : null) ?? F.openHere?.(bd.townMapId) ?? null;
+  };
+  // An open farm (a calling's, net/callingLaw.js) offers the plain chore to a visitor, never Farming Mode.
+  const modeFor = (/** @type {any} */ f) => (f?.open ? null : begin);
   // BUNNYFALL: critter friends' treats and baskets (world/critters/palFarm.js), at the player's own Company's farms.
   const palFarmOf = (/** @type {any} */ bd) => (pals?.shown() && bd?.townMapId ? farms()?.mineHere(bd.townMapId) ?? null : null);
-  const open = (/** @type {any} */ bd) => { const f = farmOf(bd); return f && (begin || !f.choreDone) ? f : null; };
+  const open = (/** @type {any} */ bd) => { const f = farmOf(bd); return f && (modeFor(f) || !f.choreDone) ? f : null; };
 
   function run(/** @type {any} */ f) {
-    if (begin) { begin(f); return; }
+    const mode = modeFor(f);
+    if (mode) { mode(f); return; }
     const F = farms();
     if (busy || !F) { say(F ? accountRefusalText('busy') : farmWordText('offline')); return; }
     busy = true;
     Promise.resolve(F.chore(f.mapId))
-      .then((r) => say(r?.ok ? farmChoreDoneText(f.name) : farmWordText(r?.error)), () => say(farmWordText('offline')))
+      .then((r) => {
+        if (f.open && (r?.ok || r?.error === 'farm-chore-done')) declined.add(f.mapId);
+        say(r?.ok ? farmChoreDoneText(f.name) : farmWordText(r?.error));
+      }, () => say(farmWordText('offline')))
       .finally(() => { busy = false; });
   }
 
@@ -35,7 +45,7 @@ export function createFarmDoor({ farms, say, show, begin, pals = null }) {
       if (mode === 'steal' || !open(bd)) return verbs;
       const enter = locked ? [] : [{ id: HOME_VERB.enter, label: t('farm.door.goIn', 'Go in') }];
       const palRow = palFarmOf(bd) ? [{ id: pals.verb, label: pals.label() }] : [];
-      return [...(verbs ?? enter), { id: FARM_CHORE_VERB, label: begin ? t('farm.mode.enter', 'Enter Farming Mode') : t('farm.door.chore', 'Do today\'s chore') }, ...palRow];
+      return [...(verbs ?? enter), { id: FARM_CHORE_VERB, label: modeFor(farmOf(bd)) ? t('farm.mode.enter', 'Enter Farming Mode') : t('farm.door.chore', 'Do today\'s chore') }, ...palRow];
     },
     /**
      * @param {any} bd
@@ -50,7 +60,7 @@ export function createFarmDoor({ farms, say, show, begin, pals = null }) {
       }
       if (verb === FARM_CHORE_VERB) {
         const f = farmOf(bd);
-        if (f && begin) run(f);
+        if (f && modeFor(f)) run(f);
         else if (f?.choreDone) say(farmWordText('farm-chore-done'));
         else if (f) run(f);
         else say(farmWordText('farm-not-ours'));
@@ -59,9 +69,10 @@ export function createFarmDoor({ farms, say, show, begin, pals = null }) {
       if (verb != null || listed || asked || mode === 'steal') return false;
       const f = open(bd);
       if (!f || declined.has(f.mapId)) return false;
-      if (begin) { run(f); return true; }
+      if (modeFor(f)) { run(f); return true; }
       show(new ChoiceWindow({
-        lines: [t('farm.door.ask', 'Today\'s chore at {farm} is not done yet.', { farm: f.name })],
+        lines: [f.open ? t('farm.door.askOpen', '{farm} takes help from anyone. Today\'s chore here counts toward its harvest.', { farm: f.name })
+          : t('farm.door.ask', 'Today\'s chore at {farm} is not done yet.', { farm: f.name })],
         options: [
           { code: 'KeyY', label: t('farm.door.askChore', 'Y: do today\'s chore'), action: () => run(f) },
           { code: 'KeyN', label: t('farm.door.askGoIn', 'N: go in'), action: () => { declined.add(f.mapId); Promise.resolve(onward()).catch((e) => console.error(e)); } },

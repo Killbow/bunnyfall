@@ -217,7 +217,7 @@ export const ROUTES = new Set([
   '/v1/blight', '/v1/blight/push',
   '/v1/elite-dungeons', '/v1/elite-dungeons/summon', '/v1/elite-dungeons/clear',
   '/v1/garrisons', '/v1/garrisons/recruit', '/v1/garrisons/orders', '/v1/garrisons/dismiss',
-  '/v1/farms', '/v1/farms/buy', '/v1/farms/crop', '/v1/farms/release', '/v1/farms/chore', '/v1/farms/garden', '/v1/farms/market', '/v1/farms/pal',
+  '/v1/calling', '/v1/calling/chapter', '/v1/calling/hall', '/v1/calling/act', '/v1/farms', '/v1/farms/buy', '/v1/farms/crop', '/v1/farms/release', '/v1/farms/chore', '/v1/farms/garden', '/v1/farms/market', '/v1/farms/pal',
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
   '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
   '/v1/moments/set', '/v1/moments/list', '/v1/staff/moments', '/v1/staff/moments/clear',   // BUNNYFALL quest files: moments.js

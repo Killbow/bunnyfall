@@ -1,3 +1,4 @@
+import { registerCallingArt } from '../guilds/callingInstall.js';
 import { movementGrip, movementStarted } from '../combat/weaponMovement.js';
 // Helpers shared across scenes: data fetch, texture archive names, season parsing, and the sky controller.
 // Laws every motor host needs live here and are called by name, so no host can miss one.
@@ -820,6 +821,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installEmperorMemorial();
   registerHonorShopArt();
   registerBuiltDecor();   // the royal and home pieces, so a placed one draws before any decorator scan
+  registerCallingArt();   // the Company calling doors, rooms and keepers (guilds/callingInstall.js)
   installBunnyNpcArt();
   installDiverseWeaponsIcons();
   installRoleplayRealismItems();

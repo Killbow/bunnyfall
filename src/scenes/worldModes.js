@@ -214,6 +214,7 @@ import { trackHudPointer } from '../ui/hudActiveSpells.js';   // U46: the spell-
 import { ImgFile } from '../formats/imgFile.js';   // AUDIT 21 hosts F7: loadHud's reader
 // E2: the shop shelf browse/buy layer (node-pure laws in shopStock.js)
 import { ChoiceWindow } from '../ui/talkWindow.js';
+import { createCallingRoom, probeDoorPiece } from '../guilds/callingRoomHost.js';   // BUNNYFALL: a Company's calling room, behind its hall's calling door
 import { createHallSaleDoor } from '../homes/hallSaleDoor.js';   // GUILD-HALL-SALE: a hall sold at its door
 
 
@@ -1875,6 +1876,8 @@ export function createWorldModes(host) {
   const decorBuiltInDoors = () => [...(interiorCtx?.actions?.objects?.values?.() ?? [])]
     .filter((o) => o.kind === 'door' && !String(o.key).startsWith('act:decor:') && o.base)
     .map((o) => [o.base[12], o.base[13], o.base[14]]);
+  const callingRoom = createCallingRoom({ ctx: () => interiorCtx, renderer, getTexture, uploadRecord, say, show: (w) => townTalk?.showOverlay?.(w), choice: (lines, options) => new ChoiceWindow({ lines, options }), world: () => host.callingWorld ?? null, dollDeps: () => ({ fetchBytes, palette, getTexture }), entity: () => playerEntity,
+    place: (at, yaw) => { player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; cam.yaw = yaw; } });
   let honorDecorAt = 0;
   const interiorDecor = createDecorRoom({
     meshes: { getGpuMesh, cpuModels }, renderer, getTexture, uploadRecord, uploadRecordFrame, flatAnims: () => interiorCtx?.flatAnims ?? null,
@@ -3502,7 +3505,7 @@ export function createWorldModes(host) {
     targets.push(...interiorDecor.targets(), ...(decorTool.flying() && !decorTool.ghost() ? (interiorCtx.base?.aimTargets?.() ?? []) : []));   // DECOR1c: the pieces the room's owner placed; decorating also aims the room's own furniture
     targets.push(...tavernService.targets());   // BUNNYFALL: the empties and spills a tavern shift leaves to clear
     targets.push(...interiorCamps.targets());   // HEARTH1: the room's own fires - there is never a camp in this pool to add beside them
-    targets.push(...(host.royalWagon?.roomTargets() ?? []));   // ROYAL-WAGON: the Star Reader in my own royal wagon's room (systems/royalWagon/royalWagonHost.js)
+    targets.push(...(host.royalWagon?.roomTargets() ?? []), ...callingRoom.targets());   // ROYAL-WAGON: the Star Reader in my own royal wagon's room (systems/royalWagon/royalWagonHost.js)
     // INTERIOR-BODIES (AUDIT-WH2 L2-F4, Mac: "Do it"): ...AND THE BODIES.
     //
     // THE FOUR HOSTS RULE, on a family the interior was simply missing.
@@ -3584,7 +3587,7 @@ export function createWorldModes(host) {
     },
     (key) => interiorTorches.hoverName?.(key) ?? null,   // HT1, through the mod's extension API
     (key) => interiorCamps.hoverName?.(key) ?? null,     // HEARTH1, likewise
-    (key) => host.royalWagon?.roomHoverName(key) ?? null,   // ROYAL-WAGON: the Star Reader
+    (key) => host.royalWagon?.roomHoverName(key) ?? callingRoom.hoverName(key),   // ROYAL-WAGON: the Star Reader
     (key) => (typeof key === 'string' && key.startsWith('cardtable:') ? { title: 'Card table' } : null),   // CARDS2: the port's own family, ungated
     (key) => (typeof key !== 'string' ? null : key.startsWith('chair:') ? decorBuiltInPlaque(chairName(interiorCtx?.chairs?.[Number(key.split(':')[1])]), interiorCtx?.chairs?.[Number(key.split(':')[1])], decorTool.flying() && !decorTool.ghost()) : (key.startsWith('bed:') && decorTool.flying() && !decorTool.ghost() ? decorBuiltInPlaque('Bed', interiorCtx?.beds?.[Number(key.split(':')[1])], true) : null)),   // SIT1: the port's own, ungated; decorating takes the chair or the bed out instead of using it
     // INTERIOR-BODIES: "<who> (dead)" for a body killed in this room -
@@ -5255,6 +5258,7 @@ export function createWorldModes(host) {
    *  Any other piece is furniture and does nothing when pressed. */
   function activateDecor(id) {
     const piece = interiorDecor.pieceOf(id);
+    if (callingRoom.pressDoor(piece, interiorDecor.matrixOf(id))) return;   // BUNNYFALL: the calling door
     const reward = honorRewardForPiece(piece);
     if (reward?.drink) {
       interiorDecor.honorReaction(id);
@@ -5544,7 +5548,7 @@ export function createWorldModes(host) {
     // AUDIT DECOR-SHELL 2: and a list that did not stand leaves the room without the service's pieces and without its
     // owner's taken-out furniture, whose whole list the first piece taken out would write over the service's
     if ((interiorHome || interiorSeatHall) && _decorListed !== _decorVisit) return null;
-    if (interiorHome?.hall) return { kind: 'home', hall: true, where: "Your guild's hall", mapId: homeTownOf(b), buildingKey: b.buildingKey };   // GUILD1d
+    if (interiorHome?.hall) return { kind: 'home', hall: true, tag: interiorHome.hall.tag ?? '', where: "Your guild's hall", mapId: homeTownOf(b), buildingKey: b.buildingKey };   // GUILD1d; the tag finds its calling (net/callingLaw.js)
     if (interiorHome) return { kind: 'home', where: 'Your home', mapId: homeTownOf(b), buildingKey: b.buildingKey };
     // SEAT-HALL (7.2): the palace's Charter Room - its keepers', DECOR's catalogue, at most a hundred pieces, in its
     // largest room and clear of the court (decorTool.js charterWhyNot; charterClear below)
@@ -9092,6 +9096,7 @@ export function createWorldModes(host) {
       // buildingKey is known).
       if (!bazaarRoom && !interiorCabin) mountQuestResources();
       if (home?.own) counterRoom.enter();   // COUNTER: a customer at the counter walks back in once the trader stands
+      callingRoom.stand(ctx, interiorHome?.hall?.tag);   // BUNNYFALL: the hall's calling room, before the void failsafe reads the collider's bounds
       loadHomeDecor();   // DECOR1c: an online home's pieces, from the account service - after the restore, which kept the save's
       // Music is NOT started here any more. AUDIT 19's 1:1 pass moved it
       // to the SongManager: the host feeds a context every frame and the
@@ -9340,7 +9345,7 @@ export function createWorldModes(host) {
       }
       if (key.startsWith('tchore:')) { tavernService.activateChore(key); return true; }   // BUNNYFALL: sweep a spill, clear a table
       if (key.startsWith('hearth:')) { interiorCamps.activate(key, getInteractionMode(), plaqueActionFor(key)); return true; }   // HEARTH1: name it, or cook on it - AUDIT REST II H2: the plaque's lit row, as the other hosts pass it
-      if (host.royalWagon?.activateRoom(key)) return true;   // ROYAL-WAGON: the Star Reader opens the star menu
+      if (host.royalWagon?.activateRoom(key) || callingRoom.press(key)) return true;   // ROYAL-WAGON: the Star Reader opens the star menu
       if (interiorDropped.physical.owns(key)) { interiorDropped.physical.pick(key, playerEntity); return true; }   // PI1: an item standing as itself is taken on the press
       if (key.startsWith('droppedLoot:')) {
         // ID1: the pile the player dropped in this room. Activating a
@@ -12064,6 +12069,7 @@ export function createWorldModes(host) {
     window.__doors = () => doorTargets().map((e, i) => (
       { i, pos: doorWorldPosition(e.door), normal: doorWorldNormal(e.door), record: e.recordIndex, block: e.dfBlock.name, type: e.door.doorType }));
     window.__enter = () => tryEnter();
+    window.__callingRoom = (tag = 'HOS', key = null, yaw = null) => (Number.isFinite(yaw) ? ((cam.yaw = yaw), (cam.pitch = 0), true) : key?.state ? callingRoom.showState(key.state) : key === 'door' ? (interiorDecor.set([decorPieceOf(probeDoorPiece(tag, buildingOrigin(), player.feetAt(), cam.yaw))].filter(Boolean)), true) : key ? callingRoom.press(key) : !!interiorCtx && callingRoom.stand(interiorCtx, tag) && callingRoom.visit());   // BUNNYFALL: a calling room in whatever building stands, for screenshots
     window.__exit = () => tryExit();
     // A quest's stood persons in the room, where their marks hover (the regional quests' giver probe).
     window.__questStands = () => JSON.stringify(questFlats.map((st) => ({ feet: st._mwFeet ? [...st._mwFeet] : [st.x, st.y, st.z], active: st.active !== false })));

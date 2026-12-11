@@ -574,6 +574,7 @@ import { createGarrisonBook } from '../justice/garrisonBook.js';
 import { createGarrisonPatrols } from '../justice/garrisonPatrols.js';
 import { createFarmBook } from '../guilds/farmBook.js';
 import { createFarmDoor } from '../guilds/farmDoor.js';
+import { createCallingWorld } from '../guilds/callingWorld.js';
 import { createFarmingMode } from './farmingMode.js';
 import { HERALDRY_COLOURS as _FARM_COLOURS } from '../net/heraldryLaw.js';
 const heraldryHexOf = (key) => _FARM_COLOURS.find((c) => c.key === key)?.hex ?? null;
@@ -7262,7 +7263,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     globalThis.__cromwarkBarrierState = () => ({walkMode,playerSpawned,boot:_bootLoaded,loading:_loading,pending:sealHost.pending(),mode:_mode(),feet:player.feetAt(),pixel:{...state.current}});
     globalThis.__cromwarkReach = () => reachEvents.state();
   }
+  const callingWorld = createCallingWorld({ io: () => (isOnlinePage() ? insigniaIo() : null), character: () => characterIdOf(playerEntity), woods: () => woods, maps, townOfMapId: _townOfMapId });   // BUNNYFALL: what a calling room reads (guilds/callingWorld.js), and the Coalition's Steady Breath
   const cromwark = createCromwarkHost({
+    hazeWard: () => callingWorld.hazeWard(),
     poiNpcs: () => poiHost?.npcs ?? null,
     renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
     pixelTranslation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => surfaceAt(x, z), standAt,
@@ -8419,6 +8422,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
     witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
+    callingWorld,   // BUNNYFALL: what a calling room reads (guilds/callingWorld.js)
     farmDoor: createFarmDoor({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), begin: (f) => farmingMode.enter(f), pals: createPalFarm({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w) }) }),   // BUNNYFALL: critter treats at the farm door (world/critters/palFarm.js)
     boardTargets: () => {
       const out = [];

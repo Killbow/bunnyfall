@@ -589,6 +589,7 @@ const REFUSAL_WORDS = {
   'guild-rank-word': () => t('account.refusal.guildRankWord', 'That rank name contains a word that is not allowed.'),
   'guild-rename-soon': () => t('account.refusal.guildRenameSoon', 'The company was renamed too recently. You can rename it again 2 weeks after the last change.'),
   'guild-rename-siege': () => t('account.refusal.guildRenameSiege', 'The company is in a siege or a Tourney this week. It cannot be renamed until the battle is over.'),
+  'guild-tag-calling': () => t('account.refusal.guildTagCalling', 'The company\'s calling is bound to its tag, so the tag cannot change. The name still can.'),
   'guild-rename-gold': () => t('account.refusal.guildRenameGold', 'A new name costs {cost, number} gold from treasury funds deposited by realm characters, and the treasury does not have enough.', { cost: GUILD_RENAME_GOLD }),
   'guild-rename-moved': () => t('account.refusal.guildRenameMoved', 'The company changed while you were renaming it. No gold was charged. Check the company and try again.'),
   'guild-vault-rank': () => t('account.refusal.guildVaultRank', 'The captain has not granted you that permission for the company vault.'),
@@ -1004,6 +1005,10 @@ export const farmBuy = (io, body) => call(io, '/v1/farms/buy', body);
 export const farmCrop = (io, body) => call(io, '/v1/farms/crop', body);
 export const farmRelease = (io, body) => call(io, '/v1/farms/release', body);
 export const farmChore = (io, body) => call(io, '/v1/farms/chore', body);
+export const callingRead = (io, character) => call(io, '/v1/calling', { character });   // BUNNYFALL: Company callings (net/callingLaw.js)
+export const callingHallRead = (io, tag) => call(io, '/v1/calling/hall', { tag });
+export const callingChapterDone = (io, body) => call(io, '/v1/calling/chapter', body);
+export const callingActDo = (io, body) => call(io, '/v1/calling/act', body);   // BUNNYFALL: a member's act on their Company's calling work (callingWork.js)
 export const farmGardenAct = (io, body) => call(io, '/v1/farms/garden', body);
 export const farmMarketAct = (io, body) => call(io, '/v1/farms/market', body);
 export const farmPalAct = (io, body) => call(io, '/v1/farms/pal', body);   // BUNNYFALL: critter friends (world/critters/palFarm.js)
