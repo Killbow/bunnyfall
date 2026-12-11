@@ -14515,7 +14515,7 @@ export function createWorldModes(host) {
     interiorQuestFeet: () => (mode === 'interior' ? questFlats.filter((q) => !q.dead && q.active !== false && Number.isFinite(q.x) && Number.isFinite(q.z)).map((q) => [q.x, q.y ?? 0, q.z]) : []),
     /** HOME-MAGIC: the place's refusal of any cast - a visitor's in another's online home - or null (the world host's
      *  cast engine asks it: hostMagic.js `castRefusal`). */
-    castRefusal: () => visitorMagicRefusal(),
+    castRefusal: () => visitorMagicRefusal() ?? (mode === 'dungeon' ? legendArenas.castRefusal(dungeonLoc) : null),   // Legend chapter 7: the null circle (systems/legend/veylHost.js)
     mountQuestResources,
     // AUDIT 63 F1: the modal hosts' half of ActiveGameObjectDatabase's
     // static-NPC cache, for AddQuestor's relink walk (Quest.cs:483).

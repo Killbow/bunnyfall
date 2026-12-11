@@ -23,6 +23,7 @@ export const LEGEND_SONGS = Object.freeze({
   hulda1: 'LGHULD1.HMI', hulda2: 'LGHULD2.HMI', hulda3: 'LGHULD3.HMI', huldaEnd: 'LGHULDE.HMI',
   aldousRats: 'LGALDR.HMI', aldousGiant: 'LGALDG.HMI', aldousCopy: 'LGALDC.HMI', aldousMan: 'LGALDM.HMI', aldousTurn: 'LGALDT.HMI', aldousEnd: 'LGALDE.HMI',
   edrinGate: 'LGEDRG.HMI', edrinTruce: 'LGEDRT.HMI', edrinNight1: 'LGEDRN1.HMI', edrinNight2: 'LGEDRN2.HMI', edrinDawn: 'LGEDRD.HMI',
+  veylDuel1: 'LGVEYD1.HMI', veylDuel2: 'LGVEYD2.HMI', veylDark: 'LGVEYK.HMI', veylBeasts: 'LGVEYB.HMI', veylYield: 'LGVEYY.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -48,6 +49,7 @@ const CH = {
   Bdim: { bass: 'B1', pad: ['B2', 'D3', 'F3'], str: ['B3', 'D4', 'F4'], arp: ['B3', 'D4', 'F4', 'B4'] },
   Cm: { bass: 'C2', pad: ['C3', 'Eb3', 'G3'], str: ['Eb4', 'G4', 'C5'], arp: ['C4', 'Eb4', 'G4', 'C5'] },
   Eb: { bass: 'Eb2', pad: ['Eb3', 'G3', 'Bb3'], str: ['Eb4', 'G4', 'Bb4'], arp: ['Eb4', 'G4', 'Bb4', 'Eb5'] },
+  B: { bass: 'B1', pad: ['B2', 'D#3', 'F#3'], str: ['D#4', 'F#4', 'B4'], arp: ['B3', 'D#4', 'F#4', 'B4'] },
 };
 
 /** Writes a melody of [note | 'R', beats] pairs from a bar on, one bar of four beats after another. */
@@ -292,6 +294,57 @@ function edrinSong(/** @type {'gate'|'truce'|'night1'|'night2'|'dawn'} */ part) 
   }, part === 'truce' ? 1.1 : 1.35, PRESS(part === 'truce' ? 3.8 : 4.6));
 }
 
+// ── Brannoc Veyl's causeway: E minor, a soldier's music with no ornament ──
+// The duel is two drums and the low strings, a bell from the circle's stakes on every bar's first beat, the horn
+// stating his figure; in the last bout the brass and a snare come in. The dark takes everything away but the bells and
+// a drone. The creatures bring an ostinato and the toms back under the bells. At the yield the figure is played once
+// on the horn, slowly, ending on the major chord.
+const VEYL_PROG = ['Em', 'Em', 'C', 'B', 'Em', 'Am', 'B', 'B'];
+const VEYL_YIELD_PROG = ['Am', 'Em', 'C', 'G', 'Am', 'Em', 'B', 'G'];
+const VEYL_FIGURE = /** @type {Array<[string, number]>} */ ([['E4', 1.5], ['B3', 0.5], ['E4', 1], ['G4', 1], ['F#4', 1.5], ['E4', 0.5], ['D#4', 2], ['R', 1], ['E4', 1], ['G4', 1], ['B4', 1], ['A4', 1.5], ['G4', 0.5], ['F#4', 1], ['E4', 2]]);
+function veylSong(/** @type {'duel1'|'duel2'|'dark'|'beasts'|'yield'} */ part) {
+  const name = { duel1: LEGEND_SONGS.veylDuel1, duel2: LEGEND_SONGS.veylDuel2, dark: LEGEND_SONGS.veylDark, beasts: LEGEND_SONGS.veylBeasts, yield: LEGEND_SONGS.veylYield }[part];
+  const bpm = { duel1: 92, duel2: 100, dark: 54, beasts: 120, yield: 66 }[part], bars = 8;
+  const prog = part === 'yield' ? VEYL_YIELD_PROG : VEYL_PROG;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(prog, bar);
+      if (part === 'dark') {
+        // Only the bells and a drone: the sound thins.
+        if (bar % 2 === 0) w.note('bells', bar, 0, 3.5, c.bass, 58);
+        w.note('bass', bar, 0, 3.9, 'E2', 46);
+        if (bar % 4 === 3) w.note('bells', bar, 2, 1.5, 'B4', 44);
+        continue;
+      }
+      if (part === 'yield') {
+        pad(w, 'strings', bar, c.pad, 52); w.note('bass', bar, 0, 3.8, c.bass, 66);
+        if (bar % 2 === 0) w.note('bells', bar, 0, 2, c.arp[0], 50);
+        continue;
+      }
+      w.note('bells', bar, 0, 1.5, c.arp[part === 'beasts' ? 3 : 0], part === 'beasts' ? 60 : 68);
+      if (part === 'beasts') {
+        for (let i = 0; i < 8; i++) w.note('ostinato', bar, i * 0.5, 0.45, c.arp[[0, 2, 1, 2][i % 4]], 66);
+        w.hit('lowTom', bar, 0, 96); w.hit('tom', bar, 1.5, 80); w.hit('lowTom', bar, 2, 90); w.hit('hiMidTom', bar, 3.5, 78);
+        pad(w, 'swell', bar, c.pad, 50); w.note('bass', bar, 0, 1.9, c.bass, 90); w.note('bass', bar, 2, 1.9, c.bass, 84);
+        continue;
+      }
+      // The duel: two drums in a slow two-step, the low strings and the bass.
+      w.hit('surdo', bar, 0, 100); w.hit('muteSurdo', bar, 1.5, 70); w.hit('surdo', bar, 2, 88);
+      pad(w, 'strings', bar, c.pad, 58); w.note('bass', bar, 0, 3.8, c.bass, 86);
+      if (part === 'duel2') {
+        for (let i = 0; i < 4; i++) w.hit('snare', bar, i + 0.5, 58);
+        pad(w, 'brass', bar, c.pad, 70, 2, 2);
+        if (bar % 4 === 0) w.note('timpani', bar, 0, 2, c.bass, 104);
+      }
+    }
+    if (part === 'dark') return;
+    const lead = { duel1: 'horn', duel2: 'brass', beasts: 'strings', yield: 'horn' }[part];
+    const fig = part === 'yield' ? VEYL_FIGURE.map(([n, d]) => /** @type {[string, number]} */ ([n === 'D#4' ? 'E4' : n, d])) : VEYL_FIGURE;
+    melody(w, lead, 0, fig, part === 'yield' ? 62 : 80);
+    if (part !== 'yield') melody(w, lead, 4, fig, 76);
+  }, part === 'dark' || part === 'yield' ? 1.1 : 1.35, PRESS(part === 'dark' || part === 'yield' ? 3.8 : 4.6));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -347,7 +400,8 @@ export function legendScoreSongs() {
   return [openSting(), winSting(), loseSting(), jamesSong(1), jamesSong(2), jamesSong(3), odileHallSong(), orrerySong(0, false), orrerySong(1, false), orrerySong(2, false), orrerySong(3, true),
     huldaSong(1, false), huldaSong(2, false), huldaSong(3, false), huldaSong(1, true),
     aldousSong('rats'), aldousSong('giant'), aldousSong('copy'), aldousSong('man'), aldousSong('turn'), aldousSong('end'),
-    edrinSong('gate'), edrinSong('truce'), edrinSong('night1'), edrinSong('night2'), edrinSong('dawn')];
+    edrinSong('gate'), edrinSong('truce'), edrinSong('night1'), edrinSong('night2'), edrinSong('dawn'),
+    veylSong('duel1'), veylSong('duel2'), veylSong('dark'), veylSong('beasts'), veylSong('yield')];
 }
 
 // ── The fights ask; the frame's music chain answers ──

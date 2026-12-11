@@ -10,6 +10,7 @@ import { LEGEND_MAX } from '../../net/legendLaw.js';
 import { legendChapterFinished, openLegendArena } from './legendBus.js';
 import { legendRemember, legendRecall, LEGEND_UNKNOWN } from './legendMemory.js';
 import { qsOf } from '../../quests/questState.js';
+import './legendFoes.js';
 
 /** The chapter a Legend quest is, from its name: LG01 to LG10, else 0. */
 export const legendChapterOfQuest = (/** @type {any} */ quest) => {
