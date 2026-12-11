@@ -124,6 +124,7 @@ import q_LG01 from './files/LG01.js';
 import q_LG02 from './files/LG02.js';
 import q_LG03 from './files/LG03.js';
 import q_LG04 from './files/LG04.js';
+import q_LG05 from './files/LG05.js';
 import q_M0B00Y00 from './files/M0B00Y00.js';
 import q_M0B00Y06 from './files/M0B00Y06.js';
 import q_M0B00Y07 from './files/M0B00Y07.js';
@@ -512,6 +513,7 @@ export const FILE_LIST = Object.freeze([
   q_LG02,
   q_LG03,
   q_LG04,
+  q_LG05,
   q_M0B00Y00,
   q_M0B00Y06,
   q_M0B00Y07,

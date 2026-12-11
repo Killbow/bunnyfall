@@ -41,9 +41,9 @@ invariants:
   - "`RENOWN_XP_PER_LEGEND` is what Renown 40 to 50 costs (1,345,890). Legend 1 to 5 open at Renown 10, 20, 30, 40, 50; Legend 6 to 10 at `RENOWN_XP_MAX` + n x `RENOWN_XP_PER_LEGEND` (`legendGateXp`)."
   - "A Legend rank is earned only by finishing its chapter; `legendChapterOpen(xp, held)` names the one chapter a track may play next."
   - "`/v1/legend/chapter` (`claimLegendChapter`) raises `renown_tracks.legend` from n - 1 to n only for the seated living character with `xp >= legendGateXp(n)`, in one batch with `players.legend_best = MAX(legend_best, n)`; a held chapter answers `repeat`."
-  - "Legend titles and auras are account-wide: `titlesHeld` grants `legendTitlesFor(players.legend_best)` (1 `unsealed`, 2 `lastverse`, 3 `starbreaker`, 4 `shorer`) and `aurasHeld` grants `legendAurasFor` (3 `orreryturning`)."
+  - "Legend titles and auras are account-wide: `titlesHeld` grants `legendTitlesFor(players.legend_best)` (1 `unsealed`, 2 `lastverse`, 3 `starbreaker`, 4 `shorer`, 5 `wabbajack`) and `aurasHeld` grants `legendAurasFor` (3 `orreryturning`)."
   - "Every chapter arena is a `LegendStageHost` in `createLegendArenas`; worldModes speaks only to the `legendStages` registry (`hostOf`, `host`, `hit`, `stand`, `look`, `frame`, `swing`, `state`), never to one arena."
-  - "Each made level paints into its own texture archive (Sifrit 38700, James 38710, Odile 38720, orrery 38730, Hulda 38740); `tools/orrery.test.mjs` fails on a shared one."
+  - "Each made level paints into its own texture archive (Sifrit 38700, James 38710, Odile 38720, orrery 38730, Hulda 38740, Aldous 38750); `tools/orrery.test.mjs` fails on a shared one."
   - "Chapter quest files are `LG01` to `LG10`; the host starts chapter n once it is open and not taken, and `legend chapter <n>` in the file's ending claims it."
   - "There is no hourly Renown bound (removed 2026-12-10). `players.renown_hour` and `renown_hour_xp` are no longer written; the progress line records the `renown` stream but never enforces it."
   - "Seat influence and Company territory are credited with every point a report credits, XP kept past Renown 50 included; a track already at `RENOWN_XP_KEEP` credits nothing."
@@ -82,9 +82,8 @@ gate ("500,000 / 1,345,890 Legend XP").
 `legendHost.js` holds the seated character's rank from the token mint (`legend`) and starts the next chapter's quest
 file. The quest lines `legend arena <name> [<part>]` and `legend chapter <n>` (`legendActions.js`) reach the arena hosts and
 the host through `legendBus.js` (party room: `legendRoomKey`).
-Each arena is a host registered in `legendArenaHosts.js`: James's night chase (chapter 1, `legend-james-chase`), Odile's
-stage (chapter 2, `legend-odile-stage`), Corvin's orrery (chapter 3, `legend-corvin-orrery`) and Grimsbane's deep hall
-(chapter 4, `legend-hulda-hall`). The dungeon melee hit
+Each chapter's arena is a host registered in `legendArenaHosts.js`, with its own `legend-*` subcard (chapter 1
+`legend-james-chase`, 2 `legend-odile-stage`, 3 `legend-corvin-orrery`, 4 `legend-hulda-hall`, 5 `legend-aldous-hall`). The dungeon melee hit
 frame calls `legendSwing`, which the registry hands to the arena the player stands in. In `?shot` pages,
 `window.__legendArena(stage, part)` enters an arena, `('state')` reads it and `('pose', [x,y,z,yaw,pitch])` moves the
 player.

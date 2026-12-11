@@ -19,6 +19,7 @@ export const LEGEND_SONGS = Object.freeze({
   odile: 'LGODILE.HMI',
   orrery3: 'LGORRY3.HMI', orrery2: 'LGORRY2.HMI', orrery1: 'LGORRY1.HMI', orreryEnd: 'LGORRYE.HMI',
   hulda1: 'LGHULD1.HMI', hulda2: 'LGHULD2.HMI', hulda3: 'LGHULD3.HMI', huldaEnd: 'LGHULDE.HMI',
+  aldousRats: 'LGALDR.HMI', aldousGiant: 'LGALDG.HMI', aldousCopy: 'LGALDC.HMI', aldousMan: 'LGALDM.HMI', aldousTurn: 'LGALDT.HMI', aldousEnd: 'LGALDE.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -198,6 +199,51 @@ function huldaSong(/** @type {1|2|3} */ depth, /** @type {boolean} */ end) {
   }, end ? 1.2 : 1.35 + depth * 0.08, PRESS(end ? 4 : 4.6 + depth * 0.4));
 }
 
+// ── Aldous Vane and the Wabbajack: one carnival tune in D minor, rearranged for whatever the staff makes him ──
+// The staff's tune is the same in every form, so the fight sounds like one joke told five ways: scurrying pizzicato for
+// the rats, a lumbering march for the giant, a canon (the tune and its own echo a beat late) for the copy, a trembling
+// clock for the frightened man, a music box while the staff turns him, and the box winding down at the end.
+const ALDOUS_PROG = ['Dm', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'A'];
+const ALDOUS_TUNE = /** @type {Array<[string, number]>} */ ([['D4', 0.5], ['F4', 0.5], ['A4', 0.5], ['G#4', 0.5], ['A4', 1], ['D5', 1], ['C#5', 0.5], ['A4', 0.5], ['F4', 0.5], ['E4', 0.5], ['D4', 2]]);
+function aldousSong(/** @type {'rats'|'giant'|'copy'|'man'|'turn'|'end'} */ form) {
+  const name = { rats: LEGEND_SONGS.aldousRats, giant: LEGEND_SONGS.aldousGiant, copy: LEGEND_SONGS.aldousCopy, man: LEGEND_SONGS.aldousMan, turn: LEGEND_SONGS.aldousTurn, end: LEGEND_SONGS.aldousEnd }[form];
+  const bpm = { rats: 138, giant: 62, copy: 100, man: 116, turn: 96, end: 54 }[form], bars = 8;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(ALDOUS_PROG, bar);
+      if (form === 'turn' || form === 'end') {
+        // The music box: bells on the arpeggio, nothing under it but a soft pad.
+        for (let i = 0; i < 8; i++) w.note('bells', bar, i * 0.5, 0.45, c.arp[i % 4], (form === 'end' ? 56 : 70) - (form === 'end' ? bar * 3 : 0));
+        pad(w, 'swell', bar, c.pad, 44);
+        continue;
+      }
+      if (form === 'rats') {
+        for (let i = 0; i < 8; i++) w.note('pizz', bar, i * 0.5, 0.25, c.arp[(i * 3) % 4], 74 + (i % 2) * 10);
+        for (let i = 0; i < 8; i++) w.hit(i % 2 ? 'hat' : 'shaker', bar, i * 0.5, 58);
+        w.note('bass', bar, 0, 1.8, c.bass, 84); w.note('bass', bar, 2, 1.8, c.bass, 76);
+      } else if (form === 'giant') {
+        w.note('timpani', bar, 0, 1.6, c.bass, 110); w.note('timpani', bar, 2, 1.6, c.bass, 96);
+        w.hit('surdo', bar, 0, 104); w.hit('surdo', bar, 2, 92);
+        pad(w, 'brass', bar, c.pad, 76, 4); w.note('bass', bar, 0, 3.8, c.bass, 96);
+      } else if (form === 'copy') {
+        pad(w, 'strings', bar, c.str, 58); w.note('bass', bar, 0, 3.8, c.bass, 80);
+        for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[i], 62);
+      } else {
+        // The frightened man: the strings tremble, a clock ticks, the timpani rolls closer every bar.
+        for (let i = 0; i < 16; i++) w.note('trem', bar, i * 0.25, 0.22, c.str[i % 3], 52 + bar * 3);
+        for (let i = 0; i < 4; i++) w.hit('woodHi', bar, i, 70);
+        w.note('timpani', bar, 3, 1, c.bass, 70 + bar * 5); w.note('bass', bar, 0, 3.8, c.bass, 82);
+      }
+    }
+    if (form === 'turn' || form === 'end') { melody(w, 'bells', 0, ALDOUS_TUNE, form === 'end' ? 54 : 66, 1); return; }
+    const lead = { rats: 'pizz', giant: 'brass', copy: 'horn', man: 'strings' }[form];
+    const oct = form === 'giant' ? -1 : 0;
+    melody(w, lead, 0, ALDOUS_TUNE, 82, oct); melody(w, lead, 4, ALDOUS_TUNE, 78, oct);
+    // The copy's canon: the same tune in the bells, a beat behind.
+    if (form === 'copy') { for (const b0 of [0, 4]) { let beat = 1; for (const [n, d] of ALDOUS_TUNE) { w.note('bells', b0 + Math.floor(beat / 4), beat % 4, d * 0.9, n, 62); beat += d; } } }
+  }, form === 'end' ? 1.1 : 1.35, PRESS(form === 'end' ? 3.8 : 4.6));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -251,7 +297,8 @@ function loseSting() {
 /** Every Legend song, built once. */
 export function legendScoreSongs() {
   return [openSting(), winSting(), loseSting(), jamesSong(1), jamesSong(2), jamesSong(3), odileHallSong(), orrerySong(0, false), orrerySong(1, false), orrerySong(2, false), orrerySong(3, true),
-    huldaSong(1, false), huldaSong(2, false), huldaSong(3, false), huldaSong(1, true)];
+    huldaSong(1, false), huldaSong(2, false), huldaSong(3, false), huldaSong(1, true),
+    aldousSong('rats'), aldousSong('giant'), aldousSong('copy'), aldousSong('man'), aldousSong('turn'), aldousSong('end')];
 }
 
 // ── The fights ask; the frame's music chain answers ──

@@ -44,6 +44,10 @@ export const ACT_KINDS = Object.freeze({
   'corvin-orrery': 'legend',
   // Legend chapter 4: Hulda Grimsbane's stall broken for the last time in her deep hall (src/systems/legend/hulda*.js).
   'hulda-seam': 'legend',
+  // Legend chapter 5: Sifrit felled and an elite dungeon cleansed (src/systems/eliteDungeons/edFight.js), and the
+  // Wabbajack dropped in her grey hall (src/systems/legend/aldous*.js).
+  'sifrit-felled': 'legend',
+  'wabbajack-found': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 
