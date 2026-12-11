@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- New: Objective line, a new Quest help setting (off unless you switch it on). It draws a red line on the ground toward the place your quest compass points to, around walls and buildings, like the blue line that leads out of a dungeon. In a dungeon it shows with Exact quest guidance.
 - Fixed: Towns without a wall no longer raise their streets right up to their edge. Houses at the edge of towns such as Gothway Garden, Newtower and Ipsfort stood on posts over bare ground, with trees and walls hanging in the air.
 - Fixed: A pond in a raised town no longer sits sunk in a walled pit with no way down, as ones in Chesterlech and Knightsmore did.
 - Fixed: Stairs and ramps between raised streets no longer climb into a wall or end at a drop, as some in Chesterlech and Chesterwark did.
