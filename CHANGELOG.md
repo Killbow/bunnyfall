@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-11
+
+- Fixed: The clock towers in city squares no longer show their tall window running up into the clock face, where the two flickered through each other as a checked patch. The window now stands below the clock.
+
 ## 2026-12-10
 
 - Fixed: Towns without a wall no longer raise their streets right up to their edge. Houses at the edge of towns such as Gothway Garden, Newtower and Ipsfort stood on posts over bare ground, with trees and walls hanging in the air.

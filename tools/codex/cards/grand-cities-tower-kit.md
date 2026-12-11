@@ -8,6 +8,7 @@ files:
   - src/world/city/towerKit.js
   - src/world/city/cityArt.js
   - src/world/eliteGates/pseudoArchives.js
+  - tools/towerKit.test.mjs
   - tools/cityPropSheet.mjs
   - tools/citySpots.json
   - tools/wildLandsShots.mjs
@@ -24,9 +25,11 @@ invariants:
   - "A tower stands on the ground at its origin, metres, y up, symmetric about y; its plinth runs 2 m into the ground."
   - "Pictures are painted top-down and laid with v up every face, so v = 1 is the top row of a picture (as the home banner lays it)."
   - "CITY_ART_ARCHIVE 99189 is registered in pseudoArchives.js; its pictures pass through dfLook at upload."
+  - "No two faces of a tower lie in one plane over each other (tools/towerKit.test.mjs): a clock tower's lancet stands under its clock, never into it."
 traps:
   - "The capitalShapes.js kit of the menu lays v downward (its walls were vertex-coloured); its primitives would hang slates and arches upside down here."
   - "Tiling pictures repeat every CITY_TILE[record] metres; face pictures (belfry, lancet, clock) are laid whole and have no tile."
+  - "Face pictures all stand 3 cm off the wall, so two on one face z-fight wherever they overlap: lay each one from its neighbour, not from a share of the height."
 dfu: []
 tags:
   - grand-cities
