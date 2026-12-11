@@ -67,6 +67,27 @@ export function createSceneFrame(shared) {
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
     walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
   } = shared;
+  const _plIn = [];
+  const pushAll = (list) => { if (list) for (const l of list) _plIn.push(l); };
+  function gatherPlayerLights(farming) {
+    _plIn.length = 0;
+    pushAll(magic?.spellLights?.());
+    _plIn.push(shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw));
+    if (shared.naval?.enabled) pushAll(shared.naval.lights());
+    pushAll(peerTorchLights());
+    pushAll(gatePool?.lights());
+    pushAll(riteHost?.lights());
+    pushAll(starfall?.lights());
+    pushAll(camps.lights());
+    pushAll(landmarkMoods?.lights());
+    pushAll(droppedTorches.lights());
+    if (farming) pushAll(shared.farmingMode?.lights());
+    return _plIn;
+  }
+  const _allBatches = [];
+  const _castBatches = [];
+  const _groundQueue = [];
+  const _millM = new Float32Array(16);
   function framePoolsPhase(now, dt) {
     const { minute } = _fr;
 
@@ -111,14 +132,12 @@ export function createSceneFrame(shared) {
       const wodSel = wodLit || csaLit.length ? _wodSelect(n, _csaFill(wodLit ? _wodFill(n) : n, csaLit)) : null;
       const _lanterns = wodSel ? null : nearestLights(_sceneLights, cam.pos, renderer.maxPointLights + (renderer.lightingLane ? 1 : 0), shared._litRanges, null, 0, n);
       meterFor(renderer.gl)?.markCpu('lightset');
-      const lit = withPlayerLights(wodSel ? wodSel.data : _lanterns,
-        ...(magic?.spellLights?.() ?? []), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights(), ...(shared.farmingMode?.lights() ?? []));
+      const lit = withPlayerLights(wodSel ? wodSel.data : _lanterns, ...gatherPlayerLights(true));
       if (wodSel) _wodSetLights(lit, wodSel);
       else renderer.setPointLights(lit, CITY_LIGHT_COLOR_F32, renderer.lightingLane ? capFadeColors(lit, lit.length / 4 - _lanterns.length / 4, cam.pos, renderer.maxPointLights, CITY_LIGHT_COLOR_F32) : null);
     } else {
       const wodSel = wodLit || csaLit.length ? _wodSelect(0, _csaFill(wodLit ? _wodFill(0) : 0, csaLit)) : null;
-      const lit = withPlayerLights(wodSel ? wodSel.data : new Float32Array(0),
-        ...(magic?.spellLights?.() ?? []), shared._dwFogP?.under ? null : playerTorchLight(playerEntity, player.feetAt(), cam.yaw), ...(shared.naval?.enabled ? shared.naval.lights() : []), ...peerTorchLights(), ...(gatePool?.lights() ?? []), ...(riteHost?.lights() ?? []), ...(starfall?.lights() ?? []), ...camps.lights(), ...(landmarkMoods?.lights() ?? []), ...droppedTorches.lights());
+      const lit = withPlayerLights(wodSel ? wodSel.data : new Float32Array(0), ...gatherPlayerLights(false));
       if (wodSel) _wodSetLights(lit, wodSel);
       else renderer.setPointLights(lit, CITY_LIGHT_COLOR_F32);
     }
@@ -190,12 +209,15 @@ export function createSceneFrame(shared) {
   function frameBatchesPhase(now, dt) {
     const { worldAspect, tvf, mwv, proj, view, windNow } = _fr;
     meterFor(renderer.gl)?.markCpu('batches');
-    const allBatches = [];
+    const allBatches = _allBatches;
+    allBatches.length = 0;
     if (_mode() === 'exterior') drawReachFires(allBatches);
     // Each culling gate asks the renderer whether what it rejected would cast into this frame's shadow maps, and
     // records it.
-    const castBatches = [];
-    const groundQueue = [];
+    const castBatches = _castBatches;
+    castBatches.length = 0;
+    const groundQueue = _groundQueue;
+    groundQueue.length = 0;
     if (shared.remotePlayers) for (const b of shared.remotePlayers.batches()) {
       if (cullOn && billboardOutside(b)) { if (renderer.shadowReachBatch(b)) castBatches.push(b); continue; }
       allBatches.push(b);
@@ -261,13 +283,13 @@ export function createSceneFrame(shared) {
       if (shared.millParts && windNow) {
         for (const w of p.windmills) {
           advanceRotor(w.state, dt, windNow);
-          if (pixelVisible) renderer.drawMesh(shared.millParts.rotor, mountRotor(multiply(pixelMatrix, w.local), ROTOR_HUB, w.state.angle), p.texRemap);
-          else if (pixelCasts) renderer.recordShadowMesh(shared.millParts.rotor, mountRotor(multiply(pixelMatrix, w.local), ROTOR_HUB, w.state.angle), p.texRemap);
+          if (pixelVisible) renderer.drawMesh(shared.millParts.rotor, mountRotor(multiply(pixelMatrix, w.local, _millM), ROTOR_HUB, w.state.angle), p.texRemap);
+          else if (pixelCasts) renderer.recordShadowMesh(shared.millParts.rotor, mountRotor(multiply(pixelMatrix, w.local, _millM), ROTOR_HUB, w.state.angle), p.texRemap);
         }
       }
       if (shared.millParts) {
         for (const w of p.windmills) {
-          const at = millSoundPosition(multiply(pixelMatrix, w.local));
+          const at = millSoundPosition(multiply(pixelMatrix, w.local, _millM));
           if (!w.hum) w.hum = audio.loop3d(MILL_SOUND.clip, at, MILL_SOUND.volume, MILL_SOUND);
           else w.hum.move(at);
         }

@@ -350,7 +350,8 @@ export class FarRingRenderer {
     const gl = this.gl;
     const hole = { baseX: this.baseX, baseY: this.baseY, holeX, holeY, holeRadius, built: built ? footprintBuilt(built, holeX, holeY, holeRadius) : null, rivers: this._rivers };
     const side = RING_RADIUS * 2 + 1;
-    const out = new Uint32Array((side - 1) * (side - 1) * 6 + (this._rivers?.indices.length ?? 0));
+    const need = (side - 1) * (side - 1) * 6 + (this._rivers?.indices.length ?? 0);
+    const out = this._idx?.length >= need ? this._idx : (this._idx = new Uint32Array(need));
     const ringN = writeRingCells(out, hole);
     const cells = seaFillCells({ ...hole, sea: this._sea });
     const fillN = writeSeaFill(out, ringN, cells, side);

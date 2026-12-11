@@ -1248,6 +1248,10 @@ import { SCORCH_GLSL } from './scorchGlsl.js';
 import { snowCoverGlsl, TWIN_LAYERS, SNOW_LINES_UNIT } from './snowCoverGlsl.js';
 import { SNOW_VS, snowTerrainFs, SNOW_UNITS, SNOW_LAYER, snowSurfaceRise } from './snowfallGlsl.js';
 import { GLOW_SPRITE_VS, GLOW_SPRITE_FS, GLOW_FIELD_VS, GLOW_FIELD_FS, GLOW_FIELDS_MAX, GLOW_REACH_MAX, glowFieldReach, GLOW_MESH_FS, GLOW_CLOCK_PERIOD, GLOW_CHARGE_PULL, GLOW_DRAWS_MAX, GLOW_DEPTH_FLOOR, glowUnit, glowMeshVs, glowRingDraws } from './weaponGlowGlsl.js';
+
+let _bbSortCam = null;
+const bbDist2 = (b) => { const o = b.origin || ZERO_ORIGIN, cp = _bbSortCam; const dx = o[0] - cp[0], dy = o[1] - cp[1], dz = o[2] - cp[2]; return dx * dx + dy * dy + dz * dz; };
+const bbFarFirst = (a, b) => bbDist2(b) - bbDist2(a);
 const SNOW_UNIT_LIST = Object.entries(SNOW_UNITS);
 
 export const glowSeconds = (now = globalThis.performance?.now?.() ?? Date.now()) => (now / 1000) % GLOW_CLOCK_PERIOD;
@@ -1300,6 +1304,7 @@ export const textureKeyOf = (archive, record, opts = {}) =>
 
 export class Renderer {
   /** @type {Array<any>|null} */ _bbOpaque = null;
+  /** @type {Array<any>|null} */ _bbBlended = null;
   /** @type {Set<string>|null} */ _missingMeshes = null;
 
   constructor(canvas) {
@@ -6419,6 +6424,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     // After the shadow record, so off-screen casters still cast. Recomputed per call because the panel bracket swaps
     // _proj and _view without moving the stamp; spherePlanes normalizes them for the sphere test.
     const bbCull = !this._bbCullOff && !!this._proj && !!this._view;
+    let bbNow = null;
     if (bbCull) spherePlanes(mat4Multiply(this._proj, this._view, this._bbPv), this._bbPlanes);
     this._use(this.bbProgram);
     this._uploadCloudShadow('bb');
@@ -6542,7 +6548,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if (gt || this._bbGlintOn) { gl.uniform4f(this.bbUGlint, gt ? gt[0] : 0, gt ? gt[1] : 0, gt ? gt[2] : 0, gt ? gt[3] : 0); this._bbGlintOn = !!gt; }
       const ep = eg !== 0 ? b.elitePad : (gt ? TELL_GLINT_PAD : null);
       if (ep || this._bbPadOn) { gl.uniform4f(this.bbUElitePad, ep ? ep[0] : 0, ep ? ep[1] : 0, ep ? ep[2] : 0, ep ? ep[3] : 0); this._bbPadOn = !!ep; }
-      if (eg !== 0) gl.uniform1f(this.bbUEliteTime, (performance.now() / 1000) % 3600);
+      if (eg !== 0) gl.uniform1f(this.bbUEliteTime, ((bbNow ??= performance.now()) / 1000) % 3600);
       const dv = b.dissolve;
       if (dv || this._bbDissolveOn) { gl.uniform4f(this.bbUDissolve, dv ? dv[0] : 0, dv ? dv[1] : 0, dv ? dv[2] : 0, dv ? dv[3] : 0); this._bbDissolveOn = !!dv; }
       const ck = b.crack;
@@ -6592,16 +6598,16 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     }
     if (slots) slots.fill(null);
     // Blended phase: depth writes off, drawn back to front so a translucent enemy behind another shows through it.
-    let blended = null;
+    const blended = this._bbBlended ??= [];
+    blended.length = 0;
     for (const b of batches) {
       if (!billboardBlended(b)) continue;
       if (bbCull && !this._bbVisible(b)) { this.stats.bbCulled++; continue; }
-      (blended ??= []).push(b);
+      blended.push(b);
     }
-    if (blended) {
-      const cp = this._camPos;
-      const d2 = (b) => { const o = b.origin || ZERO_ORIGIN; const dx = o[0] - cp[0], dy = o[1] - cp[1], dz = o[2] - cp[2]; return dx * dx + dy * dy + dz * dz; };
-      blended.sort((a, b) => d2(b) - d2(a));
+    if (blended.length) {
+      _bbSortCam = this._camPos;
+      blended.sort(bbFarFirst);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
@@ -6614,6 +6620,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       gl.uniform4f(this.bbUConceal, 0, 0, 0, 0);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
+      blended.length = 0;
     }
     this._activeTexture(gl.TEXTURE0);
     this._bindVao(null);
