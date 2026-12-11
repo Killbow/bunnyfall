@@ -4,6 +4,7 @@
 // each chapter first) and the House of Spiders' web of threads, which visitors to the hall see on its Loom.
 import { guildActorOf } from './guilds.js';
 import { webOf } from './companyWeb.js';
+import { callingWorkView, callingAct } from './callingWork.js';
 import {
   callingOfTag, callingPublic, chronicleOf, chronicleChapter, chapterFacts, callingPieceOf, CHRONICLE_LOG_SHOWN, FACT_RE,
 } from '../../src/net/callingLaw.js';
@@ -39,6 +40,7 @@ export async function callingRead({ db, nowS }, player, { character } = {}) {
     ok: true, tag: g.tag, calling: callingPublic(calling),
     chronicle: { ...(await chronicleRead(db, g.id)), chapters: chronicleOf(g.tag).map((c) => ({ n: c.n, slug: c.slug, title: c.title })) },
     ...(calling.web ? { web: await webOf(db, g.id, nowS) } : {}),
+    work: await callingWorkView(db, g.id, g.tag, nowS),
   };
 }
 
@@ -78,10 +80,14 @@ export async function callingHall({ db, nowS }, _player, { tag } = {}) {
   if (!calling) return { ok: true, calling: null };
   const g = await db.prepare('SELECT g.id, h.map_id FROM guilds g LEFT JOIN homes h ON h.guild_id = g.id WHERE g.tag = ?').bind(tag).first();
   if (!g) return { ok: true, calling: callingPublic(calling) };
-  return { ok: true, calling: callingPublic(calling), hallMap: g.map_id == null ? null : Number(g.map_id), ...(calling.web ? { web: await webOf(db, g.id, nowS) } : {}) };
+  return {
+    ok: true, calling: callingPublic(calling), hallMap: g.map_id == null ? null : Number(g.map_id),
+    ...(calling.web ? { web: await webOf(db, g.id, nowS) } : {}), work: await callingWorkView(db, g.id, tag, nowS),
+  };
 }
 
-export const CALLING_ROUTES = Object.freeze(['/v1/calling', '/v1/calling/chapter', '/v1/calling/hall']);
+export { callingAct };
+export const CALLING_ROUTES = Object.freeze(['/v1/calling', '/v1/calling/chapter', '/v1/calling/hall', '/v1/calling/act']);
 
 /**
  * A calling piece (src/net/callingLaw.js CALLING_PIECES) stands only in its own Company's hall, free and plain, one of
