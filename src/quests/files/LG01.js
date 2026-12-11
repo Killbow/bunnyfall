@@ -220,7 +220,7 @@ export default {
     },
   ],
   outcomes: {
-    success: { say: 1010, do: ['legend chapter 1'] },
+    success: { say: 1010, do: ['legend keep badge', 'legend chapter 1'] },
     failure: { say: 1011 },
   },
 };

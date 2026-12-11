@@ -18,6 +18,9 @@ export const LEGEND_TINT = Object.freeze({
   dust: Object.freeze([0.78, 0.68, 0.54]),
   white: Object.freeze([1, 0.97, 0.9]),
   red: Object.freeze([1, 0.32, 0.2]),
+  frost: Object.freeze([0.72, 0.86, 1]),
+  blight: Object.freeze([0.74, 0.44, 1]),
+  fire: Object.freeze([1, 0.62, 0.26]),
 });
 
 const root = () => APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/';

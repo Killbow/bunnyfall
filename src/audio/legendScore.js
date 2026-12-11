@@ -8,6 +8,8 @@
 //   LGJAMES1 James's chase through the market; LGJAMES2 over the roofs; LGJAMES3 his last stand in the stable
 //   LGODILE  the empty hall between Odile's verses (the verses themselves are her song and its band, not this)
 //   LGORRY3, LGORRY2, LGORRY1 Corvin's orrery with three, two and one ring still turning; LGORRYE when it has stopped
+//   LGHULD1-3, LGHULDE Grimsbane's deep hall; LGALDR/G/C/M/T/E the Wabbajack's forms; LGEDRG, LGEDRT, LGEDRN1/2, LGEDRD
+//   Hale's post (the gate, the truce, the night and dawn)
 //   LGWIN    a boss beaten; LGLOSE a fight lost
 import { makeScoreSong } from '../systems/eliteGates/egScore.js';
 import { midiNote } from '../worldEvents/gateScore.js';
@@ -20,6 +22,7 @@ export const LEGEND_SONGS = Object.freeze({
   orrery3: 'LGORRY3.HMI', orrery2: 'LGORRY2.HMI', orrery1: 'LGORRY1.HMI', orreryEnd: 'LGORRYE.HMI',
   hulda1: 'LGHULD1.HMI', hulda2: 'LGHULD2.HMI', hulda3: 'LGHULD3.HMI', huldaEnd: 'LGHULDE.HMI',
   aldousRats: 'LGALDR.HMI', aldousGiant: 'LGALDG.HMI', aldousCopy: 'LGALDC.HMI', aldousMan: 'LGALDM.HMI', aldousTurn: 'LGALDT.HMI', aldousEnd: 'LGALDE.HMI',
+  edrinGate: 'LGEDRG.HMI', edrinTruce: 'LGEDRT.HMI', edrinNight1: 'LGEDRN1.HMI', edrinNight2: 'LGEDRN2.HMI', edrinDawn: 'LGEDRD.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -43,6 +46,8 @@ const CH = {
   Dmo: { bass: 'D2', pad: ['D3', 'F3', 'C4'], str: ['F4', 'A4', 'C5'], arp: ['D4', 'F4', 'A4', 'C5'] },
   Am: { bass: 'A1', pad: ['A2', 'C3', 'E3'], str: ['C4', 'E4', 'A4'], arp: ['A3', 'C4', 'E4', 'A4'] },
   Bdim: { bass: 'B1', pad: ['B2', 'D3', 'F3'], str: ['B3', 'D4', 'F4'], arp: ['B3', 'D4', 'F4', 'B4'] },
+  Cm: { bass: 'C2', pad: ['C3', 'Eb3', 'G3'], str: ['Eb4', 'G4', 'C5'], arp: ['C4', 'Eb4', 'G4', 'C5'] },
+  Eb: { bass: 'Eb2', pad: ['Eb3', 'G3', 'Bb3'], str: ['Eb4', 'G4', 'Bb4'], arp: ['Eb4', 'G4', 'Bb4', 'Eb5'] },
 };
 
 /** Writes a melody of [note | 'R', beats] pairs from a bar on, one bar of four beats after another. */
@@ -244,6 +249,49 @@ function aldousSong(/** @type {'rats'|'giant'|'copy'|'man'|'turn'|'end'} */ form
   }, form === 'end' ? 1.1 : 1.35, PRESS(form === 'end' ? 3.8 : 4.6));
 }
 
+// ── Edrin Hale's post: one march in G minor, the garrison's own ──
+// At the gate it is a snare tattoo and low brass, a garrison calling itself to arms. While he hears James's name it is
+// the horn alone over the strings. The night is the same march slowed to a watch: an ostinato and the timpani, the
+// choir coming in over it as dawn nears (a second, fuller arrangement for the last part). At sunrise the march turns
+// to G major in the choir and strings, the minor's third raised.
+const EDRIN_PROG = ['Gm', 'Gm', 'Eb', 'D', 'Gm', 'Cm', 'D', 'D'];
+const EDRIN_DAWN_PROG = ['G', 'G', 'C', 'D', 'G', 'Em', 'C', 'D'];
+const EDRIN_THEME = /** @type {Array<[string, number]>} */ ([['G4', 1], ['A4', 0.5], ['Bb4', 0.5], ['D5', 1.5], ['C5', 0.5], ['Bb4', 1], ['A4', 1], ['G4', 1], ['F#4', 1], ['G4', 2], ['R', 2]]);
+function edrinSong(/** @type {'gate'|'truce'|'night1'|'night2'|'dawn'} */ part) {
+  const name = { gate: LEGEND_SONGS.edrinGate, truce: LEGEND_SONGS.edrinTruce, night1: LEGEND_SONGS.edrinNight1, night2: LEGEND_SONGS.edrinNight2, dawn: LEGEND_SONGS.edrinDawn }[part];
+  const bpm = { gate: 112, truce: 66, night1: 84, night2: 92, dawn: 72 }[part], bars = 8;
+  const prog = part === 'dawn' ? EDRIN_DAWN_PROG : EDRIN_PROG;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(prog, bar);
+      if (part === 'gate') {
+        // The tattoo: snare on every eighth, accents on one and three, a low brass chord on each bar.
+        for (let i = 0; i < 8; i++) w.hit('snare', bar, i * 0.5, i % 4 === 0 ? 96 : 62);
+        w.hit('kick', bar, 0, 100); w.hit('kick', bar, 2, 84);
+        pad(w, 'brass', bar, c.pad, 78, 2); pad(w, 'brass', bar, c.pad, 66, 2, 2);
+        w.note('bass', bar, 0, 1.8, c.bass, 92); w.note('bass', bar, 2, 1.8, c.bass, 84);
+      } else if (part === 'truce') {
+        pad(w, 'strings', bar, c.pad, 50); w.note('bass', bar, 0, 3.8, c.bass, 62);
+      } else if (part === 'dawn') {
+        pad(w, 'choir', bar, c.pad, 72); pad(w, 'strings', bar, c.str, 70); w.note('bass', bar, 0, 3.8, c.bass, 84);
+        for (let i = 0; i < 4; i++) w.note('harp', bar, i, 0.9, c.arp[i], 58);
+        if (bar % 4 === 0) w.note('timpani', bar, 0, 2, c.bass, 92);
+      } else {
+        // The watch: a low ostinato under a muffled drum; the second arrangement adds the choir and the toms.
+        for (let i = 0; i < 8; i++) w.note('ostinato', bar, i * 0.5, 0.45, c.arp[i % 2 ? 2 : 0], 60 + (part === 'night2' ? 12 : 0));
+        w.hit('muteSurdo', bar, 0, 86); w.hit('muteSurdo', bar, 2.5, 70);
+        w.note('timpani', bar, 3, 1, c.bass, 66 + bar * 3);
+        w.note('bass', bar, 0, 3.8, c.bass, 82);
+        pad(w, 'swell', bar, c.pad, 46);
+        if (part === 'night2') { pad(w, 'choir', bar, c.pad, 60); w.hit('tom', bar, 3.5, 74); }
+      }
+    }
+    const lead = { gate: 'horn', truce: 'horn', night1: 'strings', night2: 'brass', dawn: 'brass' }[part];
+    const theme = part === 'dawn' ? EDRIN_THEME.map(([n, d]) => /** @type {[string, number]} */ ([n === 'Bb4' ? 'B4' : n, d])) : EDRIN_THEME;
+    melody(w, lead, 0, theme, part === 'truce' ? 64 : 80); melody(w, lead, 4, theme, part === 'truce' ? 58 : 76);
+  }, part === 'truce' ? 1.1 : 1.35, PRESS(part === 'truce' ? 3.8 : 4.6));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -298,7 +346,8 @@ function loseSting() {
 export function legendScoreSongs() {
   return [openSting(), winSting(), loseSting(), jamesSong(1), jamesSong(2), jamesSong(3), odileHallSong(), orrerySong(0, false), orrerySong(1, false), orrerySong(2, false), orrerySong(3, true),
     huldaSong(1, false), huldaSong(2, false), huldaSong(3, false), huldaSong(1, true),
-    aldousSong('rats'), aldousSong('giant'), aldousSong('copy'), aldousSong('man'), aldousSong('turn'), aldousSong('end')];
+    aldousSong('rats'), aldousSong('giant'), aldousSong('copy'), aldousSong('man'), aldousSong('turn'), aldousSong('end'),
+    edrinSong('gate'), edrinSong('truce'), edrinSong('night1'), edrinSong('night2'), edrinSong('dawn')];
 }
 
 // ── The fights ask; the frame's music chain answers ──

@@ -109,6 +109,7 @@ export const TITLE_TEXT = Object.freeze({
   starbreaker: 'Starbreaker',   // BUNNYFALL: Legend 3
   shorer: 'Shorer of the Deep',   // BUNNYFALL: Legend 4
   wabbajack: 'Who Found the Wabbajack',   // BUNNYFALL: Legend 5
+  relief: 'Relief of the Garrison',   // BUNNYFALL: Legend 6
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -286,6 +287,7 @@ export const TITLE_RGBA = Object.freeze({
   starbreaker: Object.freeze([0.86, 0.66, 0.30, 1]),   // BUNNYFALL: an orrery's brass
   shorer: Object.freeze([0.92, 0.58, 0.30, 1]),   // BUNNYFALL: a mine lamp's amber
   wabbajack: Object.freeze([0.78, 0.56, 1.0, 1]),   // BUNNYFALL: the staff's violet
+  relief: Object.freeze([0.72, 0.86, 1.0, 1]),   // BUNNYFALL: frost on a garrison's steel
 });
 
 export const TITLE_GRADIENT = Object.freeze({

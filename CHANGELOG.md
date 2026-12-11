@@ -9,6 +9,8 @@ the last release (scripts/changelogNotes.mjs).
 - New: The title Shorer of the Deep, for finishing chapter 4 of The Legend of the Bay.
 - New: The Legend of the Bay, chapter 5, "The Lost Staff" (Legend 5, opens at Renown 50). A Mages Guild ledger with one name not crossed out, an elite dungeon to cleanse, and Sifrit's rift into a grey hall where Aldous Vane holds the Wabbajack. The staff decides what he is, in a new order each attempt: herd a swarm of rats into the sigil, trip a giant on the hall's chains, outwit a copy of yourself that answers every swing a beat late, and keep Sifrit's mummies off a frightened man for thirty seconds.
 - New: The title Who Found the Wabbajack, for finishing chapter 5 of The Legend of the Bay.
+- New: The Legend of the Bay, chapter 6, "Two Winters" (Legend 6). A Fighters Guild quartermaster with the roll of a lost garrison, a raiding party to turn back so the blight falls away from the road, and Hale's Post in the snow. Edrin Hale's dead garrison tests you at the gate: beat his crossbowmen until they kneel, and never strike a man who kneels. Then hold the gate beside him until dawn, keeping the braziers on the road lit against Rodney's blight. What you did with James's badge in chapter 1 changes what Edrin says.
+- New: The title Relief of the Garrison, for finishing chapter 6 of The Legend of the Bay.
 
 ## 2026-12-10
 
