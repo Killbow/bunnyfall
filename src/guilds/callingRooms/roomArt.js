@@ -26,7 +26,7 @@ export const RT_LIGHT = Object.freeze([RT.fire, RT.coals, RT.haze]);
 /** Records painted live (not as vendor stand-ins). */
 export const RT_LIVE = Object.freeze([RT.board, RT.map, RT.names]);
 /** Records with see-through texels (a hide's outline, a banner's fringe), drawn cut out. */
-const RT_CUTOUT = new Set([RT.hide, RT.crimson]);
+const RT_CUTOUT = new Set(/** @type {number[]} */ ([RT.hide, RT.crimson]));
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
 const CRIMSON = [128, 22, 26], CRIMSON_DARK = [74, 12, 16], SAND = [196, 160, 112], SAND_DARK = [150, 116, 78];
