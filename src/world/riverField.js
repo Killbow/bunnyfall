@@ -77,14 +77,16 @@ export function encodeRivers(net, deflate) {
   return out;
 }
 
-/**
- * @param {Uint8Array} bytes @param {(b: Uint8Array) => Uint8Array} [inflate]
- * @returns {RiverNet | null}
- */
-export function decodeRivers(bytes, inflate = inflateRaw) {
-  if (!bytes || bytes.length < 8) return null;
-  for (let i = 0; i < 4; i++) if (bytes[i] !== RIVER_MAGIC.charCodeAt(i)) return null;
-  const raw = inflate(bytes.subarray(8)), dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+/** True when the bytes start with the file magic and hold a body. @param {Uint8Array} bytes */
+export function riverBytesOk(bytes) {
+  if (!bytes || bytes.length < 8) return false;
+  for (let i = 0; i < 4; i++) if (bytes[i] !== RIVER_MAGIC.charCodeAt(i)) return false;
+  return true;
+}
+
+/** Reads the records out of the inflated body, yielding now and then when `slice` says to. */
+function* decodeSteps(raw, slice) {
+  const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   let o = 0;
   const u8 = () => dv.getUint8(o++), u32 = () => { const v = dv.getUint32(o, true); o += 4; return v; };
   const i32 = () => { const v = dv.getInt32(o, true); o += 4; return v; }, f32 = () => { const v = dv.getFloat32(o, true); o += 4; return v; };
@@ -93,6 +95,7 @@ export function decodeRivers(bytes, inflate = inflateRaw) {
     const cls = u8(), down = i32(), m = u32(), pts = new Float32Array(5 * m);
     for (let k = 0; k < pts.length; k++) pts[k] = f32();
     reaches.push({ id: i, cls, pts, down });
+    if (slice && slice()) yield;
   }
   for (let n = u32(), i = 0; i < n; i++) falls.push({ reach: i32(), at: u32(), gx: f32(), gy: f32(), top: f32(), foot: f32(), width: f32(), dirX: f32(), dirY: f32() });
   for (let n = u32(), i = 0; i < n; i++) {
@@ -101,13 +104,56 @@ export function decodeRivers(bytes, inflate = inflateRaw) {
     lakes.push({ gx, gy, r, level, outline });
   }
   for (let n = u32(), i = 0; i < n; i++) crossings.push({ gx: f32(), gy: f32(), dirX: f32(), dirY: f32(), kind: CROSSING_KINDS[u8()] ?? 'ford', span: f32(), deck: f32() });
-  return indexRivers({ reaches, falls, lakes, crossings });
+  return yield* indexSteps({ reaches, falls, lakes, crossings }, slice);
+}
+
+/** Runs a stepper to its end on this call. */
+function runSteps(it) {
+  for (let r = it.next(); ; r = it.next()) if (r.done) return r.value;
+}
+
+/** The 8 ms the page gets between turns of an async decode. */
+function sliceClock() {
+  let t = performance.now();
+  const slice = () => { const n = performance.now(); if (n - t < 8) return false; t = n; return true; };
+  return { slice, reset: () => { t = performance.now(); } };
+}
+
+/**
+ * The records and index out of the inflated body of a rivers file.
+ * @param {Uint8Array} raw @returns {RiverNet}
+ */
+export function decodeRiversRaw(raw) { return runSteps(decodeSteps(raw, null)); }
+
+/**
+ * The same, in turns of a few milliseconds, so the page keeps drawing while the file is read and indexed.
+ * @param {Uint8Array} raw @returns {Promise<RiverNet>}
+ */
+export async function decodeRiversRawAsync(raw) {
+  const clock = sliceClock(), it = decodeSteps(raw, clock.slice);
+  for (let r = it.next(); ; r = it.next()) {
+    if (r.done) return r.value;
+    await new Promise((res) => setTimeout(res, 0));
+    clock.reset();
+  }
+}
+
+/**
+ * @param {Uint8Array} bytes @param {(b: Uint8Array) => Uint8Array} [inflate]
+ * @returns {RiverNet | null}
+ */
+export function decodeRivers(bytes, inflate = inflateRaw) {
+  if (!riverBytesOk(bytes)) return null;
+  return decodeRiversRaw(inflate(bytes.subarray(8)));
 }
 
 const tileKey = (tu, tv) => tu * 65536 + tv;
 
 /** Builds the tile index: every record listed in each tile its reach (and banks) overlaps. @param {RiverRecords} net */
-export function indexRivers(net) {
+export function indexRivers(net) { return runSteps(indexSteps(net, null)); }
+
+/** @param {RiverRecords} net @param {(() => boolean) | null} slice @returns {Generator<void, RiverNet>} */
+function* indexSteps(net, slice) {
   /** @type {RiverNet['tiles']} */
   const tiles = new Map();
   const cell = (tu, tv) => { const k = tileKey(tu, tv); let t = tiles.get(k); if (!t) tiles.set(k, t = { segs: [], lakes: [], falls: [], crossings: [], reaches: [] }); return t; };
@@ -115,8 +161,8 @@ export function indexRivers(net) {
     for (let tv = Math.floor(y0 / RIVER_TILE); tv <= Math.floor(y1 / RIVER_TILE); tv++) for (let tu = Math.floor(x0 / RIVER_TILE); tu <= Math.floor(x1 / RIVER_TILE); tu++) fn(cell(tu, tv));
   };
   /** Segment s of reach r is stored as r * 65536 + s. */
-  net.reaches.forEach((r, ri) => {
-    const p = r.pts, n = p.length / 5;
+  for (let ri = 0; ri < net.reaches.length; ri++) {
+    const p = net.reaches[ri].pts, n = p.length / 5;
     const seen = new Set();
     for (let s = 0; s + 1 < n; s++) {
       const a = 5 * s, b = a + 5, pad = Math.max(p[a + 2], p[b + 2]) / 2 + INDEX_PAD;
@@ -125,7 +171,8 @@ export function indexRivers(net) {
         if (!seen.has(t)) { seen.add(t); t.reaches.push(ri); }
       });
     }
-  });
+    if (slice && slice()) yield;
+  }
   net.lakes.forEach((l, i) => cover(l.gx - l.r * 1.5, l.gy - l.r * 1.5, l.gx + l.r * 1.5, l.gy + l.r * 1.5, (t) => t.lakes.push(i)));
   // at least 4 samples round a lip, so a boat's 12 m stop before a narrow fall finds it (the carve tests its own distance)
   net.falls.forEach((f, i) => { const R = Math.max(4, f.width * 2); cover(f.gx - R, f.gy - R, f.gx + R, f.gy + R, (t) => t.falls.push(i)); });
@@ -157,25 +204,39 @@ export function riverFolder() {
   return new URL('rivers/', root).href;
 }
 
-/** Reads the network synchronously (pages and the terrain worker); null where the folder has none. @param {string} base */
-export function loadRiversSync(base) {
-  if (typeof XMLHttpRequest === 'undefined') return null;
-  const x = new globalThis.XMLHttpRequest();
-  x.open('GET', base + 'rivers.bin', false);
-  x.overrideMimeType('text/plain; charset=x-user-defined');
-  x.send();
-  if (x.status !== 200 && x.status !== 0) return null;
-  const s = x.responseText, bytes = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) & 255;
-  return decodeRivers(bytes);
+/**
+ * Fetches the file's bytes once, in the background; null where the folder has none or the fetch fails.
+ * @param {string} base @returns {Promise<Uint8Array | null>}
+ */
+export async function fetchRiverBytes(base) {
+  if (typeof fetch === 'undefined') return null;
+  try {
+    const r = await fetch(base + 'rivers.bin');
+    if (!r.ok) return null;
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    return riverBytesOk(bytes) ? bytes : null;
+  } catch { return null; }
 }
 
-/** Reads the network in the background. @param {string} base @returns {Promise<RiverNet | null>} */
+/**
+ * Inflates the file's body off the page's thread where the browser can, else on this one.
+ * @param {Uint8Array} bytes @returns {Promise<Uint8Array>}
+ */
+export async function inflateRiverBody(bytes) {
+  if (typeof DecompressionStream !== 'undefined') {
+    try {
+      const body = bytes.subarray(8);
+      const stream = new globalThis.ReadableStream({ start(c) { c.enqueue(body); c.close(); } }).pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch { /* the sync inflater below reads the same bytes */ }
+  }
+  return inflateRaw(bytes.subarray(8));
+}
+
+/** @param {string} base @returns {Promise<RiverNet | null>} */
 export async function loadRivers(base) {
-  if (typeof fetch === 'undefined') return null;
-  const r = await fetch(base + 'rivers.bin');
-  if (!r.ok) return null;
-  return decodeRivers(new Uint8Array(await r.arrayBuffer()));
+  const bytes = await fetchRiverBytes(base);
+  return bytes ? decodeRiversRawAsync(await inflateRiverBody(bytes)) : null;
 }
 
 const _near = { seg: -1, t: 0, d2: Infinity };

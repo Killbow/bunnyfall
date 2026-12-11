@@ -9,7 +9,7 @@ import { dropGroundCache } from './tamrielGround.js';
 import { generatePixelTerrain, restrideGrid } from './terrainGen.js';
 import { buildRoadsFromSettlements } from './roadsProducer.js';
 import { setErosionSource, erosionFetcher, erosionFolder, setHorizonFolder, setErosionAhead, prefetchErosion } from './erosionField.js';
-import { setRiverSource, riverFolder, loadRiversSync, riversOnField } from './riverField.js';
+import { setRiverSource, riverFolder, fetchRiverBytes, inflateRiverBody, decodeRiversRawAsync } from './riverField.js';
 
 export function terrainThreadDisabled(search = globalThis.location?.search) {
   try { return /[?&]terrainthread=off\b/.test(search ?? ''); }
@@ -40,7 +40,10 @@ export class TerrainGenClient {
     setHorizonFolder(this._erosion);   // the far ring's finished land, fetched when the ring first asks
     // WILD LANDS: the baked river network (riverField.js): channels in the ground, water to swim and sail.
     this._rivers = rivers ? riverFolder() : null;
-    setRiverSource(this._rivers ? loadRiversSync(this._rivers) : null);
+    setRiverSource(null);
+    this._riversDone = !this._rivers;
+    /** Settles once the rivers are in (or known to be off), here and in the worker. Terrain jobs wait on it. */
+    this.ready = this._rivers ? this._loadRivers() : Promise.resolve();
     this._sites = null;
     this._climates = null;
     this._worker = null;
@@ -67,13 +70,27 @@ export class TerrainGenClient {
         this._answer(m);
       };
       const bytes = woodsBytes.slice();
-      w.postMessage({ t: 'init', woodsBytes: bytes, tamriel: this._tamriel, ether: this._ether, erosion: this._erosion, rivers: riversOnField() ? this._rivers : null }, [bytes.buffer]);
+      w.postMessage({ t: 'init', woodsBytes: bytes, tamriel: this._tamriel, ether: this._ether, erosion: this._erosion }, [bytes.buffer]);
       this._worker = w;
     } catch (e) {
       console.warn('[terrain] worker unavailable; generating on the main thread', e);
       try { w?.terminate?.(); } catch { }
       this._worker = null;
     }
+  }
+
+  /** Fetches the file once, hands the worker its own copy of the inflated body, then indexes it here in short turns. */
+  async _loadRivers() {
+    try {
+      const bytes = await fetchRiverBytes(this._rivers);
+      if (!bytes) return;
+      const raw = await inflateRiverBody(bytes);
+      if (this._worker) { const copy = raw.slice(); this._worker.postMessage({ t: 'rivers', raw: copy }, [copy.buffer]); }
+      setRiverSource(await decodeRiversRawAsync(raw));
+    } catch (e) {
+      console.warn('[terrain] rivers not loaded; the land has none', e);
+      setRiverSource(null);
+    } finally { this._riversDone = true; }
   }
 
   setRoads(settlements, onStats = null, switches = null) {
@@ -129,6 +146,7 @@ export class TerrainGenClient {
   }
 
   generate(job) {
+    if (!this._riversDone) return this.ready.then(() => this.generate(job));
     prefetchErosion(job.px, job.py);   // WILD LANDS: this thread reads the pixel's carving next (landform lifts, gates)
     if (!this._worker) {
       this._roadsFallback();
@@ -147,6 +165,7 @@ export class TerrainGenClient {
    * @returns {Promise<{ positions: Float32Array, normals: Float32Array, bed: ?object }>}
    */
   grid(job) {
+    if (!this._riversDone) return this.ready.then(() => this.grid(job));
     if (!this._worker) return Promise.resolve(restrideGrid({ woods: this._woods, roads: this._roads ?? null, sites: this._sites, climates: this._climates, ...job }));
     const id = ++this._gridId;
     return new Promise((resolve) => {
