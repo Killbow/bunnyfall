@@ -18,6 +18,7 @@ export const LEGEND_SONGS = Object.freeze({
   james1: 'LGJAMES1.HMI', james2: 'LGJAMES2.HMI', james3: 'LGJAMES3.HMI',
   odile: 'LGODILE.HMI',
   orrery3: 'LGORRY3.HMI', orrery2: 'LGORRY2.HMI', orrery1: 'LGORRY1.HMI', orreryEnd: 'LGORRYE.HMI',
+  hulda1: 'LGHULD1.HMI', hulda2: 'LGHULD2.HMI', hulda3: 'LGHULD3.HMI', huldaEnd: 'LGHULDE.HMI',
 });
 /** How long a sting plays before the score lets it fade: about its own length. */
 export const LEGEND_STING_MS = Object.freeze({ open: 5200, win: 9600, lose: 6000 });
@@ -149,6 +150,54 @@ function orrerySong(/** @type {0|1|2|3} */ broken, /** @type {boolean} */ end) {
   }, end ? 1.3 : 1.4 + broken * 0.08, PRESS(end ? 4.2 : 4.8 + broken * 0.4));
 }
 
+// ── Hulda Grimsbane's deep hall: a miners' work song in A minor, gone wrong ──
+// The picks: an anvil on the work beats, a low surdo under them, the bass a drone on the open fifth. The crew's tune is
+// in the horn. Each stall broken adds a layer: trembling strings and the timpani, then the brass and a driving kick.
+const HULDA_PROG = ['Am', 'Am', 'F', 'Em', 'Am', 'Dm', 'Em', 'Am'];
+function huldaSong(/** @type {1|2|3} */ depth, /** @type {boolean} */ end) {
+  const name = end ? LEGEND_SONGS.huldaEnd : depth >= 3 ? LEGEND_SONGS.hulda3 : depth === 2 ? LEGEND_SONGS.hulda2 : LEGEND_SONGS.hulda1;
+  const bpm = end ? 58 : 70 + depth * 6, bars = 8;
+  return makeScoreSong(name, bpm, bars, (/** @type {any} */ w) => {
+    for (let bar = 0; bar < bars; bar++) {
+      const c = chordOf(HULDA_PROG, bar);
+      if (end) {
+        // The names on the wall: the choir low and slow, a bell for each name.
+        pad(w, 'choir', bar, c.pad, 56); pad(w, 'strings', bar, c.str, 48);
+        w.note('bass', bar, 0, 3.8, c.bass, 66);
+        w.note('bells', bar, 0, 2.5, c.arp[2], 58);
+        if (bar % 2 === 1) w.note('bells', bar, 2, 2, c.arp[0], 50);
+        continue;
+      }
+      // The picks: strike on one and three, the echo off the rock a beat later and softer.
+      w.hit('anvil', bar, 0, 92); w.hit('anvil', bar, 2, 84);
+      w.hit('anvil', bar, 1, 46); w.hit('anvil', bar, 3, 40);
+      w.hit('surdo', bar, 0, 100); w.hit('muteSurdo', bar, 2.5, 76);
+      w.note('bass', bar, 0, 3.8, c.bass, 90); w.note('bass', bar, 0, 3.8, midiNote(c.bass) + 7, 60);
+      pad(w, 'swell', bar, c.pad, 54);
+      if (depth >= 2) {
+        // The hall deeper: strings tremble and the timpani rolls under the picks.
+        for (let i = 0; i < 16; i++) w.note('trem', bar, i * 0.25, 0.22, c.str[i % 3], 50);
+        w.note('timpani', bar, 0, 0.8, c.bass, 96); w.note('timpani', bar, 3.5, 0.4, c.bass, 82);
+      }
+      if (depth >= 3) {
+        // The last stall: brass on the chord, the choir up, a kick driving the work beat.
+        pad(w, 'brass', bar, c.pad, 80); pad(w, 'choir', bar, c.str, 64);
+        for (let i = 0; i < 4; i++) w.hit('kick', bar, i, i % 2 ? 86 : 104);
+        w.hit('snare', bar, 1, 80); w.hit('snare', bar, 3, 90);
+        if (bar % 4 === 0) w.hit('crash', bar, 0, 86);
+      }
+    }
+    if (!end) {
+      // The crew's work tune, the one they sang going down: four notes up and a long fall back.
+      const TUNE = /** @type {Array<[string, number]>} */ ([['A3', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['G4', 2], ['E4', 1], ['D4', 1], ['C4', 2], ['B3', 1], ['A3', 1], ['A3', 4]]);
+      melody(w, depth >= 3 ? 'brass' : 'horn', 0, TUNE, 76 + depth * 6);
+      melody(w, depth >= 2 ? 'strings' : 'horn', 4, TUNE, 70 + depth * 6, depth >= 2 ? 1 : 0);
+    } else {
+      melody(w, 'horn', 2, [['E4', 2], ['D4', 1], ['C4', 1], ['B3', 2], ['A3', 2], ['A3', 4]], 56);
+    }
+  }, end ? 1.2 : 1.35 + depth * 0.08, PRESS(end ? 4 : 4.6 + depth * 0.4));
+}
+
 // ── Odile Thrane's empty hall, between verses: D dorian, slow, the song's own key ──
 function odileHallSong() {
   const prog = ['Dm', 'C', 'Dm', 'Am', 'Bb', 'C', 'Dm', 'Dm'];
@@ -201,7 +250,8 @@ function loseSting() {
 
 /** Every Legend song, built once. */
 export function legendScoreSongs() {
-  return [openSting(), winSting(), loseSting(), jamesSong(1), jamesSong(2), jamesSong(3), odileHallSong(), orrerySong(0, false), orrerySong(1, false), orrerySong(2, false), orrerySong(3, true)];
+  return [openSting(), winSting(), loseSting(), jamesSong(1), jamesSong(2), jamesSong(3), odileHallSong(), orrerySong(0, false), orrerySong(1, false), orrerySong(2, false), orrerySong(3, true),
+    huldaSong(1, false), huldaSong(2, false), huldaSong(3, false), huldaSong(1, true)];
 }
 
 // ── The fights ask; the frame's music chain answers ──

@@ -72,6 +72,7 @@ export const LEGEND_TITLES = Object.freeze([
   Object.freeze(/** @type {const} */ ([1, 'unsealed'])),
   Object.freeze(/** @type {const} */ ([2, 'lastverse'])),
   Object.freeze(/** @type {const} */ ([3, 'starbreaker'])),
+  Object.freeze(/** @type {const} */ ([4, 'shorer'])),
 ]);
 export const legendTitlesFor = (/** @type {unknown} */ best) => LEGEND_TITLES.filter(([rank]) => legendRankOf(best) >= rank).map(([, id]) => id);
 

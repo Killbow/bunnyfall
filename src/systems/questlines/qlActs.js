@@ -42,6 +42,8 @@ export const ACT_KINDS = Object.freeze({
   'stars-read': 'legend',
   'engine-held': 'legend',
   'corvin-orrery': 'legend',
+  // Legend chapter 4: Hulda Grimsbane's stall broken for the last time in her deep hall (src/systems/legend/hulda*.js).
+  'hulda-seam': 'legend',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

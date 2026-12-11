@@ -167,6 +167,7 @@ export const WARDROBE = Object.freeze({
     unsealed: E('legend', 'open', () => t('coll.how.unsealed', 'Finish chapter 1 of The Legend of the Bay.')),
     lastverse: E('legend', 'open', () => t('coll.how.lastverse', 'Finish chapter 2 of The Legend of the Bay.')),
     starbreaker: E('legend', 'open', () => t('coll.how.starbreaker', 'Finish chapter 3 of The Legend of the Bay.'), { with: ['aura:orreryturning'] }),
+    shorer: E('legend', 'open', () => t('coll.how.shorer', 'Finish chapter 4 of The Legend of the Bay.')),
     spirewalker: E('spire', 'open', redoubt('spirewalker')),
     beaconlighter: E('spire', 'open', redoubt('beaconlighter')),
     kynbane: E('spire', 'open', redoubt('kynbane'), { with: ['aura:beaconlight'] }),

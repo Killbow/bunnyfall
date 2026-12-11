@@ -107,6 +107,7 @@ export const TITLE_TEXT = Object.freeze({
   unsealed: 'Unsealed',   // BUNNYFALL: Legend 1, The Legend of the Bay
   lastverse: 'Last Verse',   // BUNNYFALL: Legend 2
   starbreaker: 'Starbreaker',   // BUNNYFALL: Legend 3
+  shorer: 'Shorer of the Deep',   // BUNNYFALL: Legend 4
 });
 
 export const AURA_TEXT = Object.freeze({
@@ -282,6 +283,7 @@ export const TITLE_RGBA = Object.freeze({
   unsealed: Object.freeze([0.80, 0.30, 0.26, 1]),   // BUNNYFALL: sealing-wax red, a letter opened
   lastverse: Object.freeze([0.62, 0.50, 0.86, 1]),   // BUNNYFALL: a song's violet
   starbreaker: Object.freeze([0.86, 0.66, 0.30, 1]),   // BUNNYFALL: an orrery's brass
+  shorer: Object.freeze([0.92, 0.58, 0.30, 1]),   // BUNNYFALL: a mine lamp's amber
 });
 
 export const TITLE_GRADIENT = Object.freeze({

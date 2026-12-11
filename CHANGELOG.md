@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-11
+
+- New: The Legend of the Bay, chapter 4, "What the Miners Woke" (Legend 4, opens at Renown 40). A Cartographers' Society surveyor, a seam to dig for, and Hulda Grimsbane, the Seam-Eater, in the deep hall of her mine. Weapons cannot reach her in the rock: shore the bays with planks, call her out with ore, keep the lamps lit against her brood, and strike while the timbers pin her. Three bays caved and the hall comes down.
+- New: The title Shorer of the Deep, for finishing chapter 4 of The Legend of the Bay.
+
 ## 2026-12-10
 
 - Fixed: Towns without a wall no longer raise their streets right up to their edge. Houses at the edge of towns such as Gothway Garden, Newtower and Ipsfort stood on posts over bare ground, with trees and walls hanging in the air.

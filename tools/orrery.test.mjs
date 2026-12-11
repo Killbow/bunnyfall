@@ -140,6 +140,7 @@ test('each made level paints into its own texture archive', async () => {
   const { JAMES_TIMBER_ART } = await import('../src/world/jamesChase/jamesChaseModel.js');
   const { ODILE_HALL_ART } = await import('../src/world/odileStage/odileStageModel.js');
   const { ORRERY_ART } = await import('../src/world/orrery/orreryModel.js');
-  const arts = [SIFRIT_ARENA_ART, JAMES_TIMBER_ART, ODILE_HALL_ART, ORRERY_ART];
+  const { HULDA_ART } = await import('../src/world/hulda/huldaModel.js');
+  const arts = [SIFRIT_ARENA_ART, JAMES_TIMBER_ART, ODILE_HALL_ART, ORRERY_ART, HULDA_ART];
   assert.equal(new Set(arts).size, arts.length, `shared archive among ${arts.join(', ')}`);
 });
