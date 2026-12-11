@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Fixed: Market halls and townhouses in Grand Cities no longer clip into classic buildings.
 - Changed: Grand City terraces now keep small moat islands at ground level, smooth jagged steps, keep trees and rocks off stairs and walls, and raise snow with the ground.
 - Fixed: Stone kerbs next to terrace steps in Grand Cities no longer jut up as tall spikes.
 - Fixed: Grand City roofs, towers, and raised ground are no longer invisible when you log in at a home inside the city.

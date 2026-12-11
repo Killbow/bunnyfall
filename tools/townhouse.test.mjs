@@ -108,3 +108,41 @@ test('the desert house stands straight up, no timber, a flat roof behind its par
     assert.ok(hi <= top + Math.max(F.parapet + F.coping[0] + F.merlon[1], F.hut[1] + F.coping[0], F.parapet + 0.8 + 0.14 + 0.6) + 1e-6, `${hi} over ${top}`);
   }
 });
+
+test('planCityProps and planInfill reject placements overlapping classic 3D model boxes and cover hall eaves', async () => {
+  const { planCityProps, PROP_FOOT } = await import('../src/world/city/propPlan.js');
+  const { marketHall } = await import('../src/world/city/props/hall.js');
+  const { planInfill } = await import('../src/world/city/infill.js');
+  const { NAV_CELL } = await import('../src/world/cityNavigation.js');
+  // PROP_FOOT covers the full 3D roof eaves of both 4-bay and 3-bay halls.
+  for (const [name, bays] of /** @type {const} */ ([['marketHall', 4], ['marketHallSmall', 3]])) {
+    const m = marketHall(bays, 'temperate');
+    let maxX = 0, maxZ = 0;
+    for (let i = 0; i < m.positions.length; i += 3) {
+      maxX = Math.max(maxX, Math.abs(m.positions[i]));
+      maxZ = Math.max(maxZ, Math.abs(m.positions[i + 2]));
+    }
+    assert.ok(PROP_FOOT[name].h[0] >= maxX - 0.05, `${name} h[0] covers eaves (${PROP_FOOT[name].h[0]} >= ${maxX.toFixed(2)})`);
+    assert.ok(PROP_FOOT[name].h[1] >= maxZ - 0.05, `${name} h[1] covers eaves (${PROP_FOOT[name].h[1]} >= ${maxZ.toFixed(2)})`);
+  }
+  // Open 1-block town square bordered by walls: a classic 3D overhang at the center pushes the hall clear of it.
+  const W = 64, H = 64, grid = new Uint8Array(W * H).fill(6 << 4);
+  for (let i = 0; i < W; i++) { grid[i] = 0; grid[(H - 1) * W + i] = 0; grid[i * W] = 0; grid[i * W + W - 1] = 0; }
+  const loc = { width: 1, height: 1, blocks: [{ x: 0, y: 0, blockName: 'MARKAA00.RMB' }] };
+  const mid = 32 * NAV_CELL;
+  const classicBoxes = [[mid - 1.5, mid - 1.5, mid + 1.5, mid + 1.5]];
+  const res = planCityProps({ loc, rank: 4, town: 1, nav: { width: W, height: H, grid }, buildings: [], classicBoxes });
+  const hall = res.props.find((p) => p.name === 'marketHall' || p.name === 'marketHallSmall');
+  assert.ok(hall, 'market hall still finds clear ground');
+  const hf = PROP_FOOT[hall.name], cs = Math.abs(Math.cos(hall.yaw)), sn = Math.abs(Math.sin(hall.yaw));
+  const ex = hf.h[0] * cs + hf.h[1] * sn, ez = hf.h[0] * sn + hf.h[1] * cs;
+  assert.ok(hall.x + ex <= mid - 1.5 || hall.x - ex >= mid + 1.5 || hall.z + ez <= mid - 1.5 || hall.z - ez >= mid + 1.5, 'hall clears classic 3D box');
+  // Infill along a straight road: a classic 3D box covering the lot stops townhouses from clipping into it.
+  const igrid = new Uint8Array(W * H).fill(7 << 4);
+  for (let gx = 4; gx < 60; gx++) for (let gy = 28; gy <= 32; gy++) igrid[gy * W + gx] = 15 << 4;
+  const openInf = planInfill({ loc, rank: 4, town: 1, nav: { width: W, height: H, grid: igrid } });
+  assert.ok(openInf.houses.length > 0, 'open road frontage places townhouses');
+  const blocked = [[0, 0, W * NAV_CELL, H * NAV_CELL]];
+  const inf = planInfill({ loc, rank: 4, town: 1, nav: { width: W, height: H, grid: igrid }, classicBoxes: blocked });
+  assert.equal(inf.houses.length, 0, 'townhouses do not overlap classic 3D boxes');
+});

@@ -52,12 +52,13 @@ export const INFILL_LAW = Object.freeze({
  * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
  *   nav: { grid: Uint8Array, width: number, height: number },
  *   doors?: { x: number, z: number, nx: number, nz: number }[], groundAt?: (x: number, z: number) => number,
- *   avoid?: number[][], spots?: number[][], keep?: Iterable<number>, stats?: Record<string, number> }} o
+ *   avoid?: number[][], spots?: number[][], keep?: Iterable<number>, classicBoxes?: number[][], stats?: Record<string, number> }} o
  *   `doors` every door of the town (middle and outward normal, the town's frame); `avoid` rects [x0, z0, x1, z1] kept
- *   free; `spots` points [x, z, r] kept free (flats, quest markers); `keep` grid cells kept free (flights)
+ *   free; `spots` points [x, z, r] kept free (flats, quest markers); `keep` grid cells kept free (flights);
+ *   `classicBoxes` 3D classic model XZ boxes [x0, z0, x1, z1] kept clear of townhouses
  * @returns {{ houses: InfillHouse[], cells: number[] }} `cells`: the grid cells the houses stand on
  */
-export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 0, avoid = [], spots = [], keep = [], stats = {} }) {
+export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 0, avoid = [], spots = [], keep = [], classicBoxes = [], stats = {} }) {
   const L = INFILL_LAW, W = nav.width, H = nav.height, houses = /** @type {InfillHouse[]} */ ([]), cells = [];
   if (!(L.share[rank] > 0)) return { houses, cells };
   const no = (why) => { stats[why] = (stats[why] ?? 0) + 1; return null; };
@@ -129,6 +130,14 @@ export function planInfill({ loc, rank, town, nav, doors = [], groundAt = () => 
     const near = new Set();
     for (let y = cellOf(c[1] - ez) - 1; y <= cellOf(c[1] + ez) + 1; y++) for (let x = cellOf(c[0] - ex) - 1; x <= cellOf(c[0] + ex) + 1; x++) if (inside(x, y) && owner[y * W + x]) near.add(owner[y * W + x] - 1);
     for (const k of near) if (overlaps(corners, placed[k], 0.05)) return no('infill');
+    if (classicBoxes.length) {
+      const clearance = 0.35;
+      const bx0 = c[0] - ex - clearance, bx1 = c[0] + ex + clearance, bz0 = c[1] - ez - clearance, bz1 = c[1] + ez + clearance;
+      for (const q of classicBoxes) {
+        if (q[2] <= bx0 || q[0] >= bx1 || q[3] <= bz0 || q[1] >= bz1) continue;
+        if (overlaps(corners, [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]], -clearance)) return no('classic');
+      }
+    }
     for (let y = cellOf(c[1] - ez); y <= cellOf(c[1] + ez); y++) for (let x = cellOf(c[0] - ex); x <= cellOf(c[0] + ex); x++) {
       const px = x * NAV_CELL + HALF_CELL - c[0], pz = y * NAV_CELL + HALF_CELL - c[1];
       const pa = Math.abs(px * r[0] + pz * r[1]), pb = Math.abs(px * t[0] + pz * t[1]);

@@ -105,7 +105,7 @@ const turned = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); r
  * @param {{ loc: { width: number, height: number, blocks: any[] }, town: number, origin: number[],
  *   frames: Map<number, any>, skip?: Set<number>, terracePlan?: any, groundAt: (x: number, z: number) => number,
  *   towerGround?: any[] | null, keepSites?: any[], enhancedWater: boolean, carve?: ((nav: CityNavigation) => void) | null,
- *   avoid?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
+ *   avoid?: number[][], classicBoxes?: number[][], infill: boolean, props: boolean, yards?: boolean, stairs?: boolean, crowds?: boolean, climate?: number | null, race?: string,
  *   floorAt?: (x: number, z: number) => number, roofOf?: (key: number) => any,
  *   addStatic: (mesh: any, M: number[], own: boolean, nm?: any, roof?: any) => void, collide: (mesh: any, M: number[]) => void,
  *   unionBox: (box: number[]) => void, lights: number[][] }} o
@@ -142,12 +142,24 @@ export function raiseCityStreets(o) {
   if (o.towerGround?.length) carveTowerFeet(nav, o.towerGround);
   if (o.terracePlan) carveTerraces(nav, o.terracePlan);
   o.carve?.(nav);
-  // The buildings in the town's frame: footprint, door, type.
+  // The buildings in the town's frame: footprint, door, type, and 3D model XZ boxes for clearance.
   const buildings = [];
+  const classicBoxes = o.classicBoxes ? o.classicBoxes.slice() : [];
   for (const [key, f] of o.frames) {
     if (o.skip?.has(key)) continue;
     const door = f.door ? { a: [f.door.a[0] - O[0], f.door.a[1] - O[1], f.door.a[2] - O[2]], b: [f.door.b[0] - O[0], f.door.b[1] - O[1], f.door.b[2] - O[2]] } : null;
     buildings.push({ key, type: f.type, rects: f.rects.map((r) => [r[0] - O[0], r[1] - O[2], r[2] - O[0], r[3] - O[2]]), door, normal: f.normal ?? null });
+    if (!o.classicBoxes) {
+      if (f.parts?.length) {
+        for (const [cpu, local] of f.parts) {
+          if (!cpu?.positions?.length) continue;
+          const bx = transformedAabb(localAabb(cpu.positions), local);
+          if (bx[4] - bx[1] > 0.6) classicBoxes.push([bx[0] - O[0], bx[2] - O[2], bx[3] - O[0], bx[5] - O[2]]);
+        }
+      } else if (f.box) {
+        classicBoxes.push([f.box[0] - O[0], f.box[2] - O[2], f.box[3] - O[0], f.box[5] - O[2]]);
+      }
+    }
   }
   // Flats and quest markers stand where they stand: kept free.
   const spots = [];
@@ -181,7 +193,7 @@ export function raiseCityStreets(o) {
 
   if (o.infill) {
     const doors = buildings.filter((b) => b.door && b.normal).map((b) => ({ x: (b.door.a[0] + b.door.b[0]) / 2, z: (b.door.a[2] + b.door.b[2]) / 2, nx: b.normal[0], nz: b.normal[2] }));
-    const plan = planInfill({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep });
+    const plan = planInfill({ loc, rank, town: o.town, nav, doors, groundAt: o.groundAt, avoid, spots, keep, classicBoxes });
     const { list, probe } = townOf();
     const picsAt = infillPicturesOf(list, probe, { flat: style === 'desert' });
     const placed = [], dress = [];
@@ -245,7 +257,7 @@ export function raiseCityStreets(o) {
   /** The street pieces and squares the crowd stands by (none without the pieces). */
   let market = /** @type {{ props: { name: string, x: number, z: number, yaw: number }[], squares: { x: number, z: number, r: number }[] }} */ ({ props: [], squares: [] });
   if (o.props) {
-    const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots, stats: out.propsRefused });
+    const plan = planCityProps({ loc, rank, town: o.town, nav, buildings, groundAt: o.groundAt, avoid, spots, classicBoxes, stats: out.propsRefused });
     for (const p of plan.props) {
       const mesh = propMesh(p.name, style);
       if (p.mount === 'ground') {

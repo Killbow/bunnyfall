@@ -423,6 +423,7 @@ export function createPixelBuild(host) {
     const pixelBuildingKeys = new Set();
     /** @type {Map<number, {at: number[], box: number[], rects: number[][]}>} */
     const pixelHomeFrames = new Map();
+    const pixelClassicBoxes = [];
     const pixelDungeonDoors = [];
     if (dfLocation) {
       setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
@@ -506,6 +507,9 @@ export function createPixelBuild(host) {
           if (ruined) cromwarkDamage[ruined.ruin]++;
           const box = transformedAabb(cpu !== originalCpu ? localAabb(cpu.positions) : archAabb(placed.modelIdNum, cpu.positions), local);
           unionBox(box);
+          if (!isCityGate(placed.modelIdNum) && box[4] - box[1] > 0.6 && box[3] - box[0] >= 0.5 && box[5] - box[2] >= 0.5) {
+            pixelClassicBoxes.push([box[0] - locLocal[0], box[2] - locLocal[2], box[3] - locLocal[0], box[5] - locLocal[2]]);
+          }
           const entry = { gpu, local, _box: box, _order: placed.modelIdNum, _ruin: ruined?.ruin ?? null };
           if (climateFree) entry.texRemap = NO_CLIMATE_REMAP;
           const homeKey = Number.isSafeInteger(placed.recordIndex) ? makeBuildingKey(b.x, b.y, placed.recordIndex) : null;
@@ -688,7 +692,7 @@ export function createPixelBuild(host) {
         // buildings do): a raised top's slab, else the terrain mesh's own triangles. The pieces and the crowd stand on it.
         const clampT = (v) => Math.max(0, Math.min(TERRAIN_SIZE, v));
         const floorAt = (x, z) => drawnFloor(terracePlan, x, z, 0, surfaceHeightAt(samples, clampT(x + locLocal[0]), clampT(z + locLocal[2])) - locLocal[1]);
-        const st = raiseCityStreets({ loc, town: homeTown, roofOf: (k) => roofByKey.get(k) ?? null, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
+        const st = raiseCityStreets({ loc, town: homeTown, roofOf: (k) => roofByKey.get(k) ?? null, origin: locLocal, frames: pixelHomeFrames, classicBoxes: pixelClassicBoxes, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
           avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), climate: townClimateBase, race: walkerRace(climate?.people, dfLocation.regionIndex), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
         cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
