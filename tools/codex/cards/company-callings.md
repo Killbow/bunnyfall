@@ -33,7 +33,7 @@ related:
   - company-farm-market-day
 invariants:
   - "A calling is found by the Company's tag (`callingOfTag`), so `renameGuild` refuses a new tag for the six calling tags (`guild-tag-calling`)."
-  - "A calling door (`CALLING_PIECES`, model 991900 + index) is placed only in its own Company's hall, free, not stored, once per building (`callingDecorAllowed`)."
+  - "A calling door (`CALLING_PIECES`, model 991950 + index; 991900-991907 belong to the Merchant League pieces) is placed only in its own Company's hall, free, not stored, once per building (`callingDecorAllowed`)."
   - "The calling room stands in the hall's own interior, `CALLING_ROOM_DROP` metres below the first landing, and is stood before the fall failsafe reads the collider's bounds; `stand` also lowers an existing failsafe."
   - "A Chronicle chapter advances only from n - 1 to n in one UPDATE, so members finishing together advance it once; the first finisher is logged."
   - "A calling's work state is one JSON row (`company_calling`) written only where `rev` is unchanged, in one batch with any treasury or Stores move; a lost race is `calling-busy`."

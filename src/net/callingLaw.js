@@ -101,7 +101,7 @@ export function chapterFacts(chapter, raw) {
 // THE CALLING DOOR. Each calling has a room of its own (its place, its person), entered through a door its Company's
 // members set against a wall of their hall: one decor piece (the decorator's Calling tab), free, one per hall, placed
 // only in that Company's own hall, so the room never crowds the hall's decorating. Ids sit beside the Honor Shop's.
-export const CALLING_MODEL_BASE = 991900;
+export const CALLING_MODEL_BASE = 991950;
 /** @typedef {{ id: string, tag: string, name: string, what: string, model: number }} CallingPiece */
 /** @type {readonly CallingPiece[]} */
 export const CALLING_PIECES = Object.freeze(CALLINGS.map((c, i) => Object.freeze({
