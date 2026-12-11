@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-11
 
+- Fixed: The clock towers in city squares no longer show their tall window running up into the clock face, where the two flickered through each other as a checked patch. The window now stands below the clock.
 - Fixed: In a party, enemies run by another player's game can now be caught unaware: sneak attacks and every "unaware" bonus land on them when they face away from you, fight someone else or cannot see through your invisibility. Before, only enemies your own game ran could ever be unaware, so a party member almost never saw a sneak attack.
 - Changed: Short blades' Opportunist bonus replaces their "unaware enemies take half as much again": every backstab and sneak attack with a short blade now hits 25% harder on top of the sneak attack limit, and so does a hit on an unaware enemy.
 - New: Vanish. A backstab that kills with a short blade makes the enemies within 8 meters lose sight of you for 2 seconds, so you can pick the next one. Veil Cut now does the same within 6 meters before it lands, so its cut counts as a strike on an unaware enemy (it used to blend you for a moment).

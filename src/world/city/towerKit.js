@@ -111,7 +111,8 @@ export function bellTower({ h = 34, s = 6, chapel = false, roof = T.slate, base 
   for (let k = 0; k < 4; k++) facePicture(b, T.belfry, 4, R4, k, s, top + 0.45, top + 0.45 + bel);
   const eave = top + 0.45 + bel;
   course(b, T.stoneDark, 4, R4, 0.45, eave, 0.6);
-  ring(b, T.stone, 4, 0, R4 + 0.01, eave + 0.6);
+  // The deck stops where the course's top ring starts (course: 1 cm inside the shaft); two faces at one level flicker.
+  ring(b, T.stone, 4, 0, R4 - 0.01, eave + 0.6);
   const spireR = across(8, s * 0.42), spireH = h - (eave + 0.6) - 2.4;
   if (!chapel) {
     // Pinnacles: a slim shaft at each corner of the parapet and a slate needle on it.
@@ -246,9 +247,13 @@ export function clockTower({ h = 26, s = 5 } = {}) {
   frustum(b, T.stoneDark, 4, R4 + 0.5, -2, R4 + 0.5, 1.2);
   ring(b, T.stoneDark, 4, R4, R4 + 0.5, 1.2);
   shaft(b, T.stone, s, 1.2, eave);
-  course(b, T.stoneDark, 4, R4, 0.18, eave * 0.45, 0.35);
-  for (let k = 0; k < 4; k++) facePicture(b, T.lancet, 4, R4, k, s * 0.36, eave * 0.45 + 1, eave * 0.45 + 1 + s * 0.8);
-  for (let k = 0; k < 4; k++) facePicture(b, T.clock, 4, R4, k, s * 0.9, eave - s * 0.95, eave - 0.05);
+  // Laid down from the clock: its face, the lancet half a metre under it, the string course a metre under the lancet
+  // (no higher than 45% up). Both pictures stand 3 cm off the shaft, so a lancet reaching into the clock drew the two
+  // through each other.
+  const clockFoot = eave - s * 0.95, lancetTop = clockFoot - 0.5, lancetFoot = lancetTop - s * 0.8;
+  course(b, T.stoneDark, 4, R4, 0.18, Math.min(eave * 0.45, lancetFoot - 1), 0.35);
+  for (let k = 0; k < 4; k++) facePicture(b, T.lancet, 4, R4, k, s * 0.36, lancetFoot, lancetTop);
+  for (let k = 0; k < 4; k++) facePicture(b, T.clock, 4, R4, k, s * 0.9, clockFoot, eave - 0.05);
   course(b, T.stoneDark, 4, R4, 0.4, eave, 0.5);
   ring(b, T.slate, 4, 0, R4 + 0.6, eave + 0.5, -1);
   const roofTop = eave + 0.5 + s * 1.3;
