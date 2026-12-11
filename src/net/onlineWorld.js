@@ -1910,7 +1910,7 @@ export function createOnlineWorld(shared) {
   const peerGrow = (f) => { const e = shared.travelView?.active ? shared.travelView.eye : null; return e ? tvOwnGrow(Math.hypot(e[0] - f[0], e[1] - f[1], e[2] - f[2])) : 1; };
   const drawPeerBodies = (proj, view, eye, face = null) => { if (shared.peerBodies) shared.peerBodies.draw(canvas, { proj, view, eye, flashOf: peerFlashOf, grow: face ? peerGrow : null, up: face?.up ?? null }); shared.peerWalkers?.drawLanterns(); (_mode() === 'interior' ? shared.familyRoom : _mode() === 'exterior' ? shared.familyStreet : null)?.draw(canvas, { proj, view, eye }); };
 
-  const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); fallenBeacon.draw(renderer); };
+  const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); shared.objectiveLine?.draw(renderer); fallenBeacon.draw(renderer); };
   // FALLEN BEACON: a raisable party mate's body under a golden column and a skull (src/party/fallenBeacon.js).
   const fallenBeacon = createFallenBeacon({ marks: () => (shared.social?.party && shared.remotePlayers && !shared.travelView?.active ? fallenBeaconMarks(shared.remotePlayers.corpseMarks(shared.onlineToScene), shared.social.others(), (id) => shared.social.accountOfPeer(id)) : []) });
 

@@ -9,6 +9,7 @@ import { sifritBarOf } from '../sifrit/sifritFight.js';
 import { sifritFxSpawn, SIFRIT_PORTAL_MS } from '../sifrit/sifritFx.js';
 import { setEliteDungeonInside } from '../../world/wild/cromwark.js';
 import { t } from '../../ui/textManager.js';
+import { noteAct } from '../questlines/qlActs.js';
 import { edSummonSpot } from './edSummonSpot.js';
 
 const ASK_AGAIN_MS = 60_000;
@@ -132,6 +133,7 @@ export function createEliteDungeonFight(deps) {
     deps.won?.();   // in her arena, the rift home carries everyone out a while after
     if (r.loc) delete r.loc.eliteDungeon;
     setEliteDungeonInside(false);
+    noteAct('sifrit-felled');   // BUNNYFALL (Legend chapter 5): the quest follows her rift from here
     deps.say(argents > 0
       ? t('ed.cleansedArgents', 'Sifrit falls and {name} is cleansed. +{argents} Imperial Argents.', { name: r.name || t('ed.theDungeon', 'the dungeon'), argents })
       : t('ed.cleansed', 'Sifrit falls and {name} is cleansed.', { name: r.name || t('ed.theDungeon', 'the dungeon') }));

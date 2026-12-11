@@ -24,7 +24,7 @@ const dist2 = (a, b) => {
   return dx * dx + dy * dy + dz * dz;
 };
 
-function kneeClear(col, a, b) {
+export function kneeClear(col, a, b) {
   if (!col?.raycastHit) return true;
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const len = Math.hypot(dx, dy, dz);

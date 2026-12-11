@@ -8,8 +8,10 @@
 
 /**
  * `lamp`, when an arena has one, colours the level's lamps (and the player's own light) for a turn of the fight: an
- * [r, g, b] multiplier the world applies after it gathers the point lights (`lamps` below).
- * @typedef {{ ambient: readonly number[], fog: any, night: boolean, sky: boolean, gazing: boolean, lamp?: readonly number[] | null }} LegendStageLook
+ * [r, g, b] multiplier the world applies after it gathers the point lights (`lamps` below), or a function of a light's
+ * position giving one, so that each lamp of the level can be lit or dark on its own.
+ * @typedef {(x: number, y: number, z: number) => readonly number[]} LegendLampAt
+ * @typedef {{ ambient: readonly number[], fog: any, night: boolean, sky: boolean, gazing: boolean, lamp?: readonly number[] | LegendLampAt | null }} LegendStageLook
  * @typedef {{ yaw: number, pitch: number, eye: number[] }} LegendStageView
  * @typedef {{
  *   name: string,
@@ -21,6 +23,7 @@
  *   stand: (ctx: any, where: any) => void,
  *   frame: (where: any, at: number[]|null, view: LegendStageView) => void,
  *   swing?: (eye: number[], fwd: number[]) => void,
+ *   castRefusal?: () => string | null,
  *   state: () => any,
  * }} LegendStageHost
  */
@@ -49,13 +52,19 @@ export function createLegendStages(hosts) {
       const lamp = hostOf(loc)?.look?.lamp;
       if (!lamp || !lit?.data) return null;
       const n = Math.floor(lit.data.length / 4), out = new Float32Array(n * 3);
-      for (let i = 0; i < n * 3; i++) out[i] = (lit.colors?.[i] ?? 1) * lamp[i % 3];
+      const at = typeof lamp === 'function' ? lamp : null;
+      for (let j = 0; j < n; j++) {
+        const m = at ? at(lit.data[j * 4], lit.data[j * 4 + 1], lit.data[j * 4 + 2]) : /** @type {readonly number[]} */ (lamp);
+        for (let c = 0; c < 3; c++) out[j * 3 + c] = (lit.colors?.[j * 3 + c] ?? 1) * (m?.[c] ?? 1);
+      }
       return out;
     },
     /** @param {any} where @param {number[]|null} at @param {LegendStageView} view */
     frame: (where, at, view) => { hostOf(where)?.frame(where, at, view); },
     /** A melee swing's hit frame inside an arena (scenes/dungeonContext.js, through legendBus.js legendSwing). */
     swing: (/** @type {any} */ where, /** @type {number[]} */ eye, /** @type {number[]} */ fwd) => { hostOf(where)?.swing?.(eye, fwd); },
+    /** Why the world's cast engine refuses a spell here (a null circle), or null (scenes/worldModes.js castRefusal). */
+    castRefusal: (/** @type {any} */ where) => hostOf(where)?.castRefusal?.() ?? null,
     /** For the probe: the arena stood in and its host's state. */
     state: (/** @type {any} */ where) => { const h = hostOf(where); return h ? { stage: h.name, ...(h.state() ?? {}) } : null; },
   };

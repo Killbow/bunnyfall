@@ -2,8 +2,8 @@
 // THE LEGEND FIGHTS' EFFECTS: the game's pixelfx sheets (MIT; Sifrit's arcane set in public/art/bunnyfall-sifrit/fx, the
 // Engine Fall's in public/art/bunnyfall-engine/fx, the hit sparks in public/art/bunnyfall-hits) played in each boss's own
 // colour, through the sprite pass's recolour (render/spriteFxPass.js `tint`). James's are a cold ghost-light, Odile's
-// stage gold, Corvin's brass. Logic only: the sheets ride the melee hit effects' layer (combat/meleeHitFx.js), which
-// draws in every mode.
+// stage gold, Corvin's brass, Hulda's a lamp's amber and the rock's dust. Logic only: the sheets ride the melee hit
+// effects' layer (combat/meleeHitFx.js), which draws in every mode.
 import { APP_ROOT } from '../../platform/appRoot.js';
 import { registerSpriteFxLayer } from '../../combat/meleeHitFx.js';
 import { SIFRIT_FX, sifritFxUrl } from '../sifrit/sifritFx.js';
@@ -14,8 +14,13 @@ export const LEGEND_TINT = Object.freeze({
   james: Object.freeze([0.62, 0.82, 1]),
   odile: Object.freeze([1, 0.78, 0.38]),
   corvin: Object.freeze([1, 0.66, 0.26]),
+  hulda: Object.freeze([1, 0.56, 0.22]),
+  dust: Object.freeze([0.78, 0.68, 0.54]),
   white: Object.freeze([1, 0.97, 0.9]),
   red: Object.freeze([1, 0.32, 0.2]),
+  frost: Object.freeze([0.72, 0.86, 1]),
+  blight: Object.freeze([0.74, 0.44, 1]),
+  fire: Object.freeze([1, 0.62, 0.26]),
 });
 
 const root = () => APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/';

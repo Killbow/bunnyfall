@@ -51,3 +51,20 @@ export function setLegendSwing(/** @type {((eye: number[], fwd: number[]) => voi
 export function legendSwing(/** @type {number[]} */ eye, /** @type {number[]} */ fwd) {
   try { _swing?.(eye, fwd); } catch (e) { console.warn(`[legend] a swing was not heard (${/** @type {any} */ (e)?.message ?? e})`); }
 }
+
+/** @typedef {{ held: () => number, spend: (n: number) => boolean }} LegendPurse */
+/** @type {LegendPurse|null} */
+let _purse = null;
+
+/** The world names the purse a chapter's quest may take Dusk Tokens from (legendPurse.js). */
+export function setLegendPurse(/** @type {LegendPurse|null} */ p) { _purse = p && typeof p.held === 'function' && typeof p.spend === 'function' ? p : null; }
+
+/** The Dusk Tokens the player carries, or 0 where no purse is named. */
+export function legendTokensHeld() { try { return Math.max(0, Math.trunc(Number(_purse?.held()) || 0)); } catch { return 0; } }
+
+/** Takes `n` Dusk Tokens from the player; false, and nothing taken, when they carry fewer. */
+export function legendSpendTokens(/** @type {number} */ n) {
+  if (!(n > 0)) return true;
+  if (legendTokensHeld() < n) return false;
+  try { return !!_purse?.spend(n); } catch { return false; }
+}
