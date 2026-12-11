@@ -86,18 +86,24 @@ function fileBox(bucket, ox, oz, size, spanMax, into, lvl) {
 function fileBucket(broad, bucket) {
   if (bucket.reposed) { fileReposed(broad, bucket); return; }
   let ox = 0, oz = 0;
+  let cells = broad.cells, coarse = broad.coarseCells;
   if (bucket.moves) {
     if (bucket.posed) { filePosed(broad, bucket); return; }
     if (bucket.frame === null || bucket.r) { fileAlways(broad, bucket); return; }
     const t = bucket.t();
     if (!(Number.isFinite(t[0]) && Number.isFinite(t[1]) && Number.isFinite(t[2]))) { fileAlways(broad, bucket); return; }
-    ox = t[0]; oz = t[2];
-    if (!broad.frames.some((f) => f.frame === bucket.frame)) broad.frames.push({ frame: bucket.frame, bucket, x: t[0], z: t[2] });
+    let fr = null;
+    for (let i = 0; i < broad.frames.length; i++) if (broad.frames[i].frame === bucket.frame) { fr = broad.frames[i]; break; }
+    // A frame's cells are filed where the frame stood when it was first filed, so a shared shift moves none of them.
+    if (!fr) { fr = { frame: bucket.frame, bucket, probe: bucket, qx: t[0], qz: t[2], x: t[0], z: t[2], dx: 0, dz: 0, cells: new Map(), coarse: new Map() }; broad.frames.push(fr); }
+    ox = t[0] - fr.dx; oz = t[2] - fr.dz;
+    if (bucket !== fr.bucket) { fr.probe = bucket; fr.qx = ox; fr.qz = oz; }
+    cells = fr.cells; coarse = fr.coarse;
   }
   const mn = bucket.min, mx = bucket.max;
   if (!(mn[0] <= mx[0] && mn[1] <= mx[1] && mn[2] <= mx[2])) return;
-  if (fileBox(bucket, ox, oz, BROAD_CELL, BROAD_SPAN_MAX, broad.cells, FILED_FINE)) return;
-  if (fileBox(bucket, ox, oz, BROAD_COARSE_CELL, BROAD_COARSE_SPAN_MAX, broad.coarseCells, FILED_COARSE)) return;
+  if (fileBox(bucket, ox, oz, BROAD_CELL, BROAD_SPAN_MAX, cells, FILED_FINE)) return;
+  if (fileBox(bucket, ox, oz, BROAD_COARSE_CELL, BROAD_COARSE_SPAN_MAX, coarse, FILED_COARSE)) return;
   fileAlways(broad, bucket);
 }
 function fileAlways(broad, bucket) {
@@ -135,7 +141,7 @@ function reposedCells(b) {
 }
 const reposedReaches = (b, cx0, cx1, cz0, cz1) => !b.rnone && (b.rwide || (b.bx1 >= cx0 && b.bx0 <= cx1 && b.bz1 >= cz0 && b.bz0 <= cz1));
 function buildBroad(buckets) {
-  const broad = { all: [], always: [], cells: new Map(), coarseCells: new Map(), frames: [], posed: [], poseSeen: -1, poseUnion: new Float64Array(4), reposed: [] };
+  const broad = { all: [], always: [], cells: new Map(), coarseCells: new Map(), frames: [], posed: [], poseSeen: -1, poseUnion: new Float64Array(4), reposed: [], dead: 0 };
   for (const bucket of buckets.values()) {
     bucket.ord = broad.all.length;
     broad.all.push(bucket);
@@ -144,13 +150,64 @@ function buildBroad(buckets) {
   }
   return broad;
 }
-function framesMoved(broad) {
+const SHIFT_EPS = 1e-6;
+// True when every frame has only shifted as one piece, and records the shifts; false asks for a rebuild.
+function syncFrames(broad) {
   const fr = broad.frames;
   for (let i = 0; i < fr.length; i++) {
     const f = fr[i], t = f.bucket.t();
-    if (t[0] !== f.x || t[2] !== f.z) return true;
+    const dx = t[0] - f.x, dz = t[2] - f.z;
+    if (!(Number.isFinite(dx) && Number.isFinite(dz))) return false;
+    if (f.probe !== f.bucket) {
+      const q = f.probe.t();
+      if (!(Math.abs(q[0] - f.qx - dx) <= SHIFT_EPS && Math.abs(q[2] - f.qz - dz) <= SHIFT_EPS)) return false;
+    }
+    f.dx = dx; f.dz = dz;
   }
-  return false;
+  return true;
+}
+// Takes a removed bucket out of the index without a rebuild; false asks for one. Cell lists keep it, marked gone,
+// until enough have piled up.
+function dropBucket(broad, b) {
+  if (!syncFrames(broad) || broad.all[b.ord] !== b) return false;
+  if (b.moves && b.frame !== null) {
+    for (let i = 0; i < broad.frames.length; i++) {
+      const f = broad.frames[i];
+      if (f.frame !== b.frame) continue;
+      if (f.bucket === b) {
+        if (f.probe === b) return false;
+        f.bucket = f.probe; f.x = f.qx; f.z = f.qz;
+      } else if (f.probe === b) f.probe = f.bucket;
+    }
+  }
+  const list = b.lvl === FILED_ALWAYS ? broad.always : b.lvl === FILED_POSED ? broad.posed : b.lvl === FILED_REPOSED ? broad.reposed : null;
+  if (list) { const at = list.indexOf(b); if (at >= 0) list.splice(at, 1); }
+  if (b.lvl === FILED_POSED) broad.poseSeen = -1;
+  if (b.lvl !== FILED_NONE && b.lvl !== FILED_POSED && b.lvl !== FILED_REPOSED && ++broad.dead > broad.all.length) return false;
+  b.gone = true;
+  const all = broad.all;
+  all.splice(b.ord, 1);
+  for (let i = b.ord; i < all.length; i++) all[i].ord = i;
+  return true;
+}
+// Adds the buckets filed in a shifted frame's cells that a query box reaches; returns false when they broke the order.
+function gatherFrame(map, size, x0, x1, z0, z1, out, afterOrd, stamp, sorted) {
+  const kx0 = Math.floor(x0 / size), kx1 = Math.floor(x1 / size);
+  const kz0 = Math.floor(z0 / size), kz1 = Math.floor(z1 / size);
+  for (let gx = kx0; gx <= kx1; gx++) {
+    for (let gz = kz0; gz <= kz1; gz++) {
+      const list = map.get(cellKey(gx, gz));
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (b.gone || b.ord <= afterOrd || b._broadStamp === stamp) continue;
+        b._broadStamp = stamp;
+        if (out.length && out[out.length - 1].ord > b.ord) sorted = false;
+        out.push(b);
+      }
+    }
+  }
+  return sorted;
 }
 
 const WIDE_LEAF = 4;
@@ -552,7 +609,7 @@ export class Collider {
 
   _gather(x0, x1, z0, z1, out, afterOrd) {
     let broad = this._broad;
-    if (broad !== null && framesMoved(broad)) broad = null;
+    if (broad !== null && !syncFrames(broad)) broad = null;
     if (broad === null) broad = this._broad = buildBroad(this._buckets);
     out.length = 0;
     const cx0 = Math.floor(x0 / BROAD_CELL), cx1 = Math.floor(x1 / BROAD_CELL);
@@ -593,12 +650,17 @@ export class Collider {
         if (!list) continue;
         for (let i = 0; i < list.length; i++) {
           const b = list[i];
-          if (b.ord <= afterOrd || b._broadStamp === stamp) continue;
+          if (b.gone || b.ord <= afterOrd || b._broadStamp === stamp) continue;
           b._broadStamp = stamp;
           if (out.length && out[out.length - 1].ord > b.ord) sorted = false;
           out.push(b);
         }
       }
+    }
+    for (let i = 0; i < broad.frames.length; i++) {
+      const f = broad.frames[i];
+      if (f.cells.size) sorted = gatherFrame(f.cells, BROAD_CELL, x0 - f.dx, x1 - f.dx, z0 - f.dz, z1 - f.dz, out, afterOrd, stamp, sorted);
+      if (f.coarse.size) sorted = gatherFrame(f.coarse, BROAD_COARSE_CELL, x0 - f.dx, x1 - f.dx, z0 - f.dz, z1 - f.dz, out, afterOrd, stamp, sorted);
     }
     if (broad.coarseCells.size) {
       const kx0 = Math.floor(x0 / BROAD_COARSE_CELL), kx1 = Math.floor(x1 / BROAD_COARSE_CELL);
@@ -609,7 +671,7 @@ export class Collider {
           if (!list) continue;
           for (let i = 0; i < list.length; i++) {
             const b = list[i];
-            if (b.ord <= afterOrd || b._broadStamp === stamp) continue;
+            if (b.gone || b.ord <= afterOrd || b._broadStamp === stamp) continue;
             b._broadStamp = stamp;
             if (out.length && out[out.length - 1].ord > b.ord) sorted = false;
             out.push(b);
@@ -643,7 +705,7 @@ export class Collider {
     let bucket = this._buckets.get(bucketKey);
     const fresh = !bucket;
     if (!bucket) {
-      bucket = { key: bucketKey, moves: !!(translation || rotation), frame: FRAME_OF.get(translation) ?? null, ord: -1, _broadStamp: 0, lvl: FILED_NONE, bx0: 0, bx1: -1, bz0: 0, bz1: -1, tris: [], yLo: [], yHi: [], part: [], parts: 0, sight: null, rayMark: null, posed: !!posed && !!(translation || rotation), reposed: !translation && !rotation && this._reposedKeys.has(bucketKey), rnone: true, rwide: false, wbox: null, grid: new Map(), runs: null, wide: [], wideTree: null, t: translation || (() => ZERO3), r: rotation, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+      bucket = { key: bucketKey, gone: false, moves: !!(translation || rotation), frame: FRAME_OF.get(translation) ?? null, ord: -1, _broadStamp: 0, lvl: FILED_NONE, bx0: 0, bx1: -1, bz0: 0, bz1: -1, tris: [], yLo: [], yHi: [], part: [], parts: 0, sight: null, rayMark: null, posed: !!posed && !!(translation || rotation), reposed: !translation && !rotation && this._reposedKeys.has(bucketKey), rnone: true, rwide: false, wbox: null, grid: new Map(), runs: null, wide: [], wideTree: null, t: translation || (() => ZERO3), r: rotation, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
       this._buckets.set(bucketKey, bucket);
     }
     const m = matrix;
@@ -695,7 +757,7 @@ export class Collider {
     }
     const broad = this._broad;
     if (broad !== null) {
-      if (framesMoved(broad)) this._broad = null;
+      if (!syncFrames(broad)) this._broad = null;
       else {
         if (fresh) { bucket.ord = broad.all.length; broad.all.push(bucket); }
         fileBucket(broad, bucket);
@@ -730,7 +792,7 @@ export class Collider {
     }
     const broad = this._broad;
     if (broad === null) return;
-    if (bucket.lvl !== FILED_REPOSED || framesMoved(broad)) { bucket.reposed = true; this._broad = null; return; }
+    if (bucket.lvl !== FILED_REPOSED || !syncFrames(broad)) { bucket.reposed = true; this._broad = null; return; }
     const all = broad.all, rp = broad.reposed;
     if (all[bucket.ord] !== bucket) { this._broad = null; return; }
     reposedCells(bucket);
@@ -743,7 +805,8 @@ export class Collider {
   }
 
   removeBucket(bucketKey) {
-    if (this._buckets.delete(bucketKey)) this._broad = null;
+    const bucket = this._buckets.get(bucketKey);
+    if (bucket && this._buckets.delete(bucketKey) && this._broad !== null && !dropBucket(this._broad, bucket)) this._broad = null;
     this._reposedKeys.delete(bucketKey);
     this.cover?.remove(bucketKey);
     this.late?.forget(bucketKey);
