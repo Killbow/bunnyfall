@@ -17,8 +17,9 @@ import { tierOfRegion } from './mineTiers.js';
 const SALT = 59;
 /** The kinds and their roll weights; `null` is a cavern with no situation. */
 export const MINE_SITUATION_ROLL = Object.freeze(/** @type {Array<[string|null, number]>} */ ([[null, 3], ['societyDrill', 2], ['geode', 2], ['rivals', 2], ['charting', 2]]));
-/** The kinds that pay through a find receipt, in their receipt index (`k`). */
-export const MINE_FIND_KINDS = Object.freeze(['societyDrill', 'geode', 'charting']);
+/** The kinds that pay through a find receipt, in their receipt index (`k`); `beast` is the kill of what woke in the deep
+ *  (mineBig.js), in any cavern. */
+export const MINE_FIND_KINDS = Object.freeze(['societyDrill', 'geode', 'charting', 'beast']);
 /** The numbers: planks to mend the drill, its run, the alarm it raises at the start and at each minute's tick while it runs (MINE_ALARM.wave is 24); the rivals' band. */
 export const MINE_SIT = Object.freeze({ fixes: 3, drillS: 120, drillAlarm: 48, drillTickAlarm: 30, rivalsBase: 3, tookMax: 32 });
 /**
@@ -29,6 +30,7 @@ export const MINE_FIND_PAY = Object.freeze({
   societyDrill: Object.freeze({ ore: 8, seals: 2, xp: 120 }),
   geode: Object.freeze({ ore: 4, seals: 4, xp: 150 }),
   charting: Object.freeze({ ore: 0, seals: 6, xp: 200 }),
+  beast: Object.freeze({ ore: 6, seals: 5, xp: 250 }),
 });
 
 /** A cavern reset's situation, or null. */
