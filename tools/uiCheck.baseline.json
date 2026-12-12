@@ -1,6 +1,6 @@
 {
   "counts": ["literalColours","styleSites","legacyNames","rawZIndex","roundCorners"],
-  "total": [3683,155,1099,329,281],
+  "total": [3666,155,1077,329,274],
   "frameSelectors": 465,
   "files": {
     "src/characters/chargenSession.js": [1,0,0,2,0],
@@ -220,9 +220,9 @@
     "src/ui/windowMotion.js": [0,0,0,1,0],
     "src/ui/workstation/workstationModal.js": [4,1,0,1,0],
     "src/ui/worldEventsBoard.js": [0,1,0,0,0],
-    "src/ui/worldMap3d/worldMapStyle.js": [51,0,54,2,25],
+    "src/ui/worldMap3d/worldMapStyle.js": [35,0,32,2,18],
     "src/ui/worldMap3d/worldMapTravel.js": [1,0,2,0,0],
-    "src/ui/worldMap3d/worldMapWindow.js": [2,1,3,0,0],
+    "src/ui/worldMap3d/worldMapWindow.js": [1,1,3,0,0],
     "src/ui/wyrdDoor.js": [0,0,0,1,0],
     "src/ui/wyrdWindow.js": [5,1,0,0,0],
     "src/world/wild/cromwarkHost.js": [1,0,0,1,0],

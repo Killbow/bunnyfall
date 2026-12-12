@@ -184,10 +184,10 @@ export function dangerMask(model, hideouts, blight) {
  * @param {{ px: number, py: number, name: string }[]} hideouts
  */
 export function feedRows(marks, trade, hideouts = []) {
-  /** @type {{ type: string, px: number, py: number, title: string, sub: string, when: string, hot: boolean, group: string }[]} */
-  const rows = marks.filter((m) => !NOT_NEWS.has(m.type)).map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.when ?? m.lines[m.lines.length - 1] ?? '', hot: m.hot,
+  /** @type {{ key: string, type: string, px: number, py: number, title: string, sub: string, when: string, hot: boolean, group: string }[]} */
+  const rows = marks.filter((m) => !NOT_NEWS.has(m.type)).map((m) => ({ key: m.key, type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.when ?? m.lines[m.lines.length - 1] ?? '', hot: m.hot,
     group: m.type === 'party' || m.type === 'quest' ? 'people' : m.type === 'fest' ? 'all' : 'trouble' }));
-  for (const r of trade.rumours) rows.push({ type: 'rumour', px: r.place.x, py: r.place.y, title: t('worldMap.feed.rumour', '{city} wants {good}', { city: r.place.name, good: r.good }), sub: `+${r.pct}%`, when: r.heard, hot: false, group: 'trade' });
-  for (const hd of hideouts) rows.push({ type: 'danger', px: hd.px, py: hd.py, title: t('worldMap.feed.hideout', 'Outlaws near the road'), sub: hd.name ?? '', when: '', hot: false, group: 'trouble' });
+  for (const r of trade.rumours) rows.push({ key: `rumour:${r.place.x},${r.place.y}:${r.good}`, type: 'rumour', px: r.place.x, py: r.place.y, title: t('worldMap.feed.rumour', '{city} wants {good}', { city: r.place.name, good: r.good }), sub: `+${r.pct}%`, when: r.heard, hot: false, group: 'trade' });
+  for (const hd of hideouts) rows.push({ key: `danger:${hd.px},${hd.py}`, type: 'danger', px: hd.px, py: hd.py, title: t('worldMap.feed.hideout', 'Outlaws near the road'), sub: hd.name ?? '', when: '', hot: false, group: 'trouble' });
   return rows.sort((a, b) => (FEED_RANK[a.type] ?? 9) - (FEED_RANK[b.type] ?? 9));
 }
