@@ -106,7 +106,8 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
     l.target[0] = _line[0]; l.target[1] = _line[1]; l.target[2] = _line[2];
     snowlineOf(t >= pt.step ? pt.swe : pt.prev, _line, pt.n);
     l.build[0] = _line[0]; l.build[1] = _line[1]; l.build[2] = _line[2];
-    if (!l.shown) l.shown = Float32Array.from(l.target);
+    // A line read for the first time joins the drawn texture now, not on the next change.
+    if (!l.shown) { l.shown = Float32Array.from(l.target); gen++; }
   };
   let spendFrom = -Infinity, spent = 0;
   const budgetFor = (ms) => {
@@ -131,6 +132,21 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
     }
     return !force || nowRead === t;
   }
+  // A pixel's build reads the lines of the points over it (lineAt), and one more below for a piece just past its edge.
+  // Those points are only read here, never stepped, so they read as the whole window's catch-up would read them.
+  const pixelReady = (px, py, t) => {
+    const target = Math.ceil(t / STEP) * STEP, origin = yearOriginOf(t);
+    const i0 = Math.floor(px / S) - 1, i1 = Math.floor((px + 1) / S) + 1, j0 = Math.floor(py / S) - 1, j1 = Math.floor((py + 1) / S) + 1;
+    if (!centre || i0 < centre[0] - R || i1 > centre[0] + R || j0 < centre[1] - R || j1 > centre[1] + R) return false;
+    const pts = [];
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const pt = lattice.points.get(latticeKey(i, j));
+      if (!pt || pt.spin || pt.origin !== origin || pt.step !== target) return false;
+      pts.push(pt);
+    }
+    for (const pt of pts) readNow(pt, t);
+    return true;
+  };
   const lineOf = (i, j, which) => lines.get(latticeKey(i, j))?.[which] ?? BARE_LINE;
   function lineAt(x, z, out = [0, 0, 0], which = 'shown') {
     const fi = x / PIXEL_M / S, fj = (mapHeight - z / PIXEL_M) / S;
@@ -216,11 +232,14 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
         spent += clock() - w0;
       }
     },
-    async settle(breather) {
+    /** @param {any} breather @param {?number} [bx] @param {?number} [by] the pixel being built, if any */
+    async settle(breather, bx = null, by = null) {
       if (!lane() || !place) return;
       const { px, py } = place();
       if (!Number.isFinite(now())) return;
       if (seeded) await seeded;
+      // A build waits for the whole window only when its own points are not stepped to the minute yet.
+      if (settledOnce && bx !== null && by !== null && pixelReady(bx, by, now())) return;
       // While the world is still loading (arriving), the snow takes the arrival budget, as the frame tick does.
       // Each pass reads the clock minute fresh: a minute held across the snow-year turn asks another lattice.
       while (!at(px, py, now(), arriving?.() ? Math.max(SNOW_COVER.arriveMs, breather.left()) : breather.left(), true)) await breather.breathe();

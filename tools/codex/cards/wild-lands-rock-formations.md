@@ -51,4 +51,4 @@ hexagonal columns for basalt, karst pillars for limestone. A detail pass breaks 
 slabs (at most 80 blocks). Blocks are split once and pushed by 3D noise; the finer relief is in the shader. `src/render/rockFormationArt.js` paints 256-px walls (bedding, joints, streaks, lichen) and
 tops (moss in hollows) from rock paint's stone colors, each with a relief map (RGB normal, A height) that
 `src/render/reliefGlsl.js` reads for a normal map and parallax occlusion, fading out with distance. Meshes are built in
-two workers (`rockFormationClient.js`) and join the pixel's static batch; a coarse solid joins its colliders.
+two to four workers (`rockFormationClient.js`) and join the pixel's static batch; a coarse solid joins its colliders.

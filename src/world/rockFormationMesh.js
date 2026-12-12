@@ -64,12 +64,13 @@ export function convexHull(pts) {
     if (used.has(p)) continue;
     const seen = faces.map((f) => dot(f.n, pts[p]) - f.d > eps);
     if (!seen.some(Boolean)) continue;
+    // An edge a to b is the number a * n + b, so no string is made per edge.
     const edges = new Set();
-    faces.forEach((f, k) => { if (seen[k]) for (let e = 0; e < 3; e++) edges.add(`${f.v[e]},${f.v[(e + 1) % 3]}`); });
+    faces.forEach((f, k) => { if (seen[k]) for (let e = 0; e < 3; e++) edges.add(f.v[e] * n + f.v[(e + 1) % 3]); });
     const keep = faces.filter((_, k) => !seen[k]);
     for (const e of edges) {
-      const [a, b] = e.split(',').map(Number);
-      if (edges.has(`${b},${a}`)) continue;
+      const a = Math.floor(e / n), b = e - a * n;
+      if (edges.has(b * n + a)) continue;
       const nn = cross(sub(pts[b], pts[a]), sub(pts[p], pts[a]));
       const l = Math.hypot(nn[0], nn[1], nn[2]) || 1;
       const nu = /** @type {V3} */ ([nn[0] / l, nn[1] / l, nn[2] / l]);
@@ -166,9 +167,18 @@ export class Mesher {
       }
       return /** @type {V3} */ ([p[0] + dx * d * amp, p[1] + dy * d * amp, p[2] + dz * d * amp]);
     };
-    /** @type {Map<string, V3>} */
+    // One moved point per position, looked up by x, then y, then z, so no string is made per corner.
+    /** @type {Map<number, Map<number, Map<number, V3>>>} */
     const moved = new Map();
-    const at = (/** @type {V3} */ p) => { const k = `${p[0]},${p[1]},${p[2]}`; let q = moved.get(k); if (!q) moved.set(k, q = push(p)); return q; };
+    const at = (/** @type {V3} */ p) => {
+      let my = moved.get(p[0]);
+      if (!my) moved.set(p[0], my = new Map());
+      let mz = my.get(p[1]);
+      if (!mz) my.set(p[1], mz = new Map());
+      let q = mz.get(p[2]);
+      if (!q) mz.set(p[2], q = push(p));
+      return q;
+    };
     const split = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {number} */ n) => {
       if (n <= 0) { this.tri(at(a), at(b), at(c)); return; }
       const ab = /** @type {V3} */ ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);

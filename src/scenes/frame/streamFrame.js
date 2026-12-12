@@ -28,7 +28,7 @@ export function createStreamFrame(shared) {
     csaSyncColliders, deepWaters, destroyPixel, droppedLoot, droppedTorches, dwDecor, dwFish, dwFishFrame, dwLoot,
     dwPlaying, exteriorFoes, folkStreet, footsteps, harbourBook, hazeGl, hcc, heatHaze, hitEffects, inFlight,
     legacyStep, magic, maps, minuteNow, modes, navalCrew, navalFlames, noticeBook, noticeTownHere, ohFrame, peersNear,
-    player, playerTicker, pump, pumpDeepWatersLoot, queue, reachBlight, renderer, restridePending, restrideTerrain, sky, snowfall,
+    player, playerTicker, pump, pumpDeepWatersLoot, settleNear, queue, reachBlight, renderer, restridePending, restrideTerrain, sky, snowfall,
     spendRestrides, state, streetPeople, strideFor, terrainGen, walkMode, windfall, wod, wodCarry, wodOpened,
     wodSlots, yards,
   } = shared;
@@ -190,6 +190,7 @@ export function createStreamFrame(shared) {
     shared._farmSyncT -= dt;
     if (shared._farmSyncT <= 0) { shared._farmSyncT = 0.5; try { shared.bountyFarms?.sync(shared.bountyHost?.farmsWanted() ?? []); } catch (e) { console.warn('[bounty] farms', e); } }
     if (state.failed.size) queue.push(...state.retryDue(performance.now()));
+    settleNear(state.current);
     pump();
   }
   return { frameHostsPhase, frameStreamPhase };
