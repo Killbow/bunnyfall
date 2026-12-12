@@ -3,6 +3,7 @@ import { isOnlinePage } from '../platform/onlineLane.js';
 import { BUNNY_GUILD_LAW } from '../net/bunnyGuildLaw.js';
 import { registerCustomFaction, FACTION_TYPES, GUILD_GROUPS, SOCIAL_GROUPS } from '../formats/factionFile.js';
 import { t } from '../ui/textManager.js';
+import { isFortBlockName } from '../mods/forts/fortSites.js';
 
 export const HOUSES_LEFT = 6;
 
@@ -111,6 +112,7 @@ export function bunnyHallPick(houses, locationIndex, { palace = false } = {}) {
  * @param {string} [opts.search] */
 export function stampBunnyHalls(merged, blocks, { locationIndex = 0, keyOf, hasRoom, countOf, search = undefined }) {
   if (!bunnyGuildsOn(search)) return 0;
+  if (blocks.some((b) => isFortBlockName(b.blockName ?? b.dfBlock?.name))) return 0;   // BUNNYFALL: a fort town holds no guild halls
   /** @type {{ buildingKey: number, rec: { factionId?: number } }[]} */
   const houses = [];
   let palace = false;

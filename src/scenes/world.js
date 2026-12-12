@@ -166,6 +166,7 @@ import { etherWoods, etherClimateIndex, etherPoliticIndex, etherFrame, inEther, 
 import { etherTemplates, ETHER_REGION } from '../world/etherPlaces.js';
 import { tamrielFrameInBay } from '../world/tamrielFrame.js';
 import { createLandforms, landformSites, landformClimates } from '../world/landforms.js';
+import { fortPlaces } from '../world/forts/fortWorld.js';   // BUNNYFALL: Forts of Daggerfall's places shape the land as towns do
  import { MAP_W, MAP_H } from '../world/roadNetwork.js';
 import { forestAt } from '../world/terrainNature.js';
 import { wireOwnerClock } from '../net/ownerCatchUp.js';
@@ -1190,7 +1191,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const classicRow = (row) => (maps.locationReplaced(row.regionIndex, row.locationIndex) ? maps.readClassicLocation(row.regionIndex, row.locationIndex) : row);
   let _classicRows = landform || params.has('online') ? _hubRows.map(classicRow).filter(Boolean) : null;
   if (landform) {
-    _landformSites = landformSites(_classicRows.map((loc) => { const p = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude); return { px: p.x, py: p.y, loc }; }));
+    _landformSites = landformSites([..._classicRows, ...fortPlaces(maps)].map((loc) => { const p = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude); return { px: p.x, py: p.y, loc }; }));
     // Built after the boot's coastal dilation above, since the landform climates read the dilated climate index.
     _landformClimates = landformClimates((x, y) => maps.getClimateIndex(x, y));
     terrainGen.setLandformTables({ sites: _landformSites, climates: _landformClimates });

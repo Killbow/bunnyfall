@@ -5,6 +5,7 @@ import { SEA_LEVEL_M } from '../weather/airTemperature.js';
 import { ARENA_BLOCK } from './arenaCity.js';
 import { armFlatAnim, FlatAnimator } from '../render/flatAnimation.js';
 import { memorialFlatsFor } from './emperorMemorial.js';
+import { isFortPlace } from '../mods/forts/fortSites.js';
 import { billboardSize, mobileBillboardSize, BLOCK_FLATS_OFFSET_Y, centredBase, collectBlockFlats, isNatureArchive, NATURE_FLATS_Y } from './rmbFlats.js';
 import { blockHillPatch, blockHillSeat, seatNatureFlat } from './townStandIns.js';
 import { blockSolids } from './flatFields.js';
@@ -327,6 +328,7 @@ export function createPixelBuild(host) {
     const terrain = renderer.createTerrainSurface(carved?.positions ?? positions, carved?.normals ?? normals,
       stride === 1 ? TERRAIN_INDICES : TERRAIN_INDICES_LOD);
     const wasteR = wasteRing(maps, px, py);
+    const cityOff = !!wasteR || isFortPlace(dfLocation);   // BUNNYFALL: no grand-city pieces in a ruined waste or a fort (mods/forts/fortSites.js)
     if (wasteR) { burnTilemap(tilemapBytes, px, py, wasteR); terrain.scorch = wasteScorch(wasteR); }
     const waterIndices = waterOn ? buildWaterIndices(tilemapBytes, stride) : null;
     const water = waterIndices ? renderer.createWaterSheet(waterIndices, waterSheetOf(bed, terrain)) : null;
@@ -436,18 +438,18 @@ export function createPixelBuild(host) {
       setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
       locBlocks = loc.blocks;
       // GRAND CITIES: setts, flags or packed earth for the town's paving, by its rank (world/city/townPaving.js)
-      if (cityPavingOn() && paveTownPixel({ dfLocation, maps, blocks, loc, bytes: tilemapBytes }).tiles) renderer.writeTilemapTexture(tilemapTex, tilemapBytes, TERRAIN_TILE_DIM);
+      if (!cityOff && cityPavingOn() && paveTownPixel({ dfLocation, maps, blocks, loc, bytes: tilemapBytes }).tiles) renderer.writeTilemapTexture(tilemapTex, tilemapBytes, TERRAIN_TILE_DIM);
       const lefayExitDoors = [];
       const locLocal = [tilePos.x * tileSide, avg * worldHeight + 2.0 * 0.025, tilePos.y * tileSide];
       witchFloor = locLocal[1] + BLOCK_FLATS_OFFSET_Y * GLOBAL_SCALE;
       locOrigin = [locLocal[0], locLocal[1], locLocal[2]];
       homeTown = (dfLocation.mapTableData?.mapId ?? 0) >>> 0;
-      if (!wasteR && (cityRoofsOn() || cityRoofDressingOn() || cityTowersOn() || cityTerracesOn() || cityInfillOn() || cityPropsOn() || cityYardsOn() || cityPavingOn() || cityStepsOn() || cityCrowdsOn())) {
+      if (!cityOff && (cityRoofsOn() || cityRoofDressingOn() || cityTowersOn() || cityTerracesOn() || cityInfillOn() || cityPropsOn() || cityYardsOn() || cityPavingOn() || cityStepsOn() || cityCrowdsOn())) {
         addCityTextures();
         addPropTextures();
       }
-      roofAt = cityRoofsOn() && !wasteR ? townRoofs(loc, { town: homeTown, climate: townClimateBase }) : null;   // GRAND CITIES: roofs (world/city/roofLaw.js)
-      roofDressOn = cityRoofDressingOn() && !wasteR;
+      roofAt = cityRoofsOn() && !cityOff ? townRoofs(loc, { town: homeTown, climate: townClimateBase }) : null;   // GRAND CITIES: roofs (world/city/roofLaw.js)
+      roofDressOn = cityRoofDressingOn() && !cityOff;
       made.roofFlues = roofFlues;
       if (onlineHomes && homeTown) {
         if (onlineHomes.known(homeTown)) onlineHomes.ensure(homeTown).catch(() => {});
@@ -457,12 +459,12 @@ export function createPixelBuild(host) {
       }
       const magicTavernKey = noteMagicTown(homeTown, loc.blocks);
       // GRAND CITIES: the houses that rise a storey or two (world/city/storeys.js); never in a ruined waste.
-      const raised = cityStoreysOn() && !wasteR ? await townStoreys(loc, { town: homeTown, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), skip: (k) => k === magicTavernKey, breathe: () => breather.breathe(), load: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null) }) : null;
+      const raised = cityStoreysOn() && !cityOff ? await townStoreys(loc, { town: homeTown, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), skip: (k) => k === magicTavernKey, breathe: () => breather.breathe(), load: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null) }) : null;
       // GRAND CITIES: the raised ground (world/city/terraceBuild.js), planned before anything stands on it; never in a
       // ruined waste. A model rises by its level, anything else by the ground under it (`terr`, the town's frame).
       const keepCells = [...(yardSites ?? []), ...(portSites ?? [])];
       const towerModelBox = (id) => (cpuModels.get(id) ? archAabb(id, cpuModels.get(id).positions) : null);
-      const terracePlan = cityTerracesOn() && !wasteR ? await townTerraces(loc, {
+      const terracePlan = cityTerracesOn() && !cityOff ? await townTerraces(loc, {
         town: homeTown, px, py, heightOf: (x, y) => host.woods.getHeightMapValue(x, y), climate: townClimateBase,
         keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), breathe: () => breather.breathe(), holds: cellHolds(keepCells),
         load: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null),
@@ -658,7 +660,7 @@ export function createPixelBuild(host) {
           if (isHearthFlat(LIGHTS_ARCHIVE, light.record)) pixelHearths.push([lp[0], lp[1], lp[2], locLocal[1] + up + light.foot, light.w, light.h]);
         }
       }
-      if (cityTowersOn()) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: towerModelBox, avoidCells: keepCells, liftAt: terr.groundAt, town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
+      if (cityTowersOn() && !cityOff) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: towerModelBox, avoidCells: keepCells, liftAt: terr.groundAt, town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
       if (cityTowerGround?.ground.length) made.cityWalks = cityTowerGround.ground.filter((g) => g.kind === 'wallWalk').map((g) => [g.x + locLocal[0], g.y + locLocal[1] + terr.groundAt(g.x, g.z), g.z + locLocal[2], /** @type {number} */ (g.opts.yaw)]);   // the covered wall walks, for the probes
       if (terracePlan) {   // GRAND CITIES: the raised ground's stone, solid, and its tops in the ground's own picture
         const tops = raiseTerraces(terracePlan, { origin: locLocal, loc, frames: pixelHomeFrames, keyOf: (bl, r) => makeBuildingKey(bl.x, bl.y, r), addStatic, unionBox,
@@ -694,7 +696,7 @@ export function createPixelBuild(host) {
         }
       }
 
-      if (!wasteR && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn() || cityCrowdsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
+      if (!cityOff && (cityInfillOn() || cityPropsOn() || cityYardsOn() || cityStepsOn() || cityCrowdsOn())) {   // GRAND CITIES: townhouses, yards and street pieces (world/city/)
         // The ground as drawn, in the town's frame over its base (locLocal[1] stands 5 cm over the terrain, as the
         // buildings do): a raised top's slab, else the terrain mesh's own triangles. The pieces and the crowd stand on it.
         const clampT = (v) => Math.max(0, Math.min(TERRAIN_SIZE, v));
@@ -705,7 +707,7 @@ export function createPixelBuild(host) {
         cityStreetCells = st.cells; cityStreetNav = st.nav ?? null; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
         console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.bunting} bunting, ${st.yards} yards, ${st.props} street pieces, ${st.stairs} of ${st.hung} hung doors stepped ${JSON.stringify(st.refused)}, ${st.at.landmarks.filter((m) => m[3] === 6).length} market hall ${JSON.stringify(Object.fromEntries(Object.entries(st.propsRefused).filter(([k]) => k.startsWith('marketHall'))))}`);
       }
-      if (!wasteR && cityPavingOn()) made.cityKerbs = raiseKerbs({ dfLocation, loc, bytes: tilemapBytes, tileOrigin: tilePos, origin: locLocal, groundAt: terr.groundAt, frames: pixelHomeFrames, skip: pixelRuinKeys, walls: made.cityStreets?.walls, addStatic, unionBox });   // GRAND CITIES: kerbs and gutters (world/city/kerbBuild.js)
+      if (!cityOff && cityPavingOn()) made.cityKerbs = raiseKerbs({ dfLocation, loc, bytes: tilemapBytes, tileOrigin: tilePos, origin: locLocal, groundAt: terr.groundAt, frames: pixelHomeFrames, skip: pixelRuinKeys, walls: made.cityStreets?.walls, addStatic, unionBox });   // GRAND CITIES: kerbs and gutters (world/city/kerbBuild.js)
 
       if (populatesWanderingNpcs(dfLocation.mapTableData.locationType) && !cromwarkDesolateAt(maps, px, py)) {
         await ensurePersonTex();

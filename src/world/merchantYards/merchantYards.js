@@ -10,6 +10,7 @@ import { horseBornStats, steedValue } from '../../travel/steedCare.js';
 import { UPKEEP_ITEM, newUpkeepItem, upkeepItemsAvailable } from '../../systems/upkeep/upkeepItemRows.js';
 import { WORKBENCH_FEE } from '../../net/professionLaw.js';
 import { royalRuns } from '../../net/royalWagon/royalWagonLaw.js';
+import { isFortPlace } from '../../mods/forts/fortSites.js';
 
 export const YARD_KIND_ORDER = Object.freeze(['stable', 'transport']);
 export const CRAFT_YARD_ORDER = Object.freeze(['carpenter']);
@@ -27,7 +28,8 @@ export const YARD_QUALITY = 10;
 export const YARD_PRICE_INDEX = 1000;
 
 export const YARD_TOWN_TYPES = Object.freeze([LOCATION_TYPES.TownCity, LOCATION_TYPES.TownHamlet]);
-export const isYardTown = (loc) => YARD_TOWN_TYPES.includes(loc?.mapTableData?.locationType);
+// BUNNYFALL: a fort town keeps no Wagon Yard (and so no overland trade): mods/forts/fortSites.js isFortPlace.
+export const isYardTown = (loc) => YARD_TOWN_TYPES.includes(loc?.mapTableData?.locationType) && !isFortPlace(loc);
 
 export const STABLE_HORSES_OFFERED = 3;
 export const YARD_OATS_STACK = 20;
