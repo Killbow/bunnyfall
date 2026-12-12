@@ -5,6 +5,7 @@ import { movementGrip, movementStarted } from '../combat/weaponMovement.js';
 
 import { installBestiary } from '../bestiary/install.js';
 import { installWererat } from '../characters/wereratInstall.js';
+import { installFortPeopleIfOn } from '../mods/forts/people/fortInstall.js';
 import { installCromwarkRoster } from '../world/wild/cromwarkInstall.js';
 import { installSifrit } from '../systems/sifrit/sifritInstall.js';
 import { stepAsideLoading, syncLoading } from '../ui/loadingScreen.js';
@@ -830,6 +831,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installRoleplayRealism();
   installCromwarkRoster();
   installWererat();
+  installFortPeopleIfOn();   // Forts of Daggerfall: the forts' people, the heads, the Bounty Warden (mods/forts/people/)
   installBestiary();   // the bestiary kit's enemies (src/bestiary/), the Magebreaker Sentinel first
   installSifrit();
   installEnemyExpansion();

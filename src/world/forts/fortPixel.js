@@ -19,6 +19,8 @@ const records = new Map();
 
 /** The fort record of a place (its mapId), or null when none is built. */
 export const fortRecordOf = (mapId) => records.get(mapId >>> 0) ?? null;
+/** Every fort record built so far (the people phase walks them). */
+export const fortRecords = () => [...records.values()];
 
 /**
  * The fort a location carries, or null (the mod off, or not a fort place).

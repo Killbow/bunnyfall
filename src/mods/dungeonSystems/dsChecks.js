@@ -149,6 +149,7 @@ export const flagPhase = (x, z) => ((x * 0.23 + z * 0.31) % (2 * Math.PI) + 2 * 
 
 export const DS_DAMAGE = Object.freeze({
   bolt: Object.freeze({ range: [10, 18], perLevel: 0.5 }),       // a crewed ballista's bolt at the player (mod: 15)
+  fortBolt: Object.freeze({ range: [6, 12], perLevel: 0.3 }),    // a fort tower's crewed ballista, out in the open among a garrison (Forts of Daggerfall phase 3, fortPeopleLaw.js)
   playerBolt: Object.freeze({ range: [BALLISTA_SPAN.min, BALLISTA_SPAN.max], perLevel: 0.5 }),  // the player's shot
   dart: Object.freeze({ range: [2, 4], perLevel: 0.5 }),         // a wall turret's dart (mod: 4; trapLaw dart)
   debris: Object.freeze({ range: [2, 4], perLevel: 0.25 }),      // a quake's falling stone (mod: 2)
