@@ -557,6 +557,14 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['dungeon-traps']),
     }),
     Object.freeze({
+      title: 'Dungeon Systems',
+      version: '1.0.1',
+      author: 'ojgoat11',
+      get what() { return t('credits.dungeonSystems.what', 'Dungeon machinery: moving and turning platforms, breakable glass and plank barricades, climbable ladders, levers, pressure plates, rune locks, statue puzzles, collapsing floors, fountains, explosions, ballistas, banners, flags and props, and its test place, The Mechanist\u2019s Trial.'); },
+      get terms() { return t('credits.dungeonSystems.terms', 'Rebuilt from its C# source, with its banners and flags and its twelve sounds. The sounds are CC0 (rubberduck\u2019s \u201c75 CC0 breaking / falling / hit sfx\u201d on OpenGameArt; RichHein\u2019s St. Martin Lorch bell recording on Wikimedia Commons), with a Pixabay wood crack (freesound_community, Pixabay Content License) and an owner-supplied rope creak.'); },
+      vendor: Object.freeze(['dungeonsystems']),
+    }),
+    Object.freeze({
       title: 'Immersive Travel',
       version: '1.5',
       author: 'kkgobkk',

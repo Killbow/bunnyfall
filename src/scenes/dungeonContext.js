@@ -311,6 +311,7 @@ import { createHitEffects, bloodCentre } from '../combat/hitEffects.js';
 import { bloodHit } from '../combat/bloodDecals.js';   // BLOOD1b: the blow, in the shape the mark's ladder reads
 import { createDroppedTorches } from '../items/droppedTorches.js';
 import { createDungeonTrapsHost } from '../systems/dungeonTraps/dungeonTrapsHost.js';   // TRAPS1: Dungeon Traps
+import { createDungeonSystemsHost } from '../mods/dungeonSystems/dsHost.js';   // DSYS1: Dungeon Systems (off by default)
 import { createCamps, FIRE_LIGHT_UP } from '../systems/survival/camps.js';   // REST3: a placed fire's light stands where a camp's does   // SURV3: a fire on the dungeon floor (no tent below - the camp law says so)
 import { campWire, validCampRecord, FIRE_LIGHT_RANGE } from '../systems/survival/camp.js';   // SURV3: the room's memory carries the camps as the wire says them   // HT1: Handheld Torches' dropped lights in the dungeon   // AUDIT 24 (wave 39): EnemyBlood.ShowBloodSplash
 import { EnemySoundSource, acuteHearingMultiplier } from '../characters/enemySounds.js';   // AUDIT 24 (wave 41): EnemySounds.cs, one home
@@ -4259,6 +4260,16 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     minute: () => Math.floor(classicMinutesRef.value), spells: () => spellsByIndex, castOnPlayer: (spell) => magic.applySpellToPlayer(spell, effectiveLevel(playerEntity), null, { bypassChance: true }),
     teleport: (p) => opts.placePlayer?.(p), foes: () => foes, waterAt: (x, z) => waterSurfaceYAt(x, z),
   });
+  // DSYS1 (mods/dungeonSystems/): ojgoat11's Dungeon Systems - null unless its setting is on; its platforms step with the ActionSystem
+  const dsys = createDungeonSystemsHost({
+    renderer, audio, collider: () => collider, dynamicDraws, fx: hitEffects, entity: playerEntity, level: () => effectiveLevel(playerEntity),
+    hurt: (n) => hurtPlayer(n), heal: (n) => healPlayer(n), say: (l) => hudText.add(l), message: (text) => messageBox(String(text).split('\n')),
+    foes: () => foes, damageFoe: (f, n) => damageFoe(f, n, null, null, { fromPlayer: true, kind: 'trap' }),
+    place: (p, yaw) => { opts.placePlayer?.(p); if (Number.isFinite(yaw)) opts.pose?.apply?.({ yaw: yaw * Math.PI / 180, pitch: 0 }); },
+    send: (ds) => !!opts.onActions?.({ k: _locationKey, ds }), shake: (k) => opts.shakeCamera?.(k),
+    made: isGateArena(dfLocation) || isArenaFloor(dfLocation) || !!_ketch || !!_sdRealm || !!_superTier,
+  });
+  if (dsys) actions.update = dsys.wrapUpdate(actions.update.bind(actions));   // DSYS1: the frame, both hosts
   // SURV3: THE CAMPS on the dungeon floor - a fire off a Campfire Kit (the camp law refuses a tent below). Online a
   // dungeon is a WORLD ROOM: a placed fire goes out as an act (`c` beside the doors and the loot) and the room's
   // memory carries every camp standing, so a fire one player lit is lit for the next - a door's own law. No owner
@@ -4420,6 +4431,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     billboardBatches.push(batch);   // hosts draw + destroy() frees
   }
   function playerAttackInput(dx, dy, held, cast = false) {   // host mouse events buffer here; SPELL-HAND: `cast` - a cast's own press (Mouse0's), never a swing
+    if (!cast && dsys?.attackPress(held)) return;   // DSYS1: a manned ballista fires instead of a swing
     if (held && opts.profActing?.()) return;   // PROF2: an act's strike is the act's - never a swing (the outer host reads it); AUDIT 29 D2: the PRESS alone - a release is never gated, or a button held into an act swung on after it
     // I2 (cast probe): the CAST intercept runs BEFORE the sheath gate.
     // DFU's cast is EntityEffectManager's own Update - a separate
@@ -4700,6 +4712,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     }
     // combat-14: the no-entity fallback - only a swing that connected
     // with NO foe may bash the environment.
+    if (!hitEnemy && !abilityBlow && lookDir && dsys?.strike(eye, lookDir)) return false;   // DSYS1: a breakable, a barricade or a handle takes the blow
     if (!hitEnemy && !abilityBlow && lookDir && opts.rockStrike?.(eye, lookDir, playerWeapon.strikingWeapon)) return false;   // BUNNYFALL (2026-12-03, deep caverns): a cavern's rock wall takes a swing that met no foe (systems/mine/mineHost.js smash) - no foe was hit, so no weapon skill is raised and nothing else is bashed
     if (!hitEnemy && !abilityBlow && lookDir) envAttack(actions, collider, eye, lookDir, Math.random);
     return hitEnemy;
@@ -4897,6 +4910,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         // DFU flashes on ANY wall hit, so `impact` is hoisted out of
         // the AoE branch above rather than computed inside it.
         showImpactFlash(m, impact);
+        if (!m.casterFoe) dsys?.missileHit(m.pos, _unit, hitWall, m.arrow ? 'arrow' : 'spell');   // DSYS1: a player's arrow or spell on a breakable or a handle
         if (m.technique?.ability && m.arc) m.pos = impact.map((v, i) => v - _unit[i] * 0.02);
         if (m.arrow && stickable(m)) stickArrow(droppedLoot, impact, _unit);   // STUCK-ARROWS: DFU's shaft is LOST here; the player's stays where it struck
         retireMissile(m);
@@ -6188,7 +6202,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // WORLD3 the doors, WORLD4 the loot - one frame, either half or both
     if (Array.isArray(data.c)) camps.applyOwner(id, data.c);   // SURV3: their camps, replacing theirs alone (their word is the whole of theirs)
     const asked = data.rs != null && roomEncounterAsked(id, data.rs);   // REST-SYNC: a joiner's rest asks the host for its encounter
-    const n = (Array.isArray(data.a) ? actions.applyRemote(data.a) : 0) + (Array.isArray(data.l) ? applyLoot(data.l, typeof id === 'string' ? id : null) : 0);   // PARTY-LOOT: who said it - a claim is its claimer's, the room's state its host's
+    const n = (Array.isArray(data.a) ? actions.applyRemote(data.a) : 0) + (Array.isArray(data.l) ? applyLoot(data.l, typeof id === 'string' ? id : null) : 0) + (data.ds ? dsys?.applyRemote(data.ds) ?? 0 : 0);   // DSYS1: their mechanisms' records   // PARTY-LOOT: who said it - a claim is its claimer's, the room's state its host's
     return n > 0 || asked;
   }
   // WORLD4 (Mac: "Lets start on slice 4"): THE ROOM'S LOOT. A container nobody has opened is each client's OWN roll -
@@ -6566,6 +6580,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         ...(p.remainsKey ? { remainsKey: p.remainsKey } : {}),   // AUDIT LW-III: the deep's remains found again after a load
       })).filter((p) => !p.wild),   // WILD1: a body's remains are the ROOM's (net/wild/wildRemains.js) - never a save's, never the room's memory
       actions: actions.collectSaveData(),
+      ...(dsys ? { ds: dsys.memory() } : {}),   // DSYS1: every Dungeon Systems session's records (the save and the room's memory)
       // AUDIT 63 F30: PlayerEnterExit.PlayerTeleportedIntoDungeon.
       // SerializablePlayer.cs:188-191 writes it ONLY under
       // `IsPlayerInsideDungeon` and :402-405 restores it ONLY when the
@@ -6780,6 +6795,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // restore, then each object settles its matrix and collider bucket
     // (an open door no longer restores solid-and-closed, and a door
     // saved mid-rise keeps rising).
+    if (w.ds) dsys?.restore(w.ds, wire);   // DSYS1: through net/wire.js validDsActs, a save's or the room's
     actions.restoreSaveData(w.actions, { remote: wire, level: playerEntity.level });   // SPELL-LOCK: the room's memory is a peer's word - its locks only to each door's own ceiling; the save's own, never past the player's level
     // AUDIT 63 F30: SerializablePlayer.cs:402-405's
     // `if (data.playerPosition.insideDungeon) playerEnterExit
@@ -8724,6 +8740,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     targets.push(...droppedTorches.targets());   // HT1: the dropped torches, at the mod's 3.2
     targets.push(...camps.targets());   // SURV3: the fires, at the same 3.2
     targets.push(...dungeonTraps.targets());   // TRAPS1: a noticed trap's trigger
+    if (dsys) targets.push(...dsys.targets());   // DSYS1: levers, doors, plaques, the ballista, the ladders
     if (sdEnd) targets.push(...sdEnd.targets());   // SD4b: the Rift and the Return, at a door's reach
     if (sdThrough) targets.push(...sdThrough.targets());   // SD-THROUGH: the Way Through, at the Rift's
     if (sdHall) targets.push(...sdHall.targets());   // SD6c: the stones' handles and the Ledger plaques
@@ -8965,6 +8982,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     (key) => droppedTorches.hoverName?.(key) ?? null,   // HT1, through the mod's extension API
     (key) => camps.hoverName?.(key) ?? null,            // SURV3/HEARTH1, likewise
     (key) => dungeonTraps.hoverName(key),               // TRAPS1: a noticed trap's trigger
+    (key) => dsys?.hoverName(key) ?? null,               // DSYS1
     (key) => sdEnd?.hoverName(key) ?? sdThrough?.hoverName(key) ?? null,   // SD4b: the Rift and the Return; SD-THROUGH: the Way Through
     (key) => sdHall?.hoverName(key) ?? null,            // SD6c: a stone's handle, a Ledger plaque
     (key) => egSpan?.hoverName(key) ?? null,            // EG-FULL LAYER THREE: an Orrery stone's handle, an engine
@@ -9081,7 +9099,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     bloodMarks,  // BLOOD1a: the marks under them, for the world host’s own pass
     droppedTorches, torchBatches: () => droppedTorches.batches(), torchLights: () => droppedTorches.lights(),   // HT1: the dropped torches, for the hosts' draw pass and light channel
     dungeonTraps,   // TRAPS1: the traps, for the probes
-    camps, campBatches: () => camps.batches(), campLights: () => camps.lights(),   // SURV3: the campfires, on the same two passes; the pool itself for the hosts' env (byFire) and the probes
+    dsys,   // DSYS1: Dungeon Systems' host (null when off), for the forts and the probes
+    camps, campBatches: () => camps.batches(), campLights: () => (dsys ? [...camps.lights(), ...dsys.lights()] : camps.lights()),   // DSYS1: and the mechanisms' lamps,   // SURV3: the campfires, on the same two passes; the pool itself for the hosts' env (byFire) and the probes
     cookFire: () => !!(_fpFeet && camps.fireNear(_fpFeet)),   // PROF9: a lit fire within reach of the feet - Cooking's fire underground (the world's, every tier)
     lights,
     iilLightFlats,   // IIL1
@@ -9877,6 +9896,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       resetVitalsDetector();   // BLOOD AUDIT 5: the loaded health is not a blow (VitalsChangeDetector.cs:139-158)
       forgetDelveRun();   // AUDIT DELVE B3/E8: the delve's own state, for the same reason
       dungeonTraps.reset();   // TRAPS1: a load lays the traps afresh, as entering does
+      dsys?.reset();   // DSYS1: off any ladder or ballista
       classicMinutesRef.value = extras.classicMinutes ?? classicMinutesRef.value;
       magic.setReadiedByIndex(extras.readiedSpellIndex ?? null, spellsByIndex);
       // B4: quest after entity, conversation after quest (the C#'s own
@@ -10777,6 +10797,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const i = Number(iStr);
       if (kind === 'droppedTorch') return droppedTorches.activate(key, mode) ? 1 : 0;   // HT1: PickUpLightSource
       if (kind === 'trap') return dungeonTraps.activate(key, mode) ? 1 : 0;   // TRAPS1: press, disarm, or look
+      if (kind === 'ds') return dsys?.use(key, mode) ? 1 : 0;   // DSYS1: Activate on a mechanism
       // SURV3: the fire's menu, or its name. AUDIT-WH2 L2-F1: and a
       // `hearth:` beside it - HEARTH1 says all FOUR HOSTS collect the
       // world fires and stand a ray target that opens the cooking list,
@@ -10998,6 +11019,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       camps.destroyAll();   // SURV3: a fire's batch is this context's too
       droppedTorches.destroyAll();
       dungeonTraps.dispose();   // TRAPS1: its meshes, its hold and its blindness go with the level
+      dsys?.dispose();   // DSYS1: its nodes, buckets and step owner
       weaponRig.dispose?.();
       // AUDIT 64 F41: the scene ambience leaves with the scene too -
       // it holds the dungeon loop handles AND a row in the module's

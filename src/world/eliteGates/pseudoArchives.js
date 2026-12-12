@@ -73,6 +73,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(112382, 'player/eyeOfTheBeholder/eotbBillboard.js', 'ARCHIVE_HORSE', 'mod', 'Eye Of The Beholder: mounted, five', 112386),
   N(112395, 'systems/comeSailAway/comeSailAwayWaves.js', 'WAVE_ARCHIVE', 'mod', "Come Sail Away's waves"),
   N(112396, 'systems/dungeonTraps/trapArt.js', 'TRAP_ARCHIVE', 'mod', "Dungeon Traps: the plates, spikes, blades, jaws, vents, glyphs and rocks, painted at run time"),
+  N(112420, 'mods/dungeonSystems/dsArt.js', 'DS_ARCHIVE', 'mod', "Dungeon Systems: its stone, oak, iron, glass and lamps, the plaques' lettering and the mod's banners, a record per picture handed out at run time"),
   N(600000, 'poi/poiRuntime.js', 'POI_TEXTURE_ARCHIVE', 'port', "the POIs' textures, a record each look - poi/poiRuntime.js createTextureBook (POI-1, the merge of main)"),
   N(900000, 'net/remotePlayers.js', 'PEER_ARCHIVE', 'synthetic', "the peers' dolls"),
 ]);

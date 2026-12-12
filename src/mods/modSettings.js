@@ -253,6 +253,23 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       HiddenTraps: Object.freeze({ default: true, get description() { return t('mods.dungeonTraps.HiddenTraps.description', 'Trap triggers stay hidden until you notice them (Stealth and Luck, better while sneaking). Off: always visible.'); } }),
     }),
   }),
+  // A library first (moving platforms, breakables, ladders, ballistas, the build set) for the forts; off by default.
+  dungeonsystems: Object.freeze({
+    title: 'Dungeon Systems',
+    author: 'ojgoat11',
+    keys: Object.freeze({
+      Enabled: Object.freeze({
+        default: false,
+        get description() {
+          return t('mods.dungeonSystems.Enabled.description', 'Dungeon machinery other features build with: moving and turning platforms that carry you, breakable glass and plank barricades, climbable ladders, levers, pressure plates, rune locks, statue puzzles, collapsing floors, fountains, explosions and ballistas you can man. Online, a broken barricade or a moved platform is the same for everyone in the dungeon.');
+        },
+      }),
+      Demo: Object.freeze({ default: false, get description() { return t('mods.dungeonSystems.Demo.description', "Test place: the next dungeon you enter becomes The Mechanist's Trial, where every mechanism can be tried. Its blue doors take you back to the dungeon's entrance. Needs Enabled."); } }),
+      Resolution: Object.freeze({ default: 0, options: Object.freeze(['Vanilla', 'HD']), get description() { return t('mods.dungeonSystems.Resolution.description', 'Banners, flags and surfaces in pixel textures (Vanilla) or higher-resolution ones (HD).'); } }),
+      AnimateBanners: Object.freeze({ default: true, get description() { return t('mods.dungeonSystems.AnimateBanners.description', 'Flags wave in the wind.'); } }),
+      SnapChance: Object.freeze({ default: 10, min: 0, max: 100, get description() { return t('mods.dungeonSystems.SnapChance.description', 'Chance (percent) that an old ladder snaps as you climb past its middle, dropping you.'); } }),
+    }),
+  }),
   'ocean-holes': Object.freeze({
     title: 'There’s a Hole in the Bottom of the Ocean',
     author: 'jet082',

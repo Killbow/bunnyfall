@@ -204,3 +204,113 @@ test('meshes: boxes, rotation, props, paving and shards', () => {
   assert.ok(Math.abs(area - 2.16 * 2.56) < 1e-9, 'the shards tile the pane');
   const t = paint('wood'); assert.equal(t.rgba.length, 64 * 64 * 4); assert.equal(paint('gold', true).size, 256);
 });
+
+test('damage follows the trap rule: a range plus a share of the level', async () => {
+  const { dsDamage, DS_DAMAGE } = await import('../src/mods/dungeonSystems/dsChecks.js');
+  assert.equal(dsDamage('bolt', 1, () => 0), 10);
+  assert.equal(dsDamage('bolt', 20, () => 0.999), 18 + 10);
+  assert.equal(dsDamage('vent', 10, () => 0.5), 4);
+  assert.equal(dsDamage('playerBolt', 1, () => 0), DS_DAMAGE.playerBolt.range[0]);
+  for (const k of Object.keys(DS_DAMAGE)) assert.ok(dsDamage(k, 1) >= 1);
+});
+
+// --- the session library on a scene without a renderer or collider ---------------------------------------------------
+
+import { createDungeonSystems } from '../src/mods/dungeonSystems/dsSession.js';
+import { createScene } from '../src/mods/dungeonSystems/dsScene.js';
+import { installBuildParts } from '../src/mods/dungeonSystems/dsBuild.js';
+import { validDsActs } from '../src/net/wire.js';
+
+function fakeWorld({ mode = 'grab', strength = 50, roll = 0.5 } = {}) {
+  const scene = createScene({ collider: () => null, dynamicDraws: [], record: () => 0, archive: 0 });
+  const said = [], sent = [];
+  const player = { feet: [0, 0, 0], height: 1.8, radius: 0.35, grounded: true, groundKey: null, health: 20, maxHealth: 50, fatigue: 3200, strength, destruction: 30, lockpicking: 40, lockpickChance: () => 50, mode };
+  const env = {
+    scene, rng: () => roll, level: () => 1, say: (t) => said.push(t), play: () => {}, player: () => player, foes: () => [],
+    healPlayer: (n) => { player.health += n; }, hurtPlayer: (n) => { player.health -= n; }, spendFatigue: (n) => { player.fatigue -= n; },
+    changed: (sid, rid) => sent.push(`${sid}/${rid}`), raycast: () => null,
+  };
+  const systems = createDungeonSystems(env);
+  installBuildParts(systems, env);
+  return { scene, systems, env, player, said, sent };
+}
+
+test('a session keeps records, sends what changed, and takes another player\'s records', () => {
+  const a = fakeWorld(), b = fakeWorld();
+  const sa = a.systems.open('test:room'), sb = b.systems.open('test:room');
+  const build = (s) => {
+    const pane = s.node('pane').box([0, 1, 0], [2, 2, 0.1], 'glass');
+    return { pane, glass: s.addBreakable(pane, 'pane', 2) };
+  };
+  const A = build(sa), B = build(sb);
+  assert.equal(a.systems.strikeKey(A.pane.key), true);
+  assert.equal(A.glass.state.remaining, 1);
+  assert.deepEqual(a.sent, ['test:room/pane']);
+  a.systems.strikeKey(A.pane.key);
+  assert.equal(A.glass.isBroken, true);
+  assert.equal(A.pane.active, false);
+  // The room hears it: B applies A's record and its pane goes.
+  const frame = validDsActs({ 'test:room': { pane: sa.records().pane } });
+  assert.ok(frame);
+  sb.applyRecords(frame['test:room'], true);
+  assert.equal(B.glass.isBroken, true);
+  assert.equal(B.pane.active, false);
+  assert.equal(b.sent.length, 0);   // applying is not a change to send back
+  // And a reopened session (a save) starts from its records.
+  const again = a.systems.open('test:room', sa.snapshot());
+  assert.equal(build(again).glass.isBroken, true);
+});
+
+test('a barricade: blows, a Strength pull in Grab mode, or the nails in Steal mode', () => {
+  const w = fakeWorld({ mode: 'grab', strength: 90, roll: 0 });
+  const s = w.systems.open('test:barricade');
+  const planks = s.node('planks').box([0, 1, 0], [2.5, 3, 0.1], 'oak');
+  const b = s.addBarricade(planks, 'bar', { hits: 3 });
+  w.systems.use(planks.key, 'grab');
+  assert.equal(b.isBroken, true);
+  assert.equal(w.player.fatigue, 3200 - 11);
+  const w2 = fakeWorld({ mode: 'info' });
+  const s2 = w2.systems.open('test:barricade');
+  const p2 = s2.node('planks').box([0, 1, 0], [2.5, 3, 0.1], 'oak');
+  const b2 = s2.addBarricade(p2, 'bar', { hits: 3 });
+  w2.systems.use(p2.key, 'info');
+  assert.equal(b2.isBroken, false);
+  assert.match(w2.said[0], /Planks are nailed/);
+  for (let i = 0; i < 3; i++) w2.systems.strikeKey(p2.key);
+  assert.equal(b2.isBroken, true);
+});
+
+test('a rune lock solves once, a locked lever refuses until a plate frees it, a fountain dries', () => {
+  const w = fakeWorld();
+  const s = w.systems.open('test:build');
+  const dials = [0, 1, 2].map((i) => s.node(`dial${i}`).box([i, 1, 0], [0.3, 0.6, 0.6], 'metal'));
+  let solved = 0;
+  s.addCombination('lock', dials, 4, [1, 0, 2], () => solved++);
+  w.systems.use(dials[0].key); w.systems.use(dials[2].key); w.systems.use(dials[2].key);
+  assert.equal(solved, 1);
+  assert.equal(w.systems.use(dials[0].key), true);   // answered, but a solved lock stays put
+  assert.equal(solved, 1);
+  let opened = 0;
+  const lever = s.node('lever').box([0, 1, 0], [0.3, 0.5, 0.3], 'rust');
+  const t = s.addLockedTrigger(lever, 'lever', { action: () => opened++, refusedMessage: 'stuck' });
+  w.systems.use(lever.key);
+  assert.equal(opened, 0); assert.equal(w.said.at(-1), 'stuck');
+  t.unlock(); w.systems.use(lever.key);
+  assert.equal(opened, 1);
+  const basin = s.node('basin').box([0, 0.5, 0], [1.6, 1, 1.6], 'stoneAlt');
+  const f = s.addFountain(basin, 'fountain', 2, 15);
+  w.systems.use(basin.key); w.systems.use(basin.key); w.systems.use(basin.key);
+  assert.equal(f.remaining, 0);
+  assert.equal(w.player.health, 50);   // 20 + 15 + 15
+});
+
+test('validDsActs keeps plain records and drops anything else', () => {
+  assert.ok(validDsActs({ 's:1': { door: { motion: { value: 1, moving: false } }, lock: { combination: { positions: [1, 2], solved: true } } } }));
+  assert.equal(validDsActs({ 's:1': { door: { motion: { value: 'x' } } } }), null);
+  assert.equal(validDsActs({ 's:1': { door: { motion: { value: Infinity } } } }), null);
+  assert.equal(validDsActs({ 's:1': { door: { a: { b: { c: 1 } } } } }), null);
+  assert.equal(validDsActs([]), null);
+  const many = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`s${i}`, {}]));
+  assert.equal(validDsActs(many), null);
+  assert.ok(validDsActs(many, { whole: true }));
+});

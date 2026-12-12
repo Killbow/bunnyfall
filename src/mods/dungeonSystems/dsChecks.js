@@ -2,6 +2,7 @@
 // multiplayer host can decide them; the mod's Dice100.SuccessRoll(chance) is `roll < chance`.
 
 import { finite } from './dsLaw.js';
+import { BALLISTA_SPAN } from '../../characters/heavyGearIds.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -139,3 +140,25 @@ export function flagEdge(u, t, width, height) {
   return { x: width * u, y: height * u * (-0.12 + 0.08 * Math.sin(5 * u - t)), z: width * 0.14 * u * ripple };
 }
 export const flagPhase = (x, z) => ((x * 0.23 + z * 0.31) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+
+// --- damage, balanced against Bunnyfall's combat (not the mod's flat numbers) ---------------------------------------
+// The mod deals flat DFU numbers (ballista bolt 15, dart 4, debris 2, vents 3 a second). Bunnyfall's traps roll a range
+// and add half the player's level (systems/dungeonTraps/trapLaw.js trapDamage), so these do the same, with ranges
+// round the mod's numbers. A bolt the player fires is the Royal Ballista's span (characters/heavyGearIds.js), which
+// is tuned against Bunnyfall's enemies (docs/combat-audit/11: median HP 19.5 at level 1, 65 at 10, 100 at 20).
+
+export const DS_DAMAGE = Object.freeze({
+  bolt: Object.freeze({ range: [10, 18], perLevel: 0.5 }),       // a crewed ballista's bolt at the player (mod: 15)
+  playerBolt: Object.freeze({ range: [BALLISTA_SPAN.min, BALLISTA_SPAN.max], perLevel: 0.5 }),  // the player's shot
+  dart: Object.freeze({ range: [2, 4], perLevel: 0.5 }),         // a wall turret's dart (mod: 4; trapLaw dart)
+  debris: Object.freeze({ range: [2, 4], perLevel: 0.25 }),      // a quake's falling stone (mod: 2)
+  vent: Object.freeze({ range: [3, 3], perLevel: 0.1 }),         // a hazard tick (mod: 3 a second)
+  explosion: Object.freeze({ range: [16, 24], perLevel: 0.5 }),  // a blast's centre before falloff (a powder keg)
+});
+
+/** One hit of `kind` at `level`: the range rolled with `rng` (0..1) plus the level share; at least 1. */
+export function dsDamage(kind, level, rng = Math.random) {
+  const d = DS_DAMAGE[kind] ?? DS_DAMAGE.dart;
+  const [lo, hi] = d.range;
+  return Math.max(1, lo + Math.floor(rng() * (hi - lo + 1)) + Math.trunc(Math.max(0, level) * d.perLevel));
+}

@@ -298,6 +298,8 @@ export function createOnlineWorld(shared) {
     if (Array.isArray(data?.c) && !(data?.a?.length) && !(data?.l?.length)) return actFrameFits(data) ? shared.online.sendAct(data) : false;
     // A rest ask is self-contained too: it goes now or is dropped, and the next hour rolls again.
     if (data?.rs && !(data?.a?.length) && !(data?.l?.length)) return actFrameFits(data) ? shared.online.sendAct(data) : false;
+    // Dungeon Systems records too: each change sends the records it touched, and the room's memory carries them all.
+    if (data?.ds && !(data?.a?.length) && !(data?.l?.length)) return actFrameFits(data) ? shared.online.sendAct(data) : false;
     const keys = [...((data?.a ?? []).map((r) => r.key)), ...((data?.l ?? []).map((r) => r.k))];
     if (!keys.length) return false;
     let out = _actPend.size ? (shared.modes?.placeActionRecords?.([...new Set([..._actPend, ...keys])]) ?? data) : data;

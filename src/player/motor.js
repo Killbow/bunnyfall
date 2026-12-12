@@ -174,6 +174,7 @@ import { clampToRing } from '../net/duelSession.js';
 import { keepOffBodies } from './bodyClamp.js';
 import { MAX_TERRAIN_HEIGHT, STREAMING_TERRAIN_SCALE } from '../world/terrainSampler.js';
 import { grappleStep } from '../combat/grapple/grapple.js';
+import { stepOverride } from './stepOverride.js';
 
 export function walkSpeed(liveSpeed) {
   const drag = 0.5 * (100 - (liveSpeed >= 30 ? liveSpeed : 30));
@@ -1811,6 +1812,7 @@ export class PlayerMotor {
       }
       return;
     }
+    if (stepOverride(this, dt, input, yaw, pitch)) return;
     if (grappleStep(this, dt, input, yaw, pitch)) return;
     if (this._parkourStep(dt, input, yaw)) return;
     if (!this._pkOn && this._climbStep(dt, input, yaw)) return;
