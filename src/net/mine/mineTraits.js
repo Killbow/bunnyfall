@@ -15,12 +15,12 @@ import { contentOn } from '../../mods/contentOff.js';
 /**
  * @typedef {{ wear?: number, prop?: number, alarm?: number, forget?: number, alarm0?: number, wave?: number,
  *   stray?: number, ward?: boolean, foes?: 'vermin'|'undead'|'orcs', warnS?: number, yield?: number,
- *   hazard?: 'gas'|'lava', rot?: boolean, piles?: number, camp?: boolean, ecto?: boolean }} MineTraitLaw
+ *   hazard?: 'gas'|'lava'|'cold'|'flood', rot?: boolean, piles?: number, camp?: boolean, ecto?: boolean }} MineTraitLaw
  *   wear: stability lost to strikes, drills and rock smashes (x); prop: what a plank shores (x); alarm: noise (x);
  *   forget: how fast the alarm fades (x); alarm0: the share of a wave each section's alarm starts at; wave: creatures
  *   added to each wave; stray: the minute's stray chance (x); ward: a lit chamber gets no wave either, as it gets no
  *   stray; foes: the creature kind at every depth; warnS: seconds between a wave's warning and its arrival;
- *   yield: ore paid (x); hazard: gas pockets or magma vents (mineHazards.js); rot: old rotten shoring on weak walls,
+ *   yield: ore paid (x); hazard: gas pockets, magma vents, the cold or flooded chambers (mineHazards.js), one a mine; rot: old rotten shoring on weak walls,
  *   which gives way when the section's stability falls under MINE_ROT_UNDER; piles: dead miners' piles to loot; camp: an
  *   orc camp's chest; ecto: the dead drop ectoplasm (mineDrops.js)
  */
@@ -39,16 +39,20 @@ export const MINE_TRAITS = Object.freeze({
   gassy: Object.freeze({ hazard: 'gas', yield: 1.3 }),
   lavaVeined: Object.freeze({ hazard: 'lava', yield: 1.25 }),
   abandoned: Object.freeze({ rot: true, piles: 3, yield: 1.15 }),
+  // BUNNYFALL (2026-12-12, frozen and flooded)
+  frozen: Object.freeze({ hazard: 'cold', yield: 1.2 }),
+  flooded: Object.freeze({ hazard: 'flood', yield: 1.3 }),
 });
 
 /**
  * The rolled traits and their weights, by the mine's climate kind (mineClimates.js; `any` for every other); motherlode
- * comes from the rich roll alone. Lava-veined mines are desert ones; the Haunted Woodlands are thick with the dead.
+ * comes from the rich roll alone. Lava-veined mines are desert ones, Frozen ones mountain ones, and no desert mine floods;
+ * the Haunted Woodlands are thick with the dead.
  * @type {ReadonlyArray<readonly [string, number, Readonly<Record<string, number>>?]>}
  */
 export const MINE_TRAIT_ROLL = Object.freeze([
   ['brittle', 3], ['echoing', 3], ['infested', 2], ['haunted', 2, { haunted: 6 }], ['orcHeld', 2], ['settled', 2],
-  ['gassy', 2], ['abandoned', 2], ['lavaVeined', 0, { desert: 3 }],
+  ['gassy', 2], ['abandoned', 2], ['lavaVeined', 0, { desert: 3 }], ['frozen', 0, { mountain: 3 }], ['flooded', 2, { desert: 0 }],
 ]);
 /** A trait's roll weight in a mine of climate kind `kind`. */
 export const mineTraitWeight = (/** @type {readonly [string, number, Readonly<Record<string, number>>?]} */ row, /** @type {string|null} */ kind) => (kind && row[2]?.[kind] !== undefined ? row[2][kind] : row[1]);
@@ -87,7 +91,7 @@ export function mineTraits(mineId, reset) {
   return out;
 }
 
-/** @typedef {{ wear: number, prop: number, alarm: number, forget: number, alarm0: number, wave: number, stray: number, ward: boolean, foes: 'vermin'|'undead'|'orcs'|null, warnS: number, yield: number, hazard: 'gas'|'lava'|null, rot: boolean, piles: number, camp: boolean, ecto: boolean }} MineTraitK */
+/** @typedef {{ wear: number, prop: number, alarm: number, forget: number, alarm0: number, wave: number, stray: number, ward: boolean, foes: 'vermin'|'undead'|'orcs'|null, warnS: number, yield: number, hazard: 'gas'|'lava'|'cold'|'flood'|null, rot: boolean, piles: number, camp: boolean, ecto: boolean }} MineTraitK */
 
 /** No trait: every number as it was. */
 export const MINE_TRAIT_NONE = Object.freeze(/** @type {MineTraitK} */ ({ wear: 1, prop: 1, alarm: 1, forget: 1, alarm0: 0, wave: 0, stray: 1, ward: false, foes: null, warnS: 0, yield: 1, hazard: null, rot: false, piles: 0, camp: false, ecto: false }));

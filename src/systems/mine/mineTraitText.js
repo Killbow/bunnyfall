@@ -15,6 +15,8 @@ export const MINE_TRAIT_TEXT = Object.freeze({
   gassy: { name: () => t('mine.trait.gassy', 'Gassy'), line: () => t('mine.trait.gassyLine', 'Pockets of gas lie in the deep chambers. Bring a lantern, not a torch, and cast no fire there. The ore is rich.') },
   lavaVeined: { name: () => t('mine.trait.lavaVeined', 'Lava-veined'), line: () => t('mine.trait.lavaVeinedLine', 'Magma vents in the deep halls surge now and then; they glow before they do. The ore is rich.') },
   abandoned: { name: () => t('mine.trait.abandoned', 'Abandoned dig'), line: () => t('mine.trait.abandonedLine', 'An old crew worked here and never left. Their rotten shoring will not hold for long.') },
+  frozen: { name: () => t('mine.trait.frozen', 'Frozen'), line: () => t('mine.trait.frozenLine', 'Ice sheathes the rock. Below the upper workings the cold bites anyone far from a lit lamp. The ore is rich.') },
+  flooded: { name: () => t('mine.trait.flooded', 'Flooded'), line: () => t('mine.trait.floodedLine', 'Water has filled some of the deep chambers, one of them over your head. The ore under it is rich.') },
 });
 
 /** The traits' names together, for a hover plaque: "Brittle, Echoing". */

@@ -20,7 +20,7 @@ test('the mine archive\'s records never collide', () => {
   const sets = {
     drill: Object.values(MINE_DRILL_RECORDS), marks: [MINE_LAMP_MARK_RECORD, MINE_WALL_MARK_RECORD], rock: [...MINE_ROCK_CRACK_RECORDS],
     rope: [MINE_ROPE_RECORD], wayOut: [MINE_WAY_OUT_RECORD], widow: [WIDOW_RECORDS.body, WIDOW_RECORDS.legs, WIDOW_RECORDS.mark, ...WIDOW_RECORDS.parts],
-    mech: Object.values(MECH_RECORDS), vent: [MINE_VENT_RECORD], lowland: surf(CLIMATES.Woodlands), mountain: surf(CLIMATES.Mountain),
+    mech: Object.values(MECH_RECORDS), vent: [MINE_VENT_RECORD], lowland: surf(CLIMATES.Woodlands), mountain: surf(CLIMATES.Mountain), frozen: (() => { const t = mineTextures(0, true); return [t.wall, t.floor, t.ceiling]; })(),
   };
   const seen = new Map();
   for (const [name, recs] of Object.entries(sets)) for (const r of recs) {
