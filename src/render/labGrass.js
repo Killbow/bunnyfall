@@ -1466,9 +1466,8 @@ export class LabGrassRenderer {
     const pixel = pixelGrass(style);
     if (!pixel) gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    // A blade is one quad seen from both sides, so culling is off for the field and restored after.
-    const culled = gl.isEnabled(gl.CULL_FACE);
-    if (culled) gl.disable(gl.CULL_FACE);
+    // A blade is one quad seen from both sides, so culling is off for the field; the world draws with it on.
+    gl.disable(gl.CULL_FACE);
     gl.uniformMatrix4fv(u.uVP, false, o);
     gl.uniform1f(u.uTime, timeSeconds);
     gl.uniform1f(u.uWind, wind.speed);
@@ -1563,7 +1562,7 @@ export class LabGrassRenderer {
     if (pv) pv.provokingVertexWEBGL(pv.LAST_VERTEX_CONVENTION_WEBGL);
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
-    if (culled) gl.enable(gl.CULL_FACE);
+    gl.enable(gl.CULL_FACE);
   }
 
   // WebGL2 has no base instance, so a slot is drawn by moving the pointers. vertexAttribPointer also sets the

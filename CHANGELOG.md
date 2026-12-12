@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Changed: Grass, resource glints, and window panes no longer query the graphics driver for state each frame.
 - Changed: The game now reads the canvas size only when the window or canvas changes instead of every frame.
 - Changed: Scenes with no lanterns or torches lit now skip per-light grid updates.
 - Changed: The main game canvas is now opaque, allowing the system to present it without blending it with the page.

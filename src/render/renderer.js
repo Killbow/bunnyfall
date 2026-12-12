@@ -1405,6 +1405,7 @@ export class Renderer {
     this.outsideViewSkip = new Set();
     this._rwExterior = null; this._rwTarget = null; this._rwOutside = null; this._rwBg = null; this._rwPaneGen = 0;
     this._portalPv = null; this._portalPlanes = null;
+    this._passState = { viewport: [0, 0, 0, 0], target: null, scissor: false };
     this._rwPv = null; this._rwQ = null; this._rwPanes = []; this._rwPaneN = 0; this._rwPaneOn = false; this._rwPaneProg = null; this._rwViewDraws = 0;
     // The last value uploaded to the solid program's uEmissionColor; uniforms are program state, so it persists.
     this._emissionColorUp = null;
@@ -1606,6 +1607,16 @@ export class Renderer {
 
   // Outlives endWorldPass; 2D drawing that must line up with the world maps through it (tapRay.js worldRectPx).
   get worldViewportRect() { return this._worldViewportFrame ? { ...this._worldViewportFrame } : null; }
+
+  // What a world pass finds bound, from the renderer's own records, so a pass that restores it asks GL for none.
+  passState() {
+    const s = this._passState, v = s.viewport, p = this._worldViewportPx;
+    if (p) { v[0] = p[0]; v[1] = p[1]; v[2] = p[2]; v[3] = p[3]; }
+    else { v[0] = 0; v[1] = 0; v[2] = this.gl.drawingBufferWidth; v[3] = this.gl.drawingBufferHeight; }
+    s.target = frameTarget();
+    s.scissor = this._scissor !== null;
+    return s;
+  }
 
   _restoreWorldViewport() {
     const gl = this.gl, p = this._worldViewportPx;
@@ -4626,7 +4637,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     let drew = 0;
     for (let i = 0; i < n; i++) {
       const p = this._rwPanes[i];
-      if (!gl.isVertexArray(p.vao)) continue;
+      if (p.mesh?._dead) continue;
       gl.uniformMatrix4fv(P.model, false, p.m);
       this._bindVao(p.vao);
       gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.start * 4);
@@ -4974,7 +4985,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     }
     if (a.n > n0 && mesh?.vao && a.np < VIEW_PANES_MAX) {
       const p = (a.panes[a.np] ??= newPane());
-      p.vao = mesh.vao; p.start = sm.startIndex; p.count = sm.primitiveCount * 3; p.m.set(m);
+      p.vao = mesh.vao; p.mesh = mesh; p.start = sm.startIndex; p.count = sm.primitiveCount * 3; p.m.set(m);
       keepPaneKind(p, sm, holes, this._rwPaneGen + 1);
       a.np++;
     }

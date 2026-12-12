@@ -5,11 +5,11 @@
 
 import { VIEW_BG_VS, VIEW_BG_FS, GLASS_NONE } from './realWindows.js';
 
-/** @typedef {{ vao: any, start: number, count: number, m: Float32Array, glass: boolean, cut: boolean, texture: any }} Pane */
+/** @typedef {{ vao: any, mesh: any, start: number, count: number, m: Float32Array, glass: boolean, cut: boolean, texture: any }} Pane */
 
 /** @returns {Pane} */
 export function newPane() {
-  return { vao: null, start: 0, count: 0, m: new Float32Array(16), glass: false, cut: false, texture: null };
+  return { vao: null, mesh: null, start: 0, count: 0, m: new Float32Array(16), glass: false, cut: false, texture: null };
 }
 
 /**
