@@ -42,3 +42,23 @@ Nothing here is Daggerfall's or Come Sail Away's: a setup header is the
 encoder's tables, the same for every stream encoded at that mode.
 `test/tooling/csa_audio.test.js` holds each file to its CRC32 and parses it to
 its mode table.
+
+## Dungeon Systems (added 2026-12-12)
+
+Seven more headers, for the twelve clips of Dungeon Systems 1.0.1
+(`vendor/dungeonsystems/Sound/`). None is in vgmstream's table; each was
+regenerated with libvorbis as FFmpeg 9.0.2 (full build) links it:
+`ffmpeg -f lavfi -i anullsrc=r=44100:cl=<mono|stereo> -c:a libvorbis -q:a <q>`,
+taking the third packet of the Ogg stream and checking its CRC32 against the
+one the clip names. The header depends only on channels, rate and quality, not
+on the audio.
+
+| file | channels, rate | libvorbis quality | the clips that name it |
+|---|---|---|---|
+| `setup_84199294.bin` | mono, 44.1 kHz | 0.10 | chain-drop, stakes-impale, stones-fall |
+| `setup_08474b3b.bin` | mono, 44.1 kHz | 0.12 | barrel-roll, bell-toll |
+| `setup_d8220d13.bin` | mono, 44.1 kHz | 0.22 | rope-creak, earth-crumble |
+| `setup_5d041107.bin` | mono, 44.1 kHz | 0.31 | plank-break |
+| `setup_41e240a0.bin` | mono, 44.1 kHz | 0.35 | plank-hit, plank-fall |
+| `setup_f337612f.bin` | mono, 44.1 kHz | 0.503 | caltrop-clink |
+| `setup_20591e7a.bin` | stereo, 44.1 kHz | 0.51 | glass-shatter |
