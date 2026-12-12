@@ -6,6 +6,7 @@ import { ARENA_BLOCK } from './arenaCity.js';
 import { armFlatAnim, FlatAnimator } from '../render/flatAnimation.js';
 import { memorialFlatsFor } from './emperorMemorial.js';
 import { isFortPlace } from '../mods/forts/fortSites.js';
+import { fortOf, raiseFort } from './forts/fortPixel.js';
 import { billboardSize, mobileBillboardSize, BLOCK_FLATS_OFFSET_Y, centredBase, collectBlockFlats, isNatureArchive, NATURE_FLATS_Y } from './rmbFlats.js';
 import { blockHillPatch, blockHillSeat, seatNatureFlat } from './townStandIns.js';
 import { blockSolids } from './flatFields.js';
@@ -472,7 +473,9 @@ export function createPixelBuild(host) {
       }) : null;
       const terr = terraceSite(terracePlan);
       if (terracePlan) made.terraces = { plan: terracePlan, x: locLocal[0], y: locLocal[1], z: locLocal[2] };
+      const fort = cityOff && !wasteR ? await fortOf(dfLocation, loc) : null;   // FORTS OF DAGGERFALL: the fort on its block (world/forts/fortPixel.js)
       for (const b of loc.blocks) {
+        if (fort?.hides(b)) continue;
         const originMatrix = trs(
           locLocal[0] + b.originX, locLocal[1], locLocal[2] + b.originZ, 0, 0, 0);
         if (wod && b.blockName === PRIVATEERS_HOLD_BLOCK) holdBlocks.push(originMatrix);
@@ -660,6 +663,11 @@ export function createPixelBuild(host) {
           if (isHearthFlat(LIGHTS_ARCHIVE, light.record)) pixelHearths.push([lp[0], lp[1], lp[2], locLocal[1] + up + light.foot, light.w, light.h]);
         }
       }
+      if (fort) made.fort = await raiseFort(fort, { dfLocation, locLocal, groundAt: terr.groundAt, climate: townClimateBase, addStatic, unionBox, addFlat, getTexture,
+        collide: (P, I, M) => late.add(key, P, I, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }),
+        loadModel: async (id) => (await getGpuMesh(id, () => breather.breathe()), cpuModels.get(id) ?? null),
+        addDoor: (door) => { host.doorGeneration += 1; buildingDoors.push({ door, pixelKey: key, dfBlock: fort.block.dfBlock, blockX: fort.block.x, blockY: fort.block.y, recordIndex: 0, climateBase: townClimateBase, season: INTERIOR_SEASON }); },
+        addDungeonDoor: (d) => pixelDungeonDoors.push(d) });
       if (cityTowersOn() && !cityOff) cityTowerGround = raiseCityTowers({ frames: pixelHomeFrames, skip: pixelRuinKeys, loc, origin: locLocal, modelBox: towerModelBox, avoidCells: keepCells, liftAt: terr.groundAt, town: homeTown, climate: townClimateBase, addStatic, unionBox, collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });   // GRAND CITIES: towers (world/city/)
       if (cityTowerGround?.ground.length) made.cityWalks = cityTowerGround.ground.filter((g) => g.kind === 'wallWalk').map((g) => [g.x + locLocal[0], g.y + locLocal[1] + terr.groundAt(g.x, g.z), g.z + locLocal[2], /** @type {number} */ (g.opts.yaw)]);   // the covered wall walks, for the probes
       if (terracePlan) {   // GRAND CITIES: the raised ground's stone, solid, and its tops in the ground's own picture

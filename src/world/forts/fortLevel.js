@@ -19,6 +19,11 @@ import { palisadeParts } from './fortPalisade.js';
 import { orcHoldParts } from './fortOrcHold.js';
 import { daedricParts } from './fortDaedric.js';
 import { specialParts } from './fortSpecial.js';
+import { civitaParts } from './fortCivita.js';
+import { karenParts } from './fortKaren.js';
+import { diviaParts } from './fortDivia.js';
+import { rosencourtParts } from './fortRosencourt.js';
+import { mazeParts } from './fortMaze.js';
 import { batch200Parts } from './fortBatch200.js';
 import { outsideParts } from './fortOutside.js';
 import { hookParts } from './fortHooks.js';
@@ -569,6 +574,7 @@ export class FortLevel {
     this.planLadderSnaps();
     this.prepareExteriorTrapSites();
     this.buildGimmicks();
+    if (P.Special === 'Karen') this.karenMaze();   // FortGimmicks.cs BuildGimmicks: Fort Karis's garden maze (fortMaze.js)
     this.beastCageIn();
     this.clearStairEnds();   // nothing stands at the foot or head of a stair (fortStairClear.js)
     this.BuildPaths();
@@ -582,7 +588,7 @@ export class FortLevel {
 }
 
 Object.assign(FortLevel.prototype, hookParts, towerParts, hollowTowerParts, gateParts, windowParts, roomParts, featureParts, galleryParts,
-  apronParts, stairClearParts, hammerfellParts, palisadeParts, orcHoldParts, daedricParts, specialParts, batch200Parts, outsideParts);
+  apronParts, stairClearParts, hammerfellParts, palisadeParts, orcHoldParts, daedricParts, specialParts, civitaParts, karenParts, diviaParts, rosencourtParts, mazeParts, batch200Parts, outsideParts);
 
 // For the parts' convenience: the kit's maths, one import.
 export { QI, add, sub, scl, norm, flat, len, dist2, yawQ, lookRotation, angleAxis, qrot, euler, UP, FORWARD, BACK, RIGHT, LEFT };
