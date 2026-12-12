@@ -1300,7 +1300,7 @@ export class LabGrassRenderer {
         gl.vertexAttribDivisor(L.loc, 1);
       }
       gl.bindVertexArray(null);
-      return { vao, verts: cards ? new Set(cardIndices).size : n, count: cards ? cardIndices.length : n, cb, ib };
+      return { vao, verts: cards ? new Set(cardIndices).size : n, count: cards ? cardIndices.length : n, cb, ib, cards };
     };
     const near = buildVao(labBladeCorners(5)), far = buildVao(labBladeCorners(GRASS_FAR_SEGMENTS));
     const cards = buildVao(meadowCardCorners(MEADOW_CARDS), meadowCardIndices(MEADOW_CARDS));
@@ -1309,6 +1309,8 @@ export class LabGrassRenderer {
     this.vaoFar = far.vao; this.vertsFar = far.verts;
     this.vaoCards = cards.vao; this.vertsCards = cards.verts; this.countCards = cards.count;
     this.vaoCardsFar = cardsFar.vao; this.vertsCardsFar = cardsFar.verts; this.countCardsFar = cardsFar.count;
+    this._shapes = [near, far, cards, cardsFar];
+    this._slotVaos = [[], [], [], []];
     this._cornerBufs = [near.cb, far.cb, cards.cb, cardsFar.cb, cards.ib, cardsFar.ib, near.ib, far.ib].filter((b) => b !== null);
     gl.bindVertexArray(null);
     // A 1x1 zero field makes the shader's snow and wet terms exactly zero.
@@ -1356,6 +1358,7 @@ export class LabGrassRenderer {
 
   allocSlots(perCell, slots, cell = GRASS_CELL, height = LAB_GRASS.height) {
     const gl = this.gl;
+    this._dropSlotVaos();
     this.perCell = perCell; this.slots = slots;
     this.cellSize = cell; this.height = height;
     const sizes = [slots * perCell * 8, slots * perCell * 4, slots * perCell * 4];
@@ -1540,7 +1543,7 @@ export class LabGrassRenderer {
     gl.uniform1i(u.uPointCount, 0);
     if (pn > 0) {
       gl.uniform4fv(u.uPointLights, pts.subarray ? pts.subarray(0, pn * 4) : pts.slice(0, pn * 4));
-      gl.uniform3fv(u.uPointColors, lane ? lane.decodeN(pcs, this._dec.points, pn) : (pcs.subarray ? pcs.subarray(0, pn * 3) : pcs.slice(0, pn * 3)));
+      gl.uniform3fv(u.uPointColors, lane && !light.pointColorsDecoded ? lane.decodeN(pcs, this._dec.points, pn) : (pcs.subarray ? pcs.subarray(0, pn * 3) : pcs.slice(0, pn * 3)));
     }
     // Missing sun or moon terms default to full sun and no moon, so a missing light never reads as night.
     gl.uniform1f(u.uSunScale, light.sunScale ?? 1);
@@ -1565,15 +1568,31 @@ export class LabGrassRenderer {
     gl.enable(gl.CULL_FACE);
   }
 
-  // WebGL2 has no base instance, so a slot is drawn by moving the pointers. vertexAttribPointer also sets the
-  // format, so the packed type is restated each time.
-  _point(slot) {
-    const gl = this.gl; const p = this.perCell ?? 0;
+  // WebGL2 has no base instance, so each slot has its own VAO per shape, made when the slot is first drawn, with the
+  // blade lanes pointed at that slot's bytes. A draw then rebinds no attributes.
+  _slotVao(shape, slot) {
+    const row = this._slotVaos[shape];
+    let vao = row[slot];
+    if (vao) return vao;
+    const gl = this.gl, S = this._shapes[shape], p = this.perCell ?? 0;
+    vao = row[slot] = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, S.cb);
+    const stride = S.cards ? 12 : 0;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, 0);
+    if (S.cards) { gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 8); }
+    if (S.ib) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, S.ib);
     for (let k = 0; k < this._lanes.length; k++) {
       const L = this._lanes[k];
       gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[k]);
-      gl.vertexAttribPointer(L.loc, 4, L.type, true, 0, slot * p * L.bytes);
+      gl.enableVertexAttribArray(L.loc); gl.vertexAttribPointer(L.loc, 4, L.type, true, 0, slot * p * L.bytes);
+      gl.vertexAttribDivisor(L.loc, 1);
     }
+    return vao;
+  }
+
+  _dropSlotVaos() {
+    for (const row of this._slotVaos ?? []) { for (const v of row) if (v) this.gl.deleteVertexArray(v); row.length = 0; }
   }
 
   _drawVisibleSlots(vp, eye, range) {
@@ -1627,11 +1646,10 @@ export class LabGrassRenderer {
       gl.uniform1f(this.u.uCellSize, this.slotSpan ? this.slotSpan[slot] : (this.cellSize ?? GRASS_CELL));
       const far = this._oneQuad || dn > range * GRASS_FAR_AT;
       const cardsFar = dn > range * (MEADOW_NEAR_AT + MEADOW_NEAR_BAND);
-      const vao = this._meadow ? (cardsFar ? this.vaoCardsFar : this.vaoCards) : (far ? this.vaoFar : this.vao);
+      const vao = this._slotVao(this._meadow ? (cardsFar ? 3 : 2) : (far ? 1 : 0), slot);
       if (vao !== wasVao) { gl.bindVertexArray(vao); wasVao = vao; }
       const verts = this._meadow ? (cardsFar ? this.vertsCardsFar : this.vertsCards) : (far ? this.vertsFar : this.verts);
       if (this._pn > 0) this._cellLights(box);
-      this._point(slot);
       if (this._meadow) gl.drawElementsInstanced(gl.TRIANGLES, cardsFar ? this.countCardsFar : this.countCards, gl.UNSIGNED_SHORT, 0, budget);
       else if (this._pv) gl.drawElementsInstanced(gl.TRIANGLES, verts, gl.UNSIGNED_SHORT, 0, budget);
       else gl.drawArraysInstanced(gl.TRIANGLES, 0, verts, budget);
@@ -1681,6 +1699,7 @@ export class LabGrassRenderer {
     if (this._one) gl.deleteTexture(this._one);
     for (const b of this.bufs) gl.deleteBuffer(b);
     for (const b of this._cornerBufs ?? []) gl.deleteBuffer(b);
+    this._dropSlotVaos();
     gl.deleteVertexArray(this.vao);
     if (this.vaoFar) gl.deleteVertexArray(this.vaoFar);
     if (this.vaoCards) gl.deleteVertexArray(this.vaoCards);
