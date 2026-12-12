@@ -11,6 +11,7 @@ files:
   - app/lib/launcherState.cjs
   - app/lib/gameChannel.cjs
   - app/lib/gamePermissions.cjs
+  - app/lib/daggerFiles.cjs
 routes: []
 tables: []
 replacesBible: []
@@ -40,3 +41,5 @@ The Electron shell in `app/` gives the game a file-backed `localStorage` (`app/l
 `app/lib/launcherState.cjs` holds the launcher's update state machine. A download that finishes for a version at or below one whose installer already failed moves to `stuck`, and the launcher offers "Get the installer" instead of installing before play.
 
 `app/lib/gameChannel.cjs` routes game pack downloads, and `fetchPackRange` in `app/main.cjs` fetches each pack in single-range requests.
+
+`createDaggerFiles({ stat, open, join })` in `app/lib/daggerFiles.cjs` serves `dagger://` requests for `app/main.cjs`. It runs one async stat per file (caching build file hits per process, while checking ARENA2 and player files each request) and returns `Content-Length`, `Last-Modified`, and `ETag`, or 304 when `If-None-Match` (checked first) or `If-Modified-Since` matches. Only `assets/<name>-<8 chars>.<ext>` files are `immutable`; others are `no-cache`.
