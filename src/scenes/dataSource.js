@@ -89,11 +89,16 @@ function idbGet(db, key) {
   });
 }
 
-function idbHas(db, key) {
+// One read-only transaction answers whether every key is stored.
+export function idbHasAll(db, keys) {
   return new Promise((res, rej) => {
-    const req = db.transaction(STORE).objectStore(STORE).count(key);
-    req.onsuccess = () => res(req.result > 0);
-    req.onerror = () => rej(req.error);
+    const tx = db.transaction(STORE);
+    const store = tx.objectStore(STORE);
+    let have = 0;
+    for (const key of keys) store.count(key).onsuccess = (e) => { if (e.target.result > 0) have++; };
+    tx.oncomplete = () => res(have === keys.length);
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
   });
 }
 
@@ -113,17 +118,6 @@ function idbPutBatch(db, batch) {
     tx.oncomplete = () => res();
     tx.onerror = () => rej(tx.error);
   });
-}
-
-// Small batches let buffers release as storing goes; one transaction over the whole set killed phone tabs.
-async function idbPutAll(db, entries, onProgress) {
-  const BATCH = 24;
-  for (let i = 0; i < entries.length; i += BATCH) {
-    const batch = entries.slice(i, i + BATCH);
-    await idbPutBatch(db, batch);
-    for (let j = i; j < Math.min(i + BATCH, entries.length); j++) entries[j] = null;
-    if (onProgress) onProgress(Math.min(i + BATCH, entries.length), entries.length);
-  }
 }
 
 let db = null;
@@ -161,21 +155,105 @@ async function idbGetManifest(db) {
   } catch { return null; }
 }
 
+// Small batches let buffers release as storing goes; one transaction over the whole set killed phone tabs.
+const BATCH_COUNT = 24;
+const BATCH_BYTES = 32 * 1024 * 1024;
+async function* inBatches(items, load) {
+  let batch = [], bytes = 0;
+  for (const it of items) {
+    if (batch.length && (batch.length >= BATCH_COUNT || bytes + it.size > BATCH_BYTES)) { yield batch; batch = []; bytes = 0; }
+    try { batch.push([it.key, await load(it)]); } catch (e) { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { ingestRead: true }); }
+    bytes += it.size;
+  }
+  if (batch.length) yield batch;
+}
+
+// A source names what it will hand over, and reads from its File or FileList again each time batches() runs.
+export function folderSource(files) {
+  const items = [];
+  for (const f of files) {
+    const key = normalizeName(f.name);
+    if (!/^[A-Za-z0-9._-]+$/.test(key) || !KEEP(key)) continue;
+    items.push({ key, size: f.size, file: f });
+  }
+  return { names: items.map((it) => it.key), batches: () => inBatches(items, (it) => it.file.arrayBuffer()) };
+}
+
+const zipBad = (why) => new Error(why);
+// The end record and central directory are read first, so no entry loads before the plan is known.
+async function zipDirectory(file) {
+  const size = file.size;
+  const tail = new Uint8Array(await file.slice(Math.max(0, size - 22 - 65535), size).arrayBuffer());
+  const tdv = new DataView(tail.buffer);
+  let eocd = -1;
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (tdv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw zipBad('not a ZIP (no end-of-central-directory)');
+  const count = tdv.getUint16(eocd + 10, true);
+  const start = tdv.getUint32(eocd + 16, true);
+  const end = size - tail.length + eocd;
+  const cd = new Uint8Array(await file.slice(start, Math.max(start, end)).arrayBuffer());
+  const dv = new DataView(cd.buffer);
+  const dirs = [];
+  let off = 0;
+  for (let i = 0; i < count; i++) {
+    if (off + 46 > cd.length || dv.getUint32(off, true) !== 0x02014b50) throw zipBad('bad central directory');
+    const nameLen = dv.getUint16(off + 28, true), extraLen = dv.getUint16(off + 30, true), commentLen = dv.getUint16(off + 32, true);
+    if (off + 46 + nameLen > cd.length) throw zipBad('bad central directory');
+    const name = new TextDecoder().decode(cd.subarray(off + 46, off + 46 + nameLen));
+    if (!name.endsWith('/')) dirs.push({ name, method: dv.getUint16(off + 10, true), compSize: dv.getUint32(off + 20, true), size: dv.getUint32(off + 24, true), localOff: dv.getUint32(off + 42, true) });
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return dirs;
+}
+
+async function zipEntryBytes(file, d) {
+  const head = new DataView(await file.slice(d.localOff, d.localOff + 30).arrayBuffer());
+  if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw zipBad(`bad local header: ${d.name}`);
+  const at = d.localOff + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+  const blob = file.slice(at, at + d.compSize);
+  if (blob.size < d.compSize) throw zipBad(`zip is cut short: ${d.name}`);
+  if (d.method === 0) return blob.arrayBuffer();
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+}
+
+export async function zipSource(file) {
+  const dirs = await zipDirectory(file);
+  const arena2 = (n) => /(^|\/)arena2\//i.test(n);
+  const names = dirs.map((d) => d.name);
+  const folder = names.some(arena2) ? names.filter(arena2) : names;
+  const wanted = new Set(folder.filter((n) => { const key = normalizeName(n); return /^[A-Za-z0-9._-]+$/.test(key) && KEEP(key); }));
+  const items = dirs.filter((d) => wanted.has(d.name) && (d.method === 0 || d.method === 8)).map((d) => ({ key: normalizeName(d.name), size: d.size, d }));
+  return { names: items.map((it) => it.key), batches: () => inBatches(items, (it) => zipEntryBytes(file, it.d)) };
+}
+
 // The manifest is written last: its presence proves the ingest finished, so a mid-ingest death wipes to the picker.
-async function finishIngest(entries, msg) {
-  const missing = missingArena2(entries.map((e) => e[0]));
+export async function finishIngest(source, msg) {
+  const missing = missingArena2(source.names);
   if (missing.length) return incompleteArena2Text(missing);
+  const total = source.names.length;
   try {
     const d = await getDb();
-    await idbPutAll(d, entries, (done, n) => { msg.textContent = `storing ${done}/${n}...`; });
-    await idbPut(d, MANIFEST_KEY, new TextEncoder().encode(JSON.stringify({ v: MANIFEST_V, diet: LEAN ? 'lean' : 'full', count: entries.length })));
+    let done = 0;
+    for await (const batch of source.batches()) {
+      await idbPutBatch(d, batch);
+      done += batch.length;
+      msg.textContent = `storing ${done}/${total}...`;
+    }
+    if (done !== total) throw new Error('the selection ended early');
+    await idbPut(d, MANIFEST_KEY, new TextEncoder().encode(JSON.stringify({ v: MANIFEST_V, diet: LEAN ? 'lean' : 'full', count: total })));
     return null;
   } catch (err) {
     try { await clearStoredData(); } catch { }
-    // Without IndexedDB (private mode), a memory-only session still works if the buffers survived.
-    let kept = 0;
-    for (const e of entries) if (e) { keepOnlyInMemory(e[0], new Uint8Array(e[1])); kept++; }
-    if (kept === entries.length) return null;
+    // A file that would not read is the picker's error to show, not a storage failure.
+    if (err?.ingestRead) throw err;
+    // Without IndexedDB (private mode), a memory-only session reads the files again into memory.
+    try {
+      let kept = 0;
+      for await (const batch of source.batches()) for (const [key, buf] of batch) { keepOnlyInMemory(key, new Uint8Array(buf)); kept++; }
+      if (kept === total) return null;
+    } catch { }
     mem.clear(); readAgain.clear();
     return `storage failed (${err?.name || err}). Your device may be low on space. Clear some space and pick again.`;
   }
@@ -1008,20 +1086,6 @@ export async function getBytes(name) {
   return u8;
 }
 
-async function readPicked(files, progress = null) {
-  const entries = [];
-  let done = 0;
-  for (const f of files) {
-    done++;
-    const key = normalizeName(f.name);
-    if (!/^[A-Za-z0-9._-]+$/.test(key)) continue;
-    if (!KEEP(key)) continue;
-    entries.push([key, await f.arrayBuffer()]);
-    if (progress && (done % 25 === 0 || done === files.length)) progress(done, files.length);
-  }
-  return entries;
-}
-
 export const FOLDER_PICK_HINT = 'Some Linux browsers (Snap or Flatpak builds) cannot hand over a whole folder. '
   + 'Pick a .zip of the ARENA2 folder below instead, or drag the folder onto this screen.';
 
@@ -1142,9 +1206,7 @@ export async function ensureArena2() {
     const m = await idbGetManifest(d);
     // A set stored before the completeness check may lack files every boot needs, so it wipes back to the picker.
     if (m && m.v === MANIFEST_V) {
-      let whole = true;
-      for (const n of REQUIRED_ARENA2) if (!(await idbHas(d, n))) { whole = false; break; }
-      if (whole) return;
+      if (await idbHasAll(d, REQUIRED_ARENA2)) return;
       await clearStoredData();
     }
     if (await idbCount(d) > 0) await clearStoredData();
@@ -1172,9 +1234,9 @@ export async function ensureArena2() {
       try {
         if (!files.length) { msg.textContent = `the browser handed over no files from that folder. ${FOLDER_PICK_HINT}`; return; }
         msg.textContent = `reading ${files.length} files...`;
-        const entries = await readPicked(files, (done, n) => { msg.textContent = `reading ${done}/${n}...`; });
-        if (!entries.length) { msg.textContent = `no ARENA2 files in that selection (${files.length} files, none of them Daggerfall\u2019s). Pick the ARENA2 folder itself, or a .zip of it.`; return; }
-        const fail = await finishIngest(entries, msg);
+        const source = folderSource(files);
+        if (!source.names.length) { msg.textContent = `no ARENA2 files in that selection (${files.length} files, none of them Daggerfall\u2019s). Pick the ARENA2 folder itself, or a .zip of it.`; return; }
+        const fail = await finishIngest(source, msg);
         if (fail) { msg.textContent = fail; return; }
         ui.remove();
         resolve();
@@ -1188,9 +1250,9 @@ export async function ensureArena2() {
       if (!f) return;
       msg.textContent = `unpacking ${f.name}...`;
       try {
-        const entries = await readZip(f, (done, n) => { msg.textContent = `unpacking ${done}/${n}...`; });
-        if (!entries.length) { msg.textContent = 'no ARENA2 files in that zip'; return; }
-        const fail = await finishIngest(entries, msg);
+        const source = await zipSource(f);
+        if (!source.names.length) { msg.textContent = 'no ARENA2 files in that zip'; return; }
+        const fail = await finishIngest(source, msg);
         if (fail) { msg.textContent = fail; return; }
         ui.remove();
         resolve();

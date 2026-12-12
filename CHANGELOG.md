@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- Changed: Picking Daggerfall files in the browser now reads and stores folders or zips in small batches instead of all at once. A failed or cut-off import never leaves partial data marked as complete.
 - Changed: Item icons in the inventory and other slots now draw directly at their display size, and the icon cache is capped so memory does not grow without limit.
 - Changed: Sailing hull collisions now check only nearby boats and piers instead of every piece in the harbor.
 - Changed: The main menu now starts loading its parts together, while towns, scenery, and enemy spacing skip redundant per-frame work.
