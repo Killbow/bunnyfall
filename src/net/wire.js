@@ -813,7 +813,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world297: ground law 4, the walked floor on the drawn surface's triangles (world/terrainHeightWorld.js).
 // world300: mine traits - the relay judges a mine's wear, shoring, alarm, strays, waves and lamp ward by the traits it
 // rolls from (mine, reset) (MINE_TRAITS_RELAY_MIN, src/net/mine/mineTraits.js).
-export const RELAY_VERSION = 'world300';
+// world301: depth tiers - cavern plan 3 with Society seals, opened by a socket's rung (`mk`), and tier difficulty
+// (MINE_CAVERN_RELAY_MIN, src/net/mine/mineTiers.js).
+export const RELAY_VERSION = 'world301';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

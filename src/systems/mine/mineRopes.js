@@ -12,6 +12,7 @@ import { t } from '../../ui/textManager.js';
 import { cavernField, cavernFloorAt } from '../../world/mine/cavernField.js';
 import { MINE_START_UP_M } from '../../world/mine/mineLocation.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
+import { mineDenShaft } from '../../net/mine/mineTiers.js';
 
 export const MINE_ROPE_IN_M = 3;
 // a hall's rope up looks for its roof this far over the floor, in these steps
@@ -23,8 +24,12 @@ export const MINE_ROPE_TEXT = Object.freeze({
   // BUNNYFALL (2026-12-03, cavern boss): the den's rope (the plan's last hall) is named for Vaskarra
   ropeDen: (/** @type {number} */ depth) => t('mine.ropeDen', "Rope down to Vaskarra's den ({depth} m down)", { depth }),
   ropeDenFallen: () => t('mine.ropeDenFallen', 'Rope down to the den (Vaskarra has fallen)'),
+  // BUNNYFALL (2026-12-12, depth tiers): the old Society shaft from the last Upper hall into the den (mineTiers.js)
+  ropeShaft: () => t('mine.ropeShaft', "Old Society shaft down to Vaskarra's den"),
 });
-const KEY_RE = /^mine:rope:(down|up):(\d{1,2})$/;
+// how far from a hall's rope up the shaft's rope hangs
+const SHAFT_APART_M = 2.5;
+const KEY_RE = /^mine:rope:(down|up|shaft):(\d{1,2})$/;
 
 /**
  * @param {{ layout: any, send: (k: string, f: any) => boolean, moveTo: (feet: number[]) => boolean, widowDead?: () => boolean }} deps
@@ -75,8 +80,15 @@ export function createMineRopes({ layout, send, moveTo, widowDead = () => false 
   let reached = /** @type {number[]} */ ([]);
   let gone = false;
   const sent = new Set();
-  /** @type {Array<{ key: string, kind: 'down'|'up', h: number, at: number[], up?: number }>} */
+  /** @type {Array<{ key: string, kind: 'down'|'up'|'shaft', h: number, at: number[], up?: number }>} */
   let shown = [];
+  const shaft = mineDenShaft(layout);
+  /** The shaft rope's spot in its hall: beside the rope up, on the floor. */
+  const shaftSpot = () => {
+    if (!shaft) return null;
+    const p = hallSpots[shaft.from];
+    return settle([p[0] + SHAFT_APART_M, p[1], p[2]]) ?? settle([p[0] - SHAFT_APART_M, p[1], p[2]]) ?? settle([p[0], p[1], p[2] + SHAFT_APART_M]) ?? p;
+  };
   const restand = () => {
     shown = [];
     reached.forEach((h, k) => {
@@ -84,6 +96,8 @@ export function createMineRopes({ layout, send, moveTo, widowDead = () => false 
       if (at) shown.push({ key: `mine:rope:down:${h}`, kind: 'down', h, at });
     });
     for (const h of reached) shown.push({ key: `mine:rope:up:${h}`, kind: 'up', h, at: hallSpots[h], up: upOf(h) });
+    const sat = shaft && reached.includes(shaft.from) ? shaftSpot() : null;
+    if (shaft && sat) shown.push({ key: `mine:rope:shaft:${shaft.from}`, kind: 'shaft', h: shaft.from, at: sat, up: roofOver(sat) });
   };
   const parse = (/** @type {string} */ key) => { const m = KEY_RE.exec(String(key ?? '')); return m ? { kind: m[1], h: Number(m[2]) } : null; };
 
@@ -116,12 +130,14 @@ export function createMineRopes({ layout, send, moveTo, widowDead = () => false 
       if (!p || !reached.includes(p.h)) return null;
       const depth = Math.max(0, Math.round((layout.mouth?.at?.[1] ?? 0) - halls[p.h].at[1]));
       if (p.kind === 'up') return { title: MINE_ROPE_TEXT.ropeUp() };
+      if (p.kind === 'shaft') return shaft?.from === p.h ? { title: MINE_ROPE_TEXT.ropeShaft() } : null;
       if (halls[p.h].den) return { title: widowDead() ? MINE_ROPE_TEXT.ropeDenFallen() : MINE_ROPE_TEXT.ropeDen(depth) };
       return { title: MINE_ROPE_TEXT.ropeDown(p.h + 1, depth) };
     },
     press(/** @type {string} */ key) {
       const p = parse(key);
       if (!p || !reached.includes(p.h)) return false;
+      if (p.kind === 'shaft') return !!shaft && shaft.from === p.h && moveTo([...(hallSpots[shaft.to] ?? halls[shaft.to].at)]);
       return moveTo(p.kind === 'up' ? [...start] : [...halls[p.h].at]);
     },
   };

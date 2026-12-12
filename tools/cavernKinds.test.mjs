@@ -2,6 +2,7 @@
 // 2026-12-03-cavern-shapes-design.md) - every chamber carries its open rooms, ramps, shafts and rock pieces, its floors
 // and climb lines, and the whole plan keeps the route, drop, rest and vein rules.
 import test from 'node:test';
+import { cavernZoneOres } from '../src/net/mine/cavernLayout.js';
 import assert from 'node:assert/strict';
 import { cavernLayout, CAVERN_JUMP_M, CAVERN_REST_M } from '../src/net/mine/cavernLayout.js';
 import { routeWalkable, dropsFair, climbsRested, veinsKept } from './lib/cavernPlanChecks.mjs';
@@ -146,12 +147,12 @@ test('200 mines keep the route, drop, rest and vein rules', () => {
 test('holes on climb-only floors are rich, with the top ore of their zone', () => {
   let n = 0;
   each((L, ch, si) => {
-    const last = si === L.sections.length - 1 && mineIsRich(L.mineId, L.reset);
+    const last = si === L.sections.length - 1 && mineIsRich(L.mineId, L.reset), zone = cavernZoneOres(L.mineId, L.reset, si, L.sections.length);
     for (const h of ch.holes) if (ch.floors[h.f].climb) {
       n++;
       assert.equal(h.rich, 3, `${ch.id} hole ${h.k}`);
       if (last) assert.ok(MINE_RICH_ORES.includes(h.ore), h.ore);
-      else assert.equal(h.ore, mineOresAt(si).at(-1), `${L.mineId} ${ch.id} hole ${h.k}`);
+      else assert.equal(h.ore, zone.at(-1), `${L.mineId} ${ch.id} hole ${h.k}`);
     }
   });
   assert.ok(n >= 20, `${n} climb-only holes`);

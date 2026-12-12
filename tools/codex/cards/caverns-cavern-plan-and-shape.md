@@ -23,6 +23,7 @@ files:
   - tools/lib/cavernPlanChecks.mjs
 related:
   - caverns-mines-overview
+  - caverns-depth-tiers
   - caverns-vaskarra-the-ore-widow
 invariants:
   - "The plan (`cavernLayout`) is pure and keeps the dome layout's shape (sections, chambers, holes, walls, tunnels) plus `gen: 'cavern'`, `rocks` and `halls`; the relay and the account service read only the plan."
@@ -32,7 +33,7 @@ invariants:
   - "Rock hit points and reached halls live in the relay's state (`rocks`, `reached`) from `MINE_CAVERN_RELAY_MIN` (world288: the engine-independent plan and `MINE_CAVERN_PLAN`; world287 the hall kit; world286 rocks and reached); a turnover resets both."
   - "The cavern plan uses only + - * / and sqrt: its sines, angles and hypots come from `mineMath.js` (`mSin`, `mCos`, `mAtan2`, `mAcos`, `mHyp`), so every browser and the relay build the very same plan (`tools/cavernDeterminism.test.mjs`)."
   - "The client's first message carries `cv: MINE_CAVERN_PLAN`; in a cavern the relay replies to any other with `no update` and handles no message from that socket."
-  - "The den (`layout.den`, the last section's last hall) is a calm-floored well with a 4 m wall (`CAVERN_DEN_WALL_M`) and the last `halls` entry (`den: true`), its rope 4 m in from the tunnel; `MINE_CAVERN_PLAN` 2."
+  - "The den (`layout.den`, the last section's last hall) is a calm-floored well with a 4 m wall (`CAVERN_DEN_WALL_M`) and the last `halls` entry (`den: true`), its rope 4 m in from the tunnel; `MINE_CAVERN_PLAN` 2. Plan 3 (world301) adds Society seals on rocks (`caverns-depth-tiers`)."
   - "A smash costs `ROCK_STAB_COST` stability and `ROCK_NOISE` alarm; the relay allows one per socket each `ROCK_SWING_MS`."
 traps:
   - "Climb faces stay |n.y| <= 0.64 and never overhang (the field calms the noise there); climb-only holes are the richest ore (`h.rich = 3`). A change to the noise is checked by `tools/cavernShapesField.test.mjs` and the fold count in `cavernMesh.test.mjs`."

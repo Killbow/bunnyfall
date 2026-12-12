@@ -17,7 +17,8 @@ test('the wire pins the laws it does not import', () => {
   // Vaskarra from world289, the kit ladder's rung from world290; today's relay is at least the ladder's
   assert.ok(Number(RELAY_VERSION.slice(5)) >= MINE_LADDER_RELAY_MIN);
   assert.ok(MINE_LADDER_RELAY_MIN > MINE_WIDOW_RELAY_MIN);
-  assert.ok(MINE_WIDOW_RELAY_MIN >= MINE_CAVERN_RELAY_MIN && relaySupportsWidow(RELAY_VERSION) && !relaySupportsWidow('world288'));
+  // caverns rose to world301 with the depth tiers' plan, past Vaskarra's words (world289), which a page meets only in one
+  assert.ok(MINE_CAVERN_RELAY_MIN >= MINE_WIDOW_RELAY_MIN && relaySupportsWidow(RELAY_VERSION) && !relaySupportsWidow('world288'));
   assert.ok(MINE_CAVERN_RELAY_MIN > MINE_DRILL_RELAY_MIN && relaySupportsCaverns(RELAY_VERSION) && !relaySupportsCaverns(`world${MINE_DRILL_RELAY_MIN}`));
   assert.ok(MINE_DRILL_RELAY_MIN > MINE_RELAY_MIN && relaySupportsDrill(RELAY_VERSION) && !relaySupportsDrill(`world${MINE_RELAY_MIN}`));
   assert.ok(relaySupportsMine(RELAY_VERSION) && !relaySupportsMine('world277') && !relaySupportsMine(null));
@@ -28,10 +29,11 @@ test('the wire pins the laws it does not import', () => {
 // from engine-independent maths with walkable ramps, and the relay works only a page that builds it (MINE_CAVERN_PLAN).
 // BUNNYFALL (2026-12-03, cavern boss): the den changed the plan (MINE_CAVERN_PLAN 2), which a world288 relay does not build:
 // a page meets caverns only at world289.
-test('cavern shapes: caverns need world289, whose relay builds the den as Vaskarra\'s arena', () => {
-  assert.equal(relaySupportsCaverns('world287'), false);
+// BUNNYFALL (2026-12-12, depth tiers): Society seals and tier ores changed the plan again (MINE_CAVERN_PLAN 3): from world301.
+test('cavern shapes: caverns need world301, whose relay builds the seals and tier ores', () => {
   assert.equal(relaySupportsCaverns('world288'), false);
-  assert.equal(relaySupportsCaverns('world289'), true);
+  assert.equal(relaySupportsCaverns('world300'), false);
+  assert.equal(relaySupportsCaverns('world301'), true);
   assert.ok(relaySupportsCaverns(RELAY_VERSION));
 });
 

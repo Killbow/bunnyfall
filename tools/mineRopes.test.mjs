@@ -1,6 +1,7 @@
 // BUNNYFALL (2026-12-03, deep caverns): ROPE SHORTCUTS - reaching a hall lets a rope down to it from the mouth until the
 // mine turns over; a rope in the hall goes back up.
 import test from 'node:test';
+import { mineDenShaft } from '../src/net/mine/mineTiers.js';
 import assert from 'node:assert/strict';
 import { cavernLayout } from '../src/net/mine/cavernLayout.js';
 import { cavernField } from '../src/world/mine/cavernField.js';
@@ -45,8 +46,11 @@ test('reached halls give one rope down at the mouth and one up in the hall each'
   const shown = ropes.shown();
   assert.equal(shown.filter((r) => r.kind === 'down').length, 2);
   assert.equal(shown.filter((r) => r.kind === 'up').length, 2);
-  assert.equal(ropes.targets().length, 4);
-  for (const r of shown) assert.ok(/Rope (down to cavern \d+ \(\d+ m down\)|up to the mouth)/.test(ropes.name(r.key).title), ropes.name(r.key).title);
+  // the old Society shaft into the den hangs too when its hall (the last Upper one) is reached (mineTiers.js)
+  const shafts = shown.filter((r) => r.kind === 'shaft').length, sh = mineDenShaft(L);
+  assert.equal(shafts, sh && [0, 2].includes(sh.from) ? 1 : 0);
+  assert.equal(ropes.targets().length, 4 + shafts);
+  for (const r of shown.filter((q) => q.kind !== 'shaft')) assert.ok(/Rope (down to cavern \d+ \(\d+ m down\)|up to the mouth)/.test(ropes.name(r.key).title), ropes.name(r.key).title);
   // the mouth's ropes stand in the mouth tunnel's first metres, apart
   const downs = shown.filter((r) => r.kind === 'down');
   for (const r of downs) assert.ok(Math.hypot(r.at[0] - L.mouth.at[0], r.at[2] - L.mouth.at[2]) <= 8);
