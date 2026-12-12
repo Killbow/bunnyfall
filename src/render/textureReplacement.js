@@ -237,13 +237,12 @@ function pendingPicture(archive, record, frame) {
   return p;
 }
 export function vendorTextureStandIn(archive) {
-  const recordCount = vendorRecordCount(archive);
   const size = (record) => { const d = measuredOf(archive, record); return d ? (d.box ?? { width: d.width, height: d.height }) : { width: 1, height: 1 }; };
   return {
     vendor: true,
     archive: Number(archive),
-    recordCount,
-    getSize: (record) => (record >= 0 && record < recordCount ? size(record) : { width: 0, height: 0 }),
+    get recordCount() { return vendorRecordCount(archive); },
+    getSize: (record) => (record >= 0 && record < vendorRecordCount(archive) ? size(record) : { width: 0, height: 0 }),
     getScale: (record) => measuredOf(archive, record)?.recordScale ?? { width: 0, height: 0 },
     getOffset: (record) => vendorEntryOf(archive, record ?? 0)?.offset ?? { x: 0, y: 0 },
     getFrameCount: (record) => vendorFrameCount(archive, record),

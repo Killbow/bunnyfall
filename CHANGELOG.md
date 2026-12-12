@@ -34,6 +34,11 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Clock towers and the market hall clock now show the current game time instead of fixed hands, and the twelve marks sit on the hours.
 - Fixed: Male Orc heads floated above the shoulders in character creation and on the paperdoll, and now sit on the neck.
 - Fixed: Many mountain roads and tracks that ended at sheer gorge walls now cross on stone arch bridges, and highway bridges are as wide as the road.
+- Fixed: Street lamp heads in towns no longer cast shadows onto themselves and the street.
+- Fixed: Market halls and townhouses in Grand Cities no longer clip into classic buildings.
+- Changed: Grand City terraces now keep small moat islands at ground level, smooth jagged steps, keep trees and rocks off stairs and walls, and raise snow with the ground.
+- Fixed: Stone kerbs next to terrace steps in Grand Cities no longer jut up as tall spikes.
+- Fixed: Grand City roofs, towers, and raised ground are no longer invisible when you log in at a home inside the city.
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.
 - New: Company callings. Each of the six story Companies (TACC, TWC, FRAT, STAR, ORC and HOS) now has its own calling, shown on the Company page. A calling is bound to the Company's tag, so those six tags can no longer be changed (the name still can).
 - New: Calling rooms. Each story Company's hall offers a calling door in the decorator's new Calling tab, free and one per hall. Set it against a wall and it opens on the Company's own room. In the House of Spiders' parlour where the Loom shows a red thread from the hall to every region where a member earned Renown in the last two weeks, and Rena Telvayn, the House's contact, talks about the House and passes on rumours from those regions. Anyone who walks into the hall can use the door.

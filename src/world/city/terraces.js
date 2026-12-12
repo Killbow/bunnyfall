@@ -226,13 +226,31 @@ function planOnce(loc, o) {
     const i = t % tw, j = (t - i) / tw;
     for (let y = Math.max(0, j - R0); y <= Math.min(th - 1, j + R0); y++) for (let x = Math.max(0, i - R0); x <= Math.min(tw - 1, i + R0); x++) rootFixed[find(x + y * tw)] = 1;
   }
+  const unitSize = new Uint32Array(N), rimDown = new Uint8Array(N);
+  for (let t = 0; t < N; t++) unitSize[find(t)]++;
+  // A small dry island (8 tiles or fewer) ringed only by water stays at ground level with its moat.
+  // Larger buildings that only overhang water (such as a castle) keep their terrace level.
+  {
+    const extWater = new Uint32Array(N), extDry = new Uint32Array(N);
+    for (let t = 0; t < N; t++) {
+      if (fixed[t]) continue;
+      const r = find(t);
+      if (unitSize[r] > 8 || rootFixed[r]) continue;
+      const i = t % tw, j = (t - i) / tw;
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        if (a < 0 || b < 0 || a >= tw || b >= th) continue;
+        const u = a + b * tw;
+        if (find(u) === r) continue;
+        if (water[u]) extWater[r]++; else extDry[r]++;
+      }
+    }
+    for (let r = 0; r < N; r++) if (unitSize[r] > 0 && unitSize[r] <= 8 && extWater[r] > 0 && extDry[r] === 0) rootFixed[r] = 1;
+  }
   // Water stays on the ground (its surface is the terrain's). A pond the raised ground sealed in on a first plan (a pit:
   // the water and the tower in it walled in on every side, no way down) gets a rim of loose ground that starts low on
   // the next (`o.rimWater`, see planTerraces): it then stands in a low square whose streets the mending below brings
   // stairs to, or lifts to meet a flight. A building by the water keeps its level and stands on stone, unless the pond
   // is still sealed after that (`o.rimWhole`): then the buildings on its rim are held on the ground as well.
-  const unitSize = new Uint32Array(N), rimDown = new Uint8Array(N);
-  for (let t = 0; t < N; t++) unitSize[find(t)]++;
   for (const t of o.rimWater ?? []) {
     if (!water[t]) continue;
     const hold = o.rimHeld?.has(t) ? rootFixed : rimDown, any = !!o.rimWhole?.has(t);
@@ -254,11 +272,14 @@ function planOnce(loc, o) {
   for (let t = 0; t < N; t++) if (!fixed[t]) { const x = (t % tw + 0.5) * T, z = (Math.floor(t / tw) + 0.5) * T; mx0 = Math.min(mx0, x); mx1 = Math.max(mx1, x); mz0 = Math.min(mz0, z); mz1 = Math.max(mz1, z); }
   if (!(mx1 > mx0)) return null;
   const mid = [(mx0 + mx1) / 2, (mz0 + mz1) / 2], half = Math.hypot(mx1 - mx0, mz1 - mz0) / 2;
+  const crownRoots = new Set();
   let crown = mid;
   for (const types of o.crownTypes ?? []) {
     let best = null, area = 0;
     for (const [key, type] of crownBy) {
       if (!types.includes(type)) continue;
+      const a0 = anchor.get(key);
+      if (a0 != null && types === o.crownTypes[0]) crownRoots.add(find(a0));
       const kb = keyBox.get(key), a = (kb[2] - kb[0]) * (kb[3] - kb[1]);
       if (a > area) { area = a; best = [(kb[0] + kb[2]) / 2, (kb[1] + kb[3]) / 2]; }
     }
@@ -380,9 +401,10 @@ function planOnce(loc, o) {
           // How many of the flight's tiles lie on the low side: all, none, then split across the edge.
           const splits = [len, 0];
           for (let k = len - 1; k >= 1; k--) splits.push(k);
+          let best = null;
           for (const s of starts) for (const lowN of splits) {
             const cols = run.slice(s, s + w), placed = [], ends = [];
-            let ok = true;
+            let ok = true, bad = 0;
             for (const e of cols) {
               // Up the flight is toward the high tile: along +axis when the high tile is the edge's +axis side.
               const lowT = e.up === 1 ? e.a : e.b, highT = e.up === 1 ? e.b : e.a, dir = e.up === 1 ? 1 : -1;
@@ -398,21 +420,33 @@ function planOnce(loc, o) {
                 const foot = lowT - dir * d * lowN, head = highT + dir * d * (len - lowN);
                 for (const [u, from, l] of [[foot, lowT, level[lowT]], [head, highT, level[highT]]]) {
                   if (u < 0 || u >= N || (axis === 0 && row(u) !== row(from)) || !pass[u] || taken[u] || level[u] !== l) ok = false;
-                  else ends.push(u);
+                  else {
+                    ends.push(u);
+                    if (!walk[u]) bad += 10;
+                    let exits = 0;
+                    for (const v of nb(u)) if (v !== from && pass[v] && linked(u, v) && level[v] === l && !taken[v]) exits++;
+                    if (exits < 2) bad += 3;
+                  }
                 }
               }
               if (!ok) break;
             }
             if (!ok) continue;
+            if (!best || bad < best.bad) {
+              best = { cols, placed, ends, bad };
+              if (bad === 0) break;
+            }
+          }
+          if (best) {
             // A straight climb of one level over the flight, `lo` at its foot.
-            const lo = cols[0].lo * S, tiles = [];
-            for (const [t, p, dir] of placed) {
+            const lo = best.cols[0].lo * S, tiles = [];
+            for (const [t, p, dir] of best.placed) {
               const foot = lo + (p / len) * S, head = lo + ((p + 1) / len) * S;
               ramps.set(t, dir > 0 ? { axis, lo: foot, hi: head, kind } : { axis, lo: head, hi: foot, kind });
               taken[t] = 1; tiles.push(t);
             }
-            for (const u of ends) landing[u] = 1;
-            flights.push({ tiles, axis, up: cols[0].up, from: lo, kind });
+            for (const u of best.ends) landing[u] = 1;
+            flights.push({ tiles, axis, up: best.cols[0].up, from: lo, kind });
             return;
           }
         }
@@ -432,7 +466,46 @@ function planOnce(loc, o) {
     }
     return comp;
   };
-  const flatComp = components(true), climbed = new Uint8Array(N);
+  const flatComp = components(true), climbed = new Uint8Array(N), trenchFilled = new Uint8Array(N);
+  const cleanup = () => {
+    let changed = false;
+    // Lower isolated tiny peaks (every non-fixed border strictly lower): monotone, never creates a 2-level step.
+    const seen = new Uint8Array(N);
+    for (let t = 0; t < N; t++) {
+      if (seen[t] || !level[t]) continue;
+      const l = level[t], region = [t], border = new Map();
+      seen[t] = 1;
+      let hasFixed = false, hasCrown = false, hasHigher = false;
+      for (let q = 0; q < region.length; q++) {
+        const cur = region[q], root = find(cur);
+        if (fixed[cur] || rootFixed[root]) hasFixed = true;
+        if (crownRoots.has(root)) hasCrown = true;
+        for (const u of [...nb(cur), ...members.get(root)]) {
+          if (level[u] === l) { if (!seen[u]) { seen[u] = 1; region.push(u); } }
+          else {
+            if (level[u] > l) hasHigher = true;
+            if (!fixed[u]) border.set(level[u], (border.get(level[u]) ?? 0) + 1);
+          }
+        }
+      }
+      if (hasFixed || hasCrown || hasHigher || region.length > 8 || !border.size) continue;
+      for (const r of region) setUnit(r, l - 1);
+      changed = true;
+    }
+    // Fill 1-tile-wide sunken trenches on loose ground by +1 when no neighbor lies below, so no 2-level step forms.
+    for (let t = 0; t < N; t++) {
+      if (trenchFilled[t] || fixed[t] || rootFixed[find(t)] || members.get(find(t)).length > 1 || ramps.has(t)) continue;
+      const i = t % tw, j = (t - i) / tw, l = level[t];
+      if (l >= most) continue;
+      const nbs = nb(t);
+      if (nbs.some((u) => level[u] < l || ramps.has(u))) continue;
+      const hiW = i > 0 && level[t - 1] > l, hiE = i + 1 < tw && level[t + 1] > l;
+      const hiS = j > 0 && level[t - tw] > l, hiN = j + 1 < th && level[t + tw] > l;
+      if ((hiW && hiE) || (hiS && hiN)) { trenchFilled[t] = 1; level[t] = l + 1; changed = true; }
+    }
+    return changed;
+  };
+  let cleanPasses = 0;
   lipschitz(); islands(); lipschitz();
   for (let round = 0; ; round++) {
     if (round >= L.rounds) { level.fill(0); ramps = new Map(); flights = []; break; }
@@ -485,7 +558,10 @@ function planOnce(loc, o) {
         setUnit(t, level[t] + 1);
       }
     }
-    if (!down.size && !up.size && !erode.size) break;
+    if (!down.size && !up.size && !erode.size) {
+      if (cleanPasses < 3 && cleanup()) { cleanPasses++; lipschitz(); continue; }
+      break;
+    }
     const done = new Set();
     let moved = 0;
     for (let t = 0; t < N; t++) {

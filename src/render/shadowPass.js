@@ -1609,9 +1609,10 @@ export class ShadowPass {
         const mesh = r.mesh;
         if (!mesh?.vao || mesh._dead || !mesh.subMeshes?.length) continue;
         let vaoBound = false;
-        // A light's own glass casts nothing (renderer.js _markEmitter); cells mix pictures, so a mesh with one draws by sub-mesh.
+        // A light's own glass casts nothing (renderer.js _markEmitter); cells mix pictures unless built with
+        // skipShadow.
         const emitters = SHADOW_TUNING.emitters && mesh._evAnyEmit;
-        const cells = r.bounded && !mesh._evAnyCut && !emitters ? mesh.shadowCells : null;
+        const cells = r.bounded && !mesh._evAnyCut && (!emitters || mesh._shadowCellsNoEmit) ? mesh.shadowCells : null;
         const subs = cells ?? mesh.subMeshes;
         const vao = cells ? mesh.shadowVao : mesh.vao;
         // Visible sub-meshes whose ranges meet are one depth draw, since a depth replay binds nothing between them.

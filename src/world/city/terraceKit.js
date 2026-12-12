@@ -47,42 +47,70 @@ export function terraceMesh(plan, { stairs = true } = {}) {
     const uv = (p) => [p[0] / tileM(rec), p[1] / tileM(rec)];
     b.quad(rec, [p0[0], y0, p0[1]], [p1[0], y1, p1[1]], [q1[0], y1, q1[1]], [q0[0], y0, q0[1]], [uv(p0), uv(p1), uv(q1), uv(q0)], [0, 1, 0]);
   };
+  const emitParapet = (p0, p1, y0, y1, out, inn, along) => {
+    const t = P.t, h = P.h;
+    const r0 = [p0[0] + inn[0] * t, p0[1] + inn[2] * t], r1 = [p1[0] + inn[0] * t, p1[1] + inn[2] * t];
+    face(p0, p1, y0 - 0.02, y0 + h, y1 - 0.02, y1 + h, out);
+    face(r0, r1, y0 - 0.02, y0 + h, y1 - 0.02, y1 + h, /** @type {[number, number, number]} */ (inn));
+    top(p0, p1, y0 + h, y1 + h, inn, t, dark);
+    face(p0, r0, y0 - 0.02, y0 + h, y0 - 0.02, y0 + h, /** @type {[number, number, number]} */ ([-along[0], 0, -along[2]]));
+    face(p1, r1, y1 - 0.02, y1 + h, y1 - 0.02, y1 + h, along);
+  };
   // Every edge between two tiles: axis 0 edges are lines of x, between t and t + 1; axis 1 lines of z.
   for (const axis of /** @type {(0|1)[]} */ ([0, 1])) {
-    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
-      if (axis === 0 ? i >= tw - 1 : j >= th - 1) continue;
-      const a = i + j * tw, c = axis === 0 ? a + 1 : a + tw;
-      const ha = tileEdge(H(a), plan.ramps.get(a), axis, 1), hc = tileEdge(H(c), plan.ramps.get(c), axis, 0);
-      if (Math.abs(ha[0] - hc[0]) < 0.05 && Math.abs(ha[1] - hc[1]) < 0.05) continue;
-      // The edge's ends in rising order along it.
-      const p0 = axis === 0 ? [(i + 1) * Tm, j * Tm] : [i * Tm, (j + 1) * Tm];
-      const p1 = axis === 0 ? [(i + 1) * Tm, (j + 1) * Tm] : [(i + 1) * Tm, (j + 1) * Tm];
-      const toC = /** @type {[number, number, number]} */ (axis === 0 ? [1, 0, 0] : [0, 0, 1]), toA = /** @type {[number, number, number]} */ ([-toC[0], 0, -toC[2]]);
-      const aHigh = ha[0] + ha[1] >= hc[0] + hc[1];
-      const hiE = aHigh ? ha : hc, loE = aHigh ? hc : ha, out = aHigh ? toC : toA, inn = aHigh ? toA : toC, high = aHigh ? a : c;
-      const lo0 = loE[0] - (loE[0] < 0.05 ? K.foot : 0.05), lo1 = loE[1] - (loE[1] < 0.05 ? K.foot : 0.05);
-      face(p0, p1, lo0, hiE[0], lo1, hiE[1], out);
-      // The parapet, a nav cell at a time, where the drop is felt (not beside a ramp's foot, where a walker steps
-      // across) and no building stands on the high side.
-      const hi = high % tw, hj = (high - hi) / tw;
-      for (let k = 0; k < cellsPerTile; k++) {
-        const f0 = k / cellsPerTile, f1 = (k + 1) / cellsPerTile, fm = (f0 + f1) / 2;
-        if (hiE[0] - loE[0] + (hiE[1] - loE[1] - (hiE[0] - loE[0])) * fm < P.drop) continue;
-        // The cell on the high side, against this edge.
-        let gx, gz;
-        if (axis === 0) { gx = hi * cellsPerTile + (aHigh ? cellsPerTile - 1 : 0); gz = hj * cellsPerTile + k; } else { gx = hi * cellsPerTile + k; gz = hj * cellsPerTile + (aHigh ? cellsPerTile - 1 : 0); }
-        if (plan.blocked[gx + gz * plan.cw]) continue;
-        const q0 = [p0[0] + (p1[0] - p0[0]) * f0, p0[1] + (p1[1] - p0[1]) * f0], q1 = [p0[0] + (p1[0] - p0[0]) * f1, p0[1] + (p1[1] - p0[1]) * f1];
-        const y0 = hiE[0] + (hiE[1] - hiE[0]) * f0, y1 = hiE[0] + (hiE[1] - hiE[0]) * f1, t = P.t, h = P.h;
-        const r0 = [q0[0] + inn[0] * t, q0[1] + inn[2] * t], r1 = [q1[0] + inn[0] * t, q1[1] + inn[2] * t];
-        face(q0, q1, y0 - 0.02, y0 + h, y1 - 0.02, y1 + h, out);
-        face(r0, r1, y0 - 0.02, y0 + h, y1 - 0.02, y1 + h, /** @type {[number, number, number]} */ (inn));
-        top(q0, q1, y0 + h, y1 + h, inn, t, dark);
-        // Its ends, where the next cell has none.
-        const along = /** @type {[number, number, number]} */ ([Math.sign(p1[0] - p0[0]), 0, Math.sign(p1[1] - p0[1])]);
-        face(q0, r0, y0 - 0.02, y0 + h, y0 - 0.02, y0 + h, /** @type {[number, number, number]} */ ([-along[0], 0, -along[2]]));
-        face(q1, r1, y1 - 0.02, y1 + h, y1 - 0.02, y1 + h, along);
+    const lineN = axis === 0 ? tw - 1 : th - 1, runN = axis === 0 ? th : tw;
+    const toC = /** @type {[number, number, number]} */ (axis === 0 ? [1, 0, 0] : [0, 0, 1]), toA = /** @type {[number, number, number]} */ ([-toC[0], 0, -toC[2]]);
+    const along = /** @type {[number, number, number]} */ (axis === 0 ? [0, 0, 1] : [1, 0, 0]);
+    for (let line = 0; line < lineN; line++) {
+      let open = null;
+      const flush = () => {
+        if (!open) return;
+        const coord = (line + 1) * Tm;
+        const q0 = axis === 0 ? [coord, open.s0 * cell] : [open.s0 * cell, coord];
+        const q1 = axis === 0 ? [coord, open.s1 * cell] : [open.s1 * cell, coord];
+        emitParapet(q0, q1, open.y, open.y, open.aHigh ? toC : toA, open.aHigh ? toA : toC, along);
+        open = null;
+      };
+      for (let s = 0; s < runN; s++) {
+        const i = axis === 0 ? line : s, j = axis === 0 ? s : line;
+        const a = i + j * tw, c = axis === 0 ? a + 1 : a + tw;
+        const ha = tileEdge(H(a), plan.ramps.get(a), axis, 1), hc = tileEdge(H(c), plan.ramps.get(c), axis, 0);
+        if (Math.abs(ha[0] - hc[0]) < 0.05 && Math.abs(ha[1] - hc[1]) < 0.05) { flush(); continue; }
+        const p0 = axis === 0 ? [(i + 1) * Tm, j * Tm] : [i * Tm, (j + 1) * Tm];
+        const p1 = axis === 0 ? [(i + 1) * Tm, (j + 1) * Tm] : [(i + 1) * Tm, (j + 1) * Tm];
+        const aHigh = ha[0] + ha[1] >= hc[0] + hc[1];
+        const hiE = aHigh ? ha : hc, loE = aHigh ? hc : ha, out = aHigh ? toC : toA, inn = aHigh ? toA : toC, high = aHigh ? a : c;
+        const lo0 = loE[0] - (loE[0] < 0.05 ? K.foot : 0.05), lo1 = loE[1] - (loE[1] < 0.05 ? K.foot : 0.05);
+        face(p0, p1, lo0, hiE[0], lo1, hiE[1], out);
+        // Merge contiguous parapet nav cells along each line so straight runs emit end caps only at their real ends.
+        const hi = high % tw, hj = (high - hi) / tw, flat = Math.abs(hiE[0] - hiE[1]) < 1e-4;
+        if (!flat) flush();
+        let slopeStart = -1;
+        for (let k = 0; k < cellsPerTile; k++) {
+          const fm = (k + 0.5) / cellsPerTile;
+          const gx = axis === 0 ? hi * cellsPerTile + (aHigh ? cellsPerTile - 1 : 0) : hi * cellsPerTile + k;
+          const gz = axis === 0 ? hj * cellsPerTile + k : hj * cellsPerTile + (aHigh ? cellsPerTile - 1 : 0);
+          const on = hiE[0] - loE[0] + (hiE[1] - loE[1] - (hiE[0] - loE[0])) * fm >= P.drop && !plan.blocked[gx + gz * plan.cw];
+          if (flat) {
+            const idx = s * cellsPerTile + k;
+            if (!on) { flush(); continue; }
+            if (open && open.aHigh === aHigh && Math.abs(open.y - hiE[0]) < 1e-4 && open.s1 === idx) open.s1 = idx + 1;
+            else { flush(); open = { aHigh, y: hiE[0], s0: idx, s1: idx + 1 }; }
+          } else {
+            if (on && slopeStart < 0) slopeStart = k;
+            else if (!on && slopeStart >= 0) {
+              const f0 = slopeStart / cellsPerTile, f1 = k / cellsPerTile;
+              emitParapet([p0[0] + (p1[0] - p0[0]) * f0, p0[1] + (p1[1] - p0[1]) * f0], [p0[0] + (p1[0] - p0[0]) * f1, p0[1] + (p1[1] - p0[1]) * f1], hiE[0] + (hiE[1] - hiE[0]) * f0, hiE[0] + (hiE[1] - hiE[0]) * f1, out, inn, along);
+              slopeStart = -1;
+            }
+          }
+        }
+        if (!flat && slopeStart >= 0) {
+          const f0 = slopeStart / cellsPerTile;
+          emitParapet([p0[0] + (p1[0] - p0[0]) * f0, p0[1] + (p1[1] - p0[1]) * f0], p1, hiE[0] + (hiE[1] - hiE[0]) * f0, hiE[1], out, inn, along);
+        }
       }
+      flush();
     }
   }
   // Stairs: treads and risers across each flight tile, the ramp's line through every tread's middle.
@@ -116,8 +144,22 @@ export function terraceMesh(plan, { stairs = true } = {}) {
   }
   // Plinths: stone under a raised model where it hangs over lower ground, its sides where nothing of it stands beside.
   const pl = plan.plinths ?? [];
+  const plGrid = new Map();
   for (const q of pl) {
-    const beside = (x, z) => pl.some((o) => o !== q && o.hi === q.hi && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1);
+    const gx0 = Math.floor(q.x0 / Tm), gx1 = Math.floor((q.x1 - 1e-6) / Tm);
+    const gz0 = Math.floor(q.z0 / Tm), gz1 = Math.floor((q.z1 - 1e-6) / Tm);
+    for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) {
+      const k = `${gx},${gz}`;
+      let list = plGrid.get(k);
+      if (!list) plGrid.set(k, list = []);
+      list.push(q);
+    }
+  }
+  for (const q of pl) {
+    const beside = (x, z) => {
+      const list = plGrid.get(`${Math.floor(x / Tm)},${Math.floor(z / Tm)}`);
+      return !!list && list.some((o) => o !== q && o.hi === q.hi && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1);
+    };
     const lo = q.lo - K.foot, hi = q.hi - 0.02, e = 0.01;
     const sidesOf = [
       [[q.x0, q.z1], [q.x0, q.z0], [-1, 0, 0], beside(q.x0 - e, (q.z0 + q.z1) / 2)],

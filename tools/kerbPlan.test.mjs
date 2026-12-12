@@ -104,6 +104,30 @@ test('a run laid on sloping ground: its stations on the ground, straight ground 
   assert.ok(Math.max(...flat.ys) <= KERB_LAW.height + 1e-6 && Math.min(...flat.ys) >= -KERB_LAW.sink - 1e-6);
 });
 
+test('terrace steps along cardinal and diagonal kerb borders never produce vertical profile spikes', () => {
+  const maxTriDy = (runs, groundAt) => {
+    const b = new MeshBench(0);
+    for (const r of runs) layRun(b, r, groundAt);
+    const g = b.finish();
+    if (!g) return 0;
+    let hi = 0;
+    for (let i = 0; i < g.indices.length; i += 3) {
+      const y0 = g.positions[g.indices[i] * 3 + 1];
+      const y1 = g.positions[g.indices[i + 1] * 3 + 1];
+      const y2 = g.positions[g.indices[i + 2] * 3 + 1];
+      hi = Math.max(hi, Math.max(y0, y1, y2) - Math.min(y0, y1, y2));
+    }
+    return hi;
+  };
+  // Raised square of paving at +6.4 m surrounded by level-0 grass, plus a diagonal edge tile meeting +6.4 m neighbors.
+  const sq = plan(['.....', '.###.', '.###.', '.###.', '.....']);
+  const raisedSquare = (x, z) => (x >= T && x < 4 * T && z >= T && z < 4 * T ? 6.4 : 0);
+  assert.ok(maxTriDy(sq.runs, raisedSquare) <= 0.4, 'cardinal terrace border stays flat across the kerb profile');
+  const diag = plan(['...', '.0.', '...']);
+  const raisedNeighbors = (x, z) => (Math.floor(x / T) === 1 && Math.floor(z / T) === 1 ? 0 : 6.4);
+  assert.ok(maxTriDy(diag.runs, raisedNeighbors) <= 0.4, 'diagonal edge tile stays on its own terrace level');
+});
+
 test('in Daggerfall\'s own cities an edge\'s turn names the corner its neighbours pave, and the kerbs close', async (t) => {
   const { existsSync } = await import('node:fs');
   const A = process.env.ARENA2_PATH ?? '/home/claude/dfdata/arena2';

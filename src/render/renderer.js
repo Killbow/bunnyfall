@@ -2041,7 +2041,37 @@ export class Renderer {
     return !c || this._shadows.reachesSphere(c[0], c[1], c[2], c[3]);
   }
   shadowReachSphere(x, y, z, r) { return this._casting && this._shadows.reachesSphere(x, y, z, r); }
-  recordShadowMesh(mesh, modelMatrix, texRemap = null) { if (this._casting && mesh?.vao) this._shadows.recordMesh(mesh, modelMatrix, texRemap, 1 - (this._dissolve ?? 1)); }
+  recordShadowMesh(mesh, modelMatrix, texRemap = null) {
+    if (!this._casting || !mesh?.vao) return;
+    this._syncShadowFlags(mesh, texRemap);
+    this._shadows.recordMesh(mesh, modelMatrix, texRemap, 1 - (this._dissolve ?? 1));
+  }
+  _syncShadowFlags(mesh, texRemap) {
+    // Own stamps: shadowPass.js keeps its origin-shift generation in `_shGen` on the same meshes.
+    if (!mesh?.subMeshes?.length || (mesh._evShGen === this._texGen && mesh._evShRemap === texRemap)) return;
+    let anyEmit = false, anyCut = false, allResolved = true;
+    for (let i = 0; i < mesh.subMeshes.length; i++) {
+      const sm = mesh.subMeshes[i];
+      let tex;
+      if (sm._evGen === this._texGen && sm._evRemap === texRemap) {
+        tex = sm._evTex;
+      } else {
+        const key = sm._evKey ?? (sm._evKey = `${sm.textureArchive}_${sm.textureRecord}`);
+        const resolved = texRemap && texRemap.has(key) ? texRemap.get(key) : key;
+        tex = this.textures.get(resolved + '#opaque') ?? this.textures.get(resolved) ?? null;
+      }
+      if (!tex) { allResolved = false; continue; }
+      const cut = !!this._cutoutArt?.has(tex);
+      const emit = !!this._emitterArt?.has(tex);
+      sm._evCut = cut;
+      sm._evEmit = emit;
+      if (cut) { sm._evTex = tex; anyCut = true; }
+      if (emit) anyEmit = true;
+    }
+    mesh._evAnyEmit = anyEmit;
+    mesh._evAnyCut = anyCut;
+    if (allResolved) { mesh._evShGen = this._texGen; mesh._evShRemap = texRemap; }
+  }
   recordShadowTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize) { if (this._casting && surface?.vao) this._shadows.recordTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize); }
   recordShadowBillboards(batches, camRight, camUp) { if (this._casting && batches?.length) this._shadows.recordBillboards(batches, this._flatWind, camRight, camUp, this._windfall); }
   // Bodies draw only through the sprite target, which records no shadow casters, so their draw records them here.
@@ -4026,6 +4056,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const key = textureKeyOf(archive, record, opts);
     this._uploadSink?.(false, key);
     if (opts.cutout) this._markCutout(this.textures.get(key));
+    if (opts.emitter) this._markEmitter(this.textures.get(key));
     if (color32?.pending) { if (!this.textures.has(key)) color32.pending(); return this.textures.get(key) ?? null; }
     if (this.textures.has(key)) {
       // A stand-in's placeholder never owns the key; a real picture asked for later replaces it.
@@ -4211,7 +4242,11 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const subMeshes = model.subMeshes.map((sm, i) => ({ ...sm, _bounds: measured ? measured.subs[i] : boundsOf(model.positions, model.indices, sm.startIndex, sm.primitiveCount * 3) }));
     // Sub-meshes are copied, because drawMesh stamps cache fields on them and a caller's may be frozen.
     const bundle = /** @type {any} */ ({ vao, subMeshes, buffers, triIndices: model.indices, bounds });
-    if (shadowVao) { bundle.shadowVao = shadowVao; bundle.shadowCells = shadowCells; }
+    if (shadowVao) {
+      bundle.shadowVao = shadowVao;
+      bundle.shadowCells = shadowCells;
+      if (model.shadowCellsNoEmit) bundle._shadowCellsNoEmit = true;
+    }
     return bundle;
   }
 
@@ -6764,7 +6799,10 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._use(this.program);
     this._uploadCloudShadow('mesh');
     gl.uniformMatrix4fv(this.uModel, false, modelMatrix);
-    if (!wire && !noShadow && this._casting) this._shadows.recordMesh(mesh, modelMatrix, texRemap, 1 - (this._dissolve ?? 1));
+    if (!wire && !noShadow && this._casting) {
+      this._syncShadowFlags(mesh, texRemap);
+      this._shadows.recordMesh(mesh, modelMatrix, texRemap, 1 - (this._dissolve ?? 1));
+    }
     this._bindVao(wire ? wireMesh.vao : mesh.vao);
     for (let smi = 0; smi < mesh.subMeshes.length; smi++) {
       const sm = mesh.subMeshes[smi];

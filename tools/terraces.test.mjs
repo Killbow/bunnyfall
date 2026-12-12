@@ -328,3 +328,15 @@ test('real towns: every flight lands on open ground at its own height, foot and 
     assert.ok(columns > 40, `${name}: ${columns} flight columns checked`);
   }
 });
+
+test('parapet runs merge across contiguous cells and onTerraceStep flags flights and wall margins', async () => {
+  const { onTerraceStep } = await import('../src/world/city/terraceBuild.js');
+  // Two adjacent raised tiles beside level-0 ground: 1 wall quad each + 1 merged parapet (5 quads = 10 tris) = 14 tris.
+  const merged = terraceMesh(handPlan(['10', '10']));
+  assert.equal(merged.indices.length / 3, 14, 'two contiguous edge tiles share one merged parapet with two end caps');
+  const rampPlan = handPlan(['001', '001'], { 1: { axis: 0, lo: 0, hi: S, kind: 'ramp' } });
+  assert.equal(onTerraceStep(rampPlan, 1.5 * T, 0.5 * T), true, 'point on ramp tile');
+  assert.equal(onTerraceStep(rampPlan, 0.95 * T, 0.5 * T), true, 'point within 1 m of ramp foot');
+  assert.equal(onTerraceStep(rampPlan, 1.95 * T, 1.5 * T), true, 'point within 1 m of retaining wall');
+  assert.equal(onTerraceStep(rampPlan, 0.5 * T, 1.5 * T), false, 'point in the middle of a flat tile stays clear');
+});

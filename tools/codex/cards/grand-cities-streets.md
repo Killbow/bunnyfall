@@ -54,7 +54,8 @@ traps:
   - "A classic wall picture's record 1 is plain: window bays use record 3, except the sets in WINDOWLESS_WALLS (wallSetScan.mjs)."
   - "Townhouse walls and roofs pass addStatic own = false (the climate's set); prop art passes own = true."
   - "A smoke pillar that names no footR, color, alpha or glow is the rite pillar: keep those defaults when changing riteSmoke.js."
-  - "A lamp's whole head counts as its light: glass, rune and lampIron (propEmitter) cast no shadow. A plain iron face near a flame throws shadow metres wide."
+  - "A lamp's whole head counts as its light: glass, rune, and lampIron (propEmitter) cast no shadow. StaticBatchBuilder filters them from town shadowCells (shadowCellsNoEmit), and renderer._syncShadowFlags resolves emitters before shadow recording."
+  - "planInfill and planCityProps check classicBoxes (3D classic model XZ boxes from pixelBuild) so townhouses and market halls clear overhangs and non-automap models."
 dfu: []
 tags:
   - grand-cities

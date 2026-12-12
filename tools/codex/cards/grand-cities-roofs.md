@@ -36,6 +36,7 @@ traps:
   - "Statics carry the roof as their fifth element: uploadStaticPictures and the reskin pass it to keyFor, or roofs lose their material."
   - "A flared gable narrows under the ridge's end: caps are drawn in until the roof runs under both feet."
   - "The desert's plaster has no snow twin: record 21 serves both seasons."
+  - "addCityTextures and addPropTextures must run before homeRemapWithRoof calls getTexture(99189), and vendorTextureStandIn.recordCount reads vendorRecordCount live so early lookups never freeze recordCount at 0."
 dfu: []
 tags:
   - grand-cities

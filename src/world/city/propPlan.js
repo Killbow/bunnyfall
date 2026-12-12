@@ -55,7 +55,7 @@ export const PROP_FOOT = Object.freeze({
   flowerTub: { c: [0, 0], h: [0.45, 0.45] }, lanternPost: { c: [0, 0], h: [0.2, 0.2] }, runeLantern: { c: [0, 0], h: [0.2, 0.2] },
   fountain: { c: [0, 0], h: [2.15, 2.15] }, statue: { c: [0, 0], h: [1.2, 1.2] }, marketCross: { c: [0, 0], h: [1.25, 1.25] },
   well: { c: [0, 0], h: [1.15, 0.85] }, pillory: { c: [0, -0.15], h: [1.25, 1.1] }, bannerPole: { c: [0, 0], h: [0.3, 0.3] },
-  marketHall: { c: [0, 0], h: [5.8, 3.8] }, marketHallSmall: { c: [0, 0], h: [4.45, 3.8] },
+  marketHall: { c: [0, 0], h: [6.4, 4.4] }, marketHallSmall: { c: [0, 0], h: [5.0, 4.4] },
 });
 
 /**
@@ -67,13 +67,13 @@ export const PROP_FOOT = Object.freeze({
 /**
  * @param {{ loc: { width: number, height: number, blocks: any[] }, rank: number, town: number,
  *   nav: { grid: Uint8Array, width: number, height: number }, buildings: PropBuilding[],
- *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][], stats?: Record<string, number> | null }} o
- *   `nav`: the walkers' grid (cityNavigation.js, the terraces already cut); `avoid`: rects [x0, z0, x1, z1] kept free;
- *   `spots`: points [x, z, r] kept free (flats, boards, lights); `stats` counts each piece's refusals by reason.
+ *   groundAt?: (x: number, z: number) => number, avoid?: number[][], spots?: number[][], classicBoxes?: number[][], stats?: Record<string, number> | null }} o
+ *   `nav`: the walkers' grid (cityNavigation.js, terraces already cut). `avoid` rects [x0, z0, x1, z1], `spots`
+ *   points [x, z, r], and `classicBoxes` (classic 3D XZ boxes) stay clear; `stats` counts refusals by reason.
  * @returns {{ props: PropPlacement[], cells: number[], squares: { x: number, z: number, r: number }[] }} `cells`: the grid
  *   cells the ground pieces stand on; `squares` the open paved grounds, largest first (middle, reach)
  */
-export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () => 0, avoid = [], spots = [], stats = null }) {
+export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () => 0, avoid = [], spots = [], classicBoxes = [], stats = null }) {
   const L = PROP_LAW, W = nav.width, H = nav.height, props = /** @type {PropPlacement[]} */ ([]), taken = new Uint8Array(W * H);
   if (rank < RANK.village) return { props, cells: [], squares: [] };
   const rand = mulberry32((town ^ 0x5eed7) >>> 0);
@@ -114,10 +114,24 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
   /** A refusal, counted by piece and reason in `stats` when given. @returns {null} */
   const no = (name, why) => { if (stats) stats[`${name} ${why}`] = (stats[`${name} ${why}`] ?? 0) + 1; return null; };
   /** The cells a ground piece would stand on, or null where it does not fit. */
-  const fit = (name, x, z, yaw, { pad = 0.3 } = {}) => {
+  const fit = (name, x, z, yaw, { pad = 0.3, checkClassic = true } = {}) => {
     const f = PROP_FOOT[name], cs = Math.cos(yaw), sn = Math.sin(yaw);
     const cx = x + f.c[0] * cs + f.c[1] * sn, cz = z - f.c[0] * sn + f.c[1] * cs, hx = f.h[0] + pad, hz = f.h[1] + pad;
     const ex = Math.abs(hx * cs) + Math.abs(hz * sn), ez = Math.abs(hx * sn) + Math.abs(hz * cs), out = [];
+    if (checkClassic && classicBoxes.length) {
+      const bx0 = cx - ex, bx1 = cx + ex, bz0 = cz - ez, bz1 = cz + ez;
+      for (const b of classicBoxes) {
+        if (b[2] <= bx0 || b[0] >= bx1 || b[3] <= bz0 || b[1] >= bz1) continue;
+        // Transform the classic box's four corners into the piece's local frame for a tight oriented test.
+        let loX = Infinity, hiX = -Infinity, loZ = Infinity, hiZ = -Infinity;
+        for (const [px, pz] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) {
+          const lx = (px - cx) * cs - (pz - cz) * sn, lz = (px - cx) * sn + (pz - cz) * cs;
+          if (lx < loX) loX = lx; if (lx > hiX) hiX = lx;
+          if (lz < loZ) loZ = lz; if (lz > hiZ) hiZ = lz;
+        }
+        if (hiX > -hx && loX < hx && hiZ > -hz && loZ < hz) return no(name, 'classic');
+      }
+    }
     for (let gy = cellOf(cz - ez); gy <= cellOf(cz + ez); gy++) for (let gx = cellOf(cx - ex); gx <= cellOf(cx + ex); gx++) {
       const mx = gx * NAV_CELL + HALF_CELL - cx, mz = gy * NAV_CELL + HALF_CELL - cz, lx = mx * cs - mz * sn, lz = mx * sn + mz * cs;
       if (Math.abs(lx) > hx + HALF_CELL || Math.abs(lz) > hz + HALF_CELL) continue;
@@ -164,7 +178,7 @@ export function planCityProps({ loc, rank, town, nav, buildings, groundAt = () =
       const w = -side * (d.half + 0.45), at = [d.mid[0] + d.along[0] * w + d.n[0] * 0.48, d.top + 0.3 - 0.33, d.mid[2] + d.along[2] * w + d.n[2] * 0.48];
       wallPiece('wallLantern', w, d.top + 0.3, { kind: 'oil', at });
     }
-    const ground = (name, w, out, turn = 0) => put(name, d.mid[0] + d.along[0] * w + d.n[0] * out, d.mid[2] + d.along[2] * w + d.n[2] * out, yaw + turn, { pad: 0.15 });
+    const ground = (name, w, out, turn = 0) => put(name, d.mid[0] + d.along[0] * w + d.n[0] * out, d.mid[2] + d.along[2] * w + d.n[2] * out, yaw + turn, { pad: 0.15, checkClassic: false });
     if (b.type === BT.Tavern) ground('bench', -side * (d.half + 1.5), 0.6) ?? ground('bench', side * (d.half + 1.5), 0.6);
     if (STOCKED.has(b.type ?? -1) && r() < 0.6) ground(r() < 0.5 ? 'barrels' : 'crates', side * (d.half + 1.6), 1.0) ?? ground('crates', -side * (d.half + 1.6), 1.0);
     if (isResidence(b.type ?? -1) && r() < L.tubShare) ground('flowerTub', side * (d.half + 0.8), 0.6);

@@ -35,6 +35,7 @@ import { skyMinutes } from '../world/worldTick.js';
 import { startPrograms } from '../render/glProgram.js';
 import { SUNBABY_WEATHER } from '../world/sunbabySky.js';
 import { TERRAIN_SIZE } from '../world/terrainSampler.js';
+import { terraceLiftLocal } from '../world/city/terraceBuild.js';
 import { warmPrograms } from '../render/warmPrograms.js';
 
 /** @param {any} shared */
@@ -84,13 +85,14 @@ export function createWorldWeather(shared) {
     height(p, lx, lz) {
       if (p.deepWaters && shared.deepWaters) { const f = shared.deepWaters.floorLocalY(p, lx, lz); if (f != null) return f; }
       const stride = p._stride ?? 1, h = surfaceHeightAt(p.samples, lx, lz, stride), d = p._bed?.depths, g = 128 / stride + 1;
-      return d ? h - gridValueAt(d, g, g, shared.tileSide * stride, lx, lz) : h;
+      const base = d ? h - gridValueAt(d, g, g, shared.tileSide * stride, lx, lz) : h;
+      return p.terraces ? base + terraceLiftLocal(p.terraces, lx, lz) : base;
     },
     normal: (p, lx, lz, out) => (p.groundNormals && (p._stride ?? 1) === 1 ? surfaceNormalAt(p.groundNormals, lx, lz, out) : surfaceNormalFromSamples(p.samples, lx, lz, p._stride ?? 1, out)),
     tileMap: (p) => p._dwBytes ?? p.tilemapBytes,
     climate: (p) => maps.getClimateIndex(p.px, p.py),
     mapPixel: (p) => ({ x: p.px, y: p.py }),
-    stamp: (p) => `${p._stride ?? 1}/${snowIdOf(p._dwBytes ?? p.tilemapBytes)}/${snowIdOf(p.deepWaters)}/${snowIdOf(p._bed?.depths)}`,
+    stamp: (p) => `${p._stride ?? 1}/${snowIdOf(p._dwBytes ?? p.tilemapBytes)}/${snowIdOf(p.deepWaters)}/${snowIdOf(p._bed?.depths)}/${snowIdOf(p.terraces)}`,
     bare: (p, lx, lz) => (!!p.deepWaters && carvedFloorLocalY(p.deepWaters, lx, lz) != null)
       || (riversOnField() && waterNear(p.px * 128 + lx / 6.4, (500 - p.py) * 128 + lz / 6.4, 0.5)),
     roads(p) {

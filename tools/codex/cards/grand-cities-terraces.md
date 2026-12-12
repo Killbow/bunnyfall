@@ -37,8 +37,9 @@ invariants:
 traps:
   - "A cut-off pocket moves, never the main terrace: lowering the high side of every cut collapsed whole towns."
   - "Every pass that lowers tiles moves whole units (setUnit, members), or a building splits across levels."
-  - "Holding every pond's rim low sank Castle Daggerfall into its moat: only a pond still sealed gets a rim."
-  - "heightAt, surfaceAt and the grass read the lift through terraceLiftLocal; snow (worldWeather) does not yet."
+  - "Holding every pond's rim low sank Castle Daggerfall into its moat: only small units ringed solely by water stay at level 0, and sealed ponds get a low rim."
+  - "heightAt, surfaceAt, grass, and snowfall (worldWeather) all read the lift through terraceLiftLocal; onTerraceStep suppresses classic RMB nature flats on flights and within 1 m of retaining walls."
+  - "Contiguous parapet cells merge along each edge line in terraceKit.js; plinth lookups use a tile grid map."
   - "The tops are a terrain surface that owns its index buffer (createTerrainSurface own), freed with ownMeshes."
 dfu: []
 tags:

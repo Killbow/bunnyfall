@@ -179,3 +179,24 @@ export function drawnFloor(plan, x, z, baseY, terrainY) {
   const rise = plan ? terraceHeight(plan, x, z) : 0;
   return rise > 1e-4 ? baseY + rise : terrainY;
 }
+
+/**
+ * Whether a point in the town's frame sits on a terrace flight, within `margin` meters of a flight, or within `margin`
+ * meters of a retaining wall step. Used to suppress classic RMB trees and rocks that would otherwise float on stairs
+ * or clip into retaining walls.
+ * @param {TerracePlan | null | undefined} plan @param {number} x @param {number} z @param {number} [margin]
+ */
+export function onTerraceStep(plan, x, z, margin = 1.0) {
+  if (!plan) return false;
+  const T = plan.tile, tw = plan.tw, th = plan.th;
+  const i = Math.floor(x / T), j = Math.floor(z / T);
+  if (i < 0 || j < 0 || i >= tw || j >= th) return false;
+  const t = i + j * tw;
+  if (plan.ramps.has(t)) return true;
+  const lx = x - i * T, lz = z - j * T, l = plan.level[t];
+  if (lx < margin && i > 0 && (plan.ramps.has(t - 1) || Math.abs(plan.level[t - 1] - l) >= 1)) return true;
+  if (lx > T - margin && i + 1 < tw && (plan.ramps.has(t + 1) || Math.abs(plan.level[t + 1] - l) >= 1)) return true;
+  if (lz < margin && j > 0 && (plan.ramps.has(t - tw) || Math.abs(plan.level[t - tw] - l) >= 1)) return true;
+  if (lz > T - margin && j + 1 < th && (plan.ramps.has(t + tw) || Math.abs(plan.level[t + tw] - l) >= 1)) return true;
+  return false;
+}

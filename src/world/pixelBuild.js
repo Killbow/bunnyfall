@@ -35,15 +35,15 @@ import { flatBatchAabb, localAabb, transformedAabb } from '../render/frustum.js'
 import { floraSwayOf } from '../weather/windDrive.js';
 import { footRectsAt } from '../homes/homeYards.js';
 import { FOREST_HIDDEN_LOCATION_TYPES, populatesWanderingNpcs, cityTowersOn, cityStoreysOn, cityTerracesOn, cityInfillOn, cityPropsOn, cityYardsOn, cityPavingOn, cityStepsOn, cityCrowdsOn, cityRoofsOn, cityRoofDressingOn } from '../scenes/shared.js';
-import { raiseCityTowers } from './city/cityTowerBuild.js';
+import { addCityTextures, raiseCityTowers } from './city/cityTowerBuild.js';
 import { uploadStaticPictures } from './staticPictures.js';
-import { raiseCityStreets } from './city/cityStreetBuild.js';
+import { addPropTextures, raiseCityStreets } from './city/cityStreetBuild.js';
 import { CROWD_ARCHIVE } from './city/crowdPlan.js';
 import { paveTownPixel } from './city/townPaving.js';
 import { raiseKerbs } from './city/kerbBuild.js';
 import { carveTowerFeet } from './city/groundTowers.js';
 import { townStoreys } from './city/storeys.js';
-import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal, drawnFloor } from './city/terraceBuild.js';
+import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, terraceLiftLocal, drawnFloor, onTerraceStep } from './city/terraceBuild.js';
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
@@ -76,7 +76,8 @@ import { FOREST_STAMP, isTreeRecord, sinkFelled } from '../professions/treeHost.
 import { isWardenTown } from '../travel/wagonWarden.js';
 import { hangsOffCleared, isWodShrub, rockSeatDrop, supportsFirst, WOD_ROCK_SITES, wodLightPosition, wodLightProperties } from './wodLocationObjects.js';
 import { isYardTown } from './merchantYards/merchantYards.js';
-import { keyResolver, StaticBatchBuilder } from '../render/staticBatch.js';
+import { keyResolver, SHADOW_CELL_SIZE, StaticBatchBuilder } from '../render/staticBatch.js';
+import { propEmitter } from './city/propArt.js';
 import { biomeRemap, withBiome, cityStyle } from './city/biomeLook.js';
 import { townRoofs, withRoof, homeRemapWithRoof } from './city/roofLaw.js';
 import { dressBuilding } from './city/roofDress.js';
@@ -394,7 +395,7 @@ export function createPixelBuild(host) {
     const cromwarkDamage = { roofless: 0, breached: 0, collapsed: 0 };
     const pixelRuinKeys = new Set();
     const models = [];
-    const staticBuilder = new StaticBatchBuilder();
+    const staticBuilder = new StaticBatchBuilder({ shadowCell: SHADOW_CELL_SIZE, skipShadow: propEmitter });
     const biome = biomeRemap(townClimateBase, pixelSeason === SEASON.Winter);   // the town's own pieces by climate (biomeLook.js)
     const resolveTexKey = withBiome(keyResolver(texRemap), biome);
     const ownTexKey = withBiome(keyResolver(NO_CLIMATE_REMAP), biome);
@@ -415,6 +416,7 @@ export function createPixelBuild(host) {
     let lefaySpot = null;
     let cityTowerGround = null;
     let cityStreetCells = null;
+    let cityStreetNav = null;
     let personBatches = null;
     let locBlocks = null;
     let witchFloor = null;
@@ -428,6 +430,7 @@ export function createPixelBuild(host) {
     const pixelBuildingKeys = new Set();
     /** @type {Map<number, {at: number[], box: number[], rects: number[][]}>} */
     const pixelHomeFrames = new Map();
+    const pixelClassicBoxes = [];
     const pixelDungeonDoors = [];
     if (dfLocation) {
       setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
@@ -439,6 +442,10 @@ export function createPixelBuild(host) {
       witchFloor = locLocal[1] + BLOCK_FLATS_OFFSET_Y * GLOBAL_SCALE;
       locOrigin = [locLocal[0], locLocal[1], locLocal[2]];
       homeTown = (dfLocation.mapTableData?.mapId ?? 0) >>> 0;
+      if (!wasteR && (cityRoofsOn() || cityRoofDressingOn() || cityTowersOn() || cityTerracesOn() || cityInfillOn() || cityPropsOn() || cityYardsOn() || cityPavingOn() || cityStepsOn() || cityCrowdsOn())) {
+        addCityTextures();
+        addPropTextures();
+      }
       roofAt = cityRoofsOn() && !wasteR ? townRoofs(loc, { town: homeTown, climate: townClimateBase }) : null;   // GRAND CITIES: roofs (world/city/roofLaw.js)
       roofDressOn = cityRoofDressingOn() && !wasteR;
       made.roofFlues = roofFlues;
@@ -507,6 +514,9 @@ export function createPixelBuild(host) {
           if (ruined) cromwarkDamage[ruined.ruin]++;
           const box = transformedAabb(cpu !== originalCpu ? localAabb(cpu.positions) : archAabb(placed.modelIdNum, cpu.positions), local);
           unionBox(box);
+          if (!isCityGate(placed.modelIdNum) && box[4] - box[1] > 0.6 && box[3] - box[0] >= 0.5 && box[5] - box[2] >= 0.5) {
+            pixelClassicBoxes.push([box[0] - locLocal[0], box[2] - locLocal[2], box[3] - locLocal[0], box[5] - locLocal[2]]);
+          }
           const entry = { gpu, local, _box: box, _order: placed.modelIdNum, _ruin: ruined?.ruin ?? null };
           if (climateFree) entry.texRemap = NO_CLIMATE_REMAP;
           const homeKey = Number.isSafeInteger(placed.recordIndex) ? makeBuildingKey(b.x, b.y, placed.recordIndex) : null;
@@ -617,7 +627,9 @@ export function createPixelBuild(host) {
           });
         }
         for (const [n, flat] of blockFlats.entries()) {
-          const up = terr.groundAt(b.originX + flat.x, b.originZ + flat.z);
+          const tx = b.originX + flat.x, tz = b.originZ + flat.z;
+          if (terracePlan && isNatureArchive(flat.archive) && onTerraceStep(terracePlan, tx, tz)) continue;
+          const up = terr.groundAt(tx, tz);
           if (desolate && (isStandFlat(flat.archive, flat.record) || flat.archive === ANIMALS_ARCHIVE || flat.archive === LIGHTS_ARCHIVE || flat.archive === 301)) continue;
           if (flat.archive === ANIMALS_ARCHIVE && ANIMAL_SOUND_BY_RECORD[flat.record] != null) {
             pixelAnimals.push({
@@ -687,28 +699,31 @@ export function createPixelBuild(host) {
         // buildings do): a raised top's slab, else the terrain mesh's own triangles. The pieces and the crowd stand on it.
         const clampT = (v) => Math.max(0, Math.min(TERRAIN_SIZE, v));
         const floorAt = (x, z) => drawnFloor(terracePlan, x, z, 0, surfaceHeightAt(samples, clampT(x + locLocal[0]), clampT(z + locLocal[2])) - locLocal[1]);
-        const st = raiseCityStreets({ loc, town: homeTown, roofOf: (k) => roofByKey.get(k) ?? null, origin: locLocal, frames: pixelHomeFrames, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
+        const st = raiseCityStreets({ loc, town: homeTown, roofOf: (k) => roofByKey.get(k) ?? null, origin: locLocal, frames: pixelHomeFrames, classicBoxes: pixelClassicBoxes, townBuildings: cityTowerGround?.townBuildings ?? null, skip: pixelRuinKeys, terracePlan, groundAt: terr.groundAt, floorAt, towerGround: cityTowerGround?.ground, keepSites: keepCells, enhancedWater: waterSwitchOn(), carve: lefaySpot ? (n) => carveLefay(n, lefaySpot) : null,
           avoid: pixelBoards.filter((bd) => bd.box).map((bd) => [bd.box[0] - locLocal[0] - 1, bd.box[2] - locLocal[2] - 1, bd.box[3] - locLocal[0] + 1, bd.box[5] - locLocal[2] + 1]), infill: cityInfillOn(), props: cityPropsOn(), yards: cityYardsOn(), stairs: cityStepsOn(), crowds: cityCrowdsOn(), climate: townClimateBase, race: walkerRace(climate?.people, dfLocation.regionIndex), addStatic, unionBox, lights: pixelLights,
           collide: (m, M) => late.add(key, m.positions, m.indices, M, { translation: onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0])) }) });
-        cityStreetCells = st.cells; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
+        cityStreetCells = st.cells; cityStreetNav = st.nav ?? null; made.runeLights = st.runeLights; made.cityStreets = st.at; made.cityStyle = cityStyle(townClimateBase);
         console.log(`[city] ${dfLocation.name}: ${st.houses} townhouses, ${st.bridges} bridges, ${st.bunting} bunting, ${st.yards} yards, ${st.props} street pieces, ${st.stairs} of ${st.hung} hung doors stepped ${JSON.stringify(st.refused)}, ${st.at.landmarks.filter((m) => m[3] === 6).length} market hall ${JSON.stringify(Object.fromEntries(Object.entries(st.propsRefused).filter(([k]) => k.startsWith('marketHall'))))}`);
       }
       if (!wasteR && cityPavingOn()) made.cityKerbs = raiseKerbs({ dfLocation, loc, bytes: tilemapBytes, tileOrigin: tilePos, origin: locLocal, groundAt: terr.groundAt, frames: pixelHomeFrames, skip: pixelRuinKeys, walls: made.cityStreets?.walls, addStatic, unionBox });   // GRAND CITIES: kerbs and gutters (world/city/kerbBuild.js)
 
       if (populatesWanderingNpcs(dfLocation.mapTableData.locationType) && !cromwarkDesolateAt(maps, px, py)) {
         await ensurePersonTex();
-        const nav = new CityNavigation(loc.width, loc.height);
-        for (const b of loc.blocks) {
-          const srcTiles = b.dfBlock.rmbBlock.fldHeader.groundData.groundTiles;
-          nav.setBlockData(b.x, b.y, b.dfBlock.rmbBlock.fldHeader.autoMapData,
-            (tx, ty) => srcTiles[tx][ty].textureRecord, { enhancedWater: waterSwitchOn() });
+        let nav = cityStreetNav;
+        if (!nav) {
+          nav = new CityNavigation(loc.width, loc.height);
+          for (const b of loc.blocks) {
+            const srcTiles = b.dfBlock.rmbBlock.fldHeader.groundData.groundTiles;
+            nav.setBlockData(b.x, b.y, b.dfBlock.rmbBlock.fldHeader.autoMapData,
+              (tx, ty) => srcTiles[tx][ty].textureRecord, { enhancedWater: waterSwitchOn() });
+          }
+          if (lefaySpot) carveLefay(nav, lefaySpot);
+          if (yardSites?.length) carveYards(nav, yardSites);
+          if (portSites?.length) carveYards(nav, portSites);
+          if (cityTowerGround?.ground.length) carveTowerFeet(nav, cityTowerGround.ground);
+          if (terracePlan) carveTerraces(nav, terracePlan);
+          if (cityStreetCells) for (const c of cityStreetCells) nav.grid[c] = 0;
         }
-        if (lefaySpot) carveLefay(nav, lefaySpot);
-        if (yardSites?.length) carveYards(nav, yardSites);
-        if (portSites?.length) carveYards(nav, portSites);
-        if (cityTowerGround?.ground.length) carveTowerFeet(nav, cityTowerGround.ground);
-        if (terracePlan) carveTerraces(nav, terracePlan);
-        if (cityStreetCells) for (const c of cityStreetCells) nav.grid[c] = 0;
         personBatches = new Map();
         made.personBatches = personBatches;
         const personCollider = {
@@ -1357,7 +1372,7 @@ export function createPixelBuild(host) {
       let table = turns ? await reskinRemap(p.texRemap, law, lawOf, pipeline) : p.texRemap;
       if (table !== p.texRemap && sameTable(table, p.texRemap)) table = p.texRemap;
       if (table !== p.texRemap && sk.statics) {
-        const merge = new StaticBatchBuilder(), biome = biomeRemap(p.townClimate, pixelSeason === SEASON.Winter);
+        const merge = new StaticBatchBuilder({ shadowCell: SHADOW_CELL_SIZE, skipShadow: propEmitter }), biome = biomeRemap(p.townClimate, pixelSeason === SEASON.Winter);
         const resolve = withBiome(keyResolver(table), biome), own = withBiome(keyResolver(NO_CLIMATE_REMAP), biome), winter = pixelSeason === SEASON.Winter;
         const keyFor = (o, roof) => (o ? own : withRoof(resolve, roof, winter));
         await uploadStaticPictures(sk.statics, keyFor, { getTexture: pipeline.getTexture, uploadRecord: pipeline.uploadRecord, has: (k) => renderer.textures.has(k) || renderer.textures.has(`${k}#opaque`) });
