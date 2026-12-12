@@ -1268,6 +1268,7 @@ export function createPixelBuild(host) {
       _bed: bed,
       groundNormals: labGrass && stride === 1 ? normals : null,
       population, locOrigin, personBatches,
+      fishGround: population && locBlocks && dfLocation ? { blocks: locBlocks, mapId: dfLocation.mapTableData?.mapId ?? 0, race: walkerRace(climate?.people, dfLocation.regionIndex), name: dfLocation.name } : null,   // Fishing NPCs (characters/fishers)
       lefay: lefaySpot,
       merchantYards: yardSites,
       portSites, lighthouseGround,

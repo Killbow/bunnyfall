@@ -12,6 +12,7 @@ import { playerEntity } from '../../characters/playerEntity.js';
 import { raidFrame as raidingPartiesFrame } from '../../worldEvents/raidingParties.js';
 import { residentWalkerActor } from '../../characters/rosterBodies.js';
 import { UP_Y } from '../../world/mat4.js';
+import { inViewOf } from '../../characters/fishers/fishersHost.js';
 
 /** @param {any} shared */
 export function createPeopleFrame(shared) {
@@ -87,6 +88,10 @@ export function createPeopleFrame(shared) {
     };
     framePopulation();
     if (shared.garrisonPatrols) livePersonBatches.push(...shared.garrisonPatrols.frame(townTalk.overlayActive ? 0 : dt, (p) => { const t = state.pixelTranslation(p.px, p.py); return [cam.pos[0] - t[0] - p.locOrigin[0], cam.pos[1] - t[1], cam.pos[2] - t[2] - p.locOrigin[2]]; }));
+    if (shared.fishers) {
+      livePersonBatches.push(...shared.fishers.frame(townTalk.overlayActive ? 0 : dt, cam.pos, camRight, inViewOf(proj, view)));
+      for (const s of shared.fishers.seats()) { const seat = town.seat(_livePersons.length); seat.person = s.person; seat.pos = s.pos; _livePersons.push(seat); }
+    }
     if (shared.familyStreet) { shared.familyStreet.end(townTalk.overlayActive ? 0 : dt, cam.pos); livePersonBatches.push(...shared.familyStreet.batches()); }
     folkStreet.draw(canvas, proj, view, mwv.eye, townTalk.overlayActive ? 0 : dt);
     livingWays.frame(); livingMemoFresh();

@@ -76,8 +76,9 @@ export function createFoesWorld(shared) {
 
   const _guardPool = () => ((shared.modes?.mode ?? 'exterior') !== 'exterior' ? [] : _livePersons.map(({ person, pos }) => ({
     pos, fwdYaw: person.facingYaw, guard: person.guard, person,
-    live: ((living) => () => _streetHolds(person, living))(person.living),
+    live: shared.fishers?.owns(person) ? () => shared.fishers.alive(person) : ((living) => () => _streetHolds(person, living))(person.living),
     disable: () => {
+      if (shared.fishers?.owns(person)) { shared.fishers.kill(person); return; }
       for (const p of built.values()) {
         const it = p.population?.pool.find((i) => i.person === person);
         if (it) { it.person.release(); it.active = false; it.scheduleEnable = false; it.scheduleRecycle = false; it.visible = false; return; }

@@ -549,6 +549,14 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['foraging']),
     }),
     Object.freeze({
+      title: 'Fishing NPCs',
+      version: '1.0.4',
+      author: 'makotojo10',
+      get what() { return t('credits.fishingNpcs.what', 'Townsfolk fish at the ponds, lakes and docks inside towns by day, then pack up and walk home in the evening.'); },
+      get terms() { return t('credits.fishingNpcs.terms', 'The standard version, ported by hand from the mod\u2019s code, with its own sprites. The mod states no licence; its author\u2019s permission is not yet recorded.'); },
+      vendor: Object.freeze(['fishing-npcs']),
+    }),
+    Object.freeze({
       title: 'Dungeon Traps',
       version: '1.2.1',
       author: 'GoatBoy-11',
