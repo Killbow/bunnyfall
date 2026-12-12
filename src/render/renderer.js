@@ -1315,6 +1315,16 @@ export class Renderer {
 
   constructor(canvas) {
     this.canvas = canvas;
+    // The CSS size is read when the window or the canvas reports a change, not every frame (a read forces layout).
+    this._cssW = canvas.clientWidth; this._cssH = canvas.clientHeight;
+    const RO = globalThis.ResizeObserver;
+    this._sizeDirty = typeof RO === 'undefined';
+    if (!this._sizeDirty) {
+      const mark = () => { this._sizeDirty = true; };
+      new RO(mark).observe(canvas);
+      globalThis.addEventListener?.('resize', mark);
+    }
+    this._sizeAlways = this._sizeDirty;
     // Prefer the discrete GPU on dual-GPU machines; the desktop app requests the same at launch.
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 required');
@@ -4306,8 +4316,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._lastVao = null;
     this._csUploaded = {};
     const gl = this.gl;
-    const w = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
+    if (this._sizeDirty) {
+      this._sizeDirty = this._sizeAlways;
+      this._cssW = this.canvas.clientWidth; this._cssH = this.canvas.clientHeight;
+    }
+    const w = this._cssW;
+    const h = this._cssH;
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
