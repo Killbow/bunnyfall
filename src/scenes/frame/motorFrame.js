@@ -280,6 +280,7 @@ export function createMotorFrame(shared) {
         // DFU's own script-order indeterminacy between InputManager.Update
         // and PlayerMotor.Update.
         const axes = stepWalkAxes(moveAxes, player, mv, dt, _overlayHeld);
+        if (!_overlayHeld && !shared._travelDrive) worldAddons.run('motorAxes', axes, mv, cam.yaw);   // TOWN-GO: the walk to a building picked on the town map (travel/townGo.js)
         // TO1: THE AUTOPILOT DRIVES. Its Update answers two numbers -
         // the yaw the body should face and the forward force - and the
         // mod applies them straight to the player controller

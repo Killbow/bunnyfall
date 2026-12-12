@@ -115,6 +115,7 @@ export function createHudFrame(shared) {
       o.sd = sdCompassMark();
       o.eventBoss = _mode() === 'exterior' ? shared.eventPillar?.bossMark?.(enchantFeet()) ?? null : null;
       o.quest = vendorCompassMark() ?? townQuestCompassMark() ?? questCompassMark();
+      o.track = shared.townGo?.compassTrack() ?? null;   // TOWN-GO: the building picked on the town map
       o.party = partyCompass();
       o.ships = navalOn() && _mode() === 'exterior' ? shared.naval?.compassShips() ?? null : null;
       o.boats = csaRuntime && _mode() === 'exterior' ? boatCompassPoints(csaRuntime.AllBoats, csaBoatUnderMe(), enchantFeet(), state, TERRAIN_SIZE) : null;

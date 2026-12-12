@@ -343,6 +343,8 @@ export function attachTip(el, content) {
  * @param {{ label: string, onPress?: () => void, kind?: 'danger', disabled?: boolean, note?: string, title?: string }[]} o.items
  * @param {{ x: number, y: number }} [o.at]
  * @param {HTMLElement} [o.anchor]
+ * @param {string|null} [o.label]
+ * @param {Document|null} [o.doc]
  */
 export function openMenu({ items = [], at = null, anchor = null, label = null, doc = null } = {}) {
   const d = doc ?? anchor?.ownerDocument ?? globalThis.document;
