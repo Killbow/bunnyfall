@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- Fixed: F7, F10, right Alt, and Ctrl or Alt with single-bound keys (when pointer-locked and bound alone) no longer trigger browser shortcuts during play.
 - Changed: The desktop app now caches build file lookups per run and sends cache headers, while still checking ARENA2 files on each request.
 - Changed: In the desktop app with VSync off, frame pacing no longer uses a timer on every frame, and the Frame Rate Cap is read only when changed.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
