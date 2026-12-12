@@ -61,12 +61,15 @@ export class QuestOfferFlow {
     return { kind: 'close' };
   }
 
-  offerNamedQuest(questName, factionId = 0) {
+  // `retry` (Forts of Daggerfall, mods/forts/quests/fortQuestOffers.js): a quest that reads wrongly here is read again, up to
+  // eight times (an unstarted quest is simply dropped).
+  offerNamedQuest(questName, factionId = 0, { retry = null } = {}) {
     this.offeredQuest = null;
     this.menu = false;
     this._guild = null;
     this._guildCtx = { guildGroup: null, buildingFactionId: factionId };
     this.offeredQuest = this.questLists.getQuest(questName, factionId);
+    for (let i = 0; retry && this.offeredQuest && i < 8 && !retry(this.offeredQuest); i++) this.offeredQuest = this.questLists.getQuest(questName, factionId);
     // A null quest returns no step at all, so the daedra summoning reads it as no quest before it spends gold.
     if (!this.offeredQuest) return null;
     return this._offerQuest();
