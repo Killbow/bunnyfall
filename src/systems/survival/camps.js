@@ -22,6 +22,8 @@ import { REST_KIND } from './rest.js';
 import { hearthNear, hearthAabb } from './hearth.js';
 import { adoptLight } from '../../render/lightId.js';
 import { hasBag } from '../../net/bagLaw.js';
+import { campGearOf } from '../../travel/roadCamp.js';
+import { JOURNEY_STAMINA_TEXT, noteRoadNight } from '../../travel/journeyStamina.js';
 
 export const FIRE_LIGHT_UP = 0.6;
 export const FIRE_HALF = 0.5;
@@ -393,10 +395,42 @@ export function createCamps({
       return true;
     }
     const r = spendCampNight(best.rec, now(), fieldCook?.() === true);
+    if (r.kept || r.spent) roadNight();
     if (r.kept) return true;
     if (!r.spent) return false;
     if (r.empty) { say(best.rec.jar ? CAMP_TEXT.embersOut : best.rec.kind === CAMP_KIND.Fire ? CAMP_TEXT.outOfFuel : CAMP_TEXT.campWorn); unmount(best); }
     onChanged?.();
+    return true;
+  }
+  // A night at one's own camp out in the open makes the next travel day cheaper (travel/journeyStamina.js).
+  function roadNight() {
+    const p = place?.() ?? {};
+    if (p.insideBuilding || p.insideDungeon || p.inTown || !entity) return;
+    if (noteRoadNight(entity, now())) say(JOURNEY_STAMINA_TEXT.roadRested);
+  }
+  // A journey stopped for fatigue (`worn`) asks whether to make camp on the spot; the journey's own Camp button pitches
+  // it at once. False leaves the plain message to the caller.
+  function offerRoadCamp({ worn = true } = {}) {
+    const feet = camera?.()?.feet;
+    if (!usable() || !feet || !showOverlay) return false;
+    const near = fireNear(feet);
+    const gear = near ? null : campGearOf(entity?.items);
+    if (!near && !gear) { say(worn ? `${JOURNEY_STAMINA_TEXT.worn} ${JOURNEY_STAMINA_TEXT.noGear}` : JOURNEY_STAMINA_TEXT.noGear); return true; }
+    if (!worn) return makeCampHere(gear);
+    showOverlay(new DecisionBoxWindow({ rows: [JOURNEY_STAMINA_TEXT.worn, JOURNEY_STAMINA_TEXT.ask], onYes: () => makeCampHere(gear) }));
+    return true;
+  }
+  function makeCampHere(gear) {
+    const feet = camera?.()?.feet;
+    if (feet && fireNear(feet)) { openRest?.(null); return true; }
+    const list = entity?.items ?? [];
+    if (!gear || !list.includes(gear)) return false;
+    const before = new Set(camps);
+    if (!placeItem(gear, list)) return false;
+    // A Bedroll opens the rest itself; a placed fire or tent rests through its own menu row.
+    if (isBedroll(gear)) return true;
+    const c = camps.find((x) => !before.has(x) && mine(x));
+    if (c) act(c, 'rest'); else openRest?.(null);
     return true;
   }
   function openMenu(c) {
@@ -574,7 +608,7 @@ export function createCamps({
   }
 
   return {
-    placeItem, ride, tick, tend, batches, lights, draw, targets, hoverName, activate, openMenu, openCook, byFire, fireNear, tentNear, spendNightNear,
+    placeItem, ride, tick, tend, batches, lights, draw, targets, hoverName, activate, openMenu, openCook, byFire, fireNear, tentNear, spendNightNear, offerRoadCamp, makeCampHere,
     restPointAt, bedrollNear, packOwnFires,
     destroyAll, dropOwn, collectPixel, offsetAll, groundMoved, snapshot, restore, wireRecords, applyOwner, sweepOwners, sweepColdAbsent,
     get camps() { return camps; }, own,

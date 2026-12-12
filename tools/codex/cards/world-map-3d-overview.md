@@ -20,11 +20,15 @@ files:
   - src/travel/travelCard.js
   - src/ui/worldMap3d/worldMapRest.js
   - src/ui/worldMap3d/worldMapFx.js
+  - src/ui/worldMap3d/worldMapFind.js
+  - src/ui/worldMap3d/worldMapEvents.js
   - tools/worldMap3d.test.mjs
   - tools/worldMapTravel.test.mjs
   - tools/worldMapRest.test.mjs
   - tools/worldMapZones.test.mjs
   - tools/worldMapOverworld.test.mjs
+  - tools/worldMapFind.test.mjs
+  - tools/worldMapEvents.test.mjs
 routes: []
 tables: []
 related:
@@ -38,6 +42,10 @@ invariants:
   - "Heights are computed with the far ring's own height rule: ringHeight(byte, landforms, cliffFadeAt) relative to sea, / TERRAIN_SIZE * MAP_RELIEF (24)."
   - "Places obey checkLocationDiscovered; undiscovered ones are never drawn, labeled, searched or routed to."
   - "Discovered standalone homes (farms, wealthy homes, and poor homes), temples, and graveyards have separate layers under Getting around. Everything and Plan a trip show them at local zoom. Search can find them at any zoom."
+  - "Search lists up to 8 matches under the box (worldMapFind.js suggestPlaces: whole name, then start, then a later word, then anywhere; cities before towns before villages and sites; nearest first). Arrows move, Enter picks, Escape closes the list before it closes the map."
+  - "The left side is the events list (feedRows, sectioned by worldMapEvents.js eventSections: your quests, then within NEAR_PX of you, then the Bay, nearest first). The chips (EVENT_FILTERS, eventGroup) filter the list and dim the other pins. Pins within CLUSTER_PX on screen join one numbered pin, except at the closest zoom; a stack on one pixel stays spread."
+  - "A pin or row opens the floating card: the event at its head, then the place card for its spot. An event away from any place reads as a spot in its region, with no Set out. With nothing picked, the card is away."
+  - "The layer switches sit behind Map layers; village, home, temple and graveyard start off (QUIET_BY_DEFAULT). Layer groups fold. The open groups, the filter and the layers survive a close. Colours come from the --ui-* tokens."
   - "Set out opens the travel card in the World Map itself (worldMapTravel.js). The card shows speed, passage, rest, journey, cost, and Begin journey, computed by travel/travelCard.js (the Held Map's travel rules, shared) and handed to the same onTravel (world.js travelPicked). Carriages, ship captains and zone maps stay with the Held Map."
   - "The Overworld (O) button and the O key follow the rule of the Held Map (onTravelView offered and travelViewAllowed): they close the map, then call onTravelView through afterClose (worldMapDoor.js), once the host has cleared the window: the view drops itself on its first frame while a window is up. The button is absent when the view is refused."
   - "The world idles under the open World Map: the street gate in scenes/frame/indoorsFrame.js returns (as for streetHeld) once worldMapRests has seen it up for WORLD_MAP_REST_AFTER (3) frames, so streaming, hosts and the scene draw stop while input, online and above phases run; the first frames run in full so the HUD hides."

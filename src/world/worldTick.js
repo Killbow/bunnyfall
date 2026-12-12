@@ -53,6 +53,7 @@ installSurvivalLoot({ enabled: corpseFoodOn });
 import { normalizeReputations, NORMALIZE_INTERVAL_MINUTES, RECOVERY_INTERVAL_MINUTES } from '../justice/court.js';
 import { regionPowerUpdate } from '../guilds/regionPower.js';
 import { runSurvivalMinutes, clearSurvivalMods, pauseSurvival } from '../systems/survival/needs.js';
+import { journeyNow, journeyDrain } from '../travel/journeyStamina.js';
 import { installSurvivalIcons } from '../systems/survival/items.js';
 import '../items/ayleidStones.js';
 import '../items/gems.js';
@@ -341,7 +342,12 @@ function tickPlayerMinutesOnce({
         && !dice100(skillValue(entity, SKILLS.Swimming), rolls())) loss = FATIGUE_LOSS.Swimming;
       tallyMovementSkill(entity, SKILLS.Swimming);
     }
-    if (!entity.isResting) sinks.drainFatigue?.(Math.trunc(loss * fatigueMultiplier * FATIGUE_DRAIN_SCALE));
+    // On a journey, plain walking or running costs a travel day's share of the bar (travel/journeyStamina.js).
+    const journey = !entity.isResting && !activity.swimming && (loss === FATIGUE_LOSS.Default || loss === FATIGUE_LOSS.Running) ? journeyNow() : null;
+    const spent = journey
+      ? journeyDrain(entity, { onRoad: journey.onRoad, minutes: Math.floor(next) - Math.floor(classicMinutes), now: nowMinutes, multiplier: fatigueMultiplier })
+      : Math.trunc(loss * fatigueMultiplier * FATIGUE_DRAIN_SCALE);
+    if (!entity.isResting) sinks.drainFatigue?.(spent);
 
     removeExpiredItems(entity, Math.floor(next));
   }
