@@ -815,7 +815,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // rolls from (mine, reset) (MINE_TRAITS_RELAY_MIN, src/net/mine/mineTraits.js).
 // world301: depth tiers - cavern plan 3 with Society seals, opened by a socket's rung (`mk`), and tier difficulty
 // (MINE_CAVERN_RELAY_MIN, src/net/mine/mineTiers.js).
-export const RELAY_VERSION = 'world301';
+// world302: mine traits batch B - Gassy, Lava-veined and Abandoned dig, weighted by a mine's climate
+// (src/net/mine/mineClimates.js), rotten shoring and the `blast` word (MINE_TRAITS_RELAY_MIN).
+export const RELAY_VERSION = 'world302';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

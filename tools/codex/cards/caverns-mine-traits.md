@@ -17,12 +17,13 @@ files:
   - tools/mineTraits.test.mjs
 related:
   - caverns-mines-overview
+  - caverns-mine-traits-hazards
   - caverns-cavern-plan-and-shape
 invariants:
   - "Traits are a pure roll of (mine, reset) (`mineTraits`, `gateHash` salt 31): the page, the relay and the account service each work them out, and nothing is stored or sent. Only caverns have them (`mineIsCavern`); a dome reset has none."
   - "Motherlode is the rich-mine roll (`mineIsRich`) shown as a trait. Otherwise one trait is rolled by weight, and a second one comes 30% of the time, never clashing (`mineTraitsClash`: two creature kinds, or Settled with Brittle or Echoing)."
   - "The relay reads `mineTraitKOf`: wear (through `rockWear`), prop, alarm, forget, alarm0, wave (capped at `MINE_WAVE_MAX`, 8) and stray. `ward` drops a wave into a lit chamber in `denCalm`. The page reads foes (`MINE_TRAIT_FOE_BANDS`) and warnS. The account service reads yield (`mineTraitQty`) for drill hauls and cave veins, never XP."
-  - "The page shows and plays traits only through a world300 relay (`MINE_TRAITS_RELAY_MIN`, `online.mineTraitsOk`). At the mouth they show only once this session has heard the mine's reset (`mineTraitsKnown`), because a mine turns over weekly."
+  - "The page shows and plays traits only through a world302 relay (`MINE_TRAITS_RELAY_MIN`, `online.mineTraitsOk`). At the mouth they show only once this session has heard the mine's reset (`mineTraitsKnown`), because a mine turns over weekly."
   - "`mineTraits` in contentOff.js: off, no mine has traits."
 tags:
   - caverns

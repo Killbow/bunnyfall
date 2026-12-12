@@ -33,6 +33,7 @@ import { SURVEYOR } from '../../net/professionLaw.js';
 import { noteMineState } from './mineMouths.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { createWidowStand, WIDOW_KEY } from './widowStand.js';
+import { createMineTraitStand } from './mineTraitStand.js';
 
 export const MINE_BUCKET = 'mine:cave';
 export const MINE_EXIT = Object.freeze({ w: 3, h: 3 });
@@ -115,6 +116,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   let ropeDraws = [];
   // BUNNYFALL (2026-12-03, cavern boss): Vaskarra, stood at the first state that carries her (widowStand.js)
   let widowStand = /** @type {ReturnType<typeof createWidowStand>|null} */ (null), bossPh = /** @type {string|null} */ (null);
+  // BUNNYFALL (2026-12-12, mine traits batch B): the stood cavern's gas, vents, piles and ectoplasm (mineTraitStand.js)
+  let traitStand = /** @type {ReturnType<typeof createMineTraitStand>|null} */ (null);
   /** The ropes' draws, again, after the reached halls changed. */
   function standRopes() {
     const ctx = standCtx;
@@ -250,6 +253,11 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     const traits = traitsOn ? mineTraits(layout.mineId, layout.reset) : [];
     const traitK = traitsOn ? mineTraitKOf(layout.mineId, layout.reset) : null;
     for (const line of mineTraitArrival(traits)) say?.(line);
+    traitStand?.dispose();
+    traitStand = traitK && (traitK.hazard || traitK.piles || traitK.camp || traitK.ecto) ? createMineTraitStand({
+      ctx, layout, k: traitK, renderer, say: (x) => say?.(x), shake: (k) => shake?.(k), send: (k, f) => doors?.send?.(k, f) === true,
+      hurt: (share, dir, kind) => widow?.hurt?.(share, dir, kind), sound: (n) => sounds.say(n),
+    }) : null;
     client = createMineClient({
       layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, planks: (m) => doors?.planks?.(m) ?? 0,
       spend: async (m) => (await doors?.spend?.(m)) === true, shake: (k) => shake?.(k), fade, closeWindows: () => doors?.closeWindows?.(),
@@ -319,6 +327,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       ropes?.dispose(); ropes = null; ropeDraws = [];
       leash?.dispose(); leash = null;
       widowStand?.dispose(); widowStand = null; bossPh = null;
+      traitStand?.dispose(); traitStand = null;
       try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); if (ropeLineMesh) renderer?.destroyMesh?.(ropeLineMesh); } catch { }
       ropeMesh = null; ropeLineMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
@@ -365,6 +374,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       leashAt = t;
       if (feet) leash?.frame([feet[0], feet[1], feet[2]], dt);
       if (feet) widowStand?.frame([feet[0], feet[1], feet[2]], widow?.input?.() ?? null);
+      if (feet) traitStand?.frame([feet[0], feet[1], feet[2]]);
       const now = performance.now();
       if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset, cv: MINE_CAVERN_PLAN }); }
       client.frame();
@@ -387,7 +397,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       }
       client.heard(w);
       if (w?.k === 'st' && w.st) { rocksHost?.state(w.st.rocks); if (ropes) { const before = ropes.shown().length; ropes.state(w.st.reached); if (before || ropes.shown().length) standRopes(); } }
-      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); }
+      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); }
       // `cavernBoss` off: a relay's state may still carry her until its next tick; the page leaves her alone
       if (w?.k === 'st' && w.st?.boss && bossOn && standCtx && layout) {
         const doors = link?.() ?? null;
@@ -404,6 +414,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       for (const lamp of lampLights.values()) {
         if (Math.hypot(lamp.x - eye[0], lamp.z - eye[2]) <= range * 2) near.push(lamp.range === range ? lamp : { ...lamp, range });
       }
+      if (traitStand) near.push(...traitStand.lights(eye));
       return near;
     },
     drawDrillReadout: (/** @type {HTMLCanvasElement} */ canvas, /** @type {number[]} */ eye, covered = false) => drillReadout.draw(canvas, renderer, eye, standCtx?.collider, rigs, covered),
