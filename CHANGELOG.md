@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- New: A Society surveyor can be trapped behind a cave-in deep in a mine. Shore it up with planks (the digging draws attention), then lead them back to the entrance; they follow in your footsteps. Keep the creatures off them: if they make it out alive, everyone in the mine gets ore, Survey Seals and mining experience.
 - New: Two more kinds of mine. Frozen mines (in the mountains) are iced over, and below the upper workings the cold hurts you unless you stay near a lit lamp. Flooded mines have water in some of their deep chambers: you swim through it, and in the deepest one the water is over your head. Both pay more ore.
 - Fix: Setting off a gas pocket can no longer bring a whole section of the mine down at once.
 - New: Something big sleeps in the deep. Every crowd you draw in the Deep or the Abyss brings it closer to waking, and once it wakes it hunts you through the cavern until it is dead: a giant, an atronach or a gargoyle in the Deep, a daedra or worse in the Abyss, far tougher than usual. You will hear its footsteps when it is close. Killing it pays everyone in the mine ore, Survey Seals and mining experience.
