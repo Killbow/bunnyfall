@@ -8,6 +8,7 @@ import { timberGrade } from '../../src/net/timberLaw.js';
 import { PROFESSIONS, rankOfXp, tierOpen, harvestXp, specsAt, STORES_MAX, WITHDRAW_MAX, PROF_OPS_MAX, PROF_OPS_WINDOW_S, HARVEST_LATE_S, HARVEST_EARLY_S, PROF_XP_MAX, basketStep, herbKey, COURT_WRITS_PER_DAY, glintsMax, DEEP_UNCONFIRMED_PER_DAY, cutsMax, hideOfFoe, HIGH_HIDES_PER_DAY, HIGH_HIDE_TIER, HAUL_YIELD, FISH_KEY, haulTier, herbXpTier, SCHOOL_HAULS_DAY } from '../../src/net/professionLaw.js';
 import { parseNodeKey, nodeCount, herbPatch, herbSeasonMult, daySeason, HERB_TABLES, HERB_YIELD, FOOD_YIELD, herbYield, foodYield, basketFood, isMarch, regionOk, pixelOk, pixelKey, pixelReport, witnessedFact, factConfirmed, groundConfirmed, WITNESS, VEIN_TABLES, vein, boulder, dungeonVein, dungeonOk, veinYield, boulderYield, VEIN_YIELD, BOULDER_YIELD, veinGem, veinSlots, treeSlots, WOOD_TABLES, tree, TREE_YIELD, treeYield, treeFinds, hideYield, bodyFinds, haulYield, haulFinds, haulAtSea } from '../../src/net/nodeLaw.js';
 import { mineVeinOf, MINE_VEINS_PER_DAY } from '../../src/net/mine/mineVeins.js';
+import { mineTraitKOf, mineTraitQty } from '../../src/net/mine/mineTraits.js';
 import { CLIMATES } from '../../src/formats/mapsTables.js';
 import { seatsOpenFor } from './townSeats.js';
 import { levyAt } from './seatHolding.js';
@@ -375,6 +376,9 @@ export async function harvestNode(ctx, player, env, body = {}) {
   // A critter friend out with the player helps with her own trade (src/world/critters/palLaw.js). Her die is drawn
   // only when she helps, so a harvest without one draws what it always drew.
   if (contentOn('critterPals') && palHelps(body?.pal, profession, kind)) qty = scaleQty(qty, palYieldPct(body?.palLv), dice(rand));
+  // BUNNYFALL (2026-12-12, mine traits): a cave vein pays by its mine's traits (src/net/mine/mineTraits.js); the die is
+  // drawn only where a trait changes the yield, so every other harvest draws what it always drew.
+  if (isCave) { const yk = mineTraitKOf(n.mine, n.reset).yield; if (yk !== 1) qty = mineTraitQty(qty, yk, dice(rand)); }
   const xp = scaleXp(harvestXp(xpTier ?? tier, rank, clean), xpPct(firm, profession));
   const nonce = mintId(rand);
   const levy = levyKey == null ? 0 : Math.max(0, Math.min(levyOf(qty, dice(rand)), qty - 1));

@@ -6896,13 +6896,14 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     feet: () => player.feetAt?.() ?? null, outside: () => (modes?.mode ?? 'exterior') === 'exterior' && !gamePaused(),
     art: () => _mineArtNow, collider: () => collider, riding: (px, py) => mineRide(px, py), storage: appStorage(),
     enter: (px, py) => { if (!mineRelayFits(online)) { chatNotice(MOUTH_TEXT.relayOld()); return; } void modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }); }, sealedFor: (px, py) => mineSealLeft(px, py, Math.floor(Date.now() / 1000)), say: (text) => chatNotice(text),
+    traitsOk: () => !online || online.mineTraitsOk === true,   // BUNNYFALL (2026-12-12, mine traits)
   }) : null;
   const mineMapMarks = mines ? createMineMapMarks(maps, locationIndex) : null;
   const _mineAccount = accountMine({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() });
   const mineDoors = {
     send: (k, f) => online?.sendMine?.(k, f) === true, planks: (m) => profBook?.storesHeld?.(m) ?? 0, closeWindows: () => closeWindowsForLoad(),
     spend: async (m) => { try { return (await profBook?.withdraw?.(m, 1, () => {}))?.ok === true; } catch { return false; } },
-    drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(),
+    drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(), traitsOk: () => !online || online.mineTraitsOk === true,
     claim: async (r) => { const a = await _mineAccount.claim(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },
     claimWidow: async (r) => { const a = await _mineAccount.claimWidow(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-03, cavern boss): her kill's receipt
     kit: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? { ...r.data.kit, ladder: r.data.ladder ?? 0 } : null; },   // BUNNYFALL (2026-12-04, kit ladder): the rung rides with the kit

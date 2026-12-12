@@ -872,6 +872,7 @@ export class OnlineSession {
     this.mnOk = false;            // BUNNYFALL (2026-11-25, caverns): the relay keeps mines (relaySupportsMine) - an older one closes the socket on `mn`
     this.cavernOk = false;        // BUNNYFALL (2026-12-03, deep caverns): the relay keeps caverns' rocks and ropes (relaySupportsCaverns)
     this.widowOk = false;         // BUNNYFALL (2026-12-03, cavern boss): the relay runs Vaskarra (relaySupportsWidow)
+    this.mineTraitsOk = false;    // BUNNYFALL (2026-12-12, mine traits): the relay plays a mine by its traits (relaySupportsMineTraits)
     this.drillOk = false;         // BUNNYFALL (2026-11-26, caverns): and drills (relaySupportsDrill)
     this.onMine = null;           // BUNNYFALL (2026-11-25, caverns): (word, room) => void - the mine I stand in's word (validMineOut)
     this.ktOk = false;            // KETCH: the relay that welcomed this socket keeps a crew's ship (relaySupportsKetch) - an older one CLOSES the socket on `kt`

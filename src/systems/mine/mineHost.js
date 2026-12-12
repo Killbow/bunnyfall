@@ -4,6 +4,8 @@ import { contentOn } from '../../mods/contentOff.js';
 import { MINE_ART_ARCHIVE, loadMineArt } from '../../world/mine/mineArt.js';
 import { mineOreDraws } from '../../world/mine/mineOres.js';
 import { standMineFoes } from './mineFoes.js';
+import { mineTraits, mineTraitKOf } from '../../net/mine/mineTraits.js';
+import { mineTraitArrival } from './mineTraitText.js';
 import { createMineSounds } from './mineSounds.js';
 import {
   mineDrillFrameModel, mineDrillShaftModel, mineDrillPictures, mineLampModels, mineFloorRingModel,
@@ -234,6 +236,12 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     void Promise.resolve(link?.()?.kit?.()).then((k) => { if (standCtx === ctx || standCtx === null) kitHeld = k ?? null; }, () => {});
     const doors = link?.() ?? null;
     if (doors?.surveyor?.() === SURVEYOR) { const line = mineSurveyLine(layout); if (line) say?.(line); }
+    // BUNNYFALL (2026-12-12, mine traits): what kind of mine this is, said on arrival, and its creatures and warnings -
+    // only through a relay that plays the traits (`traitsOk`; offline, always)
+    const traitsOn = !doors || typeof doors.traitsOk !== 'function' || doors.traitsOk() === true;
+    const traits = traitsOn ? mineTraits(layout.mineId, layout.reset) : [];
+    const traitK = traitsOn ? mineTraitKOf(layout.mineId, layout.reset) : null;
+    for (const line of mineTraitArrival(traits)) say?.(line);
     client = createMineClient({
       layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, planks: (m) => doors?.planks?.(m) ?? 0,
       spend: async (m) => (await doors?.spend?.(m)) === true, shake: (k) => shake?.(k), fade, closeWindows: () => doors?.closeWindows?.(),
@@ -243,10 +251,12 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       useKit: async (id) => { const ok = (await doors?.useKit?.(id)) === true; if (ok && kitHeld) kitHeld[id] = Math.max(0, (kitHeld[id] ?? 0) - 1); return ok; },
       crew: () => doors?.crew?.() ?? [],
       sound: (n) => { sounds.say(n); },
-      foes: (kind, s, c, n) => standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => {
+      warnS: traitK?.warnS ?? 0,
+      // a late call (an Echoing wave heard before it comes) after the player left stands nothing
+      foes: (kind, s, c, n) => standCtx !== ctx ? 0 : standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => {
         const own = leash;
         return Promise.resolve(ctx.spawnFoeNear?.(t, feet, lo, hi)).then((f) => { if (f && own === leash) own?.track(f); return f; }, () => null);
-      }),
+      }, Math.random, traitK?.foes ?? null),
     });
     const targets = [];
     const lampPicture = { width: 1, height: 1, colors: new Uint8Array([255, 180, 75, 255]) };
