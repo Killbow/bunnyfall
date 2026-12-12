@@ -69,6 +69,12 @@ export const CREDITS = Object.freeze({
       link: 'https://github.com/patch-gg/pixelfx',
     }),
     Object.freeze({
+      title: 'Across the Morning Tide',
+      get author() { return t('credits.mainTheme.author', 'Made by the owner with Google Gemini'); },
+      get what() { return t('credits.mainTheme.what', 'The main theme: the intro and the main menu.'); },
+      get terms() { return t('credits.mainTheme.terms', 'Supplied by the owner. Included as src/assets/intro/theme.mp3, its menu loop crossfaded in.'); },
+    }),
+    Object.freeze({
       title: 'Phunky Boss Fight',
       author: 'bielbeats (Pixabay)',
       get what() { return t('credits.engineTheme.what', 'The Orrery Heart’s fight music in the Engine Fall.'); },

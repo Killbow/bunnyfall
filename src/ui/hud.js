@@ -45,6 +45,10 @@ import { PARTY_GREEN } from '../net/social.js';
 import { nodeMarkRgb } from './nodeMarks.js';
 import { BOAT_MARK_RGB, BOAT_GLYPH_W, BOAT_GLYPH_ROWS } from './boatMarks.js';
 import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
+import { cinemaOn } from '../scenes/cinema.js';
+
+// BUNNYFALL: ?cinema draws no HUD in any scene (src/scenes/cinema.js).
+const CINEMA = cinemaOn();
 
 export const COMPASS_BOX_OUTLINE = 2;
 export const COMPASS_BOX_INTERIOR = 64;
@@ -275,6 +279,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
     stealth = null,
     healthBar = null,
     readied = null, weapon = null, weaponSheathed = true, quickUse = null, quickSwap = null, quickOffHand = null, quickSpell = null, quickSwitchHand = null } = {}) {
+  if (CINEMA) return;
   const ui = uiCanvas(canvas);
   if (ui !== canvas) return onUiScreen(renderer, ui, () => drawHud(renderer, ui, art, vitals, heading01, dt, arguments[6]));
   // Damage flash, vitals detector, and enhanced HUD run before the art return, so hosts without art show damage.

@@ -5,6 +5,10 @@ export const THEME_URL = new URL('../assets/intro/theme.mp3', import.meta.url).h
 export const INTRO_THEME_GAIN = 0.82;
 export const MENU_THEME_GAIN = 0.26;
 export const THEME_LOAD_TIMEOUT_MS = 15000;
+// "Across the Morning Tide" plays once from the start, then loops 28.002 s to 54.007 s under the menu (70 beats at
+// 161.5 BPM). The file ends at the loop's end, and its last 0.8 s already crossfade into the 0.8 s before the loop's
+// start, so the jump back has no seam.
+export const THEME_LOOP = Object.freeze({ start: 28.002, end: 54.007 });
 
 // currentTime runs ahead of what is heard by the output latency, so the device timestamp maps heard time.
 // A zero stamp before the device starts is no clock, and the fallback never substitutes the wall clock.
@@ -95,6 +99,8 @@ export class IntroTheme {
     const source = this.context.createBufferSource();
     source.buffer = this.buffer;
     source.loop = true;
+    source.loopStart = THEME_LOOP.start;
+    source.loopEnd = Math.min(THEME_LOOP.end, this.buffer.duration);
     source.connect(this.gain);
     this.source = source;
     this.startedAt = this.context.currentTime + 0.06;

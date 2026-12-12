@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
 import { createServer } from 'vite';
-import { TITLE_IMPACT_TIME, TITLE_ENTER_TIME, TITLE_READY_TIME, CREST_TIME, MAP_TIME, INTRO_NARRATION, introTitleAt } from '../src/ui/introCue.js';
+import { TITLE_IMPACT_TIME, TITLE_ENTER_TIME, TITLE_READY_TIME, BREAK_TIME, MELODY_TIME, SWELL_TIME, DUSK_TIME, HEARTH_TIME, EYES, INTRO_NARRATION, introTitleAt } from '../src/ui/introCue.js';
 import { MENU_THEME_GAIN } from '../src/audio/introTheme.js';
 
 const out = process.argv[2] ?? 'test-harness/intro';
@@ -23,7 +23,7 @@ const base = 'http://localhost:5201/play/';
 const results = [], errors = [];
 const check = (name, ok, detail = null) => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'ok' : 'FAIL'} ${name}`, detail ?? ''); };
 // An unbundled dev-server page loads its whole module graph before the intro runs, so every load gets two minutes.
-const ready = async (page) => page.waitForFunction(() => !document.querySelector('.intro-begin')?.disabled && window.__intro?.state.landscapeReady !== undefined, null, { timeout: 120000 });
+const ready = async (page) => page.waitForFunction(() => !document.querySelector('.intro-begin')?.disabled && window.__intro?.state.filmReady !== undefined, null, { timeout: 120000 });
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
 const closeAccount = async (page) => {
   const close = page.locator('.px-acctstage button', { hasText: /^close$/i });
@@ -52,7 +52,7 @@ try {
   const page = await ctx.newPage(); follow(page);
   await page.goto(`${base}?introdebug`); await ready(page);
   check('autoplay gate holds at time zero with no source', await page.evaluate(() => !window.__intro.theme.source && window.__intro.theme.time() === 0));
-  check('landscape compiled and initialized', await page.evaluate(() => window.__intro.state.landscapeReady));
+  check('the film loaded and can play through', await page.evaluate(() => window.__intro.state.filmReady));
   await shot(page, '01-begin');
   await page.locator('.intro-begin').click();
   await page.waitForFunction(() => window.__intro.theme.source !== null);
@@ -184,7 +184,7 @@ try {
     const c = await browser.newContext(options), p = await c.newPage(); follow(p);
     await p.goto(`${base}?introdebug&introat=0`); await ready(p);
     if (name === 'desktop') {
-      for (const [t, label] of [[3, '02-interkarma'], [7, '03-nexus'], [13.5, '04-the-reveal'], [CREST_TIME, '05-the-crest'], [23, '05b-the-wheel'], [30, '05c-the-arena'], [38, '05d-the-ascent'], [47, '05e-tamriel']]) { await seek(p, t); await shot(p, label); }
+      for (const [t, label] of [[3, '02-interkarma'], [7, '03-nexus'], [BREAK_TIME + 1, '04-wayrest'], [MELODY_TIME + 2, '05-the-streets'], [SWELL_TIME + 2, '05b-the-mountains'], [EYES.wide + 0.5, '05c-cromwark-eyes'], [DUSK_TIME + 1.5, '05d-the-door'], [HEARTH_TIME + 1, '05e-the-tavern']]) { await seek(p, t); await shot(p, label); }
       await seek(p, (INTRO_NARRATION[1].up + INTRO_NARRATION[1].out) / 2);
       const said = await p.evaluate(() => ({ text: document.querySelector('.intro-narration p')?.textContent, opacity: Number(document.querySelector('.intro-narration').style.opacity) }));
       check('desktop: the narrator\'s line is up while its shot holds, in the catalog\'s words', said.opacity === 1 && said.text === INTRO_NARRATION[1].text, said);
@@ -194,9 +194,9 @@ try {
       const want = introTitleAt(mid);
       check('desktop: the logo is out in front of its landing at a frozen time in the approach', flying.titleScale < 0.95 && flying.titleOpacity > 0
         && Math.abs(flying.titleScale - want.scale) < 1e-9 && Math.abs(flying.titleOpacity - want.opacity) < 1e-9 && flying.titleY === 0, { flying: { scale: flying.titleScale, opacity: flying.titleOpacity }, want });
-      await seek(p, MAP_TIME + 2);
-      const words = await p.evaluate(() => [...document.querySelectorAll('.intro-label[data-kind=province]')].map((n) => { const r = n.firstChild.getBoundingClientRect(); return { name: n.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2, shown: !n.hidden }; }));
-      check('desktop: the nine provinces are named over the continent, every one in frame', words.length === 9 && words.every((w) => w.shown && w.x > 0 && w.x < 1280 && w.y > 0 && w.y < 720), words);
+      await seek(p, EYES.wide + 0.5);
+      const eyes = await p.evaluate(() => ({ glow: Number(document.querySelector('.intro-eyes').style.opacity), lid: document.querySelector('.intro-eye').style.transform }));
+      check('desktop: the eyes are open over Cromwark while the barrier holds the sky', eyes.glow > 0.9 && /scaleY\(1/.test(eyes.lid), eyes);
     }
     await seekTitle(p);
     await doorsLive(p);
@@ -242,8 +242,8 @@ try {
   release();
   await sp.waitForFunction(() => window.__intro.theme.source !== null, null, { timeout: 30000 });
   check('late audio joins the menu at the menu level', await sp.evaluate(gain => window.__intro.theme.level === gain, MENU_THEME_GAIN));
-  await sp.waitForFunction(() => window.__intro.state.landscapeReady !== undefined && getComputedStyle(document.querySelector('.intro-landscape')).opacity === '1', null, { timeout: 180000 });
-  check('the map fades in under a title skipped to before it was built', true);
+  await sp.waitForFunction(() => window.__intro.state.filmReady !== undefined && getComputedStyle(document.querySelector('.intro-video')).opacity === '1', null, { timeout: 180000 });
+  check('the film stands under a title skipped to before it loaded', true);
   await slow.close();
 
   const pref = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pp = await pref.newPage(); follow(pp);

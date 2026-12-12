@@ -24,7 +24,7 @@ try {
   page.setDefaultTimeout(180000);
   await page.goto('http://localhost:5202/play/?introdebug&introat=0');
   // An unbundled dev-server page loads its whole module graph before the intro runs, so allow two minutes.
-  await page.waitForFunction(() => window.__intro?.state.phase === 'playing' && window.__intro.state.landscapeReady, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__intro?.state.phase === 'playing' && window.__intro.state.filmReady, null, { timeout: 120000 });
   for (let i = 0; i < duration * fps; i++) {
     const t = i / fps;
     // Once landed, the title holds its own frame and a seek draws nothing, so later frames show the landed title.

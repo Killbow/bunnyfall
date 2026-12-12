@@ -1,5 +1,6 @@
 import { crashText } from './ui/crashText.js';
 import { Renderer } from './render/renderer.js';
+import { installCapture } from './scenes/capture.js';
 import { retroFrameConfig } from './render/retroMode.js';
 import { renderScaleSetting } from './render/renderScale.js';
 import { windowEmissionRGB } from './render/windowEmission.js';
@@ -10,6 +11,7 @@ const bootDungeon = (...a) => import('./scenes/dungeon.js').then((m) => m.bootDu
 const bootWorld = (...a) => import('./scenes/world.js').then((m) => m.bootWorld(...a));
 
 import { ensureArena2, getBytes } from './scenes/dataSource.js';
+import { applyCinemaFlags, hideCinemaPage, installCinemaCamera } from './scenes/cinema.js';
 import { installCursor } from './ui/cursor.js';
 import { mountFpsCounter } from './ui/fpsCounter.js';
 import { installFramePacer } from './platform/frameCap.js';
@@ -34,11 +36,14 @@ async function boot() {
   const canvas = document.getElementById('c');
   const gpuTrail = typeof globalThis.daggerShell?.gpuTrail === 'function'
     ? await import('./render/gpuTrail.js').then((m) => m.gpuTrailOn(canvas, globalThis.daggerShell.gpuTrail)).catch(() => null) : null;
+  installCapture(Renderer);   // ?capture only: keeps CPU copies for the intro's scene bake
   const renderer = new Renderer(canvas);
   onPageGone(() => { pageGoing = true; loseGlContext(renderer.gl); });
   import('./render/portraitRenderer.js').then(({ setPortraitRenderer }) => setPortraitRenderer(renderer)).catch(() => {});
   renderer.setRetroSource(retroFrameConfig);
   renderer.setRenderScaleSource(renderScaleSetting);
+  // BUNNYFALL: ?cinema sets its flags in the address before anything reads it (src/scenes/cinema.js).
+  if (applyCinemaFlags()) { hideCinemaPage(); installCinemaCamera(); }
   const params = new URLSearchParams(location.search);
   // The language tables load first, because every door below draws text; a failure leaves English.
   await import('./ui/localeData.js').then(({ initLocale }) => initLocale(params)).catch((err) => console.error('[text] the language module could not load; English stands:', err?.message ?? err));

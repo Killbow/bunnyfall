@@ -14,7 +14,6 @@ files:
   - src/worldEvents/sdScore.js
   - src/systems/eliteGates/egScore.js
   - src/world/gateBoss.js
-  - src/audio/introScore.js
 routes: []
 tables: []
 replacesBible:
@@ -47,4 +46,4 @@ The music stack parses HMI tracks against a fixed 60-tick quarter-note clock, cr
 
 - **HMI timing and sanitizing (`src/formats/hmiFile.js`, `src/audio/songPlayer.js`):** HMI songs run at `HMI_TICKS_PER_QUARTER = 60` (one tick equals `1 / BPM` seconds) rather than the header's `480` resolution field, which would play songs 8x fast. Any variable-length delta above `HMI_MAX_DELTA` (`0xFFFF`, such as `SUNNYDAY.HMI` track 5) is clamped to the track's final event tick. Playback uses `MUSIC_GAIN = 0.22` and `SONG_FLOOR_HZ = 30`.
 - **Fades, live volume, and MIDI output (`src/audio/music.js`, `src/audio/midiOut.js`):** Track changes fade out over `MUSIC_FADE_OUT_S = 1.5` s before fading the next song in over `MUSIC_FADE_IN_S = 1.0` s (`DISC20-B`). Updating `Controls/MusicVolume` triggers `resyncGain` via `onSettingChange` for a `0.05` s master gain ramp, `MusicService.setMuted(v, reason = 'video')` suspends gain without dropping the active song, and `MIDI-OUT1` forwards events to a selected `MIDIOutput`.
-- **Sea hysteresis and generated scores (`src/audio/soundscape/seaScore.js`, `src/audio/introScore.js`, `src/worldEvents/gateScore.js`, `src/worldEvents/sdScore.js`, `src/systems/eliteGates/egScore.js`, `src/world/gateBoss.js`):** `seaScoreFor(ctx)` picks from `SEA_SONGS` (`SEACALM`, `SEAOPEN`, `SEASTORM`, `SEANIGHT`, `SEAPORT`, and `SEAFIGHT` with `SEA_CALM_WAY = 2.5`), holding tracks for `SEA_SCORE_HOLD_MS = 90` s and requiring `SEA_SCORE_SETTLE_MS = 20` s before switching except when a storm or fight interrupts immediately (holding combat music for `SEA_FIGHT_TAIL_MS = 20` s after battle). Procedural generators supply `courtScoreFor` and `SCORE_PRESS`, `HOUR_PRESS`, `SPIRE_VOICES` and `SPIRE_KIT`, `BOSS_CUES`, and `INTRO_PRESS`, `INTRO_VOICES`, and `INTRO_KIT`.
+- **Sea hysteresis and generated scores (`src/audio/soundscape/seaScore.js`, `src/worldEvents/gateScore.js`, `src/worldEvents/sdScore.js`, `src/systems/eliteGates/egScore.js`, `src/world/gateBoss.js`):** `seaScoreFor(ctx)` picks from `SEA_SONGS` (`SEACALM`, `SEAOPEN`, `SEASTORM`, `SEANIGHT`, `SEAPORT`, and `SEAFIGHT` with `SEA_CALM_WAY = 2.5`), holding tracks for `SEA_SCORE_HOLD_MS = 90` s and requiring `SEA_SCORE_SETTLE_MS = 20` s before switching except when a storm or fight interrupts immediately (holding combat music for `SEA_FIGHT_TAIL_MS = 20` s after battle). Procedural generators supply `courtScoreFor` and `SCORE_PRESS`, `HOUR_PRESS`, `SPIRE_VOICES` and `SPIRE_KIT`, `BOSS_CUES`, and `INTRO_PRESS`, `INTRO_VOICES`, and `INTRO_KIT`.

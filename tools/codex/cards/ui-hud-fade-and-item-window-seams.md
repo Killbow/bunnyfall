@@ -18,8 +18,6 @@ files:
   - "src/scenes/dungeonContext.js"
   - "src/talk/townTalk.js"
   - "src/ui/hudVitals.js"
-  - "src/ui/introBuild.js"
-  - "src/ui/introBuildWorker.js"
   - "src/ui/itemMakerWindow.js"
   - "src/magic/enchantmentCatalogue.js"
   - "src/ui/itemScroller.js"
@@ -94,7 +92,6 @@ files:
   - "src/ui/iliacTableHud.js"
   - "src/ui/interiorLoadMark.js"
   - "src/scenes/frame/inputFrame.js"
-  - "src/ui/introCity.js"
   - "src/ui/introTamriel.js"
   - "src/ui/introMap.js"
 routes: []
@@ -158,7 +155,6 @@ invariants:
   - "In _hoverNamers in src/ui/hoverPickersWorld.js the Julian LeFay monument namer stays after the Sigil Broker and rite host namers and before the peer namer, which is last; the first namer that returns a title wins."
   - "InputMessageBoxWindow sets isChoiceWindow, so src/scenes/dungeonContext.js draws it on the real canvas with no letterbox offset, and the hosts and src/talk/townTalk.js hand it raw key codes."
   - "syncInteriorLoad runs in src/scenes/frame/inputFrame.js just before syncLoading. It drops a still-raised ring once the transition has ended, and keeps the full loading screen aside only while a transition and the ring are both on."
-  - "src/ui/introBuildWorker.js imports only src/ui/introCity.js and src/ui/introTamriel.js. They and their imports must stay free of DOM access because a worker has no document; src/ui/introBuild.js loads the same two on the page thread as its fallback."
   - "seaDistance applies the Balfiera disc after every stroke, so the isle stays land inside the bay and is an island rather than a peninsula the water flows around."
 traps:
   - "`loadFace` returns the cached canvas itself, so one canvas can sit in one place only; a caller that needs the same face twice passes `copy: true`, which redraws onto a fresh canvas because `cloneNode` drops pixels."
@@ -168,7 +164,6 @@ traps:
   - "A repeat of the last queued line is dropped without touching `timer` when other rows are ahead of it, because the single timer belongs to the front row and refreshing it would hold every row on screen."
   - "Under the enhanced skin the toasts stay on the page until told otherwise, so a host that skips `draw` on a frame must call `hide()` that frame."
   - "`mathfRound` rounds exact halves to the even integer like Unity `Mathf.Round`, not up like `Math.round`. The vitals, breath, and grip bar heights use it, so do not swap in `Math.round`."
-  - "Keep `new Worker(new URL('./introBuildWorker.js', import.meta.url), { type: 'module' })` spelled exactly this way so Vite bundles the worker. `startIntroBuild` takes an injectable `factory`."
   - "The secondary row label comes from `enchantmentParamName`, which matches the param value through `enchantmentParamValues`, because CastWhen params are sparse classic spell ids, not indexes into the label list."
   - "`scrollerHit` pages the rail by comparing the click to the thumb span, not the rail midpoint. A click on the thumb returns `thumb`, which `applyScroll` ignores, and a list that fits returns `page-down`."
   - "Icon drawers get `identityOf`, which returns the wearer entity, so clothing and armor icons use the wearer's race and gender archive. Without it `playerArchiveFor` falls back to a male Breton."
