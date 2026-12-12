@@ -76,13 +76,13 @@ export function createTownSheet(deps = {}) {
       if (!text) continue;
       const [ax, ay] = nameplateAnchor(b.blockX ?? 0, b.blockY ?? 0, b.position ?? [0, 0, 0]);
       const sy = sheetY(ensureField().h, ay);
-      out.push({ text, quest, x: ax, y: sy, key: b.buildingKey, quarter: quarterOfType(hallTypeOf(b)) });
+      out.push({ text, quest, x: ax, y: sy, key: b.buildingKey, local: [ax * WORLD_PER_PX, ay * WORLD_PER_PX], quarter: quarterOfType(hallTypeOf(b)) });
     }
     for (const bl of deps.blocks ?? []) {
       for (const lm of [bl?.landmark, ...(bl?.places ?? [])]) {
         if (!lm?.name) continue;
         const [ax, ay] = nameplateAnchor(bl.x ?? 0, bl.y ?? 0, lm.position ?? [0, 0, 0]);
-        out.push({ text: lm.name, quest: false, x: ax, y: sheetY(ensureField().h, ay), key: null, quarter: quarterOfType(lm.buildingType) });
+        out.push({ text: lm.name, quest: false, x: ax, y: sheetY(ensureField().h, ay), key: null, local: [ax * WORLD_PER_PX, ay * WORLD_PER_PX], quarter: quarterOfType(lm.buildingType) });
       }
     }
     return out;
@@ -99,6 +99,23 @@ export function createTownSheet(deps = {}) {
     return readPartyBodies(deps.party).map((m) => ({
       x: m.feet[0] / WORLD_PER_PX, y: sheetY(h, m.feet[2] / WORLD_PER_PX), yaw: m.yaw, name: m.name,
     }));
+  }
+
+  // TOWN-GO: the picked building's door ring and street route, town-local points turned onto the sheet.
+  function trackOnSheet() {
+    const tr = deps.track?.() ?? null;
+    if (!tr) return null;
+    const h = ensureField().h;
+    const on = (p) => [p[0] / WORLD_PER_PX, sheetY(h, p[1] / WORLD_PER_PX)];
+    return { ring: tr.door ? on(tr.door) : null, route: (tr.route ?? []).map(on) };
+  }
+  let paintedTrack = null;
+
+  function plateAt(px, py) {
+    for (const p of plates?.rows ?? []) {
+      if (Math.abs(p.x - px) <= p.size * p.text.length * 0.3 && Math.abs(p.y - py) <= p.size) return p;
+    }
+    return null;
   }
 
   function boardsOnSheet() {
@@ -166,7 +183,7 @@ export function createTownSheet(deps = {}) {
         if (!s) return;
         // A plate the solver gave up on shows DFU's star and keeps its name for the pointer.
         rows.push({
-          text: s.replaced ? STAR_PLATE : n.text, name: n.text, quest: n.quest, quarter: n.quarter, size: n.size,
+          text: s.replaced ? STAR_PLATE : n.text, name: n.text, key: n.key, local: n.local, quest: n.quest, quarter: n.quarter, size: n.size,
           x: n.px, y: n.py + (s.offY ?? 0), anchorY: n.marked ? n.foot : n.py,
           ...(n.marked ? { marked: true } : {}),
         });
@@ -218,11 +235,21 @@ export function createTownSheet(deps = {}) {
         partyFill: PARTY_MARK_CSS,
         homes: homesOnSheet(),
         boards: boardsOnSheet(),
+        track: trackOnSheet(),
       });
       paintedHomes = deps.homesVersion?.() ?? null;
+      paintedTrack = deps.trackVersion?.() ?? null;
     },
 
-    pickAt() { },
+    /**
+     * A press on a name offers to track the place or walk there (TOWN-GO); `cx, cy` are client pixels. A building
+     * carries its key (its door is found from it); a landmark only its town-local point.
+     */
+    pickAt(px, py, cx = null, cy = null) {
+      const p = plateAt(px, py);
+      if (!p?.local) return;
+      deps.pickBuilding?.({ key: p.key > 0 ? p.key : null, name: p.name ?? p.text, local: p.local }, cx != null && cy != null ? { x: cx, y: cy } : null);
+    },
 
     hoverLabel(px, py) {
       if (lastView) {
@@ -234,17 +261,15 @@ export function createTownSheet(deps = {}) {
           const [x, y] = toPaper(lastView, m.x, m.y);
           if ((x - px) ** 2 + (y - py) ** 2 <= TOWN_MARK_REACH * TOWN_MARK_REACH) return { label: m.label, cursor: '' };
         }
-        for (const p of plates?.rows ?? []) {
-          if (Math.abs(p.x - px) <= p.size * p.text.length * 0.3 && Math.abs(p.y - py) <= p.size) {
-            return { label: p.name ?? p.text, cursor: 'pointer' };
-          }
-        }
+        const p = plateAt(px, py);
+        if (p) return { label: p.name ?? p.text, cursor: 'pointer' };
       }
       return { label: deps.title ?? '', cursor: '' };
     },
 
     breathes() {
-      return readPartyBodies(deps.party).length > 0 || (!!deps.homesVersion && deps.homesVersion() !== paintedHomes);
+      return readPartyBodies(deps.party).length > 0 || (!!deps.homesVersion && deps.homesVersion() !== paintedHomes)
+        || (!!deps.trackVersion && deps.trackVersion() !== paintedTrack);
     },
 
     mark() { },

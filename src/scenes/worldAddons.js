@@ -4,7 +4,9 @@
 
 // `exteriorPeople(batches, canvas, fr, dt)`: outdoors, on the people pass (scenes/frame/peopleFrame.js): an addon's
 // walkers draw their bodies and push their billboards into `batches`.
-export const WORLD_ADDON_HOOKS = Object.freeze(['preModal', 'postMotor', 'exteriorSim', 'exteriorDraw', 'exteriorPeople', 'translucentDraw',
+// `motorAxes(axes, mv, yaw)`: on a walking frame, before the motor: an addon may write `axes.forward` and `axes.strafe`
+// (scenes/frame/motorFrame.js). `mv` is the movement keys held this frame.
+export const WORLD_ADDON_HOOKS = Object.freeze(['preModal', 'motorAxes', 'postMotor', 'exteriorSim', 'exteriorDraw', 'exteriorPeople', 'translucentDraw',
   'indoorFrame', 'originRebase', 'modeChange', 'dispose']);
 
 const UNWIRED = new Set(['originRebase', 'modeChange']);

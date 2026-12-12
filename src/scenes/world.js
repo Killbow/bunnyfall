@@ -418,6 +418,7 @@ import { goldPiecesOf as legacyGold, addItem as legacyAddItem, letterOfCredit } 
 import { tabStorage } from '../platform/appStorage.js';
 import { createWorldPartyPing, kneeClear } from '../party/partyPingHost.js';
 import { createObjectiveLine, objectiveTargetOf } from '../player/objectiveLine.js';
+import { wireTownGo } from '../travel/townGoWorld.js';
 import { pingSubject, pingCrowd } from '../party/partyPingCaption.js';
 import { PING_TRAVEL_M } from '../party/partyPing.js';
 import { questBoardIndices } from '../guilds/bountyBoard.js';
@@ -4919,6 +4920,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     built, cam, cpuModels, getGpuMesh, locationIndex, maps, onlineHomes, player, playerTravelPixel,
     questBuildingSource, state, townTalk, walkMode, weaponRig,
     get activeQuestIds() { return activeQuestIds; },
+    get townGo() { return townGo; },
     get hudArt() { return hudArt; },
     get modes() { return modes; },
     get partyOnMaps() { return partyOnMaps; },
@@ -5165,6 +5167,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__townGo = () => townGo;   // TOWN-GO: the click-to-go state, for probes
     window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
@@ -5732,7 +5735,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _walkStopWhy = null;
   let bountyHost = null;
   let social = null, _partyComposedAt = -Infinity, _partyPose = null;
-  let partyPing = null, _partyPingTry = -Infinity, objectiveLine = null;
+  let partyPing = null, _partyPingTry = -Infinity, objectiveLine = null, townGo = null;
   const whispers = createWhisperHost({ log: () => chatLog, link: () => socialLink() });
   let touchFx = null, emoteWheel = null;
   const chatSafety = createChatSafetyHost({ log: () => chatLog, links: () => [...(chatLinks?.values?.() ?? []), online].filter(Boolean), social: () => social, minter: () => identityMinter, panel: () => chatPanel, glyphs: () => _staffGlyphs, teleport: (id) => runStaffCommand(chatLog?.active, { cmd: 'tp', player: { id } }), follow: () => staffFollow.follow });
@@ -7775,6 +7778,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     clear: (a, b) => kneeClear(csaModeCollider(), a, b),
     navMesh: () => modes?.dungeonCtx?.navMesh?.() ?? null,
   });
+  // TOWN-GO: a building picked on the town map, tracked and walked to by the streets (travel/townGo.js).
+  townGo = wireTownGo({ townWalk, state, built, locationIndex, playerTravelPixel, buildingDoors, renderer, feet: () => (playerSpawned ? player.feetAt?.() ?? player.pos : null), mode: () => modes?.mode ?? 'exterior', say: (t) => townTalk.say(t), hidden: () => !playerSpawned || !!travelView?.active, ground: (x, z) => surfaceAt(x, z) }, worldAddons);
   let _pingHeard = 0, _pingRangAt = -Infinity, _chimeHeard = 0, _chimeAt = -Infinity;
   const _peerHeights = new Map();
   const peerHurtAt = new Map();
@@ -9161,6 +9166,7 @@ const _pixelOrder = [];
     get travelView() { return travelView; },
     get tvHeld() { return tvHeld; },
     get tvHeldWhy() { return tvHeldWhy; },
+    get townGo() { return townGo; },
   });
   function frame(now) {
     if (!frameAlive(_frameToken)) { if (currentSkinLooks() === skinLooks) { setCurrentSkinLooks(null); setLookSkin(undefined); closeSkinLooks(); } farmingMode?.dispose(); destroyWorldPlaque(); worldAddons.dispose(); return; }
