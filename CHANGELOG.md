@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- New: Forts of Daggerfall (a mod, off by default and not yet online). Turned on, 224 forts stand across High Rock and western Hammerfell: walled keeps over dungeons, fortified towns, desert forts and orc holds, with curtain walls, towers, gatehouses and keeps. A dungeon fort's way down is the cellar entrance by its keep. Their soldiers and quests come later.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
 - New: A new intro and main theme. The intro is filmed in the game itself: dawn over Wayrest with travellers on the road, the busy streets of Daggerfall with adventurers walking through the market, the Wrothgarian Mountains, Cromwark under its barrier while red eyes open in the sky, and a tavern at dusk with adventurers heading inside, where the title lands and the main menu stays. The new theme, "Across the Morning Tide", plays under the intro and loops under the menu. The old story of the Emperor's mission is gone from the intro.
 

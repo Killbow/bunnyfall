@@ -103,7 +103,7 @@ export function bunnyHallPick(houses, locationIndex, { palace = false } = {}) {
 }
 
 /** @param {Map<any, Array<{ buildingType: number, factionId?: number }>>} merged
- * @param {Array<{ x?: number, y?: number, dfBlock: any }>} blocks
+ * @param {Array<{ x?: number, y?: number, blockName?: string, dfBlock: any }>} blocks
  * @param {object} opts
  * @param {number} [opts.locationIndex]
  * @param {(block: any, recordIndex: number) => number} opts.keyOf
