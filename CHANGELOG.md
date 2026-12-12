@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- Changed: Item icons in the inventory and other slots now draw directly at their display size, and the icon cache is capped so memory does not grow without limit.
 - Changed: Sailing hull collisions now check only nearby boats and piers instead of every piece in the harbor.
 - Changed: The main menu now starts loading its parts together, while towns, scenery, and enemy spacing skip redundant per-frame work.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
