@@ -35,6 +35,7 @@ import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate
 import { createWidowStand, WIDOW_KEY } from './widowStand.js';
 import { createMineTraitStand } from './mineTraitStand.js';
 import { createMineSituationStand, SIT_KEY } from './mineSituationStand.js';
+import { createMineBigStand } from './mineBigStand.js';
 import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
 
 export const MINE_BUCKET = 'mine:cave';
@@ -122,6 +123,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   let traitStand = /** @type {ReturnType<typeof createMineTraitStand>|null} */ (null);
   // BUNNYFALL (2026-12-12, mine situations): the stood cavern's situation (mineSituationStand.js)
   let sitStand = /** @type {ReturnType<typeof createMineSituationStand>} */ (null);
+  // BUNNYFALL (2026-12-12, something big wakes): what woke in the deep (mineBigStand.js)
+  let bigStand = /** @type {ReturnType<typeof createMineBigStand>|null} */ (null);
   /** The ropes' draws, again, after the reached halls changed. */
   function standRopes() {
     const ctx = standCtx;
@@ -292,6 +295,10 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       plank: async () => { const p = Object.keys(MINE_WOOD_STRENGTH).map((w) => `plank:${w}`).find((k) => (doors?.planks?.(k) ?? 0) > 0); return !!p && (await doors?.spend?.(p)) === true; },
       foes: (s, c, n) => { if (standCtx === ctx) standMineFoes(layout, { s, c, n }, spawnFoe, Math.random, 'rivals'); },
     }) : null;
+    bigStand?.dispose();
+    bigStand = layout.gen === 'cavern' && (!doors || typeof doors.bigOk !== 'function' || doors.bigOk() === true) ? createMineBigStand({
+      ctx, layout, say: (x) => say?.(x), shake: (k) => shake?.(k), send: (k, f) => doors?.send?.(k, f) === true, me: () => doors?.me?.() ?? null, sound: (n) => sounds.say(n),
+    }) : null;
     const targets = [];
     const lampPicture = { width: 1, height: 1, colors: new Uint8Array([255, 180, 75, 255]) };
     renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_LAMP_MARK_RECORD, lampPicture);
@@ -347,6 +354,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       widowStand?.dispose(); widowStand = null; bossPh = null;
       traitStand?.dispose(); traitStand = null;
       sitStand?.dispose(); sitStand = null;
+      bigStand?.dispose(); bigStand = null;
       try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); if (ropeLineMesh) renderer?.destroyMesh?.(ropeLineMesh); } catch { }
       ropeMesh = null; ropeLineMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
@@ -395,6 +403,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       if (feet) widowStand?.frame([feet[0], feet[1], feet[2]], widow?.input?.() ?? null);
       if (feet) traitStand?.frame([feet[0], feet[1], feet[2]]);
       if (feet) sitStand?.frame([feet[0], feet[1], feet[2]]);
+      if (feet) bigStand?.frame([feet[0], feet[1], feet[2]]);
       const now = performance.now();
       if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset, cv: MINE_CAVERN_PLAN }); }
       client.frame();
@@ -417,7 +426,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       }
       client.heard(w);
       if (w?.k === 'st' && w.st) { rocksHost?.state(w.st.rocks); if (ropes) { const before = ropes.shown().length; ropes.state(w.st.reached); if (before || ropes.shown().length) standRopes(); } }
-      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); sitStand?.state(w.st); sitStand?.heard(Array.isArray(w.ev) ? w.ev : []); }
+      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); sitStand?.state(w.st); sitStand?.heard(Array.isArray(w.ev) ? w.ev : []); bigStand?.heard(Array.isArray(w.ev) ? w.ev : []); bigStand?.state(w.st); }
       // `cavernBoss` off: a relay's state may still carry her until its next tick; the page leaves her alone
       if (w?.k === 'st' && w.st?.boss && bossOn && standCtx && layout) {
         const doors = link?.() ?? null;

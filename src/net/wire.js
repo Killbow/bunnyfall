@@ -818,7 +818,8 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world302: mine traits batch B - Gassy, Lava-veined and Abandoned dig, weighted by a mine's climate
 // (src/net/mine/mineClimates.js), rotten shoring and the `blast` word (MINE_TRAITS_RELAY_MIN).
 // world303: mine situations - the `sit` word and state, rival prospectors, and find receipts (MINE_SITUATIONS_RELAY_MIN).
-export const RELAY_VERSION = 'world303';
+// world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
+export const RELAY_VERSION = 'world304';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

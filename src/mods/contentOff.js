@@ -84,6 +84,8 @@ export const CONTENT = Object.freeze({
   // Off: caverns have no situations (net/mine/mineSituations.js) - no old Society drill, geode, rival prospectors or
   // survey post; the relay, the page and the account service all read it.
   mineSituations: true,
+  // Off: nothing wakes in a cavern's deep (net/mine/mineBig.js), however loud it gets.
+  mineBigWakes: true,
   // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
   merchantCounter: true,
   // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.
