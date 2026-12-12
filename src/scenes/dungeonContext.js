@@ -9479,6 +9479,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     restingSpots: () => (_restingSpots ??= _layoutEnemies.filter((e) => !e.fixed).map((e) => floorLanding(collider, [e.x, e.y + 0.2, e.z]))),
     // AUDIT LW-III: the pile tagged with its remains' key (kept through a save made inside: collectWorld, restorePiles), and
     // found again by it - a load restored the pile and the remains, never marked till taken from, were laid again beside it
+    rollLootPile: (rolls = Math.random) => rollPileItems({ rolls }),   // BUNNYFALL (2026-12-12, mine traits batch B): a cavern's piles (systems/mine/mineTraitStand.js)
     layRemains: (items, feet, icon, key = null) => { const p = droppedLoot.dropPile(items, feet, null, icon); if (p && key) p.remainsKey = key; return p; },
     remainsPile: (key) => droppedLoot._piles.find((p) => p.remainsKey === key && !p.dead) ?? null,
     // LW14: the dive's stops (in a company's order), its entry, a stop's treasure pile (the rival's find), and a stop's floor

@@ -5,11 +5,14 @@ import test from 'node:test';
 import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { createMineState, stepMine } from '../src/net/mine/mineBrain.js';
+import { mineTraitKOf } from '../src/net/mine/mineTraits.js';
 import { ROCK_DAMAGE, rockDamage, ROCK_STAB_COST, ROCK_NOISE, ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
 import { validMineIn, validMineOut, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns, MINE_CAVERN_PLAN, mineWireState } from '../src/net/mine/mineWire.js';
 
 const NOW = 1_800_000_000;
-const cavern = () => { for (let id = 101; ; id += 7) { const L = mineLayout(id, MINE_CAVERN_FROM); if (L.rocks.length >= 2 && L.halls.length >= 2) return L; } };
+// a cavern whose traits leave the alarm alone (mineTraits.js: Echoing and Orc-held change it)
+const plainAlarm = (/** @type {number} */ id) => { const k = mineTraitKOf(id, MINE_CAVERN_FROM); return k.alarm === 1 && k.alarm0 === 0; };
+const cavern = () => { for (let id = 101; ; id += 7) { const L = mineLayout(id, MINE_CAVERN_FROM); if (L.rocks.length >= 2 && L.halls.length >= 2 && plainAlarm(id)) return L; } };
 const L = cavern();
 
 test('the law\'s numbers', () => {

@@ -9,16 +9,20 @@
 import { gateHash } from '../gateLaw.js';
 import { mineIsRich } from './mineDepthOres.js';
 import { mineIsCavern } from './mineResets.js';
+import { mineClimateOf } from './mineClimates.js';
 import { contentOn } from '../../mods/contentOff.js';
 
 /**
  * @typedef {{ wear?: number, prop?: number, alarm?: number, forget?: number, alarm0?: number, wave?: number,
- *   stray?: number, ward?: boolean, foes?: 'vermin'|'undead'|'orcs', warnS?: number, yield?: number }} MineTraitLaw
+ *   stray?: number, ward?: boolean, foes?: 'vermin'|'undead'|'orcs', warnS?: number, yield?: number,
+ *   hazard?: 'gas'|'lava', rot?: boolean, piles?: number, camp?: boolean, ecto?: boolean }} MineTraitLaw
  *   wear: stability lost to strikes, drills and rock smashes (x); prop: what a plank shores (x); alarm: noise (x);
  *   forget: how fast the alarm fades (x); alarm0: the share of a wave each section's alarm starts at; wave: creatures
  *   added to each wave; stray: the minute's stray chance (x); ward: a lit chamber gets no wave either, as it gets no
  *   stray; foes: the creature kind at every depth; warnS: seconds between a wave's warning and its arrival;
- *   yield: ore paid (x)
+ *   yield: ore paid (x); hazard: gas pockets or magma vents (mineHazards.js); rot: old rotten shoring on weak walls,
+ *   which gives way when the section's stability falls under MINE_ROT_UNDER; piles: dead miners' piles to loot; camp: an
+ *   orc camp's chest; ecto: the dead drop ectoplasm (mineDrops.js)
  */
 
 /** @type {Readonly<Record<string, Readonly<MineTraitLaw>>>} */
@@ -28,13 +32,26 @@ export const MINE_TRAITS = Object.freeze({
   brittle: Object.freeze({ wear: 1.75, prop: 0.75, yield: 1.25 }),
   echoing: Object.freeze({ alarm: 1.6, wave: 1, warnS: 6, yield: 1.2 }),
   infested: Object.freeze({ foes: 'vermin', stray: 2, wave: 2, ward: true }),
-  haunted: Object.freeze({ foes: 'undead', ward: true, yield: 1.15 }),
-  orcHeld: Object.freeze({ foes: 'orcs', alarm0: 0.3, forget: 0.5, yield: 1.2 }),
+  haunted: Object.freeze({ foes: 'undead', ward: true, yield: 1.15, ecto: true }),
+  orcHeld: Object.freeze({ foes: 'orcs', alarm0: 0.3, forget: 0.5, yield: 1.2, camp: true }),
   settled: Object.freeze({ wear: 0.6, alarm: 0.6, yield: 0.85 }),
+  // BUNNYFALL (2026-12-12, mine traits batch B)
+  gassy: Object.freeze({ hazard: 'gas', yield: 1.3 }),
+  lavaVeined: Object.freeze({ hazard: 'lava', yield: 1.25 }),
+  abandoned: Object.freeze({ rot: true, piles: 3, yield: 1.15 }),
 });
 
-/** The rolled traits and their weights; motherlode comes from the rich roll alone. */
-export const MINE_TRAIT_ROLL = Object.freeze(/** @type {Array<[string, number]>} */ ([['brittle', 3], ['echoing', 3], ['infested', 2], ['haunted', 2], ['orcHeld', 2], ['settled', 2]]));
+/**
+ * The rolled traits and their weights, by the mine's climate kind (mineClimates.js; `any` for every other); motherlode
+ * comes from the rich roll alone. Lava-veined mines are desert ones; the Haunted Woodlands are thick with the dead.
+ * @type {ReadonlyArray<readonly [string, number, Readonly<Record<string, number>>?]>}
+ */
+export const MINE_TRAIT_ROLL = Object.freeze([
+  ['brittle', 3], ['echoing', 3], ['infested', 2], ['haunted', 2, { haunted: 6 }], ['orcHeld', 2], ['settled', 2],
+  ['gassy', 2], ['abandoned', 2], ['lavaVeined', 0, { desert: 3 }],
+]);
+/** A trait's roll weight in a mine of climate kind `kind`. */
+export const mineTraitWeight = (/** @type {readonly [string, number, Readonly<Record<string, number>>?]} */ row, /** @type {string|null} */ kind) => (kind && row[2]?.[kind] !== undefined ? row[2][kind] : row[1]);
 /** The chance of a second trait. */
 export const MINE_TRAIT_SECOND = 0.3;
 const SALT = 31;
@@ -42,6 +59,7 @@ const SALT = 31;
 /** Two traits that never come together: two creature kinds, or the easy mine with a hard one it would undo. */
 export const mineTraitsClash = (/** @type {string} */ a, /** @type {string} */ b) => a === b
   || (!!MINE_TRAITS[a]?.foes && !!MINE_TRAITS[b]?.foes)
+  || (!!MINE_TRAITS[a]?.hazard && !!MINE_TRAITS[b]?.hazard)
   || (a === 'settled' && (b === 'brittle' || b === 'echoing')) || (b === 'settled' && (a === 'brittle' || a === 'echoing'));
 
 /**
@@ -49,7 +67,8 @@ export const mineTraitsClash = (/** @type {string} */ a, /** @type {string} */ b
  * @param {string[]} not traits it may not clash with
  */
 function pick(mineId, reset, k, not) {
-  const list = MINE_TRAIT_ROLL.filter(([id]) => not.every((n) => !mineTraitsClash(id, n)));
+  const kind = mineClimateOf(mineId);
+  const list = MINE_TRAIT_ROLL.map((row) => /** @type {[string, number]} */ ([row[0], mineTraitWeight(row, kind)])).filter(([id, w]) => w > 0 && not.every((n) => !mineTraitsClash(id, n)));
   const total = list.reduce((a, [, w]) => a + w, 0);
   let r = gateHash(mineId, reset, SALT, k) % total;
   for (const [id, w] of list) { if (r < w) return id; r -= w; }
@@ -68,10 +87,10 @@ export function mineTraits(mineId, reset) {
   return out;
 }
 
-/** @typedef {{ wear: number, prop: number, alarm: number, forget: number, alarm0: number, wave: number, stray: number, ward: boolean, foes: 'vermin'|'undead'|'orcs'|null, warnS: number, yield: number }} MineTraitK */
+/** @typedef {{ wear: number, prop: number, alarm: number, forget: number, alarm0: number, wave: number, stray: number, ward: boolean, foes: 'vermin'|'undead'|'orcs'|null, warnS: number, yield: number, hazard: 'gas'|'lava'|null, rot: boolean, piles: number, camp: boolean, ecto: boolean }} MineTraitK */
 
 /** No trait: every number as it was. */
-export const MINE_TRAIT_NONE = Object.freeze(/** @type {MineTraitK} */ ({ wear: 1, prop: 1, alarm: 1, forget: 1, alarm0: 0, wave: 0, stray: 1, ward: false, foes: null, warnS: 0, yield: 1 }));
+export const MINE_TRAIT_NONE = Object.freeze(/** @type {MineTraitK} */ ({ wear: 1, prop: 1, alarm: 1, forget: 1, alarm0: 0, wave: 0, stray: 1, ward: false, foes: null, warnS: 0, yield: 1, hazard: null, rot: false, piles: 0, camp: false, ecto: false }));
 
 /**
  * The traits' numbers together: factors multiply, additions add, and the strongest flag wins.
@@ -86,6 +105,7 @@ export function mineTraitK(traits) {
     k.wear *= t.wear ?? 1; k.prop *= t.prop ?? 1; k.alarm *= t.alarm ?? 1; k.forget *= t.forget ?? 1; k.stray *= t.stray ?? 1; k.yield *= t.yield ?? 1;
     k.alarm0 = Math.max(k.alarm0, t.alarm0 ?? 0); k.wave += t.wave ?? 0; k.warnS = Math.max(k.warnS, t.warnS ?? 0);
     k.ward ||= t.ward === true; k.foes = t.foes ?? k.foes;
+    k.hazard = t.hazard ?? k.hazard; k.rot ||= t.rot === true; k.piles += t.piles ?? 0; k.camp ||= t.camp === true; k.ecto ||= t.ecto === true;
   }
   return k;
 }

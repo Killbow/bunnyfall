@@ -1,5 +1,6 @@
 // The player-cast engine every host shares: readied spells, the four range arms, landings, bursts, and missiles.
 
+import { spellBurst } from './spellBursts.js';
 import { drawMechs } from '../party/mechDraw.js';
 import { combatAbilityBusy } from '../combat/abilities/rig.js';
 import { FlatAnimator, armFlatAnim, MISSILE_FPS } from '../render/flatAnimation.js';
@@ -562,6 +563,7 @@ export function createPlayerMagic({
   }
   function showImpactFlash(m, pos) {
     if (!m.spell || m.spell.element == null || m.spell.rangeType === 1 || m.unseen) return;
+    spellBurst(pos, m.spell.element);   // BUNNYFALL (2026-12-12, mine traits batch B)
     if (m.quiet) { impacts.showImpactFlash(missileArchive(m.spell.element), pos, m.scale ?? 1, allyConceal(m.quiet)); return; }
     impacts.showImpactFlash(missileArchive(m.spell.element), pos, m.scale ?? 1);
     try {
@@ -712,6 +714,7 @@ export function createPlayerMagic({
   }
   function explodeAt(pos, spell, casterLevel, playerFeet, caster = null, { excludeFoe = null, playerHeight = CAPSULE_HEIGHT, allies = false, duel = false, boss = duel, friendly = false } = {}) {
     mwFx.area(spell, pos, EXPLOSION_RADIUS);
+    spellBurst(pos, spell?.element);   // BUNNYFALL (2026-12-12, mine traits batch B): a Gassy mine's pockets hear it
     if (caster?.entity === playerEntity) bunny.burst(pos, spell, EXPLOSION_RADIUS);
     const crewBlast = isShipmate(caster?.foe);
     for (const t of sweepFoes(pos, EXPLOSION_RADIUS, foes())) {

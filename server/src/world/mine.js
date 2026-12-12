@@ -94,6 +94,7 @@ export class MinePart {
         : w.k === 'reach' ? { op: 'reach', h: w.h }
         : w.k === 'strike' ? { op: 'strike', s: w.s, c: w.c }
         : w.k === 'lamp' ? { op: 'lamp', s: w.s, c: w.c }
+        : w.k === 'blast' ? { op: 'blast', s: w.s, c: w.c }
           : drilling ? { op: w.k, s: w.s, c: w.c, k: w.h, by: String(a.sub), crew: w.crew ?? [], mk }
           : { op: 'prop', s: w.s, c: w.c, w: w.w, wood: w.wood, by: String(a.sub ?? a.id), mk };
       const r = stepMine(st, op, nowS);

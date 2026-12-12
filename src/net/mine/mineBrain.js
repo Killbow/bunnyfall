@@ -6,10 +6,12 @@ import { mineNextReset, mineIsCavern } from './mineResets.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
 import { mineTraitKOf } from './mineTraits.js';
+import { mineGasPockets, MINE_GAS } from './mineHazards.js';
+import { gateHash } from '../gateLaw.js';
 import { mineWidowFor, mineWidowKept, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
-/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState }} MineState */
+/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[] }} MineState */
 
 export const MINE_COST = Object.freeze({ strike: 0.6, weakMult: 1.5 });
 export const MINE_PROP = Object.freeze({ cap: 4, fill: 6, capMax: 160 });
@@ -22,6 +24,11 @@ export const MINE_ALARM = Object.freeze({ strike: 1, wave: 24, forgetPerMin: 6, 
 export const MINE_STRAY = Object.freeze({ chance: 0.3, pair: 0.35 });
 // the most creatures one wave calls, traits' extra ones included (one digit on the wire, eight stood at most: mineFoes.js)
 export const MINE_WAVE_MAX = 8;
+// BUNNYFALL (2026-12-12, mine traits batch B): an Abandoned dig's old shoring - the share of weak walls it stands on,
+// the stability under which a section's rotten shoring gives way
+// and the stability under which a section's rotten shoring gives way, each piece costing `drop` more
+export const MINE_ROT = Object.freeze({ share: 0.6, under: 50, drop: 4 });
+export const MINE_ROT_WOOD = 'rotten';
 
 /**
  * @param {import('./mineLayout.js').MineLayout} layout
@@ -35,12 +42,38 @@ export function createMineState(layout, nowS) {
     weak: layout.sections.map((s) => s.chambers.map((c) => c.walls.map((w, k) => (w.weak ? k : -1)).filter((k) => k >= 0))),
     walls: layout.sections.map((s) => s.chambers.map((c) => c.walls.length)),
     // BUNNYFALL (2026-12-12, mine traits): an Orc-held mine's alarm starts part-way to a wave (mineTraits.js alarm0)
-    props: [], alarm: layout.sections.map(() => MINE_ALARM.wave * mineTraitKOf(layout.mineId, layout.reset).alarm0), waves: 0, ticked: nowS, drills: [], hauls: 0, lamps: [], oreWork: {},
+    props: oldShoring(layout), alarm: layout.sections.map(() => MINE_ALARM.wave * mineTraitKOf(layout.mineId, layout.reset).alarm0), waves: 0, ticked: nowS, drills: [], hauls: 0, lamps: [], oreWork: {},
     // BUNNYFALL (2026-12-03, deep caverns): each rock wall's hit points (none in a dome) and the halls anyone has reached
     rocks: (layout.rocks ?? []).map((r) => r.hp), reached: [],
     // BUNNYFALL (2026-12-03, cavern boss): Vaskarra asleep in a cavern's den (src/net/mine/mineWidowOps.js)
     ...(() => { const boss = mineWidowFor(layout); return boss ? { boss } : {}; })(),
   };
+}
+
+/**
+ * BUNNYFALL (2026-12-12, mine traits batch B): an Abandoned dig's rotten shoring, on MINE_ROT.share of its weak walls.
+ * @param {import('./mineLayout.js').MineLayout} layout
+ */
+function oldShoring(layout) {
+  if (!mineTraitKOf(layout.mineId, layout.reset).rot) return [];
+  /** @type {MineState['props']} */
+  const out = [];
+  layout.sections.forEach((sec, s) => sec.chambers.forEach((ch, c) => ch.walls.forEach((w, k) => {
+    if (w.weak && gateHash(layout.mineId, layout.reset, 53, s, c, k) / 4294967296 < MINE_ROT.share) out.push({ s, c, w: k, wood: MINE_ROT_WOOD, by: '' });
+  })));
+  return out;
+}
+
+/**
+ * BUNNYFALL (2026-12-12, mine traits batch B): section `s` fell under MINE_ROT.under - its rotten shoring gives way.
+ * @param {MineState} st a copy @param {number} s @param {string[]} events
+ */
+function rotted(st, s, events) {
+  const gone = st.stab[s] < MINE_ROT.under ? st.props.filter((p) => p.s === s && p.wood === MINE_ROT_WOOD).length : 0;
+  if (!gone) return;
+  st.props = st.props.filter((p) => !(p.s === s && p.wood === MINE_ROT_WOOD));
+  st.stab[s] = Math.max(0, st.stab[s] - MINE_ROT.drop * gone);
+  events.push(`rot:${s}`);
 }
 
 /**
@@ -158,6 +191,7 @@ export function stepMine(state, op, nowS) {
       worn.add(d.s);
     }
     for (const s of worn) {
+      rotted(st, s, events);
       const w = warningsOf(st.warned[s], st.stab[s]);
       st.warned[s] = w.at;
       events.push(...w.events);
@@ -174,6 +208,7 @@ export function stepMine(state, op, nowS) {
   }
   if (op?.op === 'den' || op?.op === 'widow' || op?.op === 'bp') return widowOp(state, op, none);
   if (op?.op === 'smash' || op?.op === 'reach') return state.sealedUntil > 0 ? none('sealed') : op.op === 'smash' ? smashOp(state, op, nowS, none) : reachOp(state, op, none);
+  if (op?.op === 'blast') return state.sealedUntil > 0 ? none('sealed') : blastOp(state, op, nowS, none);
   if (!['strike', 'prop', 'drill', 'take', 'stop', 'lamp'].includes(op?.op)) return none('bad');
   if (state.sealedUntil > 0) return none('sealed');
   const { s, c } = op;
@@ -194,8 +229,10 @@ export function stepMine(state, op, nowS) {
     if (typeof op.wood !== 'string' || !strength) return none('wood');
     const walls = state.walls[s][c];
     if (!Number.isSafeInteger(op.w) || op.w < 0 || op.w >= walls) return none('bad');
+    // BUNNYFALL (2026-12-12, mine traits batch B): rotten old shoring may be replaced with a sound plank
+    if (st.props.some((p) => p.s === s && p.c === c && p.w === op.w && p.wood === MINE_ROT_WOOD)) st.props = st.props.filter((p) => !(p.s === s && p.c === c && p.w === op.w));
     if (propped(st, s, c, op.w)) return none('taken');
-    if (st.props.length >= MINE_PROPS_MAX) return none('full');
+    if (st.props.filter((p) => p.wood !== MINE_ROT_WOOD).length >= MINE_PROPS_MAX) return none('full');
     // BUNNYFALL (2026-12-04, kit ladder): Iron braces (the setter's rung, `mk`) make a plank shore 1.5x
     // BUNNYFALL (2026-12-12, mine traits): a plank shores less in a Brittle mine (mineTraits.js prop)
     const k = strength * (st.weak[s][c].includes(op.w) ? 2 : 1) * ladderPropK(op.mk) * mineTraitKOf(st.mine, st.reset).prop;
@@ -203,9 +240,11 @@ export function stepMine(state, op, nowS) {
     st.stab[s] = Math.min(st.cap[s], st.stab[s] + MINE_PROP.fill * k);
     st.props.push({ s, c, w: op.w, wood: op.wood, by: String(op.by ?? '').slice(0, 64) });
   }
+  const rot = /** @type {string[]} */ ([]);
+  rotted(st, s, rot);
   const w = warningsOf(st.warned[s], st.stab[s]);
   st.warned[s] = w.at;
-  const events = [...w.events];
+  const events = [...rot, ...w.events];
   if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
   else events.push(...waveEvents);
   return { state: st, events: denCalm(st, events) };
@@ -296,13 +335,37 @@ function smashOp(state, op, nowS, none) {
   /** @type {number[]} */ (st.rocks)[r] = Math.max(0, rocks[r] - Math.round(rockDamage(op.m) * ladderRockK(op.mk)));
   st.stab[s] = Math.max(0, st.stab[s] - ROCK_STAB_COST * rockWear(st, s, c));
   noise(st, s, c, ROCK_NOISE, waves);
+  const rot = /** @type {string[]} */ ([]);
+  rotted(st, s, rot);
   const w = warningsOf(st.warned[s], st.stab[s]);
   st.warned[s] = w.at;
-  const events = [...w.events];
+  const events = [...rot, ...w.events];
   if (/** @type {number[]} */ (st.rocks)[r] === 0) events.push(`rock:${r}`);
   if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
   else events.push(...waves);
   return { state: st, events: denCalm(st, events) };
+}
+
+/**
+ * BUNNYFALL (2026-12-12, mine traits batch B): fire went off in a Gassy cavern's pocket at chamber (s, c). Each pocket
+ * goes up once a reset: the section loses MINE_GAS.stab (by the mine's wear), and every page hurts its own player there.
+ * @param {MineState} state @param {any} op @param {number} nowS @param {(e: string) => any} none
+ */
+function blastOp(state, op, nowS, none) {
+  const { s, c } = op;
+  if (!valid(state, s, c)) return none('bad');
+  if (!mineGasPockets(mineLayout(state.mine, state.reset)).some((p) => p.s === s && p.c === c)) return none('no-gas');
+  if ((state.blasts ?? []).includes(`${s}:${c}`)) return none('spent');
+  const st = copy(state);
+  st.blasts = [...(state.blasts ?? []), `${s}:${c}`];
+  st.stab[s] = Math.max(0, st.stab[s] - MINE_GAS.stab * rockWear(st, s, c));
+  const rot = /** @type {string[]} */ ([]);
+  rotted(st, s, rot);
+  const w = warningsOf(st.warned[s], st.stab[s]);
+  st.warned[s] = w.at;
+  const events = [`blast:${s}:${c}`, ...rot, ...w.events];
+  if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
+  return { state: st, events };
 }
 
 /**

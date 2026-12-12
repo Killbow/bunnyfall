@@ -2185,6 +2185,7 @@ export class OnlineSession {
     if (!w || !this.mnOk || !mineRoomOf(this.room) || this.status !== 'open' || !this._ws || !this._welcomed.has(this._ws)) return false;
     if ((w.k === 'smash' || w.k === 'reach') && !this.cavernOk) return false;   // BUNNYFALL (2026-12-03, deep caverns): an older relay refuses them
     if ((w.k === 'den' || w.k === 'bp') && !this.widowOk) return false;   // BUNNYFALL (2026-12-03, cavern boss): likewise
+    if (w.k === 'blast' && !this.mineTraitsOk) return false;   // BUNNYFALL (2026-12-12, mine traits batch B): likewise
     try { this._ws.send(JSON.stringify({ t: 'mn', ...w })); } catch { return false; }
     this.stats.sent++;
     return true;
