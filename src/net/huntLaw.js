@@ -77,7 +77,7 @@ export function huntMarkOf(week, level) {
 export const huntMarkSeed = (week, tier) => bountyHash(week, tier, SALT.traits);
 export const huntMarkSite = (week, px, py, sites) => (Array.isArray(sites) && sites.length ? sites[bountyHash(week, px, py, SALT.site) % sites.length] : null);
 export const HUNT_MARK_PURSE_X = 3;
-export const HUNT_MARK_TOP_PURSE = 200;
+export const HUNT_MARK_TOP_PURSE = 2000;   // ten times, with the boards' purses (bountyBoard.js)
 export const huntMarkGold = (level) => {
   const tier = bountyTierIndex(level);
   return HUNT_MARK_PURSE_X * (tier < BOUNTY_FULL_PURSE.length ? BOUNTY_FULL_PURSE[tier] : HUNT_MARK_TOP_PURSE);

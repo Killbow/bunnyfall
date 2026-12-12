@@ -135,7 +135,7 @@ export function mountBountyBoard(host, deps) {
       li.setAttribute('tabindex', '0');
       li.setAttribute('aria-pressed', i === picked ? 'true' : 'false');
       const main = el('div', 'bounty-post-body');
-      main.append(el('span', 'bounty-post-title', p.title), el('span', 'bounty-post-meta', `Tier ${p.tier} · ${p.count} ${p.foes} · ${p.graveyard ? 'graveyard' : p.kind === 'dungeon' ? 'dungeon' : p.far} · ${p.gold} gold`));
+      main.append(el('span', 'bounty-post-title', p.title), el('span', 'bounty-post-meta', `Tier ${p.tier} · ${p.count} ${p.foes} · ${p.graveyard ? 'graveyard' : p.kind === 'dungeon' ? 'dungeon' : p.far} · ${p.gold} gold${p.shards ? ` · ${p.shards} shards` : ''}`));
       li.append(main, el('span', `bounty-state st-${r.state}`, stateWord(r)));
       const pick = () => { picked = i; word = null; armed = null; landed = null; render(); };
       li.onclick = pick;
@@ -165,7 +165,7 @@ export function mountBountyBoard(host, deps) {
     const mapLine = el('p', 'bounty-mapline', p.mapLine);
     page.append(mapLine);
     const reward = el('div', 'bounty-reward');
-    reward.append(el('span', 'bounty-reward-head', t('hunt.board.reward', 'Reward')), el('span', 'bounty-gold', `${p.gold} gold pieces`), el('span', 'bounty-itemhint', itemHint(p.item)));
+    reward.append(el('span', 'bounty-reward-head', t('hunt.board.reward', 'Reward')), el('span', 'bounty-gold', p.shards ? `${p.gold} gold pieces and ${p.shards} Welkynd Shards` : `${p.gold} gold pieces`), el('span', 'bounty-itemhint', itemHint(p.item)));
     page.append(reward);
     if (r.held) page.append(el('p', 'bounty-progress', `${r.held.killed} of ${p.count} slain · ${bountyTimeText(r.held.left)} left`));
     if (r.mates?.length && r.state !== 'held') page.append(el('p', 'bounty-mates', `${r.mates.join(', ')} ${r.mates.length > 1 ? 'are' : 'is'} already on this hunt. Take it to join them.`));

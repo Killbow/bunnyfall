@@ -4,11 +4,12 @@ import {
   BOUNTY_VENDOR, bountyDay, bountySites, boardPostings, postingFromId, parseBountyId, postingState,
   bountyDungeons, newBountyLedger, readBountyLedger, takeBounty, dropBounty, payBounty, lapseBounties, pruneBountyLedger,
   bountyPoseField, bountyPackOwner, bountyHuntKey, bountyTierFits, bountyMinutesLeft, rewardStory, BOUNTY_REWARD_TITLE, BOUNTY_ACTIVE_MAX,
-  MINUTES_PER_DAY, bountyIdAtLevel, bountyPartyKills, bountyClearPays, restampNeverLapsed, bountyHeldDungeonAt,
+  MINUTES_PER_DAY, bountyIdAtLevel, bountyPartyKills, bountyClearPays, restampNeverLapsed, bountyHeldDungeonAt, bountyShards,
 } from './bountyBoard.js';
 import { mintBountyItem, bountyItemName, bountyRewardRows } from './bountyReward.js';
 import { registerModSaveData } from '../saves/modSaveData.js';
 import { addGoldPieces, addItem } from '../items/inventory.js';
+import { welkyndShards } from '../worldEvents/gateSpoils.js';
 import { BOUNTY_RING_R } from '../ui/bountyMapMark.js';
 import { setBountyJournal, BOUNTY_QUEST_PREFIX } from './bountyJournal.js';
 import { rewardContract } from '../justice/standing.js';
@@ -109,7 +110,7 @@ export function createBountyHost(deps) {
       const where = p.kind === 'dungeon' && !p.graveyard
         ? `Where: ${p.place}, ${p.dir} of ${p.town.name}. Marked on your map with a black circle.`
         : `Where: ${p.far} ${p.dir} of ${p.town.name}. Marked on your map with a black circle.`;
-      const lines = [p.tierLabel, p.story, '', `Slain: ${h.killed} of ${p.count} ${p.foes}.`, where, `Reward: ${p.gold} gold pieces and a piece of kit.`];
+      const lines = [p.tierLabel, p.story, '', `Slain: ${h.killed} of ${p.count} ${p.foes}.`, where, `Reward: ${p.gold} gold pieces, ${p.shards ?? bountyShards(p.level)} Welkynd Shards and a piece of kit.`];
       const groups = bountyGroups(p);
       const stage = bountyStage(p, h.killed);
       if (groups.length > 1) {
@@ -255,11 +256,12 @@ export function createBountyHost(deps) {
     const gold = lodgeBountyGold(posting.gold);
     addGoldPieces(entity, gold);
     lodgeBountyPaid(entity);
-    if (Array.isArray(entity?.items)) addItem(entity.items, item);
+    const shards = posting.shards ?? bountyShards(posting.level);
+    if (Array.isArray(entity?.items)) { addItem(entity.items, item); addItem(entity.items, welkyndShards(shards)); }
     const region = deps.regionAt?.(posting.town.px, posting.town.py);
     if (Number.isInteger(region) && region >= 0 && entity) rewardContract(entity, region);
     rewardProvincialReputation(entity, region, PROVINCIAL_BOUNTY_REP, deps.say);
-    const reward = bountyRewardRows(gold, item);
+    const reward = bountyRewardRows(gold, item, shards);
     notices.push({
       title: BOUNTY_REWARD_TITLE,
       heading: posting.title,
@@ -267,7 +269,7 @@ export function createBountyHost(deps) {
       byMate,
       reward,
     });
-    deps.say(`Bounty fulfilled: ${posting.title}. +${gold} gold, ${reward.item}.`);
+    deps.say(`Bounty fulfilled: ${posting.title}. +${gold} gold, ${shards} Welkynd Shards, ${reward.item}.`);
     festivalBountyPaid();
     hunt.cleared(id, Number.isInteger(region) ? region : null);
     repaint();

@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- Changed: Bounty boards pay ten times as much gold (500 to 1,900 a bounty, by tier and pack size) and now add 2 to 6 Welkynd Shards. Hunter's Mark purses rise with them.
 - New: Forts of Daggerfall forts now have people. Town forts are held by soldiers of their region, with archers on the walls and crews on the tower ballistas. Bandit and orc forts are held by their raiders and a named leader; kill the leader and the fort is clear, and his head can be sold to the Bounty Warden in a Hunters' Lodge for 800 to 1,600 gold and some Welkynd Shards. Prisoners can be freed from their cages. A separate setting lets soldiers walk city streets (off by default).
 - New: Forts of Daggerfall (a mod, off by default and not yet online). Turned on, 224 forts stand across High Rock and western Hammerfell: walled keeps over dungeons, fortified towns, desert forts and orc holds, with curtain walls, towers, gatehouses and keeps. A dungeon fort's way down is the cellar entrance by its keep. Their quests come later.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
