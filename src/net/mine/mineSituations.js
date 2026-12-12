@@ -8,6 +8,9 @@
 //   rivals        rival prospectors camped in a Deep hall: the first to reach it is set upon, and their camp has loot
 //   charting      a Society survey post in the first hall: once every hall but the den is reached, each account signs
 //                 the survey once
+//   surveyor      a Society surveyor trapped behind a cave-in in the Deep: three planks shore it (noisily), then one
+//                 account leads them (they walk its trail, src/systems/mine/mineSurveyor.js) back to the mouth; home
+//                 alive, each account takes a share once; if they fall, nobody does (2026-12-12, surveyor escort)
 // The paying ones pay through a signed find receipt (mineFindReceipt.js), claimed at /v1/mine/find (mineFind.js).
 import { gateHash } from '../gateLaw.js';
 import { contentOn } from '../../mods/contentOff.js';
@@ -16,12 +19,15 @@ import { tierOfRegion } from './mineTiers.js';
 
 const SALT = 59;
 /** The kinds and their roll weights; `null` is a cavern with no situation. */
-export const MINE_SITUATION_ROLL = Object.freeze(/** @type {Array<[string|null, number]>} */ ([[null, 3], ['societyDrill', 2], ['geode', 2], ['rivals', 2], ['charting', 2]]));
+export const MINE_SITUATION_ROLL = Object.freeze(/** @type {Array<[string|null, number]>} */ ([[null, 3], ['societyDrill', 2], ['geode', 2], ['rivals', 2], ['charting', 2], ['surveyor', 2]]));
 /** The kinds that pay through a find receipt, in their receipt index (`k`); `beast` is the kill of what woke in the deep
  *  (mineBig.js), in any cavern. */
-export const MINE_FIND_KINDS = Object.freeze(['societyDrill', 'geode', 'charting', 'beast']);
+export const MINE_FIND_KINDS = Object.freeze(['societyDrill', 'geode', 'charting', 'beast', 'surveyor']);
 /** The numbers: planks to mend the drill, its run, the alarm it raises at the start and at each minute's tick while it runs (MINE_ALARM.wave is 24); the rivals' band. */
 export const MINE_SIT = Object.freeze({ fixes: 3, drillS: 120, drillAlarm: 48, drillTickAlarm: 30, rivalsBase: 3, tookMax: 32 });
+/** The surveyor: the alarm each plank in the cave-in raises, how long a lead holds without word from its page before
+ *  another may take it (its page renews it every `renewS`), and how near the mouth counts as home (the page judges). */
+export const MINE_SURVEYOR = Object.freeze({ digAlarm: 16, staleS: 300, renewS: 60, homeM: 10 });
 /**
  * What a find pays one character: `ore` units of the best ore its rank opens at depth tier `d` (geode: the deepest
  * table), Survey Seals to its account, and mining XP.
@@ -31,6 +37,7 @@ export const MINE_FIND_PAY = Object.freeze({
   geode: Object.freeze({ ore: 4, seals: 4, xp: 150 }),
   charting: Object.freeze({ ore: 0, seals: 6, xp: 200 }),
   beast: Object.freeze({ ore: 6, seals: 5, xp: 250 }),
+  surveyor: Object.freeze({ ore: 5, seals: 6, xp: 220 }),
 });
 
 /** A cavern reset's situation, or null. */
@@ -64,6 +71,14 @@ export function mineSituationSpot(L) {
     const h = kind === 'societyDrill' ? deep[0] : deep[deep.length - 1];
     if (!h) return null;
     return { kind, s: h.s, c: h.c, at: beside(h.s, h.c), h: kind === 'rivals' ? h.i : -1, d: 2 };
+  }
+  if (kind === 'surveyor') {
+    // the Deep's last side chamber (not a hall, not the den), else its last hall
+    /** @type {Array<{ s: number, c: number, hall: boolean }>} */
+    const deep = [];
+    L.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => { if (tier(s) === 1) sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => { if (!(L.den && L.den.s === s && L.den.c === c)) deep.push({ s, c, hall: ch.kind === 'hall' }); }); });
+    const pick = deep.filter((x) => !x.hall).pop() ?? deep.pop();
+    return pick ? { kind, s: pick.s, c: pick.c, at: beside(pick.s, pick.c, 0.3), h: -1, d: 3 } : null;
   }
   if (kind === 'charting') {
     const h = halls[0];

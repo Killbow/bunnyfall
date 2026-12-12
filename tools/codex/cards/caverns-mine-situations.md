@@ -15,6 +15,7 @@ files:
   - src/systems/mine/mineClient.js
   - tools/mineSituations.test.mjs
 related:
+  - caverns-surveyor-escort
   - caverns-mine-traits
   - caverns-depth-tiers
 invariants:

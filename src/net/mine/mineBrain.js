@@ -7,13 +7,13 @@ import { contentOn } from '../../mods/contentOff.js';
 import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
 import { mineTraitKOf } from './mineTraits.js';
 import { mineGasPockets, MINE_GAS } from './mineHazards.js';
-import { mineSituationSpot, mineChartHalls, MINE_SIT, MINE_FIND_KINDS } from './mineSituations.js';
+import { mineSituationSpot, mineChartHalls, MINE_SIT, MINE_FIND_KINDS, MINE_SURVEYOR } from './mineSituations.js';
 import { MINE_BIG, mineBigPayTier } from './mineBig.js';
 import { gateHash } from '../gateLaw.js';
 import { mineWidowFor, mineWidowKept, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
-/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[], sit?: { fix: number, until: number, took: string[] }, deep?: number, big?: { s: number, c: number, t: number, dead: number, took: string[] } }} MineState */
+/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[], sit?: { fix: number, until: number, took: string[], lead?: string, leadAt?: number, home?: number, lost?: number }, deep?: number, big?: { s: number, c: number, t: number, dead: number, took: string[] } }} MineState */
 
 export const MINE_COST = Object.freeze({ strike: 0.6, weakMult: 1.5 });
 export const MINE_PROP = Object.freeze({ cap: 4, fill: 6, capMax: 160 });
@@ -418,6 +418,7 @@ function bigOp(state, op, none) {
 function sitOp(state, op, nowS, none) {
   const spot = cavernOf(state).sit, sit = state.sit ?? { fix: 0, until: 0, took: [] };
   if (!spot || spot.kind === 'rivals') return none('no-sit');
+  if (spot.kind === 'surveyor' && op.a !== 'take') return surveyorOp(state, spot, sit, op, nowS, none);
   if (op.a === 'fix') {
     if (spot.kind !== 'societyDrill') return none('no-sit');
     if (sit.fix >= MINE_SIT.fixes) return none('mended');
@@ -436,10 +437,41 @@ function sitOp(state, op, nowS, none) {
   if (sit.took.includes(by)) return none('took');
   if (sit.took.length >= MINE_SIT.tookMax) return none('full');
   if (spot.kind === 'societyDrill' && !(sit.until > 0 && nowS >= sit.until)) return none(sit.until > 0 ? 'running' : 'unmended');
+  if (spot.kind === 'surveyor' && !sit.home) return none(sit.lost ? 'lost' : 'away');
   if (spot.kind === 'charting' && !cavernOf(state).chart.every((h) => (state.reached ?? []).includes(h))) return none('uncharted');
   const st = copy(state);
   st.sit = { ...sit, took: [...sit.took, by] };
   return { state: st, events: [`sit:took:${st.sit.took.length}`], find: { k: MINE_FIND_KINDS.indexOf(spot.kind), d: spot.d, by } };
+}
+
+/**
+ * BUNNYFALL (2026-12-12, surveyor escort): the trapped surveyor's presses. `fix`: a plank into the cave-in (noise each;
+ * the last frees them, `sit:free`); `lead`: an account takes (or its page renews) the lead, which another may take once
+ * it has gone MINE_SURVEYOR.staleS without word; `home`/`lost`: the leader's page says they reached the mouth or fell.
+ * @param {MineState} state @param {any} spot @param {any} sit @param {any} op @param {number} nowS @param {(e: string) => any} none
+ */
+function surveyorOp(state, spot, sit, op, nowS, none) {
+  if (sit.home || sit.lost) return none(sit.home ? 'home' : 'lost');
+  const st = copy(state), events = /** @type {string[]} */ ([]);
+  if (op.a === 'fix') {
+    if (sit.fix >= MINE_SIT.fixes) return none('freed');
+    st.sit = { ...sit, took: [...sit.took], fix: sit.fix + 1 };
+    events.push(st.sit.fix === MINE_SIT.fixes ? 'sit:free' : `sit:fix:${st.sit.fix}`);
+    noise(st, spot.s, spot.c, MINE_SURVEYOR.digAlarm, events);
+    return { state: st, events: denCalm(st, events) };
+  }
+  const by = typeof op.by === 'string' && op.by ? op.by.slice(0, 64) : '';
+  if (!by) return none('guest');
+  if (sit.fix < MINE_SIT.fixes) return none('buried');
+  if (op.a === 'lead') {
+    if (sit.lead && sit.lead !== by && nowS - (sit.leadAt ?? 0) < MINE_SURVEYOR.staleS) return none('led');
+    st.sit = { ...sit, took: [...sit.took], lead: by, leadAt: nowS };
+    return { state: st, events: sit.lead === by ? [] : ['sit:lead'] };
+  }
+  if (op.a !== 'home' && op.a !== 'lost') return none('bad');
+  if (sit.lead !== by) return none('not-lead');
+  st.sit = { ...sit, took: [...sit.took], [op.a]: 1 };
+  return { state: st, events: [`sit:${op.a}`] };
 }
 
 /**

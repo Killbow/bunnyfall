@@ -819,7 +819,8 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // (src/net/mine/mineClimates.js), rotten shoring and the `blast` word (MINE_TRAITS_RELAY_MIN).
 // world303: mine situations - the `sit` word and state, rival prospectors, and find receipts (MINE_SITUATIONS_RELAY_MIN).
 // world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
-export const RELAY_VERSION = 'world304';
+// world305: the trapped surveyor - the `sit` word's lead, home and lost (MINE_SURVEYOR_RELAY_MIN).
+export const RELAY_VERSION = 'world305';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

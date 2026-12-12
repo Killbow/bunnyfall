@@ -41,6 +41,9 @@ export const MINE_SITUATIONS_RELAY_MIN = 303;
 export const relaySupportsMineSituations = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_SITUATIONS_RELAY_MIN; };
 // BUNNYFALL (2026-12-12, something big wakes): from world304 the relay wakes it and takes the `big` word (mineBig.js)
 export const MINE_BIG_RELAY_MIN = 304;
+// BUNNYFALL (2026-12-12, surveyor escort): from world305 the relay plays the trapped surveyor (`sit` lead, home, lost)
+export const MINE_SURVEYOR_RELAY_MIN = 305;
+export const relaySupportsMineSurveyor = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_SURVEYOR_RELAY_MIN; };
 export const relaySupportsMineBig = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_BIG_RELAY_MIN; };
 export const relaySupportsWidow = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_WIDOW_RELAY_MIN; };
 const WIDOW_PHASES = Object.freeze(['sleep', 'wake', 'roam', 'windup', 'charge', 'stuck', 'free', 'spit', 'dead']);
@@ -79,7 +82,7 @@ export function validMineIn(m) {
   // an act at tier 5 scores 7 or 8 (WIDOW.hitMax)
   if (m.k === 'bp') return int(m.p, 0, 4) && int(m.n, 1, 8) ? { k: 'bp', p: m.p, n: m.n } : null;
   // BUNNYFALL (2026-12-12, mine situations): a press at the cavern's one situation, which names no chamber
-  if (m.k === 'sit') return m.a === 'fix' || m.a === 'take' ? { k: 'sit', a: m.a } : null;
+  if (m.k === 'sit') return ['fix', 'take', 'lead', 'home', 'lost'].includes(m.a) ? { k: 'sit', a: m.a } : null;
   if (m.k === 'big') return m.a === 'slain' || m.a === 'take' ? { k: 'big', a: m.a } : null;
   if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;
   if (m.k === 'strike') return { k: 'strike', s: m.s, c: m.c };
@@ -114,7 +117,9 @@ export function validMineOut(m) {
   if (!nums(st.stab, MINE_WIRE_MAX.s, level) || !nums(st.cap, MINE_WIRE_MAX.s, level) || st.cap.length !== n) return null;
   if (!Array.isArray(st.props) || st.props.length > MINE_WIRE_MAX.props + ROT_MAX) return null;
   if (!st.props.every((/** @type {any} */ p) => p && int(p.s, 0, n - 1) && int(p.c, 0, MINE_WIRE_MAX.c - 1) && int(p.w, 0, MINE_WIRE_MAX.w - 1) && (MINE_WIRE_WOODS.includes(p.wood) || p.wood === MINE_WIRE_ROT))) return null;
-  if (st.sit !== undefined && !(st.sit && int(st.sit.fix, 0, 9) && Number.isSafeInteger(st.sit.until) && st.sit.until >= 0 && Array.isArray(st.sit.took) && st.sit.took.length <= 32 && st.sit.took.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64))) return null;
+  if (st.sit !== undefined && !(st.sit && int(st.sit.fix, 0, 9) && Number.isSafeInteger(st.sit.until) && st.sit.until >= 0 && Array.isArray(st.sit.took) && st.sit.took.length <= 32 && st.sit.took.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64)
+    && (st.sit.lead === undefined || (typeof st.sit.lead === 'string' && st.sit.lead.length <= 64)) && (st.sit.leadAt === undefined || (Number.isSafeInteger(st.sit.leadAt) && st.sit.leadAt >= 0))
+    && (st.sit.home === undefined || int(st.sit.home, 0, 1)) && (st.sit.lost === undefined || int(st.sit.lost, 0, 1)))) return null;
   if (st.deep !== undefined && !int(st.deep, 0, 9999)) return null;
   if (st.big !== undefined && !(st.big && int(st.big.s, 0, n - 1) && int(st.big.c, 0, MINE_WIRE_MAX.c - 1) && int(st.big.t, 1, 2) && int(st.big.dead, 0, 1) && Array.isArray(st.big.took) && st.big.took.length <= 32 && st.big.took.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64))) return null;
   if (st.blasts !== undefined && !(Array.isArray(st.blasts) && st.blasts.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.blasts.every((/** @type {any} */ b) => typeof b === 'string' && /^\d:\d$/.test(b)))) return null;
