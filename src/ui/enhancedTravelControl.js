@@ -141,6 +141,9 @@ export function paintJunction(canvas, buf, { mapPixel, direction, settings, deps
   return true;
 }
 
+let hudEl = null;
+const hudNow = () => (hudEl?.isConnected ? hudEl : (hudEl = document.querySelector('.hud')));
+
 export const TRAVEL_GROUND_TEXT = Object.freeze({ road: 'on the road', open: 'off the road' });
 
 export function drawEnhancedTravelControl(state = {}, hooks = {}) {
@@ -153,7 +156,7 @@ export function drawEnhancedTravelControl(state = {}, hooks = {}) {
     return parts.root;
   }
   if (last.covered === true) { last.covered = false; parts.root.style.display = ''; parts.bar.style.display = ''; parts.msg.style.display = ''; }
-  const scale = document.querySelector('.hud')?.style?.getPropertyValue('--hud-scale') || '1';
+  const scale = hudNow()?.style?.getPropertyValue('--hud-scale') || '1';
   if (last.scale !== scale) { last.scale = scale; parts.root.style.setProperty('--hud-scale', scale); }
   cls(parts.bar, 'barClass', `travelpanel-bar${state.following ? ' following' : ''}${junctionOnly ? ' hidden' : ''}`);
   put(parts.name, 'name', String(state.destination ?? ''));

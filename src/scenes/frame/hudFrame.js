@@ -37,6 +37,33 @@ export function createHudFrame(shared) {
     travelControlUI, travelJunctionMap, travellerOnRoad, upkeep, vendorCompassMark, walkMode, weaponRig,
     wildMarksFrame, yards,
   } = shared;
+  // Hover and HUD callbacks read the frame's values from these, so none is rebuilt per frame.
+  const hv = { dir: null };
+  const _stealthFoes = [];
+  const _noFoes = [];
+  const _stealthIn = { sneaking: false, crouching: false, foes: _noFoes };
+  const hoverOpts = {
+    eye: null, dir: null, collider, canvas, cursorActive: false, contents: _hoverContents,
+    pick: () => {
+      const _hp = hoverPicks(cam.pos, hv.dir);
+      const _bz = pickActivatableHit(cam.pos, hv.dir, getBazaarGothwayHost(shared)?.targets() ?? [], collider);
+      if (_bz && (!_hp.broker || _bz.distance < _hp.broker.distance)) _hp.broker = _bz;
+      return profHoverOver(modes.exteriorHoverPick(cam.pos, hv.dir, _hp));
+    },
+    name: (key) => getBazaarGothwayHost(shared)?.hoverName(key) ?? modes.exteriorHoverName(key, { eye: cam.pos, dir: hv.dir, names: _hoverNamers, modNames: _hoverModNamers }),
+  };
+  const hudOpts = {
+    font: null, cursorActive: false, reticleHidden: false, windowCoversHud: false, hudHidden: false, detected: null, playerXZ: null,
+    stealth: null, gate: null, arch: null, serpent: null, star: null, sd: null, eventBoss: null, quest: null, party: null, ships: null,
+    boats: null, nodes: null, largeHud: null, readied: null, weapon: null,
+    quickUse: (n) => quickUse(n), quickSwap: () => quickSwap(), quickOffHand: () => quickOffHand(), quickSpell: () => quickSpell(), quickSwitchHand: () => quickSwitchHand(),
+    grip: null, steed: null, healthBar: null, weaponSheathed: false,
+  };
+  const travelActions = {
+    map: () => toggleTravelMap(),
+    camp: () => travelControlUI?.closeWindow(),
+    exit: () => travelControlUI?.cancelWindow(),
+  };
   function frameHudPhase(now, dt) {
     const { paralyzed, tvf, mwv, proj, view } = _fr;
     meterFor(renderer.gl)?.markCpu('hud');
@@ -58,50 +85,49 @@ export function createHudFrame(shared) {
       navalCrewLines(proj, view, mwv.eye, dt);
       wildMarksFrame(proj, view, mwv.eye);
       {
-        const _hd = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
-        worldHoverFrame({
-          eye: cam.pos,
-          dir: _hd,
-          collider,
-          canvas,
-          cursorActive: gamePaused() || pointerSurfaces.size > 0 || !!tvf,
-          pick: () => {
-            const _hp = hoverPicks(cam.pos, _hd);
-            const _bz = pickActivatableHit(cam.pos, _hd, getBazaarGothwayHost(shared)?.targets() ?? [], collider);
-            if (_bz && (!_hp.broker || _bz.distance < _hp.broker.distance)) _hp.broker = _bz;
-            return profHoverOver(modes.exteriorHoverPick(cam.pos, _hd, _hp));
-          },
-          name: (key) => getBazaarGothwayHost(shared)?.hoverName(key) ?? modes.exteriorHoverName(key, { eye: cam.pos, dir: _hd, names: _hoverNamers, modNames: _hoverModNamers }),
-          contents: _hoverContents,
-        });
+        const _hd = hv.dir = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+        hoverOpts.eye = cam.pos;
+        hoverOpts.dir = _hd;
+        hoverOpts.cursorActive = gamePaused() || pointerSurfaces.size > 0 || !!tvf;
+        worldHoverFrame(hoverOpts);
       }
       // drawHud is called even before hudArt loads: its damage flash and enhanced HUD run above its own art check.
+      let _foes = _noFoes;
+      if (_mode() === 'exterior') {
+        _stealthFoes.length = 0;
+        for (const g of cityGuards.guards) _stealthFoes.push(g);
+        for (const f of exteriorFoes.foes) _stealthFoes.push(f);
+        _foes = _stealthFoes;
+      } else _foes = modes?.insideFoes?.() ?? _noFoes;
+      _stealthIn.sneaking = !!player.isSneaking; _stealthIn.crouching = !!player.crouching; _stealthIn.foes = _foes;
+      const _stealth = stealthIndicatorState(_stealthIn);
+      _stealthFoes.length = 0;
+      const o = hudOpts;
+      o.font = townTalk.font; o.cursorActive = gamePaused(); o.reticleHidden = !!tvf;
+      o.windowCoversHud = townTalk.hudCovered || (modes?.hudCovered ?? false);
+      o.hudHidden = townTalk.hudHidden;
+      o.detected = _detected; o.playerXZ = [enchantFeet()[0], enchantFeet()[2]];
+      o.stealth = _stealth;
+      o.gate = gateCompassMark();
+      o.arch = egClient?.archCompass() ?? null;
+      o.serpent = serpentCompassMark();
+      o.star = starfall?.compassMark() ?? null;
+      o.sd = sdCompassMark();
+      o.eventBoss = _mode() === 'exterior' ? shared.eventPillar?.bossMark?.(enchantFeet()) ?? null : null;
+      o.quest = vendorCompassMark() ?? townQuestCompassMark() ?? questCompassMark();
+      o.party = partyCompass();
+      o.ships = navalOn() && _mode() === 'exterior' ? shared.naval?.compassShips() ?? null : null;
+      o.boats = csaRuntime && _mode() === 'exterior' ? boatCompassPoints(csaRuntime.AllBoats, csaBoatUnderMe(), enchantFeet(), state, TERRAIN_SIZE) : null;
+      o.nodes = professionMarks();
+      o.largeHud = largeHudOptions({ renderer, fetchBytes, palette }, playerEntity);
+      o.readied = magic?.readied?.() ?? null;
+      o.weapon = weaponRig.playerWeapon.restingWeapon ?? null;
+      o.grip = player.gripShown;
+      o.steed = _mode() === 'exterior' ? upkeep.bar(player.transportMode) : null;
+      o.healthBar = duelVitality(duelMgr.live, shared.online?.id ?? '');
+      o.weaponSheathed = !!weaponRig.playerWeapon.sheathed;
       drawHud(renderer, canvas, shared.hudArt, playerEntity,
-        ((Math.atan2(_hfw[0], _hfw[1]) / (Math.PI * 2)) % 1 + 1) % 1, dt,
-        { font: townTalk.font, cursorActive: gamePaused(), reticleHidden: !!tvf,
-          windowCoversHud: townTalk.hudCovered || (modes?.hudCovered ?? false),
-          hudHidden: townTalk.hudHidden,
-          detected: _detected, playerXZ: [enchantFeet()[0], enchantFeet()[2]],
-          stealth: stealthIndicatorState({ sneaking: !!player.isSneaking, crouching: !!player.crouching,
-            foes: _mode() === 'exterior' ? [...cityGuards.guards, ...exteriorFoes.foes] : (modes?.insideFoes?.() ?? []) }),
-          gate: gateCompassMark(),
-          arch: egClient?.archCompass() ?? null,
-          serpent: serpentCompassMark(),
-          star: starfall?.compassMark() ?? null,
-          sd: sdCompassMark(),
-          eventBoss: _mode() === 'exterior' ? shared.eventPillar?.bossMark?.(enchantFeet()) ?? null : null,
-          quest: vendorCompassMark() ?? townQuestCompassMark() ?? questCompassMark(),
-          party: partyCompass(),
-          ships: navalOn() && _mode() === 'exterior' ? shared.naval?.compassShips() ?? null : null, boats: csaRuntime && _mode() === 'exterior' ? boatCompassPoints(csaRuntime.AllBoats, csaBoatUnderMe(), enchantFeet(), state, TERRAIN_SIZE) : null,
-          nodes: professionMarks(),
-          largeHud: largeHudOptions({ renderer, fetchBytes, palette }, playerEntity),
-          readied: magic?.readied?.() ?? null,
-          weapon: weaponRig.playerWeapon.restingWeapon ?? null,
-          quickUse: (n) => quickUse(n), quickSwap: () => quickSwap(), quickOffHand: () => quickOffHand(), quickSpell: () => quickSpell(), quickSwitchHand: () => quickSwitchHand(),
-          grip: player.gripShown,
-          steed: _mode() === 'exterior' ? upkeep.bar(player.transportMode) : null,
-          healthBar: duelVitality(duelMgr.live, shared.online?.id ?? ''),
-          weaponSheathed: !!weaponRig.playerWeapon.sheathed });
+        ((Math.atan2(_hfw[0], _hfw[1]) / (Math.PI * 2)) % 1 + 1) % 1, dt, o);
       csaDrawWindWidget();
     }
     };
@@ -141,11 +167,7 @@ export function createHudFrame(shared) {
           from: playerTravelPixel(),
           to: shared.travelOptions?.route?.summary?.pixel ?? shared.travelOptions?.route?.point?.pixel ?? shared.travelOptions?.state?.autopilot?.destinationMapPixel ?? null,
           junction: _junctionState,
-        }, {
-          map: () => toggleTravelMap(),
-          camp: () => travelControlUI?.closeWindow(),
-          exit: () => travelControlUI?.cancelWindow(),
-        });
+        }, travelActions);
       } else hideEnhancedTravelControl();
     } else {
       if (travelControlUI?.isShowing && typeof document !== 'undefined') showPaceBox(); else hidePaceBox();

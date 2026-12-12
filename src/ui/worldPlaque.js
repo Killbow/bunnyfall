@@ -181,6 +181,23 @@ export const classicPlaqueOn = () => false;
 /** DISC22-C: the DOM plaque, blanked WITHOUT folding the highlight - the classic face owns the selection now. */
 function blankDom() { if (node && shownSig !== null) { shownSig = null; blank(node); } }
 
+// clientWidth forces a layout after earlier page writes, so it is read again only when the canvas pixel width moves or
+// the observer sees its box change.
+const _cssWidth = new WeakMap();
+let _sizeWatch = null;
+function canvasCssWidth(canvas) {
+  if (typeof globalThis.ResizeObserver === 'undefined') return canvas.clientWidth;
+  let e = _cssWidth.get(canvas);
+  if (!e) {
+    e = { w: 0, px: -1, stale: true };
+    _cssWidth.set(canvas, e);
+    _sizeWatch ??= new globalThis.ResizeObserver((list) => { for (const r of list) { const x = _cssWidth.get(r.target); if (x) x.stale = true; } });
+    _sizeWatch.observe(canvas);
+  }
+  if (e.stale || e.px !== canvas.width) { e.w = canvas.clientWidth; e.px = canvas.width; e.stale = false; }
+  return e.w;
+}
+
 /**
  * Where the reticle is THIS frame, in CSS pixels, or null off a canvas.
  * The two terms come from hud.js (`hudReticle`), which is their home -
@@ -194,7 +211,8 @@ function blankDom() { if (node && shownSig !== null) { shownSig = null; blank(no
 export function plaqueAnchor(canvas) {
   if (!canvas?.width || !canvas?.height) return null;
   const { scale, largeHudHeight } = hudReticle(canvas);
-  const dpr = canvas.clientWidth > 0 ? canvas.width / canvas.clientWidth : 1;
+  const cw = canvasCssWidth(canvas);
+  const dpr = cw > 0 ? canvas.width / cw : 1;
   return {
     x: (canvas.width / 2) / dpr,
     top: (crosshairCentreY(canvas.height, largeHudHeight) + CROSSHAIR_ARM * scale) / dpr + PLAQUE_GAP,
@@ -211,7 +229,8 @@ export function plaqueAnchor(canvas) {
 export function reticleAnchor(canvas, fovRad) {
   if (!canvas?.width || !canvas?.height) return null;
   const { largeHudHeight } = hudReticle(canvas);
-  const dpr = canvas.clientWidth > 0 ? canvas.width / canvas.clientWidth : 1;
+  const cw = canvasCssWidth(canvas);
+  const dpr = cw > 0 ? canvas.width / cw : 1;
   const viewH = Math.max(1, canvas.height - largeHudHeight) / dpr;
   return {
     x: (canvas.width / 2) / dpr,
