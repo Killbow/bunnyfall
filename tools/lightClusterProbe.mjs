@@ -1,5 +1,7 @@
-// Draws the enhanced lighting probe room and a lantern street with clustered lighting on and off and checks that
-// the frames match. Run: node tools/lightClusterProbe.mjs [outDir] (default scratch/lc1/).
+// Draws the enhanced lighting probe room and lantern street with clustered lighting on and off to verify frames match.
+// Also cycles 0, N, 0, N lights indoors and by day.
+// Run: node tools/lightClusterProbe.mjs [outDir] (default scratch/lc1/).
+// Env: PORT, CHROMIUM_VULKAN_ARGS, CHROME_EXE, VITE_CACHE.
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -30,17 +32,24 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const server = await createServer({ server: { port: 5211, strictPort: true }, logLevel: 'silent' });
+const server = await createServer({ ...(process.env.VITE_CACHE ? { cacheDir: process.env.VITE_CACHE } : {}), server: { port: Number(process.env.PORT || 5211), strictPort: true }, logLevel: 'silent' });
 await server.listen();
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const glArgs = process.env.CHROMIUM_VULKAN_ARGS ? process.env.CHROMIUM_VULKAN_ARGS.split(/\s+/).filter(Boolean) : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ headless: true, args: glArgs, ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) });
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(String(e.message)));
 page.on('console', (m) => { if (m.type() === 'error') console.log('[console.error]', m.text().slice(0, 300)); });
-await page.goto('http://localhost:5211/play/');
+const origin = `http://localhost:${process.env.PORT || 5211}`;
+await page.route(`${origin}/__blank`, (route) => route.fulfill({
+  contentType: 'text/html', body: '<!doctype html><html><body></body></html>' }));   // a page that boots nothing
+await page.goto(`${origin}/__blank`);
 
 const W = 640, H = 400;
-const result = await page.evaluate(async ({ W, H }) => {
+await page.waitForLoadState('networkidle').catch(() => {});
+await page.waitForTimeout(1500);   // a cold dev server reloads once when it optimizes its dependencies
+await page.waitForLoadState('networkidle').catch(() => {});
+const inPage = async ({ W, H }) => {
   const { Renderer, WORLD_FRAME } = await import('/src/render/renderer.js');
   const { EL_LANE, lanternColor, dungeonAmbient, dungeonFog } = await import('/src/render/enhancedLighting.js');
   const { meanListLength, CLUSTER_CELLS } = await import('/src/render/lightClusters.js');
@@ -93,7 +102,8 @@ const result = await page.evaluate(async ({ W, H }) => {
   const DUNGEON_LIGHT = new Float32Array([0.8, 0.8, 0.8]);
   const read = () => { const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
   const frames = {};
-  const scene = (label, { lights, sky, clusters }) => {
+  const kept = {};
+  const scene = (label, { lights, sky, clusters, small }) => {
     r.setLightingLane(EL_LANE); r.setAir(true); r.setContact(true); r.setClusters(clusters);
     if (r.air) r.air._now = () => 1000;
     r.setPointLights(lights, lanternColor(true, DUNGEON_LIGHT));
@@ -118,7 +128,8 @@ const result = await page.evaluate(async ({ W, H }) => {
       err = gl.getError();
       px = read();
     }
-    frames[label] = { px: Array.from(px), live, mean, err, count: lights.length / 4, cells: CLUSTER_CELLS, total: r._clusters?.total ?? 0 };
+    if (small) kept[label] = px;
+    frames[label] = { px: small ? null : Array.from(px), live, mean, err, count: lights.length / 4, cells: CLUSTER_CELLS, total: r._clusters?.total ?? 0 };
   };
   const room = new Float32Array([0, 2, -6, 12, 4, 2.5, 1, 7, -5, 2, 3, 9]);
   scene('room-grid', { lights: room, sky: false, clusters: true });
@@ -127,8 +138,23 @@ const result = await page.evaluate(async ({ W, H }) => {
   for (let k = 0; k < 40; k++) { const a = k * 0.77, d = 6 + (k % 7) * 4; street.push(eye[0] + Math.cos(a) * d, 2.2, eye[2] - 4 - Math.abs(Math.sin(a)) * d, 12); }
   scene('street-grid', { lights: new Float32Array(street), sky: true, clusters: true });
   scene('street-plain', { lights: new Float32Array(street), sky: true, clusters: false });
-  return { frames, renderer: gl.getParameter(gl.RENDERER) };
-}, { W, H });
+  // Transitions 0 to N to 0 to N, indoors and in daylight (one torch lit and put out), each against the plain loop.
+  const none = new Float32Array(0), torch = new Float32Array([0, 2, -6, 8]);
+  const steps = [['zero-a', none], ['n-a', room], ['zero-b', none], ['n-b', room], ['torch-zero-a', none, true], ['torch-on', torch, true], ['torch-zero-b', none, true], ['torch-on-b', torch, true]];
+  const diff = (x, y) => { let maxd = 0, over = 0, sum = 0; for (let i = 0; i < x.length; i++) { if ((i & 3) === 3) continue; const d = Math.abs(x[i] - y[i]); sum += d; if (d > maxd) maxd = d; if (d > 2) over++; } return { maxd, over }; };
+  for (const [label, lights, sky] of steps) {
+    scene(label, { lights, sky: !!sky, clusters: true, small: true });
+    scene(label + '-plain', { lights, sky: !!sky, clusters: false, small: true });
+    frames[label].vsPlain = diff(kept[label], kept[label + '-plain']);
+  }
+  const eq = (x, y) => diff(kept[x], kept[y]).maxd === 0 && kept[x].every((v, i) => v === kept[y][i]);
+  const equal = { zeroAB: eq('zero-a', 'zero-b'), nAB: eq('n-a', 'n-b'), torchZeroAB: eq('torch-zero-a', 'torch-zero-b'), torchOnAB: eq('torch-on', 'torch-on-b'), torchChanges: !eq('torch-zero-a', 'torch-on') };
+  return { frames, equal, renderer: gl.getParameter(gl.RENDERER) };
+};
+let result;
+for (let tries = 0; ; tries++) {   // the first import can make the dev server reload the page once
+  try { result = await page.evaluate(inPage, { W, H }); break; } catch (e) { if (tries >= 3 || !/context was destroyed/.test(String(e))) throw e; await page.waitForLoadState('load').catch(() => {}); }
+}
 
 console.log('renderer:', result.renderer);
 const compare = (a, b) => {
@@ -150,6 +176,17 @@ for (const pair of [['room-grid', 'room-plain'], ['street-grid', 'street-plain']
   let dark = 0; for (let i = 0; i < gp.length; i += 4) if (gp[i] + gp[i + 1] + gp[i + 2] < 6) dark++;
   check(`${pair[0]}: the frame is not black`, dark / (gp.length / 4) < 0.9);
 }
+for (const [label, count] of [['zero-a', 0], ['n-a', 3], ['zero-b', 0], ['n-b', 3], ['torch-zero-a', 0], ['torch-on', 1], ['torch-zero-b', 0], ['torch-on-b', 1]]) {
+  const g = result.frames[label], p = result.frames[label + '-plain'], c = g.vsPlain;
+  check(`${label}: no GL error`, g.err === 0 && p.err === 0, `${g.err}/${p.err}`);
+  check(`${label}: grid ${count ? 'live' : 'off'} with ${g.count} light(s)`, g.count === count && g.live === !!count, `live ${g.live}`);
+  check(`${label}: the same picture as the plain loop`, c.maxd <= 2 && c.over === 0, `max ${c.maxd}, ${c.over} over`);
+}
+check('zero-b matches zero-a exactly', result.equal.zeroAB);
+check('n-b matches n-a exactly (the grid rebuilds after an empty frame)', result.equal.nAB);
+check('torch-zero-b matches torch-zero-a exactly', result.equal.torchZeroAB);
+check('torch-on-b matches torch-on exactly', result.equal.torchOnAB);
+check('a lit torch changes the daytime frame', result.equal.torchChanges);
 if (pageErrors.length) { console.log('pageerrors:', pageErrors.join(' | ')); fails++; }
 await browser.close(); await server.close();
 console.log(fails === 0 ? 'LIGHT CLUSTER PROBE: ALL GREEN' : `LIGHT CLUSTER PROBE: ${fails} FAILURE(S)`);

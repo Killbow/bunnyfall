@@ -2111,6 +2111,11 @@ export class Renderer {
   _buildClusters(proj, view) {
     if (!this._clusters || !this._clustersWanted) return false;
     const count = this._pointLights.length >> 2;
+    if (count === 0) {
+      const sp = this._clusters;
+      sp.total = 0; sp.lights = 0; sp.rows = 0; sp.built = false;
+      return false;
+    }
     const ok = buildLightClusters(this._pointLights, count, view, proj, this._clusters);
     if (!ok) return false;
     const gl = this.gl, sp = this._clusters;
