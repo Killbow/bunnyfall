@@ -59,6 +59,7 @@ export function onFloatingFrame(frame, translation) {
   return translation;
 }
 const RAY_NEAR = [];
+const SWEEP_NEAR = [];
 const NEAR_MEMO = 8;
 const SPHERE_NEAR = [];
 const FILED_NONE = 0, FILED_FINE = 1, FILED_COARSE = 2, FILED_ALWAYS = 3, FILED_POSED = 4, FILED_REPOSED = 5;
@@ -1145,7 +1146,9 @@ export class Collider {
     const lo = [0, 1, 2].map((i) => Math.min(origin[i], end[i]) - radius);
     const hi = [0, 1, 2].map((i) => Math.max(origin[i], end[i]) + radius);
     const held = SWEEP_HELD, first = SWEEP_FIRST;
-    for (const [key, bucket] of this._buckets) {
+    const near = this._gather(lo[0] - BOX_SKIN, hi[0] + BOX_SKIN, lo[2] - BOX_SKIN, hi[2] + BOX_SKIN, SWEEP_NEAR, -1);
+    for (let bi = 0; bi < near.length; bi++) {
+      const bucket = near[bi], key = bucket.key;
       if (skip && skip.has(key)) continue;
       if (!(bucket.min[0] <= bucket.max[0])) continue;
       const t = bucket.t();
