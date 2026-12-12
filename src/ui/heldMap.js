@@ -322,6 +322,7 @@ export class HeldMapWindow {
     this._mountChrome();
     this._showChrome(['search', 'ports', 'legend', 'card', 'key'], false);
     this._sheet?.mount?.();
+    this._ownChrome();
     this._writeHint();
     this._tornDown = false;
     this._probeFn = () => JSON.stringify({
@@ -795,6 +796,34 @@ export class HeldMapWindow {
     return sheet;
   }
 
+  // TOWN-FIND: a sheet with its own `search` and `legend` (the town plan, townSheet.js) gets the find box and the legend
+  // row; `off` is the sheet being left, whose box is emptied and hidden.
+  _ownChrome(off = null) {
+    const c = this._chrome;
+    if (!c) return;
+    if (off) {
+      off.clearFinds?.(true);
+      c.searchInput.value = '';
+      this._renderSearch([]);
+      this._showChrome(['search', 'legend'], false);
+      c.searchInput.placeholder = t('heldMap.findPlace', 'Find a place…');
+      return;
+    }
+    const s = this._sheet;
+    if (!s?.search) return;
+    this._showChrome(['search'], true);
+    c.searchInput.placeholder = t('heldMap.findInTown', 'Find a place in town…');
+    const leg = c.legend;
+    leg.innerHTML = '';
+    for (const r of s.legend?.() ?? []) {
+      const dot = el('span', 'hmlegdot');
+      if (r.ring) dot.style.boxShadow = `inset 0 0 0 2px ${r.css}`; else dot.style.background = r.css;
+      leg.append(dot, el('span', 'hmlegtext', r.text));
+    }
+    leg.classList.toggle('open', leg.childElementCount > 0);
+    leg.style.display = leg.childElementCount > 0 ? '' : 'none';
+  }
+
   _showChrome(names, on) {
     for (const n of names) {
       const el2 = this._chrome?.[n];
@@ -806,7 +835,9 @@ export class HeldMapWindow {
     const leaving = this._sheet;
     if (!this._slot.select(id, this._view)) return false;
     leaving?.unmount?.();
+    if (leaving?.search) { this._ownChrome(leaving); }
     this._sheets.get(id)?.mount?.();
+    this._ownChrome();
     this._writeHint();
     if (this._chrome?.root?.dataset) this._chrome.root.dataset.hmSheet = this._slot.live ?? id;
     this._layoutKey = '';
@@ -2189,7 +2220,16 @@ export class HeldMapWindow {
     return out;
   }
 
-  _searchPick(entry) {
+  _searchPick(entry, e = null) {
+    if (entry.pick) {
+      this._focusOn(entry.pt[0], entry.pt[1], this._view.scale);   // pans only, so the town around it stays in view
+      this._chrome.searchInput.value = '';
+      this._renderSearch([]);
+      this._sheet?.clearFinds?.();
+      entry.pick(e ? { x: e.clientX, y: e.clientY } : null);
+      this._dirty = true;
+      return;
+    }
     this._focusOn(entry.pos.x + 0.5, entry.pos.y + 0.5);
     this._select({ x: entry.pos.x + 0.5, y: entry.pos.y + 0.5, colorIndex: 11, kind: 'city', name: entry.name, summary: entry.summary });
     this._chrome.searchInput.value = '';
@@ -2314,9 +2354,12 @@ export class HeldMapWindow {
 
     searchInput.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') { searchInput.value = ''; this._renderSearch([]); searchInput.blur(); }
+      if (e.key === 'Escape') { searchInput.value = ''; this._renderSearch([]); this._sheet?.clearFinds?.(); this._dirty = true; searchInput.blur(); }
+      // The menu the pick opens takes the focus at once; without preventDefault the same Enter would press its first row.
+      if (e.key === 'Enter' && this._sheet?.search) { e.preventDefault(); this._chrome.results.querySelector('button')?.click(); }
     });
     searchInput.addEventListener('input', () => {
+      if (this._sheet?.search) { this._renderSearch(this._sheet.search(searchInput.value)); this._dirty = true; return; }
       this._renderSearch(this._findLocations(searchInput.value));
     });
 
@@ -2662,7 +2705,11 @@ export class HeldMapWindow {
       const li = el('li');
       const b = el('button', 'hmresult');
       b.append(el('span', 'hmresult-name', entry.name), el('span', 'hmresult-region', entry.regionName));
-      b.onclick = () => this._searchPick(entry);
+      // A press from the keyboard (Enter) has no pointer, so the menu opens under the row.
+      b.onclick = (e) => {
+        const r = b.getBoundingClientRect();
+        this._searchPick(entry, e?.clientX || e?.clientY ? e : { clientX: r.left + 24, clientY: r.bottom });
+      };
       li.append(b);
       ul.append(li);
     }

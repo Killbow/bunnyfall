@@ -3,8 +3,10 @@ import { hallTypeOf } from '../guilds/bunnyGuilds.js';
 import { boundarySegments, linkSegments, fitView, toPaper, viewCentredOn, SCALE_MAX, NAME_FACE } from './inkMap.js';
 import {
   townBytes, townChains, quarterChains, quarterOfType, isBuilt, QUARTERS, sheetY,
-  paintTownStatic, paintTownOverlay, BLOCK_PX, TOWN_MARK_HALF,
+  paintTownStatic, paintTownOverlay, BLOCK_PX, TOWN_MARK_HALF, QUARTER_INK, TOWN_PEN, TOWN_TRACK_INK, TOWN_FIND_INK,
 } from './inkTown.js';
+import { townFindRows, townFind, townFindNote } from './townFind.js';
+import { t } from './textManager.js';
 import { nameplateAnchor, resolveNameplates, WORLD_PER_PX, STAR_PLATE } from './nameplateLayout.js';
 import { readPartyBodies, PARTY_MARK_CSS } from './partyMapMarks.js';
 import { readTownBoards, readTownHomes, TOWN_MARK_REACH } from './townMapMarks.js';
@@ -110,6 +112,43 @@ export function createTownSheet(deps = {}) {
     return { ring: tr.door ? on(tr.door) : null, route: (tr.route ?? []).map(on) };
   }
   let paintedTrack = null;
+
+  // TOWN-FIND: the places matching the find box, ringed on the plan, and the one picked from its list.
+  let finds = [];
+  let picked = null;
+  let findVersion = 0, paintedFind = -1;
+
+  function findRows() {
+    const h = ensureField().h;
+    const buildings = (deps.buildings?.() ?? []).map((b) => {
+      const [ax, ay] = nameplateAnchor(b.blockX ?? 0, b.blockY ?? 0, b.position ?? [0, 0, 0]);
+      return { buildingKey: b.buildingKey, buildingType: hallTypeOf(b), isResidence: !!b.isResidence,
+        x: ax, y: sheetY(h, ay), local: [ax * WORLD_PER_PX, ay * WORLD_PER_PX] };
+    });
+    return townFindRows(named(), buildings);
+  }
+
+  /** The find box: rows for the held map's result list, nearest first. Picking one centres it and offers the walk. */
+  function search(query) {
+    const me = playerOnSheet();
+    finds = townFind(findRows(), query, me);
+    findVersion++;
+    return finds.map((r) => ({
+      name: r.text,
+      regionName: townFindNote(r, r.far == null ? null : r.far * WORLD_PER_PX),
+      pt: [r.x, r.y],
+      pick: (at) => {
+        picked = r;
+        findVersion++;
+        deps.pickBuilding?.({ key: r.key > 0 ? r.key : null, name: r.known ? r.text : t('town.find.the', 'the {0}').replace('{0}', r.text.toLowerCase()), local: r.local }, at);
+      },
+    }));
+  }
+
+  function findsOnSheet() {
+    if (!finds.length && !picked) return null;
+    return { at: finds.map((r) => [r.x, r.y]), picked: picked ? [picked.x, picked.y] : null };
+  }
 
   function plateAt(px, py) {
     for (const p of plates?.rows ?? []) {
@@ -236,9 +275,34 @@ export function createTownSheet(deps = {}) {
         homes: homesOnSheet(),
         boards: boardsOnSheet(),
         track: trackOnSheet(),
+        finds: findsOnSheet(),
       });
       paintedHomes = deps.homesVersion?.() ?? null;
       paintedTrack = deps.trackVersion?.() ?? null;
+      paintedFind = findVersion;
+    },
+
+    search,
+
+    /** Forgets the matches (the box was emptied or the map left); the picked place keeps its ring. */
+    clearFinds(all = false) {
+      finds = [];
+      if (all) picked = null;
+      findVersion++;
+    },
+
+    /** The legend under the plan: the colours of the quarters and of the marks. */
+    legend() {
+      return [
+        { css: QUARTER_INK.temple, text: t('town.legend.temples', 'Temples') },
+        { css: QUARTER_INK.shop, text: t('town.legend.shops', 'Shops') },
+        { css: QUARTER_INK.tavern, text: t('town.legend.taverns', 'Taverns') },
+        { css: QUARTER_INK.house, text: t('town.legend.houses', 'Houses') },
+        { css: TOWN_PEN.caret, text: t('town.legend.you', 'You') },
+        { css: TOWN_PEN.quest, ring: true, text: t('town.legend.quest', 'Quest') },
+        { css: TOWN_TRACK_INK, ring: true, text: t('town.legend.tracked', 'Tracked') },
+        { css: TOWN_FIND_INK, ring: true, text: t('town.legend.found', 'Found') },
+      ];
     },
 
     /**
@@ -269,7 +333,7 @@ export function createTownSheet(deps = {}) {
 
     breathes() {
       return readPartyBodies(deps.party).length > 0 || (!!deps.homesVersion && deps.homesVersion() !== paintedHomes)
-        || (!!deps.trackVersion && deps.trackVersion() !== paintedTrack);
+        || (!!deps.trackVersion && deps.trackVersion() !== paintedTrack) || findVersion !== paintedFind;
     },
 
     mark() { },
