@@ -1038,6 +1038,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   StreamingWorldState.frames = etherSea ? [etherFrame()] : [];
   const riversField = riversOn();
   const terrainGen = new TerrainGenClient({ woods, woodsBytes, rivers: riversField });
+  await terrainGen.ready;   // the baked rivers are in, here and in the worker, before anything reads or builds ground
   const logRoads = (st) => {
     console.log(`[roads] ${st.roadNodes} towns, ${st.roadEdges} roads, ${st.trackEdges} tracks, ${st.unrouted} unrouted, ${st.ms}ms`);
     for (const [a, b] of st.unroutedPairs ?? []) {

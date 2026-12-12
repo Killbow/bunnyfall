@@ -24,6 +24,8 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Status tiles over the quick slots and the hover label skip per-frame checks when nothing has changed.
 - Changed: Crossing into a new world tile updates collision data in place on most crossings instead of rebuilding it from scratch.
 - Changed: The main loop reuses temporary memory across frames instead of allocating new objects every frame.
+- Changed: Crossing into new land no longer pauses the terrain builder to load ground erosion tiles, so travel hitches less.
+- Changed: The river map now loads in the background, so the window no longer freezes for over a second at startup.
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.
 - New: Company callings. Each of the six story Companies (TACC, TWC, FRAT, STAR, ORC and HOS) now has its own calling, shown on the Company page. A calling is bound to the Company's tag, so those six tags can no longer be changed (the name still can).
 - New: Calling rooms. Each story Company's hall offers a calling door in the decorator's new Calling tab, free and one per hall. Set it against a wall and it opens on the Company's own room. In the House of Spiders' parlour where the Loom shows a red thread from the hall to every region where a member earned Renown in the last two weeks, and Rena Telvayn, the House's contact, talks about the House and passes on rumours from those regions. Anyone who walks into the hall can use the door.
