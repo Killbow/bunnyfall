@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Changed: Texture-state resets between render passes now reuse existing state instead of creating new objects each time.
 - Changed: Grass patches now keep their own vertex layout and decode point-light colors once instead of twice.
 - Changed: Grass, resource glints, and window panes no longer query the graphics driver for state each frame.
 - Changed: The game now reads the canvas size only when the window or canvas changes instead of every frame.

@@ -2505,13 +2505,14 @@ export class Renderer {
   _forgetTextureShadows() {
     this._tex1Bound = null;
     this._tex0Bound = null; this._activeUnit = null;
-    this._sq = {};
+    const q = /** @type {any} */ (this._sq ??= {});
+    q.cw = q.ch = q.r = q.g = q.b = q.a = q.useTex = q.blendTex = q.rotOn = undefined;
     this._tArrayTex = null;
     this._tTileSize = null;
     (this._tEcoTex ??= [null, null, null]).fill(null);
     this._tEcoOn = null;
-    this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
-    this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
+    this._tSnowOn = null; (this._tSnowArr ??= [0, 0, 0, 0]).fill(-1);
+    this._tRockOn = null; (this._tRockPick ??= [0, 0, 0, 0]).fill(-2);
     this._tFloorOn = null; this._tFloorLat = null;
     this._tRiverMaskOn = null; this._tRiverMaskTex = null;
     // The frame blocks bind lane images on units 8 to 14 and trust them until the stamp moves, so forget them too.
