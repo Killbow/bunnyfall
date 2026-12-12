@@ -1,0 +1,104 @@
+-- Quest: FODCSF01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: a merchant (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.26.0 (owner item 7): a city's merchants send the garrison's supply warrant to its city fort.
+Messages: 9
+Quest: FODCSF01
+DisplayName: Supplies for the City Fort
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>The garrison at __fort_ buys its bread
+<ce>and steel from us, and we have not seen
+<ce>a coin in months. Soldiers eat a great
+<ce>deal, you know. Carry this warrant to
+<ce>the fort's lord and the debt is settled.
+<ce>Will you?
+
+RefuseQuest:  [1001]
+<ce>Then the soldiers will go hungry, and so
+<ce>will I.
+
+AcceptQuest:  [1002]
+<ce>Here is the warrant. Put it in the
+<ce>lord's own hands at __fort_
+<ce>within =deadline_ days.
+
+QuestFail:  [1003]
+<ce>The warrant never reached the fort,
+<ce>%pcn. I will not use you again.
+
+QuestComplete:  [1004]
+<ce>The fort has paid at last, every coin of
+<ce>it. Here is your share, and thank you.
+
+Message:  1010
+%qdt:
+ I must carry a merchant's warrant
+ to the lord of __fort_ in
+ ____fort_ within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The warrant is delivered.
+ Back to the merchant for my share.
+
+Message:  1015
+<ce>You are handed a sealed warrant
+<ce>for the garrison's supplies.
+
+Message:  1020
+<ce>The lord reads the warrant and sighs.
+<ce>"Tell the merchants they will be paid."
+
+Message:  1030
+<ce>The lord of __fort_ has not
+<ce>seen the warrant yet, %pcn.
+
+QBN:
+Item _reward_ gold
+Item _warrant_ letter used 1010
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodCityFort
+
+Foe _thugs_ is 2 Thief
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	get item _warrant_ saying 1015
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+	create foe _thugs_ every 120 minutes 1 times with 20% success
+
+_delivered_ task:
+	toting _warrant_ to fort noble at _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _delivered_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _delivered_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

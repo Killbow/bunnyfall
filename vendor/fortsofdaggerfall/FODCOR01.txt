@@ -1,0 +1,104 @@
+-- Quest: FODCOR01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: a noble (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.26.0 (owner item 7): a city's nobles send orders for reinforcements to its city fort.
+Messages: 9
+Quest: FODCOR01
+DisplayName: Orders for the City Fort
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>The city is raising men for __fort_. Its
+<ce>lord must have these orders before the
+<ce>levy marches, and I will not trust them
+<ce>to some common messenger who would lose
+<ce>them in a tavern. Will you carry them?
+
+RefuseQuest:  [1001]
+<ce>Then I will send one of my own people.
+
+AcceptQuest:  [1002]
+<ce>Here are the orders, sealed. Put them in
+<ce>the lord's own hands at __fort_
+<ce>within =deadline_ days.
+
+QuestFail:  [1003]
+<ce>The orders never arrived, %pcn. The levy
+<ce>marched without them, and I have been
+<ce>made to look a fool.
+
+QuestComplete:  [1004]
+<ce>The fort's lord has my orders and the
+<ce>levy is on its way. Your fee, as
+<ce>promised.
+
+Message:  1010
+%qdt:
+ I must carry sealed orders
+ to the lord of __fort_ in
+ ____fort_ within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The orders are delivered.
+ Back for my fee.
+
+Message:  1015
+<ce>You are handed sealed orders for
+<ce>the fort's lord.
+
+Message:  1020
+<ce>The lord reads the orders. "Good. We will
+<ce>make room for the new men."
+
+Message:  1030
+<ce>The lord of __fort_ still
+<ce>waits for my orders, %pcn.
+
+QBN:
+Item _reward_ gold
+Item _orders_ letter used 1010
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodCityFort
+
+Foe _thugs_ is 3 Thief
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	get item _orders_ saying 1015
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+	create foe _thugs_ every 120 minutes 2 times with 30% success
+
+_delivered_ task:
+	toting _orders_ to fort noble at _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _delivered_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _delivered_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

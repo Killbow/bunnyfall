@@ -1,0 +1,138 @@
+{
+  "Loaded": true,
+  "Name": "Fort Azmir",
+  "RegionName": "Ayasofya",
+  "HasDungeon": true,
+  "MapTableData": {
+    "MapId": 397458,
+    "Latitude": 13056,
+    "Longitude": 58624,
+    "LocationType": "DungeonKeep",
+    "DungeonType": "HumanStronghold",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 15008768,
+        "Y": 3343360,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47063,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Azmir"
+      }
+    },
+    "BuildingCount": 0,
+    "Buildings": [],
+    "ExteriorData": {
+      "AnotherName": "Fort Azmir",
+      "MapId": 397458,
+      "LocationId": 47063,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "DUNGAA15.RMB"
+      ]
+    }
+  },
+  "Dungeon": {
+    "RecordElement": {
+      "Header": {
+        "X": 15008768,
+        "Y": 3343360,
+        "IsExterior": 0,
+        "Unknown2": 36,
+        "LocationId": 62086,
+        "IsInterior": 1,
+        "ExteriorLocationId": 47063,
+        "LocationName": "Fort Azmir"
+      }
+    },
+    "Header": {
+      "BlockCount": 8
+    },
+    "Blocks": [
+      {
+        "X": -1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000003.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000007.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 0,
+        "IsStartingBlock": true,
+        "BlockName": "N0000038.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000008.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000012.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "N0000037.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000009.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 2,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000012.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      }
+    ]
+  },
+  "Climate": {
+    "WorldClimate": 224,
+    "ClimateType": "Desert",
+    "NatureSet": "Nature_Desert",
+    "GroundArchive": 2,
+    "NatureArchive": 503,
+    "SkyBase": 8,
+    "People": "Redguard",
+    "Names": "Redguard"
+  },
+  "Politic": 145,
+  "RegionIndex": 47,
+  "LocationIndex": 0
+}

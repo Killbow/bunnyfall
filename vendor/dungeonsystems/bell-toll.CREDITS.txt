@@ -1,0 +1,4 @@
+bell-toll.ogg: one strike (0.12-2.57 s, faded, mono, loudness-normalised) of
+"St. Martin Lorch Glocke 3 Johannes Tonaufnahme.ogg" by RichHein, Wikimedia Commons, CC0 1.0 (public domain dedication).
+https://commons.wikimedia.org/wiki/File:St._Martin_Lorch_Glocke_3_Johannes_Tonaufnahme.ogg
+Bell 3 "Johannes" of St. Martin, Lorch (Rhine), cast 1565 by Gregor von Trier, 1600 kg.

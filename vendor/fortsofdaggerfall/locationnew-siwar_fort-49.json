@@ -1,0 +1,138 @@
+{
+  "Loaded": true,
+  "Name": "Fort Siwar",
+  "RegionName": "Kozanset",
+  "HasDungeon": true,
+  "MapTableData": {
+    "MapId": 333709,
+    "Latitude": 21248,
+    "Longitude": 90752,
+    "LocationType": "DungeonKeep",
+    "DungeonType": "SpiderNest",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 23233536,
+        "Y": 5440512,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47075,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Siwar"
+      }
+    },
+    "BuildingCount": 0,
+    "Buildings": [],
+    "ExteriorData": {
+      "AnotherName": "Fort Siwar",
+      "MapId": 333709,
+      "LocationId": 47075,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "DUNGAA15.RMB"
+      ]
+    }
+  },
+  "Dungeon": {
+    "RecordElement": {
+      "Header": {
+        "X": 23233536,
+        "Y": 5440512,
+        "IsExterior": 0,
+        "Unknown2": 36,
+        "LocationId": 62098,
+        "IsInterior": 1,
+        "ExteriorLocationId": 47075,
+        "LocationName": "Fort Siwar"
+      }
+    },
+    "Header": {
+      "BlockCount": 8
+    },
+    "Blocks": [
+      {
+        "X": -1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000005.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000014.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 0,
+        "IsStartingBlock": true,
+        "BlockName": "N0000015.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000013.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000009.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "N0000025.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000010.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 2,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000008.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      }
+    ]
+  },
+  "Climate": {
+    "WorldClimate": 227,
+    "ClimateType": "Swamp",
+    "NatureSet": "Nature_RainForest",
+    "GroundArchive": 402,
+    "NatureArchive": 500,
+    "SkyBase": 24,
+    "People": "Redguard",
+    "Names": "Redguard"
+  },
+  "Politic": 145,
+  "RegionIndex": 49,
+  "LocationIndex": 0
+}

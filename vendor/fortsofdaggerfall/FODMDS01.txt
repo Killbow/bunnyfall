@@ -1,0 +1,137 @@
+-- Quest: FODMDS01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 2). Find a deserter; kill him for the Marshal or let him go for his savings.
+Messages: 9
+Quest: FODMDS01
+DisplayName: The Deserter
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>One of my soldiers, _deserter_, has run
+<ce>from his post. Last anyone saw, he was
+<ce>drinking himself stupid at _tavern_ in
+<ce>__tavern_. You know the law, %pcn: a
+<ce>deserter hangs. Find him and bring me
+<ce>his head. Will you do it?
+
+RefuseQuest:  [1001]
+<ce>Then he gets to live another day. Go.
+
+AcceptQuest:  [1002]
+<ce>_tavern_, in __tavern_. The fool still
+<ce>wears our colours, so he will not be
+<ce>hard to spot. His head within =deadline_
+<ce>days.
+
+QuestFail:  [1003]
+<ce>_deserter_ is long gone by now, %pcn,
+<ce>and so is my patience.
+
+QuestComplete:  [1004]
+<ce>So that is the end of _deserter_. A
+<ce>sorry business; I trained that boy
+<ce>myself. But the law is the law. Here is
+<ce>your pay.
+
+Message:  1010
+%qdt:
+ The Marshal wants the head of
+ _deserter_, a deserter last seen
+ at _tavern_ in __tavern_.
+ =deadline_ days.
+
+Message:  1011
+%qdt:
+ _deserter_ is dead. I have his
+ head for the Marshal.
+
+Message:  1030
+<ce>Where is the head of _deserter_,
+<ce>%pcn?
+
+Message:  1050
+<ce>_deserter_ goes white when he
+<ce>sees you. "The Marshal sent you, didn't he?
+<ce>I had to run - I'd have died at that post. I
+<ce>have savings. Take them and tell him you
+<ce>never found me."
+<ce>
+<ce>Do you take him for the Marshal?
+
+Message:  1051
+<ce>"Then I'll not go quietly!" He draws his
+<ce>blade.
+
+Message:  1060
+<ce>"Bless you." He presses a purse into your
+<ce>hand and is gone before you can count it.
+<ce>The Marshal will not pay you for this, and
+<ce>he will not be pleased.
+
+QBN:
+Item _reward_ gold
+Item _savings_ gold
+
+Person _questgiver_ group Questor
+Person _deserter_ face 1 group Resident1 male remote
+
+Place _tavern_ remote tavern
+
+-- A stand-in type: "fort deserter" makes him a soldier of the Marshal's region, with the deserter's name.
+Foe _dfoe_ is Orc
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	fort deserter _dfoe_ as _deserter_
+	place npc _deserter_ at _tavern_
+	start timer _deadline_
+	reveal _tavern_
+	log 1010 step 0
+
+_found_ task:
+	clicked npc _deserter_
+	prompt 1050 yes _fight_ no _spare_
+
+_fight_ task:
+	say 1051
+	hide npc _deserter_
+	create foe _dfoe_ every 1 minutes 1 times with 100% success
+
+_slain_ task:
+	killed 1 _dfoe_
+	fort head of _dfoe_ to pc
+	log 1011 step 1
+
+_spare_ task:
+	stop timer _deadline_
+	hide npc _deserter_
+	fort pay pc _savings_ notify 1060
+	change repute with _questgiver_ by -1
+	end quest
+
+_success_ task:
+	toting head of _dfoe_ and _questgiver_ clicked
+	stop timer _deadline_
+	take head of _dfoe_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _success_
+	say 1030
+	clear _qgclicked_ _notyet_

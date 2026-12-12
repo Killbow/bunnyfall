@@ -1,0 +1,103 @@
+-- Quest: FODMSP01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 3). Unmask a rival region's agent among the Marshal's palace guards.
+Messages: 9
+Quest: FODMSP01
+DisplayName: The Spy in the Palace
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>One of my own guards is selling our
+<ce>secrets to a rival court. Which one, I
+<ce>cannot say, and it is eating at me. Talk
+<ce>to them, %pcn. Question them, and when
+<ce>you are sure, accuse him. Only be sure.
+<ce>Will you help me?
+
+RefuseQuest:  [1001]
+<ce>Then I must go on suspecting all of
+<ce>them. Go.
+
+AcceptQuest:  [1002]
+<ce>The guards here, in this palace.
+<ce>Question them; a liar slips sooner or
+<ce>later. But accuse the wrong man and you
+<ce>shame us both.
+
+QuestFail:  [1003]
+<ce>You accused an honest man, %pcn, and
+<ce>while we were busy with him, the spy
+<ce>slipped away.
+
+QuestComplete:  [1004]
+<ce>The spy is dead. I will sleep tonight
+<ce>for the first time in weeks. Thank you,
+<ce>%pcn.
+
+Message:  1010
+%qdt:
+ A rival court's agent hides
+ among the palace guards here.
+ I must question them and accuse
+ the right one.
+
+Message:  1011
+%qdt:
+ The spy is dead. I must tell
+ the Marshal.
+
+Message:  1020
+<ce>The spy falls. The Marshal will want to
+<ce>know.
+
+Message:  1030
+<ce>The spy is still among my guards,
+<ce>%pcn.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Clock _deadline_ 5.00:00
+
+--	Quest start-up:
+	start timer _deadline_
+	log 1010 step 0
+	fort spy among guards of _questgiver_
+
+_unmasked_ task:
+	fort spy unmasked
+	say 1020
+	log 1011 step 1
+
+_wrong_ task:
+	fort spy wrongly accused
+	stop timer _deadline_
+	change repute with _questgiver_ by -3
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _unmasked_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _unmasked_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

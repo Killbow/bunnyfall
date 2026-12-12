@@ -1,0 +1,121 @@
+{
+  "Loaded": true,
+  "Name": "Fort Lanternbridge",
+  "RegionName": "Daggerfall",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 180295,
+    "Latitude": 40832,
+    "Longitude": 37760,
+    "LocationType": "TownHamlet",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 9667584,
+        "Y": 10454016,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47019,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Lanternbridge"
+      }
+    },
+    "BuildingCount": 8,
+    "Buildings": [
+      {
+        "NameSeed": 1029,
+        "FactionId": 27,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "Temple",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1076,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 1123,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 1170,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1217,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "House2",
+        "Quality": 14
+      },
+      {
+        "NameSeed": 1264,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1311,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1358,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47019,
+        "BuildingType": "House3",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Fort Lanternbridge",
+      "MapId": 180295,
+      "LocationId": 47019,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_LANTERNBRIDGE.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 17,
+  "LocationIndex": 0
+}

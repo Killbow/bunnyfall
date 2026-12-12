@@ -1,0 +1,254 @@
+-- Quest: FODMQ02
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: none (started by FODMQ01, Duke Vocco's report)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.22.0. Main quest "The Duke's Daughter", part 2 (QUEST_DESIGN.md stops 5-8): the fort noble (drawn at
+-- random, FortMainQuest.PickNoble), Bodius Copper-Beard (pay, work or fight), the Moatham crew, sacked Craghold. The survivor at
+-- Craghold starts part 3 (FODMQ03) there, so its tavern lies in Koegria.
+Messages: 20
+Quest: FODMQ02
+DisplayName: The Duke's Daughter
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>-
+
+RefuseQuest:  [1001]
+<ce>-
+
+AcceptQuest:  [1002]
+<ce>-
+
+QuestFail:  [1003]
+<ce>Ashley's trail has gone cold.
+
+QuestComplete:  [1004]
+<ce>-
+
+Message:  1010
+%qdt:
+ Duke Vocco gave me a letter of
+ introduction to the noble of
+ __noble_ in ____noble_, who once
+ paid Bodius Copper-Beard a ransom.
+
+Message:  1011
+%qdt:
+ The noble of __noble_ gave me
+ Bodius's copper parley ring. With it
+ he should talk before he kills me.
+ Fort Bodius lies in Shalgora.
+
+Message:  1012
+%qdt:
+ Bodius sold Ashley to the bandits
+ of Fort Moatham in Anticlere, who
+ still owe him half her price.
+
+Message:  1013
+%qdt:
+ The Moatham crew sent Ashley east to
+ their partners at Fort Craghold in
+ Koegria, to ransom her to her father.
+
+Message:  1014
+%qdt:
+ At sacked Fort Craghold I found a
+ dead woman in Ashley's gown, wearing
+ her locket. A survivor hides nearby.
+
+Message:  1015
+<ce>To the noble of __noble_,
+<ce>
+<ce>Old friend, the bearer seeks my
+<ce>daughter, taken by Bodius Copper-Beard.
+<ce>You once had dealings with that
+<ce>animal. Help my agent as you would
+<ce>help me.
+<ce>
+<ce>- Vocco
+
+Message:  1020
+<ce>The noble breaks Vocco's seal and
+<ce>reads. "Bodius. Yes. I paid him once,
+<ce>to free a foolish nephew. Take this."
+<ce>A heavy copper ring. "His parley ring.
+<ce>Show it at his gate and he'll talk
+<ce>before he kills you. Probably."
+
+Message:  1021
+<ce>"I met Ashley once, at court. My
+<ce>condolences... to whoever has her
+<ce>now."
+
+Message:  1030
+<ce>Bodius Copper-Beard turns the copper
+<ce>ring in his fingers and grins. "The
+<ce>noisy one? Aye, I owned her. Pale,
+<ce>pretty, and she never stopped talking.
+<ce>The bed was too hard, the wine too
+<ce>sour, my courtesans too ugly. I sold
+<ce>her on at a loss, just for the peace."
+
+Message:  1031
+<ce>"Who bought her? That costs you.
+<ce>Pay me 2500 gold. Or do some work for
+<ce>me: the buyers still owe me half her
+<ce>price - collect it. Or try your luck
+<ce>with that blade of yours." He laughs.
+<ce>"Talk to me again when you've chosen."
+
+Message:  1040
+<ce>Bodius counts the coin twice. "The
+<ce>Moatham crew bought her - the bandits
+<ce>in the old prison fort in Anticlere.
+<ce>Good riddance."
+
+Message:  1041
+<ce>"Good. The Moatham crew bought her,
+<ce>the bandits of the old prison fort in
+<ce>Anticlere. They still owe me half.
+<ce>Kill their chief and take it."
+
+Message:  1042
+<ce>Among the dead slaver's things lies
+<ce>his ledger. One page reads:
+<ce>"1 noblewoman, pale, LOUD. Sold to the
+<ce>Moatham crew, half paid. Good riddance."
+
+Message:  1050
+<ce>On the Moatham chief's body you find
+<ce>three drafts of a ransom letter to
+<ce>Duke Vocco, each price lower than the
+<ce>last. "P.S. We will deliver her free."
+<ce>"P.P.S. Please." She was sent east, to
+<ce>their partners at Fort Craghold.
+
+Message:  1051
+<ce>His purse holds what the crew owed
+<ce>Bodius for the lady. Bodius need never
+<ce>know you found it.
+
+Message:  1060
+<ce>Fort Craghold has been sacked. Its
+<ce>bandits lie dead where they fell; the
+<ce>gate is burnt, and an orc war totem
+<ce>stands in the yard. Among the dead
+<ce>lies a woman in a noble gown.
+
+Message:  1061
+<ce>She wears Ashley's locket. The gown
+<ce>is Ashley's, bloodied and torn. Is
+<ce>this the end of the Duke's daughter?
+
+Message:  1070
+<ce>The survivor will not stop shaking.
+<ce>"That's not her. That's the chief's
+<ce>woman - she took the gown and the
+<ce>locket. Orcs took the loud one alive.
+<ce>Big ones, painted. They wanted her
+<ce>alive, for their warchief. Old Grusha
+<ce>sells to the orcs; she'd know whose
+<ce>paint that was."
+
+QBN:
+Item _letter_ letter used 1015
+Item _ring_ ring
+Item _ledger_ letter used 1042
+Item _drafts_ letter used 1050
+Item _debt_ gold
+Item _locket_ amulet
+Item _gown_ item class 12 subclass 13
+
+Person _survivor_ face 1 group Resident1 male remote
+
+Place _noble_ permanent FodMqNoble
+Place _bodius_ permanent FodMqBodius
+Place _moatham_ permanent FodMqMoatham
+Place _craghold_ permanent FodMqCraghold
+
+--	Quest start-up:
+	fort rename _letter_ as Letter of Introduction
+	fort rename _ring_ as Copper Parley Ring
+	fort rename _ledger_ as Bodius's Slave Ledger
+	fort rename _drafts_ as Ransom Letter Drafts
+	fort rename _locket_ as Ashley's Locket
+	fort rename _gown_ as Ashley's Gown
+	fort hand _letter_ to pc
+	reveal _noble_
+	log 1010 step 0
+
+_ringgot_ task:
+	fort met noble at _noble_
+	take _letter_ from pc
+	say 1020
+	say 1021
+	fort hand _ring_ to pc
+	reveal _bodius_
+	log 1011 step 1
+
+-- With the ring, Bodius's men hold their fire and he talks.
+_parley_ task:
+	when _ringgot_
+	fort truce at _bodius_
+
+_admit_ task:
+	fort met bodius after _ringgot_
+	say 1030
+	say 1031
+
+_paid_ task:
+	fort bodius deal paid after _admit_ until _buyer_
+	say 1040
+
+_hired_ task:
+	fort bodius deal hired after _admit_ until _buyer_
+	say 1041
+
+_slain_ task:
+	fort warlord slain at _bodius_ until _buyer_
+	fort hand _ledger_ to pc
+	say 1042
+
+_buyer_ task:
+	when _paid_ or _hired_ or _slain_
+	reveal _moatham_
+	log 1012 step 2
+
+_atmoatham_ task:
+	fort reached _moatham_ after _buyer_
+
+_moathamlord_ task:
+	fort lord slain at _moatham_
+
+_moathamdone_ task:
+	when _atmoatham_ and _moathamlord_
+	fort hand _drafts_ to pc
+	say 1050
+	reveal _craghold_
+	log 1013 step 3
+
+_debtfound_ task:
+	when _moathamdone_ and _hired_
+	fort pay pc _debt_ notify 1051
+
+_sacked_ task:
+	fort sacked _craghold_ after _moathamdone_
+	say 1060
+	fort figure _survivor_ at _craghold_ as survivor
+
+_lady_ task:
+	fort fallen lady with _locket_ and _gown_ at _craghold_ after _sacked_
+	say 1061
+	make _locket_ permanent
+	make _gown_ permanent
+	log 1014 step 4
+
+_told_ task:
+	fort met _survivor_ at _craghold_ after _lady_
+	say 1070
+	fort begin quest FODMQ03
+	end quest

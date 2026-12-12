@@ -1,0 +1,119 @@
+{
+  "Loaded": true,
+  "Name": "Santaki Fort",
+  "RegionName": "Santaki",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 437652,
+    "Latitude": 7936,
+    "Longitude": 83456,
+    "LocationType": "TownHamlet",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 21365760,
+        "Y": 2032640,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 51547,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Santaki Fort"
+      }
+    },
+    "BuildingCount": 7,
+    "Buildings": [
+      {
+        "NameSeed": 56083,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "Tavern",
+        "Quality": 12
+      },
+      {
+        "NameSeed": 56130,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 56177,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56224,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56271,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56318,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56365,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51547,
+        "BuildingType": "House2",
+        "Quality": 14
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Santaki Fort",
+      "MapId": 437652,
+      "LocationId": 51547,
+      "Width": 7,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_SANTAKIFORT.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 225,
+    "ClimateType": "Desert",
+    "NatureSet": "Nature_Desert",
+    "GroundArchive": 2,
+    "NatureArchive": 503,
+    "SkyBase": 8,
+    "People": "Redguard",
+    "Names": "Redguard"
+  },
+  "Politic": 145,
+  "RegionIndex": 54,
+  "LocationIndex": 0
+}

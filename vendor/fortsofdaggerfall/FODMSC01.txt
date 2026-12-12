@@ -1,0 +1,123 @@
+-- Quest: FODMSC01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 1). Reach the top of a fort's keep and get away alive without killing its lord.
+Messages: 9
+Quest: FODMSC01
+DisplayName: Scout the Fort
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>Before I throw men at __fort_ in
+<ce>____fort_, I want to know what they will
+<ce>be throwing back. Climb to the top of
+<ce>its keep, take a good look and come back
+<ce>to me in one piece. And leave their lord
+<ce>alone: a dead lord puts the whole place
+<ce>on guard. Will you go?
+
+RefuseQuest:  [1001]
+<ce>Then I will find someone with quieter
+<ce>feet.
+
+AcceptQuest:  [1002]
+<ce>Up to the top of the keep at __fort_, a
+<ce>good look, then out alive. Do not touch
+<ce>their lord. It is marked on your map. I
+<ce>need your report within =deadline_ days,
+<ce>%pcn, not a day later.
+
+QuestFail:  [1003]
+<ce>Too late, %pcn, or too loud. Either way
+<ce>they know we are coming, and your report
+<ce>is worth nothing to me now.
+
+QuestComplete:  [1004]
+<ce>Good. Towers, walls, where the archers
+<ce>stand... I know what waits at __fort_
+<ce>now. Take this, %pcn.
+
+RumorsDuringQuest:  [1005]
+<ce>They say the Marshal has someone watching
+<ce>the walls of __fort_.
+
+RumorsPostsuccess:  [1007]
+<ce>The Marshal knows every tower of
+<ce>__fort_ now, they say.
+
+Message:  1010
+%qdt:
+ The Marshal wants a scout's
+ report on __fort_ in ____fort_:
+ reach the top of its keep and
+ get out alive, without killing
+ its lord. =deadline_ days.
+
+Message:  1011
+%qdt:
+ I have seen __fort_ from the top
+ of its keep. Now to get out alive
+ and report to the Marshal.
+
+Message:  1020
+<ce>From the top of the keep you see all of
+<ce>__fort_. Enough: get out alive
+<ce>and report back.
+
+Message:  1030
+<ce>No report yet? The top of that keep,
+<ce>%pcn. That is all I ask.
+
+Message:  1040
+<ce>The lord of __fort_ is dead.
+<ce>The Marshal wanted him unaware, and the
+<ce>scouting is ruined.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_scouted_ task:
+	fort scouted at _fort_
+	say 1020
+	log 1011 step 1
+
+_blown_ task:
+	fort lord slain at _fort_
+	say 1040
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _scouted_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _scouted_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

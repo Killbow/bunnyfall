@@ -1,0 +1,111 @@
+{
+  "Loaded": true,
+  "Name": "Wilderwood Fort",
+  "RegionName": "Ykalon",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 44289,
+    "Latitude": 58240,
+    "Longitude": 36992,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 9470976,
+        "Y": 14910464,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 51581,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Wilderwood Fort"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 56117,
+        "FactionId": 510,
+        "Sector": 0,
+        "LocationId": 51581,
+        "BuildingType": "Tavern",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56164,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51581,
+        "BuildingType": "GeneralStore",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56211,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51581,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56258,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51581,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56305,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51581,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56352,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51581,
+        "BuildingType": "House2",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Wilderwood Fort",
+      "MapId": 44289,
+      "LocationId": 51581,
+      "Width": 7,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_WILDERWOODFORT.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 40,
+  "LocationIndex": 0
+}

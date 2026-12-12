@@ -73,6 +73,41 @@ import q_D0B00Y00 from './files/D0B00Y00.js';
 import q_E0B00Y00 from './files/E0B00Y00.js';
 import q_F0B00Y00 from './files/F0B00Y00.js';
 import q_FERRY01 from './files/FERRY01.js';
+import q_FODCOR01 from './files/FODCOR01.js';
+import q_FODCRA01 from './files/FODCRA01.js';
+import q_FODCSF01 from './files/FODCSF01.js';
+import q_FODDBC01 from './files/FODDBC01.js';
+import q_FODFOB01 from './files/FODFOB01.js';
+import q_FODGCJ01 from './files/FODGCJ01.js';
+import q_FODGWB01 from './files/FODGWB01.js';
+import q_FODKWB01 from './files/FODKWB01.js';
+import q_FODMBL01 from './files/FODMBL01.js';
+import q_FODMCQ01 from './files/FODMCQ01.js';
+import q_FODMDF01 from './files/FODMDF01.js';
+import q_FODMDF02 from './files/FODMDF02.js';
+import q_FODMDF03 from './files/FODMDF03.js';
+import q_FODMDF04 from './files/FODMDF04.js';
+import q_FODMDS01 from './files/FODMDS01.js';
+import q_FODMHB01 from './files/FODMHB01.js';
+import q_FODMHB02 from './files/FODMHB02.js';
+import q_FODMHB03 from './files/FODMHB03.js';
+import q_FODMND01 from './files/FODMND01.js';
+import q_FODMNM01 from './files/FODMNM01.js';
+import q_FODMOC01 from './files/FODMOC01.js';
+import q_FODMOG01 from './files/FODMOG01.js';
+import q_FODMQ01 from './files/FODMQ01.js';
+import q_FODMQ02 from './files/FODMQ02.js';
+import q_FODMQ03 from './files/FODMQ03.js';
+import q_FODMQ04 from './files/FODMQ04.js';
+import q_FODMQ05 from './files/FODMQ05.js';
+import q_FODMRS01 from './files/FODMRS01.js';
+import q_FODMSC01 from './files/FODMSC01.js';
+import q_FODMSP01 from './files/FODMSP01.js';
+import q_FODMWB01 from './files/FODMWB01.js';
+import q_FODNSG01 from './files/FODNSG01.js';
+import q_FODTCC01 from './files/FODTCC01.js';
+import q_FODTRC01 from './files/FODTRC01.js';
+import q_FODTUD01 from './files/FODTUD01.js';
 import q_FetchWood01 from './files/FetchWood01.js';
 import q_FetchWood02 from './files/FetchWood02.js';
 import q_FetchWood03 from './files/FetchWood03.js';
@@ -467,6 +502,41 @@ export const FILE_LIST = Object.freeze([
   q_E0B00Y00,
   q_F0B00Y00,
   q_FERRY01,
+  q_FODCOR01,
+  q_FODCRA01,
+  q_FODCSF01,
+  q_FODDBC01,
+  q_FODFOB01,
+  q_FODGCJ01,
+  q_FODGWB01,
+  q_FODKWB01,
+  q_FODMBL01,
+  q_FODMCQ01,
+  q_FODMDF01,
+  q_FODMDF02,
+  q_FODMDF03,
+  q_FODMDF04,
+  q_FODMDS01,
+  q_FODMHB01,
+  q_FODMHB02,
+  q_FODMHB03,
+  q_FODMND01,
+  q_FODMNM01,
+  q_FODMOC01,
+  q_FODMOG01,
+  q_FODMQ01,
+  q_FODMQ02,
+  q_FODMQ03,
+  q_FODMQ04,
+  q_FODMQ05,
+  q_FODMRS01,
+  q_FODMSC01,
+  q_FODMSP01,
+  q_FODMWB01,
+  q_FODNSG01,
+  q_FODTCC01,
+  q_FODTRC01,
+  q_FODTUD01,
   q_FetchWood01,
   q_FetchWood02,
   q_FetchWood03,

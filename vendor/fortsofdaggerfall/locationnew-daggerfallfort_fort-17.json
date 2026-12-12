@@ -1,0 +1,153 @@
+{
+  "Loaded": true,
+  "Name": "Daggerfall Fort",
+  "RegionName": "Daggerfall",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 212208,
+    "Latitude": 36736,
+    "Longitude": 26624,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 6816768,
+        "Y": 9405440,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 51556,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Daggerfall Fort"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 56092,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51556,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 56139,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51556,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 56186,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51556,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56233,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51556,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56280,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51556,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56327,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51556,
+        "BuildingType": "House3",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Daggerfall Fort",
+      "MapId": 212208,
+      "LocationId": 51556,
+      "Width": 7,
+      "Height": 7,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_DAGGERFALLFORT.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 17,
+  "LocationIndex": 0
+}

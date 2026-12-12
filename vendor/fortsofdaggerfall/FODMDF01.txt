@@ -1,0 +1,99 @@
+-- Quest: FODMDF01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 2). Hold a friendly fort against a band of brigands before the time runs out.
+Messages: 9
+Quest: FODMDF01
+DisplayName: Defend the Fort
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A rider came in from __fort_ in
+<ce>____fort_ this morning, more dead than
+<ce>alive. A band of brigands is at its
+<ce>walls, and the garrison cannot hold on
+<ce>its own. Ride there and help them. Will
+<ce>you go?
+
+RefuseQuest:  [1001]
+<ce>Then I will send whoever I can spare,
+<ce>and hope it is enough.
+
+AcceptQuest:  [1002]
+<ce>Go now. __fort_ is marked on
+<ce>your map. If you are not there within =deadline_
+<ce>days, there will be nothing left to save.
+
+QuestFail:  [1003]
+<ce>__fort_ fell, %pcn. Every man of its
+<ce>garrison is dead. You came too late.
+
+QuestComplete:  [1004]
+<ce>__fort_ still flies our banner, and that
+<ce>is your doing. Take this, with my
+<ce>thanks.
+
+Message:  1010
+%qdt:
+ A band of brigands is attacking __fort_
+ in ____fort_. I must help its
+ garrison within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The attack on __fort_ is broken.
+ Back to the Marshal.
+
+Message:  1020
+<ce>The last of the attackers falls.
+<ce>__fort_ holds.
+
+Message:  1030
+<ce>__fort_ is still under attack, %pcn! Why
+<ce>are you standing here?
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+Foe _raiders_ is 6 Barbarian
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+	place fort foe _raiders_ at _fort_
+
+_held_ task:
+	killed 6 _raiders_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _held_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _held_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

@@ -1,0 +1,138 @@
+{
+  "Loaded": true,
+  "Name": "Fort Lindenmoor",
+  "RegionName": "Alcaire",
+  "HasDungeon": true,
+  "MapTableData": {
+    "MapId": 114694,
+    "Latitude": 49280,
+    "Longitude": 88832,
+    "LocationType": "DungeonKeep",
+    "DungeonType": "Crypt",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 22742016,
+        "Y": 12616704,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47183,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Lindenmoor"
+      }
+    },
+    "BuildingCount": 0,
+    "Buildings": [],
+    "ExteriorData": {
+      "AnotherName": "Fort Lindenmoor",
+      "MapId": 114694,
+      "LocationId": 47183,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "DUNGAA15.RMB"
+      ]
+    }
+  },
+  "Dungeon": {
+    "RecordElement": {
+      "Header": {
+        "X": 22742016,
+        "Y": 12616704,
+        "IsExterior": 0,
+        "Unknown2": 36,
+        "LocationId": 62448,
+        "IsInterior": 1,
+        "ExteriorLocationId": 47183,
+        "LocationName": "Fort Lindenmoor"
+      }
+    },
+    "Header": {
+      "BlockCount": 8
+    },
+    "Blocks": [
+      {
+        "X": -1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000008.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": -1,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000001.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000002.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 0,
+        "IsStartingBlock": true,
+        "BlockName": "N0000090.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "N0000060.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 2,
+        "IsStartingBlock": false,
+        "BlockName": "B0000002.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000001.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000008.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      }
+    ]
+  },
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 34,
+  "LocationIndex": 0
+}

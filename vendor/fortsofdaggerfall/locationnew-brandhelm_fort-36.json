@@ -1,0 +1,105 @@
+{
+  "Loaded": true,
+  "Name": "Fort Brandhelm",
+  "RegionName": "Bhoriane",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 125547,
+    "Latitude": 47872,
+    "Longitude": 70016,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 17925120,
+        "Y": 12256256,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47187,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Brandhelm"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 1452,
+        "FactionId": 41,
+        "Sector": 0,
+        "LocationId": 47187,
+        "BuildingType": "Temple",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1499,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47187,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 1546,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47187,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 1593,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47187,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1640,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47187,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1687,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47187,
+        "BuildingType": "House3",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Fort Brandhelm",
+      "MapId": 125547,
+      "LocationId": 47187,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_BRANDHELM.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 36,
+  "LocationIndex": 0
+}

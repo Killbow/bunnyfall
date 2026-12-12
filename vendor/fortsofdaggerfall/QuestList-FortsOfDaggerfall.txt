@@ -1,0 +1,21 @@
+-- Forts of Daggerfall quests offered by vanilla quest-givers (the Marshals' fort quests are offered by FortQuests.OfferMarshal).
+-- name:        filename of QRC txt file
+-- group:       guild group from FactionFile.GuildGroups enum, or social group from FactionFile.SocialGroups enum
+-- membership:  N=non-member, M=member, P=prospect
+-- minReq:      minimum requirement to be offered the quest: (val < 10) = guild rank / player level, or (val >= 10) = min reputation
+-- flag:        0 = nothing, X = adult/nudity, 1 = one time quest
+
+schema: *name, group, membership, minReq, flag, notes
+
+FODFOB01, FightersGuild, M, 0, 0, Outlaw bounty (Forts of Daggerfall)
+FODGWB01, FightersGuild, M, 0, 0, Break a fort warband (Forts of Daggerfall)
+FODKWB01, KnightlyOrder, M, 0, 0, A lawless keep (Forts of Daggerfall)
+FODDBC01, DarkBrotherHood, M, 0, 0, Contract on a fort lord (Forts of Daggerfall)
+FODTRC01, HolyOrder, M, 0, 0, Captive pilgrim (Forts of Daggerfall)
+FODTUD01, HolyOrder, M, 0, 0, Cleanse an undead fort (Forts of Daggerfall)
+FODGCJ01, MagesGuild, M, 0, 0, Banish the conjurers (Forts of Daggerfall)
+FODTCC01, GeneralPopulace, M, 0, 0, Lift a fort cache (Forts of Daggerfall)
+FODNSG01, Nobility, N, 1, 0, Supply a fort garrison (Forts of Daggerfall)
+FODCSF01, Merchants, N, 1, 0, Supplies for the city fort (Forts of Daggerfall)
+FODCOR01, Nobility, N, 1, 0, Orders for the city fort (Forts of Daggerfall)
+FODCRA01, Nobility, N, 1, 0, Raiders at the city fort (Forts of Daggerfall)

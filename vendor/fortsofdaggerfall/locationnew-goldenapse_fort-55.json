@@ -1,0 +1,138 @@
+{
+  "Loaded": true,
+  "Name": "Fort Zahrun",
+  "RegionName": "Antiphyllos",
+  "HasDungeon": true,
+  "MapTableData": {
+    "MapId": 436446,
+    "Latitude": 8064,
+    "Longitude": 57088,
+    "LocationType": "DungeonKeep",
+    "DungeonType": "VampireHaunt",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 14615552,
+        "Y": 2065408,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47051,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Zahrun"
+      }
+    },
+    "BuildingCount": 0,
+    "Buildings": [],
+    "ExteriorData": {
+      "AnotherName": "Fort Zahrun",
+      "MapId": 436446,
+      "LocationId": 47051,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "DUNGAA15.RMB"
+      ]
+    }
+  },
+  "Dungeon": {
+    "RecordElement": {
+      "Header": {
+        "X": 14615552,
+        "Y": 2065408,
+        "IsExterior": 0,
+        "Unknown2": 36,
+        "LocationId": 62074,
+        "IsInterior": 1,
+        "ExteriorLocationId": 47051,
+        "LocationName": "Fort Zahrun"
+      }
+    },
+    "Header": {
+      "BlockCount": 8
+    },
+    "Blocks": [
+      {
+        "X": -2,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000004.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": -1,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000012.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": -1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "N0000049.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": -1,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000011.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": -1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000006.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 0,
+        "IsStartingBlock": true,
+        "BlockName": "W0000010.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 0,
+        "Z": 1,
+        "IsStartingBlock": false,
+        "BlockName": "B0000000.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      },
+      {
+        "X": 1,
+        "Z": 0,
+        "IsStartingBlock": false,
+        "BlockName": "B0000014.RDB",
+        "WaterLevel": 0,
+        "CastleBlock": false
+      }
+    ]
+  },
+  "Climate": {
+    "WorldClimate": 224,
+    "ClimateType": "Desert",
+    "NatureSet": "Nature_Desert",
+    "GroundArchive": 2,
+    "NatureArchive": 503,
+    "SkyBase": 8,
+    "People": "Redguard",
+    "Names": "Redguard"
+  },
+  "Politic": 145,
+  "RegionIndex": 55,
+  "LocationIndex": 0
+}

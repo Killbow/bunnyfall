@@ -1,0 +1,119 @@
+{
+  "Loaded": true,
+  "Name": "Northmoor Fort",
+  "RegionName": "Northmoor",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 48219,
+    "Latitude": 57728,
+    "Longitude": 28032,
+    "LocationType": "TownHamlet",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 7177216,
+        "Y": 14779392,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 51567,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Northmoor Fort"
+      }
+    },
+    "BuildingCount": 7,
+    "Buildings": [
+      {
+        "NameSeed": 56103,
+        "FactionId": 510,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 56150,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "GeneralStore",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56197,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56244,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56291,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56338,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56385,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51567,
+        "BuildingType": "House1",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Northmoor Fort",
+      "MapId": 48219,
+      "LocationId": 51567,
+      "Width": 1,
+      "Height": 7,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_NORTHMOORFORT.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 32,
+  "LocationIndex": 0
+}

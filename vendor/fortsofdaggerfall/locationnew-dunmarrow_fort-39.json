@@ -1,0 +1,105 @@
+{
+  "Loaded": true,
+  "Name": "Fort Dunmarrow",
+  "RegionName": "Urvaius",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 68462,
+    "Latitude": 55168,
+    "Longitude": 59136,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 15139840,
+        "Y": 14124032,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47138,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Dunmarrow"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 1403,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47138,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 1450,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47138,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 1497,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47138,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1544,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47138,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1591,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47138,
+        "BuildingType": "House1",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1638,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47138,
+        "BuildingType": "House2",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Fort Dunmarrow",
+      "MapId": 68462,
+      "LocationId": 47138,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_DUNMARROW.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 39,
+  "LocationIndex": 0
+}

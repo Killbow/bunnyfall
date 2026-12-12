@@ -1,0 +1,108 @@
+-- Quest: FODMOC01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.3 (owner, 2026-11-17). Soldiers of another region hold a hamlet; kill the band and its captain.
+Messages: 9
+Quest: FODMOC01
+DisplayName: The Occupied Town
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A band of soldiers out of =band_ has
+<ce>seized __town_, a hamlet of ours, and
+<ce>they are treating it as their own. They
+<ce>are led by a hardened captain, a strong
+<ce>warrior by all accounts. Drive them out,
+<ce>every last one of them, and you will be
+<ce>paid. Will you?
+
+RefuseQuest:  [1001]
+<ce>Then __town_ waits for
+<ce>a braver blade.
+
+AcceptQuest:  [1002]
+<ce>Go to __town_. Kill the captain and
+<ce>every one of his men, then come back to
+<ce>me. You have =deadline_ days, and the
+<ce>folk there have little patience left.
+
+QuestFail:  [1003]
+<ce>__town_ is still in the
+<ce>hands of =band_. Too slow,
+<ce>%pcn.
+
+QuestComplete:  [1004]
+<ce>__town_ is ours again. The villagers
+<ce>have already sent their thanks. Well
+<ce>done. Here is your pay.
+
+Message:  1010
+%qdt:
+ Soldiers out of =band_ hold
+ __town_, led by a hardened captain.
+ The Marshal wants every one of
+ them dead within =deadline_ days.
+
+Message:  1011
+%qdt:
+ __town_ is free. I should tell
+ the Marshal.
+
+Message:  1020
+<ce>The last of the =band_
+<ce>soldiers falls. __town_
+<ce>is free.
+
+Message:  1030
+<ce>=band_ soldiers still hold
+<ce>__town_, %pcn.
+
+QBN:
+Item _reward_ gold
+Item _rumour_ letter
+
+Person _questgiver_ group Questor
+
+Place _town_ remote hamlet
+
+-- Text uses =band_ (the recast name); _band_ would print the original type, "Knight". Recast at the offer (FortOccupation.Muster): _band_ = 4-7 soldiers of a random High Rock or Hammerfell region (its name is
+-- the foe's name), _leader_ = their captain in that region's Marshal look.
+Foe _band_ is 4 Knight
+Foe _leader_ is Knight
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	fort occupy _town_ with _band_ under _leader_ asked about as _rumour_
+	start timer _deadline_
+	reveal _town_
+	log 1010 step 0
+
+_freed_ task:
+	fort routed _band_ and _leader_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _freed_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _freed_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

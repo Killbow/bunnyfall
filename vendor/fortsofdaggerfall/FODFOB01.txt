@@ -1,0 +1,105 @@
+-- Quest: FODFOB01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: Fighters Guild (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 1). An outlaw with a bandit leader's look hides in a random dungeon of the region; bring back his head.
+Messages: 9
+Quest: FODFOB01
+DisplayName: The Outlaw's Bounty
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A bounty's been posted on an outlaw
+<ce>called =outlaw_. He's gone to ground in
+<ce>__hideout_, and the guild took the
+<ce>contract. Bring back his head and the
+<ce>purse is yours. Interested?
+
+RefuseQuest:  [1001]
+<ce>Suit yourself. Someone else will take it.
+
+AcceptQuest:  [1002]
+<ce>=outlaw_ is holed up in __hideout_.
+<ce>Bring us the head within =deadline_
+<ce>days, or the bounty goes to somebody who
+<ce>will.
+
+QuestFail:  [1003]
+<ce>The bounty on =outlaw_ has lapsed, %pcn.
+<ce>The guild expected better of you.
+
+QuestComplete:  [1004]
+<ce>That's =outlaw_, all right. Uglier than
+<ce>his poster. The contract's closed.
+<ce>Here's the bounty.
+
+RumorsDuringQuest:  [1005]
+<ce>There is a price on the head of
+<ce>=outlaw_, they say.
+
+RumorsPostsuccess:  [1007]
+<ce>Someone collected the bounty on
+<ce>=outlaw_, they say.
+
+Message:  1010
+%qdt:
+ The Fighters Guild gave me the
+ bounty on =outlaw_, an outlaw
+ hiding in __hideout_. I have
+ =deadline_ days to bring back
+ the head.
+
+Message:  1011
+%qdt:
+ =outlaw_ is dead and I have the
+ head. Back to the guild.
+
+Message:  1030
+<ce>No head, no bounty, %pcn. Bring
+<ce>us =outlaw_'s head.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _hideout_ remote dungeon
+
+-- A stand-in type: "fort outlaw" gives him a bandit leader's look and nickname at start-up.
+Foe _outlaw_ is Orc
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	fort outlaw _outlaw_
+	start timer _deadline_
+	reveal _hideout_
+	log 1010 step 0
+	place foe _outlaw_ at _hideout_
+
+_slain_ task:
+	killed 1 _outlaw_
+	fort head of _outlaw_ to pc
+	log 1011 step 1
+
+_success_ task:
+	toting head of _outlaw_ and _questgiver_ clicked
+	stop timer _deadline_
+	take head of _outlaw_
+	give pc _reward_
+	end quest
+
+_deadline_ task:
+	say 1003
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _success_
+	say 1030
+	clear _qgclicked_ _notyet_

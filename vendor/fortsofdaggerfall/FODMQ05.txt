@@ -1,0 +1,72 @@
+-- Quest: FODMQ05
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: none (started by FODMQ03: the player joined Lady Karis)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.22.0. Main quest "The Duke's Daughter", the Karis ending: raise Fort Vocco's portcullis at night for
+-- Karis's orcs, fight to the Duke and beat him (he yields). Reward: Karis's weekly allowance (FortMainQuest.PayAllowance).
+Messages: 9
+Quest: FODMQ05
+DisplayName: The Duke's Daughter - The Gate
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>-
+
+RefuseQuest:  [1001]
+<ce>-
+
+AcceptQuest:  [1002]
+<ce>-
+
+QuestFail:  [1003]
+<ce>Lady Karis will not forgive this.
+
+QuestComplete:  [1004]
+<ce>-
+
+Message:  1010
+%qdt:
+ I joined Lady Karis. I must get
+ into Fort Vocco by day, wait for
+ night, and raise the portcullis
+ with the winch on the gatehouse
+ roof. Her orcs will be waiting.
+
+Message:  1020
+<ce>Duke Vocco kneels in his own hall,
+<ce>breathing hard. Lady Karis sweeps in
+<ce>past her orcs. "Hello, Father."
+<ce>"Ashley." "KARIS." He sighs.
+<ce>"Karis, then."
+
+Message:  1021
+<ce>"You are going to the tower," she
+<ce>says, "where you can think about who
+<ce>was useless. I'll send up your dinner.
+<ce>With a knife and fork." She turns to
+<ce>you, beaming. "Fort Karis and Fort
+<ce>Vocco, both mine! And you, darling,
+<ce>shall have a share of everything."
+
+Message:  1022
+<ce>"Every week a purse of my plunder will
+<ce>find you, wherever you are. Don't
+<ce>spend it on anything ugly."
+
+QBN:
+Place _vocco_ permanent FodMqVocco
+
+--	Quest start-up:
+	reveal _vocco_
+	log 1010 step 0
+
+_taken_ task:
+	fort storm at _vocco_
+	say 1020
+	say 1021
+	say 1022
+	fort main ending karis
+	end quest

@@ -1,0 +1,111 @@
+{
+  "Loaded": true,
+  "Name": "Alcaire Fort",
+  "RegionName": "Alcaire",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 111707,
+    "Latitude": 49664,
+    "Longitude": 90496,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 23168000,
+        "Y": 12715008,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 51571,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Alcaire Fort"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 56107,
+        "FactionId": 510,
+        "Sector": 0,
+        "LocationId": 51571,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 56154,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51571,
+        "BuildingType": "GeneralStore",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56201,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51571,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56248,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51571,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56295,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51571,
+        "BuildingType": "House2",
+        "Quality": 14
+      },
+      {
+        "NameSeed": 56342,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51571,
+        "BuildingType": "House2",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Alcaire Fort",
+      "MapId": 111707,
+      "LocationId": 51571,
+      "Width": 1,
+      "Height": 7,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_ALCAIREFORT.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 34,
+  "LocationIndex": 0
+}

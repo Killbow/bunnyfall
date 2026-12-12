@@ -1,9 +1,10 @@
 // Node helpers for quest tests: the vendored tables loaded once, and a machine that knows the new quest actions.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadQuestTables } from '../../../src/systems/quest/tables.js';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 let loaded = false;
 export function loadTables() {
   if (loaded) return;

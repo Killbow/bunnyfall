@@ -1,0 +1,105 @@
+{
+  "Loaded": true,
+  "Name": "Fort Thornmere",
+  "RegionName": "Daggerfall",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 196103,
+    "Latitude": 38784,
+    "Longitude": 13184,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 3376128,
+        "Y": 9929728,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47023,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Thornmere"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 1033,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47023,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 1080,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47023,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 1127,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47023,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1174,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47023,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1221,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47023,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1268,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47023,
+        "BuildingType": "House2",
+        "Quality": 14
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Fort Thornmere",
+      "MapId": 196103,
+      "LocationId": 47023,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_THORNMERE.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 17,
+  "LocationIndex": 0
+}

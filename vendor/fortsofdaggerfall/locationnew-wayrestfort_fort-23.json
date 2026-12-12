@@ -1,0 +1,161 @@
+{
+  "Loaded": true,
+  "Name": "Wayrest Fort",
+  "RegionName": "Wayrest",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 243858,
+    "Latitude": 32768,
+    "Longitude": 109824,
+    "LocationType": "TownHamlet",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 28115968,
+        "Y": 8389632,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 51564,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Wayrest Fort"
+      }
+    },
+    "BuildingCount": 7,
+    "Buildings": [
+      {
+        "NameSeed": 56100,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "Tavern",
+        "Quality": 9
+      },
+      {
+        "NameSeed": 56147,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "GeneralStore",
+        "Quality": 10
+      },
+      {
+        "NameSeed": 56194,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56241,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56288,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56335,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 56382,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 51564,
+        "BuildingType": "House2",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Wayrest Fort",
+      "MapId": 243858,
+      "LocationId": 51564,
+      "Width": 7,
+      "Height": 7,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_WAYRESTFORT.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB",
+        "FOD_BLANK.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 23,
+  "LocationIndex": 0
+}

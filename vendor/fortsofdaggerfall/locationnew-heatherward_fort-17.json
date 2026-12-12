@@ -1,0 +1,105 @@
+{
+  "Loaded": true,
+  "Name": "Fort Heatherward",
+  "RegionName": "Daggerfall",
+  "HasDungeon": false,
+  "MapTableData": {
+    "MapId": 202191,
+    "Latitude": 38016,
+    "Longitude": 24448,
+    "LocationType": "TownVillage",
+    "DungeonType": "NoDungeon",
+    "Discovered": false,
+    "Key": 0
+  },
+  "Exterior": {
+    "RecordElement": {
+      "Header": {
+        "X": 6259712,
+        "Y": 9733120,
+        "IsExterior": 32768,
+        "Unknown2": 227,
+        "LocationId": 47016,
+        "IsInterior": 0,
+        "ExteriorLocationId": 0,
+        "LocationName": "Fort Heatherward"
+      }
+    },
+    "BuildingCount": 6,
+    "Buildings": [
+      {
+        "NameSeed": 1026,
+        "FactionId": 510,
+        "Sector": 0,
+        "LocationId": 47016,
+        "BuildingType": "Tavern",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1073,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47016,
+        "BuildingType": "GeneralStore",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1120,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47016,
+        "BuildingType": "House3",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1167,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47016,
+        "BuildingType": "House1",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1214,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47016,
+        "BuildingType": "House2",
+        "Quality": 8
+      },
+      {
+        "NameSeed": 1261,
+        "FactionId": 0,
+        "Sector": 0,
+        "LocationId": 47016,
+        "BuildingType": "House2",
+        "Quality": 8
+      }
+    ],
+    "ExteriorData": {
+      "AnotherName": "Fort Heatherward",
+      "MapId": 202191,
+      "LocationId": 47016,
+      "Width": 1,
+      "Height": 1,
+      "PortTownAndUnknown": 0,
+      "BlockNames": [
+        "FOD_HEATHERWARD.RMB"
+      ]
+    }
+  },
+  "Dungeon": {},
+  "Climate": {
+    "WorldClimate": 231,
+    "ClimateType": "Temperate",
+    "NatureSet": "Nature_TemperateWoodland",
+    "GroundArchive": 302,
+    "NatureArchive": 504,
+    "SkyBase": 16,
+    "People": "Breton",
+    "Names": "Breton"
+  },
+  "Politic": 145,
+  "RegionIndex": 17,
+  "LocationIndex": 0
+}

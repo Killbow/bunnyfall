@@ -1,0 +1,101 @@
+-- Quest: FODMNM01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 2). An outlaw hides behind a house in a village; found, he attacks.
+Messages: 9
+Quest: FODMNM01
+DisplayName: The Nervous Man
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A wanted man, =outlaw_, has slipped into
+<ce>__village_ and is lying low among honest
+<ce>folk. Someone there will have noticed a
+<ce>stranger who keeps his head down. Flush
+<ce>him out and bring me his head. Will you?
+
+RefuseQuest:  [1001]
+<ce>Then he hides another day.
+
+AcceptQuest:  [1002]
+<ce>__village_, then. Ask around; folk
+<ce>notice a man who will not look them in
+<ce>the eye. And watch yourself when you
+<ce>find him: a cornered rat bites. His head
+<ce>within =deadline_ days, %pcn.
+
+QuestFail:  [1003]
+<ce>=outlaw_ slipped out of __village_ while
+<ce>you dawdled. Too slow, %pcn.
+
+QuestComplete:  [1004]
+<ce>=outlaw_ will not be hiding anywhere
+<ce>again. Good work. Here is your pay.
+
+Message:  1010
+%qdt:
+ The Marshal wants =outlaw_, a
+ wanted man lying low in
+ __village_. The townsfolk may have
+ seen him. I must bring back his
+ head within =deadline_ days.
+
+Message:  1011
+%qdt:
+ =outlaw_ is dead. His head goes
+ to the Marshal.
+
+Message:  1030
+<ce>Where is the head of =outlaw_,
+<ce>%pcn?
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _village_ remote village
+
+-- Recast at the offer (FortQuests.Prepare): an Outlaw (1481-1487) in a male prisoner's look with a vanilla rogue's stats.
+Foe _outlaw_ is Rogue
+
+-- 1.0.2: the townsfolk's "Suspicious Person" topic (FortHide renames it and writes its answers).
+Item _rumour_ letter
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	fort skulk _outlaw_ in _village_ asked about as _rumour_
+	start timer _deadline_
+	reveal _village_
+	log 1010 step 0
+
+_slain_ task:
+	killed 1 _outlaw_
+	fort head of _outlaw_ to pc
+	log 1011 step 1
+
+_success_ task:
+	toting head of _outlaw_ and _questgiver_ clicked
+	stop timer _deadline_
+	take head of _outlaw_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _success_
+	say 1030
+	clear _qgclicked_ _notyet_

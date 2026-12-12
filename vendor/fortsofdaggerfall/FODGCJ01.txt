@@ -1,0 +1,95 @@
+-- Quest: FODGCJ01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: Mages Guild (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 4: vanilla quest-givers). Kill the conjurers and their daedra in a Hammerfell conjurer tower.
+Messages: 9
+Quest: FODGCJ01
+DisplayName: Banish the Conjurers
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>Rogue conjurers have taken the tower of
+<ce>__fort_ in ____fort_ and are calling
+<ce>daedra into the world. Amateurs, every
+<ce>one of them, which only makes it worse.
+<ce>The guild wants them stopped and their
+<ce>daedra banished. Will you see to it?
+
+RefuseQuest:  [1001]
+<ce>Then the rot there spreads.
+
+AcceptQuest:  [1002]
+<ce>__fort_ is on your map. Mind the daedra;
+<ce>they will not be friendly. =deadline_
+<ce>days.
+
+QuestFail:  [1003]
+<ce>The conjurers of __fort_ are still
+<ce>summoning. You were too slow, %pcn.
+
+QuestComplete:  [1004]
+<ce>The tower of __fort_ is silent at last.
+<ce>The guild rewards you with this
+<ce>enchanted piece.
+
+Message:  1010
+%qdt:
+ I must clear __fort_ in ____fort_
+ of everything that lives there,
+ within =deadline_ days.
+
+Message:  1011
+%qdt:
+ __fort_ is clear. I must report.
+
+Message:  1020
+<ce>Nothing hostile stirs in
+<ce>__fort_ any more.
+
+Message:  1030
+<ce>__fort_ is not yet clear,
+<ce>%pcn.
+
+QBN:
+Item _reward_ magic_item
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodConjurerFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	fort restock at _fort_
+	log 1010 step 0
+
+_clear_ task:
+	fort cleared at _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _clear_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _clear_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

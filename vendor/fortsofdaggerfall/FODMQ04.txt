@@ -1,0 +1,90 @@
+-- Quest: FODMQ04
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: none (started by FODMQ03: the player refused Lady Karis)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.22.0. Main quest "The Duke's Daughter", the Vocco ending: warn the Duke, hold the bridge of Fort Vocco
+-- against Karis's warband with the Marshal of Kambria and Vocco's soldiers, take Karis alive. Reward: the Sword of Vocco.
+Messages: 10
+Quest: FODMQ04
+DisplayName: The Duke's Daughter - The Bridge
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>-
+
+RefuseQuest:  [1001]
+<ce>-
+
+AcceptQuest:  [1002]
+<ce>-
+
+QuestFail:  [1003]
+<ce>Fort Vocco has fallen.
+
+QuestComplete:  [1004]
+<ce>-
+
+Message:  1010
+%qdt:
+ I refused Lady Karis. She is coming
+ for Fort Vocco with her warband. I
+ must warn the Duke.
+
+Message:  1011
+%qdt:
+ Karis's warband will come up the
+ bridge to Fort Vocco's gate. The
+ Marshal of Kambria and the Duke's
+ soldiers will hold it with me.
+
+Message:  1020
+<ce>"Ashley is alive." The Duke closes his
+<ce>eyes. "Alive, and leading orcs against
+<ce>me. Of course she is." He stands.
+<ce>"Then we hold the bridge. Ring the
+<ce>bell! Send for the Marshal!"
+
+Message:  1030
+<ce>Karis sits in the dust of the bridge,
+<ce>sulking magnificently. "This is all
+<ce>your fault," she tells you. "And
+<ce>yours," she tells her father.
+
+Message:  1031
+<ce>The Duke looks at her for a long time.
+<ce>"Your hair," he says at last.
+<ce>"I cut it. I'm Karis now."
+<ce>"It suits you." He offers her his
+<ce>hand. She glares at it, and takes it.
+
+Message:  1032
+<ce>"You will stay here, and learn to run
+<ce>this fort properly. Ledgers. Lessons.
+<ce>No orcs." Karis groans. The Duke turns
+<ce>to you and draws his own blade.
+<ce>"The Sword of Vocco. It was my son's.
+<ce>You have earned it."
+
+QBN:
+Place _vocco_ permanent FodMqVocco
+
+--	Quest start-up:
+	reveal _vocco_
+	log 1010 step 0
+
+_warned_ task:
+	fort met vocco
+	say 1020
+	log 1011 step 1
+
+_won_ task:
+	fort siege at _vocco_ after _warned_
+	say 1030
+	say 1031
+	say 1032
+	fort reward sword of vocco
+	fort main ending vocco
+	end quest

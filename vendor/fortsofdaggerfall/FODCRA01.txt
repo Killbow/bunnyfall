@@ -1,0 +1,95 @@
+-- Quest: FODCRA01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: a noble (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.26.0 (owner item 7): raiders have broken into the city's fort; drive them out beside its soldiers.
+Messages: 7
+Quest: FODCRA01
+DisplayName: Raiders at the City Fort
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>Raiders have broken into __fort_, and
+<ce>the garrison cannot shift them.
+<ce>Shameful, really, but there it is. Go
+<ce>there and help the soldiers drive them
+<ce>out. Will you?
+
+RefuseQuest:  [1001]
+<ce>Then the fort must hold on alone.
+
+AcceptQuest:  [1002]
+<ce>Go quickly. If they are not out of
+<ce>__fort_ in =deadline_ days, the fort
+<ce>is as good as lost.
+
+QuestFail:  [1003]
+<ce>The raiders still hold the yard of
+<ce>__fort_, %pcn. Too late.
+
+QuestComplete:  [1004]
+<ce>The fort is ours again. Take this, with
+<ce>the city's thanks, and I daresay the
+<ce>garrison's too.
+
+Message:  1010
+%qdt:
+ Raiders have broken into __fort_
+ in ____fort_. I must help its soldiers
+ drive them out within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The raiders are dead. Back for my reward.
+
+Message:  1020
+<ce>The last raider falls. The soldiers cheer.
+
+Message:  1030
+<ce>The raiders still hold the yard of
+<ce>__fort_, %pcn.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodCityFort
+
+Foe _raiders_ is 5 Barbarian
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+	place fort foe _raiders_ at _fort_
+
+_held_ task:
+	killed 5 _raiders_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _held_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _held_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

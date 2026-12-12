@@ -1,0 +1,131 @@
+-- Quest: FODMWB01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.1 (owner 2026-11-17, QUEST_DESIGN.md): "Break the warband". The Marshal sends the player to a
+-- bandit or orc fort that still has its lord (FodQuestFort is pointed at that fort by FortQuests.WarbandQuest). Kill the
+-- bandit leader or orc warchief, then report back to the Marshal. "fort lord slain at" is a Forts of Daggerfall condition.
+Messages: 9
+Quest: FODMWB01
+DisplayName: Break the Warband
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A warband has dug itself into __fort_ in
+<ce>____fort_. Their lord sits in the keep
+<ce>like a spider, and as long as he
+<ce>breathes, every road for miles is his.
+<ce>Cut him down and bring me his head; the
+<ce>rest of that rabble will scatter on
+<ce>their own. Will you take the commission?
+
+RefuseQuest:  [1001]
+<ce>Hm. I took you for someone with more
+<ce>stomach. No matter, there are others.
+
+AcceptQuest:  [1002]
+<ce>Good. __fort_ lies in ____fort_; I have
+<ce>marked it on your map. Their lord rarely
+<ce>leaves his keep, so you will have to go
+<ce>in after him. You have =deadline_ days,
+<ce>%pcn. After that I send the garrison,
+<ce>and I would rather not.
+
+QuestFail:  [1003]
+<ce>%pcn. In the end I had to send the
+<ce>garrison to __fort_, and I buried good
+<ce>men because of it. I will not forget
+<ce>that.
+
+QuestComplete:  [1004]
+<ce>So that is the face that held my roads.
+<ce>Ugly fellow. His band is already
+<ce>scattering, %pcn, and the merchants will
+<ce>sleep easier. Take this. You have earned
+<ce>every coin.
+
+RumorsDuringQuest:  [1005]
+<ce>They say a warband has dug in at
+<ce>__fort_, and the Marshal wants
+<ce>it broken.
+
+RumorsPostsuccess:  [1007]
+<ce>The band at __fort_ lost its
+<ce>lord. The ones left ran for the hills.
+
+Message:  1010
+%qdt:
+ I was sent by _questgiver_
+ to __fort_ in ____fort_ to kill
+ the lord of its warband and
+ bring back his head. I have
+ =deadline_ days to do it.
+
+Message:  1011
+%qdt:
+ The lord of __fort_ is dead.
+ I must take his head to
+ _questgiver_.
+
+Message:  1020
+<ce>The lord of __fort_ is dead.
+<ce>Take his head to the Marshal.
+
+Message:  1030
+<ce>No head, no pay, %pcn. Show me the lord
+<ce>of __fort_ and we will talk.
+
+
+-- Symbols used in the QRC file:
+--
+--           %pcn occurs 3 times.
+--           %qdt occurs 2 times.
+--     =deadline_ occurs 2 times.
+--         __fort_ occurs 10 times.
+--       ____fort_ occurs 3 times.
+--    _questgiver_ occurs 2 times.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_slain_ task:
+	fort lord slain at _fort_
+	say 1020
+	legal repute +2
+	log 1011 step 1
+
+-- The head first: it spends the Marshal's click only when the player carries it.
+_success_ task:
+	toting fort head for _fort_ and _questgiver_ clicked
+	stop timer _deadline_
+	take fort head for _fort_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _success_
+	say 1030
+	clear _qgclicked_ _notyet_
