@@ -41,6 +41,7 @@ import { SpellImpactFx, SpellImpactPass, SPELL_IMPACT_PROGRAMS, elementFxKind, I
 import { warmPrograms } from '../render/warmPrograms.js';
 import { startPrograms } from '../render/glProgram.js';
 import { createSpellImpactSounds } from './spellImpactSound.js';
+import { createSpellFlair } from './spellFlair.js';
 import { createMagicCandle, withoutOwnCandle } from './magicCandle.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
 import { setPlayerDoor } from '../player/playerDoor.js';
@@ -63,8 +64,8 @@ import { createMwMagicFx } from './mwMagicFx.js';
 import { egAllyLook } from '../ui/eliteGates/egAccess.js';
 import { CONCEAL_MODE } from '../combat/combatVisuals.js';
 import { fpsSpellCasting } from '../combat/fpsSpellCasting.js';
-import { spellHandUp, spellHandBusy, tellCastPending, CAST_PRESS } from '../combat/twoHands/spellHand.js';
-export { CAST_PRESS };
+import { spellHandUp, spellHandBusy, tellCastPending, CAST_PRESS, QUEUED_CAST_PRESS } from '../combat/twoHands/spellHand.js';
+export { CAST_PRESS, QUEUED_CAST_PRESS };
 
 export const SKY_FIRE_SCALE = 3;
 export const SKY_FIRE_HEARD_M = 48;
@@ -85,6 +86,7 @@ export function liveCollider(live) {
 }
 
 export const GROUND_TOUCH_M = 0.02;
+export const TOUCH_MISS_GAP_MS = 1500;
 
 function missileSpriteColour(color32) {
   const d = color32?.colors;
@@ -241,17 +243,18 @@ export function createPlayerMagic({
     bodyHeight: () => doorHeight,
     facingYaw: () => doorForward ? Math.atan2(doorForward[0], doorForward[2]) : 0,
     hurtFoe: (t, n) => { if (t && !t.dead && n > 0) foeSinks(t, true)?.hurt?.(Math.round(n), { fromPlayer: true }); },
-    castOnPlayer: (bundle, { power = false, placement = null, companionRange = 0 } = {}) => {
+    castOnPlayer: (bundle, { power = false, placement = null, companionRange = 0, companionBundle = null } = {}) => {
       if (!bundle) return;
-      applySpellToPlayer(bundle, effectiveLevel(playerEntity) ?? 1, null, {
+      // `companionBundle`: what companions get when it differs from the caster's (a short blade guard's shield).
+      if (bundle.effects?.length) applySpellToPlayer(bundle, effectiveLevel(playerEntity) ?? 1, null, {
         bypassSavingThrows: true, bypassChance: true, ...(power ? { powerCast: true } : {}),
       });
       if (placement) bunny.cast(bundle, placement.eye, placement.dir);
       if (companionRange > 0 && _doorFeet) {
-        const nearby = companionMarksFor(bundle, false).filter(({ ai }) =>
+        const nearby = companionMarksFor(companionBundle ?? bundle, false).filter(({ ai }) =>
           Math.hypot(ai.feet[0] - _doorFeet[0], ai.feet[1] - _doorFeet[1], ai.feet[2] - _doorFeet[2]) <= companionRange
           && burstClear(collider, _doorFeet, ai.feet));
-        giveToCompanions(nearby, bundle);
+        giveToCompanions(nearby, companionBundle ?? bundle);
       }
     },
     utilityTravel: (action) => {
@@ -409,7 +412,9 @@ export function createPlayerMagic({
     return names.length;
   }
   let pendingClickCast = false;
-  const setPending = (on) => { pendingClickCast = !!on; tellCastPending(pendingClickCast); };
+  // A queued press (the hotbar's, or a self spell readied mid-cast) waits out the hands' recovery instead of being dropped.
+  let pendingQueued = false;
+  const setPending = (on, { queue = false } = {}) => { pendingClickCast = !!on; pendingQueued = !!on && !!queue; tellCastPending(pendingClickCast); };
   let readiedSpell = null;
   let readiedFree = false;
   // As in DFU, the spell is priced once at the ready; every writer of readiedSpell also sets readiedCost.
@@ -496,6 +501,19 @@ export function createPlayerMagic({
   let fxPass = null, fxBroken = false;
   if (renderer?.gl && globalThis.requestIdleCallback) void warmPrograms([{ start: () => startPrograms(renderer.gl, SPELL_IMPACT_PROGRAMS), run: () => { if (!fxPass && !fxBroken) fxPass = new SpellImpactPass(renderer.gl); }, need: () => !fxPass && !fxBroken }], { alive: () => !fxBroken });
   const impactSounds = createSpellImpactSounds(audio);
+  const flair = createSpellFlair({ fx, sounds: impactSounds, look: (k) => fx.looks[k] ?? fx.looks.magic, firstPerson: () => !mwViewThirdPerson() });
+  const missileKind = (m) => fxKindOf(m.spell);
+  const camForward = () => { const v = renderer?._view; return v ? [-v[2], -v[6], -v[10]] : null; };
+  // In third person the flash belongs at the body's hands, not at the camera behind it.
+  function releaseFlair(sp, eye, dir) {
+    const f = _doorFeet;
+    if (mwViewThirdPerson() && f) {
+      const fw = doorForward ?? dir ?? camForward();
+      flair.release(fxKindOf(sp), [f[0], f[1] + (doorHeight ?? CAPSULE_HEIGHT) * 0.85, f[2]], fw);
+      return;
+    }
+    flair.release(fxKindOf(sp), eye ?? renderer?._camPos ?? null, dir ?? camForward());
+  }
   const _artAsked = new Set();
   function noteElementArt(el) {
     if (!Number.isInteger(el) || el < 0 || el > 4 || _artAsked.has(el) || typeof getTexture !== 'function') return;
@@ -782,7 +800,7 @@ export function createPlayerMagic({
     const eye = lastAim ? lastAim.eye : p.eye;
     const dir = lastAim ? lastAim.dir : p.dir;
     // As in DFU, lastSpell is set and the cast event raised before the ready clears.
-    const done = (v) => { lastSpell = sp; onCastReadySpell?.(sp); if (v) tellPlayerCast(playerEntity, sp, cost); readiedSpell = null; readiedFree = false; readiedCost = 0; return v; };
+    const done = (v) => { lastSpell = sp; onCastReadySpell?.(sp); if (v) { tellPlayerCast(playerEntity, sp, cost); releaseFlair(sp, eye, dir); } readiedSpell = null; readiedFree = false; readiedCost = 0; return v; };
     if (hasResurrect(sp) && !readiedFree) {
       const f = fallenInReach(eye, dir);
       lastCastCost = cost;
@@ -881,6 +899,7 @@ export function createPlayerMagic({
     return done(true);
   }
 
+  let _touchMissSaid = -Infinity;
   // As in DFU CastReadySpell: silence, ready, and touch gates, then the spend, then the hands.
   function castInput(eye, dir) {
     if (combatAbilityBusy(playerEntity)) return false;
@@ -907,7 +926,12 @@ export function createPlayerMagic({
     if (fallen?.gone) { say(RESURRECT_TEXT.forGood(fallen.name)); return false; }
     if (sp.rangeType === 1 && !raising) {
       // As in DFU, a touch with no target in reach aborts before the spend.
-      if (!pickTouch(eye, dir, sp) && !(!readiedFree && allyCastable(sp) && (allyInReach(eye, dir, ALLY_TOUCH_REACH) || companionInReach(eye, dir, ALLY_TOUCH_REACH)))) return false;
+      if (!pickTouch(eye, dir, sp) && !(!readiedFree && allyCastable(sp) && (allyInReach(eye, dir, ALLY_TOUCH_REACH) || companionInReach(eye, dir, ALLY_TOUCH_REACH)))) {
+        // Classic says nothing here; the line tells a hotbar press why no hands moved. The spell stays readied.
+        const at = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (at - _touchMissSaid > TOUCH_MISS_GAP_MS) { _touchMissSaid = at; say(t('spells.touchNoTarget', 'Nothing in reach to touch.')); }
+        return false;
+      }
     }
     playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - cost);
     const parked = { cost, eye: eye ? [...eye] : null, dir: dir ? [...dir] : null };
@@ -950,7 +974,7 @@ export function createPlayerMagic({
       if (!free && allyCastable(sp) && allyNear(lastAim?.eye ?? null, sp)) { sayArm('mate-near', prevArm, pressButtonToFireSpellText(), ALLY_ARMED_LINE); return true; }
       if (companionNear(lastAim?.eye ?? null, sp)) { sayArm('mine-near', prevArm, pressButtonToFireSpellText(), COMPANION_ARMED_LINE); return true; }
       if (!free && hasResurrect(sp)) { const f = fallenInReach(lastAim?.eye ?? null, lastAim?.dir ?? null); say(f?.gone ? RESURRECT_TEXT.forGood(f.name) : f ? pressButtonToFireSpellText() : RESURRECT_TEXT.aim); return true; }
-      if (spellHandBusy()) { setPending(true); return true; }
+      if (spellHandBusy() || castInProgress || castBusy()) { setPending(true, { queue: true }); return true; }
       return castInput(null, null) !== false;
     }
     say(pressButtonToFireSpellText());
@@ -985,6 +1009,7 @@ export function createPlayerMagic({
 
   function retireMissile(m) {
     m.mwBolt?.end();
+    flair.land(m);
     if (m.batch) {
       flatAnims.remove(m.batch);
       const bi = batches.indexOf(m.batch);
@@ -1005,6 +1030,7 @@ export function createPlayerMagic({
     setPlayerDoor(_door);
     stepSparks(dt);
     fx.step(dt);
+    flair.update(dt);
     bunny.update(dt);
     mwFx.update(dt, spellIntensity());
     for (const m of missiles) if (!m.dead && m.spell && !m._artNoted) { m._artNoted = true; noteElementArt(m.spell.element); }
@@ -1040,6 +1066,7 @@ export function createPlayerMagic({
       const _adv = step * _cs.advance;
       m.pos[0] += m.dir[0] * _adv; m.pos[1] += m.dir[1] * _adv; m.pos[2] += m.dir[2] * _adv;
       m.mwBolt?.at(m.pos, m.dir);
+      flair.fly(m, missileKind(m), dt, { scale: m.scale ?? 1, quiet: !!m.quiet });
       if (m.batch) m.batch.origin = [m.pos[0] - m.firePos[0], m.pos[1] - m.firePos[1], m.pos[2] - m.firePos[2]];
       // Another player's drawn missile applies nothing; their own client decided what it hit.
       if (m.visual) {
@@ -1185,9 +1212,9 @@ export function createPlayerMagic({
     },
     spellArmed: () => readiedSpell != null || pendingClickCast,
     // With a spell in the free hand beside a drawn weapon, only a cast's own press fires the spell.
-    interceptAttack(held, { cast = false } = {}) {
+    interceptAttack(held, { cast = false, queue = false } = {}) {
       if (!cast && spellHandUp()) return false;
-      if (held && readiedSpell != null && !pendingClickCast) { setPending(true); return true; }
+      if (held && readiedSpell != null && !pendingClickCast) { setPending(true, { queue }); return true; }
       return false;
     },
     firePending(eye, dir, held = false) {
@@ -1195,6 +1222,7 @@ export function createPlayerMagic({
       if (!pendingClickCast) return false;
       if (spellHandBusy()) return false;
       if (held) return false;
+      if (pendingQueued && (castInProgress || castBusy())) return false;
       setPending(false);
       return castInput(eye, dir);
     },
@@ -1203,7 +1231,7 @@ export function createPlayerMagic({
       candle.offsetAll(offset);
       for (const m of peerCandleMounts.values()) m.offsetAll(offset);
       impacts.offsetAll(offset);
-      shiftSparks(offset); fx.shift(offset);
+      shiftSparks(offset); fx.shift(offset); flair.shift(offset);
       bunny.shift(offset);
       for (const m of missiles) {
         if (m.dead) continue;
@@ -1246,7 +1274,7 @@ export function createPlayerMagic({
       for (const m of peerCandleMounts.values()) m.clear();
       peerCandleMounts.clear();
       clearSparks(); fx.clear();
-      bunny.clearAll();
+      bunny.clearAll(); flair.clear();
       mwFx.destroy();
       if (fxPass) { const p = fxPass; fxPass = null; fxBroken = true; p.destroy(); }
       impacts.clear();
@@ -1258,7 +1286,7 @@ export function createPlayerMagic({
     clearFlyingMissiles: retireAllMissiles,
     clearMissiles() {
       retireAllMissiles();
-      clearSparks(); fx.clear();
+      clearSparks(); fx.clear(); flair.clear();
       bunny.clearAll();
       mwFx.clear();
     },
@@ -1269,6 +1297,13 @@ export function createPlayerMagic({
       if (!l) return fx.light(spellIntensity());
       l.noFogGlow = !mwViewThirdPerson();
       return l;
+    },
+    // Every light the player's magic gives this frame: the Light candle, then the casts, missiles and landings.
+    spellLights() {
+      const own = candle.light();
+      if (own) own.noFogGlow = !mwViewThirdPerson();
+      const list = flair.lights(missiles, missileKind, spellIntensity(), renderer?._camPos ?? _doorFeet ?? null);
+      return own ? [own, ...list] : list;
     },
     techniqueFx: (recipe, at, o) => fx.weaponTechnique(recipe, at, o),
     // Hosts call this right after this engine's billboards, in their world pass.
@@ -1322,6 +1357,7 @@ export function createPlayerMagic({
       const feet = q ? q.feet : [from[0], from[1] - CAPSULE_HEIGHT * 0.9, from[2]];
       const quiet = egAllyLook();
       mwFx.cast(look, feet, quiet ? { alpha: quiet.alpha } : undefined);
+      if (!quiet && Array.isArray(dir) && dir.length === 3 && dir.every(Number.isFinite)) flair.release(elementFxKind(el), [from[0] - dir[0] * 0.3, from[1] + 0.1, from[2] - dir[2] * 0.3], dir, { own: false });
       if (rangeType === 2 || rangeType === 4) {
         if (!Array.isArray(dir) || dir.length !== 3 || !dir.every(Number.isFinite)) return false;
         // Another player's Meteor comes from their pose (net/peerConjured.js), so skip its ordinary missile.
@@ -1348,6 +1384,7 @@ export function createPlayerMagic({
       const aimFoe = t && t.isPlayer !== true && t.ai ? t : null;
       // Latch friendly status at fire time, so the bolt still spares the player if its target or caster dies.
       const friendly = isShipmate(casterFoe) || (aimFoe != null && casterFoe?.entity?.team === 'PlayerAlly');
+      flair.release(fxKindOf(spell), [from[0] - dir[0] * 0.3, from[1] + 0.1, from[2] - dir[2] * 0.3], dir, { own: false });
       missiles.push(withBolt({ spell, casterLevel, casterFoe, aimFoe, friendly, pos: [...from], dir: [...dir], age: 0, batch: null, fromPlayer: false }));
     },
     mwFx,

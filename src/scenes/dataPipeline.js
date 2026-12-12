@@ -123,7 +123,7 @@ export function createDataPipeline({ renderer, arch, palette, fetch = fetchBytes
     return { width: t.getWidth(record), height: t.getHeight(record) };
   };
   const _standInMisses = new Set();
-  const uploadRecord = (archive, record, { opaque = false, mips, removeMask = false, dye = null, dyeTarget = null, cutout = false } = {}) => {
+  const uploadRecord = (archive, record, { opaque = false, mips, removeMask = false, dye = null, dyeTarget = null, cutout = false, emitter = false } = {}) => {
     const t = textureFiles.get(archive); freshen(archive);
     const bitmap = t.getDFBitmap(record, 0);
     if (TextureFile.isSpectralArchive(archive)) {
@@ -151,7 +151,7 @@ export function createDataPipeline({ renderer, arch, palette, fetch = fetchBytes
     const masked = swap ? null : removeMask ? changeMask(bitmap) : bitmap;
     const color32 = swap ?? t.getColor32(dyed ? changeDyeBitmap(masked, dye, dyeTarget) : masked, opaque ? -1 : 0);
     const replacement = !!swap && !classicArt.has(Number(archive));
-    renderer.uploadTexture(archive, record, color32, variant !== undefined ? { opaque, mips, variant, replacement, cutout } : { opaque, mips, replacement, cutout });
+    renderer.uploadTexture(archive, record, color32, variant !== undefined ? { opaque, mips, variant, replacement, cutout, emitter } : { opaque, mips, replacement, cutout, emitter });
     if (isExteriorWindow(archive, record) && !t.vendor) {
       renderer.uploadEmissionTexture(archive, record, t.getWindowColors32(bitmap), { replacement, window: true });
     } else if (isEmissive(archive, record)) {

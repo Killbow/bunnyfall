@@ -27,9 +27,9 @@ invariants:
   - "House upgrades (`COUNTER_UPGRADES`, bought per house): More customers I and II (levels 2, 4), Better clientele I and II (2, 4), Shop sign (3), More shelf I and II (3, 5); II needs I (`counterUpgradeRefusal`)."
   - "The trader limit is `60` plus `20` per shelf upgrade of the account's best house, at most `100` (`counterShelfMax`)."
   - "Flex pieces (`COUNTER_FLEX`) are bought once per account with a League title: Coin piles 10,000 and Merchant's scales 25,000 (Peddler); Strongbox 50,000 and the rich wall hanging 75,000 (Shopkeeper); League charter frame 150,000 (Trades Merchant); Gilded counter 250,000 (Merchant Prince)."
-  - "A piece is told apart by its custom model id (`counterFlexOf`, `counterFlexForPiece`), and the decor routes refuse one the account never unlocked."
+  - "A piece is identified by its custom model id (`counterFlexOf`, `counterFlexForPiece`), and the decor routes refuse one the account never unlocked."
 traps:
-  - "Selling or transferring a house with a grown shop asks first and warns that its level and upgrades stay with the house (`shopNote`)."
+  - "Selling or transferring a house with an upgraded shop shows a confirmation that warns that the shop's level and upgrades stay with the house (`shopNote`)."
   - "The clerk's exact prices and levels live in `src/net/counterShopLaw.js`; read them there, not here."
 dfu: []
 tags:

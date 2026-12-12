@@ -72,6 +72,51 @@ const mul = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; 
  * @returns {TerracePlan|null} null where the town stays flat.
  */
 export function planTerraces(loc, o) {
+  let plan = planOnce(loc, o);
+  // A pond sealed in by raised ground: plan again with a rim round it that starts low; a pond still sealed then gets a
+  // rim held low, which brings the ground across down till a way opens; one still sealed (ringed by buildings, as a
+  // temple's court pond) holds the buildings on its rim low too. Up to four plans more.
+  const rim = new Set(), held = new Set(), whole = new Set();
+  for (let pass = 0; plan && pass < 4; pass++) {
+    const sealed = sealedWater(plan);
+    if (!sealed.length) break;
+    for (const t of sealed) (held.has(t) ? whole : rim.has(t) ? held : rim).add(t);
+    plan = planOnce(loc, { ...o, rimWater: rim, rimHeld: held, rimWhole: whole });
+  }
+  return plan;
+}
+
+/**
+ * The water tiles that stand in a sealed pit: a region of one level holding water, with no flight in or beside it, not
+ * on the town's border, and only higher ground around it.
+ * @param {TerracePlan & { water: Uint8Array }} plan
+ * @returns {number[]}
+ */
+export function sealedWater(plan) {
+  const { tw, th, level, ramps, water } = plan, seen = new Uint8Array(tw * th), out = [];
+  for (let s = 0; s < tw * th; s++) {
+    if (seen[s] || !water[s]) continue;
+    const L = level[s], q = [s], region = [];
+    let open = false;
+    seen[s] = 1;
+    while (q.length) {
+      const t = /** @type {number} */ (q.pop()), i = t % tw, j = (t - i) / tw;
+      region.push(t);
+      if (ramps.has(t)) open = true;
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        if (a < 0 || b < 0 || a >= tw || b >= th) { open = true; continue; }
+        const u = a + b * tw;
+        if (ramps.has(u) || level[u] < L) open = true;
+        else if (level[u] === L && !seen[u]) { seen[u] = 1; q.push(u); }
+      }
+    }
+    if (!open) for (const t of region) if (water[t]) out.push(t);
+  }
+  return out;
+}
+
+/** One plan of the raised ground (planTerraces). @param {any} loc @param {any} o */
+function planOnce(loc, o) {
   const L = TERRACE_LAW, most = L.levels[o.rank] ?? 0;
   if (!most || !loc?.blocks?.length) return null;
   const tw = loc.width * 16, th = loc.height * 16, N = tw * th, T = TERRACE_TILE;
@@ -181,6 +226,28 @@ export function planTerraces(loc, o) {
     const i = t % tw, j = (t - i) / tw;
     for (let y = Math.max(0, j - R0); y <= Math.min(th - 1, j + R0); y++) for (let x = Math.max(0, i - R0); x <= Math.min(tw - 1, i + R0); x++) rootFixed[find(x + y * tw)] = 1;
   }
+  // Water stays on the ground (its surface is the terrain's). A pond the raised ground sealed in on a first plan (a pit:
+  // the water and the tower in it walled in on every side, no way down) gets a rim of loose ground that starts low on
+  // the next (`o.rimWater`, see planTerraces): it then stands in a low square whose streets the mending below brings
+  // stairs to, or lifts to meet a flight. A building by the water keeps its level and stands on stone, unless the pond
+  // is still sealed after that (`o.rimWhole`): then the buildings on its rim are held on the ground as well.
+  const unitSize = new Uint32Array(N), rimDown = new Uint8Array(N);
+  for (let t = 0; t < N; t++) unitSize[find(t)]++;
+  for (const t of o.rimWater ?? []) {
+    if (!water[t]) continue;
+    const hold = o.rimHeld?.has(t) ? rootFixed : rimDown, any = !!o.rimWhole?.has(t);
+    const i = t % tw, j = (t - i) / tw;
+    for (let y = Math.max(0, j - R0); y <= Math.min(th - 1, j + R0); y++) for (let x = Math.max(0, i - R0); x <= Math.min(tw - 1, i + R0); x++) {
+      const r = find(x + y * tw);
+      if (unitSize[r] === 1 || any) hold[r] = 1;
+    }
+  }
+  // The town's own border stays on the ground too: a town without a wall has temples and shops at its edge, and the land
+  // past the border is not the plan's, so a level raised there would end in a drop with no retaining wall.
+  for (let t = 0; t < N; t++) {
+    const i = t % tw, j = (t - i) / tw;
+    if (i <= R0 || j <= R0 || i >= tw - 1 - R0 || j >= th - 1 - R0) rootFixed[find(t)] = 1;
+  }
 
   // The field: the crown's hill, leant by the land, roughened.
   let mx0 = Infinity, mz0 = Infinity, mx1 = -Infinity, mz1 = -Infinity;
@@ -218,14 +285,14 @@ export function planTerraces(loc, o) {
   // Each unit takes the level of its mean field; a unit on fixed ground stays at 0.
   const level = new Int8Array(N), sum = new Float64Array(N), cnt = new Uint32Array(N);
   for (let t = 0; t < N; t++) { const r = find(t); sum[r] += F[t]; cnt[r]++; }
-  for (let t = 0; t < N; t++) { const r = find(t); level[t] = fixed[t] || rootFixed[r] ? 0 : levelOf(sum[r] / cnt[r]); }
+  for (let t = 0; t < N; t++) { const r = find(t); level[t] = fixed[t] || rootFixed[r] || rimDown[r] ? 0 : levelOf(sum[r] / cnt[r]); }
   const members = new Map();
   for (let t = 0; t < N; t++) { const r = find(t); let m = members.get(r); if (!m) members.set(r, m = []); m.push(t); }
   // Loose ground (no unit of its own) takes the level most of its 5x5 neighbourhood has, twice: long, calm edges.
   for (let pass = 0; pass < 2; pass++) {
     const next = Int8Array.from(level);
     for (let t = 0; t < N; t++) {
-      if (fixed[t] || rootFixed[find(t)] || members.get(find(t))?.length > 1) continue;
+      if (fixed[t] || rootFixed[find(t)] || rimDown[find(t)] || members.get(find(t))?.length > 1) continue;
       const i = t % tw, j = (t - i) / tw, votes = [0, 0, 0, 0];
       for (let y = Math.max(0, j - 2); y <= Math.min(th - 1, j + 2); y++) for (let x = Math.max(0, i - 2); x <= Math.min(tw - 1, i + 2); x++) votes[level[x + y * tw]]++;
       let best = level[t];
@@ -281,7 +348,8 @@ export function planTerraces(loc, o) {
   const meets = (t, u) => { const [a, b] = sides(t, u); return crosses(a, b); };
   const placeStairs = () => {
     ramps = new Map(); flights = [];
-    const taken = new Uint8Array(N);
+    // `landing`: the ground past a flight's foot and head, which no later flight may take.
+    const taken = new Uint8Array(N), landing = new Uint8Array(N);
     // Runs of crossing edges: lower tile t, upper neighbour u, along a line.
     for (const axis of /** @type {(0|1)[]} */ ([0, 1])) {
       const d = axis === 0 ? 1 : tw, lineN = axis === 0 ? tw - 1 : th - 1, runN = axis === 0 ? th : tw;
@@ -313,7 +381,7 @@ export function planTerraces(loc, o) {
           const splits = [len, 0];
           for (let k = len - 1; k >= 1; k--) splits.push(k);
           for (const s of starts) for (const lowN of splits) {
-            const cols = run.slice(s, s + w), placed = [];
+            const cols = run.slice(s, s + w), placed = [], ends = [];
             let ok = true;
             for (const e of cols) {
               // Up the flight is toward the high tile: along +axis when the high tile is the edge's +axis side.
@@ -321,8 +389,17 @@ export function planTerraces(loc, o) {
               for (let p = 0; p < len && ok; p++) {
                 const onLow = p < lowN, k = onLow ? lowN - 1 - p : p - lowN, from = onLow ? lowT : highT;
                 const t = from + (onLow ? -dir : dir) * d * k;
-                if (t < 0 || t >= N || (axis === 0 && row(t) !== row(from)) || !walk[t] || taken[t] || level[t] !== level[from] || members.get(find(t)).length > 1) ok = false;
+                if (t < 0 || t >= N || (axis === 0 && row(t) !== row(from)) || !walk[t] || taken[t] || landing[t] || level[t] !== level[from] || members.get(find(t)).length > 1) ok = false;
                 else placed.push([t, p, dir]);
+              }
+              // The ground past its foot and past its head is open, no other flight's, and on the level the flight
+              // starts or ends on: else a flight climbed into a retaining wall or ended over a drop.
+              if (ok) {
+                const foot = lowT - dir * d * lowN, head = highT + dir * d * (len - lowN);
+                for (const [u, from, l] of [[foot, lowT, level[lowT]], [head, highT, level[highT]]]) {
+                  if (u < 0 || u >= N || (axis === 0 && row(u) !== row(from)) || !pass[u] || taken[u] || level[u] !== l) ok = false;
+                  else ends.push(u);
+                }
               }
               if (!ok) break;
             }
@@ -334,6 +411,7 @@ export function planTerraces(loc, o) {
               ramps.set(t, dir > 0 ? { axis, lo: foot, hi: head, kind } : { axis, lo: head, hi: foot, kind });
               taken[t] = 1; tiles.push(t);
             }
+            for (const u of ends) landing[u] = 1;
             flights.push({ tiles, axis, up: cols[0].up, from: lo, kind });
             return;
           }
@@ -456,7 +534,7 @@ export function planTerraces(loc, o) {
       plinths.push({ x0: Math.max(x0, i * T), z0: Math.max(z0, j * T), x1: Math.min(x1, (i + 1) * T), z1: Math.min(z1, (j + 1) * T), lo: level[t] * S, hi: l * S });
     }
   }
-  return { tw, th, tile: T, step: S, most, level, ramps, flights, blocked, cw, walk, pass, link, models, plinths };
+  return { tw, th, tile: T, step: S, most, level, ramps, flights, blocked, cw, walk, pass, link, models, plinths, water };
 }
 
 /**

@@ -27,7 +27,7 @@ invariants:
   - "loadPrefs migrates a legacy stored `true` (WAGON_UPKEEP_OLD_ON) to 'hard' (WAGON_UPKEEP_OLD_ON_TIER); any other non-tier value drops to the default."
   - "`wagonUpkeepRules()` is the single accessor: null for Off and for any non-enhanced skin, read live every call."
   - "WAGON_UPKEEP_RULES: boons = { wearSlows: false, wearPrices: false, soundPace: WAGON_SOUND_BOON (1.1) }; hard = { wearSlows: true, wearPrices: true, soundPace: 1 }."
-  - "A wagonUpkeep.js law handed no rules runs WAGON_UPKEEP_HARD."
+  - "A wagonUpkeep.js helper called with no rules runs WAGON_UPKEEP_HARD."
   - "`saleConditionPercentage` returns 100 when `wagonSoldWhole(item, wagonUpkeepRules())` is true (Boons and Off); only Hard prices a wagon by condition."
   - "Features row is `online: 'player'`: each online player picks their own tier."
 traps:

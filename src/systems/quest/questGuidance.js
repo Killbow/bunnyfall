@@ -60,10 +60,11 @@ export function dungeonQuestMarks({ stands = [], foes = [], people = [], boxOf, 
 }
 
 /**
- * @param {ReadonlyArray<QuestMark>|null|undefined} marks @param {number[]|null|undefined} feet
- * @returns {number[]|null}
+ * The followed quest's nearest mark, else the nearest.
+ * @param {ReadonlyArray<QuestMark>|null|undefined} marks @param {ArrayLike<number>|null|undefined} feet
+ * @returns {QuestMark|null}
  */
-export function questCompassPick(marks, feet) {
+export function questMarkPick(marks, feet) {
   if (!feet || !marks?.length) return null;
   let best = null, bestD = Infinity;
   for (const pass of [true, false]) {
@@ -74,6 +75,15 @@ export function questCompassPick(marks, feet) {
     }
     if (best) break;
   }
+  return best;
+}
+
+/**
+ * @param {ReadonlyArray<QuestMark>|null|undefined} marks @param {number[]|null|undefined} feet
+ * @returns {number[]|null}
+ */
+export function questCompassPick(marks, feet) {
+  const best = questMarkPick(marks, feet);
   return best ? [best.at[0], best.at[2]] : null;
 }
 

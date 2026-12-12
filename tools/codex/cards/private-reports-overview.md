@@ -30,7 +30,7 @@ related:
   - "account-routes-and-gate-wall"
 invariants:
   - "Only handles listed in `REPORT_READER_HANDLES` (`server-account/wrangler.toml`, empty list valid) may read private reports; developer or moderator flags grant zero access, and reports never touch chat logs, Notice Boards, letters, or GitHub issues."
-  - "Client `ReportDesk` (`src/net/privateReport.js`) derives an idempotency `rid` from normalized draft words (`reportWordsOf` in `src/net/reportLaw.js`), allowing one in-flight request (`busy`), returning `repeat` on duplicate submits, and wiping drafts, lists, and inboxes on account sign-out or switch (`_stale`)."
+  - "Client `ReportDesk` (`src/net/privateReport.js`) derives an idempotency `rid` from the normalized words of the draft (`reportWordsOf` in `src/net/reportLaw.js`), allowing one in-flight request (`busy`), returning `repeat` on duplicate submits, and wiping drafts, lists, and inboxes on account sign-out or switch (`_stale`)."
   - "The report pane rebuilds only when `reportPaneKey` changes so typing never drops focus (`src/ui/domRepaint.js`), validating `REPORT_KINDS` (`exploit`, `bug`, `security`), title `3..80` Unicode code points (`REPORT_SUBJECT_MIN`/`MAX`), and body `10..3000` code points (`REPORT_WORDS_MIN`/`MAX` via `charsOf` and `visibleText`)."
 traps:
   - "`/bug` (`src/net/chatCommands.js`, opening the mailbox report tab or `openPauseAt`) is separate from chat-safety `/report <name>` (`/v1/safety/report`)."

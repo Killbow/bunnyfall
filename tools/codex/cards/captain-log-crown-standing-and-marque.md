@@ -25,7 +25,7 @@ invariants:
   - "`CROWN_RANKS` thresholds are Unsworn (`0`), Sworn Captain (`15`), Privateer (`50`), Commodore (`120`), and Admiral (`250`)."
   - "`perksOf(rank, notoriety)` returns `RANK_PERKS[0]` (zero perks) whenever notoriety is at least `PERKS_REFUSED_AT` (`25`)."
   - "`sailed(m)` records distance in the captain's log only when `0 < m < 1e5` meters (`100` km), rejecting teleport jumps."
-  - "In `chargePlayer`, a vessel already credited with `'repel'` that is later sunk or boarded grants no second law reward or crown standing change, though the log still records the outcome."
+  - "In `chargePlayer`, a vessel already credited with `'repel'` that is later sunk or boarded grants no second legal, knightly, or temple standing reward and no second crown standing change, though the log still records the outcome."
   - "Attacking a ship flying the active marque's crown invokes `tearMarque` immediately."
 traps:
   - "A letter of marque expires on the captain's personal clock (`playerTicker.ownMinutes`), not world time: `setMarque(crown, now + MARQUE_DAYS * MINUTES_PER_DAY)`."

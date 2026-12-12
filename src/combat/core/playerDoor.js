@@ -57,6 +57,7 @@ export const kindMeetsOneShot = (/** @type {unknown} */ kind) => kindRule(kind).
  * @property {(entity: any, dmg: number) => number} mods  playerDamageMods.
  * @property {(entity: any, dmg: number) => number} [cap]  the hit caps after the floor (registerPlayerBlowCap).
  * @property {(entity: any, dmg: number) => number} [spellShield]  spell Shield, charged spellShieldCost after the guards.
+ * @property {(entity: any) => boolean} [afterimage]  true when a short blade afterimage took the marked enemy blow.
  * @property {(entity: any, dmg: number) => number} [abilityShield]  post-mitigation martial ability Shield.
  * @property {(entity: any, dmg: number) => number} [shield]  legacy combined Shield fallback. */
 
@@ -130,6 +131,8 @@ export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = n
   if (portSays) {
     // Only a marked foe blow is evaded or carries the formula tail's guard (a champion's thorns are `blow` unmarked).
     if (foe && deps.evaded(entity)) return null;
+    // A short blade afterimage takes a whole enemy blow (afterimages.js).
+    if (foe && deps.afterimage?.(entity)) return null;
     if (deps.gateVetoed?.(entity)) return null;
     const raw = preShield > 0 && preShield < 1 ? Math.max(dmg, Math.round(dmg / preShield)) : dmg;
     const guarded = deps.mods(entity, dmg);

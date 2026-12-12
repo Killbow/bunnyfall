@@ -16,6 +16,7 @@ import { blightRead, blightPush } from '../blight.js';
 import { eliteDungeonsRead, eliteDungeonSummon, eliteDungeonClear } from '../eliteDungeons.js';
 import { garrisonsRead, garrisonRecruit, garrisonOrders, garrisonDismiss } from '../garrisons.js';
 import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore } from '../farms.js';
+import { callingRead, callingChapter, callingHall, callingAct, CALLING_ROUTES } from '../callings.js';   // BUNNYFALL: Company callings
 import { farmPal } from '../farmPals.js';   // BUNNYFALL: critter friends' treats and baskets
 import { farmGarden } from '../farmGardens.js';
 import { farmMarket } from '../farmMarkets.js';
@@ -131,6 +132,12 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
     const r = await act({ ...ctx, env, bucket: env.SAVES }, who.player, body ?? {});
     if (r.error === 'seq') return json({ error: 'seq', seq: r.seq }, 409, origin);
     return 'error' in r ? no(r.error, r.error === 'guilds-need-account' ? 403 : r.error === 'lease' || r.error === 'realm-gold' ? 409 : r.error === 'no-guild' ? 404 : 409, origin) : json(r, 200, origin);
+  }
+  if (CALLING_ROUTES.includes(path)) {
+    if (request.method !== 'POST') return no('method', 405, origin);
+    const act = { '/v1/calling': callingRead, '/v1/calling/chapter': callingChapter, '/v1/calling/hall': callingHall, '/v1/calling/act': callingAct }[path];
+    const r = await act(ctx, who.player, body ?? {});
+    return 'error' in r ? no(r.error, r.error === 'guilds-need-account' ? 403 : r.error === 'no-guild' ? 404 : r.error === 'calling-tag' || r.error === 'guild-character' || r.error === 'calling-act' ? 400 : 409, origin) : json(r, 200, origin);
   }
   if (path === '/v1/garrisons' || path === '/v1/garrisons/recruit' || path === '/v1/garrisons/orders' || path === '/v1/garrisons/dismiss') {
     if (request.method !== 'POST') return no('method', 405, origin);

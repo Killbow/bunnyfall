@@ -19,7 +19,7 @@ related:
   - launcher-parchment-face
 invariants:
   - "Only canonical integer keys under the save prefixes (`dagger.save.3`, never `dagger.save.03`) map to `Saves/SAVE<n>/` files in `app/lib/fileStorage.cjs`; every other key is a pref file under `Prefs/`."
-  - "`fetchPackRange` in `app/main.cjs` sends exactly one HTTP range per request, because the release-asset host answers several ranges in one request with 501."
+  - "`fetchPackRange` in `app/main.cjs` sends exactly one HTTP range per request, because the release-asset host responds to a request with several ranges by returning 501."
   - "A version whose install already failed (`installFailedFor`, set from `installAttemptFor` in `app/lib/launcherState.cjs`) goes to `stuck` after its download instead of `installing`, so a failing installer cannot close the app on every launch."
 traps:
   - "The packaged game keeps DevTools on purpose: the View menu in `app/main.cjs` has `toggleDevTools`, and no shell code removes it."

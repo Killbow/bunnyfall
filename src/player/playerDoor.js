@@ -1,6 +1,6 @@
 // @ts-check
 
-/** @type {null | { foes: () => any[], feet: () => number[]|null, lookDirection?: () => number[]|null, hurtFoe: (f: any, n: number) => void, castOnPlayer: (b: any, o?: { power?: boolean, placement?: { eye: number[], dir: number[] }, companionRange?: number }) => void, player?: () => any, clear?: (a: number[], b: number[]) => boolean, say?: (line: string) => void, sfx?: (id: number, at: number[]) => void, lairHere?: (at?: { x: number, y: number }) => any, isPuppet?: (f: any) => boolean, fx?: (recipe: string, at: number[], o?: any) => void }} */
+/** @type {null | { foes: () => any[], feet: () => number[]|null, lookDirection?: () => number[]|null, hurtFoe: (f: any, n: number) => void, castOnPlayer: (b: any, o?: { power?: boolean, placement?: { eye: number[], dir: number[] }, companionRange?: number, companionBundle?: any }) => void, player?: () => any, clear?: (a: number[], b: number[]) => boolean, say?: (line: string) => void, sfx?: (id: number, at: number[]) => void, lairHere?: (at?: { x: number, y: number }) => any, isPuppet?: (f: any) => boolean, fx?: (recipe: string, at: number[], o?: any) => void }} */
 let _door = null;
 export function setPlayerDoor(door) { _door = door && typeof door === 'object' ? door : null; }
 export const playerDoor = () => _door;

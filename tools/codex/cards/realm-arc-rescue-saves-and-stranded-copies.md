@@ -21,7 +21,7 @@ related:
   - realm-arc-overview
   - realm-saves-and-mod-save-hooks
 invariants:
-  - "A checkpoint the service did not answer is kept on-device by `keepUnsent` (keyed by character id, seq, and lease) and re-offered via `readUnsent` and `claimUnsent`; `forgetUnsent` clears it once acknowledged."
+  - "A checkpoint the service did not acknowledge is saved on the device by `keepUnsent` (keyed by character id, seq, and lease) and re-offered via `readUnsent` and `claimUnsent`; `forgetUnsent` clears it once acknowledged."
   - "`sweepUnsent` discards a device copy when the service row sequence has advanced past it; a copy that lost to newer play is set aside as stranded (`readStranded`, `realmStrandedText`) and announced, never silently dropped."
   - "Copies over `REALM_UNSENT_PACK_OVER` (512 KiB of text) are stored as gzip plus base64 under the `REALM_UNSENT_PACKED` ('gzip64:') prefix via `packUnsent` and `unpackUnsent`."
   - "Items staged out of the pack on a trade counter are recorded by `holdOut` and `heldOutOf` so every snapshot still carries them."

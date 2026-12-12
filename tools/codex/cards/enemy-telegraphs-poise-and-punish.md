@@ -44,7 +44,7 @@ traps:
   - "`fitBlowToGround` and cliff-safe push checks use `Collider.surfaceHit` rather than mesh-only raycast so outdoor heightfield terrain is sampled properly."
   - "Dead players clear queued blow effects and bleeds; climbers, mantlers, swimmers, and levitators refuse `blowKnockDown` and receive horizontal push instead."
   - "`enhancedHud.js` suppresses the `empty` poise state so `.hud-foepoise` never carries `poise-empty`."
-  - "Telegraphed blows (`tells.js` `COOLDOWN` 8-15 s ordinary, 7-13 champion, 6-11 elite; shapes x1.25-1.75 in `blowShapes.js`) add about 5-10% to what a foe deals over a fight; the combat-audit enemy datasets (`enemyDatasets.mjs`) model plain swings only (ENM-15, by design)."
+  - "Telegraphed blows (`tells.js` `COOLDOWN` 8-15 s ordinary, 7-13 champion, 6-11 elite; shapes x1.25-1.75 in `blowShapes.js`) add about 5-10% to what an enemy deals over a fight; the combat-audit enemy datasets (`enemyDatasets.mjs`) model plain swings only (ENM-15, by design)."
 tags:
   - ai
   - telegraphs

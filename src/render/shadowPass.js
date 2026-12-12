@@ -77,7 +77,7 @@ export const SHADOW_INSTANCE_PHASE = 0.3819660112501051;
 export const SHADOW_SWAY_STILL = 0.02;
 export const SHADOW_SWAY_EVERY = 4;
 // Steady shadows redraws every map every frame and makes caster holds stickier; off restores the cadences above.
-export const SHADOW_TUNING = { steady: true, override: null, debug: false, debugForce: null, selfLamps: null, calmForce: null, facePrepass: true, sunPrepass: true, volumeMemo: true, moverDirect: true, loUnread: true };
+export const SHADOW_TUNING = { steady: true, override: null, debug: false, debugForce: null, selfLamps: null, calmForce: null, facePrepass: true, sunPrepass: true, volumeMemo: true, moverDirect: true, loUnread: true, emitters: true };
 // The player's own card casts only into the lamps nearest it, so lamps behind the player do not stack silhouettes.
 export const SHADOW_SELF_LAMPS = 2;
 if (typeof window !== 'undefined') /** @type {any} */ (window).__DF_SHADOW_TUNING = SHADOW_TUNING;
@@ -1609,7 +1609,9 @@ export class ShadowPass {
         const mesh = r.mesh;
         if (!mesh?.vao || mesh._dead || !mesh.subMeshes?.length) continue;
         let vaoBound = false;
-        const cells = r.bounded && !mesh._evAnyCut ? mesh.shadowCells : null;
+        // A light's own glass casts nothing (renderer.js _markEmitter); cells mix pictures, so a mesh with one draws by sub-mesh.
+        const emitters = SHADOW_TUNING.emitters && mesh._evAnyEmit;
+        const cells = r.bounded && !mesh._evAnyCut && !emitters ? mesh.shadowCells : null;
         const subs = cells ?? mesh.subMeshes;
         const vao = cells ? mesh.shadowVao : mesh.vao;
         // Visible sub-meshes whose ranges meet are one depth draw, since a depth replay binds nothing between them.
@@ -1617,6 +1619,7 @@ export class ShadowPass {
         for (let k = 0; k < subs.length; k++) {
           if (cells ? !sphereInPlanes(planes, r.cellSpheres[k * 4], r.cellSpheres[k * 4 + 1], r.cellSpheres[k * 4 + 2], r.cellSpheres[k * 4 + 3]) : !subMeshVisible(planes, r, k)) { this.stats.culled++; continue; }
           const sm = subs[k], n = sm.primitiveCount * 3;
+          if (emitters && sm._evEmit) continue;
           if (!cells && sm._evCut && sm._evTex) {
             if (runAt >= 0) { gl.drawElements(gl.TRIANGLES, runEnd - runAt, gl.UNSIGNED_INT, runAt * 4); draws++; runAt = -1; runEnd = -1; }
             use(P.meshCutout); gl.uniformMatrix4fv(P.meshCutout.model, false, r.matrix);

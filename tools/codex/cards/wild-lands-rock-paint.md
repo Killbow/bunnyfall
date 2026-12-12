@@ -41,13 +41,13 @@ tags:
 
 # Wild Lands Rock Paint
 
-The feature row `rock-paint` (`rockPaintOn` in `src/scenes/shared.js`) paints steep ground by its real normal. The law is
-`src/world/rockPaint.js`: rock blends in from 22 to 30 degrees, scree from 14 to 20 degrees under it, and snow lets go
-of faces between 24 and 34 degrees. The bay is gentle, so the numbers are set against it (`tools/slopeCensus.mjs`:
+The feature row `rock-paint` (`rockPaintOn` in `src/scenes/shared.js`) paints steep ground by its real normal. The rules are in
+`src/world/rockPaint.js`: rock blends in from 22 to 30 degrees, scree from 14 to 20 degrees under it, and snow sheds
+from faces between 24 and 34 degrees. The bay is gentle, so the numbers are set against it (`tools/slopeCensus.mjs`:
 a Mountain pixel's steepest 1% starts near 32 degrees). `src/render/rockPaintGlsl.js` is its GLSL twin, included in `TERRAIN_FS` and
 `EL_TERRAIN_FS` and called after `snowGround`: triplanar stone on the pixel's own frame, thin strata keyed to height.
 
 Six generated stones (`src/render/rockPaintArt.js`: granite, mossy, sandstone, dark wet, basalt, limestone) sit in one
-array on `ROCK_UNIT`. A pixel wears its own climate's stone and, across an ecotone border, its neighbours' ground-set
-stones (`rockPickOf`, built in `pixelBuild.js` as `p.rock`). The far ring greys heights and steep far slopes with the
+array on `ROCK_UNIT`. A pixel uses its own climate's stone and, across an ecotone border, its neighbors' ground-set
+stones (`rockPickOf`, built in `pixelBuild.js` as `p.rock`). The far ring grays heights and steep far slopes with the
 climate's mean stone (`ringRockTint`), and grass keeps off rock (`keepOffRock` in `airFrame.js`).

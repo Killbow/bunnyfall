@@ -42,4 +42,4 @@ With `SUNDER_SPLIT_MIN` (`4`) or more living challengers, the Blade bounds to co
 
 ## Kneel Window, Rise, and Rejoin
 
-The relay syncs half health via `sdh` sub-words. Depleting one half puts it in a kneel state (`kn`) for `SUNDER_PAIR_MS` (`20` seconds). If the other half survives that window, the kneeling half rises (`kr`) to match the survivor's health fraction, clamped between `SUNDER_RISE_MIN` (`0.05`) and `SUNDER_RISE` (`0.3`). Defeating both halves within `SUNDER_PAIR_MS` triggers a rejoin (`rj`), reforming Ruhn whole at `SUNDER_LAST` (`0.26`) health.
+The relay syncs half health via `sdh` messages. Depleting one half puts it in a kneel state (`kn`) for `SUNDER_PAIR_MS` (`20` seconds). If the other half survives that window, the kneeling half rises (`kr`) to match the survivor's health fraction, clamped between `SUNDER_RISE_MIN` (`0.05`) and `SUNDER_RISE` (`0.3`). Defeating both halves within `SUNDER_PAIR_MS` triggers a rejoin (`rj`), reforming Ruhn whole at `SUNDER_LAST` (`0.26`) health.

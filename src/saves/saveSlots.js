@@ -3,6 +3,7 @@ import { SAVE_VERSION, QUICKSAVE_KEY } from './save.js';
 import { SAVE_DATA_PREFIX, SAVE_INFO_PREFIX, SAVE_SHOT_PREFIX, characterIdOf, adoptLegacyCards, mintCharacterId } from '../characters/characterId.js';
 import { BUILD_TAG } from '../buildTag.js';
 import { appStorage, rescanSaves } from '../platform/appStorage.js';
+import { summaryOf, summaryFromInfo } from './saveSummary.js';
 
 export { SAVE_DATA_PREFIX, SAVE_INFO_PREFIX, SAVE_SHOT_PREFIX, characterIdOf, adoptLegacyCards, mintCharacterId };
 export const QUICK_SAVE_NAME = 'QuickSave';
@@ -16,7 +17,10 @@ const store = () => appStorage();
  * @property {string} [characterName]
  * @property {{gameTime?: number, realTime?: number}} [dateAndTime]
  * @property {string} [dfuVersion]
- * @property {string} [characterId] */
+ * @property {string} [characterId]
+ * @property {import('./saveSummary.js').SaveSummary} [summary] */
+
+const memo = new Map();
 
 /** @returns {SaveInfo|null} */
 const parseInfo = (raw) => { try { return JSON.parse(raw); } catch { return null; } };
@@ -143,7 +147,9 @@ export function saveSlot(characterName, saveName, snap, { screenshot = null, sto
     characterId,
     dateAndTime: { gameTime: Math.floor(snap.classicMinutes ?? 0), realTime: now },
     dfuVersion: BUILD_TAG,
+    summary: summaryOf(snap),
   };
+  memo.delete(key);
   let previous = null;
   try {
     const payload = JSON.stringify(snap);
@@ -188,6 +194,45 @@ export function restorableSlot(key, storage = store()) {
 function slotsByRecency(storage) {
   return [...enumerateSaves(storage).info.entries()]
     .sort((a, b) => (b[1].dateAndTime?.realTime ?? 0) - (a[1].dateAndTime?.realTime ?? 0));
+}
+
+/** Whether the slot's save data is present and whole, read as text without parsing it. */
+function dataPresent(key, storage) {
+  const raw = storage.getItem(SAVE_DATA_PREFIX + key);
+  return typeof raw === 'string' && raw.trimEnd().endsWith('}');
+}
+
+/** The slot's card summary. A missing or unversioned summary is read from the save once and stored on the info. */
+function summaryOfSlot(key, info, storage) {
+  const own = summaryFromInfo(info);
+  if (own && own.v !== undefined) return own;
+  const realTime = info.dateAndTime?.realTime ?? 0;
+  const held = memo.get(key);
+  if (held && held.realTime === realTime) return held.summary;
+  const snap = loadSlot(key, storage);
+  const summary = snap ? summaryOf(snap) : null;
+  memo.set(key, { realTime, summary });
+  if (summary) {
+    try {
+      const now = storage.getItem(SAVE_INFO_PREFIX + key);
+      if (now !== null && JSON.stringify(parseInfo(now)) === JSON.stringify(info)) {
+        storage.setItem(SAVE_INFO_PREFIX + key, JSON.stringify({ ...info, summary }));
+        memo.delete(key);
+      }
+    } catch { /* the memo answers */ }
+  }
+  return summary;
+}
+
+/** Restorable slots for the menus, most recent first, read from their summaries. */
+export function restorableCards(storage = store()) {
+  const out = [];
+  for (const [key, info] of slotsByRecency(storage)) {
+    if (!dataPresent(key, storage)) continue;
+    const summary = summaryOfSlot(key, info, storage);
+    if (summary && summary.v === SAVE_VERSION) out.push({ key, info, summary });
+  }
+  return out;
 }
 
 export function restorableSaves(storage = store()) {
@@ -255,6 +300,7 @@ export function capturePendingScreenshot(canvas, storage = store()) {
 
 export function deleteSave(key, storage = store()) {
   if (!storage || !saveInfoOf(key, storage)) return false;
+  memo.delete(key);
   storage.removeItem(SAVE_DATA_PREFIX + key);
   storage.removeItem(SAVE_INFO_PREFIX + key);
   storage.removeItem(SAVE_SHOT_PREFIX + key);

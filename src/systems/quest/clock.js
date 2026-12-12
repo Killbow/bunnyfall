@@ -159,6 +159,32 @@ export function clockIsDeadline(quest, clock) {
   return readsAsDeadline(quest, name) && !closes(quest, name);
 }
 
+// BUNNYFALL: the kills of an enemy the quest still waits for: the most any untriggered `killed` reader asks, less the
+// kills already made. A wave lost before those kills is raised again for this many (CreateFoe in actions.js).
+export function killsOwed(quest, foe) {
+  const name = foe?.symbol?.name;
+  if (!name || !quest?.tasks) return 0;
+  let want = 0;
+  for (const t of quest.tasks.values()) {
+    if (t.triggered || t.dropped) continue;
+    for (const a of t.actions) {
+      if (a.isTriggerCondition && a.constructor?.typeName === 'KilledFoe' && a.foeSymbol?.name === name) want = Math.max(want, a.killsRequired | 0);
+    }
+  }
+  return Math.max(0, want - (foe.killCount | 0));
+}
+
+// BUNNYFALL: a quest file's current stage asks for these kills through a `defeat` objective (QsObjective in
+// src/quests/actions.js). The reading above does not follow a quest file's stages, so this says the same for them.
+export function stageDefeats(quest, foeName) {
+  if (!foeName || !quest?.tasks) return false;
+  for (const t of quest.tasks.values()) {
+    if (!t.triggered || t.dropped) continue;
+    if (t.actions.some((a) => a.constructor?.typeName === 'QsObjective' && a.kind === 'defeat' && new QuestSymbol(a.ref).name === foeName)) return true;
+  }
+  return false;
+}
+
 export function waveIsAwaited(quest, foeName) {
   if (!foeName || !quest?.tasks) return false;
   for (const [tn, t] of quest.tasks) {
@@ -185,6 +211,11 @@ export const ONLINE_DEADLINES = Object.freeze({
   K0C00Y07: Object.freeze(['2ransom']),
   B0B71Y03: Object.freeze(['finddaughter']),
   N0B20Y02: Object.freeze(['S.12']),
+  // Quest files whose clock ends in a stage that fails the quest (the reading cannot follow a stage change).
+  RQDF03: Object.freeze(['fever']),
+  RQSE07: Object.freeze(['tide']),
+  RQWR08: Object.freeze(['feast']),
+  RQAK08: Object.freeze(['moon']),
 });
 
 export const questWaitsShort = (quest) => !!quest?.hooks?.sharedClock?.();

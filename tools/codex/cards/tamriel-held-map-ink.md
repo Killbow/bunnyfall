@@ -21,7 +21,7 @@ related:
   - tamriel-runtime-trace-and-fit
   - ui-arc-front-door-intro-and-brand
 invariants:
-  - "No cost on the Bay: tamrielInkFor builds once per data set (keyed by the Bay coast array). The ink paints only on the kept static layer and only when viewLeavesBay holds; inside the Bay the only cost is one rectangle test."
+  - "No cost on the Bay: tamrielInkFor builds once per data set (keyed by the Bay coast array). The ink paints only on the cached static layer and only when viewLeavesBay holds; inside the Bay the only cost is one rectangle test."
   - "The Bay is a hole in the ink. Chains go through clipOutsideRect and dropEdgeRuns, and their cut ends stitchToBay to the data's coast ends within STITCH_REACH = 64."
   - "Authored geography: classifyEdges counts each ring edge as coast (unshared) or border (shared by exactly two province rings)."
   - "INTRO4 (src/ui/introTamriel.js buildTamrielField) is data-free and deterministic. It uses the authored geography only, never TMAP00I0 or WOODS.WLD, and writes no world state."

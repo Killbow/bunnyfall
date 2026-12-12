@@ -24,11 +24,11 @@ related:
   - "homes-camps-guilds-and-territories"
   - "horse-care-keep-stables-and-yards"
 invariants:
-  - "groundWearsSnow consults winterGroundSnowless (add-on snowless climates), not the archive law alone."
+  - "groundWearsSnow consults winterGroundSnowless (add-on snowless climates), not the archive rule alone."
   - "overGround turns winter rain into snow over snowy ground and drifted snow into rain over snowless ground."
-  - "poseAhead returns null when the peer word has no boat at the index or names a different hull."
+  - "poseAhead returns null when the peer update has no boat at the index or names a different hull."
   - "yardLot bounds lots by modelFootRects/footRectsAt ground footprints, not the model bounding box."
-  - "A shop sign attaches to the nearest door within SIGN_REACH_M (8 m); a sign whose door is a residence (House1-House4) does not stand."
+  - "A shop sign attaches to the nearest door within SIGN_REACH_M (8 m); a sign whose door is a residence (House1-House4) is not placed."
   - "Re-casts renew rounds (renewRounds in src/magic/effects.js) rather than stacking them."
 traps:
   - "Snowless Swamps/Jungles add-on: snowfallHost must treat these climates like desert and deploy no snow tier."

@@ -21,30 +21,33 @@ export default {
   },
   messages: {
     1001: [
-      'A courier in the green of the Adventurers Guild finds you, with a note in Selantha Virelith\'s own hand.',
-      '"Nyx at the blue tavern has heard the same song three nights running, from travellers who cannot say where',
-      'they learned it. It tells of a staff that fell laughing from a sorcerer\'s hand. The Bards\' College keeps a',
+      'Another Guild courier finds you, this time with a note in Selantha Virelith\'s own hand. "For three nights',
+      'running, Nyx at the blue tavern has heard travellers singing the same song, and none of them can say where',
+      'they learned it. It\'s about a staff that fell laughing from a sorcerer\'s hand. The Bards\' College keeps a',
       'master of songs at _tav_ in __tav_. Ask her whose song it is."',
     ],
     1002: [
-      'The song has a trail, and the trail has teeth. Knots of sound drift off the road behind you, repeating your',
+      'The song leaves a trail, and something follows it. Echoes drift off the road behind you, repeating your',
       'footsteps a moment late, then your words.',
     ],
     1003: [
-      'Odile Thrane stops singing and lowers her flute. The hall is empty again: no townsfolk, no crowd, only the chairs and the',
-      'candles. She looks at you as if she has only just seen you.',
-      '"Odile," she says. "My name is Odile Thrane." She sings the last line once more, alone. "It rode the red star',
-      'up. That is how it ends. I could never find that line on my own."',
-      'She writes the song out for you, the whole of it, and signs it.',
+      'Odile Thrane stops singing and lowers her flute. The hall is empty again: no townsfolk, no crowd, only',
+      'chairs and candles. She looks at you as if she has only just noticed you. "Odile," she says. "My name is',
+      'Odile Thrane." She sings the last line once more, alone. "It rode the red star up. That\'s how it ends. I',
+      'could never find that line on my own." She writes out the whole song for you and signs it. Wren Ashby is',
+      'waiting for it at _tav_ in __tav_.',
+    ],
+    1004: [
+      'The last Echo falls apart, and for a moment you hear the whole song, far off but clear. It\'s coming from',
+      '_hall_, in __hall_. You mark the town on your map.',
     ],
     1010: [
       'Wren Ashby copies the song into the College\'s ledger under its composer\'s name, Odile Thrane, and hands the',
-      'signed sheet back to you. In the taverns of',
-      'the Bay, Odile sings it to the end now.',
-      'In the halls of the Adventurers Guild, someone adds a page to your account.',
+      'signed sheet back to you. Now Odile sings it all the way to the end, in every tavern in the Bay. Selantha',
+      'Virelith adds the song to her account of Cromwark, next to your name.',
     ],
     1011: [
-      'The taverns are quiet. Nobody hums the song any more.',
+      'The taverns are quiet. Nobody hums the song anymore.',
     ],
   },
   stages: [
@@ -61,14 +64,14 @@ export default {
       objectives: [{ id: 'ask', kind: 'talk', ref: '_wren_', text: 'Talk to _wren_, the College\'s master of songs' }],
       talk: {
         _wren_: [
-          { id: 'song', by: '_wren_', say: 'The laughing staff song? It is not in the ledger. Nobody registered it, and in a month it has spread through the whole Bay.', replies: [
+          { id: 'song', by: '_wren_', say: 'The laughing staff song? It\'s not in the ledger. Nobody ever registered it, and in a month it\'s spread across the whole Bay.', replies: [
             { text: 'Who wrote it?', to: 'odile' },
           ] },
-          { id: 'odile', by: '_wren_', say: 'Odile Thrane, a young composer. She found something on the west road after the messenger passed. She touched it, and she heard music. She has sung that song in every tavern on the road since.', replies: [
+          { id: 'odile', by: '_wren_', say: 'Odile Thrane wrote it. She\'s a young composer. She found something on the west road after the messenger passed, touched it, and heard music. She\'s sung that song in every tavern on the road since.', replies: [
             { text: 'Where is she now?', to: 'crowds' },
           ] },
-          { id: 'crowds', by: '_wren_', say: 'Ask the crowds. Play for a tavern, or buy it a round, and it will hum you a verse. Every verse has changed the town that sings it. Three taverns should tell you where she went.', replies: [
-            { text: 'I will listen.', do: [{ choose: ['ledger', 'read'] }] },
+          { id: 'crowds', by: '_wren_', say: 'Ask the crowds. Play for a tavern, or buy the room a round, and they\'ll sing you a verse. The song changes every town that sings it, so each town knows a different piece. Three taverns should be enough to tell you where she went.', replies: [
+            { text: 'I\'ll listen.', do: [{ choose: ['ledger', 'read'] }] },
           ] },
         ],
       },
@@ -77,7 +80,7 @@ export default {
     {
       id: 'busk',
       text: 'Listen to the song in three taverns',
-      objectives: [{ id: 'heard', kind: 'act', ref: 'tavern-crowd', n: 3, text: 'Play for the crowd or buy a round in three taverns, one a day each' }],
+      objectives: [{ id: 'heard', kind: 'act', ref: 'tavern-crowd', n: 3, text: 'Play for the crowd or buy a round in three different taverns, one a day' }],
       ends: [{ when: 'done', to: 'echoes' }],
     },
     {
@@ -90,11 +93,12 @@ export default {
     {
       id: 'hall',
       text: 'Find the hall where Odile sings',
+      tasks: [{ do: ['reveal _hall_', 'say 1004'] }],
       objectives: [{ id: 'reach', kind: 'go', ref: '_hall_', text: 'Go to _hall_ in __hall_' }],
       talk: {
         _odile_: [
-          { id: 'sing', by: '_odile_', say: 'The song is not finished. It never finishes. Someone has to sing the last line, and I have forgotten it. I have forgotten a great many things.', replies: [
-            { text: 'Then I will sing it with you.', party: true, do: [{ choose: ['hall', 'joined'] }] },
+          { id: 'sing', by: '_odile_', say: 'The song isn\'t finished. It never finishes. Someone has to sing the last line, and I\'ve forgotten it. I\'ve forgotten a lot of things.', replies: [
+            { text: 'Then I\'ll sing it with you.', party: true, do: [{ choose: ['hall', 'joined'] }] },
             { text: 'Not yet.' },
           ] },
         ],
@@ -105,10 +109,10 @@ export default {
       id: 'duel',
       text: 'Finish the song on Odile\'s stage',
       tasks: [{ do: ['legend arena odile'] }],
-      objectives: [{ id: 'sung', kind: 'act', ref: 'odile-song', text: 'Step onto the stage and strike on the beat for five verses. Shove the crowd back; do not hurt them.' }],
+      objectives: [{ id: 'sung', kind: 'act', ref: 'odile-song', text: 'Step onto the stage and strike on the beat for five verses. Push the crowd back, but don\'t hurt them.' }],
       talk: {
         _odile_: [
-          { id: 'again', by: '_odile_', say: 'From the top, then. The hall is waiting.', replies: [
+          { id: 'again', by: '_odile_', say: 'From the top, then. The hall\'s waiting.', replies: [
             { text: 'From the top.', do: [{ stage: 'duel' }] },
             { text: 'Not yet.' },
           ] },

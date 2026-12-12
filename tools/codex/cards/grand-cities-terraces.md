@@ -29,12 +29,15 @@ related:
 invariants:
   - "planTerraces is pure: the same levels, flights and model levels in any block order, on every client."
   - "A model's parts share one level (plan.models, by modelId); the game lifts a model by it, never by the ground under its middle."
-  - "Blocks of the town wall, its fields and empty ground, one tile round them, and water that shows stay at level 0."
+  - "Blocks of the town wall, its fields and empty ground, one tile round them, the town's own border, and water that shows stay at level 0."
+  - "No pond stands sealed in a pit (sealedWater): planTerraces plans again with a low rim round it, then a held rim, then holds the rim's buildings too."
+  - "A flight's foot and head land on open ground of no other flight, on the level it starts or ends on."
   - "Every open street tile and door step the flat town reached through open nav cells is still reached: flat, by a ramp or stairs, or stepping off a flight's foot."
   - "No step a walker crosses between places is more than one level; a flight climbs exactly one."
 traps:
   - "A cut-off pocket moves, never the main terrace: lowering the high side of every cut collapsed whole towns."
   - "Every pass that lowers tiles moves whole units (setUnit, members), or a building splits across levels."
+  - "Holding every pond's rim low sank Castle Daggerfall into its moat: only a pond still sealed gets a rim."
   - "heightAt, surfaceAt and the grass read the lift through terraceLiftLocal; snow (worldWeather) does not yet."
   - "The tops are a terrain surface that owns its index buffer (createTerrainSurface own), freed with ownMeshes."
 dfu: []

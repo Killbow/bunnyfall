@@ -1,6 +1,6 @@
 ---
 slug: wild-zone-pvp-death-drops-and-remains
-title: "Wild Zone PvP Death: Drop Law, Gold Tenth, Death Hold, and Remains"
+title: "Wild Zone PvP Death: Drop Rules, Gold Tenth, Death Hold, and Remains"
 domain: multiplayer
 kind: subcard
 parent: wild-zone-overview
@@ -40,7 +40,7 @@ invariants:
   - "Gold loss is `WILD_GOLD_LOSS` (`1 / WILD_GOLD_DIVISOR` with `WILD_GOLD_DIVISOR` = `10`), floored per source, and letters of credit contribute a tenth of their value in gold (`gold.letters`) while staying in the bag."
   - "Remains persist for `WILD_REMAINS_MS` (`12` min), capped at `WILD_REMAINS_ITEMS_MAX` (`96`) items per pile and `WILD_ROOM_REMAINS_MAX` (`24`) piles per room."
   - "The PvP death screen enforces a `WILD_DEATH_HOLD_S` (`120` s) hold minus any seconds already served."
-  - "The fallen player's game removes exactly the pieces the account service reported as taken, found by uid, provenance, or marks, and never reruns the drop rules on the live pack, which would take pieces the service kept."
+  - "The fallen player's game removes exactly the pieces the account service reported as taken, found by uid, provenance, or marks, and never reruns the drop rules on the live pack, which would take pieces the service did not take."
   - "Fall receipt `f1` has claims `f` fallen account, `c` its realm character, `k` killer account, `r` remains id, `w` worn piece index or -1, `wt` template and material, `m` room, `kc` the killer's character, `g` 1 when the fallen had no socket in the room (no killer grace), `i`, and `e`. Collect receipt `g1` has `r`, `k`, `c`, `i`, and `e`. Wreck receipt `n1` has `f`, `c`, `k`, `kc`, `r`, `u` boat id, `b` 0 or 1, `m`, `i`, and `e`. Each shape refuses every other receipt's fields."
   - "The room object alone grants each remains record (the first take wins). It opens a remains to takes only after the records digest to the signed order from the account service (`rec.ok`), and it saves a spent remains as a tombstone so the order cannot lay the records twice."
 traps:
@@ -59,7 +59,7 @@ tags:
 
 When a player falls in an active PvP wild zone, `src/world/wild/wildDropLaw.js`, `src/player/wildDeath.js`, `src/net/wildLaw.js`, and `server-account/src/wild.js` govern inventory drops, two-phase escrow, and remains.
 
-## Drop Law, Worn Escrow, and Gold Tenth
+## Drop Rules, Worn Escrow, and Gold Tenth
 
 A death counts as a PvP fall only when a player lands a hit within `WILD_KILL_CREDIT_MS` (`10_000` ms) and the relay signs a receipt (`src/net/wildReceipt.js`, `WILD_FALL_GRACE_S` = `30` s). Enemy deaths (`'foe'`) are refused by `POST /v1/wild/fall` and drop nothing. Using `keptOnWildDeath` and `wildCanLose`, `takeWildDrop` strips droppable bag items, companion packs (`WILD_FALL_PACKS` = `1`, up to `WILD_REVENANTS_MAX` = `1` sworn revenant), and cart items unless `wildCartMayBeAway` (`src/world/wild/wildCart.js`) spares a wagon parked outside the zone.
 

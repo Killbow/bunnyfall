@@ -391,7 +391,7 @@ export function decorRowSub(entry, radius, dims = null) {
 export const honorPicture = (offer) => (offer.portrait ? `${offer.portrait}-0` : offer.id === 'wayfarer-lantern' ? 'wayfarer-lantern' : null);
 /** What each Honor reward does, in a line. */
 export function honorWhat(offer) {
-  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'Marks the home it stands in on your travel map. Travel there is free.');
+  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'In your online home or guild hall, marks it on your travel map. Travel there is free.');
   if (offer.id === 'party-map-table') return t('decor.honor.what.mapTable', 'A table map of the Bay that shows where your friends are.');
   if (offer.aura) return t('decor.honor.what.aura', 'A glow around your character, added to your wardrobe.');
   if (offer.id === 'fox-tea-maid') return t('decor.honor.what.teaMaid', 'A tea maid to stand in your home.');
@@ -437,11 +437,11 @@ export function createDecorButton({ onPress, touch = false, doc = document }) {
   };
 }
 
-/** @param {{ onHonor?: (offer: any) => void, onFlex?: (offer: any) => void, onPlace: (entry: any) => void, onClose?: () => void, onPoint?: (entry: any) => void, thumbOf?: (entry: any) => Promise<string|null>|null, onMove?: (piece: any) => void, onDuplicate?: (piece: any) => void, onRemove?: (piece: any) => void, onToggle?: (piece: any, what: string) => void, onTurn?: (piece: any, dir: number) => void, onRename?: (piece: any) => void, onAccess?: (piece: any) => void, onPlaceLook?: (furniture: any, look: any) => void, onBase?: (keys: string[], out: boolean) => void, onRoom?: (id: number) => void, onRent?: (what: string, row: any, price: number|null) => void, onPaint?: (what: string, look: any) => void, onHot?: (key: string) => void, useLabel?: (piece: any) => string, doc?: any, win?: any, thumbKeyOf?: (entry: any) => string, onDecorators?: () => void }} opts */
+/** @param {{ onHonor?: (offer: any) => void, onFlex?: (offer: any) => void, onCalling?: (piece: any) => void, onPlace: (entry: any) => void, onClose?: () => void, onPoint?: (entry: any) => void, thumbOf?: (entry: any) => Promise<string|null>|null, onMove?: (piece: any) => void, onDuplicate?: (piece: any) => void, onRemove?: (piece: any) => void, onToggle?: (piece: any, what: string) => void, onTurn?: (piece: any, dir: number) => void, onRename?: (piece: any) => void, onAccess?: (piece: any) => void, onPlaceLook?: (furniture: any, look: any) => void, onBase?: (keys: string[], out: boolean) => void, onRoom?: (id: number) => void, onRent?: (what: string, row: any, price: number|null) => void, onPaint?: (what: string, look: any) => void, onHot?: (key: string) => void, useLabel?: (piece: any) => string, doc?: any, win?: any, thumbKeyOf?: (entry: any) => string, onDecorators?: () => void }} opts */
 export function createDecorPanel({
   onPlace, onClose = () => {}, onPoint = () => {}, thumbOf = () => null, onMove = () => {}, onDuplicate = () => {}, onRemove = () => {}, onToggle = () => {},
   onTurn = () => {}, onRename = () => {}, onAccess = () => {}, useLabel = () => t('decor.panel.useMe', 'Who may use: Me'), onPlaceLook = () => {}, onBase = () => {}, onRoom = () => {}, onRent = () => {}, onPaint = () => {}, onHot = () => {}, doc = document, win = globalThis,
-  thumbKeyOf = (e) => e.key, onDecorators = () => {}, onHonor = () => {}, onFlex = () => {},
+  thumbKeyOf = (e) => e.key, onDecorators = () => {}, onHonor = () => {}, onFlex = () => {}, onCalling = () => {},
 }) {
   injectStyle(doc);
   const el = maker(doc);
@@ -759,6 +759,7 @@ export function createDecorPanel({
       ...(view?.template ? [] : [tab(t('decor.panel.tab.own', 'Your things'), mode === 'own' || mode === 'look', () => setMode('own'), 'own', m),
         tab(t('decor.panel.tab.base', 'Built in'), mode === 'base', () => setMode('base'), 'furniture', k)]),
       ...(view?.honor ? [tab(t('decor.honor.shop', 'Honor Shop'), mode === 'honor', () => setMode('honor'), 'treasure', view.honor.balance)] : []),
+      ...(view?.calling ? [tab(t('decor.calling.tab', 'Calling'), mode === 'calling', () => setMode('calling'), 'treasure')] : []),
       ...(view?.flex ? [tab(t('decor.flex.tab', 'League pieces'), mode === 'flex', () => setMode('flex'), 'treasure')] : []),
       ...(view?.rent ? [tab(t('decor.panel.tab.rent', 'Rooms to rent'), mode === 'rent', () => setMode('rent'), 'rent', (view.rent.rows ?? []).filter((r) => r.offer).length)] : []),
       ...(view?.paint?.caravan ? [tab(t('decor.panel.tab.paint', 'Paint'), mode === 'paint', () => setMode('paint'), 'paint')] : []),
@@ -956,6 +957,31 @@ export function createDecorPanel({
     page.append(head, cards);
     return page;
   }
+  function callingPage(calling) {
+    const page = el('div', 'dfdecor-honor');
+    const head = el('div', 'dfdecor-honor-head');
+    head.append(el('div', 'dfdecor-honor-label', calling.name),
+      el('div', 'dfdecor-honor-how', t('decor.calling.how', 'Your Company\'s calling has a room of its own. Set its door against a wall of the hall: it is free, and the hall holds one.')));
+    const cards = el('div', 'dfdecor-honor-cards');
+    for (const piece of calling.pieces) {
+      const card = el('div', 'dfdecor-honor-card');
+      card.dataset.owned = piece.placed ? '1' : '0';
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', piece.name);
+      const art = el('div', 'dfdecor-honor-art');
+      if (piece.picture) { const image = el('img', ''); image.alt = ''; image.src = piece.picture; art.append(image); }
+      else art.dataset.dficon = 'door';
+      const buy = el('div', 'dfdecor-honor-buy');
+      buy.append(el('div', 'dfdecor-honor-state', piece.placed ? t('decor.calling.placed', 'In the hall') : t('decor.flex.free', 'free')));
+      const button = act(t('decor.panel.place', 'Place'), () => { hide(); onCalling(piece); });
+      button.disabled = !!piece.placed;
+      buy.append(button);
+      card.append(art, el('div', 'dfdecor-honor-name', piece.name), el('div', 'dfdecor-honor-what', piece.what), buy);
+      cards.append(card);
+    }
+    page.append(head, cards);
+    return page;
+  }
   function drawChips() {
     const counts = new Map();
     for (const e of view?.entries ?? []) counts.set(e.group, (counts.get(e.group) ?? 0) + 1);
@@ -1058,6 +1084,7 @@ export function createDecorPanel({
     if (!view) return;
     if (mode === 'honor' && !view.honor) { mode = 'catalogue'; card.dataset.mode = mode; }
     if (mode === 'flex' && !view.flex) { mode = 'catalogue'; card.dataset.mode = mode; }
+    if (mode === 'calling' && !view.calling) { mode = 'catalogue'; card.dataset.mode = mode; }
     drawTabs();
     // MERCHANT'S COUNTER B: the account's League pieces (and a shop sign where the house has one), each placed free.
     if (mode === 'flex') {
@@ -1075,6 +1102,18 @@ export function createDecorPanel({
         row.append(thumb, el('span', 'dfdecor-row-name', offer.name), end);
         return row;
       }));
+      listSig = signature();
+      return;
+    }
+    // BUNNYFALL: a Company calling's own pieces (net/callingLaw.js), in its hall, free and one of each.
+    if (mode === 'calling') {
+      layoutChips.replaceChildren();
+      filters.hidden = true;
+      side.hidden = true;
+      card.dataset.view = 'list';
+      list.setAttribute('role', 'region');
+      list.setAttribute('aria-label', t('decor.calling.tab', 'Calling'));
+      list.replaceChildren(callingPage(view.calling));
       listSig = signature();
       return;
     }

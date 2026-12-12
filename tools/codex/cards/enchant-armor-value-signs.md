@@ -1,6 +1,6 @@
 ---
 slug: enchant-armor-value-signs
-title: "Enchantment Armour Value Channels: Strengthens, Weakens, Bad Reactions"
+title: "Enchantment Armor Value Channels: Strengthens, Weakens, Bad Reactions"
 domain: combat
 kind: subcard
 parent: item-maker-identified-rare-keeps-and-curse-lift
@@ -28,10 +28,10 @@ tags:
   - combat
 ---
 
-# Enchantment Armour Value Channels
+# Enchantment Armor Value Channels
 
-Fix plan S1.5 (EQP-14). Classic armour enchantments write two channels on the wearer's fold: StrengthensArmor lowers the
+Fix plan S1.5 (EQP-14). Classic armor enchantments write two channels on the wearer's fold: StrengthensArmor lowers the
 increased channel to -5, WeakensArmor raises the decreased channel to +5. Before the fix the decreased channel was a
 min-set like the other, so WeakensArmor (a side effect worth 700 points) did nothing, and BadReactionsFrom's -5 made
 the wearer harder to hit. Now WeakensArmor makes the wearer 5 points easier to hit, and BadReactionsFrom only lowers
-the wearer's own chance to hit while those foes are near.
+the wearer's own chance to hit while those enemies are near.

@@ -35,6 +35,7 @@ import { CHARTER_COMPANIES_MAX, charterNameOf, charterWordText } from '../net/ch
 import { TERRITORY_YIELD_PCT, territoryKeepXp } from '../net/territoryLaw.js';
 import { TROOPS, ROUTES, SUPPLIES, ROUTE_KEYS, garrisonWordText, troopOf, dismissFit, orderedTotal } from '../net/garrisonLaw.js';
 import { farmChoreDoneText } from '../guilds/farmDoor.js';
+import { callingNodes } from '../guilds/callingNodes.js';
 import { CROPS, CHORE_BONUS, farmWordText, cropOf } from '../net/farmLaw.js';
 import { wagonItemName } from '../travel/wagonKinds.js';
 import { noteFirstUse } from './tutorials.js';
@@ -1475,6 +1476,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (v.vault?.me) out.push(el('div', 'dfsocial-note', `At the vault: ${vaultStandingText(v.vault.me)}.`));
     out.push(...guildHallNodes(g, v, me));
     out.push(...guildTerritoryNodes(v));
+    out.push(...callingNodes(v, el));
     out.push(...guildCharterNodes(g, v, me));
     out.push(el('div', 'dfsocial-sec', t('social.sec.elsewhere', 'Elsewhere')), el('div', 'dfsocial-empty', GUILD_ELSEWHERE_TEXT));
     return out;
@@ -1828,7 +1830,10 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       if (d.renameFrom !== `${v.id}|${v.name}|${v.tag}`) { d.renameFrom = `${v.id}|${v.name}|${v.tag}`; d.newName = v.name; d.newTag = v.tag; }
       const form = el('div', 'dfsocial-form');
       guildField(form, t('social.guild.companyName', 'Company name'), d.newName ?? '', GUILD_NAME_MAX, (x) => { d.newName = x; });
-      guildField(form, 'Tag', d.newTag ?? '', 4, (x) => { d.newTag = x; });
+      if (v.calling) {
+        d.newTag = v.tag;
+        form.append(el('div', 'dfsocial-note', t('social.guild.calling.tagKept', 'The tag [{tag}] stays: your calling is bound to it.', { tag: v.tag })));
+      } else guildField(form, 'Tag', d.newTag ?? '', 4, (x) => { d.newTag = x; });
       form.append(el('div', 'dfsocial-empty', GUILD_RENAME_COST_TEXT));
       const nowS = Math.floor(social.now() / 1000);
       if (Number.isSafeInteger(v.renameAt) && v.renameAt > nowS) form.append(el('div', 'dfsocial-note', guildRenameSoonText(v.renameAt, nowS)));

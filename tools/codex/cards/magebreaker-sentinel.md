@@ -24,9 +24,9 @@ invariants:
   - "The level 10 Sentinel uses a sweep, slam, ring, or shield charge every 2.6 to 4 seconds when it has a valid opening."
   - "Incoming spell damage is halved through the shared strike path. Whole-health effects and physical damage keep their existing rules."
 traps:
-  - "Use the usual telegraph and foe stream to animate the charge and judge its lane."
+  - "Use the usual telegraph and enemy stream to animate the charge and judge its lane."
   - "Classic AI must still run the Sentinel's attack patterns: its file says `tactics: 'always'`."
-  - "It lives in the bestiary kit with its legacy id 3144, archive 9949 and swap salt 0x92470a35 kept, so dungeon populations are unchanged (tools/fixtures/dungeonPopulations.json)."
+  - "It lives in the bestiary kit with its legacy id 3144, archive 9949, and swap salt 0x92470a35 unchanged, so dungeon populations stay the same (tools/fixtures/dungeonPopulations.json)."
 tags:
   - enemy
   - telegraphs

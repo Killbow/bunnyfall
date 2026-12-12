@@ -25,4 +25,4 @@ tags:
 
 Enhanced AI gives the Spider a pounce, the Werewolf a leap into a claw sweep, the Orc Sergeant a shove in response to damage pressure, the Harpy a dive, and the Giant a stomp and sweep. These moves use the existing telegraphs, collision, and recovery.
 
-Groups of four and seven raise the melee engagement limit to three and four, respectively. Groups of four can also field a third ranged attacker. Waiting melee enemies circle closer. Supported enemies stand their ground, and isolated enemies have lower flee thresholds.
+Groups of four and seven raise the melee engagement limit to three and four, respectively. Groups of four can also field a third ranged attacker. Waiting melee enemies circle closer. Supported enemies hold their ground, and isolated enemies have lower flee thresholds.

@@ -416,7 +416,8 @@ import { setFamilyProvider } from '../ui/familyPages.js';
 import { createFaceLoader } from '../ui/partyPanel.js';
 import { goldPiecesOf as legacyGold, addItem as legacyAddItem, letterOfCredit } from '../items/inventory.js';
 import { tabStorage } from '../platform/appStorage.js';
-import { createWorldPartyPing } from '../party/partyPingHost.js';
+import { createWorldPartyPing, kneeClear } from '../party/partyPingHost.js';
+import { createObjectiveLine, objectiveTargetOf } from '../player/objectiveLine.js';
 import { pingSubject, pingCrowd } from '../party/partyPingCaption.js';
 import { PING_TRAVEL_M } from '../party/partyPing.js';
 import { questBoardIndices } from '../guilds/bountyBoard.js';
@@ -573,6 +574,7 @@ import { createGarrisonBook } from '../justice/garrisonBook.js';
 import { createGarrisonPatrols } from '../justice/garrisonPatrols.js';
 import { createFarmBook } from '../guilds/farmBook.js';
 import { createFarmDoor } from '../guilds/farmDoor.js';
+import { createCallingWorld } from '../guilds/callingWorld.js';
 import { createFarmingMode } from './farmingMode.js';
 import { HERALDRY_COLOURS as _FARM_COLOURS } from '../net/heraldryLaw.js';
 const heraldryHexOf = (key) => _FARM_COLOURS.find((c) => c.key === key)?.hex ?? null;
@@ -602,7 +604,7 @@ import { AuraRingRenderer } from '../render/auraRing.js';  import { compiledPass
 import { PageOffers } from '../net/journalPage.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
 import { createCardAnswerGate } from '../net/profileCard.js';
-import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn } from './bootReads.js';
+import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn, roadsBeforeFirstBuild } from './bootReads.js';
 import { getReputation } from '../guilds/factionRep.js';
 import { CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
 import { isEquipped, unequipItem } from '../characters/equip.js';
@@ -1486,13 +1488,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (!startLoc) throw new Error(`location not found: ${regionName}/${locationName}`);
   const startPixel = longitudeLatitudeToMapPixel(
     startLoc.mapTableData.longitude, startLoc.mapTableData.latitude);
-  if (bootLoad({ locationIndex, toPixel: (mt) => longitudeLatitudeToMapPixel(mt.longitude, mt.latitude),
+  if (bootLoad({ locationIndex, toPixel: (mt) => longitudeLatitudeToMapPixel(mt.longitude, mt.latitude), startLoc, maps,
     online: params.has('online') && !realmNew, startCell: { x: getInt('Startup', 'StartCellX'), y: getInt('Startup', 'StartCellY') } }).place) setLoadingPlace(bootLoad().place);
   if (onlineHomes && realmBoot && bootSnapRead) {
-    const at = bootSnapRead.locationKey === 'world' ? bootSnapRead.world?.pixel : null;
-    const saved = at ? locationIndex.get(`${at.x},${at.y}`) : null;
     const as = typeof bootSnapRead.characterId === 'string' ? bootSnapRead.characterId : null;
-    for (const loc of new Set(bootLoad().teleports ? [saved] : [startLoc, saved])) if (loc?.mapTableData) onlineHomes.ensure(loc.mapTableData.mapId, { character: as }).catch(() => {});
+    for (const loc of new Set(bootLoad().homeTowns)) if (loc?.mapTableData) onlineHomes.ensure(loc.mapTableData.mapId, { character: as }).catch(() => {});
   }
 
   const CITY_LIGHT_COLOR_F32 = lanternColor(lightingOn, new Float32Array(CITY_LIGHT_COLOR));
@@ -2514,6 +2514,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   let _seasonHoldKey = null;
 
+  await roadsBeforeFirstBuild();
   const first = bootLoad().teleports ? null : queue.shift();
   if (first) status(`building player pixel ${startPixel.x},${startPixel.y}`);
   const playerPixel = first ? await awaitedBuild(first.px, first.py) : null;
@@ -5158,6 +5159,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
     // mesh's own triangles (surfaceHeightAt; __heightAt reads them bilinearly), terraceBuild.js drawnFloor.
@@ -5722,7 +5724,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _walkStopWhy = null;
   let bountyHost = null;
   let social = null, _partyComposedAt = -Infinity, _partyPose = null;
-  let partyPing = null, _partyPingTry = -Infinity;
+  let partyPing = null, _partyPingTry = -Infinity, objectiveLine = null;
   const whispers = createWhisperHost({ log: () => chatLog, link: () => socialLink() });
   let touchFx = null, emoteWheel = null;
   const chatSafety = createChatSafetyHost({ log: () => chatLog, links: () => [...(chatLinks?.values?.() ?? []), online].filter(Boolean), social: () => social, minter: () => identityMinter, panel: () => chatPanel, glyphs: () => _staffGlyphs, teleport: (id) => runStaffCommand(chatLog?.active, { cmd: 'tp', player: { id } }), follow: () => staffFollow.follow });
@@ -6144,6 +6146,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get partyNear() { return partyNear; },
     get partyPanel() { return partyPanel; },
     get partyPing() { return partyPing; },
+    get objectiveLine() { return objectiveLine; },
     get partyRestFollowTick() { return partyRestFollowTick; },
     get partyTravel() { return partyTravel; },
     get peerBodies() { return peerBodies; },
@@ -7260,7 +7263,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     globalThis.__cromwarkBarrierState = () => ({walkMode,playerSpawned,boot:_bootLoaded,loading:_loading,pending:sealHost.pending(),mode:_mode(),feet:player.feetAt(),pixel:{...state.current}});
     globalThis.__cromwarkReach = () => reachEvents.state();
   }
+  const callingWorld = createCallingWorld({ io: () => (isOnlinePage() ? insigniaIo() : null), character: () => characterIdOf(playerEntity), woods: () => woods, maps, townOfMapId: _townOfMapId });   // BUNNYFALL: what a calling room reads (guilds/callingWorld.js), and the Coalition's Steady Breath
   const cromwark = createCromwarkHost({
+    hazeWard: () => callingWorld.hazeWard(),
     poiNpcs: () => poiHost?.npcs ?? null,
     renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
     pixelTranslation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => surfaceAt(x, z), standAt,
@@ -7752,6 +7757,15 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     travel: () => !!travelView?.active,
     author: () => (typeof playerEntity?.name === 'string' ? playerEntity.name : ''),
     mateName: (acct) => social?.party?.members?.find((m) => m.acct === acct)?.name ?? '',
+  });
+  // OBJECTIVE-LINE: the optional red line to where the quest compass points (player/objectiveLine.js).
+  objectiveLine = createObjectiveLine({
+    hidden: () => !playerSpawned || !!travelView?.active,
+    feet: () => player.feetAt?.() ?? player.pos,
+    target: (feet) => objectiveTargetOf(modes?.mode ?? 'exterior', { outdoors: () => townQuestCompassMark() ?? questCompassMark(), dungeon: () => modes?.questLineMark?.(feet)?.at ?? null }),
+    ground: (x, z) => surfaceAt(x, z),
+    clear: (a, b) => kneeClear(csaModeCollider(), a, b),
+    navMesh: () => modes?.dungeonCtx?.navMesh?.() ?? null,
   });
   let _pingHeard = 0, _pingRangAt = -Infinity, _chimeHeard = 0, _chimeAt = -Infinity;
   const _peerHeights = new Map();
@@ -8408,6 +8422,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
     witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
+    callingWorld,   // BUNNYFALL: what a calling room reads (guilds/callingWorld.js)
     farmDoor: createFarmDoor({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), begin: (f) => farmingMode.enter(f), pals: createPalFarm({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w) }) }),   // BUNNYFALL: critter treats at the farm door (world/critters/palFarm.js)
     boardTargets: () => {
       const out = [];

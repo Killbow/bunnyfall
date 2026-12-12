@@ -28,13 +28,13 @@ related:
   - shared-room-loot-champion-base-overview
   - travel-view-overworld-overview
 invariants:
-  - "SEARCH_REACH = DOOR_ACTIVATION_DISTANCE / 2 (64 units), measured from the body capsule to the box via searchReachFor, not from the eye."
+  - "SEARCH_REACH = DOOR_ACTIVATION_DISTANCE / 2 (64 units), measured from the body capsule to the box via searchReachFor, not from the camera."
   - "SEARCH_COOLDOWN_MINUTES = 5 * 60 per object, persisted under the Searchables save vendor."
   - "A find holds at most SEARCH_LOOT_MAX = 4 items, and the first item is gold."
   - "Chest and crate spawns exclude WATER_SPECIES (Slaughterfish, Dreugh, Lamia)."
   - "A party search spawns `SEARCH_FOES_PER_PLAYER = 2` enemies per player present. Only the named enemy may be elite."
   - "Foreign dungeon records are bounded by SEARCH_FOREIGN_PER_OBJECT = 4, SEARCH_FOREIGN_MAX = 24 and SEARCH_FOREIGN_BYTES = 4096. Their timestamps must never exceed server time."
-  - "Overworld grave rows are [px, py, n, minute, acct, name], kept for OW_GRAVE_KEEP_MIN = 5 * 60 minutes."
+  - "Overworld grave rows are [px, py, n, minute, acct, name], saved for OW_GRAVE_KEEP_MIN = 5 * 60 minutes."
   - "Each cell holds at most OW_GRAVE_ACCT_ROWS_MAX = 32 rows per account (GRAVE_OWED_MAX = 32 client side) and OW_CELL_GRAVES_MAX = 128 in total."
   - "owGraveGate allows 1 Hz with a burst of 4 (OW_GRAVE_HZ_MAX, OW_GRAVE_BURST_MAX)."
 traps:
@@ -44,7 +44,7 @@ traps:
   - "A relay below OW_GRAVE_RELAY_MIN closes the socket on `gr`. Gate sends on relaySupportsOwGraves, and never hardcode a relay version."
   - "The cooldown is per account: an alt character sees 'Already searched by <name>.' (searchedText)."
   - "Headstone loot drops at the feet of the searcher and is not a shared container."
-  - "Standalone dungeon.js has no room lens, so every search word is treated as local."
+  - "Standalone dungeon.js has no room lens, so every search record is treated as local."
 dfu: []
 tags:
   - searchables

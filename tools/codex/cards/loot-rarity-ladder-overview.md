@@ -26,10 +26,10 @@ related:
 invariants:
   - "`lootRarityOn()` reads `getPref(LOOT_RARITY_KEY)`; the `lootRarity` row in `src/mods/features.js` is `initial: true, online: true` (LR5 on by default, the online lane forces it on)."
   - "`rarityOf(item)`: `artifact` for DFU artifacts, the item's own rolled `rarity` string, else `magic` for any enchanted or `item.magic` piece, else `common`."
-  - "`rarityEligible` refuses quest items, artifacts, DFU magic items, already-rolled or enchanted pieces, equipped pieces, ammunition, and anything `wearableItem` rejects (RARITY-WEAR)."
-  - "Item fields `rarity` (oneOf `RARITY_ORDER`), `legendary`, and `affixes` (list of `validAffix`) are validated in `src/items/itemFields.js`; malformed affixes fold nothing."
+  - "`rarityEligible` rejects quest items, artifacts, DFU magic items, already-rolled or enchanted pieces, equipped pieces, ammunition, and anything `wearableItem` rejects (RARITY-WEAR)."
+  - "Item fields `rarity` (oneOf `RARITY_ORDER`), `legendary`, and `affixes` (list of `validAffix`) are validated in `src/items/itemFields.js`; malformed affixes add nothing."
 traps:
-  - "With the switch off, no rarity field is written and DFU's own loot stands unchanged."
+  - "With the switch off, no rarity field is written and DFU's own loot is unchanged."
   - "Affixes never live in `item.enchantments`; DFU's closed enchantment enum stays separate."
   - "`repairRarityBases` (called from `src/saves/save.js`) moves a rolled Wand to `RARITY_HOME.Jewellery` (133, Amulet); `rehomedPrint` lets the ledger treat it as the same piece."
 dfu: []

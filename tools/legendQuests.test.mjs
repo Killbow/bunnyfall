@@ -22,8 +22,8 @@ test('a Legend chapter casts no Questor', async () => {
   }
 });
 
-test('chapters 1 to 3 compile, and each guide is placed at the chapter\'s building', async () => {
-  for (const [slug, guide, place] of [['LG01', '_hollis_', '_fg_'], ['LG02', '_wren_', '_tav_'], ['LG03', '_maudry_', '_mg_']]) {
+test('chapters 1 to 4 compile, and each guide is placed at the chapter\'s building', async () => {
+  for (const [slug, guide, place] of [['LG01', '_hollis_', '_fg_'], ['LG02', '_wren_', '_tav_'], ['LG03', '_maudry_', '_mg_'], ['LG04', '_tamsin_', '_tav_'], ['LG05', '_ilse_', '_mg_'], ['LG06', '_reeve_', '_fg_'], ['LG07', '_ilse_', '_mg_'], ['LG08', '_runner_', '_tav_'], ['LG09', '_hollis_', '_fg_'], ['LG10', '_selantha_', '_tav_']]) {
     const file = (await import(new URL(`${slug}.js`, FILES).href)).default;
     const lines = compileQuest(file);
     const text = Array.isArray(lines) ? lines.join('\n') : String(lines?.script ?? lines?.lines?.join?.('\n') ?? JSON.stringify(lines));
@@ -54,5 +54,74 @@ test('the host retires a running chapter whose guide was cast as a Questor, then
   // A fixed copy is left alone and not started twice.
   tick();
   assert.equal(m.quests.get(3).questTombstoned, false);
+  assert.deepEqual(started, ['LG01']);
+});
+
+// A place is found the Daggerfall way: a message that names it (`_place_`) adds a "Where is" topic to town talk and
+// gives the quest lens a site to point at. A place the chapter sends the player to that no message names can only be
+// found by searching every building.
+test('every place a Legend chapter sends the player to is named in one of its messages', async () => {
+  const missing = [];
+  for (const { f, file } of await Promise.all(stageFiles)) {
+    const said = Object.values(file.messages ?? {}).flat().join(' ');
+    const sent = new Set();
+    for (const c of Object.values(file.cast ?? {})) if (c?.at) sent.add(c.at);
+    for (const s of file.stages ?? []) {
+      for (const t of s.tasks ?? []) for (const line of t.do ?? []) { const m = /^place (?:item|npc|foe) \S+ at (_\w+_)$/.exec(line); if (m) sent.add(m[1]); }
+      for (const o of s.objectives ?? []) if (o.kind === 'go' && /^_\w+_$/.test(o.ref)) sent.add(o.ref);
+    }
+    for (const p of sent) if (!said.includes(p)) missing.push(`${f} ${p}`);
+  }
+  assert.deepEqual(missing, [], 'never named in a message');
+});
+
+// The quest log, the map's diamond and the compass point at the last place named in the latest message, so each stage
+// that sends the player somewhere must be entered with a message whose last named place is that destination.
+test('each Legend stage that sends the player somewhere points the quest log at it', async () => {
+  const wrong = [];
+  for (const { f, file } of await Promise.all(stageFiles)) {
+    const cast = file.cast ?? {};
+    const isPlace = (sym) => typeof cast[sym]?.place === 'string';
+    const lastPlace = (id) => {
+      const words = (file.messages?.[id] ?? []).join(' ').match(/_{1,2}[a-z0-9]+_/g) ?? [];
+      const syms = words.map((w) => `_${w.replace(/^_+|_$/g, '')}_`).filter(isPlace);
+      return syms[syms.length - 1] ?? null;
+    };
+    let latest = null;
+    for (const s of file.stages ?? []) {
+      if (typeof s.id !== 'string') continue;
+      for (const t of s.tasks ?? []) for (const line of t.do ?? []) { const m = /^say (\d+)$/.exec(line); if (m) latest = m[1]; }
+      const dest = new Set();
+      for (const o of s.objectives ?? []) {
+        if (o.kind === 'go') dest.add(o.ref);
+        if (o.kind === 'talk' && cast[o.ref]?.at) dest.add(cast[o.ref].at);
+        if (o.kind === 'find') for (const st of file.stages) for (const t of st.tasks ?? []) for (const l of t.do ?? []) { const m = new RegExp(`^place item ${o.ref} at (_\\w+_)$`).exec(l); if (m) dest.add(m[1]); }
+        if (o.kind === 'choose') for (const who of Object.keys(s.talk ?? {})) if (cast[who]?.at) dest.add(cast[who].at);
+      }
+      for (const d of dest) if (lastPlace(latest) !== d) wrong.push(`${f} ${s.id}: wants ${d}, the log points at ${lastPlace(latest)} (message ${latest})`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('the host retires a running chapter saved before a message was added to its file', async () => {
+  const file = (await import(new URL('LG01.js', FILES).href)).default;
+  const ids = Object.keys(file.messages).map(Number);
+  const copy = (uid, messageIds) => ({ uid, questName: 'LG01', questComplete: false, questTombstoned: false,
+    resources: new Map([['hollis', { isPerson: true, isQuestor: false, factionTableKey: 'The_Fighters_Guild' }]]),
+    messages: new Map(messageIds.map((id) => [id, {}])) });
+  const old = copy(1, ids.filter((id) => id !== 1007));
+  const current = copy(2, [...ids, 1020]);
+  const started = [];
+  const m = { quests: new Map([[1, old]]), tombstoneQuest: (q) => { q.questTombstoned = true; },
+    startQuestByName: (slug) => { started.push(slug); m.quests.set(2, current); } };
+  let tick = null;
+  installLegendHost({ chapter: async () => ({ ok: false }), character: () => 'c2', xp: () => 9_000_000, machine: () => m,
+    say: () => {}, online: () => true, every: (fn) => { tick = fn; } });
+  legendAdopt(0);
+  assert.equal(old.questTombstoned, true);
+  assert.deepEqual(started, ['LG01']);
+  tick();
+  assert.equal(current.questTombstoned, false, 'a copy with every message the file has (and more) is current');
   assert.deepEqual(started, ['LG01']);
 });

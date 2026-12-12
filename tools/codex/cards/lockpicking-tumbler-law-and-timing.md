@@ -1,6 +1,6 @@
 ---
 slug: lockpicking-tumbler-law-and-timing
-title: "Tumbler Law: Pins, Spools, Binding Order, Windows, and Snap Odds"
+title: "Tumbler Rules: Pins, Spools, Binding Order, Windows, and Snap Odds"
 domain: systems
 kind: subcard
 parent: lockpicking-overview
@@ -23,7 +23,7 @@ invariants:
   - "`slipBreakChance = clamp((100 - chance) / 100 * 0.55, 0.04, 0.6)`; a forced free pin snaps at `0.35` times that rate."
   - "The act reads no clock or dice of its own: `rng` and `dt` are injected, and `tick` caps `dt` at `0.25` s."
 traps:
-  - "`riseJitter` (`0.45`) must keep outspanning the hang window plus both graces, or blind rhythm opens locks again."
+  - "`riseJitter` (`0.45`) must stay longer than the hang window plus both grace periods, or blind rhythm opens locks again."
   - "A surviving slip drops only the last set pin and clears unset spool false-set flags, whereas a snap drops all pins (`dropAll`)."
   - "`auto()` never increments `broken`."
 dfu:
@@ -36,7 +36,7 @@ tags:
   - timing
 ---
 
-# Tumbler Law: Pins, Spools, Binding Order, Windows, and Snap Odds
+# Tumbler Rules: Pins, Spools, Binding Order, Windows, and Snap Odds
 
 `src/systems/lockpick/lockpickLaw.js` and `src/systems/lockpick/lockpickAct.js` expand `AttemptLockpicking` (`DaggerfallActionDoor.cs`) into a deterministic tumbler machine.
 

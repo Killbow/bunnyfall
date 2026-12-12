@@ -214,6 +214,7 @@ import { trackHudPointer } from '../ui/hudActiveSpells.js';   // U46: the spell-
 import { ImgFile } from '../formats/imgFile.js';   // AUDIT 21 hosts F7: loadHud's reader
 // E2: the shop shelf browse/buy layer (node-pure laws in shopStock.js)
 import { ChoiceWindow } from '../ui/talkWindow.js';
+import { createCallingRoom, probeDoorPiece } from '../guilds/callingRoomHost.js';   // BUNNYFALL: a Company's calling room, behind its hall's calling door
 import { createHallSaleDoor } from '../homes/hallSaleDoor.js';   // GUILD-HALL-SALE: a hall sold at its door
 
 
@@ -246,7 +247,7 @@ import { announceLevelUp, levelOwed } from '../ui/levelNotice.js';   // LV2: the
 import { createCharSheetWindow } from '../ui/charSheetDoor.js';   // AUDIT 21 hosts F3: levelling in a building; LV1: through the ONE seam, so this host wears the skin's face like the other three
 import { NativeTradeWindow, preloadTradeArt, TRADE_RECTS } from '../ui/nativeTrade.js';   // U8c
 import { createTradeWindow, tradeDoorReady } from '../ui/tradeDoor.js';   // the enhanced/native fork, same law as ui/inventoryDoor.js
-import { guidanceTier, dungeonQuestMarks, questCompassPick } from '../systems/quest/questGuidance.js';   // GUIDE8 (the delve arc): the Exact tier, underground (AUDIT DELVE: and indoors)
+import { guidanceTier, dungeonQuestMarks, questCompassPick, questMarkPick } from '../systems/quest/questGuidance.js';   // GUIDE8 (the delve arc): the Exact tier, underground (AUDIT DELVE: and indoors)
 import { questTracker } from '../ui/questTracker.js';   // GUIDE8: the quest the player follows - its marks filled
 // U23: the static-NPC seam and the guild service popup.
 import { STATIC_NPC_ACTIVATION_DISTANCE, DEFAULT_ACTIVATION_DISTANCE, RAY_DISTANCE } from '../talk/talk.js';
@@ -1875,6 +1876,8 @@ export function createWorldModes(host) {
   const decorBuiltInDoors = () => [...(interiorCtx?.actions?.objects?.values?.() ?? [])]
     .filter((o) => o.kind === 'door' && !String(o.key).startsWith('act:decor:') && o.base)
     .map((o) => [o.base[12], o.base[13], o.base[14]]);
+  const callingRoom = createCallingRoom({ ctx: () => interiorCtx, renderer, getTexture, uploadRecord, say, show: (w) => townTalk?.showOverlay?.(w), choice: (lines, options) => new ChoiceWindow({ lines, options }), world: () => host.callingWorld ?? null, dollDeps: () => ({ fetchBytes, palette, getTexture }), entity: () => playerEntity,
+    place: (at, yaw) => { player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; cam.yaw = yaw; } });
   let honorDecorAt = 0;
   const interiorDecor = createDecorRoom({
     meshes: { getGpuMesh, cpuModels }, renderer, getTexture, uploadRecord, uploadRecordFrame, flatAnims: () => interiorCtx?.flatAnims ?? null,
@@ -3502,7 +3505,7 @@ export function createWorldModes(host) {
     targets.push(...interiorDecor.targets(), ...(decorTool.flying() && !decorTool.ghost() ? (interiorCtx.base?.aimTargets?.() ?? []) : []));   // DECOR1c: the pieces the room's owner placed; decorating also aims the room's own furniture
     targets.push(...tavernService.targets());   // BUNNYFALL: the empties and spills a tavern shift leaves to clear
     targets.push(...interiorCamps.targets());   // HEARTH1: the room's own fires - there is never a camp in this pool to add beside them
-    targets.push(...(host.royalWagon?.roomTargets() ?? []));   // ROYAL-WAGON: the Star Reader in my own royal wagon's room (systems/royalWagon/royalWagonHost.js)
+    targets.push(...(host.royalWagon?.roomTargets() ?? []), ...callingRoom.targets());   // ROYAL-WAGON: the Star Reader in my own royal wagon's room (systems/royalWagon/royalWagonHost.js)
     // INTERIOR-BODIES (AUDIT-WH2 L2-F4, Mac: "Do it"): ...AND THE BODIES.
     //
     // THE FOUR HOSTS RULE, on a family the interior was simply missing.
@@ -3584,7 +3587,7 @@ export function createWorldModes(host) {
     },
     (key) => interiorTorches.hoverName?.(key) ?? null,   // HT1, through the mod's extension API
     (key) => interiorCamps.hoverName?.(key) ?? null,     // HEARTH1, likewise
-    (key) => host.royalWagon?.roomHoverName(key) ?? null,   // ROYAL-WAGON: the Star Reader
+    (key) => host.royalWagon?.roomHoverName(key) ?? callingRoom.hoverName(key),   // ROYAL-WAGON: the Star Reader
     (key) => (typeof key === 'string' && key.startsWith('cardtable:') ? { title: 'Card table' } : null),   // CARDS2: the port's own family, ungated
     (key) => (typeof key !== 'string' ? null : key.startsWith('chair:') ? decorBuiltInPlaque(chairName(interiorCtx?.chairs?.[Number(key.split(':')[1])]), interiorCtx?.chairs?.[Number(key.split(':')[1])], decorTool.flying() && !decorTool.ghost()) : (key.startsWith('bed:') && decorTool.flying() && !decorTool.ghost() ? decorBuiltInPlaque('Bed', interiorCtx?.beds?.[Number(key.split(':')[1])], true) : null)),   // SIT1: the port's own, ungated; decorating takes the chair or the bed out instead of using it
     // INTERIOR-BODIES: "<who> (dead)" for a body killed in this room -
@@ -5255,6 +5258,7 @@ export function createWorldModes(host) {
    *  Any other piece is furniture and does nothing when pressed. */
   function activateDecor(id) {
     const piece = interiorDecor.pieceOf(id);
+    if (callingRoom.pressDoor(piece, interiorDecor.matrixOf(id))) return;   // BUNNYFALL: the calling door
     const reward = honorRewardForPiece(piece);
     if (reward?.drink) {
       interiorDecor.honorReaction(id);
@@ -5544,7 +5548,7 @@ export function createWorldModes(host) {
     // AUDIT DECOR-SHELL 2: and a list that did not stand leaves the room without the service's pieces and without its
     // owner's taken-out furniture, whose whole list the first piece taken out would write over the service's
     if ((interiorHome || interiorSeatHall) && _decorListed !== _decorVisit) return null;
-    if (interiorHome?.hall) return { kind: 'home', hall: true, where: "Your guild's hall", mapId: homeTownOf(b), buildingKey: b.buildingKey };   // GUILD1d
+    if (interiorHome?.hall) return { kind: 'home', hall: true, tag: interiorHome.hall.tag ?? '', where: "Your guild's hall", mapId: homeTownOf(b), buildingKey: b.buildingKey };   // GUILD1d; the tag finds its calling (net/callingLaw.js)
     if (interiorHome) return { kind: 'home', where: 'Your home', mapId: homeTownOf(b), buildingKey: b.buildingKey };
     // SEAT-HALL (7.2): the palace's Charter Room - its keepers', DECOR's catalogue, at most a hundred pieces, in its
     // largest room and clear of the court (decorTool.js charterWhyNot; charterClear below)
@@ -9092,6 +9096,7 @@ export function createWorldModes(host) {
       // buildingKey is known).
       if (!bazaarRoom && !interiorCabin) mountQuestResources();
       if (home?.own) counterRoom.enter();   // COUNTER: a customer at the counter walks back in once the trader stands
+      callingRoom.stand(ctx, interiorHome?.hall?.tag);   // BUNNYFALL: the hall's calling room, before the void failsafe reads the collider's bounds
       loadHomeDecor();   // DECOR1c: an online home's pieces, from the account service - after the restore, which kept the save's
       // Music is NOT started here any more. AUDIT 19's 1:1 pass moved it
       // to the SongManager: the host feeds a context every frame and the
@@ -9340,7 +9345,7 @@ export function createWorldModes(host) {
       }
       if (key.startsWith('tchore:')) { tavernService.activateChore(key); return true; }   // BUNNYFALL: sweep a spill, clear a table
       if (key.startsWith('hearth:')) { interiorCamps.activate(key, getInteractionMode(), plaqueActionFor(key)); return true; }   // HEARTH1: name it, or cook on it - AUDIT REST II H2: the plaque's lit row, as the other hosts pass it
-      if (host.royalWagon?.activateRoom(key)) return true;   // ROYAL-WAGON: the Star Reader opens the star menu
+      if (host.royalWagon?.activateRoom(key) || callingRoom.press(key)) return true;   // ROYAL-WAGON: the Star Reader opens the star menu
       if (interiorDropped.physical.owns(key)) { interiorDropped.physical.pick(key, playerEntity); return true; }   // PI1: an item standing as itself is taken on the press
       if (key.startsWith('droppedLoot:')) {
         // ID1: the pile the player dropped in this room. Activating a
@@ -11398,7 +11403,7 @@ export function createWorldModes(host) {
         // 16-slot shader cap picks from what survives (dungeonLights.js
         // carries the composition and why that order).
         _dgNear,   // EL1: the installed set's cap
-        abyssCandle(dungeonCtx.candleLight(), _abyss), _abyss?.torchOff ? null : _dgTint(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.peerLights?.({ torches: !_abyss?.torchOff }) ?? []).map((l) => abyssCandle(_dgTint(l), _abyss)), ...dungeonCtx.campLights().map(_dgTint), ...dungeonCtx.torchLights().map(_dgTint), ...(_mineLighting ? mineHost.lampLights(cam.pos) : []), ...(dungeonCtx.sdEndLights?.() ?? []), ...(host.modeLights?.() ?? []));   // OH-E: the abyss's candle at half, its torch put out; AUDIT PRE-MERGE 0928 M4: and the others' (PEERLIGHT1/2), as on their own screens; X11 the Light effect's candle; T1 the torch. DISC19-B: the DUNGEON's engine's candle - every cast down here is the context's engine's, and this host's own `magic` is not updated underground (its candle stood dark, or lit at the street it was cast on); HT1 the dropped lights; SURV3 the campfires; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does
+        ...(dungeonCtx.spellLights?.() ?? []).map((l) => abyssCandle(l, _abyss)), _abyss?.torchOff ? null : _dgTint(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.peerLights?.({ torches: !_abyss?.torchOff }) ?? []).map((l) => abyssCandle(_dgTint(l), _abyss)), ...dungeonCtx.campLights().map(_dgTint), ...dungeonCtx.torchLights().map(_dgTint), ...(_mineLighting ? mineHost.lampLights(cam.pos) : []), ...(dungeonCtx.sdEndLights?.() ?? []), ...(host.modeLights?.() ?? []));   // OH-E: the abyss's candle at half, its torch put out; AUDIT PRE-MERGE 0928 M4: and the others' (PEERLIGHT1/2), as on their own screens; X11 the Light effect's candle; T1 the torch. DISC19-B: the DUNGEON's engine's candle - every cast down here is the context's engine's, and this host's own `magic` is not updated underground (its candle stood dark, or lit at the street it was cast on); HT1 the dropped lights; SURV3 the campfires; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does
       const _dgCols = (_dgFade && capFadePairs(_dgLit.data, _dgLit.data.length / 4 - _dgNear.data.length / 4, cam.pos, renderer.maxPointLights, _dgLit.colors)) || _dgLit.colors;   // LA-AUDIT A5
       renderer.setPointLights(_dgLit.data, null, legendArenas.lamps(dungeonLoc, { data: _dgLit.data, colors: _dgCols }) ?? _dgCols);   // Legend arenas: a fight's turn colours the lamps
       // WB3b: the braziers, in their own fire's colour, after the player's lights; WB4: and the glow on the boss - WB9b: the
@@ -11556,7 +11561,7 @@ export function createWorldModes(host) {
         ? nearestLights(_iilIt.lights, cam.pos, renderer.maxPointLights, _iilIt.ranges, _iilIt.colorOf)
         : nearestLights(interiorCtx.lights, cam.pos, renderer.maxPointLights, interiorCtx.lights.map((l) => l.range),   // EL1: the installed set's cap
           (l) => interiorCtx.bazaarBetwixt ? [l.color[0] * l.intensity, l.color[1] * l.intensity, l.color[2] * l.intensity] : interiorLightColor(!!renderer.lightingLane, l.color, l.intensity * (host.royalWagon?.roomDim?.() ?? 1))),
-      magic?.candleLight(), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.royalWagon?.roomLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does; ROYAL CARAVAN: the royal room's lantern and the Star Reader's glow
+      ...(magic?.spellLights?.() ?? []), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.royalWagon?.roomLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does; ROYAL CARAVAN: the royal room's lantern and the Star Reader's glow
     renderer.setPointLights(_itLit.data, null, _itLit.colors);
     if (!interiorCtx.bazaarBetwixt) renderer.everyLightCasts();
     // AUDIT 39 (#33): the gate the dungeon arm above already carries.
@@ -12064,7 +12069,10 @@ export function createWorldModes(host) {
     window.__doors = () => doorTargets().map((e, i) => (
       { i, pos: doorWorldPosition(e.door), normal: doorWorldNormal(e.door), record: e.recordIndex, block: e.dfBlock.name, type: e.door.doorType }));
     window.__enter = () => tryEnter();
+    window.__callingRoom = (tag = 'HOS', key = null, yaw = null) => (Number.isFinite(yaw) ? ((cam.yaw = yaw), (cam.pitch = 0), true) : key?.state ? callingRoom.showState(key.state) : key === 'door' ? (interiorDecor.set([decorPieceOf(probeDoorPiece(tag, buildingOrigin(), player.feetAt(), cam.yaw))].filter(Boolean)), true) : key ? callingRoom.press(key) : !!interiorCtx && callingRoom.stand(interiorCtx, tag) && callingRoom.visit());   // BUNNYFALL: a calling room in whatever building stands, for screenshots
     window.__exit = () => tryExit();
+    // A quest's stood persons in the room, where their marks hover (the regional quests' giver probe).
+    window.__questStands = () => JSON.stringify(questFlats.map((st) => ({ feet: st._mwFeet ? [...st._mwFeet] : [st.x, st.y, st.z], active: st.active !== false })));
     // E2: the shop probe surface
     window.__buildingAt = (i) => JSON.stringify(buildingDataForDoor?.(doorTargets()[i]) ?? null);
     window.__shelves = () => interiorCtx ? JSON.stringify({
@@ -14418,6 +14426,8 @@ export function createWorldModes(host) {
     get dungeonCtx() { return dungeonCtx; },
     /** PARTY-PING: the plaque's list and its words, so a coffin, a shelf and a door are named as the plaque names them. */
     pingLook() { return mode === 'dungeon' ? { targets: dungeonCtx?.dungeonActivationTargets?.() ?? [], name: (k) => dungeonCtx?.hoverName?.(k)?.title ?? '' } : mode === 'interior' ? { targets: interiorActivationTargets(), name: (k) => interiorHoverName(k)?.title ?? '' } : mode === 'exterior' ? { targets: exteriorActivationTargets().targets, name: (k) => exteriorHoverName(k)?.title ?? '' } : null; },
+    /** OBJECTIVE-LINE (player/objectiveLine.js): in a dungeon, the quest mark its compass shows (the Exact tier's). */
+    questLineMark(feet) { return mode === 'dungeon' ? questMarkPick(dungeonQuestMarksHere(), feet) : null; },
     buildingBoxes() { return buildingTargets?.() ?? []; },
     /** BUILDING-NAMES: a static building's directory record (the Overworld's name marks, scenes/buildingNameMarks.js). */
     buildingIdentity(b) { return buildingDataForDoor?.({ dfBlock: b.dfBlock, recordIndex: b.recordIndex, pixelKey: b.pixelKey, door: { matrix: b.matrix }, pixelLocal: true }) ?? null; },
@@ -14513,7 +14523,7 @@ export function createWorldModes(host) {
     interiorQuestFeet: () => (mode === 'interior' ? questFlats.filter((q) => !q.dead && q.active !== false && Number.isFinite(q.x) && Number.isFinite(q.z)).map((q) => [q.x, q.y ?? 0, q.z]) : []),
     /** HOME-MAGIC: the place's refusal of any cast - a visitor's in another's online home - or null (the world host's
      *  cast engine asks it: hostMagic.js `castRefusal`). */
-    castRefusal: () => visitorMagicRefusal(),
+    castRefusal: () => visitorMagicRefusal() ?? (mode === 'dungeon' ? legendArenas.castRefusal(dungeonLoc) : null),   // Legend chapter 7: the null circle (systems/legend/veylHost.js)
     mountQuestResources,
     // AUDIT 63 F1: the modal hosts' half of ActiveGameObjectDatabase's
     // static-NPC cache, for AddQuestor's relink walk (Quest.cs:483).

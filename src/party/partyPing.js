@@ -189,8 +189,9 @@ export function settleAim(eye, dir, hit, down) {
  * @param {ArrayLike<number>} to
  * @param {(x: number, z: number) => number} ground
  * @param {(a: number[], b: number[]) => boolean} [clear]
+ * @param {{ nearest?: boolean, cell?: number, margin?: number }} [opts]
  */
-export function groundRoute(from, to, ground, clear) {
+export function groundRoute(from, to, ground, clear, { nearest = false, cell = 3, margin = 12 } = {}) {
   const yAt = (x, z) => {
     const y = ground ? ground(x, z) : from[1];
     return Number.isFinite(y) ? y : null;
@@ -224,7 +225,6 @@ export function groundRoute(from, to, ground, clear) {
   if (!goal) return null;
   const straight = walk(start, goal);
   if (straight) return straight;
-  const cell = 3, margin = 12;
   const x0 = Math.min(start[0], goal[0]) - margin, z0 = Math.min(start[2], goal[2]) - margin;
   const x1 = Math.max(start[0], goal[0]) + margin, z1 = Math.max(start[2], goal[2]) + margin;
   const nx = Math.ceil((x1 - x0) / cell) + 1, nz = Math.ceil((z1 - z0) / cell) + 1;
@@ -237,7 +237,7 @@ export function groundRoute(from, to, ground, clear) {
   const open = [id(sx, sz)];
   gScore[open[0]] = 0;
   const heur = (ix, iz) => Math.hypot(ix - gx, iz - gz);
-  let guard = 0, found = false;
+  let guard = 0, found = false, best = open[0], bestH = heur(sx, sz);
   while (open.length && guard++ < 4000) {
     let bi = 0;
     for (let i = 1; i < open.length; i++) {
@@ -250,6 +250,7 @@ export function groundRoute(from, to, ground, clear) {
     closed[cur] = 1;
     const cx = cur % nx, cz = (cur / nx) | 0;
     if (cx === gx && cz === gz) { found = true; break; }
+    if (heur(cx, cz) < bestH) { bestH = heur(cx, cz); best = cur; }
     const a = P(x0 + cx * cell, z0 + cz * cell);
     if (!a) continue;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
@@ -264,17 +265,18 @@ export function groundRoute(from, to, ground, clear) {
       if (ng < gScore[q]) { gScore[q] = ng; prev[q] = cur; if (!open.includes(q)) open.push(q); }
     }
   }
-  if (!found) return null;
+  // With `nearest`, an unreachable goal (inside a building, past a cliff) gets the route to the reachable cell closest to it.
+  if (!found && !(nearest && best !== id(sx, sz))) return null;
   /** @type {number[][]} */
   const pts = [start];
   const cells = [];
-  for (let c = id(gx, gz); c >= 0; c = prev[c]) cells.push(c);
+  for (let c = found ? id(gx, gz) : best; c >= 0; c = prev[c]) cells.push(c);
   cells.reverse();
   for (const c of cells) {
     const p = P(x0 + (c % nx) * cell, z0 + ((c / nx) | 0) * cell);
     if (p) pts.push(p);
   }
-  pts.push(goal);
+  if (found) pts.push(goal);
   return pts;
 }
 

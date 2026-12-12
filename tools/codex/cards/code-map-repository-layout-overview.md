@@ -29,7 +29,7 @@ invariants:
   - "The browser client lives in src/ with src/main.js as the Vite entry router."
   - "The relay is a Cloudflare Worker (server/wrangler.toml main src/index.js) exporting Durable Object class Room from server/src/index.js."
   - "The account service is a Cloudflare Worker (server-account/wrangler.toml main src/index.js) bound to D1 with migrations_dir migrations."
-  - "server/ and server-account/ import game law from src/ (mostly src/net/) and import no src/ui/ module."
+  - "server/ and server-account/ import shared game rules from src/ (mostly src/net/) and import no src/ui/ module."
 traps:
   - "server-account/src files mention src/ui paths in comments only; adding a real src/ui import pulls DOM code into a worker bundle."
 dfu: []
@@ -53,4 +53,4 @@ The repository separates the browser client, Cloudflare Worker services, desktop
 
 ## Worker Import Boundary
 
-Both `server/` and `server-account/` import shared game law from `src/` (around 780 import lines reach `src/net/`, with a few dozen reaching `src/items/`, `src/poi/`, `src/characters/`, `src/world/`, and `src/guilds/`). Neither worker imports any `src/ui/` module; `server-account/src` files mention `src/ui/` paths in comments only, because a real import would pull browser DOM dependencies into the worker bundle.
+Both `server/` and `server-account/` import shared game rules from `src/` (around 780 import lines reach `src/net/`, with a few dozen reaching `src/items/`, `src/poi/`, `src/characters/`, `src/world/`, and `src/guilds/`). Neither worker imports any `src/ui/` module; `server-account/src` files mention `src/ui/` paths in comments only, because a real import would pull browser DOM dependencies into the worker bundle.

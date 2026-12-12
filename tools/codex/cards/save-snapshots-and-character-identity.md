@@ -15,6 +15,8 @@ files:
   - "src/formats/saveVarsFile.js"
   - "src/scenes/world.js"
   - "src/scenes/exterior.js"
+  - "src/saves/saveSummary.js"
+  - "src/world/wakeSpot.js"
 routes: []
 tables: []
 replacesBible:
