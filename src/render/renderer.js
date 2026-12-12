@@ -1316,7 +1316,7 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     // Prefer the discrete GPU on dual-GPU machines; the desktop app requests the same at launch.
-    const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 required');
     this.gl = gl;
     this._shadowCacheWanted = true;
