@@ -92,6 +92,7 @@ import { registerHonorShopArt } from '../homes/honorShopArt.js';
 import { registerBuiltDecor } from '../world/homeDecorModels.js';
 import { installEmperorMemorial } from '../world/emperorMemorial.js';
 import { installBunnyNpcArt } from '../characters/bunnyNpcArt.js';
+import { installWalkerArt } from '../characters/walkerArt.js';
 import { installDiverseWeaponsIcons } from '../combat/diverseWeaponsIcons.js';
 import { installRoleplayRealismItems } from '../mods/rriInstall.js';
 import { installDetailedShipsArt } from '../systems/naval/detailedShips.js';
@@ -823,6 +824,7 @@ export function ensureAudio(fetch = fetchBytes) {
   registerBuiltDecor();   // the royal and home pieces, so a placed one draws before any decorator scan
   registerCallingArt();   // the Company calling doors, rooms and keepers (guilds/callingInstall.js)
   installBunnyNpcArt();
+  installWalkerArt();   // redrawn walking townsfolk (src/characters/walkerArt.js)
   installDiverseWeaponsIcons();
   installRoleplayRealismItems();
   installRoleplayRealism();

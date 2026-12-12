@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-12
+
+- New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
+
 ## 2026-12-11
 
 - New: Long blades build Edge, up to three. Swings that change direction build it (a longsword's thrust counts double), and so do kills, hitting an enemy as it winds up a blow, a katana's or dai-katana's first cut on an unhurt enemy, and three saber hits in a row on one enemy. Your next long blade ability spends it all: 20% more damage for each point, and a line of light along the cut that bursts a moment later on every enemy it crosses. A finishing ability at full Edge lights up every enemy it hits.
