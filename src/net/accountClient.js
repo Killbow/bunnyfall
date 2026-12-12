@@ -1392,6 +1392,7 @@ export function accountMine({ fetch, storage }) {
     claim: async (receipt, character) => { const i = io(); return i ? call(i, '/v1/mine/haul', { receipt, character }) : { ok: false, error: 'no-session' }; },
     // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's receipt (b1.), paid at her own route
     claimWidow: async (receipt, character) => { const i = io(); return i ? call(i, '/v1/mine/widow', { receipt, character }) : { ok: false, error: 'no-session' }; },
+    claimFind: async (receipt, character) => { const i = io(); return i ? call(i, '/v1/mine/find', { receipt, character }) : { ok: false, error: 'no-session' }; },   // BUNNYFALL (2026-12-12, mine situations)
     me: () => storedSession(storage)?.id ?? null,
   };
 }

@@ -7,11 +7,12 @@ import { contentOn } from '../../mods/contentOff.js';
 import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
 import { mineTraitKOf } from './mineTraits.js';
 import { mineGasPockets, MINE_GAS } from './mineHazards.js';
+import { mineSituationSpot, mineChartHalls, MINE_SIT, MINE_FIND_KINDS } from './mineSituations.js';
 import { gateHash } from '../gateLaw.js';
 import { mineWidowFor, mineWidowKept, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
-/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[] }} MineState */
+/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[], sit?: { fix: number, until: number, took: string[] } }} MineState */
 
 export const MINE_COST = Object.freeze({ strike: 0.6, weakMult: 1.5 });
 export const MINE_PROP = Object.freeze({ cap: 4, fill: 6, capMax: 160 });
@@ -92,7 +93,7 @@ function denCalm(st, events) {
   return d ? events.filter((e) => !e.startsWith(`stray:${d[0]}:${d[1]}:`) && !e.startsWith(`wave:${d[0]}:${d[1]}:`)) : events;
 }
 
-const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork }, rocks: [...(st.rocks ?? [])], reached: [...(st.reached ?? [])] });
+const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork }, rocks: [...(st.rocks ?? [])], reached: [...(st.reached ?? [])], ...(st.sit ? { sit: { ...st.sit, took: [...st.sit.took] } } : {}) });
 
 // BUNNYFALL (2026-12-03, deep caverns): a cavern's rocks (with the chamber each one's tunnel opens into, for the
 // alarm's wave and the weak-wall wear) and its hall count.
@@ -107,7 +108,8 @@ function cavernOf(/** @type {MineState} */ st) {
       const t = L.tunnels[q.tunnel], ends = [at.get(t?.to), at.get(t?.from)].filter((e) => e && e[0] === q.s);
       return { s: q.s, c: ends[0]?.[1] ?? 0, seal: q.seal ?? 0, hp: q.hp };
     });
-    r = { rocks, halls: (L.halls ?? []).length };
+    // BUNNYFALL (2026-12-12, mine situations): where its situation stands, and the halls its survey asks for
+    r = { rocks, halls: (L.halls ?? []).length, sit: mineSituationSpot(L), chart: mineChartHalls(L) };
     _rocks.clear(); _rocks.set(key, r);
   }
   return r;
@@ -161,7 +163,7 @@ const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => 
  * @param {MineState} state
  * @param {any} op
  * @param {number} nowS
- * @returns {{ state: MineState, events: string[], error?: string, haul?: { s: number, c: number, k: number, ore: string, n: number, by: string, seq: number }, paid?: string[] }}
+ * @returns {{ state: MineState, events: string[], error?: string, haul?: { s: number, c: number, k: number, ore: string, n: number, by: string, seq: number }, paid?: string[], find?: { k: number, d: number, by: string } }}
  */
 export function stepMine(state, op, nowS) {
   const none = (/** @type {string} */ error) => ({ state, events: [], error });
@@ -198,6 +200,8 @@ export function stepMine(state, op, nowS) {
       if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; return { state: st, events: [...events.filter((e) => !e.startsWith('wave:')), 'collapse'] }; }
     }
     if (depleted) events.push('ore-depleted');
+    // BUNNYFALL (2026-12-12, mine situations): the old Society drill, running, keeps calling the crowds
+    { const spot = cavernOf(st).sit; if (spot?.kind === 'societyDrill' && st.sit && st.sit.until > nowS) { noise(st, spot.s, spot.c, MINE_SIT.drillTickAlarm, events); events.push('sit:hum'); } }
     const stray = Math.min(1, MINE_STRAY.chance * tk.stray);
     if (op.present && Number(op.roll) < stray) {
       const slots = st.walls.flatMap((cs, s) => cs.map((_, c) => [s, c]));
@@ -209,6 +213,7 @@ export function stepMine(state, op, nowS) {
   if (op?.op === 'den' || op?.op === 'widow' || op?.op === 'bp') return widowOp(state, op, none);
   if (op?.op === 'smash' || op?.op === 'reach') return state.sealedUntil > 0 ? none('sealed') : op.op === 'smash' ? smashOp(state, op, nowS, none) : reachOp(state, op, none);
   if (op?.op === 'blast') return state.sealedUntil > 0 ? none('sealed') : blastOp(state, op, nowS, none);
+  if (op?.op === 'sit') return state.sealedUntil > 0 ? none('sealed') : sitOp(state, op, nowS, none);
   if (!['strike', 'prop', 'drill', 'take', 'stop', 'lamp'].includes(op?.op)) return none('bad');
   if (state.sealedUntil > 0) return none('sealed');
   const { s, c } = op;
@@ -369,6 +374,40 @@ function blastOp(state, op, nowS, none) {
 }
 
 /**
+ * BUNNYFALL (2026-12-12, mine situations): a press at the cavern's situation (mineSituations.js). `fix`: a plank into
+ * the old Society drill (the page spent it); the last one starts its run, loud. `take`: an account's share of a find,
+ * once a reset - the drill once its run is over, a geode at any time, the survey once every hall but the den is reached.
+ * A share taken returns `find`, which the relay signs for that socket (mineFindReceipt.js).
+ * @param {MineState} state @param {any} op @param {number} nowS @param {(e: string) => any} none
+ */
+function sitOp(state, op, nowS, none) {
+  const spot = cavernOf(state).sit, sit = state.sit ?? { fix: 0, until: 0, took: [] };
+  if (!spot || spot.kind === 'rivals') return none('no-sit');
+  if (op.a === 'fix') {
+    if (spot.kind !== 'societyDrill') return none('no-sit');
+    if (sit.fix >= MINE_SIT.fixes) return none('mended');
+    const st = copy(state), events = /** @type {string[]} */ ([]);
+    st.sit = { ...sit, took: [...sit.took], fix: sit.fix + 1 };
+    if (st.sit.fix === MINE_SIT.fixes) {
+      st.sit.until = nowS + MINE_SIT.drillS;
+      events.push('sit:run');
+      noise(st, spot.s, spot.c, MINE_SIT.drillAlarm, events);
+    } else events.push(`sit:fix:${st.sit.fix}`);
+    return { state: st, events: denCalm(st, events) };
+  }
+  if (op.a !== 'take') return none('bad');
+  const by = typeof op.by === 'string' && op.by ? op.by.slice(0, 64) : '';
+  if (!by) return none('guest');
+  if (sit.took.includes(by)) return none('took');
+  if (sit.took.length >= MINE_SIT.tookMax) return none('full');
+  if (spot.kind === 'societyDrill' && !(sit.until > 0 && nowS >= sit.until)) return none(sit.until > 0 ? 'running' : 'unmended');
+  if (spot.kind === 'charting' && !cavernOf(state).chart.every((h) => (state.reached ?? []).includes(h))) return none('uncharted');
+  const st = copy(state);
+  st.sit = { ...sit, took: [...sit.took, by] };
+  return { state: st, events: [`sit:took:${st.sit.took.length}`], find: { k: MINE_FIND_KINDS.indexOf(spot.kind), d: spot.d, by } };
+}
+
+/**
  * BUNNYFALL (2026-12-03, deep caverns): somebody reached hall `op.h` - its rope from the mouth is down for the reset.
  * @param {MineState} state
  * @param {any} op
@@ -380,5 +419,8 @@ function reachOp(state, op, none) {
   if ((state.reached ?? []).includes(h)) return { state, events: [] };
   const st = copy(state);
   st.reached = [.../** @type {number[]} */ (st.reached), h].sort((a, b) => a - b);
-  return { state: st, events: [`hall:${h}`] };
+  // BUNNYFALL (2026-12-12, mine situations): rival prospectors set upon whoever first reaches their hall
+  const sit = cavernOf(state).sit, events = [`hall:${h}`];
+  if (sit?.kind === 'rivals' && sit.h === h) events.push(`rivals:${sit.s}:${sit.c}:${MINE_SIT.rivalsBase + tierLaw(st, sit.s).wave}`);
+  return { state: st, events };
 }

@@ -81,6 +81,9 @@ export const CONTENT = Object.freeze({
   // Off: mines have no traits (net/mine/mineTraits.js) - no Brittle, Echoing, Infested, Haunted, Orc-held or Settled
   // mine and no trait line at an entrance; the relay, the page and the account service all read it.
   mineTraits: true,
+  // Off: caverns have no situations (net/mine/mineSituations.js) - no old Society drill, geode, rival prospectors or
+  // survey post; the relay, the page and the account service all read it.
+  mineSituations: true,
   // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
   merchantCounter: true,
   // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.

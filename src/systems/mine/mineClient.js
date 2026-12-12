@@ -4,6 +4,7 @@ import { MINE_WOOD_STRENGTH, MINE_ROT_WOOD } from '../../net/mine/mineBrain.js';
 import { drillReading, mineOreKey, mineOreLeft, oreRunsLeft } from '../../net/mine/mineDrill.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { MINE_TRAIT_WORDS } from './mineTraitText.js';
+import { mineFindPaid, MINE_SIT_TEXT } from './mineSituationStand.js';
 
 export const HAUL_RETRY_MS = Object.freeze([1500, 4000, 10000]);
 
@@ -86,7 +87,7 @@ const WARN_WORDS = Object.freeze({ 'warn:dust': MINE_CLIENT_TEXT.dust, 'warn:cre
 const woodOf = (/** @type {string} */ key) => key.slice('plank:'.length);
 const WOODS = Object.freeze(Object.keys(MINE_WOOD_STRENGTH).sort((a, b) => MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (b)] - MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (a)]));
 
-/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null, warnS?: number }} deps */
+/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, claimFind?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null, warnS?: number }} deps */
 export function createMineClient(deps) {
   const nowMs = deps.nowMs ?? (() => performance.now());
   const L = deps.layout;
@@ -112,7 +113,8 @@ export function createMineClient(deps) {
   const TRANSIENT = new Set(['offline', 'server', 'busy', 'maintenance', 'no-gate-key', 'seq', 'lease']);
   async function haul(/** @type {string} */ r) {
     // BUNNYFALL (2026-12-03, cavern boss): a receipt of Vaskarra's (b1.) is paid at her route, said as her hoard
-    const widow = r.startsWith('b1.'), claim = widow ? deps.claimWidow : deps.claim;
+    // BUNNYFALL (2026-12-12, mine situations): a find's share (f1.) at its own route
+    const widow = r.startsWith('b1.'), find = r.startsWith('f1.'), claim = widow ? deps.claimWidow : find ? deps.claimFind : deps.claim;
     try {
       let a = await claim?.(r);
       for (let i = 0; i < HAUL_RETRY_MS.length && a && !a.ok && TRANSIENT.has(String(a.error)); i++) {
@@ -120,7 +122,8 @@ export function createMineClient(deps) {
         a = await claim?.(r);
       }
       const paid = a?.data?.paid ?? 0;
-      if (a?.ok && paid > 0 && widow) {
+      if (a?.ok && find && a.data?.why !== 'claimed') { deps.say(mineFindPaid(a.data ?? {}, oreName)); deps.sound?.('haul'); }
+      else if (a?.ok && paid > 0 && widow) {
         deps.say(MINE_CLIENT_TEXT.widowHoard(paid, oreName(a.data.ore), Number(a.data.xp ?? 0)));
         if (a.data.mech > 0) deps.say(MINE_CLIENT_TEXT.widowMech());
         deps.sound?.('haul');
@@ -142,6 +145,7 @@ export function createMineClient(deps) {
     heard(/** @type {any} */ m) {
       if (m?.k === 'rc' && typeof m.r === 'string') { void haul(m.r); return; }
       if (m?.k === 'no' && (m.e === 'spent' || m.e === 'no-gas')) return;   // a gas pocket's blast is sent unasked
+      if (m?.k === 'no' && MINE_SIT_TEXT.refused(m.e)) { deps.say(/** @type {string} */ (MINE_SIT_TEXT.refused(m.e))); return; }
       if (m?.k === 'no') { const said = m.e === 'sealed' ? MINE_CLIENT_TEXT.sealed() : lastAsk === 'prop' && m.e === 'taken' ? MINE_CLIENT_TEXT.taken() : MINE_CLIENT_TEXT.refused(m.e); if (said) deps.say(said); return; }
       if (m?.k !== 'st' || !m.st) return;
       st = m.st;
