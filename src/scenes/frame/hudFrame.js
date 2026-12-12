@@ -61,7 +61,7 @@ export function createHudFrame(shared) {
   };
   const travelActions = {
     map: () => toggleTravelMap(),
-    camp: () => travelControlUI?.closeWindow(),
+    camp: () => { travelControlUI?.closeWindow(); shared.camps?.offerRoadCamp?.({ worn: false }); },   // stop and pitch camp (travel/journeyStamina.js)
     exit: () => travelControlUI?.cancelWindow(),
   };
   function frameHudPhase(now, dt) {

@@ -125,7 +125,7 @@ export class TravelControlUI {
     if (!inRect(CONTROL_RECTS.panel, px, py)) return false;
     audio.playOneShot(SOUND.ButtonClick, 1);
     if (inRect(CONTROL_RECTS.map, px, py)) { this.deps.onOpenMap?.(); return true; }
-    if (inRect(CONTROL_RECTS.camp, px, py)) { this.closeWindow(); return true; }
+    if (inRect(CONTROL_RECTS.camp, px, py)) { this.closeWindow(); this.deps.onCamp?.(); return true; }
     if (inRect(CONTROL_RECTS.exit, px, py)) { this.cancelWindow(); return true; }
     return true;
   }

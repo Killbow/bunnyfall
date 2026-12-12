@@ -4711,6 +4711,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     showHealthStatus: () => hudCtx.showStatus?.(),
     say: (line) => townTalk.say(line),
     messageBox: (line) => messageBox(line),
+    offerCamp: () => camps.offerRoadCamp(),
     setTimeScale: (n) => { const held = worldTimeScale() < travelAsked; travelAsked = n; if (!held || n < worldTimeScale()) setWorldTimeScale(n); },
     now: () => performance.now() / 1000,
     worldTimeNow: () => worldMinutes(),
