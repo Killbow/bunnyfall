@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, cliffQuiet, setCliffCorridors, indexRivers, CLIFF_CLEAR, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX, RIVER_BANK_TOWN } from '../src/world/riverField.js';
+import { encodeRivers, decodeRivers, setRiverSource, riverAt, riverCarve, riversNearPixel, waterNear, waterInBox, cliffQuiet, setCliffCorridors, indexRivers, buildRiverSnowMask, CLIFF_CLEAR, RIVER_TILE, RIVER_BANK, RIVER_BANK_MAX, RIVER_BANK_TOWN } from '../src/world/riverField.js';
 import { WALK_RISE } from '../src/travel/passSteer.js';
 
 const deflate = (b) => new Uint8Array(zlib.deflateRawSync(b, { level: 9 }));
@@ -163,4 +163,13 @@ test('cliffQuiet: no cliff over a river and its near banks, fading back to full 
   assert.equal(cliffQuiet(T + 50, T + 10 + CLIFF_CLEAR[2] / 2 - 0.1), 0, 'a corridor alone');
   setCliffCorridors(null);
   assert.equal(cliffQuiet(T + 50, T), 1, 'corridors cleared');
+});
+
+test('buildRiverSnowMask: 129x129 vertex-aligned mask agrees across adjacent pixel seams', () => {
+  setRiverSource(decodeRivers(encodeRivers(net(), deflate), inflate));
+  const px = Math.floor(T / 128), py = 500 - Math.floor(T / 128);
+  const a = buildRiverSnowMask(px, py), b = buildRiverSnowMask(px + 1, py);
+  assert.ok(a && b && a.length === 129 * 129 && b.length === 129 * 129, 'both pixels produce 129x129 masks');
+  for (let y = 0; y < 129; y++) assert.equal(a[y * 129 + 128], b[y * 129], `east seam matches at row ${y}`);
+  setRiverSource(null);
 });

@@ -15,8 +15,11 @@ export const FALL_DROP = 6.4;
 export const RAPID_SLOPE = 0.5;
 /** River widths by class in metres, from the class's smallest to its largest water. */
 export const WIDTH_M = Object.freeze([[2, 6], [10, 30], [40, 120]]);
-/** A mouth widens and eases to the sea over its last 1.5 km. */
+/** A mouth widens and eases to the sea over its last 1.5 km, up to this drop above sea level (units: 20 m). */
 export const MOUTH_M = 1500;
+export const MOUTH_MAX_DROP = 16;
+/** Default max hollow-fill breach depth (units: 70 m) before a closed basin terminates at an interior sink. */
+export const MAX_BREACH_DEFAULT = 56;
 
 /**
  * Drainage: every cell's way down (rec, -1 at an outlet), the cells it gathers (area, itself included) and an order in
@@ -83,6 +86,44 @@ export function drainage(h0, W, H, outlet) {
   return { rec, area, order, h };
 }
 
+/**
+ * Drainage with a cap on how deeply a closed hollow may fill and breach a higher ridge. Any filled component deeper
+ * than `maxBreach` (unless protected by `keepThrough`) gets an interior sink at its lowest cell and drains inward.
+ * @param {Float32Array} h0 @param {number} W @param {number} H @param {(i: number) => boolean} outlet
+ * @param {number} [maxBreach] @param {Uint8Array | null} [keepThrough]
+ */
+export function boundedDrainage(h0, W, H, outlet, maxBreach = MAX_BREACH_DEFAULT, keepThrough = null) {
+  if (!(maxBreach > 0 && Number.isFinite(maxBreach))) return { ...drainage(h0, W, H, outlet), sinks: new Uint8Array(W * H) };
+  const N = W * H, sinks = new Uint8Array(N), vis = new Uint8Array(N), queue = new Int32Array(N);
+  let d = drainage(h0, W, H, outlet);
+  for (let pass = 0; pass < 6; pass++) {
+    vis.fill(0);
+    let added = 0;
+    for (let i = 0; i < N; i++) {
+      if (vis[i] || !(d.h[i] - h0[i] > 1e-3)) continue;
+      let qh = 0, qt = 0, maxFill = 0, minCell = i, minH = h0[i], locked = false;
+      vis[i] = 1; queue[qt++] = i;
+      while (qh < qt) {
+        const c = queue[qh++], fill = d.h[c] - h0[c];
+        if (fill > maxFill) maxFill = fill;
+        if (h0[c] < minH) { minH = h0[c]; minCell = c; }
+        if (keepThrough && keepThrough[c]) locked = true;
+        const x = c % W, y = (c / W) | 0;
+        for (let k = 0; k < 8; k++) {
+          const nx = x + N8x[k], ny = y + N8y[k];
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const j = ny * W + nx;
+          if (!vis[j] && d.h[j] - h0[j] > 1e-3) { vis[j] = 1; queue[qt++] = j; }
+        }
+      }
+      if (maxFill > maxBreach && !locked && !sinks[minCell]) { sinks[minCell] = 1; added++; }
+    }
+    if (!added) break;
+    d = drainage(h0, W, H, (i) => outlet(i) || sinks[i] === 1);
+  }
+  return { ...d, sinks };
+}
+
 /** The class of a cell's water: 0 stream, 1 river, 2 great river, -1 none. */
 const classOf = (a, t) => (a >= t.great ? 2 : a >= t.river ? 1 : a >= t.stream ? 0 : -1);
 
@@ -139,15 +180,26 @@ export function traceNetwork(drain, W, H, at, t, floor) {
  * @returns {{ reaches: Array<{ id: number, cls: number, pts: Float32Array, down: number }>, falls: Array<object> }}
  */
 export function settleSurfaces(reach, groundAt, seaLevel, endsAtSea, startMax = Infinity) {
-  const p = Float32Array.from(reach.pts), n = p.length / 5;
+  let p = Float32Array.from(reach.pts), n = p.length / 5;
   const dirAt = (k) => {
     const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
     const dx = p[5 * b] - p[5 * a], dy = p[5 * b + 1] - p[5 * a + 1], L = Math.hypot(dx, dy) || 1;
     return [dx / L, dy / L];
   };
-  for (let k = 0; k < n; k++) {
+  const bankAt = (k) => {
     const [dx, dy] = dirAt(k), half = p[5 * k + 2] / 2, x = p[5 * k], y = p[5 * k + 1];
-    let s = Math.min(groundAt(x, y), groundAt(x - dy * half, y + dx * half), groundAt(x + dy * half, y - dx * half)) - 0.4;
+    return Math.min(groundAt(x, y), groundAt(x - dy * half, y + dx * half), groundAt(x + dy * half, y - dx * half));
+  };
+  if (endsAtSea && n > 2) {
+    // End a sea-bound reach at the first shoreline point where its banks meet sea level, not over submerged seabed.
+    let end = n - 1;
+    while (end > 1 && bankAt(end - 1) <= seaLevel) end--;
+    if (end < n - 1) { p = p.slice(0, 5 * (end + 1)); n = end + 1; }
+  }
+  for (let k = 0; k < n; k++) {
+    const minBank = bankAt(k);
+    let s = minBank - 0.4;
+    if (s < seaLevel) s = seaLevel;
     if (k && s > p[5 * k - 1]) s = p[5 * k - 1];
     else if (!k && s > startMax) s = startMax;
     p[5 * k + 4] = s;
@@ -159,12 +211,25 @@ export function settleSurfaces(reach, groundAt, seaLevel, endsAtSea, startMax = 
     const cap = p[b] + RAPID_SLOPE * Math.hypot(p[5 * k + 5] - p[5 * k], p[5 * k + 6] - p[5 * k + 1]);
     if (p[a] > cap) p[a] = cap;
   }
-  if (endsAtSea) {
+  if (endsAtSea && n > 0) {
+    // A sea-bound reach never sits below sea level.
+    for (let k = 0; k < n; k++) if (p[5 * k + 4] < seaLevel) p[5 * k + 4] = seaLevel;
+    const pre = new Float32Array(n);
+    for (let k = 0; k < n; k++) pre[k] = p[5 * k + 4];
+    // Ease and widen only across the lowland estuary downstream of any coastal cliff drop.
     let along = 0;
     for (let k = n - 1; k >= 0; k--) {
-      if (k < n - 1) along += Math.hypot(p[5 * k + 5] - p[5 * k], p[5 * k + 6] - p[5 * k + 1]) * SAMPLE_M;
+      if (k < n - 1) {
+        if (pre[k] - pre[k + 1] > FALL_DROP) break;
+        along += Math.hypot(p[5 * k + 5] - p[5 * k], p[5 * k + 6] - p[5 * k + 1]) * SAMPLE_M;
+      }
+      if (along > MOUTH_M) break;
+      const above = pre[k] > seaLevel ? pre[k] - seaLevel : 0;
+      if (above > MOUTH_MAX_DROP) {
+        if (k === n - 1) p[5 * k + 4] = seaLevel;
+        break;
+      }
       const f = smooth01(along / MOUTH_M);
-      const above = p[5 * k + 4] > seaLevel ? p[5 * k + 4] - seaLevel : 0;
       p[5 * k + 4] = seaLevel + above * f;
       p[5 * k + 2] *= 2 - f;
     }
@@ -172,17 +237,21 @@ export function settleSurfaces(reach, groundAt, seaLevel, endsAtSea, startMax = 
   for (let k = 0; k < n; k++) p[5 * k + 3] = p[5 * k + 4] - RIVER_DEPTH[reach.cls];
   const reaches = [], falls = [];
   let from = 0;
-  for (let k = 1; k <= n; k++) {
-    if (k < n && !(p[5 * (k - 1) + 4] - p[5 * k + 4] > FALL_DROP)) continue;
-    reaches.push({ id: reach.id, cls: reach.cls, pts: p.slice(5 * from, 5 * k), down: reach.down });
-    if (k < n) {
-      const [dx, dy] = dirAt(k - 1);
-      falls.push({ reach: reaches.length - 1, at: k - 1 - from, gx: p[5 * (k - 1)], gy: p[5 * (k - 1) + 1], top: p[5 * (k - 1) + 4], foot: p[5 * k + 4], width: p[5 * (k - 1) + 2], dirX: dx, dirY: dy });
+  for (let k = 0; k + 1 < n; k++) {
+    if (!(p[5 * k + 4] - p[5 * (k + 1) + 4] > FALL_DROP)) continue;
+    let end = k + 1;
+    while (end + 1 < n && p[5 * end + 4] - p[5 * (end + 1) + 4] > FALL_DROP) end++;
+    if (k - from + 1 >= 2) {
+      reaches.push({ id: reach.id, cls: reach.cls, pts: p.slice(5 * from, 5 * (k + 1)), down: reach.down });
+      const [dx, dy] = dirAt(k);
+      falls.push({ reach: reaches.length - 1, at: k - from, gx: p[5 * k], gy: p[5 * k + 1], top: p[5 * k + 4], foot: p[5 * end + 4], width: p[5 * k + 2], dirX: dx, dirY: dy });
     }
-    from = k;
+    from = end;
+    k = end - 1;
   }
+  if (n - from >= 2) reaches.push({ id: reach.id, cls: reach.cls, pts: p.slice(5 * from, 5 * n), down: reach.down });
   // Within a split reach, each part drains to the next (ids are given by the caller).
-  return { reaches, falls };
+  return { reaches, falls, endSurf: n > 0 ? p[5 * (n - 1) + 4] : startMax };
 }
 
 function segHit(ax, ay, bx, by, cx, cy, dx, dy) {
@@ -210,8 +279,9 @@ export function crossingsOf(reaches, roads, tracks, spacing, groundAt) {
     const p = r.pts, a = 5 * k, b = a + 5, w = p[a + 2] + (p[b + 2] - p[a + 2]) * t, surf = p[a + 4] + (p[b + 4] - p[a + 4]) * t;
     const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, reach = w / 2 + 3;
     const bank = (groundAt(x - ux * reach, y - uy * reach) + groundAt(x + ux * reach, y + uy * reach)) / 2;
-    const deck = kind === 'ford' ? surf : Math.max(kind === 'bridge-high' || kind === 'footbridge' ? 0 : bank, surf + CLEAR[kind]);
-    return { gx: x, gy: y, dirX: ux, dirY: uy, kind, span: w * 1.3 + 4, deck };
+    const finalKind = kind === 'ford' && bank - surf > 6 ? 'bridge-timber' : kind;
+    const deck = finalKind === 'ford' ? surf : Math.max(bank, surf + CLEAR[finalKind]);
+    return { gx: x, gy: y, dirX: ux, dirY: uy, kind: finalKind, span: w * 1.3 + 4, deck };
   };
   reaches.forEach((r) => {
     const p = r.pts, n = p.length / 5, hits = [];
@@ -249,6 +319,36 @@ export function crossingsOf(reaches, roads, tracks, spacing, groundAt) {
     }
   });
   return out;
+}
+
+const CROSSING_RANK = Object.freeze({ 'bridge-high': 5, 'bridge-stone': 4, 'bridge-timber': 3, footbridge: 2, ford: 1 });
+
+/**
+ * Drops stacked duplicate crossings across reaches within `minDist` samples, keeping the stronger crossing kind.
+ * @param {Array<{ gx: number, gy: number, dirX: number, dirY: number, kind: string, span: number, deck: number }>} crossings
+ * @param {number} [minDist]
+ */
+export function dedupeCrossings(crossings, minDist = 12) {
+  const ordered = crossings.map((c, i) => ({ c, i, rank: CROSSING_RANK[c.kind] ?? 0 })).sort((a, b) => b.rank - a.rank || a.i - b.i);
+  const grid = new Map(), kept = [], r2 = minDist * minDist;
+  const key = (cx, cy) => cx * 65536 + cy;
+  for (const { c } of ordered) {
+    const cx = Math.floor(c.gx / minDist), cy = Math.floor(c.gy / minDist);
+    let dup = false;
+    for (let dy = -1; dy <= 1 && !dup; dy++) for (let dx = -1; dx <= 1 && !dup; dx++) {
+      for (const prev of grid.get(key(cx + dx, cy + dy)) ?? []) {
+        const vx = c.gx - prev.gx, vy = c.gy - prev.gy;
+        if (vx * vx + vy * vy < r2) { dup = true; break; }
+      }
+    }
+    if (dup) continue;
+    kept.push(c);
+    const k = key(cx, cy);
+    let cell = grid.get(k);
+    if (!cell) grid.set(k, cell = []);
+    cell.push(c);
+  }
+  return kept;
 }
 
 /**

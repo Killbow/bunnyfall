@@ -10,6 +10,7 @@ import { ecoOrigin } from '../world/ecotone.js';
 import { snowCoverAt, SNOW_TILE_ROW0 } from '../render/snowCoverGlsl.js';
 import { snowpackStore } from './snowpackStore.js';
 import { surfaceNormalAt, surfaceNormalFromSamples } from '../world/terrainSurface.js';
+import { riversOnField, waterNear } from '../world/riverField.js';
 
 const _ny = [0, 0, 0];
 // WILD LANDS: the ground normal's y under a point, for the snow a rock face sheds; 1 (keeps every flake) where the
@@ -161,6 +162,7 @@ export function createSnowCoverHost({ renderer, climateAt, mapHeight, stateOf, b
   // `ny` (the ground normal's y) sheds a face's snow as the terrain programs do with rock paint on; callers that do not
   // know it pass nothing and read the flat cover.
   const drawnCover = (px, py, lx, lz, altitude, ny = 1) => {
+    if (riversOnField() && waterNear(px * 128 + lx / 6.4, (500 - py) * 128 + lz / 6.4, 0.45)) return 0;
     const [x, z] = fieldOf(px, py, lx, lz), [ox, oz] = ecoOrigin(px, py);
     return snowCoverAt(coverAtHeight(lineAt(x, z, _l), altitude), lx, lz, ox, oz, ny);
   };

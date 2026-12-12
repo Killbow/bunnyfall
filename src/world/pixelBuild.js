@@ -47,7 +47,7 @@ import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, ter
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
-import { riversOnField, waterNear, waterInBox } from './riverField.js';   // WILD LANDS
+import { riversOnField, waterNear, waterInBox, buildRiverSnowMask } from './riverField.js';   // WILD LANDS
 import { placeLandRocks } from './landRocks.js';
 import { standLandmarks, landmarkBlocksPick, BENCH_MODEL, inLandmarkClearing } from './landmarks/landmarkPixel.js';
 import { landmarkModels } from './landmarks/landmarkClient.js';
@@ -340,6 +340,9 @@ export function createPixelBuild(host) {
     };
     const tilemapTex = renderer.uploadTilemapTexture(tilemapBytes, TERRAIN_TILE_DIM);
     made.tilemapTex = tilemapTex;
+    const riverMaskBytes = riversOnField() ? buildRiverSnowMask(px, py) : null;
+    const riverMaskTex = riverMaskBytes ? renderer.uploadRiverMaskTexture(riverMaskBytes, HEIGHTMAP_DIMENSION) : null;
+    made.riverMaskTex = riverMaskTex;
 
     const flatLog = [], skinBlocks = [];
     const pixelLights = [];
@@ -911,7 +914,7 @@ export function createPixelBuild(host) {
     }
 
     if (rock) await placeLandRocks({ px, py, key, samples, addStatic, late, state: host.state, maps, layer: rock[0], locationRect, wodPicks, roads: terrainGen.roads(), rocks: pixelRocks, keepOff: mouthFootprint(mouthClear), breather });   // WILD LANDS: rocks across the land
-    placeCrossings({ px, py, key, samples, addStatic, late, state: host.state });   // WILD LANDS: bridges and fords
+    placeCrossings({ px, py, key, samples, addStatic, late, state: host.state, woods: host.woods, landforms: host.landformsHere, groundArchive });   // WILD LANDS: bridges and fords
     const pixelTrees = [];
     const jungleGroups = new Map();
     const jungleOk = !!jungle && nature.some((f) => f.jungle != null) && !!(await jungle.door.load());
@@ -1159,7 +1162,7 @@ export function createPixelBuild(host) {
     publishBuilt({
       dfLocation, locBlocks, pixelBoards, pixelDungeonDoors, pixelHomeFrames, pixelGates, key, px, py, snowRec,
       models, wodSpawners, privateersHold, made, staticBatch, locationRect, seasonsGen, homeTown, pixelHomeKeys,
-      pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, tilemap, canopy, fallen,
+      pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, riverMaskTex, tilemap, canopy, fallen,
       groundArchive, windmills, batches, flatAnims, texRemap, pixelLights, pixelHearths, pixelAnimals, pixelSprings,
       climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
       coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
@@ -1188,7 +1191,7 @@ export function createPixelBuild(host) {
   function publishBuilt({
     dfLocation, locBlocks, pixelBoards, pixelDungeonDoors, pixelHomeFrames, pixelGates, key, px, py, snowRec, models,
     wodSpawners, privateersHold, made, staticBatch, locationRect, seasonsGen, homeTown, pixelHomeKeys,
-    pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, tilemap, canopy, fallen,
+    pixelBuildingKeys, homeLookRead, witchDress, witchFloor, beach, terrain, water, tilemapTex, riverMaskTex, tilemap, canopy, fallen,
     groundArchive, windmills, batches, flatAnims, texRemap, pixelLights, pixelHearths, pixelAnimals, pixelSprings,
     climate, samples, nature, tilemapBytes, pixelSeason, flatLog, skinBlocks, statics, groupBatches, groupForest,
     coverItems, groupCover, pixelTrees, vergeNet, groundMid, coverT, townClimateBase, paths, withRoads, bounds,
@@ -1237,7 +1240,7 @@ export function createPixelBuild(host) {
       chapterHalls: pixelChapterHalls,
       bunnyHalls: bunnyHallsOf(dfLocation, locBlocks),
       beach: beach ?? null,
-      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, tilemap, groundArchive, waterArchive: climate.groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen, floor: floorDrawOf(canopy, climate.natureArchive),
+      ruinKeys: pixelRuinKeys, cromwarkDamage, wasteR, px, py, terrain, rock, water, tilemapTex, riverMaskTex, tilemap, groundArchive, waterArchive: climate.groundArchive, models, windmills, batches, flatAnims, texRemap, lights: pixelLights, hearths: pixelHearths, animals: pixelAnimals, springs: pixelSprings, skyBase: climate.skyBase, samples, natureCount: nature.length, canopy, fallen, floor: floorDrawOf(canopy, climate.natureArchive),
       tilemapBytes, season: pixelSeason,
       _snow: snowSeen,
       _skin: snowSeen ? { log: flatLog, blocks: skinBlocks, statics: remapAsked(texRemap) ? statics : null, batches: groupBatches, forest: groupForest, cover: coverItems.slice(groupCover), trees: pixelTrees, vergeNet, groundMid, usesSeason: models.length > 0 || dfLocation != null, climate, coverT } : null,

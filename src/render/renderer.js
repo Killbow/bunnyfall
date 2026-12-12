@@ -929,10 +929,16 @@ void main() {
   vec4 ew = ecoWeights(vLocalXZ);   // ECOTONE1: the border's shares, once (AUDIT PRECIP GROUND-6: the snow crosses it by the same)
   tex = ecotone(tex, ew, vec3(tuv, float(layer)), gx, gy);   // ECOTONE1: a border's ground, its neighbours' share
   tex *= landTone(vLocalXZ / 6.4);   // WILD LANDS: a slow tone so the tiles' repeat does not read (render/rockPaintGlsl.js)
-  float snowC = snowCover(vLocalXZ, vWorldPos.y, gx, gy);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
-  snowC *= snowSlopeHold(normalize(vNormal).y);   // WILD LANDS: a rock face sheds its snow (1 with rock paint off)
+  float rawSnow = snowCover(vLocalXZ, vWorldPos.y, gx, gy) * riverSnowHold(vLocalXZ, uTileSize);
+  float snowC = rawSnow * snowSlopeHold(normalize(vNormal).y);   // PRECIP4: the snow the ground keeps (the bed below reads it too)
   tex = snowGround(tex, ew, snowC, vec3(tuv, float(layer)), gx, gy);
   tex = rockPaint(tex, ew, normalize(vNormal), vWorldPos, vLocalXZ);   // WILD LANDS: rock faces, scree and strata (render/rockPaintGlsl.js)
+  if (uRockOn > 0.5 && rawSnow > 0.05) {
+    float nyS = normalize(vNormal).y;
+    float ledge = 0.55 + 0.45 * ecoNoise(vLocalXZ / 6.4, 2, 0x534e4f58u);
+    float drape = rawSnow * smoothstep(0.32, 0.78, nyS * ledge + 0.12) * (1.0 - snowC);
+    if (drape > 0.0) tex = snowGround(tex, ew, drape, vec3(tuv, float(layer)), gx, gy);
+  }
   tex = forestFloor(tex, vLocalXZ, normalize(vNormal).y);   // WILD FORESTS: dark litter under a thick stand (render/forestFloorGlsl.js)
   tex = scorched(tex, layer, vLocalXZ);   // BUNNYFALL: the reach's burnt ground (render/scorchGlsl.js)
   ${waterBedMix()}
@@ -1245,7 +1251,7 @@ import { ecotoneGlsl, ECO_UNITS } from './ecotoneGlsl.js';
 import { rockPaintGlsl, ROCK_UNIT } from './rockPaintGlsl.js';
 import { forestFloorGlsl } from './forestFloorGlsl.js';
 import { SCORCH_GLSL } from './scorchGlsl.js';
-import { snowCoverGlsl, TWIN_LAYERS, SNOW_LINES_UNIT } from './snowCoverGlsl.js';
+import { snowCoverGlsl, TWIN_LAYERS, SNOW_LINES_UNIT, RIVER_MASK_UNIT } from './snowCoverGlsl.js';
 import { SNOW_VS, snowTerrainFs, SNOW_UNITS, SNOW_LAYER, snowSurfaceRise } from './snowfallGlsl.js';
 import { GLOW_SPRITE_VS, GLOW_SPRITE_FS, GLOW_FIELD_VS, GLOW_FIELD_FS, GLOW_FIELDS_MAX, GLOW_REACH_MAX, glowFieldReach, GLOW_MESH_FS, GLOW_CLOCK_PERIOD, GLOW_CHARGE_PULL, GLOW_DRAWS_MAX, GLOW_DEPTH_FLOOR, glowUnit, glowMeshVs, glowRingDraws } from './weaponGlowGlsl.js';
 
@@ -1871,6 +1877,8 @@ export class Renderer {
     this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
     this.tFloor = { on: gl.getUniformLocation(this.terrainProgram, 'uFloorOn'), lat: gl.getUniformLocation(this.terrainProgram, 'uFloorLat'), litter: gl.getUniformLocation(this.terrainProgram, 'uFloorLitter') };
     this._tFloorOn = null; this._tFloorLat = null;
+    this.tRiverMask = { on: gl.getUniformLocation(this.terrainProgram, 'uRiverMaskOn'), tex: gl.getUniformLocation(this.terrainProgram, 'uRiverMask') };
+    this._tRiverMaskOn = null; this._tRiverMaskTex = null;
     this.tULightDir = gl.getUniformLocation(this.terrainProgram, 'uLightDir');
     this.tUAmbient = gl.getUniformLocation(this.terrainProgram, 'uAmbient');
     this.tUSunScale = gl.getUniformLocation(this.terrainProgram, 'uSunScale');
@@ -2449,6 +2457,7 @@ export class Renderer {
     this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
     this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
     this._tFloorOn = null; this._tFloorLat = null;
+    this._tRiverMaskOn = null; this._tRiverMaskTex = null;
     // The frame blocks bind lane images on units 8 to 14 and trust them until the stamp moves, so forget them too.
     this._frameStamp++;
   }
@@ -5667,6 +5676,21 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     return tex;
   }
+  uploadRiverMaskTexture(bytes, dim) {
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    this._activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    this._tex0Bound = null;
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, dim, dim, 0, gl.RED, gl.UNSIGNED_BYTE, bytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    return tex;
+  }
   writeTilemapTexture(tex, bytes, dim) {
     const gl = this.gl;
     this._activeTexture(gl.TEXTURE0);
@@ -5975,7 +5999,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
   }
 
   // `rock` is the draw's Int32Array(6): four rock layers (world/rockPaint.js rockPickOf) and the pixel's first world tile, or null for the ground as it was.
-  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null, floor = null) {
+  drawTerrain(surface, modelMatrix, arrayTex, tilemapTex, tileSize, clip = false, eco = null, snow = null, rock = null, floor = null, riverMaskTex = null) {
     this._close2D();
     const gl = this.gl;
     if (!!clip !== this._terrainClip) this._terrainVariant(!!clip);
@@ -6018,6 +6042,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
         gl.uniform3i(this.tSnow.Win, sf.origin[0], sf.origin[1], sf.side);
       }
       gl.uniform1i(this.tRock.arr, ROCK_UNIT);
+      gl.uniform1i(this.tRiverMask.tex, RIVER_MASK_UNIT);
       if (this._rockTex) {
         this._activeTexture(gl.TEXTURE0 + ROCK_UNIT);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._rockTex);
@@ -6042,6 +6067,16 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       const on = floor ? 1 : 0;
       if (this._tFloorOn !== on) { gl.uniform1f(this.tFloor.on, on); this._tFloorOn = on; }
       if (floor && this._tFloorLat !== floor.lat) { gl.uniform4uiv(this.tFloor.lat, floor.lat); gl.uniform3fv(this.tFloor.litter, floor.litter); this._tFloorLat = floor.lat; }
+    }
+    { // WILD LANDS: river and lake channels shed ground snow
+      const on = riverMaskTex ? 1 : 0;
+      if (this._tRiverMaskOn !== on) { gl.uniform1f(this.tRiverMask.on, on); this._tRiverMaskOn = on; }
+      if (riverMaskTex && this._tRiverMaskTex !== riverMaskTex) {
+        this._activeTexture(gl.TEXTURE0 + RIVER_MASK_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, riverMaskTex);
+        this._activeTexture(gl.TEXTURE0);
+        this._tRiverMaskTex = riverMaskTex;
+      }
     }
     if (eco) {
       const shadow = (this._tEcoTex ??= [null, null, null]);

@@ -2286,6 +2286,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       if (m.staticBatch) renderer.destroyMesh(m.staticBatch);
       for (const o of m.ownMeshes ?? []) renderer.destroyMesh(o);
       if (m.tilemapTex) renderer.gl.deleteTexture(m.tilemapTex);
+      if (m.riverMaskTex) renderer.gl.deleteTexture(m.riverMaskTex);
       for (const b of m.batches ?? []) renderer.destroyBatch(b);
       trees.releasedBuild(m);
       for (const w of m.windmills ?? []) { w.hum?.stop(); w.hum = null; }
@@ -2313,7 +2314,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
     breather, buildingDoors, built, chapterSheet, climates3x3, collider, cpuModels, deepWaters, destroyPixel,
     dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, wildForests, gateClearSweep, getTexture, getWindmillMeshes,
-    halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, labGrass, landform, rockPaint, livingArmOf, livingAshore,
+    halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, labGrass, landform, landformsHere, rockPaint, livingArmOf, livingAshore,
     livingBaseRate, livingCarriedOf, livingChapterOf, livingCrews, livingCycleOf, livingDeadAt, livingFlatOf,
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownsIndex, livingTripsOf, loadGroundSet, lookOfHome,
     jungle, lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
@@ -2411,6 +2412,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (p.staticBatch) { renderer.destroyMesh(p.staticBatch); p.staticBatch = null; }
     for (const m of p.ownMeshes ?? []) renderer.destroyMesh(m);
     renderer.gl.deleteTexture(p.tilemapTex);
+    if (p.riverMaskTex) renderer.gl.deleteTexture(p.riverMaskTex);
     gatherHost?.onDestroyed(p);
     for (const b of p.batches) renderer.destroyBatch(b);
     for (const w of p.windmills ?? []) { w.hum?.stop(); w.hum = null; }

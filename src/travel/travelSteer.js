@@ -307,25 +307,33 @@ export function steerDrive(steer, drive, worldX, worldZ, autopilot, frame, probe
   const inp = steer.input;
   inp.key = autopilot;
   inp.x = worldX / r; inp.z = worldZ / r;
-  const to = passSteerTarget(steer, autopilot, worldX, worldZ, autopilot.steerTarget ?? autopilot.destinationCentre, !!frame.cart);   // WILD LANDS: passes and crossings
+  const goal = autopilot.steerTarget ?? autopilot.destinationCentre;
+  const to = passSteerTarget(steer, autopilot, worldX, worldZ, goal, !!frame.cart);   // WILD LANDS: passes and crossings
+  const detour = to !== goal;
+  if (steer._wasDetour && !detour && !autopilot.path && typeof autopilot.setNewYaw === 'function') {
+    autopilot.setNewYaw(worldX, worldZ);
+    drive.yaw = autopilot.yaw;
+  }
+  steer._wasDetour = detour;
   inp.tx = to.x / r;
   inp.tz = to.z / r;
-  inp.pathed = !!autopilot.path;
+  inp.pathed = !!autopilot.path && !detour;
   // A pathed leg limits its look-ahead to the end of the current run, since a street turns because a building sits
   // at the corner.
-  inp.goal = (inp.pathed ? Math.hypot(to.x - worldX, to.z - worldZ) : rectDistance(autopilot.destinationWorldRect, worldX, worldZ)) / r;
+  inp.goal = (inp.pathed || detour ? Math.hypot(to.x - worldX, to.z - worldZ) : rectDistance(autopilot.destinationWorldRect, worldX, worldZ)) / r;
   inp.manual = !!frame.strafe;
   // While strafe is held on a pathed leg, the drive uses `runYaw`, so line pursuit does not pull the body back
   // toward the path.
   if (inp.manual && inp.pathed && autopilot.runYaw != null) drive.yaw = autopilot.runYaw;
-  inp.yaw = drive.yaw * DEG;
+  const dx = to.x - worldX, dz = to.z - worldZ;
+  inp.yaw = detour && !inp.manual && dx * dx + dz * dz > 1e-8 ? Math.atan2(dx, dz) : drive.yaw * DEG;
   const force = Math.max(0, drive.forward);
   inp.reach = travelFrameReach(frame.speed, frame.dt, frame.scale) * force;
   inp.quantum = Math.max(0, frame.speed) * Math.max(0, frame.scale) * FIXED_DT * force;
   inp.asked = frame.asked;
   const out = steer.step(inp, probe, steer.output);
-  out.stop = passSteerStop(steer, out.stop, worldX, worldZ, to, !!frame.cart);   // WILD LANDS: blocked? the way through
-  if (out.deflected) drive.yaw = out.yaw / DEG;
+  out.stop = passSteerStop(steer, out.stop, worldX, worldZ, goal, !!frame.cart);   // WILD LANDS: blocked? the way through
+  if (out.deflected || (detour && !inp.manual)) drive.yaw = out.yaw / DEG;
   drive.forward *= out.forward;
   return out.stop;
 }

@@ -483,8 +483,8 @@ export const nativePoseRoom = (key) => isCellRoom(key) || isBattleRoom(key) || !
 // A hello in a ground room says its ground number (gl), and the relay refuses less or none while groundGate is on.
 // A change to the ground moves this number, and RELAY_VERSION with it. 2: the baked river carving (world/erosionField.js).
 // 3: cliffs and pass lanes (world/cliffForms.js). 4: the walked floor on the drawn surface's triangles, not a bilinear
-// blend (world/terrainHeightWorld.js).
-export const GROUND_LAW = 4;
+// blend (world/terrainHeightWorld.js). 5: the river rebake and graded bridge approaches (world/terrainGen.js).
+export const GROUND_LAW = 5;
 export const GROUND_LAW_WIRE_MAX = 65535;
 export const groundRoom = (key) => isLayered(key) || nativePoseRoom(key);
 // A close reason is at most 123 bytes, so the words for the player ride the error frame before it.
@@ -811,7 +811,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world296: Engine Fall's `ah` word, a fighter's companions and summons striking the Orrery Heart from their own purse
 // (ENGINE_ALLY_RELAY_MIN, server/src/world/engineFall.js).
 // world297: ground law 4, the walked floor on the drawn surface's triangles (world/terrainHeightWorld.js).
-export const RELAY_VERSION = 'world298';
+export const RELAY_VERSION = 'world299';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

@@ -1,8 +1,10 @@
 // The CPU side of buildPixel as one pure function, in its inline order, on a Worker or main thread.
 // The caller runs setLocationTiles first, so the tilemap and the rect enter the job as plain data.
 
-import { generateSamples, ghostSampler, HEIGHTMAP_DIMENSION } from './terrainSampler.js';
-import { buildTerrainGrid, convertTilemap } from './terrainSurface.js';
+import { generateSamples, ghostSampler, HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT, STREAMING_TERRAIN_SCALE } from './terrainSampler.js';
+import { buildTerrainGrid, convertTilemap, surfaceHeightAt } from './terrainSurface.js';
+import { riversOnField, riversNearPixel } from './riverField.js';
+import { planGroundAt, planCrossing, MAX_RAMP_RUN } from './crossingPlan.js';
 import { assignTiles, blendLocationTerrain, calcAvgMaxHeight, generateTileData } from './terrainTiles.js';
 import { layoutNature } from './terrainNature.js';
 import { jungleLayout, jungleWhole, jungleKeepOf } from './jungleNature.js';
@@ -56,9 +58,14 @@ export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locat
       corners: { road: c(roads.roads), track: c(roads.tracks), river: c(roads.rivers), stream: c(roads.streams) },
       paths,
     });
+    const bridgeSpans = riversOnField() ? clearRoadUnderBridges(tilemap, samples, px, py, woods, landforms, hasLocation ? locationRect : null) : null;
     // Road smoothing runs after the paint and before the grid is built from the samples.
     if (roads.smooth !== false) smoothRoadHeights(samples, tilemap, 129, hasLocation ? locationRect : null);
     if (roads.smooth !== false && classic) smoothRoadHeights(classic, tilemap, 129, locationRect);
+    if (bridgeSpans?.length && roads.smooth !== false) {
+      gradeBridgeApproaches(samples, bridgeSpans, hasLocation ? locationRect : null);
+      if (classic) gradeBridgeApproaches(classic, bridgeSpans, hasLocation ? locationRect : null);
+    }
   }
   if (jungle) paths = paintJungleTrails(tileData, tilemap, paths, { px, py, nine: jungle.nine, whole: jungleWhole(jungle.nine), rect: hasLocation ? locationRect : null });
   assignTiles(tileData, tilemap, true);
@@ -114,4 +121,77 @@ export function restrideGrid({ woods, px, py, stride = 1, samples, landform = fa
 export function gridBed(grid, bytes, stride = 1, halo = null) {
   const carved = waterBedOf(grid, bytes, { stride, halo });
   return carved ? { depths: carved.depths, sheetDepths: carved.sheetDepths, positions: carved.ground.positions, normals: carved.ground.normals, halo } : null;
+}
+
+const WORLD_H_M = MAX_TERRAIN_HEIGHT * STREAMING_TERRAIN_SCALE;
+const SAMPLE_M = 6.4;
+
+function clearRoadUnderBridges(tilemap, samples, px, py, woods, landforms, rect = null) {
+  const seen = new Set();
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+    for (const c of riversNearPixel(px + ox, py + oy).crossings) seen.add(c);
+  }
+  if (!seen.size) return null;
+  const groundAt = planGroundAt(px, py, samples, woods, landforms ? () => landforms : null);
+  const spans = [];
+  for (const c of seen) {
+    if (c.kind === 'ford') continue;
+    const cx = c.gx - px * 128, cz = c.gy - (500 - py) * 128;
+    if (cx < -52 || cx > 180 || cz < -52 || cz > 180) continue;
+    const plan = planCrossing(c, px, py, groundAt);
+    const loS = plan.xLo / SAMPLE_M, hiS = plan.xHi / SAMPLE_M;
+    const padPerp = Math.max(1.5, plan.width / (2 * SAMPLE_M) + 0.6);
+    // Each deck end that meets the ground (a valley rim or a ramp's foot) has the ground graded to its planned height.
+    const gradeLo = !!plan.valley || (!!plan.ramps[0] && plan.ramps[0].run < MAX_RAMP_RUN);
+    const gradeHi = !!plan.valley || (!!plan.ramps[1] && plan.ramps[1].run < MAX_RAMP_RUN);
+    if (gradeLo || gradeHi) {
+      const halfW = c.kind === 'bridge-stone' || c.kind === 'bridge-high' ? 1.5 : 0.9;
+      spans.push({ cx, cz, dx: plan.dx, dy: plan.dy, deckM: plan.deck, loS, hiS, yLo: plan.yLo, yHi: plan.yHi, gradeLo, gradeHi, halfW });
+    }
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+      const i = y * 128 + x;
+      if (tilemap[i] === 0 || (rect && x >= rect.xMin && x < rect.xMax && y >= rect.yMin && y < rect.yMax)) continue;
+      const vx = x + 0.5 - cx, vy = y + 0.5 - cz;
+      const along = vx * plan.dx + vy * plan.dy;
+      if (along < loS || along > hiS) continue;
+      const perp = Math.abs(-vx * plan.dy + vy * plan.dx);
+      if (perp > padPerp) continue;
+      if (surfaceHeightAt(samples, (x + 0.5) * SAMPLE_M, (y + 0.5) * SAMPLE_M) < plan.deckAt(along * SAMPLE_M) - 0.2) tilemap[i] = 0;
+    }
+  }
+  return spans;
+}
+
+const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+function gradeBridgeApproaches(samples, spans, rect = null) {
+  // INSIDE: one sample under the deck end too, so the ground read at the end (between samples) meets it.
+  const APPROACH = 8.5, FEATHER = 2.8, INSIDE = 1;
+  for (const b of spans) {
+    for (const [end, yRel, ok, sign] of [[b.loS, b.yLo, b.gradeLo, -1], [b.hiS, b.yHi, b.gradeHi, 1]]) {
+      if (!ok) continue;
+      const target = (b.deckM + yRel) / WORLD_H_M;
+      const xMin = Math.max(1, Math.floor(b.cx + b.dx * (end + sign * APPROACH * 0.5) - (APPROACH + b.halfW + FEATHER)));
+      const xMax = Math.min(127, Math.ceil(b.cx + b.dx * (end + sign * APPROACH * 0.5) + (APPROACH + b.halfW + FEATHER)));
+      const yMin = Math.max(1, Math.floor(b.cz + b.dy * (end + sign * APPROACH * 0.5) - (APPROACH + b.halfW + FEATHER)));
+      const yMax = Math.min(127, Math.ceil(b.cz + b.dy * (end + sign * APPROACH * 0.5) + (APPROACH + b.halfW + FEATHER)));
+      for (let x = xMin; x <= xMax; x++) for (let y = yMin; y <= yMax; y++) {
+        if (rect && x >= rect.xMin && x < rect.xMax && y >= rect.yMin && y < rect.yMax) continue;
+        const vx = x - b.cx, vy = y - b.cz;
+        const along = vx * b.dx + vy * b.dy;
+        const out = (along - end) * sign;
+        if (out < -INSIDE || out >= APPROACH) continue;
+        const perp = Math.abs(-vx * b.dy + vy * b.dx);
+        if (perp >= b.halfW + FEATHER) continue;
+        const wAlong = out <= 0 ? 1 : 1 - smooth01(out / APPROACH);
+        const wLat = perp <= b.halfW ? 1 : 1 - smooth01((perp - b.halfW) / FEATHER);
+        const edge = Math.min(x, 128 - x, y, 128 - y);
+        const wEdge = edge >= 2 ? 1 : smooth01(edge / 2);
+        const w = wAlong * wLat * wEdge;
+        if (w <= 0) continue;
+        const idx = x * 129 + y;
+        samples[idx] = samples[idx] + (target - samples[idx]) * w;
+      }
+    }
+  }
 }
