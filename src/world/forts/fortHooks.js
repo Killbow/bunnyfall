@@ -1,7 +1,6 @@
 // BUNNYFALL: Forts of Daggerfall's later phases, by their C# names. Phase 1 builds the forts' stone and timber; these
 // pieces need Dungeon Systems (ladders, breakables, movers, ballistas) or are people, traps and quests, and come with
 // the soldiers and quests phases. Each is a no-op until then. Mixed into FortLevel (fortLevel.js).
-/* eslint-disable no-unused-vars */
 export const hookParts = {
   // FortAtmosphere.cs: a breach or postern cell, night torches.
   planSecondEntrance() {},
