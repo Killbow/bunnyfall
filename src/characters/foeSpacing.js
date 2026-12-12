@@ -82,9 +82,14 @@ export function spaceFoes(foes, collider, dt, skip = spacingSkips) {
 export function spaceAcross(pools, collider, dt, skip = spacingSkips) {
   if (!(dt > 0) || !collider?.move || !pools || pools.length < 2) return 0;
   const bodies = [], group = [];
-  pools.forEach((pool, g) => { for (const f of pool ?? []) if (!skip(f)) { bodies.push(f); group.push(g); } });
+  let groups = 0;
+  pools.forEach((pool, g) => {
+    const was = bodies.length;
+    for (const f of pool ?? []) if (!skip(f)) { bodies.push(f); group.push(g); }
+    if (bodies.length > was) groups++;
+  });
   const n = bodies.length;
-  if (n < 2) return 0;
+  if (n < 2 || groups < 2) return 0;
   const push = new Float64Array(n * 2);
   let touched = false;
   for (let i = 0; i < n; i++) {
