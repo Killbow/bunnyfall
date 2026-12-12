@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- New: Forts of Daggerfall quests (off for now, with the forts). A Marshal in each palace of High Rock and Hammerfell sends you after warbands, raider leaders, captives and spies, and can lead a band to take a raider fort for your region. Guilds and other givers sometimes offer a fort quest when a fort is near. Duke Vocco, at a hidden fort, has a long quest of his own about his missing daughter, ending with a unique sword.
 - Changed: Bounty boards pay ten times as much gold (500 to 1,900 a bounty, by tier and pack size) and now add 2 to 6 Welkynd Shards. Hunter's Mark purses rise with them.
 - New: Forts of Daggerfall forts now have people. Town forts are held by soldiers of their region, with archers on the walls and crews on the tower ballistas. Bandit and orc forts are held by their raiders and a named leader; kill the leader and the fort is clear, and his head can be sold to the Bounty Warden in a Hunters' Lodge for 800 to 1,600 gold and some Welkynd Shards. Prisoners can be freed from their cages. A separate setting lets soldiers walk city streets (off by default).
 - New: Forts of Daggerfall (a mod, off by default and not yet online). Turned on, 224 forts stand across High Rock and western Hammerfell: walled keeps over dungeons, fortified towns, desert forts and orc holds, with curtain walls, towers, gatehouses and keeps. A dungeon fort's way down is the cellar entrance by its keep. Their quests come later.

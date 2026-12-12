@@ -32,6 +32,9 @@ import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
 import { legendActionTemplates } from '../legend/legendActions.js';
+import { fortQuestActionTemplates } from '../../mods/forts/quests/fortQuestActions.js';
+import { fortMainQuestActionTemplates } from '../../mods/forts/quests/fortMainQuestActions.js';
+import { installFortQuests } from '../../mods/forts/quests/fortQuestOffers.js';
 import { legendWatchTemplates } from '../legend/legendWatchActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
@@ -344,6 +347,9 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   for (const template of vampireActionTemplates()) machine.registerAction(template);
   for (const template of legendActionTemplates()) machine.registerAction(template);
   for (const template of legendWatchTemplates()) machine.registerAction(template);   // Legend chapter 3: `legend watch sky`
+  // Forts of Daggerfall phase 4 (mods/forts/quests/): the fort actions, the quest list and its pool thinning.
+  for (const template of [...fortQuestActionTemplates(), ...fortMainQuestActionTemplates()]) machine.registerAction(template);
+  installFortQuests();
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);
@@ -589,6 +595,10 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
 
     offerDaedricQuest(questName, summonerFactionId) {
       return offerFlow.offerNamedQuest(questName, summonerFactionId);
+    },
+    /** Forts of Daggerfall: a named fort quest's offer step (mods/forts/quests/fortQuestOffers.js), read again while `retry` refuses it. */
+    offerNamedQuest(questName, factionId = 0, retry = null) {
+      return offerFlow.offerNamedQuest(questName, factionId, { retry });
     },
     offerCovenQuest(factionId, reputation = 0) {
       return offerFlow.offerCovenQuest(factionId, reputation);

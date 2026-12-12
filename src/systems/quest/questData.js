@@ -15,6 +15,7 @@ const modListFiles = {
   ...import.meta.glob('../../../vendor/roleplay-realism/Quests/QuestList-*.txt', { query: '?raw', import: 'default' }),
   ...import.meta.glob('../../../vendor/warm-ashes-ships/Quests/QuestList-*.txt', { query: '?raw', import: 'default' }),
   ...import.meta.glob('../../../vendor/foraging/Quests/QuestList-*.txt', { query: '?raw', import: 'default' }),
+  ...import.meta.glob('../../../vendor/fortsofdaggerfall/QuestList-*.txt', { query: '?raw', import: 'default' }),
 };
 
 const stripBom = (s) => s.replace(/^\uFEFF/, '');

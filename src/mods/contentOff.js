@@ -112,6 +112,9 @@ export const CONTENT = Object.freeze({
   'quests.mods': true,
   // The main quest and Daggerfall's own starters (S*, _BRISIEN, the tutorial).
   'quests.main': true,
+  // Off: Forts of Daggerfall's quests (src/quests/files/FOD*.js, mods/forts/quests/) do not load: no Marshal stands in a
+  // palace, no fort quest joins a giver's pool and Duke Vocco has no work. Needs the mod's Enabled setting as well.
+  'quests.fortsofdaggerfall': false,
   // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
   critters: true,
   // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).
