@@ -126,7 +126,7 @@ export function installPlayerParts(systems, env) {
   };
 
   // ── ballistas ──────────────────────────────────────────────────────────────────────────────────────────────────
-  systems.extras.addBallista = (session, id, parent, localPos, yaw, { manned = false, arc = 120 } = {}) => {
+  systems.extras.addBallista = (session, id, parent, localPos, yaw, { manned = false, arc = 120, bolt: boltKind = 'bolt' } = {}) => {
     if (!(arc > 0 && arc <= 360)) throw new Error('A ballista arc must be above 0 and at most 360 degrees.');
     session.claim(id, 'ballista');
     const b = /** @type {any} */ ({ ...BALLISTA, arc });
@@ -203,7 +203,7 @@ export function installPlayerParts(systems, env) {
       const dir = root.dir([d.x, d.y, d.z]);
       const n = env.scene.node('ballista bolt');
       n.box([0, 0, 0], [0.05, 0.05, 1.1], 'oak', { solid: false }).box([0, 0, 0.55], [0.09, 0.09, 0.12], 'wornIron', { solid: false });
-      const amount = dsDamage(fromPlayer ? 'playerBolt' : 'bolt', env.level(), env.rng);
+      const amount = dsDamage(fromPlayer ? 'playerBolt' : boltKind, env.level(), env.rng);
       const p = systems.launch({
         pos: muzzle, vel: dir.map((v) => v * b.boltSpeed), gravity: b.boltGravity, radius: 0.1, damage: amount, life: b.range / b.boltSpeed + 0.5,
         linger: 4, node: n, align: true, strikes: true, fromPlayer, source: fromPlayer ? 'player' : B.crew,

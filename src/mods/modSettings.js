@@ -140,7 +140,14 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       Enabled: Object.freeze({
         default: false,
         get description() {
-          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled dungeon keeps, fortified towns and orc holds, with towers, gatehouses and keeps. Their people and quests come later.');
+          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled dungeon keeps, fortified towns and orc holds, with towers, gatehouses and keeps, held by soldiers, bandits and orcs. Their quests come later.');
+        },
+      }),
+      // Phase 3: soldiers walking the streets of towns near a fort (TownSoldiers.cs); off while the cities are reworked.
+      TownSoldiers: Object.freeze({
+        default: false,
+        get description() {
+          return t('mods.fortsOfDaggerfall.TownSoldiers.description', 'Soldiers of the region walk the streets of towns, as the forts\' garrisons do.');
         },
       }),
     }),

@@ -147,7 +147,7 @@ export const CREDITS = Object.freeze({
       title: 'Forts of Daggerfall',
       version: '1.3.0',
       author: 'ojgoat11',
-      get what() { return t('credits.forts.what', 'Forts across High Rock and western Hammerfell: walled keeps over dungeons, fortified towns, desert forts and orc holds, built from climate-matched masonry. Its world data and fort builder are ported; the soldiers and quests come later. Off by default.'); },
+      get what() { return t('credits.forts.what', 'Forts across High Rock and western Hammerfell: walled keeps over dungeons, fortified towns, desert forts and orc holds, built from climate-matched masonry. Its world data, fort builder, soldiers, lords and Bounty Warden are ported, with the sprites of its Forts of Daggerfall Sprites pack; the quests come later. Off by default.'); },
       get terms() { return t('credits.forts.terms', 'The mod ships no licence file; its terms are to be checked on the mod\u2019s page before it is switched on for everyone.'); },
       get contact() { return t('credits.contact.manifest', '{contact}', { contact: 'ojgoat11, the mod\u2019s author on Nexus Mods' }); },
       vendor: Object.freeze(['fortsofdaggerfall']),

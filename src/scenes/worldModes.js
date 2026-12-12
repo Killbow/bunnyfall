@@ -525,6 +525,7 @@ import { chairSeatOf, chairProbeOver, CHAIR_KIND, CHAIR_FLOOR_STEP } from '../wo
 import { isLampKeeper, lampLines, LAMP_TEXT, createLampTitle } from '../world/lampKeeper.js';   // LAMP-KEEPER II: a shop's keeper standing as the lamp, its words and its title
 import { bunnyGuildOfFaction, hallTypeOf } from '../guilds/bunnyGuilds.js';   // BUNNY-GUILDS: Bunnyfall's guild halls
 import { bunnyClerkName, openBunnyHall } from '../guilds/bunnyHall.js';
+import { bountyWardenHall, bountyWardenView } from '../mods/forts/people/bountyWarden.js';
 import { fortuneTempleHook } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 import { bunnyHallServices, bunnyTavernRows } from '../guilds/bunnyServices.js';   // BUNNY-GUILDS: the guilds' services
 import { BardPerformanceWindow, NOTES as BARD_NOTES, bardPerformanceTitle } from '../ui/bardPerformanceWindow.js';   // BUNNY-GUILDS: the Bards' performance   // BUNNY-GUILDS: the hall's clerk
@@ -4560,6 +4561,7 @@ export function createWorldModes(host) {
       openBunnyHall(pn.bunnyClerk, playerEntity, (view) => townTalk?.showOverlay?.(new ChoiceWindow(view)), services);
       return;
     }
+    if (!info && pn?.bountyWarden) { townTalk?.showOverlay?.(new ChoiceWindow(bountyWardenView(playerEntity, { done: (note) => townTalk?.showOverlay?.(new ActionTextBox([note])) }))); return; }   // Forts of Daggerfall: she buys fort lords' heads
     if (!info && pn?.bazaarMystic) { openBazaarMystic(townTalk, { entity: playerEntity, fetchBytes, magic, spellsByIndex: () => (typeof spellsByIndex === 'function' ? spellsByIndex() : spellsByIndex), saveSoon: () => host.saveSoon?.(), nowMinutes: () => interiorTicker.ownMinutes, onCurseLifted: (w) => host.onCurseLifted?.(w) }); return; }
     if (!info && pn?.lamp) { lampChoice(pn); return; }   // LAMP-KEEPER II: the lamp's own words, its shop, and its title
     if (!info && pn?.witch && host.witches?.shop()) return;   // WITCH1: a Wyrd Sister's window (scenes/witchesHost.js) - a host with none lets her talk
@@ -8952,6 +8954,7 @@ export function createWorldModes(host) {
           magicTavern: magicRoom ? { folk: magicRoom.folk, isKeeper: magicKeeper } : null,   // MAGIC-TAVERN: the shared hall's people
           bazaarBetwixt: !!bazaarRoom,
           bunnyHall: bunnyGuildOfFaction(building?.factionId)?.key ?? null,   // BUNNY-GUILDS: a converted house that is a guild's hall stands its clerk
+          bountyWarden: bountyWardenHall(bunnyGuildOfFaction(building?.factionId)?.key, (hit.dfBlock?.index ?? 0) * 4096 + hit.recordIndex),   // Forts of Daggerfall: the Bounty Warden (mods/forts/people/bountyWarden.js)
           guildClerkArt: (pn) => {
             const route = staticNpcRouteIn({ npcFactionId: pn.factionID, dict: townTalk?.factionDict ?? null, building });
             if (building?.buildingType !== BUILDING_TYPES.GuildHall || route.kind !== 'guildService' || npcServiceKind(pn.factionID) !== 'Quests') return null;   // only the quest giver wears the supplied paperdoll, not the hall's trainers, healers and members

@@ -333,6 +333,8 @@ import { mwViewAttachHorse, mwViewSaddle } from '../player/mwView.js';
 import { skinRidersFor } from '../net/skinRiders.js';   // a world boot lets go of the last world's skinned riders' horses
 import { tooFarAwayText } from '../player/activate.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
+import { createFortPeopleHosts, fortPeopleOn, townSoldiersOn } from '../mods/forts/people/fortWorld.js';
+import { fortRecords } from '../world/forts/fortPixel.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
 import { charSheetDoorReady, warmLevelUpWindow } from '../ui/charSheetDoor.js';
 import { announceLevelUp } from '../ui/levelNotice.js';
@@ -3414,6 +3416,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get cityGuards() { return cityGuards; },
     get cromwark() { return cromwark; },
     get mines() { return mines; },
+    get fortPeople() { return fortPeople; },
     get exteriorFoes() { return exteriorFoes; },
     get gatePool() { return gatePool; },
     get gatherHost() { return gatherHost; },
@@ -7249,6 +7252,15 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       }, remove: p => droppedLoot.removePile(p),
     },
   });
+  const fortFoes = { list: () => exteriorFoes.foes, remove: (f) => exteriorFoes.removeFoe(f), drop: (site) => exteriorFoes.dropSiteFoes(site), reclaim: (site) => exteriorFoes.reclaimSite(site),
+    spawn: (type, feet, o) => exteriorFoes.spawnFoe(type, feet, { ...o, placed: !o.managed, feetGiven: true }) };
+  const fortPeople = createFortPeopleHosts({ fortPeopleOn, townSoldiersOn, records: fortRecords, foes: fortFoes, sprung: _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang,
+    ready: () => !params.has('nofoes') && (walkMode ? playerSpawned : shotMode) && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && !gamePaused(),
+    feet: () => (walkMode ? player.feetAt() : [cam.pos[0], cam.pos[1] - 1.6, cam.pos[2]]), translation: (px, py) => state.pixelTranslation(px, py), ground: (x, z) => surfaceAt(x, z), collider: () => collider, heldInSolid,
+    renderer, audio, entity: playerEntity, level: () => effectiveLevel(playerEntity), player: () => player, damageFoe: (f, n, at) => exteriorFoes.damageFoe(f, n, at, null, { fromPlayer: false, kind: 'trap' }),
+    encounter: () => wildEncounterLevel(playerEntity), day: () => Math.floor(worldMinutes() / 1440), say: (text) => setMidScreenText(text), saved: () => saveSoon.changed(),
+    town: () => { if (!tvInTown()) return null; const p = playerTravelPixel(), loc = locationIndex.get(`${p.x},${p.y}`); return loc ? { px: p.x, py: p.y, loc } : null; } });
+  for (const a of fortPeople.addons) worldAddons.register(a);   // Forts of Daggerfall: the forts' people and the town soldiers (mods/forts/people/); in ?shot the camera stands in for the player
   let reachFireArt = null;
   const reachFireBatches = [];
   const drawReachFires = (batches) => {
@@ -7292,7 +7304,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const hoverPicks = createWorldHoverTargets({
     cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool, riteHost,
     sigilBroker, cromwark, csaActivationPick, collider, hoverPersonPick: _hoverPersonPick, hoverPeerPick: _hoverPeerPick,
-    mines,
+    mines, fortPeople,
     modes: () => modes,
   });
   companyTerritory = createCompanyTerritory({
@@ -8886,7 +8898,7 @@ const _pixelOrder = [];
     get weather() { return weather; },
   });
   const { frameMotorPhase } = createMotorFrame({
-    mines,
+    mines, fortPeople,
     _dwBreathState, _dwSwimSound, _fr, _makeEnemiesHostile, _musicLocationType, _talkPersons, built, cam, camps,
     cityGuards, climbFeel, collider, cromwark, csaActivate, csaActivationPick, csaHoldsTimeScale, csaOnTeleport,
     csaRuntime, csaUpdate, drinkAtSpring, droppedLoot, droppedTorches, dwFish, dwFishLootHooks, dwLootTargets,
