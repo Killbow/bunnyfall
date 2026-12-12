@@ -572,6 +572,8 @@ import { createEliteDungeonBook } from '../systems/eliteDungeons/edBook.js'; imp
 import { sectorAngle as blightSectorAngle } from '../net/blightLaw.js';
 import { createGarrisonBook } from '../justice/garrisonBook.js';
 import { createGarrisonPatrols } from '../justice/garrisonPatrols.js';
+import { createFishers } from '../characters/fishers/fishersHost.js';
+import { fishersOn, loadFisherSprite, setFishersHost } from '../characters/fishers/fishersInstall.js';
 import { createFarmBook } from '../guilds/farmBook.js';
 import { createFarmDoor } from '../guilds/farmDoor.js';
 import { createCallingWorld } from '../guilds/callingWorld.js';
@@ -5776,6 +5778,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let garrisonBook = null;
   let eliteDungeonBook = null, eliteDungeonFight = null;
   let garrisonPatrols = null;
+  let fishers = null;
   let farmBook = null;
   let farmingMode = null;
   let staffCommands = null;
@@ -7364,6 +7367,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return true;
     },
   });
+  fishers = createFishers({ built: () => built.values(), renderer, collider, surfaceAt, standAt, translation: (p) => state.pixelTranslation(p.px, p.py), minutes: skyMinutes, loadSprite: loadFisherSprite, on: fishersOn });
+  setFishersHost(fishers, () => cam.pos);
   staffCommands = createStaffCommands({
     io: () => (isOnlinePage() ? insigniaIo() : null),
     relink: () => relinkGame(identityMinter, online, chatLinks?.values()),
@@ -9094,6 +9099,7 @@ const _pixelOrder = [];
     get eliteDungeonFight() { return eliteDungeonFight; },
     get familyStreet() { return familyStreet; }, set familyStreet(v) { familyStreet = v; },
     get garrisonPatrols() { return garrisonPatrols; },
+    get fishers() { return fishers; },
     get lefay() { return lefay; },
     get livingDivers() { return livingDivers; }, set livingDivers(v) { livingDivers = v; },
     get livingIndoors() { return livingIndoors; },
