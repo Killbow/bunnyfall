@@ -7,6 +7,7 @@ import { GUILD_GROUPS } from '../../formats/factionFile.js';
 import { GENDERS } from '../../characters/nameHelper.js';
 import { localizedText } from '../../ui/textManager.js';
 import { reputeGated } from './onlineRepute.js';
+import { clearTalkFace, rememberGiverFace } from '../../quests/giverFaces.js';
 
 export const FAIL_QUEST_FLAVOUR_ID = 600;
 export const GETTING_QUESTS_1 = 'Hmm, let me see what tasks we have available.';
@@ -73,6 +74,7 @@ export class QuestOfferFlow {
   }
 
   offerCovenQuest(factionId, reputation = 0) {
+    clearTalkFace();
     this.offeredQuest = null;
     this.questPool = null;
     this.menu = false;
@@ -86,6 +88,7 @@ export class QuestOfferFlow {
   }
 
   offerGuildQuest({ guildGroup, guild, buildingFactionId = 0 }) {
+    clearTalkFace();
     this.offeredQuest = null;
     this.menu = false;
     this._guild = guild;
@@ -178,6 +181,7 @@ export class QuestOfferFlow {
       // The AcceptQuest tokens are drawn before the quest starts, while questStartTime is still unset.
       const popup = this._showQuestPopupMessage(this.offeredQuest, QUEST_MESSAGES.AcceptQuest);
       this.machine.startQuestImmediate(this.offeredQuest);
+      rememberGiverFace(this.offeredQuest.uid);
       return { kind: 'accepted', popup, quest: this.offeredQuest };
     }
     const md = this.machine.deps;

@@ -1,6 +1,7 @@
 import { calculateCastCost } from '../magic/spellcost.js';
 import { cancelRequestFor, memberPresent } from '../party/partyRestLaw.js';
-import { canFindPlace } from './travelMapDoor.js';
+import { canFindPlace, placePixelMemo } from './travelMapDoor.js';
+import { makeQuestTravel } from './quests/questTravel.js';
 import { charSheetDoorReady, createCharSheetWindow } from './charSheetDoor.js';
 import { containerDropPos } from '../items/droppedLoot.js';
 import { createChronicleWindow } from './chronicleDoor.js';
@@ -155,6 +156,13 @@ export function createPlayerWindows(shared) {
     gotoPlace: (place) => shared.toggleTravelMap(place),
   });
   const partyMembersHere = () => shared.social?.others() ?? [];
+  // How far each quest's place lies, for the Quests window (ui/quests/questTravel.js).
+  const placePixel = placePixelMemo();
+  const questTravel = makeQuestTravel({
+    placePixel: (regionName, name) => placePixel(maps, regionName, name),
+    playerPixel: () => playerTravelPixel(),
+    climateAt: (x, y) => maps.getClimateIndex(x, y),
+  });
   const _questSyncSeen = new Map();
   let _questSyncCheckAt = -Infinity;
   const QUEST_SYNC_CHECK_MS = 2000;
@@ -209,6 +217,7 @@ export function createPlayerWindows(shared) {
       shelfDoor: () => shared.questBridge?.journalClean ?? null,
       partyMembers: partyMembersHere,
       shareQuest: shareQuestWithParty,
+      questTravel,
       pageShare: () => shared.pageShareHere(),
       mode,
       currentLocationName: () => shared._questLoc()?.name ?? '',
@@ -252,7 +261,7 @@ export function createPlayerWindows(shared) {
   return {
     _foeInTownRect, _isPlayerInTownStrict, _questSyncSeen, _storesReached, _townWatchFrame, checkCanceledByFollower,
     makeCharSheetWindow, makeInventoryWindow, makeJournalWindow, makeSpellbookWindow, openBodyLoot, partyMembersHere,
-    questSyncTick, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, scryWhere, shareQuestWithParty,
+    questSyncTick, questTravel, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, scryWhere, shareQuestWithParty,
     tickQuickHold, toggleSpellbook, useMagicItem,
   };
 }

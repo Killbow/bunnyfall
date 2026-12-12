@@ -35,7 +35,7 @@ export function createWorldKeys(shared) {
     makeInventoryWindow, makeJournalWindow, makeSpellbookWindow, mapDict, maps, mountRig, navalPadCodes, navalRelease,
     pointerSurfaces, queue, quickOffHand, quickSpell, quickSwap, quickUse, seasonBook, showQuestPlace, spyglass,
     state, timersSource, toggleExteriorAutomap, toggleRest, toggleSpellbook, toggleTravelMap, townTalk, travelViewKey,
-    useMagicItem, walkMode, weaponRig, worldQuickLoad, worldQuickSave, yards,
+    useMagicItem, walkMode, weaponRig, worldQuickLoad, worldQuickSave, yards, questTravel, partyMembersHere, shareQuestWithParty,
   } = shared;
   async function pump() {
     if (shared.building || !state.owes(queue)) return;
@@ -86,6 +86,9 @@ export function createWorldKeys(shared) {
     currentLocationName: () => shared._questLoc()?.name ?? '',
     canFindPlace: (regionName, name) => canFindPlace(maps, mapDict, regionName, name),
     showQuestPlace: (find) => showQuestPlace(find),
+    questTravel,   // the Quests window's distance and heading (ui/quests/questTravel.js)
+    partyMembers: () => partyMembersHere?.() ?? [],
+    shareQuest: shareQuestWithParty,
   });
 
   // Mouse events fire while loading, before the modes machine exists, so read it lazily.
