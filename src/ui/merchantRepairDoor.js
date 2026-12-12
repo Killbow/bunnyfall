@@ -57,6 +57,7 @@ function enhancedMerchantRepairOverlay(hooks) {
         buttons: [
           { label: t('repair.door.repairItem', 'Repair item'), onClick: () => { close(); hooks.onRepair?.(); } },
           { label: 'Talk', onClick: () => { close(); hooks.onTalk?.(); } },
+          ...(hooks.buy ? [{ label: hooks.buy.label, onClick: () => { close(); hooks.buy.onOpen?.(); } }] : []),
           { label: 'Sell', onClick: () => { close(); hooks.onSell?.(); } },
           ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),
           ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),

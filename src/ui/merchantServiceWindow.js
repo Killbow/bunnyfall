@@ -18,17 +18,26 @@ export const MERCHANT_RECTS = Object.freeze({
 
 const SERVICE_LABEL_OFFSET_Y = 1;
 
-export const portalRowRect = (panelH) => shopRowRect(panelH, 0);
-export const PORTAL_ROW_KEY = 'KeyP';
+// The rows a shop's keeper adds under the popup, in this order: Buy (the whole shop's stock in one window), the Portal
+// Stone, the Wardrobe. Each row has its own key.
+export function shopRowList(hooks) {
+  const rows = [];
+  if (hooks?.buy) rows.push({ key: 'KeyB', label: hooks.buy.label, act: hooks.buy.onOpen });
+  if (hooks?.portal) rows.push({ key: 'KeyP', label: hooks.portal.label, act: hooks.portal.onBuy });
+  if (hooks?.wardrobe) rows.push({ key: 'KeyW', label: hooks.wardrobe.label, act: hooks.wardrobe.onOpen });
+  return rows;
+}
 export const shopRowRect = (panelH, i) => Object.freeze([5, panelH + 2 + 12 * i, 120, 10]);
-export const WARDROBE_ROW_KEY = 'KeyW';
-export const wardrobeRowIndex = (hooks) => (hooks?.portal ? 1 : 0);
+export const shopRowKeyed = (hooks, code) => shopRowList(hooks).find((r) => r.key === code) ?? null;
+export const shopRowAt = (hooks, panelH, hit) => shopRowList(hooks).find((r, i) => hit(shopRowRect(panelH, i))) ?? null;
 export function drawShopRow(renderer, m, font, px, py, ph, label, i) {
   const [rx, ry, rw, rh] = shopRowRect(ph, i);
   drawRect(renderer, m, px + rx, py + ry, rw, rh, REFORGE_ROW_BG);
   shadowText(renderer, font, label, m, px + rx, py + ry + 2, { align: 'center', w: rw });
 }
-export const drawPortalRow = (renderer, m, font, px, py, ph, label) => drawShopRow(renderer, m, font, px, py, ph, label, 0);
+export function drawShopRows(renderer, m, font, px, py, ph, hooks) {
+  shopRowList(hooks).forEach((r, i) => drawShopRow(renderer, m, font, px, py, ph, r.label, i));
+}
 
 export const MERCHANT_SERVICE_LABEL = localizedTable({ Sell: ['serviceSell', 'Sell'], Banking: ['serviceBanking', 'Banking'] });
 export const merchantServiceLabel = (service) => MERCHANT_SERVICE_LABEL[service] ?? MERCHANT_SERVICE_LABEL.Sell;
@@ -45,7 +54,7 @@ const inRect = ([rx, ry, rw, rh], x, y) => x >= rx + MERCHANT_PANEL_X && y >= ry
   && x < rx + MERCHANT_PANEL_X + rw && y < ry + MERCHANT_PANEL_Y + rh;
 
 export class MerchantServiceWindow {
-  /** @param {{service:'Sell'|'Banking', onTalk:Function, onService:Function, onClose?:Function, label?:string, portal?:{label:string, onBuy:Function}, wardrobe?:{label:string, onOpen:Function}}} hooks */
+  /** @param {{service:'Sell'|'Banking', onTalk:Function, onService:Function, onClose?:Function, label?:string, buy?:{label:string, onOpen:Function}, portal?:{label:string, onBuy:Function}, wardrobe?:{label:string, onOpen:Function}}} hooks */
   constructor(hooks) {
     this.hooks = hooks;
     this.done = false;
@@ -58,24 +67,23 @@ export class MerchantServiceWindow {
   _talk() { this._click(); this._close(); this.hooks.onTalk?.(); }
   _service() { this._click(); this._close(); this.hooks.onService?.(); }
   _exit() { this._click(); this._close(); }
-  _portal() { this._click(); this._close(); this.hooks.portal?.onBuy?.(); }
-  _wardrobe() { this._click(); this._close(); this.hooks.wardrobe?.onOpen?.(); }
+  _row(row) { this._click(); this._close(); row.act?.(); }
 
   input(code, e = null) {
     if (e?.repeat) return;
     if (code === 'Escape' || code === 'Enter' || code === 'KeyE') { this._exit(); return; }
     if (code === 'KeyT') { this._talk(); return; }
     if (code === 'KeyS') { this._service(); return; }
-    if (code === PORTAL_ROW_KEY && this.hooks.portal) this._portal();
-    if (code === WARDROBE_ROW_KEY && this.hooks.wardrobe) this._wardrobe();
+    const row = shopRowKeyed(this.hooks, code);
+    if (row) this._row(row);
   }
 
   click(vx, vy) {
     if (inRect(MERCHANT_RECTS.talk, vx, vy)) { this._talk(); return true; }
     if (inRect(MERCHANT_RECTS.service, vx, vy)) { this._service(); return true; }
     if (inRect(MERCHANT_RECTS.exit, vx, vy)) { this._exit(); return true; }
-    if (this.hooks.portal && inRect(portalRowRect(MERCHANT_PANEL_H), vx, vy)) { this._portal(); return true; }
-    if (this.hooks.wardrobe && inRect(shopRowRect(MERCHANT_PANEL_H, wardrobeRowIndex(this.hooks)), vx, vy)) { this._wardrobe(); return true; }
+    const row = shopRowAt(this.hooks, MERCHANT_PANEL_H, (r) => inRect(r, vx, vy));
+    if (row) { this._row(row); return true; }
     return true;
   }
 
@@ -89,7 +97,6 @@ export class MerchantServiceWindow {
     drawText(renderer, font, label,
       m.ox + (MERCHANT_PANEL_X + sx + Math.round((sw - lw) / 2)) * m.s,
       m.oy + (MERCHANT_PANEL_Y + sy + SERVICE_LABEL_OFFSET_Y) * m.s, m.s, DEFAULT_TEXT_COLOR);
-    if (this.hooks.portal) drawPortalRow(renderer, m, font, MERCHANT_PANEL_X, MERCHANT_PANEL_Y, MERCHANT_PANEL_H, this.hooks.portal.label);
-    if (this.hooks.wardrobe) drawShopRow(renderer, m, font, MERCHANT_PANEL_X, MERCHANT_PANEL_Y, MERCHANT_PANEL_H, this.hooks.wardrobe.label, wardrobeRowIndex(this.hooks));
+    drawShopRows(renderer, m, font, MERCHANT_PANEL_X, MERCHANT_PANEL_Y, MERCHANT_PANEL_H, this.hooks);
   }
 }

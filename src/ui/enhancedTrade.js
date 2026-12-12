@@ -77,6 +77,7 @@ let deps = {};
 let onExit = () => {};
 let mode = 'Buy';
 let tab = 'weapons';
+let shelfTab = null;   // WHOLE-SHOP: the shop side's own filter in Buy; null shows everything
 let basket = [];
 let staged = [];
 let usingWagon = false;
@@ -549,6 +550,7 @@ function close() {
 }
 
 function setTab(t) { tab = t; render(); }
+function setShelfTab(t) { shelfTab = shelfTab === t ? null : t; render(); }
 
 function repairEstimatesNow() {
   if (mode !== 'Repair' || getBool('Controls', 'InstantRepairs')) return null;
@@ -666,13 +668,28 @@ function remoteCol() {
   const head = el('div', 'remotehead');
   const who = el('div', 'remotewho');
   who.append(el('h3', null, remoteHeading()));
-  const items = remoteList();
-  who.append(el('p', 'meta', tradeCountText(items.length)));
+  const all = remoteList();
+  // WHOLE-SHOP: a shop's whole stock is one long list, so the shop side has the four pages too; the page that is on,
+  // clicked again, shows everything
+  const items = inBuy() && shelfTab ? all.filter((it) => tabAccepts(it, shelfTab)) : all;
+  who.append(el('p', 'meta', items.length === all.length ? tradeCountText(all.length)
+    : t('trade.counter.someOf', '{0} of {1}').replace('{0}', String(items.length)).replace('{1}', tradeCountText(all.length))));
   head.append(who);
   col.append(head);
+  if (inBuy()) {
+    const tabsEl = el('div', 'packtabs');
+    for (const p of TABS) {
+      const b = el('button', `packtab${p === shelfTab ? ' on' : ''}`, TAB_LABEL[p]);
+      b.title = p === shelfTab ? t('trade.counter.showAll', 'Click again to show everything') : '';
+      b.onclick = () => setShelfTab(p);
+      tabsEl.append(b);
+    }
+    col.append(tabsEl);
+  }
   const list = el('div', 'remotelist');
   col.append(list);
-  if (!items.length) list.append(el('p', 'packempty', t('trade.counter.nothingStaged', 'Nothing staged yet.')));
+  if (!items.length && all.length) list.append(el('p', 'packempty', t('trade.counter.nothingFits', 'Nothing here fits this page.')));
+  else if (!items.length) list.append(el('p', 'packempty', t('trade.counter.nothingStaged', 'Nothing staged yet.')));
   else keepList(virtualRows(list, items, (it) => itemRow(it, 'remote'), { onAim: rowsMoved, sizes: sizesOf(`remote:${tradeView}`) }));
   return col;
 }
@@ -866,6 +883,7 @@ export function mountEnhancedTrade(hostEl, hooks = {}) {
   deps = hooks;
   mode = hooks.mode ?? 'Buy';
   tab = initialTradeTab(mode);
+  shelfTab = null;
   basket = [];
   staged = [];
   usingWagon = false;
