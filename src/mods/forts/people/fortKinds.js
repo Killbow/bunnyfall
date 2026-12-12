@@ -24,6 +24,12 @@ export const FEMALE_PRISONERS = Object.freeze([1228, 1229, 1230, 1231, 1232, 123
 export const MALE_PRISONERS = Object.freeze([1269, 1270, 1271, 1272, 1273, 1274, 1275]);
 const OUTLAW_OFFSET = 1481 - 1269;
 export const OUTLAWS = Object.freeze(MALE_PRISONERS.map((id) => id + OUTLAW_OFFSET));
+// Phase 4 (the quests): the people the fort quests talk to. A few of the mod's looks, not all of them: the town nobles
+// (a High Rock and a Hammerfell lord and lady), Duke Vocco, Lady Karis and her orc guard, and the two plain Marshals
+// (the mod gave every region its own Marshal's colours; here a High Rock Marshal and a Hammerfell one).
+export const NOBLE = Object.freeze({ Lord: 1236, Lady: 1240, HammerfellLord: 1408, HammerfellLady: 1413 });
+export const VOCCO_NOBLE = 1251, LADY_KARIS = 1237, KARIS_ORC = 1536;
+export const HIGH_ROCK_MARSHAL = 1447, HAMMERFELL_MARSHAL = 1468;
 
 export const HIGH_ROCK_REGIONS = Object.freeze(['Dwynnen', 'Glenpoint', 'Anticlere', 'Northmoor', 'Menevia', 'Alcaire', 'Koegria',
   'Bhoriane', 'Kambria', 'Urvaius', 'Ykalon', 'Shalgora', 'Gavaudon', 'Tulune', 'Glenumbra Moors']);
@@ -90,6 +96,16 @@ function kinds() {
   const female = [9372, 9376, 9380, 9384, 9388, 9396];
   FEMALE_PRISONERS.forEach((id, i) => add(id, 'Prisoner', 'Thief', ...four(female[i]), 'prisoner', true));
   MALE_PRISONERS.forEach((id) => add(id, 'Prisoner', 'Thief', ...four(9480 + 4 * (id - 1252)), 'prisoner'));
+  // Phase 4, added last so the earlier kinds keep their archives.
+  add(NOBLE.Lord, 'Fort Noble', 'Knight', ...four(9404), 'noble');
+  add(NOBLE.Lady, 'Fort Noble', 'Knight', ...four(9424), 'noble', true);
+  add(NOBLE.HammerfellLord, 'Fort Noble', 'Knight', ...four(9592), 'noble');
+  add(NOBLE.HammerfellLady, 'Fort Noble', 'Knight', ...four(9612), 'noble', true);
+  add(VOCCO_NOBLE, 'Duke Vocco', 'Spellsword', ...four(9476), 'noble');
+  add(LADY_KARIS, 'Lady Karis', 'Spellsword', ...four(9412), 'noble', true);
+  add(KARIS_ORC, 'Fort Karis Orc Guard', 'Orc', 9408, 9409, 'soldier');   // the mod's one kind whose vanilla frames come first
+  add(HIGH_ROCK_MARSHAL, 'Marshal', 'Knight', ...four(9744), 'marshal');
+  add(HAMMERFELL_MARSHAL, 'Marshal', 'Knight', ...four(9744 + 4 * (HAMMERFELL_MARSHAL - HIGH_ROCK_MARSHAL)), 'marshal');
   return out;
 }
 export const FORT_KINDS = Object.freeze(kinds().map((k) => Object.freeze(k)));
@@ -106,6 +122,14 @@ export const fortKindIds = () => [...BY_ID.keys()];
 export const isArcher = (/** @type {number} */ id) => id === HIGH_ROCK_ARCHER || id === HAMMERFELL_ARCHER || (id >= FIRST_REGIONAL_ARCHER && id < FIRST_REGIONAL_ARCHER + ARCHER_SOLDIERS.length);
 export const isBountyWarden = (/** @type {number} */ id) => id >= FIRST_BOUNTY_WARDEN && id < FIRST_BOUNTY_WARDEN + BOUNTY_WARDEN_LOOKS;
 export const isRedguardSoldier = (/** @type {number} */ id) => id === SOLDIER.Redguard || (id >= FIRST_HAMMERFELL && id < FIRST_HAMMERFELL + HAMMERFELL_REGIONS.length);
+
+/** The Marshal look a region's palace Marshal wears: Hammerfell's for its regions, else High Rock's. @param {string} region */
+export const marshalFor = (region) => (HAMMERFELL_REGIONS.includes(region) ? HAMMERFELL_MARSHAL : HIGH_ROCK_MARSHAL);
+/** A town fort's noble (FortSoldierRegistry.NobleFor, on the looks brought in), fixed per fort. @param {number} locationId @param {boolean} hammerfell */
+export function nobleFor(locationId, hammerfell) {
+  const pair = hammerfell ? [NOBLE.HammerfellLord, NOBLE.HammerfellLady] : [NOBLE.Lord, NOBLE.Lady];
+  return pair[(locationId >>> 0) % 2];
+}
 
 /** The Redguard soldier a Hammerfell region fields: its own colours, else the red-turbaned one. @param {string} region */
 export function redguardFor(region) {

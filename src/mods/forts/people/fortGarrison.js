@@ -111,7 +111,8 @@ export function fortRoster(rec, standAt, today) {
   }
 
   const clear = fortClear(state, today);
-  const lordSlot = leaderSlot(plan, rec.site.dungeon, (p) => {
+  // FortLevel.cs:865: the plan's SurfaceType stands in for the site's dungeon type before FortLeaders looks for a lord
+  const lordSlot = leaderSlot(plan, plan.SurfaceType || rec.site.dungeon, (p) => {
     if (!keep) return false;
     const c = L.cell(keep.X + keep.Width / 2, 0, keep.Z + keep.Depth / 2);
     return Math.abs(p[0] - c[0]) < (keep.Width * L.S) / 2 && Math.abs(p[2] - c[2]) < (keep.Depth * L.S) / 2;

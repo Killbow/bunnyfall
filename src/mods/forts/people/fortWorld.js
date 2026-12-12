@@ -6,6 +6,7 @@ import { createFortPeople } from './fortGarrison.js';
 import { createTownSoldiers } from './townSoldiers.js';
 import { createFortBallistas } from './fortBallistas.js';
 import { fortPeopleOn, townSoldiersOn } from './fortInstall.js';
+import { createFortQuestWorld } from '../quests/fortQuestWorld.js';
 
 export { fortPeopleOn, townSoldiersOn };
 const DOWN = [0, -1, 0];
@@ -18,6 +19,8 @@ const DOWN = [0, -1, 0];
  *   collider: () => any, heldInSolid: (collider: any, p: number[]) => boolean, encounter: () => number, day: () => number,
  *   say: (text: string) => void, saved: () => void, town: () => any,
  *   renderer: any, audio?: any, entity: any, level: () => number, damageFoe: (f: any, n: number, at: number[]) => void, player: () => any,
+ *   region?: () => { name: string, index: number }, pixel?: () => { x: number, y: number }, night?: () => boolean,
+ *   regionName?: (i: number) => string, warCost?: (regionIndex: number, court: number, legal: number) => void, questBridge?: () => any,
  * }} w
  */
 export function createFortPeopleHosts(w) {
@@ -48,6 +51,8 @@ export function createFortPeopleHosts(w) {
     return null;
   };
   const town = createTownSoldiers({ on: w.townSoldiersOn, ready: exterior, feet: w.feet, town: w.town, street, day: w.day, foes: w.foes });
+  // Phase 4: the fort quests' world host (mods/forts/quests/fortQuestWorld.js), over the same garrison.
+  const quests = createFortQuestWorld({ ...w, street, ray }, garrison);
   // The probe (the dev server's preview): each open fort, its roster and who stands.
   if (/** @type {any} */ (import.meta).env?.DEV && typeof window !== 'undefined') {
     /** @type {any} */ (window).__fortPeople = () => garrison.sessions().map((s) => ({
@@ -61,9 +66,9 @@ export function createFortPeopleHosts(w) {
     /** @type {any} */ (window).__townSoldiers = () => town.soldiers().map((f) => ({ type: f.mobileType, feet: f.ai?.feet }));
   }
   return {
-    garrison, town, addons: [garrison, town],
-    targets: () => (w.fortPeopleOn() ? [...garrison.targets(), ...guns().flatMap((g) => g.targets())] : []),
-    activate: (/** @type {any} */ key) => garrison.activate(key) || guns().some((g) => g.use(key)),
-    hoverName: (/** @type {any} */ key) => garrison.hoverName(key) ?? guns().map((g) => g.hoverName(key)).find((n) => n) ?? null,
+    garrison, town, quests, addons: [garrison, town, quests.addon],
+    targets: () => (w.fortPeopleOn() ? [...garrison.targets(), ...guns().flatMap((g) => g.targets()), ...quests.targets()] : []),
+    activate: (/** @type {any} */ key) => quests.activate(key) || garrison.activate(key) || guns().some((g) => g.use(key)),
+    hoverName: (/** @type {any} */ key) => quests.hoverName(key) ?? garrison.hoverName(key) ?? guns().map((g) => g.hoverName(key)).find((n) => n) ?? null,
   };
 }

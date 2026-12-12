@@ -36,6 +36,7 @@ import { furnishBunnyHall, isHouseFurniture, stripHallFlats } from '../guilds/bu
 import { markGuildClerkArt, standGuildClerkArt } from '../guilds/guildClerkArt.js';
 import { ensureBunnyClerk } from '../guilds/bunnyHall.js';
 import { seatBountyWarden } from '../mods/forts/people/bountyWarden.js';
+import { seatMarshal } from '../mods/forts/quests/fortMarshal.js';
 import { drawnFlat } from '../characters/nudeFlats.js';
 import { trs } from '../world/mat4.js';
 import { buildRaceCharacter, raceOfArchive } from '../characters/raceCharacter.js';
@@ -359,6 +360,7 @@ export async function buildInteriorContext(deps, dfBlock, blockIndex, recordInde
   if (opts.magicTavern) seatMagicFolk(people, opts.magicTavern.folk, interior.spawnPoints.map(([x, y, z]) => parentPt(x, y, z)), opts.magicTavern.isKeeper);
   if (opts.bazaarBetwixt) seatBazaarMystic(people);
   if (opts.bunnyHall) ensureBunnyClerk(people, opts.bunnyHall, interior.spawnPoints.map(([x, y, z]) => parentPt(x, y, z)));
+  if (opts.fortMarshal) seatMarshal(people, interior.spawnPoints.map(([x, y, z]) => parentPt(x, y, z)), opts.fortMarshal);   // Forts of Daggerfall phase 4: a palace's Marshal
   if (opts.bountyWarden) seatBountyWarden(people, interior.spawnPoints.map(([x, y, z]) => parentPt(x, y, z)), opts.bountyWarden);   // Forts of Daggerfall: the Bounty Warden in a Hunters' Lodge
   markGuildClerkArt(people, opts.guildClerkArt);
   // The quest hook runs after the people are listed and before they are placed, so the away arm can remove one.

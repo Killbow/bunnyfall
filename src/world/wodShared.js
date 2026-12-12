@@ -1,7 +1,7 @@
 // @ts-check
 // World of Daggerfall camps shared across the clients of a room.
 
-export const WOD_SITE_RE = /^-?\d{1,5},-?\d{1,5}:(?:\d{1,10}(?:\.\d{1,3})?|hold|reach\.\d{1,9}\.[0-2]|rite\.\d{1,9}|star\.\d{1,10}\.[0-2](?:\.[mc])?|fort\.g|fort\.\d{1,9}\.\d{1,3}\.[01])$/;   // fort.*: Forts of Daggerfall's people and facts (mods/forts/people/)
+export const WOD_SITE_RE = /^-?\d{1,5},-?\d{1,5}:(?:\d{1,10}(?:\.\d{1,3})?|hold|reach\.\d{1,9}\.[0-2]|rite\.\d{1,9}|star\.\d{1,10}\.[0-2](?:\.[mc])?|fort\.g|fort\.\d{1,9}\.\d{1,3}\.[01]|fort\.h\.\d{1,3}\.\d{1,9}\.[01])$/;   // fort.*: Forts of Daggerfall's people and facts (mods/forts/people/); fort.h.*: a conquered fort (mods/forts/quests/)
 export const riteSiteId = (px, py, day) => `${px},${py}:rite.${day}`;
 export const isRiteSite = (site) => typeof site === 'string' && /:rite(?:\.\d{1,9})?$/.test(site);
 export const starSiteId = (px, py, n, k, part = '') => `${px},${py}:star.${n}.${k}${part ? `.${part}` : ''}`;

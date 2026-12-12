@@ -609,7 +609,7 @@ import { isTouchDevice } from '../ui/touchDevice.js';
 import { createCardAnswerGate } from '../net/profileCard.js';
 import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn, roadsBeforeFirstBuild } from './bootReads.js';
 import { getReputation } from '../guilds/factionRep.js';
-import { CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
+import { CRIMES, setCrimeCommitted, lowerRepForCrime, changeLegalRep } from '../justice/court.js';
 import { isEquipped, unequipItem } from '../characters/equip.js';
 import { joinedGuildOfGroup, activeMemberships } from '../guilds/guilds.js';
 import { GUILD_FACTION_IDS } from '../guilds/guildFactions.js';
@@ -7259,7 +7259,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     feet: () => (walkMode ? player.feetAt() : [cam.pos[0], cam.pos[1] - 1.6, cam.pos[2]]), translation: (px, py) => state.pixelTranslation(px, py), ground: (x, z) => surfaceAt(x, z), collider: () => collider, heldInSolid,
     renderer, audio, entity: playerEntity, level: () => effectiveLevel(playerEntity), player: () => player, damageFoe: (f, n, at) => exteriorFoes.damageFoe(f, n, at, null, { fromPlayer: false, kind: 'trap' }),
     encounter: () => wildEncounterLevel(playerEntity), day: () => Math.floor(worldMinutes() / 1440), say: (text) => setMidScreenText(text), saved: () => saveSoon.changed(),
-    town: () => { if (!tvInTown()) return null; const p = playerTravelPixel(), loc = locationIndex.get(`${p.x},${p.y}`); return loc ? { px: p.x, py: p.y, loc } : null; } });
+    town: () => { if (!tvInTown()) return null; const p = playerTravelPixel(), loc = locationIndex.get(`${p.x},${p.y}`); return loc ? { px: p.x, py: p.y, loc } : null; },
+    region: () => { const i = _questRegionIndex(); return { name: maps.getRegionName(i) ?? '', index: i }; }, pixel: () => playerTravelPixel(), night: () => isNight(minuteNow()),   // phase 4, the fort quests
+    regionName: (i) => maps.getRegionName(i) ?? '', warCost: (i, _court, legal) => { if (i >= 0) changeLegalRep(playerEntity, i, -legal, 'fort-war'); }, questBridge: () => questBridge,
+    gold: { amount: () => goldAmount(playerEntity), take: (n) => deductGoldPieces(playerEntity, n) } });
   for (const a of fortPeople.addons) worldAddons.register(a);   // Forts of Daggerfall: the forts' people and the town soldiers (mods/forts/people/); in ?shot the camera stands in for the player
   let reachFireArt = null;
   const reachFireBatches = [];
