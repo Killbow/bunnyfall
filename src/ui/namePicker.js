@@ -5,6 +5,7 @@ import { playerEntity } from '../characters/playerEntity.js';
 import { needsNames, setNames, splitName, NAME_PART_MAX } from '../characters/names.js';
 import { h, openWindow, uiButton, uiField, uiInput, uiNote } from './kit/kit.js';
 import { t } from './textManager.js';
+import { cinemaOn } from '../scenes/cinema.js';
 
 const CHECK_MS = 2000;
 const ID = 'bf-name-picker';
@@ -55,7 +56,7 @@ export function showNamePicker(entity = playerEntity, done = () => {}) {
 }
 
 function check() {
-  if (open || menuUp()) return;
+  if (open || menuUp() || cinemaOn()) return;
   if (!needsNames(playerEntity) || !(playerEntity.health > 0)) return;
   showNamePicker(playerEntity);
 }

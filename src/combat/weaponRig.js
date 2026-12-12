@@ -73,6 +73,10 @@ import { spellHandOf, tellSpellHand, castPending, drawSpellHand, guardDrop } fro
 import '../characters/weaponMastery.js';
 import { techniqueHands, techniqueMotion } from './technique/techniqueFx.js';
 import { drawnPiece } from '../net/appearanceLaw.js';
+import { cinemaOn } from '../scenes/cinema.js';
+
+// BUNNYFALL: ?cinema shows no weapon in hand (src/scenes/cinema.js).
+const CINEMA = cinemaOn();
 
 export function isMwWerewolf(entity) {
   return !!entity && isTransformedLycanthrope(entity) && ((liveLycanthropy(entity)?.infectionType | 0) === 1);
@@ -848,6 +852,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
     setHeldPose(spec) { return fpArm.setHeldPose(spec); },
     draw({ paralyzed = false } = {}) {
       _armDrewLast = false;
+      if (CINEMA) return;
       try { return onUiScreen(renderer, cv(), () => drawInner({ paralyzed })); } finally { widget.endOfFrame(); twoHands.offWidget.endOfFrame(); shield.endOfFrame(); }
     },
     widget,

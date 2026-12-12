@@ -1,15 +1,17 @@
 import { IntroTheme, MENU_THEME_GAIN } from '../audio/introTheme.js';
 import { brandMark } from './brandMark.js';
-import { createIntroLandscape } from './introLandscape.js';
-import { introFrameAt, INTRO_CREDITS, INTRO_NARRATION, TITLE_READY_TIME, MENU_FADE_SECONDS } from './introCue.js';
-import { INTRO_MAP_LABELS, pictureToFilm } from './introTamriel.js';
+import { introFrameAt, INTRO_CREDITS, INTRO_NARRATION, RED_STARS, FILM_HOLD_TIME, TITLE_READY_TIME, MENU_FADE_SECONDS } from './introCue.js';
 import { holdTitle } from './titleHeld.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { t } from './textManager.js';
 import { wearKit } from './kit/page.js';
 
-export const CITY_WAIT_MS = 20000;
+export const FILM_WAIT_MS = 20000;
+// The film: the real game, recorded by tools/cinema.mjs from tools/introFilm.json (see tools/introFilm.mjs).
+export const INTRO_FILM_URL = new URL('../assets/intro/film.webm', import.meta.url).href;
+// Ahead or behind the music by more than this, the film seeks; less, it is left to run.
+export const FILM_DRIFT_SECONDS = 0.12;
 export const TITLE_HELD_TIME = TITLE_READY_TIME + 1;
 export const DOORS_FADE_MS = 650;
 
@@ -23,9 +25,18 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
  ${PIXEL_FONT_CSS}isolation:isolate;touch-action:manipulation;}
 #intro *{box-sizing:border-box} #intro [hidden]{display:none!important}
 .intro-film{position:absolute;inset:0;overflow:hidden;opacity:0;background:radial-gradient(ellipse at 65% 42%,#6d6250 0,#233541 36%,#080e17 76%)}
-.intro-landscape{position:absolute;inset:0;display:block;width:100%;height:100%;will-change:transform;transition:opacity .8s ease-out}
-.intro-cloud,.intro-shade,.intro-vignette{position:absolute;inset:0;pointer-events:none}
-.intro-cloud{background:#d5d8d4;opacity:0}.intro-shade{background:#030609;opacity:.2}
+.intro-video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#06090b;will-change:transform}
+.intro-shade,.intro-vignette{position:absolute;inset:0;pointer-events:none}
+.intro-shade{background:#030609;opacity:.2}
+/* The eyes over Cromwark: two slits of red light high in the sky, opened by scaleY. */
+.intro-eyes{position:absolute;left:50%;top:21%;width:min(46vw,620px);height:12vw;max-height:160px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;mix-blend-mode:screen}
+.intro-eye{position:absolute;top:50%;width:30%;height:100%;transform-origin:50% 50%;
+ background:radial-gradient(ellipse at 50% 50%,#fff2d8 0,#ff5a3a 10%,#d4102a 28%,#7a0018 52%,transparent 72%);filter:blur(1.5px)}
+.intro-eye::after{content:'';position:absolute;left:44%;top:30%;width:12%;height:40%;background:radial-gradient(closest-side,#1a0004 96%,transparent);opacity:.85}
+.intro-eye[data-side=l]{left:6%}.intro-eye[data-side=r]{right:6%}
+.intro-eyes-glow{position:absolute;inset:-60% -20%;background:radial-gradient(ellipse at 50% 50%,#c0102a55,transparent 62%);filter:blur(18px)}
+.intro-star{position:absolute;left:0;top:0;height:2px;pointer-events:none;opacity:0;transform-origin:100% 50%;
+ background:linear-gradient(90deg,transparent,#ff6a4a 70%,#fff0d0);box-shadow:0 0 8px #ff3a2a}
 .intro-vignette{background:radial-gradient(ellipse at 50% 48%,transparent 28%,rgba(1,3,5,.35) 70%,rgba(1,3,5,.88) 100%)}
 .intro-letterbox{position:absolute;inset:0;pointer-events:none;border-top:5.5dvh solid #040608;border-bottom:5.5dvh solid #040608}
 .intro-credit{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;opacity:0;pointer-events:none;text-align:center}
@@ -37,16 +48,9 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
 .intro-title .brand-logo{display:block;width:100%;height:auto;transform:translateX(-2%)}
 .intro-title-fallback{font-size:clamp(28px,7vw,100px);text-align:center;margin:0;letter-spacing:.05em}
 .intro-light{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#ebd3a025,transparent 58%)}
-/* INTRO4: the narrator's line, low in the frame over a soft dark of its own; the map's words over the continent */
+/* INTRO4: the narrator's line, low in the frame over a soft dark of its own */
 .intro-narration{position:absolute;left:50%;bottom:max(11.5dvh,58px);transform:translateX(-50%);width:min(880px,88vw);padding:14px 28px;text-align:center;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#02050799,transparent 72%)}
 .intro-narration p{margin:0;font-size:clamp(13px,1.4vw,19px);line-height:1.6;letter-spacing:.05em;color:#efe3c4;text-shadow:0 2px 10px #000,0 0 3px #000}
-.intro-map{position:absolute;inset:0;pointer-events:none;opacity:0}
-.intro-label{position:absolute;left:0;top:0;white-space:nowrap;transform-origin:0 0;text-transform:uppercase;color:#f1e2b8;text-shadow:0 1px 6px #000,0 0 2px #000;will-change:transform}
-.intro-label span{display:block;transform:translate(-50%,-50%)}
-.intro-label[data-kind=province]{font-size:clamp(11px,1.3vw,18px);letter-spacing:.3em}
-.intro-label[data-kind=sea]{font-size:clamp(9px,.9vw,13px);letter-spacing:.24em;color:#b4cad2;opacity:.8}
-.intro-label[data-kind=capital]{font-size:clamp(9px,.95vw,13px);letter-spacing:.18em;color:#ffd98a}
-.intro-label[data-kind=capital] span:before{content:'◆';display:block;font-size:9px;margin-bottom:3px;color:#ffcf6a}
 .intro-gate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;text-align:center;background:radial-gradient(ellipse at 50% 42%,var(--ui-surface-raised),var(--ui-rail) 75%),var(--ui-rail);color:var(--ui-text);padding:28px;cursor:pointer}
 #intro button{cursor:pointer;touch-action:manipulation}
 /* The gate's two buttons are kit buttons, so the theme the player wears paints the first thing they see. */
@@ -56,7 +60,7 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
 .intro-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .intro-skip{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:3;min-height:44px;padding:10px 16px}
 .intro-footer{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:20px;right:20px;text-align:center;font-size:11px;line-height:1.5;letter-spacing:.18em;text-transform:uppercase;color:var(--ui-text-mute);pointer-events:none}
-@media(max-width:600px){.intro-narration{bottom:18dvh;padding:10px 12px}.intro-narration p{font-size:12px;letter-spacing:.03em}.intro-label[data-kind=sea]{display:none}.intro-credit img{max-width:80vw;max-height:24dvh}.intro-credit[data-credit=nexus] img{max-width:72vw}.intro-credit p{font-size:11px;letter-spacing:.18em}.intro-title{width:68.6vw}.intro-letterbox{border-width:4dvh 0}.intro-footer{font-size:11px}}
+@media(max-width:600px){.intro-narration{bottom:18dvh;padding:10px 12px}.intro-narration p{font-size:12px;letter-spacing:.03em}.intro-credit img{max-width:80vw;max-height:24dvh}.intro-credit[data-credit=nexus] img{max-width:72vw}.intro-credit p{font-size:11px;letter-spacing:.18em}.intro-title{width:68.6vw}.intro-letterbox{border-width:4dvh 0}.intro-footer{font-size:11px}}
 @media(max-height:450px){.intro-title{width:min(62vw,820px)}.intro-footer{bottom:6px}.intro-gate{gap:12px}}
 /* TITLE-DOOR: the landed title steps under the menu (#enhanced-menu stands at 12) and rises a little to make room for
    the doors under it. The doors' band starts at --intro-doors-top (ui/uiCalmStyle.js TITLE_DOOR_CSS reads it): the
@@ -68,7 +72,7 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
 @media(max-height:620px){:root{--intro-title-y:37dvh;--intro-title-w:min(30vw,420px,52dvh)}}
 @media(max-width:600px){:root{--intro-title-y:33dvh;--intro-title-w:58vw}}
 @media(max-height:450px){:root{--intro-title-y:35dvh;--intro-title-w:min(24vw,280px)}}
-@media(prefers-reduced-motion:reduce){#intro.intro-landed .intro-title,.intro-landscape{transition:none}}
+@media(prefers-reduced-motion:reduce){#intro.intro-landed .intro-title{transition:none}}
 `;
 
 const make = (doc, tag, cls, text) => {
@@ -96,16 +100,16 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
   injectEnhancedFonts(doc);
   wearKit(doc);
   const film = make(doc, 'div', 'intro-film');
-  const canvas = make(doc, 'canvas', 'intro-landscape'); canvas.setAttribute('aria-hidden', 'true');
-  const cloud = make(doc, 'div', 'intro-cloud');
+  const video = /** @type {HTMLVideoElement} */ (make(doc, 'video', 'intro-video'));
+  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.disablePictureInPicture = true;
+  video.setAttribute('aria-hidden', 'true'); video.src = INTRO_FILM_URL;
   const shade = make(doc, 'div', 'intro-shade');
-  const map = make(doc, 'div', 'intro-map'); map.setAttribute('aria-hidden', 'true');
-  const labels = INTRO_MAP_LABELS.map((entry) => {
-    const node = make(doc, 'div', 'intro-label'); node.dataset.kind = entry.kind;
-    node.append(make(doc, 'span', null, entry.name)); map.append(node);
-    return { node, at: [...pictureToFilm(entry.at[0], entry.at[1])] };
-  });
-  film.append(canvas, map, cloud, shade, make(doc, 'div', 'intro-vignette'), make(doc, 'div', 'intro-letterbox'));
+  const eyes = make(doc, 'div', 'intro-eyes'); eyes.setAttribute('aria-hidden', 'true');
+  const eyeL = make(doc, 'div', 'intro-eye'); eyeL.dataset.side = 'l';
+  const eyeR = make(doc, 'div', 'intro-eye'); eyeR.dataset.side = 'r';
+  eyes.append(make(doc, 'div', 'intro-eyes-glow'), eyeL, eyeR);
+  const stars = RED_STARS.map(() => make(doc, 'div', 'intro-star'));
+  film.append(video, eyes, ...stars, shade, make(doc, 'div', 'intro-vignette'), make(doc, 'div', 'intro-letterbox'));
   const images = [];
   const credits = new Map();
   for (const entry of INTRO_CREDITS) {
@@ -133,10 +137,9 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
   host.append(film, gate, skip, footer); doc.body.append(host);
   const decoded = Promise.all(images).catch(() => {});
 
-  let landscape = null, phase = 'preparing', over = false, broken = false, frameId = null;
+  let filmReady = false, phase = 'preparing', over = false, broken = false, frameId = null;
   const GATE_PHASES = ['preparing', 'ready', 'paused'];
-  let menuHost = null, lastFrame = null, mapShown = false, fadeTimer = null;
-  let lastWidth = 0, lastHeight = 0;
+  let menuHost = null, fadeTimer = null;
   let previousFrame = 0, frameInterval = 1000 / 60, frameCount = 0;
   let resolveDone;
   const done = new Promise((resolve) => { resolveDone = resolve; });
@@ -161,8 +164,7 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
     win.clearTimeout(fadeTimer);
     stopInput(); stopDuck();
     win.removeEventListener('resize', requestDraw);
-    canvas.removeEventListener('webglcontextlost', onContextLost);
-    landscape?.dispose(); landscape = null;
+    releaseFilm();
     holdTitle(false, doc);
     host.remove();
     if (menuHost) menuHost.inert = false;
@@ -239,10 +241,18 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
       if (event.target === skip) land('skipped'); else void beginPlayback();
     }
   }
-  function onContextLost(event) { event.preventDefault(); landscape?.dispose(); landscape = null; mapShown = false; debugState.landscapeReady = false; }
+  function releaseFilm() { video.pause(); video.removeAttribute('src'); video.load(); }
+  // The film follows the music's clock: playing while the music plays, seeking when it drifts, held on its last frame.
+  function syncFilm(time, running) {
+    if (!filmReady) return;
+    const target = Math.min(time, FILM_HOLD_TIME, Math.max(0, (video.duration || FILM_HOLD_TIME) - 0.05));
+    const holding = !running || time >= FILM_HOLD_TIME;
+    if (holding) { if (!video.paused) video.pause(); if (Math.abs(video.currentTime - target) > 0.02) video.currentTime = target; return; }
+    if (Math.abs(video.currentTime - target) > FILM_DRIFT_SECONDS) video.currentTime = target;
+    if (video.paused) void video.play().catch(() => {});
+  }
   host.addEventListener('click', onClick);
   win.addEventListener('keydown', onKey, true);
-  canvas.addEventListener('webglcontextlost', onContextLost);
 
   const renderFrame = (stamp) => {
     if (over) return;
@@ -260,29 +270,25 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
     if (showFilm) {
       const held = phase === 'landed';
       film.style.opacity = String(held ? 1 : st.opening);
-      const mapUp = !held || mapShown;
-      canvas.style.opacity = mapUp ? '' : '0';
-      const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
-      if ((held || !doc.hidden) && (lastFrame === null || st.landscapeTime !== lastFrame.landscapeTime || width !== lastWidth || height !== lastHeight)) {
-        landscape?.render(st.landscapeTime, width, height, reduced);
-        lastFrame = st;
-        lastWidth = width; lastHeight = height;
-      }
-      canvas.style.transform = `translateY(${(st.title.impact * 6).toFixed(2)}px) scale(${(1 + st.title.impact * 0.012).toFixed(5)})`;
-      cloud.style.opacity = String(reduced ? 0 : st.cloud * 0.88);
+      syncFilm(st.filmTime, phase === 'playing' && freezeAt === null && !doc.hidden);
+      video.style.transform = `translateY(${(st.title.impact * 6).toFixed(2)}px) scale(${(1 + st.title.impact * 0.012).toFixed(5)})`;
       shade.style.opacity = String(st.shade);
+      eyes.style.opacity = String(st.eyes.glow);
+      const lid = `scaleY(${Math.max(0.02, st.eyes.open).toFixed(3)}) translateX(${(st.eyes.look * 12).toFixed(2)}%)`;
+      eyeL.style.transform = lid; eyeR.style.transform = lid;
+      const w = host.clientWidth, h = host.clientHeight;
+      st.stars.forEach((s, i) => {
+        const [, x0, len, angle] = RED_STARS[i], node = stars[i];
+        node.style.opacity = String(s.opacity);
+        if (s.opacity <= 0) return;
+        const x = (x0 + Math.cos(angle) * 0.32 * s.k) * w, y = (0.04 + Math.sin(angle) * 0.32 * s.k) * h;
+        node.style.width = `${(len * w).toFixed(1)}px`;
+        node.style.transform = `translate(${(x - len * w).toFixed(1)}px,${y.toFixed(1)}px) rotate(${angle.toFixed(3)}rad)`;
+      });
       for (const credit of st.credits) credits.get(credit.key).style.opacity = String(credit.opacity);
       const line = st.narration.reduce((best, n) => (n.opacity > (best?.opacity ?? 0) ? n : best), null);
       if (line && line.key !== narrationKey) { narrationKey = line.key; narrationLine.textContent = INTRO_NARRATION.find((n) => n.key === line.key).text; }
       narration.style.opacity = String(line?.opacity ?? 0);
-      map.style.opacity = String(mapUp ? st.labels : 0);
-      if (st.labels > 0 && landscape) {
-        for (const label of labels) {
-          const [x, y, front] = landscape.project([label.at[0], 0, label.at[1]]);
-          label.node.hidden = !front;
-          if (front) label.node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-        }
-      }
       title.style.opacity = String(st.title.opacity);
       title.style.transform = `translate(-50%,-50%) translateY(${(st.title.y * host.clientHeight).toFixed(3)}px) scale(${st.title.scale.toFixed(5)})`;
       title.style.filter = st.title.blur > 0.02 ? `blur(${st.title.blur.toFixed(2)}px)` : 'none';
@@ -307,7 +313,7 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
     catch (error) {
       console.warn('[intro] stopping the film:', error.message);
       if (phase !== 'landed') { theme.setLevel(MENU_THEME_GAIN, MENU_FADE_SECONDS); finish(); }
-      else { broken = true; win.removeEventListener('resize', requestDraw); landscape?.dispose(); landscape = null; }
+      else { broken = true; win.removeEventListener('resize', requestDraw); }
     }
   }
   function requestDraw() { if (!over && !broken && frameId === null) frameId = win.requestAnimationFrame(draw); }
@@ -317,14 +323,18 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
     await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
     if (over) return;
     const musicReady = phase === 'landed' ? true : theme.prepare();
-    landscape = createIntroLandscape(canvas);
-    landscape?.mapReady.then((ok) => { if (ok && !over) { mapShown = true; lastFrame = null; requestDraw(); } });
-    const built = landscape ? Promise.race([landscape.ready, new Promise((resolve) => win.setTimeout(() => resolve(false), CITY_WAIT_MS))]) : Promise.resolve(false);
-    await Promise.all([musicReady, decoded, built]);
-    debugState.landscapeReady = !!landscape && await built;
+    // The film is ready once it can play through; a film that never loads leaves the music, words and title on dark.
+    const loaded = new Promise((resolve) => {
+      if (video.readyState >= 4) return resolve(true);
+      video.addEventListener('canplaythrough', () => resolve(true), { once: true });
+      video.addEventListener('error', () => resolve(false), { once: true });
+      win.setTimeout(() => resolve(video.readyState >= 2), FILM_WAIT_MS);
+    });
+    await Promise.all([musicReady, decoded, loaded]);
+    filmReady = await loaded;
+    debugState.filmReady = filmReady;
     if (over) return;
-    if (phase === 'landed') { lastFrame = null; requestDraw(); return; }
-    landscape?.render(0, host.clientWidth, host.clientHeight, reduced);
+    if (phase === 'landed') { requestDraw(); return; }
     if (phase === 'preparing') {
       phase = 'ready'; begin.disabled = false;
       status.textContent = reduced ? t('menu.intro.readyReduced', 'Tap anywhere to begin. Reduced motion is on.') : t('menu.intro.ready', 'Tap anywhere to begin. Best with sound on.');

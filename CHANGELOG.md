@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-12
+
+- New: A new intro and main theme. The intro is filmed in the game itself: dawn over Wayrest with travellers on the road, the busy streets of Daggerfall with adventurers walking through the market, the Wrothgarian Mountains, Cromwark under its barrier while red eyes open in the sky, and a tavern at dusk with adventurers heading inside, where the title lands and the main menu stays. The new theme, "Across the Morning Tide", plays under the intro and loops under the menu. The old story of the Emperor's mission is gone from the intro.
+
 ## 2026-12-11
 
 - Fixed: The calling door could not be placed (Place did nothing). The Merchant League pieces (coin piles, scales, strongbox, tapestry, charter frame, gilded counter) could not be placed either and could show up as calling doors. They had shared the same model numbers.

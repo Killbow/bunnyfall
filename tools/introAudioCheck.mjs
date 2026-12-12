@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { TITLE_IMPACT_TIME, CLOUD_REVEAL_TIME, CREST_TIME, DISTRICTS_TIME, ASCENT_TIME, MAP_TIME } from '../src/ui/introCue.js';
+import { BREAK_TIME, MELODY_TIME, SWELL_TIME, TURN_TIME, DUSK_TIME, HEARTH_TIME, TITLE_IMPACT_TIME } from '../src/ui/introCue.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const track = `${root}src/assets/intro/theme.mp3`;
@@ -53,21 +53,18 @@ function peakBetween(from, to) {
   }
   return { time: (peak * hop + size / 2) / rate, strength: normalized[peak], analysisSample: peak * hop + size / 2 };
 }
-// The crest is the 19 s beat; the louder onset near 21 s is reported as crestAnswer so a replacement track cannot
-// swap the two unnoticed.
-const crest = peakBetween(19.0, 19.35), crestAnswer = peakBetween(20.85, 21.25), clouds = peakBetween(11.45, 11.95);
-const districts = peakBetween(26.5, 26.9), ascent = peakBetween(34.05, 34.45), map = peakBetween(45.4, 45.75), title = peakBetween(49.15, 49.55);
+// Each beat is the strongest onset in a narrow window round it; a replacement track moves them and fails here.
+const BEATS = { break: [BREAK_TIME, 12.6, 13.1], melody: [MELODY_TIME, 18.6, 18.95], swell: [SWELL_TIME, 26.9, 27.3], turn: [TURN_TIME, 32.9, 33.3],
+  dusk: [DUSK_TIME, 41.1, 41.5], hearth: [HEARTH_TIME, 44.85, 45.25], title: [TITLE_IMPACT_TIME, 47.9, 48.2] };
 const report = {
   sha256: createHash('sha256').update(readFileSync(track)).digest('hex'),
   method: 'Positive spectral flux; Hann 1024; hop 128; mono 12000 Hz; local mean ±0.5 s; peak centre',
-  resolutionMs: hop / rate * 1000, clouds, crest, crestAnswer, districts, ascent, map, title,
-  cloudErrorMs: (CLOUD_REVEAL_TIME - clouds.time) * 1000,
-  crestErrorMs: (CREST_TIME - crest.time) * 1000,
-  districtsErrorMs: (DISTRICTS_TIME - districts.time) * 1000,
-  ascentErrorMs: (ASCENT_TIME - ascent.time) * 1000,
-  mapErrorMs: (MAP_TIME - map.time) * 1000,
-  titleErrorMs: (TITLE_IMPACT_TIME - title.time) * 1000,
+  resolutionMs: hop / rate * 1000,
 };
+for (const [name, [cue, from, to]] of Object.entries(BEATS)) {
+  const peak = peakBetween(from, to);
+  report[name] = { ...peak, errorMs: (cue - peak.time) * 1000 };
+}
 console.log(JSON.stringify(report, null, 2));
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(report, null, 2) + '\n');
-if (['cloudErrorMs', 'crestErrorMs', 'districtsErrorMs', 'ascentErrorMs', 'mapErrorMs', 'titleErrorMs'].some((k) => Math.abs(report[k]) > 1)) process.exitCode = 1;
+if (Object.keys(BEATS).some((k) => Math.abs(report[k].errorMs) > 1)) process.exitCode = 1;

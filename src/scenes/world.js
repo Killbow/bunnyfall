@@ -772,6 +772,8 @@ import { createPeopleFrame } from './frame/peopleFrame.js';
 import { createAirFrame } from './frame/airFrame.js';
 import { createCombatFrame } from './frame/combatFrame.js';
 import { createHudFrame } from './frame/hudFrame.js';
+import { cinemaOn } from './cinema.js';
+import { captureOn, collectScene, packScene } from './capture.js';
 import { createIndoorsFrame } from './frame/indoorsFrame.js';
 import { createOceanHolesWorld } from '../underwater/oceanHolesWorld.js';
 import { createCsaRuntimeWorld } from '../systems/naval/csaRuntimeWorld.js';
@@ -2536,6 +2538,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const frameProject = createFrameProjector(canvas, worldViewportRect, (take) => take(_lastProj, _lastView));
   const lockOn = createLockOn();
   const shotMode = params.has('shot');
+  const cinema = cinemaOn();
   const walkMode = params.has('play') || (!params.has('fly') && !shotMode);
   const startKey = `${startPixel.x},${startPixel.y}`;
   const player = new PlayerMotor(collider, motorStats(playerEntity, () => (modes?.mode ?? 'exterior') === 'exterior'), { jumpBoost: () => jumpSpeedMultiplier(playerEntity), enhancedJumping: () => isEnhancedJumping(playerEntity), carriedWeight: () => carriedWeight(playerEntity), travelling: () => travellingOutdoors(), climbing: climbingDeps(playerEntity, (l) => townTalk?.say(l)), parkour: parkourDeps(playerEntity, (l) => townTalk?.say(l), { hold: () => !!gatherHost && (gatherHost.acting() || !!gatherHost.target) }) });
@@ -5173,6 +5176,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     };
     window.__rayDist = (o, d, m) => collider.raycast(o, d, m);   // GRAND CITIES probes: a clear line of sight for a picture
     window.__camPos = () => [...cam.pos];
+    // ?capture: the intro's scene bake (src/scenes/capture.js) reads the land round the camera.
+    if (captureOn()) window.__capture = (radius = 900) => { const s = packScene(collectScene({ built, state, renderer, origin: [...cam.pos], radius })); let b = ''; for (let i = 0; i < s.length; i += 0x8000) b += String.fromCharCode(...s.subarray(i, i + 0x8000)); return window.btoa(b); };
     window.__rockOf = () => [...built.values()].map((p) => (p.rock ? [...p.rock] : null));
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
@@ -9185,7 +9190,7 @@ const _pixelOrder = [];
     frameAirPhase(now, dt);
     frameArrowsPhase(now, dt);
     frameRigPhase(now, dt);
-    frameHudPhase(now, dt);
+    if (!cinema) frameHudPhase(now, dt);   // BUNNYFALL: ?cinema draws the world alone (src/scenes/cinema.js)
     frameUiPhase(now, dt);
   }
   requestAnimationFrame(frame); warmDungeonModulesWhenIdle();
