@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-12
+
+- New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
+
 ## 2026-12-10
 
 - Fixed: The Legend of the Bay's guides (Hollis Grane at the Fighters Guild, Wren Ashby at the tavern, Maudry Fenn at the Mages Guild) now stand where the chapter sends you. Clicking a quest character who stands in a building now opens their conversation, as it does for the building's own people. A chapter that was already running when this update arrives starts again from its beginning.
