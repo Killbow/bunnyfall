@@ -32,7 +32,7 @@ invariants:
   - "The questlines layer is read-only over the DFU machine: `src/systems/quest/machine.js` never imports `qlLaw.js` and runs every quest itself."
   - "The Features row `questlines` (prefs key `QUESTLINES_PREF`) defaults to on (`initial: true`) and is locked on in online play (`online: true`, shown locked via `lockOnline`)."
   - "`startStamp()` runs once at quest start (`machine.js` `startQuestImmediate` via `deps.questlinesStamp`), saving the stamp on `quest.ql`; `isStamped()` governs that quest for its entire life."
-  - "The pause menu Quests tab (`enhancedMenu.js` `pauseQuests`, rendered by `src/ui/questlines/qlJournal.js`) is the single view for active quests, guild ladders, and questlines."
+  - "The quest window (`src/ui/quests/questBook.js`, card `quest-window`) is the single view for active quests, guild ladders, and questlines; it reuses `qlJournal.js` `qlObjectivesBlock` for the objective sheet."
   - "The witnessed-step note lists where a step can be witnessed. Update it when a kind is added to `QL_WITNESS_KINDS` in `src/net/questlineClaims.js`."
 traps:
   - "A quest started while the `questlines` feature switch is off stays DFU-legacy even after the switch is turned on; never re-stamp a quest on save load."

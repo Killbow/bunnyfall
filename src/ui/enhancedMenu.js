@@ -1,6 +1,4 @@
 import { fpArm, hasDaggerfallArrows } from '../combat/fpArm.js';
-import { questRail, shelvedRail, unloggedRail, journalLines, questTitleOf, QUEST_URGENT_SECONDS, remainWords } from './questRail.js';
-import { entryTarget, targetWords, WHERE_TEXT } from './questLens.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { drawTutorialsPane, releaseTutorialsPane } from './tutorialsPane.js';
 import { noteFirstUse } from './tutorials.js';
@@ -134,9 +132,7 @@ const no = () => false;
 let pauseTabsLoaded = false;
 let workstationOpen = no;
 let statsHunt = none, dressStanding = none;
-let qlObjectivesBlock = none, qlOfferDetail = none, offerRowWords = none, qlLineDetail = none, lineStateWords = none;
-let qlLadderDetail = none, lineStepOf = none, TITLE_TEXT = null, filedOutcome = none, questTracker = none, followOn = none;
-let trackButton = none, boonStatRows = none, sheetModel = none, resetProfPages = none, profActUnderWay = no, setDownProfAct = none;
+let boonStatRows = none, sheetModel = none, resetProfPages = none, profActUnderWay = no, setDownProfAct = none;
 let drawCraftTab = none, resetCraftTab = none, setCraftSection = none, craftPageAt = no, craftTabShown = no, craftWorkshopBusy = no;
 let setDownCraftWorkshop = none, boundKeyName = none, vendorPageShown = no, VENDOR_PAGE_SECTIONS = [], drawVendorPage = none, REVENANT_PAGE_SECTIONS = [];
 let revenantPageShown = no, drawRevenantsPage = none, COMPANION_PAGE_SECTIONS = [], companionPageShown = no, drawCompanionsPage = none, resetCompanionRoster = none;
@@ -150,13 +146,12 @@ let drawCollectionsPage = none, resetCollectionsPage = none, disarmCollectionsPa
 let enemyDisplayName = none, affiliations = none, ROLL_GAIN_DAY_MAX = null, legalRepOf = none, banishmentLeft = none, banishmentDaysLeft = none;
 let KNOWN_CRIMINAL_BELOW = null, pardonPrice = none, challengeFine = none, legalStandingWord = none, REGION_NAMES = null, standingGroups = none;
 let wayBackQuestLine = none, activeMemberships = none, guildOfFaction = none, resolveVariantGuild = none, SKILLS = null, SKILL_NAMES = null;
-let isBountyQuestId = none, abandonBountyQuest = none, shareBountyQuest = none, bountyQuestShareable = none, isHuntQuestId = none, abandonHuntQuest = none;
-let liveBundles = none, canEndBundle = none, endBundle = none, maxRoundsRemaining = none;
+let liveBundles = none, canEndBundle = none, endBundle = none, maxRoundsRemaining = none, mountQuestBook = none;
 /** Loads the pause window's pages once; the pause doors await it before they mount. */
 export async function ensurePauseTabs() {
   if (pauseTabsLoaded) return;
   const mod = await import('./enhancedPauseTabs.js');
-  ({ workstationOpen, statsHunt, dressStanding, qlObjectivesBlock, qlOfferDetail, offerRowWords, qlLineDetail, lineStateWords, qlLadderDetail, lineStepOf, TITLE_TEXT, filedOutcome, questTracker, followOn, trackButton, boonStatRows, sheetModel, resetProfPages, profActUnderWay, setDownProfAct, drawCraftTab, resetCraftTab, setCraftSection, craftPageAt, craftTabShown, craftWorkshopBusy, setDownCraftWorkshop, boundKeyName, vendorPageShown, VENDOR_PAGE_SECTIONS, drawVendorPage, REVENANT_PAGE_SECTIONS, revenantPageShown, drawRevenantsPage, COMPANION_PAGE_SECTIONS, companionPageShown, drawCompanionsPage, resetCompanionRoster, STABLE_PAGE_SECTIONS, stablePageShown, drawStablePage, resetHoldingsPages, holdingsProvider, FAMILY_PAGE_SECTIONS, drawTreePage, drawHousePage, drawHallPage, drawGuidePage, resetFamilyPages, disarmFamilyPages, sheetHouse, familyTabShown, FLEET_PAGE_SECTIONS, fleetPageShown, drawFleetPage, resetFleetPage, CAMPS_PAGE_SECTIONS, campsPageShown, drawCampsPage, CAPTAIN_PAGE_SECTIONS, captainPageShown, drawCaptainPage, drawGrowthTab, resetGrowthTab, releaseGrowthTab, growthBack, growthAsks, growthPageAt, setGrowthSection, growthDue, stageLive, COLLECTION_PAGE_SECTIONS, COLLECTION_PARTS, collectionsPageShown, drawCollectionsPage, resetCollectionsPage, disarmCollectionsPage, setCollectionsPart, rereadCollectionsAccount, swornBodyOf, enemyDisplayName, affiliations, ROLL_GAIN_DAY_MAX, legalRepOf, banishmentLeft, banishmentDaysLeft, KNOWN_CRIMINAL_BELOW, pardonPrice, challengeFine, legalStandingWord, REGION_NAMES, standingGroups, wayBackQuestLine, activeMemberships, guildOfFaction, resolveVariantGuild, SKILLS, SKILL_NAMES, isBountyQuestId, abandonBountyQuest, shareBountyQuest, bountyQuestShareable, isHuntQuestId, abandonHuntQuest, liveBundles, canEndBundle, endBundle, maxRoundsRemaining } = mod);
+  ({ workstationOpen, statsHunt, dressStanding, boonStatRows, sheetModel, resetProfPages, profActUnderWay, setDownProfAct, drawCraftTab, resetCraftTab, setCraftSection, craftPageAt, craftTabShown, craftWorkshopBusy, setDownCraftWorkshop, boundKeyName, vendorPageShown, VENDOR_PAGE_SECTIONS, drawVendorPage, REVENANT_PAGE_SECTIONS, revenantPageShown, drawRevenantsPage, COMPANION_PAGE_SECTIONS, companionPageShown, drawCompanionsPage, resetCompanionRoster, STABLE_PAGE_SECTIONS, stablePageShown, drawStablePage, resetHoldingsPages, holdingsProvider, FAMILY_PAGE_SECTIONS, drawTreePage, drawHousePage, drawHallPage, drawGuidePage, resetFamilyPages, disarmFamilyPages, sheetHouse, familyTabShown, FLEET_PAGE_SECTIONS, fleetPageShown, drawFleetPage, resetFleetPage, CAMPS_PAGE_SECTIONS, campsPageShown, drawCampsPage, CAPTAIN_PAGE_SECTIONS, captainPageShown, drawCaptainPage, drawGrowthTab, resetGrowthTab, releaseGrowthTab, growthBack, growthAsks, growthPageAt, setGrowthSection, growthDue, stageLive, COLLECTION_PAGE_SECTIONS, COLLECTION_PARTS, collectionsPageShown, drawCollectionsPage, resetCollectionsPage, disarmCollectionsPage, setCollectionsPart, rereadCollectionsAccount, swornBodyOf, enemyDisplayName, affiliations, ROLL_GAIN_DAY_MAX, legalRepOf, banishmentLeft, banishmentDaysLeft, KNOWN_CRIMINAL_BELOW, pardonPrice, challengeFine, legalStandingWord, REGION_NAMES, standingGroups, wayBackQuestLine, activeMemberships, guildOfFaction, resolveVariantGuild, SKILLS, SKILL_NAMES, liveBundles, canEndBundle, endBundle, maxRoundsRemaining, mountQuestBook } = mod);
   pauseTabsLoaded = true;
 }
 
@@ -265,14 +260,10 @@ let lockHandler = null;
 let resizeHandler = null;
 let textKeyCapture = null;
 let groundTimer = null;
-let questTimer = null;
 let pauseTab = 'system';
-let questSel = null;
-let bountyAbandonArmed = null;
-let journalCleanArmed = null;
-let questShowHidden = false;
-let questReveal = false;
-let questShelfSaid = null;
+// The Quests page is the Quests window's body (ui/quests/questBook.js); its tab, pick and search outlive a repaint.
+let questBook = null;
+const questMemory = {};
 let statsSec = 'character';
 let famSec = 'tree';
 let holdSec = 'stable';
@@ -4262,50 +4253,10 @@ export function statsGuilds(detail, entity) {
   }
 }
 
-export function questTimerWords(log, key) {
-  const r = questRail(log ?? { active: [], finished: [] });
-  const q = [...r.active, ...r.hidden].find((row) => row.key === key);
-  if (!q || q.clockSeconds == null) return null;
-  return { text: t('pause.journal.timeRemains', 'Time left: {left}', { left: remainWords(q.clockSeconds) }), urgent: q.clockSeconds < QUEST_URGENT_SECONDS };
-}
-
-function armQuestTimer(span, key) {
-  if (questTimer) { clearInterval(questTimer); questTimer = null; }
-  questTimer = setInterval(() => {
-    const w = questTimerWords(hooks.questLog?.(), key);
-    if (!w) { render(); return; }
-    span.textContent = w.text;
-    span.className = `px-qtimer${w.urgent ? ' urgent' : ''}`;
-  }, 1000);
-}
-
 function pxDivider(word) {
   const d = el('div', 'px-divider');
   d.append(el('span', 'px-gem'), el('span', 'px-divword', word), el('span', 'px-gem'));
   return d;
-}
-
-function questWhere(message, cls, { wayOnly = false, skip = null } = {}) {
-  const said = targetWords(entryTarget(message, { canFindPlace: hooks.canFindPlace, currentLocationName: hooks.currentLocationName }));
-  const door = typeof hooks.showQuestPlace === 'function' ? hooks.showQuestPlace : null;
-  if (!said || (wayOnly && !(said.find && door)) || (skip && said.find?.locationName === skip.locationName && said.find?.regionName === skip.regionName)) return null;
-  const box = el('div', cls);
-  box.append(el('span', `${cls}-place`, said.where));
-  if (said.find && door) {
-    const go = el('button', 'act', WHERE_TEXT.show);
-    go.type = 'button';
-    go.title = WHERE_TEXT.showLabel(said.where);
-    go.setAttribute('aria-label', WHERE_TEXT.showLabel(said.where));
-    const find = said.find;
-    go.onclick = () => { handoff(() => door(find)); };
-    box.append(go);
-  }
-  if (said.note) box.append(el('span', `${cls}-note`, said.note));
-  return box;
-}
-function latestPlace(sel) {
-  const t = entryTarget(sel.written?.at(-1)?.message, { canFindPlace: hooks.canFindPlace, currentLocationName: hooks.currentLocationName });
-  return t?.find ?? null;
 }
 
 function pauseQuests(body) {
@@ -4313,307 +4264,9 @@ function pauseQuests(body) {
     body.append(el('p', 'px-note', t('pause.journal.notWired', 'The journal isn\u2019t available here yet.')));
     return;
   }
-  const log = hooks.questLog() ?? { active: [], finished: [] };
-  const rail0 = questRail(log);
-  const { finished, hidden } = rail0;
-  const active = [...rail0.active, ...unloggedRail(log)];
-  const shelved = shelvedRail(log);
-  const clean = hooks.journalClean?.() ?? null;
-  const offers = (clean?.offers?.() ?? []).map((o) => ({ key: `r:${o.id}`, name: offerRowWords(o), offer: o }));
-  const LINE_ORDER = { running: 0, retry: 1, shelved: 1, waiting: 1, offered: 2, done: 3 };
-  const lines = (log.lines ?? []).map((l) => ({ key: `l:${l.id}`, name: l.title, line: l }))
-    .sort((a, b) => (LINE_ORDER[a.line.state] ?? 9) - (LINE_ORDER[b.line.state] ?? 9));
-  const ladderRows = (log.ladders ?? []).map((g) => ({ key: `g:${g.key}`, name: g.name, ladder: g }));
-  lines.push(...ladderRows);
-  const story = (clean?.storyAgain?.() ?? []).map((s) => ({ key: `st:${s.questName}`, name: s.title, story: s }));
-  if (!active.length && !finished.length && !hidden.length && !shelved.length && !offers.length && !lines.length && !story.length) {
-    body.append(el('p', 'px-note', t('pause.journal.none', 'No active quests.')));
-    if (questShelfSaid) { body.append(el('p', 'px-note', questShelfSaid)); questShelfSaid = null; }
-    return;
-  }
-  const shown = questShowHidden ? hidden : [];
-  const rows = [...offers, ...active, ...story, ...shown, ...shelved, ...finished, ...lines];
-  if (questShelfSaid && !rows.some((r) => r.key === questSel)) { body.append(el('p', 'px-note', questShelfSaid)); questShelfSaid = null; }
-  if (!rows.some((r) => r.key === questSel)) {
-    const onHud = followOn() ? questTracker.tracked()?.id : null;
-    questSel = (onHud != null ? rows.find((r) => r.id === onHud)?.key : null) ?? rows[0]?.key ?? null;
-  }
-  const sel = rows.find((r) => r.key === questSel);
-
-  const wrap = el('div', 'px-journal');
-  const rail = el('div', 'px-qrail');
-  const railList = (items, cls) => {
-    for (const q of items) {
-      const b = el('button', `px-qrow${cls}${q.key === questSel ? ' on' : ''}`);
-      b.append(el('span', 'px-c', '\u25c6'), document.createTextNode(questTitleOf(q.name)));
-      if (q.clockSeconds != null) b.append(el('span', 'px-qtimed', '\u25c6'));
-      b.onclick = () => { questSel = q.key; questReveal = true; render(); };
-      rail.append(b);
-    }
-  };
-  const mains = active.filter((q) => q.main);
-  const drawnLines = new Set(lines.filter((r) => r.line).map((r) => r.line.id));
-  const lineOfStep = (q) => { const at = lineStepOf(q.questName); return at && drawnLines.has(at.line.id) ? at.line.id : null; };
-  const sides = active.filter((q) => !q.main && !lineOfStep(q));
-  const section = (label, items, cls, first = false) => {
-    rail.append(el('div', `px-qarch${first ? ' px-qfirst' : ''}`, label));
-    if (items.length) railList(items, cls);
-    else rail.append(el('div', 'px-qnone', '\u2014'));
-  };
-  if (offers.length) { rail.append(el('div', 'px-qarch px-qfirst', t('ql.journal.rewards', 'Rewards waiting'))); railList(offers, ' px-qreward'); }
-  section(t('pause.journal.main', 'Main Quests'), [...mains, ...story], '', !offers.length);
-  section(t('pause.journal.side', 'Side Quests'), sides, '');
-  if (lines.length) {
-    rail.append(el('div', 'px-qarch', t('ql.journal.lines', 'Questlines')));
-    for (const q of lines) {
-      const state = q.line?.state ?? 'running';
-      const cls = ['px-qrow', 'px-qlinerow'];
-      if (state === 'done') cls.push('done');
-      if (q.key === questSel) cls.push('on');
-      const b = el('button', cls.join(' '));
-      b.append(el('span', 'px-c', '\u25c6'), document.createTextNode(questTitleOf(q.name)));
-      b.title = q.ladder ? t('ql.journal.ladderRow', 'Your guild\u2019s quests, rank by rank') : lineStateWords(state);
-      b.onclick = () => { questSel = q.key; questReveal = true; render(); };
-      rail.append(b);
-      if (q.line) railList(active.filter((s) => lineOfStep(s) === q.line.id), ' px-qstep');
-    }
-  }
-  if (questShowHidden && hidden.length) section(t('pause.journal.hidden', 'Hidden'), hidden, ' done');
-  if (shelved.length) section(t('pause.journal.abandoned', 'Abandoned'), shelved, ' done');
-  section(t('pause.journal.archived', 'Archived'), finished, ' done');
-  const railAct = (label, onclick) => {
-    const b = el('button', 'px-qrow done', label);
-    b.style.cssText = 'font-size:12px;margin-top:6px';
-    b.onclick = onclick;
-    rail.append(b);
-  };
-  if (clean && finished.length) {
-    const armed = journalCleanArmed === 'clear';
-    railAct(armed ? t('pause.journal.clearArmed', 'Click again to clear archive') : t('pause.journal.clear', 'Clear archive ({n})', { n: finished.length }), () => {
-      if (journalCleanArmed !== 'clear') { journalCleanArmed = 'clear'; render(); return; }
-      journalCleanArmed = null;
-      clean.clearFinished?.();
-      if (String(questSel).startsWith('f:')) questSel = null;
-      render();
-    });
-  }
-  if (hidden.length) {
-    railAct(questShowHidden ? t('pause.journal.hideHidden', 'Hide hidden ({n})', { n: hidden.length }) : t('pause.journal.showHidden', 'Show hidden ({n})', { n: hidden.length }), () => {
-      questShowHidden = !questShowHidden;
-      if (!questShowHidden && hidden.some((q) => q.key === questSel)) questSel = null;
-      render();
-    });
-  }
-  wrap.append(rail);
-
-  const detail = el('div', 'px-qdetail');
-  if (sel?.offer) {
-    const head2 = el('div', 'px-qname');
-    head2.append(el('span', 'px-qwing'), el('h3', null, questTitleOf(sel.offer.title)), el('span', 'px-qwing px-flip'));
-    const takeKey = (i) => `take:${sel.offer.id}:${i}`;
-    const armedTake = sel.offer.pieces.findIndex((_, i) => journalCleanArmed === takeKey(i));
-    detail.append(head2, qlOfferDetail(document, sel.offer, (i) => {
-      if (journalCleanArmed !== takeKey(i)) { journalCleanArmed = takeKey(i); render(); return; }
-      journalCleanArmed = null;
-      clean?.takeOffer?.(sel.offer.id, i); questSel = null; render();
-    }, { armed: armedTake }));
-  } else if (sel?.line) {
-    const head2 = el('div', 'px-qname');
-    head2.append(el('span', 'px-qwing'), el('h3', null, questTitleOf(sel.line.title)), el('span', 'px-qwing px-flip'));
-    detail.append(head2, qlLineDetail(document, sel.line, { titleText: (k) => TITLE_TEXT[k] ?? k }));
-    if (sel.line.state === 'offered' && clean?.takeLine) {
-      const acts = el('div', 'px-qacts');
-      acts.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin:6px 0 8px';
-      const armed = journalCleanArmed === sel.key;
-      const go = el('button', 'act', armed ? t('ql.journal.takeUpArmed', 'Click again to take it up') : t('ql.journal.takeUp', 'Take it up'));
-      go.title = t('ql.journal.takeUpTitle', 'Begin this questline: its first step starts now');
-      go.onclick = () => {
-        if (journalCleanArmed !== sel.key) { journalCleanArmed = sel.key; render(); return; }
-        journalCleanArmed = null;
-        questShelfSaid = clean.takeLine(sel.line.id)?.text ?? null;
-        render();
-      };
-      acts.append(go);
-      detail.append(acts);
-    }
-  } else if (sel?.story) {
-    const head2 = el('div', 'px-qname');
-    head2.append(el('span', 'px-qwing'), el('h3', null, questTitleOf(sel.name)), el('span', 'px-qwing px-flip'));
-    detail.append(head2, el('p', 'px-note', t('quest.story.stalled', 'This step of the main story ended before the story could go on.')));
-    const acts = el('div', 'px-qacts');
-    acts.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin:6px 0 8px';
-    const armed = journalCleanArmed === sel.key;
-    const go = el('button', 'act', armed ? t('quest.story.againArmed', 'Click again to take it up') : t('quest.story.again', 'Take it up again'));
-    go.title = t('quest.story.againTitle', 'Start this step of the main story again from the beginning, so the story can go on');
-    go.onclick = () => {
-      if (journalCleanArmed !== sel.key) { journalCleanArmed = sel.key; render(); return; }
-      journalCleanArmed = null;
-      const out = clean.startStoryAgain(sel.story.questName);
-      questShelfSaid = out?.text ?? null;
-      if (out?.ok) questSel = `a:${out.uid}`;
-      render();
-    };
-    acts.append(go);
-    detail.append(acts);
-  } else if (sel?.ladder) {
-    const head2 = el('div', 'px-qname');
-    head2.append(el('span', 'px-qwing'), el('h3', null, questTitleOf(sel.ladder.name)), el('span', 'px-qwing px-flip'));
-    detail.append(head2, qlLadderDetail(document, sel.ladder));
-  } else if (sel) {
-    const head2 = el('div', 'px-qname');
-    head2.append(el('span', 'px-qwing'), el('h3', null, questTitleOf(sel.name)), el('span', 'px-qwing px-flip'));
-    detail.append(head2);
-    const isShelvedRow = String(sel.key).startsWith('s:');
-    if (sel.entries?.length && !isShelvedRow) {
-      const meta = el('div', 'px-qmeta');
-      if (sel.clockSeconds != null) {
-        const urgent = sel.clockSeconds < QUEST_URGENT_SECONDS;
-        const timer = el('span', `px-qtimer${urgent ? ' urgent' : ''}`, t('pause.journal.timeRemains', 'Time left: {left}', { left: remainWords(sel.clockSeconds) }));
-        meta.append(timer);
-        armQuestTimer(timer, sel.key);
-      }
-      if (followOn() && sel.id != null) meta.append(trackButton(document, sel.id, questTitleOf(sel.name)));
-      if (meta.childNodes.length) detail.append(meta);
-      const where = questWhere(sel.written?.at(-1)?.message, 'px-qwhere');
-      if (where) detail.append(where);
-    }
-    { const block = qlObjectivesBlock(document, sel.ql); if (block) detail.append(block); }
-    if (sel.entries && isBountyQuestId(sel.id)) {
-      const acts = el('div', 'px-qacts');
-      acts.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin:6px 0 8px';
-      if (bountyQuestShareable(sel.id)) {
-        const sh = el('button', 'act', t('pause.journal.share', 'Share with party'));
-        sh.onclick = () => { shareBountyQuest(sel.id); render(); };
-        acts.append(sh);
-      }
-      const armed = bountyAbandonArmed === sel.id;
-      const ab = el('button', 'act', armed ? t('pause.journal.abandonArmed', 'Click again to abandon') : t('pause.journal.abandon', 'Abandon bounty'));
-      ab.onclick = () => {
-        if (bountyAbandonArmed !== sel.id) { bountyAbandonArmed = sel.id; render(); return; }
-        bountyAbandonArmed = null;
-        abandonBountyQuest(sel.id);
-        questSel = null;
-        render();
-      };
-      acts.append(ab);
-      detail.append(acts);
-    }
-    if (sel.entries && isHuntQuestId(sel.id)) {
-      const acts = el('div', 'px-qacts');
-      acts.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin:6px 0 8px';
-      const armed = bountyAbandonArmed === sel.id;
-      const ab = el('button', 'act', armed ? t('pause.journal.abandonArmed', 'Click again to abandon') : t('pause.journal.abandonHunt', 'Abandon hunt'));
-      ab.onclick = () => {
-        if (bountyAbandonArmed !== sel.id) { bountyAbandonArmed = sel.id; render(); return; }
-        bountyAbandonArmed = null;
-        abandonHuntQuest(sel.id);
-        questSel = null;
-        render();
-      };
-      acts.append(ab);
-      detail.append(acts);
-    }
-    if (clean) {
-      const acts = el('div', 'px-qacts');
-      acts.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin:6px 0 8px';
-      if (isShelvedRow && sel.id != null && clean.reclaim) {
-        const rc = el('button', 'act', t('pause.journal.reclaim', 'Reclaim quest'));
-        rc.onclick = () => { const out = clean.reclaim(sel.id); questShelfSaid = out?.text ?? null; if (out?.ok) questSel = `a:${sel.id}`; render(); };
-        acts.append(rc);
-      } else if (sel.entries && sel.id != null && clean.abandon && clean.canAbandon?.(sel.id)) {
-        const armed = journalCleanArmed === `ab:${sel.id}`;
-        const ab = el('button', 'act', armed ? t('pause.journal.abandonArmed', 'Click again to abandon') : t('pause.journal.abandonQuest', 'Abandon quest'));
-        ab.onclick = () => {
-          if (journalCleanArmed !== `ab:${sel.id}`) { journalCleanArmed = `ab:${sel.id}`; render(); return; }
-          journalCleanArmed = null;
-          const out = clean.abandon(sel.id);
-          questShelfSaid = out?.text ?? null;
-          if (out?.ok) questSel = `s:${sel.id}`;
-          render();
-        };
-        acts.append(ab);
-      }
-      if (!isShelvedRow && sel.entries && sel.id != null && clean.restart && clean.canRestart?.(sel.id)) {
-        const armed = journalCleanArmed === `rs:${sel.id}`;
-        const rs = el('button', 'act', armed ? t('pause.journal.restartArmed', 'Click again to restart') : t('pause.journal.restart', 'Restart quest'));
-        rs.title = t('pause.journal.restartTitle', 'Restart this quest from the beginning. Anything it spawned or gave you is removed.');
-        rs.onclick = () => {
-          if (journalCleanArmed !== `rs:${sel.id}`) { journalCleanArmed = `rs:${sel.id}`; render(); return; }
-          journalCleanArmed = null;
-          const out = clean.restart(sel.id);
-          questShelfSaid = out?.text ?? null;
-          if (out?.ok) questSel = `a:${out.uid}`;
-          render();
-        };
-        acts.append(rs);
-      }
-      if (sel.entries?.length && sel.id != null && !isShelvedRow) {
-        const isHidden = hidden.some((q) => q.key === sel.key);
-        const hb = el('button', 'act', isHidden ? t('pause.journal.unhide', 'Unhide') : t('pause.journal.hide', 'Hide from journal'));
-        hb.onclick = () => {
-          if (isHidden) clean.unhide?.(sel.id);
-          else { clean.hide?.(sel.id); questSel = null; }
-          render();
-        };
-        acts.append(hb);
-      } else if (!sel.entries) {
-        const index = Number(String(sel.key).slice(2));
-        const armed = journalCleanArmed === sel.key;
-        const rb = el('button', 'act', armed ? t('pause.journal.removeArmed', 'Click again to remove') : t('pause.journal.remove', 'Remove'));
-        rb.onclick = () => {
-          if (journalCleanArmed !== sel.key) { journalCleanArmed = sel.key; render(); return; }
-          journalCleanArmed = null;
-          clean.removeFinished?.(index);
-          questSel = null;
-          render();
-        };
-        acts.append(rb);
-      }
-      if (acts.childNodes.length) detail.append(acts);
-      if (questShelfSaid) { detail.append(el('p', 'px-note', questShelfSaid)); questShelfSaid = null; }
-    }
-    if (sel.entries) {
-      const latest = sel.entries[sel.entries.length - 1];
-      const desc = el('div', 'px-qdesc');
-      for (const line of latest ?? []) desc.append(el('p', null, line));
-      if (latest) detail.append(desc);
-      else if (!sel.ql?.objectives?.length) detail.append(el('p', 'px-note', t('pause.journal.unwritten', 'Nothing is written in your journal for this quest yet.')));
-      if (sel.entries.length > 1) {
-        detail.append(pxDivider(t('pause.journal.title', 'Journal')));
-        const offered = latestPlace(sel);
-        for (let i = sel.entries.length - 2; i >= 0; i--) {
-          const e = el('div', 'px-qentry');
-          const mark = el('span', 'px-qmark', '\u25c7');
-          const text = el('div');
-          for (const line of sel.entries[i]) text.append(el('p', null, line));
-          const was = questWhere(sel.written?.[i]?.message, 'px-qentry-where', { wayOnly: true, skip: offered });
-          if (was) text.append(was);
-          e.append(mark, text);
-          detail.append(e);
-        }
-      }
-    } else {
-      const verdict = sel.success == null ? null
-        : sel.when ? (sel.success ? t('pause.journal.completedAt', 'Completed at {when}', { when: sel.when }) : t('pause.journal.endedAt', 'Ended at {when}', { when: sel.when }))
-          : (sel.success ? t('pause.journal.completed', 'Completed') : t('pause.journal.ended', 'Ended'));
-      if (verdict) detail.append(el('p', `px-qverdict${sel.success ? ' won' : ''}`, verdict));
-      const desc = el('div', 'px-qdesc');
-      for (const line of sel.lines) {
-        if (line === '') { desc.append(el('div', 'px-qgap')); continue; }
-        desc.append(el('p', null, line));
-      }
-      const outcome = filedOutcome(log.finished?.[Number(String(sel.key).slice(2))]);
-      if (outcome) desc.append(el('p', 'px-qoutcome', t('quest.outcome.filed', 'Outcome: {text}', { text: outcome })));
-      detail.append(desc);
-    }
-  }
-  if (questShelfSaid) { detail.append(el('p', 'px-note', questShelfSaid)); questShelfSaid = null; }
-  wrap.append(detail);
-  body.append(wrap);
-  if (questReveal) {
-    questReveal = false;
-    if (globalThis.matchMedia?.('(max-width: 480px)')?.matches) Promise.resolve().then(() => { if (detail.isConnected !== false) detail.scrollIntoView?.({ block: 'start' }); });
-  }
+  const door = typeof hooks.showQuestPlace === 'function' ? hooks.showQuestPlace : null;
+  questBook?.destroy();
+  questBook = mountQuestBook(body, { ...hooks, memory: questMemory, showQuestPlace: door ? (find) => handoff(() => door(find)) : undefined }) ?? null;
 }
 
 function render() {
@@ -4645,7 +4298,7 @@ function repaintInPlace() {
 function renderInto(built = null) {
   paintedWhole = wholeMenu();
   if (groundTimer) { clearInterval(groundTimer); groundTimer = null; }
-  if (questTimer) { clearInterval(questTimer); questTimer = null; }
+  questBook?.destroy(); questBook = null;
   stopTimers();
   stopPost();
   stopSeason();
@@ -4818,11 +4471,7 @@ export function mountEnhancedMenu(host, {
   pauseTab = 'system';
   if (PAUSE_TAB_IDS.includes(at)) pauseTab = at;
   else if (at && sections.some((l) => idOf(l) === at)) section = at;
-  questSel = null;
-  bountyAbandonArmed = null;
-  journalCleanArmed = null;
-  questShowHidden = false;
-  questReveal = false;
+  for (const k of Object.keys(questMemory)) delete questMemory[k];
   statsSec = 'character';
   resetProfPages();
   resetCompanionRoster();
@@ -4877,7 +4526,7 @@ export function mountEnhancedMenu(host, {
       if (resizeHandler) globalThis.removeEventListener('resize', resizeHandler);
       if (groundTimer) { clearInterval(groundTimer); groundTimer = null; }
       if (textKeyCapture) { globalThis.removeEventListener('keydown', textKeyCapture, true); textKeyCapture = null; }
-      if (questTimer) { clearInterval(questTimer); questTimer = null; }
+      questBook?.destroy(); questBook = null;
       stopTimers();
       releaseShotsPane();
       stopPost();

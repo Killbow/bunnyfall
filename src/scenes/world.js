@@ -3962,7 +3962,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const {
     _foeInTownRect, _isPlayerInTownStrict, _questSyncSeen, _storesReached, _townWatchFrame, checkCanceledByFollower,
     makeCharSheetWindow, makeInventoryWindow, makeJournalWindow, makeSpellbookWindow, openBodyLoot, partyMembersHere,
-    questSyncTick, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, scryWhere, shareQuestWithParty,
+    questSyncTick, questTravel, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, scryWhere, shareQuestWithParty,
     tickQuickHold, toggleSpellbook, useMagicItem,
   } = createPlayerWindows({
     _guardPool, _musicInLocationRect, _musicLocationType, cam, cityGuards, dropFeet, droppedLoot, exteriorFoes,
@@ -5112,7 +5112,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     makeInventoryWindow, makeJournalWindow, makeSpellbookWindow, mapDict, maps, mountRig, navalPadCodes, navalRelease,
     pointerSurfaces, queue, quickOffHand, quickSpell, quickSwap, quickUse, seasonBook, showQuestPlace, spyglass,
     state, timersSource, toggleExteriorAutomap, toggleRest, toggleSpellbook, toggleTravelMap, townTalk, travelViewKey,
-    useMagicItem, walkMode, weaponRig, worldQuickLoad, worldQuickSave, yards,
+    useMagicItem, walkMode, weaponRig, worldQuickLoad, worldQuickSave, yards, questTravel, partyMembersHere, shareQuestWithParty,
     get _questLoc() { return _questLoc; },
     get _streamSince() { return _streamSince; }, set _streamSince(v) { _streamSince = v; },
     get _tapArmed() { return _tapArmed; }, set _tapArmed(v) { _tapArmed = v; },
@@ -8297,6 +8297,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     pageShare: () => pageShareHere(),
     questCanFindPlace: (regionName, name) => canFindPlace(maps, mapDict, regionName, name),
     questLocationName: () => _questLoc()?.name ?? '',
+    questTravel: (find) => questTravel(find),
     useMagicItem: (item) => useMagicItem(item),
     setTransportMode: (mode) => setTransportModeHere(mode),
     horseCart: hccRuntimeOn,

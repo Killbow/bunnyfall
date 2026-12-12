@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- New: A new quest window, in the pause menu and on the logbook key. Quests are sorted into Active, Questlines and Finished, with a search box and a dot on anything new since you last looked. Each quest shows its next step, which way to go and how long it takes on foot and by horse, its timer, who gave it to you with their face, and how far your party members have got. The journal reads newest first, in whole paragraphs, and Show on map, Track, Share and Abandon sit at the top of each quest.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
 - New: A new intro and main theme. The intro is filmed in the game itself: dawn over Wayrest with travellers on the road, the busy streets of Daggerfall with adventurers walking through the market, the Wrothgarian Mountains, Cromwark under its barrier while red eyes open in the sky, and a tavern at dusk with adventurers heading inside, where the title lands and the main menu stays. The new theme, "Across the Morning Tide", plays under the intro and loops under the menu. The old story of the Emperor's mission is gone from the intro.
 

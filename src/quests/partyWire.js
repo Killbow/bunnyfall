@@ -20,6 +20,34 @@ const _hearers = [];
 /** A further hearer of the party's quest words (groupTalk.js listens for `cv`). @param {(acct: string, name: string|null, f: any) => void} fn */
 export function hearQuestWords(fn) { _hearers.push(fn); }
 
+// What party members have told me of their quests this session: acct -> quest name -> the objectives they finished
+// (latest last). The Quests window reads it for its party faces (ui/quests/questBook.js). Nothing is sent for it:
+// it is the objective credit words (`qo`) the party already trades.
+/** @type {Map<string, { name: string|null, quests: Map<string, { stage: string, done: string[], at: number }> }>} */
+const _heard = new Map();
+/** @param {string} acct @param {string|null} name @param {{ q: string, o: string, s: string }} f */
+export function noteMemberProgress(acct, name, f, now = Date.now()) {
+  if (!acct || !f?.q || !f.o) return;
+  const who = _heard.get(acct) ?? { name: null, quests: new Map() };
+  if (name) who.name = name;
+  const prev = who.quests.get(f.q);
+  const rec = prev && prev.stage === f.s ? prev : { stage: f.s, done: [], at: now };
+  rec.done = [...rec.done.filter((o) => o !== f.o), f.o];
+  rec.at = now;
+  who.quests.set(f.q, rec);
+  _heard.set(acct, who);
+}
+/** Party members who reported progress on this quest: [{ acct, name, stage, done, at }], latest first. @param {string} questName */
+export function memberQuestProgress(questName) {
+  const out = [];
+  for (const [acct, who] of _heard) {
+    const rec = who.quests.get(String(questName ?? ''));
+    if (rec) out.push({ acct, name: who.name, stage: rec.stage, done: rec.done, at: rec.at });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+export function forgetMemberProgress() { _heard.clear(); }
+
 /** @type {((f: any) => boolean)|null} */
 let _send = null;
 let _groupHeard = false;
@@ -49,6 +77,7 @@ export function wireQuestParty({ link, inMyParty, machine, metresTo, nameOf, inP
   link.onQf = (/** @type {string} */ acct, /** @type {string|null} */ name, /** @type {any} */ f) => {
     if (!inMyParty(acct)) return;
     if (f.k === 'qo') {
+      noteMemberProgress(acct, name ?? nameOf(acct) ?? null, f);
       const m = machine();
       if (m?.quests) creditObjective(m.quests.values(), f, objectiveKind);
       return;
