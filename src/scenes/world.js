@@ -6905,6 +6905,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     spend: async (m) => { try { return (await profBook?.withdraw?.(m, 1, () => {}))?.ok === true; } catch { return false; } },
     drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(), traitsOk: () => !online || online.mineTraitsOk === true,
     claim: async (r) => { const a = await _mineAccount.claim(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },
+    claimFind: async (r) => { const a = await _mineAccount.claimFind(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-12, mine situations): a find's share
+    sitOk: () => !online || online.mineSitOk === true,
     claimWidow: async (r) => { const a = await _mineAccount.claimWidow(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-03, cavern boss): her kill's receipt
     kit: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? { ...r.data.kit, ladder: r.data.ladder ?? 0 } : null; },   // BUNNYFALL (2026-12-04, kit ladder): the rung rides with the kit
     useKit: async (kit) => { if (!realmSession) return false; const r = await accountCall(realmIoNow(), '/v1/society/use', { character: characterIdOf(playerEntity), kit }); return r?.ok === true; },
