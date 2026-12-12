@@ -41,6 +41,7 @@ import { SEATED_EYE_HEIGHT } from '../../player/seatPose.js';
 import { legendSkyWatch } from '../../systems/legend/legendSkyWatch.js';
 import { setFlatLean } from '../../render/bounds.js';
 import { skyMinutes, worldMinutes } from '../../world/worldTick.js';
+import { tickTownClock } from '../../world/city/townClock.js';
 import { sunbabyKey, sunbabyLight } from '../../world/sunbabySky.js';
 import { THUNDER_SOURCE_M, thunderSourceAt } from '../../weather/distantStorms.js';
 import { TRANSPORT_MODES } from '../../travel/transport.js';
@@ -280,6 +281,7 @@ export function createSkyFrame(shared) {
     // override.
     renderer.setWindowEmission(windowEmissionRGB(
       params.has('window') ? params.get('window') : windowStyleForTime(minute)));
+    tickTownClock(renderer, skyMinutes());
     meterFor(renderer.gl)?.markCpu('scene');
     tickWodSpawners();
     meterFor(renderer.gl)?.markCpu('gates');

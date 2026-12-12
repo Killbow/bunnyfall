@@ -13,6 +13,7 @@ import { MeshBench, planarUv } from '../../galleonMesh.js';
 import { meshOf, block, sphere } from '../../decorMeshKit.js';
 import { PROP_ART_ARCHIVE, PROP_TEX as T, PROP_TILE } from '../propArt.js';
 import { lathe } from './propKit.js';
+import { noteClock } from '../cityArt.js';
 
 /** @typedef {import('../../galleonMesh.js').MeshBench} Bench */
 
@@ -232,13 +233,12 @@ export function marketHall(bays = 4, style = 'temperate') {
     for (const u of [-lw, lw]) timber(b, P(u * 0.92, ly0), P(u * 0.92, ly1), n, 0.14);
     timber(b, P(-lw, ly1 - 0.08), P(lw, ly1 - 0.08), n, 0.16);
     timber(b, P(-lw, ridge + 0.02), P(lw, ridge + 0.02), n, 0.12);
-    // The clock: a cream dial, a gilt ring, two hands.
+    // The clock picture goes on a 12-gon. `flip` keeps it reading left to right on every face.
     const cy = ridge + L.lanternWall * 0.48, r = lw * 0.62, dial = Array.from({ length: 12 }, (_, k) => P(Math.cos((k / 12) * Math.PI * 2) * r, cy + Math.sin((k / 12) * Math.PI * 2) * r));
     const off = (p, d) => [p[0] + n[0] * d, p[1], p[2] + n[2] * d];
-    b.poly(T.plaster, dial.map((p) => off(p, 0.04)), dial.map((p, k) => [0.5 + Math.cos((k / 12) * Math.PI * 2) * 0.4, 0.5 + Math.sin((k / 12) * Math.PI * 2) * 0.4]), n);
+    const du = [P(1, 0)[0] - P(0, 0)[0], P(1, 0)[2] - P(0, 0)[2]], flip = du[0] * n[2] - du[1] * n[0] < 0 ? -1 : 1;
+    b.poly(T.clock, dial.map((p) => off(p, 0.04)), dial.map((p, k) => [0.5 + flip * Math.cos((k / 12) * Math.PI * 2) * 0.4, 0.5 + Math.sin((k / 12) * Math.PI * 2) * 0.4]), n);
     for (let k = 0; k < 12; k++) timber(b, dial[k], dial[(k + 1) % 12], n, 0.07, 0.05);
-    timber(b, P(0, cy), P(0, cy + r * 0.8), n, 0.06, 0.06);
-    timber(b, P(0, cy), P(r * 0.55, cy - r * 0.2), n, 0.06, 0.06);
   }
   // The spire: four tiled faces up to a point (shingled, dark wood, where the roof is thatch or turf).
   const spireRec = style === 'temperate' ? T.roofTiles : T.darkWood;
@@ -250,6 +250,7 @@ export function marketHall(bays = 4, style = 'temperate') {
     b.tri(T.darkWood, p, q, [0, ly1, 0], [0, 0], [1, 0], [0.5, 0.5], [0, -1, 0]);
   }
   finial(b, top[1], L.finial);
+  noteClock();
   return meshOf(b, 'marketHall');
 }
 

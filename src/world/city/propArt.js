@@ -7,7 +7,7 @@
 import { picture, put, mix, shade, paintNoise as noise } from '../galleonArt.js';
 import { mulberry32 } from '../../combat/bloodArt.js';
 import { dfLook, lookSeed } from '../dfLook.js';
-import { snowOver } from './cityArt.js';
+import { snowOver, clockPicture, shownClock } from './cityArt.js';
 
 /** The pictures' archive (registered in world/eliteGates/pseudoArchives.js). */
 export const PROP_ART_ARCHIVE = 99190;
@@ -38,6 +38,8 @@ export const PROP_TEX = Object.freeze({
   /** A street lantern's head (the cage, its plate and roof, the rune lantern's cup and claws): iron, painted as iron,
    *  but part of the light (propEmitter), so a lamp's own frame throws no shadow of it. */
   lampIron: 55,
+  /** The market hall's clock face: the towers' clock, at the same minute (cityArt.js). */
+  clock: 56,
 });
 /** The pennant colours of PROP_TEX.bunting, left to right (a pennant's u picks one). */
 export const BUNTING_COLOURS = 5;
@@ -567,6 +569,7 @@ const PAINTERS = Object.freeze({
   [PROP_TEX.banner]: bannerArt,
   [PROP_TEX.roofTiles]: roofTilesArt,
   [PROP_TEX.plaster]: plasterArt,
+  [PROP_TEX.clock]: () => clockPicture(shownClock()),
   [PROP_TEX.sandstone]: () => ashlarArt({ seed: 0xe51, lo: [190, 150, 98], hi: [226, 192, 138], joint: [122, 92, 60], speckle: 0.25 }),
   [PROP_TEX.whitewash]: whitewashArt,
   [PROP_TEX.zellige]: zelligeArt,
@@ -586,6 +589,7 @@ export const PROP_RECORDS = Object.freeze(Object.keys(PAINTERS).map(Number));
 const cache = new Map();
 /** A record's picture, top-down RGBA, before dfLook (the sheet tool and the upload both start here). */
 export function propPainting(/** @type {number} */ record) {
+  if (record === PROP_TEX.clock) return clockPicture(shownClock());
   if (!cache.has(record)) cache.set(record, PAINTERS[record]?.() ?? null);
   return /** @type {Picture|null} */ (cache.get(record));
 }

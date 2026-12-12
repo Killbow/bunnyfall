@@ -118,6 +118,14 @@ export function addVendorTextures(entries) {
   return n;
 }
 export const vendorTextureCount = () => _vendor.size;
+// A vendor picture painted again (the town clock's): the decoded copy changes, so a texture uploaded again keeps it.
+export function replaceVendorPicture(archive, record, picture) {
+  const key = textureKey(archive, record, 0), entry = _vendor.get(key);
+  if (!entry || !picture) return null;
+  const c32 = toColor32(picture);
+  putDecoded(key, entry, c32);
+  return c32;
+}
 function coverWith(studio, under) {
   if (!under) return;
   studio.under = under;

@@ -6,7 +6,7 @@
 import { wallWalkMesh } from './wallWalk.js';
 import { MeshBench } from '../galleonMesh.js';
 import { meshOf, bead } from '../decorMeshKit.js';
-import { CITY_ART_ARCHIVE, CITY_TEX as T, CITY_TILE } from './cityArt.js';
+import { CITY_ART_ARCHIVE, CITY_TEX as T, CITY_TILE, noteClock } from './cityArt.js';
 
 /** @typedef {[number, number, number]} V3 */
 const TAU = Math.PI * 2;
@@ -266,6 +266,7 @@ export function clockTower({ h = 26, s = 5 } = {}) {
   ring(b, T.lead, 4, 0, across(4, 1.6), roofTop + 1.8, -1);
   frustum(b, T.lead, 8, across(8, 0.9), roofTop + 1.8, 0, roofTop + 3.6, flat(8));
   finial(b, roofTop + 3.4, 1.6);
+  noteClock();
   return meshOf(b, 'city clock tower');
 }
 
