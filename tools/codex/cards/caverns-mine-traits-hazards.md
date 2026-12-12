@@ -15,6 +15,7 @@ files:
   - src/systems/mine/mineClient.js
   - tools/mineHazards.test.mjs
 related:
+  - caverns-frozen-flooded
   - caverns-mine-traits
   - caverns-depth-tiers
 invariants:

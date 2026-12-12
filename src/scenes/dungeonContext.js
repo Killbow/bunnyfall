@@ -7348,11 +7348,14 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     for (const b of dungeon.blocks) {
       if (x >= b.originX && x < b.originX + RDB_SIDE && z >= b.originZ && z < b.originZ + RDB_SIDE) {
         const level = levelOf(b);
-        return level === 10000 ? null : -level * GLOBAL_SCALE;
+        return level === 10000 ? (_extraWater?.(x, z) ?? null) : -level * GLOBAL_SCALE;
       }
     }
-    return null;
+    return _extraWater?.(x, z) ?? null;
   }
+  /** BUNNYFALL (2026-12-12, frozen and flooded): water a module lays where the block has none (a Flooded mine's
+   *  chambers, systems/mine/mineWaterStand.js) - (x, z) => surface y | null; the swim, breath and fog doors all read it. */
+  let _extraWater = null;
   /** OH-D: PlayerEnterExit.blockWaterLevel written from outside (WaterizeDungeon, ClearAbyssState) - it holds for the
    *  block the player stood in when it was written, until they cross into another, where DFU reads the block's own. */
   let _blockWaterOverride = null;   // {block, level}
@@ -7378,12 +7381,14 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // say why: invisible water in the literal sense, and the dangerous
     // sense rather than the ugly one. Removing it is what puts the
     // three back on one answer.
+    const extra = () => { const y = _extraWater?.(x, z); return y == null ? null : -y / GLOBAL_SCALE; };
     for (const b of dungeon.blocks) {
       if (x >= b.originX && x < b.originX + RDB_SIDE && z >= b.originZ && z < b.originZ + RDB_SIDE) {
-        return levelOf(b);
+        const level = levelOf(b);
+        return level === 10000 ? (extra() ?? level) : level;
       }
     }
-    return null;
+    return extra();
   }
   // ROAD-B (b3): the green murk. UnderwaterFog is a per-PlayerEnterExit
   // instance in DFU (constructed once at Start, :322) because its
@@ -9206,6 +9211,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     /** WATER-D1: the host names the climate ground archive whose record 0
      *  is the water tile; drawFoes draws the quads with it. */
     setWaterArchive: (archive) => { _waterArchive = archive; },
+    setExtraWater: (fn) => { _extraWater = typeof fn === 'function' ? fn : null; },   // BUNNYFALL (2026-12-12, frozen and flooded)
     startMarker: dungeon.startMarker,
     enterMarker: dungeon.enterMarker,
     blockCount: dungeon.blocks.length,
