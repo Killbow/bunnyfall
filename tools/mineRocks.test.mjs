@@ -42,11 +42,13 @@ test('a smash wears the rock, the region and the alarm', () => {
 });
 
 test('the last smash breaks it once', () => {
+  // a plain rock past the first (a Society seal opens another way: tools/mineTiers.test.mjs)
+  const R = L.rocks.findIndex((q, i) => i > 0 && !q.seal);
   let st = createMineState(L, NOW), events = [], n = 0;
-  while (st.rocks[1] > 0 && n++ < 100) { const r = stepMine(st, { op: 'smash', r: 1, m: 9, by: 'a' }, NOW + n); assert.equal(r.error, undefined); st = r.state; events.push(...r.events); }
-  assert.equal(st.rocks[1], 0);
-  assert.equal(events.filter((e) => e === 'rock:1').length, 1);
-  assert.equal(stepMine(st, { op: 'smash', r: 1, m: 9, by: 'a' }, NOW + 200).error, 'broken');
+  while (st.rocks[R] > 0 && n++ < 100) { const r = stepMine(st, { op: 'smash', r: R, m: 9, by: 'a' }, NOW + n); assert.equal(r.error, undefined); st = r.state; events.push(...r.events); }
+  assert.equal(st.rocks[R], 0);
+  assert.equal(events.filter((e) => e === `rock:${R}`).length, 1);
+  assert.equal(stepMine(st, { op: 'smash', r: R, m: 9, by: 'a' }, NOW + 200).error, 'broken');
   assert.equal(stepMine(st, { op: 'smash', r: L.rocks.length, m: 9, by: 'a' }, NOW + 200).error, 'no-rock');
 });
 

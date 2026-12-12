@@ -1,6 +1,8 @@
 // BUNNYFALL (2026-12-03, deep caverns): the cavern plan - regions of halls and grottos joined by winding tunnels, kept
 // in today's MineLayout shape so the brain, the veins and the account service read it unchanged.
 import test from 'node:test';
+import { cavernZoneOres } from '../src/net/mine/cavernLayout.js';
+import { tierOfRegion } from '../src/net/mine/mineTiers.js';
 import assert from 'node:assert/strict';
 import {
   cavernLayout, CAVERN_REGIONS, CAVERN_ROCKS_MAX, CAVERN_MAX_GRADE, CAVERN_ROCK_HP, CAVERN_HOLES_MAX, CAVERN_DEN_R,
@@ -130,14 +132,20 @@ test('the den is the last region\'s last main area and holds no holes; halls lis
 
 test('one blocking rock on the way into every region after the first; side rocks seal pockets', () => {
   for (const L of layouts) {
-    const blocking = L.rocks.filter((r) => !r.side);
+    // the den's own Society seal (depth tiers) comes last, in the den's tunnel
+    const denId = L.sections[L.den.s].chambers[L.den.c].id, denDoor = L.rocks.at(-1);
+    assert.equal(L.tunnels[denDoor.tunnel].to, denId);
+    assert.equal(denDoor.seal, 2);
+    const blocking = L.rocks.filter((r) => !r.side && r !== denDoor);
     assert.deepEqual(blocking.map((r) => r.s), L.sections.slice(1).map((_, i) => i + 1));
+    // a tier's first region is behind its seal: 1 for Deep, 2 for Abyss, and no other blocking rock is a seal
+    assert.deepEqual(blocking.map((r) => r.seal ?? 0), blocking.map((r) => (tierOfRegion(r.s, L.sections.length) > tierOfRegion(r.s - 1, L.sections.length) ? tierOfRegion(r.s, L.sections.length) : 0)));
     L.rocks.forEach((r, i) => {
       assert.equal(r.i, i);
       const t = L.tunnels[r.tunnel];
       assert.ok(t);
       const first = L.sections[r.s].chambers[0].id;
-      if (!r.side) assert.equal(t.to, first);
+      if (!r.side && r !== denDoor) assert.equal(t.to, first);
       assert.ok(d3(r.at, t.pts[0]) >= 4 && d3(r.at, t.pts[t.pts.length - 1]) >= 4);
       assert.ok(Math.abs(Math.hypot(...r.dir) - 1) < 1e-6);
       assert.equal(r.hp, CAVERN_ROCK_HP[Math.min(r.s, CAVERN_ROCK_HP.length - 1)]);
@@ -172,7 +180,7 @@ test('ores follow depth, rich mines and signature regions', () => {
     L.sections.forEach((s, i) => {
       for (const c of s.chambers) for (const h of c.holes) {
         if (isRich && i === last) assert.ok(MINE_RICH_ORES.includes(h.ore));
-        else assert.ok(mineOresAt(i).includes(h.ore) || (i >= 2 && h.ore === mineSignatureOre(L.mineId)), `${h.ore} at ${i}`);
+        else assert.ok(cavernZoneOres(L.mineId, L.reset, i, L.sections.length).includes(h.ore) || (i >= 2 && h.ore === mineSignatureOre(L.mineId)), `${h.ore} at ${i}`);
       }
     });
   }

@@ -70,7 +70,13 @@ export const MINE_CLIENT_TEXT = Object.freeze({
     full: t('mine.drillsFull', 'There is no room for another drill in this mine.'),
     // BUNNYFALL (2026-12-03, cavern shapes; review I5): this page builds an older plan of the cavern than the relay's
     update: t('mine.update', 'This mine has changed since the game was loaded. Reload the page to work it.'),
+    // BUNNYFALL (2026-12-12, depth tiers): a Society seal swung at without its tier's upgrade
+    seal: t('mine.sealRefused', 'The seal will not give for you. A miner with the Society upgrade named on it can open it for everyone.'),
   })[e] ?? null,
+  // BUNNYFALL (2026-12-12, depth tiers): a Society seal opened, into tier 1 (Deep) or 2 (the Abyss or the den)
+  sealOpened: (/** @type {number} */ tier) => tier >= 2
+    ? t('mine.sealAbyss', 'The Society seal swings open. The Abyss lies below.')
+    : t('mine.sealDeep', 'The Society seal swings open. The Deep workings lie open.'),
 });
 
 const WARN_WORDS = Object.freeze({ 'warn:dust': MINE_CLIENT_TEXT.dust, 'warn:creak': MINE_CLIENT_TEXT.creak, 'warn:rumble': MINE_CLIENT_TEXT.rumble });
@@ -138,7 +144,8 @@ export function createMineClient(deps) {
         if (e === 'collapse') { deps.sound?.('collapse'); collapse(); continue; }
         if (e.startsWith('drill:')) { deps.sound?.('drillStart'); continue; }
         if (e.startsWith('lamp:')) { deps.sound?.('lamp'); continue; }
-        if (e.startsWith('rock:')) { deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
+        if (e.startsWith('rock:')) { if (!deps.layout?.rocks?.[Number(e.slice(5))]?.seal) deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
+        if (e.startsWith('seal:')) { deps.say(MINE_CLIENT_TEXT.sealOpened(Number(e.split(':')[2]))); continue; }
         const call = /^(wave|stray):(\d):(\d):(\d)$/.exec(e);
         if (call) {
           const kind = /** @type {'wave'|'stray'} */ (call[1]), s = Number(call[2]), c = Number(call[3]), n = Number(call[4]);

@@ -86,6 +86,7 @@ test('the page says hello with its plan and has words for the refusal', async ()
 });
 
 // BUNNYFALL (2026-12-03, cavern boss): the den became Vaskarra's arena, a new plan: pages from before are told to update.
-test('the den changed the plan: a page on plan 1 is told to update', () => {
-  assert.equal(MINE_CAVERN_PLAN, 2);
+// BUNNYFALL (2026-12-12, depth tiers): the seals and tier ores, plan 3.
+test('the seals changed the plan: a page on plan 2 is told to update', () => {
+  assert.equal(MINE_CAVERN_PLAN, 3);
 });
