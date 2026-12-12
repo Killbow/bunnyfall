@@ -132,40 +132,41 @@ export function abilityMayStrike(foe) {
     && !foe.yielded && !foe.executing && !foe.sparing && !foe.leaving && !foe.roaring;
 }
 
-// R6.3 (13 A6): an ability blow is one multiplier (category 6) and its conditional bonuses are openings (category 5).
-// `extra` adds to the ability's own weight (a standing Edge Ritual, ABL-12); `situational` is an opening the caller settles
-// for this hit (the archer's-axe opening on an arrow, ABL-11). Every conditional bonus joins the core's opening pool
-// (`opening`, the blow's pool from calculateAttackDamage), and ability and opening pass the opening curve together
-// (openingPool.abilityOpening): an opened ability hit stays within x3.0 of the plain landed blow unless the ability's own
-// multiplier is larger, and then the opening adds nothing (ABL-02).
+// R6.3 (13 A6): an ability blow is one multiplier (category 6). Its stealth bonus (unawareBonus) is an opening
+// (category 5): it joins the core's opening pool (`opening`, the blow's pool from calculateAttackDamage), and ability
+// and opening pass the opening curve together (openingPool.abilityOpening, ABL-02). The ability's own situational
+// bonuses (counter, rear, low health, weak point, execution, marks and exploits, the longsword's reach, `situational`
+// such as the archer's-axe opening on an arrow) add to the ability's own weight instead, like a standing Edge Ritual
+// (`extra`, ABL-12). Pooled, they were flattened by the curve once a beat already weighed about x2, so capstones paid
+// none of the bonus their text promised (weapon identities pass, 2026-12-11).
 export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false, extra = 0, situational = 0, opening = null } = {}) {
   if (rolled <= 0) return rolled;
-  let bonus = situational;
-  if (blow.id === PREVIEW_THRUST && distance > 2.8) bonus += 0.15;
+  let lift = situational > 0 ? situational : 0;
+  if (blow.id === PREVIEW_THRUST && distance > 2.8) lift += 0.15;
   if (blow.weakPointBonus && pos && foe.ai?.feet && Number.isFinite(foe.ai.height)
     && pos[1] - foe.ai.feet[1] >= foe.ai.height * 0.78) {
-    bonus += blow.weakPointBonus;
+    lift += blow.weakPointBonus;
     const execution = blow.execution;
     if (execution && distance >= execution.rangeM && 1 - (healthShare(foe.entity) ?? 1) >= execution.missingHealth) {
-      bonus += execution.bonus;
+      lift += execution.bonus;
     }
   }
-  if (blow.counterBonus && (windupHolds(foe.ai) || overreachOpen(foe.ai))) bonus += blow.counterBonus;
-  if (unaware && blow.unawareBonus) bonus += blow.unawareBonus * blow.beatShare;
+  if (blow.counterBonus && (windupHolds(foe.ai) || overreachOpen(foe.ai))) lift += blow.counterBonus;
+  const stealth = unaware && blow.unawareBonus ? blow.unawareBonus * blow.beatShare : 0;
   if (blow.rearBonus && Number.isFinite(foe.ai?.yaw) && foe.ai.feet) {
     const dx = blow.feet[0] - foe.ai.feet[0], dz = blow.feet[2] - foe.ai.feet[2];
     const facing = dx * Math.sin(foe.ai.yaw) + dz * Math.cos(foe.ai.yaw);
-    if (facing < -0.5 * Math.max(.01, Math.hypot(dx, dz))) bonus += blow.rearBonus * blow.beatShare;
+    if (facing < -0.5 * Math.max(.01, Math.hypot(dx, dz))) lift += blow.rearBonus * blow.beatShare;
   }
-  if (blow.lowHealthBonus && (healthShare(foe.entity) ?? 1) < .4) bonus += blow.lowHealthBonus * blow.beatShare;
-  bonus += blow.markDamage?.(foe) ?? 0;
-  if (blow.opening || blow.exploit) bonus += weaponOpening(blow.actor, foe, {
+  if (blow.lowHealthBonus && (healthShare(foe.entity) ?? 1) < .4) lift += blow.lowHealthBonus * blow.beatShare;
+  lift += blow.markDamage?.(foe) ?? 0;
+  if (blow.opening || blow.exploit) lift += weaponOpening(blow.actor, foe, {
     opening: blow.opening, exploit: blow.exploit, woundDamage: rolled * blow.mult,
   });
-  if (bonus > 0) blow.noteProc?.(foe, 'opening');   // R8 look only: the numbers above are untouched
+  if (lift + stealth > 0) blow.noteProc?.(foe, 'opening');   // R8 look only: the numbers above are untouched
   if (blow.opening) blow.noteProc?.(foe, 'rider');
   const share = splashShare ?? (secondary ? 0.55 : 1);
-  return Math.max(1, Math.round(rolled * abilityOpening(blow.mult + extra, bonus, opening) * share));
+  return Math.max(1, Math.round(rolled * abilityOpening(blow.mult + extra + lift, stealth, opening) * share));
 }
 
 export function abilityArrowAllowed(m, foe) {

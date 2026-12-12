@@ -27,6 +27,7 @@ import { isBackFacing } from '../characters/enemyMotor.js';
 import { hitSoundFor, ENEMY_HIT_VOLUME } from '../audio/soundClips.js';
 import { addItem, ARROW_TEMPLATE } from '../items/inventory.js';
 import { noteShotRecoverable, shotTallyOpen } from './shotTally.js';
+import { kitShot } from './kits/kits.js';
 import { RANDOM_TREASURE_ARCHIVE, RANDOM_TREASURE_ICONS } from '../items/loot.js';
 import { playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';
 import { sparedByPlayer } from './friendlyFire.js';
@@ -432,6 +433,8 @@ export function playerArrowHitFoe(m, foe, {
     hitEffects?.showBloodSplash?.(foe.entity?.basics?.bloodIndex ?? 0, bloodAt, null, bloodHit(dmg, foe.bloodOf ?? foe.entity, { fromPlayer: true, weapon: m.weapon ?? null }));
     const pain = enemyPainVoice(foe, dmg, rolls);
     if (pain && pain.clip >= 0) audio?.play3d?.(pain.clip, [at[0], at[1] + 0.9, at[2]], monsterVolume(), { maxDistance: 16, pitch: 1 + pain.pitchLift });
+    // The Ranger's kit (Focus, Quarry, trick shots) and an archer's axe's Rend, before the damage lands (kits/kits.js).
+    kitShot(playerEntity, m.weapon ?? null, foe, dmg, { pos: m.pos, dir: m.dir, unaware, ability: !!ability });
     dealDamage?.(foe, dmg);
   }
   settleAbilityArrow(m, dmg, foe);

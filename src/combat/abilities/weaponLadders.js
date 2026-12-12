@@ -63,9 +63,9 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('broadsword', [
     ['measured-cut', 'Deliver a quick, accurate cut with extra reach.', { rangeM: 2.7, toHit: 8, fx: 'measure' }],
-    ['adaptive-guard', 'Stand for a stronger cut or crouch through release to gain a shield.', { crouchEffect: shield(14), standPotency: .45, fx: 'measure' }],
+    ['adaptive-guard', 'Stand for a stronger cut, or crouch through release to raise a guard that stops the next two enemy blows.', { crouchEffect: shield(14), standPotency: .45, fx: 'measure' }],
     ['champions-answer', 'Answer an exposed enemy with a strong interruption and extra damage.', { counterBonus: .95, control: { poiseShare: 1 }, fx: 'measureFinish' }],
-    ['perfect-form', 'Gain a shield while delivering two measured cuts and a long-reaching finishing thrust.', { ...combo(3, 1.25), rangeM: 2.65, selfEffect: shield(18), capstone: cap(40, 'strength'), fx: 'measure', stages: [
+    ['perfect-form', 'Raise a guard that stops the next three enemy blows while delivering two measured cuts and a long-reaching finishing thrust.', { ...combo(3, 1.25), rangeM: 2.65, selfEffect: shield(18), capstone: cap(40, 'strength'), fx: 'measure', stages: [
       { strike: 'StrikeRight', rangeM: 2.45, share: .23, fx: 'measure' },
       { strike: 'StrikeLeft', rangeM: 2.45, share: .27, fx: 'measure' },
       { strike: 'StrikeUp', rangeM: 4, halfWidthM: .55, share: .5, toHit: 12, fx: 'measureFinish' },
@@ -110,10 +110,10 @@ export const expandedWeaponLadders = [
     ['huntsmans-relay', 'Sweep three enemies and open each for a powerful follow-up arrow.', { ...cleave(3, 1.35, .7), opening: trail('axe', 1.6, 12), capstone: cap(41, 'agility'), fx: 'measureFinish' }],
   ]),
   ...ladder('war-axe', [
-    ['brace-and-hew', 'Gain a shield as you deliver a heavy chop.', { selfEffect: shield(12), strike: 'StrikeDown', fx: 'execute' }],
-    ['iron-root', 'Stay planted through the wind-up. Gain a stronger shield and stagger an interruptible enemy.', { stance: rooted, selfEffect: shield(22), control: { poiseShare: .85 }, fx: 'rally' }],
+    ['brace-and-hew', 'Hold the Line as you deliver a heavy chop: while you keep landing hits, enemy blows deal a quarter less.', { selfEffect: shield(12), strike: 'StrikeDown', fx: 'execute' }],
+    ['iron-root', 'Stay planted through the wind-up. Hold the Line for longer and stagger an interruptible enemy.', { stance: rooted, selfEffect: shield(22), control: { poiseShare: .85 }, fx: 'rally' }],
     ['guardians-break', 'Sweep up to three enemies hard enough to disrupt wind-ups and knock them back.', { ...cleave(3, 1.5, 1.2), control: { poiseShare: .9, shove: 1.2 }, counterBonus: .5, fx: 'sweep' }],
-    ['mountainfall', 'Hold your position, then raise a shield and send a knockback sweep around you.', { stance: rooted, ...wind(950, 1250), selfEffect: shield(28), rangeM: 3.9, ...cleave(5, Math.PI, 1.8), capstone: cap(46, 'endurance'), fx: 'quake' }],
+    ['mountainfall', 'Hold your position, then Hold the Line and send a knockback sweep around you.', { stance: rooted, ...wind(950, 1250), selfEffect: shield(28), rangeM: 3.9, ...cleave(5, Math.PI, 1.8), capstone: cap(46, 'endurance'), fx: 'quake' }],
   ]),
   ...ladder('mace', [
     ['crack-plate', 'Crack the target’s armor so your next mace technique can exploit it.', { armorPierce: .15, opening: trail('sunder', .4, 8), strike: 'StrikeDown', fx: 'execute' }],
@@ -129,7 +129,7 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('staff', [
     ['staff-jab', 'Jab quickly along a narrow line from outside normal melee range.', { strike: 'StrikeUp', ...wind(140, 300), rangeM: 3.55, halfWidthM: .44, fx: 'measureFinish' }],
-    ['sweeping-ward', 'Push up to three enemies away and gain a shield.', { rangeM: 3.1, ...cleave(3, 1.45, 1.6), selfEffect: shield(13), fx: 'sweep' }],
+    ['sweeping-ward', 'Push up to three enemies away and raise a guard that stops the next two enemy blows.', { rangeM: 3.1, ...cleave(3, 1.45, 1.6), selfEffect: shield(13), fx: 'sweep' }],
     ['vault-strike', 'Pole-vault high onto the enemy under your aim and drive a long thrust through up to two enemies in your lane.', { advance: leap(5.8, 2.2), rangeM: 4.4, targetCap: 2, strike: 'StrikeUp', fx: 'lunge' }],
     ['circle-of-the-master', 'Drive two rapid jabs, then knock nearby enemies away with a circular sweep.', { ...combo(3, 1.35), capstone: cap(38, 'willpower'), fx: 'measure', stages: [
       { strike: 'StrikeUp', rangeM: 3.15, halfWidthM: .55, share: .24, tempo: 1.5, fx: 'measureFinish' },

@@ -7,7 +7,8 @@ import { raceByKey } from '../characters/races.js';
 import { ABILITIES, PHYSICAL_SKILLS } from '../combat/abilities/registry.js';
 import { learnedAbility } from '../combat/abilities/progress.js';
 import { milestoneDelivery } from '../combat/abilities/milestones.js';
-import { afterimageCharges } from '../combat/abilities/afterimages.js';
+import { afterimageCharges, GUARD_IDS } from '../combat/abilities/afterimages.js';
+import { HOLD_LINE_IDS, KITS } from '../combat/kits/kitTuning.js';
 import { utilityProfile } from '../combat/abilities/utilityProfiles.js';
 import { racialDelivery, racialKey, RACIAL_TRAITS } from '../combat/abilities/racialProfiles.js';
 import { combinationDelivery, combinationDescription } from '../combat/abilities/combinations.js';
@@ -60,7 +61,12 @@ export function abilityStatChips(ability, profile = null) {
   // Every ability shield is a share of maximum health (combatPercent), and they share one pool (effects.js, ABL-05).
   // A short blade guard grants afterimages instead (afterimages.js).
   const images = afterimageCharges(ability.id);
-  if (shield && images) {
+  if (shield && HOLD_LINE_IDS.has(ability.id)) {
+    chips.push([t('abilities.chip.holdLine', 'Hold the Line'), t('abilities.chip.holdLineValue', 'blows deal {pct}% less while you keep landing hits',
+      { pct: Math.round((1 - KITS.holdLine.keep) * 100) })]);
+  } else if (shield && images && GUARD_IDS.has(ability.id)) {
+    chips.push([t('abilities.chip.guard', 'Guard'), t('abilities.chip.afterimagesValue', '{n}, each stops one enemy blow', { n: images })]);
+  } else if (shield && images) {
     chips.push([t('abilities.chip.afterimages', 'Afterimages'), t('abilities.chip.afterimagesValue', '{n}, each stops one enemy blow', { n: images })]);
   } else if (shield?.combatPercent != null) {
     chips.push([t('abilities.chip.shield', 'Shield'), t('abilities.chip.shieldPercent', '{pct}% of maximum health', { pct: shield.combatPercent })]);

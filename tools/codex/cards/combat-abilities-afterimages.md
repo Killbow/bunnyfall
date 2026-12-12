@@ -21,6 +21,7 @@ invariants:
   - "applyPlayerDamage asks deps.afterimage only for a marked enemy blow, after evasion and before guards: a charge takes the whole blow. Spells, hazards and falls never spend one."
   - "glanceBlow gives one charge back on a glance while charges last, up to the largest count granted."
   - "Shared Resolve's companions still get the shield: castOnPlayer takes `companionBundle`."
+  - "GUARD_IDS (broadsword Adaptive Guard and Perfect Form, staff Sweeping Ward) use the same charges, named a guard in messages and on the HUD."
 traps:
   - "afterimages.js has no imports, so playerEntity.js and glance.js can import it without a cycle. Keep it that way."
 tags:

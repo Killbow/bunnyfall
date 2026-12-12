@@ -12,7 +12,14 @@ export const AFTERIMAGES = Object.freeze({
   'weapon.wakizashi.twin-guard': 2,
   'weapon.tanto.shared-resolve': 3,
   'weapon.tanto.hundredfold-blessing': 4,
+  // Guard charges: the same charges for the broadsword and staff guards (weapon kits), named as a guard.
+  'weapon.broadsword.adaptive-guard': 2,
+  'weapon.broadsword.perfect-form': 3,
+  'weapon.staff.sweeping-ward': 2,
 });
+
+/** Abilities whose charges are a guard rather than afterimages (only the wording differs). */
+export const GUARD_IDS = Object.freeze(new Set(['weapon.broadsword.adaptive-guard', 'weapon.broadsword.perfect-form', 'weapon.staff.sweeping-ward']));
 
 /** Strikes that leave one more charge behind them (up to STRIKE_IMAGES.cap), held STRIKE_IMAGES.seconds. Placeholders. */
 export const STRIKE_IMAGES = Object.freeze({
@@ -20,7 +27,7 @@ export const STRIKE_IMAGES = Object.freeze({
   cap: 4, seconds: 15,
 });
 
-/** @type {WeakMap<object, { charges: number, most: number, seconds: number, load: unknown }>} */
+/** @type {WeakMap<object, { charges: number, most: number, seconds: number, load: unknown, guard?: boolean }>} */
 const images = new WeakMap();
 /** @type {((line: string) => void) | null} */
 let _say = null;
@@ -34,12 +41,13 @@ export function setAfterimageSay(say) { _say = say; }
 /**
  * Grant or top up charges. Returns the charges now held.
  * @param {object} entity @param {number} charges @param {number} seconds @param {unknown} load the ability load (rig.js)
+ * @param {boolean} [guard] guard charges (broadsword, staff): same rules, guard wording
  */
-export function grantAfterimages(entity, charges, seconds, load) {
+export function grantAfterimages(entity, charges, seconds, load, guard = false) {
   const was = images.get(entity);
   const live = was && was.load === load && was.charges > 0 ? was : null;
   const most = Math.max(charges, live?.most ?? 0);
-  const state = { charges: Math.max(charges, live?.charges ?? 0), most, seconds: Math.max(seconds, live?.seconds ?? 0), load };
+  const state = { charges: Math.max(charges, live?.charges ?? 0), most, seconds: Math.max(seconds, live?.seconds ?? 0), load, guard };
   images.set(entity, state);
   return state.charges;
 }
@@ -55,7 +63,7 @@ export function strikeAfterimages(entity, id, load) {
   const was = images.get(entity);
   const live = was && was.load === load && was.charges > 0 ? was : null;
   const charges = Math.min(STRIKE_IMAGES.cap, (live?.charges ?? 0) + n);
-  images.set(entity, { charges, most: Math.max(charges, live?.most ?? 0), seconds: Math.max(STRIKE_IMAGES.seconds, live?.seconds ?? 0), load });
+  images.set(entity, { charges, most: Math.max(charges, live?.most ?? 0), seconds: Math.max(STRIKE_IMAGES.seconds, live?.seconds ?? 0), load, guard: false });
   return charges;
 }
 
@@ -64,6 +72,9 @@ export const clearAfterimages = (entity) => images.delete(entity);
 
 /** Charges held now (0 when none). @param {object} entity */
 export const afterimagesLeft = (entity) => images.get(entity)?.charges ?? 0;
+
+/** Whether the charges held are guard charges. @param {object} entity */
+export const guardHeld = (entity) => !!images.get(entity)?.guard;
 
 /** Ticks the charges' time; ends them when it runs out or the ability load changes. @param {object} entity @param {number} dt @param {unknown} load */
 export function stepAfterimages(entity, dt, load) {
@@ -81,7 +92,8 @@ export function afterimageTakes(entity) {
   const state = images.get(entity);
   if (!state || !(state.charges > 0)) return false;
   state.charges--;
-  _say?.(state.charges ? `An afterimage takes the blow (${state.charges} left)` : 'Your last afterimage takes the blow');
+  if (state.guard) _say?.(state.charges ? `Your guard takes the blow (${state.charges} left)` : 'Your guard breaks on the blow');
+  else _say?.(state.charges ? `An afterimage takes the blow (${state.charges} left)` : 'Your last afterimage takes the blow');
   if (!state.charges) images.delete(entity);
   return true;
 }

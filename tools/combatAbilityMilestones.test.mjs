@@ -24,6 +24,8 @@ import { abilitiesEnabled } from '../src/combat/abilities/progress.js';
 import { contentOn } from '../src/mods/contentOff.js';
 // R6.3: an ability hit of 100 with conditional bonuses `bonus` (plain-blow units) and the core's opening `o`, pooled.
 const pooled = (mult, bonus, o = null) => Math.max(1, Math.round(100 * abilityOpening(mult, bonus, o)));
+// An ability's own situational bonus (counter, rear, weak point, execution, marks) adds to its weight, outside the curve.
+const lifted = (mult, bonus) => Math.max(1, Math.round(100 * (mult + bonus)));
 import { applySpell, hasActiveEffect, tickActiveEffects } from '../src/magic/effects.js';
 import { playerDoor, setPlayerDoor } from '../src/player/playerDoor.js';
 import { createPlayerMagic } from '../src/magic/hostMagic.js';
@@ -210,10 +212,10 @@ test('reach and weak-point bonuses use impact geometry and a miss remains a miss
   const foe = { ai: { feet: [0, 0, 3], height: 2 } };
   const deadeye = { mult: 2.15, weakPointBonus: milestoneDelivery(PREVIEW_DEADEYE).weakPointBonus };
   const anchored = { mult: 1.85, weakPointBonus: milestoneDelivery(PREVIEW_ANCHORED_SIGHT).weakPointBonus };
-  assert.equal(previewDamage({ id: PREVIEW_THRUST, mult: 2 }, 100, foe, { distance: 3 }), pooled(2, .15));
-  assert.equal(previewDamage(deadeye, 100, foe, { pos: [0, 1.7, 3] }), pooled(deadeye.mult, deadeye.weakPointBonus));
+  assert.equal(previewDamage({ id: PREVIEW_THRUST, mult: 2 }, 100, foe, { distance: 3 }), lifted(2, .15));
+  assert.equal(previewDamage(deadeye, 100, foe, { pos: [0, 1.7, 3] }), lifted(deadeye.mult, deadeye.weakPointBonus));
   assert.equal(previewDamage(deadeye, 0, foe, { pos: [0, 1.7, 3] }), 0);
-  assert.equal(previewDamage(anchored, 100, foe, { pos: [0, 1.7, 3] }), pooled(anchored.mult, anchored.weakPointBonus));
+  assert.equal(previewDamage(anchored, 100, foe, { pos: [0, 1.7, 3] }), lifted(anchored.mult, anchored.weakPointBonus));
   assert.equal(previewDamage(anchored, 100, foe, { pos: [0, 1.4, 3] }), 185);
 });
 
@@ -312,7 +314,7 @@ test('Keep Away rewards a telegraph and Shoulder Break respects iron and stagger
   });
   const counter = milestoneDelivery(PREVIEW_KEEP_AWAY);
   const counterBlow = { mult: 1 + counter.potency, counterBonus: counter.counterBonus };
-  assert.equal(previewDamage(counterBlow, 100, foe('open')), pooled(counterBlow.mult, counterBlow.counterBonus));
+  assert.equal(previewDamage(counterBlow, 100, foe('open')), lifted(counterBlow.mult, counterBlow.counterBonus));
   assert.equal(previewDamage(counterBlow, 100, {}), 200);
   assert.ok(counter.control.shove > 1);
   const control = milestoneDelivery(PREVIEW_SHOULDER_BREAK).control;
@@ -624,7 +626,7 @@ test('Kidney Step aims at a hostile foe and uses its rear landing for the strike
   let hit;
   for (let i = 0; i < 60 && !hit; i++) if (frame().includes('hit')) hit = pw.techniqueBlow;
   assert.equal(hit?.chain.target, target.entity);
-  assert.equal(previewDamage(hit, 100, target), pooled(hit.mult, .55));
+  assert.equal(previewDamage(hit, 100, target), lifted(hit.mult, .55));
 });
 
 test('Piercing Line strikes only the traveled lane in order, with a shared target cap', (t) => {
@@ -951,8 +953,8 @@ test('Final Verdict measures swept contact distance and only executes at a dista
     onPlayerArrowHitFoe(m, foe) {
       assert.ok(m.abilityContactDistance > 32 && m.abilityContactDistance < 34);
       const base = m.technique.mult;
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), pooled(base, 1.25 + 1.55));
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), pooled(base, 1.25));
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), lifted(base, 1.25 + 1.55));
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), lifted(base, 1.25));
       assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), Math.round(100 * base));
       assert.ok(playerArrowHitFoe(m, foe, { playerEntity: entity, rolls: () => 0 }) > 0);
     },
