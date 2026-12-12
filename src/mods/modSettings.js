@@ -131,6 +131,20 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       }),
     }),
   }),
+  // BUNNYFALL: Forts of Daggerfall (vendor/fortsofdaggerfall/), ported in phases; off until playtested. The forts' places
+  // and blocks come through the world-data door (modWorldData.js), the walls from src/world/forts/.
+  fortsofdaggerfall: Object.freeze({
+    title: 'Forts of Daggerfall',
+    author: 'ojgoat11',
+    keys: Object.freeze({
+      Enabled: Object.freeze({
+        default: false,
+        get description() {
+          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled dungeon keeps, fortified towns and orc holds, with towers, gatehouses and keeps. Their people and quests come later.');
+        },
+      }),
+    }),
+  }),
   'detailed-ships': Object.freeze({
     title: 'Detailed Ships',
     author: 'Cliffworms',

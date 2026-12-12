@@ -814,6 +814,7 @@ export const FEATURES = Object.freeze([
   modFeature('bunnyfall-dungeons', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   ...Object.keys(MOD_SETTINGS).filter((vendor) => MOD_SETTINGS[vendor].editorMod)
     .map((vendor) => modFeature(vendor, () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world')),
+  modFeature('fortsofdaggerfall', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('detailed-ships', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('beautiful-villages', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game. Loading a save isn’t enough. Offline it also needs Replace Game Artwork.'), 'world'),
   modFeature('beautiful-cities', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game. Loading a save isn’t enough. Offline it also needs Replace Game Artwork.'), 'world'),
