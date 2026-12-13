@@ -7,6 +7,7 @@ import { mineSituationSpot, mineChartHalls, MINE_SIT, MINE_FIND_PAY } from '../.
 import { trs } from '../../world/mat4.js';
 import { t } from '../../ui/textManager.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
+import { createMineSurveyor, MINE_SURVEYOR_TEXT } from './mineSurveyor.js';
 
 export const SIT_KEY = 'mine:sit';
 const NEAR_TELL_M = 9, NEAR_Y_M = 4;
@@ -37,17 +38,20 @@ export const MINE_SIT_TEXT = Object.freeze({
     uncharted: t('mine.sit.uncharted', 'Not every hall has been charted yet.'),
     took: t('mine.sit.took', 'You have already had your share here.'),
     mended: t('mine.sit.mended', 'The drill is already mended.'),
+    led: MINE_SURVEYOR_TEXT.led(),
+    lost: MINE_SURVEYOR_TEXT.lost(),
+    away: t('mine.sit.away', 'The surveyor has to be brought home first.'),
   })[e] ?? null,
 });
 
 /**
  * @param {{ ctx: any, layout: any, say: (x: string) => void, send: (k: string, f?: any) => boolean,
  *   plank: () => Promise<boolean>, me: () => (string|null), sound?: (name: string) => void, meshes?: () => any,
- *   foes?: ((s: number, c: number, n: number) => void) | null, nowS?: () => number }} deps
+ *   foes?: ((s: number, c: number, n: number) => void) | null, nowS?: () => number, renderer?: any, art?: any, surveyorOk?: () => boolean }} deps
  */
-export function createMineSituationStand({ ctx, layout, say, send, plank, me, sound = () => {}, meshes = () => null, foes = null, nowS = () => Date.now() / 1000 }) {
+export function createMineSituationStand({ ctx, layout, say, send, plank, me, sound = () => {}, meshes = () => null, foes = null, nowS = () => Date.now() / 1000, renderer = null, art = null, surveyorOk = () => true }) {
   const spot = mineSituationSpot(layout);
-  if (!spot) return null;
+  if (!spot || (spot.kind === 'surveyor' && !surveyorOk())) return null;
   const chart = mineChartHalls(layout);
   /** @type {any} */
   let st = null;
@@ -71,14 +75,18 @@ export function createMineSituationStand({ ctx, layout, say, send, plank, me, so
     const items = [...(ctx.rollLootPile() ?? []), ...(ctx.rollLootPile() ?? [])];
     if (items.length) ctx.layRemains(items, at, null, `mine:sit:${layout.mineId}:${layout.reset}`);
   }
+  // BUNNYFALL (2026-12-12, surveyor escort): the trapped surveyor, behind the cave-in at the spot (mineSurveyor.js)
+  const surveyor = spot.kind === 'surveyor' ? createMineSurveyor({ ctx, renderer, art, layout, spot, at, say, send, me, sound, nowS }) : null;
+  let lastS = nowS();
   const sit = () => st?.sit ?? { fix: 0, until: 0, took: [] };
   const mine = () => { const who = me(); return !!who && sit().took.includes(who); };
   const charted = () => chart.filter((h) => !(st?.reached ?? []).includes(h)).length;
 
   return {
     spot,
-    state(/** @type {any} */ s) { st = s; },
+    state(/** @type {any} */ s) { st = s; surveyor?.state(s); },
     heard(/** @type {string[]} */ ev) {
+      surveyor?.heard(ev);
       for (const e of ev) {
         const r = /^rivals:(\d+):(\d+):(\d+)$/.exec(e);
         if (r) { say(MINE_SIT_TEXT.rivals()); sound('wave'); foes?.(Number(r[1]), Number(r[2]), Number(r[3])); continue; }
@@ -88,10 +96,13 @@ export function createMineSituationStand({ ctx, layout, say, send, plank, me, so
       }
     },
     frame(/** @type {number[]} */ f) {
+      const tS = nowS(), dt = Math.min(0.25, Math.max(0, tS - lastS));
+      lastS = tS;
+      surveyor?.frame(f, dt);
       if (shaft && sit().until > nowS()) { spin += 0.2; shaft.object.matrix = trs(at[0], at[1] + 0.5, at[2], 0, (spin * 180) / Math.PI, 0); }
       if (told || spot.kind === 'rivals' || Math.abs(f[1] - at[1]) > NEAR_Y_M || Math.hypot(f[0] - at[0], f[2] - at[2]) > NEAR_TELL_M) return;
       told = true;
-      say(spot.kind === 'societyDrill' ? MINE_SIT_TEXT.drillTold() : spot.kind === 'geode' ? MINE_SIT_TEXT.geodeTold() : MINE_SIT_TEXT.postTold());
+      say(spot.kind === 'societyDrill' ? MINE_SIT_TEXT.drillTold() : spot.kind === 'geode' ? MINE_SIT_TEXT.geodeTold() : spot.kind === 'surveyor' ? MINE_SURVEYOR_TEXT.told() : MINE_SIT_TEXT.postTold());
     },
     targets() {
       if (spot.kind === 'rivals') return [];
@@ -103,6 +114,7 @@ export function createMineSituationStand({ ctx, layout, say, send, plank, me, so
         const sub = s.fix < MINE_SIT.fixes ? MINE_SIT_TEXT.drillBroken(s.fix, MINE_SIT.fixes) : s.until > now ? MINE_SIT_TEXT.drillRunning(Math.ceil(s.until - now)) : mine() ? MINE_SIT_TEXT.took() : MINE_SIT_TEXT.drillDone();
         return { title: MINE_SIT_TEXT.drill(), subs: [sub] };
       }
+      if (surveyor) return { title: MINE_SURVEYOR_TEXT.name(), subs: [surveyor.sub(mine())] };
       if (spot.kind === 'geode') return { title: MINE_SIT_TEXT.geode(), subs: [mine() ? MINE_SIT_TEXT.took() : MINE_SIT_TEXT.share()] };
       const left = charted();
       return { title: MINE_SIT_TEXT.post(), subs: [mine() ? MINE_SIT_TEXT.took() : left > 0 ? MINE_SIT_TEXT.postLeft(left) : MINE_SIT_TEXT.postReady()] };
@@ -110,6 +122,20 @@ export function createMineSituationStand({ ctx, layout, say, send, plank, me, so
     async press() {
       if (busy || spot.kind === 'rivals') return;
       const s = sit();
+      if (surveyor) {
+        const want = surveyor.want();
+        if (want === 'fix') {
+          busy = true;
+          try {
+            if (!(await plank())) { say(MINE_SURVEYOR_TEXT.noPlanks()); return; }
+            if (send('sit', { a: 'fix' })) say(MINE_SURVEYOR_TEXT.shored(s.fix + 1, MINE_SIT.fixes));
+          } finally { busy = false; }
+          return;
+        }
+        if (want === 'led') { say(MINE_SURVEYOR_TEXT.led()); return; }
+        if (want === 'lead') { if (!me()) { say(MINE_SIT_TEXT.guest()); return; } if (send('sit', { a: 'lead' })) say(MINE_SURVEYOR_TEXT.lead()); return; }
+        if (want !== 'take') return;
+      }
       if (spot.kind === 'societyDrill' && s.fix < MINE_SIT.fixes) {
         busy = true;
         try {
@@ -129,7 +155,9 @@ export function createMineSituationStand({ ctx, layout, say, send, plank, me, so
       if (spot.kind === 'societyDrill' && sit().until > nowS()) return [{ x: at[0], y: at[1] + 1.5, z: at[2], range: 7, color: HUM }];
       return [];
     },
-    dispose() { for (const d of draws) { const i = ctx.dynamicDraws?.indexOf(d) ?? -1; if (i >= 0) ctx.dynamicDraws.splice(i, 1); } },
+    /** The surveyor, when this cavern has one. */
+    surveyor: () => surveyor,
+    dispose() { surveyor?.dispose(); for (const d of draws) { const i = ctx.dynamicDraws?.indexOf(d) ?? -1; if (i >= 0) ctx.dynamicDraws.splice(i, 1); } },
   };
 }
 

@@ -92,12 +92,12 @@ function fadeSheet() {
 }
 
 /**
- * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null, clock?: () => number, widow?: { hurt?: any, pickHeld?: any, input?: any, dollDeps?: any } | null, bossOn?: boolean }} deps
+ * @param {{ renderer: any, link?: (() => any) | null, say?: ((text: string) => void) | null, shake?: ((k: number) => void) | null, leave?: (() => void) | null, audio?: any, build?: (layout: any) => Promise<import('../../world/mine/cavernBuild.js').CavernBuilt>, moveTo?: ((feet: number[]) => boolean) | null, clock?: () => number, widow?: { hurt?: any, pickHeld?: any, input?: any, dollDeps?: any } | null, bossOn?: boolean, art?: { getTexture?: any, uploadRecordFrame?: any } | null }} deps
  *   build: how a cavern is built (cavernBuild.js; a test hands in its own); moveTo: stand the body at feet in the mine;
  *   clock: milliseconds, for the leash's frame seconds (a test hands in its own)
  *   (a rope shortcut); widow: what Vaskarra's fight needs of the world (widowStand.js): hurt, pickHeld, input, dollDeps
  */
-export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null, clock = () => performance.now(), widow = null, bossOn = contentOn('cavernBoss') }) {
+export function createMineHost({ renderer, link = null, say = null, shake = null, leave = null, audio = null, build = buildCavern, moveTo = null, clock = () => performance.now(), widow = null, bossOn = contentOn('cavernBoss'), art = null }) {
   const sounds = createMineSounds({ audio });
   /** @type {any} */
   const rigs = new Map();
@@ -294,7 +294,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     sitStand?.dispose();
     sitStand = !doors || typeof doors.sitOk !== 'function' || doors.sitOk() === true ? createMineSituationStand({
       ctx, layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, me: () => doors?.me?.() ?? null,
-      sound: (n) => sounds.say(n), meshes: ensureDrillMeshes,
+      sound: (n) => sounds.say(n), meshes: ensureDrillMeshes, renderer, art,
+      surveyorOk: () => !doors || typeof doors.surveyorOk !== 'function' || doors.surveyorOk() === true,
       plank: async () => { const p = Object.keys(MINE_WOOD_STRENGTH).map((w) => `plank:${w}`).find((k) => (doors?.planks?.(k) ?? 0) > 0); return !!p && (await doors?.spend?.(p)) === true; },
       foes: (s, c, n) => { if (standCtx === ctx) standMineFoes(layout, { s, c, n }, spawnFoe, Math.random, 'rivals'); },
     }) : null;
