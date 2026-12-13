@@ -146,6 +146,8 @@ export function createMineSituationStand({ ctx, layout, say, send, plank, me, so
       }
       if (!me()) { say(MINE_SIT_TEXT.guest()); return; }
       if (mine()) { say(MINE_SIT_TEXT.took()); return; }
+      // a running drill is answered here: the relay would only refuse the share
+      if (spot.kind === 'societyDrill' && s.until > nowS()) { say(/** @type {string} */ (MINE_SIT_TEXT.refused('running'))); return; }
       send('sit', { a: 'take' });
     },
     /** The glint over a geode, the drill's work-light while it runs. */

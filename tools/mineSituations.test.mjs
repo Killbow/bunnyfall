@@ -80,6 +80,29 @@ test('the old Society drill: three planks start it, loud; a share once it is don
   assert.equal(stepMine(take.state, { op: 'tick', present: false }, NOW + 8 * 86400).state.sit, undefined);
 });
 
+test('the running drill calls its crowds by the minute, not on every word the relay ticks before', () => {
+  const L = withSit('societyDrill');
+  let st = createMineState(L, NOW);
+  for (let i = 1; i <= MINE_SIT.fixes; i++) st = at(st, { op: 'sit', a: 'fix' }, i).state;
+  const start = NOW + MINE_SIT.fixes, waves = (/** @type {string[]} */ ev) => ev.filter((e) => e.startsWith('wave:')).length;
+  // the relay's word path (server/src/world/mine.js): a tick, kept only when it said something, then the word itself
+  const word = (/** @type {any} */ s0, /** @type {any} */ op, /** @type {number} */ t) => {
+    const tk = stepMine(s0, { op: 'tick' }, t), base = tk.events.length ? tk.state : s0, r = stepMine(base, op, t);
+    return { state: r.error ? base : r.state, waves: waves(tk.events) + waves(r.events ?? []) };
+  };
+  // a press every second of the run, then the share: no more waves than the run's own minutes call
+  let pressed = 0, s1 = st;
+  for (let t = start + 1; t < start + MINE_SIT.drillS; t++) { const w = word(s1, { op: 'sit', a: 'take', by: ME }, t); s1 = w.state; pressed += w.waves; }
+  let ticked = 0, s2 = st;
+  for (let t = start + 60; t <= start + MINE_SIT.drillS + 60; t += 60) { const r = stepMine(s2, { op: 'tick', present: false }, t); s2 = r.state; ticked += waves(r.events); }
+  assert.ok(pressed <= ticked + 1, `presses called ${pressed} waves, the minute ticks ${ticked}`);
+  assert.ok(ticked >= 1 && ticked <= 3);
+  assert.ok(!s1.big, 'nothing big wakes from pressing a running drill');
+  // after the run, a tick adds nothing more
+  const after = stepMine(s2, { op: 'tick', present: false }, start + MINE_SIT.drillS + 600);
+  assert.ok(!after.events.includes('sit:hum'));
+});
+
 test('a geode at any time; the survey once every hall but the den is reached; rivals once, on their hall', () => {
   const g = withSit('geode');
   assert.deepEqual(at(createMineState(g, NOW), { op: 'sit', a: 'take', by: ME }).find, { k: 1, d: 5, by: ME });
