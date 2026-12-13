@@ -1,15 +1,7 @@
 // @ts-check
-// The order of a shop's Buy list once every shelf is gathered into one window (trade/wholeShop.js). Classic
-// Daggerfall and DFU show a shelf as a flat list in the order it was stocked (DaggerfallInventoryWindow
-// .FilterRemoteItems: "a flat list, as that is Daggerfall's behaviour"), and a shelf is stocked group by group in the
-// order of the shop's own item-group table, then template by template within a group (shopStock.js). Gathered
-// shelves would repeat that run once per shelf, so the whole list is sorted the same way instead:
-//   1. item group, in the shop's table order (an Armorer: armor, then weapons); groups the table does not name
-//      (extra stock, things the player sold) follow in DFU's ItemGroups order;
-//   2. template, in the group's DFU order; templates outside it (mod and Bunnyfall items) after, by index;
-//   3. material, lowest first (iron before steel, leather before chain);
-//   4. the item's full name.
-// Equal keys keep their gathered order (Array.prototype.sort is stable). Only the order changes: no price, no stock.
+// The order of a shop's Buy list once every shelf is gathered into one window (trade/wholeShop.js): item group,
+// template, material, then name, the way one classic shelf is stocked. Only the order changes: no price, no stock.
+// Notes: docs/notes/trade.md.
 
 import { SHOP_ITEM_GROUPS, GROUP_NAMES } from './shopStock.js';
 import { GROUP_TEMPLATE_INDICES } from '../items/itemTemplates.js';
