@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-13
+
+- New: Forts of Daggerfall traps (off for now, each group with its own setting). Turned on, raider forts can have murder holes over the gate, rotten wall walks and floorboards, caltrops, barrels rolled down the wall stair, dart plates, hanging logs and powder kegs you can use against the garrison, and a hidden cache behind a false wall. Forts get back ways in (posterns, ropes, breaches), styled cellar entrances that may be boarded shut, a portcullis worked from winches, and ladders that can snap. Hidden plates can be noticed when near, and disarmed in Steal mode.
+
 ## 2026-12-12
 
 - New: Forts of Daggerfall quests (off for now, with the forts). A Marshal in each palace of High Rock and Hammerfell sends you after warbands, raider leaders, captives and spies, and can lead a band to take a raider fort for your region. Guilds and other givers sometimes offer a fort quest when a fort is near. Duke Vocco, at a hidden fort, has a long quest of his own about his missing daughter, ending with a unique sword.

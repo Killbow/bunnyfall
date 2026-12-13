@@ -13,6 +13,7 @@ import { RMB_SIDE } from '../locationLayout.js';
 import { DOOR_TYPE } from '../meshReader.js';
 import { getStaticDoors } from '../staticDoors.js';
 import { billboardSize, centredBase } from '../rmbFlats.js';
+import { fortTrapFlags } from '../../mods/forts/traps/fortTrapSettings.js';
 
 /** @type {Map<number, any>} mapId -> the last built fort's record */
 const records = new Map();
@@ -67,6 +68,7 @@ export async function raiseFort(fort, g) {
     L = new FortLevel({
       plan, climate: g.climate, locationId: g.dfLocation.exterior?.recordElement?.header?.locationId ?? 0,
       dungeonType: site.dungeon, hasDungeon: !!g.dfLocation.hasDungeon, regionName: site.region, mapId: site.mapId,
+      traps: fortTrapFlags(),   // phase 5: the trap groups switched on (fortTrapBuild.js)
     }).build();
   } catch (e) {
     // FortMod.cs: a failed build keeps the native exterior.
@@ -131,6 +133,7 @@ export async function raiseFort(fort, g) {
     walls: L.kit.boxes.filter((b) => /wall|curtain|merlon/i.test(b.name)),
     walks: L.kit.boxes.filter((b) => /walk|plank|gallery/i.test(b.name)),
     gates: L.hooks.gates,
+    traps: L.traps,   // phase 5: what the trap host builds (mods/forts/traps/fortTraps.js)
   };
   records.set(site.mapId >>> 0, record);
   console.log(`[forts] ${site.name}: ${out.boxes} boxes, ${out.triangles} triangles, ${L.kit.flats.length} flats, ${L.kit.models.length} models, ${Math.round(performance.now() - t0)} ms`);

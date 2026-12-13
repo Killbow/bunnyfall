@@ -7262,7 +7262,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     town: () => { if (!tvInTown()) return null; const p = playerTravelPixel(), loc = locationIndex.get(`${p.x},${p.y}`); return loc ? { px: p.x, py: p.y, loc } : null; },
     region: () => { const i = _questRegionIndex(); return { name: maps.getRegionName(i) ?? '', index: i }; }, pixel: () => playerTravelPixel(), night: () => isNight(minuteNow()),   // phase 4, the fort quests
     regionName: (i) => maps.getRegionName(i) ?? '', warCost: (i, _court, legal) => { if (i >= 0) changeLegalRep(playerEntity, i, -legal, 'fort-war'); }, questBridge: () => questBridge,
-    gold: { amount: () => goldAmount(playerEntity), take: (n) => deductGoldPieces(playerEntity, n) } });
+    gold: { amount: () => goldAmount(playerEntity), take: (n) => deductGoldPieces(playerEntity, n) },
+    seed: (items, p, key) => droppedLoot.seedPile(items, p, { archive: RANDOM_TREASURE_ARCHIVE, record: 0 }, null, key, { unsaved: true, owner: 'fort-traps' }) });
   for (const a of fortPeople.addons) worldAddons.register(a);   // Forts of Daggerfall: the forts' people and the town soldiers (mods/forts/people/); in ?shot the camera stands in for the player
   let reachFireArt = null;
   const reachFireBatches = [];
@@ -8038,6 +8039,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     plaquePeerAct: (eye, dir) => plaquePeerAct(eye ?? cam.pos, dir ?? socialFwd()),
     pointerSurfaceUp: () => pointerSurfaces.size > 0,
     wildDungeonGate: (hit, fromLoad) => wildDungeonGate(hit, fromLoad),
+    fortDoorBarred: (hit) => !!fortPeople?.traps.barred(hit?.dfLocation?.mapTableData?.mapId ?? -1),   // Forts of Daggerfall phase 5: boards over a fort's way down
     wildDungeonElite: () => wildDungeonIsOpenHere(),
     wildHallRing: () => wildHallHere()?.ring ?? 0,
     eliteDungeonMark: (dfLocation) => { const e = isOnlinePage() && dfLocation ? eliteDungeonBook?.at(dfLocation.regionIndex, dfLocation.locationIndex) : null; if (e) { dfLocation.eliteDungeon = e; dfLocation.elite = true; } },

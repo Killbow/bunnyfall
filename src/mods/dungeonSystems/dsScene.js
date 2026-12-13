@@ -52,13 +52,15 @@ function normalsOf(v, t) {
 /**
  * @param {{
  *   renderer?: any, collider: () => any, dynamicDraws: any[], record: (tex: string) => number, archive: number,
- * }} deps
+ *   prefix?: string,
+ * }} deps (prefix: the start of every node's key, DS_KEY unless two scenes share one collider)
  */
 export function createScene(deps) {
   const nodes = new Map();
   const roots = [];
   let nextId = 1;
   const col = () => deps.collider?.();
+  const prefix = deps.prefix ?? DS_KEY;
 
   class Node {
     /** @param {string} name @param {Node|null} parent */
@@ -73,7 +75,7 @@ export function createScene(deps) {
       if (parent) /** @type {Node[]} */ (parent.children).push(this); else roots.push(this);
       nodes.set(this.id, this);
     }
-    get key() { return nodeKey(this); }
+    get key() { return `${prefix}${this.id}`; }
     at(x, y, z) { this.pos = [x, y, z]; this.moved(); return this; }
     turn(x, y, z) { this.euler = [x, y, z]; this.moved(); return this; }
     /** Poses the node by a whole local matrix (falling debris); a later at() or turn() goes back to pos and euler. */
@@ -196,7 +198,7 @@ export function createScene(deps) {
     node(name, parent = null) { return new Node(name, parent); },
     get(id) { return nodes.get(id) ?? null; },
     /** The node a collision or activation key names. */
-    byKey(key) { return typeof key === 'string' && key.startsWith(DS_KEY) ? nodes.get(Number(key.slice(DS_KEY.length))) ?? null : null; },
+    byKey(key) { return typeof key === 'string' && key.startsWith(prefix) ? nodes.get(Number(key.slice(prefix.length))) ?? null : null; },
     /** Brings draws and buckets up to date with the nodes changed since the last call. */
     commit() { const list = [...dirty]; dirty.clear(); for (const n of list) if (nodes.has(n.id)) sync(n); },
     /** A pose for a moving node's bucket, for the platform carry (moverBody.meetBody's `place`). */
