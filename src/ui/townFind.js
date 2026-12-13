@@ -9,27 +9,27 @@ export const TOWN_FIND_MAX = 12;
 
 /** Kind label and the extra words it is found by, per building type. Houses have none: they are never found by kind. */
 const KINDS = Object.freeze({
-  [T.Alchemist]: ['town.kind.alchemist', 'Alchemist', 'potion potions herb herbs remedy apothecary'],
-  [T.Armorer]: ['town.kind.armorer', 'Armorer', 'armor armour armory smith blacksmith shield'],
-  [T.Bank]: ['town.kind.bank', 'Bank', 'gold money letter credit loan'],
-  [T.Bookseller]: ['town.kind.bookseller', 'Bookseller', 'book books bookstore'],
-  [T.ClothingStore]: ['town.kind.clothing', 'Clothing store', 'clothes clothier tailor shop store'],
-  [T.FurnitureStore]: ['town.kind.furniture', 'Furniture store', 'furniture carpenter shop store'],
-  [T.GemStore]: ['town.kind.gems', 'Gem store', 'gem gems jewel jewels jeweler shop store'],
-  [T.GeneralStore]: ['town.kind.general', 'General store', 'supplies provisions shop store'],
-  [T.Library]: ['town.kind.library', 'Library', 'books'],
-  [T.GuildHall]: ['town.kind.guild', 'Guild hall', 'guild hall mages fighters thieves'],
-  [T.PawnShop]: ['town.kind.pawn', 'Pawn shop', 'pawnshop pawnbroker shop store sell'],
-  [T.WeaponSmith]: ['town.kind.weapons', 'Weapon smith', 'weapon weapons weaponsmith smith blacksmith sword'],
-  [T.Temple]: ['town.kind.temple', 'Temple', 'temple shrine healer healing priest'],
-  [T.Tavern]: ['town.kind.tavern', 'Tavern', 'inn pub ale drink room rooms'],
-  [T.Palace]: ['town.kind.palace', 'Palace', 'castle court king queen lord'],
+  [T.Alchemist]: ['alchemist', 'Alchemist', 'potion potions herb herbs remedy apothecary'],
+  [T.Armorer]: ['armorer', 'Armorer', 'armor armour armory smith blacksmith shield'],
+  [T.Bank]: ['bank', 'Bank', 'gold money letter credit loan'],
+  [T.Bookseller]: ['bookseller', 'Bookseller', 'book books bookstore'],
+  [T.ClothingStore]: ['clothing', 'Clothing store', 'clothes clothier tailor shop store'],
+  [T.FurnitureStore]: ['furniture', 'Furniture store', 'furniture carpenter shop store'],
+  [T.GemStore]: ['gems', 'Gem store', 'gem gems jewel jewels jeweler shop store'],
+  [T.GeneralStore]: ['general', 'General store', 'supplies provisions shop store'],
+  [T.Library]: ['library', 'Library', 'books'],
+  [T.GuildHall]: ['guild', 'Guild hall', 'guild hall mages fighters thieves'],
+  [T.PawnShop]: ['pawn', 'Pawn shop', 'pawnshop pawnbroker shop store sell'],
+  [T.WeaponSmith]: ['weapons', 'Weapon smith', 'weapon weapons weaponsmith smith blacksmith sword'],
+  [T.Temple]: ['temple', 'Temple', 'temple shrine healer healing priest'],
+  [T.Tavern]: ['tavern', 'Tavern', 'inn pub ale drink room rooms'],
+  [T.Palace]: ['palace', 'Palace', 'castle court king queen lord'],
 });
 
 /** @param {number|null|undefined} type @returns {{ label: string, words: string }|null} */
 export function townKindOf(type) {
   const k = type == null ? null : KINDS[type];
-  return k ? { label: t(k[0], k[1]), words: k[2] } : null;
+  return k ? { label: t(`town.kind.${k[0]}`, k[1]), words: k[2] } : null;
 }
 
 const wordsOf = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
