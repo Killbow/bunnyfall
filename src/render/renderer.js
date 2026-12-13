@@ -1315,8 +1315,18 @@ export class Renderer {
 
   constructor(canvas) {
     this.canvas = canvas;
+    // The CSS size is read when the window or the canvas reports a change, not every frame (a read forces layout).
+    this._cssW = canvas.clientWidth; this._cssH = canvas.clientHeight;
+    const RO = globalThis.ResizeObserver;
+    this._sizeDirty = typeof RO === 'undefined';
+    if (!this._sizeDirty) {
+      const mark = () => { this._sizeDirty = true; };
+      new RO(mark).observe(canvas);
+      globalThis.addEventListener?.('resize', mark);
+    }
+    this._sizeAlways = this._sizeDirty;
     // Prefer the discrete GPU on dual-GPU machines; the desktop app requests the same at launch.
-    const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 required');
     this.gl = gl;
     this._shadowCacheWanted = true;
@@ -1395,6 +1405,7 @@ export class Renderer {
     this.outsideViewSkip = new Set();
     this._rwExterior = null; this._rwTarget = null; this._rwOutside = null; this._rwBg = null; this._rwPaneGen = 0;
     this._portalPv = null; this._portalPlanes = null;
+    this._passState = { viewport: [0, 0, 0, 0], target: null, scissor: false };
     this._rwPv = null; this._rwQ = null; this._rwPanes = []; this._rwPaneN = 0; this._rwPaneOn = false; this._rwPaneProg = null; this._rwViewDraws = 0;
     // The last value uploaded to the solid program's uEmissionColor; uniforms are program state, so it persists.
     this._emissionColorUp = null;
@@ -1596,6 +1607,16 @@ export class Renderer {
 
   // Outlives endWorldPass; 2D drawing that must line up with the world maps through it (tapRay.js worldRectPx).
   get worldViewportRect() { return this._worldViewportFrame ? { ...this._worldViewportFrame } : null; }
+
+  // What a world pass finds bound, from the renderer's own records, so a pass that restores it asks GL for none.
+  passState() {
+    const s = this._passState, v = s.viewport, p = this._worldViewportPx;
+    if (p) { v[0] = p[0]; v[1] = p[1]; v[2] = p[2]; v[3] = p[3]; }
+    else { v[0] = 0; v[1] = 0; v[2] = this.gl.drawingBufferWidth; v[3] = this.gl.drawingBufferHeight; }
+    s.target = frameTarget();
+    s.scissor = this._scissor !== null;
+    return s;
+  }
 
   _restoreWorldViewport() {
     const gl = this.gl, p = this._worldViewportPx;
@@ -2111,6 +2132,11 @@ export class Renderer {
   _buildClusters(proj, view) {
     if (!this._clusters || !this._clustersWanted) return false;
     const count = this._pointLights.length >> 2;
+    if (count === 0) {
+      const sp = this._clusters;
+      sp.total = 0; sp.lights = 0; sp.rows = 0; sp.built = false;
+      return false;
+    }
     const ok = buildLightClusters(this._pointLights, count, view, proj, this._clusters);
     if (!ok) return false;
     const gl = this.gl, sp = this._clusters;
@@ -2479,13 +2505,14 @@ export class Renderer {
   _forgetTextureShadows() {
     this._tex1Bound = null;
     this._tex0Bound = null; this._activeUnit = null;
-    this._sq = {};
+    const q = /** @type {any} */ (this._sq ??= {});
+    q.cw = q.ch = q.r = q.g = q.b = q.a = q.useTex = q.blendTex = q.rotOn = undefined;
     this._tArrayTex = null;
     this._tTileSize = null;
     (this._tEcoTex ??= [null, null, null]).fill(null);
     this._tEcoOn = null;
-    this._tSnowOn = null; this._tSnowArr = [-1, -1, -1, -1];
-    this._tRockOn = null; this._tRockPick = [-2, -2, -2, -2];
+    this._tSnowOn = null; (this._tSnowArr ??= [0, 0, 0, 0]).fill(-1);
+    this._tRockOn = null; (this._tRockPick ??= [0, 0, 0, 0]).fill(-2);
     this._tFloorOn = null; this._tFloorLat = null;
     this._tRiverMaskOn = null; this._tRiverMaskTex = null;
     // The frame blocks bind lane images on units 8 to 14 and trust them until the stamp moves, so forget them too.
@@ -4301,8 +4328,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._lastVao = null;
     this._csUploaded = {};
     const gl = this.gl;
-    const w = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
+    if (this._sizeDirty) {
+      this._sizeDirty = this._sizeAlways;
+      this._cssW = this.canvas.clientWidth; this._cssH = this.canvas.clientHeight;
+    }
+    const w = this._cssW;
+    const h = this._cssH;
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -4607,7 +4638,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     let drew = 0;
     for (let i = 0; i < n; i++) {
       const p = this._rwPanes[i];
-      if (!gl.isVertexArray(p.vao)) continue;
+      if (p.mesh?._dead) continue;
       gl.uniformMatrix4fv(P.model, false, p.m);
       this._bindVao(p.vao);
       gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.start * 4);
@@ -4955,7 +4986,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     }
     if (a.n > n0 && mesh?.vao && a.np < VIEW_PANES_MAX) {
       const p = (a.panes[a.np] ??= newPane());
-      p.vao = mesh.vao; p.start = sm.startIndex; p.count = sm.primitiveCount * 3; p.m.set(m);
+      p.vao = mesh.vao; p.mesh = mesh; p.start = sm.startIndex; p.count = sm.primitiveCount * 3; p.m.set(m);
       keepPaneKind(p, sm, holes, this._rwPaneGen + 1);
       a.np++;
     }

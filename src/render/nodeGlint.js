@@ -536,7 +536,8 @@ export class NodeGlintRenderer {
     const gl = this.gl;
     if (!list.length || !r._proj || !r._view || !isVec3(r._camPos) || !(look.glint || look.ring)) return 0;
     const vpm = mul4(r._proj, r._view, this._vp);
-    const view = gl.getParameter(gl.VIEWPORT), target = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    const st = r.passState?.();
+    const view = st ? st.viewport : gl.getParameter(gl.VIEWPORT), target = st ? st.target : gl.getParameter(gl.FRAMEBUFFER_BINDING);
     const vw = Math.max(1, view[2]), vh = Math.max(1, view[3]);
     const roomPx = glintPxMax(vh) + 2, ringPx = outlinePx(vh);
     const frames = r.lptDrawnFrames?.() ?? [];
@@ -591,7 +592,7 @@ export class NodeGlintRenderer {
     }
     if (!n) return 0;
     const U = this.um;
-    const scissor = gl.isEnabled(gl.SCISSOR_TEST);
+    const scissor = st ? st.scissor : gl.isEnabled(gl.SCISSOR_TEST);
     if (scissor) gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
     gl.viewport(0, 0, GLINT_TILE * GLINT_GRID, GLINT_TILE * GLINT_GRID);
