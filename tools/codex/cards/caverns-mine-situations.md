@@ -29,4 +29,4 @@ tags:
   - mining
 ---
 
-About 70% of cavern resets roll a situation. An old Society drill in the first Deep hall takes three planks to mend, then runs two minutes, calling a big wave at the start and more at each minute's tick; once it stops, each account takes a share. A geode glints in the deepest tier's far pocket. Rival prospectors jump whoever first reaches their Deep hall. A survey post in the first hall pays once every hall but the den has been reached. The trapped surveyor escort is not built yet.
+About 70% of cavern resets roll a situation. An old Society drill in the first Deep hall takes three planks to mend, then runs two minutes, calling a big wave at the start and more by the minute (`drillHumS`: the run's seconds since the last tick, never a flat amount on each of the relay's per-word ticks); once it stops, each account takes a share. A geode glints in the deepest tier's far pocket. Rival prospectors jump whoever first reaches their Deep hall. A survey post in the first hall pays once every hall but the den has been reached. The trapped surveyor escort is not built yet.

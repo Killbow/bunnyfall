@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { passToward, crossesWater, lineBlocked, passSteerTarget, passSteerStop } from '../src/travel/passSteer.js';
-import { createTravelSteer, steerDrive } from '../src/travel/travelSteer.js';
+import { createTravelSteer, steerDrive, createColliderProbe } from '../src/travel/travelSteer.js';
+import { Collider } from '../src/player/collider.js';
 import { passLane, CLIFF_DIALS } from '../src/world/cliffForms.js';
 import { setRiverSource, indexRivers } from '../src/world/riverField.js';
 
@@ -175,4 +176,55 @@ test('steerDrive refreshes autopilot yaw when a river detour ends in free travel
   assert.equal(refreshed, 1, 'autopilot.setNewYaw called on detour exit');
   assert.ok(drive.yaw < -20, `refreshed drive yaw points west toward dest, got ${drive.yaw}`);
   setRiverSource(null);
+});
+
+// A deck over a gorge that climbs 9 degrees in 0.17 m risers, with a wall across it at x = 40.
+function stairDeck() {
+  const pos = [], idx = [];
+  const quad = (a, b, c, d) => { const n = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  const run = 1.1, rise = 0.17, W = 3;
+  for (let i = 0; i < 40; i++) {
+    const x0 = i * run, x1 = x0 + run, y = (i + 1) * rise;
+    quad([x0, y, -W], [x0, y, W], [x1, y, W], [x1, y, -W]);
+    quad([x0, y - rise, -W], [x0, y - rise, W], [x0, y, W], [x0, y, -W]);
+  }
+  quad([40, 0, -W], [40, 40, -W], [40, 40, W], [40, 0, W]);
+  quad([0, 0, W], [60, 0, W], [60, 12, W], [0, 12, W]);
+  return { pos: new Float32Array(pos), idx: new Uint16Array(idx) };
+}
+
+test('feelers climb a deck as the traveller does: a stepped 9 degree rise reads clear, a wall reads a wall', () => {
+  const { pos, idx } = stairDeck();
+  const collider = new Collider(() => -Infinity);
+  collider.addMesh('deck', pos, idx, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+  let feet = [2, 0.17 * 2, 0];
+  const probe = createColliderProbe({ collider, feet: () => feet });
+  assert.equal(probe(1, 0, 0, 24), Infinity, 'clear deck ahead');
+  feet = [20, 0.17 * 19, 0];
+  assert.ok(Math.abs(probe(1, 0, 0, 24) - 20) < 0.5, 'the wall at x = 40 is still seen');
+  assert.ok(probe(0, 1, 0, 24) < 4, 'the parapet beside the deck is still seen');
+});
+
+test('feelers on a structure meet a wall whose top lies under a stride end or at the probe end', () => {
+  const W = 3, F = 1, T = 0.3;
+  const wallScene = (wx, h) => {
+    const pos = [], idx = [];
+    const quad = (a, b, c, d) => { const n = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+    quad([-5, F, -W], [-5, F, W], [60, F, W], [60, F, -W]);
+    quad([wx, F, -W], [wx, F + h, -W], [wx, F + h, W], [wx, F, W]);
+    quad([wx + T, F, -W], [wx + T, F, W], [wx + T, F + h, W], [wx + T, F + h, -W]);
+    quad([wx, F + h, -W], [wx, F + h, W], [wx + T, F + h, W], [wx + T, F + h, -W]);
+    return { pos: new Float32Array(pos), idx };
+  };
+  for (const h of [0.6, 1, 1.5, 2, 3]) {
+    for (const maxDist of [6, 12, 24]) {
+      for (let wx = 2; wx < maxDist; wx += 0.25) {
+        const { pos, idx } = wallScene(wx, h);
+        const collider = new Collider(() => -Infinity);
+        collider.addMesh('s', pos, idx, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+        const probe = createColliderProbe({ collider, feet: () => [0, F, 0] });
+        assert.ok(probe(1, 0, 0, maxDist) < maxDist, `a ${h} m wall at x = ${wx} within ${maxDist} m is seen`);
+      }
+    }
+  }
 });

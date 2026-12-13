@@ -25,7 +25,7 @@ invariants:
 traps:
   - "A lord killed clears the fort until REGARRISON_DAYS; the rest of the garrison disbands on the next visit."
   - "Fort ballista bolts pass the fort's own people (fortBallistas.js damageFoe); Dungeon Systems spares only the shooter."
-  - "The Warden stands only in a Hunters' Lodge, which exists only online; forts are off online for now."
+  - "The Warden stands only in a Hunters' Lodge, which exists only online; forts are on online (the room's switch)."
 tags:
   - mods
   - forts

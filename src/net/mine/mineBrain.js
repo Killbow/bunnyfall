@@ -164,6 +164,10 @@ function warningsOf(/** @type {number} */ level, /** @type {number} */ to) {
   return { events, at };
 }
 
+/** The seconds of the Society drill's run (it runs MINE_SIT.drillS up to `sit.until`) between `fromS` and `toS`. */
+export const drillHumS = (/** @type {{ until: number } | undefined} */ sit, /** @type {number} */ fromS, /** @type {number} */ toS) =>
+  (sit && sit.until > 0 ? Math.max(0, Math.min(toS, sit.until) - Math.max(fromS, sit.until - MINE_SIT.drillS)) : 0);
+
 const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => createMineState(mineLayout(st.mine, mineNextReset(st.reset, contentOn('deepCaverns'))), nowS);
 
 /**
@@ -207,8 +211,10 @@ export function stepMine(state, op, nowS) {
       if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; return { state: st, events: [...events.filter((e) => !e.startsWith('wave:')), 'collapse'] }; }
     }
     if (depleted) events.push('ore-depleted');
-    // BUNNYFALL (2026-12-12, mine situations): the old Society drill, running, keeps calling the crowds
-    { const spot = cavernOf(st).sit; if (spot?.kind === 'societyDrill' && st.sit && st.sit.until > nowS) { noise(st, spot.s, spot.c, MINE_SIT.drillTickAlarm, events); events.push('sit:hum'); } }
+    // BUNNYFALL (2026-12-12, mine situations): the old Society drill, running, keeps calling the crowds -
+    // MINE_SIT.drillTickAlarm a minute, by the share of its run since the last tick. The relay ticks before every word
+    // as well as once a minute, so a flat amount a tick called a wave on every press, strike or hello while it ran.
+    { const spot = cavernOf(st).sit, hum = drillHumS(st.sit, from, nowS); if (spot?.kind === 'societyDrill' && hum > 0) { noise(st, spot.s, spot.c, (MINE_SIT.drillTickAlarm * hum) / 60, events); events.push('sit:hum'); } }
     const stray = Math.min(1, MINE_STRAY.chance * tk.stray);
     if (op.present && Number(op.roll) < stray) {
       const slots = st.walls.flatMap((cs, s) => cs.map((_, c) => [s, c]));
