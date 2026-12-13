@@ -4,7 +4,7 @@
 //
 // Odile Thrane sings her unfinished song to an empty hall that is not empty: the townsfolk the song has taken fill
 // it. The fight is a performance. Five verses of sixteen beats; on every other beat there is a mark, and a strike
-// (the melee swing's hit frame) landed near a mark while standing on the stage wins it. A verse is won with enough
+// (a press of the swing button, judged at the press) made near a mark while standing on the stage wins it. A verse is won with enough
 // marks. Each verse turns the crowd another way: they dance, they weep (the marks cannot be seen, only heard), then
 // they rush the stage, and a rusher who reaches the player jostles a mark away. A swing shoves the crowd back without
 // hurting anyone. Lose three verses and the song starts over; play all five with fewer lost and the player sings its
@@ -265,10 +265,10 @@ export function odileShove(/** @type {OdileState} */ st, /** @type {readonly num
 // The words of the duel, English with their keys (tools/l10nExtract.mjs reads the `legend.odile.` prefix).
 export const ODILE_TEXT = Object.freeze({
   enter: Object.freeze(['The hall is full of people who shouldn\'t be here. On the stage, Odile Thrane sings to none of them.', 'legend.odile.enter']),
-  begin: Object.freeze(['Step onto the stage and play with her: strike on the marks, on the beat.', 'legend.odile.begin']),
+  begin: Object.freeze(['Climb onto the stage to play along with her. Press your attack button each time a mark reaches the line.', 'legend.odile.begin']),
   verse1: Object.freeze(['"A staff fell laughing from a sorcerer\'s hand, and the road ran west to meet it." The crowd begins to dance, slow and wrong.', 'legend.odile.verse1']),
   verse2: Object.freeze(['"I picked it up, and it sang to me, and I\'ve sung it ever since." The crowd weeps, and the marks are lost under it. Play by ear.', 'legend.odile.verse2']),
-  verse3: Object.freeze(['"Every town I sang it in gave up a little of itself." Half the crowd rushes the stage. Shove them back.', 'legend.odile.verse3']),
+  verse3: Object.freeze(['"Every town I sang it in gave up a little of itself." Half the crowd rushes the stage. Swing your weapon at them to push them back.', 'legend.odile.verse3']),
   verse4: Object.freeze(['"They laugh, they can\'t sleep, they forget the names of the people beside them." The crowd laughs and surges forward.', 'legend.odile.verse4']),
   verse5: Object.freeze(['"And the last verse, the one I never found..." The whole hall rushes the stage.', 'legend.odile.verse5']),
   won: Object.freeze(['The verse is yours. Odile turns toward you for the first time.', 'legend.odile.won']),

@@ -25,6 +25,13 @@ export function enterStage(quest, to) {
   const qs = qsOf(quest);
   if (ENDINGS.includes(to)) { quest.startTask(sym(endingTask(to))); return; }
   if (qs.stage && qs.stage !== to) quest.clearTask(sym(stageTask(qs.stage)));
+  else if (qs.stage === to) {
+    // Entering the stage the quest is already in starts it over (a guide's "try again" reply): clearing the task
+    // rearms its finished actions, and dropping prevTriggered lets them initialise as on a first entry. Without this
+    // the task stayed triggered with every action complete, so the reply did nothing.
+    const again = quest.getTask(sym(stageTask(to)));
+    if (again) { again.clear(); again.prevTriggered = false; }
+  }
   qs.stage = to;
   qs.objectives = {};
   quest.startTask(sym(stageTask(to)));

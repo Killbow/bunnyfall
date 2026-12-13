@@ -125,3 +125,38 @@ test('the host retires a running chapter saved before a message was added to its
   assert.equal(current.questTombstoned, false, 'a copy with every message the file has (and more) is current');
   assert.deepEqual(started, ['LG01']);
 });
+
+// A guide's "try again" reply moves the quest to the stage it is already in. That has to start the stage over, or the
+// reply does nothing (found in a playtest of chapter 2: "From the top" after leaving Odile's hall).
+test('a reply that names the current stage starts it over, so "From the top" opens the arena again', async () => {
+  const { fileMachine: makeMachine, ticks, installGameActions } = await import('./fixtures/quests/nodeQuests.mjs');
+  const { enterStage } = await import('../src/quests/actions.js');
+  const { openConversation } = await import('../src/quests/conversation.js');
+  const { setLegendArena } = await import('../src/systems/legend/legendBus.js');
+  const authored = (await import(new URL('LG02.js', FILES).href)).default;
+  // The Node machine has no world to place people in, so the cast stands unplaced.
+  const file = { ...authored, cast: Object.fromEntries(Object.entries(authored.cast).map(([k, { at, ...c }]) => [k, c])) };
+  const asks = [];
+  setLegendArena('odile', (ask) => { asks.push(ask); return true; });
+  const quiet = (fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
+  try {
+    const m = makeMachine([file]);
+    installGameActions(m);
+    const q = quiet(() => m.startQuestByName('LG02'));
+    assert.ok(q);
+    quiet(() => ticks(m));
+    enterStage(q, 'duel');
+    quiet(() => ticks(m));
+    assert.equal(asks.length, 1, 'entering the duel opens the arena');
+    quiet(() => ticks(m));
+    assert.equal(asks.length, 1, 'and only once');
+    const c = openConversation(q, '_odile_', { file, skill: () => 40 });
+    assert.ok(c, 'Odile has a line in the duel stage');
+    assert.deepEqual(c.pick(0).effects, [{ stage: 'duel' }]);
+    quiet(() => ticks(m));
+    assert.equal(q.qs.stage, 'duel');
+    assert.equal(asks.length, 2, '"From the top" opens the arena again');
+    quiet(() => ticks(m));
+    assert.equal(asks.length, 2);
+  } finally { setLegendArena('odile', null); }
+});
