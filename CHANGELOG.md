@@ -25,6 +25,9 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Item icons in the inventory and other slots now draw directly at their display size, and the icon cache is capped so memory does not grow without limit.
 - Changed: Sailing hull collisions now check only nearby boats and piers instead of every piece in the harbor.
 - Changed: The main menu now starts loading its parts together, while towns, scenery, and enemy spacing skip redundant per-frame work.
+- Fixed: F7, F10, right Alt, and Ctrl or Alt with single-bound keys (when pointer-locked and bound alone) no longer trigger browser shortcuts during play.
+- Changed: The desktop app now caches build file lookups per run and sends cache headers, while still checking ARENA2 files on each request.
+- Changed: In the desktop app with VSync off, frame pacing no longer uses a timer on every frame, and the Frame Rate Cap is read only when changed.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
 - New: A new intro and main theme. The intro is filmed in the game itself: dawn over Wayrest with travellers on the road, the busy streets of Daggerfall with adventurers walking through the market, the Wrothgarian Mountains, Cromwark under its barrier while red eyes open in the sky, and a tavern at dusk with adventurers heading inside, where the title lands and the main menu stays. The new theme, "Across the Morning Tide", plays under the intro and loops under the menu. The old story of the Emperor's mission is gone from the intro.
 
