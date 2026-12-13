@@ -5,9 +5,7 @@
 // CONVERSATION_WAIT_S, when a member who has not picked takes the node's neutral reply (the last reply that is not a
 // party reply). A `party` reply is taken only when every joined member agrees on it, and then every copy records it;
 // until then the window shows the split. The host's clock decides the step (`next`, carrying the reply the host
-// took), and the line follows the host's path. A member who leaves or disconnects is dropped from the wait; a host who
-// does is waited for a little longer, and then each member goes on alone.
-// The model here is pure; groupTalkLink below ties it to the party link (src/quests/partyWire.js) and the talk door.
+// took). A member who leaves is dropped from the wait; a host who leaves is waited for briefly, then each goes on alone.
 
 import { CONVERSATION_WAIT_S } from './questLaw.js';
 

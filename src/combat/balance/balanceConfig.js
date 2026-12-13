@@ -1,14 +1,7 @@
 // @ts-check
-// R2 (fix plan R2.3, 13 A8): THE BALANCE TABLE - the combat caps and shares in one frozen place, read from the
-// modules that hold them, so the table cannot drift from the code.
-// R3 (fix plan R3.1-R3.4, 13 WP-21, owner decisions D1-D4, D11): `enforce.offence` is on. The offence numbers (the
-// sustained composite x2.0, the opening pool x3.0, the critical channel, the low-skill to-hit floor, beast form by
-// level, Hand-to-Hand past 100, the skill curve, Dodging past 100, the pacify bound) are `OFFENCE` below; they are
-// written in the leaf ./offence.js, because pcaao.js, skills.js, openingPool.js and powerCeiling.js read them and sit
-// under modules this table imports (an import here would be a cycle).
-// R4 (fix plan R4.1-R4.2, D2): `enforce.defence` is on. The player's guard floor (src/combat/core/playerDoor.js), the
-// armour curve (pcaao.js) and the glance (src/combat/glance.js) read `DEFENCE` from the leaf ./defence.js and always
-// apply; like `enforce.offence`, the flag records that the side is a rule, not a switch the code reads.
+// The balance table: the combat caps and shares in one frozen place, read from the modules that hold them, so the table
+// cannot drift from the code.
+// Notes: docs/notes/combat.md.
 import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, BLOW_TOPS_PRODUCT, GUARD_LEAST } from '../../characters/powerCeiling.js';
 import { OFFENCE, SUSTAINED_MOST, OPENING_MOST } from './offence.js';
 import { SPELL_ECONOMY } from './spells.js';

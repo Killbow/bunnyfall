@@ -58,14 +58,12 @@ const budgetKey = (fromPlayer, peer, peerId, striker) => (fromPlayer ? (peer ? `
  * @property {boolean} bypassShield  a SetHealth-style write: no shield, ward, toughness or cap
  * @property {string} kind  'melee' | 'arrow' | 'spell'
  * @property {boolean} peer  a joiner's blow applied by this owner
- * @property {any} peerId
+ * @property {any} peerId the joiner's id
  * @property {boolean} whole  a kill (Disintegrate, a stat drained to zero)
  * @property {any} weapon  the player's striking item
  * @property {any} element  a spell landing's element
  * @property {any} striker  the foe whose blow it is
  * @property {number|null} cast  the cast id (S2.5 capped per cast; R4.4's budget is per fighter and second, so the door reads none)
- */
-/**
  * @typedef {object} FoeDoorDeps  what the host lends the door (built once per pool)
  * @property {string} mode  FOE_DOOR_EXTERIOR | FOE_DOOR_DUNGEON | FOE_DOOR_GUARD
  * @property {((line: string) => void) | null} [say]  the host's notice line

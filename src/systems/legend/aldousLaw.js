@@ -1,13 +1,6 @@
 // @ts-check
-// THE STAFF'S HAND (Legend chapter 5, src/quests/files/LG05.js): the numbers of Sifrit's grey hall and the rules of the
-// fight. Pure: no clock, DOM or renderer, so the level, the host and the tests read the same figures.
-//
-// Aldous Vane has carried the Wabbajack for Sifrit for years, and the staff is the boss: it turns him into whatever it
-// laughs at next, four forms in a new order each time, each announced a moment before. A swarm of rats to herd into
-// the sigil; a giant to trip with the hall's chains; a copy of the player that does whatever the player does, a beat
-// late; a small frightened man to keep from Sifrit's mummies for thirty seconds. Between forms it turns the party into
-// something harmless for a moment, to remind them whose staff it is. After the fourth form it lets go of him. Every
-// number marked "unplaytested" is a first guess for the owner's review.
+// The Staff's Hand (Legend chapter 5, LG05.js): the numbers of Sifrit's grey hall and the fight's rules. Pure.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 // ---- ids of the made level (world/legendStage/legendStageLevel.js)
 export const ALDOUS_IDS = Object.freeze({ stage: 'aldous', id: 0x7ffffb00, block: 'ALDOUSGR.RDB', blockIndex: 901100, salt: 16, name: "Sifrit's Grey Hall" });

@@ -1,26 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 4, the quests' pure rules (FortQuests.cs, FortQuestPools.cs, FortConquest.cs,
-// FortMainQuest.cs, FortText.cs). No DOM, no world: the actions (fortQuestActions.js) and the hosts read these.
-//
-// Balance against Bunnyfall's rules. Every number changed from the C#, and why:
-// - Quest gold. `give pc _reward_` pays Daggerfall's own quest gold, so Bunnyfall's reward rules (party share, the
-//   questline scaling) already apply; unchanged. `fort pay pc` puts a quest gold item's amount straight in the purse as
-//   the mod did (the item's amount is the quest's own gold roll, not scaled again), but once per item: the C# paid again
-//   when a reloaded quest ran the line a second time (FortPayGold, item.goldPaid).
-// - Sword of Vocco (FortRewards.cs). The mod's sword cast the dearest fire spell Daggerfall allows on every hit
-//   (Wildfire), raised Short Blade, regenerated health at all times and weighed next to nothing. Here it is a Legendary
-//   record like the other unique quest rewards (bestiary/bossGear.js, the Sentinel's gear): an ebony shortsword with
-//   Cast When Strikes Wizard's Fire (the cheapest fire strike, 480 against Wildfire's 1020), +26 damage, +10 fire,
-//   +25 Short Blade, and Hist-Sap's regeneration as its power (1% health a round, 2% below half, the cap every other
-//   regenerating Legendary has). No feather weight: no Legendary weighs less than its make. Bound to the character.
-// - Lady Karis's allowance (FortMainQuest.PayAllowance). 250 + 50 x level gold every week for ever was more than most
-//   quests pay; ALLOWANCE_BASE + ALLOWANCE_PER_LEVEL x level, about one ordinary quest's gold a week.
-// - Pools (QuestList-FortsOfDaggerfall.txt). The mod added twelve rows to the vanilla givers' pools at full weight. Here
-//   at most one fort quest takes part in any one draw (POOL_FORT_ROWS), and only one whose kind of fort is near the
-//   player (its place row named a fort within POOL_REACH map pixels), so the guilds', regional and questline quests keep
-//   their share of the boards.
-// - Reputation, legal repute, the conquest's war costs, Bodius's price and the ransom are the scripts' and the C#'s, and
-//   within the ranges Daggerfall's own quests use; unchanged.
+// BUNNYFALL: Forts of Daggerfall quests, the pure rules (FortQuests.cs, FortQuestPools.cs, FortConquest.cs,
+// FortMainQuest.cs, FortText.cs). The actions (fortQuestActions.js) and the hosts read these.
+// Notes: docs/notes/forts-of-daggerfall.md.
 import FACTS from '../../../../vendor/fortsofdaggerfall/questFacts.json' with { type: 'json' };
 
 /** @typedef {{ mapId: number, locationId: number, key: number, name: string, region: string, regionIndex: number, px: number, py: number,

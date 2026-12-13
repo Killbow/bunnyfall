@@ -1,18 +1,6 @@
 // @ts-check
-// INSIDE THE VEIL, the rules (Legend chapter 8, src/quests/files/LG08.js). Pure: no world, no renderer. The host
-// (ysmayHost.js) steps them and draws what they say; the staging is ysmayShow.js.
-//
-// Through the door Nyx wove from Dusk Tokens, at the barrier's anchor: Ysmay Arden, Cromwark's court mage, bound into
-// the veil by Rodney and standing in a ring of light at its heart. She never moves. The barrier fights for her:
-// - Spirals of light out of her ring, rings of light with one gap in them, lanes shown across the floor and struck,
-//   and the verdict: the barrier marks false safe ground in violet, and Ysmay's own faint voice marks true safe ground
-//   in gold; everything outside the gold is struck. Before the flood, pieces of the city rise as cover; only the far
-//   side of one is safe.
-// - Six threads bind her to anchors round the floor. One at a time burns bright; ANCHOR_HITS blows on its anchor cut
-//   it. Rodney's creatures come through to mend cut threads: one that reaches an anchor and stands there MEND_S mends
-//   it. The more threads cut, the harder the barrier fights.
-// - All six cut, she remembers her name, and chooses to stay: as a door, not a wall.
-// Every number here is unplaytested.
+// Inside the Veil, the rules (Legend chapter 8, LG08.js). Pure; ysmayHost.js steps them, ysmayShow.js stages them.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export const YSMAY_IDS = Object.freeze({ stage: 'ysmay', id: 0x7ffffe00, block: 'VEILCORE.RDB', blockIndex: 901400, salt: 19, name: 'The Veil' });
 

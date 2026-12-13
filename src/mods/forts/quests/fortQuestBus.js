@@ -1,9 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 4, the seam between the fort quests' actions (fortQuestActions.js and friends) and
-// the world that runs them. The world host (fortQuestWorld.js) sets itself here while a world is up; the actions read it
-// through fortHost(), which answers "not here, nothing happened" when no host is set (a headless parse, questCheck, the
-// tests without a fake host). Also the small state the C# kept in statics: the click listening of "fort met" and the
-// live condition of each running quest (FortQuestCaptive.Of, FortSpy.Of, FortConquered.Of).
+// BUNNYFALL: Forts of Daggerfall quests: the seam between the actions and the world (fortQuestWorld.js sets the host).
+// With no host, fortHost() answers "not here, nothing happened" (headless parse, questCheck, tests). Also the state the
+// C# kept in statics: "fort met" click listening and each quest's live condition.
 
 /**
  * What the actions ask of the world. Every member is optional; a missing one reads as "not here".

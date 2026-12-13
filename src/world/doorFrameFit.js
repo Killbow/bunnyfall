@@ -1,15 +1,7 @@
 // @ts-check
-// Doors fitted to their own doorway, for the Close interior gaps row (mods/features.js). A building's action doors
-// (models 9000-9004) are 48 units wide and 88 tall, and they hang in doorways a little larger, by different amounts, so
-// the room behind shows through the gap. Daggerfall Unity hangs the same models in the same places and shows the same
-// gaps (DaggerfallInterior.cs, AddActionDoors).
-//
-// Each closed door is measured against its room: from the middle of each narrow face (the two sides, the top, the
-// foot), straight out, the distance to the first face of the room. An edge with a face between MIN_GAP and MAX_GAP away
-// moves out by exactly that distance, so it stops on the jamb, the floor or the lintel; a fixed move would lay the
-// door's border on the wall where the doorway is the door's own size. A door that stands proud of its wall first moves
-// back into it along its thickness, its pivot with it. The door is drawn on its own fitted copy and keeps that size as
-// it swings; its collider keeps Daggerfall Unity's size.
+// Doors fitted to their own doorway, for the Close interior gaps row (mods/features.js): action doors (models
+// 9000-9004) hang in doorways a little larger than they are.
+// Notes: docs/notes/world.md.
 
 import { PROP_MODEL_TYPE } from './interiorLayout.js';
 

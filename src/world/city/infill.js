@@ -1,17 +1,7 @@
 // @ts-check
-// GRAND CITIES, Part 6: built density (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Crowding"). The empty
-// lots along a town's streets fill with townhouses (townhouse.js) standing shoulder to shoulder, so a street reads as a
-// continuous frontage. Outside only: no interior, the door shut for good (owner's call). Pure: from the town's blocks,
-// its walkers' grid and what already stands, the same houses on every client. In the town's frame (x, z in metres,
-// the grid's cells NAV_CELL across).
-//   - Streets are the grid's road cells (ground tiles 46, 47 and 55: weight 15 in cityNavigation.js), the same in every
-//     climate. Each street's edge is traced into straight runs (the cells beside it on one line, one of eight ways);
-//     along a run the houses are set side by side, their fronts a step back from the street, their doors to it.
-//   - A house stands on open ground: walkable, never a road, never a door's way to the street, a flat or quest marker,
-//     a yard or quay (`avoid`), a flight of the raised ground (`keep`), and one level all under it.
-//   - Every door keeps its way out: the shortest walk from each door to a road is kept free, three cells wide.
-//   - Capitals fill most and build tallest; villages and hamlets not at all. Gaps are left now and then: an alley, a
-//     garden.
+// Grand cities, built density: the empty lots along a town's streets fill with townhouses (townhouse.js) standing shoulder
+// to shoulder. Outside only. Pure, the same on every client.
+// Notes: docs/notes/grand-cities.md.
 import { NAV_CELL, HALF_CELL } from '../cityNavigation.js';
 import { TOWNHOUSE_LAW } from './townhouse.js';
 import { ROAD_WEIGHT, WAYS, streetRuns, wayToward } from './streetLines.js';

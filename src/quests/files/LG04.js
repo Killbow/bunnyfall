@@ -5,9 +5,7 @@
 // digging (the act `ore-mined`, src/professions/mineHost.js) until the rock answers, and the hall at the bottom is
 // Hulda's arena (src/systems/legend/hulda*.js), where the fight is shoring the mine, not trading blows. Each act is
 // credited to the whole party through party credit. Finishing the chapter claims Legend 4 (`legend chapter 4`).
-//
-// The walkthrough puts the surveyor at the Society's desk. The Society's halls are houses chosen when a town is built
-// and no quest place can name one, so the surveyor waits in the local tavern instead.
+// The surveyor waits in the local tavern: no quest place can name a Society hall.
 
 export default {
   slug: 'LG04',

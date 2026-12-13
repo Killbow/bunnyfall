@@ -2,9 +2,7 @@
 // BUNNYFALL RP suite, storyteller tools (docs/superpowers/specs/2026-12-01-rp-suite-design.md section 5). The game's half:
 // the chat commands (storyCommands.js), the relay's word (net/onlineFrames/story.js hands it in through the area
 // session's onStory), scene notes as parchment toasts, scene music held on the music service, Daggerfall sounds at the
-// speaker's place, handouts kept in the journal, and scene beacons on the held map (storyBeacons.js). Built once by
-// scenes/world.js; the chat box's onSend asks storytellerCommand first (net/onlineSessionWorld.js).
-//
+// speaker's place, handouts kept in the journal, and scene beacons on the held map (storyBeacons.js).
 // An NPC's line is an ordinary Local chat line with the NPC's name; its ChatLog line also carries `npc: { name, pos, by }`
 // (pos in scene coordinates) and every one is told to onNpcLine listeners, for speech bubbles to draw.
 import { audio } from '../../audio/audio.js';

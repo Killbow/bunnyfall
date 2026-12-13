@@ -4,9 +4,8 @@
 // nothing paid), setting the stall down (the band's fee from the purse), renewing, packing up and repricing, and the
 // standing stalls near the player. The acts that checkpoint go through `act` (the world's realmGoldAct door, as the League
 // clerk's do, counterClerk.js): a paying act holds the purse through its `reserve` and carries a txn that a send whose
-// answer was lost keeps, so asking again lands it once. `near` and `read` are plain reads (`api`), loaded the way camps
-// are (homes/homeYards.js readCamps): when the player's map pixel changes and every 60 s while outdoors, never again
-// before a failed read has waited.
+// answer was lost keeps, so asking again lands it once. `near` and `read` are plain reads,
+// loaded when the map pixel changes and every 60 s outdoors.
 import { counterRuns } from '../../net/counterLaw.js';
 import { STALL_HOLD_S, stallFeeOf, stallOf, stallSpotOf } from '../../net/counterStallLaw.js';
 import { walletReserve } from '../../net/realmGoldLaw.js';

@@ -5,9 +5,7 @@
 // joint. On such a tile, an edge whose neighbour is not the same tile in the same turn holds the tile's own coordinate
 // inside the tile, as the clamp does. Copies of one tile, and every single-ground tile, keep the repeat. Under Point the
 // arrays clamp (`uGroundClamped`) and the coordinate passes through unchanged.
-//
-// A neighbour off the pixel's tilemap is read as the tile itself, so a two-ground tile on a map pixel's border keeps the
-// repeat on that edge. TERRAIN_FS in renderer.js and EL_TERRAIN_FS in enhancedLighting.js both take this text.
+// A neighbour off the tilemap reads as the tile itself. TERRAIN_FS and EL_TERRAIN_FS both take this text.
 import { createLookupTable } from '../world/terrainTiles.js';
 import { SHORE_FAMILIES } from '../world/waterCorners.js';
 import { ROAD_TILES, TILE, TRACK_TILES } from '../world/roadPainter.js';

@@ -1,14 +1,7 @@
 // @ts-check
-// SEALS: the short blade's combo meter. Plain blows with a short blade build seals (up to SEALS.max): with a pair of
-// short blades each blow from the other hand than the last one builds a seal, with a single short blade every second
-// blow does. Seals fade when no blow lands for SEALS.fadeSeconds. The next short blade ability spends them all
-// (rig.js release): it hits SEALS.powerPerSeal harder per seal, and its last beat's first landed blow sets off the
-// weapon's seal finish around the foe it struck (sealFinish). The HUD shows the seals held (ui/hudOpportunist.js).
-//   dagger     smoke: the foes around lose the player (vanish.js)
-//   tanto      fire: a share of the blow burns the foes around the target
-//   shortsword lightning: a share of the blow jumps to the nearest foes
-//   wakizashi  caltrops: the foes around the player are slowed
-// Every number here is a placeholder for the owner's balance review.
+// Seals: the short blade's combo meter, built by plain blows (alternating hands with a pair) and spent by the next short
+// blade ability.
+// Notes: docs/notes/combat.md.
 import { WEAPONS } from '../../characters/weapons.js';
 import { playerDoor } from '../../player/playerDoor.js';
 import { assignModBundle, hasActiveEffect } from '../../magic/effects.js';
