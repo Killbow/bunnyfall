@@ -219,7 +219,8 @@ export function firmFirst(entrants, nearest) {
 
 export const isCompanion = (f) => !!f && f.companion != null;
 export const answersPress = (p) => !!p && !yieldsRay(p) && p.distance <= p.reach;
-export const allyYields = (foe, behind) => isCompanion(foe) && answersPress(behind);
+// A foe with its own activation (a companion; a mod's talking actor, flagged pressYields) yields the press to it
+export const allyYields = (foe, behind) => (isCompanion(foe) || foe?.pressYields === true) && answersPress(behind);
 
 function nearestActivatableHit(eye, dir, targets, collider) {
   let bestKey = null;

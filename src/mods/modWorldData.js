@@ -13,12 +13,21 @@ import { installImmersiveTravelGates } from '../world/immersiveTravelGates.js';
 import { IMMERSIVE_TRAVEL_VENDOR, immersiveTravelLoaded } from '../travel/immersiveTravel.js';
 import { afterFirstFrame } from '../systems/afterFirstFrame.js';
 import { startPackReads, takePackRead } from './packPrefetch.js';
+import { FORT_VENDOR, fortFileServed } from './forts/fortSites.js';
 
 const globFiles = () => import.meta.glob('../../vendor/*/WorldData/*.json', { import: 'default' });
 const globPatches = () => import.meta.glob('../../vendor/*/WorldDataPatches/*.json', { import: 'default' });
 const globPacks = () => import.meta.glob('../../vendor/*/WorldDataPack/*.pack.json.gz', { eager: true, query: '?url', import: 'default' });
 const vendorOf = (path) => /vendor\/([^/]+)\/WorldData(?:Patches|Pack)?\//.exec(path)?.[1] ?? '';
 const baseName = (path) => path.split('/').pop();
+
+// BUNNYFALL: a vendor with its own fit rules. Forts of Daggerfall's 393 files are read only when it is on (it is
+// latched for the game like the packs), and its held-back sites are never served (mods/forts/fortSites.js).
+function vendorServes(vendor, name) {
+  if (vendor !== FORT_VENDOR) return () => true;
+  if (modSetting(vendor, 'Enabled') !== true || !fortFileServed(name)) return null;
+  return () => true;
+}
 
 export const WORLD_DATA_PRIORITY = Object.freeze({ 'beautiful-villages': 10, 'beautiful-cities': 20 });
 
@@ -34,8 +43,10 @@ export async function loadModWorldData() {
     let n = 0;
     await Promise.all(Object.entries(globFiles()).map(async ([path, load]) => {
       const vendor = vendorOf(path);
+      const served = vendorServes(vendor, baseName(path));
+      if (!served) return;
       const json = await load();
-      if (registerWorldDataAsset(baseName(path), json, () => modSetting(vendor, 'Enabled') === true)) n++;
+      if (registerWorldDataAsset(baseName(path), json, () => modSetting(vendor, 'Enabled') === true && served())) n++;
     }));
     const itPatches = [], itOwn = [];
     await Promise.all(Object.entries(globPatches()).map(async ([path, load]) => {

@@ -1,0 +1,91 @@
+-- Quest: FODTUD01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: a temple (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 4: vanilla quest-givers). Clear an undead or ruined fort of everything that lives there.
+Messages: 9
+Quest: FODTUD01
+DisplayName: Cleanse the Dead
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>The dead walk in __fort_ in ____fort_.
+<ce>Our priests will not go near the place,
+<ce>and I cannot blame them. Put the dead
+<ce>back in their graves, %pcn. Will you?
+
+RefuseQuest:  [1001]
+<ce>Then the evil there festers.
+
+AcceptQuest:  [1002]
+<ce>__fort_ is on your map. Cleanse
+<ce>it within =deadline_ days.
+
+QuestFail:  [1003]
+<ce>The dead still walk at __fort_,
+<ce>%pcn.
+
+QuestComplete:  [1004]
+<ce>The dead of __fort_ rest again. The gods
+<ce>thank you, %pcn, and so do I.
+
+Message:  1010
+%qdt:
+ I must clear __fort_ in ____fort_
+ of everything that lives there,
+ within =deadline_ days.
+
+Message:  1011
+%qdt:
+ __fort_ is clear. I must report.
+
+Message:  1020
+<ce>Nothing hostile stirs in
+<ce>__fort_ any more.
+
+Message:  1030
+<ce>__fort_ is not yet clear,
+<ce>%pcn.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodLairFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	fort restock at _fort_
+	log 1010 step 0
+
+_clear_ task:
+	fort cleared at _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _clear_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _clear_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

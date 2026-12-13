@@ -1,0 +1,112 @@
+-- Quest: FODMHB03
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 1). A beast lairs in a ruined or undead fort; kill it and bring its head.
+Messages: 9
+Quest: FODMHB03
+DisplayName: Hunt the Beast
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A sabretooth tiger has made its lair in
+<ce>the ruins of __fort_ in ____fort_. It
+<ce>takes travellers off the road, and what
+<ce>it leaves of them is not pretty. The
+<ce>locals call it =beast_. Kill it and
+<ce>bring me its head, so I know it is done.
+<ce>Will you hunt it?
+
+RefuseQuest:  [1001]
+<ce>Then I hope you never meet it on the
+<ce>road.
+
+AcceptQuest:  [1002]
+<ce>The lair at __fort_ is marked on your
+<ce>map. Bring me the head of =beast_ within
+<ce>=deadline_ days. And %pcn, mind its
+<ce>teeth.
+
+QuestFail:  [1003]
+<ce>=beast_ still hunts that road, %pcn. I
+<ce>had to send the garrison after it in the
+<ce>end, and they paid for it.
+
+QuestComplete:  [1004]
+<ce>%oth, look at the size of that. The road
+<ce>is safe again, %pcn. Here is your
+<ce>bounty, and well earned.
+
+RumorsDuringQuest:  [1005]
+<ce>They say a sabretooth tiger called
+<ce>=beast_ hunts from the ruins
+<ce>of __fort_.
+
+RumorsPostsuccess:  [1007]
+<ce>The beast of __fort_ is dead,
+<ce>they say, and its head hangs in the
+<ce>Marshal's hall.
+
+Message:  1010
+%qdt:
+ The Marshal wants a sabretooth tiger called
+ =beast_ dead. It lairs in the
+ ruins of __fort_ in ____fort_.
+ I must bring its head within
+ =deadline_ days.
+
+Message:  1011
+%qdt:
+ =beast_ is dead and I have its
+ head. Back to the Marshal.
+
+Message:  1030
+<ce>Where is the head of =beast_, %pcn? I do
+<ce>not pay for stories.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+Foe _beast_ is Sabretooth_tiger
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	fort nickname _beast_
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+	place fort foe _beast_ at _fort_
+
+_slain_ task:
+	killed 1 _beast_
+	fort head of _beast_ to pc
+	log 1011 step 1
+
+_success_ task:
+	toting head of _beast_ and _questgiver_ clicked
+	stop timer _deadline_
+	take head of _beast_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _success_
+	say 1030
+	clear _qgclicked_ _notyet_

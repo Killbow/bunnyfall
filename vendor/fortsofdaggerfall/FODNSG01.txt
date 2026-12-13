@@ -1,0 +1,101 @@
+-- Quest: FODNSG01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: a noble (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 4: vanilla quest-givers). Carry dispatches to the noble of a town fort; brigands may ambush the courier.
+Messages: 9
+Quest: FODNSG01
+DisplayName: Supply the Garrison
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>I need dispatches carried to the lord of
+<ce>__fort_ in ____fort_, and
+<ce>the road is not safe. You look as if you can
+<ce>handle yourself. Will you carry them?
+
+RefuseQuest:  [1001]
+<ce>Then I will find another courier.
+
+AcceptQuest:  [1002]
+<ce>Here they are, sealed. Put them in the
+<ce>noble's own hands at __fort_
+<ce>within =deadline_ days, and watch the road.
+
+QuestFail:  [1003]
+<ce>The dispatches never arrived,
+<ce>%pcn. Much good you were.
+
+QuestComplete:  [1004]
+<ce>The noble of __fort_ has my dispatches.
+<ce>Good. Your fee.
+
+Message:  1010
+%qdt:
+ I must carry sealed dispatches
+ to the noble of __fort_ in
+ ____fort_ within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The dispatches are delivered.
+ Back for my fee.
+
+Message:  1015
+<ce>You are handed a bundle of sealed
+<ce>dispatches.
+
+Message:  1020
+<ce>The noble breaks the seal and nods. "Tell
+<ce>your master it is done."
+
+Message:  1030
+<ce>The noble of __fort_ still
+<ce>waits for my dispatches, %pcn.
+
+QBN:
+Item _reward_ gold
+Item _dispatch_ letter used 1010
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodTownFort
+
+Foe _thugs_ is 3 Thief
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	get item _dispatch_ saying 1015
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+	create foe _thugs_ every 120 minutes 2 times with 30% success
+
+_delivered_ task:
+	toting _dispatch_ to fort noble at _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _delivered_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _delivered_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

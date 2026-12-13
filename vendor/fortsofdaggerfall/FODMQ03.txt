@@ -1,0 +1,231 @@
+-- Quest: FODMQ03
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: none (started by FODMQ02 at Fort Craghold, Koegria)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.22.0. Main quest "The Duke's Daughter", part 3 (QUEST_DESIGN.md stops 9-12): Vocco and the locket
+-- (optional), Old Grusha's tavern in Koegria and the second ambush, Ringmere, Lady Karis and the choice. The choice starts
+-- FODMQ04 (side with Vocco) or FODMQ05 (side with Karis).
+Messages: 17
+Quest: FODMQ03
+DisplayName: The Duke's Daughter
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>-
+
+RefuseQuest:  [1001]
+<ce>-
+
+AcceptQuest:  [1002]
+<ce>-
+
+QuestFail:  [1003]
+<ce>Ashley's trail has gone cold.
+
+QuestComplete:  [1004]
+<ce>-
+
+Message:  1010
+%qdt:
+ Orcs took Ashley alive from Fort
+ Craghold. Old Grusha, at _inn_
+ in __inn_, sells to the orcs
+ and may know whose war paint
+ it was.
+
+Message:  1011
+%qdt:
+ Grusha named the war paint of Fort
+ Ringmere in Alcaire. Orcs in pink
+ tabards with a gold K tried to
+ silence her, and me. Their orders
+ were signed "K".
+
+Message:  1012
+%qdt:
+ At Ringmere an old orc told me that
+ the duke's daughter killed Warchief
+ Gurzog and took his warband. She
+ holds Fort Karis now, on the coast
+ of Alcaire, and calls herself
+ Lady Karis.
+
+Message:  1013
+%qdt:
+ I found Ashley. She is Lady Karis
+ now, and she means to take her
+ father's fort.
+
+Message:  1020
+<ce>The Duke turns the locket over and
+<ce>over. For a long moment he cannot
+<ce>speak. "My girl. My foolish, foolish
+<ce>girl." His hands shake.
+
+Message:  1021
+<ce>Then he looks again at the gown and
+<ce>his eyes narrow. "This has been let
+<ce>out. Ashley would rather die than wear
+<ce>a gown that was let out." He almost
+<ce>laughs. "She is alive. Find her."
+
+Message:  1030
+<ce>Old Grusha squints at your sketch of
+<ce>the war paint. "Ringmere's, that. Fort
+<ce>Ringmere, in Alcaire. Gurzog's lot.
+<ce>But they've gone strange of late, with
+<ce>new colours, pink of all things-"
+
+Message:  1031
+<ce>The door crashes open. Orcs in pink
+<ce>tabards with a gold K shoulder in.
+<ce>"The Warchief says nobody asks after
+<ce>Ashley!" Grusha dives behind the bar.
+
+Message:  1040
+<ce>One of the orcs carries an order,
+<ce>written in a fine and furious hand:
+<ce>"Anyone asking after Ashley is to be
+<ce>silenced. Ashley is dead. Long live
+<ce>Lady Karis. - K"
+
+Message:  1050
+<ce>The old orc spits. "Gone, the lot of
+<ce>them. Gurzog took a duke's daughter to
+<ce>wife. At the feast she would not eat
+<ce>with her hands - wanted a knife and
+<ce>fork, like a lady. So we gave her a
+<ce>carving knife. She would not stop
+<ce>complaining."
+
+Message:  1051
+<ce>"Gurzog went for her. He tripped on her
+<ce>bridal furs and fell on the knife. The
+<ce>Pink Death slew him with one blow, they
+<ce>say now. By our law that made her
+<ce>warchief." He points at the wall:
+<ce>THINGS WRONG WITH THIS DUMP:
+<ce>1. Dragon smell. 2. Everything else.
+
+Message:  1052
+<ce>"Her first order was to leave this
+<ce>dump. They took the bandits' castle on
+<ce>the coast. Fort Karis, she calls it,
+<ce>and herself Lady Karis. Painted it
+<ce>pink."
+
+Message:  1060
+<ce>So this is the Duke's daughter. Her
+<ce>hair is cropped short now - nothing
+<ce>like the miniature's long braids. She
+<ce>looks you over from her throne.
+<ce>"Father sent you. Of course he did.
+<ce>Do you know what I went through? The
+<ce>slaver's bed was like sleeping on a
+<ce>barn door."
+
+Message:  1061
+<ce>"I am not Ashley any more. Ashley was
+<ce>a useless girl her father was ashamed
+<ce>of. He gave MY inheritance to some
+<ce>cousin. Karis sounds far more noble,
+<ce>don't you think?" She twirls a short
+<ce>lock and smiles at you sweetly.
+
+Message:  1062
+<ce>"I am going to take Fort Vocco. My
+<ce>orcs adore me - well, they fear me,
+<ce>which is better. Join me. You will be
+<ce>well paid, and I could use someone
+<ce>who isn't green."
+<ce>
+<ce>Do you join Lady Karis?
+
+Message:  1070
+<ce>"Wonderful! I knew you had taste."
+<ce>She claps her hands. "Get into
+<ce>Father's town by day and hide until
+<ce>night. Then raise the portcullis with
+<ce>the winch on the gatehouse roof. My
+<ce>orcs will be waiting outside."
+
+Message:  1080
+<ce>Her face goes red. "Then RUN home to
+<ce>Daddy!" She screams at her orcs, who
+<ce>flinch. "Get out! Tell him I'm
+<ce>coming, and that I'm bringing an
+<ce>army!"
+
+QBN:
+Person _grusha_ face 1 group Resident1 female remote
+Person _oldorc_ face 1 group Resident1 male remote
+
+Place _inn_ remote tavern
+Place _ringmere_ permanent FodMqRingmere
+Place _karis_ permanent FodMqKaris
+
+-- Recast at the start (FortMainQuest.Begin): three Fort Karis orc guards, "Orc of the Gold K".
+Foe _korcs_ is 3 Orc
+Item _order_ letter used 1040
+
+--	Quest start-up:
+	fort rename _grusha_ as Old Grusha
+	fort rename _oldorc_ as Old Ugrak
+	fort rename _order_ as Karis's Order
+	place npc _grusha_ at _inn_
+	reveal _inn_
+	log 1010 step 0
+
+-- Optional: Vocco sees the locket and knows she lives.
+_lockettold_ task:
+	fort met vocco holding locket until _karismet_
+	say 1020
+	say 1021
+
+_grushaclicked_ task:
+	clicked npc _grusha_
+	say 1030
+	say 1031
+	hide npc _grusha_
+	give item _order_ to _korcs_
+	create foe _korcs_ every 1 minutes 1 times with 100% success
+
+_ambush_ task:
+	killed 3 _korcs_
+	say 1040
+	reveal _ringmere_
+	log 1011 step 1
+
+-- The warband left Ringmere: the orcs who stayed hold their fire, and an old orc talks.
+_ringcalm_ task:
+	when _ambush_
+	fort truce at _ringmere_
+	fort figure _oldorc_ at _ringmere_ as orc
+
+_tale_ task:
+	fort met _oldorc_ at _ringmere_ after _ambush_
+	say 1050
+	say 1051
+	say 1052
+	reveal _karis_
+	log 1012 step 2
+
+_karismet_ task:
+	fort met karis after _tale_
+	say 1060
+	say 1061
+	log 1013 step 3
+	prompt 1062 yes _join_ no _refuse_
+
+_join_ task:
+	say 1070
+	fort begin quest FODMQ05
+	end quest
+
+_refuse_ task:
+	say 1080
+	fort begin quest FODMQ04
+	end quest

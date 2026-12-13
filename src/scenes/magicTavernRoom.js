@@ -7,6 +7,7 @@ import { blockBuildingCount, makeBuildingKey } from '../talk/talkTopics.js';
 import { magicTavernsOn, magicTavernKeyOf, MAGIC_ROOM, MAGIC_HALL_BLOCKS, MAGIC_KEEPER } from '../systems/magicTavern.js';
 import { magicGlassRestyle } from '../render/magicTavernLook.js';
 import { t } from '../ui/textManager.js';
+import { fortSiteOfMapId } from '../mods/forts/fortSites.js';
 
 export const magicHallGreeting = () => t('magictavern.enter', 'The portal closes behind you. Stars wheel beyond the windows, and Nyx polishes a glass at the bar.');
 
@@ -29,7 +30,7 @@ export function tavernKeysOf(locBlocks) {
  * @param {any[]} locBlocks
  */
 export function noteTown(mapId, locBlocks) {
-  if (!magicTavernsOn() || !mapId) return null;
+  if (!magicTavernsOn() || !mapId || fortSiteOfMapId(mapId)) return null;   // BUNNYFALL: never in a fort town
   const id = mapId >>> 0;
   if (!chosen.has(id)) chosen.set(id, magicTavernKeyOf(id, tavernKeysOf(locBlocks)));
   return chosen.get(id) ?? null;

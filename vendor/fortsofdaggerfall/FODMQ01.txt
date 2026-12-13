@@ -1,0 +1,148 @@
+-- Quest: FODMQ01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: Duke Vocco of Fort Vocco (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.22.0. Main quest "The Duke's Daughter", part 1 (QUEST_DESIGN.md stops 1-4): the commission, the red
+-- herring at Tuskhold, Sergeant Vane in a Kambrian tavern, the report. Vocco's report starts part 2 (FODMQ02).
+Messages: 13
+Quest: FODMQ01
+DisplayName: The Duke's Daughter
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>You will have heard. Everyone has.
+<ce>My daughter Ashley rode for the city
+<ce>of Kambria with her escort, and she
+<ce>never arrived. Spoiled, idle, good for
+<ce>nothing... and mine. I want her found.
+<ce>Bring her home, or bring me proof
+<ce>that she is dead. Will you do it?
+
+RefuseQuest:  [1001]
+<ce>Then do not waste my time.
+
+AcceptQuest:  [1002]
+<ce>Take this miniature. It is a good
+<ce>likeness: the long blonde braids she
+<ce>is so vain about. One of her escort,
+<ce>Sergeant Vane, was never found.
+<ce>Everyone in Kambria blames the orcs of
+<ce>Tuskhold. Start there.
+
+QuestFail:  [1003]
+<ce>Then my daughter is lost.
+
+QuestComplete:  [1004]
+<ce>Go on, then.
+
+Message:  1010
+%qdt:
+ Duke Vocco of Fort Vocco wants his
+ daughter Ashley found, alive or
+ dead. She vanished on the road to
+ the city of Kambria. Everyone blames
+ the orcs of Tuskhold.
+
+Message:  1011
+%qdt:
+ A merchant freed from a cage at
+ Tuskhold saw a soldier in Vocco's
+ maroon flee the ambush. He drinks
+ at _inn_ in __inn_.
+
+Message:  1012
+%qdt:
+ Sergeant Vane is dead, knifed over a
+ debt. Before he died he named the
+ slaver Bodius Copper-Beard, of Fort
+ Bodius in Shalgora. I should tell
+ Duke Vocco.
+
+Message:  1020
+<ce>The merchant clutches the bars.
+<ce>"Orcs? These orcs never touched any
+<ce>duke's daughter. They took me for my
+<ce>wagon, that's all. But I saw a soldier
+<ce>in Vocco's maroon run from the road
+<ce>where the lady was taken. He's in
+<ce>__inn_ now, drinking himself
+<ce>to death at _inn_."
+
+Message:  1030
+<ce>Vane will not meet your eyes.
+<ce>"I ran. Gods forgive me, I ran. They
+<ce>had copper braids in their beards -
+<ce>Copper-Beard's men, the slaver's. They
+<ce>took her west, to his castle in
+<ce>Shalgora, and..."
+
+Message:  1031
+<ce>The door bangs open. A ruffian
+<ce>strides in, and before anyone can move
+<ce>his knife is in Vane's side. "Pay day,
+<ce>Sergeant." He turns to you as Vane
+<ce>slides to the floor. "And who's this?
+<ce>Get them, lads!"
+
+Message:  1040
+<ce>"A slaver? A SLAVER?" Fire leaps from
+<ce>the Duke's fingers and the table
+<ce>goes up in flames. Servants run for
+<ce>water. He does not move.
+<ce>"Vane is dead? A coward... but mine."
+
+Message:  1041
+<ce>"I cannot ride into a slaver's den.
+<ce>But I know a noble who once bought a
+<ce>nephew back from Bodius and lived. I
+<ce>will write you an introduction. Go to
+<ce>them first."
+
+QBN:
+Item _miniature_ mark
+
+Person _questgiver_ group Questor
+Person _merchant_ face 1 group Resident1 male remote
+Person _vane_ face 1 group Resident1 male remote
+
+Place _tusk_ permanent FodMqTusk
+Place _inn_ remote tavern
+
+Foe _ruffian_ is Rogue
+Foe _thugs_ is 2 Thief
+
+--	Quest start-up:
+	fort rename _miniature_ as Ashley's Portrait Miniature
+	fort rename _vane_ as Sergeant Edric Vane
+	fort rename _ruffian_ as Knuckles Marrow
+	fort hand _miniature_ to pc
+	make _miniature_ permanent
+	reveal _tusk_
+	log 1010 step 0
+
+_witness_ task:
+	fort captive _merchant_ at _tusk_ as witness
+	say 1020
+	place npc _vane_ at _inn_
+	fort dress _vane_ as vocco soldier
+	reveal _inn_
+	log 1011 step 1
+
+_vaneclicked_ task:
+	clicked npc _vane_
+	say 1030
+	say 1031
+	hide npc _vane_
+	create foe _ruffian_ every 1 minutes 1 times with 100% success
+	create foe _thugs_ every 1 minutes 1 times with 100% success
+	log 1012 step 2
+
+_report_ task:
+	fort met vocco after _vaneclicked_
+	say 1040
+	say 1041
+	fort begin quest FODMQ02
+	end quest

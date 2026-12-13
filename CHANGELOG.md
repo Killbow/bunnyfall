@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-13
+
+- New: Forts of Daggerfall traps (off for now, each group with its own setting). Turned on, raider forts can have murder holes over the gate, rotten wall walks and floorboards, caltrops, barrels rolled down the wall stair, dart plates, hanging logs and powder kegs you can use against the garrison, and a hidden cache behind a false wall. Forts get back ways in (posterns, ropes, breaches), styled cellar entrances that may be boarded shut, a portcullis worked from winches, and ladders that can snap. Hidden plates can be noticed when near, and disarmed in Steal mode.
+
 ## 2026-12-12
 
 - New: The town map has a find box. Type a name or a kind of place, like "smith", "inn" or "temple", and every match is ringed on the map and listed nearest first, including shops you have not been into yet. Pick one (or press Enter) to walk there or track it. A legend under the map now explains the colours of temples, shops, taverns and houses and the map's marks.
@@ -28,6 +32,10 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: F7, F10, right Alt, and Ctrl or Alt with single-bound keys (when pointer-locked and bound alone) no longer trigger browser shortcuts during play.
 - Changed: The desktop app now caches build file lookups per run and sends cache headers, while still checking ARENA2 files on each request.
 - Changed: In the desktop app with VSync off, frame pacing no longer uses a timer on every frame, and the Frame Rate Cap is read only when changed.
+- New: Forts of Daggerfall quests (off for now, with the forts). A Marshal in each palace of High Rock and Hammerfell sends you after warbands, raider leaders, captives and spies, and can lead a band to take a raider fort for your region. Guilds and other givers sometimes offer a fort quest when a fort is near. Duke Vocco, at a hidden fort, has a long quest of his own about his missing daughter, ending with a unique sword.
+- Changed: Bounty boards pay ten times as much gold (500 to 1,900 a bounty, by tier and pack size) and now add 2 to 6 Welkynd Shards. Hunter's Mark purses rise with them.
+- New: Forts of Daggerfall forts now have people. Town forts are held by soldiers of their region, with archers on the walls and crews on the tower ballistas. Bandit and orc forts are held by their raiders and a named leader; kill the leader and the fort is clear, and his head can be sold to the Bounty Warden in a Hunters' Lodge for 800 to 1,600 gold and some Welkynd Shards. Prisoners can be freed from their cages. A separate setting lets soldiers walk city streets (off by default).
+- New: Forts of Daggerfall (a mod, off by default and not yet online). Turned on, 224 forts stand across High Rock and western Hammerfell: walled keeps over dungeons, fortified towns, desert forts and orc holds, with curtain walls, towers, gatehouses and keeps. A dungeon fort's way down is the cellar entrance by its keep. Their quests come later.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
 - New: A new intro and main theme. The intro is filmed in the game itself: dawn over Wayrest with travellers on the road, the busy streets of Daggerfall with adventurers walking through the market, the Wrothgarian Mountains, Cromwark under its barrier while red eyes open in the sky, and a tavern at dusk with adventurers heading inside, where the title lands and the main menu stays. The new theme, "Across the Morning Tide", plays under the intro and loops under the menu. The old story of the Emperor's mission is gone from the intro.
 

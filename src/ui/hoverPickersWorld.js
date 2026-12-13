@@ -19,7 +19,7 @@ export function createHoverPickersWorld(shared) {
   const _hoverNamers = [
     (key) => shared.gatherHost?.hoverName?.(key) ?? shared.yards?.hoverName?.(key) ?? null,
     (key) => shared.gatePool?.hoverName(key) ?? null,
-    (key) => shared.sigilBroker?.hoverName(key) ?? shared.cromwark?.hoverName(key) ?? shared.mines?.hoverName(key) ?? null,
+    (key) => shared.sigilBroker?.hoverName(key) ?? shared.cromwark?.hoverName(key) ?? shared.mines?.hoverName(key) ?? shared.fortPeople?.hoverName(key) ?? null,
     (key) => shared.riteHost?.hoverName(key) ?? null,
     (key) => shared.reachEvents.fireHover(key) ?? camps.hoverName?.(key) ?? null,
     (key) => droppedTorches.hoverName?.(key) ?? null,

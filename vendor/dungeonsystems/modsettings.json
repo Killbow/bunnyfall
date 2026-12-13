@@ -1,0 +1,46 @@
+{
+    "Version": "1.0",
+    "Sections": [
+        {
+            "Name": "Textures",
+            "Description": "Dungeon Systems art (banners, emblems and props used by Forts of Daggerfall)",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Options": [
+                        "Vanilla",
+                        "HD"
+                    ],
+                    "Value": 0,
+                    "Name": "Resolution",
+                    "Description": "Vanilla (default): pixel textures for banners,\rflags, emblems and props. HD: higher-\rresolution textures.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "AnimateBanners",
+                    "Description": "Animate hanging banners and tower flags in the\rwind.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                }
+            ]
+        },
+        {
+            "Name": "Ladders",
+            "Description": "Climbable ladders in dungeon forts and dungeons",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Min": 0,
+                    "Max": 100,
+                    "Value": 10,
+                    "Name": "SnapChance",
+                    "Description": "Chance (percent) that a ladder snaps in half\ras you climb past its middle, dropping you. A\rfort's only way up never snaps.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ]
+        }
+    ]
+}

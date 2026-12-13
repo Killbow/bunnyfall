@@ -1,0 +1,113 @@
+-- Quest: FODMBL01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 1). Kill the crews of a bandit or orc fort's tower ballistas before the army marches past.
+Messages: 9
+Quest: FODMBL01
+DisplayName: Silence the Ballistas
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>Our column marches past __fort_ in
+<ce>____fort_ within days, and the brigands
+<ce>there have mounted ballistas on its
+<ce>towers. One bolt from those things goes
+<ce>clean through a man and the man behind
+<ce>him. I want them silent before we are in
+<ce>range. Will you see to it?
+
+RefuseQuest:  [1001]
+<ce>Then the column will bleed for it. Off
+<ce>with you, %pcn.
+
+AcceptQuest:  [1002]
+<ce>Kill the crews, or turn one engine on
+<ce>another if you are clever. I care only
+<ce>that they stop shooting. __fort_ is
+<ce>marked on your map, and the column
+<ce>marches in =deadline_ days, with you or
+<ce>without you.
+
+QuestFail:  [1003]
+<ce>The column marched past __fort_ under
+<ce>ballista fire. I have letters to write
+<ce>to widows now, %pcn. Do not expect work
+<ce>from me soon.
+
+QuestComplete:  [1004]
+<ce>Not one bolt as we passed __fort_. The
+<ce>men were sure they were done for. Well
+<ce>done, %pcn. Here is your pay.
+
+RumorsDuringQuest:  [1005]
+<ce>They say the Marshal wants the engines at
+<ce>__fort_ silenced before the
+<ce>army passes.
+
+RumorsPostsuccess:  [1007]
+<ce>The army marched past __fort_
+<ce>and not one bolt was loosed.
+
+Message:  1010
+%qdt:
+ The Marshal wants the tower
+ ballistas of __fort_ in ____fort_
+ silenced within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The ballistas of __fort_ are
+ silent. I must tell the Marshal.
+
+Message:  1020
+<ce>The last ballista of __fort_
+<ce>falls silent. The Marshal will want to hear
+<ce>of it.
+
+Message:  1030
+<ce>The engines at __fort_ are still
+<ce>shooting, %pcn. Silence them, then we
+<ce>will talk.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_silenced_ task:
+	fort ballistas silenced at _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _silenced_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _silenced_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

@@ -814,6 +814,7 @@ export const FEATURES = Object.freeze([
   modFeature('bunnyfall-dungeons', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   ...Object.keys(MOD_SETTINGS).filter((vendor) => MOD_SETTINGS[vendor].editorMod)
     .map((vendor) => modFeature(vendor, () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world')),
+  modFeature('fortsofdaggerfall', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('detailed-ships', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('beautiful-villages', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game. Loading a save isn’t enough. Offline it also needs Replace Game Artwork.'), 'world'),
   modFeature('beautiful-cities', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game. Loading a save isn’t enough. Offline it also needs Replace Game Artwork.'), 'world'),
@@ -822,6 +823,7 @@ export const FEATURES = Object.freeze([
   modFeature('iliac-puddle-no-more', () => t('features.effect.worldLoads', 'Takes effect when the world next loads.'), 'world'),
   modFeature('ocean-holes', () => t('features.effect.worldLoads', 'Takes effect when the world next loads.'), 'world'),
   modFeature('dungeon-traps', () => t('features.mod.dungeonTraps.effect', 'Takes effect the next time you enter a dungeon.'), 'world'),
+  modFeature('dungeonsystems', () => t('features.mod.dungeonTraps.effect', 'Takes effect the next time you enter a dungeon.'), 'world'),
   modFeature('come-sail-away', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('fishing-npcs', () => t('features.mod.fishingNpcs.effect', 'Takes effect right away.'), 'world'),
   modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect right away. Its quests change when the game next loads.'), 'world'),

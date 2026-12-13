@@ -1,0 +1,112 @@
+-- Quest: FODMOG01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 3). At night, raise a bandit fort's portcullis for the Marshal's soldiers, then take the fort.
+Messages: 9
+Quest: FODMOG01
+DisplayName: Open the Gates
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>My soldiers are camped in the dark
+<ce>outside __fort_ in ____fort_, freezing,
+<ce>because the walls are too strong to
+<ce>storm. Get inside, raise the portcullis
+<ce>by night, and my men will do the rest.
+<ce>Will you?
+
+RefuseQuest:  [1001]
+<ce>Then my men go on waiting in the cold.
+
+AcceptQuest:  [1002]
+<ce>__fort_ is on your map. The gate winch
+<ce>is in the gatehouse. Night only, %pcn:
+<ce>by day they would see us coming a mile
+<ce>off. =deadline_ days.
+
+QuestFail:  [1003]
+<ce>My men gave up and marched home, %pcn,
+<ce>cold and in a foul mood. The gate stayed
+<ce>shut.
+
+QuestComplete:  [1004]
+<ce>__fort_ is ours and its lord is dead. My
+<ce>men are still talking about the moment
+<ce>that gate went up. Well done. Take this.
+
+Message:  1010
+%qdt:
+ The Marshal's soldiers wait
+ outside __fort_ in ____fort_. I
+ must raise its portcullis at
+ night, then help take the fort.
+ =deadline_ days.
+
+Message:  1011
+%qdt:
+ The gate of __fort_ is open and
+ the Marshal's men are inside.
+ Now its lord must fall.
+
+Message:  1012
+%qdt:
+ __fort_ is taken. Back to the
+ Marshal.
+
+Message:  1020
+<ce>The portcullis rises. Torches move in the
+<ce>dark - the Marshal's men!
+
+Message:  1030
+<ce>__fort_ still holds out,
+<ce>%pcn.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_opened_ task:
+	fort gate opened at _fort_
+	say 1020
+	log 1011 step 1
+
+_slain_ task:
+	fort lord slain at _fort_
+
+_taken_ task:
+	when _opened_ and _slain_
+	log 1012 step 2
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _taken_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _taken_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

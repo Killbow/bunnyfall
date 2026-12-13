@@ -24,7 +24,7 @@ invariants:
   - "Targets lie BOUNTY_MIN_PX (4) to BOUNTY_MAX_PX (10) map pixels out, measured as Chebyshev distance. At most BOUNTY_DUNGEON_SLOTS_MAX (2) slots go into real dungeons."
 traps:
   - "Werebeasts are left out of BOUNTY_TIERS on purpose. Beasts that need silver stay in because the server does not enforce silver."
-  - "The 15+ tier purse follows its own formula (150 to 200), not the BOUNTY_FULL_PURSE array."
+  - "The 15+ tier purse follows its own formula (1500 to 1900), not the BOUNTY_FULL_PURSE array. Hunter's Mark purses are 3x the same table (huntLaw.js), so they move with it."
 dfu:
   - "Assets/Scripts/Utility/RMBLayout.cs"
 tags:
@@ -48,4 +48,4 @@ tags:
 
 - `BOUNTY_TIERS` splits player levels into five bands (`1-3`, `4-5`, `6-10`, `11-14`, and `15+`), ordering `ENEMY_BASICS` ids from weakest to strongest while omitting werebeasts.
 - Open-ground packs roll `BOUNTY_PACK_MIN` to `BOUNTY_PACK_MAX` (`4-8`) enemies, while dungeon packs roll `BOUNTY_DUNGEON_PACK_MIN` to `BOUNTY_DUNGEON_PACK_MAX` (`2-4`).
-- In tiers 1 through 4, `BOUNTY_FULL_PURSE` (`[50, 75, 90, 100]`) sets the 8-enemy payout, subtracting one-tenth per enemy below eight. The `15+` tier uses its own `150` to `200` gold formula.
+- In tiers 1 through 4, `BOUNTY_FULL_PURSE` (`[500, 750, 900, 1000]`) sets the 8-enemy payout, subtracting one-tenth per enemy below eight. The `15+` tier uses its own `1500` to `1900` gold formula. Each bounty also pays `bountyShards` Welkynd Shards (2 at tier 1 to 6 at 15+).

@@ -1,0 +1,471 @@
+{
+  "Version": "1.6",
+  "Sections": [
+    {
+      "Name": "Ballistas",
+      "Description": "Tower ballistas",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Min": 5,
+          "Max": 50,
+          "Value": 15,
+          "Name": "Damage",
+          "Description": "Damage of one ballista bolt, from a fort's\rcrew or from you.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Value": false,
+          "Name": "ScaleWithLevel",
+          "Description": "Add 10% bolt damage per player level above 1\r(level 10: 1.9 times). Off: damage stays\rfixed.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        }
+      ]
+    },
+    {
+      "Name": "Graphics",
+      "Description": "Sprite and portrait resolution",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Options": [
+            "HD",
+            "Vanilla resolution"
+          ],
+          "Value": 1,
+          "Name": "Sprites",
+          "Description": "Resolution of Forts of Daggerfall's\rcharacters: the sprites of soldiers, nobles,\rMarshals, prisoners, bandit leaders, orc\rwarchiefs and Lady Karis's orc guards, and the\rtalk portraits of Duke Vocco and Lady Karis.\rVanilla is the default.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+        }
+      ]
+    },
+    {
+      "Name": "Soldiers",
+      "Description": "Soldiers of the regions in cities, palaces and forts",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Value": true,
+          "Name": "TownSoldiers",
+          "Description": "Soldiers of the region walk the streets of\rcities, a few stand in palaces, and Mages and\rFighters Guild halls may hold one or two of\rtheir guild's soldiers (some walk the streets\rof large cities). Takes effect on the next\rcity or building you enter.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 30,
+          "Name": "CapturedSoldierChance",
+          "Description": "Chance (percent) that a dungeon fort holds a\rcaptured soldier of the region in a cage.\rFreed, he fights at your side while you are at\rthe fort.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Value": true,
+          "Name": "CityPatrols",
+          "Description": "Two soldiers of each city fort walk the road\rbetween the fort and its city.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        }
+      ]
+    },
+    {
+      "Name": "Gimmicks",
+      "Description": "Traps, secrets and other features of the dungeon forts, dealt out so each fort has its own mix",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Value": true,
+          "Name": "PowderKegs",
+          "Description": "Explosive powder kegs marked with a red X.\rApplies to forts built after the change\r(travel away and back, or reload).",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "HangingLogs",
+          "Description": "The hanging log trap in the forecourt. Applies\rto forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "DartTrap",
+          "Description": "The pressure-plate dart trap inside the keep,\ron a random storey. Applies to forts built\rafter the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "MurderHoles",
+          "Description": "Stones dropped through murder holes above the\rmain gate passage. Applies to forts built\rafter the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "CollapsingRampart",
+          "Description": "A rotten timber stretch of wall walk that\rgives way and drops you into the courtyard.\rApplies to forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "Barricades",
+          "Description": "Plank barricades in keeps (at the door or the\rstair), with an archer behind. Applies to\rforts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "Caltrops",
+          "Description": "Iron caltrops scattered on a keep floor: they\rhurt and slow you. Applies to forts built\rafter the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "RollingBarrels",
+          "Description": "Barrels rolled down the wall stair at you;\rsome are powder kegs. Applies to forts built\rafter the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "RottenFloor",
+          "Description": "Rotten floorboards on an upper keep storey\rthat break under you. Applies to forts built\rafter the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "SpikePit",
+          "Description": "A hidden spike pit outside the walls under\rground that looks freshly dug. A ladder lets\ryou climb out. Applies to forts built after\rthe change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "Slaughterfish",
+          "Description": "Slaughterfish in moats (not in town forts).\rApplies to forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "EscapeTunnel",
+          "Description": "A hidden trapdoor in the keep and a well\routside the walls, joined by an escape tunnel.\rApplies to forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "LeverPuzzle",
+          "Description": "Three torch sconces in the keep: turn them in\rthe right order to open a hidden niche.\rApplies to forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "Graveyard",
+          "Description": "A small graveyard behind the fort, with a\rdisturbed grave, a ghost and telling epitaphs.\rApplies to forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "Kennels",
+          "Description": "Chained hounds in raider forts. They bark at\ryou unless you sneak; cut their chain and they\rattack anyone. Applies to forts built after\rthe change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "TreasureMaps",
+          "Description": "Treasure map scraps in fort keeps; three\rscraps of a set lead to a buried chest.\rApplies to forts built after the change.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "EnemiesSetOffTraps",
+          "Description": "Enemies set off pressure plates and the\rrotten walks, and are hurt by the traps\r(spike pit, caltrops, barrels, stones).",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        }
+      ]
+    },
+    {
+      "Name": "Prisoners",
+      "Description": "Captives in forts and regular dungeons",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Value": true,
+          "Name": "FortsEnabled",
+          "Description": "Enable prisoners in forts, including Fort\rBodius.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Options": [
+            "Male Only",
+            "Male and Female",
+            "Female Only"
+          ],
+          "Value": 1,
+          "Name": "Gender",
+          "Description": "Which prisoners appear in forts and dungeons:\rmen only, men and women (default), or women\ronly. Applies to prisoners rolled after the\rchange.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+        },
+        {
+          "Value": true,
+          "Name": "DungeonsEnabled",
+          "Description": "Enable prisoner cages in regular dungeons.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 25,
+          "Name": "DungeonChance",
+          "Description": "Chance (%) that a regular dungeon has\rprisoners when first visited.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 8,
+          "Value": 3,
+          "Name": "DungeonMaximum",
+          "Description": "Maximum prisoners rolled per regular dungeon.\rAvailable floor space may lower the count.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 90,
+          "Name": "BanditChance",
+          "Description": "Chance (%) that a brigand keep holds\rprisoners.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 50,
+          "Name": "OrcChance",
+          "Description": "Chance (%) that an orc keep holds prisoners.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 15,
+          "Name": "UndeadChance",
+          "Description": "Chance (%) that an undead keep holds\rprisoners.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 10,
+          "Name": "GoodReward",
+          "Description": "Chance (%) a freed prisoner's reward is good:\ran enchanted item and a good sum of gold.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 30,
+          "Name": "NoReward",
+          "Description": "Chance (%) a freed prisoner has nothing left\rto give (you still gain reputation).",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 10,
+          "Name": "Training",
+          "Description": "Chance (%) a freed prisoner trains you in a\rrandom skill instead of paying.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Value": false,
+          "Name": "StayAfterReward",
+          "Description": "Freed prisoners stay at their inn after they\rhave rewarded you, and greet you when you meet\rthem again. Off: they are gone once you leave.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        }
+      ]
+    },
+    {
+      "Name": "Cages",
+      "Description": "Occupied cages and kennels in forts and dungeons",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 50,
+          "Name": "TownCageChance",
+          "Description": "Chance (%) that a friendly fort's keep cage\rholds a captive, peaceful until you open it.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 50,
+          "Name": "TownCageBandit",
+          "Description": "Chance (%) that such a captive is a human\rbandit who names an enemy fort; otherwise a\rmonster that attacks everyone once freed.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 20,
+          "Name": "BeastCageChance",
+          "Description": "Needs Daggerfall Enemy Expansion: chance (%)\rthat a fort has a large courtyard cage holding\ran ogre or a minotaur.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Value": true,
+          "Name": "DungeonsEnabled",
+          "Description": "Beast cages, soldier cages and kennels may\ralso appear in regular dungeons.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 10,
+          "Name": "DungeonBeastChance",
+          "Description": "Chance (%) that a regular dungeon has a beast\rcage when first visited: bears or sabretooth\rtigers, rarely a nymph (with DEE also ogres\rand minotaurs).",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 10,
+          "Name": "DungeonSoldierChance",
+          "Description": "Chance (%) that a regular dungeon has a cage\rof one to three captured soldiers of the\rregion when first visited.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 15,
+          "Name": "DungeonKennelChance",
+          "Description": "Chance (%) that a regular dungeon has two\rchained hounds when first visited.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        }
+      ]
+    },
+    {
+      "Name": "Discovery",
+      "Description": "Finding the hidden forts",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Value": true,
+          "Name": "Sightings",
+          "Description": "Passing within a map tile of a hidden fort\rmarks it on your map.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "FortMaps",
+          "Description": "General stores and booksellers sell a map\rof the region's forts (marks up to three).",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "Rumours",
+          "Description": "Taverns rumour of a hidden enemy fort\rnearby; hearing it marks the fort.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Min": 0,
+          "Max": 100,
+          "Value": 50,
+          "Name": "PrisonerTips",
+          "Description": "Chance (%) that a prisoner thanking you at\ran inn also names an enemy fort.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        }
+      ]
+    },
+    {
+      "Name": "Conquest",
+      "Description": "Forts taken for a region in the Marshals' conquest quests",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Options": [
+            "1 in 1",
+            "1 in 2",
+            "1 in 3",
+            "1 in 4",
+            "1 in 5",
+            "Never"
+          ],
+          "Value": 2,
+          "Name": "RetakeChance",
+          "Description": "Every 30 days, the chance that bandits or orcs\rtake back a fort that was theirs before a\rregion conquered it. 1 in 3 is the default.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+        },
+        {
+          "Min": 0,
+          "Max": 7,
+          "Value": 3,
+          "Name": "SettleDays",
+          "Description": "Days after a conquest before the region's\rsoldiers and its new noble move into the fort.\r0: on your next visit. 3 is the default.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+        }
+      ]
+    },
+    {
+      "Name": "LivingWorld",
+      "Description": "Needs Daggerfall Living World (Wayside Politics)",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "Value": true,
+          "Name": "ArmySoldiers",
+          "Description": "Needs Wayside Politics: soldiers and archers\rof its armies that keep the plain class look\r(about 2 in 5) wear Forts of Daggerfall's\rcolours of their home region. No effect\rwithout Living World.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        },
+        {
+          "Value": true,
+          "Name": "ArmyMarshals",
+          "Description": "Needs Wayside Politics: every army's\rcommander is its region's Forts Marshal.\rNo effect without Living World.",
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+        }
+      ]
+    }
+  ]
+}

@@ -166,6 +166,7 @@ import { etherWoods, etherClimateIndex, etherPoliticIndex, etherFrame, inEther, 
 import { etherTemplates, ETHER_REGION } from '../world/etherPlaces.js';
 import { tamrielFrameInBay } from '../world/tamrielFrame.js';
 import { createLandforms, landformSites, landformClimates } from '../world/landforms.js';
+import { fortPlaces } from '../world/forts/fortWorld.js';   // BUNNYFALL: Forts of Daggerfall's places shape the land as towns do
  import { MAP_W, MAP_H } from '../world/roadNetwork.js';
 import { forestAt } from '../world/terrainNature.js';
 import { wireOwnerClock } from '../net/ownerCatchUp.js';
@@ -332,6 +333,8 @@ import { mwViewAttachHorse, mwViewSaddle } from '../player/mwView.js';
 import { skinRidersFor } from '../net/skinRiders.js';   // a world boot lets go of the last world's skinned riders' horses
 import { tooFarAwayText } from '../player/activate.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
+import { createFortPeopleHosts, fortPeopleOn, townSoldiersOn } from '../mods/forts/people/fortWorld.js';
+import { fortRecords } from '../world/forts/fortPixel.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
 import { charSheetDoorReady, warmLevelUpWindow } from '../ui/charSheetDoor.js';
 import { announceLevelUp } from '../ui/levelNotice.js';
@@ -609,7 +612,7 @@ import { isTouchDevice } from '../ui/touchDevice.js';
 import { createCardAnswerGate } from '../net/profileCard.js';
 import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn, roadsBeforeFirstBuild } from './bootReads.js';
 import { getReputation } from '../guilds/factionRep.js';
-import { CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
+import { CRIMES, setCrimeCommitted, lowerRepForCrime, changeLegalRep } from '../justice/court.js';
 import { isEquipped, unequipItem } from '../characters/equip.js';
 import { joinedGuildOfGroup, activeMemberships } from '../guilds/guilds.js';
 import { GUILD_FACTION_IDS } from '../guilds/guildFactions.js';
@@ -1193,7 +1196,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const classicRow = (row) => (maps.locationReplaced(row.regionIndex, row.locationIndex) ? maps.readClassicLocation(row.regionIndex, row.locationIndex) : row);
   let _classicRows = landform || params.has('online') ? _hubRows.map(classicRow).filter(Boolean) : null;
   if (landform) {
-    _landformSites = landformSites(_classicRows.map((loc) => { const p = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude); return { px: p.x, py: p.y, loc }; }));
+    _landformSites = landformSites([..._classicRows, ...fortPlaces(maps)].map((loc) => { const p = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude); return { px: p.x, py: p.y, loc }; }));
     // Built after the boot's coastal dilation above, since the landform climates read the dilated climate index.
     _landformClimates = landformClimates((x, y) => maps.getClimateIndex(x, y));
     terrainGen.setLandformTables({ sites: _landformSites, climates: _landformClimates });
@@ -3416,6 +3419,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get cityGuards() { return cityGuards; },
     get cromwark() { return cromwark; },
     get mines() { return mines; },
+    get fortPeople() { return fortPeople; },
     get exteriorFoes() { return exteriorFoes; },
     get gatePool() { return gatePool; },
     get gatherHost() { return gatherHost; },
@@ -7260,6 +7264,19 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       }, remove: p => droppedLoot.removePile(p),
     },
   });
+  const fortFoes = { list: () => exteriorFoes.foes, remove: (f) => exteriorFoes.removeFoe(f), drop: (site) => exteriorFoes.dropSiteFoes(site), reclaim: (site) => exteriorFoes.reclaimSite(site),
+    spawn: (type, feet, o) => exteriorFoes.spawnFoe(type, feet, { ...o, placed: !o.managed, feetGiven: true }) };
+  const fortPeople = createFortPeopleHosts({ fortPeopleOn, townSoldiersOn, records: fortRecords, foes: fortFoes, sprung: _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang,
+    ready: () => !params.has('nofoes') && (walkMode ? playerSpawned : shotMode) && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && !gamePaused(),
+    feet: () => (walkMode ? player.feetAt() : [cam.pos[0], cam.pos[1] - 1.6, cam.pos[2]]), translation: (px, py) => state.pixelTranslation(px, py), ground: (x, z) => surfaceAt(x, z), collider: () => collider, heldInSolid,
+    renderer, audio, entity: playerEntity, level: () => effectiveLevel(playerEntity), player: () => player, damageFoe: (f, n, at) => exteriorFoes.damageFoe(f, n, at, null, { fromPlayer: false, kind: 'trap' }),
+    encounter: () => wildEncounterLevel(playerEntity), day: () => Math.floor(worldMinutes() / 1440), say: (text) => setMidScreenText(text), saved: () => saveSoon.changed(),
+    town: () => { if (!tvInTown()) return null; const p = playerTravelPixel(), loc = locationIndex.get(`${p.x},${p.y}`); return loc ? { px: p.x, py: p.y, loc } : null; },
+    region: () => { const i = _questRegionIndex(); return { name: maps.getRegionName(i) ?? '', index: i }; }, pixel: () => playerTravelPixel(), night: () => isNight(minuteNow()),   // phase 4, the fort quests
+    regionName: (i) => maps.getRegionName(i) ?? '', warCost: (i, _court, legal) => { if (i >= 0) changeLegalRep(playerEntity, i, -legal, 'fort-war'); }, questBridge: () => questBridge,
+    gold: { amount: () => goldAmount(playerEntity), take: (n) => deductGoldPieces(playerEntity, n) },
+    seed: (items, p, key) => droppedLoot.seedPile(items, p, { archive: RANDOM_TREASURE_ARCHIVE, record: 0 }, null, key, { unsaved: true, owner: 'fort-traps' }) });
+  for (const a of fortPeople.addons) worldAddons.register(a);   // Forts of Daggerfall: the forts' people and the town soldiers (mods/forts/people/); in ?shot the camera stands in for the player
   let reachFireArt = null;
   const reachFireBatches = [];
   const drawReachFires = (batches) => {
@@ -7303,7 +7320,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const hoverPicks = createWorldHoverTargets({
     cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool, riteHost,
     sigilBroker, cromwark, csaActivationPick, collider, hoverPersonPick: _hoverPersonPick, hoverPeerPick: _hoverPeerPick,
-    mines,
+    mines, fortPeople,
     modes: () => modes,
   });
   companyTerritory = createCompanyTerritory({
@@ -8038,6 +8055,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     plaquePeerAct: (eye, dir) => plaquePeerAct(eye ?? cam.pos, dir ?? socialFwd()),
     pointerSurfaceUp: () => pointerSurfaces.size > 0,
     wildDungeonGate: (hit, fromLoad) => wildDungeonGate(hit, fromLoad),
+    fortDoorBarred: (hit) => !!fortPeople?.traps.barred(hit?.dfLocation?.mapTableData?.mapId ?? -1),   // Forts of Daggerfall phase 5: boards over a fort's way down
     wildDungeonElite: () => wildDungeonIsOpenHere(),
     wildHallRing: () => wildHallHere()?.ring ?? 0,
     eliteDungeonMark: (dfLocation) => { const e = isOnlinePage() && dfLocation ? eliteDungeonBook?.at(dfLocation.regionIndex, dfLocation.locationIndex) : null; if (e) { dfLocation.eliteDungeon = e; dfLocation.elite = true; } },
@@ -8902,7 +8920,7 @@ const _pixelOrder = [];
     get weather() { return weather; },
   });
   const { frameMotorPhase } = createMotorFrame({
-    mines,
+    mines, fortPeople,
     _dwBreathState, _dwSwimSound, _fr, _makeEnemiesHostile, _musicLocationType, _talkPersons, built, cam, camps,
     cityGuards, climbFeel, collider, cromwark, csaActivate, csaActivationPick, csaHoldsTimeScale, csaOnTeleport,
     csaRuntime, csaUpdate, drinkAtSpring, droppedLoot, droppedTorches, dwFish, dwFishLootHooks, dwLootTargets,

@@ -38,13 +38,13 @@ export function bountyItemName(item) {
   return `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n}`;
 }
 
-export function bountyRewardRows(gold, item) {
+export function bountyRewardRows(gold, item, shards = 0) {
   const tier = rarityOf(item);
   const r = RARITIES[tier] ?? RARITIES.common;
   const max = Number(item?.maxCondition) || 0;
   const cond = max > 0 ? Math.round((100 * (Number(item.currentCondition) || 0)) / max) : null;
   return {
-    gold: `${gold} gold pieces`,
+    gold: shards > 0 ? `${gold} gold pieces and ${shards} Welkynd Shards` : `${gold} gold pieces`,
     item: String(item?.name ?? '').trim(),
     tier: tier === 'common' ? 'Common' : r.label,
     colour: r.colour,
