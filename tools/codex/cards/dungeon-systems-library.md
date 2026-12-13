@@ -24,7 +24,7 @@ related:
   - dungeon-traps-overview
   - online-coop-shared-dungeon-and-interior-rooms
 invariants:
-  - "Everything is off unless the `dungeonsystems` Enabled setting is on; `createDungeonSystemsHost` returns null otherwise and the dungeon host changes nothing."
+  - "Everything is off unless the `dungeonsystems` Enabled setting is on (on by default, the room's online, Demo held off); `createDungeonSystemsHost` returns null otherwise and the dungeon host changes nothing."
   - "A session's world-changing state lives only in its records (`session.record(id)`); `changed(id)` sends them in the room's `act` frame as `ds`, checked by `validDsActs`, and saves and room memory carry the same records."
   - "Damage comes from `dsDamage` (dsChecks.js): a range plus a share of the level, like the traps; a player's bolt uses the heavy ballista span."
 traps:

@@ -151,7 +151,7 @@ export function createAirFrame(shared) {
           dim: 1, lane: renderer.lightingLane, exposure: renderer.exposure, adaptTex: renderer.adaptTexture,
           cloud: renderer._cloudShadow, shadows: renderer._shadows, indirect: renderer._indirect, indirectColor: renderer._indirectColor,
           sunScale: renderer._sunScale, moonDir: renderer._moonDir, moonScale: renderer._moonScale, moonCol: renderer._moonColor,
-          points: renderer._pointLights, pointColors: renderer._pointColorData(renderer._pointLights.length >> 2, true) },
+          points: renderer._pointLights, pointColors: renderer._pointColorData(renderer._pointLights.length >> 2), pointColorsDecoded: true },
         { dir: wd.dir, speed: wd.slider * wd.gust, windV: wd.windV, sway: floraSwayOn() && wd.on },
         LAB_GRASS.range, getPref('grassStyle'));
       jungleFloor?.drawBeside(labGrass);

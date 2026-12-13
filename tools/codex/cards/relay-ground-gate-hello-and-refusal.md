@@ -25,7 +25,7 @@ related:
   - starfall-relay-cells-and-version-floors
   - weapon-glow-look-wire-and-peer-bodies
 invariants:
-  - "GROUND_LAW = 1; a gl above GROUND_LAW_WIRE_MAX (65535) reads as none."
+  - "GROUND_LAW = 6; a gl above GROUND_LAW_WIRE_MAX (65535) reads as none."
   - "groundRoom(key) = isLayered(key) || nativePoseRoom(key)."
   - "_groundRefusal refuses only when groundGate setting is 'on'."
   - "A cold room awaits its first relay settings fetch before admitting; later fetches are unawaited (RELAY_CFG_TTL_MS)."
@@ -48,7 +48,7 @@ Relay hello ground-rule framing, cold-room configuration fetches, and old-ground
 
 ## Wire Framing and Ground Room Scope
 
-- **Hello `gl` field (`GROUND_LAW`):** In `src/net/wire.js` and `src/net/online.js`, the client hello payload carries `GROUND_LAW` (`1`), and any terrain shaping change must bump `GROUND_LAW` and the relay version together. Values above `GROUND_LAW_WIRE_MAX` (`65535`) decode as none.
+- **Hello `gl` field (`GROUND_LAW`):** In `src/net/wire.js` and `src/net/online.js`, the client hello payload carries `GROUND_LAW` (`6`), and any terrain shaping change must bump `GROUND_LAW` and the relay version together. Values above `GROUND_LAW_WIRE_MAX` (`65535`) decode as none.
 - **Ground rooms and arch clearance:** `groundRoom(key)` matches `isLayered(key) || nativePoseRoom(key)`, where peer bodies and terrain poses synchronize across `src/net/remotePlayers.js`, `src/net/peerBodies.js`, and `src/scenes/world.js`, while `EG_ARCH_GATE_NEAR_M` (`300` in `src/systems/eliteGates/egArch.js`) keeps elite breach arches clear of the breach gate.
 
 ## Relay Gate Settings and Refusal Frames
