@@ -94,3 +94,15 @@ test('once his men are dead, a far captain comes out to face the player', async 
   assert.ok(Math.hypot(cap.ai.feet[0], cap.ai.feet[2]) < 20);
   assert.ok(said.some((t) => t === 'Captain Far comes out to face you!'));
 });
+
+test('the tick keeps the town soldiers (a town is no open fort)', async () => {
+  noteQuestMachine(machine);
+  const { w, list } = world();
+  const { host, addon } = createFortQuestWorld(w, garrison);
+  const band = foe(3, 1432), leader = foe(1, 1447), quest = { uid: 12 }, o = { band, leader, region: 'Menevia' };
+  host.occupy(PY * 1000 + PX, quest, o);
+  await tick();
+  assert.equal(list.length, 4);
+  for (let i = 0; i < 4; i++) addon.exteriorSim(0, 1);
+  assert.equal(list.length, 4);
+});
