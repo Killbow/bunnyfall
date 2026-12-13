@@ -109,7 +109,7 @@ export default {
       id: 'duel',
       text: 'Finish the song on Odile\'s stage',
       tasks: [{ do: ['legend arena odile'] }],
-      objectives: [{ id: 'sung', kind: 'act', ref: 'odile-song', text: 'Step onto the stage and strike on the beat for five verses. Push the crowd back, but don\'t hurt them.' }],
+      objectives: [{ id: 'sung', kind: 'act', ref: 'odile-song', text: 'Stand on the stage and press your attack button on the marks for five verses. Push the crowd back, but don\'t hurt them.' }],
       talk: {
         _odile_: [
           { id: 'again', by: '_odile_', say: 'From the top, then. The hall\'s waiting.', replies: [

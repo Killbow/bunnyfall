@@ -9935,6 +9935,7 @@ export function createWorldModes(host) {
     enter: (r) => { const go = () => { setTimeout(() => { void enterLegendArena(r); }, 0); }; if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)?.name !== r.stage) pendingDungeonExit = go; },
     leave: () => { if (mode === 'dungeon' && dungeonCtx && legendArenas.hostOf(dungeonLoc)) pendingDungeonExit = true; } });
   setLegendSwing((eye, fwd) => { if (mode === 'dungeon') legendArenas.swing(dungeonLoc, eye, fwd); });
+  const legendPress = () => { if (mode === 'dungeon') legendArenas.press(dungeonLoc); };   // Legend arenas: the swing button's press itself (the beat on Odile's stage), weapon drawn or not
   async function enterLegendArena(r) {
     const hit = mode === 'exterior' && playerEntity.health > 0 ? legendArenas.hit({ ...r, site: r.site ?? host.legendSite?.() ?? null }, blocks) : null;
     const ok = hit ? await gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;
@@ -10879,7 +10880,7 @@ export function createWorldModes(host) {
       swingKeyLatch = swingKey;
       const sink = modalAttackSink();
       if (!swingKey) sink?.(0, 0, false);   // the release is never gated
-      else if (!modalWindowUp()) sink?.(0, 0, true);
+      else if (!modalWindowUp()) { legendPress(); sink?.(0, 0, true); }
     }
     if (mode === 'dungeon' && dungeonCtx) {
       player.slowFalling = dungeonCtx.playerSlowFalling;   // S8 slowfall (P14: the verbatim constant-speed law lives in the motor)
@@ -12710,7 +12711,7 @@ export function createWorldModes(host) {
     // readied spell was CAST by a right-click meant to remove an item.
     if (chairSeat && isSwingButton(e.button) && !modalWindowUp()) { standFromChair(); return; }   // SIT1: the swing stands you up, and swings nothing
     if (cardSeat && isSwingButton(e.button) && !modalWindowUp()) { standFromCardTable(); return; }   // CARDS2b (AUDIT CARDS B5): seated, the swing stands you up - a blow from the capsule's eye, not the seat's, is no blow
-    if (isSwingButton(e.button) && !modalWindowUp()) modalAttackSink()?.(0, 0, true);
+    if (isSwingButton(e.button) && !modalWindowUp()) { legendPress(); modalAttackSink()?.(0, 0, true); }
   });
 
   /** U43: the interior host's routeKey context - the same shape the
@@ -14876,6 +14877,7 @@ export function createWorldModes(host) {
   // SIT1 (AUDIT FIVE-ASKS C1): a touch swing stands you up off a chair, and swings nothing - beside the decorator's own
   // sink (DECOR1e's line), which a flight still answers first
   const touchSwing = modesApi.attackInput;
-  modesApi.attackInput = (dx, dy, held) => { if (held && chairSeat && !decorTool.flying()) { standFromChair(); return; } touchSwing(dx, dy, held); };
+  let touchHeld = false;   // Legend arenas: a touch swing's first touch is the press (legendPress)
+  modesApi.attackInput = (dx, dy, held) => { if (held && !touchHeld) legendPress(); touchHeld = !!held; if (held && chairSeat && !decorTool.flying()) { standFromChair(); return; } touchSwing(dx, dy, held); };
   return modesApi;
 }

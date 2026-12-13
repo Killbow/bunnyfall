@@ -19,6 +19,7 @@ related:
 invariants:
   - "Task names come from `stageTask`, `watchTask`, `endTask`, `endingTask` and `replyTask` in `compile.js`; probes and tests reach a stage objective through `watchTask(stage, objective)`."
   - "A quest file's running state is `quest.qs` (`questState.js`): stage, objectives, choices, talk heard and acts, saved and restored with the quest."
+  - "`enterStage` to the stage the quest is already in starts that stage over: its task is cleared (rearming its actions) and started again, so a guide's \"try again\" reply (`do: [{ stage: <current> }]`) reruns the stage's tasks."
   - "A translated file compiles back to its script's lines; `normalizeScript` compares the two without comments, blanks and runs of space."
 traps:
   - "A save holds its quest's parsed actions, so changing a file does not change a running copy; the source is read again on restart and for the quest's shape."

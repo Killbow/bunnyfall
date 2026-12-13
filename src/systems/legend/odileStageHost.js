@@ -2,8 +2,8 @@
 // ODILE'S STAGE, the host's half (Legend chapter 2, src/quests/files/LG02.js). The duel stage of the quest says
 // `legend arena odile`, which takes the player out of wherever they stand and into the empty hall (world/odileStage/);
 // asked again inside, the song starts over. The duel runs by the rules of odileStageLaw.js: the verses are played with
-// the bard synth, the marks are judged on the melee swing's hit frame (the arenas' swing hook, legendStages.js), the
-// crowd is drawn as billboards and a jostle pushes the player. The finished song notes the act `odile-song`
+// the bard synth, the marks are judged on the press of the swing button (the arenas' press hook, legendStages.js), a
+// swing's hit frame shoves the crowd (the swing hook), the crowd is drawn as billboards and a jostle pushes the player. The finished song notes the act `odile-song`
 // (systems/questlines/qlActs.js), which party credit shares; then the doors carry the player out.
 import { isOdileStage, odileStageHit } from '../../world/odileStage/odileStageLocation.js';
 import { buildOdileHall, odileHallPictures, ODILE_HALL_ART } from '../../world/odileStage/odileStageModel.js';
@@ -15,6 +15,9 @@ import { createOdilePlate } from '../../ui/legend/odilePlate.js';
 import { noteAct } from '../questlines/qlActs.js';
 import { setLegendArena, legendRoomKey } from './legendBus.js';
 import { t } from '../../ui/textManager.js';
+import { bindings } from '../../ui/input.js';
+import { codeForAction } from '../../ui/inputActions.js';
+import { buttonText } from '../../ui/controlsConfig.js';
 import { createOdileDressing } from './odileShow.js';
 import {
   ODILE_ARRIVE_YAW, ODILE_AMBIENT, ODILE_FOG, ODILE_EXIT_AT, ODILE_EXIT, ODILE_AT, ODILE_TEXT, ODILE_VERSE_TEXT, ODILE_DONE_HOLD_S,
@@ -24,6 +27,9 @@ import {
 const BUCKET = 'legend:odile';
 const SONG_VOLUME = 0.55;
 const AWAY = Object.freeze([0, -500, 0]);
+const PRESS_ONCE_MS = 80;
+/** The Swing Weapon button's name for the plate (RIGHT CLICK by default), or null for a pad code or none. */
+const swingKeyName = () => { try { const c = codeForAction(bindings(), 'SwingWeapon'); return c && !/^Joystick/.test(c) ? buttonText(c, true) : null; } catch { return null; } };
 const word = (/** @type {readonly string[]} */ [en, key]) => t(`legend.odile.${key.slice('legend.odile.'.length)}`, en);
 
 /**
@@ -31,16 +37,16 @@ const word = (/** @type {readonly string[]} */ [en, key]) => t(`legend.odile.${k
  * @param {{ renderer: any, say: (text: string) => void, enter: (r: any) => void, leave: () => void, loc?: () => any,
  *   feet?: () => number[] | null, peers?: () => Array<number[] | null | undefined>, now?: () => number,
  *   note?: (act: string) => void, synth?: any, plate?: () => any, push?: (dir: number[]) => void,
- *   shake?: (k: number) => void, hidden?: () => boolean, dress?: () => any }} deps
+ *   shake?: (k: number) => void, hidden?: () => boolean, dress?: () => any, keyName?: () => string | null }} deps
  */
 export function createOdileStageHost({
   renderer, say, enter, leave, loc = () => null, feet = () => null, peers = () => [], now = () => performance.now(),
   note = (act) => { noteAct(act); }, synth = null, plate = () => createOdilePlate(), push = (dir) => { queueBlowEffect({ ...blowEffectOf('lunge'), push: JOSTLE_PUSH }, 0, dir, null); },
-  shake = () => {}, hidden = () => false, dress = () => createOdileDressing({ shake, hidden }),
+  shake = () => {}, hidden = () => false, dress = () => createOdileDressing({ shake, hidden }), keyName = swingKeyName,
 }) {
   /** @type {any} */ let voice = synth;
   /** @type {any} */ let hud = null;
-  /** @type {{ ctx: any, st: import('./odileStageLaw.js').OdileState, odile: any, crowd: any[], last: number, doneAt: number, saidJostle: number, jostles: number, shoves: number, dress: any } | null} */
+  /** @type {{ ctx: any, st: import('./odileStageLaw.js').OdileState, odile: any, crowd: any[], last: number, pressed: number, doneAt: number, saidJostle: number, jostles: number, shoves: number, dress: any } | null} */
   let hall = null;
   const sing = (/** @type {number} */ verse) => {
     try {
@@ -79,7 +85,7 @@ export function createOdileStageHost({
       if (Array.isArray(ctx.exitDoors)) ctx.exitDoors.length = 0;
       ctx.exitDoors?.push(legendStageExitDoor(ODILE_EXIT_AT, ODILE_EXIT, { x: 0, y: 0, z: -1 }));
       ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: word(ODILE_TEXT.wayOut) } : null));
-      const here = { ctx, st: odileStart(), odile: null, crowd: /** @type {any[]} */ ([]), last: now(), doneAt: 0, saidJostle: 0, jostles: 0, shoves: 0, dress: dress() };
+      const here = { ctx, st: odileStart(), odile: null, crowd: /** @type {any[]} */ ([]), last: now(), pressed: -Infinity, doneAt: 0, saidJostle: 0, jostles: 0, shoves: 0, dress: dress() };
       hall = here;
       here.dress?.open(now());
       const flat = (/** @type {number} */ rec) => Promise.resolve(ctx.standProfFlats?.(PEOPLE_ARCHIVE, rec, 1, [AWAY], { dynamic: true }));
@@ -125,16 +131,29 @@ export function createOdileStageHost({
       if (hall.odile) renderer?.moveBillboardBatch?.(hall.odile, [[ODILE_AT[0], ODILE_AT[1] + personHeight(ODILE_RECORD) / 2, ODILE_AT[2]]]);
       st.crowd.forEach((c, i) => { const b = hall?.crowd[i]; if (b) renderer?.moveBillboardBatch?.(b, [[c.at[0], c.at[1] + personHeight(c.rec) / 2, c.at[2]]]); });
       hud ??= plate();
-      hud?.set(st, t0);
+      hud?.set(st, t0, { key: keyName(), onStage: onOdileStage(at) });
       dressing?.frame(st, t0, { odile: hall.odile, crowd: hall.crowd, me: at });
       if (hall.doneAt && t0 >= hall.doneAt) { hall.doneAt = 0; leave(); }
     },
-    /** A swing's hit frame in the hall: a strike on the song, and a shove for whoever stands in its way. */
+    /** The swing button pressed in the hall: the beat is judged on the press itself. A swing's hit frame lands a few
+     * tenths of a second after the press (later for a heavy weapon), so judging the hit frame put every strike made
+     * on the beat outside the window, and a press with the weapon sheathed or without the drag the classic swing
+     * needs never swung at all. */
+    press() {
+      if (!hall || !isOdileStage(loc())) return;
+      const t0 = now();
+      // One press can reach here twice (a pad's swing is both a bound code and the pad's own button).
+      if (t0 - hall.pressed < PRESS_ONCE_MS) return;
+      hall.pressed = t0;
+      const me = feet();
+      // Judged before the dressing is asked: an optional call would skip its own arguments when there is no dressing.
+      const grade = odileStrike(hall.st, t0, onOdileStage(me));
+      hall.dress?.strike(grade, me);
+    },
+    /** A swing's hit frame in the hall: a shove for whoever stands in its way. */
     swing(eye, fwd) {
       if (!hall || !isOdileStage(loc())) return;
       const t0 = now();
-      const me = feet();
-      hall.dress?.strike(odileStrike(hall.st, t0, onOdileStage(me)), me);
       const shoved = odileShove(hall.st, eye, fwd, t0);
       hall.shoves += shoved;
       if (shoved) hall.dress?.shoved(hall.st, t0);

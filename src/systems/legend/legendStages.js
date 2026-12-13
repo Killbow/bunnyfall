@@ -23,6 +23,7 @@
  *   stand: (ctx: any, where: any) => void,
  *   frame: (where: any, at: number[]|null, view: LegendStageView) => void,
  *   swing?: (eye: number[], fwd: number[]) => void,
+ *   press?: () => void,
  *   castRefusal?: () => string | null,
  *   state: () => any,
  * }} LegendStageHost
@@ -63,6 +64,8 @@ export function createLegendStages(hosts) {
     frame: (where, at, view) => { hostOf(where)?.frame(where, at, view); },
     /** A melee swing's hit frame inside an arena (scenes/dungeonContext.js, through legendBus.js legendSwing). */
     swing: (/** @type {any} */ where, /** @type {number[]} */ eye, /** @type {number[]} */ fwd) => { hostOf(where)?.swing?.(eye, fwd); },
+    /** The swing button pressed inside an arena (scenes/worldModes.js), before any swing it starts: a rhythm's beat. */
+    press: (/** @type {any} */ where) => { hostOf(where)?.press?.(); },
     /** Why the world's cast engine refuses a spell here (a null circle), or null (scenes/worldModes.js castRefusal). */
     castRefusal: (/** @type {any} */ where) => hostOf(where)?.castRefusal?.() ?? null,
     /** For the probe: the arena stood in and its host's state. */

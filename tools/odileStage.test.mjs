@@ -192,3 +192,41 @@ test('every line has its key', () => {
   for (const [en, key] of Object.values(ODILE_TEXT)) { assert.ok(en.length > 10); assert.match(key, /^legend\.odile\./); }
   assert.equal(ODILE_VERSE_TEXT.length, ODILE_VERSES);
 });
+
+// Playtest 2026-12-13: nothing the player pressed registered. The beat was judged on a swing's hit frame, which lands a
+// few tenths of a second after the press (and never, with the weapon sheathed or the classic drag not made). The host
+// now judges the press of the swing button, and the hit frame only shoves.
+test('the host judges a beat on the press of the swing button, and a hit frame only shoves', async () => {
+  const { createOdileStageHost } = await import('../src/systems/legend/odileStageHost.js');
+  const { ODILE_IDS } = await import('../src/world/odileStage/odileStageLocation.js');
+  const where = { legendStage: { stage: 'odile', key: 'solo' }, dungeon: { recordElement: { header: { locationId: ODILE_IDS.id } } } };
+  let clock = 1000;
+  const onStage = [10, ODILE_STAGE.y, 4];
+  const plates = [];
+  const plate = { set: (st, now, o) => plates.push({ phase: st?.phase, ...o }), hide() {} };
+  const quiet = (fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
+  const host = createOdileStageHost({
+    renderer: null, say: () => {}, enter: () => {}, leave: () => {}, loc: () => where, feet: () => onStage, now: () => clock,
+    synth: { play: () => false, stop() {} }, plate: () => plate, dress: () => null, keyName: () => 'RIGHT CLICK',
+  });
+  quiet(() => host.stand({ addTeardown() {}, exitDoors: [] }, where));
+  host.frame(where, [10, 0, 20]);
+  assert.equal(host.state().phase, 'idle');
+  assert.deepEqual(plates.at(-1), { phase: 'idle', key: 'RIGHT CLICK', onStage: false }, 'the plate shows before the first verse, naming the button');
+  host.frame(where, onStage);
+  assert.equal(host.state().phase, 'verse');
+  const mark0 = host.state().marks[0].at;
+  // A press right on the first mark wins it; the swing it starts lands 400 ms later and judges nothing.
+  clock = mark0; host.press();
+  assert.equal(host.state().judged.grade, 'perfect');
+  assert.equal(host.state().hits, 1);
+  clock = mark0 + 400; host.swing([10, ODILE_STAGE.y + 1.6, 4], [0, 0, 1]);
+  assert.equal(host.state().hits, 1);
+  assert.equal(host.state().marks[1].got, null, 'the late hit frame spent nothing');
+  // The same press reaching the host twice counts once.
+  const mark1 = host.state().marks[1].at;
+  clock = mark1 - 30; host.press();
+  clock = mark1 - 10; host.press();
+  assert.equal(host.state().hits, 2);
+  assert.equal(host.state().marks[2].got, null);
+});
