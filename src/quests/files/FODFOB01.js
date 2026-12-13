@@ -26,9 +26,7 @@ export default {
     {
       "head": null,
       "do": [
-        {
-          "raw": "fort outlaw _outlaw_"
-        },
+        "fort outlaw _outlaw_",
         "start timer _deadline_",
         "reveal _hideout_",
         "log 1010 step 0",
@@ -39,22 +37,16 @@ export default {
       "head": "_slain_ task:",
       "do": [
         "killed 1 _outlaw_",
-        {
-          "raw": "fort head of _outlaw_ to pc"
-        },
+        "fort head of _outlaw_ to pc",
         "log 1011 step 1"
       ]
     },
     {
       "head": "_success_ task:",
       "do": [
-        {
-          "raw": "toting head of _outlaw_ and _questgiver_ clicked"
-        },
+        "toting head of _outlaw_ and _questgiver_ clicked",
         "stop timer _deadline_",
-        {
-          "raw": "take head of _outlaw_"
-        },
+        "take head of _outlaw_",
         "give pc _reward_",
         "end quest"
       ]

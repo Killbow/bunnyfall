@@ -32,9 +32,7 @@ export default {
     {
       "head": null,
       "do": [
-        {
-          "raw": "fort deserter _dfoe_ as _deserter_"
-        },
+        "fort deserter _dfoe_ as _deserter_",
         "place npc _deserter_ at _tavern_",
         "start timer _deadline_",
         "reveal _tavern_",
@@ -60,9 +58,7 @@ export default {
       "head": "_slain_ task:",
       "do": [
         "killed 1 _dfoe_",
-        {
-          "raw": "fort head of _dfoe_ to pc"
-        },
+        "fort head of _dfoe_ to pc",
         "log 1011 step 1"
       ]
     },
@@ -71,9 +67,7 @@ export default {
       "do": [
         "stop timer _deadline_",
         "hide npc _deserter_",
-        {
-          "raw": "fort pay pc _savings_ notify 1060"
-        },
+        "fort pay pc _savings_ notify 1060",
         "change repute with _questgiver_ by -1",
         "end quest"
       ]
@@ -81,13 +75,9 @@ export default {
     {
       "head": "_success_ task:",
       "do": [
-        {
-          "raw": "toting head of _dfoe_ and _questgiver_ clicked"
-        },
+        "toting head of _dfoe_ and _questgiver_ clicked",
         "stop timer _deadline_",
-        {
-          "raw": "take head of _dfoe_"
-        },
+        "take head of _dfoe_",
         "give pc _reward_",
         "change repute with _questgiver_ by +5",
         "end quest"

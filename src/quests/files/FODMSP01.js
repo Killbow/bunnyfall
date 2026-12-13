@@ -22,17 +22,13 @@ export default {
       "do": [
         "start timer _deadline_",
         "log 1010 step 0",
-        {
-          "raw": "fort spy among guards of _questgiver_"
-        }
+        "fort spy among guards of _questgiver_"
       ]
     },
     {
       "head": "_unmasked_ task:",
       "do": [
-        {
-          "raw": "fort spy unmasked"
-        },
+        "fort spy unmasked",
         "say 1020",
         "log 1011 step 1"
       ]
@@ -40,9 +36,7 @@ export default {
     {
       "head": "_wrong_ task:",
       "do": [
-        {
-          "raw": "fort spy wrongly accused"
-        },
+        "fort spy wrongly accused",
         "stop timer _deadline_",
         "change repute with _questgiver_ by -3",
         "end quest"

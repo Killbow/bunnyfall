@@ -32,9 +32,7 @@ export default {
     {
       "head": null,
       "do": [
-        {
-          "raw": "fort occupy _town_ with _band_ under _leader_ asked about as _rumour_"
-        },
+        "fort occupy _town_ with _band_ under _leader_ asked about as _rumour_",
         "start timer _deadline_",
         "reveal _town_",
         "log 1010 step 0"
@@ -43,9 +41,7 @@ export default {
     {
       "head": "_freed_ task:",
       "do": [
-        {
-          "raw": "fort routed _band_ and _leader_"
-        },
+        "fort routed _band_ and _leader_",
         "say 1020",
         "log 1011 step 1"
       ]
