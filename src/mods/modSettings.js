@@ -131,16 +131,16 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       }),
     }),
   }),
-  // BUNNYFALL: Forts of Daggerfall (vendor/fortsofdaggerfall/), ported in phases; off until playtested. The forts' places
+  // BUNNYFALL: Forts of Daggerfall (vendor/fortsofdaggerfall/), on by default since 2026-12-13. The forts' places
   // and blocks come through the world-data door (modWorldData.js), the walls from src/world/forts/.
   fortsofdaggerfall: Object.freeze({
     title: 'Forts of Daggerfall',
     author: 'ojgoat11',
     keys: Object.freeze({
       Enabled: Object.freeze({
-        default: false,
+        default: true,
         get description() {
-          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled dungeon keeps, fortified towns and orc holds, with towers, gatehouses and keeps, held by soldiers, bandits and orcs. Their quests come later.');
+          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled dungeon keeps, fortified towns and orc holds, with towers, gatehouses and keeps, held by soldiers, bandits and orcs.');
         },
       }),
       // Phase 3: soldiers walking the streets of towns near a fort (TownSoldiers.cs); off while the cities are reworked.
@@ -150,12 +150,12 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
           return t('mods.fortsOfDaggerfall.TownSoldiers.description', 'Soldiers of the region walk the streets of towns, as the forts\' garrisons do.');
         },
       }),
-      // Phase 5: traps and gimmicks (mods/forts/traps/). Each needs Enabled and Dungeon Systems' Enabled; off until playtested.
-      Traps: Object.freeze({ default: false, get description() { return t('mods.fortsOfDaggerfall.Traps.description', 'Hostile forts hide traps: murder holes over the gate, a rotten stretch of wall walk, caltrops, barrels rolled down the wall stair, rotten floorboards and planks nailed across the keep. Notice them with Stealth and Luck, disarm them in Steal mode. Needs Dungeon Systems.'); } }),
-      Gimmicks: Object.freeze({ default: false, get description() { return t('mods.fortsOfDaggerfall.Gimmicks.description', 'Keep gimmicks: a secret cache behind a false wall, a dart trap, and in raider forts hanging logs and powder kegs you can set off against the garrison. Needs Dungeon Systems.'); } }),
-      SecondWays: Object.freeze({ default: false, get description() { return t('mods.fortsOfDaggerfall.SecondWays.description', 'Second ways into hostile forts (a rotten postern, a rope down a wall, or breaches with rotten boards in undead forts) and wall torches. Needs Dungeon Systems.'); } }),
-      Entrances: Object.freeze({ default: false, get description() { return t('mods.fortsOfDaggerfall.Entrances.description', 'Fort dungeon entrances: mausoleums, mine adits and ruined vaults, some boarded up, and a working main portcullis (shut in hostile forts, its outer winch nailed over). Needs Dungeon Systems.'); } }),
-      Ladders: Object.freeze({ default: false, get description() { return t('mods.fortsOfDaggerfall.Ladders.description', 'Climbable fort ladders. Old ones on the wall walks may snap (Dungeon Systems\' SnapChance); the only way up never does. A broken ladder is mended in three days. Needs Dungeon Systems.'); } }),
+      // Phase 5: traps and gimmicks (mods/forts/traps/). Each needs Enabled and Dungeon Systems' Enabled.
+      Traps: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Traps.description', 'Hostile forts hide traps: murder holes over the gate, a rotten stretch of wall walk, caltrops, barrels rolled down the wall stair, rotten floorboards and planks nailed across the keep. Notice them with Stealth and Luck, disarm them in Steal mode. Needs Dungeon Systems.'); } }),
+      Gimmicks: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Gimmicks.description', 'Keep gimmicks: a secret cache behind a false wall, a dart trap, and in raider forts hanging logs and powder kegs you can set off against the garrison. Needs Dungeon Systems.'); } }),
+      SecondWays: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.SecondWays.description', 'Second ways into hostile forts (a rotten postern, a rope down a wall, or breaches with rotten boards in undead forts) and wall torches. Needs Dungeon Systems.'); } }),
+      Entrances: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Entrances.description', 'Fort dungeon entrances: mausoleums, mine adits and ruined vaults, some boarded up, and a working main portcullis (shut in hostile forts, its outer winch nailed over). Needs Dungeon Systems.'); } }),
+      Ladders: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Ladders.description', 'Climbable fort ladders. Old ones on the wall walks may snap (Dungeon Systems\' SnapChance); the only way up never does. A broken ladder is mended in three days. Needs Dungeon Systems.'); } }),
     }),
   }),
   'detailed-ships': Object.freeze({
@@ -298,7 +298,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
     author: 'ojgoat11',
     keys: Object.freeze({
       Enabled: Object.freeze({
-        default: false,
+        default: true,
         get description() {
           return t('mods.dungeonSystems.Enabled.description', 'Dungeon machinery other features build with: moving and turning platforms that carry you, breakable glass and plank barricades, climbable ladders, levers, pressure plates, rune locks, statue puzzles, collapsing floors, fountains, explosions and ballistas you can man. Online, a broken barricade or a moved platform is the same for everyone in the dungeon.');
         },

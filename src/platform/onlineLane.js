@@ -97,8 +97,10 @@ export const ONLINE_ROOM_MOD_KEYS = Object.freeze({
   'beautiful-villages': Object.freeze({ Enabled: true }),
   'beautiful-cities': Object.freeze({ Enabled: true }),
   'bunnyfall-dungeons': Object.freeze({ Enabled: true }),
-  // Forts of Daggerfall adds places to the shared map, so it is the room's; off online until it has been playtested.
-  fortsofdaggerfall: Object.freeze({ Enabled: false, TownSoldiers: false }),
+  // Forts of Daggerfall adds places to the shared map, and its traps and Dungeon Systems' records are shared in a fort's
+  // dungeon, so these switches are the room's. TownSoldiers stays off while the cities are reworked.
+  fortsofdaggerfall: Object.freeze({ Enabled: true, TownSoldiers: false, Traps: true, Gimmicks: true, SecondWays: true, Entrances: true, Ladders: true }),
+  dungeonsystems: Object.freeze({ Enabled: true, Demo: false }),
   ...Object.fromEntries(EDITOR_MODS.map((mod) => [mod.vendor, Object.freeze({ Enabled: true })])),
   'world-events-raiding-parties': Object.freeze({ Enabled: true }),
   // Every client stands the same fishers at the same spots and hours, so the switch is the room's.
