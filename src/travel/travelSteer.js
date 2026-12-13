@@ -344,13 +344,19 @@ export const WALKABLE_NY = Math.cos(SLOPE_LIMIT_DEG * DEG);
 const ON_STRUCTURE = 0.5;
 export const FEELER_RIDES = 4;
 const RIDE_NUDGE = 0.01;
+// On a structure the feeler goes a stride at a time and climbs only to a top a walker can step up to.
+const FEELER_STRIDE = 1;
 
 // The terrain is not in the collider's buckets, so feelers follow `collider.heightAt`; a level ray would pass
-// through a hill. `o`, `d`, and `hit` are reused every call.
+// through a hill. On a structure, each FEELER_STRIDE steps to the walkable top below if within STEP_OFFSET of the
+// last height, climbing a stepped deck like the traveler. A taller wall has no top in reach and is met side-on.
+// `o`, `d`, `hit`, and `down` are reused every call.
 export function createColliderProbe({ collider, feet, height = FEELER_HEIGHT, leg = FEELER_LEG }) {
   const o = [0, 0, 0];
   const d = [0, 0, 0];
   const hit = { dist: Infinity, key: null, normal: [0, 0, 0] };
+  const down = { dist: Infinity, key: null, normal: [0, 0, 0] };
+  const below = [0, -1, 0];
   return function probe(dirX, dirZ, lateral, maxDist) {
     const at = feet();
     // Right of (dirX, dirZ) is (dirZ, -dirX), matching screen-right in motor.js.
@@ -361,12 +367,16 @@ export function createColliderProbe({ collider, feet, height = FEELER_HEIGHT, le
     let y0 = at[1] + height;
     let a = 0;
     while (a < maxDist) {
-      const b = Math.min(maxDist, a + leg);
+      const b = Math.min(maxDist, a + (level ? FEELER_STRIDE : leg));
       const x1 = sx + dirX * b, z1 = sz + dirZ * b;
       let y1 = y0;
       if (!level) {
         const g1 = collider.heightAt(x1, z1);
         if (Number.isFinite(g1)) y1 = g1 + height;
+      } else {
+        o[0] = x1; o[1] = y0 - height + STEP_OFFSET; o[2] = z1;
+        collider.raycastHit(o, below, 2 * STEP_OFFSET, null, down);
+        if (down.dist <= 2 * STEP_OFFSET && down.normal[1] >= WALKABLE_NY) y1 = o[1] - down.dist + height;
       }
       let ox = sx + dirX * a, oy = y0, oz = sz + dirZ * a;
       for (let rides = 0; ; rides++) {
