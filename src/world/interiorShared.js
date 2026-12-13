@@ -154,14 +154,17 @@ function publishWhole(ctx, canon, bag, { claim = false } = {}) {
 }
 
 // A restock is published here at the window mount, not where the roll is made, so a player who declines the
-// private-property prompt never publishes the cupboard contents.
-export function interiorLootOpen(ctx, key, win, bag, { fresh = false, keeping = null } = {}) {
+// private-property prompt never publishes the cupboard contents. `also` lists more shelves the same window holds
+// (the whole-shop window: { key, fresh } each); they are published with the first one, at the mount and at the close.
+export function interiorLootOpen(ctx, key, win, bag, { fresh = false, keeping = null, also = [] } = {}) {
   const canon = interiorLootKeyOf(key);
   if (!bag?.locationKey || !canon || !win) return;
   if (canon.startsWith('container:') && bag.room?.live()) { bag.room.open(canon, win, keeping); return; }
-  if (bag.unreadable?.has(canon)) bag.net?.say?.(LOOT_NEWER_TEXT);
-  bag.openKey = canon; bag.openWin = win;
+  const more = also.map((a) => ({ k: interiorLootKeyOf(a.key), fresh: !!a.fresh })).filter((a) => a.k?.startsWith('shelf:') && a.k !== canon);
+  if ([canon, ...more.map((a) => a.k)].some((k) => bag.unreadable?.has(k))) bag.net?.say?.(LOOT_NEWER_TEXT);
+  bag.openKey = canon; bag.openWin = win; bag.openAlso = more.map((a) => a.k);
   publishWhole(ctx, canon, bag, { claim: !fresh });
+  for (const a of more) publishWhole(ctx, a.k, bag, { claim: !a.fresh });
 }
 
 // A window counts as closed only when `open(win)` finds it gone from the window stack. A window pushed on top
@@ -170,9 +173,9 @@ export function interiorLootFrame(ctx, bag, { now = 0, open = () => true } = {})
   if (!bag?.locationKey) return;
   const win = bag.openWin;
   if (win && !(String(bag.openKey).startsWith('container:') && bag.room?.live()) && !(open(win) && !win.done)) {
-    const k = bag.openKey;
-    bag.openKey = null; bag.openWin = null;
-    publishWhole(ctx, k, bag);
+    const keys = [bag.openKey, ...(bag.openAlso ?? [])];
+    bag.openKey = null; bag.openWin = null; bag.openAlso = [];
+    for (const k of keys) publishWhole(ctx, k, bag);
   }
   bag.room?.frame(ctx, now, open);
 }
