@@ -69,6 +69,7 @@ export function createTravelMapWorld(shared) {
 
   const travelControlUI = travelOptionsOn ? createTravelControlUI({
     onOpenMap: () => toggleTravelMap(),
+    onCamp: () => shared.camps?.offerRoadCamp?.({ worn: false }),
     onClose: () => shared.travelOptions?.interruptTravel(),
     onCancel: () => shared.travelOptions?.clearTravelDestination(),
   }) : null;

@@ -798,6 +798,11 @@ export function createTravelOptions(deps = {}) {
     if (ui?.isShowing) ui.closeWindow();
     messageBox(message);
   }
+  // A fatigue stop offers to make camp on the spot (deps.offerCamp, systems/survival/camps.js); without it, the message.
+  function stopForFatigue() {
+    if (ui?.isShowing) ui.closeWindow();
+    if (!deps.offerCamp?.()) messageBox(T.MsgLowFatigue);
+  }
 
   function attemptAvoidEncounter(route = null) {
     const e = deps.entity?.() ?? {};
@@ -910,11 +915,12 @@ export function createTravelOptions(deps = {}) {
         }
         st.lastCrossed = crossed;
       }
-      if (st.destinationCautious) {
+      {
         const e = deps.entity?.() ?? {};
         const healthPc = (e.health ?? 1) / (e.maxHealth ?? 1) * 100;
-        if (healthPc < st.settings.cautiousHealthMinPc) { stopTravelWithMessage(T.MsgLowHealth); return { drive, handled: true, stopped: 'health' }; }
-        if ((e.fatigue ?? 0) < FATIGUE_MULTIPLIER * st.settings.cautiousFatigueMin) { stopTravelWithMessage(T.MsgLowFatigue); return { drive, handled: true, stopped: 'fatigue' }; }
+        if (st.destinationCautious && healthPc < st.settings.cautiousHealthMinPc) { stopTravelWithMessage(T.MsgLowHealth); return { drive, handled: true, stopped: 'health' }; }
+        // Every journey, reckless too, stops worn out instead of walking on to a collapse.
+        if ((e.fatigue ?? 0) < FATIGUE_MULTIPLIER * st.settings.cautiousFatigueMin) { stopForFatigue(); return { drive, handled: true, stopped: 'fatigue' }; }
       }
       const loc = deps.currentLocation?.() ?? null;
       if (st.settings.locationPause === LOC_PAUSE_NEAR && st.destinationName != null && deps.hasCurrentLocation?.()

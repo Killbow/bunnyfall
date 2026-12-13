@@ -107,6 +107,7 @@ import { WILD_STRANGER_SLOW_M, WILD_TEXT, wildInside, wildMaskOf } from '../worl
 import { wildHallAt } from '../world/wildDungeons.js';
 import { worldViewportRect } from '../ui/hudLarge.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
+import { setJourneyReader } from './journeyStamina.js';
 
 /** @param {any} shared */
 export function createTravelViewWorld(shared) {
@@ -829,6 +830,8 @@ export function createTravelViewWorld(shared) {
   const wildStealth = () => skillValue(playerEntity, SKILLS.Stealth);
   const wildTravelling = () => (!!shared.travelControlUI?.isShowing && !!shared.travelOptions?.state?.autopilot) || shared.tvWalking > 0;
   const travellingOutdoors = () => wildTravelling() && (shared.modes?.mode ?? 'exterior') === 'exterior';
+  // A journey walking the player outdoors spends stamina by the travel day (travel/journeyStamina.js).
+  setJourneyReader(() => (travellingOutdoors() ? { onRoad: !!shared.travellerOnRoad?.() } : null));
   const wildGated = (f) => shared._wildGate && !f.puppet && !shared.wildFoes.alerted(f) && !!f.ai?.feet && !shared._inAnyLocationRect(f.ai.feet);
   const wildSeen = (foes) => (shared._wildGate ? foes.filter((f) => !wildGated(f)) : foes);
   const viewSeen = (foes) => (shared._wildGate ? wildSeen(foes) : noticedFoes(foes, shared._inAnyLocationRect));
