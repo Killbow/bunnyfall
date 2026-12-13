@@ -70,19 +70,19 @@ function serve(api, role, name) {
   const e = api.entity();
   if (!e) return;
   const key = `${role}:${e.name ?? ''}`, last = served.get(key) ?? -Infinity, nowS = api.now() / 1000;
-  if (nowS - last < SERVICE_COOLDOWN_S) { api.dialog([t('calling.star.rest', `${name} smiles. "Rest a while first. Come back in a little."`)]); return; }
+  if (nowS - last < SERVICE_COOLDOWN_S) { api.dialog([t('calling.star.rest', '{name} smiles. "Rest a while first. Come back in a little."', { name })]); return; }
   served.set(key, nowS);
   if (role === ROLE.healer) {
     e.health = e.maxHealth;
     cureForFree(e);
-    api.dialog([t('calling.star.healed', `${name} lays warm hands on your wounds. You are healed, and any sickness is gone.`)]);
+    api.dialog([t('calling.star.healed', '{name} lays warm hands on your wounds. You are healed, and any sickness is gone.', { name })]);
   } else if (role === ROLE.priest) {
     cureAllAttributes(e);
     if (Number.isFinite(e.maxMagicka)) e.magicka = e.maxMagicka;
-    api.dialog([t('calling.star.blessed', `${name} prays over you to Dibella. What was drained from you returns, and your magicka is full.`)]);
+    api.dialog([t('calling.star.blessed', '{name} prays over you to Dibella. What was drained from you returns, and your magicka is full.', { name })]);
   } else {
     e.fatigue = maxFatigue(e);
-    api.dialog([t('calling.star.fed', `${name} sets a bowl of stew in your hands. You eat, and the tiredness goes.`)]);
+    api.dialog([t('calling.star.fed', '{name} sets a bowl of stew in your hands. You eat, and the tiredness goes.', { name })]);
   }
 }
 
@@ -95,7 +95,7 @@ function hearthDialog(api) {
     ...pleas.map((p, i) => `${i + 1}. ${p.name}, ${ROLE_WORD[p.role] ?? 'a stranger'}, in ${api.regionName(p.region)}: ${p.answered ? 'brought home.' : `${Math.min(p.have, p.need)} of ${p.need} Renown there.`}`),
     t('calling.star.howto', 'Help the people of a plea\'s region, any of you, then bring them home here.'),
   ];
-  api.dialog(lines, numbered(pleas.filter((p) => !p.answered).map((p) => ({ label: t('calling.star.home', `bring ${p.name} home`), action: () => api.act({ act: 'home', slot: p.slot }).then((d) => d && hearthDialog(api)) }))));
+  api.dialog(lines, numbered(pleas.filter((p) => !p.answered).map((p) => ({ label: t('calling.star.home', 'bring {name} home', { name: p.name }), action: () => api.act({ act: 'home', slot: p.slot }).then((d) => d && hearthDialog(api)) }))));
 }
 
 const ILYSE = Object.freeze({
@@ -147,7 +147,7 @@ export const STAR_ROOM = Object.freeze({
       const work = workOf(api);
       if (!work) { api.dialog(offlineLines()); return true; }
       const res = work.residents ?? [];
-      api.dialog([t('calling.star.book', `The book of names: ${res.length} of ${RESIDENTS_MAX} beds are taken.`), ...res.map((r) => `${r.name}, ${ROLE_WORD[r.role] ?? ''}, from ${api.regionName(r.region)}.`), ...logLines(work, 3)]);
+      api.dialog([t('calling.star.book', 'The book of names: {n} of {max} beds are taken.', { n: res.length, max: RESIDENTS_MAX }), ...res.map((r) => `${r.name}, ${ROLE_WORD[r.role] ?? ''}, from ${api.regionName(r.region)}.`), ...logLines(work, 3)]);
       return true;
     }
     return false;

@@ -40,3 +40,40 @@ test('the keeper popup rows: Buy first, then the Portal Stone and the Wardrobe',
   assert.equal(shopRowAt(hooks, 42, (r) => r[1] === second[1])?.label, 'Portal');
   assert.equal(shopRowAt({ wardrobe: hooks.wardrobe }, 42, (r) => r[1] === shopRowRect(42, 0)[1])?.label, 'Wardrobe');
 });
+
+test('gatherShop with an order sorts the gathered list and keeps it sorted as items come back', () => {
+  const byN = (a, b) => a.n.localeCompare(b.n);
+  const shelves = [{ items: [{ n: 'c' }, { n: 'a' }] }, { items: [{ n: 'b' }, { n: 'd' }] }];
+  const shop = gatherShop(shelves, { order: byN });
+  assert.deepEqual(shop.items.map((it) => it.n), ['a', 'b', 'c', 'd']);
+  const b = shop.items.splice(1, 1)[0];   // into the basket
+  shop.items.push(b);                     // and back on the counter
+  assert.deepEqual(shop.ordered().map((it) => it.n), ['a', 'b', 'c', 'd']);
+  shop.settle();
+  assert.deepEqual(names(shelves), ['a,c', 'b,d'], 'each item still goes home to its own shelf');
+});
+
+test('shopItemOrder groups a shop by its own table, then template, material and name', async () => {
+  const { shopItemOrder } = await import('../src/trade/shopOrder.js');
+  const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
+  const { GROUP_TEMPLATE_INDICES } = await import('../src/items/itemTemplates.js');
+  const [dagger, tanto] = GROUP_TEMPLATE_INDICES.Weapons;
+  const [cuirass] = GROUP_TEMPLATE_INDICES.Armor;
+  const nameOf = (it) => it.n;
+  const items = [
+    { n: 'steel tanto', group: 'Weapons', templateIndex: tanto, material: 1 },
+    { n: 'bag', group: 'UselessItems2', templateIndex: 9999 },
+    { n: 'steel dagger', group: 'Weapons', templateIndex: dagger, material: 1 },
+    { n: 'book b', group: 'Books', templateIndex: 277 },
+    { n: 'iron dagger', group: 'Weapons', templateIndex: dagger, material: 0 },
+    { n: 'cuirass', group: 'Armor', templateIndex: cuirass, material: 256 },
+    { n: 'crossbow', group: 'Weapons', templateIndex: 9998, material: 3 },
+    { n: 'book a', group: 'Books', templateIndex: 277 },
+  ];
+  // A pawn shop's table: armor, weapons, magic items, books, useless items 2, ...
+  const sorted = [...items].sort(shopItemOrder(BUILDING_TYPES.PawnShop, { nameOf })).map((it) => it.n);
+  assert.deepEqual(sorted, ['cuirass', 'iron dagger', 'steel dagger', 'steel tanto', 'crossbow', 'book a', 'book b', 'bag']);
+  // A general store lists weapons first and has no armor in its table: armor follows the table's groups.
+  const general = [...items].sort(shopItemOrder(BUILDING_TYPES.GeneralStore, { nameOf })).map((it) => it.n);
+  assert.deepEqual(general, ['iron dagger', 'steel dagger', 'steel tanto', 'crossbow', 'book a', 'book b', 'bag', 'cuirass']);
+});

@@ -2,8 +2,7 @@
 // BUNNYFALL: what a quest file tells a town before its quest starts.
 //  - A `building` place with a `name` (src/quests/questLaw.js) goes by that name: on its door's plaque and, once the
 //    player knows the house, on the town map. While the file's quest waits there for this player, the map rings it.
-//    The talk's building answer (src/talk/topicTree.js isBuildingQuestResource) reads `fileSiteAt`, so every reader of
-//    a quest house's name (the door, the discovery record, the town map) gets it the classic way.
+//    Every reader of a quest house's name reads `fileSiteAt`.
 //  - A file's `rumours` are told by the townsfolk of its giver's town, among their other rumours, until the player has
 //    taken the quest; hearing one marks the giver's house on the map (src/systems/quest/questSessionWorld.js).
 // Words go through t() under `QF.<slug>.place.<symbol>` and `QF.<slug>.rumour.<n>`.

@@ -81,9 +81,9 @@ function tableDialog(api) {
   if (!work) { api.dialog(offlineLines()); return; }
   const live = (work.eyes ?? []).filter((e) => !e.burned), burned = (work.eyes ?? []).filter((e) => e.burned);
   const lines = [
-    t('calling.frat.table', `${live.length} of ${EYES_MAX} Eyes watch the Bay${live.length ? `: ${live.map((e) => api.regionName(e.region)).join(', ')}.` : '.'}`),
-    burned.length ? t('calling.frat.burned', `Burned: ${burned.map((e) => api.regionName(e.region)).join(', ')}.`) : '',
-    t('calling.frat.cost', `An Eye costs the treasury ${EYE_COST} gold.`),
+    (live.length ? t('calling.frat.table', '{n} of {max} Eyes watch the Bay: {regions}.', { n: live.length, max: EYES_MAX, regions: live.map((e) => api.regionName(e.region)).join(', ') }) : t('calling.frat.tableNone', '{n} of {max} Eyes watch the Bay.', { n: 0, max: EYES_MAX })),
+    burned.length ? t('calling.frat.burned', 'Burned: {regions}.', { regions: burned.map((e) => api.regionName(e.region)).join(', ') }) : '',
+    t('calling.frat.cost', 'An Eye costs the treasury {gold} gold.', { gold: EYE_COST }),
   ].filter(Boolean);
   const options = [{ code: 'KeyP', label: t('calling.frat.place', 'P: place an Eye'), action: () => chooseRegion(api, [t('calling.frat.where', 'Where should the new Eye watch?')], BAY_REGIONS.filter((r) => !live.some((e) => e.region === r)), (r) => api.act({ act: 'place', region: r }).then((d) => d && tableDialog(api))) }];
   if (live.length) options.push({ code: 'KeyR', label: t('calling.frat.reports', 'R: read the reports'), action: () => reportsDialog(api) });
@@ -99,12 +99,12 @@ function lecternDialog(api) {
   if (!work) { api.dialog(offlineLines()); return; }
   const sigs = work.sigs ?? [];
   const lines = [
-    t('calling.frat.leads', `${work.leads} lead${work.leads === 1 ? '' : 's'} toward the Suthar Laboratory. Saren thinks ${LEADS_FOR_LAB} will name it.`),
+    t('calling.frat.leads', '{n, plural, one {# lead} other {# leads}} toward the Suthar Laboratory. Saren thinks {need} will name it.', { n: work.leads, need: LEADS_FOR_LAB }),
     ...(sigs.length ? sigs.map((s, i) => `${i + 1}. A Mageslayer signature in ${api.regionName(s.region)}: ${Math.min(s.have, s.need)} of ${s.need} Renown there.`)
       : [t('calling.frat.nosig', 'No signatures to follow. The Eyes are watching.')]),
     ...logLines(work, 3),
   ];
-  api.dialog(lines, numbered(sigs.map((s, i) => ({ label: t('calling.frat.follow', `follow ${api.regionName(s.region)}`), action: () => api.act({ act: 'follow', i }).then((d) => d && lecternDialog(api)) }))));
+  api.dialog(lines, numbered(sigs.map((s, i) => ({ label: t('calling.frat.follow', 'follow {region}', { region: api.regionName(s.region) }), action: () => api.act({ act: 'follow', i }).then((d) => d && lecternDialog(api)) }))));
 }
 
 const SAREN = Object.freeze({

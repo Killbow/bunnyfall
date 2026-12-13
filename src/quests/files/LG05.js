@@ -1,14 +1,5 @@
-// The Legend of the Bay, chapter 5: The Lost Staff. Legend rank 5.
-// Started by the Legend host (src/systems/legend/legendHost.js) once a character reaches Renown 50, not by a giver.
-// Hulda's empty hollow carried Sifrit's mark. The Mages Guild keeps the records of the people who followed Rodney into
-// Cromwark, and one of them, Aldous Vane, was last seen in the mountains. The player cleanses an elite dungeon and fells
-// Sifrit as usual (the act `sifrit-felled`, src/systems/eliteDungeons/edFight.js); as she falls, her crack opens wider
-// and the player follows it into a grey hall where Aldous holds the Wabbajack (src/systems/legend/aldous*.js). The staff
-// picks his form, and each form is answered differently. Each act is credited to the whole party through party credit.
-// Finishing the chapter claims Legend 5 (`legend chapter 5`).
-//
-// The walkthrough says "the Guild's records" without naming the guild. The records sit with the Mages Guild here,
-// because a quest place can name a Mages Guild hall in any town and the Adventurers Guild's hall is not a quest place.
+// The Legend of the Bay, chapter 5: The Lost Staff. Legend rank 5, started by the Legend host (legendHost.js).
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export default {
   slug: 'LG05',

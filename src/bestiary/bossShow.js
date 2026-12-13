@@ -5,9 +5,7 @@
 //  - `fx`: for each event of the fight (`wake`, `phase`, `adds`, `water`, `falls`), up to three of the baked sheets
 //    (bossFxSheets.js, from tools/bestiaryFxBake.mjs). A one-shot sheet stands upright facing the eye; a looping one
 //    lies over the ground, turning, for SHOW_LOOP_MS.
-// The boss host (bossHost.js) cues the events with a scene point; the boss wiring draws them outdoors through the
-// world's `translucentDraw`, on the Orrery Heart's quad pass (render/engineHeartPass.js).
-// Card: tools/codex/cards/bestiary-boss-show.md.
+// bossHost.js cues the events; they draw outdoors on the Orrery Heart's quad pass. Card: bestiary-boss-show.
 import { BOSS_FX_SHEETS } from './bossFxSheets.js';
 import { SHOW_EVENTS, SHOW_FX_MAX } from './bestiaryLaw.js';
 import { APP_ROOT } from '../platform/appRoot.js';

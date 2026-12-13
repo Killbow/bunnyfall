@@ -33,7 +33,7 @@ export function farmGardenSite(farm, { farms, built, state, heightAt, renderer }
   let masked=[],signature='',groupsSeen=null;
   // A hidden sheaf is noCover too, so its body stops blocking the player (cover.js near) as well as the eye.
   let cleared=[];
-  function restore(){for(const g of masked)if(!g.batch._dead)renderer?.moveBillboardBatch(g.batch,g.centers);for(const c of cleared)delete c.noCover;masked=[];cleared=[];signature='';}
+  function restore(){for(const c of cleared)delete c.noCover;for(const g of masked)if(!g.batch._dead)renderer?.moveBillboardBatch(g.batch,g.centers);masked=[];cleared=[];signature='';}
   const rects=fields.map(f=>{const x0=origin[0]+f.block.originX+f.x,z0=origin[1]+f.block.originZ+f.z;return[x0,z0,x0+f.width,z0+f.depth];});
   const site={beds,pixel,rects,mapId:farm.mapId,fields:fields.length,center:[...beds[0]],restore,
     rebase(delta){tr[0]+=delta[0];tr[2]+=delta[2];site.center=site.center.map((v,i)=>v+delta[i]);for(const b of site.beds)for(let i=0;i<3;i++)b[i]+=delta[i];site.rects=site.rects.map(r=>[r[0]+delta[0],r[1]+delta[2],r[2]+delta[0],r[3]+delta[2]]);site.farmstead?.rebase(delta);},

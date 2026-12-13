@@ -5,8 +5,7 @@
 // listings (twelve at most) with Reprice and Take back; Add from pack, which is the home trader's own page with the stall
 // as its vendor; and Open shop, which starts the haggling shift at the stall. Anyone else who presses a stall (another
 // player, or another character of the owner's account) gets the single-trader page (trade/vendorHost.js) instead.
-// The window's model (createCounterStallPanel) holds no DOM, so its rules are tested in node
-// (tools/counterStallWindow.test.mjs); the window paints it as a kit window (ui/counterShell.js), as the haggle window is.
+// The model (createCounterStallPanel) holds no DOM and is tested in node.
 import { STALL_SLOTS, stallFeeOf, stallRenewRefusal } from '../net/counterStallLaw.js';
 import {
   counterRefusalText, stallTitle, stallLeftLine, stallRenewRow, stallPackRow, stallPackAsk, stallPackKeep, stallSlotsLine,

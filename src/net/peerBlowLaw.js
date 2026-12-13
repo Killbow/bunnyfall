@@ -1,23 +1,7 @@
 // @ts-check
-// R5.1 (fix plan 13 WP-30; NET-01, NET-08, NET-13): THE OWNER'S PLAUSIBILITY CHECK ON A PEER'S BLOW. A shared foe lives on
-// one client (its owner); a peer's blow on it arrives as a `hit` frame whose number is the striker's word. Before this,
-// the owner took any 0..10000 from anywhere in the room. Now each frame meets, at the owner:
-//   - reach: the striker's feet (the frame's `p`) and its body as the room streams it (the peer's pose) within its kind's
-//     reach of the foe, with the foe's and the striker's movement while the blow was in flight;
-//   - rate: the striker's actions a second, a swing or a cast (`q`, the striker's sequence) one action whatever number of
-//     bodies it meets, so cleave, volley, area spells and multi-effect casts share one token;
-//   - damage: a frame top and a (striker, foe) purse, both from the striker's SIGNED level (`cl`, which the relay stamps
-//     on the frame it forwards) - the striker's strike spell level (`lv`) is tied to it too;
-//   - boss traits the owner can judge (NET-13): a shaft on a blade-turning foe, any spell on the Magebreaker Sentinel;
-//     F3 (M9): a swing by the weapons the relay saw in the striker's hands, a spell by the elements it saw it cast
-//     (wire.js hitHandsOf / hitCastMask, bossTraits.js traitShareOf) - the share bounds the blow, not its strike spell.
-// Every bound is set so an honest client - an older build that sends no `q` included - always meets it: the tops are
-// several times the spellmaker's top at the level, the rate is the client's own HIT_HZ_MAX send gate with seconds of
-// jitter, the reach the longest flight of a shaft plus the movement of both bodies. A cheat meets them too, but no longer
-// one-shots a foe from across the cell or lands 10000 a frame at level 1.
-// Modes: the relay says `pb: 1` on the frame when its `peerBlows` setting is 'enforce' (`/relay peerBlows enforce`);
-// otherwise the judge only MEASURES - it counts and logs what enforcing would have refused or clipped and lands the blow
-// as before. Pure: the hosts (exteriorFoes.js, dungeonContext.js) lend it positions, the clock and the trait share.
+// The owner's plausibility check on a peer's blow on a shared foe: reach, rate, damage and boss traits, each bound loose
+// enough for an honest client. Measures only unless the relay's peerBlows setting is 'enforce'.
+// Notes: docs/notes/net.md.
 import { HIT_HZ_MAX, HIT_LEVEL_SLACK } from './wire.js';
 
 /** The owner's bound on a frame's `dmg` before this check (exteriorFoes PEER_HIT_DMG_MAX, dungeonContext HIT_DMG_MAX). */

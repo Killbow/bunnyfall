@@ -1,30 +1,18 @@
 // @ts-check
-// BUNNYFALL: the Legend chapters' boss arenas as one piece for the world to hold. Each arena host (James's town, Odile's
-// hall, Corvin's orrery) is a made level with the same shape: a quest line asks for it (legendBus.js openLegendArena),
-// the host asks the world to take the player in, the world builds its location from `hit`, stands the host's pieces
-// into the built context with `stand`, and calls `frame` while the player is there. `look` is the light, haze and sky
-// the world gives it. The world (scenes/worldModes.js) speaks only to this registry, so a new chapter adds a host here
-// and nothing to the world's own files.
+// BUNNYFALL: The Legend chapters' boss arenas as one piece for the world to hold: each arena host is a made level that
+// a quest line asks for (legendBus.js openLegendArena) and the world builds and stands.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 /**
- * `lamp`, when an arena has one, colours the level's lamps (and the player's own light) for a turn of the fight: an
- * [r, g, b] multiplier the world applies after it gathers the point lights (`lamps` below), or a function of a light's
- * position giving one, so that each lamp of the level can be lit or dark on its own.
+ * `lamp` colours the level's lamps for a turn of the fight: an [r, g, b] multiplier, or a function of a light's position.
  * @typedef {(x: number, y: number, z: number) => readonly number[]} LegendLampAt
  * @typedef {{ ambient: readonly number[], fog: any, night: boolean, sky: boolean, gazing: boolean, lamp?: readonly number[] | LegendLampAt | null }} LegendStageLook
  * @typedef {{ yaw: number, pitch: number, eye: number[] }} LegendStageView
  * @typedef {{
- *   name: string,
- *   isHere: (loc: any) => boolean,
- *   hit: (r: any, blocks: any) => any,
- *   arriveYaw: number,
- *   look: LegendStageLook,
- *   ask: (ask: { part?: string|null }) => boolean,
- *   stand: (ctx: any, where: any) => void,
+ *   name: string, isHere: (loc: any) => boolean, hit: (r: any, blocks: any) => any, arriveYaw: number,
+ *   look: LegendStageLook, ask: (ask: { part?: string|null }) => boolean, stand: (ctx: any, where: any) => void,
  *   frame: (where: any, at: number[]|null, view: LegendStageView) => void,
- *   swing?: (eye: number[], fwd: number[]) => void,
- *   press?: () => void,
- *   castRefusal?: () => string | null,
+ *   swing?: (eye: number[], fwd: number[]) => void, press?: () => void, castRefusal?: () => string | null,
  *   state: () => any,
  * }} LegendStageHost
  */

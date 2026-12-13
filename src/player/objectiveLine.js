@@ -55,8 +55,7 @@ export function aimToward(feet, at, look = OBJECTIVE_LOOK_M) {
  * straight walk replaces the grid's steps, and every straight run is sampled on the ground each `step` metres so
  * the line lies on the slope. A step no straight walk takes is kept as it was.
  * @param {number[][]} pts @param {(x: number, z: number) => number} ground
- * @param {((a: number[], b: number[]) => boolean)|undefined} clear
- * @returns {number[][]}
+ * @param {((a: number[], b: number[]) => boolean)|undefined} clear @returns {number[][]}
  */
 export function smoothRoute(pts, ground, clear, { reach = 16, step = OBJECTIVE_STEP_M } = {}) {
   if (!pts || pts.length < 2) return pts ?? [];
@@ -109,16 +108,10 @@ export function objectiveTargetOf(mode, marks) {
 
 /**
  * @param {{
- *   on?: () => boolean,
- *   hidden: () => boolean,
- *   feet: () => ArrayLike<number>|null,
- *   target: (feet: ArrayLike<number>) => ObjectiveTarget|null,
- *   ground: (x: number, z: number) => number,
- *   clear?: (a: number[], b: number[]) => boolean,
- *   navMesh: () => object|null,
- *   now?: () => number,
- *   route?: typeof groundRoute,
- *   meshRoute?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null,
+ *   on?: () => boolean, hidden: () => boolean, feet: () => ArrayLike<number>|null,
+ *   target: (feet: ArrayLike<number>) => ObjectiveTarget|null, ground: (x: number, z: number) => number,
+ *   clear?: (a: number[], b: number[]) => boolean, navMesh: () => object|null, now?: () => number,
+ *   route?: typeof groundRoute, meshRoute?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null,
  *   style?: typeof OBJECTIVE_LINE_STYLE,
  * }} deps
  */

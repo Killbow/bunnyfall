@@ -4,10 +4,8 @@
 // attack +1, never both; the unaware lines (Silent Death, Nocturnal's set, Cheap Shot, Firmament
 // unawareDmg) add their share instead of multiplying. The pool's sum passes one smooth curve (balance/offence.js
 // openingComposite: whole to +100%, bending towards x3.0), so a sneak attack stays x2 and a backstab lands x2.5. A
-// critical on an opened blow adds its bonus into the same pool (R3.2, D3); a weapon technique's multiplier counts
-// inside it when an opener landed (the lead's ruling, never below its own value); Blackjack's "takes the blow twice"
-// rider takes only what the curve still gives. One weapon lift sits after the curve: the short blade's Opportunist
-// (openingAfter), which multiplies an opened blow so the bend cannot flatten it.
+// critical on an opened blow adds into the same pool (R3.2, D3). Only the short blade's Opportunist (openingAfter)
+// multiplies after the curve, so the bend cannot flatten it.
 import { openingComposite, OPENING_MOST } from './balance/offence.js';
 
 /** Bonuses above one: backstab, sneak, and the pool's asymptote (MOST, never reached). */

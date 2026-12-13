@@ -1,14 +1,7 @@
 // @ts-check
-// GRAND CITIES, the skyline: where covered bridges (skybridge.js) cross a street, between two of the town's townhouses
-// (infill.js) that face each other across it. Pure: from the placed houses, their storeys and the walkers' grid, the same
-// bridges on every client. In the town's frame (x, z metres, the grid's cells NAV_CELL across).
-//   - Both houses stand three storeys or more, their fronts face each other (within `face`), and their second floors
-//     (storey index 2, the floor the bridge stands on) lie level within `level`; the bridge's roof stays under both eaves.
-//   - The street between the two second-floor fronts is `span` wide, and the houses overlap along it by the bridge's
-//     width and a margin, so its ends sit square in both walls.
-//   - The ground under it is open: walkable all the way across (a street, never a building or a hole), and no flat
-//     (a tree, a quest marker) stands under it.
-//   - Capitals bridge most; towns a couple; villages none. One bridge to a house, and bridges stand apart.
+// Grand cities: where covered bridges (skybridge.js) cross a street between two facing townhouses. Pure, the same on
+// every client.
+// Notes: docs/notes/grand-cities.md.
 import { NAV_CELL } from '../cityNavigation.js';
 import { TOWNHOUSE_LAW } from './townhouse.js';
 import { BRIDGE_LAW } from './skybridge.js';

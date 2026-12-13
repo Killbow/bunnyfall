@@ -1,13 +1,10 @@
 // @ts-check
 // Sir Aldric the Drowned: a knight of Daggerfall who swore at the Eternal Beacon to keep the water below it, and drowned
-// in it. A group boss for three to five players at about level 16, with some five times a knight's health. He wakes on
-// the shore below the Beacon between midnight and the third hour, for one who carries his tarnished sword (a Rattler of
-// the Daggerfall wilds sometimes bears it, bestiary/hooks/tarnishedSword.js). He fights in three phases:
+// in it. A group boss for three to five players at about level 16. He wakes on the shore below the Beacon between
+// midnight and the third hour, for one who carries his tarnished sword (hooks/tarnishedSword.js). Three phases:
 //   the Blade (full health): he presses, cleaves, charges and slams;
 //   the Water (below 66%): he circles and hurls fans, rings and walls of water;
-//   the Drowning (below 33%): charges and spirals; two Rattlers rise, and two more below 15%.
-// He wears the Knight's own sprites, washed sea-green, and brings his theme and the sea with him (bestiary/bossShow.js).
-// Cards: tools/codex/cards/bestiary-boss-rewards.md, tools/codex/cards/bestiary-boss-show.md.
+//   the Drowning (below 33%): charges and spirals; two Rattlers rise, and two more below 15%. He wears the Knight's sprites washed sea-green. Cards: bestiary-boss-rewards, bestiary-boss-show.
 
 const SHORE = [2885464, 10928264];          // the shore below the Beacon (native units)
 const PLAQUE = [2884784, 10928144];         // the plaque, on the seaward side of the arena

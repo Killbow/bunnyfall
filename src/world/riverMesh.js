@@ -5,8 +5,7 @@
 // hides it, so the waterline is where the carved ground meets the surface, not where the mesh stops), and a row every
 // ground sample along. A segment belongs to the pixel its first point stands in, and a row is computed from the reach's
 // own points only, so two pixels draw their shared row from the same numbers. A lake is a flat fan at its level. A reach
-// that ends at the sea runs one row on past its end at sea level, over the sea's own sheet. Drawn by render/riverWater.js.
-// More: tools/codex/cards/wild-lands-river-water.md.
+// that ends at the sea runs one row on at sea level. Drawn by render/riverWater.js. Card: wild-lands-river-water.
 
 import { RIVER_DEPTH, RIVER_SPEED, lakeDepth } from './riverField.js';
 import { SCALED_BEACH_ELEVATION } from './terrainSampler.js';

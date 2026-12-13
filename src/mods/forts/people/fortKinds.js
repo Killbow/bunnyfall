@@ -1,8 +1,6 @@
 // @ts-check
 // BUNNYFALL: Forts of Daggerfall's people, the port of FortSoldierRegistry (FortSoldiers.cs), FortLeaders.cs looks and
-// names, and the archer and band rules. Pure: no DOM, no network, no clock.
-//
-// Every kind keeps the mod's enemy id (1220-1541; bit 7 set = a class enemy, as DFU reads it). The mod's sprite archives
+// names, and the archer and band rules. Pure. Every kind keeps the mod's enemy id (1220-1541; bit 7 set = a class enemy, as DFU reads it). The mod's sprite archives
 // (9340-9971, 42010-42081) are not reused: some of them (9947-9949) are Bunnyfall's already. Each kind's vanilla
 // resolution frames are packed by tools/fortSoldierSprites.mjs into public/art/forts-of-daggerfall/<id>.png and drawn
 // under their own pseudo-archive, FORT_ARCHIVE_BASE + the kind's place in FORT_KINDS (records 0-24 as DFU's enemy

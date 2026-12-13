@@ -489,7 +489,7 @@ import { setPassiveSpecialsHost, FIGHTER_TRAINERS_FACTION } from '../characters/
 import { DaedraSummonedWindow, REFUSAL_FOE_COUNT, COVEN_FAIL_FOE_COUNT } from '../ui/daedraSummonedWindow.js';   // G7b: the summoning's own film window
 import { orderOf } from '../guilds/guildVariants.js';
 import { joinedGuildOfGroup } from '../guilds/guilds.js';
-import { GUILD_GROUPS } from '../formats/factionFile.js'; import { lootRarityOn } from '../items/lootRarity.js'; import { reforgePiece, imbuePiece, imbueTarget, salvagePiece, honePiece, setGemPiece, unsetGemPiece, extractGemPiece } from '../items/reforge.js'; import { createShopRows } from '../trade/shopRows.js'; import { gatherShop } from '../trade/wholeShop.js'; import { createReforgeOverlay } from '../ui/reforgeDoor.js'; import { imprintPiece } from '../items/lootCodex.js';   // LOOT9: the Mages Guild's Reforge; LOOT10: its imprint
+import { GUILD_GROUPS } from '../formats/factionFile.js'; import { lootRarityOn } from '../items/lootRarity.js'; import { reforgePiece, imbuePiece, imbueTarget, salvagePiece, honePiece, setGemPiece, unsetGemPiece, extractGemPiece } from '../items/reforge.js'; import { createShopRows } from '../trade/shopRows.js'; import { gatherShop } from '../trade/wholeShop.js'; import { shopItemOrder } from '../trade/shopOrder.js'; import { createReforgeOverlay } from '../ui/reforgeDoor.js'; import { imprintPiece } from '../items/lootCodex.js';   // LOOT9: the Mages Guild's Reforge; LOOT10: its imprint
 import { liftCurse } from '../items/lootCurse.js';   // LOOT16: the temple's lifting
 import { setJunk } from '../items/itemJunk.js';   // AUDIT LOOT II C5: a sold piece's mark ends at the shelf
 import { scryPlace } from '../items/lootScry.js';   // LOOT19: the guild's scryers
@@ -3853,7 +3853,7 @@ export function createWorldModes(host) {
     if (!wholeShopOpenable(b) || !tradeDoorReady()) return false;
     const shelves = interiorCtx.shelves;
     const fresh = shelves.map((_, i) => restockShopShelf(b, i));
-    const target = gatherShop(shelves);
+    const target = gatherShop(shelves, { order: shopItemOrder(b.buildingType) });   // WHOLE-SHOP: like items together (trade/shopOrder.js)
     const anchor = theftAnchor ?? furnitureTheftAnchor(shelves[0], null);
     const w = openTradeWindow(target, b, 'Buy', { theftAnchor: anchor });
     if (!w) return true;   // DISC10-E L3: the counter refused the beast at its door (and said so) - nothing to mount, nothing claimed
@@ -4008,7 +4008,7 @@ export function createWorldModes(host) {
     });
     return createTradeWindow({
       mode,
-      shelfItems: () => shelf.items,
+      shelfItems: () => (shelf.wholeShop ? shelf.ordered() : shelf.items),   // WHOLE-SHOP: the gathered list, kept in shop order
       // AUDIT 17e F4: an EQUIPPED item never reaches either list -
       // selling a worn item left equip.slots pointing at it.
       // D7 MOVED THAT TEST WHERE DFU KEEPS IT. FilterLocalItems

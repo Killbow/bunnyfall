@@ -14,7 +14,7 @@ export function renaLines(topic) {
       t('calling.rena.who.2', '"Some call me the House\'s voice. I\'m not its head. The House doesn\'t have one."'),
     ];
     case 'loom': return [
-      t('calling.rena.loom.1', `"Each red thread runs to a region where one of ours earned Renown in the last ${WEEKS[WEB_WEEKS] ?? WEB_WEEKS} weeks. Fight there, trade there, finish work there, and the thread holds."`),
+      t('calling.rena.loom.1', '"Each red thread runs to a region where one of ours earned Renown in the last {weeks} weeks. Fight there, trade there, finish work there, and the thread holds."', { weeks: WEEKS[WEB_WEEKS] ?? WEB_WEEKS }),
       t('calling.rena.loom.2', '"Stop, and it comes loose. A web only holds where someone tends it."'),
     ];
     case 'house': return [
@@ -29,12 +29,12 @@ export function renaLines(topic) {
 }
 
 const WHISPERS = Object.freeze([
-  (r) => t('calling.rena.whisper.caravan', `"A caravan leaving ${r} paid for an escort and then took a different road. Who were they avoiding?"`),
-  (r) => t('calling.rena.whisper.watch', `"The watch in ${r} is asking about a woman in a red shawl. It wasn't me. Probably."`),
-  (r) => t('calling.rena.whisper.shrine', `"Someone in ${r} keeps leaving fresh ash at an old shrine to the Three. We'd like to know who."`),
-  (r) => t('calling.rena.whisper.debt', `"A merchant in ${r} owes half the market. When he falls, someone will pick up the pieces cheap."`),
-  (r) => t('calling.rena.whisper.ledger', `"A courier lost a sealed letter on the road through ${r}. It was in our hands for an hour."`),
-  (r) => t('calling.rena.whisper.mages', `"Mages in ${r} have stopped travelling alone. They're scared of something."`),
+  (r) => t('calling.rena.whisper.caravan', '"A caravan leaving {r} paid for an escort and then took a different road. Who were they avoiding?"', { r }),
+  (r) => t('calling.rena.whisper.watch', '"The watch in {r} is asking about a woman in a red shawl. It wasn\'t me. Probably."', { r }),
+  (r) => t('calling.rena.whisper.shrine', '"Someone in {r} keeps leaving fresh ash at an old shrine to the Three. We\'d like to know who."', { r }),
+  (r) => t('calling.rena.whisper.debt', '"A merchant in {r} owes half the market. When he falls, someone will pick up the pieces cheap."', { r }),
+  (r) => t('calling.rena.whisper.ledger', '"A courier lost a sealed letter on the road through {r}. It was in our hands for an hour."', { r }),
+  (r) => t('calling.rena.whisper.mages', '"Mages in {r} have stopped travelling alone. They\'re scared of something."', { r }),
 ]);
 
 /**
@@ -54,7 +54,7 @@ export function loomLines(web, names) {
   if (!web.length) return [t('calling.loom.empty', 'The Loom is bare: no member has earned Renown anywhere lately.')];
   const shown = web.slice(0, 8).map((x) => names[x.region] ?? `Region ${x.region}`);
   return [
-    t('calling.loom.count', `${web.length} red ${web.length === 1 ? 'thread runs' : 'threads run'} from the hall's knot. The thickest lead to:`),
+    t('calling.loom.count', '{n, plural, one {# red thread runs} other {# red threads run}} from the hall\'s knot. The thickest lead to:', { n: web.length }),
     shown.join(', ') + (web.length > shown.length ? ', ...' : '.'),
   ];
 }
@@ -65,7 +65,7 @@ export function ledgerLines(r) {
   if (!c) return [t('calling.ledger.shut', 'The ledger is written in a House cipher. Only members can read it.')];
   const next = (c.chapters ?? []).find((x) => x.n === c.chapter + 1);
   const lines = [t('calling.ledger.title', 'The House Ledger')];
-  for (const l of (c.log ?? []).slice(0, 4)) lines.push(t('calling.ledger.done', `Chapter ${l.chapter}: first finished by ${l.name}.`));
-  lines.push(next ? t('calling.ledger.next', `Next: ${next.title}.`) : t('calling.ledger.end', 'The rest of the pages are blank. For now.'));
+  for (const l of (c.log ?? []).slice(0, 4)) lines.push(t('calling.ledger.done', 'Chapter {chapter}: first finished by {name}.', { chapter: l.chapter, name: l.name }));
+  lines.push(next ? t('calling.ledger.next', 'Next: {title}.', { title: next.title }) : t('calling.ledger.end', 'The rest of the pages are blank. For now.'));
   return lines;
 }

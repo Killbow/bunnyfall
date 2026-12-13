@@ -1,19 +1,6 @@
 // @ts-check
-// HALE'S POST, the rules (Legend chapter 6, src/quests/files/LG06.js). Pure: no world, no renderer. The host
-// (edrinHost.js) steps them and draws what they say; the staging is edrinShow.js.
-//
-// The ruined fort on the road out of Cromwark, held by its dead. Two parts:
-// - The test at the gate. Edrin Hale watches from the wall over the gate while his dead come out of the barracks at
-//   the players, and a crossbowman on each of the four corner steps looses at them on a shown line. A crossbowman
-//   beaten with BEAT_HITS blows kneels and shoots no more; a blow on one who kneels kills him, and Edrin calls the
-//   whole garrison to arms again, every crossbowman back on his feet. All four kneeling at once ends the test.
-// - The night. With James's name between them, Edrin comes down to the gate and his dead hold it beside the players
-//   until dawn, while Rodney's creatures come down the road out of the blight. Braziers along the road hold the
-//   blight's edge back while they burn; a creature passing a lit one snuffs it, and a blow lights it again, which
-//   pushes the edge back if it was close. A creature that reaches the gate is cut down by Edrin if he is ready, and
-//   otherwise costs the gate some of its hold. At no hold, or the blight at the gate, the night begins again.
-// At dawn Edrin asks who holds the road now. A blow on the Guild's standard or on his offered shield answers him.
-// Every number here is unplaytested.
+// Hale's Post, the rules (Legend chapter 6, LG06.js). Pure; edrinHost.js steps them, edrinShow.js stages them.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export const EDRIN_IDS = Object.freeze({ stage: 'edrin', id: 0x7ffffc00, block: 'HALEPOST.RDB', blockIndex: 901200, salt: 17, name: "Hale's Post" });
 

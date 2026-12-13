@@ -79,7 +79,7 @@ const contractLine = (api, c) => {
 function boardDialog(api) {
   const work = workOf(api);
   if (!work) { api.dialog(offlineLines()); return; }
-  const lines = [t('calling.tacc.board.title', `The Crimson Ledger. The Company's Word: ${work.word} (${work.tier}).`), ...work.board.map((c, i) => `${i + 1}. ${contractLine(api, c)}`)];
+  const lines = [t('calling.tacc.board.title', 'The Crimson Ledger. The Company\'s Word: {word} ({tier}).', { word: work.word, tier: work.tier }), ...work.board.map((c, i) => `${i + 1}. ${contractLine(api, c)}`)];
   api.dialog(lines, numbered(work.board.map((c) => ({ label: KIND[c.kind], action: () => contractDialog(api, c.slot) }))));
 }
 
@@ -142,7 +142,7 @@ export const TACC_ROOM = Object.freeze({
       const work = workOf(api);
       if (!work) { api.dialog(offlineLines()); return true; }
       const next = WORD_TIERS.find((x) => x.at > work.word);
-      api.dialog([t('calling.tacc.box', `The strongbox. The Word stands at ${work.word}: ${wordTier(work.word).name}.`), next ? t('calling.tacc.box.next', `${next.name} at ${next.at}.`) : '', ...logLines(work)].filter(Boolean));
+      api.dialog([t('calling.tacc.box', 'The strongbox. The Word stands at {word}: {tier}.', { word: work.word, tier: wordTier(work.word).name }), next ? t('calling.tacc.box.next', '{name} at {at}.', { name: next.name, at: next.at }) : '', ...logLines(work)].filter(Boolean));
       return true;
     }
     return false;

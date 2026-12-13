@@ -1525,7 +1525,8 @@ function reforgePool(item, index) {
   const old = item.affixes[index];
   const was = AFFIX_KINDS[old.id];
   const others = item.affixes.filter((a, i) => i !== index && a?.gem == null);
-  const freeParams = (id) => kindParams(id, item).filter((p) => !others.some((a) => a?.id === id && a.param === p));
+  // A slot never offers its own line back: reforging to the same kind and param would spend a reforge on nothing.
+  const freeParams = (id) => kindParams(id, item).filter((p) => !(id === old.id && p === old.param) && !others.some((a) => a?.id === id && a.param === p));
   const ids = (was.technique ? ['technique'] : AFFIX_IDS).filter((id) => {
     const k = AFFIX_KINDS[id];
     if ((id === old.id && (!k.params || was.technique)) || !k.groups.includes(item.group) || !!k.proc !== !!was.proc) return false;

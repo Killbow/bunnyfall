@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCallingRoom, callingRoomOf, probeDoorPiece, CALLING_ROOM_DROP, CALLING_ROOM_KEYS } from '../src/guilds/callingRoomHost.js';
-import { hosRoomModel, roomColliderOf, callingDoorModel, callingDoorRecord, ROOM_LIGHTS } from '../src/guilds/callingRoomModel.js';
-import { loomMapArt, renaArt, ROOM_TEX, LOOM_W, LOOM_H, KEEPER_W, KEEPER_H } from '../src/guilds/callingRoomArt.js';
+import { roomColliderOf, callingDoorModel, callingDoorRecord } from '../src/guilds/callingRoomModel.js';
+import { CALLING_ROOMS } from '../src/guilds/callingRooms/index.js';
+import { RT, RT_LIGHT } from '../src/guilds/callingRooms/roomArt.js';
+import { loomMapArt, ROOM_TEX, LOOM_W, LOOM_H } from '../src/guilds/callingRoomArt.js';
 import { renaWhisper, loomLines, ledgerLines, renaLines } from '../src/guilds/callingRoomWords.js';
 import { CALLING_PIECES } from '../src/net/callingLaw.js';
 import { decorPieceOf } from '../src/net/decorLaw.js';
@@ -16,22 +18,28 @@ const sane = (m) => {
   assert.ok(m.positions.every(Number.isFinite) && m.uvs.every(Number.isFinite));
 };
 
-test('only a built calling with a room stands one', () => {
-  assert.ok(callingRoomOf('HOS'));
-  for (const tag of ['TACC', 'TWC', 'FRAT', 'STAR', 'ORC', 'ZZZ', null, undefined]) assert.equal(callingRoomOf(tag), null);
+test('every built calling with a room stands one, and nothing else does', () => {
+  for (const piece of CALLING_PIECES) assert.equal(callingRoomOf(piece.tag), CALLING_ROOMS[piece.tag] ?? null, piece.tag);
+  for (const tag of ['HOS', 'TACC', 'TWC', 'FRAT', 'STAR', 'ORC']) assert.ok(callingRoomOf(tag), tag);
+  for (const tag of ['ZZZ', null, undefined]) assert.equal(callingRoomOf(tag), null);
 });
 
-test('the parlour and every calling door build into sound meshes', () => {
-  const room = hosRoomModel();
-  sane(room);
-  const recs = new Set(room.subMeshes.map((s) => s.textureRecord));
-  for (const r of [ROOM_TEX.stone, ROOM_TEX.floor, ROOM_TEX.loom, ROOM_TEX.banner, ROOM_TEX.webStone, ROOM_TEX.door]) assert.ok(recs.has(r), `record ${r}`);
-  const col = roomColliderOf(room);
-  const kept = room.subMeshes.filter((s) => s.textureRecord !== ROOM_TEX.wax && s.textureRecord !== ROOM_TEX.silk).reduce((n, s) => n + s.primitiveCount * 3, 0);
-  assert.equal(col.indices.length, kept);
+test('every room and every calling door build into sound meshes', () => {
+  const soft = new Set([ROOM_TEX.wax, ROOM_TEX.silk, ...RT_LIGHT]);
+  for (const [tag, def] of Object.entries(CALLING_ROOMS)) {
+    const model = def.model();
+    sane(model);
+    const col = roomColliderOf(model);
+    const kept = model.subMeshes.filter((s) => !soft.has(s.textureRecord)).reduce((n, s) => n + s.primitiveCount * 3, 0);
+    assert.equal(col.indices.length, kept, tag);
+    assert.ok(kept > 0, tag);
+  }
+  const hos = new Set(CALLING_ROOMS.HOS.model().subMeshes.map((s) => s.textureRecord));
+  for (const r of [ROOM_TEX.stone, ROOM_TEX.floor, ROOM_TEX.loom, ROOM_TEX.banner, ROOM_TEX.webStone, ROOM_TEX.door]) assert.ok(hos.has(r), `record ${r}`);
   for (const piece of CALLING_PIECES) sane(callingDoorModel(callingDoorRecord(piece.tag)));
   assert.equal(callingDoorRecord('HOS'), ROOM_TEX.doorHos);
-  assert.equal(callingDoorRecord('TACC'), ROOM_TEX.doorPlain);
+  assert.equal(callingDoorRecord('TACC'), RT.doorTacc);
+  assert.equal(callingDoorRecord('ZZZ'), ROOM_TEX.doorPlain);
 });
 
 test('the probe door is a piece the decorator would accept', () => {
@@ -59,17 +67,21 @@ function room(ctx, extra = {}) {
   return { r, said, placed, shown, leave: () => { live = null; } };
 }
 
-test('the room stands far below the hall, collides, lights itself and lowers the fall failsafe', () => {
-  const ctx = fakeCtx();
-  const { r } = room(ctx);
-  assert.equal(r.stand(ctx, 'TACC'), false);
-  assert.equal(r.stand(ctx, 'HOS'), true);
-  assert.equal(ctx.added.length, 1);
-  const m = ctx.added[0][3];
-  assert.deepEqual([m[12], m[13], m[14]], [5, 2 - CALLING_ROOM_DROP, -3]);
-  assert.equal(ctx.lights.length, ROOM_LIGHTS.length);
-  assert.ok(ctx.voidRescue.belowY < 2 - CALLING_ROOM_DROP);
-  assert.deepEqual(r.targets().map((x) => x.key).sort(), Object.values(CALLING_ROOM_KEYS).sort());
+test('each room stands far below the hall, collides, lights itself and lowers the fall failsafe', () => {
+  for (const [tag, def] of Object.entries(CALLING_ROOMS)) {
+    const ctx = fakeCtx();
+    const { r } = room(ctx);
+    assert.equal(r.stand(ctx, 'ZZZ'), false);
+    assert.equal(r.stand(ctx, tag), true, tag);
+    assert.equal(ctx.added.length, 1);
+    const m = ctx.added[0][3];
+    assert.deepEqual([m[12], m[13], m[14]], [5, 2 - CALLING_ROOM_DROP, -3]);
+    assert.equal(ctx.lights.length, def.lights.length, tag);
+    assert.ok(ctx.voidRescue.belowY < 2 - CALLING_ROOM_DROP);
+    const keys = r.targets().map((x) => x.key).sort();
+    assert.deepEqual(keys, [...Object.values(CALLING_ROOM_KEYS), ...def.pieces.map((p) => p.key)].sort(), tag);
+    for (const p of def.pieces) assert.ok(r.hoverName(p.key)?.title, `${tag} ${p.key}`);
+  }
 });
 
 test('the calling door takes its presser in, and the way out lands in front of the door', () => {
@@ -96,8 +108,8 @@ test('a room whose interior has gone answers nothing', () => {
   r.stand(ctx, 'HOS');
   leave();
   assert.deepEqual(r.targets(), []);
-  assert.equal(r.press(CALLING_ROOM_KEYS.loom), false);
-  assert.equal(r.hoverName(CALLING_ROOM_KEYS.loom), null);
+  assert.equal(r.press('calling:loom'), false);
+  assert.equal(r.hoverName('calling:loom'), null);
 });
 
 test('Rena talks and the Loom and ledger read with no service', () => {
@@ -109,8 +121,8 @@ test('Rena talks and the Loom and ledger read with no service', () => {
   assert.ok(w.lines.length && w.options.some((o) => o.code === 'KeyR'));
   w.options.find((o) => o.code === 'KeyR').action();
   assert.match(shown.at(-1).lines[0], /No threads/);
-  assert.equal(r.press(CALLING_ROOM_KEYS.loom), true);
-  assert.equal(r.press(CALLING_ROOM_KEYS.ledger), true);
+  assert.equal(r.press('calling:loom'), true);
+  assert.equal(r.press('calling:ledger'), true);
   assert.match(shown.at(-1).lines[0], /cipher/);
   for (const topic of ['who', 'loom', 'house', 'greet']) assert.ok(renaLines(topic).every((l) => typeof l === 'string' && l.length > 0));
 });
@@ -129,14 +141,3 @@ test('the Loom reads the threads, strongest first, and paints one per region', (
   assert.deepEqual(ledgerLines({ chronicle: { chapter: 0, log: [], chapters: [{ n: 1, title: 'Blessings of the Three' }] } }).at(-1), 'Next: Blessings of the Three.');
 });
 
-test('Rena\'s sprite stands on its bottom rows with clear air around her', () => {
-  const p = renaArt();
-  assert.equal(p.width, KEEPER_W);
-  assert.equal(p.height, KEEPER_H);
-  const alpha = (x, y) => p.data[(y * p.width + x) * 4 + 3];
-  assert.equal(alpha(0, 0), 0);
-  assert.equal(alpha(p.width - 1, 0), 0);
-  let feet = 0;
-  for (let x = 0; x < p.width; x++) if (alpha(x, p.height - 1)) feet++;
-  assert.ok(feet > 0);
-});
