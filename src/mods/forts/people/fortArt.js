@@ -29,12 +29,35 @@ const sheetOf = (/** @type {number} */ id) => {
   if (!sheets.has(id)) sheets.set(id, fetchBytes(`${ART}${id}.png`).then(decodePng).catch((e) => { sheets.delete(id); throw e; }));
   return /** @type {Promise<any>} */ (sheets.get(id));
 };
-/** A frame cut from its sheet, top-down RGBA as decodePng gives. */
-async function frameOf(/** @type {number} */ id, /** @type {number[]} */ [, , x, y, w, h]) {
+/**
+ * The record scale a kind is drawn at (Daggerfall's -256..256 billboard scale, as rmbFlats.js scaledBillboardSize reads
+ * it). The mod's frames carry none and come in two sizes (about 100 px and about 140 px tall), so drawn at their own
+ * pixels a soldier stood about 1.2 times and a lord about 1.65 times the classic enemy it is built on. Each kind is
+ * shrunk so its record 0 stands as tall as that enemy's record 0 as Daggerfall draws it (the Knight's 115 px at
+ * scale -70, 84 px drawn). It is never grown: the hound stays smaller than the sabre-tooth tiger it is built on.
+ * @param {number} archive the classic archive of the enemy the kind is built on @param {number} fortHeight the kind's tallest record-0 frame
+ * @param {{ classicRgba: Function, classicScale: Function }} ctx the derive context
+ */
+async function kindScale(archive, fortHeight, ctx) {
+  const pic = await ctx.classicRgba(archive, 0).catch(() => null), sc = await ctx.classicScale(archive, 0).catch(() => null);
+  if (!pic?.height || !fortHeight) return null;
+  return fortScale(pic.height, sc?.height ?? 0, fortHeight);
+}
+/** The billboard scale that draws a `fortHeight` px frame as tall as a classic `height` px record at scale `scale`, never above 0. */
+export function fortScale(/** @type {number} */ height, /** @type {number} */ scale, /** @type {number} */ fortHeight) {
+  const target = height + Math.trunc(height * (scale / 256));
+  const s = Math.min(0, Math.round((target / fortHeight - 1) * 256));
+  return s ? { width: s, height: s } : null;
+}
+/** @type {Map<number, Promise<{ width: number, height: number } | null>>} */
+const scales = new Map();
+/** A frame cut from its sheet, top-down RGBA as decodePng gives, with its kind's record scale. */
+async function frameOf(/** @type {number} */ id, /** @type {number[]} */ [, , x, y, w, h], /** @type {(() => Promise<any>) | null} */ scaleOf = null) {
   const img = await sheetOf(id);
   const out = new Uint8Array(w * h * 4);
   for (let r = 0; r < h; r++) out.set(img.data.subarray(((y + r) * img.width + x) * 4, ((y + r) * img.width + x + w) * 4), r * w * 4);
-  return { width: w, height: h, data: out };
+  const scale = scaleOf ? await scaleOf() : null;
+  return { width: w, height: h, data: out, ...(scale ? { scale } : {}) };
 }
 
 /** The classic class (or monster) each kind's career is read from. */
@@ -69,10 +92,16 @@ export function installFortPeople(o = {}) {
     for (const id of fortKindIds()) {
       const kind = fortKind(id), sheet = index[String(kind?.role === 'outlaw' ? id - (1481 - 1269) : id)];
       if (!kind || !sheet) continue;
+      const base = ENEMY_BASICS[String(MOBILE_TYPES[kind.base])];
+      const classic = kind.female ? base?.femaleTexture : base?.maleTexture;
+      const tallest = Math.max(0, ...sheet.f.filter((fr) => fr[0] === 0).map((fr) => fr[5]));
       for (const fr of sheet.f) {
         const sheetId = kind.role === 'outlaw' ? id - (1481 - 1269) : id;
         entries.push({ archive: kind.archive, record: fr[0], frame: fr[1], map: 'Albedo', standIn: true, readOnly: true,
-          fileName: `fort-${id}_${fr[0]}-${fr[1]}`, build: () => frameOf(sheetId, fr) });
+          fileName: `fort-${id}_${fr[0]}-${fr[1]}`, build: (/** @type {any} */ ctx) => frameOf(sheetId, fr, Number.isFinite(classic) && ctx ? () => {
+            if (!scales.has(kind.archive)) scales.set(kind.archive, kindScale(/** @type {number} */ (classic), tallest, ctx));
+            return /** @type {Promise<any>} */ (scales.get(kind.archive));
+          } : null) });
       }
     }
     addVendorTextures(entries);

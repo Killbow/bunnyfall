@@ -39,7 +39,9 @@ the plan's brigands or orcs, a named lord (a leveled champion), Bodius at his fo
 and caged prisoners. Cage levers open from the hover broker.
 
 A lord's corpse holds his spoils and his head (item 42000, `fortHeads.js`). The Bounty Warden (`bountyWarden.js`) is an
-extra person in the Hunters' Lodge and pays 800-1600 gold (Mercantile, Lodge rank) plus 3-6 Welkynd Shards a head.
+extra person in the Hunters' Lodge, drawn with the classic flat 182/45, and pays 800-1600 gold (Mercantile, Lodge rank)
+plus 3-6 Welkynd Shards a head. The mod's frames carry no billboard scale, so `fortArt.js` gives each kind the scale
+that stands its record 0 as tall as its base enemy's (shrink only).
 
 Ballistas are Dungeon Systems' (`fortBallistas.js`), crewed through `setCrew`. `townSoldiers.js` walks soldiers in city
 streets. Prisoners' rewards and contracts are hooks for the quests phase.
