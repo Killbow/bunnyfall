@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Fix: The Unfinished Song: Odile's rhythm duel now plays on a press of your attack button (right click by default), judged the moment you press it, with your weapon drawn or not. Before, only the hit of a full weapon swing counted, which lands too late to ever be on the beat. The song's panel now shows from the moment you arrive, says which button to press, and lights the line when it is time to press it.
+- Fix: Picking "From the top" with Odile (and the "try again" answers in the other Legend chapters) now takes you back into the fight. Before, it did nothing once you had left.
 - New: Forts of Daggerfall traps (off for now, each group with its own setting). Turned on, raider forts can have murder holes over the gate, rotten wall walks and floorboards, caltrops, barrels rolled down the wall stair, dart plates, hanging logs and powder kegs you can use against the garrison, and a hidden cache behind a false wall. Forts get back ways in (posterns, ropes, breaches), styled cellar entrances that may be boarded shut, a portcullis worked from winches, and ladders that can snap. Hidden plates can be noticed when near, and disarmed in Steal mode.
 
 ## 2026-12-12
