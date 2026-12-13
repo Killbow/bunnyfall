@@ -67,6 +67,14 @@ export class Table {
     return this.columns[this.columnIndexDict.get(columnName)].values[valueIndex];
   }
 
+  // Table.SetValue (DFU): one cell of an existing row. Forts of Daggerfall points its fixed place rows at a fort this way.
+  setValue(columnName, key, value) {
+    if (!this.hasColumn(columnName)) throw new Error(`SetValue() columnName '${columnName}' does not exist.`);
+    if (!this.hasValue(key)) throw new Error(`SetValue() key '${key}' does not exist.`);
+    const valueIndex = this.columns[this.primaryColumnIndex].keyIndexDict.get(key);
+    this.columns[this.columnIndexDict.get(columnName)].values[valueIndex] = String(value);
+  }
+
   getInt(columnName, key) {
     return intTryParse(this.getValue(columnName, key)) ?? -1;
   }

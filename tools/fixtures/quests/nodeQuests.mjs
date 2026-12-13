@@ -1,9 +1,10 @@
 // Node helpers for quest tests: the vendored tables loaded once, and a machine that knows the new quest actions.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadQuestTables } from '../../../src/systems/quest/tables.js';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 let loaded = false;
 export function loadTables() {
   if (loaded) return;
@@ -37,6 +38,8 @@ import { legendActionTemplates } from '../../../src/systems/legend/legendActions
 import { legendWatchTemplates } from '../../../src/systems/legend/legendWatchActions.js';
 import { LeaveShip } from '../../../src/systems/naval/warmAshesShips.js';
 import { questActionsExtensionTemplates } from '../../../src/systems/quest/questActionsExtension.js';
+import { fortQuestActionTemplates } from '../../../src/mods/forts/quests/fortQuestActions.js';
+import { fortMainQuestActionTemplates } from '../../../src/mods/forts/quests/fortMainQuestActions.js';
 export function installGameActions(machine) {
   for (const template of questlineActionTemplates()) machine.registerAction(template);
   for (const template of vampireActionTemplates()) machine.registerAction(template);
@@ -45,4 +48,6 @@ export function installGameActions(machine) {
   installQuestActions(machine);
   machine.registerAction(new LeaveShip(null));
   for (const template of questActionsExtensionTemplates()) machine.registerAction(template);
+  for (const template of fortQuestActionTemplates()) machine.registerAction(template);
+  for (const template of fortMainQuestActionTemplates()) machine.registerAction(template);
 }

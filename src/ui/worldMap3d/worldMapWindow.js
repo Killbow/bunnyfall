@@ -21,6 +21,8 @@ import { collectMarks, feedRows, tradeLayer, dangerMask, blightOutline, blightMa
 import { findRoadRoute, routeNotes, foldQuiet } from './worldMapRoute.js';
 import { LAYER_GROUPS, ALL_LAYERS, PRESETS, presetOf, groupLabel, layerLabel, presetLabel, LAYER_ICON, LAYER_COLOUR, MARK_COLOUR, iconSvg } from './worldMapLayers.js';
 import { WORLD_MAP_CSS } from './worldMapStyle.js';
+import { suggestPlaces, splitMatch } from './worldMapFind.js';
+import { EVENT_FILTERS, filterShows, filterCounts, eventSections, clusterUnits, filterLabel, sectionLabel, eventKindLabel } from './worldMapEvents.js';
 import { createWorldMapTravel, WORLD_MAP_TRAVEL_CSS } from './worldMapTravel.js';
 import { collectLive, createWorldMapFx } from './worldMapFx.js';
 import { wildInk } from '../wildMapInk.js';
@@ -40,7 +42,9 @@ const LABELS_MAX = 140;
 const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight: '#c387e0', raid: '#ff6b82', engine: '#ff7a5c', fest: '#5fd0c8', gate: '#a993ff', zone: '#f08a62', quest: '#e0a335' });
 
 /** Session memory: the layers and the view survive a close. */
-const session = { on: /** @type {Set<string>|null} */ (null), mode3d: true, pitch: 48 * Math.PI / 180 };
+const session = { on: /** @type {Set<string>|null} */ (null), mode3d: true, pitch: 48 * Math.PI / 180, open: new Set(['around']), filter: 'all', noted: false };
+/** Layers the map opens without, so events stand out; the Map layers panel turns them on. */
+const QUIET_BY_DEFAULT = Object.freeze(['village', 'home', 'temple', 'graveyard']);
 /** @type {{ key: string, model: any, base: HTMLCanvasElement|null, scale: number }|null} */
 let modelCache = null;
 
@@ -64,34 +68,33 @@ export function createWorldMapWindow(deps) {
   const root = el('div', 'wm'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('worldMap.title', 'The Iliac Bay')); host.append(root);
   root.innerHTML = `
     <header class="wm-top">
-      <div><span class="wm-eyebrow">${esc(t('worldMap.eyebrow', 'World map'))}</span><h1>${esc(t('worldMap.title', 'The Iliac Bay'))}</h1></div>
-      <label class="wm-search">${iconSvg('search')}<input class="wm-q" list="wm-places" placeholder="${esc(t('worldMap.find', 'Find a place'))}" autocomplete="off" aria-label="${esc(t('worldMap.find', 'Find a place'))}"></label>
-      <datalist id="wm-places"></datalist>
+      <div class="wm-search">${iconSvg('search')}<input class="wm-q" role="combobox" aria-expanded="false" aria-controls="wm-sugg" aria-autocomplete="list" placeholder="${esc(t('worldMap.findLong', 'Find a city, town, dungeon or temple'))}" autocomplete="off" aria-label="${esc(t('worldMap.find', 'Find a place'))}"><ul class="wm-sugg" id="wm-sugg" role="listbox" hidden></ul></div>
+      <div class="wm-chips" role="group" aria-label="${esc(t('worldMap.filters', 'Show events'))}"></div>
+      <div class="wm-topacts"><button class="wm-act wm-layb" type="button" aria-expanded="false">${iconSvg('layers')}${esc(t('worldMap.layers', 'Map layers'))}</button>
       ${overworldShown ? `<button class="wm-act wm-over" type="button">${iconSvg('overworld')}${esc(TRAVEL_VIEW_BUTTON)}</button>` : ''}
-      <button class="wm-act wm-parch" type="button">${iconSvg('parchment')}${esc(t('worldMap.parchment', 'Parchment map'))}</button>
-      <button class="wm-act wm-close" type="button">${iconSvg('close')}${esc(t('worldMap.close', 'Close'))}</button>
+      <button class="wm-act wm-close" type="button">${iconSvg('close')}${esc(t('worldMap.close', 'Close'))}</button></div>
     </header>
-    <aside class="wm-layers"><div><p class="wm-h">${esc(t('worldMap.showMe', 'Show me'))}</p><div class="wm-presets"></div></div><div class="wm-groups" style="display:flex;flex-direction:column;gap:16px"></div></aside>
+    <aside class="wm-list" aria-label="${esc(t('worldMap.events', 'Events'))}"></aside>
     <main class="wm-stage">
       <canvas class="wm-canvas"></canvas><canvas class="wm-fx"></canvas><div class="wm-ov"></div>
       <div class="wm-loading">${esc(t('worldMap.loading', 'Unrolling the map…'))}</div>
       <svg class="wm-compass" viewBox="-31 -31 62 62" role="button" aria-label="${esc(t('worldMap.north', 'Face north'))}"><circle r="28" fill="#ffe9b0" stroke="#23170c" stroke-width="3"/><g class="wm-needle"><path d="M0 -23 L6 0 L0 4 L-6 0Z" fill="#d23b2a" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/><path d="M0 23 L6 0 L0 -4 L-6 0Z" fill="#6b5a44" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/></g></svg>
       <div class="wm-ctrl">
-        <div class="wm-seg" role="group" aria-label="${esc(t('worldMap.view', 'Map view'))}"><button class="wm-flat" type="button">${esc(t('worldMap.flat', 'Flat'))}</button><button class="wm-3d" type="button">3D</button></div>
-        <label class="wm-tilt">${esc(t('worldMap.tilt', 'Tilt'))} <input class="wm-tiltin" type="range" min="25" max="80" value="48"></label>
-        <button class="wm-ib wm-rl" type="button" aria-label="${esc(t('worldMap.turnLeft', 'Turn left'))}">${iconSvg('turnL')}</button>
-        <button class="wm-ib wm-rr" type="button" aria-label="${esc(t('worldMap.turnRight', 'Turn right'))}">${iconSvg('turnR')}</button>
         <button class="wm-ib wm-zin" type="button" aria-label="${esc(t('worldMap.zoomIn', 'Zoom in'))}">${iconSvg('plus')}</button>
         <button class="wm-ib wm-zout" type="button" aria-label="${esc(t('worldMap.zoomOut', 'Zoom out'))}">${iconSvg('minus')}</button>
         <button class="wm-ib wm-me" type="button" aria-label="${esc(t('worldMap.toMe', 'Back to me'))}">${iconSvg('me')}</button>
+        <div class="wm-seg" role="group" aria-label="${esc(t('worldMap.view', 'Map view'))}"><button class="wm-flat" type="button">${esc(t('worldMap.flat', 'Flat'))}</button><button class="wm-3d" type="button">3D</button><button class="wm-parch" type="button">${esc(t('worldMap.parchmentShort', 'Parchment'))}</button></div>
       </div>
-      <div class="wm-note">${esc(t('worldMap.help', 'Drag to move · scroll to zoom · right-drag to turn and tilt · click a place'))}</div>
+      <div class="wm-note"${session.noted ? ' hidden' : ''}>${esc(t('worldMap.helpPins', 'Drag to move · scroll to zoom · right-drag to turn and tilt · click a pin or a place'))}</div>
+      <section class="wm-card" aria-live="polite" hidden></section>
+      <aside class="wm-layers" hidden><p class="wm-h">${esc(t('worldMap.showMe', 'Show me'))}</p><div class="wm-presets"></div><div class="wm-groups"></div></aside>
       <div class="wm-tip" hidden></div>
-    </main>
-    <aside class="wm-side"><section class="wm-journey" aria-live="polite"></section>
-      <section><span class="wm-eyebrow">${esc(t('worldMap.rightNow', 'Right now'))}</span><h2>${esc(t('worldMap.across', 'Across the Bay'))}</h2><div class="wm-tabs"></div><ol class="wm-feed"></ol></section></aside>`;
+    </main>`;
   const $ = (s) => /** @type {HTMLElement} */ (root.querySelector(s));
-  const stage = $('.wm-stage'), canvas = /** @type {HTMLCanvasElement} */ ($('.wm-canvas')), ov = $('.wm-ov'), tip = $('.wm-tip'), J = $('.wm-journey');
+  const stage = $('.wm-stage'), canvas = /** @type {HTMLCanvasElement} */ ($('.wm-canvas')), ov = $('.wm-ov'), tip = $('.wm-tip'), J = $('.wm-card');
+  const layersEl = $('.wm-layers'), layB = $('.wm-layb');
+  const setLayers = (/** @type {boolean} */ open) => { layersEl.hidden = !open; layB.setAttribute('aria-expanded', String(open)); };
+  layB.onclick = () => setLayers(layersEl.hidden === true);
 
   const close = (after = null) => {
     if (fired) return;
@@ -102,7 +105,8 @@ export function createWorldMapWindow(deps) {
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/** @type {HTMLElement} */ (e.target)?.tagName === 'INPUT' && e.key !== 'Escape') return;
-    if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key === 'Escape' && /** @type {HTMLElement} */ (e.target)?.classList?.contains('wm-q') && root.querySelector('.wm-sugg:not([hidden])')) return;
+    if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); if (!layersEl.hidden) setLayers(false); else close(); return; }
     if (e.code === 'KeyO' && overworldShown) { e.preventDefault(); e.stopPropagation(); close(toOverworld); }
   };
   globalThis.addEventListener('keydown', onKey, { capture: true });
@@ -136,7 +140,7 @@ export function createWorldMapWindow(deps) {
 
   /** @param {any} m @param {any} art @param {HTMLCanvasElement} base @param {number} scale */
   function ready(m, art, base, scale) {
-    const on = session.on ?? new Set(ALL_LAYERS); session.on = on;
+    const on = session.on ?? new Set(ALL_LAYERS.filter((k) => !QUIET_BY_DEFAULT.includes(k))); session.on = on;
     const size = { width: m.w, height: m.h };
     const ox = m.w / 2, oz = m.h / 2;
     const placeAt = new Map(), byMapId = new Map();
@@ -202,7 +206,7 @@ export function createWorldMapWindow(deps) {
 
     // overlay items
     const measure = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
-    let sel = /** @type {any} */ (null), route = /** @type {any} */ (null), avoid = false;
+    let sel = /** @type {any} */ (null), route = /** @type {any} */ (null), avoid = false, selKey = /** @type {string|null} */ (null);
     const items = [];
     for (const p of m.places) {
       const label = PLACE_LABEL[p.kind];
@@ -214,6 +218,8 @@ export function createWorldMapWindow(deps) {
     const seenAt = new Map();
     for (const mk of marks) { const k = `${mk.px},${mk.py}`, n = stacks.get(k), i = seenAt.get(k) ?? 0; seenAt.set(k, i + 1);
       items.push({ kind: 'marker', mk, x: mk.ax != null ? mk.ax - 0.5 : mk.px, y: mk.ay != null ? mk.ay - 0.5 : mk.py, pri: -1, h: 28, w: 28, dx: (i - (n - 1) / 2) * 30, dy: -34, center: true, el: null }); }
+    /** @type {Map<string, any>} */ const byKey = new Map(), stackItems = new Map();
+    for (const it of items) if (it.kind === 'marker') { byKey.set(it.mk.key, it); const k = `${it.mk.px},${it.mk.py}`; (stackItems.get(k) ?? stackItems.set(k, []).get(k)).push(it); }
     items.push({ kind: 'you', x: me.x, y: me.y, pri: -2, h: 34, w: 34, dx: 0, dy: -36, center: true, el: null });
     items.sort((a, b) => a.pri - b.pri);
     const showTip = (title, lines, anchor) => {
@@ -257,8 +263,9 @@ export function createWorldMapWindow(deps) {
       } else {
         const mk = it.mk; e = el('button', `wm-mk${mk.hot ? ' wm-hot' : ''}`, iconSvg(mk.type)); e.type = 'button';
         e.style.background = mk.colour ?? MARK_COLOUR[mk.type]; e.style.color = mk.colour ?? MARK_COLOUR[mk.type]; e.setAttribute('aria-label', mk.title);
-        e.onpointerenter = () => showTip(mk.title, mk.lines, e); e.onpointerleave = hideTip;
-        e.onclick = () => { const p = placeAt.get(mk.py * m.w + mk.px); if (p) selectPlace(p, true); else flyTo(mk.px, mk.py, Math.min(cam.dist, 200)); };
+        if (mk.type === 'quest') e.insertAdjacentHTML('beforeend', `<span class="wm-mkl">${esc(mk.title)}</span>`);
+        e.onpointerenter = () => { showTip(mk.title, mk.lines, e); linkRow(mk.key, true); }; e.onpointerleave = () => { hideTip(); linkRow(mk.key, false); };
+        e.onclick = () => openEvent({ key: mk.key, type: mk.type, px: mk.px, py: mk.py, title: mk.title, sub: mk.lines[0] ?? '', when: mk.when ?? '', hot: mk.hot }, false);
       }
       ov.append(e); it.el = e; if (it.kind === 'region' || it.kind === 'chip') it.w = e.offsetWidth; return e;
     };
@@ -279,15 +286,42 @@ export function createWorldMapWindow(deps) {
     let pins = [];
     const layerOn = (k) => on.has(k);
     const drawFx = (now) => fx.draw({ P: (x, y) => toScreen(x - 0.5, y - 0.5, 1), live, layerOn, time: now / 1000, dist: cam.dist, pins });
+    /** @type {HTMLElement[]} */ const cluEls = [];
+    const makeCluster = () => {
+      const e = el('button', 'wm-mk wm-clu'); e.type = 'button';
+      e.onclick = () => { const x = Number(e.dataset.x), y = Number(e.dataset.y); anim({ tx: W(x), tz: Z(y), dist: Math.max(DIST_MIN, cam.dist / 2.6) }, 600); };
+      ov.append(e); return e;
+    };
+    // a list row and its pin light up together
+    const linkPin = (/** @type {string} */ key, /** @type {boolean} */ lit) => byKey.get(key)?.el?.classList.toggle('wm-hl', lit);
+    const linkRow = (/** @type {string} */ key, /** @type {boolean} */ lit) => [...root.querySelectorAll('.wm-fi')].find((b) => /** @type {HTMLElement} */ (b).dataset.key === key)?.classList.toggle('wm-hl', lit);
     function layout() {
       const w = viewWidth, h = viewHeight, CELL = 80, grid = new Map(); let placed = 0;
       pins = [];
       const cells = (b, f) => { for (let gx = Math.floor(b[0] / CELL); gx <= Math.floor(b[2] / CELL); gx++) for (let gy = Math.floor(b[1] / CELL); gy <= Math.floor(b[3] / CELL); gy++) if (f(`${gx},${gy}`)) return true; return false; };
       const hit = (b) => cells(b, (k) => (grid.get(k) ?? []).some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]));
       const add = (b) => cells(b, (k) => { (grid.get(k) ?? grid.set(k, []).get(k)).push(b); return false; });
+      // Pins that crowd one spot on screen join one numbered pin; pins on one pixel stay spread side by side. Close in
+      // as far as the camera goes, every pin stands alone.
+      const grouped = new Set(), clusters = [];
+      if (cam.dist > DIST_MIN * 1.05) {
+        const units = [];
+        for (const list of stackItems.values()) {
+          const live = list.filter((it) => visible(it)); if (!live.length) continue;
+          const [px, py, z] = toScreen(live[0].x, live[0].y); if (!(z < 1) || px < -40 || py < -40 || px > w + 40 || py > h + 40) continue;
+          units.push({ sx: px, sy: py, live });
+        }
+        for (const g of clusterUnits(units)) {
+          if (g.length < 2) continue;
+          const us = g.map((k) => units[k]), all = us.flatMap((u) => u.live);
+          all.forEach((it) => grouped.add(it));
+          clusters.push({ sx: us.reduce((a, u) => a + u.sx, 0) / us.length, sy: us.reduce((a, u) => a + u.sy, 0) / us.length,
+            x: all.reduce((a, it) => a + it.x, 0) / all.length, y: all.reduce((a, it) => a + it.y, 0) / all.length, n: all.length, type: all[0].mk.type });
+        }
+      }
       for (const it of items) {
         const force = it.kind === 'marker' || it.kind === 'you' || it.p === sel || it.p === homePlace;
-        let show = (force || placed < LABELS_MAX) && visible(it), sx = 0, sy = 0, gx = 0, gy = 0;
+        let show = (force || placed < LABELS_MAX) && visible(it) && !grouped.has(it), sx = 0, sy = 0, gx = 0, gy = 0;
         if (show) { const [px, py, z] = toScreen(it.x, it.y); if (!(z < 1) || px < -80 || py < -50 || px > w + 80 || py > h + 50) show = false; gx = px; gy = py; sx = px + it.dx; sy = py + it.dy; }
         if (show) {
           if (!it.el) makeEl(it);
@@ -298,8 +332,18 @@ export function createWorldMapWindow(deps) {
         if (it.el.style.display === 'none') it.el.style.display = '';
         it.el.style.transform = it.kind === 'marker' || it.kind === 'you' ? `translate(${sx}px,${sy}px)` : it.center ? `translate(${sx - it.w / 2}px,${sy - it.h / 2}px)` : `translate(${sx}px,${sy - it.h / 2}px)`;
         if (it.kind === 'label') it.el.classList.toggle('wm-sel', it.p === sel);
+        if (it.kind === 'marker') it.el.classList.toggle('wm-dimmed', !filterShows(session.filter, it.mk.type));
+        if (it.kind === 'chip') it.el.classList.toggle('wm-dimmed', !filterShows(session.filter, 'rumour'));
         if (it.kind === 'marker' || it.kind === 'you') pins.push({ bx: sx, by: sy + it.h / 2, gx, gy, colour: it.kind === 'you' ? '#c0392b' : it.mk.colour ?? MARK_COLOUR[it.mk.type] ?? '#e9e4d9' });
       }
+      clusters.forEach((c, k) => {
+        const e = cluEls[k] ?? (cluEls[k] = makeCluster());
+        e.style.display = ''; e.textContent = String(c.n); e.dataset.x = String(c.x); e.dataset.y = String(c.y);
+        e.setAttribute('aria-label', t('worldMap.cluster', '{n} events here: zoom in', { n: c.n }));
+        e.style.transform = `translate(${c.sx}px,${c.sy - 34}px)`;
+        pins.push({ bx: c.sx, by: c.sy - 34 + 14, gx: c.sx, gy: c.sy, colour: MARK_COLOUR[c.type] ?? MARK_COLOUR.trade });
+      });
+      for (let k = clusters.length; k < cluEls.length; k++) cluEls[k].style.display = 'none';
       let d = '';
       if (route) { let pen = false; route.pts.forEach((i, k) => { if (k % 2 && k !== route.pts.length - 1) return; const [px, py, z] = toScreen(i % m.w, (i / m.w) | 0, 1); if (!(z < 1)) { pen = false; return; } d += `${pen ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`; pen = true; }); }
       for (const p of rsvg.children) p.setAttribute('d', d);
@@ -317,13 +361,14 @@ export function createWorldMapWindow(deps) {
     // journey card
     const dayText = (min) => (min < 24 * 60 ? t('worldMap.hours', '{n} h', { n: Math.max(1, Math.round(min / 60)) }) : t('worldMap.days', '{n} days', { n: travelDays(min) }));
     const holdName = (k) => territories[k]?.name ?? '';
-    const intro = () => { J.innerHTML = `<div class="wm-intro"><span class="wm-eyebrow">${esc(t('worldMap.plan', 'Plan a journey'))}</span><h2>${esc(homePlace ? t('worldMap.youAreIn', 'You are in {place}', { place: homePlace.name }) : t('worldMap.youAreOut', 'You are on the road'))}</h2>
-      <p>${esc(t('worldMap.introText', 'Pick a place on the map, in the search box or in the list below to see the way there by road, how long it takes, the trouble on the road, and what is waiting when you arrive.'))}</p></div>`; };
+    // With nothing picked, the card is away and the map has the room.
+    const intro = () => { J.hidden = true; J.innerHTML = ''; selKey = null; markRow(); };
+    const regionAt = (x, y) => m.regions[m.region[y * m.w + x]]?.name ?? '';
     // An interrupted journey, as the Held Map asks on opening (heldMap.js _top 'resume'): go on, not now, or forget it.
     const resumeCard = () => {
       const to = deps.travelOptions?.();
       if (!to?.destinationName || to.isTravelActive || typeof deps.onResumeTravel !== 'function') return false;
-      J.innerHTML = `<div class="wm-intro"><span class="wm-eyebrow">${esc(t('worldMap.resumeHead', 'Journey interrupted'))}</span><h2>${esc(to.destinationName)}</h2>
+      J.hidden = false; J.innerHTML = `<div class="wm-intro"><span class="wm-eyebrow">${esc(t('worldMap.resumeHead', 'Journey interrupted'))}</span><h2>${esc(to.destinationName)}</h2>
         <p>${esc(resumePrompt(to.destinationName))}</p></div>
         <div class="wm-acts"><button class="wm-act wm-primary" type="button" data-rs="go">${esc(t('heldMap.resume', 'Resume'))}</button><button class="wm-act" type="button" data-rs="no">${esc(t('heldMap.notNow', 'Not now'))}</button>${typeof deps.onForgetTravel === 'function' ? `<button class="wm-act" type="button" data-rs="forget">${esc(t('heldMap.forgetIt', 'Forget it'))}</button>` : ''}</div>`;
       const on = (/** @type {string} */ k, /** @type {() => void} */ fn) => { const b = /** @type {HTMLElement|null} */ (J.querySelector(`[data-rs="${k}"]`)); if (b) b.onclick = fn; };
@@ -333,23 +378,26 @@ export function createWorldMapWindow(deps) {
       on('forget', () => { deps.onForgetTravel(); intro(); });
       return true;
     };
-    function renderPlace(p) {
+    /** @param {any} p @param {any} [ev] the event picked there, shown at the card's head */
+    function renderPlace(p, ev = null) {
       route = p === homePlace || !m.paths ? null : findRoadRoute(m.paths, m.w, m.h, me, p, { avoid: avoid ? danger : null }); redraw();
       const terr = territories.filter((tr) => Math.hypot(p.x + 0.5 - tr.x, p.y + 0.5 - tr.y) <= tr.r);
-      let html = `<span class="wm-eyebrow">${esc(kindWord(p.kind))} · ${esc(p.regionName)}</span><h2>${esc(p.name)}</h2><div class="wm-sub">`
-        + (terr.length ? terr.map((tr) => `<span class="wm-tag" style="border-color:${esc(tr.ring ?? tr.fill)};color:#f2d6cf">${iconSvg('company')}${esc(tr.name)}</span>`).join('') : `<span>${esc(t('worldMap.freeLand', 'Free land'))}</span>`)
-        + (trade.invested.has(p.region) ? `<span class="wm-tag" style="border-color:#b07c14;color:#f0d38a">${iconSvg('trade')}${esc(t('worldMap.yourLink', 'Your trade link'))}</span>` : '') + '</div>';
+      let html = ev ? `<span class="wm-eyebrow">${esc(eventKindLabel(ev.type))} · ${esc(p.name)}</span><h2>${esc(ev.title)}</h2>`
+          + (ev.when ? `<p class="wm-evwhen${ev.hot ? ' wm-hotw' : ''}">${esc(ev.when)}</p>` : '')
+          + (ev.lines.length ? `<div class="wm-evlines">${ev.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '') + '<div class="wm-sub">'
+        : `<span class="wm-eyebrow">${esc(kindWord(p.kind))} · ${esc(p.regionName)}</span><h2>${esc(p.name)}</h2><div class="wm-sub">`
+        + (terr.length ? terr.map((tr) => `<span class="wm-tag" style="border-color:${esc(tr.ring ?? tr.fill)}">${iconSvg('company')}${esc(tr.name)}</span>`).join('') : `<span>${esc(t('worldMap.freeLand', 'Free land'))}</span>`)
+        + (trade.invested.has(p.region) ? `<span class="wm-tag" style="border-color:var(--ui-accent)">${iconSvg('trade')}${esc(t('worldMap.yourLink', 'Your trade link'))}</span>` : '') + '</div>';
       if (p === homePlace) html += `<p class="wm-sub" style="margin-top:10px">${esc(t('worldMap.here', 'This is where you are.'))}</p>`;
       else {
         const foot = calculateTravelTime(me, p, {}, deps.getClimateIndex), horse = calculateTravelTime(me, p, { hasHorse: true }, deps.getClimateIndex).minutes;
         const ship = foot.oceanPixels > 0 ? calculateTravelTime(me, p, { travelShip: true }, deps.getClimateIndex).minutes : null;
         const way = (k, v) => `<div class="wm-way"><div class="wm-k">${esc(k)}</div><div class="wm-v">${esc(v)}</div></div>`;
-        html += `<div class="wm-ways">${way(t('worldMap.foot', 'Foot'), dayText(foot.minutes))}${way(t('worldMap.horse', 'Horse'), dayText(horse))}${ship !== null ? way(t('worldMap.ship', 'Ship'), dayText(ship)) : ''}</div>`;
-        html += `<div class="wm-sub">${esc(t('worldMap.reckoning', 'Fast travel times, as the travel map reckons them.'))}${route ? ` ${esc(t('worldMap.roadKm', 'By road it is {km} km.', { km: Math.round(route.px * KM_PER_PX) }))}` : ''}</div>`;
+        html += `<div class="wm-ways">${way(t('worldMap.foot', 'Foot'), dayText(foot.minutes))}${way(t('worldMap.horse', 'Horse'), dayText(horse))}${ship !== null ? way(t('worldMap.ship', 'Ship'), dayText(ship)) : ''}${route ? way(t('worldMap.byRoad', 'By road'), t('worldMap.km', '{km} km', { km: Math.round(route.px * KM_PER_PX) })) : ''}</div>`;
         if (!route) html += `<p class="wm-sub">${esc(t('worldMap.noRoad', 'No road reaches {place} from here. The travel map can still take you, or a ship.', { place: p.name }))}</p>`;
         else {
           const dz = route.pts.some((i) => danger[i]);
-          html += `<label class="wm-opt"><input type="checkbox" class="wm-avoid" ${avoid ? 'checked' : ''}> ${esc(t('worldMap.avoid', 'Avoid dangerous roads'))}${dz ? ` <span style="color:#ff8d7d">${esc(t('worldMap.dangerOn', '(this way has some)'))}</span>` : ''}</label>`;
+          html += `<label class="wm-opt"><input type="checkbox" class="wm-avoid" ${avoid ? 'checked' : ''}> ${esc(t('worldMap.avoid', 'Avoid dangerous roads'))}${dz ? ` <span style="color:var(--ui-danger)">${esc(t('worldMap.dangerOn', '(this way has some)'))}</span>` : ''}</label>`;
           const stops = routeNotes(route, { w: m.w, region: hold, regionName: (k) => { const tr = territories[k]; return tr ? REGION_NAMES[m.region[Math.floor(tr.y) * m.w + Math.floor(tr.x)]] ?? '' : ''; }, ownerOf: (k) => (k === 255 ? null : { name: holdName(k) }),
             danger, blight: blightPx, placeAt, eventsAt: (q) => marks.filter((mk) => mk.px === q.x && mk.py === q.y && mk.type !== 'party').map((mk) => ({ kind: mk.type, text: `${mk.title}${mk.lines[0] ? `: ${mk.lines[0]}` : ''}` })), t });
           if (stops.length && stops[0].place === homePlace && !stops[0].notes.length) stops.shift();
@@ -363,24 +411,25 @@ export function createWorldMapWindow(deps) {
           html += '</ol>';
         }
       }
-      const here = marks.filter((mk) => mk.px === p.x && mk.py === p.y), rum = trade.rumours.filter((r) => r.place === p);
+      const here = marks.filter((mk) => mk.px === p.x && mk.py === p.y && mk.key !== ev?.key), rum = trade.rumours.filter((r) => r.place === p);
       if (here.length || rum.length) {
         html += `<div class="wm-box"><p class="wm-h" style="margin:0">${esc(t('worldMap.whenThere', 'When you get there'))}</p>`;
         for (const mk of here) html += `<div class="wm-row" style="color:${mk.colour ?? MARK_COLOUR[mk.type]}">${iconSvg(mk.type)}<span style="color:var(--bone,#e9e4d9)"><b>${esc(mk.title)}</b>${mk.lines.length ? ` · ${esc(mk.lines.join(' · '))}` : ''}</span></div>`;
         for (const r of rum) html += `<div class="wm-row" style="color:${MARK_COLOUR.trade}">${iconSvg('rumour')}<span style="color:var(--bone,#e9e4d9)">${esc(t('worldMap.wantsLine', 'Wants {good}, paying {pct}% over the usual price. Heard {when}.', { good: r.good, pct: r.pct, when: r.heard }))}</span></div>`;
         html += '</div>';
       }
-      html += `<div class="wm-acts">${p !== homePlace ? `<button class="wm-act wm-primary wm-go" type="button">${esc(t('worldMap.setOut', 'Set out'))}</button>` : ''}<button class="wm-act wm-clear" type="button">${esc(t('worldMap.clear', 'Clear'))}</button></div>`;
-      J.innerHTML = html;
-      /** @type {HTMLInputElement|null} */ (J.querySelector('.wm-avoid'))?.addEventListener('change', (e) => { avoid = /** @type {HTMLInputElement} */ (e.target).checked; renderPlace(p); });
+      html += `<div class="wm-acts">${p !== homePlace && !p.spot ? `<button class="wm-act wm-primary wm-go" type="button">${esc(t('worldMap.setOut', 'Set out'))}</button>` : ''}<button class="wm-act wm-clear" type="button">${esc(t('worldMap.clear', 'Clear'))}</button></div>`;
+      J.hidden = false; J.innerHTML = html;
+      /** @type {HTMLInputElement|null} */ (J.querySelector('.wm-avoid'))?.addEventListener('change', (e) => { avoid = /** @type {HTMLInputElement} */ (e.target).checked; renderPlace(p, ev); });
       /** @type {HTMLElement|null} */ (J.querySelector('.wm-go'))?.addEventListener('click', () => (typeof deps.onTravel === 'function' ? renderTravel(p) : close(() => deps.onSetOut?.(p))));
       /** @type {HTMLElement} */ (J.querySelector('.wm-clear')).onclick = () => { sel = null; route = null; redraw(); intro(); };
+      markRow();
     }
     // the travel card: the Held Map's choices and law, here (worldMapTravel.js); Back returns to the place
     function renderTravel(p) {
       const card = createWorldMapTravel(deps, p);
       const draw = () => {
-        J.innerHTML = card.html();
+        J.hidden = false; J.innerHTML = card.html();
         J.querySelectorAll('[data-tv-key]').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const d = /** @type {HTMLElement} */ (b).dataset; card.choose(d.tvKey ?? '', d.tvVal === '1'); draw(); }; });
         const act = (/** @type {string} */ k, /** @type {() => void} */ fn) => { const b = /** @type {HTMLElement|null} */ (J.querySelector(`[data-tv="${k}"]`)); if (b) b.onclick = fn; };
         const go = (/** @type {boolean} */ ill) => {
@@ -398,15 +447,16 @@ export function createWorldMapWindow(deps) {
       sel = null; route = null; redraw();
       const inv = trade.invested.has(r.id), near = [...r.adj].some((q) => trade.invested.has(q));
       const towns = m.places.filter((p) => p.region === r.id && (p.kind === 'city' || p.kind === 'town')).slice(0, 18);
-      J.innerHTML = `<span class="wm-eyebrow">${esc(t('worldMap.region', 'Region'))}</span><h2>${esc(r.name)}</h2>
+      J.hidden = false; J.innerHTML = `<span class="wm-eyebrow">${esc(t('worldMap.region', 'Region'))}</span><h2>${esc(r.name)}</h2>
         <div class="wm-box"><p class="wm-h" style="margin:0">${esc(t('worldMap.tradeHere', 'Your trade here'))}</p><div class="wm-row" style="color:${MARK_COLOUR.trade}">${iconSvg('trade')}<span style="color:var(--bone,#e9e4d9)">${esc(inv ? t('worldMap.linked', 'Linked: sales here pay the linked rate.') : near ? t('worldMap.joins', 'Not linked. It borders your network: investing here would join it.') : t('worldMap.notNear', 'Not linked, and not next to your network yet.'))}</span></div></div>
-        <p class="wm-h" style="margin-top:14px">${esc(t('worldMap.citiesTowns', 'Cities and towns'))}</p><div class="wm-sub">${towns.length ? towns.map((p) => `<button class="wm-tag" style="border-color:#3a414b;cursor:pointer" data-go="${p.id}">${esc(p.name)}</button>`).join('') : `<span>${esc(t('worldMap.noneFound', 'None you have found yet.'))}</span>`}</div>
+        <p class="wm-h" style="margin-top:14px">${esc(t('worldMap.citiesTowns', 'Cities and towns'))}</p><div class="wm-sub">${towns.length ? towns.map((p) => `<button class="wm-tag" style="cursor:pointer" data-go="${p.id}">${esc(p.name)}</button>`).join('') : `<span>${esc(t('worldMap.noneFound', 'None you have found yet.'))}</span>`}</div>
         <div class="wm-acts"><button class="wm-act wm-clear" type="button">${esc(t('worldMap.clear', 'Clear'))}</button></div>`;
       J.querySelectorAll('[data-go]').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => selectPlace(m.places[Number(/** @type {HTMLElement} */ (b).dataset.go)], true); });
       /** @type {HTMLElement} */ (J.querySelector('.wm-clear')).onclick = intro;
     }
-    function selectPlace(p, fly) {
-      sel = p; renderPlace(p);
+    /** @param {any} p @param {boolean} fly @param {any} [ev] */
+    function selectPlace(p, fly, ev = null) {
+      sel = p; selKey = ev?.key ?? null; renderPlace(p, ev);
       if (route) {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const i of route.pts) { const x = i % m.w, y = (i / m.w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -414,18 +464,37 @@ export function createWorldMapWindow(deps) {
         anim({ tx: W((x0 + x1) / 2), tz: Z((y0 + y1) / 2), dist: Math.max(90, Math.min(maxDist, span)) }, 900);
       } else if (fly) flyTo(p.x, p.y, Math.min(cam.dist, 200));
     }
+    // An event, from the list or its pin: the card heads with it, then the way there as for its place. Away from any
+    // place it reads as a spot in its region, which the travel card cannot set out for.
+    function openEvent(row, fly) {
+      if (!row) return;
+      const mk = marks.find((x) => x.key === row.key);
+      const ev = { ...row, lines: mk?.lines ?? [row.sub].filter(Boolean) };
+      const p = placeAt.get(row.py * m.w + row.px) ?? { x: row.px, y: row.py, name: regionAt(row.px, row.py) || ev.title, regionName: regionAt(row.px, row.py), kind: 'spot', spot: true };
+      selectPlace(p, fly, ev);
+    }
 
-    // feed and layers
-    let tab = 'all';
-    const feed = feedRows(marks, trade, hideouts);
-    const renderFeed = () => {
-      $('.wm-tabs').innerHTML = [['all', t('worldMap.tab.all', 'All')], ['trouble', t('worldMap.tab.trouble', 'Trouble')], ['trade', t('worldMap.tab.trade', 'Trade')], ['people', t('worldMap.tab.people', 'People')]]
-        .map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('');
-      root.querySelectorAll('.wm-tabs button').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { tab = /** @type {HTMLElement} */ (b).dataset.t ?? 'all'; renderFeed(); }; });
-      const list = feed.filter((f) => tab === 'all' || f.group === tab);
-      $('.wm-feed').innerHTML = list.length ? list.map((f, k) => `<li><button class="wm-fi" type="button" data-k="${k}"><span class="wm-dot" style="background:${MARK_COLOUR[f.type] ?? '#555'}">${iconSvg(f.type)}</span><span class="wm-t">${esc(f.title)}<small>${esc(f.sub)}</small></span><span class="wm-when${f.hot ? ' wm-hotw' : ''}">${esc(f.when)}</span></button></li>`).join('')
-        : `<li class="wm-empty">${esc(t('worldMap.quiet', 'All quiet across the Bay.'))}</li>`;
-      root.querySelectorAll('.wm-fi').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const f = list[Number(/** @type {HTMLElement} */ (b).dataset.k)]; const p = placeAt.get(f.py * m.w + f.px); if (p) selectPlace(p, true); else flyTo(f.px, f.py, Math.min(cam.dist, 200)); }; });
+    // the events list and its filter chips (worldMapEvents.js)
+    const feed = feedRows(marks, trade, hideouts), feedByKey = new Map(feed.map((f) => [f.key, f]));
+    const FILTER_COLOUR = { quest: MARK_COLOUR.quest, trouble: MARK_COLOUR.raid, trade: MARK_COLOUR.trade, people: MARK_COLOUR.party };
+    const listEl = $('.wm-list');
+    const placeName = (f) => placeAt.get(f.py * m.w + f.px)?.name ?? regionAt(f.px, f.py);
+    const markRow = () => root.querySelectorAll('.wm-fi[data-key]').forEach((b) => b.classList.toggle('wm-on', /** @type {HTMLElement} */ (b).dataset.key === selKey));
+    const renderChips = () => {
+      const n = filterCounts(feed);
+      $('.wm-chips').innerHTML = EVENT_FILTERS.map((k) => `<button class="wm-fc" type="button" data-f="${k}" aria-pressed="${session.filter === k}">${k === 'all' ? '' : `<i style="background:${FILTER_COLOUR[k]}"></i>`}${esc(filterLabel(k))} <b>${n[k]}</b></button>`).join('');
+      root.querySelectorAll('.wm-fc').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { session.filter = /** @type {HTMLElement} */ (b).dataset.f ?? 'all'; renderChips(); renderList(); redraw(); }; });
+    };
+    const renderList = () => {
+      const secs = eventSections(feed, me, session.filter);
+      listEl.innerHTML = secs.length ? secs.map((sc) => `<p class="wm-sec"><span>${esc(sectionLabel(sc.k))}</span><span>${sc.rows.length}</span></p><ol class="wm-feed">${sc.rows.map((f) => `<li><button class="wm-fi${f.key === selKey ? ' wm-on' : ''}" type="button" data-key="${esc(f.key)}"><span class="wm-dot" style="background:${MARK_COLOUR[f.type] ?? 'var(--ui-text-mute)'}">${iconSvg(f.type)}</span><span class="wm-t">${esc(f.title)}<small>${esc(placeName(f) || f.sub)}</small></span><span class="wm-when${f.hot ? ' wm-hotw' : ''}">${esc(f.when)}</span></button></li>`).join('')}</ol>`).join('')
+        : `<p class="wm-empty">${esc(t('worldMap.quietFilter', 'Nothing of this kind on the map right now.'))}</p>`;
+      listEl.querySelectorAll('.wm-fi').forEach((b) => {
+        const f = feedByKey.get(/** @type {HTMLElement} */ (b).dataset.key);
+        /** @type {HTMLElement} */ (b).onclick = () => openEvent(f, true);
+        /** @type {HTMLElement} */ (b).onpointerenter = () => f && linkPin(f.key, true);
+        /** @type {HTMLElement} */ (b).onpointerleave = () => f && linkPin(f.key, false);
+      });
     };
     const counts = Object.fromEntries(Object.keys(PLACE_LABEL).map((kind) => [kind, 0]));
     for (const p of m.places) counts[p.kind]++;
@@ -435,21 +504,19 @@ export function createWorldMapWindow(deps) {
     const renderLayers = () => {
       const pre = presetOf(on);
       $('.wm-presets').innerHTML = PRESETS.map((p) => { const [l, s] = presetLabel(p.k); return `<button class="wm-preset" type="button" data-k="${p.k}" aria-pressed="${pre === p.k}">${esc(l)}<small>${esc(s)}</small></button>`; }).join('');
-      $('.wm-groups').innerHTML = LAYER_GROUPS.map((g) => `<div><p class="wm-h">${esc(groupLabel(g.g))}</p><div class="wm-group">${g.items.map((k) => `<button class="wm-lt" type="button" data-k="${k}" aria-pressed="${on.has(k)}">${iconSvg(LAYER_ICON[k], `stroke:${LAYER_COLOUR[k]}`)}<span class="wm-ln">${esc(layerLabel(k))}</span><span class="wm-n">${counts[k] ?? ''}</span><span class="wm-sw"></span></button>`).join('')}</div></div>`).join('');
+      $('.wm-groups').innerHTML = LAYER_GROUPS.map((g) => { const open = session.open.has(g.g), lit = g.items.filter((k) => on.has(k)).length;
+        return `<div><button class="wm-gh" type="button" data-g="${g.g}" aria-expanded="${open}">${iconSvg('chev')}${esc(groupLabel(g.g))}<span class="wm-gn">${esc(t('worldMap.groupOn', '{n}/{all}', { n: lit, all: g.items.length }))}</span></button><div class="wm-group"${open ? '' : ' hidden'}>${g.items.map((k) => `<button class="wm-lt" type="button" data-k="${k}" aria-pressed="${on.has(k)}">${iconSvg(LAYER_ICON[k], `stroke:${LAYER_COLOUR[k]}`)}<span class="wm-ln">${esc(layerLabel(k))}</span><span class="wm-n">${counts[k] ?? ''}</span><span class="wm-sw"></span></button>`).join('')}</div></div>`; }).join('');
+      root.querySelectorAll('.wm-gh').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const g = /** @type {HTMLElement} */ (b).dataset.g ?? ''; if (session.open.has(g)) session.open.delete(g); else session.open.add(g); renderLayers(); }; });
       root.querySelectorAll('.wm-preset').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const pr = PRESETS.find((p) => p.k === /** @type {HTMLElement} */ (b).dataset.k); if (!pr) return; on.clear(); pr.on.forEach((k) => on.add(k)); renderLayers(); redraw(); }; });
       root.querySelectorAll('.wm-lt').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const k = /** @type {HTMLElement} */ (b).dataset.k ?? ''; if (on.has(k)) on.delete(k); else on.add(k); renderLayers(); redraw(); }; });
     };
 
     // input
-    const tilt = /** @type {HTMLInputElement} */ ($('.wm-tiltin'));
     const setMode = (three) => {
-      session.mode3d = three; $('.wm-3d').setAttribute('aria-pressed', String(three)); $('.wm-flat').setAttribute('aria-pressed', String(!three)); $('.wm-tilt').hidden = !three;
+      session.mode3d = three; $('.wm-3d').setAttribute('aria-pressed', String(three)); $('.wm-flat').setAttribute('aria-pressed', String(!three));
       reliefTo = three ? 1 : 0; anim({ pitch: three ? session.pitch : PITCH_FLAT, yaw: three ? cam.yaw : Math.round(cam.yaw / (2 * Math.PI)) * 2 * Math.PI }, 700);
     };
     $('.wm-3d').onclick = () => setMode(true); $('.wm-flat').onclick = () => setMode(false);
-    tilt.value = String(Math.round(session.pitch * 180 / Math.PI));
-    tilt.oninput = () => { session.pitch = Number(tilt.value) * Math.PI / 180; cam.pitch = session.pitch; redraw(); };
-    $('.wm-rl').onclick = () => anim({ yaw: cam.yaw + Math.PI / 4 }, 400); $('.wm-rr').onclick = () => anim({ yaw: cam.yaw - Math.PI / 4 }, 400);
     $('.wm-zin').onclick = () => anim({ dist: Math.max(DIST_MIN, cam.dist / 1.6) }, 300); $('.wm-zout').onclick = () => anim({ dist: Math.min(maxDist, cam.dist * 1.6) }, 300);
     $('.wm-me').onclick = () => flyTo(me.x, me.y, 160);
     $('.wm-compass').onclick = () => anim({ yaw: Math.round(cam.yaw / (2 * Math.PI)) * 2 * Math.PI }, 400);
@@ -458,9 +525,32 @@ export function createWorldMapWindow(deps) {
     // "name, region", so picking it reaches that one; a typed name alone, or part of one, goes to the best match.
     const sameName = new Map(); for (const p of m.places) { const k = p.name.toLowerCase(); sameName.set(k, (sameName.get(k) ?? 0) + 1); }
     const entryOf = (p) => (sameName.get(p.name.toLowerCase()) > 1 ? `${p.name}, ${p.regionName}` : p.name);
-    $('#wm-places').innerHTML = m.places.map((p) => `<option value="${esc(entryOf(p))}">${esc(kindWord(p.kind))}, ${esc(p.regionName)}</option>`).join('');
-    const go = () => { const p = findPlace(m.places, q.value, entryOf, me); if (p) { selectPlace(p, true); q.blur(); } };
-    q.addEventListener('change', go); q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    // The suggestions under the box (worldMapFind.js): best matches first, each with its kind, region and distance.
+    const sugg = $('.wm-sugg');
+    let hits = /** @type {any[]} */ ([]), cur = 0;
+    const closeSugg = () => { sugg.hidden = true; q.setAttribute('aria-expanded', 'false'); };
+    const pick = (p) => { if (!p) return; q.value = entryOf(p); closeSugg(); selectPlace(p, true); q.blur(); };
+    const renderSugg = () => {
+      hits = suggestPlaces(m.places, q.value, me);
+      if (!q.value.trim()) { closeSugg(); return; }
+      cur = Math.min(cur, Math.max(0, hits.length - 1));
+      sugg.innerHTML = hits.length ? hits.map((p, k) => { const [a, b, c] = splitMatch(p.name, q.value);
+        return `<li><button type="button" role="option" data-s="${k}" aria-selected="${k === cur}">${iconSvg(LAYER_ICON[p.kind], `stroke:${LAYER_COLOUR[p.kind]}`)}<span class="wm-sn">${esc(a)}<mark>${esc(b)}</mark>${esc(c)}</span><span class="wm-sm">${esc(kindWord(p.kind))} · ${esc(p.regionName)}</span></button></li>`; }).join('')
+        : `<li class="wm-snone">${esc(t('worldMap.noMatch', 'No place you know by that name.'))}</li>`;
+      sugg.hidden = false; q.setAttribute('aria-expanded', 'true');
+      sugg.querySelectorAll('[data-s]').forEach((b) => {
+        /** @type {HTMLElement} */ (b).onpointerdown = (e) => e.preventDefault();
+        /** @type {HTMLElement} */ (b).onclick = () => pick(hits[Number(/** @type {HTMLElement} */ (b).dataset.s)]);
+      });
+    };
+    q.addEventListener('input', () => { cur = 0; renderSugg(); });
+    q.addEventListener('focus', () => { if (q.value.trim()) renderSugg(); });
+    q.addEventListener('blur', closeSugg);
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!hits.length) return; cur = (cur + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; renderSugg(); }
+      else if (e.key === 'Enter') pick(!sugg.hidden && hits[cur] ? hits[cur] : findPlace(m.places, q.value, entryOf, me));
+      else if (e.key === 'Escape' && !sugg.hidden) { e.preventDefault(); closeSugg(); }
+    });
 
     const pickAt = (cx, cy) => {
       const sr = stage.getBoundingClientRect(), mx = cx - sr.left, my = cy - sr.top; let best = null, bd = 16;
@@ -474,7 +564,8 @@ export function createWorldMapWindow(deps) {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerdown', (e) => {
       try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
-      ptrs.set(e.pointerId, [e.clientX, e.clientY]); goal = null; hideTip();
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]); goal = null; hideTip(); setLayers(false);
+      if (!session.noted) { session.noted = true; $('.wm-note').hidden = true; }
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: cam.dist }; drag = null; return; }
       drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, rot: e.button === 2 || e.shiftKey }; canvas.classList.add('wm-drag');
     });
@@ -482,7 +573,7 @@ export function createWorldMapWindow(deps) {
       if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; cam.dist = Math.max(DIST_MIN, Math.min(maxDist, pinch.dist * pinch.d / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])))); redraw(); return; }
       if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
-      if (drag.rot && session.mode3d) { cam.yaw -= dx * 0.006; cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, cam.pitch - dy * 0.004)); session.pitch = cam.pitch; tilt.value = String(Math.round(cam.pitch * 180 / Math.PI)); }
+      if (drag.rot && session.mode3d) { cam.yaw -= dx * 0.006; cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, cam.pitch - dy * 0.004)); session.pitch = cam.pitch; }
       else { panBy(cam, dx, dy, viewHeight); clampTarget(cam, m.w, m.h); }
       redraw();
     });
@@ -515,7 +606,7 @@ export function createWorldMapWindow(deps) {
       if (goal || relief !== reliefTo) redraw();
     }
     setMode(session.mode3d); goal = null; cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
-    renderLayers(); renderFeed(); if (!resumeCard()) intro();
+    renderLayers(); renderChips(); renderList(); if (!resumeCard()) intro();
     document.fonts?.ready.then(() => {
       if (fired) return;
       for (const it of items) {

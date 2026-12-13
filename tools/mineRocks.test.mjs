@@ -5,11 +5,14 @@ import test from 'node:test';
 import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { MINE_CAVERN_FROM } from '../src/net/mine/mineResets.js';
 import { createMineState, stepMine } from '../src/net/mine/mineBrain.js';
+import { mineTraitKOf } from '../src/net/mine/mineTraits.js';
 import { ROCK_DAMAGE, rockDamage, ROCK_STAB_COST, ROCK_NOISE, ROCK_SWING_MS } from '../src/net/mine/mineRocks.js';
 import { validMineIn, validMineOut, MINE_CAVERN_RELAY_MIN, relaySupportsCaverns, MINE_CAVERN_PLAN, mineWireState } from '../src/net/mine/mineWire.js';
 
 const NOW = 1_800_000_000;
-const cavern = () => { for (let id = 101; ; id += 7) { const L = mineLayout(id, MINE_CAVERN_FROM); if (L.rocks.length >= 2 && L.halls.length >= 2) return L; } };
+// a cavern whose traits leave the alarm alone (mineTraits.js: Echoing and Orc-held change it)
+const plainAlarm = (/** @type {number} */ id) => { const k = mineTraitKOf(id, MINE_CAVERN_FROM); return k.alarm === 1 && k.alarm0 === 0; };
+const cavern = () => { for (let id = 101; ; id += 7) { const L = mineLayout(id, MINE_CAVERN_FROM); if (L.rocks.length >= 2 && L.halls.length >= 2 && plainAlarm(id)) return L; } };
 const L = cavern();
 
 test('the law\'s numbers', () => {
@@ -42,11 +45,13 @@ test('a smash wears the rock, the region and the alarm', () => {
 });
 
 test('the last smash breaks it once', () => {
+  // a plain rock past the first (a Society seal opens another way: tools/mineTiers.test.mjs)
+  const R = L.rocks.findIndex((q, i) => i > 0 && !q.seal);
   let st = createMineState(L, NOW), events = [], n = 0;
-  while (st.rocks[1] > 0 && n++ < 100) { const r = stepMine(st, { op: 'smash', r: 1, m: 9, by: 'a' }, NOW + n); assert.equal(r.error, undefined); st = r.state; events.push(...r.events); }
-  assert.equal(st.rocks[1], 0);
-  assert.equal(events.filter((e) => e === 'rock:1').length, 1);
-  assert.equal(stepMine(st, { op: 'smash', r: 1, m: 9, by: 'a' }, NOW + 200).error, 'broken');
+  while (st.rocks[R] > 0 && n++ < 100) { const r = stepMine(st, { op: 'smash', r: R, m: 9, by: 'a' }, NOW + n); assert.equal(r.error, undefined); st = r.state; events.push(...r.events); }
+  assert.equal(st.rocks[R], 0);
+  assert.equal(events.filter((e) => e === `rock:${R}`).length, 1);
+  assert.equal(stepMine(st, { op: 'smash', r: R, m: 9, by: 'a' }, NOW + 200).error, 'broken');
   assert.equal(stepMine(st, { op: 'smash', r: L.rocks.length, m: 9, by: 'a' }, NOW + 200).error, 'no-rock');
 });
 

@@ -5,6 +5,7 @@ import { movementGrip, movementStarted } from '../combat/weaponMovement.js';
 
 import { installBestiary } from '../bestiary/install.js';
 import { installWererat } from '../characters/wereratInstall.js';
+import { installFortPeopleIfOn } from '../mods/forts/people/fortInstall.js';
 import { installCromwarkRoster } from '../world/wild/cromwarkInstall.js';
 import { installSifrit } from '../systems/sifrit/sifritInstall.js';
 import { stepAsideLoading, syncLoading } from '../ui/loadingScreen.js';
@@ -103,6 +104,7 @@ import { installCrossbowLoot } from '../items/crossbow.js';
 import { installHeavyGear } from '../systems/heavyGear.js';
 import { installRestItemLoot, litCandle, meditate, snuffCandle, draughtTaken, spendDraught, DRAUGHT_SPENT_MINUTES } from '../systems/survival/restItems.js';
 import { installForaging } from '../professions/foragingInstall.js';
+import { installFishers } from '../characters/fishers/fishersInstall.js';
 import { installSmithing } from '../professions/smithItems.js';
 import { installCooking, dishStaminaFactor } from '../professions/cookItems.js';
 import { installHealingSupply } from '../items/healingSupply.js';
@@ -818,6 +820,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installImmersiveTravel();
   installDetailedShipsArt();
   installForaging();
+  installFishers();   // Fishing NPCs (src/characters/fishers/)
   installWarmAshesShips();
   installEmperorMemorial();
   registerHonorShopArt();
@@ -830,6 +833,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installRoleplayRealism();
   installCromwarkRoster();
   installWererat();
+  installFortPeopleIfOn();   // Forts of Daggerfall: the forts' people, the heads, the Bounty Warden (mods/forts/people/)
   installBestiary();   // the bestiary kit's enemies (src/bestiary/), the Magebreaker Sentinel first
   installSifrit();
   installEnemyExpansion();

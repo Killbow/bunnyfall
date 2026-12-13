@@ -872,6 +872,10 @@ export class OnlineSession {
     this.mnOk = false;            // BUNNYFALL (2026-11-25, caverns): the relay keeps mines (relaySupportsMine) - an older one closes the socket on `mn`
     this.cavernOk = false;        // BUNNYFALL (2026-12-03, deep caverns): the relay keeps caverns' rocks and ropes (relaySupportsCaverns)
     this.widowOk = false;         // BUNNYFALL (2026-12-03, cavern boss): the relay runs Vaskarra (relaySupportsWidow)
+    this.mineSurveyorOk = false;   // BUNNYFALL (2026-12-12, surveyor escort): relaySupportsMineSurveyor
+    this.mineBigOk = false;    // BUNNYFALL (2026-12-12, something big wakes): relaySupportsMineBig
+    this.mineSitOk = false;    // BUNNYFALL (2026-12-12, mine situations): relaySupportsMineSituations
+    this.mineTraitsOk = false;    // BUNNYFALL (2026-12-12, mine traits): the relay plays a mine by its traits (relaySupportsMineTraits)
     this.drillOk = false;         // BUNNYFALL (2026-11-26, caverns): and drills (relaySupportsDrill)
     this.onMine = null;           // BUNNYFALL (2026-11-25, caverns): (word, room) => void - the mine I stand in's word (validMineOut)
     this.ktOk = false;            // KETCH: the relay that welcomed this socket keeps a crew's ship (relaySupportsKetch) - an older one CLOSES the socket on `kt`
@@ -2184,6 +2188,10 @@ export class OnlineSession {
     if (!w || !this.mnOk || !mineRoomOf(this.room) || this.status !== 'open' || !this._ws || !this._welcomed.has(this._ws)) return false;
     if ((w.k === 'smash' || w.k === 'reach') && !this.cavernOk) return false;   // BUNNYFALL (2026-12-03, deep caverns): an older relay refuses them
     if ((w.k === 'den' || w.k === 'bp') && !this.widowOk) return false;   // BUNNYFALL (2026-12-03, cavern boss): likewise
+    if (w.k === 'blast' && !this.mineTraitsOk) return false;   // BUNNYFALL (2026-12-12, mine traits batch B): likewise
+    if (w.k === 'sit' && !this.mineSitOk) return false;   // BUNNYFALL (2026-12-12, mine situations): likewise
+    if (w.k === 'sit' && (w.a === 'lead' || w.a === 'home' || w.a === 'lost') && !this.mineSurveyorOk) return false;   // BUNNYFALL (2026-12-12, surveyor escort): likewise
+    if (w.k === 'big' && !this.mineBigOk) return false;   // BUNNYFALL (2026-12-12, something big wakes): likewise
     try { this._ws.send(JSON.stringify({ t: 'mn', ...w })); } catch { return false; }
     this.stats.sent++;
     return true;

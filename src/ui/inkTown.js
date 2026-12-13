@@ -19,6 +19,13 @@ export const TOWN_PEN = Object.freeze({
   halo: PEN.halo,
   home: PEN.player,
 });
+/** TOWN-GO: the picked building's ring and street route (travel/townGo.js), teal like the compass mark. */
+export const TOWN_TRACK_INK = 'rgb(15,110,86)';
+export const TOWN_TRACK_RING = 9;
+/** TOWN-FIND: the places matching the town map's find box (townFind.js). */
+export const TOWN_FIND_INK = PEN.water;
+export const TOWN_FIND_R = 6;
+export const TOWN_FIND_PICKED_R = 11;
 
 export const QUARTER_WASH = Object.freeze(Object.fromEntries(
   QUARTERS.map((q) => [q, quarterWash(argbChannels(CLASSIC_ARGB[q]))]),
@@ -129,7 +136,7 @@ export function paintTownStatic(ctx, plan, view, opts) {
 
 /** @param {*} ctx
  * @param {{ox:number,oy:number,scale:number}} view
- * @param {{paperW:number, paperH:number, dpr?:number, clear?:boolean, pulse?:number, quests?: Array<{x:number,y:number}>, plates?: Array<{x:number,y:number,text:string,size:number,quest?:boolean, quarter?:string|null, anchorY?:number, marked?:boolean}>, player?: {x:number,y:number,yaw?:number}|null, party?: Array<{x:number,y:number,yaw?:number,name?:string}>, partyFill?: string, homes?: Array<{x:number,y:number,own?:boolean}>, boards?: Array<{x:number,y:number}>}} opts */
+ * @param {{paperW:number, paperH:number, dpr?:number, clear?:boolean, pulse?:number, quests?: Array<{x:number,y:number}>, plates?: Array<{x:number,y:number,text:string,size:number,quest?:boolean, quarter?:string|null, anchorY?:number, marked?:boolean}>, player?: {x:number,y:number,yaw?:number}|null, party?: Array<{x:number,y:number,yaw?:number,name?:string}>, partyFill?: string, homes?: Array<{x:number,y:number,own?:boolean}>, boards?: Array<{x:number,y:number}>, track?: {ring:number[]|null, route:number[][]}|null, finds?: {at:number[][], picked:number[]|null}|null}} opts */
 export function paintTownOverlay(ctx, view, opts) {
   if (!ctx?.setTransform) return;
   const { paperW, paperH, dpr = 1 } = opts;
@@ -147,6 +154,9 @@ export function paintTownOverlay(ctx, view, opts) {
     ctx.arc(x, y, QUEST_R + pulse * 2, 0, Math.PI * 2);
     ctx.stroke();
   }
+
+  if (opts.finds) paintFinds(ctx, view, opts.finds, pulse);
+  if (opts.track) paintTrack(ctx, view, opts.track, pulse);
 
   for (const h of opts.homes ?? []) {
     const [x, y] = toPaper(view, h.x, h.y);
@@ -198,6 +208,49 @@ export function paintTownOverlay(ctx, view, opts) {
     const [x, y] = toPaper(view, opts.player.x, opts.player.y);
     paintCaret(ctx, x, y, opts.player.yaw ?? 0, { fill: TOWN_PEN.caret, halo: TOWN_PEN.halo });
   }
+}
+
+function paintFinds(ctx, view, finds, pulse) {
+  ctx.save();
+  ctx.setLineDash?.([]);
+  const ring = (x, y, r, w) => {
+    ctx.strokeStyle = TOWN_PEN.halo; ctx.lineWidth = w + 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = TOWN_FIND_INK; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  };
+  for (const p of finds.at ?? []) {
+    const [x, y] = toPaper(view, p[0], p[1]);
+    ring(x, y, TOWN_FIND_R, 2);
+    ctx.fillStyle = TOWN_FIND_INK;
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  if (finds.picked) {
+    const [x, y] = toPaper(view, finds.picked[0], finds.picked[1]);
+    ring(x, y, TOWN_FIND_PICKED_R + pulse * 3, 2.5);
+  }
+  ctx.restore();
+}
+
+function paintTrack(ctx, view, track, pulse) {
+  ctx.save();
+  if (track.route?.length > 1) {
+    const pts = track.route.map((p) => toPaper(view, p[0], p[1]));
+    const line = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); };
+    ctx.setLineDash?.([]);
+    line(); ctx.strokeStyle = TOWN_PEN.halo; ctx.lineWidth = 6; ctx.stroke();
+    ctx.setLineDash?.([8, 6]);
+    line(); ctx.strokeStyle = TOWN_TRACK_INK; ctx.lineWidth = 3; ctx.stroke();
+  }
+  if (track.ring) {
+    const [x, y] = toPaper(view, track.ring[0], track.ring[1]);
+    ctx.setLineDash?.([]);
+    ctx.strokeStyle = TOWN_PEN.halo; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(x, y, TOWN_TRACK_RING + pulse * 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = TOWN_TRACK_INK; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, TOWN_TRACK_RING + pulse * 2, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function paintMarkShape(ctx, pts, fill) {

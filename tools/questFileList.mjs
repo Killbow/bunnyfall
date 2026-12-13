@@ -4,8 +4,9 @@
 //   node tools/questFileList.mjs [--check]
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 // It reads only the folder, so it runs even while the list names a file that is gone.
-const repoPath = (/** @type {string[]} */ ...p) => path.join(path.dirname(new URL(import.meta.url).pathname), '..', ...p);
+const repoPath = (/** @type {string[]} */ ...p) => path.join(path.dirname(fileURLToPath(import.meta.url)), '..', ...p);
 
 export const LIST_PATH = repoPath('src/quests/fileList.js');
 const FILES_DIR = repoPath('src/quests/files');

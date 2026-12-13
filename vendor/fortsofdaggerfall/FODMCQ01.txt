@@ -1,0 +1,93 @@
+-- Quest: FODMCQ01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.23.0 (owner, QUEST_DESIGN.md "Conquest"). Take a fort for the Marshal's region: kill the lord of a bandit
+-- or orc fort, or beat the noble of another region's town fort until he yields. A band of the Marshal's soldiers is already
+-- there. FortConquest.cs: the fort is then the region's (garrison, noble and banners a few days on).
+Messages: 9
+Quest: FODMCQ01
+DisplayName: The Conquest
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>__fort_ in ____fort_ would serve this
+<ce>realm far better than it serves its
+<ce>masters now. I mean to take it. A band
+<ce>of my soldiers is already on the road.
+<ce>Lead them, and take it for us. Will you?
+
+RefuseQuest:  [1001]
+<ce>Then my soldiers go without you.
+
+AcceptQuest:  [1002]
+<ce>Go to __fort_. If brigands or orcs hold
+<ce>it, kill their chief. If it is a lord's
+<ce>town, beat the lord until he yields.
+<ce>This is war, not murder, though his
+<ce>realm will not love you for it. Then
+<ce>come back to me.
+
+QuestFail:  [1003]
+<ce>__fort_ is lost to us, and so are good
+<ce>soldiers.
+
+QuestComplete:  [1004]
+<ce>__fort_ is ours! In a few days our
+<ce>soldiers and one of our lords will hold
+<ce>it under our banners. %oth, well done,
+<ce>%pcn. Here is your share.
+
+Message:  1010
+%qdt:
+ The Marshal wants __fort_ in
+ ____fort_ taken for his realm.
+ His soldiers are fighting there.
+ Kill its chief, or beat its lord
+ until he yields.
+
+Message:  1011
+%qdt:
+ __fort_ is taken. I should tell
+ the Marshal.
+
+Message:  1020
+<ce>__fort_ is taken. Its banners
+<ce>come down.
+
+Message:  1030
+<ce>__fort_ still stands against us,
+<ce>%pcn.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodQuestFort
+
+--	Quest start-up:
+	reveal _fort_
+	log 1010 step 0
+
+_taken_ task:
+	fort conquered _fort_
+	say 1020
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _taken_
+	give pc _reward_
+	change repute with _questgiver_ by +8
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _taken_
+	say 1030
+	clear _qgclicked_ _notyet_

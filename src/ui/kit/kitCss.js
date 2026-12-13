@@ -159,10 +159,14 @@ button.ui-row, .ui-row[role="option"], .ui-row[tabindex] { cursor: pointer; }
 }
 `;
 
-export function mountKitStyle(doc = globalThis.document) {
-  if (!doc?.head || doc.getElementById(KIT_STYLE_ID)) return;
+export function mountKitStyle(doc = globalThis.document) { mountSheet(KIT_STYLE_ID, KIT_CSS, doc); }
+
+// A window's own layout sheet, mounted once by id. Layout only (grid, sizes, gaps): colours, fonts and borders come
+// from role classes and tokens (docs/UI.md, "A window that needs a layout of its own").
+export function mountSheet(id, css, doc = globalThis.document) {
+  if (!doc?.head || doc.getElementById(id)) return;
   const st = doc.createElement('style');
-  st.id = KIT_STYLE_ID;
-  st.textContent = KIT_CSS;
+  st.id = id;
+  st.textContent = css;
   doc.head.append(st);
 }

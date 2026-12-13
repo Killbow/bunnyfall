@@ -40,7 +40,9 @@ export function bountyTierFor(level) {
   return BOUNTY_TIERS.find((t) => l >= t.min && l <= t.max) ?? BOUNTY_TIERS[BOUNTY_TIERS.length - 1];
 }
 
-export const BOUNTY_FULL_PURSE = Object.freeze([50, 75, 90, 100]);
+// Purses were 50-100 (tiers 1-4) and 150-200 (15+); the owner asked for ten times that and Welkynd Shards on top (2026-12-12).
+export const BOUNTY_FULL_PURSE = Object.freeze([500, 750, 900, 1000]);
+export const BOUNTY_SHARDS_BASE = 2;
 export const purseShare = (n) => 0.6 + 0.1 * (Math.max(BOUNTY_PACK_MIN, Math.min(BOUNTY_PACK_MAX, n | 0)) - BOUNTY_PACK_MIN);
 
 /**
@@ -59,8 +61,10 @@ export function bountyGold(level, count, mobileType, underground = false) {
   const foes = bountyTierFor(l).foes;
   const rank = Math.max(0, foes.indexOf(mobileType));
   const strength = foes.length > 1 ? rank / (foes.length - 1) : 1;
-  return 150 + 10 * (n - BOUNTY_PACK_MIN) + Math.round(10 * strength);
+  return 1500 + 100 * (n - BOUNTY_PACK_MIN) + Math.round(100 * strength);
 }
+/** A bounty's Welkynd Shards: 2 at tier 1 up to 6 at tier 15+. */
+export const bountyShards = (/** @type {number} */ level) => BOUNTY_SHARDS_BASE + BOUNTY_TIERS.indexOf(bountyTierFor(clampLevel(level)));
 
 /**
  * @param {number} level
@@ -288,6 +292,7 @@ export function bountyPosting({ day, px, py, name = '', slot, level, sites, dung
     poster: pick(BOUNTY_POSTERS, bountyHash(day, px, py, slot, SALT.poster)),
     dir, far,
     gold: bountyGold(lvl, count, mobileType, underground),
+    shards: bountyShards(lvl),
     item: bountyItemRule(lvl),
   };
 }

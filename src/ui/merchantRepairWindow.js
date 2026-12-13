@@ -3,7 +3,7 @@ import { drawScreenDimBackdrop } from './chargenArt.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { firstHotkey } from './dialogShortcuts.js';
-import { portalRowRect, PORTAL_ROW_KEY, drawPortalRow, shopRowRect, WARDROBE_ROW_KEY, wardrobeRowIndex, drawShopRow } from './merchantServiceWindow.js';
+import { shopRowKeyed, shopRowAt, drawShopRows } from './merchantServiceWindow.js';
 
 export const MERCHANT_REPAIR_BUTTONS = Object.freeze([
   'MerchantRepair', 'MerchantTalk', 'MerchantSell', 'MerchantExit',
@@ -45,8 +45,8 @@ export class MerchantRepairWindow {
   input(code, e = null) {
     if (e?.repeat) return;
     if (code === 'Escape' || code === 'Enter') { this._act(null); return; }
-    if (code === PORTAL_ROW_KEY && this.hooks.portal) { this._act(this.hooks.portal.onBuy); return; }
-    if (code === WARDROBE_ROW_KEY && this.hooks.wardrobe) { this._act(this.hooks.wardrobe.onOpen); return; }
+    const row = shopRowKeyed(this.hooks, code);
+    if (row) { this._act(row.act); return; }
     const hit = firstHotkey(MERCHANT_REPAIR_BUTTONS, code, e);
     if (hit === null) return;
     switch (hit) {
@@ -62,8 +62,8 @@ export class MerchantRepairWindow {
     if (inRect(REPAIR_RECTS.talk, vx, vy)) { this._act(this.hooks.onTalk); return true; }
     if (inRect(REPAIR_RECTS.sell, vx, vy)) { this._act(this.hooks.onSell); return true; }
     if (inRect(REPAIR_RECTS.exit, vx, vy)) { this._act(null); return true; }
-    if (this.hooks.portal && inRect(portalRowRect(REPAIR_PANEL_H), vx, vy)) { this._act(this.hooks.portal.onBuy); return true; }
-    if (this.hooks.wardrobe && inRect(shopRowRect(REPAIR_PANEL_H, wardrobeRowIndex(this.hooks)), vx, vy)) { this._act(this.hooks.wardrobe.onOpen); return true; }
+    const row = shopRowAt(this.hooks, REPAIR_PANEL_H, (r) => inRect(r, vx, vy));
+    if (row) { this._act(row.act); return true; }
     return true;
   }
 
@@ -72,7 +72,6 @@ export class MerchantRepairWindow {
     const m = nativeMetrics(canvas);
     drawScreenDimBackdrop(renderer, canvas);
     drawImg(renderer, _art, m, REPAIR_PANEL_X, REPAIR_PANEL_Y);
-    if (this.hooks.portal && font) drawPortalRow(renderer, m, font, REPAIR_PANEL_X, REPAIR_PANEL_Y, REPAIR_PANEL_H, this.hooks.portal.label);
-    if (this.hooks.wardrobe && font) drawShopRow(renderer, m, font, REPAIR_PANEL_X, REPAIR_PANEL_Y, REPAIR_PANEL_H, this.hooks.wardrobe.label, wardrobeRowIndex(this.hooks));
+    if (font) drawShopRows(renderer, m, font, REPAIR_PANEL_X, REPAIR_PANEL_Y, REPAIR_PANEL_H, this.hooks);
   }
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "index": 42000,
+    "name": "Head",
+    "baseWeight": 4.0,
+    "hitPoints": 1,
+    "basePrice": 1,
+    "variants": 1,
+    "worldTextureArchive": 42000,
+    "worldTextureRecord": 100,
+    "playerTextureArchive": 42000,
+    "playerTextureRecord": 100
+  },
+  {
+    "index": 42001,
+    "name": "Map of forts",
+    "baseWeight": 0.1,
+    "hitPoints": 1,
+    "basePrice": 120,
+    "variants": 1,
+    "worldTextureArchive": 209,
+    "worldTextureRecord": 8,
+    "playerTextureArchive": 209,
+    "playerTextureRecord": 8
+  }
+]

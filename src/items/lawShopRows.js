@@ -15,6 +15,7 @@ import { SKILLS } from '../characters/skills.js';
 import { REWARDS, HOLD_NAME } from '../net/hopersHold.js';
 import { CORPSE_TEMPLATE, CORPSE_NAME, CORPSE_WEIGHT_KG } from '../systems/necromancy/necroLaw.js';
 import { BOSS_GEAR } from '../bestiary/bossGear.js';
+import { FORT_GEAR } from '../mods/forts/quests/fortGear.js';
 
 const W = WEAPONS_ENUM, A = ARMOR_ENUM;
 
@@ -155,6 +156,7 @@ const shopRecord = (g) => ({ id: g.id, name: g.name, group: g.group, templates: 
 for (const g of NYX_GEAR) registerLegendary(shopRecord(g));
 for (const g of SENTINEL_GEAR) registerLegendary(shopRecord(g));
 for (const g of BOSS_GEAR) registerLegendary(shopRecord(g));   // the bestiary kit's hidden bosses' first rewards
+for (const g of FORT_GEAR) registerLegendary(shopRecord(g));   // Forts of Daggerfall's main quest reward (mods/forts/quests/fortGear.js)
 // Hoper's Hold sells these as imprints on a Rare (`item.imprint`), never as Legendary pieces.
 for (const r of REWARDS.filter((x) => x.kind === 'imprint')) registerLegendary({
   ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: 'Taught by the Lungaris of Hoper\'s Hold.', hint: HOLD_NAME,

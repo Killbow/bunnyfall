@@ -1,0 +1,101 @@
+-- Quest: FODDBC01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: the Dark Brotherhood (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 4: vanilla quest-givers). Kill the lord of a bandit or orc fort and bring his head.
+Messages: 9
+Quest: FODDBC01
+DisplayName: A Contract on the Keep
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>Someone has paid handsomely for the death of
+<ce>the lord of __fort_ in
+<ce>____fort_. A quiet death, a severed
+<ce>head, and the fee is yours. Do you accept
+<ce>the contract?
+
+RefuseQuest:  [1001]
+<ce>As you wish. There are always other
+<ce>hands.
+
+AcceptQuest:  [1002]
+<ce>__fort_ is on your map. Bring the head
+<ce>within =deadline_ days. Sithis is
+<ce>watching, %pcn. So are we.
+
+QuestFail:  [1003]
+<ce>The lord of __fort_ still breathes. The
+<ce>Brotherhood is displeased, and it has a
+<ce>long memory.
+
+QuestComplete:  [1004]
+<ce>The contract is fulfilled, and the
+<ce>client is most satisfied. Your fee.
+
+RumorsDuringQuest:  [1005]
+<ce>They say someone wants the lord of
+<ce>__fort_ dead.
+
+Message:  1010
+%qdt:
+ I must kill the lord of __fort_
+ in ____fort_ and bring back his
+ head within =deadline_ days.
+
+Message:  1011
+%qdt:
+ The lord of __fort_ is dead.
+ His head goes back with me.
+
+Message:  1020
+<ce>The lord of __fort_ is dead.
+<ce>Take his head back as proof.
+
+Message:  1030
+<ce>Where is the head of the lord of
+<ce>__fort_, %pcn?
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodLordFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_slain_ task:
+	fort lord slain at _fort_
+	say 1020
+	log 1011 step 1
+
+-- The head first: it spends the questor's click only when the player carries it.
+_success_ task:
+	toting fort head for _fort_ and _questgiver_ clicked
+	stop timer _deadline_
+	take fort head for _fort_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _success_
+	say 1030
+	clear _qgclicked_ _notyet_

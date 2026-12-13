@@ -1,5 +1,7 @@
 // @ts-check
-import { mineAt } from '../../net/mine/mineSites.js';
+import { mineAt, mineIdOf } from '../../net/mine/mineSites.js';
+import { mineTraits } from '../../net/mine/mineTraits.js';
+import { mineTraitNames, mineTraitArrival, MINE_TRAIT_WORDS } from './mineTraitText.js';
 import { mineFirstReset } from '../../net/mine/mineResets.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { groundAt } from '../../world/terrainNature.js';
@@ -52,6 +54,12 @@ export function noteMineState(/** @type {number} */ px, /** @type {number} */ py
  */
 export const mineRelayFits = (online) => !online || (online.mnOk === true && (!contentOn('deepCaverns') || online.cavernOk === true));
 export const mineHeardReset = (/** @type {number} */ px, /** @type {number} */ py) => _heard.get(`${px},${py}`)?.reset ?? mineFirstReset(contentOn('deepCaverns'));
+/**
+ * BUNNYFALL (2026-12-12, mine traits): a mine's traits as far as this page knows them - only once it has heard the
+ * mine's reset this session (a mine turns over weekly, so a reset guessed from nothing may be stale), else null.
+ * @param {number} px @param {number} py
+ */
+export const mineTraitsKnown = (px, py) => { const h = _heard.get(`${px},${py}`); return h ? mineTraits(mineIdOf(px, py), h.reset) : null; };
 export const mineSealLeft = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ nowS) => Math.max(0, (_heard.get(`${px},${py}`)?.sealedUntil ?? 0) - nowS);
 /**
  * BUNNYFALL (2026-12-06, mine clearing): no rock stands within this many metres of a mine's door. The entrance model
@@ -80,7 +88,7 @@ export const mouthLocal = (/** @type {any} */ entry) => {
   return [x, Number.isFinite(y) ? y : 0, z];
 };
 
-/** @param {{ renderer: any, getTexture: (a: number) => Promise<any>, uploadRecord: (a: number, r: number) => void, billboardSize: (t: any, r: number) => { w: number, h: number }, flatBatchAabb?: ((c: number[][], s: any) => number[]) | null, built: () => Map<string, any>, climateAt: (px: number, py: number) => number, occupiedAt: (px: number, py: number) => boolean, pixelTranslation: (px: number, py: number, out: number[]) => number[], feet: () => (number[]|null), outside: () => boolean, enter: (px: number, py: number) => void, sealedFor: (px: number, py: number) => number, say: (text: string) => void, nowMs?: () => number, art?: (() => ({ state: 'loading'|'ready'|'none', art: any })) | null, collider?: (() => any) | null, riding?: ((px: number, py: number) => any) | null, storage?: { getItem: (k: string) => (string|null), setItem: (k: string, v: string) => void } | null }} deps */
+/** @param {{ renderer: any, getTexture: (a: number) => Promise<any>, uploadRecord: (a: number, r: number) => void, billboardSize: (t: any, r: number) => { w: number, h: number }, flatBatchAabb?: ((c: number[][], s: any) => number[]) | null, built: () => Map<string, any>, climateAt: (px: number, py: number) => number, occupiedAt: (px: number, py: number) => boolean, pixelTranslation: (px: number, py: number, out: number[]) => number[], feet: () => (number[]|null), outside: () => boolean, enter: (px: number, py: number) => void, sealedFor: (px: number, py: number) => number, say: (text: string) => void, nowMs?: () => number, art?: (() => ({ state: 'loading'|'ready'|'none', art: any })) | null, collider?: (() => any) | null, riding?: ((px: number, py: number) => any) | null, storage?: { getItem: (k: string) => (string|null), setItem: (k: string, v: string) => void } | null, traitsOk?: (() => boolean) | null }} deps */
 export function createMineMouths(deps) {
   const nowMs = deps.nowMs ?? (() => performance.now());
   const stood = new Map();
@@ -88,6 +96,8 @@ export function createMineMouths(deps) {
   const spotted = new Set(readSpotted(deps.storage));
   let scanAt = -Infinity, armed = true;
   const _t = [0, 0, 0];
+  // BUNNYFALL (2026-12-12, mine traits): the traits shown at the mouth `px,py`, through a relay that plays them
+  const traitsAt = (/** @type {string} */ k) => { if (!deps.traitsOk?.()) return null; const [px, py] = k.split(',').map(Number); return mineTraitsKnown(px, py); };
 
   function goIn(/** @type {any} */ s) {
     const left = deps.sealedFor(s.px, s.py);
@@ -185,12 +195,21 @@ export function createMineMouths(deps) {
       }
       return out;
     },
-    hoverName: (/** @type {string} */ key) => (String(key).startsWith(MOUTH_KEY) ? { title: MOUTH_TEXT.title(), subs: [MOUTH_TEXT.enter()] } : null),
+    hoverName: (/** @type {string} */ key) => {
+      if (!String(key).startsWith(MOUTH_KEY)) return null;
+      const known = traitsAt(String(key).slice(MOUTH_KEY.length));
+      return { title: MOUTH_TEXT.title(), subs: [MOUTH_TEXT.enter(), ...(known?.length ? [mineTraitNames(known)] : [])] };
+    },
     activate(/** @type {string} */ key, mode = 'grab') {
       if (!String(key).startsWith(MOUTH_KEY)) return false;
       const s = stood.get(String(key).slice(MOUTH_KEY.length));
       if (!s) return true;
-      if (mode === 'info') deps.say(MOUTH_TEXT.info());
+      if (mode === 'info') {
+        deps.say(MOUTH_TEXT.info());
+        const known = traitsAt(`${s.px},${s.py}`);
+        if (known) for (const line of mineTraitArrival(known)) deps.say(line);
+        else if (deps.traitsOk?.()) deps.say(MINE_TRAIT_WORDS.unknown());
+      }
       else { armed = false; goIn(s); }
       return true;
     },

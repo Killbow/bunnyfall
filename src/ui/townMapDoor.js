@@ -49,5 +49,8 @@ export function townSheetBag(deps = {}) {
     homesVersion: deps.townHomesVersion ?? null,
     questBuildings: deps.townQuestBuildings ?? null,
     title: deps.locationName ?? '',
+    track: deps.townTrack ?? null,
+    trackVersion: deps.townTrackVersion ?? null,
+    pickBuilding: deps.townPickBuilding ?? null,
   };
 }

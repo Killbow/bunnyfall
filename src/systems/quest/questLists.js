@@ -23,6 +23,11 @@ export function registerQuestList(name, isOn = null) {
 }
 export const registeredQuestLists = () => _questLists.filter((n) => _questListGates.get(n)?.() ?? true);
 export function _resetQuestLists() { _questLists.length = 0; _questListGates.clear(); }
+// A mod may thin the pools its own rows joined (Forts of Daggerfall: mods/forts/quests/fortQuestOffers.js), so they do not
+// crowd the givers' other quests off the boards. Rows it does not own pass through untouched.
+let _poolFilter = null;
+export function setQuestPoolFilter(fn) { _poolFilter = typeof fn === 'function' ? fn : null; }
+const thinned = (pool) => (_poolFilter && pool ? _poolFilter(pool) : pool);
 
 export class QuestListsManager {
   constructor(deps = {}) {
@@ -135,7 +140,7 @@ export class QuestListsManager {
         }
       }
     }
-    return pool;
+    return thinned(pool);
   }
 
   getSocialQuest(socialGroup, factionId, gender, rep, level) {
@@ -154,7 +159,7 @@ export class QuestListsManager {
         }
       }
     }
-    return this.selectQuest(pool, factionId);
+    return this.selectQuest(thinned(pool), factionId);
   }
 
   selectQuest(pool, factionId) {

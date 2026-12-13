@@ -370,18 +370,23 @@ export const POLLED_ACTIONS = new Set(['ReadyWeapon', 'SwitchHand', 'SwitchLoado
 
 export const QUICKSLOT_ACTIONS = new Set(['QuickUse1', 'QuickUse2', 'QuickSwap', 'QuickOffHand', 'QuickSpell']);
 
-export const BROWSER_STEALS = Object.freeze(['F1', 'F3', 'F5', 'F6', 'F11']);
+export const BROWSER_STEALS = Object.freeze(['F1', 'F3', 'F5', 'F6', 'F7', 'F10', 'F11', 'AltRight']);
 
-// A Ctrl or Alt combo the player bound (Ctrl + D) is the game's, not the browser's shortcut. Text fields keep theirs.
-// The browser never lets a page take a few (Ctrl + W, Ctrl + T, Ctrl + N); those work in the desktop app.
+// A player-bound Ctrl or Alt combo (Ctrl + D) belongs to the game, not the browser. Text fields keep theirs.
+// Browsers block pages from overriding Ctrl + W, Ctrl + T, and Ctrl + N, though those work in the desktop app.
+// When pointer-locked, a modifier bound alone (Ctrl to crouch) also keeps single-bound keys (W, A, S, D) in-game.
 function boundBrowserCombo(e) {
   if (!(e?.ctrlKey || e?.altKey) || isTextEntryTarget(e.target)) return false;
   const b = bindings();
+  const locked = !!globalThis.document?.pointerLockElement;
   for (const [flag, mod] of [['ctrlKey', 'ControlLeft'], ['altKey', 'AltLeft']]) {
-    if (e[flag] && e.code !== mod && e.code !== MODIFIER_TWIN[mod] && actionsForCode(b, comboCode(mod, e.code)).length) return true;
+    if (!e[flag] || e.code === mod || e.code === MODIFIER_TWIN[mod]) continue;
+    if (actionsForCode(b, comboCode(mod, e.code)).length) return true;
+    if (locked && (actionsForCode(b, mod).length || actionsForCode(b, MODIFIER_TWIN[mod]).length) && actionsForCode(b, e.code).length) return true;
   }
   return false;
 }
+
 export function swallowBrowserKey(e) {
   if (!BROWSER_STEALS.includes(e.code) && !isPageFocusWalk(e) && !boundBrowserCombo(e)) return false;
   e.preventDefault();

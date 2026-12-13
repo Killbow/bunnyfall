@@ -13,6 +13,7 @@ import { stampResidenceQuestNames } from '../ui/exteriorAutomapWindow.js';
 import { townHomeRows } from '../ui/townMapMarks.js';
 import { townQuestBuildings, townTierOn } from '../systems/quest/questGuidance.js';
 import { WORLD_PER_PX } from '../ui/inkTown.js';
+import { openTownGoMenu } from '../ui/townGoMenu.js';
 
 /** @param {any} host */
 export function createExteriorAutomapToggle(host) {
@@ -72,6 +73,20 @@ export function createExteriorAutomapToggle(host) {
           return h && isVendorWaypoint(mapId, buildingKey) ? { ...h, own: false, owner: vendorWaypointLabel(h.owner) } : h;
         } : null,
       }),
+      // TOWN-GO: a building's name picked on the plan offers a walk there or the tracking (travel/townGo.js).
+      townTrack: () => { const tg = host.townGo; return tg?.tracked() ? { door: tg.mapDoor(), route: tg.mapRoute() } : null; },
+      townTrackVersion: () => host.townGo?.version ?? 0,
+      townPickBuilding: (place, at) => {
+        const tg = host.townGo;
+        if (!tg) return;
+        const tracked = tg.isTracked(place);
+        openTownGoMenu({
+          name: place.name, at, tracked, metres: tg.distanceTo(place.local),
+          walk: () => { if (!tracked) tg.track(place); townTalk.closeOverlay(); tg.walk(); },
+          track: () => tg.track(place),
+          stop: () => tg.clear(),
+        });
+      },
       townHomesVersion: () => (onlineHomes?.version() ?? 0) + vendorWaypointVersion() * 100_000,
     } };
   };

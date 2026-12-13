@@ -1,0 +1,103 @@
+-- Quest: FODMRS01
+-- StartsBy: NPC
+-- Questee: anyone
+-- Questor: a palace Marshal (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 2). Buy back a captured soldier from a bandit lord, or keep the gold and fight.
+Messages: 9
+Quest: FODMRS01
+DisplayName: The Ransom
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>The brigands of __fort_ in ____fort_
+<ce>have one of my men, _captive_, and they
+<ce>want gold for him. It sticks in my
+<ce>throat to pay their kind, but I would
+<ce>rather pay than bury him. Take the
+<ce>ransom to their lord. Will you?
+
+RefuseQuest:  [1001]
+<ce>Then I will find another messenger.
+
+AcceptQuest:  [1002]
+<ce>Here is the purse. Walk in openly and
+<ce>they should hold their fire, then talk
+<ce>to their lord. If it comes to blades,
+<ce>get _captive_ out of his cage any way
+<ce>you can. =deadline_ days, %pcn.
+
+QuestFail:  [1003]
+<ce>_captive_ is dead or sold on. You were
+<ce>too slow, %pcn, and now I must tell his
+<ce>family.
+
+QuestComplete:  [1004]
+<ce>_captive_ is on his way home, thin but
+<ce>alive. Thank you, %pcn. Take this.
+
+Message:  1010
+%qdt:
+ The Marshal gave me a ransom
+ for _captive_, held at __fort_
+ in ____fort_. Pay their lord, or
+ free him from his cage.
+ =deadline_ days.
+
+Message:  1011
+%qdt:
+ _captive_ is free. I must
+ tell the Marshal.
+
+Message:  1015
+<ce>The Marshal hands you the ransom purse.
+
+Message:  1030
+<ce>_captive_ is still in their
+<ce>hands, %pcn.
+
+QBN:
+Item _reward_ gold
+Item _purse_ gold
+
+Person _questgiver_ group Questor
+Person _captive_ face 1 group Resident1 male remote
+
+Place _fort_ permanent FodQuestFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	fort pay pc _purse_ notify 1015
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_paid_ task:
+	fort ransom _purse_ for _captive_ at _fort_
+
+_freed_ task:
+	fort captive _captive_ at _fort_ as soldier
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _freed_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _freed_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

@@ -811,7 +811,16 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world296: Engine Fall's `ah` word, a fighter's companions and summons striking the Orrery Heart from their own purse
 // (ENGINE_ALLY_RELAY_MIN, server/src/world/engineFall.js).
 // world297: ground law 4, the walked floor on the drawn surface's triangles (world/terrainHeightWorld.js).
-export const RELAY_VERSION = 'world299';
+// world300: mine traits - the relay judges a mine's wear, shoring, alarm, strays, waves and lamp ward by the traits it
+// rolls from (mine, reset) (MINE_TRAITS_RELAY_MIN, src/net/mine/mineTraits.js).
+// world301: depth tiers - cavern plan 3 with Society seals, opened by a socket's rung (`mk`), and tier difficulty
+// (MINE_CAVERN_RELAY_MIN, src/net/mine/mineTiers.js).
+// world302: mine traits batch B - Gassy, Lava-veined and Abandoned dig, weighted by a mine's climate
+// (src/net/mine/mineClimates.js), rotten shoring and the `blast` word (MINE_TRAITS_RELAY_MIN).
+// world303: mine situations - the `sit` word and state, rival prospectors, and find receipts (MINE_SITUATIONS_RELAY_MIN).
+// world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
+// world305: the trapped surveyor - the `sit` word's lead, home and lost (MINE_SURVEYOR_RELAY_MIN).
+export const RELAY_VERSION = 'world305';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1542,6 +1551,49 @@ export const whoGate = (bucket, nowMs) => tokenGate(bucket, nowMs, WHO_HZ_MAX);
 export const actGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ACT_HZ_MAX);
 // A size refusal never heals, unlike a rate refusal, so a host must not retry it as a refused act.
 export const actFrameFits = (data) => JSON.stringify({ t: 'act', data }).length <= MAX_FRAME_BYTES;
+
+// Dungeon Systems (mods/dungeonSystems): an act's `ds` is { [sessionId]: { [recordId]: record } }, and the room's memory
+// and a save carry the same shape whole. A record is plain state: booleans, finite numbers, short arrays of them, and
+// objects of those, two deep. Anything else drops the frame. An act carries at most 8 sessions of 64 records each.
+const DS_ID_MAX = 200, DS_KEY_RE = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
+function dsValue(v, depth) {
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (Array.isArray(v)) return v.length <= 16 && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? [...v] : undefined;
+  if (!v || typeof v !== 'object' || depth >= 2) return undefined;
+  const keys = Object.keys(v);
+  if (keys.length > 12) return undefined;
+  const out = {};
+  for (const k of keys) {
+    if (!DS_KEY_RE.test(k)) return undefined;
+    const x = dsValue(v[k], depth + 1);
+    if (x === undefined) return undefined;
+    out[k] = x;
+  }
+  return out;
+}
+/** @returns {Record<string, Record<string, object>> | null} */
+export function validDsActs(ds, { whole = false } = {}) {
+  if (!ds || typeof ds !== 'object' || Array.isArray(ds)) return null;
+  const sessions = Object.keys(ds);
+  if (sessions.length > (whole ? 512 : 8)) return null;
+  const out = {};
+  for (const sid of sessions) {
+    const recs = ds[sid];
+    if (typeof sid !== 'string' || !sid.trim() || sid.length > DS_ID_MAX || !recs || typeof recs !== 'object' || Array.isArray(recs)) return null;
+    const ids = Object.keys(recs);
+    if (ids.length > (whole ? 4096 : 64)) return null;
+    const o = {};
+    for (const rid of ids) {
+      if (!rid.trim() || rid.length > 120) return null;
+      const r = dsValue(recs[rid], 0);
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+      o[rid] = r;
+    }
+    out[sid] = o;
+  }
+  return out;
+}
 export const chatGate = (bucket, nowMs) => tokenGate(bucket, nowMs, CHAT_HZ_MAX);
 export const redGate = (bucket, nowMs) => tokenGate(bucket, nowMs, RED_HZ_MAX);
 export const dmGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DM_HZ_MAX);

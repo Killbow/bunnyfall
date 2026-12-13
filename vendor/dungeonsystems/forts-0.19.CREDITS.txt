@@ -1,0 +1,5 @@
+barrel-roll.ogg, earth-crumble.ogg, stones-fall.ogg, caltrop-clink.ogg, chain-drop.ogg, stakes-impale.ogg (0.9.14, for Forts of
+Daggerfall 0.19.0): mixed from bfh1_wood_hit_01-03, bfh1_rock_breaking_01, bfh1_rock_falling_01/03/05/09, bfh1_metal_hit_01/05,
+bfh1_metal_falling_02, bfh1_wood_breaking_02 and bfh1_hit_03 of "75 CC0 breaking / falling / hit sfx" by rubberduck,
+OpenGameArt.org, CC0 1.0 (public domain dedication), https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,
+with generated filtered noise; mono 44.1 kHz Vorbis, loudness-normalised. Script: G:/DFUModding/build/sfx-work/make_sfx.py.

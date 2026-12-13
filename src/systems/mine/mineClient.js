@@ -1,8 +1,10 @@
 // @ts-check
 import { t } from '../../ui/textManager.js';
-import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
+import { MINE_WOOD_STRENGTH, MINE_ROT_WOOD } from '../../net/mine/mineBrain.js';
 import { drillReading, mineOreKey, mineOreLeft, oreRunsLeft } from '../../net/mine/mineDrill.js';
 import { accountRefusalText } from '../../net/accountClient.js';
+import { MINE_TRAIT_WORDS } from './mineTraitText.js';
+import { mineFindPaid, MINE_SIT_TEXT } from './mineSituationStand.js';
 
 export const HAUL_RETRY_MS = Object.freeze([1500, 4000, 10000]);
 
@@ -20,6 +22,9 @@ export const MINE_CLIENT_TEXT = Object.freeze({
   shore: (/** @type {string} */ wood) => t('mine.shore', 'Shore this wall with {wood}', { wood }),
   noPlanks: () => t('mine.noPlanks', 'You have no planks in your Stores to shore the wall with. Saw some at a workbench.'),
   shoredWith: (/** @type {string} */ wood) => t('mine.shoredWith', 'You shore the wall with {wood}.', { wood }),
+  // BUNNYFALL (2026-12-12, mine traits batch B): an Abandoned dig's old shoring
+  rotten: () => t('mine.rottenShoring', 'Rotten shoring'),
+  rotGave: () => t('mine.rotGave', 'Old rotten shoring cracks and gives way nearby.'),
   taken: () => t('mine.wallTaken', 'Someone has already shored that wall.'),
   dust: () => t('mine.dust', 'Dust sifts down from the roof.'),
   creak: () => t('mine.creak', 'The timbers creak and pebbles rattle down.'),
@@ -69,14 +74,20 @@ export const MINE_CLIENT_TEXT = Object.freeze({
     full: t('mine.drillsFull', 'There is no room for another drill in this mine.'),
     // BUNNYFALL (2026-12-03, cavern shapes; review I5): this page builds an older plan of the cavern than the relay's
     update: t('mine.update', 'This mine has changed since the game was loaded. Reload the page to work it.'),
+    // BUNNYFALL (2026-12-12, depth tiers): a Society seal swung at without its tier's upgrade
+    seal: t('mine.sealRefused', 'The seal will not give for you. A miner with the Society upgrade named on it can open it for everyone.'),
   })[e] ?? null,
+  // BUNNYFALL (2026-12-12, depth tiers): a Society seal opened, into tier 1 (Deep) or 2 (the Abyss or the den)
+  sealOpened: (/** @type {number} */ tier) => tier >= 2
+    ? t('mine.sealAbyss', 'The Society seal swings open. The Abyss lies below.')
+    : t('mine.sealDeep', 'The Society seal swings open. The Deep workings lie open.'),
 });
 
 const WARN_WORDS = Object.freeze({ 'warn:dust': MINE_CLIENT_TEXT.dust, 'warn:creak': MINE_CLIENT_TEXT.creak, 'warn:rumble': MINE_CLIENT_TEXT.rumble });
 const woodOf = (/** @type {string} */ key) => key.slice('plank:'.length);
 const WOODS = Object.freeze(Object.keys(MINE_WOOD_STRENGTH).sort((a, b) => MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (b)] - MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (a)]));
 
-/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null }} deps */
+/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, claimFind?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null, warnS?: number }} deps */
 export function createMineClient(deps) {
   const nowMs = deps.nowMs ?? (() => performance.now());
   const L = deps.layout;
@@ -85,7 +96,8 @@ export function createMineClient(deps) {
   let fall = /** @type {number|null} */ (null);
   let left = false, shoring = false;
   const chamber = (/** @type {number} */ s, /** @type {number} */ c) => L.sections[s]?.chambers[c] ?? null;
-  const propped = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => !!st?.props?.some((/** @type {any} */ p) => p.s === s && p.c === c && p.w === w);
+  const propped = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => !!st?.props?.some((/** @type {any} */ p) => p.s === s && p.c === c && p.w === w && p.wood !== MINE_ROT_WOOD);
+  const rotten = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => !!st?.props?.some((/** @type {any} */ p) => p.s === s && p.c === c && p.w === w && p.wood === MINE_ROT_WOOD);
   const woodName = deps.woodName ?? ((/** @type {string} */ w) => `${w[0].toUpperCase()}${w.slice(1)}`);
   const bestPlank = () => WOODS.map((w) => `plank:${w}`).find((k) => deps.planks(k) > 0) ?? null;
 
@@ -101,7 +113,8 @@ export function createMineClient(deps) {
   const TRANSIENT = new Set(['offline', 'server', 'busy', 'maintenance', 'no-gate-key', 'seq', 'lease']);
   async function haul(/** @type {string} */ r) {
     // BUNNYFALL (2026-12-03, cavern boss): a receipt of Vaskarra's (b1.) is paid at her route, said as her hoard
-    const widow = r.startsWith('b1.'), claim = widow ? deps.claimWidow : deps.claim;
+    // BUNNYFALL (2026-12-12, mine situations): a find's share (f1.) at its own route
+    const widow = r.startsWith('b1.'), find = r.startsWith('f1.'), claim = widow ? deps.claimWidow : find ? deps.claimFind : deps.claim;
     try {
       let a = await claim?.(r);
       for (let i = 0; i < HAUL_RETRY_MS.length && a && !a.ok && TRANSIENT.has(String(a.error)); i++) {
@@ -109,7 +122,8 @@ export function createMineClient(deps) {
         a = await claim?.(r);
       }
       const paid = a?.data?.paid ?? 0;
-      if (a?.ok && paid > 0 && widow) {
+      if (a?.ok && find && a.data?.why !== 'claimed') { deps.say(mineFindPaid(a.data ?? {}, oreName)); deps.sound?.('haul'); }
+      else if (a?.ok && paid > 0 && widow) {
         deps.say(MINE_CLIENT_TEXT.widowHoard(paid, oreName(a.data.ore), Number(a.data.xp ?? 0)));
         if (a.data.mech > 0) deps.say(MINE_CLIENT_TEXT.widowMech());
         deps.sound?.('haul');
@@ -130,6 +144,8 @@ export function createMineClient(deps) {
   return {
     heard(/** @type {any} */ m) {
       if (m?.k === 'rc' && typeof m.r === 'string') { void haul(m.r); return; }
+      if (m?.k === 'no' && (m.e === 'spent' || m.e === 'no-gas')) return;   // a gas pocket's blast is sent unasked
+      if (m?.k === 'no' && MINE_SIT_TEXT.refused(m.e)) { deps.say(/** @type {string} */ (MINE_SIT_TEXT.refused(m.e))); return; }
       if (m?.k === 'no') { const said = m.e === 'sealed' ? MINE_CLIENT_TEXT.sealed() : lastAsk === 'prop' && m.e === 'taken' ? MINE_CLIENT_TEXT.taken() : MINE_CLIENT_TEXT.refused(m.e); if (said) deps.say(said); return; }
       if (m?.k !== 'st' || !m.st) return;
       st = m.st;
@@ -137,9 +153,19 @@ export function createMineClient(deps) {
         if (e === 'collapse') { deps.sound?.('collapse'); collapse(); continue; }
         if (e.startsWith('drill:')) { deps.sound?.('drillStart'); continue; }
         if (e.startsWith('lamp:')) { deps.sound?.('lamp'); continue; }
-        if (e.startsWith('rock:')) { deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
+        if (e.startsWith('rock:')) { if (!deps.layout?.rocks?.[Number(e.slice(5))]?.seal) deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
+        if (e.startsWith('rot:')) { deps.shake(0.35); deps.say(MINE_CLIENT_TEXT.rotGave()); deps.sound?.('rock-break'); continue; }
+        if (e.startsWith('seal:')) { deps.say(MINE_CLIENT_TEXT.sealOpened(Number(e.split(':')[2]))); continue; }
         const call = /^(wave|stray):(\d):(\d):(\d)$/.exec(e);
-        if (call) { if (call[1] === 'wave') { deps.say(MINE_CLIENT_TEXT.wave()); deps.sound?.('wave'); } if (fall === null) deps.foes?.(/** @type {any} */ (call[1]), Number(call[2]), Number(call[3]), Number(call[4])); continue; }
+        if (call) {
+          const kind = /** @type {'wave'|'stray'} */ (call[1]), s = Number(call[2]), c = Number(call[3]), n = Number(call[4]);
+          // BUNNYFALL (2026-12-12, mine traits): in an Echoing mine a wave is heard `warnS` seconds before it comes
+          const early = kind === 'wave' && (deps.warnS ?? 0) > 0;
+          if (kind === 'wave') { deps.say(early ? MINE_TRAIT_WORDS.heard() : MINE_CLIENT_TEXT.wave()); deps.sound?.('wave'); }
+          if (fall === null && early) setTimeout(() => { if (fall === null && !left) deps.foes?.(kind, s, c, n); }, /** @type {number} */ (deps.warnS) * 1000);
+          else if (fall === null) deps.foes?.(kind, s, c, n);
+          continue;
+        }
         const shake = MINE_SHAKE[/** @type {keyof typeof MINE_SHAKE} */ (e)];
         if (shake) { deps.shake(shake); deps.say(WARN_WORDS[/** @type {keyof typeof WARN_WORDS} */ (e)]()); deps.sound?.(e); }
       }
@@ -173,7 +199,7 @@ export function createMineClient(deps) {
       if (propped(p.s, p.c, p.k)) return { title: MINE_CLIENT_TEXT.shored() };
       const plank = bestPlank();
       const rod = (deps.kit?.('rod') ?? 1) > 0;
-      const title = rod ? (w.weak ? MINE_CLIENT_TEXT.weak() : MINE_CLIENT_TEXT.sound()) : MINE_CLIENT_TEXT.rockWall();
+      const title = rotten(p.s, p.c, p.k) ? MINE_CLIENT_TEXT.rotten() : rod ? (w.weak ? MINE_CLIENT_TEXT.weak() : MINE_CLIENT_TEXT.sound()) : MINE_CLIENT_TEXT.rockWall();
       return { title, ...(plank ? { subs: [MINE_CLIENT_TEXT.shore(woodName(woodOf(plank)))] } : !rod ? { subs: [MINE_CLIENT_TEXT.rodHint()] } : {}) };
     },
     async press(/** @type {string} */ key, mode = 'grab') {

@@ -3,7 +3,8 @@ import { duelRecordOf, claimDuel, gateRecordOf, claimGate } from '../accounts.js
 import { mintRenownOrder, ID_RE } from '../../../src/net/identityToken.js';
 import { signingKey, gatePublicKey } from '../signing.js';
 import { claimMineHaul } from '../mineHaul.js';   // BUNNYFALL (2026-11-26, caverns)
-import { claimMineWidow } from '../mineWidow.js';   // BUNNYFALL (2026-12-03, cavern boss)
+import { claimMineWidow } from '../mineWidow.js';
+import { claimMineFind } from '../mineFind.js';   // BUNNYFALL (2026-12-12, mine situations)   // BUNNYFALL (2026-12-03, cavern boss)
 import { societyState, societyTake, societyTurnIn, societyBuy, societyKitBuy, societyKitUse, societySellOre } from '../society.js';   // BUNNYFALL (2026-11-26, caverns)
 import { mineLadderBuy } from '../mineLadder.js';   // BUNNYFALL (2026-12-04, kit ladder)
 import { mineMechBuy } from '../mineMech.js';   // BUNNYFALL (2026-12-04, mech companion)
@@ -282,6 +283,14 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     // (src/net/mine/mineReceipt.js); mineHaul.js verifies it with the gate's key, keeps it once and pays its ore into the
     // character's Stores. A refusal says its rung: the page keeps a receipt the service may mend and lets go of the rest.
     const r = await claimMineHaul(ctx, who.player, env, body, await gatePublicKey(env, subtle));
+    if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
+    return json(r, 200, origin);
+  }
+
+  if (path === '/v1/mine/find' && request.method === 'POST') {
+    // BUNNYFALL (2026-12-12, mine situations): A FIND'S SHARE - the relay signed it (src/net/mine/mineFindReceipt.js);
+    // mineFind.js pays one character of the account once: ore by its rank, Survey Seals and mining XP.
+    const r = await claimMineFind(ctx, who.player, env, body, await gatePublicKey(env, subtle));
     if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
     return json(r, 200, origin);
   }

@@ -55,6 +55,7 @@ function enhancedMerchantServiceOverlay(hooks) {
         title: 'Merchant',
         buttons: [
           { label: 'Talk', onClick: () => { close(); hooks.onTalk?.(); } },
+          ...(hooks.buy ? [{ label: hooks.buy.label, onClick: () => { close(); hooks.buy.onOpen?.(); } }] : []),
           { label: hooks.label ?? merchantServiceLabel(hooks.service), onClick: () => { close(); hooks.onService?.(); } },
           ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),
           ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),

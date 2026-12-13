@@ -174,6 +174,8 @@ export function uiLoading(text = null, doc = null) {
  * @param {{ id: string, label: string, count?: number | string, title?: string }[]} o.tabs
  * @param {string} [o.value]
  * @param {(id: string) => void} [o.onChange]
+ * @param {string | null} [o.label] what the tab list is called, for a screen reader
+ * @param {Document | null} [o.doc]
  * @returns {{ node: HTMLElement, value: () => string, set: (id: string, silent?: boolean) => void, setCount: (id: string, n: any) => void }}
  */
 export function uiTabs({ tabs = [], value = null, onChange = null, label = null, doc = null } = {}) {
@@ -343,6 +345,8 @@ export function attachTip(el, content) {
  * @param {{ label: string, onPress?: () => void, kind?: 'danger', disabled?: boolean, note?: string, title?: string }[]} o.items
  * @param {{ x: number, y: number }} [o.at]
  * @param {HTMLElement} [o.anchor]
+ * @param {string | null} [o.label]
+ * @param {Document | null} [o.doc]
  */
 export function openMenu({ items = [], at = null, anchor = null, label = null, doc = null } = {}) {
   const d = doc ?? anchor?.ownerDocument ?? globalThis.document;
@@ -393,3 +397,4 @@ export function toast(text, { kind = null, ms = 3600, title = null, doc = null }
 }
 
 export { UI, play, openLayer };
+export { mountSheet } from './kitCss.js';

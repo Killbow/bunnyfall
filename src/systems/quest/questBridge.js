@@ -32,12 +32,17 @@ import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
 import { legendActionTemplates } from '../legend/legendActions.js';
+import { fortQuestActionTemplates } from '../../mods/forts/quests/fortQuestActions.js';
+import { fortMainQuestActionTemplates } from '../../mods/forts/quests/fortMainQuestActions.js';
+import { installFortQuests } from '../../mods/forts/quests/fortQuestOffers.js';
 import { legendWatchTemplates } from '../legend/legendWatchActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
 import { hearActs } from '../questlines/qlActs.js';
 import { questStageRow } from '../../quests/stageRow.js';
 import { questFileFor, QUEST_FILES, questSwitchOn } from '../../quests/index.js';
+import { giverFaceOf, pruneGiverFaces } from '../../quests/giverFaces.js';
+import { handcraftedPortrait } from '../../quests/portraits.js';
 import { installTalkDoor } from '../../quests/talkEnv.js';
 import { noteQuestMachine } from '../../quests/staffQuest.js';
 import { wireMoments } from '../../quests/momentDoor.js';
@@ -249,6 +254,15 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   /** @type {any} */ let questlines = null;
   // A questline's row from its sheet, else a quest file's from its current stage.
   const questRowOf = (q) => questlines.rowOf(q, quietText) ?? questStageRow(q, questFileFor(q.questName), quietText);
+  // Who gave the quest, for the Quests window: the questor's name, a quest file's drawn portrait, else the face
+  // seen when it was accepted (quests/giverFaces.js).
+  const giverOf = (q) => {
+    const p = [...q.resources.values()].find((r) => r?.isPerson && r.isQuestor);
+    const face = giverFaceOf(q.uid);
+    const path = p ? handcraftedPortrait(questFileFor(q.questName), p.symbol?.name) : null;
+    if (!p?.displayName && !face && !path) return null;
+    return { name: p?.displayName || null, path, face };
+  };
   const machine = new QuestMachine({
     world: ctx.world ?? null,
     nowSeconds: () => ctx.classicSeconds?.() ?? 0,
@@ -344,6 +358,9 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   for (const template of vampireActionTemplates()) machine.registerAction(template);
   for (const template of legendActionTemplates()) machine.registerAction(template);
   for (const template of legendWatchTemplates()) machine.registerAction(template);   // Legend chapter 3: `legend watch sky`
+  // Forts of Daggerfall phase 4 (mods/forts/quests/): the fort actions, the quest list and its pool thinning.
+  for (const template of [...fortQuestActionTemplates(), ...fortMainQuestActionTemplates()]) machine.registerAction(template);
+  installFortQuests();
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);
@@ -530,10 +547,11 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
           const told = clocks.filter((c) => named.has(c.name)).map((c) => c.seconds);
           if (told.length) clockSeconds = Math.min(...told);
         }
-        (isShelved(q) ? shelved : active).push({ id: String(q.uid), name: q.displayName || null, questName: q.questName || '', clockSeconds, clocks, messages, steps, ql: questRowOf(q) });
+        (isShelved(q) ? shelved : active).push({ id: String(q.uid), name: q.displayName || null, questName: q.questName || '', clockSeconds, clocks, messages, steps, ql: questRowOf(q), giver: windows ? giverOf(q) : null });
       }
       // Hidden rows stay in `active` for the lens, the tracker, and the marks; the journal rail leaves them out.
       notebook?.pruneHiddenQuests?.([...machine.quests.values()].filter((q) => !q.questComplete).map((q) => q.uid));
+      if (windows) pruneGiverFaces([...machine.quests.keys()]);
       return { active, finished: notebook?.getFinishedQuests() ?? [], ended, hidden: notebook?.getHiddenQuests?.() ?? [], shelved, unlogged, lines: windows && questlinesOn() ? questlines.lineRows() : [], ladders: windows && questlinesOn() ? ladderRows() : [] };
     },
 
@@ -589,6 +607,10 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
 
     offerDaedricQuest(questName, summonerFactionId) {
       return offerFlow.offerNamedQuest(questName, summonerFactionId);
+    },
+    /** Forts of Daggerfall: a named fort quest's offer step (mods/forts/quests/fortQuestOffers.js), read again while `retry` refuses it. */
+    offerNamedQuest(questName, factionId = 0, retry = null) {
+      return offerFlow.offerNamedQuest(questName, factionId, { retry });
     },
     offerCovenQuest(factionId, reputation = 0) {
       return offerFlow.offerCovenQuest(factionId, reputation);

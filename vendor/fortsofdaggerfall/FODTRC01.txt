@@ -1,0 +1,91 @@
+-- Quest: FODTRC01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: a temple (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 4: vanilla quest-givers). Free a pilgrim held in a bandit or orc fort cage.
+Messages: 9
+Quest: FODTRC01
+DisplayName: The Captive Pilgrim
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>A pilgrim of our temple,
+<ce>_pilgrim_, was taken on the
+<ce>road and is caged at __fort_ in
+<ce>____fort_. Free %g2, %pcn,
+<ce>and the gods will remember it. Will you go?
+
+RefuseQuest:  [1001]
+<ce>Then we will pray for %g2. It is all we
+<ce>can do.
+
+AcceptQuest:  [1002]
+<ce>__fort_ is on your map. Open
+<ce>the cage and _pilgrim_ will
+<ce>find the way home. Go within =deadline_ days.
+
+QuestFail:  [1003]
+<ce>_pilgrim_ was sold on before
+<ce>you came. Too late, %pcn.
+
+QuestComplete:  [1004]
+<ce>_pilgrim_ is home and safe, and has not
+<ce>stopped talking about you. Bless you,
+<ce>%pcn. Take this.
+
+Message:  1010
+%qdt:
+ The temple's pilgrim _pilgrim_
+ is caged at __fort_ in ____fort_.
+ Free %g2 within =deadline_ days.
+
+Message:  1011
+%qdt:
+ _pilgrim_ is free. Back to the
+ temple.
+
+Message:  1030
+<ce>_pilgrim_ is still in that
+<ce>cage, %pcn.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+Person _pilgrim_ face 1 group Resident1 remote
+
+Place _fort_ permanent FodLordFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	log 1010 step 0
+
+_freed_ task:
+	fort captive _pilgrim_ at _fort_ as prisoner
+	log 1011 step 1
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _freed_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _freed_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

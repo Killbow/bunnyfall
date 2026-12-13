@@ -10,6 +10,7 @@ import { gateHash } from '../gateLaw.js';
 import { mineSignatureOre } from './mineRegions.js';
 import { mineOresAt, mineIsRich, mineRichOre } from './mineDepthOres.js';
 import { mSin, mCos, mAtan2, mAcos, mHyp } from './mineMath.js';
+import { tierOfRegion } from './mineTiers.js';
 
 export const CAVERN_REGIONS = Object.freeze([4, 6]);
 export const CAVERN_AREAS = Object.freeze([2, 4]);
@@ -30,6 +31,19 @@ export const CAVERN_DROP_M = Object.freeze([8, 30]);
 export const CAVERN_MAX_GRADE = 0.5;
 export const CAVERN_HOLES = Object.freeze([2, 4]);
 export const CAVERN_ROCK_HP = Object.freeze([60, 90, 120, 160, 200, 240]);
+const ABYSS_RICH_KEY = 0x7a11;
+
+/**
+ * BUNNYFALL (2026-12-12, depth tiers): the ores a cavern's region `i` holds. A rich mine's last region holds its rich
+ * ore alone; otherwise a region holds at least its tier's band (mineTiers.js: the Abyss always has platinum), and a
+ * quarter of the Abyss regions also hold the mine's rich ore (a roll of its own, so no other roll moves).
+ * @param {number} mineId @param {number} reset @param {number} i @param {number} regionCount
+ */
+export function cavernZoneOres(mineId, reset, i, regionCount) {
+  if (mineIsRich(mineId, reset) && i === regionCount - 1) return [mineRichOre(mineId, reset)];
+  const tier = tierOfRegion(i, regionCount), band = mineOresAt(Math.max(i, tier * 2));
+  return tier === 2 && gateHash(mineId, reset, ABYSS_RICH_KEY, i) % 4 === 0 ? [...band, mineRichOre(mineId, reset)] : band;
+}
 export const CAVERN_ROCKS_MAX = 16;
 export const CAVERN_WALLS = Object.freeze([6, 12]);
 export const CAVERN_GAP_M = Object.freeze([18, 40]);
@@ -121,7 +135,8 @@ const REACH = Object.freeze({ hall: 1.6, grotto: 1.1, den: 1.1 });
 /**
  * @typedef {{ c: number[], rx: number, rz: number, h: number, ramp: number[][]|null }} CavernLobe
  * @typedef {{ a: number[], b: number[], r: number }} CavernPillar
- * @typedef {{ i: number, s: number, tunnel: number, at: number[], dir: number[], r: number, hp: number, side: boolean }} CavernRock
+ * @typedef {{ i: number, s: number, tunnel: number, at: number[], dir: number[], r: number, hp: number, side: boolean, seal?: number }} CavernRock
+ *   seal: a Society seal into tier 1 (Deep) or 2 (Abyss), or between the den and the Abyss (mineTiers.js)
  * @typedef {{ id: string, kind: 'hall'|'grotto'|'den', side: boolean, x: number, y: number, z: number, rx: number, rz: number, h: number, reach: number, ends: Array<{ ang: number, r: number }>, lo: number, shape: string, tiers: number[], wallH: number, out?: { y: number, r: number } }} Area
  * @typedef {{ from: string, to: string, pts: number[][], r: number }} Tube
  */
@@ -888,7 +903,9 @@ export function cavernLayout(mineId, reset) {
         break;
       }
     }
-    const ores = rich && i === regionCount - 1 ? [richOre] : mineOresAt(i);
+    // BUNNYFALL (2026-12-12, depth tiers): a tier's ores are at least its band's (the Abyss always holds platinum), and a
+    // quarter of the Abyss regions also hold the mine's rich ore (a roll of its own, so no other roll moves)
+    const ores = cavernZoneOres(mineId, reset, i, regionCount);
     for (const h of holes) {
       h.ore = ores[Math.floor(roll() * ores.length)];
       h.rich = c.side ? 3 : count([1, 3]);
@@ -993,16 +1010,23 @@ export function cavernLayout(mineId, reset) {
   const areaById = new Map(areas.map((a) => [a.id, a]));
   /** @type {CavernRock[]} */
   const rocks = [];
-  const rockOn = (/** @type {number} */ ti, /** @type {number} */ s, /** @type {boolean} */ side) => {
+  const rockOn = (/** @type {number} */ ti, /** @type {number} */ s, /** @type {boolean} */ side, seal = 0) => {
     const t = tunnels[ti], from = areaById.get(t.from), to = /** @type {Area} */ (areaById.get(t.to));
     const outside = t.pts.map((p, q) => q).filter((q) => !(from && insideEllipse(from, t.pts[q][0], t.pts[q][2], 1.05)) && !insideEllipse(to, t.pts[q][0], t.pts[q][2], 1.05));
     const firstIn = outside.length ? outside[0] : 1, lastIn = outside.length ? outside[outside.length - 1] : t.pts.length - 2;
     const q = Math.min(t.pts.length - 2, Math.max(1, Math.round((firstIn + lastIn) / 2)));
     const a = t.pts[q - 1], b = t.pts[q + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = mHyp(d[0], d[1], d[2]) || 1;
-    rocks.push({ i: rocks.length, s, tunnel: ti, at: t.pts[q].slice(), dir: d.map((v) => v / l), r: t.r, hp: CAVERN_ROCK_HP[Math.min(s, CAVERN_ROCK_HP.length - 1)], side });
+    rocks.push({ i: rocks.length, s, tunnel: ti, at: t.pts[q].slice(), dir: d.map((v) => v / l), r: t.r, hp: CAVERN_ROCK_HP[Math.min(s, CAVERN_ROCK_HP.length - 1)], side, ...(seal ? { seal } : {}) });
   };
-  for (let i = 1; i < regionCount; i++) rockOn(tunnels.findIndex((t) => t.to === regionAreas[i][0].id), i, false);
+  // BUNNYFALL (2026-12-12, depth tiers): the plug into the first region of a tier is that tier's Society seal
+  for (let i = 1; i < regionCount; i++) {
+    const tier = tierOfRegion(i, regionCount);
+    rockOn(tunnels.findIndex((t) => t.to === regionAreas[i][0].id), i, false, tier > tierOfRegion(i - 1, regionCount) ? tier : 0);
+  }
   regionAreas.forEach((here, i) => here.forEach((a) => { if (a.side) rockOn(tunnels.findIndex((t) => t.to === a.id), i, true); }));
+  // ...and the den is sealed off from the Abyss (the old Society shaft reaches it from the Upper workings, mineTiers.js);
+  // last, so every older rock keeps its number
+  { const dc = finished[den.s][den.c].chamber, dt = tunnels.findIndex((t) => t.to === dc.id); if (dt >= 0) rockOn(dt, den.s, false, 2); }
 
   /** @type {number[][]} */
   const rails = [];

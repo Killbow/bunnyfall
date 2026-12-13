@@ -78,6 +78,14 @@ export const CONTENT = Object.freeze({
   // Off: no mech (net/mine/mineMech.js) - the desk hides its Mech tab, the account service refuses a step, the mech is
   // not stood with its maker and no `cm` goes to peers. On since 2026-12-04.
   mechCompanion: true,
+  // Off: mines have no traits (net/mine/mineTraits.js) - no Brittle, Echoing, Infested, Haunted, Orc-held or Settled
+  // mine and no trait line at an entrance; the relay, the page and the account service all read it.
+  mineTraits: true,
+  // Off: caverns have no situations (net/mine/mineSituations.js) - no old Society drill, geode, rival prospectors or
+  // survey post; the relay, the page and the account service all read it.
+  mineSituations: true,
+  // Off: nothing wakes in a cavern's deep (net/mine/mineBig.js), however loud it gets.
+  mineBigWakes: true,
   // Off: no Merchant's Counter shifts: the account service refuses them and the home trader offers none (net/counterLaw.js counterRuns).
   merchantCounter: true,
   // Off: "Past the Reeds", the ferrywoman of Wayrest (src/quests/files/FERRY01.js), is not offered and does not load.
@@ -112,6 +120,9 @@ export const CONTENT = Object.freeze({
   'quests.mods': true,
   // The main quest and Daggerfall's own starters (S*, _BRISIEN, the tutorial).
   'quests.main': true,
+  // Off: Forts of Daggerfall's quests (src/quests/files/FOD*.js, mods/forts/quests/) do not load: no Marshal stands in a
+  // palace, no fort quest joins a giver's pool and Duke Vocco has no work. Needs the mod's Enabled setting as well.
+  'quests.fortsofdaggerfall': false,
   // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
   critters: true,
   // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).

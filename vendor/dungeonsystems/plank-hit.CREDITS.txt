@@ -1,0 +1,3 @@
+plank-hit.ogg: owner-supplied "wood crack 1" (freesound_community, Pixabay item 105890, Pixabay Content License),
+file freesound-community-wood-crack-1-105890_jBRpsosK.mp3; converted to mono 44.1 kHz Vorbis, leading silence trimmed,
+loudness-normalised. Played on each blow that does not yet break a plank barricade (0.9.1).

@@ -1,0 +1,11 @@
+{
+    "ModTitle": "Fishing NPCs",
+    "ModVersion": "1.0.4",
+    "ModAuthor": "makotojo10",
+    "DFUnity_Version": "1.1.1",
+    "ModDescription": "Townsfolk fish at the lakes and ponds inside towns during the day, then pack up and head home in the evening.",
+    "GUID": "4f7a2c91-6d3e-4b85-a1f0-9c2e8b5d7a63",
+    "Files": [
+        "Assets/Game/Mods/fishingnpcs/FishingNPCs.dll.bytes"
+    ]
+}

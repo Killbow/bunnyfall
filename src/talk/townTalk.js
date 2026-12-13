@@ -2,6 +2,7 @@
 // mobile talk session, and pickpocketing.
 
 import { FactionFile } from '../formats/factionFile.js';
+import { noteTalkFace } from '../quests/giverFaces.js';
 import { spokenName } from '../characters/names.js';
 import { addCustomFactions } from '../guilds/factionRep.js';
 import { racialSuppressTalk } from '../afflictions/lycanthropy.js';
@@ -447,6 +448,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     _toneTarget = _toneNext;
     _toneNext = null;
     const mount = push ? pushOverlay : showOverlay;
+    noteTalkFace(portrait);   // the Quests window's giver portrait (quests/giverFaces.js)
     if (portrait) setNpcPortrait(portrait.archive, portrait.record, { picture: portrait.head ? (renderer) => npcHeadImage(portrait.head, { renderer }) : null });
     else clearNpcPortrait();
     _talkSeed = npcSeed;

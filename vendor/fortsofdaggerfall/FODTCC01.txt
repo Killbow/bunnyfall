@@ -1,0 +1,103 @@
+-- Quest: FODTCC01
+-- StartsBy: NPC
+-- Questee: member
+-- Questor: the Thieves Guild (Forts of Daggerfall)
+-- Repute: 0
+-- QuestId: 0
+-- Forts of Daggerfall 0.21.2 (QUEST_DESIGN.md, batch 4: vanilla quest-givers). Empty a fort's hidden cache without killing its lord.
+Messages: 9
+Quest: FODTCC01
+DisplayName: Lift the Cache
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>The lord of __fort_ in
+<ce>____fort_ keeps a hidden cache - a
+<ce>false wall, a niche behind the sconces, who
+<ce>knows. Empty it and leave him breathing; a
+<ce>dead mark brings the guard. Well?
+
+RefuseQuest:  [1001]
+<ce>Your loss. Somebody else will lift it.
+
+AcceptQuest:  [1002]
+<ce>__fort_ is on your map. Quiet
+<ce>hands, %pcn. =deadline_ days.
+
+QuestFail:  [1003]
+<ce>You were too slow, or too loud. The guild is
+<ce>disappointed.
+
+QuestComplete:  [1004]
+<ce>Neat work, %pcn. The guild's cut
+<ce>is taken; here is yours.
+
+Message:  1010
+%qdt:
+ The Thieves Guild wants the
+ hidden cache of __fort_ in
+ ____fort_ emptied, with its lord
+ left alive. =deadline_ days.
+
+Message:  1011
+%qdt:
+ The cache of __fort_ is empty.
+ Back to the guild.
+
+Message:  1020
+<ce>The cache is empty. Now out, quietly.
+
+Message:  1030
+<ce>The cache at __fort_ is still
+<ce>full, %pcn.
+
+Message:  1040
+<ce>The lord of __fort_ is dead.
+<ce>The guild wanted quiet work.
+
+QBN:
+Item _reward_ gold
+
+Person _questgiver_ group Questor
+
+Place _fort_ permanent FodLordFort
+
+Clock _deadline_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _deadline_
+	reveal _fort_
+	fort restock at _fort_
+	log 1010 step 0
+
+_lifted_ task:
+	fort cache taken at _fort_
+	say 1020
+	log 1011 step 1
+
+_loud_ task:
+	fort lord slain at _fort_
+	say 1040
+	change repute with _questgiver_ by -2
+	end quest
+
+_qgclicked_ task:
+	clicked npc _questgiver_
+
+_success_ task:
+	when _qgclicked_ and _lifted_
+	stop timer _deadline_
+	give pc _reward_
+	change repute with _questgiver_ by +5
+	end quest
+
+_notyet_ task:
+	when _qgclicked_ and not _lifted_
+	say 1030
+	clear _qgclicked_ _notyet_
+
+_deadline_ task:
+	say 1003
+	change repute with _questgiver_ by -2
+	end quest

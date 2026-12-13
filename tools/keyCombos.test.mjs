@@ -150,3 +150,32 @@ test('Shift held first gives its key to the combo: H alone switches hand, Shift 
   assert.ok(!held(new Set(['KeyH']), 'SwitchLoadout'));
   setBinding(b, 'F1', 'SwitchLoadout', true);
 });
+
+test('F7, F10 and the right Alt key are swallowed', () => {
+  for (const code of ['F7', 'F10', 'AltRight']) {
+    let prevented = false;
+    assert.ok(swallowBrowserKey({ ...key(code), target: null, preventDefault: () => { prevented = true; } }));
+    assert.ok(prevented, code);
+  }
+});
+
+test('with the pointer locked, Ctrl bound alone keeps Ctrl + W, A, S, D from the browser', () => {
+  const prior = globalThis.document;
+  const swallowed = (code, locked, flags = { ctrlKey: true }) => {
+    globalThis.document = { pointerLockElement: locked ? {} : null };
+    let prevented = false;
+    swallowBrowserKey({ ...key(code, flags), target: null, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  try {
+    setBinding(bindings(), 'ControlLeft', 'Crouch', true);
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) {
+      assert.ok(swallowed(code, true), `${code} locked`);
+      if (code !== 'KeyD') assert.ok(!swallowed(code, false), `${code} unlocked`);
+    }
+    assert.ok(!swallowed('IntlBackslash', true), 'a key bound to nothing stays the browser\'s');
+  } finally {
+    clearBinding(bindings(), 'Crouch', true);
+    if (prior === undefined) delete globalThis.document; else globalThis.document = prior;
+  }
+});

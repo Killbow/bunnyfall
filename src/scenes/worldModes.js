@@ -489,7 +489,7 @@ import { setPassiveSpecialsHost, FIGHTER_TRAINERS_FACTION } from '../characters/
 import { DaedraSummonedWindow, REFUSAL_FOE_COUNT, COVEN_FAIL_FOE_COUNT } from '../ui/daedraSummonedWindow.js';   // G7b: the summoning's own film window
 import { orderOf } from '../guilds/guildVariants.js';
 import { joinedGuildOfGroup } from '../guilds/guilds.js';
-import { GUILD_GROUPS } from '../formats/factionFile.js'; import { lootRarityOn } from '../items/lootRarity.js'; import { reforgePiece, imbuePiece, imbueTarget, salvagePiece, honePiece, setGemPiece, unsetGemPiece, extractGemPiece } from '../items/reforge.js'; import { createShopRows } from '../trade/shopRows.js'; import { createReforgeOverlay } from '../ui/reforgeDoor.js'; import { imprintPiece } from '../items/lootCodex.js';   // LOOT9: the Mages Guild's Reforge; LOOT10: its imprint
+import { GUILD_GROUPS } from '../formats/factionFile.js'; import { lootRarityOn } from '../items/lootRarity.js'; import { reforgePiece, imbuePiece, imbueTarget, salvagePiece, honePiece, setGemPiece, unsetGemPiece, extractGemPiece } from '../items/reforge.js'; import { createShopRows } from '../trade/shopRows.js'; import { gatherShop } from '../trade/wholeShop.js'; import { createReforgeOverlay } from '../ui/reforgeDoor.js'; import { imprintPiece } from '../items/lootCodex.js';   // LOOT9: the Mages Guild's Reforge; LOOT10: its imprint
 import { liftCurse } from '../items/lootCurse.js';   // LOOT16: the temple's lifting
 import { setJunk } from '../items/itemJunk.js';   // AUDIT LOOT II C5: a sold piece's mark ends at the shelf
 import { scryPlace } from '../items/lootScry.js';   // LOOT19: the guild's scryers
@@ -525,6 +525,10 @@ import { chairSeatOf, chairProbeOver, CHAIR_KIND, CHAIR_FLOOR_STEP } from '../wo
 import { isLampKeeper, lampLines, LAMP_TEXT, createLampTitle } from '../world/lampKeeper.js';   // LAMP-KEEPER II: a shop's keeper standing as the lamp, its words and its title
 import { bunnyGuildOfFaction, hallTypeOf } from '../guilds/bunnyGuilds.js';   // BUNNY-GUILDS: Bunnyfall's guild halls
 import { bunnyClerkName, openBunnyHall } from '../guilds/bunnyHall.js';
+import { bountyWardenHall } from '../mods/forts/people/bountyWarden.js';
+import { marshalHall } from '../mods/forts/quests/fortMarshal.js';
+import { fortQuestsOn } from '../mods/forts/quests/fortQuestOffers.js';
+import { createFortModeUi } from '../mods/forts/quests/fortModeUi.js';   // Forts of Daggerfall: the Marshal, the Bounty Warden, the fort quests' UI
 import { fortuneTempleHook } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 import { bunnyHallServices, bunnyTavernRows } from '../guilds/bunnyServices.js';   // BUNNY-GUILDS: the guilds' services
 import { BardPerformanceWindow, NOTES as BARD_NOTES, bardPerformanceTitle } from '../ui/bardPerformanceWindow.js';   // BUNNY-GUILDS: the Bards' performance   // BUNNY-GUILDS: the hall's clerk
@@ -2973,6 +2977,8 @@ export function createWorldModes(host) {
   const QUEST_ITEM_MARKER_SHIFT = 0.5;
 
   function standQuestFlatIn(list, getCtx, toScene, inDungeon, archive, record, position, behaviour, staticNpcFactionId = null, hashPosition = null, isItem = false, fallback = null) {
+    const dress = isItem ? null : behaviour?.targetResource?.fortDress;   // Forts of Daggerfall: "fort dress" (mods/forts/quests/fortMainQuestActions.js)
+    if (dress) [archive, record] = dress;
     const ctx = getCtx();   // capture: an async fill must not cross scenes
     if (!ctx) return null;
     // flatPosition is already scene units with -y (the Place marker
@@ -3788,12 +3794,7 @@ export function createWorldModes(host) {
     // once per interior BUILD, which made the whole economy static:
     // every shop in the world held whatever it rolled the first time
     // the player walked in, for ever.
-    const today = stockedToday();
-    const fresh = needsRestock(shelf, today);   // AUDIT WORLD6a A5: said at the window's mount, whichever window
-    if (fresh) {
-      shelf.stockedDate = today;
-      shelf.items = cromwarkLeftovers(shelfLootSpawned(stockShopShelf({ buildingType: b.buildingType, quality: b.quality }, playerEntity, { shelfIndex: i }), b), b, `shelf:${i}`, today);   // PlayerActivate.OnLootSpawned (:885): RRI2's three shelf hooks, then the other mods' in load order (Foraging's FORAGE3, Come Sail Away's CSA-H)
-    }
+    const fresh = restockShopShelf(b, i);   // AUDIT WORLD6a A5: said at the window's mount, whichever window
     // AUDIT 26 F066: DFU NEVER opens a paying trade window in a
     // closed shop. PlayerActivate gates shelf activation on
     // IsPlayerInsideOpenShop (:887-899) - open opens Buy, CLOSED
@@ -3826,15 +3827,49 @@ export function createWorldModes(host) {
     // loop on INVE00I0 + TRAD00I0 + SHOP00I0; keyed fallback stays);
     // enhanced mode reads no ARENA2 at all, so its own gate is
     // ui/tradeDoor.js's `tradeDoorReady`, not the classic art flag.
-    if (tradeDoorReady()) {
-      const w = openTradeWindow(shelf, b, 'Buy', { theftAnchor });
-      if (!w) return;   // DISC10-E L3: the counter refused the beast at its door (and said so) - nothing to mount, nothing claimed
-      interiorOverlay = w;
-      interiorLootOpen(interiorCtx, `shelf:${i}`, interiorOverlay, _intShared, { fresh });   // WORLD6a: and so from the trade window - its close is the frame's settle
-      return;
-    }
+    // WHOLE-SHOP: any shelf of an open shop opens the whole shop's stock in one window (trade/wholeShop.js)
+    if (tradeDoorReady()) { openWholeShop(theftAnchor); return; }
     showShelfList(shelf, 0, fresh);   // AUDIT WORLD6a A4: the keyed fallback claims too
   }
+  /** A2: one shelf's day restock (PlayerActivate.ActivateLootContainer's ShopShelves arm). Answers whether it restocked. */
+  function restockShopShelf(b, i) {
+    const shelf = interiorCtx?.shelves?.[i];
+    const today = stockedToday();
+    if (!shelf || !needsRestock(shelf, today)) return false;
+    shelf.stockedDate = today;
+    shelf.items = cromwarkLeftovers(shelfLootSpawned(stockShopShelf({ buildingType: b.buildingType, quality: b.quality }, playerEntity, { shelfIndex: i }), b), b, `shelf:${i}`, today);   // PlayerActivate.OnLootSpawned (:885): RRI2's three shelf hooks, then the other mods' in load order (Foraging's FORAGE3, Come Sail Away's CSA-H)
+    return true;
+  }
+  /** WHOLE-SHOP: every shelf of an open shop in one Buy window, opened from any shelf or from the keeper's Buy row.
+   *  Each shelf keeps its own stock and its own shared record; the window's list is put back on the shelves after a
+   *  deal (commitTrade) and when it closes (the interior frame), before the room publishes them. */
+  let _wholeShop = null;
+  function wholeShopOpenable(b = interiorBuilding) {
+    return !!(b && isShop(b.buildingType) && b.insideOpenShop !== false && !cromwarkLooted(b) && !hallOfRecordsHere(b)
+      && interiorCtx?.shelves?.length);
+  }
+  function openWholeShop(theftAnchor = null) {
+    const b = interiorBuilding;
+    if (!wholeShopOpenable(b) || !tradeDoorReady()) return false;
+    const shelves = interiorCtx.shelves;
+    const fresh = shelves.map((_, i) => restockShopShelf(b, i));
+    const target = gatherShop(shelves);
+    const anchor = theftAnchor ?? furnitureTheftAnchor(shelves[0], null);
+    const w = openTradeWindow(target, b, 'Buy', { theftAnchor: anchor });
+    if (!w) return true;   // DISC10-E L3: the counter refused the beast at its door (and said so) - nothing to mount, nothing claimed
+    interiorOverlay = w;
+    _wholeShop = { win: w, target };
+    interiorLootOpen(interiorCtx, 'shelf:0', w, _intShared, { fresh: fresh[0], also: shelves.slice(1).map((_, k) => ({ key: `shelf:${k + 1}`, fresh: fresh[k + 1] })) });   // WORLD6a: every shelf the window holds is the room's from the open
+    return true;
+  }
+  function settleWholeShop({ closing = false } = {}) {
+    if (!_wholeShop) return;
+    const { win, target } = _wholeShop;
+    if (!closing && interiorWindows.containsWindow(win) && !win.done) return;
+    target.settle();
+    _wholeShop = null;
+  }
+  const wholeShopRow = () => (wholeShopOpenable() ? { buy: { label: 'Buy', onOpen: () => openWholeShop() } } : {});
 
   /** RR3: the custom service's door - `DaggerfallUI.MessageBox(text)` and
    *  the Buy trade window over the items it built (:481-484: a Trade
@@ -4104,7 +4139,7 @@ export function createWorldModes(host) {
         if (!isFurnishing(it)) addItem(playerEntity.items, it);
       }
       decorDeliver(staged.filter(isFurnishing));   // DECOR2b: the furnisher delivers
-      restockEndless(shelf.items, staged, shelf === interiorCtx?.shelves?.[0] ? interiorBuilding?.buildingType : null);   // ENDLESS-STOCK: a Materials Bag or a Campfire bought is back on the shelf - neither sells out; ENDLESS-ARROWS: nor a General Store's arrows, on its counter's shelf alone (AUDIT UPDATE E2)
+      restockEndless(shelf.items, staged, shelf === interiorCtx?.shelves?.[0] || shelf.wholeShop ? interiorBuilding?.buildingType : null);   // ENDLESS-STOCK: a Materials Bag or a Campfire bought is back on the shelf - neither sells out; ENDLESS-ARROWS: nor a General Store's arrows, on its counter's shelf alone (AUDIT UPDATE E2)
       // HOLDINGS (bible/03-World/Holdings.md): a ship's deed bought goes to the Fleet's book, never the pack - she waits at this
       // town's port
       const town = buildingDirectory?.()?.locationName ?? '';   // the town the counter stands in
@@ -4112,6 +4147,7 @@ export function createWorldModes(host) {
         .map((it) => titleDeed(it, { from: playerEntity.items, port: town ? { name: town } : null }))
         .filter(Boolean);
       if (titled.length) hudText(`${titled.length === 1 ? `${shipLabel(titled[0])} waits` : `${titled.length} ships wait`} for you at ${town || 'this port'}. See Holdings > Fleet in the pause menu.`);
+      if (shelf.wholeShop) shelf.settle();   // WHOLE-SHOP: what was bought is off its own shelf, what was restocked on the counter's
     } else if (mode === 'Sell' || mode === 'SellMagic') {
       // The proceeds were weighed before they were paid: a purse that
       // would push the player past MaxEncumbrance becomes a letter of
@@ -4136,7 +4172,7 @@ export function createWorldModes(host) {
       for (const it of staged) {
         const i = playerEntity.items.indexOf(it);
         if (i >= 0) playerEntity.items.splice(i, 1);
-        landSoldAt(shelf.items, it, shelf === interiorCtx?.shelves?.[0] ? interiorBuilding?.buildingType : null);   // sold goods land on the open shelf - STOLEN-GOODS: an honest piece; a stolen one is gone (AUDIT UPDATE II B2: an arrow at a General Store's counter, never)
+        landSoldAt(shelf.items, it, shelf === interiorCtx?.shelves?.[0] || shelf.wholeShop ? interiorBuilding?.buildingType : null);   // sold goods land on the open shelf - STOLEN-GOODS: an honest piece; a stolen one is gone (AUDIT UPDATE II B2: an arrow at a General Store's counter, never)
         setJunk(it, false);   // AUDIT LOOT II C5: the junk mark is the seller's word for what goes - gone, it is the merchant's, unmarked if bought back
       }
     } else if (mode === 'Repair') {
@@ -4560,6 +4596,8 @@ export function createWorldModes(host) {
       openBunnyHall(pn.bunnyClerk, playerEntity, (view) => townTalk?.showOverlay?.(new ChoiceWindow(view)), services);
       return;
     }
+    if (!info && pn?.bountyWarden) { fortModeUi.wardenClick(playerEntity); return; }   // Forts of Daggerfall: she buys fort lords' heads
+    if (!info && pn?.fortMarshal && questBridge && !pn.questBehaviour) { fortModeUi.marshalClick(pn); return; }   // Forts of Daggerfall phase 4: the Marshal's fort quests
     if (!info && pn?.bazaarMystic) { openBazaarMystic(townTalk, { entity: playerEntity, fetchBytes, magic, spellsByIndex: () => (typeof spellsByIndex === 'function' ? spellsByIndex() : spellsByIndex), saveSoon: () => host.saveSoon?.(), nowMinutes: () => interiorTicker.ownMinutes, onCurseLifted: (w) => host.onCurseLifted?.(w) }); return; }
     if (!info && pn?.lamp) { lampChoice(pn); return; }   // LAMP-KEEPER II: the lamp's own words, its shop, and its title
     if (!info && pn?.witch && host.witches?.shop()) return;   // WITCH1: a Wyrd Sister's window (scenes/witchesHost.js) - a host with none lets her talk
@@ -4670,6 +4708,7 @@ export function createWorldModes(host) {
           onRepair: () => openRepairService({}),
           onTalk: () => openStaticNpc(pn, { forceTalk: true }),
           onSell: () => openMerchantSell(),
+          ...wholeShopRow(),   // WHOLE-SHOP: the keeper's Buy row - every shelf in one window
           ...shopRows.of(interiorBuilding?.buildingType),   // PORTAL1: the Portal Stone's row, for shards; APPEARANCES: an Armorer's or a Weaponsmith's Wardrobe (scenes/shopRows.js)
           // The U24 identity guard: a window that dispatches to another
           // must not be nulled by its OWN onClose.
@@ -4709,7 +4748,7 @@ export function createWorldModes(host) {
         label: custom ? getCustomMerchantServiceLabel(pn.factionID) : undefined,
         onTalk: () => openStaticNpc(pn, { forceTalk: true }),
         onService: () => { if (custom) openCustomMerchantService(custom); else if (banking) openBank(); else openMerchantSell(); },
-        ...(banking || custom ? {} : shopRows.of(interiorBuilding?.buildingType)),   // PORTAL1: a shop's keeper sells the Portal Stone for shards - a teller and a mod's service never; APPEARANCES: and a Clothing Store's its Wardrobe (scenes/shopRows.js)
+        ...(banking || custom ? {} : { ...wholeShopRow(), ...shopRows.of(interiorBuilding?.buildingType) }),   // WHOLE-SHOP: and the keeper's Buy row   // PORTAL1: a shop's keeper sells the Portal Stone for shards - a teller and a mod's service never; APPEARANCES: and a Clothing Store's its Wardrobe (scenes/shopRows.js)
         // AUDIT PORTAL1 C1: the U24 identity guard the repair popup's has - a popup that dispatches (the Portal Stone's
         // question pushed over it) is out of the slot, not left in it done under the box the question is. The popup is
         // the one holding THESE hooks: both skins keep them as `hooks` and call onClose on them
@@ -6122,6 +6161,9 @@ export function createWorldModes(host) {
    *  is DFU's own silent face - DaggerfallQuestOfferWindow.Setup()
    *  closes before GetQuest() and GetQuest() closes again on
    *  IsLastNPCClickedAnActiveQuestor (:45-63). */
+  const fortModeUi = createFortModeUi({ questBridge, townTalk, mount: mountServiceWindow, close: closeSpellWindow, offerReady: () => guildServiceArtLoaded() && !!_shopFont,
+    sceneCtx: staticNpcSceneCtx, inRoom: (pn) => mode === 'interior' && (interiorCtx?.people ?? []).includes(pn), openStaticNpc, wordsFirst: questWordsFirst });   // mods/forts/quests/fortModeUi.js
+
   function openQuestOfferFor(offer, npcData, mount) {
     if (!questBridge) return false;
     const step = questBridge.offerSocialQuest(offer.npc ?? npcData, offer.socialGroup, offer.menu, inTavern());   // QL-OFFERED: a tavern's own lines first (questBridge.js)
@@ -8143,6 +8185,7 @@ export function createWorldModes(host) {
     // DUEL1 (Mac: the ring "keeps them from going outside of the duel space"): no door out of a duel - a building or a
     // dungeon is not the ring. The press is spent on the refusal, as an out-of-reach door's is.
     if (!isBash && (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE || hit.door.doorType === DOOR_TYPE.BUILDING) && host.duelHolds?.()) { setMidScreenText(DUEL_DOOR_TEXT); return true; }
+    if (!isBash && hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE && host.fortDoorBarred?.(hit)) { setMidScreenText('Boards are nailed fast over the way down.'); return true; }   // fortTraps.js
     if (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE) return enterDungeonDoor(hit, entries);   // ONLINE-PUBLIC: the door opens the public room
     if (hit.door.doorType !== DOOR_TYPE.BUILDING || hit.recordIndex === undefined) return false;
     if (cromwarkDoor(null, hit.dfLocation, hit.dfBlock?.index, hit.recordIndex) === 'boarded'
@@ -8952,6 +8995,9 @@ export function createWorldModes(host) {
           magicTavern: magicRoom ? { folk: magicRoom.folk, isKeeper: magicKeeper } : null,   // MAGIC-TAVERN: the shared hall's people
           bazaarBetwixt: !!bazaarRoom,
           bunnyHall: bunnyGuildOfFaction(building?.factionId)?.key ?? null,   // BUNNY-GUILDS: a converted house that is a guild's hall stands its clerk
+          fortMarshal: marshalHall({ on: fortQuestsOn(), palace: building?.buildingType === BUILDING_TYPES.Palace, region: REGION_NAMES[hit.dfLocation?.regionIndex ?? -1] ?? '',
+            locationName: hit.dfLocation?.name ?? '', key: ((hit.dfLocation?.mapTableData?.mapId ?? 0) * 31 + (building?.buildingKey ?? 0)) >>> 0 }),   // Forts of Daggerfall: the region Marshal (mods/forts/quests/fortMarshal.js)
+          bountyWarden: bountyWardenHall(bunnyGuildOfFaction(building?.factionId)?.key, (hit.dfBlock?.index ?? 0) * 4096 + hit.recordIndex),   // Forts of Daggerfall: the Bounty Warden (mods/forts/people/bountyWarden.js)
           guildClerkArt: (pn) => {
             const route = staticNpcRouteIn({ npcFactionId: pn.factionID, dict: townTalk?.factionDict ?? null, building });
             if (building?.buildingType !== BUILDING_TYPES.GuildHall || route.kind !== 'guildService' || npcServiceKind(pn.factionID) !== 'Quests') return null;   // only the quest giver wears the supplied paperdoll, not the hall's trainers, healers and members
@@ -9526,6 +9572,7 @@ export function createWorldModes(host) {
     // P1: CacheScene (:860) - BEFORE the teardown, while the shelves
     // and the action objects are still alive to be read.
     unleveledLootPreTransition();   // UL1: OnPreTransition (TransitionExterior)
+    settleWholeShop({ closing: true });   // WHOLE-SHOP: the shelves as the window left them, before they are cached
     cacheInteriorScene();
     interiorLootLeave(interiorCtx, _intShared);   // OUTDOOR-LOOT (D-1): a claim in flight and not lapsed goes with its claimer - before the bag is dropped and the memory goes out
     host.onInteriorLeave?.();   // WORLD6a: the room's memory goes out while the building still stands
@@ -9894,7 +9941,7 @@ export function createWorldModes(host) {
     if (ok) { cam.yaw = legendArenas.host(r.stage)?.arriveYaw ?? 0; cam.pitch = 0; }
     return ok;
   }
-  const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
+  const mineHost = createMineHost({ renderer, audio, art: { getTexture, uploadRecordFrame }, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
     widow: { hurt: (share, dir, kind) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); if (kind === 'charge') queueBlowEffect(blowEffectOf('charge', true), dmg, dir, null); }, pickHeld: () => !!foragingToolIn(playerEntity, FT.PickAxe),
       input: () => ({ attack: pressed(latch.edge, keys, 'SwingWeapon') || pressed(latch.edge, keys, 'ActivateCenterObject'), eye: cam.pos, view: { yaw: (cam.yaw * 180) / Math.PI, pitch: (cam.pitch * 180) / Math.PI } }), dollDeps: { fetchBytes, palette: pipeline.palette, getTexture: pipeline.getTexture, uploadRecordFrame: pipeline.uploadRecordFrame } } });   // BUNNYFALL (2026-12-03, cavern boss): what Vaskarra's fight needs of the world (systems/mine/widowStand.js)   // BUNNYFALL (2026-11-25, caverns) - BUNNYFALL (2026-12-03, deep caverns): moveTo, a rope shortcut's way (the action teleport's settle, as egPlace)
   /** EG-ZN (2026-10-12, Elite-Gates.md section 11.8): THE OCCLUDERS DITHERED, this frame - after its beginFrame (the shadow
@@ -10914,6 +10961,7 @@ export function createWorldModes(host) {
     // QUEST-POPUP-PAUSE (2026-09-26, Mac: "Pause them offline"): the interior pools keep WINFOE1's clock under a
     // window - except, offline, under a quest box on top (the host's own read, world.js _questBoxHoldsFoes).
     const foeDt = host.questBoxHoldsFoes?.() ? 0 : dt;
+    settleWholeShop();   // WHOLE-SHOP: the window closed puts its list back on the shelves, before the room publishes them
     if (mode === 'interior') interiorLootFrame(interiorCtx, _intShared, { now: performance.now(), open: (w) => interiorWindows.containsWindow(w) });   // WORLD6a: a container's window gone (the stack reconciled above) is the close's word; OUTDOOR-LOOT: and the cupboards' claims, lapse and re-ask
     seatHallsFrame(performance.now());   // AUDIT SEATS-2 C1: the seat halls, known late
     decorTool.frame({ dt, cam, overlayUp: overlayHeld, interior: mode === 'interior' });   // DECOR1d: the button, the panel's scan, the free camera
@@ -12904,6 +12952,9 @@ export function createWorldModes(host) {
     // says where and hands no door that could only say no.
     canFindPlace: host.questCanFindPlace,
     currentLocationName: host.questLocationName,
+    questTravel: host.questTravel,   // the Quests window's distance and heading
+    partyMembers: host.partyMembers,
+    shareQuest: host.shareQuest,
   });
 
   const interiorKeyCtx = {
@@ -14144,6 +14195,7 @@ export function createWorldModes(host) {
         // the entity's cache is the SAVE's own (restorePlayer ran),
         // and DFU's load deregisters the dying scene rather than
         // serializing it (RespawnPlayer :464).
+        settleWholeShop({ closing: true });   // WHOLE-SHOP: the shelves as the window left them
         if (cacheScene) cacheInteriorScene();
         interiorLootLeave(interiorCtx, _intShared);   // OUTDOOR-LOOT (D-1): a teleport's or a load's leave keeps a claim in flight too
         host.onInteriorLeave?.();   // WORLD6a: a load or a teleport out is a leave too

@@ -24,6 +24,7 @@ import { getItemHands, ITEM_HANDS } from '../characters/equipTable.js';
 import { rriAnimTimeOverride } from './rriKits.js';
 import { rriModule } from './rriItems.js';
 import { setCanRunOverride } from '../travel/transport.js';
+import { journeyNow, setJourneyLoadReader } from '../travel/journeyStamina.js';
 import { setAxisLimitsProvider } from '../player/moveAxes.js';
 import { installRoleplayRealismArt } from './rrVariants.js';
 import { registerQuestList } from '../systems/quest/questLists.js';
@@ -54,7 +55,10 @@ export function installRoleplayRealism() {
   registerFormulaOverride('adjustWeaponAttackDamage', (attacker, target, damage, weaponAnimTime, weapon) =>
     (rrModule('advancedArchery') ? rrAdjustWeaponAttackDamage(damage, weaponAnimTime, weapon) : prevDamage?.(attacker, target, damage, weaponAnimTime, weapon)));
 
+  // On a journey the overload shortens the travel day instead (travel/journeyStamina.js), so the round charges nothing.
+  setJourneyLoadReader((entity) => encumbranceOf(entity)?.encOver ?? 0);
   registerMagicRoundHook('roleplay-realism-encumbrance', (entity, { sinks } = {}) => {
+    if (journeyNow()) return;
     const e = encumbranceOf(entity);
     if (!e) return;
     let cost = e.fatigueEffect;

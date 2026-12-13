@@ -166,6 +166,7 @@ import { etherWoods, etherClimateIndex, etherPoliticIndex, etherFrame, inEther, 
 import { etherTemplates, ETHER_REGION } from '../world/etherPlaces.js';
 import { tamrielFrameInBay } from '../world/tamrielFrame.js';
 import { createLandforms, landformSites, landformClimates } from '../world/landforms.js';
+import { fortPlaces } from '../world/forts/fortWorld.js';   // BUNNYFALL: Forts of Daggerfall's places shape the land as towns do
  import { MAP_W, MAP_H } from '../world/roadNetwork.js';
 import { forestAt } from '../world/terrainNature.js';
 import { wireOwnerClock } from '../net/ownerCatchUp.js';
@@ -332,6 +333,8 @@ import { mwViewAttachHorse, mwViewSaddle } from '../player/mwView.js';
 import { skinRidersFor } from '../net/skinRiders.js';   // a world boot lets go of the last world's skinned riders' horses
 import { tooFarAwayText } from '../player/activate.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
+import { createFortPeopleHosts, fortPeopleOn, townSoldiersOn } from '../mods/forts/people/fortWorld.js';
+import { fortRecords } from '../world/forts/fortPixel.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
 import { charSheetDoorReady, warmLevelUpWindow } from '../ui/charSheetDoor.js';
 import { announceLevelUp } from '../ui/levelNotice.js';
@@ -418,6 +421,7 @@ import { goldPiecesOf as legacyGold, addItem as legacyAddItem, letterOfCredit } 
 import { tabStorage } from '../platform/appStorage.js';
 import { createWorldPartyPing, kneeClear } from '../party/partyPingHost.js';
 import { createObjectiveLine, objectiveTargetOf } from '../player/objectiveLine.js';
+import { wireTownGo } from '../travel/townGoWorld.js';
 import { pingSubject, pingCrowd } from '../party/partyPingCaption.js';
 import { PING_TRAVEL_M } from '../party/partyPing.js';
 import { questBoardIndices } from '../guilds/bountyBoard.js';
@@ -572,6 +576,8 @@ import { createEliteDungeonBook } from '../systems/eliteDungeons/edBook.js'; imp
 import { sectorAngle as blightSectorAngle } from '../net/blightLaw.js';
 import { createGarrisonBook } from '../justice/garrisonBook.js';
 import { createGarrisonPatrols } from '../justice/garrisonPatrols.js';
+import { createFishers } from '../characters/fishers/fishersHost.js';
+import { fishersOn, loadFisherSprite, setFishersHost } from '../characters/fishers/fishersInstall.js';
 import { createFarmBook } from '../guilds/farmBook.js';
 import { createFarmDoor } from '../guilds/farmDoor.js';
 import { createCallingWorld } from '../guilds/callingWorld.js';
@@ -606,7 +612,7 @@ import { isTouchDevice } from '../ui/touchDevice.js';
 import { createCardAnswerGate } from '../net/profileCard.js';
 import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn, roadsBeforeFirstBuild } from './bootReads.js';
 import { getReputation } from '../guilds/factionRep.js';
-import { CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
+import { CRIMES, setCrimeCommitted, lowerRepForCrime, changeLegalRep } from '../justice/court.js';
 import { isEquipped, unequipItem } from '../characters/equip.js';
 import { joinedGuildOfGroup, activeMemberships } from '../guilds/guilds.js';
 import { GUILD_FACTION_IDS } from '../guilds/guildFactions.js';
@@ -1190,7 +1196,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const classicRow = (row) => (maps.locationReplaced(row.regionIndex, row.locationIndex) ? maps.readClassicLocation(row.regionIndex, row.locationIndex) : row);
   let _classicRows = landform || params.has('online') ? _hubRows.map(classicRow).filter(Boolean) : null;
   if (landform) {
-    _landformSites = landformSites(_classicRows.map((loc) => { const p = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude); return { px: p.x, py: p.y, loc }; }));
+    _landformSites = landformSites([..._classicRows, ...fortPlaces(maps)].map((loc) => { const p = longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude); return { px: p.x, py: p.y, loc }; }));
     // Built after the boot's coastal dilation above, since the landform climates read the dilated climate index.
     _landformClimates = landformClimates((x, y) => maps.getClimateIndex(x, y));
     terrainGen.setLandformTables({ sites: _landformSites, climates: _landformClimates });
@@ -3413,6 +3419,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get cityGuards() { return cityGuards; },
     get cromwark() { return cromwark; },
     get mines() { return mines; },
+    get fortPeople() { return fortPeople; },
     get exteriorFoes() { return exteriorFoes; },
     get gatePool() { return gatePool; },
     get gatherHost() { return gatherHost; },
@@ -3962,7 +3969,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const {
     _foeInTownRect, _isPlayerInTownStrict, _questSyncSeen, _storesReached, _townWatchFrame, checkCanceledByFollower,
     makeCharSheetWindow, makeInventoryWindow, makeJournalWindow, makeSpellbookWindow, openBodyLoot, partyMembersHere,
-    questSyncTick, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, scryWhere, shareQuestWithParty,
+    questSyncTick, questTravel, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, scryWhere, shareQuestWithParty,
     tickQuickHold, toggleSpellbook, useMagicItem,
   } = createPlayerWindows({
     _guardPool, _musicInLocationRect, _musicLocationType, cam, cityGuards, dropFeet, droppedLoot, exteriorFoes,
@@ -4711,6 +4718,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     showHealthStatus: () => hudCtx.showStatus?.(),
     say: (line) => townTalk.say(line),
     messageBox: (line) => messageBox(line),
+    offerCamp: () => camps.offerRoadCamp(),
     setTimeScale: (n) => { const held = worldTimeScale() < travelAsked; travelAsked = n; if (!held || n < worldTimeScale()) setWorldTimeScale(n); },
     now: () => performance.now() / 1000,
     worldTimeNow: () => worldMinutes(),
@@ -4919,6 +4927,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     built, cam, cpuModels, getGpuMesh, locationIndex, maps, onlineHomes, player, playerTravelPixel,
     questBuildingSource, state, townTalk, walkMode, weaponRig,
     get activeQuestIds() { return activeQuestIds; },
+    get townGo() { return townGo; },
     get hudArt() { return hudArt; },
     get modes() { return modes; },
     get partyOnMaps() { return partyOnMaps; },
@@ -5112,7 +5121,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     makeInventoryWindow, makeJournalWindow, makeSpellbookWindow, mapDict, maps, mountRig, navalPadCodes, navalRelease,
     pointerSurfaces, queue, quickOffHand, quickSpell, quickSwap, quickUse, seasonBook, showQuestPlace, spyglass,
     state, timersSource, toggleExteriorAutomap, toggleRest, toggleSpellbook, toggleTravelMap, townTalk, travelViewKey,
-    useMagicItem, walkMode, weaponRig, worldQuickLoad, worldQuickSave, yards,
+    useMagicItem, walkMode, weaponRig, worldQuickLoad, worldQuickSave, yards, questTravel, partyMembersHere, shareQuestWithParty,
     get _questLoc() { return _questLoc; },
     get _streamSince() { return _streamSince; }, set _streamSince(v) { _streamSince = v; },
     get _tapArmed() { return _tapArmed; }, set _tapArmed(v) { _tapArmed = v; },
@@ -5165,6 +5174,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__townGo = () => townGo;   // TOWN-GO: the click-to-go state, for probes
     window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
@@ -5732,7 +5742,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _walkStopWhy = null;
   let bountyHost = null;
   let social = null, _partyComposedAt = -Infinity, _partyPose = null;
-  let partyPing = null, _partyPingTry = -Infinity, objectiveLine = null;
+  let partyPing = null, _partyPingTry = -Infinity, objectiveLine = null, townGo = null;
   const whispers = createWhisperHost({ log: () => chatLog, link: () => socialLink() });
   let touchFx = null, emoteWheel = null;
   const chatSafety = createChatSafetyHost({ log: () => chatLog, links: () => [...(chatLinks?.values?.() ?? []), online].filter(Boolean), social: () => social, minter: () => identityMinter, panel: () => chatPanel, glyphs: () => _staffGlyphs, teleport: (id) => runStaffCommand(chatLog?.active, { cmd: 'tp', player: { id } }), follow: () => staffFollow.follow });
@@ -5776,6 +5786,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let garrisonBook = null;
   let eliteDungeonBook = null, eliteDungeonFight = null;
   let garrisonPatrols = null;
+  let fishers = null;
   let farmBook = null;
   let farmingMode = null;
   let staffCommands = null;
@@ -6896,14 +6907,19 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     feet: () => player.feetAt?.() ?? null, outside: () => (modes?.mode ?? 'exterior') === 'exterior' && !gamePaused(),
     art: () => _mineArtNow, collider: () => collider, riding: (px, py) => mineRide(px, py), storage: appStorage(),
     enter: (px, py) => { if (!mineRelayFits(online)) { chatNotice(MOUTH_TEXT.relayOld()); return; } void modes?.enterMine?.({ px, py, reset: mineHeardReset(px, py), site: egSiteNow() }); }, sealedFor: (px, py) => mineSealLeft(px, py, Math.floor(Date.now() / 1000)), say: (text) => chatNotice(text),
+    traitsOk: () => !online || online.mineTraitsOk === true,   // BUNNYFALL (2026-12-12, mine traits)
   }) : null;
   const mineMapMarks = mines ? createMineMapMarks(maps, locationIndex) : null;
   const _mineAccount = accountMine({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() });
   const mineDoors = {
     send: (k, f) => online?.sendMine?.(k, f) === true, planks: (m) => profBook?.storesHeld?.(m) ?? 0, closeWindows: () => closeWindowsForLoad(),
     spend: async (m) => { try { return (await profBook?.withdraw?.(m, 1, () => {}))?.ok === true; } catch { return false; } },
-    drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(),
+    drillOk: () => online?.drillOk === true, me: () => _mineAccount.me(), traitsOk: () => !online || online.mineTraitsOk === true,
     claim: async (r) => { const a = await _mineAccount.claim(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },
+    claimFind: async (r) => { const a = await _mineAccount.claimFind(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-12, mine situations): a find's share
+    sitOk: () => !online || online.mineSitOk === true,
+    bigOk: () => !online || online.mineBigOk === true,
+    surveyorOk: () => !online || online.mineSurveyorOk === true,   // BUNNYFALL (2026-12-12, surveyor escort)   // BUNNYFALL (2026-12-12, something big wakes)
     claimWidow: async (r) => { const a = await _mineAccount.claimWidow(r, characterIdOf(playerEntity)); if (a?.ok) void profBook?.refresh?.({ force: true }); return a; },   // BUNNYFALL (2026-12-03, cavern boss): her kill's receipt
     kit: async () => { if (!realmSession) return null; const r = await accountCall(realmIoNow(), '/v1/society', { character: characterIdOf(playerEntity) }); return r?.ok ? { ...r.data.kit, ladder: r.data.ladder ?? 0 } : null; },   // BUNNYFALL (2026-12-04, kit ladder): the rung rides with the kit
     useKit: async (kit) => { if (!realmSession) return false; const r = await accountCall(realmIoNow(), '/v1/society/use', { character: characterIdOf(playerEntity), kit }); return r?.ok === true; },
@@ -7248,6 +7264,19 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       }, remove: p => droppedLoot.removePile(p),
     },
   });
+  const fortFoes = { list: () => exteriorFoes.foes, remove: (f) => exteriorFoes.removeFoe(f), drop: (site) => exteriorFoes.dropSiteFoes(site), reclaim: (site) => exteriorFoes.reclaimSite(site),
+    spawn: (type, feet, o) => exteriorFoes.spawnFoe(type, feet, { ...o, placed: !o.managed, feetGiven: true }) };
+  const fortPeople = createFortPeopleHosts({ fortPeopleOn, townSoldiersOn, records: fortRecords, foes: fortFoes, sprung: _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang,
+    ready: () => !params.has('nofoes') && (walkMode ? playerSpawned : shotMode) && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && !gamePaused(),
+    feet: () => (walkMode ? player.feetAt() : [cam.pos[0], cam.pos[1] - 1.6, cam.pos[2]]), translation: (px, py) => state.pixelTranslation(px, py), ground: (x, z) => surfaceAt(x, z), collider: () => collider, heldInSolid,
+    renderer, audio, entity: playerEntity, level: () => effectiveLevel(playerEntity), player: () => player, damageFoe: (f, n, at) => exteriorFoes.damageFoe(f, n, at, null, { fromPlayer: false, kind: 'trap' }),
+    encounter: () => wildEncounterLevel(playerEntity), day: () => Math.floor(worldMinutes() / 1440), say: (text) => setMidScreenText(text), saved: () => saveSoon.changed(),
+    town: () => { if (!tvInTown()) return null; const p = playerTravelPixel(), loc = locationIndex.get(`${p.x},${p.y}`); return loc ? { px: p.x, py: p.y, loc } : null; },
+    region: () => { const i = _questRegionIndex(); return { name: maps.getRegionName(i) ?? '', index: i }; }, pixel: () => playerTravelPixel(), night: () => isNight(minuteNow()),   // phase 4, the fort quests
+    regionName: (i) => maps.getRegionName(i) ?? '', warCost: (i, _court, legal) => { if (i >= 0) changeLegalRep(playerEntity, i, -legal, 'fort-war'); }, questBridge: () => questBridge,
+    gold: { amount: () => goldAmount(playerEntity), take: (n) => deductGoldPieces(playerEntity, n) },
+    seed: (items, p, key) => droppedLoot.seedPile(items, p, { archive: RANDOM_TREASURE_ARCHIVE, record: 0 }, null, key, { unsaved: true, owner: 'fort-traps' }) });
+  for (const a of fortPeople.addons) worldAddons.register(a);   // Forts of Daggerfall: the forts' people and the town soldiers (mods/forts/people/); in ?shot the camera stands in for the player
   let reachFireArt = null;
   const reachFireBatches = [];
   const drawReachFires = (batches) => {
@@ -7291,7 +7320,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const hoverPicks = createWorldHoverTargets({
     cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool, riteHost,
     sigilBroker, cromwark, csaActivationPick, collider, hoverPersonPick: _hoverPersonPick, hoverPeerPick: _hoverPeerPick,
-    mines,
+    mines, fortPeople,
     modes: () => modes,
   });
   companyTerritory = createCompanyTerritory({
@@ -7364,6 +7393,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return true;
     },
   });
+  fishers = createFishers({ built: () => built.values(), renderer, collider, surfaceAt, standAt, translation: (p) => state.pixelTranslation(p.px, p.py), minutes: skyMinutes, loadSprite: loadFisherSprite, on: fishersOn });
+  setFishersHost(fishers, () => cam.pos);
   staffCommands = createStaffCommands({
     io: () => (isOnlinePage() ? insigniaIo() : null),
     relink: () => relinkGame(identityMinter, online, chatLinks?.values()),
@@ -7775,6 +7806,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     clear: (a, b) => kneeClear(csaModeCollider(), a, b),
     navMesh: () => modes?.dungeonCtx?.navMesh?.() ?? null,
   });
+  // TOWN-GO: a building picked on the town map, tracked and walked to by the streets (travel/townGo.js).
+  townGo = wireTownGo({ townWalk, state, built, locationIndex, playerTravelPixel, buildingDoors, renderer, feet: () => (playerSpawned ? player.feetAt?.() ?? player.pos : null), mode: () => modes?.mode ?? 'exterior', say: (t) => townTalk.say(t), hidden: () => !playerSpawned || !!travelView?.active, ground: (x, z) => surfaceAt(x, z) }, worldAddons);
   let _pingHeard = 0, _pingRangAt = -Infinity, _chimeHeard = 0, _chimeAt = -Infinity;
   const _peerHeights = new Map();
   const peerHurtAt = new Map();
@@ -8022,6 +8055,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     plaquePeerAct: (eye, dir) => plaquePeerAct(eye ?? cam.pos, dir ?? socialFwd()),
     pointerSurfaceUp: () => pointerSurfaces.size > 0,
     wildDungeonGate: (hit, fromLoad) => wildDungeonGate(hit, fromLoad),
+    fortDoorBarred: (hit) => !!fortPeople?.traps.barred(hit?.dfLocation?.mapTableData?.mapId ?? -1),   // Forts of Daggerfall phase 5: boards over a fort's way down
     wildDungeonElite: () => wildDungeonIsOpenHere(),
     wildHallRing: () => wildHallHere()?.ring ?? 0,
     eliteDungeonMark: (dfLocation) => { const e = isOnlinePage() && dfLocation ? eliteDungeonBook?.at(dfLocation.regionIndex, dfLocation.locationIndex) : null; if (e) { dfLocation.eliteDungeon = e; dfLocation.elite = true; } },
@@ -8297,6 +8331,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     pageShare: () => pageShareHere(),
     questCanFindPlace: (regionName, name) => canFindPlace(maps, mapDict, regionName, name),
     questLocationName: () => _questLoc()?.name ?? '',
+    questTravel: (find) => questTravel(find),
     useMagicItem: (item) => useMagicItem(item),
     setTransportMode: (mode) => setTransportModeHere(mode),
     horseCart: hccRuntimeOn,
@@ -8885,7 +8920,7 @@ const _pixelOrder = [];
     get weather() { return weather; },
   });
   const { frameMotorPhase } = createMotorFrame({
-    mines,
+    mines, fortPeople,
     _dwBreathState, _dwSwimSound, _fr, _makeEnemiesHostile, _musicLocationType, _talkPersons, built, cam, camps,
     cityGuards, climbFeel, collider, cromwark, csaActivate, csaActivationPick, csaHoldsTimeScale, csaOnTeleport,
     csaRuntime, csaUpdate, drinkAtSpring, droppedLoot, droppedTorches, dwFish, dwFishLootHooks, dwLootTargets,
@@ -9094,6 +9129,7 @@ const _pixelOrder = [];
     get eliteDungeonFight() { return eliteDungeonFight; },
     get familyStreet() { return familyStreet; }, set familyStreet(v) { familyStreet = v; },
     get garrisonPatrols() { return garrisonPatrols; },
+    get fishers() { return fishers; },
     get lefay() { return lefay; },
     get livingDivers() { return livingDivers; }, set livingDivers(v) { livingDivers = v; },
     get livingIndoors() { return livingIndoors; },
@@ -9161,6 +9197,7 @@ const _pixelOrder = [];
     get travelView() { return travelView; },
     get tvHeld() { return tvHeld; },
     get tvHeldWhy() { return tvHeldWhy; },
+    get townGo() { return townGo; },
   });
   function frame(now) {
     if (!frameAlive(_frameToken)) { if (currentSkinLooks() === skinLooks) { setCurrentSkinLooks(null); setLookSkin(undefined); closeSkinLooks(); } farmingMode?.dispose(); destroyWorldPlaque(); worldAddons.dispose(); return; }

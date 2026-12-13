@@ -3,8 +3,10 @@ import { hallTypeOf } from '../guilds/bunnyGuilds.js';
 import { boundarySegments, linkSegments, fitView, toPaper, viewCentredOn, SCALE_MAX, NAME_FACE } from './inkMap.js';
 import {
   townBytes, townChains, quarterChains, quarterOfType, isBuilt, QUARTERS, sheetY,
-  paintTownStatic, paintTownOverlay, BLOCK_PX, TOWN_MARK_HALF,
+  paintTownStatic, paintTownOverlay, BLOCK_PX, TOWN_MARK_HALF, QUARTER_INK, TOWN_PEN, TOWN_TRACK_INK, TOWN_FIND_INK,
 } from './inkTown.js';
+import { townFindRows, townFind, townFindNote } from './townFind.js';
+import { t } from './textManager.js';
 import { nameplateAnchor, resolveNameplates, WORLD_PER_PX, STAR_PLATE } from './nameplateLayout.js';
 import { readPartyBodies, PARTY_MARK_CSS } from './partyMapMarks.js';
 import { readTownBoards, readTownHomes, TOWN_MARK_REACH } from './townMapMarks.js';
@@ -76,13 +78,13 @@ export function createTownSheet(deps = {}) {
       if (!text) continue;
       const [ax, ay] = nameplateAnchor(b.blockX ?? 0, b.blockY ?? 0, b.position ?? [0, 0, 0]);
       const sy = sheetY(ensureField().h, ay);
-      out.push({ text, quest, x: ax, y: sy, key: b.buildingKey, quarter: quarterOfType(hallTypeOf(b)) });
+      out.push({ text, quest, x: ax, y: sy, key: b.buildingKey, local: [ax * WORLD_PER_PX, ay * WORLD_PER_PX], quarter: quarterOfType(hallTypeOf(b)) });
     }
     for (const bl of deps.blocks ?? []) {
       for (const lm of [bl?.landmark, ...(bl?.places ?? [])]) {
         if (!lm?.name) continue;
         const [ax, ay] = nameplateAnchor(bl.x ?? 0, bl.y ?? 0, lm.position ?? [0, 0, 0]);
-        out.push({ text: lm.name, quest: false, x: ax, y: sheetY(ensureField().h, ay), key: null, quarter: quarterOfType(lm.buildingType) });
+        out.push({ text: lm.name, quest: false, x: ax, y: sheetY(ensureField().h, ay), key: null, local: [ax * WORLD_PER_PX, ay * WORLD_PER_PX], quarter: quarterOfType(lm.buildingType) });
       }
     }
     return out;
@@ -99,6 +101,60 @@ export function createTownSheet(deps = {}) {
     return readPartyBodies(deps.party).map((m) => ({
       x: m.feet[0] / WORLD_PER_PX, y: sheetY(h, m.feet[2] / WORLD_PER_PX), yaw: m.yaw, name: m.name,
     }));
+  }
+
+  // TOWN-GO: the picked building's door ring and street route, town-local points turned onto the sheet.
+  function trackOnSheet() {
+    const tr = deps.track?.() ?? null;
+    if (!tr) return null;
+    const h = ensureField().h;
+    const on = (p) => [p[0] / WORLD_PER_PX, sheetY(h, p[1] / WORLD_PER_PX)];
+    return { ring: tr.door ? on(tr.door) : null, route: (tr.route ?? []).map(on) };
+  }
+  let paintedTrack = null;
+
+  // TOWN-FIND: the places matching the find box, ringed on the plan, and the one picked from its list.
+  let finds = [];
+  let picked = null;
+  let findVersion = 0, paintedFind = -1;
+
+  function findRows() {
+    const h = ensureField().h;
+    const buildings = (deps.buildings?.() ?? []).map((b) => {
+      const [ax, ay] = nameplateAnchor(b.blockX ?? 0, b.blockY ?? 0, b.position ?? [0, 0, 0]);
+      return { buildingKey: b.buildingKey, buildingType: hallTypeOf(b), isResidence: !!b.isResidence,
+        x: ax, y: sheetY(h, ay), local: [ax * WORLD_PER_PX, ay * WORLD_PER_PX] };
+    });
+    return townFindRows(named(), buildings);
+  }
+
+  /** The find box: rows for the held map's result list, nearest first. Picking one centres it and offers the walk. */
+  function search(query) {
+    const me = playerOnSheet();
+    finds = townFind(findRows(), query, me);
+    findVersion++;
+    return finds.map((r) => ({
+      name: r.text,
+      regionName: townFindNote(r, r.far == null ? null : r.far * WORLD_PER_PX),
+      pt: [r.x, r.y],
+      pick: (at) => {
+        picked = r;
+        findVersion++;
+        deps.pickBuilding?.({ key: r.key > 0 ? r.key : null, name: r.known ? r.text : t('town.find.the', 'the {0}').replace('{0}', r.text.toLowerCase()), local: r.local }, at);
+      },
+    }));
+  }
+
+  function findsOnSheet() {
+    if (!finds.length && !picked) return null;
+    return { at: finds.map((r) => [r.x, r.y]), picked: picked ? [picked.x, picked.y] : null };
+  }
+
+  function plateAt(px, py) {
+    for (const p of plates?.rows ?? []) {
+      if (Math.abs(p.x - px) <= p.size * p.text.length * 0.3 && Math.abs(p.y - py) <= p.size) return p;
+    }
+    return null;
   }
 
   function boardsOnSheet() {
@@ -166,7 +222,7 @@ export function createTownSheet(deps = {}) {
         if (!s) return;
         // A plate the solver gave up on shows DFU's star and keeps its name for the pointer.
         rows.push({
-          text: s.replaced ? STAR_PLATE : n.text, name: n.text, quest: n.quest, quarter: n.quarter, size: n.size,
+          text: s.replaced ? STAR_PLATE : n.text, name: n.text, key: n.key, local: n.local, quest: n.quest, quarter: n.quarter, size: n.size,
           x: n.px, y: n.py + (s.offY ?? 0), anchorY: n.marked ? n.foot : n.py,
           ...(n.marked ? { marked: true } : {}),
         });
@@ -218,11 +274,46 @@ export function createTownSheet(deps = {}) {
         partyFill: PARTY_MARK_CSS,
         homes: homesOnSheet(),
         boards: boardsOnSheet(),
+        track: trackOnSheet(),
+        finds: findsOnSheet(),
       });
       paintedHomes = deps.homesVersion?.() ?? null;
+      paintedTrack = deps.trackVersion?.() ?? null;
+      paintedFind = findVersion;
     },
 
-    pickAt() { },
+    search,
+
+    /** Forgets the matches (the box was emptied or the map left); the picked place keeps its ring. */
+    clearFinds(all = false) {
+      finds = [];
+      if (all) picked = null;
+      findVersion++;
+    },
+
+    /** The legend under the plan: the colours of the quarters and of the marks. */
+    legend() {
+      return [
+        { css: QUARTER_INK.temple, text: t('town.legend.temples', 'Temples') },
+        { css: QUARTER_INK.shop, text: t('town.legend.shops', 'Shops') },
+        { css: QUARTER_INK.tavern, text: t('town.legend.taverns', 'Taverns') },
+        { css: QUARTER_INK.house, text: t('town.legend.houses', 'Houses') },
+        { css: TOWN_PEN.caret, text: t('town.legend.you', 'You') },
+        { css: TOWN_PEN.quest, ring: true, text: t('town.legend.quest', 'Quest') },
+        { css: TOWN_TRACK_INK, ring: true, text: t('town.legend.tracked', 'Tracked') },
+        { css: TOWN_FIND_INK, ring: true, text: t('town.legend.found', 'Found') },
+      ];
+    },
+
+    /**
+     * A press on a name offers to track the place or walk there (TOWN-GO); `cx, cy` are client pixels. A building
+     * carries its key (its door is found from it); a landmark only its town-local point.
+     */
+    pickAt(px, py, cx = null, cy = null) {
+      const p = plateAt(px, py);
+      if (!p?.local) return;
+      deps.pickBuilding?.({ key: p.key > 0 ? p.key : null, name: p.name ?? p.text, local: p.local }, cx != null && cy != null ? { x: cx, y: cy } : null);
+    },
 
     hoverLabel(px, py) {
       if (lastView) {
@@ -234,17 +325,15 @@ export function createTownSheet(deps = {}) {
           const [x, y] = toPaper(lastView, m.x, m.y);
           if ((x - px) ** 2 + (y - py) ** 2 <= TOWN_MARK_REACH * TOWN_MARK_REACH) return { label: m.label, cursor: '' };
         }
-        for (const p of plates?.rows ?? []) {
-          if (Math.abs(p.x - px) <= p.size * p.text.length * 0.3 && Math.abs(p.y - py) <= p.size) {
-            return { label: p.name ?? p.text, cursor: 'pointer' };
-          }
-        }
+        const p = plateAt(px, py);
+        if (p) return { label: p.name ?? p.text, cursor: 'pointer' };
       }
       return { label: deps.title ?? '', cursor: '' };
     },
 
     breathes() {
-      return readPartyBodies(deps.party).length > 0 || (!!deps.homesVersion && deps.homesVersion() !== paintedHomes);
+      return readPartyBodies(deps.party).length > 0 || (!!deps.homesVersion && deps.homesVersion() !== paintedHomes)
+        || (!!deps.trackVersion && deps.trackVersion() !== paintedTrack) || findVersion !== paintedFind;
     },
 
     mark() { },

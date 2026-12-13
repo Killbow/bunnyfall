@@ -40,3 +40,4 @@ export { isHuntQuestId, abandonHuntQuest } from '../revenants/huntJournal.js';
 export { liveBundles, canEndBundle, endBundle } from '../magic/mysticism.js';
 export { maxRoundsRemaining } from './hudActiveSpells.js';
 export { workstationOpen } from './workstation/workstationModal.js';
+export { mountQuestBook } from './quests/questBook.js';

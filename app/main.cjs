@@ -84,7 +84,7 @@ function setArena2(dir) {
 }
 function invalidateArena2Names() { arena2Names = null; }
 // The name map resets on each page load, not on each request, because one readdir per load is free.
-function arena2File(name) {
+function arena2File(name, check = true) {
   if (!arena2Dir) return null;
   if (!arena2Names) {
     // The name map is built locally and assigned only on success, so a failed readdir cannot cache an empty map.
@@ -101,6 +101,7 @@ function arena2File(name) {
     if (books) p = findCaseInsensitive(books, name) ?? path.join(books, name);
   }
   // isFile, not exists: net.fetch of a file:// directory rejects the whole response, so a directory must 404.
+  if (!check) return p;
   try { return fs.statSync(p).isFile() ? p : null; } catch { return null; }
 }
 
@@ -197,8 +198,12 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.wasm': 'application/wasm',
 };
-const fileResponse = (p, mime) => net.fetch(pathToFileURL(p).toString(), { bypassCustomProtocolHandlers: true })
-  .then((res) => new Response(res.body, { headers: { 'Content-Type': mime ?? MIME[path.extname(p).toLowerCase()] ?? 'application/octet-stream' } }));
+const daggerFiles = require('./lib/daggerFiles.cjs').createDaggerFiles({
+  stat: (p) => fs.promises.stat(p),
+  open: (p) => net.fetch(pathToFileURL(p).toString(), { bypassCustomProtocolHandlers: true }),
+  join: path.join,
+});
+const mimeOf = (p) => MIME[path.extname(p).toLowerCase()] ?? 'application/octet-stream';
 
 const LAUNCHER_DIR = path.join(__dirname, 'launcher');
 const LAUNCHER_URL = 'dagger://launcher/index.html';
@@ -237,22 +242,18 @@ function handleDagger(req) {
     : null;
   if (a2Name !== null) {
     if (!/^[A-Za-z0-9._-]+$/.test(a2Name)) return new Response('bad name', { status: 400 });
-    const p = arena2File(a2Name);
-    return p ? fileResponse(p, 'application/octet-stream') : new Response('not found', { status: 404 });
+    const p = arena2File(a2Name, false);
+    return p ? daggerFiles.respond(p, { kind: 'own', mime: 'application/octet-stream', request: req }) : new Response('not found', { status: 404 });
   }
   const rel = parts.length ? parts.join('/') : GAME_ENTRY;
   // A version the channel brought is served by its own index: a path it does not name is not a game file.
   if (gameStore?.active()) {
     const file = gameStore.resolve(rel) ?? gameStore.resolve(`${rel}/index.html`);
-    return file ? fileResponse(file) : new Response('not found', { status: 404 });
+    return file ? daggerFiles.respondBuild(file, rel, mimeOf, req) : new Response('not found', { status: 404 });
   }
-  let p = path.normalize(path.join(DIST, rel));
+  const p = path.normalize(path.join(DIST, rel));
   if (!p.startsWith(DIST + path.sep)) return new Response('forbidden', { status: 403 });
-  try {
-    if (fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
-    if (fs.statSync(p).isFile()) return fileResponse(p);
-  } catch { }
-  return new Response('not found', { status: 404 });
+  return daggerFiles.respondBuild(p, rel, mimeOf, req);
 }
 
 const RELEASES_LATEST_API = 'https://api.github.com/repos/Killbow/bunnyfall/releases/latest';
