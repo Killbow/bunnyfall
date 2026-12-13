@@ -1,12 +1,7 @@
 // @ts-check
-// Fills the slits in a room's merged batch, for the Close interior gaps row (mods/features.js). Daggerfall's interior
-// models, and the town packs that lay them out again, often stop a few millimetres to a few centimetres short of the
-// face they meet, and a thin line shows through the slit. Daggerfall Unity draws the same models in the same places
-// and shows the same lines (DaggerfallInterior.cs, AddModels).
-//
-// An edge of a marked triangle is a slit when its samples at a quarter, a half and three quarters all stand clear of
-// every other marked triangle by more than CLEAR and within REACH of one. The fill adds a strip from the edge to its
-// projection on the plane of the face nearest the edge's middle, drawn from both sides, in the edge's own picture.
+// Fills the slits in a room's merged batch, for the Close interior gaps row (mods/features.js): Daggerfall's interior
+// models often stop just short of the face they meet.
+// Notes: docs/notes/render.md.
 
 /** @typedef {[number, number, number]} Vec */
 /**

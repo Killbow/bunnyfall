@@ -1,14 +1,7 @@
 // @ts-check
-// GRAND CITIES, Part 5: which of a town's ground tiles take the towns' paving (pavingArt.js) (docs/superpowers/specs/
-// 2026-12-06-grand-cities-design.md, "Lanes and squares"). A town's ground is its blocks' own tiles, written into the
-// map pixel's tilemap by setLocationTiles (terrainTiles.js); this reads the same blocks the same way and, after the
-// terrain is made, gives the paving its picture by the town's rank and the part of town:
-//   - a capital or a city: setts in its streets, their courses laid across the street; large flags in its squares;
-//   - a town: flags in its squares, its streets as they were;
-//   - a village or a hamlet: packed earth for its paving.
-// A square is paving that fills a window `square` tiles across. The paving's edges toward dirt and grass (records 47
-// and 55) take the edge made with the street's paving, in the same turn. Only the tilemap's picture changes: the
-// walkers' grid and everything else that reads a town's ground keep its blocks' own records.
+// Grand cities: which of a town's ground tiles take the towns' paving (pavingArt.js), read from the same blocks as
+// setLocationTiles.
+// Notes: docs/notes/grand-cities.md.
 import { getLocationTerrainTileOrigin } from '../terrainTiles.js';
 import { TOWN_PAVING as P, PAVING_SOURCE, GROUND_RECORDS } from './pavingArt.js';
 import { RANK, townRank } from './towerLaw.js';

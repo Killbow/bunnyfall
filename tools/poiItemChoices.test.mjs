@@ -26,7 +26,8 @@ test('the list leaves out gold, bound items, and templates the service does not 
   const listed = new Set(POI_ITEM_CHOICES.map((r) => r[0]));
   assert.ok(!POI_ITEM_CHOICES.some((r) => r[1] === 'Currency'));
   assert.ok(![...listed].some((i) => lawTemplate(i)?.bound));
-  assert.ok(!listed.has(6666), 'the Humanoid Corpse is registered only in the browser');
+  // Every listed template is one the headless law knows (the corpse and vial joined it through items/lawShopRows.js).
+  for (const i of listed) assert.ok(lawTemplate(i), `template ${i} is known to the service`);
 });
 
 test('the picker for a take or requirement leaves out what no player can hand over (the Materials Bag, a boat\'s parts and deed)', async () => {

@@ -1,14 +1,6 @@
 // @ts-check
-// GRAND CITIES, Part 5: where a city's kerbs run (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
-// squares": kerb stones and a gutter where paving meets a wall or the grass). Read from the town's ground tiles after
-// the paving (townPaving.js), the same on every client:
-//   - a paving tile (setts, flags) is paving to all four sides;
-//   - an edge tile (the cities' 59, 60) is paving in one corner's half, its border corner to corner: the
-//     corner is its turn's (Daggerfall's towns agree, 97% of the edges whose neighbours tell: t0 east-north, t1
-//     east-south, t2 west-south, t3 west-north; pavingArt.js draws the cities' edges with that straight border);
-//   - a kerb runs along every side of the paving that meets other ground (dirt, grass, a path, water, a building's
-//     ground), and along every edge tile's border; where a wall stands just across it, a gutter alone.
-// Runs are joined end to end along a straight line and mitred where they turn, so a corner closes.
+// Grand cities: where a city's kerbs run, where paving meets a wall or the grass. The same on every client.
+// Notes: docs/notes/grand-cities.md.
 import { RANK } from './towerLaw.js';
 
 export const KERB_LAW = Object.freeze({

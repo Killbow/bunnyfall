@@ -1,8 +1,7 @@
 // BUNNYFALL: Forts of Daggerfall, the port of FortTerrainStitch.cs (a fort tile's terrain edges matched to its neighbours),
 // plus the ground a built fort asks of its tile. In DFU a fort tile and its neighbour could disagree at their shared edge
 // (the generator's samples differ by centimetres and Unity stores heights in steps), opening a see-through slit; once a
-// fort tile or a neighbour is loaded, the fort tile's edge takes the neighbour's heights. Pure functions: the host owns
-// the heightmaps and applies the results.
+// fort tile or a neighbour is loaded, the fort tile's edge takes the neighbour's heights. Pure.
 
 /**
  * A terrain tile's heightmap as the host holds it.

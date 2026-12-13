@@ -1,21 +1,7 @@
 // @ts-check
-// THE LEGEND SHOW: what every chapter's boss fight shares on screen and in the ears, so each one opens, turns and ends
-// like the capstone it is. A fight host (jamesChaseHost.js, odileStageHost.js, orreryHost.js) makes one show when its
-// level stands and drives it every frame:
-//
-//   open(t)       the opening: the letterbox closes in, the chapter's title card ("The Legend of the Bay, chapter II",
-//                 the boss's name, the epithet) and the opening sting. `opening(t)` is true while it lasts, and a fight
-//                 holds its first move until it ends.
-//   moment(t, m)  a turn of the fight: a title card's kicker, main line and sub line, a flash, a shake and a sound.
-//   cue(m)        a flash, a shake or a sound without a card.
-//   win(t, m)     the boss beaten: a white flash, the card, the letterbox in again and the victory sting.
-//   lose(t, m)    the fight lost: the card and the lament.
-//   frame(t, v)   every frame: the boss bar (frac, its two phase ticks, a callout with its fill), the title card, the
-//                 letterbox and the fight's song (audio/legendScore.js).
-//   close()       the level torn down: everything off.
-//
-// The bar is the game's boss bar (ui/gateBossBar.js) and the card its title card (ui/gateTitleCard.js), drawn the
-// way every other boss draws them.
+// The Legend show: what every chapter's boss fight shares on screen and in sound. A fight host makes one when its level
+// stands and drives it every frame.
+// Notes: docs/notes/legend-of-the-bay.md.
 import { drawGateBossBar } from '../../ui/gateBossBar.js';
 import { drawGateTitleCard, titleCardModel } from '../../ui/gateTitleCard.js';
 import { screenFlash } from '../../ui/vampire/vampKit.js';

@@ -2,9 +2,7 @@
 // BUNNYFALL RP suite, storyteller tools (docs/superpowers/specs/2026-12-01-rp-suite-design.md section 5). The game's half:
 // the chat commands (storyCommands.js), the relay's word (net/onlineFrames/story.js hands it in through the area
 // session's onStory), scene notes as parchment toasts, scene music held on the music service, Daggerfall sounds at the
-// speaker's place, handouts kept in the journal, and scene beacons on the held map (storyBeacons.js). Built once by
-// scenes/world.js; the chat box's onSend asks storytellerCommand first (net/onlineSessionWorld.js).
-//
+// speaker's place, handouts kept in the journal, and scene beacons on the held map (storyBeacons.js).
 // An NPC's line is an ordinary Local chat line with the NPC's name; its ChatLog line also carries `npc: { name, pos, by }`
 // (pos in scene coordinates) and every one is told to onNpcLine listeners, for speech bubbles to draw.
 import { audio } from '../../audio/audio.js';
@@ -101,9 +99,9 @@ export const storyHelpLines = () => [
   t('story.help.scene', '/scene <words> pins a scene note to this place (anyone entering reads it once); /scene clear'),
   t('story.help.sound', '/sound <name or number> plays a Daggerfall sound for players nearby (/sound list [letters])'),
   t('story.help.music', '/music <song> plays a Daggerfall song for everyone here until /music off (/music list)'),
-  t('story.help.handout', '/handout <player|here> [from "<name>"] [Title:] <words> hands a letter to a player here, or to everyone nearby, signed by you or by the name given (from "" signs nothing); " | " starts a new paragraph'),
+  t('story.help.handout', '/handout <player|here> [from "<name>"] [Title:] <words> hands a letter to one player or everyone nearby. It is signed by you or the name given; from "" signs nothing. " | " starts a paragraph.'),
   t('story.help.npcnote', '/npcnote <name>: <words> leaves a note on the ground signed with that name; /notes lists the notes here with where they lie'),
-  t('story.help.bar', 'The DM button on the chat bar switches what Enter sends: narration, an NPC\'s words, a scene, a handout, a note, a sound or a song.'),
+  t('story.help.bar', 'The DM button on the chat bar switches what Enter sends. It can send narration, an NPC\'s words, a scene, a handout, a note, a sound or a song.'),
   t('story.help.beacon', 'Anyone: /beacon [Nh] <words> marks an open scene on everyone\'s map for 4 hours (storytellers up to 24h); /beacon close, /beacon list, /beacon hide <id>'),
   t('story.help.grant', 'Staff: /storyteller <player> <hours> lends these tools (0 takes them back)'),
 ];

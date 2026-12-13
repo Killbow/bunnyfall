@@ -70,7 +70,7 @@ export function buildDemo(systems, env, host) {
   block('Altar', 0, 0.6, 15.8, 2.6, 1.2, 1.1, 'alt'); block('Altar top', 0, 1.3, 15.8, 2.8, 0.2, 1.3, 'main');
   const exitDoor = (z, rid) => { const d = portal('Return to the outside world', [0, 1.4, z], [2.4, 2.8, 0.2]); S.addTrigger(d, rid, { action: host.exit, name: t('dsdemo.exit', 'Return to the dungeon') }); light(0, 2, z < 5 ? z + 1 : z - 1, [0.25, 0.6, 1], 5); };
   exitDoor(0.3, 'entry-return');
-  plaque(t('dsdemo.chapel.t', 'THE CLOCKWORK CHAPEL'), t('dsdemo.chapel', "The last keeper's note:\n\nThe bell opens the crypt. Its brass handle answers a hand, a blade or an arrow. Let the bell finish its count.\n\nBelow, the ash vents guard the hoist. Keep to the sides until you can close them. Ride the hoist to the reliquary, and give its door time to rise.\n\nBlue doors return you to the place you entered. Nothing here requires a spell or a key."), [-5.85, 1.6, 2.7], 270);
+  plaque(t('dsdemo.chapel.t', 'THE CLOCKWORK CHAPEL'), t('dsdemo.chapel', "The last keeper's note:\n\nThe bell opens the crypt. Its brass handle answers a hand, a blade or an arrow. Let the bell finish its count.") + '\n\n' + t('dsdemo.chapel.2', 'Below, the ash vents guard the hoist. Keep to the sides until you can close them. Ride the hoist to the reliquary, and give its door time to rise.') + '\n\n' + t('dsdemo.chapel.3', 'Blue doors return you to the place you entered. Nothing here requires a spell or a key.'), [-5.85, 1.6, 2.7], 270);
 
   // The vestry window (DungeonWindow) and the keeper's offering behind it.
   const vestry = S.addWindow('vestry-window', root, 1);
@@ -164,12 +164,12 @@ export function buildDemo(systems, env, host) {
   S.addTrigger(chest, 'reliquary-reward', { once: true, action: () => reward(150, t('dsdemo.reliquaryReward', "The reliquary yields 150 gold pieces. The keeper's work is complete. The blue door beyond returns you home.")) });
   S.addProp(root, 'treasurePile', [3.2, 0, 60.5], 200, { seed: 7, solid: false });
   exitDoor(61.9, 'vault-return');
-  plaque(t('dsdemo.legacy.t', "THE KEEPER'S LEGACY"), t('dsdemo.legacy', "You have followed the old machinery: the counted bell, the paired gate, the ash vents, the travelling hoist and the timed seal. Claim the offering on the altar, then use the blue door behind it to return home.\n\nThe keeper's window holds one more secret."), [0, 3.5, 61.8]);
+  plaque(t('dsdemo.legacy.t', "THE KEEPER'S LEGACY"), t('dsdemo.legacy', "You followed the old machinery: the counted bell, the paired gate, the ash vents, the hoist and the timed seal. Claim the altar's offering. The blue door behind it takes you home.\n\nThe keeper's window holds one more secret."), [0, 3.5, 61.8]);
 
   // ── the Builder's Workshop ─────────────────────────────────────────────────────────────────────────────────────
   const workshopDoor = part("Builder's Workshop door", [-3.8, 1.3, 0.3], [1.6, 2.6, 0.2], 'oak');
   S.addTrigger(workshopDoor, 'workshop-door', { action: () => warp(WX, 0, 3, 0), name: t('dsdemo.workshopDoor', "The Builder's Workshop") });
-  plaque(t('dsdemo.workshop.t', "THE BUILDER'S WORKSHOP"), t('dsdemo.workshop', "The wooden door leads to the Builder's Workshop, where the newer machines are kept: glass, teeth doors, rune locks, wardens, darts, a rotten bridge, a trembling hall and a fountain."), [-3.8, 3.3, 0.25], 180);
+  plaque(t('dsdemo.workshop.t', "THE BUILDER'S WORKSHOP"), t('dsdemo.workshop', "The wooden door leads to the Builder's Workshop and its newer machines. Inside are glass, teeth doors, rune locks, wardens, darts, a rotten bridge, a trembling hall and a fountain."), [-3.8, 3.3, 0.25], 180);
   const sideWall = (x, ...gaps) => {
     let from = -0.25;
     for (const [g0, g1] of gaps) {
@@ -333,7 +333,7 @@ function buildYard(S, env, { root, Y, part, plaque, handle, warp, say, P, light 
   }
   planks.solidBox([0, 1.5, -0.1], [2.5, 3, 0.12]);
   S.addBarricade(planks, 'yard-barricade', { hits: 3, lockDifficulty: 8, description: t('dungeonsystems.planks', 'Planks are nailed across it.') });
-  plaque(t('dsdemo.barricade.t', 'THE BARRICADE'), t('dsdemo.barricade', 'Nailed planks bar the doorway. Break them with three blows, blast them with a Destruction spell, pull them off with Strength (Use in Grab mode) or draw the nails with Lockpicking (Use in Steal mode).'), [YX - 4.25, 2.6, 10.7]);
+  plaque(t('dsdemo.barricade.t', 'THE BARRICADE'), t('dsdemo.barricade', 'Nailed planks bar the doorway. Break them with three blows or a Destruction spell. Pull them off with Strength (Use in Grab mode), or draw the nails with Lockpicking (Use in Steal mode).'), [YX - 4.25, 2.6, 10.7]);
 
   // Two ladders up to the gallery: a sturdy one, and an old one that may snap.
   Y('Gallery floor', 5, 3.8, 24, 4, 0.4, 26, 'wood');

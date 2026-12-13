@@ -1,22 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 3, the forts' people in the open world (FortSoldiers.cs LinkSoldiers,
-// FortLeaders.cs LinkLeader, FortArchers.cs LinkArchers, FortKennels, FortPrisoners, FortCages, FortCityTies, and the
-// crews of FortBallistas). A world addon (exteriorSim): a fort the pixel build raised (fortPixel.js fortRecords) gets its
-// people while a player stands within FORT_NEAR of it, and loses them past FORT_FAR.
-//
-// - A town fort: half its townsfolk are soldiers of the region (fortPeopleLaw soldierSlots), its guard posts soldiers,
-//   its wall walks and keep roof archers (some walking their stretch), its ballista towers a crew, a fort near a city a
-//   patrol of two on a ring round it, and its keep cage maybe a captive outlaw. All of them calm until one of them is
-//   struck: then the ones within ALERT_RADIUS turn on the player.
-// - A raider fort: the plan's inhabitants (the mod's Populate), its lord (a champion, fortPeopleLaw leaderLevel and
-//   leaderTrait) in the plan slot it takes, brigand archers on the walls, crews on the ballista towers, hounds on a stake
-//   in the courtyard, captives in the cages. Its lord's death clears the fort: on the next visit the band is gone
-//   (FortLeaders.Disband) until REGARRISON_DAYS later; his corpse carries his head (fortHeads.js) and his spoils.
-// - Every fort's state (the lord's death day, the fallen, opened cages, loose hounds) is saved under
-//   `fortsofdaggerfall.people`, and shared in a room: one player streams a fort's people (its garrison site,
-//   `px,py:fort.g`) and the others draw puppets; the facts ride a claimed site `px,py:fort.<day>.<cages>.<hounds>` that
-//   every player merges (fortPeopleLaw mergeFacts).
-// Hooks left for later phases: `onFortSession` (the traps and quests phases add their own people), `fortState(mapId)`.
+// BUNNYFALL: Forts of Daggerfall people in the open world: a world addon that gives each fort the pixel build raised
+// its soldiers, archers, leader, kennels, prisoners, cages and ballista crews.
+// Notes: docs/notes/forts-of-daggerfall.md.
 import { registerModSaveData } from '../../../saves/modSaveData.js';
 import { MOBILE_TYPES } from '../../../characters/mobileTypes.js';
 import { createRandomWeapon, createRandomArmor, createRandomPotion } from '../../../items/loot.js';

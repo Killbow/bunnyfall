@@ -1,17 +1,6 @@
 // @ts-check
-// WILD LANDS: the bridges and fords where roads and tracks cross the rivers (world/riverField.js Crossing records),
-// built in code. The frame: metres, x along the road from the near bank (-span/2) to the far one, y up with the deck's
-// top at 0, z across. Every kind's walk is level at the deck from bank to bank, and where a bank lies lower than the
-// deck a ramp comes down to it at 12 degrees (never past 15, so it is walked as a road is).
-//   bridge-stone  dressed-stone arches, one for every 12 m or less, on piers in the river, with parapets;
-//   bridge-timber a trestle: a plank deck on stringers, on bents of posts every 6 m or less, with rails;
-//   bridge-high   tall stone arches over a great river, the middle opening clearing MAST_CLEAR_M over the water so
-//                 every hull sails under it (comeSailAwayHulls.js lists no mast heights: the tallest is taken as 13 m);
-//   footbridge    the same high arches, two metres wide;
-//   ford          stepping stones a stride apart, their tops just out of the water (the bed is raised there too).
-// The colliders are the walk, the parapets and rails, and the piers and posts (the arches' curves stay drawn only, so
-// nothing walkable leans). Placed per pixel by world/riverCrossings.js; the pictures are render/bridgeArt.js's.
-// More: tools/codex/cards/wild-lands-crossings.md.
+// Wild lands: the bridges and fords where roads and tracks cross rivers (riverField.js Crossing records), built in code.
+// Notes: docs/notes/world.md.
 
 import { MeshBench, colliderOf, planarUv, prism } from './galleonMesh.js';
 import { meshOf } from './decorMeshKit.js';

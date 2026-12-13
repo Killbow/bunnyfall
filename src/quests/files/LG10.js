@@ -1,13 +1,11 @@
 // The Legend of the Bay, chapter 10: The Sorcerer of Cromwark. Legend rank 10, the last.
 // Started by the Legend host (src/systems/legend/legendHost.js) once a character has earned rank 10's XP past Renown
 // 50, not by a giver. Ilsabet's people know the servants' ways into Rodney's castle. Selantha gathers everyone the
-// player has met in the back room of a tavern, and each sends something for the last fight; what the player did in
-// chapters 1 and 6 (`badge`, `road`, kept through legendMemory.js) changes what she says. Veyl's Mageslayers come only
-// if the player asks (`slayers`, kept for the arena). The way in runs through the Heart of the Cromwark reach (the act
-// `cromwark-heart`) and up the servants' stair to the throne room (src/systems/legend/rodney*.js), where the
-// Wabbajack is passed hand to hand and loosed at Rodney until Nyxaratah cracks. The player chooses what becomes of him
-// there (`fate`, kept by the arena: guild, city or left), and Selantha hears it. Each act is credited to the whole
-// party through party credit. Finishing the chapter claims Legend 10 (`legend chapter 10`).
+// player has met in a tavern's back room; what the player did in chapters 1 and 6 (`badge`, `road`, legendMemory.js)
+// changes what she says. Veyl's Mageslayers come only if asked (`slayers`). The way in runs through the Heart of the
+// Cromwark reach (`cromwark-heart`) and up the servants' stair to the throne room (legend/rodney*.js), where the
+// Wabbajack is loosed at Rodney until Nyxaratah cracks. The player chooses his fate (`fate`: guild, city or left).
+// Finishing claims Legend 10 (`legend chapter 10`).
 
 export default {
   slug: 'LG10',

@@ -4,10 +4,8 @@
 // over the street, or 6.4 m on a hall), so a door floats. Each such door gets a stone stair: a landing before it and a
 // straight flight down along the wall, a parapet on its open side, in the building's own stone (dressInWall). Measured
 // over every city: door sills stand on the ground (0 to 0.12 m) or a storey up (1.2 m and more), never between.
-// A door whose outside has a ledge, a walk or a balcony of a model under it is not hung. A stair keeps off other
-// buildings, every door's lane, flats, quest sites and the town's kept rects, stands on one level of ground, leaves a
-// walkable cell beside it and at its foot, and takes its cells out of the walkers' grid. Pure planning (the same on
-// every client); the mesh is solid (a collider) and walked up like any step (0.19 m risers under the 0.5 m step).
+// A door with a ledge or balcony under it is skipped. A stair keeps off buildings, door lanes, flats, quest sites and
+// kept rects, and leaves a walkable cell beside it. Pure planning; the mesh is solid (0.19 m risers).
 import { MeshBench } from '../galleonMesh.js';
 import { meshOf } from '../decorMeshKit.js';
 import { CITY_ART_ARCHIVE, CITY_TEX as T, CITY_TILE } from './cityArt.js';

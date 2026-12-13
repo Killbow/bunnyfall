@@ -23,7 +23,7 @@ related:
   - forts-of-daggerfall-people
 invariants:
   - "Runs only with contentOff.js `quests.fortsofdaggerfall` and the mod's Enabled setting both on. Off, no FOD script loads, no Marshal stands and the givers' pools are untouched."
-  - "Every balance number changed from the C# is listed with its reason in fortQuestLaw.js's header."
+  - "Every balance number changed from the C# is listed with its reason in docs/notes/forts-of-daggerfall.md (the fortQuestLaw.js section)."
   - "A conquered fort is shared through the fact site `<px>,<py>:fort.h.<region>.<day>.<0|1>` (wodShared.js WOD_SITE_RE); the newest take wins (mergeHold)."
 traps:
   - "Quest actions reach the world only through fortHost() (fortQuestBus.js); with no world up they answer nothing."

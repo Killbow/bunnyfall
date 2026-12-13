@@ -1,15 +1,5 @@
-// The Legend of the Bay, chapter 8: The Veil of Nyxaratah. Legend rank 8.
-// Started by the Legend host (src/systems/legend/legendHost.js) once a character has earned rank 8's XP past Renown 50,
-// not by a giver. Veyl said the barrier's anchor is a person. Selantha's scholars find her in Cromwark's records:
-// Ysmay Arden, the city's court mage, bound by Rodney to the barrier's edge. Nyx tells the player through her runner
-// what the Dusk Tokens are: slivers of the barrier, shed where Rodney's monsters die. Ten of them, handed over
-// (`legend weave 10 tokens`, legendActions.js, from the player's own Dusk Tokens through legendPurse.js), let her weave
-// a door into the veil, and the veil is Ysmay's arena (src/systems/legend/ysmay*.js): the barrier fights for her while
-// the players cut the threads that bind her. Each act is credited to the whole party through party credit. Finishing
-// the chapter claims Legend 8 (`legend chapter 8`).
-//
-// Nyx herself lives in the shared hall of the blue taverns, where a quest person cannot stand, so her runner speaks
-// for her in an ordinary tavern.
+// The Legend of the Bay, chapter 8: The Veil of Nyxaratah. Legend rank 8, started by the Legend host (legendHost.js).
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export default {
   slug: 'LG08',
