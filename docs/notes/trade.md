@@ -26,3 +26,7 @@ The trade window moves items in and out of the list it is given (basket and back
 not a live view. `settle()` writes it back onto the shelves: an item goes back to the shelf it came from, and an
 item the window made (part of a split stack, an endless restock, a returned stack) lands on the first shelf, which
 is the counter's shelf where sold goods land too. Call it after a deal and when the window closes.
+
+With `order` (trade/shopOrder.js) the list is kept sorted so like items sit together instead of each shelf's run
+following the last: `ordered()` sorts it in place and is what the window reads, so a stack put back from the basket
+or a piece sold to the shop takes its place too.

@@ -7,6 +7,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Fixed: Reforging a line no longer offers the same line back as a choice, which spent a reforge and changed nothing.
 - Changed: Several settings descriptions, credits entries and the Dungeon Systems demo plaques are shorter and plainer. The Forts of Daggerfall credit no longer says the mod is off.
+- Changed: A shop's Buy window now keeps like goods together: armor with armor, swords with swords, books with books, in the order the shop is known for (an armorer's armor first), cheaper materials before better ones. Before, each shelf's goods simply followed the last shelf's, so the same kinds of item turned up in several places down the list.
 - Fixed: Finishing a Legend chapter or a regional quest no longer shows an old message from earlier in the quest again (such as "The last Echo falls apart" at the end of The Unfinished Song). A quest's own story messages are also no longer repeated around town as rumours once it is done.
 - Fixed: The Unfinished Song: Odile's rhythm duel now plays on a press of your attack button (right click by default), judged the moment you press it, with your weapon drawn or not. Before, only the hit of a full weapon swing counted, which lands too late to ever be on the beat. The song's panel now shows from the moment you arrive, says which button to press, and lights the line when it is time to press it.
 - Fixed: Picking "From the top" with Odile (and the "try again" answers in the other Legend chapters) now takes you back into the fight. Before, it did nothing once you had left.
