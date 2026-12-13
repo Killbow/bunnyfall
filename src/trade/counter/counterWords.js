@@ -152,8 +152,8 @@ export const stallPriceLine = (gold, units) => (units > 1 ? t('counter.stall.pri
 /** The haggle window's label at a stall: the home shop it counts as, or a plain shop.
  *  @param {string | null} house the house's name, null for none @param {number} [level] */
 export const stallShopLine = (house, level) => (house
-  ? t('counter.stall.countsAs', 'Your stall — counts as {house} (level {level})', { house, level: Math.max(1, Math.floor(Number(level) || 1)) })
-  : t('counter.stall.plainShop', 'Your stall — a plain shop'));
+  ? t('counter.stall.countsAs', 'Your stall: counts as {house} (level {level})', { house, level: Math.max(1, Math.floor(Number(level) || 1)) })
+  : t('counter.stall.plainShop', 'Your stall: a plain shop'));
 /** Pressing a stall in steal mode. */
 export const stallStealLine = () => t('counter.stall.steal', 'The stall is watched. Its goods are for sale, not for the taking.');
 /** The owner's home trader's row while their shop is open at their stall: it closes the shop there. */

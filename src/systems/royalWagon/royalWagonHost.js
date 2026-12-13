@@ -31,8 +31,7 @@ const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
 /** `overlay` gives the windows in the overlay slots (townTalk.overlay and the interior's own slot, worldModes.js
  * interiorWin: pause, automap, character sheet, books, chests), one or a list, so another window ends Stargazing.
  * `minutes` is the world clock in classic minutes (world.js playerTicker.classicMinutes, as worldMinutes; the dome's
- * sky draws its own skyMinutes), for tonight's sky chart. `windows` swaps the
- * windows the Star Reader opens (tests).
+ * sky draws its own skyMinutes), for tonight's sky chart. `windows` swaps the windows the Star Reader opens (tests).
  * @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number, minutes?: () => number, overlay?: () => any,
  *   windows?: { starMenu?: typeof createStarMenu, reader?: typeof createStarReaderMenu, chart?: typeof createStarChart },
  *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,

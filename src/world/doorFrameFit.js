@@ -185,8 +185,7 @@ export function moveDoorMatrix(matrix, depth) {
  * The doors of one room, fitted as they are hung. `door` answers the mesh to draw, the model for the collider and the
  * matrix: with the row on (`on`), a fitted copy when the door has a gap and the matrix moved when it stood proud;
  * otherwise the shared mesh and the door's own matrix. `destroy` frees the copies.
- * @param {boolean} on
- * @param {{ createMesh(model: any): any, destroyMesh(mesh: any): void }} renderer
+ * @param {boolean} on @param {{ createMesh(model: any): any, destroyMesh(mesh: any): void }} renderer
  * @param {ReadonlyArray<{ modelIdNum: number, objectType: number, matrix: ArrayLike<number> }>} placements
  * @param {{ get(id: number): any }} models the room's models (cpuModels)
  */

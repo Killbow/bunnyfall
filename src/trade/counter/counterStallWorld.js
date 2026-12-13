@@ -36,9 +36,8 @@ const RAD2DEG = 180 / Math.PI;
  *   traderPage?: ((o: { vendor: { map: number, id: string }, own: boolean, owner: string }) => any) | null,
  *   homes?: (() => Promise<any[]>) | null, residents?: ((map: number) => any[]) | null,
  *   uploadRecordFrame?: ((archive: number, record: number, frame: number) => void) | null,
- * }} w
- * `shiftAct` sends /v1/counter/shift (the home room's door); `stock`, `take` and `traderPage` are the trader machinery's
- * (trade/vendorHost.js); `homes()` the account's homes, to name the house a stall counts as.
+ * }} w `shiftAct` sends /v1/counter/shift (the home room's door); `stock`, `take` and `traderPage` are the trader
+ * machinery's (trade/vendorHost.js); `homes()` the account's homes, to name the house a stall counts as.
  */
 export function createCounterStallWorld(w) {
   registerCounterStallArt();

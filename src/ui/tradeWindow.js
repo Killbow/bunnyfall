@@ -83,12 +83,10 @@ const badAmount = () => t('trade.amount.bad', 'Type a whole number of 1 or more.
 
 /**
  * @param {{
- *   title: string, sub: string,
- *   view: () => TradeViewModel, purse: () => number,
+ *   title: string, sub: string, view: () => TradeViewModel, purse: () => number,
  *   buy: (goodId: string, n: number) => ({ ok: true, bought: number, cost: number } | { ok: false, reason: string }),
  *   sell: (item: any, n: number) => ({ ok: true, sold: number, gold: number, xp?: number, levelUp?: number|null, unlocked?: number|null } | { ok: false, reason: string }),
- *   invest: (region: number) => ({ ok: boolean, reason?: string }),
- *   withdraw: (region: number) => ({ ok: boolean }),
+ *   invest: (region: number) => ({ ok: boolean, reason?: string }), withdraw: (region: number) => ({ ok: boolean }),
  *   onClose?: (() => void) | null,
  * }} deps
  */

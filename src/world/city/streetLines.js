@@ -40,8 +40,7 @@ export function wayToward(gx, gy, W, H, toward) {
  * The straight runs of the cells `cells` lists, each facing `wayOf` of its cell (-1 leaves it out), split where they
  * break; runs shorter than `minLength` metres are dropped. In a fixed order (by way, line and place).
  * @param {Iterable<number>} cells grid indices @param {number} W the grid's width
- * @param {(gx: number, gy: number) => number} wayOf @param {number} [minLength]
- * @returns {StreetRun[]}
+ * @param {(gx: number, gy: number) => number} wayOf @param {number} [minLength] @returns {StreetRun[]}
  */
 export function streetRuns(cells, W, wayOf, minLength = 3) {
   /** @type {Map<string, { k: number, a: number, cells: { t: number, gx: number, gy: number }[] }>} */

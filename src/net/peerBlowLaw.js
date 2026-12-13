@@ -93,14 +93,11 @@ const v3ok = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinit
  * @typedef {object} PeerBlow  one frame, as the owner reads it
  * @property {string} from  the striker's id
  * @property {object} foe  the foe record (a key: the purse lives per striker and foe)
- * @property {string} kind  'melee' | 'arrow' | 'spell'
- * @property {number} dmg  the frame's blow
+ * @property {string} kind  'melee' | 'arrow' | 'spell' @property {number} dmg  the frame's blow
  * @property {unknown} [q]  the striker's action sequence (a cast id or blowSeqNow), absent from older clients
  * @property {unknown} [cl]  the striker's signed level, as the relay stamped it
- * @property {boolean} [enforce]  the relay said `pb: 1`
- * @property {number} now  ms
- * @property {number[]|null} [foeAt]  the foe's feet here
- * @property {number} [foeMps]  the foe's speed
+ * @property {boolean} [enforce]  the relay said `pb: 1` @property {number} now  ms
+ * @property {number[]|null} [foeAt]  the foe's feet here @property {number} [foeMps]  the foe's speed
  * @property {number[]|null} [at]  the striker's feet as the frame says (`p`)
  * @property {number[]|null} [pose]  the striker's body as the room streams it
  * @property {number[]|null} [allyAt]  a companion's body, for a blow it struck (`al`)

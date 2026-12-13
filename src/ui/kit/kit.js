@@ -170,12 +170,9 @@ export function uiLoading(text = null, doc = null) {
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /**
- * @param {object} o
- * @param {{ id: string, label: string, count?: number | string, title?: string }[]} o.tabs
- * @param {string} [o.value]
- * @param {(id: string) => void} [o.onChange]
- * @param {string | null} [o.label] what the tab list is called, for a screen reader
- * @param {Document | null} [o.doc]
+ * @param {object} o @param {{ id: string, label: string, count?: number | string, title?: string }[]} o.tabs
+ * @param {string} [o.value] @param {(id: string) => void} [o.onChange]
+ * @param {string | null} [o.label] what the tab list is called, for a screen reader @param {Document | null} [o.doc]
  * @returns {{ node: HTMLElement, value: () => string, set: (id: string, silent?: boolean) => void, setCount: (id: string, n: any) => void }}
  */
 export function uiTabs({ tabs = [], value = null, onChange = null, label = null, doc = null } = {}) {
@@ -343,9 +340,7 @@ export function attachTip(el, content) {
  * Opens a menu at a point or under an element. Escape, the controller's back, a press outside or a choice closes it.
  * @param {object} o
  * @param {{ label: string, onPress?: () => void, kind?: 'danger', disabled?: boolean, note?: string, title?: string }[]} o.items
- * @param {{ x: number, y: number }} [o.at]
- * @param {HTMLElement} [o.anchor]
- * @param {string | null} [o.label]
+ * @param {{ x: number, y: number }} [o.at] @param {HTMLElement} [o.anchor] @param {string | null} [o.label]
  * @param {Document | null} [o.doc]
  */
 export function openMenu({ items = [], at = null, anchor = null, label = null, doc = null } = {}) {

@@ -20,8 +20,7 @@ import { quoteSale } from './tradeDesk.js';
 /**
  * How many to act on: `dflt` when the field is empty, the typed whole number (at least 1) clamped to `max`, or null
  * when what was typed is not such a number ("0", "-3", "abc"), so nothing is bought or sold.
- * @param {string} text @param {number} max @param {number} dflt
- * @returns {number|null}
+ * @param {string} text @param {number} max @param {number} dflt @returns {number|null}
  */
 export const amountOf = (text, max, dflt) => {
   if (!String(text ?? '').trim()) return Math.max(1, Math.min(max, dflt));

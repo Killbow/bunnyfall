@@ -42,8 +42,7 @@ const STEPS_MAX = 64;
 
 /**
  * The den as she knows it: its floor's middle, its floor radius, and the angles of its ways in (null: no den).
- * @param {any} layout a cavern layout
- * @returns {WidowDen|null}
+ * @param {any} layout a cavern layout @returns {WidowDen|null}
  */
 export function widowDen(layout) {
   const at = layout?.den, ch = at ? layout.sections?.[at.s]?.chambers?.[at.c] : null;

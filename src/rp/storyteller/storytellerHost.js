@@ -101,9 +101,9 @@ export const storyHelpLines = () => [
   t('story.help.scene', '/scene <words> pins a scene note to this place (anyone entering reads it once); /scene clear'),
   t('story.help.sound', '/sound <name or number> plays a Daggerfall sound for players nearby (/sound list [letters])'),
   t('story.help.music', '/music <song> plays a Daggerfall song for everyone here until /music off (/music list)'),
-  t('story.help.handout', '/handout <player|here> [from "<name>"] [Title:] <words> hands a letter to a player here, or to everyone nearby, signed by you or by the name given (from "" signs nothing); " | " starts a new paragraph'),
+  t('story.help.handout', '/handout <player|here> [from "<name>"] [Title:] <words> hands a letter to one player or everyone nearby. It is signed by you or the name given; from "" signs nothing. " | " starts a paragraph.'),
   t('story.help.npcnote', '/npcnote <name>: <words> leaves a note on the ground signed with that name; /notes lists the notes here with where they lie'),
-  t('story.help.bar', 'The DM button on the chat bar switches what Enter sends: narration, an NPC\'s words, a scene, a handout, a note, a sound or a song.'),
+  t('story.help.bar', 'The DM button on the chat bar switches what Enter sends. It can send narration, an NPC\'s words, a scene, a handout, a note, a sound or a song.'),
   t('story.help.beacon', 'Anyone: /beacon [Nh] <words> marks an open scene on everyone\'s map for 4 hours (storytellers up to 24h); /beacon close, /beacon list, /beacon hide <id>'),
   t('story.help.grant', 'Staff: /storyteller <player> <hours> lends these tools (0 takes them back)'),
 ];

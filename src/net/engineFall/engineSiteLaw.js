@@ -44,13 +44,9 @@ export function engineSpotRise(n, px, py, groundAt) {
  * The pixel this client proposes: the nearest wild pixel within EF_CALL_PX, off the live star and serpent sites, ties
  * by hash then id. Given `rise` (engineSpotRise for this fall), the nearest whose spot is flat enough (EF_FLAT_RISE_M)
  * wins, else the flattest; a pixel whose ground is unknown (NaN) is taken as it would be with no `rise`.
- * @param {import('../../worldEvents/gateSite.js').GateScan} scan
- * @param {number} px
- * @param {number} py
- * @param {number} n
- * @param {Array<{px: number, py: number}>} avoid
- * @param {((px: number, py: number) => number) | null} [rise]
- * @returns {{ px: number, py: number } | null}
+ * @param {import('../../worldEvents/gateSite.js').GateScan} scan @param {number} px @param {number} py
+ * @param {number} n @param {Array<{px: number, py: number}>} avoid
+ * @param {((px: number, py: number) => number) | null} [rise] @returns {{ px: number, py: number } | null}
  */
 export function engineCandidateNear(scan, px, py, n, avoid, rise = null) {
   /** @type {Array<{ px: number, py: number, d: number, h: number, id: number }>} */ const list = [];

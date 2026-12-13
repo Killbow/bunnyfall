@@ -28,9 +28,7 @@ function effectOf(track, n) {
  * The menu's rows, pure. `purse` is the gold the service can take (payableOf(save), no region); `balance` the account's
  * cinders, null while unread (then nothing is buyable).
  * @param {{ speed: number, security: number, homing: number }} tiers
- * @param {{ cinders: number, hearts: number } | null} balance
- * @param {number} purse
- * @returns {StarRow[]}
+ * @param {{ cinders: number, hearts: number } | null} balance @param {number} purse @returns {StarRow[]}
  */
 export function starMenuRows(tiers, balance, purse) {
   const rows = /** @type {StarRow[]} */ (ROYAL_TRACKS.map((track) => {

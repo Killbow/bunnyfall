@@ -1,14 +1,13 @@
-// The Legend of the Bay, chapter 9: Those Who Stayed. Legend rank 9.
-// Started by the Legend host (src/systems/legend/legendHost.js) once a character has earned rank 9's XP past Renown 50,
-// not by a giver. Ysmay, now a door, sends word that someone inside the veil marks doors with the reeve's sign, the one
-// at the foot of the plea James carried in chapter 1. Hollis Grane of the Fighters Guild, who keeps James's line in
-// the ledger, has the plea's copy. The trail runs to the Heart of the Cromwark reach (the act `cromwark-heart`, noted
-// by src/world/wild/cromwarkHost.js when a player walks into the Heart), where Ysmay's door opens on the square at the
+// The Legend of the Bay, chapter 9: Those Who Stayed. Legend rank 9. Started by the Legend host
+// (src/systems/legend/legendHost.js) once a character has earned rank 9's XP past Renown 50, not by a giver. Ysmay, now
+// a door, sends word that someone inside the veil marks doors with the reeve's sign, the one at the foot of the plea
+// James carried in chapter 1. Hollis Grane of the Fighters Guild, who keeps James's line in the ledger, has the plea's
+// copy. The trail runs to the Heart of the Cromwark reach (the act `cromwark-heart`, noted by
+// src/world/wild/cromwarkHost.js when a player walks into the Heart), where Ysmay's door opens on the square at the
 // heart of the dead city (src/systems/legend/ilsabet*.js). There Ilsabet Corrow, the reeve, hides the last of her
 // people, and nobody may strike her: the players light lanterns until she can be seen, and read her own plea to her.
-// What the character did with James's badge (`badge`, kept by LG01 through legendMemory.js) changes what she says.
-// Each act is credited to the whole party through party credit. Finishing the chapter claims Legend 9
-// (`legend chapter 9`).
+// What the character did with James's badge (`badge`, kept by LG01 through legendMemory.js) changes what she says. Each
+// act is credited to the whole party through party credit. Finishing the chapter claims Legend 9 (`legend chapter 9`).
 
 export default {
   slug: 'LG09',

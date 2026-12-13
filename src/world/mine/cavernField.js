@@ -151,11 +151,9 @@ function room(c, rx, rz, h, ups = []) {
 /**
  * BUNNYFALL (2026-12-03, cavern shapes): a room with a vertical elliptic wall from its floor to `wallH`, then an
  * ellipsoid dome to `h`, cut by its floor - a terrace's tier, a chimney, a ravine's crack. Open inside.
- * @param {number[]} c the floor's middle
- * @param {number} rx @param {number} rz @param {number} h @param {number} wallH
+ * @param {number[]} c the floor's middle @param {number} rx @param {number} rz @param {number} h @param {number} wallH
  * @param {number[]} [ups] the heights of higher floors whose drop edge this room's wall is (see edgeAt)
- * @param {boolean} [calm] no noise low on its wall (CALM_BAND_M)
- * @returns {Prim}
+ * @param {boolean} [calm] no noise low on its wall (CALM_BAND_M) @returns {Prim}
  */
 function well(c, rx, rz, h, wallH, ups = [], calm = false) {
   // a dome under WELL_FLAT_M tall is a flat roof: so squat an ellipsoid's distance estimate flattens to nothing
