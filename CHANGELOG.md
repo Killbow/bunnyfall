@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Fixed: Travelling into a mine (or through any door) mid-journey no longer leaves the travel bar stuck on screen with an Exit button that does nothing. The bar now goes away as you step inside.
 - Fixed: The Unfinished Song: Odile's rhythm duel now plays on a press of your attack button (right click by default), judged the moment you press it, with your weapon drawn or not. Before, only the hit of a full weapon swing counted, which lands too late to ever be on the beat. The song's panel now shows from the moment you arrive, says which button to press, and lights the line when it is time to press it.
 - Fixed: Picking "From the top" with Odile (and the "try again" answers in the other Legend chapters) now takes you back into the fight. Before, it did nothing once you had left.
 - Fixed: While an old Society drill runs in a mine, pressing it (or anyone mining nearby) no longer calls a new wave of creatures every time. The drill now draws its crowds at a steady pace for its two minutes, as intended, and no longer wakes the big hunter early.

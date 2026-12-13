@@ -10,6 +10,8 @@ import { flushStateChange as dwFlushStateChange } from '../../underwater/deepWat
 import { entityIsParalyzed } from '../../magic/effects.js';
 import { frameEnd } from '../../platform/frameClock.js';
 import { heardWeather } from '../../weather/weatherSim.js';
+import { hideEnhancedTravelControl } from '../../ui/enhancedTravelControl.js';
+import { hidePaceBox } from '../../ui/travelPaceControls.js';
 import { streetHeld } from '../streetHold.js';
 import { createWorldMapRest } from '../../ui/worldMap3d/worldMapRest.js';
 import { hudFade } from '../../ui/fadeLayer.js';
@@ -38,6 +40,9 @@ export function createIndoorsFrame(shared) {
   const worldMapRests = createWorldMapRest();   // BUNNYFALL: the world rests under the 3D World Map
   function frameIndoorsPhase(now, dt) {
     if (modes.frame(dt, now)) {
+      // The UI phase that hides the travel panel never runs indoors, so a journey that walked into a door or a mine
+      // mouth would leave the panel standing over the room with nothing behind it.
+      hideEnhancedTravelControl(); hidePaceBox();
       if (shared._wodInside) { shared._wodInside = false; shared._wodArrival = wodArrivalOf([]); }
       if (!shared.skyInside) { shared.skyInside = true; sky.setInside(true); }
       // Indoors the mills fall silent, as DFU stops their sources, and the per-frame retry restarts them on exit.
