@@ -26,7 +26,7 @@ import { isOnlinePage } from '../platform/onlineLane.js';
 import { BAG_TEMPLATE, isBagItem } from '../net/bagLaw.js';
 import { BOAT_PARTS_TEMPLATE, BOAT_DEED_TEMPLATE } from '../systems/naval/comeSailAwayItems.js';
 
-const GROUP_NAMES = Object.freeze({
+export const GROUP_NAMES = Object.freeze({
   0: 'Drugs', 1: 'UselessItems1', 2: 'Armor', 3: 'Weapons', 4: 'MagicItems',
   6: 'MensClothing', 7: 'Books', 8: 'Furniture', 9: 'UselessItems2',
   10: 'ReligiousItems', 11: 'Maps', 12: 'WomensClothing', 13: 'Paintings',
