@@ -1274,7 +1274,7 @@ export class GivePc extends ActionTemplate {
   }
   _offerWithQuestComplete(item) {
     this.parentQuest.questSuccess = true;
-    this.parentQuest.showMessagePopup(QUEST_MESSAGES.QuestComplete);
+    if (this.parentQuest.usesMessageRoles !== false) this.parentQuest.showMessagePopup(QUEST_MESSAGES.QuestComplete);
     if (!item) return;
     makeItemPermanent(item.daggerfallUnityItem);
     this.parentQuest.hooks?.releaseQuestItem?.(this.parentQuest.uid, item);
@@ -2697,7 +2697,7 @@ export class TrainPc extends ActionTemplate {
     const q = this.parentQuest;
     const hooks = q.hooks;
     q.questSuccess = true;
-    q.showMessagePopup(QUEST_MESSAGES.QuestComplete);
+    if (q.usesMessageRoles !== false) q.showMessagePopup(QUEST_MESSAGES.QuestComplete);
     const e = hooks?.playerEntity?.();
     if (e) {
       // The stamp is in classic minutes on the character clock, which the guild's training gate reads.
