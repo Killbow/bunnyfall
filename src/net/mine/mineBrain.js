@@ -8,11 +8,12 @@ import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
 import { mineTraitKOf } from './mineTraits.js';
 import { mineGasPockets, MINE_GAS } from './mineHazards.js';
 import { mineSituationSpot, mineChartHalls, MINE_SIT, MINE_FIND_KINDS } from './mineSituations.js';
+import { MINE_BIG, mineBigPayTier } from './mineBig.js';
 import { gateHash } from '../gateLaw.js';
 import { mineWidowFor, mineWidowKept, mineWidowAwake, mineDenAt, widowOp } from './mineWidowOps.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
-/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[], sit?: { fix: number, until: number, took: string[] } }} MineState */
+/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }>, rocks?: number[], reached?: number[], boss?: import('./mineWidowLaw.js').WidowState, blasts?: string[], sit?: { fix: number, until: number, took: string[] }, deep?: number, big?: { s: number, c: number, t: number, dead: number, took: string[] } }} MineState */
 
 export const MINE_COST = Object.freeze({ strike: 0.6, weakMult: 1.5 });
 export const MINE_PROP = Object.freeze({ cap: 4, fill: 6, capMax: 160 });
@@ -93,7 +94,7 @@ function denCalm(st, events) {
   return d ? events.filter((e) => !e.startsWith(`stray:${d[0]}:${d[1]}:`) && !e.startsWith(`wave:${d[0]}:${d[1]}:`)) : events;
 }
 
-const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork }, rocks: [...(st.rocks ?? [])], reached: [...(st.reached ?? [])], ...(st.sit ? { sit: { ...st.sit, took: [...st.sit.took] } } : {}) });
+const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork }, rocks: [...(st.rocks ?? [])], reached: [...(st.reached ?? [])], ...(st.sit ? { sit: { ...st.sit, took: [...st.sit.took] } } : {}), ...(st.big ? { big: { ...st.big, took: [...st.big.took] } } : {}) });
 
 // BUNNYFALL (2026-12-03, deep caverns): a cavern's rocks (with the chamber each one's tunnel opens into, for the
 // alarm's wave and the weak-wall wear) and its hall count.
@@ -134,6 +135,12 @@ function noise(/** @type {MineState} */ st, /** @type {number} */ s, /** @type {
     alarm[s] -= MINE_ALARM.wave;
     st.waves = (st.waves ?? 0) + 1;
     out.push(`wave:${s}:${c}:${Math.min(MINE_WAVE_MAX, k.wave + tierLaw(st, s).wave + Math.min(MINE_ALARM.most, MINE_ALARM.first + Math.floor((st.waves - 1) / 2)))}`);
+    // BUNNYFALL (2026-12-12, something big wakes): a wave in the Deep counts 1, in the Abyss 2 (mineBig.js)
+    const t = mineIsCavern(st.reset) ? tierOfRegion(s, st.stab.length) : 0;
+    if (t > 0 && contentOn('mineBigWakes')) {
+      st.deep = (st.deep ?? 0) + t;
+      if (!st.big && st.deep >= MINE_BIG.wakeAt) { st.big = { s, c, t, dead: 0, took: [] }; out.push(`big:${s}:${c}:${t}`); }
+    }
   }
 }
 // BUNNYFALL (2026-12-12, depth tiers): the rocks' hit points, a newer plan's extra rocks (kept last) at their full
@@ -214,6 +221,7 @@ export function stepMine(state, op, nowS) {
   if (op?.op === 'smash' || op?.op === 'reach') return state.sealedUntil > 0 ? none('sealed') : op.op === 'smash' ? smashOp(state, op, nowS, none) : reachOp(state, op, none);
   if (op?.op === 'blast') return state.sealedUntil > 0 ? none('sealed') : blastOp(state, op, nowS, none);
   if (op?.op === 'sit') return state.sealedUntil > 0 ? none('sealed') : sitOp(state, op, nowS, none);
+  if (op?.op === 'big') return bigOp(state, op, none);
   if (!['strike', 'prop', 'drill', 'take', 'stop', 'lamp'].includes(op?.op)) return none('bad');
   if (state.sealedUntil > 0) return none('sealed');
   const { s, c } = op;
@@ -371,6 +379,31 @@ function blastOp(state, op, nowS, none) {
   const events = [`blast:${s}:${c}`, ...rot, ...w.events];
   if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
   return { state: st, events };
+}
+
+/**
+ * BUNNYFALL (2026-12-12, something big wakes): `slain`: a page saw what woke die (once); `take`: an account's share of
+ * its kill, once - returned as `find` (the `beast` kind), which the relay signs for that socket.
+ * @param {MineState} state @param {any} op @param {(e: string) => any} none
+ */
+function bigOp(state, op, none) {
+  const big = state.big;
+  if (!big) return none('no-big');
+  if (op.a === 'slain') {
+    if (big.dead) return { state, events: [] };
+    const st = copy(state);
+    st.big = { ...big, took: [...big.took], dead: 1 };
+    return { state: st, events: ['big:dead'] };
+  }
+  if (op.a !== 'take') return none('bad');
+  if (!big.dead) return none('alive');
+  const by = typeof op.by === 'string' && op.by ? op.by.slice(0, 64) : '';
+  if (!by) return none('guest');
+  if (big.took.includes(by)) return none('took');
+  if (big.took.length >= MINE_BIG.tookMax) return none('full');
+  const st = copy(state);
+  st.big = { ...big, took: [...big.took, by] };
+  return { state: st, events: [], find: { k: MINE_FIND_KINDS.indexOf('beast'), d: mineBigPayTier(big.t), by } };
 }
 
 /**

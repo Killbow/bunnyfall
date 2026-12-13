@@ -6,6 +6,7 @@
 // Seals to the account, and mining XP.
 import { verifyFindReceipt, findReceiptId } from '../../src/net/mine/mineFindReceipt.js';
 import { mineSituation, MINE_FIND_KINDS, MINE_FIND_PAY } from '../../src/net/mine/mineSituations.js';
+import { mineIsCavern } from '../../src/net/mine/mineResets.js';
 import { STORES_MAX, PROF_XP_MAX, rankOfXp } from '../../src/net/professionLaw.js';
 import { widowOreOf } from './mineWidow.js';
 import { asks, shut } from './profShared.js';
@@ -26,7 +27,8 @@ export async function claimMineFind(ctx, player, env, body, publicKey) {
   if (!v.ok) return { error: 'receipt', why: v.why };
   const c = v.claims, character = /** @type {string} */ (body.character), kind = MINE_FIND_KINDS[c.k];
   if (c.u !== player.id) return { error: 'not-yours' };
-  if (mineSituation(c.m, c.z) !== kind) return { error: 'receipt', why: 'kind' };
+  // a situation's share only where that mine's reset rolls it; the deep's beast may wake in any cavern
+  if (kind === 'beast' ? !mineIsCavern(c.z) : mineSituation(c.m, c.z) !== kind) return { error: 'receipt', why: 'kind' };
   const id = findReceiptId(c);
   if (await db.prepare('SELECT 1 AS x FROM mine_finds WHERE id = ?1').bind(id).first()) return { paid: 0, why: 'claimed' };
   const pay = MINE_FIND_PAY[/** @type {keyof typeof MINE_FIND_PAY} */ (kind)];

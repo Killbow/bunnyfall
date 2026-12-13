@@ -13,6 +13,7 @@ files:
   - src/systems/mine/mineClient.js
   - tools/mineTiers.test.mjs
 related:
+  - caverns-something-big-wakes
   - caverns-cavern-plan-and-shape
   - caverns-kit-ladder
   - caverns-vaskarra-the-ore-widow

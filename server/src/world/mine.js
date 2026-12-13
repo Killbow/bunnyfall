@@ -97,6 +97,7 @@ export class MinePart {
         : w.k === 'lamp' ? { op: 'lamp', s: w.s, c: w.c }
         : w.k === 'blast' ? { op: 'blast', s: w.s, c: w.c }
         : w.k === 'sit' ? { op: 'sit', a: w.a, by: a.sub ? String(a.sub) : '' }
+        : w.k === 'big' ? { op: 'big', a: w.a, by: a.sub ? String(a.sub) : '' }
           : drilling ? { op: w.k, s: w.s, c: w.c, k: w.h, by: String(a.sub), crew: w.crew ?? [], mk }
           : { op: 'prop', s: w.s, c: w.c, w: w.w, wood: w.wood, by: String(a.sub ?? a.id), mk };
       const r = stepMine(st, op, nowS);
