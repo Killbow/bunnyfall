@@ -525,12 +525,10 @@ import { chairSeatOf, chairProbeOver, CHAIR_KIND, CHAIR_FLOOR_STEP } from '../wo
 import { isLampKeeper, lampLines, LAMP_TEXT, createLampTitle } from '../world/lampKeeper.js';   // LAMP-KEEPER II: a shop's keeper standing as the lamp, its words and its title
 import { bunnyGuildOfFaction, hallTypeOf } from '../guilds/bunnyGuilds.js';   // BUNNY-GUILDS: Bunnyfall's guild halls
 import { bunnyClerkName, openBunnyHall } from '../guilds/bunnyHall.js';
-import { bountyWardenHall, bountyWardenView } from '../mods/forts/people/bountyWarden.js';
+import { bountyWardenHall } from '../mods/forts/people/bountyWarden.js';
 import { marshalHall } from '../mods/forts/quests/fortMarshal.js';
-import { fortQuestsOn, offerMarshal } from '../mods/forts/quests/fortQuestOffers.js';
-import { setFortQuestUi } from '../mods/forts/quests/fortQuestWorld.js';
-import { promisedHead } from '../mods/forts/quests/fortQuestActions.js';
-import { MARSHAL_NO_WORK } from '../mods/forts/quests/fortQuestLaw.js';
+import { fortQuestsOn } from '../mods/forts/quests/fortQuestOffers.js';
+import { createFortModeUi } from '../mods/forts/quests/fortModeUi.js';   // Forts of Daggerfall: the Marshal, the Bounty Warden, the fort quests' UI
 import { fortuneTempleHook } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 import { bunnyHallServices, bunnyTavernRows } from '../guilds/bunnyServices.js';   // BUNNY-GUILDS: the guilds' services
 import { BardPerformanceWindow, NOTES as BARD_NOTES, bardPerformanceTitle } from '../ui/bardPerformanceWindow.js';   // BUNNY-GUILDS: the Bards' performance   // BUNNY-GUILDS: the hall's clerk
@@ -4598,8 +4596,8 @@ export function createWorldModes(host) {
       openBunnyHall(pn.bunnyClerk, playerEntity, (view) => townTalk?.showOverlay?.(new ChoiceWindow(view)), services);
       return;
     }
-    if (!info && pn?.bountyWarden) { townTalk?.showOverlay?.(new ChoiceWindow(bountyWardenView(playerEntity, { promised: (h) => promisedHead(h, questBridge?.machine?.quests?.values?.() ?? []), done: (note) => townTalk?.showOverlay?.(new ActionTextBox([note])) }))); return; }
-    if (!info && pn?.fortMarshal && questBridge && !pn.questBehaviour) { fortMarshalClick(pn); return; }   // Forts of Daggerfall phase 4: the Marshal's fort quests   // Forts of Daggerfall: she buys fort lords' heads
+    if (!info && pn?.bountyWarden) { fortModeUi.wardenClick(playerEntity); return; }   // Forts of Daggerfall: she buys fort lords' heads
+    if (!info && pn?.fortMarshal && questBridge && !pn.questBehaviour) { fortModeUi.marshalClick(pn); return; }   // Forts of Daggerfall phase 4: the Marshal's fort quests
     if (!info && pn?.bazaarMystic) { openBazaarMystic(townTalk, { entity: playerEntity, fetchBytes, magic, spellsByIndex: () => (typeof spellsByIndex === 'function' ? spellsByIndex() : spellsByIndex), saveSoon: () => host.saveSoon?.(), nowMinutes: () => interiorTicker.ownMinutes, onCurseLifted: (w) => host.onCurseLifted?.(w) }); return; }
     if (!info && pn?.lamp) { lampChoice(pn); return; }   // LAMP-KEEPER II: the lamp's own words, its shop, and its title
     if (!info && pn?.witch && host.witches?.shop()) return;   // WITCH1: a Wyrd Sister's window (scenes/witchesHost.js) - a host with none lets her talk
@@ -6163,35 +6161,8 @@ export function createWorldModes(host) {
    *  is DFU's own silent face - DaggerfallQuestOfferWindow.Setup()
    *  closes before GetQuest() and GetQuest() closes again on
    *  IsLastNPCClickedAnActiveQuestor (:45-63). */
-  /** Forts of Daggerfall phase 4 (mods/forts/quests/): an offer step the fort quests made, in the offer window. */
-  function showFortOffer(step) {
-    const boxes = questBridge?.offerBoxes(step, (id) => townTalk?.lines?.(id) ?? []) ?? [];
-    if (!boxes.length || !guildServiceArtLoaded() || !_shopFont) return false;
-    let offerWin = null;
-    offerWin = new ServiceFlowWindow(boxes, { onClose: () => closeSpellWindow(offerWin) });
-    mountServiceWindow(offerWin);
-    return true;
-  }
-  /** The Marshal: his running quest's words when he is its questor, else his next fort quest (fortQuestOffers.js). */
-  function fortMarshalClick(pn) {
-    const npcData = questBridge.clickNpc(pn, staticNpcSceneCtx(pn));
-    if (questBridge.machine?.isLastNPCClickedAnActiveQuestor?.()) {
-      // the click's tick runs before the talk window pauses the world (questClickFirst.js), as for any questor
-      const talk = () => { if (mode === 'interior' && (interiorCtx?.people ?? []).includes(pn)) openStaticNpc(pn, { clicked: npcData }); };
-      if (!questWordsFirst.hold(talk)) talk();
-      return;
-    }
-    const step = offerMarshal({ questBridge, factionId: 0, name: pn.editorPerson?.name ?? '' });
-    if (!step || !showFortOffer(step)) mountServiceWindow(new ActionTextBox([MARSHAL_NO_WORK]));
-  }
-  setFortQuestUi({
-    box: (text) => mountServiceWindow(new ActionTextBox(String(text).split('\n'))),
-    ask: (text, yes) => mountServiceWindow(new ChoiceWindow({ lines: String(text).split('\n'), options: [
-      { code: 'KeyY', label: 'Y - Yes', action: () => yes() }, { code: 'KeyN', label: 'N - No', action: () => {} }, { code: 'Escape', label: undefined, action: () => {} }] })),
-    pick: (options, picked) => mountServiceWindow(new ChoiceWindow({ lines: [], options: [
-      ...options.map((label, i) => ({ code: `Digit${i + 1}`, label: `${i + 1} - ${label}`, action: () => picked(i) })), { code: 'Escape', label: undefined, action: () => {} }] })),
-    offer: (step) => showFortOffer(step),
-  });
+  const fortModeUi = createFortModeUi({ questBridge, townTalk, mount: mountServiceWindow, close: closeSpellWindow, offerReady: () => guildServiceArtLoaded() && !!_shopFont,
+    sceneCtx: staticNpcSceneCtx, inRoom: (pn) => mode === 'interior' && (interiorCtx?.people ?? []).includes(pn), openStaticNpc, wordsFirst: questWordsFirst });   // mods/forts/quests/fortModeUi.js
 
   function openQuestOfferFor(offer, npcData, mount) {
     if (!questBridge) return false;
