@@ -12,6 +12,9 @@ export const MINE_TRAIT_TEXT = Object.freeze({
   haunted: { name: () => t('mine.trait.haunted', 'Haunted'), line: () => t('mine.trait.hauntedLine', 'The dead walk here, but never into lamplight. The ore is good.') },
   orcHeld: { name: () => t('mine.trait.orcHeld', 'Orc-held'), line: () => t('mine.trait.orcHeldLine', 'Orcs hold these workings and they are already on edge. Their ore is worth the trouble.') },
   settled: { name: () => t('mine.trait.settled', 'Settled'), line: () => t('mine.trait.settledLine', 'Old, quiet workings: the rock holds and little stirs, though the seams are thin.') },
+  gassy: { name: () => t('mine.trait.gassy', 'Gassy'), line: () => t('mine.trait.gassyLine', 'Pockets of gas lie in the deep chambers. Bring a lantern, not a torch, and cast no fire there. The ore is rich.') },
+  lavaVeined: { name: () => t('mine.trait.lavaVeined', 'Lava-veined'), line: () => t('mine.trait.lavaVeinedLine', 'Magma vents in the deep halls surge now and then; they glow before they do. The ore is rich.') },
+  abandoned: { name: () => t('mine.trait.abandoned', 'Abandoned dig'), line: () => t('mine.trait.abandonedLine', 'An old crew worked here and never left. Their rotten shoring will not hold for long.') },
 });
 
 /** The traits' names together, for a hover plaque: "Brittle, Echoing". */

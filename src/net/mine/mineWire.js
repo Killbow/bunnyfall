@@ -6,6 +6,10 @@
 export const MINE_WIRE_SALT = 7;
 export const MINE_WIRE_WOODS = Object.freeze(['pine', 'oak', 'cherry', 'teak', 'mahogany', 'ironwood', 'ghostwood']);
 export const MINE_WIRE_MAX = Object.freeze({ s: 8, c: 6, w: 12, reset: 99999, props: 400 });
+// BUNNYFALL (2026-12-12, mine traits batch B): an Abandoned dig's rotten shoring (mineBrain.js MINE_ROT_WOOD) rides the
+// state's props beside the planks - at most one a wall - and the spent gas pockets ride `blasts`
+export const MINE_WIRE_ROT = 'rotten';
+const ROT_MAX = MINE_WIRE_MAX.s * MINE_WIRE_MAX.c * MINE_WIRE_MAX.w;
 export const MINE_RELAY_MIN = 278;
 export const relaySupportsMine = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_RELAY_MIN; };
 export const MINE_HZ = 6;
@@ -28,7 +32,8 @@ export const MINE_WIDOW_RELAY_MIN = 289;
 export const MINE_LADDER_RELAY_MIN = 290;
 // BUNNYFALL (2026-12-12, mine traits): from world300 the relay plays a mine by its traits (mineTraits.js). The page sends
 // nothing new; it shows and plays the traits only through a relay that keeps them, so what it says is what happens.
-export const MINE_TRAITS_RELAY_MIN = 300;
+// From world302, batch B: new traits change every mine's roll, and the `blast` word.
+export const MINE_TRAITS_RELAY_MIN = 302;
 export const relaySupportsMineTraits = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_TRAITS_RELAY_MIN; };
 export const relaySupportsWidow = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_WIDOW_RELAY_MIN; };
 const WIDOW_PHASES = Object.freeze(['sleep', 'wake', 'roam', 'windup', 'charge', 'stuck', 'free', 'spit', 'dead']);
@@ -78,6 +83,8 @@ export function validMineIn(m) {
     return { k: 'drill', s: m.s, c: m.c, h: m.h, crew };
   }
   if (m.k === 'lamp') return { k: 'lamp', s: m.s, c: m.c };
+  // BUNNYFALL (2026-12-12, mine traits batch B): fire went off in a Gassy cavern's pocket at chamber (s, c)
+  if (m.k === 'blast') return int(m.s, 0, MINE_WIRE_MAX.s - 1) && int(m.c, 0, MINE_WIRE_MAX.c - 1) ? { k: 'blast', s: m.s, c: m.c } : null;
   if (m.k === 'prop') return int(m.w, 0, MINE_WIRE_MAX.w - 1) && MINE_WIRE_WOODS.includes(m.wood) ? { k: 'prop', s: m.s, c: m.c, w: m.w, wood: m.wood } : null;
   return null;
 }
@@ -95,8 +102,9 @@ export function validMineOut(m) {
   const n = Array.isArray(st.stab) ? st.stab.length : 0;
   const level = (/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= 1000;
   if (!nums(st.stab, MINE_WIRE_MAX.s, level) || !nums(st.cap, MINE_WIRE_MAX.s, level) || st.cap.length !== n) return null;
-  if (!Array.isArray(st.props) || st.props.length > MINE_WIRE_MAX.props) return null;
-  if (!st.props.every((/** @type {any} */ p) => p && int(p.s, 0, n - 1) && int(p.c, 0, MINE_WIRE_MAX.c - 1) && int(p.w, 0, MINE_WIRE_MAX.w - 1) && MINE_WIRE_WOODS.includes(p.wood))) return null;
+  if (!Array.isArray(st.props) || st.props.length > MINE_WIRE_MAX.props + ROT_MAX) return null;
+  if (!st.props.every((/** @type {any} */ p) => p && int(p.s, 0, n - 1) && int(p.c, 0, MINE_WIRE_MAX.c - 1) && int(p.w, 0, MINE_WIRE_MAX.w - 1) && (MINE_WIRE_WOODS.includes(p.wood) || p.wood === MINE_WIRE_ROT))) return null;
+  if (st.blasts !== undefined && !(Array.isArray(st.blasts) && st.blasts.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.blasts.every((/** @type {any} */ b) => typeof b === 'string' && /^\d:\d$/.test(b)))) return null;
   if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6) && (d.dh === undefined || d.dh === 1)
     && (d.crew === undefined || (Array.isArray(d.crew) && d.crew.length <= 7 && d.crew.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64)))))) return null;
   if (st.lamps !== undefined && !(Array.isArray(st.lamps) && st.lamps.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.lamps.every((/** @type {any} */ l) => l && int(l.s, 0, n - 1) && int(l.c, 0, MINE_WIRE_MAX.c - 1)))) return null;

@@ -1,6 +1,6 @@
 // @ts-check
 import { t } from '../../ui/textManager.js';
-import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
+import { MINE_WOOD_STRENGTH, MINE_ROT_WOOD } from '../../net/mine/mineBrain.js';
 import { drillReading, mineOreKey, mineOreLeft, oreRunsLeft } from '../../net/mine/mineDrill.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { MINE_TRAIT_WORDS } from './mineTraitText.js';
@@ -21,6 +21,9 @@ export const MINE_CLIENT_TEXT = Object.freeze({
   shore: (/** @type {string} */ wood) => t('mine.shore', 'Shore this wall with {wood}', { wood }),
   noPlanks: () => t('mine.noPlanks', 'You have no planks in your Stores to shore the wall with. Saw some at a workbench.'),
   shoredWith: (/** @type {string} */ wood) => t('mine.shoredWith', 'You shore the wall with {wood}.', { wood }),
+  // BUNNYFALL (2026-12-12, mine traits batch B): an Abandoned dig's old shoring
+  rotten: () => t('mine.rottenShoring', 'Rotten shoring'),
+  rotGave: () => t('mine.rotGave', 'Old rotten shoring cracks and gives way nearby.'),
   taken: () => t('mine.wallTaken', 'Someone has already shored that wall.'),
   dust: () => t('mine.dust', 'Dust sifts down from the roof.'),
   creak: () => t('mine.creak', 'The timbers creak and pebbles rattle down.'),
@@ -92,7 +95,8 @@ export function createMineClient(deps) {
   let fall = /** @type {number|null} */ (null);
   let left = false, shoring = false;
   const chamber = (/** @type {number} */ s, /** @type {number} */ c) => L.sections[s]?.chambers[c] ?? null;
-  const propped = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => !!st?.props?.some((/** @type {any} */ p) => p.s === s && p.c === c && p.w === w);
+  const propped = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => !!st?.props?.some((/** @type {any} */ p) => p.s === s && p.c === c && p.w === w && p.wood !== MINE_ROT_WOOD);
+  const rotten = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => !!st?.props?.some((/** @type {any} */ p) => p.s === s && p.c === c && p.w === w && p.wood === MINE_ROT_WOOD);
   const woodName = deps.woodName ?? ((/** @type {string} */ w) => `${w[0].toUpperCase()}${w.slice(1)}`);
   const bestPlank = () => WOODS.map((w) => `plank:${w}`).find((k) => deps.planks(k) > 0) ?? null;
 
@@ -137,6 +141,7 @@ export function createMineClient(deps) {
   return {
     heard(/** @type {any} */ m) {
       if (m?.k === 'rc' && typeof m.r === 'string') { void haul(m.r); return; }
+      if (m?.k === 'no' && (m.e === 'spent' || m.e === 'no-gas')) return;   // a gas pocket's blast is sent unasked
       if (m?.k === 'no') { const said = m.e === 'sealed' ? MINE_CLIENT_TEXT.sealed() : lastAsk === 'prop' && m.e === 'taken' ? MINE_CLIENT_TEXT.taken() : MINE_CLIENT_TEXT.refused(m.e); if (said) deps.say(said); return; }
       if (m?.k !== 'st' || !m.st) return;
       st = m.st;
@@ -145,6 +150,7 @@ export function createMineClient(deps) {
         if (e.startsWith('drill:')) { deps.sound?.('drillStart'); continue; }
         if (e.startsWith('lamp:')) { deps.sound?.('lamp'); continue; }
         if (e.startsWith('rock:')) { if (!deps.layout?.rocks?.[Number(e.slice(5))]?.seal) deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
+        if (e.startsWith('rot:')) { deps.shake(0.35); deps.say(MINE_CLIENT_TEXT.rotGave()); deps.sound?.('rock-break'); continue; }
         if (e.startsWith('seal:')) { deps.say(MINE_CLIENT_TEXT.sealOpened(Number(e.split(':')[2]))); continue; }
         const call = /^(wave|stray):(\d):(\d):(\d)$/.exec(e);
         if (call) {
@@ -189,7 +195,7 @@ export function createMineClient(deps) {
       if (propped(p.s, p.c, p.k)) return { title: MINE_CLIENT_TEXT.shored() };
       const plank = bestPlank();
       const rod = (deps.kit?.('rod') ?? 1) > 0;
-      const title = rod ? (w.weak ? MINE_CLIENT_TEXT.weak() : MINE_CLIENT_TEXT.sound()) : MINE_CLIENT_TEXT.rockWall();
+      const title = rotten(p.s, p.c, p.k) ? MINE_CLIENT_TEXT.rotten() : rod ? (w.weak ? MINE_CLIENT_TEXT.weak() : MINE_CLIENT_TEXT.sound()) : MINE_CLIENT_TEXT.rockWall();
       return { title, ...(plank ? { subs: [MINE_CLIENT_TEXT.shore(woodName(woodOf(plank)))] } : !rod ? { subs: [MINE_CLIENT_TEXT.rodHint()] } : {}) };
     },
     async press(/** @type {string} */ key, mode = 'grab') {

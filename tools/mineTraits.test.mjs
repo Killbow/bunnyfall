@@ -6,6 +6,7 @@ import {
   mineTraits, mineTraitK, mineTraitKOf, mineTraitQty, mineTraitsClash, MINE_TRAITS, MINE_TRAIT_NONE, MINE_TRAIT_ROLL, MINE_TRAIT_SECOND,
 } from '../src/net/mine/mineTraits.js';
 import { mineIsRich } from '../src/net/mine/mineDepthOres.js';
+import { mineClimateIds } from '../src/net/mine/mineClimates.js';
 import { mineLayout } from '../src/net/mine/mineLayout.js';
 import { createMineState, stepMine, MINE_ALARM, MINE_COST, MINE_WAVE_MAX } from '../src/net/mine/mineBrain.js';
 import { mineFoesOf, MINE_FOE_BANDS, MINE_TRAIT_FOE_BANDS } from '../src/systems/mine/mineFoes.js';
@@ -37,6 +38,8 @@ test('every cavern has one or two traits that never clash, the same on every rea
     assert.deepEqual(mineTraits(id, 3), []);
     n++;
   }
+  // BUNNYFALL (2026-12-12, batch B): Lava-veined rolls in desert mines alone
+  for (const id of mineClimateIds('desert').slice(0, 400)) for (const x of mineTraits(id, CAVERN)) seen.add(x);
   for (const id of Object.keys(MINE_TRAITS)) assert.ok(seen.has(id), `${id} never rolled`);
   assert.ok(Math.abs(two / n - MINE_TRAIT_SECOND) < 0.05, `a second trait ${two / n}`);
   assert.equal(MINE_TRAIT_ROLL.some(([id]) => id === 'motherlode'), false);
