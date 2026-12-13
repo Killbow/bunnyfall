@@ -20,6 +20,7 @@ invariants:
 traps:
   - "Two translated files may share a `Quest:` line (the DFU demos do): `questCheck` keys files by `sourceName`, the script file name."
   - "A translated file may keep lines no action reads as `{ raw }` and a message with no lines; `questCheck` notes them as left as shipped, never as problems."
+  - "A story file numbers its messages freely from 1001, so the classic roles (`QUEST_MESSAGES` 1000-1009: QuestComplete, post-quest rumours and questor lines) apply only to a quest without `qs.stage` (`Quest.usesMessageRoles`, `getRoleMessage`). Otherwise a `gold` reply showed story message 1004 again as the QuestComplete box."
 dfu: []
 tags:
   - quests
