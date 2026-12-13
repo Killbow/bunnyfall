@@ -2480,7 +2480,7 @@ export class HeldMapWindow {
         const tab = stripHit(this._strip, px, py);
         if (tab) this._selectSheet(tab);
         else {
-          this._sheet?.pickAt?.(px, py);
+          this._sheet?.pickAt?.(px, py, e.clientX, e.clientY);
           if (e.pointerType !== 'mouse') this._tapTip(px, py, e.clientX, e.clientY);
         }
       }

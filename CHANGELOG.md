@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-12
 
+- New: Click a name on the town map to walk there or track it. Tracking rings the place on the map, draws the way through the streets, puts a marker with the distance on the compass and a teal line on the street ahead. Walk there makes your character follow the streets to the door at your own pace, while you can still look around; press any movement key to take over. The tracking ends when you reach the place, pick another one, or leave the town.
 - New: The people walking around towns have been redrawn in a new, more detailed hand-drawn style. Every townsman and townswoman of all three peoples (Bretons, Nords and Redguards) keeps their clothes and colours, and walks with the same steps as before.
 - New: A new intro and main theme. The intro is filmed in the game itself: dawn over Wayrest with travellers on the road, the busy streets of Daggerfall with adventurers walking through the market, the Wrothgarian Mountains, Cromwark under its barrier while red eyes open in the sky, and a tavern at dusk with adventurers heading inside, where the title lands and the main menu stays. The new theme, "Across the Morning Tide", plays under the intro and loops under the menu. The old story of the Emperor's mission is gone from the intro.
 

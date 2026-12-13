@@ -119,6 +119,7 @@ export function objectiveTargetOf(mode, marks) {
  *   now?: () => number,
  *   route?: typeof groundRoute,
  *   meshRoute?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null,
+ *   style?: typeof OBJECTIVE_LINE_STYLE,
  * }} deps
  */
 export function createObjectiveLine(deps) {
@@ -126,6 +127,7 @@ export function createObjectiveLine(deps) {
   const now = deps.now ?? (() => performance.now());
   const route = deps.route ?? groundRoute;
   const meshRoute = deps.meshRoute ?? ((chf, from, to) => findPath(chf, from, to));
+  const lineStyle = deps.style ?? OBJECTIVE_LINE_STYLE;
   /** @type {number[][]|null} */ let path = null;
   /** @type {number[]|null} */ let from = null;
   /** @type {number[]|null} */ let goal = null;
@@ -177,7 +179,7 @@ export function createObjectiveLine(deps) {
       if (pts.length < 2 || !renderer?.gl) return;
       try {
         pass ??= new PartyPingDraw(renderer.gl);
-        pass.draw(renderer, [], OBJECTIVE_LINE_STYLE.map((r) => ({ pts, color: r.color, alpha: r.alpha, style: r.style })));
+        pass.draw(renderer, [], lineStyle.map((r) => ({ pts, color: r.color, alpha: r.alpha, style: r.style })));
       } catch (e) { console.warn('[objective-line] draw', /** @type {any} */ (e)?.message ?? e); }
     },
     dispose() {
