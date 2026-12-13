@@ -16,6 +16,7 @@ import { timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { wasteGroundCoverStands } from '../../world/wild/cromwarkWaste.js';
 import { keepOffRock } from '../../world/rockPaint.js';
 import { riversOnField, waterNear } from '../../world/riverField.js';
+import { fortGroundAt } from '../../world/forts/fortPixel.js';
 
 /** @param {any} shared */
 export function createAirFrame(shared) {
@@ -51,7 +52,10 @@ export function createAirFrame(shared) {
     const rec = byte >> 2;
     const ga = p.ecoGround ? borderGround(p, lx, lz) : p.groundArchive;
     const g = ga === p.groundArchive ? grass : grassRecords.get(ga);
-    if (rec === 0 || !(floor ? floorRecords.get(ga) : g)?.has(rec) || (!floor && (jungleFloor?.claims(x, z) || forestFloor?.claims(x, z)))) return null;
+    // Forts of Daggerfall: bare paths, and a yard the floor carpets keep out of (world/forts/fortPixel.js fortGroundAt)
+    const fortGround = p.fort?.ground ? fortGroundAt(p.fort.ground, lx - p.fort.origin[0], lz - p.fort.origin[2]) : null;
+    if (fortGround === 'path' || (floor && fortGround === 'yard')) return null;
+    if (rec === 0 || !(floor ? floorRecords.get(ga) : g)?.has(rec) || (!floor && !fortGround && (jungleFloor?.claims(x, z) || forestFloor?.claims(x, z)))) return null;
     if (p.paths?.[ti]) return null;
     if (p.wodSite && tx >= p.wodSite.xMin && tx < p.wodSite.xMax && tz >= p.wodSite.yMin && tz < p.wodSite.yMax) return null;
     if (gf.bare && (x - gf.bare.x) * (x - gf.bare.x) + (z - gf.bare.z) * (z - gf.bare.z) <= gf.bare.r * gf.bare.r) return null;

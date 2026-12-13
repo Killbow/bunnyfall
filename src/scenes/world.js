@@ -8056,6 +8056,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     pointerSurfaceUp: () => pointerSurfaces.size > 0,
     wildDungeonGate: (hit, fromLoad) => wildDungeonGate(hit, fromLoad),
     fortDoorBarred: (hit) => !!fortPeople?.traps.barred(hit?.dfLocation?.mapTableData?.mapId ?? -1),   // Forts of Daggerfall phase 5: boards over a fort's way down
+    fortBoardsUse: (hit, mode) => !!fortPeople?.traps.useBoards(hit?.dfLocation?.mapTableData?.mapId ?? -1, mode),   // and a click, on its boards
+    fortBoardsBlow: (hit) => !!fortPeople?.traps.strikeBoards(hit?.dfLocation?.mapTableData?.mapId ?? -1),   // a swing at that door lands on its boards
+    fortStrike: (eye, dir) => !!fortPeople?.traps.strike(eye, dir),   // a swing that met no foe, on a fort's Dungeon Systems pieces
     wildDungeonElite: () => wildDungeonIsOpenHere(),
     wildHallRing: () => wildHallHere()?.ring ?? 0,
     eliteDungeonMark: (dfLocation) => { const e = isOnlinePage() && dfLocation ? eliteDungeonBook?.at(dfLocation.regionIndex, dfLocation.locationIndex) : null; if (e) { dfLocation.eliteDungeon = e; dfLocation.elite = true; } },

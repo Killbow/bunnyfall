@@ -37,6 +37,38 @@ export async function fortOf(dfLocation, loc) {
   return { site, plan, block, hides: (b) => !plan.Town && b === block };
 }
 
+// How far past a path's edge the ground cover keeps off, metres: the meadow's tufts lean, and a blade at the edge would
+// otherwise lie over the stones.
+const PATH_MARGIN = 0.45;
+
+/**
+ * What a fort leaves its ground cover (the meadow, scenes/frame/airFrame.js): its paths and floors bare, and its yard
+ * (inside the curtain) out of the forest and jungle floor carpets, which stand waist high. The C# never met those: in
+ * DFU a fort's location rect keeps the nature flats out, and its court is open ground. Fort frame, metres.
+ * @param {any} L the built FortLevel
+ */
+function groundCoverOf(L) {
+  const P = L.Plan, rects = (L.paving ?? []).concat(L.pavingCuts ?? []);
+  const paths = new Float32Array(rects.length * 4);
+  rects.forEach((r, i) => paths.set([r[0] - PATH_MARGIN, r[1] - PATH_MARGIN, r[0] + r[2] + PATH_MARGIN, r[1] + r[3] + PATH_MARGIN], i * 4));
+  let inside = null;
+  try { if (L.Courtyard && L.insideWalls(L.Courtyard)) inside = Uint8Array.from(L._inside, (v) => (v ? 1 : 0)); } catch { inside = null; }
+  return { paths, inside, S: L.S, halfX: L.HalfX, halfZ: L.HalfZ, width: P.Width, depth: P.Depth };
+}
+
+/**
+ * The ground cover a fort allows at (x, z) in its own frame: 'path' (nothing grows), 'yard' (the meadow only) or null
+ * (the fort says nothing). @param {any} g a fort record's `ground` @param {number} x @param {number} z
+ */
+export function fortGroundAt(g, x, z) {
+  if (!g) return null;
+  const p = g.paths;
+  for (let i = 0; i < p.length; i += 4) if (x >= p[i] && z >= p[i + 1] && x < p[i + 2] && z < p[i + 3]) return 'path';
+  if (!g.inside) return null;
+  const cx = Math.floor((x + g.halfX) / g.S), cz = Math.floor((z + g.halfZ) / g.S);
+  return cx >= 0 && cz >= 0 && cx < g.width && cz < g.depth && g.inside[cz * g.width + cx] ? 'yard' : null;
+}
+
 /** A Unity rotation and translation as a column-major matrix. */
 function matOf(q, t, s = 1) {
   const x = qrot(q, [s, 0, 0]), y = qrot(q, [0, s, 0]), z = qrot(q, [0, 0, s]);
@@ -121,13 +153,13 @@ export async function raiseFort(fort, g) {
     const at = add(cellar.pos, qrot(cellar.rot, cellar.centre)), half = cellar.size.map((v) => v / 2), n = cellar.normal;
     const v0 = { x: at[0] - half[0], y: at[1] - half[1], z: at[2] - half[2] }, v2 = { x: at[0] + half[0], y: at[1] + half[1], z: at[2] + half[2] };
     const door = { vert0: v0, vert2: v2, normal: { x: n[0], y: n[1], z: n[2] }, type: DOOR_TYPE.DUNGEON_ENTRANCE, index: 0 };
-    for (const sd of getStaticDoors({ doors: [door] }, block.dfBlock?.index ?? 0, 0, M)) g.addDoor(sd);
+    for (const sd of getStaticDoors({ doors: [door] }, block.dfBlock?.index ?? 0, 0, M)) g.addDoor(Object.assign(sd, { landClear: cellar.clear ?? 0 }));
     const a = [origin[0] + v0.x, origin[1] + v0.y, origin[2] + v0.z], b = [origin[0] + v2.x, origin[1] + v2.y, origin[2] + v2.z];
     g.addDungeonDoor({ door: { a, b }, box: [...a, ...b], normal: n, arena: false });
   }
   const record = {
     site, plan, origin, level: L,
-    boxes: L.kit.boxes, marks: L.kit.marks, hooks: L.hooks, terrain: L.terrain,
+    boxes: L.kit.boxes, marks: L.kit.marks, hooks: L.hooks, terrain: L.terrain, ground: groundCoverOf(L),
     keep: L.kit.boxes.filter((b) => /keep/i.test(b.name)),
     towers: L.kit.boxes.filter((b) => /tower/i.test(b.name)),
     walls: L.kit.boxes.filter((b) => /wall|curtain|merlon/i.test(b.name)),

@@ -18,13 +18,14 @@ const len = (/** @type {number[]} */ a) => Math.hypot(a[0], a[1], a[2]);
  * @typedef {{ rid: string, name: string, at: () => number[], half: number[], text: string, fire: () => void, used: () => boolean, disarm: () => void }} Hidden
  * @param {{ session: any, root: any, env: any, systems: any, level: () => number, hurt: (n: number) => void, say: (t: string) => void,
  *   seed?: (items: any[], at: number[], key: string) => void, broke: (i: number) => void, mapId: number }} c
- * @param {any[]} traps the fort's trap records @returns {{ hidden: Hidden[], gate: any }}
+ * @param {any[]} traps the fort's trap records @returns {{ hidden: Hidden[], gate: any, boards: any }} `boards`: the barricade over
+ *   the way down, or null
  */
 export function buildFortTraps(c, traps) {
   const { session: S, root, env } = c;
   /** @type {Hidden[]} */
   const hidden = [];
-  let gate = null;
+  let gate = null, boards = null;
   const node = (/** @type {string} */ name, /** @type {number[]} */ at, yaw = 0) => S.node(name, root).at(at[0], at[1], at[2]).turn(0, yaw, 0);
   const world = (/** @type {number[]} */ p) => root.point(p);
   const play = (/** @type {string|number} */ s, /** @type {number[]} */ at, v = 1) => env.play?.(s, at, v);
@@ -91,7 +92,7 @@ export function buildFortTraps(c, traps) {
       // FortAmbush.cs Barricades, FortAtmosphere.cs posterns, FortEntrances.cs boards over the way down.
       case 'barricade': planks(rid, r); break;
       case 'postern': planks(rid, r, 'rottenWood'); break;
-      case 'boards': planks(rid, r); break;
+      case 'boards': boards = planks(rid, r); break;
       // FortAmbush.cs Caltrops: spikes on the floor; each step among them hurts.
       case 'caltrops': {
         const n = node('Caltrops', r.at);
@@ -225,7 +226,7 @@ export function buildFortTraps(c, traps) {
       default: break;
     }
   }
-  return { hidden, gate };
+  return { hidden, gate, boards };
 }
 
 /** The grille on a mover (0 shut, 1 raised) and a trigger on each winch. */
