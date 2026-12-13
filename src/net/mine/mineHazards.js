@@ -92,3 +92,47 @@ export function mineTraitPiles(L) {
   }
   return out;
 }
+
+// BUNNYFALL (2026-12-12, frozen and flooded)
+/** A Frozen cavern's cold: below the Upper workings, a player farther than `warmR` from a lit lamp's chamber loses
+ *  `hurt` of their health every `everyMs`; `waitMs` of grace after entering the cold before the first bite. */
+export const MINE_COLD = Object.freeze({ warmR: 12, warmY: 6, hurt: 0.04, everyMs: 10000, waitMs: 15000 });
+/** A Flooded cavern's water: the share of Deep and Abyss chambers it fills, how deep (over the plan's floor: `wade` is
+ *  swimming depth, `sump` over the head), and how much wider than the chamber's widest radius its surface runs. */
+export const MINE_FLOOD = Object.freeze({ share: 0.5, wade: 1.5, sump: 2.4, pad: 1 });
+
+/** @typedef {{ s: number, c: number, x: number, z: number, half: number, floor: number, depth: number, sump: boolean }} MineFlood */
+
+/**
+ * A Flooded cavern's water, one square per chosen Deep or Abyss chamber (not the den, not the chamber a situation
+ * stands in, and not one whose square would reach over another chamber); the lowest flooded chamber is the sump.
+ * @param {any} L a cavern plan @param {{ s: number, c: number }|null} [keep] a chamber to keep dry
+ * @returns {MineFlood[]}
+ */
+export function mineFloods(L, keep = null) {
+  if (L?.gen !== 'cavern' || mineTraitKOf(L.mineId, L.reset).hazard !== 'flood') return [];
+  /** @type {Array<{ s: number, c: number, ch: any }>} */
+  const every = [];
+  L.sections.forEach((/** @type {any} */ sec, /** @type {number} */ s) => sec.chambers.forEach((/** @type {any} */ ch, /** @type {number} */ c) => every.push({ s, c, ch })));
+  /** @type {MineFlood[]} */
+  const out = [];
+  for (const { s, c, ch } of every) {
+    if (!deepTier(L, s) || (L.den && L.den.s === s && L.den.c === c) || (keep && keep.s === s && keep.c === c)) continue;
+    const m = ch.c, half = Math.max(ch.rx, ch.rz) + MINE_FLOOD.pad;
+    const clear = every.every((o) => (o.s === s && o.c === c) || Math.max(Math.abs(o.ch.c[0] - m[0]), Math.abs(o.ch.c[2] - m[2])) > half + Math.max(o.ch.rx, o.ch.rz));
+    if (!clear || roll(L.mineId, L.reset, 5, s, c) >= MINE_FLOOD.share) continue;
+    out.push({ s, c, x: m[0], z: m[2], half, floor: m[1], depth: MINE_FLOOD.wade, sump: false });
+  }
+  if (out.length) {
+    const low = out.reduce((a, f) => (f.floor < a.floor ? f : a));
+    low.depth = MINE_FLOOD.sump; low.sump = true;
+  }
+  return out;
+}
+
+/** The water's surface over (x, z), or null: the highest flood square that covers it. */
+export function floodSurfaceAt(/** @type {MineFlood[]} */ floods, /** @type {number} */ x, /** @type {number} */ z) {
+  let y = null;
+  for (const f of floods) if (Math.abs(x - f.x) <= f.half && Math.abs(z - f.z) <= f.half && (y === null || f.floor + f.depth > y)) y = f.floor + f.depth;
+  return y;
+}

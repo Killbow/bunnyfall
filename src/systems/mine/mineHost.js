@@ -36,6 +36,7 @@ import { createWidowStand, WIDOW_KEY } from './widowStand.js';
 import { createMineTraitStand } from './mineTraitStand.js';
 import { createMineSituationStand, SIT_KEY } from './mineSituationStand.js';
 import { createMineBigStand } from './mineBigStand.js';
+import { createMineWaterStand } from './mineWaterStand.js';
 import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
 
 export const MINE_BUCKET = 'mine:cave';
@@ -125,6 +126,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   let sitStand = /** @type {ReturnType<typeof createMineSituationStand>} */ (null);
   // BUNNYFALL (2026-12-12, something big wakes): what woke in the deep (mineBigStand.js)
   let bigStand = /** @type {ReturnType<typeof createMineBigStand>|null} */ (null);
+  // BUNNYFALL (2026-12-12, frozen and flooded): a Frozen cavern's cold and a Flooded one's water (mineWaterStand.js)
+  let waterStand = /** @type {ReturnType<typeof createMineWaterStand>|null} */ (null);
   /** The ropes' draws, again, after the reached halls changed. */
   function standRopes() {
     const ctx = standCtx;
@@ -295,6 +298,10 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       plank: async () => { const p = Object.keys(MINE_WOOD_STRENGTH).map((w) => `plank:${w}`).find((k) => (doors?.planks?.(k) ?? 0) > 0); return !!p && (await doors?.spend?.(p)) === true; },
       foes: (s, c, n) => { if (standCtx === ctx) standMineFoes(layout, { s, c, n }, spawnFoe, Math.random, 'rivals'); },
     }) : null;
+    waterStand?.dispose();
+    waterStand = traitK && (traitK.hazard === 'cold' || traitK.hazard === 'flood') ? createMineWaterStand({
+      ctx, layout, k: traitK, say: (x) => say?.(x), hurt: (share, dir, kind) => widow?.hurt?.(share, dir, kind),
+    }) : null;
     bigStand?.dispose();
     bigStand = layout.gen === 'cavern' && (!doors || typeof doors.bigOk !== 'function' || doors.bigOk() === true) ? createMineBigStand({
       ctx, layout, say: (x) => say?.(x), shake: (k) => shake?.(k), send: (k, f) => doors?.send?.(k, f) === true, me: () => doors?.me?.() ?? null, sound: (n) => sounds.say(n),
@@ -355,6 +362,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       traitStand?.dispose(); traitStand = null;
       sitStand?.dispose(); sitStand = null;
       bigStand?.dispose(); bigStand = null;
+      waterStand?.dispose(); waterStand = null;
       try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); if (ropeLineMesh) renderer?.destroyMesh?.(ropeLineMesh); } catch { }
       ropeMesh = null; ropeLineMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
@@ -368,7 +376,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     stand(/** @type {any} */ ctx, /** @type {any} */ loc) {
       if (!ctx || !isMine(loc)) return;
       const L = mineLayout(loc.mine.id, loc.mine.reset ?? 0);
-      const tex = mineTextures(loc.climate?.worldClimate ?? 0);
+      const tex = mineTextures(loc.climate?.worldClimate ?? 0, mineTraitKOf(L.mineId, L.reset).hazard === 'cold');
       for (const picture of mineSurfacePictures(tex)) renderer?.uploadTexture?.(tex.archive, picture.record, picture);
       if (L.gen !== 'cavern') {
         building = null;
@@ -404,6 +412,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       if (feet) traitStand?.frame([feet[0], feet[1], feet[2]]);
       if (feet) sitStand?.frame([feet[0], feet[1], feet[2]]);
       if (feet) bigStand?.frame([feet[0], feet[1], feet[2]]);
+      if (feet) waterStand?.frame([feet[0], feet[1], feet[2]]);
       const now = performance.now();
       if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset, cv: MINE_CAVERN_PLAN }); }
       client.frame();
@@ -426,7 +435,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       }
       client.heard(w);
       if (w?.k === 'st' && w.st) { rocksHost?.state(w.st.rocks); if (ropes) { const before = ropes.shown().length; ropes.state(w.st.reached); if (before || ropes.shown().length) standRopes(); } }
-      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); sitStand?.state(w.st); sitStand?.heard(Array.isArray(w.ev) ? w.ev : []); bigStand?.heard(Array.isArray(w.ev) ? w.ev : []); bigStand?.state(w.st); }
+      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); sitStand?.state(w.st); sitStand?.heard(Array.isArray(w.ev) ? w.ev : []); bigStand?.heard(Array.isArray(w.ev) ? w.ev : []); bigStand?.state(w.st); waterStand?.state(w.st); }
       // `cavernBoss` off: a relay's state may still carry her until its next tick; the page leaves her alone
       if (w?.k === 'st' && w.st?.boss && bossOn && standCtx && layout) {
         const doors = link?.() ?? null;

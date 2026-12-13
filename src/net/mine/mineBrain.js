@@ -371,7 +371,9 @@ function blastOp(state, op, nowS, none) {
   if ((state.blasts ?? []).includes(`${s}:${c}`)) return none('spent');
   const st = copy(state);
   st.blasts = [...(state.blasts ?? []), `${s}:${c}`];
-  st.stab[s] = Math.max(0, st.stab[s] - MINE_GAS.stab * rockWear(st, s, c));
+  // the trait's and the tier's wear, not the chamber's unshored walls: those multiply a strike's small cost, and on a
+  // blast's they could bring a whole section down from full at once
+  st.stab[s] = Math.max(0, st.stab[s] - MINE_GAS.stab * mineTraitKOf(st.mine, st.reset).wear * tierLaw(st, s).wear);
   const rot = /** @type {string[]} */ ([]);
   rotted(st, s, rot);
   const w = warningsOf(st.warned[s], st.stab[s]);

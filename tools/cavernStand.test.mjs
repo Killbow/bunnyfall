@@ -183,7 +183,11 @@ test('cavern shapes: a wave\'s foe that cannot reach the player backs off; the l
     return Promise.resolve(f);
   };
   const host = createMineHost({ renderer: r, build: (L) => buildCavern(L, { worker: false }), clock: () => clock });
-  await host.stand(ctx, loc());
+  // a mine whose waves come at once (an Echoing mine's are heard seconds early, on a real timer)
+  const { mineTraitKOf } = await import('../src/net/mine/mineTraits.js');
+  let py = 100;
+  while (mineTraitKOf(mineLocation({ px: 100, py, reset: MINE_CAVERN_FROM }).mine.id, MINE_CAVERN_FROM).warnS > 0) py++;
+  await host.stand(ctx, mineLocation({ px: 100, py, reset: MINE_CAVERN_FROM }));
   const L = host.layout(), ch = L.sections[0].chambers[0];
   host.heard({ t: 'mn', k: 'st', st: createMineState(L, 1_800_000_000), ev: ['wave:0:0:1'] });
   await new Promise((ok) => setTimeout(ok, 0));
