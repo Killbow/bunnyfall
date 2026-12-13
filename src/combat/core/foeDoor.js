@@ -84,9 +84,7 @@ const budgetKey = (fromPlayer, peer, peerId, striker) => (fromPlayer ? (peer ? `
  * divert), else what the host's events after it read: the blow after the boss's take (`damage`, its knockback and
  * wind-up weight), what reached health past the shield (`healthDamage`) and whether it was a kill (`whole`).
  * @param {any} f  the foe record (`entity`, `ai`, `puppet`, ...)
- * @param {number} damage
- * @param {FoeDoorOpts & Record<string, any>} o
- * @param {FoeDoorDeps} deps
+ * @param {number} damage @param {FoeDoorOpts & Record<string, any>} o @param {FoeDoorDeps} deps
  * @returns {{ damage: number, healthDamage: number, whole: boolean } | null}
  */
 export function applyFoeDamage(f, damage, o, deps) {

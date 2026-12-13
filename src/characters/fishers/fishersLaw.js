@@ -98,8 +98,7 @@ export const waterAt = (g, x, z) => waterTile(g, Math.floor(x / TILE), Math.floo
  * Lakes: a flood fill of water tiles. One counts with six tiles or more, two of them open water. A spot is a free
  * land tile beside one of its open-water tiles (or beside a shallow edge, casting a tile further), facing the water.
  * A lake keeps one spot, two from fourteen tiles, eight units apart; the town keeps three at most.
- * @param {{W:number,H:number,rec:Int16Array,free:Uint8Array}} g
- * @param {() => number} rng
+ * @param {{W:number,H:number,rec:Int16Array,free:Uint8Array}} g @param {() => number} rng
  * @param {(s: Spot, reach: number) => string | null} blocked why a spot cannot be used, or null
  */
 export function findLakeSpots(g, rng, blocked) {
@@ -174,9 +173,7 @@ function pickApart(pool, want, against, rng) {
  * beyond it and no deck there. Two at most, eight apart from every other spot.
  * @param {{W:number,H:number,rec:Int16Array}} g
  * @param {(x: number, z: number) => number | null} deck the deck top's height at a point, or null
- * @param {() => number} rng
- * @param {Spot[]} existing
- * @param {(s: Spot, reach: number) => string | null} blocked
+ * @param {() => number} rng @param {Spot[]} existing @param {(s: Spot, reach: number) => string | null} blocked
  */
 export function findDockSpots(g, deck, rng, existing, blocked) {
   const found = /** @type {Spot[]} */ ([]);

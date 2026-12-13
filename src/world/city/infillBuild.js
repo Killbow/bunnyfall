@@ -10,8 +10,7 @@
  * alone (townhouse.js lays its deck in plaster, so the roof given, the wall set's plain record, goes unworn). Requiring a roof there would skip every
  * house of the town and dress the townhouses in the few pitched buildings' pictures (Sentinel: set 58's planks).
  * @param {{ key: number, box: number[] }[]} buildings in the town's frame
- * @param {{ wallOf: (key: number) => any, roofOf: (key: number) => any }} probe
- * @param {{ flat?: boolean }} [o]
+ * @param {{ wallOf: (key: number) => any, roofOf: (key: number) => any }} probe @param {{ flat?: boolean }} [o]
  * @returns {(x: number, z: number, seed?: number) => { wall: import('./buildingProbe.js').WallPicture, roof: import('./buildingProbe.js').WallPicture & { key: number } } | null}
  */
 export function infillPicturesOf(buildings, probe, { flat = false } = {}) {
