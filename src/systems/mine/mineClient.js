@@ -3,6 +3,7 @@ import { t } from '../../ui/textManager.js';
 import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
 import { drillReading, mineOreKey, mineOreLeft, oreRunsLeft } from '../../net/mine/mineDrill.js';
 import { accountRefusalText } from '../../net/accountClient.js';
+import { MINE_TRAIT_WORDS } from './mineTraitText.js';
 
 export const HAUL_RETRY_MS = Object.freeze([1500, 4000, 10000]);
 
@@ -76,7 +77,7 @@ const WARN_WORDS = Object.freeze({ 'warn:dust': MINE_CLIENT_TEXT.dust, 'warn:cre
 const woodOf = (/** @type {string} */ key) => key.slice('plank:'.length);
 const WOODS = Object.freeze(Object.keys(MINE_WOOD_STRENGTH).sort((a, b) => MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (b)] - MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (a)]));
 
-/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null }} deps */
+/** @param {{ layout: any, say: (text: string) => void, send: (k: string, fields?: any) => boolean, planks: (material: string) => number, spend: (material: string) => Promise<boolean>, shake: (k: number) => void, fade: (on: boolean) => void, closeWindows: () => void, leave: () => void, woodName?: (wood: string) => string, nowMs?: () => number, foes?: ((kind: 'wave'|'stray', s: number, c: number, n: number) => void) | null, drillOk?: (() => boolean) | null, me?: (() => (string|null)) | null, claim?: ((receipt: string) => Promise<any>) | null, claimWidow?: ((receipt: string) => Promise<any>) | null, kit?: ((id: string) => number) | null, useKit?: ((id: string) => Promise<boolean>) | null, crew?: (() => string[]) | null, sound?: ((name: string) => void) | null, warnS?: number }} deps */
 export function createMineClient(deps) {
   const nowMs = deps.nowMs ?? (() => performance.now());
   const L = deps.layout;
@@ -139,7 +140,15 @@ export function createMineClient(deps) {
         if (e.startsWith('lamp:')) { deps.sound?.('lamp'); continue; }
         if (e.startsWith('rock:')) { deps.say(MINE_CLIENT_TEXT.rockBroke()); deps.sound?.('rock-break'); continue; }
         const call = /^(wave|stray):(\d):(\d):(\d)$/.exec(e);
-        if (call) { if (call[1] === 'wave') { deps.say(MINE_CLIENT_TEXT.wave()); deps.sound?.('wave'); } if (fall === null) deps.foes?.(/** @type {any} */ (call[1]), Number(call[2]), Number(call[3]), Number(call[4])); continue; }
+        if (call) {
+          const kind = /** @type {'wave'|'stray'} */ (call[1]), s = Number(call[2]), c = Number(call[3]), n = Number(call[4]);
+          // BUNNYFALL (2026-12-12, mine traits): in an Echoing mine a wave is heard `warnS` seconds before it comes
+          const early = kind === 'wave' && (deps.warnS ?? 0) > 0;
+          if (kind === 'wave') { deps.say(early ? MINE_TRAIT_WORDS.heard() : MINE_CLIENT_TEXT.wave()); deps.sound?.('wave'); }
+          if (fall === null && early) setTimeout(() => { if (fall === null && !left) deps.foes?.(kind, s, c, n); }, /** @type {number} */ (deps.warnS) * 1000);
+          else if (fall === null) deps.foes?.(kind, s, c, n);
+          continue;
+        }
         const shake = MINE_SHAKE[/** @type {keyof typeof MINE_SHAKE} */ (e)];
         if (shake) { deps.shake(shake); deps.say(WARN_WORDS[/** @type {keyof typeof WARN_WORDS} */ (e)]()); deps.sound?.(e); }
       }

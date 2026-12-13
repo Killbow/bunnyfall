@@ -8,6 +8,7 @@ import { asks, shut } from './profShared.js';
 import { STORES_MAX, PROF_XP_MAX } from '../../src/net/professionLaw.js';
 import { drillHaulPaid } from '../../src/net/mine/mineHaulLaw.js';
 import { firmStatsOf } from './firmament.js';
+import { mineTraitKOf, mineTraitQty } from '../../src/net/mine/mineTraits.js';
 
 /**
  * @param {{ db: any, nowS: number, subtle: SubtleCrypto }} ctx
@@ -32,7 +33,10 @@ export async function claimMineHaul(ctx, player, env, body, publicKey) {
   if (!(n > 0)) return { paid: 0, why: 'claimed' };
   // the character's Firmament mining yield and XP apply as at a node
   const roll = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-  const { qty, xp } = drillHaulPaid(n, c.o, await firmStatsOf(db, player, env, body.character), roll);
+  const paid = drillHaulPaid(n, c.o, await firmStatsOf(db, player, env, body.character), roll), { xp } = paid;
+  // BUNNYFALL (2026-12-12, mine traits): the mine's traits at the receipt's reset scale the ore, never the XP
+  const yieldK = mineTraitKOf(c.m, c.z).yield;
+  const qty = yieldK === 1 ? paid.qty : mineTraitQty(paid.qty, yieldK, crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296);
   const id = mineReceiptId(c), nonce = crypto.randomUUID();   // this request's own: the Stores' write pays only the row it made
   // the row and the Stores in one batch: the row's INSERT OR IGNORE decides, the Stores' write pays only where it took
   const [took] = await db.batch([

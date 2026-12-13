@@ -811,7 +811,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world296: Engine Fall's `ah` word, a fighter's companions and summons striking the Orrery Heart from their own purse
 // (ENGINE_ALLY_RELAY_MIN, server/src/world/engineFall.js).
 // world297: ground law 4, the walked floor on the drawn surface's triangles (world/terrainHeightWorld.js).
-export const RELAY_VERSION = 'world299';
+// world300: mine traits - the relay judges a mine's wear, shoring, alarm, strays, waves and lamp ward by the traits it
+// rolls from (mine, reset) (MINE_TRAITS_RELAY_MIN, src/net/mine/mineTraits.js).
+export const RELAY_VERSION = 'world300';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

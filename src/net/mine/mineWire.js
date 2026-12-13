@@ -25,6 +25,10 @@ export const MINE_WIDOW_RELAY_MIN = 289;
 // BUNNYFALL (2026-12-04, kit ladder): from world290 the relay judges a socket's rung (`mk`) on props, walls and drills.
 // The page sends nothing new, so it gates nothing on it.
 export const MINE_LADDER_RELAY_MIN = 290;
+// BUNNYFALL (2026-12-12, mine traits): from world300 the relay plays a mine by its traits (mineTraits.js). The page sends
+// nothing new; it shows and plays the traits only through a relay that keeps them, so what it says is what happens.
+export const MINE_TRAITS_RELAY_MIN = 300;
+export const relaySupportsMineTraits = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_TRAITS_RELAY_MIN; };
 export const relaySupportsWidow = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_WIDOW_RELAY_MIN; };
 const WIDOW_PHASES = Object.freeze(['sleep', 'wake', 'roam', 'windup', 'charge', 'stuck', 'free', 'spit', 'dead']);
 const WIDOW_NAMES_MAX = 32;
