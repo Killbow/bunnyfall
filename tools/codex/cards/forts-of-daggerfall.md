@@ -17,7 +17,7 @@ related:
   - beautiful-towns-layout-mods-overview
   - forts-of-daggerfall-people
 invariants:
-  - "Setting `fortsofdaggerfall` / Enabled is off by default and off online (`ONLINE_ROOM_MOD_KEYS`); off, no fort file is registered and nothing changes."
+  - "Setting `fortsofdaggerfall` / Enabled is on by default and on online, where the room owns it (`ONLINE_ROOM_MOD_KEYS`); off, no fort file is registered and nothing changes."
   - "Every held-back fort has a reason in `fortSites.js`: city forts within 40 m of a city, the Wrothgarian Mountains, forts on river water. `tools/fortSitesCheck.mjs` measures them and fails on a mismatch or a served fort near a town or another mod's place."
   - "A fort place is `cityOff` in the pixel build and gets no magic tavern, merchant yard or guild hall."
 traps:

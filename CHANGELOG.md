@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- New: Forts of Daggerfall is switched on, online too. 224 forts now stand across High Rock and western Hammerfell, with their garrisons, raider leaders and prisoners, the Bounty Warden in the Hunters' Lodge, the Marshals' fort quests in every palace, Duke Vocco's quest, and the fort traps, back ways in and ladders. Soldiers walking city streets stay off for now.
 - New: Forts of Daggerfall traps (off for now, each group with its own setting). Turned on, raider forts can have murder holes over the gate, rotten wall walks and floorboards, caltrops, barrels rolled down the wall stair, dart plates, hanging logs and powder kegs you can use against the garrison, and a hidden cache behind a false wall. Forts get back ways in (posterns, ropes, breaches), styled cellar entrances that may be boarded shut, a portcullis worked from winches, and ladders that can snap. Hidden plates can be noticed when near, and disarmed in Steal mode.
 
 ## 2026-12-12
