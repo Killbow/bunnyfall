@@ -80,10 +80,10 @@ function bellDialog(api) {
   if (!work) { api.dialog(offlineLines()); return; }
   const next = RESEARCH_TIERS[work.tier];
   const lines = [
-    t('calling.twc.bell', `The bell holds ${work.jars} unstudied jar${work.jars === 1 ? '' : 's'}${work.breached ? '. It is cracked: violet haze curls along the floor.' : '.'}`),
-    t('calling.twc.studied', `${work.studied} jars studied. Finding: ${tierName(work.tier)}.${next ? ` Next, ${next.name}, at ${next.at}.` : ''}`),
-    work.waiting ? t('calling.twc.waiting', `${work.waiting} more jar${work.waiting === 1 ? '' : 's'} of residue came back from the Wrothgarian Mountains.`) : t('calling.twc.none', `Every ${XP_PER_SAMPLE} Renown members earn in the Wrothgarian Mountains brings back a jar.`),
-    t('calling.twc.breach', `Past ${BREACH_AT} unstudied jars, the glass breaks.`),
+    t('calling.twc.bell', 'The bell holds {n, plural, one {# unstudied jar} other {# unstudied jars}}{breached, select, yes {. It is cracked: violet haze curls along the floor.} other {.}}', { n: work.jars, breached: work.breached ? 'yes' : 'no' }),
+    (next ? t('calling.twc.studiedNext', '{n} jars studied. Finding: {tier}. Next, {name}, at {at}.', { n: work.studied, tier: tierName(work.tier), name: next.name, at: next.at }) : t('calling.twc.studied', '{n} jars studied. Finding: {tier}.', { n: work.studied, tier: tierName(work.tier) })),
+    work.waiting ? t('calling.twc.waiting', '{n, plural, one {# more jar} other {# more jars}} of residue came back from the Wrothgarian Mountains.', { n: work.waiting }) : t('calling.twc.none', 'Every {xp} Renown members earn in the Wrothgarian Mountains brings back a jar.', { xp: XP_PER_SAMPLE }),
+    t('calling.twc.breach', 'Past {n} unstudied jars, the glass breaks.', { n: BREACH_AT }),
   ];
   api.dialog(lines, work.waiting ? [{ code: 'KeyS', label: t('calling.twc.bank', 'S: seal the jars into the bell'), action: () => api.act({ act: 'bank' }).then((d) => d && bellDialog(api)) }] : []);
 }
@@ -91,11 +91,11 @@ function benchDialog(api) {
   const work = workOf(api);
   if (!work) { api.dialog(offlineLines()); return; }
   if (work.breached) {
-    api.dialog([t('calling.twc.cracked', 'Nobody can study with the bell cracked.'), t('calling.twc.sealwith', `Seal it with ${SEAL_COST.units} reagents from the Company Stores.`)],
+    api.dialog([t('calling.twc.cracked', 'Nobody can study with the bell cracked.'), t('calling.twc.sealwith', 'Seal it with {n} reagents from the Company Stores.', { n: SEAL_COST.units })],
       [{ code: 'KeyR', label: t('calling.twc.seal', 'R: seal the bell'), action: () => api.act({ act: 'seal' }).then((d) => d && benchDialog(api)) }]);
     return;
   }
-  api.dialog([t('calling.twc.bench', `The study table. ${work.studyLeft} of ${STUDY_PER_DAY} jars may still be studied today.`), ...logLines(work, 4)],
+  api.dialog([t('calling.twc.bench', 'The study table. {left} of {max} jars may still be studied today.', { left: work.studyLeft, max: STUDY_PER_DAY }), ...logLines(work, 4)],
     work.studyLeft && work.jars ? [{ code: 'KeyS', label: t('calling.twc.study', 'S: study the jars'), action: () => api.act({ act: 'study' }).then((d) => d && benchDialog(api)) }] : []);
 }
 const SPECIMEN_LINES = Object.freeze([

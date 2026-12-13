@@ -1,17 +1,8 @@
 // @ts-check
-// BUNNYFALL (2026-12-12, mine situations): WHAT IS GOING ON DOWN THERE THIS TIME - each cavern reset may roll one
-// situation, a pure roll of (mine, reset) like its traits (mineTraits.js), so the page, the relay and the account service
-// agree without sending it:
-//   societyDrill  an old Society drill in the first Deep hall: three planks mend it, it runs MINE_SIT.drillS loudly
-//                 (a big wave at the start, and the alarm kept up while it runs), then each account takes a share once
-//   geode         a glint in the deepest tier's far pocket: each account chips out a geode once
-//   rivals        rival prospectors camped in a Deep hall: the first to reach it is set upon, and their camp has loot
-//   charting      a Society survey post in the first hall: once every hall but the den is reached, each account signs
-//                 the survey once
-//   surveyor      a Society surveyor trapped behind a cave-in in the Deep: three planks shore it (noisily), then one
-//                 account leads them (they walk its trail, src/systems/mine/mineSurveyor.js) back to the mouth; home
-//                 alive, each account takes a share once; if they fall, nobody does (2026-12-12, surveyor escort)
-// The paying ones pay through a signed find receipt (mineFindReceipt.js), claimed at /v1/mine/find (mineFind.js).
+// BUNNYFALL: Mine situations: each cavern reset may roll one, a pure roll of (mine, reset) like its traits, so the
+// page, the relay and the account service agree without sending it. Paying ones pay through a signed find receipt
+// (mineFindReceipt.js).
+// Notes: docs/notes/net.md.
 import { gateHash } from '../gateLaw.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { mineIsCavern } from './mineResets.js';

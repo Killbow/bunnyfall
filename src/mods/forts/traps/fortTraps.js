@@ -1,15 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 5, the world's trap host: a world addon (exteriorSim, exteriorDraw) that gives each
-// fort with trap records (world/forts/fortTrapBuild.js) its own small Dungeon Systems host while a player stands within
-// FORT_NEAR of it, as the ballistas do (people/fortBallistas.js), and drops it past FORT_FAR. The parts are
-// fortTrapParts.js's; the rules fortTrapLaw.js's.
-//
-// What it adds on top of Dungeon Systems: the notice and disarm layer (a hidden plate within DETECT_RANGE is rolled once
-// a visit against Stealth and Luck; a noticed one is named on hover, described in Info mode and disarmed in Steal mode
-// with Lockpicking, the Dungeon Traps rules), and the memory: a fort's Dungeon Systems records are saved in the
-// 'fortsofdaggerfall.traps' book and kept for REARM_DAYS, its broken ladders for LADDER_REPAIR_DAYS.
-// Garrisons do not set off plates (fortTrapLaw.js says why). Keys are 'ds:ft<mapId>:<n>', so two forts' hosts and the
-// ballistas' never share one in the exterior collider.
+// BUNNYFALL: Forts of Daggerfall traps in the world: each fort with trap records gets its own small Dungeon Systems
+// host while a player is within FORT_NEAR, dropped past FORT_FAR.
+// Notes: docs/notes/forts-of-daggerfall.md.
 import { createDungeonSystemsHost } from '../../dungeonSystems/dsHost.js';
 import { hurtPlayer } from '../../../characters/playerEntity.js';
 import { flashPlayerDamage } from '../../../ui/damageFlash.js';

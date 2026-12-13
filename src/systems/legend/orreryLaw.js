@@ -1,13 +1,6 @@
 // @ts-check
-// CORVIN'S ORRERY (Legend chapter 3, src/quests/files/LG03.js): the numbers of the orrery and the rules of the fight.
-// Pure: no clock, DOM or renderer, so the level, the host and the tests read the same figures.
-//
-// A round floor of stars under an open dome. Three brass hoops hang from arms off the hub and sweep the floor around
-// it, each in its own orbit; a hoop stands in the plane of its path, so it slices through whoever stands on that
-// orbit and passes beside whoever stands off it. Each hoop has two joins low on either side; both struck within a
-// short window crack it. Above the dome something pays attention: a view raised past a line builds a measure that
-// becomes a mark, and marks hurt. Shards fall, telegraphed only on the floor. Every number marked "unplaytested" is a
-// first guess for the owner's review.
+// Corvin's Orrery (Legend chapter 3, LG03.js): the orrery's numbers and the fight's rules. Pure.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 // ---- ids of the made level (world/legendStage/legendStageLevel.js)
 export const ORRERY_IDS = Object.freeze({ stage: 'orrery', id: 0x7ffff900, block: 'ORRERYCV.RDB', blockIndex: 900900, salt: 14, name: "Corvin's Orrery" });

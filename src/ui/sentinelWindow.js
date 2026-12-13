@@ -86,7 +86,7 @@ export function createSentinelOverlay(deps) {
       return;
     }
     body.append(el('p', 'broker-set', t('sentinel.how',
-      'The warriors of Sentinel have held this edge for years on no pay and thin rations. Give arms and armor, and choose: arm them to stay and press the war, or fit them for the road home. Every gift moves the bar. No one is told who gave what.')));
+      'Sentinel\'s warriors have held this edge for years on no pay. Give arms and armor to keep them fighting, or to send them home. Every gift moves the bar, and no one is told who gave what.')));
     if (s.over) {
       body.append(el('p', 'broker-set', s.outcome === 'stay' ? t('sentinel.overStay', 'The garrison has chosen to stay.') : s.outcome === 'leave' ? t('sentinel.overLeave', 'The garrison has gone home.') : t('sentinel.overDivided', 'The garrison has divided: some stay, some go.')));
     } else if (s.pct) {

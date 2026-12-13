@@ -34,6 +34,7 @@ invariants:
 traps:
   - "Live `reforgePrice` and `REFORGE_ESSENCE` charge flat per-tier amounts; neither scales with the item's `reforges` count."
   - "On a Legendary item, `reforgeableLines` exposes only the Exalted bonus affix line, never a base Legendary line or a socketed gem line."
+  - "`reforgeChoices` never offers a slot its own line back: a kind with params keeps the slot's own param out of the list, as well as the params the other lines hold (`reforgePool`)."
 dfu: []
 tags:
   - salvage

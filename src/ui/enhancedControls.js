@@ -337,9 +337,9 @@ export function paneControls(body, { render = () => {} } = {}) {
   const intro = el('div', 'card ctl-intro');
   intro.append(el('h3', null, t('controls.page.title', 'Controls')));
   intro.append(el('p', 'meta',
-    t('controls.page.introBind', 'Click a binding, then press the key you want. Every key binds, Escape included. '
-    + 'For a combination, hold Ctrl, Shift or Alt and press the other key; a modifier pressed and let go on its own binds by itself. '
-    + 'Right-click a binding, or press ✕, to clear it.')));
+    t('controls.page.introBind', 'Click a binding, then press the key you want. Escape binds too. '
+    + 'For a combination, hold Ctrl, Shift or Alt and press the other key. A modifier pressed alone binds by itself. '
+    + 'Right-click or press ✕ to clear one.')));
   intro.append(el('p', 'meta',
     'A key already in use asks whether to move it or use it for both. A shared key does every job it is bound to, and its rows say so. '
     + 'Keys used inside windows (Escape, Enter, the arrows and a window\'s own letters) are not listed here.'));

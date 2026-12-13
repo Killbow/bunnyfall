@@ -5,9 +5,7 @@
 // The town is a real block (TVRNAL01.RMB, a tavern quarter) stood as a made level, at night. The chase has three legs,
 // one per quest stage: the market, the rooftop gallery, the inn's stable. On each leg James waits at its start until a
 // chaser comes near, then runs his route; a chaser who closes on him makes him slip ahead along it, until he reaches the
-// leg's end, where he is cornered for a while and can be caught. Caught, he gives up a letter (the stage's act); not
-// caught in time, he slips away and waits at the start again. Every client runs the same rules from the same positions,
-// so a party sees him in nearly the same place.
+// leg's end, where he can be caught and gives up a letter (the stage's act). Every client runs the same rules.
 import { spawnedMapId } from '../../world/spawnedDungeons.js';
 
 // Past every salt a made level uses (the mine's 7, Sifrit's 11).

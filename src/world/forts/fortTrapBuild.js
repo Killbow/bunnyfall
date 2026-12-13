@@ -3,8 +3,7 @@
 // hanging logs, powder kegs), FortAtmosphere.cs (postern, rope, breaches, night torches), FortEntrances.cs (mausoleum,
 // mine adit, ruined vault, nailed boards) and the main portcullis and ladders (FortLevel.cs, FortLadders.cs).
 // Mixed into FortLevel after fortHooks.js, whose no-ops these replace. Each group runs only when its flag is on
-// (this.TrapFlags, from fortTrapFlags in mods/forts/traps/fortTrapSettings.js); with every flag off the build is the
-// one before this phase. Fixed stone goes into the fort's mesh; every piece that moves, breaks or falls goes to
+// (this.TrapFlags). Fixed stone goes into the fort's mesh; every piece that moves, breaks or falls goes to
 // this.traps as a plain record (fort frame) for the world's trap host (mods/forts/traps/fortTraps.js) to build with
 // Dungeon Systems.
 import { QI, add, sub, scl, norm, len, dist2, qrot, yawQ, lookRotation, euler, DOWN, FORWARD, BACK, RIGHT } from './fortKit.js';

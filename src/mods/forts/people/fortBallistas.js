@@ -1,9 +1,8 @@
 // @ts-check
 // BUNNYFALL: Forts of Daggerfall phase 3, the crewed ballistas on a fort's gate towers (FortBallistas.cs, the crew part):
 // Dungeon Systems' ballista (dsPlayer.js addBallista) on each tower fortPeopleLaw.ballistaTowers picks, crewed through its
-// setCrew by the tower's crew (fortGarrison.js). Dungeon Systems is a dungeon host; out here each open fort with towers
-// gets its own small Dungeon Systems host (no demo), stepped from the garrison's exteriorSim and drawn in exteriorDraw.
-// With Dungeon Systems switched off the crews still stand their towers, with no ballista.
+// setCrew by the tower's crew (fortGarrison.js). Each open fort with towers gets its own small Dungeon Systems host;
+// with Dungeon Systems off the crews stand with no ballista.
 // A crew of a calm town garrison does not shoot until the garrison is roused (env.foeHostile). The bolt is 'fortBolt'
 // (dsChecks.js: 6-12 + 0.3 a level), see fortPeopleLaw.js for why.
 // The world's origin moves under a long walk: the host is rebuilt when the fort's translation moves.

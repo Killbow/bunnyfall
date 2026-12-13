@@ -6,21 +6,17 @@ import { ACT_IDS } from '../systems/questlines/qlActs.js';
 import { MOMENT_KEY, MOMENT_VALUE_MAX } from './momentLaw.js';
 
 /**
- * @typedef {{ person: string, at?: string, portrait?: string, name?: string }} Person   tail of a `Person` line, e.g.
- *   'factiontype Province local'; `name` gives them a fixed name in place of one drawn from the name banks
- * @typedef {{ place: string, name?: string }} Place      tail of a `Place` line, e.g. 'local tavern' or 'building 17:3';
- *   a `building` place's `name` stands on its door and the town map before the quest starts (src/quests/fileSites.js)
+ * @typedef {{ person: string, at?: string, portrait?: string, name?: string }} Person   e.g. 'factiontype Province local'
+ * @typedef {{ place: string, name?: string }} Place      e.g. 'building 17:3'; a building's `name` shows before it starts
  * @typedef {{ foe: string }} Foe          tail of a `Foe` line, e.g. 'is 3 Orc'
  * @typedef {{ item: string }} Item        tail of an `Item` line, e.g. 'gold range 200 to 400'
  * @typedef {{ clock: string }} Clock      tail of a `Clock` line, e.g. '1.00:00 0 flag 1 range 0 1'
  * @typedef {Person|Place|Foe|Item|Clock} CastEntry
- *
  * @typedef {{ skill: string, at: number }} SkillGate
  * @typedef {{ standing: string|number, at: number }} StandingGate
  * @typedef {{ item: string }} ItemGate
  * @typedef {{ choice: [string, string] }} ChoiceGate
  * @typedef {SkillGate|StandingGate|ItemGate|ChoiceGate} Gate
- *
  * @typedef {{ choose: [string, string] } | { stage: string } | { give: string } | { take: string } | { gold: number }
  *   | { fight: string } | { shop: true } | { moment: [string, string?], already: string }} Effect
  *

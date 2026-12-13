@@ -5,8 +5,7 @@
 // (src/bestiary/enemies/magebreaker-sentinel.js, a quest foe through src/systems/legend/legendFoes.js) guard the
 // ruin. Their demand reaches Selantha: give up the staff to be destroyed. She refuses. On the causeway from Hale's
 // Post to the barrier their First, Brannoc Veyl, duels the players in a null circle (src/systems/legend/veyl*.js), and
-// the duel ends when the players keep his men alive through a dark nobody explains. Each act is credited to the whole
-// party through party credit. Finishing the chapter claims Legend 7 (`legend chapter 7`).
+// the duel ends when the players keep his men alive through a dark nobody explains. Finishing the chapter claims Legend 7 (`legend chapter 7`).
 
 export default {
   slug: 'LG07',

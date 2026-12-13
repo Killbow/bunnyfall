@@ -4,10 +4,8 @@
 // its climate give a weighted set of materials (cityArt.js: slate, dark slate, pantile, grey tile, cedar shingle, the
 // desert's flat plaster, or the classic picture kept), so a hamlet stays thatch and sod, a market town goes to shingle and
 // tile and a capital to slate. A block picks the material its street mostly wears and each building keeps it or picks
-// again by its own hash, so neighbours differ but a street keeps a family look; temples, palaces and guild halls take
-// the set's best. Swapped at upload, through the building's own key resolver (withRoof): every roof face of the
-// building (texture family 69, 70 in winter, at a climate base) takes the material's picture on its own UVs, which the
-// pictures are painted to fit (CITY_TEX.roofSlate). Pure: the same roofs on every client.
+// again by its own hash; temples, palaces and guild halls take the set's best. Swapped at upload (withRoof) on every
+// roof face (texture family 69, 70 in winter). Pure.
 import { CITY_ART_ARCHIVE, CITY_TEX as C } from './cityArt.js';
 import { addCityTextures } from './cityTowerBuild.js';
 import { towerHash, townRank } from './towerLaw.js';

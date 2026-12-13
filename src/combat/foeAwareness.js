@@ -2,9 +2,7 @@
 // Whether a struck foe has yet to notice the player (the unaware opening: sneak attack, the short blade's Opportunist,
 // Veil Cut). A foe this game runs answers with its own senses (`ai.detected`, enemyMotor.js). A foe another player's
 // game runs online (a puppet: an exterior pool foe, or a dungeon room foe on a joiner's screen) has no senses here:
-// its owner's awareness is never sent, and the copy's own `_senses` call ignores stealth and concealment. Before this
-// module a puppet was never unaware, so a party member who was not the host lost every unaware bonus.
-// A puppet now counts as unaware when its streamed target (`_pupTarget`) is not this player and either the player is
+// its owner's awareness is never sent. A puppet counts as unaware when its streamed target (`_pupTarget`) is not this player and either the player is
 // magically concealed from it or stands outside its sight cone. That is the test its owner's game makes for a foe
 // fighting someone else; a foe fighting this player stays aware unless concealment hides the player from it.
 import { FIELD_OF_VIEW, SIGHT_RADIUS, withinYaw } from '../characters/enemyMotor.js';

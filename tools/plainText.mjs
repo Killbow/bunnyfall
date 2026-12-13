@@ -70,6 +70,8 @@ export function stringBreach(text) {
 
 // A comment block is a run of comment lines with no code line between, and a version log entry is its own block.
 export const VERSION_LOG_LINE = /^\/\/\s*(?:world|acct)\d+:/;
+// JSDoc type lines (tags, the members of a type literal, its closing braces) are types, not prose, so they never count.
+export const TYPE_LINE = /^(?:\/\*\*\s*|\*\s*)@(?:typedef|property|prop|param|arg|returns?|type|template|callback|satisfies|this|enum)\b|^\*(?:\s{2,}\S|\s*[}\]|])/;
 export function commentExcess(text) {
   let run = 0, inBlock = false, n = 0;
   const end = () => { n += Math.max(0, run - COMMENT_LINES_MAX); run = 0; };
@@ -80,6 +82,7 @@ export function commentExcess(text) {
     if (inBlock) { c = true; if (t.includes('*/')) inBlock = false; } else if (t.startsWith('//')) c = true;
     else if (t.startsWith('/*')) { c = true; if (!t.includes('*/')) inBlock = true; }
     if (c && !inBlock && VERSION_LOG_LINE.test(t)) { end(); continue; }
+    if (c && TYPE_LINE.test(t)) continue;
     if (c) run++;
     else end();
   }

@@ -1,15 +1,7 @@
 // @ts-check
-// The Merchant's Counter (docs/superpowers/specs/2026-12-03-merchant-counter-design.md): a character works their own
-// home trader as a shop. The service deals each customer from the shelf as it stands, rules every offer with the law
-// both ends read (src/net/counterLaw.js) and pays each sale in one batch. A customer's budget, patience and mood stay
-// in counter_shifts; every answer shows the customer through counterView alone. Receipts, the version CAS, the lease
-// and the failure path mirror tavernService.js; the sale's statements mirror a patron sale (marketVendors.js).
-// Phase B (docs/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md): the shift's house is a shop with a
-// level (counter_shops): its level sets the day's cap, its upgrades as they were at open set the customers and the draw,
-// each sale adds experience in its own batch, the streak bonus is paid by the request that ends the shift, and an
-// account keeps one shift at a time with a cooldown after the last.
-// Phase C (docs/superpowers/specs/2026-12-03-merchant-counter-phase-c-design.md): a shift at a market stall runs on the
-// account's best home shop (`house`, null for none) and the place's crowd; counterStall.js finds both.
+// The Merchant's Counter: a character works their own home trader as a shop. The service deals customers from the shelf,
+// rules every offer with src/net/counterLaw.js and pays each sale in one batch.
+// Notes: docs/notes/account-service.md.
 import {
   dealCustomer, askCustomer, counterView, counterSkills, counterTakes, counterPriceCap, counterGold, counterRep, counterRuns,
   counterTitleCrossed, COUNTER_CUSTOMERS, COUNTER_SHIFT_MAX_S, COUNTER_NEXT_MIN_S, COUNTER_OFFERS_MAX, COUNTER_LEAGUE_FACTION,

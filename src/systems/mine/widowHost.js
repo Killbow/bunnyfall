@@ -4,8 +4,7 @@
 // relay's clock (`boss.now`), so the page keeps an offset and poses her at relay time: everyone in the den sees the
 // same charge. Her charge hurts the local player once when it catches them; her spit lands where it was aimed at its
 // phase end, wherever the player has gone since. Weapons glance off her; her parts are pointed at only while she is
-// stuck (src/systems/mine/widowMining.js mines them). Her theme plays while she is awake and the player is near her
-// den; her bar while they are in it. `brood:n` stands n spiderlings about her (the room's authority stands them, as
+// stuck (src/systems/mine/widowMining.js mines them). `brood:n` stands n spiderlings about her (the room's authority stands them, as
 // a wave's foes).
 import { widowDen, widowPose, widowCoreOpen, WIDOW, WIDOW_PARTS } from '../../net/mine/mineWidowLaw.js';
 import { WIDOW_RECORDS, WIDOW_BODY, widowBodyModel, widowLegModel, widowPartModel, widowLegPose, widowPartAt, widowSegMatrix, widowPictures, widowPartGlows } from '../../world/mine/widowModel.js';

@@ -4,8 +4,7 @@
 // of two to four in the squares, talking. They are the classic standing townsfolk (TEXTURE.182), drawn as flats, out
 // of the walkers' way and nobody's to talk to; the walkers (LivingTown) are left as they are, so the town's people and
 // their days are unchanged. Each one keeps hours: out from the morning, home by the evening, so the market fills by
-// midday and empties toward dusk. Every town, hamlets too, has neighbours talking on doorsteps by day, and its taverns
-// a knot outside in the evening, out till past midnight. Pure: from the town's placed pieces, squares and doors, the
+// midday and empties toward dusk. Pure: from the town's placed pieces, squares and doors, the
 // same crowd on every client. In the town's frame.
 import { NAV_CELL } from '../cityNavigation.js';
 import { PROP_FOOT } from './propPlan.js';

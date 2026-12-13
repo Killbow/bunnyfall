@@ -1,15 +1,5 @@
-// The Legend of the Bay, chapter 6: Two Winters. Legend rank 6.
-// Started by the Legend host (src/systems/legend/legendHost.js) once a character has earned rank 6's XP past Renown 50,
-// not by a giver. With the Wabbajack in the Guild's vault, Selantha turns to the barrier. The only road anyone held
-// into Cromwark ran past the outpost where Captain Edrin Hale kept the gate for two winters after the city fell. The
-// Fighters Guild drew his rations and keeps his garrison's roll. The player turns back a raiding party anywhere in the
-// Bay (the act `raid-repelled`, src/worldEvents/raidingParties.js: a town that holds pushes Rodney's blight back from
-// it), and the road to the post opens. The post is Edrin's arena (src/systems/legend/edrin*.js): first his garrison
-// tests the players at the gate, then they hold it beside him until dawn. Each act is credited to the whole party
-// through party credit. Finishing the chapter claims Legend 6 (`legend chapter 6`).
-//
-// James's badge (LG01): `legend recall badge` reads what the character did with it, through legendMemory.js, and
-// Edrin's words at the gate follow it. A character who finished chapter 1 before the choice was kept reads `unknown`.
+// The Legend of the Bay, chapter 6: Two Winters. Legend rank 6, started by the Legend host (legendHost.js).
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export default {
   slug: 'LG06',

@@ -17,7 +17,7 @@ related:
   - forts-of-daggerfall-people
 invariants:
   - "Five settings (fortsofdaggerfall Traps, Gimmicks, SecondWays, Entrances, Ladders), on by default and the room's online; each also needs fortsofdaggerfall Enabled and dungeonsystems Enabled. All off, every fort builds byte for byte as before (tools/fortTraps.test.mjs)."
-  - "Balance numbers and their reasons are in fortTrapLaw.js's header."
+  - "Balance numbers and their reasons are in docs/notes/forts-of-daggerfall.md (the fortTrapLaw.js section)."
   - "A fort's Dungeon Systems records are saved in `fortsofdaggerfall.traps` and kept REARM_DAYS (7); a broken ladder stays broken LADDER_REPAIR_DAYS (3)."
 traps:
   - "Each fort gets its own Dungeon Systems host with keys `ds:ft<mapId>:<n>` (ballistas `ds:fb<mapId>:<n>`); two hosts sharing `ds:` keys would collide in the exterior collider."
