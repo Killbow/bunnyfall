@@ -18,14 +18,22 @@ import { levelLighthouseGround } from './lighthouseGround.js';
 import { waterBedOf, bedHalo, bedNearEdge } from './waterBed.js';
 
 /** @param {object} job
- * @param {object} job.woods @param {number} job.px @param {number} job.py @param {number} [job.stride]
- * @param {Uint8Array} job.tilemap @param {?object} job.locationRect
+ * @param {object} job.woods
+ * @param {number} job.px
+ * @param {number} job.py
+ * @param {number} [job.stride]
+ * @param {Uint8Array} job.tilemap
+ * @param {?object} job.locationRect
  * @param {import('./lighthouseGround.js').LighthouseGround|null} [job.lighthouseGround]
- * @param {boolean} job.hasLocation @param {number} job.climateType
+ * @param {boolean} job.hasLocation
+ * @param {number} job.climateType
  * @param {?{picks:Array<{flatten:boolean, rect:object}>}} [job.wod]
- * @param {?{archive:number, hidden:boolean}} [job.forests] @param {boolean} [job.landform]
- * @param {?Uint8Array} [job.sites] @param {?Uint8Array} [job.climates]
- * @param {?{nine:number[], hidden?:boolean}} [job.jungle] @param {?{nature:number[], type:number[]}} [job.ecotone]
+ * @param {?{archive:number, hidden:boolean}} [job.forests]
+ * @param {boolean} [job.landform]
+ * @param {?Uint8Array} [job.sites]
+ * @param {?Uint8Array} [job.climates]
+ * @param {?{nine:number[], hidden?:boolean}} [job.jungle]
+ * @param {?{nature:number[], type:number[]}} [job.ecotone]
  * @returns {{samples: Float32Array, tilemap: Uint8Array, positions: Float32Array, normals: Float32Array, tilemapBytes: Uint8Array, avg: number, paths: ?Uint8Array, nature: Array<{record:number,x:number,y:number,z:number}>, beach: ?Float32Array, roadside: Array<any>}} */
 export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locationRect = null, hasLocation = false, lighthouseGround = null, climateType, roads = null, sites = null, climates = null, wod = null, forests = null, landform = false, ecotone = null, bed = false, jungle = null }) {
   const landforms = landform ? createLandforms({ woods, roads, sites, climates }) : null;

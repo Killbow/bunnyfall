@@ -23,9 +23,20 @@ export function youSeeEnemyText(name) {
 }
 
 /** @param foe
- * @param distance @param mode @param player @param deps.hud @param deps.midScreen @param deps.modal
- * @param deps.makeEnemiesHostile @param deps.playerFeet @param deps.rolls @param deps.nothingText
- * @param deps.openCompanion @param deps.openLiving @param deps.theftTarget @returns */
+ * @param distance
+ * @param mode
+ * @param player
+ * @param deps.hud
+ * @param deps.midScreen
+ * @param deps.modal
+ * @param deps.makeEnemiesHostile
+ * @param deps.playerFeet
+ * @param deps.rolls
+ * @param deps.nothingText
+ * @param deps.openCompanion
+ * @param deps.openLiving
+ * @param deps.theftTarget
+ * @returns */
 export function activateMobileEnemy(foe, distance, mode, player, {
   hud = null, modal = null, makeEnemiesHostile = null, playerFeet = null,
   rolls = Math.random, nothingText = () => 'You found nothing valuable.',

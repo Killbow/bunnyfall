@@ -87,7 +87,9 @@ export function kindOfRoll(r) {
 
 /**
  * The critters of the cells around a world point on a day: the same for every player on the same day.
- * @param {{ x: number, z: number }} here world coordinates @param {number} day @param {number} [reach] metres
+ * @param {{ x: number, z: number }} here world coordinates
+ * @param {number} day
+ * @param {number} [reach] metres
  * @returns {CritterSpot[]}
  */
 export function spotsNear(here, day, reach = ACTIVE_METRES) {

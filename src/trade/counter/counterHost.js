@@ -31,11 +31,12 @@ const LOST_RETRY_S = 5;
  *   customers: { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void } | null,
  *   now?: () => number, itemOfWant?: (listingId: string) => any, standsHere?: (vendor: { map: number, id: string }) => boolean,
  *   runs?: () => boolean, stall?: boolean, houseName?: ((house: { map: number, building: number }) => string) | null,
- * }} deps `standsHere(vendor)`: whether that trader stands in the home the player is in (default: it is `vendor()`).
+ * }} deps
+ * `standsHere(vendor)`: whether that trader stands in the home the player is in (default: it is `vendor()`).
  * `runs()`: whether the counter is switched on (default: counterRuns). Switched off, the host reads and sends nothing.
- * `stall`: the host keeps shop at a market stall (Phase C): its vendor is the stall, its refusals speak of the stall,
- * and the window says which home shop the stall counts as (`houseName(house)` names it). A shift whose vendor is a
- * stall speaks of the stall wherever it is seen from.
+ * `stall`: the host keeps shop at a market stall (Phase C): its vendor is the stall, its refusals speak of the stall, and
+ * the window says which home shop the stall counts as (`houseName(house)` names it). A shift whose vendor is a stall
+ * speaks of the stall wherever it is seen from.
  */
 export function createCounterHost(deps) {
   const now = deps.now ?? (() => Date.now() / 1000);

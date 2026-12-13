@@ -32,9 +32,14 @@ export const hearTownRumor = (r) => current?.hear(r);
 /**
  * @typedef {{ name: string, px: number, py: number, region: number, type: number }} TownRow
  * @param {{
- *   politicAt: (x: number, y: number) => number, climateAt: (px: number, py: number) => number,
- *   towns: () => Map<number, TownRow>, entity: () => any, wagon: () => any,
- *   prosperityOf?: (mapId: number) => (number|null), show: (win: any) => void, say?: (text: string) => void,
+ *   politicAt: (x: number, y: number) => number,
+ *   climateAt: (px: number, py: number) => number,
+ *   towns: () => Map<number, TownRow>,
+ *   entity: () => any,
+ *   wagon: () => any,
+ *   prosperityOf?: (mapId: number) => (number|null),
+ *   show: (win: any) => void,
+ *   say?: (text: string) => void,
  * }} deps `wagon` is the Horse Cart and Cargo runtime while the mod is on (hccRuntimeOn), else null.
  */
 export function createTradeHost(deps) {

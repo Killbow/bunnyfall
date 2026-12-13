@@ -21,12 +21,13 @@ import { t } from '../../ui/textManager.js';
  *   renderer: any, getTexture: (archive: number) => Promise<any>, uploadRecordFrame: (archive: number, record: number, frame: number) => void,
  *   runs?: () => boolean, stall?: boolean, houseName?: ((house: { map: number, building: number }) => string) | null,
  *   customers?: ((sprites: any) => { arrive(res: number, kind: string): void, leave(happy: boolean): void, clear(): void,
- *   frame(dt: number): void, draw(...a: any[]): void, batches(): any[] }) | null,
- * }} deps `runs()`: whether the counter is switched on (default: counterRuns). Switched off, or offline (no `act`),
- * entering a home reads no shelf and asks the service nothing, and the trader offers no shop. A market stall (Phase C,
- * counterStallWorld.js) is kept through the same room: `home()` is the stall as a one-trader home where the player
- * stands at it, `stall` says so to the shift's host, and `customers(sprites)` makes the street's walk-up customers
- * (counterStreet.js) in place of the room's, who walk in from a door.
+ *     frame(dt: number): void, draw(...a: any[]): void, batches(): any[] }) | null,
+ * }} deps
+ * `runs()`: whether the counter is switched on (default: counterRuns). Switched off, or offline (no `act`), entering a
+ * home reads no shelf and asks the service nothing, and the trader offers no shop.
+ * A market stall (Phase C, counterStallWorld.js) is kept through the same room: `home()` is the stall as a one-trader
+ * home where the player stands at it, `stall` says so to the shift's host, and `customers(sprites)` makes the street's
+ * walk-up customers (counterStreet.js) in place of the room's, who walk in from a door.
  */
 export function createCounterRoom(deps) {
   const runs = deps.runs ?? counterRuns;

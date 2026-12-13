@@ -90,7 +90,8 @@ export function smoothEdges(edges, h, reach) {
 /**
  * A decoded RGBA picture as a fit-ready piece: luminance over its mean (so tinting keeps the layer's own average
  * colour), and the left and right edge of its shape on every row.
- * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} img @returns {BackPiece | null}
+ * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} img
+ * @returns {BackPiece | null}
  */
 export function prepareBackPiece(img) {
   const { width: w, height: h, data } = img;

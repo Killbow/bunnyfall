@@ -33,9 +33,10 @@ export const STALL_READ_RETRY_S = 30;
  *   pixel?: () => ({ px: number, py: number } | null), outside?: () => boolean,
  *   onHold?: ((held: StallHold) => void) | null, onLapse?: (() => void) | null, onStallUse?: ((stall: StallView) => void) | null,
  *   runs?: () => boolean, now?: () => number,
- * }} deps `api.counterStall` posts a body as is (near, read, pack); `act` adds the character and the realm checkpoint
- * (rent, place, renew, reprice). `bandOf(map)` is the town's prosperity band today (trade/townEcon.js), null where it
- * keeps none. `onHold` opens the placement ghost (stallPlace.js) when a hold is given; `onLapse` closes it.
+ * }} deps
+ * `api.counterStall` posts a body as is (near, read, pack); `act` adds the character and the realm checkpoint (rent, place,
+ * renew, reprice). `bandOf(map)` is the town's prosperity band today (trade/townEcon.js), null where it keeps none.
+ * `onHold` opens the placement ghost (stallPlace.js) when a hold is given; `onLapse` closes it.
  */
 export function createCounterStall(deps) {
   const runs = deps.runs ?? counterRuns;

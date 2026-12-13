@@ -24,7 +24,9 @@ const hitAt = (/** @type {RayCollider} */ c, /** @type {number[]} */ o, /** @typ
  * The rift's spot and size: the facing first, then turning out a step either side, nearer each round. In a room too
  * small for any of those, the most open way, as far as it goes; failing even that, where the player stands. Without a
  * collider (the open world) the old spot ahead.
- * @param {RayCollider} collider @param {readonly number[]} feet @param {number} yaw
+ * @param {RayCollider} collider
+ * @param {readonly number[]} feet
+ * @param {number} yaw
  * @returns {{ at: number[], yaw: number, w: number, h: number }}
  */
 export function sifritRiftSpot(collider, feet, yaw) {

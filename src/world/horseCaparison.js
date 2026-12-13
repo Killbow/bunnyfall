@@ -50,8 +50,12 @@ function zoneAt(a, d) {
 /**
  * Paints the caparison into rows `r0`..`r1` of `out`, shading by `src`. Texels outside the cloth, and texels that are
  * not hide, are left as they are in `out`.
- * @param {Uint8Array} src @param {Uint8Array} out @param {number} width
- * @param {{ hide: Uint8Array, body: Float32Array }} map @param {number} r0 @param {number} r1
+ * @param {Uint8Array} src
+ * @param {Uint8Array} out
+ * @param {number} width
+ * @param {{ hide: Uint8Array, body: Float32Array }} map
+ * @param {number} r0
+ * @param {number} r1
  */
 export function dressHorseTexelRows(src, out, width, map, r0, r1) {
   const { purple, gold } = CAPARISON;

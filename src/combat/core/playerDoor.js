@@ -2,14 +2,15 @@
 // R2 (fix plan R2.4, 13 WP-20): THE PLAYER DAMAGE DOOR - the arithmetic between a blow's number and the player's
 // health, lifted verbatim out of playerEntity.js hurtPlayer: a foe blow's evasion, the player's guard registries
 // (playerDamageMods, inside the guard ceiling) and the Shield pool. hurtPlayer keeps the gates before (the door-open
-// listeners, a withheld frame) and the events after (spare, the one-shot guard, death saves, the write, death). Not to
-// be confused with src/player/playerDoor.js, which is the pool door riders strike foes through. The host lends the
-// registries (`deps`), so this leaf imports only the defence numbers. R4.1 (13 WP-21, owner decision D2, STA-03): the
-// guards compose into one keep that passes the smooth guard floor (src/combat/balance/defence.js guardComposite: never
-// under 15% of the mitigated blow). The keep counts the formula tail's guards (shield-block share and racial guard,
-// noted by formulas.js through noteTailGuard), the guard registries and Bulwark (what playerDamageMods let through) and
-// the evasions as expected value (their chance, so a blow that is not evaded carries the floor's share for the ones
-// that are). The hit cap (Unyielding) and the Shield pool apply after the floor.
+// listeners, a withheld frame) and the events after (spare, the one-shot guard, death saves, the write, death).
+// Not to be confused with src/player/playerDoor.js, which is the pool door riders strike foes through.
+// The host lends the registries (`deps`), so this leaf imports only the defence numbers.
+// R4.1 (13 WP-21, owner decision D2, STA-03): the guards compose into one keep that passes the smooth guard floor
+// (src/combat/balance/defence.js guardComposite: never under 15% of the mitigated blow). The keep counts the formula
+// tail's guards (shield-block share and racial guard, noted by formulas.js through noteTailGuard), the guard
+// registries and Bulwark (what playerDamageMods let through) and the evasions as expected value (their chance, so a
+// blow that is not evaded carries the floor's share for the ones that are). The hit cap (Unyielding) and the Shield
+// pool apply after the floor.
 import { guardComposite, DEFENCE } from '../balance/defence.js';
 
 // R5.5 (13 C11, GAP-04): every hurt carries a kind (DEFENCE.KINDS: blow, spell, env). A caller names it
@@ -114,9 +115,11 @@ export function spellShieldCost(raw, guarded) {
  * One blow at the player through the door. Returns null when nothing reaches health (evaded, guarded or soaked to
  * nothing), else the damage left and whether this is a blow the port speaks of (`portSays`: neither a bypass nor a
  * spared fall, so the death saves and the hurt listeners hear it).
- * @param {any} entity @param {number} dmg  above 0 (hurtPlayer has already refused anything else)
+ * @param {any} entity
+ * @param {number} dmg  above 0 (hurtPlayer has already refused anything else)
  * @param {{ bypassShield?: boolean, spare?: any, kind?: PlayerDamageKind | null }} o  `kind`: R5.5 (absent: blow or spell)
- * @param {PlayerDoorDeps} deps @returns {{ dmg: number, portSays: boolean } | null}
+ * @param {PlayerDoorDeps} deps
+ * @returns {{ dmg: number, portSays: boolean } | null}
  */
 export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = null, kind = null }, deps) {
   const portSays = !bypassShield && !spare;

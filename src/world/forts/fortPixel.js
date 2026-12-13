@@ -45,10 +45,13 @@ function matOf(q, t, s = 1) {
 
 /**
  * Builds the fort and hands its pieces to the pixel build.
- * @param {any} fort fortOf's answer @param {object} g @param {any} g.dfLocation
+ * @param {any} fort fortOf's answer
+ * @param {object} g
+ * @param {any} g.dfLocation
  * @param {number[]} g.locLocal the location's origin in the pixel (5 cm over the ground)
  * @param {(x: number, z: number) => number} g.groundAt the ground's rise in the location's frame
- * @param {number} g.climate the town's climate base @param {(cpu: any, M: number[], own: boolean) => void} g.addStatic
+ * @param {number} g.climate the town's climate base
+ * @param {(cpu: any, M: number[], own: boolean) => void} g.addStatic
  * @param {(box: number[]) => void} g.unionBox
  * @param {(positions: Float32Array, indices: Uint32Array, M: number[]) => void} g.collide
  * @param {(archive: number, record: number, x: number, y: number, z: number) => void} g.addFlat

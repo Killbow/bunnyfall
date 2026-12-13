@@ -29,8 +29,10 @@ const DEG = Math.PI / 180;
  * @param {{
  *   sprites: { sync: (list: any[], o?: any) => void, drawBodies?: (...a: any[]) => void, batches: () => any[], clear: () => void },
  *   stall: () => ({ pos: number[] | null, yaw: number } | null),
- *   groundY?: ((x: number, z: number) => (number | null)) | null, residents?: () => any[],
- * }} deps `stall()` is where the stall stands in the scene now and its yaw, or null when there is none to walk to.
+ *   groundY?: ((x: number, z: number) => (number | null)) | null,
+ *   residents?: () => any[],
+ * }} deps
+ * `stall()` is where the stall stands in the scene now and its yaw, or null when there is none to walk to.
  * `groundY(x, z)` the ground's height there (the world's surface sampler), null where it does not know.
  */
 export function createCounterStreet(deps) {

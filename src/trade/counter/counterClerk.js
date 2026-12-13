@@ -74,9 +74,10 @@ export function counterShopNote(h) {
  *   wallet?: ((region: number) => { gold: number, pay: (n: number) => any, credit?: (n: number) => void }) | null,
  *   region?: () => number, homes?: (() => Promise<Array<{ mapId: number, buildingKey: number, title?: string, town?: string, region?: number }>>) | null,
  *   runs?: () => boolean, now?: () => number,
- * }} deps `wallet(region)`: the purse and the region's account, as the service pays from them; `region()` where the
- * character stands (a flex piece is paid there); `homes()` the account's homes (homes/mine), read beside the clerk's
- * books for each house's name, town and region (its upgrades are paid in its own region).
+ * }} deps
+ * `wallet(region)`: the purse and the region's account, as the service pays from them; `region()` where the character
+ * stands (a flex piece is paid there); `homes()` the account's homes (homes/mine), read beside the clerk's books for each
+ * house's name, town and region (its upgrades are paid in its own region).
  */
 export function createCounterClerk(deps) {
   const runs = deps.runs ?? counterRuns;

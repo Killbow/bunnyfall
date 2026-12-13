@@ -13,7 +13,9 @@ const mix = (a, b) => (Math.imul((a ^ 0x9e3779b9) >>> 0, 0x85ebca6b) ^ Math.imul
 /**
  * @param {{
  *   cities: readonly { mapId: number, px: number, py: number, name?: string }[],
- *   town: { mapId: number, px: number, py: number }, day: number, prosperityOf: (mapId: number) => number,
+ *   town: { mapId: number, px: number, py: number },
+ *   day: number,
+ *   prosperityOf: (mapId: number) => number,
  * }} o
  * @returns {{ city: number, cityName: string, goodId: string, goodName: string, demand: number } | null}
  */

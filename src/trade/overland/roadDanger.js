@@ -53,7 +53,10 @@ const countOf = (/** @type {any} */ it) => Math.max(1, Math.floor(it?.stackCount
  * are carried, split across stacks in proportion (the remainder to stacks drawn with `rand`). A stack taken whole leaves
  * the wagon as it is; part of a stack goes as a copy, keeping where it was bought (tradeFrom). Other items are never
  * touched.
- * @param {any[] | undefined} wagonItems @param {number} [share] @param {() => number} [rand] @returns {object[]}
+ * @param {any[] | undefined} wagonItems
+ * @param {number} [share]
+ * @param {() => number} [rand]
+ * @returns {object[]}
  */
 export function takeShare(wagonItems, share = HOLDUP_TAKE, rand = Math.random) {
   if (!Array.isArray(wagonItems)) return [];

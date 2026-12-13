@@ -148,7 +148,8 @@ export function reaches(/** @type {number[]} */ eye, /** @type {number[]} */ fwd
  * @typedef {{ order: Form[], idx: number, phase: 'turning'|'form'|'fleeing'|'done', t: number, done: number,
  *   rats: Rat[], biteAt: number,
  *   giant: { p: number[], yaw: number, down: number, hits: number, trips: number, stompAt: number, stomp: number[] | null, stompLand: number },
- *   chains: Array<{ up: number, cool: number }>, copy: { hits: number, swings: number[] },
+ *   chains: Array<{ up: number, cool: number }>,
+ *   copy: { hits: number, swings: number[] },
  *   man: { nerve: number, t: number, mummies: Mummy[], spawnAt: number, gate: number, breaks: number } }} Staff
  * @typedef {{ kind: string, form?: Form, n?: number, k?: number, at?: number[], hurt?: number, inside?: boolean }} StaffEvent
  */

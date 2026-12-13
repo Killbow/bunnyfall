@@ -223,8 +223,10 @@ export function createWorldMapFx(canvas) {
     /**
      * @param {object} f
      * @param {(x: number, y: number) => number[]} f.P the screen point of a map point (continuous map units)
-     * @param {ReturnType<typeof collectLive>} f.live @param {(k: string) => boolean} f.layerOn
-     * @param {number} f.time seconds @param {number} f.dist the camera's distance
+     * @param {ReturnType<typeof collectLive>} f.live
+     * @param {(k: string) => boolean} f.layerOn
+     * @param {number} f.time seconds
+     * @param {number} f.dist the camera's distance
      * @param {{ bx: number, by: number, gx: number, gy: number, colour: string }[]} f.pins
      */
     draw({ P, live, layerOn, time, dist, pins }) {

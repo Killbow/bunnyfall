@@ -5,6 +5,7 @@
 /**
  * The cast key of a peer's spell write on a hit frame (`q`, the striker's cast id), named by the striker so it can
  * never meet one of this client's own ids. Null for a frame without one (an older client).
- * @param {string} from @param {any} data
+ * @param {string} from
+ * @param {any} data
  */
 export const peerCastOf = (from, data) => (Number.isSafeInteger(data?.q) && data.q > 0 && typeof from === 'string' ? `${from}:${data.q}` : null);

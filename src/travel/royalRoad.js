@@ -11,7 +11,10 @@ import { t } from '../ui/textManager.js';
  * The unit up vector of a body whose pole is held at `yokeY` over `hitchGround`. The body turns about its axle,
  * NORMAL_GROUND_OFFSET over `axleGround`; level, its pole's end stands `yokeY` over flat ground `length` ahead. Its
  * pitch comes from the axle-to-yoke line, its roll from `axleNormal`'s sideways part.
- * @param {number[]} axleGround @param {number[]} hitchGround @param {number[]} axleNormal @param {number} length
+ * @param {number[]} axleGround
+ * @param {number[]} hitchGround
+ * @param {number[]} axleNormal
+ * @param {number} length
  * @param {number} yokeY
  */
 export function poleHeldUp(axleGround, hitchGround, axleNormal, length, yokeY) {

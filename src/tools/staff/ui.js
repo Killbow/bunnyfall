@@ -85,7 +85,8 @@ export function tabs(into, list, o = {}) {
  */
 /**
  * A table that sorts by any column and filters by typed text.
- * @param {any[]} rows @param {Col[]} cols
+ * @param {any[]} rows
+ * @param {Col[]} cols
  * @param {{ filter?: boolean, empty?: string, onRow?: (r: any) => void, sortBy?: string, desc?: boolean, max?: number, tools?: any[], rowCls?: (r: any) => string }} [o]
  */
 export function table(rows, cols, o = {}) {

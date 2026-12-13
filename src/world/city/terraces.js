@@ -65,7 +65,8 @@ const mul = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; 
  * A town's terraces, in the town's frame (x and z from its north-west corner, as locationLayout.js lays it).
  * @param {{ width: number, height: number, blocks: any[] }} loc
  * @param {{ rank: number, town: number, lean?: number[], modelOf: (id: number) => any, keyOf: (b: any, recordIndex: number) => number,
- *   typeOf?: (b: any, recordIndex: number) => number|null, crownTypes?: number[][], holds?: number[][] }} o
+ *   typeOf?: (b: any, recordIndex: number) => number|null,
+ *   crownTypes?: number[][], holds?: number[][] }} o
  *   `lean`: the land's fall, uphill, its length 0..1 (flat to steep); `crownTypes`: building types in order of
  *   preference for the crown; `holds`: [x0, z0, x1, z1] rects kept on one level (merchant yards, harbours).
  * @returns {TerracePlan|null} null where the town stays flat.

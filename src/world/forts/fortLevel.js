@@ -47,11 +47,14 @@ export const keepLevel = (k) => (k <= 0 ? 0 : 0.2 + 4.4 * k);
 
 export class FortLevel {
   /**
-   * @param {object} o @param {any} o.plan the layout (vendor/fortsofdaggerfall/Layouts/<site>.json)
+   * @param {object} o
+   * @param {any} o.plan the layout (vendor/fortsofdaggerfall/Layouts/<site>.json)
    * @param {number} o.climate the location's climate base (CLIMATE_BASE_TYPES)
    * @param {number} o.locationId the location's id (its exterior header's LocationId)
    * @param {string} o.dungeonType the location's DungeonType name ('NoDungeon', 'OrcStronghold'...)
-   * @param {boolean} o.hasDungeon @param {string} o.regionName @param {number} o.mapId
+   * @param {boolean} o.hasDungeon
+   * @param {string} o.regionName
+   * @param {number} o.mapId
    * @param {Record<string, boolean>} [o.traps] the trap groups switched on (fortTrapSettings.js fortTrapFlags); none by default
    */
   constructor({ plan, climate, locationId, dungeonType, hasDungeon, regionName, mapId, traps = null }) {

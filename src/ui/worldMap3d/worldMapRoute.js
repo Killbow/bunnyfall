@@ -62,11 +62,18 @@ export function findRoadRoute(paths, w, h, from, to, { avoid = null } = {}) {
 /**
  * The places passed and the notes along a route: entering company land, a dangerous stretch, blighted land, an event at
  * a stop. Plain regions and plain stops carry no note.
- * @param {{ pts: number[] }} route @param {object} o @param {number} o.w @param {Uint8Array} o.region 255 = none
- * @param {(r: number) => string} o.regionName @param {(r: number) => ?{ name: string }} o.ownerOf
- * @param {?Uint8Array} [o.danger] 1 = a dangerous road pixel @param {?Uint8Array} [o.blight]
- * @param {Map<number, any>} o.placeAt pixel index -> place @param {(place: any) => Note[]} [o.eventsAt]
- * @param {(key: string, fallback: string, vars?: object) => string} [o.t] @returns {Stop[]}
+ * @param {{ pts: number[] }} route
+ * @param {object} o
+ * @param {number} o.w
+ * @param {Uint8Array} o.region 255 = none
+ * @param {(r: number) => string} o.regionName
+ * @param {(r: number) => ?{ name: string }} o.ownerOf
+ * @param {?Uint8Array} [o.danger] 1 = a dangerous road pixel
+ * @param {?Uint8Array} [o.blight]
+ * @param {Map<number, any>} o.placeAt pixel index -> place
+ * @param {(place: any) => Note[]} [o.eventsAt]
+ * @param {(key: string, fallback: string, vars?: object) => string} [o.t]
+ * @returns {Stop[]}
  */
 export function routeNotes(route, { w, region, regionName, ownerOf, danger = null, blight = null, placeAt, eventsAt = () => [], t = (_k, f, v = {}) => f.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? '')) }) {
   const out = []; const seen = new Set();

@@ -137,10 +137,13 @@ export function blightMask(model, outline) {
 
 /**
  * The trade layer: invested regions, the links between neighbouring invested regions, and the rumours heard.
- * @param {object} o @param {Set<number>} o.invested
+ * @param {object} o
+ * @param {Set<number>} o.invested
  * @param {{ city: number, goodId: string, demand: number, day: number }[]} o.rumors city is a mapId
- * @param {(mapId: number) => any} o.placeOfMapId @param {(goodId: string) => string} o.goodName
- * @param {{ adj: Set<number> }[]} o.regions @param {number} [o.today]
+ * @param {(mapId: number) => any} o.placeOfMapId
+ * @param {(goodId: string) => string} o.goodName
+ * @param {{ adj: Set<number> }[]} o.regions
+ * @param {number} [o.today]
  */
 export function tradeLayer({ invested, rumors, placeOfMapId, goodName, regions, today = 0 }) {
   const links = [];

@@ -234,7 +234,11 @@ export function bossWardBrokeLine(name, entity = null) {
 export const bossWrathLine = (name) => t('bossTraits.say.wrath', '{name} flies into a rage!', { name });
 
 /** @param {any} entity
- * @param {number} damage @param {string} kind @param {any} weapon @param {number|null} element @param {boolean} whole
+ * @param {number} damage
+ * @param {string} kind
+ * @param {any} weapon
+ * @param {number|null} element
+ * @param {boolean} whole
  * @param {((n: number) => void) | null} thorns */
 /** NET-13 (R5.1, F3): the share of a peer's blow of `kind` a foe's traits let land, the owner's bound on it
  *  (net/peerBlowLaw.js). By the kind alone (R5.1): a shaft on a blade-turning foe, any spell on a kit enemy with a

@@ -14,10 +14,17 @@
  * @typedef {{ ambient: readonly number[], fog: any, night: boolean, sky: boolean, gazing: boolean, lamp?: readonly number[] | LegendLampAt | null }} LegendStageLook
  * @typedef {{ yaw: number, pitch: number, eye: number[] }} LegendStageView
  * @typedef {{
- *   name: string, isHere: (loc: any) => boolean, hit: (r: any, blocks: any) => any, arriveYaw: number,
- *   look: LegendStageLook, ask: (ask: { part?: string|null }) => boolean, stand: (ctx: any, where: any) => void,
+ *   name: string,
+ *   isHere: (loc: any) => boolean,
+ *   hit: (r: any, blocks: any) => any,
+ *   arriveYaw: number,
+ *   look: LegendStageLook,
+ *   ask: (ask: { part?: string|null }) => boolean,
+ *   stand: (ctx: any, where: any) => void,
  *   frame: (where: any, at: number[]|null, view: LegendStageView) => void,
- *   swing?: (eye: number[], fwd: number[]) => void, press?: () => void, castRefusal?: () => string | null,
+ *   swing?: (eye: number[], fwd: number[]) => void,
+ *   press?: () => void,
+ *   castRefusal?: () => string | null,
  *   state: () => any,
  * }} LegendStageHost
  */
