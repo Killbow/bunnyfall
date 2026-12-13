@@ -256,8 +256,7 @@ export function createSceneFrame(shared) {
         // depth test.
         groundQueue.push(p);
         if (p.staticBatch) renderer.drawMesh(p.staticBatch, pixelMatrix, null);
-        for (const m of p.models) {
-          if (m._batched) continue;
+        for (const m of p.unbatchedModels) {
           const off = cullOn && aabbOutside(_planes, m._box, t[0], t[1], t[2]);
           if (off && !renderer.shadowReach(m._box, t[0], t[1], t[2])) continue;
           if (m._worldGen !== p._worldGen || !m._world) {
@@ -271,8 +270,8 @@ export function createSceneFrame(shared) {
         if (!p.deepWaters?.hide) renderer.recordShadowTerrain(p.dwTerrain ?? p.terrain, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4);
         if (p.terraceTops) renderer.recordShadowTerrain(p.terraceTops, pixelMatrix, snowCover.arrayOf(p.groundArchive), p.tilemapTex, 6.4);
         if (p.staticBatch) renderer.recordShadowMesh(p.staticBatch, pixelMatrix, null);
-        for (const m of p.models) {
-          if (m._batched || !renderer.shadowReach(m._box, t[0], t[1], t[2])) continue;
+        for (const m of p.unbatchedModels) {
+          if (!renderer.shadowReach(m._box, t[0], t[1], t[2])) continue;
           if (m._worldGen !== p._worldGen || !m._world) {
             m._world = multiply(pixelMatrix, m.local, m._world || new Float32Array(16));
             m._worldGen = p._worldGen | 0;

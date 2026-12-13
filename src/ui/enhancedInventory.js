@@ -24,7 +24,7 @@ import { hasDaggerfallArrows } from '../combat/fpArm.js';
 import { ARMOR_ENUM } from '../combat/enemyEquipment.js';
 import { inventoryItemImage, inventoryItemModel, templateByIndex, isAmmunition, templateLore } from '../items/itemTemplates.js';
 import { lookLine } from '../items/appearances.js';
-import { requestIcon, paperDollDataUrl, requestFittedPicture, requestFittedIcon, iconName, fittedImg } from './textureCanvas.js';
+import { requestIcon, paperDollDataUrl, requestFittedPicture, requestFittedIcon, fittedImg } from './textureCanvas.js';
 import { fateColumn, fateKey, ensureFateStyle, FATE_FACE_BOX } from './revenantFateView.js';
 import { SLOT_BOX, gridBox, wornBox, screenDpr } from './iconFit.js';
 import { requestModelIconUrl } from './modelIcon.js';
@@ -273,8 +273,8 @@ export function linePictureUrl(line, { scale = 2, onReady = null } = {}) {
 
 export function linePicture(line, { box, onReady = null, snap = true } = /** @type {any} */ ({})) {
   if (!line.image && line.model == null) return null;
-  const name = line.image ? iconName(line.image.archive, line.image.record, line.image.dye, line.image.dyeTarget) : `model${line.model}`;
-  return requestFittedPicture(name, (wake) => linePictureUrl(line, { scale: 1, onReady: wake }), { box, dpr: screenDpr(), onReady, snap });
+  if (line.image) return requestFittedIcon(line.image.archive, line.image.record, { box, dpr: screenDpr(), dye: line.image.dye, dyeTarget: line.image.dyeTarget, onReady, snap });
+  return requestFittedPicture(`model${line.model}`, (wake) => linePictureUrl(line, { scale: 1, onReady: wake }), { box, dpr: screenDpr(), onReady, snap });
 }
 
 /**

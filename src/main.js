@@ -87,10 +87,8 @@ async function boot() {
     // Clear stale door keys, then publish, so a stale URL never reaches the online lane.
     for (const k of BOOT_DOOR_KEYS) params.delete(k);
     publishBootParams(params);
-    const { runEnhancedMenu } = await import('./ui/enhancedMenu.js');
-    const { runCinematicFrontDoor } = await import('./ui/introScreen.js');
-    const [{ attachMenuPad }, { padDoorCursorLaw }, { GAUNTLET_POINT }] = await Promise.all([
-      import('./ui/menuPad.js'), import('./ui/padCursor.js'), import('./ui/plusCursor.js'),
+    const [{ runEnhancedMenu }, { runCinematicFrontDoor }, { attachMenuPad }, { padDoorCursorLaw }, { GAUNTLET_POINT }] = await Promise.all([
+      import('./ui/enhancedMenu.js'), import('./ui/introScreen.js'), import('./ui/menuPad.js'), import('./ui/padCursor.js'), import('./ui/plusCursor.js'),
     ]);
     const detachMenuPad = attachMenuPad({ cursor: { law: padDoorCursorLaw, art: GAUNTLET_POINT } });
     import('./ui/uiClickSound.js').then((m) => m.wakeUiClickSound(getBytes)).catch(() => {});

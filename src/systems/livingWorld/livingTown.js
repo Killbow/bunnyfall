@@ -986,8 +986,6 @@ export class LivingTown {
     // Stands are read after this beat's deal above; reading them first places an arriving street by the last beat's
     // circles.
     for (const res of alive) {
-      const at = this.entryOf(res, t);
-      if (!at) continue;
       const w = this.where(res, t, false);
       if (!w) continue;
       if (w.pending) { const gap = walkGap(w.e, playerPos); if (gap < LIVING_RANGE + WALK_STRAY_M) pending.push({ res, gap }); continue; }

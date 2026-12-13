@@ -73,59 +73,101 @@ const iconKey = (archive, record, scale, dye, dyeTarget) => {
 
 let _iconsGen = '';
 const iconsGeneration = () => `${dfmodGeneration()}:${studioGeneration()}`;
-export function requestIcon(archive, record, { scale = 2, onReady = null, dye = null, dyeTarget = null } = {}) {
-  if (!Number.isInteger(archive) || !Number.isInteger(record) || record < 0) return null;
-  if (_iconsGen !== iconsGeneration()) { icons.clear(); _iconsGen = iconsGeneration(); }
+export const ICON_CACHE_MAX = 600;
+export const ICON_CACHE_BYTES = 24 * 1024 * 1024;
+let iconCount = 0;
+let iconBytes = 0;
+function clearIcons() { icons.clear(); iconCount = 0; iconBytes = 0; }
+// Least recently used first. A null entry is in flight and stays; the newest entry is never dropped.
+function trimIcons() {
+  for (const [k, v] of icons) {
+    if (iconCount <= 1 || (iconCount <= ICON_CACHE_MAX && iconBytes <= ICON_CACHE_BYTES)) break;
+    if (v === null) continue;
+    iconBytes -= v.length; iconCount--;
+    icons.delete(k);
+  }
+}
+export const _iconCacheSize = () => ({ count: iconCount, bytes: iconBytes });
+
+let _decodeForTests = null;
+export function _setIconDecoderForTests(fn) { _decodeForTests = fn ?? null; }
+const decoding = new Map();
+
+/** The icon as a canvas, or null when it cannot be drawn. Never encodes a picture. */
+function decodeIconCanvas(archive, record, { scale = 2, dye = null, dyeTarget = null } = {}) {
+  if (_decodeForTests) return Promise.resolve(_decodeForTests(archive, record, { scale, dye, dyeTarget }));
   const token = dyeToken(dye);
-  const key = iconKey(archive, record, scale, dye, dyeTarget);
-  if (icons.has(key)) { hear(waiting.get(key), onReady); return icons.get(key); }
-  // A null entry marks the record in flight, so a repaint does not start a second decode.
-  icons.set(key, null);
-  const wake = new Set(onReady ? [onReady] : []);
-  waiting.set(key, wake);
-  /** @type {() => void} */ let settle = () => {};
-  settling.set(key, new Promise((res) => { settle = res; }));
-  const landed = (url) => { icons.set(key, url); waiting.delete(key); settling.delete(key); settle(); wakeAll(wake); };
-  const missed = () => { waiting.delete(key); settling.delete(key); settle(); };
   // Vendored archives have no TEXTURE file, so the classic read below would cache a permanent miss.
   if (isVendorArchive(archive)) {
-    if (record >= vendorRecordCount(archive)) { console.warn(`[icons] vendored archive ${archive} has no record ${record}`); missed(); return null; }
-    preloadTextureRecord(archive, record, 0, 'Albedo', dye).then((img) => {
-      if (!img) { console.warn(`[icons] vendored ${archive}_${record}-0${token ? `_${token}` : ''} would not decode`); missed(); return; }
-      const canvas = color32Canvas(img, { scale });
-      if (!canvas) { missed(); return; }
-      landed(canvas.toDataURL('image/png'));
-    }).catch((e) => { missed(); console.warn(`[icons] vendored ${archive}_${record}-0 would not load`, e); });
-    return null;
+    if (record >= vendorRecordCount(archive)) { console.warn(`[icons] vendored archive ${archive} has no record ${record}`); return Promise.resolve(null); }
+    return preloadTextureRecord(archive, record, 0, 'Albedo', dye).then((img) => {
+      if (!img) { console.warn(`[icons] vendored ${archive}_${record}-0${token ? `_${token}` : ''} would not decode`); return null; }
+      return color32Canvas(img, { scale });
+    }).catch((e) => { console.warn(`[icons] vendored ${archive}_${record}-0 would not load`, e); return null; });
   }
   const swap = hasTextureReplacement(archive, record, 0, 'Albedo', dye)
     ? preloadTextureRecord(archive, record, 0, 'Albedo', dye).catch(() => null)
     : Promise.resolve(null);
-  swap.then((img) => {
-    if (img) {
-      const canvas = color32Canvas(img, { scale });
-      if (!canvas) { missed(); return; }
-      landed(canvas.toDataURL('image/png'));
-      return;
-    }
+  return swap.then((img) => {
+    if (img) return color32Canvas(img, { scale });
     return getArchive(archive).then((got) => {
-    if (!got) { missed(); return; }
-    try {
-      if (record >= got.file.recordCount) {
-        console.warn(`[icons] ${texName(archive)} has no record ${record}`);
-        missed();
-        return;
+      if (!got) return null;
+      try {
+        if (record >= got.file.recordCount) {
+          console.warn(`[icons] ${texName(archive)} has no record ${record}`);
+          return null;
+        }
+        const bmp = changeDyeBitmap(changeMask(got.file.getDFBitmap(record, 0)), dye, dyeTarget);
+        const rgb = (i) => { const c = got.palette.get(i); return [c.r, c.g, c.b]; };
+        return bitmapCanvas(bmp, rgb, { scale });
+      } catch (e) {
+        console.warn(`[icons] ${texName(archive)} record ${record} would not draw`, e);
+        return null;
       }
-      const bmp = changeDyeBitmap(changeMask(got.file.getDFBitmap(record, 0)), dye, dyeTarget);
-      const rgb = (i) => { const c = got.palette.get(i); return [c.r, c.g, c.b]; };
-      const canvas = bitmapCanvas(bmp, rgb, { scale });
-      if (!canvas) { missed(); return; }
-      landed(canvas.toDataURL('image/png'));
-    } catch (e) {
-      missed();
-      console.warn(`[icons] ${texName(archive)} record ${record} would not draw`, e);
-    }
     });
+  }).catch((e) => { console.warn(`[icons] ${archive}_${record} would not draw`, e); return null; });
+}
+
+// Callers that fit one icon at several sizes at once share one decode.
+function sharedIconCanvas(archive, record, opts) {
+  const key = iconKey(archive, record, opts.scale ?? 2, opts.dye ?? null, opts.dyeTarget ?? null);
+  let p = decoding.get(key);
+  if (!p) {
+    p = decodeIconCanvas(archive, record, opts).finally(() => { if (decoding.get(key) === p) decoding.delete(key); });
+    decoding.set(key, p);
+  }
+  return p;
+}
+
+export function requestIcon(archive, record, { scale = 2, onReady = null, dye = null, dyeTarget = null } = {}) {
+  if (!Number.isInteger(archive) || !Number.isInteger(record) || record < 0) return null;
+  if (_iconsGen !== iconsGeneration()) { clearIcons(); _iconsGen = iconsGeneration(); }
+  const key = iconKey(archive, record, scale, dye, dyeTarget);
+  if (icons.has(key)) {
+    const url = icons.get(key);
+    if (url !== null) { icons.delete(key); icons.set(key, url); }
+    hear(waiting.get(key), onReady);
+    return url;
+  }
+  // A null entry marks the record in flight, so a repaint does not start a second decode.
+  icons.set(key, null);
+  const wake = new Set(onReady ? [onReady] : []);
+  waiting.set(key, wake);
+  /** @type {(url: string|null) => void} */ let settle = () => {};
+  settling.set(key, new Promise((res) => { settle = res; }));
+  const landed = (url) => {
+    const was = icons.get(key);
+    if (typeof was === 'string') { iconBytes -= was.length; iconCount--; }
+    icons.delete(key);
+    icons.set(key, url);
+    iconBytes += url.length; iconCount++;
+    trimIcons();
+    waiting.delete(key); settling.delete(key); settle(url); wakeAll(wake);
+  };
+  const missed = () => { waiting.delete(key); settling.delete(key); settle(null); };
+  decodeIconCanvas(archive, record, { scale, dye, dyeTarget }).then((canvas) => {
+    if (!canvas) { missed(); return; }
+    landed(canvas.toDataURL('image/png'));
   }).catch((e) => { missed(); console.warn(`[icons] ${archive}_${record} would not draw`, e); });
   return null;
 }
@@ -146,6 +188,11 @@ function trimFitted() {
   }
 }
 
+function fitDrawn(src, opts) {
+  const out = fitCanvas(src, opts);
+  return out ? { src: out.canvas.toDataURL('image/png'), w: out.cssW, h: out.cssH, smooth: out.smooth } : null;
+}
+
 async function fitUrl(url, opts) {
   if (typeof Image === 'undefined' || typeof document === 'undefined') return null;
   const pic = new Image();
@@ -157,17 +204,17 @@ async function fitUrl(url, opts) {
   const ctx = src.getContext('2d');
   if (!ctx || !(src.width > 0) || !(src.height > 0)) return null;
   ctx.drawImage(pic, 0, 0);
-  const out = fitCanvas(src, opts);
-  return out ? { src: out.canvas.toDataURL('image/png'), w: out.cssW, h: out.cssH, smooth: out.smooth } : null;
+  return fitDrawn(src, opts);
 }
 
 /**
  * @param {string} name
  * @param {(onReady: (() => void)|null) => string|null} ask
- * @param {{ box: number, dpr?: number, cap?: number, trim?: boolean, snap?: boolean, onReady?: (() => void)|null }} opts
+ * @param {{ box: number, dpr?: number, cap?: number, trim?: boolean, snap?: boolean, onReady?: (() => void)|null, source?: (() => Promise<any>)|null }} opts
+ * `source` yields a canvas to fit directly, so no picture is encoded on the way.
  */
-export function requestFittedPicture(name, ask, { box, dpr = 1, cap = ICON_CAP, trim = true, snap = true, onReady = null } = /** @type {any} */ ({})) {
-  if (!(box > 0) || typeof ask !== 'function') return null;
+export function requestFittedPicture(name, ask, { box, dpr = 1, cap = ICON_CAP, trim = true, snap = true, onReady = null, source = null } = /** @type {any} */ ({})) {
+  if (!(box > 0) || (typeof ask !== 'function' && typeof source !== 'function')) return null;
   if (_fittedGen !== iconsGeneration()) { fitted.clear(); fitWaiting.clear(); fittedBytes = 0; _fittedGen = iconsGeneration(); }
   const r = clampDpr(dpr);
   const key = `${name}@${box}x${r}c${cap}${trim ? '' : 'w'}${snap ? '' : 'nosnap'}`;
@@ -177,19 +224,25 @@ export function requestFittedPicture(name, ask, { box, dpr = 1, cap = ICON_CAP, 
   const wake = new Set(onReady ? [onReady] : []);
   fitWaiting.set(key, wake);
   const gen = _fittedGen;
+  const keep = (pic) => {
+    fitWaiting.delete(key);
+    if (gen !== _fittedGen) { wakeAll(wake); return; }
+    if (!pic) return;
+    fittedBytes += picBytes(pic) - picBytes(fitted.get(key));
+    fitted.delete(key);
+    fitted.set(key, pic);
+    trimFitted();
+    wakeAll(wake);
+  };
+  if (source) {
+    source().then((canvas) => keep(canvas ? fitDrawn(canvas, { box, dpr: r, cap, trim, snap }) : null),
+      (e) => { fitWaiting.delete(key); console.warn(`[icons] ${name} would not fit its slot`, e); });
+    return null;
+  }
   const make = () => {
     const url = ask(null);
     if (!url) { if (fitted.get(key) === null) fitted.delete(key); fitWaiting.delete(key); wakeAll(wake); return; }
-    fitUrl(url, { box, dpr: r, cap, trim, snap }).then((pic) => {
-      fitWaiting.delete(key);
-      if (gen !== _fittedGen) { wakeAll(wake); return; }
-      if (!pic) return;
-      fittedBytes += picBytes(pic) - picBytes(fitted.get(key));
-      fitted.delete(key);
-      fitted.set(key, pic);
-      trimFitted();
-      wakeAll(wake);
-    }, (e) => { fitWaiting.delete(key); console.warn(`[icons] ${name} would not fit its slot`, e); });
+    fitUrl(url, { box, dpr: r, cap, trim, snap }).then(keep, (e) => { fitWaiting.delete(key); console.warn(`[icons] ${name} would not fit its slot`, e); });
   };
   if (ask(make)) make();
   return null;
@@ -203,10 +256,10 @@ export function iconName(archive, record, dye = null, dyeTarget = null) {
   return `${archive}_${record}${token ? `_${token}` : ''}${dyed ? `_t${dyeTarget}d${dye}` : ''}`;
 }
 
-export function requestFittedIcon(archive, record, { box, dpr = 1, cap = ICON_CAP, dye = null, dyeTarget = null, onReady = null } = /** @type {any} */ ({})) {
+export function requestFittedIcon(archive, record, { box, dpr = 1, cap = ICON_CAP, dye = null, dyeTarget = null, onReady = null, snap = true } = /** @type {any} */ ({})) {
   if (!Number.isInteger(archive) || !Number.isInteger(record) || record < 0) return null;
-  return requestFittedPicture(iconName(archive, record, dye, dyeTarget),
-    (wake) => requestIcon(archive, record, { scale: 1, dye, dyeTarget, onReady: wake }), { box, dpr, cap, onReady });
+  return requestFittedPicture(iconName(archive, record, dye, dyeTarget), null,
+    { box, dpr, cap, onReady, snap, source: () => sharedIconCanvas(archive, record, { scale: 1, dye, dyeTarget }) });
 }
 
 export function fittedImg(pic) {
@@ -232,8 +285,7 @@ export async function loadIcon(archive, record, { scale = 2, dye = null, dyeTarg
   if (already) return already;
   const key = iconKey(archive, record, scale, dye, dyeTarget);
   // A mod picture decodes after a classic read would finish, so wait for it to land or miss.
-  await settling.get(key);
-  return icons.get(key) ?? null;
+  return (await settling.get(key)) ?? null;
 }
 
 let dollCache = null;
