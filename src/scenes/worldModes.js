@@ -12904,6 +12904,9 @@ export function createWorldModes(host) {
     // says where and hands no door that could only say no.
     canFindPlace: host.questCanFindPlace,
     currentLocationName: host.questLocationName,
+    questTravel: host.questTravel,   // the Quests window's distance and heading
+    partyMembers: host.partyMembers,
+    shareQuest: host.shareQuest,
   });
 
   const interiorKeyCtx = {

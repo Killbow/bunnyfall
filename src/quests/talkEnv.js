@@ -10,11 +10,12 @@ import { quietText } from '../ui/questLens.js';
 import { t } from '../ui/textManager.js';
 import { Symbol as QuestSymbol } from '../systems/quest/symbol.js';
 import { hostGroupFor } from './groupTalk.js';
+import { noteTalkFace } from './giverFaces.js';
 
 /** @type {{ archive: string, record: number }|null} */
 let _clickedFace = null;
 /** The face of the NPC just clicked, read by the conversation it opens. @param {{ archive: string, record: number }|null} face */
-export function noteClickedFace(face) { _clickedFace = face ?? null; }
+export function noteClickedFace(face) { _clickedFace = face ?? null; noteTalkFace(_clickedFace); }
 
 /**
  * @param {any} machine the quest machine
