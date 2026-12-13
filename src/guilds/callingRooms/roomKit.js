@@ -18,7 +18,7 @@ export function chooseRegion(api, lines, regions, pick, page = 0) {
   const per = 8, pages = Math.max(1, Math.ceil(regions.length / per)), p = ((page % pages) + pages) % pages;
   const shown = regions.slice(p * per, p * per + per);
   const opts = numbered(shown.map((r) => ({ label: api.regionName(r), action: () => pick(r) })));
-  if (pages > 1) opts.push({ code: 'KeyN', label: t('calling.pick.next', `N: more (${p + 1}/${pages})`), action: () => chooseRegion(api, lines, regions, pick, p + 1) });
+  if (pages > 1) opts.push({ code: 'KeyN', label: t('calling.pick.next', 'N: more ({page}/{pages})', { page: p + 1, pages }), action: () => chooseRegion(api, lines, regions, pick, p + 1) });
   api.dialog(lines, opts);
 }
 

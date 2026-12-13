@@ -68,11 +68,11 @@ function stoneDialog(api) {
   if (!work) { api.dialog(offlineLines()); return; }
   const w = councilWork(work.work);
   const lines = [
-    t('calling.orc.week', `This week's Work: ${w?.name ?? work.work}, called on the ${w?.calls ?? 'Council'}. ${work.done ? 'Done.' : `${work.filled} of ${work.units} given.`}`),
+    (work.done ? t('calling.orc.weekDone', 'This week\'s Work: {name}, called on the {calls}. Done.', { name: w?.name ?? work.work, calls: w?.calls ?? 'Council' }) : t('calling.orc.week', 'This week\'s Work: {name}, called on the {calls}. {filled} of {units} given.', { name: w?.name ?? work.work, calls: w?.calls ?? 'Council', filled: work.filled, units: work.units })),
     t('calling.orc.votes', 'Hammers on the Stone for next week:'),
     ...WORKS.map((x, i) => `${i + 1}. ${x.name}: ${work.tally?.[x.key] ?? 0}`),
   ];
-  api.dialog(lines, numbered(WORKS.map((x) => ({ label: t('calling.orc.vote', `lay your hammer on ${x.name}`), action: () => api.act({ act: 'vote', work: x.key }).then((d) => d && stoneDialog(api)) }))));
+  api.dialog(lines, numbered(WORKS.map((x) => ({ label: t('calling.orc.vote', 'lay your hammer on {name}', { name: x.name }), action: () => api.act({ act: 'vote', work: x.key }).then((d) => d && stoneDialog(api)) }))));
 }
 function forgeDialog(api) {
   const work = workOf(api);
@@ -80,7 +80,7 @@ function forgeDialog(api) {
   const w = councilWork(work.work);
   if (!w || work.done) { api.dialog([t('calling.orc.rest', 'This week\'s Work is done. The forge rests until the vote.'), ...logLines(work, 4)]); return; }
   const left = work.units - work.filled, give = (n) => () => api.act({ act: 'give', units: n }).then((d) => d && forgeDialog(api));
-  api.dialog([t('calling.orc.give', `${w.name} needs ${left} more ${w.needs} from the Company Stores.`), ...logLines(work, 3)],
+  api.dialog([t('calling.orc.give', '{name} needs {left} more {needs} from the Company Stores.', { name: w.name, left, needs: w.needs }), ...logLines(work, 3)],
     numbered([{ label: 'give 10', action: give(10) }, { label: 'give 50', action: give(50) }, { label: `give all ${left}`, action: give(left) }]));
 }
 
@@ -121,7 +121,7 @@ export const ORC_ROOM = Object.freeze({
     if (key === MODEL) {
       const work = workOf(api);
       const stage = work?.stage ?? 0, next = STRONGHOLD_STAGES[stage + 1];
-      api.dialog([t('calling.orc.model', `Reytry, carved in stone: ${STRONGHOLD_STAGES[stage]}.`), next ? t('calling.orc.next', `The next Mountain the Council finishes adds ${next.toLowerCase()}.`) : t('calling.orc.done', 'A stronghold that answers to nobody.')]);
+      api.dialog([t('calling.orc.model', 'Reytry, carved in stone: {stage}.', { stage: STRONGHOLD_STAGES[stage] }), next ? t('calling.orc.next', 'The next Mountain the Council finishes adds {next}.', { next: next.toLowerCase() }) : t('calling.orc.done', 'A stronghold that answers to nobody.')]);
       return true;
     }
     return false;
