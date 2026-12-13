@@ -139,6 +139,16 @@ export class Quest {
     return result;
   }
 
+  /**
+   * Whether QUEST_MESSAGES' classic roles apply to this quest's message numbers. A quest file's story (one that sets
+   * `qs.stage`, src/quests/actions.js) numbers its messages freely from 1001 and shows them with its own `say`, so its
+   * 1004 is a story line, not the QuestComplete box a `give pc` reward would show again at the end.
+   */
+  get usesMessageRoles() { return !this.qs?.stage; }
+
+  /** The message in a classic role (QUEST_MESSAGES), or null where the quest's numbers carry no roles. */
+  getRoleMessage(messageID) { return this.usesMessageRoles ? this.getMessage(messageID) : null; }
+
   localizeDisplayName(name) {
     if (this.ownDisplayName === undefined) this.ownDisplayName = this.displayName;
     this.displayName = name || this.ownDisplayName;
@@ -272,9 +282,9 @@ export class Quest {
     this.questTombstoned = true;
     this.questComplete = true;
     this.questTombstoneTime = this.nowSeconds?.() ?? 0;
-    const messageRumors = this.getMessage(this.questSuccess
+    const messageRumors = this.getRoleMessage(this.questSuccess
       ? QUEST_MESSAGES.RumorsPostSuccess : QUEST_MESSAGES.RumorsPostFailure);
-    const messageQuestor = this.getMessage(this.questSuccess
+    const messageQuestor = this.getRoleMessage(this.questSuccess
       ? QUEST_MESSAGES.QuestorPostSuccess : QUEST_MESSAGES.QuestorPostFailure);
     if (messageRumors) this.hooks?.addProgressRumor?.(this.uid, messageRumors);
     if (messageQuestor) this.hooks?.addQuestorPostMessage?.(this.uid, messageQuestor);
