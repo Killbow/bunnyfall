@@ -1631,6 +1631,15 @@ export class Collider {
     }
     if (feet[1] < floor + SKIN && !(dy > 0 && feet[1] >= floor)) {
       if (dy <= 0) out.grounded = true;
+      // Undo the lift when it pushes the body more than CAPSULE_RADIUS into a mesh and deeper than it started;
+      // a body already touching a mesh keeps walking out of it.
+      if (floor - feet[1] > SKIN) {
+        const pen = this.penetrationAt([feet[0], floor, feet[2]], height);
+        if (pen > CAPSULE_RADIUS && pen > this.penetrationAt([beforeX, entryY, beforeZ], height) + SKIN) {
+          feet[0] = beforeX; feet[1] = entryY; feet[2] = beforeZ;
+          return out;
+        }
+      }
       feet[1] = floor;
     }
     return out;

@@ -13,6 +13,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Scenes with no lanterns or torches lit now skip per-light grid updates.
 - Changed: The main game canvas is now opaque, allowing the system to present it without blending it with the page.
 - Fixed: Fast travel no longer mistakes plank steps on sloped mountain bridges for walls, which caused travelers to steer into the side rail and stop.
+- Fixed: Walking under big rock formations in the mountains no longer lifts you into the rock, and edge rocks now sit on the neighboring ground.
 - New: Forts of Daggerfall traps (off for now, each group with its own setting). Turned on, raider forts can have murder holes over the gate, rotten wall walks and floorboards, caltrops, barrels rolled down the wall stair, dart plates, hanging logs and powder kegs you can use against the garrison, and a hidden cache behind a false wall. Forts get back ways in (posterns, ropes, breaches), styled cellar entrances that may be boarded shut, a portcullis worked from winches, and ladders that can snap. Hidden plates can be noticed when near, and disarmed in Steal mode.
 
 ## 2026-12-12

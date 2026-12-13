@@ -49,6 +49,7 @@ import { townTerraces, terraceSite, cellHolds, raiseTerraces, carveTerraces, ter
 import { rockPickOf } from './rockPaint.js';
 import { takesFormation, formationAt } from './rockFormations.js';
 import { placeCrossings } from './riverCrossings.js';
+import { crossingGroundAt } from './crossingPlan.js';
 import { riversOnField, waterNear, waterInBox, buildRiverSnowMask } from './riverField.js';   // WILD LANDS
 import { placeLandRocks } from './landRocks.js';
 import { standLandmarks, landmarkBlocksPick, BENCH_MODEL, inLandmarkClearing } from './landmarks/landmarkPixel.js';
@@ -833,6 +834,8 @@ export function createPixelBuild(host) {
       if (place.stopped) console.warn(`[wod] pixel ${key}: a negative model name stopped the loader here, as uint.Parse throws in the C#`);
       const wodBucket = onFloatingFrame(host.state, ((o) => () => host.state.pixelTranslation(px, py, o))([0, 0, 0]));
       const groundAt = (x, z) => surfaceHeightAt(samples, Math.max(0, Math.min(TERRAIN_SIZE, x)), Math.max(0, Math.min(TERRAIN_SIZE, z)));
+      // Read the neighboring square's ground past the edge.
+      const formationGround = crossingGroundAt(px, py, samples, host.woods, host.landformsHere);
       // Every formation is asked for before the first is placed, so the workers build them side by side.
       const pieces = [];
       for (const m of supportsFirst(place.models)) {
@@ -840,7 +843,7 @@ export function createPixelBuild(host) {
         if (!gpu) continue;
         const raw = cpuModels.get(m.modelId), box = transformedAabb(archAabb(m.modelId, raw.positions), m.matrix);
         const formed = !!rock && rockPick(m.pick) && takesFormation(m.modelId, box);
-        const f = formed ? formationAt(box, rock[0], groundAt, px, py) : null;
+        const f = formed ? formationAt(box, rock[0], formationGround, px, py) : null;
         f?.catch(() => {});   // a build that throws first leaves the rest unread; each is awaited below
         pieces.push({ m, gpu, raw, box, formed, f });
         if (formed) await breather.breathe();
