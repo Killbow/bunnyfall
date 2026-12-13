@@ -45,6 +45,11 @@ export const MINE_TEXT = Object.freeze({
   // BUNNYFALL (2026-12-03, deep caverns): a rock wall across a cavern tunnel
   rock: () => t('mine.rock', 'Loose rock'),
   rockHint: () => t('mine.rockHint', 'Break it with a melee weapon'),
+  // BUNNYFALL (2026-12-12, depth tiers): a Society seal into the Deep workings or the Abyss (mineTiers.js)
+  seal: (/** @type {number} */ tier) => (tier >= 2 ? t('mine.sealAbyssTitle', 'Society seal: the Abyss') : t('mine.sealDeepTitle', 'Society seal: the Deep workings')),
+  sealHint: (/** @type {number} */ tier) => (tier >= 2
+    ? t('mine.sealAbyssHint', 'Opens for a miner with the Rockbreaker upgrade')
+    : t('mine.sealDeepHint', 'Opens for a miner with the Iron braces upgrade')),
   // BUNNYFALL (2026-12-03, deep caverns): rope shortcuts (mineRopes.js)
   ropeDown: MINE_ROPE_TEXT.ropeDown,
   ropeUp: MINE_ROPE_TEXT.ropeUp,
@@ -133,6 +138,9 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     ctx.dynamicDraws?.push(...ropeDraws);
   }
   const fade = fadeSheet();
+  // BUNNYFALL (2026-12-12, depth tiers): a rock's seal tier (0: a plain rock), and its hover plaque
+  const sealOf = (/** @type {number} */ i) => Number(layout?.rocks?.[i]?.seal) || 0;
+  const rockName = (/** @type {number} */ i) => { const seal = sealOf(i); return seal ? { title: MINE_TEXT.seal(seal), subs: [MINE_TEXT.sealHint(seal)] } : { title: MINE_TEXT.rock(), subs: [MINE_TEXT.rockHint()] }; };
   function standRigs(/** @type {any[]} */ drills) {
     const ctx = standCtx;
     if (!ctx || !layout || !renderer?.createMesh) return;
@@ -291,7 +299,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     // BUNNYFALL (2026-12-03, deep caverns): a cavern's rope shortcuts
     ropes = layout.halls?.length ? createMineRopes({ layout, send: (k, f) => doors?.send?.(k, f) === true, moveTo: (feet) => moveTo?.(feet) === true, widowDead: () => bossPh === 'dead' }) : null;
     ctx.addActivationTargets?.(() => [...targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))), ...(ropes?.targets() ?? []), ...(widowStand?.targets() ?? [])]);
-    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? { title: MINE_TEXT.rock(), subs: [MINE_TEXT.rockHint()] } : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : key.startsWith(WIDOW_KEY) ? widowStand?.name(key) ?? null : client?.name(key) ?? null));
+    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? rockName(Number(key.slice(ROCK_KEY.length))) : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : key.startsWith(WIDOW_KEY) ? widowStand?.name(key) ?? null : client?.name(key) ?? null));
     // BUNNYFALL (2026-12-03, cavern shapes): the enhanced-AI bake leaves the breakable rock walls out of its soup (a wall
     // would end the walking map at the first one) and keeps every hall, where this mine's own foes stand (ai/navHints.js)
     if (layout.gen === 'cavern') {
@@ -402,7 +410,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     rigs: () => [...rigs.keys()],
     struck: (/** @type {any} */ node) => client?.struck(node),
     press: (/** @type {string} */ key, mode = 'grab') => {
-      if (key.startsWith(ROCK_KEY)) { say?.(MINE_TEXT.rockHint()); return !!client; }
+      if (key.startsWith(ROCK_KEY)) { const seal = sealOf(Number(key.slice(ROCK_KEY.length))); say?.(seal ? MINE_TEXT.sealHint(seal) : MINE_TEXT.rockHint()); return !!client; }
       if (key.startsWith(ROPE_KEY)) { ropes?.press(key); return !!client; }
       if (key.startsWith(WIDOW_KEY)) { widowStand?.press(key); return !!client; }
       void client?.press(key, mode); return !!client;

@@ -1,7 +1,8 @@
 // @ts-check
-import { ladderPropK, ladderRockK, ladderDeep } from './mineLadder.js';
+import { ladderPropK, ladderRockK, ladderDeep, ladderRung } from './mineLadder.js';
+import { MINE_TIER_LAW, tierOfRegion, sealOpensFor } from './mineTiers.js';
 import { mineLayout } from './mineLayout.js';
-import { mineNextReset } from './mineResets.js';
+import { mineNextReset, mineIsCavern } from './mineResets.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { ROCK_STAB_COST, ROCK_NOISE, rockDamage } from './mineRocks.js';
 import { mineTraitKOf } from './mineTraits.js';
@@ -71,13 +72,17 @@ function cavernOf(/** @type {MineState} */ st) {
     L.sections.forEach((s, si) => s.chambers.forEach((c, ci) => at.set(c.id, [si, ci])));
     const rocks = (L.rocks ?? []).map((/** @type {any} */ q) => {
       const t = L.tunnels[q.tunnel], ends = [at.get(t?.to), at.get(t?.from)].filter((e) => e && e[0] === q.s);
-      return { s: q.s, c: ends[0]?.[1] ?? 0 };
+      return { s: q.s, c: ends[0]?.[1] ?? 0, seal: q.seal ?? 0, hp: q.hp };
     });
     r = { rocks, halls: (L.halls ?? []).length };
     _rocks.clear(); _rocks.set(key, r);
   }
   return r;
 }
+
+// BUNNYFALL (2026-12-12, depth tiers): what section `s`'s tier adds (mineTiers.js); a dome is all Upper
+// (from the state's own section count, so no plan is built on every word)
+const tierLaw = (/** @type {MineState} */ st, /** @type {number} */ s) => MINE_TIER_LAW[mineIsCavern(st.reset) ? tierOfRegion(s, st.stab.length) : 0];
 
 const _holes = new Map();
 function holesOf(/** @type {MineState} */ st) {
@@ -93,15 +98,21 @@ function noise(/** @type {MineState} */ st, /** @type {number} */ s, /** @type {
   while (alarm[s] >= MINE_ALARM.wave) {
     alarm[s] -= MINE_ALARM.wave;
     st.waves = (st.waves ?? 0) + 1;
-    out.push(`wave:${s}:${c}:${Math.min(MINE_WAVE_MAX, k.wave + Math.min(MINE_ALARM.most, MINE_ALARM.first + Math.floor((st.waves - 1) / 2)))}`);
+    out.push(`wave:${s}:${c}:${Math.min(MINE_WAVE_MAX, k.wave + tierLaw(st, s).wave + Math.min(MINE_ALARM.most, MINE_ALARM.first + Math.floor((st.waves - 1) / 2)))}`);
   }
+}
+// BUNNYFALL (2026-12-12, depth tiers): the rocks' hit points, a newer plan's extra rocks (kept last) at their full
+// hit points, so a state saved under an older plan still answers for every rock
+function rocksOf(/** @type {MineState} */ st) {
+  const have = st.rocks ?? [], L = cavernOf(st).rocks;
+  return have.length >= L.length ? have : [...have, ...L.slice(have.length).map((q) => q.hp)];
 }
 const valid = (/** @type {any} */ st, /** @type {any} */ s, /** @type {any} */ c) => Number.isSafeInteger(s) && Number.isSafeInteger(c) && s >= 0 && s < st.stab.length && c >= 0 && c < st.weak[s].length;
 const propped = (/** @type {MineState} */ st, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ w) => st.props.some((p) => p.s === s && p.c === c && p.w === w);
 
 // BUNNYFALL (2026-12-12, mine traits): a Brittle mine wears faster, a Settled one slower (mineTraits.js wear)
 const rockWear = (/** @type {MineState} */ st, /** @type {number} */ s, /** @type {number} */ c) =>
-  mineTraitKOf(st.mine, st.reset).wear * MINE_COST.weakMult ** st.weak[s][c].filter((w) => !propped(st, s, c, w)).length;
+  mineTraitKOf(st.mine, st.reset).wear * tierLaw(st, s).wear * MINE_COST.weakMult ** st.weak[s][c].filter((w) => !propped(st, s, c, w)).length;
 
 function warningsOf(/** @type {number} */ level, /** @type {number} */ to) {
   const events = [];
@@ -157,7 +168,7 @@ export function stepMine(state, op, nowS) {
     if (op.present && Number(op.roll) < stray) {
       const slots = st.walls.flatMap((cs, s) => cs.map((_, c) => [s, c]));
       const [s, c] = slots[Math.min(slots.length - 1, Math.floor(Math.max(0, Number(op.pick) || 0) * slots.length))];
-      if (!/** @type {any[]} */ (st.lamps).some((l) => l.s === s && l.c === c)) events.push(`stray:${s}:${c}:${Number(op.roll) < stray * MINE_STRAY.pair ? 2 : 1}`);
+      if (!/** @type {any[]} */ (st.lamps).some((l) => l.s === s && l.c === c)) events.push(`stray:${s}:${c}:${(Number(op.roll) < stray * MINE_STRAY.pair ? 2 : 1) + tierLaw(st, s).stray}`);
     }
     return { state: st, events: denCalm(st, events) };
   }
@@ -264,13 +275,23 @@ function stopped(st, here, hole, nowS, by) {
  * @param {(e: string) => any} none
  */
 function smashOp(state, op, nowS, none) {
-  const rocks = state.rocks ?? [], r = op.r;
+  const rocks = rocksOf(state), r = op.r;
   if (!Number.isSafeInteger(r) || r < 0 || r >= rocks.length) return none('no-rock');
   if (rocks[r] <= 0) return none('broken');
   const where = cavernOf(state).rocks[r];
   if (!where || where.s >= state.stab.length) return none('no-rock');
   const { s, c } = where;
+  // BUNNYFALL (2026-12-12, depth tiers): a Society seal opens at once for a miner with its tier's rung, then for
+  // everyone; nobody else can wear it down (mineTiers.js)
+  if (where.seal) {
+    if (!sealOpensFor(where.seal, ladderRung(op.mk), contentOn('kitLadder'))) return none('seal');
+    const st = copy(state);
+    st.rocks = [...rocks];
+    st.rocks[r] = 0;
+    return { state: st, events: [`rock:${r}`, `seal:${r}:${where.seal}`] };
+  }
   const st = copy(state), waves = /** @type {string[]} */ ([]);
+  st.rocks = [...rocks];
   // BUNNYFALL (2026-12-04, kit ladder): Rockbreaker (the swinger's rung, `mk`) does 1.5x
   /** @type {number[]} */ (st.rocks)[r] = Math.max(0, rocks[r] - Math.round(rockDamage(op.m) * ladderRockK(op.mk)));
   st.stab[s] = Math.max(0, st.stab[s] - ROCK_STAB_COST * rockWear(st, s, c));

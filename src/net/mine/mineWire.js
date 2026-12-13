@@ -16,7 +16,8 @@ export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(
 // `reached`, from world286. BUNNYFALL (2026-12-03, cavern shapes): from world287, whose relay builds the hall kit's plan;
 // from world288, whose plan is engine-independent with walkable ramps (review I1/I2) and which checks MINE_CAVERN_PLAN.
 // BUNNYFALL (2026-12-03, cavern boss): from world289, whose relay builds plan 2 (the den as Vaskarra's arena).
-export const MINE_CAVERN_RELAY_MIN = 289;
+// BUNNYFALL (2026-12-12, depth tiers): from world301, whose relay builds plan 3 (Society seals and tier ores).
+export const MINE_CAVERN_RELAY_MIN = 301;
 export const relaySupportsCaverns = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_CAVERN_RELAY_MIN; };
 export const MINE_WIRE_CAVERN = Object.freeze({ rocks: 32, halls: 30, materials: 10, hp: 1000 });
 // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's words (`den`, `bp`) and her fight in the state (`boss`), from world289,
@@ -36,7 +37,8 @@ const WIDOW_NAMES_MAX = 32;
 // its hello (`cv`). A page left open from before builds another plan, whose numbers name other holes, walls, rocks and
 // halls, so the relay works a cavern mine's words only from a page whose plan is its own (server/src/world/mine.js).
 // Bump it with every change to the plan's output. 2 (cavern boss): the den is Vaskarra's arena and the last hall.
-export const MINE_CAVERN_PLAN = 2;
+// 3 (depth tiers): Society seals on rocks (`seal`), the den's seal, and tier ores.
+export const MINE_CAVERN_PLAN = 3;
 
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const spot = (/** @type {any} */ v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100000;

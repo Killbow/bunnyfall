@@ -18,9 +18,9 @@ import { claimMineHaul } from '../server-account/src/mineHaul.js';
 const NOW = 1_800_000_000;
 const CAVERN = 1000;
 
-/** The first cavern mine (id from 1) whose traits are exactly `want`, in order. */
+/** The first cavern mine (id from 1) whose traits are exactly `want`, in order, with a plain Upper chamber. */
 function mineWith(/** @type {string[]} */ want) {
-  for (let id = 1; id < 20000; id++) if (JSON.stringify(mineTraits(id, CAVERN)) === JSON.stringify(want)) return id;
+  for (let id = 1; id < 20000; id++) if (JSON.stringify(mineTraits(id, CAVERN)) === JSON.stringify(want) && plainOrNull(mineLayout(id, CAVERN))) return id;
   throw new Error(`no mine with ${want}`);
 }
 
@@ -70,11 +70,12 @@ test('the numbers together: factors multiply, extra creatures add, and none leav
   assert.equal(h.ward, true);
 });
 
-/** The first chamber of a layout with no weak wall. */
-function plain(/** @type {any} */ L) {
-  for (let s = 0; s < L.sections.length; s++) for (let c = 0; c < L.sections[s].chambers.length; c++) if (L.sections[s].chambers[c].walls.every((/** @type {any} */ w) => !w.weak)) return { s, c };
-  throw new Error('no plain chamber');
+/** The first chamber of a layout with no weak wall, in the Upper tier (whose numbers add nothing: mineTiers.js). */
+function plainOrNull(/** @type {any} */ L) {
+  for (let s = 0; s < 2; s++) for (let c = 0; c < L.sections[s].chambers.length; c++) if (L.sections[s].chambers[c].walls.every((/** @type {any} */ w) => !w.weak)) return { s, c };
+  return null;
 }
+function plain(/** @type {any} */ L) { const p = plainOrNull(L); if (!p) throw new Error('no plain chamber'); return p; }
 
 test('the relay: a Brittle mine wears 1.75x a strike, a Settled one 0.6x', () => {
   for (const [trait, k] of [['brittle', 1.75], ['settled', 0.6]]) {
