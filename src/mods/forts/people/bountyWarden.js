@@ -5,7 +5,7 @@
 // rank share (lodgeBountyGold) and +2 Lodge standing a head, as the bounty board pays (bunnyServices.js).
 // The contract part (heads promised to a quest) waits for the quests phase: `promised(head)` is its hook.
 // She is drawn with a classic Daggerfall person flat (WARDEN_FLAT), not the mod's sprite: the mod's warden frames are
-// 111-132 px tall with no record scale, so as an interior flat she stood about 1.7 times a classic person (classic
+// 111-132 px tall with no record scale, so as an interior flat she stood 1.4 to 1.7 times a classic person (classic
 // people flats are about 128 px with scale -100, about 78 px drawn), and the frames are pre-rendered, unlike the
 // hand-painted people around her.
 import { t } from '../../../ui/textManager.js';
