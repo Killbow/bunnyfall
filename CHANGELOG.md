@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Fixed: While an old Society drill runs in a mine, pressing it (or anyone mining nearby) no longer calls a new wave of creatures every time. The drill now draws its crowds at a steady pace for its two minutes, as intended, and no longer wakes the big hunter early.
+- Changed: The Abandoned dig mine trait now says that the old crew's packs are lying about and that its ore is good, which it already was.
 - New: Forts of Daggerfall is switched on, online too. 224 forts now stand across High Rock and western Hammerfell, with their garrisons, raider leaders and prisoners, the Bounty Warden in the Hunters' Lodge, the Marshals' fort quests in every palace, Duke Vocco's quest, and the fort traps, back ways in and ladders. Soldiers walking city streets stay off for now.
 - Changed: Texture-state resets between render passes now reuse existing state instead of creating new objects each time.
 - Changed: Grass patches now keep their own vertex layout and decode point-light colors once instead of twice.
