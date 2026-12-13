@@ -160,3 +160,46 @@ test('a reply that names the current stage starts it over, so "From the top" ope
     assert.equal(asks.length, 2);
   } finally { setLegendArena('odile', null); }
 });
+
+// A quest file's story numbers its messages from 1001, so its 1004 is a story line. Classic Daggerfall reads 1004 as
+// the QuestComplete box that a `give pc` reward shows, which replayed an old story line as each chapter ended (found
+// in a playtest of chapter 2: "The last Echo falls apart" again after handing the song to Wren). Classic scripts keep
+// the role.
+test('a reward in a quest file shows no story message again, and a classic script keeps its QuestComplete box', async () => {
+  const { fileMachine: makeMachine, ticks, installGameActions } = await import('./fixtures/quests/nodeQuests.mjs');
+  const { enterStage } = await import('../src/quests/actions.js');
+  const { replyTask } = await import('../src/quests/compile.js');
+  const { Symbol: QuestSymbol } = await import('../src/systems/quest/symbol.js');
+  const { setLegendArena } = await import('../src/systems/legend/legendBus.js');
+  const authored = (await import(new URL('LG02.js', FILES).href)).default;
+  const file = { ...authored, cast: Object.fromEntries(Object.entries(authored.cast).map(([k, { at, ...c }]) => [k, c])) };
+  const classic = { slug: 'ZZROLE1', title: 'Role test', cast: { _g_: { item: 'gold' } },
+    messages: [{ id: 1004, as: 'QuestComplete', lines: ['Well done.'] }], stages: [{ do: ['give pc _g_'] }] };
+  const shown = [];
+  const text = (tokens) => tokens.map((t) => t.text ?? '').join(' ');
+  const quiet = (fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
+  setLegendArena('odile', () => true);
+  try {
+    const m = makeMachine([file, classic], { showPopup: (q, tokens) => shown.push(`${q.questName}: ${text(tokens)}`) });
+    installGameActions(m);
+    const q = quiet(() => m.startQuestByName('LG02'));
+    quiet(() => ticks(m));
+    enterStage(q, 'hall');
+    quiet(() => ticks(m));
+    enterStage(q, 'after');
+    quiet(() => ticks(m));
+    q.startTask(new QuestSymbol(replyTask('after', '_wren_', 'back', 0)));
+    quiet(() => ticks(m, 6));
+    assert.equal(q.questSuccess, true);
+    const echo = shown.filter((s) => s.startsWith('LG02: The last Echo falls apart'));
+    assert.equal(echo.length, 1, `message 1004 shows once, when the hall is found:\n${shown.join('\n')}`);
+    assert.match(shown[shown.length - 1], /^LG02: Wren Ashby copies the song/);
+    // After the end, no story line becomes a town rumour or the guide's last word either.
+    assert.equal(q.getRoleMessage(1007), null);
+
+    const c = quiet(() => m.startQuestByName('ZZROLE1'));
+    quiet(() => ticks(m));
+    assert.ok(c);
+    assert.ok(shown.some((s) => s.startsWith('ZZROLE1: Well done.')), 'a classic reward still shows its QuestComplete message');
+  } finally { setLegendArena('odile', null); }
+});
