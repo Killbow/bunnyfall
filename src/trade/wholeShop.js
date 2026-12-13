@@ -7,23 +7,31 @@
 // not a live view. `settle()` writes it back onto the shelves: an item goes back to the shelf it came from, and an
 // item the window made (part of a split stack, an endless restock, a returned stack) lands on the first shelf, which
 // is the counter's shelf where sold goods land too. Call it after a deal and when the window closes.
+//
+// With `order` (trade/shopOrder.js) the list is kept sorted so like items sit together instead of each shelf's run
+// following the last: `ordered()` sorts it in place and is what the window reads, so a stack put back from the basket
+// or a piece sold to the shop takes its place too.
 
 /** @typedef {{ items: any[] | null }} Shelf */
 
 /**
  * @param {Shelf[]} shelves every shelf of the shop, each already stocked for today
- * @returns {{ items: any[], wholeShop: true, settle: () => void }}
+ * @param {{ order?: ((a: any, b: any) => number) | null }} [opts]
+ * @returns {{ items: any[], wholeShop: true, ordered: () => any[], settle: () => void }}
  */
-export function gatherShop(shelves) {
+export function gatherShop(shelves, { order = null } = {}) {
   /** @type {Map<any, number>} */
   const origin = new Map();
   const items = [];
   shelves.forEach((s, i) => {
     for (const it of s.items ?? []) { origin.set(it, i); items.push(it); }
   });
+  const ordered = () => (order ? items.sort(order) : items);
+  ordered();
   return {
     items,
     wholeShop: true,
+    ordered,
     settle() {
       /** @type {any[][]} */
       const back = shelves.map(() => []);
