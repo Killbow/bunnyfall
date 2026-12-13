@@ -103,6 +103,7 @@ import { installCrossbowLoot } from '../items/crossbow.js';
 import { installHeavyGear } from '../systems/heavyGear.js';
 import { installRestItemLoot, litCandle, meditate, snuffCandle, draughtTaken, spendDraught, DRAUGHT_SPENT_MINUTES } from '../systems/survival/restItems.js';
 import { installForaging } from '../professions/foragingInstall.js';
+import { installFishers } from '../characters/fishers/fishersInstall.js';
 import { installSmithing } from '../professions/smithItems.js';
 import { installCooking, dishStaminaFactor } from '../professions/cookItems.js';
 import { installHealingSupply } from '../items/healingSupply.js';
@@ -818,6 +819,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installImmersiveTravel();
   installDetailedShipsArt();
   installForaging();
+  installFishers();   // Fishing NPCs (src/characters/fishers/)
   installWarmAshesShips();
   installEmperorMemorial();
   registerHonorShopArt();

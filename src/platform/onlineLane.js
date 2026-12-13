@@ -99,6 +99,8 @@ export const ONLINE_ROOM_MOD_KEYS = Object.freeze({
   'bunnyfall-dungeons': Object.freeze({ Enabled: true }),
   ...Object.fromEntries(EDITOR_MODS.map((mod) => [mod.vendor, Object.freeze({ Enabled: true })])),
   'world-events-raiding-parties': Object.freeze({ Enabled: true }),
+  // Every client stands the same fishers at the same spots and hours, so the switch is the room's.
+  'fishing-npcs': Object.freeze({ Enabled: true }),
   'travel-options': Object.freeze({
     Enabled: true,
     'CautiousTravel.PlayerControlledCautiousTravel': true,

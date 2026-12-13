@@ -1,0 +1,30 @@
+{
+  "TextAsset": [
+    "Fishing NPCs.dfmod",
+    "FishingNPCs.dll",
+    "p381",
+    "p382",
+    "p383",
+    "p384",
+    "p385",
+    "p386",
+    "p387",
+    "p388",
+    "p389",
+    "p390",
+    "p391",
+    "p393",
+    "p397",
+    "p451",
+    "p454",
+    "p455",
+    "unused1",
+    "unused2",
+    "unused3",
+    "unused4",
+    "unused5"
+  ],
+  "AssetBundle": [
+    "fishing npcs.dfmod"
+  ]
+}

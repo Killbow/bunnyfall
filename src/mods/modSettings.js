@@ -189,6 +189,18 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       }),
     }),
   }),
+  'fishing-npcs': Object.freeze({
+    title: 'Fishing NPCs',
+    author: 'makotojo10',
+    keys: Object.freeze({
+      Enabled: Object.freeze({
+        default: true,
+        get description() {
+          return t('mods.fishingNpcs.Enabled.description', 'Townsfolk fish at the ponds, lakes and docks inside towns. They walk in with a rod in the morning, fish through the day, and pack up and walk home in the evening. They are ordinary townsfolk: talk to them, ask for directions, or pick their pockets.');
+        },
+      }),
+    }),
+  }),
   'foraging': Object.freeze({
     title: 'Foraging',
     author: 'Harbinger451',
