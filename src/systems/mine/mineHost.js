@@ -34,6 +34,8 @@ import { noteMineState } from './mineMouths.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { createWidowStand, WIDOW_KEY } from './widowStand.js';
 import { createMineTraitStand } from './mineTraitStand.js';
+import { createMineSituationStand, SIT_KEY } from './mineSituationStand.js';
+import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
 
 export const MINE_BUCKET = 'mine:cave';
 export const MINE_EXIT = Object.freeze({ w: 3, h: 3 });
@@ -118,6 +120,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   let widowStand = /** @type {ReturnType<typeof createWidowStand>|null} */ (null), bossPh = /** @type {string|null} */ (null);
   // BUNNYFALL (2026-12-12, mine traits batch B): the stood cavern's gas, vents, piles and ectoplasm (mineTraitStand.js)
   let traitStand = /** @type {ReturnType<typeof createMineTraitStand>|null} */ (null);
+  // BUNNYFALL (2026-12-12, mine situations): the stood cavern's situation (mineSituationStand.js)
+  let sitStand = /** @type {ReturnType<typeof createMineSituationStand>} */ (null);
   /** The ropes' draws, again, after the reached halls changed. */
   function standRopes() {
     const ctx = standCtx;
@@ -144,10 +148,9 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
   // BUNNYFALL (2026-12-12, depth tiers): a rock's seal tier (0: a plain rock), and its hover plaque
   const sealOf = (/** @type {number} */ i) => Number(layout?.rocks?.[i]?.seal) || 0;
   const rockName = (/** @type {number} */ i) => { const seal = sealOf(i); return seal ? { title: MINE_TEXT.seal(seal), subs: [MINE_TEXT.sealHint(seal)] } : { title: MINE_TEXT.rock(), subs: [MINE_TEXT.rockHint()] }; };
-  function standRigs(/** @type {any[]} */ drills) {
-    const ctx = standCtx;
-    if (!ctx || !layout || !renderer?.createMesh) return;
-    if (!drillMeshes) {
+  /** The drill's and the lamp's meshes, made once a stand (a rig, a lamp and the old Society drill share them). */
+  function ensureDrillMeshes() {
+    if (!drillMeshes && renderer?.createMesh) {
       try {
         const pic = mineDrillPictures();
         renderer.uploadTexture?.(MINE_ART_ARCHIVE, MINE_DRILL_RECORDS.timber, pic.timber);
@@ -156,8 +159,13 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
         renderer.uploadEmissionTexture?.(MINE_ART_ARCHIVE, MINE_DRILL_RECORDS.flame, pic.flame, { white: true });
         const lamp = mineLampModels();
         drillMeshes = { frame: renderer.createMesh(mineDrillFrameModel()), shaft: renderer.createMesh(mineDrillShaftModel()), post: renderer.createMesh(lamp.post), lantern: renderer.createMesh(lamp.lantern) };
-      } catch (e) { console.warn('[mine] the drill', /** @type {any} */ (e)?.message ?? e); return; }
+      } catch (e) { console.warn('[mine] the drill', /** @type {any} */ (e)?.message ?? e); }
     }
+    return drillMeshes;
+  }
+  function standRigs(/** @type {any[]} */ drills) {
+    const ctx = standCtx;
+    if (!ctx || !layout || !renderer?.createMesh || !ensureDrillMeshes()) return;
     const want = new Set();
     for (const d of drills) {
       const key = `${d.s}:${d.c}:${d.k}`, hole = layout.sections[d.s]?.chambers[d.c]?.holes[d.k];
@@ -252,6 +260,11 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     const traitsOn = !doors || typeof doors.traitsOk !== 'function' || doors.traitsOk() === true;
     const traits = traitsOn ? mineTraits(layout.mineId, layout.reset) : [];
     const traitK = traitsOn ? mineTraitKOf(layout.mineId, layout.reset) : null;
+    /** One foe stood for a wave, a stray or a situation, kept on the leash. */
+    const spawnFoe = (/** @type {number} */ t, /** @type {number[]} */ feet, /** @type {number} */ lo, /** @type {number} */ hi) => {
+      const own = leash;
+      return Promise.resolve(ctx.spawnFoeNear?.(t, feet, lo, hi)).then((f) => { if (f && own === leash) own?.track(f); return f; }, () => null);
+    };
     for (const line of mineTraitArrival(traits)) say?.(line);
     traitStand?.dispose();
     traitStand = traitK && (traitK.hazard || traitK.piles || traitK.camp || traitK.ecto) ? createMineTraitStand({
@@ -262,18 +275,23 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, planks: (m) => doors?.planks?.(m) ?? 0,
       spend: async (m) => (await doors?.spend?.(m)) === true, shake: (k) => shake?.(k), fade, closeWindows: () => doors?.closeWindows?.(),
       leave: () => { leave?.(); setTimeout(() => fade(false), 1500); },
-      drillOk: () => doors?.drillOk?.() === true, me: () => doors?.me?.() ?? null, claim: (r) => doors?.claim?.(r) ?? Promise.resolve(null), claimWidow: (r) => doors?.claimWidow?.(r) ?? Promise.resolve(null),
+      drillOk: () => doors?.drillOk?.() === true, me: () => doors?.me?.() ?? null, claim: (r) => doors?.claim?.(r) ?? Promise.resolve(null), claimWidow: (r) => doors?.claimWidow?.(r) ?? Promise.resolve(null), claimFind: (r) => doors?.claimFind?.(r) ?? Promise.resolve(null),
       kit: (id) => kitHeld?.[id] ?? 0,
       useKit: async (id) => { const ok = (await doors?.useKit?.(id)) === true; if (ok && kitHeld) kitHeld[id] = Math.max(0, (kitHeld[id] ?? 0) - 1); return ok; },
       crew: () => doors?.crew?.() ?? [],
       sound: (n) => { sounds.say(n); },
       warnS: traitK?.warnS ?? 0,
       // a late call (an Echoing wave heard before it comes) after the player left stands nothing
-      foes: (kind, s, c, n) => standCtx !== ctx ? 0 : standMineFoes(layout, { s, c, n }, (t, feet, lo, hi) => {
-        const own = leash;
-        return Promise.resolve(ctx.spawnFoeNear?.(t, feet, lo, hi)).then((f) => { if (f && own === leash) own?.track(f); return f; }, () => null);
-      }, Math.random, traitK?.foes ?? null),
+      foes: (kind, s, c, n) => standCtx !== ctx ? 0 : standMineFoes(layout, { s, c, n }, spawnFoe, Math.random, traitK?.foes ?? null),
     });
+    // BUNNYFALL (2026-12-12, mine situations): only through a relay that plays them (`sitOk`; offline, always)
+    sitStand?.dispose();
+    sitStand = !doors || typeof doors.sitOk !== 'function' || doors.sitOk() === true ? createMineSituationStand({
+      ctx, layout, say: (x) => say?.(x), send: (k, f) => doors?.send?.(k, f) === true, me: () => doors?.me?.() ?? null,
+      sound: (n) => sounds.say(n), meshes: ensureDrillMeshes,
+      plank: async () => { const p = Object.keys(MINE_WOOD_STRENGTH).map((w) => `plank:${w}`).find((k) => (doors?.planks?.(k) ?? 0) > 0); return !!p && (await doors?.spend?.(p)) === true; },
+      foes: (s, c, n) => { if (standCtx === ctx) standMineFoes(layout, { s, c, n }, spawnFoe, Math.random, 'rivals'); },
+    }) : null;
     const targets = [];
     const lampPicture = { width: 1, height: 1, colors: new Uint8Array([255, 180, 75, 255]) };
     renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_LAMP_MARK_RECORD, lampPicture);
@@ -306,8 +324,8 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
     for (const rock of layout.rocks ?? []) targets.push({ key: `${ROCK_KEY}${rock.i}`, rock: rock.i, aabb: boxAt(mineRockCentre(rock), rock.r * 2, -rock.r, rock.r * 2), distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE });
     // BUNNYFALL (2026-12-03, deep caverns): a cavern's rope shortcuts
     ropes = layout.halls?.length ? createMineRopes({ layout, send: (k, f) => doors?.send?.(k, f) === true, moveTo: (feet) => moveTo?.(feet) === true, widowDead: () => bossPh === 'dead' }) : null;
-    ctx.addActivationTargets?.(() => [...targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))), ...(ropes?.targets() ?? []), ...(widowStand?.targets() ?? [])]);
-    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? rockName(Number(key.slice(ROCK_KEY.length))) : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : key.startsWith(WIDOW_KEY) ? widowStand?.name(key) ?? null : client?.name(key) ?? null));
+    ctx.addActivationTargets?.(() => [...targets.filter((target) => (target.rock === undefined || !!rocksHost?.standing(target.rock)) && (!target.hole || client?.holeAvailable(target.hole[0], target.hole[1], target.hole[2]))), ...(ropes?.targets() ?? []), ...(widowStand?.targets() ?? []), ...(sitStand?.targets() ?? [])]);
+    ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key !== 'string' || !key.startsWith('mine:') ? null : key.startsWith(ROCK_KEY) ? rockName(Number(key.slice(ROCK_KEY.length))) : key.startsWith(ROPE_KEY) ? ropes?.name(key) ?? null : key.startsWith(WIDOW_KEY) ? widowStand?.name(key) ?? null : key === SIT_KEY ? sitStand?.name() ?? null : client?.name(key) ?? null));
     // BUNNYFALL (2026-12-03, cavern shapes): the enhanced-AI bake leaves the breakable rock walls out of its soup (a wall
     // would end the walking map at the first one) and keeps every hall, where this mine's own foes stand (ai/navHints.js)
     if (layout.gen === 'cavern') {
@@ -328,6 +346,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       leash?.dispose(); leash = null;
       widowStand?.dispose(); widowStand = null; bossPh = null;
       traitStand?.dispose(); traitStand = null;
+      sitStand?.dispose(); sitStand = null;
       try { if (ropeMesh) renderer?.destroyMesh?.(ropeMesh); if (ropeLineMesh) renderer?.destroyMesh?.(ropeLineMesh); } catch { }
       ropeMesh = null; ropeLineMesh = null;
       meshes = []; wayOut = null; standCtx = null; layout = null; client = null; mine = null; drillMeshes = null; rigs.clear(); lampLights.clear();
@@ -375,6 +394,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       if (feet) leash?.frame([feet[0], feet[1], feet[2]], dt);
       if (feet) widowStand?.frame([feet[0], feet[1], feet[2]], widow?.input?.() ?? null);
       if (feet) traitStand?.frame([feet[0], feet[1], feet[2]]);
+      if (feet) sitStand?.frame([feet[0], feet[1], feet[2]]);
       const now = performance.now();
       if (!heard && now - hiAt >= HI_RETRY_MS) { hiAt = now; link?.()?.send?.('hi', { r: mine.reset, cv: MINE_CAVERN_PLAN }); }
       client.frame();
@@ -397,7 +417,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       }
       client.heard(w);
       if (w?.k === 'st' && w.st) { rocksHost?.state(w.st.rocks); if (ropes) { const before = ropes.shown().length; ropes.state(w.st.reached); if (before || ropes.shown().length) standRopes(); } }
-      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); }
+      if (w?.k === 'st' && w.st) { standRigs(w.st.drills ?? []); standLamps(w.st.lamps ?? []); hideDepletedOre(); traitStand?.state(w.st); traitStand?.heard(Array.isArray(w.ev) ? w.ev : []); sitStand?.state(w.st); sitStand?.heard(Array.isArray(w.ev) ? w.ev : []); }
       // `cavernBoss` off: a relay's state may still carry her until its next tick; the page leaves her alone
       if (w?.k === 'st' && w.st?.boss && bossOn && standCtx && layout) {
         const doors = link?.() ?? null;
@@ -415,6 +435,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
         if (Math.hypot(lamp.x - eye[0], lamp.z - eye[2]) <= range * 2) near.push(lamp.range === range ? lamp : { ...lamp, range });
       }
       if (traitStand) near.push(...traitStand.lights(eye));
+      if (sitStand) near.push(...sitStand.lights(eye));
       return near;
     },
     drawDrillReadout: (/** @type {HTMLCanvasElement} */ canvas, /** @type {number[]} */ eye, covered = false) => drillReadout.draw(canvas, renderer, eye, standCtx?.collider, rigs, covered),
@@ -424,6 +445,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       if (key.startsWith(ROCK_KEY)) { const seal = sealOf(Number(key.slice(ROCK_KEY.length))); say?.(seal ? MINE_TEXT.sealHint(seal) : MINE_TEXT.rockHint()); return !!client; }
       if (key.startsWith(ROPE_KEY)) { ropes?.press(key); return !!client; }
       if (key.startsWith(WIDOW_KEY)) { widowStand?.press(key); return !!client; }
+      if (key === SIT_KEY) { void sitStand?.press(); return !!client; }
       void client?.press(key, mode); return !!client;
     },
     // BUNNYFALL (2026-12-03, deep caverns): a melee swing (dungeonContext.js resolvePlayerHit, when it met no foe): a rock

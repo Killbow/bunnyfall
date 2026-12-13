@@ -8,6 +8,7 @@ import { tokenGate } from '../../../src/net/wire.js';
 import { validMineIn, mineRoomOf, MINE_HZ, MINE_CAVERN_PLAN, mineWireState } from '../../../src/net/mine/mineWire.js';
 import { createMineState, stepMine } from '../../../src/net/mine/mineBrain.js';
 import { mintMineReceipt } from '../../../src/net/mine/mineReceipt.js';
+import { mintFindReceipt } from '../../../src/net/mine/mineFindReceipt.js';
 import { mineLayout } from '../../../src/net/mine/mineLayout.js';
 import { mineFirstReset, mineIsCavern } from '../../../src/net/mine/mineResets.js';
 import { contentOn } from '../../../src/mods/contentOff.js';
@@ -95,6 +96,7 @@ export class MinePart {
         : w.k === 'strike' ? { op: 'strike', s: w.s, c: w.c }
         : w.k === 'lamp' ? { op: 'lamp', s: w.s, c: w.c }
         : w.k === 'blast' ? { op: 'blast', s: w.s, c: w.c }
+        : w.k === 'sit' ? { op: 'sit', a: w.a, by: a.sub ? String(a.sub) : '' }
           : drilling ? { op: w.k, s: w.s, c: w.c, k: w.h, by: String(a.sub), crew: w.crew ?? [], mk }
           : { op: 'prop', s: w.s, c: w.c, w: w.w, wood: w.wood, by: String(a.sub ?? a.id), mk };
       const r = stepMine(st, op, nowS);
@@ -107,6 +109,13 @@ export class MinePart {
           const rc = await mintMineReceipt({ ...r.haul, mine: r.state.mine, reset: r.state.reset }, await this._receiptKeyOf(), { subtle: crypto.subtle, nowS });
           this._send(ws, JSON.stringify({ t: 'mn', k: 'rc', r: rc }));
         } catch (e) { console.warn('[mine] haul receipt refused', e?.message ?? e); }
+      }
+      // BUNNYFALL (2026-12-12, mine situations): A FIND'S SHARE - signed for its taker alone (mineFindReceipt.js)
+      if (r.find) {
+        try {
+          const rc = await mintFindReceipt({ m: r.state.mine, z: r.state.reset, u: r.find.by, k: r.find.k, d: r.find.d }, await this._receiptKeyOf(), { subtle: crypto.subtle, nowS });
+          this._send(ws, JSON.stringify({ t: 'mn', k: 'rc', r: rc }));
+        } catch (e) { console.warn('[mine] find receipt refused', e?.message ?? e); }
       }
       await this._mnArm(now);
     } catch (e) { console.warn('[mine] word failed', e?.message ?? e); }

@@ -391,6 +391,7 @@ export const ROUTES = new Set([
   '/v1/patreon/callback', '/v1/patreon/confirm', '/v1/patreon/webhook', '/v1/patreon/unlink',
   '/v1/arena/claim', '/v1/arena/board', '/v1/arena/team',
   '/v1/mine/haul',   // BUNNYFALL (2026-11-26, caverns): a drill's signed haul, paid into the Stores (mineHaul.js)
+  '/v1/mine/find',   // BUNNYFALL (2026-12-12, mine situations): a situation's signed share, paid once an account (mineFind.js)
   '/v1/mine/widow',   // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's signed kill, paid once an account (mineWidow.js)
   '/v1/legend/chapter',   // BUNNYFALL (2026-12-10, Legend ranks): a finished chapter of The Legend of the Bay (legend.js)
   '/v1/bestiary/claim', '/v1/bestiary/plaques',   // BUNNYFALL (2026-12-06, bestiary kit): a hidden boss's signed kill and its plaques (bestiary.js)

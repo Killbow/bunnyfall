@@ -27,9 +27,15 @@ export const MINE_TRAIT_FOE_BANDS = Object.freeze({
     Object.freeze([MOBILE_TYPES.Orc, MOBILE_TYPES.OrcSergeant, MOBILE_TYPES.OrcShaman]),
     Object.freeze([MOBILE_TYPES.OrcSergeant, MOBILE_TYPES.OrcShaman, MOBILE_TYPES.OrcWarlord]),
   ]),
+  // BUNNYFALL (2026-12-12, mine situations): rival prospectors (mineSituations.js), stood in a Deep hall
+  rivals: Object.freeze([
+    Object.freeze([MOBILE_TYPES.Thief, MOBILE_TYPES.Rogue]),
+    Object.freeze([MOBILE_TYPES.Rogue, MOBILE_TYPES.Barbarian, MOBILE_TYPES.Nightblade]),
+    Object.freeze([MOBILE_TYPES.Barbarian, MOBILE_TYPES.Nightblade, MOBILE_TYPES.Spellsword]),
+  ]),
 });
 
-/** @param {number} s @param {'vermin'|'undead'|'orcs'|null} [kind] a trait's creature kind */
+/** @param {number} s @param {'vermin'|'undead'|'orcs'|'rivals'|null} [kind] a trait's creature kind */
 export const mineFoesOf = (s, kind = null) => (kind ? MINE_TRAIT_FOE_BANDS[kind] : MINE_FOE_BANDS)[MINE_FOE_BAND_OF[Math.min(Math.max(0, s), MINE_FOE_BAND_OF.length - 1)]];
 
 /**
@@ -37,7 +43,7 @@ export const mineFoesOf = (s, kind = null) => (kind ? MINE_TRAIT_FOE_BANDS[kind]
  * @param {{ s: number, c: number, n: number }} call
  * @param {(t: number, feet: number[], lo: number, hi: number) => any} spawn
  * @param {() => number} [rand]
- * @param {'vermin'|'undead'|'orcs'|null} [kind] a trait's creature kind
+ * @param {'vermin'|'undead'|'orcs'|'rivals'|null} [kind] a trait's creature kind
  */
 export function standMineFoes(layout, { s, c, n }, spawn, rand = Math.random, kind = null) {
   const ch = layout?.sections?.[s]?.chambers?.[c];
