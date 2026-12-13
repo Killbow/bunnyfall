@@ -484,7 +484,8 @@ export const nativePoseRoom = (key) => isCellRoom(key) || isBattleRoom(key) || !
 // A change to the ground moves this number, and RELAY_VERSION with it. 2: the baked river carving (world/erosionField.js).
 // 3: cliffs and pass lanes (world/cliffForms.js). 4: the walked floor on the drawn surface's triangles, not a bilinear
 // blend (world/terrainHeightWorld.js). 5: the river rebake and graded bridge approaches (world/terrainGen.js).
-export const GROUND_LAW = 5;
+// 6: rock formations seated on the ground past the map pixel's edge (world/pixelBuild.js).
+export const GROUND_LAW = 6;
 export const GROUND_LAW_WIRE_MAX = 65535;
 export const groundRoom = (key) => isLayered(key) || nativePoseRoom(key);
 // A close reason is at most 123 bytes, so the words for the player ride the error frame before it.
@@ -820,7 +821,8 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world303: mine situations - the `sit` word and state, rival prospectors, and find receipts (MINE_SITUATIONS_RELAY_MIN).
 // world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
 // world305: the trapped surveyor - the `sit` word's lead, home and lost (MINE_SURVEYOR_RELAY_MIN).
-export const RELAY_VERSION = 'world305';
+// GROUND_LAW 6: seat rock formations on the ground past the map pixel's edge.
+export const RELAY_VERSION = 'world306';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
