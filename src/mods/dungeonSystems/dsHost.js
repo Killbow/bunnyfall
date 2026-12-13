@@ -72,14 +72,14 @@ const WORDS = {
  *   hurt: (n: number) => void, heal: (n: number) => void, say: (line: string, seconds?: number) => void,
  *   message: (text: string) => void, foes: () => any[], damageFoe: (foe: any, n: number, at: number[]) => void,
  *   place: (feet: number[], yaw?: number) => void, send?: (ds: any) => boolean, sheathe?: (on: boolean) => void,
- *   shake?: (k: number) => void, made?: boolean,
+ *   shake?: (k: number) => void, made?: boolean, keyPrefix?: string,
  * }} h
  */
 export function createDungeonSystemsHost(h) {
   if (!dsEnabled()) return null;
   loadClips(h.audio);
   const art = createArt(h.renderer, { hd: Number(modSetting(VENDOR, 'Resolution')) === 1 });
-  const scene = createScene({ renderer: h.renderer, collider: h.collider, dynamicDraws: h.dynamicDraws, record: art.record, archive: art.archive });
+  const scene = createScene({ renderer: h.renderer, collider: h.collider, dynamicDraws: h.dynamicDraws, record: art.record, archive: art.archive, prefix: h.keyPrefix });
   let body = null;            // the walking player's motor, from actions.update
   let clock = 0;
   let lastMode = 'grab';     // the activation mode of the press being answered (Grab, Steal, Info, Talk)

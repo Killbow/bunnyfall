@@ -7,6 +7,7 @@ import { createTownSoldiers } from './townSoldiers.js';
 import { createFortBallistas } from './fortBallistas.js';
 import { fortPeopleOn, townSoldiersOn } from './fortInstall.js';
 import { createFortQuestWorld } from '../quests/fortQuestWorld.js';
+import { createFortTraps } from '../traps/fortTraps.js';
 
 export { fortPeopleOn, townSoldiersOn };
 const DOWN = [0, -1, 0];
@@ -21,6 +22,7 @@ const DOWN = [0, -1, 0];
  *   renderer: any, audio?: any, entity: any, level: () => number, damageFoe: (f: any, n: number, at: number[]) => void, player: () => any,
  *   region?: () => { name: string, index: number }, pixel?: () => { x: number, y: number }, night?: () => boolean,
  *   regionName?: (i: number) => string, warCost?: (regionIndex: number, court: number, legal: number) => void, questBridge?: () => any,
+ *   seed?: (items: any[], at: number[], key: string) => void,
  * }} w
  */
 export function createFortPeopleHosts(w) {
@@ -53,8 +55,13 @@ export function createFortPeopleHosts(w) {
   const town = createTownSoldiers({ on: w.townSoldiersOn, ready: exterior, feet: w.feet, town: w.town, street, day: w.day, foes: w.foes });
   // Phase 4: the fort quests' world host (mods/forts/quests/fortQuestWorld.js), over the same garrison.
   const quests = createFortQuestWorld({ ...w, street, ray }, garrison);
+  // Phase 5: the forts' traps and gimmicks (mods/forts/traps/fortTraps.js), on their own settings.
+  const traps = createFortTraps({ renderer: w.renderer, audio: w.audio, collider: w.collider, entity: w.entity, level: w.level, say: w.say,
+    foes: () => w.foes.list(), damageFoe: w.damageFoe, player: w.player, records: w.records, translation: w.translation, feet: w.feet,
+    ready: exterior, day: w.day, saved: w.saved, seed: w.seed });
   // The probe (the dev server's preview): each open fort, its roster and who stands.
-  if (/** @type {any} */ (import.meta).env?.DEV && typeof window !== 'undefined') {
+  // @ts-ignore -- Vite fills import.meta.env (a cast hides it from Vite, and the probes never appeared)
+  if (import.meta.env?.DEV && typeof window !== 'undefined') {
     /** @type {any} */ (window).__fortPeople = () => garrison.sessions().map((s) => ({
       fort: s.rec.site.name, site: s.site, roster: s.roster.map((/** @type {any} */ e) => `${e.slot}:${e.role}:${e.type}`),
       live: w.foes.list().filter((/** @type {any} */ f) => f.site === s.site).map((/** @type {any} */ f) => ({ slot: f.reachSlot, role: f.fortRole, type: f.mobileType, dead: !!f.dead, hostile: !!f.ai?.isHostile, feet: f.ai?.feet?.map((/** @type {number} */ v) => +v.toFixed(1)) })),
@@ -63,12 +70,13 @@ export function createFortPeopleHosts(w) {
     /** @type {any} */ (window).__fortFoe = (/** @type {string} */ role) => w.foes.list().find((/** @type {any} */ f) => f.fortRole === role);
     /** @type {any} */ (window).__fortHurt = (/** @type {any} */ f, /** @type {number} */ n) => w.damageFoe(f, n, f.ai.feet);
     /** @type {any} */ (window).__fortReady = () => ({ on: w.fortPeopleOn(), ready: w.ready(), feet: w.feet(), records: w.records().length });
+    /** @type {any} */ (window).__fortTraps = traps;
     /** @type {any} */ (window).__townSoldiers = () => town.soldiers().map((f) => ({ type: f.mobileType, feet: f.ai?.feet }));
   }
   return {
-    garrison, town, quests, addons: [garrison, town, quests.addon],
-    targets: () => (w.fortPeopleOn() ? [...garrison.targets(), ...guns().flatMap((g) => g.targets()), ...quests.targets()] : []),
-    activate: (/** @type {any} */ key) => quests.activate(key) || garrison.activate(key) || guns().some((g) => g.use(key)),
-    hoverName: (/** @type {any} */ key) => quests.hoverName(key) ?? garrison.hoverName(key) ?? guns().map((g) => g.hoverName(key)).find((n) => n) ?? null,
+    garrison, town, quests, traps, addons: [garrison, town, quests.addon, traps],
+    targets: () => [...(w.fortPeopleOn() ? [...garrison.targets(), ...guns().flatMap((g) => g.targets()), ...quests.targets()] : []), ...traps.targets()],
+    activate: (/** @type {any} */ key, mode = 'grab') => quests.activate(key) || garrison.activate(key) || guns().some((g) => g.use(key)) || traps.activate(key, mode),
+    hoverName: (/** @type {any} */ key) => quests.hoverName(key) ?? garrison.hoverName(key) ?? guns().map((g) => g.hoverName(key)).find((n) => n) ?? traps.hoverName(key) ?? null,
   };
 }

@@ -37,6 +37,7 @@ export function createFortBallistas(h) {
         // A fort's bolt passes its own garrison: Dungeon Systems spares only the shooter, and a crew firing across the
         // courtyard would otherwise kill its own archers.
         damageFoe: (f, n, at) => { if (!f?.fortRole) h.damageFoe(f, n, at); }, place: () => {}, made: true,
+        keyPrefix: `ds:fb${id}:`,   // each fort's host its own keys in the one exterior collider
       });
       if (!host) return;
       Object.assign(host.env, { foeHostile: (/** @type {any} */ f) => !!f?.ai?.isHostile && !f.dead });

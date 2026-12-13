@@ -8183,6 +8183,7 @@ export function createWorldModes(host) {
     // DUEL1 (Mac: the ring "keeps them from going outside of the duel space"): no door out of a duel - a building or a
     // dungeon is not the ring. The press is spent on the refusal, as an out-of-reach door's is.
     if (!isBash && (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE || hit.door.doorType === DOOR_TYPE.BUILDING) && host.duelHolds?.()) { setMidScreenText(DUEL_DOOR_TEXT); return true; }
+    if (!isBash && hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE && host.fortDoorBarred?.(hit)) { setMidScreenText('Boards are nailed fast over the way down.'); return true; }   // fortTraps.js
     if (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE) return enterDungeonDoor(hit, entries);   // ONLINE-PUBLIC: the door opens the public room
     if (hit.door.doorType !== DOOR_TYPE.BUILDING || hit.recordIndex === undefined) return false;
     if (cromwarkDoor(null, hit.dfLocation, hit.dfBlock?.index, hit.recordIndex) === 'boarded'

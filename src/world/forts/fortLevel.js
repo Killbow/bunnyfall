@@ -27,6 +27,7 @@ import { mazeParts } from './fortMaze.js';
 import { batch200Parts } from './fortBatch200.js';
 import { outsideParts } from './fortOutside.js';
 import { hookParts } from './fortHooks.js';
+import { trapBuildParts } from './fortTrapBuild.js';
 
 export const HALL_KIND = 700;
 export const PAVING_DEPTH = 0.6;
@@ -54,8 +55,9 @@ export class FortLevel {
    * @param {boolean} o.hasDungeon
    * @param {string} o.regionName
    * @param {number} o.mapId
+   * @param {Record<string, boolean>} [o.traps] the trap groups switched on (fortTrapSettings.js fortTrapFlags); none by default
    */
-  constructor({ plan, climate, locationId, dungeonType, hasDungeon, regionName, mapId }) {
+  constructor({ plan, climate, locationId, dungeonType, hasDungeon, regionName, mapId, traps = null }) {
     this.Plan = plan;
     this.climate = climate;
     this.LocationId = fortKey(locationId);
@@ -79,6 +81,9 @@ export class FortLevel {
     this.StairFoot = [0, 0, 0]; this.StairTop = [0, 0, 0]; this.KeepFoot = [0, 0, 0]; this.KeepTop = [0, 0, 0];
     this.ArrivalYaw = 0;
     this.nobleStairFoot = null;
+    /** Phase 5: the trap groups this build lays (fortTrapBuild.js) and the records it leaves for the trap host. */
+    this.TrapFlags = traps ?? {};
+    this.traps = [];
   }
 
   get S() { return this.Plan.Cell; }
@@ -589,6 +594,8 @@ export class FortLevel {
 
 Object.assign(FortLevel.prototype, hookParts, towerParts, hollowTowerParts, gateParts, windowParts, roomParts, featureParts, galleryParts,
   apronParts, stairClearParts, hammerfellParts, palisadeParts, orcHoldParts, daedricParts, specialParts, civitaParts, karenParts, diviaParts, rosencourtParts, mazeParts, batch200Parts, outsideParts);
+// Phase 5's traps replace fortHooks.js's no-ops; they carry getters, so they are defined, not assigned.
+Object.defineProperties(FortLevel.prototype, Object.getOwnPropertyDescriptors(trapBuildParts));
 
 // For the parts' convenience: the kit's maths, one import.
 export { QI, add, sub, scl, norm, flat, len, dist2, yawQ, lookRotation, angleAxis, qrot, euler, UP, FORWARD, BACK, RIGHT, LEFT };
