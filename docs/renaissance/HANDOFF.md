@@ -76,7 +76,9 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
    live players in a browser. Then D-11 rules text; D-13 and D-14 come with venues and player projects.
 2. RP3 (names fit 24 letters; `fittingName` redraws, since High Elf banks reach 25; `tools/names.test.mjs`) and RP4
    (chat opens on the last clicked tab, else Local; `tools/chatTabLast.test.mjs`) done, not yet tried in a browser.
-   Next RP2: one `mayReach(sender, me, kind)` gate, per-kind preferences, Busy holds requests.
+   RP2 done: `mayReach` in `src/net/reachLaw.js` (block, per-kind choice, Busy/AFK hold), desk in `reachHost.js`
+   owned by `chatSafetyHost.js`, wired into `_directedIn` asks, `social.js`, contests and touch effects; settings card in
+   the Roleplay tab; `tools/reach.test.mjs` (11 mutations caught). Not yet tried with two live clients.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E1, E3, E5, F1, F2, F4, L3, L5).

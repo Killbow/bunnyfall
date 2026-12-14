@@ -61,6 +61,8 @@ export const PREF_DEFAULTS = Object.freeze({
   chatTabsClosed: [],
   // The chat tab the player picked last (ui/chatTabs.js); the chat opens on it.
   chatTabLast: 'local',
+  // Who may ask the player for what (net/reachLaw.js): kind -> 'friends' or 'none'; a kind left out is everyone.
+  reachPrefs: {},
   // The chat box's DM tab (rp/storyteller/dmPanel.js): the tool Enter sends with, and the names and sounds used last.
   dmMode: 'narrate', dmNames: [], dmSounds: [],
   touchLookSensitivity: 1,

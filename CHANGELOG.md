@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-14
 
+- New: You can choose who may send you each kind of request: trades, duels, marriage proposals, party invites, friend requests, dice contests, touch gestures (such as a hug or a kiss) and journal pages. Each can come from everyone, from friends only, or from nobody (Roleplay tab, Friends and chat, "Who may ask me"). While your RP status is Busy or AFK, requests no longer pop up; the chat lists who asked once you are back. Trades and duels already under way carry on.
 - Changed: The chat box now opens on the Local tab, so a line you type goes to the players near you rather than to everyone online, and after that it opens on whichever tab you picked last.
 - Fixed: A character's whole name (first and last name together) must now fit in 24 letters, the most other players can be shown. Before, character creation and the name window took longer names, and online you were then shown to others under your account name instead without being told why. Both now show how many letters are left and will not take a longer name.
 - Fixed: Tipping a performing bard now really pays them. Before, both players were told gold changed hands but nobody's purse moved. The tip leaves your purse at once and reaches the bard as a letter in their mailbox, with the gold to claim; you can send up to 20 tips a day. The mailbox now shows gold sent this way and puts it in your purse when you claim it.

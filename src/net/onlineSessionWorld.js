@@ -336,7 +336,7 @@ export function createOnlineSessionWorld(shared) {
     };
     shared.online.onMuted = onMuted;
     shared.online.onBard = (m) => bardStage.heard(m);
-    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { const kept = shared.chatLog.push('local', shared.talk?.heard(voicedLine(line)) ?? voicedLine(line)); if (line.me && kept) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
+    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { const kept = shared.chatLog.push('local', shared.talk?.heard(voicedLine(line)) ?? voicedLine(line)); if (line.me && kept) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name, reach: () => shared.chatSafety?.reach?.('touch', line.sub ?? null, line.name) ?? 'yes' }); } };
     shared.online.onRoll = (line) => { if (localLineHeard(line, peersNear(), player.feetAt())) shared.chatLog.push('local', line); };
     shared.rpRolls = installRpRolls(shared);   // BUNNYFALL RP-ROLLS: /check, /contest, /fortune
     shared.online.onIliac = (f) => shared.modes?.iliacOnlineFrame?.(f);
