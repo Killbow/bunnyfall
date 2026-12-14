@@ -166,6 +166,27 @@ export function blowSchedule(m, liveSpeed, animCtx = null, dt = 0, tempo = 1) {
   return { seconds: (strikeTicks(m) + holdOf(m)) * step, hitAt: Math.max(0, (m.hitFrame ?? HIT_FRAME_MELEE) - at) * step, step };
 }
 
+// The rest of a swing whose blow has already landed (a released arrow: its frames and the bow's recovery).
+// Interrupting the swing (dodge, sheathe, loadout swap) keeps this as a lockout, so it cannot shorten the
+// next attack. A swing stopped before its blow lands owes nothing: the blow is given up instead.
+/** @returns {number} seconds */
+export function owedRecoverySeconds(m, liveSpeed, animCtx = null, tempo = 1) {
+  if (!m || m.state === 'Idle') return 0;
+  if (m.ranged ?? m.isBow) {
+    if (m.state !== 'StrikeDown' || m.frame < (m.hitFrame ?? HIT_FRAME_BOW)) return 0;
+    const frames = (m.frames ?? BOW_NUM_FRAMES).StrikeDown ?? 7;
+    const tick = m.tick ?? CLASSIC_UPDATE_INTERVAL;
+    return Math.max(0, frames - m.frame) * tick + (m.cooldown ?? getBowCooldownTime(liveSpeed));
+  }
+  const tick = (m.tick ?? getMeleeWeaponAnimTime(liveSpeed, animCtx)) / tempo;
+  if (!(tick > 0) || !Number.isFinite(tick)) return 0;
+  if (m.isUnarmed && m.state === 'StrikeLeft') {
+    return m.damageDone ? Math.max(0, LEFT_UNARMED_ANIMS.length - m.animIndex) * tick : 0;
+  }
+  if (m.frame < (m.hitFrame ?? HIT_FRAME_MELEE)) return 0;
+  return (strikeTicks(m) + holdOf(m)) * tick;
+}
+
 export function strikeTicks(m) {
   if (m.isUnarmed && m.state === 'StrikeLeft') return LEFT_UNARMED_ANIMS.length;
   const frames = (m.frames ?? MELEE_NUM_FRAMES)[m.state] ?? 5;
