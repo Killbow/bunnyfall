@@ -22,6 +22,10 @@ const TICK = 0.5;
 const VOCCO_KEY = MQ_ROWS.FodMqVocco, KARIS_KEY = MQ_ROWS.FodMqKaris;
 const flat = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const alive = (/** @type {any} */ f) => !!f && !f.dead && (f.entity?.health ?? 1) > 0;
+/** The map pixel of the town the player is outdoors in (DFU's CurrentMapID & 0xfffff), or -1. The DFLocation keeps its map id
+ * in mapTableData; it has no mapId of its own. */
+const townPixel = (/** @type {any} */ t) => (t ? mapPixelId(t.loc?.mapTableData?.mapId ?? (t.py * 1000 + t.px)) : -1);
+const foeName = (/** @type {any} */ foe) => String(foe?.displayName || foe?.symbol?.name || '');
 
 /** The UI the world host borrows from the mode host (worldModes.js): a message box, a yes/no, a pick list, an offer. */
 let ui = /** @type {{ box?: (t: string) => void, ask?: (t: string, yes: () => void) => void, pick?: (o: string[], p: (i: number) => void) => void, offer?: (step: any) => void }} */ ({});
@@ -36,6 +40,8 @@ export function createFortQuestWorld(w, garrison) {
   const actors = new Map();
   /** per fort: the visit's state (parley, truce, battle, sack, cache, spawn guards) */
   const visits = new Map();
+  /** per occupied-town quest (by uid): spawn numbering, and the arrival line and the captain's rally said once a session */
+  const occupations = new Map();
   let acc = 0, poolsIndoors = false;
   /** @type {{ quest: any, hunt: any } | null} */
   let spy = null;
@@ -309,8 +315,10 @@ export function createFortQuestWorld(w, garrison) {
     },
     skulk(mapPixel, quest, foe) {
       const t = w.town?.(), feet = w.feet();
-      if (!t || mapPixelId(t.loc?.mapId ?? -1) !== mapPixel || !w.ready()) return null;
+      if (townPixel(t) !== mapPixel || !w.ready()) return null;
       const key = `skulk:${quest.uid}`;
+      const had = actors.get(key);
+      if (had && !had.pending && (!had.f || !w.foes.list().includes(had.f))) actors.delete(key);   // a jump let him go: hide him again
       if (!actors.has(key)) {
         const at = w.street?.(feet, 40);
         if (!at || flat(at, feet) < 15) return null;
@@ -322,16 +330,45 @@ export function createFortQuestWorld(w, garrison) {
     },
     occupy(mapPixel, quest, o) {
       const t = w.town?.(), feet = w.feet();
-      if (!t || mapPixelId(t.loc?.mapId ?? -1) !== mapPixel || !w.ready()) return false;
+      if (townPixel(t) !== mapPixel || !w.ready()) return false;
       const machine = notedQuestMachine();
-      for (const [foe, n, tag] of /** @type {Array<[any, number, string]>} */ ([[o.leader, o.leader.spawnCount - o.leader.killCount, 'cap'], [o.band, o.band.spawnCount - o.band.killCount, 'men']])) {
-        const key = `occupy:${quest.uid}:${tag}`;
-        if (n <= 0 || [...actors.keys()].some((k) => k.startsWith(key))) continue;
-        const handles = machine ? mintQuestFoeWave(machine, foe, n) : [];
-        handles.forEach((h, i) => {
+      if (!machine) return false;
+      const live = new Set(w.foes.list()), base = `occupy:${quest.uid}:`;
+      // Kept apart from the fort visits (the tick drops a visit whose fort is not open, and a town is no fort).
+      let v = occupations.get(quest.uid);
+      if (!v) occupations.set(quest.uid, v = { occupied: 0, occupyNoted: false, rallied: false });
+      // The world lets every live foe go on a jump (fast travel, a teleport): forget those, so the next visit stands them
+      // again and says so again.
+      for (const [k, a] of [...actors]) if (k.startsWith(base) && !a.pending && (!a.f || !live.has(a.f))) { actors.delete(k); v.occupyNoted = false; v.rallied = false; }
+      for (const [foe, tag] of /** @type {Array<[any, string]>} */ ([[o.leader, 'cap'], [o.band, 'men']])) {
+        const key = `${base}${tag}:`;
+        // FortOccupy.Missing: alive and not standing here now (a fallen one counts until the quest has counted its kill).
+        const present = [...actors.values()].filter((a) => a.key.startsWith(key) && (a.pending || !a.questBehaviour?.isFoeDead)).length;
+        const missing = Math.max(0, foe.spawnCount - foe.killCount - present);
+        for (let i = 0; i < missing; i++) {
           const at = w.street?.(feet, 45);
-          if (at) actor(`${key}:${i}`, -mapPixel, tag === 'men' ? bandKind(foe.foeType, i) : foe.foeType, at, { questBehaviour: h.behaviour, hostile: true });
-        });
+          if (!at) break;   // no clear street spot this tick: the next tick tries again
+          const h = mintQuestFoeWave(machine, foe, 1)[0];
+          const n = ++v.occupied;
+          const type = tag === 'men' ? bandKind(foe.foeType, foe.spawnCount - missing + i) : foe.foeType;
+          actor(`${key}${n}`, -mapPixel, type, at, { questBehaviour: h.behaviour, hostile: true, name: tag === 'cap' ? foeName(foe) : '' });
+          if (!v.occupyNoted) { v.occupyNoted = true; w.say(`Soldiers of ${o.region} hold the streets. They are coming for you!`); }
+        }
+      }
+      // FortOccupy.Rally: once his men are dead, a captain out of sight comes out to face the player, once a visit.
+      if (o.band.killCount >= o.band.spawnCount && o.leader.killCount < o.leader.spawnCount && !v.rallied) {
+        const cap = [...actors.values()].find((a) => a.key.startsWith(`${base}cap:`) && a.f && alive(a.f));
+        if (cap) {
+          v.rallied = true;
+          if (flat(cap.f.ai.feet, feet) >= 20) {
+            let spot = null;
+            for (let k = 0; k < 12 && !spot; k++) { const p = w.street?.(feet, 18); if (p && flat(p, feet) >= 10) spot = p; }
+            if (spot) { cap.f.ai.feet[0] = spot[0]; cap.f.ai.feet[1] = spot[1]; cap.f.ai.feet[2] = spot[2]; }
+            cap.f.ai.isHostile = true;
+            cap.f.ai.makeHostileToPlayer?.(undefined, feet);
+            w.say(`${foeName(o.leader)} comes out to face you!`);
+          }
+        }
       }
       return true;
     },
@@ -478,7 +515,7 @@ export function createFortQuestWorld(w, garrison) {
 
   // The probe (the dev server's preview).
   if (import.meta.env?.DEV && typeof window !== 'undefined') {
-    /** @type {any} */ (window).__fortQuests = () => ({ on: fortQuestsOn(), host: fortHost() === host, actors: [...actors.values()].map((a) => ({ key: a.key, fort: a.fort, live: !!a.f && alive(a.f), feet: a.f?.ai?.feet?.map((/** @type {number} */ x) => +x.toFixed(1)), lever: a.lever ?? null })), visits: [...visits.keys()] });
+    /** @type {any} */ (window).__fortQuests = () => ({ on: fortQuestsOn(), host: fortHost() === host, actors: [...actors.values()].map((a) => ({ key: a.key, fort: a.fort, live: !!a.f && alive(a.f), feet: a.f?.ai?.feet?.map((/** @type {number} */ x) => +x.toFixed(1)), lever: a.lever ?? null })), visits: [...visits.keys()], town: (() => { const t = w.town?.(); return t ? { px: t.px, py: t.py, name: t.loc?.name ?? '', pixel: townPixel(t) } : null; })() });
     /** @type {any} */ (window).__fortQuestHost = host;
     /** @type {any} */ (window).__fortGarrison = () => ({ garrison, foes: w.foes, hurt: w.damageFoe, feet: w.feet });
   }

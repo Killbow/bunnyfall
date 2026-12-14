@@ -16,6 +16,7 @@ files:
   - src/mods/forts/quests/fortGear.js
   - tools/fortQuestFacts.mjs
   - tools/fortQuests.test.mjs
+  - tools/fortOccupy.test.mjs
 routes: []
 tables: []
 related:
@@ -30,6 +31,7 @@ traps:
   - "`quest.hooks.playerEntity` is a function (machine.js), not the entity."
   - "A FoD figure is not a quest Person: `fort met` listens (heard) and the click handler calls tryClick before talk opens."
   - "Gates (`after`, `until`) read Task.getTriggerValue()."
+  - "Town quests (occupy, skulk) match the player's town by `loc.mapTableData.mapId` (fortQuestWorld.js townPixel): a DFLocation has no `mapId` of its own."
 tags:
   - mods
   - forts

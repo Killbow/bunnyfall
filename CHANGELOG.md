@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-14
+
+- Fixed: The Occupied Town: the soldiers now actually hold the town. Before, they never appeared, so the quest could not be finished. They now come for you on the streets when you arrive, return if you leave and come back, say how many are left each time one falls, and once his men are dead their captain comes out to face you. The Nervous Man had the same fault and now hides in his town as intended.
+
 ## 2026-12-13
 
 - Fixed: Swinging at the nailed planks over a fort's dungeon entrance now breaks them, a blow at a time. Before, one swing took you straight into the dungeon through the planks, and coming back out left you standing inside them, where every swing sent you back down. Clicking the planks now pulls them off (Grab), draws the nails (Steal) or describes them (Info), and the way out of a fort's dungeon puts you in front of the entrance.

@@ -543,6 +543,7 @@ export class FortSpyOutcome extends FortAction {
 export class FortOccupy extends FortAction {
   static typeName = 'FortOccupy';
   static spec = /** @type {any} */ ([['place', 'aPlace', 'sym'], ['band', 'aBand', 'sym'], ['leader', 'aLeader', 'sym'], ['topic', 'aTopic', 'sym']]);
+  /** @type {number | null} */ left = null;
   static re = new RegExp(`^\\s*fort occupy (?<aPlace>${NAME}) with (?<aBand>${NAME}) under (?<aLeader>${NAME})(?: asked about as (?<aTopic>${NAME}))?`);
   /** FortOccupation.Muster: 4-7 soldiers of another region and a captain in its Marshal's look (before the offer). */
   parsed() {
@@ -560,6 +561,10 @@ export class FortOccupy extends FortAction {
     const site = this.parentQuest.getPlace(this.place), men = this.parentQuest.getFoe(this.band), captain = this.parentQuest.getFoe(this.leader);
     if (!site || !men || !captain) return;
     if (men.killCount >= men.spawnCount && captain.killCount >= captain.spawnCount) { this.setComplete(); return; }
+    // How many still hold the town, said when one of them falls (not saved: a reload says it again at the next kill).
+    const left = Math.max(0, men.spawnCount - men.killCount) + Math.max(0, captain.spawnCount - captain.killCount);
+    if (this.left != null && left > 0 && left < this.left) say(`${left} of the ${foeName(men)} soldiers left.`, 3);
+    this.left = left;
     fortHost().occupy?.(mapPixelId(site.siteDetails?.mapId ?? 0), this.parentQuest, { band: men, leader: captain, region: foeName(men) });
   }
 }
