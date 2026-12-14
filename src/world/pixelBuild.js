@@ -1257,7 +1257,7 @@ export function createPixelBuild(host) {
     built.set(key, {
       staticBatch,
       ownMeshes: made.ownMeshes,
-      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, roofFlues: made.roofFlues ?? null, cityKerbs: made.cityKerbs ?? null, cityWalks: made.cityWalks ?? null, crowdBatches: made.crowdBatches ?? null,
+      terraces: made.terraces ?? null, terraceTops: made.terraceTops ?? null, runeLights: made.runeLights ?? null, cityStreets: made.cityStreets ?? null, roofFlues: made.roofFlues ?? null, cityKerbs: made.cityKerbs ?? null, cityWalks: made.cityWalks ?? null, crowdBatches: made.crowdBatches ?? null, fort: made.fort ?? null,   // the fort's record: its paths and yard keep the ground cover off (scenes/frame/airFrame.js)
       locationRect,
       _seasonsGen: seasonsGen,
       homeTown, homeKeys: pixelHomeKeys, buildingKeys: pixelBuildingKeys,

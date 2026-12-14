@@ -37,6 +37,8 @@ The vendored mod (`vendor/fortsofdaggerfall/`) serves 258 places and their `FOD_
 `fortPixel.js` builds a `FortLevel` from the site's layout (`Layouts/<site>.json`) on the fort block's centre, 5 cm
 over the ground, as FortMod.cs does. The kit turns the C#'s boxes into one static mesh (a sub-mesh per texture) and one
 collider; flats and classic models go through the pixel build. Each built fort leaves a record (`fortRecordOf(mapId)`):
-its origin, named boxes (keep, towers, walls, walks), marks and hooks.
+its origin, named boxes (keep, towers, walls, walks), marks and hooks, and `ground` (`fortGroundAt`): its paths and
+floors, 0.45 m wider, grow no ground cover, and its yard (the cells inside the curtain) keeps the meadow but not the
+forest and jungle floor carpets (scenes/frame/airFrame.js reads it off the pixel's `fort`).
 
 `node tools/fortBuildAll.mjs` builds every plan in node.

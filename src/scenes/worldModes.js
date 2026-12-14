@@ -8181,11 +8181,16 @@ export function createWorldModes(host) {
     // on every door but a dungeon exit. DFU plays it from
     // PlayerActivate's own AudioSource (the player), not from the
     // door, which is why this is playOneShot and not play3d.
+    // Forts of Daggerfall phase 5 (fortTraps.js): boards over a fort's way down stand in front of its door, so a click
+    // names them and a swing lands on them; neither opens the door behind them.
+    if (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE && host.fortDoorBarred?.(hit)) {
+      if (!(isBash ? host.fortBoardsBlow?.(hit) : host.fortBoardsUse?.(hit, getInteractionMode()))) setMidScreenText('Boards are nailed fast over the way down.');
+      return true;
+    }
     if (isBash && hit.door.doorType !== DOOR_TYPE.DUNGEON_EXIT) audio.playOneShot(SOUND.PlayerDoorBash, 1);
     // DUEL1 (Mac: the ring "keeps them from going outside of the duel space"): no door out of a duel - a building or a
     // dungeon is not the ring. The press is spent on the refusal, as an out-of-reach door's is.
     if (!isBash && (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE || hit.door.doorType === DOOR_TYPE.BUILDING) && host.duelHolds?.()) { setMidScreenText(DUEL_DOOR_TEXT); return true; }
-    if (!isBash && hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE && host.fortDoorBarred?.(hit)) { setMidScreenText('Boards are nailed fast over the way down.'); return true; }   // fortTraps.js
     if (hit.door.doorType === DOOR_TYPE.DUNGEON_ENTRANCE) return enterDungeonDoor(hit, entries);   // ONLINE-PUBLIC: the door opens the public room
     if (hit.door.doorType !== DOOR_TYPE.BUILDING || hit.recordIndex === undefined) return false;
     if (cromwarkDoor(null, hit.dfLocation, hit.dfBlock?.index, hit.recordIndex) === 'boarded'
@@ -8731,6 +8736,7 @@ export function createWorldModes(host) {
     // through, a dungeon's is entered, and the bash roll can open a locked one (and the watch hears the crime). The
     // activate path's refusal (DUEL_DOOR_TEXT) is the word; a swing just misses.
     if (host.duelHolds?.()) return false;
+    if (host.fortStrike?.(eye, dir)) return true;   // a fort's planks, handles or ladders along the look (fortTraps.js)
     const entries = doorTargets();
     const key = pickActivatable(eye, dir,
       entries.map((entry, i) => ({ key: i, aabb: doorWorldAabb(entry.door), distance: WEAPON_REACH })),
@@ -12118,6 +12124,7 @@ export function createWorldModes(host) {
     window.__doors = () => doorTargets().map((e, i) => (
       { i, pos: doorWorldPosition(e.door), normal: doorWorldNormal(e.door), record: e.recordIndex, block: e.dfBlock.name, type: e.door.doorType }));
     window.__enter = () => tryEnter();
+    window.__swingEnv = () => attemptExteriorDoorBash(player.eye, eyeDir());   // a swing that met no body, from the eye (forts' boards, doors)
     window.__callingRoom = (tag = 'HOS', key = null, yaw = null) => (Number.isFinite(yaw) ? ((cam.yaw = yaw), (cam.pitch = 0), true) : key?.state ? callingRoom.showState(key.state) : key === 'door' ? (interiorDecor.set([decorPieceOf(probeDoorPiece(tag, buildingOrigin(), player.feetAt(), cam.yaw))].filter(Boolean)), true) : key ? callingRoom.press(key) : !!interiorCtx && callingRoom.stand(interiorCtx, tag) && callingRoom.visit());   // BUNNYFALL: a calling room in whatever building stands, for screenshots
     window.__exit = () => tryExit();
     // A quest's stood persons in the room, where their marks hover (the regional quests' giver probe).
