@@ -233,3 +233,16 @@ test('town soldiers: 3..10 by the city\'s size', () => {
   assert.equal(streetCount(36), 8);
   assert.equal(streetCount(100), 10);
 });
+
+test('fort sprites are drawn as tall as the classic enemy each kind is built on, never taller', async () => {
+  const { fortScale } = await import('../src/mods/forts/people/fortArt.js');
+  const drawn = (h, s) => h + Math.trunc(h * (s / 256));
+  // The Knight's record 0: 115 px at scale -70, 84 px drawn.
+  for (const fortHeight of [100, 138, 167]) {
+    const s = fortScale(115, -70, fortHeight);
+    assert.ok(s && s.width === s.height && s.height < 0);
+    assert.ok(Math.abs(drawn(fortHeight, s.height) - 84) <= 1, `${fortHeight} px draws ${drawn(fortHeight, s.height)}`);
+  }
+  // The hound (42 px) is smaller than the sabre-tooth tiger (80 px at -57) and is not grown.
+  assert.equal(fortScale(80, -57, 42), null);
+});

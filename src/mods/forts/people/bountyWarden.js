@@ -51,8 +51,8 @@ export function bountyWardenView(entity, { promised = () => false, done }) {
   const all = headsIn(entity.items), heads = all.filter((h) => !promised(h)), held = all.length - heads.length;
   if (!heads.length) {
     return { lines: [held
-      ? t('forts.warden.promised', 'The warden shakes her head. "That one is promised. Take it to whoever put up the contract; the Lodge doesn\'t pay twice."')
-      : t('forts.warden.ask', '"Bring me the head of a bandit leader or an orc warchief and the Lodge will pay its bounty. Heads promised in a contract go to whoever set it."')],
+      ? t('forts.warden.promised', 'The warden shakes her head. "Someone hired you for that head. Take it to them. The Lodge won\'t pay for it twice."')
+      : t('forts.warden.ask', '"Kill a bandit leader or an orc warchief and bring me the head. I\'ll pay you the Lodge\'s bounty for it. If someone hired you for that head, take it to them instead."')],
     options: [{ code: 'Escape', label: undefined, action: () => {} }] };
   }
   const merc = skillValue(entity, SKILLS.Mercantile);
@@ -60,7 +60,7 @@ export function bountyWardenView(entity, { promised = () => false, done }) {
   const shards = heads.reduce((sum, h) => sum + headShards(headSeed(h), !!h.typeDependentData), 0);
   const names = heads.map((h) => h.name).join(', ');
   return {
-    lines: [t('forts.warden.offer2', 'The warden looks over {heads}. "{worth} {total} gold and {shards} Welkynd Shards to the Lodge."', {
+    lines: [t('forts.warden.offer2', 'The warden looks over {heads}. "{worth} {total} gold and {shards} Welkynd Shards."', {
       heads: names, worth: heads.length === 1 ? t('forts.warden.thatOne', "That one's worth") : t('forts.warden.those', 'Those are worth'), total: String(total), shards: String(shards) })],
     options: [
       { code: 'KeyH', label: heads.length === 1 ? t('forts.warden.handOne', 'H - Hand over the head') : t('forts.warden.handAll', 'H - Hand over the heads'),

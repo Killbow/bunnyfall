@@ -9,6 +9,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Fixed: Soldiers, raider leaders, prisoners, nobles and Marshals from the forts are now the same height as everyone else. Before, soldiers stood a head taller than you, and raider leaders and orc warchiefs well over half again your height.
+- Fixed: The Bounty Warden in the Hunters' Lodge is now the same height as the people around her. Before, she stood up to almost twice your height. Her lines are also easier to read.
 - Fixed: Swinging at the nailed planks over a fort's dungeon entrance now breaks them, a blow at a time. Before, one swing took you straight into the dungeon through the planks, and coming back out left you standing inside them, where every swing sent you back down. Clicking the planks now pulls them off (Grab), draws the nails (Steal) or describes them (Info), and the way out of a fort's dungeon puts you in front of the entrance.
 - Fixed: Fort roads are clear again. Grass and the tall forest undergrowth no longer grow through the paving, and the undergrowth stays out of fort yards, which keep their grass and flowers.
 - Fixed: Travelling into a mine (or through any door) mid-journey no longer leaves the travel bar stuck on screen with an Exit button that does nothing. The bar now goes away as you step inside.
