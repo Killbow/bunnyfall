@@ -57,7 +57,7 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Test status
 
-- Full suite at baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
+- Full suite 2026-12-14 after tips: 3387 tests, 3352 pass, 0 fail, 35 skipped. At baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
   wall-clock tests that fail under parallel load and pass alone; roadmap T2), 36 skipped.
 - New tests in this initiative pass: mainSpine, swingRecovery, chargenKeys, dodgeSetting, combatPreview, rpBlock,
   sfCapability, adventureRoom, storyforgeNarrative, poiLaw (chain checks), benchDodge.
@@ -71,12 +71,9 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Next steps
 
-1. D-9 real bard tips. Today `tipBard` (`src/trade/tavernSocial.js:46-54`) only sets pose fields and no gold moves.
-   Plan: a `/v1/tavern/tip` route takes the gold from the tipper's own realm record (`prepareRealmRecord`, as
-   `claimPost` does for its reader) and writes a `server_post` letter to the bard carrying the gold (additive migration:
-   `gold INTEGER` on `server_post`); the bard claims it into their own record (`giveTradeGoods(save, [], gold)`). The
-   bard's live record is never changed under them, which a realm trade would need both halves for. Idempotent by a
-   request id (the post's `batch`). Then D-11 rules text; D-13 and D-14 come with venues and player projects.
+1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
+   Needs an account-service deploy (the migration runs on start) and a site deploy together; not yet tried with two
+   live players in a browser. Then D-11 rules text; D-13 and D-14 come with venues and player projects.
 2. RP2 consent check, RP3 name length, RP4 chat tab memory.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.

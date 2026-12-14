@@ -6,6 +6,7 @@ import {
 import { sendLetter, inboxOf, readLetter, deleteLetter } from '../letters.js';
 import { postBoxOf, readPost, claimPost, deletePost } from '../post.js';
 import { mailLostSpoils } from '../lostSpoils.js';
+import { tipBard, TIP_ROUTES } from '../tavernTips.js';
 import { sendReport, myReports, reportInbox, readReport, closeReport } from '../reports.js';
 import { heartbeatPartsOf } from '../metrics.js';
 import { playerStaffChat, STAFF_CHAT_ROUTES, STAFF_CHAT_STATUS } from '../staffFreeze.js';
@@ -78,6 +79,16 @@ export async function mailRoutes({ request, env, held, origin, path, ctx, body, 
     }
     const r = path === '/v1/mail/read' ? await readLetter(ctx, who.player, env, body.id) : await deleteLetter(ctx, who.player, body.id);
     return 'error' in r ? no(r.error, 404, origin) : json(r, 200, origin);
+  }
+
+  // A bard tip is paid as a post letter carrying the gold (tavernTips.js).
+  if (TIP_ROUTES.includes(path)) {
+    if (accountKind(who.player) !== 'linked') return no('post-needs-account', 403, origin);
+    if (request.method !== 'POST') return no('method', 405, origin);
+    const r = await tipBard({ ...ctx, bucket: env.SAVES }, who.player, body ?? {});
+    if (!('error' in r)) return json(r, 200, origin);
+    if (r.error === 'seq') return json({ error: 'seq', seq: r.seq }, 409, origin);
+    return no(r.error, POST_STATUS[r.error] ?? REALM_STATUS[r.error] ?? 400, origin);
   }
 
   if (path.startsWith('/v1/post/')) {

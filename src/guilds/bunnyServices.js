@@ -172,7 +172,7 @@ export function bunnyTavernRows({ entity, where, day, perform, notes, tavern = n
     }) });
     social.bardsNear().slice(0, 2).forEach((/** @type {{ id: string, name: string }} */ b, /** @type {number} */ i) => {
       const gold = TIP_CHOICES[1] ?? TIP_CHOICES[0];
-      rows.push({ code: `Digit${i + 1}`, label: tavernWords.tip(b.name, gold, String(i + 1)), action: later(() => { for (const l of social.tipBard(b.id, gold)) say(l); }) });
+      rows.push({ code: `Digit${i + 1}`, label: tavernWords.tip(b.name, gold, String(i + 1)), action: later(async () => { for (const l of await social.tipBard(b.id, gold)) say(l); }) });
     });
   }
   if (fest) rows.push({ code: 'KeyH', label: fest.rowLabel(), action: later(() => fest.startHosting()) });

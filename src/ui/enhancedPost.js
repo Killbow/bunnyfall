@@ -3,6 +3,9 @@ import { REFUSALS } from '../net/accountClient.js';
 import { placeBeside } from './enhancedTimers.js';
 import { reportPane, reportPaneKey } from './enhancedReport.js';
 import { t } from './textManager.js';
+import { claimableOf } from '../net/postLaw.js';
+
+const goldText = (/** @type {number} */ gold) => t('post.gold', '{gold, number} gold', { gold });
 
 export const POST_TICK_MS = 500;
 
@@ -177,7 +180,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
       return;
     }
     if (!b.post.length) { empty(t('post.empty', 'Your mailbox is empty.')); return; }
-    const waiting = b.post.filter((/** @type {any} */ p) => p.item && !p.claimed).length;
+    const waiting = b.post.filter((/** @type {any} */ p) => claimableOf(p) && !p.claimed).length;
     if (waiting >= 2) {
       const row = el('div', 'pm-foot pm-claimrow');
       const all = keyed(button('pm-claimall', b.claimingAll ? t('post.claiming', 'Claiming...') : t('post.claimAll', 'Claim all ({n})', { n: waiting }), () => claimAllNow()), 'claimall');
@@ -187,16 +190,16 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     }
     const list = el('div', 'pm-list');
     for (const p of b.post) {
-      const row = /** @type {any} */ (keyed(el('button', `pm-row${p.read ? '' : ' unread'}${p.item && !p.claimed ? ' gift' : ''}`), p.id));
+      const row = /** @type {any} */ (keyed(el('button', `pm-row${p.read ? '' : ' unread'}${claimableOf(p) && !p.claimed ? ' gift' : ''}`), p.id));
       row.type = 'button';
       const text = el('span', 'pm-text');
       text.append(el('span', 'pm-subject', p.subject), el('span', 'pm-from', `${p.from} - ${postDayText(p.sentAt)}`));
       row.append(el('span', 'pm-dot'), text);
       if (!p.read) row.append(el('span', 'pm-sr', t('post.unreadSr', ' - unread')));
-      if (p.item) {
+      if (claimableOf(p)) {
         const chip = el('span', 'pm-chip');
-        const name = el('span', null, p.item.name);
-        const rar = postRarity(p.item.rarity);
+        const name = el('span', null, p.item ? p.item.name : goldText(p.gold));
+        const rar = p.item ? postRarity(p.item.rarity) : null;
         if (rar) name.setAttribute('data-rarity', rar);
         chip.append(name, el('span', 'pm-state', p.claimed ? t('post.stateClaimed', 'Claimed') : t('post.stateWaiting', 'Waiting')));
         row.append(chip);
@@ -217,16 +220,17 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
       piece.append(el('p', 'pm-body', t('post.openFailed', 'This message could not be opened.')));
       piece.append(keyed(button('pm-retry', t('post.tryAgain', 'Try again'), () => { focusTo = 'retry'; openOne(head.id); }), 'retry'));
     } else piece.append(el('p', 'pm-body', opened?.body ?? t('post.opening', 'Opening...')));
-    if (head.item) {
+    if (claimableOf(head)) {
       const card = el('div', 'pm-item');
-      const name = el('span', 'pm-itemname', head.item.name);
-      const rar = postRarity(head.item.rarity);
+      const label = [head.item?.name, head.gold ? goldText(head.gold) : null].filter(Boolean).join(', ');
+      const name = el('span', 'pm-itemname', label);
+      const rar = head.item ? postRarity(head.item.rarity) : null;
       if (rar) name.setAttribute('data-rarity', rar);
       card.append(name);
       if (head.claimed) card.append(el('span', 'pm-state', t('post.claimedDot', 'Claimed.')));
       else {
         const claim = keyed(button('pm-claim', b.busy ? t('post.claiming', 'Claiming...') : t('post.claim', 'Claim'), () => claimOne(head.id)), 'claim');
-        claim.setAttribute('aria-label', t('post.claimItem', 'Claim {name}', { name: head.item.name }));
+        claim.setAttribute('aria-label', t('post.claimItem', 'Claim {name}', { name: label }));
         if (b.busy || b.claimingAll) claim.disabled = true;
         card.append(claim);
       }
@@ -234,7 +238,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     }
     const foot = el('div', 'pm-foot');
     foot.append(back);
-    if (!head.item || head.claimed) foot.append(keyed(button('pm-throw', t('post.throwAway', 'Throw away'), () => throwOne(head.id)), 'throw'));
+    if (!claimableOf(head) || head.claimed) foot.append(keyed(button('pm-throw', t('post.throwAway', 'Throw away'), () => throwOne(head.id)), 'throw'));
     piece.append(foot);
     view.append(piece);
   };
@@ -283,7 +287,11 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     focusTo = 'claim';
     draw(true);
     const r = await going;
-    if (r.ok) { tell(t('post.inPack', '{name} is in your pack.', { name: r.item?.name ?? 'The item' }), true); focusTo = 'back'; }
+    if (r.ok) {
+      const lines = [...(r.item ? [t('post.inPack', '{name} is in your pack.', { name: r.item.name })] : []), ...(r.gold ? [t('post.inPurse', '{gold, number} gold is in your purse.', { gold: r.gold })] : [])];
+      tell(lines.join(' ') || t('post.inPack', '{name} is in your pack.', { name: 'The item' }), true);
+      focusTo = 'back';
+    }
     else tell(postRefusalText(r.error));
     draw(true);
   };
@@ -296,8 +304,10 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     draw(true);
     const r = await going;
     const n = r.items?.length ?? 0;
-    if (r.ok) tell(t('post.claimedAll', 'Claimed {n, plural, one {# item} other {# items}} to your pack.', { n }), true);
-    else tell(n ? `${t('post.claimedAll', 'Claimed {n, plural, one {# item} other {# items}} to your pack.', { n })} ${postRefusalText(r.error)}` : postRefusalText(r.error));
+    const got = [...(n ? [t('post.claimedAll', 'Claimed {n, plural, one {# item} other {# items}} to your pack.', { n })] : []),
+      ...(r.gold ? [t('post.inPurse', '{gold, number} gold is in your purse.', { gold: r.gold })] : [])].join(' ');
+    if (r.ok) tell(got || t('post.claimedAll', 'Claimed {n, plural, one {# item} other {# items}} to your pack.', { n }), true);
+    else tell(got ? `${got} ${postRefusalText(r.error)}` : postRefusalText(r.error));
     draw(true);
   };
   const throwOne = async (/** @type {string} */ id) => {

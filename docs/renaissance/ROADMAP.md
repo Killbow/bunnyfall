@@ -96,7 +96,7 @@ Direction, audit and phase order in [ROLEPLAY.md](ROLEPLAY.md) and [STORYFORGE.m
 | RP8 | Clue documents with their own read rule (holder, participant, reveal), not `readBook` | planned | SF1 | A clue cannot be read by id alone | node test against the account service |
 | RP9 | Board listings with categories (adventure, event) and an optional start time | planned | - | A listing shows when it starts | node test |
 | RP10 | Report kinds for player books, notes, POIs and adventures; moderator unpublish | planned | - | A report reaches the moderator view | node test |
-| RP11-15 | Venue record on a property, open-now directory, menu over the home trader, bartender capability, real tips (D-9) | planned | SF1, D-9, D-13 | Vertical slice A without staff | two clients |
+| RP11-15 | Venue record on a property, open-now directory, menu over the home trader, bartender capability, real tips (D-9) | tips done; the rest planned | SF1, D-13 | Vertical slice A without staff | two clients |
 | RP16-17 | Escrow beyond Argents; commission flow joined to crafting | planned | D-8 | Vertical slice D | node tests, two clients |
 | SF1 | `sfCapabilityLaw.js`: who may do what in a project | done (law and test; tables come with 0.3) | - | Least privilege; no capability implies staff | `tools/sfCapability.test.mjs` |
 | SF2 | Narrative runtime over `poiDmCore`: scopes, budgets, refused world writes | done (pure modules and test; not wired yet) | - | Deterministic; writes land in their scope; recursion capped | `tools/storyforgeNarrative.test.mjs` |

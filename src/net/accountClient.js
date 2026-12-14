@@ -165,6 +165,11 @@ const REFUSAL_WORDS = {
   'no-post': () => t('account.refusal.noPost', 'That message is no longer in your mailbox.'),
   'post-no-item': () => t('account.refusal.postNoItem', 'That message has no item to claim.'),
   'post-claimed': () => t('account.refusal.postClaimed', 'That item has already been claimed.'),
+  'tip-amount': () => t('account.refusal.tipAmount', 'That is not an amount you can tip.'),
+  'tip-to': () => t('account.refusal.tipTo', 'That player cannot receive tips.'),
+  'tip-rate': () => t('account.refusal.tipRate', 'You have tipped as often as you can today.'),
+  'tip-realm': () => t('account.refusal.tipRealm', 'Tips are paid from a character in the online realm.'),
+  'tip-failed': () => t('account.refusal.tipFailed', 'The tip could not be sent. Try again in a moment.'),
   'post-unclaimed': () => t('account.refusal.postUnclaimed', 'Claim the item in that message before deleting it.'),
   'lost-pieces': () => t('account.refusal.lostPieces', 'The Lost and Found could not take those spoils.'),
   'lost-item': () => t('account.refusal.lostItem', 'The Lost and Found only recovers items that could have dropped from a fight.'),
@@ -1805,6 +1810,11 @@ export function accountCards({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
     stake: (req) => post('/v1/cards/stake', req),
     cashout: (req) => post('/v1/cards/cashout', req),
   };
+}
+
+export function accountTips({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
+  const post = waitedPost({ fetch, storage }, waitMs);
+  return { tip: (req) => post('/v1/tavern/tip', req) };
 }
 
 export function accountSeaBounty({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {

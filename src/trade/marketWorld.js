@@ -2,7 +2,7 @@
 // writs, the firmament, card stakes, and season boards, plus the Notice Board windows. It also
 // holds the carry hands, crafted pieces in the save, and the profession marks on the compass.
 import {
-  accountCards, accountFirmament, accountGambit, accountIliac, accountMarket, accountProf, accountRefusalText,
+  accountCards, accountTips, accountFirmament, accountGambit, accountIliac, accountMarket, accountProf, accountRefusalText,
   accountWrits,
 } from '../net/accountClient.js';
 import { addGold, deductGold, payUndoable, totalGoldAmount } from '../justice/court.js';
@@ -25,6 +25,8 @@ import { closeNoticeDoor, createNoticeOverlay } from '../ui/noticeDoor.js';
 import { coastalAt } from '../net/fortLaw.js';
 import { commissionFilledBy } from '../net/writLaw.js';
 import { createCardStakes } from '../net/cardStakes.js';
+import { createTipPay } from './tipPay.js';
+import { setTipPayer } from './tavernSocial.js';
 import { createFirmamentBook, setFirmamentBook } from '../net/firmament/firmamentBook.js';
 import { createGambitClaims } from '../net/gambit/gambitClaims.js';
 import { createIliacClaims } from '../net/iliacClaims.js';
@@ -127,6 +129,10 @@ export function createMarketWorld(shared) {
       realm: { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => shared.onlineCheckpoint() }) }, wallet: realmWallet,
       character: () => characterIdOf(playerEntity), region: () => _questRegionIndex(), now: () => Date.now() + shared._sharedOffsetMs })
     : null;
+  // Bard tips pay through the realm purse (tipPay.js); tavernSocial asks the payer set here.
+  setTipPayer(params.has('online') && realmSession ? createTipPay({ door: accountTips({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }),
+    realm: { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => shared.onlineCheckpoint() }) }, wallet: realmWallet,
+    character: () => characterIdOf(playerEntity), region: () => _questRegionIndex() }) : null);
   const iliacDoor = accountIliac({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() });
   const iliacClaims = params.has('online')
     ? createIliacClaims({ claim: (r) => iliacDoor.claim(r), store: { get: (k) => shared._spoilsStore.get(k), set: (k, v) => shared._spoilsStore.set(k, v) }, me: () => iliacDoor.me(),

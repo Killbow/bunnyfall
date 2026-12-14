@@ -14,7 +14,7 @@ export const RENT_STATUS = Object.freeze({
 });
 export const CARDS_STATUS = Object.freeze({ 'cards-closed': 503, 'ranked-needs-account': 403 });
 export const REPORT_STATUS = Object.freeze({ 'report-rate': 429, 'report-full': 409, 'no-report': 404, 'not-report-reader': 403 });
-export const POST_STATUS = Object.freeze({ 'no-post': 404, 'post-no-item': 409, 'post-claimed': 409, 'post-unclaimed': 409, 'realm-only': 403, 'realm-needed': 409, server: 503,
+export const POST_STATUS = Object.freeze({ 'tip-to': 404, 'tip-rate': 429, 'tip-realm': 409, 'tip-failed': 503, 'no-post': 404, 'post-no-item': 409, 'post-claimed': 409, 'post-unclaimed': 409, 'realm-only': 403, 'realm-needed': 409, server: 503,
   'lost-pieces': 400, 'lost-item': 400, 'lost-no-kill': 409, 'lost-spent': 409, 'lost-full': 409 });
 export const REALM_STATUS = Object.freeze({
   ...JUDGE_STATUS,

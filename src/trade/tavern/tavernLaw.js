@@ -3,6 +3,7 @@ import { assignModBundle } from '../../magic/effects.js';
 import { DISH_ICON } from '../../net/recipeLaw.js';
 import { t } from '../../ui/textManager.js';
 import { POSE_TIP_MAX } from '../../net/wire.js';
+import { TIP_AMOUNTS } from '../../net/tipLaw.js';
 
 export const ROUND_NAME = 'A Round on the House';
 export const ROUND_LUCK = 5;
@@ -15,7 +16,7 @@ export const BUSK_TOGETHER_SHARE = 0.25;
 export const BUSK_TOGETHER_MAX = 3;
 export const BUSK_CROWD_SHARE = 0.1;
 export const BUSK_CROWD_MAX = 6;
-export const TIP_CHOICES = Object.freeze([5, 20, 50].filter((g) => g <= POSE_TIP_MAX));
+export const TIP_CHOICES = Object.freeze(TIP_AMOUNTS.filter((g) => g <= POSE_TIP_MAX));
 
 export const roundPrice = (/** @type {number} */ others) => Math.min(ROUND_GOLD_MAX, ROUND_BASE_GOLD + ROUND_EACH_GOLD * Math.max(0, others | 0));
 export const buskShare = (/** @type {number} */ bards, /** @type {number} */ crowd) =>
@@ -42,7 +43,10 @@ export const tavernWords = {
   quenched: () => t('tavern.round.quenched', 'Your thirst is quenched.'),
   tip: (/** @type {string} */ name, /** @type {number} */ gold, /** @type {string} */ key) => t('tavern.tip.offer', '{key} - Tip {name} {gold} gold', { name, gold, key }),
   tipped: (/** @type {string} */ name, /** @type {number} */ gold) => t('tavern.tip.sent', 'You tip {name} {gold} gold.', { name, gold }),
-  tipHeard: (/** @type {string} */ name, /** @type {number} */ gold) => t('tavern.tip.heard', '{name} tips you {gold} gold for your playing.', { name, gold }),
+  tipHeard: (/** @type {string} */ name, /** @type {number} */ gold) => t('tavern.tip.heardMail', '{name} tips you {gold} gold for your playing. It waits in your mailbox.', { name, gold }),
+  tipNoRealm: () => t('tavern.tip.noRealm', 'Tips are paid from a character in the online realm.'),
+  tipFailed: () => t('tavern.tip.failed', 'The tip could not be sent.'),
+  tipUnknown: () => t('tavern.tip.unknown', 'No answer came about the tip. Check your purse before tipping again.'),
   together: (/** @type {number} */ n) => t('tavern.busk.together', 'Other bards played with you ({n}), so the house pays more.', { n }),
   crowd: (/** @type {number} */ n) => t('tavern.busk.crowd', 'Players were listening ({n}), so the house pays more.', { n }),
 };
