@@ -98,7 +98,7 @@ Direction, audit and phase order in [ROLEPLAY.md](ROLEPLAY.md) and [STORYFORGE.m
 | RP10 | Report kinds for player books, notes, POIs and adventures; moderator unpublish | planned | - | A report reaches the moderator view | node test |
 | RP11-15 | Venue record on a property, open-now directory, menu over the home trader, bartender capability, real tips (D-9) | planned | SF1, D-9, D-13 | Vertical slice A without staff | two clients |
 | RP16-17 | Escrow beyond Argents; commission flow joined to crafting | planned | D-8 | Vertical slice D | node tests, two clients |
-| SF1 | `sfCapabilityLaw.js`: who may do what in a project | next | - | Least privilege; no capability implies staff | `tools/sfCapability.test.mjs` |
+| SF1 | `sfCapabilityLaw.js`: who may do what in a project | done (law and test; tables come with 0.3) | - | Least privilege; no capability implies staff | `tools/sfCapability.test.mjs` |
 | SF2 | Narrative runtime over `poiDmCore`: scopes, budgets, refused world writes | next | - | Deterministic; writes land in their scope; recursion capped | `tools/storyforgeNarrative.test.mjs` |
 | SF3 | Adventure room key law and admission; unknown `adv:` keys refused by the relay | next | - | Existing room keys unchanged | `tools/adventureRoom.test.mjs` |
 | SF4 | Moments allow-list (D-15); audit rows for in-game staff acts | ready | - | A player cannot set an undeclared moment | node test against the account service |
