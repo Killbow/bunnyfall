@@ -74,7 +74,9 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
    Needs an account-service deploy (the migration runs on start) and a site deploy together; not yet tried with two
    live players in a browser. Then D-11 rules text; D-13 and D-14 come with venues and player projects.
-2. RP2 consent check, RP3 name length, RP4 chat tab memory.
+2. RP3 (names fit 24 letters; `fittingName` redraws, since High Elf banks reach 25; `tools/names.test.mjs`) and RP4
+   (chat opens on the last clicked tab, else Local; `tools/chatTabLast.test.mjs`) done, not yet tried in a browser.
+   Next RP2: one `mayReach(sender, me, kind)` gate, per-kind preferences, Busy holds requests.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E1, E3, E5, F1, F2, F4, L3, L5).

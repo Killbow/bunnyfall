@@ -88,8 +88,8 @@ Direction, audit and phase order in [ROLEPLAY.md](ROLEPLAY.md) and [STORYFORGE.m
 |---|---|---|---|---|---|
 | RP1 | Blocks cover touch emotes (D1), contest asks (D2) and contest results (D3, relay) | D1, D2 done; D3 open | - | A blocked account leaves nothing on screen | `tools/rpBlock.test.mjs`; two clients for D3 |
 | RP2 | One `mayReach(sender, me, kind)` for every request, prompt and touch effect; per-kind preferences; Busy holds requests | ready | RP1 | Each request kind refused by a block or a preference; Busy holds them | node test over the law; two clients |
-| RP3 | Name length agrees between chargen, the name window and online (24) (D4) | ready | - | A name longer than the online limit is refused where it is typed | node test |
-| RP4 | Chat remembers its last tab and opens on Local in the world | ready | - | Reload keeps the tab | unit test plus one reload |
+| RP3 | Name length agrees between chargen, the name window and online (24) (D4) | done | - | A name longer than the online limit is refused where it is typed | node test |
+| RP4 | Chat remembers its last tab and opens on Local in the world | done | - | Reload keeps the tab | unit test plus one reload |
 | RP5 | Social poses (sit on the ground, kneel) with the chair's cancel rules and a 2D form | ready | - | Others see the pose; moving or attacking ends it | bench check of cancel rules; screenshot |
 | RP6 | Sit on chairs the player placed as decor | ready | RP5 | A placed chair seats the owner and guests | browser check |
 | RP7 | Inspect window that leads with the portrait and story; profile hidden from blocked accounts | ready | RP2 | Blocked accounts read nothing | node test of `rpRead` |
