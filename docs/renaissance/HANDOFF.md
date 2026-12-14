@@ -31,8 +31,10 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
    and gold comes only from biography answers, as in DFU (only 3 answers in the Mage file give gold), so 0 gold is a
    valid roll. Still to diagnose: the corpse opens an overlay that is not the container window, and the travel map
    does not open on the road stage.
-3. **Storyforge 0.1**: SF1 and SF3 done; SF2 (narrative runtime over `poiDmCore`: run, campaign and scene scopes,
-   budgets, refused world writes) is next. Then RP2-RP4. SF4 (moments allow-list) is a fix unless the owner objects
+3. **Storyforge 0.1 done**: SF1 (project capabilities), SF2 (narrative run over `poiDmCore`: scene, run, campaign
+   and character scopes, read-only world bindings, reward actions refused, fan-out budget of 64 events and a queue of
+   32; without the budget one self-doubling event ran 131071 events in one fire) and SF3 (adventure room keys). Next
+   RP2-RP4. SF4 (moments allow-list) is a fix unless the owner objects
    (D-15).
 
 ## Important decisions
@@ -58,8 +60,8 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Next steps
 
-1. SF2: narrative runtime over `poiDmCore` (read `work/SF-NARRATIVE.md` section 5 first), with a node test.
-2. RP2 consent check, RP3 name length, RP4 chat tab memory.
-3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
-4. Owner answers for D-8..D-15.
+1. RP2 consent check, RP3 name length, RP4 chat tab memory.
+2. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
+3. Owner answers for D-8..D-15.
+4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E1, E3, E5, F1, F2, F4, L3, L5).

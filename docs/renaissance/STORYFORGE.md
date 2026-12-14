@@ -64,7 +64,7 @@ roleplay work ([ROLEPLAY.md](ROLEPLAY.md)); it is that brief's adventure framewo
 
 | Milestone | Content | Acceptance | Status |
 |---|---|---|---|
-| 0.1 Foundations | `src/net/storyforge/sfCapabilityLaw.js` (who may do what in a project); `src/storyforge/narrativeRun.js` and `narrativeScopes.js` over `poiDmCore` exports (scopes, budgets, refused world writes); `src/net/adventureRoom.js` (room key law and a pure admission check) with one refusal line in the relay entry | Each module has a node test that fails without it; existing room keys behave as before | next |
+| 0.1 Foundations | `src/net/storyforge/sfCapabilityLaw.js` (who may do what in a project); `src/net/storyforge/narrativeRun.js` and `narrativeScopes.js` over `poiDmCore` exports (scopes, budgets, refused world writes); `src/net/storyforge/adventureRoom.js` (room key law and a pure admission check) with one refusal line in the relay entry | Each module has a node test that fails without it; existing room keys behave as before | done |
 | 0.2 Storyteller | Scoped storyteller grant, scene listing with start time, clue documents with their own read rule, relay dice stored with the stat checked | A small scene runs with two clients | planned |
 | 0.3 Architect | Project and member tables, run registry with pinned revisions, `advadmit`, anchors, objectives and dialogue in the runtime; the caravan vertical slice | The caravan plays end to end with two clients; reward paid once | planned |
 | 0.4 Worldbuilder | Placement and playtest in `?editor` online for project members; workshop panels as a themed page | A creator builds and playtests a room | planned |
