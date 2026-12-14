@@ -7,6 +7,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Fixed: A new game's opening text ("You wake and look around the room...") no longer appears over character creation before your character exists, where it covered the race descriptions and swallowed the first key presses. It now appears once your character is made.
 - Fixed: Character creation can be done from the keyboard or a controller again. The confirm key now presses the highlighted button on the race card ("I am one of them") and on the face page ("That's me"), and in the classic window it picks the sex the arrow keys point at. Before, those steps could only be passed with the mouse.
+- New: Dodging (tapping a direction twice) now makes a soft whoosh, and it can be switched off under Settings, Controls, Moving ("Double-tap to dodge").
 - Fixed: Dodging (a double tap) right after a blow lands no longer skips the rest of the swing. Before, dodging straight after each hit let you attack about two and a half times as fast with a sword, and loose arrows about ten times as fast with a bow. Dodging still moves you at any moment; it just no longer brings your next attack forward. Switching loadouts mid-swing follows the same rule.
 - Fixed: Spell damage on an enemy now shows as a plain number, like a weapon hit. Before, it showed as "+12", the same way healing does.
 - Fixed: The compass now shows the diamond that points to a world event's boss. It was worked out every frame but never reached the compass.

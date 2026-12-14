@@ -468,6 +468,9 @@ export function motorStats(entity, isOutdoors = () => false) {
     get swimming() { return skillValue(entity, SKILLS.Swimming); },
     weaponGrip: motor => movementGrip(entity, motor),
     movementStarted: () => movementStarted(entity),
+    // Double-tap dodges can be switched off, and each one is heard (renaissance D-2).
+    dodgeTap: () => getPref('dodgeTap') !== false,
+    dodged: () => audio.playOneShot(SOUND.SwingLowPitch, 0.35),
     racialPace: (mode, motor) => racialPace(entity, mode, motor, isOutdoors()),
   };
 }

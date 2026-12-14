@@ -13,6 +13,7 @@ files:
   - "src/combat/playerWeapon.js"
   - "tools/combatAbilities.test.mjs"
   - "tools/swingRecovery.test.mjs"
+  - "tools/dodgeSetting.test.mjs"
 routes: []
 tables: []
 related:
@@ -22,6 +23,7 @@ invariants:
   - "With grip 2 on the ground, Jump charges instead of jumping (_captureWeaponJump): the charge grows from 0 to 1 over one second of hold and launches on release at JUMP_SPEED * sqrt(1 + 2 * charge)."
   - "Only a leap launched at WEAPON_LEAP_INTERRUPT_CHARGE (1, a full charge) or more calls movementStarted, which cancels the swing and ability in progress. Pressing Jump and smaller leaps leave the attack running, as a one-handed jump does."
   - "A double-tap dodge calls movementStarted with any weapon grip, and an air dodge out of a charged leap does too."
+  - "Dodges need stats.dodgeTap() not false (pref dodgeTap, default on, Controls > Moving) and call stats.dodged() once each, which plays a quiet low swing (motorStats in shared.js)."
   - "Starting a swing or an ability release calls attackStarted, which drops a charge, a ready leap and a dodge in progress."
   - "An interrupt (dodge, full leap, loadout swap) ends the swing through endLoadoutAttack, which keeps owedRecoverySeconds (weaponStates.js) as cooldownUntil: once the blow or arrow has landed, the rest of the swing (and a bow's recovery) still has to pass before the next attack. Before the blow lands, the swing is given up and nothing is owed."
 traps:

@@ -409,7 +409,8 @@ export class PlayerMotor {
 
   _captureDodge(keys, yaw, grip) {
     const allowed = (this.grounded || this._weaponLeap || this._airDodge && this._dodge) && !this.swimming && !this.levitating && !this.riding && !this.paralyzed
-      && !this.freezeMotor && !this.isDown() && !this._wall && !this._pkMove && !this.climb?.isClimbing;
+      && !this.freezeMotor && !this.isDown() && !this._wall && !this._pkMove && !this.climb?.isClimbing
+      && this.stats.dodgeTap?.() !== false;
     if (!keys || !allowed) {
       this._dodgeTap = null;
       this._dodgeHeld = keys;
@@ -426,6 +427,7 @@ export class PlayerMotor {
         this.interruptWeaponMovement();
         if (grip || this._airDodge) this.stats.movementStarted?.();
         this._dodge = { x: Math.sin(angle) * distance, z: Math.cos(angle) * distance, left: 0.16 };
+        this.stats.dodged?.();
         this._dodgeTap = null;
       } else this._dodgeTap = { dir, time: now };
     }

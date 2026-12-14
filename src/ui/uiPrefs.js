@@ -40,6 +40,8 @@ export const PREF_DEFAULTS = Object.freeze({
   plusCrossbar: 'auto', plusToggleRun: true, plusPadLayout: 0,
   plusDpad: null, plusStickLeft: 1, plusStickRight: 1,
   padCursorAssist: true,
+  // Double-tap a direction to dodge (player/motor.js _captureDodge).
+  dodgeTap: true,
   techniqueMotion: 1,
   peerSpellShake: 0.5,
   spellVisualsFirstPerson: 1,
