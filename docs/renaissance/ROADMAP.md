@@ -1,0 +1,83 @@
+# Gameplay renaissance: roadmap
+
+Status values: `done` (merged to the working branch with its verification), `ready` (evidence and design enough to
+start), `design` (needs a short design note first), `owner` (waits for a decision in `DECISIONS.md`).
+
+## Phase order, and why it differs from the brief
+
+The brief's Phase 1 was "combat mathematics". That work is already done (`docs/combat-audit/`, R0-R8 on main), so
+Phase 1 here is **truthfulness and input**: readouts that match the game, a first hour that works, and an
+interaction loop that does not leak. Phases 2 (feel) and 3 (enemies) are **interleaved**: a defensive choice
+(F3) is only meaningful once enemies tell what they are about to do (E1, E2), so telegraph coverage comes before
+active defence. The interface (Phase 4) is migrated window by window alongside, never as one rewrite.
+
+## Phase 1: truthfulness and input foundations
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| P1 | Opener quests wait for a character | done | - | No opener before `chargenDone` | `tools/introOrderProbe.mjs`, `tools/mainSpine.test.mjs` |
+| P2 | Chargen Return presses the drawn default; gender takes the cursor | done | - | Keyboard and pad reach the class step | `tools/chargenKeys.test.mjs`, `tools/firstHourProbe.mjs` chargen stage |
+| P3 | FEEL-01: interrupts keep a landed blow's recovery | done | - | Dodged cycle equals plain cycle, melee and bow | `tools/swingRecovery.test.mjs`, `tools/dodgeRecoveryProbe.mjs` |
+| P4 | READ-07 / READ-08 readouts | done | - | Spell damage without "+"; event boss mark drawn | code path; manual check at an event boss |
+| T1 | Gate the tests: run `node --test` in `npm run check` (or a `check:tests` step), add `dungeonContext.js` and `exteriorFoes.js` to the host budget (LOOP-10, LOOP-12) | ready | - | `npm run check` fails on a failing test | break a test, see check fail |
+| T2 | Make the two wall-clock tests load-tolerant (`cavernBudget`, `royalRelay:180`) without loosening what they guard | ready | T1 | Full parallel run passes three times in a row | run `node --test --test-concurrency=4` 3x |
+| U2 | UX-01: item card and comparison show combat's weapon damage (one estimate shared with the Stats page) | ready | - | Card, comparison and Stats page agree for dagger, crossbow, an affixed weapon | unit test comparing the three paths |
+| W2 | WORLD-01: Cromwark and Eltheric warnings built from the rules that apply | ready | - | No warning names a multiplier or haze the code skips | test that reads the rule tables |
+| R3 | READ-01, FEEL-11, UX-09: remove or wire settings that do nothing | ready | - | Every listed setting changes something | settings probe |
+
+## Phase 2 + 3 interleaved: the combat vertical slice
+
+The slice is one fight in a Daggerfall-region dungeon against a skeleton warrior, an orc and a caster (the brief's
+"different creatures should not feel the same"), solo and in a party of two.
+
+**Slice acceptance:** every enemy move that deals more than a light swing has a visual and sound tell; the caster's
+spell has a wind-up that can be interrupted or dodged; the player's presses are buffered or visibly refused; a
+landed blow commits the player; a block or glance answers visibly; two players see the same tells at the same time.
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| E1 | FOES-01/02: telegraph coverage table for DEX and classic monsters, and a lower level gate | ready | - | Every native creature in the slice has a blow family; coverage report lists none missing at encounter level 20 | extend `tools/bestiaryCheck.mjs` or a coverage test; `tools/tellDuel.mjs` |
+| E2 | FOES-04: enemy casts as a `cast` wind-up with a tell, through `tactics.js` | design | E1 | Lich, shaman and mage casts show a wind-up of fixed length before the effect; online peers see it | `tellDuel` cast case; two-client probe |
+| F1 | FEEL-02: bow presses during recovery are kept | ready | P3 | A press during recovery fires at the first legal frame | unit test on `PlayerWeapon` |
+| F2 | FEEL-03: melee presses are events with a ~200 ms buffer | ready | P3 | A sub-frame click swings; a press in the last 200 ms of recovery swings on the first legal frame | unit test; dodge probe extended |
+| F4 | FEEL-04/05: full-draw cue at 500 ms; shield block and glance feedback on by default | ready | - | Crosshair and sound mark the full draw; a blocked hit recoils the shield | browser screenshots, settings defaults test |
+| F3 | Active defence: a guard decision built on the shield and the existing poise system (no directional guard) | owner | E1, E2 | See D-3 | design note first |
+| E3 | FOES-07: Vaskarra ground marks and sounds for charge and spit | ready | - | The charge line and spit area are drawn before damage | mine probe screenshot |
+| E4 | FOES-06: seeded Sifrit director and the other players' positions | design | - | Two clients agree on Sifrit's next move | two-client probe |
+| E5 | FOES-08: raid species and leader by encounter level | ready | - | A level-3 party meets no elite Warlord | raid roll test across levels |
+| E6 | Bestiary fight profiles keyed by creature id (`src/bestiary/profiles.js`), six archetypes | design | E1 | Brute, Duelist, Pack hunter, Caster, Swarm, Stalker each behave distinctly in `tellDuel` | harness report |
+
+## Phase 4: interface
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| U1 | UX-05: "Spend for me" in chargen (`spendPoolLowest` exists) | ready | P2 | Bonus points spent in one press | chargen test |
+| U3 | UX-06: an Abilities key and the Spellbook remembers its tab | ready | - | One key opens abilities | input test |
+| U4 | UX-03: one close stack for Tab, Escape and the controller | design | - | Escape closes the top window in every window family | probe across window families |
+| U5 | UX-02: chargen key handler stands aside while a kit dialog is open | ready | - | The paperdoll delete dialog answers Return and Escape | browser check |
+| R1 | READ-02/03: Reduced motion reaches the HUD and camera; a Screen flashes setting; one low-health threshold | ready | - | With Reduced motion on, no camera kick or HUD animation runs | settings probe |
+| R2 | READ-04: one danger palette for every attack warning | ready | E1 | All tells follow Danger colors | screenshots in each palette |
+| R4 | READ-05: status durations in seconds; buff and debuff not colour-only | ready | - | Shape or icon distinguishes debuffs | screenshot |
+
+## Phase 5: world and exploration (representative region: Daggerfall)
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| W1 | WORLD-02: landmarks and found bosses on the 3D world map | ready | - | A found landmark shows on both maps | world map probe |
+| W3 | WORLD-10: wilds, fort and landmark scenes in `tools/frameProbe.mjs` | ready | - | Frame cost measured in the wilds before and after world work | frame probe output |
+| W4 | WORLD-04: a line of lore and an Info target at each landmark | ready | W1 | Reaching a landmark tells something about it | landmark probe |
+| W5 | WORLD-05: one discovery store; POIs shown once found | design | W1 | Discovery survives save and reload in one place | unit test |
+
+## Phase 6: system integration
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| L1 | LOOP-03: each garrison troop type has a role | owner | - | See D-4 | law test |
+| L2 | LOOP-04: Company territory credited from server-decided harvest and craft work | owner | - | See D-5 | territory law test |
+| L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | ready | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
+| L4 | LOOP-01: Favor legendary | owner | - | See D-1 | - |
+
+## Phase 7
+
+Regression, profiling, multiplayer validation and accessibility checks for everything above; revisit the scorecard
+in `AUDIT.md` with measured results.
