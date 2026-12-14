@@ -80,6 +80,30 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | L4 | LOOP-01: Favor legendary | closed | - | Owner kept it as is (D-1 c) | - |
 | L5 | LOOP-07 (D-6 b): retire Starfall: remove its switch path, payout and map marks without touching saves | ready | - | No Starfall code path runs; old saves load | save load test, `routesCheck` |
 
+## Roleplay and Storyforge
+
+Direction, audit and phase order in [ROLEPLAY.md](ROLEPLAY.md) and [STORYFORGE.md](STORYFORGE.md).
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| RP1 | Blocks cover touch emotes (D1), contest asks (D2) and contest results (D3, relay) | D1, D2 done; D3 open | - | A blocked account leaves nothing on screen | `tools/rpBlock.test.mjs`; two clients for D3 |
+| RP2 | One `mayReach(sender, me, kind)` for every request, prompt and touch effect; per-kind preferences; Busy holds requests | ready | RP1 | Each request kind refused by a block or a preference; Busy holds them | node test over the law; two clients |
+| RP3 | Name length agrees between chargen, the name window and online (24) (D4) | ready | - | A name longer than the online limit is refused where it is typed | node test |
+| RP4 | Chat remembers its last tab and opens on Local in the world | ready | - | Reload keeps the tab | unit test plus one reload |
+| RP5 | Social poses (sit on the ground, kneel) with the chair's cancel rules and a 2D form | ready | - | Others see the pose; moving or attacking ends it | bench check of cancel rules; screenshot |
+| RP6 | Sit on chairs the player placed as decor | ready | RP5 | A placed chair seats the owner and guests | browser check |
+| RP7 | Inspect window that leads with the portrait and story; profile hidden from blocked accounts | ready | RP2 | Blocked accounts read nothing | node test of `rpRead` |
+| RP8 | Clue documents with their own read rule (holder, participant, reveal), not `readBook` | planned | SF1 | A clue cannot be read by id alone | node test against the account service |
+| RP9 | Board listings with categories (adventure, event) and an optional start time | planned | - | A listing shows when it starts | node test |
+| RP10 | Report kinds for player books, notes, POIs and adventures; moderator unpublish | planned | - | A report reaches the moderator view | node test |
+| RP11-15 | Venue record on a property, open-now directory, menu over the home trader, bartender capability, real tips (D-9) | planned | SF1, D-9, D-13 | Vertical slice A without staff | two clients |
+| RP16-17 | Escrow beyond Argents; commission flow joined to crafting | planned | D-8 | Vertical slice D | node tests, two clients |
+| SF1 | `sfCapabilityLaw.js`: who may do what in a project | next | - | Least privilege; no capability implies staff | `tools/sfCapability.test.mjs` |
+| SF2 | Narrative runtime over `poiDmCore`: scopes, budgets, refused world writes | next | - | Deterministic; writes land in their scope; recursion capped | `tools/storyforgeNarrative.test.mjs` |
+| SF3 | Adventure room key law and admission; unknown `adv:` keys refused by the relay | next | - | Existing room keys unchanged | `tools/adventureRoom.test.mjs` |
+| SF4 | Moments allow-list (D-15); audit rows for in-game staff acts | ready | - | A player cannot set an undeclared moment | node test against the account service |
+| SF5+ | Storyforge 0.2-1.0 | planned | SF1-SF4 | See STORYFORGE.md | per milestone |
+
 ## Phase 7
 
 Regression, profiling, multiplayer validation and accessibility checks for everything above; revisit the scorecard
