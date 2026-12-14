@@ -71,7 +71,12 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Next steps
 
-1. D-9 real bard tips (account-service transfer); D-11 rules text; D-13 and D-14 come with venues and player projects.
+1. D-9 real bard tips. Today `tipBard` (`src/trade/tavernSocial.js:46-54`) only sets pose fields and no gold moves.
+   Plan: a `/v1/tavern/tip` route takes the gold from the tipper's own realm record (`prepareRealmRecord`, as
+   `claimPost` does for its reader) and writes a `server_post` letter to the bard carrying the gold (additive migration:
+   `gold INTEGER` on `server_post`); the bard claims it into their own record (`giveTradeGoods(save, [], gold)`). The
+   bard's live record is never changed under them, which a realm trade would need both halves for. Idempotent by a
+   request id (the post's `batch`). Then D-11 rules text; D-13 and D-14 come with venues and player projects.
 2. RP2 consent check, RP3 name length, RP4 chat tab memory.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
