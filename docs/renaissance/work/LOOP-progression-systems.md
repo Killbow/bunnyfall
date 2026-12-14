@@ -88,7 +88,7 @@ Numbers below were computed from the constants (a few by importing the law in no
   1-10 chapters are all built (`src/quests/files/LG01.js`-`LG10.js`), decor and housing are open-ended gold sinks.
 - **The foe damage door is unified**: `applyFoeDamage` (`src/combat/core/foeDoor.js:88`) is the only arithmetic for
   the dungeon (`dungeonContext.js:7047`), street (`exteriorFoes.js:622`) and guard (`cityGuards.js:549`) pools.
-- **Tests pass**: see LOOP-12 for the full run.
+- **The test suite is broad and green**: 3,303 of 3,339 tests pass (35 skipped, 1 timing flake); see LOOP-12.
 
 ## 4. Findings
 
@@ -298,11 +298,14 @@ Numbers below were computed from the constants (a few by importing the law in no
   `upgradeLaw`, `repairLaw`, `temperLaw`, `renown.js`, `provisionLaw`, `territoryLaw`, `garrisonLaw`, `farmLaw`,
   `blightLaw`, `charterLaw`, `honorLaw`, `encounterLevel`, `skillSoftcap` or `weaponMastery`. Results in this audit:
   a sample of 32 files (418 tests: economy, events, combat, quests, trade) all passed; the full run is recorded below.
-- Full run: TESTS_RESULT
+- Full run (`node --test tools/*.test.mjs`, node v22): 3,339 tests, 3,303 pass, 35 skipped, 1 fail. The failure,
+  `royalRelay.test.mjs:180` "the relay asks once per account" (expected 1 post, got 0), passes when the file runs alone
+  (25/25): it waits on `tick()` and is timing-dependent under a parallel run.
 - Player impact: progression and economy rules can change without a failing check.
 - Root-cause solution: add `"test": "node --test tools/*.test.mjs"` and run it in `check` (or a fast subset), and add
   small law tests for the files above, starting with the ones LOOP-01 to LOOP-04 would change.
-- Dependencies/risks: run time (the full suite took about TESTS_TIME); a few tests may need `ARENA2_PATH` (unverified).
+- Dependencies/risks: run time (the full suite took about 6 minutes 15 seconds here); the timing-dependent royal relay test needs a
+  deterministic wait first; a few tests may need `ARENA2_PATH` (unverified).
 - Verification: `npm run check` fails on a broken law test.
 - Severity: medium.
 
