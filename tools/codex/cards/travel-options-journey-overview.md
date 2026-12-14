@@ -10,6 +10,7 @@ files:
   - src/ui/travelPopUp.js
   - src/ui/travelControlUI.js
   - src/ui/enhancedTravelControl.js
+  - src/scenes/frame/indoorsFrame.js
   - src/world/timeScale.js
   - src/scenes/world.js
   - src/world/pixelBuild.js
@@ -44,6 +45,7 @@ traps:
   - "Boot order (`BOOT-TDZ`/`BOOT-TDZ2`): `travelOptions`, `_travelRegionSeen`, `_travelWeatherOff`, and `_travelSoundsOff` are declared in `src/scenes/world.js` before the first pixel build, and `pixelBuild.js` checks `host.travelOptions && dfLocation` before calling `initLocationRects`. Moving them below the builder throws in the temporal dead zone."
   - "Fare haggling (`TO-FARE`) reads `skillValue(e, SKILLS.Mercantile)`, never a `'mercantile'` stat. Online, `scaleTripCost` also halves both fare halves via `essentialPrice` (`ESSENTIALS-HALF`)."
   - "The ship travel rules read `travelOriginMapId()`: on the player ship, the boarding port is the origin (`SHIP-PORT`)."
+  - "The DOM travel panel (`src/ui/enhancedTravelControl.js`) is drawn and hidden only by `frameUiPhase` (`src/scenes/frame/hudFrame.js`), which never runs while `modes.frame` holds the screen indoors. `frameIndoorsPhase` (`src/scenes/frame/indoorsFrame.js`) therefore calls `hideEnhancedTravelControl()` and `hidePaceBox()` itself; without it a journey that walked into a door or mine mouth left a stale panel whose Exit did nothing, since `inputFrame` had already closed the UI."
   - "toScreenOrder returns width, height, and colors with no tex, so loadVendorPng uploads it with uploadTexture before drawImg, which draws img.tex."
 dfu: []
 tags:

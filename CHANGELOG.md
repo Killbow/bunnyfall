@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-13
 
+- Fixed: Travelling into a mine (or through any door) mid-journey no longer leaves the travel bar stuck on screen with an Exit button that does nothing. The bar now goes away as you step inside.
 - Fixed: Reforging a line no longer offers the same line back as a choice, which spent a reforge and changed nothing.
 - Changed: Several settings descriptions, credits entries and the Dungeon Systems demo plaques are shorter and plainer. The Forts of Daggerfall credit no longer says the mod is off.
 - Changed: A shop's Buy window now keeps like goods together: armor with armor, swords with swords, books with books, in the order the shop is known for (an armorer's armor first), cheaper materials before better ones. Before, each shelf's goods simply followed the last shelf's, so the same kinds of item turned up in several places down the list.
