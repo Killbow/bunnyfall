@@ -2,7 +2,7 @@
 // The name question a character without a first and last name is asked once, in the world. A kit window, so it wears
 // the theme the player picked; it cannot be dismissed without a first name.
 import { playerEntity } from '../characters/playerEntity.js';
-import { needsNames, setNames, splitName, NAME_PART_MAX } from '../characters/names.js';
+import { needsNames, setNames, splitName, nameFits, nameRoomLeft, NAME_PART_MAX, NAME_FULL_MAX } from '../characters/names.js';
 import { h, openWindow, uiButton, uiField, uiInput, uiNote } from './kit/kit.js';
 import { t } from './textManager.js';
 import { cinemaOn } from '../scenes/cinema.js';
@@ -33,7 +33,14 @@ export function showNamePicker(entity = playerEntity, done = () => {}) {
     win?.close('named');
   };
   const button = uiButton({ doc, label: t('names.pick.done', 'Done'), kind: 'primary', onPress: send });
-  const sync = () => { button.disabled = !firstIn.value.trim(); };
+  const room = uiNote('', null, doc);
+  const sync = () => {
+    const left = nameRoomLeft(firstIn.value, lastIn.value);
+    button.disabled = !firstIn.value.trim() || !nameFits(firstIn.value, lastIn.value);
+    room.textContent = left < 0
+      ? t('names.pick.tooLong', 'Too long by {n, plural, one {# letter} other {# letters}}: a whole name holds {max} with the space.', { n: -left, max: NAME_FULL_MAX })
+      : t('names.pick.room', '{n, plural, one {# letter} other {# letters}} left.', { n: left });
+  };
   for (const input of [firstIn, lastIn]) {
     input.addEventListener('input', sync);
     input.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
@@ -44,6 +51,7 @@ export function showNamePicker(entity = playerEntity, done = () => {}) {
       h('p', { doc }, t('names.pick.body', 'Strangers will address you by a title and your last name. Those who like you will use your first name.')),
       uiField(t('names.pick.first', 'First name'), firstIn, null, doc),
       uiField(t('names.pick.last', 'Last name'), lastIn, null, doc),
+      room,
       uiNote(t('names.pick.once', 'You choose this once.'), null, doc),
     ],
     foot: button, focus: firstIn,

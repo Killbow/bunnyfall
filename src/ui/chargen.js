@@ -1,3 +1,4 @@
+import { NAME_FULL_MAX, fittingName } from '../characters/names.js';
 import { rollStats, rollSkills, STAT_KEYS_ORDER, statTotal, spellPoints, spellPointMultiplier } from '../characters/chargen.js';
 import { QUESTION_COUNT, NO_CLASS_INDEX, displayQuestion, pickQuestionIndices, answerWeightIndex, resolveClassIndex } from '../characters/classQuestions.js';
 
@@ -836,7 +837,7 @@ export class ChargenFlow {
   input(action, e = null) {
     const s = this.state;
     if (s === 'name') {
-      if (action.startsWith('char:') && this.name.length < NAME_MAX_CHARACTERS) this.name += action.slice(5);
+      if (action.startsWith('char:') && this.name.length < NAME_FULL_MAX) this.name += action.slice(5);
       else if (action === 'backspace') this.name = this.name.slice(0, -1);
       else if (action === 'confirm' && this.name.length) this._enterFace();
       else if (action === 'back') this._enterBiographyBack();
@@ -1022,7 +1023,7 @@ export class ChargenFlow {
     }
     if (s === 'summary') {
       if (this.poolBox) { this.poolBox = null; return; }
-      if (action.startsWith('char:') && this.sumName.length < NAME_MAX_CHARACTERS) this.sumName += action.slice(5);
+      if (action.startsWith('char:') && this.sumName.length < NAME_FULL_MAX) this.sumName += action.slice(5);
       else if (action === 'backspace') this.sumName = this.sumName.slice(0, -1);
       else if (action === 'confirm') this.confirmSummary();
       else if (action === 'back') { this.state = 'reflexes'; }
@@ -1197,7 +1198,8 @@ export class ChargenFlow {
       return true;
     }
     if (hit.randomName) {
-      this.name = fullName(getNameBank(this.race.key), this.gender === 'female' ? GENDERS.Female : GENDERS.Male);
+      const bank = getNameBank(this.race.key), gender = this.gender === 'female' ? GENDERS.Female : GENDERS.Male;
+      this.name = fittingName(() => fullName(bank, gender));
       return true;
     }
     return false;

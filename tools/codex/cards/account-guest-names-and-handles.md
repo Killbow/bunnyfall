@@ -8,6 +8,8 @@ files:
   - server-account/src/guestName.js
   - src/net/handleShape.js
   - src/net/wire.js
+  - src/characters/names.js
+  - tools/names.test.mjs
   - src/net/identityToken.js
   - server-account/src/accounts.js
   - server-account/migrations/0001_accounts.sql
@@ -29,6 +31,7 @@ invariants:
   - "`players.handle_lc` carries a partial UNIQUE index (`idx_players_handle_lc`)."
   - "`nameIsIssuable` requires `sanitizeName(name) === name`; tokens refuse rather than repair names."
 traps:
+  - "A character's whole name must fit `NAME_FULL_MAX` (24, src/characters/names.js), equal to `NAME_MAX`; a longer one would be worn online as the account name. `setNames`, the name picker and both chargen flows refuse it, and suggested names go through `fittingName`, which draws again (High Elf banks reach 25)."
   - "Daggerfall name banks can produce 25-char names; `guestName` rejects draws over `NAME_MAX` (24, `src/net/wire.js`), which cannot be raised without invalidating issued names."
   - "New handles containing `@` are refused (`handleLooksLikeEmail`); legacy email handles fall back to the guest name for display."
 dfu: []
