@@ -167,7 +167,8 @@ export function showFoeWord(kind, word, opts = {}) {
 export function showFoeDamage(amount, kind, position = null) {
   const n = Number(amount);
   if (!(n > 0) || SPELL_DMG_KINDS.indexOf(kind) < 0) return null;
-  return showGlyph(kind, `+${Math.round(n)}`, position);
+  // Damage reads as a bare number, as a weapon hit does (hitNumbers.js); "+N" is the heal's sign.
+  return showGlyph(kind, String(Math.round(n)), position);
 }
 
 /** @type {((event: any) => void) | null} */

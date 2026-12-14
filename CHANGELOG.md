@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-14
 
+- Fixed: A new game's opening text ("You wake and look around the room...") no longer appears over character creation before your character exists, where it covered the race descriptions and swallowed the first key presses. It now appears once your character is made.
+- Fixed: Spell damage on an enemy now shows as a plain number, like a weapon hit. Before, it showed as "+12", the same way healing does.
+- Fixed: The compass now shows the diamond that points to a world event's boss. It was worked out every frame but never reached the compass.
 - Fixed: The Occupied Town: the soldiers now actually hold the town. Before, they never appeared, so the quest could not be finished. They now come for you on the streets when you arrive, return if you leave and come back, say how many are left each time one falls, and once his men are dead their captain comes out to face you. The Nervous Man had the same fault and now hides in his town as intended.
 
 ## 2026-12-13
