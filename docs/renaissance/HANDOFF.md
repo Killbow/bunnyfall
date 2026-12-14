@@ -17,6 +17,8 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 | Class card confirm key | The enhanced class sheets ('Play as a ...') answer Return; the class from the questions no longer answers No | `tools/chargenKeys.test.mjs` (fails without); first-hour probe passes the class step in the browser |
 | RP1 blocks (D1, D2) | Touch emote effects wait for the chat log to keep the line; a blocked account's contest ask is dropped | `tools/rpBlock.test.mjs` (contest part fails without). Not seen with two clients |
 | Roleplay and Storyforge Phase 0 | Six audits reconciled into ROLEPLAY.md and STORYFORGE.md, roadmap rows RP1-RP17 and SF1-SF5+, decisions D-8..D-15 | |
+| SF1 Storyforge capability law | `src/net/storyforge/sfCapabilityLaw.js`: project-scoped capabilities, no staff implied, no escalation | `tools/sfCapability.test.mjs`; card `storyforge-project-capabilities` |
+| SF3 Storyforge adventure rooms | `src/net/storyforge/adventureRoom.js`; relay entry refuses every `adv:` key until a room brain exists | `tools/adventureRoom.test.mjs` drives the real entry (fails without the line); card `storyforge-adventure-rooms`. Needs a relay deploy |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
 ## Active tasks
@@ -29,8 +31,9 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
    and gold comes only from biography answers, as in DFU (only 3 answers in the Mage file give gold), so 0 gold is a
    valid roll. Still to diagnose: the corpse opens an overlay that is not the container window, and the travel map
    does not open on the road stage.
-3. **Storyforge 0.1** (SF1-SF3, all pure and node-tested) and **RP2-RP4** are the next implementation items. SF4
-   (moments allow-list) is a fix unless the owner objects (D-15).
+3. **Storyforge 0.1**: SF1 and SF3 done; SF2 (narrative runtime over `poiDmCore`: run, campaign and scene scopes,
+   budgets, refused world writes) is next. Then RP2-RP4. SF4 (moments allow-list) is a fix unless the owner objects
+   (D-15).
 
 ## Important decisions
 
@@ -55,8 +58,7 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Next steps
 
-1. Storyforge 0.1: SF1 capability law, SF2 narrative runtime over `poiDmCore`, SF3 adventure room key law, each with
-   a node test that fails without it.
+1. SF2: narrative runtime over `poiDmCore` (read `work/SF-NARRATIVE.md` section 5 first), with a node test.
 2. RP2 consent check, RP3 name length, RP4 chat tab memory.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Owner answers for D-8..D-15.
