@@ -216,6 +216,8 @@ export function installRpRolls(shared) {
     if (f.k === 'ask') {
       const toMe = f.to === myId();
       if (!toMe && !heard(f.id)) return;
+      // A blocked challenger gets nothing on screen: no line, no note, no card. The ask lapses on their side.
+      if (toMe && typeof f.sub === 'string' && f.sub && shared.chatLog?.hears && !shared.chatLog.hears(f.sub)) return;
       if (f.id === myId()) { note(t('rp.contest.asked', 'You challenge {name}: your {stat} against their {theirStat}. They have a minute to answer.', { name: f.toName, stat: rpStatName(f.s), theirStat: rpStatName(f.ts) })); return; }
       said(f, t('rp.contest.askLine', 'challenges {other}: {stat} against their {theirStat}.', { other: toMe ? t('rp.contest.you', 'you') : f.toName, stat: rpStatName(f.s), theirStat: rpStatName(f.ts) }));
       if (!toMe) return;
