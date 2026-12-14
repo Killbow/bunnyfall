@@ -62,7 +62,8 @@ export function createHudFrame(shared) {
   const travelActions = {
     map: () => toggleTravelMap(),
     camp: () => { travelControlUI?.closeWindow(); shared.camps?.offerRoadCamp?.({ worn: false }); },   // stop and pitch camp (travel/journeyStamina.js)
-    exit: () => travelControlUI?.cancelWindow(),
+    // A panel left with no journey behind it is taken down rather than ignored.
+    exit: () => { travelControlUI?.cancelWindow(); if (!travelControlUI?.isShowing) hideEnhancedTravelControl(); },
   };
   function frameHudPhase(now, dt) {
     const { paralyzed, tvf, mwv, proj, view } = _fr;

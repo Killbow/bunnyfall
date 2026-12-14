@@ -7,6 +7,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Fixed: Swinging at the nailed planks over a fort's dungeon entrance now breaks them, a blow at a time. Before, one swing took you straight into the dungeon through the planks, and coming back out left you standing inside them, where every swing sent you back down. Clicking the planks now pulls them off (Grab), draws the nails (Steal) or describes them (Info), and the way out of a fort's dungeon puts you in front of the entrance.
 - Fixed: Fort roads are clear again. Grass and the tall forest undergrowth no longer grow through the paving, and the undergrowth stays out of fort yards, which keep their grass and flowers.
+- Fixed: Travelling into a mine (or through any door) mid-journey no longer leaves the travel bar stuck on screen with an Exit button that does nothing. The bar now goes away as you step inside.
 - Fixed: Reforging a line no longer offers the same line back as a choice, which spent a reforge and changed nothing.
 - Changed: Several settings descriptions, credits entries and the Dungeon Systems demo plaques are shorter and plainer. The Forts of Daggerfall credit no longer says the mod is off.
 - Changed: A shop's Buy window now keeps like goods together: armor with armor, swords with swords, books with books, in the order the shop is known for (an armorer's armor first), cheaper materials before better ones. Before, each shelf's goods simply followed the last shelf's, so the same kinds of item turned up in several places down the list.
