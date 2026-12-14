@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-14
 
+- Fixed: A place built in the world editor can no longer freeze the game of anyone who visits it with events that start each other many times over. Saving now refuses an event that would start more than 64 others at once, or events that restart each other through an encounter, and events waiting on a delay are limited to 32 at a time.
 - Fixed: Blocking a player now also stops their touch emotes (such as a kiss) from showing hearts, a caption or a sound over you, and stops their dice contests from opening a challenge card on your screen.
 - Fixed: A new game's opening text ("You wake and look around the room...") no longer appears over character creation before your character exists, where it covered the race descriptions and swallowed the first key presses. It now appears once your character is made.
 - Fixed: Character creation can be done from the keyboard or a controller again. The confirm key now presses the highlighted button on the race card ("I am one of them"), on the class card ("Play as a ...", including the class your answers suggest, where it used to say no) and on the face page ("That's me"), and in the classic window it picks the sex the arrow keys point at. Before, those steps could only be passed with the mouse.

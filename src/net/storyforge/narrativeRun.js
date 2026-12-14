@@ -4,40 +4,18 @@
 // same log and writes. Player content cannot hand out rewards, so item, gold and trade actions are refused when the run
 // is built, as are writes to world bindings outside the allow-list; both are logged and never execute. World triggers
 // come only from questline acts (ACT_IDS), and rolls draw from the seed. Writes are grouped by scope id for the service.
-// The depth cap bounds a chain, not its fan-out, so an event whose worst case runs more than SF_EVENT_BUDGET events is
-// refused when the run is built, and the queue of delayed events keeps at most SF_QUEUE_MAX.
+// An event whose worst case runs more than EVENT_FANOUT_MAX events at once (poiLawV2.js) is refused when the run is
+// built, since a Storyforge document does not pass the POI law; the core caps the queue of delayed events.
 
-import { createDm, fire, advance, evalWhen, EVENT_DEPTH_MAX } from '../../poi/poiDmCore.js';
+import { createDm, fire, advance, evalWhen } from '../../poi/poiDmCore.js';
+import { eventFanOut, EVENT_FANOUT_MAX } from '../../poi/poiLawV2.js';
 import { ACT_IDS } from '../../systems/questlines/qlActs.js';
 import { seededRoll, gateChance } from '../../quests/conversation.js';
 import { SF_SCOPES, SF_WORLD, sfVarOf, scopeIdOf, keptByService, readsOnlyKept, writeRefusal } from './narrativeScopes.js';
 
 export const SF_ACTIONS = Object.freeze(['say', 'set_var', 'set_state', 'start_encounter', 'end_encounter', 'start_route', 'stop_route',
   'spawn_npc', 'despawn_npc', 'open_dialogue', 'trigger_event']);
-export const SF_EVENT_BUDGET = 64;
-export const SF_QUEUE_MAX = 32;
-
-/**
- * The most events one run of this event can start at once (trigger_event without delay, encounter onStart), counted
- * down to the depth cap and stopping past the budget.
- * @param {any} doc @param {string} key @param {number} depth @param {Map<string, number>} memo
- */
-function worstRuns(doc, key, depth, memo) {
-  if (depth > EVENT_DEPTH_MAX) return 0;
-  const ev = (doc.events ?? []).find((/** @type {any} */ e) => e?.key === key);
-  if (!ev) return 0;
-  const at = `${key}|${depth}`;
-  if (memo.has(at)) return /** @type {number} */ (memo.get(at));
-  const branch = (/** @type {any[]} */ actions) => (actions ?? []).reduce((n, a) => {
-    if (n > SF_EVENT_BUDGET) return n;
-    if (a?.k === 'trigger_event' && !(a.delayS > 0)) return n + worstRuns(doc, a.event, depth + 1, memo);
-    const enc = a?.k === 'start_encounter' ? (doc.encounters ?? []).find((/** @type {any} */ e) => e?.key === a.encounter) : null;
-    return enc?.onStart ? n + worstRuns(doc, enc.onStart, depth + 1, memo) : n;
-  }, 0);
-  const n = Math.min(SF_EVENT_BUDGET + 1, 1 + Math.max(branch(ev.then), branch(ev.else)));
-  memo.set(at, n);
-  return n;
-}
+export const SF_EVENT_BUDGET = EVENT_FANOUT_MAX;
 
 /**
  * The document the core runs: scene variables become memory-only (instance), kept ones persist, and refused actions
@@ -59,8 +37,7 @@ function coreDocOf(doc, ids, allow) {
     return { k: 'refused', of: a?.k };
   });
   const events = (doc.events ?? []).map((/** @type {any} */ e) => ({ ...e, then: guard(e.then, e.key), else: guard(e.else, e.key) }));
-  const memo = new Map();
-  const over = events.filter((/** @type {any} */ e) => worstRuns({ ...doc, events }, e.key, 0, memo) > SF_EVENT_BUDGET);
+  const over = events.filter((/** @type {any} */ e) => eventFanOut({ ...doc, events }, e.key) > SF_EVENT_BUDGET);
   for (const e of over) {
     refused.push({ event: e.key, why: 'budget' });
     e.then = [{ k: 'refused', of: 'budget' }];
@@ -86,29 +63,23 @@ export function createRun(doc, { values = {}, ids = {}, now = 0, seed = '', allo
   const dm = createDm(core, { vars: start, now, char: ids.char, player: ids.char });
   for (const r of refused) dm.log.push({ t: now, k: 'refused', ...r });
   let rolls = 0;
-  const trim = () => {
-    if (dm.queue.length <= SF_QUEUE_MAX) return;
-    dm.log.push({ t: dm.now, k: 'refused', dropped: dm.queue.length - SF_QUEUE_MAX, why: 'queue' });
-    dm.queue.length = SF_QUEUE_MAX;
-  };
-  const fired = (/** @type {string[]} */ ran) => { trim(); return ran; };
   return {
     dm,
     refused,
     /** @param {any} trigger */
-    fire: (trigger) => fired(fire(dm, trigger)),
-    /** Queued events whose time has come; at most SF_QUEUE_MAX, since an event queued now is never due now. @param {number} dt */
-    advance: (dt) => fired(advance(dm, dt)),
+    fire: (trigger) => fire(dm, trigger),
+    /** Queued events whose time has come; the core keeps at most EVENT_QUEUE_MAX waiting. @param {number} dt */
+    advance: (dt) => advance(dm, dt),
     /** A questline act seen in the world; anything else is refused. @param {string} act */
     world(act) {
       if (!ACT_IDS.includes(act)) { dm.log.push({ t: dm.now, k: 'refused', trigger: act, why: 'world-trigger' }); return []; }
-      return fired(fire(dm, { k: 'world', act }));
+      return fire(dm, { k: 'world', act });
     },
     /** A skill roll drawn from the seed; fires { k: 'roll', roll, won }. @param {string} name @param {number} skill @param {number} at */
     roll(name, skill, at) {
       const won = seededRoll(`${seed}|${name}|${rolls++}`) < gateChance(skill, at);
       dm.log.push({ t: dm.now, k: 'roll', roll: name, won });
-      fired(fire(dm, { k: 'roll', roll: name, won }));
+      fire(dm, { k: 'roll', roll: name, won });
       return won;
     },
     /** Whether the service can judge an event's condition from kept values alone. @param {string} key */

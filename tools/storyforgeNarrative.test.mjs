@@ -1,7 +1,8 @@
 // Storyforge narrative run (src/net/storyforge/narrativeRun.js): the POI logic core under the Storyforge scopes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, keptBranch, SF_EVENT_BUDGET, SF_QUEUE_MAX } from '../src/net/storyforge/narrativeRun.js';
+import { createRun, keptBranch, SF_EVENT_BUDGET } from '../src/net/storyforge/narrativeRun.js';
+import { EVENT_QUEUE_MAX as SF_QUEUE_MAX } from '../src/poi/poiLawV2.js';
 import { scopeIdOf, readsOnlyKept, writeRefusal } from '../src/net/storyforge/narrativeScopes.js';
 import { EVENT_DEPTH_MAX } from '../src/poi/poiDmCore.js';
 

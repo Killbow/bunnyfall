@@ -88,6 +88,7 @@ const PROBLEM = {
   'too-deep': (a) => t('poi.problem.tooDeep', 'This is nested too deeply (at most {max} levels).', a),
   'event-unreachable': () => t('poi.problem.eventUnreachable', 'Nothing starts this event, so it would never run.'),
   'event-cycle': () => t('poi.problem.eventCycle', 'These events start each other without waiting, so they would never stop.'),
+  'event-fanout': (a) => t('poi.problem.eventFanout', 'This event starts too many others at once (at most {max} in one go).', a),
   'group-cycle': () => t('poi.problem.groupCycle', 'Groups cannot contain each other in a loop.'),
   'hidden-many': (a) => t('poi.problem.hiddenMany', 'At most {max} pieces of the room may be hidden.', a),
   'base-key': () => t('poi.problem.baseKey', 'This is not a valid piece of the room.'),

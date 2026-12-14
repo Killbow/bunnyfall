@@ -8,6 +8,7 @@ files:
   - src/net/storyforge/narrativeRun.js
   - src/net/storyforge/narrativeScopes.js
   - src/poi/poiDmCore.js
+  - src/poi/poiLawV2.js
   - tools/storyforgeNarrative.test.mjs
 routes: []
 tables: []
@@ -17,7 +18,7 @@ invariants:
   - "Storyforge state lives in four scopes: scene (memory only, never written), run (run:<id>), campaign (camp:<id>) and character (char:<id>). A world variable binds one moment key and is read-only unless that key is in the run's allow list."
   - "Item, gold and trade actions, and writes to refused variables, are replaced when the run is built and logged as refused; they never execute. Player content cannot hand out rewards."
   - "World triggers are only questline acts (ACT_IDS); rolls draw from the run seed, so the same document, values, clock and seed give the same log and writes."
-  - "The depth cap bounds a chain, not its fan-out: an event whose worst case starts more than SF_EVENT_BUDGET (64) events at once is refused when the run is built, and the delayed-event queue keeps at most SF_QUEUE_MAX (32), so one advance runs at most 32 queued events."
+  - "The depth cap bounds a chain, not its fan-out: an event whose worst case starts more than EVENT_FANOUT_MAX (64) events at once (eventFanOut, poiLawV2.js) is refused when the run is built, and the core's delayed-event queue keeps at most EVENT_QUEUE_MAX (32)."
   - "The service can judge only conditions that read kept values (readsOnlyKept); a condition on scene state is not judgeable."
 traps:
   - "The engine is poiDmCore.js; the run reuses its exports and does not fork it. Event depth stops at EVENT_DEPTH_MAX (16)."

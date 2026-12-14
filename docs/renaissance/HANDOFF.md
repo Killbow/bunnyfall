@@ -34,7 +34,12 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 3. **Storyforge 0.1 done**: SF1 (project capabilities), SF2 (narrative run over `poiDmCore`: scene, run, campaign
    and character scopes, read-only world bindings, reward actions refused, fan-out budget of 64 events and a queue of
    32; without the budget one self-doubling event ran 131071 events in one fire) and SF3 (adventure room keys). Next
-   RP2-RP4. SF4 (moments allow-list) is a fix unless the owner objects
+   RP2-RP4.
+4. **POI chains (found while doing SF2)**: the POI law refused only zero-delay `trigger_event` loops. A chain without a
+   loop could still double at each step (2^16 runs at the depth cap), a loop through `start_encounter` and `onStart`
+   was not seen, and the delayed queue grew without limit. Fixed: `eventFanOut` in `poiLawV2.js`, `poiChainProblems`
+   in `poiTradeLaw.js` (save only, since `poiFeed.js` drops any live POI that fails `poiDocProblems`), and a queue cap
+   of 32 in `poiDmCore.js`. SF4 (moments allow-list) is a fix unless the owner objects
    (D-15).
 
 ## Important decisions
@@ -49,7 +54,8 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 - Full suite at baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
   wall-clock tests that fail under parallel load and pass alone; roadmap T2), 36 skipped.
-- New tests in this initiative pass: mainSpine, swingRecovery, chargenKeys, dodgeSetting, combatPreview.
+- New tests in this initiative pass: mainSpine, swingRecovery, chargenKeys, dodgeSetting, combatPreview, rpBlock,
+  sfCapability, adventureRoom, storyforgeNarrative, poiLaw (chain checks), benchDodge.
 - The browser dodge probe was removed: at 1.47 s a frame the double tap never fell in the motor's 250 ms window (it
   reads `performance.now()`). `tools/benchDodge.test.mjs` replaces it.
 

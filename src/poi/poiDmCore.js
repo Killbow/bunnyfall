@@ -1,9 +1,9 @@
 // @ts-check
 
 
-import { POI_INTERACTIVE_STATES } from './poiLawV2.js';
+import { POI_INTERACTIVE_STATES, EVENT_DEPTH_MAX, EVENT_QUEUE_MAX } from './poiLawV2.js';
 
-export const EVENT_DEPTH_MAX = 16;
+export { EVENT_DEPTH_MAX };
 export const DAY_S = 86400;
 
 const clone = (/** @type {any} */ v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -268,7 +268,8 @@ function act(dm, a, depth, settled) {
     case 'give_gold': if (!settled) dm.gold += a.amount; note(dm, { k: 'give_gold', amount: a.amount }); break;
     case 'take_gold': if (!settled) dm.gold -= a.amount; note(dm, { k: 'take_gold', amount: a.amount }); break;
     case 'trigger_event':
-      if (a.delayS > 0) { dm.queue.push({ at: dm.now + a.delayS, event: a.event }); note(dm, { k: 'queued', event: a.event, delayS: a.delayS }); }
+      if (a.delayS > 0 && dm.queue.length >= EVENT_QUEUE_MAX) note(dm, { k: 'refused', event: a.event, why: 'queue' });
+      else if (a.delayS > 0) { dm.queue.push({ at: dm.now + a.delayS, event: a.event }); note(dm, { k: 'queued', event: a.event, delayS: a.delayS }); }
       else runEvent(dm, a.event, { depth: depth + 1 });
       break;
     default: break;

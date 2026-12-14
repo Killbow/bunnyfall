@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { poiDocProblems, poiShelfProblems, poiAssetProblems, poiAssetsOf, POI_DOC_VERSIONS, POI_LIMITS, poiDocBytesOf } from '../src/poi/poiLaw.js';
-import { POI_V2_LIMITS, POI_V2_PINS, POI_FOE_RANGES, poiFoeIdOk, encounterPacifiable } from '../src/poi/poiLawV2.js';
+import { POI_V2_LIMITS, POI_V2_PINS, POI_FOE_RANGES, poiFoeIdOk, encounterPacifiable, eventFanOut, EVENT_FANOUT_MAX, EVENT_QUEUE_MAX } from '../src/poi/poiLawV2.js';
+import { createDm, fire, advance } from '../src/poi/poiDmCore.js';
 import * as tradeLaw from '../src/poi/poiTradeLaw.js';
 import { poiV2Example } from './poiV2Examples.mjs';
 
@@ -371,4 +372,34 @@ test('the trade law names a problem in an event\'s condition or a person\'s show
   d.npcs[0].showWhen = { k: 'has_item', item: { template: 9000, count: 1 } };
   assert.deepEqual(codes(d), []);
   assert.deepEqual(poiTradeProblems(d).map((p) => `${p.path}:${p.code}`), ['events[3].when.of[1].item.template:item-template', 'npcs[0].showWhen.item.template:item-template']);
+});
+
+test('events: a fan-out past the cap or a loop through an encounter is refused on save, while the live law still stands it', () => {
+  const pay = (doc) => tradeLaw.poiPayProblems(doc, poiDocProblems(doc)).map((p) => `${p.path}:${p.code}`);
+  const fan = poiV2Example();
+  const levels = 8;
+  for (let i = 0; i < levels; i++) {
+    const next = i + 1 < levels ? [{ k: 'trigger_event', event: `f${i + 1}`, delayS: 0 }, { k: 'trigger_event', event: `f${i + 1}`, delayS: 0 }] : [{ k: 'say', text: 'end' }];
+    fan.events.push({ key: `f${i}`, name: `f${i}`, trigger: i ? { k: 'chained' } : { k: 'npc_talk', npc: 'supplier' }, then: next });
+  }
+  assert.deepEqual(codes(fan), [], 'a live POI with this chain still stands (poiFeed runs poiDocProblems)');
+  const got = pay(fan);
+  assert.ok(got.includes('events[4]:event-fanout') && got.includes('events[5]:event-fanout'), `2^8 - 1 and 2^7 - 1 runs: ${got.join(' ')}`);
+  assert.ok(!got.some((c) => c.startsWith('events[6]')), 'f2 starts 63 events, within the cap');
+  assert.equal(eventFanOut(fan, 'f0'), EVENT_FANOUT_MAX + 1);
+  assert.equal(eventFanOut(fan, 'f2'), 63);
+  assert.deepEqual(pay(poiV2Example()), [], 'the example still saves');
+  const viaEncounter = poiV2Example();
+  viaEncounter.encounters[0].onStart = 'ambush-start';
+  assert.deepEqual(codes(viaEncounter), []);
+  assert.deepEqual(pay(viaEncounter), ['events:event-cycle'], 'start_encounter -> onStart -> start_encounter loops');
+});
+
+test('the delayed-event queue keeps at most EVENT_QUEUE_MAX entries', () => {
+  const doc = { events: [{ key: 'b', trigger: { k: 'npc_talk', npc: 'x' }, then: [{ k: 'trigger_event', event: 'b', delayS: 1 }, { k: 'trigger_event', event: 'b', delayS: 1 }] }] };
+  const dm = createDm(doc);
+  fire(dm, { k: 'npc_talk', npc: 'x' });
+  for (let s = 0; s < 12; s++) { advance(dm, 1); assert.ok(dm.queue.length <= EVENT_QUEUE_MAX); }
+  assert.equal(dm.queue.length, EVENT_QUEUE_MAX);
+  assert.ok(dm.log.some((e) => e.k === 'refused' && e.why === 'queue'));
 });
