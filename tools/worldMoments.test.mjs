@@ -34,8 +34,8 @@ test('the first set stands, and a later one is told what stands', async () => {
 test('two sets at the same moment keep one', async () => {
   const { db, sqlite } = d1();
   const [a, b] = await Promise.all([
-    setMoment(ctx(db), A, { key: 'daggerfall.crown.heir', value: 'Gothryd', quest: 'X' }),
-    setMoment(ctx(db), B, { key: 'daggerfall.crown.heir', value: 'Aubk-i', quest: 'Y' }),
+    setMoment(ctx(db), A, { key: 'charening.bell-sold', value: 'Gothryd', quest: 'X' }),
+    setMoment(ctx(db), B, { key: 'charening.bell-sold', value: 'Aubk-i', quest: 'Y' }),
   ]);
   assert.equal([a, b].filter((r) => r.set).length, 1);
   const lost = /** @type {any} */ ([a, b].find((r) => !r.set));
@@ -49,7 +49,15 @@ test('a bad key or an overlong value is refused', async () => {
   for (const body of [{ key: 'one' }, { key: 'Up.Case' }, { key: 'a.b.c.d.e' }, { key: 'a.b', value: 'x'.repeat(65) }, { key: 'a.b', value: 3 }, null]) {
     assert.equal(/** @type {any} */ (await setMoment(ctx(db), A, body)).error, 'body', JSON.stringify(body));
   }
-  assert.deepEqual(await setMoment(ctx(db), A, { key: 'a.b', value: 'x'.repeat(64) }), { set: true });
+  assert.deepEqual(await setMoment(ctx(db), A, { key: 'a.b', value: 'x'.repeat(64) }, { staff: true }), { set: true });
+});
+
+test('a player sets only the moments the quest files declare; staff set any (D-15)', async () => {
+  const { db, sqlite } = d1();
+  assert.deepEqual(await setMoment(ctx(db), A, { key: 'daggerfall.crown.heir', value: 'Gothryd', quest: 'X' }), { error: 'moment-undeclared' });
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM world_moments').get().n, 0, 'nothing is written');
+  assert.deepEqual(await setMoment(ctx(db), A, { key: 'wayrest.ferry-closed', quest: 'FERRY01' }), { set: true });
+  assert.deepEqual(await setMoment(ctx(db), B, { key: 'daggerfall.crown.heir', value: 'Gothryd', quest: 'X' }, { staff: true }), { set: true });
 });
 
 test('staff see who set each and clear one, after which the next set stands', async () => {

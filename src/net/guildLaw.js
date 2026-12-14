@@ -1,7 +1,7 @@
 // @ts-check
 export const GUILD_FOUND_GOLD = 10_000;
 export const GUILD_FOUND_RENOWN = 5;
-export const GUILD_MEMBERS_MAX = 6;
+export const GUILD_MEMBERS_MAX = 10;
 export const GUILD_NAME_MIN = 3;
 export const GUILD_NAME_MAX = 32;
 export const GUILD_TAG_RE = /^[A-Z0-9]{2,4}$/;

@@ -3,6 +3,7 @@
 // sets a moment for the whole world, e.g. `wayrest.ferry-closed`; the first set stands, and a later one is told which
 // value stands and when. Every player reads the list. Staff list and clear them (routes/momentRoutes.js and staff.js).
 import { momentKeyOk, momentValueOf, MOMENT_QUEST_MAX } from '../../src/quests/momentLaw.js';
+import { momentDeclared } from '../../src/quests/momentKeys.js';
 
 export const MOMENT_LIST_MAX = 2000;
 export const MOMENT_STAFF_ROUTES = Object.freeze(['/v1/staff/moments', '/v1/staff/moments/clear']);
@@ -12,13 +13,14 @@ const charOf = (/** @type {unknown} */ c) => (typeof c === 'string' && c && c.le
 
 /**
  * Sets a moment unless one stands. INSERT OR IGNORE is one statement, so of two sets at the same moment one row stands
- * and the other is told it was already set.
- * @param {{ db: any, nowS: number }} ctx @param {any} player @param {any} body
+ * and the other is told it was already set. A player sets only the keys the quest files declare (momentKeys.js).
+ * @param {{ db: any, nowS: number }} ctx @param {any} player @param {any} body @param {{ staff?: boolean }} [who]
  */
-export async function setMoment({ db, nowS }, player, body) {
+export async function setMoment({ db, nowS }, player, body, { staff = false } = {}) {
   const b = body ?? {};
   const value = momentValueOf(b.value);
   if (!momentKeyOk(b.key) || value === undefined || typeof (b.quest ?? '') !== 'string') return { error: 'body' };
+  if (!staff && !momentDeclared(b.key)) return { error: 'moment-undeclared' };
   const quest = String(b.quest ?? '').slice(0, MOMENT_QUEST_MAX);
   const res = await db.prepare('INSERT OR IGNORE INTO world_moments (key, value, quest, char_id, player, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
     .bind(b.key, value, quest, charOf(b.character), player?.id ?? null, nowS).run();

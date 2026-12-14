@@ -44,6 +44,11 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Important decisions
 
+- Owner answers 2026-12-14: D-8 keep the judge off (rewards only through settled flows); D-9 real tips; D-10 keep
+  offline trader income; D-11 keep relay-wide local speech, say so in the rules; D-12 Companies are the social group,
+  cap raised to 10 (done); D-13 venue owners get storyteller tools in their property; D-14 staff may self-approve,
+  player projects need another approver; D-15 moment allow-list (done).
+
 - D-1 c: Favor legendaries left as they are. D-2 b: dodge sound and setting. D-3 b: shield guard plus timed parry
   (after E1/E2). D-4 a: garrison roles. D-5 a: territory credit from harvest, craft and farm work, capped per member per
   day. D-6 b: retire Starfall. D-7 a: raid leader and species by encounter level.
@@ -66,8 +71,8 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Next steps
 
-1. RP2 consent check, RP3 name length, RP4 chat tab memory.
-2. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
-3. Owner answers for D-8..D-15.
-4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4.
+1. D-9 real bard tips (account-service transfer); D-11 rules text; D-13 and D-14 come with venues and player projects.
+2. RP2 consent check, RP3 name length, RP4 chat tab memory.
+3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
+4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E1, E3, E5, F1, F2, F4, L3, L5).

@@ -101,7 +101,7 @@ Direction, audit and phase order in [ROLEPLAY.md](ROLEPLAY.md) and [STORYFORGE.m
 | SF1 | `sfCapabilityLaw.js`: who may do what in a project | done (law and test; tables come with 0.3) | - | Least privilege; no capability implies staff | `tools/sfCapability.test.mjs` |
 | SF2 | Narrative runtime over `poiDmCore`: scopes, budgets, refused world writes | done (pure modules and test; not wired yet) | - | Deterministic; writes land in their scope; recursion capped | `tools/storyforgeNarrative.test.mjs` |
 | SF3 | Adventure room key law and admission; unknown `adv:` keys refused by the relay | done (all adv: keys refused until the room brain exists) | - | Existing room keys unchanged | `tools/adventureRoom.test.mjs` |
-| SF4 | Moments allow-list (D-15); audit rows for in-game staff acts | ready | - | A player cannot set an undeclared moment | node test against the account service |
+| SF4 | Moments allow-list (D-15); audit rows for in-game staff acts | allow-list done (`tools/momentKeys.test.mjs`); audit rows ready | - | A player cannot set an undeclared moment | node test against the account service |
 | SF5+ | Storyforge 0.2-1.0 | planned | SF1-SF4 | See STORYFORGE.md | per milestone |
 
 ## Phase 7
