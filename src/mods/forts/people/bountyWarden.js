@@ -4,15 +4,12 @@
 // the heads of fort lords (fortHeads.js): headPrice by the head's fort and the player's Mercantile, then the Lodge's
 // rank share (lodgeBountyGold) and +2 Lodge standing a head, as the bounty board pays (bunnyServices.js).
 // The contract part (heads promised to a quest) waits for the quests phase: `promised(head)` is its hook.
-// She is drawn with a classic Daggerfall person flat (WARDEN_FLAT), not the mod's sprite: the mod's warden frames are
-// 111-132 px tall with no record scale, so as an interior flat she stood 1.4 to 1.7 times a classic person (classic
-// people flats are about 128 px with scale -100, about 78 px drawn), and the frames are pre-rendered, unlike the
-// hand-painted people around her.
 import { t } from '../../../ui/textManager.js';
 import { SKILLS, skillValue } from '../../../characters/skills.js';
 import { addGoldPieces, addItem } from '../../../items/inventory.js';
 import { welkyndShards } from '../../../worldEvents/gateSpoils.js';
 import { lodgeBountyGold, lodgeBountyPaid } from '../../../guilds/bunnyServices.js';
+import { fortKind, fortMix, FIRST_BOUNTY_WARDEN, BOUNTY_WARDEN_LOOKS } from './fortKinds.js';
 import { headPrice, headShards } from './fortPeopleLaw.js';
 import { headsIn, headSeed } from './fortHeads.js';
 import { modSetting } from '../../modSettings.js';
@@ -21,23 +18,23 @@ import { FORT_VENDOR } from '../fortSites.js';
 /** The hall key she stands in, or null: a Hunters' Lodge, with the forts on. @param {string | null | undefined} guild @param {number} buildingKey */
 export const bountyWardenHall = (guild, buildingKey) => (guild === 'hunters' && modSetting(FORT_VENDOR, 'Enabled') === true ? (buildingKey >>> 0) || 1 : null);
 
-/** The idle record of a fort kind's archive (records 15-19 are the five idle facings; 15 faces the viewer). */
+/** Her idle record in the kind's archive (records 15-19 are the five idle facings; 15 faces the viewer). */
 export const WARDEN_IDLE_RECORD = 15;
-/** Her flat: TEXTURE.182 record 45, "adventuresome woman" in FLATS.CFG. */
-export const WARDEN_FLAT = Object.freeze({ archive: 182, record: 45 });
 export const wardenName = () => t('forts.warden.name', 'Bounty Warden');
 
 /**
- * Stands the Warden in a Lodge's hall, a pace from its clerk (or at its first free spot).
- * @param {any[]} people the interior's people @param {number[][]} spots free standing spots @param {number} _hallKey the building's key
+ * Stands the Warden in a Lodge's hall, a pace from its clerk (or at its first free spot). One look of four per hall.
+ * @param {any[]} people the interior's people @param {number[][]} spots free standing spots @param {number} hallKey the building's key
  */
-export function seatBountyWarden(people, spots, _hallKey) {
+export function seatBountyWarden(people, spots, hallKey) {
   if (people.some((pn) => pn.bountyWarden)) return people.find((pn) => pn.bountyWarden);
+  const kind = fortKind(FIRST_BOUNTY_WARDEN + (fortMix('warden', hallKey >>> 0) % BOUNTY_WARDEN_LOOKS));
+  if (!kind) return null;
   const clerk = people.find((pn) => pn.bunnyClerk === 'hunters') ?? people[0] ?? null;
   const at = clerk ? [clerk.x - 1.1, clerk.y, clerk.z + 0.4] : spots[1] ?? spots[0] ?? null;
   if (!at) return null;
   const warden = {
-    ...(clerk ?? {}), x: at[0], y: at[1], z: at[2], textureArchive: WARDEN_FLAT.archive, textureRecord: WARDEN_FLAT.record,
+    ...(clerk ?? {}), x: at[0], y: at[1], z: at[2], textureArchive: kind.archive, textureRecord: WARDEN_IDLE_RECORD,
     drawArchive: undefined, drawRecord: undefined, factionID: 0, questBehaviour: null, active: true,
     bunnyClerk: undefined, bountyWarden: true, editorPerson: { name: wardenName(), lines: [] },
   };
