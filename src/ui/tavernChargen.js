@@ -194,8 +194,10 @@ export function raceStage(ctx) {
     flush();
     card.append(body);
     const acts = el(doc, 'div', 'tc-acts');
+    const accept = btn(doc, 'tc-parch gold', t('chargen.tavern.thatsThem', 'I am one of them'), () => { flow.applyHit({ confirmRace: true }); ctx.mem.sex = null; ctx.paint(); });
+    accept.dataset.chargenDefault = '';   // Return presses it (enhancedChargen.js onKey)
     acts.append(
-      btn(doc, 'tc-parch gold', t('chargen.tavern.thatsThem', 'I am one of them'), () => { flow.applyHit({ confirmRace: true }); ctx.mem.sex = null; ctx.paint(); }),
+      accept,
       btn(doc, 'tc-parch', t('chargen.tavern.chooseAgain', 'Choose again'), () => { flow.applyHit({ cancelRace: true }); ctx.paint(); }),
     );
     card.append(acts);
@@ -258,7 +260,9 @@ export function appearanceStage(ctx) {
     pick.append(prev, el(doc, 'span', 'tc-count', t('chargen.tavern.faceOf', 'Face {n} of {m}', { n: mem.face + 1, m: count })), next);
     card.append(pick);
   }
-  card.append(btn(doc, 'tc-parch gold tc-wide', t('chargen.tavern.thatsMe', "That's me"), () => { flow.applyHit({ setGender: mem.sex }); ctx.paint(); }));
+  const thatsMe = btn(doc, 'tc-parch gold tc-wide', t('chargen.tavern.thatsMe', "That's me"), () => { flow.applyHit({ setGender: mem.sex }); ctx.paint(); });
+  thatsMe.dataset.chargenDefault = '';   // Return presses it (enhancedChargen.js onKey)
+  card.append(thatsMe);
   pane.append(card);
   return pane;
 }

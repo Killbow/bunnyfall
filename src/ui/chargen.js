@@ -880,6 +880,8 @@ export class ChargenFlow {
       if (hotkeyHit('Male', action, e)) { audio.playOneShot(SOUND.ButtonClick, 1); this.applyHit({ setGender: 'male' }); }
       else if (hotkeyHit('Female', action, e)) { audio.playOneShot(SOUND.ButtonClick, 1); this.applyHit({ setGender: 'female' }); }
       else if (action === 'up' || action === 'down') this.gender = this.gender === 'male' ? 'female' : 'male';
+      // Return takes the gender the arrows point at; without it the cursor could never be chosen from the keyboard.
+      else if (action === 'confirm') { audio.playOneShot(SOUND.ButtonClick, 1); this.applyHit({ setGender: this.gender }); }
       else if (action === 'back') this.state = 'race';
       return;
     }

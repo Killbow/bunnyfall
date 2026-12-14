@@ -121,7 +121,9 @@ await shot('01-boot');
 let chargenOk = false;
 if (booted) {
   const flow = await until(async () => (await page.evaluate(() => window.__chargenFlow?.()?.state ?? null)) === 'race', 60000);
-  chargenOk = check('a new game opens on the RACE screen', !!flow);
+  // The flow reaches 'race' a few seconds before its window mounts and takes keys (window.__chargen appears then).
+  const mounted = flow && await until(() => page.evaluate(() => typeof window.__chargen === 'function'), 120000);
+  chargenOk = check('a new game opens on the RACE screen', !!flow && !!mounted);
   await shot('02-chargen-race');
 }
 const st = () => page.evaluate(() => window.__chargenFlow?.()?.state ?? null);

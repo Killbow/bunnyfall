@@ -213,6 +213,7 @@ function raceStage() {
     const a = el('div', 'acts');
     const yes = el('button', 'act primary', `Play as ${raceDisplayName(flow.race.key)}`);
     yes.onclick = () => { flow.applyHit({ confirmRace: true }); paint(); };
+    yes.dataset.chargenDefault = '';   // Return presses it (onKey)
     const no = el('button', 'act', t('chargen.enh.chooseAgain', 'Choose again'));
     no.onclick = () => { flow.applyHit({ cancelRace: true }); paint(); };
     a.append(yes, no);
@@ -1387,6 +1388,10 @@ function onKey(e) {
   if (!action) return;
   e.preventDefault();
   e.stopPropagation();
+  // A page that draws a button as its default (the race card's accept, the tavern's "That's me") marks it, and
+  // Return (or a pad's confirm) presses it, so the key runs exactly what a click runs.
+  const dflt = action === 'confirm' ? host?.querySelector?.('[data-chargen-default]') : null;
+  if (dflt) { /** @type {HTMLElement} */ (dflt).click(); return; }
   flow.input(action);
   if (flow.done) { onExit('done'); return; }
   if (flow.cancelled) { onExit('cancel'); return; }
