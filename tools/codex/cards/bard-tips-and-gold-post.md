@@ -11,6 +11,7 @@ files:
   - server-account/migrations/0266_tavern_tips.sql
   - src/trade/tipPay.js
   - src/trade/tavernSocial.js
+  - src/trade/tavern/tavernLaw.js
   - src/net/serverPost.js
   - src/net/postLaw.js
   - src/ui/enhancedPost.js
