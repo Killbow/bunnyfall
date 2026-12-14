@@ -1,16 +1,6 @@
 // @ts-check
-// ODILE'S STAGE (Legend chapter 2, src/quests/files/LG02.js): the numbers of the empty tavern hall and the rules of the
-// duel. A leaf with no imports, so the level, the host, the HUD and the tests read the same figures.
-//
-// Odile Thrane sings her unfinished song to an empty hall that is not empty: the townsfolk the song has taken fill
-// it. The fight is a performance. Five verses of sixteen beats; on every other beat there is a mark, and a strike
-// (a press of the swing button, judged at the press) made near a mark while standing on the stage wins it. A verse is won with enough
-// marks. Each verse turns the crowd another way: they dance, they weep (the marks cannot be seen, only heard), then
-// they rush the stage, and a rusher who reaches the player jostles a mark away. A swing shoves the crowd back without
-// hurting anyone. Lose three verses and the song starts over; play all five with fewer lost and the player sings its
-// last line with her. Every client runs its own hall from the same rules; peers on the stage only draw the crowd.
-//
-// Every number below is unplaytested balance, for the owner's review.
+// Odile's stage (Legend chapter 2, LG02.js): the tavern hall's numbers and the duel's rules. A leaf with no imports.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 // The hall, in dungeon metres: the stage across the north end (low z), the way in at the south end.
 export const ODILE_HALL = Object.freeze({ x0: 0, x1: 20, z0: 0, z1: 30, h: 7.5 });

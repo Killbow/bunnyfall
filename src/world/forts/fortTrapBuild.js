@@ -3,8 +3,7 @@
 // hanging logs, powder kegs), FortAtmosphere.cs (postern, rope, breaches, night torches), FortEntrances.cs (mausoleum,
 // mine adit, ruined vault, nailed boards) and the main portcullis and ladders (FortLevel.cs, FortLadders.cs).
 // Mixed into FortLevel after fortHooks.js, whose no-ops these replace. Each group runs only when its flag is on
-// (this.TrapFlags, from fortTrapFlags in mods/forts/traps/fortTrapSettings.js); with every flag off the build is the
-// one before this phase. Fixed stone goes into the fort's mesh; every piece that moves, breaks or falls goes to
+// (this.TrapFlags). Fixed stone goes into the fort's mesh; every piece that moves, breaks or falls goes to
 // this.traps as a plain record (fort frame) for the world's trap host (mods/forts/traps/fortTraps.js) to build with
 // Dungeon Systems.
 import { QI, add, sub, scl, norm, len, dist2, qrot, yawQ, lookRotation, euler, DOWN, FORWARD, BACK, RIGHT } from './fortKit.js';
@@ -404,7 +403,7 @@ export const trapBuildParts = {
       const p = add(this.cell(keep.X + keep.Width / 2, 0, keep.Z + keep.Depth / 2), [-w / 2 + 4.5, 0, -d / 2 + 5.1]), root = { pos: p, rot: QI };
       this.Box('Cellar hatch frame', [0, 0.075, 0], [1.7, 0.07, 1.7], 1, root, null, { solid: false });
       this.CellarDoor = this.Box('Cellar trapdoor', [0, 0.12, 0], [1.3, 0.06, 1.3], 2, root);
-      this.entranceDoor(root, [0, 0.12, 0], [1.5, 0.14, 1.5]);
+      this.entranceDoor(root, [0, 0.12, 0], [1.5, 0.14, 1.5], P.Sealed ? 0.95 : 0.85);   // beside the hatch (and its boards), not on it
       this.kit.flat('Cellar lantern', 210, 21, add(p, [1.3, 0, 0.6]));
       if (P.Sealed) this.nailedBoards(root, [0, 0.22, 0], [1.9, 0.12, 1.9], true);
       return true;
@@ -413,9 +412,11 @@ export const trapBuildParts = {
     if (style === 'Mausoleum') this.mausoleum(root); else if (style === 'Mine') this.mineAdit(root); else this.ruinVault(root);
     return true;
   },
-  entranceDoor(root, centre, size) {
+  /** `clear`: how far before the door's centre its threshold ends (the boards' outer face, the hatch's rim), where the
+   *  way out lands the player instead of on or behind them (enterExit.js dungeonEntranceLanding). */
+  entranceDoor(root, centre, size, clear = 0) {
     const n = qrot(root.rot, BACK);
-    this.hooks.doors.push({ kind: 'cellar', name: 'Cellar entrance', pos: root.pos, rot: QI, centre: qrot(root.rot, centre), size: turnedSize(size, root.rot), normal: n });
+    this.hooks.doors.push({ kind: 'cellar', name: 'Cellar entrance', pos: root.pos, rot: QI, centre: qrot(root.rot, centre), size: turnedSize(size, root.rot), normal: n, clear });
   },
   nailedBoards(root, centre, cover, flatBoards) {
     this.addTrap({ kind: 'boards', id: 'cellar-boards', at: add(root.pos, qrot(root.rot, centre)), yaw: yawOf(qrot(root.rot, FORWARD)), size: cover, flat: flatBoards, hits: 7, lock: 10, difficulty: 10,
@@ -436,7 +437,7 @@ export const trapBuildParts = {
     this.kit.cone('Mausoleum roof', root.pos, ((w + 0.2) / 2) * 1.41, 4, 45 + root.yaw, 0.3 + h + 0.3, 0.3 + h + 1.6, 1);
     this.Box('Mausoleum dark', [0, 0.3 + doorH / 2, -d / 2 + 0.55], [door, doorH, 0.06], 6, root, null, { solid: false });
     this.CellarDoor = B('Mausoleum iron door', [0, 0.3 + doorH / 2, -d / 2 + 0.3], [door - 0.06, doorH - 0.04, 0.08], 4);
-    this.entranceDoor(root, [0, 0.3 + doorH / 2, -d / 2 + 0.3], [door + 0.1, doorH, 0.6]);
+    this.entranceDoor(root, [0, 0.3 + doorH / 2, -d / 2 + 0.3], [door + 0.1, doorH, 0.6], this.Plan.Sealed ? 0.42 : 0);   // the boards' face: 0.32 + 0.1 out
     if (this.Plan.Sealed) this.nailedBoards(root, [0, 0.3 + doorH / 2, -d / 2 - 0.02], [door + 0.5, doorH * 0.9, 0.2], false);
   },
   mineAdit(root) {
@@ -465,7 +466,7 @@ export const trapBuildParts = {
     B('Vault mouth dark', [0, mouthH / 2, -d / 2 + 0.75], [mouth, mouthH, 0.06], 6, null, { solid: false });
     for (let i = 0; i < 3; i++) B('Vault step', [0, (2 - i) * 0.05 + 0.04, -d / 2 - 0.25 - i * 0.45], [mouth + 0.3, 0.08 + (2 - i) * 0.1, 0.45], 1);
     this.CellarDoor = B('Vault door', [0, mouthH / 2, -d / 2 + 0.6], [mouth - 0.1, mouthH - 0.1, 0.08], 2);
-    this.entranceDoor(root, [0, mouthH / 2, -d / 2 + 0.6], [mouth + 0.1, mouthH, 0.6]);
+    this.entranceDoor(root, [0, mouthH / 2, -d / 2 + 0.6], [mouth + 0.1, mouthH, 0.6], this.Plan.Sealed ? 0.65 : 0);   // the boards' face: 0.55 + 0.1 out
     if (this.Plan.Sealed) this.nailedBoards(root, [0, mouthH / 2, -d / 2 + 0.05], [mouth + 0.6, mouthH * 0.9, 0.2], false);
   },
 

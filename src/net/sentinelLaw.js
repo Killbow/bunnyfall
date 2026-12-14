@@ -1,19 +1,7 @@
 // @ts-check
-// BUNNYFALL (2026-11-20, the owner: "the major event be a decision between getting support from Sentinel or letting them go
-// home"; "donate swords and armor to this noble ... a vote either to stay or split, moving the bar from one percent to the
-// other"; "one month, one time only, irreversible"): THE SENTINEL GARRISON'S LAW. Pure and shared: the game reads it to draw
-// the noble's window and the bar (scenes/sentinelHost.js, ui/sentinelWindow.js, ui/worldEventsBoard.js), the account service
-// to keep the count and to settle the month (server-account/src/sentinel.js).
-//
-//   - ONE BAR, TWO PERCENTAGES. Every piece of arms or armor given to the noble is a vote for a side (STAY: Sentinel
-//     commits its warriors; LEAVE: they go home). Votes are anonymous and cumulative: the service keeps two running
-//     counts, never who gave what. Each side starts at SENTINEL_SEED so the first gifts do not swing the bar to a side.
-//   - A MONTH, ONCE. The month runs SENTINEL_DAYS from the first time the service is asked. The last SENTINEL_DARK_DAYS the
-//     bar goes dark (no percentages), so nobody can snipe it at the end. When the month is over the outcome is written
-//     once and never again.
-//   - A DAILY CAP per account, so no one buys the outcome.
-//
-// THE WEDGE (what a 'stay' does to Cromwark's rings) is not here yet: this is the bar, the noble and the count.
+// BUNNYFALL: The Sentinel garrison's law: the one-month, one-time donation vote between the garrison staying or going
+// home. Pure and shared by the game, the relay and the account service.
+// Notes: docs/notes/net.md.
 
 /** The two sides, as the wire spells them. */
 export const SENTINEL_SIDES = Object.freeze(['stay', 'leave']);

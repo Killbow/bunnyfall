@@ -1,23 +1,6 @@
 // @ts-check
-// THE HEART, the rules (Legend chapter 9, src/quests/files/LG09.js). Pure: no world, no renderer. The host
-// (ilsabetHost.js) steps them and draws what they say; the staging is ilsabetShow.js.
-//
-// Inside the veil, in the square at the heart of the dead city, Ilsabet Corrow, the reeve who signed the plea James
-// carried, has hidden the last of her people from Rodney's monsters for years. Warped by the staff, she is the heavy,
-// watching presence travellers speak of, and she believes anyone who comes is Rodney's. Nobody strikes her:
-// - Boarded houses ring the square. Two blows open a door, and a lantern stands behind it. Carry it to one of the
-//   eight posts round the Heart's ring and stand there to light it; each lantern lit shows, for a moment, one of the
-//   people hiding, who says who they are.
-// - Lanterns burn down, faster as the haze clock runs; standing by one tops it up, and one that went out is lit again.
-// - Ilsabet sends her frightened people at the light: one walks to a lit lantern and puts it out, unless a player
-//   stands still beside them until they are calm.
-// - Rodney's creatures come out of the haze toward the cellars where the people hide. A blow staggers one but does
-//   not hurt it; one that comes near a player follows them, and one led away to the edge of the square, clear of every
-//   cellar, loses the scent. One left at a cellar finds the people there.
-// - All eight lit at once, she can be seen. A player stands before her and reads James's plea aloud while the light
-//   holds. A blow on her or on one of her people puts every lantern out.
-// - The plea read, she remembers her name and her people come out of the haze.
-// Every number here is unplaytested.
+// The Heart, the rules (Legend chapter 9, LG09.js). Pure; ilsabetHost.js steps them, ilsabetShow.js stages them.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export const ILSABET_IDS = Object.freeze({ stage: 'ilsabet', id: 0x7fffff00, block: 'HEARTRNG.RDB', blockIndex: 901500, salt: 20, name: 'The Heart' });
 

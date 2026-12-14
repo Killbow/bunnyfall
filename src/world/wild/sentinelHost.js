@@ -4,9 +4,7 @@
 // GARRISON'S NOBLE. One envoy of Sentinel stands where the owner put him (net/sentinelLaw.js SENTINEL_NOBLE); a press on him
 // opens the window where arms and armor are given for a side (ui/sentinelWindow.js), and within SENTINEL_NEAR_M of him the bar
 // shows at the top of the screen. The count is kept by the account service (server-account/src/sentinel.js). A leaf the
-// Cromwark host carries (scenes/cromwarkHost.js), as the cannon is, so the world host wires nothing new.
-//
-// His picture is public/art/bunnyfall-npcs/sentinel-noble.png when it exists; until then the city watch's knight stands in.
+// Cromwark host carries (scenes/cromwarkHost.js), as the cannon is. His picture is public/art/bunnyfall-npcs/sentinel-noble.png when it exists; until then the city watch's knight stands in.
 import { SENTINEL_NOBLE, SENTINEL_NEAR_M, SENTINEL_OFFERS, SENTINEL_DONOR_PIECES, sentinelNobleSite, sentinelWordText } from '../../net/sentinelLaw.js';
 import { sentinelStatus, sentinelGive, sentinelBuy } from '../../net/accountClient.js';
 import { sentinelPiece } from '../../items/sentinelShop.js';

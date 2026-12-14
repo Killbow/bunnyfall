@@ -4,10 +4,8 @@
 // others - a terrace's tier, a chimney's shelf) tells the relay (`reach`); from then until the mine turns over (a week, or a
 // collapse) a rope hangs at the mouth for that hall - a row along the mouth tunnel's first metres, pairs on either side
 // - and one in the hall, at its landing, that goes back up. Pressing a rope moves the body (`moveTo`, the host's
-// action teleport). Rope spots stand on the rock field's floor (cavernField.js).
-// BUNNYFALL (2026-12-09): a hall's rope back up hangs from the roof over its spot (`up`, the line's height above the
-// floor, found in the rock field), so the den's rope reads as the way up it is; the rope still takes the body to the
-// mouth tunnel's start, as before.
+// action teleport). A hall's rope back up hangs from the roof
+// over its spot (`up`) and takes the body to the mouth tunnel's start.
 import { t } from '../../ui/textManager.js';
 import { cavernField, cavernFloorAt } from '../../world/mine/cavernField.js';
 import { MINE_START_UP_M } from '../../world/mine/mineLocation.js';

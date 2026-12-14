@@ -1,15 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 5, the world's trap host: a world addon (exteriorSim, exteriorDraw) that gives each
-// fort with trap records (world/forts/fortTrapBuild.js) its own small Dungeon Systems host while a player stands within
-// FORT_NEAR of it, as the ballistas do (people/fortBallistas.js), and drops it past FORT_FAR. The parts are
-// fortTrapParts.js's; the rules fortTrapLaw.js's.
-//
-// What it adds on top of Dungeon Systems: the notice and disarm layer (a hidden plate within DETECT_RANGE is rolled once
-// a visit against Stealth and Luck; a noticed one is named on hover, described in Info mode and disarmed in Steal mode
-// with Lockpicking, the Dungeon Traps rules), and the memory: a fort's Dungeon Systems records are saved in the
-// 'fortsofdaggerfall.traps' book and kept for REARM_DAYS, its broken ladders for LADDER_REPAIR_DAYS.
-// Garrisons do not set off plates (fortTrapLaw.js says why). Keys are 'ds:ft<mapId>:<n>', so two forts' hosts and the
-// ballistas' never share one in the exterior collider.
+// BUNNYFALL: Forts of Daggerfall traps in the world: each fort with trap records gets its own small Dungeon Systems
+// host while a player is within FORT_NEAR, dropped past FORT_FAR.
+// Notes: docs/notes/forts-of-daggerfall.md.
 import { createDungeonSystemsHost } from '../../dungeonSystems/dsHost.js';
 import { hurtPlayer } from '../../../characters/playerEntity.js';
 import { flashPlayerDamage } from '../../../ui/damageFlash.js';
@@ -55,7 +47,7 @@ export function createFortTraps(w) {
 
   function open(/** @type {any} */ rec) {
     const id = rec.site.mapId >>> 0;
-    const f = { id, rec, host: /** @type {any} */ (null), draws: /** @type {any[]} */ ([]), made: /** @type {number[]|null} */ (null), hidden: /** @type {any[]} */ ([]),
+    const f = { id, rec, host: /** @type {any} */ (null), draws: /** @type {any[]} */ ([]), made: /** @type {number[]|null} */ (null), hidden: /** @type {any[]} */ ([]), boards: /** @type {any} */ (null),
       rolled: new Set(), seen: new Set(), step: /** @type {any} */ (null) };
     const build = () => {
       f.draws = [];
@@ -78,6 +70,7 @@ export function createFortTraps(w) {
         broke: (i) => { const b = keep(f); b.ladders[i] = w.day(); w.saved?.(); },
       }, rec.traps);
       f.hidden = built.hidden;
+      f.boards = built.boards;
       f.step = f.host.wrapUpdate(() => {});
     };
     build();
@@ -192,6 +185,26 @@ export function createFortTraps(w) {
       const f = forts.get(mapId >>> 0), s = f?.host?.systems.session(`fort-traps:${f.id}`);
       if (!s || !f.rec.traps.some((/** @type {any} */ t) => t.kind === 'boards')) return false;
       return !(s.record('cellar-boards').breakable?.remaining === 0);
+    },
+    /** A swing that met no foe outside: the first piece of an open fort's along the look within reach takes the blow
+     *  (the dungeon's own rule, dungeonContext.js), so planks, handles and ladders break above ground as below. */
+    strike(/** @type {number[]} */ eye, /** @type {number[]} */ dir) {
+      for (const f of forts.values()) if (f.host?.strike(eye, dir)) return true;
+      return false;
+    },
+    /** A blow at a fort's boarded way down lands on its boards (the C#'s boards stand in front of the door, so a weapon
+     *  meets them first). True when there were boards to take it. */
+    strikeBoards(/** @type {number} */ mapId) {
+      const b = forts.get(mapId >>> 0)?.boards;
+      if (!b || b.isBroken) return false;
+      b.damage(1);
+      return true;
+    },
+    /** A click at a fort's boarded way down is the boards' (Grab pries, Steal draws the nails, Info describes). */
+    useBoards(/** @type {number} */ mapId, mode = 'grab') {
+      const f = forts.get(mapId >>> 0), b = f?.boards;
+      if (!b || b.isBroken) return false;
+      return !!f.host?.use(b.node.key, mode);
     },
     reset() { for (const f of [...forts.values()]) close(f); },
     dispose() { for (const f of [...forts.values()]) close(f); },

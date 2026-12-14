@@ -1,20 +1,6 @@
 // @ts-check
-// THE CAUSEWAY, the rules (Legend chapter 7, src/quests/files/LG07.js). Pure: no world, no renderer. The host
-// (veylHost.js) steps them and draws what they say; the staging is veylShow.js.
-//
-// The one road from Hale's Post to the barrier runs on a causeway over the marsh, and the Mageslayers hold it. Their
-// First, Brannoc Veyl, fights inside a null circle of iron stakes where no spell can be cast, one challenger at a time,
-// while his Magebreaker Sentinels stand round it. Three parts:
-// - The duel. Veyl guards, then winds up a cut, a lunge or a sweep, each shown on the ground before it lands. A blow
-//   on him while he guards or winds up is parried, and he answers it at once; a blow while he recovers from a move
-//   lands. POISE blows break a bout. Inside the circle the challenger tires: at no breath their blows do nothing and
-//   the Sentinels push them out until they have it back. Veyl rests too: with nobody in the circle for a while, the
-//   bout in hand starts over. BOUTS bouts won, and the sky goes wrong.
-// - The dark. The light goes and sound thins; the Mageslayers ring their bells and drive more stakes. Nobody explains
-//   it. Out of the marsh come Rodney's creatures, at Veyl's men on the causeway. The men must be kept standing until
-//   every creature is down; the light comes back with every stake driven. MEN_LOST_MAX men down, and it begins again.
-// - The yield. Veyl lowers his sword: not beaten, only stopped.
-// Every number here is unplaytested.
+// The Causeway, the rules (Legend chapter 7, LG07.js). Pure; veylHost.js steps them, veylShow.js stages them.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 export const VEYL_IDS = Object.freeze({ stage: 'veyl', id: 0x7ffffd00, block: 'CAUSEWAY.RDB', blockIndex: 901300, salt: 18, name: 'The Causeway' });
 

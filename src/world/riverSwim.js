@@ -5,8 +5,7 @@
 // (world/deepWaterSwim.js swimCheckY, the sea's own test) is swimming: the swimmer floats with the feet RIVER_FLOAT
 // under the surface, the head just out, and the current carries them at 0.6 of its speed. Shallower, with the feet in
 // it, is wading: 0.7 of the walking pace and 0.2 of the current. A lake has no current. The sea stays the Deep Waters
-// swim's (underwater/). Run once a frame after the motor moves (scenes/frame/motorFrame.js); the motor's walking speed
-// takes riverSpeedScale (player/motor.js). More: tools/codex/cards/wild-lands-river-water.md.
+// swim's. Run once a frame after the motor moves (motorFrame.js). Card: wild-lands-river-water.
 
 import { swimCheckY } from './deepWaterSwim.js';
 

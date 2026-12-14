@@ -4,10 +4,8 @@
 // several screen pixels wide. In a retro frame the blend is dropped and every texel is sampled at its centre, as under
 // Point. With Retro Mip Maps on, the mip level is chosen from the small image's footprints, so the distance reads a
 // smaller mip than at full size; DFU sets a mip bias of -0.75 on world textures in retro mode (TextureReader), and the
-// Retro Mip Bias row sets Sharp's, -0.75 by default. With Retro Mip Maps off the bias stays 0: a replaced picture or a
-// body part keeps its mip chain then, and it would take a bias the row says it does not apply. The values reach the
-// Sharp programs as one uniform (render/sharpTexels.js), uploaded with the fog. Zero in both is the full-size frame, so
-// a program that never receives them draws as it does outside.
+// Retro Mip Bias row sets Sharp's, -0.75 by default; with Retro Mip Maps off it stays 0. The values reach the Sharp
+// programs as one uniform (sharpTexels.js); zero in both is the full-size frame.
 import { getPref } from '../ui/uiPrefs.js';
 import { RETRO_MIP_BIAS_DEFAULT, RETRO_MIP_BIAS_MIN, RETRO_MIP_BIAS_PREF } from '../mods/features.js';
 

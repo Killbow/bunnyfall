@@ -1,15 +1,6 @@
 // @ts-check
-// GRIMSBANE'S DEEP HALL (Legend chapter 4, src/quests/files/LG04.js): the numbers of the mine and the rules of the
-// fight. Pure: no clock, DOM or renderer, so the level, the host and the tests read the same figures.
-//
-// A round hall at the bottom of a mine, six bays cut into its wall, each held up by a shore post and lit by a lamp.
-// Hulda Grimsbane, the Seam-Eater, moves through the rock behind the bays. Weapons cannot reach her there. Where she
-// dwells she eats the rock, and that bay's footing (its stability) drains, faster when its lamp is out. Every second bay
-// she visits, or at once where ore has been laid for her, she bursts out. A bay shored past STALL_AT holds: she is
-// pinned in the timbers and picks can bite. A weaker bay caves in and she charges across the hall. Three bays down and
-// the hall comes in on everyone; four stalls broken and she lets go of the seam. Players carry planks to shore the bays,
-// ore to call her where they want her, and relight the lamps, because her brood swarms the dark. Every number marked
-// "unplaytested" is a first guess for the owner's review.
+// Grimsbane's Deep Hall (Legend chapter 4, LG04.js): the mine's numbers and the fight's rules. Pure.
+// Notes: docs/notes/legend-of-the-bay.md.
 
 // ---- ids of the made level (world/legendStage/legendStageLevel.js)
 export const HULDA_IDS = Object.freeze({ stage: 'hulda', id: 0x7ffffa00, block: 'HULDAMNE.RDB', blockIndex: 901000, salt: 15, name: "Grimsbane's Deep Hall" });

@@ -1,23 +1,6 @@
 // @ts-check
-// THE THRONE ROOM, the rules (Legend chapter 10, src/quests/files/LG10.js). Pure: no world, no renderer. The host
-// (rodneyHost.js) steps them and draws what they say; the staging is rodneyShow.js.
-//
-// Rodney rules Cromwark from a throne room his staff, Nyxaratah, rebuilds every little while into the places the
-// player has already been. Only the Wabbajack, his first weapon, can reach him through Nyxaratah's ward:
-// - The ward stands round the throne in WARD hoops of light. A player holding the Wabbajack swings it at Rodney to
-//   loose it; what it does is the Wabbajack's choice (LOOSE_TABLE): mostly it cracks a hoop, sometimes two, sometimes
-//   it rebuilds the room early, turns his court into rats, laughs at its holder, or mends a hoop. Two loosings in a row
-//   that crack nothing make the third a crack.
-// - Holding the staff turns its holder: after TURN_S in hand it hurts them and goes back to Selantha. So it is passed
-//   hand to hand: Selantha keeps it by the way in, and the ally of the room (Odile on her stage, a crossbowman of
-//   Hale's Post at the gate) takes it too. Standing beside a holder for GIVE_S takes it or gives it back.
-// - Rodney looses bolts down the hall at the player. His court of monsters comes out of the walls at them.
-// - Every room brings its own danger back: the inn's tables fly, the stage's floor keeps the verse in rings, the orrery
-//   turns overhead (do not look up), the mine's roof comes down, and at Hale's Post the garrison shoots his court.
-// - With the last hoop gone, Nyxaratah is bare; one more loosing and the two staves meet. Nyxaratah cracks, and Rodney
-//   is a man again. The player chooses what becomes of him by striking one of three things: the Guild's banner, the
-//   reeve's lantern, or his own cracked throne (left to the castle).
-// Every number here is unplaytested.
+// The Throne Room, the rules (Legend chapter 10, LG10.js). Pure; rodneyHost.js steps them, rodneyShow.js stages them.
+// Notes: docs/notes/legend-of-the-bay.md.
 import { inZone } from '../sifrit/sifritScript.js';
 
 export const RODNEY_IDS = Object.freeze({ stage: 'rodney', id: 0x7fffef00, block: 'THRONERM.RDB', blockIndex: 901600, salt: 21, name: 'The Throne Room' });

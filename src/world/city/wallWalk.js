@@ -1,8 +1,7 @@
 // @ts-check
 // GRAND CITIES, the skyline: a covered wall walk on each of a walled town's long wall runs (classic model 445), as
 // Rothenburg roofs its walls: a timber hoarding raised on the outer parapet, a lean-to roof of slate from it down over
-// the walk toward the town, carried by a row of posts. A long roof line along the walls that reads from across the town
-// and from the fields outside. The walk under it stays a path: the posts stand off its inner side, the roof's low edge
+// the walk toward the town, carried by a row of posts. The walk under it stays a path: the posts stand off its inner side, the roof's low edge
 // is a head and more over the walk. Its roof is a record of its own (walkRoof), so a swamp town lays it in turf and
 // the winter in snow (biomeLook.js). In the desert (`desert`) the walk is shaded instead: a striped canvas on slender
 // poles, from a rail over the outer parapet down to the inner row, a scalloped valance along its low edge.

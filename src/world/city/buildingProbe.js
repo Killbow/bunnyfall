@@ -1,10 +1,7 @@
 // @ts-check
-// GRAND CITIES, Part 1: what the tower law (towerLaw.js) needs to know of a building beyond its box and footprint.
-// The roof's height over a point: a tower that rises through a roof needs the roof where it stands, not the box's
-// top (a palace's box top is its tallest spire, a temple's its belfry); the probe keeps each building's faces in
-// the town's frame and casts a ray straight down through them. And its walls' picture: the classic texture that
-// covers the most of its upright faces, with the metres one repeat of it spans there, so a tower can be dressed in
-// the very stone of the building it grows from.
+// Grand cities: what the tower law (towerLaw.js) needs of a building beyond its box. The roof's height over a point (a
+// ray cast down through its faces, since a box top is often a spire), and its walls' picture: the texture covering most
+// of its upright faces, with the metres one repeat spans, so a tower wears the stone of the building it grows from.
 
 /**
  * @typedef {{ archive: number, record: number, tileU: number, tileV: number, up?: number }} WallPicture `tileU`, `tileV`:

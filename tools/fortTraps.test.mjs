@@ -125,3 +125,35 @@ test('with every group on the forts lay traps, none of them in a town fort excep
   }
   for (const k of ['portcullis', 'ladder', 'cache']) assert.ok(kinds.has(k), k);
 });
+
+test('a sealed entrance lands the way out past its boards, and an open one where DFU does', async () => {
+  const { dungeonEntranceLanding, DUNGEON_EXIT_OFFSET } = await import('../src/player/enterExit.js');
+  const door = (landClear) => ({ matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], centre: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 0, z: -1 }, landClear });
+  assert.ok(Math.abs(dungeonEntranceLanding([door(undefined)]).pos[2] + DUNGEON_EXIT_OFFSET) < 1e-9);
+  assert.ok(Math.abs(dungeonEntranceLanding([door(0.65)]).pos[2] + DUNGEON_EXIT_OFFSET + 0.65) < 1e-9);
+  const sites = JSON.parse(readFileSync(new URL('../vendor/fortsofdaggerfall/sites.json', import.meta.url), 'utf8'));
+  const ALL = { ambush: true, gimmicks: true, secondWays: true, entrances: true, ladders: true };
+  let sealed = 0;
+  for (const s of sites) {
+    const plan = planShapes(JSON.parse(readFileSync(new URL(`../vendor/fortsofdaggerfall/Layouts/${s.plan}.json`, import.meta.url), 'utf8')));
+    const L = new FortLevel({ plan, climate: 300, locationId: s.mapId, dungeonType: s.dungeon, hasDungeon: s.dungeon !== 'NoDungeon', regionName: s.region, mapId: s.mapId, traps: ALL }).build();
+    const boards = L.traps.find((t) => t.kind === 'boards'), cellar = L.hooks.doors.find((h) => h.kind === 'cellar');
+    if (!boards || !cellar) continue;
+    sealed++;
+    // The landing (door centre + normal * (offset + clear)) stands outside the boards' cover on the way out.
+    const c = [cellar.pos[0] + cellar.centre[0], cellar.pos[2] + cellar.centre[2]], n = cellar.normal, k = DUNGEON_EXIT_OFFSET + cellar.clear;
+    const land = [c[0] + n[0] * k, c[1] + n[2] * k], along = (land[0] - boards.at[0]) * n[0] + (land[1] - boards.at[2]) * n[2];
+    const reach = boards.flat ? boards.size[0] / 2 : boards.size[2] / 2;
+    assert.ok(along > reach + 0.2, `${s.name}: lands ${along.toFixed(2)} m past the boards' centre, their face is ${reach.toFixed(2)}`);
+  }
+  assert.ok(sealed > 30, `sealed entrances checked: ${sealed}`);
+});
+
+test('fort ground cover: nothing on the paths, the meadow alone in the yard', async () => {
+  const { fortGroundAt } = await import('../src/world/forts/fortPixel.js');
+  const g = { paths: new Float32Array([-1, -10, 1, 10]), inside: Uint8Array.from([0, 1, 1, 0]), S: 10, halfX: 20, halfZ: 5, width: 4, depth: 1 };
+  assert.equal(fortGroundAt(g, 0, 0), 'path');
+  assert.equal(fortGroundAt(g, -5, 0), 'yard');
+  assert.equal(fortGroundAt(g, -15, 0), null);
+  assert.equal(fortGroundAt(null, 0, 0), null);
+});

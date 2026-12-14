@@ -21,7 +21,7 @@ related:
 invariants:
   - "Everything here runs only with `fortsofdaggerfall` / Enabled; TownSoldiers is its own setting, off by default. Off, no kind, sprite, head template or garrison is registered."
   - "A fort's population lives in the save key `fortsofdaggerfall.people`; peers agree through fact sites `<px>,<py>:fort.<id>.<slot>.<0|1>` (wodShared.js WOD_SITE_RE) and the garrison claim `<px>,<py>:fort.g`."
-  - "Every balance number changed from the C# is listed with its reason in fortPeopleLaw.js's header."
+  - "Every balance number changed from the C# is listed with its reason in docs/notes/forts-of-daggerfall.md (the fortPeopleLaw.js section)."
 traps:
   - "A lord killed clears the fort until REGARRISON_DAYS; the rest of the garrison disbands on the next visit."
   - "Fort ballista bolts pass the fort's own people (fortBallistas.js damageFoe); Dungeon Systems spares only the shooter."

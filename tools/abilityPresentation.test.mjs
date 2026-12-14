@@ -5,8 +5,18 @@ import { showAbilityArt } from '../src/combat/abilities/abilityArt.js';
 import { SpellImpactFx } from '../src/render/spellImpactFx.js';
 import { poseStrikeRect, strikeMotionPath, strikePose } from '../src/combat/abilities/strikeMotion.js';
 import { abilityVoice, MOMENTS, playAbilitySfx, VOICES } from '../src/audio/abilitySfx.js';
+import { ABILITY_LOOK_KEY } from '../src/combat/abilities/abilityLook.js';
+import { getPref, setPref } from '../src/ui/uiPrefs.js';
 
-test('every registered ability has renderable art with finite geometry and a bounded lifetime', () => {
+// The particle art is what a player sees with the pixel look turned off (Settings > Combat); with it on, the wind-up,
+// self and impact moments play pixel sheets that need a document, so node draws nothing for them.
+function withPixelLook(on, body) {
+  const was = getPref(ABILITY_LOOK_KEY);
+  setPref(ABILITY_LOOK_KEY, on);
+  try { body(); } finally { setPref(ABILITY_LOOK_KEY, was); }
+}
+
+test('every registered ability has renderable art with finite geometry and a bounded lifetime', () => withPixelLook(false, () => {
   for (const ability of ABILITIES) {
     const fx = new SpellImpactFx({ rng: () => .4 });
     const door = { fx: fx.technique.bind(fx) };
@@ -21,7 +31,20 @@ test('every registered ability has renderable art with finite geometry and a bou
       assert.equal(fx.live, false, ability.id);
     }
   }
-});
+}));
+
+test('with the pixel look on, the swing trail stays particle art and the other moments leave it to the pixel sheets', () => withPixelLook(true, () => {
+  for (const ability of ABILITIES.filter((a) => a.category === 'weapon')) {
+    const fx = new SpellImpactFx({ rng: () => .4 });
+    const door = { fx: fx.technique.bind(fx) };
+    showAbilityArt(door, ability.id, 'wind-up', [2,1,-3], { yaw:.7, len:2 });
+    fx.step(.1);
+    assert.equal(fx.build(), 0, ability.id + ' wind-up');
+    showAbilityArt(door, ability.id, 'stroke', [2,1,-3], { yaw:.7, len:2 });
+    fx.step(.1);
+    assert.ok(fx.build() > 0, ability.id + ' stroke');
+  }
+}));
 
 test('rapid chains clear old trails and leave room for a new hit', () => {
   const fx = new SpellImpactFx({ rng: () => .4 });

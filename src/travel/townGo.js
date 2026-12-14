@@ -91,13 +91,8 @@ export const routeLength = (pts) => { let s = 0; for (let i = 1; i < pts.length;
  * @param {{
  *   townWalk: { townWay: (from: {x:number,z:number}, to: {x:number,z:number}) => ({ pts: {x:number,z:number}[], inside: boolean, shut: boolean }|null) },
  *   state: { pixelTranslation: (px: number, py: number) => number[], worldCoords: (p: number[]) => {x:number,z:number}, localFromWorld: (x: number, z: number) => number[] },
- *   built: Map<string, any>,
- *   locationIndex: Map<string, any>,
- *   playerTravelPixel: () => {x:number,y:number},
- *   buildingDoors: any[],
- *   feet: () => ArrayLike<number>|null,
- *   mode: () => string,
- *   say: (text: string) => void,
+ *   built: Map<string, any>, locationIndex: Map<string, any>, playerTravelPixel: () => {x:number,y:number},
+ *   buildingDoors: any[], feet: () => ArrayLike<number>|null, mode: () => string, say: (text: string) => void,
  *   now?: () => number,
  * }} host
  */

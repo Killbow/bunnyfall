@@ -1,14 +1,11 @@
-// The Legend of the Bay, chapter 4: What the Miners Woke. Legend rank 4.
-// Started by the Legend host (src/systems/legend/legendHost.js) once a character reaches Renown 40, not by a giver.
-// Corvin saw the laughing staff dropped inside a falling engine into the mountains. A surveyor of the Cartographers'
-// Society knows the mine where it went: Hulda Grimsbane's crew dug past the survey's last line and never came up. The
-// player follows the survey down by digging (the act `ore-mined`, src/professions/mineHost.js) until the rock answers,
-// and the hall at the bottom is Hulda's arena (src/systems/legend/hulda*.js), where the fight is shoring the mine, not
-// trading blows. Each act is credited to the whole party through party credit. Finishing the chapter claims Legend 4
-// (`legend chapter 4`).
-//
-// The walkthrough puts the surveyor at the Society's desk. The Society's halls are houses chosen when a town is built
-// and no quest place can name one, so the surveyor waits in the local tavern instead.
+// The Legend of the Bay, chapter 4: What the Miners Woke. Legend rank 4. Started by the Legend host
+// (src/systems/legend/legendHost.js) once a character reaches Renown 40, not by a giver. Corvin saw the laughing staff
+// dropped inside a falling engine into the mountains. A surveyor of the Cartographers' Society knows the mine where it
+// went: Hulda Grimsbane's crew dug past the survey's last line and never came up. The player follows the survey down by
+// digging (the act `ore-mined`, src/professions/mineHost.js) until the rock answers, and the hall at the bottom is
+// Hulda's arena (src/systems/legend/hulda*.js), where the fight is shoring the mine, not trading blows. Each act is
+// credited to the whole party through party credit. Finishing the chapter claims Legend 4 (`legend chapter 4`).
+// The surveyor waits in the local tavern: no quest place can name a Society hall.
 
 export default {
   slug: 'LG04',

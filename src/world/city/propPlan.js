@@ -1,17 +1,6 @@
 // @ts-check
-// GRAND CITIES, Part 7: where a town's street pieces stand (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
-// "Street dressing"). Pure: from the town's blocks, its walkers' grid, its buildings and what is already there, the
-// same list on every client. In the town's frame (x, z in metres, the grid's cells NAV_CELL across, y the raised ground).
-//   - Doors: a shop's trade sign on a bracket beside its door, a striped awning over half of them, a wall lantern
-//     beside a tavern's, temple's, bank's or hall's; a bench and barrels by a tavern, barrels by a merchant, a tub of
-//     flowers by a house. A door's lane (3 m out from it) is never used.
-//   - Squares: the town's largest open paved grounds (by rank) get a landmark at their middle (a fountain, a statue, a
-//     market cross or a well), market stalls ringed round it, facing it, the stock of each beside it, a handcart,
-//     benches, tubs and lanterns (rune lanterns in cities and capitals), a pillory and banner poles at the edge.
-//   - Streets: along each kerb (streetLines.js), lanterns at a steady pace; in wide streets, tubs and benches before
-//     houses and crates, barrels and sacks before shops between them, backs to the houses, never in a narrow lane.
-// Every ground piece stands on open, walkable, level ground (one terrace level, off a flight), clear of flats, yards,
-// quays and the clock tower's square (`avoid`), and its cells are cut out of the walkers' grid (propBuild.js).
+// Grand cities: where a town's street pieces stand. Pure, the same list on every client, in the town's frame.
+// Notes: docs/notes/grand-cities.md.
 import { NAV_CELL, HALF_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
 import { BUILDING_TYPES as BT, isResidence } from '../buildingNames.js';
 import { RANK } from './towerLaw.js';

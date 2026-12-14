@@ -1,31 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 3, the forts' people: the pure rules. Who stands where (FortSoldiers.cs
-// SoldierSlots, FortLeaders.cs LeaderSlot, FortArchers.cs ArcherPosts, FortBallistas.cs BallistaTowers), what they are
-// worth (stats, loot, the Bounty Warden's pay) and what a fort remembers (FortPopulation). No DOM, no network, no clock:
-// days are passed in.
-//
-// Numbers set against Bunnyfall's rules, not the mod's (each one says what it was and why):
-// - Soldiers, archers, raiders and ballista crews are class enemies at the place's encounter level (wildLevel.js), as
-//   every other open-world class foe; the mod raised none of them. They roll no elite or champion mark: a garrison is
-//   many foes in one place, and Bunnyfall's marks are for lone foes and named ones.
-// - A fort lord was "player level + 2 (orcs + 3), health (30 + 10 x level) x 1.2 for orcs, stats 45 + 2 x level" (the
-//   mod sets them after DFU levels the enemy). Here the lord is a champion (champions.js: double health, x1.25 damage,
-//   one trait), two levels above the encounter level (orcs three), so it scales with the same curve as every Bunnyfall
-//   foe and peers draw it the same (the champion mark rides the wire, a raised health would be refused by spawnGrants).
-// - Lord loot was "40 + 15 x level + up to 8 x level gold, a weapon or armour piece one in two, a potion one in three,
-//   a magic item 12%". The champion's own loot roll already brings the rare item (lootRarity CHAMPION_SOURCE), so the
-//   magic item is dropped; the gold keeps the mod's base without the random part (Unleveled Loot divides corpse gold by
-//   level, so a fixed purse stays readable); the weapon or armour and the potion stay.
-// - The Bounty Warden paid "120-250 gold a head, x0.75-1.25 by Mercantile". The owner asked for at least ten times a
-//   first draft of 80-160 and for Welkynd Shards on top, so a fort lord is worth the trip: a head is 800-1600 gold, the
-//   same Mercantile scale, then the Lodge's rank share (lodgeBountyGold, +10% a rank), plus 3-6 Welkynd Shards
-//   (headShards, fixed per head; an orc warchief's head 2 more) and the board's +2 Hunters' Lodge standing.
-// - A crewed ballista's bolt was 15 (Dungeon Systems: 10-18 + 0.5 a level). Bunnyfall's class foes hit 2-6 a blow
-//   (combat audit ENM-13), so a bolt every three seconds out-damaged the whole garrison: 6-12 + 0.3 a level ('fortBolt'
-//   in dsChecks.js).
-// - Hounds keep the mod's dog: 18-32 health, 2-7 a bite, level 4, the same as a classic wolf-sized monster.
-// - Bodius Copper-Beard was "player + 8 (at least 16), health 200 + 10 x level". Here: a champion (stalwart, triple
-//   health) four levels above the encounter level, the way the lords are built.
+// BUNNYFALL: Forts of Daggerfall people, the pure rules: who stands where, what they are worth (stats, loot, the Bounty
+// Warden's pay) and what a fort remembers. Days are passed in.
+// Notes: docs/notes/forts-of-daggerfall.md.
 
 import { fortMix, fortRng, soldierForRegion, redguardFor, archerFor, leaderFor, leaderNameFor, FEMALE_PRISONERS, MALE_PRISONERS, SOLDIER } from './fortKinds.js';
 

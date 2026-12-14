@@ -1,6 +1,5 @@
 // @ts-check
-// ROYAL RIDE (2026-12-03): guests ride INSIDE a Royal Caravan. The royal has no seats on its model; a guest in its room
-// is never put out when the owner hitches up and drives (net/caravanVisitLink.js `rides`), and the relay lets them back
+// ROYAL RIDE (2026-12-03): guests ride INSIDE a Royal Caravan. A guest in its room is never put out when the owner hitches up and drives (net/caravanVisitLink.js `rides`), and the relay lets them back
 // in while it is on the road (server/src/world/royalRoomGate.js). While they sit inside, the page asks the room where
 // the caravan stands (`cw`, server/src/message/frames/cw.js) every RIDE_ASK_MS, and the door uses the answer:
 //   here   - parked where they got in: the door as always;

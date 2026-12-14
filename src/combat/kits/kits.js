@@ -5,9 +5,7 @@
 //   arrowFlight.js               kitShot     an arrow or bolt by the local player landed (before its damage is applied)
 //   abilities/rig.js release     kitRelease  a weapon ability starts: spend the family's resource, get its landing hook
 //   abilities/rig.js step        kitStep     timers, bleeds, Tumble, Bloodrush cooldowns, decay
-// It registers its own listeners for blows the player takes, kills, blow multipliers and the low-level readers in
-// kitHooks.js. Design rule: nothing waits on an enemy's attack animation (many Daggerfall foes have one or two frames);
-// wind-ups are only ever a bonus way in, and holds use the stagger timer every enemy motor obeys.
+// Rule: nothing waits on an enemy's attack animation (many foes have one or two frames); holds use the stagger timer.
 import { KITS } from './kitTuning.js';
 import { kitFamily, localPlayer, kitNow, runDue, clearQueue, foeOf } from './kitCore.js';
 import { setKitReaders } from './kitHooks.js';

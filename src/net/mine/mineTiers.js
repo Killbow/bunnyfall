@@ -4,8 +4,7 @@
 // rock: 1 Deep, 2 Abyss), and one more seal shuts Vaskarra's den off from the Abyss. A seal opens at once for a miner
 // whose kit ladder rung (`mk`, mineLadder.js) reaches MINE_TIER_RUNG of its tier, and then for everyone until the mine
 // turns over; nobody else can break it. Vaskarra stays in reach of everyone: an old Society shaft (a rope) hangs in the
-// last Upper hall and drops into the den (mineDenShaft). Deeper tiers call bigger waves and strays and wear faster.
-// Pure and engine-free: the plan, the relay and the page all read it.
+// last Upper hall and drops into the den (mineDenShaft). Deeper tiers call bigger waves and wear faster. Pure.
 
 /** Tier names, by number. */
 export const MINE_TIERS = Object.freeze(['upper', 'deep', 'abyss']);

@@ -81,8 +81,7 @@ export function distanceField(src, w, h) {
  * @param {{ getClimateIndex: (x: number, y: number) => number, getRegionIndexAt?: (x: number, y: number) => number, getPoliticIndex?: (x: number, y: number) => number, getRegion?: (r: number) => any }} o.maps
  * @param {Map<number, any>|Iterable<any>} o.mapDict
  * @param {?{ roads: Uint8Array, tracks: Uint8Array, rivers?: Uint8Array, streams?: Uint8Array }} [o.roads]
- * @param {(summary: any) => boolean} o.isDiscovered
- * @param {boolean} [o.landforms]
+ * @param {(summary: any) => boolean} o.isDiscovered @param {boolean} [o.landforms]
  * @param {number} [o.w] @param {number} [o.h]
  */
 export function buildWorldModel({ woods, maps, mapDict, roads = null, isDiscovered, landforms = false, w = 1000, h = 500 }) {
@@ -195,11 +194,9 @@ const KIND_RANK = Object.freeze({ city: 0, town: 1, village: 2 });
  * The place a search box's words mean. An entry the list offered ("name" or "name, region") wins; then a whole name,
  * then the start of a name, then a name holding the words. Ties go to cities before towns and villages, then to the
  * nearest place to `me`.
- * @param {Place[]} places
- * @param {string} words
+ * @param {Place[]} places @param {string} words
  * @param {(p: Place) => string} entryOf the list's own words for a place
- * @param {{ x: number, y: number }} [me]
- * @returns {Place|null}
+ * @param {{ x: number, y: number }} [me] @returns {Place|null}
  */
 export function findPlace(places, words, entryOf, me = { x: 0, y: 0 }) {
   const v = String(words ?? '').trim().toLowerCase().replace(/\s+/g, ' ');

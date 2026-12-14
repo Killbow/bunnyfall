@@ -1,32 +1,20 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 4, the seam between the fort quests' actions (fortQuestActions.js and friends) and
-// the world that runs them. The world host (fortQuestWorld.js) sets itself here while a world is up; the actions read it
-// through fortHost(), which answers "not here, nothing happened" when no host is set (a headless parse, questCheck, the
-// tests without a fake host). Also the small state the C# kept in statics: the click listening of "fort met" and the
-// live condition of each running quest (FortQuestCaptive.Of, FortSpy.Of, FortConquered.Of).
+// BUNNYFALL: Forts of Daggerfall quests: the seam between the actions and the world (fortQuestWorld.js sets the host).
+// With no host, fortHost() answers "not here, nothing happened" (headless parse, questCheck, tests). Also the state the
+// C# kept in statics: "fort met" click listening and each quest's live condition.
 
 /**
  * What the actions ask of the world. Every member is optional; a missing one reads as "not here".
  * @typedef {{
- *   today?: () => number,
- *   region?: () => { name: string, index: number },
- *   pixel?: () => { x: number, y: number },
- *   inside?: () => boolean,
- *   isNight?: () => boolean,
- *   say?: (text: string, seconds?: number) => void,
- *   box?: (text: string) => void,
- *   ask?: (text: string, yes: () => void) => void,
- *   pick?: (options: string[], picked: (index: number) => void) => void,
- *   atFort?: (fort: number) => boolean,
+ *   today?: () => number, region?: () => { name: string, index: number }, pixel?: () => { x: number, y: number },
+ *   inside?: () => boolean, isNight?: () => boolean, say?: (text: string, seconds?: number) => void,
+ *   box?: (text: string) => void, ask?: (text: string, yes: () => void) => void,
+ *   pick?: (options: string[], picked: (index: number) => void) => void, atFort?: (fort: number) => boolean,
  *   lordSlain?: (fort: number) => boolean,
  *   placeQuestFoe?: (fort: number, quest: any, foe: any, left: number) => boolean,
- *   rally?: (fort: number, quest: any, foe: any) => void,
- *   ballistasSilenced?: (fort: number) => boolean,
- *   onKeepTop?: (fort: number) => boolean,
- *   fortCleared?: (fort: number) => boolean,
- *   cacheTaken?: (fort: number) => boolean,
- *   restock?: (fort: number) => void,
- *   gateOpen?: (fort: number) => boolean,
+ *   rally?: (fort: number, quest: any, foe: any) => void, ballistasSilenced?: (fort: number) => boolean,
+ *   onKeepTop?: (fort: number) => boolean, fortCleared?: (fort: number) => boolean,
+ *   cacheTaken?: (fort: number) => boolean, restock?: (fort: number) => void, gateOpen?: (fort: number) => boolean,
  *   allies?: (fort: number, regionName: string, at: 'arrival' | 'courtyard') => void,
  *   captive?: (fort: number, quest: any, c: { key: string, kind: string, look: number, name: string, female?: boolean }) => { cage: boolean, open: boolean, near: boolean } | null,
  *   captiveGone?: (key: string) => void,
@@ -36,17 +24,12 @@
  *   occupy?: (mapId: number, quest: any, o: { band: any, leader: any, region: string }) => boolean,
  *   conquest?: (fort: number, quest: any, o: { region: string, town: boolean, key: string }) => { done: boolean, yielded: boolean } | null,
  *   figure?: (fort: number, quest: any, o: { key: string, look: string, name: string }) => void,
- *   truce?: (fort: number, quest: any) => void,
- *   warlordSlain?: (fort: number) => boolean,
- *   sacked?: (fort: number, quest: any) => boolean,
- *   fallenLady?: (fort: number, quest: any, items: any[]) => void,
+ *   truce?: (fort: number, quest: any) => void, warlordSlain?: (fort: number) => boolean,
+ *   sacked?: (fort: number, quest: any) => boolean, fallenLady?: (fort: number, quest: any, items: any[]) => void,
  *   battle?: (fort: number, quest: any, o: { kind: 'siege' | 'storm', key: string }) => { done: boolean } | null,
- *   dress?: (quest: any, person: any) => void,
- *   spyGuards?: (quest: any) => any[] | null,
- *   revealFort?: (fort: number, note?: string | null) => string | null,
- *   offerAgain?: () => void,
- *   startQuest?: (name: string) => any,
- *   holds?: any,
+ *   dress?: (quest: any, person: any) => void, spyGuards?: (quest: any) => any[] | null,
+ *   revealFort?: (fort: number, note?: string | null) => string | null, offerAgain?: () => void,
+ *   startQuest?: (name: string) => any, holds?: any,
  * }} FortQuestHost
  */
 

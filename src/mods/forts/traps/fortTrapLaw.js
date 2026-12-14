@@ -1,41 +1,7 @@
 // @ts-check
-// BUNNYFALL: Forts of Daggerfall phase 5, traps and gimmicks: the pure rules. Which fort deals which feature (FortDeck.cs),
-// which keep gimmicks a fort draws (FortGimmicks.cs BuildGimmicks), how hard each trap hits, how a player notices or
-// disarms one, and how long a sprung trap stays sprung. No DOM, no renderer, no clock: days and rolls are passed in.
-//
-// Each group has its own setting (fortsofdaggerfall: Traps, Gimmicks, SecondWays, Entrances, Ladders), off by default,
-// and every group also needs the forts (Enabled) and Dungeon Systems (dungeonsystems Enabled), whose mechanisms the
-// traps are built from. With a group off the fort is built exactly as before.
-//
-// Balance, set against Bunnyfall's player, not the mod's (each line says what it was and why):
-// - Bunnyfall's class foes hit 2-6 a blow (combat audit ENM-13) and Dungeon Traps' spikes 5-12 + half the level
-//   (trapLaw.js). A fort trap is one surprise among a garrison's blows, so none should take more than about a third of
-//   a level-1 character's health (about 30) on its own, and each must warn before it bites.
-// - Murder holes: the mod dropped 12 with falloff (DungeonExplosion, radius 2.3). Here 6-11 + 0.4 a level, the same
-//   falloff. The warning: three slots in the passage roof are always in sight, and the stones fall 0.55 s after the
-//   scrape and the line "Something scrapes in the dark above you", time to step clear.
-// - Caltrops: 2 a step, as the mod. The mod also halved speed for 3 s; Bunnyfall's motor has no slow to hand outdoors,
-//   so that part is not ported. The spikes are drawn on the floor; walking round them is the counter. Two a step does
-//   not need scaling: it only adds up for someone who stands in them.
-// - Rolling barrels: a barrel was 4, a powder keg's blast 14 (radius 2.8). Here a barrel 3-6 + 0.2 a level, a keg 8-14 +
-//   0.4 a level. The upright barrel at the stair head is the telltale, and a rumble and a line come before the first
-//   barrel; the three come 0.55 s apart, so a player who turns back is hit by one at most.
-// - Darts: three darts of 3 (9 in all, "a sting, not a death at level 1"). Here Dungeon Systems' dart (2-4 + 0.5 a
-//   level) three times. The worn flagstone and the slot in the wall are both drawn; a click comes 0.25 s first.
-// - Hanging logs and powder kegs are the player's weapons against a garrison (the mod: 30 and 35). Here logs 18-26 +
-//   0.8 a level, kegs 20-30 + 1 a level, hitting everyone beneath or near, player included. Outdoors Bunnyfall has no
-//   way to strike a prop, so they answer to Activate: the logs drop 0.3 s after the rope is cut (the gantry shows where
-//   they land) and a keg's fuse burns 2 s, long enough to walk out of the 3.4 m blast.
-// - Rotten wall walk and floorboards: the mod's own collapse (1 s and 0.4 s after the first step) and the fall that
-//   follows, which the motor's fall damage prices. The timbers are drawn darker and groan on the first step.
-// - Garrisons do not set off plates here (the mod's EnemiesSetOffTraps was on): phase 3's patrols walk fixed rings
-//   through the courtyard and would spend every plate before the player arrived.
-// - A sprung or disarmed trap stays so for REARM_DAYS. The mod kept its records for good; Bunnyfall's garrisons come back
-//   (fortPeopleLaw.js), and a new garrison resets the place.
-// - Noticing and disarming use Dungeon Traps' rules (trapLaw.js detectChance, disarmResult), so a fort's traps and a
-//   dungeon's read the same: within 6 m a hidden trigger is noticed at 10 + half Stealth + a fifth of Luck above 50
-//   (+20 sneaking), rolled once a visit; a noticed one is named on hover, described in Info mode and disarmed in Steal
-//   mode with Lockpicking (96-100 sets it off).
+// BUNNYFALL: Forts of Daggerfall traps and gimmicks, the pure rules: which fort deals which feature, trap damage,
+// noticing, disarming and rearm time. Days and rolls are passed in.
+// Notes: docs/notes/forts-of-daggerfall.md.
 
 import { fortMix, fortRng } from '../people/fortKinds.js';
 import { detectChance, disarmResult, DETECT_RANGE } from '../../../systems/dungeonTraps/trapLaw.js';

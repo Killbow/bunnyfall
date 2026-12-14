@@ -1,15 +1,7 @@
 // @ts-check
-// GRAND CITIES, Part 1: the towers that stand on a town's own ground and walls, not in a building
-// (docs/superpowers/specs/2026-12-06-grand-cities-design.md). Pure, from the town's blocks alone, in the town's frame
-// (block grid origin, y up, ground at 0), so every client raises the same ones:
-//   - a crown on each corner tower of the walls (model 444): a spire, or a dome in the desert, on four short posts, so
-//     the corner's platform keeps its head room;
-//   - two round towers outside each city gate (446/447), flanking the passage, roofed with a cone in the north;
-//   - round towers outside the long wall runs of cities and capitals, around the runs' piers, every few piers;
-//   - a clock tower on the town's widest paved open ground, in cities and capitals of the north.
-// Ground towers keep clear of every model that touches the ground, every flat (people, signs, quest markers), the
-// player yards and ports, and each other; the people's walking grid is carved round them (`carveTowerFeet`). All are
-// built outside the wall's walkway, so the wall top stays a path.
+// Grand cities: the towers that stand on a town's own ground and walls, not in a building. Pure, from the town's blocks
+// alone, so every client raises the same ones.
+// Notes: docs/notes/grand-cities.md.
 import { CityNavigation, NAV_CELL, HALF_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
 import { RMB_SIDE } from '../locationLayout.js';
 import { collectMiscFlats, BLOCK_FLATS_OFFSET_Y } from '../rmbFlats.js';

@@ -14,17 +14,12 @@ import { modifierCategory } from './modifiers.js';
  *   scale: `d = round(d * k)`, or `max(1, round(d * k))` with `floor1`; applied when `when(d)` holds (else when `d > 0`
  *   or, without `positive`, always); `k` may be a function, read only when the step applies;
  *   ratio: `d = (d * k) / den`; mul: `d = d * k`; div: `d = d / k`; fn: `d = fn(d)` (a registry that composes itself)
- * @property {number | (() => number)} [k]
- * @property {(d: number) => boolean} [when]
- * @property {number} [den]
- * @property {boolean} [floor1]
- * @property {boolean} [positive]
- * @property {(d: number) => number} [fn]
+ * @property {number | (() => number)} [k] @property {(d: number) => boolean} [when] @property {number} [den]
+ * @property {boolean} [floor1] @property {boolean} [positive] @property {(d: number) => number} [fn]
  */
 /**
  * @typedef {object} DamagePacket
- * @property {number} base
- * @property {PacketTerm[]} terms
+ * @property {number} base @property {PacketTerm[]} terms
  * @property {string} kind  'melee' | 'arrow' | 'spell' | ...
  * @property {string|null} source  what made it (a rider's name, 'cleave', 'echo', ...)
  * @property {boolean} secondary  a rider, cleave, echo or splash: no further riders (13 A6 row 11)

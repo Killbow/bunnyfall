@@ -158,15 +158,18 @@ export function dungeonEntranceLanding(entranceDoors) {
     const p = doorWorldPosition(door);
     if (p[1] < bestY) {
       bestY = p[1];
-      best = { pos: p, normal: doorWorldNormal(door) };
+      best = { pos: p, normal: doorWorldNormal(door), clear: Number.isFinite(door.landClear) ? Math.max(0, door.landClear) : 0 };
     }
   }
   if (!best) return null;
+  // BUNNYFALL: a door with something built before it (a fort's boards or hatch, `landClear` metres out) lands the
+  // player past it rather than inside it.
+  const ahead = DUNGEON_EXIT_OFFSET + best.clear;
   return {
     pos: [
-      best.pos[0] + best.normal[0] * DUNGEON_EXIT_OFFSET,
-      best.pos[1] + best.normal[1] * DUNGEON_EXIT_OFFSET,
-      best.pos[2] + best.normal[2] * DUNGEON_EXIT_OFFSET,
+      best.pos[0] + best.normal[0] * ahead,
+      best.pos[1] + best.normal[1] * ahead,
+      best.pos[2] + best.normal[2] * ahead,
     ],
     normal: best.normal,
   };

@@ -1,16 +1,7 @@
 // @ts-check
-// BUNNYFALL (2026-11-20, the owner: "a shop for donators to get unique items with special imprints on them and maybe some
-// welkynd shards using this temporary currency ... some of the new imprints should also be for the crossbow"): WHAT THE
-// SENTINEL ENVOY SELLS FOR GARRISON TOKENS. The tokens are a balance the account service keeps (server-account/src/sentinel.js,
-// net/sentinelLaw.js has the offers and their prices); here are the pieces themselves, made on the pack once the service has
-// taken the price.
-//
-//   THE GEAR is eleven Legendary records nothing rolls (`shopOnly`, as Nyx's are - systems/wild/nyxShop.js): a ring and a shield,
-//   and nine arms - two swords, an axe, a hammer, a dagger, a staff, a longbow and two crossbows. Each carries an IMPRINT - a
-//   named power of the ladder's own kinds (systems/loot/lootRarity.js, lootPowers.js), so every power here is one the combat
-//   code already runs: Echo, Rage, Flow, Venom, Conduit, Hunter's Moon, an Earthshaker's splash, a Chain Lightning's arc, the
-//   Bulwark. Bought pieces are known and bound to the character.
-//   THE SHARDS are Welkynd Shards (systems/gate/gateSpoils.js), bound as they always are.
+// BUNNYFALL: What the Sentinel envoy sells for garrison tokens: unique imprinted pieces and Welkynd Shards. The tokens
+// are a balance the account service keeps (server-account/src/sentinel.js).
+// Notes: docs/notes/items.md.
 import { setItemFields, mintCondition } from './itemTemplates.js';
 import { applyRarity, legendaryById } from './lootRarity.js';
 import { createWeapon } from '../combat/enemyEquipment.js';
