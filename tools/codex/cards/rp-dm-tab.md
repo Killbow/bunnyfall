@@ -13,6 +13,7 @@ files:
   - src/net/chat.js
   - src/ui/uiPrefs.js
   - tools/dmTools.test.mjs
+  - tools/chatTabLast.test.mjs
   - tools/dmNotesServerProbe.mjs
 routes: []
 tables: []
@@ -25,6 +26,7 @@ invariants:
   - "A handout from the tab is never shortened: over STORY_HANDOUT_MAX the count turns red and the host refuses it."
   - "The chat box holds one extra tab, set by `setChatExtraTab` (rpChat.js). The storyteller host sets it and unsets it on stop. It shows while `storytellerHeld()`: the `storyteller` switch, and the `dev`/`dm` glyph or a grant reported by the beacons list."
   - "ChatLog tabs show when the game wants them (`setShown`) and the player has not closed them (`setClosed`). `setClosed` refuses to close the last shown tab, and the active tab moves off a closed one."
+  - "A new chat log opens on the tab in the `chatTabLast` preference, else Local (`openOnLastTab`), never World. Only a tab the player clicks is remembered (`keepLastTab`); tabs the game selects are not."
   - "Closed tabs persist in the `chatTabsClosed` preference. The tab's mode and recent names and sounds persist in `dmMode`, `dmNames` and `dmSounds`."
 traps:
   - "The tab's CSS is appended to the chat's own style sheet, also in the popout window. A new style element would trip uiCheck."

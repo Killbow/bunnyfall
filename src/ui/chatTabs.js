@@ -8,6 +8,21 @@ import { t } from './textManager.js';
 
 export const CLOSED_PREF = 'chatTabsClosed';
 export const CLOSED_MAX = 40;
+// The tab the player last picked, opened again next time; Local the first time, so an in-character line typed with
+// Enter goes to the people nearby and not to everyone online.
+export const LAST_PREF = 'chatTabLast';
+export const FIRST_TAB = 'local';
+
+/** The tab to open the chat on. */
+export const lastTab = () => { const v = getPref(LAST_PREF); return typeof v === 'string' && v && v.length <= 40 ? v : FIRST_TAB; };
+/** Remembers a tab the player picked. @param {string} id */
+export function keepLastTab(id) { if (typeof id === 'string' && id && id.length <= 40) setPref(LAST_PREF, id); }
+/** Opens a new chat log on the remembered tab, or Local, when it is shown. @param {any} log the ChatLog */
+export function openOnLastTab(log) {
+  const to = [lastTab(), FIRST_TAB].find((id) => log.tab(id)?.shown);
+  if (to) log.select(to);
+  return log.active;
+}
 
 /** The tab ids the player has closed. @returns {Set<string>} */
 export function closedTabs() {

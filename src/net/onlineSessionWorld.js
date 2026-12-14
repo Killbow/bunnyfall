@@ -30,6 +30,7 @@ import { createSiegeHud } from '../ui/siegeHud.js';
 import { NO_PARTY_TEXT } from '../ui/socialPanel.js';
 import { noteFirstUse } from '../ui/tutorials.js';
 import { getPref, setPref } from '../ui/uiPrefs.js';
+import { openOnLastTab } from '../ui/chatTabs.js';
 import { rollClimateWeathersForDay } from '../weather/weatherSim.js';
 import { horseRigFor } from '../world/horseRig.js';
 import { cromwarkPeace } from '../world/wild/cromwark.js';
@@ -319,6 +320,7 @@ export function createOnlineSessionWorld(shared) {
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
+    openOnLastTab(shared.chatLog);
     shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt(), socialLink });
     shared.tavernBridge = realmSession ? discordTavern(shared.chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
     shared.chatLinks = new Map();

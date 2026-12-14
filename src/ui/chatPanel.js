@@ -26,7 +26,7 @@ import { mountChatLook, unmountChatLook, chatLookKey, chatScale, chatTextSize, s
 import { pointerDrag, savedChatPlace, shownPlace, isBarGap, chatPopFeatures, createPopMemory } from './chatPlace.js';
 import { createChatDrawer, drawerSide, drawerWidth, DRAWER_SPLIT_MIN, CHAT_DRAWER_CSS, setChatDock, clearChatDock } from './chatDrawer.js';
 import { bindRpChat, chatExtraTab } from '../rp/rpChat.js';   // BUNNYFALL RP tab
-import { createTabCloser, tabMenuRows, closedTabs, keepTabClosed } from './chatTabs.js';   // BUNNYFALL chat tabs: open and close
+import { createTabCloser, tabMenuRows, closedTabs, keepTabClosed, keepLastTab } from './chatTabs.js';   // BUNNYFALL chat tabs: open and close
 
 export const CHAT_OPEN_ACTION = 'ActivateCursor';
 
@@ -765,7 +765,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     const badge = el('span', 'dfchat-badge');
     badge.setAttribute('aria-hidden', 'true');
     b.append(badge);
-    b.addEventListener('click', () => { menu.close(); if (query) setQuery(''); setView('chat'); log.select(tab.id); paint(true); input.focus?.(); b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
+    b.addEventListener('click', () => { menu.close(); if (query) setQuery(''); setView('chat'); log.select(tab.id); keepLastTab(tab.id); paint(true); input.focus?.(); b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
     tabList.append(b);
     tabButtons.set(tab.id, { b, badge, name: null });
   }
