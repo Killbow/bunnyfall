@@ -40,11 +40,12 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | E2 | FOES-04: enemy casts as a `cast` wind-up with a tell, through `tactics.js` | design | E1 | Lich, shaman and mage casts show a wind-up of fixed length before the effect; online peers see it | `tellDuel` cast case; two-client probe |
 | F1 | FEEL-02: bow presses during recovery are kept | ready | P3 | A press during recovery fires at the first legal frame | unit test on `PlayerWeapon` |
 | F2 | FEEL-03: melee presses are events with a ~200 ms buffer | ready | P3 | A sub-frame click swings; a press in the last 200 ms of recovery swings on the first legal frame | unit test; dodge probe extended |
+| F5 | FEEL-06 (D-2 b): a dodge sound and cue, and a setting to turn double-tap dodges off | ready | - | Each dodge is heard; the setting stops dodges | settings test |
 | F4 | FEEL-04/05: full-draw cue at 500 ms; shield block and glance feedback on by default | ready | - | Crosshair and sound mark the full draw; a blocked hit recoils the shield | browser screenshots, settings defaults test |
-| F3 | Active defence: a guard decision built on the shield and the existing poise system (no directional guard) | owner | E1, E2 | See D-3 | design note first |
+| F3 | Active defence (D-3 b): a held shield guard (more reduction, fatigue cost, poise damage to the guard) and a short timed parry that staggers the attacker; no directional guard | design | E1, E2 | A guard and a parry each change the outcome of a telegraphed blow; online, the defender's client decides its own guard as it decides puppet blows today | design note first, then `tellDuel` cases |
 | E3 | FOES-07: Vaskarra ground marks and sounds for charge and spit | ready | - | The charge line and spit area are drawn before damage | mine probe screenshot |
 | E4 | FOES-06: seeded Sifrit director and the other players' positions | design | - | Two clients agree on Sifrit's next move | two-client probe |
-| E5 | FOES-08: raid species and leader by encounter level | ready | - | A level-3 party meets no elite Warlord | raid roll test across levels |
+| E5 | FOES-08 (D-7 a): raid species and leader by encounter level | ready | - | A level-3 party meets no elite Warlord | raid roll test across levels |
 | E6 | Bestiary fight profiles keyed by creature id (`src/bestiary/profiles.js`), six archetypes | design | E1 | Brute, Duelist, Pack hunter, Caster, Swarm, Stalker each behave distinctly in `tellDuel` | harness report |
 
 ## Phase 4: interface
@@ -72,10 +73,11 @@ landed blow commits the player; a block or glance answers visibly; two players s
 
 | ID | Item | Status | Depends | Acceptance | Verification |
 |---|---|---|---|---|---|
-| L1 | LOOP-03: each garrison troop type has a role | owner | - | See D-4 | law test |
-| L2 | LOOP-04: Company territory credited from server-decided harvest and craft work | owner | - | See D-5 | territory law test |
+| L1 | LOOP-03 (D-4 a): each garrison troop type has a role (patrol reach, blight push, upkeep) | design | - | Two troop types of the same price differ in what they do | `garrisonLaw` test |
+| L2 | LOOP-04 (D-5 a): Company territory credited from server-decided harvest, craft and farm work, capped per member per day | design | - | A gathering-only Company holds land; one member cannot carry it alone | territory law test |
 | L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | ready | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
-| L4 | LOOP-01: Favor legendary | owner | - | See D-1 | - |
+| L4 | LOOP-01: Favor legendary | closed | - | Owner kept it as is (D-1 c) | - |
+| L5 | LOOP-07 (D-6 b): retire Starfall: remove its switch path, payout and map marks without touching saves | ready | - | No Starfall code path runs; old saves load | save load test, `routesCheck` |
 
 ## Phase 7
 
