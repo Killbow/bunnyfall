@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGroundSets } from '../src/world/groundSets.js';
 import { twinKey } from '../src/weather/snowCoverHost.js';
+import { GROUND_LAYERS } from '../src/world/city/pavingArt.js';
 import {
   DFMOD_OFF_PREF,
   DFMOD_SHIPPED_PREF,
@@ -137,8 +138,9 @@ function groundWorld({ onTexture = () => {} } = {}) {
 async function loadTwin(world, summer, winter) {
   await world.sets.loadGroundSet(summer, HOLD, winter);
   const twin = world.tileArrays.get(twinKey(summer));
-  assert.equal(twin.length, 2 * RECORDS);
-  return [twin.slice(0, RECORDS), twin.slice(RECORDS)];
+  // Each half is a whole ground set: Daggerfall's records, then the towns' paving (city/pavingArt.js GROUND_LAYERS).
+  assert.equal(twin.length, 2 * GROUND_LAYERS);
+  return [twin.slice(0, GROUND_LAYERS), twin.slice(GROUND_LAYERS)];
 }
 
 // A winter archive's own set, as the classic lane loads it.

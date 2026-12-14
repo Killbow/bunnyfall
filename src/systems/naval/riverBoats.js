@@ -4,9 +4,8 @@
 // within 12 m upstream of a fall's lip or over its drop: a boat rowed up a river stops at the pool below a fall, and one
 // coming down stops short of the lip. Past it, she is packed, carried round on foot and placed again (the mod's own
 // pack rule says which hulls can be carried). The river's current is the boat's drift, downstream, capped at
-// CURRENT_MAX so a rowboat rowing upstream keeps 40% of her way, and still near a fall and on a lake. The boat rides at
-// the river's surface. comeSailAway.js asks through its deps (riverNode, riverTop) and csaRuntimeWorld.js adds the
-// drift. More: tools/codex/cards/wild-lands-river-water.md.
+// CURRENT_MAX so a rowboat rowing upstream keeps 40% of her way, and still near a fall and on a lake. comeSailAway.js asks through
+// its deps (riverNode, riverTop). More: tools/codex/cards/wild-lands-river-water.md.
 
 import { riverAt, fallsAt } from '../../world/riverField.js';
 import { groundOfWorld } from '../../world/waterTop.js';

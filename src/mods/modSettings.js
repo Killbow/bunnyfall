@@ -140,7 +140,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       Enabled: Object.freeze({
         default: true,
         get description() {
-          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled dungeon keeps, fortified towns and orc holds, with towers, gatehouses and keeps, held by soldiers, bandits and orcs.');
+          return t('mods.fortsOfDaggerfall.Enabled.description', 'Adds forts across High Rock and western Hammerfell: walled keeps, fortified towns and orc holds. Soldiers, bandits and orcs hold them.');
         },
       }),
       // Phase 3: soldiers walking the streets of towns near a fort (TownSoldiers.cs); off while the cities are reworked.
@@ -151,10 +151,10 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
         },
       }),
       // Phase 5: traps and gimmicks (mods/forts/traps/). Each needs Enabled and Dungeon Systems' Enabled.
-      Traps: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Traps.description', 'Hostile forts hide traps: murder holes over the gate, a rotten stretch of wall walk, caltrops, barrels rolled down the wall stair, rotten floorboards and planks nailed across the keep. Notice them with Stealth and Luck, disarm them in Steal mode. Needs Dungeon Systems.'); } }),
-      Gimmicks: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Gimmicks.description', 'Keep gimmicks: a secret cache behind a false wall, a dart trap, and in raider forts hanging logs and powder kegs you can set off against the garrison. Needs Dungeon Systems.'); } }),
+      Traps: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Traps.description', 'Hostile forts hide traps: murder holes, rotten wall walks and floors, caltrops, rolling barrels and nailed planks. Stealth and Luck find them. Disarm them in Steal mode. Needs Dungeon Systems.'); } }),
+      Gimmicks: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Gimmicks.description', 'Keep gimmicks: a secret cache behind a false wall and a dart trap. Raider forts also have hanging logs and powder kegs to use on the garrison. Needs Dungeon Systems.'); } }),
       SecondWays: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.SecondWays.description', 'Second ways into hostile forts (a rotten postern, a rope down a wall, or breaches with rotten boards in undead forts) and wall torches. Needs Dungeon Systems.'); } }),
-      Entrances: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Entrances.description', 'Fort dungeon entrances: mausoleums, mine adits and ruined vaults, some boarded up, and a working main portcullis (shut in hostile forts, its outer winch nailed over). Needs Dungeon Systems.'); } }),
+      Entrances: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Entrances.description', 'Fort dungeon entrances: mausoleums, mine adits and ruined vaults, some boarded up. The main portcullis works, but hostile forts keep it shut. Needs Dungeon Systems.'); } }),
       Ladders: Object.freeze({ default: true, get description() { return t('mods.fortsOfDaggerfall.Ladders.description', 'Climbable fort ladders. Old ones on the wall walks may snap (Dungeon Systems\' SnapChance); the only way up never does. A broken ladder is mended in three days. Needs Dungeon Systems.'); } }),
     }),
   }),
@@ -223,7 +223,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       Enabled: Object.freeze({
         default: true,
         get description() {
-          return t('mods.fishingNpcs.Enabled.description', 'Townsfolk fish at the ponds, lakes and docks inside towns. They walk in with a rod in the morning, fish through the day, and pack up and walk home in the evening. They are ordinary townsfolk: talk to them, ask for directions, or pick their pockets.');
+          return t('mods.fishingNpcs.Enabled.description', 'Townsfolk fish at the ponds, lakes and docks inside towns. They arrive with a rod in the morning and walk home in the evening. Talk to them, ask for directions, or pick their pockets.');
         },
       }),
     }),
@@ -284,7 +284,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       Enabled: Object.freeze({
         default: true,
         get description() {
-          return t('mods.dungeonTraps.Enabled.description', 'Traps in dungeons: spikes, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glyphs, gas vents, alarm bells and flame jets. Each dungeon always has the same traps. Hidden ones are noticed with Stealth and Luck, disarmed in Steal mode and described in Info mode. Online, everyone in a dungeon has the same traps.');
+          return t('mods.dungeonTraps.Enabled.description', 'Traps in dungeons: spikes, dart slots, blades, bear traps, rockfalls, glyphs, gas vents, bells and flame jets, the same on every visit. Stealth and Luck find hidden ones. Disarm them in Steal mode.');
         },
       }),
       Density: Object.freeze({ default: 30, min: 0, max: 100, get description() { return t('mods.dungeonTraps.Density.description', 'Percent of the suitable spots in a dungeon that get a trap (0: none).'); } }),
@@ -300,7 +300,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       Enabled: Object.freeze({
         default: true,
         get description() {
-          return t('mods.dungeonSystems.Enabled.description', 'Dungeon machinery other features build with: moving and turning platforms that carry you, breakable glass and plank barricades, climbable ladders, levers, pressure plates, rune locks, statue puzzles, collapsing floors, fountains, explosions and ballistas you can man. Online, a broken barricade or a moved platform is the same for everyone in the dungeon.');
+          return t('mods.dungeonSystems.Enabled.description', 'Dungeon machinery other features build with: moving platforms, breakable glass and barricades, ladders, levers, pressure plates, rune locks, statue puzzles, collapsing floors and ballistas. Online, everyone in the dungeon sees the same state.');
         },
       }),
       Demo: Object.freeze({ default: false, get description() { return t('mods.dungeonSystems.Demo.description', "Test place: the next dungeon you enter becomes The Mechanist's Trial, where every mechanism can be tried. Its blue doors take you back to the dungeon's entrance. Needs Enabled."); } }),

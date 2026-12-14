@@ -1,14 +1,7 @@
 // @ts-check
-// BUNNYFALL R6.2 (fix plan, owner decision D14a): weapon techniques are retired. A technique line already on an item
-// stays in the save and stays lawful (no item-law change), and is read here as a passive of equal budget: "+N% damage"
-// on that item's own blows against foes (a Gauntlets line: bare-handed blows), in the loot registry of the gear
-// category (lootPowers.js lootBlow, powerCeiling.js blowRoom). New drops no longer roll the line (lootRarity.js).
-//
-// N is the technique's measured sustained gain: what it added to plain damage per second on one target, its multiplier
-// over one plain attack once per cooldown, with the family's reference attack period measured on the production
-// machine (tools/combatAudit/techniqueGain.mjs, techniquePeriods.mjs --table). Each id and band holds the gain at the
-// band's two ends; a value inside the band reads on the straight line between them (the gain is linear in the value).
-// tools/combatAudit/itemProgression.mjs (case techniqueLegacy) checks every line against a fresh measurement.
+// BUNNYFALL: Weapon techniques are retired. A technique line already on an item stays lawful and is read here as a
+// passive of equal budget.
+// Notes: docs/notes/items.md.
 
 import { techniqueById, TECHNIQUE_BANDS } from '../combat/technique/techniqueRoster.js';
 import { isBallistaItem } from '../characters/heavyGearIds.js';

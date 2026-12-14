@@ -1,14 +1,6 @@
 // @ts-check
-// GRAND CITIES, Part 5: the town paving's pictures (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
-// squares"). A ground set holds Daggerfall's 56 ground records; the tilemap's byte has room for 64, so the eight
-// after them are the towns': setts (cobbles) in a city's streets, large flags in its squares, packed earth in a
-// village, and the paving's edges toward dirt and grass made again with each. Every picture is painted from the set's
-// own tiles, so a desert, a swamp or a winter set and a texture pack's tiles each give their own paving:
-//   - the stone's colours are the set's paving (record 46), by brightness, so setts and flags wear its hue;
-//   - packed earth is the set's dirt (record 1), smoothed and lightened, with a few stones trodden in;
-//   - an edge (records 47 and 55, paving and dirt, paving and grass) keeps the set's own dirt or grass and its own line,
-//     found by colour, and the new paving fills the other side behind a row of kerb stones.
-// Pure: layers in ({ width, height, colors } RGBA, the shape a ground set uploads), layers out.
+// Grand cities: the town paving's pictures, the eight ground records after Daggerfall's 56 (setts, flags, packed earth).
+// Notes: docs/notes/grand-cities.md.
 
 /** The towns' ground records, after Daggerfall's 56. */
 export const TOWN_PAVING = Object.freeze({ setts: 56, flags: 57, earth: 58, settsDirt: 59, settsGrass: 60, earthDirt: 61, earthGrass: 62 });

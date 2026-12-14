@@ -1,18 +1,6 @@
 // @ts-check
-// WILD LANDS: rocks across the land, read from the shape of the finished ground. A pixel is cut into 16 x 16 cells of
-// 8 samples (51 m); each cell offers one seeded point, and the ground round it (a five-sample cross, then one three
-// times wider) says what stands there, by the land's climate:
-//   a crest (the ground falls away on every side) in the mountains: crags, and now and then spires;
-//   a wall (steeper than 3 units a sample): a slab set into the band, faced outward, in walled lands;
-//   the foot of a wall (level, with ground 8 units higher within 4 samples): fallen boulders;
-//   a knob in the woods: a tor; a canyon floor in the desert: hoodoos (stacks); the haunted woods: shards;
-//   the sea under a high coast: sea stacks; and boulders scattered thinly anywhere else.
-// Rivers carry rocks in their beds, at their edges only: the widest hull that floats in the reach keeps a lane of
-// 1.5 of her beam down the middle (HULL_BEAMS; Come Sail Away lists drafts, not beams). No rock stands where any of
-// its footprint touches a pass lane (cliffForms.js passLane), a road or track, a river or lake (bar its own), a
-// crossing, or a town's or a site's footprint. Pure and seeded: a pixel gives the same rocks on every client.
-// Built through world/rockFormationClient.js as the WoD formations are, and wired by world/pixelBuild.js
-// (placeLandRocks). More: tools/codex/cards/wild-lands-land-rocks.md.
+// Wild lands: rocks across the land, read from the shape of the finished ground, one seeded point per 51 m cell.
+// Notes: docs/notes/world.md.
 
 import { passLane, CLIFF_DIALS } from './cliffForms.js';
 import { riversOnField, riversNearPixel, riverAt, RIVER_DEPTH } from './riverField.js';

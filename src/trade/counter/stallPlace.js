@@ -1,14 +1,7 @@
 // @ts-check
-// BUNNYFALL: the market stall's placement ghost (Merchant's Counter, Phase C). Once a stall is rented at a Wagon Yard
-// (counterStall.js) the ghost stands on the ground a few paces in front of the player, green where the stall may stand
-// and red where it may not, with the reason on screen; Enter sets it down (paying then), R turns it, Esc puts it away
-// until the yard is asked again. It closes by itself when the hold's ten minutes run out.
-//
-// The ground check is the client's half of the rules (net/counterStallLaw.js stallGroundRefusal): inside the town's
-// location rect (streamingWorld.js locationWorldRect / isInLocationRect, Daggerfall's IsPlayerInLocationRect), not in a
-// building's footprint (the built pixel's building boxes, DFU's static building bounds), at least 4 m from any door (the
-// town's door list, as pixelBuild.js reads it), not on a water tile; and, from the stalls near, 8 m from any other. The
-// service checks the reach and the spacing again.
+// BUNNYFALL: The market stall's placement ghost (Merchant's Counter): green where a rented stall may stand, red with
+// the reason where it may not.
+// Notes: docs/notes/trade.md.
 import { isTextEntryTarget } from '../../ui/input.js';
 import { claimCursorKey } from '../../player/pointerLock.js';
 import { stallGroundRefusal, stallTooNear, stallFeeOf } from '../../net/counterStallLaw.js';

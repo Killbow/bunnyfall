@@ -563,7 +563,7 @@ test('a POI accepts a kit id in the kit ranges, and refuses one outside them', (
   for (const id of [3144, 3200, 3583]) assert.deepEqual(foeCodes(id), [], `id ${id}`);
   for (const id of [3143, 3145, 3199, 3584]) assert.equal(foeCodes(id).length, 1, `id ${id}`);
   assert.ok(POI_DM_FOES.some((f) => f.id === 3144 && f.name === 'Magebreaker Sentinel'));
-  assert.deepEqual(POI_DM_FOES.filter((f) => f.id >= 3200).map((f) => f.id), registry.all().filter((f) => f.id >= 3200).map((f) => f.id), 'the DM picker lists only files that exist');
+  assert.deepEqual(POI_DM_FOES.filter((f) => f.id >= 3200).map((f) => f.id), registry.all().filter((f) => f.id >= 3200 && registry.on(f) && !f.boss).map((f) => f.id), 'the DM picker lists only files that exist, are on, and are not hidden bosses');
   assert.equal(foeName(3144), 'Magebreaker Sentinel');
 });
 

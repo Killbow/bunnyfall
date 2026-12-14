@@ -5,9 +5,7 @@
 // The ridges are found on the model itself: a roof face's (texture family 69/70, roofLaw.js isClassicRoof) level top
 // edge, where a face sloping the other way tops out on the same line, is a ridge. Nothing is placed by guess: a cap's
 // feet are sunk below both slopes it sits on, and a stack only stands where both slopes run under all of it, its foot
-// below them, so no piece can hang in the air. Built in the model's own frame, it draws with the building's own matrix
-// and key resolver: the caps in the roof's picture (so in the town's roof material, and under snow in the winter), the
-// stack in the building's own wall. Pure: the same dressing on every client.
+// below them, so no piece can hang in the air. Caps wear the roof's picture, stacks the wall's. Pure.
 import { MeshBench } from '../galleonMesh.js';
 import { meshOf } from '../decorMeshKit.js';
 import { PROP_ART_ARCHIVE, PROP_TEX as T, PROP_TILE } from './propArt.js';

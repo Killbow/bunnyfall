@@ -1,17 +1,13 @@
 // @ts-check
-// GRAND CITIES, Part 6: what the infill houses (infill.js, townhouse.js) wear: the pictures of the nearest house that
-// wears a house's wall set (a window bay 1.2 to 2.2 m across, a storey 2.6 to 4.2 m) and has a roof, so a street keeps
-// its look.
+// Grand cities: infill houses wear the pictures of the nearest house with a wall set and a roof.
+// Notes: docs/notes/grand-cities.md.
 
 /**
- * A finder of the pictures for a townhouse at (x, z), from the town's buildings and the probe that measured them
- * (cityTowerBuild.js townBuildingsOf). Null where no house within 80 m wears a house's pictures.
- * In the desert (`flat`) the houses are flat-roofed and have no roof picture: a house there is dressed by its walls
- * alone (townhouse.js lays its deck in plaster, so the roof given, the wall set's plain record, goes unworn). Requiring a roof there would skip every
- * house of the town and dress the townhouses in the few pitched buildings' pictures (Sentinel: set 58's planks).
+ * A finder of the pictures for a townhouse at (x, z); null where no house within 80 m wears a house's pictures.
+ * In the desert (`flat`) a house is dressed by its walls alone: requiring a roof there would dress every townhouse in
+ * the few pitched buildings' pictures (Sentinel: set 58's planks).
  * @param {{ key: number, box: number[] }[]} buildings in the town's frame
- * @param {{ wallOf: (key: number) => any, roofOf: (key: number) => any }} probe
- * @param {{ flat?: boolean }} [o]
+ * @param {{ wallOf: (key: number) => any, roofOf: (key: number) => any }} probe @param {{ flat?: boolean }} [o]
  * @returns {(x: number, z: number, seed?: number) => { wall: import('./buildingProbe.js').WallPicture, roof: import('./buildingProbe.js').WallPicture & { key: number } } | null}
  */
 export function infillPicturesOf(buildings, probe, { flat = false } = {}) {

@@ -1,15 +1,6 @@
 // @ts-check
-// GRAND CITIES, Part 5: yards and gardens (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Gardens and
-// yards"). Open ground left between a town's houses becomes used: fenced kitchen gardens, work yards with a woodpile and
-// a washing line, and the odd well, so a block's back lots read as lived in, not left over. Pure: from the walkers'
-// grid and what already stands (run after the townhouses, before the street pieces), the same lots on every client. In
-// the town's frame (x, z metres, cells NAV_CELL across); pieces from props/yard.js and props/market.js.
-//   - A lot is a rectangle of whole cells, every one walkable, not a road, not kept free (keptGround.js: door ways,
-//     flats, flights, yards and quays), in the town proper and on one level; no road touches it, a house or wall stands
-//     within two cells of it (between houses, never out in a field), and lots keep a cell apart.
-//   - Fences run round a garden or a yard in whole 2.4 m lengths, a gate left in the side nearest the street; a
-//     drystone wall has a pier at each corner and either side of its gate.
-//   - Villages and hamlets have the most room and the most gardens; a few wells in every town.
+// Grand cities: yards and gardens in the open ground between a town's houses. Pure, the same on every client.
+// Notes: docs/notes/grand-cities.md.
 import { NAV_CELL, NAV_CELLS_PER_BLOCK } from '../cityNavigation.js';
 import { keptGround } from './keptGround.js';
 import { YARD_LAW } from './props/yard.js';

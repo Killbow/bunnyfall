@@ -68,9 +68,7 @@ const names = (/** @type {any} */ list) => [...new Set((Array.isArray(list) ? li
 /**
  * Her words in stepMine: `den`, `widow` or `bp` (see the head). A kill also returns `paid`, everyone who broke a part or
  * stood in the den at the kill, each once.
- * @param {import('./mineBrain.js').MineState} state
- * @param {any} op
- * @param {(e: string) => any} none
+ * @param {import('./mineBrain.js').MineState} state @param {any} op @param {(e: string) => any} none
  * @param {boolean} [on] the `cavernBoss` switch: off, every word of hers is refused
  * @returns {{ state: import('./mineBrain.js').MineState, events: string[], error?: string, paid?: string[] }}
  */

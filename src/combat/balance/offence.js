@@ -1,8 +1,7 @@
 // @ts-check
 // R3 (fix plan R3.1-R3.4, owner decisions D1-D4, D11b/d): THE OFFENCE NUMBERS - every bound R3 puts on the attacking
-// side, as one frozen table and the one curve they share. balanceConfig.js shows them in BALANCE and switches
-// `enforce.offence` on; they live in this leaf because their readers (powerCeiling.js, openingPool.js, pcaao.js,
-// skills.js, formulas.js) sit under modules balanceConfig.js imports, and a shared import would be a cycle.
+// side, as one frozen table and the one curve they share. A leaf, because balanceConfig.js importing their readers
+// would be a cycle.
 
 /**
  * The smooth bound (D2, spec A 3.1): identity up to the knee, then a hyperbola that leaves the knee with slope 1

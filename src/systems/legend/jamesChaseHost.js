@@ -5,8 +5,7 @@
 // ghost-lit billboard with letters about him; a catch notes the stage's act (systems/questlines/qlActs.js), which party
 // credit shares. The fight wears the Legend show (legendShow.js): its title card, its bar (the letters he still
 // carries), its music, a telegraphed fling while he runs, and in the stable his last stand, a storm of Dead Letters in
-// waves on the ground (legendZones.js) before he kneels. After the last letter the gate carries everyone out. The way
-// out is the palisade's gate, pressed like a dungeon exit.
+// waves on the ground (legendZones.js) before he kneels. The way out is the palisade's gate, pressed like an exit.
 import { isJamesChase, jamesChaseHit } from '../../world/jamesChase/jamesChaseLocation.js';
 import { buildJamesTimber, jamesTimberPictures, JAMES_TIMBER_ART } from '../../world/jamesChase/jamesChaseModel.js';
 import { identity } from '../../world/mat4.js';

@@ -1,14 +1,6 @@
 // @ts-check
-// GRAND CITIES, the skyline (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "a covered market hall"): the
-// market house that stands in a capital's or a city's largest square, a big shape that reads from across the town, as
-// the market halls of Calpheon and Hernand do. An open arcade of stone arches on a low plinth (the market walks in under
-// it), a limewashed, timber-framed hall jettied out over it, a tall tiled roof with gables, and a clock lantern on the
-// ridge with a bronze finial. Its ground floor stays open: the arches are 2.2 m to the springing and 2 m across.
-// In the desert it is a souk's covered market instead (`style` 'desert', biomeLook.js): taller pointed arches, a flat
-// roof behind a crenellated parapet, a drum and a dome of glazed tiles over the middle, a little domed kiosk at each
-// corner. The mountains' and swamps' halls keep the Breton shape in their own stone and roofs (biomeLook.js swaps the
-// pictures), their lantern spire shingled. Stands on the ground at its origin, its long sides along x, its front toward
-// -z. Pure.
+// Grand cities: the covered market hall in a capital's or city's largest square, an open arcade of stone arches.
+// Notes: docs/notes/grand-cities.md.
 import { MeshBench, planarUv } from '../../galleonMesh.js';
 import { meshOf, block, sphere } from '../../decorMeshKit.js';
 import { PROP_ART_ARCHIVE, PROP_TEX as T, PROP_TILE } from '../propArt.js';

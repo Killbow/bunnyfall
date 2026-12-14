@@ -1,18 +1,7 @@
 // @ts-check
-// THE LEGEND OF THE BAY's music: a generated score for each chapter's boss fight, written with the Spire's score writer
-// (src/systems/eliteGates/egScore.js `makeScoreSong`), so it plays through the game's own synth and music volume and a
-// music pack can replace any song by name. Each fight asks for one song a frame through `setLegendScore`; the frame's
-// music chain (src/scenes/frame/inputFrame.js) gives `legendScoreFrame` the first say, before the dungeon's own music.
-//
-//   LGOPEN   the sting under a chapter's title card
-//   LGJAMES1 James's chase through the market; LGJAMES2 over the roofs; LGJAMES3 his last stand in the stable
-//   LGODILE  the empty hall between Odile's verses (the verses themselves are her song and its band, not this)
-//   LGORRY3, LGORRY2, LGORRY1 Corvin's orrery with three, two and one ring still turning; LGORRYE when it has stopped
-//   LGHULD1-3, LGHULDE Grimsbane's deep hall; LGALDR/G/C/M/T/E the Wabbajack's forms; LGEDRG, LGEDRT, LGEDRN1/2, LGEDRD
-//   Hale's post (the gate, the truce, the night and dawn); LGVEYD1/2, LGVEYK, LGVEYB, LGVEYY Veyl's causeway;
-//   LGYSMW1-3 the veil as it fights harder, LGYSMR Ysmay remembering; LGILSD, LGILSL, LGILSS, LGILSA the Heart (dark,
-//   lanterns lit, Ilsabet seen, the city answering)
-//   LGWIN    a boss beaten; LGLOSE a fight lost
+// The Legend of the Bay's music: a generated score for each chapter's boss fight, written with the Spire's score writer
+// (eliteGates/egScore.js), so it plays through the game's synth and a music pack can replace any song by name.
+// Notes: docs/notes/legend-of-the-bay.md.
 import { makeScoreSong } from '../systems/eliteGates/egScore.js';
 import { midiNote } from '../worldEvents/gateScore.js';
 
