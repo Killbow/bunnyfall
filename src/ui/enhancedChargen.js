@@ -294,6 +294,7 @@ function classQuestionsStage() {
     const a = el('div', 'acts');
     const yes = el('button', 'act primary', `Play as ${/^[aeiou]/i.test(named) ? 'an' : 'a'} ${named}`);
     yes.onclick = () => { flow.applyHit({ confirmQClass: true }); paint(); };
+    yes.dataset.chargenDefault = '';   // Return presses it (onKey); the classic box's default is No
     const no = el('button', 'act', t('chargen.enh.chooseAgain', 'Choose again'));
     no.onclick = () => { flow.applyHit({ cancelQClass: true }); paint(); };
     a.append(yes, no);
@@ -408,6 +409,7 @@ function classStage() {
     const a = el('div', 'acts');
     const yes = el('button', 'act primary', `Play as ${/^[aeiou]/i.test(picked) ? 'an' : 'a'} ${picked}`);
     yes.onclick = () => { flow.applyHit({ confirmClass: true }); paint(); };
+    yes.dataset.chargenDefault = '';   // Return presses it (onKey)
     const no = el('button', 'act', t('chargen.enh.chooseAgain', 'Choose again'));
     no.onclick = () => { flow.applyHit({ cancelClass: true }); paint(); };
     a.append(yes, no);
