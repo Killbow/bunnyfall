@@ -19,11 +19,16 @@ await page.goto('http://localhost:5224/play/?world&shot&test=nord-warrior&nofoes
 check('the world boots', await until(() => !!(window.__mode?.()) && !!window.__playerEntity?.chargenDone, 420000));
 await page.waitForTimeout(3000);
 // The live PlayerWeapon: the page shares the dev server's module instances, so its prototype is the game's.
-await page.evaluate(async () => {
-  const { PlayerWeapon } = await import('/src/combat/playerWeapon.js');
+const hooked = await page.evaluate(async () => {
+  // Import the exact URL the game loaded, or the dev server hands back a second copy of the module.
+  const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/combat\/playerWeapon\.js(\?|$)/.test(n));
+  if (!url) return null;
+  const { PlayerWeapon } = await import(url);
   const update = PlayerWeapon.prototype.update;
   PlayerWeapon.prototype.update = function (dt) { window.__pwLive = this; return update.call(this, dt); };
+  return url;
 });
+check('the game\'s PlayerWeapon module is hooked', !!hooked, hooked ?? 'no resource entry for playerWeapon.js');
 await page.locator('canvas').first().click({ position: { x: 640, y: 400 } }).catch(() => {});
 const debug = () => page.evaluate(() => ({ ...JSON.parse(window.__weaponDebug()), live: !!window.__pwLive, sheathedLive: window.__pwLive?.sheathed ?? null }));
 await until(() => !!window.__pwLive, 30000);
