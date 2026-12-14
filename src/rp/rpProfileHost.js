@@ -64,6 +64,7 @@ async function setStatus(/** @type {number} */ code, /** @type {((line: string) 
   status = rpStatusCode(code);
   bumpRpRoster();
   say?.(status ? t('rp.status.set', 'Your RP status: {status}. Players near you see it under your name.', { status: rpStatusLabel(status) }) : t('rp.status.cleared', 'Your RP status is cleared.'));
+  S?.chatSafety?.reachCheck?.();   // RP2: requests held while Busy or AFK are named once the status ends
   const c = myChar();
   if (!api || !c) return;
   const r = await api.status(c, myName(), rpStatusName(status));

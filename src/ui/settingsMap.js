@@ -142,7 +142,7 @@ export const CATEGORIES = Object.freeze([
     sec("attack", "Attacking", [
       "Controls/WeaponSwingMode", "Controls/WeaponSensitivity", "Controls/WeaponAttackThreshold", "Controls/BowDrawback", "Controls/Handedness"]),
     sec("move", "Moving", [
-      "Controls/ToggleSneak", "Controls/MovementAcceleration"]),
+      "Controls/ToggleSneak", "Controls/MovementAcceleration", "port:dodgeTap"]),
     sec("controller", "Game controller", [
       "port:padCursorAssist", "Controls/EnableController", "Controls/JoystickLookSensitivity", "Controls/JoystickCursorSensitivity",
       "Controls/JoystickMovementThreshold", "Controls/JoystickDeadzone"]),

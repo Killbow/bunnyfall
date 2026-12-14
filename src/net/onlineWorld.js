@@ -13,7 +13,7 @@ import {
 } from './wire.js';
 import { activeMemberships } from '../guilds/guilds.js';
 import { addGold, payUndoable, totalGoldAmount } from '../justice/court.js';
-import { addItem, carriedWeight } from '../items/inventory.js';
+import { addItem, carriedWeight, addGoldPieces } from '../items/inventory.js';
 import { allyCastable, allyCastPlaqueLine, allyReachFor, strangerCastable } from '../magic/allyCast.js';
 import { announceRenownRise } from '../ui/levelNotice.js';
 import { appStorage } from '../platform/appStorage.js';
@@ -608,7 +608,7 @@ export function createOnlineWorld(shared) {
       onPost: (event) => { shared.chatLog.push(tab.id, { text: postNoticeText(event), system: true }); },
       character: () => characterIdOf(playerEntity),
       realm: realmSession && { act: (o) => realmGoldAct({ session: realmSession, checkpoint: () => onlineCheckpoint(), ...o }), abandon: (why) => realmSession.abandon(why) },
-      pack: { add: (rec) => { playerEntity.items ??= []; shared.takeGateSpoil({ kind: 'item', item: setItemFields(rec) }); }, changed: () => { saveSoon.changed(); } },
+      pack: { add: (rec) => { playerEntity.items ??= []; shared.takeGateSpoil({ kind: 'item', item: setItemFields(rec) }); }, gold: (n) => { addGoldPieces(playerEntity, n); }, changed: () => { saveSoon.changed(); } },
     });
     heartbeat.add('post', whileLive(shared.postBox.heartbeatPart(), () => performance.now() - shared._mailFrameAt < FRAME_LIVE_MS));
     shared.guildBook = new GuildBook({

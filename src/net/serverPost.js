@@ -1,6 +1,6 @@
 // @ts-check
 import { call, forgetSession } from './accountClient.js';
-import { postHead, postWhole, unclaimedOf, POST_POLL_MS, POST_BOX_MAX } from './postLaw.js';
+import { postHead, postWhole, unclaimedOf, claimableOf, POST_POLL_MS, POST_BOX_MAX } from './postLaw.js';
 import { validLootItem } from '../items/loot.js';
 import { ReportDesk } from './privateReport.js';
 import { t } from '../ui/textManager.js';
@@ -13,7 +13,7 @@ export const postDeleteCall = (io, id) => call(io, '/v1/post/delete', { id });
 export function postNoticeText(event) {
   const where = 'Open the mailbox beside the hourglass in the pause menu, or type /mail.';
   const ps = Array.isArray(event?.post) ? event.post : [];
-  const one = (p) => `Post from ${p.from}: "${p.subject}"${p.item && !p.claimed ? `, with ${p.item.name} to claim` : ''}. ${where}`;
+  const one = (p) => `Post from ${p.from}: "${p.subject}"${claimableOf(p) && !p.claimed ? `, with ${p.item ? p.item.name : `${p.gold} gold`} to claim` : ''}. ${where}`;
   if (event?.kind === 'new') return ps.length === 1 ? one(ps[0]) : `${ps.length} new messages in your mailbox. ${where}`;
   if (event?.kind === 'reports') return t('report.notice', '{n, plural, one {# private report is waiting to be read.} other {# private reports are waiting to be read.}} Type /mail, or open the mailbox beside the hourglass, then click Private reports.', { n: event.unread });
   const n = event?.count ?? 0;
@@ -28,7 +28,7 @@ export class PostBox {
    * @param {((event: any) => void) | null} [o.onPost]
    * @param {() => (string|null)} [o.character]
    * @param {{ act: (o: any) => Promise<any>, abandon?: (why: string) => void } | null} [o.realm]
-   * @param {{ add: (rec: any) => void, changed: () => void } | null} [o.pack] */
+   * @param {{ add: (rec: any) => void, gold?: (n: number) => void, changed: () => void } | null} [o.pack] */
   constructor({ ioOf, now = () => Date.now(), onPost = null, character = () => null, realm = null, pack = null }) {
     this.ioOf = ioOf;
     this.now = now;
@@ -56,7 +56,7 @@ export class PostBox {
     /** @type {{ unread: number, open: number } | null} */ this.reports = null;
   }
 
-  get waiting() { return this.post.filter((p) => !p.read || (p.item && !p.claimed)).length + (this.reports?.unread ?? 0); }
+  get waiting() { return this.post.filter((p) => !p.read || (claimableOf(p) && !p.claimed)).length + (this.reports?.unread ?? 0); }
 
   _changed() { this.version++; }
 
@@ -115,7 +115,7 @@ export class PostBox {
     const post = (Array.isArray(r.data?.post) ? r.data.post : []).map(postHead).filter((p) => p !== null);
     const first = this._known === null;
     const fresh = first ? [] : post.filter((p) => !p.read && !this._known.has(p.id));
-    const waits = post.filter((p) => !p.read || (p.item && !p.claimed));
+    const waits = post.filter((p) => !p.read || (claimableOf(p) && !p.claimed));
     this._known = new Set(post.map((p) => p.id));
     const was = JSON.stringify([this.state, this.post, this.error, this.reports]);
     const rr = r.data?.reports;
@@ -187,7 +187,7 @@ export class PostBox {
   /** @param {string} id */
   async claim(id) {
     const head = this.post.find((p) => p.id === id);
-    if (!head?.item) return { ok: false, error: 'post-no-item' };
+    if (!head || !claimableOf(head)) return { ok: false, error: 'post-no-item' };
     if (head.claimed) return { ok: false, error: 'post-claimed' };
     const character = this.character?.() ?? null;
     if (!this.realm || !this.pack || !character) return { ok: false, error: 'realm-only' };
@@ -197,14 +197,22 @@ export class PostBox {
     this.busy = true; this._changed();
     /** @type {any} */
     let landed = null;
+    let goldIn = 0;
     try {
       const r = await this.realm.act({
         needsAnswer: true,
         apply: (/** @type {any} */ a) => {
-          const rec = validLootItem(a?.data?.item);
-          let held = false;
-          if (rec) {
-            try { this.pack?.add(rec); this.pack?.changed(); held = true; landed = rec; } catch (e) { console.warn('[post] a claimed item would not go in the pack', /** @type {any} */ (e)?.message ?? e); }
+          const rec = a?.data?.item == null ? null : validLootItem(a.data.item);
+          const gold = Number.isSafeInteger(a?.data?.gold) && a.data.gold > 0 ? a.data.gold : 0;
+          // The record took both, so the character must too, or the save on record and the one in play differ.
+          let held = !!(rec || gold) && (a?.data?.item == null || !!rec) && (!gold || !!this.pack?.gold);
+          if (held) {
+            try {
+              if (rec) this.pack?.add(rec);
+              if (gold) this.pack?.gold?.(gold);
+              this.pack?.changed();
+              landed = rec; goldIn = gold;
+            } catch (e) { held = false; console.warn('[post] a claimed letter would not go in the pack', /** @type {any} */ (e)?.message ?? e); }
           }
           if (!held) this.realm?.abandon?.('unknown');
         },
@@ -218,7 +226,7 @@ export class PostBox {
         if (kept) { kept.claimed = true; }
         this.unclaimed = unclaimedOf(this.post);
         this.unread = this.post.filter((p) => !p.read).length;
-        return landed ? { ok: true, item: landed } : { ok: false, error: 'unknown' };
+        return landed || goldIn ? { ok: true, item: landed, gold: goldIn } : { ok: false, error: 'unknown' };
       }
       if (this._boxRefusal(io, r?.error)) return { ok: false, error: r.error };
       if (r?.error === 'post-claimed') { head.claimed = true; this.unclaimed = unclaimedOf(this.post); }
@@ -231,18 +239,19 @@ export class PostBox {
   }
 
   async claimAll() {
-    if (this.busy || this.claimingAll) return { ok: false, error: 'busy', items: [] };
+    if (this.busy || this.claimingAll) return { ok: false, error: 'busy', items: [], gold: 0 };
     this.claimingAll = true; this._changed();
     /** @type {any[]} */
     const items = [];
+    let gold = 0;
     try {
-      for (const id of this.post.filter((p) => p.item && !p.claimed).map((p) => p.id)) {
+      for (const id of this.post.filter((p) => claimableOf(p) && !p.claimed).map((p) => p.id)) {
         const r = await this.claim(id);
-        if (r.ok) { items.push(r.item); continue; }
+        if (r.ok) { if (r.item) items.push(r.item); gold += r.gold ?? 0; continue; }
         if (r.error === 'post-claimed' || r.error === 'no-post') continue;
-        return { ok: false, error: r.error, items };
+        return { ok: false, error: r.error, items, gold };
       }
-      return { ok: true, items };
+      return { ok: true, items, gold };
     } finally {
       this.claimingAll = false;
       this._changed();
@@ -251,7 +260,7 @@ export class PostBox {
 
   async remove(id) {
     const head = this.post.find((p) => p.id === id);
-    if (head?.item && !head.claimed) return { ok: false, error: 'post-unclaimed' };
+    if (head && claimableOf(head) && !head.claimed) return { ok: false, error: 'post-unclaimed' };
     const io = this._io();
     if (!io) return { ok: false, error: 'signed-out' };
     const r = await postDeleteCall(io, id);

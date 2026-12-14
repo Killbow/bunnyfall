@@ -30,6 +30,7 @@ import { createSiegeHud } from '../ui/siegeHud.js';
 import { NO_PARTY_TEXT } from '../ui/socialPanel.js';
 import { noteFirstUse } from '../ui/tutorials.js';
 import { getPref, setPref } from '../ui/uiPrefs.js';
+import { openOnLastTab } from '../ui/chatTabs.js';
 import { rollClimateWeathersForDay } from '../weather/weatherSim.js';
 import { horseRigFor } from '../world/horseRig.js';
 import { cromwarkPeace } from '../world/wild/cromwark.js';
@@ -319,6 +320,7 @@ export function createOnlineSessionWorld(shared) {
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
+    openOnLastTab(shared.chatLog);
     shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt(), socialLink });
     shared.tavernBridge = realmSession ? discordTavern(shared.chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
     shared.chatLinks = new Map();
@@ -334,7 +336,7 @@ export function createOnlineSessionWorld(shared) {
     };
     shared.online.onMuted = onMuted;
     shared.online.onBard = (m) => bardStage.heard(m);
-    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { shared.chatLog.push('local', shared.talk?.heard(voicedLine(line)) ?? voicedLine(line)); if (line.me) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
+    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { const kept = shared.chatLog.push('local', shared.talk?.heard(voicedLine(line)) ?? voicedLine(line)); if (line.me && kept) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name, reach: () => shared.chatSafety?.reach?.('touch', line.sub ?? null, line.name) ?? 'yes' }); } };
     shared.online.onRoll = (line) => { if (localLineHeard(line, peersNear(), player.feetAt())) shared.chatLog.push('local', line); };
     shared.rpRolls = installRpRolls(shared);   // BUNNYFALL RP-ROLLS: /check, /contest, /fortune
     shared.online.onIliac = (f) => shared.modes?.iliacOnlineFrame?.(f);

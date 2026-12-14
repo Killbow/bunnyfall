@@ -9,6 +9,7 @@ import { isArenaRoom, isArenaExhibitionRoom, arenaExhibitionHourOf } from '../..
 import { exhibitionAdmits } from '../../../src/net/arenaExhibition.js';
 import { isSdRoom, sdSlotOfRoom, sdHolds } from '../../../src/net/sdLaw.js';
 import { isEgRoom } from '../../../src/net/eliteGates/egLaw.js';
+import { advRoomOpen } from '../../../src/net/storyforge/adventureRoom.js';
 import { ketchRoomHolds } from '../../../src/net/ketch/ketchLaw.js';
 import { isCoarseNode } from '../../../src/net/cellTree.js';
 import { sdLiveAsk } from './sdLive.js';
@@ -34,6 +35,7 @@ export default {
     if (isArenaExhibitionRoom(key) && !exhibitionAdmits(arenaExhibitionHourOf(key), sharedClassicMinutes(Date.now()))) return json({ error: 'no such bout' }, 404);
     if (key.startsWith('sd:') && !isSdRoom(key)) return json({ error: 'no such room' }, 404);
     if (key.startsWith('eg:') && !isEgRoom(key)) return json({ error: 'no such room' }, 404);
+    if (key.startsWith('adv:') && !advRoomOpen(key)) return json({ error: 'no such adventure' }, 404);
     if (key.startsWith('kt:') && !ketchRoomHolds(key, Date.now())) return json({ error: 'the Ketch is gone' }, 404);
     if (isCoarseNode(key)) return json({ error: 'no such room' }, 404);
     if (String(request.headers.get('Upgrade') ?? '').toLowerCase() !== 'websocket') return json({ error: 'websocket only' }, 426);

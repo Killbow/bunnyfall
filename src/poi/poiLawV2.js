@@ -1,5 +1,52 @@
 // @ts-check
 
+// Event chains: the depth cap bounds how deep one chain goes, the fan-out cap how many events one start may run at once
+// (a chain without a loop can still double at every step), and the queue cap how many delayed events wait at a time.
+export const EVENT_DEPTH_MAX = 16;
+export const EVENT_FANOUT_MAX = 64;
+export const EVENT_QUEUE_MAX = 32;
+
+const eventOf = (/** @type {any} */ doc, /** @type {unknown} */ key) => (Array.isArray(doc?.events) ? doc.events.find((/** @type {any} */ e) => e?.key === key) : undefined);
+const onStartOf = (/** @type {any} */ doc, /** @type {unknown} */ key) => (Array.isArray(doc?.encounters) ? doc.encounters.find((/** @type {any} */ e) => e?.key === key)?.onStart : undefined);
+
+/**
+ * The events one run of this event starts without waiting (trigger_event with no delay, an encounter's onStart).
+ * @param {any} doc @param {any} ev
+ */
+export function eventsStartedBy(doc, ev) {
+  /** @param {any[]} actions */
+  const of = (actions) => (Array.isArray(actions) ? actions : []).flatMap((a) => (a?.k === 'trigger_event' && !(a.delayS > 0) ? [a.event]
+    : a?.k === 'start_encounter' && onStartOf(doc, a.encounter) ? [onStartOf(doc, a.encounter)] : []));
+  return { then: of(ev?.then), else: of(ev?.else) };
+}
+
+/**
+ * The most events one start of this event can run, down to the depth cap, counted no further than cap + 1.
+ * @param {any} doc @param {string} key @param {number} [cap]
+ */
+export function eventFanOut(doc, key, cap = EVENT_FANOUT_MAX) {
+  /** @type {Map<string, number>} */
+  const memo = new Map();
+  /** @type {(k: unknown, depth: number) => number} */
+  const runs = (k, depth) => {
+    const ev = depth <= EVENT_DEPTH_MAX ? eventOf(doc, k) : undefined;
+    if (!ev) return 0;
+    const at = `${k}|${depth}`;
+    const seen = memo.get(at);
+    if (seen !== undefined) return seen;
+    const sum = (/** @type {unknown[]} */ keys) => {
+      let n = 0;
+      for (const x of keys) { if (n > cap) break; n += runs(x, depth + 1); }
+      return n;
+    };
+    const started = eventsStartedBy(doc, ev);
+    const n = Math.min(cap + 1, 1 + Math.max(sum(started.then), sum(started.else)));
+    memo.set(at, n);
+    return n;
+  };
+  return runs(key, 0);
+}
+
 export const POI_V2_LIMITS = Object.freeze({
   docBytes: 256 * 1024,
   groups: 64,

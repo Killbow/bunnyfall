@@ -40,6 +40,8 @@ export const PREF_DEFAULTS = Object.freeze({
   plusCrossbar: 'auto', plusToggleRun: true, plusPadLayout: 0,
   plusDpad: null, plusStickLeft: 1, plusStickRight: 1,
   padCursorAssist: true,
+  // Double-tap a direction to dodge (player/motor.js _captureDodge).
+  dodgeTap: true,
   techniqueMotion: 1,
   peerSpellShake: 0.5,
   spellVisualsFirstPerson: 1,
@@ -57,6 +59,10 @@ export const PREF_DEFAULTS = Object.freeze({
   chatDrawer: false, chatDrawerTab: 'online', chatDrawerW: null,
   // The chat tabs the player closed (ui/chatTabs.js).
   chatTabsClosed: [],
+  // The chat tab the player picked last (ui/chatTabs.js); the chat opens on it.
+  chatTabLast: 'local',
+  // Who may ask the player for what (net/reachLaw.js): kind -> 'friends' or 'none'; a kind left out is everyone.
+  reachPrefs: {},
   // The chat box's DM tab (rp/storyteller/dmPanel.js): the tool Enter sends with, and the names and sounds used last.
   dmMode: 'narrate', dmNames: [], dmSounds: [],
   touchLookSensitivity: 1,

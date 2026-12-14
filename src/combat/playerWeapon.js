@@ -2,7 +2,7 @@
 // the two hands, and the drag gesture.
 import { playBasicImpact } from '../audio/abilitySfx.js';
 import { abilityMayStrike, applyEdgeRitual, edgeRitualStand, edgeRitualUnseen, holdAbilitySeq, localAbilityActor, previewDamage } from './abilities/previewHits.js';
-import { createWeaponMachine, machineAttack, machineStep, gestureDirection, strikeTicks, getMeleeWeaponAnimTime, MAX_GESTURE_SECONDS, BOW_DRAWN_HOLD_FRAME, machineCancelBowDraw, CLASSIC_UPDATE_INTERVAL, blowSchedule } from '../characters/weaponStates.js';
+import { createWeaponMachine, machineAttack, machineStep, gestureDirection, strikeTicks, getMeleeWeaponAnimTime, MAX_GESTURE_SECONDS, BOW_DRAWN_HOLD_FRAME, machineCancelBowDraw, CLASSIC_UPDATE_INTERVAL, blowSchedule, owedRecoverySeconds } from '../characters/weaponStates.js';
 import { DIRECTION_TO_STRIKE, ATTACKS_FP, sampleClip } from '../characters/anims.js';
 import { combinePose } from '../characters/animate.js';
 import { weaponTypeForItem, WEAPON_TYPES } from './fpsWeapon.js';
@@ -375,7 +375,10 @@ export class PlayerWeapon {
   // Read every step because syncWorn swaps the weapon whenever the player sheathes.
   endLoadoutAttack() {
     this.cancelHold();
-    const { now, cooldownUntil } = this.machine;
+    const { now } = this.machine;
+    // A landed blow's recovery survives the reset, or a dodge would cancel it for free (weaponStates.js owedRecoverySeconds).
+    const owed = owedRecoverySeconds(this.machine, this.liveSpeed, this.animCtx?.() ?? null, this.swingTempo);
+    const cooldownUntil = Math.max(this.machine.cooldownUntil, now + owed);
     Object.assign(this.machine, createWeaponMachine(false), { now, cooldownUntil });
     this.techniqueBlow = null;
     this.strike = null;

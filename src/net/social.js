@@ -70,6 +70,8 @@ export class SocialState {
     this.onChange = null;
     this.lastError = null;
     this.hears = null;
+    /** RP2: (kind, sub, name, opt) => 'yes'|'blocked'|'declined'|'held' (net/reachHost.js); null lets everything in. */
+    this.reach = null;
     this._now = now;
     this._offset = 0;
   }
@@ -93,9 +95,9 @@ export class SocialState {
         this.honorShop = f.honorShop ? { ...(this.acct === f.acct ? this.honorShop : null), ...f.honorShop } : null;
         this.acct = f.acct; this.name = f.name; this.peers = Array.isArray(f.peers) ? f.peers.slice() : [];
         this.friends = new Map(f.friends.map((r) => [r.acct, r]));
-        this.in = f.in.filter((r) => this._hears(r.acct)); this.out = f.out.slice();
+        this.in = f.in.filter((r) => this._lets('friend', r)); this.out = f.out.slice();
         this.party = f.party;
-        this.invites = new Map(f.invites.filter((i) => this._hears(i.from?.acct)).slice(0, PENDING_MAX).map((i) => [i.party, { ...i, got }]));
+        this.invites = new Map(f.invites.filter((i) => this._lets('party', i.from)).slice(0, PENDING_MAX).map((i) => [i.party, { ...i, got }]));
         this.lastError = null;
         this._changed('state');
         return 'state';
@@ -142,6 +144,9 @@ export class SocialState {
         const { t, k, ...invite } = f;
         if (this.party && this.party.id === invite.party) return null;
         if (!this._hears(invite.from?.acct)) return null;
+        // RP2: an invite the player's choices refuse is dropped; one held while Busy or AFK waits in the list unannounced
+        const v = this._reach('party', invite.from?.acct, invite.from?.name);
+        if (v === 'blocked' || v === 'declined') return null;
         // Each invite is stamped on arrival with this clock; the relay's at and expires are not trusted.
         invite.got = this.now();
         if (!this.invites.has(invite.party) && this.invites.size >= PENDING_MAX) {
@@ -151,7 +156,7 @@ export class SocialState {
         }
         this.invites.set(invite.party, invite);
         this._changed('invite');
-        this.onInvite?.(invite);
+        if (v === 'yes') this.onInvite?.(invite);
         return 'invite';
       }
       case 'note': {
@@ -160,6 +165,7 @@ export class SocialState {
         if (f.code === 'party.lapsed') for (const [id, inv] of [...this.invites]) if (inv.from.acct === f.acct) { this.invites.delete(id); swept = true; }
         if (swept) this._changed('note');
         if (!this._hears(f.acct)) return 'note';
+        if (f.code === 'friend.requested' && this._reach('friend', f.acct, f.name) !== 'yes') return 'note';
         this.onNote?.(note, noteText(note, this.acct));
         return 'note';
       }
@@ -174,11 +180,19 @@ export class SocialState {
   }
 
   _hears(acct) { return typeof acct !== 'string' || !acct || !this.hears || this.hears(acct); }
+  /** RP2: the reach answer for a request from `acct` ('yes' with no gate). @param {string} kind @param {any} acct @param {any} name @param {{ quiet?: boolean }} [opt] */
+  _reach(kind, acct, name, opt = {}) { return this.reach ? this.reach(kind, typeof acct === 'string' ? acct : null, String(name ?? ''), opt) : 'yes'; }
+  /** Whether a listed request stays in its list: not blocked and not refused by a choice (held ones stay). @param {string} kind @param {any} row */
+  _lets(kind, row) {
+    if (!this._hears(row?.acct)) return false;
+    const v = this._reach(kind, row?.acct, row?.name, { quiet: true });
+    return v !== 'blocked' && v !== 'declined';
+  }
 
   refilter() {
     const inBefore = this.in.length, invitesBefore = this.invites.size;
-    this.in = this.in.filter((r) => this._hears(r.acct));
-    for (const [id, inv] of [...this.invites]) if (!this._hears(inv.from?.acct)) this.invites.delete(id);
+    this.in = this.in.filter((r) => this._lets('friend', r));
+    for (const [id, inv] of [...this.invites]) if (!this._lets('party', inv.from)) this.invites.delete(id);
     const gone = inBefore - this.in.length + invitesBefore - this.invites.size;
     if (gone) this._changed('block');
     return gone;

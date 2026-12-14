@@ -34,12 +34,16 @@ export function spineRecord(saved, names) {
 }
 
 // A game with any main quest global set, such as a classic import, gets no letter.
+// Nothing is owed while the character is still being made: the classic start boots the world behind character
+// creation, and the quest clock already ticks there. A machine with no player (tests, tools) is not held back.
 /**
  * @param {{ quests: Map<any, any>, questsToInvoke: any[], storyStarted: Set<string>, globalVars?: Map<any, boolean>,
- *   spine: { opened: boolean, ran: boolean, cursed?: boolean } }} m
+ *   spine: { opened: boolean, ran: boolean, cursed?: boolean }, deps?: { playerEntity?: any } }} m
  * @returns {string[]}
  */
 export function openersOwed(m) {
+  const player = m.deps?.playerEntity;
+  if (player && player.chargenDone !== true) return [];
   const out = [];
   const held = (n) => questHeld(m, n);
   const classic = [...(m.globalVars?.values() ?? [])].some(Boolean);

@@ -7,6 +7,7 @@ parent: poi-editor-and-approvals-overview
 files:
   - src/poi/poiLaw.js
   - src/poi/poiLawV2.js
+  - src/poi/poiTradeLaw.js
   - src/poi/poiMesh.js
   - src/poi/poiImage.js
 routes: []
@@ -22,6 +23,7 @@ invariants:
   - "`POI_IMAGE_LIMITS` accepts only PNG, JPEG, or WebP headers sniffed by `poiImageMetaOf`, up to 4096 px per side and 16 MiB."
   - "`POI_BUDGET` caps the entire scene at 1,048,576 triangles and vertices, 64 MiB of distinct asset bytes, 2 x 4096 x 4096 pixels, and a 2048 m reach."
   - "The stack check in `poiLawV2.js` treats a potion `recipe` and an encounter `pacifiable` as known keys only; new value checks belong in `poiTradeLaw.js`, so the check the game runs on live POIs refuses nothing new."
+  - "Event chains: EVENT_DEPTH_MAX (16) bounds depth, EVENT_FANOUT_MAX (64) the events one start may run at once (eventFanOut), and the core refuses a delayed event past EVENT_QUEUE_MAX (32) waiting. The fan-out and encounter-onStart loop checks live in poiChainProblems (poiTradeLaw.js, run on save), not poiDocProblems, so a live POI that breaks them still stands."
 traps:
   - "`POI_LIMITS.docBytes` (`96` KiB) applies only to v1 documents, whereas v2 documents use `POI_V2_LIMITS.docBytes` (`256` KiB); always resolve size limits through `poiDocBytesOf(v)`."
   - "Names, tags, and labels reject C0/C1 control characters, lone surrogates, U+2028/2029, and bidirectional embeds, overrides, or isolates (`UNSAID_RE`); only `about` permits newlines (`PROSE_UNSAID_RE`)."

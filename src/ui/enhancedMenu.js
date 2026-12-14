@@ -2072,6 +2072,8 @@ function portRowsControls() {
   const out = [];
   out.push(prefRow('padCursorAssist', t('menu.settings.padCursorAssist', 'Controller cursor assist'),
     t('menu.settings.padCursorAssistNote', 'Eases the controller\u2019s menu cursor onto buttons.')));
+  out.push(prefRow('dodgeTap', t('menu.settings.dodgeTap', 'Double-tap to dodge'),
+    t('menu.settings.dodgeTapNote', 'Tapping a direction twice quickly makes a short dodge. Off stops dodges.')));
   if (!isTouchDevice()) return out;
   const times = (v) => `${v.toFixed(2)}\u00d7`;
   out.push(stepRow('touchLookSensitivity', t('menu.touch.look', 'Look sensitivity'),

@@ -6,6 +6,7 @@ import { WEAPON_MATERIALS } from '../characters/weapons.js';
 import { ARMOR_MATERIAL } from '../items/armorMaterials.js';
 import { varsRead, persists, needsService } from './poiDmCore.js';
 import { potionKeyOf } from './poiSettle.js';
+import { eventsStartedBy, eventFanOut, EVENT_FANOUT_MAX } from './poiLawV2.js';
 
 /** @typedef {import('./poiLaw.js').PoiProblem} PoiProblem */
 
@@ -90,8 +91,39 @@ export function poiSettleProblems(doc) {
 }
 
 /**
+ * Event chains the document law does not see: a loop through an encounter's onStart, and an event that starts more
+ * than EVENT_FANOUT_MAX events at once. Here, not in poiDocProblems, so a live POI that breaks them still stands; the
+ * logic core stops such chains at their depth and queue caps.
+ * @param {any} doc
+ * @returns {PoiProblem[]}
+ */
+export function poiChainProblems(doc) {
+  /** @type {PoiProblem[]} */
+  const out = [];
+  const events = Array.isArray(doc?.events) ? doc.events : [];
+  /** @type {Map<string, string[]>} */
+  const next = new Map();
+  for (const e of events) if (typeof e?.key === 'string') { const s = eventsStartedBy(doc, e); next.set(e.key, [...s.then, ...s.else]); }
+  /** @type {Map<string, number>} */
+  const state = new Map();
+  /** @type {(k: string) => boolean} */
+  const loops = (k) => {
+    state.set(k, 1);
+    for (const to of next.get(k) ?? []) if (state.get(to) === 1 || (!state.has(to) && next.has(to) && loops(to))) return true;
+    state.set(k, 2);
+    return false;
+  };
+  for (const k of next.keys()) if (!state.has(k) && loops(k)) { out.push({ path: 'events', code: 'event-cycle' }); return out; }
+  events.forEach((/** @type {any} */ e, /** @type {number} */ i) => {
+    if (typeof e?.key === 'string' && eventFanOut(doc, e.key) > EVENT_FANOUT_MAX) out.push({ path: `events[${i}]`, code: 'event-fanout', max: EVENT_FANOUT_MAX });
+  });
+  return out;
+}
+
+/**
  * @param {any} doc
  * @param {PoiProblem[]} own
  * @returns {PoiProblem[]}
  */
-export const poiPayProblems = (doc, own) => (own.length ? own : [...poiTradeProblems(doc), ...poiSettleProblems(doc), ...poiEncounterProblems(doc)]);
+export const poiPayProblems = (doc, own) => (own.length ? own
+  : [...poiTradeProblems(doc), ...poiSettleProblems(doc), ...poiEncounterProblems(doc), ...poiChainProblems(doc)]);

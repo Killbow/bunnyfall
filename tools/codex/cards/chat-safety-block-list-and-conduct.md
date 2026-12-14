@@ -26,6 +26,7 @@ replacesBible:
 related:
   - chat-safety-overview
   - chat-safety-reports-cases-and-auto-mute
+  - consent-reach-gate
 invariants:
   - "`BLOCKS_MAX` (`200`) is enforced atomically in one `INSERT ... WHERE COUNT < BLOCKS_MAX` statement; blocking oneself returns `'block-self'`, and block or unblock calls share `BLOCK_RATE_MAX` (`60`) per `BLOCK_WINDOW_S` (`3600` s)."
   - "Blocked accounts receive no notification; `ChatLog.hears` and `SocialState.hears` filter messages on the client and silently drop friend requests, party invites, and notes from blocked accounts."

@@ -6,6 +6,7 @@ kind: subcard
 parent: quest-system-overview
 files:
   - src/quests/momentLaw.js
+  - src/quests/momentKeys.js
   - src/quests/moments.js
   - src/quests/momentDoor.js
   - server-account/src/moments.js
@@ -26,6 +27,7 @@ related:
 invariants:
   - "The first set wins: `setMoment` inserts or ignores, and a later set receives the existing value and time."
   - "A key matches `MOMENT_KEY` (two to four lowercase dotted parts); a value is at most `MOMENT_VALUE_MAX = 64` characters."
+  - "A player sets only the keys in `DECLARED_MOMENTS` (src/quests/momentKeys.js), the keys the shipped quest files set; any other key answers `moment-undeclared` (403) unless the caller is staff (D-15). tools/momentKeys.test.mjs fails when the list and the quest files differ."
   - "A setter in a quest file names the ending it takes when the moment is already set (`already`), so the quest always ends."
 traps:
   - "A key missing from the client cache reads as unknown (null), so neither a reader nor its fallback fires before the list arrives."

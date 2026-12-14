@@ -1,5 +1,5 @@
 // @ts-check
-import { TOUCH_FX, fxOfLine } from '../net/touchLaw.js';
+import { TOUCH_FX, fxOfLine, isTouch } from '../net/touchLaw.js';
 
 export const FX_MS = 1900;
 export const PLATE_MS = 3600;
@@ -83,6 +83,9 @@ export function createTouchFx({ doc = document, play } = {}) {
       const mine = !!who.mine;
       const target = f.target || '';
       const atMe = !!target && !!who.myName && target.toLowerCase() === String(who.myName).toLowerCase();
+      // RP2: a touch gesture aimed at me shows its effect only if the player takes touch gestures from the speaker
+      // (net/reachLaw.js); the chat line itself stays
+      if (atMe && isTouch(f.verb) && typeof who.reach === 'function' && who.reach() !== 'yes') return;
       const line = sentence(who.name, text);
       burst(mine ? null : speakerId, f.verb, nowMs, line, atMe);
       const other = target && !atMe ? peerByName?.(target) : null;

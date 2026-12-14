@@ -18,6 +18,10 @@ import { createChatVoice } from './chatVoice.js';
 import { registerOverlay } from '../ui/enhancedOverlays.js';
 import { t, intlLocale } from '../ui/textManager.js';
 import { isTouchDevice } from '../ui/touch.js';
+import { createReach } from './reachHost.js';
+import { REACH_PREF } from './reachLaw.js';
+import { onPrefChange } from '../ui/uiPrefs.js';
+import { rpStatusNow } from '../rp/rpProfileHost.js';
 
 const SAID_KINDS = Object.freeze(['say', 'me', 'rp', 'channel', 'emote']);
 const SLOWED_SAY_MS = 15_000;
@@ -123,6 +127,9 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
   const say = (tabId, text) => log()?.push(tabId ?? log()?.active, { text, system: true });
   const sayActive = (text) => say(log()?.active, text);
   const hears = (sub) => (sub ? !blocked.has(sub) : blocked.size === 0);
+  // RP2: the one answer for every request (net/reachLaw.js): the block list, the player's choices, Busy and AFK.
+  const desk = createReach({ hears, friends: () => social()?.friends, status: () => rpStatusNow(), say: (text) => sayActive(text) });
+  onPrefChange((k) => { if (k === REACH_PREF) social()?.refilter?.(); });
   const allLinks = () => {
     for (const l of extra) if (!l?.barred && !l?.room && l?.status !== 'connecting') extra.delete(l);
     return [...new Set([...links(), ...extra])];
@@ -284,6 +291,7 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
   const wire = (link) => {
     if (!link) return;
     link.hears = hears;
+    link.reach = desk.reach;
     link.mayChat = mayChat;
     link.onLaw = ({ order }) => carry(order);
     link.onLease = (l) => { for (const x of allLinks()) x?.sendLease?.(l); };
@@ -373,6 +381,8 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
 
   const host = {
     hears,
+    reach: desk.reach,
+    reachCheck: desk.check,
     voice: createChatVoice({ glyphs, say, win }),
     async start() {
       const l = log();
@@ -387,7 +397,7 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
       wire(link);
       return link;
     },
-    adoptSocial() { const s = social(); if (s) s.hears = hears; },
+    adoptSocial() { const s = social(); if (s) { s.hears = hears; s.reach = desk.reach; } },
     adopt(issued) {
       host.voice.adopt(issued);
       if (!issued || typeof issued.conduct !== 'boolean') return;

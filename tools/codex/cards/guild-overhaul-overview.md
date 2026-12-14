@@ -34,6 +34,7 @@ related:
   - homes-camps-guilds-and-territories
   - seats-arc-overview
 invariants:
+  - "A Company holds at most `GUILD_MEMBERS_MAX = 10` members (D-12: Companies are the social group). The cap is checked in the same INSERT that seats a member, so two accepts at once cannot pass it."
   - "Every guild mutation (rename, vault deposit, vault withdrawal, and vault permission grant) executes as a single D1 `db.batch` whose SQL `WHERE` guards re-verify membership, rank, and balances, rejecting the entire batch if any row moved."
   - "Migration `server-account/migrations/0077_guild_overhaul.sql` introduces `guild_renames`, `guild_vault`, `guild_vault_log`, `guilds.renamed_at`, and the `vault_level`, `vault_limit`, `vault_day`, and `vault_taken` columns on `guild_members`."
 traps:

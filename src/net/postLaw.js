@@ -28,7 +28,9 @@ export function postHead(p) {
   if (!from || !subject || !Number.isSafeInteger(p.sentAt)) return null;
   const item = p.item == null ? null : postItemHead(p.item);
   if (p.item != null && !item) return null;
-  return { id: p.id, from, subject, sentAt: p.sentAt, read: p.read === true, item, claimed: item ? p.claimed === true : false };
+  // Gold rides a letter as a tip does (src/net/tipLaw.js); it is claimed with the letter, as an item is.
+  const gold = Number.isSafeInteger(p.gold) && p.gold > 0 ? p.gold : 0;
+  return { id: p.id, from, subject, sentAt: p.sentAt, read: p.read === true, item, gold, claimed: item || gold ? p.claimed === true : false };
 }
 
 export function postWhole(p) {
@@ -37,4 +39,6 @@ export function postWhole(p) {
   return head && body ? { ...head, body, read: true } : null;
 }
 
-export const unclaimedOf = (/** @type {Array<{ item: any, claimed: boolean }>} */ heads) => heads.filter((h) => h.item && !h.claimed).length;
+/** Whether a letter carries something to claim. @param {{ item: any, gold?: number }} h */
+export const claimableOf = (h) => !!(h.item || h.gold);
+export const unclaimedOf = (/** @type {Array<{ item: any, gold?: number, claimed: boolean }>} */ heads) => heads.filter((h) => claimableOf(h) && !h.claimed).length;

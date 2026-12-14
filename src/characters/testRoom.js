@@ -9,7 +9,7 @@ import { LEVEL_CAP } from './levelCap.js';
 import { levelUpSkillSum, SKILL_HARD_CAP } from './skills.js';
 import { levelUpSkillSumAnchor } from './advancement.js';
 import { fillVitalSigns } from './statMods.js';
-import { setNames } from './names.js';
+import { setNames, splitName } from './names.js';
 import { COMBAT_PREVIEW_PRESET, learnedAbility, restoreAbilityProgress } from '../combat/abilities/progress.js';
 import { DAGGER_MILESTONES, TANTO_MILESTONES } from '../combat/abilities/milestones.js';
 import { ABILITIES } from '../combat/abilities/registry.js';
@@ -360,8 +360,13 @@ export async function applyTestCharacter(playerEntity, preset, { fetchBytes, spe
   playerEntity.raceId = raceByKey(preset.race)?.id ?? 1;
   playerEntity.gender = preset.gender;
   playerEntity.faceIndex = preset.faceIndex | 0;
-  playerEntity.name = preset.label;
+  // A preset carries first and last names, or the name window opens over every test start and pauses it. They are
+  // set before chargen, which marks the character done before its last await, and again after, since chargen
+  // renames the character after its class.
+  const { first, last } = splitName(preset.label);
+  setNames(playerEntity, first, last);
   await applyHeadlessChargen(playerEntity, preset.classIndex, { fetchBytes, spellsByIndex });
+  setNames(playerEntity, first, last);
   playerEntity.testRoom = true;
   if (preset.id === 'breton-sorceress') addTestMissileSpells(playerEntity, spellsByIndex);
   if (preset.id === COMBAT_PREVIEW_PRESET) {

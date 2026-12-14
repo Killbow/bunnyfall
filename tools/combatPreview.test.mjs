@@ -85,3 +85,24 @@ test('combat preview lands beyond the door in the start pixel and faces out', ()
   assert.equal(cam.yaw, Math.PI / 2);
   assert.equal(cam.pitch, 0);
 });
+
+const classCfg = () => {
+  const bytes = Buffer.alloc(74);
+  bytes.set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 16);
+  bytes.writeUInt16LE(18, 52);
+  bytes.writeUInt32LE(65536, 54);
+  for (let offset = 58; offset < bytes.length; offset += 2) bytes.writeUInt16LE(50, offset);
+  return bytes;
+};
+
+test('every test preset starts with first and last names, so the name window does not open over it', async () => {
+  const { TEST_PRESETS } = await import('../src/characters/testRoom.js');
+  const { needsNames } = await import('../src/characters/names.js');
+  for (const preset of TEST_PRESETS.filter((p) => p.id !== 'combat-preview')) {
+    const entity = { isPlayer: true };
+    await applyTestCharacter(entity, preset, { fetchBytes: async (name) => (/^CLASS\d+\.CFG$/.test(name) ? classCfg() : Buffer.from('')), spellsByIndex: new Map() });
+    entity.chargenDone = true;
+    assert.equal(needsNames(entity), false, preset.id);
+    assert.equal(entity.name, preset.label, preset.id);
+  }
+});

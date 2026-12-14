@@ -5,6 +5,11 @@ import { drinkRound, roundPrice, buskShare, tavernWords, TAVERN_NEAR_M } from '.
 
 export const BUSK_HOLD_MS = 60_000;
 
+// The tip payer (tipPay.js), set where the realm session lives; without one a tip is not offered as paid.
+/** @type {null | ((o: { to: string, gold: number }) => Promise<any>)} */
+let _tipPay = null;
+export function setTipPayer(/** @type {unknown} */ fn) { _tipPay = typeof fn === 'function' ? /** @type {any} */ (fn) : null; }
+
 /** @param {{ entity: () => any, online: () => boolean, peers: () => Array<{ id: string, feet: number[] }> | null, peerPose: (id: string) => any, accountOfPeer: (id: string) => string | null, myAccount: () => string | null, nameOf: (id: string) => string | null, feet: () => number[], indoors: () => boolean, say: (s: string) => void, sent: () => void }} deps */
 export function createTavernSocial(deps) {
   let rounds = 0;
@@ -43,10 +48,14 @@ export function createTavernSocial(deps) {
       return [tavernWords.bought(), tavernWords.luck(), ...(had?.quenched ? [tavernWords.quenched()] : [])];
     },
     bardsNear: () => near().filter((p) => deps.peerPose(p.id)?.bp === 1).map((p) => ({ id: p.id, name: deps.nameOf(p.id) ?? '?' })),
-    tipBard(/** @type {string} */ id, /** @type {number} */ gold) {
+    /** Pays through the account service first; the pose line the bard sees is sent only once the tip is paid. */
+    async tipBard(/** @type {string} */ id, /** @type {number} */ gold) {
       const e = deps.entity();
       const to = deps.accountOfPeer(id);
       if (!e || !to || goldPiecesOf(e) < gold) return [tavernWords.poor()];
+      if (!_tipPay) return [tavernWords.tipNoRealm()];
+      const r = await _tipPay({ to, gold });
+      if (!r?.ok) return [r?.unknown ? tavernWords.tipUnknown() : (typeof r?.text === 'string' ? r.text : tavernWords.tipFailed())];
       tips = tips >= 255 ? 1 : tips + 1;
       tip = { to, n: tips, g: gold };
       deps.sent();
@@ -83,7 +92,7 @@ export function createTavernSocial(deps) {
           if (had?.quenched) deps.say(tavernWords.quenched());
         }
         if (now.tn && now.tn !== was.tn && me && pose.tt === me && pose.tg > 0) {
-          // A tip is heard, not paid: its gold rode the sender's pose with nothing to prove it left their purse.
+          // The pose only announces a tip; the gold is the letter in the mailbox, which a pose alone cannot make.
           deps.say(tavernWords.tipHeard(deps.nameOf(p.id) ?? '?', pose.tg));
         }
       }

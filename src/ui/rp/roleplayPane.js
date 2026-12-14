@@ -10,6 +10,8 @@ import { skillValue } from '../../characters/skills.js';
 import { RP_ATTRS, RP_SKILLS } from '../../rp/rolls/rollLaw.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { rpChatReady, rpRun, rpOpenChat, rpDrawer } from '../../rp/rpChat.js';
+import { REACH_KINDS, REACH_PREF, reachChoice, withReachChoice } from '../../net/reachLaw.js';
+import { getPref, setPref } from '../uiPrefs.js';
 
 export const RP_PANE_SECTIONS = Object.freeze([
   ['me', 'My character'], ['gestures', 'Gestures'], ['dice', 'Dice and fate'], ['writing', 'Writing'],
@@ -264,8 +266,28 @@ function drawSocial(host, ui) {
   const f = ui.card(host, t('rp.pane.findHead', 'Find someone'));
   const who = ui.input(t('rp.pane.findWho', 'Name'));
   f.append(ui.field(null, [who]), ui.acts([[t('rp.pane.findGo', 'Find'), () => { const n = ui.words(who); if (n) ui.say(`/find ${n}`)(); }]]));
+  drawReach(host, ui);
   ui.card(host, t('rp.pane.safeHead', 'Safety'), t('rp.pane.safe', 'Block someone with /block <name> or report them with /report <name>. The Code of Conduct is one button away.'))
     .append(ui.acts([[t('rp.pane.blocked', 'Who I block'), ui.say('/blocked')], [t('rp.pane.rules', 'Code of Conduct'), ui.say('/rules')], [t('rp.pane.help', 'Every command'), ui.say('/help')]]));
+}
+
+const REACH_TEXT = Object.freeze({
+  trade: () => t('rp.reach.trade', 'Trades'), duel: () => t('rp.reach.duel', 'Duels'), wed: () => t('rp.reach.wed', 'Marriage proposals'),
+  party: () => t('rp.reach.party', 'Party invites'), friend: () => t('rp.reach.friend', 'Friend requests'),
+  contest: () => t('rp.reach.contest', 'Dice contests'), touch: () => t('rp.reach.touch', 'Touch gestures (hug, kiss...)'),
+  page: () => t('rp.reach.page', 'Journal pages'),
+});
+// RP2: who may ask the player for what (net/reachLaw.js). Kept on this device; works offline too.
+function drawReach(host, ui) {
+  const c = ui.card(host, t('rp.reach.head', 'Who may ask me'), t('rp.reach.words', 'Choose who can send you each kind of request. While your RP status is Busy or AFK, requests wait unseen and the chat lists them when you are back. Senders are not told.'));
+  const options = /** @type {Array<[string, string]>} */ ([['all', t('rp.reach.all', 'Everyone')], ['friends', t('rp.reach.friends', 'Friends only')], ['none', t('rp.reach.none', 'Nobody')]]);
+  for (const kind of REACH_KINDS) {
+    const s = ui.select(options);
+    s.disabled = false;
+    s.value = reachChoice(getPref(REACH_PREF), kind);
+    s.onchange = () => { setPref(REACH_PREF, withReachChoice(getPref(REACH_PREF), kind, s.value)); };
+    c.append(ui.field(REACH_TEXT[kind](), [s]));
+  }
 }
 
 function drawStoryteller(host, ui) {

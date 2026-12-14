@@ -126,6 +126,7 @@ import { ownerClock, stampedFrameText } from './ownerClock.js';   // OWNER-CLOCK
 import { t } from '../ui/textManager.js';   // L10N4: the HUD line's words in the player's language (the relay's own words pass as it said them)
 import { BACKOFF_MIN_MS, TRADE_IN_SENDERS_MAX } from './onlineFrames/shared.js';
 import { ONLINE_FRAME_HANDLERS } from './onlineFrames/index.js';
+import { askOf } from './reachLaw.js';
 export { BACKOFF_MIN_MS, CLOCK_WARNING, clockWarningText } from './onlineFrames/shared.js';
 
 export { WORLD_CELL, RANGE_PIXELS, worldRoom };
@@ -752,6 +753,8 @@ export class OnlineSession {
      *  list (scenes/chatSafetyHost.js; RPT1026-SECNET: asked `null` for a sender whose account nobody named); null hears everyone. A trade, a duel, a wedding, a card or a page asked of me by an
      *  account I blocked never lands, as its chat line never does (net/chat.js ChatLog.hears). */
     this.hears = null;
+    /** RP2: (kind, sub, name) => 'yes'|'blocked'|'declined'|'held', the asks' gate (net/reachHost.js); null lets every ask in. */
+    this.reach = null;
     /** AUDIT SAFE CLIENT-13 (2026-10-17): whether a chat line may go - (line) => boolean, the host's code of conduct's gate
      *  (scenes/chatSafetyHost.js); null lets every line go. The panel asks before a typed line ever reaches here; this is
      *  the gate for every other door a line has (CHAT-POST's item, posted from the pack, went straight to sendChat). */
@@ -3539,9 +3542,14 @@ export class OnlineSession {
     // one unknown to both is heard only while nobody is blocked (`hears(null)`, scenes/chatSafetyHost.js). AUDIT RPT1026
     // A2: a place room's roster and joins name no account (MOD1), so against a relay before the stamp every sender's
     // request is held back while the list blocks anyone - the roster's account is a belt for a roster that names one
-    if (this.hears && BLOCKED_KINDS.includes(kind) && !this.hears(subOf(m) ?? this.peers.get(m.id)?.sub ?? null)) return;
+    const sub = subOf(m) ?? this.peers.get(m.id)?.sub ?? null;
+    if (this.hears && BLOCKED_KINDS.includes(kind) && !this.hears(sub)) return;
     const d = valid(m.data);
-    if (d && d.to === this.id) this._deliver(kind, () => deliver(m.id, d));
+    if (!d || d.to !== this.id) return;
+    // RP2: an ask (not the frames of a session already taken up) also answers to the player's choices and Busy
+    // (net/reachLaw.js); refused or held, it lapses on the sender's clock as a blocked one does
+    if (this.reach && askOf(kind, d) && this.reach(kind, sub, this.peers.get(m.id)?.name ?? '') !== 'yes') return;
+    this._deliver(kind, () => deliver(m.id, d));
   }
 
   _receive(data, room = this.room) {

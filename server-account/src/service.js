@@ -257,7 +257,7 @@ export const ROUTES = new Set([
   '/v1/mod/realm-mend',
   '/v1/saves',
   '/v1/mail/inbox', '/v1/mail/send', '/v1/mail/read', '/v1/mail/delete',
-  '/v1/post/box', '/v1/post/read', '/v1/post/claim', '/v1/post/delete',
+  '/v1/post/box', '/v1/post/read', '/v1/post/claim', '/v1/post/delete', '/v1/tavern/tip',
   '/v1/post/lost',
   '/v1/report/send', '/v1/report/mine', '/v1/report/inbox', '/v1/report/read', '/v1/report/close',
   '/v1/duel/loss', '/v1/duel/record', '/v1/duel/claim',
