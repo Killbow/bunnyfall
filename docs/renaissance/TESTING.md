@@ -6,20 +6,39 @@
 2. The unit tests touching the change, then the full suite: `node --test tools/*.test.mjs`. The suite is not part of
    `npm run check` yet (roadmap T1). Under parallel load two wall-clock tests can fail (`cavernBudget.test.mjs`,
    `royalRelay.test.mjs`); rerun them alone before calling it a regression (roadmap T2).
-3. For gameplay changes, a browser probe (below) and, where the probe cannot reach, the manual check written in the
-   roadmap item.
+3. For gameplay changes, a bench check (below) for player-side timing and rules, a browser probe for what the bench
+   does not reach, and otherwise the manual check written in the roadmap item.
+
+## The node bench (prefer it)
+
+`tools/lib/bench.mjs` runs the real test character, `PlayerMotor`, weapon rig and combat code in node, stepped on a
+fake clock (it replaces `performance.now`) with scripted input: `hold`, `release`, `tap`, `doubleTap`, `attack`,
+`step`, `run`, `until`. No browser and no GL, so a check needing exact timing runs in about a second and gives the same
+answer every time. Use one bench per test file. Checks skip without ARENA2.
+
+Why: in this container the world boots in about 60 s and a frame takes 0.75 to 1.5 s in software GL. An 8 s CPU
+profile of the running world gave 10.35 s of samples, 9.2 s native (GL and compositing) and about 1 s of game
+JavaScript, and stubbing `renderer.render` did not shorten frames. Inputs that depend on wall-clock windows (the
+250 ms double tap) cannot happen at that frame rate, so browser probes cannot test them.
+
+| Bench check | What it proves |
+|---|---|
+| `tools/benchDodge.test.mjs` | A real double-tap dodge through the motor after a landed longsword blow is heard once, cuts the swing, keeps the rest as a lockout, and the next swing comes no sooner than an uninterrupted one; with the setting off a double tap does nothing. Fails without the `endLoadoutAttack` fix |
+
+What the bench does not cover: the scene hosts' frame wiring (exterior, dungeon), rendering, the HUD, the DOM
+windows, foes and the relay. Those still need a browser probe or a manual check.
 
 ## Browser probes
 
 They start their own vite dev server and need the freeware game data: `sh tools/fetch-data.sh`, then
-`ARENA2_PATH=/home/claude/dfdata/arena2`. In a container whose Playwright version differs from the installed
-browser, launch Chromium with `executablePath: '/opt/pw-browsers/chromium'` (for example through a small `--import`
-preload that wraps `chromium.launch`), rather than installing browsers.
+`ARENA2_PATH=/home/claude/dfdata/arena2`. New probes build on `tools/lib/probe.mjs` (`startProbe`: server, browser
+with software GL, `until`, `check` with a screenshot on failure, exit code). It falls back to the preinstalled
+Chromium at `/opt/pw-browsers/chromium` when the project's Playwright expects a browser build that is missing.
+Probes that walk need `&play` in the address: `?shot` alone is the fly camera, where the weapon never steps.
 
 | Probe | What it proves | Exit |
 |---|---|---|
 | `tools/introOrderProbe.mjs` | No opener quest starts while character creation is open (sits 45 s on the race screen) | 1 on failure |
-| `tools/dodgeRecoveryProbe.mjs` | A real double-tap dodge after a landed blow does not bring the next swing forward | 1 on failure |
 | `tools/firstHourProbe.mjs` | Chargen by keyboard, the starting dungeon, a fight, loot, the way out, road, town, shop, bed | 1 on any failed check; screenshots in `SHOTS` |
 | `tools/tellDuel.mjs --tell --fights 100` | Enemy telegraph rates and outcomes in a headless duel harness | report |
 
@@ -30,6 +49,8 @@ preload that wraps `chromium.launch`), rather than installing browsers.
 | `tools/mainSpine.test.mjs` | Openers are owed only once a character exists |
 | `tools/swingRecovery.test.mjs` | A landed blow's recovery survives interrupts, melee and bow; early cancels owe nothing |
 | `tools/chargenKeys.test.mjs` | Classic race box keeps an inert Return; gender takes the cursor on Return |
+| `tools/dodgeSetting.test.mjs` | The dodge is heard once; the setting off stops dodges |
+| `tools/combatPreview.test.mjs` | Every test preset has first and last names, so the name window does not open over a test start |
 
 ## Manual checks not covered by a probe
 
