@@ -23,16 +23,22 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
    reason and the limits are in TESTING.md. Next: foes and `resolveHit` in the bench.
 2. **First-hour probe stalls at the class step.** Race and gender pass; the flow stays on `class` after the probe's
    Enters. Not yet known whether the game or the probe is at fault. Screenshots: run `tools/firstHourProbe.mjs`.
-3. **Storyforge reconciliation.** The owner added Storyforge (player-authored adventures) as the flagship
-   player-content track. Four area audits are being written to `work/SF-*.md` (narrative runtime, world and instances,
-   authoring and permissions, social and economy); their results go into `STORYFORGE.md` and the roadmap.
+3. **Roleplay and Storyforge, Phase 0 audit.** The owner gave two further briefs that continue this initiative: "The
+   Living Roleplay World" (identity, social actions, in-character chat, authored documents, letters, noticeboards,
+   contracts, establishments, organizations, scenes, dice, props, events, chronicles, creator permissions, five
+   vertical slices) and "Storyforge" (its flagship: player-authored adventures in a hybrid world/anchor/instance model
+   with a shared When/If/Then/Remember narrative runtime). Storyforge is the roleplay brief's adventure framework, not
+   a second one. Six area audits are being written to `work/`: SF-NARRATIVE, SF-WORLD, SF-AUTHORING, SF-SOCIAL,
+   RP-PRESENCE, RP-COMMS. They are reconciled into `ROLEPLAY.md` (direction, audit, shared architecture, backlog)
+   and `STORYFORGE.md`, with rows in ROADMAP.md and questions in DECISIONS.md.
 
 ## Important decisions
 
 - D-1 c: Favor legendaries left as they are. D-2 b: dodge sound and setting. D-3 b: shield guard plus timed parry
   (after E1/E2). D-4 a: garrison roles. D-5 a: territory credit from harvest, craft and farm work, capped per member per
   day. D-6 b: retire Starfall. D-7 a: raid leader and species by encounter level.
-- Storyforge is added to this initiative; there is no separate "roleplay renaissance" in the repository.
+- The roleplay brief and Storyforge continue this initiative and share its documents, handoff and decisions file.
+  Approval boundaries of all three briefs apply (DECISIONS.md lists them once the audits are reconciled).
 
 ## Test status
 
