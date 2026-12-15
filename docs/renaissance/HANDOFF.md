@@ -108,7 +108,8 @@ puppet parry, Guard on touch, R2 and the co-op design note are on this branch on
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
 6. Co-op combat: throw, springboard and cover are built (C1-C4). They need the relay redeployed (world307: the coop
-   frame and the `gd` pose field) and a look with two live clients (C5). Not built: a cover sound and HUD marks.
+   frame and the `gd` pose field) and a look with two live clients (C5). Sounds (WebAudio, `audio/coopSounds.js`) and the crosshair marks are built (`tools/coopSoundsHud.test.mjs`,
+   21 mutations caught; `tools/coopSoundsProbe.mjs` renders the sounds and the reticle in a browser).
 7. Remaining combat items: E3 (Vaskarra marks), E5 (raid level), E4 and E6 designs. Seen with two live clients still
    to do: E2's lane, the puppet parry's hold.
 8. This branch needs the owner's go-ahead for a pull request and a merge.

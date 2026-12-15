@@ -97,12 +97,18 @@ consent; it works between party mates only.
 
 ## Feedback
 
-- **Built:** the dodge whoosh at a lower pitch for throw and springboard; the lines (through `t()`) "You throw
-  {name}.", "{name} throws you.", "{name} can't be thrown right now.", "You keep your feet.", "You leap off {name}.",
-  "{name} leaps off you.", "Covered by {name}." and "You cover {name}." (the cover lines at most every 3 s); the
-  "Throw forward" row in the peer menu.
-- **Not built yet:** a shield block sound for a covered blow, and HUD marks (a shield pip beside a covered ally, a
-  crouch glyph over a springboard base). Both would be built with the UI kit and `var(--ui-*)` tokens.
+- **Sounds** (`src/audio/coopSounds.js`, made in WebAudio, no files, through the master bus so Sound volume applies):
+  a throw is a low heave and air sweeping up (both players); a springboard a thump and a rising twang (the jumper and
+  the base); a covered blow a struck-metal clang of four inharmonic partials (the covered player, and the holder while
+  their guard pays).
+- **Lines** (through `t()`): "You throw {name}.", "{name} throws you.", "{name} can't be thrown right now.", "You keep
+  your feet.", "You leap off {name}.", "{name} leaps off you.", "Covered by {name}." and "You cover {name}." (the
+  cover lines at most every 3 s); the "Throw forward" row in the peer menu.
+- **HUD marks** on both crosshairs (`hudCrosshair.js` quads; the enhanced reticle's classes `covered`, `covering`,
+  `spring` with `var(--ui-info)` and `var(--ui-mark)`): a bar above while a party mate's raised shield is within reach
+  (it covers me from blows on its far side), a bar below while my raised shield is within reach of a party mate, and a
+  gold chevron while I stand beside a crouching party mate (jump now). Set each online frame; they lapse after 0.5 s
+  unset, so leaving online play clears them.
 
 ## Testing
 

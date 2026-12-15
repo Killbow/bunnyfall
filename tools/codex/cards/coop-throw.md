@@ -12,6 +12,12 @@ files:
   - src/combat/shieldCover.js
   - src/combat/shieldGuard.js
   - tools/coopMoves.test.mjs
+  - src/audio/coopSounds.js
+  - src/ui/hudCrosshair.js
+  - src/ui/enhancedHud.js
+  - src/ui/enhancedStyle.js
+  - tools/coopSoundsHud.test.mjs
+  - tools/coopSoundsProbe.mjs
   - src/net/onlineWorld.js
   - src/net/onlineSessionWorld.js
   - src/net/online.js
@@ -33,6 +39,7 @@ invariants:
   - "The pose field `gd` (coopStance.js): bit 0 crouching, bit 1 guard up, bits 2-3 the shield; validPose refuses values outside 1-15, lerpPose and DISCRETE_POSE carry it to the drawn peer."
   - "Springboard: the motor's jumpBoost asks springBoost(), which multiplies the launch by SPRING.factor beside a crouching party mate (SPRING.reachM, levelM)."
   - "Cover: guard registrant `shield-cover` (melee and arrows, not spells or ring and slam shapes) when a party mate with the guard up stands between the attacker and me (COVER.reachM, angleDeg); the struck damage goes to the holder, who pays through guardCovered."
+  - "Sounds are WebAudio voices (coopSounds.js COOP_SOUNDS: throw, spring, cover) through audio._out(), the master bus. HUD marks: setCrosshairCoop each online frame from marks(); they lapse after CROSSHAIR_COOP_MS unset."
 traps:
   - "The motor writes `landedFallDistance` on the frame after touchdown; a check that stops on the touchdown frame reads 0."
   - "Lava and other damaging floors are not known to the player side; only void, drops and the water plane are refused."

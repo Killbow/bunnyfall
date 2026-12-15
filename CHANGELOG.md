@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: Co-op moves have their own sounds: a whoosh when someone is thrown, a springy thump for a springboard, and a shield clang when your shield takes a blow for a party member. Marks around the crosshair show when a party member's shield is covering you (a bar above), when yours covers them (a bar below), and when a crouching party member is ready to leap off (a gold arrow: jump now).
 - New: Springboard off a party member. When they crouch, jump right next to them and you leap about three times as high.
 - New: Cover a party member with your shield. While you hold your shield up between an enemy and a party member standing close behind you, the blow on them is softened as if it hit your shield, and your guard pays for it.
 - New: Throw a party member forward. Stand next to them, open their menu and pick Throw forward: they fly a few steps the way you face. Only party members can throw each other. Their game won't let it happen if they would land in water, off a big drop or over nothing, and pressing a movement key right away cancels it. A thrown player takes no fall damage from the throw itself.

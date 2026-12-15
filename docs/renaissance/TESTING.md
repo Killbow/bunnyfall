@@ -41,6 +41,7 @@ Probes that walk need `&play` in the address: `?shot` alone is the fly camera, w
 | `tools/introOrderProbe.mjs` | No opener quest starts while character creation is open (sits 45 s on the race screen) | 1 on failure |
 | `tools/firstHourProbe.mjs` | Chargen by keyboard, the starting dungeon, a fight, loot, the way out, road, town, shop, bed | 1 on any failed check; screenshots in `SHOTS` |
 | `tools/dangerPaletteProbe.mjs` | The enemy telegraph pass compiles and draws each Danger colors palette and the Danger fill (reads pixels back; `--shots` saves one picture a palette) | 1 on failure |
+| `tools/coopSoundsProbe.mjs` | The co-op sounds rendered through a real OfflineAudioContext (heard, never clipping, short) and the enhanced reticle's co-op marks with the real stylesheet (`--shots` saves the picture) | 1 on failure |
 | `tools/tellDuel.mjs --tell --fights 100` | Enemy telegraph rates and outcomes in a headless duel harness | report |
 
 ## Unit tests added by this work

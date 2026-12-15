@@ -186,6 +186,8 @@ import { timeScale as worldTimeScale } from '../world/timeScale.js';
 import { worldViewportRect } from '../ui/hudLarge.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
 import { createCoopThrow } from './coopThrowHost.js';
+import { playCoopSound } from '../audio/coopSounds.js';
+import { setCrosshairCoop } from '../ui/hudCrosshair.js';
 import { stanceBits } from '../combat/coopStance.js';
 import { setCoverSource } from '../combat/shieldCover.js';
 import { guardState } from '../combat/shieldGuard.js';
@@ -750,7 +752,7 @@ export function createOnlineWorld(shared) {
   const coopThrow = () => (_coopThrow ??= createCoopThrow({
     send: (d) => shared.online?.sendCoop?.(d) === true, isPartyMate, motor: player, yaw: () => cam.yaw,
     peerFeet: (id) => peersNear()?.find((p) => p.id === id)?.feet ?? null, name: (id) => peerName(id) ?? 'Someone',
-    say: (l) => townTalk.say(l), sound: () => audio.playOneShot(SOUND.SwingLowPitch, 0.45, 0.8), now: () => performance.now() / 1000,
+    say: (l) => townTalk.say(l), sound: (kind) => playCoopSound(kind), now: () => performance.now() / 1000,
     mates: () => (peersNear() ?? []).filter((p) => isPartyMate(p.id)), entity: playerEntity,
   }));
   const coopStanceBits = () => stanceBits({ crouching: !!player.crouching, guardUp: guardState().up, shield: heldShield(playerEntity)?.templateIndex ?? null });
@@ -762,6 +764,8 @@ export function createOnlineWorld(shared) {
     // C2: party mates' shields cover me; a covered blow goes to its holder
     if (!_coverSet) { _coverSet = true; setCoverSource(() => (shared.online ? coopThrow().mates() : []), (id, dmg) => coopThrow().covered(id, dmg)); }
     _coopThrow?.frame();
+    // The reticle's co-op marks (hudCrosshair.js): only while online with a party
+    setCrosshairCoop(s ? coopThrow().marks(guardState().up) : null);
   };
   let _noAccountSaid = false;
   const socialMenuCanOpen = () => !gamePaused() && !(townTalk.hudCovered || (shared.modes?.hudCovered ?? false));

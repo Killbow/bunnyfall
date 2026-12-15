@@ -6,7 +6,7 @@
 // is told. C2 cover: a blow my mate's shield covered is reported to them, and they pay for it (shieldGuard.js).
 import { COOP } from '../combat/balance/coop.js';
 import { predictThrow, throwRefusal, throwDir } from '../combat/coopThrow.js';
-import { springBase } from '../combat/coopStance.js';
+import { springBase, stanceOf } from '../combat/coopStance.js';
 import { guardCovered } from '../combat/shieldGuard.js';
 import { t } from '../ui/textManager.js';
 
@@ -14,7 +14,7 @@ const T = COOP.THROW, SPRING = COOP.SPRING, COVER = COOP.COVER;
 
 /**
  * @param {{ send: (d: any) => boolean, isPartyMate: (id: string) => boolean, peerFeet: (id: string) => number[] | null,
- *   motor: any, yaw: () => number, name: (id: string) => string, say: (line: string) => void, sound?: () => void,
+ *   motor: any, yaw: () => number, name: (id: string) => string, say: (line: string) => void, sound?: (kind: 'throw' | 'spring' | 'cover') => void,
  *   now: () => number, mates?: () => { id: string, feet: number[], gd?: number }[], entity?: any }} deps  `now` in
  *   seconds; `motor` is the PlayerMotor (pos, moveForward, techniqueLaunch); `mates` the party mates' poses
  */
@@ -39,6 +39,20 @@ export function createCoopThrow(deps) {
 
   return {
     get pending() { return pending; },
+    /**
+     * The HUD marks now: `covered` a party mate's raised shield is within COVER.reachM of me; `covering` my own guard
+     * is up (`guardUp`) with a party mate that close; `spring` I stand on the ground beside a crouching party mate.
+     * @param {boolean} guardUp
+     */
+    marks(guardUp) {
+      const me = deps.motor.pos, mates = (deps.mates?.() ?? []).filter((m) => deps.isPartyMate(m.id));
+      const near = (m) => !!m.feet && Math.hypot(m.feet[0] - me[0], m.feet[2] - me[2]) <= COVER.reachM;
+      return {
+        covered: mates.some((m) => near(m) && stanceOf(m.gd).keep != null),
+        covering: !!guardUp && mates.some(near),
+        spring: !!deps.motor.grounded && springBase([...me], mates) != null,
+      };
+    },
     /** Party mates' poses (with `gd`), for the cover registrant. */
     mates: () => (deps.mates?.() ?? []).filter((m) => deps.isPartyMate(m.id)),
     /** The peer menu's row: none for a player outside my party. @param {string} peerId */
@@ -62,7 +76,7 @@ export function createCoopThrow(deps) {
       if (!base) return 1;
       deps.send({ to: base.id, k: 'boost' });
       deps.say(t('coop.youLeap', 'You leap off {name}.', { name: deps.name(base.id) }));
-      deps.sound?.();
+      deps.sound?.('spring');
       return SPRING.factor;
     },
     /** C2: my mate's shield covered a blow on me; they pay for it. @param {string} holder @param {number} damage */
@@ -70,6 +84,7 @@ export function createCoopThrow(deps) {
       if (!deps.isPartyMate(holder)) return false;
       deps.send({ to: holder, k: 'cover', n: Math.max(0, Math.min(10000, Math.round(damage))) });
       sayOnce(`by:${holder}`, t('coop.coveredBy', 'Covered by {name}.', { name: deps.name(holder) }));
+      deps.sound?.('cover');
       return true;
     },
     /** A coop frame at me. @param {string} from @param {{ k: string, d?: number[], n?: number }} d */
@@ -77,15 +92,16 @@ export function createCoopThrow(deps) {
       if (d.k === 'cover') {
         if (!deps.isPartyMate(from) || !deps.entity) return false;
         const r = guardCovered(deps.entity, d.n ?? 0);
-        if (r) sayOnce(`cover:${from}`, t('coop.youCover', 'You cover {name}.', { name: deps.name(from) }));
+        if (r) { sayOnce(`cover:${from}`, t('coop.youCover', 'You cover {name}.', { name: deps.name(from) })); deps.sound?.('cover'); }
         return !!r;
       }
       if (d.k === 'boost') {
         if (!deps.isPartyMate(from)) return false;
         deps.say(t('coop.leaptOff', '{name} leaps off you.', { name: deps.name(from) }));
+        deps.sound?.('spring');
         return true;
       }
-      if (d.k === 'thrown') { deps.say(t('coop.youThrow', 'You throw {name}.', { name: deps.name(from) })); deps.sound?.(); return true; }
+      if (d.k === 'thrown') { deps.say(t('coop.youThrow', 'You throw {name}.', { name: deps.name(from) })); deps.sound?.('throw'); return true; }
       if (d.k === 'nothrow') { deps.say(t('coop.cannot', '{name} can\'t be thrown right now.', { name: deps.name(from) })); return true; }
       if (d.k !== 'throw' || !Array.isArray(d.d)) return false;
       const why = refusalNow(from);
@@ -114,7 +130,7 @@ export function createCoopThrow(deps) {
       if (!deps.motor.techniqueLaunch([p.dir[0], 0, p.dir[1]], T.along, T.up)) { answer(p.from, 'nothrow'); return 'state'; }
       lastBy.set(p.from, deps.now());
       deps.say(t('coop.thrown', '{name} throws you.', { name: deps.name(p.from) }));
-      deps.sound?.();
+      deps.sound?.('throw');
       answer(p.from, 'thrown');
       return 'thrown';
     },
