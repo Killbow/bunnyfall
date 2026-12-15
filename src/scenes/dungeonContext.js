@@ -298,6 +298,7 @@ import { setupFoeLook } from '../characters/foeLook.js';   // DEX2: SetupDemoEne
 import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a revenant, a champion or an elite is called
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
 import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame, hitDefenseFields, hitDefenseOf, peerSwingSeen, peerProcClaim } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
+import { ownerParryHold } from '../combat/parryRelay.js';   // F3: a parry's hold on a foe I own
 import { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
@@ -3399,6 +3400,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   }
   const playerSinks = { hurt: hurtPlayer, heal: healPlayer, drainMagicka, drainFatigue, restoreFatigue, restoreMagicka, say: (l) => hudText.add(l) };   // S21: concealment start messages
   const foeSinks = (f, fromPlayer = true) => ({
+    toOwner: (fields) => foeToOwner(f, fields),   // F3: a parry's hold (parryRelay.js)
     hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
     heal: (n) => healFoe(f, n),   // AUDIT PSCALE1 DOORS-5: a heal on a shared foe is a heal of the bigger pool
     drainMagicka: foeDrainMagicka(f.entity),
@@ -5858,6 +5860,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   function applyOwnHit(id, data, via = null) {   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     if (!data || typeof data !== 'object' || (data.k != null && data.k !== _locationKey)) return false;
     const i = data.i | 0, dmg = Number(data.dmg);
+    if (data.hd !== undefined) return ownerParryHold(foes.find((x) => x._ownFrom == null && x._ownSeq === i) ?? null, id, data, { peerFeet: peerCandidate(id)?.feet ?? null });
     if (data.an !== undefined) {
       const mine = data.ol === 1 ? _ownPups.get(ownPupKey(id, i)) : _authority ? null : data.xs === 1 ? _sharedById.get(i) : foes.find((x) => x._surI === i) ?? (i < _layoutFoes && foes[i]?._surI == null ? foes[i] : null);
       return !!mine && landBlowAnswer(mine, data.an);
@@ -5986,6 +5989,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const i = data.i | 0, dmg = Number(data.dmg);
     const xs = data.xs === 1;   // REST-SYNC: a shared encounter, by the room's number - not a layout index
     const f = xs ? (_sharedById.get(i) ?? null) : foes[i];
+    if (data.hd !== undefined) return (xs || i < _layoutFoes) && ownerParryHold(f, id, data, { peerFeet: peerCandidate(id)?.feet ?? null });
     if (f?.dead && data.cs === 1 && (xs || i < _layoutFoes)) { const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }   // DEX5b: a copy's missile on a prefab's body (its bundle, the body's own entity)
     // AUDIT FOES FOE5: BOUNDED, as the exterior twin's applyHit is (exteriorFoes.js:"_owners.delete(from)"). The number is a peer's
     // word and the host trusts it without recomputing, so an unbounded one let any joiner one-shot every foe in the
@@ -6899,6 +6903,14 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (foe.companion != null) return { ...base, fb: 1, ...(striker._ownSeq != null ? { sf: striker._ownSeq } : {}) };
     if (striker.companion != null) return { ...base, al: 1, ...(striker._ownSeq != null ? { ac: striker._ownSeq } : {}) };
     return null;
+  }
+  /** F3: a record for a puppet's owner (a parry's hold, parryRelay.js), on the path a blow on it takes. */
+  function foeToOwner(foe, fields) {
+    if (!foe || foe.dead || !fields || foe._ownFrom === ARENA_PUPPET_OWNER) return false;
+    if (foe._ownFrom != null) { opts.onFoeHit?.({ own: 1, to: foe._ownFrom, k: _locationKey, i: foe._ownI, ...fields }); return true; }
+    if (!isPuppetFoe(foe)) return false;
+    opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? foes.indexOf(foe) }), ...fields });
+    return true;
   }
   /** AUDIT CC-E1: my companion's blow on the room's foe while another hosts it - to the host as an ally's (its foe turns on him). */
   function roomCoop(foe, pi, damage, knockDir, kind, striker) {

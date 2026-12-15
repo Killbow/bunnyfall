@@ -16,6 +16,7 @@ import { tacticsNow } from '../ai/tacticsClock.js';
 import { playerDoor } from '../player/playerDoor.js';
 import { PARRY_1 } from './hostCombat.js';
 import { t } from '../ui/textManager.js';
+import { parryHoldFields } from './parryRelay.js';
 
 const P = DEFENCE.SHIELD_GUARD;
 // A struck listener's parry reaches the door's evasion within the same hit; this bounds how stale it may be.
@@ -84,7 +85,11 @@ export function guardStruck(attacker, target, damage, now = kitNow()) {
   const land = landingOf(foe);
   if (now < G.parryUntil && !land.iron) {
     G.parryUntil = -Infinity; G.parried = { at: now }; G.parries++;
-    if (foe) { breakWindup(foe.ai); holdFoe(foe, P.holdS); }
+    if (foe) {
+      breakWindup(foe.ai);
+      // A puppet is held by its owner (parryRelay.js); the request names the parried blow.
+      if (!holdFoe(foe, P.holdS)) { const ask = parryHoldFields(foe.ai); if (ask) playerDoor()?.toFoeOwner?.(foe, ask); }
+    }
     const door = playerDoor(), feet = door?.feet?.();
     if (feet) door?.sfx?.(PARRY_1, feet);
     door?.say?.(t('combat.parried', 'Parried!'));

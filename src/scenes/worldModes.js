@@ -2502,6 +2502,7 @@ export function createWorldModes(host) {
    *  as world.js's `foeSinks` takes it - a foe's spell on a watchman
    *  in a shop is not the player's attack. */
   const insideFoeSinks = (foe, fromPlayer = true) => ({
+    toOwner: (fields) => !!foe._encounter && !!interiorFoes?.foeToOwner?.(foe, fields),   // F3: a parry's hold
     hurt: (n, o) => {
       if (n <= 0) return;
       const fp = o?.fromPlayer ?? fromPlayer;   // AUDIT 68 review: a round's tick says whose it is (effects.js runEffectRound)

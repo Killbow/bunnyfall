@@ -17,6 +17,7 @@ import { foeTitle } from './foeTitle.js';
 import { traitWireKey, attuneField, traitsAuthority, hitDefenseFields, hitDefenseOf, peerSwingSeen, peerProcClaim, wardShownBefore } from './foeTraitsHost.js';
 import { readAttuneWire } from '../combat/balance/spellArmor.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';
+import { ownerParryHold } from '../combat/parryRelay.js';
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';
@@ -481,7 +482,14 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null, { by: from, cast: o?.cast ?? null }), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null, round: !!o?.round, keepStacks: !!o?.keepStacks || proc });
   } });
 
+  // F3: a record for a puppet's owner (a parry's hold, parryRelay.js), on the path a blow on it takes.
+  const foeToOwner = (f, fields) => {
+    if (!f?.puppet || f.dead || !fields || !_net?.onPeerHit) return false;
+    _net.onPeerHit({ to: f.puppet, k: _owners.get(f.puppet)?.k ?? _net.room?.() ?? null, i: f.seq, ...fields });
+    return true;
+  };
   const foeSinks = (f) => ({
+    toOwner: (fields) => foeToOwner(f, fields),
     hurt: (n, o) => damageFoe(f, n, null, null, { fromPlayer: false, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null, keepStacks: !!o?.keepStacks }),
     heal: (n) => healFoe(f, n),
     drainMagicka: (n) => { if (n > 0) f.entity.magicka = Math.max(0, (f.entity.magicka ?? 0) - n); },
@@ -1993,6 +2001,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       const f = _pupIndex.get(pupKey(from, data.i | 0)) ?? null;
       return !!f && f._struckAt != null && _now() - f._struckAt <= SLAIN_WINDOW_MS && landBlowAnswer(f, data.an);
     }
+    if (data.hd !== undefined) return ownerParryHold(foes.find((x) => !x.puppet && x.seq === (data.i | 0)), from, data, { peerFeet: peerCandidate(from)?.feet ?? null });
     const f = foes.find((x) => !x.puppet && x.seq === (data.i | 0)) ?? watchOf(data.i | 0);
     if (_questLike(f) && !_peerMayHit(from, f)) return false;
     const dmg = Number(data.dmg);
@@ -2226,7 +2235,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     }
     return marks;
   }
-  return { cromwarkMarks, foes, spawnFoe, damageFoe, encounterRoom, newCampId, noticedPlayer, partyHit, healFoe, pendingFeet: () => spawning.map((p) => p.feet), handleAttackFromPlayer, attackFromPlayer, update, resolvePlayerHit, poisonFoe, batches, drawBodies, drawVeiledBodies, offsetAll, activeCount, lootTargets, hoverName, hoverContents, liveTargets, liveHoverName, takeLoot, groundMoved, pileBody: (key) => { const e = corpseEntryFor(foes, key, 'foeCorpse', corpseLens); return e?.puppet ? body.pileBody(e) : pileBody(e); }, physicalCorpses: () => physicalCorpseSources(foes, 'foeCorpse', corpseLens), corpseAt: corpseLens.feetOf, corpseKeyOf: (f) => (corpseLens.isCorpse(f) && !f.corpseDisabled ? `foeCorpse:${idOf(f)}` : null), snapshotWorld, restoreWorld, destroy,
+  return { cromwarkMarks, foes, spawnFoe, damageFoe, foeToOwner, encounterRoom, newCampId, noticedPlayer, partyHit, healFoe, pendingFeet: () => spawning.map((p) => p.feet), handleAttackFromPlayer, attackFromPlayer, update, resolvePlayerHit, poisonFoe, batches, drawBodies, drawVeiledBodies, offsetAll, activeCount, lootTargets, hoverName, hoverContents, liveTargets, liveHoverName, takeLoot, groundMoved, pileBody: (key) => { const e = corpseEntryFor(foes, key, 'foeCorpse', corpseLens); return e?.puppet ? body.pileBody(e) : pileBody(e); }, physicalCorpses: () => physicalCorpseSources(foes, 'foeCorpse', corpseLens), corpseAt: corpseLens.feetOf, corpseKeyOf: (f) => (corpseLens.isCorpse(f) && !f.corpseDisabled ? `foeCorpse:${idOf(f)}` : null), snapshotWorld, restoreWorld, destroy,
     // Loose enemies survive neither a load nor a fast travel; destroy is idempotent and reusable.
     clearLive: destroy,
     collectPixel, arrowHitFoe, removeFoe: questPoolOps.removeFoe,

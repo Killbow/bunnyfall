@@ -48,7 +48,8 @@ export function blowWire(ai, now = tacticsNow(), toWire = (p) => p) {
       if (Number.isInteger(b.seed)) out.wz = b.seed >>> 0;
     }
   }
-  if (s.state === 'staggered' && now < (s.until ?? 0)) out.ws = 1;
+  // A hold (kitCore holdFoe, a parry) is a stagger to the peers too.
+  if ((s.state === 'staggered' && now < (s.until ?? 0)) || now < (ai.staggerUntil ?? -Infinity)) out.ws = 1;
   else if (s.state === 'overreach' && now < (s.until ?? 0)) out.ws = 2;
   return out;
 }
