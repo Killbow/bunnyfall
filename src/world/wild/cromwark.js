@@ -4,8 +4,10 @@ export const CROMWARK_ON = true;
 export const CROMWARK_KIND = 'wroth';
 export const cromwarkPeace = (/** @type {string | null | undefined} */ kind) => CROMWARK_ON && kind === CROMWARK_KIND;
 
+// Rodney's creatures at once in the reach (exteriorFoes.js encounterCap); the warnings quote it (wildZone.js).
+export const CROMWARK_ENCOUNTER_CAP = 25;
 export const HAZE_RING = 2;
-const HAZE_ENABLED = false;
+export const HAZE_ENABLED = false;
 export const HAZE_STEP = 0.25;
 export const HAZE_STEP_S = 60;
 export const HAZE_CSS = '#b46cff';

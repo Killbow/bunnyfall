@@ -1,6 +1,6 @@
 // @ts-check
 import { BANDS, ETHER_WORD, inEther, inVeil, etherBandAt, veilhaven, islesNear } from '../ethericSea.js';
-import { WILD_RINGS, wildRingAt, wildRingLoot, registerZoneWords } from '../wildZone.js';
+import { WILD_RINGS, wildRingAt, wildRingLoot, registerZoneWords, wildStrengthWords, wildRingFoes } from '../wildZone.js';
 import { t } from '../../ui/textManager.js';
 
 export const ETHER_KIND = 'ether';
@@ -59,13 +59,13 @@ const WAY_WORDS = Object.freeze({
 export const etherWayWord = (/** @type {string | null | undefined} */ point) => (point ? WAY_WORDS[/** @type {keyof typeof WAY_WORDS} */ (point)]?.() ?? point : '');
 
 export const ETHER_WILD_TEXT = Object.freeze({
-  enter: () => t('sea.wild.enter', 'You sail out of Veilhaven\'s peace onto the open {word} Ocean, a PvP zone. Enemies here are four times as strong. If another player kills you, you drop what you carry.', { word: ETHER_WORD }),   // FOE-KEEPS
+  enter: () => t('sea.wild.enter2', 'You sail out of Veilhaven\'s peace onto the open {word} Ocean, a PvP zone. Enemies here have {strength}. If another player kills you, you drop what you carry.', { word: ETHER_WORD, strength: wildStrengthWords(null) }),   // FOE-KEEPS
   leave: () => t('sea.wild.leave', 'You are in Veilhaven\'s peace. No player may attack you here.'),
-  ring: (r) => t('sea.wild.ring', '{band}: {bonus}.', { band: etherRingName(r), bonus: etherRingBonus(r) }),
+  ring: (r) => t('sea.wild.ring2', '{band}: {foes}, {bonus}.', { band: etherRingName(r), foes: wildRingFoes(r, null), bonus: etherRingBonus(r) }),
   ringCross: (r, deeper) => (deeper
-    ? t('sea.wild.deeper', 'Deeper. {band}: {bonus}.', { band: etherRingName(r), bonus: etherRingBonus(r) })
-    : t('sea.wild.shallower', 'Back toward the Veil. {band}: {bonus}.', { band: etherRingName(r), bonus: etherRingBonus(r) })),
-  chipTip: () => t('sea.wild.chipTip', 'Past Veilhaven\'s peace on the {word} Ocean, players may attack you. If they kill you, you drop what you carry. Enemies are four times stronger and drop more loot (25% more in the Shallows, double in the Abyss).', { word: ETHER_WORD }),
+    ? t('sea.wild.deeper2', 'Deeper. {ring}', { ring: ETHER_WILD_TEXT.ring(r) })
+    : t('sea.wild.shallower2', 'Back toward the Veil. {ring}', { ring: ETHER_WILD_TEXT.ring(r) })),
+  chipTip: () => t('sea.wild.chipTip2', 'Past Veilhaven\'s peace on the {word} Ocean, players may attack you. If they kill you, you drop what you carry. Enemies have {strength}, and drop more loot ({edge}% more in the Shallows, {heart}% more in the Abyss).', { word: ETHER_WORD, strength: wildStrengthWords(null), edge: Math.round((wildRingLoot(1, null) - 1) * 100), heart: Math.round((wildRingLoot(WILD_RINGS, null) - 1) * 100) }),
   deathHold: () => t('sea.wild.deathHold', 'Past the Veil the dead wait two minutes.'),
   teleport: () => t('sea.wild.teleport', 'You cannot teleport into, out of, or across the open {word} Ocean. You must sail.', { word: ETHER_WORD }),
   // AUDIT SEA VENTURES C3, C6, C7: the mountains' words the sea said - a party's walk onto it, the zone gone while still

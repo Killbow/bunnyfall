@@ -8,7 +8,7 @@ import { cromwarkBlightEliteChance, cromwarkBlightLoot } from '../world/wild/cro
 import { CROMWARK_WARDKEEPER, CROMWARK_WARD_HP, CROMWARK_WARD_GLOW, CROMWARK_WARDED_GLOW, cromwarkWardSource } from '../world/wild/cromwarkWards.js';
 import { createCromwarkCombat } from '../world/wild/cromwarkCombat.js';
 import { applyMotion } from '../bestiary/motion.js';
-import { cromwarkPeace } from '../world/wild/cromwark.js';
+import { cromwarkPeace, CROMWARK_ENCOUNTER_CAP } from '../world/wild/cromwark.js';
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';
 import { ENEMY_BASICS, enemyEntityType, isClassEnemyId } from './enemyBasics.js';
 import { setupFoeLook } from './foeLook.js';
@@ -134,7 +134,7 @@ import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
 export const PEER_HIT_DMG_MAX = 10000;
 export const MAX_ACTIVE_ENCOUNTER_FOES = 8;
 export const WILD_PACK_MULT = 4;
-export const encounterCap = () => (wildHere() && !cromwarkPeace(wildZoneKind()) ? MAX_ACTIVE_ENCOUNTER_FOES * WILD_PACK_MULT : wildHere() && cromwarkPeace(wildZoneKind()) ? 25 : MAX_ACTIVE_ENCOUNTER_FOES);
+export const encounterCap = () => (wildHere() && !cromwarkPeace(wildZoneKind()) ? MAX_ACTIVE_ENCOUNTER_FOES * WILD_PACK_MULT : wildHere() && cromwarkPeace(wildZoneKind()) ? CROMWARK_ENCOUNTER_CAP : MAX_ACTIVE_ENCOUNTER_FOES);
 export const DEEP_PUPPETS_MAX = 32;
 const validDeepIds = (dz) => new Set(Array.isArray(dz) ? dz.slice(0, CELL_FRAME_RECORDS_MAX).filter((i) => Number.isInteger(i) && i >= 0 && i <= FOE_SEQ_MAX) : []);
 export const QUEST_PUPPETS_MAX = 24;
