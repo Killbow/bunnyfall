@@ -4,8 +4,11 @@ import { TELL, isElite } from './tells.js';
 import { kitFileOf } from '../bestiary/registry.js';
 
 export { BLOW, blowShapesOf, blowFamily, extraShapesOf, inBlow, laneOffsets, bossifyBlow, blowDimOf } from './blowShapes.js';
-import { BLOW, blowShapesOf, TELL_NEAR_M, TELL_NEAR_FLOOR, TELL_IRON_EXTRA, TELL_FEINT_FADE as FEINT_FADE } from './blowShapes.js';
+import { BLOW, blowShapesOf, blowFamily, TELL_NEAR_M, TELL_NEAR_FLOOR, TELL_IRON_EXTRA, TELL_FEINT_FADE as FEINT_FADE } from './blowShapes.js';
 export const BLOW_TIER_LEVEL = 10;
+// E1 (renaissance FOES-02): the level from which an ordinary foe throws blows, by family, so the first hours teach
+// reading a foe: beasts and brutes from level 1 (with longer wind-ups below TELL.YOUNG_LEVEL), blades from level 5.
+export const BLOW_TIER_BY_FAMILY = Object.freeze({ beast: 1, brute: 1, blade: 5 });
 export const BLOW_COOLDOWN_MIN = TELL.COOLDOWN.ordinary[0];
 export const BLOW_COOLDOWN_MAX = TELL.COOLDOWN.ordinary[1];
 export const BLOW_CHANCE = 1 / 10;
@@ -16,7 +19,8 @@ export const BLOW_STALE = 0.3;
 
 export function blowTier(entity) {
   if (!entity) return false;
-  return (entity.level ?? 0) >= BLOW_TIER_LEVEL || isElite(entity) || !!entity.champion || !!entity.revenant;
+  const tier = /** @type {any} */ (BLOW_TIER_BY_FAMILY)[blowFamily(entity.mobileType) ?? ''] ?? BLOW_TIER_LEVEL;
+  return (entity.level ?? 0) >= tier || isElite(entity) || !!entity.champion || !!entity.revenant;
 }
 export const throwsBlows = (entity) => (blowTier(entity) || !!kitFileOf(entity)) && blowShapesOf(entity.mobileType, entity).length > 0;
 

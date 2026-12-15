@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-15
+
+- Changed: Every creature now shows its heavy attacks before they land, the same way. Rats, imps, zombies, ghosts, liches, atronachs and all the Enemy Expansion monsters (wolves, goblins, lizard men, minotaurs, ogres and the rest) used to just swing; now they wind up with a shape on the ground you can step out of. Beasts and brutes do this from level 1 and armed foes from level 5 (before, only from level 10), and below level 5 their wind-ups are a little slower, so new characters can learn to read them.
+
 ## 2026-12-14
 
 - New: You can choose who may send you each kind of request: trades, duels, marriage proposals, party invites, friend requests, dice contests, touch gestures (such as a hug or a kiss) and journal pages. Each can come from everyone, from friends only, or from nobody (Roleplay tab, Friends and chat, "Who may ask me"). While your RP status is Busy or AFK, requests no longer pop up; the chat lists who asked once you are back. Trades and duels already under way carry on.

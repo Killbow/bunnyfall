@@ -2,7 +2,7 @@
 // Measures the telegraphed-blow and revenant balance targets with the real enemy AI, motor, and damage roll
 // against a scripted player, every fight seeded. Exits 1 when a target is missed.
 // Class enemies need ARENA2's CLASS*.CFG files.
-// Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud]
+// Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud] [--dex]
 import { MOD_SETTINGS, setModSetting, _resetModSettings } from '../src/mods/modSettings.js';
 import { setPref, getPref, _resetForTests } from '../src/ui/uiPrefs.js';
 import { setTacticsClock, resetTactics, noteLocalPlayer, windupStruck, LOCAL_TARGET } from '../src/ai/tactics.js';
@@ -71,10 +71,11 @@ export function makePlayer(weaponName, { level = 10, skill = 50, strength = 50, 
   return { entity, item, weaponType, swing: frame * MELEE_NUM_FRAMES.StrikeDown, hitAt: frame * HIT_FRAME_MELEE };
 }
 
-export function makeFoe(type, { elite = false } = {}) {
+export function makeFoe(type, { elite = false, level = null } = {}) {
   const basics = ENEMY_BASICS[type];
-  const entity = makeEnemyEntity(type, basics, null, 10);
+  const entity = makeEnemyEntity(type, basics, null, level ?? 10);
   if (elite) promoteEliteFoe(entity, { checkLevel: false });
+  else if (level != null) entity.level = level;   // E1: a young foe, below the old tier, as the first hours meet it
   else entity.level = Math.max(entity.level ?? 1, BLOW_TIER_LEVEL);
   const weight = enemyWeightClassicUnits(false, 'male', basics.weight ?? 0, entity.items ?? []);
   return { entity, weight, poise: poiseOf(entity, weight) };
@@ -83,7 +84,7 @@ export function makeFoe(type, { elite = false } = {}) {
 export const metalFor = (type) => Math.max(1, ENEMY_BASICS[type]?.minMetalToHit ?? -1);
 const METAL = Object.freeze({ 1: 'steel', 2: 'silver', 5: 'mithril' });
 
-export function fight({ type, weapon, elite = false, mode = 'trade', seconds = 30, seed = 1 }) {
+export function fight({ type, weapon, elite = false, level = null, mode = 'trade', seconds = 30, seed = 1 }) {
   const rand = seeded(seed);
   const was = Math.random, wasDf = getSeed();
   Math.random = rand;
@@ -93,7 +94,7 @@ export function fight({ type, weapon, elite = false, mode = 'trade', seconds = 3
   setTacticsClock(() => T);
   resetTactics(); resetBlows();
   try {
-    const foe = makeFoe(type, { elite });
+    const foe = makeFoe(type, { elite, level });
     const player = weapon ? makePlayer(weapon, { material: metalFor(type) }) : null;
     const ent = foe.entity;
     const { ai, atk } = foeMotor(ent);
@@ -191,6 +192,13 @@ export function massive(rolls = 20000) {
 }
 
 const FOES = [['Orc', M.Orc, false], ['Orc (elite)', M.Orc, true], ['Werewolf', M.Werewolf, false], ['Daedra Lord', M.DaedraLord, false], ['Giant', M.Giant, false]];
+// E1 (renaissance FOES-01/02): the dodge check also covers young foes, now throwing blows from level 1 or 5, and two
+// Enemy Expansion monsters when its tables are installed (their rows join ENEMY_BASICS then).
+const FAIR_EXTRA = () => [
+  ['Rat L1', M.Rat, false, 1], ['Giant L1', M.Giant, false, 1], ['Orc L5', M.Orc, false, 5],
+  ...(ENEMY_BASICS[262] ? [['DEX Wolf L1', 262, false, 1], ['DEX Wolf', 262, false, null]] : []),
+  ...(ENEMY_BASICS[282] ? [['DEX Ogre', 282, false, null]] : []),
+];
 
 export function measureAll({ fights = 1000, seconds = 30 } = {}) {
   const trade = [];
@@ -202,8 +210,8 @@ export function measureAll({ fights = 1000, seconds = 30 } = {}) {
     }
   }
   const fair = [];
-  for (const [name, type, elite] of FOES) {
-    const r = cell({ type, weapon: null, elite, mode: 'dodge', seconds }, fights);
+  for (const [name, type, elite, level] of [...FOES, ...FAIR_EXTRA()]) {
+    const r = cell({ type, weapon: null, elite, level, mode: 'dodge', seconds }, fights);
     fair.push({ foe: name, windups: r.windups + r.iron, hitsOnMe: r.hitsOnMe, hitsOut70: r.hitsOut70 });
   }
   const m = massive();
@@ -421,6 +429,7 @@ if (isMain(import.meta.url)) {
   const t0 = Date.now();
   const wantFeud = process.argv.includes('--feud'), wantTell = process.argv.includes('--tell');
   const onlyFeud = wantFeud && !wantTell, onlyTell = wantTell && !wantFeud;
+  if (process.argv.includes('--dex')) { const { installEnemyExpansion } = await import('../src/mods/enemyExpansion/dexInstall.js'); installEnemyExpansion({ on: true }); }
   const r = onlyFeud ? null : measureAll({ fights: arg('--fights', 1000), seconds: arg('--seconds', 30) });
   const fr = onlyTell ? null : measureFeud({ fights: arg('--fights', 1000) });
   if (process.argv.includes('--json')) console.log(JSON.stringify({ tell: r, feud: fr }, null, 2));

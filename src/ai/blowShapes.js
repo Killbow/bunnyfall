@@ -20,7 +20,20 @@ export const BLOW_FAMILY = Object.freeze(new Map([
   [4, BEAST], [5, BEAST], [6, BEAST], [9, BEAST], [14, BEAST], [20, BEAST], [34, BEAST], [40, BEAST], [8, BLADE],
   [16, BRUTE], [24, BRUTE], [27, BRUTE], [31, BRUTE], [36, BRUTE], [37, BRUTE], [22, BRUTE], [41, BRUTE],
   [7, BLADE], [12, BLADE], [15, BLADE], [19, BLADE], [28, BLADE], [30, BLADE], [25, BLADE], [26, BLADE], [29, BLADE], [42, BLADE],
+  // E1 (renaissance FOES-01): the classic monsters that had none. Casters fight in melee too; their spells' wind-ups are
+  // their own (FOES-04). The Horse (39) is never hostile.
+  [0, BEAST], [1, BEAST], [3, BEAST], [11, BEAST], [13, BEAST], [10, BLADE], [18, BLADE], [21, BLADE], [23, BLADE],
+  [2, BRUTE], [17, BRUTE], [32, BRUTE], [33, BRUTE], [35, BRUTE], [38, BRUTE],
+  // and Daggerfall Enemy Expansion's monsters, 256-290 (mods/enemyExpansion/dexNames.js), by body
+  [257, BEAST], [260, BEAST], [262, BEAST], [263, BEAST], [264, BEAST], [267, BEAST], [271, BEAST], [277, BEAST],
+  [278, BEAST], [280, BEAST], [281, BEAST], [283, BEAST], [287, BEAST], [288, BEAST],
+  [256, BLADE], [258, BLADE], [259, BLADE], [261, BLADE], [266, BLADE], [268, BLADE], [273, BLADE], [274, BLADE],
+  [275, BLADE], [285, BLADE],
+  [265, BRUTE], [269, BRUTE], [270, BRUTE], [272, BRUTE], [276, BRUTE], [279, BRUTE], [282, BRUTE], [284, BRUTE],
+  [286, BRUTE], [289, BRUTE], [290, BRUTE],
 ]));
+// The classic monsters that throw no blows, on purpose: the Horse is never hostile.
+export const BLOW_EXEMPT = Object.freeze(new Set([39]));
 export const BLOW_CASTERS = Object.freeze(new Set([128, 131, 132]));
 const NONE = 65535;
 function familyShapes(mobileType) {
@@ -36,9 +49,9 @@ export function blowFamily(mobileType) {
 }
 export const isElite = (ent) => ent?.eliteFoe === true || ent?.elite === true;
 export const wholeSet = (ent) => isElite(ent) || !!ent?.champion || !!ent?.revenant;
-const RING_KINDS = Object.freeze(new Set([16, 36, 37, 31]));
-const CHARGERS = Object.freeze(new Set([4, 5, 14, 8, 24]));
-const LEAPERS = Object.freeze(new Set([6, 9, 5, 28]));
+const RING_KINDS = Object.freeze(new Set([16, 36, 37, 31, 270, 272, 282, 284, 286]));
+const CHARGERS = Object.freeze(new Set([4, 5, 14, 8, 24, 269, 278]));
+const LEAPERS = Object.freeze(new Set([6, 9, 5, 28, 262, 263, 264, 280]));
 export function extraShapesOf(mobileType) {
   const out = [];
   if (RING_KINDS.has(mobileType)) out.push('ring');
