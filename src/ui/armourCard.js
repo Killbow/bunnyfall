@@ -7,7 +7,8 @@ import {
 import { createEquipTable } from '../characters/equipTable.js';
 import { computeEntityMods, entityArmorDisplayMod } from '../characters/entityMods.js';
 import { struckBodyPartTable } from '../combat/formulas.js';
-import { itemDamageLine, weaponDamageRange } from '../items/itemInfo.js';
+import { itemDamageLine } from '../items/itemInfo.js';
+import { shownWeaponRange } from './weaponDamageShown.js';
 import { itemIsIdentified } from '../trade/tradeModes.js';
 import { armorLabelValue } from './nativeInventory.js';
 import { lineComparison, lootRarityOn } from '../items/lootRarity.js';
@@ -71,10 +72,10 @@ export function wearComparison(entity, item) {
   let damage = null, hands = null;
   if (itemDamageLine(item) != null) {
     const rival = [table[slot], ...replaces].find((it) => it && itemDamageLine(it) != null);
-    if (rival) damage = { against: rival, before: weaponDamageRange(rival), after: weaponDamageRange(item) };
+    if (rival) damage = { against: rival, before: shownWeaponRange(entity, rival), after: shownWeaponRange(entity, item) };
     hands = [[t('cards.armour.rightHand', 'Right hand'), EQUIP_SLOTS.RightHand], [t('cards.armour.leftHand', 'Left hand'), EQUIP_SLOTS.LeftHand]].map(([label, s]) => {
       const held = table[s];
-      return { label, held, before: held && itemDamageLine(held) != null ? weaponDamageRange(held) : null, after: weaponDamageRange(item) };
+      return { label, held, before: held && itemDamageLine(held) != null ? shownWeaponRange(entity, held) : null, after: shownWeaponRange(entity, item) };
     });
   }
   const tableNow = struckBodyPartTable();

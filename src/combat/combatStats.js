@@ -170,6 +170,18 @@ function damageModel(ctx, swing, foe) {
   };
 }
 
+// One per-hit estimate for a weapon in this entity's hands (UX-01): the Stats page's headline swing against its first
+// reference foe, through the same damageModel, so the item card, the wear comparison and the Stats page agree.
+/** @returns {{ min: number, max: number, avg: number }} */
+export function weaponHitEstimate(entity, weapon, opts = {}) {
+  const modules = opts.modules ?? pcaaoModules();
+  const core = opts.core ? { overhaul: opts.core === 'overhaul', modules } : activeCore(modules);
+  const ctx = swingContext(entity, weapon, core);
+  const swing = SWING_MODS[ctx.isBow ? 'StrikeDown' : 'StrikeLeft'] ?? { damage: 0, toHit: 0 };
+  const d = damageModel(ctx, swing, referenceFoe(entity.level ?? 1, REFERENCE_FOES[0]));
+  return { min: d.min, max: d.max, avg: d.avg };
+}
+
 export function computeCombatStats(entity, opts = {}) {
   const modules = opts.modules ?? pcaaoModules();
   const core = opts.core ? { overhaul: opts.core === 'overhaul', modules } : activeCore(modules);

@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- Fixed: The damage on a weapon's card and in the "compared to what you hold" lines is now what the weapon really does per hit in your hands, the same number as the Stats page: it counts your strength and skill, rare weapons' damage bonuses, and the extra power of daggers, bows and crossbows. The weapon's bare range is still shown below as "Base". Before, daggers, bows and crossbows looked weaker than they are, and a "+N% damage" weapon looked like a plain one.
 - New: Settings, Accessibility, Screen flashes (Full, Reduced or Off) controls the red flash when you are hit, the red flicker at low health and the glow at the screen's edge. Reduced keeps a dim flash and only the slow flicker; Off shows none.
 - Fixed: "Reduced motion" now does what it says. Before, it only calmed windows and menus unless your system's own setting was on too: the HUD still blinked and pulsed, and the view still kicked, swayed and shook when you were hit or a spell landed. Now all of that stops, and the low-health heartbeat glow holds still.
 - Changed: The health bar's low-health warning and the heartbeat glow now start at the same point (30% health); before, they started at 25% and 30%.
