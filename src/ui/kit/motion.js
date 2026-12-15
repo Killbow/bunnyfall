@@ -5,6 +5,7 @@
 // data-ui-motion="reduced", every duration token is zero and play() resolves at once.
 
 import { getPref, onPrefChange } from '../uiPrefs.js';
+import { mountMotionMirror } from './motionMirror.js';
 
 export const MOTION_STYLE_ID = 'ui-kit-motion';
 export const MOTIONS = Object.freeze(['rise', 'fall', 'fade', 'fade-out', 'pop', 'press', 'shake', 'flash', 'gain', 'slide-in']);
@@ -63,6 +64,7 @@ export function mountMotion(doc = globalThis.document) {
     doc.head.append(st);
   }
   applyMotion(doc);
+  mountMotionMirror(doc);
   const mq = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
   if (!_watched.has(doc)) {
     _watched.add(doc);

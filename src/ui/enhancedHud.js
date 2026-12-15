@@ -74,6 +74,7 @@ import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
 import { createKitReadout, kitsView } from './hudKits.js';
 import { arrowCountLabel } from './hudArrows.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
+import { HURT_EDGE } from './hurtEdge.js';
 
 export const HUD_SCALE_MIN = 0.5;
 export const HUD_SCALE_MAX = 2;
@@ -446,7 +447,8 @@ const clipInset = (node, key, side) => {
   node.style.clipPath = v;
 };
 export { GHOST_HOLD, GHOST_RATE, stepGhost } from './barLoss.js';
-export const LOW_HEALTH_PCT = 25;
+// One low-health line for the HUD bar's pulse and the hurt edge's heartbeat (READ-03).
+export const LOW_HEALTH_PCT = HURT_EDGE.LOW_SHARE * 100;
 const ghosts = {};
 const foeSeen = new WeakMap();
 export const CHUNK_MIN_LOSS = 1.5;

@@ -4,6 +4,7 @@
 // damage a shield still takes, soak mods included (shieldAbsorbsLeft).
 import { stepGhost, chunkFrame } from './barLoss.js';
 import { shieldAbsorbsLeft } from '../characters/playerEntity.js';
+import { motionReduced } from './kit/motion.js';
 
 export const SHIELD_CHUNK_MIN_LOSS = 1.5;
 export const SHIELD_LAPSE_MS = 320;
@@ -73,7 +74,7 @@ export function shieldTime(seconds) {
 export const shieldSecondsLeft = (rounds, rps, sinceMs = 0) => (
   isNum(rounds) && isNum(rps) && rps > 0 ? Math.max(0, rounds / rps - Math.max(0, sinceMs) / 1000) : null);
 
-const reducedMotion = (doc) => { try { return !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; } };
+const reducedMotion = (doc) => { try { return motionReduced(doc); } catch { return false; } };
 const pctCss = (p) => `${Math.max(0, Math.min(100, p)).toFixed(1)}%`;
 
 export function createShieldBar(doc, track, label) {

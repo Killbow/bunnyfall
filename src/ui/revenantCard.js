@@ -7,6 +7,7 @@ import { requestFittedIcon, fittedImg } from './textureCanvas.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 import { sweepHudLayout } from './hudLayout.js';
 import { noteFirstUse } from './tutorials.js';
+import { motionReduced } from './kit/motion.js';
 
 export const REVENANT_CARD_STYLE_ID = 'revenant-card-css';
 export const REVENANT_STACK_ID = 'revenant-cards';
@@ -145,7 +146,7 @@ body .rvncard .rvncard-sr {
 `;
 
 const reducedMotion = () => {
-  try { return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
+  try { return motionReduced(); } catch { return false; }
 };
 const docOf = () => (typeof document === 'undefined' ? null : document);
 

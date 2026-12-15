@@ -1029,8 +1029,8 @@ export const FEATURES = Object.freeze([
     id: 'near-death-warning',
     group: 'interface',
     get title() { return t('features.nearDeathWarning.title', 'Near Death Warning'); },
-    get note() { return t('features.nearDeathWarning.note', 'The screen pulses as your health gets low: slowly below 40%, fast below 20%. On by default in '
-      + 'Daggerfall Unity.'); },
+    get note() { return t('features.nearDeathWarning.note2', 'The screen flickers red when you are hit below 40% health, and below 20% it keeps pulsing slowly '
+      + 'after the flicker. On by default in Daggerfall Unity. Accessibility, Screen flashes softens or stops it.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['classic']),
     control: Object.freeze({ store: 'settings', key: 'Enhancements/NearDeathWarning' }),

@@ -5,6 +5,7 @@ import { buildGrimoireArt, grimoireFontUrl, grimoireImg, artVar, FRAME_ART, nati
   VIAL_CUT, DIAL_ICONS, dialIconSize, dialArtName, grimoireDeskUrl } from './grimoireArt.js';
 import { getPref, setPref } from './uiPrefs.js';
 import { themeFamily, dressOption, registerDecoration, THEME_STYLE_ID } from './theme/themeManager.js';
+import { motionReduced } from './kit/motion.js';
 
 export const GRIMOIRE_DRESS = 'grimoire';
 export const G = ':root[data-plus-dress="grimoire"]';
@@ -264,7 +265,7 @@ export function markGrimoireSurfaces(root) {
 
 export const UNROLL_BEAT_MS = 250;
 const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
-const reducedMotion = (doc) => !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+const reducedMotion = (doc) => motionReduced(doc);
 let _scrollGoneAt = -Infinity;
 export function noteGrimoireRemoved(node) {
   if (node?.matches?.(UNROLL_SEL) || node?.querySelector?.(UNROLL_SEL)) _scrollGoneAt = nowMs();
@@ -1248,6 +1249,7 @@ ${G} .wb-boss-mark { top: 0; bottom: 0; width: ${px(1, 'gq')}; background: rgba(
 ${G} .wb-boss-name { color: ${T.yellow}; letter-spacing: 0.02em; text-transform: none;
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
 @media (prefers-reduced-motion: no-preference) { ${G} .wb-boss-bar.low .wb-boss-track { animation: grim-vlow 0.9s steps(1, end) infinite; } }
+${G}[data-ui-motion="reduced"] .wb-boss-bar.low .wb-boss-track { animation: none; }
 
 /* THE REVENANT'S CARD - GRIM4 (Dudey: "the revenant window isnt readable"): a card on the tan scroll is written in the
    pack's ink, flat - the stack's hard dark shadow (meant for words over the world) under every letter doubled each one

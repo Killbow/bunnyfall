@@ -1,6 +1,7 @@
 // Camera recoil when the player takes damage, ported from Daggerfall Unity's CameraRecoiler.
 import { getInt } from '../platform/settings.js';
 import { clampPitch } from './pitchLimit.js';
+import { motionReduced } from '../ui/kit/motion.js';   // Reduced motion: no recoil sway (READ-02)
 
 export const BASE_MAX_RECOIL_SEVERITY = 50;
 export const MIN_PERCENT_THRESHOLD = 0.02;
@@ -32,7 +33,7 @@ export class CameraRecoiler {
 
   /** @returns {boolean} */
   update(dt, cam, { healthLost = 0, healthLostPercent = 0, paused = false,
-    setting = getInt('Controls', 'CameraRecoilStrength', 0, 4), rolls = Math.random } = {}) {
+    setting = motionReduced() ? 0 : getInt('Controls', 'CameraRecoilStrength', 0, 4), rolls = Math.random } = {}) {
     cam.pitch += this.applied[0] * DEG;
     cam.yaw -= this.applied[1] * DEG;
     this.applied = [0, 0];

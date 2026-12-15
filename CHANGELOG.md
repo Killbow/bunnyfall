@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: Settings, Accessibility, Screen flashes (Full, Reduced or Off) controls the red flash when you are hit, the red flicker at low health and the glow at the screen's edge. Reduced keeps a dim flash and only the slow flicker; Off shows none.
+- Fixed: "Reduced motion" now does what it says. Before, it only calmed windows and menus unless your system's own setting was on too: the HUD still blinked and pulsed, and the view still kicked, swayed and shook when you were hit or a spell landed. Now all of that stops, and the low-health heartbeat glow holds still.
+- Changed: The health bar's low-health warning and the heartbeat glow now start at the same point (30% health); before, they started at 25% and 30%.
 - Changed: Spell effects on you now show the time left in seconds or minutes ("20s", "3m") instead of rounds, and their tooltip says "About 20s left". Harmful effects (drains, damage over time, paralysis, silence, slowing) are marked as harmful even when you cast them yourself, and every harmful effect has a notch cut in its top-left corner, so you can tell them apart without relying on colour.
 - New: An "Abilities" key opens your combat abilities directly (Controls, Magic; it has no key until you pick one). The Spellbook now opens on the page you used last, and a character with no spells starts on the Abilities page.
 - New: Character creation has a "Spend for me" button on the attributes and skills pages. It hands out the points you have left, one at a time to the lowest value, the way level-ups do; you can still move them after.
