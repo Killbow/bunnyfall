@@ -2161,7 +2161,7 @@ function portRowsInterface({ pause = false } = {}) {
 }
 
 function spireAccessRows() {
-  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note2', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking, and the view no longer kicks, sways or shakes when you are hit or a spell lands. Your system’s reduced-motion setting does the same.'));
+  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note2', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking. The view no longer kicks, sways or shakes when you are hit. Your system’s reduced-motion setting does the same.'));
   const flashes = choiceRow('screenFlashes', t('menu.access.flashes.name', 'Screen flashes'), t('menu.access.flashes.note', 'The red flash when you are hit, the flicker at low health and the glow at the screen’s edge. Reduced keeps a dim flash and a slow flicker only; Off shows none of them.'),
     [['full', t('menu.access.flashes.full', 'Full')], ['reduced', t('menu.access.flashes.reduced', 'Reduced')], ['off', t('menu.access.flashes.off', 'Off')]]);
   if (flashes?.dataset) { flashes.dataset.opt = 'screenFlashes'; flashes.dataset.pref = 'screenFlashes'; }

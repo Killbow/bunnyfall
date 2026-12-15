@@ -90,4 +90,5 @@ test('the arrow count shows beside a held bow, conjured arrows first', () => {
 test('the HUD\'s main-hand cell carries the arrow count', () => {
   const src = readFileSync(ROOT + 'src/ui/enhancedHud.js', 'utf8');
   assert.match(src, /count: arrows \? arrows\.text : null/);
+  assert.match(src, /drawArrowRead\(view\.main \? arrowCountLabel\(vitals, opts\.weaponSheathed \?\? false\) : null, off \|\| hb\);/, 'and under the crosshair without the diamond');
 });

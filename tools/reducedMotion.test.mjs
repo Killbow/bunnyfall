@@ -36,13 +36,13 @@ test('the mirror copies every reduced-motion rule under the switch, and nothing 
     { get cssRules() { throw new Error('cross-origin'); } },
   ];
   const css = mirrorReducedCss(sheets);
-  assert.match(css, /^:root\[data-ui-motion="reduced"\] \.hud-vital\.low \.hud-track \{ animation: none; \}/m);
-  assert.match(css, /:root\[data-ui-motion="reduced"\]\[data-plus-dress="grimoire"\] \.hud-chunk, :root\[data-ui-motion="reduced"\] \.a:is\(\.b, \.c\)/);
+  assert.match(css, /^:root\[data-ui-motion="reduced"\]:root \.hud-vital\.low \.hud-track \{ animation: none; \}/m);
+  assert.match(css, /:root\[data-ui-motion="reduced"\]:root\[data-plus-dress="grimoire"\] \.hud-chunk, :root\[data-ui-motion="reduced"\]:root \.a:is\(\.b, \.c\)/);
   assert.match(css, /@keyframes hitnum-still/);
   assert.match(css, /inside-supports/, 'rules inside @supports are found');
   assert.doesNotMatch(css, /infinite/, 'the moving rule is not copied');
   assert.doesNotMatch(css, /width: 1px/, 'other media are not copied');
-  assert.equal(underReduced('html .a, .b'), ':root[data-ui-motion="reduced"] .a, :root[data-ui-motion="reduced"] .b');
+  assert.equal(underReduced('html .a, .b'), ':root[data-ui-motion="reduced"]:root .a, :root[data-ui-motion="reduced"]:root .b');
 });
 
 test('Reduced motion stops shakes, kicks and recoil', () => {

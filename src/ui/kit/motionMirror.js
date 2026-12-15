@@ -1,11 +1,12 @@
 // The in-game Reduced motion switch for every sheet (READ-02). Sheets write their still versions under
 // @media (prefers-reduced-motion: reduce), which only the system setting opens. This copies each such rule under
 // :root[data-ui-motion="reduced"] (set by motion.js for the switch or the system), into one sheet kept in step as
-// sheets are added. The copies are inert while the attribute is off, so they are kept whatever the switch says.
+// sheets are added. The copies are inert while the attribute is off, so they are kept whatever the switch says; the
+// doubled :root makes each copy outrank its moving original whatever order the sheets stand in.
 import { mountSheet } from './kitCss.js';
 
 export const MOTION_MIRROR_ID = 'ui-kit-motion-mirror';
-const ON = ':root[data-ui-motion="reduced"]';
+const ON = ':root[data-ui-motion="reduced"]:root';
 const REDUCE = /prefers-reduced-motion:\s*reduce/;
 
 /** One selector list with the switch in front of each selector. */
@@ -55,20 +56,22 @@ export function mirrorReducedCss(sheets) {
 }
 
 const _mounted = new WeakSet();
+const isSheet = (n) => n?.nodeName === 'STYLE' || (n?.nodeName === 'LINK' && /stylesheet/i.test(n.rel ?? ''));
 export function mountMotionMirror(doc = globalThis.document) {
   if (!doc?.head || _mounted.has(doc)) return;
   _mounted.add(doc);
   mountSheet(MOTION_MIRROR_ID, '', doc);
   const st = doc.getElementById(MOTION_MIRROR_ID);
   if (!st) return;
-  let owed = false;
-  const rebuild = () => { owed = false; const css = mirrorReducedCss(doc.styleSheets); if (st.textContent !== css) st.textContent = css; };
+  let timer = null;
+  const rebuild = () => { timer = null; const css = mirrorReducedCss(doc.styleSheets); if (st.textContent !== css) st.textContent = css; };
   rebuild();
   const MO = doc.defaultView?.MutationObserver;
   if (!MO) return;
+  // Only a sheet added to the head is news: never the mirror itself, never text changing inside a sheet (some HUD
+  // sheets are rewritten every frame), and the mirror never moves, so no other keeper of the head is woken by it.
   new MO((list) => {
-    if (owed || list.every((m) => m.target === st)) return;
-    owed = true;
-    (doc.defaultView.requestAnimationFrame ?? setTimeout)(rebuild);
-  }).observe(doc.head, { childList: true, subtree: true, characterData: true });
+    if (timer != null || !list.some((m) => [...m.addedNodes].some((n) => n !== st && isSheet(n)))) return;
+    timer = (doc.defaultView.setTimeout ?? setTimeout)(rebuild, 250);
+  }).observe(doc.head, { childList: true });
 }

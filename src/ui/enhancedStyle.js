@@ -4147,7 +4147,7 @@ ${paceControlsCss('tview')}
 .hud-qcell.sheathed { opacity: 0.5; }
 .hud-qcell.ghost .hud-qicon, .hud-qcell.ghost .hud-qinit { filter: grayscale(1); opacity: 0.4; }
 .hud-qcell.ghost .hud-qcount { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
-.hud-qcount.conjured { color: var(--ui-info); }
+.hud-qcount.conjured, .hud-arrowcount.conjured { color: var(--ui-info); }
 .hud-qcell.socket .hud-qframe { background: rgba(125,116,96,0.35); }
 .hud-qcell.socket .hud-qbody, .hud-qcell.socket .hud-qcount { display: none; }
 /* THE TAGS, at the diamond's four outer points: the keyboard key in

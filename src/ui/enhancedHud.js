@@ -635,7 +635,10 @@ function build(doc) {
   const opp = createOpportunistReadout(doc);   // short blade seals and afterimages
   const kits = createKitReadout(doc);          // the other weapon families' counters
   const counters = el('div', 'hud-counters');
-  counters.append(opp.el, kits.el);
+  // The arrows left, under the crosshair while the quick diamond is not drawn (hotbar mode, quick slots off).
+  const arrowRead = el('span', 'hud-opp-row hud-arrowcount');
+  arrowRead.style.display = 'none';
+  counters.append(opp.el, kits.el, arrowRead);
   reticle.append(cross, guardBars, centreWord, stealth, counters);
   root.append(reticle);
 
@@ -750,7 +753,7 @@ function build(doc) {
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
     breath, breathFill, grip, gripFill, gripLabel, vitaeBar, vitaeFill, vitaeLabel, readied, reticle, cross, centreWord, cornerWord,
     stealth, stealthWord, opp, kits,
-    quick, quickCells: cells, quickTags: tags, hotDock, gemDock,
+    quick, quickCells: cells, quickTags: tags, hotDock, gemDock, arrowRead,
     spellChip: { chip: spellChip, tag: spellTag, img: spellGlyph, text: spellText, name: spellName, icon: spellIcon } };
 }
 
@@ -1382,6 +1385,7 @@ function drawQuickslots(vitals, opts) {
   }
   // Above the early return: the caption keeps the spell chip when the diamond is off.
   drawSpellChip(view, tags.spell);
+  drawArrowRead(view.main ? arrowCountLabel(vitals, opts.weaponSheathed ?? false) : null, off || hb);
   if (off || hb) return;
   const pct = (c) => (Number.isFinite(c) ? String(Math.round(c)) : '');
   const m = view.main, o = view.off;
@@ -1465,6 +1469,15 @@ const setPowerChips = (vitals) => {
 let _techChips = null;
 export function setHudTechniqueChips(fn) { _techChips = typeof fn === 'function' ? fn : null; }
 const techniqueChips = (vitals) => { try { return _techChips?.(vitals) ?? []; } catch { return []; } };
+
+function drawArrowRead(arrows, shown) {
+  const text = shown && arrows ? t('hud.arrowsLeft', '{n} arrows', { n: arrows.text }) : '';
+  if (last.arrowRead === `${text}|${arrows?.conjured ? 1 : 0}`) return;
+  last.arrowRead = `${text}|${arrows?.conjured ? 1 : 0}`;
+  parts.arrowRead.textContent = text;
+  parts.arrowRead.style.display = text ? '' : 'none';
+  parts.arrowRead.classList.toggle('conjured', !!arrows?.conjured);
+}
 
 function quickCell(part, slot, s) {
   const cls = part.cell.classList;
