@@ -5,6 +5,7 @@ domain: combat
 kind: subcard
 parent: arrow-flight-and-conjured-arrows
 files:
+  - src/ui/enhancedHud.js
   - src/combat/bowDraw.js
   - src/combat/balance/ranged.js
   - src/combat/playerWeapon.js
@@ -22,6 +23,7 @@ related:
   - royal-ballista-flight-and-burst
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
+  - "The full-draw flash shows on both HUDs: the classic crosshair (hudCrosshair.js) and the enhanced reticle's `flash` class (enhancedHud.js reticleState)."
   - "A Short or Long Bow shot is priced by its draw whenever Roleplay & Realism advanced archery is on (forced online): `drawPriced` in `bowDraw.js`."
   - "The RR damage ramp ends at `RANGED.DRAW.fullDrawMs` (500 ms, 8 ticks); its accuracy bands are unchanged."
   - "A draw-priced bow keeps `RANGED.DRAW.recovery` (0.9) of the classic recovery; the crossbow recovers at x`CROSSBOW_COOLDOWN_MULT` (2.4) and pays no draw."

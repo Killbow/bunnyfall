@@ -5,6 +5,8 @@ domain: combat
 kind: subcard
 parent: feud-telegraphs-and-revenants
 files:
+  - src/ui/enhancedStyle.js
+  - src/ui/enhancedHud.js
   - src/combat/shieldGuard.js
   - src/combat/balance/defence.js
   - src/combat/weaponRig.js
@@ -47,6 +49,6 @@ telegraphed blows cost more, red hatched ones twice as much. At zero poise the g
 Raising the guard just before a blow lands parries it: for 0.2 s after a raise (if the guard had been down at least
 0.5 s), a blow does no harm and its attacker is held for a second. Iron blows cannot be parried.
 
-The crosshair shows two bars while the guard is up, bright while the parry window is open. `tools/tellDuel.mjs
+Two bars beside the crosshair (both HUDs; the enhanced one as the reticle's `guard` and `parry` classes) show the guard, bright while the parry window is open. `tools/tellDuel.mjs
 --guard` measures both against real telegraphing foes; the design note is
 `docs/renaissance/work/F3-active-defence.md`.

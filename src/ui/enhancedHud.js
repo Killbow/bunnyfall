@@ -52,7 +52,7 @@ import { setIdOf, setById } from '../items/sigilSets.js';
 import { controllerLook } from '../player/lookFilter.js';
 import { bindings } from './input.js';
 import { FOE_ICON_MODES, foeIconsMode, foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
-import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL } from './hudCrosshair.js';
+import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL, crosshairFlashing, crosshairGuard } from './hudCrosshair.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { tickHudLayout, hudArranging } from './hudLayout.js';
 import { bindHudTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
@@ -621,6 +621,7 @@ function build(doc) {
 
   const reticle = el('div', 'hud-reticle');
   const cross = el('i', 'hud-cross');
+  const guardBars = el('i', 'hud-guardbars');   // F3: the raised shield guard
   const centreWord = el('span', 'hud-modeword hud-modecentre');
   const stealth = el('div', 'hud-stealth');
   const stealthEye = el('i', 'hud-stealtheye');
@@ -631,7 +632,7 @@ function build(doc) {
   const kits = createKitReadout(doc);          // the other weapon families' counters
   const counters = el('div', 'hud-counters');
   counters.append(opp.el, kits.el);
-  reticle.append(cross, centreWord, stealth, counters);
+  reticle.append(cross, guardBars, centreWord, stealth, counters);
   root.append(reticle);
 
   const quick = el('div', 'hud-quick');
@@ -1051,6 +1052,10 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     parts.cornerWord.textContent = showCorner ? label : '';
     parts.cornerWord.style.display = showCorner ? '' : 'none';
   }
+  // F4's full-draw flash and F3's guard (hudCrosshair.js), drawn on the reticle as classes.
+  const guard = crosshairGuard();
+  const rs = reticleState(crosshairFlashing(), guard.up, guard.parry);
+  if (last.reticleState !== rs) { last.reticleState = rs; parts.reticle.className = `hud-reticle${rs}`; }
 
   const stealth = opts.stealth === STEALTH_HIDDEN || opts.stealth === STEALTH_DETECTED ? opts.stealth : null;
   if (last.stealth !== stealth) {
@@ -1066,6 +1071,9 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawStatus(vitals, opts, live);
   drawTemp(vitals, live);
 }
+
+/** The reticle's state classes: ' flash' at a full draw, ' guard' with the shield raised, ' parry' in its window. */
+export const reticleState = (flash, guardUp, parry) => `${flash ? ' flash' : ''}${guardUp ? ' guard' : ''}${guardUp && parry ? ' parry' : ''}`;
 
 export const HUD_CALM_PREF = 'hudCalm';
 export const HUD_RATES_PREF = 'hudVitalRates';

@@ -149,3 +149,12 @@ test('in the real weapon rig, the Guard action raises the shield, and a swing lo
   b.step(1);
   assert.equal(guardState().up, false, 'the swing lowers the guard');
 });
+
+test('the enhanced HUD reticle carries the full-draw flash and the guard as classes', async () => {
+  const { reticleState } = await import('../src/ui/enhancedHud.js');
+  assert.equal(reticleState(false, false, false), '');
+  assert.equal(reticleState(true, false, false), ' flash');
+  assert.equal(reticleState(false, true, false), ' guard');
+  assert.equal(reticleState(false, true, true), ' guard parry');
+  assert.equal(reticleState(false, false, true), '', 'no parry mark without the guard');
+});
