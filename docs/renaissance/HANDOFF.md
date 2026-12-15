@@ -1,7 +1,8 @@
 # Handoff
 
 Where the gameplay renaissance stands. Read first; update before a session ends or the context is compacted.
-Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged to main).
+Branch: `claude/peaceful-fermi-tbhh80` (pushed). Work up to RP4 merged to main through PR #474 (2026-12-15); E1, F4,
+E2 and F3 are on the branch only, not merged.
 
 ## Completed
 
@@ -19,6 +20,10 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 | Roleplay and Storyforge Phase 0 | Six audits reconciled into ROLEPLAY.md and STORYFORGE.md, roadmap rows RP1-RP17 and SF1-SF5+, decisions D-8..D-15 | |
 | SF1 Storyforge capability law | `src/net/storyforge/sfCapabilityLaw.js`: project-scoped capabilities, no staff implied, no escalation | `tools/sfCapability.test.mjs`; card `storyforge-project-capabilities` |
 | SF3 Storyforge adventure rooms | `src/net/storyforge/adventureRoom.js`; relay entry refuses every `adv:` key until a room brain exists | `tools/adventureRoom.test.mjs` drives the real entry (fails without the line); card `storyforge-adventure-rooms`. Needs a relay deploy |
+| E1 telegraph coverage | Every classic and Enemy Expansion monster has a blow family (Horse exempt); beasts and brutes from level 1, blades from 5; young foes wind up 1.2x slower | `tools/blowCoverage.test.mjs`; `tellDuel --tell --dex` FAIR held |
+| F4 full-draw cue | Bow full draw plays a creak and flashes the crosshair on both HUDs; shield widget recoil on by default | `tools/fullDrawCue.test.mjs`, `tools/benchFullDraw.test.mjs`; flash seen in the browser |
+| E2 spell wind-ups | With Enhanced AI, a cast decision winds up as a lane (`cast` move, `MOVE_WIRE[2]`) and is released on landing; a stagger, knockback or lost target cancels it, no magicka spent | `tools/castTell.test.mjs` (10 mutations caught). Not seen with two clients or in the browser |
+| F3 shield guard and parry | `Guard` action (Mouse3) raises a held shield: keep by shield, fatigue and poise costs, guard break; 0.2 s parry window holds the attacker; guard bars on the reticle | `tools/shieldGuard.test.mjs`, `tools/guardDuel.test.mjs` (18 mutations caught); `tellDuel --guard` (guard keeps 0.33-0.5, parry 0-0.2); guard raised from a real Mouse3 press in the browser |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
 ## Active tasks
@@ -57,6 +62,8 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 
 ## Test status
 
+- Full suite 2026-12-15 after F3: 3439 tests, 3437 pass, 2 fail (`cavernBudget.test.mjs`, both wall-clock tests under
+  8-way parallel load; they pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-14 after tips: 3387 tests, 3352 pass, 0 fail, 35 skipped. At baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
   wall-clock tests that fail under parallel load and pass alone; roadmap T2), 36 skipped.
 - New tests in this initiative pass: mainSpine, swingRecovery, chargenKeys, dodgeSetting, combatPreview, rpBlock,
@@ -67,6 +74,10 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
 ## Unresolved blockers
 
 - Browser timing tests are not possible at the container's frame rate; use the bench.
+- F3 online: a parried puppet foe (another client's) is not held; that needs a message to its owner. The blow is still
+  taken whole. The touch layout and gamepads have no Guard button by default (bindable on a gamepad).
+- `tellDuel --tell` MASSIVE was already missed on main (worst 1.777); not touched by this work.
+- `tools/guardWallClimb.test.mjs` (roof jumps) fails now and then on main too.
 - The codex MCP server does not connect in this session; `npm run codex -- <cmd>` works.
 
 ## Next steps
@@ -81,4 +92,6 @@ Branch: `claude/peaceful-fermi-tbhh80` (pushed; no pull request; nothing merged 
    the Roleplay tab; `tools/reach.test.mjs` (11 mutations caught). Not yet tried with two live clients.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
-5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E1, E3, E5, F1, F2, F4, L3, L5).
+5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
+6. E1, F4, E2 and F3 are done on the branch: a pull request and merge need the owner's go-ahead. Worth a look with
+   two clients first: E2's lane on a peer's screen, and F3's parry against a puppet foe.
