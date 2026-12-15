@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: The 3D World Map now shows the landmarks you have reached and the hidden bosses you have found, as the old map did. They have their own layer, "Landmarks found", under Getting around.
 - Fixed: The warnings when you enter the reach of Cromwark and the open Eltheric Ocean now tell the truth. Cromwark's creatures are not "four times as strong" and there is no purple haze: they keep their full strength whatever your level, up to 25 roam at once, and their champions can appear at any level. On the Eltheric Ocean enemies have 5 to 8 times their usual health and hit 5 to 6.5 times as hard, more the further out you sail, and each band you cross now says how strong its enemies are.
 - Fixed: The damage on a weapon's card and in the "compared to what you hold" lines is now what the weapon really does per hit in your hands, the same number as the Stats page: it counts your strength and skill, rare weapons' damage bonuses, and the extra power of daggers, bows and crossbows. The weapon's bare range is still shown below as "Base". Before, daggers, bows and crossbows looked weaker than they are, and a "+N% damage" weapon looked like a plain one.
 - New: Settings, Accessibility, Screen flashes (Full, Reduced or Off) controls the red flash when you are hit, the red flicker at low health and the glow at the screen's edge. Reduced keeps a dim flash and only the slow flicker; Off shows none.
