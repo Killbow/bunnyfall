@@ -49,6 +49,16 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | E5 | FOES-08 (D-7 a): raid species and leader by encounter level | ready | - | A level-3 party meets no elite Warlord | raid roll test across levels |
 | E6 | Bestiary fight profiles keyed by creature id (`src/bestiary/profiles.js`), six archetypes | design | E1 | Brute, Duelist, Pack hunter, Caster, Swarm, Stalker each behave distinctly in `tellDuel` | harness report |
 
+### Co-op combat moves (owner request 2026-12-15; design in [work/COOP-combat.md](work/COOP-combat.md))
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| C1 | `COOP` balance table; motor `throwLaunch` with the fall cap at the launch height | design (note written) | F3 | A launch landing level takes no fall damage; far below, a fall from the launch height | bench test |
+| C2 | Cover: the holder's guard bits in the pose, a `shield-cover` guard registrant on the ally, the cost to the holder | design | C1 | An ally behind a raised shield keeps the shield's share of a melee blow; the holder pays its poise | two-client node test |
+| C3 | Springboard off a braced party mate | design | C1 | A braced base launches the jumper higher; no extra fall damage | bench test; two clients |
+| C4 | Throw a consenting party or Company member (`coop` frame, `mayReach`, hazard check) | owner (D-16) | C1 | Every consent rule refuses on the thrown client; a hazard ahead refuses | two-client node test |
+| C5 | Two-client browser check of C2-C4; changelog | design | C2-C4 | Each move seen on both screens | browser probe |
+
 ## Phase 4: interface
 
 | ID | Item | Status | Depends | Acceptance | Verification |

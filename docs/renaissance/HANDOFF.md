@@ -1,8 +1,8 @@
 # Handoff
 
 Where the gameplay renaissance stands. Read first; update before a session ends or the context is compacted.
-Branch: `claude/peaceful-fermi-tbhh80` (pushed). Work up to RP4 merged to main through PR #474 (2026-12-15); E1, F4,
-E2 and F3 are on the branch only, not merged.
+Branch: the current `claude/combat-depth-coop-*` branch, from main after PR #475 (E1, F4, E2, F3 merged). F1, F2, the
+puppet parry, Guard on touch, R2 and the co-op design note are on this branch only, not merged.
 
 ## Completed
 
@@ -24,6 +24,12 @@ E2 and F3 are on the branch only, not merged.
 | F4 full-draw cue | Bow full draw plays a creak and flashes the crosshair on both HUDs; shield widget recoil on by default | `tools/fullDrawCue.test.mjs`, `tools/benchFullDraw.test.mjs`; flash seen in the browser |
 | E2 spell wind-ups | With Enhanced AI, a cast decision winds up as a lane (`cast` move, `MOVE_WIRE[2]`) and is released on landing; a stagger, knockback or lost target cancels it, no magicka spent | `tools/castTell.test.mjs` (10 mutations caught). Not seen with two clients or in the browser |
 | F3 shield guard and parry | `Guard` action (Mouse3) raises a held shield: keep by shield, fatigue and poise costs, guard break; 0.2 s parry window holds the attacker; guard bars on the reticle | `tools/shieldGuard.test.mjs`, `tools/guardDuel.test.mjs` (18 mutations caught); `tellDuel --guard` (guard keeps 0.33-0.5, parry 0-0.2); guard raised from a real Mouse3 press in the browser |
+| F1 bow press kept | With BowDrawback on, a press during the bow's recovery draws on the first legal frame while held | `tools/inputBuffer.test.mjs` (mutations caught) |
+| F2 melee press buffer | `attackInput` latches a press edge; a refused press waits `MELEE_PRESS_BUFFER_S` (0.2 s), one deep | `tools/inputBuffer.test.mjs`, a sub-frame click through the real rig on the bench (12 mutations caught) |
+| F3 puppet parry | `src/combat/parryRelay.js`: the defender asks the owner (`hd`, `wn`); the owner checks its own blow (landed, at that peer, not iron, once, in reach) and holds; `blowWire` streams holds as `ws: 1` | `tools/puppetParry.test.mjs`, two clients through the real exterior pool (15 mutations caught). Dungeon lanes not covered by a node test |
+| F3 touch Guard | Raise shield can be put on a touch corner button | `tools/touchGuard.test.mjs` |
+| R2 danger palette | `src/render/dangerPalette.js`: Danger colors and fill reach foe telegraphs and gate bosses | `tools/dangerPalette.test.mjs` (11 of 12 mutations; the survivor is harmless), `tools/dangerPaletteProbe.mjs` in the browser (fails without) |
+| Co-op design | `work/COOP-combat.md`, roadmap C1-C5, decision D-16 | Waits for the owner's consent answers before C4 |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
 ## Active tasks
@@ -62,6 +68,8 @@ E2 and F3 are on the branch only, not merged.
 
 ## Test status
 
+- Full suite 2026-12-15 on this branch: 3462 tests, 3459 pass, 3 fail (`cavernBudget.test.mjs` two, `cavernMesh.test.mjs`
+  "quick to mesh": wall-clock tests under 8-way load; all pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-15 after F3: 3439 tests, 3437 pass, 2 fail (`cavernBudget.test.mjs`, both wall-clock tests under
   8-way parallel load; they pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-14 after tips: 3387 tests, 3352 pass, 0 fail, 35 skipped. At baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
@@ -74,8 +82,10 @@ E2 and F3 are on the branch only, not merged.
 ## Unresolved blockers
 
 - Browser timing tests are not possible at the container's frame rate; use the bench.
-- F3 online: a parried puppet foe (another client's) is not held; that needs a message to its owner. The blow is still
-  taken whole. The touch layout and gamepads have no Guard button by default (bindable on a gamepad).
+- Gamepads have no default Guard button: every face button, bumper and trigger is taken (bindable in Controls).
+  Choosing one to give up is a design call for the owner.
+- `tools/foeTelegraphProbe.mjs` and `tools/gateTelegraphProbe.mjs` fail on main: they serve raw files, and the import
+  graph now reaches `import.meta.glob` (vite only). `tools/dangerPaletteProbe.mjs` uses the vite runner instead.
 - `tellDuel --tell` MASSIVE was already missed on main (worst 1.777); not touched by this work.
 - `tools/guardWallClimb.test.mjs` (roof jumps) fails now and then on main too.
 - The codex MCP server does not connect in this session; `npm run codex -- <cmd>` works.
@@ -93,5 +103,8 @@ E2 and F3 are on the branch only, not merged.
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
-6. E1, F4, E2 and F3 are done on the branch: a pull request and merge need the owner's go-ahead. Worth a look with
-   two clients first: E2's lane on a peer's screen, and F3's parry against a puppet foe.
+6. Co-op combat: the owner answers D-16 (who may throw whom). C1 (motor launch and fall cap), C2 (cover) and C3
+   (springboard) can start once the owner agrees with the note; C4 (throw) waits for D-16.
+7. Remaining combat items: E3 (Vaskarra marks), E5 (raid level), E4 and E6 designs. Seen with two live clients still
+   to do: E2's lane, the puppet parry's hold.
+8. This branch needs the owner's go-ahead for a pull request and a merge.
