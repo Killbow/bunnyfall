@@ -442,7 +442,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
   const glowOf = (item) => (item && item === heldFor ? heldGlow : spriteGlow(item));
   const heldGlowNow = () => { if (playerWeapon.weapon !== heldFor) askHeld(); return heldGlow; };
   const heldType = (item) => (glowOf(item) ? plainWeaponType(weaponTypeForItem(item)) : weaponTypeForItem(item));
-  let _dx = 0, _dy = 0, _held = false;
+  let _dx = 0, _dy = 0, _held = false, _pressLatched = false;
   let _hookFrame = 0;
   let _hooking = false;
   // Load the hook frames once a hook is carried, so the first throw has art to draw.
@@ -629,6 +629,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       // The latch mirrors the live button, so a release while sheathed still counts.
       const pressed = held && !_held;
       _held = held;
+      if (pressed) _pressLatched = true;   // FEEL-03: a click released before the next frame still counts
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0) return;
       if (pressed && playerWeapon.machine.isBow && abilityRigBusy(entity, _techRig)) {
         requestBasicAttack(entity, _techRig, () => {
@@ -746,16 +747,20 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       const strike = (!abilityBusy || !playerWeapon.machine.isBow) && !tc.blocked && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
         ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), {
           cancelHeld: activateHeld(),
+          pressed: _pressLatched,
+          // The callback presents both immediate and ability-queued swings, so the answer is never true (FEEL-03).
           startMelee: direction => {
+            let took = 'queued';
             requestBasicAttack(entity, _techRig, () => {
-              if (playerWeapon.basicSwing(direction)) fpAttack(direction, _techDt);
+              took = playerWeapon.basicSwing(direction) && 'started';
+              if (took) fpAttack(direction, _techDt);
             });
-            return false; // The callback presents both immediate and buffered swings.
+            return took;
           },
         })
         : null;
       if (strike) fpAttack(strike, dt);
-      _dx = 0; _dy = 0;
+      _dx = 0; _dy = 0; _pressLatched = false;
       fpRecheck();
       // The werewolf form is handed over ahead of the ready() gate, because a refused wolf leaves no arm built.
       if (entity && !paralyzed) {
