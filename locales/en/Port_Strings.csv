@@ -8877,7 +8877,7 @@ mods.shieldWidget.Inertia.Speed.description,"How fast the sprite moves toward th
 mods.shieldWidget.Modules.Animation.description,"Animation: the shield is raised and lowered frame by frame instead of sliding (art by WilhelmBlack)."
 mods.shieldWidget.Modules.Bob.description,"Bob: the shield sways as you walk."
 mods.shieldWidget.Modules.Inertia.description,"Inertia: the shield trails behind as you look around and move."
-mods.shieldWidget.Modules.Recoil.description,"Recoil: the shield recoils and rings when struck. Requires Physical Combat and Armor Overhaul."
+mods.shieldWidget.Modules.Recoil.description,"Recoil: the shield recoils and rings when a blow it softens strikes you."
 mods.shieldWidget.Modules.Step.description,"Step: the shield’s position is rounded so it moves in steps."
 mods.shieldWidget.Recoil.Condition.description,"Event required for the shield to recoil"
 mods.shieldWidget.Recoil.Offset.description,"Whether the shield should be moved to the center when recoiling"

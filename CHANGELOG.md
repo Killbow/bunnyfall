@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: A drawn bow now tells you when it reaches full power: the string creaks and the crosshair flashes. Before, the bow looked ready well before its shot did full damage.
+- Changed: Your shield now jolts and rings when it softens a blow, so you can see and hear it working. Before, this was switched off unless you turned it on yourself (Settings, Mods, Shield Widget, Recoil).
 - Changed: Every creature now shows its heavy attacks before they land, the same way. Rats, imps, zombies, ghosts, liches, atronachs and all the Enemy Expansion monsters (wolves, goblins, lizard men, minotaurs, ogres and the rest) used to just swing; now they wind up with a shape on the ground you can step out of. Beasts and brutes do this from level 1 and armed foes from level 5 (before, only from level 10), and below level 5 their wind-ups are a little slower, so new characters can learn to read them.
 
 ## 2026-12-14

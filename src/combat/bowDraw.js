@@ -31,6 +31,22 @@ export function restedDrawMs(m) {
 /** @param {{ state: string, now: number, cooldownUntil: number }} m */
 export const restedDrawFull = (m) => restedDrawMs(m) >= RANGED.DRAW.fullDrawMs;
 
+/**
+ * The draw the bow holds now, in game ms: the held draw (StrikeUp, BowDrawback on) or the rest (BowDrawback off).
+ * @param {{ state: string, now: number, cooldownUntil: number, ticks?: number, tick?: number }} m
+ */
+export function heldDrawMs(m) {
+  if (m?.state === 'StrikeUp') return Math.trunc((m.ticks ?? 0) * (m.tick ?? CLASSIC_UPDATE_INTERVAL) * 1000);
+  return restedDrawMs(m);
+}
+
+/** F4 (renaissance FEEL-04): true once, on the frame a draw reaches full damage, so the game can mark it with a sound
+ *  and the crosshair. A draw that starts already full (the first frame seen) is not marked. */
+export function createFullDrawCue(full = RANGED.DRAW.fullDrawMs) {
+  let was = Infinity;
+  return (/** @type {number} */ ms) => { const due = was < full && ms >= full; was = ms; return due; };
+}
+
 // The last release, taken by the shaft it looses (the 'hit' frame fires it two ticks later, and the recovery keeps a
 // second release from landing in between). A release whose shot never flies (no ammunition) is overwritten by the next.
 /** @type {{ weapon: any, drawMs: number } | null} */
