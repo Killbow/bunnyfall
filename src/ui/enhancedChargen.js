@@ -517,7 +517,7 @@ function customRepPane(c) {
   const head = el('div', 'skillhead');
   head.append(el('span', 'skillk', t('chargen.enh.reputations', 'Reputations')));
   const pts = c.repPoints ?? 0;
-  head.append(el('span', 'skillpool', pts === 0 ? 'balanced' : `${pts} to distribute`));
+  head.append(el('span', 'skillpool', pts === 0 ? t('chargen.enh.balanced', 'balanced') : t('chargen.enh.nToDistribute', '{n} to distribute', { n: pts })));
   sec.append(head);
   sec.append(el('div', 'row-note', t('chargen.enh.repNote', 'How each group regards a new member of this class, from -{max} to +{max}. Every point you add to one group must come from another.', { max: REP_MAX })));
   for (const group of REP_GROUPS) {
@@ -590,7 +590,7 @@ function customClassStage() {
   const stats = el('div', 'skillgroup');
   const statHead = el('div', 'skillhead');
   statHead.append(el('span', 'skillk', t('chargen.enh.attributes', 'Attributes')));
-  statHead.append(el('span', 'skillpool', c.statPool === 0 ? 'balanced' : `${c.statPool} in hand`));
+  statHead.append(el('span', 'skillpool', c.statPool === 0 ? t('chargen.enh.balanced', 'balanced') : t('chargen.enh.nInHand', '{n} in hand', { n: c.statPool })));
   stats.append(statHead);
   STAT_KEYS_ORDER.forEach((key, i) => {
     const row = el('div', `row${i === c.statCursor ? ' on' : ''}`);
@@ -947,7 +947,9 @@ function statsStage() {
   ok.onclick = () => { flow.input('confirm'); paint(); };
   const again = el('button', 'act', t('chargen.enh.rollAgain', 'Roll again'));
   again.onclick = () => { flow.reroll(); paint(); };
-  a.append(ok, again);
+  a.append(ok);
+  if (flow.statPool > 0) a.append(spendForMeButton());
+  a.append(again);
   list.append(a);
   STAT_KEYS_ORDER.forEach((key, i) => {
     const row = el('div', `row${i === flow.statCursor ? ' on' : ''}`);
@@ -983,6 +985,8 @@ function statsStage() {
   return pane;
 }
 
+const skillGroupName = (g) => (g === 'primary' ? t('chargen.enh.primary', 'Primary') : g === 'major' ? t('chargen.enh.major', 'Major') : t('chargen.enh.minor', 'Minor'));
+
 function skillsStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'skillpane skills3');
@@ -990,8 +994,8 @@ function skillsStage() {
   for (const [group, ids] of flow.skillRows()) {
     const sec = el('div', 'skillgroup');
     const head = el('div', 'skillhead');
-    head.append(el('span', 'skillk', group[0].toUpperCase() + group.slice(1)));
-    head.append(el('span', 'skillpool', `${flow.pools?.[group] ?? 0} to spend`));
+    head.append(el('span', 'skillk', skillGroupName(group)));
+    head.append(el('span', 'skillpool', t('chargen.enh.nToSpend', '{n} to spend', { n: flow.pools?.[group] ?? 0 })));
     sec.append(head);
     for (const id of ids) {
       const at = cursor++;
@@ -1015,9 +1019,18 @@ function skillsStage() {
   ok.disabled = left > 0;
   ok.onclick = () => { flow.input('confirm'); paint(); };
   a.append(ok);
+  if (left > 0) a.append(spendForMeButton());
   wrap.append(a);
   pane.append(wrap);
   return pane;
+}
+
+function spendForMeButton() {
+  const b = el('button', 'act', t('chargen.enh.spendForMe', 'Spend for me'));
+  b.title = t('chargen.enh.spendForMeTip', 'Each point left goes to the lowest value, one at a time. You can still change them after.');
+  b.dataset.chargenSpend = '';
+  b.onclick = () => { flow.spendForMe(); paint(); };
+  return b;
 }
 
 function poolBar(label, n, right = null) {

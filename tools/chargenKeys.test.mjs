@@ -101,3 +101,38 @@ test('chargen keys stand aside while a kit dialog stands over the wizard', async
   openLayer({ node: shell, modal: true });
   assert.equal(chargenKeyAction(press('Escape'), inner, doc), 'back');
 });
+
+// UX-05: "Spend for me" spends what is left with the level-up rule (lowest value first), and Continue still refuses
+// while points are left when the button is not used.
+test('Spend for me empties the stat pool and every skill pool, lowest first', async () => {
+  const { STAT_KEYS_ORDER } = await import('../src/characters/chargen.js');
+  const f = new ChargenFlow([], () => 0.5);
+  f.customCareer = { name: 'Test', strength: 40, intelligence: 40, willpower: 40, agility: 40, endurance: 40, personality: 40, speed: 40, luck: 40,
+    hitPointsPerLevel: 10, primarySkills: [0, 1, 2], majorSkills: [3, 4, 5], minorSkills: [6, 7, 8, 9, 10, 11], abilityFlagsAndSpellPointsBitfield: 0x1000 };
+  f.state = 'stats';
+  f._enterStats(true);
+  f.stats.luck -= 5;   // one clearly lowest value
+  const before = { ...f.stats }, pool = f.statPool;
+  assert.ok(pool > 0);
+  f.input('confirm');
+  assert.equal(f.state, 'stats', 'points left: Continue refuses');
+  f.poolBox = null;
+  assert.equal(f.spendForMe(), true);
+  assert.equal(f.statPool, 0);
+  const added = STAT_KEYS_ORDER.reduce((n, k) => n + f.stats[k] - before[k], 0);
+  assert.equal(added, pool, 'every point is spent, none made up');
+  assert.ok(f.stats.luck > before.luck, 'the lowest took points first');
+  f.input('confirm');
+  assert.equal(f.state, 'skills');
+  const skillsBefore = [...f.skills];
+  const pools = { ...f.pools };
+  assert.ok(pools.primary + pools.major + pools.minor > 0);
+  f.spendForMe();
+  assert.deepEqual(f.pools, { primary: 0, major: 0, minor: 0 });
+  for (const [group, ids] of f.skillRows()) {
+    const gained = ids.reduce((n, id) => n + f.skills[id] - skillsBefore[id], 0);
+    assert.equal(gained, pools[group], `${group} points stay in their group`);
+  }
+  f.input('confirm');
+  assert.equal(f.state, 'reflexes');
+});

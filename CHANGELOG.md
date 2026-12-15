@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: Character creation has a "Spend for me" button on the attributes and skills pages. It hands out the points you have left, one at a time to the lowest value, the way level-ups do; you can still move them after.
+- Fixed: In character creation, a dialog (such as deleting your own paperdoll) now answers Escape and Enter. Before, Escape went back a page behind the open dialog. Escape also closes the sign-in panel.
 - Fixed: The arrow count is back. With a bow drawn, the number of arrows left shows in the weapon slot of the quick-slot diamond, in blue while you are shooting conjured arrows.
 - Fixed: The "Hit Detection" setting (Controls, mouse) now works. On Quality, a swing also connects when only a foe's head, feet or side is in view or clear of a wall, as in Daggerfall Unity; on Performance only its middle counts, as every swing did before.
 - Changed: Settings for the old classic status bar (Large status bar, swap health and fatigue colours, vitals indicators, spell icon placement) did nothing since the new HUD replaced it. They now sit under "Not available here" in Settings, Interface, HUD, with the reason, and F10 no longer toggles them.
