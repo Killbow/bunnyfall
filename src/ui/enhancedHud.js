@@ -72,6 +72,7 @@ import { noteFirstUse } from './tutorials.js';
 import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
 import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
 import { createKitReadout, kitsView } from './hudKits.js';
+import { arrowCountLabel } from './hudArrows.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 
 export const HUD_SCALE_MIN = 0.5;
@@ -1381,8 +1382,9 @@ function drawQuickslots(vitals, opts) {
   if (off || hb) return;
   const pct = (c) => (Number.isFinite(c) ? String(Math.round(c)) : '');
   const m = view.main, o = view.off;
+  const arrows = m ? arrowCountLabel(vitals, opts.weaponSheathed ?? false) : null;
   const sig = [
-    m ? `${m.name}|${pct(m.condition)}|${m.sheathed ? 1 : 0}` : '',
+    m ? `${m.name}|${pct(m.condition)}|${m.sheathed ? 1 : 0}|${arrows?.text ?? ''}${arrows?.conjured ? 'c' : ''}` : '',
     `${o.kind}|${o.name ?? ''}|${pct(o.condition)}|${o.item ? 1 : 0}`,
     ...['c1', 'c2'].map((k) => (view[k] ? `${view[k].name}|${view[k].count}` : '')),
     ...['main', 'off', 'c1', 'c2'].map((k) => tagKey(tags[k])),
@@ -1395,8 +1397,9 @@ function drawQuickslots(vitals, opts) {
 
   quickCell(parts.quickCells.main, 'main', {
     item: m?.item ?? null, name: m?.name ?? null, condition: m ? m.condition : null,
-    socket: !m, sheathed: !!m?.sheathed, ghost: false, count: null,
+    socket: !m, sheathed: !!m?.sheathed, ghost: false, count: arrows ? arrows.text : null,
   });
+  if (last.qarrowsConj !== !!arrows?.conjured) { last.qarrowsConj = !!arrows?.conjured; parts.quickCells.main.count.classList.toggle('conjured', !!arrows?.conjured); }
   quickCell(parts.quickCells.off, 'off', {
     item: o.item, name: o.name, condition: o.condition,
     socket: o.kind === 'empty', sheathed: false, ghost: o.kind === 'swap' && !o.item && !o.bare, count: null,

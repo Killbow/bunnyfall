@@ -181,6 +181,7 @@ import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/
 import { createPlayerMagic, CAST_PRESS, flightStop } from '../magic/hostMagic.js';   // M3: the ONE cast engine; AUDIT GROUND-BOLT C6: and its one flight law
 import { tallySkill, skillValue, SKILLS } from '../characters/skills.js';
 import { FALL_DAMAGE_THRESHOLD, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
+import { meleeSight } from '../combat/meleeSight.js';
 import { applyLevelUp } from '../characters/advancement.js';
 import { initVirtueLeveling, LEVELING_CLASSIC } from '../characters/oblivionLeveling.js';   // ORL1: the font-less creation path answers the question it could not ask
 import { tickPlayerMinutes, claimMagicRounds, runMagicRoundsFor, playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';   // AUDIT 18: the player tick every host shares; DISC10-D H1: OnWeaponHitEntity's one dispatcher
@@ -4642,12 +4643,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (f.crystal != null) return bossSight(eye, inViewFn, f);   // WB9c: a crystal of Oblivion by its surface, as he is
       if (f.host != null) return bossSight(eye, inViewFn, f);   // WB11c: one of his host by its surface
       if (f.rival != null) return bossSight(eye, inViewFn, f);   // ARENA4: my opponent by their surface
-      const c = [f.ai.feet[0], f.ai.feet[1] + (f.ai.height ?? CAPSULE_HEIGHT) / 2, f.ai.feet[2]];   // foe center (mid-capsule) - ITS capsule (REVIEW 2026-09-05), the 0.9 was the player's
-      const dx = c[0] - eye[0], dy = c[1] - eye[1], dz = c[2] - eye[2];
-      const dist = Math.hypot(dx, dy, dz);
-      const l = dist || 1;
-      const hit = collider.raycast(eye, [dx / l, dy / l, dz / l], dist);
-      return { dist, inView: inViewFn(c), losClear: !Number.isFinite(hit) || hit >= dist - 1e-3 };
+      const h = f.ai.height ?? CAPSULE_HEIGHT;   // foe center (mid-capsule) - ITS capsule (REVIEW 2026-09-05), the 0.9 was the player's
+      return meleeSight(eye, [f.ai.feet[0], f.ai.feet[1] + h / 2, f.ai.feet[2]], { height: h, inView: inViewFn, raycast: (o, d, m) => collider.raycast(o, d, m) });
     };
     for (const cr of gateCrystalBodies()) { cr._backFacing = false; live.push(cr); }   // WB9c: the Reckoning's crystals, bodies the swing meets as it meets him
     for (const hb of gateHostBodies()) { hb._backFacing = false; live.push(hb); }   // WB11c: his host, bodies the swing meets (its facing is the relay's walk, not a body's - no backstab)

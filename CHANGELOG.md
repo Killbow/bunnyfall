@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- Fixed: The arrow count is back. With a bow drawn, the number of arrows left shows in the weapon slot of the quick-slot diamond, in blue while you are shooting conjured arrows.
+- Fixed: The "Hit Detection" setting (Controls, mouse) now works. On Quality, a swing also connects when only a foe's head, feet or side is in view or clear of a wall, as in Daggerfall Unity; on Performance only its middle counts, as every swing did before.
+- Changed: Settings for the old classic status bar (Large status bar, swap health and fatigue colours, vitals indicators, spell icon placement) did nothing since the new HUD replaced it. They now sit under "Not available here" in Settings, Interface, HUD, with the reason, and F10 no longer toggles them.
 - New: You can raise your shield. Hold the Guard key (the mouse's back side button; change it in Controls) with a shield and your weapon drawn. A raised shield takes most of a blow, but holding it tires you, and heavy blows can break your guard for a moment. Raise it just before a blow lands to parry: the blow does nothing and the attacker is staggered. The red hatched attacks cannot be parried. Two bars beside the crosshair show the guard is up.
 - New: Enemy spellcasters now show their spells before casting: a line appears on the ground from the caster to you for a moment first. Hit a caster hard or knock it back during that moment and the spell is cancelled; step back from a touch spell and it misses. Applies when Enhanced AI is on.
 - New: A drawn bow now tells you when it reaches full power: the string creaks and the crosshair flashes. Before, the bow looked ready well before its shot did full damage.

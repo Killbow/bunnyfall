@@ -12,6 +12,7 @@ import { entityIsParalyzed, applyEnemyMotorEffectFlags, concealmentFlags } from 
 import { hasMagickaToCast } from './enemyCasting.js';
 import { setEnemyAlert } from './encounters.js';
 import { CAPSULE_RADIUS, CAPSULE_HEIGHT } from '../player/motor.js';
+import { meleeSight } from '../combat/meleeSight.js';
 import { findLowestOuterInteriorDoor, floorLanding } from '../player/enterExit.js';
 import { coverDistance } from '../ai/cover.js';
 import { blowConnects, blowScaled } from '../ai/foeBlows.js';
@@ -824,13 +825,9 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
     const live = guards.filter((g) => !g.dead && !playerSpares(g));
     if (!live.length) return false;
     const canSee = (g) => {
-      const c = [g.ai.feet[0], g.ai.feet[1] + (g.ai.height ?? 1.8) / 2, g.ai.feet[2]];
-      const dx = c[0] - eye[0], dy = c[1] - eye[1], dz = c[2] - eye[2];
-      const dist = Math.hypot(dx, dy, dz);
-      const l = dist || 1;
-      const hit = collider.raycast(eye, [dx / l, dy / l, dz / l], dist);
+      const h = g.ai.height ?? 1.8;
       // DFU applies the camera test before line of sight, so a missing predicate means not in view.
-      return { dist, inView: view ? view(c) : false, losClear: !Number.isFinite(hit) || hit >= dist - 1e-3 };
+      return meleeSight(eye, [g.ai.feet[0], g.ai.feet[1] + h / 2, g.ai.feet[2]], { height: h, inView: view, raycast: (o, d, m) => collider.raycast(o, d, m) });
     };
     let any = false;
     if (!swing?.voiced) {

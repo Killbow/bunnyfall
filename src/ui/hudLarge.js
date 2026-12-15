@@ -239,7 +239,8 @@ export function drawHudLarge(renderer, canvas, art, entity, heading01, {
 }
 
 
-export const largeHudEnabled = () => getBool('GUI', 'LargeHUD');
+// Retired with the canvas HUD (the DOM HUD draws in every browser): a stored GUI/LargeHUD no longer loads its art.
+export const largeHudEnabled = () => false;
 export const largeHudDocked = () => getBool('GUI', 'LargeHUDDocked');
 export const largeHudUndockedScale = () => getFloat('GUI', 'LargeHUDUndockedScale');
 export const largeHudAlignment = () => getInt('GUI', 'LargeHUDUndockedAlignment');

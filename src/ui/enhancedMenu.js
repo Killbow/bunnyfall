@@ -4277,7 +4277,7 @@ function render() {
 }
 
 const PATCH_LISTS = '.subrail, .opt-filters, .opt-body, .detail, .look-grid';
-const wholeMenu = () => `${currentLocale()}|${getPref('dfmodTextureDetail')}|${getPref('hudScale')}|${getPref('mapScale')}|${getPref('textScale')}`;
+const wholeMenu = () => `${currentLocale()}|${getPref('dfmodTextureDetail')}|${getPref('hudScale')}|${getPref('mapScale')}`;
 let paintedWhole = '';
 /** @type {ResizeObserver | null} */
 let toolsObserver = null;
