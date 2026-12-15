@@ -2,7 +2,7 @@
 // Measures the telegraphed-blow and revenant balance targets with the real enemy AI, motor, and damage roll
 // against a scripted player, every fight seeded. Exits 1 when a target is missed.
 // Class enemies need ARENA2's CLASS*.CFG files.
-// Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud]
+// Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud | --guard] [--dex]
 import { MOD_SETTINGS, setModSetting, _resetModSettings } from '../src/mods/modSettings.js';
 import { setPref, getPref, _resetForTests } from '../src/ui/uiPrefs.js';
 import { setTacticsClock, resetTactics, noteLocalPlayer, windupStruck, LOCAL_TARGET } from '../src/ai/tactics.js';
@@ -27,6 +27,9 @@ import { weaponTypeForItem } from '../src/combat/fpsWeapon.js';
 import { EQUIP_SLOTS } from '../src/characters/equip.js';
 import { getSeed, setSeed } from '../src/formats/dfRandom.js';
 import { isMain } from './lib/isMain.mjs';
+import { stepGuard, resetGuard, parryEvades, guardState } from '../src/combat/shieldGuard.js';
+import { setKitClock } from '../src/combat/kits/kitCore.js';
+import { setPlayerDoor } from '../src/player/playerDoor.js';
 
 _resetModSettings();
 for (const [vendor, def] of Object.entries(MOD_SETTINGS)) if (def.keys.Enabled) setModSetting(vendor, 'Enabled', false);
@@ -71,10 +74,11 @@ export function makePlayer(weaponName, { level = 10, skill = 50, strength = 50, 
   return { entity, item, weaponType, swing: frame * MELEE_NUM_FRAMES.StrikeDown, hitAt: frame * HIT_FRAME_MELEE };
 }
 
-export function makeFoe(type, { elite = false } = {}) {
+export function makeFoe(type, { elite = false, level = null } = {}) {
   const basics = ENEMY_BASICS[type];
-  const entity = makeEnemyEntity(type, basics, null, 10);
+  const entity = makeEnemyEntity(type, basics, null, level ?? 10);
   if (elite) promoteEliteFoe(entity, { checkLevel: false });
+  else if (level != null) entity.level = level;   // E1: a young foe, below the old tier, as the first hours meet it
   else entity.level = Math.max(entity.level ?? 1, BLOW_TIER_LEVEL);
   const weight = enemyWeightClassicUnits(false, 'male', basics.weight ?? 0, entity.items ?? []);
   return { entity, weight, poise: poiseOf(entity, weight) };
@@ -83,7 +87,7 @@ export function makeFoe(type, { elite = false } = {}) {
 export const metalFor = (type) => Math.max(1, ENEMY_BASICS[type]?.minMetalToHit ?? -1);
 const METAL = Object.freeze({ 1: 'steel', 2: 'silver', 5: 'mithril' });
 
-export function fight({ type, weapon, elite = false, mode = 'trade', seconds = 30, seed = 1 }) {
+export function fight({ type, weapon, elite = false, level = null, mode = 'trade', seconds = 30, seed = 1 }) {
   const rand = seeded(seed);
   const was = Math.random, wasDf = getSeed();
   Math.random = rand;
@@ -93,7 +97,7 @@ export function fight({ type, weapon, elite = false, mode = 'trade', seconds = 3
   setTacticsClock(() => T);
   resetTactics(); resetBlows();
   try {
-    const foe = makeFoe(type, { elite });
+    const foe = makeFoe(type, { elite, level });
     const player = weapon ? makePlayer(weapon, { material: metalFor(type) }) : null;
     const ent = foe.entity;
     const { ai, atk } = foeMotor(ent);
@@ -168,6 +172,75 @@ export function cell(opts, fights) {
   return sum;
 }
 
+// F3 (D-3 b): telegraphed blows on a player who stands (no defence), holds a Kite Shield up the whole fight, or raises
+// it 0.1 s before each blow lands (a parry). Damage taken from the telegraphed blows, parries and attackers held.
+export const GUARD_TARGETS = Object.freeze({ GUARD_KEEPS_MAX: 0.6, PARRY_KEEPS_MAX: 0.25 });
+export function guardFight({ type, level = null, mode = 'stand', seconds = 30, seed = 1 }) {
+  const rand = seeded(seed);
+  const was = Math.random, wasDf = getSeed();
+  Math.random = rand; setSeed(seed);
+  let T = 0;
+  setTacticsClock(() => T); setKitClock(() => T);
+  resetTactics(); resetBlows(); resetGuard();
+  try {
+    const foe = makeFoe(type, { level });
+    const player = makePlayer('Longsword', { material: metalFor(type) });
+    Object.assign(player.entity, { health: 1e6, maxHealth: 100, fatigue: 6400 });
+    player.entity.equip.slots[EQUIP_SLOTS.LeftHand] = { templateIndex: 111, currentCondition: 100, maxCondition: 100 };
+    const ent = foe.entity;
+    const { ai, atk } = foeMotor(ent);
+    const p = [0, 0, 0];
+    setPlayerDoor({ foes: () => [{ ai, entity: ent }], isPuppet: () => false, feet: () => p, sfx() {}, say() {} });
+    const out = { blows: 0, iron: 0, taken: 0, parries: 0, held: 0, breaks: 0 };
+    let blow = null;
+    for (let step = 0; step < Math.round(seconds / DT); step++) {
+      T += DT;
+      noteLocalPlayer(p, [ai.feet[0] - p[0], 0, ai.feet[2] - p[2]]);
+      ai.update(DT, p);
+      atk.update(DT, ai, p);
+      const s = ai._tac;
+      const b = s?.state === 'windup' && s.key === LOCAL_TARGET ? s.blow : null;
+      if (b) blow = b;
+      const want = mode === 'guard' || (mode === 'parry' && !!blow && T >= blow.land - 0.1 && T < blow.land + 0.15);
+      stepGuard(player.entity, { want, able: true, dt: DT, now: T });
+      if (!ai._blowFx) continue;
+      const iron = !!ai._blowFx.iron;
+      out.blows++; if (iron) out.iron++;
+      const parriesWere = guardState().parries;
+      const dmg = Math.round(calculateAttackDamage(ent, player.entity, { weapon: chooseEnemyWeapon(ent.weapon, ENEMY_BASICS[type]) }) * (Number(ai._blowMult) > 0 ? ai._blowMult : 1));
+      ai._blowFx = null;
+      // The player door's evasion, as hurtPlayer runs it for a marked foe blow.
+      if (dmg > 0 && !parryEvades(player.entity, T)) out.taken += dmg;
+      if (guardState().parries > parriesWere) { out.parries++; if (ai.staggerUntil > T) out.held++; }
+    }
+    out.breaks = guardState().breaks;
+    return out;
+  } finally {
+    Math.random = was; setSeed(wasDf);
+    setTacticsClock(null); setKitClock(null); setPlayerDoor(null); resetGuard();
+  }
+}
+export function measureGuard({ fights = 200, seconds = 30 } = {}) {
+  const rows = [];
+  for (const [name, type, , level] of [...FOES.filter(([, , elite]) => !elite), ['Orc L5', M.Orc, false, 5]]) {
+    const r = {};
+    for (const mode of ['stand', 'guard', 'parry']) {
+      const sum = { blows: 0, iron: 0, taken: 0, parries: 0, held: 0, breaks: 0 };
+      for (let i = 0; i < fights; i++) { const g = guardFight({ type, level, mode, seconds, seed: 0x5eed + i * 7919 }); for (const k of Object.keys(sum)) sum[k] += g[k]; }
+      r[mode] = sum;
+    }
+    rows.push({ foe: name, ...r, guardKeeps: r.stand.taken ? +(r.guard.taken / r.stand.taken).toFixed(3) : null, parryKeeps: r.stand.taken ? +(r.parry.taken / r.stand.taken).toFixed(3) : null });
+  }
+  // A row whose foe never hurt the standing player measures nothing (a young foe in a short sample).
+  const hurt = rows.filter((x) => x.stand.taken > 0);
+  const verdict = {
+    GUARD: { worst: Math.max(...hurt.map((x) => x.guardKeeps)), held: hurt.length > 0 && hurt.every((x) => x.guardKeeps <= GUARD_TARGETS.GUARD_KEEPS_MAX) },
+    PARRY: { worst: Math.max(...hurt.map((x) => x.parryKeeps)), held: hurt.length > 0 && hurt.every((x) => x.parryKeeps <= GUARD_TARGETS.PARRY_KEEPS_MAX) },
+    HOLDS: { parries: rows.reduce((a, x) => a + x.parry.parries, 0), held: rows.some((x) => x.parry.parries > 0) && rows.every((x) => x.parry.held === x.parry.parries) },
+  };
+  return { fights, seconds, rows, verdict };
+}
+
 export function massive(rolls = 20000) {
   const g = makeFoe(M.Giant);
   const weakest = { ...g.entity, maxHealth: ENEMY_BASICS[M.Giant].minHealth, health: ENEMY_BASICS[M.Giant].minHealth };
@@ -191,6 +264,13 @@ export function massive(rolls = 20000) {
 }
 
 const FOES = [['Orc', M.Orc, false], ['Orc (elite)', M.Orc, true], ['Werewolf', M.Werewolf, false], ['Daedra Lord', M.DaedraLord, false], ['Giant', M.Giant, false]];
+// E1 (renaissance FOES-01/02): the dodge check also covers young foes, now throwing blows from level 1 or 5, and two
+// Enemy Expansion monsters when its tables are installed (their rows join ENEMY_BASICS then).
+const FAIR_EXTRA = () => [
+  ['Rat L1', M.Rat, false, 1], ['Giant L1', M.Giant, false, 1], ['Orc L5', M.Orc, false, 5],
+  ...(ENEMY_BASICS[262] ? [['DEX Wolf L1', 262, false, 1], ['DEX Wolf', 262, false, null]] : []),
+  ...(ENEMY_BASICS[282] ? [['DEX Ogre', 282, false, null]] : []),
+];
 
 export function measureAll({ fights = 1000, seconds = 30 } = {}) {
   const trade = [];
@@ -202,8 +282,8 @@ export function measureAll({ fights = 1000, seconds = 30 } = {}) {
     }
   }
   const fair = [];
-  for (const [name, type, elite] of FOES) {
-    const r = cell({ type, weapon: null, elite, mode: 'dodge', seconds }, fights);
+  for (const [name, type, elite, level] of [...FOES, ...FAIR_EXTRA()]) {
+    const r = cell({ type, weapon: null, elite, level, mode: 'dodge', seconds }, fights);
     fair.push({ foe: name, windups: r.windups + r.iron, hitsOnMe: r.hitsOnMe, hitsOut70: r.hitsOut70 });
   }
   const m = massive();
@@ -421,6 +501,18 @@ if (isMain(import.meta.url)) {
   const t0 = Date.now();
   const wantFeud = process.argv.includes('--feud'), wantTell = process.argv.includes('--tell');
   const onlyFeud = wantFeud && !wantTell, onlyTell = wantTell && !wantFeud;
+  if (process.argv.includes('--dex')) { const { installEnemyExpansion } = await import('../src/mods/enemyExpansion/dexInstall.js'); installEnemyExpansion({ on: true }); }
+  if (process.argv.includes('--guard')) {
+    const g = measureGuard({ fights: arg('--fights', 200), seconds: arg('--seconds', 30) });
+    if (process.argv.includes('--json')) console.log(JSON.stringify(g, null, 2));
+    else {
+      console.log(`SHIELD GUARD AND PARRY (F3) - ${g.fights} fights a cell, a Kite Shield: damage taken from telegraphed blows`);
+      for (const x of g.rows) console.log(`  ${x.foe.padEnd(12)} blows ${String(x.stand.blows).padStart(5)} (iron ${x.stand.iron})  stand ${String(x.stand.taken).padStart(6)}  guard ${String(x.guard.taken).padStart(6)} (${x.guardKeeps}, breaks ${x.guard.breaks})  parry ${String(x.parry.taken).padStart(6)} (${x.parryKeeps}; parried ${x.parry.parries}, held ${x.parry.held})`);
+      console.log('\nTARGETS');
+      for (const [k, v] of Object.entries(g.verdict)) console.log(`  ${v.held ? 'held  ' : 'MISSED'} ${k} ${JSON.stringify(v)}`);
+    }
+    process.exit(Object.values(g.verdict).every((v) => v.held) ? 0 : 1);
+  }
   const r = onlyFeud ? null : measureAll({ fights: arg('--fights', 1000), seconds: arg('--seconds', 30) });
   const fr = onlyTell ? null : measureFeud({ fights: arg('--fights', 1000) });
   if (process.argv.includes('--json')) console.log(JSON.stringify({ tell: r, feud: fr }, null, 2));

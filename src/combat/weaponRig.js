@@ -35,6 +35,9 @@ import { TEMPLATES } from '../items/useItem.js';
 import { morrowindDataGeneration } from '../scenes/dataSource.js';
 import { objectAabb, rayAabb, hasMeshCollider, RAY_DISTANCE } from '../player/activate.js';
 import { SOUND } from '../audio/soundClips.js';
+import { drawPriced, heldDrawMs, createFullDrawCue } from './bowDraw.js';
+import { flashCrosshair, setCrosshairGuard } from '../ui/hudCrosshair.js';
+import { stepGuard } from './shieldGuard.js';
 import { equipSoundFor } from '../characters/weapons.js';
 import { setMidScreenText } from '../ui/midScreenText.js'; import { weaponOffsetHeight } from '../ui/hudLarge.js';
 import { createWeaponWidget } from './weaponWidget.js';
@@ -522,6 +525,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
   const swing = { n: 0, strike: 'StrikeDown', hand: null };
   const cast = { n: 0, rangeType: 2, element: 4 };
   const shot = { n: 0 };
+  const fullDrawCue = createFullDrawCue();   // F4: the sound and crosshair flash at a bow's full draw
   function fpAttack(strike, dt = 0) {
     attackStarted(entity);
     swing.n = (swing.n + 1) & 0xffff; swing.strike = strike; swing.hand = pairUp() ? playerWeapon.strike?.hand ?? null : null;
@@ -708,6 +712,8 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       const handsLens = handsClimb || climbHands.law.present > 0 ? climbLens(cv(), { fov: fieldOfView(), viewport: renderer?.worldViewportRect ?? null, aspect: renderer?.worldProjAspect ?? null, offsetHeight: weaponOffsetHeight() }) : null;
       climbHands.update(dt, handsClimb, { yaw: camNow?.yaw, pitch: camNow?.pitch, lens: handsLens });
       const canAttack = !playerWeapon.sheathed && (entity?.equipCountdown ?? 0) <= 0 && (!spellArmed() || _spellHand) && !armCasting() && !(_spellHand && castPending()) && !fpsSpellCasting.isPlayingAnim && !climbing && !actTool();
+      const guard = stepGuard(entity, { want: !!actionDown?.('Guard'), able: !paralyzed && !climbing && !playerWeapon.sheathed && playerWeapon.machine.state === 'Idle' && !fpsSpellCasting.isPlayingAnim && (entity?.equipCountdown ?? 0) <= 0, dt });   // F3
+      setCrosshairGuard(guard.up, guard.parryOpen);
       const armLoosing = armCannotDraw();
       const hookReady = !paralyzed && !!c && !armLoosing && !_heldHit && !fpsSpellCasting.isPlayingAnim && !climbing && !actTool() && playerWeapon.machine.state === 'Idle' && (entity?.equipCountdown ?? 0) <= 0;
       const hasHook = (entity?.items ?? []).some(isGrappleItem);
@@ -777,6 +783,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       // The machine alone decides a hit; for a shot the arm animates, only its announcement waits for the release.
       const evs = _climbing ? (playerWeapon.update(dt), []) : playerWeapon.update(dt);
       if (playerWeapon.machine.isBow && evs.includes('done')) _bowReleaseHidden = true;
+      if (drawPriced(playerWeapon.weapon) && fullDrawCue(heldDrawMs(playerWeapon.machine))) { audio?.playOneShot?.(SOUND.EquipBow, 0.6, 1.15); flashCrosshair(); }
       const armShoots = (fpArm.active() || fpArm.thirdActive()) && !!playerWeapon.machine.ranged;
       const held = holdShotForArm(evs, dt, armShoots);
       const _torchesOn = handheldOn();

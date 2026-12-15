@@ -59,6 +59,9 @@ export const TELL = Object.freeze({
   PERFECT_WINDOW: 1.5,
   PERFECT_PITCH: 1.25,
   WINDUP_VARY: Object.freeze([0.9, 1.25]),
+  // E1: below this level a foe's wind-ups are WINDUP_YOUNG longer, while players learn to read them
+  YOUNG_LEVEL: 5,
+  WINDUP_YOUNG: 1.2,
   WINDUP_ELITE: 0.9,
   WINDUP_RANK: 0.03,
   TELL_MIN_WINDUP: 0.55,
@@ -184,6 +187,7 @@ export function windupSeconds(base, ent = null, { guard = 'poise', roll = Math.r
   const [lo, hi] = ent?.revenant?.edge?.wind ?? TELL.WINDUP_VARY;
   let w = base * (roll == null ? 1 : lo + (hi - lo) * roll);
   if (isElite(ent)) w *= TELL.WINDUP_ELITE;
+  else if (Number.isFinite(ent?.level) && ent.level < TELL.YOUNG_LEVEL) w *= TELL.WINDUP_YOUNG;
   const rank = revenantRank(ent);
   if (rank > 0) w *= 1 - TELL.WINDUP_RANK * rank;
   if (ent?.revenant?.p2?.windup > 0) w *= ent.revenant.p2.windup;

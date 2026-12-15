@@ -21,6 +21,17 @@ export const DEFENCE = Object.freeze({
   // to-hit part). Chance = `atFull * reflex * (1 - wornArmourKg / weightKg)`: 44% unarmoured, ~25% in a leather suit
   // (12.25 kg), ~5% in chain (24.75 kg), none in plate from 28 kg.
   GLANCE: Object.freeze({ share: 0.25, atFull: 0.44, dodgeWeight: 0.75, agilityWeight: 0.25, reflexSpan: 0.25, weightKg: 28 }),
+  // F3 (D-3 b, docs/renaissance/work/F3-active-defence.md): the held shield guard and its timed parry. `keep`: the share
+  // of a foe's blow a raised shield lets through, by shield template. Poise: a guarded blow costs the damage that got
+  // through as a share of maximum health times `poisePerHealth` (times the telegraph multiplier, iron blows `ironPoise`
+  // more); at zero the guard breaks for `brokenS`. Fatigue in classic units (a swing costs 8). The parry window opens
+  // for `parryS` on a raise after at least `rearmS` down, and a parried attacker is held for `holdS`.
+  SHIELD_GUARD: Object.freeze({
+    keep: Object.freeze({ 109: 0.55, 110: 0.45, 111: 0.35, 112: 0.25 }),
+    poise: 100, poisePerHealth: 400, ironPoise: 2, regenPerS: 30, regenDelayS: 1, brokenS: 1.5,
+    blockFatigue: 24, holdFatiguePerS: 16,
+    parryS: 0.2, rearmS: 0.5, holdS: 1,
+  }),
   // R5.5 (13 C11, GAP-04): the kind of harm at the player door and what each meets. `blow`: a foe's landed blow (its
   // mark) or a champion's thorns; `spell`: hostile magic and any other unmarked harm (the default); `env`: the world's
   // harm - falls, traps, poison and survival ticks, sun and holy ground. Every kind meets the guard registries (each

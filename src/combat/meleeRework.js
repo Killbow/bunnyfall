@@ -88,7 +88,7 @@ export const FISTS_SHIELD_SLOW = 1.15;
 
 export const weaponPower = (weapon) => (MELEE_REWORK.on && weapon ? (WEAPON_POWER[weapon.templateIndex]?.[0] ?? 1) : 1);
 
-function heldShield(entity) {
+export function heldShield(entity) {
   const it = entity ? equipTableOf(entity)?.[EQUIP_SLOTS.LeftHand] : null;
   return it && isShieldTemplate(it.templateIndex) && !(it.currentCondition <= 0) ? it : null;
 }

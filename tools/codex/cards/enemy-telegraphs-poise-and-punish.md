@@ -24,6 +24,8 @@ files:
   - src/ui/hudFoeTarget.js
   - src/ui/enhancedHud.js
   - src/ui/hitNumbers.js
+  - tools/blowCoverage.test.mjs
+  - tools/tellDuel.mjs
 replacesBible:
   - "12-Enhanced-AI/Feud-Arc.md#tell"
 related:
@@ -33,6 +35,8 @@ related:
   - enemy-ai-navmesh-and-combat-tactics
   - combat-formulas-and-power-ceiling
 invariants:
+  - "Every enemy id (classic, Enemy Expansion 256-290, class kinds) has a blow family in `BLOW_FAMILY` or through the class bit, except `BLOW_EXEMPT` (the Horse) and `BLOW_CASTERS`; tools/blowCoverage.test.mjs fails on a new id without one."
+  - "An ordinary foe throws blows from `BLOW_TIER_BY_FAMILY` (beast 1, brute 1, blade 5; unknown `BLOW_TIER_LEVEL` 10); elites, champions, revenants and kit enemies always. Below `TELL.YOUNG_LEVEL` (5) a non-elite's wind-up is `TELL.WINDUP_YOUNG` (x1.2) longer."
   - "Wind-up poise equals `max` of `POISE_FLOOR_MASSIVE` (when massive) and `(maxHealth / healthMult) * W`, multiplied by `poiseSpecial(entity)`, where `W` is 0.2, 0.3, 0.4, or 0.5 at classic weight bounds 200, 700, and 1500."
   - "Hits during `windup` suppress knockback and `Hurt` while adding `damage * K * backMult * weakMult` to poise; iron blows and `staffBoss` entities ignore poise accumulation and return `hold`."
   - "Poise break staggers for 0.8 to 1.4 s (x1.25 damage taken, x1.5 withheld knockback, 3 s `STAGGER_IMMUNE`); breaking poise during `STAGGER_IMMUNE` cancels the wind-up to `wait` with plain x1 knockback."

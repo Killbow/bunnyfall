@@ -17,6 +17,7 @@ related:
   - "shield-widget-overview"
   - "combat-formulas-and-power-ceiling"
 invariants:
+  - "Recoil is on by default with condition Any Hit (3) (`modSettings.js`), so every damaging blow on a player carrying a shield kicks it and plays its impact sound; tools/fullDrawCue.test.mjs checks the defaults."
   - "setBlock forces offsetX 1 and offsetY 0.8 regardless of player offsets."
   - "playImpactSound uses SoundClips.Parry1 + Random.Range(0, 9) (clips 428..436) at volume 1.1, non-positional."
   - "PCAAO seam: setAttackOnPlayerHook in src/combat/formulas.js feeds onAttackDamageCalculated at the tail of calculateAttackDamage."

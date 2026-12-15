@@ -4201,6 +4201,15 @@ ${paceControlsCss('tview')}
   box-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .hud-cross::before { left: 0; top: 8px; width: 18px; height: 2px; }
 .hud-cross::after { left: 8px; top: 0; width: 2px; height: 18px; }
+.hud-reticle.flash .hud-cross { transform: scale(1.25); }
+.hud-reticle.flash .hud-cross::before, .hud-reticle.flash .hud-cross::after { background: var(--ui-mark); }
+.hud-guardbars { display: none; position: absolute; left: 50%; top: 50%; width: 34px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+.hud-reticle.guard .hud-guardbars { display: block; }
+.hud-guardbars::before, .hud-guardbars::after { content: ''; position: absolute; top: 0; width: 3px; height: 22px;
+  background: var(--ui-info); box-shadow: 2px 2px 0 var(--ui-text-edge); }
+.hud-guardbars::before { left: 0; }
+.hud-guardbars::after { right: 0; }
+.hud-reticle.parry .hud-guardbars::before, .hud-reticle.parry .hud-guardbars::after { background: var(--ui-mark); }
 .hud-modeword { font-size: 13px; letter-spacing: 0.2em; text-indent: 0.2em; text-transform: uppercase;
   color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .hud-modecentre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
