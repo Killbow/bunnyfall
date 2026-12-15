@@ -8,6 +8,7 @@ import { hotbarInForce } from './hotbarStyle.js';
 import { statusReadoutTakesAction, setStatusBindings } from './statusReadout.js';
 import { printScreen } from './screenshot.js';
 import { getInt, getFloat } from '../platform/settings.js';
+import { requestSpellbookPage } from './spellbookPage.js';
 
 let _bindings = null;
 export function bindings() {
@@ -402,6 +403,7 @@ export function routeAction(action, ctx, setPlayerPos = null) {
     case 'Professions': return ctx.togglePause && ctx.sailing?.() !== true ? (ctx.togglePause({ at: 'professions', setPlayerPos }), true) : false;
     case 'LegacyFamily': return ctx.togglePause ? (ctx.togglePause({ at: 'family', setPlayerPos }), true) : false;
     case 'CastSpell': ctx.toggleSpellbook(); return true;
+    case 'Abilities': requestSpellbookPage('abilities'); ctx.toggleSpellbook(); return true;
     case 'RecastSpell': return ctx.recastSpell ? (ctx.recastSpell(), true) : false;
     case 'AbortSpell': return ctx.abortSpell ? (ctx.abortSpell(), true) : false;
     case 'Rest': return ctx.toggleRest ? (ctx.toggleRest(), true) : false;

@@ -149,12 +149,12 @@ function paint() {
   if (abilitiesEnabled() && deps.entity) {
     const tabs = el('nav', 'px-tabs sb-page-tabs');
     tabs.setAttribute('aria-label', t('spellbook.pages', 'Spellbook pages'));
-    for (const [label, active] of [['Spells', false], ['Abilities', true]]) {
+    for (const [label, active] of [[t('spellbook.page.spells', 'Spells'), false], [t('spellbook.page.abilities', 'Abilities'), true]]) {
       const button = el('button', 'act' + (active === abilityPage ? ' on' : ''), label);
       button.setAttribute('aria-pressed', String(active === abilityPage));
       button.onclick = () => {
         if (active && !abilityPage) revealAbilityPick();
-        abilityPage = active; notice = null; render();
+        abilityPage = active; noteSpellbookPage(active ? 'abilities' : 'spells'); notice = null; render();
       };
       tabs.append(button);
     }
@@ -496,7 +496,8 @@ export function mountEnhancedSpellbook(hostEl, d = {}) {
   host = hostEl;
   deps = d;
   onExit = d.onExit ?? (() => {});
-  abilityPage = false;
+  abilityPage = openingSpellbookPage({ abilities: abilitiesEnabled() && !!d.entity, hasSpells: (d.spells?.() ?? []).length > 0 }) === 'abilities';
+  if (abilityPage) revealAbilityPick();
   picked = 0;
   notice = null;
   renaming = null;
@@ -520,3 +521,4 @@ export function mountEnhancedSpellbook(hostEl, d = {}) {
 }
 import { pageHas } from '../platform/pageQuery.js';
 import { dialFileUrl, grimoireDeskUrl } from './grimoireArt.js';
+import { openingSpellbookPage, noteSpellbookPage } from './spellbookPage.js';
