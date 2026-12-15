@@ -148,7 +148,6 @@ export function createEngineFallHost(host) {
   }
   function avoidList() {
     const out = [];
-    try { for (const s of host.starfall?.starClears?.() ?? NONE) out.push({ px: s.px, py: s.py }); } catch { }
     const sp = host.serpentSite?.() ?? null;
     if (sp && Number.isFinite(sp.px) && Number.isFinite(sp.py)) out.push({ px: sp.px, py: sp.py });
     return out;

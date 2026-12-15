@@ -2,9 +2,11 @@
 // Relay law: a change here is a relay change; it imports only the wire, the gate law, and the festival calendar.
 import { PIXEL_UNITS, STAR_LEDGERS_MAX, STAR_LEDGERS_BY_MAX, STAR_IDLE_MS, STAR_WAVE_SIZE_OLD_MAX } from '../wire.js';
 import { gateHash, PIXEL_M, GATE_SPOT_SPREAD_M } from '../gateLaw.js';
-import { festivalOpen } from '../festivalLaw.js';
 
-export const starfallRuns = (/** @type {number} */ nowMs) => festivalOpen(nowMs);
+// Starfall is retired (renaissance D-6 b, 2026-12-14): no night of falling stars runs, on the relay or a client. Engine
+// Fall still reads this law's wave and circle numbers. Saved records (stars_held, starglass) are left as they are.
+export const STARFALL_RETIRED = true;
+export const starfallRuns = (/** @type {number} */ _nowMs) => !STARFALL_RETIRED;
 
 export const STAR_HOUR_MS = 3_600_000;
 export const STAR_FALLS_MS = Object.freeze([-900_000, -450_000, 0]);

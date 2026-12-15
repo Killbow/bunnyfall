@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- Removed: Starfall, the night of falling stars from the Witches' Festival, is retired. It had not run since the festival ended, and now nothing of it is left running. Stars you already hold and any starglass you carry are kept.
 - New: Reaching a landmark for the first time now tells you a little about it as well as its name: what stands there, from the giant sword in the Alik'r to the stone arches and sea stacks of the wilds.
 - New: The 3D World Map now shows the landmarks you have reached and the hidden bosses you have found, as the old map did. They have their own layer, "Landmarks found", under Getting around.
 - Fixed: The warnings when you enter the reach of Cromwark and the open Eltheric Ocean now tell the truth. Cromwark's creatures are not "four times as strong" and there is no purple haze: they keep their full strength whatever your level, up to 25 roam at once, and their champions can appear at any level. On the Eltheric Ocean enemies have 5 to 8 times their usual health and hit 5 to 6.5 times as hard, more the further out you sail, and each band you cross now says how strong its enemies are.
