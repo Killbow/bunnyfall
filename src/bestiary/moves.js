@@ -19,17 +19,20 @@ export const MOVES = Object.freeze({
   // `ranged`: thrown from `from` to `range` metres with a clear line, drawn as an aimed lane to the target; it strikes
   // nothing itself (its pattern's shots do the harm), and a miss is no overreach.
   hurl: Object.freeze({ windup: 0.9, halfW: 0.35, mult: 1, ranged: true, from: 3, range: 14 }),
+  // A spell's wind-up (ai/castTell.js): the lane a missile or touch spell is aimed down, `touch` the touch spell's
+  // shorter wind-up. The spell does the harm.
+  cast: Object.freeze({ windup: 0.8, touch: 0.5, halfW: 0.3, mult: 1, ranged: true }),
 });
 
 /** The classic shapes, in the order `wk` numbers them on the wire (ai/puppetBlows.js WIRE_KINDS). */
 export const CLASSIC_MOVES = Object.freeze(['lunge', 'sweep', 'slam', 'ring', 'charge', 'leap', 'aimed', 'pyre']);
 
 /** Kit moves on the wire: `wm` is an index into this list. Append only, never reorder or remove. */
-export const MOVE_WIRE = Object.freeze(['cleave', 'hurl']);
+export const MOVE_WIRE = Object.freeze(['cleave', 'hurl', 'cast']);
 export const MOVE_WIRE_MAX = 63;
 
 /** The classic shape a kit move is drawn as by a peer that does not know it (and the shape its arc test borrows). */
-export const MOVE_STANDS_FOR = Object.freeze({ cleave: 'sweep', hurl: 'aimed' });
+export const MOVE_STANDS_FOR = Object.freeze({ cleave: 'sweep', hurl: 'aimed', cast: 'aimed' });
 
 /** @param {string} move */
 export const isKitMove = (move) => MOVE_WIRE.includes(move);
@@ -37,6 +40,8 @@ export const isKitMove = (move) => MOVE_WIRE.includes(move);
 export const classicOf = (move) => /** @type {Record<string, string>} */ (MOVE_STANDS_FOR)[move] ?? move;
 /** @param {string} move */
 export const isRangedMove = (move) => /** @type {any} */ (MOVES)[move]?.ranged === true;
+/** A spell's wind-up: drawn and judged by no swing; the spell fires when it lands. @param {string} move */
+export const isCastMove = (move) => move === 'cast';
 /** @param {string} move */
 export const strikesEvery = (move) => /** @type {any} */ (MOVES)[move]?.every === true;
 

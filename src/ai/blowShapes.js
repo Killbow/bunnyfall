@@ -116,5 +116,6 @@ export function inBlow(b, px, pz) {
   if (b.kind === 'leap') return Math.hypot(along - (b.ahead ?? 0), across) <= blowDimOf(b).r;
   if (b.kind === 'aimed') return along >= -0.3 && along <= (b.ahead ?? 0) && Math.abs(across) <= BLOW.aimed.halfW;
   if (b.kind === 'pyre') return Math.hypot(along - (b.ahead ?? 0), across) <= BLOW.pyre.r;
+  if (b.kind === 'cast') return along >= -0.3 && along <= (b.ahead ?? 0) && Math.abs(across) <= BLOW.cast.halfW;
   return false;
 }

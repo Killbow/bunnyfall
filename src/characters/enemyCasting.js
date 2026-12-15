@@ -11,6 +11,7 @@ import { MISSILE_SPEED, MISSILE_COLLIDER_RADIUS } from '../magic/spellcast.js';
 import { ARROW_ARM_LENGTH } from './weaponStates.js';
 import { WERERAT } from './wererat.js';
 import { bloodCentre as sparkleCentre } from '../combat/hitEffects.js';
+import { startCastTell, castTellState } from '../ai/castTell.js';
 
 export { MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE };
 export const RANGED_SPELL_CHANCE = 1 / 40;
@@ -49,6 +50,7 @@ export class EnemyCaster {
     this._classicTimer = 0;
     this.selectedSpell = null;
     this.wereratCastTimer = 1.25;
+    this.held = null;
   }
 
   canCastRangedSpell() { return this.selectedSpell !== null; }
@@ -60,6 +62,22 @@ export class EnemyCaster {
    * @returns { spell, touch }
    */
   update(dt, ai, attack, playerFeet, playerEntity) {
+    // E2: a held decision is released when its wind-up lands (ai/castTell.js); while it winds up, no new one is made.
+    const held = this.held;
+    if (held) {
+      const fate = castTellState(ai, held, MELEE_DISTANCE);
+      if (fate === 'hold') return null;
+      this.held = null;
+      if (fate === 'cast') return { spell: held.spell, touch: held.touch };
+    }
+    const dec = this.decide(dt, ai, attack, playerFeet, playerEntity);
+    const blow = dec ? startCastTell(ai, dec, playerFeet) : null;
+    if (!blow) return dec;
+    this.held = { spell: dec.spell, touch: dec.touch, blow };
+    return null;
+  }
+
+  decide(dt, ai, attack, playerFeet, playerEntity) {
     const ent = this.entity;
     if (!ent.spells?.length) return null;
     const wererat = ent.mobileType === WERERAT;

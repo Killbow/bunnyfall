@@ -13,7 +13,8 @@ import { registerBlowTakenMod } from '../combat/blowTaken.js';
 import { applyEnemyMove, chooseEnemyMove, enemyMoveProfile } from './enemyMoves.js';
 import { attackSlots, encounterSize } from './encounterPressure.js';
 import { noteFeud } from '../revenants/feudLedger.js';
-import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';   // the bestiary kit's door
+import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';
+import { isCastMove } from '../bestiary/moves.js';   // the bestiary kit's door
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
 const tacticsOnFor = (ai) => tacticsSwitchOn() || kitAlways(ai?.vitals?.());   // a kit file may fight with tactics always
@@ -486,6 +487,34 @@ export function beginRoar(ai, ent, seconds, now = clock()) {
   ai._blowHold = true; ai._blowWind = true;
   return true;
 }
+// E2 (FOES-04): a spell's wind-up, begun by the caster (ai/castTell.js), which holds its spell until `castAt` is set.
+export function beginCastTell(ai, kind, dx, dz, windup, now = clock()) {
+  const s = ai?._tac;
+  if (!s || s.puppet || !isCastMove(kind) || !tacticsOnFor(ai) || !['wait', 'engage', 'recover'].includes(s.state)) return null;
+  const b = makeBlow(kind, ai.feet, Math.atan2(dx, dz), now, BLOW_COLOR, 'poise', windup);
+  b.chain = 0; b.trackedAt = now; b.ahead = Math.hypot(dx, dz);
+  b.n = ai._blowN = ((ai._blowN ?? 0) + 1) & 255;
+  b.key = targetKey(ai);
+  if (b.key !== LOCAL && !ai.target?.isPeer) b.sand = true;
+  fitBlowToGround(b, ai.collider);
+  s.blow = b; s.state = 'windup';
+  setLiveBlow(ai, b);
+  ai._blowHold = false; ai._blowWind = false;
+  return b;
+}
+function castTurn(ai, s, b, tf, now, cooled) {
+  if (tf) {
+    const y = Math.atan2(tf[0] - b.origin[0], tf[2] - b.origin[2]);
+    b.ahead = Math.hypot(tf[0] - b.origin[0], tf[2] - b.origin[2]);
+    if (Math.abs(y - b.yaw) > 0.02) { b.yaw = ai.yaw = y; fitBlowToGround(b, ai.collider); }
+  }
+  ai._tacStrike = false; ai._tacShoot = false; ai.moving = false;
+  if (now < b.land) return true;
+  ai._blowLandedAt = now; s.landed = { blow: b, at: now };
+  b.castAt = now;
+  s.blowReady = cooled; s.state = 'engage'; s.blow = null;
+  return false;
+}
 function windupTurn(ai, s, now, skipped) {
   const cooled = now + blowCooldown(ai.vitals?.());
   if (skipped || ai.canAct === false || ai.hurtKnock || ai.knockbackSpeed > 0) {
@@ -514,6 +543,7 @@ function windupTurn(ai, s, now, skipped) {
     if (y !== b0.yaw) { b0.yaw = y; ai.yaw = y; fitBlowToGround(b0, ai.collider); }
   }
   if (tf && s.blow.lateIn == null && now >= s.blow.land - TELL.TELL_LATE && now < s.blow.land) s.blow.lateIn = inBlow(s.blow, tf[0], tf[2]);
+  if (isCastMove(b0.kind)) return castTurn(ai, s, b0, tf, now, cooled);
   if (b0.kind === 'leap' && now >= b0.jumpAt && now < b0.land) return leapStep(ai, b0);
   if (now >= s.blow.land && b0.kind === 'aimed') {
     ai._blowLandedAt = now; s.landed = { blow: b0, at: now };

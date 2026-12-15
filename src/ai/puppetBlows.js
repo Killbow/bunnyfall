@@ -1,7 +1,7 @@
 // @ts-check
 import { applyEnemyMove, enemyMoveProfile } from './enemyMoves.js';
 import { BLOW, TELL_IRON_EXTRA } from './blowShapes.js';
-import { MOVE_WIRE, classicOf } from '../bestiary/moves.js';
+import { MOVE_WIRE, classicOf, isCastMove } from '../bestiary/moves.js';
 import { kitBlowPattern } from '../bestiary/kitWire.js';
 import { bossifyBlow } from './blowShapes.js';
 import { makeBlow, setLiveBlow, shatterBlow, liveBlows, inBlow, fitBlowToGround, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE } from './foeBlows.js';
@@ -109,7 +109,7 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
 // bystander's in bestiary/kitShots.js, from `landed.blow`).
 function landPuppetBlow(ai, s, b, now, feet = s.feet) {
   ai._blowLandedAt = now;
-  const mine = s.key === LOCAL_TARGET && !!feet && b.kind !== 'aimed';
+  const mine = s.key === LOCAL_TARGET && !!feet && b.kind !== 'aimed' && !isCastMove(b.kind);
   if (mine) {
     const v = inBlow(b, feet[0], feet[2]);
     ai._blowVerdict = v; ai._blowMult = b.mult; ai._blowAt = now; ai._blowSwing = true;
@@ -131,7 +131,7 @@ export function puppetBlowTurn(ai, feet = null, now = tacticsNow()) {
   const b = s.state === 'windup' ? s.blow : null;
   if (b) {
     if (now < b.land) {
-      hold = b.kind !== 'aimed';
+      hold = b.kind !== 'aimed' && !isCastMove(b.kind);
       if (s.key === LOCAL_TARGET && feet && b.kind !== 'aimed' && b.lateIn == null && now >= b.land - TELL.TELL_LATE) b.lateIn = inBlow(b, feet[0], feet[2]);
     } else landPuppetBlow(ai, s, b, now, feet);
   } else if (s.cancel) { s.cancel = false; hold = 'cancel'; }

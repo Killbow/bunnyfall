@@ -119,7 +119,7 @@ const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, { ...o[k] }]));
 test('the eight existing shapes are byte-identical, and BLOW is the library', () => {
   assert.deepEqual(pick(MOVES, OLD_KEYS), OLD_BLOW_SNAPSHOT);
   assert.equal(BLOW, MOVES);
-  assert.deepEqual(Object.keys(MOVES), [...OLD_KEYS, 'cleave', 'hurl']);
+  assert.deepEqual(Object.keys(MOVES), [...OLD_KEYS, 'cleave', 'hurl', 'cast']);
 });
 
 test('cleave strikes every target in its arc, once per swing', () => {
