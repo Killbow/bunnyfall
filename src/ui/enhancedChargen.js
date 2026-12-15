@@ -8,7 +8,7 @@ import { storedSession } from '../net/accountClient.js';
 import { appStorage } from '../platform/appStorage.js';
 import { bitmapCanvas } from './bitmapCanvas.js';
 import { STAT_KEYS_ORDER } from '../characters/chargen.js';
-import { overlayAction, isTextEntryTarget } from './input.js';
+import { chargenKeyAction } from './chargenKeys.js';
 import { SKILL_NAMES } from '../characters/skills.js';
 import { reviseClassDescription } from '../characters/stockClasses.js';
 import { QUESTION_COUNT } from '../characters/classQuestions.js';
@@ -1384,12 +1384,12 @@ export function attachChargenText(f, textRsc) {
 }
 
 function onKey(e) {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const action = overlayAction(e);
-  if (isTextEntryTarget(e.target) && action !== 'back') return;
+  const action = chargenKeyAction(e, host);
   if (!action) return;
   e.preventDefault();
   e.stopPropagation();
+  // The tavern's sign-in panel stands over the page: Escape closes it, as a click outside it does.
+  if (action === 'back' && tavern?.mem?.account === 'open') { tavern.mem.account = null; paint(); return; }
   // A page that draws a button as its default (the race card's accept, the tavern's "That's me") marks it, and
   // Return (or a pad's confirm) presses it, so the key runs exactly what a click runs.
   const dflt = action === 'confirm' ? host?.querySelector?.('[data-chargen-default]') : null;
