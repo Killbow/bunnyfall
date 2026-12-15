@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: Throw a party member forward. Stand next to them, open their menu and pick Throw forward: they fly a few steps the way you face. Only party members can throw each other. Their game won't let it happen if they would land in water, off a big drop or over nothing, and pressing a movement key right away cancels it. A thrown player takes no fall damage from the throw itself.
 - Changed: The Danger colors and Danger fill settings (Settings, Accessibility, Danger shapes) now apply to every enemy's attack warnings and to gate bosses, not only in the Elite Gates. With Deutan-Protan, attacks you can interrupt show amber and the ones you cannot show violet; with Tritan, teal and red; High contrast uses yellow and magenta and adds a dotted pattern. Standard keeps orange and red.
 - New: On a phone or tablet you can now put Raise shield on one of the three corner buttons (touch settings), and hold it to guard and parry.
 - Fixed: Parrying an enemy that another player's game runs (online, in a group) now staggers it for everyone, as it does with your own enemies. Before, the blow was stopped but the enemy carried on. Other players now also see an enemy stagger when it is held by a parry or a weapon move such as Riposte.

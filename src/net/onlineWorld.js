@@ -185,6 +185,7 @@ import { worldPlaqueOn } from '../ui/worldPlaque.js';
 import { timeScale as worldTimeScale } from '../world/timeScale.js';
 import { worldViewportRect } from '../ui/hudLarge.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
+import { createCoopThrow } from './coopThrowHost.js';
 
 /** @param {any} shared */
 export function createOnlineWorld(shared) {
@@ -677,6 +678,7 @@ export function createOnlineWorld(shared) {
     peerAct = (act) => {
       if (act.k === 'emote.wheel') { emoteWheel?.show({ peerId: act.peer, name: peerName(act.peer) ?? 'Someone' }); return; }
       if (act.k === 'page.read') { readPage(act.peer); return; }
+      if (act.k === 'coop.throw') { coopThrow().throwAt(act.peer); return; }
       if (act.k === 'profile.inspect') { inspectPeer(act.peer); return; }
       if (act.k === 'duel.accept') { const r = shared.duelMgr.accept(act.peer); if (!r.ok) tradeSay(r.why === 'try again' ? TRY_AGAIN_TEXT : `You cannot accept: ${r.why}.`); return; }
       if (act.k === 'duel.decline') { shared.duelMgr.decline(act.peer); return; }
@@ -738,6 +740,19 @@ export function createOnlineWorld(shared) {
       onKeep: (peerId, view) => keepPage(peerId, view),
     });
   };
+  // C4 co-op throw (net/coopThrowHost.js): made on first use. Each frame hands the live session's coop frames to it
+  // (a reconnect makes a new session), so no other module needs to know about it.
+  let _coopThrow = null;
+  const coopThrow = () => (_coopThrow ??= createCoopThrow({
+    send: (d) => shared.online?.sendCoop?.(d) === true, isPartyMate, motor: player, yaw: () => cam.yaw,
+    peerFeet: (id) => peersNear()?.find((p) => p.id === id)?.feet ?? null, name: (id) => peerName(id) ?? 'Someone',
+    say: (l) => townTalk.say(l), sound: () => audio.playOneShot(SOUND.SwingLowPitch, 0.45, 0.8), now: () => performance.now() / 1000,
+  }));
+  const coopFrame = () => {
+    const s = shared.online;
+    if (s && !s.onCoop) s.onCoop = (id, d) => { coopThrow().receive(id, d); };
+    _coopThrow?.frame();
+  };
   let _noAccountSaid = false;
   const socialMenuCanOpen = () => !gamePaused() && !(townTalk.hudCovered || (shared.modes?.hudCovered ?? false));
   const peerName = (peerId) => (peerId ? (shared.online?.peers.get(peerId)?.name || null) : null);
@@ -764,7 +779,7 @@ export function createOnlineWorld(shared) {
       default: return tradeNear(peerId) ? { canTrade: true } : far;
     }
   };
-  const peerActsFor = (peerId) => ({ ...shared.social.actionsFor(peerId), ...tradeActionsFor(peerId), canInspect: true, canReadPage: !!pageOffers.get(peerId), canEmote: !!emoteWheel, ...duelActionsFor(peerId) });
+  const peerActsFor = (peerId) => ({ ...shared.social.actionsFor(peerId), ...tradeActionsFor(peerId), canInspect: true, canReadPage: !!pageOffers.get(peerId), canEmote: !!emoteWheel, ...duelActionsFor(peerId), ...coopThrow().actionsFor(peerId) });
   const tradeFrame = () => {
     const s = shared.tradeMgr.session;
     if (s && (!shared.online || !shared.online.reachesPeer(s.peer))) shared.tradeMgr.peerGone(s.peer, 'left');
@@ -1649,6 +1664,7 @@ export function createOnlineWorld(shared) {
     renownTracker?.tick();
     rollTracker?.tick();
     peerMenuFrame();
+    coopFrame();
     peerFxFrame();
     nameAsFrame();
     // The relay shut its door on this token (no realm character for the account): go to the Online door.

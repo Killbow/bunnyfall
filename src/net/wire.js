@@ -822,7 +822,8 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
 // world305: the trapped surveyor - the `sit` word's lead, home and lost (MINE_SURVEYOR_RELAY_MIN).
 // GROUND_LAW 6: seat rock formations on the ground past the map pixel's edge.
-export const RELAY_VERSION = 'world306';
+// world307: the `coop` frame - a co-op throw asked of a party mate and its answer, routed to `to` (COOP_RELAY_MIN).
+export const RELAY_VERSION = 'world307';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1193,6 +1194,12 @@ export function parseClient(text, { hasHello = false } = {}) {
   if (m.t === 'bard') {
     if (!hasHello) return { error: 'bard before hello' };
     return { t: 'bard', n: m.n, d: m.d };
+  }
+  if (m.t === 'coop') {
+    if (!hasHello) return { error: 'coop before hello' };
+    if (text.length > COOP_FRAME_MAX) return { error: 'frame too large' };
+    const data = validCoopData(m.data);
+    return data ? { t: 'coop', data } : { error: 'bad coop' };
   }
   if (m.t === 'duel') {
     if (!hasHello) return { error: 'duel before hello' };
@@ -2523,6 +2530,26 @@ export const relaySupportsLang = (v) => { const m = /^world(\d+)$/.exec(typeof v
 export const TRADE_CHAN_RELAY_MIN = 201;
 export const relaySupportsTradeChan = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= TRADE_CHAN_RELAY_MIN; };
 export const duelGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_HZ_MAX);
+// C4 co-op throw (src/net/coopThrowHost.js): `throw` asks a party mate, `thrown` and `nothrow` answer. The thrown
+// player's client decides; the relay only routes to `to` with the sender's account.
+export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow']);
+export const COOP_FRAME_MAX = 256;
+export const COOP_HZ_MAX = 4;
+export const COOP_IN_HZ_MAX = COOP_HZ_MAX * 2;
+export const COOP_RELAY_MIN = 307;
+export const relaySupportsCoop = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= COOP_RELAY_MIN; };
+export const coopGate = (bucket, nowMs) => tokenGate(bucket, nowMs, COOP_HZ_MAX);
+export const coopInGate = (bucket, nowMs) => tokenGate(bucket, nowMs, COOP_IN_HZ_MAX);
+/** A coop frame's data, projected: `to`, `k`, and for a throw its ground direction `d` (a unit [x, z]). */
+export function validCoopData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const to = typeof d.to === 'string' && ID_RE.test(d.to) ? d.to : null;
+  if (!to || typeof d.k !== 'string' || !COOP_KINDS.includes(d.k)) return null;
+  if (d.k !== 'throw') return { to, k: d.k };
+  const v = d.d;
+  if (!Array.isArray(v) || v.length !== 2 || !v.every(finite) || Math.abs(Math.hypot(v[0], v[1]) - 1) > 0.01) return null;
+  return { to, k: 'throw', d: [v[0], v[1]] };
+}
 export const duelInGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_IN_HZ_MAX);
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function duelPoint(p) {

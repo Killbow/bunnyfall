@@ -106,7 +106,7 @@ import { isBattleRoom, isRoyalRoom } from './siegeRef.js';   // SEAT2a part four
 import { caravanKeyOf } from './privateInterior.js';   // WAGONS2-VISIT: a caravan's own room (NET-SMOOTH's owned interior is wire.js nativePoseRoom's now, SLIM-FRAME)
 import { validCaravanData } from './wire.js';   // WAGONS2-VISIT: what a caravan's owner placed, said to its room
 import { isArenaRoom, validArenaIn } from './arenaLaw.js';   // ARENA4: the arena's hall and its bouts
-import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, qfBody, qfGate, validSiegeIn, siegeGate, validRiteIn, riteGate, validStarIn, starGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
+import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, validCoopData, coopGate, COOP_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, qfBody, qfGate, validSiegeIn, siegeGate, validRiteIn, riteGate, validStarIn, starGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
 import { holdemGate, validHoldemIn, validIliacIn, validGambitIn } from './wire.js';   // CARDS5: the relay's card table, both ways
 import { RAID_TOWNS_CHUNK } from './raidLaw.js';   // RAID-ROLL: the towns table's pieces
 import { dungeonRoomTag } from './wire.js';   // SD-ONLINE: a dungeon's room carries the size it was built at
@@ -285,7 +285,7 @@ export const LAW_IN_HZ_MAX = 2 * MUTE_HZ_MAX + CHAT_HZ_MAX;
 export const LAW_IN_BURST = 2 * LAW_IN_HZ_MAX;
 /** AUDIT SAFE CLIENT-7: the frames one peer addresses to me that ASK something of me (`_directedIn`) - what a block holds
  *  back, as it holds back the account's lines, friend requests and party invites. */
-export const BLOCKED_KINDS = Object.freeze(['trade', 'card', 'page', 'duel', 'wed']);
+export const BLOCKED_KINDS = Object.freeze(['trade', 'card', 'page', 'duel', 'wed', 'coop']);
 /** RPT1026-SECNET (from a private report, a player on a poor line): A STALLED LINE IS SAID NOTHING IT WOULD
  *  DELIVER IN A BURST. A socket whose ping (the runtime answers every one, asleep or awake) has had no frame back for this
  *  long is stalled: its poses wait, one a HEARTBEAT_MS at most and always the latest, and its foes streams wait
@@ -821,9 +821,12 @@ export class OnlineSession {
     this._inPageBuckets = new Map();   // JOURNAL1: the gate on pages coming in, per sender - the card gate's shape
     this.bossOk = false;          // INT11: the relay that welcomed this socket counts a boss fight's bodies (relaySupportsBossRef) - a body's word (`vt`) goes to none older
     this.duelOk = false;          // DUEL1: the relay that welcomed this socket routes duel frames (relaySupportsDuel) - an older one CLOSES the socket on one, so no challenge is sent through it
+    this.onCoop = null;   // C4: (id, data, sub) => void - a coop frame at ME (net/coopThrowHost.js)
     this.onDuel = null;           // DUEL1: (id, data, sub) => void - a duel frame at ME, projected by the wire's validDuelData; `sub` the sender's account as the RELAY verified it (null from a relay that stamps none)
     this.onDuelRef = null;        // INT8: (g, room) => void - the duel referee's word on my bout, projected by the wire's validDuelRefOut, and the room that referees it
     this._duelBucket = null;      // DUEL1: my own duel frames out - duelGate's law
+    this.coopOk = false;   // C4: the relay that welcomed my primary socket routes coop frames (relaySupportsCoop); an older one closes on one
+    this._inCoopBuckets = new Map();
     this._inDuelBuckets = new Map();   // DUEL1: the gate on duel frames coming in, per sender - the directed frames' shape (`_directedIn`)
     this.wedOk = false;           // LEGACY7 part three: the relay that welcomed this socket routes wed frames (relaySupportsWed) - an older one CLOSES the socket on one, so no proposal is sent through it
     this.onWed = null;            // LEGACY7 part three: (id, data, sub, sc) => void - a wed frame at ME, projected by the wire's validWedData; `sub` the sender's account as the RELAY verified it; AUDIT LEGACY III O1: `sc` their realm character, the token's `ci` (scOf)
@@ -1816,6 +1819,22 @@ export class OnlineSession {
    *  (`_socketFor`), through the wire's own projection first, DUEL_HZ_MAX a second, never at a relay that would close
    *  the socket for it. TRUE MEANS THE FRAME LEFT THE SOCKET; false is refused to the caller, never queued here - the
    *  duel's own law (net/duel/duelSession.js) owns its retries and its timeouts. */
+  /** C4: one coop frame (a throw asked of a party mate, or its answer) to the player, through the socket that reports
+   *  them. True means it left; false when the relay is too old, the player is out of reach or the meter is spent. */
+  sendCoop(data) {
+    const d = validCoopData(data);
+    if (!d || d.to === this.id || !this.coopOk) return false;
+    const ws = this._socketFor(d.to);
+    if (!ws || !this._welcomed.has(ws)) return false;
+    const gate = coopGate(this._coopBucket ?? null, this._now());
+    if (!gate.pass) return false;
+    const s = JSON.stringify({ t: 'coop', data: d });
+    if (s.length > COOP_FRAME_MAX) return false;
+    try { ws.send(s); } catch { return false; }
+    this._coopBucket = gate.bucket; this.stats.sent++;
+    return true;
+  }
+
   sendDuel(data, { room = null } = {}) {
     const d = validDuelData(data);
     if (!d || d.to === this.id || !this.duelOk) return false;

@@ -6,9 +6,11 @@ Owner request (2026-12-15): more depth in combat, with moves between players. Th
 2. **Springboard**: leap off another player.
 3. **Cover** another player with your raised shield (F3).
 
-Throw moves another player's body, so it is at the "unrestricted PvP" boundary. **Nothing that moves another player
-is built until the owner answers the consent questions at the end.** Cover and springboard move only their own
-player, so they can be built first once the owner agrees with the plan.
+Throw moves another player's body, so it is at the "unrestricted PvP" boundary. **Owner's answer (D-16, 2026-12-15):
+throwing is limited only by the party.** Any party mate may throw another; there is no Company rule, no opt-in and no
+place rule. What is kept is not about who: a block still refuses, the motor's own states refuse (climbing, swimming,
+riding and the rest), the thrown client refuses a throw into a hazard, and a movement key cancels it. Throw (C1, C4)
+is built; cover and springboard wait for the owner's word on the rest of this note.
 
 ## What exists today
 
@@ -20,26 +22,29 @@ player, so they can be built first once the owner agrees with the plan.
   decides: a block refuses, each kind can be from everyone, friends or nobody, and Busy or AFK holds the ask.
 - Party mates: `isPartyMate(id)` (`src/net/onlineWorld.js`). Companies: `src/net/guildLaw.js` (up to 10 members).
 - Motor hooks: `blowPush(vx, vz)` (a foe's shove, stepped by `_pushStep`), `_captureDodge` (a short scripted move),
-  the two-handed weapon leap (`JUMP_SPEED * sqrt(3)`), and `fallStart`, which follows the highest point of an arc.
-  Fall damage is read from `landedFallDistance = fallStart - landing height`.
+  the two-handed weapon leap (`JUMP_SPEED * sqrt(3)`) and `techniqueLaunch(dir, along, up)`. `fallStart` is set on the
+  first airborne frame (about the takeoff height), not at the top of the arc; fall damage is read from
+  `landedFallDistance = fallStart - landing height` on the frame after touchdown.
 - Guard registrants on the blow-taken door multiply, then pass the smooth guard floor (`DEFENCE.GUARD`: keep never
   below 0.15, knee at 0.40), so one more guard cannot make anyone close to immune.
 
-## Consent (proposal)
+## Consent (as built, D-16)
 
-A move that changes where another player's body goes needs all of these on the **moved player's** client:
+A throw is decided on the **moved player's** client:
 
-1. **Group.** The two are party mates, or members of the same Company. Strangers can never throw each other.
-2. **Opt-in.** A new reach kind `coop` in `REACH_KINDS` with its own choice. Default **nobody**, so nobody is thrown
-   until they turn it on: "Party and Company members may throw me" in the Roleplay tab's "Who may ask me" card.
-   `friends` there means group members who are also friends.
-3. **mayReach.** Blocks, the choice and Busy/AFK apply as for every other ask; a refusal is silent to the thrower.
-4. **The moved player's state.** Refused while swimming, climbing, riding, levitating, knocked down, paralyzed,
-   casting, mid-swing, in a duel or arena bout, or in a town (no throws where guards keep the peace).
+1. **Party.** The two are party mates (`isPartyMate`). Anyone else gets no menu row, and a forged request is dropped
+   without an answer.
+2. **Block.** `coop` is in `BLOCKED_KINDS`, so a blocked account's request never arrives.
+3. **The moved player's state.** The motor refuses while swimming, climbing, riding, levitating, knocked down,
+   paralyzed or frozen (`techniqueLaunch`).
+4. **No juggling.** One throw by the same thrower in `COOP.THROW.coolS` (1.5 s), one waiting at a time.
 5. **No hazard.** The moved client predicts its own arc (the motor's gravity, sampled every 0.05 s against the
    collider) and refuses the throw if the arc ends in deep water, lava or another damaging floor, off the navigable
-   area, or more than the safe fall height below the launch point. The throw is refused, never shortened.
-6. **A way out.** Any movement key in the first 0.15 s cancels the throw before it lifts.
+   area, or more than the safe fall height below the launch point. The throw is refused, never shortened. As built:
+   a sample with no floor under it, a floor more than `FALL_DAMAGE_THRESHOLD` (5 m) below the launch anywhere under
+   the arc, or a landing below the motor's water plane (`waterSurfaceY`, where the scene sets one). Lava and other
+   damaging floors are not known to the player side yet.
+6. **A way out.** A change of movement keys in the first 0.15 s cancels the throw before it lifts.
 
 Springboard needs the **base** player's consent instead, by stance: the base must be braced (crouched with the Guard
 action held). Nobody is used as a springboard while doing something else. Cover moves nobody and needs no consent;
@@ -48,7 +53,7 @@ the covered player can turn off "Others' shields cover me" if it ever confuses t
 ## Online
 
 - **Throw** is a request, not a command. The thrower's client sends a directed frame `{ t: 'coop', data: { to, k:
-  'throw', d: [dx, dz], p: power } }`. The relay routes it like `duel` (to the named player in the same room, with
+  'throw', d: [dx, dz] } }` (relay `world307`; the client sends none to an older relay, which would close the socket). The relay routes it like `duel` (to the named player in the same room, with
   `sub`, a per-sender funnel of a few a second). The thrown player's client runs the consent checks above and, if
   all pass, applies the launch to its own motor and answers `{ k: 'thrown' }` (or nothing). This matches F3, where
   the defender's client decides its own guard. The relay does not need to know the rules.
@@ -63,14 +68,12 @@ the covered player can turn off "Others' shields cover me" if it ever confuses t
 
 ## Motor hooks
 
-- `motor.throwLaunch({ vx, vy, vz, fromY })`, modelled on `_captureDodge` and `blowPush`: refused in the states listed
-  under Consent; sets `velY` and a horizontal velocity that decays like `_pushStep`; interrupts weapon movement;
-  marks `_thrown = { fromY }` until the next landing.
-- **No fall damage from the throw's own arc.** While `_thrown` is set, `fallStart` is capped at `fromY` (the launch
-  height) instead of the apex. Landing at or above the launch height deals nothing; landing far below it (a throw off
-  a ledge, which the hazard check normally refuses) deals what a fall from the launch height would.
-- **Springboard** reuses the jump with a larger launch speed (about the weapon leap's `sqrt(3)` factor) and the same
-  `fromY` cap, so it never deals more fall damage than jumping down from where it started.
+- The throw uses the existing `motor.techniqueLaunch(dir, along, up)`: it refuses the states listed under Consent, sets
+  `velY` and a fixed air velocity, and interrupts weapon movement. No new motor code was needed.
+- **No fall damage from the throw's own arc** comes from the motor as it is: a fall is measured from where the flight
+  began, so a level landing deals nothing and a drop is measured from the launch height
+  (`tools/benchThrow.test.mjs` proves both through the real motor).
+- **Springboard** would reuse the jump with a larger launch speed, under the same rule.
 - Numbers (throw speed, arc, springboard factor, cover angles and costs) go in a new `COOP` table in
   `src/combat/balance/`, like `DEFENCE.SHIELD_GUARD`.
 
@@ -120,11 +123,7 @@ the covered player can turn off "Others' shields cover me" if it ever confuses t
 
 ## Questions for the owner
 
-1. **Who may throw whom?** Proposal: party mates or same-Company members only, and only with the thrown player's
-   opt-in (default off). Should friends outside the group count too?
-2. **Default of the opt-in:** off (proposed), or on for party mates?
-3. **Where may throws happen?** Proposal: not in towns, duels or arena bouts. Allowed in dungeons and the wilds.
-4. **The hazard rule:** refuse any throw whose landing is deep water, lava or a fall below the launch point
-   (proposed), or allow throws into water?
-5. **Springboard consent by stance** (the base braces by crouching with Guard held): agreed, or should it need the
-   same opt-in as throws?
+1. Answered (D-16): throwing is limited only by the party.
+2. **Springboard consent by stance** (the base braces by crouching with Guard held): agreed, or should any party mate
+   be a springboard, as with throws?
+3. **Cover** as described above: agreed?

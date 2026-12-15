@@ -1,4 +1,4 @@
-import { DROP_STRIKES_MAX, poseGate, whoGate, socialGate, partyGate, tradeGate, castGate, cardGate, pageGate, duelGate, wedGate, CAST_HZ_MAX, CAST_DEST_SENDERS_MAX, tokenGate, parkGate, lookGate, actGate, foesGate } from '../relay.js';
+import { DROP_STRIKES_MAX, poseGate, whoGate, socialGate, partyGate, tradeGate, castGate, cardGate, pageGate, duelGate, coopGate, wedGate, CAST_HZ_MAX, CAST_DEST_SENDERS_MAX, tokenGate, parkGate, lookGate, actGate, foesGate } from '../relay.js';
 import { questMeter, travMeter, amapMeter, qfMeter } from './frameShapes.js';
 
 export class MetersPart {
@@ -36,6 +36,7 @@ export class MetersPart {
   _meterCard(ws, a, now) { return this._spend(ws, now, cardGate, 'cardBucket', 'cardDrops', 'too many card frames') ? a : null; }
   _meterPage(ws, a, now) { return this._spend(ws, now, pageGate, 'pageBucket', 'pageDrops', 'too many page frames') ? a : null; }
   _meterDuel(ws, a, now) { return this._spend(ws, now, duelGate, 'duelBucket', 'duelDrops', 'too many duel frames') ? a : null; }
+  _meterCoop(ws, a, now) { return this._spend(ws, now, coopGate, 'coopBucket', 'coopDrops', 'too many coop frames') ? a : null; }
   _meterWed(ws, a, now) { return this._spend(ws, now, wedGate, 'wedBucket', 'wedDrops', 'too many wed frames') ? a : null; }
   // Carry the verified `sub` so the receiver's block list in src/net/online.js can hold the frame back.
   _directedFrame(t, a, data) { return JSON.stringify({ t, id: a.id, ...(typeof a.sub === 'string' && a.sub ? { sub: a.sub } : {}), data }); }
