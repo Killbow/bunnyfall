@@ -8192,7 +8192,7 @@ menu.spire.motion.note,"Windows, menus, and the HUD stop sliding, pulsing, and s
 menu.spire.palette.contrast,"High contrast"
 menu.spire.palette.deutan,"Deutan-Protan"
 menu.spire.palette.name,"Danger colors"
-menu.spire.palette.note,"Colors used for incoming attack outlines, safe ground, and hazards."
+menu.spire.palette.note,"Colors for every incoming attack outline, safe ground, and hazards. On Standard, orange attacks can be interrupted and red hatched ones cannot; the other palettes keep the two apart for color blindness. High contrast also dots the shapes."
 menu.spire.palette.standard,"Standard"
 menu.spire.palette.tritan,"Tritan"
 menu.support.navLabel,"Support"

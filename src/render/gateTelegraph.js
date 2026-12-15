@@ -4,6 +4,8 @@ import { buildProgram } from './glProgram.js';
 import { ATTACK_BY_ID, ATTACKS, BOSS_R, COURT_CENTRE, COURT_R, COURTS, BASE_PROFILE, windupOf, nearestCourt, isDagons, WALKS, WALK_HALF_W, PLAN_PLAIN, CHAIN_HOLD_M } from '../net/gateBrain.js';
 import { telegraphAt, wheelAngle } from '../net/gateStrike.js';
 import { attackColor } from '../world/gateBoss.js';
+import { getPref } from '../ui/uiPrefs.js';
+import { dangerOf, gateColorOf } from './dangerPalette.js';
 
 export const TELEGRAPH_KIND = Object.freeze({ cone: 0, disc: 1, discs: 2, lane: 3, ring: 4, all: 5, spokes: 6, mark: 7, wedges: 8 });
 export const TELEGRAPH_SPOKES_MAX = 8;
@@ -27,6 +29,9 @@ export const TELEGRAPH_EDGE = Object.freeze([1.0, 0.36, 0.05]);
 export const TELEGRAPH_EDGE_DAGON = Object.freeze([1.0, 0.24, 0.28]);
 export const TELEGRAPH_EDGE_SAFE = Object.freeze([0.72, 0.95, 1.0]);
 export const TELEGRAPH_POOL = Object.freeze({ blow: 0, ground: 1, path: 2 });
+// R2: an attack's colour follows the Danger colors choice; safe ground and the torment's own colour stay. The spire's
+// shapes carry the palette already (ui/eliteGates/egAccess.js).
+export const gateShapeColor = (shape, danger) => ((shape.pool === TELEGRAPH_POOL.blow || shape.pool === TELEGRAPH_POOL.path) && shape.color !== TORMENT_COLOR && shape.color !== TELEGRAPH_EDGE_SAFE ? gateColorOf(shape.color, danger) : shape.color);
 export const TELEGRAPH_LINE_H = 540;
 export const TELEGRAPH_LINE_W_MAX = 1.6;
 export const telegraphLineW = (h) => Math.max(1, Math.min(TELEGRAPH_LINE_W_MAX, TELEGRAPH_LINE_H / Math.max(1, h || TELEGRAPH_LINE_H)));
@@ -631,7 +636,7 @@ export class GateTelegraphRenderer {
     gl.uniform1f(U.uT, shape.t);
     gl.uniform1f(U.uFlash, shape.flash);
     gl.uniform1f(U.uAlpha, Math.min(1, shape.alpha));
-    gl.uniform3fv(U.uColor, shape.color);
+    gl.uniform3fv(U.uColor, this.spire ? shape.color : gateShapeColor(shape, dangerOf(getPref)));
     gl.uniform3fv(U.uEdgeCol, shape.edge ?? TELEGRAPH_EDGE);
     gl.uniform1f(U.uFloorR, floorR);
     gl.uniform1i(U.uFogMode, fog ? fog.mode : 0);

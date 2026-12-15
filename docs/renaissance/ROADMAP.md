@@ -58,7 +58,7 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | U4 | UX-03: one close stack for Tab, Escape and the controller | design | - | Escape closes the top window in every window family | probe across window families |
 | U5 | UX-02: chargen key handler stands aside while a kit dialog is open | ready | - | The paperdoll delete dialog answers Return and Escape | browser check |
 | R1 | READ-02/03: Reduced motion reaches the HUD and camera; a Screen flashes setting; one low-health threshold | ready | - | With Reduced motion on, no camera kick or HUD animation runs | settings probe |
-| R2 | READ-04: one danger palette for every attack warning | ready | E1 | All tells follow Danger colors | screenshots in each palette |
+| R2 | READ-04: one danger palette for every attack warning | done (2026-12-15; `tools/dangerPalette.test.mjs`, `tools/dangerPaletteProbe.mjs`) | E1 | All tells follow Danger colors | screenshots in each palette |
 | R4 | READ-05: status durations in seconds; buff and debuff not colour-only | ready | - | Shape or icon distinguishes debuffs | screenshot |
 
 ## Phase 5: world and exploration (representative region: Daggerfall)

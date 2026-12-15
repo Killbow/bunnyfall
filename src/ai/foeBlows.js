@@ -129,5 +129,5 @@ export function blowScaled(ai, dmg) {
   return dmg > 0 ? Math.max(1, Math.round(dmg * m)) : dmg;
 }
 
-export const BLOW_COLOR = Object.freeze([1.0, 0.42, 0.12]);
-export const IRON_COLOR = Object.freeze([1.0, 0.12, 0.08]);
+// The colours live with the danger palette (render/dangerPalette.js), which maps them to the player's choice.
+export { BLOW_COLOR, IRON_COLOR } from '../render/dangerPalette.js';

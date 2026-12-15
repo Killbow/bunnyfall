@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- Changed: The Danger colors and Danger fill settings (Settings, Accessibility, Danger shapes) now apply to every enemy's attack warnings and to gate bosses, not only in the Elite Gates. With Deutan-Protan, attacks you can interrupt show amber and the ones you cannot show violet; with Tritan, teal and red; High contrast uses yellow and magenta and adds a dotted pattern. Standard keeps orange and red.
 - New: On a phone or tablet you can now put Raise shield on one of the three corner buttons (touch settings), and hold it to guard and parry.
 - Fixed: Parrying an enemy that another player's game runs (online, in a group) now staggers it for everyone, as it does with your own enemies. Before, the blow was stopped but the enemy carried on. Other players now also see an enemy stagger when it is held by a parry or a weapon move such as Riposte.
 - Fixed: Attacks pressed a moment early are no longer lost. A click in the last fifth of a second of a swing now swings as soon as the weapon is ready, and a very quick click (such as a trackpad tap) always swings. With a bow, holding the button while it recovers from a shot now starts the next draw as soon as it can; before, you had to let go and press again. Pressing many times during a swing still gives one swing.
