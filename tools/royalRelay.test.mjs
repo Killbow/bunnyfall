@@ -87,6 +87,12 @@ const foesSay = async (room, sub, hv) => {
 };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async () => { for (let i = 0; i < 20; i++) await tick(); };
+// The answer is signed and checked with WebCrypto on the thread pool, which a loaded machine delays past any fixed
+// number of ticks: wait for the state itself, with a ceiling that only a hang reaches.
+const until = async (ready, label, maxMs = 10000) => {
+  const end = Date.now() + maxMs;
+  while (!ready()) { if (Date.now() > end) assert.fail(`timed out: ${label}`); await new Promise((r) => setTimeout(r, 5)); }
+};
 
 test('the pinned codes match the game\'s', () => {
   assert.equal(WAGON_TEMPLATE, TRANSPORT_SMALL_CART);
@@ -139,7 +145,7 @@ test('a stranger\'s royal is stripped, the owner\'s passes, frames without it ar
     const { message, fanned } = await foesSay(room, sub, hvRec(3));
     assert.equal(fanned.message, message, 'pending passes the very same text');
   }
-  await settle();
+  await until(() => royalOwns(room, OWNER) !== null && royalOwns(room, STRANGER) !== null, 'both answers');
   assert.equal(royalOwns(room, OWNER), true);
   assert.equal(royalOwns(room, STRANGER), false);
   const stranger = await foesSay(room, STRANGER, hvRec(3));
@@ -184,11 +190,12 @@ test('the relay asks once per account', async () => {
   const { env, posts } = deedEnv(async (req) => { await gate; return answer(req); });
   const room = new FakeRoom(env);
   for (let i = 0; i < 3; i++) await foesSay(room, OWNER, hvRec(3));
-  await tick();
+  await until(() => posts.length > 0, 'the post');
+  await settle();
   assert.equal(posts.length, 1, 'three frames, one post');
   assert.equal(royalOwns(room, OWNER), null, 'pending');
   release();
-  await settle();
+  await until(() => royalOwns(room, OWNER) !== null, 'the answer');
   assert.equal(royalOwns(room, OWNER), true);
   for (let i = 0; i < 3; i++) await foesSay(room, OWNER, hvRec(3));
   await royalParkRecord(room, { sub: OWNER }, hvRec(3), true);
@@ -396,7 +403,7 @@ test('a no is asked again after an online checkpoint, and the old no stands mean
   const { env, posts } = deedEnv(accounts(saves));
   const room = new FakeRoom(env);
   assert.equal(royalOwns(room, STRANGER), null);
-  await settle();
+  await until(() => royalOwns(room, STRANGER) !== null, 'the no');
   assert.equal(royalOwns(room, STRANGER), false);
   const e = room._royalDeeds.get(STRANGER);
   assert.equal(ROYAL_DEED_NO_MS, ONLINE_CHECKPOINT_MS);
@@ -428,6 +435,7 @@ test('a save that cannot be read is no answer, not a no', async () => {
   // The relay hears the refusal as no answer: the royal kind passes, a park record is stored plain, it asks again later.
   const throwing = new FakeRoom({ ...env, ACCOUNTS: { fetch: async (req) => { const r = await royalDeedAnswer(ctx({ get: async () => { throw new Error('x'); } }), req); return new Response(JSON.stringify(r), { status: 'error' in r ? 503 : 200 }); } } });
   const said = await foesSay(throwing, OWNER, hvRec(3));
+  await throwing._royalDeeds.get(OWNER)?.p;
   await settle();
   assert.equal(royalOwns(throwing, OWNER), null, 'no answer, not false');
   const again = await foesSay(throwing, OWNER, hvRec(3));

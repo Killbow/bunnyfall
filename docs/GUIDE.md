@@ -27,8 +27,8 @@ The client finds the servers from the page's own address (`src/net/selfHost.js`)
 - `npm run dev` runs the game with hot reload. Run `node selfhost/start.mjs` beside it for the servers.
 - Game data: `sh tools/fetch-data.sh` puts ARENA2 at `/home/claude/dfdata/arena2`. Set `ARENA2_PATH` to it for
   anything that reads the game's files. It never goes in the repo.
-- There is no CI gate. Check a change by reading it and, when it matters, trying it in the game. `tools/*.test.mjs`
-  run with `node --test`, and `tools/*Probe.mjs` are small browser or node probes if you want one.
+- There is no CI gate. `npm run check` runs the test suite (`npm test`, all `tools/*.test.mjs`) with the other
+  checks; `tools/*Probe.mjs` are small browser or node probes. Trying a change in the game still matters.
 
 ## Using and updating codex
 
