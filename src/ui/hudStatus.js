@@ -2,6 +2,7 @@
 import { DISEASE_NAMES, diseaseIncubating } from '../afflictions/diseases.js';
 import { HUD_NEED_WORDS, levelSaid } from '../systems/survival/status.js';
 import { t } from './textManager.js';
+import { roundsShort } from '../world/clockRate.js';
 
 export const STAT_TILE = 36;
 export const STAT_PIC = 32;
@@ -305,6 +306,13 @@ export function needGlyph(chip) {
   return Object.hasOwn(STATUS_GLYPHS, chip?.key) ? chip.key : null;
 }
 
+// Effects that work against whoever carries them, whoever cast them: a self-cast Drain or a paralysing trap is a
+// debuff although the caster rule (self or ally) would call it a buff (READ-05).
+export const HARMFUL_EFFECT_KINDS = Object.freeze(new Set(['paralyze', 'drainAttribute', 'damageHealth', 'damageFatigue',
+  'damageSpellPoints', 'continuousDamage', 'continuousDamageFatigue', 'continuousDamageSpellPoints', 'transferHealth',
+  'transferFatigue', 'transferAttribute', 'soulTrap', 'silenced', 'slowed']));
+export const bundleHarmful = (b) => (b?.entries ?? []).some((a) => HARMFUL_EFFECT_KINDS.has(a?.kind));
+
 /** @typedef {{ key: string, kind: 'buff'|'debuff'|'set'|'warn'|'danger'|'more', name: string, foot: string|null, blink: boolean, item: boolean, recovering: boolean, spell: number|null, glyph: string|null, set: string|null, tier?: number|null, bundle: number|null, endable: boolean, say: string|null, cost: boolean, level?: string }} StatusTile */
 /** @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null, noMercy?: boolean }} lists
  * @returns {StatusTile[]} */
@@ -318,8 +326,8 @@ export function statusTiles({ spells = [], powers = [], afflictions = [], needs 
   // (ui/statusTips.js) says what it does
   if (noMercy) tile({ key: 'nomercy', kind: 'warn', name: t('hud.status.noMercy', 'No Mercy'), glyph: 'wild' });
   spells.forEach((e, i) => tile({
-    key: `spell${i}`, kind: e.self || e.ally ? 'buff' : 'debuff', name: String(e.name ?? ''),
-    foot: Number.isFinite(e.rounds) && !e.item ? String(e.rounds) : null,
+    key: `spell${i}`, kind: e.harmful || !(e.self || e.ally) ? 'debuff' : 'buff', name: String(e.name ?? ''),
+    foot: Number.isFinite(e.rounds) && !e.item ? roundsShort(e.rounds) : null,
     blink: !!e.expiring && !e.item,
     item: !!e.item, spell: Number.isInteger(e.icon) && e.icon >= 0 ? e.icon : null,
     bundle: e.bundleId ?? null, endable: !!e.endable && e.bundleId != null,

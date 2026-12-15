@@ -185,7 +185,7 @@ export function statusTip(tile, entity, extra = {}) {
     lines.push(...spellTipLines(entity, tile.bundle));
     if (!lines.length) lines.push(tile.kind === 'buff' ? t('status.tip.spellBuff', 'A spell on you.') : t('status.tip.spellDebuff', 'A spell cast on you.'));
     if (tile.item) foot = t('status.tip.spellItem', 'Lasts while you wear the item.');
-    else if (tile.foot) foot = `${tile.foot} ${tile.foot === '1' ? 'round' : 'rounds'} left`;
+    else if (tile.foot) foot = t('status.tip.timeLeft', 'About {time} left', { time: tile.foot });
     if (tile.endable && extra.endHint) lines.push(extra.endHint);
     return { title, meta, lines, foot };
   }

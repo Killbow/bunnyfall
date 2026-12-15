@@ -20,7 +20,7 @@ import { survivalHudChips } from '../systems/survival/status.js';
 import { vampireHudChips, vampireStatus } from '../systems/vampire/vitae.js';
 import { beastStageName } from '../systems/vampire/bloodLaw.js';
 import { noMercyOn } from '../combat/noMercy.js';
-import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR } from './hudStatus.js';
+import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR, bundleHarmful } from './hudStatus.js';
 import { sigilRuneTileSrc } from './sigilRune.js';
 import { techniqueGlyphTileSrc } from './techniqueGlyph.js';
 import { liveVampirism } from '../afflictions/racialLive.js';
@@ -401,6 +401,7 @@ export function effectRows(entity) {
       icon: b.icon ?? 0,
       self: !!b.selfCast,
       ally: !!b.ally,
+      harmful: bundleHarmful(b),
       bundleId: b.bundleId,
       endable: canEndBundle(b),
     };

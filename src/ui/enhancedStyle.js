@@ -4282,6 +4282,10 @@ ${paceControlsCss('tview')}
    two marks) */
 .hst-cell.buff { --hst-hi: #b9f0c4; --hst-lo: #216b3b; }
 .hst-cell.debuff { --hst-hi: #f2a597; --hst-lo: #8a2820; }
+/* READ-05: a debuff is told by shape as well as colour - a notch cut from the tile's top-left corner. */
+.hst-cell.debuff .hst-tile::before { content: ''; position: absolute; top: -1px; left: -1px; width: 0; height: 0;
+  border-style: solid; border-width: 11px 11px 0 0; border-color: var(--hst-lo) transparent transparent transparent;
+  filter: drop-shadow(1px 1px 0 var(--ui-outline)); pointer-events: none; }
 /* BUFF-END: with the mouse freed a spell the player may end takes the pointer (the HUD stays pointer-transparent
    otherwise) - a right-click ends it; the hover lights its frame the way a pressed button lights */
 .hud-stat.ending .hst-cell { pointer-events: auto; }   /* STATUS-TIPS: with the mouse freed every tile says what it is on a hover */

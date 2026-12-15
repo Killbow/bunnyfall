@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- Changed: Spell effects on you now show the time left in seconds or minutes ("20s", "3m") instead of rounds, and their tooltip says "About 20s left". Harmful effects (drains, damage over time, paralysis, silence, slowing) are marked as harmful even when you cast them yourself, and every harmful effect has a notch cut in its top-left corner, so you can tell them apart without relying on colour.
 - New: An "Abilities" key opens your combat abilities directly (Controls, Magic; it has no key until you pick one). The Spellbook now opens on the page you used last, and a character with no spells starts on the Abilities page.
 - New: Character creation has a "Spend for me" button on the attributes and skills pages. It hands out the points you have left, one at a time to the lowest value, the way level-ups do; you can still move them after.
 - Fixed: In character creation, a dialog (such as deleting your own paperdoll) now answers Escape and Enter. Before, Escape went back a page behind the open dialog. Escape also closes the sign-in panel.

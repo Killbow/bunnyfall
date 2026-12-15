@@ -90,6 +90,7 @@ import { REGION_NAMES } from '../formats/mapsFile.js';
 import { localizedText, formatText, getLocalizedRegionName } from '../ui/textManager.js';
 
 import { handleStartingCrimeGuildQuests } from '../guilds/crimeGuilds.js';
+import { CLASSIC_MINUTES_PER_SECOND } from './clockRate.js';
 
 const SHARED_DAY_SEED = 0x44415953;
 export const DAY_SALT = Object.freeze({ prices: 1, powers: 2, priceInit: 3, conditions: 4, raids: 5 });
@@ -130,7 +131,7 @@ export const worldRegionPrice = (regionIndex, minute = worldMinutes()) => worldR
 
 export { MINUTES_PER_DAY };
 
-export const CLASSIC_MINUTES_PER_SECOND = 12 / 60;
+export { CLASSIC_MINUTES_PER_SECOND } from './clockRate.js';
 
 export const LOAN_REMINDER_HUD_DELAY = 3;
 
