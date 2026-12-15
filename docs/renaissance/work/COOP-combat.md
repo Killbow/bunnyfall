@@ -46,9 +46,9 @@ A throw is decided on the **moved player's** client:
    damaging floors are not known to the player side yet.
 6. **A way out.** A change of movement keys in the first 0.15 s cancels the throw before it lifts.
 
-Springboard needs the **base** player's consent instead, by stance: the base must be braced (crouched with the Guard
-action held). Nobody is used as a springboard while doing something else. Cover moves nobody and needs no consent;
-the covered player can turn off "Others' shields cover me" if it ever confuses them.
+Springboard (owner, 2026-12-15): **only off a crouching party mate.** Crouching is the base's consent, so nobody is
+used as a springboard while doing something else. Cover (agreed as described below) moves nobody and needs no
+consent; it works between party mates only.
 
 ## Online
 
@@ -57,11 +57,15 @@ the covered player can turn off "Others' shields cover me" if it ever confuses t
   `sub`, a per-sender funnel of a few a second). The thrown player's client runs the consent checks above and, if
   all pass, applies the launch to its own motor and answers `{ k: 'thrown' }` (or nothing). This matches F3, where
   the defender's client decides its own guard. The relay does not need to know the rules.
-- **Springboard** runs on the jumper's client only: it reads the base's pose (feet and a braced bit) and launches its
-  own motor. The base's client gets a `{ k: 'boost' }` frame for the sound and the line. No body but the jumper's
-  moves, so no request is needed.
-- **Cover** needs the holder's guard on the wire: two pose bits (guard up, parry open) and the shield's keep class
-  (four values), about one byte in the existing pose frame. The ally's client reads them each frame.
+- **The pose field `gd`** (as built, `combat/coopStance.js`): bit 0 crouching, bit 1 guard up, bits 2-3 the shield
+  (Buckler to Tower). Left out at 0; `validPose` refuses anything outside 1-15 rather than clamping it (a clamp would
+  turn junk into "Tower shield raised"); `lerpPose` carries it to the peer's drawn pose.
+- **Springboard** runs on the jumper's client only: the motor's `jumpBoost` asks `springBoost()`, which looks for a
+  crouching party mate within 1 m and level within 0.6 m and multiplies the launch by `sqrt(3)` (about three times as
+  high). The base gets a `{ k: 'boost' }` frame for the line. No body but the jumper's moves.
+- **Cover** runs on the ally's client: a guard registrant `shield-cover` reads the party mates' `gd`. The struck
+  listener sends the covered blow's damage to the holder (`{ k: 'cover', n }`), whose client spends it through
+  `guardCovered` (the same poise and fatigue code as a guarded blow).
 - Frames are small and rare (a throw a few seconds apart), so the relay's existing per-sender funnels are enough.
   A new relay frame needs `server/src/message/frames/coop.js`, a `parseClient` case in `wire.js` with bounds, and
   a codex check (`npm run codex -- routes`).
@@ -93,13 +97,12 @@ the covered player can turn off "Others' shields cover me" if it ever confuses t
 
 ## Feedback
 
-- **Sounds:** throw and springboard use the dodge whoosh at a lower pitch; a covered blow plays the shield block
-  clip at the holder's position on both clients.
-- **Words** (through `t()`): "You throw {name}.", "{name} throws you.", "{name} boosts you.", "Covered by {name}."
-  A refused throw tells the thrower only "{name} can't be thrown right now." (no reason, as with other refusals).
-- **HUD marks** (UI kit, `var(--ui-*)` tokens, all four themes): a small shield pip beside the covered ally's
-  nameplate and on the party frame while cover is live; a context chip "Hold Interact: throw {name}" when aiming at
-  a party mate who allows it; a bracing glyph over a braced base.
+- **Built:** the dodge whoosh at a lower pitch for throw and springboard; the lines (through `t()`) "You throw
+  {name}.", "{name} throws you.", "{name} can't be thrown right now.", "You keep your feet.", "You leap off {name}.",
+  "{name} leaps off you.", "Covered by {name}." and "You cover {name}." (the cover lines at most every 3 s); the
+  "Throw forward" row in the peer menu.
+- **Not built yet:** a shield block sound for a covered blow, and HUD marks (a shield pip beside a covered ally, a
+  crouch glyph over a springboard base). Both would be built with the UI kit and `var(--ui-*)` tokens.
 
 ## Testing
 
@@ -116,14 +119,13 @@ the covered player can turn off "Others' shields cover me" if it ever confuses t
 ## Order
 
 1. C1: the `COOP` balance table and the motor's `throwLaunch` with the fall cap (bench tests). Changes nothing yet.
-2. C2: cover (pose bits, registrant, the cost frame, the pip). Moves nobody.
-3. C3: springboard (braced stance, launch, feedback). Moves only the jumper.
+2. C2: cover (pose bits, registrant, the cost frame). Built; the HUD pip is not.
+3. C3: springboard off a crouching party mate. Built.
 4. C4: throw (the `coop` frame, consent, hazard check, feedback). **Waits for the owner's answers.**
 5. C5: two-client browser check of all three and a changelog entry.
 
 ## Questions for the owner
 
 1. Answered (D-16): throwing is limited only by the party.
-2. **Springboard consent by stance** (the base braces by crouching with Guard held): agreed, or should any party mate
-   be a springboard, as with throws?
-3. **Cover** as described above: agreed?
+2. Answered: springboard only off a crouching party mate.
+3. Answered: cover agreed as described.

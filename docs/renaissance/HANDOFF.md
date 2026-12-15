@@ -30,6 +30,7 @@ puppet parry, Guard on touch, R2 and the co-op design note are on this branch on
 | F3 touch Guard | Raise shield can be put on a touch corner button | `tools/touchGuard.test.mjs` |
 | R2 danger palette | `src/render/dangerPalette.js`: Danger colors and fill reach foe telegraphs and gate bosses | `tools/dangerPalette.test.mjs` (11 of 12 mutations; the survivor is harmless), `tools/dangerPaletteProbe.mjs` in the browser (fails without) |
 | Co-op design | `work/COOP-combat.md`, roadmap C1-C5, decision D-16 (answered: party only) | |
+| C2 cover, C3 springboard | Pose field `gd` (crouch, guard, shield class); `shield-cover` guard registrant on the ally, the cost to the holder through `guardCovered`; springboard through the motor's `jumpBoost` off a crouching party mate | `tools/coopMoves.test.mjs` (the wire and interpolation, a real motor's jump, the real blow-taken registry, two hosts; 22 mutations caught). Not seen with two live clients |
 | C1, C4 co-op throw | "Throw forward" in the peer menu for party mates; the thrown client decides (reach, cool-down, cancel, arc over floor, no hurting drop, no water) and launches with `motor.techniqueLaunch`; `coop` frame, relay world307 | `tools/coopThrow.test.mjs` (two clients through `parseClient`, the relay frame, the session's send; 20 mutations caught), `tools/benchThrow.test.mjs` (the real motor: lands where predicted, no fall on level ground, a ledge measured from the launch). Needs a relay deploy; not seen with two live clients |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
@@ -69,6 +70,8 @@ puppet parry, Guard on touch, R2 and the co-op design note are on this branch on
 
 ## Test status
 
+- Full suite 2026-12-15 after C2/C3: 3483 tests, 3479 pass, 4 fail (`cavernBudget` two, `cavernMesh`, `arena2Ingest`: all
+  pass alone; load-sensitive), 0 skipped.
 - Full suite 2026-12-15 on this branch: 3462 tests, 3459 pass, 3 fail (`cavernBudget.test.mjs` two, `cavernMesh.test.mjs`
   "quick to mesh": wall-clock tests under 8-way load; all pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-15 after F3: 3439 tests, 3437 pass, 2 fail (`cavernBudget.test.mjs`, both wall-clock tests under
@@ -104,8 +107,8 @@ puppet parry, Guard on touch, R2 and the co-op design note are on this branch on
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
-6. Co-op combat: throw is built (C1, C4). It needs the relay redeployed (world307) and a look with two live clients.
-   C2 (cover) and C3 (springboard) wait for the owner's word on the note's remaining questions.
+6. Co-op combat: throw, springboard and cover are built (C1-C4). They need the relay redeployed (world307: the coop
+   frame and the `gd` pose field) and a look with two live clients (C5). Not built: a cover sound and HUD marks.
 7. Remaining combat items: E3 (Vaskarra marks), E5 (raid level), E4 and E6 designs. Seen with two live clients still
    to do: E2's lane, the puppet parry's hold.
 8. This branch needs the owner's go-ahead for a pull request and a merge.

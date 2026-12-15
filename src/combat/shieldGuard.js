@@ -95,6 +95,20 @@ export function guardStruck(attacker, target, damage, now = kitNow()) {
     door?.say?.(t('combat.parried', 'Parried!'));
     return 'parry';
   }
+  return spendGuard(target, damage, land, now);
+}
+
+/**
+ * C2: a party mate behind my raised shield took a covered blow (`damage` after the cover): I pay for it as for a blow
+ * on my own guard - poise and fatigue, and it can break the guard. No parry. False with the guard down.
+ * @param {any} entity @param {number} damage @param {number} [now]
+ */
+export function guardCovered(entity, damage, now = kitNow()) {
+  if (!G.up || !localPlayer(entity) || !(damage > 0)) return false;
+  return spendGuard(entity, damage, { iron: false, mult: 1 }, now);
+}
+
+function spendGuard(target, damage, land, now) {
   const health = Math.max(1, Number(target.maxHealth) || 100);
   G.poise -= (damage * land.mult / health) * P.poisePerHealth * (land.iron ? P.ironPoise : 1);
   G.hitAt = now;

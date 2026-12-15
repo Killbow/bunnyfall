@@ -54,8 +54,8 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | ID | Item | Status | Depends | Acceptance | Verification |
 |---|---|---|---|---|---|
 | C1 | `COOP` balance table; the throw's launch through `motor.techniqueLaunch` (the motor already measures a fall from the launch) | done (2026-12-15; `tools/benchThrow.test.mjs`) | F3 | A launch landing level takes no fall damage; far below, a fall from the launch height | bench test |
-| C2 | Cover: the holder's guard bits in the pose, a `shield-cover` guard registrant on the ally, the cost to the holder | design | C1 | An ally behind a raised shield keeps the shield's share of a melee blow; the holder pays its poise | two-client node test |
-| C3 | Springboard off a braced party mate | design | C1 | A braced base launches the jumper higher; no extra fall damage | bench test; two clients |
+| C2 | Cover: the holder's guard bits in the pose, a `shield-cover` guard registrant on the ally, the cost to the holder | done (2026-12-15; `tools/coopMoves.test.mjs`; HUD pip not built; not seen with two live clients) | C1 | An ally behind a raised shield keeps the shield's share of a melee blow; the holder pays its poise | two-client node test |
+| C3 | Springboard off a crouching party mate (owner, 2026-12-15) | done (2026-12-15; `tools/coopMoves.test.mjs` through a real motor's jump) | C1 | A braced base launches the jumper higher; no extra fall damage | bench test; two clients |
 | C4 | Throw a party mate (D-16: party only; `coop` frame, relay world307, hazard check) | done (2026-12-15; `tools/coopThrow.test.mjs`; needs a relay deploy; not seen with two live clients) | C1 | Every consent rule refuses on the thrown client; a hazard ahead refuses | two-client node test |
 | C5 | Two-client browser check of C2-C4; changelog | design | C2-C4 | Each move seen on both screens | browser probe |
 

@@ -909,6 +909,7 @@ export function poseChanged(a, b, eps = 0.01) {
     || (a.ga | 0) !== (b.ga | 0) || (a.gb | 0) !== (b.gb | 0) || (a.gm | 0) !== (b.gm | 0)
     || talkPoseChanged(a, b)
     || (a.rs | 0) !== (b.rs | 0)
+    || (a.gd | 0) !== (b.gd | 0)
     || conjuredChanged(a, b);
 }
 
@@ -953,7 +954,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gd } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -977,6 +978,7 @@ export function validPose(p) {
     ...peerFxOf(hk, hp, hb, hq, hu, uq),
     ...(uint(cv, 7) ? { cv: uint(cv, 7) } : {}),
     ...(uint(ef, 63) ? { ef: uint(ef, 63) } : {}),
+    ...(Number.isInteger(gd) && gd >= 1 && gd <= 15 ? { gd } : {}),   // C2/C3: crouch, shield guard and its keep class (combat/coopStance.js)
     ...climbOf(cl, cw, ck, cy, cd),
     ...seatOf(st),
     ...riddenOf(pl),
@@ -2530,9 +2532,11 @@ export const relaySupportsLang = (v) => { const m = /^world(\d+)$/.exec(typeof v
 export const TRADE_CHAN_RELAY_MIN = 201;
 export const relaySupportsTradeChan = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= TRADE_CHAN_RELAY_MIN; };
 export const duelGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_HZ_MAX);
-// C4 co-op throw (src/net/coopThrowHost.js): `throw` asks a party mate, `thrown` and `nothrow` answer. The thrown
-// player's client decides; the relay only routes to `to` with the sender's account.
-export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow']);
+// Co-op moves (src/net/coopThrowHost.js): `throw` asks a party mate, `thrown` and `nothrow` answer; `cover` tells a
+// shield holder the blow it covered (`n`, damage), `boost` tells a crouching mate they were leapt off. Each client
+// decides for itself; the relay only routes to `to` with the sender's account.
+export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow', 'cover', 'boost']);
+export const COOP_COVER_MAX = 10000;
 export const COOP_FRAME_MAX = 256;
 export const COOP_HZ_MAX = 4;
 export const COOP_IN_HZ_MAX = COOP_HZ_MAX * 2;
@@ -2545,6 +2549,7 @@ export function validCoopData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
   const to = typeof d.to === 'string' && ID_RE.test(d.to) ? d.to : null;
   if (!to || typeof d.k !== 'string' || !COOP_KINDS.includes(d.k)) return null;
+  if (d.k === 'cover') return Number.isInteger(d.n) && d.n >= 0 && d.n <= COOP_COVER_MAX ? { to, k: 'cover', n: d.n } : null;
   if (d.k !== 'throw') return { to, k: d.k };
   const v = d.d;
   if (!Array.isArray(v) || v.length !== 2 || !v.every(finite) || Math.abs(Math.hypot(v[0], v[1]) - 1) > 0.01) return null;

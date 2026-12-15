@@ -12,4 +12,17 @@ export const COOP = Object.freeze({
     sampleS: 0.05,      // the arc's prediction step
     flightMaxS: 3,
   }),
+  // C3 (owner, 2026-12-15): a springboard only off a crouching party mate.
+  SPRING: Object.freeze({
+    reachM: 1.0,        // the jumper's feet this close to the base's, across the ground
+    levelM: 0.6,        // and this close in height
+    factor: Math.sqrt(3), // the jump's launch speed times this (the weapon leap's full charge: about three times as high)
+  }),
+  // C2: an ally behind a raised shield (the holder between the blow and the ally) keeps the shield's share.
+  COVER: Object.freeze({
+    reachM: 1.5,        // the ally this close to the holder
+    angleDeg: 120,      // the angle at the holder between the attacker and the ally, at least
+    freshS: 0.25,       // a cover reaches the struck listener within the same hit
+    sayS: 3,            // the lines repeat no more often than this
+  }),
 });
