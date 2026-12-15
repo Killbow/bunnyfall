@@ -64,6 +64,7 @@ export const ACTIONS = Object.freeze([
   'GrapplingHook',
   'SwitchLoadout',
   'NoMercy',
+  'Guard',
 ]);
 
 // The classic controls windows pass these to checkDuplicates as `yield`: their art cannot draw the rows.
@@ -72,7 +73,7 @@ export const PORT_ACTIONS = Object.freeze(['SocialInteract', 'QuickUse1', 'Quick
   'TorchToggleLight', 'TorchDrop', 'TorchThrow', 'ShoulderSwitch', 'AutoPerspective', 'FollowPaths', 'HorseMount', 'HorseSummon', 'DebugOverlay',
   'BoatDisembark', 'BoatToggleLight', 'BoatToggleSail', 'BoatTrimRight', 'BoatTrimLeft', 'BoatTrimModifier',
   'BoatTimeScaleUp', 'BoatTimeScaleDown', 'BoatTimeScaleReset', 'TravelView', 'WalkMode', 'TogglePerspective', 'ActChoice', 'BoatSailUp', 'BoatSailDown', 'Professions',
-  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', 'SwitchLoadout', 'NoMercy']);
+  'LegacyFamily', 'ModeWheel', 'SkinRing', 'WeaponTechnique', 'Spyglass', 'SaddlePanel', 'ShipHold', 'ShotCycle', 'PartyPing', 'Decorate', 'HotbarPreset', 'EventBoard', 'Discipline', 'GrapplingHook', 'SwitchLoadout', 'NoMercy', 'Guard']);
 
 const ACTION_SET = new Set(ACTIONS);
 
@@ -137,6 +138,8 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['Numpad1', 'GrapplingHook'],
   ['Numpad0', 'Discipline'],
   ['Numpad7', 'NoMercy'],
+  // F3: the shield guard; every letter key is taken, and Ctrl with W, S or D belongs to the browser.
+  ['Mouse3', 'Guard'],
   ['Minus', 'HotbarPreset'],
   ['KeyO', 'TorchToggleLight'],
   ['KeyG', 'TorchDrop'],
@@ -238,6 +241,7 @@ export const ACTION_GROUPS = Object.freeze([
   g('Combat', [
     ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'], ['SwitchLoadout', 'Switch loadout'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
+    ['Guard', t('input.action.guard', 'Raise shield (hold; raise it just before a blow to parry)')],
     ['NoMercy', t('input.action.noMercy', 'No Mercy on / off (language skills do not calm enemies)')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),

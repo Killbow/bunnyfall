@@ -37,7 +37,9 @@ export async function createBench({ preset = 'nord-warrior', fps = 60, ground = 
   stats.dodged = () => { sounds.push({ at: ms / 1000, what: 'dodge' }); heard?.(); };
   const motor = new PlayerMotor(new Collider(ground), stats);
   motor.grounded = true;
-  const rig = createWeaponRig({ renderer: null, canvas: null, fetchBytes, palette: null, audio: { playOneShot: (clip, volume, pitch) => { clips.push({ at: ms / 1000, clip, volume, pitch }); } }, entity: playerEntity });
+  const rig = createWeaponRig({ renderer: null, canvas: null, fetchBytes, palette: null, audio: { playOneShot: (clip, volume, pitch) => { clips.push({ at: ms / 1000, clip, volume, pitch }); } }, entity: playerEntity,
+    // A bound action is held when its name is in `held` (bench.hold('Guard')), as the hosts' held(keys, action).
+    actionDown: (action) => held.has(action) });
   const weapon = rig.playerWeapon;
 
   const dt = 1 / fps;

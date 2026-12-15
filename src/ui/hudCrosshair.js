@@ -41,6 +41,11 @@ const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 /** Brightens the crosshair for CROSSHAIR_FLASH_MS. */
 export const flashCrosshair = (at = nowMs()) => { _flashUntil = at + CROSSHAIR_FLASH_MS; };
 export const crosshairFlashing = (at = nowMs()) => at < _flashUntil;
+// F3: the raised shield guard brackets the crosshair, brighter while its parry window is open.
+export const CROSSHAIR_GUARD_COLOR = Object.freeze([0.62, 0.78, 1, 0.9]);
+let _guard = { up: false, parry: false };
+export const setCrosshairGuard = (up, parry = false) => { _guard = { up: !!up, parry: !!up && !!parry }; };
+export const crosshairGuard = () => _guard;
 
 export const crosshairEnabled = () => getBool('GUI', 'Crosshair');
 export const interactionIconStyle = () => getString('GUI', 'InteractionModeIcon');
@@ -81,6 +86,11 @@ export function drawCrosshairAndModeIcon(renderer, canvas, font,
       const quad = (x, y, w, h) => renderer.drawScreenQuad(null, { x, y, w, h }, undefined, colour);
       quad(cx - arm, cy - th / 2, arm * 2, th);
       quad(cx - th / 2, cy - arm, th, arm * 2);
+    }
+    if (_guard.up) {
+      const gap = (CROSSHAIR_ARM + 3) * scale, len = (CROSSHAIR_ARM + 2) * scale, th = CROSSHAIR_THICK * scale;
+      const colour = _guard.parry ? CROSSHAIR_FLASH_COLOR : CROSSHAIR_GUARD_COLOR;
+      for (const side of [-1, 1]) renderer.drawScreenQuad(null, { x: cx + side * gap - th / 2, y: cy - len, w: th, h: len * 2 }, undefined, colour);
     }
   }
 

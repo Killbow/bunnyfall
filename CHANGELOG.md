@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-15
 
+- New: You can raise your shield. Hold the Guard key (the mouse's back side button; change it in Controls) with a shield and your weapon drawn. A raised shield takes most of a blow, but holding it tires you, and heavy blows can break your guard for a moment. Raise it just before a blow lands to parry: the blow does nothing and the attacker is staggered. The red hatched attacks cannot be parried. Two bars beside the crosshair show the guard is up.
 - New: Enemy spellcasters now show their spells before casting: a line appears on the ground from the caster to you for a moment first. Hit a caster hard or knock it back during that moment and the spell is cancelled; step back from a touch spell and it misses. Applies when Enhanced AI is on.
 - New: A drawn bow now tells you when it reaches full power: the string creaks and the crosshair flashes. Before, the bow looked ready well before its shot did full damage.
 - Changed: Your shield now jolts and rings when it softens a blow, so you can see and hear it working. Before, this was switched off unless you turned it on yourself (Settings, Mods, Shield Widget, Recoil).

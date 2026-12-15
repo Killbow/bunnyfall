@@ -1,0 +1,52 @@
+---
+slug: shield-guard-and-parry
+title: "Shield Guard and Timed Parry"
+domain: combat
+kind: subcard
+parent: feud-telegraphs-and-revenants
+files:
+  - src/combat/shieldGuard.js
+  - src/combat/balance/defence.js
+  - src/combat/weaponRig.js
+  - src/ui/inputActions.js
+  - src/ui/hudCrosshair.js
+  - src/combat/meleeRework.js
+  - tools/shieldGuard.test.mjs
+  - tools/guardDuel.test.mjs
+  - tools/tellDuel.mjs
+  - tools/lib/bench.mjs
+routes: []
+tables: []
+related:
+  - enemy-telegraphs-poise-and-punish
+  - enemy-spell-wind-ups
+  - shield-widget-poses-block-and-rig-wiring
+invariants:
+  - "The guard is up only while `Guard` is held with a shield in the left hand (`heldShield`), the weapon drawn and idle, no cast, not climbing or paralyzed, not broken, and fatigue of at least `blockFatigue`."
+  - "Its keep is the guard registrant `shield-guard` (blow-taken door, guard true): foe melee blows and arrows only, never spells; it passes the R4.1 guard floor."
+  - "A raise after at least `rearmS` down opens a `parryS` window; a non-iron foe blow struck inside it is parried: the door's `shield-parry` evasion takes it whole, the attacker is held `holdS` and its wind-up broken."
+  - "A guarded blow costs `blockFatigue` and poise (damage share of max health x `poisePerHealth`, x the telegraph multiplier, x `ironPoise` for iron); at zero the guard breaks for `brokenS`."
+  - "The defender's client decides its own guard and parry; a parried puppet foe is not held (holdFoe refuses puppets)."
+traps:
+  - "The door evades only a marked foe blow (`setFoeBlowProbe`, set by sigilSetPowers.js); a direct `hurtPlayer` without the mark is not parried."
+  - "The `Guard` default is `Mouse3`: every letter key is taken and Ctrl with W, S or D belongs to the browser."
+dfu: []
+tags:
+  - combat
+  - shield
+  - defence
+---
+
+# Shield Guard and Timed Parry
+
+Decision D-3 (b). Holding `Guard` (the mouse's back button by default) raises the shield in the left hand. While it
+is up, a foe's melee blow or arrow keeps only part of its damage: Buckler 0.55, Round 0.45, Kite 0.35, Tower 0.25
+(`DEFENCE.SHIELD_GUARD`). Holding costs fatigue, and every guarded blow costs fatigue and guard poise; heavy
+telegraphed blows cost more, red hatched ones twice as much. At zero poise the guard breaks for 1.5 s.
+
+Raising the guard just before a blow lands parries it: for 0.2 s after a raise (if the guard had been down at least
+0.5 s), a blow does no harm and its attacker is held for a second. Iron blows cannot be parried.
+
+The crosshair shows two bars while the guard is up, bright while the parry window is open. `tools/tellDuel.mjs
+--guard` measures both against real telegraphing foes; the design note is
+`docs/renaissance/work/F3-active-defence.md`.
