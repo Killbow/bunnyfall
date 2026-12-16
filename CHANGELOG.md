@@ -10,6 +10,14 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Orc raids no longer put an Orc Warlord in front of new characters. Below level 15, orc raids are led by an Orc War-Sergeant, and the Warlords that sometimes joined the raiders are Orc Sergeants instead. From level 15 the Warlord leads as before.
 - Changed: Vaskarra, the cavern boss, now warns before she strikes. While she winds up, the line of her charge is marked on the ground all the way to the wall, and where she spits a circle shows where it will land; both follow your Danger colors setting. She growls as she winds up, the floor rumbles when she charges, her spit hisses as it leaves her and splats where it lands.
 - Fixed: With Enhanced AI on, enemy archers and spellcasters could stand still in view without ever shooting or casting, facing a little to one side of you (most often in dungeons). They now turn to face you and attack, as they do with Enhanced AI off.
+- Fixed: "Read the guestbook" in your home now shows who signed it. Before, it always said the game could not reach the server.
+- New: Moderators have one list of reported player books, notes, places and adventures, and can take one down, put it back or dismiss the reports.
+- New: A note on a town notice board can be listed as an Adventure or an Event, with a start time. The board shows the category and how long until it starts.
+- Changed: Inspecting another player now opens on their story, with a picture of their character at the top; their stats and gear are on the Card tab.
+- Fixed: A player you blocked can no longer read your roleplay profile, and you no longer appear to them in the Looking for RP list.
+- New: Chairs, benches and thrones you place in your home can be sat on, by you and by your guests, the same way as the house's own chairs.
+- New: /sit and /kneel now pose your character for the players around you: they see you sitting on the ground or kneeling until you move, attack, cast, get hit or leave.
+- Fixed: Blocking a player now also hides their /contest challenges and results from you, including contests between two other people where one of them is someone you blocked.
 
 ## 2026-12-15
 

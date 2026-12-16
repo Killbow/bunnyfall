@@ -29,21 +29,24 @@ export const seatTopOf = (st) => (Number.isInteger(st) && st >= 1 && st <= POSE_
  * @param {number} yaw
  * @param {number} [top]
  * @param {{weight?: number, height?: number}} [race]
+ * @param {{drop?: number, handAhead?: number, footAhead?: number}|null} [shape]
  */
-export function seatRigInput(feet, yaw, top = SEAT_TOP_DEFAULT, race = {}) {
+export function seatRigInput(feet, yaw, top = SEAT_TOP_DEFAULT, race = {}, shape = null) {
   const h = race.height ?? 1, w = race.weight ?? 1;
+  // RP5: a seat on the ground drops the pelvis further and sets the hands behind (net/groundPoseLaw.js GROUND_SIT_SHAPE)
+  const drop = shape?.drop ?? SEAT_HIP_DROP, handAhead = shape?.handAhead ?? SEAT_OUT + SEAT_HAND_ON, footAhead = shape?.footAhead ?? SEAT_FOOT_AHEAD;
   const f = [Math.sin(yaw), 0, Math.cos(yaw)];
   const r = [Math.cos(yaw), 0, 0 - Math.sin(yaw)];
   const at = (ahead, side, up) => [feet[0] + f[0] * ahead + r[0] * side, feet[1] + up, feet[2] + f[2] * ahead + r[2] * side];
   const elbow = (side) => { const v = [r[0] * side + 0, -1, r[2] * side + 0]; const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
-  const hand = (side) => ({ at: at(SEAT_OUT + SEAT_HAND_ON, side * SEAT_HAND_SIDE * w, top + SEAT_HAND_OVER), fingers: f.slice(), palm: [0, -1, 0], pole: elbow(side), w: 1, curl: 0.3 });
-  const foot = (side) => ({ at: at(SEAT_FOOT_AHEAD * w, side * SEAT_FOOT_SIDE * w, SEAT_ANKLE * h), toe: f.slice(), pole: f.slice(), w: 1 });
+  const hand = (side) => ({ at: at(handAhead, side * SEAT_HAND_SIDE * w, top + SEAT_HAND_OVER), fingers: f.slice(), palm: [0, -1, 0], pole: elbow(side), w: 1, curl: 0.3 });
+  const foot = (side) => ({ at: at(footAhead * w, side * SEAT_FOOT_SIDE * w, SEAT_ANKLE * h), toe: f.slice(), pole: f.slice(), w: 1 });
   return {
     origin: [feet[0], feet[1], feet[2]],
     yaw,
     req: {
       w: 1,
-      offset: [0, -SEAT_HIP_DROP * h, 0],
+      offset: [0, -drop * h, 0],
       hands: { L: hand(-1), R: hand(1) },
       feet: { L: foot(-1), R: foot(1) },
     },
@@ -51,12 +54,12 @@ export function seatRigInput(feet, yaw, top = SEAT_TOP_DEFAULT, race = {}) {
 }
 
 /**
- * @param {{feet: number[], yaw: number, top?: number} | null | undefined} seat
+ * @param {{feet: number[], yaw: number, top?: number, shape?: {drop?: number, handAhead?: number, footAhead?: number}} | null | undefined} seat
  * @param {{unitsPerMetre: number, weight?: number, height?: number}} rig
  */
 export function seatRequestFor(seat, { unitsPerMetre, weight = 1, height = 1 }) {
   if (!seat || !seat.feet) return null;
-  const s = seatRigInput(seat.feet, seat.yaw, seat.top, { weight, height });
+  const s = seatRigInput(seat.feet, seat.yaw, seat.top, { weight, height }, seat.shape ?? null);
   return climbRequestToRig(s.req, { feet: s.origin, yaw: s.yaw, unitsPerMetre, weight, height });
 }
 

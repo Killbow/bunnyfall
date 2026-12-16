@@ -65,6 +65,7 @@ export const NOISE_KEYS = Object.freeze(['next', 'cursor', 'keyId', 'li', 'i', '
 export const ACT_WORDS = Object.freeze({
   login: 'signed in', logout: 'signed out', storyteller: 'lent the storyteller tools', 'moment-clear': 'cleared a shared moment', refused: 'was refused', 'chars-read': 'opened the character list', 'player-read': 'looked at a player',
   'players-search': 'searched players', 'devices-read': 'looked at devices', 'signout-all': 'signed a player out everywhere', rename: 'renamed',
+  'content-unpublish': 'unpublished reported content', 'content-restore': 'restored reported content', 'content-dismiss': 'dismissed content reports',
   mute: 'muted', ban: 'banned', unban: 'unbanned', dismiss: 'dismissed a report', claim: 'took a report', release: 'let go of a report',
   freeze: 'froze', unfreeze: 'unfroze', 'freeze-push': 'pushed a freeze to the game', 'freezes-read': 'looked at frozen players',
   'note-add': 'added a note', 'notes-read': 'read notes', 'watch-add': 'started watching', 'watch-remove': 'stopped watching', 'watch-read': 'read the watch list',
@@ -116,6 +117,7 @@ export function detailWords(d) {
 export const WORDS = Object.freeze({
   'staff-login': 'Wrong handle or password, or this account is not staff.', rate: 'Too many tries. Wait a minute.', offline: 'The server could not be reached.',
   'staff-admin': 'Only an Admin can do that.', 'staff-owner': 'Only the owner can do that.', 'staff-session': 'Signed out. Sign in again.', 'staff-session-lapsed': 'Signed out after a while idle. Sign in again.',
+  'content-reapprove': 'A POI comes back only through an approved revision.', 'content-unsupported': 'Adventures cannot be unpublished yet.',
   'no-player': 'No such player.', ambiguous: 'More than one guest has that name.', 'no-data': 'No save data there.', 'bad-query': 'Only one SELECT.',
   'staff-reason': 'Pick a reason.', 'staff-note': 'Write a note: it goes in the audit log.', seq: 'Their save changed meanwhile. Try again.', body: 'Something in the form is missing or wrong.',
   'no-realm-character': 'No such character.', 'staff-self': 'Not on yourself.', 'not-found': 'The server does not know this yet (restart the account service).',

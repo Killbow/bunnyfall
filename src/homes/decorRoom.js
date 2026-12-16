@@ -18,7 +18,8 @@ import { decorIsDoor } from './decorDoorways.js';
 import { drawnFlat } from '../characters/nudeFlats.js';
 import { StaticBatchBuilder, keyResolver } from '../render/staticBatch.js';
 import { lateSolidsOf } from '../player/lateSolid.js';
-import { decorHearth } from './decorUse.js';
+import { decorHearth, decorChair } from './decorUse.js';
+import { classicModelIdOf } from '../world/customModels.js';
 import { loadTrophyArt } from './trophyArt.js';
 
 export const DECOR_REACH = DEFAULT_ACTIVATION_DISTANCE;
@@ -562,6 +563,13 @@ export function createDecorRoom({
 
   const pieceOf = (id) => standing.get(id)?.piece ?? null;
   const matrixOf = (id) => standing.get(id)?.matrix ?? null;
+  // RP6: a placed chair as the room's chair list holds one (interiorContext.js): its model, matrix and world box.
+  const chairOf = (id) => {
+    const e = standing.get(id);
+    if (!e || !decorChair(e.piece) || !e.box || !e.matrix) return null;
+    const b = transformedAabb(e.box, e.matrix);
+    return { modelId: classicModelIdOf(e.piece.model), matrix: e.matrix, aabb: { min: [b[0], b[1], b[2]], max: [b[3], b[4], b[5]] } };
+  };
   const list = () => (savedList ? savedList() : live());
   function hearths() {
     const out = [];
@@ -602,7 +610,7 @@ export function createDecorRoom({
   }
 
   return {
-    put, remove, honorReaction, hold, set, restand, destroyAll, draw, batches, batchesSeen, figures, drawMounts, lights, pushLights, targets, pieceOf, matrixOf, list, live, showSaved, hearths, size: () => standing.size,
+    put, remove, honorReaction, hold, set, restand, destroyAll, draw, batches, batchesSeen, figures, drawMounts, lights, pushLights, targets, pieceOf, matrixOf, chairOf, list, live, showSaved, hearths, size: () => standing.size,
     itemsOf, holdsAny, itemsSnapshot, setItems, takeUnserved, keep, kept: () => kept,
     ownOf, keepOwn, takeOwn, ownSnapshot, setOwn, ownIds, refreshMounts, mountPicture, standPicture, onRefresh,
   };

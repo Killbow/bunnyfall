@@ -89,6 +89,8 @@ export async function rpRead({ db }, player, { character, acct, name, from } = {
   const who = await targetOf(db, { character, acct, name });
   if (!who) return { error: 'rp-none' };
   const mine = who.player === player.id;
+  // RP7: a profile is hidden from an account its owner blocked; it reads as no profile, so the block is not told
+  if (!mine && await db.prepare('SELECT 1 AS y FROM blocks WHERE player = ?1 AND blocked = ?2').bind(who.player, player.id).first()) return { error: 'rp-none' };
   const row = await db.prepare('SELECT name, body, status, status_at, updated_at, cleared_by FROM rp_profiles WHERE character = ?').bind(who.id).first();
   const rel = await db.prepare(`SELECT r.other, r.kind, r.note, r.public, COALESCE(p.name, c.name) AS name,
     EXISTS (SELECT 1 FROM rp_relations b WHERE b.character = r.other AND b.other = r.character AND b.public = 1) AS mutual
@@ -160,10 +162,12 @@ export async function rpReport({ db, nowS }, player, { character, why } = {}) {
 
 /** Everyone whose character says Looking for RP, for the Online drawer (the client keeps those online).
  * @param {{ db: any, nowS: number }} ctx */
-export async function rpLooking({ db, nowS }) {
+export async function rpLooking({ db, nowS }, player = null) {
   if (!contentOn('rpProfile')) return { ok: true, l: [] };
-  const r = await db.prepare(`SELECT player, name FROM rp_profiles WHERE status = 'lfrp' AND status_at > ? ORDER BY status_at DESC LIMIT ?`)
-    .bind(nowS - RP_LOOKING_S, RP_LOOKING_MAX).all();
+  // RP7: nor does it list one whose owner blocked the reader
+  const r = await db.prepare(`SELECT player, name FROM rp_profiles p WHERE status = 'lfrp' AND status_at > ?1
+    AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.player = p.player AND b.blocked = ?3) ORDER BY status_at DESC LIMIT ?2`)
+    .bind(nowS - RP_LOOKING_S, RP_LOOKING_MAX, String(player?.id ?? '')).all();
   return { ok: true, l: (r?.results ?? []).map((x) => ({ a: String(x.player), n: String(x.name ?? '') })) };
 }
 

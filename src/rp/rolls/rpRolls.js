@@ -159,7 +159,7 @@ export function rprFrame(m, room, now, primary) {
   const f = validRprOut(m);
   if (!f) return;
   if ((f.k === 'check' || f.k === 'ask' || f.k === 'res') && !this._lineIn(room, null, now)) return;
-  this._deliver('rpr', () => this.onRpr?.({ ...f, at: f.at ?? now }));
+  this._deliver('rpr', () => this.onRpr?.({ ...f, at: /** @type {any} */ (f).at ?? now }));
 }
 
 /** Installs the commands on a started chat. `shared` is the online session world's (onlineSessionWorld.js): its
@@ -176,6 +176,7 @@ export function installRpRolls(shared) {
     id: f.id, name: f.name, text, at: f.at, mine: f.id === myId(), me: true, ...(f.sub ? { sub: f.sub } : {}),
   });
   const heard = (/** @type {string} */ id) => id === myId() || localLineHeard({ id, mine: false }, shared.peersNear?.() ?? [], shared.player?.feetAt?.());
+  const blockedSub = (/** @type {unknown} */ sub) => typeof sub === 'string' && !!sub && !!shared.chatLog?.hears && !shared.chatLog.hears(sub);
   const people = () => {
     const near = new Set((shared.peersNear?.() ?? []).map((/** @type {any} */ p) => p.id));
     const out = [];
@@ -212,12 +213,12 @@ export function installRpRolls(shared) {
   };
 
   session().onRpr = (/** @type {any} */ f) => {
+    // RP1 D3: an ask, result or refusal naming a blocked account (either side) leaves nothing on screen.
+    if ((f.k === 'ask' || f.k === 'res' || f.k === 'no') && (blockedSub(f.sub) || blockedSub(f.bsub))) return;
     if (f.k === 'check') { if (heard(f.id)) said(f, checkLineText(f)); return; }
     if (f.k === 'ask') {
       const toMe = f.to === myId();
       if (!toMe && !heard(f.id)) return;
-      // A blocked challenger gets nothing on screen: no line, no note, no card. The ask lapses on their side.
-      if (toMe && typeof f.sub === 'string' && f.sub && shared.chatLog?.hears && !shared.chatLog.hears(f.sub)) return;
       // RP2: and so does one the player takes from nobody (or friends only), or one held while Busy or AFK (net/reachLaw.js)
       if (toMe && shared.chatSafety?.reach && shared.chatSafety.reach('contest', f.sub ?? null, f.name) !== 'yes') return;
       if (f.id === myId()) { note(t('rp.contest.asked', 'You challenge {name}: your {stat} against their {theirStat}. They have a minute to answer.', { name: f.toName, stat: rpStatName(f.s), theirStat: rpStatName(f.ts) })); return; }

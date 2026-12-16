@@ -9,6 +9,8 @@ files:
   - src/player/seatPose.js
   - src/scenes/interiorContext.js
   - src/scenes/dungeonContext.js
+  - src/homes/decorUse.js
+  - src/homes/decorRoom.js
 routes: []
 tables: []
 replacesBible:
@@ -21,6 +23,7 @@ invariants:
   - "chairSeatOf probes the seat height and falls back to CHAIR_SEAT_DEFAULT 0.45 m when no surface is found."
   - "CHAIR_FLOOR_STEP 0.6 m: seating is refused when the chair floor is farther than that, vertically, from the player."
   - "`chairProbeOver` probes against a physics `Collider`."
+  - "RP6: a placed decor piece whose model is a chair (decorChair, not storage or a station) seats whoever presses it through sitOnChair, keyed `decor:<id>` (decorRoom chairOf); taking the piece out stands the sitter up (tools/decorChairs.test.mjs)."
 traps:
   - "Chairs in dungeon interiors are geometry only."
   - "Touch swings and spell casting make the player leave the seat."

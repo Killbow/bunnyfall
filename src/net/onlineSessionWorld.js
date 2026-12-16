@@ -84,6 +84,7 @@ import { trustedServerParam } from './trustedServer.js';
 import { storytellerCommand } from '../rp/storyteller/storytellerHost.js';   // BUNNYFALL RP
 import { CHAT_LANGS, chatLangRoom, isCellRoom, isWorldRoom, relayKnowsLiveEvent, SOCIAL_ROOM } from './wire.js';
 import { setAwarenessSelfId } from '../combat/foeAwareness.js';
+import { ownGroundPose } from '../rp/groundPoseHost.js';   // RP5: sitting on the ground and kneeling
 
 const dmBanner = createDmBanner();
 
@@ -565,7 +566,7 @@ export function createOnlineSessionWorld(shared) {
         if (cmd.kind === 'rp') return chatSend(tabId, cmd.text, tabId, opts);
         if (cmd.kind === 'find') { shared.findTab = tabId; const hub = shared.chatLinks?.get('world'); if (!hub?.sendFind(cmd.q)) note(hub?.welcomed && !hub.findOk ? FIND_RELAY_TEXT : FIND_OFFLINE_TEXT); return 'read'; }
         if (cmd.kind === 'me') return chatSend(tabId, cmd.text, tabId, { ...opts, me: true });
-        if (cmd.kind === 'emote') return chatSend('local', cmd.text, tabId, { ...opts, me: true });
+        if (cmd.kind === 'emote') { const sent = chatSend('local', cmd.text, tabId, { ...opts, me: true }); if (sent) ownGroundPose.fromEmote(cmd.verb); return sent; }   // RP5: /sit and /kneel pose the body
         if (cmd.kind === 'unknown') { note(unknownCommandText(cmd.name)); return false; }
         if (cmd.kind === 'empty') { note(emptyCommandText(cmd.name)); return false; }
         if (cmd.kind === 'host') { note(hostMisuseText(cmd.name)); return false; }

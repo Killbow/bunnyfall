@@ -17,6 +17,9 @@ export const PROFILE_STYLE_ID = 'dagger-profile-style';
 // BUNNYFALL RP suite: the Story tab's body, given by src/rp/rpProfileHost.js - (peerId, doc) => a node, or null for no tab.
 let storyTabOf = null;
 export const setProfileStoryTab = (fn) => { storyTabOf = typeof fn === 'function' ? fn : null; };
+// RP7: the portrait at the head of the window, given by the online world - (peerId, doc) => a node, or null for none.
+let portraitOf = null;
+export const setProfilePortrait = (fn) => { portraitOf = typeof fn === 'function' ? fn : null; };
 
 const CARD_WORDS = localizedStrings({
   STR: 'STR', INT: 'INT', WIL: 'WIL', AGI: 'AGI', END: 'END', PER: 'PER', SPD: 'SPD', LUC: 'LUC',
@@ -212,6 +215,7 @@ ${PIXELIFY_FIVE_FACE}
 .dfprofile-wed:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfprofile-wed[disabled] { opacity: .55; cursor: default; }
 .dfprofile-why { font-size: 12px; color: var(--dim, var(--ui-text-dim)); text-align: center; }
+.dfprofile-portrait { display: block; margin: 0 auto 6px; max-height: 160px; max-width: 120px; image-rendering: pixelated; }
 .dfprofile-tabs { display: flex; justify-content: center; gap: 4px; }
 .dfprofile-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px;
   letter-spacing: .08em; text-transform: uppercase; padding: 5px 14px; cursor: pointer; min-height: 32px; }
@@ -245,12 +249,14 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
   let alive = true;
   let open = false;
   let shownPeer = null;
-  let tab = 'card', lastView = null;
+  let tab = 'story', lastView = null;   // RP7: the story leads when there is one
 
   const paint = (v, peerId = shownPeer) => {
     lastView = v;
     card.replaceChildren();
     const head = el('div', 'dfprofile-head');
+    const portrait = portraitOf ? portraitOf(peerId, doc) : null;
+    if (portrait) head.append(portrait);
     const icon = v.icon ? profileIconNode(doc, v.icon, 'dfprofile-icon', 56) : null;
     if (icon) head.append(icon);
     if (v.title) head.append(paintTitle(el('div', 'dfprofile-title', v.title.text), v.title));
@@ -279,7 +285,7 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     const showCard = !(story && (v.storyOnly || tab === 'story'));
     if (story && !v.storyOnly) {
       const tabs = el('div', 'dfprofile-tabs');
-      for (const [id, label] of [['card', t('profile.window.tabCard', 'Card')], ['story', t('profile.window.tabStory', 'Story')]]) {
+      for (const [id, label] of [['story', t('profile.window.tabStory', 'Story')], ['card', t('profile.window.tabCard', 'Card')]]) {
         const b = el('button', `dfprofile-tab${(id === 'story') === !showCard ? ' on' : ''}`, label);
         b.type = 'button';
         b.addEventListener('click', () => { tab = id; paint(v, peerId); });
@@ -359,7 +365,7 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
 
   const show = (peerId, view, { tab: at = null } = {}) => {
     if (!alive || !peerId || !view || !canOpen()) return false;
-    if (at === 'card' || at === 'story') tab = at; else if (peerId !== shownPeer) tab = 'card';
+    if (at === 'card' || at === 'story') tab = at; else if (peerId !== shownPeer) tab = 'story';
     paint(view, peerId);
     shownPeer = peerId;
     const was = open;

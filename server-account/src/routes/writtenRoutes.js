@@ -5,6 +5,7 @@ import {
   draftOf, draftPage, bindBook, readBook, copyBook, myBooks, staffHideBook, reportWritten,
   notesHere, leaveNote, takeNote, rumoursFor, setRumourOptOut,
 } from '../written.js';
+import { reportContent } from '../contentReports.js';
 
 const STATUS = {
   'homes-need-account': 403, muted: 403, 'staff-only': 403, 'written-own': 403, 'written-gone': 404, 'note-as-teller': 403,
@@ -30,6 +31,7 @@ export async function writtenRoutes({ request, env, origin, path, ctx, body, who
     '/v1/notes/take': () => takeNote(ctx, p, env, b, false),
     '/v1/notes/remove': () => takeNote(ctx, p, env, b, true),
     '/v1/notes/report': () => reportWritten(ctx, p, 'note', b.id),
+    '/v1/written/content/report': () => reportContent(ctx, p, b),   // RP10: a book, note, POI or adventure
     '/v1/rumours': () => rumoursFor(ctx, p, b),
     '/v1/rumours/optout': () => setRumourOptOut(ctx, p, b),
   }[path];

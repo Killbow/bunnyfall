@@ -62,9 +62,11 @@ import { createEmoteWheel } from '../ui/emoteWheel.js';
 import { createTouchFx } from '../scenes/touchFx.js';
 import { getBazaarGothwayHost } from '../scenes/bazaarBetwixtRoom.js';
 import { emoteText } from './chatCommands.js';
+import { ownGroundPose } from '../rp/groundPoseHost.js';
+import { portraitNode } from '../rp/rpPortrait.js';   // RP7: the inspect window's portrait   // RP5: sitting on the ground and kneeling
 import { createHeartbeat, whileLive } from './heartbeat.js';
 import { createPageWindow, pageView } from '../ui/pageWindow.js';
-import { createProfileWindow, profileView } from '../ui/profileWindow.js';
+import { createProfileWindow, profileView, setProfilePortrait } from '../ui/profileWindow.js';
 import {
   createRenownTracker, renownAnswer, renownFoeLevel, renownReportSoon, setRenownKillHandler,
 } from './renownTracker.js';
@@ -720,6 +722,7 @@ export function createOnlineWorld(shared) {
         chatSend('local', emoteText(verb, who) ?? '', 'local', { me: true });
       },
     });
+    setProfilePortrait((peerId, doc) => portraitNode(doc, shared.online?.peers?.get?.(peerId)?.look ?? null, (look) => shared.remotePlayers?.portrait(look) ?? Promise.resolve(null)));   // RP7
     shared.profileWin = createProfileWindow({
       doc: document, win: globalThis,
       canOpen: socialMenuCanOpen,
@@ -1813,7 +1816,8 @@ export function createOnlineWorld(shared) {
       ...climbPoseOf(player),
       ...shared.peerConjured.out(),
     };
-    if (seated) arm.st = seated.st;
+    if (seated) { arm.st = seated.st; ownGroundPose.stand(); }   // RP5: a chair ends a ground pose
+    else if (ownGroundPose.step({ pos: player.pos, an: arm.an, cn: arm.cn, ar: arm.ar, hp: playerEntity.health, room: key, riding, climbing: !!arm.cl })) Object.assign(arm, ownGroundPose.poseField());   // RP5
     shared.staffCommands?.tick(Date.now(), (line) => chatNotice(line));
     shared.staffDock?.frame();
     if (shared.staffFollow.frame()) key = null;
