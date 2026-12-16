@@ -64,6 +64,7 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 
 ## Important decisions
 
+- Owner answer 2026-12-16: D-17 Cromwark's champions stay ungated (no level or Renown check); the warning says so.
 - Owner answers 2026-12-14: D-8 keep the judge off (rewards only through settled flows); D-9 real tips; D-10 keep
   offline trader income; D-11 keep relay-wide local speech, say so in the rules; D-12 Companies are the social group,
   cap raised to 10 (done); D-13 venue owners get storyteller tools in their property; D-14 staff may self-approve,
@@ -108,7 +109,6 @@ combat (F1, F2, E3-E6, R2, co-op combat).
      - Build the four design notes; the numbers in L1 and L2 are for the owner to tune.
      - L5 follow-up: move the Starfall pieces Engine Fall still imports (`starfallPass`, `starModel`, `starfallHost` floor constants, `starSounds`) into Engine Fall and delete the rest.
      - R4: status tips by touch and pad.
-     - W2: should Cromwark elites respect the Renown gate? An owner question, D-17 in DECISIONS.
    - First-hour probe: not touched this session. Its two stale chargen expectations, the loot overlay and the travel map remain.
 
 1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
