@@ -23,6 +23,7 @@ import './staff/pages/moderation.js';
 import './staff/pages/inbox.js';
 import './staff/pages/notices.js';
 import './staff/pages/moments.js';
+import './staff/pages/venues.js';   // BUNNYFALL RP: venue audit
 import './staff/pages/audit.js';
 import './staff/pages/bestiary.js';
 

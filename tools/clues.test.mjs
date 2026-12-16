@@ -82,3 +82,16 @@ test('writing is refused for guests, the muted, empty text, and past the holder 
   for (let i = 1; i < CLUE_WRITTEN_MAX; i++) f.sqlite.prepare("INSERT INTO clue_documents (id, author, title, body, at) VALUES (?, 'teller', 't', 'b', 1)").run(`c${String(i).padStart(24, '0')}`);
   assert.equal((await writeClue({ ...f.ctx, nowS: NOW + 7200 }, f.who('teller'), { title: 'One more', body: 'b' })).error, 'clue-full');
 });
+
+test('client: /clues opens the clue window with the clue routes; other lines pass by', async () => {
+  const { clueCommand, clueCommandOf } = await import('../src/rp/clues/clueCommand.js');
+  assert.equal(clueCommandOf('/clues'), true);
+  assert.equal(clueCommandOf('/clue'), true);
+  assert.equal(clueCommandOf('/clues now'), false);
+  const opened = [];
+  assert.equal(clueCommand('hello', { open: (o) => opened.push(o) }), false);
+  assert.equal(clueCommand('/clues', { open: (o) => opened.push(o) }), true);
+  assert.equal(opened.length, 1);
+  assert.deepEqual(Object.keys(opened[0].api).sort(), ['cast', 'give', 'mine', 'read', 'reveal', 'write']);
+  assert.equal(typeof opened[0].refusal('no-clue'), 'string');
+});

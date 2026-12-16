@@ -222,7 +222,7 @@ export const ROUTES = new Set([
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
   '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
   '/v1/moments/set', '/v1/moments/list', '/v1/staff/moments', '/v1/staff/moments/clear',   // BUNNYFALL quest files: moments.js
-  '/v1/venue/set', '/v1/venue/drop', '/v1/venue/open', '/v1/venue/staff', '/v1/venue/list', '/v1/venue/get',   // BUNNYFALL RP: venues.js
+  '/v1/venue/set', '/v1/venue/drop', '/v1/venue/open', '/v1/venue/staff', '/v1/venue/list', '/v1/venue/get', '/v1/staff/venues',   // BUNNYFALL RP: venues.js
   '/v1/commission/gold/post', '/v1/commission/gold/fill', '/v1/commission/gold/withdraw', '/v1/commission/gold/decline', '/v1/commission/gold/mine',   // goldCommissions.js
   '/v1/clue/write', '/v1/clue/read', '/v1/clue/give', '/v1/clue/cast', '/v1/clue/reveal', '/v1/clue/mine',   // clues.js
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',

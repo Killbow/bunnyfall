@@ -11,13 +11,15 @@ export const VENUE_LIST_GAP_MS = 60_000;
 const placeKey = (/** @type {number} */ m, /** @type {number} */ b) => `${m >>> 0}:${b >>> 0}`;
 
 /**
- * The rows a home's door offers. The owner of a private home may run it as a venue; a visitor sees the venue's row
- * while the open list names it.
+ * The rows a home's door offers. The owner of a private home, or a hall's keepers (its Captain and Officers), may run
+ * it as a venue; a visitor sees the venue's row while the open list names it.
  * @param {any} home the home as the town's directory holds it @param {boolean} openHere
  */
 export function venueRowsOf(home, openHere) {
-  if (!home || home.hall) return [];
-  if (home.own) return [{ id: VENUE_VERB.manage, label: t('venue.row.manage', 'Run this home as a venue') }];
+  if (!home) return [];
+  if (home.hall ? home.keeper === true : home.own) {
+    return [{ id: VENUE_VERB.manage, label: home.hall ? t('venue.row.manageHall', 'Run this hall as a venue') : t('venue.row.manage', 'Run this home as a venue') }];
+  }
   return openHere ? [{ id: VENUE_VERB.visit, label: t('venue.row.visit', 'The venue: menu and staff') }] : [];
 }
 
@@ -74,7 +76,7 @@ export function createVenueHost(deps) {
       const r = await deps.api.venueGet(place.mapId, place.buildingKey);
       if (!r?.ok && r?.error === 'no-venue') {
         const made = await winDeps.setSign({ ...place, kind: 'tavern', name: t('venue.defaultName', 'A new tavern') });
-        if (!made?.ok) { say(deps.refusal(made?.error ?? 'offline')); return; }
+        if (!made?.ok) { say(made?.error === 'no-home' ? t('venue.signNotYours', 'Only the home\'s owner, or the Captain of the Company that holds the hall, can put up a venue sign.') : deps.refusal(made?.error ?? 'offline')); return; }
       } else if (!r?.ok) { say(deps.refusal(r?.error ?? 'offline')); return; }
     }
     win.open({ place, deps: winDeps });

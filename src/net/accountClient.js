@@ -636,6 +636,13 @@ const REFUSAL_WORDS = {
   'commission-elsewhere': () => t('account.refusal.commissionElsewhere', 'That commission must be filled at a board in its own region.'),
   'commission-not-yours': () => t('account.refusal.commissionNotYours', 'That commission names another crafter.'),
   'commission-piece': () => t('account.refusal.commissionPiece', 'That piece is not what the commission asks for.'),
+  'no-clue': () => t('account.refusal.noClue', 'There is no such clue, or it is not yours to read.'),
+  'bad-clue': () => t('account.refusal.badClue', 'Give the clue a title and some words.'),
+  'clue-not-yours': () => t('account.refusal.clueNotYours', 'Only the clue\'s author can do that.'),
+  'clue-full': () => t('account.refusal.clueFull', 'That clue has as many readers as it can, or you have written as many clues as you can.'),
+  'clue-rate': () => t('account.refusal.clueRate', 'You have written many clues this hour. Try again later.'),
+  'clue-no-player': () => t('account.refusal.clueNoPlayer', 'No other registered player goes by that name.'),
+  'clue-needs-account': () => t('account.refusal.clueNeedsAccount', 'Register your account to write and keep clues.'),
   'commission-not-made': () => t('account.refusal.commissionNotMade', 'A commission must be filled with a piece you made.'),
   'commission-worn': () => t('account.refusal.commissionWorn', 'That piece is worn. A commission needs a new piece.'),
   'home-crossed': () => t('account.refusal.homeCrossed', 'This home was brought into the realm through customs, so the Imperial bank will not buy it back.'),
@@ -1826,6 +1833,19 @@ export function accountCards({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   return {
     stake: (req) => post('/v1/cards/stake', req),
     cashout: (req) => post('/v1/cards/cashout', req),
+  };
+}
+
+// RP8: clue documents (server-account/src/clues.js).
+export function accountClues({ fetch, storage }) {
+  const post = sessionPost({ fetch, storage });
+  return {
+    write: (title, body) => post('/v1/clue/write', { title, body }),
+    read: (id) => post('/v1/clue/read', { id }),
+    give: (id, to) => post('/v1/clue/give', { id, to }),
+    cast: (id, to, on = true) => post('/v1/clue/cast', { id, to, on }),
+    reveal: (id) => post('/v1/clue/reveal', { id }),
+    mine: () => post('/v1/clue/mine', {}),
   };
 }
 

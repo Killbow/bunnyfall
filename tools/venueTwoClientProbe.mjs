@@ -12,6 +12,9 @@ import { accountTokenMinter, SESSION_KEY, SERVICE_KEY } from '../src/net/account
 import { roomKeyFor } from '../src/net/online.js';
 import { ACCEPTED } from '../src/net/legalLaw.js';
 import { HOME_PRICE_MIN } from '../src/net/homeLaw.js';
+import { DatabaseSync } from 'node:sqlite';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 assert.ok(process.env.BUNNYFALL_DATA, 'Set BUNNYFALL_DATA to a disposable test directory.');
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -49,8 +52,11 @@ async function player(handle, gold) {
   me.seq = put.data.seq ?? 1;
   me.realm = () => ({ id: me.char, lease: me.lease, seq: me.seq });
   // The client takes only an https service; a stand-in name is rewritten to the local port, so nothing leaves the box.
+  me.store = null;
   const store = new Map([[SESSION_KEY, JSON.stringify({ secret, id: me.id, name: handle })], [SERVICE_KEY, PROBE_SERVICE]]);
   me.minter = accountTokenMinter({ fetch: localFetch, storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) }, character: () => me.char });
+  me.store = store;
+  me.fresh = () => { me.minter = accountTokenMinter({ fetch: localFetch, storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) }, character: () => me.char }); };
   me.heard = [];
   return me;
 }
@@ -149,7 +155,38 @@ try {
   await wait(1500);
   owner.s.sendStory({ k: 'narrate', x: 'Next door.' });
   await until('the owner is refused next door', () => owner.heard.some((w) => w.k === 'no'));
-  console.log('PASS: sign, opening, open list, read, venue tip settled, host narration heard by a second client, refusals; clue read rule and a gold commission over HTTP.');
+  // Owner answer 2026-12-16, Company halls as venues. Founding a Company needs Renown a new character lacks, so the
+  // Company and its hall are written straight into this run's own database; every venue act below goes through routes.
+  const d1 = join(process.env.BUNNYFALL_DATA, 'v3/d1/miniflare-D1DatabaseObject');
+  const file = readdirSync(d1).filter((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite').map((f) => join(d1, f)).sort((a, b) => statSync(b).size - statSync(a).size)[0];
+  const sql = new DatabaseSync(file);
+  sql.exec('PRAGMA busy_timeout = 5000');
+  sql.prepare("INSERT INTO guilds (id, name, name_key, tag, ranks, founded_at) VALUES ('gprobe00001', 'Probe Company', 'probe company', 'PRB', '[]', 1)").run();
+  const join2 = sql.prepare("INSERT INTO guild_members (player, char_id, guild_id, rank, name, joined_at) VALUES (?, ?, 'gprobe00001', ?, ?, 1)");
+  join2.run(owner.id, owner.char, 0, 'VenueOwner Char');
+  join2.run(patron.id, patron.char, 1, 'VenuePatron Char');
+  sql.prepare(`INSERT INTO homes (map_id, building_key, player, char_id, owner_name, region, entry, price, bought_at, guild_id)
+    VALUES (?, ?, ?, 'guild:gprobe00001', 'Probe Company', ?, 'public', ?, 1, 'gprobe00001')`).run(MAP, BK + 1, owner.id, REGION, HOME_PRICE_MIN);
+  sql.close();
+  const hall = { mapId: MAP, buildingKey: BK + 1 };
+  assert.equal((await request(patron.secret, '/v1/venue/set', { ...hall, character: patron.char, kind: 'tavern', name: 'Officer sign' })).status, 404, 'an Officer cannot sign the hall');
+  const hallSign = await request(owner.secret, '/v1/venue/set', { ...hall, character: owner.char, kind: 'hall', name: 'The Probe Hall' });
+  assert.equal(hallSign.status, 200, JSON.stringify(hallSign.data));
+  assert.equal((await request(patron.secret, '/v1/venue/open', { ...hall, hours: 2 })).status, 200, 'the Officer opens it');
+  assert.equal((await request(patron.secret, '/v1/venue/staff', { ...hall, to: 'VenueOwner', role: 'host' })).status, 403, 'the Officer names no staff');
+  assert.ok((await request(owner.secret, '/v1/venue/list', {})).data.venues.some((v) => v.name === 'The Probe Hall'));
+  owner.s.leave(); patron.s.leave();
+  owner.fresh(); patron.fresh();
+  owner.heard.length = 0; patron.heard.length = 0;
+  const hallRoom = roomKeyFor({ host: 'world', mode: 'interior', mapId: MAP, buildingKey: BK + 1 });
+  connect(owner, hallRoom); connect(patron, hallRoom);
+  await until('both clients in the hall', () => owner.s.status === 'open' && patron.s.status === 'open' && owner.s.room === hallRoom && patron.s.room === hallRoom);
+  await wait(1500);
+  patron.s.sendStory({ k: 'narrate', x: 'The Officer raises a cup.' });
+  await until('the Captain hears the Officer host', () => owner.heard.some((w) => w.k === 'narrate')).catch((e) => { console.error('hall: owner heard', JSON.stringify(owner.heard), 'patron heard', JSON.stringify(patron.heard)); throw e; });
+  assert.equal(owner.heard.find((w) => w.k === 'narrate').by, 'VenuePatron');
+
+  console.log('PASS: sign, opening, open list, read, venue tip settled, host narration heard by a second client, refusals; clue read rule and a gold commission over HTTP; a Company hall run as a venue by its Captain and Officer.');
 } catch (e) {
   console.error('FAIL:', e?.stack ?? e);
   console.error(log.slice(-1500));

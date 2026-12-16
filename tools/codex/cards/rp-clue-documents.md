@@ -10,6 +10,8 @@ files:
   - server-account/src/routes/clueRoutes.js
   - server-account/migrations/0271_clue_documents.sql
   - tools/clues.test.mjs
+  - src/rp/clues/clueWindow.js
+  - src/rp/clues/clueCommand.js
 routes:
   - /v1/clue/write
   - /v1/clue/read
@@ -28,7 +30,7 @@ invariants:
   - "The author hands a clue to a player; a holder passes it on and stops holding it. Only the author casts participants and reveals."
   - "Player books (written.js readBook, copyBook) are separate and unchanged; a clue takes no book id."
 traps:
-  - "There is no in-game window for clues yet; the routes are the whole feature so far."
+  - "`/clues` in chat opens the window (clueCommand.js), which builds its own clue routes; it shows only what the service answers."
 ---
 
 RP8 (docs/renaissance/ROLEPLAY.md, SF-SOCIAL 2.7 and 3.4). Text is masked on read; at most CLUE_WRITTEN_MAX clues an

@@ -35,15 +35,30 @@ export function venueText(/** @type {unknown} */ raw, /** @type {number} */ max)
   return s.trim();
 }
 
+// A Company hall's venue (owner answer 2026-12-16): its Captain holds the owner's powers, its Officers open, close and
+// host, and its other members are patrons unless named staff. Ranks are guildLaw.js's.
+export const VENUE_HALL_OWNER_RANKS = Object.freeze([0]);
+export const VENUE_HALL_RANK_CAPS = Object.freeze({ 0: VENUE_CAPS, 1: Object.freeze(['open', 'serve', 'host']) });
+const rankOf = (/** @type {any} */ venue, /** @type {string} */ who) => (venue.ranks && Object.hasOwn(venue.ranks, who) && Number.isInteger(venue.ranks[who]) ? venue.ranks[who] : null);
+
+/** Whether an account holds the owner's powers (the sign, staff, taking it down): a home's owner, a hall's Captain. */
+export function venueOwns(/** @type {any} */ venue, /** @type {unknown} */ who) {
+  if (!venue || !idOk(who)) return false;
+  if (venue.guild) return VENUE_HALL_OWNER_RANKS.includes(/** @type {number} */ (rankOf(venue, /** @type {string} */ (who))));
+  return who === venue.owner;
+}
+
 /**
- * The capabilities an account holds at a venue: all for the owner, its role's for staff, none otherwise.
- * A venue is { owner: accountId, staff: { [accountId]: role } }.
+ * The capabilities an account holds at a venue: all for the owner, its role's for staff, none otherwise. A venue is
+ * { owner: accountId, staff: { [accountId]: role } }, and for a hall also { guild: id, ranks: { [accountId]: rank } }.
  */
 export function venueCapsOf(/** @type {any} */ venue, /** @type {unknown} */ who) {
   if (!venue || !idOk(who)) return new Set();
-  if (who === venue.owner) return new Set(VENUE_CAPS);
+  if (venueOwns(venue, who)) return new Set(VENUE_CAPS);
+  const rank = venue.guild ? rankOf(venue, /** @type {string} */ (who)) : null;
+  const byRank = rank != null && Object.hasOwn(VENUE_HALL_RANK_CAPS, rank) ? VENUE_HALL_RANK_CAPS[/** @type {0|1} */ (rank)] : [];
   const role = venue.staff && Object.hasOwn(venue.staff, /** @type {string} */ (who)) ? venue.staff[/** @type {string} */ (who)] : null;
-  return new Set(venueRoleOk(role) ? VENUE_ROLES[/** @type {keyof typeof VENUE_ROLES} */ (role)] : []);
+  return new Set([...byRank, ...(venueRoleOk(role) ? VENUE_ROLES[/** @type {keyof typeof VENUE_ROLES} */ (role)] : [])]);
 }
 export const venueMay = (/** @type {any} */ venue, /** @type {unknown} */ who, /** @type {string} */ cap) => venueCapsOf(venue, who).has(cap);
 
@@ -51,8 +66,8 @@ export const venueMay = (/** @type {any} */ venue, /** @type {unknown} */ who, /
 export function venueStaffRefusal(/** @type {any} */ venue, /** @type {unknown} */ actor, /** @type {unknown} */ target, /** @type {unknown} */ role) {
   if (!venue || !idOk(actor) || !idOk(target)) return 'body';
   if (role !== null && !venueRoleOk(role)) return 'venue-role';
-  if (actor !== venue.owner) return 'venue-not-owner';
-  if (target === venue.owner) return 'venue-staff-self';
+  if (!venueOwns(venue, actor)) return 'venue-not-owner';
+  if (venueOwns(venue, target)) return 'venue-staff-self';
   const listed = !!venue.staff && Object.hasOwn(venue.staff, /** @type {string} */ (target));
   if (role === null) return listed ? null : 'venue-not-staff';
   if (!listed && Object.keys(venue.staff ?? {}).length >= VENUE_STAFF_MAX) return 'venue-staff-full';

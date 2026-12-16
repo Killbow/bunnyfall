@@ -1,7 +1,7 @@
 // @ts-check
 // Venues (RP11-RP15; the law is src/net/venueLaw.js, the tables migration 0269). A venue is a record on a private home
-// its owner holds: name, kind, description, open-until, and the staff the owner named. Every write re-reads the home in
-// the same statement, so a venue whose home changed hands is gone for everyone. Staff, openings and hosting are written
+// its owner holds, or on a Company hall (its Captain acts as the owner): name, kind, description, open-until, and the
+// staff the owner named. Every read joins the home, so a venue whose home changed hands is gone for everyone. Staff, openings and hosting are written
 // to venue_audit (decision D-13). The menu is the home trader's stock: the answer names the traders, and buying goes
 // through the market's own vendor route.
 import { accountKind, displayName, isMuted, overRate } from './accounts.js';
@@ -13,7 +13,7 @@ import { HANDLE_RE } from '../../src/net/handleShape.js';
 import { VENDOR_STATION } from '../../src/net/vendorLaw.js';
 import {
   VENUE_NAME_MAX, VENUE_DESC_MAX, VENUE_LIST_MAX, VENUE_HOSTED_MAX, VENUE_EDITS_MAX, VENUE_EDITS_WINDOW_S,
-  venueKindOk, venueOpenHoursOk, venueText, venueCapsOf, venueMay, venueStaffRefusal, venueOpen,
+  venueKindOk, venueOpenHoursOk, venueText, venueCapsOf, venueMay, venueOwns, venueStaffRefusal, venueOpen, VENUE_HALL_OWNER_RANKS, VENUE_HALL_RANK_CAPS,
 } from '../../src/net/venueLaw.js';
 
 export const VENUE_ROUTES = Object.freeze(['/v1/venue/set', '/v1/venue/drop', '/v1/venue/open', '/v1/venue/staff', '/v1/venue/list', '/v1/venue/get']);
@@ -22,8 +22,11 @@ export const VENUE_STATUS = Object.freeze({
   'venue-staff-full': 409, 'venue-no-player': 404, 'venue-rate': 429, 'muted': 403, 'homes-need-account': 403,
 });
 
-// A venue stands while its row's account still holds the home privately.
-const STANDS = 'h.map_id = v.map_id AND h.building_key = v.building_key AND h.player = v.player AND h.guild_id IS NULL';
+// A venue stands while its row's account still holds the home privately, or its Company still holds the hall.
+const STANDS = `h.map_id = v.map_id AND h.building_key = v.building_key
+  AND ((v.guild_id IS NULL AND h.guild_id IS NULL AND h.player = v.player) OR (v.guild_id IS NOT NULL AND h.guild_id = v.guild_id))`;
+const OWNER_RANKS = VENUE_HALL_OWNER_RANKS.join(', ');
+const HOST_RANKS = Object.entries(VENUE_HALL_RANK_CAPS).filter(([, caps]) => caps.includes('host')).map(([r]) => Number(r)).join(', ');
 const VENUE_SQL = `SELECT v.*, h.entry, h.owner_name FROM venues v JOIN homes h ON ${STANDS} WHERE v.map_id = ?1 AND v.building_key = ?2`;
 
 const placeOk = (/** @type {any} */ b) => homeMapIdOk(b?.mapId) && homeBuildingKeyOk(b?.buildingKey);
@@ -37,7 +40,10 @@ async function venueAt(db, mapId, buildingKey) {
   const { results = [] } = await db.prepare(`SELECT s.player, s.role, p.handle, p.guest_name FROM venue_staff s JOIN players p ON p.id = s.player
     WHERE s.map_id = ?1 AND s.building_key = ?2 ORDER BY s.granted_at`).bind(mapId, buildingKey).all();
   const staff = Object.fromEntries(results.map((/** @type {any} */ s) => [s.player, s.role]));
-  return { row, staff, staffRows: results, law: { owner: row.player, staff } };
+  const { results: members = [] } = row.guild_id ? await db.prepare('SELECT player, MIN(rank) AS rank FROM guild_members WHERE guild_id = ?1 GROUP BY player')
+    .bind(row.guild_id).all() : { results: [] };
+  const ranks = Object.fromEntries(members.map((/** @type {any} */ m) => [m.player, Number(m.rank)]));
+  return { row, staff, staffRows: results, law: { owner: row.player, staff, ...(row.guild_id ? { guild: row.guild_id, ranks } : {}) } };
 }
 
 const faceOf = (/** @type {any} */ v, /** @type {number} */ nowS) => ({
@@ -64,23 +70,29 @@ export async function setVenue(ctx, player, b = {}) {
   if (isMuted(player, nowS)) return { error: 'muted' };
   const name = venueText(b.name, VENUE_NAME_MAX), desc = venueText(b.desc ?? '', VENUE_DESC_MAX);
   if (!venueKindOk(b.kind) || !name) return { error: 'bad-venue' };
+  const home = await db.prepare('SELECT player, guild_id FROM homes WHERE map_id = ?1 AND building_key = ?2').bind(b.mapId, b.buildingKey).first();
+  if (!home) return { error: 'no-home' };
+  const gid = home.guild_id ?? null;
   if (await editRate(ctx, player)) return { error: 'venue-rate' };
-  // The home must be this account's private one, and the character this account's. A venue taken over from the home's
-  // former owner keeps none of their staff.
+  // A home must be this account's private one and the character this account's; a hall's venue is set by a character of
+  // this account that is its Company's Captain. A venue taken over from a former owner keeps none of their staff.
+  const may = gid == null
+    ? 'EXISTS (SELECT 1 FROM homes h WHERE h.map_id = ?1 AND h.building_key = ?2 AND h.player = ?3 AND h.guild_id IS NULL) AND EXISTS (SELECT 1 FROM realm_characters c WHERE c.id = ?4 AND c.player = ?3)'
+    : `EXISTS (SELECT 1 FROM homes h WHERE h.map_id = ?1 AND h.building_key = ?2 AND h.guild_id = ?5)
+       AND EXISTS (SELECT 1 FROM guild_members g WHERE g.guild_id = ?5 AND g.player = ?3 AND g.char_id = ?4 AND g.rank IN (${OWNER_RANKS}))`;
+  const same = '(venues.guild_id IS excluded.guild_id AND (excluded.guild_id IS NOT NULL OR venues.player = excluded.player))';
   const [, r] = await db.batch([
-    db.prepare(`DELETE FROM venue_staff WHERE map_id = ?1 AND building_key = ?2
-      AND EXISTS (SELECT 1 FROM venues v WHERE v.map_id = ?1 AND v.building_key = ?2 AND v.player <> ?3)
-      AND EXISTS (SELECT 1 FROM homes h WHERE h.map_id = ?1 AND h.building_key = ?2 AND h.player = ?3 AND h.guild_id IS NULL)`).bind(b.mapId, b.buildingKey, player.id),
-    db.prepare(`INSERT INTO venues (map_id, building_key, player, char_id, region, kind, name, descr, created_at, updated_at)
-    SELECT h.map_id, h.building_key, h.player, ?3, h.region, ?4, ?5, ?6, ?7, ?7 FROM homes h
-    WHERE h.map_id = ?1 AND h.building_key = ?2 AND h.player = ?8 AND h.guild_id IS NULL
-      AND EXISTS (SELECT 1 FROM realm_characters c WHERE c.id = ?3 AND c.player = ?8)
+    db.prepare(`DELETE FROM venue_staff WHERE map_id = ?1 AND building_key = ?2 AND ${may}
+      AND EXISTS (SELECT 1 FROM venues v WHERE v.map_id = ?1 AND v.building_key = ?2 AND NOT (v.guild_id IS ?5 AND (?5 IS NOT NULL OR v.player = ?3)))`)
+      .bind(b.mapId, b.buildingKey, player.id, b.character, gid),
+    db.prepare(`INSERT INTO venues (map_id, building_key, player, char_id, guild_id, region, kind, name, descr, created_at, updated_at)
+    SELECT h.map_id, h.building_key, ?3, ?4, ?5, h.region, ?6, ?7, ?8, ?9, ?9 FROM homes h WHERE h.map_id = ?1 AND h.building_key = ?2 AND ${may}
     ON CONFLICT (map_id, building_key) DO UPDATE SET
       kind = excluded.kind, name = excluded.name, descr = excluded.descr, updated_at = excluded.updated_at,
-      open_until = CASE WHEN venues.player = excluded.player THEN venues.open_until ELSE NULL END,
-      opened_by = CASE WHEN venues.player = excluded.player THEN venues.opened_by ELSE NULL END,
-      player = excluded.player, char_id = excluded.char_id, region = excluded.region`)
-    .bind(b.mapId, b.buildingKey, b.character, b.kind, name, desc, nowS, player.id),
+      open_until = CASE WHEN ${same} THEN venues.open_until ELSE NULL END,
+      opened_by = CASE WHEN ${same} THEN venues.opened_by ELSE NULL END,
+      player = excluded.player, char_id = excluded.char_id, guild_id = excluded.guild_id, region = excluded.region`)
+      .bind(b.mapId, b.buildingKey, player.id, b.character, gid, b.kind, name, desc, nowS),
   ]);
   if (!r?.meta?.changes) return { error: 'no-home' };
   await audit(db, b.mapId, b.buildingKey, player.id, 'set', `${b.kind}: ${name}`, nowS).run();
@@ -94,10 +106,10 @@ export async function dropVenue({ db, nowS }, player, b = {}) {
   if (why) return { error: why };
   const v = await venueAt(db, b.mapId, b.buildingKey);
   if (!v) return { error: 'no-venue' };
-  if (v.row.player !== player.id) return { error: 'venue-not-owner' };
+  if (!venueOwns(v.law, player.id)) return { error: 'venue-not-owner' };
   await db.batch([
     db.prepare('DELETE FROM venue_staff WHERE map_id = ?1 AND building_key = ?2').bind(b.mapId, b.buildingKey),
-    db.prepare('DELETE FROM venues WHERE map_id = ?1 AND building_key = ?2 AND player = ?3').bind(b.mapId, b.buildingKey, player.id),
+    db.prepare('DELETE FROM venues WHERE map_id = ?1 AND building_key = ?2').bind(b.mapId, b.buildingKey),
     audit(db, b.mapId, b.buildingKey, player.id, 'drop', '', nowS),
   ]);
   return { ok: true };
@@ -116,8 +128,8 @@ export async function openVenue(ctx, player, b = {}) {
   if (await editRate(ctx, player)) return { error: 'venue-rate' };
   const until = b.hours > 0 ? nowS + b.hours * 3600 : null;
   const [r] = await db.batch([
-    db.prepare('UPDATE venues SET open_until = ?3, opened_by = ?4, updated_at = ?5 WHERE map_id = ?1 AND building_key = ?2 AND player = ?6')
-      .bind(b.mapId, b.buildingKey, until, until ? player.id : null, nowS, v.row.player),
+    db.prepare('UPDATE venues SET open_until = ?3, opened_by = ?4, updated_at = ?5 WHERE map_id = ?1 AND building_key = ?2 AND player = ?6 AND guild_id IS ?7')
+      .bind(b.mapId, b.buildingKey, until, until ? player.id : null, nowS, v.row.player, v.row.guild_id ?? null),
     audit(db, b.mapId, b.buildingKey, player.id, until ? 'open' : 'close', until ? `${b.hours}h` : '', nowS),
   ]);
   if (!r?.meta?.changes) return { error: 'no-venue' };
@@ -153,8 +165,8 @@ export async function setVenueStaff(ctx, player, b = {}) {
     role === null
       ? db.prepare('DELETE FROM venue_staff WHERE map_id = ?1 AND building_key = ?2 AND player = ?3').bind(b.mapId, b.buildingKey, who.id)
       : db.prepare(`INSERT INTO venue_staff (map_id, building_key, player, role, granted_at) SELECT ?1, ?2, ?3, ?4, ?5
-          WHERE EXISTS (SELECT 1 FROM venues v JOIN homes h ON ${STANDS} WHERE v.map_id = ?1 AND v.building_key = ?2 AND v.player = ?6)
-          ON CONFLICT (map_id, building_key, player) DO UPDATE SET role = excluded.role`).bind(b.mapId, b.buildingKey, who.id, role, nowS, player.id),
+          WHERE EXISTS (SELECT 1 FROM venues v JOIN homes h ON ${STANDS} WHERE v.map_id = ?1 AND v.building_key = ?2 AND v.player = ?6 AND v.guild_id IS ?7)
+          ON CONFLICT (map_id, building_key, player) DO UPDATE SET role = excluded.role`).bind(b.mapId, b.buildingKey, who.id, role, nowS, v.row.player, v.row.guild_id ?? null),
     audit(db, b.mapId, b.buildingKey, player.id, role === null ? 'unstaff' : 'staff', `${who.id} ${role ?? ''}`.trim(), nowS),
   ]);
   return { ok: true, name: who.name, role };
@@ -183,7 +195,7 @@ export async function getVenue({ db, nowS }, player, b = {}) {
     ok: true, venue: faceOf(v.row, nowS),
     staff: v.staffRows.map((/** @type {any} */ s) => ({ id: s.player, name: maskText(displayName(s)), role: s.role })),
     traders: traders.map((/** @type {any} */ t) => ({ map: Number(t.map_id), id: t.id })),
-    mine: [...venueCapsOf(v.law, player?.id)],
+    mine: [...venueCapsOf(v.law, player?.id)], owns: venueOwns(v.law, player?.id), hall: v.row.guild_id != null,
   };
 }
 
@@ -191,7 +203,9 @@ export async function getVenue({ db, nowS }, player, b = {}) {
 export async function venueHostClaims(/** @type {any} */ db, /** @type {string} */ playerId) {
   const { results = [] } = await db.prepare(`SELECT v.map_id, v.building_key FROM venues v JOIN homes h ON ${STANDS}
     LEFT JOIN venue_staff s ON s.map_id = v.map_id AND s.building_key = v.building_key AND s.player = ?1
-    WHERE v.player = ?1 OR s.role IN ('host', 'steward') ORDER BY (v.player = ?1) DESC, v.updated_at DESC LIMIT ?2`).bind(playerId, VENUE_HOSTED_MAX).all();
+    WHERE (v.guild_id IS NULL AND v.player = ?1) OR s.role IN ('host', 'steward')
+      OR (v.guild_id IS NOT NULL AND EXISTS (SELECT 1 FROM guild_members g WHERE g.guild_id = v.guild_id AND g.player = ?1 AND g.rank IN (${HOST_RANKS})))
+    ORDER BY (s.role IS NULL) DESC, v.updated_at DESC LIMIT ?2`).bind(playerId, VENUE_HOSTED_MAX).all();
   return results.map((/** @type {any} */ r) => [Number(r.map_id), Number(r.building_key)]);
 }
 
@@ -200,4 +214,24 @@ export async function servesAt(/** @type {any} */ db, /** @type {unknown} */ pla
   if (!placeOk(place)) return false;
   const v = await venueAt(db, /** @type {any} */ (place).mapId, /** @type {any} */ (place).buildingKey);
   return !!v && venueMay(v.law, playerId, 'serve');
+}
+
+export const VENUE_STAFF_ROUTES = Object.freeze(['/v1/staff/venues']);
+export const VENUE_AUDIT_SHOWN = 200;
+/** Staff, read only: every venue that stands, and the newest acts at venues (decision D-13's audit), one place or all. */
+export async function staffVenues({ db }, _env, path, body = {}) {
+  if (path !== '/v1/staff/venues') return { error: 'not-found' };
+  const one = placeOk(body);
+  const { results: venues = [] } = await db.prepare(`SELECT v.map_id, v.building_key, v.kind, v.name, v.open_until, v.guild_id, h.owner_name, p.handle
+    FROM venues v JOIN homes h ON ${STANDS} LEFT JOIN players p ON p.id = v.player ORDER BY v.updated_at DESC LIMIT ?1`).bind(VENUE_AUDIT_SHOWN).all();
+  const { results: acts = [] } = await db.prepare(`SELECT a.map_id, a.building_key, a.actor, a.act, a.detail, a.at, p.handle, p.guest_name
+    FROM venue_audit a LEFT JOIN players p ON p.id = a.actor ${one ? 'WHERE a.map_id = ?2 AND a.building_key = ?3' : ''}
+    ORDER BY a.id DESC LIMIT ?1`).bind(VENUE_AUDIT_SHOWN, ...(one ? [body.mapId, body.buildingKey] : [])).all();
+  return {
+    ok: true,
+    venues: venues.map((/** @type {any} */ v) => ({ mapId: Number(v.map_id), buildingKey: Number(v.building_key), kind: v.kind, name: String(v.name),
+      owner: String(v.owner_name ?? ''), by: v.handle ?? null, hall: v.guild_id != null, openUntil: v.open_until == null ? null : Number(v.open_until) })),
+    acts: acts.map((/** @type {any} */ a) => ({ mapId: Number(a.map_id), buildingKey: Number(a.building_key), actor: a.actor, by: a.handle ?? a.guest_name ?? null,
+      act: a.act, detail: String(a.detail ?? ''), at: Number(a.at) })),
+  };
 }

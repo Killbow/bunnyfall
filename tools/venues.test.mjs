@@ -207,7 +207,9 @@ test('client: door rows for an owner and for a visitor while the venue is open; 
   assert.deepEqual(venueRowsOf({ own: true }, false).map((r) => r.id), [VENUE_VERB.manage]);
   assert.deepEqual(venueRowsOf({ own: false }, false), []);
   assert.deepEqual(venueRowsOf({ own: false }, true).map((r) => r.id), [VENUE_VERB.visit]);
-  assert.deepEqual(venueRowsOf({ own: true, hall: { name: 'H' } }, true), [], 'a Company hall is not a venue');
+  assert.deepEqual(venueRowsOf({ own: false, hall: { name: 'H' }, keeper: true }, false).map((r) => r.id), [VENUE_VERB.manage], 'a hall\'s keepers run it');
+  assert.deepEqual(venueRowsOf({ own: false, hall: { name: 'H' }, member: true }, false), [], 'a plain member does not');
+  assert.deepEqual(venueRowsOf({ own: false, hall: { name: 'H' }, member: true }, true).map((r) => r.id), [VENUE_VERB.visit], 'and visits it while open');
   assert.equal(venueCommandOf('/venues'), true);
   assert.equal(venueCommandOf('/venue'), true);
   assert.equal(venueCommandOf('/venues now'), false);
@@ -253,4 +255,83 @@ test('client: a venue tip carries the venue to the service, with the tip\'s requ
   assert.equal(sent[0].to, 'bart');
   assert.match(sent[0].rid, /^[a-z0-9]{24}$/);
   setTipPayer(null);
+});
+
+// Owner answer 2026-12-16: Company halls as venues. The Captain holds the owner's powers, Officers open, close and
+// host, members are patrons unless named staff.
+function hallFixture() {
+  const f = fixture();
+  f.sqlite.prepare("INSERT INTO guilds (id, name, name_key, tag, ranks, founded_at) VALUES ('g1', 'Lantern Company', 'lantern company', 'LNT', '[]', 1)").run();
+  const member = f.sqlite.prepare("INSERT INTO guild_members (player, char_id, guild_id, rank, name, joined_at) VALUES (?, ?, 'g1', ?, ?, 1)");
+  member.run('heir', CHAR.heir, 0, 'Captain');
+  member.run('bart', CHAR.bart, 1, 'Officer');
+  member.run('guest2', CHAR.guest2, 2, 'Member');
+  f.sqlite.prepare(`INSERT INTO homes (map_id, building_key, player, char_id, owner_name, region, entry, price, bought_at, guild_id)
+    VALUES (?, ?, 'heir', 'guild:g1', 'Lantern Company', ?, 'public', 1000, 1, 'g1')`).run(MAP, BK + 10, REGION);
+  const hall = { mapId: MAP, buildingKey: BK + 10 };
+  const sign = (id, character) => setVenue(f.ctx, f.who(id), { ...hall, character, kind: 'tavern', name: 'The Lantern' });
+  return { ...f, hall, sign };
+}
+
+test('hall: only the Captain puts up the sign; the Officer opens and hosts; a member is a patron', async () => {
+  const f = hallFixture();
+  assert.equal((await f.sign('bart', CHAR.bart)).error, 'no-home', 'an Officer cannot sign the hall');
+  assert.equal((await f.sign('guest2', CHAR.guest2)).error, 'no-home', 'nor a member');
+  assert.equal((await f.sign('owner', CHAR.owner)).error, 'no-home', 'nor a stranger');
+  assert.equal((await f.sign('heir', CHAR.owner)).error, 'no-home', 'nor the Captain with a character not in the Company');
+  assert.equal((await f.sign('owner', CHAR.heir)).error, 'no-home', 'nor a stranger naming the Captain\'s character');
+  const r = await f.sign('heir', CHAR.heir);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.venue.owner, 'Lantern Company');
+  const get = async (id) => getVenue(f.ctx, f.who(id), f.hall);
+  assert.deepEqual([...(await get('heir')).mine].sort(), ['host', 'open', 'serve']);
+  assert.equal((await get('heir')).owns, true);
+  assert.deepEqual([...(await get('bart')).mine].sort(), ['host', 'open', 'serve']);
+  assert.equal((await get('bart')).owns, false);
+  assert.deepEqual((await get('guest2')).mine, [], 'a member is a patron');
+  assert.equal((await openVenue(f.ctx, f.who('guest2'), { ...f.hall, hours: 2 })).error, 'venue-not-allowed');
+  assert.equal((await openVenue(f.ctx, f.who('bart'), { ...f.hall, hours: 2 })).ok, true, 'the Officer opens it');
+  assert.deepEqual((await listVenues(f.ctx, f.who('owner'), {})).venues.map((v) => v.name), ['The Lantern']);
+  assert.equal((await setVenueStaff(f.ctx, f.who('bart'), { ...f.hall, to: 'Patron', role: 'bartender' })).error, 'venue-not-owner', 'the Officer names no staff');
+  assert.equal((await setVenueStaff(f.ctx, f.who('heir'), { ...f.hall, to: 'Patron', role: 'bartender' })).ok, true, 'the Captain does');
+  assert.deepEqual((await get('guest2')).mine, ['serve'], 'a named member serves');
+  assert.equal((await dropVenue(f.ctx, f.who('bart'), f.hall)).error, 'venue-not-owner');
+  assert.deepEqual((await venueHostClaims(f.ctx.db, 'heir')).some(([m, b]) => m === MAP && b === BK + 10), true);
+  assert.deepEqual((await venueHostClaims(f.ctx.db, 'bart')).some(([m, b]) => m === MAP && b === BK + 10), true, 'the Officer hosts');
+  assert.deepEqual(await venueHostClaims(f.ctx.db, 'guest2'), [], 'a bartender member does not host');
+});
+
+test('hall: ranks are read at each act, and a hall the Company lost takes its venue with it', async () => {
+  const f = hallFixture();
+  await f.sign('heir', CHAR.heir);
+  f.sqlite.prepare("UPDATE guild_members SET rank = 2 WHERE player = 'bart'").run();
+  assert.equal((await openVenue(f.ctx, f.who('bart'), { ...f.hall, hours: 2 })).error, 'venue-not-allowed', 'a demoted Officer opens nothing');
+  assert.deepEqual(await venueHostClaims(f.ctx.db, 'bart'), []);
+  f.sqlite.prepare("UPDATE guild_members SET rank = 0 WHERE player = 'guest2'").run();
+  assert.equal((await openVenue(f.ctx, f.who('guest2'), { ...f.hall, hours: 2 })).ok, true, 'a new Captain acts at once');
+  f.sqlite.prepare("UPDATE guild_members SET rank = 2 WHERE player = 'heir'").run();
+  assert.equal((await setVenueStaff(f.ctx, f.who('heir'), { ...f.hall, to: 'Pourer', role: 'host' })).error, 'venue-not-owner', 'the Captain who put up the sign, stepped down, names no staff');
+  assert.equal((await dropVenue(f.ctx, f.who('heir'), f.hall)).error, 'venue-not-owner');
+  assert.equal((await setVenueStaff(f.ctx, f.who('guest2'), { ...f.hall, to: 'Pourer', role: 'bartender' })).ok, true, 'the new Captain does');
+  const tip = await tipBard(f.ctx, f.who('owner'), { character: CHAR.owner, realm: f.at(CHAR.owner), to: 'guest2', gold: 5, rid: 'tiphall00000001', venue: f.hall });
+  assert.equal(tip.ok, true, JSON.stringify(tip));
+  assert.equal((await tipBard(f.ctx, f.who('owner'), { character: CHAR.owner, realm: f.at(CHAR.owner), to: 'heir', gold: 5, rid: 'tiphall00000002', venue: f.hall })).error, 'tip-to', 'a plain member takes no venue tip');
+  f.sqlite.prepare("INSERT INTO guilds (id, name, name_key, tag, ranks, founded_at) VALUES ('g2', 'Other', 'other', 'OTH', '[]', 1)").run();
+  f.sqlite.prepare("UPDATE homes SET guild_id = 'g2' WHERE building_key = ?").run(BK + 10);
+  assert.equal((await getVenue(f.ctx, f.who('guest2'), f.hall)).error, 'no-venue', 'the sign does not stand on another Company\'s hall');
+  assert.deepEqual((await listVenues(f.ctx, f.who('owner'), {})).venues, []);
+});
+
+test('staff: the venue record lists standing venues and the acts at them, one place or all', async () => {
+  const { staffVenues } = await import('../server-account/src/venues.js');
+  const f = hallFixture();
+  await f.make();
+  await f.sign('heir', CHAR.heir);
+  await openVenue(f.ctx, f.who('bart'), { ...f.hall, hours: 1 });
+  const all = await staffVenues(f.ctx, {}, '/v1/staff/venues', {});
+  assert.deepEqual(all.venues.map((v) => [v.name, v.hall]).sort(), [['The Drowned Rat', false], ['The Lantern', true]]);
+  assert.deepEqual(all.acts.map((a) => [a.act, a.by]), [['open', 'Pourer'], ['set', 'Newowner'], ['set', 'Taverner']]);
+  const one = await staffVenues(f.ctx, {}, '/v1/staff/venues', f.hall);
+  assert.deepEqual(one.acts.map((a) => a.act), ['open', 'set']);
+  assert.equal((await staffVenues(f.ctx, {}, '/v1/staff/other', {})).error, 'not-found');
 });

@@ -37,10 +37,10 @@ export function openVenueWindow({ place, deps }) {
     const r = await deps.get(place);
     body.replaceChildren();
     if (!r?.ok) { body.append(uiEmpty(deps.refusal(r?.error ?? 'offline'))); return; }
-    const { venue: v, staff, traders, mine } = r.data;
+    const { venue: v, staff, traders, mine, owns, hall } = r.data;
     win.setTitle(v.name);
     const me = deps.myAccount();
-    const mayOpen = mine.includes('open'), own = v.ownerId === me;
+    const mayOpen = mine.includes('open'), own = owns === true;
     body.append(uiPanel({},
       h('p', {}, uiChip(venueKindWord(v.kind)), ' ', uiChip(venueOpenWords(v, deps.nowS()), v.open ? 'good' : null)),
       uiNote(t('venue.keptBy', 'Kept by {owner} in {town}.', { owner: v.owner, town: deps.townOf(v.mapId) })),
@@ -59,7 +59,8 @@ export function openVenueWindow({ place, deps }) {
       }
     }
     // The people who serve here, with a tip for each (never oneself).
-    const people = [{ id: v.ownerId, name: v.owner, role: 'owner' }, ...staff];
+    // A hall's tips go to the staff its Captain named; the Company's name is no person to tip.
+    const people = [...(hall ? [] : [{ id: v.ownerId, name: v.owner, role: 'owner' }]), ...staff];
     const serve = uiPanel({ heading: t('venue.serving', 'Serving here') });
     body.append(serve);
     for (const p of people) {

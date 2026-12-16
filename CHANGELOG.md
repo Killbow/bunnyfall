@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- New: A Company hall can be run as a venue too. The Company's Captain puts up the sign and names the staff; Officers can open and close it and host inside it, like a home's owner. Other members visit as patrons unless they are named staff.
+- New: Clues for your stories. Type /clues to write a clue that only you can read, then hand it to another player, let the players in your scene read it, or reveal it to everyone. Whoever holds a clue can pass it on.
 - New: When you craft a piece that someone has commissioned from you, the game tells you whose commission it fills, what it pays, and where to deliver it on the work board.
 - New: Commissions can be paid in gold as well as Imperial Argents. Choose "Gold" under "Paid in" when you commission a piece on the work board: the gold leaves your purse at once and is held until the crafter delivers. The crafter's pay arrives as a letter carrying the gold, and if the commission is withdrawn, declined or runs out, your gold comes back by letter.
 - New: Run your home as a tavern, inn, shop, hall or chapel. At your home's door, choose "Run this home as a venue" to name it, write its sign and open it to visitors for a few hours (the home must be open to the public). Its menu is your home trader's stock, and visitors order from it at the door's venue row. You can name a bartender, a host or a steward; visitors can tip the people serving there, and the gold reaches their mailbox. You and your hosts can use /narrate, /npc, /scene, /music and /handout inside your venue. Type /venues to see which venues are open and set a waypoint to one.
