@@ -334,4 +334,6 @@ test('staff: the venue record lists standing venues and the acts at them, one pl
   const one = await staffVenues(f.ctx, {}, '/v1/staff/venues', f.hall);
   assert.deepEqual(one.acts.map((a) => a.act), ['open', 'set']);
   assert.equal((await staffVenues(f.ctx, {}, '/v1/staff/other', {})).error, 'not-found');
+  const { STAFF_ROUTES } = await import('../server-account/src/service.js');
+  assert.ok(STAFF_ROUTES.has('/v1/staff/venues'), 'behind the staff session, like every staff route');
 });
