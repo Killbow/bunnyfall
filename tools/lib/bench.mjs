@@ -17,9 +17,12 @@ export async function createBench({ preset = 'nord-warrior', fps = 60, ground = 
   const { playerEntity } = await import('../../src/characters/playerEntity.js');
   const { applyTestCharacter, testPresetById } = await import('../../src/characters/testRoom.js');
   const { motorStats } = await import('../../src/scenes/shared.js');
-  const { PlayerMotor } = await import('../../src/player/motor.js');
+  const { PlayerMotor, EYE_HEIGHT } = await import('../../src/player/motor.js');
   const { Collider } = await import('../../src/player/collider.js');
   const { createWeaponRig } = await import('../../src/combat/weaponRig.js');
+  const { makeEnemyEntity } = await import('../../src/characters/enemyEntity.js');
+  const { ENEMY_BASICS } = await import('../../src/characters/enemyBasics.js');
+  const { meleeSight } = await import('../../src/combat/meleeSight.js');
 
   const fetchBytes = async (name) => {
     const p = join(ARENA2, name);
@@ -90,6 +93,26 @@ export async function createBench({ preset = 'nord-warrior', fps = 60, ground = 
       return weapon.machine.state !== 'Idle';
     },
     blowLanded: () => weapon.machine.state !== 'Idle' && weapon.machine.frame >= (weapon.machine.hitFrame ?? 2),
+    // Foes on open, flat ground: a real enemy entity of `mobileType` standing at `at` (metres from the player's feet).
+    foes: /** @type {any[]} */ ([]),
+    foe(mobileType, { at = [0, 0, 1.5], level = 1, health = null } = {}) {
+      const entity = makeEnemyEntity(mobileType, ENEMY_BASICS[mobileType], null, level, () => 0.5);
+      entity.mobileType = mobileType;
+      if (health != null) entity.maxHealth = entity.health = health;
+      const e = motor.eye, feet = [e[0], e[1] - EYE_HEIGHT, e[2]];
+      const f = { mobileType, entity, dead: false, ai: { feet: [feet[0] + at[0], feet[1] + at[1], feet[2] + at[2]], height: 1.8, yaw: Math.PI, isHostile: true } };
+      bench.foes.push(f);
+      return f;
+    },
+    // The swing's hit through the real PlayerWeapon.resolveHit, with the shared melee sight over open ground: what is
+    // within 60 degrees of the look is in view, and no wall stands anywhere. The host applies the damage; this does not.
+    strike({ rolls = () => 0, backstab = () => 0 } = {}) {
+      const eye = [...motor.eye];
+      const look = [Math.sin(yaw), Math.cos(yaw)];
+      const inView = (p) => { const dx = p[0] - eye[0], dz = p[2] - eye[2], l = Math.hypot(dx, dz) || 1; return (dx * look[0] + dz * look[1]) / l >= Math.cos(Math.PI / 3); };
+      const canSee = (f) => meleeSight(eye, [f.ai.feet[0], f.ai.feet[1] + f.ai.height / 2, f.ai.feet[2]], { height: f.ai.height, inView, raycast: () => Infinity, quality: false });
+      return weapon.resolveHit(bench.foes.filter((f) => !f.dead), playerEntity, canSee, rolls, backstab);
+    },
   };
   // One quiet frame so the rig binds the worn weapon before the first check.
   bench.step();
