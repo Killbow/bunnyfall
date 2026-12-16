@@ -43,6 +43,7 @@ import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
 import { talkPoseOf, talkPoseChanged, talkChatOf, isTalkGroup } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
 import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
+import { groundPoseWire } from './groundPoseLaw.js';   // RP5: the pose's ground pose
 import { isPalKind } from '../world/critters/palLaw.js';   // BUNNYFALL: critter friends, the look's `pa`
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
@@ -908,6 +909,7 @@ export function poseChanged(a, b, eps = 0.01) {
     || (a.ga | 0) !== (b.ga | 0) || (a.gb | 0) !== (b.gb | 0) || (a.gm | 0) !== (b.gm | 0)
     || talkPoseChanged(a, b)
     || (a.rs | 0) !== (b.rs | 0)
+    || (a.gp | 0) !== (b.gp | 0)
     || conjuredChanged(a, b);
 }
 
@@ -952,7 +954,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gp } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -985,6 +987,7 @@ export function validPose(p) {
     ...conjuredOf(mt, ew, POSE_BOUND, POSE_Y_BOUND),
     ...talkPoseOf(p),   // BUNNYFALL RP-TALK: typing dots
     ...rpStatusPose(rs),
+    ...groundPoseWire(gp),   // RP5: sitting on the ground or kneeling (net/groundPoseLaw.js)
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }

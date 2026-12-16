@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Three online clients on a local relay and account service check RP1 D3 end to end: Ann contests Bea in one room
-// while Cid, who blocked Ann, looks on. Bea and Ann see the ask and the result; Cid sees nothing of either.
+// Three online clients on a local relay and account service check the roleplay lane end to end. RP1 D3: Ann contests
+// Bea while Cid, who blocked Ann, looks on; Cid sees nothing of either. RP5: Ann sits and kneels; Bea's drawn pose of Ann
+// carries the ground pose and loses it when Ann stands.
 // Each client is the real OnlineSession and the real /contest handler (rp/rolls/rpRolls.js) over a ChatLog whose
-// block list is Cid's. Usage: node tools/rpBlockRelayProbe.mjs (env SVC_PORT). Exit 1 on a failed check.
+// block list is Cid's. Usage: node tools/rpSocialRelayProbe.mjs (env SVC_PORT). Exit 1 on a failed check.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -79,6 +80,14 @@ async function main() {
     check(lines(ann).some((l) => /contests/.test(l)), 'Ann sees the result');
     check(lines(bea).some((l) => /contests/.test(l)), 'Bea sees the result');
     check(!lines(cid).length, `Cid sees no result: ${JSON.stringify(lines(cid))}`);
+    console.log('== RP5: Ann sits on the ground, then kneels, then stands');
+    const seen = () => bea.online.peers.get(ann.online.id)?.shown?.gp;
+    const pose = { x: 1, y: 0, z: 1, yaw: 0, pitch: 0, mv: 0 };
+    for (const [gp, want] of [[0, undefined], [1, 1], [2, 2], [0, undefined]]) {
+      const t0 = Date.now();
+      const sent = () => { if (Date.now() - t0 < 3000) ann.online.sendPose({ ...pose }, gp ? { gp } : {}); bea.online.tick(); return seen() === want; };
+      try { await until(sent, `Bea drawing Ann with gp ${want}`, 10000); check(true, `Bea draws Ann with gp ${want}`); } catch (e) { check(false, `${e.message} (saw ${seen()})`); }
+    }
     for (const c of [ann, bea, cid]) c.online.leave?.();
   } catch (e) {
     console.log(`FAIL ${e.message}`);

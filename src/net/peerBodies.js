@@ -19,6 +19,7 @@ import { spellHandOf } from '../combat/twoHands/spellHand.js';
 import { HIT_FRAME_MELEE, MELEE_NUM_FRAMES } from '../characters/weaponStates.js';
 import { wrapAngle } from '../world/mat4.js';
 import { seatTopOf, SEAT_PELVIS_HEIGHT } from '../player/seatPose.js';
+import { groundPoseCode, GROUND_POSES, GROUND_SIT_SHAPE } from './groundPoseLaw.js';   // RP5: ground poses
 import { POSE_RIDE } from './wire.js';
 import { HORSE_SEAT } from '../world/horseRig.js';
 import { gaitShare } from '../world/horseModel.js';
@@ -182,6 +183,14 @@ export function seatFor(b, f, yaw, st) {
   return b.seatSpec;
 }
 
+/** RP5: a peer sat on the ground is seated by the same solver with the ground's shape (net/groundPoseLaw.js). */
+export function groundSeatFor(b, f, yaw, shown) {
+  if (groundPoseCode(shown?.gp) !== GROUND_POSES.sit) return null;
+  const key = `g${f[0].toFixed(2)},${f[1].toFixed(2)},${f[2].toFixed(2)},${yaw.toFixed(3)}`;
+  if (b.seatKey !== key) { b.seatKey = key; b.seatSpec = { feet: [f[0], f[1], f[2]], yaw, top: GROUND_SIT_SHAPE.top, shape: GROUND_SIT_SHAPE }; }
+  return b.seatSpec;
+}
+
 export function peerCamera(shown, feet, speed = 0, cam = null, yaw = peerBodyYaw(shown), travel = null) {
   const c = cam ?? { pos: [0, 0, 0], yaw: 0, pitch: 0, sneaking: false, bob: [0, 0], move: { forward: 0, strafe: 0, running: false, speed: 0, grounded: true, jumping: false, swimming: false, levitating: false } };
   const moving = peerMoving(shown);
@@ -192,7 +201,7 @@ export function peerCamera(shown, feet, speed = 0, cam = null, yaw = peerBodyYaw
   c.move.running = shown.mv === 2;
   c.move.speed = moving ? speed : 0;
   c.move.travel = travel;
-  c.sneaking = peerKneeling(shown);
+  c.sneaking = peerKneeling(shown) || groundPoseCode(shown.gp) === GROUND_POSES.kneel;   // RP5: a kneel is the crouch idle
   return c;
 }
 
@@ -453,7 +462,7 @@ export class PeerBodies {
     b.far = !!near && b.d2 > this._range * this._range * (b.far ? 1 : this._hyst * this._hyst);
     b.cam = peerCamera(peer.shown, f, b.speed, b.cam, b.yaw, b.travel ?? null);
     b.cam.climb = (b.climbTrack ??= new PeerClimbTrack()).input(peer.shown, f, b.yaw, this._now(), this._collider());
-    b.cam.seat = peer.shown.st ? seatFor(b, f, b.yaw, peer.shown.st) : null;
+    b.cam.seat = peer.shown.st ? seatFor(b, f, b.yaw, peer.shown.st) : groundSeatFor(b, f, b.yaw, peer.shown);   // RP5: or on the ground
     b.cam.saddle = this._saddle(b, peer.shown, f, dt);
     b.inView = !this._planesOk || this._sees(b, turnLeadMargin(Math.sqrt(b.d2), this._turn));
   }

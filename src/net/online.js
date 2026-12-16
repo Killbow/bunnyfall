@@ -403,6 +403,7 @@ export function lerpPose(from, to, t, out = null) {
   if (to.tt) { p.tt = to.tt; p.tn = to.tn ?? 0; p.tg = to.tg ?? 0; }
   if (to.hl) p.hl = 1;
   if (to.st) p.st = to.st;
+  if (to.gp) p.gp = to.gp;   // RP5: a ground pose is drawn from the newer pose
   if (to.cv) p.cv = to.cv;
   if (to.cl) { p.cl = to.cl; if (Number.isFinite(to.cw)) p.cw = to.cw; if (to.ck) { p.ck = to.ck; if (Number.isFinite(to.cy)) p.cy = to.cy; if (to.cd) p.cd = to.cd; } }
   if (to.ga) { p.ga = to.ga; if (to.gm) p.gm = to.gm; }
@@ -413,7 +414,7 @@ export function lerpPose(from, to, t, out = null) {
 }
 const blankPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, mv: 0, wd: 0, an: 0, as: 0, am: 0, sr: 0, cn: 0, cr: 0, ce: 0, ar: 0 });
 const DISCRETE_POSE = ['bl', 'rd', 'rv', 'hs', 'rc', 'lh', 'ah', 'wb', 'hk', 'hp', 'hb', 'hq', 'hu', 'uq', 'lc', 'lt', 'tq', 'bp', 'tt', 'tn', 'tg',
-  'hl', 'st', 'cv', 'cl', 'cw', 'ck', 'cy', 'cd', 'ga', 'gm', 'gb', 'ab', 'pl'];
+  'hl', 'st', 'gp', 'cv', 'cl', 'cw', 'ck', 'cy', 'cd', 'ga', 'gm', 'gb', 'ab', 'pl'];
 /** DECK-POSE (net/wire.js validAboard): a place aboard drawn between two poses' - on one deck, the feet in her frame eased
  *  as the pose's own place is; onto a deck, or onto another, the newer whole (a place in one boat's frame is no place in
  *  another's). Pure. */

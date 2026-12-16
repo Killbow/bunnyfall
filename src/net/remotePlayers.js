@@ -42,6 +42,7 @@ import { swingSoundFor, SOUND } from '../audio/soundClips.js';
 import { billboardSize } from '../world/rmbFlats.js';
 import { raceGenderPain3Sound, CLASSIC_PLAYER_DEATH_SOUND } from '../player/playerDeath.js';
 import { SEAT_HIP_DROP } from '../player/seatPose.js';
+import { groundSink } from './groundPoseLaw.js';   // RP5: a ground pose lowers the 2D body
 import { RACES, artRaceOf } from '../characters/races.js'; import { dollRaceOf } from '../characters/raceDolls.js'; import { PeerClimbSounds, peerBodyYaw, peerMoving } from './peerClimb.js';
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { peerHeard } from './peerFx.js';
@@ -318,7 +319,7 @@ export const ridingLoopName = (id) => `peerRide:${id}`;
 export const PEER_RIDE_STALE_MS = 1000;
 
 /** @param {any} shown */
-export const seatedSink = (shown) => (Number.isInteger(shown?.st) && shown.st > 0 ? SEAT_HIP_DROP : 0);
+export const seatedSink = (shown) => (Number.isInteger(shown?.st) && shown.st > 0 ? SEAT_HIP_DROP : groundSink(shown));   // RP5: or sat on the ground, or kneeling
 
 export class RemotePlayers {
   /** @param {object} p

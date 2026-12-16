@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- New: /sit and /kneel now pose your character for the players around you: they see you sitting on the ground or kneeling until you move, attack, cast, get hit or leave.
 - Fixed: Blocking a player now also hides their /contest challenges and results from you, including contests between two other people where one of them is someone you blocked.
 
 ## 2026-12-15

@@ -62,6 +62,7 @@ import { createEmoteWheel } from '../ui/emoteWheel.js';
 import { createTouchFx } from '../scenes/touchFx.js';
 import { getBazaarGothwayHost } from '../scenes/bazaarBetwixtRoom.js';
 import { emoteText } from './chatCommands.js';
+import { ownGroundPose } from '../rp/groundPoseHost.js';   // RP5: sitting on the ground and kneeling
 import { createHeartbeat, whileLive } from './heartbeat.js';
 import { createPageWindow, pageView } from '../ui/pageWindow.js';
 import { createProfileWindow, profileView } from '../ui/profileWindow.js';
@@ -1782,7 +1783,8 @@ export function createOnlineWorld(shared) {
       ...climbPoseOf(player),
       ...shared.peerConjured.out(),
     };
-    if (seated) arm.st = seated.st;
+    if (seated) { arm.st = seated.st; ownGroundPose.stand(); }   // RP5: a chair ends a ground pose
+    else if (ownGroundPose.step({ pos: player.pos, an: arm.an, cn: arm.cn, ar: arm.ar, hp: playerEntity.health, room: key, riding, climbing: !!arm.cl })) Object.assign(arm, ownGroundPose.poseField());   // RP5
     shared.staffCommands?.tick(Date.now(), (line) => chatNotice(line));
     shared.staffDock?.frame();
     if (shared.staffFollow.frame()) key = null;

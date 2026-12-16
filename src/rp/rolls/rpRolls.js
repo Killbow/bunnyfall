@@ -159,7 +159,7 @@ export function rprFrame(m, room, now, primary) {
   const f = validRprOut(m);
   if (!f) return;
   if ((f.k === 'check' || f.k === 'ask' || f.k === 'res') && !this._lineIn(room, null, now)) return;
-  this._deliver('rpr', () => this.onRpr?.({ ...f, at: f.at ?? now }));
+  this._deliver('rpr', () => this.onRpr?.({ ...f, at: /** @type {any} */ (f).at ?? now }));
 }
 
 /** Installs the commands on a started chat. `shared` is the online session world's (onlineSessionWorld.js): its
