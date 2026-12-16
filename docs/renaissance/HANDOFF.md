@@ -1,8 +1,9 @@
 # Handoff
 
 Where the gameplay renaissance stands. Read first; update before a session ends or the context is compacted.
-Branch: `claude/peaceful-fermi-tbhh80` (pushed). Work up to RP4 merged to main through PR #474 (2026-12-15); E1, F4,
-E2 and F3 are on the branch only, not merged.
+Branches: combat work (E1, F4, E2, F3) merged to main through PR #475. The non-combat share of 2026-12-15 is on
+`claude/renaissance-world-loop-ui` (pushed, not merged; a merge needs the owner's go-ahead). A separate session owns
+combat (F1, F2, E3-E6, R2, co-op combat).
 
 ## Completed
 
@@ -24,6 +25,20 @@ E2 and F3 are on the branch only, not merged.
 | F4 full-draw cue | Bow full draw plays a creak and flashes the crosshair on both HUDs; shield widget recoil on by default | `tools/fullDrawCue.test.mjs`, `tools/benchFullDraw.test.mjs`; flash seen in the browser |
 | E2 spell wind-ups | With Enhanced AI, a cast decision winds up as a lane (`cast` move, `MOVE_WIRE[2]`) and is released on landing; a stagger, knockback or lost target cancels it, no magicka spent | `tools/castTell.test.mjs` (10 mutations caught). Not seen with two clients or in the browser |
 | F3 shield guard and parry | `Guard` action (Mouse3) raises a held shield: keep by shield, fatigue and poise costs, guard break; 0.2 s parry window holds the attacker; guard bars on the reticle | `tools/shieldGuard.test.mjs`, `tools/guardDuel.test.mjs` (18 mutations caught); `tellDuel --guard` (guard keeps 0.33-0.5, parry 0-0.2); guard raised from a real Mouse3 press in the browser |
+| T1 test gate | `npm test` runs `tools/*.test.mjs` and `npm run check` runs it; the host budget watches `dungeonContext.js` and `exteriorFoes.js` | `npm run check` |
+| T2 load-tolerant timing | `cavernBudget` times CPU (`process.cpuUsage`); `royalRelay` waits for state, not ticks | Old royalRelay failed 2/5 under 12 busy loops, new 0/5; cavernBudget passes at 3x load |
+| R3 dead settings | LIVE paths fixed (about 60); canvas-HUD keys under Not available here; arrow count on the DOM HUD (`hudArrows.js`); Hit Detection Quality implemented (`combat/meleeSight.js`); `textScale` removed | `tools/settingsLive.test.mjs` (5 mutations); arrow count seen in the browser (`tools/hudReadProbe.mjs`) |
+| U5 chargen keys | `chargenKeyAction` stands aside while a kit layer is on top; Escape closes the sign-in panel | `tools/chargenKeys.test.mjs` (2 mutations). Not seen in a browser |
+| U1 Spend for me | `ChargenFlow.spendForMe` (level-up rule) and the button | `tools/chargenKeys.test.mjs` (2 mutations) |
+| U3 Abilities key | `Abilities` action (unbound); Spellbook remembers its page (`spellbookPage.js`) | `tools/abilitiesKey.test.mjs` (2 mutations) |
+| R4 status tiles | Seconds on the foot (`world/clockRate.js`, one ROUND_SECONDS); debuffs by nature (`bundleHarmful`) and a corner notch | `tools/statusReadable.test.mjs` (2 mutations) |
+| R1 motion and flashes | Motion mirror (`kit/motionMirror.js`) copies every reduced-motion rule under the switch; shakes, kicks and recoil stop; Screen flashes pref; one low-health line | `tools/reducedMotion.test.mjs` (7 mutations); browser probe: low bar stops pulsing, mirror rebuilds 4 times (the first version rebuilt 1336 times in 10 min, fixed) |
+| U2 weapon damage | `weaponHitEstimate` (Stats page's model) on the card and the comparison; one material table | `tools/weaponDamageCard.test.mjs` (2 mutations) |
+| W2 wild warnings | `wildFoeScale` / `wildStrengthWords` build the Cromwark and Eltheric lines from the rules | `tools/wildWarnings.test.mjs` (2 mutations) |
+| W1 landmarks on the 3D map | `landmark` pin and layer | `tools/worldMapLandmarks.test.mjs` |
+| W4 landmark lines (part) | A line per built landmark and natural wonder on the first reach (`landmarkLore.js`), from the spec's descriptions | `tools/landmarkLore.test.mjs` |
+| L5 Starfall retired | `starfallRuns` false, no host, claim answers 410 retired; saves untouched | `tools/starfallRetired.test.mjs` |
+| Design notes | U4, W5, L1, L2 in `work/` | |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
 ## Active tasks
@@ -62,6 +77,8 @@ E2 and F3 are on the branch only, not merged.
 
 ## Test status
 
+- 2026-12-15 (branch `claude/renaissance-world-loop-ui`): see the full `npm run check` result recorded in the last commit of the branch.
+
 - Full suite 2026-12-15 after F3: 3439 tests, 3437 pass, 2 fail (`cavernBudget.test.mjs`, both wall-clock tests under
   8-way parallel load; they pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-14 after tips: 3387 tests, 3352 pass, 0 fail, 35 skipped. At baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
@@ -81,6 +98,18 @@ E2 and F3 are on the branch only, not merged.
 - The codex MCP server does not connect in this session; `npm run codex -- <cmd>` works.
 
 ## Next steps
+
+0. **Non-combat share, 2026-12-15** (branch `claude/renaissance-world-loop-ui`):
+   - Ask the owner to merge it.
+   - Still to do:
+     - W4: the Info target at each rest spot. The fire's spot comes from `landmarkPixel.js` `restPieces` after the async generator models; use a kit target source as in `bestiary/plaque.js`. Lines for the five named places wait for the owner's words.
+     - W3: the probe can only start at a `loc=`. Add a start-at-pixel URL parameter (a `world.js` change), then the `wilds`, `fort` and `landmark` scenes.
+     - L3: the foe death arm; the combat audit's lane S2 touches it, so coordinate with the combat session.
+     - Build the four design notes; the numbers in L1 and L2 are for the owner to tune.
+     - L5 follow-up: move the Starfall pieces Engine Fall still imports (`starfallPass`, `starModel`, `starfallHost` floor constants, `starSounds`) into Engine Fall and delete the rest.
+     - R4: status tips by touch and pad.
+     - W2: should Cromwark elites respect the Renown gate? An owner question, added to DECISIONS.
+   - First-hour probe: not touched this session. Its two stale chargen expectations, the loot overlay and the travel map remain.
 
 1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
    Needs an account-service deploy (the migration runs on start) and a site deploy together; not yet tried with two

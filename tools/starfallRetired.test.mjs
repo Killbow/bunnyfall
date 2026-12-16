@@ -19,7 +19,7 @@ test('no star night runs, and the relay hears none, even inside the old festival
 });
 
 test('no Starfall host is built or drawn', () => {
-  for (const f of ['src/scenes/world.js', 'src/scenes/frame/airFrame.js', 'src/scenes/frame/hudFrame.js', 'src/scenes/frame/sceneFrame.js']) {
+  for (const f of ['src/scenes/world.js', 'src/scenes/frame/airFrame.js', 'src/scenes/frame/hudFrame.js', 'src/scenes/frame/sceneFrame.js', 'src/net/onlineSessionWorld.js']) {
     assert.doesNotMatch(read(f), /\bstarfall\b|createStarfallHost/, f);
   }
 });

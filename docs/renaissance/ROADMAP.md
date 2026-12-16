@@ -19,12 +19,12 @@ active defence. The interface (Phase 4) is migrated window by window alongside, 
 | P2 | Chargen Return presses the drawn default; gender takes the cursor | done | - | Keyboard and pad reach the class step | `tools/chargenKeys.test.mjs`, `tools/firstHourProbe.mjs` chargen stage |
 | P3 | FEEL-01: interrupts keep a landed blow's recovery | done | - | Dodged cycle equals plain cycle, melee and bow | `tools/swingRecovery.test.mjs`, `tools/dodgeRecoveryProbe.mjs` |
 | P4 | READ-07 / READ-08 readouts | done | - | Spell damage without "+"; event boss mark drawn | code path; manual check at an event boss |
-| T1 | Gate the tests: run `node --test` in `npm run check` (or a `check:tests` step), add `dungeonContext.js` and `exteriorFoes.js` to the host budget (LOOP-10, LOOP-12) | ready | - | `npm run check` fails on a failing test | break a test, see check fail |
-| T2 | Make the two wall-clock tests load-tolerant (`cavernBudget`, `royalRelay:180`) without loosening what they guard | ready | T1 | Full parallel run passes three times in a row | run `node --test --test-concurrency=4` 3x |
+| T1 | Gate the tests: run `node --test` in `npm run check` (or a `check:tests` step), add `dungeonContext.js` and `exteriorFoes.js` to the host budget (LOOP-10, LOOP-12) | done (2026-12-15; `npm test` in `npm run check`, host budget watches dungeonContext.js and exteriorFoes.js) | - | `npm run check` fails on a failing test | break a test, see check fail |
+| T2 | Make the two wall-clock tests load-tolerant (`cavernBudget`, `royalRelay:180`) without loosening what they guard | done (2026-12-15; CPU time in cavernBudget, state waits in royalRelay; old royalRelay failed 2/5 under load, new 0/5) | T1 | Full parallel run passes three times in a row | run `node --test --test-concurrency=4` 3x |
 | T3 | Test bench: `tools/lib/bench.mjs` (real character, motor, weapon rig on a fake clock with scripted input, in node) and `tools/lib/probe.mjs` (shared browser-probe runner). Next: foes and resolveHit in the bench, the class step of the first-hour probe | in progress (bench and runner done, dodge checks moved) | - | A timing-sensitive player check runs in node in about a second and fails without its fix | `node --test tools/benchDodge.test.mjs`; revert the fix, see it fail |
-| U2 | UX-01: item card and comparison show combat's weapon damage (one estimate shared with the Stats page) | ready | - | Card, comparison and Stats page agree for dagger, crossbow, an affixed weapon | unit test comparing the three paths |
-| W2 | WORLD-01: Cromwark and Eltheric warnings built from the rules that apply | ready | - | No warning names a multiplier or haze the code skips | test that reads the rule tables |
-| R3 | READ-01, FEEL-11, UX-09: remove or wire settings that do nothing | ready | - | Every listed setting changes something | settings probe |
+| U2 | UX-01: item card and comparison show combat's weapon damage (one estimate shared with the Stats page) | done (2026-12-15; `tools/weaponDamageCard.test.mjs`) | - | Card, comparison and Stats page agree for dagger, crossbow, an affixed weapon | unit test comparing the three paths |
+| W2 | WORLD-01: Cromwark and Eltheric warnings built from the rules that apply | done (2026-12-15; `tools/wildWarnings.test.mjs`; Cromwark elite Renown gate left for the owner) | - | No warning names a multiplier or haze the code skips | test that reads the rule tables |
+| R3 | READ-01, FEEL-11, UX-09: remove or wire settings that do nothing | done (2026-12-15; `tools/settingsLive.test.mjs`; Hit Detection Quality implemented, canvas-HUD keys retired) | - | Every listed setting changes something | settings probe |
 
 ## Phase 2 + 3 interleaved: the combat vertical slice
 
@@ -53,32 +53,32 @@ landed blow commits the player; a block or glance answers visibly; two players s
 
 | ID | Item | Status | Depends | Acceptance | Verification |
 |---|---|---|---|---|---|
-| U1 | UX-05: "Spend for me" in chargen (`spendPoolLowest` exists) | ready | P2 | Bonus points spent in one press | chargen test |
-| U3 | UX-06: an Abilities key and the Spellbook remembers its tab | ready | - | One key opens abilities | input test |
-| U4 | UX-03: one close stack for Tab, Escape and the controller | design | - | Escape closes the top window in every window family | probe across window families |
-| U5 | UX-02: chargen key handler stands aside while a kit dialog is open | ready | - | The paperdoll delete dialog answers Return and Escape | browser check |
-| R1 | READ-02/03: Reduced motion reaches the HUD and camera; a Screen flashes setting; one low-health threshold | ready | - | With Reduced motion on, no camera kick or HUD animation runs | settings probe |
+| U1 | UX-05: "Spend for me" in chargen (`spendPoolLowest` exists) | done (2026-12-15; `tools/chargenKeys.test.mjs`) | P2 | Bonus points spent in one press | chargen test |
+| U3 | UX-06: an Abilities key and the Spellbook remembers its tab | done (2026-12-15; `tools/abilitiesKey.test.mjs`; the action is unbound by default) | - | One key opens abilities | input test |
+| U4 | UX-03: one close stack for Tab, Escape and the controller | design written (`work/U4-close-stack.md`) | - | Escape closes the top window in every window family | probe across window families |
+| U5 | UX-02: chargen key handler stands aside while a kit dialog is open | done (2026-12-15; `tools/chargenKeys.test.mjs`; not yet seen in a browser) | - | The paperdoll delete dialog answers Return and Escape | browser check |
+| R1 | READ-02/03: Reduced motion reaches the HUD and camera; a Screen flashes setting; one low-health threshold | done (2026-12-15; `tools/reducedMotion.test.mjs`, `tools/hudReadProbe.mjs` in the browser) | - | With Reduced motion on, no camera kick or HUD animation runs | settings probe |
 | R2 | READ-04: one danger palette for every attack warning | ready | E1 | All tells follow Danger colors | screenshots in each palette |
-| R4 | READ-05: status durations in seconds; buff and debuff not colour-only | ready | - | Shape or icon distinguishes debuffs | screenshot |
+| R4 | READ-05: status durations in seconds; buff and debuff not colour-only | done (2026-12-15; `tools/statusReadable.test.mjs`; touch and pad tips still open) | - | Shape or icon distinguishes debuffs | screenshot |
 
 ## Phase 5: world and exploration (representative region: Daggerfall)
 
 | ID | Item | Status | Depends | Acceptance | Verification |
 |---|---|---|---|---|---|
-| W1 | WORLD-02: landmarks and found bosses on the 3D world map | ready | - | A found landmark shows on both maps | world map probe |
-| W3 | WORLD-10: wilds, fort and landmark scenes in `tools/frameProbe.mjs` | ready | - | Frame cost measured in the wilds before and after world work | frame probe output |
-| W4 | WORLD-04: a line of lore and an Info target at each landmark | ready | W1 | Reaching a landmark tells something about it | landmark probe |
-| W5 | WORLD-05: one discovery store; POIs shown once found | design | W1 | Discovery survives save and reload in one place | unit test |
+| W1 | WORLD-02: landmarks and found bosses on the 3D world map | done (2026-12-15; `tools/worldMapLandmarks.test.mjs`) | - | A found landmark shows on both maps | world map probe |
+| W3 | WORLD-10: wilds, fort and landmark scenes in `tools/frameProbe.mjs` | ready (blocked on a start-at-pixel URL parameter; see HANDOFF) | - | Frame cost measured in the wilds before and after world work | frame probe output |
+| W4 | WORLD-04: a line of lore and an Info target at each landmark | in progress (line on reach done, `tools/landmarkLore.test.mjs`; Info target at the rest spot and lines for named places open) | W1 | Reaching a landmark tells something about it | landmark probe |
+| W5 | WORLD-05: one discovery store; POIs shown once found | design written (`work/W5-discovery-store.md`) | W1 | Discovery survives save and reload in one place | unit test |
 
 ## Phase 6: system integration
 
 | ID | Item | Status | Depends | Acceptance | Verification |
 |---|---|---|---|---|---|
-| L1 | LOOP-03 (D-4 a): each garrison troop type has a role (patrol reach, blight push, upkeep) | design | - | Two troop types of the same price differ in what they do | `garrisonLaw` test |
-| L2 | LOOP-04 (D-5 a): Company territory credited from server-decided harvest, craft and farm work, capped per member per day | design | - | A gathering-only Company holds land; one member cannot carry it alone | territory law test |
+| L1 | LOOP-03 (D-4 a): each garrison troop type has a role (patrol reach, blight push, upkeep) | design written (`work/L1-garrison-roles.md`; numbers for the owner to tune) | - | Two troop types of the same price differ in what they do | `garrisonLaw` test |
+| L2 | LOOP-04 (D-5 a): Company territory credited from server-decided harvest, craft and farm work, capped per member per day | design written (`work/L2-territory-credit.md`; additive migration, numbers for the owner to tune) | - | A gathering-only Company holds land; one member cannot carry it alone | territory law test |
 | L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | ready | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
 | L4 | LOOP-01: Favor legendary | closed | - | Owner kept it as is (D-1 c) | - |
-| L5 | LOOP-07 (D-6 b): retire Starfall: remove its switch path, payout and map marks without touching saves | ready | - | No Starfall code path runs; old saves load | save load test, `routesCheck` |
+| L5 | LOOP-07 (D-6 b): retire Starfall: remove its switch path, payout and map marks without touching saves | done (2026-12-15; `tools/starfallRetired.test.mjs`; modules Engine Fall still imports remain) | - | No Starfall code path runs; old saves load | save load test, `routesCheck` |
 
 ## Roleplay and Storyforge
 
