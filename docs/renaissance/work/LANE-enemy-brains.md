@@ -20,6 +20,12 @@ into ROADMAP, HANDOFF and DECISIONS.
   first pair's landed blow is still registered, and `windupNear` held the new orc's wind-up past the loop's 5 s cap
   (seeds 208, 211, 526, 597, 698 fail on the base). Fixed with a reset when a pair is built and a 20 s cap; 0 of 1200
   seeded runs fail. An ordinary Orc is a duelist now and may feint, so the test clears a feint on its wind-up.
+- E4, found by the two-client probe (not by the node test, which fed the director directly): the client's
+  `validFoeRecord` (`src/net/wire.js`) rebuilds a foe record from known fields, so the beat `sd` was dropped on arrival;
+  and in her court she is a layout foe on every client, so the copy another client runs carries no `puppet` mark and
+  both clients led the script and sized her health. Fixed (`sd` in `validFoeRecord`; the director asks the host's
+  `isPuppetFoe`; a follower starts on the first beat because its copy's own senses see nobody). The node test now goes
+  through `validFoeRecord` and builds both copies as layout foes; each fix's removal fails it.
 - Full suite on this branch: 3500 tests, 3495 pass, 5 fail; three are the known wall-clock tests (pass alone) and two
   were the puppetParry flake above (fixed).
 ## E6 design: fight profiles by creature id
@@ -58,14 +64,15 @@ its own start (the moment it first sees her), and the local player as `me` (Bree
 copy; the wiring passes no `others`, so Demon Spray marks only the local player). Two players see different zones.
 
 **The owner leads, the others follow; the beat rides her foe record.** No new frame and no relay change: the relay
-passes foe records whole (`_foesBounded` only drops records over their stat bounds), and older clients ignore a field
-they do not read.
+passes foe records whole (`_foesBounded` only drops records over their stat bounds). The client's own record door,
+`validFoeRecord`, needed the field added; older clients drop it and play their own copy as before. "The owner" is the
+client the host says runs her copy (`isPuppetFoe`): in her court she is a layout foe on every client.
 
 - The owner (the client whose Sifrit is not a puppet) runs the timeline as today, with three changes: a fight seed
   drawn when the fight starts; each step's choices from `patternRng(seed, n)`, so a step is the same wherever it is
   built; and its aims from the court's players in a fixed order (sorted by id, the local player included) instead of
   "me". Breeze and Twist aim at a focus player drawn from that list; Demon Spray marks the first four.
-- It writes the beat on her record: `sd: [n, t, seed, flags]` (step number, the step's start on the relay's shared
+- It writes the beat on her record (`sd`, accepted by `validFoeRecord`): `[n, t, seed, flags]` (step number, the step's start on the relay's shared
   clock in ms mod 2^30, the fight seed, bit 0 Twisted Iron, bit 1 hurt). The step changes a few times a minute, so the
   record's delta key changes as rarely.
 - A follower (her copy is a puppet) that heard a beat in the last 20 s plays exactly that step from its start on the
@@ -80,3 +87,21 @@ Verification: a node test runs two directors in one process, an owner and a foll
 different local players, fed through the record's wire form, and checks that every step's zones, focus and start
 agree; a two-client browser probe (local relay, two pages in her court) compares the zone ids and start times both
 pages report.
+
+## C5 design: the co-op moves on two screens
+
+C5 is the last co-op item: a check with two live clients of what C1-C4 built, and the changelog. The changelog lines
+for throw, springboard, cover and their sounds and marks are already in (2026-12-15). Nothing here is at an approval
+boundary (D-16 settled who may throw whom), so it is built as a probe, not new game code.
+
+- `tools/lib/onlinePair.mjs`: two guest characters online on one composed save against a local relay and account
+  service (the `partyLootProbe` set-up, shared now with `tools/sifritSyncProbe.mjs`). The local relay is this branch's,
+  so it already has the `coop` frame (world307) that production needs deployed.
+- `tools/coopPairProbe.mjs`: the two form a party through the relay's social frames (`party.invite`, `party.accept`);
+  the second crouches (the real C key) and the first must see the springboard mark, jump (the real Space key), leap off
+  and be told so, while the second is told "leaps off you"; both hear the springboard. Then the first throws the second
+  from the peer menu's action (trying up to eight facings, since the thrown player's game refuses a throw into a wall
+  or a drop): both are told, both hear it, and the thrown player moves more than a metre.
+- Cover is left to `tools/coopMoves.test.mjs` (two hosts in node through the real blow-taken registry): raising a
+  guard in a browser needs a shield, a drawn weapon and a held Guard button, which the probe cannot press (the default
+  is the mouse's back button).
