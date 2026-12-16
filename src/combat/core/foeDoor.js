@@ -96,6 +96,11 @@ export function applyFoeDamage(f, damage, o, deps) {
   tellFoeHealthTaken(f.entity, taken, { kind: o.kind, diverted: handed != null });
   return out;
 }
+/**
+ * Shared clock (ms) for the per-ally damage allowance; using one timer prevents
+ * crashes on city guards and clock mismatches across street and dungeon fights.
+ */
+const allyClock = () => performance.now();
 /** The blow a `between` step handed to the foe's owner (a puppet's divert), for the taken notice. @type {number | null} */
 let _diverted = null;
 /** @param {any} f @param {number} damage @param {FoeDoorOpts & Record<string, any>} o @param {FoeDoorDeps} deps */
@@ -105,7 +110,7 @@ function doorWrite(f, damage, o, deps) {
   // reference owner a second), the foe's traits as a player's blow meets them (GAP-03; thorns go back to the ally),
   // and the ally counts FOES.ALLY.weight of a fighter in the foe's toughness and in a boss's budget (GAP-02).
   const ally = !fromPlayer && isAllyStriker(striker) && f.entity?.team !== 'PlayerAlly';
-  if (ally && !bypassShield && damage > 0) damage = allyBudgetTake(striker.entity ?? striker, damage, deps.now());
+  if (ally && !bypassShield && damage > 0) damage = allyBudgetTake(striker.entity ?? striker, damage, allyClock());
   if (deps.mode === FOE_DOOR_GUARD) {
     if (deps.between(f, damage, false, o)) { _diverted = damage; return null; }
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);

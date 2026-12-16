@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- Fixed: The game no longer crashes when a companion or another ally hits a city guard with an arrow or melee blow.
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.
 - Changed: Each kind of garrison soldier now has its own job. Knights push Rodney's blight back twice as hard as spearmen at the front; healers at the front save one soldier a day from falling but push nothing; crossbowmen on patrol keep the blight out of a ring round the garrison's town (1 step each, up to 6); battlemages on patrol slow the blight's growth in their town's direction. Spearmen stay the cheap soldiers who fall first. The Garrison page says what each type does and what your orders will do each day.
 - Added: On a controller, LB raises your shield. Hold it to guard, and press it just before a blow lands to parry. LB still opens the quickslot crossbar: hold LB and press a slot's button to use that slot, which lowers the shield until you let go of LB. Your own LB binding, if you set one, is kept.
