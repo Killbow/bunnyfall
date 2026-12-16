@@ -151,7 +151,7 @@ export function createMarketWorld(shared) {
     ? createWritBook({ door: accountWrits({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), storage: appStorage(),
       character: () => characterIdOf(playerEntity), now: () => Date.now() + shared._sharedOffsetMs, marks: marksBook,
       stores: { apply: (st) => profBook?.applyStore(st) },
-      market: marketBook, realm: marketBook?.realm ?? null,
+      market: marketBook, realm: marketBook?.realm ?? null, wallet: realmWallet,   // RP16: gold commissions reserve from the purse
       holds: (pv) => !!marketBook?.holdsPiece(pv) })
     : null;
   if (writBook && profBook) {

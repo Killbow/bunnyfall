@@ -22,8 +22,8 @@ export function mintWritRid() {
   return s;
 }
 
-/** @param {{ door: any, storage?: Storage|null, character: () => (string|null), now?: () => number, marks?: { set?: (n: number) => void } | null, stores?: { apply?: (s: any) => void } | null, market?: { told?: (n: number) => void, forget?: () => void } | null, holds?: ((provenance: string) => boolean) | null, sleep?: (ms: number) => Promise<void>, realm?: { act: (o: any) => Promise<any> } | null }} o */
-export function createWritBook({ door, storage = null, character, now = () => Date.now(), marks = null, stores = null, market = null, holds = null, sleep = wait, realm = null }) {
+/** @param {{ door: any, storage?: Storage|null, character: () => (string|null), now?: () => number, marks?: { set?: (n: number) => void } | null, stores?: { apply?: (s: any) => void } | null, market?: { told?: (n: number) => void, forget?: () => void } | null, holds?: ((provenance: string) => boolean) | null, sleep?: (ms: number) => Promise<void>, realm?: { act: (o: any) => Promise<any> } | null, wallet?: ((region: number) => { pay: (n: number) => (() => void) }) | null }} o */
+export function createWritBook({ door, storage = null, character, now = () => Date.now(), marks = null, stores = null, market = null, holds = null, sleep = wait, realm = null, wallet = null }) {
   const state = {
     guildStores: /** @type {any} */ (null),
     writBudget: /** @type {any} */ (null),
@@ -126,6 +126,33 @@ export function createWritBook({ door, storage = null, character, now = () => Da
         return r ?? { ok: false, error: 'server' };
       });
     },
+    // RP16: a commission paid in gold. The pay is reserved from the purse while the service takes it from the record,
+    // refunded on a refusal, and asked again with the same request id when an answer is lost.
+    goldCommission(/** @type {any} */ req) {
+      return once(`gold|${JSON.stringify(req)}`, async () => {
+        if (!account()) return { ok: false, error: 'no-session' };
+        if (!realm || !wallet) return { ok: false, error: 'realm-needed' };
+        const rid = idFor(`${slot()}|gold|${JSON.stringify(req)}`);
+        const r = await realm.act({ reserve: () => wallet(req.region).pay(req.pay), call: (/** @type {any} */ at) => door.goldPost({ character: character(), ...req, rid, realm: at }) });
+        if (r?.ok) ids.delete(`${slot()}|gold|${JSON.stringify(req)}`);
+        return r ?? { ok: false, error: 'server' };
+      });
+    },
+    /** @param {any} req @param {{ item: any, where: string, take: () => boolean, putBack: (item: any, where: string) => void }|null} piece */
+    goldFulfil(req, piece) {
+      return once(`goldfill|${JSON.stringify(req)}`, async () => {
+        if (!account()) return { ok: false, error: 'no-session' };
+        if (req?.provenance && holds?.(req.provenance)) return { ok: false, error: PIECE_KEPT_ERROR };
+        if (!realm) return { ok: false, error: 'realm-needed' };
+        if (!piece) return { ok: false, error: 'piece-held' };
+        const body = { character: character(), ...req, rid: mintWritRid() };
+        const r = await realmPieceAct(realm, piece, (at) => door.goldFill({ ...body, realm: at }));
+        if (r?.ok) { try { market?.forget?.(); } catch { } }
+        return r ?? { ok: false, error: 'server' };
+      });
+    },
+    goldCancel: (/** @type {string} */ id) => once(`goldcancel|${id}`, async () => (await ask(() => door.goldWithdraw(id))) ?? { ok: false, error: 'server' }),
+    goldDecline: (/** @type {string} */ id) => once(`golddecline|${id}`, async () => (await ask(() => door.goldDecline(id))) ?? { ok: false, error: 'server' }),
     guildStores: () => once('guild-stores', async () => heard(await ask(() => door.stores(character())))),
     deposit: (material, units) => idAct(`deposit|${material}|${units}`, (rid) => door.deposit({ character: character(), material, units, rid })),
     withdrawStores: (material, units) => idAct(`gwithdraw|${material}|${units}`, (rid) => door.withdrawStores({ character: character(), material, units, rid })),
