@@ -10,13 +10,13 @@ import { accountRefusalText } from '../net/accountClient.js';
  *   wallet: (region: number) => { pay: (n: number) => (() => void) }, character: () => (string|null), region: () => number, rand?: () => number }} deps
  */
 export function createTipPay({ door, realm, wallet, character, region, rand = Math.random }) {
-  return async (/** @type {{ to: string, gold: number }} */ { to, gold }) => {
+  return async (/** @type {{ to: string, gold: number, venue?: { mapId: number, buildingKey: number } }} */ { to, gold, venue }) => {
     const c = character();
     if (!c) return { ok: false, error: 'tip-realm' };
     const reg = region(), rid = mintTipRid(rand);
     const r = await realm.act({
       reserve: () => wallet(reg).pay(gold),
-      call: (/** @type {any} */ at) => door.tip({ character: c, realm: at, to, gold, rid, region: reg }),
+      call: (/** @type {any} */ at) => door.tip({ character: c, realm: at, to, gold, rid, region: reg, ...(venue ? { venue } : {}) }),
     });
     return r?.ok || r?.unknown ? r : { ...r, text: accountRefusalText(r?.error) };
   };

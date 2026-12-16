@@ -6,7 +6,7 @@ import { d1Sqlite } from './lib/d1Sqlite.mjs';
 import { setVenue, dropVenue, openVenue, setVenueStaff, listVenues, getVenue, venueHostClaims } from '../server-account/src/venues.js';
 import { tipBard } from '../server-account/src/tavernTips.js';
 import { postBoxOf } from '../server-account/src/post.js';
-import { claimsValid } from '../src/net/identityToken.js';
+import { claimsValid, mintToken, verifyToken } from '../src/net/identityToken.js';
 import { storyFrame } from '../server/src/social/storyteller.js';
 import { storyIn } from '../src/net/storytellerLaw.js';
 import {
@@ -95,6 +95,15 @@ test('token: the vh claim is checked like every other claim', () => {
   assert.equal(claimsValid({ ...base, vh: [] }), false);
   assert.equal(claimsValid({ ...base, vh: [[MAP, 0]] }), false);
   assert.equal(claimsValid({ ...base, vh: [[MAP, BK], [1, 2], [3, 4], [5, 6]] }), false);
+});
+
+test('token: a minted token carries vh to the relay\'s verify', async () => {
+  const { subtle } = globalThis.crypto;
+  const pair = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const token = await mintToken({ s: 'owner1', n: 'Taverner', k: 'linked', vh: [[MAP, BK]] }, pair.privateKey, { subtle, nowS: NOW });
+  const v = await verifyToken(token, pair.publicKey, { subtle, nowS: NOW });
+  assert.equal(v.ok, true);
+  assert.deepEqual(v.claims.vh, [[MAP, BK]]);
 });
 
 test('a home owner names a venue; nobody else can, and a guest account is refused', async () => {
@@ -191,4 +200,57 @@ test('tips at a venue go only to its owner or staff, and the letter names the ve
   const body = f.sqlite.prepare('SELECT body FROM server_post').get().body;
   assert.match(body, /service at The Drowned Rat/);
   assert.equal((await tip('owner', 'tipvenue0000003')).ok, true, 'the owner serves at their own venue');
+});
+
+test('client: door rows for an owner and for a visitor while the venue is open; /venues opens the list', async () => {
+  const { venueRowsOf, venueCommandOf, createVenueHost, VENUE_VERB } = await import('../src/homes/venueHost.js');
+  assert.deepEqual(venueRowsOf({ own: true }, false).map((r) => r.id), [VENUE_VERB.manage]);
+  assert.deepEqual(venueRowsOf({ own: false }, false), []);
+  assert.deepEqual(venueRowsOf({ own: false }, true).map((r) => r.id), [VENUE_VERB.visit]);
+  assert.deepEqual(venueRowsOf({ own: true, hall: { name: 'H' } }, true), [], 'a Company hall is not a venue');
+  assert.equal(venueCommandOf('/venues'), true);
+  assert.equal(venueCommandOf('/venue'), true);
+  assert.equal(venueCommandOf('/venues now'), false);
+  const asked = [], opened = [];
+  let t = 0;
+  const api = {
+    venueList: async () => { asked.push('list'); return { ok: true, data: { venues: [{ mapId: MAP, buildingKey: BK }] } }; },
+    venueGet: async () => { asked.push('get'); return { ok: false, error: 'no-venue' }; },
+    venueSet: async (b) => { asked.push(['set', b.kind, b.character]); return { ok: true }; },
+  };
+  const host = createVenueHost({ api, character: () => CHAR.owner, myAccount: () => 'owner', menuRead: async () => null, nameOf: () => '', gold: String,
+    buy: async () => null, tip: () => null, townOf: () => 'Town', waypoint: () => true, refusal: (e) => e, now: () => t,
+    window: { open: (o) => opened.push(['open', o.place]), directory: () => opened.push(['directory']) } });
+  assert.equal(host.rows({ own: false }, MAP, BK).length, 0, 'before the list arrives');
+  const v0 = host.sig();
+  await host.refresh();
+  assert.notEqual(host.sig(), v0, 'a door drawn before the list is drawn again');
+  assert.equal(host.rows({ own: false }, MAP, BK).length, 1);
+  assert.equal(host.rows({ own: false }, MAP, BK + 1).length, 0);
+  await host.press(VENUE_VERB.manage, { mapId: MAP, buildingKey: BK }, () => {});
+  assert.deepEqual(asked.slice(-2), ['get', ['set', 'tavern', CHAR.owner]], 'the owner\'s first press names a tavern');
+  assert.deepEqual(opened.at(-1), ['open', { mapId: MAP, buildingKey: BK }]);
+  const { venueCommand } = await import('../src/homes/venueHost.js');
+  assert.equal(venueCommand('/venues'), true);
+  assert.deepEqual(opened.at(-1), ['directory']);
+  t += 1000;
+  await host.refresh();
+  assert.equal(asked.filter((a) => a === 'list').length, 1, 'the list is asked at most once a minute');
+});
+
+test('client: a venue tip carries the venue to the service, with the tip\'s request id', async () => {
+  const { createTipPay } = await import('../src/trade/tipPay.js');
+  const { setTipPayer, payVenueTip } = await import('../src/trade/tavernSocial.js');
+  const sent = [];
+  const pay = createTipPay({ door: { tip: async (req) => { sent.push(req); return { ok: true }; } },
+    realm: { act: (o) => { o.reserve(); return o.call({ id: CHAR.guest2, lease: LEASE, seq: 1 }); } },
+    wallet: () => ({ pay: () => () => {} }), character: () => CHAR.guest2, region: () => REGION });
+  setTipPayer(null);
+  assert.equal(payVenueTip({ to: 'bart', gold: 5, venue: { mapId: MAP, buildingKey: BK } }), null, 'no payer: nothing is paid');
+  setTipPayer(pay);
+  assert.deepEqual(await payVenueTip({ to: 'bart', gold: 5, venue: { mapId: MAP, buildingKey: BK } }), { ok: true });
+  assert.deepEqual(sent[0].venue, { mapId: MAP, buildingKey: BK });
+  assert.equal(sent[0].to, 'bart');
+  assert.match(sent[0].rid, /^[a-z0-9]{24}$/);
+  setTipPayer(null);
 });

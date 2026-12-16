@@ -169,6 +169,7 @@ export async function mintToken(who, privateKey, { subtle, nowS, ttlS = MAX_TTL_
   if (who?.hd !== undefined) claims.hd = who.hd;
   if (who?.vn !== undefined) claims.vn = who.vn;
   if (who?.sy !== undefined) claims.sy = who.sy;
+  if (who?.vh !== undefined) claims.vh = who.vh;   // BUNNYFALL RP: venues hosted (venueLaw.js, D-13)
   if (who?.fo !== undefined) claims.fo = who.fo;
   if (!claimsValid(claims)) throw new TypeError('mintToken refused a claim set it could not verify');
   return sealClaims(claims, privateKey, subtle);

@@ -7744,10 +7744,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   _legacyMade(legacyHost);
   const craftWrits = createCraftWritHost({ player: () => playerEntity, session: () => realmSession, checkpoint: () => onlineCheckpoint(), saved: () => saveSoon.changed(), book: () => profBook });
   const hallsHere = () => new Set((townTalk.directory ?? []).map((b) => b.bunnyHall).filter(Boolean));
-  const { openHomeVendorWindow, vendorBoardHost, vendorCollectGold, vendorItemStats, vendorMarketOpen, vendorNameOf, vendorReachable, vendorRegionHere, vendorTake, vendorTownOf, vendorWaypointOn } = createVendorHost({
+  const { venues, openHomeVendorWindow, vendorBoardHost, vendorCollectGold, vendorItemStats, vendorMarketOpen, vendorNameOf, vendorReachable, vendorRegionHere, vendorTake, vendorTownOf, vendorWaypointOn } = createVendorHost({
     _townOfMapId, maps, marketBook, marketDrop, marketGoods, marketHubs, marketMint, marketPutBack, marksBook,
     noticeBook, playerTravelPixel, profBook, showNoticeWindow, townTalk,
-    checkpointGateOpen,
+    checkpointGateOpen, venueApi: homesApi, character: () => characterIdOf(playerEntity),   // BUNNYFALL RP: venues (venueHost.js)
     get social() { return social; },
   });
   setVendorPage({
@@ -8261,7 +8261,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     livingResidents: (map) => livingTownOfMap(map)?.residents ?? [],   // COUNTER: the town a customer walks in from
     courtDoor: createCourtDoor({ entity: playerEntity, seats: () => courtSeatsHere(), open: (c) => mountWindow(openCourtWindow({ entity: playerEntity, clan: c.clan, seat: c.name, now: () => Math.floor(playerTicker.ownMinutes), seats: () => courtSeatsHere() })) }),
     haven: { rows: () => havenDoorRows(playerEntity), open: () => mountWindow(openHavenWindow({ entity: playerEntity, now: () => Math.floor(playerTicker.ownMinutes) })) },
-    guestbookApi: homesApi,
+    guestbookApi: homesApi, venues,   // BUNNYFALL RP: venue door rows (homes/venueHost.js)
     bardStage,
     tavernSocial,
     playerFestivals,
