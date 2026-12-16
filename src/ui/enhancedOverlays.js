@@ -1,42 +1,21 @@
 import { eventMeans } from './input.js';
+import { bridgeOverlays, nextOrder, setQuickDialKey } from './kit/layerStack.js';
 
+// Windows that close themselves and keep their own Escape (it steps back through the window's states first). They
+// share one order with the kit's layers, and the layer stack's first hearing (ui/kit/layerStack.js) closes the newest
+// with the quick dial key: Tab only for those that ask for it, a rebound quick dial key for any.
 const stack = [];
 
-let _listening = false;
-
-function onTab(e) {
-  if (e.metaKey || !eventMeans(e, 'QuickDial')) return;
-  const t = e.target;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-  if (!stack.length) return;
-  if (e.code === 'Tab' && !stack.at(-1).tabCloses) return;
-  e.preventDefault();
-  e.stopPropagation();
-  if (e.repeat) return;
-  closeTopOverlay();
-}
-
-function listen() {
-  if (_listening || typeof window === 'undefined') return;
-  window.addEventListener('keydown', onTab, true);
-  _listening = true;
-}
-
-function unlisten() {
-  if (!_listening || typeof window === 'undefined') return;
-  window.removeEventListener('keydown', onTab, true);
-  _listening = false;
-}
+bridgeOverlays({ top: () => stack[stack.length - 1] ?? null, close: () => closeTopOverlay() });
+setQuickDialKey((e) => eventMeans(e, 'QuickDial'));
 
 export function registerOverlay(close, { tabCloses = true } = {}) {
   if (typeof close !== 'function') return () => {};
-  const entry = { close, tabCloses };
+  const entry = { close, tabCloses, order: nextOrder() };
   stack.push(entry);
-  listen();
   return () => {
     const i = stack.indexOf(entry);
     if (i >= 0) stack.splice(i, 1);
-    if (!stack.length) unlisten();
   };
 }
 
@@ -44,13 +23,12 @@ export const overlayOpen = () => stack.length > 0;
 
 export function closeTopOverlay() {
   const entry = stack.pop();
-  if (!entry) { unlisten(); return false; }
+  if (!entry) return false;
   try { entry.close(); } catch { }
-  if (!stack.length) unlisten();
   return true;
 }
 
-export function clearOverlays() { stack.length = 0; unlisten(); }
+export function clearOverlays() { stack.length = 0; }
 
 export function closeOnOutsideTap(shell, keep, close, { swallow = false } = {}) {
   if (!shell?.addEventListener) return () => {};
