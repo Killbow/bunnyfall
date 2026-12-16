@@ -124,8 +124,12 @@ export class EnhancedEnemyAI extends EnemyAI {
     while (this.pathI < this.path.length - 1 && Math.hypot(wp[0] - this.feet[0], wp[2] - this.feet[2]) <= WP_REACH) wp = this.path[++this.pathI];
     const last = this.pathI === this.path.length - 1;
     const p = this.predictedTargetPos;
-    // In sight and inside stopDistance of the target, the destination is the target, so a stopped enemy faces it.
-    if (!last && p && this.inSight && this._dist <= this.stopDistance) { this.destination = [p[0], this._aimY(p[1]), p[2]]; return; }
+    // In sight and inside stopDistance of the target, the destination is the target, so a stopped enemy faces it. A
+    // ranged enemy (a bow, or magicka to cast) in sight takes the target too, as the classic _getDestination does:
+    // the ranged branch stands it still and turns it toward the destination, and its shot and cast gates ask for the
+    // target, so a route corner off to one side left it standing without ever shooting or casting.
+    const ranged = this.hasBowAttack || this.hasMagickaToCast();
+    if (!last && p && this.inSight && (this._dist <= this.stopDistance || ranged)) { this.destination = [p[0], this._aimY(p[1]), p[2]]; return; }
     // The route supplies x and z only; a corner takes the enemy's own y and the goal takes classic's aim y.
     const y = last ? this._aimY(this.predictedTargetPos[1]) : this.feet[1];
     const dx = wp[0] - this.feet[0], dz = wp[2] - this.feet[2];

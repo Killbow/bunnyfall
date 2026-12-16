@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-16
+
+- Fixed: With Enhanced AI on, enemy archers and spellcasters could stand still in view without ever shooting or casting, facing a little to one side of you (most often in dungeons). They now turn to face you and attack, as they do with Enhanced AI off.
+
 ## 2026-12-15
 
 - New: Co-op moves have their own sounds: a whoosh when someone is thrown, a springy thump for a springboard, and a shield clang when your shield takes a blow for a party member. Marks around the crosshair show when a party member's shield is covering you (a bar above), when yours covers them (a bar below), and when a crouching party member is ready to leap off (a gold arrow: jump now).
