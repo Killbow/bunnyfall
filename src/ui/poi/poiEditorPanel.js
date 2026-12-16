@@ -495,7 +495,8 @@ export function createPoiEditorPanel({ doc = document, edit, editor, feed, io, m
     out.push(field(t('poi.editor.size', 'Size'), numberInput(p.s, (v) => change('size', (x) => { x.place.s = v; }), { step: 0.05, min: 0.01, max: 100 })));
     out.push(el('div', 'dfpoi-h', t('poi.editor.mark', 'On the map')));
     const marker = d.marker ?? { show: false };
-    out.push(field(t('poi.editor.markShow', 'Show map marker'), check(marker.show, (v) => change('mark', (x) => { x.marker = { ...(x.marker ?? {}), show: v }; }))));
+    const shows = [['no', t('poi.editor.markNever', 'never')], ['yes', t('poi.editor.markAlways', 'from the start')], ['found', t('poi.editor.markFound', 'once found')]];
+    out.push(field(t('poi.editor.markShow', 'Show map marker'), select(marker.show === 'found' ? 'found' : marker.show ? 'yes' : 'no', shows, (v) => change('mark', (x) => { x.marker = { ...(x.marker ?? {}), show: v === 'found' ? 'found' : v === 'yes' }; }))));
     out.push(field(t('poi.editor.markLabel', 'Label'), text(marker.label ?? '', (v) => change('mark', (x) => { const l = lawName(v, POI_LIMITS.label); x.marker = { ...(x.marker ?? { show: false }) }; if (l) x.marker.label = l; else delete x.marker.label; }), POI_LIMITS.label)));
     out.push(el('div', 'dfpoi-h', t('poi.editor.lights', 'Lights')));
     const lightsDrawn = d.lights?.length ?? 0;

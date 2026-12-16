@@ -184,7 +184,8 @@ export function poiDocProblems(raw, { shelf = false } = {}) {
     const m = raw.marker;
     if (!m || typeof m !== 'object') say('marker', 'not-object');
     else {
-      if (typeof m.show !== 'boolean') say('marker.show', 'bool');
+      // W5: 'found' shows the marker once the player has stood within the place's reach (world/discovery/).
+      if (typeof m.show !== 'boolean' && m.show !== 'found') say('marker.show', 'bool');
       if (m.label !== undefined && !textOk(m.label, POI_LIMITS.label)) say('marker.label', 'label', { max: POI_LIMITS.label });
       unknownProblems(m, MARKER_KEYS, 'marker', say);
     }

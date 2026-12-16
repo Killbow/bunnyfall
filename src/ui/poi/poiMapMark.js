@@ -8,6 +8,8 @@ export const POI_EDGE_CSS = '#173d1f';
 export const POI_DOT_RGB = Object.freeze([47, 158, 68]);
 export const POI_MARKS_MAX = 256;
 export const poiLegendText = () => t('poi.map.legend', 'Point of interest');
+/** W5: what the player is told on finding a place whose marker waits to be found. @param {string} name */
+export const poiFoundText = (name) => t('poi.map.found', 'Found: {name}. It is on your map now.', { name });
 /** Metres across one map pixel, as poiLaw's POI_PIXEL_M. */
 const PIXEL_M = 819.2;
 
