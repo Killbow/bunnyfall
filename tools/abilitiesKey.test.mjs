@@ -44,3 +44,21 @@ test('the enhanced Spellbook reads and notes the page', async () => {
   assert.match(src, /abilityPage = openingSpellbookPage\(/);
   assert.match(src, /noteSpellbookPage\(active \? 'abilities' : 'spells'\)/);
 });
+
+test('the Abilities action has a default key no other default holds, and a player\'s own key stays theirs', async () => {
+  const { DEFAULT_BINDINGS, createBindings, resetDefaults, setBinding, getBinding, actionForCode } = await import('../src/ui/inputActions.js');
+  const held = DEFAULT_BINDINGS.filter(([code]) => code === 'Numpad2');
+  assert.deepEqual(held.map(([, a]) => a), ['Abilities']);
+  const fresh = createBindings();
+  resetDefaults(fresh);
+  assert.equal(getBinding(fresh, 'Abilities', true), 'Numpad2');
+  // A saved file from before the key: the load's autofill gives it, unless the player put Numpad2 to other use.
+  const old = createBindings();
+  resetDefaults(old, true);
+  assert.equal(actionForCode(old, 'Numpad2'), 'Abilities');
+  const mine = createBindings();
+  setBinding(mine, 'Numpad2', 'Jump', true);
+  resetDefaults(mine, true);
+  assert.equal(actionForCode(mine, 'Numpad2'), 'Jump');
+  assert.equal(getBinding(mine, 'Abilities', true), null);
+});
