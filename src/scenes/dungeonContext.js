@@ -267,6 +267,7 @@ import { collectDungeonEnemies, dungeonPlace, expandEliteEnemies, enemyHierarchy
 import { isOnlinePage } from '../platform/onlineLane.js';   // ELITE FOES: online play only
 import { wildHallFoes } from '../world/wildDungeons.js';   // PVPDUNGEONS: a hall's high tiers
 import { sifritImmuneToKill } from '../systems/sifrit/sifritLaw.js';
+import { beatWire, validBeat } from '../systems/sifrit/sifritBeat.js';   // E4: Sifrit's beat rides her record
 import { createPeerBlowJudge, peerSpellLevel, blowSeqNow } from '../net/peerBlowLaw.js';   // R5.1 (13 WP-30): the owner's judge of a peer's blow, the blow sequence on mine
 import { peerCastOf } from '../characters/castCap.js';   // ENM-16: a joiner's spell write named by its cast   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
@@ -5280,8 +5281,9 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (!f.dead && isCromwark(f.mobileType)) Object.assign(r, _kitShots.wire(f, (p) => [q2(p[0]), q2(p[1]), q2(p[2])]));   // Cromwark: its pattern's warning (world/wild/cromwarkCombat.js), every copy plays it
     else if (!f.dead && f.ai._tac && !f.ai._tac.puppet) Object.assign(r, blowWire(f.ai, tacticsNow()));   // TELL8 (10.1): its wind-up, its stagger, its overreach (the room's own frame) - a foe with a brain
     Object.assign(r, traitWire(f.entity, seeded));   // AUDIT WORLD-EVENTS L2-3: its wrath, its ward's share (an own lane's elite its mark and traits) - every joiner's copy as mine
+    if (!f.dead && f.entity?.sifritBeat && f.entity.sifritBeat.heard == null) r.sd = beatWire(f.entity.sifritBeat);   // E4: the step her court plays (sifritDirector.js)
     if (f.entity?.revenant) Object.assign(r, feudWire(f.entity.revenant));   // RVN13 (Feud-Arc.md 25): its adaptations, its weakness, its last stand (no name rides here, so no follower's `rt` - the gap the line above names); AUDIT FEUD: a new authority's too
-    const key = `${r.f[0]},${r.f[1]},${r.f[2]},${r.y},${r.h},${r.d},${r.bg ?? 0},${r.a},${r.m},${r.g},${r.c},${r.s},${r.n},${r.j},${r.v},${r.ad ?? 0},${r.wq ?? -1},${r.p2 ?? 0},${r.rb ?? 0},${traitWireKey(r)}${r.wk !== undefined || r.ws !== undefined ? `,${blowWireKey(r)}` : ''}`;   // TELL8: and the wind-up's (never `wl`); RVN13: and a revenant's own
+    const key = `${r.f[0]},${r.f[1]},${r.f[2]},${r.y},${r.h},${r.d},${r.bg ?? 0},${r.a},${r.m},${r.g},${r.c},${r.s},${r.n},${r.j},${r.v},${r.ad ?? 0},${r.wq ?? -1},${r.p2 ?? 0},${r.rb ?? 0},${traitWireKey(r)}${r.sd ? `,${r.sd.join(':')}` : ''}${r.wk !== undefined || r.ws !== undefined ? `,${blowWireKey(r)}` : ''}`;   // TELL8: and the wind-up's (never `wl`); RVN13: and a revenant's own
     // AUDIT SETS M1: the maximum - every full frame owes it again (and pays it, fitMaxima), a delta pays a few owed
     if (full) f._maxSent = undefined;
     const max = foeMaxOf(f);
@@ -5920,6 +5922,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (r.a != null) { const a = r.a | 0; if (p.a != null && a !== p.a) p.strike = (a & 1) ? 'ranged' : 'melee'; p.a = a; }
     // TELL8 (10.1): the host's wind-up, stagger and overreach - the puppet's synthetic state (ai/puppetBlows.js); at ME by
     // the streamed target (the dungeon's record carries no `b` - its `g` is the blow's, WORLD3's law), judged on my feet
+    if (r.sd !== undefined && f.entity?.sifrit) { const sb = validBeat(r.sd); if (sb) f.entity.sifritBeat = { ...sb, heard: tacticsNow() }; }   // E4: the owner's step of her script
     if (isCromwark(f.mobileType)) _kitShots.hear(f, r.d === 1 ? {} : r, r.wo ?? null);   // Cromwark: the owner's pattern, played here and judged on my feet
     else if (r.d !== 1 && (r.wk !== undefined || r.ws !== undefined || f.ai._tac?.puppet)) {   // a record that says none, on a puppet that holds none: nothing to do
       const _to = p.target === '.' ? (f._ownFrom ?? _foesFrom) : (p.target || null), _me = opts.selfId?.() ?? null;

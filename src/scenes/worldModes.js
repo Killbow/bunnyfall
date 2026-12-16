@@ -9925,7 +9925,7 @@ export function createWorldModes(host) {
   let pendingSifritArena = null;
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), collider: () => (mode === 'dungeon' ? dungeonCtx?.collider ?? null : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
   const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
-    peers: () => (host.peers?.() ?? []).map((p) => p.feet),
+    peers: () => (host.peers?.() ?? []).map((p) => p.feet), party: () => host.peers?.() ?? [], selfId: () => host.selfId?.() ?? null, sharedNow: () => host.sharedNowMs?.() ?? null,   // E4: the court plays one fight
     sound: (k) => { void sifritSound(k); }, theme: (on) => { if (on) void sifritThemeStart(); else sifritThemeStop(); },
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
     slow: (k) => { const f = k < 1 ? () => k : null; registerRunSpeedMod('sifrit-tangle', f); registerFootSpeedMod('sifrit-tangle', f); } });

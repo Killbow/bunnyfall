@@ -30,7 +30,7 @@ invariants:
 traps:
   - "A spot ahead with no wall check lands in rock in a small dungeon's corridors, out of everyone's reach until it reopens (`PORTAL_REOPEN_MS`, 200 s): keep choosing the rift's spot with `sifritRiftSpot`. Without a collider (the open world) it is still 5 m ahead."
   - "A zone's `magic: true` (Void, Twist, Twisted Iron) reaches `deps.hurt(share, magic)` but the host's `hurt` reads only the share: every zone lands as a raw share of maximum health through `hurtPlayer` (no resistance, reflection or absorption). Owner decision D19 keeps this behavior (ENM-17); passing `{ magic }` to `hurtPlayer` alone would change nothing, a magic rule needs its own arm there."
-  - "Each client plays its own copy of the script from when it first sees her and judges only its own player, so peers' timelines can drift."
+  - "The owner of her copy leads the script and writes each step on her record; the others play that step from its shared start (`sifrit-director-beat`). Each client still judges only its own player."
   - "The relay room is `dungeon:m<mapId>` from `sifritArenaMapId(px, py)`; leaving or winning lands players at the hall's door outside."
 dfu: []
 tags:

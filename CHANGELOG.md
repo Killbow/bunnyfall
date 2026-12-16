@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- Fixed: In Sifrit's court, everyone in the group now sees the same fight: the same attack at the same moment, the same marked spots and safe spots, and her aimed attacks go at the same player on every screen. Before, each player's game ran its own version, so calling out "go left" could be wrong for the others, and Demon Spray only ever marked you.
 - Changed: With Enhanced AI on, creatures now fight in six different ways. Brutes (giants, ogres, atronachs, orc warlords) wind up slower and stand still for a moment after each heavy blow: that is the time to hit back. Duelists (orcs, knights, warriors) attack more often and fake attacks. Pack hunters (bears, wolves, spiders) wait at your side and bite from there, and the rest run once half the pack is down. Casters (mages, shamans, liches, archers) keep further away. Swarms (rats, bats, goblins) crowd in more at once, and the last one runs. Stalkers (ghosts, wraiths, nightblades, assassins) circle to your back, strike when you look away, and slip back out of reach.
 
 ## 2026-12-15
@@ -615,6 +616,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Online, a strike spell another player lands on an enemy you run is now held to what the spellmaker can make and to the hit's damage limit. A Disintegrate from another player now counts as a heavy blow, not an instant kill, so it no longer deletes titanhearts or chips at Sifrit.
 - Fixed: A spell another player casts on you (a heal, a shield, a fortify) is now held to what the spellmaker can make.
 - Fixed: In duels, wild zones and sieges, crossbow bolts and Royal Ballista shots now deal damage to other players. Before, the referee counted every one as 0.
+- Fixed: In Sifrit's court, a group now takes about as long to beat her as one player does. Before, groups were slowed twice over for ordinary blows, and big spells beat her several times faster than alone. Her per-hit cap no longer grows with the group, and spells take half, as they do outside her court.
 - Fixed: A spell with several damage effects no longer gets around a boss's per-hit limit. Sifrit and event bosses now cap a whole spell once, not each effect, so multi-effect spells no longer kill them two to three times faster.
 - Changed: Enemies no longer swing faster once your character is past level 30. Before, a fast monster attacked up to 70% more often at level 45 than at level 30.
 - Changed: Elite enemies and event bosses can no longer be talked down with a language skill or calmed with Pacify or Charm spells. They fight until beaten.
