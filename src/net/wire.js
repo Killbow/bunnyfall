@@ -822,7 +822,8 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
 // world305: the trapped surveyor - the `sit` word's lead, home and lost (MINE_SURVEYOR_RELAY_MIN).
 // GROUND_LAW 6: seat rock formations on the ground past the map pixel's edge.
-export const RELAY_VERSION = 'world306';
+// world309: venue hosts (D-13) - a token's `vh` places let its holder use the storyteller tools in that property's room.
+export const RELAY_VERSION = 'world309';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

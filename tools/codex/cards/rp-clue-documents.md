@@ -8,7 +8,7 @@ files:
   - src/net/clueLaw.js
   - server-account/src/clues.js
   - server-account/src/routes/clueRoutes.js
-  - server-account/migrations/0269_clue_documents.sql
+  - server-account/migrations/0271_clue_documents.sql
   - tools/clues.test.mjs
 routes:
   - /v1/clue/write

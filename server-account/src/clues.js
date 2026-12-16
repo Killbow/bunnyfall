@@ -1,5 +1,5 @@
 // @ts-check
-// Clue documents (RP8; the rule is src/net/clueLaw.js, the tables migration 0269). A clue is read through this route
+// Clue documents (RP8; the rule is src/net/clueLaw.js, the tables migration 0271). A clue is read through this route
 // only, which reads the asker's own right in the same query: the author, a holder, a named participant, or anyone after
 // the reveal. A clue's id is random, and knowing it gives nothing. Player books (written.js readBook) are unchanged.
 import { accountKind, displayName, isMuted, overRate } from './accounts.js';

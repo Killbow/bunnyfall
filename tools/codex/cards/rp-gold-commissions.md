@@ -7,7 +7,7 @@ parent: accounts-and-cloud-saves-overview
 files:
   - server-account/src/goldCommissions.js
   - server-account/src/routes/goldCommissionRoutes.js
-  - server-account/migrations/0268_gold_commissions.sql
+  - server-account/migrations/0270_gold_commissions.sql
   - server-account/src/writs.js
   - src/net/writBook.js
   - src/ui/workTab.js

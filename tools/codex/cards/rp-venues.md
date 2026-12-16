@@ -8,7 +8,7 @@ files:
   - src/net/venueLaw.js
   - server-account/src/venues.js
   - server-account/src/routes/venueRoutes.js
-  - server-account/migrations/0267_venues.sql
+  - server-account/migrations/0269_venues.sql
   - src/homes/venueHost.js
   - src/ui/venueWindow.js
   - server/src/social/storyteller.js

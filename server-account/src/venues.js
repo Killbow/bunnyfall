@@ -1,5 +1,5 @@
 // @ts-check
-// Venues (RP11-RP15; the law is src/net/venueLaw.js, the tables migration 0267). A venue is a record on a private home
+// Venues (RP11-RP15; the law is src/net/venueLaw.js, the tables migration 0269). A venue is a record on a private home
 // its owner holds: name, kind, description, open-until, and the staff the owner named. Every write re-reads the home in
 // the same statement, so a venue whose home changed hands is gone for everyone. Staff, openings and hosting are written
 // to venue_audit (decision D-13). The menu is the home trader's stock: the answer names the traders, and buying goes
