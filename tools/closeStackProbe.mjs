@@ -8,7 +8,8 @@ const shots = process.argv[2] ?? null;
 const probe = await startProbe({ port: 5233, shots });
 const { page } = probe;
 await probe.open('/play/?world&novideo&test=redguard-archer&play');
-await probe.check('the character boots into the world', !!(await probe.booted(900000)));
+// A test start in the world: the mode and the HUD stand (chargenDone stays unset for a test preset here).
+await probe.check('the character boots into the world', !!(await probe.until(() => !!window.__mode?.() && !!document.querySelector('.hud'), 900000)));
 for (let i = 0; i < 4; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(1500); }
 
 // What stands over the game: visible body children (by id or class), the overlay stack and the kit layers.
@@ -31,7 +32,8 @@ const same = (a, b) => a.overlay === b.overlay && a.layers === b.layers && a.sho
 
 const FAMILIES = [
   ['inventory', 'F6'], ['character sheet', 'F5'], ['logbook', 'KeyL'], ['notebook', 'KeyN'],
-  ['automap', 'KeyM'], ['travel map', 'KeyV'], ['spellbook', 'Backspace'], ['event board', 'Equal'], ['rest', 'KeyR'],
+  // The event board (Equal), chat, social and conversations need the online world or a person to talk to.
+  ['automap', 'KeyM'], ['travel map', 'KeyV'], ['spellbook', 'Backspace'], ['rest', 'KeyR'],
   ['menu', 'Escape'],
 ];
 const only = process.env.FAMILIES?.split(',');

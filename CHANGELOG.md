@@ -3,6 +3,15 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-16
+
+- Fixed: Escape closes the window on top. A question or dialog opened over your pack or another window now closes first and leaves the window under it open; before, the window under it could hear the Escape instead. Tab no longer closes a window that sits under an open dialog.
+- New: A point of interest can now be set to appear on the map only once you have found it ("Show map marker: once found" in the editor). Walk close to it and it is added to your maps.
+- Changed: A hidden boss you have found at a landmark is now one mark on the map with both names, not two marks on one spot, and the Land View now shows the hidden bosses you have found too.
+- New: The campfire at each landmark's rest spot can be pointed at and pressed: it tells you about the landmark. Privateer's Hold, Scourg Barrow, Orsinium, the Adamantine Tower and the Ruins of Cromwark now have a line of their own when you reach them.
+- Fixed: Spell effect tooltips now show for the controller's cursor, and on a touch screen a tap on an effect shows what it does for a few seconds. The enemy's trait tags work with the controller's cursor too.
+- Changed: The Abilities key now has a default key, Numpad 2. If you already use Numpad 2 for something else, it stays yours.
+
 ## 2026-12-15
 
 - Removed: Starfall, the night of falling stars from the Witches' Festival, is retired. It had not run since the festival ended, and now nothing of it is left running. Stars you already hold and any starglass you carry are kept.
