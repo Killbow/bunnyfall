@@ -143,3 +143,48 @@ test('client: the writ book reserves the purse for a gold commission and sends t
   const noWallet = createWritBook({ door, character: () => PATRON, realm: { act: async () => ({ ok: true }) } });
   assert.equal((await noWallet.goldCommission({ region: REGION, pay: 5 })).error, 'realm-needed', 'no purse to reserve from: nothing is sent');
 });
+
+test('RP17: a crafted piece names the open commissions it fills, in both currencies, and the game says so', async () => {
+  const { commissionsFilledBy } = await import('../server-account/src/commissionFills.js');
+  const { craftAnswer } = await import('../server-account/src/profCraft.js');
+  const { fillLines, noticeFills, setFillSay } = await import('../src/trade/commissionFillNotice.js');
+  const f = fixture({ gold: 5000 });
+  const g = await f.post({ quality: 3 });
+  assert.equal(g.ok, true, JSON.stringify(g));
+  f.sqlite.prepare(`INSERT INTO commissions (id, poster, poster_char, crafter, region, recipe, quality, pay, at, expires_at, rid, n)
+    VALUES ('marks1', 'patron', ?, 'smith', ?, ?, 1, 40, ?, ?, 'mrid0001', 'n')`).run(PATRON, REGION, RECIPE, NOW, NOW + 3600);
+  f.sqlite.prepare(`INSERT INTO commissions (id, poster, poster_char, crafter, region, recipe, quality, pay, at, expires_at, rid, n)
+    VALUES ('other1', 'patron', ?, 'smith', ?, 'sword:iron', 0, 40, ?, ?, 'mrid0002', 'n')`).run(PATRON, REGION, NOW, NOW + 3600);
+  const at2 = await commissionsFilledBy(f.ctx.db, 'smith', RECIPE, 2, NOW);
+  assert.deepEqual(at2.map((c) => [c.id, c.currency]), [['marks1', 'argents']], 'a quality-2 piece misses the quality-3 gold one');
+  const at3 = await commissionsFilledBy(f.ctx.db, 'smith', RECIPE, 3, NOW);
+  assert.deepEqual(at3.map((c) => c.currency).sort(), ['argents', 'gold']);
+  assert.deepEqual(await commissionsFilledBy(f.ctx.db, 'patron', RECIPE, 4, NOW), [], 'only commissions named for the maker');
+  assert.deepEqual(await commissionsFilledBy(f.ctx.db, 'smith', RECIPE, 4, NOW + 8 * 86400), [], 'nor expired ones');
+  const row = { recipe: RECIPE, quality: 3, count: 1, seed: 1, xp: 1, first: 0, provenance: PV, provenance2: null, char_id: SMITH, heartwood: 0, dye: null };
+  const answer = await craftAnswer(f.ctx.db, f.smith, row, NOW);
+  assert.deepEqual(answer.fills.map((c) => c.currency).sort(), ['argents', 'gold'], 'the craft\'s answer carries them');
+  const lines = fillLines(answer.fills, () => 'Daggerfall');
+  assert.equal(lines.length, 2);
+  assert.match(lines.find((l) => l.includes('gold')), /Patron's commission \(200 gold\).*Daggerfall/);
+  const said = [];
+  assert.equal(noticeFills(answer.fills), 0, 'no speaker: nothing said');
+  setFillSay((l) => said.push(l));
+  assert.equal(noticeFills(answer.fills, () => 'Daggerfall'), 2);
+  assert.equal(said.length, 2);
+  setFillSay(null);
+});
+
+test('RP17: the craft book says the fills as soon as the craft lands', async () => {
+  const { createProfBook } = await import('../src/net/profBook.js');
+  const { setFillSay } = await import('../src/trade/commissionFillNotice.js');
+  const said = [];
+  setFillSay((l) => said.push(l));
+  const fills = [{ id: 'x', region: REGION, pay: 5, poster: 'Patron', currency: 'gold' }];
+  const door = { account: () => 'smith', craft: async () => ({ ok: true, data: { recipe: RECIPE, quality: 2, fills, stores: [], track: null } }) };
+  const book = createProfBook({ door, character: () => SMITH });
+  assert.equal((await book.craft(RECIPE, { chain: false }, () => {})).ok, true);
+  assert.equal(said.length, 1);
+  assert.match(said[0], /Patron's commission \(5 gold\)/);
+  setFillSay(null);
+});

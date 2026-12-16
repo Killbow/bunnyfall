@@ -12,6 +12,8 @@ files:
   - src/net/writBook.js
   - src/ui/workTab.js
   - tools/goldCommissions.test.mjs
+  - server-account/src/commissionFills.js
+  - src/trade/commissionFillNotice.js
 routes:
   - /v1/commission/gold/post
   - /v1/commission/gold/fill
@@ -30,6 +32,7 @@ invariants:
   - "Only the named crafter fills, in the commission's region, with a whole piece they crafted (prof_crafts), not listed, delivered, auctioned or placed as decor; the piece leaves their record and reaches the poster as a market delivery with bought_with = 'gold'."
   - "The crafter is paid pay minus saleTax by a server_post letter carrying gold; their record is not changed by the pay. The tax is not paid to anyone."
   - "Withdrawn, declined and expired commissions are refunded by one letter whose id is made from the commission's (`gcr<id>`), so a refund cannot be sent twice."
+  - "RP17: a craft's answer carries `fills`, the open commissions in either currency named for its maker that the new piece meets (recipe, least quality); profBook says them through commissionFillNotice.js. Filling still goes through the work board."
   - "The Imperial Argents commissions (`commissions`, writs.js) are unchanged; writBoard lists both, gold ones tagged currency: 'gold'."
 traps:
   - "Refunds of commissions closed by expiry are sent when the poster next reads the work board or their gold commissions (lazy, as the Argents ones)."

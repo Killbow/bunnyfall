@@ -26,6 +26,7 @@ import { coastalAt } from '../net/fortLaw.js';
 import { commissionFilledBy } from '../net/writLaw.js';
 import { createCardStakes } from '../net/cardStakes.js';
 import { createTipPay } from './tipPay.js';
+import { setFillSay } from './commissionFillNotice.js';
 import { setTipPayer } from './tavernSocial.js';
 import { createFirmamentBook, setFirmamentBook } from '../net/firmament/firmamentBook.js';
 import { createGambitClaims } from '../net/gambit/gambitClaims.js';
@@ -129,6 +130,7 @@ export function createMarketWorld(shared) {
       realm: { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => shared.onlineCheckpoint() }) }, wallet: realmWallet,
       character: () => characterIdOf(playerEntity), region: () => _questRegionIndex(), now: () => Date.now() + shared._sharedOffsetMs })
     : null;
+  setFillSay((line) => shared.townTalk?.say?.(line));   // RP17: a crafted piece that fills a commission is said so
   // Bard tips pay through the realm purse (tipPay.js); tavernSocial asks the payer set here.
   setTipPayer(params.has('online') && realmSession ? createTipPay({ door: accountTips({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }),
     realm: { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => shared.onlineCheckpoint() }) }, wallet: realmWallet,

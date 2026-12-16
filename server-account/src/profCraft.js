@@ -23,6 +23,7 @@ import { CARRIED_MAX, DEPOSIT_MAX, DEPOSIT_ORDERS, heldOk, seenOk, depositOrderO
 import { asks, shut, trackView, trackRow, storeOf, silverSql, silverClothIn, silverClothOut, carriedOf } from './profShared.js';
 import { spendOrigins, workStatements, workHeld } from './profSpend.js';
 import { clampStatements, carriedSql, workableSql, PAID_FIRST_SQL } from './profToday.js';
+import { commissionsFilledBy } from './commissionFills.js';   // RP17
 
 export async function withdrawStores(ctx, player, env, { character, material: key, qty, rid, carry = false, held = null, seen = null } = {}) {
   const { db, nowS, rand } = ctx;
@@ -366,6 +367,7 @@ export async function craftAnswer(db, player, row, nowS, extra = {}) {
     ...formPicks,
     track: trackView(await trackRow(db, player.id, row.char_id, prof), prof, nowS),
     stores: await Promise.all(spent.map((k) => storeOf(db, player.id, row.char_id, k))),
+    fills: siege ? [] : await commissionsFilledBy(db, player.id, row.recipe, Number(row.quality), nowS),   // RP17
   };
 }
 
