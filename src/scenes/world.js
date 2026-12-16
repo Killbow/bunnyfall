@@ -2794,9 +2794,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     betterAmbience.onStartGame();
     reportModCompatibilityIssues({ showText: (lines) => messageBox(lines) });
   };
-  const { _tactDoorSpots, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset } = createWorldProbes({
+  const { _tactDoorSpots, probeArrive, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset } = createWorldProbes({
     _teleportToPixel, buildingDoors, cam, collider, heightAt, inFlight, locationLandingFor, params, player, queue,
-    setTransportModeHere, startPixel, state, townTalk, tvSeaLandAlong, tvSeaY,
+    setTransportModeHere, startPixel, state, townTalk, tvSeaLandAlong, tvSeaY, landmarkSites,
     get ARRIVAL_LIFT() { return ARRIVAL_LIFT; },
     get ARRIVAL_REACH() { return ARRIVAL_REACH; },
     get building() { return building; },
@@ -8557,6 +8557,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (entered) playerSpawned = true;
   }
   _bootLoaded = true; if (testRoomOffline) townTalk.say(TEST_ROOM_OFFLINE_TEXT);
+  if (!_loadedGame) probeArrive().catch((e) => console.warn('[probe] the start pixel was not reached', e));
   if (realmRefused) townTalk.say(REALM_OFFLINE_TEXT);
   if (realmBoot?.restored && realmBoot.missed) townTalk.say(REALM_RESTORED_TEXT);
   if (realmBoot?.stranded) townTalk.say(realmStrandedText());
