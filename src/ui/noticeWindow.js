@@ -7,7 +7,7 @@ import { frameCss } from './enhancedFrame.js';
 import { scopeRules } from './brokerWindow.js';
 import {
   NOTE_DAYS, NOTE_BUTTONS, NOTE_BUTTON_LABEL, NOTE_SUBJECT_MAX, NOTE_BODY_MAX, NOTE_LINES_MAX, NOTICE_DAYS_MAX,
-  BOUNTY_BOARD_LINE, noteIsNew,
+  BOUNTY_BOARD_LINE, noteIsNew, NOTE_KINDS, noteStartsIn,
 } from '../net/boardLaw.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { hallPosterName, isChapterWrit, meritLineOf, chapterLineOf, chapterFocusLineOf, chapterPatronSheetLine, chapterPatronBidLine, chapterPatronBidsOf, chapterPatronBidSaid,
@@ -56,6 +56,18 @@ export const GUILD_BOARD_EMPTY = Object.freeze({
   slow: 'Your company\'s board did not load.',
   none: (name) => `No notes from ${name} yet.`,
 });
+// RP9: a listing's category and start, in words
+export const listingKindText = (k) => (k === 'event' ? t('notice.kind.event', 'Event') : k === 'adventure' ? t('notice.kind.adventure', 'Adventure') : '');
+export function listingStartText(starts, now) {
+  const s = noteStartsIn(starts, now);
+  if (!s) return '';
+  if (s.unit === 'started') return t('notice.starts.started', 'Started');
+  if (s.unit === 'min') return t('notice.starts.min', 'Starts in {n} min', { n: s.n });
+  if (s.unit === 'h') return t('notice.starts.h', 'Starts in {n} h', { n: s.n });
+  return t('notice.starts.days', 'Starts in {n} days', { n: s.n });
+}
+/** A datetime-local field's value as unix seconds, or null when empty or unreadable. */
+export const localStartS = (v) => { if (!v) return null; const ms = new Date(v).getTime(); return Number.isFinite(ms) ? Math.floor(ms / 1000) : null; };
 export const BOARD_WORDS = Object.freeze({
   reading: 'Reading the board...',
   stale: 'This may be out of date. The server is slow to answer.',
@@ -636,9 +648,12 @@ export function mountNoticeBoard(host, deps) {
     const li = el('li', `notice-card seal-${c.seal}${c.isNew ? ' new' : ''}${c.note?.hidden ? ' hidden' : ''}`);
     li.setAttribute('role', 'button');
     li.setAttribute('tabindex', '0');
-    li.append(el('span', 'notice-pin'), el('h4', null, c.subject), el('p', 'notice-snippet', snippetOf(c.body)));
+    li.append(el('span', 'notice-pin'));
+    if (c.note?.kind) li.append(el('span', 'notice-kind', listingKindText(c.note.kind)));   // RP9: a listing's category
+    li.append(el('h4', null, c.subject), el('p', 'notice-snippet', snippetOf(c.body)));
     const foot = el('div', 'notice-foot');
     foot.append(el('span', 'notice-from', c.from ? `- ${c.from}` : NOTICE_SEALS[c.seal]));
+    if (c.note?.starts) foot.append(el('span', 'notice-starts', listingStartText(c.note.starts, nowS())));
     if (c.isNew) foot.append(el('span', 'notice-new', 'new'));
     li.append(foot, el('span', 'notice-seal', ''));
     const open = () => { reading = c; view = 'read'; word = null; render(); };
@@ -769,6 +784,7 @@ export function mountNoticeBoard(host, deps) {
     card.append(el('span', 'notice-pin'), el('h3', null, c.subject));
     const n = c.note;
     if (n?.guild) card.append(el('p', 'notice-guild', `Recruiting for <${n.guild.tag}> ${n.guild.name}`));
+    if (n?.kind || n?.starts) card.append(el('p', 'notice-listing', [n.kind ? listingKindText(n.kind) : '', n.starts ? `${listingStartText(n.starts, nowS())} (${new Date(n.starts * 1000).toLocaleString()})` : ''].filter(Boolean).join(' · ')));   // RP9
     card.append(el('p', 'notice-text', c.body));
     const meta = el('p', 'notice-meta');
     meta.textContent = [c.from ? `Posted by ${c.from}${n?.title ? `, ${n.title}` : ''}` : NOTICE_SEALS[c.seal], c.expiresAt ? timeLeftText(c.expiresAt, nowS()) : ''].filter(Boolean).join(' · ');
@@ -841,12 +857,20 @@ export function mountNoticeBoard(host, deps) {
     const btn = /** @type {HTMLSelectElement} */ (el('select', 'notice-select'));
     for (const k of ['', ...NOTE_BUTTONS]) { const o = /** @type {HTMLOptionElement} */ (el('option', null, k ? NOTE_BUTTON_LABEL[k] : t('notice.window.none', 'None'))); o.value = k; if (k === draft.button) o.selected = true; btn.append(o); }
     btn.onchange = () => { draft.button = btn.value; };
-    form.append(field('Subject', subject), field('Note', text, counted), field(t('notice.window.keepFor', 'Keep it up for'), days), field(t('notice.window.answerButton', 'Answer button'), btn));
+    // RP9: a note may be listed as an adventure or an event, with a start time within the note's life
+    const kind = /** @type {HTMLSelectElement} */ (el('select', 'notice-select'));
+    for (const k of ['', ...NOTE_KINDS]) { const o = /** @type {HTMLOptionElement} */ (el('option', null, k ? listingKindText(k) : t('notice.window.plainNote', 'A plain note'))); o.value = k; if (k === (draft.kind ?? '')) o.selected = true; kind.append(o); }
+    kind.onchange = () => { draft.kind = kind.value; };
+    const starts = /** @type {HTMLInputElement} */ (el('input', 'notice-input notice-starts-at'));
+    starts.type = 'datetime-local'; starts.value = draft.startsLocal ?? '';
+    starts.oninput = () => { draft.startsLocal = starts.value; };
+    form.append(field('Subject', subject), field('Note', text, counted), field(t('notice.window.keepFor', 'Keep it up for'), days), field(t('notice.window.answerButton', 'Answer button'), btn),
+      field(t('notice.window.listing', 'Listing'), kind), field(t('notice.window.startsAt', 'Starts (optional)'), starts));
     form.append(el('p', 'notice-tip', BOARD_WORDS.pinTip));
     const acts = el('div', 'notice-acts');
     const pin = button('primary notice-dopin', busy ? t('notice.window.pinning', 'Pinning...') : t('notice.window.pinIt', 'Pin it'), () => {
-      act(() => deps.book.pin(map, { subject: draft.subject, body: draft.body, days: draft.days, button: draft.button || null, character: deps.character?.() ?? null }))
-        .then(() => { if (word?.ok) { draft.subject = ''; draft.body = ''; draft.button = ''; } });
+      act(() => deps.book.pin(map, { subject: draft.subject, body: draft.body, days: draft.days, button: draft.button || null, character: deps.character?.() ?? null, kind: draft.kind || null, starts: localStartS(draft.startsLocal) }))
+        .then(() => { if (word?.ok) { draft.subject = ''; draft.body = ''; draft.button = ''; draft.kind = ''; draft.startsLocal = ''; } });
     });
     acts.append(pin);
     form.onsubmit = (e) => { e.preventDefault(); };

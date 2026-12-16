@@ -392,6 +392,8 @@ const REFUSAL_WORDS = {
   'board-rid': () => t('account.refusal.boardRid', 'That request could not be read. Try again.'),
   'bad-note-days': () => t('account.refusal.badNoteDays', 'A note can be posted for {list} or {last} days.', { list: NOTE_DAYS.slice(0, -1).join(', '), last: NOTE_DAYS[NOTE_DAYS.length - 1] }),
   'bad-note-button': () => t('account.refusal.badNoteButton', 'That note cannot include that button.'),
+  'bad-note-kind': () => t('account.refusal.badNoteKind', 'That is not a kind of listing the board takes.'),
+  'bad-note-start': () => t('account.refusal.badNoteStart', 'The start time must be in the future and before the note comes down.'),
   'bad-notice-days': () => t('account.refusal.badNoticeDays', 'A notice can be posted for 1 to {max} days.', { max: NOTICE_DAYS_MAX }),
   'notes-full': () => t('account.refusal.notesFull', 'You have {max} notes up already. Take one down first.', { max: NOTES_LIVE_MAX }),
   'note-no-guild': () => t('account.refusal.noteNoGuild', 'Your character must be in a company to post a recruitment note.'),
@@ -1676,7 +1678,7 @@ export function accountBoard({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   const post = waitedPost({ fetch, storage }, waitMs);
   return {
     read: (map) => post('/v1/board/read', { map }),
-    pin: ({ map, subject, body, days, button = null, character = null }, rid) => post('/v1/board/pin', { map, subject, body, days, button, character, rid }),
+    pin: ({ map, subject, body, days, button = null, character = null, kind = null, starts = null }, rid) => post('/v1/board/pin', { map, subject, body, days, button, character, rid, ...(kind ? { kind } : {}), ...(starts != null ? { starts } : {}) }),   // RP9: a listing's category and start
     takeDown: (id) => post('/v1/board/take-down', { id }),
     report: (id) => post('/v1/board/report', { id }),
     modRemove: (id) => post('/v1/board/mod/remove', { id }),
