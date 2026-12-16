@@ -4288,7 +4288,7 @@ ${paceControlsCss('tview')}
   filter: drop-shadow(1px 1px 0 var(--ui-outline)); pointer-events: none; }
 /* BUFF-END: with the mouse freed a spell the player may end takes the pointer (the HUD stays pointer-transparent
    otherwise) - a right-click ends it; the hover lights its frame the way a pressed button lights */
-.hud-stat.ending .hst-cell { pointer-events: auto; }   /* STATUS-TIPS: with the mouse freed every tile says what it is on a hover */
+.hud-stat.tips .hst-cell { pointer-events: auto; }   /* STATUS-TIPS, R4: with a pointer that can reach them (mouse, pad cursor, touch) every tile says what it is */
 .hud-stat.ending .hst-cell.can-end { pointer-events: auto; cursor: pointer; }
 .hud-stat.ending .hst-cell.can-end:hover .hst-tile { border-color: var(--ui-mark) rgb(93,77,12) rgb(93,77,12) var(--ui-mark); }
 .hst-cell.warn { --hst-hi: #f3cf86; --hst-lo: #7a5424; }

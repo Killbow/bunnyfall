@@ -87,3 +87,25 @@ export function bindHudTips(host, pick) {
   host.addEventListener?.('mouseout', out);
   return () => { host.removeEventListener?.('mouseover', over); host.removeEventListener?.('mouseout', out); hideHudTip(); };
 }
+
+// A touch screen has no hover: a press on a tile shows its card for a few seconds. The browser follows a touch with
+// mouse events that would close the card at once, so those are held back while it shows. The foe's tags and the
+// status tiles both use it (ui/enhancedHud.js).
+export const TAP_TIP_MS = 4000;
+/** @param {any} host @param {(target: any) => ({ node: any, tip: any, key: string } | null)} pick @param {string} prefix */
+export function bindTapTips(host, pick, prefix, { ms = TAP_TIP_MS, now = () => performance.now(), later = setTimeout, cancel = clearTimeout,
+  show = showHudTip, hide = hideHudTip, showing = hudTipShowing } = {}) {
+  let timer = 0, held = 0;
+  const out = (e) => { if (now() < held) e.stopImmediatePropagation(); };
+  const down = (e) => {
+    const hit = e.pointerType === 'touch' ? pick(e.target) : null;
+    if (!hit) return;
+    held = now() + ms;
+    show(hit.node, hit.tip, hit.key);
+    cancel(timer);
+    timer = later(() => { if (String(showing() ?? '').startsWith(prefix)) hide(); }, ms);
+  };
+  host.addEventListener('mouseout', out, true);
+  host.addEventListener('pointerdown', down);
+  return () => { host.removeEventListener('mouseout', out, true); host.removeEventListener('pointerdown', down); cancel(timer); };
+}
