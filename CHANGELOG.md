@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-16
+
+- New: Run your home as a tavern, inn, shop, hall or chapel. At your home's door, choose "Run this home as a venue" to name it, write its sign and open it to visitors for a few hours (the home must be open to the public). Its menu is your home trader's stock, and visitors order from it at the door's venue row. You can name a bartender, a host or a steward; visitors can tip the people serving there, and the gold reaches their mailbox. You and your hosts can use /narrate, /npc, /scene, /music and /handout inside your venue. Type /venues to see which venues are open and set a waypoint to one.
+
 ## 2026-12-15
 
 - New: You can raise your shield. Hold the Guard key (the mouse's back side button; change it in Controls) with a shield and your weapon drawn. A raised shield takes most of a blow, but holding it tires you, and heavy blows can break your guard for a moment. Raise it just before a blow lands to parry: the blow does nothing and the attacker is staggered. The red hatched attacks cannot be parried. Two bars beside the crosshair show the guard is up.

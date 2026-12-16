@@ -75,7 +75,7 @@ export function openVenueWindow({ place, deps }) {
     const p = uiPanel({ heading: t('venue.doors', 'Opening') });
     const btn = (/** @type {number} */ hours, /** @type {string} */ label) => uiButton({ label, kind: hours && !v.open ? 'primary' : null,
       onPress: () => deps.open(place, hours).then((/** @type {any} */ r) => { if (said(r, hours ? t('venue.opened', 'The venue is open.') : t('venue.closedNow', 'The venue is closed.'))) void draw(); }) });
-    p.append(h('div', { class: 'acts' }, btn(2, t('venue.open2', 'Open 2 hours')), btn(6, t('venue.open6', 'Open 6 hours')), btn(0, t('venue.close', 'Close'))));
+    p.append(h('div', { class: 'acts' }, btn(2, t('venue.open2', 'Open 2 hours')), btn(6, t('venue.open6', 'Open 6 hours')), btn(0, t('venue.closeDoors', 'Close the doors'))));
     if (v.entry !== 'public') p.append(uiNote(t('venue.needsPublic', 'Open the home to the public first, at its door.')));
     return p;
   }
@@ -115,6 +115,7 @@ export function openVenueDirectory({ deps }) {
     const rows = r?.ok ? r.data?.venues ?? [] : null;
     if (!rows) { body.append(uiEmpty(deps.refusal(r?.error ?? 'offline'))); return; }
     if (!rows.length) { body.append(uiEmpty(t('venue.directory.none', 'No venue is open just now.'), t('venue.directory.hint', 'An owner opens one from their home\'s door.'))); return; }
+    body.append(uiNote(t('venue.directory.pick', 'Choose a venue to set a waypoint to its door.')));
     for (const v of rows) {
       body.append(uiRow({ label: v.name, note: `${venueKindWord(v.kind)} · ${deps.townOf(v.mapId)} · ${venueOpenWords(v, deps.nowS())}`,
         title: v.desc || null, onPress: () => { if (deps.waypoint(v)) toast(t('venue.waypoint', 'Waypoint set to {name}.', { name: v.name })); } }));
