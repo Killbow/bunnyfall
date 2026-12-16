@@ -9,6 +9,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Each kind of garrison soldier now has its own job. Knights push Rodney's blight back twice as hard as spearmen at the front; healers at the front save one soldier a day from falling but push nothing; crossbowmen on patrol keep the blight out of a ring round the garrison's town (1 step each, up to 6); battlemages on patrol slow the blight's growth in their town's direction. Spearmen stay the cheap soldiers who fall first. The Garrison page says what each type does and what your orders will do each day.
 - Fixed: Orc raids no longer put an Orc Warlord in front of new characters. Below level 15, orc raids are led by an Orc War-Sergeant, and the Warlords that sometimes joined the raiders are Orc Sergeants instead. From level 15 the Warlord leads as before.
 - Changed: Vaskarra, the cavern boss, now warns before she strikes. While she winds up, the line of her charge is marked on the ground all the way to the wall, and where she spits a circle shows where it will land; both follow your Danger colors setting. She growls as she winds up, the floor rumbles when she charges, her spit hisses as it leaves her and splats where it lands.
+- Fixed: With Enhanced AI on, enemy archers and spellcasters could stand still in view without ever shooting or casting, facing a little to one side of you (most often in dungeons). They now turn to face you and attack, as they do with Enhanced AI off.
 
 ## 2026-12-15
 
