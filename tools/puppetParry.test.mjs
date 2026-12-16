@@ -35,7 +35,8 @@ function twoClients(t, { iron = false, defenderAt = [0, 0, 0] } = {}) {
   setPref('enhancedAI', true);
   let now = 0;
   setTacticsClock(() => now); setKitClock(() => now);
-  resetGuard();
+  // A pair built after another starts clean: the earlier pair's blow would hold this orc's first wind-up (windupNear).
+  resetGuard(); resetTactics(); resetBlows();
   // Client A owns the orc; B is the defender, a peer to A.
   const sentByA = [], sentByB = [];
   const ownerPool = pool('ownerA', sentByA, () => [{ id: 'peerB', feet: defenderAt }, { id: 'peerC', feet: [0, 0, 0.5] }]);
@@ -61,9 +62,10 @@ function twoClients(t, { iron = false, defenderAt = [0, 0, 0] } = {}) {
   // Steps A's orc until its blow lands (streamed to B each frame); B raises the guard 0.1 s before.
   const toLanding = () => {
     stepGuard(player, { want: false, able: true, dt: 1, now });
-    for (; now < 5; now += 0.05) {
+    for (; now < 20; now += 0.05) {   // a wind-up is a 1-in-10 roll a step: 20 s leaves no room for chance
       tacticsStep(ai, 0, 1.6);
       if (iron && ai._tac.blow) ai._tac.blow.guard = 'iron';
+      if (ai._tac.blow?.feint) ai._tac.blow.feint = false;   // an orc is a duelist and may feint (E6); these need a blow that lands
       stream();
       const b = ai._tac.blow;
       if (b && b.land - now <= 0.1 + 1e-9) stepGuard(player, { want: true, able: true, dt: 0.05, now });

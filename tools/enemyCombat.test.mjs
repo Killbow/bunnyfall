@@ -9,6 +9,8 @@ import { Collider } from '../src/player/collider.js';
 import { getTargets, PLAYER_TARGET } from '../src/characters/enemyTargets.js';
 import { setPref } from '../src/ui/uiPrefs.js';
 import { revenantFleeHealth, REVENANT_FLEE_CHANCE } from '../src/revenants/revenant.js';
+import { attackSlots } from '../src/ai/encounterPressure.js';
+import { ARCHETYPES } from '../src/bestiary/profiles.js';
 
 function setup(t) {
   setPref('enhancedAI', true);
@@ -102,13 +104,14 @@ test('the Giant stomps close and follows with a sweep on the next attack', t => 
   assert.equal(foe.ai._tac.blow.kind, 'sweep');
 });
 
-test('seven nearby hostiles use four melee slots and keep a wounded ally fighting', t => {
+test('seven nearby rats use four melee slots and one more as a swarm, and keep a wounded ally fighting', t => {
   const clock = setup(t);
   const foes = Array.from({ length: 7 }, (_, index) => enemy(MOBILE_TYPES.Rat, (index - 3) / 2, -3));
   for (const foe of foes) step(foe);
   clock(0.1);
   for (const foe of foes) step(foe);
-  assert.equal(tokensOut(LOCAL_TARGET, 'melee'), 4);
+  assert.equal(tokensOut(LOCAL_TARGET, 'melee'), attackSlots(7, 2) + ARCHETYPES.swarm.tokens);
+  assert.equal(attackSlots(7, 2), 4);
   foes[0].entity.health = 5;
   clock(0.2);
   for (const foe of foes) step(foe);

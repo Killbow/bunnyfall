@@ -76,6 +76,8 @@ test('a knockback breaks the wind-up the same way', (t) => {
 });
 
 test('a touch spell winds up quicker and whiffs when its target steps out of reach', (t) => {
+  // In reach, the Imp may also roll a melee wind-up (BLOW_CHANCE) before the spell; this checks the spell's.
+  t.mock.method(Math, 'random', () => 0.99);
   const r = rig(t, { spell: TOUCH, touch: true, z: -1.5 });
   r.frame(0); r.frame(0.05);
   const b = r.ai._tac.blow;

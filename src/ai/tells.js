@@ -1,6 +1,7 @@
 // @ts-check
 
 import { kitFileOf } from '../bestiary/registry.js';
+import { profileCadence } from './profileTactics.js';   // E6: an archetype's blow cadence
 import { SIFRIT_COOLDOWN_X } from '../systems/sifrit/sifritLaw.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
@@ -223,5 +224,5 @@ export function blowCooldown(ent = null, roll = Math.random()) {
   const C = TELL.COOLDOWN;
   const [lo, hi] = isElite(ent) ? C.elite : ent?.champion ? C.champion : C.ordinary;
   const rank = revenantRank(ent);
-  return (ent?.sifrit ? SIFRIT_COOLDOWN_X : 1) * (lo + (hi - lo) * roll) * (rank > 0 ? 1 - TELL.COOLDOWN_RANK * rank : 1) * (ent?.revenant?.p2?.cooldown > 0 ? ent.revenant.p2.cooldown : 1);
+  return profileCadence(ent) * (ent?.sifrit ? SIFRIT_COOLDOWN_X : 1) * (lo + (hi - lo) * roll) * (rank > 0 ? 1 - TELL.COOLDOWN_RANK * rank : 1) * (ent?.revenant?.p2?.cooldown > 0 ? ent.revenant.p2.cooldown : 1);
 }

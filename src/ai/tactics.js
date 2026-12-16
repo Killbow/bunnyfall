@@ -15,6 +15,7 @@ import { attackSlots, encounterSize } from './encounterPressure.js';
 import { noteFeud } from '../revenants/feudLedger.js';
 import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';
 import { isCastMove } from '../bestiary/moves.js';   // the bestiary kit's door
+import { profileTokens, profileCoward, backsOffHurt, kiteBand, feintsAlways, afterBlow, holdsBlow, offFacing, profileHold, profileBreaks, profileWindup } from './profileTactics.js';   // E6: fight profiles
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
 const tacticsOnFor = (ai) => tacticsSwitchOn() || kitAlways(ai?.vitals?.());   // a kit file may fight with tactics always
@@ -38,6 +39,7 @@ export const TACT = Object.freeze({
   BACKOFF: 2,
   FLEE_SHARE: 0.1,
   FLEE_SECONDS: 3,
+  BREAK_SECONDS: 6,
   KITE_IN: 6,
   KITE_OUT: 7,
   KITE_CORNERED: 3,
@@ -281,6 +283,7 @@ export function tacticsStep(ai, dx, dz) {
     endOverreach(ai);
     s.state = 'recover'; s.until = now + TACT.RECOVER_MIN + Math.random() * (TACT.RECOVER_MAX - TACT.RECOVER_MIN);
     s.backUntil = now + TACT.RECOVER_HOP;
+    afterBlow(s, ai.vitals?.(), now, TACT);
     handOn(ai, s, now);
   }
   if (s.state === 'chain') {
@@ -299,14 +302,15 @@ export function tacticsStep(ai, dx, dz) {
   b.engaged.set(ai, now);
   const size = key === LOCAL || ai.target?.isPeer ? encounterSize(b, ai, now) : 1;
   const group = size >= 4;
-  const meleeCap = attackSlots(size, TACT.MELEE_TOKENS);
-  s.supported = size > 1;
   const v = ai.vitals?.();
+  const meleeCap = attackSlots(size, TACT.MELEE_TOKENS) + profileTokens(v);
+  s.supported = size > 1;
+  const [kiteIn, kiteOut] = kiteBand(v, TACT.KITE_IN, TACT.KITE_OUT);
   const dive = enemyMoveProfile(v?.mobileType, 'leap')?.dive ? targetFeet(ai, key) : null;
   const diving = !!dive && now >= (s.speciesReady ?? 0)
     && gapCloses(ai, 'leap', dist, dive[0] - ai.feet[0], dive[2] - ai.feet[2], v);
   // a body that never swings (`ai.rangedOnly`, characters/enemyAttack.js) stays a shooter even when cornered
-  s.kind = !diving && !(dive && s.state === 'recover') && shooter(ai) && (ai.rangedOnly === true || (now >= s.meleeUntil && (dist >= TACT.KITE_IN || s.kiting || now >= (s.kiteReady ?? 0)))) ? 'ranged' : 'melee';
+  s.kind = !diving && !(dive && s.state === 'recover') && shooter(ai) && (ai.rangedOnly === true || (now >= s.meleeUntil && (dist >= kiteIn || s.kiting || now >= (s.kiteReady ?? 0)))) ? 'ranged' : 'melee';
   if (s.kind === 'ranged') b.melee.delete(ai); else b.ranged.delete(ai);
   if (!b.waiting.has(ai) && !b.melee.has(ai) && !b.ranged.has(ai)) b.waiting.set(ai, now);
 
@@ -314,15 +318,16 @@ export function tacticsStep(ai, dx, dz) {
     s.hp.push([now, v.health]);
     while (s.hp.length && now - s.hp[0][0] > TACT.HURT_WINDOW) s.hp.shift();
     const share = v.health / v.maxHealth;
-    if (!s.supported && !s.fled && !ai.neverFlees && share < TACT.FLEE_SHARE && isCoward(v.mobileType) && ai.predictedTargetPos) {
+    const broke = !s.fled && !ai.neverFlees && profileBreaks(ai, b, v, now);   // E6: a broken pack or a swarm's last
+    if (ai.predictedTargetPos && (broke || (!s.supported && !s.fled && !ai.neverFlees && share < TACT.FLEE_SHARE && profileCoward(v, isCoward(v.mobileType))))) {
       s.fled = true;
       const from = ai.predictedTargetPos;
       releaseTactics(ai);
       ai._tac = s; s.key = null;
-      ai.flee(from, TACT.FLEE_SECONDS);
+      ai.flee(from, broke ? TACT.BREAK_SECONDS : TACT.FLEE_SECONDS);
       return true;
     }
-    if (!s.supported && v.mobileType !== MOBILE_TYPES.OrcSergeant && s.hp.length > 1 && (s.hp[0][1] - v.health) / v.maxHealth >= TACT.HURT_SHARE && s.state !== 'backoff' && now >= (s.backoffReady ?? 0)) {
+    if (!s.supported && backsOffHurt(v) && v.mobileType !== MOBILE_TYPES.OrcSergeant && s.hp.length > 1 && (s.hp[0][1] - v.health) / v.maxHealth >= TACT.HURT_SHARE && s.state !== 'backoff' && now >= (s.backoffReady ?? 0)) {
       s.state = 'backoff'; s.until = now + TACT.BACKOFF; s.hp.length = 0;
       s.backUntil = s.until; s.backoffReady = now + TACT.BACKOFF_COOLDOWN;
       b.melee.delete(ai); b.ranged.delete(ai); b.waiting.set(ai, now);
@@ -337,6 +342,7 @@ export function tacticsStep(ai, dx, dz) {
   if (s.state === 'swing' && now >= s.until) {
     s.state = 'recover'; s.until = now + TACT.RECOVER_MIN + Math.random() * (TACT.RECOVER_MAX - TACT.RECOVER_MIN);
     s.backUntil = now + TACT.RECOVER_HOP;
+    afterBlow(s, v, now, TACT);
     b.melee.delete(ai); b.waiting.set(ai, now);
   }
   if ((s.state === 'recover' || s.state === 'backoff') && now >= s.until) {
@@ -359,7 +365,7 @@ export function tacticsStep(ai, dx, dz) {
     if (has && !had) s.leased = now;
     ai._tacShoot = has;
     // a cornered shooter that never swings stands and shoots until its kite cools, then steps back again
-    if ((s.kiting ? dist < TACT.KITE_OUT : dist < TACT.KITE_IN) && !(ai.rangedOnly === true && !s.kiting && now < (s.kiteReady ?? 0))) {
+    if ((s.kiting ? dist < kiteOut : dist < kiteIn) && !(ai.rangedOnly === true && !s.kiting && now < (s.kiteReady ?? 0))) {
       if (!s.kiting) { s.kiting = true; s.kiteUntil = now + TACT.KITE_MAX; }
       if (ai._tacBlocked || now >= s.kiteUntil) {
         ai._tacBlocked = false; s.kiting = false; s.meleeUntil = now + TACT.KITE_CORNERED; s.kiteReady = now + TACT.KITE_COOLDOWN; s.faceUntil = now + TACT.FACE_BACK;
@@ -396,7 +402,8 @@ export function tacticsStep(ai, dx, dz) {
   }
   if (s.state === 'engage' && !b.melee.has(ai) && !open) s.state = 'wait';
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
-  if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
+  const stalking = s.state === 'engage' && holdsBlow(s, v, now, key === LOCAL && _me ? offFacing(ai.feet, _me.feet, [_me.fx, 0, _me.fz]) : null, s.supported);   // E6: a stalker waits for a back, a pack hunter for a side
+  if (s.state === 'engage' && tf && !stalking && ai.canAct !== false && now >= (s.blowReady ?? 0)
     && (b.melee.has(ai) || (kitAlways(v) && take(b, 'melee', ai, now, meleeCap, group)))) {
     const ent = ai.vitals?.();
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
@@ -422,11 +429,12 @@ export function tacticsStep(ai, dx, dz) {
     if (kit || (kit === undefined && open && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE)))) beginWindup(ai, s, ent, kit || shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
   }
   if (s.state === 'windup') return windupTurn(ai, s, now, skipped);
-  if (s.state === 'engage' && !kitKeeps(v)) { ai._tacStrike = true; if (diving) ai._tacShoot = false; return false; }   // a kit enemy that keeps its distance holds its stance instead
+  if (s.state === 'engage' && !kitKeeps(v) && !stalking) { ai._tacStrike = true; if (diving) ai._tacShoot = false; return false; }   // a kit enemy that keeps its distance holds its stance instead
   if (s.state === 'swing') { ai._tacStrike = false; ai.moving = false; face(); return true; }
   ai._tacStrike = false;
   const hold = s.state === 'backoff' ? ring + TACT.BACKOFF_GAP : ring;
-  return ((s.state === 'wait' || s.state === 'engage' || kitKeeps(v)) && kitHold(ai, v, targetFeet(ai, key), key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null, now)) || holdRing(ai, s, ux, uz, dist, hold, now, face, group);
+  const fwd = key === LOCAL && _me ? [_me.fx, 0, _me.fz] : null;
+  return ((s.state === 'wait' || s.state === 'engage' || kitKeeps(v)) && (kitHold(ai, v, targetFeet(ai, key), fwd, now) || profileHold(ai, v, targetFeet(ai, key), fwd, now))) || holdRing(ai, s, ux, uz, dist, hold, now, face, group);
 }
 
 // An enemy walks the way it faces: it turns toward the point in place first, then steps.
@@ -444,7 +452,7 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
   const profile = sig ? null : enemyMoveProfile(ent.mobileType, shape);
   const windup = chain > 0
     ? windupSeconds(TELL.CHAIN_WINDUP, ent, { guard, roll: null, floor: TELL.CHAIN_FLOOR })
-    : windupSeconds(profile?.windup ?? BLOW[shape].windup, ent, { guard });
+    : windupSeconds(profile?.windup ?? BLOW[shape].windup, ent, { guard }) * (sig ? 1 : profileWindup(ent));
   const b = fitBlowToGround(makeBlow(shape, ai.feet, Math.atan2(dx, dz), now, sig ? sig.color : guard === 'iron' ? IRON_COLOR : BLOW_COLOR, guard, windup), ai.collider);
   kitStampBlow(bossifyBlow(b, ent.mobileType), ent);
   if (profile) applyEnemyMove(b, ent.mobileType);
@@ -463,10 +471,10 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
   }
   const n = (s.windups ?? 0) + 1;
   s.windups = n;
-  if (chain === 0 && !sig && !profile && shape !== 'aimed' && shape !== 'pyre' && !GAP_CLOSERS.includes(shape) && feints(blowFamily(ent.mobileType), ent, n - (s.lastFeint ?? -Infinity)) && Math.random() < feintChance(ent)) {
+  if (chain === 0 && !sig && !profile && shape !== 'aimed' && shape !== 'pyre' && !GAP_CLOSERS.includes(shape) && (feints(blowFamily(ent.mobileType), ent, n - (s.lastFeint ?? -Infinity)) || feintsAlways(ent, n - (s.lastFeint ?? -Infinity), TELL.FEINT_GAP)) && Math.random() < feintChance(ent)) {
     b.feint = true; b.cutAt = b.start + TELL.FEINT_AT * (b.land - b.start); s.lastFeint = n;
   }
-  s.blow = b;
+  s.blow = b; s.stalkFrom = null;
   setLiveBlow(ai, b);
   s.state = 'windup';
   const swings = shape !== 'aimed' && shape !== 'pyre';
@@ -609,6 +617,7 @@ function resolveLanding(ai, s, b, verdict, now, cooled, atMe = true, judged = at
     ai._tacStrike = false; ai._tacShoot = false; ai.moving = false;
     return true;
   }
+  if (afterBlow(s, ent, now, TACT)) { handOn(ai, s, now); ai._tacStrike = false; ai._tacShoot = false; ai.moving = false; return true; }
   s.state = 'engage';
   ai._tacStrike = true;
   return false;
