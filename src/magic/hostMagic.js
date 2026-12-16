@@ -244,6 +244,7 @@ export function createPlayerMagic({
     bodyHeight: () => doorHeight,
     facingYaw: () => doorForward ? Math.atan2(doorForward[0], doorForward[2]) : 0,
     hurtFoe: (t, n) => { if (t && !t.dead && n > 0) foeSinks(t, true)?.hurt?.(Math.round(n), { fromPlayer: true }); },
+    toFoeOwner: (t, fields) => !!t && !t.dead && !!foeSinks(t, true)?.toOwner?.(fields),
     castOnPlayer: (bundle, { power = false, placement = null, companionRange = 0, companionBundle = null } = {}) => {
       if (!bundle) return;
       // `companionBundle`: what companions get when it differs from the caster's (a short blade guard's shield).

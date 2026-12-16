@@ -6,6 +6,7 @@ import { tradeFrame } from './trade.js';
 import { castFrame } from './cast.js';
 import { cardFrame } from './card.js';
 import { duelFrame } from './duel.js';
+import { coopFrame } from './coop.js';
 import { wedFrame } from './wed.js';
 import { wdunFrame } from './wdun.js';
 import { wildFrame } from './wild.js';
@@ -69,6 +70,7 @@ export const FRAMES = new Map([
   ['cast', castFrame],
   ['card', cardFrame],
   ['duel', duelFrame],
+  ['coop', coopFrame],
   ['wed', wedFrame],
   ['wdun', wdunFrame],
   ['wild', wildFrame],

@@ -11,7 +11,7 @@ export const hasArena2 = () => existsSync(join(ARENA2, 'CLASS16.CFG'));
 
 const DIRS = ['forwards', 'backwards', 'left', 'right'];
 
-export async function createBench({ preset = 'nord-warrior', fps = 60, ground = () => 0 } = {}) {
+export async function createBench({ preset = 'nord-warrior', fps = 60, ground = () => 0, canvas = null } = {}) {
   let ms = 0;
   performance.now = () => ms;
   const { playerEntity } = await import('../../src/characters/playerEntity.js');
@@ -37,7 +37,7 @@ export async function createBench({ preset = 'nord-warrior', fps = 60, ground = 
   stats.dodged = () => { sounds.push({ at: ms / 1000, what: 'dodge' }); heard?.(); };
   const motor = new PlayerMotor(new Collider(ground), stats);
   motor.grounded = true;
-  const rig = createWeaponRig({ renderer: null, canvas: null, fetchBytes, palette: null, audio: { playOneShot: (clip, volume, pitch) => { clips.push({ at: ms / 1000, clip, volume, pitch }); } }, entity: playerEntity,
+  const rig = createWeaponRig({ renderer: null, canvas, fetchBytes, palette: null, audio: { playOneShot: (clip, volume, pitch) => { clips.push({ at: ms / 1000, clip, volume, pitch }); } }, entity: playerEntity,
     // A bound action is held when its name is in `held` (bench.hold('Guard')), as the hosts' held(keys, action).
     actionDown: (action) => held.has(action) });
   const weapon = rig.playerWeapon;
@@ -83,6 +83,9 @@ export async function createBench({ preset = 'nord-warrior', fps = 60, ground = 
     tap(dir, frames = 2) { bench.hold(dir).step(frames); return bench.release(dir); },
     // Two taps inside the motor's window: a dodge when the motor allows one.
     doubleTap(dir = 'forwards', frames = 2) { bench.tap(dir, frames).step(frames); return bench.tap(dir, frames); },
+    // The mouse button as the hosts feed it (rig.attackInput); `canvas` must be given for the rig to read it.
+    press() { rig.attackInput(0, 0, true); return bench; },
+    unpress() { rig.attackInput(0, 0, false); return bench; },
     // A click attack through the rig; true when it started a swing.
     attack() {
       if (weapon.machine.state !== 'Idle') return false;

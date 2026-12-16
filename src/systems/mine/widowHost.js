@@ -6,7 +6,9 @@
 // phase end, wherever the player has gone since. Weapons glance off her; her parts are pointed at only while she is
 // stuck (src/systems/mine/widowMining.js mines them). `brood:n` stands n spiderlings about her (the room's authority stands them, as
 // a wave's foes).
-import { widowDen, widowPose, widowCoreOpen, WIDOW, WIDOW_PARTS } from '../../net/mine/mineWidowLaw.js';
+import { widowDen, widowPose, widowCoreOpen, widowChargeEnd, WIDOW, WIDOW_PARTS } from '../../net/mine/mineWidowLaw.js';
+import { setLiveBlow, IRON_COLOR } from '../../ai/foeBlows.js';
+import { tacticsNow } from '../../ai/tacticsClock.js';
 import { WIDOW_RECORDS, WIDOW_BODY, widowBodyModel, widowLegModel, widowPartModel, widowLegPose, widowPartAt, widowSegMatrix, widowPictures, widowPartGlows } from '../../world/mine/widowModel.js';
 import { widowDollTexture } from '../../world/mine/widowDoll.js';
 import { MINE_ART_ARCHIVE } from '../../world/mine/mineArt.js';
@@ -45,6 +47,24 @@ export const WIDOW_LINES = Object.freeze({
   glance: () => t('mine.widow.glance', 'Your blade skids off her shell. Only a pick will bite.'),
 });
 
+/**
+ * FOES-07: her blow as the ground telegraph the foes' blows use (iron: it cannot be interrupted, so the Danger colors
+ * palette paints it as iron). The wind-up and the charge: a lane from where she stands along her charge, as wide as she
+ * catches, to the wall (`widowChargeEnd`; toward the aim itself when the relay will turn a charge out of a doorway).
+ * The spit: a circle of its splash at its aim. Null in any other phase. Times are the tactics clock's seconds.
+ * @param {any} b the boss state @param {any} den @param {number} y the den floor @param {number} rNow relay ms @param {number} tNow tactics s
+ */
+export function widowBlowOf(b, den, y, rNow, tNow) {
+  if (!b || !den || !(b.ph === 'windup' || b.ph === 'charge' || b.ph === 'spit')) return null;
+  const start = tNow - (rNow - b.a) / 1000, land = tNow + (b.u - rNow) / 1000;
+  const base = { start, land, mult: 1, color: IRON_COLOR, guard: 'iron', widow: b.ph };
+  if (b.ph === 'spit') return { ...base, kind: 'slam', origin: [b.tx, y, b.tz], yaw: 0, dim: { r: WIDOW_HOST.splashM, ahead: 0 } };
+  const from = b.ph === 'charge' ? [b.fx, b.fz] : [b.x, b.z];
+  const end = b.ph === 'charge' ? [b.tx, b.tz] : (widowChargeEnd(den, from, [b.tx, b.tz], WIDOW.bodyR) ?? [b.tx, b.tz]);
+  const dx = end[0] - from[0], dz = end[1] - from[1];
+  return { ...base, kind: 'lunge', origin: [from[0], y, from[1]], yaw: Math.atan2(dx, dz), dim: { len: Math.hypot(dx, dz) + WIDOW_HOST.catchM, halfW: WIDOW_HOST.catchM } };
+}
+
 const RAD2DEG = 180 / Math.PI;
 const tp3 = (/** @type {ArrayLike<number>} */ m, /** @type {number[]} */ v) => tp(m, v[0], v[1], v[2]);
 
@@ -62,9 +82,9 @@ const unit = (/** @type {number[]} */ d) => { const l = Math.hypot(d[0], d[1], d
 /**
  * @param {{ renderer: any, ctx: any, layout: any, say: (s: string) => void, hurt: (share: number, dir: number[], kind: 'charge'|'spit') => void,
  *   audio: { start: () => void, stop: () => void, playing: () => boolean }, clock?: () => number, bar?: { set: (boss: any, show: boolean) => void, dispose: () => void } | null,
- *   deps?: any, dollTexture?: typeof widowDollTexture }} o
+ *   deps?: any, dollTexture?: typeof widowDollTexture, sound?: ((kind: 'windup'|'charge'|'spit'|'splat') => void) | null }} o
  */
-export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock = () => Date.now(), bar = null, deps = null, dollTexture = widowDollTexture }) {
+export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock = () => Date.now(), bar = null, deps = null, dollTexture = widowDollTexture, sound = null }) {
   const den = widowDen(layout), floorY = den ? den.c[1] : 0;
   /** @type {any} */ let boss = null;
   let offset = 0, chargeHit = -1, glancedAt = -Infinity, themeOn = false, gone = false;
@@ -74,6 +94,9 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
   /** @type {{ x: number, z: number, yaw: number, ph: string, t: number } | null} */ let pose = null;
   /** @type {any} */ let meshes = null, doll = null;
   /** @type {any[]} */ const draws = [];
+  // FOES-07: her live blow's key in the telegraph pass, the phase it was made for, and the phase last heard
+  const markKey = {};
+  let markFor = '', heardPh = '';
 
   const relayNow = (/** @type {number} */ local) => local + offset;
   const poseAt = (/** @type {number} */ local) => (boss ? widowPose(boss, relayNow(local)) : null);
@@ -163,8 +186,17 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
       if (spit && rNow >= spit.at) {
         const s = spit;
         spit = null;
+        if (near(feet)) sound?.('splat');
         if (inside && Math.hypot(feet[0] - s.x, feet[2] - s.z) <= WIDOW_HOST.splashM) hurt(WIDOW_HURT.spit, [0, 1, 0], 'spit');
         for (const f of allies) if (Math.hypot(f.ai.feet[0] - s.x, f.ai.feet[2] - s.z) <= WIDOW_HOST.splashM) hurtAllyShare(f, WIDOW_HURT.spit, [0, 1, 0]);
+      }
+      // FOES-07: her blow on the ground before it lands, and its cue once a phase (to a player near the den)
+      const phKey = boss ? `${boss.ph}:${boss.a}` : '';
+      if (phKey !== markFor) {
+        markFor = phKey;
+        const b = widowBlowOf(boss, den, floorY, rNow, tacticsNow());
+        setLiveBlow(markKey, b);
+        if (b && phKey !== heardPh && near(feet)) { heardPh = phKey; sound?.(/** @type {any} */ (boss.ph)); }
       }
       const want = awake() && near(feet);
       if (want && !themeOn) { themeOn = true; audio.start(); } else if (!want && themeOn) { themeOn = false; audio.stop(); }
@@ -227,6 +259,7 @@ export function createWidowHost({ renderer, ctx, layout, say, hurt, audio, clock
       if (gone) return;
       gone = true;
       if (themeOn) { themeOn = false; audio.stop(); }
+      setLiveBlow(markKey, null);
       for (const d of draws) { const k = ctx?.dynamicDraws?.indexOf(d) ?? -1; if (k >= 0) ctx.dynamicDraws.splice(k, 1); }
       if (doll) { renderer?.destroyBillboardBatch?.(doll.batch); renderer?.releaseTexture?.(doll.d.archive, doll.d.rec); doll = null; }
       bar?.dispose();

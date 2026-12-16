@@ -39,15 +39,25 @@ landed blow commits the player; a block or glance answers visibly; two players s
 |---|---|---|---|---|---|
 | E1 | FOES-01/02: telegraph coverage table for DEX and classic monsters, and a lower level gate | done (2026-12-15; `tools/blowCoverage.test.mjs`) | - | Every native creature in the slice has a blow family; coverage report lists none missing at encounter level 20 | extend `tools/bestiaryCheck.mjs` or a coverage test; `tools/tellDuel.mjs` |
 | E2 | FOES-04: enemy casts as a `cast` wind-up with a tell, through `tactics.js` | done (2026-12-15; `tools/castTell.test.mjs`; not yet seen with two clients) | E1 | Lich, shaman and mage casts show a wind-up of fixed length before the effect; online peers see it | `tellDuel` cast case; two-client probe |
-| F1 | FEEL-02: bow presses during recovery are kept | ready | P3 | A press during recovery fires at the first legal frame | unit test on `PlayerWeapon` |
-| F2 | FEEL-03: melee presses are events with a ~200 ms buffer | ready | P3 | A sub-frame click swings; a press in the last 200 ms of recovery swings on the first legal frame | unit test; dodge probe extended |
+| F1 | FEEL-02: bow presses during recovery are kept | done (2026-12-15; `tools/inputBuffer.test.mjs`) | P3 | A press during recovery fires at the first legal frame | unit test on `PlayerWeapon` |
+| F2 | FEEL-03: melee presses are events with a ~200 ms buffer | done (2026-12-15; `tools/inputBuffer.test.mjs`, rig check on the bench) | P3 | A sub-frame click swings; a press in the last 200 ms of recovery swings on the first legal frame | unit test; dodge probe extended |
 | F5 | FEEL-06 (D-2 b): a dodge sound and cue, and a setting to turn double-tap dodges off | done | - | Each dodge is heard; the setting stops dodges | settings test |
 | F4 | FEEL-04/05: full-draw cue at 500 ms; shield block and glance feedback on by default | done (2026-12-15; `tools/fullDrawCue.test.mjs`, `tools/benchFullDraw.test.mjs`) | - | Crosshair and sound mark the full draw; a blocked hit recoils the shield | browser screenshots, settings defaults test |
-| F3 | Active defence (D-3 b): a held shield guard (more reduction, fatigue cost, poise damage to the guard) and a short timed parry that staggers the attacker; no directional guard | done (2026-12-15; `tools/shieldGuard.test.mjs`, `tellDuel --guard`; a parried puppet foe is not held yet) | E1, E2 | A guard and a parry each change the outcome of a telegraphed blow; online, the defender's client decides its own guard as it decides puppet blows today | design note first, then `tellDuel` cases |
-| E3 | FOES-07: Vaskarra ground marks and sounds for charge and spit | ready | - | The charge line and spit area are drawn before damage | mine probe screenshot |
+| F3 | Active defence (D-3 b): a held shield guard (more reduction, fatigue cost, poise damage to the guard) and a short timed parry that staggers the attacker; no directional guard | done (2026-12-15; `tools/shieldGuard.test.mjs`, `tellDuel --guard`; puppet parry held by its owner, `tools/puppetParry.test.mjs`) | E1, E2 | A guard and a parry each change the outcome of a telegraphed blow; online, the defender's client decides its own guard as it decides puppet blows today | design note first, then `tellDuel` cases |
+| E3 | FOES-07: Vaskarra ground marks and sounds for charge and spit | done (2026-12-16; `tools/widowCues.test.mjs`, browser draw in `tools/dangerPaletteProbe.mjs`) | - | The charge line and spit area are drawn before damage | mine probe screenshot |
 | E4 | FOES-06: seeded Sifrit director and the other players' positions | design | - | Two clients agree on Sifrit's next move | two-client probe |
-| E5 | FOES-08 (D-7 a): raid species and leader by encounter level | ready | - | A level-3 party meets no elite Warlord | raid roll test across levels |
+| E5 | FOES-08 (D-7 a): raid species and leader by encounter level | done (2026-12-16; `tools/raidLevel.test.mjs` through the real raid runner) | - | A level-3 party meets no elite Warlord | raid roll test across levels |
 | E6 | Bestiary fight profiles keyed by creature id (`src/bestiary/profiles.js`), six archetypes | design | E1 | Brute, Duelist, Pack hunter, Caster, Swarm, Stalker each behave distinctly in `tellDuel` | harness report |
+
+### Co-op combat moves (owner request 2026-12-15; design in [work/COOP-combat.md](work/COOP-combat.md))
+
+| ID | Item | Status | Depends | Acceptance | Verification |
+|---|---|---|---|---|---|
+| C1 | `COOP` balance table; the throw's launch through `motor.techniqueLaunch` (the motor already measures a fall from the launch) | done (2026-12-15; `tools/benchThrow.test.mjs`) | F3 | A launch landing level takes no fall damage; far below, a fall from the launch height | bench test |
+| C2 | Cover: the holder's guard bits in the pose, a `shield-cover` guard registrant on the ally, the cost to the holder | done (2026-12-15; `tools/coopMoves.test.mjs`; HUD pip not built; not seen with two live clients) | C1 | An ally behind a raised shield keeps the shield's share of a melee blow; the holder pays its poise | two-client node test |
+| C3 | Springboard off a crouching party mate (owner, 2026-12-15) | done (2026-12-15; `tools/coopMoves.test.mjs` through a real motor's jump) | C1 | A braced base launches the jumper higher; no extra fall damage | bench test; two clients |
+| C4 | Throw a party mate (D-16: party only; `coop` frame, relay world307, hazard check) | done (2026-12-15; `tools/coopThrow.test.mjs`; needs a relay deploy; not seen with two live clients) | C1 | Every consent rule refuses on the thrown client; a hazard ahead refuses | two-client node test |
+| C5 | Two-client browser check of C2-C4; changelog | design | C2-C4 | Each move seen on both screens | browser probe |
 
 ## Phase 4: interface
 
@@ -58,7 +68,7 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | U4 | UX-03: one close stack for Tab, Escape and the controller | design written (`work/U4-close-stack.md`) | - | Escape closes the top window in every window family | probe across window families |
 | U5 | UX-02: chargen key handler stands aside while a kit dialog is open | done (2026-12-15; `tools/chargenKeys.test.mjs`; not yet seen in a browser) | - | The paperdoll delete dialog answers Return and Escape | browser check |
 | R1 | READ-02/03: Reduced motion reaches the HUD and camera; a Screen flashes setting; one low-health threshold | done (2026-12-15; `tools/reducedMotion.test.mjs`, `tools/hudReadProbe.mjs` in the browser) | - | With Reduced motion on, no camera kick or HUD animation runs | settings probe |
-| R2 | READ-04: one danger palette for every attack warning | ready | E1 | All tells follow Danger colors | screenshots in each palette |
+| R2 | READ-04: one danger palette for every attack warning | done (2026-12-15; `tools/dangerPalette.test.mjs`, `tools/dangerPaletteProbe.mjs`) | E1 | All tells follow Danger colors | screenshots in each palette |
 | R4 | READ-05: status durations in seconds; buff and debuff not colour-only | done (2026-12-15; `tools/statusReadable.test.mjs`; touch and pad tips still open) | - | Shape or icon distinguishes debuffs | screenshot |
 
 ## Phase 5: world and exploration (representative region: Daggerfall)
@@ -76,7 +86,7 @@ landed blow commits the player; a block or glance answers visibly; two players s
 |---|---|---|---|---|---|
 | L1 | LOOP-03 (D-4 a): each garrison troop type has a role (patrol reach, blight push, upkeep) | design written (`work/L1-garrison-roles.md`; numbers for the owner to tune) | - | Two troop types of the same price differ in what they do | `garrisonLaw` test |
 | L2 | LOOP-04 (D-5 a): Company territory credited from server-decided harvest, craft and farm work, capped per member per day | design written (`work/L2-territory-credit.md`; additive migration, numbers for the owner to tune) | - | A gathering-only Company holds land; one member cannot carry it alone | territory law test |
-| L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | ready | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
+| L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | done (2026-12-16; `tools/foeDeath.test.mjs`; differences listed in card `combat-foe-death-arm`) | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
 | L4 | LOOP-01: Favor legendary | closed | - | Owner kept it as is (D-1 c) | - |
 | L5 | LOOP-07 (D-6 b): retire Starfall: remove its switch path, payout and map marks without touching saves | done (2026-12-15; `tools/starfallRetired.test.mjs`; modules Engine Fall still imports remain) | - | No Starfall code path runs; old saves load | save load test, `routesCheck` |
 

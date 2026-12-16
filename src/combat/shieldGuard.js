@@ -16,6 +16,7 @@ import { tacticsNow } from '../ai/tacticsClock.js';
 import { playerDoor } from '../player/playerDoor.js';
 import { PARRY_1 } from './hostCombat.js';
 import { t } from '../ui/textManager.js';
+import { parryHoldFields } from './parryRelay.js';
 
 const P = DEFENCE.SHIELD_GUARD;
 // A struck listener's parry reaches the door's evasion within the same hit; this bounds how stale it may be.
@@ -84,12 +85,30 @@ export function guardStruck(attacker, target, damage, now = kitNow()) {
   const land = landingOf(foe);
   if (now < G.parryUntil && !land.iron) {
     G.parryUntil = -Infinity; G.parried = { at: now }; G.parries++;
-    if (foe) { breakWindup(foe.ai); holdFoe(foe, P.holdS); }
+    if (foe) {
+      breakWindup(foe.ai);
+      // A puppet is held by its owner (parryRelay.js); the request names the parried blow.
+      if (!holdFoe(foe, P.holdS)) { const ask = parryHoldFields(foe.ai); if (ask) playerDoor()?.toFoeOwner?.(foe, ask); }
+    }
     const door = playerDoor(), feet = door?.feet?.();
     if (feet) door?.sfx?.(PARRY_1, feet);
     door?.say?.(t('combat.parried', 'Parried!'));
     return 'parry';
   }
+  return spendGuard(target, damage, land, now);
+}
+
+/**
+ * C2: a party mate behind my raised shield took a covered blow (`damage` after the cover): I pay for it as for a blow
+ * on my own guard - poise and fatigue, and it can break the guard. No parry. False with the guard down.
+ * @param {any} entity @param {number} damage @param {number} [now]
+ */
+export function guardCovered(entity, damage, now = kitNow()) {
+  if (!G.up || !localPlayer(entity) || !(damage > 0)) return false;
+  return spendGuard(entity, damage, { iron: false, mult: 1 }, now);
+}
+
+function spendGuard(target, damage, land, now) {
   const health = Math.max(1, Number(target.maxHealth) || 100);
   G.poise -= (damage * land.mult / health) * P.poisePerHealth * (land.iron ? P.ironPoise : 1);
   G.hitAt = now;

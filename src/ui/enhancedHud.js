@@ -52,7 +52,7 @@ import { setIdOf, setById } from '../items/sigilSets.js';
 import { controllerLook } from '../player/lookFilter.js';
 import { bindings } from './input.js';
 import { FOE_ICON_MODES, foeIconsMode, foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
-import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL, crosshairFlashing, crosshairGuard } from './hudCrosshair.js';
+import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL, crosshairFlashing, crosshairGuard, crosshairCoop } from './hudCrosshair.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { tickHudLayout, hudArranging } from './hudLayout.js';
 import { bindHudTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
@@ -607,6 +607,8 @@ function build(doc) {
   const reticle = el('div', 'hud-reticle');
   const cross = el('i', 'hud-cross');
   const guardBars = el('i', 'hud-guardbars');   // F3: the raised shield guard
+  const coverBars = el('i', 'hud-coverbars');   // co-op: a party mate's shield over me (top), mine over them (bottom)
+  const springMark = el('i', 'hud-springmark');   // co-op: a crouching party mate to leap off
   const centreWord = el('span', 'hud-modeword hud-modecentre');
   const stealth = el('div', 'hud-stealth');
   const stealthEye = el('i', 'hud-stealtheye');
@@ -620,7 +622,7 @@ function build(doc) {
   const arrowRead = el('span', 'hud-opp-row hud-arrowcount');
   arrowRead.style.display = 'none';
   counters.append(opp.el, kits.el, arrowRead);
-  reticle.append(cross, guardBars, centreWord, stealth, counters);
+  reticle.append(cross, guardBars, coverBars, springMark, centreWord, stealth, counters);
   root.append(reticle);
 
   const quick = el('div', 'hud-quick');
@@ -1041,7 +1043,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   }
   // F4's full-draw flash and F3's guard (hudCrosshair.js), drawn on the reticle as classes.
   const guard = crosshairGuard();
-  const rs = reticleState(crosshairFlashing(), guard.up, guard.parry);
+  const rs = reticleState(crosshairFlashing(), guard.up, guard.parry, crosshairCoop());
   if (last.reticleState !== rs) { last.reticleState = rs; parts.reticle.className = `hud-reticle${rs}`; }
 
   const stealth = opts.stealth === STEALTH_HIDDEN || opts.stealth === STEALTH_DETECTED ? opts.stealth : null;
@@ -1059,8 +1061,10 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawTemp(vitals, live);
 }
 
-/** The reticle's state classes: ' flash' at a full draw, ' guard' with the shield raised, ' parry' in its window. */
-export const reticleState = (flash, guardUp, parry) => `${flash ? ' flash' : ''}${guardUp ? ' guard' : ''}${guardUp && parry ? ' parry' : ''}`;
+/** The reticle's state classes: ' flash' at a full draw, ' guard' with the shield raised, ' parry' in its window, and
+ *  the co-op marks ' covered', ' covering' and ' spring' (hudCrosshair.js setCrosshairCoop). */
+export const reticleState = (flash, guardUp, parry, coop = null) => `${flash ? ' flash' : ''}${guardUp ? ' guard' : ''}${guardUp && parry ? ' parry' : ''}`
+  + `${coop?.covered ? ' covered' : ''}${coop?.covering ? ' covering' : ''}${coop?.spring ? ' spring' : ''}`;
 
 export const HUD_CALM_PREF = 'hudCalm';
 export const HUD_RATES_PREF = 'hudVitalRates';

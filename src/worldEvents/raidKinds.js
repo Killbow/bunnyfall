@@ -37,14 +37,22 @@ export const RAID_WAVE_STALL_S = 120;
 export const RAID_SITE_AGAIN_S = 5;
 // Daggerfall `MobileTypes` IDs, indexed by party type: Knight (145), Assassin (139), and Orc Warlord (24).
 export const RAID_LEADER_KINDS = Object.freeze([145, 139, 24]);
-export const raidLeaderOf = (type) => RAID_LEADER_KINDS[type === 0 ? 0 : type === 1 ? 1 : 2];
+// E5 (FOES-08, D-7 a): the Orc Warlord (a level-16 monster row, an elite leader at five times its health) leads and
+// joins orc raids only from this encounter level; below it the Orc Sergeant (row level 7) takes its place. Knights and
+// assassins are class enemies, made at the encounter level already.
+export const RAID_WARLORD_LEVEL = 15;
+export const ORC_SERGEANT = 12;
+/** The leader of a raid of `type` at encounter `level` (the raid runner's; an unknown level reads as 1). */
+export const raidLeaderOf = (type, level = 1) => (type === 0 ? RAID_LEADER_KINDS[0] : type === 1 ? RAID_LEADER_KINDS[1]
+  : (Number(level) || 1) >= RAID_WARLORD_LEVEL ? RAID_LEADER_KINDS[2] : ORC_SERGEANT);
 const LEADER_NAMES = Object.freeze({
   145: () => t('raid.leaderName.knights', 'Knight-Captain'),
   139: () => t('raid.leaderName.bandits', 'Bandit Chief'),
   24: () => t('raid.leaderName.orcs', 'Orc Warlord'),
+  12: () => t('raid.leaderName.orcSergeant', 'Orc War-Sergeant'),
 });
 export const raidLeaderNameOf = (mobileType) => LEADER_NAMES[mobileType]?.() ?? '';
-export const raidLeaderName = (type) => raidLeaderNameOf(raidLeaderOf(type));
+export const raidLeaderName = (type, level = 1) => raidLeaderNameOf(raidLeaderOf(type, level));
 
 /**
  * @param {number} tg

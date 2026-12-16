@@ -2165,7 +2165,7 @@ function spireAccessRows() {
   const flashes = choiceRow('screenFlashes', t('menu.access.flashes.name', 'Screen flashes'), t('menu.access.flashes.note', 'The red flash when you are hit, the flicker at low health and the glow at the screen’s edge. Reduced keeps a dim flash and a slow flicker only; Off shows none of them.'),
     [['full', t('menu.access.flashes.full', 'Full')], ['reduced', t('menu.access.flashes.reduced', 'Reduced')], ['off', t('menu.access.flashes.off', 'Off')]]);
   if (flashes?.dataset) { flashes.dataset.opt = 'screenFlashes'; flashes.dataset.pref = 'screenFlashes'; }
-  const palette = choiceRow('dangerPalette', t('menu.spire.palette.name', 'Danger colors'), t('menu.spire.palette.note', 'Colors used for incoming attack outlines, safe ground, and hazards.'),
+  const palette = choiceRow('dangerPalette', t('menu.spire.palette.name', 'Danger colors'), t('menu.spire.palette.note', 'Colors for every incoming attack outline, safe ground, and hazards. On Standard, orange attacks can be interrupted and red hatched ones cannot; the other palettes keep the two apart for color blindness. High contrast also dots the shapes.'),
     EG_DANGER_PALETTE_KEYS.map((k) => [k, EG_DANGER_PALETTES[k].name]));
   const fill = choiceRow('telegraphFill', t('menu.spire.fill.name', 'Danger fill'), t('menu.spire.fill.note', 'How strongly incoming attack areas are filled in. The outline always stays visible.'),
     [[1, '100%'], [0.85, '85%'], [0.7, '70%'], [0.5, '50%']]);

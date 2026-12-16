@@ -25,6 +25,7 @@ related:
   - raiding-parties-relay-ledger-and-receipts
   - aetheric-sets-and-set-powers
 invariants:
+  - "E5: `raidLeaderOf(type, level)` leads orc raids with an Orc War-Sergeant (mobile 12) below `RAID_WARLORD_LEVEL`, the Warlord from it; the leader stays elite at every level, as peers see a raid leader only on an elite puppet."
   - "raidKindOf hashes (FNV-1a) the raid key, start, target, and party over RAID_KIND_ORDER [classic, waves, defend, escort], so the relay roll check is unchanged."
   - "Objective state only moves forward: foldObjective keeps the highest wave, leader death, sacked flag, and refugees saved and lost."
   - "The kind never changes the count or the cleanse; it only changes how raiders are staged and whether the town is held."

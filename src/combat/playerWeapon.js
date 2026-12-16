@@ -35,6 +35,8 @@ import { liveStat } from '../characters/statMods.js';
 import { bowRecovery, drawPriced, noteRelease, restedDrawFull, restedDrawMs } from './bowDraw.js';
 
 export const DEFAULT_WEAPON_REACH = 2.25;
+// FEEL-03: how long a refused melee press waits for the machine (seconds of weapon time).
+export const MELEE_PRESS_BUFFER_S = 0.2;
 export const SPHERE_CAST_RADIUS = 0.25;
 export const WEAPON_REACH = DEFAULT_WEAPON_REACH + SPHERE_CAST_RADIUS;
 
@@ -140,7 +142,7 @@ export class PlayerWeapon {
     this.techniqueBlow = null;
     this.animCtx = null;
     this._gpoints = [];
-    this._gx = 0; this._gy = 0; this._gtravel = 0; this._gnow = 0; this._tracking = false;
+    this._gx = 0; this._gy = 0; this._gtravel = 0; this._gnow = 0; this._tracking = false; this._meleeBuffer = null; this._bowPressPending = false;
   }
 
   // A shield in the left hand forces the right hand and blanks the left cache, which also blocks toggleHand.
@@ -252,6 +254,7 @@ export class PlayerWeapon {
     startMelee = strike => this.basicSwing(strike),
     cancelHeld = false,
     rolls = Math.random,
+    pressed = false,
   } = {}) {
     if (this.machine.isBow) {
       const rise = held && !this._bowHeld;
@@ -259,6 +262,8 @@ export class PlayerWeapon {
       const m = this.machine;
       if (bowDrawback) {
         this._bowQueued = false;
+        // FEEL-02: a press the recovering bow refuses is kept while the button stays down, and draws when it can.
+        if (!held) this._bowPressPending = false;
         if (m.state === 'StrikeUp' && m.frame === BOW_DRAWN_HOLD_FRAME) {
           if (cancelHeld) { machineCancelBowDraw(m, this.liveSpeed); return null; }
           if (!held && machineAttack(m, 'StrikeDown')) {
@@ -267,7 +272,10 @@ export class PlayerWeapon {
           }
           return null;
         }
-        if (rise && m.state !== 'StrikeUp' && machineAttack(m, 'StrikeUp')) return 'StrikeUp';
+        if ((rise || this._bowPressPending) && m.state !== 'StrikeUp') {
+          if (machineAttack(m, 'StrikeUp')) { this._bowPressPending = false; return 'StrikeUp'; }
+          if (rise) this._bowPressPending = true;
+        }
         return null;
       }
       // A departure from DFU: with BowDrawback off, a held button repeats the shot at the machine's rate. R5.4 (RNG-05):
@@ -284,14 +292,22 @@ export class PlayerWeapon {
     }
     this._bowHeld = false;
     this._bowQueued = false;
-    if (swingMode !== 0) {
-      const rise = held && !this._clickHeld;
-      this._clickHeld = held;
-      if (!held) { this._gestureClear(); return null; }
-      if (!(rise || swingMode === 2)) { this._gestureClear(); return null; }
-      const strike = this._rollClickStrike(rolls);
-      return startMelee(strike) ? strike : null;
-    }
+    this._bowPressPending = false;
+    const fresh = swingMode !== 0 ? this._clickPress(held, pressed, swingMode, rolls) : this._dragPress(dx, dy, held, dt, longestDim, attackThreshold);
+    return this._meleeEvent(fresh, startMelee);
+  }
+
+  // A click or a press-and-release shorter than a frame (`pressed`) is a press; mode 2 also repeats while held.
+  _clickPress(held, pressed, swingMode, rolls) {
+    const rise = (held && !this._clickHeld) || pressed;
+    this._clickHeld = held;
+    this._tracking = false;
+    this._gestureClear();
+    if (!(rise || (held && swingMode === 2))) return null;
+    return { strike: this._rollClickStrike(rolls), event: rise };
+  }
+
+  _dragPress(dx, dy, held, dt, longestDim, attackThreshold) {
     this._clickHeld = false;
     if (!held) { this._tracking = false; this._gestureClear(); return null; }
     if (!this._tracking) { this._tracking = true; this._gestureClear(); }
@@ -301,7 +317,20 @@ export class PlayerWeapon {
     const angle = Math.atan2(-sum[1], sum[0]) * 180 / Math.PI;
     const strike = DIRECTION_TO_STRIKE[gestureDirection(angle)];
     this._gestureClear();
-    if (strike && startMelee(strike)) return strike;
+    return strike ? { strike, event: true } : null;
+  }
+
+  // FEEL-03: a press the busy machine refuses waits up to MELEE_PRESS_BUFFER_S for the first free frame. One deep: more
+  // presses only renew it, so mashing gives one swing. startMelee answers true (started here), another truthy value
+  // (taken elsewhere, e.g. queued behind an ability) or false (refused).
+  _meleeEvent(fresh, startMelee) {
+    const now = this.machine.now;
+    if (this._meleeBuffer && now - this._meleeBuffer.at > MELEE_PRESS_BUFFER_S) this._meleeBuffer = null;
+    const strike = fresh?.strike ?? this._meleeBuffer?.strike;
+    if (!strike) return null;
+    const took = startMelee(strike);
+    if (took) { this._meleeBuffer = null; return took === true ? strike : null; }
+    if (fresh?.event) this._meleeBuffer = { strike: fresh.strike, at: now };
     return null;
   }
 
@@ -324,6 +353,7 @@ export class PlayerWeapon {
   cancelHold() {
     this._bowHeld = false;
     this._bowQueued = false;
+    this._meleeBuffer = null;
     this._clickHeld = false;
     this._tracking = false;
     this._gestureClear();

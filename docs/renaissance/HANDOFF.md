@@ -1,9 +1,9 @@
 # Handoff
 
 Where the gameplay renaissance stands. Read first; update before a session ends or the context is compacted.
-Branches: combat work (E1, F4, E2, F3) merged to main through PR #475. The non-combat share of 2026-12-15 is on
-`claude/renaissance-world-loop-ui` (pushed, not merged; a merge needs the owner's go-ahead). A separate session owns
-combat (F1, F2, E3-E6, R2, co-op combat).
+Branches: E1, F4, E2 and F3 merged to main through PR #475. The integration branch `claude/peaceful-fermi-tbhh80`
+joins the finished work of the later sessions (combat, world, loop, roleplay and validation lanes) for one review;
+each lane's status is in its `work/LANE-*.md` file. Not merged into main without the owner's go-ahead.
 
 ## Completed
 
@@ -39,6 +39,17 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 | W4 landmark lines (part) | A line per built landmark and natural wonder on the first reach (`landmarkLore.js`), from the spec's descriptions | `tools/landmarkLore.test.mjs` |
 | L5 Starfall retired | `starfallRuns` false, no host, claim answers 410 retired; saves untouched | `tools/starfallRetired.test.mjs` |
 | Design notes | U4, W5, L1, L2 in `work/` | |
+| F1 bow press kept | With BowDrawback on, a press during the bow's recovery draws on the first legal frame while held | `tools/inputBuffer.test.mjs` (mutations caught) |
+| F2 melee press buffer | `attackInput` latches a press edge; a refused press waits `MELEE_PRESS_BUFFER_S` (0.2 s), one deep | `tools/inputBuffer.test.mjs`, a sub-frame click through the real rig on the bench (12 mutations caught) |
+| F3 puppet parry | `src/combat/parryRelay.js`: the defender asks the owner (`hd`, `wn`); the owner checks its own blow (landed, at that peer, not iron, once, in reach) and holds; `blowWire` streams holds as `ws: 1` | `tools/puppetParry.test.mjs`, two clients through the real exterior pool (15 mutations caught). Dungeon lanes not covered by a node test |
+| F3 touch Guard | Raise shield can be put on a touch corner button | `tools/touchGuard.test.mjs` |
+| R2 danger palette | `src/render/dangerPalette.js`: Danger colors and fill reach foe telegraphs and gate bosses | `tools/dangerPalette.test.mjs` (11 of 12 mutations; the survivor is harmless), `tools/dangerPaletteProbe.mjs` in the browser (fails without) |
+| Co-op design | `work/COOP-combat.md`, roadmap C1-C5, decision D-16 (answered: party only) | |
+| C2 cover, C3 springboard | Pose field `gd` (crouch, guard, shield class); `shield-cover` guard registrant on the ally, the cost to the holder through `guardCovered`; springboard through the motor's `jumpBoost` off a crouching party mate | `tools/coopMoves.test.mjs` (the wire and interpolation, a real motor's jump, the real blow-taken registry, two hosts; 22 mutations caught). Not seen with two live clients |
+| E3 Vaskarra cues | `widowBlowOf` (widowHost.js): her charge lane and spit circle as iron telegraph blows before they land; growl, rumble, hiss and splat made in WebAudio (`audio/widowSounds.js`; the voice engine is `audio/synthVoices.js`) | `tools/widowCues.test.mjs` (14 mutations caught); her marks drawn in the browser (`tools/dangerPaletteProbe.mjs`), her sounds rendered (`tools/coopSoundsProbe.mjs`). The `widowStand.js` sound hookup is checked by eye only |
+| E5 raid level | Orc Warlord raiders and leader only from encounter level 15 (the raid runner's, via the host's `encounterLevel`); below it Orc Sergeants and an Orc War-Sergeant leader, same roll drawn | `tools/raidLevel.test.mjs` through the real raid runner (7 mutations caught) |
+| L3 foe death arm | `src/combat/core/foeDeath.js` runs the death for the street and dungeon pools; differences as deps or unified (card `combat-foe-death-arm`) | `tools/foeDeath.test.mjs` (17 mutations caught; the street tests pass on the old code but for the deliberate `_trapBy` change). Dungeon: `tools/dungeonKillProbe.mjs` kills a foe through the dungeon's own `damageFoe` in the browser (passes) |
+| C1, C4 co-op throw | "Throw forward" in the peer menu for party mates; the thrown client decides (reach, cool-down, cancel, arc over floor, no hurting drop, no water) and launches with `motor.techniqueLaunch`; `coop` frame, relay world307 | `tools/coopThrow.test.mjs` (two clients through `parseClient`, the relay frame, the session's send; 20 mutations caught), `tools/benchThrow.test.mjs` (the real motor: lands where predicted, no fall on level ground, a ledge measured from the launch). Needs a relay deploy; not seen with two live clients |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
 ## Active tasks
@@ -80,6 +91,10 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 
 - 2026-12-16 (branch `claude/renaissance-world-loop-ui`): `npm run check` passes: 3476 tests, 3476 pass, 0 fail, 0 skipped with ARENA2_PATH set, then the build. One earlier run lost `guardWallClimb` roof jumps, which pass alone (3 of 3); this branch does not touch guard climbing.
 
+- Full suite 2026-12-15 after C2/C3: 3483 tests, 3479 pass, 4 fail (`cavernBudget` two, `cavernMesh`, `arena2Ingest`: all
+  pass alone; load-sensitive), 0 skipped.
+- Full suite 2026-12-15 on this branch: 3462 tests, 3459 pass, 3 fail (`cavernBudget.test.mjs` two, `cavernMesh.test.mjs`
+  "quick to mesh": wall-clock tests under 8-way load; all pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-15 after F3: 3439 tests, 3437 pass, 2 fail (`cavernBudget.test.mjs`, both wall-clock tests under
   8-way parallel load; they pass alone), 0 skipped with ARENA2_PATH set.
 - Full suite 2026-12-14 after tips: 3387 tests, 3352 pass, 0 fail, 35 skipped. At baseline: 3339 tests, 3301 pass, 2 fail (`cavernBudget.test.mjs`, `royalRelay.test.mjs:180`, both
@@ -92,8 +107,10 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 ## Unresolved blockers
 
 - Browser timing tests are not possible at the container's frame rate; use the bench.
-- F3 online: a parried puppet foe (another client's) is not held; that needs a message to its owner. The blow is still
-  taken whole. The touch layout and gamepads have no Guard button by default (bindable on a gamepad).
+- Gamepads have no default Guard button: every face button, bumper and trigger is taken (bindable in Controls).
+  Choosing one to give up is a design call for the owner.
+- `tools/foeTelegraphProbe.mjs` and `tools/gateTelegraphProbe.mjs` fail on main: they serve raw files, and the import
+  graph now reaches `import.meta.glob` (vite only). `tools/dangerPaletteProbe.mjs` uses the vite runner instead.
 - `tellDuel --tell` MASSIVE was already missed on main (worst 1.777); not touched by this work.
 - `tools/guardWallClimb.test.mjs` (roof jumps) fails now and then on main too.
 - The codex MCP server does not connect in this session; `npm run codex -- <cmd>` works.
@@ -122,5 +139,9 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
-6. E1, F4, E2 and F3 are done on the branch: a pull request and merge need the owner's go-ahead. Worth a look with
-   two clients first: E2's lane on a peer's screen, and F3's parry against a puppet foe.
+6. Co-op combat: throw, springboard and cover are built (C1-C4). They need the relay redeployed (world307: the coop
+   frame and the `gd` pose field) and a look with two live clients (C5). Sounds (WebAudio, `audio/coopSounds.js`) and the crosshair marks are built (`tools/coopSoundsHud.test.mjs`,
+   21 mutations caught; `tools/coopSoundsProbe.mjs` renders the sounds and the reticle in a browser).
+7. Remaining combat items: E3 (Vaskarra marks), E5 (raid level), E4 and E6 designs. Seen with two live clients still
+   to do: E2's lane, the puppet parry's hold.
+8. This branch needs the owner's go-ahead for a pull request and a merge.

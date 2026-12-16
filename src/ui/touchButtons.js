@@ -22,6 +22,7 @@ export const TOUCH_BUTTON_ACTIONS = Object.freeze([
   { id: 'Transport', label: 'Transport', glyph: 'Ride', kind: 'tap', w: 60 },
   { id: 'Spyglass', label: 'Spyglass (aboard)', glyph: 'Glass', kind: 'tap', w: 64 },
   { id: 'GrapplingHook', label: 'Grappling hook', glyph: 'Hook', kind: 'hold', liftLate: true, w: 60 },
+  { id: 'Guard', label: 'Raise shield (hold)', glyph: 'Guard', kind: 'hold', w: 64 },
 ]);
 const BY_ID = new Map(TOUCH_BUTTON_ACTIONS.map((a) => [a.id, a]));
 

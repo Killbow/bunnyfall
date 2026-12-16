@@ -4210,6 +4210,16 @@ ${paceControlsCss('tview')}
 .hud-guardbars::before { left: 0; }
 .hud-guardbars::after { right: 0; }
 .hud-reticle.parry .hud-guardbars::before, .hud-reticle.parry .hud-guardbars::after { background: var(--ui-mark); }
+/* co-op marks: a party mate's shield over me (bar above), mine over a party mate (bar below), a springboard (chevron) */
+.hud-coverbars { position: absolute; left: 50%; top: 50%; width: 22px; height: 34px; transform: translate(-50%, -50%); pointer-events: none; }
+.hud-coverbars::before, .hud-coverbars::after { content: ''; display: none; position: absolute; left: 0; width: 22px; height: 3px;
+  background: var(--ui-info); box-shadow: 2px 2px 0 var(--ui-text-edge); }
+.hud-coverbars::before { top: 0; }
+.hud-coverbars::after { bottom: 0; }
+.hud-reticle.covered .hud-coverbars::before, .hud-reticle.covering .hud-coverbars::after { display: block; }
+.hud-springmark { display: none; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -30px 0 0 -5px;
+  border-left: 3px solid var(--ui-mark); border-top: 3px solid var(--ui-mark); transform: rotate(45deg); pointer-events: none; }
+.hud-reticle.spring .hud-springmark { display: block; }
 .hud-modeword { font-size: 13px; letter-spacing: 0.2em; text-indent: 0.2em; text-transform: uppercase;
   color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .hud-modecentre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
