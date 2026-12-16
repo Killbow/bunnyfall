@@ -37,9 +37,10 @@ and the `prof_crafts` guard inside the fill statement sits behind an earlier che
 ## Checks
 
 - `npm run check` passes. `node tools/worldBudgetCheck.mjs`: world.js +0 lines (one line widened), worldModes.js +1.
-- Full suite on the final head: 3458 tests, 3455 pass, 3 fail, all load-sensitive and outside this lane:
-  `cavernBudget.test.mjs` (two wall-clock tests, 3/3 pass alone) and `castTell.test.mjs:78` (the touch-spell wind-up,
-  9/9 pass alone three times; this branch changes no AI or combat file). Earlier run on the venue work: 3450, 3448 pass.
+- Full suite on the final head (8da5b1a9): 3464 tests, 3462 pass, 2 fail (`cavernBudget.test.mjs`, wall-clock under
+  8-way load; 3/3 pass alone). Earlier runs also saw `castTell.test.mjs:78` and `cavernMesh.test.mjs:65` fail under load;
+  both pass alone, and this branch changes no AI, combat or cavern file.
+- The `acct219` bump first missed `selfhost/accounts.toml`; three version-pin tests caught it, and it is fixed.
 - Found by the two-client probe and fixed: `mintToken` copies claims by a whitelist and dropped `vh`; a test now mints
   and verifies a token with `vh`.
 
