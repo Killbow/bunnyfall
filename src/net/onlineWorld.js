@@ -62,10 +62,11 @@ import { createEmoteWheel } from '../ui/emoteWheel.js';
 import { createTouchFx } from '../scenes/touchFx.js';
 import { getBazaarGothwayHost } from '../scenes/bazaarBetwixtRoom.js';
 import { emoteText } from './chatCommands.js';
-import { ownGroundPose } from '../rp/groundPoseHost.js';   // RP5: sitting on the ground and kneeling
+import { ownGroundPose } from '../rp/groundPoseHost.js';
+import { portraitNode } from '../rp/rpPortrait.js';   // RP7: the inspect window's portrait   // RP5: sitting on the ground and kneeling
 import { createHeartbeat, whileLive } from './heartbeat.js';
 import { createPageWindow, pageView } from '../ui/pageWindow.js';
-import { createProfileWindow, profileView } from '../ui/profileWindow.js';
+import { createProfileWindow, profileView, setProfilePortrait } from '../ui/profileWindow.js';
 import {
   createRenownTracker, renownAnswer, renownFoeLevel, renownReportSoon, setRenownKillHandler,
 } from './renownTracker.js';
@@ -713,6 +714,7 @@ export function createOnlineWorld(shared) {
         chatSend('local', emoteText(verb, who) ?? '', 'local', { me: true });
       },
     });
+    setProfilePortrait((peerId, doc) => portraitNode(doc, shared.online?.peers?.get?.(peerId)?.look ?? null, (look) => shared.remotePlayers?.portrait(look) ?? Promise.resolve(null)));   // RP7
     shared.profileWin = createProfileWindow({
       doc: document, win: globalThis,
       canOpen: socialMenuCanOpen,

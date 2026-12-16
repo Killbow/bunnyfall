@@ -17,7 +17,7 @@ export async function rpRoutes({ request, env, nowS, origin, path, ctx, body, wh
     '/v1/rp/status': () => rpStatusSet(c, who.player, body),
     '/v1/rp/relation': () => rpRelation(c, who.player, body),
     '/v1/rp/report': () => rpReport(c, who.player, body),
-    '/v1/rp/looking': () => rpLooking(c),
+    '/v1/rp/looking': () => rpLooking(c, who.player),
     '/v1/rp/staff': () => rpStaff(c, who.player, env, body),
   }[path];
   if (!act) return no('not-found', 404, origin);

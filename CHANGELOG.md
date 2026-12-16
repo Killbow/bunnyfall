@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- Changed: Inspecting another player now opens on their story, with a picture of their character at the top; their stats and gear are on the Card tab.
+- Fixed: A player you blocked can no longer read your roleplay profile, and you no longer appear to them in the Looking for RP list.
 - New: Chairs, benches and thrones you place in your home can be sat on, by you and by your guests, the same way as the house's own chairs.
 - New: /sit and /kneel now pose your character for the players around you: they see you sitting on the ground or kneeling until you move, attack, cast, get hit or leave.
 - Fixed: Blocking a player now also hides their /contest challenges and results from you, including contests between two other people where one of them is someone you blocked.

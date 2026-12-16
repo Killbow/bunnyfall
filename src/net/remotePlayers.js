@@ -465,6 +465,11 @@ export class RemotePlayers {
     return p;
   }
 
+  /** RP7: a look's doll pixels for the inspect window's portrait (rp/rpPortrait.js), front only. */
+  portrait(look) {
+    return this.deps ? this._compose(this.deps, peerStubEntity(look), { context: 'town', background: false }) : Promise.resolve(null);
+  }
+
   async _composeDoll(look) {
     const { deps, renderer } = this;
     if (!deps || !renderer) return null;
