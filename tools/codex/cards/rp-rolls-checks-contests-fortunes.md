@@ -24,6 +24,7 @@ invariants:
   - "Stats travel as an index: the 8 attributes (STAT_KEYS_ORDER) then the 35 skills in SKILLS order. Reordering either list breaks old clients."
   - "1-5 always succeeds, 96-100 always fails. A contest ranks critical success > success > failure > critical failure, then the margin (target - roll); equal is a stand-off."
   - "A contest is stored on the room (`_rpContests`, one per challenger, RP_CONTESTS_MAX = 64) for RP_CONTEST_MS = 60 s; only the one asked can answer; a refusal goes to the challenger alone."
+  - "The relay stamps account ids on contest frames: `sub` (challenger) and `bsub` (the one asked) on ask and res, `sub` on no. A client that blocked either side shows nothing (RP1 D3; tools/rpBlock.test.mjs, tools/rpBlockRelayProbe.mjs)."
   - "Fortunes: FORTUNE_PRICE = 10 gold, one spread per in-game day per character, saved under mod vendor RpFortunes. Fortunes have no effect on play."
 traps:
   - "The `rpr` frame needs relay world282 (RP_ROLL_RELAY_MIN): an older relay closes the socket on it, so the client sends only when `rprOk`."

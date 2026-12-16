@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-16
+
+- Fixed: Blocking a player now also hides their /contest challenges and results from you, including contests between two other people where one of them is someone you blocked.
+
 ## 2026-12-15
 
 - New: You can raise your shield. Hold the Guard key (the mouse's back side button; change it in Controls) with a shield and your weapon drawn. A raised shield takes most of a blow, but holding it tires you, and heavy blows can break your guard for a moment. Raise it just before a blow lands to parry: the blow does nothing and the attacker is staggered. The red hatched attacks cannot be parried. Two bars beside the crosshair show the guard is up.
