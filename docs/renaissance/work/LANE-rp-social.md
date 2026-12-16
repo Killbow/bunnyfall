@@ -10,3 +10,22 @@ Branch `claude/lane-rp-social`. Items RP1 D3, RP5, RP6, RP7, RP9, RP10 (see ROAD
 | RP7 | done | Server: `rpRead` answers `rp-none` to an account the owner blocked (the same answer as no profile, by id or by name) and `rpLooking` leaves such profiles out (`server-account/src/rpProfile.js`, route passes the reader). `tools/rpProfileBlock.test.mjs` over every migration in node's SQLite (fails without the fix). Window: opens on Story (first tab) when there is one, and a portrait of the peer's 2D doll heads the card (`src/rp/rpPortrait.js`, `RemotePlayers.portrait`, `setProfilePortrait`). `tools/inspectWindow.test.mjs` (both mutations caught); `tools/inspectWindowShot.mjs` draws the real doll into the window in Chromium. | The window is still hand-built rather than from the kit (unchanged; uiCheck passes). A reader's own block does not hide the profile from them (their choice to look). The 3D figure is not drawn (2D doll only). Needs an account-service deploy. |
 | RP9 | done (the window not yet seen in a browser) | `kind` (adventure, event) and `starts` on board notes: law in `src/net/boardLaw.js` (`NOTE_KINDS`, `noteWords` with the clock, `noteStartsIn`), additive migration `0267_board_listings.sql`, `pinNote` and `noteView` in `server-account/src/board.js`, client `pin` passes them, the notice window shows a category tag and "Starts in ..." on the card and the date on the note, and the pin form has Listing and Starts fields. `tools/boardListings.test.mjs` (law and `pinNote`/`readBoard` over every migration; mutations of the service and the start bound caught). Against the real account service in workerd (migrations applied): a listing pins and reads back with kind and start, a start past the note's life is refused with `bad-note-start`. | Not tied to Storyforge adventures yet (no adventure id on the note). Festivals and beacons still start now only. Migration number 0267 may clash in number with another lane's; the names differ. Needs an account-service deploy. |
 | RP10 | done (staff page not opened in a browser) | Report kinds book, note, poi, adventure (`src/net/safety/contentReportLaw.js`) on the existing `written_reports` table; books and notes still report through `reportWritten`, so their auto-hide is unchanged (no policy change). Route `/v1/written/content/report` (player) and staff panel routes `/v1/staff/content` (queue) and `/v1/staff/content/act` (unpublish, restore, dismiss) inside `staffRoute`, each act in `staff_audit` (`server-account/src/contentReports.js`); a Content reports page in `staff.html`. Unpublishing a POI clears its live revision and moves the feed on; bringing it back is an approver's revision. `tools/contentReports.test.mjs` (every migration; 6 mutations caught). Real service: the player route answers ok, the staff routes ask for a staff session, an unlisted path is 404. | No in-game button for reporting a POI (POIs are staff-built today) or an adventure (none exist yet; the report is accepted, unpublish answers `content-unsupported`). Needs an account-service deploy. |
+
+## Test status (2026-12-16)
+
+Full suite with ARENA2_PATH: 3465 tests, 3461 pass, 4 fail before the last fix. One was this lane's (`staffPanelFormat`:
+the new audit acts lacked panel words; fixed in 58c2c79a and passing). The other three are the known wall-clock
+flakes under 8-way load (`cavernBudget` two tests, `royalRelay.test.mjs:180`); `royalRelay` passes alone.
+`npm run check` passes.
+
+## Not done, and open questions
+
+- Browser checks inside the running game: `/sit` and `/kneel` end to end in two browser clients, a placed chair
+  pressed in an owned home with a guest watching (RP6's stated verification), the notice window's listing fields and
+  the staff Content reports page. No probe seams exist for decorating, and a full online boot in software GL is slow;
+  the evidence instead is node tests, the real relay with real client sessions (RP1 D3, RP5), the real account
+  service in workerd (RP9, RP10 routes) and Chromium shots of the components (RP5 2D form, RP7 window).
+- Deploys: relay (RP1 D3, RP5 `gp`) and account service (RP7, RP9 migration 0267, RP10).
+- No owner question was needed: no policy, data or combat decision was taken. Choices made: a blocked reader of a
+  profile gets the same answer as for no profile; a POI unpublished by a moderator returns only through an approver's
+  revision; adventure reports are accepted but cannot be unpublished until adventures are stored.
