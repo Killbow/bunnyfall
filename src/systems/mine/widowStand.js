@@ -10,6 +10,7 @@ import { createWidowMining } from './widowMining.js';
 import { createWidowBar, WIDOW_BAR_TEXT } from '../../ui/widowBar.js';
 import { createProfHud } from '../../ui/profHud.js';
 import { WIDOW_AUDIO } from '../../audio/widowAudio.js';
+import { playWidowSound } from '../../audio/widowSounds.js';
 import { WIDOW, WIDOW_PARTS } from '../../net/mine/mineWidowLaw.js';
 import { t } from '../../ui/textManager.js';
 import { getPref } from '../../ui/uiPrefs.js';
@@ -35,7 +36,7 @@ function aimAt(/** @type {number[]} */ eye, /** @type {number[]} */ at, /** @typ
  */
 export function createWidowStand({ renderer, ctx, layout, say, send, hurt = null, pickHeld = null, dollDeps = null, audio = WIDOW_AUDIO, hud = undefined, doc = globalThis.document, clock = () => Date.now() }) {
   const bar = doc?.body ? createWidowBar({ doc }) : null;
-  const host = createWidowHost({ renderer, ctx, layout, say, hurt: (d, dir, k) => hurt?.(d, dir, k), audio, clock, bar, deps: dollDeps });
+  const host = createWidowHost({ renderer, ctx, layout, say, hurt: (d, dir, k) => hurt?.(d, dir, k), audio, clock, bar, deps: dollDeps, sound: (k) => { playWidowSound(k); } });
   const actHud = hud !== undefined ? hud : doc?.body ? createProfHud({ doc }) : null;
   // the key's name for the ring's line, read from the bindings on a page (the input modules stay out of node's tests)
   let keyWord = () => '';

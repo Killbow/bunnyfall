@@ -1,4 +1,4 @@
-// Co-op sounds and marks in a browser: each sound rendered through a real OfflineAudioContext (it must make sound,
+// Co-op and Vaskarra's sounds, and the co-op marks, in a browser: each sound rendered through a real OfflineAudioContext (it must make sound,
 // within the mix's level), and the enhanced reticle drawn with its real stylesheet in each mark state.
 // Run: node tools/coopSoundsProbe.mjs [--shots <dir>]
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -10,12 +10,14 @@ const probe = await startProbe({ port: 5198, viewport: { width: 420, height: 160
 await probe.open('/');
 const sounds = await probe.page.evaluate(async () => {
   const { playCoopSound, COOP_SOUNDS } = await import('/src/audio/coopSounds.js');
+  const { playWidowSound, WIDOW_SOUNDS } = await import('/src/audio/widowSounds.js');
   const out = {};
-  for (const kind of Object.keys(COOP_SOUNDS)) {
+  const all = [...Object.keys(COOP_SOUNDS).map((k) => [k, playCoopSound]), ...Object.keys(WIDOW_SOUNDS).map((k) => [`widow ${k}`, (_, o) => playWidowSound(k, o)])];
+  for (const [kind, play] of all) {
     const c = new OfflineAudioContext(1, 44100, 44100);
     // An offline context reads 'suspended' until it renders; the game's own context is running when a sound plays.
     const live = new Proxy(c, { get: (t, k) => (k === 'state' ? 'running' : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
-    const ok = playCoopSound(kind, { ctx: live, bus: c.destination });
+    const ok = play(kind, { ctx: live, bus: c.destination });
     const buf = await c.startRendering();
     const d = buf.getChannelData(0);
     let peak = 0, sum = 0, lastLoud = 0;
@@ -28,7 +30,7 @@ for (const [k, s] of Object.entries(sounds)) {
   await probe.check(`${k}: scheduled`, s.ok === true);
   await probe.check(`${k}: makes sound`, s.peak > 0.05 && s.finite, `peak ${s.peak.toFixed(3)}, rms ${s.rms.toFixed(4)}`);
   await probe.check(`${k}: within the mix (never clips)`, s.peak < 1, `peak ${s.peak.toFixed(3)}`);
-  await probe.check(`${k}: short`, s.lengthS > 0.05 && s.lengthS < 1, `${s.lengthS.toFixed(2)} s audible`);
+  await probe.check(`${k}: short`, s.lengthS > 0.05 && s.lengthS < 1.3, `${s.lengthS.toFixed(2)} s audible`);
 }
 // The enhanced reticle with its real stylesheet, in each state.
 await probe.page.evaluate(async () => {

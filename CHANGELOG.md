@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-16
+
+- Changed: Vaskarra, the cavern boss, now warns before she strikes. While she winds up, the line of her charge is marked on the ground all the way to the wall, and where she spits a circle shows where it will land; both follow your Danger colors setting. She growls as she winds up, the floor rumbles when she charges, her spit hisses as it leaves her and splats where it lands.
+
 ## 2026-12-15
 
 - New: Co-op moves have their own sounds: a whoosh when someone is thrown, a springy thump for a springboard, and a shield clang when your shield takes a blow for a party member. Marks around the crosshair show when a party member's shield is covering you (a bar above), when yours covers them (a bar below), and when a crouching party member is ready to leap off (a gold arrow: jump now).
