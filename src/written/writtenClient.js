@@ -39,6 +39,8 @@ export const writtenApi = Object.freeze({
   takeNote: (/** @type {number} */ id) => post('/v1/notes/take', { id }),
   removeNote: (/** @type {number} */ id) => post('/v1/notes/remove', { id }),
   reportNote: (/** @type {number} */ id) => post('/v1/notes/report', { id }),
+  /** RP10: a book, note, POI or adventure, to the moderators' queue (server-account/src/contentReports.js). */
+  reportContent: (/** @type {'book'|'note'|'poi'|'adventure'} */ kind, /** @type {number|string} */ id) => post('/v1/written/content/report', { kind, id }),
   rumours: (/** @type {number} */ region, /** @type {string|null} */ character) => post('/v1/rumours', { region, ...(character ? { character } : {}) }),
   optOut: (/** @type {string} */ character, /** @type {boolean} */ out) => post('/v1/rumours/optout', { character, out }),
 });

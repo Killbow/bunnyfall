@@ -102,7 +102,7 @@ export function rumourRowOk(r) {
 // Every route this piece serves (server-account/src/routes/writtenRoutes.js).
 export const WRITTEN_ROUTES = Object.freeze([
   '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy',
-  '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide',
+  '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide', '/v1/written/content/report',
   '/v1/notes/here', '/v1/notes/leave', '/v1/notes/take', '/v1/notes/report', '/v1/notes/remove',
   '/v1/rumours', '/v1/rumours/optout',
 ]);

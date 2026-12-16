@@ -224,7 +224,7 @@ export const ROUTES = new Set([
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service', '/v1/counter/shift', '/v1/counter/clerk', '/v1/counter/stall',
   '/v1/bards/service',
-  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide',   // WRITTEN WORLD (written.js)
+  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide', '/v1/written/content/report',   // WRITTEN WORLD (written.js); RP10 content reports (contentReports.js)
   '/v1/notes/here', '/v1/notes/leave', '/v1/notes/take', '/v1/notes/report', '/v1/notes/remove', '/v1/rumours', '/v1/rumours/optout',
   '/v1/account/insignia', '/v1/account/aura',
   '/v1/broker/settle',
@@ -333,6 +333,7 @@ export const ROUTES = new Set([
   '/v1/staff/cases', '/v1/staff/case', '/v1/staff/claim', '/v1/staff/release', '/v1/staff/strikes',
   '/v1/staff/mute', '/v1/staff/ban', '/v1/staff/unban', '/v1/staff/dismiss',
   '/v1/staff/banned',
+  '/v1/staff/content', '/v1/staff/content/act',   // RP10: the content report queue and its acts (contentReports.js)
   '/v1/staff/notes', '/v1/staff/notes/add', '/v1/staff/watch', '/v1/staff/watch/add', '/v1/staff/watch/remove', '/v1/staff/watch/events',
   '/v1/staff/settings', '/v1/staff/settings/save', '/v1/staff/notice', '/v1/staff/notices', '/v1/staff/notice/remove', '/v1/staff/board/reported', '/v1/staff/board/moderate',
   '/v1/staff/market/reported',

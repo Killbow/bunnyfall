@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- New: Moderators have one list of reported player books, notes, places and adventures, and can take one down, put it back or dismiss the reports.
 - New: A note on a town notice board can be listed as an Adventure or an Event, with a start time. The board shows the category and how long until it starts.
 - Changed: Inspecting another player now opens on their story, with a picture of their character at the top; their stats and gear are on the Card tab.
 - Fixed: A player you blocked can no longer read your roleplay profile, and you no longer appear to them in the Looking for RP list.

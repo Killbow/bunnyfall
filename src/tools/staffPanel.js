@@ -20,6 +20,7 @@ import './staff/pages/home.js';
 import './staff/pages/chars.js';
 import './staff/pages/events.js';
 import './staff/pages/moderation.js';
+import './staff/pages/contentReports.js';   // RP10
 import './staff/pages/inbox.js';
 import './staff/pages/notices.js';
 import './staff/pages/moments.js';

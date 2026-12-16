@@ -6,6 +6,7 @@ import { mintId, mintSecret, hashSecret, displayName, overRate, clearRate, overA
 import { isDeveloper, canModerate, handleList, developerHandles, moderatorHandles, staffSuspended, TIER_LISTS, MOD_TIERS } from './titles.js';
 import { isBanned, pushLaw, staffCutOrder } from './sanctions.js';
 import { staffCases, CASE_ROUTES } from './staffCases.js';
+import { staffContent, CONTENT_ROUTES } from './contentReports.js';
 import { staffDesk, DESK_ROUTES } from './staffDesk.js';
 import { staffPlayers, PLAYER_ROUTES } from './staffPlayers.js';
 import { staffPanelDesk, PANEL_ROUTES } from './staffPanelDesk.js';
@@ -346,6 +347,7 @@ export async function staffRoute(ctx, env, path, body, { ip, token }) {
   }
 
   if (CASE_ROUTES.includes(path)) return staffCases(ctx, env, path, body, who, audit);
+  if (CONTENT_ROUTES.includes(path)) return staffContent(ctx, env, path, body, who, audit);   // RP10: reports on books, notes, POIs, adventures
   if (DESK_ROUTES.includes(path)) return staffDesk(ctx, env, path, body, who, audit);
   if (PLAYER_ROUTES.includes(path)) return staffPlayers(ctx, env, path, body, who, audit);
   if (PANEL_ROUTES.includes(path)) return staffPanelDesk(ctx, env, path, body, who, audit);

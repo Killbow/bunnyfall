@@ -116,6 +116,7 @@ export function detailWords(d) {
 export const WORDS = Object.freeze({
   'staff-login': 'Wrong handle or password, or this account is not staff.', rate: 'Too many tries. Wait a minute.', offline: 'The server could not be reached.',
   'staff-admin': 'Only an Admin can do that.', 'staff-owner': 'Only the owner can do that.', 'staff-session': 'Signed out. Sign in again.', 'staff-session-lapsed': 'Signed out after a while idle. Sign in again.',
+  'content-reapprove': 'A POI comes back only through an approved revision.', 'content-unsupported': 'Adventures cannot be unpublished yet.',
   'no-player': 'No such player.', ambiguous: 'More than one guest has that name.', 'no-data': 'No save data there.', 'bad-query': 'Only one SELECT.',
   'staff-reason': 'Pick a reason.', 'staff-note': 'Write a note: it goes in the audit log.', seq: 'Their save changed meanwhile. Try again.', body: 'Something in the form is missing or wrong.',
   'no-realm-character': 'No such character.', 'staff-self': 'Not on yourself.', 'not-found': 'The server does not know this yet (restart the account service).',
