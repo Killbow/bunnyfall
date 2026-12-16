@@ -2460,7 +2460,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);
   const landmarkFar = landmarkSites ? createLandmarkFar({ renderer, state, built, sites: () => landmarkSites.now(), height: landmarkHorizon }) : null;   // WILD LANDS PART 4: seen from afar
-  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
+  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame, outdoors: () => (modes?.mode ?? 'exterior') === 'exterior', say: (text) => tvSay(text, 6) }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens, the rest spots' Info
   const {
     ARRIVAL_LIFT, ARRIVAL_REACH, OBSTRUCTED_ABOVE, _sceneCache, _streamedLanding, anchorLanding, boardOrDisembark,
     loadingLineNow, loadingPlaceNow, placeHere, positionPlayerAtLocationEntrance, shipPermanentScenes,

@@ -13,6 +13,8 @@ files:
   - src/world/landmarks/landmarkFar.js
   - src/world/landmarks/landmarkMarks.js
   - src/world/landmarks/landmarkMoods.js
+  - src/world/landmarks/landmarkRestInfo.js
+  - src/world/landmarks/landmarkLore.js
   - src/render/landmarkArt.js
   - src/world/pixelBuild.js
   - src/scenes/world.js
@@ -24,11 +26,11 @@ related:
   - wild-lands-rock-formations
 invariants:
   - "A landmark is pure and deterministic: its site (id, pixel) seeds the generator, so every client builds the same bytes."
-  - "Marks are per character, saved as { id: day } under the mod save vendor `Landmarks`; there is no tally export."
+  - "Marks are per character, kept in the discovery store (kind landmark, card discovery-store); the old `Landmarks` { id: day } record folds in on restore and is still written. There is no tally export."
 traps:
   - "Materials are archive 9303 (record = MAT); the flame (6) is emissive. Stones reuse the formation archive 9302, so the switch uploads formation art even with rock paint off."
   - "Past 0.9 x WORLD_FAR the coarse twin draws through a far lens at depthRange(1, 1) after the ring: the ring writes no depth, so `hiddenByLand` walks the horizon to hide it behind hills."
-  - "Built pixels carry `landmarks` (site, seat y, meta) for the moods; the near copy replaces the far one once built."
+  - "Built pixels carry `landmarks` (site, seat y, meta, the rest spot's fire) for the moods and the rest spot's Info target (landmarkRestInfo.js); the near copy replaces the far one once built."
 dfu: []
 tags:
   - wild-lands
