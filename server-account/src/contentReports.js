@@ -12,6 +12,7 @@ import { contentKindOk, contentIdOk, contentActOk, CONTENT_REPORTS_SHOWN } from 
 export const CONTENT_REPORT_ROUTE = '/v1/written/content/report';
 export const CONTENT_ROUTES = Object.freeze(['/v1/staff/content', '/v1/staff/content/act']);
 const OPS_MAX = 60, OPS_WINDOW_S = 600;
+const AUDIT_ACT = Object.freeze({ unpublish: 'content-unpublish', restore: 'content-restore', dismiss: 'content-dismiss' });
 
 /** A player reports a thing. @param {{ db: any, nowS: number }} ctx @param {any} player @param {{ kind?: unknown, id?: unknown }} body */
 export async function reportContent(ctx, player, { kind, id } = {}) {
@@ -63,7 +64,7 @@ export async function staffContent(ctx, _env, path, body, _who, audit) {
   const hide = act === 'unpublish' ? 1 : 0;
   if (kind === 'book' || kind === 'note') {
     const table = kind === 'book' ? 'written_books' : 'world_notes';
-    const steps = [db.prepare(`UPDATE ${table} SET hidden = ? WHERE id = ?`).bind(hide, id), audit(`content-${act}`, target)];
+    const steps = [db.prepare(`UPDATE ${table} SET hidden = ? WHERE id = ?`).bind(hide, id), audit(AUDIT_ACT[act], target)];
     if (kind === 'book' && hide) steps.push(db.prepare('DELETE FROM rumours WHERE src = ?').bind(`book:${id}`));
     if (!hide) steps.push(clear);
     const [r] = await db.batch(steps);

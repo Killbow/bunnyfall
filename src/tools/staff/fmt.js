@@ -65,6 +65,7 @@ export const NOISE_KEYS = Object.freeze(['next', 'cursor', 'keyId', 'li', 'i', '
 export const ACT_WORDS = Object.freeze({
   login: 'signed in', logout: 'signed out', storyteller: 'lent the storyteller tools', 'moment-clear': 'cleared a shared moment', refused: 'was refused', 'chars-read': 'opened the character list', 'player-read': 'looked at a player',
   'players-search': 'searched players', 'devices-read': 'looked at devices', 'signout-all': 'signed a player out everywhere', rename: 'renamed',
+  'content-unpublish': 'unpublished reported content', 'content-restore': 'restored reported content', 'content-dismiss': 'dismissed content reports',
   mute: 'muted', ban: 'banned', unban: 'unbanned', dismiss: 'dismissed a report', claim: 'took a report', release: 'let go of a report',
   freeze: 'froze', unfreeze: 'unfroze', 'freeze-push': 'pushed a freeze to the game', 'freezes-read': 'looked at frozen players',
   'note-add': 'added a note', 'notes-read': 'read notes', 'watch-add': 'started watching', 'watch-remove': 'stopped watching', 'watch-read': 'read the watch list',
