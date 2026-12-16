@@ -731,6 +731,8 @@ export function validFoeRecord(r) {
   if (r.rt !== undefined) { if (!Number.isInteger(r.rt) || r.rt < 0 || r.rt > FOE_SEQ_MAX) return null; out.rt = r.rt; }
   if (r.rb !== undefined) { if (!Number.isInteger(r.rb) || r.rb < FOE_BLOWS_MIN || r.rb > FOE_BLOWS_MAX) return null; out.rb = r.rb; }
   if (r.lr !== undefined) { if (typeof r.lr !== 'string' || !LIVING_ID_RE.test(r.lr)) return null; out.lr = r.lr; }
+  // E4: Sifrit's beat (systems/sifrit/sifritBeat.js validBeat): step, start on the shared clock mod 2^30, seed, flags 0-3.
+  if (r.sd !== undefined) { const v = r.sd; if (!Array.isArray(v) || v.length !== 4 || !v.every(Number.isInteger) || v[0] < 0 || v[0] > 1e6 || v[1] < 0 || v[1] >= 2 ** 30 || v[2] < 0 || v[2] > 0xffffffff || v[3] < 0 || v[3] > 3) return null; out.sd = [v[0], v[1], v[2], v[3]]; }
   return out;
 }
 

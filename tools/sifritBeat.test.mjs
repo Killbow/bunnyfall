@@ -7,6 +7,7 @@ import { createSifritDirector } from '../src/systems/sifrit/sifritDirector.js';
 import { beatWire, validBeat, beatTime, beatAgo, stepAims, BEAT_T_MOD, BEAT_FRESH_S } from '../src/systems/sifrit/sifritBeat.js';
 import { resetBlows } from '../src/ai/foeBlows.js';
 import { SIFRIT_ID } from '../src/systems/sifrit/sifritLaw.js';
+import { validFoeRecord } from '../src/net/wire.js';
 
 const DT = 0.05;
 const SHARED0 = BEAT_T_MOD - 30000;   // the shared clock wraps on the wire during the fight
@@ -45,9 +46,9 @@ function court({ seconds = 140, lagMs = 120, synced = true, joinAt = 0, stopAt =
   for (let s = SHARED0; s < SHARED0 + seconds * 1000; s += DT * 1000) {
     const sm = s % BEAT_T_MOD;
     A.frame(s);
-    // the owner's record: the beat in its wire form, delivered `lagMs` later
+    // the owner's record: the beat in its wire form, delivered `lagMs` later through the client's door (validFoeRecord)
     if (s < SHARED0 + stopAt * 1000 && A.entity.sifritBeat) wire.push([s + lagMs, beatWire(A.entity.sifritBeat)]);
-    while (wire.length && wire[0][0] <= s) { const [, w] = wire.shift(); const b = validBeat(w); if (b && s >= SHARED0 + joinAt * 1000) B.entity.sifritBeat = { ...b, heard: B.local() }; }
+    while (wire.length && wire[0][0] <= s) { const [, w] = wire.shift(); const b = validBeat(validFoeRecord({ i: 1, t: SIFRIT_ID, h: 100, sd: w })?.sd); if (b && s >= SHARED0 + joinAt * 1000) B.entity.sifritBeat = { ...b, heard: B.local() }; }
     if (s >= SHARED0 + joinAt * 1000) B.frame(s);
     if (s > SHARED0 + 70000) A.entity.health = 300;   // hurt, then Twisted Iron; her health reaches the follower's copy late
     if (s > SHARED0 + 70000 + healthLagMs) B.entity.health = 300;
@@ -61,6 +62,8 @@ test('the beat crosses the wire whole and the start reads back across the wrap',
   const b = { n: 7, t: beatTime(BEAT_T_MOD + 1234), seed: 0xdeadbeef, flags: 3 };
   assert.deepEqual(validBeat(beatWire(b)), b);
   assert.equal(b.t, 1234);
+  assert.deepEqual(validFoeRecord({ i: 3, t: SIFRIT_ID, sd: beatWire(b) }).sd, beatWire(b), 'the foe record keeps it');
+  assert.equal(validFoeRecord({ i: 3, t: SIFRIT_ID, sd: [0, 0, 0, 9] }), null);
   for (const bad of [null, [1, 2, 3], [1, 2, 3, 4.5], [-1, 0, 0, 0], [0, BEAT_T_MOD, 0, 0], [0, 0, 2 ** 32, 0], [0, 0, 0, 4], ['1', 0, 0, 0]]) assert.equal(validBeat(bad), null, JSON.stringify(bad));
   assert.ok(Math.abs(beatAgo(BEAT_T_MOD - 500, BEAT_T_MOD + 1500) - 2) < 1e-9, 'two seconds ago, across the wrap');
   assert.ok(Math.abs(beatAgo(1000, 500) + 0.5) < 1e-9, 'half a second from now');
