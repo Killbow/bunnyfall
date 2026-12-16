@@ -26,7 +26,7 @@ import { staffBossSpawnAt, staffBossKind, STAFF_BOSS_TRY_GAP_MS } from './staffB
 import { bossWhereWords } from './eventBossMark.js';
 import { promoteStaffBoss, promoteRaidLeader } from '../characters/eliteFoes.js';
 import { giveBossTraits, rollBossTraits } from '../characters/bossTraits.js';
-import { RAID_KIND_ORDER, raidKindOf, raidKindAsk, raidKindName, raidWavePlan, raidWaveAt, raidWaveLine, raidLeaderLine, raidLeaderName, raidLeaderOf, raidLeaderNameOf,
+import { RAID_KIND_ORDER, RAID_WARLORD_LEVEL, raidKindOf, raidKindAsk, raidKindName, raidWavePlan, raidWaveAt, raidWaveLine, raidLeaderLine, raidLeaderName, raidLeaderOf, raidLeaderNameOf,
   raidBearerFellLine, raidRefugeeSafeLine, raidRefugeeLostLine, raidHeldLine, raidObjectiveDetail, alongWay, wayLength,
   RAID_WAVE_BREATHER_S, RAID_WAVE_PACK_MIN, RAID_WAVE_PACK_MAX, RAID_WAVE_PACK_GAP_S, RAID_LEADER_TRAITS, RAID_LEADER_AGAIN_S,
   RAID_DEFEND_PACK_MAX, RAID_DEFEND_PACK_GAP_S, RAID_DEFEND_FROM_M, RAID_AIM_TICKS, RAID_REFUGEES, RAID_REFUGEES_HOLD, RAID_REFUGEE_PACE,
@@ -87,13 +87,17 @@ const rangeInt = (min, maxExclusive, random) => (maxExclusive <= min ? min : min
 const rangeFloat = (min, max, random) => min + random() * (max - min);
 
 // The roll is drawn before the party check, even for knights, so the random sequence matches the mod's
-// `ChooseEnemy`.
-export function chooseRaider(type, random = Math.random) {
+// `ChooseEnemy`. E5: the Warlord's 5% is an Orc Sergeant below RAID_WARLORD_LEVEL (`level`, the raid runner's
+// encounter level; an unknown level reads as 1). The same roll is drawn whatever the level.
+export function chooseRaider(type, random = Math.random, level = 1) {
   const roll = rangeInt(0, 100, random);
   if (type === 0) return MOBILE_TYPES.Knight;
   if (type === 1) return roll < 50 ? MOBILE_TYPES.Rogue : roll < 80 ? MOBILE_TYPES.Thief : MOBILE_TYPES.Burglar;
-  return roll < 70 ? MOBILE_TYPES.Orc : roll < 95 ? MOBILE_TYPES.OrcSergeant : MOBILE_TYPES.OrcWarlord;
+  const warlord = (Number(level) || 1) >= RAID_WARLORD_LEVEL;
+  return roll < 70 ? MOBILE_TYPES.Orc : roll < 95 || !warlord ? MOBILE_TYPES.OrcSergeant : MOBILE_TYPES.OrcWarlord;
 }
+/** The raid runner's encounter level (the host's; 1 when it gives none). */
+const raidLevel = () => { const l = Number(host().encounterLevel?.()); return Number.isFinite(l) && l > 0 ? l : 1; };
 
 /**
  * Only the base game rows (`baseLocationCount`) count: a world-data mod can append rows on one client and break the
@@ -508,7 +512,7 @@ export function raidFrame(dt = 0) {
     scheduleNextSpawn(raid.type);
     const standing = liveRaiders(raidKey(raid)).length;
     if (standing < MAX_RAID_ENEMIES && !raidBeaten(raid)) {
-      spawn(raid, 'raider', chooseRaider(raid.type, rnd()));
+      spawn(raid, 'raider', chooseRaider(raid.type, rnd(), raidLevel()));
       if (muster.gathering(raid)) _nextSpawnIn = MUSTER_GATHER_STEP_S;
       return 'raider';
     }
@@ -596,7 +600,7 @@ function sayObjective(raid, w) {
   const kind = RAID_KIND_ORDER[w[0]], town = raid.locationName;
   if (kind === 'waves' && w[1] > was[1]) {
     const plan = raid.plan ??= raidWavePlan(raid.attackAmount);
-    say(w[1] < plan.sizes.length ? raidWaveLine(w[1] + 1, plan.sizes.length, town) : raidLeaderLine(raidLeaderName(raid.type), town), raid);
+    say(w[1] < plan.sizes.length ? raidWaveLine(w[1] + 1, plan.sizes.length, town) : raidLeaderLine(raidLeaderName(raid.type, raidLevel()), town), raid);
   }
   if (kind === 'defend' && w[2] === 1 && was[2] !== 1) say(raidBearerFellLine(town), raid);
   if (kind === 'escort') {
@@ -649,7 +653,7 @@ function kindPackStep(raid, room, min, max, gapS, near = undefined) {
   if (!o) { _nextSpawnIn = 1; return 'idle'; }
   pack.left--;
   _nextSpawnIn = pack.left > 0 ? STAFF_PACK_STEP_S : gapS;
-  spawn(raid, 'raider', chooseRaider(raid.type, rnd()), o, pack);
+  spawn(raid, 'raider', chooseRaider(raid.type, rnd(), raidLevel()), o, pack);
   return 'raider';
 }
 
@@ -671,7 +675,7 @@ function wavesStep(raid, dt) {
     if (_live.some((e) => e.key === key && e.leader && !e.foe.dead) || puppets.some((p) => p.entity?.raidLeader)) return 'idle';
     if (!stalled && (liveRaiders(key).length || puppets.length)) return 'idle';
     _nextSpawnIn = RAID_WAVE_PACK_GAP_S; o.stall = 0;
-    spawn(raid, 'leader', raidLeaderOf(raid.type), { ...(staffBossPlace() ?? {}), min: RAID_SPAWN_MAX_DISTANCE / 2, max: RAID_SPAWN_MAX_DISTANCE, los: false });
+    spawn(raid, 'leader', raidLeaderOf(raid.type, raidLevel()), { ...(staffBossPlace() ?? {}), min: RAID_SPAWN_MAX_DISTANCE / 2, max: RAID_SPAWN_MAX_DISTANCE, los: false });
     return 'leader';
   }
   if (_nextSpawnIn > 0) return 'idle';

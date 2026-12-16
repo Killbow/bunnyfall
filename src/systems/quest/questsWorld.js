@@ -50,6 +50,7 @@ import { marksOn } from '../../ui/questMarks.js';
 import { mountWindow } from '../../ui/notify.js';
 import { music } from '../../audio/music.js';
 import { PLAYED_STEP_MAX_SECONDS } from './clock.js';
+import { wildEncounterLevel } from '../../characters/wildLevel.js';
 import { playerEntity, surfacePlayer } from '../../characters/playerEntity.js';
 import { playCry as playStaffCry } from '../../tools/staffCries.js';
 import { politicClaimed } from '../../worldEvents/gateSite.js';
@@ -402,6 +403,7 @@ export function createQuestsWorld(shared) {
     regionName: (r) => REGION_NAMES[r] ?? String(r),
     townHere: (outdoors) => ((shared.modes?.mode ?? 'exterior') !== 'exterior' ? null : outdoors || (_musicInLocationRect() ? _questLoc() : null)),
     playerPixel: () => playerTravelPixel(),
+    encounterLevel: () => wildEncounterLevel(playerEntity),   // E5: the level raiders stand at (exteriorFoes spawnFoe's own)
     standRaider: (mobileType, at) => standLooseFoe({
       collider, feet: at?.at ?? at?.near ?? enchantFeet(), yawRad: cam.yaw, fovDegrees: fieldOfView() * 180 / Math.PI, foes: exteriorFoePool(),
       spawn: (mt, pos, o) => exteriorFoes.spawnFoe(mt, pos, { yaw: o.yawRad, loose: true, transient: true }),

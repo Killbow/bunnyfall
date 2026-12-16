@@ -46,7 +46,7 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | F3 | Active defence (D-3 b): a held shield guard (more reduction, fatigue cost, poise damage to the guard) and a short timed parry that staggers the attacker; no directional guard | done (2026-12-15; `tools/shieldGuard.test.mjs`, `tellDuel --guard`; puppet parry held by its owner, `tools/puppetParry.test.mjs`) | E1, E2 | A guard and a parry each change the outcome of a telegraphed blow; online, the defender's client decides its own guard as it decides puppet blows today | design note first, then `tellDuel` cases |
 | E3 | FOES-07: Vaskarra ground marks and sounds for charge and spit | done (2026-12-16; `tools/widowCues.test.mjs`, browser draw in `tools/dangerPaletteProbe.mjs`) | - | The charge line and spit area are drawn before damage | mine probe screenshot |
 | E4 | FOES-06: seeded Sifrit director and the other players' positions | design | - | Two clients agree on Sifrit's next move | two-client probe |
-| E5 | FOES-08 (D-7 a): raid species and leader by encounter level | ready | - | A level-3 party meets no elite Warlord | raid roll test across levels |
+| E5 | FOES-08 (D-7 a): raid species and leader by encounter level | done (2026-12-16; `tools/raidLevel.test.mjs` through the real raid runner) | - | A level-3 party meets no elite Warlord | raid roll test across levels |
 | E6 | Bestiary fight profiles keyed by creature id (`src/bestiary/profiles.js`), six archetypes | design | E1 | Brute, Duelist, Pack hunter, Caster, Swarm, Stalker each behave distinctly in `tellDuel` | harness report |
 
 ### Co-op combat moves (owner request 2026-12-15; design in [work/COOP-combat.md](work/COOP-combat.md))
