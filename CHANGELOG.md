@@ -11,6 +11,9 @@ the last release (scripts/changelogNotes.mjs).
 - New: The campfire at each landmark's rest spot can be pointed at and pressed: it tells you about the landmark. Privateer's Hold, Scourg Barrow, Orsinium, the Adamantine Tower and the Ruins of Cromwark now have a line of their own when you reach them.
 - Fixed: Spell effect tooltips now show for the controller's cursor, and on a touch screen a tap on an effect shows what it does for a few seconds. The enemy's trait tags work with the controller's cursor too.
 - Changed: The Abilities key now has a default key, Numpad 2. If you already use Numpad 2 for something else, it stays yours.
+- Fixed: With Reduced motion on, your shield no longer jolts when it takes a blow (you still hear it), and the low-health flicker never runs faster than a slow pulse, even with Screen flashes on Full.
+- Changed: The low-health flicker now starts at the same point where the health bar turns red (30% health) instead of at 40%. The faster flicker near death is unchanged.
+- Fixed: Fatigue and magicka damage from your spells on an enemy now say which they are ("7 fatigue", "9 magicka") instead of differing only by colour.
 
 ## 2026-12-15
 

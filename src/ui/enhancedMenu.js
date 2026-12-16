@@ -2162,7 +2162,7 @@ function portRowsInterface({ pause = false } = {}) {
 
 function spireAccessRows() {
   const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note2', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking. The view no longer kicks, sways or shakes when you are hit. Your system’s reduced-motion setting does the same.'));
-  const flashes = choiceRow('screenFlashes', t('menu.access.flashes.name', 'Screen flashes'), t('menu.access.flashes.note', 'The red flash when you are hit, the flicker at low health and the glow at the screen’s edge. Reduced keeps a dim flash and a slow flicker only; Off shows none of them.'),
+  const flashes = choiceRow('screenFlashes', t('menu.access.flashes.name', 'Screen flashes'), t('menu.access.flashes.note2', 'The red flash when you are hit, the flicker at low health and the glow at the screen’s edge. Reduced keeps a dim flash and a slow flicker only; Off shows none of them. With Reduced motion on, Full acts as Reduced.'),
     [['full', t('menu.access.flashes.full', 'Full')], ['reduced', t('menu.access.flashes.reduced', 'Reduced')], ['off', t('menu.access.flashes.off', 'Off')]]);
   if (flashes?.dataset) { flashes.dataset.opt = 'screenFlashes'; flashes.dataset.pref = 'screenFlashes'; }
   const palette = choiceRow('dangerPalette', t('menu.spire.palette.name', 'Danger colors'), t('menu.spire.palette.note', 'Colors used for incoming attack outlines, safe ground, and hazards.'),

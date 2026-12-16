@@ -43,4 +43,5 @@ tags:
 
 - **Landing a blow:** `holdHitStop(hitStopFor(...))` (`combat/hitStop.js`, no imports so the motor can read it), and a nod of the camera and the hands (`HIT_PITCH`, alternating `HIT_ROLL`, `HIT_HANDS`), heavier for a big share or a critical.
 - **Taking a blow:** the attacker's bearing (`blowBearing` from the player's feet and `lookDirection`) leans the view away and lights that screen edge (`hurtEdgeFlash`).
-- **Low health:** below `LOW_SHARE` (0.3) the edges pulse and a synthesized heartbeat plays, from `BPM_LOW` 64 to `BPM_DEATH` 118 (`ui/hurtEdge.js`, DOM layers, `z-index` 6).
+- **Low health:** below `LOW_SHARE` (0.3, `LOW_HEALTH_SHARE` in `ui/hudFlicker.js`, also where the health bar turns low and the slow flicker starts) the edges pulse and a synthesized heartbeat plays, from `BPM_LOW` 64 to `BPM_DEATH` 118 (`ui/hurtEdge.js`, DOM layers, `z-index` 6).
+- **Flashes:** Screen flashes (`ui/screenFlashes.js`) scales the red flash, the flicker and the edge's flash; Reduced motion caps Full at Reduced (at most 1 reversal a second).

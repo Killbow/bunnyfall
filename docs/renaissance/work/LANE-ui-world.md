@@ -44,3 +44,25 @@ the inventory and over the pause menu and presses Escape twice.
 
 Not covered by the probe: the event board (Equal), chat, social and conversations, which need the online world or
 someone to talk to.
+
+## Extra item: the validation lane's readability findings, checked on this branch (which has R1)
+
+| Finding | On this branch | Evidence |
+|---|---|---|
+| Reduced motion does not stop the camera kick | Covered by R1: every shake and weapon kick goes through `betterAmbience` `shakeOnce`, which returns early; technique and combat-feel kicks stop in `kickFx` | `tools/reducedMotion.test.mjs` "stops shakes, kicks and recoil" |
+| ... nor the shield recoil | **Was not covered** (R1 stopped the camera recoil, not the shield widget's jolt, on by default since F4). Fixed: `shieldWidget.js` plays the block's sound and does not move the shield | new test in `tools/reducedMotion.test.mjs` (mutation caught) |
+| ... nor shakes | Covered by R1 (`shakeOnce`) | same test |
+| ... nor the damage flash | By design the flash belongs to Screen flashes, not Reduced motion. Now Reduced motion caps Screen flashes Full at Reduced (dim flash, at most 1 flicker reversal a second); Off still draws none | new test (mutation caught); the setting's note says so |
+| The HUD CSS reads only the OS setting | Covered by R1: the motion mirror copies every reduced-motion rule under the in-game switch | `tools/reducedMotion.test.mjs` mirror test; `tools/hudReadProbe.mjs` in the browser |
+| No Screen flashes setting | Covered by R1 (Settings, Accessibility) | `tools/reducedMotion.test.mjs` |
+| Near-death flicker about 8.6 Hz full screen | Full (the default) is still Daggerfall Unity's flicker, measured at 15.7 reversals a second (about 7.8 Hz). Off draws nothing; Reduced, and now Full under Reduced motion, 1 reversal a second | flicker-rate tests in `tools/reducedMotion.test.mjs` |
+| Three low-health thresholds | **Partly covered**: R1 joined the bar and the hurt edge at 30%, but the flicker still started at 40%. Fixed: one `LOW_HEALTH_SHARE` (0.3) for bar, edge and the slow flicker; 20% stays the near-death tier | `tools/reducedMotion.test.mjs` one-line test (mutation caught) |
+| Fatigue and magicka drain numbers differ by colour only | **Was not covered.** Fixed: `foeDamageText` says "7 fatigue", "9 magicka"; health stays a bare number | `tools/spellDefenseFeedback.test.mjs` (mutation caught) |
+
+Open question for the owner: Screen flashes defaults to Full, so a player who has changed nothing still gets the
+classic flicker at about 7.8 Hz below 30% health (above the 3 Hz guideline). Recommendation: default to Reduced; it
+changes Daggerfall Unity's look, so it is the owner's call.
+
+Also found: `tools/cavernField.test.mjs` "a million samples" has a raw 1500 ms wall-clock ceiling without the
+`workClock` yardstick (T2). It failed once at 1553 ms while a browser probe ran beside the suite, and passes alone in
+343 ms. Not touched here.
