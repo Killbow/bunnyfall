@@ -108,7 +108,7 @@ combat (F1, F2, E3-E6, R2, co-op combat).
      - Build the four design notes; the numbers in L1 and L2 are for the owner to tune.
      - L5 follow-up: move the Starfall pieces Engine Fall still imports (`starfallPass`, `starModel`, `starfallHost` floor constants, `starSounds`) into Engine Fall and delete the rest.
      - R4: status tips by touch and pad.
-     - W2: should Cromwark elites respect the Renown gate? An owner question, added to DECISIONS.
+     - W2: should Cromwark elites respect the Renown gate? An owner question, D-17 in DECISIONS.
    - First-hour probe: not touched this session. Its two stale chargen expectations, the loot overlay and the travel map remain.
 
 1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
