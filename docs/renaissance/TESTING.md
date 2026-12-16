@@ -43,6 +43,7 @@ Probes that walk need `&play` in the address: `?shot` alone is the fly camera, w
 | `tools/dangerPaletteProbe.mjs` | The enemy telegraph pass compiles and draws each Danger colors palette and the Danger fill (reads pixels back; `--shots` saves one picture a palette) | 1 on failure |
 | `tools/coopSoundsProbe.mjs` | The co-op sounds rendered through a real OfflineAudioContext (heard, never clipping, short) and the enhanced reticle's co-op marks with the real stylesheet (`--shots` saves the picture) | 1 on failure |
 | `tools/tellDuel.mjs --tell --fights 100` | Enemy telegraph rates and outcomes in a headless duel harness | report |
+| `tools/twoClientProbe.mjs` | Two live clients in one party on `selfhost/start.mjs` (relay and accounts), in Privateer's Hold: E2 cast wind-ups on both peers, C3 springboard (and its control), C4 throw and its cool-down, C2 cover marks and a covered blow, F3 puppet parry held by its owner. `--only e2,c3,...`, `SHOTS=dir`; about 11 minutes. The harness is `tools/lib/twoClients.mjs` | 1 on failure |
 
 ## Unit tests added by this work
 

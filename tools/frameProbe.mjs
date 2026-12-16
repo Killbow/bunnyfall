@@ -149,8 +149,18 @@ async function runScene(browser, name) {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_CERT/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   const t0 = Date.now();
   await page.goto(`http://localhost:${PORT}${url}`);
-  // Indoors the modal frame returns before __shotReady is set, so the mode and the stream decide readiness.
-  await page.waitForFunction(() => window.__shotReady === true || (typeof window.__mode === 'function' && window.__mode() !== 'exterior' && typeof window.__streamIdle === 'function' && window.__streamIdle() && (window.__frame | 0) > 5), null, { timeout: 1200000, polling: 500 });
+  // Indoors the modal frame returns before __shotReady is set, so the mode and the stream decide readiness. Underground
+  // the exterior stream pauses with its queue still full (it never goes idle there), so a stream that has not moved for
+  // 100 frames counts as settled too.
+  await page.waitForFunction(() => {
+    if (window.__shotReady === true) return true;
+    if (typeof window.__mode !== 'function' || window.__mode() === 'exterior' || typeof window.__streamIdle !== 'function' || (window.__frame | 0) <= 5) return false;
+    if (window.__streamIdle()) return true;
+    const f = window.__frame | 0, w = window.__streamWait ??= { f, built: window.__builtCount?.() ?? null };
+    const built = window.__builtCount?.() ?? null;
+    if (built !== w.built) { w.f = f; w.built = built; }
+    return f - w.f >= 100;
+  }, null, { timeout: 1200000, polling: 500 });
   const tReady = Date.now();
   console.log(`  [${name}] ready after ${((tReady - t0) / 1000).toFixed(0)}s`);
   if (TUNING) console.log(`  [${name}] tuning ${JSON.stringify(await page.evaluate((t) => { const T = window.__DF_SHADOW_TUNING; if (!T) throw new Error('no __DF_SHADOW_TUNING on the page'); Object.assign(T, t); return T; }, TUNING))}`);
