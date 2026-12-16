@@ -5,9 +5,11 @@ import { cavernLayout } from '../src/net/mine/cavernLayout.js';
 import { cavernField } from '../src/world/mine/cavernField.js';
 import { meshCavern, CAVERN_TRI_BUDGET } from '../src/world/mine/cavernMesh.js';
 import { createRayGrid } from './cavernRay.mjs';
+import { slowdown, scaled } from './lib/workClock.mjs';
 
 const IDS = Array.from({ length: 6 }, (_, i) => (i * 15485863 + 101) % 1000000);
 const layouts = IDS.flatMap((id) => [1000, 1002].map((r) => cavernLayout(id, r)));
+const slowBefore = slowdown('wall');   // the yardstick, tools/lib/workClock.mjs
 const built = layouts.map((L) => {
   const field = cavernField(L), t0 = performance.now();
   const chunks = meshCavern(field);
@@ -66,7 +68,8 @@ test('within the triangle budget, and quick to mesh', () => {
   const counts = built.map((b) => tris(b.chunks)), times = built.map((b) => b.ms);
   console.log(`# triangles: max ${Math.max(...counts)}, mean ${Math.round(counts.reduce((a, b) => a + b, 0) / counts.length)}; mesh ms: max ${Math.max(...times).toFixed(0)}`);
   for (const n of counts) assert.ok(n <= CAVERN_TRI_BUDGET, `${n}`);
-  for (const ms of times) assert.ok(ms < 4000, `${ms}`);
+  const ceiling = scaled(4000, slowBefore, slowdown('wall'));
+  for (const ms of times) assert.ok(ms < ceiling, `${ms.toFixed(0)} ms, ceiling ${ceiling.toFixed(0)}`);
 });
 
 // Surface nets folds a face now and then on a knife-thin crest, where both sides read nearly the same; those stay rare.

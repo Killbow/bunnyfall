@@ -26,7 +26,7 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 | E2 spell wind-ups | With Enhanced AI, a cast decision winds up as a lane (`cast` move, `MOVE_WIRE[2]`) and is released on landing; a stagger, knockback or lost target cancels it, no magicka spent | `tools/castTell.test.mjs` (10 mutations caught). Not seen with two clients or in the browser |
 | F3 shield guard and parry | `Guard` action (Mouse3) raises a held shield: keep by shield, fatigue and poise costs, guard break; 0.2 s parry window holds the attacker; guard bars on the reticle | `tools/shieldGuard.test.mjs`, `tools/guardDuel.test.mjs` (18 mutations caught); `tellDuel --guard` (guard keeps 0.33-0.5, parry 0-0.2); guard raised from a real Mouse3 press in the browser |
 | T1 test gate | `npm test` runs `tools/*.test.mjs` and `npm run check` runs it; the host budget watches `dungeonContext.js` and `exteriorFoes.js` | `npm run check` |
-| T2 load-tolerant timing | `cavernBudget` times CPU (`process.cpuUsage`); `royalRelay` waits for state, not ticks | Old royalRelay failed 2/5 under 12 busy loops, new 0/5; cavernBudget passes at 3x load |
+| T2 load-tolerant timing | `royalRelay` waits for state, not ticks. `cavernBudget` and `cavernMesh` stretch their ceilings by the `tools/lib/workClock.mjs` yardstick. | Under 12 busy loops the old royalRelay failed 2 of 5 runs, the new one 0 of 5. Full suite green; under load the build median was 1557 ms against a stretched ceiling of 1775 ms. |
 | R3 dead settings | LIVE paths fixed (about 60); canvas-HUD keys under Not available here; arrow count on the DOM HUD (`hudArrows.js`); Hit Detection Quality implemented (`combat/meleeSight.js`); `textScale` removed | `tools/settingsLive.test.mjs` (5 mutations); arrow count seen in the browser (`tools/hudReadProbe.mjs`) |
 | U5 chargen keys | `chargenKeyAction` stands aside while a kit layer is on top; Escape closes the sign-in panel | `tools/chargenKeys.test.mjs` (2 mutations). Not seen in a browser |
 | U1 Spend for me | `ChargenFlow.spendForMe` (level-up rule) and the button | `tools/chargenKeys.test.mjs` (2 mutations) |
@@ -77,7 +77,7 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 
 ## Test status
 
-- 2026-12-15 (branch `claude/renaissance-world-loop-ui`): see the full `npm run check` result recorded in the last commit of the branch.
+- 2026-12-16 (branch `claude/renaissance-world-loop-ui`): `npm run check` passes: 3476 tests, 3476 pass, 0 fail, 0 skipped with ARENA2_PATH set, then the build. One earlier run lost `guardWallClimb` roof jumps, which pass alone (3 of 3); this branch does not touch guard climbing.
 
 - Full suite 2026-12-15 after F3: 3439 tests, 3437 pass, 2 fail (`cavernBudget.test.mjs`, both wall-clock tests under
   8-way parallel load; they pass alone), 0 skipped with ARENA2_PATH set.
