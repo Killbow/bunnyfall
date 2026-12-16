@@ -223,6 +223,7 @@ export const ROUTES = new Set([
   '/v1/moments/set', '/v1/moments/list', '/v1/staff/moments', '/v1/staff/moments/clear',   // BUNNYFALL quest files: moments.js
   '/v1/venue/set', '/v1/venue/drop', '/v1/venue/open', '/v1/venue/staff', '/v1/venue/list', '/v1/venue/get',   // BUNNYFALL RP: venues.js
   '/v1/commission/gold/post', '/v1/commission/gold/fill', '/v1/commission/gold/withdraw', '/v1/commission/gold/decline', '/v1/commission/gold/mine',   // goldCommissions.js
+  '/v1/clue/write', '/v1/clue/read', '/v1/clue/give', '/v1/clue/cast', '/v1/clue/reveal', '/v1/clue/mine',   // clues.js
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service', '/v1/counter/shift', '/v1/counter/clerk', '/v1/counter/stall',
   '/v1/bards/service',

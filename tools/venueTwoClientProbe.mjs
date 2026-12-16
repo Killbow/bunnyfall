@@ -99,11 +99,30 @@ try {
 
   const tip = await request(patron.secret, '/v1/tavern/tip', { character: patron.char, realm: patron.realm(), to: owner.id, gold: 20, rid: 'probevenuetip0001', region: REGION, venue: place });
   assert.equal(tip.status, 200, JSON.stringify(tip.data));
+  patron.seq = tip.data.realm?.seq ?? patron.seq;
   const left = await request(patron.secret, `/v1/realm/${patron.char}/data`, null, { method: 'GET' });
   assert.equal(left.data.goldPieces, 480, 'the tip left the patron\'s purse');
   const box = (await request(owner.secret, '/v1/post/box', null, { method: 'GET' })).data;
   assert.equal(box.post?.[0]?.gold, 20, JSON.stringify(box));
   assert.equal(box.post[0].subject, 'A tip for your service');
+
+  // RP8 clue documents: the patron knows the id and still reads nothing until the owner hands the clue over.
+  const clue = await request(owner.secret, '/v1/clue/write', { title: 'A note under the bar', body: 'The cellar key is in the third cask.' });
+  assert.equal(clue.status, 200, JSON.stringify(clue.data));
+  assert.equal((await request(patron.secret, '/v1/clue/read', { id: clue.data.id })).status, 404, 'a clue is not read by its id alone');
+  assert.equal((await request(owner.secret, '/v1/clue/give', { id: clue.data.id, to: 'VenuePatron' })).status, 200);
+  const read = await request(patron.secret, '/v1/clue/read', { id: clue.data.id });
+  assert.equal(read.status, 200, JSON.stringify(read.data));
+  assert.equal(read.data.clue.as, 'holder');
+
+  // RP16 a commission paid in gold: the gold leaves at posting and comes back by letter when withdrawn.
+  const gc = await request(patron.secret, '/v1/commission/gold/post', { character: patron.char, realm: patron.realm(), region: REGION, crafter: 'VenueOwner',
+    recipe: 'dagger:iron', quality: 0, pay: 100, rid: 'probegoldcomm01' });
+  assert.equal(gc.status, 200, JSON.stringify(gc.data));
+  assert.equal((await request(patron.secret, `/v1/realm/${patron.char}/data`, null, { method: 'GET' })).data.goldPieces, 380);
+  assert.equal((await request(patron.secret, '/v1/commission/gold/withdraw', { commission: gc.data.commission.id })).status, 200);
+  const back = (await request(patron.secret, '/v1/post/box', null, { method: 'GET' })).data.post ?? [];
+  assert.deepEqual(back.map((l) => l.gold), [100], 'the withdrawn commission\'s gold came back by letter');
 
   // Two live clients in the venue's interior room on the relay.
   if (process.env.VENUE_PROBE_DEBUG) {
@@ -130,7 +149,7 @@ try {
   await wait(1500);
   owner.s.sendStory({ k: 'narrate', x: 'Next door.' });
   await until('the owner is refused next door', () => owner.heard.some((w) => w.k === 'no'));
-  console.log('PASS: sign, opening, open list, read, venue tip settled, host narration heard by a second client, refusals.');
+  console.log('PASS: sign, opening, open list, read, venue tip settled, host narration heard by a second client, refusals; clue read rule and a gold commission over HTTP.');
 } catch (e) {
   console.error('FAIL:', e?.stack ?? e);
   console.error(log.slice(-1500));
